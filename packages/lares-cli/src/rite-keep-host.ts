@@ -79,8 +79,8 @@ export interface GitAnswer { readonly code: number; readonly stdout: string; rea
 export interface KeepHostPorts {
   /** The workspace's directory as THIS machine reads it; throws a refusal by name where none stands. */
   workspaceDir(name: string): string;
-  /** One vessel row: the vessel half (`keep-cut`), a return over the standing bundle (`begin`), conferre's read (`receipts`), or a landing (`land`). */
-  row(verb: "keep-cut" | "begin" | "receipts" | "land", args: Record<string, unknown>): Promise<RiteVerbAnswer>;
+  /** One vessel entry: the vessel half (`keep-cut`), a return over the standing bundle (`begin`), conferre's read (`receipts`), or a landing (`land`). */
+  entry(verb: "keep-cut" | "begin" | "receipts" | "land", args: Record<string, unknown>): Promise<RiteVerbAnswer>;
   /**
    * Where this device's Claude Code sessions stand (`./keep-sessions.ts`); null keeps none. Left unseated, the house config
    * decides (`configuredKeepSessions`) and the sources read this process's own environment.
@@ -167,10 +167,10 @@ export function workspaceFromPairs(name: string, configured: string): string {
 }
 
 /**
- * The row codes that read as no vessel answering at all: the row reached nothing (`rite-row-unreached`), or reached a store
+ * The entry codes that read as no vessel answering at all: the entry reached nothing (`rite-entry-unreached`), or reached a store
  * with no standing daemon. The keep lei rests in that vessel's store, so none of these spends a return.
  */
-export const KEEP_VESSEL_UNREACHED: ReadonlySet<string> = new Set(["rite-row-unreached", "swarm-no-daemon", "daemon-unreachable"]);
+export const KEEP_VESSEL_UNREACHED: ReadonlySet<string> = new Set(["rite-entry-unreached", "swarm-no-daemon", "daemon-unreachable"]);
 export const KEEP_VESSEL_DOWN = "the keep lei lives in the vessel; up, then keep";
 
 
@@ -178,7 +178,7 @@ export async function riteKeepHost(ports: KeepHostPorts, opts: KeepHostOptions):
   const name = opts.workspace, into = opts.into ?? KEEP_INTO;
   const base: Record<string, unknown> = { rite: RITE_KEEP, workspace: name, into };
   // THE FACE: the one the line names rides the cut; naming none, the vessel half acts as the daemon mount and names it, and
-  // every row after the cut rides the face the cut acted as.
+  // every entry after the cut rides the face the cut acted as.
   let face: { face?: number } = opts.face === undefined ? {} : { face: opts.face };
   let stage = "guard";
   try {
@@ -275,13 +275,13 @@ export async function riteKeepHost(ports: KeepHostPorts, opts: KeepHostOptions):
       for (const line of keepFlushLines(flushed)) ports.say(line);
       if (flushed !== null) base["shore"] = flushed;
     }
-    const cutRow = (): Promise<RiteVerbAnswer> => ports.row("keep-cut", { workspace: name, into, ...(opts.acceptOmissions === true ? { "accept-omissions": true } : {}), ...face });
-    let cut = await cutRow();
+    const cutEntry = (): Promise<RiteVerbAnswer> => ports.entry("keep-cut", { workspace: name, into, ...(opts.acceptOmissions === true ? { "accept-omissions": true } : {}), ...face });
+    let cut = await cutEntry();
     if (!cut.ok && cut.code === RETURNS_SPENT && ports.refill) {
       // A SPENT KEEP LEI OFFERS ITS OWN REFILL on a terminal (the returns and the face the refusal names), then the keep goes on once.
       const returns = /\breturns=(\d+)/.exec(cut.message)?.[1], at = /\bface=(\d+)/.exec(cut.message)?.[1];
       const again = await ports.refill({ rite: "keep", branch: name, ...(returns ? { returns: Number(returns) } : {}), ...(at ? { face: Number(at) } : face.face !== undefined ? { face: face.face } : {}) });
-      if (again.strung) cut = await cutRow();
+      if (again.strung) cut = await cutEntry();
     }
     if (!cut.ok) throw new HostRefused(cut.code, KEEP_VESSEL_UNREACHED.has(cut.code) ? `${KEEP_VESSEL_DOWN} (${cut.message}). No return spent, and nothing commits or pushes${sessionsMoved ? `; the sessions rest mirrored in ${devRel!}/ for the keep that follows` : ""}` : cut.message);
     const actedAs = cut.output["face"];
@@ -299,7 +299,7 @@ export async function riteKeepHost(ports: KeepHostPorts, opts: KeepHostOptions):
 
     /** The keep tesserae conferre reads begun and never landed at this workspace and bundle: each names a return already spent. */
     const owedAt = async (): Promise<string[]> => {
-      const read = await ports.row("receipts", { ...face });
+      const read = await ports.entry("receipts", { ...face });
       if (!read.ok) throw new HostRefused(read.code, read.message);
       const red = ((read.output["conferre"] as { red?: { tessera: string; rite: string | null; red?: string; branch?: string; head?: string }[] } | undefined)?.red ?? []);
       return red.filter((t) => t.rite === RITE_KEEP && t.red === "landed-absent" && t.branch === name && t.head === bundleId).map((t) => t.tessera);
@@ -350,7 +350,7 @@ export async function riteKeepHost(ports: KeepHostPorts, opts: KeepHostOptions):
         base["sessions"] = { device: devRel, moved: true, spent: false, rides: waits[0] };
         ports.say(`keep: the sessions moved over an unmoved house; they ride the return tessera ${waits[0]!} spent and never landed`);
       } else {
-        const begun = await ports.row("begin", { rite: RITE_KEEP, branch: name, head: bundleId, staging: into, ...face });
+        const begun = await ports.entry("begin", { rite: RITE_KEEP, branch: name, head: bundleId, staging: into, ...face });
         if (!begun.ok) throw new HostRefused(begun.code, `${KEEP_VESSEL_UNREACHED.has(begun.code) ? `${KEEP_VESSEL_DOWN} (${begun.message})` : begun.message}. The sessions rest mirrored in ${devRel!}/ with no return spent, so nothing commits or pushes; with a keep lei holding a return (\`lares lei show rite=${RITE_KEEP} branch=${name}\`), run the rite again`);
         base["sessions"] = { device: devRel, moved: true, spent: true, tessera: String(begun.output["tessera"]) };
         ports.say(`keep: the sessions moved over an unmoved house; a return spent for them (tessera ${String(begun.output["tessera"])})`);
@@ -387,7 +387,7 @@ export async function riteKeepHost(ports: KeepHostPorts, opts: KeepHostOptions):
     const owed = tessera !== null ? [tessera] : await owedAt();
     const landed: { tessera: string; par: boolean }[] = [];
     for (const t of owed) {
-      const l = await ports.row("land", { tessera: t, head: pushed, ...face });
+      const l = await ports.entry("land", { tessera: t, head: pushed, ...face });
       if (!l.ok) throw new HostRefused(l.code, `the landing of tessera ${t} refused: ${l.message}`, { landed });
       landed.push({ tessera: t, par: l.output["par"] === true });
     }

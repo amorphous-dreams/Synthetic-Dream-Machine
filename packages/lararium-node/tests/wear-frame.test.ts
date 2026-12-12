@@ -1,7 +1,7 @@
 /**
  * wear-frame — `op: "wear", face: N` on the custody door: unlock opens custody, wear chooses the face. A wear asks no route,
  * carries none and hands none to the composition it stands; it moves the mount to a face already open (under a pūlama, one
- * inside the lent set) and recomposes, and a composition that refuses wears the face it left.
+ * inside the lit set) and recomposes, and a composition that refuses wears the face it left.
  */
 import { EventEmitter } from "node:events";
 import type { Socket } from "node:net";
@@ -32,7 +32,7 @@ function sender(handle: (parsed: unknown, sock: Socket) => boolean) {
 /** A scratch vessel with faces under the routes named; `refuseWearing` names a face whose composition refuses to stand. */
 /** What the stub composition does, settable mid-test: the mounts it refuses to stand on, and the mounts it throws on. */
 interface Composing { readonly refuse: Set<number>; readonly throwOn: Set<number> }
-async function vessel(faceRoutes: readonly string[], refuseWearing?: number, ctl: Composing = { refuse: new Set(), throwOn: new Set() }, shoreFlush?: () => Promise<ShoreFlushReading>) {
+async function vessel(faceRoutes: readonly string[], refuseWearing?: number, ctl: Composing = { refuse: new Set(), throwOn: new Set() }, shoreFlush?: () => Promise<ShoreFlushReading>, poolSettled?: () => Promise<void>) {
   seat = await seatScratchCustody("wear-frame");
   const { holder } = seat;
   // EACH FACE LANDED: its group, and its anchors naming that group (a face whose join waits holds none, and never takes the mount).
@@ -45,7 +45,7 @@ async function vessel(faceRoutes: readonly string[], refuseWearing?: number, ctl
   const logs: string[] = [];
   const handle = custodyFrameHandler({
     holder, testScratch: false, standing: () => "hearth", onLog: (l) => logs.push(l),
-    ...(shoreFlush ? { shoreFlush } : {}),
+    ...(shoreFlush ? { shoreFlush } : {}), ...(poolSettled ? { poolSettled } : {}),
     recompose: async (sovereign, ward) => {
       composed.push({ sovereign, ward, mount: mountedFaceOrdinal() });
       if (sovereign && refuseWearing !== undefined && mountedFaceOrdinal() === refuseWearing) return { standing: "herm", refused: `h${refuseWearing} would not stand` };
@@ -78,7 +78,7 @@ describe("RED wear: the session's choice among the faces standing open, with no 
     const v = await vessel([FIXTURE_PASSPHRASE, SECOND], undefined, undefined, async () => { flushes++; throw new Error("a shut face must not reach the shore"); });
     await v.send({ op: "unlock", credentials: cred(FIXTURE_PASSPHRASE), all: true, face: 0 });
     v.composed.length = 0;
-    expect(await v.send({ op: "wear", face: 1 })).toMatchObject({ op: "wear", status: "error", errorMessage: expect.stringContaining("lares vault unlock face=1"), refusal: { reason: "face-not-open" } });
+    expect(await v.send({ op: "wear", face: 1 })).toMatchObject({ op: "wear", status: "error", errorMessage: expect.stringContaining("lares pulama light 1"), refusal: { reason: "face-not-open" } });
     expect(await v.send({ op: "wear", face: 7 })).toMatchObject({ op: "wear", status: "error", refusal: { reason: "face-not-open" } });
     expect(mountedFaceOrdinal()).toBe(0);
     expect(v.composed).toEqual([]);
@@ -149,8 +149,8 @@ function pulamaDoor(lent: readonly number[], open: readonly number[]) {
   const unlockFaceCalls: unknown[] = [];
   const composed: Array<number | undefined> = [];
   const holder = {
-    isUnlocked: () => true, attemptsLeft: () => 0, openedSlot: () => "pulama", unlockedFaces: () => open.map((o) => `fcid-${o}`),
-    faceStanding: async ({ ordinal }: { ordinal: number }) => (open.includes(ordinal) || lent.includes(ordinal) ? { ordinal, fcid: `fcid-${ordinal}`, unlocked: open.includes(ordinal) } : null),
+    isUnlocked: () => true, attemptsLeft: () => 0, openedSlot: () => "pulama", unlockedFaces: () => open.map((o) => `custodyId-${o}`),
+    faceStanding: async ({ ordinal }: { ordinal: number }) => (open.includes(ordinal) || lent.includes(ordinal) ? { ordinal, custodyId: `custodyId-${ordinal}`, unlocked: open.includes(ordinal) } : null),
     unlockFace: async (face: unknown) => { unlockFaceCalls.push(face); return { reading: "attempts-spent" }; },
     unlockFaces: async () => { unlockFaceCalls.push("all"); return []; },
     unlock: async () => ({ reading: "already-unlocked" }), lock: async () => {},
@@ -158,12 +158,12 @@ function pulamaDoor(lent: readonly number[], open: readonly number[]) {
   const handle = custodyFrameHandler({
     holder, testScratch: false, standing: () => "hearth", onLog: () => {},
     recompose: async () => { composed.push(mountedFaceOrdinal()); return { standing: "hearth" }; },
-    pulama: { standing: () => ({ session: true, waits: null }), dial: async () => ({ session: true, waits: null }), lent: () => lent, tellWorn: async () => {} },
+    pulama: { standing: () => ({ session: true, waits: null }), dial: async () => ({ session: true, waits: null }), litSet: () => lent, tellWorn: async () => {} },
   });
   return { send: sender(handle), unlockFaceCalls, composed };
 }
 
-describe("RED wear under a pūlama: the lent set bounds it", () => {
+describe("RED wear under a pūlama: only a face the pūlama holds lit wears", () => {
   test("wear-under-a-pulama-takes-a-lent-face and calls no holder unlock", async () => {
     setMountedFace(0);
     const d = pulamaDoor([0, 2], [0, 2]);
@@ -172,13 +172,24 @@ describe("RED wear under a pūlama: the lent set bounds it", () => {
     expect(d.unlockFaceCalls).toEqual([]);
   });
 
-  test("wear-under-a-pulama-refuses-a-face-outside-the-lend, naming the lent set", async () => {
+  test("wear-under-a-pulama-refuses-a-face-outside-the-session, naming the faces lit and the light that cures it", async () => {
     setMountedFace(0);
     const d = pulamaDoor([0, 2], [0, 1, 2]);
     const a = await d.send({ op: "wear", face: 1 });
-    expect(a).toMatchObject({ op: "wear", status: "error", refusal: { reason: "face-not-lent", lent: [0, 2] } });
+    expect(a).toMatchObject({ op: "wear", status: "error", refusal: { reason: "face-dark", lit: [0, 2] } });
+    expect(String(a["errorMessage"])).toContain("lares pulama light 1");
     expect(d.composed).toEqual([]);
     expect(mountedFaceOrdinal()).toBe(0);
+    expect(d.unlockFaceCalls).toEqual([]);
+  });
+
+  test("RED wear-on-a-dark-face refuses face-dark by name: the pūlama locked h2, so the wear neither composes nor asks a key", async () => {
+    setMountedFace(0);
+    const d = pulamaDoor([0, 2], [0]);
+    const a = await d.send({ op: "wear", face: 2 });
+    expect(a).toMatchObject({ op: "wear", status: "error", refusal: { reason: "face-dark", lit: [0] } });
+    expect(String(a["errorMessage"])).toMatch(/the pūlama holds h2 dark \(lit: h0\): `lares pulama light 2` lights it from your route/);
+    expect(d.composed).toEqual([]);
     expect(d.unlockFaceCalls).toEqual([]);
   });
 });
@@ -320,5 +331,33 @@ describe("RED wear flushes every shore before it turns the face", () => {
     await v.send({ op: "unlock", credentials: [...cred(FIXTURE_PASSPHRASE), ...cred(SECOND)], all: true });
     expect(await v.send({ op: "wear", face: 0 })).toMatchObject({ op: "wear", already: true });
     expect(asked).toBe(0);
+  });
+});
+
+describe("RED a founding's pour: `settle: true` answers once the worn face's pool catch-up landed", () => {
+  test("a settle wear waits on the pool's settle; a plain wear never asks it; a refused wear asks it nothing", async () => {
+    let settles = 0;
+    let release: () => void = () => {};
+    const v = await vessel([FIXTURE_PASSPHRASE, SECOND], undefined, undefined, undefined, () => { settles++; return new Promise<void>((r) => { release = r; }); });
+    await v.send({ op: "unlock", credentials: [...cred(FIXTURE_PASSPHRASE), ...cred(SECOND)], all: true });
+    let answered = false;
+    const pending = v.send({ op: "wear", face: 1, settle: true }).then((a) => { answered = true; return a; });
+    await new Promise((r) => setImmediate(r)); await new Promise((r) => setImmediate(r));
+    for (let i = 0; i < 20 && settles === 0; i++) await new Promise((r) => setImmediate(r));
+    expect(settles, "the settle wear asked the pool").toBe(1);
+    expect(answered, "the answer waits on the catch-up").toBe(false);
+    release();
+    expect(await pending).toMatchObject({ op: "wear", face: 1, held: true });
+    expect(await v.send({ op: "wear", face: 0 })).toMatchObject({ op: "wear", face: 0 });
+    expect(settles, "a plain wear asks no settle").toBe(1);
+    expect(await v.send({ op: "wear", face: 1, settle: "yes" })).toMatchObject({ status: "error", refusal: { reason: "bad-custody-frame" } });
+  });
+
+  test("RED: the settled answer carries the pour's own outcome, leaf by leaf", async () => {
+    const outcome = { leaves: [{ leaf: "faces/heron/", reading: { landed: 1, refused: [], standsOff: [], unanswered: 0 } }, { leaf: "realms/forge/wikis/benches", unheld: "no wiki" }] };
+    const v = await vessel([FIXTURE_PASSPHRASE, SECOND], undefined, undefined, undefined, (async () => outcome) as never);
+    await v.send({ op: "unlock", credentials: [...cred(FIXTURE_PASSPHRASE), ...cred(SECOND)], all: true });
+    expect(await v.send({ op: "wear", face: 1, settle: true })).toMatchObject({ op: "wear", face: 1, pour: outcome });
+    expect(await v.send({ op: "wear", face: 0 })).not.toHaveProperty("pour");
   });
 });

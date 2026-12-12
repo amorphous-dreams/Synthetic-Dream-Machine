@@ -44,7 +44,8 @@ nothing with a tester's surface.
    `connectedPorts: 2` and the same worker instance id.
 3. Tap **Lifecycle check**. Switch to the other tab, then Home; leave Chrome alone for five minutes. Return and tap
    **Lifecycle check**. Repeat with the screen locked, then with another app in front. Each tap sends a fresh nonce;
-   the previous nonce is classed on the next tap as `replied`, `replied-changed-instance` or `no-reply-before-next-check`.
+   the report holds pending until the SharedWorker answers; the next tap (or **End waits**) reports without the answer,
+   and that nonce reads `no-reply-before-next-check` (a reply landing after it lands nowhere).
    `document.wasDiscarded` is reported.
 4. Repeat once with a few ordinary apps open. Use synthetic data only; do not fill the device.
 5. Tap **Kill owner** in one tab: the SharedWorker closes itself, every tab reconnects, the owner epoch must rise.
@@ -60,11 +61,14 @@ nothing with a tester's surface.
 
 ## Reading a report
 
-Each row is `{id, verdict, detail, evidence}`; verdict is `granted`, `refused` (exception name and message kept),
+Each entry is `{id, verdict, detail, evidence}`; verdict is `granted`, `refused` (exception name and message kept),
 `error` (the harness saw a mismatch) or `skipped`. Each group ends with `<group>.control-negative`, a call that must
-fail on every browser: `held` is healthy, `broken` means the page itself is suspect. A held control row carries
+fail on every browser: `held` is healthy, `broken` means the page itself is suspect. A held control entry carries
 verdict `refused`. The run POSTs an interim report before the memory ladder and a final one after (a tab killed by the
 ladder still leaves the first). `kind` is `probe`, `lifecycle`, `owner-death`, `passkey` or `tab-lock`.
 
 Reports land in the report directory as `<n>-<12 hex of sha256(body)>.json`, n = files already present.
-No wall-clock time enters a name or a decision; durations are `performance.now()` measurements only.
+No wall-clock time enters a name or a decision; durations are `performance.now()` measurements only. No clock ends a
+wait: each wait names what it awaits under the status line, and the answer or the tester's **End waits** ends it (an
+ended probe reads `skipped`, outcome unknown). Owner death holds on the old instance's Web Lock
+`probe-instance-<id>`, then compares the instance id and the counted epoch records once, with no retry.

@@ -4,7 +4,7 @@
 // alone, and no flag, env var or pipe carries it.
 //
 // THE MARKER. The root must carry `.lar-test-scratch` (`tools/test-scratch-marker.mjs`). A root without it refuses
-// by name (TestDoorRefusal), rc 2, and NOTHING is sent: no socket opens and no row moves.
+// by name (TestDoorRefusal), rc 2, and NOTHING is sent: no socket opens and no entry moves.
 //
 // The door runs the command's own restore (`restoreFromBundle`, the built CLI's `vault-restore`) and hands it the
 // test passphrase as the bundle's route, so it opens only a bundle `tools/backup-test-custody.mjs` cut. The act

@@ -26,7 +26,6 @@ const verify = (bytes: Uint8Array, sigHex: string, voucherDid: string) =>
 
 const REALM = "a".repeat(64);
 const JOINER = "b".repeat(64);
-const NOW = new Date("2026-07-14T00:00:00Z");
 
 /** Dials loose enough that a well-rooted applicant prices cheap — β sits far above any cluster here. */
 const DIALS: AdmissionDials = { epsilon: 0.15, beta: 0.9, rho: 1, supply: 1, alpha: 0.5 };

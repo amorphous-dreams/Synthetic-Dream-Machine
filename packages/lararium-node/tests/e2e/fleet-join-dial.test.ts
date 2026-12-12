@@ -31,7 +31,7 @@ import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import { Repo, type AutomergeUrl, type DocHandle, type PeerId } from "@automerge/automerge-repo";
 import { NodeWSServerAdapter } from "@automerge/automerge-repo-network-websocket";
 import * as ed25519 from "@noble/ed25519";
-import { DAEMON_BAG_ID, PERSONA_GROUP_ID_TIDDLER } from "@lararium/mesh/lar-uris";
+import { DAEMON_BAG_ID, PERSONA_MEMBERSHIP_PREFIX } from "@lararium/mesh/lar-uris";
 import { SOVEREIGN_SYNC_ROUTE } from "@lararium/mesh/admit-gate-pin";
 import { FLOW_SOCKET_ROUTE } from "@lararium/mesh/flow-read-client";
 import {
@@ -76,6 +76,7 @@ import { withLarRoot } from "../../../../tests/harness/with-lar-root.js";
 import { direct } from "../direct-store.js";
 import { standFacePlane } from "../face-plane-fixture.js";
 import { foundDirect, openTestCustody, sealTestCustody, seatSeedCharter } from "../found-route.js";
+import { readSocialBootstrap } from "../../src/social-bootstrap.js";
 
 const TEST_ROOT = join(tmpdir(), `lar-fleet-join-dial-${Date.now()}`);
 const vessel = (name: string) => {
@@ -89,7 +90,7 @@ const ship = (genesisDir: string): void => {
   mkdirSync(genesisDir, { recursive: true });
   cpSync(BUILT_GENESIS, genesisDir, { recursive: true, filter: (src) => !src.endsWith("social-bootstrap.json") });
 };
-const realDeadlines = () => ({ draw(lapse: () => void) { const t = setTimeout(lapse, 5_000); return { cancel: () => clearTimeout(t) }; } });
+
 
 /** Run `work` as vessel `v`: its root, and its own custody seated. */
 const as = <T>(v: { root: string }, work: () => Promise<T>): Promise<T> => withLarRoot(v.root, async () => { await openTestCustody(); return work(); });
@@ -101,8 +102,8 @@ afterAll(async () => {
 });
 
 function bootstrapGroup(path: string): string {
-  const raw = JSON.parse(readFileSync(path, "utf8")) as { text?: string };
-  return (JSON.parse(raw.text ?? "{}") as { tiddlers?: Record<string, { text?: string }> }).tiddlers?.[PERSONA_GROUP_ID_TIDDLER]?.text ?? "";
+  const tiddlers = readSocialBootstrap(path);
+  return Object.entries(tiddlers).find(([title]) => title.startsWith(`${PERSONA_MEMBERSHIP_PREFIX}/`))?.[1].text ?? "";
 }
 
 // ── The hearth's listener stands first, so the answer names where it listens ──────────────────
@@ -207,7 +208,7 @@ describe("an own-fleet joinee dials on what the answer carried", () => {
       readings: async () => [reading], posture: () => "private",
       shadows: gateShadowRing({ ring: { fold: () => ({ fleets: [], realms: [] }), deviceAside: () => false }, deviceOf: (x) => hearth.book.deviceOf(x) }),
       grants: gateGrantRing({ joinRecords: async () => [], rootHoldings: () => hearth.holdings }),
-      withdrawals: memoryBackedWithdrawals(), deadlines: realDeadlines(), audience: DAEMON_BAG_ID,
+      withdrawals: memoryBackedWithdrawals(),  audience: DAEMON_BAG_ID,
       onRefuse: (_at, reason) => refusals.push(reason), onShut: (arm) => refusals.push(`shut ${String(arm)}`),
     }, { bundle: hearth.bundle, nexus: aidA, sessions: registry.table });
     server.stand({ gate, pin: hearth.bundle.pin });
@@ -248,7 +249,7 @@ describe("an own-fleet joinee dials on what the answer carried", () => {
       const logs: string[] = [];
       const dial = maybeStartNexusClientDial({
         repo, syncUrl: choice.syncUrl, pins, hearth: hearthNameOf(choice.syncUrl!), nexus: choice.pin!.nexus,
-        presentation: composed.presentation, deadlines: realDeadlines(), onLog: (l) => logs.push(l),
+        presentation: composed.presentation,  onLog: (l) => logs.push(l),
       });
       expect(dial, logs.join("\n")).not.toBeNull();
       try {

@@ -6,7 +6,7 @@
 ```toml meta
 cacheable = false
 role      = "docs companion to the panel law — line composition, glyph and tool tables, the Syadasti confidence reading rule, and field-annotation thresholds"
-tags      = ["api/pono/meme"]
+tags      = ["lar:///ha.ka.ba/lares/api/pono/meme"]
 title     = "lar:///ha.ka.ba/lares/docs/hud"
 type      = "text/memetic-wikitext+tiddlywiki"
 uri-path  = "ha.ka.ba/lares/docs/hud"
@@ -187,6 +187,6 @@ The opening header declares the state that //governs// a span (prospective). In-
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;v2A2hNRrWTYxViSvT10aNixFzSX_u3PaweyfeuT0EXs`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;8Jzjdh1IorQyPEE6gyXQsarqyVAY3jv3uKMLLhcpW4A`>>
 
 <<^ code=`&#x0004;` to=`?`>>

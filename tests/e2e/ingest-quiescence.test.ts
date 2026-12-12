@@ -18,12 +18,12 @@ import { describe, test, expect, beforeAll, afterAll } from "vitest";
 import { readFileSync, writeFileSync, existsSync } from "node:fs";
 import { join } from "node:path";
 import { stagedTarget, targetInstance, type LarInstance } from "../harness/instance.js";
-import { promoteLoadedTitles } from "../harness/promote.js";
+import { liveEditOf, promoteLoadedTitles } from "../harness/promote.js";
 import { projectionDrained, settleWordOver } from "../harness/settle-word.js";
 
 const REPO_ROOT = new URL("../..", import.meta.url).pathname;
 const BOOT_MEME = join(REPO_ROOT, "bags/lares/ha.ka.ba/lares/api/noosphere-boot.mem");
-const BOOT_PROJ = "projections/bags/lares/ha.ka.ba/lares/api/noosphere-boot.mem";
+const BOOT_PROJ = "bags/lares/ha.ka.ba/lares/api/noosphere-boot.mem";
 const LARES_URI = "lar:///ha.ka.ba/bags/lares";
 
 let lar: LarInstance;
@@ -40,14 +40,15 @@ async function awaitProjection(timeoutMs = 60_000): Promise<void> {
 }
 
 function ingest(args: string[]): ReturnType<LarInstance["cli"]> {
-  return lar.cli(["ingest", `source=${join(lar.root, "projections/bags/lares")}`, `to=${LARES_URI}`, ...args, "json=true"]);
+  return lar.cli(["ingest", `source=${join(lar.root, "bags/lares")}`, `to=${LARES_URI}`, ...args, "json=true"]);
 }
 
 beforeAll(async () => {
   lar = await targetInstance();
   if (!stagedTarget) return;
   projected = join(lar.root, BOOT_PROJ);
-  const r = await lar.cli(["lar:///carriage.bag.loads", `source-uri=${BOOT_MEME}`, "to=lar:///ha.ka.ba/wikis/lares/working", "yes=true", "json=true"]);
+  // A LIVE EDIT, never the floor's own bytes: a write equal to the floor clears, and the mirror would hold nothing.
+  const r = await lar.cli(["lar:///carriage.bag.loads", `source-uri=${liveEditOf(BOOT_MEME)}`, "to=lar:///ha.ka.ba/wikis/lares/working", "yes=true", "json=true"]);
   if (r.json?.["ok"] !== true) throw new Error(`seed LOAD failed: ${JSON.stringify(r.json)}`);
   await promoteLoadedTitles(lar, ((r.json["data"] as { titles?: string[] }).titles ?? []), "lares");
   await awaitProjection();
@@ -104,7 +105,7 @@ describe.skipIf(!stagedTarget)("ingest quiescence — the composed loop holds st
   }, 60_000);
 
   test("Q4 — the NFC membrane assertion refuses foreign normal forms loudly", async () => {
-    const nfdPath = join(lar.root, "projections/bags/lares/ha.ka.ba/lares/api/nfd-probe.mem");
+    const nfdPath = join(lar.root, "bags/lares/ha.ka.ba/lares/api/nfd-probe.mem");
     const body = readFileSync(projected, "utf8")
       .replace(/noosphere-boot/g, "nfd-probe")
       .replace("! Entry", "! Entrée".normalize("NFD"));   // é as e + combining accent (wikitext heading)

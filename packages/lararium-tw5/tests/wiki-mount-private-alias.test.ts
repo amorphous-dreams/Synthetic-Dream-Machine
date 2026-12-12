@@ -3,8 +3,8 @@
  * train's Sol read, cross-lane lead porch5 × ralias).
  *
  * The cold-wiki mount (W27's fenced mount and every activation on reference) resolves the wiki's canon document through the
- * catalog row `wikiBagUri(slug)` alone (`vessel-residency-wiring.ts` resolveWikiSpec). The island it teaches stands inside
- * the house, and the house's own islands never reach the share guard (`self-slot-share.ts`), so a catalog row that aliases
+ * catalog entry `wikiBagUri(slug)` alone (`vessel-residency-wiring.ts` resolveWikiSpec). The island it teaches stands inside
+ * the house, and the house's own islands never reach the share guard (`self-slot-share.ts`), so a catalog entry that aliases
  * a cold wiki onto another face's plane, the daemon document or the catalog would hand that document to the island as the
  * wiki's canon, and its tiddlers would materialize there.
  *

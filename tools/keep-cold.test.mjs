@@ -1,10 +1,10 @@
 // keep-cold — THE KEEP WAKES COLD WIKIS (K1), over one real house: a page put into a wiki no island mounts rests in its layer
 // and projects nowhere, so a keep that cut disk alone left it behind under `cold-wikis`.
 //
-//   W1  a scratch house mints four user wikis (each mint joins the face's hold list within the hold budget, the fourth names
-//       the budget full), restarts: the lit face reads its hold list at light and holds `alpha`, `bravo` and `charlie`, and
+//   W1  a scratch house sets the herm's hold budget to three and mints four user wikis (each mint joins the face's hold
+//       list within the hold budget, the fourth names the budget full), restarts: the lit face reads its hold list at light and holds `alpha`, `bravo` and `charlie`, and
 //       `delta` stands cold. One page goes into each. The cold wiki's page reaches no mirror. A keep lei strung, `rite keep-cut`
-//       wakes each cold wiki before it cuts, taking no hold: every page rests in the staged tree as a `wiki-working` row, the
+//       wakes each cold wiki before it cuts, taking no hold: every page rests in the staged tree as a `wiki-working` tiddler, the
 //       manifest names none of the woken wikis cold, and the hold list reads as it stood before the cut.
 //   W2  the same house, once every wiki holds a workspace folder (the keep woke each and its mirror rests on disk): a restart
 //       arms a watch over each folder, and the catch-up compares the folder with what the house last synced WITHOUT waking
@@ -38,7 +38,7 @@ async function standHouse(tag, name) {
   const port = await freePort();
   const env = { ...process.env, LAR_ROOT: root, LAR_PORT: String(port), LAR_SAME_ORIGIN: "true" };
   const lares = (args) => spawnSync(process.execPath, [cli, ...args], { cwd: repo, encoding: "utf8", env });
-  const found = lares(["vessel", "found", "hearth=true", `name=${name}`, `root=${root}`, "skip-build=true"]);
+  const found = lares(["found", "hearth=true", `name=${name}`, `root=${root}`, "skip-build=true"]);
   assert.equal(found.status, 0, `found ${tag}: ${found.stdout}${found.stderr}`);
   // The daemon stands, then the custody opens; a restart walks both again (kept wikis live in the daemon alone).
   let child;
@@ -68,9 +68,15 @@ test("W1 the keep wakes each cold wiki before it cuts, so a page put into a cold
   const scratch = mkdtempSync(join(tmpdir(), "lares-keep-cold-files-"));
   const h = await standHouse("w1", "steward");
   try {
-    // A mint holds the wiki it mints within the hold budget (three on node), so alpha, bravo and charlie stand held and
-    // `delta` names the full budget. The face's hold list rests in its daemon wiki, so a restart holds the first three at light
-    // and `delta` stands cold as the keep meets it in a house that ran a while.
+    // A mint holds the wiki it mints within the hold budget. The herm's budget record sets it to three (the default holds
+    // ten), so alpha, bravo and charlie stand held and `delta` names the full budget. The face's hold list rests in its
+    // daemon wiki, so a restart holds the first three at light and `delta` stands cold as the keep meets it in a house that
+    // ran a while.
+    // A SCRATCH HOUSE HOLDS NO HERM WIKI until one mints (a lived-in house's disk declares it: `realms/herm/wikis/herm/`), so
+    // the witness mints it, sets the budget there, and releases its hold, leaving the budget's three slots to the user wikis.
+    h.must(["wiki", "init", "herm", "json=true"]);
+    h.must(["put", "title=$:/config/lares/wiki/hold-budget", "text=3", "recipe=herm", "json=true"]);
+    h.must(["wiki", "release", "herm", "json=true"]);
     const minted = SLUGS.map((slug) => h.answer(h.must(["wiki", "init", slug, "json=true"])).data);
     assert.deepEqual(minted.map((m) => m.held), [true, true, true, false], JSON.stringify(minted));
     await h.restart();
@@ -83,8 +89,8 @@ test("W1 the keep wakes each cold wiki before it cuts, so a page put into a cold
     /** The wikis the face holds, as `wiki status` marks them. */
     const held = () => (h.answer(h.must(["wiki", "status", "json=true"])).data.activation.held ?? []).slice().sort();
     // A minted wiki stands in its own realm under its slug, the realm's default pet name, so its workspace mirror rests at
-    // `projections/realms/<slug>/wikis/<slug>`.
-    const mirrored = (slug) => existsSync(join(h.root, "projections", "realms", slug, "wikis", slug, "ha.ka.ba", "notes", "page", `${slug}-one.mem`));
+    // `realms/<slug>/wikis/<slug>`.
+    const mirrored = (slug) => existsSync(join(h.root, "realms", slug, "wikis", slug, "ha.ka.ba", "notes", "page", `${slug}-one.mem`));
     // THE RED STANDS: the cold wikis' pages reach no mirror.
     assert.deepEqual(SLUGS.filter(mirrored), ["alpha", "bravo", "charlie"], "a put into a cold wiki projects nowhere");
     assert.deepEqual(held(), ["alpha", "bravo", "charlie"]);
@@ -94,9 +100,9 @@ test("W1 the keep wakes each cold wiki before it cuts, so a page put into a cold
     const kept = h.answer(h.must(["rite", "keep-cut", "workspace=backup", "json=true"])).data;
     assert.equal(kept.kept, true, JSON.stringify(kept));
     const manifest = JSON.parse(readFileSync(join(kept.dest, "manifest.json"), "utf8"));
-    const carried = (slug) => manifest.rows.filter((r) => r.layer === "wiki-working" && r.title === pageUri(slug)).map((r) => r.path);
+    const carried = (slug) => manifest.entries.filter((r) => r.layer === "wiki-working" && r.title === pageUri(slug)).map((r) => r.path);
     for (const slug of SLUGS) {
-      assert.equal(carried(slug).length, 1, `the page put into ${slug} rides the keep: ${JSON.stringify(manifest.rows.map((r) => r.title))}`);
+      assert.equal(carried(slug).length, 1, `the page put into ${slug} rides the keep: ${JSON.stringify(manifest.entries.map((r) => r.title))}`);
       assert.match(readFileSync(join(kept.dest, ...carried(slug)[0].split("/")), "utf8"), new RegExp(`a page in ${slug}`));
     }
     const cold = manifest.omissions.find((o) => o.kind === "cold-wikis");
@@ -121,7 +127,7 @@ const liveWikis = (h) => {
 };
 /** Wait until each wiki's workspace watch has finished its catch-up and stands live (the log names its folder). */
 const watchesStand = async (h, slugs) => {
-  const stands = (slug) => h.logText().includes(`the watch stands over ${join(h.root, "projections", "realms", slug, "wikis", slug)}`);
+  const stands = (slug) => h.logText().includes(`the watch stands over ${join(h.root, "realms", slug, "wikis", slug)}`);
   for (let i = 0; i < 300 && !slugs.every(stands); i++) await new Promise((r) => setTimeout(r, 200));
   assert.ok(slugs.every(stands), `every workspace watch stands: ${h.logText().split("\n").filter((l) => l.includes("watch")).join("\n")}`);
 };
@@ -130,6 +136,10 @@ test("W2 a restart over wikis that hold workspace folders wakes none of them; an
   const scratch = mkdtempSync(join(tmpdir(), "lares-keep-cold-files-"));
   const h = await standHouse("w2", "steward");
   try {
+    // The same house as W1: the herm's budget holds three, so `delta` stands cold from its mint on.
+    h.must(["wiki", "init", "herm", "json=true"]);
+    h.must(["put", "title=$:/config/lares/wiki/hold-budget", "text=3", "recipe=herm", "json=true"]);
+    h.must(["wiki", "release", "herm", "json=true"]);
     for (const slug of SLUGS) h.must(["wiki", "init", slug, "json=true"]);
     await h.restart();
     await keptStand(h, ["alpha", "bravo", "charlie"]);
@@ -145,7 +155,7 @@ test("W2 a restart over wikis that hold workspace folders wakes none of them; an
     mkdirSync(join(h.root, "workspaces", "backup", ".git"), { recursive: true });
     h.must(["lei", "kui", "rite=keep", "branch=backup", "returns=2", "json=true"]);
     assert.equal(h.answer(h.must(["rite", "keep-cut", "workspace=backup", "json=true"])).data.kept, true);
-    const folder = (slug) => join(h.root, "projections", "realms", slug, "wikis", slug);
+    const folder = (slug) => join(h.root, "realms", slug, "wikis", slug);
     const pageFile = (slug) => join(folder(slug), "ha.ka.ba", "notes", "page", `${slug}-one.mem`);
     for (const slug of SLUGS) assert.ok(existsSync(pageFile(slug)), `${slug} holds a workspace folder`);
 

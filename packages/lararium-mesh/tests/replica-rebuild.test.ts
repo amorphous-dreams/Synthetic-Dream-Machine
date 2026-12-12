@@ -23,7 +23,7 @@ describe("the narrow rebuild reads its own precondition", () => {
     expect(reading.ok).toBe(false);
     if (reading.ok) return;
     expect(reading.refusal).toBe("replica-owed");
-    expect(reading.rows.map((r) => r.layer)).toEqual(["lar:///ha.ka.ba/wikis/daemon/working"]);
+    expect(reading.entries.map((r) => r.layer)).toEqual(["lar:///ha.ka.ba/wikis/daemon/working"]);
     expect(reading.cure).toMatch(/lares shore flush/);
     expect(reading.cure).toMatch(/light the face/);
   });
@@ -34,7 +34,7 @@ describe("the narrow rebuild reads its own precondition", () => {
     expect(replicaRebuildReading({ owed: [a], acceptedLost: [`${a.face}:${a.layer}`] })).toEqual({ ok: true });
     const both = replicaRebuildReading({ owed: [a, b], acceptedLost: [`${a.face}:${a.layer}`] });
     expect(both.ok).toBe(false);
-    if (!both.ok) expect(both.rows).toEqual([b]);
+    if (!both.ok) expect(both.entries).toEqual([b]);
   });
 
   test("R4 — a layer with no plaintext twin owes until flushed or accepted lost", () => {

@@ -53,7 +53,6 @@ async function stand(st: Awaited<ReturnType<typeof standFoundedIsland>>, root: s
   const opts = operatorDaemonOptions({ daemonAuth } as never, {
     dyadReading: () => "clear",
     sealedStore: nodeSealedStoreShore(root),
-    persistArchive: () => {},
     ...(over.session ? { sessionProof: over.session } : {}),
   });
   let kh: { dispose?: () => Promise<void> } | null = null;

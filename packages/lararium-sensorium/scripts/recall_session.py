@@ -17,7 +17,7 @@ import inspect
 
 from lares_mcp import LaresCoordinator
 from sensorium import sensorium_paths
-from holder_caps import idle_ttl_seconds, make_dispatch, run_holder
+from holder_caps import make_dispatch, run_holder
 
 _LOCK_PREFIX = "recall_session_serve"
 
@@ -93,7 +93,6 @@ def _serve(sensorium_root: str, wing: str = "wing_default") -> None:
             "recall": server.recall,
             "status": server.status,
         }),
-        idle_ttl=idle_ttl_seconds("LARES_RECALL_IDLE_TTL", 600.0),
         singleton_msg="recall_session: another holder already serves this palace; exiting (singleton)\n",
     )
 

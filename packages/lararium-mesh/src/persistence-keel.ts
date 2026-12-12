@@ -426,7 +426,7 @@ export function observeClaim(code: StoreCode, claim: readonly number[]): StoreCo
 /** Rebuild a code from a population (a uniform draw of the store, or the whole store). O(n·d), once. */
 export function storeCodeFrom(population: readonly (readonly number[])[], dims: number): StoreCode {
   let code = emptyStoreCode(dims);
-  for (const row of population) code = observeClaim(code, row);
+  for (const entry of population) code = observeClaim(code, entry);
   return code;
 }
 

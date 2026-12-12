@@ -53,8 +53,8 @@ export interface MemorySchema {
   /** Each kind's tense, in schema order. */
   readonly kinds: ReadonlyMap<string, string>;
   readonly fields: readonly FieldRule[];
-  /** Native row types and their required fields, in schema order. */
-  readonly rows: ReadonlyMap<string, readonly string[]>;
+  /** Native entry types and their required fields, in schema order. */
+  readonly entries: ReadonlyMap<string, readonly string[]>;
   readonly faults: readonly Fault[];
 }
 
@@ -111,16 +111,16 @@ const schemaCure = `lares get title=${MEMORY_SCHEMA} (the house skin ships it; a
 /** The schema the record's text carries; `null` text (no record) reads as one fault. */
 export function schemaOf(text: string | null): MemorySchema {
   if (text === null || text.trim() === "") {
-    return { kinds: new Map(), fields: [], rows: new Map(), faults: [{ code: "schema-absent", detail: `${MEMORY_SCHEMA} answers no text`, cure: "pnpm --filter @lararium/tw5 build:plugin, then lares vessel floor status grain=seed (the house skin carries the schema)" }] };
+    return { kinds: new Map(), fields: [], entries: new Map(), faults: [{ code: "schema-absent", detail: `${MEMORY_SCHEMA} answers no text`, cure: "pnpm --filter @lararium/tw5 build:plugin, then lares vessel floor status grain=seed (the house skin carries the schema)" }] };
   }
   const kinds = new Map<string, string>();
   const fields: FieldRule[] = [];
-  const rows = new Map<string, readonly string[]>();
+  const entries = new Map<string, readonly string[]>();
   const faults: Fault[] = [];
   for (const { n, words } of linesOf(text)) {
     const [head, name, second, ...more] = words;
     if (head === "KIND" && name && second && more.length === 0) { kinds.set(name, second); continue; }
-    if (head === "ROW" && name && second && !rows.has(name)) { rows.set(name, [second, ...more]); continue; }
+    if (head === "ENTRY" && name && second && !entries.has(name)) { entries.set(name, [second, ...more]); continue; }
     if (head === "FIELD" && name && (second === "required" || second === "optional")) {
       let one: string[] | null = null;
       let list: "kind" | "names" | null = null;
@@ -135,7 +135,7 @@ export function schemaOf(text: string | null): MemorySchema {
     faults.push({ code: "schema-line-invalid", detail: `line ${n} of ${MEMORY_SCHEMA} reads "${words.join(" ")}"`, cure: schemaCure });
   }
   if (kinds.size === 0) faults.push({ code: "schema-kinds-absent", detail: `${MEMORY_SCHEMA} declares no KIND`, cure: schemaCure });
-  return { kinds, fields, rows, faults };
+  return { kinds, fields, entries, faults };
 }
 
 const putCure = (profile: string, field: string, value: string): string => `lares put title=${profile} fields='{"${field}":"${value}"}'`;
@@ -204,8 +204,8 @@ export function profileOf(title: string, fields: Fields | undefined, schema: Mem
   return { title, values, roots, reach, outside, scans, kindOf, owns, holds, readers, digest: sha256HexSync(canonical), faults };
 }
 
-/** A fault as one row: `FAULT <code> · <detail> · cure: <cure>`. */
-export const faultRow = (fault: Fault, head = "FAULT"): string => `${head} ${fault.code} · ${fault.detail} · cure: ${fault.cure}`;
+/** A fault as one entry: `FAULT <code> · <detail> · cure: <cure>`. */
+export const faultLine = (fault: Fault, head = "FAULT"): string => `${head} ${fault.code} · ${fault.detail} · cure: ${fault.cure}`;
 
 /**
  * The previews a profile change leaves stale: a preview names its governing `profile` and the `profile-digest` it read; another
@@ -234,47 +234,47 @@ export function stageRead(fieldsOf: (title: string) => Fields | undefined, named
   }
   const fields = fieldsOf(bound);
   // A list field marks the native format, including an empty list: never fall
-  // back to interpreting wikitext as commands when a row disappears.
+  // back to interpreting wikitext as commands when an entry disappears.
   if (fields !== undefined && Object.prototype.hasOwnProperty.call(fields, "list")) {
     const raw = fields["list"];
     const titles = Array.isArray(raw) ? raw.map(String)
       : String(raw ?? "").match(/\[\[[^\]]*\]\]|[^\s]+/g)?.map(item => item.startsWith("[[") && item.endsWith("]]") ? item.slice(2, -2) : item) ?? [];
-    return { schema, profile: profileOfRows(bound, fields, schema, titles.map(title => ({ title, fields: fieldsOf(title) }))) };
+    return { schema, profile: profileOfEntries(bound, fields, schema, titles.map(title => ({ title, fields: fieldsOf(title) }))) };
   }
   return { schema, profile: profileOf(bound, fields, schema) };
 }
 
-/** Fold ordered, independently stored profile rows without interpreting profile wikitext as a grammar.
+/** Fold ordered, independently stored profile tiddlers without interpreting profile wikitext as a grammar.
  * The caller supplies the list in wiki order; missing entries remain visible as faults.
  */
-export function profileOfRows(title: string, fields: Fields | undefined, schema: MemorySchema,
-  rows: ReadonlyArray<{ title: string; fields: Fields | undefined }>): MemoryProfile {
+export function profileOfEntries(title: string, fields: Fields | undefined, schema: MemorySchema,
+  entries: ReadonlyArray<{ title: string; fields: Fields | undefined }>): MemoryProfile {
   const base = profileOf(title, fields === undefined ? undefined : { ...fields, text: "" }, schema);
   const faults = base.faults.filter(f => f.code !== "roots-absent" && f.code !== "reach-absent");
   const roots: RootLine[] = [], outside: OutsideLine[] = [], kindOf: KindLine[] = [], holds: HoldLine[] = [], readers: ReaderLine[] = [];
   const reach: string[] = [], scans: string[] = [], owns: string[] = [];
-  const value = (row: Fields, key: string): string => String(row[key] ?? "").trim();
-  for (const { title: rowTitle, fields: row } of rows) {
-    const bad = (): void => { faults.push({ code: "profile-row-invalid", detail: `${rowTitle} carries a missing or invalid memory row`, cure: `lares get title=${rowTitle} (repair its memory-row fields and profile tag)` }); };
-    if (!row) { bad(); continue; }
-    const tags = Array.isArray(row["tags"]) ? row["tags"].map(String) : String(row["tags"] ?? "").match(/\[\[[^\]]+\]\]|\S+/g)?.map(t => t.replace(/^\[\[|\]\]$/g, "")) ?? [];
+  const value = (entry: Fields, key: string): string => String(entry[key] ?? "").trim();
+  for (const { title: entryTitle, fields: entry } of entries) {
+    const bad = (): void => { faults.push({ code: "profile-tiddler-invalid", detail: `${entryTitle} carries a missing or invalid memory tiddler`, cure: `lares get title=${entryTitle} (repair its memory-kind fields and profile tag)` }); };
+    if (!entry) { bad(); continue; }
+    const tags = Array.isArray(entry["tags"]) ? entry["tags"].map(String) : String(entry["tags"] ?? "").match(/\[\[[^\]]+\]\]|\S+/g)?.map(t => t.replace(/^\[\[|\]\]$/g, "")) ?? [];
     if (!tags.includes(title)) { bad(); continue; }
-    const rowRule = schema.rows.get(value(row, "memory-row"));
-    if (schema.rows.size > 0 && (!rowRule || rowRule.some(key => !value(row, key)))) { bad(); continue; }
-    const type = value(row, "memory-row"), name = value(row, "name"), filter = value(row, "filter"), prefix = value(row, "prefix"), target = value(row, "target");
+    const entryRule = schema.entries.get(value(entry, "memory-kind"));
+    if (schema.entries.size > 0 && (!entryRule || entryRule.some(key => !value(entry, key)))) { bad(); continue; }
+    const type = value(entry, "memory-kind"), name = value(entry, "name"), filter = value(entry, "filter"), prefix = value(entry, "prefix"), target = value(entry, "target");
     if (type === "root" && name && filter) roots.push({ cls: name, filter });
-    else if (type === "kindof" && value(row, "kind") && filter && schema.kinds.has(value(row, "kind"))) kindOf.push({ kind: value(row, "kind"), filter });
-    else if (type === "outside" && name && value(row, "field") && filter) outside.push({ label: name, field: value(row, "field"), filter });
+    else if (type === "kindof" && value(entry, "kind") && filter && schema.kinds.has(value(entry, "kind"))) kindOf.push({ kind: value(entry, "kind"), filter });
+    else if (type === "outside" && name && value(entry, "field") && filter) outside.push({ label: name, field: value(entry, "field"), filter });
     else if (type === "reach" && prefix) reach.push(prefix);
     else if (type === "owns" && prefix) owns.push(prefix);
     else if (type === "scan" && target) scans.push(target);
-    else if (type === "hold" && target && value(row, "reason")) holds.push({ title: target, reason: value(row, "reason") });
-    else if (type === "reader" && name && value(row, "frontier")) readers.push({ name, frontier: value(row, "frontier") === "?" ? null : value(row, "frontier") });
+    else if (type === "hold" && target && value(entry, "reason")) holds.push({ title: target, reason: value(entry, "reason") });
+    else if (type === "reader" && name && value(entry, "frontier")) readers.push({ name, frontier: value(entry, "frontier") === "?" ? null : value(entry, "frontier") });
     else bad();
   }
-  if (fields !== undefined && roots.length === 0) faults.push({ code: "roots-absent", detail: `${title} declares no root row`, cure: `lares get title=${title} (add a tagged root row)` });
-  if (fields !== undefined && reach.length === 0) faults.push({ code: "reach-absent", detail: `${title} declares no reach row`, cure: `lares get title=${title} (add a tagged reach row)` });
+  if (fields !== undefined && roots.length === 0) faults.push({ code: "roots-absent", detail: `${title} declares no root entry`, cure: `lares get title=${title} (add a tagged root entry)` });
+  if (fields !== undefined && reach.length === 0) faults.push({ code: "reach-absent", detail: `${title} declares no reach entry`, cure: `lares get title=${title} (add a tagged reach entry)` });
   const canonicalFields = (f: Fields | undefined): unknown => f === undefined ? null : Object.keys(f).sort().map(key => [key, f[key]]);
-  const digest = sha256HexSync(JSON.stringify([canonicalFields(fields), rows.map(row => [row.title, canonicalFields(row.fields)])]));
+  const digest = sha256HexSync(JSON.stringify([canonicalFields(fields), entries.map(entry => [entry.title, canonicalFields(entry.fields)])]));
   return { ...base, roots, reach, outside, scans, kindOf, owns, holds, readers, faults, digest };
 }

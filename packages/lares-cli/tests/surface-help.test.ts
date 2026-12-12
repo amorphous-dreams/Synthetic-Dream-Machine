@@ -1,6 +1,6 @@
 /**
  * surface-help — `lares surface` stands in the command table with its own help entries, one per sub-door, and the
- * top-level list names it on one line, its depth unfolding per door (progressive display; help-flags.test.ts reads every row).
+ * top-level list names it on one line, its depth unfolding per door (progressive display; help-flags.test.ts reads every entry).
  */
 import { describe, expect, test, vi, afterEach } from "vitest";
 import { COMMANDS, dispatch } from "../src/bin/lares.js";
@@ -15,8 +15,8 @@ afterEach(() => vi.restoreAllMocks());
 
 describe("lares surface help", () => {
   test("the command table holds `surface`", () => {
-    const row = COMMANDS.find((c) => c.name === "surface");
-    expect(row).toBeDefined();
+    const entry = COMMANDS.find((c) => c.name === "surface");
+    expect(entry).toBeDefined();
   });
 
   // The surface door flipped to its carriers (comms landings 10 + 23): each verb's carrier holds its words, rendered through the

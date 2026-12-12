@@ -24,7 +24,6 @@ import { raiseFaceFrontier } from "@lararium/mesh/face-anchor";
 import { personaBagIdFor } from "@lararium/mesh/persona-scope";
 import { type FaceReading } from "@lararium/mesh/face-reading";
 import { ownEntry } from "@lararium/mesh/stored-value";
-import { readFileSync } from "node:fs";
 import { loadIdentityAnchors } from "../identity-anchors.js";
 import { loadFaceAnchorOfGroup, keepFaceAnchorOfGroup } from "../face-anchor-store.js";
 import { fleetFaceForVessel } from "../fleet-lineage.js";
@@ -35,6 +34,8 @@ import { readFacePersonaRecords } from "../persona-act-store.js";
 
 import { resolveFace } from "../face-selector.js";
 import { openVesselSecretHome } from "../secret-home-store.js";
+import { existsSync } from "node:fs";
+import { readSocialBootstrap } from "../social-bootstrap.js";
 export class PersonaLeaseError extends Error {}
 
 /** The roll would leave seated device edges stale at their next boot, and nothing renews them at the roll yet. */
@@ -77,14 +78,12 @@ export interface PersonaLeaseResult {
   readonly frontier: number;
 }
 
-/** The packed bootstrap's plain-data entries (a parsed plugin file; no document stands behind them). */
+/** The bootstrap's plain-data entries (the address book, parsed once; no document stands behind them). */
 type BootEntries = Readonly<Record<string, { text?: string }>>;
 
 function bootstrapTiddlers(): BootEntries {
-  let text: string;
-  try { text = readFileSync(larBootstrapPath(), "utf8"); } catch { throw new PersonaLeaseError("this vessel has no bootstrap: found the place first"); }
-  const plugin = JSON.parse(text) as { text?: string };
-  return (JSON.parse(plugin.text ?? "{}") as { tiddlers?: Record<string, { text?: string }> }).tiddlers ?? {};
+  if (!existsSync(larBootstrapPath())) throw new PersonaLeaseError("this vessel has no bootstrap: found the place first");
+  return readSocialBootstrap(larBootstrapPath());
 }
 
 export async function runPersonaLease(opts: PersonaLeaseOptions): Promise<PersonaLeaseResult> {

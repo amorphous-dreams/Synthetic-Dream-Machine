@@ -14,7 +14,7 @@ export default defineConfig({
     alias: [
       // Every mesh subpath reads SOURCE, as the bare barrel does (the sibling lanes hold the same rule): a subpath that
       // resolved through the package would test mesh's dist beside its src and load one module twice. A subpath the
-      // exports map seats elsewhere (`./harvest` -> `capture/harvest`) reads its own seat first.
+      // exports map seats elsewhere (`./branch-frontier` -> `capture/branch-frontier`) reads its own seat first.
       ...meshReseated,
       { find: /^@lararium\/mesh\/(.+)$/, replacement: path.resolve(root, "../lararium-mesh/src") + "/$1.ts" },
       { find: /^@lararium\/mesh$/, replacement: path.resolve(root, "../lararium-mesh/src/index.ts") },

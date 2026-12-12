@@ -24,6 +24,8 @@ const WEB_MAIN = join(REPO, "packages/lararium-web/src/main.ts");
 process.env.LEAF_BOOT_TRACE = "1";
 const { emptyBootChainRead, instrumentBootSource, observeKelRead, readKelObservation } = await import("./browser-weld/leaf-continuity.mjs");
 const { summarizeWireMessage, workerTraceInitScript } = await import("./browser-weld/worker-trace.mjs");
+const { awaitPage, waitForWitness } = await import("./browser-weld/page-wait.mjs");
+const { waitFor: leafWaitFor } = await import("./browser-weld/leaf-continuity.mjs");
 const VESSEL_PROTOCOL = join(REPO, "packages/lararium-web/src/vessel-protocol.ts");
 
 const sleep = (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds));
@@ -512,6 +514,106 @@ async function testWorkerTraceReadsTheVesselEnvelope() {
   assert.ok(window.__weldWorkerTrace.events.some((e) => e.direction === "dropped-to-worker" && e.renderId === "r7"));
 }
 
+/** A page that answers its waits by hand: no browser, no clock. */
+function fakePage() {
+  const listeners = new Map();
+  const waits = [];
+  return {
+    waits,
+    on(name, fn) { (listeners.get(name) ?? listeners.set(name, new Set()).get(name)).add(fn); },
+    off(name, fn) { listeners.get(name)?.delete(fn); },
+    emit(name, value) { for (const fn of [...(listeners.get(name) ?? [])]) fn(value); },
+    listening() { return [...listeners.values()].reduce((n, set) => n + set.size, 0); },
+    waitForFunction(_fn, _arg, options) {
+      return new Promise((resolve, reject) => { waits.push({ options, answer: (value) => resolve({ jsonValue: async () => value }), close: (why) => reject(new Error(why)) }); });
+    },
+  };
+}
+const turns = async (n = 20) => { for (let i = 0; i < n; i++) await new Promise((resolve) => setImmediate(resolve)); };
+
+async function testPageWaitsEndOnPageEventsAlone() {
+  // RED before the liveness bounds left: `awaitPage` handed Playwright a `livenessMs` timeout and named silence a refusal.
+  const page = fakePage();
+  let settled = null;
+  const waiting = awaitPage(page, () => false, undefined, { what: "the vessel boot" }).then((r) => { settled = r; return r; });
+  await turns();
+  assert.equal(page.waits.length, 1);
+  assert.deepEqual(page.waits[0].options, { timeout: 0 }, "the product wait carries no bound");
+  assert.equal(settled, null, "a page alive and silent stays pending");
+  page.waits[0].answer({ done: "live" });   // a delayed arrival still arrives
+  assert.deepEqual(await waiting, { value: "live" });
+  assert.equal(page.listening(), 0, "the wait leaves no callback on the page");
+
+  for (const [event, value, words] of [["pageerror", new Error("boom"), /the vessel boot — pageerror: boom/], ["crash", undefined, /page crashed/], ["close", undefined, /page closed/]]) {
+    const ended = fakePage();
+    const wait = awaitPage(ended, () => false, undefined, { what: "the vessel boot" });
+    await turns(2);
+    ended.emit(event, value);
+    assert.match((await wait).refused, words);
+    assert.equal(ended.listening(), 0);
+  }
+}
+
+async function testWitnessSilenceStaysPendingAndRefusalsEnd() {
+  const timers = [];
+  const realSetTimeout = globalThis.setTimeout;
+  globalThis.setTimeout = (...args) => { timers.push(args); return realSetTimeout(...args); };
+  try {
+    // RED before: an 8 s timer answered false (or threw LIVENESS for the unknown probe) over a silent page.
+    const page = fakePage();
+    let settled = "pending";
+    const waiting = waitForWitness(page, "unknown", 0, "rid-1").then((r) => { settled = r; return r; });
+    await turns();
+    assert.equal(timers.length, 0, "the witness arms no timer");
+    assert.equal(settled, "pending");
+    assert.deepEqual(page.waits[0].options, { timeout: 0 });
+    page.waits[0].answer({ arrived: true });
+    assert.equal(await waiting, true);
+    assert.equal(page.listening(), 0);
+
+    const refused = fakePage();
+    const refusal = waitForWitness(refused, "recent", 0, "rid-2", null);
+    await turns(2);
+    refused.emit("console", { text: () => "[mirror] stand refused: none" });
+    assert.equal(await refusal, false, "a named refusal ends the wait");
+    const closed = fakePage();
+    const closing = waitForWitness(closed, "input", 0, null, "typed");
+    await turns(2);
+    closed.emit("close");
+    assert.equal(await closing, false);
+    assert.equal(closed.listening(), 0, "a close removes every callback");
+  } finally { globalThis.setTimeout = realSetTimeout; }
+}
+
+async function testLeafWaitEndsOnThePageNotAClock() {
+  const page = fakePage();
+  const waiting = leafWaitFor(page, () => null, "live vessel");
+  await turns();
+  assert.deepEqual(page.waits[0].options, { timeout: 0 });
+  page.waits[0].answer({ kind: "live" });
+  assert.deepEqual(await waiting, { kind: "live" });
+  const ended = fakePage();
+  const wait = leafWaitFor(ended, () => null, "live vessel");
+  await turns(2);
+  ended.emit("close");
+  await assert.rejects(wait, /live vessel never arrived: the page closed/);
+  assert.equal(ended.listening(), 0);
+}
+
+async function testWeldClockNamesLeft() {
+  const { readdir } = await import("node:fs/promises");
+  const dir = join(REPO, "tools/browser-weld");
+  const sources = [RUNNER, ...(await readdir(dir)).map((name) => join(dir, name))];
+  for (const file of sources) {
+    const text = await readFile(file, "utf8");
+    assert.doesNotMatch(text, /C4_[A-Z_]*CONTROL_MS|LEAF_BOOT_MS|WITNESS_LIVENESS_MS|livenessMs|CONTROL_TIMEOUT_MS/, `${file} still names a weld clock`);
+  }
+}
+
+await testPageWaitsEndOnPageEventsAlone();
+await testWitnessSilenceStaysPendingAndRefusalsEnd();
+await testLeafWaitEndsOnThePageNotAClock();
+await testWeldClockNamesLeft();
 await testWorkerTraceReadsTheVesselEnvelope();
 await testC4KelObservationReadsTheVesselWorker();
 await testObservationRouteSurvivesADisposedResponse();

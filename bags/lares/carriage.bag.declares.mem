@@ -16,7 +16,7 @@ uri-path  = "carriage.bag.declares"
 
 ! carriage.bag.declares ~ a bag names its tier, its home, its repo and its role
 
-`declare <bag>` writes (or amends) the bag's own declaration: `tier=` (its cap-tier), `home=` (one of the homes a bag may name), `repo=` (a REGISTERED repo id, never a directory; an unregistered id refuses), `role=` (one line). It wants at least one of the four. Declaring moves NO bytes: relocation takes `lares bag home`, and a declaration that now disagrees with where the bytes sit marks the bag ADRIFT. A standing daemon re-stamps the catalog row at once (`restamp-bag-tier`), so a tier change takes the row's stamp; with no daemon the next boot stamps it.
+`declare <bag>` writes (or amends) the bag's own declaration: `tier=` (its cap-tier), `home=` (one of the homes a bag may name), `repo=` (a REGISTERED repo id, never a directory; an unregistered id refuses), `role=` (one line). It wants at least one of the four. Declaring moves NO bytes: relocation takes `lares bag home`, and a declaration that now disagrees with where the bytes sit marks the bag ADRIFT. A standing daemon re-stamps the catalog entry at once (`restamp-bag-tier`), so a tier change takes the entry's stamp; with no daemon the next boot stamps it.
 
 The reserved TW5 docs name refuses (`bag declare`).
 
@@ -76,7 +76,7 @@ Testimony: the door checks; this slot grants nothing.
 !! answers ~ declared
 
 ```memetic-wikitext
-<<has entity=`band` name=`declared` params=`exit/0 fields/[[bag path manifest adrift restamp]] ~ the declaration written; adrift names a mismatch with the bytes, restamp what the catalog row took`>>
+<<has entity=`band` name=`declared` params=`exit/0 fields/[[bag path manifest adrift restamp]] ~ the declaration written; adrift names a mismatch with the bytes, restamp what the catalog entry took`>>
 ```
 
 <<~/ahu>>
@@ -106,6 +106,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;J4WsaHbaOs-EOyDeHHHHx4fW30f5bYQv1D7J0D8qt9E`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;yCBJf0QTV0AdjmeTUTLdKW5ntkx24IYYAtYNtSKWxPU`>>
 
 <<^ code=`&#x0004;` to=`?`>>

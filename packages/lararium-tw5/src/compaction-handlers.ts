@@ -71,7 +71,7 @@ export function makeCompactBagReactor(opts: EpochHandlerOptions): VerbReactor {
     // registry entry, read via the accessor (access≠load), not the composite.
     const oldDocUrl = await opts.catalog.urlOf(bagUrl);
     if (!oldDocUrl) {
-      throw new Error(`bag has no catalog row: ${bagUrl}`);
+      throw new Error(`bag has no catalog entry: ${bagUrl}`);
     }
 
     // Open the doc under compaction; enumerate every tiddler, tombstones included.
@@ -131,7 +131,7 @@ export function makeCompactBagReactor(opts: EpochHandlerOptions): VerbReactor {
       newDocUrl:    newHandle.url,
       tiddlerCount,
       tombstoneCount,
-      note: "old doc retained in repo; oracle change syncs to islands (reconcile on next boot / F-arc live-watch); prune via OS-level means or future GC",
+      note: "old doc retained in repo; floor change syncs to islands (reconcile on next boot / F-arc live-watch); prune via OS-level means or future GC",
     };
   };
 }
@@ -181,7 +181,7 @@ export function makeRotateRecipeReactor(opts: RotateRecipeOptions): VerbReactor 
     // Wiki oracle lives in the catalog registry — accessor read (recipe above stays
     // composite, it lives in the lararium bag, a real load layer).
     const oldDocUrl = await opts.catalog.urlOf(wikiKey);
-    if (!oldDocUrl) throw new Error(`wiki catalog row missing for "${slug}"`);
+    if (!oldDocUrl) throw new Error(`wiki catalog entry missing for "${slug}"`);
 
     // Name the previous canon by the superseded document's own id: the address the bytes already carry, never a count of
     // rotations. The canon it followed (if any) rides as its `rotated-from` link, so the chain orders the canons.
@@ -259,7 +259,7 @@ export function makeRotateRecipeReactor(opts: RotateRecipeOptions): VerbReactor 
       previousCanonDocUrl: oldDocUrl,
       stack:              nextStack,
       rebootRequired:     true,
-      note: "oracle + recipe changes sync to islands (reboot — alert seeded); draft-drain into new canonical reserved for F-arc (`lares lar:///carriage.bag.moves`, `carriage.record.adds`)",
+      note: "floor + recipe changes sync to islands (reboot — alert seeded); draft-drain into new canonical reserved for F-arc (`lares lar:///carriage.bag.moves`, `carriage.record.adds`)",
     };
   };
 }

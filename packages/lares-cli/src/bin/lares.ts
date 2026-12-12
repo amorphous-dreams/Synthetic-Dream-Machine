@@ -3,7 +3,7 @@
  * `lares` — operator CLI entry point.
  *
  * Dispatches subcommands. Adding a new command means: add a handler under
- * src/commands/, add a row to COMMANDS below, and (if the command needs help
+ * src/commands/, add an entry to COMMANDS below, and (if the command needs help
  * text) add a description.
  *
  * Architecture notes:
@@ -28,10 +28,8 @@ import { bindLine } from "../line-bind.js";
 import { parseArgs, ArgsError, GLOBAL_PARAMS, bearingArgv, isCallWord, type ParsedArgs } from "../parse-args.js";
 import { CustodyLocked, CustodyRecordUnavailable, SealedActRefused } from "@lararium/node";
 import { bridge, commandScope, crashReading, houseRootUnnamed, shimHelpLines, HOUSE_ABSENT_EXIT } from "../host-bridge.js";
-import { armAskBudget } from "../local-connector.js";
 import { releaseRelays } from "../vessel-dial.js";
-import { ASK_BUDGET_PARAM } from "../ask-budget.js";
-import { reportStanding, takeEntryAsks } from "../standing-report.js";
+import { reportStanding } from "../standing-report.js";
 import { seatNewFaceRoute } from "../face-route-prompt.js";
 import { cmdHerm }                    from "../commands/herm.js";
 import { cmdWorkFloor, FLOOR_VERBS } from "../commands/work-floor.js";
@@ -78,6 +76,7 @@ import { cmdKahua }                   from "../commands/kahua.js";
 import { cmdHandle }                   from "../commands/handle.js";
 import { cmdVault }                    from "../commands/vault.js";
 import { cmdWear }                     from "../commands/wear.js";
+import { cmdFound }                    from "../commands/found.js";
 import { cmdPersona }                  from "../commands/persona.js";
 import { cmdLibrary }                  from "../commands/library.js";
 import { cmdCabal }                    from "../commands/cabal.js";
@@ -85,7 +84,7 @@ import { cmdEdge }                     from "../commands/edge.js";
 import { cmdCircle }                   from "../commands/circle.js";
 import { cmdNexus }                    from "../commands/nexus.js";
 import { cmdVessel }                   from "../commands/vessel.js";
-// THE DOORS' VERB TABLES: each row below carries its door's own table as `verbs`.
+// THE DOORS' VERB TABLES: each entry below carries its door's own table as `verbs`.
 import { BAG_VERBS } from "../commands/bag.js";
 import { CABAL_VERBS } from "../commands/cabal.js";
 import { CIRCLE_VERBS } from "../commands/circle.js";
@@ -133,7 +132,7 @@ export interface Command {
   readonly handler:     Handler;
   /**
    * The sub-verbs this door answers: the table its own dispatcher reads, a tree where a sub-verb names its own (`meme offer`).
-   * `null` declares the door takes arguments, never sub-verbs (`lares wear 2`): every row says which, so no door escapes. `tests/laws/harness.ts#verbTables` reads every law's
+   * `null` declares the door takes arguments, never sub-verbs (`lares wear 2`): every entry says which, so no door escapes. `tests/laws/harness.ts#verbTables` reads every law's
    * door tables from here.
    */
   readonly verbs:       VerbTable | null;
@@ -171,8 +170,8 @@ export interface Command {
   readonly signs?:      boolean;
   /**
    * Where only SOME of a signing command's sub-verbs hold a key: those sub-verbs, by name. The command still carries
-   * `signs` (an agent surface drops it whole); the top-level list names these beside the row's brief so the mark never
-   * vows more than the doors do. `kahua` names its hand-only rows; a law test welds them to the store door's own set.
+   * `signs` (an agent surface drops it whole); the top-level list names these beside the entry's brief so the mark never
+   * vows more than the doors do. `kahua` names its hand-only entries; a law test welds them to the store door's own set.
    */
   readonly signsOnly?:  readonly string[];
 }
@@ -228,7 +227,9 @@ export const COMMANDS: readonly Command[] = [
   { name: "rite", summary: "", handler: cmdRite, verbs: RITE_VERBS },
   { name: "kahua", summary: "", handler: cmdKahua, verbs: KAHUA_VERBS, signs: true, signsOnly: ["lift", "withdraw", "carry"] },
   { name: "intent-relay", summary: "", handler: cmdIntentRelay, verbs: INTENT_RELAY_VERBS, signs: true },
-  { name: "vessel",        summary: "", handler: cmdVessel, verbs: VESSEL_SUBS, signs: true /* found mints the vessel key + persona root; lay writes founding material */ },
+  // THE FOUNDING STANDS AT THE ROOT: one spelling at the shim (`lares found`) and at the keeper's exec inside it.
+  { name: "found",         summary: "", handler: cmdFound, verbs: null, signs: true /* mints the vessel key, every face and persona root under the one human route */ },
+  { name: "vessel",        summary: "", handler: cmdVessel, verbs: VESSEL_SUBS, signs: true /* lay writes founding material; rotate moves the place key */ },
   { name: "herm", summary: "", handler: cmdHerm, verbs: HERM_VERBS },
   { name: "floor", summary: "", handler: cmdWorkFloor, verbs: FLOOR_VERBS, passesThrough: (a) => a.positional[0] === "run" },
   { name: "host",          summary: "", handler: cmdHost, verbs: HOST_VERBS, signs: true },
@@ -294,15 +295,15 @@ export const COMMAND_NAMES: readonly string[] = COMMANDS.map((c) => c.name);
  */
 async function printHelp(surface: string = VERB_SURFACE.cli, executableOnly = false): Promise<void> {
   const shown = projectCommands(surface, executableOnly);
-  // A row whose key rests on SOME sub-verbs alone names them beside its brief, so the ✍ mark never vows more than the doors do.
+  // An entry whose key rests on SOME sub-verbs alone names them beside its brief, so the ✍ mark never vows more than the doors do.
   // A brief that already lists the verbs (a packed door names them where its roles overrun the line) marks each signing
   // verb in place, so the one line still fits; any other brief names them after it.
   const brief = (name: string, summary: string): string => {
-    const row = COMMANDS.find((c) => c.name === name);
-    // A DOOR'S ONE LINE IS ITS VERB TABLE: the verbs the row answers (behaviour, never a copy of a carrier's words).
-    const table = row?.verbs ? (flattenVerbs(name, row.verbs).find((t) => t.door === name)?.verbs ?? []).filter((v) => v !== "help") : [];
-    const text = row?.brief ?? (table.length > 0 ? table.join(" · ") : summary);
-    const only = row?.signsOnly;
+    const entry = COMMANDS.find((c) => c.name === name);
+    // A DOOR'S ONE LINE IS ITS VERB TABLE: the verbs the entry answers (behaviour, never a copy of a carrier's words).
+    const table = entry?.verbs ? (flattenVerbs(name, entry.verbs).find((t) => t.door === name)?.verbs ?? []).filter((v) => v !== "help") : [];
+    const text = entry?.brief ?? (table.length > 0 ? table.join(" · ") : summary);
+    const only = entry?.signsOnly;
     if (!only) return text;
     const verbs = text.split(" · ");
     if (only.every((v) => verbs.includes(v))) return verbs.map((v) => (only.includes(v) ? `✍ ${v}` : v)).join(" · ");
@@ -328,10 +329,10 @@ async function printHelp(surface: string = VERB_SURFACE.cli, executableOnly = fa
   }
   const groups: [string, string][] = [["host", "Lifecycle and door verbs (host)"], ["vessel", "Lifecycle and door verbs (vessel, answers from the house)"], ["mixed", "Lifecycle and door verbs (mixed, some of each)"]];
   // A blank parts two groups; the footer follows the last one.
-  const listed = groups.map(([scope, title]) => [title, shown.filter((c) => commandScope(c.name) === scope)] as const).filter(([, rows]) => rows.length > 0);
-  listed.forEach(([title, rows], at) => {
+  const listed = groups.map(([scope, title]) => [title, shown.filter((c) => commandScope(c.name) === scope)] as const).filter(([, entries]) => entries.length > 0);
+  listed.forEach(([title, entries], at) => {
     console.log(`${title}:`);
-    for (const c of rows) console.log(`  ${c.signs ? "✍ " : "  "}${c.name.padEnd(13)} ${brief(c.name, c.summary)}`);
+    for (const c of entries) console.log(`  ${c.signs ? "✍ " : "  "}${c.name.padEnd(13)} ${brief(c.name, c.summary)}`);
     if (at < listed.length - 1) console.log("");
   });
   // The house and the path spelling share one footer line.
@@ -394,7 +395,7 @@ function echoSet(line: KeywordLine): void {
 /**
  * `lares help <door> [<verb>…]`: your wiki renders every carrier whose cli spelling starts with those words (`lares help vessel
  * stand` narrows to one); a bearing renders its own card (`lares help lar:///carriage.bag.moves`); a shim verb
- * (`up|down|reset|found|logs|build|rebuild`) reads its row on this machine. The carrier's `Law:` lines name the memes behind it,
+ * (`up|down|reset|found|logs|build|rebuild`) reads its entry on this machine. The carrier's `Law:` lines name the memes behind it,
  * which `lares get title=<uri> aperture=arc` reads.
  */
 async function helpFor(words: readonly string[]): Promise<number> {
@@ -456,7 +457,7 @@ export async function dispatch(rawArgv: readonly string[]): Promise<number> {
   }
   if (args.command === "help") return helpFor(args.positional.filter((t) => !t.includes("=")));
   // AN ADDRESS NAMES ITS OWN VERB (comms-ux-enacts landing 8): `lares lar:///<address> name=value…` and `lares -` (one call
-  // sigil on stdin) ride the call door, which takes params alone; the verb words (`get`, `put`, …) ride it through their rows.
+  // sigil on stdin) ride the call door, which takes params alone; the verb words (`get`, `put`, …) ride it through their entries.
   if (isCallWord(args.command) && !COMMAND_NAMES.includes(args.command ?? "")) return await cmdCall(args);
   const cmd = COMMANDS.find((c) => c.name === args.command);
   if (!cmd) {
@@ -489,7 +490,7 @@ export async function dispatch(rawArgv: readonly string[]): Promise<number> {
   try {
     return await cmd.handler(args);
   } catch (err) {
-    // A sealed row that stayed shut names itself on one line: the key was not opened, or a row does not open.
+    // A sealed record that stayed shut names itself on one line: the key was not opened, or an entry does not open.
     if (err instanceof CustodyLocked || err instanceof CustodyRecordUnavailable) {
       console.error(`lares ${cmd.name}: ${err.message}`);
       return 1;
@@ -546,17 +547,13 @@ async function drainStdout(): Promise<void> {
 }
 
 /**
- * ONE WORD RIDES THE ARGV INTO THIS ENTRY, and the entry takes it off before any verb reads it (`takeEntryAsks`), so no
- * verb's parser meets it and no child a verb spawns inherits it: a caller's declared budget (`ask-budget-ms=<N>`) bounds
- * this process's own wait (`armAskBudget`: the verb's answer disarms it, and a budget that runs out first leaves at once,
- * since nothing answered and so nothing waits to drain). THE STANDING RIDES NO WORD AND NO EXIT CODE: a verb that succeeded
+ * THE ENTRY: the argv rides whole to the verb, and the call holds until the vessel answers, its socket closes, or the person
+ * interrupts; no budget word bounds it. THE STANDING RIDES NO WORD AND NO EXIT CODE: a verb that succeeded
  * under a shim's exec tag REPORTS the standing verdict into the house's config bind as it leaves (`reportStanding`), and
  * the exit code stays the verb's own, so one process serves one call and no caller reads a changed code.
  */
 export function runCli(): void {
-  const { argv: given, budgetMs } = takeEntryAsks(process.argv.slice(2));
-  const argv = [...bearingArgv(given)];
-  const disarm = armAskBudget(budgetMs);
+  const argv = [...bearingArgv(process.argv.slice(2))];
   // A KEYWORD LINE ROUTES AS THE LINE IT READS: the host reads it once (its set line echoed here), and the line it runs crosses the
   // bridge, so `lares rite=kukulu` stands where `lares rite kukulu` stands and `lares get=<title>` forwards into the vessel.
   const keyed = keywordArgv(argv);
@@ -566,26 +563,18 @@ export function runCli(): void {
   // A READER THAT LEFT ENDS NOTHING BY CRASH: an EPIPE on stdout or stderr names itself once and the exit reads 141 (`closed-stream`).
   const pipes = guardClosedStreams([{ name: "stdout", stream: process.stdout }, { name: "stderr", stream: process.stderr }]);
   // A call the bridge seated on the vessel's socket (house-door.ts) runs here with the argv it stamped, its entry asks taken again.
-  bridge(forwardedArgv(routed, budgetMs), COMMAND_NAMES).then((forwarded) => forwarded === null ? dispatch(routed)
-    : typeof forwarded === "number" ? forwarded : dispatch(takeEntryAsks([...forwarded.dispatch]).argv)).then(
+  bridge(routed, COMMAND_NAMES).then((forwarded) => forwarded === null ? dispatch(routed)
+    : typeof forwarded === "number" ? forwarded : dispatch([...forwarded.dispatch])).then(
     async (code) => {
       releaseRelays();
-      disarm?.();
       try { await drainStdout(); }
       catch (err) { if (pipes.closed() === null) console.error(err); process.exitCode = exitAfterStreams(pipes, 1); return; }
       process.exitCode = exitAfterStreams(pipes, code);
       // A forwarded call reports nothing here (the shim's exec ran the verb, and that process reports).
       await reportStanding(code);
     },
-    (err)  => { releaseRelays(); disarm?.(); console.error(crashReading(err)); process.exitCode = houseRootUnnamed(err) ? HOUSE_ABSENT_EXIT : 1; },
+    (err)  => { releaseRelays(); console.error(crashReading(err)); process.exitCode = houseRootUnnamed(err) ? HOUSE_ABSENT_EXIT : 1; },
   );
-}
-
-/**
- * A FORWARDED CALL KEEPS ITS BUDGET (the process that reaches the vessel leaves under it too).
- */
-function forwardedArgv(argv: string[], budgetMs: number | null): string[] {
-  return budgetMs === null ? argv : [...argv, `${ASK_BUDGET_PARAM}=${budgetMs}`];
 }
 
 if (invokedAsScript) {

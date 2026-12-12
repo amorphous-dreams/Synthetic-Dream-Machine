@@ -17,7 +17,7 @@ describe("face custody context", () => {
     expect(openUnderFck(key, a, sealed)).toMatchObject({ reading: "opens", plaintext: text("secret") });
     expect(bytesEqual(sealed, sealUnderFck(key, a, text("secret")))).toBe(false);
   });
-  test("RED: owner, row name, kind, reference and store each bind the seal", () => {
+  test("RED: owner, record name, kind, reference and store each bind the seal", () => {
     const key = mintFck();
     const sealed = sealUnderFck(key, a, text("secret"));
     for (const changed of [

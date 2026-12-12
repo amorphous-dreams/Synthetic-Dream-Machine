@@ -1,7 +1,7 @@
 /**
  * THE FLUSH: render one carrier through the one render shore, site it, settle the homes a siting move left, skip a
  * byte-identical write, read the file's hash before the write (`capture.ts`), write body then sidecar, and sweep the mirrors
- * the carrier left.
+ * the carrier left. The `.meta` stages ahead of the body, so the gap between them shows on disk.
  * Heleuma ha: see lararium/mesh/disk-projector-flush.
  */
 
@@ -21,7 +21,7 @@ import { settleHomes } from "./homes.js";
 import { _leavePending } from "./pending.js";
 import { neverOnDisk } from "./reconcile.js";
 import { mirrorCarrierFiles, mirrorCarrierFilesAt, siteBase } from "./siting.js";
-import { renderedOutput } from "./write.js";
+import { renderedOutput, stageWrite } from "./write.js";
 
 /**
  * `signal`: the reconcile's own (the gate's settle aborts it). THE TOLD FLUSH TOUCHES NOTHING: each await may return after
@@ -133,8 +133,14 @@ export async function flush(core: ProjectorCore, bagId: string, tiddlerUri: stri
     // `.meta` names the fields of the body it sits beside, and a stale body under fresh fields would read as a carrier
     // nobody wrote. The Synced-tree agreement lands after both, so a crash between them leaves no agreement
     // claiming the pair, and the next reconcile reads the disk against the records afresh.
-    if (!bodyPending) core.atomicWrite(candidate, writeBytes);
-    if (metaPath !== null) core.atomicWrite(metaPath, metaBody!);
+    // THE GAP SHOWS ON DISK: the `.meta` stages its temp before the body lands, so through the gap its temp stands beside the
+    // fresh body, naming this writer; the face pool's watch (another thread) reads it and leaves the carrier unread (`sidecarStaged`).
+    const sidecar = !bodyPending && metaPath !== null ? stageWrite(core, metaPath, metaBody!) : null;
+    try {
+      if (!bodyPending) core.atomicWrite(candidate, writeBytes);
+      if (sidecar !== null) sidecar.land();
+      else if (metaPath !== null) core.atomicWrite(metaPath, metaBody!);
+    } finally { sidecar?.drop(); }
     // THE KĀPAE LOWERED: the carrier writes back, so a shadow standing at its stem leaves with the raise.
     lowerShadowAt(core, bagId, tiddlerUri, candidate.slice(0, candidate.length - extname(candidate).length) + KAPAE_EXT);
     // The observation names the WHOLE carrier; under a pending body it names the sidecar alone.

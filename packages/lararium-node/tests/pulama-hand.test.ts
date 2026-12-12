@@ -1,6 +1,6 @@
 /**
  * pulama-hand — the pūlama's hand door, its state, and the vessel's seat: only the hand door's `light` opens a key, the host
- * reports the image there, the record store claims a row once, and a vessel names its pūlama by one environment name.
+ * reports the image there, the record store claims a record once, and a vessel names its pūlama by one environment name.
  */
 import { mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -16,7 +16,7 @@ import { swarmTesseraTitle } from "@lararium/mesh/swarm-tiddlers";
 import { pulamaImage, pulamaRecords } from "../src/pulama-state.js";
 import { personaGroupDigest } from "../src/persona-group-file.js";
 import { FIXTURE_PASSPHRASE } from "./custody-seat-fixture.js";
-import { SESSION_DERIVES, fixtureSlots, lend, openGate, standPulama, type PulamaFixture } from "./pulama-fixture.js";
+import { SESSION_DERIVES, fixtureSlots, litSet, openGate, standPulama, type PulamaFixture } from "./pulama-fixture.js";
 import { UNLOCK_ATTEMPTS_PER_BOOT as BOUND } from "../src/custody-holder.js";
 
 vi.setConfig({ testTimeout: 180_000 });
@@ -26,8 +26,8 @@ const dirs: string[] = [];
 const scratch = (): string => { const d = mkdtempSync(join(tmpdir(), "lar-pulama-state-")); dirs.push(d); return d; };
 afterEach(async () => { await fx?.drop(); fx = null; for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true }); });
 
-describe("the pūlama's state holds signed rows and a public digest", () => {
-  test("a row claims once, lists under its prefix, and the image report reads back only as a digest", async () => {
+describe("the pūlama's state holds signed records and a public digest", () => {
+  test("a record claims once, lists under its prefix, and the image report reads back only as a digest", async () => {
     const dir = scratch();
     const records = pulamaRecords(dir), image = pulamaImage(dir), guest = swarmTesseraTitle("ab".repeat(32), "guest");
     expect(await records.writeNew(guest, "half-1")).toBe(true);
@@ -48,15 +48,15 @@ describe("the pūlama's state holds signed rows and a public digest", () => {
 
 describe("only the hand door lights the pūlama", () => {
   test("light opens the vessel key and its faces; a wrong route spends an attempt; image, tessera, status and lock answer no secret", async () => {
-    fx = await standPulama("pulama-hand", () => openGate({ faces: lend(0), coldReads: [] }));
+    fx = await standPulama("pulama-hand", () => openGate({ faces: litSet(0), coldReads: [] }));
     await fx.kept.foundFace({ group: personaGroupDigest("group-hand"), ordinal: 0, slots: fixtureSlots });
     // A pūlama's own start: a fresh holder over the hearth, holding nothing.
     const holder = makeCustodyHolder({ io: new FsCustodyIo(fx.seat.homes), homes: fx.seat.homes });
-    const server = servePulama({ holder, gate: openGate({ faces: lend(0), coldReads: [] }), derives: SESSION_DERIVES });
+    const server = servePulama({ holder, gate: openGate({ faces: litSet(0), coldReads: [] }), derives: SESSION_DERIVES });
     const dir = scratch(), records = pulamaRecords(dir);
     const lines: string[] = [];
     const door = pulamaHandDoor({ holder, server, image: pulamaImage(dir), records, onLog: (l) => lines.push(l) });
-    expect(await door({ op: "status" })).toEqual({ op: "status", lit: false, faces: 0, sessions: 0, attemptsLeft: BOUND, image: null });
+    expect(await door({ op: "status" })).toEqual({ op: "status", lit: false, faces: 0, sessions: 0, attemptsLeft: BOUND, image: null, faceLines: ["h0 sealed"] });
     expect(await door({ op: "light", credentials: [{ kind: "passphrase", passphrase: "a-wrong-route" }] })).toMatchObject({ reading: "no-slot-opens", lit: false, attemptsLeft: BOUND - 1 });
     expect(await door({ op: "light" })).toEqual({ op: "light", reading: "malformed" });
     const lit = await door({ op: "light", credentials: [{ kind: "passphrase", passphrase: FIXTURE_PASSPHRASE }] });
@@ -73,10 +73,10 @@ describe("only the hand door lights the pūlama", () => {
   });
 
   test("RED THE KEEPER LEI AT THE HAND DOOR: a commit the kukulu lei licenses asks no route and reads unlit first; its answer exits 0 and status names the license", async () => {
-    fx = await standPulama("pulama-hand-keeper-lei", () => openGate({ faces: lend(0), coldReads: [] }));
+    fx = await standPulama("pulama-hand-keeper-lei", () => openGate({ faces: litSet(0), coldReads: [] }));
     await fx.kept.foundFace({ group: personaGroupDigest("group-hand-keeper-lei"), ordinal: 0, slots: fixtureSlots });
     const holder = makeCustodyHolder({ io: new FsCustodyIo(fx.seat.homes), homes: fx.seat.homes });
-    const server = servePulama({ holder, gate: openGate({ faces: lend(0), coldReads: [] }), derives: SESSION_DERIVES });
+    const server = servePulama({ holder, gate: openGate({ faces: litSet(0), coldReads: [] }), derives: SESSION_DERIVES });
     const dir = scratch(), records = pulamaRecords(dir);
     const door = pulamaHandDoor({ holder, server, image: pulamaImage(dir), records });
     const next = "sha256:" + "94".repeat(32);
@@ -96,7 +96,7 @@ describe("only the hand door lights the pūlama", () => {
   });
 
   test("THE OPERATOR'S HAND CLOSES ONE FACE: `close` tells the lending vessel and answers closing, `status` names the face its vessel has not answered, and `force` locks it", async () => {
-    fx = await standPulama("pulama-hand-close", () => openGate({ faces: lend(0), coldReads: [] }));
+    fx = await standPulama("pulama-hand-close", () => openGate({ faces: litSet(0), coldReads: [] }));
     const face = await fx.kept.foundFace({ group: personaGroupDigest("group-hand-close"), ordinal: 0, slots: fixtureSlots });
     const vessel = fx.vessel();
     await vessel.unlock([]);
@@ -105,9 +105,9 @@ describe("only the hand door lights the pūlama", () => {
     expect(await door({ op: "close", face: "h0" })).toMatchObject({ op: "close", reading: "malformed" });
     expect(await door({ op: "close", face: 0 })).toMatchObject({ op: "close", reading: "closing", face: 0, unanswered: 1 });
     expect(await door({ op: "status" })).toMatchObject({ closing: [{ face: 0, unanswered: 1, note: "face h0: the vessel has not answered its close; close it again to tell the vessel again, or force it by hand" }] });
-    expect(fx.kept.unlockedFaces()).toContain(face.fcid);
+    expect(fx.kept.unlockedFaces()).toContain(face.custodyId);
     expect(await door({ op: "close", face: 0, force: true })).toMatchObject({ op: "close", reading: "locked", forced: true });
-    expect(fx.kept.unlockedFaces()).not.toContain(face.fcid);
+    expect(fx.kept.unlockedFaces()).not.toContain(face.custodyId);
     expect(await door({ op: "status" })).not.toHaveProperty("closing");
   });
 });
@@ -128,15 +128,15 @@ describe("a vessel finds its pūlama by one name and stands by it", () => {
     expect(readKukuluOffer(path)).toEqual({});
   });
 
-  test("a session composes sovereign over its lend and sets no vessel-wide face; its drop composes at the floor; a refused hello keeps the floor", async () => {
+  test("a session composes sovereign over its lit set and sets no vessel-wide face; its drop composes at the floor; a refused hello keeps the floor", async () => {
     let admit = true;
-    fx = await standPulama("pulama-stand-by", () => ({ admit: async () => admit ? { ok: true, scope: { faces: lend(0), coldReads: [] } } : { ok: false, reading: "kukulu-unvouched" } }));
+    fx = await standPulama("pulama-stand-by", () => ({ admit: async () => admit ? { ok: true, scope: { faces: litSet(0), coldReads: [] } } : { ok: false, reading: "kukulu-unvouched" } }));
     await fx.kept.foundFace({ group: personaGroupDigest("group-stand-by"), ordinal: 0, slots: fixtureSlots });
     const composed: boolean[] = [], lines: string[] = [];
     const deps = { recompose: async (sovereign: boolean) => { composed.push(sovereign); return { standing: sovereign ? "hearth" : "floor" }; }, onLog: (l: string) => { lines.push(l); } };
     const vessel = fx.vessel();
     expect(await standByPulama({ holder: vessel, ...deps })).toBe(true);
-    expect(lines.some((l) => l.includes("lends h0"))).toBe(true);
+    expect(lines.some((l) => l.includes("lit h0"))).toBe(true);
     expect(composed).toEqual([true]);
     await fx.server.lock();
     await vi.waitFor(() => expect(composed).toEqual([true, false]));

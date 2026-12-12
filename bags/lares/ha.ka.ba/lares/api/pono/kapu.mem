@@ -7,7 +7,7 @@
 cacheable = true
 namespace = "&#x2299;"
 role      = "above-namespace authority law; kernel/sacred tier capability; trust boundary root"
-tags      = ["api/pono/meme", "api/pono/kapu", "lar:///ha.ka.ba/lararium/tw5/tiddlers/sigil-kapu"]
+tags      = ["lar:///ha.ka.ba/lares/api/pono/meme", "lar:///ha.ka.ba/lares/api/pono/kapu", "lar:///ha.ka.ba/lararium/tw5/tiddlers/sigil-kapu"]
 title     = "lar:///ha.ka.ba/lares/api/pono/kapu"
 type      = "text/memetic-wikitext+tiddlywiki"
 uri-path  = "ha.ka.ba/lares/api/pono/kapu"
@@ -127,6 +127,6 @@ This meme governs the kapu rating and above-namespace trust law.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;HewnmNYpraONDda9vugJFh4RVOi0N4s80iXxUzKxg1I`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;ADPrBg48vByOmqC4VuyTctkneLEtofT6TC5mtDGK2wY`>>
 
 <<^ code=`&#x0004;` to=`?`>>

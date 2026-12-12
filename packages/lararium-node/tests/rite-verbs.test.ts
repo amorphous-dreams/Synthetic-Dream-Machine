@@ -1,13 +1,13 @@
 /**
- * rite-verbs — the store door names the rite's rows (road L45d): `rite-begin` returns the rite's lei and rests the guest half of
+ * rite-verbs — the store door names the rite's entries (road L45d): `rite-begin` returns the rite's lei and rests the guest half of
  * its tessera, `rite-land` rests the host half, `rite-receipts` lists the halves and runs conferre. Each acts as a face; none
  * reads hand-only, since the lei carries the grant; with no standing daemon wiki each refuses by name before it loads a face.
  * Every red pairs with a CONTROL. Meme: lar:///ha.ka.ba/lares/docs/pono/seat-harness
  */
 import { expect, test } from "vitest";
-import { STORE_DOOR_FACE_VERBS, STORE_DOOR_HAND_CODES, STORE_DOOR_HAND_ONLY_ACTS, STORE_DOOR_VERBS, rowRefusalName, storeDoorReactors, type StoreDoorDeps } from "../src/store-door-verbs.js";
+import { STORE_DOOR_FACE_VERBS, STORE_DOOR_HAND_CODES, STORE_DOOR_HAND_ONLY_ACTS, STORE_DOOR_VERBS, entryRefusalName, storeDoorReactors, type StoreDoorDeps } from "../src/store-door-verbs.js";
 import { storeVerbGatesFirst, storeVerbNeedsWard } from "../src/ward-credential.js";
-import { beginLentFaces, lentOfferFaces, offerVouchesOf, refuseStandingBegin, standingKukuluBegins, supersedeBegins, tesseraFaceRefusal } from "../src/commands/rite.js";
+import { beginLitFaces, litOfferFaces, offerVouchesOf, refuseStandingBegin, standingKukuluBegins, supersedeBegins, tesseraFaceRefusal } from "../src/commands/rite.js";
 import { kukuluRiteOver } from "../src/kukulu-lei-seat.js";
 import {
   SwarmRefused,
@@ -23,50 +23,50 @@ import {
 import { abandonRite, beginChecked, conferre, landRite, pendingBegins } from "@lararium/mesh/swarm-tessera";
 import { ed25519SignerFromSeed, ed25519VerifyingKeyFromSeed } from "@lararium/mesh/ed25519-door";
 
-const ROWS = ["rite-begin", "rite-land", "rite-receipts", "rite-offer"] as const;
+const ENTRIES = ["rite-begin", "rite-land", "rite-receipts", "rite-offer"] as const;
 
-test("RED: the abandon is a store-door row acting as a face that a seat refuses `hand-act-only` (the one hand gate), asking no ward route; CONTROL: the four spending rows stay open to a seat", () => {
+test("RED: the abandon is a store-door entry acting as a face that a seat refuses `hand-act-only` (the one hand gate), asking no ward route; CONTROL: the four spending entries stay open to a seat", () => {
   expect(STORE_DOOR_VERBS as readonly string[]).toContain("rite-abandon");
   expect(STORE_DOOR_FACE_VERBS.has("rite-abandon")).toBe(true);
   expect(STORE_DOOR_HAND_ONLY_ACTS.has("rite-abandon")).toBe(true);
   expect(STORE_DOOR_HAND_CODES.get("rite-abandon")).toBe("hand-act-only");
   expect(storeVerbNeedsWard("rite-abandon", {})).toBe(false);
-  for (const row of ROWS) expect(STORE_DOOR_HAND_ONLY_ACTS.has(row), row).toBe(false);
+  for (const entry of ENTRIES) expect(STORE_DOOR_HAND_ONLY_ACTS.has(entry), entry).toBe(false);
 });
 
-test("RED: every rite row is a store-door verb, each acting as a face; CONTROL: a seat may run each, and none asks a ward route", () => {
-  for (const row of ROWS) {
-    expect(STORE_DOOR_VERBS as readonly string[], row).toContain(row);
-    expect(STORE_DOOR_FACE_VERBS.has(row as never), row).toBe(true);
+test("RED: every rite entry is a store-door verb, each acting as a face; CONTROL: a seat may run each, and none asks a ward route", () => {
+  for (const entry of ENTRIES) {
+    expect(STORE_DOOR_VERBS as readonly string[], entry).toContain(entry);
+    expect(STORE_DOOR_FACE_VERBS.has(entry as never), entry).toBe(true);
     // The lei carries the grant: the hand strung it (a ward act), and the rite spends it.
-    expect(STORE_DOOR_HAND_ONLY_ACTS.has(row), row).toBe(false);
-    expect(storeVerbNeedsWard(row, {}), row).toBe(false);
-    expect(storeVerbGatesFirst(row), row).toBe(false);
+    expect(STORE_DOOR_HAND_ONLY_ACTS.has(entry), entry).toBe(false);
+    expect(storeVerbNeedsWard(entry, {}), entry).toBe(false);
+    expect(storeVerbGatesFirst(entry), entry).toBe(false);
   }
 });
 
-test("RED: with no standing daemon wiki every rite row refuses by name and loads no face; CONTROL: the refusal rides the row's own name", async () => {
+test("RED: with no standing daemon wiki every rite entry refuses by name and loads no face; CONTROL: the refusal rides the entry's own name", async () => {
   const deps: StoreDoorDeps = { storageDir: "/tmp/unused", sealHome: "/tmp/unused-seal", repo: {} as StoreDoorDeps["repo"] };
-  const rows = storeDoorReactors(deps);
+  const entries = storeDoorReactors(deps);
   const worn = { worn: { ordinal: 0 } } as never;
-  for (const [row, args] of [["rite-begin", { rite: "kukulu", branch: "main", head: "a".repeat(40) }], ["rite-land", { tessera: "c".repeat(64), head: "a".repeat(40) }], ["rite-abandon", { tessera: "c".repeat(64) }], ["rite-receipts", {}]] as const) {
-    const out = await rows[row](args, worn);
-    expect(out["refused"], row).toContain("no standing daemon: a rite's records need the founded wiki");
-    expect(out["refusal"], row).toBe(`${row}-refused`);
+  for (const [entry, args] of [["rite-begin", { rite: "kukulu", branch: "main", head: "a".repeat(40) }], ["rite-land", { tessera: "c".repeat(64), head: "a".repeat(40) }], ["rite-abandon", { tessera: "c".repeat(64) }], ["rite-receipts", {}]] as const) {
+    const out = await entries[entry](args, worn);
+    expect(out["refused"], entry).toContain("no standing daemon: a rite's records need the founded wiki");
+    expect(out["refusal"], entry).toBe(`${entry}-refused`);
   }
 });
 
-test("RED: the offer gathers every lent face's line, one face each in the lend's order and named by ordinal; CONTROL: no lent face, or a face whose log reads unloadable, refuses by name", async () => {
+test("RED: the offer gathers every lit face's line, one face each in the lit set's order and named by ordinal; CONTROL: no lit face, or a face whose log reads unloadable, refuses by name", async () => {
   const loaded: number[] = [];
-  const face = async (ordinal: number) => { loaded.push(ordinal); if (ordinal === 5) throw new Error("no log"); return { group: `g${ordinal}`, trust: { hand: () => true, vessel: () => true, lead: () => false }, ward: { accepts: () => true } }; };
-  const faces = await lentOfferFaces([0, 2], face);
+  const face = async (ordinal: number) => { loaded.push(ordinal); if (ordinal === 5) throw new Error("no log"); return { group: `g${ordinal}`, trust: { hand: () => true, vessel: () => true }, ward: { accepts: () => true } }; };
+  const faces = await litOfferFaces([0, 2], face);
   expect(loaded).toEqual([0, 2]);
   expect(faces.map((f) => [f.name, f.group])).toEqual([["h0", "g0"], ["h2", "g2"]]);
-  await expect(lentOfferFaces([], face)).rejects.toMatchObject({ code: "lent-faces-empty" });
-  await expect(lentOfferFaces([0, 5], face)).rejects.toMatchObject({ code: "face-log-unreadable", message: expect.stringContaining("h5") });
+  await expect(litOfferFaces([], face)).rejects.toMatchObject({ code: "lit-faces-empty" });
+  await expect(litOfferFaces([0, 5], face)).rejects.toMatchObject({ code: "face-log-unreadable", message: expect.stringContaining("h5") });
 });
 
-test("RED: a kūkulu checks every lent face before it begins any, each spending that face's own lei; a face whose lei is missing waits by name; CONTROL: every face waiting refuses by the lei's reading, another reading refuses the whole begin naming that face with nothing begun, and no lent face refuses", async () => {
+test("RED: a kūkulu checks every lit face before it begins any, each spending that face's own lei; a face whose lei is missing waits by name; CONTROL: every face waiting refuses by the lei's reading, another reading refuses the whole begin naming that face with nothing begun, and no lit face refuses", async () => {
   let began: number[] = [];
   const check = (missing: readonly number[], other: number | null = null) => async (ordinal: number) => {
     if (ordinal === other) throw new SwarmRefused("swarm-lei-returned", "spent");
@@ -74,14 +74,14 @@ test("RED: a kūkulu checks every lent face before it begins any, each spending 
     return ordinal;
   };
   const begin = async (ordinal: number) => { began.push(ordinal); return { tessera: String(ordinal).repeat(64), lei: "l", n: 1, begun: "b" }; };
-  expect(await beginLentFaces([0, 1, 2], check([1]), begin)).toEqual({
+  expect(await beginLitFaces([0, 1, 2], check([1]), begin)).toEqual({
     rite: "kukulu", faces: [{ face: "h0", ordinal: 0, tessera: "0".repeat(64), lei: "l", n: 1, begun: "b" }, { face: "h2", ordinal: 2, tessera: "2".repeat(64), lei: "l", n: 1, begun: "b" }], waits: ["h1"],
   });
   expect(began).toEqual([0, 2]);
   began = [];
-  await expect(beginLentFaces([0, 1], check([0, 1]), begin)).rejects.toMatchObject({ code: "swarm-lei-absent", message: expect.stringContaining("h0, h1") });
-  await expect(beginLentFaces([0, 1, 2], check([], 1), begin)).rejects.toMatchObject({ code: "swarm-lei-returned", message: expect.stringContaining("h1") });
-  await expect(beginLentFaces([], check([]), begin)).rejects.toMatchObject({ code: "lent-faces-empty" });
+  await expect(beginLitFaces([0, 1], check([0, 1]), begin)).rejects.toMatchObject({ code: "swarm-lei-absent", message: expect.stringContaining("h0, h1") });
+  await expect(beginLitFaces([0, 1, 2], check([], 1), begin)).rejects.toMatchObject({ code: "swarm-lei-returned", message: expect.stringContaining("h1") });
+  await expect(beginLitFaces([], check([]), begin)).rejects.toMatchObject({ code: "lit-faces-empty" });
   expect(began).toEqual([]);
 });
 
@@ -90,26 +90,26 @@ test("RED: a kūkulu checks every lent face before it begins any, each spending 
  * face's begin spends one return of its own lei and rests its guest half with no receipt on the shared swarm wiki. The restand's
  * tessera par stays the after-the-fact verdict.
  */
-test("RED: three lent faces each hold a kukulu lei and no receipt stands for the tree: the kūkulu begin spends one return per face and rests three guest halves; CONTROL: an exhausted lei still refuses", async () => {
+test("RED: three lit faces each hold a kukulu lei and no receipt stands for the tree: the kūkulu begin spends one return per face and rests three guest halves; CONTROL: an exhausted lei still refuses", async () => {
   const keyed = async (n: number) => ({ key: await ed25519VerifyingKeyFromSeed(new Uint8Array(32).fill(n)), sign: ed25519SignerFromSeed(new Uint8Array(32).fill(n)) });
   const house = async () => {
-    const rows = new Map<string, string>();
-    const wiki: SwarmWikiPort = { read: async (t) => rows.get(t) ?? null, write: async (t, x) => { rows.set(t, x); }, writeNew: async (t, x) => (rows.has(t) ? false : (rows.set(t, x), true)),
-      list: async (prefix) => [...rows.keys()].filter((t) => t.startsWith(prefix)) };
+    const entries = new Map<string, string>();
+    const wiki: SwarmWikiPort = { read: async (t) => entries.get(t) ?? null, write: async (t, x) => { entries.set(t, x); }, writeNew: async (t, x) => (entries.has(t) ? false : (entries.set(t, x), true)),
+      list: async (prefix) => [...entries.keys()].filter((t) => t.startsWith(prefix)) };
     const faces: { group: string; trust: SwarmTrust; atom: Awaited<ReturnType<typeof keyed>>; lei: string }[] = [];
     for (const ordinal of [0, 1, 2]) {
       const group = `face-group-${ordinal}`, hand = await keyed(10 + ordinal), atom = await keyed(20 + ordinal);
-      const trust: SwarmTrust = { hand: (k) => k === hand.key, vessel: (k) => k === atom.key, lead: () => false };
+      const trust: SwarmTrust = { hand: (k) => k === hand.key, vessel: (k) => k === atom.key };
       const lei = await signSwarmAct({ act: "lei", group, rite: "kukulu", branch: "develop", after: null, reach: "wide", returns: 2 }, hand);
       await wiki.write(swarmLeiRecordTitle("kukulu", "develop", swarmActCid(lei)), JSON.stringify(lei));
       faces.push({ group, trust, atom, lei: swarmActCid(lei) });
     }
     const at = { rite: "kukulu" as const, branch: "develop", head: "a".repeat(40), tree: "b".repeat(40) };
     const check = (ordinal: number) => checkReturn(wiki, at, faces[ordinal]!.trust, faces[ordinal]!.group, faces[ordinal]!.atom, { accepts: () => true });
-    const kukulu = (lent: readonly number[] = [0, 1, 2]) => beginLentFaces(lent, check, (c) => beginChecked(wiki, c));
-    const claimed = () => faces.map((f) => [...rows.keys()].filter((t) => t.startsWith(swarmLeiReturnedPrefix(f.lei))).length);
-    const guests = () => [...rows.keys()].filter((t) => t.endsWith("/guest")).length;
-    return { rows, faces, kukulu, claimed, guests };
+    const kukulu = (lent: readonly number[] = [0, 1, 2]) => beginLitFaces(lent, check, (c) => beginChecked(wiki, c));
+    const claimed = () => faces.map((f) => [...entries.keys()].filter((t) => t.startsWith(swarmLeiReturnedPrefix(f.lei))).length);
+    const guests = () => [...entries.keys()].filter((t) => t.endsWith("/guest")).length;
+    return { entries, faces, kukulu, claimed, guests };
   };
   const h = await house();
   const begun = await h.kukulu();
@@ -118,29 +118,29 @@ test("RED: three lent faces each hold a kukulu lei and no receipt stands for the
   expect([h.claimed(), h.guests()]).toEqual([[1, 1, 1], 3]);
   // RED: h2's returns ran out, so the begin refuses naming h2 and claims no face's return nor rests any guest half.
   const spent = await house();
-  for (const n of [1, 2]) spent.rows.set(swarmLeiReturnedTitle(spent.faces[2]!.lei, n), "{}");
+  for (const n of [1, 2]) spent.entries.set(swarmLeiReturnedTitle(spent.faces[2]!.lei, n), "{}");
   await expect(spent.kukulu()).rejects.toMatchObject({ code: "swarm-lei-returns-spent", message: expect.stringContaining("h2") });
   expect([spent.claimed(), spent.guests()]).toEqual([[0, 0, 2], 0]);
   // CONTROL: a face with no lei of its own waits by name, and the others claim.
   const absent = await house();
-  for (const t of [...absent.rows.keys()]) if (t === swarmLeiRecordTitle("kukulu", "develop", absent.faces[1]!.lei)) absent.rows.delete(t);
+  for (const t of [...absent.entries.keys()]) if (t === swarmLeiRecordTitle("kukulu", "develop", absent.faces[1]!.lei)) absent.entries.delete(t);
   expect((await absent.kukulu()).waits).toEqual(["h1"]);
   expect([absent.claimed(), absent.guests()]).toEqual([[1, 0, 1], 2]);
 });
 
 /**
  * ONE BEGIN PER RAISE (gate 2, beta-release-zero): a kūkulu begun and never landed (a Ctrl+C at the census, the light or the
- * admit) reads as each lent face's guest half standing unlanded on its line, and a second begin spends nothing more.
+ * admit) reads as each lit face's guest half standing unlanded on its line, and a second begin spends nothing more.
  */
-test("RED: a kūkulu begun and never landed reads each lent face's guest half standing on its line, and a second begin refuses `rite-begun-stands` before any return is claimed; CONTROL: a landed face reads nothing standing, and another line reads none", async () => {
+test("RED: a kūkulu begun and never landed reads each lit face's guest half standing on its line, and a second begin refuses `rite-begun-stands` before any return is claimed; CONTROL: a landed face reads nothing standing, and another line reads none", async () => {
   const keyed = async (n: number) => ({ key: await ed25519VerifyingKeyFromSeed(new Uint8Array(32).fill(n)), sign: ed25519SignerFromSeed(new Uint8Array(32).fill(n)) });
-  const rows = new Map<string, string>();
-  const wiki: SwarmWikiPort = { read: async (t) => rows.get(t) ?? null, write: async (t, x) => { rows.set(t, x); }, writeNew: async (t, x) => (rows.has(t) ? false : (rows.set(t, x), true)),
-    list: async (prefix) => [...rows.keys()].filter((t) => t.startsWith(prefix)) };
+  const entries = new Map<string, string>();
+  const wiki: SwarmWikiPort = { read: async (t) => entries.get(t) ?? null, write: async (t, x) => { entries.set(t, x); }, writeNew: async (t, x) => (entries.has(t) ? false : (entries.set(t, x), true)),
+    list: async (prefix) => [...entries.keys()].filter((t) => t.startsWith(prefix)) };
   const faces: { group: string; trust: SwarmTrust; atom: Awaited<ReturnType<typeof keyed>>; lei: string }[] = [];
   for (const ordinal of [0, 1]) {
     const group = `face-group-${ordinal}`, hand = await keyed(30 + ordinal), atom = await keyed(40 + ordinal);
-    const trust: SwarmTrust = { hand: (k) => k === hand.key, vessel: (k) => k === atom.key, lead: () => false };
+    const trust: SwarmTrust = { hand: (k) => k === hand.key, vessel: (k) => k === atom.key };
     const lei = await signSwarmAct({ act: "lei", group, rite: "kukulu", branch: "develop", after: null, reach: "wide", returns: 3 }, hand);
     await wiki.write(swarmLeiRecordTitle("kukulu", "develop", swarmActCid(lei)), JSON.stringify(lei));
     faces.push({ group, trust, atom, lei: swarmActCid(lei) });
@@ -148,10 +148,10 @@ test("RED: a kūkulu begun and never landed reads each lent face's guest half st
   const head = "a".repeat(40);
   const at = { rite: "kukulu" as const, branch: "develop", head, tree: "b".repeat(40) };
   const red = async (ordinal: number) => (await conferre(wiki, faces[ordinal]!.trust, faces[ordinal]!.group)).red;
-  const claimed = () => faces.map((f) => [...rows.keys()].filter((t) => t.startsWith(swarmLeiReturnedPrefix(f.lei))).length);
+  const claimed = () => faces.map((f) => [...entries.keys()].filter((t) => t.startsWith(swarmLeiReturnedPrefix(f.lei))).length);
   const begin = async () => {
     refuseStandingBegin(await standingKukuluBegins([0, 1], red, "develop"));
-    return beginLentFaces([0, 1], (o) => checkReturn(wiki, at, faces[o]!.trust, faces[o]!.group, faces[o]!.atom, { accepts: () => true }), (c) => beginChecked(wiki, c));
+    return beginLitFaces([0, 1], (o) => checkReturn(wiki, at, faces[o]!.trust, faces[o]!.group, faces[o]!.atom, { accepts: () => true }), (c) => beginChecked(wiki, c));
   };
   const first = await begin();
   const standing = await standingKukuluBegins([0, 1], red, "develop");
@@ -187,13 +187,13 @@ test("RED: a kūkulu begun and never landed reads each lent face's guest half st
  */
 test("RED: a begin naming the stale halves it supersedes sets each down as its own face (`by: kukulu`, naming the new head), spends nothing for them, and the fresh begin at the new head proceeds under the same lei; CONTROL: a named tessera no longer pending is passed, and an unnamed stale half still refuses `rite-begun-stands`", async () => {
   const keyed = async (n: number) => ({ key: await ed25519VerifyingKeyFromSeed(new Uint8Array(32).fill(n)), sign: ed25519SignerFromSeed(new Uint8Array(32).fill(n)) });
-  const rows = new Map<string, string>();
-  const wiki: SwarmWikiPort = { read: async (t) => rows.get(t) ?? null, write: async (t, x) => { rows.set(t, x); }, writeNew: async (t, x) => (rows.has(t) ? false : (rows.set(t, x), true)),
-    list: async (prefix) => [...rows.keys()].filter((t) => t.startsWith(prefix)) };
+  const entries = new Map<string, string>();
+  const wiki: SwarmWikiPort = { read: async (t) => entries.get(t) ?? null, write: async (t, x) => { entries.set(t, x); }, writeNew: async (t, x) => (entries.has(t) ? false : (entries.set(t, x), true)),
+    list: async (prefix) => [...entries.keys()].filter((t) => t.startsWith(prefix)) };
   const faces: { group: string; trust: SwarmTrust; atom: Awaited<ReturnType<typeof keyed>>; lei: string }[] = [];
   for (const ordinal of [0, 1]) {
     const group = `face-group-${ordinal}`, hand = await keyed(50 + ordinal), atom = await keyed(60 + ordinal);
-    const trust: SwarmTrust = { hand: (k) => k === hand.key, vessel: (k) => k === atom.key, lead: () => false };
+    const trust: SwarmTrust = { hand: (k) => k === hand.key, vessel: (k) => k === atom.key };
     const lei = await signSwarmAct({ act: "lei", group, rite: "kukulu", branch: "develop", after: null, reach: "wide", returns: 3 }, hand);
     await wiki.write(swarmLeiRecordTitle("kukulu", "develop", swarmActCid(lei)), JSON.stringify(lei));
     faces.push({ group, trust, atom, lei: swarmActCid(lei) });
@@ -202,9 +202,9 @@ test("RED: a begin naming the stale halves it supersedes sets each down as its o
   const beginAt = async (head: string) => {
     refuseStandingBegin((await pendingBegins(wiki, "kukulu", "develop")).map((p) => ({ ...p, face: `h${faces.findIndex((f) => f.group === p.group)}` })));
     const at = { rite: "kukulu" as const, branch: "develop", head, tree: "1".repeat(40) };
-    return beginLentFaces([0, 1], (o) => checkReturn(wiki, at, faces[o]!.trust, faces[o]!.group, faces[o]!.atom, { accepts: () => true }), (c) => beginChecked(wiki, c));
+    return beginLitFaces([0, 1], (o) => checkReturn(wiki, at, faces[o]!.trust, faces[o]!.group, faces[o]!.atom, { accepts: () => true }), (c) => beginChecked(wiki, c));
   };
-  const claimed = () => faces.map((f) => [...rows.keys()].filter((t) => t.startsWith(swarmLeiReturnedPrefix(f.lei))).length);
+  const claimed = () => faces.map((f) => [...entries.keys()].filter((t) => t.startsWith(swarmLeiReturnedPrefix(f.lei))).length);
   const faceOf = new Map(faces.map((f, i) => [f.group, `h${i}`]));
   const faceAt = async (ordinal: number) => ({ trust: faces[ordinal]!.trust, group: faces[ordinal]!.group, vessel: faces[ordinal]!.atom });
   const stale = await beginAt(A);
@@ -224,45 +224,45 @@ test("RED: a begin naming the stale halves it supersedes sets each down as its o
 });
 
 /**
- * THE SECOND READ (gate 2): the debt reads by raw rows, so a face shut or rehived since its begin still refuses a second begin;
+ * THE SECOND READ (gate 2): the debt reads by raw entries, so a face shut or rehived since its begin still refuses a second begin;
  * the resting offer reads back as its vouches, each named by face, so the host reuses it only where it matches the pending
  * halves; and the pūlama's begin over one offer is idempotent, so a refused composition
  * and its retry spend one return.
  */
-test("RED: a face rehived since its begin (its old half verifies under no trust it holds now) still refuses a second begin by its raw row, naming the group and the hand's abandon that sets it down", async () => {
+test("RED: a face rehived since its begin (its old half verifies under no trust it holds now) still refuses a second begin by its raw entry, naming the group and the hand's abandon that sets it down", async () => {
   const keyed = async (n: number) => ({ key: await ed25519VerifyingKeyFromSeed(new Uint8Array(32).fill(n)), sign: ed25519SignerFromSeed(new Uint8Array(32).fill(n)) });
-  const rows = new Map<string, string>();
-  const wiki: SwarmWikiPort = { read: async (t) => rows.get(t) ?? null, write: async (t, x) => { rows.set(t, x); }, writeNew: async (t, x) => (rows.has(t) ? false : (rows.set(t, x), true)),
-    list: async (prefix) => [...rows.keys()].filter((t) => t.startsWith(prefix)) };
+  const entries = new Map<string, string>();
+  const wiki: SwarmWikiPort = { read: async (t) => entries.get(t) ?? null, write: async (t, x) => { entries.set(t, x); }, writeNew: async (t, x) => (entries.has(t) ? false : (entries.set(t, x), true)),
+    list: async (prefix) => [...entries.keys()].filter((t) => t.startsWith(prefix)) };
   const hand = await keyed(50), atom = await keyed(51);
-  const trust: SwarmTrust = { hand: (k) => k === hand.key, vessel: (k) => k === atom.key, lead: () => false };
+  const trust: SwarmTrust = { hand: (k) => k === hand.key, vessel: (k) => k === atom.key };
   const lei = await signSwarmAct({ act: "lei", group: "old-group", rite: "kukulu", branch: "develop", after: null, reach: "wide", returns: 3 }, hand);
   await wiki.write(swarmLeiRecordTitle("kukulu", "develop", swarmActCid(lei)), JSON.stringify(lei));
   const at = { rite: "kukulu" as const, branch: "develop", head: "a".repeat(40), tree: "b".repeat(40) };
   const begun = await beginChecked(wiki, await checkReturn(wiki, at, trust, "old-group", atom, { accepts: () => true }));
   // The face rehived: its new group's trust reads nothing standing, and the raw debt still names the old half.
-  const rehivedRed = async () => (await conferre(wiki, { hand: () => false, vessel: () => false, lead: () => false }, "new-group")).red;
+  const rehivedRed = async () => (await conferre(wiki, { hand: () => false, vessel: () => false }, "new-group")).red;
   expect(await standingKukuluBegins([0], rehivedRed, "develop")).toEqual([]);
   const debt = await pendingBegins(wiki, "kukulu", "develop");
   expect(() => refuseStandingBegin(debt)).toThrow(expect.objectContaining({ code: "rite-begun-stands", message: expect.stringMatching(new RegExp(`old-group tessera ${begun.tessera}[\\s\\S]*lares rite land abandon=true tessera=${begun.tessera}`)) }));
-  // abandon-follow-ups (b): the half no lent face carries refuses rite-begun-absent under every trust held now, so its cure names
+  // abandon-follow-ups (b): the half no lit face carries refuses rite-begun-absent under every trust held now, so its cure names
   // what runs there (unlock the face that carries its group, then set it down as that face), never a bare abandon.
   let said = "";
   try { refuseStandingBegin(debt); } catch (e) { said = (e as Error).message; }
-  expect(said).toMatch(new RegExp(`group old-group[\\s\\S]*no lent face carries[\\s\\S]*lares vault unlock[\\s\\S]*lares rite land abandon=true tessera=${begun.tessera} face=<that face>`));
-  // CONTROL: a half a lent face carries names that face in its cure.
+  expect(said).toMatch(new RegExp(`group old-group[\\s\\S]*no lit face carries[\\s\\S]*lares wear[\\s\\S]*lares rite land abandon=true tessera=${begun.tessera} face=<that face>`));
+  // CONTROL: a half a lit face carries names that face in its cure.
   let named = "";
   try { refuseStandingBegin(debt.map((p) => ({ ...p, face: "h2" }))); } catch (e) { named = (e as Error).message; }
   expect(named).toContain(`lares rite land abandon=true tessera=${begun.tessera} face=2`);
 });
 
-test("RED (land-names-its-face): a landing or an abandon acting as a face that does not carry the begun half names the face that does, and the --face cure; CONTROL: a half no lent face carries names its group and the unlock, and another refusal passes untouched", async () => {
+test("RED (land-names-its-face): a landing or an abandon acting as a face that does not carry the begun half names the face that does, and the --face cure; CONTROL: a half no lit face carries names its group and the unlock, and another refusal passes untouched", async () => {
   const keyed = async (n: number) => ({ key: await ed25519VerifyingKeyFromSeed(new Uint8Array(32).fill(n)), sign: ed25519SignerFromSeed(new Uint8Array(32).fill(n)) });
-  const rows = new Map<string, string>();
-  const wiki: SwarmWikiPort = { read: async (t) => rows.get(t) ?? null, write: async (t, x) => { rows.set(t, x); }, writeNew: async (t, x) => (rows.has(t) ? false : (rows.set(t, x), true)),
-    list: async (prefix) => [...rows.keys()].filter((t) => t.startsWith(prefix)) };
+  const entries = new Map<string, string>();
+  const wiki: SwarmWikiPort = { read: async (t) => entries.get(t) ?? null, write: async (t, x) => { entries.set(t, x); }, writeNew: async (t, x) => (entries.has(t) ? false : (entries.set(t, x), true)),
+    list: async (prefix) => [...entries.keys()].filter((t) => t.startsWith(prefix)) };
   const hand = await keyed(60), atom = await keyed(61);
-  const trust: SwarmTrust = { hand: (k) => k === hand.key, vessel: (k) => k === atom.key, lead: () => false };
+  const trust: SwarmTrust = { hand: (k) => k === hand.key, vessel: (k) => k === atom.key };
   const lei = await signSwarmAct({ act: "lei", group: "keep-group", rite: "keep", branch: "backup", after: null, reach: "wide", returns: 3 }, hand);
   await wiki.write(swarmLeiRecordTitle("keep", "backup", swarmActCid(lei)), JSON.stringify(lei));
   const begun = await beginChecked(wiki, await checkReturn(wiki, { rite: "keep", branch: "backup", head: "a".repeat(40), tree: "b".repeat(40) }, trust, "keep-group", atom, { accepts: () => true }));
@@ -275,9 +275,9 @@ test("RED (land-names-its-face): a landing or an abandon acting as a face that d
   expect((named as Error).message).toContain(`lares rite land tessera=${begun.tessera} face=0`);
   const setDown = await tesseraFaceRefusal(refused, wiki, begun.tessera, new Map([["keep-group", "h0"]]), "abandon");
   expect((setDown as Error).message).toContain(`lares rite land abandon=true tessera=${begun.tessera} face=0`);
-  // CONTROL: no lent face carries the half's group (shut or rehived): the group and the unlock, never a face it cannot name.
-  const unlent = await tesseraFaceRefusal(refused, wiki, begun.tessera, new Map([["worn-group", "h1"]]), "land");
-  expect((unlent as Error).message).toMatch(/group keep-group[\s\S]*no lent face carries[\s\S]*unlock/);
+  // CONTROL: no lit face carries the half's group (shut or rehived): the group and the unlock, never a face it cannot name.
+  const unlit = await tesseraFaceRefusal(refused, wiki, begun.tessera, new Map([["worn-group", "h1"]]), "land");
+  expect((unlit as Error).message).toMatch(/group keep-group[\s\S]*no lit face carries[\s\S]*unlock/);
   // CONTROL: any other refusal, and an absent half, pass untouched.
   const other = new SwarmRefused("rite-land-differs", "x");
   expect(await tesseraFaceRefusal(other, wiki, begun.tessera, new Map(), "land")).toBe(other);
@@ -285,7 +285,7 @@ test("RED (land-names-its-face): a landing or an abandon acting as a face that d
   expect(await tesseraFaceRefusal(absent, wiki, "d".repeat(64), new Map([["keep-group", "h0"]]), "land")).toBe(absent);
 });
 
-test("RED: the resting offer reads back as its vouches, each named by the lent face whose group it carries; CONTROL: a vouch for a group no lent face carries stays unnamed, and a file that reads as no offer reads none", () => {
+test("RED: the resting offer reads back as its vouches, each named by the lit face whose group it carries; CONTROL: a vouch for a group no lit face carries stays unnamed, and a file that reads as no offer reads none", () => {
   const offer = JSON.stringify({ lei: [], unstrung: [], vouch: [
     { body: { group: "g0", branch: "main", head: "a".repeat(40), tree: "t", image: "sha256:" + "ab".repeat(32) }, sig: "x" },
     { body: { group: "gx", branch: "other", head: "a".repeat(40), tree: "t", image: "sha256:" + "ab".repeat(32) }, sig: "x" },
@@ -301,9 +301,9 @@ test("RED: the resting offer reads back as its vouches, each named by the lent f
 
 test("RED: the pūlama's begin over one offer is idempotent: a composition refused after its claim, then the retry, rests one guest half and spends one return; CONTROL: once landed, the next kūkulu begins afresh", async () => {
   const keyed = async (n: number) => ({ key: await ed25519VerifyingKeyFromSeed(new Uint8Array(32).fill(n)), sign: ed25519SignerFromSeed(new Uint8Array(32).fill(n)) });
-  const rows = new Map<string, string>();
-  const records: SwarmWikiPort = { read: async (t) => rows.get(t) ?? null, write: async (t, x) => { rows.set(t, x); }, writeNew: async (t, x) => (rows.has(t) ? false : (rows.set(t, x), true)),
-    list: async (prefix) => [...rows.keys()].filter((t) => t.startsWith(prefix)) };
+  const entries = new Map<string, string>();
+  const records: SwarmWikiPort = { read: async (t) => entries.get(t) ?? null, write: async (t, x) => { entries.set(t, x); }, writeNew: async (t, x) => (entries.has(t) ? false : (entries.set(t, x), true)),
+    list: async (prefix) => [...entries.keys()].filter((t) => t.startsWith(prefix)) };
   const hand = await keyed(60), pulama = await keyed(61);
   const lei = await signSwarmAct({ act: "lei", group: "g0", rite: "kukulu", branch: "main", after: null, reach: "wide", returns: 3 }, hand);
   const at = { group: "g0", branch: "main", head: "a".repeat(40), tree: "b".repeat(40), hand: (k: string) => k === hand.key, by: pulama };
@@ -311,7 +311,7 @@ test("RED: the pūlama's begin over one offer is idempotent: a composition refus
   const first = await port.begin({ lei: [lei], unstrung: [] }, at);
   const retry = await port.begin({ lei: [lei], unstrung: [] }, at);
   expect(retry).toEqual(first);
-  expect([...rows.keys()].filter((t) => t.startsWith(swarmLeiReturnedPrefix(swarmActCid(lei))))).toHaveLength(1);
+  expect([...entries.keys()].filter((t) => t.startsWith(swarmLeiReturnedPrefix(swarmActCid(lei))))).toHaveLength(1);
   if (!first.ok) throw new Error("the first begin refused");
   await port.land(first.tessera, at);
   expect(await port.begin({ lei: [lei], unstrung: [] }, at)).toMatchObject({ ok: true, n: 2 });
@@ -320,9 +320,9 @@ test("RED: the pūlama's begin over one offer is idempotent: a composition refus
 
 test("RED: the pūlama's reuse binds the image: a retry over another image claims its own return and never takes the first image's half; CONTROL: the same image reuses", async () => {
   const keyed = async (n: number) => ({ key: await ed25519VerifyingKeyFromSeed(new Uint8Array(32).fill(n)), sign: ed25519SignerFromSeed(new Uint8Array(32).fill(n)) });
-  const rows = new Map<string, string>();
-  const records: SwarmWikiPort = { read: async (t) => rows.get(t) ?? null, write: async (t, x) => { rows.set(t, x); }, writeNew: async (t, x) => (rows.has(t) ? false : (rows.set(t, x), true)),
-    list: async (prefix) => [...rows.keys()].filter((t) => t.startsWith(prefix)) };
+  const entries = new Map<string, string>();
+  const records: SwarmWikiPort = { read: async (t) => entries.get(t) ?? null, write: async (t, x) => { entries.set(t, x); }, writeNew: async (t, x) => (entries.has(t) ? false : (entries.set(t, x), true)),
+    list: async (prefix) => [...entries.keys()].filter((t) => t.startsWith(prefix)) };
   const hand = await keyed(80), pulama = await keyed(81);
   const lei = await signSwarmAct({ act: "lei", group: "g0", rite: "kukulu", branch: "main", after: null, reach: "wide", returns: 3 }, hand);
   const at = (image: string) => ({ group: "g0", branch: "main", head: "a".repeat(40), tree: "b".repeat(40), image, hand: (k: string) => k === hand.key, by: pulama });
@@ -338,10 +338,10 @@ test("RED: the pūlama's reuse binds the image: a retry over another image claim
 
 
 
-test("RED (the seventh read): a rite row's refusal answers under its own code (`rite-begun-stands`, `rite-tree-unreadable`), so the CLI's JSON names it; CONTROL: a store with no daemon still answers under the row's name, and another row's refusal keeps the row's name", () => {
-  expect(rowRefusalName("rite-land", new SwarmRefused("rite-begun-absent", "absent"))).toBe("rite-begun-absent");
-  expect(rowRefusalName("rite-begin", new SwarmRefused("rite-tree-unreadable", "unreadable"))).toBe("rite-tree-unreadable");
-  expect(rowRefusalName("rite-begin", new SwarmRefused("rite-begun-stands", "stands"))).toBe("rite-begun-stands");
-  expect(rowRefusalName("rite-begin", new SwarmRefused("swarm-no-daemon", "no daemon"))).toBe("rite-begin-refused");
-  expect(rowRefusalName("swarm-show", new SwarmRefused("swarm-lei-absent", "absent"))).toBe("swarm-show-refused");
+test("RED (the seventh read): a rite entry's refusal answers under its own code (`rite-begun-stands`, `rite-tree-unreadable`), so the CLI's JSON names it; CONTROL: a store with no daemon still answers under the entry's name, and another entry's refusal keeps the entry's name", () => {
+  expect(entryRefusalName("rite-land", new SwarmRefused("rite-begun-absent", "absent"))).toBe("rite-begun-absent");
+  expect(entryRefusalName("rite-begin", new SwarmRefused("rite-tree-unreadable", "unreadable"))).toBe("rite-tree-unreadable");
+  expect(entryRefusalName("rite-begin", new SwarmRefused("rite-begun-stands", "stands"))).toBe("rite-begun-stands");
+  expect(entryRefusalName("rite-begin", new SwarmRefused("swarm-no-daemon", "no daemon"))).toBe("rite-begin-refused");
+  expect(entryRefusalName("swarm-show", new SwarmRefused("swarm-lei-absent", "absent"))).toBe("swarm-show-refused");
 });

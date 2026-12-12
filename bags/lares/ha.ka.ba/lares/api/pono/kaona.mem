@@ -6,7 +6,7 @@
 ```toml meta
 cacheable = true
 role      = "kaona law (kānāwai): the hidden meaning layered under the surface one, deliberately, as craft; a layer deepens a symbol's meaning and never forks its intent or smuggles an act"
-tags      = ["api/pono/meme", "api/pono/pet-named-symbol"]
+tags      = ["lar:///ha.ka.ba/lares/api/pono/meme", "lar:///ha.ka.ba/lares/api/pono/pet-named-symbol"]
 title     = "lar:///ha.ka.ba/lares/api/pono/kaona"
 type      = "text/memetic-wikitext+tiddlywiki"
 uri-path  = "ha.ka.ba/lares/api/pono/kaona"
@@ -53,6 +53,6 @@ A layer deepens what a symbol MEANS. It never changes what the symbol is FOR (la
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;3sPJL6SLJQuTYNptih0PQrKd-RUngQZQ6CWAHz7yRlo`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;whTecX0OP0RsHWSs19M9P_e_kGtMjN06ROSe7Juxj5o`>>
 
 <<^ code=`&#x0004;` to=`?`>>

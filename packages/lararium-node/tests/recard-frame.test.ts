@@ -43,7 +43,7 @@ function door(opts: { faces?: Record<number, { unlocked: boolean }>; refused?: A
     isUnlocked: () => true,
     faceStanding: async ({ ordinal }: { ordinal: number }) => {
       const f = (opts.faces ?? { 2: { unlocked: true } })[ordinal];
-      return f ? { ordinal, fcid: `${ordinal}`.padStart(32, "0"), group: null, ask: null, unlocked: f.unlocked } : null;
+      return f ? { ordinal, custodyId: `${ordinal}`.padStart(32, "0"), group: null, ask: null, unlocked: f.unlocked } : null;
     },
     // THE VESSEL'S ROUTE OPENS THE VESSEL'S TREE, the face's route its own: the recard asks the face's, as the rehive does.
     proves: async (credentials: readonly Credential[]) => { vesselProved.push(credentials); return { reading: "proves", opener: [] }; },
@@ -51,8 +51,8 @@ function door(opts: { faces?: Record<number, { unlocked: boolean }>; refused?: A
       proved.push(credentials); whileOpen.push(act?.whileOpen === true);
       const route = credentials.some((c) => c.kind === "passphrase" && c.passphrase === ROUTE);
       return route && opts.proves !== false
-        ? { reading: "opens", fcid: `${ordinal}`.padStart(32, "0"), ordinal, groupDigest: null, fck: new Uint8Array(32).fill(7) }
-        : { reading: "no-slot-opens", fcid: `${ordinal}`.padStart(32, "0"), attemptsLeft: 4 };
+        ? { reading: "opens", custodyId: `${ordinal}`.padStart(32, "0"), ordinal, groupDigest: null, fck: new Uint8Array(32).fill(7) }
+        : { reading: "no-slot-opens", custodyId: `${ordinal}`.padStart(32, "0"), attemptsLeft: 4 };
     },
   } as unknown as CustodyHolder;
   const handle = custodyFrameHandler({
@@ -68,13 +68,13 @@ function door(opts: { faces?: Record<number, { unlocked: boolean }>; refused?: A
       if (opts.lightHeld) { refused = refused.filter((r) => r.ordinal !== ordinal); return "refused" as const; }
       taken = opts.armUntaken !== true;
       if (!opts.staysDark) refused = refused.filter((r) => r.ordinal !== ordinal);
-      else refused = refused.map((r) => ({ ...r, cause: "FaceRecardRefused: [daemon-keyhive] recard refused (archive-unrested): no row took it" }));
+      else refused = refused.map((r) => ({ ...r, cause: "FaceRecardRefused: [daemon-keyhive] recard refused (archive-unrested): no record took it" }));
       return opts.staysDark ? "refused" as const : "lit" as const;
     },
     disarmRecard: (ordinal: number) => { disarmed.push(ordinal); return !taken; },
-    replayLend: async () => { throw new Error("the recard lights its own face, never the whole lend"); },
+    replayLight: async () => { throw new Error("the recard lights its own face, never the whole lit set"); },
     peerOf: async () => opts.peer ?? "hand",
-    ...(opts.pulama ? { pulama: { standing: () => ({ session: true, waits: null }), dial: async () => ({ session: true, waits: null }), lent: () => [0, 2], tellWorn: async () => {},
+    ...(opts.pulama ? { pulama: { standing: () => ({ session: true, waits: null }), dial: async () => ({ session: true, waits: null }), litSet: () => [0, 2], tellWorn: async () => {},
       takeRecard: async (ordinal: number) => { spent.push(ordinal); const had = grant; grant = false; return had; } } } : {}),
   });
   const send = (frame: unknown): Promise<Record<string, unknown>> => new Promise((resolve) => {
@@ -110,7 +110,7 @@ describe("the custody door's recard frame", () => {
     const shut = door({ faces: { 2: { unlocked: false } }, refused: [] });
     const b = await shut.send(frame(2));
     expect(b).toMatchObject({ refusal: { reason: "face-shut" } });
-    expect(String(b["errorMessage"])).toContain("lares vault unlock face=2");
+    expect(String(b["errorMessage"])).toContain("lares pulama light 2");
     const absent = door({ faces: {} });
     expect(await absent.send(frame(2))).toMatchObject({ refusal: { reason: "face-not-standing" } });
     for (const d of [lit, other, prose, shut, absent]) { expect(d.armed).toEqual([]); expect(d.proved).toEqual([]); }

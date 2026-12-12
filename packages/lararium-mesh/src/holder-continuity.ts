@@ -12,6 +12,7 @@
  * FLOOR: a clear Ed25519 signature (verifySig injected). DEFERRED, same signature: a BBS+/Chaum
  * selective-disclosure proof "rep ≥ R, anergy A" that reveals neither which retired key nor the link —
  * swap `verifySig` for `verifyBbsProof`, the carry is unchanged.
+ * Sketch: lar:///ha.ka.ba/lares/api/pono/the-veil-ladder · awaits dreamnet
  */
 
 import type { CrossedVeil } from "./veil-crossing.js";

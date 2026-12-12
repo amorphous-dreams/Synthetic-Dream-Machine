@@ -14,8 +14,8 @@ test("the gate fails closed on a missing verdict and preserves retain reasons", 
 describe.skipIf(wikiSkip)(`the gate answers through the wiki filter door${skipNote}`, () => {
   test("an unbound profile retains the requested title", async () => {
     const e = await bootTestWiki();
-    const rows = e.wiki.filterTiddlers(`[[${a}]lares.burn-gate[]]`);
-    expect(rows).toHaveLength(1);
-    expect(JSON.parse(rows[0]!)).toMatchObject({ ok: false, code: "burn-retained", detail: expect.stringContaining(a) });
+    const entries = e.wiki.filterTiddlers(`[[${a}]lares.burn-gate[]]`);
+    expect(entries).toHaveLength(1);
+    expect(JSON.parse(entries[0]!)).toMatchObject({ ok: false, code: "burn-retained", detail: expect.stringContaining(a) });
   }, 60000);
 });

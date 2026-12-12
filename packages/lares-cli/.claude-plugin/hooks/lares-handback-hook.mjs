@@ -7,7 +7,7 @@
  * a pet by its grammar), else the agent's id; the landing keys idempotently by session and agent, so a repeated fire
  * lands once. It runs only inside the house, where a familiar wears the session (or one stands seated), and where the vessel
  * answers up. `lares spirit otakiage <pet>` burns the residue later, by hand. Any fault exits 0
- * (lar:///ha.ka.ba/kahua/memory/wave/spirit-om-ah-hum).
+ * (lar:///ha.ka.ba/memory/rulings/the-breath-om-ah-hum).
  */
 import { readFileSync } from "node:fs";
 import {
@@ -26,7 +26,7 @@ try {
       const agent = String(input.agent_id ?? input.agent_type ?? "spirit");
       const who = handbackWho(message, agent);
       const key = `${String(input.session_id ?? "")}:${agent}`.replace(/[^A-Za-z0-9:_-]/g, "-");
-      await settle(run(spiritArgv(FILING.verb, who, "file=-", `key=${key}`), message, RESIDUE_BUDGET_MS), RESIDUE_BUDGET_MS);
+      await settle(run(spiritArgv(FILING.verb, who, "file=-", `key=${key}`), message), RESIDUE_BUDGET_MS);
     }
   }
 } catch { /* A return that cannot land stays in the transcript. */ }

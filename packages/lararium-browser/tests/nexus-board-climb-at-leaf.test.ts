@@ -15,7 +15,7 @@
  * operator later configures the hearth the page dials, and `nexusIdentity` resolves the ANCHOR. The KEL
  * board re-keys, the gate reads a blank board, and the vessel stops opening.
  *
- * The LEAF is the worse half of the pair. A node operator holds `lares vessel found --force` and a
+ * The LEAF is the worse half of the pair. A node operator holds `lares found force=true` and a
  * re-found; a leaf's anchor key arrives from the page's own configuration, so there is no knob the
  * operator can turn — the vessel simply never boots again.
  *

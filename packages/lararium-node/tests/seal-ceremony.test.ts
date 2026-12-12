@@ -1,32 +1,32 @@
 /**
- * seal-ceremony — a SEAT signs what the standing ceremony state licenses, and the growth rite's two rows rest
- * in the clear. A chair's key rests as a seat row of its own (`seat-fixture` stores them), apart from every persona root.
+ * seal-ceremony — a SEAT signs what the standing ceremony state licenses, and the growth rite's two records rest
+ * in the clear. A chair's key rests as a seat record of its own (`seat-fixture` stores them), apart from every persona root.
  *
  * THE ROLL (through the custody door's `seal.sign`):
  *   L1  CONTROL: the roll the standing head licenses signs, and the signature verifies under the seat's key.
  *   L2  RED: A WELL-FORMED ROLL THE STANDING STATE DOES NOT LICENSE REFUSES AT THE DOOR, each by its own name: a
  *       roll from another epoch than the standing head; a roll that seats another key-set, or another threshold,
  *       than the head pre-committed, where this vessel holds no set the head committed; a roll whose signing seat
- *       sits in neither set; a key this vessel holds no seat row for; a persona root, which holds no seat row;
+ *       sits in neither set; a key this vessel holds no seat record for; a persona root, which holds no seat record;
  *       a roll from an unarmed head;
  *       a roll with no charter standing, an unsealed one, a torn one; a roll that seats a key the Ed25519 door
- *       refuses. The parent commit's row signed every one of
+ *       refuses. The parent commit's record signed every one of
  *       them for any caller that spelled it canonically.
  *   L3  RED: no other image signs: a crossing record, a roll with a field beside its five, a roll out of its
  *       canonical spelling.
  * THE CROSSING (the rite's own acts):
  *   C1  the rite walks: open, (the chain moves), bind, sign as the outgoing and incoming hands, witness, seal. Both
- *       rows rest as public JSON with no vessel key; the record verifies; the pending row leaves.
+ *       records rest as public JSON with no vessel key; the record verifies; the pending record leaves.
  *   C2  RED: A HAND MARKS ONLY THE CROSSING THAT STANDS, AS WHAT IT HOLDS THERE. No crossing, an unbound one, a
  *       face that holds no seat key in either set (it may witness, never sign), a face that holds one (it may
- *       sign, never witness), a face whose root this vessel does not hold: each refuses, and the pending row keeps
+ *       sign, never witness), a face whose root this vessel does not hold: each refuses, and the pending record keeps
  *       its bytes. A face that held its chair across the roll holds one key in each set, and both sign.
  *   C3  RED: the order holds: a second open refuses; a bind before the chain moved refuses; a second bind refuses;
- *       a seal short of either quorum refuses, and the pending row stands with nothing committed.
+ *       a seal short of either quorum refuses, and the pending record stands with nothing committed.
  *   C4  PREPARED WITHOUT COMMIT RESUMES; COMMITTED WITHOUT REMOVAL RESUMES; COMMIT WITHOUT PREPARE READS CLEAN. A
- *       seal that committed its record and stopped before it removed the pending row seals again to ONE kept
- *       record and no pending row; kept records with no pending row read as a clean state that opens anew.
- *   C5  RED: another shape refuses each row by name; a locked seat still reads public rows.
+ *       seal that committed its record and stopped before it removed the pending record seals again to ONE kept
+ *       record and no pending record; kept records with no pending record read as a clean state that opens anew.
+ *   C5  RED: another shape refuses each record by name; a locked seat still reads public records.
  */
 import { seatSuiteWard } from "./support/scratch-custody-setup.js";
 // This suite stands as the person at the terminal: its root acts carry no ward route, and the suite's person answers (seat-harness#/the-ward).
@@ -79,7 +79,7 @@ const why = async (run: Promise<unknown>): Promise<string> =>
   run.then(() => "ran", (e: unknown) => (e instanceof SealedActRefused ? `${e.reason}: ${e.message}` : (e as Error).constructor.name));
 const act = (name: string, args: Record<string, unknown> = {}): Promise<Record<string, unknown>> => runSealedAct(name, args, ctx);
 
-/** Seat keys for faces 0..n-1 at `generation`, stored as this vessel's rows; answer their public keys. */
+/** Seat keys for faces 0..n-1 at `generation`, stored as this vessel's records; answer their public keys. */
 async function seats(n: number, generation = 0): Promise<string[]> {
   return [...(await seatChairs(Array.from({ length: n }, (_, i) => i), { generation })).keys];
 }
@@ -159,7 +159,7 @@ describe("a roll signs only under the charter that licenses it", () => {
       .toMatch(/^act-refused: the roll re-arms its seats short of one distinct digest each/);
     const stranger = hex(await (await import("@noble/ed25519")).getPublicKeyAsync(new Uint8Array(32).fill(66)));
     expect(await why(sign(rollImage({ predecessor: genesis.epochCid, keys: [n0!, n1!, stranger], threshold: 2, next: { digests: [...following.digests, "ee".repeat(32)], threshold: 2 } }))))
-      .toMatch(/^act-refused: the roll seats a key that rests in no seat row on this vessel/);
+      .toMatch(/^act-refused: the roll seats a key that rests in no seat record on this vessel/);
 
     // A head that pre-committed nothing licenses no roll.
     const unarmed = bookedGenesis([k0!, k1!], 2);
@@ -244,7 +244,7 @@ describe("an inception signs only where its image licenses it", () => {
   });
 });
 
-describe("the growth rite's rows", () => {
+describe("the growth rite's records", () => {
   /**
    * A sealed charter of three chairs at 2-of-3 over faces 0-2's generation-0 seat keys, committing their
    * generation-1 keys; four held roots (the fourth face holds no chair and witnesses).
@@ -270,7 +270,7 @@ describe("the growth rite's rows", () => {
     return { next, keys };
   }
 
-  test("C1 — the rite walks, both rows rest as plain JSON, and the record verifies", async () => {
+  test("C1 — the rite walks, both records rest as plain JSON, and the record verifies", async () => {
     const { keys, witness, genesis } = await founded("ceremony-c1");
     expect(await act("crossing.state")).toEqual({ kept: 0, open: null });
     expect(await act("crossing.open")).toEqual({ fromEpochCid: genesis.epochCid, oldHands: 3 });
@@ -328,8 +328,8 @@ describe("the growth rite's rows", () => {
     expect(await why(act("crossing.sign", { handleIndex: 0 }))).toBe("ran");         // CONTROL
     expect(readFileSync(pendingPath()).equals(bound)).toBe(false);
     // A MARK LANDS ON THE CROSSING IT WAS MADE FOR, OR NOWHERE. A mark reads the crossing, makes its signature,
-    // then writes; another hand replaces the pending row between the two. The write half runs here by itself,
-    // over the core the mark read, after the row moved: it refuses, and the moved crossing takes nothing.
+    // then writes; another hand replaces the pending record between the two. The write half runs here by itself,
+    // over the core the mark read, after the record moved: it refuses, and the moved crossing takes nothing.
     const read = (await readCrossing()).pending!;
     const core = boundCore(read)!;
     const moved = { ...read, rite: "lar:///a-synthetic/other-rite", oldSigs: [], newSigs: [] };
@@ -337,9 +337,9 @@ describe("the growth rite's rows", () => {
     const late = await keepCrossingMark(core, (p) => ({ next: { ...p, witnesses: [] }, value: "kept" })).catch((e: unknown) => e);
     expect(String((late as Error).message)).toMatch(/the crossing moved under this mark/);
     expect(await act("crossing.state")).toMatchObject({ open: { oldSigs: 0, newSigs: 0 } });
-    // A seal's removal holds the same fence: the pending row leaves only while it holds the crossing that sealed.
+    // A seal's removal holds the same fence: the pending record leaves only while it holds the crossing that sealed.
     const { reserveTransitionCidOf } = await import("../src/reserve-transition.js");
-    expect(await dropPendingCrossing(reserveTransitionCidOf(core))).toBe(false);    // the row holds another crossing: it stays
+    expect(await dropPendingCrossing(reserveTransitionCidOf(core))).toBe(false);    // the record holds another crossing: it stays
     expect(await act("crossing.state")).toMatchObject({ open: { oldSigs: 0 } });
     expect(await dropPendingCrossing(reserveTransitionCidOf(boundCore(moved as never)!))).toBe(true);   // CONTROL: its own crossing leaves
     expect(await act("crossing.state")).toMatchObject({ open: null });
@@ -362,26 +362,26 @@ describe("the growth rite's rows", () => {
     expect(await why(act("crossing.seal"))).toBe("ran");                             // CONTROL: with the quorum, it seals
   });
 
-  test("C4 — a seal that committed and stopped resumes to one kept record; kept records with no pending row read clean", async () => {
+  test("C4 — a seal that committed and stopped resumes to one kept record; kept records with no pending record read clean", async () => {
     await founded("ceremony-c4");
     await act("crossing.open");
     await moveChain();
     await act("crossing.bind");
     await act("crossing.sign", { handleIndex: 0 });
     await act("crossing.sign", { handleIndex: 1 });
-    // PREPARED WITHOUT COMMIT: the rite stops before its seal. The pending row stands and still seals.
+    // PREPARED WITHOUT COMMIT: the rite stops before its seal. The pending record stands and still seals.
     expect(await readCrossing()).toMatchObject({ kept: 0 });
     const prepared = readFileSync(pendingPath());
     const first = await sealCrossing();
     expect(first.resumed).toBe(false);
-    // COMMITTED WITHOUT REMOVAL: the record rests in `transitions.json`, and the pending row came back as the
-    // process that died would have left it. The same seal keeps ONE record and removes the pending row.
+    // COMMITTED WITHOUT REMOVAL: the record rests in `transitions.json`, and the pending record came back as the
+    // process that died would have left it. The same seal keeps ONE record and removes the pending record.
     writeFileSync(pendingPath(), prepared);
     expect(await act("crossing.state")).toMatchObject({ kept: 1, open: { oldSigs: 2 } });
     const again = await sealCrossing();
     expect(again).toMatchObject({ transitionCid: first.transitionCid, resumed: true });
     expect(await act("crossing.state")).toEqual({ kept: 1, open: null });
-    // COMMIT WITHOUT PREPARE READS CLEAN: one kept record, no pending row, and a new crossing opens from the head.
+    // COMMIT WITHOUT PREPARE READS CLEAN: one kept record, no pending record, and a new crossing opens from the head.
     expect(await why(act("crossing.open"))).toBe("ran");
     await moveChain();
     await act("crossing.bind");
@@ -389,13 +389,13 @@ describe("the growth rite's rows", () => {
     await act("crossing.sign", { handleIndex: 2 });
     expect((await sealCrossing()).resumed).toBe(false);
     expect(await act("crossing.state")).toEqual({ kept: 2, open: null });            // the second record lands beside the first
-    // A kept record whose cid does not recompute over its own fields reads malformed: the row holds records, never claims.
+    // A kept record whose cid does not recompute over its own fields reads malformed: the record holds records, never claims.
     const kept = JSON.parse(readFileSync(keptPath(), "utf8")) as ReserveTransition[];
     writeFileSync(keptPath(), JSON.stringify([kept[0], { ...kept[1]!, rite: "another-rite" }]));
     expect(await act("crossing.state").catch((e: unknown) => e)).toMatchObject({ home: "seal", file: TRANSITIONS_FILE, reading: "malformed" });
   });
 
-  test("C5 — public rows read without a key; malformed rows refuse by name", async () => {
+  test("C5 — public records read without a key; malformed records refuse by name", async () => {
     const b = await custody("ceremony-c5-b");
     const a = await custody("ceremony-c5-a");
     const as = (c: SeatedScratchCustody): void => { process.env["LAR_ROOT"] = c.root; };
@@ -415,14 +415,14 @@ describe("the growth rite's rows", () => {
     as(a);
     await walk();
     const own = readFileSync(pendingPath());
-    // Public rows carry no vessel's seal: two vessels that walk the same crossing rest the same bytes, and either reads the other's.
+    // Public records carry no vessel's seal: two vessels that walk the same crossing rest the same bytes, and either reads the other's.
     expect(own.equals(readFileSync(foreignPending))).toBe(true);
-    copyFileSync(foreignPending, pendingPath());                                     // a pending row another vessel wrote
+    copyFileSync(foreignPending, pendingPath());                                     // a pending record another vessel wrote
     const foreign = readFileSync(pendingPath());
     expect((await act("crossing.state"))["open"]).not.toBeNull();
     expect(readFileSync(pendingPath()).equals(foreign)).toBe(true);
     writeFileSync(pendingPath(), own);
-    // Another shape under the right key refuses `malformed`: a far side half bound, a field beside the row's own, bare JSON.
+    // Another shape under the right key refuses `malformed`: a far side half bound, a field beside the record's own, bare JSON.
     const whole = JSON.parse(readFileSync(pendingPath(), "utf8")) as Record<string, unknown>;
     const { newKeys: _dropped, ...halfBound } = whole;
     for (const shape of [halfBound, { ...whole, extra: 1 }, { ...whole, oldSigs: [{ signer: "x", sig: "y" }] }, { ...whole, oldThreshold: 0 }, [whole]]) {
@@ -434,11 +434,11 @@ describe("the growth rite's rows", () => {
       expect(await why(act("crossing.seal"))).toBe("CustodyRecordUnavailable");
     }
     writeFileSync(pendingPath(), own);
-    // A kept row that does not read whole refuses the seal before it commits beside it.
+    // A kept record that does not read whole refuses the seal before it commits beside it.
     writeFileSync(keptPath(), JSON.stringify([{ transitionCid: "rtr-not-a-record" }]));
     expect(await act("crossing.seal").catch((e: unknown) => e)).toMatchObject({ home: "seal", file: TRANSITIONS_FILE, reading: "malformed" });
-    expect(readFileSync(pendingPath()).equals(own)).toBe(true);                      // the pending row stands
-    // The floor reads both public rows, but a seat signature still needs its key.
+    expect(readFileSync(pendingPath()).equals(own)).toBe(true);                      // the pending record stands
+    // The floor reads both public records, but a seat signature still needs its key.
     writeFileSync(keptPath(), "[]");
     await a.holder.lock();
     expect((await act("crossing.state"))["open"]).not.toBeNull();

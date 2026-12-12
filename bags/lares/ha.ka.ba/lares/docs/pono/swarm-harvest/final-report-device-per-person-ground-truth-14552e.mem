@@ -7,7 +7,7 @@
 cacheable = false
 namespace = "&#x2299;"
 role      = "swarm-harvest — the three largest messages this research spirit wrote, held VERBATIM. Its own opening heading: Final Report: Device-per-person ground truth. Fenced so its sigil-shaped text reads as content, never as grammar."
-tags      = ["api/pono/meme", "docs/pono/swarm-harvest"]
+tags      = ["lar:///ha.ka.ba/lares/api/pono/meme", "lar:///ha.ka.ba/lares/docs/pono/swarm-harvest"]
 title     = "lar:///ha.ka.ba/lares/docs/pono/swarm-harvest/final-report-device-per-person-ground-truth-14552e"
 type      = "text/memetic-wikitext+tiddlywiki"
 uri-path  = "ha.ka.ba/lares/docs/pono/swarm-harvest/final-report-device-per-person-ground-truth-14552e"
@@ -160,6 +160,6 @@ I could not reach GSMA's Mobile Gender Gap Report directly (403 on all URL guess
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;Yz7ogCcI5IbHr2JTL1vri8siq1UGKDKxkJGeLa3ikIo`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;76yzRLvs9Lef5bzarEXchVUn5ZdpZHotYBfFOuqm9oM`>>
 
 <<^ code=`&#x0004;` to=`?`>>

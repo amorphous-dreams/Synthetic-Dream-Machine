@@ -6,7 +6,7 @@
 ```toml meta
 cacheable = true
 role      = "FTLS card projection: Porter's Pebble — an item that carries the Floating Disc Power; card shows the nested Power as a clickable doorway"
-tags      = ["mount-points/item", "components/domain/stuckforce"]
+tags      = ["lar:///ha.ka.ba/sdm/mount-points/item", "lar:///ha.ka.ba/sdm/components/domain/stuckforce"]
 title     = "lar:///ha.ka.ba/sdm/projections/items/ftls-card/porters-pebble"
 type      = "text/memetic-wikitext+tiddlywiki"
 uri-path  = "ha.ka.ba/sdm/projections/items/ftls-card/porters-pebble"
@@ -55,6 +55,6 @@ The carried Floating Disc runs at its own card's stats (P:2 · R:30m · T:point 
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;-NxCohC5nRtc46jP7zp1P06M80lub0DJj7ZJHzp_p7Q`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;WB2Of-qXZt4qSfLom9idfM8CSoP9smX4IDABVCKyvrw`>>
 
 <<^ code=`&#x0004;` to=`?`>>

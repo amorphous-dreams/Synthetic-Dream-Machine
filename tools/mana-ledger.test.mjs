@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { aggregate, armRows, fileLines, holderOfCwd, loadReadings, parseArgs, project, usageRecords, weigh } from './mana-ledger.mjs';
+import { aggregate, armEntries, fileLines, holderOfCwd, loadReadings, parseArgs, project, usageRecords, weigh } from './mana-ledger.mjs';
 import { reading, tee } from './mana-statusline.mjs';
 
 const line = (id, ts, model, u, extra = {}) => JSON.stringify({
@@ -179,7 +179,7 @@ test('the anchor names its source', () => {
   assert.equal(parseArgs(['--reading', '2026-11-26T20:00:00Z=5']).readings.find(r => r.src === 'operator')?.pct, 5);
 });
 
-test('RED: burn attributes per arm by the holder its bench card names, beside the total; unseated cwds read as their bench', () => {
+test('RED: burn attributes per arm by the body its bench log names, beside the total; unmarked cwds read as their bench', () => {
   const lines = [
     line(1, '2026-12-02T10:00:00Z', 'm', { output_tokens: 100 }, { cwd: '/b/one' }),
     line(2, '2026-12-02T10:05:00Z', 'm', { output_tokens: 300 }, { cwd: '/b/one/pkg' }),
@@ -194,7 +194,7 @@ test('RED: burn attributes per arm by the holder its bench card names, beside th
   assert.ok(!JSON.stringify(agg).includes('SECRET'));
 });
 
-test('RED: each arm row records the current beside the holder: which model burned what, as current=<model> counts', () => {
+test('RED: each arm entry records the current beside the holder: which model burned what, as current=<model> counts', () => {
   const lines = [
     line(1, '2026-12-02T10:00:00Z', 'luna', { output_tokens: 100 }, { cwd: '/b/one' }),
     line(2, '2026-12-02T10:05:00Z', 'sonnet', { output_tokens: 300 }, { cwd: '/b/one' }),
@@ -202,13 +202,13 @@ test('RED: each arm row records the current beside the holder: which model burne
   ];
   const agg = aggregate([...usageRecords(lines)], { arm: () => 'ferry:writer' });
   assert.deepEqual(agg.byArm['ferry:writer'].currents, { luna: 1, sonnet: 2 });
-  assert.equal(armRows(agg, {})['ferry:writer'].current, 'sonnet');
+  assert.equal(armEntries(agg, {})['ferry:writer'].current, 'sonnet');
 });
 
-test('RED: the default arm reads the holder off the seat card standing at or above the cwd', () => {
+test('RED: the default arm reads the body off the held log standing at or above the cwd', () => {
   const dir = mkdtempSync(join(tmpdir(), 'arm-'));
   mkdirSync(join(dir, '.lares'), { recursive: true }); mkdirSync(join(dir, 'pkg'));
-  writeFileSync(join(dir, '.lares', 'seat'), 'instance: weir#2\nholder: weir:reader\n');
+  writeFileSync(join(dir, '.lares', 'body-weir-weir_reads_east.log'), '== body start weir:reader/weir.reads.east cap=codex-cli pid=7\n');
   assert.equal(holderOfCwd(join(dir, 'pkg')), 'weir:reader');
   assert.equal(holderOfCwd('/nowhere/at/all'), 'bench:all');
 });
@@ -219,7 +219,7 @@ test('RED: each arm prices its own percent per hour where the calibration stands
     line(2, '2026-12-02T01:00:00Z', 'm', { output_tokens: 600000 }, { cwd: '/b/b' }),
   ])];
   const agg = aggregate(recs, { arm: (r) => r.cwd });
-  const rows = armRows(agg, { pct_per_mweighted: 1, window_hours: 2 });
-  assert.equal(rows['/b/a'].pct_per_hour, 0.5);
-  assert.equal(rows['/b/b'].pct_per_hour, 1.5);
+  const entries = armEntries(agg, { pct_per_mweighted: 1, window_hours: 2 });
+  assert.equal(entries['/b/a'].pct_per_hour, 0.5);
+  assert.equal(entries['/b/b'].pct_per_hour, 1.5);
 });

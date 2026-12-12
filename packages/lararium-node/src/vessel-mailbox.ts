@@ -1,21 +1,21 @@
 /**
- * vessel-mailbox — the durable mailbox of the lane law (§7): ONE sealed custody row on this vessel, never a document.
+ * vessel-mailbox — the durable mailbox of the lane law (§7): ONE sealed custody record on this vessel, never a document.
  *
- * A verb addressed to an island that isn't live PARKS in the vessel's own custody row (`mailbox`, sealed under the device
+ * A verb addressed to an island that isn't live PARKS in the vessel's own custody record (`mailbox`, sealed under the device
  * key, hot), keyed by island identity; the island's next `ea` (its own breath declaration) drains it — deliver-to-IDENTITY:
  * the message survives the island and the process, and arrives when the identity breathes again. A delivered verb LEAVES
- * the row in a read-decide-write after its delivery, so the row holds only what still waits: no Repo announces it, no
+ * the record in a read-decide-write after its delivery, so the record holds only what still waits: no Repo announces it, no
  * fleet syncs it, and no history accumulates behind it.
  *
  * A locked custody refuses by its own name (`CustodyLocked`) at the park or the drain: the floor parks nothing in memory
- * waiting for a key. A malformed row reads as no parked verb, and the next park starts the row afresh.
+ * waiting for a key. A malformed record reads as no parked verb, and the next park starts the record afresh.
  *
  * Lane law: this rides the merge seat. Nothing here touches workers or ports — the caller supplies `placeVerb` (its own
- * live-delivery path). Node-main only: the row door (`custody-seat`) never runs in a worker.
+ * live-delivery path). Node-main only: the record door (`custody-seat`) never runs in a worker.
  */
 import { readCustodyRecord, updateCustodyRecord } from "./custody-seat.js";
 
-/** The custody row the mailbox rests in (identity home, hot, sealed under the device key). */
+/** The custody record the mailbox rests in (identity home, hot, sealed under the device key). */
 export const MAILBOX_FILE = "mailbox.json";
 
 export interface MailboxVerb {
@@ -24,7 +24,7 @@ export interface MailboxVerb {
   readonly requestedBy: string;
 }
 
-/** One parked verb as the row keeps it. */
+/** One parked verb as the record keeps it. */
 export interface ParkedVerb extends MailboxVerb {
   readonly id:     string;
   readonly wikiId: string;
@@ -33,9 +33,9 @@ export interface ParkedVerb extends MailboxVerb {
 export interface DurableMailbox {
   /** Park a verb for a non-live island — durably, visibly, never silently. */
   park(wikiId: string, v: MailboxVerb): Promise<void>;
-  /** Deliver every parked verb for this island; a delivered verb leaves the row, a failed one stays parked. */
+  /** Deliver every parked verb for this island; a delivered verb leaves the record, a failed one stays parked. */
   drain(wikiId: string): Promise<void>;
-  /** What the row holds now, oldest first. */
+  /** What the record holds now, oldest first. */
   parked(): Promise<readonly ParkedVerb[]>;
 }
 
@@ -52,19 +52,19 @@ function parse(bytes: Uint8Array | null): ParkedVerb[] {
   } catch { return []; }
 }
 
-const rewrite = (rows: readonly ParkedVerb[]): Uint8Array => enc.encode(JSON.stringify(rows));
+const rewrite = (records: readonly ParkedVerb[]): Uint8Array => enc.encode(JSON.stringify(records));
 
 export function makeDurableMailbox(
   placeVerb: (wikiId: string, v: MailboxVerb) => Promise<unknown>,
   log: (line: string) => void = () => {},
 ): DurableMailbox {
-  // One row change at a time in this process: a park never lands between a drain's read and its removal.
+  // One record change at a time in this process: a park never lands between a drain's read and its removal.
   let turn: Promise<unknown> = Promise.resolve();
   const inTurn = <T>(act: () => Promise<T>): Promise<T> => { const run = turn.then(act, act); turn = run.catch(() => undefined); return run; };
   return {
     park: (wikiId, v) => inTurn(async () => {
-      const row: ParkedVerb = { id: crypto.randomUUID(), wikiId, verb: v.verb, args: v.args, requestedBy: v.requestedBy };
-      await updateCustodyRecord("identity", MAILBOX_FILE, (plaintext) => ({ plaintext: rewrite([...parse(plaintext), row]), value: undefined }));
+      const record: ParkedVerb = { id: crypto.randomUUID(), wikiId, verb: v.verb, args: v.args, requestedBy: v.requestedBy };
+      await updateCustodyRecord("identity", MAILBOX_FILE, (plaintext) => ({ plaintext: rewrite([...parse(plaintext), record]), value: undefined }));
       log(`[mailbox] parked ${v.verb} for ${wikiId} (island not live)`);
     }),
 

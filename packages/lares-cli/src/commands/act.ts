@@ -3,7 +3,7 @@
  * `lares lar:///carriage.record.adds title=… from=… to=…` rides the call door; the vessel resolves the address through the caller's stack,
  * binds the params against the carrier's live `#/takes`, and answers `handler/host` with the bound params, which this door runs:
  * it reads host files (a LOAD's carriers), asks y/N at a terminal (`yes=true` names the intent off one), and submits the act.
- * A `mu=pentacle` call reaches it because each residency carrier's cli row names `dry/walks`; the island previews and commits nothing.
+ * A `mu=pentacle` call reaches it because each residency carrier's cli entry names `dry/walks`; the island previews and commits nothing.
  *
  *   ADD    lar:///carriage.record.adds      COPY   lar:///carriage.bag.copies     MOVE  lar:///carriage.bag.moves
  *   CLEAR  lar:///carriage.bag.clears       DROP   lar:///carriage.bag.drops      LOAD  lar:///carriage.bag.loads
@@ -56,29 +56,13 @@ import { bagManifestUri, BAG_MANIFEST_FILE } from "@lararium/mesh/bag-manifest";
 import { ACTION_VERBS, isActionVerb, isTransferVerb, isBagVerb, newChangeId } from "@lararium/mesh/residency-actions";
 import { newRequestId, taskContentId, OUTCOME_URI_PREFIX } from "@lararium/mesh/verb-tiddler";
 import { wikiSlugOfBag } from "@lararium/mesh/surface-recipe-door";
-import { summaryOutput, type SubmitResult } from "../verb-result.js";
+import { summaryOutput } from "../verb-result.js";
 import { runVerb } from "../verb-call.js";
-import { LocalWaitExpired, queryReceipt, type ReceiptAnswer } from "../local-connector.js";
+import { OutcomeUnknown, queryReceipt, receiptResult, type ReceiptAnswer } from "../local-connector.js";
 import { verbFailure, refusalCode, refusalHint } from "../verb-call.js";
 import { emit, wantsJson, exitFor } from "../render.js";
 import type { ParsedArgs } from "../parse-args.js";
 import { cmdDraft } from "./draft.js";
-
-/**
- * A receipt's `done`/`error` reads exactly like `runVerb`'s own resolved result — build that shape
- * so the read-back's caller falls through the SAME ordinary-result handling below. `committed` (no
- * outcome yet), `abandoned` (refused before commit), and `unknown` (this vessel never arbitrated it
- * — a restart, most likely) carry no such shape; the caller still owes its own "outcome unknown" telling.
- */
-function receiptToResult(r: ReceiptAnswer): SubmitResult | undefined {
-  if (r.state !== "done" && r.state !== "error") return undefined;
-  const out: { status: "done" | "error"; requestId: string; results?: SubmitResult["results"]; errorMessage?: string } = {
-    status: r.state, requestId: r.requestId,
-  };
-  if (r.results !== undefined) out.results = r.results as SubmitResult["results"];
-  if (r.errorMessage !== undefined) out.errorMessage = r.errorMessage;
-  return out as SubmitResult;
-}
 
 /**
  * The `lar:` title a LOADed file carries — used when the file is NOT a memetic
@@ -132,7 +116,7 @@ export const DRAFT_PULL = "lar:///carriage.draft.pulls";
 /**
  * A host door the call answers `handler/host` for: it runs with the parsed line and the bound params, and answers an exit code.
  * `dry` names whether its code walks a dry path; a door that walks none never sees a `_` carry (the call door refuses it
- * `mu-cell-empty`), whatever a carrier's row claims.
+ * `mu-cell-empty`), whatever a carrier's entry claims.
  */
 export interface HostDoor {
   readonly dry: boolean;
@@ -147,7 +131,7 @@ export function actArgsOf(args: ParsedArgs, verb: string | null, params: Readonl
   const options: Record<string, string> = {};
   const flags: Record<string, boolean> = {};
   for (const [key, value] of Object.entries(params)) {
-    // A PREVIEW RIDES THE MU CARRY ALONE, which the call door's gate reads: a bound `dry-run` (a row a layer added) never
+    // A PREVIEW RIDES THE MU CARRY ALONE, which the call door's gate reads: a bound `dry-run` (an entry a layer added) never
     // becomes the runner's flag.
     if (key === "mu" || key === "recipe" || key === "dry-run") continue;
     if (value === true) flags[key] = true;
@@ -279,13 +263,13 @@ async function actRepack(args: ParsedArgs): Promise<number> {
     // THE SAME TWO FAULTS, TOLD APART. REPACK rides the default budget rather than a derived one, so its
     // outcome-unknown hint names the gesture instead of an arithmetic — but the split holds: a caller
     // told to stand a daemon that already stands loses the trail to the real fault either way.
-    if (err instanceof LocalWaitExpired) {
+    if (err instanceof OutcomeUnknown) {
       // THE SAME READ, NEVER A SECOND DISPATCH (H1) — `queryReceipt` rides a dedicated `{op:"receipt"}`
-      // line the vessel answers from its answer ring, its verdict rows and its ask book; it cannot re-run the act.
+      // line the vessel answers from its answer ring, its verdict records and its ask book; it cannot re-run the act.
       let receipt: ReceiptAnswer | undefined;
       try { receipt = await queryReceipt(repackRequestId); }
       catch { /* still unknown */ }
-      const readBack = receipt ? receiptToResult(receipt) : undefined;
+      const readBack = receipt ? receiptResult(receipt) : undefined;
       if (readBack) {
         result = readBack;
       } else {
@@ -335,14 +319,7 @@ async function actRepack(args: ParsedArgs): Promise<number> {
   return 0;
 }
 
-/**
- * What a caller inside this CLI states beside the parsed arguments, with no typed surface of its own:
- *   · `houseCanon` — the caller (the seed) read this CREATE's bag off the canon source as house canon. The verb carries it as
- *     `house-canon: true`, and an island that never seated the bag refuses `house-canon-unseated` and mints no catalog row.
- */
-export interface ActClaims { readonly houseCanon?: boolean }
-
-export async function cmdAct(args: ParsedArgs, claims: ActClaims = {}): Promise<number> {
+export async function cmdAct(args: ParsedArgs): Promise<number> {
   const verbRaw = args.positional[0];
   if (!verbRaw) { printUsage(); return 2; }
   if (verbRaw === "REPACK") return await actRepack(args);
@@ -437,18 +414,15 @@ export async function cmdAct(args: ParsedArgs, claims: ActClaims = {}): Promise<
     // (crossroads) is not yet a live `act` target; it joins this set when the public plane wires in.
     // An unrecognized value errors rather than silently coercing to catalog (a typo would mis-place the bag).
     const planeOpt = args.options["plane"];
-    if (planeOpt !== undefined && planeOpt !== "catalog" && planeOpt !== "oracle") {
-      console.error(`lares lar:///carriage.bag.creates: plane= takes "catalog" or "oracle" (got "${planeOpt}")`);
+    if (planeOpt !== undefined && planeOpt !== "catalog" && planeOpt !== "floor") {
+      console.error(`lares lar:///carriage.bag.creates: plane= takes "catalog" or "floor" (got "${planeOpt}")`);
       return 2;
     }
-    const plane = planeOpt === "oracle" ? "oracle" : "catalog";
+    const plane = planeOpt === "floor" ? "floor" : "catalog";
     changeId = args.options["change-id"] ?? newChangeId();
     nonce = changeId;
     actionArgs["bag"]   = bag;
     actionArgs["plane"] = plane;
-    // THE SEED'S CLAIM (`ActClaims.houseCanon`): the seed read this bag's holding off the canon source as house canon. An island
-    // that never seated the bag refuses `house-canon-unseated` and mints no catalog row for canon.
-    if (claims.houseCanon === true) actionArgs["house-canon"] = true;
   } else {
     // verb === "LOAD"
     const sourceUri = args.options["source-uri"];
@@ -604,7 +578,7 @@ export async function cmdAct(args: ParsedArgs, claims: ActClaims = {}): Promise<
   // ONE READ-BACK, BY THE SAME REQUEST ID, THROUGH `queryReceipt` — A READ, NEVER A SECOND
   // DISPATCH (H1). A re-submit through `runVerb` cannot stand in for it: the dispatcher's outcome dedup
   // holds nothing for an id this vessel dropped as ABANDONED (the caller gave up before the vessel ever
-  // committed), so a re-submitting "read-back" runs the act a second time under the SAME id. `queryReceipt` rides a dedicated
+  // dispatched it), so a re-submitting "read-back" runs the act a second time under the SAME id. `queryReceipt` rides a dedicated
   // `{op:"receipt"}` line the vessel answers from its own ledger + durable outcome doc alone — it
   // cannot dispatch anything, by construction.
   let result;
@@ -615,13 +589,13 @@ export async function cmdAct(args: ParsedArgs, claims: ActClaims = {}): Promise<
     // A LOCAL WAIT ENDING IS NOT A VERDICT ON THE ACT, AND NEVER AN ABSENT DAEMON. The socket connected and
     // the daemon took the verb; this process merely stopped waiting to hear back. Naming that
     // `daemon-unreachable` sends an operator to start something already running, and `verb-timeout` tells an
-    // agent the act failed when it may have committed. So this reports "outcome unknown" and tries ONE short
+    // agent the act failed when it may have run. So this reports "outcome unknown" and tries ONE short
     // read-back by the same request id before giving up on knowing at all.
-    if (err instanceof LocalWaitExpired) {
+    if (err instanceof OutcomeUnknown) {
       let receipt: ReceiptAnswer | undefined;
       try { receipt = await queryReceipt(requestId); }
       catch { /* still unknown — the read itself may fail too (daemon gone between writes) */ }
-      const readBack = receipt ? receiptToResult(receipt) : undefined;
+      const readBack = receipt ? receiptResult(receipt) : undefined;
       if (readBack) {
         result = readBack; // a receipt landed meanwhile — fall through to the ordinary result handling below
       } else if (receipt?.state === "abandoned") {
@@ -703,7 +677,7 @@ export async function cmdAct(args: ParsedArgs, claims: ActClaims = {}): Promise<
       if (summary["dryRun"]) {
         const wl = Array.isArray(summary["wouldLand"]) ? summary["wouldLand"].length : 0;
         const wt = Array.isArray(summary["wouldTombstone"]) ? summary["wouldTombstone"].length : 0;
-        console.log(`${verb} mu=pentacle: would land ${wl}, tombstone ${wt} — NOTHING committed (req ${result.requestId.slice(0, 8)})`);
+        console.log(`${verb} mu=pentacle: would land ${wl}, tombstone ${wt} — NOTHING landed (req ${result.requestId.slice(0, 8)})`);
       } else if (effectOf !== undefined) {
         console.log(`${verb} ✓ already landed by request ${effectOf} — not re-run (req ${result.requestId.slice(0, 8)})`);
       } else {

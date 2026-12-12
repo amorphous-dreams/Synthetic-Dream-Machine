@@ -13,7 +13,7 @@
  *   · n = 2 — every class takes 2: at two seats no seat signs any Kahu act alone;
  *   · n ≥ 3 — ordinary takes 1; high-impact takes max(roster threshold, a strict majority), capped at n
  *     (2-of-3, 3-of-4, 3-of-5); emergency takes 2.
- * Emergency owes a review at every n. Revocation carries no row of its own: it borrows the row of the act
+ * Emergency owes a review at every n. Revocation carries no line of its own: it borrows the line of the act
  * it revokes.
  *
  * WHAT IT DECIDES: the threshold each class needs under one epoch, the class each surface needs, which
@@ -28,13 +28,13 @@ import type { KahuQuorumSeats, QuorumSignature } from "./kapae-antigen.js";
 /** The four chartered classes. */
 export type CharteredClass = "ordinary" | "high-impact" | "emergency" | "revocation";
 
-/** One class's row: how many distinct seated signatures it takes, and whether a later causal act owes it a review. */
+/** One class's line: how many distinct seated signatures it takes, and whether a later causal act owes it a review. */
 export interface ClassRule {
   readonly threshold:  number;
   readonly reviewOwed: boolean;
 }
 
-/** The table one charter epoch sets. Revocation carries no row: it takes the threshold of the act it revokes. */
+/** The table one charter epoch sets. Revocation carries no line: it takes the threshold of the act it revokes. */
 export interface CharteredClassTable {
   readonly sealEpochCid: string;
   readonly seats:        number;

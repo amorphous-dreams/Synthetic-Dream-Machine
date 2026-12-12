@@ -148,7 +148,7 @@ later by a flexible method''; until then no TypeScript or Python reader parses a
 ''Where each surviving part went:''
 * The worldline handle derivations (surface · agent · handle · root handle), the fork frontier's
   `BranchContext`, `fnv1a8` and `LAR_HV` moved into `branch-frontier.ts`; `@lararium/mesh/harvest`
-  trims to the pure barrel of `ffz-project`, `branch-frontier` and `gone-turns`.
+  trimmed to the pure barrel of `ffz-project`, `branch-frontier` and `gone-turns`, then burned once no reader stood.
 * `FormPalaceStore` moved into `form_store.py`, where the plane caps store and read the FORM plane.
 * `pour all=true` (the re-pave) and `pour writeback=true` keep their doors; the re-pave's baseline keeps
   its state home.
@@ -218,6 +218,6 @@ linonetwo's tw-react + TidGi):
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;if0H5kn-EQopdij3vAUmv0COp5Rjz_LLhLScrfBB0ZA`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;FfxPsrzSmuoEUVdUwY5tJQMbwHPyhR_HWjZrMzu7Djg`>>
 
 <<^ code=`&#x0004;` to=`?`>>

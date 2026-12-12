@@ -1,6 +1,6 @@
 /**
  * face-key-independence — ONE PASSPHRASE NEVER YIELDS EQUAL OR RELATED FACE KEYS (the lit set's ease of use: one passphrase
- * may open every face through `vault unlock --all`, and that ease buys no link between the faces' keys).
+ * may light every face through `lares pulama light`, and that ease buys no link between the faces' keys).
  *
  * Read off the code (2026-11-10): no face key derives from a passphrase. Each face's custody key (FCK, `mintFck`), its
  * address secret (`mintFaceAddressSecret`), its atom seed (`mintFaceAtomSeed`) and its per-Nexus proof key

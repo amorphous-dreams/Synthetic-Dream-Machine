@@ -6,7 +6,7 @@
 
 import { SPIRIT_CAPS } from "../spirit-stack.js";
 import { COMPACTION_WORD, MEMORY_PREFIX, PET_NAME, RECORD_BUDGET_BYTES, TRUE_UP_EVERY, sideOf } from "./words.js";
-import type { SpiritRow } from "./om-card.js";
+import type { SpiritTiddler } from "./om-card.js";
 import { bytesOf, shq } from "./digests.js";
 import { countField, fieldsAndHashOf, leaseOf, type SpiritRecord } from "./record.js";
 import { SpiritRefusal } from "./refusal.js";
@@ -27,8 +27,8 @@ export function landedOf(fields: Readonly<Record<string, string>>): string {
   return m ? `${m[1]}-${m[2]}-${m[3]}T${m[4]}:${m[5]}:${m[6]}.${(m[7] ?? "").padEnd(3, "0")}Z` : raw;
 }
 /** The parents a standing carry names: a carry one names holds the chain, so the child burns first. */
-export const carryParents = (rows: readonly SpiritRow[], titles: readonly string[]): Set<string> =>
-  new Set(rows.filter((r) => titles.includes(r.title)).map((r) => r.fields["parent"] ?? "").filter((p) => p !== ""));
+export const carryParents = (tiddlers: readonly SpiritTiddler[], titles: readonly string[]): Set<string> =>
+  new Set(tiddlers.filter((r) => titles.includes(r.title)).map((r) => r.fields["parent"] ?? "").filter((p) => p !== ""));
 /** Why the distill mark holds a residue (no mark yet, or landed after it); null where the mark covers it. */
 export const distillHold = (distilled: string | null, landed: string): string | null =>
   (distilled === null || landed === "" || landed >= distilled ? (distilled === null ? "no distill mark stands yet" : "landed after the last distill mark") : null);

@@ -19,7 +19,7 @@ uri-path  = "ha.ka.ba/lararium/docs/crossroads"
 
 ''UNBUILT.'' This meme holds the attractor so the basin forms before the water arrives.
 
-The shared `@oracle` document carries genesis seed records, including system recipe seeds and engine BLOBs. Each vessel's `@catalog` carries its own lares, lararium, crossroads and realm pointers, alongside the operator's bag pointers under OCAP grants. crossroads-plane will carry pointers to ''public and infrastructure bags'' — the layers a stranger may mount without standing in any operator's grant graph. See `wiki-layer-ontology#oracle-planes`.
+The shared `@floor` document carries genesis seed records, including system recipe seeds and engine BLOBs. Each vessel's `@catalog` carries its own lares, lararium, crossroads and realm pointers, alongside the operator's bag pointers under OCAP grants. crossroads-plane will carry pointers to ''public and infrastructure bags'' — the layers a stranger may mount without standing in any operator's grant graph. See `wiki-layer-ontology#oracle-planes`.
 
 The name carries the load deliberately: the Lares Compitales kept the ''crossroads shrines'' — district-scale, fed by collective offering, serving travelers and neighbors rather than one household (`noosphere-boot#elyncia`, shrine tiers). The household lararium answers to its operator; the crossroads answers to whoever walks the road.
 
@@ -40,7 +40,7 @@ The name carries the load deliberately: the Lares Compitales kept the ''crossroa
 
 !! The concrete role ~ the public tier of the content-addressed layer
 
-`@cad` gives crossroads-plane its ''first concrete tenant''. `@cad` names the //content-addressed tier//; its bytes rest in the `cid/<hash>` KIND-plane, and its handles ride the publicity-tiered bags. The publicity plane the content sits in ''decides its addressing mode'' — the grant-graph WHO-axis recurring at the blob layer — and crossroads-plane holds the ''public leg'' of that three-plane split (`@catalog`-private → ciphertext cid; `@oracle`-system → the frozen CID floor).
+`@cad` gives crossroads-plane its ''first concrete tenant''. `@cad` names the //content-addressed tier//; its bytes rest in the `cid/<hash>` KIND-plane, and its handles ride the publicity-tiered bags. The publicity plane the content sits in ''decides its addressing mode'' — the grant-graph WHO-axis recurring at the blob layer — and crossroads-plane holds the ''public leg'' of that three-plane split (`@catalog`-private → ciphertext cid; `@floor`-system → the frozen CID floor).
 
 * ''First tenant landed 2026-07-19'' — the public-domain library moved home to crossroads-plane (`bags/crossroads/…/library`: Twain, the Kumulipo, the Discordian texts). It carries both kinds — raw `.txt` books and structured `.mem` memes holding large `#source-text` ahus (`content-resolution` CAD taxonomy A and B).
 * ''Public CAD blobs carry plaintext `ni://` multihash anchors.'' A stranger both //fetches// and //verifies// against a foreign-legible, self-describing content id (RFC-6920 `ni://` shape) — federable at `meme`-rated and above, durable toward the 500-year archival horizon. BECAUSE crossroads-plane sits public, ''no confirmation-oracle stands to protect'' — the plaintext-hash leak that bars `@catalog`-private (→ ciphertext cid) simply does not apply where the content already stands open.
@@ -96,6 +96,6 @@ Who writes crossroads-plane (community authority shape), how Nexus-level federat
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;UVgzCiYPaWSI8E_4Xza34iYHccpoSzGyAASBHUTES1g`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;LmXBqzVgmzd2mlNJAC3S8VVDZQsNf1T4Btf0P5Tv5ns`>>
 
 <<^ code=`&#x0004;` to=`?`>>

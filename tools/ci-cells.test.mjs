@@ -8,6 +8,7 @@ import { tmpdir } from "node:os";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { join } from "node:path";
+import { DRIVERS } from "./held-out-cells.mjs";
 import {
   TEST_CELLS, WITNESS_CELLS, expectedTestReports, evaluateTestCells, evaluateWitnessCells, testReportName, cellIds, selectCells, readTestReports, readWitnessLogs,
 } from "./ci-cells.mjs";
@@ -25,8 +26,8 @@ const withFiles = (cell, rep) => (ownFiles[cell] ? { ...rep, testResults: ownFil
 const allReports = () => new Map(expectedTestReports().map((r) => [r.file, { cell: r.cell, report: withFiles(r.cell, lawful()) }]));
 const verdictOf = (reports) => evaluateTestCells({ reports, tracked: TRACKED });
 const allLogs = () => new Map(WITNESS_CELLS.map((c) => [c.cell, c.cell === "rest"
-  ? "── x ──\nwitness-all: every witness clean\n── held out of this run ──\nℹ tests 485\nℹ pass 485\nℹ fail 0\n"
-  : "── x ──\nwitness-all: every witness clean\n"]));
+  ? "── x ──\nwitness-all: every witness clean\n── held out of this run ──\n"
+  : "ℹ tests 485\nℹ pass 485\nℹ fail 0\n"]));
 
 test("C1 CONTROL: a whole matrix reads green, every cell answering", () => {
   const verdict = verdictOf(allReports());
@@ -77,17 +78,24 @@ test("C4b RED: a lane's selection owes the selected packages' reports alone, ref
   assert.throws(() => selectCells("@lares/cli,$(rm)"), /names no package/);
 });
 
-test("C5 RED: a witness cell with no log, a red log, a rest log with no roll call or no self-test summary each refuse", () => {
+test("C5 RED: either witness cell missing, a red fleet, a lost roll call or an empty or red self-test summary each refuse", () => {
+  for (const cell of cellIds(WITNESS_CELLS)) {
+    const logs = allLogs();
+    logs.delete(cell);
+    assert.match(evaluateWitnessCells({ logs }).problems.join("\n"), new RegExp(`missing log: cell ${cell}`));
+  }
+  for (const [cell, log] of [
+    ["rest", "witness-all: every witness clean\n"],
+    ["rest", "witness-all: 1 red\n── held out of this run ──\n"],
+    ["self-tests", "ℹ tests 0\nℹ fail 0\n"],
+    ["self-tests", "ℹ tests 485\nℹ fail 1\n"],
+    ["self-tests", "witness-all: every witness clean\n"],
+  ]) {
+    const logs = allLogs();
+    logs.set(cell, log);
+    assert.match(evaluateWitnessCells({ logs }).problems.join("\n"), new RegExp(`red log: cell ${cell}`));
+  }
   const logs = allLogs();
-  logs.delete("contract-witness");
-  logs.set("rest", "witness-all: every witness clean\nℹ tests 485\nℹ fail 0\n");
-  let text = evaluateWitnessCells({ logs }).problems.join("\n");
-  assert.match(text, /missing log: cell contract-witness/);
-  assert.match(text, /red log: cell rest/);
-  logs.set("rest", "witness-all: every witness clean\n── held out of this run ──\nℹ tests 0\nℹ fail 0\n");
-  assert.match(evaluateWitnessCells({ logs }).problems.join("\n"), /red log: cell rest/);
-  logs.set("contract-witness", "── contract-witness ──\nwitness-all: 1 red\n");
-  assert.match(evaluateWitnessCells({ logs }).problems.join("\n"), /red log: cell contract-witness/);
   logs.set("rogue", "witness-all: every witness clean\n");
   assert.match(evaluateWitnessCells({ logs }).problems.join("\n"), /unexpected log: cell rogue/);
 });
@@ -97,27 +105,30 @@ test("C6 RED: every workspace package with a test script rides exactly its shard
   const withTest = dirs.filter((d) => existsSync(join(ROOT, d, "package.json")) && JSON.parse(readFileSync(join(ROOT, d, "package.json"), "utf8")).scripts?.test);
   assert.ok(withTest.length >= 11, `only ${withTest.length} packages carry a test script`);
   for (const dir of withTest) {
-    const rows = TEST_CELLS.flatMap((c) => c.packages.filter((p) => p.dir === dir));
-    assert.ok(rows.length > 0, `${dir} carries a test script and no cell runs it`);
-    // A package rides vitest shards (`i/n`) or dealt parts (`part` of `parts`, files dealt by weight); the rows of one package never mix the two.
-    const dealtRows = rows.filter((p) => p.deal);
-    assert.ok(dealtRows.length === 0 || dealtRows.length === rows.length, `${dir}: its rows mix dealt parts and vitest shards`);
+    const vectors = TEST_CELLS.flatMap((c) => c.packages.filter((p) => p.dir === dir));
+    assert.ok(vectors.length > 0, `${dir} carries a test script and no cell runs it`);
+    // A package rides vitest shards (`i/n`) or dealt parts (`part` of `parts`, files dealt by weight); the vectors of one package never mix the two.
+    const dealtVectors = vectors.filter((p) => p.deal);
+    assert.ok(dealtVectors.length === 0 || dealtVectors.length === vectors.length, `${dir}: its vectors mix dealt parts and vitest shards`);
     const shape = (p) => (p.deal ? { i: p.part, n: p.parts } : { i: Number(p.shard?.split("/")[0] ?? 1), n: Number(p.shard?.split("/")[1] ?? 1) });
-    const counts = new Set(rows.map((p) => shape(p).n));
-    assert.equal(counts.size, 1, `${dir}: its rows disagree on the shard count`);
+    const counts = new Set(vectors.map((p) => shape(p).n));
+    assert.equal(counts.size, 1, `${dir}: its vectors disagree on the shard count`);
     const n = [...counts][0];
-    assert.deepEqual(rows.map((p) => shape(p).i).sort((a, b) => a - b), Array.from({ length: n }, (_, i) => i + 1), `${dir}: its shards do not deal 1..${n} once each`);
+    assert.deepEqual(vectors.map((p) => shape(p).i).sort((a, b) => a - b), Array.from({ length: n }, (_, i) => i + 1), `${dir}: its shards do not deal 1..${n} once each`);
   }
   for (const c of TEST_CELLS) for (const p of c.packages) assert.ok(withTest.includes(p.dir), `cell ${c.cell} runs ${p.dir}, which carries no test script`);
 });
 
-test("C7 RED: ci.yml carries one matrix row per cell, and a gate job named Test that fails closed over them", () => {
+test("C7 RED: ci.yml carries one matrix vector per cell, and a gate job named Test that fails closed over them", () => {
   const yml = code(ci());
   const tests = [...yml.matchAll(/^ {10}- cell: (\S+)$/gm)].map((m) => m[1]);
   assert.deepEqual(tests.filter((id) => cellIds(TEST_CELLS).includes(id)).sort(), cellIds(TEST_CELLS).sort());
   const witnesses = tests.filter((id) => cellIds(WITNESS_CELLS).includes(id)).sort();
   // A hosted witness cell (`host`) rides another job's steps and uploads its log under its own cell name; the gate keys on that name.
   assert.deepEqual(witnesses, WITNESS_CELLS.filter((c) => !c.host).map((c) => c.cell).sort());
+  const mirrorTools = /- name: Install the keep's session mirror tools\n([\s\S]*?)(?=      - name:)/.exec(yml)?.[1] ?? "";
+  assert.match(mirrorTools, /apt-get install .*rsync zstd/, "the self-tests' real keeps need the mirror tools too");
+  assert.doesNotMatch(mirrorTools, /matrix\.cell/, "the self-tests must inherit the fleet's mirror tools");
   const block = (id) => new RegExp(`^  ${id}:\\n((?: {4}.*\\n|\\n| {6}.*\\n)+)`, "m").exec(yml)?.[1] ?? "";
   for (const c of WITNESS_CELLS.filter((x) => x.host)) assert.match(block(c.host), new RegExp(`run-witness ${c.cell}\\b`), `the ${c.host} job never runs hosted cell ${c.cell}`);
   for (const [gate, cells, verb] of [["test", "test-cells", "verify-tests"], ["witnesses", "witness-cells", "verify-witnesses"]]) {
@@ -135,7 +146,7 @@ test("C7 RED: ci.yml carries one matrix row per cell, and a gate job named Test 
   }
 });
 
-test("C8 RED: the witness cells split witness-all.sh's roster with none lost and none run twice", () => {
+test("C8 RED: the witness cells and held-out's witness drivers split witness-all.sh's roster with none lost and none run twice", () => {
   const list = (...args) => {
     const r = spawnSync("bash", ["tools/witness-all.sh", "--list", ...args], { cwd: ROOT, encoding: "utf8" });
     assert.equal(r.status, 0, r.stderr);
@@ -143,8 +154,10 @@ test("C8 RED: the witness cells split witness-all.sh's roster with none lost and
   };
   const whole = list();
   const fleet = list("--except-apart");
-  const apart = WITNESS_CELLS.filter((c) => c.only).map((c) => c.only);
-  assert.ok(apart.length >= 1);
+  // The apart witnesses ride held-out.yml's by-hand run (collapse K6), each a driver of its own.
+  const apart = DRIVERS.map((d) => d.driver).filter((d) => whole.includes(d));
+  assert.deepEqual(apart, ["contract-witness"]);
+  assert.equal(WITNESS_CELLS.some((c) => c.only), false, "a per-push witness cell still runs an apart witness");
   const parts = [...fleet, ...apart.flatMap((w) => list("--only", w))];
   assert.deepEqual([...parts].sort(), [...whole].sort());
   assert.equal(new Set(parts).size, parts.length);
@@ -177,10 +190,10 @@ test("C8c RED: witness-all --fast is the static roster minus exactly the slow se
     return r.stdout.split("\n").filter(Boolean);
   };
   const stat = list("--static"), fast = list("--fast");
-  assert.deepEqual(stat.filter((w) => !fast.includes(w)).sort(), ["ahu-sections-witness", "authoring-witness", "contract-witness", "custody-census-witness", "law-mutants-witness"]);
+  assert.deepEqual(stat.filter((w) => !fast.includes(w)).sort(), ["contract-witness", "custody-census-witness", "law-mutants-witness"]);
   assert.equal(fast.every((w) => stat.includes(w)), true);
   assert.equal(fast.some((w) => w.includes("household")), false, "--fast implies --static");
-  for (const w of ["ahu-sections-witness", "authoring-witness", "contract-witness", "custody-census-witness", "law-mutants-witness"]) assert.ok(stat.includes(w), `${w} leaves --static`);
+  for (const w of ["contract-witness", "custody-census-witness", "law-mutants-witness"]) assert.ok(stat.includes(w), `${w} leaves --static`);
 });
 
 test("C9 RED: a cell's report name carries its cell and package, and the table keeps every package's script one plain vitest run", () => {
@@ -208,8 +221,8 @@ test("C10 RED: a targeted lane's single downloaded artifact lands flat, and the 
     assert.deepEqual(v.problems, [], dir);
   }
   const wf = mkdtempSync(join(tmpdir(), "cells-wflat-"));
-  writeFileSync(join(wf, "contract-witness.log"), "x");
-  assert.equal(readWitnessLogs(wf).get("contract-witness"), "x");
+  writeFileSync(join(wf, "rest.log"), "x");
+  assert.equal(readWitnessLogs(wf).get("rest"), "x");
 });
 
 test("C10b CONTROL: a flat report that no cell of the table owns reads as its own stray, never as a cell", () => {

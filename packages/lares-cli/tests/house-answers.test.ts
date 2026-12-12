@@ -9,7 +9,7 @@ import { WALK_DOORS, doorsOf, helpCoherence, walkHouse, imageRevision, type Door
 const TABLE: DoorTable = { names: ["oracle", "spirit"], calls: ["get", "put"], shim: ["up"], verbs: [{ door: "oracle", verbs: ["cast", "help"] }] };
 /** The spellings the fake house's wiki renders for TABLE: every door spelled, every verb routed. */
 const SPELLED = ["lares oracle cast", "lares spirit om", "lares get", "lares put", "lares lar:///engine.house.answers"];
-/** Walk with the seated table, so no test reads this CLI's own rows. */
+/** Walk with the seated table, so no test reads this CLI's own entries. */
 const walk = (run: Parameters<typeof walkHouse>[0], opts: Parameters<typeof walkHouse>[1] = {}) => walkHouse(run, { table: async () => TABLE, ...opts });
 
 const okEnvelope = (data: Record<string, unknown> = {}): Ran => ({ code: 0, out: `${JSON.stringify({ ok: true, data })}\n` });

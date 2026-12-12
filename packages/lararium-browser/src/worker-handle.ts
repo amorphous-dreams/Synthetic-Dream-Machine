@@ -4,10 +4,13 @@
  */
 
 import type { VesselWorkerHandle } from "@lararium/mesh/vessel-host";
+import { holdOpfsChild } from "./opfs-hold.js";
 
 export function browserWorkerHandle(w: Worker): VesselWorkerHandle {
   // A browser Worker gives no exit event: the exit this handle names is the one its own terminate makes.
   const exits = new Set<(why: string) => void>();
+  // The island reads the origin's OPFS: a reset's release asks it to let go before this realm answers (`opfs-hold.ts`).
+  const forget = holdOpfsChild(w);
   return {
     post: (msg, transfer) => w.postMessage(msg, (transfer ?? []) as Transferable[]),
     listen: (cb) => {
@@ -28,6 +31,7 @@ export function browserWorkerHandle(w: Worker): VesselWorkerHandle {
     },
     onExit: (cb) => { exits.add(cb); return () => { exits.delete(cb); }; },
     terminate: () => {
+      forget();
       w.terminate();
       const heard = [...exits]; exits.clear();
       for (const cb of heard) cb("the island exited (terminated)");

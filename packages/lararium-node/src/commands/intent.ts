@@ -48,7 +48,7 @@ import { askShown, answerRefusal, buildWardedAnswer, type AskShown } from "@lara
 import { type PersonaKelEvent } from "@lararium/mesh/persona-kel";
 import { type DelegationCite, type DelegationPolicy } from "@lararium/mesh/intent-delegation";
 import { findOrThrow, makeCatalogAccessor } from "@lararium/tw5";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync } from "node:fs";
 import { larBootstrapPath } from "../vessel-paths.js";
 import { bootFacePlanes } from "../boot-face-planes.js";
 import { listAnchoredPersonas, loadIdentityAnchors } from "../identity-anchors.js";
@@ -61,6 +61,7 @@ import { fleetFaceChainForVessel } from "../fleet-lineage.js";
 import { FaceNotNamed } from "../face-selector.js";
 import { unlockedFaceOrdinals, withWardKeyCustody } from "../custody-seat.js";
 import { readVesselEdgeBoard } from "../edge-board.js";
+import { readSocialBootstrap } from "../social-bootstrap.js";
 
 export class IntentRefused extends Error { override name = "IntentRefused"; }
 /** The named face, else the ONE face standing open; `held` (the open faces holding anchors) gates the choice and never makes it. */
@@ -154,9 +155,7 @@ function bootstrapPersonaUrlOf(group: string): string | null {
   try {
     const path = larBootstrapPath();
     if (!existsSync(path)) return null;
-    const plugin = JSON.parse(readFileSync(path, "utf8")) as { text?: string };
-    const tiddlers = (JSON.parse(plugin.text ?? "{}") as { tiddlers?: Record<string, { text?: string }> }).tiddlers ?? {};
-    return bootFacePlanes(tiddlers, group).personaUrl;
+    return bootFacePlanes(readSocialBootstrap(path), group).personaUrl;
   } catch { return null; }
 }
 
@@ -190,8 +189,8 @@ export async function loadFaceFold(repo: Repo, catalogUrl: string | undefined, s
   // reads, so a door deciding later reads a rotation, a raise or a frontier merged after this load.
   const { face, board: kelBoard, prefix: kelPrefix } = faceSource;
   const kelChain = (): readonly PersonaKelEvent[] | null => personaKelChainForPrefix(kelBoard.doc(), kelPrefix);
-  // THE FACE'S PROOF ANSWERS WHAT THE PLANE ROW ANSWERED (sealed-store#/owed, U1): a face's plane rows rest in its own
-  // catalog, sealed, which a door with no vessel standing never opens. The persona plane reads off the lit catalog's row
+  // THE FACE'S PROOF ANSWERS WHAT THE PLANE ENTRY ANSWERED (sealed-store#/owed, U1): a face's plane entries rest in its own
+  // catalog, sealed, which a door with no vessel standing never opens. The persona plane reads off the lit catalog's entry
   // where one stands, else off the bootstrap the founding wrote; either way its records verify against the face's KEL
   // lineage, so a url that holds no signed log projects nothing. The intents plane reads off the face's signed plane act.
   const personaUrl = (await catalog?.urlOf(personaBagIdFor(group)).catch(() => null)) ?? bootstrapPersonaUrlOf(group);
@@ -246,12 +245,12 @@ export type FaceFold = Awaited<ReturnType<typeof loadFaceFold>>;
 export async function loadFacePlane(fold: FaceFold) {
   const bag = personaSiblingBagIds(personaBagIdFor(fold.group))?.intents;
   if (!bag) throw new IntentRefused("intent-plane-name-absent");
-  // THE FACE'S PROOF ANSWERS WHAT THE PLANE ROW ANSWERED (sealed-store#/owed, U1): the intents plane reads off the face's signed plane
-  // act, and a catalog row, where the lit catalog holds one, must agree with it.
-  const rowUrl = await fold.catalog?.urlOf(bag).catch(() => null) ?? null;
+  // THE FACE'S PROOF ANSWERS WHAT THE PLANE ENTRY ANSWERED (sealed-store#/owed, U1): the intents plane reads off the face's signed plane
+  // act, and a catalog entry, where the lit catalog holds one, must agree with it.
+  const entryUrl = await fold.catalog?.urlOf(bag).catch(() => null) ?? null;
   const planeUrl = fold.projection.planes["intents"] ?? null;
   if (!planeUrl) throw new IntentRefused("intent-plane-unregistered");
-  if (rowUrl !== null && rowUrl !== planeUrl) throw new IntentRefused("intent-plane-unproved: the catalog entry lacks the face's signed plane act");
+  if (entryUrl !== null && entryUrl !== planeUrl) throw new IntentRefused("intent-plane-unproved: the catalog entry lacks the face's signed plane act");
   const plane = await findOrThrow(fold.repo, planeUrl, "the face's intents plane").catch(() => null);
   if (!plane) throw new IntentRefused("intent-plane-unregistered");
   return plane;
@@ -316,7 +315,7 @@ export async function runIntentCommand(opts: IntentCommandOptions): Promise<Reco
   if (opts.action === "show" || opts.action === "delegations") {
     const reading = view(), pane = intentPaneModel(reading);
     if (opts.action === "delegations") return { delegations: reading.delegations };
-    return { rows: opts.target ? pane.rows.filter((r) => r.id === opts.target) : pane.rows,
+    return { entries: opts.target ? pane.entries.filter((r) => r.id === opts.target) : pane.entries,
       outcomes: reading.intents.flatMap((state) => state.slots.flatMap((slot) => [slot.winner, ...slot.duplicates].filter((r) => r !== null)
         .map((r) => ({ cause: state.id, signer: r!.entry.signer, winner: slot.winner === r, result: r!.entry.body["result"] })))),
       strayAnswers: reading.strayAnswers.map((r) => r.cid), refused: reading.refused,

@@ -1,3 +1,4 @@
+import { resolveBootDoc } from "@lararium/mesh/boot-resolver";
 /**
  * A SEALED BAG NEVER MOUNTS A WRITABLE FALLBACK UNDER AN ID ITS MAP DOES NOT NAME.
  *
@@ -27,7 +28,7 @@ import { afterEach, describe, expect, test } from "vitest";
 import { mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { Repo, type DocHandle, type StorageAdapterInterface } from "@automerge/automerge-repo";
+import { Repo, type StorageAdapterInterface } from "@automerge/automerge-repo";
 import { NodeFSStorageAdapter } from "@automerge/automerge-repo-storage-nodefs";
 import { assembleVessel, mountWikiSlot } from "@lararium/mesh/open-vessel-core";
 import { AutomergeDocStore } from "@lararium/mesh/automerge-doc-store";
@@ -52,7 +53,6 @@ const AFTER = "USER-EDIT-AFTER-the-session-stood";
 const FACE = "fallback-face";
 const PLANES = personaScopedBagIds("fallback-sealed-group");
 const SLOT = { wikiSlug: "fallback", wikiKey: "lar:///ha.ka.ba/wikis/fallback", wikiBagId: "lar:///ha.ka.ba/bags/fallback", draftBagId: "lar:///ha.ka.ba/wikis/fallback/draft" };
-const WINDOW_MS = 300;
 const ORIGIN: ChangeOrigin = { kind: "lares-verb", requestId: "fallback-test" };
 const POINTER = [...new TextEncoder().encode("lares-sealed-value:")];
 
@@ -150,7 +150,7 @@ async function mountDraft(repo: Repo, draftUrl: string) {
   const keel = {
     repo,
     catalogHandle: repo.create<LarDoc>(emptyLarDoc()),
-    waitHandle: <T>(url: string, bagId: string, fallback: () => DocHandle<T>) => waitHandle<T>(repo, url, bagId, fallback, WINDOW_MS),
+    waitHandle: <T>(url: string, bagId: string) => waitHandle<T>(repo, url, bagId),
     tempStore: () => new MemoryTiddlerStore(),
   } as never;
   const { draftHandle } = await mountWikiSlot(keel, composite, SLOT, async () => draftUrl, async () => null);
@@ -199,12 +199,15 @@ describe("a sealed bag never mounts a writable fallback under an id its map does
     await again.shutdown();
   }, 120_000);
 
-  test("F2 — a clear bag still falls back as before (control): a fresh writable document under a new id", async () => {
+  test("F2 — completed private absence permits a writable document under its own new id", async () => {
     const storageDir = (dir = mkdtempSync(join(tmpdir(), "lar-sealed-fallback-")));
     const { repo, store, settled } = seatedRepo(storageDir, () => []);
-    // A document this store has never seen, in no sealed bag: the window closes and the fallback stands in.
+    // A document this store has never seen, in no sealed bag: its private source completes with absence before a new document may stand.
     const absent = new Repo({ network: [] }).create<LarDoc>(emptyLarDoc()).url;
-    const { composite, draftHandle } = await mountDraft(repo, absent);
+    await expect(resolveBootDoc(repo, absent, { tideline: "hearth-private", label: "test-private-source" })).rejects.toMatchObject({ reason: "doc-unavailable" });
+    const draftHandle = await waitHandle<LarDoc>(repo, absent, SLOT.draftBagId, { absent: Promise.resolve(), mint: () => repo.create<LarDoc>(emptyLarDoc()) });
+    const composite = new CompositeStore();
+    composite.addLayer({ bagId: SLOT.draftBagId, store: new AutomergeDocStore(draftHandle, SLOT.draftBagId), writable: true });
     expect(draftHandle.url).not.toBe(absent);
     expect(await refusalOf(composite.put(record(BEFORE), ORIGIN, { bag: SLOT.draftBagId }))).toBeNull();
     await repo.flush();
@@ -268,7 +271,7 @@ describe("a sealed bag never mounts a writable fallback under an id its map does
     const assembly = await assembleVessel({
       repo,
       catalogHandle: repo.create<LarDoc>(emptyLarDoc()),
-      waitHandle: <T>(url: string, bagId: string, fallback: () => DocHandle<T>) => waitHandle<T>(repo, url, bagId, fallback, WINDOW_MS),
+      waitHandle: <T>(url: string, bagId: string) => waitHandle<T>(repo, url, bagId),
       systemCanon: async () => ({}),
       loadGenesis: async () => ({
         islandHandle: repo.create<LarDoc>(emptyLarDoc()), coreHash: "fallback-core",

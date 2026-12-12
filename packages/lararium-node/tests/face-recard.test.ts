@@ -130,8 +130,8 @@ test("R1-R3, R6: a stale face recards under its own identity; its own seals and 
   expect(refusal.join(" ")).toContain("holds no prekey secret");
   expect(refusal.join(" ")).toContain(`lares vault recard face=${HANDLE}`);
 
-  const rows = new Map<string, Uint8Array>();
-  const write = (bytes: Uint8Array, face: string) => { rows.set(face, Uint8Array.from(bytes)); };
+  const records = new Map<string, Uint8Array>();
+  const write = (bytes: Uint8Array, face: string) => { records.set(face, Uint8Array.from(bytes)); };
   // R1 — THE RECARD: the same stale Archive, asked to recard, lights.
   const recard = await standOnce(f.a, f.sibling(f.founded, true), f.siblingKey, write);
   let after: Uint8Array;
@@ -139,7 +139,7 @@ test("R1-R3, R6: a stale face recards under its own identity; its own seals and 
     expect(recard.refused).toEqual([]);
     expect(recard.sibling, "the stale face lit under its recard").not.toBeNull();
     expect((await recard.sibling!.whoami()).toLowerCase().endsWith(f.siblingKey.toLowerCase().replace(/^0x/, "")), "the same atom key").toBe(true);
-    expect(rows.has(f.siblingGroup), "the Archive rested after the card").toBe(true);
+    expect(records.has(f.siblingGroup), "the Archive rested after the card").toBe(true);
     const line = recard.lines.find((l) => l.includes(`face h${HANDLE} recarded`));
     expect(line, "the recard says what it did").toBeTruthy();
     // R3 — the bag whose Document it lost is named, and its old seal reads unreadable by name, never a crash.
@@ -162,13 +162,13 @@ test("R1-R3, R6: a stale face recards under its own identity; its own seals and 
     const all = recard.lines.join("\n");
     expect(all).not.toContain(f.siblingSeed);
     if (f.faceAddressSecret) expect(all).not.toContain(f.faceAddressSecret);
-    expect(all).not.toContain(Buffer.from(rows.get(f.siblingGroup)!).toString("hex").slice(0, 64));
-    expect(all).not.toContain(Buffer.from(rows.get(f.siblingGroup)!).toString("base64").slice(0, 64));
+    expect(all).not.toContain(Buffer.from(records.get(f.siblingGroup)!).toString("hex").slice(0, 64));
+    expect(all).not.toContain(Buffer.from(records.get(f.siblingGroup)!).toString("base64").slice(0, 64));
     expect(all).not.toMatch(/[0-9a-f]{65,}/i);
   } finally { await recard.dispose(); }
 
-  // R1 — THE NEXT ORDINARY LIGHT, from the row the recard rested, opens; R2 — and the content written after reads.
-  const next = await standOnce(f.a, f.sibling(rows.get(f.siblingGroup)!), f.siblingKey, write);
+  // R1 — THE NEXT ORDINARY LIGHT, from the record the recard rested, opens; R2 — and the content written after reads.
+  const next = await standOnce(f.a, f.sibling(records.get(f.siblingGroup)!), f.siblingKey, write);
   try {
     expect(next.refused).toEqual([]);
     expect(next.sibling).not.toBeNull();
@@ -178,12 +178,12 @@ test("R1-R3, R6: a stale face recards under its own identity; its own seals and 
 
 test("R4: a healthy face's recard reminted nothing: it lit as it would and says so", async () => {
   const f = await twoFaces();
-  const rows = new Map<string, Uint8Array>();
-  const write = (bytes: Uint8Array, face: string) => { rows.set(face, Uint8Array.from(bytes)); };
+  const records = new Map<string, Uint8Array>();
+  const write = (bytes: Uint8Array, face: string) => { records.set(face, Uint8Array.from(bytes)); };
   const first = await standOnce(f.a, f.sibling(f.founded), f.siblingKey, write);
   let sealed: Uint8Array;
   try { sealed = await first.sibling!.encryptContent(DAEMON_BAG_ID, text("held")); } finally { await first.dispose(); }
-  const again = await standOnce(f.a, f.sibling(rows.get(f.siblingGroup)!, true), f.siblingKey, write);
+  const again = await standOnce(f.a, f.sibling(records.get(f.siblingGroup)!, true), f.siblingKey, write);
   try {
     expect(again.refused).toEqual([]);
     expect(again.lines.some((l) => l.includes(`face h${HANDLE} recard: its stand held a live prekey secret`))).toBe(true);

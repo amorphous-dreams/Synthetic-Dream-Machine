@@ -84,24 +84,24 @@ def _basis(model_state_root: Path, lock_path: Path, device: str,
     return verified, basis
 
 
-def _typed_rows(conn: sqlite3.Connection, observation_id: int) -> tuple[dict, list[tuple]]:
-    row = conn.execute(
+def _typed_entries(conn: sqlite3.Connection, observation_id: int) -> tuple[dict, list[tuple]]:
+    entry = conn.execute(
         "SELECT o.source_key,o.revision_sha256,o.frontier,p.status,p.parser_version,r.receipt_json "
         "FROM observation o JOIN projection_intent p USING(observation_id) "
         "JOIN projection_receipt r USING(observation_id) WHERE o.observation_id=?",
         (observation_id,),
     ).fetchone()
-    if row is None or row[3] != "landed" or row[4] != PARSER_VERSION:
+    if entry is None or entry[3] != "landed" or entry[4] != PARSER_VERSION:
         raise ValueError("observation needs a landed typed projection under the current parser")
-    receipt = json.loads(row[5])
+    receipt = json.loads(entry[5])
     _verify_landed(conn, observation_id, receipt)
     blocks = conn.execute(
         "SELECT b.block_index,t.cid,t.text,t.metadata_json "
         "FROM projection_block b JOIN typed_content t ON t.cid=b.cid "
         "WHERE b.observation_id=? ORDER BY b.block_index", (observation_id,),
     ).fetchall()
-    return {"source_key": row[0], "revision": row[1], "frontier": row[2],
-            "typed_receipt_sha256": _sha(row[5].encode())}, blocks
+    return {"source_key": entry[0], "revision": entry[1], "frontier": entry[2],
+            "typed_receipt_sha256": _sha(entry[5].encode())}, blocks
 
 
 def _metadata(cid: str, text: str, raw: str, source: dict, basis: str) -> dict:
@@ -134,10 +134,10 @@ def _assert_one_basis(store: ContentStore, basis: str) -> None:
         offset += len(metas)
 
 
-def _readback(store: ContentStore, rows: list[tuple[str, str, dict]],
+def _readback(store: ContentStore, entries: list[tuple[str, str, dict]],
               vectors: dict[str, list[float]] | None = None) -> str:
     witnessed = []
-    for cid, text, meta in rows:
+    for cid, text, meta in entries:
         held = store.get_with_vector(cid)
         if held is None or held["document"] != text or held["metadata"] != meta:
             raise ValueError(f"owned Content readback disagrees with typed block {cid}")
@@ -147,7 +147,7 @@ def _readback(store: ContentStore, rows: list[tuple[str, str, dict]],
         if vectors is not None and _vectors_differ(vector, vectors[cid]):
             raise ValueError(f"owned Content vector disagrees with pinned inference for {cid}")
         witnessed.append((cid, text, _canonical(meta), _vector_sha(vector)))
-    return _sha(_canonical({"rows": witnessed}).encode())
+    return _sha(_canonical({"entries": witnessed}).encode())
 
 
 def _advance(conn: sqlite3.Connection, source_key: str, view_key: str) -> int:
@@ -173,14 +173,14 @@ def _advance(conn: sqlite3.Connection, source_key: str, view_key: str) -> int:
 
 
 def current_revision(state_root: Path | str, source_key: str) -> str:
-    """Resolve the selected revision separately from immutable historical Content rows."""
+    """Resolve the selected revision separately from immutable historical Content entries."""
     conn = _connect(Path(state_root).resolve())
     try:
-        row = conn.execute("SELECT revision_sha256 FROM observation WHERE source_key=? "
+        entry = conn.execute("SELECT revision_sha256 FROM observation WHERE source_key=? "
                            "ORDER BY frontier DESC LIMIT 1", (source_key,)).fetchone()
-        if row is None:
+        if entry is None:
             raise ValueError("source has no observation")
-        return row[0]
+        return entry[0]
     finally:
         conn.close()
 
@@ -207,8 +207,8 @@ def project_owned_content(state_root: Path | str, sensorium_root: Path | str,
     cut = cut_hook or (lambda _stage: None)
     conn = _connect(state_root)
     try:
-        source, typed = _typed_rows(conn, observation_id)
-        rows = [(cid, text, _metadata(cid, text, raw, source, basis))
+        source, typed = _typed_entries(conn, observation_id)
+        entries = [(cid, text, _metadata(cid, text, raw, source, basis))
                 for _, cid, text, raw in typed]
         conn.execute("BEGIN IMMEDIATE")
         prior = conn.execute(
@@ -232,13 +232,13 @@ def project_owned_content(state_root: Path | str, sensorium_root: Path | str,
             if not prior[3]:
                 raise ValueError("landed semantic projection has no receipt")
             receipt = json.loads(prior[3])
-            if _readback(store, rows) != receipt["semantic_sha256"]:
+            if _readback(store, entries) != receipt["semantic_sha256"]:
                 raise ValueError("landed owned Content disagrees with semantic receipt")
             return receipt
 
         inferred: dict[str, list[float]] = {}
-        for start in range(0, len(rows), _BATCH):
-            batch = rows[start:start + _BATCH]
+        for start in range(0, len(entries), _BATCH):
+            batch = entries[start:start + _BATCH]
             vectors = [[float(x) for x in vec] for vec in embedder(input=[r[1] for r in batch])]
             if len(vectors) != len(batch) or any(len(vec) != 384 for vec in vectors):
                 raise ValueError("pinned model returned the wrong number or width of vectors")
@@ -252,12 +252,12 @@ def project_owned_content(state_root: Path | str, sensorium_root: Path | str,
             if new:
                 result = store.put_many(new)
                 if result["failed"] or len(result["landed"]) != len(new):
-                    raise ValueError(f"owned Content batch refused rows: {result['failed']}")
+                    raise ValueError(f"owned Content batch refused entries: {result['failed']}")
             _readback(store, batch, inferred)
             if start == 0:
                 cut("after_first_batch")
-        semantic_sha = _readback(store, rows, inferred)
-        cut("after_rows")
+        semantic_sha = _readback(store, entries, inferred)
+        cut("after_entries")
         conn.execute("BEGIN IMMEDIATE")
         held = conn.execute("SELECT status,receipt_json FROM semantic_projection "
                             "WHERE observation_id=? AND view_key=?",
@@ -275,7 +275,7 @@ def project_owned_content(state_root: Path | str, sensorium_root: Path | str,
                    "view_key": view_key, "sensorium_root": str(sensorium_root),
                    "model": "minilm", "dimension": 384, "model_basis_sha256": basis,
                    "device_request": device, "device": effective, "providers": providers,
-                   "blocks": len(rows), "semantic_sha256": semantic_sha,
+                   "blocks": len(entries), "semantic_sha256": semantic_sha,
                    "status": "landed"}
         conn.execute("UPDATE semantic_projection SET receipt_json=? "
                      "WHERE observation_id=? AND view_key=?",

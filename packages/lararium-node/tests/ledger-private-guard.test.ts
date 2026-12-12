@@ -1,7 +1,7 @@
 /**
  * ledger-private-guard — A VESSEL'S EDGE LEDGER CROSSES TO NO WIRE PEER (road `T33`, the class half).
  *
- * The ledger (`edgeLedgerDocUrl(atom key)`) keeps this vessel's roll marks, its frontier pins and its `seen` rows. Its
+ * The ledger (`edgeLedgerDocUrl(atom key)`) keeps this vessel's roll marks, its frontier pins and its `seen` records. Its
  * id derives from the atom key, which stands public on the fleet board, and no class guarded it: it fell through to the
  * ordinary lanes. A hand that reaches it writes `rolled/<raise>` and the raise reads answered.
  *
@@ -21,7 +21,7 @@
 import { describe, expect, test } from "vitest";
 import * as ed from "@noble/ed25519";
 import { generateAutomergeUrl, interpretAsDocumentId, type DocumentId } from "@automerge/automerge-repo";
-import { DAEMON_BAG_ID, PERSONA_GROUP_ID_TIDDLER } from "@lararium/mesh/lar-uris";
+import { DAEMON_BAG_ID } from "@lararium/mesh/lar-uris";
 import { DeterministicFederationGate, type FederationGate } from "@lararium/mesh/federation-gate";
 import { RealmBagGate, signRealmBagRegistration, writeRealmBagRegistration } from "@lararium/mesh/realm-bag";
 import { deterministicDocUrl, edgeLedgerDocUrl, fleetEdgeBoardDocUrl } from "@lararium/mesh/deterministic-doc";
@@ -34,6 +34,7 @@ import { type LarDoc } from "@lararium/mesh/base-doc";
 import { faceFleetViews } from "../src/face-fleet-view.js";
 import { NO_BANS, NOBODY_ASIDE, selfSlotShareDecision } from "../src/self-slot-share.js";
 import * as vp from "../src/vessel-private.js";
+import { encodeSocialBootstrap } from "../src/social-bootstrap.js";
 
 const REALM = "epoch-cid-genesis";
 const REALM_URL = deterministicDocUrl("ledger-private-realm-doc");
@@ -49,7 +50,7 @@ const steward = async (seed: Uint8Array) => ({ signer: hex(await ed.getPublicKey
 const FACE = { persona: generateAutomergeUrl(), identities: generateAutomergeUrl(), circles: generateAutomergeUrl(), sessions: generateAutomergeUrl(), intents: generateAutomergeUrl() };
 const DAEMON = generateAutomergeUrl();
 function bootstrap(): Record<string, { text?: string }> {
-  const out: Record<string, { text?: string }> = { [DAEMON_BAG_ID]: { text: DAEMON }, [PERSONA_GROUP_ID_TIDDLER]: { text: G1 } };
+  const out: Record<string, { text?: string }> = { [DAEMON_BAG_ID]: { text: DAEMON } };
   for (const e of personaMembershipEntries({ personaGroupId: G1, url: FACE.persona })) out[e.title] = { text: e.text ?? undefined };
   const sib = personaSiblingBagIds(personaBagIdFor(G1));
   out[sib!.identities] = { text: FACE.identities };
@@ -86,7 +87,7 @@ async function bookOf(): Promise<vp.VesselPrivateBook> {
   const { tmpdir } = await import("node:os");
   const { join } = await import("node:path");
   const path = join(mkdtempSync(join(tmpdir(), "lar-ledger-private-")), "social-bootstrap.json");
-  writeFileSync(path, JSON.stringify({ title: "$:/lararium/social-bootstrap", text: JSON.stringify({ tiddlers: bootstrap() }) }));
+  writeFileSync(path, encodeSocialBootstrap(bootstrap() as never));
   return vp.vesselPrivateBook({ bootstrapPath: path });
 }
 

@@ -67,16 +67,16 @@ describe("a clear authenticates the face it names", () => {
     await writeFaceRecord(idbName, b, "recipe/1", new TextEncoder().encode("B's recipe"));
     lockFaceCustody(idbName, a); lockFaceCustody(idbName, b);
     const io = browserKeystoreCustodyIo(idbName);
-    const index = JSON.parse(new TextDecoder().decode((await io.read("face-index"))!)) as { entries: { group: string; fcid: string }[] };
-    const [ea, eb] = index.entries as [{ group: string; fcid: string }, { group: string; fcid: string }];
-    const before = (await io.list()).filter((k) => k.includes(eb.fcid)).sort();
+    const index = JSON.parse(new TextDecoder().decode((await io.read("face-index"))!)) as { entries: { group: string; custodyId: string }[] };
+    const [ea, eb] = index.entries as [{ group: string; custodyId: string }, { group: string; custodyId: string }];
+    const before = (await io.list()).filter((k) => k.includes(eb.custodyId)).sort();
     // The tamper: A's clear index entry routes to B's tree.
-    await io.write("face-index", new TextEncoder().encode(JSON.stringify({ entries: [{ group: ea.group, fcid: eb.fcid }, eb] })));
+    await io.write("face-index", new TextEncoder().encode(JSON.stringify({ entries: [{ group: ea.group, custodyId: eb.custodyId }, eb] })));
     await expect(clearFaceCustody(idbName, a, [PASS], () => true)).rejects.toMatchObject({ reading: "face-index-mismatch" });
-    expect((await io.list()).filter((k) => k.includes(eb.fcid)).sort(), "every byte of B stands").toEqual(before);
+    expect((await io.list()).filter((k) => k.includes(eb.custodyId)).sort(), "every byte of B stands").toEqual(before);
     await io.write("face-index", new TextEncoder().encode(JSON.stringify({ entries: [ea, eb] })));
     expect((await clearFaceCustody(idbName, a, [PASS], () => true)).reading, "CONTROL: A's own clear lands").toBe("cleared");
-    expect((await io.list()).filter((k) => k.includes(eb.fcid)).sort(), "and leaves B whole").toEqual(before);
+    expect((await io.list()).filter((k) => k.includes(eb.custodyId)).sort(), "and leaves B whole").toEqual(before);
   }, SLOW);
 });
 

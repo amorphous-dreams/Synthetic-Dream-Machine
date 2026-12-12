@@ -209,7 +209,7 @@ describe("★ lares handle verify-attestation — the READER-LOCAL chain-verify 
 describe("★ `lares handle attest` takes a STRUCTURED edge, and prose mints nothing ★", () => {
   // The operator's ruling (2026-09-13): a claim reads as a structured causal-island edge — a named surface,
   // a named foreign subject — never as prose. The door's spelling follows the union: `--surface` names the
-  // adapter family's row, `--subject` names the foreign name it reaches. NO BACK-COMPAT: the prose
+  // adapter family's entry, `--subject` names the foreign name it reaches. NO BACK-COMPAT: the prose
   // positional the door once took now refuses, rather than minting an edge no adapter answers.
   // These refusals all land BEFORE any vessel work, so they need no founded vessel to run.
 
@@ -223,7 +223,7 @@ describe("★ `lares handle attest` takes a STRUCTURED edge, and prose mints not
     expect(String(out.error?.message), "and the refusal teaches the structured spelling").toMatch(/surface=<dns-control/);
   });
 
-  test("an UNKNOWN surface refuses and NAMES the adapter family's rows", async () => {
+  test("an UNKNOWN surface refuses and NAMES the adapter family's entries", async () => {
     const cap = captureJson();
     const code = await dispatch(["handle", "attest", "surface=carrier-pigeon", "subject=somewhere", "json=true"]);
     expect(code).toBe(2);

@@ -37,7 +37,7 @@ describe("page port on the real island kernel", () => {
     catalog.change((doc) => { doc.tiddlers[wikiBagUri("port-page")] = storedLarRecord(wikiBagUri("port-page"), { text: canon.url }, "test"); });
     const verdict = await resolveSurfaceRecipe({
       wikiSlug: "port-page",
-      planes: { read: (which, title) => (which === "catalog" ? catalog : oracle).doc()?.tiddlers?.[title], oracleDocument: oracle.url },
+      planes: { read: (which, title) => (which === "catalog" ? catalog : oracle).doc()?.tiddlers?.[title], floorDocument: oracle.url },
       face: { facePlaneId: plane.url, planes: [{ name: "lar:///ha.ka.ba/bags/persona-synthetic", document: plane.url }], slotDocument: (_wiki, kind) => kind === "working" ? working.url : null },
       mayRead: () => true,
       plugins: { coreHash, islandBlobs: oracle.doc()?.blobs, lookup: () => undefined, readBytes: (cid) => readCasBlobFromFs(cid, casDirForStorage(cas.storageDir)) },

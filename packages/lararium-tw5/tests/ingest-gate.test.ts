@@ -147,7 +147,7 @@ describe("ingest-gate — the three-way gate decides", () => {
   });
 
   /**
-   * ONE ROW PER DIAGNOSTIC PRODUCER the ingest law (a) fix touches or sits beside — pinned so a
+   * ONE ENTRY PER DIAGNOSTIC PRODUCER the ingest law (a) fix touches or sits beside — pinned so a
    * future pass over `memeticIngestOps.deserialize`'s diagnostics channel cannot silently re-widen
    * `block-check-mismatch` back to a refuse, or narrow `block-check-torn`/`frame-malformed` by
    * accident while doing it. A stale BLOCK CHECK on a hand-edited disk carrier is an EDIT, never

@@ -37,7 +37,7 @@ export function wantsJson(args: ParsedArgs): boolean {
  * default (the operator, 2026-12-06: the folded reading on a terminal and through a pipe alike), so a caller that parses one of
  * them names `json=true`; `tests/quiet-pipe-parse-sites.test.ts` holds every parse site in the tree to it.
  */
-export const PROSE_FIRST_READS: readonly string[] = ["vault status", "vault unlock", "vessel read", "wear", "ddate", "law index", "vessel roster"];
+export const PROSE_FIRST_READS: readonly string[] = ["vault status", "vessel read", "wear", "ddate", "law index", "vessel roster"];
 
 /**
  * A failure an agent can branch on: a STABLE class `code`, a human `message`,
@@ -62,21 +62,22 @@ export const EXIT_FOR: Readonly<Record<string, number>> = {
   usage:               2,
   "not-found":         3,
   "daemon-unreachable": 3,
+  // The NOT-FOUND family (3): no store this face reaches answers the wiki or bag the act names (engine.record.puts#/refuses).
+  "wiki-unreached":    3,
   conflict:            4,
   "verb-error":        4,
   "cap-denied":        5,
   // NEITHER "nothing answered" (3) NOR "the work faulted" (4) — the socket connected, the daemon took
-  // the verb, and THIS process merely stopped waiting to hear back; the act may have committed. Its own
-  // rank keeps a caller from retrying a gesture that simply needs longer (3's implication) or from
-  // reading a committed act as a failure (4's). `outcome-unknown` is raised from `local-connector.ts`'s
-  // `LocalWaitExpired` alone (M3).
+  // the verb, and the socket went before its answer came back; the act may have run. Its own rank keeps
+  // a caller from reading a running act as a failure (4's). `outcome-unknown` is raised from
+  // `local-connector.ts`'s `OutcomeUnknown` alone (M3).
   "outcome-unknown":   6,
-  // THE SAME EXIT FAMILY (6), outcome-unknown's read-back kin: the wait ended, the receipt read `committed`, so the vessel
+  // THE SAME EXIT FAMILY (6), outcome-unknown's read-back kin: the wait ended, the receipt read `running`, so the vessel
   // admitted the act and its outcome had not landed. Never a failure (4): a re-run passes the diff gate, a read-back names it.
-  "outcome-committed": 6,
+  "outcome-running":   6,
   // THE SAME EXIT FAMILY AS outcome-unknown (6), BUT A DISTINCT CODE. An `abandoned` receipt names a
   // request THIS vessel arbitrated and refused BEFORE commit — never ran, never will under this id.
-  // That is a sharper, more actionable answer than "outcome unknown" ("it may have committed"), so it
+  // That is a sharper, more actionable answer than "outcome unknown" ("it may have run"), so it
   // earns its own code (M3′) rather than reusing `verb-error` (which would read as a fault in the act
   // itself — there is none, the act never started) or the bare `outcome-unknown` (which would tell a
   // caller to keep wondering about an id this vessel has already settled).
@@ -84,7 +85,7 @@ export const EXIT_FOR: Readonly<Record<string, number>> = {
   // The CONFLICT family (4): `lares vessel request cancel=true` reached a ledger that already held a fact for the id. The withdrawal
   // changed nothing and the act it met runs on (or already landed); the state the vessel holds rides beside it.
   "cancel-lost":       4,
-  // THE SAME EXIT FAMILY (6), outcome-unknown's sharper kin: the vessel that committed this request
+  // THE SAME EXIT FAMILY (6), outcome-unknown's sharper kin: the vessel that dispatched this request
   // stopped before an outcome landed, so the effect may have landed in part.
   // A caller reused a requestId the vessel holds, but with CHANGED content (`uds-channel`'s
   // `request-id-reused-with-changed-input`). A fresh code (2, the
@@ -108,7 +109,7 @@ export const EXIT_FOR: Readonly<Record<string, number>> = {
   // answers no socket here, or another command mid-act.
   "store-held":        4,
   // The "nothing answered" family (3): the store door's own budgeted wait named a holder and gave up.
-  // outcome-committed's kin (6): the write landed in the vessel's memory and its save waits unsealed (`rest` band `owed`,
+  // outcome-running's kin (6): the write landed in the vessel's memory and its save waits unsealed (`rest` band `owed`,
   // sealed-store#/owed): it rests nowhere yet, and a down before a session seals it loses it. Never a bare ok, never a fault.
   "owed":              6,
   // The USAGE family (2): `lares get … form=text` read an answer that carries no text (a pointer's unread body, a card, a

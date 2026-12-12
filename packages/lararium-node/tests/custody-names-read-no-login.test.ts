@@ -43,7 +43,7 @@ async function underEmail<T>(r: string, email: string, work: (flip: (next: strin
   finally { if (prior === undefined) delete process.env["GIT_CONFIG_GLOBAL"]; else process.env["GIT_CONFIG_GLOBAL"] = prior; }
 }
 const placeFiles = (): string[] => readdirSync(larIdentityDir()).filter((f) => f.startsWith(".vessel-")).sort();
-const rootRows = (): string[] => faceRecordNames().filter((f) => f.startsWith(".persona-group-root"));
+const rootRecords = (): string[] => faceRecordNames().filter((f) => f.startsWith(".persona-group-root"));
 
 describe("custody names read no login", () => {
   test("RED: a flipped git email loads the persona root that stands, and mints no second root", async () => {
@@ -55,7 +55,7 @@ describe("custody names read no login", () => {
       const again = await generateOrLoadPersonaGroupRoot(0);
       expect(again.verifyingKey, "the same root answers").toBe(first.verifyingKey);
       expect(again.created, "nothing mints").toBe(false);
-      expect(rootRows(), "one root row stands").toHaveLength(1);
+      expect(rootRecords(), "one root record stands").toHaveLength(1);
     }));
   });
 
@@ -66,7 +66,7 @@ describe("custody names read no login", () => {
       const first = await generateOrLoadPersonaGroupRoot(0);
       const again = await generateOrLoadPersonaGroupRoot(0);
       expect(again).toEqual({ verifyingKey: first.verifyingKey, created: false });
-      expect(rootRows()).toHaveLength(1);
+      expect(rootRecords()).toHaveLength(1);
     }));
   });
 
@@ -95,7 +95,7 @@ describe("custody names read no login", () => {
     }));
   });
 
-  test("a home holding only a file no row names boots to the ordinary refusal, and nothing mints", async () => {
+  test("a home holding only a file no record names boots to the ordinary refusal, and nothing mints", async () => {
     const r = root();
     await withLarRoot(r, async () => {
       mkdirSync(larIdentityDir(), { recursive: true });

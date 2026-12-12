@@ -1,12 +1,12 @@
 /**
- * canon-offer-veil — an offer row rests on a board every face of the Nexus reads, so it names nothing that joins the
+ * canon-offer-veil — an offer entry rests on a board every face of the Nexus reads, so it names nothing that joins the
  * offering face to itself at another Nexus, or to the realms its PersonaGroup addresses.
  *
- *   V1  the board row of an offer carries no PersonaGroup and no atom key
+ *   V1  the board entry of an offer carries no PersonaGroup and no atom key
  *   V2  one face offers under a different key at each Nexus, and under one key at one Nexus (the steward attributes a
  *       second offer there to the same offerer)
  *   V3  CONTROL: each offer still verifies under its own Nexus and refuses under another
- *   V4  a row that carries any field beyond the sealed five reads malformed (no identity rides beside the body)
+ *   V4  an entry that carries any field beyond the sealed five reads malformed (no identity rides beside the body)
  */
 import { beforeAll, describe, expect, test } from "vitest";
 import { emptyLarDoc, type LarDoc } from "../src/base-doc.js";
@@ -32,8 +32,8 @@ beforeAll(async () => {
 });
 
 const rec = (title: string, text: string): LarTiddlerRecord => ({ tiddler: { title, text } as LarTiddlerRecord["tiddler"] });
-function source(rows: Record<string, LarTiddlerRecord>): OfferRecordReader & { listVisible(): Promise<string[]> } {
-  return { get: async (t) => rows[t] ?? null, listVisible: async () => Object.keys(rows) };
+function source(entries: Record<string, LarTiddlerRecord>): OfferRecordReader & { listVisible(): Promise<string[]> } {
+  return { get: async (t) => entries[t] ?? null, listVisible: async () => Object.keys(entries) };
 }
 function board(): CanonOfferBoard {
   let doc: LarDoc = emptyLarDoc();
@@ -45,16 +45,16 @@ const ports = (nexus: string, b: CanonOfferBoard): CanonOfferPorts => ({ nexus, 
 async function offerAt(nexus: string, b: CanonOfferBoard, title: string) {
   return offerCanonRecords({ ...ports(nexus, b), source: source({ [title]: rec(title, "offered") }), signer: nexusOfferSigner(ATOM_SEED, nexus) }, { bag: "lares", titles: [title] });
 }
-const rowText = (b: CanonOfferBoard, cid: string): string => String((b.doc()!.tiddlers[`${CANON_OFFER_PREFIX}${cid}`] as { tiddler: { text: string } }).tiddler.text);
+const entryText = (b: CanonOfferBoard, cid: string): string => String((b.doc()!.tiddlers[`${CANON_OFFER_PREFIX}${cid}`] as { tiddler: { text: string } }).tiddler.text);
 
 describe("the veil at the offer", () => {
-  test("V1: an offer's board row carries no PersonaGroup and no atom key", async () => {
+  test("V1: an offer's board entry carries no PersonaGroup and no atom key", async () => {
     const b = board();
     const out = await offerAt(NEXUS_A, b, T1);
-    const row = rowText(b, out.offer.cid);
+    const entry = entryText(b, out.offer.cid);
     const atom = faceAtomKeyFromSeed(ATOM_SEED, GROUP);
-    expect(row.includes(GROUP), "the row names the offering face's PersonaGroup").toBe(false);
-    expect(row.includes(atom.key), "the row names the offering face's atom key").toBe(false);
+    expect(entry.includes(GROUP), "the entry names the offering face's PersonaGroup").toBe(false);
+    expect(entry.includes(atom.key), "the entry names the offering face's atom key").toBe(false);
   });
 
   test("V2: one face offers under a different key at each Nexus, and under one key at one Nexus", async () => {
@@ -81,7 +81,7 @@ describe("the veil at the offer", () => {
     expect(foldCanonOffers(a.doc(), NEXUS_A).offers).toHaveLength(1);
   });
 
-  test("V4: a row whose body carries a field beyond the sealed five reads malformed", async () => {
+  test("V4: an entry whose body carries a field beyond the sealed five reads malformed", async () => {
     const a = board();
     const out = await offerAt(NEXUS_A, a, T1);
     const forged = { ...out.offer, body: { ...out.offer.body, face: GROUP } };

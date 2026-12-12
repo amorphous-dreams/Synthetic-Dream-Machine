@@ -88,8 +88,8 @@ function tidFile(fields, text) {
 const cell = (s) => String(s).replace(/\|/g, "&#124;");
 
 function bodyOf(outline) {
-  const rows = outline.decls.map((d) => `| ${d.start}-${d.end} | ${cell(d.kind)} | ${cell(d.name)} |`);
-  const table = rows.length ? `|! lines |! kind |! name |\n${rows.join("\n")}` : "//no top-level declarations//";
+  const symbols = outline.decls.map((d) => `| ${d.start}-${d.end} | ${cell(d.kind)} | ${cell(d.name)} |`);
+  const table = symbols.length ? `|! lines |! kind |! name |\n${symbols.join("\n")}` : "//no top-level declarations//";
   return outline.doc ? `${outline.doc}\n\n${table}` : table;
 }
 

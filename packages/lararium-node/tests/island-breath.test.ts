@@ -11,7 +11,7 @@ import { mkdtempSync, readdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, test } from "vitest";
-import { BREATH_WORK_USEC, breathDirFromEnv, breathMoved, islandBreathTap, readIslandBreath, type IslandBreathRecord } from "../src/island-breath.js";
+import { BREATH_WORK_USEC, breathDirFromEnv, breathMoved, islandBreathTap, procCpuUsec, readIslandBreath, type IslandBreathRecord } from "../src/island-breath.js";
 import { breathHealth } from "../src/breath-health.js";
 
 const dirs: string[] = [];
@@ -29,12 +29,13 @@ describe("islandBreathTap", () => {
     cpu = 900;
     tap({ type: "breath", wikiUri: FACE, phase: "slot bags/control", progress: 4 });
     tap({ type: "breath", wikiUri: WIKI, phase: "manifest", progress: 1 });
-    expect(readIslandBreath(dir)).toEqual([
-      { wikiUri: FACE, state: "mounting", phase: "slot bags/control", progress: 4, cpuUsec: 900 },
-      { wikiUri: WIKI, state: "mounting", phase: "manifest", progress: 1, cpuUsec: 900 },
+    const written = (_pid: number): number | null => null;
+    expect(readIslandBreath(dir, written)).toEqual([
+      { wikiUri: FACE, state: "mounting", phase: "slot bags/control", progress: 4, cpuUsec: 900, pid: process.pid },
+      { wikiUri: WIKI, state: "mounting", phase: "manifest", progress: 1, cpuUsec: 900, pid: process.pid },
     ]);
     tap({ type: "ea", wikiUri: WIKI });
-    expect(readIslandBreath(dir)?.find((r) => r.wikiUri === WIKI)?.state).toBe("ready");
+    expect(readIslandBreath(dir, written)?.find((r) => r.wikiUri === WIKI)?.state).toBe("ready");
     expect(readdirSync(dir).filter((n) => n.endsWith(".next"))).toEqual([]);
   });
 
@@ -45,7 +46,21 @@ describe("islandBreathTap", () => {
     expect(readIslandBreath(dir)).toBeNull();
     tap({ type: "breath", wikiUri: FACE, phase: "slot bags/control", progress: 2 });
     tap({ type: "fault", wikiUri: FACE, error: "manifest handler threw: boom" });
-    expect(readIslandBreath(dir)).toEqual([{ wikiUri: FACE, state: "fault", phase: "slot bags/control", progress: 2, cpuUsec: 1, fault: "manifest handler threw: boom" }]);
+    expect(readIslandBreath(dir, () => null)).toEqual([{ wikiUri: FACE, state: "fault", phase: "slot bags/control", progress: 2, cpuUsec: 1, pid: process.pid, fault: "manifest handler threw: boom" }]);
+  });
+
+  test("RED: a record that rests while its process works still moves: the reader reads the process's own counter", () => {
+    const dir = scratch();
+    const tap = islandBreathTap(dir, () => 100);
+    tap({ type: "breath", wikiUri: FACE, phase: "slot bags/control", progress: 4 });
+    let work = 1_000;
+    const before = readIslandBreath(dir, (pid) => (pid === process.pid ? work : null))!;
+    work += BREATH_WORK_USEC;
+    const after = readIslandBreath(dir, (pid) => (pid === process.pid ? work : null))!;
+    expect(before[0]!.cpuUsec).toBe(1_000);
+    expect(breathMoved(before, after)).toEqual({ verdict: "moves" });
+    expect(breathMoved(after, readIslandBreath(dir, () => work)!)).toEqual({ verdict: "still" });
+    expect(procCpuUsec(-1)).toBeNull();
   });
 
   test("CONTROL: no dir handed writes nothing and throws nothing; a dir under a file stops the tap quietly", () => {
@@ -80,7 +95,7 @@ describe("breathHealth", () => {
     const dir = scratch();
     let cpu = 1_000_000, progress = 0;
     const tap = () => islandBreathTap(dir, () => cpu)({ type: "breath", wikiUri: FACE, phase: "slot bags/control", progress });
-    const check = () => breathHealth({ ready: async () => false, dir, say: () => {} });
+    const check = () => breathHealth({ ready: async () => false, dir, say: () => {}, cpuOf: () => null });
     tap();
     expect(await check()).toBe(0);
     progress = 1; tap();
@@ -92,11 +107,11 @@ describe("breathHealth", () => {
 
   test("ready answers healthy at once; a fault or no breath reads unhealthy", async () => {
     const dir = scratch();
-    expect(await breathHealth({ ready: async () => true, dir, say: () => {} })).toBe(0);
-    expect(await breathHealth({ ready: async () => false, dir, say: () => {} })).toBe(1);
+    expect(await breathHealth({ ready: async () => true, dir, say: () => {}, cpuOf: () => null })).toBe(0);
+    expect(await breathHealth({ ready: async () => false, dir, say: () => {}, cpuOf: () => null })).toBe(1);
     islandBreathTap(dir, () => 1)({ type: "fault", wikiUri: FACE, error: "boom" });
     const said: string[] = [];
-    expect(await breathHealth({ ready: async () => false, dir, say: (l) => said.push(l) })).toBe(1);
+    expect(await breathHealth({ ready: async () => false, dir, say: (l) => said.push(l), cpuOf: () => null })).toBe(1);
     expect(said.join("\n")).toMatch(/boom/);
   });
 });

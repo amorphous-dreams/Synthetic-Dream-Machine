@@ -7,7 +7,10 @@
 
 import { hasEffectRecordKind } from "@lararium/mesh/effect-record";
 import { ORIGINAL_TIDDLER_PATHS, parseProvenance, packOfMember } from "@lararium/mesh/pack-provenance";
+import { familyOf, rootAddressOf, FRAGMENT_PARENT_FIELD } from "@lararium/mesh/family";
 import { projectionWithheld } from "@lararium/mesh/projection-filter";
+import { FLOOR_BAG } from "@lararium/mesh/wiki-recipe";
+import { wikiFamilyView } from "@lararium/tw5";
 import type { ProjectionClass } from "@lararium/mesh/projection-filter";
 import type { BagMirrorConfig } from "../bag-paths.js";
 import type { ProjectorCore } from "./core.js";
@@ -59,7 +62,8 @@ export async function reconcileCarrier(core: ProjectorCore, rootUri: string, sig
   // The host's provenance stamp (nalu-engine) names the mirror; `bag` is the author's field.
   const origin = typeof fields?.["$origin-bag"] === "string" ? fields["$origin-bag"] as string : undefined;
   const winner = fields !== undefined && origin !== undefined
-    && core.mirrors.some((m) => m.bagId === origin) ? origin : undefined;
+    ? core.mirrors.some((m) => m.bagId === origin) ? origin : origin === FLOOR_BAG ? overlayOwnerOf(core, rootUri) : undefined
+    : undefined;
   // THE SHADOWED OWN RECORDS: each ordinary mirror whose bag holds a live record of this root the view does not show
   // from that bag projects that record, rendered off its own fields.
   const shadowed = await shadowedOwnRecords(core, rootUri, winner, signal);
@@ -74,10 +78,59 @@ export async function reconcileCarrier(core: ProjectorCore, rootUri: string, sig
     _leavePendingExcept(core, rootUri, keep);
     if (winner !== undefined) await core.flush(winner, rootUri, false, signal);
     // THE VIEW ANSWERS FROM A BAG NO MIRROR HOLDS: each mirror whose own bag dropped the carrier (a draft that left, a record
-    // tombstoned beneath another bag's row) settles its file as a dropped carrier's, since no flush of this root sweeps it.
+    // tombstoned beneath another bag's record) settles its file as a dropped carrier's, since no flush of this root sweeps it.
     else if (!signal?.aborted) await _scheduleUnlinkByTitle(core, rootUri, keep);
   }
   for (const bagId of shadowed) { if (signal?.aborted) return; await core.flush(bagId, rootUri, true, signal); }
+}
+
+/** What the child index reads of a wiki: its live titles and each one's fields. */
+interface ChildIndexWiki { allTitles(): string[]; getTiddler(title: string): { fields?: Record<string, unknown> } | undefined }
+
+/**
+ * THE PARENT EDGES ONE WIKI STATE HOLDS, read once: each parent names the live titles beneath its address whose
+ * `$fragment-parent` names it, a draft standing apart (the family reading's own child law). A floor root's overlay read walks
+ * its family through this index; walking it by scanning every title per member cost each of a mount's floor roots a pass over
+ * the whole view, and the stop's flush waits on that queue. Every wiki change drops the index (`familyIndexMoved`), and the
+ * change marks its root, so the next reconcile reads the index afresh.
+ */
+const childIndexes = new WeakMap<ProjectorCore, Map<string, string[]>>();
+
+/** A wiki change drops the projector's child index; the next overlay read builds it again. */
+export function familyIndexMoved(core: ProjectorCore): void { childIndexes.delete(core); }
+
+function childIndexOf(core: ProjectorCore, wiki: ChildIndexWiki): Map<string, string[]> {
+  const held = childIndexes.get(core);
+  if (held) return held;
+  const index = new Map<string, string[]>();
+  for (const title of wiki.allTitles()) {
+    const fields = wiki.getTiddler(title)?.fields;
+    if (fields?.["draft.of"] !== undefined) continue;
+    const parent = fields?.[FRAGMENT_PARENT_FIELD];
+    if (typeof parent !== "string" || parent.length === 0 || title === parent || !title.startsWith(`${rootAddressOf(parent)}#`)) continue;
+    const under = index.get(parent);
+    if (under) under.push(title); else index.set(parent, [title]);
+  }
+  childIndexes.set(core, index);
+  return index;
+}
+
+/**
+ * THE OVERLAY OWNS ITS CARRIER (the-floor: a read falls through the overlay to the floor; the overlay above takes live writes).
+ * A root the floor answers, one of whose family records a mirrored canon bag's overlay holds (a live edit of one slot, the
+ * rest of the carrier standing as the floor holds it), projects to that bag's mirror, rendered whole off the view (overlay over
+ * floor). A family no mirrored bag's overlay touches projects nowhere: the floor's own bytes never reach a mirror.
+ */
+export function overlayOwnerOf(core: ProjectorCore, rootUri: string): string | undefined {
+  const wiki = core._tw5?.$tw.wiki;
+  if (!wiki) return undefined;
+  const originOf = (title: string): unknown => (wiki.getTiddler?.(title)?.fields as Record<string, unknown> | undefined)?.["$origin-bag"];
+  const children = childIndexOf(core, wiki as unknown as ChildIndexWiki);
+  for (const member of familyOf(wikiFamilyView(wiki as never, { childrenOf: (parent) => children.get(parent) ?? [] }), rootUri).members) {
+    const origin = originOf(member);
+    if (typeof origin === "string" && origin !== FLOOR_BAG && core.mirrors.some((m) => m.bagId === origin)) return origin;
+  }
+  return undefined;
 }
 
 /**

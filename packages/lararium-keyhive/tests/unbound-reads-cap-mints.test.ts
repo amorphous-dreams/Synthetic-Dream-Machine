@@ -6,7 +6,7 @@
  * as a `cap-mint`: such a leak reads non-zero.
  *
  * Controls: a cap that names its pointer reads bound; a create outside any compose stays this instrument's silence (a
- * verb's mint answers to its own rows). The cured meshpalace map, which creates nothing, reads zero in the mesh's own
+ * verb's mint answers to its own entries). The cured meshpalace map, which creates nothing, reads zero in the mesh's own
  * suite (`meshpalace-mints-once`), where a real Repo stands.
  */
 import { describe, expect, test } from "vitest";
@@ -16,7 +16,7 @@ import { composeVessel, type CapModule } from "@lararium/mesh/cap-compose";
 import { seatMintCensus, pointMint, capMintsUnpointed } from "@lararium/mesh/mint-census";
 import { unboundMints } from "../src/resolve-binding.js";
 
-const noRows = { entries: async () => [] } as unknown as CompositeStore;
+const noEntries = { entries: async () => [] } as unknown as CompositeStore;
 
 /** The Repo surface the census wraps: `create` mints a fresh, random address. */
 function fakeRepo() {
@@ -31,7 +31,7 @@ describe("the unbound instrument reads a cap's unpointed mint", () => {
     let planted = "";
     const leak: CapModule = { id: "planted-leak", requires: [], build: () => { planted = repo.create({ tiddlers: {} }).url; return {}; } };
     await composeVessel([leak]);
-    expect(await unboundMints(noRows, capMintsUnpointed(repo))).toEqual([{ kind: "cap-mint", fingerprint: "planted-leak", url: planted }]);
+    expect(await unboundMints(noEntries, capMintsUnpointed(repo))).toEqual([{ kind: "cap-mint", fingerprint: "planted-leak", url: planted }]);
   });
 
   test("CONTROL: a pointed create and a create outside any compose read zero", async () => {
@@ -40,12 +40,12 @@ describe("the unbound instrument reads a cap's unpointed mint", () => {
     const pointed: CapModule = { id: "pointed", requires: [], build: () => { pointMint(repo.create({ tiddlers: {} }).url); return {}; } };
     await composeVessel([pointed]);
     repo.create({ tiddlers: {} });
-    expect(await unboundMints(noRows, capMintsUnpointed(repo))).toEqual([]);
+    expect(await unboundMints(noEntries, capMintsUnpointed(repo))).toEqual([]);
   });
 
   test("the binding mints still read as before, beside the cap mints", async () => {
-    const rows = new Map([[`${DAEMON_BAG_ID}/x-minted/f/doc`, { tiddler: { title: "m", text: "automerge:loose", kind: "binding-mint", "binding-kind": "draft-binding", fingerprint: "f" } }]]);
-    const store = { entries: async () => [...rows].map(([title, record]) => ({ title, record, bagId: DAEMON_BAG_ID })) } as unknown as CompositeStore;
+    const entries = new Map([[`${DAEMON_BAG_ID}/x-minted/f/doc`, { tiddler: { title: "m", text: "automerge:loose", kind: "binding-mint", "binding-kind": "draft-binding", fingerprint: "f" } }]]);
+    const store = { entries: async () => [...entries].map(([title, record]) => ({ title, record, bagId: DAEMON_BAG_ID })) } as unknown as CompositeStore;
     expect(await unboundMints(store)).toEqual([{ kind: "draft-binding", fingerprint: "f", url: "automerge:loose" }]);
   });
 });

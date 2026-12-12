@@ -7,7 +7,7 @@
 cacheable = true
 namespace = "&#x2299;"
 role      = "invariant capability: heleuma-ka — soul/fire anchor; promotion-eligible compiled artifact with quine record and ceremony path"
-tags      = ["api/pono/heleuma"]
+tags      = ["lar:///ha.ka.ba/lares/api/pono/heleuma"]
 title     = "lar:///ha.ka.ba/lares/api/pono/heleuma/ka"
 type      = "text/memetic-wikitext+tiddlywiki"
 uri-path  = "ha.ka.ba/lares/api/pono/heleuma/ka"
@@ -78,6 +78,6 @@ When `source-sha256` stands present and the signals meet every threshold, `_boot
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;FYgdfytv00OmcKUMuq_kLz4wfpO1jA8i5qK_tUmv5W4`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;Jg5wQEYLs7u_Ej1zAUmOOVCPqzMTTfmdzd7jJaVdSn0`>>
 
 <<^ code=`&#x0004;` to=`?`>>

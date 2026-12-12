@@ -23,7 +23,7 @@ describe("the readings model", () => {
     ]);
   });
 
-  test("RED: refuses every key outside the safe rows; CONTROL each safe key lands", () => {
+  test("RED: refuses every key outside the safe lines; CONTROL each safe key lands", () => {
     const m = createReadings();
     for (const withheld of ["gate key", "data-gate-key", "admit", "floor card", "place AID", "askId", "phone seat", "vessel key"]) expect(m.set(withheld, "secret"), withheld).toBe(false);
     expect(m.list()).toEqual([]);
@@ -33,8 +33,8 @@ describe("the readings model", () => {
 
   test("RED: a document URL never lands, only whether one stands", () => {
     const m = createReadings();
-    m.set("wiki doc", "automerge:4f9Secret"); m.set("oracle doc", null);
-    expect(m.list()).toEqual([{ k: "wiki doc", v: "standing" }, { k: "oracle doc", v: "absent" }]);
+    m.set("wiki doc", "automerge:4f9Secret"); m.set("floor doc", null);
+    expect(m.list()).toEqual([{ k: "wiki doc", v: "standing" }, { k: "floor doc", v: "absent" }]);
     expect(JSON.stringify(m.list())).not.toContain("automerge:");
   });
 
@@ -47,7 +47,7 @@ describe("the readings model", () => {
     expect(m.phases()).toEqual([]);
   });
 
-  test("a row class reads as its tone; an unnamed class carries none", () => {
+  test("a line class reads as its tone; an unnamed class carries none", () => {
     expect(toneOfClass("ok")).toBe("ok"); expect(toneOfClass(" warn")).toBe("warn"); expect(toneOfClass("")).toBeUndefined(); expect(toneOfClass("v")).toBeUndefined();
   });
 });

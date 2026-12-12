@@ -1,6 +1,6 @@
 /**
  * carry-bundle — a herm's EXPLICIT JOIN, carried by hand: the quorum's counted `carry` over the herm's own vessel key, its
- * counted causal past, and the place floor pin claims (with the place KEL rows that fold to their heads) the issuing hearth's board carries. The herm's take writes them
+ * counted causal past, and the place floor pin claims (with the place KEL entries that fold to their heads) the issuing hearth's board carries. The herm's take writes them
  * onto its OWN replica of that Nexus's carriage board, so its own fold counts it carried there (`placeCarriedNexuses`,
  * `via: "carrier-seal"`) and its floor gate stands at that Nexus and only there (lar:///ha.ka.ba/lararium/node/herm-carriage#/where).
  *
@@ -11,7 +11,7 @@
  *   · `contract`  — the quorum-signed `carry` naming the herm's vessel key (the board's carry head for it);
  *   · `lineage`   — that act's counted causal past (`placeArmFor`);
  *   · `floorPins` — every place floor pin claim the hearth's board carried at the write, the herm's own among them;
- *   · `placeKel`  — the place KEL rows the board carried, so a claim folds to its head on the taker's replica;
+ *   · `placeKel`  — the place KEL entries the board carried, so a claim folds to its head on the taker's replica;
  *   · `peers`     — the counted `carry`/`uncarry` acts of every OTHER place on that board, so the taker's own replica counts
  *                   the places whose statements ride beside them (a reader that syncs no board files their pins off these).
  *
@@ -95,8 +95,8 @@ export async function carryBundleFrom(opts: {
 }
 
 /** Walk each pinned inception one step at a time. A gap, forged step, or fork leaves only the verified prefix. */
-function landingPlaceKel(rows: readonly unknown[]): Array<{ aid: string; event: PlaceKelEvent }> {
-  const events = rows.map(decodePlaceKelEvent).filter((event): event is PlaceKelEvent => event !== null);
+function landingPlaceKel(entries: readonly unknown[]): Array<{ aid: string; event: PlaceKelEvent }> {
+  const events = entries.map(decodePlaceKelEvent).filter((event): event is PlaceKelEvent => event !== null);
   const landed: Array<{ aid: string; event: PlaceKelEvent }> = [];
   const seen = new Set<string>();
   for (const first of events) {
@@ -205,7 +205,7 @@ export async function takeCarryBundle(opts: {
   const carriers = await foldCarrierSet(union, roster, ancestry);
   const nexusHex = Buffer.from(aid, "utf8").toString("hex");
   const kel = landingPlaceKel(placeKel);
-  const kelEntries = kel.map((row) => row.event);
+  const kelEntries = kel.map((entry) => entry.event);
   const landing: PlaceFloorPinStatement[] = [];
   const landed: string[] = [];
   for (const raw of floorPins) {
@@ -216,7 +216,7 @@ export async function takeCarryBundle(opts: {
     for (const anchor of landingAnchors) writeRollAnchor(d, anchor);
     for (const act of [...acts, ...peers]) writeCarriageEntry(d, act);
     for (const s of landing) writePlaceFloorPin(d, s);
-    for (const row of kel) writePlaceKelEvent(d, row.aid, row.event);
+    for (const entry of kel) writePlaceKelEvent(d, entry.aid, entry.event);
   });
   await opts.repo.flush().catch(() => { /* best effort */ });
   return { aid, nym: own, carryCid: carriageEntryActCid(contract), lineage: lineage.length, floorPins: [...new Set(landed)].sort(), boardUrl };

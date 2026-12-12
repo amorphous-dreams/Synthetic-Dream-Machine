@@ -36,7 +36,7 @@ export const commands = (): readonly Command[] => COMMANDS;
 export const flagReadingCommands = (): readonly Command[] => COMMANDS.filter((c) => c.passesThrough === undefined);
 
 /**
- * Every door whose verbs stand in a declared table, read off the command rows' own `verbs`: the door (or a sub-door path,
+ * Every door whose verbs stand in a declared table, read off the command entries' own `verbs`: the door (or a sub-door path,
  * `meme offer`), and the verbs it answers. A door with no table takes arguments, never sub-verbs.
  */
 export const verbTables = (): ReadonlyArray<{ door: string; verbs: readonly string[] }> =>

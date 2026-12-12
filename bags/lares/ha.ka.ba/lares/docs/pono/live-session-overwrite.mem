@@ -6,7 +6,7 @@
 ```toml meta
 cacheable = false
 role      = "docs sister for Live-Session Overwrite — bug anatomy, test vector, and mitigation notes"
-tags      = ["api/pono/meme"]
+tags      = ["lar:///ha.ka.ba/lares/api/pono/meme"]
 title     = "lar:///ha.ka.ba/lares/docs/pono/live-session-overwrite"
 type      = "text/memetic-wikitext+tiddlywiki"
 uri-path  = "ha.ka.ba/lares/docs/pono/live-session-overwrite"
@@ -96,6 +96,6 @@ A passing test records the jello claim as session evidence and refuses silent ca
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;baYHuzSFNNBEmnklYm_swVPVij2IxylyFt0uB5kpppA`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;dMVN3cCcEerO3T5byWyPVsHbwX4meysUnBWB2qLHy_8`>>
 
 <<^ code=`&#x0004;` to=`?`>>

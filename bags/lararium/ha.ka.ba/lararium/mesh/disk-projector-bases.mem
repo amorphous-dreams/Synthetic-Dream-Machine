@@ -9,7 +9,7 @@ heleuma       = "ha"
 module-ref    = "lar:///ha.ka.ba/lararium/mesh/source/disk-projector-bases"
 role          = "code-meme: reads and moves the bases this document owns"
 source-file   = "packages/lararium-node/src/disk-projector/bases.ts"
-source-sha256 = "sha256:8b4a666a6a7f02dd00d05c9f3dfdaee1951ba344f8cf5151a9e05fd81df48771"
+source-sha256 = "sha256:0eea6577884f932939007a4f73a4b1326bc41119249a985c81f3d2bf60b0b994"
 title         = "lar:///ha.ka.ba/lararium/mesh/disk-projector-bases"
 type          = "text/memetic-wikitext+tiddlywiki"
 uri-path      = "ha.ka.ba/lararium/mesh/disk-projector-bases"
@@ -29,6 +29,6 @@ The module answers which document a bag's records rest in, whether a base still 
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;Widmq3zkEkRhbBH0WUO1Myz0dwQG8HYlxbOxndo_zbs`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;ot_Kag-1Uc5cqZ4unXK5Hx-7d3_u-DSm85LHO_TBfQU`>>
 
 <<^ code=`&#x0004;` to=`?`>>

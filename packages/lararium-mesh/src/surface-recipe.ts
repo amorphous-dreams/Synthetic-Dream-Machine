@@ -32,7 +32,7 @@ import { plainRecordOrNull, type StoredLarRecord } from "./stored-value.js";
 import type { LarTiddlerRecord } from "./tiddler-store.js";
 import { bootSetIds, bootSetPluginCids, verifyCasBytesAsync, type CasBlobLike } from "./cas.js";
 import { canonicalJsonBytes, sha256HexBytesSync } from "./crypto.js";
-import { GENESIS_FLOOR_TIDDLER, floorBlobCids, readFloorManifest } from "./floor-manifest.js";
+import { GENESIS_FLOOR_TIDDLER, floorBlobCids, readFloorIndex, readFloorManifest, type FloorIndex } from "./floor-manifest.js";
 import { floorRequiredBlobIds, readFloorOffering, resolveFloorOffering } from "./floor-offering.js";
 import { ENGINE_CORE_ID } from "./base-doc.js";
 import { computeEngineCid } from "./genesis-doc.js";
@@ -42,7 +42,7 @@ import { effectiveRecipe, type RecipePlane } from "./recipe-planes.js";
 import { isCapabilityProfile, type CapabilityProfile } from "./session-contract.js";
 import type { DocumentFacet, FacetLayer, SessionDocumentFacets } from "./session-document-view.js";
 import {
-  ORACLE_BAG, expandRecipe, recipeFromRecord, wikiBagUri, wikiCanonOf, wikiSlotKindOf,
+  FLOOR_BAG, expandRecipe, recipeFromRecord, wikiBagUri, wikiCanonOf, wikiSlotKindOf,
   type SlotUri, type WikiRecipe, type WikiSlotKind,
 } from "./wiki-recipe.js";
 
@@ -54,7 +54,7 @@ export interface VesselRecipePlanes {
   /** One plane's record at a title, straight off the plane's document, or nothing. */
   read(plane: RecipePlane, title: string): StoredLarRecord | null | undefined;
   /** The oracle floor's own document. */
-  readonly oracleDocument: string;
+  readonly floorDocument: string;
 }
 
 /** The session's verified face, as the resolver reads it. */
@@ -114,9 +114,9 @@ export async function floorMountSet(args: {
     if (engine !== opened.manifest.engine) {
       return island(cid, `engine-moved: the floor names engine ${opened.manifest.engine}, the island's core folds to ${engine ?? "(no core)"}; the engine stays behind its own cadence threshold`);
     }
-    const rows = Object.values(args.islandBlobs ?? {}).filter((b): b is CasBlobLike & { id: string } => typeof b?.id === "string")
+    const entries = Object.values(args.islandBlobs ?? {}).filter((b): b is CasBlobLike & { id: string } => typeof b?.id === "string")
       .map((b) => { const kind = (b as { readonly kind?: unknown }).kind; return { id: b.id, ...(typeof kind === "string" ? { kind } : {}) }; });
-    const offered = await resolveFloorOffering(opened.manifest, async (c) => args.readBytes(c), { required: floorRequiredBlobIds(Object.fromEntries(rows.map((r) => [r.id, r]))) });
+    const offered = await resolveFloorOffering(opened.manifest, async (c) => args.readBytes(c), { required: floorRequiredBlobIds(Object.fromEntries(entries.map((r) => [r.id, r]))) });
     if ("refusal" in offered) return island(cid, `${offered.refusal}: ${offered.reason}`);
     const blobs = offered.offering.blobs;
     return { reading: { source: "floor", manifest: cid }, cids: blobs.map((b) => b.sha256), ids: new Set([ENGINE_CORE_ID, ...bootSetIds(args.islandBlobs), ...blobs.map((b) => b.id)]) };
@@ -134,7 +134,7 @@ export interface SurfaceRecipeInput {
   mayRead(bag: SlotUri): boolean;
   readonly plugins:  SurfacePluginInputs;
   readonly profile:  CapabilityProfile;
-  /** The floor manifest the vessel's accepted pin names (`floor-pin` `floorCidToMount`); absent or null, the genesis floor. */
+  /** The floor manifest the recipe's accept names (`floor-pin` `floorCidToMount`); absent or null, the genesis floor. */
   readonly floorCid?: string | null;
 }
 
@@ -257,7 +257,7 @@ export async function resolveSurfaceRecipe(input: SurfaceRecipeInput): Promise<S
 
   // A name resolves on the plane that owns it: the oracle seed on its own plane, and each vessel document pointer in the catalog.
   const documentOf = (bag: SlotUri): string | null => {
-    if (bag === ORACLE_BAG) return planes.oracleDocument;
+    if (bag === FLOOR_BAG) return planes.floorDocument;
     const plane: RecipePlane = "catalog";
     return tiddlerText(planes.read(plane, bag));
   };
@@ -287,9 +287,9 @@ export async function resolveSurfaceRecipe(input: SurfaceRecipeInput): Promise<S
     if (kind === "temp") { slots.push({ slot, layer: "temp", document: null }); continue; }
     if (kind !== null) {
       fault = lay(slot, kind, face.slotDocument(wikiId, kind));
-    } else if (slot === ORACLE_BAG) {
-      if (documentIdOf(planes.oracleDocument) === null) return refused("floor-unresolved", slot);
-      fault = lay(slot, "oracle", planes.oracleDocument);
+    } else if (slot === FLOOR_BAG) {
+      if (documentIdOf(planes.floorDocument) === null) return refused("floor-unresolved", slot);
+      fault = lay(slot, "floor", planes.floorDocument);
     } else {
       // A bag: the wiki's own canon, or a library the recipe composes. The grant answers before anything resolves.
       if (!input.mayRead(slot)) return refused("bag-unreadable", slot);
@@ -310,9 +310,9 @@ export async function resolveSurfaceRecipe(input: SurfaceRecipeInput): Promise<S
     facePlanes.push(Object.freeze({ name: plane.name, document: `automerge:${documentId}`, layer: "plane" as const }));
   }
 
-  // The seed's floor witness admits the manifest, each house-canon snapshot it keys, its plugins offering record and each blob
+  // The seed's floor witness admits the manifest, each house-canon record index it keys, its plugins offering record and each blob
   // the offering carries to the session's content view; the same floor supplies the plugin set the mount loads (the flip).
-  const floorCid = input.floorCid ?? plainRecordOrNull(planes.read("oracle", GENESIS_FLOOR_TIDDLER))?.tiddler.cid;
+  const floorCid = input.floorCid ?? plainRecordOrNull(planes.read("floor", GENESIS_FLOOR_TIDDLER))?.tiddler.cid;
   const plugins = await resolveRecipePluginCids(recipe, { ...input.plugins, floorCid: typeof floorCid === "string" ? floorCid : null });
   if (!plugins.ok) return refused("plugins-refused", plugins.error);
 
@@ -333,7 +333,20 @@ export async function resolveSurfaceRecipe(input: SurfaceRecipeInput): Promise<S
     if (!offeringBytes) return refused("floor-unresolved", `${GENESIS_FLOOR_TIDDLER}: plugins offering bytes absent: ${opened.manifest.plugins}`);
     const offering = readFloorOffering(offeringBytes, opened.manifest.plugins);
     if ("refusal" in offering) return refused("floor-unresolved", `${GENESIS_FLOOR_TIDDLER}: ${offering.refusal}: ${offering.reason}`);
-    floorCids.push(...floorBlobCids(floorCid, opened.manifest, offering.offering));
+    // THE VIEW ADMITS THE FLOOR WHOLE (floor-design §18 G3): an island opens each record by the envelope CID its index names, on
+    // its first full read, through this session's content door. So the recipe names every record index's envelopes beside the
+    // manifest, indexes and plugin blobs; an envelope the view never admitted refuses `floor-envelope-pending`.
+    const indexes: Record<string, FloorIndex> = {};
+    for (const [slug, indexCid] of Object.entries(opened.manifest.records)) {
+      let indexBytes: Uint8Array | null;
+      try { indexBytes = await input.plugins.readBytes(indexCid); }
+      catch (error) { return refused("floor-unresolved", `${GENESIS_FLOOR_TIDDLER}: ${slug} index: ${String(error)}`); }
+      if (!indexBytes) return refused("floor-unresolved", `${GENESIS_FLOOR_TIDDLER}: ${slug} index bytes absent: ${indexCid}`);
+      const index = readFloorIndex(indexBytes, indexCid);
+      if ("refusal" in index) return refused("floor-unresolved", `${GENESIS_FLOOR_TIDDLER}: ${slug}: ${index.refusal}: ${index.reason}`);
+      indexes[slug] = index.index;
+    }
+    floorCids.push(...floorBlobCids(floorCid, opened.manifest, offering.offering, indexes));
   }
 
   const coreHash = input.plugins.coreHash;

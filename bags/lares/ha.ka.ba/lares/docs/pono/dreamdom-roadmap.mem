@@ -9,7 +9,7 @@ hydrate           = true
 namespace         = "&#x2299;"
 pattern-integrity = true
 role              = "dreamdom-roadmap — a roadmap to the DreamDOM: the phased build order from today's as-built worker-thread VM to the full superset of cameras the `dreamdom` carrier models. One train, D, in eight phases (D0 measure and mend · D1 the camera contract at width none · D2 the record port · D3 the glass engine and the width spike · D4 the Wiki Actor · D5 conformance · D6 the lean sinks · D7 the wider surfaces), each with what it builds, what it proves (witnesses and goldens), what it waits on, the spikes that gate it and the open rulings that block it; the lanes named the way the house roadmap names them; the spikes and rulings gathered; the items beside the phase that closes each; what stands off this road by ruling. Reads under `stable-founding-road#/the-attractor` and the lane law of `controller-handoff`."
-tags              = ["api/pono/meme"]
+tags              = ["lar:///ha.ka.ba/lares/api/pono/meme"]
 title             = "lar:///ha.ka.ba/lares/docs/pono/dreamdom-roadmap"
 type              = "text/memetic-wikitext+tiddlywiki"
 uri-path          = "ha.ka.ba/lares/docs/pono/dreamdom-roadmap"
@@ -26,7 +26,7 @@ written           = "2026-10-16"
 
 ''The lane law binds every lane here'' (`controller-handoff#/the-lane-law`): one lead per lane in its own worktree; red first, with a control; a race pinned by the product's own event; suites from source under a scratch `HOME` and a scratch `LAR_ROOT` with `LAR_BAGS` unset; a plugin or tiddler change rebuilds the bundle in the same commit and declares its gap in `genesis/unbaked.json`; never a boot in the tracked tree; a refused command stops the lane; one battery per batch (`mixed-model-swarm#/the-battery`); canon lines in each commit, L-Prime kept.
 
-''Train letter and items.'' This train reads as ''D''. Its items read `D1` to `D19` (#/the-rows), and its lanes read `dreamdom-<ground>`.
+''Train letter and items.'' This train reads as ''D''. Its items read `D1` to `D19` (#/the-items), and its lanes read `dreamdom-<ground>`.
 
 <<~/ahu>>
 
@@ -191,7 +191,7 @@ A ruling reaches the operator only where its answer changes who holds authority,
 
 <<~/ahu>>
 
-<<~ ahu slot=`#/the-rows`>>
+<<~ ahu slot=`#/the-items`>>
 
 !! The items ~ one line per open loop, beside the phase that closes it
 
@@ -246,6 +246,6 @@ A ruling reaches the operator only where its answer changes who holds authority,
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;JS-iCrE1k5sozVONNZpHC6DExDX_4WoxZT8_eBvF9Zk`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;ituowRI1yWq48MljYcB0eskU336CjdF1nhNXewcpyIs`>>
 
 <<^ code=`&#x0004;` to=`?`>>

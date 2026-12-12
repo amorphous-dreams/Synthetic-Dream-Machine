@@ -71,7 +71,7 @@ describe("the node dial socket holds the payload cap", () => {
 
   test("the kernel keepalive arms on a TCP socket, and a socket close ends the dial's wait", async () => {
     const calls: Array<[boolean, number | undefined]> = [];
-    armKeepAlive({ setKeepAlive: (on, ms) => { calls.push([on, ms]); } });
+    armKeepAlive({ setKeepAlive: (on: boolean, ms?: number) => { calls.push([on, ms]); } });
     expect(calls).toEqual([[true, TCP_KEEPALIVE_MS]]);
     armKeepAlive(null);
     // The transport reports the peer gone as a close; the dial's read ends on that event alone.

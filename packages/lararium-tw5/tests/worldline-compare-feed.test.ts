@@ -38,7 +38,7 @@ describe("worldline-compare carries the spirit feed whole", () => {
 });
 
 describe("worldline-compare names an unplaced spirit", () => {
-  test("a handle whose spirit holds no launch row refuses by that cause", async () => {
+  test("a handle whose spirit holds no launch entry refuses by that cause", async () => {
     const daemon = {
       subagentEdges: async () => ({ spirits: [], unplaced: ["ccc"], run: "sess" }),
       worldlineCompare: async () => { throw new Error("unknown handle"); },
@@ -50,6 +50,6 @@ describe("worldline-compare names an unplaced spirit", () => {
     const registry = { register: (name: string, h: Handler) => { handlers.set(name, h); } } as unknown as VerbTable;
     (worldlineVerbCap().build(<T,>(id: string) => providers[id] as T) as (r: VerbTable) => void)(registry);
     await expect(handlers.get("worldline-compare")!({ a: "sess", b: "sess.ccc", transcript: "/sess.jsonl" }))
-      .rejects.toThrow(/sess\.ccc.*unplaced.*launch row/);
+      .rejects.toThrow(/sess\.ccc.*unplaced.*launch entry/);
   });
 });

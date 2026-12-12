@@ -21,6 +21,7 @@
  *
  * Platform-blind: rides ./epoch-lease + ./veil-crossing only. NO node: imports.
  * Meme: lar:///ha.ka.ba/lares/api/pono/persona-circle
+ * Sketch: lar:///ha.ka.ba/lares/api/pono/the-veil-ladder · awaits dreamnet
  */
 
 import { leaseEpochSlotUri } from "./epoch-lease.js";

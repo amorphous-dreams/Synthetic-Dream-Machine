@@ -119,11 +119,11 @@ describe.skipIf(wikiSkip)(`rendered-derives — only the renderer writes a rende
 
   test("RED: a render whose source stands nowhere reads derived (awaits-source), lands nothing, warns and raises its alert; the wave goes on", async () => {
     const r = await ingestRig();
-    const rows = await r.ingest([carrier("road.html", "<p>noted</p>", RENDER_META), carrier("page.html", "<p>mine</p>", "title: page.html\ntype: text/html\n")]);
-    expect(rows[0]).toMatchObject({ uri: "road.html", decision: "derived", rung: "awaits-source", source: "Road" });
-    expect(String((rows[0]!["warnings"] as string[])[0])).toMatch(/awaits its source "Road"/);
+    const entries = await r.ingest([carrier("road.html", "<p>noted</p>", RENDER_META), carrier("page.html", "<p>mine</p>", "title: page.html\ntype: text/html\n")]);
+    expect(entries[0]).toMatchObject({ uri: "road.html", decision: "derived", rung: "awaits-source", source: "Road" });
+    expect(String((entries[0]!["warnings"] as string[])[0])).toMatch(/awaits its source "Road"/);
     expect(await r.working.get("road.html")).toBeNull();
-    expect(rows[1]).toMatchObject({ uri: "page.html", decision: "ingest" });
+    expect(entries[1]).toMatchObject({ uri: "page.html", decision: "ingest" });
     const raised = r.alerts.filter((a) => a.clear !== true);
     expect(raised).toHaveLength(1);
     expect(raised[0]).toMatchObject({ kind: "rendered-awaits-source" });
@@ -137,12 +137,12 @@ describe.skipIf(wikiSkip)(`rendered-derives — only the renderer writes a rende
     for (const order of ["render-first", "source-first"] as const) {
       const r = await ingestRig();
       const render = carrier("road.html", "<p>noted</p>", RENDER_META);
-      const rows = await r.ingest(order === "render-first" ? [render, sourceCarrier()] : [sourceCarrier(), render]);
-      const row = rows.find((x) => x["uri"] === "road.html")!;
-      expect(row).toMatchObject({ decision: "derived", rung: "source-stands", source: "Road" });
-      expect(row["warnings"]).toBeUndefined();
+      const entries = await r.ingest(order === "render-first" ? [render, sourceCarrier()] : [sourceCarrier(), render]);
+      const entry = entries.find((x) => x["uri"] === "road.html")!;
+      expect(entry).toMatchObject({ decision: "derived", rung: "source-stands", source: "Road" });
+      expect(entry["warnings"]).toBeUndefined();
       expect(await r.working.get("road.html")).toBeNull();
-      expect(rows.find((x) => x["uri"] === "Road")).toMatchObject({ decision: "ingest" });
+      expect(entries.find((x) => x["uri"] === "Road")).toMatchObject({ decision: "ingest" });
       expect(r.alerts.filter((a) => a.clear !== true)).toEqual([]);
     }
   }, 60_000);
@@ -150,9 +150,9 @@ describe.skipIf(wikiSkip)(`rendered-derives — only the renderer writes a rende
   test("RED: a render whose source already stands in the house reads derived (source-stands) and quiet", async () => {
     const r = await ingestRig();
     await r.stand({ title: "Road", type: "text/vnd.tiddlywiki", projection: "rendered", text: "{{Note}}" });
-    const rows = await r.ingest([carrier("road.html", "<p>noted</p>", RENDER_META)]);
-    expect(rows[0]).toMatchObject({ decision: "derived", rung: "source-stands", source: "Road" });
-    expect(rows[0]!["warnings"]).toBeUndefined();
+    const entries = await r.ingest([carrier("road.html", "<p>noted</p>", RENDER_META)]);
+    expect(entries[0]).toMatchObject({ decision: "derived", rung: "source-stands", source: "Road" });
+    expect(entries[0]!["warnings"]).toBeUndefined();
     expect(await r.working.get("road.html")).toBeNull();
   }, 60_000);
 
@@ -161,9 +161,9 @@ describe.skipIf(wikiSkip)(`rendered-derives — only the renderer writes a rende
     await r.stand({ title: "Road", type: "text/vnd.tiddlywiki", projection: "rendered", text: "{{Note}}" });
     await r.stand({ title: "road.html", type: "text/html", text: "<p>noted</p>", "rendered-from": "Road" });
     for (const metaBody of [RENDER_META, "title: road.html\ntype: text/html\n"]) {
-      const row = (await r.ingest([carrier("road.html", "<p>hand edit</p>", metaBody)]))[0]!;
-      expect(row).toMatchObject({ decision: "derived", rung: "hand-edit", source: "Road" });
-      expect(String((row["warnings"] as string[])[0])).toMatch(/edit "Road"; this render follows/);
+      const entry = (await r.ingest([carrier("road.html", "<p>hand edit</p>", metaBody)]))[0]!;
+      expect(entry).toMatchObject({ decision: "derived", rung: "hand-edit", source: "Road" });
+      expect(String((entry["warnings"] as string[])[0])).toMatch(/edit "Road"; this render follows/);
       expect((await r.working.get("road.html"))!.tiddler["text"]).toBe("<p>noted</p>");
     }
     const raised = r.alerts.filter((a) => a.clear !== true);

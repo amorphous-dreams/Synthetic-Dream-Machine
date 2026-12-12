@@ -1,5 +1,5 @@
 /**
- * browser-ward-retype — A WARD BINDS ONLY OVER A ROUTE TYPED TWICE ALIKE (row 7, S3b; seat-harness#/the-swarm-slices), in chromium.
+ * browser-ward-retype — A WARD BINDS ONLY OVER A ROUTE TYPED TWICE ALIKE (line 7, S3b; seat-harness#/the-swarm-slices), in chromium.
  *
  * A ward MINT binds a fresh ward over the route the person types, and nothing reopens a ward bound over a typo: a mint asks its
  * route twice (`bind`, then `retype`) and binds only where both match; a mismatch refuses `ward-route-mismatch` and binds nothing.
@@ -36,7 +36,7 @@ async function fresh() {
   const idbName = `lares:ward-retype-${globalThis.crypto.randomUUID()}`;
   await sealBrowserKeystore(idbName, { kind: "passphrase", passphrase: PASS });
   const G = `g-retype-${globalThis.crypto.randomUUID().slice(0, 8)}`;
-  // The face's own tree binds before its first row (its tag secret rests there).
+  // The face's own tree binds before its first record (its tag secret rests there).
   await bindFirstFaceSlot(idbName, G, { kind: "passphrase", passphrase: PASS });
   return { idbName, io: browserKeystoreCustodyIo(idbName), G };
 }
@@ -49,7 +49,7 @@ test("RED: a mint whose retype differs binds nothing and refuses `ward-route-mis
   expect(await codeOf(browserVesselFaceTagDoor(s.idbName, { route: typo, spawn: core("passed") } as never)(s.G, me.key))).toBe("ward-route-mismatch");
   expect(asked.map(([, kind]) => kind)).toEqual(["bind", "retype"]);
   expect(await ward.browserWardKeyOf(s.idbName, s.G)).toBeNull();
-  for (const row of ["slots", "seed", "public-key"]) expect(await s.io.read(`ward/sign/${s.G}/${row}`)).toBeNull();
+  for (const record of ["slots", "seed", "public-key"]) expect(await s.io.read(`ward/sign/${s.G}/${record}`)).toBeNull();
   // the control: the same act retyped alike binds, and the key it binds signs under that route
   const kinds: unknown[] = [];
   const alike = async (_act: string, kind?: unknown) => { kinds.push(kind); return PASS; };
@@ -62,11 +62,11 @@ test("RED: a mint whose retype differs binds nothing and refuses `ward-route-mis
   expect(kinds).toEqual(["open"]);
 });
 
-test("RED: a face's ward-key mint asks its route twice and a mismatched retype binds none of the three `ward/sign/<group>` rows; CONTROL: a matching retype binds all three, and a retype that mismatches after a bound ward leaves them standing", async () => {
+test("RED: a face's ward-key mint asks its route twice and a mismatched retype binds none of the three `ward/sign/<group>` records; CONTROL: a matching retype binds all three, and a retype that mismatches after a bound ward leaves them standing", async () => {
   const s = await fresh();
   const me = await keyed(94);
-  const rows = ["slots", "seed", "public-key"];
-  const bound = async () => Promise.all(rows.map(async (row) => (await s.io.read(`ward/sign/${s.G}/${row}`)) !== null));
+  const records = ["slots", "seed", "public-key"];
+  const bound = async () => Promise.all(records.map(async (record) => (await s.io.read(`ward/sign/${s.G}/${record}`)) !== null));
   const asked: unknown[] = [];
   const typo = async (_act: string, kind?: unknown) => { asked.push(kind); return kind === "retype" ? "the route typed fro this act" : PASS; };
   expect(await codeOf(browserVesselFaceTagDoor(s.idbName, { route: typo, spawn: core("passed") } as never)(s.G, me.key))).toBe("ward-route-mismatch");
@@ -75,7 +75,7 @@ test("RED: a face's ward-key mint asks its route twice and a mismatched retype b
   const alike = async () => PASS;
   await browserVesselFaceTagDoor(s.idbName, { route: alike, spawn: core("passed") } as never)(s.G, me.key);
   expect(await bound()).toEqual([true, true, true]);
-  // a ward that stands asks once (`open`), so a typo'd retype never reaches it and the rows stay
+  // a ward that stands asks once (`open`), so a typo'd retype never reaches it and the records stay
   const again: unknown[] = [];
   await browserVesselFaceTagDoor(s.idbName, { route: async (_a: string, k?: unknown) => { again.push(k); return PASS; }, spawn: core("passed") } as never)(s.G, me.key);
   expect(again).toEqual(["open"]);

@@ -8,7 +8,7 @@ cacheable  = true
 namespace  = "&#x2299;"
 role       = "The vessel door carries four primitives and one read inside LAR_ROOT, the rotate and rite sub-doors, the founding · refresh · rebuild rites, one spelling per motion with every unknown name refusing, and the witnesses that verify the surface."
 status-why = "the door stands, the compositions ride it as rites, every caller names the door and every unknown name refuses as an unknown command; walked by the founding and contract witnesses and the founding rehearsal harness"
-tags       = ["api/pono/meme", "lararium/api/lares-lararium-binding", "lifecycle/standing"]
+tags       = ["lar:///ha.ka.ba/lares/api/pono/meme", "lararium/api/lares-lararium-binding", "lifecycle/standing"]
 title      = "lar:///ha.ka.ba/lares/cli/vessel-door"
 type       = "text/memetic-wikitext+tiddlywiki"
 uri-path   = "ha.ka.ba/lares/cli/vessel-door"
@@ -74,11 +74,10 @@ One invocation writes one radius, and a rite composes its own door's radius alon
 
 <<~ ahu slot=`#/the-primitives`>>
 
-!! What the door answers — four primitives and one read
+!! What the door answers — three primitives and one read
 
-Every substrate motion in this CLI composes from these, and no composition earns a primitive's seat.
+Every substrate motion in this CLI composes from these, and no composition earns a primitive's seat. The founding answers at the root (`lares found`, <<~ loulou uri=`lar:///engine.vessel.founds`>>): the operator types it through the shim, and the shim's exec inside the keeper names the same word, so one spelling answers at every seat.
 
-<<~ has entity=`Primitive` name=`found` params=`mints the vessel identity, the persona root, the social planes and the bootstrap ~ idempotent, skips what stands`>>
 <<~ has entity=`Primitive` name=`stand` params=`brings the daemon up, foreground or detached, and reports what it found ~ attach when one already answers`>>
 <<~ has entity=`Primitive` name=`stop` params=`ends a running daemon by port, signals gracefully and waits for its exit ~ never a restart in disguise`>>
 <<~ has entity=`Primitive` name=`lay` params=`lays every bags holding back into its doc, kind-routed, diff-gated ~ idempotent; a converged tree no-ops`>>
@@ -89,7 +88,7 @@ presence, storage size, port, seal state, personas, quorum).
 `build` compiles the workspace and stamps its source digest inside `rite refresh`; it names no vessel door.
 `stand` carries `foreground=true`, `with-web=true`, `restart=true`, `observe=true` and `init=true` postures; `init=true` founds where the root holds none. The sub-doors `rotate` and `rite` rotate the place's online signer by its founding card (it reads the old card and reads the replacement card back, and refuses beside a standing vessel), and run the named compositions. A faceless vessel presents its public place floor card and pin; each face holds its own Keyhive identity by atom. The sub-door `unbound` lists the documents this vessel minted that no binding names, through the daemon's own read; it removes nothing. `lares fleet join` carries a new vessel into one face's fleet.
 
-''A hearth stood on a desk declares its origins and its shore.'' The compose files declare them for a container; a bare `lares vessel stand` after `vessel found hearth=true` declares nothing, and the boot refuses with its cure in the line: `LAR_SAME_ORIGIN=true` (`origins.sameOrigin`) when every surface shares the relay face, else `LAR_WEB_ORIGIN` (`origins.web`) and `LAR_FLOW_ORIGIN` (`origins.flow`). A lararium whose shore stands undeclared stands and says so at boot: its Web origin answers no page until `LAR_PRONAOS_WEB_ROOT` and `LAR_PRONAOS_ARTIFACT_RECORD` name the built page and its record (#/rulings, the Founding Walk).
+''A hearth stood on a desk declares its origins and its shore.'' The compose files declare them for a container; a bare `lares vessel stand` after `found hearth=true` declares nothing, and the boot refuses with its cure in the line: `LAR_SAME_ORIGIN=true` (`origins.sameOrigin`) when every surface shares the relay face, else `LAR_WEB_ORIGIN` (`origins.web`) and `LAR_FLOW_ORIGIN` (`origins.flow`). A lararium whose shore stands undeclared stands and says so at boot: its Web origin answers no page until `LAR_PRONAOS_WEB_ROOT` and `LAR_PRONAOS_ARTIFACT_RECORD` name the built page and its record (#/rulings, the Founding Walk).
 
 ''What a stand's `ok` answers.'' `ok` reads true where the vessel stands and no organ a hand installed stands broken. The memory library keeps its own door (`lares mempalace install`) and never rides a founding, so a machine that holds none of it reads `mempalace: absent` beside a true `ok`: an absent optional organ never reads as a failed stand. A half-installed library reads `incomplete` and fails the reading (one half of the library standing without the other, or a source directory that holds files and lacks its entry), and a node that fails to answer fails the stand whatever the library says (`packages/lares-cli/src/integration-check.ts`, `mempalaceStanding`, `standOk`; `packages/lares-cli/tests/stand-ok-reads-the-vessel.test.ts`).
 
@@ -105,7 +104,7 @@ separately as `@cad` caps rather than folding into the grammar ratchet.
 
 !! One spelling per motion
 
-Each row names a motion and the vessel door or rite that carries it. ''No alias answers'' — a name that
+Each line names a motion and the vessel door or rite that carries it. ''No alias answers'' — a name that
 answers beside the door teaches that both spellings stand, and the surface regrows from there. Every name no
 door carries refuses with `unknown command`, flags included: routing an unknown name to the global help would
 return 0 and print a full page, which reads exactly like a door that opened
@@ -115,7 +114,7 @@ return 0 and print a full page, which reads exactly like a door that opened
 moving the old homes aside (<<~ loulou uri=`lar:///ha.ka.ba/lares/docs/stable-founding-road#/fresh-start`>>).
 
 |! composes |! answers at |
-| found | `vessel found` |
+| found | `lares found` (the root door, never the vessel's) |
 | found? · stand · read | `vessel stand` (the entry point; keeps its report) |
 | stand (foreground) | `vessel stand foreground=true` |
 | stand · vite | `vessel stand with-web=true` |
@@ -128,8 +127,8 @@ moving the old homes aside (<<~ loulou uri=`lar:///ha.ka.ba/lares/docs/stable-fo
 | read | `vessel read` |
 | a wipe, in any composition | no door — a fresh start runs by hand |
 
-''THE COMPOSITIONS RIDE AS RITES, NEVER VERBS.'' The rite door carries `founding`, `refresh`, and
-`rebuild` as named compositions over the primitives. A composition earns a pet-name; it gains no top-level name.
+''THE COMPOSITIONS RIDE AS RITES, NEVER VERBS.'' The rite door carries `refresh` and
+`rebuild` as named compositions over the primitives. `found` answers at the root alone.
 
 ''The test for a rite versus a primitive'': a primitive names one motion
 and cannot be expressed as a sequence of the others. Everything else composes.
@@ -138,16 +137,16 @@ and cannot be expressed as a sequence of the others. Everything else composes.
 
 <<~ ahu slot=`#/the-founding-rite`>>
 
-!! The founding rite rides the rite-door
+!! The founding answers at the root
 
-''The founding rite composes: found · stand · lay.'' No stop and no second bake — a movement that stopped
-the daemon and re-baked genesis would tear down what the second movement built moments earlier. The only
-part a founding needs there is the lay.
+`lares found` seals the hearth under one human route before `lares up` stands the vessel.
+The boot cuts checkout canon into the floor; face and realm wiki leaves pour as live records.
+No founding composition or canon lay follows it.
 
-''A RITE THAT NEVER RESTARTS NEVER RETURNS TO THE FLOOR.'' Every boot rests at the floor until a person
-unlocks it on a terminal or a lit pūlama's dial answers, and nothing stored lifts it. A movement that RESTARTS the daemon drops the key the
-vessel held, so a person would unlock again between two movements or watch the vessel come up at the floor.
-The founding rite restarts nothing, so no second unlock stands between its movements.
+''A RITE THAT NEVER RESTARTS NEVER RETURNS TO THE FLOOR.'' Every boot rests at the floor until a lit pūlama's
+dial answers (`lares wear`), and nothing stored lifts it. A movement that RESTARTS the daemon drops the key the
+vessel held, so the pūlama would dial again between two movements or the vessel would come up at the floor.
+The founding lights every face through the keeper, so `up` asks for no second dial.
 
 <<~/ahu>>
 
@@ -156,7 +155,7 @@ The founding rite restarts nothing, so no second unlock stands between its movem
 !! Every caller that closes with the door
 
 ''A door that leaves a caller naming another spelling has moved nothing.'' These surfaces name substrate verbs
-directly, so each moves in the same act as any change to the door — and each row below names what keeps it
+directly, so each moves in the same act as any change to the door — and each line below names what keeps it
 moved.
 
 # ''THE GENERATED MCP MIRROR.'' The CLI↔MCP↔seat isomorphism rides a GENERATED fixture, never a
@@ -169,7 +168,7 @@ moved.
   argues it out.
 # ''THE FOUNDING RUNBOOK.'' It instructs substrate verbs directly, and as the operator-instruction source a
   stale command there fails at the worst moment a command can fail. `tools/rite-commands-witness.sh` reads
-  each instructed command against its door's verb table, as the built binary's `help json=true` projects the rows.
+  each instructed command against its door's verb table, as the built binary's `help json=true` projects the entries.
 # ''THE REHEARSAL HARNESS.'' `tools/rehearse-founding.sh` walks the rite by name; its preflight, its founding
   step and its lay step all name the door.
 # ''THE CONTAINER BOOT + THE WITNESS SCRIPTS.'' They found and stand vessels by verb name.
@@ -188,8 +187,8 @@ moved.
 ''NOT the noun-doors.'' `nexus`, `persona`, `vault`, `library`, `circle`, `cabal`, `hooks`, `sense`,
 `mempalace`, `sensorium` already obey the law. Touching them spends risk for nothing.
 
-''THE `vault` DOOR ANSWERS SEVEN VERBS.'' `status` · `unlock` · `lock` · `bind` · `unbind` · `backup` · `restore`,
-and any other word refuses as a usage error. `status` gives one reading of each standing file the carrier table
+''THE `vault` DOOR ANSWERS EIGHT VERBS.'' `status` · `lock` · `bind` · `unbind` · `backup` · `restore` · `reseat` · `recard`,
+and any other word refuses as a usage error; the pūlama's dial (`lares wear`) opens the vessel key. `status` gives one reading of each standing file the carrier table
 names and prints any private file outside it; `unbind <slot-id> rotate=true` moves the vessel key in the same act that
 removes the slot, and its census passes before any byte moves
 (<<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/custody#/the-table`>>).
@@ -201,7 +200,7 @@ route on a terminal, and no flag, environment variable or pipe carries either
 its bundle as a recovery act: it reads the bundle's route on a terminal, and the vessel takes a NEW seat under the
 face's fixed prefix (`as=<N>` names the index; `memory=true` lands the bundle's content keys on that seat)
 (<<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/custody#/the-restore`>>). Both verbs live on `vault` because they move
-nothing of the vessel's substrate: they ask the custody door, as `unlock` and `lock` do.
+nothing of the vessel's substrate: they ask the custody door, as the dial and `lock` do.
 
 ''ONE PARAM ASKS FOR KEYHIVE'S OWN TRACE, BY NAME.'' `keyhive-trace=true` on any command sets `LAR_KEYHIVE_TRACE=1`
 for that command's process, and the same variable set in a daemon's environment asks it of the daemon. Keyhive's
@@ -247,7 +246,7 @@ because a verification an operator has to remember to run is a verification that
 # ''The founding runbook reads end to end'' (`tools/rite-commands-witness.sh`), every instructed sub-door resolving in its door's VERB TABLE. A
   substring test reads the vocabulary of a file rather than its dispatch, and passes on the very line that
   disproves it — `case "contract": … cmdContract(args, "admit")` waved a rite instructing `nexus admit`
-  straight through. So each command row carries the table its dispatcher reads (`verbs`), the typecheck welds a
+  straight through. So each command entry carries the table its dispatcher reads (`verbs`), the typecheck welds a
   switch to it, and the witness reads that table from the built binary: one owner of the door tables, which every CLI
   law reads too. A rite amended by many hands drifts fastest at exactly the commands nobody re-typed.
 
@@ -274,6 +273,6 @@ because a verification an operator has to remember to run is a verification that
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;JDjubDpsOe04irQXOKHDsyI9UXqu-GkX_usiB6zOamo`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;4aT17Bw3TCzNDXlEjcIk6rzKQZULjTAaVtr32QkXAck`>>
 
 <<^ code=`&#x0004;` to=`?`>>

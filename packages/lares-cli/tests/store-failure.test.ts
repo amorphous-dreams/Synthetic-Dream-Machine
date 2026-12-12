@@ -1,7 +1,7 @@
 /**
  * store-failure — a failure that came through the store door names itself in JSON.
  *
- * A row's refusal answers under the name its row gave; a refusal the vessel named keeps that name; the store's own
+ * An entry's refusal answers under the name its entry gave; a refusal the vessel named keeps that name; the store's own
  * faults (another holder, a door that never answered, a wait that ended) each read under their own code. No store
  * refusal reaches a script as a bare `refused` or `error`.
  */
@@ -41,8 +41,8 @@ import { cmdKapae } from "../src/commands/nexus-kapae-cmd.js";
 import { dispatch } from "../src/bin/lares.js";
 import { parseArgs } from "../src/parse-args.js";
 
-/** The vessel's answer for a row that refused: the door's words, and the name the row refuses under. */
-const rowRefused = (verb: string, words: string) => ({
+/** The vessel's answer for an entry that refused: the door's words, and the name the entry refuses under. */
+const entryRefused = (verb: string, words: string) => ({
   status: "done" as const, requestId: "r", results: { summary: { ok: true, output: { verb, refused: words, refusal: `${verb}-refused` } } },
 });
 /** Run `fn` with stdout captured; the one JSON line it printed. */
@@ -54,8 +54,8 @@ async function jsonOf(fn: () => Promise<number>): Promise<{ code: number; payloa
 }
 
 describe("storeFailure names a failure by its own type", () => {
-  it("★ a row's refusal keeps the class its command names and carries the name its row answered ★", async () => {
-    vi.mocked(invokeLocal).mockResolvedValue(rowRefused("nexus-kapae-list", "no charter seats a quorum"));
+  it("★ an entry's refusal keeps the class its command names and carries the name its entry answered ★", async () => {
+    vi.mocked(invokeLocal).mockResolvedValue(entryRefused("nexus-kapae-list", "no charter seats a quorum"));
     const err = await storeVerb("nexus-kapae-list", {}, NexusKapaeError).catch((e: unknown) => e);
     expect(err).toBeInstanceOf(NexusKapaeError);
     expect(storeFailure(err, "refused")).toEqual({ code: "nexus-kapae-list-refused", message: "no charter seats a quorum" });
@@ -86,8 +86,8 @@ describe("a command's JSON carries the name", () => {
     expect(code).toBe(2);
   });
 
-  it("a row's refusal reaches JSON under its row's name", async () => {
-    vi.mocked(invokeLocal).mockResolvedValue(rowRefused("nexus-kapae-list", "no charter seats a quorum"));
+  it("an entry's refusal reaches JSON under its entry's name", async () => {
+    vi.mocked(invokeLocal).mockResolvedValue(entryRefused("nexus-kapae-list", "no charter seats a quorum"));
     const { code, payload } = await jsonOf(list);
     expect(payload.error).toEqual({ code: "nexus-kapae-list-refused", message: "no charter seats a quorum" });
     expect(code).toBe(1);
@@ -101,7 +101,7 @@ describe("a command's JSON carries the name", () => {
   });
 
   it("★ a store refusal no command caught leaves the dispatcher as one JSON object, never a throw ★", async () => {
-    // A face row rides `session:act`; the vessel's refusal answers with the refusal's own name as its reason.
+    // A face entry rides `session:act`; the vessel's refusal answers with the refusal's own name as its reason.
     const refused = { status: "error", errorMessage: "the vessel holds no face", reason: "waking-floor" };
     vi.mocked(openLocalSession).mockResolvedValue({ faceRef: "proof", act: async () => ({ requestId: "r", answer: refused }), close: async () => {} } as never);
     const { code, payload } = await jsonOf(() => dispatch(["handle", "rotate", "json=true"]));

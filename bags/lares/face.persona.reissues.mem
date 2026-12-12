@@ -60,7 +60,7 @@ Testimony: the door checks; this slot grants nothing.
 ```memetic-wikitext
 <<has entity=`refusal` name=`vessel-composing` params=`~ an unlock still recomposes the vessel; run again once lares vault status reads ready`>>
 <<has entity=`refusal` name=`vessel-silent` params=`~ something holds the store and answers nothing; lares vessel read names the holder`>>
-<<has entity=`refusal` name=`vessel-locked` params=`~ the vessel key stands shut; lares vault unlock opens it`>>
+<<has entity=`refusal` name=`vessel-locked` params=`~ the vessel key stands shut; lares wear opens it`>>
 <<has entity=`refusal` name=`error` params=`~ the store refused; the message names why`>>
 ```
 
@@ -101,6 +101,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;ths7fvdTNG_MQZ9_eJNGeX5rK96wmApfDh1-E4Uxo_o`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;mAWxIoSR-r5w5MIdcceB3NPxjh80gepGdDBsUpSDelg`>>
 
 <<^ code=`&#x0004;` to=`?`>>

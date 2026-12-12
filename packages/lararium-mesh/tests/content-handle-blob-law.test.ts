@@ -65,22 +65,22 @@ describe("the pointer spelling — no lar: _canonical_uri for a base64 family", 
 });
 
 describe("the mesh table IS TW5's declaration (boot.js registerFileType, pinned)", () => {
-  test("every registerFileType row in the fork's boot.js stands in TW5_FILE_TYPES with the same encoding + image flag", () => {
+  test("every registerFileType line in the fork's boot.js stands in TW5_FILE_TYPES with the same encoding + image flag", () => {
     const src = readFileSync(BOOT_JS, "utf8");
-    const rows = [...src.matchAll(/registerFileType\("([^"]+)","(utf8|utf16le|base64)",(\[[^\]]*\]|"[^"]+")(?:,\{([^}]*)\})?\)/g)];
-    expect(rows.length).toBeGreaterThan(40);
-    for (const [, type, encoding, extsRaw, opts] of rows) {
+    const lines = [...src.matchAll(/registerFileType\("([^"]+)","(utf8|utf16le|base64)",(\[[^\]]*\]|"[^"]+")(?:,\{([^}]*)\})?\)/g)];
+    expect(lines.length).toBeGreaterThan(40);
+    for (const [, type, encoding, extsRaw, opts] of lines) {
       const exts = extsRaw!.startsWith("[") ? (JSON.parse(extsRaw!) as string[]) : [extsRaw!.slice(1, -1)];
       const image = /flags:\["image"\]/.test(opts ?? "");
-      const row = TW5_FILE_TYPES[type!];
-      expect(row, `boot.js registers ${type} — the mesh table lacks it`).toBeDefined();
-      expect(row!.encoding, type).toBe(encoding);
-      expect(row!.image ?? false, `${type} image flag`).toBe(image);
-      expect([...row!.extensions], `${type} extensions`).toEqual(exts);
+      const line = TW5_FILE_TYPES[type!];
+      expect(line, `boot.js registers ${type} — the mesh table lacks it`).toBeDefined();
+      expect(line!.encoding, type).toBe(encoding);
+      expect(line!.image ?? false, `${type} image flag`).toBe(image);
+      expect([...line!.extensions], `${type} extensions`).toEqual(exts);
     }
-    // The extension → type map follows TW5's own assignment order: the LAST row owns the extension.
+    // The extension → type map follows TW5's own assignment order: the LAST line owns the extension.
     const last = new Map<string, string>();
-    for (const [, type, , extsRaw] of rows) {
+    for (const [, type, , extsRaw] of lines) {
       const exts = extsRaw!.startsWith("[") ? (JSON.parse(extsRaw!) as string[]) : [extsRaw!.slice(1, -1)];
       for (const e of exts) last.set(e, type!);
     }

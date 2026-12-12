@@ -2,7 +2,7 @@
  * face-card-restore — THE ROOT-CARD READER: the split-root cards re-land one face's lineage and root, and open no memory.
  *
  * ── WHAT THE CARDS HOLD ─────────────────────────────────────────────────────────────────────────
- * `lares persona new split-root=true` splits the face's persona root 2-of-3 {device, recorded-code, escrow-peer}. The
+ * every `lares found` splits each face's persona root 2-of-3 {device, recorded-code, escrow-peer}. The
  * person carries the recorded code and the escrow carrier off the device; the device share seals into the lost
  * vessel's home and dies with it. A custodian-card split names its three cards the same way (mine → device,
  * custodian-A → custodian, custodian-B → escrow-peer). A code spells only the share's point and its checksum: it names
@@ -56,7 +56,7 @@ export const CARD_REFUSALS = [
 ] as const;
 export type CardRefusal = (typeof CARD_REFUSALS)[number];
 
-/** A reader that refuses before any row moves. */
+/** A reader that refuses before any entry moves. */
 export class CardRestoreRefused extends Error {
   override readonly name = "CardRestoreRefused";
   constructor(readonly reason: CardRefusal, message: string) { super(message); }
@@ -146,7 +146,7 @@ export async function buildCardBody(args: { readonly cards: readonly PresentedCa
 
 /**
  * Restore one face from its root cards. The reader builds the body and hands it to the one restore, which runs every
- * check a bundle's body passes, commits one pending row and lands the root, its roster line and the re-admit under
+ * check a bundle's body passes, commits one pending entry and lands the root, its roster line and the re-admit under
  * this vessel's own veil, at a new seat. The restore's own refusals pass through (`RestoreRefused`), a rotation
  * away from the root on the board among them (`root-superseded`).
  */

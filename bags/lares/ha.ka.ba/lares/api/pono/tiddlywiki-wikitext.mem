@@ -6,7 +6,7 @@
 ```toml meta
 cacheable = true
 role      = "the base-syntax specification draft for TiddlyWiki 5 wikitext — the normative reference the +tiddlywiki suffix registration requires and no standards track yet carries"
-tags      = ["api/pono/meme"]
+tags      = ["lar:///ha.ka.ba/lares/api/pono/meme"]
 title     = "lar:///ha.ka.ba/lares/api/pono/tiddlywiki-wikitext"
 type      = "text/memetic-wikitext+tiddlywiki"
 uri-path  = "ha.ka.ba/lares/api/pono/tiddlywiki-wikitext"
@@ -185,7 +185,7 @@ and the configuration tiddlers filter by these strings.
 |---|---|
 | `heading` | `!` to `!!!!!!` opening a line. |
 | `list` | `*` `#` `;` `:` `>` runs — unordered, ordered, definition, quote lists; nesting by repetition. |
-| `table` | `|`-delimited rows with alignment, header/footer/caption markers. |
+| `table` | `|`-delimited lines with alignment, header/footer/caption markers. |
 | `quoteblock` | `<<<` fenced block quotation. |
 | `codeblock` | a three-backtick fenced verbatim block with optional language. |
 | `typedblock` | `$$$type … $$$` — a block parsed under another content type. |
@@ -367,6 +367,6 @@ rather than minting sibling types.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;q44Qyd8hApKdrNwTBSz5c3qF8iw6nzLXR69JiPr2i5o`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;XfnxTysF7WkVWCpScl53LD0IX9--2Vz3HoTxnh4xNSo`>>
 
 <<^ code=`&#x0004;` to=`?`>>

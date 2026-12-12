@@ -57,7 +57,7 @@ def test_landed_cid_survives_kill9_and_stays_searchable(tmp_path):
         got = _rpc(p2, {"id": 2, "op": "get", "cid": "c-kill"})
         assert got["ok"] is True and got["result"] is not None, "content lost across kill-9 (sqlite barrier failed)"
         assert got["result"]["document"] == "survive me"
-        # the HNSW-split catch (B3): the row survived — is it also SEARCHABLE, or index-lost?
+        # the HNSW-split catch (B3): the entry survived — is it also SEARCHABLE, or index-lost?
         srch = _rpc(p2, {"id": 3, "op": "search", "embedding": [0.1, 0.2, 0.3], "k": 1})
         matches = srch["result"]["matches"]
         assert matches and matches[0]["cid"] == "c-kill", \

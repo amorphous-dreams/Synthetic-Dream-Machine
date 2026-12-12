@@ -1,4 +1,4 @@
-/** The node's sealed, PersonaGroup-named face anchor row. */
+/** The node's sealed, PersonaGroup-named face anchor record. */
 import { keepFaceAnchor, loadFaceAnchor, requireFaceAnchor, type FaceAnchorRecords } from "@lararium/mesh/face-anchor-custody";
 import { type FaceAnchor } from "@lararium/mesh/face-anchor";
 import { readCustodyRecord, writeCustodyRecord } from "./custody-seat.js";
@@ -7,7 +7,7 @@ import { personaGroupDigest } from "./persona-group-file.js";
 export const FACE_ANCHOR_GROUP_FILE = /^face-anchor-g([0-9a-f]{64})\.json$/;
 
 export function faceAnchorGroupFile(group: string): string {
-  if (!group) throw new Error("face anchor row names no PersonaGroup");
+  if (!group) throw new Error("face anchor record names no PersonaGroup");
   return `face-anchor-g${personaGroupDigest(group)}.json`;
 }
 

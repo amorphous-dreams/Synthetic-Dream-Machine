@@ -19,8 +19,8 @@ afterEach(() => vi.restoreAllMocks());
 
 describe("lares ddate", () => {
   test("the verb stands in the table, runs on the host, and takes no flag of its own beside the global json=true", () => {
-    const row = COMMANDS.find((c) => c.name === "ddate");
-    expect(row).toBeDefined();
+    const entry = COMMANDS.find((c) => c.name === "ddate");
+    expect(entry).toBeDefined();
     expect(commandScope("ddate")).toBe("host");
   });
 

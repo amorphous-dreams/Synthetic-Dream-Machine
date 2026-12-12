@@ -119,10 +119,10 @@ describe("the custody root — a branded 32-byte carrier", { timeout: 30_000 }, 
     expect(custodyRootCarrier("/scratch/identity")).toEqual({ name: "identity/gate-root.bin", path: join("/scratch/identity", "gate-root.bin"), keyClass: "device-minted" });
   });
 
-  test("the table's custody-root row spells the carrier through the writer's own path function, hot", () => {
-    const row = carrierTable().find((r) => r.row === "gate-root")!;
-    expect(row.custody).toBe("hot");
-    expect(row.match.test(basename(custodyRootPath()))).toBe(true);
+  test("the table's custody-root record spells the carrier through the writer's own path function, hot", () => {
+    const record = carrierTable().find((r) => r.record === "gate-root")!;
+    expect(record.custody).toBe("hot");
+    expect(record.match.test(basename(custodyRootPath()))).toBe(true);
   });
 });
 

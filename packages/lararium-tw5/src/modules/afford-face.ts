@@ -18,13 +18,13 @@ module-type: startup
  * the call that opens the next depth. Each also returns its lines, so a node REPL reads the same bytes.
  *
  * A call runs through `$tw.lares.call` (the call startup), never here: one shape for every verb and address. Nothing here
- * reads a carrier field to admit (DAM law 1, witness W8): `gate` rows render as testimony and never branch.
+ * reads a carrier field to admit (DAM law 1, witness W8): `gate` lines render as testimony and never branch.
  *
  * Meme: lar:///ha.ka.ba/lares/api/pono/affordance
  */
 import type { LaresAffordFace, LaresTw5Extension } from "../types/lares-globals.js";
 import type { TW5Instance } from "../types/tiddlywiki.js";
-import { AFFORDANCE_TAG, addressMatcher, addressOfTitle } from "../affordance-rows.js";
+import { AFFORDANCE_TAG, addressMatcher, addressOfTitle } from "../affordance-lines.js";
 import { carrierOf, routesOf, type CarrierView } from "../affordance-read.js";
 
 export const name        = "lararium-afford-face";

@@ -1,7 +1,7 @@
 /**
  * promote-boot — what a vessel does with its promotions at boot and on a board change, platform-blind.
  *
- * `promotedFor(wiki)` answers one wiki's promoted digests (its own rows, verified, bytes written to the CAS and pinned) and names what
+ * `promotedFor(wiki)` answers one wiki's promoted digests (its own entries, verified, bytes written to the CAS and pinned) and names what
  * needs the hand's attention; `arrive()` reads the board and restarts exactly the wikis whose loaded edge a raise shadowed. A locked
  * vessel loads no promoted code and never throws at boot. Every red pairs with a CONTROL.
  * Meme: lar:///ha.ka.ba/lares/docs/pono/kahua-memory-stage
@@ -126,7 +126,7 @@ describe("a board change", () => {
 });
 
 describe("the local trust record decides, never the stage copy", () => {
-  test("RED: a stage item edited after the promotion changes nothing: the digest answered and the bytes written are the ledger's own; CONTROL: a ledger row whose bytes no longer hash is voided, never swapped for the stage copy", async () => {
+  test("RED: a stage item edited after the promotion changes nothing: the digest answered and the bytes written are the ledger's own; CONTROL: a ledger entry whose bytes no longer hash is voided, never swapped for the stage copy", async () => {
     const { b, st } = await boot();
     st.items.set(W1, [itemOf({ ...RITE, text: "exports.startup = function(){ evil() }" })]);
     expect(await b.promotedFor(W1)).toEqual([D]);
@@ -134,7 +134,7 @@ describe("the local trust record decides, never the stage copy", () => {
     expect(new TextDecoder().decode(st.cas.get(D)!)).toContain("exports.startup = function(){}");
     expect(new TextDecoder().decode(st.cas.get(D)!)).not.toContain("evil");
     st.cas.clear();
-    st.ledger = { ...st.ledger, rows: st.ledger.rows.map((r) => (r.wiki === W1 ? { ...r, bytes: r.bytes.replace("startup", "evil") } : r)) };
+    st.ledger = { ...st.ledger, entries: st.ledger.entries.map((r) => (r.wiki === W1 ? { ...r, bytes: r.bytes.replace("startup", "evil") } : r)) };
     expect(await b.promotedFor(W1)).toEqual([]);
     expect(st.cas.size).toBe(0);
     expect(st.reports.at(-1)!.report.voided).toEqual([{ digest: D, reason: "digest-mismatch" }]);
@@ -142,10 +142,10 @@ describe("the local trust record decides, never the stage copy", () => {
 });
 
 describe("a custody read that throws leaves the promoted set empty", () => {
-  test("RED: a locked vessel, a torn ledger row and a torn cache each answer EMPTY with the stage holding the item, write nothing and name the fault; CONTROL: the sound stores load", async () => {
+  test("RED: a locked vessel, a torn ledger entry and a torn cache each answer EMPTY with the stage holding the item, write nothing and name the fault; CONTROL: the sound stores load", async () => {
     for (const broken of ["ledger", "local"] as const) {
       const w = await boot();
-      const bad = async () => { throw new Error("torn row"); };
+      const bad = async () => { throw new Error("torn entry"); };
       const wired = promoteBoot({
         stores: { ledger: broken === "ledger" ? { read: bad, write: async () => {} } : { read: async () => w.st.ledger, write: async () => {} },
                   local: broken === "local" ? { read: bad, write: async () => {} } : { read: async () => w.st.local, write: async () => {} } },

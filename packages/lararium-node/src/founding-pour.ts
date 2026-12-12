@@ -1,0 +1,138 @@
+/**
+ * founding-pour — WHAT A FACE'S POUR DID, leaf by leaf (reorg §0, the founding law: a founding and `persona new` ingest every
+ * wiki leaf under the face's root and under each realm root it belongs to). The vessel reads each leaf's catch-up as it ran
+ * (`CatchUpOutcome`) and names each leaf it could not pour, so a pour that failed or refused never reads as success: the
+ * custody door hands the outcome back on a settled wear, and the CLI answers by it.
+ *
+ * THE DISK DECLARES (operator ruling 2026-12-09, by the disk-as-replica ruling): a leaf whose slug names no wiki on this house
+ * mints it at the pour, by the one road `wiki init` walks, so a founding runs no `wiki init` by hand. Every face of the one
+ * human seats in every household realm by default; a share entry in `config/share.tid` narrows that, and only an entry does.
+ *
+ * A leaf reads one of four ways: POURED (its catch-up ran; the reading counts what landed, what the island refused and what
+ * stood off), FAILED (the catch-up faulted, the leaf could not take a watch, or its folder names no wiki slug, so no mint
+ * reaches it), UNHELD (the island still finds no wiki for its slug after the mint), or OUTSIDE (a share entry narrows that
+ * realm's wiki and names the worn face nowhere, or the island refused the wave by its cap: the leaf belongs to another
+ * face's pour).
+ */
+import { resolveShare, shareEntryBag, type ShareEntry, type ShareFace } from "@lararium/mesh/share-config";
+import type { PourReading } from "./ingest-scan.js";
+import type { CatchUpOutcome } from "./watch-core.js";
+
+/** One leaf's pour. `leaf` names its folder under the house root (`faces/<pet>/`, `realms/<pet>/wikis/<slug>`). */
+export interface LeafPour {
+  readonly leaf: string;
+  readonly slug?: string;
+  readonly reading?: PourReading;
+  readonly failed?: string;
+  readonly unheld?: string;
+  readonly outside?: string;
+}
+
+/** Every leaf of one face's pour. */
+export interface PourOutcome { readonly leaves: readonly LeafPour[] }
+
+const NO_RECIPE = /\bno-such-bag\b/;
+const CAP_DENIED = /\bcap-denied\b/;
+
+/**
+ * ONE LEAF'S POUR, read off its catch-up: a fault or a wave the island refused for want of a wiki reads UNHELD (naming the
+ * island's own words), a wave refused by the cap reads OUTSIDE, any other fault reads FAILED, and a catch-up that ran reads its counts.
+ */
+export function leafPourOf(leaf: string, slug: string | undefined, caught: CatchUpOutcome): LeafPour {
+  const at = { leaf, ...(slug !== undefined ? { slug } : {}) };
+  const unheld = (why: string): LeafPour => ({ ...at, unheld: `the island holds no wiki "${slug ?? leaf}" after the pour's mint (${why})` });
+  if (!caught.ran) return NO_RECIPE.test(caught.why) ? unheld(caught.why) : { ...at, failed: caught.why };
+  const reading = caught.reading;
+  const refusal = reading?.waveRefused;
+  if (refusal !== undefined) {
+    if (refusal.reason === "no-such-bag" || NO_RECIPE.test(refusal.why)) return unheld(refusal.why);
+    if (refusal.reason === "cap-denied" || CAP_DENIED.test(refusal.why)) return { ...at, outside: `this face holds no seat in that wiki (${refusal.why})` };
+  }
+  return { ...at, ...(reading !== null ? { reading } : {}) };
+}
+
+/**
+ * WHETHER A SHARE ENTRY NARROWS A REALM LEAF AWAY FROM THE WORN FACE (household scope by default, operator ruling 2026-12-09):
+ * with no entry for the slug, every face of the one human seats in the realm and the leaf pours (null). An entry stands only as an
+ * exception: the leaf reads OUTSIDE where the entry names the worn face nowhere (neither reader nor writer) and the worn face
+ * owns no part of the wiki (`owns`: its own realm binds the slug). The leaf then takes no watch and counts apart, never torn.
+ */
+export function realmLeafOutside(leaf: string, slug: string, entry: ShareEntry | undefined, face: ShareFace, owns: boolean): LeafPour | null {
+  if (entry === undefined || owns) return null;
+  if (resolveShare({ bag: shareEntryBag(entry), entries: [entry], faces: [face] }).read.includes(face.handleIndex)) return null;
+  return { leaf, slug, outside: `the share entry for "${slug}" (config/share.tid) narrows it and names this face nowhere` };
+}
+
+/** What the pour reads of a leaf before it mints one: its catalog entry, its ledger binding, and its realm label. */
+export interface DeclaredLeaf {
+  readonly owner: "face" | "realm";
+  readonly pet: string;
+  readonly slug: string;
+  /** The worn face's catalog names the slug (`list-wikis`). */
+  readonly listed: boolean;
+  /** The canon realm ids this vessel's ledger binds the slug's working layer to. */
+  readonly bound: readonly string[];
+  /** The realm label holding the slug: its pet name and the realm id it records (null: none recorded yet). */
+  readonly label: { readonly petName: string; readonly id: string | null } | null;
+}
+
+/**
+ * WHETHER THE POUR MINTS A LEAF'S WIKI (the disk declares, operator ruling 2026-12-09), under the worn face's own authority
+ * and only inside the one human's household: a leaf whose slug the worn face's catalog already names, or whose working layer
+ * the ledger binds anywhere, mints nothing (the wiki stands; a sibling face's seat comes by the household landing). A realm
+ * leaf whose label records a realm id this vessel's ledger never bound names a realm another human holds: the pour mints no
+ * shadow of it, and its leaf reads outside by the island's cap. A realm leaf another realm's label holds mints nothing here.
+ */
+export function mintsAtPour(leaf: DeclaredLeaf): boolean {
+  if (leaf.listed || leaf.bound.length > 0) return false;
+  if (leaf.owner === "face") return true;
+  if (leaf.label === null) return true;
+  return leaf.label.petName === leaf.pet && leaf.label.id === null;
+}
+
+/** What the CLI answers from an outcome: whether the pour stands whole, what it landed, and each reason it does not. */
+export interface PourVerdict {
+  readonly whole: boolean;
+  readonly landed: number;
+  readonly leaves: number;
+  readonly outside: number;
+  readonly why: readonly string[];
+}
+
+/**
+ * THE VERDICT ON A POUR: whole only where no leaf failed, none stands unheld, and no leaf's island refused a carrier, refused
+ * its wave, left a carrier standing off or answered none for one. A leaf outside the face's realms counts apart and fails nothing.
+ */
+export function pourVerdict(outcome: PourOutcome): PourVerdict {
+  const why: string[] = [];
+  let landed = 0, outside = 0;
+  for (const l of outcome.leaves) {
+    if (l.outside !== undefined) { outside++; continue; }
+    if (l.failed !== undefined) { why.push(`${l.leaf}: the pour failed (${l.failed})`); continue; }
+    if (l.unheld !== undefined) { why.push(`${l.leaf}: ${l.unheld}`); continue; }
+    const r = l.reading;
+    if (r === undefined) continue;
+    landed += r.landed;
+    if (r.waveRefused !== undefined) why.push(`${l.leaf}: the island refused the wave (${r.waveRefused.why})`);
+    if (r.refused.length > 0) why.push(`${l.leaf}: ${r.refused.length} carrier(s) refused (${r.refused.slice(0, 3).map((c) => `${c.uri}: ${c.why}`).join("; ")}${r.refused.length > 3 ? "; …" : ""})`);
+    if (r.standsOff.length > 0) why.push(`${l.leaf}: ${r.standsOff.length} carrier(s) stand off (\`lares shore\` names each)`);
+    if (r.unanswered > 0) why.push(`${l.leaf}: ${r.unanswered} carrier(s) took no answer`);
+  }
+  return { whole: why.length === 0, landed, leaves: outcome.leaves.length, outside, why };
+}
+
+/**
+ * WHETHER A POUR OWES THE HOUSEHOLD SEATS (household scope by default, operator ruling 2026-12-09): a leaf the cap kept out
+ * (outside) or one the island finds no wiki for under this face (unheld: a sibling minted it, and this face's catalog names it
+ * nowhere until the household landing hands its entries over). Such a pour lands the household seats, then pours again.
+ */
+export function pourOwesSeats(outcome: PourOutcome): boolean {
+  return outcome.leaves.some((l) => l.outside !== undefined || l.unheld !== undefined);
+}
+
+/** Read an outcome back off a custody answer's JSON, or null where it carries none. */
+export function pourOutcomeOf(raw: unknown): PourOutcome | null {
+  const leaves = (raw as { leaves?: unknown } | null)?.leaves;
+  if (!Array.isArray(leaves)) return null;
+  return { leaves: leaves.filter((l): l is LeafPour => l !== null && typeof l === "object" && typeof (l as { leaf?: unknown }).leaf === "string") };
+}

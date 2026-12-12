@@ -4,12 +4,12 @@
  * A seat holds its own key (`seat-key-store`): it stands apart from every persona root and every dialing leaf, so
  * no root and no leaf signs a quorum's act. The quorum doors (membership `nexus contract`, antigen `nexus kapae`,
  * the roll anchors, the edge board's quorum hand) bring signers the same way: a roster key counts only when this
- * vessel holds its seat row, each seated key counts once, and the walk stops at the threshold. What differs is the
+ * vessel holds its seat record, each seated key counts once, and the walk stops at the threshold. What differs is the
  * act a sub-quorum would have minted, so each door hands in its own refusal and the message names that act.
  *
- * THE CHOICE OPENS NO ROW. A roster names public keys, and a row's name commits to one, so the choice reads file
- * names alone. A signer's `sign` opens its one cold row for that one signature, behind the custody seat: a locked
- * vessel refuses `CustodyLocked` there, and a row that stands and does not open refuses by name.
+ * THE CHOICE OPENS NO RECORD. A roster names public keys, and a record's name commits to one, so the choice reads file
+ * names alone. A signer's `sign` opens its one cold record for that one signature, behind the custody seat: a locked
+ * vessel refuses `CustodyLocked` there, and a record that stands and does not open refuses by name.
  *
  * The ROSTER is the caller's. Each door reads its own roster source and its own seated-quorum refusal;
  * the antigen quorum and the membership quorum stay two relations that happen to select alike.
@@ -22,7 +22,7 @@ import { heldSeatKey, signAsSeat } from "./seat-key-store.js";
 export interface HeldQuorumSigner {
   /** The seat's public key, lower-case hex. */
   readonly verifyingKey: string;
-  /** Sign `bytes` as this seat; answers the signature as lower-case hex. The cold row opens for this one signature. */
+  /** Sign `bytes` as this seat; answers the signature as lower-case hex. The cold record opens for this one signature. */
   readonly sign:         (bytes: Uint8Array) => Promise<string>;
 }
 
@@ -30,7 +30,7 @@ const bare = (key: string): string => key.trim().toLowerCase().replace(/^0x/, ""
 const HEX64 = /^[0-9a-f]{64}$/;
 
 /**
- * Every seat of `roster` this vessel holds a seat row for, in the roster's own order, each key once. `except`
+ * Every seat of `roster` this vessel holds a seat record for, in the roster's own order, each key once. `except`
  * names seats that already signed. No threshold: a partial takes any count.
  */
 export function heldSeatSigners(roster: KahuQuorumSeats, except: ReadonlySet<string> = new Set()): HeldQuorumSigner[] {

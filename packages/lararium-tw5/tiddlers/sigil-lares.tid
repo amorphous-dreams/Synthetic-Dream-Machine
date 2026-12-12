@@ -6,8 +6,7 @@ lar-pattern: <<~\s*lares(?:\s+(?:act=(?:`[^`]*`|<<~?\s*[^\s>`]+(?:\s+(?:[\w.-]+=
 lar-example: <<~ lares emote=`refreshes the libation dish, the shrine incense burns`>>
 type: text/vnd.tiddlywiki
 
-<!-- lares — the house's one act sigil and its stage direction (comms-ux 12; the carrier law at
-     lar:///ha.ka.ba/kahua/memory/research/glass-action-buttons).
+<!-- lares — the house's one act sigil and its stage direction (comms-ux 12).
 
      ACT KEYS: get= put= delete= rename= filter= act= — one per call (two refuse). The value of get, put, delete and
      rename names the title (unless title= names it); filter= rides the get door as its filter (beside get= it shapes that get; beside act= it rides the named word as a plain arg); act= names the verb

@@ -44,7 +44,7 @@ export const SEAT_CANON_REACH_REASON = "seat-canon-reach" as const;
  * `meta.mem` declares `cap-tier = "public"` also publishes to every DreamNet user as a floor snapshot by CID
  * (`floorCarriesTier`); one declared tighter (a referee's `contract` bag) stays house canon and keys no snapshot. Two names stand apart from the derivation: the system canon (`lares`,
  * `lararium`) belongs to the set on every vessel, a checkout or none, and the Nexus's public board (`crossroads`, a floor
- * row every face reads) never joins it.
+ * entry every face reads) never joins it.
  */
 export const SYSTEM_CANON_SLUGS: readonly string[] = ["lares", "lararium"];
 /** The holdings a checkout carries that stay the Nexus's public board, never house canon. */
@@ -77,28 +77,18 @@ let SEATED: ReadonlySet<string> = new Set(houseCanonSlugs());
  */
 let HOUSEHOLD = false;
 
-/** The household checkout's canon source dir (its `bags/`), which the seat reads its holdings off; null for a shared tier. */
-let HOUSEHOLD_SOURCE: string | null = null;
-
 /**
- * Seat this process's house canon off its disk-sourced holdings, whether those holdings come from a household's checkout, and
- * that checkout's canon source dir. Idempotent; returns the seated bag URIs.
+ * Seat this process's house canon off its disk-sourced holdings, and whether those holdings come from a household's checkout.
+ * Idempotent; returns the seated bag URIs.
  */
-export function seatHouseCanon(sourcedSlugs: Iterable<string>, opts: { readonly household?: boolean; readonly source?: string | null } = {}): string[] {
+export function seatHouseCanon(sourcedSlugs: Iterable<string>, opts: { readonly household?: boolean } = {}): string[] {
   SEATED = new Set(houseCanonSlugs(sourcedSlugs));
   HOUSEHOLD = opts.household === true;
-  HOUSEHOLD_SOURCE = HOUSEHOLD && typeof opts.source === "string" && opts.source.length > 0 ? opts.source : null;
   return houseCanonBagsSeated();
 }
 
 /** Whether the seated house canon follows a household's checkout (`seatHouseCanon`'s `household`). */
 export function houseCanonIsHousehold(): boolean { return HOUSEHOLD; }
-
-/**
- * The canon source dir a household's seat names (`seatHouseCanon`'s `source`): the vessel grants each holding's disk wave from
- * `<source>/<slug>` into that holding's canon bag. Null where the seat follows no checkout or named no source.
- */
-export function houseCanonSource(): string | null { return HOUSEHOLD_SOURCE; }
 
 /** The seated house canon's slugs (sorted). */
 export function houseCanonSlugsSeated(): string[] { return [...SEATED].sort(); }
@@ -187,17 +177,15 @@ export async function holdsKahuReach(source: KahuReachSource | undefined): Promi
  * The seat's half of the gate, for a door that clears house canon elsewhere (the routed verb's gate): throws a `VerbRefusal`
  * (reason `seat-canon-reach`) where the asker reads `seat`, `bag` stands in house canon and the act publishes or shapes canon.
  * A seat wearing a household face edits canon (INGEST, a base settle, a lay, a put, a delete, a draft), so such an act returns;
- * the floor or CAS cut, the CID signing, the DreamNet relay, an offer's promotion and a new or removed bag stay the Kahu's.
+ * the floor or CAS cut, the CID signing, the DreamNet relay and a new or removed bag stay the Kahu's.
  * A vessel with no household reading (a shared tier) keeps every seat act on canon refused.
  */
 export function refuseSeatPublish(bag: string, act: string, asker: Hand | undefined, household: boolean = HOUSEHOLD): void {
   if (asker !== "seat" || !isHouseCanonBag(bag)) return;
   if (household && editsCanon(act)) return;
-  const cure = act === "offer promote"
-    ? "the AI seat offers and never promotes; the promotion rides the operator's own hand: `lares meme offer promote <cid>` from the operator's own terminal."
-    : household
-      ? `${act} publishes or shapes canon, which stays the Kahu face's; a seat edits the existing bag and the Kahu cuts what publishes.`
-      : "write the wiki's working layer instead (`recipe=<slug>`, a copy-up), then offer the record toward the canon bag (`act(address='lar:///realm.offer.signs', args={...})` on the seat), and the steward promotes it.";
+  const cure = household
+    ? `${act} publishes or shapes canon, which stays the Kahu face's; a seat edits the existing bag and the Kahu cuts what publishes.`
+    : "write the wiki's working layer instead (`recipe=<slug>`, a copy-up), then offer the record toward the canon bag (`act(address='lar:///realm.offer.signs', args={...})` on the seat), and the steward carries it into the checkout.";
   throw new VerbRefusal(SEAT_CANON_REACH_REASON,
     `${SEAT_CANON_REACH_REASON}: ${act} into ${bag} refused — the AI seat never publishes house canon, whatever face it acts as; ${cure}`);
 }
@@ -225,6 +213,6 @@ export async function requireKahuReach(bag: string, source: KahuReachSource | un
     : "";
   throw new VerbRefusal(KAHU_REACH_REASON,
     `${KAHU_REACH_REASON}: ${act} into ${bag} refused — house canon takes a hand in the Kahu cabal (${access.reason}); ${shape}` +
-    "the steward's face holds that chair, so wear the steward's face: `lares vault unlock face=<n>`, the face the Kahu cabal admitted; " +
+    "the steward's face holds that chair, so wear the steward's face: `lares wear <n>`, the face the Kahu cabal admitted; " +
     "a copy OUT of canon stays open, and an edit copies up into the wiki's own working layer.");
 }

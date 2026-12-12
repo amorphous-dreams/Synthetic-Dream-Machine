@@ -7,9 +7,9 @@
 cacheable     = true
 heleuma       = "ha"
 module-ref    = "lar:///ha.ka.ba/lararium/mesh/source/uds-channel-receipts"
-role          = "code-meme: answers a receipt read, a receipt after the engine fell and a session receipt from the ring, the row and the book"
+role          = "code-meme: answers a receipt read, a receipt after the engine fell and a session receipt from the ring, the record and the book"
 source-file   = "packages/lararium-node/src/uds-channel/receipts.ts"
-source-sha256 = "sha256:33b492750688ede23b84c42fbcb0264d708f4cfd1dbdb6447cae5ba419cd7d1d"
+source-sha256 = "sha256:35e3b53a9a73b09477f632926eac8d397b6bd503cf3bb4d81a93e1a68920a182"
 title         = "lar:///ha.ka.ba/lararium/mesh/uds-channel-receipts"
 type          = "text/memetic-wikitext+tiddlywiki"
 uri-path      = "ha.ka.ba/lararium/mesh/uds-channel-receipts"
@@ -17,7 +17,7 @@ uri-path      = "ha.ka.ba/lararium/mesh/uds-channel-receipts"
 
 <<~ ahu slot=`#/purpose`>>
 
-`receipts.ts` answers a receipt read, a receipt after the engine fell and a session receipt from the ring, the row and the book. A READ, never a dispatch, and no write. The DAM checklist (<<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/uds-channel-dam`>>) carries its observations.
+`receipts.ts` answers a receipt read, a receipt after the engine fell and a session receipt from the ring, the record and the book. A READ, never a dispatch, and no write. The DAM checklist (<<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/uds-channel-dam`>>) carries its observations.
 
 <<~/ahu>>
 
@@ -29,6 +29,6 @@ uri-path      = "ha.ka.ba/lararium/mesh/uds-channel-receipts"
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;-e3HpYJZlFqtwhqLeBANT_vAg2abHX83yUfeM5AmIJo`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;DC-Kf1mG_gjTKVB7G2AT4pZ6p49t4z4FbAOgcYTu-Dc`>>
 
 <<^ code=`&#x0004;` to=`?`>>

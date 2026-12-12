@@ -42,17 +42,15 @@ export interface GenesisCasManifestEntry {
   /** Blob id (e.g. "tiddlywikicore" or the plugin URI). */
   readonly id:       string;
   readonly mimeType: string;
-  readonly version:  string;
+  /** An outside tool's own version word, carried only where the seed's entry names one. */
+  readonly version?: string;
 }
 
-/** The genesis CAS manifest — the three region CIDs plus every blob's cid. */
+/** The genesis CAS manifest — the two region CIDs plus every blob's cid. */
 export interface GenesisCasManifest {
   readonly format:     typeof GENESIS_CAS_MANIFEST_FORMAT;
-  /** engine region content-CID — the hearth true-name, the SLOW ratchet. */
+  /** engine region content-CID — the core blob's sha256 folded alone, the SLOW ratchet. */
   readonly engineCid:  string;
-  /** grammar region content-CID — the required grammar alone, kāhuli's FAST ratchet. Without it the
-   *  manifest could not tell two bakes apart by the one fact an overturn moves. */
-  readonly grammarCid: string;
   /** plugins region content-CID — this operator's own collection. A REGION, never a kāhuli tier. */
   readonly pluginsCid: string;
   /** Every CAS blob this genesis artifact ships, sorted by id (deterministic). */

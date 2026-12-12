@@ -7,13 +7,13 @@
  *
  *   <config>/kukulu-offer.json    { "lei": [ … ], "unstrung": [ … ], "vouch": [ … ] }
  *
- *   lei        every kukulu lei standing on the branch's line of each face the kūkulu asks lent, in this vessel's control
+ *   lei        every kukulu lei standing on the branch's line of each face the kūkulu asks lit, in this vessel's control
  *              document, as their signed records: a chain reads from its first lei, so each whole line rides, and the
  *              pūlama lands each where it verifies under its own face's hand
  *   unstrung   each unstringing that rests for one of those lei, so a lei the hand ended reaches the pūlama ended
  *   vouch      one vouch per face: this vessel's signature, under the custody root's vouch child, over that face's group,
  *              the branch, the head and the tree it derived, and the image digest the host named. A face with no lei
- *              on its line still rides its vouch, and waits at the pūlama by name (`swarm-lei-absent`) while the other faces' lend stands.
+ *              on its line still rides its vouch, and waits at the pūlama by name (`swarm-lei-absent`) while the other faces stand lit.
  *
  * ── NOTHING SECRET RESTS IN THE FILE ────────────────────────────────────────────────────────────
  * Each part holds a signed record or a public digest. The file lands whole (a sibling temp, then a rename), owner-only.
@@ -36,7 +36,7 @@
  * the file once its session stands (`consumeKukuluOffer`): a plain restart afterwards finds no offer and wears nothing. A
  * hello the pūlama refuses leaves the file, so the same offer rides the next dial (after the operator lights the pūlama).
  *
- * THE HOST NAMES THE IMAGE. The digest arrives as the row's argument, from the host that built the image; the pūlama
+ * THE HOST NAMES THE IMAGE. The digest arrives as the entry's argument, from the host that built the image; the pūlama
  * compares it with the digest the host reports at its own hand door, and a vessel that named another gains nothing.
  * Meme: lar:///ha.ka.ba/lares/docs/pono/the-worn-house#/the-pulama
  */
@@ -61,7 +61,7 @@ export const kukuluOfferPath = (): string => join(larConfigHome(), KUKULU_OFFER_
 export interface KukuluOffer { readonly lei: readonly SignedSwarmAct[]; readonly unstrung: readonly unknown[]; readonly vouch: readonly SignedKukuluVouch[] }
 
 /**
- * One face the offer asks lent: its group, the trust its own hand's records verify under, its ward witness, and the name the
+ * One face the offer asks lit: its group, the trust its own hand's records verify under, its ward witness, and the name the
  * answer gives it (`h<ordinal>`; its group where the caller names none).
  */
 export interface KukuluOfferFace { readonly group: string; readonly trust: SwarmTrust; readonly ward: WardActWitness; readonly name?: string;
@@ -99,7 +99,7 @@ async function begunOf(wiki: SwarmWikiPort, face: KukuluOfferFace, lei: { readon
  */
 export async function writeKukuluOffer(a: {
   readonly wiki: SwarmWikiPort;
-  /** The faces the kūkulu asks lent, one vouch each. */
+  /** The faces the kūkulu asks lit, one vouch each. */
   readonly faces: readonly KukuluOfferFace[];
   readonly branch: string; readonly head: string; readonly tree: string;
   /** THE HOST'S NAME for the image it built. */
@@ -129,7 +129,7 @@ export async function writeKukuluOffer(a: {
     // THE LIVE LEI: the line's one tip, never unstrung, pinning this head where it pins one. Its return stays spent: the begin
     // spent it for this very rite, and the pūlama counts its own.
     const live = await readLei(a.wiki, { rite: "kukulu", branch: a.branch, head: a.head }, face.trust, face.group, face.ward, { spent: true });
-    // A LINE WITH NO CHAIN FROM ITS ROOT (orphan rows alone) holds no lei for this face: it waits by name, as the begin waits it.
+    // A LINE WITH NO CHAIN FROM ITS ROOT (orphan entries alone) holds no lei for this face: it waits by name, as the begin waits it.
     if (!live.ok && (live.refusal === "absent" || live.refusal === "group")) { waits.push(nameOf(face)); continue; }
     if (!live.ok) {
       const why = live.refusal === "unstrung" ? `the hand unstrung the lei that ends ${nameOf(face)}'s line, so no vouch rides it; string a fresh one: ${kui}`
@@ -141,11 +141,11 @@ export async function writeKukuluOffer(a: {
     // THE HALF THE RITE BEGAN: the tip's own where it paid, else the half any lei on this chain paid for (a lei restrung after an
     // interrupted begin moves the tip past the lei whose return paid; the half that return rested still binds the vouch).
     let begun: SwarmRiteBegunBody | null = null;
-    for (const row of [...chain.cosigned].sort((x, y) => Number(y.cid === live.cid) - Number(x.cid === live.cid))) {
+    for (const entry of [...chain.cosigned].sort((x, y) => Number(y.cid === live.cid) - Number(x.cid === live.cid))) {
       // KĀPAE (operator ruling 2026-11-25): an unstring tombstones the rite its lei paid for, so a fresh lei never resurrects
       // that half; only a restring (the lei left unstrung, a newer one after it) leaves it bound.
-      if ((await a.wiki.read(swarmLeiUnstrungTitle(row.cid))) !== null) continue;
-      begun = await begunOf(a.wiki, face, { cid: row.cid, returns: row.body.reach === "wide" ? row.body.returns : 1 }, a.branch);
+      if ((await a.wiki.read(swarmLeiUnstrungTitle(entry.cid))) !== null) continue;
+      begun = await begunOf(a.wiki, face, { cid: entry.cid, returns: entry.body.reach === "wide" ? entry.body.returns : 1 }, a.branch);
       if (begun !== null) break;
     }
     if (begun === null) throw new SwarmRefused("rite-begun-absent", `no begun half of any lei on ${nameOf(face)}'s line rests unlanded on "${a.branch}", so no head binds its vouch; begin the rite first: lares rite kukulu`);
@@ -155,11 +155,11 @@ export async function writeKukuluOffer(a: {
     if (begun.image !== a.image) {
       throw new SwarmRefused("kukulu-image-mismatch", `${nameOf(face)}'s begun half names ${begun.image === undefined ? "no image" : `image ${begun.image}`}, and the offer names ${a.image}; run \`lares rite kukulu\`, which offers over the image it began with`);
     }
-    for (const row of chain.cosigned) {
-      lei.push(row.act);
-      const text = await a.wiki.read(swarmLeiUnstrungTitle(row.cid));
+    for (const entry of chain.cosigned) {
+      lei.push(entry.act);
+      const text = await a.wiki.read(swarmLeiUnstrungTitle(entry.cid));
       if (text === null) continue;
-      try { unstrung.push(JSON.parse(text)); } catch { /* a row that forms no record ends nothing at the pūlama */ }
+      try { unstrung.push(JSON.parse(text)); } catch { /* an entry that forms no record ends nothing at the pūlama */ }
     }
   }
   if (lei.length === 0) throw new SwarmRefused("swarm-lei-absent", `no kukulu lei rests for "${a.branch}" on any face's line, so this kūkulu wears none; string one: ${kui}`);

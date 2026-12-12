@@ -76,16 +76,16 @@ function collectionArg(args: ParsedArgs, verb: string): string {
 }
 
 function libraryList(args: ParsedArgs): number {
-  const rows = listCollections().map((c) => {
+  const entries = listCollections().map((c) => {
     const entries = listCollection(c);
     return { collection: c, entries: entries.length, bytes: entries.reduce((n, e) => n + e.size, 0), ref: libraryRef(c) };
   });
   emit(args, {
-    ok: true, data: { home: larLibraryHome(), collections: rows },
+    ok: true, data: { home: larLibraryHome(), collections: entries },
     human: () => {
-      if (rows.length === 0) { console.log(`the shelf stands empty (${larLibraryHome()})`); return; }
+      if (entries.length === 0) { console.log(`the shelf stands empty (${larLibraryHome()})`); return; }
       console.log(`library at ${larLibraryHome()}:`);
-      for (const r of rows) console.log(`  ${r.ref.padEnd(28)} ${String(r.entries).padStart(4)} bodies  ${(r.bytes / 1024 / 1024).toFixed(1)} MiB`);
+      for (const r of entries) console.log(`  ${r.ref.padEnd(28)} ${String(r.entries).padStart(4)} bodies  ${(r.bytes / 1024 / 1024).toFixed(1)} MiB`);
     },
   });
   return 0;

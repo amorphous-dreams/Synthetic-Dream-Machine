@@ -61,12 +61,12 @@ export async function cmdWalk(args: ParsedArgs): Promise<number> {
   return refuseUsage(args, "walk", helpLines("walk"), `unknown sub-verb "${sub}"`);
 }
 
-interface WalkRow { gatePubKey: string; nexusAid: string; relay: string | null; redeeming: boolean; grant: { epoch: string; survived: number; from: string } | null; wallet: number }
+interface WalkEntry { gatePubKey: string; nexusAid: string; relay: string | null; redeeming: boolean; grant: { epoch: string; survived: number; from: string } | null; wallet: number }
 
 async function walkState(args: ParsedArgs): Promise<number> {
   try {
     const { output, via } = await walkDoor("walk.state");
-    const walks = (output["walks"] ?? []) as WalkRow[];
+    const walks = (output["walks"] ?? []) as WalkEntry[];
     emit(args, {
       ok: true,
       data: { walks, via },

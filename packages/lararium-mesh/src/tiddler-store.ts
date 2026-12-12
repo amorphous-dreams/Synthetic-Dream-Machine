@@ -89,6 +89,12 @@ export interface LarTiddlerMeta {
   readonly authority?:     string;
   readonly recipe?:        string;
   /**
+   * The floor base an overlay entry in a canon bag's live document carries (`floor-overlay.ts`, floor-design §18 G6): the
+   * envelope CID it was written over, `null` once rebased to absence; absent, the record was born live. A write naming a
+   * different base moves the record even where every field stands equal (a keep's rebase).
+   */
+  readonly floorBase?:     string | null;
+  /**
    * Residency Model change-id — Anti-pattern #1 defense (causal-history
    * severance on copy). When an ACTION verb (ADD / COPY / MOVE / LOAD)
    * transfers a tiddler between bags, the handler MUST preserve the
@@ -204,6 +210,12 @@ export interface LarTiddlerChange {
    * no write of its own. Absent on every write's own envelope and on every remote or sync merge.
    */
   readonly redelivery?: true;
+  /**
+   * On the envelope a layer's join fans (`CompositeStore.addLayer`): the joining layer's visible delta, a record that reaches the
+   * wiki because its layer joined after boot. A shore that defines and runs code reads it (`runJoinedCode`). Absent on every write
+   * and every merge.
+   */
+  readonly joined?: true;
 }
 
 /** The conditional hard-remove a promotion's retract rides (`LarTiddlerStore.remove`). */
@@ -243,7 +255,7 @@ export interface LarTiddlerStore {
 
   /**
    * True while this store stands in for a document it has not read: a blank placeholder mounted for a degraded or pending
-   * doc, or the fallback a boot took past `LOCAL_READY_MS` before the real doc merged in. Its emptiness says nothing about
+   * doc whose keyed load still holds its original identity. Its emptiness says nothing about
    * what the document holds, so a delete above it counts it as holding the title (a kāpae, never a plain retract).
    * Absent reads false.
    */

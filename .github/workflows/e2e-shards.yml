@@ -55,8 +55,8 @@ jobs:
       # A red shard must never cancel its siblings — the merge gate needs to see ALL FOUR
       # verdicts to tell "one shard failed" apart from "one shard never got to answer".
       fail-fast: false
-      # One row per (set, shard); `count` is the set's shard total. tools/e2e-shards.test.mjs holds
-      # these rows to `E2E_SETS`.
+      # One entry per (set, shard); `count` is the set's shard total. tools/e2e-shards.test.mjs holds
+      # these entries to `E2E_SETS`.
       matrix:
         include:
           - { set: tests, dir: tests, config: vitest.config.ts, shard: 1, count: 4 }
@@ -141,9 +141,9 @@ jobs:
             --reporter=default --reporter=blob --reporter=json \
             --outputFile.json=".vitest/blob/report-shard-${{ matrix.set }}-${{ matrix.shard }}.json"
         timeout-minutes: 45
-      # The dogfood vessel suites above enter the normal tracked-file shard set. These no-socket
+      # The catfood vessel suites above enter the normal tracked-file shard set. These no-socket
       # controls pin the product image's state mounts and the host shim used by the runbook.
-      - name: Dogfood surface controls
+      - name: Catfood surface controls
         if: ${{ matrix.set == 'tests' && matrix.shard == 4 }}
         run: node --test tools/compose-surface-root.test.mjs tools/lares-container.test.mjs tools/container-founding-seat.test.mjs
       # THE HOST BRIDGE AGAINST REAL DOCKER: the built host `lares` forwards through the real shim into a throwaway

@@ -21,7 +21,7 @@ uri-path    = "ha.ka.ba/lararium/tw5/recipe-watch"
 recipe record (field `bag-stack`), and applies the diff to the island's own
 composite. The recipe reads from two planes (`wiki-layer-ontology#oracle-planes`):
 a ''system'' wiki (`lares`/`lararium`) takes its default recipe from the
-''`@oracle`'' doc and the vessel's own composition in `@catalog` shadows it
+''`@floor`'' doc and the vessel's own composition in `@catalog` shadows it
 (`effectiveRecipe`, own first). Every bag pointer resolves from `@catalog`; a
 house-canon bag carries no catalog entry and resolves through the Kahu realm's
 standing registration (`libraryDocUrl`).
@@ -59,9 +59,9 @@ resolves to nothing gets skipped — the admin's alert stays standing until the
 oracle lands or the operator reboots.
 
 ''RW-4 — Structural slots stay structural.'' Membership reconcile touches
-library bags only; `@temp`/`@draft`/`@working`/`@personal`/wiki/`lares`/`@oracle`
+library bags only; `@temp`/`@draft`/`@working`/`@personal`/wiki/`lares`/`@floor`
 never mount or unmount by stack diff (the structural set in code —
-`ORACLE_BAG` is the floor since the 2026-06-16 carve). `@working` joined the
+`FLOOR_BAG` is the floor since the 2026-06-16 carve). `@working` joined the
 structural set 2026-06-19: it is a per-(PersonaGroup×fingerprint) grant slot
 (peer to `@personal`/`@draft`) threaded through the manifest, never named in a
 recipe `bag-stack` — so the reconcile MUST exempt it, else it evicts the live
@@ -82,6 +82,6 @@ CRDT slot the oracles point at.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;JQvkVMoxhOz925khaEaUZTfC2Dhc_Yw_456GB82e_3k`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;oDRr3cnVydbwLIcS193aGYcnimWRdc_tfIPD2IURMO8`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -6,7 +6,7 @@
 ```toml meta
 cacheable  = true
 module-ref = "lar:///ha.ka.ba/lararium/tw5/filters/stack"
-role       = "filter operator: the has-stack query surface — stack[] emits qualified component URIs; stack:has[X] filters by holding (per-carrier relative-name qualification)"
+role       = "filter operator: the has-stack query surface — stack[] emits component URIs; stack:has[X] filters by holding a full `lar:` operand"
 tags       = ["lar:///ha.ka.ba/lares/api/pono/has-stack"]
 title      = "lar:///ha.ka.ba/lararium/tw5/filters/stack"
 type       = "text/memetic-wikitext+tiddlywiki"
@@ -18,9 +18,9 @@ written    = "2026-06-12"
 
 !! Contract
 
-`stack[]` — emits each input carrier's qualified has-stack URIs, deduped: relative tags qualify against the carrier's OWN bag scope (`root/@bag/version` from its title); `lar:` tags pass through; system and free-form tags ride outside the stack.
+`stack[]` — emits each input carrier's has-stack URIs, deduped: each `lar:` tag stands as its own URI; system and free-form tags ride outside the stack.
 
-`stack:has[X]` — keeps carriers whose stack holds `X`; a `lar:` operand compares directly, a relative operand qualifies against each carrier's own scope. The kernel module gate (`tw5-module-gate`) and the HUD pill layer (`lists/components`) ride this surface — typing = running the query (the has-stack law; the retired `implementors` filter's successor).
+`stack:has[X]` — keeps carriers whose stack holds `X`; the operand is a full `lar:` URI and compares directly; any other operand matches nothing. The kernel module gate (`tw5-module-gate`) and the HUD pill layer (`lists/components`) ride this surface — typing = running the query (the has-stack law; the retired `implementors` filter's successor).
 
 <<~/ahu>>
 
@@ -28,7 +28,7 @@ written    = "2026-06-12"
 
 !! Source
 
-Pure core: `qualifyStackTag` / `stackOf` (`packages/lararium-tw5/src/has-stack.ts`); operator shell: `packages/lararium-tw5/src/filters/stack.ts` (packed into the lares plugin).
+Pure core: `stackOf` (`packages/lararium-tw5/src/has-stack.ts`); operator shell: `packages/lararium-tw5/src/filters/stack.ts` (packed into the lares plugin).
 
 <<~ pranala slot=`#source` from=`?` to=`packages/lararium-tw5/src/has-stack.ts` family=`code` role=`has`>>
 <<~ pranala slot=`#source-filter` from=`?` to=`packages/lararium-tw5/src/filters/stack.ts` family=`code` role=`has`>>
@@ -41,6 +41,6 @@ Pure core: `qualifyStackTag` / `stackOf` (`packages/lararium-tw5/src/has-stack.t
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;qaosjgzLkJ6y_CIeNLBPQLIhKzEOj4EKu-3Lu7jSJyY`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;lV1JRkBZGTWvJjGsjW02imZtBJdL54roDNUsQXYbsUU`>>
 
 <<^ code=`&#x0004;` to=`?`>>

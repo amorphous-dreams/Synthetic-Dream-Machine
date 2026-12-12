@@ -185,7 +185,7 @@ YAML
 
 # The runner makes every directory the surface binds out of the house: left absent,
 # the engine makes it (`bind.create_host_path`) owned by root, and the scratch drop cannot remove it.
-mkdir -p "$SCRATCH/house/hearth" "$SCRATCH/house/sensoriums" "$SCRATCH/house/projections" "$SCRATCH/house/library" "$SCRATCH/house/config"
+mkdir -p "$SCRATCH/house/hearth" "$SCRATCH/house/sensoriums" "$SCRATCH/house/faces" "$SCRATCH/house/realms" "$SCRATCH/house/library" "$SCRATCH/house/config"
 export LARES_HOUSE="$SCRATCH/house" LARES_WORKSPACE="$SCRATCH/workspace"
 export LARES_TLS_ZONE="$ZONE" LARES_TLS_NAME="$NAME"
 export LARES_TLS_DIR="$SCRATCH/tls" LARES_TLS_BIND=127.0.0.1 LARES_TLS_PORT="$TLS_PORT"
@@ -239,8 +239,9 @@ printf '── the test authority issues the wildcard through the issuer\n'
 compose --profile witness up -d challtestsrv pebble >/dev/null 2>&1
 # Pebble's own test root, which signs its ACME endpoint's certificate.
 docker cp "$(compose --profile witness ps -q pebble)":/test/certs/pebble.minica.pem "$SCRATCH/witness/pebble.minica.pem"
-tries=0
-until compose --profile witness logs pebble 2>&1 | grep -q 'ACME directory available' || [ "$tries" -ge 30 ]; do sleep 1; tries=$((tries + 1)); done   # the bound only bounds the wait
+# The authority says when its directory stands: the witness follows its log to that line (tools/await-event.mjs). A pebble that
+# exits first closes the log, and the issuance below then reads red by its own check.
+node "$HERE/await-event.mjs" line='ACME directory available' -- docker compose -f "$FILE" -f "$SCRATCH/witness.compose.yml" --profile witness logs --follow --no-color pebble || :
 out=$(issue) && rc=0 || rc=$?
 [ "$rc" -eq 0 ] || printf '%s\n' "$out" | tail -20
 result 'the issuer exits clean'                                   test "$rc" -eq 0
@@ -269,18 +270,19 @@ result 'CONTROL: the issuer reads both fake credentials'          sh -c "printf 
 
 printf '── the vessel stands behind the terminator\n'
 docker run --rm --name "$PROJECT-seed" --user "$LARES_UID:$LARES_GID" \
-  -v "$LARES_HOUSE:/lar" -v "$LARES_HOUSE/hearth:/lar/hearth" -v "$LARES_HOUSE/sensoriums:/lar/sensoriums" -v "$LARES_HOUSE/projections:/lar/projections" -v "$LARES_HOUSE/library:/lar/library" -v "$LARES_HOUSE/config:/lar/config" -v "$TOOLS:/app/tools:ro" --tmpfs /tmp:mode=1777 \
+  -v "$LARES_HOUSE:/lar" -v "$LARES_HOUSE/hearth:/lar/hearth" -v "$LARES_HOUSE/sensoriums:/lar/sensoriums" -v "$LARES_HOUSE/faces:/lar/faces" -v "$LARES_HOUSE/realms:/lar/realms" -v "$LARES_HOUSE/library:/lar/library" -v "$LARES_HOUSE/config:/lar/config" -v "$TOOLS:/app/tools:ro" --tmpfs /tmp:mode=1777 \
   --entrypoint sh "$IMAGE" -ec \
   'node tools/test-scratch-marker.mjs /lar && node tools/seed-test-custody.mjs /lar' >/dev/null
 # The founding's face route comes from the harness explicitly (the product founds no face from a marker): the test tools mount and
 # the import ride this one run alone (seat-harness#/the-ward).
-compose --profile offline run --rm -T -v "$TOOLS:/app/tools:ro" -e NODE_OPTIONS=--import=file:///app/tools/test-ward-route.mjs offline vessel found hearth=true name=household-witness skip-build=true root=/lar genesis=/app/genesis >/dev/null
+compose --profile offline run --rm -T -v "$TOOLS:/app/tools:ro" -e NODE_OPTIONS=--import=file:///app/tools/test-ward-route.mjs offline found hearth=true name=household-witness skip-build=true root=/lar genesis=/app/genesis >/dev/null
 export LARES_TLS_CERT="$CERT" LARES_TLS_KEY="$KEY"
-compose --profile https up -d lares terminator >/dev/null 2>&1
-tries=0
-until curl -fsS -m 3 "http://127.0.0.1:$PORT/api/health" >/dev/null 2>&1 || [ "$tries" -ge 120 ]; do sleep 1; tries=$((tries + 1)); done   # the bound only bounds the wait
-tries=0
-until [ "$(docker inspect -f '{{.State.Health.Status}}' "$(compose --profile https ps -q terminator)" 2>/dev/null)" = healthy ] || [ "$tries" -ge 60 ]; do sleep 1; tries=$((tries + 1)); done
+# Docker's own health reading settles the raise (`up --wait`, as the host shim raises): the terminator's check answers
+# healthy, and the vessel's check reads ready or breathing. The vessel then says the phase that seats its readiness (herm
+# floor or hearth alike), and the
+# witness follows its log to that line; a vessel that exits first closes the log and the health check below reads red.
+compose --profile https up -d --wait lares terminator >/dev/null 2>&1 || :
+node "$HERE/await-event.mjs" line='phase → verb-seat' -- docker logs --follow "$(compose ps -q lares)" >/dev/null 2>&1 || :
 
 reach() { host=$1; shift; curl -sS -m 10 --http1.1 --cacert "$SCRATCH/root.pem" --resolve "$host:$TLS_PORT:127.0.0.1" "$@"; }
 knock() {   # $1 = the upgrade path, $2 = the Sec-WebSocket-Protocol value; prints the response head
@@ -308,8 +310,8 @@ VESSEL=$(compose ps -q lares)
 unlocked=$("$HERE/unlock-staged-container.sh" "$VESSEL" 2>&1 || :)
 result 'the staged hearth opens its key and composes as a hearth' contains "$unlocked" '"standing":"hearth"'
 stood_knock() { docker logs "$VESSEL" 2>&1 | sed -n 's/.*\[lar-gate\] the sync gate for Nexus .* stands on \(\/[^ ]*\).*/\1/p' | tail -n 1; }
-tries=0
-until [ -n "$(stood_knock)" ] || [ "$tries" -ge 60 ]; do sleep 1; tries=$((tries + 1)); done   # the bound only bounds the wait
+# The gate states its knock once the hearth composes: the witness follows the vessel's log to that line.
+node "$HERE/await-event.mjs" line='[lar-gate] the sync gate for Nexus' -- docker logs --follow "$VESSEL" >/dev/null 2>&1 || :
 wspath=$(stood_knock)
 result 'the vessel states the knock its sync gate stands on'      sh -c "case '$wspath' in /ws/?*) exit 0 ;; *) exit 1 ;; esac"
 flight="lar-gate, $(head -c 96 /dev/urandom | base64 | tr -d '\n=' | tr '+/' '-_')"

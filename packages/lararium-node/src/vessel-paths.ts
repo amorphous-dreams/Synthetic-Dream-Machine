@@ -14,14 +14,15 @@
  *   <root>/sensoriums          memory · mesh · memetic-wikitext, each under its own name — the house's captured
  *                              history, outside the hearth, kept through every re-founding
  *   <root>/library             the acquired library — outside the hearth, kept through every re-founding
- *   <root>/projections         the deliberate plaintext renders
+ *   <root>/faces/<pet>         face-owned wiki and bag mirrors
+ *   <root>/realms/<pet>        realm-owned wiki, bag and repository mirrors
  *   <root>/workspaces/<name>   operator-configured directories, bound one by one; a private shared wiki's mirror
  *   <root>/config              config.json, meta.json, the repo registry
  *   <root>/cache               sweepable scratch (the ephemeral sensoriums)
  *   <root>/run                 transient spool, sockets and levers
  *
  * A re-founding clears `<root>/hearth` and touches nothing beside it, so every class that must outlive one
- * (the sensoriums, the library, the projections, the operator's settings) stands at the root's first level, never
+ * (the sensoriums, the library, the owner roots, the operator's settings) stands at the root's first level, never
  * inside it.
  * The Python mirror (`packages/lararium-sensorium/scripts/house_root.py`) holds the same table;
  * `tests/house-root-weld.test.ts` reads both and asserts them equal.
@@ -50,13 +51,13 @@ import { basename, join } from "node:path";
 // Imported across the existing node → mempalace edge.
 import {
   HouseRootUnnamed, larHouseRoot, larHearthHome, larSensoriumsHome, larCheckpointsHome, larStagingHome,
-  larLibraryRoot, larProjectionsHome, larWorkspacesHome, larConfigHome, larCacheHome, larRuntimeHome, mempalaceContentParent,
+  larLibraryRoot, larFacesHome, larRealmsHome, larCliHome, larLockHome, larWorkspacesHome, larConfigHome, larCacheHome, larRuntimeHome, mempalaceContentParent,
 } from "@lararium/mempalace/house-root";
 
 // Re-export the root and its classes, so every caller in the node and the CLI names them through here.
 export {
   HouseRootUnnamed, larHouseRoot, larHearthHome, larSensoriumsHome, larCheckpointsHome, larStagingHome,
-  larLibraryRoot, larProjectionsHome, larWorkspacesHome, larConfigHome, larCacheHome, larRuntimeHome,
+  larLibraryRoot, larFacesHome, larRealmsHome, larCliHome, larLockHome, larWorkspacesHome, larConfigHome, larCacheHome, larRuntimeHome,
 };
 
 /**

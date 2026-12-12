@@ -272,7 +272,7 @@ async function runRepaveLeg(stage: RepaveStageName, args: ParsedArgs): Promise<n
  */
 async function runVerify(args: ParsedArgs): Promise<number> {
   const wing = repaveWing(args);
-  const before = readBaselineRow(wing, "before");
+  const before = readBaselineEntry(wing, "before");
   const after = await countDrawers();
   const sources = countSources();
 
@@ -319,19 +319,19 @@ async function readBaseline(args: ParsedArgs, when: "before" | "after"): Promise
 }
 
 /** The kept comparison series — both readings of a pass, in the re-pave's state home. */
-function appendBaseline(wing: string, row: Record<string, unknown>): void {
+function appendBaseline(wing: string, entry: Record<string, unknown>): void {
   mkdirSync(harvestDir(), { recursive: true });
   appendFileSync(join(harvestDir(), `${wing}.baseline.ndjson`),
-                 JSON.stringify({ wing, ...row, at: isoWholeSeconds(new Date().toISOString()) }) + "\n", "utf8");
+                 JSON.stringify({ wing, ...entry, at: isoWholeSeconds(new Date().toISOString()) }) + "\n", "utf8");
 }
 
 /** This pass's own before-reading — the comparison is against this run, never a remembered number. */
-function readBaselineRow(wing: string, when: "before" | "after"): number {
+function readBaselineEntry(wing: string, when: "before" | "after"): number {
   try {
-    const rows = readFileSync(join(harvestDir(), `${wing}.baseline.ndjson`), "utf8")
+    const entries = readFileSync(join(harvestDir(), `${wing}.baseline.ndjson`), "utf8")
       .split("\n").filter(Boolean).map((l) => JSON.parse(l) as Record<string, unknown>);
-    for (let i = rows.length - 1; i >= 0; i--) {
-      if (rows[i]?.["when"] === when) { const d = rows[i]?.["drawers"]; return typeof d === "number" ? d : 0; }
+    for (let i = entries.length - 1; i >= 0; i--) {
+      if (entries[i]?.["when"] === when) { const d = entries[i]?.["drawers"]; return typeof d === "number" ? d : 0; }
     }
   } catch { /* no series yet reads as a fresh start */ }
   return 0;
@@ -346,7 +346,7 @@ function readBaselineRow(wing: string, when: "before" | "after"): number {
 async function countDrawers(): Promise<number> {
   try {
     let did = ""; try { did = await vesselDid(); } catch { /* the read still routes */ }
-    const out = readVerbOutcome(await runVerb("status", {}, did, { timeoutMs: 120_000 })).output;
+    const out = readVerbOutcome(await runVerb("status", {}, did)).output;
     const total = out["total"] ?? (out["result"] as Record<string, unknown> | undefined)?.["total"];
     return typeof total === "number" ? total : 0;
   } catch { return 0; }

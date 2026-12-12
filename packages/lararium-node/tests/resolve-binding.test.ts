@@ -108,7 +108,7 @@ describe("resolveOrMintBinding", () => {
     expect(typeof rec?.tiddler["recipe-trace"]).toBe("string");
   });
 
-  test("★ a binding and its mint row name no moment: every field reads the same from any clock ★", async () => {
+  test("★ a binding and its mint tiddler name no moment: every field reads the same from any clock ★", async () => {
     const repo = new Repo();
     const { daemonStore, daemonHandle } = makeDaemonStore(repo);
     const { provider } = makeFakeKeyhive();
@@ -116,9 +116,9 @@ describe("resolveOrMintBinding", () => {
       ...commonArgs(repo, daemonStore, provider),
       kind: "personal-binding", prefix: PERSONAL_BINDINGS_PREFIX,
     });
-    const rows = Object.entries(daemonHandle.doc()?.tiddlers ?? {}).map(([title, stored]) => ({ title, record: plainRecordOrNull(stored)! }));
-    const binding = rows.find((r) => r.title === slotBindingKey(PERSONAL_BINDINGS_PREFIX, FINGERPRINT, AGENT_HEX))!;
-    const mint = rows.find((r) => r.title.includes("-minted/"))!;
+    const tiddlers = Object.entries(daemonHandle.doc()?.tiddlers ?? {}).map(([title, stored]) => ({ title, record: plainRecordOrNull(stored)! }));
+    const binding = tiddlers.find((r) => r.title === slotBindingKey(PERSONAL_BINDINGS_PREFIX, FINGERPRINT, AGENT_HEX))!;
+    const mint = tiddlers.find((r) => r.title.includes("-minted/"))!;
     // The fields a binding carries, whole: what it names, who minted it, whom it reaches. No field holds a time.
     expect(Object.keys(binding.record.tiddler).filter((k) => k !== "title").sort()).toEqual(
       ["face-reach", "fingerprint", "keyhive-doc-id", "kind", "minted-by", "recipe-trace", "text"]);

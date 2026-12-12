@@ -40,7 +40,7 @@ import { makeProjectedViewContract } from "./tw5-host-bridge.js";
 import { installLarFieldEngine, larFieldEngineOf } from "./lar-field-engine.js";
 import type { ReceiptCapability } from "./receipt.js";
 import { CoalesceSeat, islandTap } from "@lararium/mesh/nalu";
-import { hostPace, yieldToHost } from "@lararium/mesh/host-task";
+import { yieldToHost } from "@lararium/mesh/host-task";
 import {
   LAR_CAMERA_STORY,
   LAR_KEY_MEMBERSHIP,
@@ -78,16 +78,6 @@ import {
 } from "@lararium/mesh/lar-camera";
 import { type IslandToVesselMsg } from "@lararium/mesh/island-protocol";
 import type { LaresServiceArgs, LaresServiceDoor } from "./types/lares-globals.js";
-
-/** Coalesce window (ms): a burst of wiki "change" events collapses to one posted frame. Small
- *  (one display frame-ish) — interactive display, not the capture-nalu's 2 s recall budget.
- *
- *  FIXED BY DESIGN — do NOT add a window servo here. The prior-art survey (rAF/React
- *  scheduler · NIC/Net-DIM coalescing · AIMD · triple-buffering) is decisive: a display-bound,
- *  newest-wins projection's optimal window is structurally the frame interval — there is nothing to
- *  discover, so tuning it only adds instability. The DOM gate's correct self-regulation IS staying
- *  frame-pinned (overrun → frame-skip, never a wider window). role = physics ≠ uniformity. */
-const COALESCE_MS = 24;
 
 /** The keys the story camera declares at mount, membership aside. */
 const STORY_MEMBERS: readonly string[] = [LAR_KEY_SURFACE, LAR_KEY_STYLE, LAR_KEY_SHORTCUTS, LAR_KEY_STORY_ORDER];
@@ -1047,12 +1037,12 @@ export function mountProjection(ctx: IslandContext): () => void {
   lares["serviceDoor"] = door;
 
   // The coalesce seat: a burst of wiki changes collapses to one frame; the newest snapshot wins,
-  // intermediates fade. The flush snapshots the live fakeDOM lazily at the crest — `mark` only says
-  // "the source moved".
+  // intermediates fade. The flush snapshots the live fakeDOM lazily once the host comes back (one frame per host
+  // task that moved the source, no timer window); `mark` only says "the source moved".
   const gate = new CoalesceSeat<"frame">({
     yieldPort: yieldToHost,
     report: (error) => console.error("[tw5-projection] frame failed", error),
-    pacing: { pace: hostPace, windowMs: COALESCE_MS },
+    start: "host-task",
     wave: islandTap("projection"),
     run: () => {
       stampTop();

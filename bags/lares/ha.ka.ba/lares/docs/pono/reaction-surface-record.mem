@@ -5,7 +5,7 @@
 
 ```toml meta
 description = "the record behind api/pono/vm-projection-bus and api/pono/reaction-graph: the collapse of the inline dispatch class and the bus's first design reading, kept as testimony; the contracts speak in the api memes"
-tags        = ["api/pono/meme", "api/pono/vm-projection-bus", "api/pono/reaction-graph"]
+tags        = ["lar:///ha.ka.ba/lares/api/pono/meme", "lar:///ha.ka.ba/lares/api/pono/vm-projection-bus", "lar:///ha.ka.ba/lares/api/pono/reaction-graph"]
 title       = "lar:///ha.ka.ba/lares/docs/pono/reaction-surface-record"
 type        = "text/memetic-wikitext+tiddlywiki"
 uri-path    = "ha.ka.ba/lares/docs/pono/reaction-surface-record"
@@ -49,6 +49,6 @@ Both memes' Scope-1 sections carried the stamp ''[surgical 2026-07-03]'', the da
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;F0gexxFuvpn3QWCAemAwVR7rT-2eWggacQJ8uPPhxp0`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;_jwM2KcD2WYbYLr1kLjrTil4jMADN6xHrUpClQl1r1g`>>
 
 <<^ code=`&#x0004;` to=`?`>>

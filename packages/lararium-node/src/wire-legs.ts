@@ -20,7 +20,7 @@
  *
  * WHAT THIS LEAVES SHOWN, by name: one gate stands for each Nexus, never for each face, so two faces of this vessel
  * that stand in ONE Nexus answer a contracted peer there as one hearth, under the daemon mount's alias; and the vessel's
- * one store, address and actors still serve every face (road rows `C11`, `C12`, `C13`).
+ * one store, address and actors still serve every face (road entries `C11`, `C12`, `C13`).
  *
  * Canon: lar:///ha.ka.ba/lares/docs/pono/residency-follows-the-contract#/faces-sit-flat
  */

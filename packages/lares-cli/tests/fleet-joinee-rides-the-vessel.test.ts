@@ -1,6 +1,6 @@
 /**
  * THE JOINEE'S ACTS RIDE ITS OWN VESSEL. `lares fleet join request|land|abandon` mint and land the joining face's keys under the
- * vessel key, and no command opens that key in its own process: each act rides the store door's row into the standing, unlocked
+ * vessel key, and no command opens that key in its own process: each act rides the store door's entry into the standing, unlocked
  * vessel, a vessel that does not stand refuses `vessel-absent` before anything is asked, and a locked one refuses by its name.
  * A request whose face custody needs a route asks it only when the vessel names `face-route-absent`, parks it over the custody
  * door, and runs once more under that ref.
@@ -41,7 +41,8 @@ vi.mock("../src/store-door.js", async (importOriginal) => {
     storeVerb: async (verb: string, args: Record<string, unknown>) => {
       seam.asked.push([verb, args]);
       if (verb === "fleet-join-request" && seam.wantsRoute && args["faceRouteRef"] === undefined) {
-        throw new real.StoreDoorRefusal("face-route-absent: face g1234 asks its own human route and none was given");
+        // The vessel's own words: its FleetJoinRefused names the door before the want (`[lares fleet join] face-route-absent: …`).
+        throw new real.StoreDoorRefusal("[lares fleet join] face-route-absent: face g1234 asks its own human route and none was given");
       }
       if (verb === "fleet-join-request") return { output: { request: { kind: "fleet-join-request" } }, via: "daemon" };
       if (verb === "fleet-join-abandon") return { output: { stood: true }, via: "daemon" };
@@ -71,7 +72,7 @@ describe("the joinee's fleet acts ride its own vessel", () => {
     vi.spyOn(process.stdout, "write").mockImplementation(() => true);
   });
 
-  test("request, land and abandon each ride their store door row, and no runner runs in this process", async () => {
+  test("request, land and abandon each ride their store door entry, and no runner runs in this process", async () => {
     expect(await run("request", "offer.json")).toBe(0);
     expect(await run("land", "answer.json")).toBe(0);
     expect(await run("abandon")).toBe(0);
@@ -87,7 +88,7 @@ describe("the joinee's fleet acts ride its own vessel", () => {
       errors.length = 0;
       expect(await run(...argv), argv.join(" ")).toBe(1);
       expect(errors.join("\n"), argv.join(" ")).toMatch(/vessel-absent/);
-      expect(errors.join("\n"), argv.join(" ")).toMatch(/lares vault unlock/);
+      expect(errors.join("\n"), argv.join(" ")).toMatch(/lares wear/);
     }
     expect(seam.asked).toEqual([]);
     expect(seam.ran).toEqual([]);

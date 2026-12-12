@@ -1,8 +1,8 @@
 /**
- * share-grant — one share row's grant between two lit faces' hives (sealed-store#/the-share-config).
+ * share-grant — one share entry's grant between two lit faces' hives (sealed-store#/the-share-config).
  *
  * The owner's hive registers the bag where it stands unregistered, takes the grantee's contact card, delegates the grade the
- * row names (a writer takes Keyhive's `admin`, `FACE_SEATS_AND_UNSEATS`), and hands the grantee's hive the cap events.
+ * entry names (a writer takes Keyhive's `admin`, `FACE_SEATS_AND_UNSEATS`), and hands the grantee's hive the cap events.
  * The grantee's hive then names the owner's Document for the bag (`adoptBag`), so its own read resolves there; without the
  * adoption it held the events and answered `bag-not-registered`.
  */

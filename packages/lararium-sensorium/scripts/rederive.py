@@ -97,7 +97,7 @@ def _ground_records(root: str) -> "list[dict]":
             cid = r.get("cid")
             if not cid:
                 # a ground record without its cid cannot bind provenance — refusing
-                # beats landing derived rows nothing can reach back from.
+                # beats landing derived entries nothing can reach back from.
                 raise SystemExit(
                     f"rederive: a ground record under {root!r} carries no cid "
                     f"(source_file {meta.get('source_file')!r}) — the ground reads "

@@ -1,9 +1,9 @@
 /**
  * THE VERB DOOR'S SEAT (`makeUdsSeat`): one composition's hold on the verb socket. It reads each line or session frame,
  * gates it (the engine's fall, a locked or faceless vessel, the hand and seat walls, the chore face, a visit's target, the
- * face's actor), arbitrates its request id in memory (`AskBook`, beside the answer ring and a write's verdict row), hands
+ * face's actor), arbitrates its request id in memory (`AskBook`, beside the answer ring and a write's verdict entry), hands
  * the invocation to the daemon island over the direct channel, and answers once the outcome lands. No receipt rests: a
- * same-id re-ask reads the ring or the row, joins a running ask, or runs again where neither names it.
+ * same-id re-ask reads the ring or the entry, joins a running ask, or runs again where neither names it.
  * Heleuma ha: see lararium/mesh/uds-channel-seat.
  */
 
@@ -13,6 +13,7 @@ import { peerKindOf, peerSeatOf, type PeerKind } from "../uds-peer.js";
 import { handRefusalOf } from "../hand-act-gate.js";
 import { HEARTH_CLOSING, HEARTH_ROSTER_VERB, hearthRosterOf } from "../hearth-roster-read.js";
 import { choreAtDoor, entersADrain, isChore } from "../chore-face.js";
+import { callInnerVerbOf } from "@lararium/mesh/call-inner-verb";
 import type { ChoreReceiptMark } from "@lararium/mesh/chore-ask";
 import { FLOOR_VERBS } from "../floor-verbs.js";
 import { newRequestId, verbInputDigest } from "@lararium/mesh/verb-tiddler";
@@ -23,7 +24,7 @@ import { faceScopedId } from "@lararium/mesh/face-scoped-id";
 import { switchSession, type SwitchIntent, type SwitchOutcome } from "@lararium/mesh/session-switch";
 import { ingestWaveRefusal } from "@lararium/mesh/ingest-wave-budget";
 import { answersUntracked, inCallScope, ridesAnswerRing, takeCallTouches, takeCallUntracked, READ_VERBS, type CallTouches } from "@lararium/mesh/call-touches";
-import type { VisitTicket, WorkTicket } from "../face-lifecycle.js";
+import type { VisitTicket, WorkTicket } from "@lararium/mesh/face-lifecycle";
 import { ENGINE_TERMINATED, engineTerminatedRefusal } from "../engine-watch.js";
 import { AskBook } from "./ask-book.js";
 import { serveUdsFront } from "./front.js";
@@ -38,7 +39,7 @@ export function makeUdsSeat(opts: UdsChannelOptions): UdsSeat {
   const log = opts.onLog ?? (() => { /* quiet */ });
   /**
    * A DOOR CALL THAT RAN LONG SAYS WHERE ITS TIME WENT, one line: the span from this seat's read of the line to its admitted
-   * arbitration (the peer reading, the target, the digest, the ring and row reads), and the span on the island until the
+   * arbitration (the peer reading, the target, the digest, the ring and entry reads), and the span on the island until the
    * outcome landed. Monotonic readings (`performance.now()`), an annotation alone: no reading here admits, refuses or ends
    * anything, and a call under {@link SLOW_DOOR_CALL_MS} says nothing.
    */
@@ -48,7 +49,7 @@ export function makeUdsSeat(opts: UdsChannelOptions): UdsSeat {
     log(`slow door call "${verb}" (request ${requestId}): ${Math.round(admittedAt - readAt)} ms from the read to the dispatch, ${Math.round(landedAt - admittedAt)} ms on the island until its outcome landed`);
   };
 
-  // The verdict rows a write leaves wait in the vessel's answer store (`answer-home`), memory alone.
+  // The verdict entries a write leaves wait in the vessel's answer store (`answer-home`), memory alone.
   const composite = opts.answers;
   if (composite.defaultWritableBagId() !== ANSWER_HOME_ID) {
     throw new AnswerTitleForeign(`${String(composite.defaultWritableBagId())} (the UDS channel opens over the vessel's answer store, \`answerStore\`)`);
@@ -57,9 +58,9 @@ export function makeUdsSeat(opts: UdsChannelOptions): UdsSeat {
   // THE OWNER'S EPOCH IS THE VESSEL'S LIFE (session-contract): one name for one relation, minted by the store claim.
   const ownerEpoch = claim.life;
   // THE ANSWER RING (`answer-home` `answerRingOf`): the whole outcomes of the verbs this vessel ran, in memory alone. The
-  // island hands each across as it concludes; the answer store holds a write's verdict row and no body.
+  // island hands each across as it concludes; the answer store holds a write's verdict entry and no body.
   const reads = makeOutcomeReads({ composite, ring: answerRingOf(composite) });
-  const { heldFieldsOf, rowFieldsOf, retrievedOutcome, awaitOutcome } = reads;
+  const { heldFieldsOf, entryFieldsOf, retrievedOutcome, awaitOutcome } = reads;
   // THE ASK BOOK: what this door holds in memory about each request id it met in this life (running, abandoned, an act's
   // verdict). An answer that lands in the ring marks the running entry landed: the ring answers from then on.
   const book = new AskBook();
@@ -71,7 +72,7 @@ export function makeUdsSeat(opts: UdsChannelOptions): UdsSeat {
   // outcome via the answer ring and the answer store's change events. The carriers NEVER enter
   // the daemon's documents. A co-located CLI shares the worker's process, so the CRDT summons
   // (the remote-peer transport) would be a pointless content-bloating round-trip.
-  const runVerb = async (inv: Invocation, requestId: string, needsRow = false): Promise<Record<string, unknown>> => {
+  const runVerb = async (inv: Invocation, requestId: string, needsEntry = false): Promise<Record<string, unknown>> => {
     reads.owe(requestId);
     opts.placeVerb({
       origin: "channel",
@@ -85,7 +86,7 @@ export function makeUdsSeat(opts: UdsChannelOptions): UdsSeat {
       ...(inv.chore !== undefined && { chore: inv.chore }),
       ...(inv.effectKey !== undefined && { effectKey: inv.effectKey }),
     });
-    try { return await awaitOutcome(requestId, needsRow); }
+    try { return await awaitOutcome(requestId, needsEntry); }
     finally { opts.retireAsk?.(requestId); }
   };
 
@@ -94,13 +95,13 @@ export function makeUdsSeat(opts: UdsChannelOptions): UdsSeat {
 
   /**
    * A CANCEL ASKS; IT NEVER COMMANDS (lar:///ha.ka.ba/lararium/mesh/receipt-ledger#/three-receipts). Where nothing this
-   * vessel holds names the id (no answer in the ring, no verdict row, no entry in the book), the book marks it abandoned,
+   * vessel holds names the id (no answer in the ring, no verdict entry, no entry in the book), the book marks it abandoned,
    * so a later dispatch under it in this life refuses. A cancel that meets a running ask or a landed outcome changes nothing.
    */
   const cancelAsk = async (requestId: string): Promise<void> => {
-    const row = await rowFieldsOf(requestId);
-    // One turn from here: the ring read and the book's own check, so an answer that landed during the row read wins.
-    if (row === null && heldFieldsOf(requestId) === null) book.abandon(requestId);
+    const entry = await entryFieldsOf(requestId);
+    // One turn from here: the ring read and the book's own check, so an answer that landed during the entry read wins.
+    if (entry === null && heldFieldsOf(requestId) === null) book.abandon(requestId);
   };
 
   // EVERY FRAME THIS SEAT HOLDS, until its answer leaves or its caller goes. A seat that closes waits these out:
@@ -128,10 +129,10 @@ export function makeUdsSeat(opts: UdsChannelOptions): UdsSeat {
   const sessionReply = (sock: Socket, answer: Record<string, unknown>): void => {
     try { sock.write(JSON.stringify(answer) + "\n"); } catch { /* gone */ }
   };
-  // The lent set, or null where none reads (no reader, or custody shut): the seat then falls to the worn rule.
-  const lentOf = async (): Promise<readonly number[] | null> => {
-    if (!opts.lentOrdinals) return null;
-    try { return await opts.lentOrdinals(); } catch { return null; }
+  // The lit set, or null where none reads (no reader, or custody shut): the seat then falls to the worn rule.
+  const litOf = async (): Promise<readonly number[] | null> => {
+    if (!opts.litOrdinals) return null;
+    try { return await opts.litOrdinals(); } catch { return null; }
   };
   const sessionRefuse = (sock: Socket, refusal: string, requestId?: string, message?: string): void =>
     sessionReply(sock, { kind: "session:refused", ...(requestId !== undefined && { requestId }), refusal, ...(message !== undefined && { message }) });
@@ -147,9 +148,19 @@ export function makeUdsSeat(opts: UdsChannelOptions): UdsSeat {
     }
     return { ok: false, refusal: "face-not-open", message: line !== null ? `face-not-open: ${line}; no ${what} ran` : `face-not-open: face h${face} stands shut on this vessel, and no ${what} ran` };
   };
-  /** The face a call VISITS: a visit verb naming, as its numeric `target`, a face other than the one it wears; else null. */
-  const visitTargetOf = (worn: number | null, verb: string, args: Record<string, unknown> | undefined): number | null =>
-    opts.visitVerbs?.has(verb) && typeof args?.["target"] === "number" && args["target"] !== worn ? args["target"] : null;
+  /**
+   * The face a call VISITS: a visit verb naming, as its resolved `target`, a face other than the one it wears; else null. THE
+   * GATE READS THE INNER VERB, as the door does (`crossFaceTargetAtDoor`): a `call` visits by the verb its word names
+   * (`callInnerVerbOf`) and the target among its params, which the door resolved to its `h<N>` spelling.
+   */
+  const visitTargetOf = (worn: number | null, verb: string, args: Record<string, unknown> | undefined): number | null => {
+    const inner = callInnerVerbOf(verb, args);
+    const params = inner === verb ? args : args?.["params"];
+    if (!opts.visitVerbs?.has(inner) || params === null || typeof params !== "object" || Array.isArray(params)) return null;
+    const raw = (params as Record<string, unknown>)["target"];
+    const target = typeof raw === "number" ? raw : inner !== verb && typeof raw === "string" && /^h(0|[1-9]\d*)$/.test(raw) ? Number(raw.slice(1)) : null;
+    return target !== null && target !== worn ? target : null;
+  };
   /**
    * A LIT FACE RECEIVES VISITS (`crossFaceTargetAtDoor`): a target named by ordinal or pet name resolves to its ordinal, a private
    * bag refuses first, a target naming the worn face leaves the args, and a write naming another face refuses, all before the
@@ -246,10 +257,10 @@ export function makeUdsSeat(opts: UdsChannelOptions): UdsSeat {
       // A FRAME MARKED BY A SEAT OPENS THE SEAT'S PROFILE, as its one-shot line reads it: the mark never rides a `cli` hand.
       if (peer === "ai" || seatKindOf(frame) !== null) frame["hand"] = "seat";
       if (closing || sock.destroyed) return;
-      // THE AI SEAT OPENS A FACE INSIDE THE LENT SET: a `seat` hand (or a frame marked `seat: "ai"`) naming a face outside it refuses.
+      // THE AI SEAT OPENS A FACE INSIDE THE LIT SET: a `seat` hand (or a frame marked `seat: "ai"`) naming a face outside it refuses.
       // The set reads only where a seat names a face, so no other opening touches custody.
       const seatAsks = (frame["hand"] === "seat" || seatKindOf(frame) !== null) && faceRefOrdinal(frame["faceRef"]) !== null;
-      const seatRefused = !seatAsks ? null : seatFaceRefusal({ seat: frame["hand"] === "seat" ? "ai" : seatKindOf(frame), named: faceRefOrdinal(frame["faceRef"]), worn: opts.mountOrdinal?.() ?? null, lent: await lentOf() });
+      const seatRefused = !seatAsks ? null : seatFaceRefusal({ seat: frame["hand"] === "seat" ? "ai" : seatKindOf(frame), named: faceRefOrdinal(frame["faceRef"]), worn: opts.mountOrdinal?.() ?? null, lit: await litOf() });
       if (seatRefused !== null) return sessionRefuse(sock, seatRefusalClass(seatRefused), requestId);
       const supplied = await opts.sessions.open({ faceRef: frame["faceRef"], hand: frame["hand"] as Hand })
         .catch((error: unknown) => {
@@ -273,7 +284,11 @@ export function makeUdsSeat(opts: UdsChannelOptions): UdsSeat {
       }
       state.sessionId = opened.session.sessionId;
       state.hand = frame["hand"] as Hand;
-      state.unattested = peer === "unknown";
+      // A `tab` HAND BOOKS NOTHING ON ITS OWN WORD (rulings/2026-12-10-hand-acts-at-terminal-or-glass): the glass earns `tab`
+      // only by a keeper pass its person's password proved for one act, and no frame carries that pass here; so a session that
+      // names `tab` keeps the hand for its profile and reads unattested, as a peer nothing reads does: a hand-only act refuses
+      // `hand-unattested` and no call it places carries an asker.
+      state.unattested = peer === "unknown" || frame["hand"] === "tab";
       state.anchor = supplied.supply.anchor;
       state.supply = supplied.supply;
       state.signer = minted.signer;
@@ -324,7 +339,7 @@ export function makeUdsSeat(opts: UdsChannelOptions): UdsSeat {
         !state.supply || typeof state.supply.presenter !== "string" || !state.supply.presenter) {
       return sessionRefuse(sock, "malformed-message", requestId);
     }
-    // A FACE ROW'S ANSWER RIDES THE SOCKET ALONE (`session:act`), as does a realm verb's that names a face's key: a call's
+    // A FACE ENTRY'S ANSWER RIDES THE SOCKET ALONE (`session:act`), as does a realm verb's that names a face's key: a call's
     // outcome body waits in the vessel's answer ring beside the session's face, so neither rides one.
     if (opts.sessionVerbs?.has(frame["verb"]) || opts.socketVerbs?.has(frame["verb"])) return sessionRefuse(sock, "answers-on-the-socket", requestId);
     // A SPIRIT'S HAND PROPOSES on a call too: a hand-only island verb (`retire-wiki`) refuses a seat session by its code.
@@ -335,10 +350,12 @@ export function makeUdsSeat(opts: UdsChannelOptions): UdsSeat {
     if (opCode !== null && state.unattested) return sessionRefuse(sock, "hand-unattested", requestId);
     if (opts.unattendedIngest && (state.supply.profile === "seat" || state.unattested)) frame["args"] = opts.unattendedIngest(frame["verb"], frame["args"]) as Record<string, unknown>;
     // NO SILENT STEWARD (`chore-face`): the daemon runs a chore on its mount's authority, so the session's face meets
-    // `actingFaceOf` before any signer books or anything places; one wearing another lent face refuses by name, naming both.
+    // `actingFaceOf` before any signer books or anything places; one wearing another lit face refuses by name, naming both.
     const mount = mountOf();
-    const chore = choreAtDoor({ verb: frame["verb"], face: state.supply.ordinal, mount, lent: mount !== null && isChore(frame["verb"]) ? await lentOf() : null,
-      lit: opts.litOrdinals?.() ?? [],
+    // THE LANE READS THE INNER VERB: a `call` meets the gate as the verb its word names (`callInnerVerbOf`), never as its envelope.
+    const chore = choreAtDoor({ verb: frame["verb"], args: frame["args"] as Record<string, unknown>, face: state.supply.ordinal, mount,
+      lit: mount !== null && isChore(callInnerVerbOf(frame["verb"], frame["args"] as Record<string, unknown>)) ? await litOf() : null,
+      composed: opts.composedOrdinals?.() ?? [],
       hand: state.hand ?? "cli", session: checked.session.sessionId, generation: checked.session.generation });
     if (chore !== null && !chore.ok) return sessionRefuse(sock, chore.refusal, requestId, chore.message);
     // A LIT FACE RECEIVES VISITS: a read naming another face as its `target` keeps the face this SESSION wears (never the mount).
@@ -369,14 +386,14 @@ export function makeUdsSeat(opts: UdsChannelOptions): UdsSeat {
    * `session:switch`: the five-step fence over THIS socket's session (`switchSession`). The frame rides the bound
    * envelope (`faceRef` names the face worn now), `expectedGeneration` (the generation it leaves, equal to the
    * envelope's) and `target`, the target face's hint, which the door verifies afresh as the preflight. The intent and
-   * the outcome rest in the vessel's sealed switch-act row and land before the step after them.
+   * the outcome rest in the vessel's sealed switch-act entry and land before the step after them.
    * The new signer lands on the socket's state the moment it mints, so a socket that goes mid-switch drops it with
    * the rest; a switch that cannot commit, or whose socket went, closes this session, and the caller opens afresh.
    * A refusal names a code; the detail stays in this vessel's log.
    */
   /**
    * `session:act`: one sealed act that acts as a face, run on the custody door's chain as the session's face. The act's
-   * `face` or `handleIndex` names the session's face or refuses `face-row-other-face`. An act keyed by `face` that names
+   * `face` or `handleIndex` names the session's face or refuses `face-record-other-face`. An act keyed by `face` that names
    * none takes the session's as `face`; an act keyed by `handleIndex` alone (crossing.sign and .witness, carriage.accept,
    * persona.recovery-contact.enrol, persona.confirm, selves.carry and .clear) names it by that key, and naming none refuses
    * `bad-args` at the act's own reading, which takes no `face`. Its arguments
@@ -405,7 +422,7 @@ export function makeUdsSeat(opts: UdsChannelOptions): UdsSeat {
     // gets the session's face as `face`, which an act keyed by `handleIndex` alone refuses `bad-args`; one that names it
     // keeps the key it named, and no other (an act takes only its keys).
     for (const key of ["face", "handleIndex"] as const) {
-      if (args[key] !== undefined && args[key] !== state.supply.ordinal) return sessionRefuse(sock, "face-row-other-face", requestId);
+      if (args[key] !== undefined && args[key] !== state.supply.ordinal) return sessionRefuse(sock, "face-record-other-face", requestId);
     }
     const bound = args["handleIndex"] !== undefined ? args : { ...args, face: state.supply.ordinal };
     const scoped = faceScopedId(face, requestId);
@@ -451,7 +468,7 @@ export function makeUdsSeat(opts: UdsChannelOptions): UdsSeat {
       if (idle()) drained?.();
     }
   };
-  // The acts rest in the vessel's own sealed row, never in a document the face's fleet syncs (`switch-act-log`).
+  // The acts rest in the vessel's own sealed entry, never in a document the face's fleet syncs (`switch-act-log`).
   const writeSwitchAct = async (act: SwitchIntent | SwitchOutcome): Promise<void> => {
     if (!opts.switchActs) throw new Error("no switch-act log stands on this seat");
     await opts.switchActs.write(act);
@@ -684,7 +701,7 @@ export function makeUdsSeat(opts: UdsChannelOptions): UdsSeat {
           const asker = seatKindOf(parsed) !== null || await peerSeatOf(sock) === "ai" ? "seat" as const : "hand" as const;
           const local = [...sessionSockets.values()].flatMap((state) => state.sessionId && state.supply && state.hand && state.anchor
             ? [{ session: state.sessionId, face: state.supply.ordinal, hand: state.hand, anchor: state.anchor.kind }] : []);
-          const output = await hearthRosterOf({ worn: mountOf(), lit: opts.litOrdinals?.() ?? [], lent: await lentOf(), local, asker,
+          const output = await hearthRosterOf({ worn: mountOf(), composed: opts.composedOrdinals?.() ?? [], lit: await litOf(), local, asker,
             interrupt: rosterInterrupt, ...(opts.hearthPlanes ? { planes: opts.hearthPlanes } : {}) });
           if (!sock.destroyed) respond({ status: "done", requestId, results: { summary: { ok: true, output } } });
         })().catch((err: unknown) => { if (!sock.destroyed) fail(err instanceof Error ? err.message : String(err)); });
@@ -743,9 +760,9 @@ export function makeUdsSeat(opts: UdsChannelOptions): UdsSeat {
       // refuses by name before arbitration, so a direct client that skips the gestures' paging meets the bound too.
       const overweight = ingestWaveRefusal(inv.verb, inv.args);
       if (overweight) return fail(overweight.message, overweight.reason);
-      // A ROW THAT ACTS AS A FACE RIDES THAT FACE'S SESSION: the maintenance frame carries no face, so it serves none.
+      // A ENTRY THAT ACTS AS A FACE RIDES THAT FACE'S SESSION: the maintenance frame carries no face, so it serves none.
       if (sessionRequestId === undefined && opts.sessionVerbs?.has(inv.verb)) {
-        return fail(`"${inv.verb}" acts as a face, and rides a session of that face`, "face-row-rides-a-session");
+        return fail(`"${inv.verb}" acts as a face, and rides a session of that face`, "face-record-rides-a-session");
       }
       const requestId = inv.requestId ?? newRequestId();
       // H1′: DEFER DISPATCH, NOT SYNCHRONOUSLY. A vessel frozen between the caller's write and this
@@ -763,14 +780,14 @@ export function makeUdsSeat(opts: UdsChannelOptions): UdsSeat {
       setImmediate(() => setImmediate(() => { void (async () => {
         // A READ WHOSE CALLER LEFT DROPS FIRST, AND MARKS NOTHING. A read verb (`READ_VERBS`: it writes no document) under a
         // caller already gone has nothing to protect: no effect could land twice, so a later line under the same id simply
-        // reads. So the hang-up check leads this tick for a read, ahead of the peer reading, the lent set, the target and the
+        // reads. So the hang-up check leads this tick for a read, ahead of the peer reading, the lit set, the target and the
         // digest, and the drop marks nothing: a vessel answering slowly pays nothing for each reader whose budget ran out.
         // Every other verb keeps the drop below (`AskBook.abandon`): an act that could land answers `abandoned` to a retry.
         if (sessionRequestId === undefined && READ_VERBS.has(inv.verb) && (sock.destroyed || sock.readableEnded)) {
           log(`dropped a hung-up "${inv.verb}" read (request ${requestId}): its caller's socket ended before this vessel read it, so it never ran; the caller reads again under any id`);
           return;
         }
-        // THE AI SEAT ACTS INSIDE THE LENT SET, read off the seat kind its request line carries (`seat-hand`): a marked call
+        // THE AI SEAT ACTS INSIDE THE LIT SET, read off the seat kind its request line carries (`seat-hand`): a marked call
         // naming a face outside the set refuses by name before any dispatch; the operator's hand (no seat kind) names any open
         // face. The set reads async, so the check rides this deferred tick, and only where a seat names a face.
         // THE PEER BINDS THE SEAT (`uds-peer`): a line with no mark whose peer descends from a harness reads `seat` all the same.
@@ -796,12 +813,12 @@ export function makeUdsSeat(opts: UdsChannelOptions): UdsSeat {
         if (sessionRequestId === undefined && opts.unattendedIngest && (seat !== null || peer === "unknown")) inv.args = opts.unattendedIngest(inv.verb, inv.args) as Record<string, unknown>;
         const mount = mountOf();
         // NO SILENT STEWARD (`chore-face`): a one-shot chore designates its face (the face it names, or with none named the
-        // mount, as `face.resolve` answers a seat) and meets `actingFaceOf` on the lent set the seat wall reads, one read for
-        // both. The seat naming a lent face other than the mount refuses `chore-face-not-mounted`, naming both. The operator's own
+        // mount, as `face.resolve` answers a seat) and meets `actingFaceOf` on the lit set the seat wall reads, one read for
+        // both. The seat naming a lit face other than the mount refuses `chore-face-not-mounted`, naming both. The operator's own
         // hand naming another open face (a seed, an import) keeps its path and carries no mark.
         const oneShotChore = sessionRequestId === undefined && mount !== null && isChore(inv.verb) && (seat !== null || named === null || named === mount);
-        const lent = (seat !== null && named !== null) || oneShotChore ? await lentOf() : null;
-        const seatRefused = seat === null || named === null ? null : seatFaceRefusal({ seat, named, worn: opts.mountOrdinal?.() ?? null, lent });
+        const lit = (seat !== null && named !== null) || oneShotChore ? await litOf() : null;
+        const seatRefused = seat === null || named === null ? null : seatFaceRefusal({ seat, named, worn: opts.mountOrdinal?.() ?? null, lit });
         if (seatRefused !== null) return fail(seatRefused, seatRefusalClass(seatRefused));
         if (sessionRequestId === undefined) {
           // THE ONE-SHOT LINE PRESENTS THE WORN FACE ALONE: a line whose `requestedBy` names a lit sibling would present as that
@@ -817,14 +834,14 @@ export function makeUdsSeat(opts: UdsChannelOptions): UdsSeat {
           // ONE GATE PER ONE-SHOT, decided once: a visit admits on its target's actor (`gateFor`); otherwise a write (a chore, or a
           // chore-free write into the daemon layer such as realm-feed: `entersADrain`) admits as work on the face it acts as (the
           // face it names, or the mount), as a session's verb does on the face it wears, so no one-shot write enters that face's
-          // drain. ONLY A WRITE ENTERS A DRAIN: a read, or a row of the place, that visits no face keeps its path.
+          // drain. ONLY A WRITE ENTERS A DRAIN: a read, or an entry of the place, that visits no face keeps its path.
           const acts = named ?? mount;
           gate = mount !== null && visitTargetOf(mount, inv.verb, inv.args) !== null ? gateFor(mount, inv.verb, inv.args ?? {}) ?? undefined
             : acts !== null && entersADrain(inv.verb) ? workGate(acts) ?? undefined
             : undefined;
         }
         if (oneShotChore) {
-          const chore = choreAtDoor({ verb: inv.verb, face: named ?? mount!, mount, lent, hand: seat !== null ? "seat" : "cli", session: null, generation: null });
+          const chore = choreAtDoor({ verb: inv.verb, face: named ?? mount!, mount, lit, hand: seat !== null ? "seat" : "cli", session: null, generation: null });
           if (chore !== null && !chore.ok) return fail(chore.message, chore.refusal);
           if (chore?.ok) { choreMark = chore.mark; inv.chore = chore.mark; }
         }
@@ -835,10 +852,10 @@ export function makeUdsSeat(opts: UdsChannelOptions): UdsSeat {
         // THE FLOOR'S ONE-SHOT: a floor verb alone runs while the vessel stands refused; its answer waits in the answer
         // store's memory and rests nowhere.
         if (floorRefused && !floorVerbs.has(inv.verb)) return fail(floorRefused.message, floorRefused.refusal);
-        // A READ RIDES THE ANSWER RING AND LEAVES NO ROW (`ridesAnswerRing`: a READ verb, no effect key). A write leaves its
-        // verdict row (the act record), and its answer leaves only once that row stands (`awaitOutcome` `needsRow`).
+        // A READ RIDES THE ANSWER RING AND LEAVES NO ENTRY (`ridesAnswerRing`: a READ verb, no effect key). A write leaves its
+        // verdict entry (the act record), and its answer leaves only once that entry stands (`awaitOutcome` `needsEntry`).
         const read = ridesAnswerRing(inv.verb, inv.effectKey);
-        const needsRow = !read && floorRefused === null;
+        const needsEntry = !read && floorRefused === null;
         const waitFailed = (err: unknown): void => {
           fail(err instanceof Error ? err.message : String(err));
         };
@@ -859,13 +876,13 @@ export function makeUdsSeat(opts: UdsChannelOptions): UdsSeat {
         // verdict `runVerb` calls `placeVerb` unconditionally, and nothing after may un-dispatch it. A caller's own
         // later-expiring wait never reaches back here to cancel; it reads the receipt back by the same request id.
         if (floorRefused === null && !admit()) return;
-        const row = await rowFieldsOf(requestId);
-        // ONE TURN FROM HERE: the ring, the row read just above, and the book decide together, so an answer that lands
-        // during the row's read marks the book's entry landed only once the ring already holds it.
+        const entry = await entryFieldsOf(requestId);
+        // ONE TURN FROM HERE: the ring, the entry read just above, and the book decide together, so an answer that lands
+        // during the entry's read marks the book's entry landed only once the ring already holds it.
         // THE HELD ANSWER: the same id with the same input reads it back and places nothing (a visit's body withheld); the
         // same id with changed input refuses by name. An answer that names no digest compares against the input the book
         // kept for the ask, and reads back where the book kept none.
-        const held = heldFieldsOf(requestId) ?? row;
+        const held = heldFieldsOf(requestId) ?? entry;
         if (held !== null) {
           settled();
           const heldDigest = typeof held["input-digest"] === "string" ? held["input-digest"] : book.get(requestId)?.digest;
@@ -885,31 +902,31 @@ export function makeUdsSeat(opts: UdsChannelOptions): UdsSeat {
         if (verdict.verdict === "standing") {
           // THE SAME ID WHILE THE FIRST RUNS joins its wait, and never a second `placeVerb`. A RE-ASK READS BACK, never
           // the live answer: a visit's body stays withheld under a reused id.
-          const awaited = awaitOutcome(requestId, needsRow);
+          const awaited = awaitOutcome(requestId, needsEntry);
           releaseWhenSettled(awaited);
           awaited.then((outcome) => { respond(withheldVisit(outcome)); }, waitFailed);
           return;
         }
         // The work releases when the verb itself settles, never when this caller's wait gives up.
         const admittedAt = performance.now();
-        const running = runVerb(inv, requestId, needsRow);
+        const running = runVerb(inv, requestId, needsEntry);
         withdrawOnHangUp(running, inv, requestId);
         releaseWhenSettled(running);
         running.then((outcome) => {
           noteSlowCall(inv.verb, requestId, readAt, admittedAt);
           if (read) {
             // EVIDENCE BACKS THE DECLARATION: a read's change report comes back empty. One that names a document wrote
-            // after all, and the island landed its verdict row after the fact.
+            // after all, and the island landed its verdict entry after the fact.
             const wrote = touchesOf(null, outcome["touched"]);
-            if (wrote !== null) log(`read-verb-wrote: "${inv.verb}" (request ${requestId}) stands in the read set and its call changed ${Object.keys(wrote).length} document(s); its verdict row lands after the fact. Take "${inv.verb}" out of READ_VERBS (mesh call-touches) or end the write in its handler.`);
-          } else if (needsRow) {
-            // A WRITE'S VERDICT ROW STOOD BESIDE ITS ANSWER: the last settled wave a fall names.
+            if (wrote !== null) log(`read-verb-wrote: "${inv.verb}" (request ${requestId}) stands in the read set and its call changed ${Object.keys(wrote).length} document(s); its verdict entry lands after the fact. Take "${inv.verb}" out of READ_VERBS (mesh call-touches) or end the write in its handler.`);
+          } else if (needsEntry) {
+            // A WRITE'S VERDICT ENTRY STOOD BESIDE ITS ANSWER: the last settled wave a fall names.
             opts.engine?.settled([]);
           }
           respond(outcome);
         }, waitFailed);
       })().catch((error: unknown) => {
-        // A fault before the dispatch (the digest, or the row's read) dispatched nothing; the caller hears a fixed code
+        // A fault before the dispatch (the digest, or the entry's read) dispatched nothing; the caller hears a fixed code
         // under its own requestId, and the detail stays in this vessel's log.
         log(`invocation ${requestId} faulted before dispatch: ${error instanceof Error ? error.message : String(error)}`);
         settled();

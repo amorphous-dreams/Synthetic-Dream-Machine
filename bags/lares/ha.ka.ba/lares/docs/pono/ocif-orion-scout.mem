@@ -10,7 +10,7 @@ namespace         = "&#x2299;"
 pattern-integrity = true
 revised-on        = "2026-09-02"
 role              = "ocif-orion-scout — VERBATIM handoff of the tasked spirit Threadneedle: OCIF read at source and RUN, the measured round-trip loss, the absent conformance layer, and Orion Reed's technical models. Held as a collision surface."
-tags              = ["api/pono/meme"]
+tags              = ["lar:///ha.ka.ba/lares/api/pono/meme"]
 title             = "lar:///ha.ka.ba/lares/docs/pono/ocif-orion-scout"
 type              = "text/memetic-wikitext+tiddlywiki"
 uri-path          = "ha.ka.ba/lares/docs/pono/ocif-orion-scout"
@@ -385,7 +385,7 @@ Output, complete:
 | + `image/png` resource | 1 | 1 |
 | + **dangling** resource ref (`resource:"nope"`, no `resources` array) | **0** | **0** |
 
-`*` **That last row is the control that identifies the mechanism.** A dangling reference and an unsupported MIME type produce the *same* result, which tells us the drop is not keyed on MIME type at all — it is keyed on **"this node references a resource that yielded no tldraw asset."**
+`*` **That last line is the control that identifies the mechanism.** A dangling reference and an unsupported MIME type produce the *same* result, which tells us the drop is not keyed on MIME type at all — it is keyed on **"this node references a resource that yielded no tldraw asset."**
 
 ### 3e. The code path
 
@@ -1078,6 +1078,6 @@ The format itself is sufficient. §Extension Mechanism grants a URI-identified p
 
 <<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/dreamdom`>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;iLiUC-5qNgOjQ11NG-xIgX8DIl7kN2E9Azcor6jMGHg`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;V36hyoC0cl8yUoS8O6tZi5DZG2UfH67BUb1NMj_PxYQ`>>
 
 <<^ code=`&#x0004;` to=`?`>>

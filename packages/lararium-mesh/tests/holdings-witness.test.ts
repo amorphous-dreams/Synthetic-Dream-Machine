@@ -37,15 +37,15 @@ describe("★ held is not declared ★", () => {
     expect(f[0]?.correction).not.toMatch(/^lares /);
   });
 
-  test("an ordinary bag names the verb that DOES stand", () => {
+  test("an ordinary bag raises nothing — its checkout rehashes and its home pours, so held already stands", () => {
     const f = witnessHoldings(reading({ onDisk: new Map([[NOTES, ["a.mem"]]]) }));
-    expect(f[0]?.correction).toBe(`lares ingest source=<mirror>/a.mem to=${NOTES} apply=true`);
+    expect(f).toEqual([]);
   });
 
-  test("a path already declared raises nothing — agreement is silent", () => {
+  test("a crossroads path already declared raises nothing — agreement is silent", () => {
     const f = witnessHoldings(reading({
-      onDisk:   new Map([[NOTES, ["a.mem"]]]),
-      declared: new Map([[NOTES, [{ name: "a.mem", cid: "cid1" }]]]),
+      onDisk:   new Map([[CROSSROADS, ["a.mem"]]]),
+      declared: new Map([[CROSSROADS, [{ name: "a.mem", cid: "cid1" }]]]),
     }));
     expect(f).toEqual([]);
   });
@@ -61,6 +61,8 @@ describe("★ declared is not held ★", () => {
     expect(f).toHaveLength(1);
     expect(f[0]?.kind).toBe("dangling");
     expect(f[0]?.reading).toContain("no content store");
+    expect(f[0]?.correction).toMatch(/^withdraw the entry, or fetch its body by CID/);
+    expect(f[0]?.correction).not.toContain("ingest");
   });
 
   test("a declared entry whose bytes rest locally raises nothing", () => {
@@ -77,15 +79,19 @@ describe("the report a reader actually meets", () => {
   });
 
   test("every finding carries its reading and its correction, so no line needs a second lookup", () => {
-    const f = witnessHoldings(reading({ onDisk: new Map([[NOTES, ["a.mem"]]]) }));
+    const f = witnessHoldings(reading({ onDisk: new Map([[CROSSROADS, ["a.mem"]]]) }));
     const lines = holdingsWitnessLines(f).join("\n");
     expect(lines).toContain("a.mem");
-    expect(lines).toContain("→ lares ingest");
+    expect(lines).toContain("→ no verb stands");
   });
 
   test("order stays stable, so two runs differ only where the vessel did", () => {
-    const r = reading({ onDisk: new Map([[NOTES, ["b.mem", "a.mem"]], [CROSSROADS, ["z.txt"]]]) });
+    const r = reading({
+      onDisk:   new Map([[CROSSROADS, ["z.txt", "b.mem"]]]),
+      declared: new Map([[NOTES, [{ name: "y", cid: "gone" }]]]),
+      casHolds: (c) => c !== "gone",
+    });
     expect(witnessHoldings(r).map((f) => f.subject)).toEqual(witnessHoldings(r).map((f) => f.subject));
-    expect(witnessHoldings(r).map((f) => f.subject)).toEqual(["z.txt", "a.mem", "b.mem"]);
+    expect(witnessHoldings(r).map((f) => f.subject)).toEqual(["b.mem", "z.txt", "y"]);
   });
 });

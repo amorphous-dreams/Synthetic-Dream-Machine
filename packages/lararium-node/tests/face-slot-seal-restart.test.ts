@@ -37,7 +37,7 @@ const SECRET = "the-personal-layer-holds-the-heron-count";
 const SLOT: WikiSlotBags = { wikiBagId: wikiBagUri("lares"), workingBagId: wikiSlotUri("lares", "working"), draftBagId: wikiSlotUri("lares", "draft") };
 /** The mount's own personal layer: the boot's register set carries it (`wornFaceWikiBags`). */
 const MOUNT_PERSONAL = wikiSlotUri("lares", "personal");
-/** Another wiki's personal layer no catalog row announced: it joins the register set at the resolver's naming. */
+/** Another wiki's personal layer no catalog entry announced: it joins the register set at the resolver's naming. */
 const LATE_PERSONAL = wikiSlotUri("notes", "personal");
 const DAEMON_WORKING = wikiSlotUri("daemon", "working");
 /** The register set the boot hands the island: the mount slot with its personal layer, and the lit face's own (open-node-vessel). */
@@ -155,7 +155,7 @@ const read = async (repo: Repo, id: string): Promise<string> => {
 };
 
 describe("a face's personal layer reopens sealed after a restart, under the production standing", () => {
-  it("BOOT SET: the register set the boot hands carries the mount's own personal layer, and a personal layer no catalog row announced joins at its naming", () => {
+  it("BOOT SET: the register set the boot hands carries the mount's own personal layer, and a personal layer no catalog entry announced joins at its naming", () => {
     expect(BOOT_REGISTERED()).toContain(MOUNT_PERSONAL);
     expect(BOOT_REGISTERED()).toContain(DAEMON_WORKING);
     expect(BOOT_REGISTERED()).not.toContain(LATE_PERSONAL);

@@ -30,7 +30,7 @@ import { seatScratchCustody, type ScratchCustody } from "./support/scratch-custo
 import { sealRite, type SealRite } from "./seal-rite-fixture.js";
 
 // The room each test and hook takes, stated where the file loads: a founding derives a key and every seat seals a
-// row, so a case here runs for seconds. A timeout stated inside a hook reaches no case the runner already collected.
+// entry, so a case here runs for seconds. A timeout stated inside a hook reaches no case the runner already collected.
 vi.setConfig({ testTimeout: 60_000, hookTimeout: 60_000 });
 
 const KAHU = ["Kahu Alpha", "Kahu Beta", "Kahu Gamma"];
@@ -56,7 +56,7 @@ describe("lares nexus seal grow — the crossing record ceremony", () => {
     rmSync(root, { recursive: true, force: true });
   });
   // The seat reads the persona roster under the vessel key, so each test stands on a founded custody.
-  // A founding derives a key from its route and every seat seals a row, so a test here takes seconds under a
+  // A founding derives a key from its route and every seat seals an entry, so a test here takes seconds under a
   // loaded suite: the room below belongs to that work, and no assertion reads a clock.
   let custody: ScratchCustody;
   beforeEach(async () => { vi.setConfig({ testTimeout: 60_000, hookTimeout: 60_000 }); custody = await seatScratchCustody(); });
@@ -83,11 +83,10 @@ describe("lares nexus seal grow — the crossing record ceremony", () => {
 
   test("★ THE CROSSING WALKS — open before the rotate, bind after, sign both quorums, witness, seal ★", async () => {
     // Three found; the fourth chair (the arriving operator) pre-commits into the successor set.
-    const founders = await stand(KAHU);
+    await stand(KAHU);
     expect((await rite.seat()).code).toBe(0);
     // Arm the succession: the four-key set, pre-committed an epoch ahead.
-    const rt3 = await generateOrLoadPersonaGroupRoot(3);
-    const fourKeys = [...founders, rt3.verifyingKey];
+    await generateOrLoadPersonaGroupRoot(3);
     expect((await rite.rotate({ face: "0" })).code).toBe(0);
     const fromHead = sealLineageHead(readNexusDoc(larSealHome()))!;
 
@@ -126,7 +125,7 @@ describe("lares nexus seal grow — the crossing record ceremony", () => {
   });
 
   test("★ AN UNSIGNED CROSSING REFUSES TO SEAL — and writes nothing ★", async () => {
-    const founders = await stand(KAHU);
+    await stand(KAHU);
     await rite.seat();
     await rite.rotate({ face: "0" });
     expect((await cmdNexus(args(["seal", "grow", "open"])))).toBe(0);

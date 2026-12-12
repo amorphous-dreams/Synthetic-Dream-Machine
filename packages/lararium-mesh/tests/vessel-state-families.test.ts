@@ -1,5 +1,5 @@
 /**
- * vessel-state-families — the lease slots, the device daemon pointers and the share rows rest in the vessel's fixed-title state
+ * vessel-state-families — the lease slots, the device daemon pointers and the share entries rest in the vessel's fixed-title state
  * (its secret home), never in a control document: each title family roots under the secret home's bag, a face's daemon canon
  * stood over the state survives the document's reload and reopens to the same name, and the device table and the vessel-only
  * deny set read their names off the state.

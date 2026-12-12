@@ -8,7 +8,7 @@ cacheable = true
 hydrate   = true
 namespace = "&#x2299;"
 role      = "swarm-harvest INDEX — the three largest messages from each of 55 research spirits across four waves, held verbatim in their own carriers. Names come from each spirit OWN opening heading, never from a summary of it. The fence law that makes it safe, the reason a lane with no independent name still earns a carrier, and the roll of what stands."
-tags      = ["api/pono/meme"]
+tags      = ["lar:///ha.ka.ba/lares/api/pono/meme"]
 title     = "lar:///ha.ka.ba/lares/docs/pono/swarm-harvest"
 type      = "text/memetic-wikitext+tiddlywiki"
 uri-path  = "ha.ka.ba/lares/docs/pono/swarm-harvest"
@@ -101,6 +101,6 @@ Four research waves went out and ran three levels deep. ''55 spirits wrote somet
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;7QnujHA5E9S5Cz6iwwZuadJAS2XLN8dIx43SBTJ7kak`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;19Eao8lZq0oI7mBCyOw73owXMIdRPTTAmpz9v7unmfk`>>
 
 <<^ code=`&#x0004;` to=`?`>>

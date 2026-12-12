@@ -20,10 +20,10 @@ export function seatHarnessRoutes(node) {
 // A `lares` CLI process alone: a daemon a suite stands seats no route here, so its own refusals stay what the product's are.
 // The CLI runs as its built entry or its committed shim (`bin/lares.mjs`, the image's own entrypoint).
 const cli = /lares-cli[\\/](?:dist[\\/]src[\\/]bin[\\/]lares\.js|bin[\\/]lares\.mjs)$/.test(process.argv[1] ?? "");
-// The root a CLI reads: its `--root` flag (`--root /x` or `--root=/x`, as the CLI reads it), else LAR_ROOT.
-const rootFlag = (() => { const a = process.argv; const i = a.findIndex((x) => x === "--root" || x.startsWith("--root=")); return i < 0 ? undefined : a[i].startsWith("--root=") ? a[i].slice(7) : a[i + 1]; })();
+// The root a CLI reads: its `root=<dir>` param, as the CLI reads it, else LAR_ROOT.
+const rootFlag = process.argv.find((x) => x.startsWith("root="))?.slice(5);
 const root = rootFlag ?? process.env.LAR_ROOT;
-const storageOverride = process.argv.some((x) => x === "--storage" || x.startsWith("--storage="));
+const storageOverride = process.argv.some((x) => x.startsWith("storage="));
 // Importing this module explicitly seats the harness. Container callers gate that import in test-container-route.sh
 // and their test-only compose; non-container e2e harnesses also stage roots without the container signal.
 if (cli && !storageOverride && root && existsSync(join(root, ".lar-test-scratch"))) {
@@ -33,9 +33,8 @@ if (cli && !storageOverride && root && existsSync(join(root, ".lar-test-scratch"
 
 /**
  * Seat the published test route as the founding's own two seams, on the CLI's found module (the binary imports the same file, so
- * it finds them seated): the route a founding binds at birth, so a staged root needs no custody seeded before its founding (a
- * LAR_ROOT host house refuses to finish a founding over a sealed tree, by ruling), and the route a stopped founding resumes by
- * inside the vessel's image (`LARES_IN_CONTAINER`), where a seeded tree stands and no terminal answers.
+ * it finds them seated): the route a founding binds at birth, so a staged root needs no custody seeded before its founding, and
+ * the route a standing tree opens by (a place's lift, a stopped founding's resume, a late face), where no terminal answers.
  */
 export function seatFoundingRoutes(found) {
   found.setFoundingRoute(async () => [{ t: 1, pins: [{ kind: "passphrase", passphrase: "test-founding-passphrase" }] }]);

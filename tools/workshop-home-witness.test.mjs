@@ -64,7 +64,7 @@ await test("a carrier whose meta title drifts from its address reads red", () =>
   assert.match(run.stdout, /TITLE    wikis\/workshop\/.*\/a\.mem/);
 });
 
-await test("a carrier on disk the manifest never names, and a manifest row with no carrier, each read red", () => {
+await test("a carrier on disk the manifest never names, and a manifest record with no carrier, each read red", () => {
   const extra = sweep({ ...good(), [`${HOME}/c.mem`]: carrier(`lar:///${SHELF}/c`) });
   assert.equal(extra.status, 1, extra.stdout + extra.stderr);
   assert.match(extra.stdout, /UNLISTED .*c\.mem/);

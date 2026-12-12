@@ -1,25 +1,25 @@
 /**
  * sealed-map-before-bytes — a document named for a sealed bag before its first byte maps as the bag map would map it.
  *
- * A vessel's bag map names a document sealed by the names its bag's document carries (a catalog row, a mounted layer, a slot
+ * A vessel's bag map names a document sealed by the names its bag's document carries (a catalog record, a mounted layer, a slot
  * announcement). A document whose bytes arrive before any of those names it (a sibling's draft, synced ahead of its
  * announcement) read as unmapped, and its bytes rested clear. The caller that knows the bag names the document for it first
- * (`nameDocument`): the bag map answers the row a document of that bag takes by the bag alone (`bagRow`), by the same law its
- * `bagOf` reads, and the store maps the named document by that row.
+ * (`nameDocument`): the bag map answers the record a document of that bag takes by the bag alone (`bagRecord`), by the same law its
+ * `bagOf` reads, and the store maps the named document by that record.
  *
- *   M1  under a lit face, a bag the face wears takes the face's row; a house canon bag and a bag the face does not wear take
- *       none. At the floor, a face-half catalog row takes `face: null`; a public row takes none.
+ *   M1  under a lit face, a bag the face wears takes the face's record; a house canon bag and a bag the face does not wear take
+ *       none. At the floor, a face-half catalog record takes `face: null`; a public record takes none.
  *   M2  a document named for a sealed bag at the floor: its save waits in memory and lands no byte at rest; once the face
  *       lights it maps under that face. A document named for a clear bag names nothing and saves clear (control).
- *   M3  the clear-name roster reads the same registry: a document a known bag carries (a public catalog row, a house canon bag)
+ *   M3  the clear-name roster reads the same registry: a document a known bag carries (a public catalog record, a house canon bag)
  *       reads named and saves clear; a document no bag carries reads unknown, and its save waits in memory (`save-unnamed`)
  *       until a bag names it, then lands clear.
  *   M5  the saves held unnamed stay bounded: past the bound a further unnamed save refuses by name (`unnamed-bound`).
  *   M6  an unmapped load reads back an unnamed save alone, never a sealed-class save that waits unmapped.
- *   M7  an unnamed row reads `contentFree` only where its held saves are sync states alone (peers' heads, no change); any
- *       held content save, a peer's push among them, keeps it owed. Each row names its bytes and its age in saves the store
+ *   M7  an unnamed record reads `contentFree` only where its held saves are sync states alone (peers' heads, no change); any
+ *       held content save, a peer's push among them, keeps it owed. Each record names its bytes and its age in saves the store
  *       took since its first held save, and the age leaves with its last save.
- *   M4  a catalog row alone names a held document at once: the catalog's own change moves the map (`watchCatalogNames`), so
+ *   M4  a catalog record alone names a held document at once: the catalog's own change moves the map (`watchCatalogNames`), so
  *       the held save lands clear with no other event.
  */
 import { describe, expect, test } from "vitest";
@@ -51,7 +51,7 @@ function fixture(docs: Record<string, string[]> = {}) {
     async loadRange(prefix): Promise<Chunk[]> { return [...bytes].filter(([k]) => under(k, prefix)).map(([k, data]) => ({ key: k.split("\0"), data })); },
     async removeRange(prefix) { for (const k of [...bytes.keys()]) if (under(k, prefix)) bytes.delete(k); },
   };
-  // The catalog as the floor reads it: one face-half row and one public row, neither naming the documents below.
+  // The catalog as the floor reads it: one face-half record and one public record, neither naming the documents below.
   const catalog: LarDoc = { tiddlers: {
     [SEALED_BAG]: storedLarRecord(SEALED_BAG, { text: "automerge:another-document" }, "test"),
     [PUBLIC_BAG]: storedLarRecord(PUBLIC_BAG, { text: "automerge:another-public-document", "cap-tier": "public" }, "test"),
@@ -60,20 +60,20 @@ function fixture(docs: Record<string, string[]> = {}) {
   let bags: string[] = [];
   const map = sealedBagMap({ face: () => face, bags: () => bags, catalog: () => catalog, docsOf: (bagId) => docs[bagId] ?? [] });
   const refuse = async () => ({ refusal: "signer-unavailable" }) as never;
-  const rest = composeSealedRest({ inner, bagOf: map.bagOf, bagRow: map.bagRow, namesClear: map.names, sessionFace: () => face, door: { seal: refuse, open: refuse }, flushRepo: async () => {} });
+  const rest = composeSealedRest({ inner, bagOf: map.bagOf, bagRecord: map.bagRecord, namesClear: map.names, sessionFace: () => face, door: { seal: refuse, open: refuse }, flushRepo: async () => {} });
   return { map, rest, bytes, light() { face = "face:one"; bags = [SEALED_BAG, ...houseCanonBagsSeated()]; rest.store.mapMoved(); } };
 }
 
 describe("a document named for a sealed bag before its first byte maps as the bag map would map it", () => {
-  test("M1 — the bag map's row by the bag alone follows its own law, at the floor and under a lit face", () => {
+  test("M1 — the bag map's record by the bag alone follows its own law, at the floor and under a lit face", () => {
     const f = fixture();
-    expect(f.map.bagRow(SEALED_BAG)).toEqual({ bagId: SEALED_BAG, face: null });
-    expect(f.map.bagRow(PUBLIC_BAG)).toBeNull();
-    expect(f.map.bagRow(UNWORN_BAG)).toBeNull();
+    expect(f.map.bagRecord(SEALED_BAG)).toEqual({ bagId: SEALED_BAG, face: null });
+    expect(f.map.bagRecord(PUBLIC_BAG)).toBeNull();
+    expect(f.map.bagRecord(UNWORN_BAG)).toBeNull();
     f.light();
-    expect(f.map.bagRow(SEALED_BAG)).toEqual({ bagId: SEALED_BAG, face: "face:one" });
-    for (const canon of houseCanonBagsSeated()) expect(f.map.bagRow(canon)).toBeNull();
-    expect(f.map.bagRow(UNWORN_BAG)).toBeNull();
+    expect(f.map.bagRecord(SEALED_BAG)).toEqual({ bagId: SEALED_BAG, face: "face:one" });
+    for (const canon of houseCanonBagsSeated()) expect(f.map.bagRecord(canon)).toBeNull();
+    expect(f.map.bagRecord(UNWORN_BAG)).toBeNull();
   });
 
   test("M2 — a named sealed document's save waits in memory and rests nothing, then maps under the face once it lights; a clear bag's document saves clear", async () => {
@@ -123,7 +123,7 @@ describe("a document named for a sealed bag before its first byte maps as the ba
     expect(f.rest.store.held()).toEqual([]);
   });
 
-  test("M4 — a catalog row alone names a held document at once: the catalog's change moves the map, and the held save lands clear", async () => {
+  test("M4 — a catalog record alone names a held document at once: the catalog's change moves the map, and the held save lands clear", async () => {
     const bytes = new Map<string, Uint8Array>();
     const inner: StorageAdapterInterface = {
       async load(k) { return bytes.get(join(k)); },
@@ -139,13 +139,13 @@ describe("a document named for a sealed bag before its first byte maps as the ba
       docsOf: (bagId) => [documentIdOfUrl(tiddlerText(catalog.doc()?.tiddlers?.[bagId]))],
     });
     const refuse = async () => ({ refusal: "signer-unavailable" }) as never;
-    const rest = composeSealedRest({ inner, bagOf: map.bagOf, bagRow: map.bagRow, namesClear: map.names, sessionFace: () => null, door: { seal: refuse, open: refuse }, flushRepo: async () => {} });
+    const rest = composeSealedRest({ inner, bagOf: map.bagOf, bagRecord: map.bagRecord, namesClear: map.names, sessionFace: () => null, door: { seal: refuse, open: refuse }, flushRepo: async () => {} });
     const unwatch = watchCatalogNames(catalog, () => rest.store.mapMoved());
     try {
-      const HELD = "named-by-a-row-alone";
-      await rest.store.save([HELD, "incremental", "first"], A.save(A.from({ note: "a-row-names-me" })));
+      const HELD = "named-by-a-record-alone";
+      await rest.store.save([HELD, "incremental", "first"], A.save(A.from({ note: "a-record-names-me" })));
       expect(rest.store.held().map((h) => h.refusal)).toEqual(["save-unnamed"]);
-      // A PUBLIC ROW NAMES IT: no `mapMoved`, no reseal; the catalog's own change carries the release.
+      // A PUBLIC RECORD NAMES IT: no `mapMoved`, no reseal; the catalog's own change carries the release.
       catalog.change((doc) => { (doc.tiddlers as Record<string, unknown>)[PUBLIC_BAG] = storedLarRecord(PUBLIC_BAG, { text: `automerge:${HELD}`, "cap-tier": "public" }, "test"); });
       const end = Date.now() + 5_000;
       while (!bytes.has(join([HELD, "incremental", "first"])) && Date.now() < end) await new Promise((r) => setTimeout(r, 10));
@@ -187,7 +187,7 @@ describe("a document named for a sealed bag before its first byte maps as the ba
     await store.save(["sealed-then-dropped", "incremental", "b"], A.save(A.from({ note: SECRET })));
     expect(store.heldRefusalOf("sealed-then-dropped")).toBe("save-unmapped");
     expect(await store.load(["sealed-then-dropped", "incremental", "b"])).toBeUndefined();
-    // receipt-roads-hold-alike row 5: the RANGE read keeps the same law, so a sealed-class save waiting unmapped never rides a
+    // receipt-roads-hold-alike line 5: the RANGE read keeps the same law, so a sealed-class save waiting unmapped never rides a
     // loadRange back as if it were clear (it did: the waiting walk pushed every entry under the prefix).
     expect((await store.loadRange(["sealed-then-dropped"])).filter((c) => c.key[2] === "b")).toEqual([]);
     // AN UNNAMED SAVE reads back from memory.
@@ -196,7 +196,7 @@ describe("a document named for a sealed bag before its first byte maps as the ba
     expect((await store.loadRange(["an-unnamed-push"])).map((c) => c.data)).toEqual([Uint8Array.of(7)]);
   });
 
-  test("M7 RED — an unnamed row reads content-free only where its sync states alone wait; any held content save, a peer's push among them, keeps it owed; its age leaves with its last save", async () => {
+  test("M7 RED — an unnamed record reads content-free only where its sync states alone wait; any held content save, a peer's push among them, keeps it owed; its age leaves with its last save", async () => {
     const f = fixture();
     // A PEER'S CONTENT PUSH: a replica of another actor wrote it, and it still counts as owed (no island keeps a store).
     const PUSH = "a-peers-content-push";
@@ -204,13 +204,13 @@ describe("a document named for a sealed bag before its first byte maps as the ba
     await f.rest.store.save([PUSH, "snapshot", "a"], pushed);
     expect(f.rest.store.held().find((h) => h.documentId === PUSH)).toEqual({ documentId: PUSH, refusal: "save-unnamed", saves: 1, bagId: null, bytes: pushed.byteLength, contentFree: false, heldAcross: 0 });
 
-    // A SYNC STATE ALONE: peers' heads, no change and no checkpoint, so the row reads content-free.
+    // A SYNC STATE ALONE: peers' heads, no change and no checkpoint, so the record reads content-free.
     const HEADS_ONLY = "a-push-whose-sync-state-alone-waits";
     await f.rest.store.save([HEADS_ONLY, "sync-state", "a-peer-storage-id"], Uint8Array.of(0x43, 0x00));
     await f.rest.store.save([HEADS_ONLY, "sync-state", "another-peer-storage-id"], Uint8Array.of(0x43, 0x00));
     expect(f.rest.store.held().find((h) => h.documentId === HEADS_ONLY)).toEqual({ documentId: HEADS_ONLY, refusal: "save-unnamed", saves: 2, bagId: null, bytes: 4, contentFree: true, heldAcross: 1 });
 
-    // A CONTENT SAVE BESIDE ITS SYNC STATE turns the row owed.
+    // A CONTENT SAVE BESIDE ITS SYNC STATE turns the record owed.
     await f.rest.store.save([HEADS_ONLY, "incremental", "b"], A.save(A.from({ note: "content-arrives" })));
     expect(f.rest.store.held().find((h) => h.documentId === HEADS_ONLY)).toMatchObject({ saves: 3, contentFree: false, heldAcross: 2 });
 

@@ -1,9 +1,9 @@
 /**
- * A BURNED ROW STAYS BURNED ACROSS A RE-POUR. The working layer's projection exports a burned row (a kāpae
- * raised over it) and a live row; the export pours into a FRESH root whose canon still holds the burned
- * title. The shadow file raises the kāpae there, so the canon copy stays shadowed, and the live row stands.
+ * A BURNED ENTRY STAYS BURNED ACROSS A RE-POUR. The working layer's projection exports a burned entry (a kāpae
+ * raised over it) and a live entry; the export pours into a FRESH root whose canon still holds the burned
+ * title. The shadow file raises the kāpae there, so the canon copy stays shadowed, and the live entry stands.
  * The control pours the same export with its shadow withheld (the measured gap before this lane): the canon
- * copy falls through and the burned row comes back, so the proof reads a resurrection where one happens.
+ * copy falls through and the burned entry comes back, so the proof reads a resurrection where one happens.
  */
 import { afterEach, expect, test } from "vitest";
 import { existsSync, mkdtempSync, rmSync } from "node:fs";
@@ -30,7 +30,7 @@ const framed = (uri: string, prose: string): string =>
 const roots: string[] = [];
 afterEach(() => { for (const r of roots.splice(0)) rmSync(r, { recursive: true, force: true }); });
 
-/** The first root: a working layer projects both rows, then burns one. Answers the mirror the export stands in. */
+/** The first root: a working layer projects both entries, then burns one. Answers the mirror the export stands in. */
 async function exportFromFirstRoot(): Promise<{ root: string; mirrorRoot: string }> {
   const root = mkdtempSync(join(tmpdir(), "kapae-repour-a-"));
   roots.push(root);
@@ -67,7 +67,7 @@ async function pourIntoFreshRoot(exported: { root: string; mirrorRoot: string },
   const shadows = withShadows ? scan.shadows ?? [] : [];
   const args: Record<string, unknown> = {
     "source-uri": `file://${exported.mirrorRoot}`, "to-bag": bag, "change-id": "chg-repour",
-    carriers: candidatesOf(scan.rows).map((r) => ({ uri: r.uri, file: r.file, text: r.text, diskHash: r.diskHash, syncedHash: r.syncedHash, ext: r.ext })),
+    carriers: candidatesOf(scan.entries).map((r) => ({ uri: r.uri, file: r.file, text: r.text, diskHash: r.diskHash, syncedHash: r.syncedHash, ext: r.ext })),
     ...(shadows.length > 0 ? { kapae: shadows } : {}),
   };
   const invocation: Verb = {
@@ -83,7 +83,7 @@ async function pourIntoFreshRoot(exported: { root: string; mirrorRoot: string },
   return composite;
 }
 
-test("a burned row re-poured into a fresh root stays shadowed over its canon copy; the live row stands", async () => {
+test("a burned entry re-poured into a fresh root stays shadowed over its canon copy; the live entry stands", async () => {
   const exported = await exportFromFirstRoot();
   const stem = join(exported.mirrorRoot, "ha.ka.ba/t/repour/burned");
   expect(existsSync(stem + ".mem")).toBe(false);

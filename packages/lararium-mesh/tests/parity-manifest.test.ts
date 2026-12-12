@@ -32,12 +32,12 @@ type ParityStatus =
   | "ts-concept-witness";  // TS-only by ruling — frozen as concept-witness/oracle, no py twin planned
 
 interface ParityEntry {
-  /** the mesh src module (basename, .ts) this row censuses. */
+  /** the mesh src module (basename, .ts) this entry censuses. */
   readonly ts: string;
   /** the py twin (basename under lararium-sensorium/scripts), or null where none is planned. */
   readonly py: string | null;
   readonly status: ParityStatus;
-  /** fixture paths relative to THIS tests dir (witnessed rows) — each must exist + parse. */
+  /** fixture paths relative to THIS tests dir (witnessed entries) — each must exist + parse. */
   readonly fixtures: readonly string[];
   /** the one-line honesty note — what binds the pair, or where the debt lives. */
   readonly note: string;
@@ -148,12 +148,12 @@ const MANIFEST: readonly ParityEntry[] = [
   {
     ts: "signed-innovation.ts", py: "predictive_coding.py", status: "witnessed",
     fixtures: ["../../lararium-sensorium/scripts/fixtures/whiten-parity.json"],
-    note: "the WHITENING cap — a preprocessing transform, NOT a coupling estimator (the two cap-stacks were conflated under one hold; separated here). Reduces each child to its signed EWMA innovation ε = actual − predicted, the correct TE prewhitening (Behrendt 2022: raw TE fails on self-predictable targets). Composes sensorium-pc; the py twin EXPOSES the same signed residual predictive_coding already computes (predictive_coding.signed_innovation / whiten_children, there squared into surprise), bound TS→py by whiten-parity.json (scripts/whiten_parity.ts generates; test_predictive_coding_whiten.py consumes). It gates the whiten-or-not CHOICE, not the coupling: Surface-A = whitened coupling (whiten→couple), Surface-B = raw coupling. Surface-A's R pre-step now STANDS — coupling.R takes a `whiten:true` request that reduces each signal to its signed EWMA innovation (byte-identical predict-before-update kernel) before calc_ete, witnessed deflating a spurious edge two independent random walks inflate under RAW TE; Surface-B rides mesh-coupling ↔ coupling.R already. The whitened-coupling RESULT fixture (whitened coupleMesh ↔ coupling.R whiten:true) rides the coupling rows' owed diff. The two surfaces compose — whitened-minus-raw reads how much apparent coupling is self-inertia (a force-multiplier comparator, a future cap).",
+    note: "the WHITENING cap — a preprocessing transform, NOT a coupling estimator (the two cap-stacks were conflated under one hold; separated here). Reduces each child to its signed EWMA innovation ε = actual − predicted, the correct TE prewhitening (Behrendt 2022: raw TE fails on self-predictable targets). Composes sensorium-pc; the py twin EXPOSES the same signed residual predictive_coding already computes (predictive_coding.signed_innovation / whiten_children, there squared into surprise), bound TS→py by whiten-parity.json (scripts/whiten_parity.ts generates; test_predictive_coding_whiten.py consumes). It gates the whiten-or-not CHOICE, not the coupling: Surface-A = whitened coupling (whiten→couple), Surface-B = raw coupling. Surface-A's R pre-step now STANDS — coupling.R takes a `whiten:true` request that reduces each signal to its signed EWMA innovation (byte-identical predict-before-update kernel) before calc_ete, witnessed deflating a spurious edge two independent random walks inflate under RAW TE; Surface-B rides mesh-coupling ↔ coupling.R already. The whitened-coupling RESULT fixture (whitened coupleMesh ↔ coupling.R whiten:true) rides the coupling entries' owed diff. The two surfaces compose — whitened-minus-raw reads how much apparent coupling is self-inertia (a force-multiplier comparator, a future cap).",
   },
   {
     ts: "mesh-couple.ts", py: null, status: "ts-concept-witness",
     fixtures: [],
-    note: "the coupling CAPSTONE — ONE call composing the locked coupling floors in order (signed-innovation whiten → mesh-coupling-mv couple → cmi-significance gate → the MeshCoupling verdict), consumed by windowed-coupling + the node-side reader. Composition, not numerics (like spectral-keel-cap): each composed floor carries its own parity, and the RUN diffs the coupling RESULT (coupleMesh ↔ coupling.R via the mismatch comparator), so no standalone py twin is planned. (The whiten pre-step rides its own row — signed-innovation.ts, owed-py-twin: two cap-stacks, separated. Surface-A/whitened parity there also names the R-pipeline whitening debt.)",
+    note: "the coupling CAPSTONE — ONE call composing the locked coupling floors in order (signed-innovation whiten → mesh-coupling-mv couple → cmi-significance gate → the MeshCoupling verdict), consumed by windowed-coupling + the node-side reader. Composition, not numerics (like spectral-keel-cap): each composed floor carries its own parity, and the RUN diffs the coupling RESULT (coupleMesh ↔ coupling.R via the mismatch comparator), so no standalone py twin is planned. (The whiten pre-step rides its own entry — signed-innovation.ts, owed-py-twin: two cap-stacks, separated. Surface-A/whitened parity there also names the R-pipeline whitening debt.)",
   },
   {
     ts: "self-coupling.ts", py: null, status: "ts-concept-witness",
@@ -223,7 +223,7 @@ const MANIFEST: readonly ParityEntry[] = [
   {
     ts: "clock-recovery.ts", py: "ffz_clock.py", status: "witnessed",
     fixtures: ["../../lararium-sensorium/scripts/fixtures/clock-recovery-parity.json"],
-    note: "ffz_clock.py ports src/clock-recovery.ts (recover_clock); bound by the same TS-generated fixture the ffz-clock row names (test_ffz_clock.py consumes).",
+    note: "ffz_clock.py ports src/clock-recovery.ts (recover_clock); bound by the same TS-generated fixture the ffz-clock entry names (test_ffz_clock.py consumes).",
   },
   {
     ts: "numerics.ts", py: null, status: "ts-concept-witness",

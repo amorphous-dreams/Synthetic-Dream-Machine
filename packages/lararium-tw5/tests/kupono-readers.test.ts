@@ -1,6 +1,6 @@
 // vm-grammar-boundary: exempt — reads the ahu scanner's own opener regexes as reader-shape vectors (the slot names itself), never as a grammar surface
 /**
- * THE KUPONO READERS — the tw5 readers read the cut grammar (Train Q, row Q4).
+ * THE KUPONO READERS — the tw5 readers read the cut grammar (Train Q, entry Q4).
  *
  * Every value names itself and rides a backtick run (``key=`value` ``, ```` key=```v``` ```` where the
  * value holds a tick); the bearing pair `from=` / `to=` carries a relation and no arrow stands between

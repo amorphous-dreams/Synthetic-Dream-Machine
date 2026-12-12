@@ -7,7 +7,7 @@
 cacheable     = true
 role          = "invariant law: the GATE-NATIVE pull a carriage is handed (`carriageCap` `pullFlow`) — one dial per (peer, Nexus) on the floor tier, at the floor pin the reader's own pair index holds for that peer at that Nexus, presenting what this vessel stands as there, verified against the publisher key the carried dial names. The pin never comes off the wire or the dial entry. A peer this vessel holds no pin for is not dialed at all; a Nexus it can present nothing at is skipped by name. This is the proven gate-native caller that flips carriage peering open (the shut-routes house ruling, stable-founding-road #/rulings)."
 source-file   = "packages/lararium-mesh/src/carriage-pull.ts"
-source-sha256 = "sha256:d1b87ba14703b82385316dd2640e6d01c1321ed16bc19f1b4ea1446314e66519"
+source-sha256 = "sha256:14ca5fcd34bb74068aad8989cc382726e116a16a7990803a6f2cf45c625e1109"
 title         = "lar:///ha.ka.ba/lararium/mesh/carriage-pull"
 type          = "text/memetic-wikitext+tiddlywiki"
 uri-path      = "ha.ka.ba/lararium/mesh/carriage-pull"
@@ -50,7 +50,17 @@ skipped by name (`presentation-absent`), never dialed bare. Nothing is composed 
 !! Feed or fade
 
 The first verified pull wins (`pullAndVerifyFlow`, the flow pointer bound to the publisher's key); every Nexus
-is tried at most once per pull; nothing throws. The last refusal names itself when none answered.
+gets tried at most once per pull; nothing throws. The last refusal names itself when none answered.
+
+A verified channel stays subscribed to signed `carriage/heads` announcements. A changed public snapshot CID
+queues one pull; duplicate CIDs queue nothing, and a change during a pull owes one further drain. The herm
+announces only after publishing its pointer and bytes together. A pull verifies both the publisher signature
+and content address again. Disposal closes the subscriptions. Channel establishment compares current content;
+quiet time makes no pull, and `pullOnce` carries the person's explicit act.
+
+A carry taken on a running vessel files a pin that no open channel announces: the first pull found no pin and opened
+no channel. So the vessel's membership refold (`moved`, the same event that stands a floor gate on that carry) owes
+the carriage one pull too, and a relay joined after boot carries what its upstream serves.
 
 <<~/ahu>>
 
@@ -66,6 +76,6 @@ is tried at most once per pull; nothing throws. The last refusal names itself wh
 <<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/place-floor-pin`>>
 <<~ loulou uri=`lar:///ha.ka.ba/lararium/node/herm-carriage`>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;0pIB0cZ491ZkNIgBwDPnvmXO7s2HoR5IQIhX4mPyMzk`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;MDKwTgXuGEKwkY2XvTyzJvglCkdFYsQLcdCqTPGtdig`>>
 
 <<^ code=`&#x0004;` to=`?`>>

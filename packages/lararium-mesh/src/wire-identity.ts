@@ -15,7 +15,7 @@
  *     readings could present one id and rest another. Here a scope's id reads or mints once for a composition, and every
  *     later reading answers those bytes.
  *   · A FACE'S SYNC STATE RESTS UNDER THAT FACE. A composition reads back only the sync state its own scope rested.
- *   · A FRESH PEER ID FOR EACH COMPOSITION. A MOUNT switch (`vault unlock --face N`) tears the composition down and stands
+ *   · A FRESH PEER ID FOR EACH COMPOSITION. A MOUNT switch (`lares wear N`) tears the composition down and stands
  *     a fresh one; each mints its peer id from fresh randomness here, by this module's own hand, never by an engine
  *     default. A SESSION switch (`session:switch`) and a sibling's light recompose nothing, so the composition's own
  *     ids stay inside the house: no seated wire leg presents them.
@@ -207,7 +207,7 @@ function restedOnce(store: StorageAdapterInterface): RestedOnce {
 
 /**
  * `store`, read and written under one wire scope. The store id's key and each sync state's key carry the scope; every
- * other key passes as written. A range read answers this scope's rows under the engine's own keys and passes over
+ * other key passes as written. A range read answers this scope's records under the engine's own keys and passes over
  * every other scope's.
  */
 function wireScopedStore(store: StorageAdapterInterface, face: WornFace, rested: RestedOnce): StorageAdapterInterface {
@@ -246,7 +246,7 @@ function wireScopedStore(store: StorageAdapterInterface, face: WornFace, rested:
     async save(key, data) { if (!namesStoreId(key)) await store.save(scoped(key) ? inward(key, await scope) : key, data); },
     async remove(key) { await store.remove(scoped(key) ? inward(key, await scope) : key); },
     async loadRange(prefix): Promise<Chunk[]> {
-      // A range that names sync state reads this scope's rows; any other range reads documents, and passes over every
+      // A range that names sync state reads this scope's records; any other range reads documents, and passes over every
       // scope's store id and sync state (the engine reads neither through a document's range).
       if (prefix.length >= 2 && prefix[1] === SYNC_STATE) {
         const s = await scope;

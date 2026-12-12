@@ -7,7 +7,7 @@
 cacheable = true
 namespace = "&#x2299;"
 role      = "tombstone-as-shadow pattern integrity — a raised kāpae shadows lower layers (resurrection-prevention), toggleable, distinct from absent (the fall-through retract)"
-tags      = ["api/pono/meme"]
+tags      = ["lar:///ha.ka.ba/lares/api/pono/meme"]
 title     = "lar:///ha.ka.ba/lares/api/pono/kapae"
 type      = "text/memetic-wikitext+tiddlywiki"
 uri-path  = "ha.ka.ba/lares/api/pono/kapae"
@@ -367,6 +367,6 @@ Discordian catmas, never dogmas: each holds until a sharper one replaces it.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;2ZLjOFih15Q45lP-2ei7x7UYmGvKM_pTGd7hh0-kYc4`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;6BBJjQQQcgqtGo4sF7lAal_4LyYk1n3dcPmZBveygyo`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -1,7 +1,7 @@
 /**
  * lei-command — `lares lei show | kui | unstring | restring`: the lei door on the CLI.
  *
- * Each sub-verb plans one store row and the args it carries (`leiPlan`); the plan runs through the store door. The plan alone
+ * Each sub-verb plans one store entry and the args it carries (`leiPlan`); the plan runs through the store door. The plan alone
  * runs here: no vessel stands. Meme: lar:///ha.ka.ba/lares/docs/pono/seat-harness
  */
 import { describe, expect, it } from "vitest";
@@ -12,7 +12,7 @@ import { COMMANDS } from "../src/bin/lares.js";
 const CID = "c".repeat(64), HEAD = "a".repeat(40);
 const plan = (...line: string[]) => leiPlan(parseArgs(["lei", ...line]));
 
-describe("lares lei plans one store row per sub-verb", () => {
+describe("lares lei plans one store entry per sub-verb", () => {
   it("show: asks for lei lines, with optional rite, branch and head", () => {
     expect(plan("show", "rite=push", "branch=feature/x", `head=${HEAD}`)).toEqual({ verb: "swarm-show", args: { rite: "push", branch: "feature/x", head: HEAD } });
     expect(plan("show")).toEqual({ verb: "swarm-show", args: {} });
@@ -42,7 +42,7 @@ describe("lares lei plans one store row per sub-verb", () => {
   });
 
   it("the command table names the door, and marks the three acts that hold a key", () => {
-    const row = COMMANDS.find((c) => c.name === "lei");
-    expect(row).toMatchObject({ signs: true, signsOnly: ["kui", "unstring", "restring"] });
+    const entry = COMMANDS.find((c) => c.name === "lei");
+    expect(entry).toMatchObject({ signs: true, signsOnly: ["kui", "unstring", "restring"] });
   });
 });

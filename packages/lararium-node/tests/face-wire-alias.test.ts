@@ -4,7 +4,7 @@
  * Operator, 2026-11-19: "a crypto-registry or any other DreamNet published document SHALL NOT link a human's faces", by their crypto identities (+ public Handles); pet names carry no restriction. The first cut (`face-wire-identity`)
  * closed the MOUNT switch: a fresh composition presents a fresh peer id and its own scope's store id. Inside one
  * composition every leg still presented that composition's one peer id and one store id, so a face lit beside the worn
- * one (`vault unlock --all` lights three) and a face that stands at two Nexuses each showed one identifier twice.
+ * one (the pūlama lights three) and a face that stands at two Nexuses each showed one identifier twice.
  *
  * The vessel side here stands as the vessels stand it: ONE Repo over the vessel's one durable store, wearing face A, and
  * each leg seated for the (face, Nexus) it serves (`WireIdentity.leg`). Each recording peer stands its own Repo, as a
@@ -41,12 +41,12 @@ type Identity = ReturnType<typeof wireIdentityOf>;
 type Seat = { readonly face: string | null; readonly nexus: string | null };
 
 class MemoryStore implements StorageAdapterInterface {
-  readonly #rows = new Map<string, { key: StorageKey; data: Uint8Array }>();
-  async load(key: StorageKey) { return this.#rows.get(key.join("\u0000"))?.data; }
-  async save(key: StorageKey, data: Uint8Array) { this.#rows.set(key.join("\u0000"), { key: [...key], data }); }
-  async remove(key: StorageKey) { this.#rows.delete(key.join("\u0000")); }
-  async loadRange(prefix: StorageKey): Promise<Chunk[]> { return [...this.#rows.values()].filter((r) => prefix.every((p, i) => r.key[i] === p)); }
-  async removeRange(prefix: StorageKey) { for (const [name, r] of [...this.#rows]) if (prefix.every((p, i) => r.key[i] === p)) this.#rows.delete(name); }
+  readonly #records = new Map<string, { key: StorageKey; data: Uint8Array }>();
+  async load(key: StorageKey) { return this.#records.get(key.join("\u0000"))?.data; }
+  async save(key: StorageKey, data: Uint8Array) { this.#records.set(key.join("\u0000"), { key: [...key], data }); }
+  async remove(key: StorageKey) { this.#records.delete(key.join("\u0000")); }
+  async loadRange(prefix: StorageKey): Promise<Chunk[]> { return [...this.#records.values()].filter((r) => prefix.every((p, i) => r.key[i] === p)); }
+  async removeRange(prefix: StorageKey) { for (const [name, r] of [...this.#records]) if (prefix.every((p, i) => r.key[i] === p)) this.#records.delete(name); }
 }
 
 const FACE_A = "persona-group-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";

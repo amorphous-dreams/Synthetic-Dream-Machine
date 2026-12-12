@@ -16,7 +16,7 @@ uri-path  = "face.spirit.summons"
 
 ! face.spirit.summons ~ the wake msg ~ the house starts its own arm under a pinned shrine
 
-A WAKE CROSSES AS MSG (operator, 2026-12-08): om reads its own pet's record and never launches, so one stream wakes another by a msg. `lares msg to=<pet> shrine=<uri>@<hash> bearing=<ha.ka.ba>` names the Spirit by its pet (a pet name holds no `#`, which carries the slot), the bearing its stream takes (a three-term root, which tells two streams of one Spirit apart), and pins the offering Spirit's shrine by its canonical hash: the shrine carries the mandate (its `#/orders`, `#/open`, `#/attention`, `#/grant` and `#/carry-shape`), and no per-instance mandate record stands. The door reads the shrine whole through the meme lens and holds its canonical hash to the pin (`shrine-unknown`, `shrine-moved`), normalizes the launch params once, lands the wake msg in the forge wiki (`lar:///ha.ka.ba/memory/wake/<id16>`, named by the launch hash over the pin, the pet, the bearing and the params, carrying `to`, the bearing, the address, the pin, the offerer and every param) and a `summoned` entry on the Spirit's one stream carrying the bearing, the pin and every param, then asks the forge for a body on the wake itself with the one wake line (`wake as <pet> (<pet>:<grant>/<bearing>): lares spirit om <pet> shrine=<uri>@<hash> bearing=<bearing>`) and exactly those values. The stream's kind alone carries its grant (`kind=worker` writes, `kind=thought` reads), and every forge a summons reaches offers `node`. THE WAKE BREATHES: the record's `breath` reads `ask` (the forge has not answered), `om` (a body breathes; `bench`, `branch`, `pid` name where), `hum` (the body ended; `exit` names how) or `refused` (`why` names the cure); no number, no round and no launch receipt rides it. A retry that finds the wake at `om` or `hum` starts nothing; a launch that started nothing leaves the wake and the entry standing, so the same line retries with no second entry.
+A WAKE CROSSES AS MSG (operator, 2026-12-08): om reads its own pet's record and never launches, so one stream wakes another by a msg. `lares msg to=<pet> shrine=<uri>@<hash> bearing=<ha.ka.ba>` names the Spirit by its pet (a pet name holds no `#`, which carries the slot), the bearing its stream takes (a three-term root, which tells two streams of one Spirit apart), and pins the offering Spirit's shrine by its canonical hash: the shrine carries the mandate (its `#/orders`, `#/open`, `#/attention`, `#/grant` and `#/carry-shape`), and no per-instance mandate record stands. The door reads the shrine whole through the meme lens and holds its canonical hash to the pin (`shrine-unknown`, `shrine-moved`), normalizes the launch params once, lands the wake msg in the forge wiki (`lar:///ha.ka.ba/memory/wake/<id16>`, named by the launch hash over the pin, the pet, the bearing and the params, carrying `to`, the bearing, the address, the pin, the offerer and every param) and a `summoned` entry on the Spirit's one stream carrying the bearing, the pin and every param, then asks the forge for a body on the wake itself with the one wake line (`wake as <pet> (<pet>:<grant>/<bearing>): lares spirit om <pet> shrine=<uri>@<hash> bearing=<bearing>`) and exactly those values. The stream's kind alone carries its grant (`kind=worker` writes, `kind=thought` reads), and every forge a summons reaches offers `node`. THE WAKE BREATHES: the record's `breath` reads `ask` (the forge has not answered), `om` (a body breathes; `bench`, `branch`, `pid` name where), `hum` (the body ended; `exit` names how) or `refused` (`why` names the cure); no number, no round and no launch receipt rides it. A retry that finds the wake at `om` or `hum` starts nothing; a launch that started nothing closes the wake as `refused` (`refused` and `why` name the cure) and leaves the entry standing, so the same line re-arms the wake with no second entry, and no hum reads a refused wake as an open edge.
 
 HOSPITALITY, NEVER FETTERS (operator, 2026-12-08: "burn the fetters, clear the way for pono-architecture"): a summons names no tool list. A summoned body launches in the forge, its own room, with every tool admitted and the network open (a Claude body under `--permission-mode bypassPermissions`, a Codex body `danger-full-access` with no approval ask); custody lives at the doors alone, which read it on each act.
 
@@ -36,7 +36,7 @@ THE SUMMONS FORKS A STREAM: ahead of the launch the Spirit's one stream (its pet
 
 <<~ ahu slot=`#/takes`>>
 
-!! takes ~ face · to · bearing · shrine · stream · cap · model · workdir · branch · log · kind · repo · for · body · current · depth · bench
+!! takes ~ face · to · bearing · shrine · stream · cap · model · workdir · branch · log · kind · repo · for · body · current · depth · bench · doors-only
 
 <<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/face`>>
 
@@ -45,7 +45,7 @@ THE SUMMONS FORKS A STREAM: ahead of the launch the Spirit's one stream (its pet
 <<has entity=`arg` name=`bearing` params=`takes/bearing needs/required ~ the three-term ha.ka.ba root the stream takes; it tells two streams of one Spirit apart`>>
 <<has entity=`arg` name=`shrine` params=`takes/ref needs/required ~ the offering Spirit's shrine pinned by its canonical hash, <uri>@<hash>`>>
 <<has entity=`arg` name=`stream` params=`takes/stream ~ the summoner's stream, its pet, whose head the summoned entry names in re; absent, LARES_SUMMONED`>>
-<<has entity=`arg` name=`cap` params=`takes/cap ~ the launch cap, default claude-cli`>>
+<<has entity=`arg` name=`cap` params=`takes/cap ~ the launch cap: claude-cli (default), codex-cli, or copilot-cli (doors-only alone)`>>
 <<has entity=`arg` name=`model` params=`takes/model ~ the model the launch names`>>
 <<has entity=`arg` name=`workdir` params=`takes/host-path ~ the launch's working directory`>>
 <<has entity=`arg` name=`branch` params=`takes/word ~ a spirit branch provisioned under the forge benches before launch`>>
@@ -57,6 +57,7 @@ THE SUMMONS FORKS A STREAM: ahead of the launch the Spirit's one stream (its pet
 <<has entity=`arg` name=`current` params=`takes/word ~ the current the body draws, <family>/<model>`>>
 <<has entity=`arg` name=`depth` params=`takes/count ~ how many agents the arm admits at once`>>
 <<has entity=`arg` name=`bench` params=`takes/host-path ~ the bench the instance works in`>>
+<<has entity=`arg` name=`doors-only` params=`takes/switch ~ true starts the body on the lanai, the lares door alone and no shell or file tool; the forge hands it to the launch cap as doors-only=true`>>
 ```
 
 <<~/ahu>>
@@ -75,7 +76,7 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~ ahu slot=`#/refuses`>>
 
-!! refuses ~ usage · shrine-unknown · shrine-moved · launch-cap-unknown · launch-model-malformed · launch-path-malformed · launch-kind-unknown · forge-craft-unmatched · launch-cap-failed · spirit-write-refused
+!! refuses ~ usage · shrine-unknown · shrine-moved · launch-cap-unknown · launch-model-malformed · launch-path-malformed · launch-kind-unknown · launch-doors-only-malformed · launch-copilot-doors-only · forge-craft-unmatched · launch-cap-failed · spirit-write-refused
 
 ```memetic-wikitext
 <<has entity=`refusal` name=`usage` params=`cure/[[face.spirit.summons to/ferry-read bearing/ferry.reads.crossing shrine/<uri>@<hash>]] ~ no pet, a word breaking the pet-name grammar, no three-term bearing, or no shrine pin`>>
@@ -85,6 +86,8 @@ Testimony: the door checks; this slot grants nothing.
 <<has entity=`refusal` name=`launch-model-malformed` params=`~ the model reads as no slug`>>
 <<has entity=`refusal` name=`launch-path-malformed` params=`~ a workdir or log reads as no absolute host path`>>
 <<has entity=`refusal` name=`launch-kind-unknown` params=`~ the kind names neither worker nor thought`>>
+<<has entity=`refusal` name=`launch-doors-only-malformed` params=`~ doors-only names neither true nor false`>>
+<<has entity=`refusal` name=`launch-copilot-doors-only` params=`~ a copilot-cli summons names no doors-only=true; a Copilot body starts only on the lanai`>>
 <<has entity=`refusal` name=`forge-craft-unmatched` params=`~ no forge offers node, the cap and the shrine`>>
 <<has entity=`refusal` name=`launch-cap-failed` params=`~ the forge answered no receipt; whether a process started stands unknown`>>
 <<has entity=`refusal` name=`spirit-write-refused` params=`~ the tiddler door answered no put for the wake`>>
@@ -129,6 +132,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;gy7GXyZqiFJIcxwGayHNW60MAxuRhQioEV4Fc0pMMyc`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;kztGYo_OX1QKB9NH4boogCFcS_9xZbFU5NrhThOoXmg`>>
 
 <<^ code=`&#x0004;` to=`?`>>

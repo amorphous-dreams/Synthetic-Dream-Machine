@@ -1,4 +1,4 @@
-/** The browser's sealed, PersonaGroup-named face anchor custody row. */
+/** The browser's sealed, PersonaGroup-named face anchor custody record. */
 import { keepFaceAnchor, loadFaceAnchor, requireFaceAnchor, type FaceAnchorRecords } from "@lararium/mesh/face-anchor-custody";
 import { type FaceAnchor } from "@lararium/mesh/face-anchor";
 import { readKeystoreRecord, withCustodyRecords } from "./browser-custody.js";
@@ -14,9 +14,9 @@ export function browserFaceAnchorRecords(idbName: string): FaceAnchorRecords {
       return await readKeystoreRecord(idbName, faceAnchorRecord(personaGroup)) as Uint8Array | undefined;
     },
     async write(personaGroup, bytes) {
-      const row = faceAnchorRecord(personaGroup);
+      const record = faceAnchorRecord(personaGroup);
       await withCustodyRecords(idbName, async (records) => {
-        await records.write(row, Uint8Array.from(bytes));
+        await records.write(record, Uint8Array.from(bytes));
       });
     },
   };

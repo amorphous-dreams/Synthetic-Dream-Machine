@@ -53,7 +53,7 @@ def _quarantined(data_dir: str) -> list:
         dirs = sorted(d for d in os.listdir(data_dir) if d.startswith(QUARANTINE_PREFIX))
     except OSError:
         return []
-    rows = []
+    entries = []
     for d in dirs:
         try:
             names = sorted(n for n in os.listdir(os.path.join(data_dir, d)) if n.endswith(".manifest.json"))
@@ -66,8 +66,8 @@ def _quarantined(data_dir: str) -> list:
             except (OSError, ValueError):
                 continue
             if isinstance(m, dict) and isinstance(m.get("documentId"), str) and isinstance(m.get("quarantinedAt"), str):
-                rows.append(m)
-    for m in sorted(rows, key=lambda m: m["quarantinedAt"]):
+                entries.append(m)
+    for m in sorted(entries, key=lambda m: m["quarantinedAt"]):
         if not m.get("released"):
             newest[m["documentId"]] = m
     return list(newest)

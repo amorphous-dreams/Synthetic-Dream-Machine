@@ -3,7 +3,7 @@
  * fresh request id while the effect key stays stable for the same effect, so a retried act never
  * doubles its effect and two different effects never share a key. The per-verb table names the
  * fields that count toward an effect; the live verb tables (ACTION_VERBS, isTransferVerb, isBagVerb)
- * check that every action verb owns a row. `runVerb` stands mocked at the options boundary, so no
+ * check that every action verb owns an entry. `runVerb` stands mocked at the options boundary, so no
  * daemon, socket, or clock takes part; the `--change-id` nonce rides in as a field like any other.
  *
  * Law: lar:///ha.ka.ba/lares/docs/pono/cli-test-laws#/the-laws
@@ -51,7 +51,7 @@ const word = fc.stringMatching(/^[a-z0-9]{1,10}$/);
 const bag = word.map((w) => `lar:///test/${w}`);
 const gen: Record<string, fc.Arbitrary<string>> = {
   title: word, from: bag, to: bag, bag, "change-id": word.map((w) => `cid-${w}`),
-  plane: fc.constantFrom("catalog", "oracle"), "source-uri": word.map((w) => `/nonexistent-law-source-${w}`),
+  plane: fc.constantFrom("catalog", "floor"), "source-uri": word.map((w) => `/nonexistent-law-source-${w}`),
 };
 const fieldsFor = (verb: string): fc.Arbitrary<Fields> =>
   fc.record(Object.fromEntries(EFFECT_FIELDS[verb]!.map((f) => [f, gen[f]!]))) as fc.Arbitrary<Fields>;
@@ -87,7 +87,7 @@ const retryHolds = (a: { requestId: string; effectKey: string }, b: { requestId:
   a.requestId !== b.requestId && a.effectKey === b.effectKey && a.requestId !== a.effectKey && a.effectKey.length > 0;
 
 describe("L7 · live tables name the verbs this law tabulates", () => {
-  plain("every action verb the act door serves owns a row, and a row names a live verb", () => {
+  plain("every action verb the act door serves owns an entry, and an entry names a live verb", () => {
     const served = ACTION_VERBS.filter((v) => !NOT_THIS_DOOR.has(v));
     expect([...served].sort()).toEqual([...verbs].sort());
     for (const v of verbs) expect(isTransferVerb(v) || isBagVerb(v) || v === "CREATE" || v === "LOAD").toBe(true);
@@ -109,7 +109,7 @@ describe("L7 · seeds", () => {
   plain("CREATE: the plane counts toward the effect", async () => {
     const f = { bag: "lar:///test/catalog", plane: "catalog", "change-id": "cid-fixed" };
     const a = await attempt("CREATE", f);
-    expect((await attempt("CREATE", { ...f, plane: "oracle" })).effectKey).not.toBe(a.effectKey);
+    expect((await attempt("CREATE", { ...f, plane: "floor" })).effectKey).not.toBe(a.effectKey);
   });
 });
 
@@ -123,7 +123,7 @@ describe("L7 · generated", () => {
     h.calls.length = 0;
     const names = Object.keys(f);
     const name = names[pick % names.length]!;
-    const changed = name === "plane" ? (f[name] === "catalog" ? "oracle" : "catalog") : `${f[name]}-${salt}`;
+    const changed = name === "plane" ? (f[name] === "catalog" ? "floor" : "catalog") : `${f[name]}-${salt}`;
     fc.pre(changed !== f[name]);
     const a = await attempt(verb, f);
     const b = await attempt(verb, { ...f, [name]: changed });

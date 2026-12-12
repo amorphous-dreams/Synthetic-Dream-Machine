@@ -8,7 +8,7 @@ vi.mock("../src/sealed-act-door.js", () => import("./support/node-holder-door.js
 import { cpSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { cmdPersona } from "../src/commands/persona.js";
-import { cmdVessel } from "../src/commands/vessel.js";
+import { cmdFound } from "../src/commands/found.js";
 import { seatedCustody } from "@lararium/node";
 
 vi.setConfig({ testTimeout: 60_000, hookTimeout: 60_000 });
@@ -23,7 +23,7 @@ describe("a locked persona list", () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     cpSync(join(import.meta.dirname, "..", "..", "..", "genesis"), join(root, "genesis"), { recursive: true });
     writeFileSync(join(root, ".lar-test-scratch"), "");
-    expect(await cmdVessel({ command: "vessel", positional: ["found"], options: { name: "private-label" }, flags: { json: true, hearth: true } })).toBe(0);
+    expect(await cmdFound({ command: "found", positional: [], options: { name: "private-label" }, flags: { json: true, hearth: true } })).toBe(0);
   });
   afterEach(() => {
     vi.restoreAllMocks();
@@ -31,7 +31,7 @@ describe("a locked persona list", () => {
   });
 
 
-  test("★ an open face's row names its PersonaGroup, so a rite reads the group off `persona list json=true` ★", async () => {
+  test("★ an open face's entry names its PersonaGroup, so a rite reads the group off `persona list json=true` ★", async () => {
     const said: string[] = [];
     vi.spyOn(process.stdout, "write").mockImplementation((c) => { said.push(String(c)); return true; });
     vi.mocked(console.log).mockImplementation((...a: unknown[]) => { said.push(a.join(" ")); });

@@ -1,0 +1,1 @@
+{"tiddler":{"$fragment-parent":"lar:///realm.nexus.composes","$slot":"#/takes","text":"!! takes ~ petname\n\n```memetic-wikitext\n<<has entity=`arg` name=`petname` params=`takes/name seat/1 as/<petname> ~ the rite`>>\n```","title":"lar:///realm.nexus.composes#/takes","type":"text/memetic-wikitext+tiddlywiki","uri-path":"realm.nexus.composes#/takes"}}

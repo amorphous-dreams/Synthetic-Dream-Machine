@@ -1,0 +1,70 @@
+<<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>
+
+<<^ code=`&#x0001;` namespace=`ॐ ँ` from=`?` to=`lar:///ha.ka.ba/lararium/mesh/ed25519-door`>>
+<<^ code=`&#x0002;`>>
+
+```toml meta
+cacheable     = true
+namespace     = "&#x0950; &#x0901;"
+role          = "invariant law: the ONE door every Ed25519 signature and every Ed25519 public key in the house passes — a strict, optionless rule (canonical 32-byte keys inside the prime-order subgroup, small-order and mixed-order keys refused by name, canonical 64-byte signatures with a non-small-order R, the cofactorless equation, one bare lower-case hex spelling); a key refuses where it enters, and a weak key hidden inside a commitment refuses at its reveal"
+source-file   = "packages/lararium-mesh/src/ed25519-door.ts"
+source-sha256 = "sha256:0f47577e76450f218f107aa1d47c7d1ebf8167eebdfdc834e579a14bfcbca057"
+tags          = ["api/pono/meme"]
+title         = "lar:///ha.ka.ba/lararium/mesh/ed25519-door"
+type          = "text/memetic-wikitext+tiddlywiki"
+uri-path      = "ha.ka.ba/lararium/mesh/ed25519-door"
+```
+
+<<~ ahu slot=`#/head`>>
+
+! ed25519-door ~ one strict rule for every signature and every key
+
+Every verifier in the house calls `verifyEd25519` (or `readEd25519`, which answers the same rule with a named refusal), and every place a public key enters standing state calls `acceptEd25519Key`. All three live in `ed25519-door.ts`, and no other source file calls a curve library's `verify`: a census test (`tests/ed25519-door-census.test.ts`) reads the whole source tree and turns red on the first one that does.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/the-rule`>>
+
+!! The rule ~ it takes no option
+
+* A key reads as 32 bytes, in its ONE canonical encoding, on the curve, and INSIDE the prime-order subgroup. A small-order key holds no secret, so under a lenient rule ''everyone signs for it''; the door refuses it by name, `key-small-order`. A mixed-order key (a prime-order point plus a torsion point) refuses `key-mixed-order`: no honest key generation yields one, and it stands as the one key whose signatures two lawful verifiers may read differently. The check costs one scalar multiplication per key.
+* A signature reads as 64 bytes `R ‖ S`, with `S` below the group order and `R` canonical and on the curve. ''A small-order `R` refuses'' (`signature-point-small-order`), as libsodium and dalek's strict verify refuse it, though RFC 8032 alone would let it pass.
+* The equation reads COFACTORLESS, the sufficient form RFC 8032 §5.1.7 states: `[S]B = R + [k]A`. No factor of eight forgives a torsion component.
+* ''Hex reads bare and lower-case alone.'' One key holds one spelling wherever a seat set or a signer dedup compares strings; an upper-case or `0x`-prefixed copy of a key names nobody at the door.
+
+The door also asks the curve library's own strict branch and requires both readings to agree, so a slip in the door can only refuse more, never less.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/where-a-key-enters`>>
+
+!! Where a key enters ~ it refuses there, by name
+
+''A key refuses where it ENTERS'': a charter seat, a roll's seated and revealed sets, a recovery contact registration, a persona inception's op-key and each rotation's fresh one, a Handle key, both keys a device edge names, the device key an admit names. A charter, a roll or a log that names a refused key refuses WHOLE. Dropping the one seat would move a threshold nobody signed for.
+
+''A weak key hidden inside a commitment refuses at its reveal, and the charter or face that committed it re-founds'': the reveal refuses whole, no roll or rotation can ever name that set lawfully, and nothing rescues the seat by counting it for nothing. So a committer checks before it hides: `seatNextDigest`, the recovery contact registration card and each minter pass the key through the door before any digest covers it.
+
+No verifier takes its verify as a parameter where it can call the door itself: a function handed its verifier verifies as leniently as its caller chose.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/what-it-moves`>>
+
+!! What it moves ~ acceptance, never a signed byte
+
+The door changes which signatures and keys get ACCEPTED. It moves no signing domain and no signed byte: every producer the house uses (noble, Node `crypto`, WebCrypto with a non-extractable key) signs by RFC 8032 §5.1.6 and passes, since an honest `R` and `A` sit in the prime-order subgroup, canonically encoded, with `S` reduced.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/edges`>>
+
+<<~ pranala slot=`#source` from=`?` to=`packages/lararium-mesh/src/ed25519-door.ts` family=`code` role=`has`>>
+
+<<~/ahu>>
+
+<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/face-proof`>>
+<<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/membership-doctrine`>>
+
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;fabL_WCZNvPGA3c9HP2HWByAF3q7DnGZsW1YLronVWk`>>
+
+<<^ code=`&#x0004;` to=`?`>>

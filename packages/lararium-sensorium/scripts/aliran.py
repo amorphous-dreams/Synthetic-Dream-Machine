@@ -21,7 +21,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from ffz_continuous_pour import pour_ticks, reference_row, zoning_gate, zoning_read
+from ffz_continuous_pour import pour_ticks, reference_entry, zoning_gate, zoning_read
 
 # The channels a stream carries, each a distinct bearer of rhythm. Detection reads CONTENT by default —
 # the only channel a sigil-less corpus carries — so the capability generalizes off the framed test beds.
@@ -49,18 +49,18 @@ def detect_aliran(text: str, *, channel: str = CONTENT, n_surrogates: int = 3, s
     for g in gate:
         if not g["reproduced"]:
             continue
-        ref = reference_row(reads, g["scale_ticks"], g["eligible_zonings"])
+        ref = reference_entry(reads, g["scale_ticks"], g["eligible_zonings"])
         if ref is None:
             continue
-        row, lk, _v = ref
+        entry, lk, _v = ref
         aliran.append({
             "scale": g["scale_ticks"],
             "channel": channel,
             "lock": {k: lk[k] for k in ("locked_frac", "beat", "beat_ticks", "lock_quality") if k in lk},
-            "reference_zoning": row["zoning"],
+            "reference_zoning": entry["zoning"],
             "name": None,                            # NAMELESS — awaiting naming-by-condensation
-            "_series": np.asarray(row["series"], dtype=float),   # retained for the coupling; not persisted
-            "_stride": int(row["sample_stride"]),
+            "_series": np.asarray(entry["series"], dtype=float),   # retained for the coupling; not persisted
+            "_stride": int(entry["sample_stride"]),
         })
     aliran.sort(key=lambda a: a["scale"])
     return {"n_ticks": n, "channel": channel, "aliran": aliran,

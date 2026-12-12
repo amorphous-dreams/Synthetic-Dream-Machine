@@ -52,12 +52,11 @@ import { describe, test, expect, beforeAll, afterAll } from "vitest";
 import { cpSync, existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { Repo, type AutomergeUrl } from "@automerge/automerge-repo";
-import { NodeFSStorageAdapter } from "@automerge/automerge-repo-storage-nodefs";
-import { DEVICE_DELEGATION_SELF_TIDDLER, edgeLedgerDocUrl, storedLarRecord, type GateBundlePin, type LarDoc } from "../../packages/lararium-mesh/src/index.js";
+import { edgeLedgerDocUrl, storedLarRecord, type GateBundlePin, type LarDoc } from "../../packages/lararium-mesh/src/index.js";
 import { LarWSClientAdapter, hearthPinIndex, DAEMON_BAG_ID, strangerFace } from "../../packages/lararium-node/probes/crossing-synthetic-world.js";
 import {
-  openStaged, freePort, stageDir, awaitRendezvous, ownGateKey, bootDocUrl, vesselStorageDir, foundStagedHearth, growStagedQuorum,
-  type LarInstance,
+  openStaged, freePort, stageDir, awaitRendezvous, ownGateKey, bootDocUrl, vesselStorageDir, vesselStoreRepo, foundStagedHearth, growStagedQuorum, STAGED_KAHU_FACES, faceDeviceEdge,
+  type LarInstance, type CliResult,
 } from "../harness/instance.js";
 import { seedUserBag } from "../harness/promote.js";
 import { nameSeatSkip, seatLaunched } from "../harness/seat-launch.js";
@@ -68,6 +67,7 @@ const NODE_MAIN = join(REPO_ROOT, "packages/lararium-node/dist/src/main.js");
 
 const PATH = "t.witness.ford/ledger";
 const URI  = `lar:///${PATH}`;
+const SHORE = "ford-shore";   // each vessel's own wiki whose recipe stacks the ford
 const LARES_BAG = "lar:///ha.ka.ba/bags/ford";   // the user bag the relation keeps (system canon rests in the Kahu realm, never a relation's)
 const said = (r: { stdout: string; stderr: string }): string => `${r.stdout}\n${r.stderr}`;
 
@@ -143,7 +143,8 @@ const errorOf = (text: string): string =>
  * that holds no whole document. A copy that finished proves nothing about its content, and the absence check below reads
  * "(unavailable)" as absence, so an incoherent copy would pass it vacuously. Each attempt therefore copies onto a clean target and
  * then proves the copy by opening it and reading `mustHold`, a document the vessel certainly keeps, as a non-empty document. Only a
- * copy that answers that known positive returns; six attempts that do not throw.
+ * copy that answers that known positive returns; six attempts that do not throw. The copy opens as the vessel rests it, by
+ * fate (`vesselStoreRepo`): a bare NodeFS adapter over a fate store reads no document, and every attempt read alike.
  */
 async function copyLiveStore(from: string, to: string, mustHold: string): Promise<void> {
   let last = "no attempt ran";
@@ -155,7 +156,7 @@ async function copyLiveStore(from: string, to: string, mustHold: string): Promis
       last = `attempt ${attempt}: a file left the store mid-copy`;
       continue;
     }
-    const probe = new Repo({ storage: new NodeFSStorageAdapter(to) });
+    const probe = await vesselStoreRepo(to);
     try {
       const held = await Promise.race([
         probe.find<LarDoc>(mustHold as AutomergeUrl).then((h) => JSON.stringify(h.doc() ?? {}), () => ""),
@@ -163,7 +164,7 @@ async function copyLiveStore(from: string, to: string, mustHold: string): Promis
       ]);
       if (held.length > 2) return;
       last = `attempt ${attempt}: the copy holds no readable ${mustHold}`;
-    } finally { await probe.shutdown().catch(() => undefined); }
+    } finally { await probe.rest().catch(() => undefined); }
   }
   throw new Error(`copyLiveStore: no coherent copy of ${from} in six attempts (${last})`);
 }
@@ -180,31 +181,32 @@ describe.skipIf(gaps.length > 0)("★ a bag two operators keep through a relatio
     // message the Repo moves prints a `[wire]` line on the daemon's own log, which ⑬ quotes for the
     // registered book alone. Unarmed (no env) the vessel wraps nothing.
     const wireLog = { LAR_WIRE_LOG: "1" };
-    A = await openStaged({ tag: "A", port: portA, daemonEnv: wireLog, found: async (cliA, rootA) => {
-      await foundStagedHearth(cliA, rootA, "spider-steward");
-      const face = await cliA(["persona", "new", "0", "name=spider-steward", "json=true"]);
-      if (face.code !== 0) throw new Error(`A: face failed (${face.code})\n${face.stderr.slice(-800)}`);
-      const treeKeyA = ((face.json?.["data"] ?? {}) as Record<string, unknown>)["verifyingKey"];
-      if (typeof treeKeyA === "string") rootNymOf.set("A", treeKeyA.toLowerCase());
-      // A FOUNDS THE NEXUS: its seed charter grows to the founding kahu who tend it by the roll its founding armed,
-      // all BEFORE the daemon stands.
-      await growStagedQuorum(cliA, rootA, ["Kahu Alpha", "Kahu Beta", "Kahu Gamma"]);
-    } });
-    if (!(await awaitRendezvous(A))) throw new Error(`A reached live but bound no rendezvous:\n${A.bootLog().slice(-800)}`);
-    // B: its OWN root, its own founding — a second OPERATOR, never a device of A's. C: a third, alike, that
-    // never contracts.
-    const foundOperator = (tag: string, name: string) => async (cli: (a: readonly string[]) => Promise<{ code: number; stderr: string; json: Record<string, unknown> | null }>, root: string) => {
-      await foundStagedHearth(cli as never, root, name);
-      const face = await cli(["persona", "new", "0", `name=${name}`, "json=true"]);
+    // Each face act rides the standing, unlocked vessel's door: no client process opens the vessel key (eb185f0db).
+    const nameFace = async (tag: string, at: LarInstance, name: string): Promise<void> => {
+      const face = await at.cli(["persona", "new", "0", `name=${name}`, "json=true"]);
       if (face.code !== 0) throw new Error(`${tag}: face failed (${face.code})\n${face.stderr.slice(-800)}`);
       const treeKey = ((face.json?.["data"] ?? {}) as Record<string, unknown>)["verifyingKey"];
       if (typeof treeKey === "string") rootNymOf.set(tag, treeKey.toLowerCase());
     };
+    A = await openStaged({ tag: "A", port: portA, daemonEnv: wireLog, found: async (cliA, rootA) => {
+      await foundStagedHearth(cliA, rootA, "spider-steward", STAGED_KAHU_FACES);
+    } });
+    await nameFace("A", A, "spider-steward");
+    // A FOUNDS THE NEXUS: its seed charter grows to the founding kahu who tend it by the roll its founding armed.
+    await growStagedQuorum(A.cli, A.root, ["Kahu Alpha", "Kahu Beta", "Kahu Gamma"]);
+    if (!(await awaitRendezvous(A))) throw new Error(`A reached live but bound no rendezvous:\n${A.bootLog().slice(-800)}`);
+    // B: its OWN root, its own founding — a second OPERATOR, never a device of A's. C: a third, alike, that
+    // never contracts.
+    const foundOperator = (name: string) => async (cli: (a: readonly string[]) => Promise<CliResult>, root: string) => {
+      await foundStagedHearth(cli, root, name);
+    };
     // B and C dial A by the pin and address the admit bundle carries (`nexus contract --sync-url`).
     const dialA = { ...wireLog };
     // Each root is marked and founded independently before its daemon stands.
-    B = await openStaged({ tag: "B", root: rootB, port: portB, found: foundOperator("B", "highland-steward"), daemonEnv: dialA });
-    C = await openStaged({ tag: "C", root: rootC, port: portC, found: foundOperator("C", "court-spy"), daemonEnv: dialA });
+    B = await openStaged({ tag: "B", root: rootB, port: portB, found: foundOperator("highland-steward"), daemonEnv: dialA });
+    C = await openStaged({ tag: "C", root: rootC, port: portC, found: foundOperator("court-spy"), daemonEnv: dialA });
+    await nameFace("B", B, "highland-steward");
+    await nameFace("C", C, "court-spy");
     if (!(await awaitRendezvous(B))) throw new Error(`B reached live but bound no rendezvous:\n${B.bootLog().slice(-800)}`);
     if (!(await awaitRendezvous(C))) throw new Error(`C reached live but bound no rendezvous:\n${C.bootLog().slice(-800)}`);
 
@@ -247,10 +249,10 @@ describe.skipIf(gaps.length > 0)("★ a bag two operators keep through a relatio
           const bundleFile = join(rootB, "a-admit-bundle.json");
           writeFileSync(bundleFile, JSON.stringify(bundle));
           // L1: `nexus refresh` is a RETIRED verb — A's running node already refolded the instant
-          // `nexus contract` landed above, through the SAME door-row `afterRoll` hook every write fires
-          // (that call ran as a door row against A's standing vessel, not a direct, unwitnessed act).
+          // `nexus contract` landed above, through the SAME door-tiddler `afterRoll` hook every write fires
+          // (that call ran as a door entry against A's standing vessel, not a direct, unwitnessed act).
           // B TAKES the bundle: verified against the charter she holds, kept beside her consent, and her running
-          // vessel's `admit-take` row re-presents the dial live (it also stands the realm the imported charter names).
+          // vessel's `admit-take` entry re-presents the dial live (it also stands the realm the imported charter names).
           const take = await B.cli(["nexus", "admit-take", bundleFile, "json=true"]);
           lines.push(`B nexus admit-take → ${take.code}: ${said(take).trim().slice(0, 240)}`);
           contracted = take.code === 0 && ((take.json?.["data"] ?? {}) as Record<string, unknown>)["represented"] === true;
@@ -283,10 +285,13 @@ describe.skipIf(gaps.length > 0)("★ a bag two operators keep through a relatio
   test("② A mints the ford bag and puts the ledger into it — the steward's own write", async () => {
     const mint = await A!.cli(["lar:///carriage.bag.creates", `bag=${LARES_BAG}`, "yes=true", "json=true"]);
     expect(mint.json?.["ok"], said(mint)).toBe(true);
+    // ONE SHORE (7e3bb452b1, affordance#/takes/container): a bag reads as one layer of a recipe's stack, so the ford joins
+    // the daemon wiki's recipe before any `bag=ford` read.
+    await stackFord(A!);
     const file = join(A!.root, "ford-stage-ledger.mem");
     writeFileSync(file, meme());
     await seedUserBag(A!, file, LARES_BAG);
-    const got = await A!.cli(["get", `title=${URI}`, "bag=ford", "mu=!0", "json=true"]);
+    const got = await A!.cli(["get", `title=${URI}`, "bag=ford", `recipe=${SHORE}`, "meme=true", "mu=!0", "json=true"]);
     expect(got.json?.["ok"], said(got)).toBe(true);
   });
 
@@ -305,12 +310,14 @@ describe.skipIf(gaps.length > 0)("★ a bag two operators keep through a relatio
     // refusal of the bag, it is a disconnection. So the measure waits for B's own word that A's gate opened a crossing.
     const dialed = await awaitLog(B!, /\[lar-leaf\] verdict OK — crossing open, syncing/, 90_000);
     expect(dialed, `B never dialed A's gate:\n${B!.bootLog().split("\n").filter((l) => /nexus-join|lar-leaf|lar-gate/.test(l)).slice(-8).join("\n")}`).toBe(true);
-    const r = await B!.cli(["get", `title=${URI}`, "bag=ford", `realm=${realmA}`, "mu=!0", "json=true"]);
+    await stackFord(B!);
+    await stackFord(C!);
+    const r = await B!.cli(["get", `title=${URI}`, "bag=ford", `recipe=${SHORE}`, "meme=true", "mu=!0", "json=true"]);
     beforeB = said(r).trim();
     console.error(`meme-realm-bag MEASURE B before registration: ${beforeB.slice(0, 200)}`);
     expect(r.json?.["ok"]).toBe(false);
     // Named by A's realm, the read walks that realm alone: before any registration nothing reaches the bag there.
-    expect(beforeB).toMatch(/not-found|nothing reaches it by access in realm/);
+    expect(beforeB).toMatch(/not-found|neither mounts nor reaches by access/);
   }, 60_000);
 
   test("⑤ A registers her bag on the realm's shared CRDT — steward-signed, read at CONTRACT", async () => {
@@ -333,18 +340,28 @@ describe.skipIf(gaps.length > 0)("★ a bag two operators keep through a relatio
 
   test("⑥ CONTROL: @crossroads carries that the bag exists and who keeps it — never its content", async () => {
     // The crossroads plane holds no record of the ledger's meme: the count never rides the herm.
-    const r = await A!.cli(["get", `title=${URI}`, "bag=crossroads", "mu=!0", "json=true"]);
+    const r = await A!.cli(["get", `title=${URI}`, "bag=crossroads", "meme=true", "mu=!0", "json=true"]);
     expect(r.json?.["ok"], said(r)).toBe(false);
     expect(said(r)).toContain("not-found");
   }, 60_000);
 
+  /** The ford joins the stack of `who`'s own SHORE wiki (`lares wiki init` + `lares wiki add-bag`, engine.recipe.adds; the daemon
+   *  wiki's recipe takes no add-bag): every container names a recipe, and
+   *  a bag rides as one layer of it (affordance#/takes/container); a realm member's book reads as that layer on the realm's grant. */
+  const stackFord = async (who: LarInstance): Promise<void> => {
+    const shore = await who.cli(["wiki", "init", SHORE, "json=true"]);
+    expect(shore.json?.["ok"], said(shore)).toBe(true);
+    const add = await who.cli(["wiki", "add-bag", SHORE, LARES_BAG, "json=true"]);
+    expect(add.json?.["ok"], said(add)).toBe(true);
+  };
+
   /** Poll B's `get bag=ford mu=!0` until it answers ok, bounded — the docs cross by WS-sync, never faked. */
   const pollB = async (ms: number) => {
-    let r = await B!.cli(["get", `title=${URI}`, "bag=ford", `realm=${realmA}`, "mu=!0", "json=true"]);
+    let r = await B!.cli(["get", `title=${URI}`, "bag=ford", `recipe=${SHORE}`, "meme=true", "mu=!0", "json=true"]);
     const until = Date.now() + ms;
     while (r.json?.["ok"] !== true && Date.now() < until) {
       await new Promise((res) => setTimeout(res, 3_000));
-      r = await B!.cli(["get", `title=${URI}`, "bag=ford", `realm=${realmA}`, "mu=!0", "json=true"]);
+      r = await B!.cli(["get", `title=${URI}`, "bag=ford", `recipe=${SHORE}`, "meme=true", "mu=!0", "json=true"]);
     }
     return r;
   };
@@ -428,9 +445,7 @@ describe.skipIf(gaps.length > 0)("★ a bag two operators keep through a relatio
     pins.put("hearth-a", gatePinA!);
     const dial = new LarWSClientAdapter({
       url: `ws://127.0.0.1:${portAOuter}${gatePinA!.route}`, pins, hearth: "hearth-a", nexus: gatePinA!.nexus, audience: DAEMON_BAG_ID,
-      deadlines: { draw(lapse: () => void) { const t = setTimeout(lapse, 5_000); return { cancel: () => clearTimeout(t) }; } },
       presentation: { certificate: face.certificate, signer: face.signer, arm: face.arm, history: face.history },
-      retryInterval: 500,
     });
     const cRepo = new Repo({ network: [dial] });
     try {
@@ -445,7 +460,7 @@ describe.skipIf(gaps.length > 0)("★ a bag two operators keep through a relatio
       dial.disconnect();
       await cRepo.shutdown();
     }
-    const r = await C!.cli(["get", `title=${URI}`, "bag=ford", `realm=${realmA}`, "mu=!0", "json=true"]);
+    const r = await C!.cli(["get", `title=${URI}`, "bag=ford", `recipe=${SHORE}`, "meme=true", "mu=!0", "json=true"]);
     console.error(`meme-realm-bag MEASURE C: ${said(r).trim().slice(0, 200)}`);
     expect(r.json?.["ok"]).toBe(false);
     // Byte-identical past the per-call requestId — the error object itself.
@@ -458,7 +473,7 @@ describe.skipIf(gaps.length > 0)("★ a bag two operators keep through a relatio
   test("⑧ CONTROL: a member at the read tier cannot `put bag=ford` — the stewards alone write", async () => {
     const file = join(rootB, "b-edit.mem");
     writeFileSync(file, meme());
-    const r = await B!.cli(["put", `title=${URI}`, "bag=ford", `realm=${realmA}`, `file=${file}`, "json=true"]);
+    const r = await B!.cli(["put", `title=${URI}`, "bag=ford", `recipe=${SHORE}`, "because=realm-book", `file=${file}`, "json=true"]);
     expect(r.json?.["ok"], said(r)).toBe(false);
     expect(said(r)).toMatch(/no writable layer|cannot write|refus|holds no steward's write in realm/i);
     refusalB = said(r);
@@ -507,7 +522,7 @@ describe.skipIf(gaps.length > 0)("★ a bag two operators keep through a relatio
   test("⑩ CONTROL: while the ask waits, B's put still draws the SAME refusal and A's registration stands", async (ctx) => {
     if (!named) ctx.skip();
     const file = join(rootB, "b-edit.mem");
-    const r = await B!.cli(["put", `title=${URI}`, "bag=ford", `realm=${realmA}`, `file=${file}`, "json=true"]);
+    const r = await B!.cli(["put", `title=${URI}`, "bag=ford", `recipe=${SHORE}`, "because=realm-book", `file=${file}`, "json=true"]);
     expect(r.json?.["ok"], said(r)).toBe(false);
     expect(errorOf(said(r))).toBe(errorOf(refusalB));
     // The ask rests under its own key: A's counted registration keeps standing, kept by A alone.
@@ -537,8 +552,8 @@ describe.skipIf(gaps.length > 0)("★ a bag two operators keep through a relatio
     const file = join(rootB, "b-slot.mem");
     writeFileSync(file, memeWithSlot());
     while (Date.now() < until) {
-      const base = String((((await B!.cli(["get", `title=${URI}`, "bag=ford", `realm=${realmA}`, "mu=!0", "json=true"])).json?.["data"] as Record<string, unknown> | undefined)?.["meme"] as Record<string, unknown> | undefined)?.["canonicalHash"] ?? "");
-      put = await B!.cli(["put", `title=${URI}`, "bag=ford", `realm=${realmA}`, `base=${base}`, `file=${file}`, "json=true"]);
+      const base = String((((await B!.cli(["get", `title=${URI}`, "bag=ford", `recipe=${SHORE}`, "meme=true", "mu=!0", "json=true"])).json?.["data"] as Record<string, unknown> | undefined)?.["meme"] as Record<string, unknown> | undefined)?.["canonicalHash"] ?? "");
+      put = await B!.cli(["put", `title=${URI}`, "bag=ford", `recipe=${SHORE}`, "because=realm-book", `base=${base}`, `file=${file}`, "json=true"]);
       if (put.json?.["ok"] === true) break;
       await new Promise((res) => setTimeout(res, 4_000));
     }
@@ -559,13 +574,13 @@ describe.skipIf(gaps.length > 0)("★ a bag two operators keep through a relatio
     const until = Date.now() + 90_000;
     let text = "";
     while (Date.now() < until) {
-      const r = await A!.cli(["get", `title=${URI}`, "bag=ford", "mu=!0", "json=true"]);
+      const r = await A!.cli(["get", `title=${URI}`, "bag=ford", `recipe=${SHORE}`, "meme=true", "mu=!0", "json=true"]);
       text = String((((r.json?.["data"] as Record<string, unknown> | undefined)?.["meme"]) as Record<string, unknown> | undefined)?.["text"] ?? "");
       if (text.includes("#/b")) break;
       await new Promise((res) => setTimeout(res, 3_000));
     }
     // B holds her own write whatever A reads — the placement landed, the lane did not open.
-    const bGet = await B!.cli(["get", `title=${URI}`, "bag=ford", `realm=${realmA}`, "mu=!0", "json=true"]);
+    const bGet = await B!.cli(["get", `title=${URI}`, "bag=ford", `recipe=${SHORE}`, "meme=true", "mu=!0", "json=true"]);
     expect(String((((bGet.json?.["data"] as Record<string, unknown> | undefined)?.["meme"]) as Record<string, unknown> | undefined)?.["text"] ?? ""), said(bGet)).toContain("#/b");
     expect(text, `A never read B's slot`).toContain("#/b");
   }, 150_000);
@@ -574,15 +589,15 @@ describe.skipIf(gaps.length > 0)("★ a bag two operators keep through a relatio
     if (!bPut) ctx.skip();
     const file = join(rootC, "c-edit.mem");
     writeFileSync(file, meme());
-    const c = await C!.cli(["put", `title=${URI}`, "bag=ford", `realm=${realmA}`, `file=${file}`, "json=true"]);
+    const c = await C!.cli(["put", `title=${URI}`, "bag=ford", `recipe=${SHORE}`, "because=realm-book", `file=${file}`, "json=true"]);
     expect(c.json?.["ok"], said(c)).toBe(false);
 
     const stale = join(rootB, "b-stale.mem");
     writeFileSync(stale, memeWithSlot("/stale"));
-    const r = await B!.cli(["put", `title=${URI}`, "bag=ford", `realm=${realmA}`, `base=${"0".repeat(64)}`, `file=${stale}`, "json=true"]);
+    const r = await B!.cli(["put", `title=${URI}`, "bag=ford", `recipe=${SHORE}`, "because=realm-book", `base=${"0".repeat(64)}`, `file=${stale}`, "json=true"]);
     const decision = String(((r.json?.["data"] ?? {}) as Record<string, unknown>)["decision"] ?? said(r));
     expect(decision, said(r)).toMatch(/conflict/i);
-    const after = await A!.cli(["get", `title=${URI}`, "bag=ford", "mu=!0", "json=true"]);
+    const after = await A!.cli(["get", `title=${URI}`, "bag=ford", `recipe=${SHORE}`, "meme=true", "mu=!0", "json=true"]);
     expect(String((((after.json?.["data"] as Record<string, unknown> | undefined)?.["meme"]) as Record<string, unknown> | undefined)?.["text"] ?? "")).not.toContain("#/stale");
   }, 150_000);
   // ⑭ THE KAHU CANON CROSSES ONLY TO KAHU HANDS (road P26; stable-founding-road #/rulings 2026-10-16 and 2026-10-18: the
@@ -590,9 +605,12 @@ describe.skipIf(gaps.length > 0)("★ a bag two operators keep through a relatio
   // floor by CID). It runs while both daemons stand, ahead of ⑬'s teardown. A ingests one record into her OWN live canon
   // and reads it back, so the canon stands and holds a record to find. The ids B asks by are A's own registered Kahu
   // documents, read off both sides' realm view, so the ask names that very document. The same B that reads A's ford
-  // through the realm (the control on the very lane) is answered that nothing reaches the record and is refused a write, for `@lares`
+  // through the realm (the control on the very lane) reads none of A's record and is refused a write, for `@lares`
   // and `@lararium` both; ⑭b reads B's own store for either document by raw id once the daemons stop.
   nameSeatSkip("meme-realm-bag", ["⑭", "⑭b"]);
+  // Every read and write here names the recipe that stacks its bag (`recipe=lares`, `recipe=lararium`), A's and B's alike: a
+  // call with no recipe reads the daemon wiki, which stacks neither bag (affordance.mem ~120: a bag rides as one layer inside
+  // the recipe's own stack).
   const kahuDocs: { lares: string; lararium: string } = { lares: "", lararium: "" };
   test.skipIf(seatLaunched)("⑭ A's live @lares and @lararium stand for A, and B — a contracted member — reads none of either and writes neither", async () => {
     expect(contracted, "the relation's doors stood (③): ⑭ walks only on a contracted member").toBe(true);
@@ -612,33 +630,29 @@ describe.skipIf(gaps.length > 0)("★ a bag two operators keep through a relatio
     writeFileSync(join(dir, "ledger.mem"), kahuMeme());
     const ing = await A!.cli(["ingest", `source=${dir}`, "to=lar:///ha.ka.ba/bags/lares", "apply=true", "yes=true", "json=true"]);
     expect(ing.json?.["ok"], said(ing)).toBe(true);
-    const own = await A!.cli(["get", `title=${KAHU_URI}`, "bag=lares", "mu=!0", "json=true"]);
+    const own = await A!.cli(["get", `title=${KAHU_URI}`, "bag=lares", "recipe=lares", "meme=true", "mu=!0", "json=true"]);
     expect(own.json?.["ok"], `A's own canon reads its record: ${said(own)}`).toBe(true);
 
     const ford = await pollB(60_000);
     expect(ford.json?.["ok"], `CONTROL — B still reads A's ford through the realm: ${said(ford)}`).toBe(true);
-    let r = await B!.cli(["get", `title=${KAHU_URI}`, "bag=lares", `realm=${realmA}`, "mu=!0", "json=true"]);
-    for (const until = Date.now() + 30_000; r.json?.["ok"] !== true && Date.now() < until; ) {
-      await new Promise((res) => setTimeout(res, 3_000));
-      r = await B!.cli(["get", `title=${KAHU_URI}`, "bag=lares", `realm=${realmA}`, "mu=!0", "json=true"]);
-    }
+    const r = await B!.cli(["get", `title=${KAHU_URI}`, "bag=lares", "recipe=lares", "meme=true", "mu=!0", "json=true"]);
     console.error(`meme-realm-bag ⑭ MEASURE B: get bag=lares mu=!0 →${said(r).trim().slice(0, 300)}`);
     expect(r.json?.["ok"], said(r)).not.toBe(true);
-    // The realm reach asked for A's very document (B's view names its id, above) and nothing crossed: the reach door's own
-    // refusal, measured on the first revised run.
-    expect(said(r)).toContain("nothing reaches it by access");
+    // The recipe reads B's own stack (affordance #/takes/container); its answer carries neither A's record nor her document.
+    expect(said(r)).not.toContain("the steward's line");
+    expect(said(r)).not.toContain(kahuDocs.lares);
 
     const file = join(B!.root, "kahu-walk-put.mem");
     writeFileSync(file, kahuMeme());
     for (const bag of ["lares", "lararium"]) {
-      const put = await B!.cli(["put", `title=${KAHU_URI}`, `bag=${bag}`, `realm=${realmA}`, `file=${file}`, "json=true"]);
+      const put = await B!.cli(["put", `title=${KAHU_URI}`, `bag=${bag}`, `recipe=${bag}`, `file=${file}`, "json=true"]);
       console.error(`meme-realm-bag ⑭ MEASURE B: put bag=${bag} →${said(put).trim().slice(0, 200)}`);
       expect(put.json?.["ok"], `B writes no ${bag}: ${said(put)}`).not.toBe(true);
     }
   }, 240_000);
 
   // ⑮ NO REGISTRATION WIDENS A VESSEL'S PRIVATE DOCUMENTS (lane `ralias`). A's catalog names itself and her daemon document
-  // among its rows, so the realm-bag verb would read either as a book to register: the registration then seats the
+  // among its entries, so the realm-bag verb would read either as a book to register: the registration then seats the
   // document on A's realm gate and the realm lanes open it to every contracted member. A's vessel classes both
   // `vessel-private` by id: the registration never counts, so the verb refuses and B's realm view names neither.
   const privateDocsA: { daemon: string; catalog: string } = { daemon: "", catalog: "" };
@@ -666,7 +680,7 @@ describe.skipIf(gaps.length > 0)("★ a bag two operators keep through a relatio
   }, 180_000);
 
   // ⑮b A VESSEL'S EDGE LEDGER NEVER BECOMES A REALM BOOK (road `T33`, the class half). A's `ledger:edge` keeps her roll
-  // marks, frontier pins and `seen` rows; its id derives from her atom key, which her device edge shows in the clear.
+  // marks, frontier pins and `seen` entries; its id derives from her atom key, which her device edge shows in the clear.
   // B, a contracted member, names that id on her OWN catalog, registers it on A's realm by her own seal alone, and asks
   // for it. Before the class, A's realm lane counted the registration and served the ledger to B (unit L0 measured the
   // lane). A's vessel classes the ledger `vessel-private` under the `device` owner: the fold refuses the registration and
@@ -677,27 +691,26 @@ describe.skipIf(gaps.length > 0)("★ a bag two operators keep through a relatio
   // verdict count. The MEASURE lines report whether A's fold counts the alias and every verdict A answered for it.
   test("⑮b A's edge ledger never crosses to B, whatever B registers on A's realm; the ford still crosses", async () => {
     expect(contracted, "the relation's doors stood (③): ⑮b walks only on a contracted member").toBe(true);
-    // A's atom key, off her daemon document's device edge (read from a COPY of her store: her daemon keeps running).
+    // A's atom key, off her face's anchored device edge; her own ledger reads from a COPY of her store (her daemon keeps running).
     const daemonUrl = bootDocUrl(A!, "daemon");
     expect(daemonUrl, "A's boot names her daemon document").toBeTruthy();
     const copyA = mkdtempSync(join(stageDir(), "lares-ledger-copyA-"));
     await copyLiveStore(vesselStorageDir(A!), copyA, daemonUrl!);
-    const repoCopy = new Repo({ storage: new NodeFSStorageAdapter(copyA) });
+    const repoCopy = await vesselStoreRepo(copyA);
     let atomKeyA = "";
     let ownLedgerA = "";
     try {
-      const daemon = (await repoCopy.find<LarDoc>(daemonUrl as AutomergeUrl)).doc();
-      atomKeyA = JSON.stringify(daemon?.tiddlers?.[DEVICE_DELEGATION_SELF_TIDDLER] ?? {}).match(/deviceVerifyingKey\\?"\s*:\s*\\?"(?:0x)?([0-9a-fA-F]{64})/)?.[1]?.toLowerCase() ?? "";
-      // CONTROL for the store check below: A's own ledger holds rows under the ledger's prefix, so their absence on B reads.
+      atomKeyA = (await faceDeviceEdge(A!)).deviceVerifyingKey.replace(/^0x/i, "").toLowerCase();
+      // CONTROL for the store check below: A's own ledger holds entries under the ledger's prefix, so their absence on B reads.
       if (atomKeyA) {
         ownLedgerA = await Promise.race([
           repoCopy.find<LarDoc>(edgeLedgerDocUrl(atomKeyA)).then((h) => JSON.stringify(h.doc() ?? {}), () => "(unavailable)"),
           new Promise<string>((res) => setTimeout(() => res("(unavailable)"), 10_000)),
         ]);
       }
-    } finally { await repoCopy.shutdown().catch(() => {}); rmSync(copyA, { recursive: true, force: true }); }
+    } finally { await repoCopy.rest().catch(() => {}); rmSync(copyA, { recursive: true, force: true }); }
     expect(atomKeyA, "A's device edge names her atom key").toMatch(/^[0-9a-f]{64}$/);
-    expect(ownLedgerA.includes("dreamnet/edge-ledger/"), `CONTROL — A's own store holds rows of her ledger: ${ownLedgerA.slice(0, 200)}`).toBe(true);
+    expect(ownLedgerA.includes("dreamnet/edge-ledger/"), `CONTROL — A's own store holds entries of her ledger: ${ownLedgerA.slice(0, 200)}`).toBe(true);
     const ledgerUrlA = edgeLedgerDocUrl(atomKeyA);
     const ledgerIdA = ledgerUrlA.slice("automerge:".length);
     // B names A's ledger on her own catalog (her daemon down for the write), then stands again on the same root.
@@ -706,12 +719,12 @@ describe.skipIf(gaps.length > 0)("★ a bag two operators keep through a relatio
     expect(catalogUrlB, "B's boot names her catalog").toBeTruthy();
     const portB = B!.port;
     await B!.stopDaemonOnly();
-    const repoB = new Repo({ storage: new NodeFSStorageAdapter(vesselStorageDir(B!)) });
+    const repoB = await vesselStoreRepo(vesselStorageDir(B!));
     try {
       const catalog = await repoB.find<LarDoc>(catalogUrlB as AutomergeUrl);
       catalog.change((d) => { d.tiddlers[ALIAS] = storedLarRecord(ALIAS, { text: ledgerUrlA }, "alias"); });
       await repoB.flush();
-    } finally { await repoB.shutdown().catch(() => {}); }
+    } finally { await repoB.rest().catch(() => {}); }
     B = await openStaged({ tag: "B", root: rootB, port: portB, found: async () => {}, daemonEnv: { LAR_WIRE_LOG: "1" } });
     expect(await awaitRendezvous(B), `B stands again:\n${B.bootLog().slice(-800)}`).toBe(true);
     const back = await pollB(90_000);
@@ -720,7 +733,7 @@ describe.skipIf(gaps.length > 0)("★ a bag two operators keep through a relatio
     const reg = await B.cli(["nexus", "realm-bag", ALIAS, "face=0", `realm=${realmA}`, "json=true"]);
     console.error(`meme-realm-bag ⑮b MEASURE B realm-bag ${ALIAS} → ${said(reg).trim().slice(0, 300)}`);
     for (let i = 0; i < 3; i++) {
-      const ask = await B.cli(["get", `title=${URI}`, `bag=${ALIAS}`, `realm=${realmA}`, "mu=!0", "json=true"]);
+      const ask = await B.cli(["get", `title=${URI}`, `bag=${ALIAS}`, `recipe=${SHORE}`, "meme=true", "mu=!0", "json=true"]);
       console.error(`meme-realm-bag ⑮b MEASURE B get mu=!0 bag=${ALIAS} →${said(ask).trim().slice(0, 200)}`);
       await new Promise((r) => setTimeout(r, 5_000));
     }
@@ -731,10 +744,10 @@ describe.skipIf(gaps.length > 0)("★ a bag two operators keep through a relatio
     // CONTROL: the ford still crosses to B.
     const ford = await pollB(60_000);
     expect(ford.json?.["ok"], `CONTROL — B still reads A's ford through the realm: ${said(ford)}`).toBe(true);
-    // B's own store, read from a COPY (her daemon keeps running for the steps after): no row of A's ledger stands there.
+    // B's own store, read from a COPY (her daemon keeps running for the steps after): no entry of A's ledger stands there.
     const copyB = mkdtempSync(join(stageDir(), "lares-ledger-copyB-"));
     await copyLiveStore(vesselStorageDir(B), copyB, catalogUrlB!);
-    const repoCopyB = new Repo({ storage: new NodeFSStorageAdapter(copyB) });
+    const repoCopyB = await vesselStoreRepo(copyB);
     try {
       const body = await Promise.race([
         repoCopyB.find<LarDoc>(ledgerUrlA as AutomergeUrl).then((h) => JSON.stringify(h.doc() ?? {}), () => "(unavailable)"),
@@ -742,7 +755,7 @@ describe.skipIf(gaps.length > 0)("★ a bag two operators keep through a relatio
       ]);
       console.error(`meme-realm-bag ⑮b MEASURE B's store for A's ledger: ${body.slice(0, 160)}`);
       expect(body.includes("dreamnet/edge-ledger/"), `B's store holds A's edge ledger: ${body.slice(0, 200)}`).toBe(false);
-    } finally { await repoCopyB.shutdown().catch(() => {}); rmSync(copyB, { recursive: true, force: true }); }
+    } finally { await repoCopyB.rest().catch(() => {}); rmSync(copyB, { recursive: true, force: true }); }
   }, 360_000);
 
   // ── ⑬ THE MEASURE: WHERE THE RETURN LANE STOPS ──────────────────────────────────────────────────
@@ -785,13 +798,13 @@ describe.skipIf(gaps.length > 0)("★ a bag two operators keep through a relatio
 
     // (ii) A WRITES A MARKER AND READS IT BACK. The put walks the realm first; the get walks the
     // composite first. A read that misses A's OWN write names the read door, not the wire.
-    const before = await A!.cli(["get", `title=${URI}`, "bag=ford", "mu=!0", "json=true"]);
+    const before = await A!.cli(["get", `title=${URI}`, "bag=ford", `recipe=${SHORE}`, "meme=true", "mu=!0", "json=true"]);
     const beforeText = String((((before.json?.["data"] as Record<string, unknown> | undefined)?.["meme"]) as Record<string, unknown> | undefined)?.["text"] ?? "");
     const baseA = String((((before.json?.["data"] as Record<string, unknown> | undefined)?.["meme"]) as Record<string, unknown> | undefined)?.["canonicalHash"] ?? "");
     const markerFile = join(A!.root, "a-marker.mem");
     writeFileSync(markerFile, memeWithSlot("/a-marker"));
-    const aPut = await A!.cli(["put", `title=${URI}`, "bag=ford", `base=${baseA}`, `file=${markerFile}`, "json=true"]);
-    const after = await A!.cli(["get", `title=${URI}`, "bag=ford", "mu=!0", "json=true"]);
+    const aPut = await A!.cli(["put", `title=${URI}`, "bag=ford", `recipe=${SHORE}`, "because=realm-book", `base=${baseA}`, `file=${markerFile}`, "json=true"]);
+    const after = await A!.cli(["get", `title=${URI}`, "bag=ford", `recipe=${SHORE}`, "meme=true", "mu=!0", "json=true"]);
     const afterText = String((((after.json?.["data"] as Record<string, unknown> | undefined)?.["meme"]) as Record<string, unknown> | undefined)?.["text"] ?? "");
     const readsOwnWrite = afterText.includes("#/a-marker");
     lines.push(`(ii) A's get carried B's slot before the marker: ${beforeText.includes("#/b")}`);
@@ -807,7 +820,7 @@ describe.skipIf(gaps.length > 0)("★ a bag two operators keep through a relatio
     let aRealmTitles: string[] = [];
     let bRealmTitles: string[] = [];
     try {
-      const repo = new Repo({ storage: new NodeFSStorageAdapter(vesselStorageDir(A!)) });
+      const repo = await vesselStoreRepo(vesselStorageDir(A!));
       if (catalogUrl) {
         const isle = await repo.find(catalogUrl as never);
         pointer = String((isle.doc() as { tiddlers?: Record<string, { tiddler?: { text?: string } }> })?.tiddlers?.[LARES_BAG]?.tiddler?.text ?? "");
@@ -829,14 +842,14 @@ describe.skipIf(gaps.length > 0)("★ a bag two operators keep through a relatio
     // (iv) B'S SIDE OF THE SAME BOOK. A replica that never received the change and a WRITE that never
     // landed on this book read identically from A alone, so B answers for its own copy: what B's read
     // door says, and what B's own storage holds under the very same doc id.
-    const bGet = await B!.cli(["get", `title=${URI}`, "bag=ford", `realm=${realmA}`, "mu=!0", "json=true"]);
+    const bGet = await B!.cli(["get", `title=${URI}`, "bag=ford", `recipe=${SHORE}`, "meme=true", "mu=!0", "json=true"]);
     const bText = String((((bGet.json?.["data"] as Record<string, unknown> | undefined)?.["meme"]) as Record<string, unknown> | undefined)?.["text"] ?? "");
     lines.push(`(iv) B's read door carries her own #/b: ${bText.includes("#/b")} · carries A's marker: ${bText.includes("#/a-marker")}`);
     await B!.stopDaemonOnly();
     let bReplicaHasB = "unmeasured";
     let bReplicaHasMarker = "unmeasured";
     try {
-      const repoB = new Repo({ storage: new NodeFSStorageAdapter(vesselStorageDir(B!)) });
+      const repoB = await vesselStoreRepo(vesselStorageDir(B!));
       if (realmDoc) {
         const rdB = await repoB.find(realmDoc as never);
         bRealmTitles = Object.keys((rdB.doc() as { tiddlers?: Record<string, unknown> })?.tiddlers ?? {});
@@ -870,7 +883,7 @@ describe.skipIf(gaps.length > 0)("★ a bag two operators keep through a relatio
   test.skipIf(seatLaunched)("⑭b B's own store holds neither of A's live Kahu documents, nor her daemon document or catalog (⑮)", async () => {
     expect(kahuDocs.lares && kahuDocs.lararium, "⑭ named both documents").toBeTruthy();
     try { await B!.stopDaemonOnly(); } catch { /* ⑬ already stopped it */ }
-    const repoB = new Repo({ storage: new NodeFSStorageAdapter(vesselStorageDir(B!)) });
+    const repoB = await vesselStoreRepo(vesselStorageDir(B!));
     try {
       for (const [bag, url] of [...Object.entries(kahuDocs), ...Object.entries(privateDocsA).filter(([, u]) => u !== "")]) {
         const body = await Promise.race([
@@ -880,6 +893,6 @@ describe.skipIf(gaps.length > 0)("★ a bag two operators keep through a relatio
         console.error(`meme-realm-bag ⑭b MEASURE B's store for ${bag} (${url}): ${body.slice(0, 160)}`);
         expect(body.includes("p26.kahu.walk") || body.includes("tiddlers\":{\"lar:"), `B's store holds A's ${bag}: ${body.slice(0, 200)}`).toBe(false);
       }
-    } finally { await repoB.shutdown().catch(() => {}); }
+    } finally { await repoB.rest().catch(() => {}); }
   }, 60_000);
 });

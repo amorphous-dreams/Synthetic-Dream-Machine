@@ -143,8 +143,8 @@ def test_band_lock_reports_original_tick_units_and_holds_guards():
     """A planted period-32 sine locks in its own band; a flat band refuses."""
     t = np.arange(8192)
     x = np.sin(2 * np.pi * t / 32.0)
-    row = next(b for b in zoning_bands(x, 1) if b["scale_ticks"] == 32)
-    assert band_lock(row["series"], row["level"])["locked_frac"] > 0.5
+    entry = next(b for b in zoning_bands(x, 1) if b["scale_ticks"] == 32)
+    assert band_lock(entry["series"], entry["level"])["locked_frac"] > 0.5
     assert band_lock(np.zeros(4096), 3)["locked_frac"] == 0.0
 
 
@@ -238,31 +238,31 @@ def test_scale_entities_stay_nameless_open_records():
 def test_band_boundaries_read_in_original_ticks():
     x = np.zeros(20000)
     x[::128] = 1.0
-    row = next(b for b in zoning_bands(x, 16) if b["scale_ticks"] == 128)
-    bounds = band_boundaries(row)
+    entry = next(b for b in zoning_bands(x, 16) if b["scale_ticks"] == 128)
+    bounds = band_boundaries(entry)
     assert bounds and max(bounds) < x.size
     assert all(b % 1 == 0 for b in bounds)
 
 
 def test_split_read_names_the_borne():
     """The placebo split reads the cross-domain ratio into open verdicts over the GATE's own
-    rows: a scale the placebo kills reads content-borne, one the babble manufactures reads
+    entries: a scale the placebo kills reads content-borne, one the babble manufactures reads
     babble-borne, one both pours REPRODUCE reads shape-borne, the rest read null."""
-    def _row(band, scale, excess, verdict):
+    def _entry(band, scale, excess, verdict):
         return {"band": band, "scale_ticks": scale, "verdict": verdict,
                 "reproduced": verdict == "REPRODUCED",
                 "energy_excess_by_zoning": {"1": excess}}
     real = {"root": "r", "signals": [{"signal": "s", "gate": [
-        _row("S4", 4, 1.5, "REPRODUCED"), _row("S8192", 8192, 0.68, "MOVED"),
-        _row("S8", 8, 0.4, "MOVED"), _row("S256", 256, 1.0, "MOVED")]}]}
+        _entry("S4", 4, 1.5, "REPRODUCED"), _entry("S8192", 8192, 0.68, "MOVED"),
+        _entry("S8", 8, 0.4, "MOVED"), _entry("S256", 256, 1.0, "MOVED")]}]}
     placebo = {"root": "p", "signals": [{"signal": "s", "gate": [
-        _row("S4", 4, 1.5, "REPRODUCED"), _row("S8192", 8192, 0.33, "MOVED"),
-        _row("S8", 8, 0.8, "MOVED"), _row("S256", 256, 1.05, "MOVED")]}]}
-    rows = {r["band"]: r for r in split_read(real, placebo)["signals"][0]["bands"]}
-    assert rows["S4"]["verdict"] == "shape-borne"
-    assert rows["S8192"]["verdict"] == "content-borne"
-    assert rows["S8"]["verdict"] == "babble-borne"
-    assert rows["S256"]["verdict"] == "null"
+        _entry("S4", 4, 1.5, "REPRODUCED"), _entry("S8192", 8192, 0.33, "MOVED"),
+        _entry("S8", 8, 0.8, "MOVED"), _entry("S256", 256, 1.05, "MOVED")]}]}
+    entries = {r["band"]: r for r in split_read(real, placebo)["signals"][0]["bands"]}
+    assert entries["S4"]["verdict"] == "shape-borne"
+    assert entries["S8192"]["verdict"] == "content-borne"
+    assert entries["S8"]["verdict"] == "babble-borne"
+    assert entries["S256"]["verdict"] == "null"
 
 
 def test_split_read_skips_flat_signals_honestly():

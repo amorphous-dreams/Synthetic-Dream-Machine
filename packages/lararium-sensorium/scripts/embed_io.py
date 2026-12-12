@@ -26,10 +26,8 @@ import argparse
 
 from mempalace.embedding import current_model_name, get_embedding_function
 
-from holder_caps import idle_ttl_seconds, make_dispatch, run_holder
+from holder_caps import make_dispatch, run_holder
 
-IDLE_TTL_ENV = "EMBED_IDLE_TTL"
-DEFAULT_IDLE_TTL_SECONDS = 600.0
 
 
 class Embedder:
@@ -64,7 +62,6 @@ def _serve() -> None:
         palace=None,   # encode-only: no store, no per-palace lock (the model IS the resource)
         lock_prefix="embed_serve",
         build_dispatch=lambda: make_dispatch(_build_ops(Embedder())),
-        idle_ttl=idle_ttl_seconds(IDLE_TTL_ENV, DEFAULT_IDLE_TTL_SECONDS),
         singleton_msg="embed_io: palace-less holder (no singleton lock)\n",
     )
 

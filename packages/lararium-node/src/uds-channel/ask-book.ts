@@ -6,12 +6,12 @@
  * or a cancel that reached it first: a later ask under the id refuses `abandoned`), what a session act's verdict read
  * (its answer rode the socket alone, so a retry under its id reads the receipt), and what input a landed ask carried (a
  * re-ask under its id with other input refuses by name, even where the answer that landed names no digest). The whole answers wait in the answer ring
- * (`answer-home` `answerRingOf`) and a write's verdict row in the answer store; the book holds neither.
+ * (`answer-home` `answerRingOf`) and a write's verdict entry in the answer store; the book holds neither.
  *
  * ONE SYNCHRONOUS TURN DECIDES. `begin` reads and books in one turn, so two asks under one id never both run: the first
  * books the id running and the second reads it. No write, flush or clock decides anything here, and a restart begins with
  * an empty book, as the ring does: an id neither the book nor the ring names re-runs honestly (an effect key dedups it at
- * the island's effect row).
+ * the island's effect entry).
  *
  * ONE BOUND, A COUNT: past {@link ANSWER_RING_COUNT} ids the oldest entry leaves, whatever it holds.
  * Heleuma ha: see lararium/mesh/uds-channel-ask-book.
@@ -23,7 +23,7 @@ import { ANSWER_RING_COUNT } from "@lararium/mesh/answer-home";
  *  met no ask names none. `action` names the verb or act, where the door read one. */
 export type AskEntry =
   | { readonly state: "running"; readonly digest: string; readonly action?: string }
-  /** The ask's answer landed (the ring holds it, or a write's verdict row): the book keeps the input it carried. */
+  /** The ask's answer landed (the ring holds it, or a write's verdict entry): the book keeps the input it carried. */
   | { readonly state: "landed"; readonly digest: string; readonly action?: string }
   | { readonly state: "abandoned"; readonly digest?: string; readonly action?: string }
   | { readonly state: "done" | "error"; readonly digest: string; readonly action: string };
@@ -48,7 +48,7 @@ export class AskBook {
   /**
    * Arbitrate one ask in one turn. An abandoned id refuses on its state alone, whatever the input; any other entry under
    * another input refuses by name; a running ask or an act's verdict under the same input reads back; a landed ask whose
-   * answer the caller found nowhere (its body left the ring, and a read leaves no row) runs again under the same input, as
+   * answer the caller found nowhere (its body left the ring, and a read leaves no entry) runs again under the same input, as
    * an id the book never met does: the book marks it running and answers `run`.
    */
   begin(requestId: string, digest: string, action?: string): AskVerdict {

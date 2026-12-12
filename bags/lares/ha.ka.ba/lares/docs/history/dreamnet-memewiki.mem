@@ -6,7 +6,7 @@
 ```toml meta
 north-star = "Boot a memetic-wikitext kernel in Node, resume it in a browser, and bridge it to Kowloon, TLDraw and MemPalace without any of them holding authority over the memetic core."
 role       = "the consolidation that staged the memetic-wikitext kernel — four scratch notes folded into one OODA-HA worksite, judged against what stands"
-tags       = ["api/pono/meme"]
+tags       = ["lar:///ha.ka.ba/lares/api/pono/meme"]
 title      = "lar:///ha.ka.ba/lares/docs/history/dreamnet-memewiki"
 type       = "text/memetic-wikitext+tiddlywiki"
 uri-path   = "ha.ka.ba/lares/docs/history/dreamnet-memewiki"
@@ -458,6 +458,6 @@ Leave the unresolved items visible and bounded. Hidden residue is how architectu
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;JVBKvTQc_UXmB_nU_a5OHSCbNJWeWN6sLNJS1OdkQVI`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;Dq0cRCwG8BTDkf6sXJp342z7gUV_h0LZddAZrNeXA9A`>>
 
 <<^ code=`&#x0004;` to=`?`>>

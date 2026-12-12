@@ -1,7 +1,7 @@
 /**
  * nexus-key-reissue — THE FACE'S LINEAGE RE-ISSUES ITS KEY AT ONE NEXUS, by a signed hand-over.
  *
- * A face holds one key at each Nexus, minted at random (`face-key-custody`, row `face-proof-key`). The Nexus admitted
+ * A face holds one key at each Nexus, minted at random (`face-key-custody`, record `face-proof-key`). The Nexus admitted
  * that key as the face's `nym`. A re-issue hands the face's standing on to a fresh key: the standing key and its
  * successor both sign one hand-over (`nexus-key-line`), the record lands on the Nexus's carriage board, where every
  * gate of that Nexus reads it beside the admit, and this vessel keeps a copy beside its consent (`carried-set`). The
@@ -9,12 +9,12 @@
  * HEAD of that nym's line, and a kapae on any key of the line holds the whole line.
  *
  * ── THE ORDER, AND WHAT A CRASH LEAVES ──────────────────────────────────────────────────────────
- *   1. The row takes the standing key AND a successor minted at random, in one sealed write.
+ *   1. The record takes the standing key AND a successor minted at random, in one sealed write.
  *   2. Both keys sign the hand-over; this vessel keeps it, then lands it on the board.
- *   3. The row keeps the successor alone: the standing key leaves this vessel.
- * A crash before step 3 leaves the row holding both keys; the standing key still signs (`readNexusKey`), and the
+ *   3. The record keeps the successor alone: the standing key leaves this vessel.
+ * A crash before step 3 leaves the record holding both keys; the standing key still signs (`readNexusKey`), and the
  * next run of this door resumes with the SAME successor, so the hand-over it lands repeats byte for byte. A refusal
- * after step 1 drops the successor again, so a refused re-issue leaves the row as it stood.
+ * after step 1 drops the successor again, so a refused re-issue leaves the record as it stood.
  *
  * ── WHAT A RE-ISSUE ANSWERS, AND WHAT IT DOES NOT ───────────────────────────────────────────────
  * A re-issue moves a key the face still holds. A COMPROMISE of that key takes the face-key roll (a revoke and a

@@ -1,3 +1,4 @@
+import type { SlotAnswer } from "@lararium/mesh/island-protocol";
 /**
  * sovereign-kernel — the platform-blind OTP gen_island lifecycle.
  *
@@ -22,7 +23,7 @@
  *     draft       (CRDT, high-churn drafts)
  *     @<wikiSlug>  (CRDT, operator's edits)
  *     libraryBags[]  (CRDT, optional content libraries resolved from the catalog registry)
- *     oracle       (read-only floor snapshots over the live oracle seed)
+ *     oracle       (read-only floor bags over the live oracle seed)
  *
  *   Write routing happens via the in-wiki cascade
  *   (`lar:///ha.ka.ba/lararium/config/bag-paths`), not by behavior config.
@@ -43,7 +44,7 @@ import { wearOf } from "@lararium/mesh/repo-wear";
 import { CompositeStore } from "@lararium/mesh/composite-store";
 import { ENGINE_CORE_ID, type LarDoc } from "@lararium/mesh/base-doc";
 import {
-  ORACLE_BAG,
+  FLOOR_BAG,
   wikiBagUri,
   wikiSlotUri,
   expandRecipe,
@@ -51,6 +52,7 @@ import {
   type SlotUri,
   slotLayerFlags,
 } from "@lararium/mesh/wiki-recipe";
+import { isWardBoundWiki } from "@lararium/mesh/promote";
 import {
   mkBreath,
   mkFault,
@@ -63,12 +65,13 @@ import {
 } from "@lararium/mesh/island-protocol";
 import { makeIslandRepo, replicaHeads } from "@lararium/mesh/island-repo-door";
 import { sha256HexBytesSync } from "@lararium/mesh/crypto";
-import { GENESIS_FLOOR_TIDDLER, resolveFloor, floorRecordsFor, floorCanonReader } from "@lararium/mesh/floor-manifest";
+import { GENESIS_FLOOR_TIDDLER, resolveFloorIndexed, floorBagsFor, floorCanonReader } from "@lararium/mesh/floor-manifest";
+import { followFloorMount, type FloorMountSwap } from "@lararium/mesh/floor-pin";
+import { floorHold, type FloorBag, type FloorHold } from "@lararium/mesh/floor-bag";
 import { plainRecordOrNull, ownEntry } from "@lararium/mesh/stored-value";
 import { islandSecretHome } from "@lararium/mesh/secret-home";
 import { type KahuaStageFace } from "@lararium/mesh/kahua-stage-store";
 import { type Repo, type DocHandle, type AutomergeUrl } from "@lararium/mesh/automerge";
-import { type LarTiddlerRecord } from "@lararium/mesh/tiddler-store";
 import { SECRET_HOME_ID } from "@lararium/mesh/lar-uris";
 import { vesselStateStoreOf } from "@lararium/mesh/vessel-state";
 import { answerStore, answerRingOf } from "@lararium/mesh/answer-home";
@@ -139,19 +142,16 @@ export interface IslandHostShore {
 
 // ── runSovereignKernel — the OTP gen_island kernel ──────────────────────────
 
-// The mount-breath interval. While a manifest mounts, the island emits a
-// breath this often (plus a stage mark before each long stretch) so the
-// vessel's watchdog re-arms on breath and silence alone reads dead.
-const BREATH_INTERVAL_MS = 1_000;
-
 export function runSovereignKernel(
   host: IslandHostShore,
   behaviorOrFactory: IslandBehavior | ((manifest: IslandMsg_Manifest) => IslandBehavior),
-  opts?: { breathEveryMs?: number; caps?: { receipt?: true } },
+  opts?: { caps?: { receipt?: true } },
 ): void {
-  const breathEveryMs = opts?.breathEveryMs ?? BREATH_INTERVAL_MS;
   const _post = (msg: IslandToVesselMsg) => host.post(msg);
   const handler = new IslandKernel(_post);
+  let _slotLife = new AbortController();
+  let _slotSequence = 0;
+  const _slotAnswers = new Set<(answer: SlotAnswer) => void>();
 
   // Factory form: when a manifest-keyed factory is passed, the behavior resolves
   // lazily on first manifest — so the daemon entry can read manifest.daemonAuth
@@ -200,11 +200,12 @@ export function runSovereignKernel(
 
   host.listen((raw: unknown) => {
     if (!isVesselToIslandMsg(raw)) return;
+    if (raw.type === "slot:answer") { for (const listener of _slotAnswers) listener(raw); return; }
     // The vessel's close answers THIS island's asks-done, and nothing else: a bare close mid-life (a forwarded tab's, a replay)
     // ends no receipt. The sync port closing stays the local event that ends them at any time.
     if (raw.type === "receipt:close") { if (_asksDonePosted) { _receiptDoorClosed = true; _receipt?.close(); } return; }
     if (_view?.settleAnswer(raw)) return;
-    if (_receipt?.answer(raw)) return;
+    if (_receipt?.answer(raw)) { _mountBreath?.advance(); return; }
 
     if (raw.type === "manifest") {
       void _handleManifest(raw as IslandMsg_Manifest);
@@ -212,6 +213,7 @@ export function runSovereignKernel(
     }
 
     if (raw.type === "teardown" || raw.type === "hooanu") {
+      _slotLife.abort();
       void answerTeardown(_handleTeardown, _post, () => _activeWikiUri);
       return;
     }
@@ -240,14 +242,14 @@ export function runSovereignKernel(
   async function _handleManifest(msg: IslandMsg_Manifest): Promise<void> {
     _activeWikiUri = msg.wikiUri;
     void _activeWikiUri;
-    // The ea-breath law: the island breathes while it mounts — one breath at
-    // receipt, a stage mark before each long stretch, and a steady interval
-    // between awaits. Settle (ea or fault) ends the breathing. The interval
-    // breath repeats the LAST evidence (alive); only tick() advances the
-    // progress counter (advancing) — the vessel's stall budget judges the gap
-    // (progress-kick over timer-kick).
+    // The ea-breath law: the island breathes while it mounts, and every breath rides an event: one at receipt, a stage mark
+    // before each long stretch, and one per host task in which the vessel's sync or a receipt answer reached this island.
+    // Settle (ea or fault) ends the breathing. No interval repeats a breath: a silent mount says only that nothing reached
+    // the island, and a reader outside judges the process's own work (`island-breath`).
     let _phase    = "manifest";
     let _progress = 0;
+    let _mounting = true;
+    let _breathOwed = false;
     const breathe = (): void => {
       _post(mkBreath(msg.wikiUri, _phase, _progress));
     };
@@ -265,10 +267,16 @@ export function runSovereignKernel(
       _progress++;
       breathe();
     };
+    // Inbound traffic advances the progress and owes ONE breath, however many frames one host task carries: the breath rides
+    // the microtask after that task's frames, so no timer paces it.
+    const advance = (): void => {
+      _progress++;
+      if (_breathOwed) return;
+      _breathOwed = true;
+      queueMicrotask(() => { _breathOwed = false; if (_mounting) breathe(); });
+    };
     breathe();
-    // PACING: this emits breaths; the vessel judges their progress and silence.
-    const breathTimer = setInterval(() => breathe(), breathEveryMs);
-    _mountBreath = { slot: (slot) => tick(`slot ${slot}`), advance: () => { _progress++; } };
+    _mountBreath = { slot: (slot) => tick(`slot ${slot}`), advance };
     // Any throw during init (incl. a behavior.onEa gate failure, e.g.
     // bootDaemonKeyhive Gate A/B/C) posts fault so the vessel times out cleanly
     // instead of hanging without an ea.
@@ -277,82 +285,29 @@ export function runSovereignKernel(
     } catch (err) {
       _post(mkFault(msg.wikiUri, `manifest handler threw: ${String(err)}`));
     } finally {
-      clearInterval(breathTimer);
+      _mounting = false;
       _mountBreath = null;
     }
   }
 
-  // ── Slot resolution — the wait ends on events, faults loudly, never hangs ──
+  // ── Slot resolution — the held ask ends on content, owner verdict, or close ──
   //
-  // NO CLOCK DECIDES AN ARRIVAL (road C16). A wiki island keeps no store, so every slot document arrives from the
-  // vessel's Repo over the sync port, and the wait ends on an event (`slot-wait`): the document arriving, the Repo's
-  // refusal, or the vessel's verdict that it holds no such document, which stands a grace window with nothing moving on
-  // the port before it ends the wait. A silent port while an ask stands says only that the vessel still works: a corpus
-  // load, a key derivation, a big store read. The hard cap stays as the one last-resort bound, and its fault names
-  // itself and the phase the wait stood in. Each slot names itself on the island's breath while it waits, and inbound
-  // sync advances the breath's progress, so the vessel's own stall budget reads a moving wait as moving and a still one
-  // by the slot it waits on.
-  const SLOT_VERDICT_GRACE_MS = 8_000;
-  // The cap sits above any pull a live mount makes of its documents (a wiki island holds no local copy, so it seeds each
-  // slot from the vessel's rest and syncs the difference) and below the node pool's own mount stall budget, so the island names the slot before the vessel kills it.
-  const SLOT_READY_HARD_CAP_MS = 300_000;
-  const SLOT_POLL_MS           = 250;
-  // The most documents one receipt ask names (`receipt-with-heads` answers a longer ask malformed).
-  const SETTLE_BATCH = 64;
-  const mono = (): number => performance.now();
-  const defer = (): Promise<void> =>
-    // PACING: defer yields to the host task queue without deciding readiness.
-    new Promise((res) => (typeof setImmediate === "function" ? setImmediate(res) : setTimeout(res, 0)));
-  let _lastSyncHeardAt = mono();
-  const _syncWakes = new Set<() => void>();
-  // The mount's breath, while a manifest mounts: a slot names its wait, and inbound sync advances the progress.
+  // Each slot names its held ask on the mount's progress; actual inbound sync advances it.
   let _mountBreath: { slot(slot: string): void; advance(): void } | null = null;
-  const _markSyncHeard = (): void => { _lastSyncHeardAt = mono(); _mountBreath?.advance(); for (const wake of _syncWakes) wake(); };
+  const _markSyncHeard = (): void => { _mountBreath?.advance(); };
+  const SETTLE_BATCH = 64;
 
-  async function _resolveSlot(
-    repo: Repo,
-    docUrl: string,
-    slot: string,
-    wikiUri: string,
-  ): Promise<DocHandle<LarDoc> | null> {
-    // The wait's law lives in `slot-wait`: a rejection counts as a verdict only when a peer stood connected to
-    // give it. This island's one peer is the vessel's main thread, and a Repo with no peer connected settles a
-    // find "unavailable" at once, so an ask that lands while the main thread stalls (a key derivation at an
-    // unlock, a corpus load) gets asked again when the peer stands.
-    _mountBreath?.slot(slot);
+  async function _resolveSlot(repo: Repo, docUrl: string, slot: string, wikiUri: string): Promise<DocHandle<LarDoc> | null> {
+    _mountBreath?.slot(`joining ${slot}`);
     const out = await waitForSlotDocument<DocHandle<LarDoc>>({
-      find:      () => repo.find<LarDoc>(docUrl as AutomergeUrl),
-      peerCount: () => repo.peers.length,
-      // The library words an unavailable document so (`DocumentQuery`); the node package pins the wording
-      // (`repo-without-a-peer-rejects.test.ts`), and any other rejection ends the wait at once as a refused ask.
-      absence:   (rejection) => rejection instanceof Error && /is unavailable/.test(rejection.message),
-      now:       mono,
-      lastHeard: () => _lastSyncHeardAt,
-      // LIVENESS: slot waits use this for the verdict's grace and the last-resort hard cap alone.
-      sleep:     (ms) => new Promise((res) => setTimeout(res, ms)),
-      defer,
-      onWake: (wake) => {
-        _syncWakes.add(wake);
-        repo.networkSubsystem.on("peer", wake);
-        return () => { _syncWakes.delete(wake); repo.networkSubsystem.off("peer", wake); };
-      },
-      budgets:   { verdictGraceMs: SLOT_VERDICT_GRACE_MS, hardCapMs: SLOT_READY_HARD_CAP_MS, pollMs: SLOT_POLL_MS },
+      askId: `slot-${++_slotSequence}`, slot, docUrl,
+      query: () => repo.findWithProgress<LarDoc>(docUrl as AutomergeUrl),
+      post: _post,
+      subscribe: listener => { _slotAnswers.add(listener); return () => { _slotAnswers.delete(listener); }; },
+      signal: _slotLife.signal,
     });
     if (out.outcome === "ready") return out.handle;
-    if (out.outcome === "hard-cap") {
-      const stood = out.phase === "asked" ? "the vessel stood connected and never answered the ask"
-        : out.phase === "no-peer" ? "no vessel stood connected to ask"
-        : "the vessel answered unavailable while traffic kept flowing";
-      _post(mkFault(wikiUri,
-        `slot ${slot} unavailable — LAST-RESORT HARD CAP: no event ended the wait for doc ${docUrl} in ${out.elapsedMs}ms ` +
-        `(${stood}; hard cap ${SLOT_READY_HARD_CAP_MS}ms)`));
-      return null;
-    }
-    if (out.outcome === "refused") {
-      _post(mkFault(wikiUri, `slot ${slot} unavailable — the Repo refused the ask for ${docUrl}: ${out.why}`));
-      return null;
-    }
-    _post(mkFault(wikiUri, `slot ${slot} unavailable — the peer answered WITHOUT doc ${docUrl} (unavailable verdict, not a timeout)`));
+    _post(mkFault(wikiUri, `slot ${slot} unavailable — ${out.outcome === "absent" ? "the vessel's completed private source answered absent" : out.why}`));
     return null;
   }
 
@@ -365,10 +320,10 @@ export function runSovereignKernel(
     // Repo construction + network wiring is a CRDT concern owned by mesh; the
     // kernel composes it through the facade and stays @automerge-free.
     //
-    // The silence clock taps the syncPort FIRST (same tick — no message can slip
-    // between listeners): every inbound sync message marks the peer live, so the
-    // slot wait measures true port-silence, never a wall deadline over a busy peer.
-    _lastSyncHeardAt = mono();
+    // Subscribe before the Repo attaches: inbound sync advances mount progress,
+    // and this port's actual close withdraws every slot ask for this manifest.
+    _slotLife.abort();
+    _slotLife = new AbortController();
     const tapPort = msg.syncPort as unknown as {
       addEventListener?: (t: string, h: () => void) => void;
       on?: (t: string, h: () => void) => void;
@@ -379,7 +334,7 @@ export function runSovereignKernel(
     else tapPort.on?.("message", _markSyncHeard);
     _receiptDoorClosed = false;
     _asksDonePosted = false;
-    const closeReceipts = (): void => { _receiptDoorClosed = true; _receipt?.close(); };
+    const closeReceipts = (): void => { _slotLife.abort(); _receiptDoorClosed = true; _receipt?.close(); };
     if (typeof tapPort.addEventListener === "function") tapPort.addEventListener("close", closeReceipts);
     else tapPort.on?.("close", closeReceipts);
     // NO ISLAND OWNS A DOCUMENT (custody follows the keys): every island's Repo holds an EPHEMERAL replica on every
@@ -406,9 +361,9 @@ export function runSovereignKernel(
     // §6 — bytes travel via the lararium CRDT; manifest carries only integrity gate.
     // The engine grant resolves FIRST (engine bytes precede TW5 boot).
     tick("slots");
-    const laraiumHandle = await _resolveSlot(_repo, msg.grants.islandUrl, ORACLE_BAG, msg.wikiUri);
+    const laraiumHandle = await _resolveSlot(_repo, msg.grants.islandUrl, FLOOR_BAG, msg.wikiUri);
     if (!laraiumHandle) return;
-    _handles.set(ORACLE_BAG, laraiumHandle);
+    _handles.set(FLOOR_BAG, laraiumHandle);
 
     // catalog registry ACCESS (never layered) — the island resolves library bags from
     // the user registry ITSELF: boot runs the same resolution path recipe-watch
@@ -420,24 +375,24 @@ export function runSovereignKernel(
     const faceCatalogUrl = resolved ? null : msg.grants.faceCatalogUrl ?? null;
     const catalog    = catalogUrl ? makeCatalogAccessor(_repo, catalogUrl, faceCatalogUrl) : null;
 
-    // The catalog names each vessel's document pointers; the oracle supplies seed rows.
+    // The catalog names each vessel's document pointers; the oracle supplies seed entries.
     // Structural instance slots arrive as typed grants.
     const slug = msg.recipe.wikiSlug;
     const slotUrl = async (slot: SlotUri): Promise<string | null> => {
-      if (resolved) return slot === ORACLE_BAG ? msg.grants.islandUrl : resolved[slot] ?? null;
+      if (resolved) return slot === FLOOR_BAG ? msg.grants.islandUrl : resolved[slot] ?? null;
       if (slot === wikiSlotUri(slug, "draft"))    return msg.grants.draftUrl    ?? null;
       if (slot === wikiSlotUri(slug, "working"))  return msg.grants.workingUrl  ?? null;
       if (slot === wikiSlotUri(slug, "personal")) return msg.grants.personalUrl ?? null;
       // A canon that follows the face (`canonBag`) mounts from its own grant; the wiki's own bag then rides as vessel state.
       if (msg.recipe.canonBag !== undefined && slot === msg.recipe.canonBag) return msg.grants.canonUrl ?? null;
       if (slot === wikiBagUri(slug))              return msg.grants.wikiUrl ?? null;
-      if (slot === ORACLE_BAG)                 return msg.grants.islandUrl;
-      // `bags/kahua` answers from the grant the face proof filled, never from a catalog row (`kahua-layer`).
+      if (slot === FLOOR_BAG)                 return msg.grants.islandUrl;
+      // `bags/kahua` answers from the grant the face proof filled, never from a catalog entry (`kahua-layer`).
       return librarySlotUrl(slot, msg.grants, catalog ? (s) => libraryDocUrl(catalog, s) : null);
     };
 
     // THE ANSWER STORE, the daemon island's alone (`grants.answers`): held in memory as its own store, never laid into the
-    // recipe's composite, so no answer reaches the engine's wiki or a mirrored layer. Each verdict row and effect row it
+    // recipe's composite, so no answer reaches the engine's wiki or a mirrored layer. Each verdict record and effect record it
     // takes crosses to the vessel's answer store, where the verb door waits, and rests nowhere.
     _answers = msg.grants.answers
       ? answerStore((record) => _post(mkDaemonFloorAnswer({ tiddler: { ...record.tiddler }, ...(record.meta ? { meta: { ...record.meta } } : {}) })))
@@ -466,7 +421,7 @@ export function runSovereignKernel(
 
     for (const slot of slots) {
       if (slot === wikiSlotUri(slug, "temp")) continue;
-      if (slot === ORACLE_BAG) { ready.push({ slot, handle: laraiumHandle }); continue; }
+      if (slot === FLOOR_BAG) { ready.push({ slot, handle: laraiumHandle }); continue; }
       // TiddlyWiki5's native docs (the herm/hearth wiki's foreign floor) ride code, read-only: no document, no grant.
       if (isTw5DocsLibraryBag(slot)) { ready.push({ slot, store: await tw5LibraryStackStore(slot) }); continue; }
       const docUrl = await slotUrl(slot);
@@ -537,21 +492,51 @@ export function runSovereignKernel(
     // THE FLOOR THE VESSEL ACCEPTED (`floor-pin`): the manifest names it where the vessel's pin moved past genesis; absent,
     // the genesis seed's own floor witness.
     const floorCidField = msg.floorCid ?? plainRecordOrNull(ownEntry(laraiumHandle.doc()?.tiddlers, GENESIS_FLOOR_TIDDLER))?.tiddler.cid;
-    let floorRecords: readonly Readonly<Record<string, LarTiddlerRecord>>[] = [];
-    // One house canon bag's own snapshot off that floor (`IslandContext.floorCanon`): a read door's floor answer.
-    let floorCanon: ((bag: string) => Readonly<Record<string, LarTiddlerRecord>> | null) | undefined;
+    let floorBags: readonly FloorBag[] = [];
+    // One house canon bag off that floor (`IslandContext.floorCanon`): a read door's floor answer.
+    let floorCanon: ((bag: string) => FloorBag | null) | undefined;
+    // The floor this island holds, swappable live (`floorHold`), and the swap the house's moved-floor signal calls.
+    let floorHeld: FloorHold | undefined;
+    let floorFollow: IslandContext["floorFollow"];
+    let floorSwapped: IslandContext["floorSwapped"];
     if (typeof floorCidField === "string" && floorCidField.length > 0) {
-      const floor = await resolveFloor(floorCidField, resolveByCid);
+      // THE FLOOR MOUNTS BY ITS INDEXES (G3): each record opens by CID on its first full read; the boot set opens now (G2).
+      const floor = await resolveFloorIndexed(floorCidField, resolveByCid);
       if ("refusal" in floor) {
-        _post(mkFault(msg.wikiUri, `${PLANE_LABELS.oracle} mount refused (${floor.refusal}): ${floor.reason}`));
+        _post(mkFault(msg.wikiUri, `${PLANE_LABELS.floor} mount refused (${floor.refusal}): ${floor.reason}`));
         return;
       }
-      // THE CANON FLOOR BY PLACE: this wiki's read-face lays the house-canon snapshots its place admits (`floorRecordsFor`), and
-      // none beneath a bag this stack resolved live (a household reads its canon live, work/canon-flows).
-      floorRecords = floorRecordsFor(floor, slug, new Set(ready.map((r) => r.slot)));
+      // THE CANON FLOOR BY PLACE: this wiki's read-face lays the house-canon bags its place admits (`floorBagsFor`),
+      // beneath every live document the stack resolved: a read falls through the live overlay to the floor.
+      floorBags = floorBagsFor(floor, slug);
       floorCanon = floorCanonReader(floor);
+      floorHeld = floorHold(floorBags);
+      let canonNow = floorCanon;
+      floorCanon = (bag) => canonNow(bag);
+      let floorNow = floorCidField;
+      const held = floorHeld;
+      const code = { engine: floor.manifest.engine, plugins: floor.manifest.plugins };
+      floorSwapped = (fn) => held.subscribe(() => fn());
+      // A SWAP RESOLVES THE NEW FLOOR WHOLE BEFORE IT PUBLISHES: a refused mount keeps the standing floor and says why. A floor
+      // that names another engine or plugin offering refuses `floor-swap-code-moved`: this island booted its code once, so that
+      // floor mounts at the next boot (the behavior raises the reboot alert).
+      const floorSwap = async (next: string): Promise<FloorMountSwap> => {
+        if (next === floorNow) return { ok: true };
+        const resolved = await resolveFloorIndexed(next, resolveByCid);
+        if ("refusal" in resolved) return { ok: false, refusal: resolved.refusal, why: resolved.reason };
+        if (resolved.manifest.engine !== code.engine || resolved.manifest.plugins !== code.plugins) {
+          return { ok: false, refusal: "floor-swap-code-moved", why: `the floor ${next.slice(0, 12)}… names another engine or plugin offering than this island booted; it mounts at the next boot` };
+        }
+        canonNow = floorCanonReader(resolved);
+        floorNow = next;
+        held.swap(floorBagsFor(resolved, slug));
+        return { ok: true };
+      };
+      // THE ISLAND PULLS ITS FLOOR: the vessel writes the floor this recipe mounts into the floor document this island already
+      // syncs, and the island swaps on that document's change event (`followFloorMount`). No verb crosses and no clock decides.
+      floorFollow = (refused) => followFloorMount({ handle: laraiumHandle, slug, standing: floorCidField, swap: floorSwap, refused });
     } else {
-      console.info(`[floor] the genesis seed names no floor; the ${PLANE_LABELS.oracle} reads the seed rows alone`);
+      console.info(`[floor] the genesis seed names no floor; the ${PLANE_LABELS.floor} reads the seed entries alone`);
     }
     // THE KAHUA LAYER READS UNDER THE FACE THIS MANIFEST WEARS: its group names the stage, its verified KEL roster the grant
     // every lift's signer must hold. A manifest wearing no face reads an empty stage. The lineage reads LIVE off the
@@ -573,7 +558,7 @@ export function runSovereignKernel(
       composite: _composite!,
       recipe: msg.recipe,
       ready,
-      floorRecords,
+      floorBags: floorHeld ?? floorBags,
       ...(msg.grants.writeSlot ? { writeSlot: msg.grants.writeSlot } : {}),
       kahuaFace,
       kahuaFaceWatch,
@@ -583,14 +568,14 @@ export function runSovereignKernel(
     // THE COMPOSED CONTEXT stands here, before the engine boots: every document and grant the composition laid, no engine. The
     // behavior starts on it what reads no engine (the daemon's keyhive and its face's seat), and the signals it answers over this
     // context alone, held since before the manifest, reach it now; every other one keeps waiting for the whole context.
-    _composed = { wikiUri: msg.wikiUri, composite: _composite!, ...(_answers ? { answers: _answers } : {}), ...(_vesselState ? { vesselState: _vesselState } : {}), ...(msg.grants.floorKey ? { floorKey: msg.grants.floorKey } : {}), ...(msg.grants.floorJudge ? { floorJudge: true as const } : {}), ...(floorCanon ? { floorCanon } : {}), handles: _handles, post: _post, repo: _repo!, kahuaUrl: msg.grants.kahuaUrl ?? null, hearthWorkingUrl: msg.grants.hearthWorkingUrl ?? null, kahuaFace, kahuaFaceWatch, catalogUrl, faceCatalogUrl, oracleUrl: msg.grants.islandUrl, engine, recipe: msg.recipe, resolveByCid, ...(msg.coreHash ? { bootSet: { engineCid: msg.coreHash, pluginCids: [...(msg.pluginCids ?? [])] } } : {}), diskMirrors: msg.diskMirrors ?? [], ...(resolved ? { resolvedMount: true } : {}), ...(view ? { viewCatalog: (name: string) => view.catalog(name) } : {}), ...secretHomeOf(msg) };
+    _composed = { wikiUri: msg.wikiUri, composite: _composite!, ...(_answers ? { answers: _answers } : {}), ...(_vesselState ? { vesselState: _vesselState } : {}), ...(msg.grants.floorKey ? { floorKey: msg.grants.floorKey } : {}), ...(msg.grants.floorJudge ? { floorJudge: true as const } : {}), ...(floorCanon ? { floorCanon } : {}), ...(floorFollow ? { floorFollow } : {}), ...(floorSwapped ? { floorSwapped } : {}), handles: _handles, post: _post, repo: _repo!, kahuaUrl: msg.grants.kahuaUrl ?? null, hearthWorkingUrl: msg.grants.hearthWorkingUrl ?? null, kahuaFace, kahuaFaceWatch, catalogUrl, faceCatalogUrl, floorUrl: msg.grants.islandUrl, engine, recipe: msg.recipe, resolveByCid, ...(msg.coreHash ? { bootSet: { engineCid: msg.coreHash, pluginCids: [...(msg.pluginCids ?? [])] } } : {}), diskMirrors: msg.diskMirrors ?? [], ...(resolved ? { resolvedMount: true } : {}), ...(view ? { viewCatalog: (name: string) => view.catalog(name) } : {}), ...secretHomeOf(msg) };
     const composedCtx = _composed;
     behavior.onComposed?.(composedCtx);
     if (behavior.onComposedSignal) {
       const waiting = _earlySignals.splice(0);
       for (const early of waiting) if (!behavior.onComposedSignal(early.type, early, composedCtx)) _earlySignals.push(early);
     }
-    const seed = await readIslandSeed(_composite!, pluginTiddlers).catch((err: unknown) => {
+    const seed = await readIslandSeed(_composite!, pluginTiddlers, { warded: isWardBoundWiki(msg.recipe.wikiSlug) }).catch((err: unknown) => {
       _post(mkFault(msg.wikiUri, `island cannot read its seed before boot: ${err instanceof Error ? err.message : String(err)}`));
       return null;
     });
@@ -650,7 +635,7 @@ export function runSovereignKernel(
               // The CID plane the kernel already pulls engine/plugin bytes from, lifted to
               // behaviors: a residency handler resolves a carrier body a verb rode by reference.
               // THE WHOLE CONTEXT FILLS THE COMPOSED ONE IN (one object): a memory a behavior keyed on the composed context reads again here.
-              _ctx = Object.assign(composedCtx, { tw5, requestDrain: () => _adaptor?.requestDrain(), saveBagOf: (title: string) => _adaptor?.saveBagOf(title) ?? null, ...(_receipt ? { receipt: _receipt } : {}) }) as IslandContext;
+              _ctx = Object.assign(composedCtx, { tw5, requestDrain: () => _adaptor?.requestDrain(), saveBagOf: (title: string) => _adaptor?.saveBagOf(title) ?? null, landingIdle: () => _adaptor?.landingIdle() ?? Promise.resolve(), ...(_receipt ? { receipt: _receipt } : {}) }) as IslandContext;
               // Read-side skinny-handle rehydration: answer TW5's own `lazyLoad` event (fired when
               // `getTiddlerText` meets a bodyless `_is_skinny` tiddler) by pulling the body from the corpus
               // CAS through the SAME resolveByCid shore the kernel already rides for engine/plugin blobs. The
@@ -707,31 +692,13 @@ export function runSovereignKernel(
     const composite = _composite;
     const repo = _repo;
     if (!composite || !repo) return;
-    const out = await waitForSlotDocument<DocHandle<LarDoc>>({
-      find:      () => repo.find<LarDoc>(docUrl as AutomergeUrl),
-      peerCount: () => repo.peers.length,
-      absence:   (rejection) => rejection instanceof Error && /is unavailable/.test(rejection.message),
-      now:       mono,
-      lastHeard: () => _lastSyncHeardAt,
-      sleep:     (ms) => new Promise((res) => setTimeout(res, ms)),
-      defer,
-      onWake: (wake) => {
-        _syncWakes.add(wake);
-        repo.networkSubsystem.on("peer", wake);
-        return () => { _syncWakes.delete(wake); repo.networkSubsystem.off("peer", wake); };
-      },
-      budgets:   { verdictGraceMs: SLOT_VERDICT_GRACE_MS, hardCapMs: SLOT_READY_HARD_CAP_MS, pollMs: SLOT_POLL_MS },
-    }).catch((error: unknown) => ({ outcome: "refused" as const, why: error instanceof Error ? error.message : String(error) }));
-    if (_composite !== composite) return;
-    if (out.outcome !== "ready") {
-      console.warn(`[island] the face's canon ${slot} did not mount after ea (${out.outcome}${"why" in out ? `: ${String(out.why)}` : ""}${"phase" in out ? `, ${out.phase}` : ""}): the daemon wiki stands on its other layers`);
-      return;
-    }
+    const handle = await _resolveSlot(repo, docUrl, slot, msg.wikiUri);
+    if (_composite !== composite || !handle) return;
     if (composite.hasBag(slot)) return;
-    const store = new AutomergeDocStore(out.handle, slot, wearOf(repo));
+    const store = new AutomergeDocStore(handle, slot, wearOf(repo));
     // The canon's visible delta lands as one wave: a title a working or kahua record already covers moves nothing.
     const joined = composite.addLayer({ bagId: slot, store, ...slotLayerFlags(slot, msg.recipe.wikiSlug) }, recipeLayerIndex(composite, msg.recipe, slot));
-    _handles.set(slot, out.handle);
+    _handles.set(slot, handle);
     await joined;
     store.markSyncComplete();
   }

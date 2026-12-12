@@ -31,7 +31,7 @@ describe("the pool hands a wiki island no store", () => {
     const pool = new VesselIslandPoolCore({ host, resolvePluginCids: async () => ({ ok: true, pluginCids: [] }) });
     await pool.mountWiki("wiki", { coreHash: null, recipe: { wikiSlug: "wiki" }, grants: { islandUrl: "automerge:fixture", wikiUrl: null } });
     expect(manifests).toHaveLength(1);
-    expect(manifests[0]!.storage).toBeUndefined();
+    expect((manifests[0] as IslandMsg_Manifest & { readonly storage?: unknown }).storage).toBeUndefined();
     await pool.disposeAll();
   });
 });

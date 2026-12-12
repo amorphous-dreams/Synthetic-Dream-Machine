@@ -35,7 +35,7 @@ The two families cross the ''AUTHORITY ⊥ FLOW'' master cut: VESSEL caps carry 
 
 ''Do not over-purify.'' The rhizome //itself// caches en-route; a carriage cap holding some replicated state breaks no law (botanically, the connector stores too). The cut names the ''primary verb'', never an absolute exclusion.
 
-''`read` runs as a SCOPED cap, never a switch.'' A vessel reads //which bags// — the capability-layer names the bag a cap applies to, so read runs per-bag, never all-or-nothing. The relay floor's `#has-NOT read` therefore means ''no read on SOVEREIGN content'' — a local operator's `@catalog`, the sealed territory — while the ''public floor stays legible'': `@oracle` (base-ontology, engine-blob CIDs) and a vessel's own mesh-palace (the public FLOW-map). Blind to the territory, sighted on the map.
+''`read` runs as a SCOPED cap, never a switch.'' A vessel reads //which bags// — the capability-layer names the bag a cap applies to, so read runs per-bag, never all-or-nothing. The relay floor's `#has-NOT read` therefore means ''no read on SOVEREIGN content'' — a local operator's `@catalog`, the sealed territory — while the ''public floor stays legible'': `@floor` (base-ontology, engine-blob CIDs) and a vessel's own mesh-palace (the public FLOW-map). Blind to the territory, sighted on the map.
 
 <<~/ahu>>
 
@@ -105,7 +105,7 @@ The smallest composition that still meshes — ''the Hermai'', the crossroads-ma
 
 * `#has {rhizome}` — it carries sealed mana along the leylines (CARRIAGE).
 * `#has {tuber}` scoped to the ''immune core'' — its own `@daemon` (the autonomy organ) and mesh-palace (the FLOW-map it routes on), carrying the ''bulb'' (the coal: the genesis seed and the blobs it names, never an epoch pin or a joining pointer) so it can seed a cold hearth.
-* `#has {read}` scoped to the ''public floor'' — `@oracle` (base-ontology, engine-blob CIDs) and its own mesh-palace.
+* `#has {read}` scoped to the ''public floor'' — `@floor` (base-ontology, engine-blob CIDs) and its own mesh-palace.
 * `#has-NOT` the ''operator-content wikis'' — no hot/cold user store; `#has-NOT {read}` on another operator's sovereign ''`@catalog`'', the sealed hearth stays a closed door.
 
 !!! Immune teeth ~ why the keel, not a pipe
@@ -194,6 +194,6 @@ What stays to ''write'' runs narrow and named — the cap //vocabulary// itself 
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;807lHQuxyLqvIsmdMe5sx1YYiDU5Jo1hORy-qDPHQ6g`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;eCWlncsJUktj7LLMEXRuXb6BthBuI-j-fSC0CmnwpW0`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -1,0 +1,148 @@
+/**
+ * EVERY WIKI LEAF POURS (reorg §0, "Sub-roots own many", operator 2026-12-09): `faces/<pet>/` and `realms/<pet>/` each name an
+ * owner holding `wikis/<slug>/` one or many, and a face's pour reads every leaf off the disk (never off a label a fresh house
+ * has yet to write), each through INGEST into its own wiki, and names each leaf it could not pour.
+ */
+import { describe, test, expect, beforeEach, afterEach } from "vitest";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join, resolve } from "node:path";
+import { carrierHash } from "@lararium/mesh/crypto";
+import { VERB_RESULT_KEY } from "@lararium/mesh/verb-tiddler";
+import { wikiSlotUri } from "@lararium/mesh/wiki-recipe";
+import { SyncedTree, syncedTreeKey } from "../src/synced-tree.js";
+import { faceLeafShelf, wikiLeavesOf } from "../src/wiki-leaves.js";
+import { leafPourOf, pourVerdict } from "../src/founding-pour.js";
+import { resolveDiskMirrors } from "@lararium/mesh/vessel-island-pool-core-door";
+import { workspaceIngestPorts } from "../src/ingest-scan.js";
+
+let house: string;
+beforeEach(() => { house = mkdtempSync(join(tmpdir(), "lar-wiki-leaves-")); });
+afterEach(() => { rmSync(house, { recursive: true, force: true }); });
+
+const put = (rel: string, text = "title: x\n\nbody\n"): string => { const p = join(house, ...rel.split("/")); mkdirSync(dirname(p), { recursive: true }); writeFileSync(p, text); return p; };
+const dir = (rel: string): void => { mkdirSync(join(house, ...rel.split("/")), { recursive: true }); };
+
+describe("the leaves a face's pour reads off the disk", () => {
+  test("each wikis/<slug>/ leaf under the face root (the daemon wiki aside) and under every realm root, many per owner", () => {
+    for (const rel of ["faces/ahi/wikis/daemon", "faces/ahi/wikis/journal", "faces/ahi/wikis/sketch", "faces/other/wikis/theirs",
+      "realms/herm/wikis/herm", "realms/forge/wikis/forge", "realms/forge/wikis/benches", "realms/forge/repos/sdm.git"]) dir(rel);
+    put("realms/forge/wikis/stray.tid");
+    const leaves = wikiLeavesOf(house, "ahi").map((l) => [l.owner, l.pet, l.slug, l.dir]);
+    expect(leaves).toEqual([
+      ["face", "ahi", "journal", resolve(house, "faces/ahi/wikis/journal")],
+      ["face", "ahi", "sketch", resolve(house, "faces/ahi/wikis/sketch")],
+      ["realm", "forge", "benches", resolve(house, "realms/forge/wikis/benches")],
+      ["realm", "forge", "forge", resolve(house, "realms/forge/wikis/forge")],
+      ["realm", "herm", "herm", resolve(house, "realms/herm/wikis/herm")],
+    ]);
+  });
+
+  test("a retired wiki's folder, a hidden folder and another kind's leaf read as no wiki leaf; no worn face reads the realms alone", () => {
+    for (const rel of ["realms/notes/wikis/notes.retired-0a1b2c3d", "realms/notes/wikis/.git", "realms/notes/repos/notes.git", "faces/ahi/wikis/journal"]) dir(rel);
+    expect(wikiLeavesOf(house, "ahi").map((l) => l.slug)).toEqual(["journal"]);
+    expect(wikiLeavesOf(house, null)).toEqual([]);
+  });
+
+  test("no tree at all reads no leaf", () => {
+    expect(wikiLeavesOf(join(house, "absent"), "ahi")).toEqual([]);
+  });
+
+  test("RED: a folder whose name the slug grammar refuses still reads, marked malformed, so the pour names it torn", () => {
+    dir("faces/ahi/wikis/Torn_Leaf");
+    expect(wikiLeavesOf(house, "ahi")).toEqual([{ owner: "face", pet: "ahi", slug: "Torn_Leaf", dir: resolve(house, "faces/ahi/wikis/Torn_Leaf"), malformed: true }]);
+  });
+});
+
+describe("a wiki the disk declares under a face projects back into that face leaf's own folder", () => {
+  test("RED: a face leaf names its own face's shelf; a realm wiki and the daemon wiki name none", () => {
+    for (const rel of ["faces/ahi/wikis/notes", "faces/ahi/wikis/daemon", "faces/other/wikis/theirs", "realms/kahu/wikis/kahu"]) dir(rel);
+    expect(faceLeafShelf(house, "notes", "wikis")).toBe(resolve(house, "faces/ahi/wikis"));
+    expect(faceLeafShelf(house, "notes", "bags")).toBe(resolve(house, "faces/ahi/bags"));
+    expect(faceLeafShelf(house, "theirs", "wikis")).toBe(resolve(house, "faces/other/wikis"));
+    expect(faceLeafShelf(house, "kahu", "wikis")).toBeNull();
+    expect(faceLeafShelf(house, "daemon", "wikis")).toBeNull();
+  });
+  test("RED: the working grant's mirror for a face leaf roots at faces/<pet>/wikis/<slug>, so the leaf's wave rests under it", () => {
+    dir("faces/ahi/wikis/notes");
+    const realmBase = (slug: string): string | null => faceLeafShelf(house, slug, "wikis") ?? join(house, "realms", slug, "wikis");
+    const grant = [{ bagId: "working", mirrorRoot: join(house, "realms"), scope: "working", wikiSlot: "working" as const, sourcedRoots: {}, workspaceRoots: {}, realmBase }];
+    const [m] = resolveDiskMirrors(grant as never, [wikiSlotUri("notes", "working")], "notes");
+    expect(m?.mirrorRoot).toBe(`${resolve(house, "faces/ahi/wikis")}/notes`);
+  });
+  test("RED: a sibling face worn reads the declaring face's own shelf, so the boot labels no realm for a face leaf and one folder answers it", () => {
+    dir("faces/ahi/wikis/notes"); dir("faces/heron/wikis/daemon");
+    expect(faceLeafShelf(house, "notes", "wikis")).toBe(resolve(house, "faces/ahi/wikis"));
+    expect(faceLeafShelf(house, "absent", "wikis")).toBeNull();
+  });
+});
+
+describe("a leaf's catch-up hands back what it poured", () => {
+  const ws = (): string => join(house, "realms", "notes", "wikis", "notes");
+  const WORKING = wikiSlotUri("notes", "working");
+  const tid = (title: string, body: string): string => `title: ${title}\ntype: text/vnd.tiddlywiki\n\n${body}\n`;
+  const island = (decide: string, status: "done" | "error" = "done", errorMessage?: string, reason?: string) => async (o: { candidates: ReadonlyArray<{ uri: string; diskHash: string }> }) => status === "error"
+    ? { status, requestId: "r1", errorMessage: errorMessage!, ...(reason !== undefined ? { refusal: { reason } } : {}) }
+    : { status, requestId: "r1", results: { [VERB_RESULT_KEY]: { ok: true, output: { carriers: o.candidates.map((c) => ({ uri: c.uri, decision: decide, ...(decide === "ingest" ? { canonicalHash: c.diskHash } : { reason: "both-moved" }) })) } } } };
+
+  test("a leaf that lands counts its carriers; one that stands off names each", async () => {
+    const tree = new SyncedTree(join(house, "tree"));
+    put("realms/notes/wikis/notes/A.tid", tid("A", "a"));
+    put("realms/notes/wikis/notes/B.tid", tid("B", "b"));
+    const landed = await workspaceIngestPorts({ workspace: ws(), slug: "notes", submit: island("ingest") as never, sense: async () => ({}), did: "0xface", tree: () => tree, log: () => {} }).catchUp();
+    expect(landed).toMatchObject({ landed: 2, refused: [], standsOff: [], unanswered: 0 });
+    const file = put("realms/notes/wikis/notes/A.tid", tid("A", "moved on disk"));
+    tree.set(syncedTreeKey(WORKING, "A"), file, carrierHash(tid("A", "a")), carrierHash(tid("A", "a")));
+    const off = await workspaceIngestPorts({ workspace: ws(), slug: "notes", submit: island("conflict") as never, sense: async () => ({}), did: "0xface", tree: () => tree, log: () => {} }).catchUp();
+    expect(off && off.standsOff.map((c) => c.uri)).toEqual(["A"]);
+    expect(readFileSync(file, "utf8")).toContain("moved on disk");
+  });
+
+  test("RED: a carrier the island answers noop (floor-equal, same-but-stamps) wrote nothing, so the pour counts it landed by none; a re-pour over an unchanged tree lands 0", async () => {
+    const tree = new SyncedTree(join(house, "tree"));
+    put("realms/notes/wikis/notes/A.tid", tid("A", "a"));
+    put("realms/notes/wikis/notes/F.tid", tid("F", "the floor already says this"));
+    const lines: string[] = [];
+    const submit = async (o: { candidates: ReadonlyArray<{ uri: string; diskHash: string }> }) => ({ status: "done", requestId: "r1", results: { [VERB_RESULT_KEY]: { ok: true, output: { carriers: o.candidates.map((c) =>
+      c.uri === "F" ? { uri: c.uri, decision: "noop", reason: "floor-equal" } : { uri: c.uri, decision: "ingest", canonicalHash: c.diskHash }) } } } });
+    const first = await workspaceIngestPorts({ workspace: ws(), slug: "notes", submit: submit as never, sense: async () => ({}), did: "0xface", tree: () => tree, log: (l) => lines.push(l) }).catchUp();
+    expect(first).toMatchObject({ landed: 1, refused: [], standsOff: [], unanswered: 0 });
+    expect(lines.filter((l) => l.startsWith("lands ")).join("\n")).not.toContain("F");
+    const again = await workspaceIngestPorts({ workspace: ws(), slug: "notes", submit: submit as never, sense: async () => ({}), did: "0xface", tree: () => tree, log: () => {} }).catchUp();
+    expect(again).toMatchObject({ landed: 0, unanswered: 0 });
+  });
+
+  test("a wave the island refuses whole reads its words and reason, never a quiet pour", async () => {
+    const tree = new SyncedTree(join(house, "tree"));
+    put("realms/notes/wikis/notes/A.tid", tid("A", "a"));
+    const r = await workspaceIngestPorts({ workspace: ws(), slug: "notes", submit: island("", "error", "cap-denied: admin on the working layer required", "cap-denied") as never, sense: async () => ({}), did: "0xface", tree: () => tree, log: () => {} }).catchUp();
+    expect(r?.waveRefused).toEqual({ why: "cap-denied: admin on the working layer required", reason: "cap-denied" });
+  });
+});
+
+describe("each leaf's pour reads one of four ways, and the verdict reads whole only where every leaf poured clean", () => {
+  test("poured, unheld (the island's own words, no hand road), outside (the cap), failed", () => {
+    const quiet = { landed: 3, refused: [], standsOff: [], unanswered: 0 };
+    expect(leafPourOf("realms/herm/wikis/herm", "herm", { ran: true, reading: quiet })).toEqual({ leaf: "realms/herm/wikis/herm", slug: "herm", reading: quiet });
+    const unheld = leafPourOf("realms/forge/wikis/benches", "benches", { ran: false, why: "wiki-act: no-such-bag: benches" }).unheld;
+    expect(unheld).toMatch(/no wiki "benches" after the pour's mint \(wiki-act: no-such-bag: benches\)/);
+    expect(unheld).not.toMatch(/wiki init/);
+    expect(leafPourOf("realms/x/wikis/x", "x", { ran: true, reading: { ...quiet, landed: 0, waveRefused: { why: "cap-denied: admin on x", reason: "cap-denied" } } }).outside).toMatch(/no seat/);
+    expect(leafPourOf("faces/ahi/", undefined, { ran: false, why: "ENOSPC" }).failed).toBe("ENOSPC");
+  });
+
+  test("a leaf outside the face's realms fails nothing; a failed, unheld or refusing leaf names itself", () => {
+    const quiet = { landed: 2, refused: [], standsOff: [], unanswered: 0 };
+    const whole = pourVerdict({ leaves: [{ leaf: "faces/ahi/", reading: quiet }, { leaf: "realms/x/wikis/x", outside: "no seat" }] });
+    expect(whole).toEqual({ whole: true, landed: 2, leaves: 2, outside: 1, why: [] });
+    const torn = pourVerdict({ leaves: [
+      { leaf: "faces/ahi/", reading: { ...quiet, refused: [{ uri: "T", why: "non-NFC" }] } },
+      { leaf: "realms/forge/wikis/benches", unheld: "the island holds no wiki \"benches\" after the pour's mint (no-such-bag)" },
+      { leaf: "realms/herm/wikis/herm", failed: "ENOSPC" },
+      { leaf: "realms/notes/wikis/notes", reading: { ...quiet, landed: 0, standsOff: [{ uri: "A", why: "both-moved" }] } },
+    ] });
+    expect(torn.whole).toBe(false);
+    expect(torn.why).toHaveLength(4);
+    expect(torn.why.join("\n")).toMatch(/T: non-NFC[\s\S]*after the pour's mint[\s\S]*ENOSPC[\s\S]*stand off/);
+  });
+});

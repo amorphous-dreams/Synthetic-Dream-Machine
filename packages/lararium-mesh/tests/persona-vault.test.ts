@@ -15,7 +15,7 @@ import {
   type PersonaVault, type ActivePersonaStore, type AnchorStore, type RecoveryShareStore,
   type KeypairStore, type KeypairCrypto, type PersistedKeypair, type IdentityAnchors, type RecoveryShare,
   type ReadmissionSecret,
-  readWornPersonaMount,
+  readFaceMount,
 } from "../src/index.js";
 import * as ed25519 from "@noble/ed25519";
 
@@ -184,68 +184,71 @@ describe("persona-vault core", () => {
 });
 
 /**
- * THE MOUNT HOLDS THE FACE'S PUBLIC PINS.
+ * EVERY FACE MOUNTS FROM ITS OWN ENTRY.
  *
- * A wear-reboot pins the switched face's doc ids, signer DID, KEL prefix and device edge from its
- * anchors. The atom seed rests in local custody at the same handle index and the node opens it at boot.
+ * The founding face and every added face light one road: the selector names the face (h0 where it names none), and
+ * that face's own anchors carry its doc ids, signer DID, KEL prefix and device edge. No document pins one face.
  */
-describe("the wear-reboot mount-switch carries the face pins", () => {
+describe("every face mounts from its own entry, the founding face among them", () => {
   const FULL = {
     personaGroupId:   "aa".repeat(32),
     meshCabalDocIdHex:      "bb".repeat(32),
     signerDid:              "did:key:zWorn",
     personaKelPrefix:       "EWornPrefix",
-    deviceEdge:             { title: "edge", personaRootDid: "did:key:zWorn" } as unknown as IdentityAnchors["deviceEdge"],
+    deviceEdge:             { title: "edge", personaRootDid: "did:key:zWorn" } as unknown as NonNullable<IdentityAnchors["deviceEdge"]>,
   } satisfies IdentityAnchors;
 
-  const vaultWearing = async (index: number, anchors: IdentityAnchors): Promise<PersonaVault> => {
+  const vaultWearing = async (index: number | undefined, anchors: IdentityAnchors | null, at = index ?? 0): Promise<PersonaVault> => {
     const v = makeInMemoryVault();
-    await v.selector.save!(index);
-    v.anchors.save(index, anchors);
+    if (index !== undefined) await v.selector.save!(index);
+    if (anchors) v.anchors.save(at, anchors);
     return v;
   };
 
-  test("the worn face's own public pins ride the mount", async () => {
-    const mount = await readWornPersonaMount(await vaultWearing(1, FULL));
-    expect(mount, "a fully-anchored worn face owes a mount").not.toBeNull();
+  test("the worn face's own entry rides the mount", async () => {
+    const mount = await readFaceMount(await vaultWearing(1, FULL));
+    expect(mount, "a fully-anchored worn face mounts").not.toBeNull();
+    expect(mount?.handleIndex).toBe(1);
     expect(mount?.deviceEdge).toEqual(FULL.deviceEdge);
   });
 
-  test("ALL-OR-NONE reaches the edge: anchors without it mount nothing", async () => {
-    const { deviceEdge: _dropped, ...noEdge } = FULL;
-    expect(await readWornPersonaMount(await vaultWearing(1, noEdge))).toBeNull();
+  test("RED before the burn: the founding face mounts from its OWN entry, worn or named by no selector", async () => {
+    expect((await readFaceMount(await vaultWearing(0, FULL)))?.personaGroupId).toBe(FULL.personaGroupId);
+    const unworn = await readFaceMount(await vaultWearing(undefined, FULL));
+    expect(unworn?.handleIndex, "an absent selector lights h0").toBe(0);
+    expect(unworn?.deviceEdge).toEqual(FULL.deviceEdge);
   });
 
-  test("RED: a boot that refuses a lost worn mount throws by name, never booting the founding face; CONTROL: the founding face and a full mount stay silent", async () => {
-    const { deviceEdge: _dropped, ...noEdge } = FULL;
-    await expect(readWornPersonaMount(await vaultWearing(1, noEdge), undefined, { refuse: "throw" })).rejects.toMatchObject({ name: "WornFaceRefused", handleIndex: 1 });
-    await expect(readWornPersonaMount(await vaultWearing(1, FULL), undefined, { refuse: "throw" })).resolves.not.toBeNull();
-    await expect(readWornPersonaMount(await vaultWearing(0, FULL), undefined, { refuse: "throw" })).resolves.toBeNull();
+  test("a place holding no face at h0, named by no selector, stands faceless in silence", async () => {
+    const said: string[] = [];
+    expect(await readFaceMount(await vaultWearing(undefined, null), (r) => said.push(r))).toBeNull();
+    expect(said).toEqual([]);
   });
 
-  test("the founding face owes no switch", async () => {
-    expect(await readWornPersonaMount(await vaultWearing(0, FULL))).toBeNull();
+  test("ALL-OR-NONE reaches the edge, on h0 as on every face: an entry without it mounts nothing", async () => {
+    const { deviceEdge: _dropped, ...noEdge } = FULL;
+    expect(await readFaceMount(await vaultWearing(1, noEdge))).toBeNull();
+    expect(await readFaceMount(await vaultWearing(undefined, noEdge))).toBeNull();
+  });
+
+  test("a boot that refuses a torn entry throws by name, never lighting another face", async () => {
+    const { deviceEdge: _dropped, ...noEdge } = FULL;
+    await expect(readFaceMount(await vaultWearing(1, noEdge), undefined, { refuse: "throw" })).rejects.toMatchObject({ name: "FaceMountRefused", handleIndex: 1 });
+    await expect(readFaceMount(await vaultWearing(0, noEdge), undefined, { refuse: "throw" })).rejects.toMatchObject({ name: "FaceMountRefused", handleIndex: 0 });
+    await expect(readFaceMount(await vaultWearing(1, FULL), undefined, { refuse: "throw" })).resolves.not.toBeNull();
   });
 });
 
 /**
- * A REFUSED SWITCH SAYS SO.
- *
- * `null` carries two unlike meanings. "No switch is owed" — nothing worn, or the FOUNDING face worn — is
- * honest silence: the boot proceeds correctly and there is nothing to say. "A switch IS owed and I refuse
- * it" is not: the operator wore a face, the vessel comes up under the founding face's pins instead, and
- * every plane they expected is somewhere else. That reading is the one a boot must voice, because the cure
- * (re-found the face so its anchors carry the full mount) is invisible from the symptom.
- *
- * The reporter fires ONLY on the refusal, so a normal boot stays quiet.
+ * A REFUSED ENTRY SAYS SO. The reporter fires ONLY on a refusal, so a normal boot stays quiet.
  */
-describe("a worn face refused for want of its mount material", () => {
+describe("a face refused for want of its mount entry", () => {
   const FULL_M = {
     personaGroupId:   "aa".repeat(32),
     meshCabalDocIdHex:      "bb".repeat(32),
     signerDid:              "did:key:zWorn",
     personaKelPrefix:       "EWornPrefix",
-    deviceEdge:             { title: "edge" } as unknown as IdentityAnchors["deviceEdge"],
+    deviceEdge:             { title: "edge" } as unknown as NonNullable<IdentityAnchors["deviceEdge"]>,
   } satisfies IdentityAnchors;
 
   const readWearing = async (index: number, anchors: IdentityAnchors | null) => {
@@ -253,30 +256,32 @@ describe("a worn face refused for want of its mount material", () => {
     await v.selector.save!(index);
     if (anchors) v.anchors.save(index, anchors);
     const said: string[] = [];
-    const mount = await readWornPersonaMount(v, (r) => said.push(r));
+    const mount = await readFaceMount(v, (r) => said.push(r));
     return { mount, said };
   };
 
-  test("★ a half-anchored worn face refuses OUT LOUD, naming the face and what it lacks ★", async () => {
+  test("a half-anchored face refuses OUT LOUD, naming the face and what it lacks", async () => {
     const { deviceEdge: _edge, ...noEdge } = FULL_M;
     const { mount, said } = await readWearing(2, noEdge);
     expect(mount).toBeNull();
     expect(said.length, "the refusal passed in silence").toBe(1);
-    expect(said[0]).toMatch(/h2/);                 // which face
-    expect(said[0]).toMatch(/deviceEdge/);         // what it lacks
+    expect(said[0]).toMatch(/h2/);
+    expect(said[0]).toMatch(/deviceEdge/);
   });
 
-  test("a worn face with NO anchors at all refuses out loud too — same owed switch, same silence before", async () => {
+  test("a worn face with NO anchors at all refuses out loud too", async () => {
     const { mount, said } = await readWearing(3, null);
     expect(mount).toBeNull();
     expect(said.length).toBe(1);
     expect(said[0]).toMatch(/h3/);
   });
 
-  test("CONTROL — a switch that is not OWED stays silent: the founding face, and a complete mount", async () => {
-    expect((await readWearing(0, FULL_M)).said).toEqual([]);
+  test("CONTROL — a complete entry stays silent, the founding face's and an added face's alike", async () => {
+    const founding = await readWearing(0, FULL_M);
+    expect(founding.mount).not.toBeNull();
+    expect(founding.said).toEqual([]);
     const worn = await readWearing(1, FULL_M);
     expect(worn.mount).not.toBeNull();
-    expect(worn.said, "a clean switch narrated a refusal").toEqual([]);
+    expect(worn.said, "a clean mount narrated a refusal").toEqual([]);
   });
 });

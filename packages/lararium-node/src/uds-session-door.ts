@@ -3,7 +3,7 @@
  * every open and at every switch's preflight.
  *
  * A caller names a face by its ordinal hint, `h<N>`. The hint grants nothing: the door reads the face's PersonaGroup
- * from its own anchors and the face's K15 atom from its custody row (a locked face's row refuses).
+ * from its own anchors and the face's K15 atom from its custody record (a locked face's record refuses).
  *
  * A SESSION IS A MEETING BETWEEN A FACE AND AN ANCHOR, held by neither's registry (session-contract#/the-hands). The
  * anchor follows the vessel's state, never its config: a dial pin standing (set once the vessel's own presentation
@@ -97,7 +97,7 @@ export function nodeSessionDoor(ports: NodeSessionDoorPorts): UdsSessionDoor {
       const place = await placeOf();
       const target = preparePlaceFace({ personaGroup: group, atomKey, place, anchorHead: async () => (await placeOf()).head, signAsAtom: async (image) => {
         const again = await atomOfGroup(group);
-        if (again === null) throw new Error("the face's atom row went between the open and the mint");
+        if (again === null) throw new Error("the face's atom record went between the open and the mint");
         try { return await signAsFaceAtom(again, image); } finally { again.fill(0); }
       } });
       if (!("face" in target)) return { ok: false, refusal: target.refusal };

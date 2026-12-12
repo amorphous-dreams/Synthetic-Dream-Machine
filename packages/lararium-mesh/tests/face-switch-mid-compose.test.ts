@@ -14,7 +14,7 @@
  *   F0  CONTROL: after the switch the record answers for B (its booked call signs), and an A call that
  *       settles before the lock answers as A's.
  *
- * Canon: lar:///ha.ka.ba/lares/docs/pono/browser-vessel-lift#/the-slices (slice 5b; row B8)
+ * Canon: lar:///ha.ka.ba/lares/docs/pono/browser-vessel-lift#/the-slices (slice 5b; entry B8)
  */
 import { describe, expect, test } from "vitest";
 import { composeVessel } from "../src/cap-compose.js";

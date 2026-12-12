@@ -29,7 +29,7 @@
  * read-back branches, for the SAME code — both call the one shared `refusalHint` helper in
  * `verb-call.ts`. Before this, a caller whose refusal rode straight back on the socket (the
  * connection never dropped) read no hint at all, while the identical refusal discovered only after
- * a lost connection (`LocalWaitExpired` → a read-back) read a full cure.
+ * a lost connection (`OutcomeUnknown` → a read-back) read a full cure.
  */
 import { afterEach, describe, test, expect, vi } from "vitest";
 import { mkdtempSync, rmSync, mkdirSync, writeFileSync } from "node:fs";
@@ -48,8 +48,8 @@ vi.mock("../src/verb-call.js", async (orig) => ({
   runVerb: async (verb: string, args: Record<string, unknown>, requestedBy: string, opts: Record<string, unknown> = {}) => {
     h.calls.push({ verb, args, requestedBy, opts });
     if (h.throwLWE) {
-      const { LocalWaitExpired } = await import("../src/local-connector.js");
-      throw new LocalWaitExpired(verb, 10_000, String(opts["requestId"]));
+      const { OutcomeUnknown } = await import("../src/local-connector.js");
+      throw new OutcomeUnknown(verb, String(opts["requestId"]));
     }
     if (h.reply !== null) return h.reply;
     return { status: "done", requestId: "r", results: { summary: { ok: true, output: { landed: 1 } } } };
@@ -148,7 +148,7 @@ describe("H7 — REPACK carries NO effectKey at all", () => {
 
 describe("M10 — the outcome-unknown/abandoned hints name the exact --change-id gesture", () => {
   test("an abandoned refusal's hint names THIS attempt's own --change-id, never a bare 'safe to re-run'", async () => {
-    // The READ-BACK path (`LocalWaitExpired` → `queryReceipt`).
+    // The READ-BACK path (`OutcomeUnknown` → `queryReceipt`).
     h.throwLWE = true;
     h.receipt = { requestId: "r", state: "abandoned" };
     const cap: string[] = [];
@@ -186,6 +186,16 @@ describe("the SYNCHRONOUS (live) refusal carries the SAME hint as the read-back"
     const payload = JSON.parse(cap.join("")) as { error: { code: string; hint: string } };
     expect(payload.error.code).toBe("bag-retired");
     expect(payload.error.hint).toContain("lares lar:///carriage.bag.creates bag=");
+  });
+
+  test("a live wiki-unreached refusal reads its own code and exit 3 (engine.record.puts#/refuses)", async () => {
+    h.reply = { status: "error", requestId: "r", errorMessage: "VerbRefusal: wiki-unreached: MOVE — destination bag \"x\" unreachable", refusal: { reason: "wiki-unreached" } };
+    const cap: string[] = [];
+    const spy = vi.spyOn(process.stdout, "write").mockImplementation((chunk: unknown) => { cap.push(String(chunk)); return true; });
+    const code = await cmdAct(act("CLEAR", "bag=lar:///test/catalog"));
+    spy.mockRestore();
+    expect(code).toBe(3);
+    expect((JSON.parse(cap.join("")) as { error: { code: string } }).error.code).toBe("wiki-unreached");
   });
 
   test("MUTATION: a verb-error refusal carries no hint field — the shared helper never invents one", async () => {

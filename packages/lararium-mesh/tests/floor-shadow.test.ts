@@ -20,14 +20,14 @@ const blobs: Record<string, LarBlobEntry> = {
   extra: { id: "$:/plugins/operator/extra", version: "1", sha256: "2".repeat(64), mimeType: "application/json", kind: "plugin" },
 };
 const provenance = { source: "https://example.test", commit: "0".repeat(40), path: "p.json", licence: "MIT" };
-const offer = (rows: readonly LarBlobEntry[]) => signFloorOffering({ seed: new Uint8Array(32).fill(6), blobs: rows.map((b) => ({ id: b.id, version: b.version, sha256: b.sha256, provenance })) });
+const offer = (entries: readonly LarBlobEntry[]) => signFloorOffering({ seed: new Uint8Array(32).fill(6), blobs: entries.map((b) => ({ id: b.id, ...(b.version === undefined ? {} : { version: b.version }), sha256: b.sha256, provenance })) });
 /** The offering over the founding record's whole boot set, and one that drops the operator's extra plugin. */
 const WHOLE = await offer([blobs["grammar"]!, blobs["extra"]!]);
 const SHORT = await offer([blobs["grammar"]!]);
 const truth = { engine: computeEngineCid(CORE_SHA), plugins: WHOLE.cid };
 
 function manifest(fields: Partial<typeof truth> = {}): { cid: string; bytes: Uint8Array } {
-  const bytes = floorManifestBytes({ format: FLOOR_MANIFEST_FORMAT, ...truth, ...fields, snapshots: { lares: "a".repeat(64), lararium: "b".repeat(64) } });
+  const bytes = floorManifestBytes({ format: FLOOR_MANIFEST_FORMAT, ...truth, ...fields, records: { lares: "a".repeat(64), lararium: "b".repeat(64) } });
   return { cid: sha256HexBytesSync(bytes), bytes };
 }
 const OFFERINGS = [{ cid: WHOLE.cid, bytes: WHOLE.bytes }, { cid: SHORT.cid, bytes: SHORT.bytes }];

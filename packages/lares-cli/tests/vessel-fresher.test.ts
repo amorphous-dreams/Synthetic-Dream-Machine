@@ -18,7 +18,7 @@ describe("the fresher read", () => {
     expect(asked).toEqual(["", "lar:///t/a"]);
     expect(read.ok).toBe(true);
     if (!read.ok) return;
-    const lines = fresherLines("lar:///ha.ka.ba/bags/sdm", read.rows);
+    const lines = fresherLines("lar:///ha.ka.ba/bags/sdm", read.entries);
     expect(lines[0]).toMatch(/2 working copies over lar:\/\/\/ha\.ka\.ba\/bags\/sdm/);
     expect(lines[1]).toBe("  lar:///t/a  sha256:aaaa -> sha256:bbbb");
     expect(lines[2]).toBe("  lar:///t/b  (none) -> sha256:cccc");
@@ -43,11 +43,11 @@ describe("the fresher read", () => {
     expect(asked).toEqual([{ class: "base-unknown" }]);
     expect(read.ok).toBe(true);
     if (!read.ok) return;
-    const lines = fresherLines("lar:///ha.ka.ba/bags/sdm", [], read.rows);
+    const lines = fresherLines("lar:///ha.ka.ba/bags/sdm", [], read.entries);
     expect(lines[0]).toBe("fresher: no working copy over lar:///ha.ka.ba/bags/sdm shadows a fresher canon record");
     expect(lines[1]).toBe("fresher: 1 working copy over lar:///ha.ka.ba/bags/sdm names no base and differs from canon (base unknown; review each, it may hide fresher canon):");
     expect(lines[2]).toBe("  lar:///t/c  base unknown -> sha256:dddd");
-    const both = fresherLines("lar:///ha.ka.ba/bags/sdm", [{ title: "lar:///t/a", base: "sha256:aaaa", canonHash: "sha256:bbbb" }], read.rows);
+    const both = fresherLines("lar:///ha.ka.ba/bags/sdm", [{ title: "lar:///t/a", base: "sha256:aaaa", canonHash: "sha256:bbbb" }], read.entries);
     expect(both).toEqual([
       "fresher: 1 working copy over lar:///ha.ka.ba/bags/sdm shadow a fresher canon record (base -> canon now):",
       "  lar:///t/a  sha256:aaaa -> sha256:bbbb",

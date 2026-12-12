@@ -60,14 +60,14 @@ describe("the census carries evidence without guessing a vanished file's intent"
     await own.put({ tiddler: { title: URI, text: "agreed" } }, origin);
     const s = await stand(1, guardedRemoveInOwnLayer(composite, origin));
     rmSync(s.file());
-    const row = first(await answerShore(s.p, { op: "list" }));
-    expect(await answerShore(s.p, { op: "settle-removal", bag: BAG, row })).toMatchObject({ ok: false, refusal: "deletion-unobserved" });
+    const entry = first(await answerShore(s.p, { op: "list" }));
+    expect(await answerShore(s.p, { op: "settle-removal", bag: BAG, entry })).toMatchObject({ ok: false, refusal: "deletion-unobserved" });
     expect(await own.get(URI)).not.toBeNull();
     s.tree.observe(s.key(), s.file(), carrierHash("changed after preview"));
-    expect(await answerShore(s.p, { op: "settle-removal", bag: BAG, row, unobserved: true })).toMatchObject({ ok: false, refusal: "settlement-evidence-moved" });
+    expect(await answerShore(s.p, { op: "settle-removal", bag: BAG, entry, unobserved: true })).toMatchObject({ ok: false, refusal: "settlement-evidence-moved" });
     expect(await own.get(URI)).not.toBeNull();
     s.tree.observe(s.key(), s.file(), carrierHash("agreed"));
-    expect(await answerShore(s.p, { op: "settle-removal", bag: BAG, row, unobserved: true })).toMatchObject({ ok: true, status: "applied" });
+    expect(await answerShore(s.p, { op: "settle-removal", bag: BAG, entry, unobserved: true })).toMatchObject({ ok: true, status: "applied" });
     expect(await own.get(URI)).toBeNull();
     expect(own.listTombstoned()).toEqual([]);
     expect(s.p.pendingRemovals()).toEqual([]);
@@ -75,10 +75,10 @@ describe("the census carries evidence without guessing a vanished file's intent"
   test("settlement applies only through a guarded door and the hand gate", async () => {
     const s = await stand();
     rmSync(s.file());
-    const row = first(await answerShore(s.p, { op: "list" }));
+    const entry = first(await answerShore(s.p, { op: "list" }));
     expect(shoreHandCode("shore", { op: "settle-removal" })).not.toBeNull();
-    expect(await answerShore(s.p, { op: "settle-removal", bag: BAG, row, unobserved: true }, "seat")).toMatchObject({ ok: false, refusal: "hand-act-only" });
-    expect(await answerShore(s.p, { op: "settle-removal", bag: BAG, row, unobserved: true })).toMatchObject({ ok: false, refusal: "settlement-guard-unavailable" });
+    expect(await answerShore(s.p, { op: "settle-removal", bag: BAG, entry, unobserved: true }, "seat")).toMatchObject({ ok: false, refusal: "hand-act-only" });
+    expect(await answerShore(s.p, { op: "settle-removal", bag: BAG, entry, unobserved: true })).toMatchObject({ ok: false, refusal: "settlement-guard-unavailable" });
     expect(s.p.pendingRemovals()).toHaveLength(1);
   });
   test("base and refused observation survive recovery; only explicit restore brings the file back", async () => {
@@ -130,7 +130,7 @@ describe("the census carries evidence without guessing a vanished file's intent"
     const b = await answerShore(s.p, { op: "list", after: a["next"] });
     expect(a["mark"]).toBe(b["mark"]);
     expect((b["pending"] as unknown[])).toHaveLength(3);
-    // Change a row on the first page while asking for the last page.
+    // Change a tiddler on the first page while asking for the last page.
     const sibling = new SyncedTree(s.dir);
     sibling.observe(s.key(s.uris[0]), s.file(s.uris[0]), carrierHash("changed"));
     const moved = await answerShore(s.p, { op: "list", after: a["next"] });

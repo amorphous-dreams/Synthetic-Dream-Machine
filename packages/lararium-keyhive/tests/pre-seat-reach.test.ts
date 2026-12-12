@@ -25,7 +25,6 @@ async function leaf(fill: number): Promise<KeyhiveProvider> {
   atomSeeds.set(p, seedOf(fill));
   return p;
 }
-const rawKeyOf = async (p: KeyhiveProvider) => (await p.whoami()).replace(/^0x/, "");
 
 async function leafEdge(rootSeed: Uint8Array, joinee: KeyhiveProvider) {
   const atomSeed = atomSeeds.get(joinee);

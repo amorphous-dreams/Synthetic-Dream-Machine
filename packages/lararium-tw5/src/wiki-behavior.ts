@@ -14,6 +14,7 @@
 
 import { inCallScope, takeCallTouches } from "@lararium/mesh/call-touches";
 import { mkWikiVerbResult, type WikiMsg_PlaceVerb } from "@lararium/mesh/island-protocol";
+import { isVerbRefusal } from "@lararium/mesh/verb-refusal";
 import { wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { type BatchMode, type Verb } from "@lararium/mesh/verb-tiddler";
 import { type ChangeOrigin } from "@lararium/mesh/tiddler-store";
@@ -124,6 +125,7 @@ export function makeWikiBehavior(opts: WikiBehaviorOptions = {}): IslandBehavior
       registerActionReactors(registry, {
         composite: ctx.composite,
         diskMirrors: ctx.diskMirrors ?? [],
+        ...(ctx.floorCanon ? { floorCanon: ctx.floorCanon } : {}),
         tw5: makeTw5Deserializer(ctx.tw5),
         ...(ctx.resolveByCid ? { resolveByCid: ctx.resolveByCid } : {}),
         // The keyholder island's gate asked the Kahu predicate for every system bag the routed verb names.
@@ -138,8 +140,15 @@ export function makeWikiBehavior(opts: WikiBehaviorOptions = {}): IslandBehavior
       // reboot-pending notice; the island writes it into its OWN temp (volatile,
       // self-clearing on reboot). The daemon never reaches into this composite directly.
       registry.register("system-alert", (args) => placeSystemAlert(ctx.composite, ctx.recipe.wikiSlug, args));
+      // THE ISLAND FOLLOWS ITS FLOOR TIDDLER (floor-design §4, §14 Q2): the house's floor moved, so the vessel rewrote this recipe's
+      // entry in the floor document and the island mounts that floor live; a floor that moved its code carries the reboot alert
+      // into this wiki's OWN temp instead, and mounts at the next boot.
+      const unfollow = ctx.floorFollow?.((floor, why) => {
+        void placeSystemAlert(ctx.composite, ctx.recipe.wikiSlug, { message: `The floor moved to ${floor.slice(0, 12)}…; ${why}.`, cause: "floor-swap", kind: "reboot-pending" }).catch(() => {});
+      });
       _registry = registry;
       return () => {
+        unfollow?.();
         _registry = null;
       };
     },
@@ -174,7 +183,9 @@ export function makeWikiBehavior(opts: WikiBehaviorOptions = {}): IslandBehavior
       })).then((result) => {
         if (msg.requestId) ctx.post(mkWikiVerbResult({ requestId, result, touched: takeCallTouches(requestId) ?? {} }));
       }).catch((err: unknown) => {
-        if (msg.requestId) ctx.post(mkWikiVerbResult({ requestId, error: String(err), touched: takeCallTouches(requestId) ?? {} }));
+        if (!msg.requestId) return;
+        const named = isVerbRefusal(err) ? { error: err.message, refusal: err.reason } : { error: String(err) };
+        ctx.post(mkWikiVerbResult({ requestId, ...named, touched: takeCallTouches(requestId) ?? {} }));
       });
       return true;
     },

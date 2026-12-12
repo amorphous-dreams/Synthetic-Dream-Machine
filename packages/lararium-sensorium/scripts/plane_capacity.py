@@ -11,8 +11,8 @@ H reads straight off the partition — a counting exercise. **No estimator. No b
 threshold. No hand-set anything.** It hands back an UPPER BOUND, so it can only ever UNDER-claim.
 
 THE BASE SPACE IS PART OF THE QUESTION. A ceiling is a ceiling OVER SOMETHING. The structure plane's
-rows key on a structural HASH, not on a record — one fiber per PATTERN. Ask "how many classes do the
-structure ROWS fall into" and the answer is "all of them, one each" — log2(N_patterns) bits, 100% of
+entries key on a structural HASH, not on a record — one fiber per PATTERN. Ask "how many classes do the
+structure ENTRIES fall into" and the answer is "all of them, one each" — log2(N_patterns) bits, 100% of
 log2(N_patterns), a number that measures the ID COLUMN and nothing else. That reading MANUFACTURES ITS
 FINDING: it is the instrument scoring its own primary key.
 
@@ -21,13 +21,13 @@ the SET of patterns lying over it via `lar_provenance`, and H of THAT partition 
 — is the bound that governs every downstream cross-plane reading. Both numbers print, side by side,
 because they answer different questions and only one of them binds the projector:
 
-  · native ceiling  — H over the plane's own rows. Diagnostic. On a pattern plane it approaches
+  · native ceiling  — H over the plane's own entries. Diagnostic. On a pattern plane it approaches
                       log2(N_patterns) by construction and means little.
   · RECORD ceiling  — H over the record base, after the pushforward. **This is the DPI bound.**
 
 WHAT ELSE THIS FIXES. The reader no longer swallows a plane it cannot open. A plane whose collection
 fails to load reports `unreadable`, loudly, with the error class named — silence there is how the form
-plane vanished from every report while holding 914 rows.
+plane vanished from every report while holding 914 entries.
 
 THE READING:
   · record ceiling ~ H(record)   — the plane COULD carry the record signal (never that it does)
@@ -81,7 +81,7 @@ def _classes(labels: list) -> int:
 
 
 def _open(root: str, plane: str):
-    """The plane's own collection, or a named failure. A plane keys its rows by its own base and
+    """The plane's own collection, or a named failure. A plane keys its entries by its own base and
     names its own collection; a generic reader that assumes one of each drops planes on the floor."""
     d = os.path.join(root, plane)
     if not os.path.isdir(d):
@@ -97,7 +97,7 @@ def _open(root: str, plane: str):
 
 
 def native_labels(root: str, plane: str) -> "tuple[list, list, str | None]":
-    """(row ids, each row's class label, error) — the plane's OWN partition over its OWN base."""
+    """(entry ids, each entry's class label, error) — the plane's OWN partition over its OWN base."""
     col, err = _open(root, plane)
     if col is None:
         return [], [], err
@@ -153,22 +153,22 @@ def read_root(root: str, planes: tuple = PLANES) -> dict:
     root = os.path.expanduser(root)
 
     # The record base rides the CONTENT plane — the drawers ARE the records. Never max-over-planes:
-    # taking the target from whichever plane happens to hold the most rows lets a pattern plane set
+    # taking the target from whichever plane happens to hold the most entries lets a pattern plane set
     # its own denominator and score 100% against itself.
     content_ids, _, content_err = native_labels(root, "content")
     cids = sorted(content_ids)
     n_records = len(cids)
     h_record = math.log2(n_records) if n_records > 1 else 0.0
 
-    rows = []
+    entries = []
     for plane in planes:
         ids, labels, err = native_labels(root, plane)
         if err == "absent":
             continue
         if err:
-            rows.append({"plane": plane, "base": PLANE_BASE.get(plane, "?"), "error": err})
+            entries.append({"plane": plane, "base": PLANE_BASE.get(plane, "?"), "error": err})
             continue
-        row = {"plane": plane, "base": PLANE_BASE.get(plane, "?"), "n": len(ids),
+        entry = {"plane": plane, "base": PLANE_BASE.get(plane, "?"), "n": len(ids),
                "native_classes": _classes(labels),
                "native_ceiling_bits": round(partition_entropy(labels), 4)}
         if n_records > 1:
@@ -179,27 +179,27 @@ def read_root(root: str, planes: tuple = PLANES) -> dict:
             unseen = n_records - len(covered)
             labels_r = covered + ["<unreached>"] * unseen
             h = partition_entropy(labels_r)
-            row.update({
+            entry.update({
                 "record_classes": _classes(labels_r),
                 "record_ceiling_bits": round(h, 4),
                 "records_covered": len(covered),
                 "share": round(h / h_record, 4) if h_record > 0 else 0.0,
                 "coverage": cov,
             })
-            row["verdict"] = ("CAN carry the record signal" if row["share"] >= 0.9 else
+            entry["verdict"] = ("CAN carry the record signal" if entry["share"] >= 0.9 else
                               "PARTIAL — most of the signal never reaches this plane"
-                              if row["share"] >= 0.5 else
+                              if entry["share"] >= 0.5 else
                               "CANNOT carry it — the parser upstream discarded it")
         else:
-            row["verdict"] = "NO RECORD BASE — the content plane holds no records; no DPI bound stands"
-        rows.append(row)
+            entry["verdict"] = "NO RECORD BASE — the content plane holds no records; no DPI bound stands"
+        entries.append(entry)
 
     return {"root": root, "n_records": n_records, "record_bits": round(h_record, 4),
-            "content_error": content_err, "planes": rows}
+            "content_error": content_err, "planes": entries}
 
 
 def ceiling_index(root: str) -> dict:
-    """plane -> its RECORD-base ceiling row. The projector prints this beside every plane it reads —
+    """plane -> its RECORD-base ceiling entry. The projector prints this beside every plane it reads —
     no plane gets reported without its ceiling."""
     rep = read_root(root)
     return {r["plane"]: r for r in rep["planes"]}
@@ -211,7 +211,7 @@ def render(rep: dict) -> None:
     if rep["n_records"] == 0:
         print("  the CONTENT plane holds no records — no record base, so no DPI bound stands. "
               "Every share below would score against its own primary key.")
-    print(f"\n  {'plane':<13}{'base':<9}{'rows':>6}{'NATIVE':>8}{'RECORD':>8}{'share':>8}   verdict")
+    print(f"\n  {'plane':<13}{'base':<9}{'entries':>6}{'NATIVE':>8}{'RECORD':>8}{'share':>8}   verdict")
     for r in rep["planes"]:
         if r.get("error"):
             print(f"  {r['plane']:<13}{r['base']:<9}{'—':>6}{'—':>8}{'—':>8}{'—':>8}   {r['error']}")

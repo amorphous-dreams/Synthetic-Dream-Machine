@@ -7,16 +7,16 @@
  * act that changes who holds authority refuses by name (`face-provisional`) and names who could confirm.
  *
  * ── THE MARK ────────────────────────────────────────────────────────────────────────────────────
- * One sealed row per face (`face-provisional-h<N>.json`, hot): the face's fixed prefix and the head the restore read,
+ * One sealed record per face (`face-provisional-h<N>.json`, hot): the face's fixed prefix and the head the restore read,
  * by sequence and event id, and whether this vessel's board or the bundle's log supplied it. The restore lands it
- * among the rows its one commit row holds, before the root, so a face never stands restored without it.
+ * among the records its one commit record holds, before the root, so a face never stands restored without it.
  *
  * ── THE CONFIRM ─────────────────────────────────────────────────────────────────────────────────
  * A party shows its OWN view of the face's head, signed by its own key (`face-log-view`). The view confirms where it
  * names the face's prefix, agrees with the head the mark holds, verifies under the key it names, and that key stands
- * as the party it claims, judged against this vessel's own rows and never a list compiled about the face:
- *   · a RECOVERY CONTACT: a key in the set the face's own sealed `recovery-contact-set` row holds, under the face's prefix;
- *   · a SEATED CHAIR: a key a charter this vessel keeps seats, and that no seat row of this vessel holds (a chair
+ * as the party it claims, judged against this vessel's own records and never a list compiled about the face:
+ *   · a RECOVERY CONTACT: a key in the set the face's own sealed `recovery-contact-set` record holds, under the face's prefix;
+ *   · a SEATED CHAIR: a key a charter this vessel keeps seats, and that no seat record of this vessel holds (a chair
  *     this vessel holds speaks for this vessel, never as another party);
  *   · a SIBLING DEVICE: unread. The face's root signs every device edge, and the restorer holds that root, so an
  *     edge alone proves no sibling apart from the restorer; the view refuses `party-unread`, and no door reads one.
@@ -48,7 +48,7 @@ import { readNexusDoc } from "./nexus-doc.js";
 import { heldSeatKey, signAsSeat } from "./seat-key-store.js";
 import { larSealHome } from "./vessel-paths.js";
 
-/** One face's provisional mark: its sealed row's filename. */
+/** One face's provisional mark: its sealed record's filename. */
 export const FACE_PROVISIONAL_FILE = /^face-provisional-h(\d+)\.json$/;
 export function faceProvisionalFile(handleIndex: number): string {
   return `face-provisional-h${handleIndex}.json`;
@@ -75,7 +75,7 @@ export type ConfirmRefusal =
   | "view-other-face"       // the view names another face's prefix
   | "view-unsigned"         // the view's signature fails under the key it names
   | "view-disagrees"        // the view names another head than the one the mark holds
-  | "party-not-standing"    // the key stands as no party of the kind it claims, on this vessel's rows
+  | "party-not-standing"    // the key stands as no party of the kind it claims, on this vessel's records
   | "party-unread";         // no door reads that kind of party (a sibling device)
 
 export class ConfirmRefused extends Error {
@@ -88,7 +88,7 @@ function readMark(bytes: Uint8Array | null): ProvisionalMark | null {
   if (bytes === null) return null;
   const raw = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes)) as ProvisionalMark;
   if (typeof raw?.prefix !== "string" || !Number.isSafeInteger(raw.head?.seq) || typeof raw.head?.eventCid !== "string" || (raw.from !== "board" && raw.from !== "bundle")) {
-    throw new Error("a face-provisional row stands and reads as no mark");
+    throw new Error("a face-provisional record stands and reads as no mark");
   }
   return raw;
 }
@@ -149,7 +149,7 @@ export async function refuseWhileProvisional(handleIndex: number, act: string): 
     `Who could confirm: ${who.join("; ")}.`);
 }
 
-/** Whether `key` stands as a party of kind `party` for the face at `handleIndex`, on this vessel's own rows. */
+/** Whether `key` stands as a party of kind `party` for the face at `handleIndex`, on this vessel's own records. */
 async function partyStands(handleIndex: number, prefix: string, party: FaceLogViewParty, key: string): Promise<boolean> {
   if (party === "recovery-contact") {
     const set = await readRecoveryContactSet(handleIndex);
@@ -174,7 +174,7 @@ export async function confirmProvisional(input: { readonly handleIndex: number; 
   if (view.prefix !== mark.prefix) return refuse("view-other-face", `the view names another face (${view.prefix.slice(0, 24)}…). Nothing moved.`);
   if (!faceLogViewSigned(view)) return refuse("view-unsigned", "the view's signature fails under the key it names. Nothing moved.");
   if (!(await partyStands(handleIndex, mark.prefix, view.party, view.key.toLowerCase()))) {
-    return refuse("party-not-standing", `the key ${view.key.slice(0, 16)}… stands as no ${view.party} of this face on this vessel's own rows. Nothing moved.`);
+    return refuse("party-not-standing", `the key ${view.key.slice(0, 16)}… stands as no ${view.party} of this face on this vessel's own records. Nothing moved.`);
   }
   if (view.seq !== mark.head.seq || view.eventCid !== mark.head.eventCid) {
     return refuse("view-disagrees", `the ${view.party} holds head ${view.seq} (${view.eventCid.slice(0, 20)}…), and the restore read head ${mark.head.seq} (${mark.head.eventCid.slice(0, 20)}…): the face stays provisional. A head the restore never read may stand; the recovery contacts' recovery path answers a fork.`);

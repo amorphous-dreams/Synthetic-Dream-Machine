@@ -7,7 +7,7 @@
 cacheable  = true
 role       = "canon law of the hoike layer — kept records of contested rulings: hoike (\\testimony), kue (\\dissent), saksi (\\witness); the eight laws, the witness law, off-true tells, lineage"
 status-why = "the hoike testimony rite, filed rather than built"
-tags       = ["kind/rite"]
+tags       = ["kind/rite", "lar:///ha.ka.ba/lararium/tw5/tiddlers/sigil-hoike", "lar:///ha.ka.ba/lararium/tw5/tiddlers/sigil-kue", "lar:///ha.ka.ba/lararium/tw5/tiddlers/sigil-saksi"]
 title      = "lar:///ha.ka.ba/lares/api/pono/hoike"
 type       = "text/memetic-wikitext+tiddlywiki"
 uri-path   = "ha.ka.ba/lares/api/pono/hoike"
@@ -106,6 +106,6 @@ The layer carries the Eduyot pattern: minority opinions kept with attribution so
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;_XFpbebv2BFAY6t9Ss6ZaXn_ldBgSR4-Njj1WG_eAhc`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;7DkRIjn25x1pXmsZQXBSfnZ3wDuyEBvHqPgUpqRpdUk`>>
 
 <<^ code=`&#x0004;` to=`?`>>

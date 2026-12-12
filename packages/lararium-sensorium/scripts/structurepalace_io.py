@@ -44,7 +44,7 @@ stdout (banners/library noise → stderr, which the TS side drains and ignores):
 KAPAE (rewind = set-aside, never erase) — the structurepalace twin of the worldline KG kapae.
 Keyed by the USER turn's uuid (turn_key), which `put` threads into every provenance entry. A
 gone turn drops its provenance line and decrements `count`; an entry whose count falls to ≤0 is
-TOMBSTONED (`lar_tombstoned` stamped, the chroma row KEPT, excluded from recall) rather than
+TOMBSTONED (`lar_tombstoned` stamped, the chroma record KEPT, excluded from recall) rather than
 deleted (history preserved). Idempotent: a 2nd kapae for the same uuid finds the line already
 gone → a no-op. A small sqlite reverse-index (`turnkey_index.sqlite3`, beside the chroma store —
 mirrors kg_io's raw-sqlite-beside-chroma idiom) keeps the turn_key → structural_hash lookup O(1),
@@ -64,7 +64,7 @@ import sys
 
 from mempalace.palace import get_collection
 
-# The serve cap-stack this holder #has — flock-singleton · idle-reap · NDJSON serve-loop ·
+# The serve cap-stack this holder #has — flock-singleton · NDJSON serve-loop ·
 # ops-dispatch · the serve composition root — composed from the shared foundation, never inherited.
 #
 # `_fcntl`/`_select` re-export so the serve tests read them as MODULE ATTRIBUTES (`ap._fcntl is None`)
@@ -74,9 +74,7 @@ from mempalace.palace import get_collection
 from holder_caps import (
     ReverseIndex,
     _fcntl,  # noqa: F401 — read as `ap._fcntl` by the serve tests' POSIX skipif
-    _select,  # noqa: F401 — read as `ap._select` by the idle-reap tests' skipif
     acquire_serve_lock,
-    idle_ttl_seconds,
     make_dispatch,
     mine_busy_retry,
     read_stored_embeddings,
@@ -89,14 +87,6 @@ from holder_caps import (
 # Cap the provenance list so a hot recurring structure cannot grow one entry without
 # bound — mirrors the prior flat-file store's PROVENANCE_CAP.
 PROVENANCE_CAP = 64
-
-# Idle-reap TTL: a holder with no requests for this many seconds shuts itself down so
-# a holder that outlives its TS parent (or one piled up before the singleton flock
-# landed) can't linger forever. 0 (or negative) opts out. Read fresh from the env so
-# an operator/test can override per process. The flock singleton is the primary guard;
-# idle-reap bounds accumulation even if a flock is somehow bypassed (e.g. non-POSIX).
-IDLE_TTL_ENV = "STRUCTUREPALACE_IDLE_TTL"
-DEFAULT_IDLE_TTL_SECONDS = 600.0
 
 # The holder's identity in the lock namespace — its per-palace singleton prefix.
 _LOCK_PREFIX = "structurepalace_serve"
@@ -112,10 +102,6 @@ def _acquire_serve_lock(palace_path: str):
 
 def _release_lock(fh) -> None:
     release_lock(fh)
-
-
-def _idle_ttl_seconds() -> float:
-    return idle_ttl_seconds(IDLE_TTL_ENV, DEFAULT_IDLE_TTL_SECONDS)
 
 
 # ── The STRUCTURAL ENCODER — a deterministic feature-vector over the AST SHAPE ───────
@@ -316,13 +302,14 @@ class StructurePalaceStore:
     """One open `.structurepalace` collection; put (recurrence RMW) + get by structural hash + kapae."""
 
     def __init__(self, palace_path: str) -> None:
+        self._palace_path = palace_path
         # create-or-open: get_collection(create=True) os.makedirs the dir + creates the
         # collection if absent — this IS the `init` for a fresh palace. Identity check
         # skipped: we never run the embedder, so its recorded identity is irrelevant.
         self._col = get_collection(palace_path, create=True, _skip_identity_check=True)
         # The turn_key → structural_hash reverse-index, beside the chroma store (the shared
         # ReverseIndex cap — get_collection already made the palace dir, so the path is safe).
-        # One row per turn_key (PK); a turn re-put under a new structure overwrites it (the
+        # One record per turn_key (PK); a turn re-put under a new structure overwrites it (the
         # latest structure for that turn).
         self._index = ReverseIndex(palace_path, _TURNKEY_INDEX_DB, "turnkey_index", "turn_key", "structural_hash")
 
@@ -352,7 +339,7 @@ class StructurePalaceStore:
             "first_sighting": meta.get("first_sighting", ""),
             "last_sighting": meta.get("last_sighting", ""),
             "provenance": provenance,
-            # kapae set-aside marker (absent on a live entry); a tombstoned entry keeps its row
+            # kapae set-aside marker (absent on a live entry); a tombstoned entry keeps its record
             # but its structure no longer counts toward recurrence.
             **({"tombstoned": meta["lar_tombstoned"]} if meta.get("lar_tombstoned") else {}),
         }
@@ -453,7 +440,7 @@ class StructurePalaceStore:
             if meta.get("lar_tombstoned"):
                 meta["lar_tombstoned"] = ""
             # Recurrence: same structure, same id → upsert (overwrite) the one entry.
-            mine_busy_retry(lambda: self._col.upsert(
+            mine_busy_retry(self._palace_path, lambda: self._col.upsert(
                 ids=[structural_hash],
                 documents=[ast_json],
                 metadatas=[meta],
@@ -471,7 +458,7 @@ class StructurePalaceStore:
             "last_sighting": sighting,
             "lar_provenance": json.dumps([link]),
         }
-        mine_busy_retry(lambda: self._col.upsert(
+        mine_busy_retry(self._palace_path, lambda: self._col.upsert(
             ids=[structural_hash],
             documents=[ast_json],
             metadatas=[meta],
@@ -481,7 +468,7 @@ class StructurePalaceStore:
 
     def _retract_turn_from(self, structural_hash: str, turn_key: str, set_aside_mark: str) -> dict:
         """Drop `turn_key`'s provenance line(s) from `structural_hash` and decrement its recurrence
-        `count`; tombstone-at-zero (`lar_tombstoned` stamped, the chroma row KEPT) rather than
+        `count`; tombstone-at-zero (`lar_tombstoned` stamped, the chroma record KEPT) rather than
         delete — history preserved, recall excludes it. Idempotent: a line already gone → a no-op
         (nothing re-decremented). SHARED by kapae (the gone-turn set-aside) and put (the edit-under-
         same-uuid stale-tally guard). Returns {closed, tombstoned, verbatim_shas}.
@@ -560,9 +547,8 @@ def _build_ops(store: StructurePalaceStore) -> dict:
 
 
 def _serve_loop(store: StructurePalaceStore, in_fd: int, out) -> None:
-    """Wire this holder's ops into the shared NDJSON serve-loop cap (raw-fd read +
-    idle-reap). The TTL reads fresh from the env so a test/operator can override it."""
-    serve_loop(make_dispatch(_build_ops(store)), in_fd, out, idle_ttl=_idle_ttl_seconds())
+    """Wire this holder's ops into the shared NDJSON serve-loop cap (a raw-fd read to EOF)."""
+    serve_loop(make_dispatch(_build_ops(store)), in_fd, out)
 
 
 def _serve(palace_path: str) -> None:
@@ -573,7 +559,6 @@ def _serve(palace_path: str) -> None:
         palace=palace_path,
         lock_prefix=_LOCK_PREFIX,
         build_dispatch=lambda: make_dispatch(_build_ops(StructurePalaceStore(palace_path))),
-        idle_ttl=_idle_ttl_seconds(),
         singleton_msg="structurepalace_io: another holder already serves this palace; exiting (singleton)\n",
     )
 
@@ -584,12 +569,12 @@ def _serve(palace_path: str) -> None:
 # vector per turn), so its readback is a 1:1 dump.
 # The structurepalace keys by STRUCTURAL HASH with a recurrence tally, and ONE structure may have
 # unfolded from MANY turns (its `lar_provenance` list of verbatim_shas). So this reader
-# EXPANDS each live entry across its provenance: one NDJSON row per (verbatim_sha) carrying
+# EXPANDS each live entry across its provenance: one NDJSON record per (verbatim_sha) carrying
 # that structure's vector. The orchestrator joins each content drawer's verbatim_sha against
 # this map (the 3rd quorum plane), exactly as it joins the form map. Tombstoned (kapae'd-to-
 # zero) entries are SKIPPED — set-aside structures feed no plane. Read-only — never a write.
 #
-# A missing/empty structurepalace yields no rows ⇒ the orchestrator degrades to content (+form),
+# A missing/empty structurepalace yields no records ⇒ the orchestrator degrades to content (+form),
 # the same graceful path the absent form collection takes.
 
 def _default_structurepalace_dir() -> str:
@@ -604,20 +589,20 @@ def _default_structurepalace_dir() -> str:
 
 
 def _structure_embeddings(palace_path: str, out) -> int:
-    """Dump the live structure vectors FLAT, one NDJSON row per (verbatim_sha):
+    """Dump the live structure vectors FLAT, one NDJSON record per (verbatim_sha):
       {id: <structural_hash>, embedding: [...], verbatim_sha: V}
     `id` carries the structure's hash (informational); the JOIN key is `verbatim_sha`. A
-    tombstoned structure is skipped. Returns the row count."""
+    tombstoned structure is skipped. Returns the record count."""
     try:
         col = get_collection(palace_path, _skip_identity_check=True)
-    except Exception as exc:  # noqa: BLE001 — no structurepalace yet ⇒ 0 rows (graceful degrade)
-        sys.stderr.write(f"structure-embeddings: no structurepalace ({type(exc).__name__}: {exc}) — 0 rows\n")
+    except Exception as exc:  # noqa: BLE001 — no structurepalace yet ⇒ 0 records (graceful degrade)
+        sys.stderr.write(f"structure-embeddings: no structurepalace ({type(exc).__name__}: {exc}) — 0 records\n")
         return 0
-    rows = read_stored_embeddings(
+    records = read_stored_embeddings(
         col, {"provenance": "lar_provenance", "tombstoned": "lar_tombstoned"}
     )
     written = 0
-    for r in rows:
+    for r in records:
         if r.get("tombstoned"):
             continue  # set-aside structure — feeds no plane
         try:
@@ -639,7 +624,7 @@ def _structure_embeddings(palace_path: str, out) -> int:
 def cmd_structure_embeddings(args) -> None:
     palace_path = args.palace or _default_structurepalace_dir()
     written = _structure_embeddings(palace_path, sys.stdout)
-    sys.stderr.write(f"read {written} structure-vector rows from the structurepalace at {palace_path}\n")
+    sys.stderr.write(f"read {written} structure-vector records from the structurepalace at {palace_path}\n")
 
 
 def main() -> None:

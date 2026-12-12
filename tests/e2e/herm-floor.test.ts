@@ -28,7 +28,7 @@ import { join } from "node:path";
 import { execFileSync, spawn, spawnSync } from "node:child_process";
 import { rendezvousPath } from "../../packages/lararium-mesh/src/rendezvous-path.js";
 import { freePort, openStaged, stageDir, unlockStaged, type LarInstance } from "../harness/instance.js";
-import { seedTestCustody } from "../harness/test-door.js";
+import { markTestScratch, unlockTestCustody } from "../harness/test-door.js";
 import { nameSeatSkip, seatLaunched } from "../harness/seat-launch.js";
 
 /**
@@ -75,23 +75,13 @@ const STOP_DEADLINE_MS  = 30_000;
 const STAND_DEADLINE_MS = 150_000;
 
 /**
- * THE VERB VECTORS' BUDGETS, and the hang guard each derives from its own.
- *
- * A verb's OUTCOME is the readiness predicate: the daemon resolves a call when its outcome lands in the daemon doc,
- * so a caller waits on that event and on nothing else. The ceiling below only bounds a hang — it is the vector's
- * own budget less what the vector spends elsewhere and a margin for the assertion to report, so a slow-but-live
- * daemon spends the whole budget on its answer, and a cutoff never fires on a machine that is merely loaded.
+ * THE VERB VECTORS' BUDGETS. A verb's OUTCOME carries the readiness predicate: the daemon resolves a call when its
+ * outcome lands in the daemon doc, so a caller holds on that answer and on nothing else. Each budget bounds only the
+ * test itself; no ceiling ends the call.
  */
-const VERB_MARGIN_MS = 5_000;
 const R3_BUDGET_MS = 60_000;
 const R4_BUDGET_MS = 90_000;
 const R5_BUDGET_MS = 240_000;
-/** R3 asks one verb. */
-const R3_CEILING_MS = R3_BUDGET_MS - VERB_MARGIN_MS;
-/** R4 asks two in sequence, so each takes half of what the margin leaves. */
-const R4_CEILING_MS = (R4_BUDGET_MS - VERB_MARGIN_MS) / 2;
-/** R5 stops the vessel and stands it again before it asks. */
-const R5_CEILING_MS = R5_BUDGET_MS - STOP_DEADLINE_MS - STAND_DEADLINE_MS - VERB_MARGIN_MS;
 
 /** The tail of the vessel's own log, for a failure to carry what the daemon was doing when it failed. */
 function standLogTail(r: string): string {
@@ -101,12 +91,12 @@ function standLogTail(r: string): string {
 
 /**
  * Ask the vessel ONE verb over its UDS door and return the answer as text — the outcome, or the error that came
- * back instead. The wait is the outcome itself; `ceilingMs` bounds a hang and nothing else.
+ * back instead. The wait holds on the outcome itself.
  */
-async function askVerb(verb: string, args: Record<string, unknown>, ceilingMs: number): Promise<string> {
+async function askVerb(verb: string, args: Record<string, unknown>): Promise<string> {
   const dir = sockStands(root) ? substrateDir(root) : null;
   const { invokeLocal } = await import("../../packages/lares-cli/src/local-connector.js");
-  const r = await invokeLocal(verb, args, await operatorDid(root), { dataDir: dir, timeoutMs: ceilingMs })
+  const r = await invokeLocal(verb, args, await operatorDid(root), { dataDir: dir })
     .catch((e: Error) => ({ error: e.message }));
   return JSON.stringify(r);
 }
@@ -268,8 +258,8 @@ describe("the herm — the floor of the lararium cap stack", () => {
   nameSeatSkip("herm-floor", ["R5"]);
   test("R1 — a herm reaches live: found, stood, and NO face ever lit", async () => {
     root = standHermRoot();
-    seedTestCustody(root, "ignore");   // the harness names the founding route
-    execFileSync(process.execPath, [CLI, "vessel", "found", "skip-build=true"], {
+    markTestScratch(root, "ignore");   // the founding seals its own custody at birth through the harness route
+    execFileSync(process.execPath, [CLI, "found", "skip-build=true"], {
       env: { ...process.env, LAR_ROOT: root }, cwd: REPO, stdio: "ignore",
     });
     const { live, log } = await standHerm(root);
@@ -281,20 +271,20 @@ describe("the herm — the floor of the lararium cap stack", () => {
     // different verdict on a hearth. A rig that quietly lit a face would turn R5's LIFT green by
     // having nothing to lift — the shape `founding-witness` already refuses on the place half.
     //
-    // The roster rests sealed, and this vessel stands locked, so no command reads it here: a face's rows prove
+    // The roster rests sealed, and this vessel stands locked, so no command reads it here: a face's records prove
     // themselves by their NAMES instead. A face founding lands a persona root and its anchors in the identity
     // home, each under a name the carrier table spells; a floor that never lit a face holds neither.
-    const rowsNamed = (dir: string, name: RegExp): string[] => readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
-      e.isDirectory() ? rowsNamed(join(dir, e.name), name) : name.test(e.name) ? [join(dir, e.name)] : []);
-    expect(rowsNamed(root, /^s-slots\.bin$/).length, "the walk found no founded identity home to read").toBe(1);   // CONTROL: the walk reads the founded custody
-    expect(rowsNamed(root, /persona-group-root|^anchors-h\d+\.json$/), "a face stands on the floor rig — every vector below measures a hearth, not a floor").toEqual([]);
+    const recordsNamed = (dir: string, name: RegExp): string[] => readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
+      e.isDirectory() ? recordsNamed(join(dir, e.name), name) : name.test(e.name) ? [join(dir, e.name)] : []);
+    expect(recordsNamed(root, /^s-slots\.bin$/).length, "the walk found no founded identity home to read").toBe(1);   // CONTROL: the walk reads the founded custody
+    expect(recordsNamed(root, /persona-group-root|^anchors-h\d+\.json$/), "a face stands on the floor rig — every vector below measures a hearth, not a floor").toEqual([]);
     // And the locked floor says so when asked: a sealed read beside it refuses and names the unlock, where it
     // once opened a second key session of its own.
     const asked = spawnSync(process.execPath, [CLI, "persona", "list", "json=true"], {
       env: { ...process.env, LAR_ROOT: root }, cwd: REPO, encoding: "utf8",
     });
     expect(asked.status, `a locked floor answered a sealed read:\n${asked.stdout.slice(0, 400)}`).not.toBe(0);
-    expect(`${asked.stdout}\n${asked.stderr}`).toMatch(/lares vault unlock/);
+    expect(`${asked.stdout}\n${asked.stderr}`).toMatch(/lares wear/);
   }, 200_000);
 
   test("R2 — a herm's floor gate stands at its explicit Nexus and only there, and there it answers the knock", async () => {
@@ -360,7 +350,7 @@ describe("the herm — the floor of the lararium cap stack", () => {
     // A WELL-FORMED call. `where` requires `args.tiddler`; an empty payload earns "args.tiddler is
     // required" — the channel answering correctly, which a vector reading only `status` scores as a floor
     // that does not carry.
-    const r = await askVerb("where", { tiddler: "$:/lares/flow" }, R3_CEILING_MS);
+    const r = await askVerb("where", { tiddler: "$:/lares/flow" });
     expect(r, `the verb channel never answered a well-formed \`where\`:\n${r.slice(0, 400)}\n${standLogTail(root)}`).toMatch(/"status":"done"/);
   }, R3_BUDGET_MS);
 
@@ -371,9 +361,16 @@ describe("the herm — the floor of the lararium cap stack", () => {
     // verb on this floor names the lift. (A face's own names answer no verb at all: they ride the custody door.) Answering
     // "circles-<tag> unresolved: the flow registry names no such plane" is true and useless: it reads
     // as a broken registry to the one human who could fix it by lighting a face.
-    const c = await askVerb("circle-list", { circle: "following" }, R4_CEILING_MS);
+    // THE KEY OPENS FIRST. The herm's founding sealed its custody at birth, and a locked vessel answers every act beyond the
+    // floor `vessel-locked` before any face question reads (a LOCKED HEARTH FAILS CLOSED). Opened, its custody names no
+    // secret home, since that home mints with the face, so the act meets the place's own answer: `place-faceless`.
+    unlockStaged(root);
+    const c = await askVerb("circle-list", { circle: "following" });
     expect(c, `\`circle-list\` on the floor refused in registry-fault language:\n${c.slice(0, 400)}\n${standLogTail(root)}`)
       .toMatch(/light a face|unknown verb|no face|waking floor/i);
+    // The floor R5 measures stands locked again: the lock drops the key, as every restart does.
+    const relocked = unlockTestCustody(root, "lock");
+    expect(relocked.code, `the herm's key never dropped again: ${JSON.stringify(relocked.answer)} ${relocked.stderr.slice(-400)}`).toBe(0);
   }, R4_BUDGET_MS);
 
   test.skipIf(seatLaunched)("R5 — a herm LIFTS into a lararium: the Stable founding act over the place, re-wake, the hearth verbs stand", async () => {
@@ -385,15 +382,17 @@ describe("the herm — the floor of the lararium cap stack", () => {
     // unlock, with nothing landed. A lift that passed here would have lit a face under no key.
     const locked = run(["persona", "new", "0", "name=the lift"]);
     expect(locked.code, `a locked floor lit a face:\n${locked.said}`).not.toBe(0);
-    expect(locked.said).toMatch(/lares vault unlock/);
-    // A PLACE HOLDS NO HEARTH, SO NO FACE LIGHTS ON IT EVEN OPENED: a face binds its hearth's seed charter.
+    expect(locked.said).toMatch(/lares wear/);
+    // A PLACE HOLDS NO HEARTH, SO NO FACE LIGHTS ON IT EVEN OPENED: a face binds its hearth's seed charter, and the refusal
+    // names the act that lifts it (founding-runbook: "a face on a place with no seed charter refuses by name and names the act").
     unlockStaged(root);
     const unseeded = run(["persona", "new", "0", "name=the lift"]);
     expect(unseeded.code, `an opened place with no seed charter lit a face:\n${unseeded.said}`).not.toBe(0);
     expect(unseeded.said).toMatch(/no seed charter stands here/);
+    expect(unseeded.said).toMatch(/found hearth=true/);
     // The lift: the Stable founding act over the standing place, with no vessel holding the store.
     await stopVessel();
-    const lit = run(["vessel", "found", "hearth=true", "name=the lift", "skip-build=true"]);
+    const lit = run(["found", "hearth=true", "name=the lift", "skip-build=true"]);
     expect(lit.code, `the Stable founding act refused the lift:\n${lit.said}`).toBe(0);
     const { live, log } = await standHerm(root);
     // CARRY THE BOOT INTO THE FAILURE. A bare `expected false to be true` names a vessel that did not
@@ -404,7 +403,7 @@ describe("the herm — the floor of the lararium cap stack", () => {
 
     const dir = sockStands(root) ? substrateDir(root) : null;
     expect(dir, "the lifted hearth bound no UDS door — nothing to ask, and no fallback that would be this hearth").not.toBeNull();
-    const r = await askVerb("circle-list", { circle: "following" }, R5_CEILING_MS);
+    const r = await askVerb("circle-list", { circle: "following" });
     expect(r, `the lifted hearth still refuses its own face-scoped \`circle-list\`:\n${r.slice(0, 400)}\n${standLogTail(root)}`).toMatch(/"status":"done"/);
   }, R5_BUDGET_MS);
 });

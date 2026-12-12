@@ -1,10 +1,10 @@
 /**
- * land-persona-root — a restore lands a CARRIED persona root: the root row, then the roster line that commits it.
+ * land-persona-root — a restore lands a CARRIED persona root: the root entry, then the roster line that commits it.
  *
  *   L1  a carried root lands with its roster line; the same root again changes nothing.
- *   L2  a root row or a roster line under ANOTHER key at the index refuses `names-another-key`, bytes untouched.
+ *   L2  a root entry or a roster line under ANOTHER key at the index refuses `names-another-key`, bytes untouched.
  *   L3  a keypair whose public half its seed does not derive refuses before any write.
- *   L4  an orphan root row (a root with no roster line) reads its key; an index with a roster line, or with
+ *   L4  an orphan root entry (a root with no roster line) reads its key; an index with a roster line, or with
  *       nothing, reads none.
  *
  * Scratch custody, synthetic keys. Canon: lar:///ha.ka.ba/lararium/mesh/custody#/the-restore
@@ -68,12 +68,12 @@ describe("a restore lands a carried root", () => {
     expect(bytesOf()).toEqual({});
   });
 
-  test("L4 — an orphan root row reads its key; a held index and an empty index read none", async () => {
+  test("L4 — an orphan root entry reads its key; a held index and an empty index read none", async () => {
     const carried = await pairOf(3);
     await landPersonaRoot(1, carried);
     expect(await orphanPersonaRootKey(1), "a root the roster names counts as held, never as an orphan").toBeNull();
     expect(await orphanPersonaRootKey(4)).toBeNull();
-    // The roster row leaves: the root row stands with no line, an orphan.
+    // The roster entry leaves: the root entry stands with no line, an orphan.
     const roster = ".persona-roster-h1.json";
     expect(await removeCustodyRecord("identity", roster)).toBe(true);
     expect(await orphanPersonaRootKey(1)).toBe(carried.verifyingKey);

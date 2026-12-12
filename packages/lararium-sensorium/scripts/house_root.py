@@ -13,7 +13,8 @@ both tables and asserting them equal. Move one and move the other in the same br
     <root>/hearth/staging                    normalized copies a harvest stages
     <root>/sensoriums/<name>                 memory · mesh · memetic-wikitext (outside the hearth)
     <root>/library                           the acquired library (outside the hearth)
-    <root>/projections                       deliberate plaintext renders
+    <root>/faces/<pet> · <root>/realms/<pet> owner sub-roots the plaintext mirrors project into
+    <root>/cli · <root>/lock                 host CLI releases, host and forge locks
     <root>/workspaces/<name>                 operator-configured directories a private shared wiki's mirror rests in
     <root>/config · <root>/cache · <root>/run
 
@@ -101,9 +102,26 @@ def library_root() -> str:
     return os.path.join(house_root(), "library")
 
 
-def projections_home() -> str:
-    """`<root>/projections` — the deliberate plaintext renders. Mirrors TS `larProjectionsHome()`."""
-    return os.path.join(house_root(), "projections")
+def faces_home() -> str:
+    """`<root>/faces` — each face's owner sub-root by pet name. Mirrors TS `larFacesHome()`."""
+    return os.path.join(house_root(), "faces")
+
+
+def realms_home() -> str:
+    """`<root>/realms` — each realm's owner sub-root by pet name. Mirrors TS `larRealmsHome()`."""
+    return os.path.join(house_root(), "realms")
+
+
+
+
+def cli_home() -> str:
+    """`<root>/cli` — the host CLI's releases. Mirrors TS `larCliHome()`."""
+    return os.path.join(house_root(), "cli")
+
+
+def lock_home() -> str:
+    """`<root>/lock` — the host and forge locks. Mirrors TS `larLockHome()`."""
+    return os.path.join(house_root(), "lock")
 
 
 def workspaces_home() -> str:
@@ -141,7 +159,10 @@ def table() -> dict:
         "larHarvestCheckpointDir": harvest_checkpoint_dir(),
         "larHarvestStagingDir": harvest_staging_dir(),
         "larLibraryRoot": library_root(),
-        "larProjectionsHome": projections_home(),
+        "larFacesHome": faces_home(),
+        "larRealmsHome": realms_home(),
+        "larCliHome": cli_home(),
+        "larLockHome": lock_home(),
         "larWorkspacesHome": workspaces_home(),
         "larConfigHome": config_home(),
         "larCacheHome": cache_home(),

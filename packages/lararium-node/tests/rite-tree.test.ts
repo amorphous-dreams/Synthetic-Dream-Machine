@@ -66,7 +66,7 @@ function stageBundle(dest: string, text: string): string {
   writeFileSync(join(dest, REDECLARE_FILE), redeclare);
   const files = [{ path: rel, sha256: sha256Hex(text), bytes: Buffer.byteLength(text) }, { path: REDECLARE_FILE, sha256: sha256Hex(redeclare), bytes: Buffer.byteLength(redeclare) }].sort((x, y) => (x.path < y.path ? -1 : 1));
   const bundleId = bundleIdOf(files);
-  writeFileSync(join(dest, MANIFEST_FILE), JSON.stringify({ schema: BUNDLE_SCHEMA, bundleId, faces: [{ key: "f0" }], files, rows: [], counts: zeroCounts(), tempBytes: {}, omissions: [] }));
+  writeFileSync(join(dest, MANIFEST_FILE), JSON.stringify({ schema: BUNDLE_SCHEMA, bundleId, faces: [{ key: "f0" }], files, entries: [], counts: zeroCounts(), tempBytes: {}, omissions: [] }));
   return bundleId;
 }
 

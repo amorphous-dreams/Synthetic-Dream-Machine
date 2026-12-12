@@ -1,6 +1,6 @@
 /**
- * field-form — THE FORM EACH TIDDLER FIELD RESTS IN, read off TiddlyWiki's own field modules (research
- * lar:///ha.ka.ba/kahua/memory/research/tw5-field-forms-crdt-bindings; pono lar:///ha.ka.ba/lares/api/pono/merge-grain).
+ * field-form — THE FORM EACH TIDDLER FIELD RESTS IN, read off TiddlyWiki's own field modules (pono
+ * lar:///ha.ka.ba/lares/api/pono/merge-grain).
  *
  * ONE PATTERN, "rest in the VM's form": every field rests in the CRDT as the value `$tw.Tiddler` holds in memory, typed by
  * TW5's own field module, and every road converts to that form at one door and away from it at one door. TW5 5.4.1

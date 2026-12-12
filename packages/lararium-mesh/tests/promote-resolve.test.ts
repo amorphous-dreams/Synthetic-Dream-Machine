@@ -1,6 +1,6 @@
 /**
  * promote-resolve — the plugin selection every platform runs unions a wiki's own promoted digests after the offering selection, verifies
- * their bytes in the local store, and asks for no other wiki's rows. Every red pairs with a CONTROL.
+ * their bytes in the local store, and asks for no other wiki's tiddlers. Every red pairs with a CONTROL.
  * Meme: lar:///ha.ka.ba/lares/docs/pono/kahua-memory-stage
  */
 import { describe, expect, test } from "vitest";

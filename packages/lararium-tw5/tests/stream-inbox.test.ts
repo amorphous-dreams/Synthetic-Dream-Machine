@@ -1,7 +1,7 @@
 /**
  * stream-inbox — the glass inbox and compose (comms-ux-enacts landing 19), as the house engine renders them: the inbox lists
- * [lares.inbox[<reader>]]; a scripted click on a row's send fires `msg` through the call face with `re` naming the row, and
- * once the reply's entry lands the row leaves the inbox. A stub face stands in for the door (its own suites prove `msg`);
+ * [lares.inbox[<reader>]]; a scripted click on an entry's send fires `msg` through the call face with `re` naming the entry, and
+ * once the reply's entry lands the entry leaves the inbox. A stub face stands in for the door (its own suites prove `msg`);
  * here the view's half reads alone: what it sends, and what the inbox reads after.
  *
  * Meme: lar:///engine.msg.lands
@@ -44,14 +44,14 @@ describe.skipIf(wikiSkip)(`the glass inbox fires msg and reads the reply as seen
     return out;
   };
 
-  test("RED: the inbox lists the row addressed to the reader, and no other", () => {
+  test("RED: the inbox lists the entry addressed to the reader, and no other", () => {
     expect(inbox()).toEqual([ASK]);
     const html = e.wiki.renderTiddler("text/html", INBOX);
     expect(html).toContain("which road holds?");
     expect(html).not.toContain("a note to no one");
   });
 
-  test("RED: a reply's send fires msg with re naming the row; when its entry lands, the row leaves the inbox", async () => {
+  test("RED: a reply's send fires msg with re naming the entry; when its entry lands, the entry leaves the inbox", async () => {
     const draft = `$:/state/lares/compose/reply/${ASK}`;
     e.wiki.addTiddler({ title: draft, note: "the north road holds" });
     const asked: Array<{ word: string; params: Record<string, unknown> }> = [];
@@ -64,7 +64,7 @@ describe.skipIf(wikiSkip)(`the glass inbox fires msg and reads the reply as seen
     };
     try {
       const click = sends().get(draft);
-      expect(click, "the row's send renders").toBeTypeOf("function");
+      expect(click, "the entry's send renders").toBeTypeOf("function");
       click!();
       await new Promise((resolve) => setTimeout(resolve, 0));
     } finally { lares.call = real; }

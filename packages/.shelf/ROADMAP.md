@@ -195,7 +195,7 @@ property holds: adding a sigil means tagging a tiddler; no code change required.
 
 Remaining TOML in the monolith carries documentation data tables only — not grammar:
 
-| Table | Rows | Canonical home |
+| Table | Lines | Canonical home |
 |---|---|---|
 | `[[control-slot]]` | 9 | sourced in `carrier-codec.ts`; inline doc only |
 | `[[lifecycle_values]]` | 5 | migrate to pranala bag meme (Path O) |

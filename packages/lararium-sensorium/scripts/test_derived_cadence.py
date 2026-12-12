@@ -1,48 +1,44 @@
-"""test_derived_cadence — the re-derivation fires on a SETTLED batch, holds under backpressure, self-paces.
+"""test_derived_cadence — the re-derivation fires once per drained, settled batch and holds under backpressure.
 
     PYTHONPATH=mempalace ./.venv/bin/python -m pytest packages/lararium-sensorium/scripts/test_derived_cadence.py -q
 """
-from nalu_gate import WindowServo
+import inspect
+
+import derived_cadence
 from derived_cadence import DerivedCadence
 
 
 def test_holds_under_backpressure_fires_once_on_a_settled_batch():
-    sched = DerivedCadence(window=10.0, settled_backlog=0)
-    sched.mark(0.0)                                  # a capture landed — the ground moved
-    sched.mark(1.0)                                  # a burst coalesces to ONE deferred re-regime
-    # backpressure (a growing backlog): HOLD even past the window — repour on quieter ground
-    assert sched.due(20.0, backlog=5) is None
-    assert sched.due(20.0, backlog=1) is None
-    # backpressure clears (backlog settled) + the window has crested → the re-regime fires ONCE
-    assert sched.due(21.0, backlog=0) == 1
-    # fired — intermediates faded; not due again until NEW ground arrives (no repour-per-tick)
-    assert sched.due(40.0, backlog=0) is None
-    # a fresh capture arms the next batch → the next revision fires when settled
-    sched.mark(41.0)
-    assert sched.due(60.0, backlog=0) == 2
+    sched = DerivedCadence(settled_backlog=0)
+    sched.mark()                                     # a capture landed — the ground moved
+    sched.mark()                                     # a burst owes ONE re-derivation
+    # backpressure (a standing backlog): HOLD at every drain — the derive waits for quieter ground
+    assert sched.settled(backlog=5) is None
+    assert sched.settled(backlog=1) is None
+    # backpressure clears → the re-derivation fires ONCE
+    assert sched.settled(backlog=0) == 1
+    # fired — not due again until NEW ground arrives (no derive per drain)
+    assert sched.settled(backlog=0) is None
+    sched.mark()
+    assert sched.settled(backlog=0) == 2
 
 
-def test_a_burst_collapses_to_one_reregime():
-    # newest-wins: many captures within one window yield ONE repour of the freshest ground, not many.
-    sched = DerivedCadence(window=100.0, settled_backlog=0)
-    for t in range(50):
-        sched.mark(float(t))                         # 50 captures in one window
-    assert sched.due(50.0, backlog=0) is None        # window not yet crested (opened at t=0, span 100)
-    assert sched.due(101.0, backlog=0) == 1          # ONE flush for the whole burst
-    assert sched.due(102.0, backlog=0) is None       # and only one
+def test_a_burst_collapses_to_one_rederivation():
+    sched = DerivedCadence()
+    for _ in range(50):
+        sched.mark()                                 # 50 captures queued behind one another
+    assert sched.settled(backlog=0) == 1             # one drain, one re-derivation of the freshest ground
+    assert sched.settled(backlog=0) is None
 
 
-def test_window_grows_under_load_shrinks_on_headroom():
-    servo = WindowServo(target_ms=100.0, min_ms=10.0, max_ms=1000.0, shrink_step_ms=20.0)
-    sched = DerivedCadence(window=100.0, servo=servo)
-    sched.observe_repour(500.0)                      # the repour ran 5× the set-point → GROW the window
-    grown = sched.window
-    assert grown > 100.0                             # coalesce more: fewer, fresher repours under load
-    sched.observe_repour(10.0)                       # then plenty of headroom → shrink toward responsive
-    assert sched.window < grown
+def test_unmarked_ground_never_derives():
+    sched = DerivedCadence()
+    for _ in range(100):
+        assert sched.settled(backlog=0) is None      # RED before: enough idle beats crested a window
 
 
-def test_no_servo_holds_the_window_fixed():
-    sched = DerivedCadence(window=64.0)               # no servo configured
-    sched.observe_repour(9999.0)
-    assert sched.window == 64.0                       # the window stays put — a fixed cadence, honestly
+def test_the_cadence_reads_no_clock_and_no_window():
+    # RED before the window left: the cadence counted idle beats (about one a second) toward a 64-beat window.
+    src = inspect.getsource(derived_cadence)
+    assert "window" not in src and "time." not in src and "now" not in inspect.signature(DerivedCadence.mark).parameters
+    assert not hasattr(derived_cadence, "DEFAULT_COALESCE_WINDOW")

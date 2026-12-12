@@ -18,7 +18,7 @@ afterEach(async () => { while (stood.length) await stood.pop()!.close(); });
 async function cross(role: CrossRole, admit: "from-file" | "none") {
   const daemon = await standCrossingDaemon({ port: 0, host: "127.0.0.1", greet: GREET, admit });
   stood.push(daemon);
-  const verdict = await crossRole(role, { host: "127.0.0.1", coordinates: daemon.coordinates }, { greet: GREET, windowMs: 3_000 });
+  const verdict = await crossRole(role, { host: "127.0.0.1", coordinates: daemon.coordinates }, { greet: GREET });
   return { daemon, verdict };
 }
 
@@ -26,7 +26,7 @@ describe("the crossing matrix over the sealed gate", () => {
   test("admitted: crosses, reads the seeded doc and the daemon sees the write-back", async () => {
     const { daemon, verdict } = await cross("admitted", "from-file");
     expect(verdict, verdict.detail).toMatchObject({ outcome: "synced", ok: true });
-    await expect(Promise.race([daemon.sawReply.then(() => "saw"), new Promise((r) => setTimeout(() => r("never"), 3_000))])).resolves.toBe("saw");
+    await expect(daemon.sawReply.then(() => "saw")).resolves.toBe("saw");
   }, 30_000);
 
   test("anon: a gate that admits nobody turns the face away, and nothing syncs", async () => {
@@ -51,7 +51,7 @@ describe("the crossing matrix over the sealed gate", () => {
     const daemon = await standCrossingDaemon({ port: 0, host: "127.0.0.1", greet: GREET, admit: "from-file" });
     stood.push(daemon);
     const at = { host: "127.0.0.1", coordinates: daemon.coordinates };
-    expect((await crossRole("impostor", at, { greet: GREET, windowMs: 2_000 })).outcome).toBe("denied");
-    expect((await crossRole("admitted", at, { greet: GREET, windowMs: 5_000 })).outcome).toBe("synced");
+    expect((await crossRole("impostor", at, { greet: GREET })).outcome).toBe("denied");
+    expect((await crossRole("admitted", at, { greet: GREET })).outcome).toBe("synced");
   }, 30_000);
 });

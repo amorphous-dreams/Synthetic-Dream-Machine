@@ -25,8 +25,8 @@ def test_linked_freeze_keeps_both_sources_and_reports_reference(tmp_path):
     manifest = tmp_path / "inventory.json"
     manifest.write_text(json.dumps(inventory))
     receipt = freeze_linked(manifest, main, child, tmp_path / "trial")
-    assert receipt["main_rows"] == receipt["subagent_rows"] == 1
-    assert receipt["selected_parent_rows_referencing_agent_id"] == 1
+    assert receipt["main_entries"] == receipt["subagent_entries"] == 1
+    assert receipt["selected_parent_entries_referencing_agent_id"] == 1
     child_receipt = json.loads((tmp_path / "trial/subagent/freeze-receipt.json").read_text())
     assert _source_key("claude", child_receipt["evidence"]) == _source_key("claude", str(child))
     assert main.read_text().endswith("\n") and child.read_text().endswith("\n")

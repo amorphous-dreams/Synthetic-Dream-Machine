@@ -180,7 +180,7 @@ def test_real_minilm_serving_operation_and_status_cli(tmp_path, model_home):
     assert membership["view_key"] == reported["view_key"]
     assert membership["content_frontier"] == membership["semantic_frontier"] == 1
     with sqlite3.connect(root / "state" / "trial-intake-v2.sqlite3") as conn:
-        expected = [row[0] for row in conn.execute(
+        expected = [entry[0] for entry in conn.execute(
             "SELECT cid FROM projection_block WHERE observation_id=? ORDER BY block_index",
             (membership["observation_id"],))]
     assert membership["cids"] == expected

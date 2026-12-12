@@ -7,7 +7,6 @@ import { dialIntentRelay, INTENT_RELAY_ROUTE } from '@lararium/mesh/intent-relay
 import { deriveGateBundle, sovereignGateRoot, sovereignRoute } from '@lararium/mesh/gate-bundle-door';
 import { utf8Bytes } from '@lararium/mesh/crypto';
 import { wsDialSocket, type WsLike } from '../../lararium-mesh/src/ws-dial-socket.js';
-import { handDeadlines } from '../../lararium-mesh/tests/face-gate-fixture.js';
 import { faceGateServer } from '../src/face-gate-server.js';
 import { custodyGateDoor } from '../src/custody-seat.js';
 import { intentRelayService } from '../src/intent-relay.js';
@@ -111,7 +110,7 @@ async function live(f: Awaited<ReturnType<typeof fixture>>) {
   http.on('upgrade', (req, socket, head) => { if (!gate.handleUpgrade(req, socket, head)) socket.destroy(); });
   await new Promise<void>(resolve => http.listen(0, '127.0.0.1', resolve));
   const port = (http.address() as { port: number }).port;
-  const stand = () => standAndSweep({ gateServer: gate, rootDoor: custodyGateDoor(), deadlines: handDeadlines(), faces: async g => g === f.group ? { group: g, admit: entry => admitAgentEntry(f.ports, entry, f.relay) } : null, log: () => {} });
+  const stand = () => standAndSweep({ gateServer: gate, rootDoor: custodyGateDoor(),  faces: async g => g === f.group ? { group: g, admit: entry => admitAgentEntry(f.ports, entry, f.relay) } : null, log: () => {} });
   const submit = (pin: NonNullable<ReturnType<Awaited<ReturnType<typeof stand>>['pinOf']>>, entry: typeof f.entry) => dialIntentRelay({ pin, entry, socket: wsDialSocket(`ws://127.0.0.1:${port}${pin.route}`, (url, protocols) => new WebSocket(url, protocols, { perMessageDeflate: false }) as unknown as WsLike) });
   const close = async () => { gate.close(); await new Promise<void>(resolve => http.close(() => resolve())); };
   return { gate, stand, submit, port, close };

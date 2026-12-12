@@ -8,8 +8,8 @@
  * fallback, which grades it degraded and renders the reader's own text.
  *
  * So a definition stood, its pattern admitted the call, and the call reached nothing — while the page
- * showed the caller exactly what they typed. Measured across the corpus: six `loops` rows and three
- * hundred and sixty-five `has` rows read that way, each one looking live.
+ * showed the caller exactly what they typed. Measured across the corpus: six `loops` entries and three
+ * hundred and sixty-five `has` lines read that way, each one looking live.
  *
  * ── AND A DIRECT CALL IS THE PLAIN CASE ─────────────────────────────────────────────────────────
  * RULED: every sigil the shelf registers answers when called directly. The space is a courtesy to a

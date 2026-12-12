@@ -1,8 +1,8 @@
 /**
  * vessel-journal-file — durable vessel journal over jsonl.
  *
- * This module appends each entry as one row and fsyncs before notifying waiters, replays
- * durable rows on open, and compacts oversized files at startup.
+ * This module appends each entry as one entry and fsyncs before notifying waiters, replays
+ * durable entries on open, and compacts oversized files at startup.
  *
  * A torn final line marks an append that never reached its fsync; no waiter ever saw it, so a reopen drops it.
  */
@@ -31,15 +31,15 @@ function hasOnlyKeys(obj: Record<string, unknown>, keys: readonly string[]): boo
 
 function parseEntry(raw: unknown, lineNo: number): JournalEntry {
   if (!raw || typeof raw !== "object") throw new Error(`journal line ${lineNo}: expected object`);
-  const row = raw as Record<string, unknown>;
-  if (!hasOnlyKeys(row, ["epoch", "seq", "writer", "kind", "data"])) {
-    throw new Error(`journal line ${lineNo}: invalid row shape`);
+  const item = raw as Record<string, unknown>;
+  if (!hasOnlyKeys(item, ["epoch", "seq", "writer", "kind", "data"])) {
+    throw new Error(`journal line ${lineNo}: invalid entry shape`);
   }
-  const epoch = row["epoch"];
-  const seq = row["seq"];
-  const writer = row["writer"];
-  const kindRaw = row["kind"];
-  const data = row["data"];
+  const epoch = item["epoch"];
+  const seq = item["seq"];
+  const writer = item["writer"];
+  const kindRaw = item["kind"];
+  const data = item["data"];
   if (typeof epoch !== "string" || epoch.length === 0) throw new Error(`journal line ${lineNo}: invalid epoch`);
   if (!Number.isInteger(seq) || (seq as number) < 1) throw new Error(`journal line ${lineNo}: invalid seq`);
   if (typeof writer !== "string" || writer.length === 0) throw new Error(`journal line ${lineNo}: invalid writer`);
@@ -73,8 +73,8 @@ function parseEntry(raw: unknown, lineNo: number): JournalEntry {
   };
 }
 
-/** A whole row that does not read as an entry refuses by name and drops out of the replay; one damaged row
- * never keeps the daemon from booting over the rows around it. */
+/** A whole entry that does not read as an entry refuses by name and drops out of the replay; one damaged entry
+ * never keeps the daemon from booting over the entries around it. */
 function parseEntries(text: string, path: string): readonly JournalEntry[] {
   if (text.trim().length === 0) return [];
   const lines = text.split("\n");
@@ -101,10 +101,10 @@ function trimTornTail(path: string): string {
   return next;
 }
 
-function rewriteFile(path: string, rows: readonly JournalEntry[]): void {
+function rewriteFile(path: string, items: readonly JournalEntry[]): void {
   mkdirSync(dirname(path), { recursive: true });
   const tmp = `${path}.tmp-${process.pid}`;
-  const body = rows.length === 0 ? "" : `${rows.map((entry) => JSON.stringify(entry)).join("\n")}\n`;
+  const body = items.length === 0 ? "" : `${items.map((entry) => JSON.stringify(entry)).join("\n")}\n`;
   writeFileSync(tmp, body, "utf8");
   const fd = openSync(tmp, "r");
   try {

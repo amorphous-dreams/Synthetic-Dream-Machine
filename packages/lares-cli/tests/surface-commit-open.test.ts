@@ -230,7 +230,7 @@ describe("lares surface commit", () => {
     const status = git(heron, "status", "--porcelain").out;
     expect(status).toContain("?? wiki/Hand.kapae");
     expect(status).toContain("?? wiki/Moved.kapae");
-    // The house lowers one (its row leaves with the file); a hand removes the other while the house's write still stands.
+    // The house lowers one (its entry leaves with the file); a hand removes the other while the house's write still stands.
     rmSync(worn);
     rig.tree.shadows().deleteAt(syncedTreeKey(BAG, "lar:///ha.ka.ba/lares/docs/pono/the-worn-house"), resolve(worn));
     rmSync(kept);

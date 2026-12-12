@@ -1,6 +1,6 @@
 /**
  * workspace-pool — A SHARED WIKI'S WORKSPACE SERVES AS A POOL (face-pools; cabal-realm#/the-working-layer). A wiki's workspace
- * mirror rests in ONE folder whichever face wears: `<projections>/realms/<realm pet name>/wikis/<slug>/`, or the workspace its share row names
+ * mirror rests in ONE folder whichever face wears: `<root>/realms/<realm pet name>/wikis/<slug>/`, or the workspace its share tiddler names
  * (`lares wiki share <wiki> workspace=<name>`, bound at `<root>/workspaces/<name>`). The watch core, the unattended flow-back
  * and the commit seam serve that copy as they serve the worn face's own pool.
  *
@@ -107,7 +107,7 @@ describe("WP1 — a folder with no tree serves as a plain mirror", () => {
     const lines: string[] = [];
     const { watch } = fakeWatch();
     const seat = wc.armWorkspaceWatch({
-      workspace: ws, name: "notes", watch, cookie: async () => true, settleMs: 5, log: (l) => lines.push(l),
+      workspace: ws, name: "notes", watch, cookie: async () => true, log: (l) => lines.push(l),
       ports: { catchUp: async () => {}, wave: async () => {} },
     });
     expect(await seat.armed).toBe("live");
@@ -133,7 +133,7 @@ describe("WP2 — the seat over a workspace: off the boot path, the whole folder
     const waves: string[] = [];
     const { watch, fire } = fakeWatch();
     const seat = wc.armWorkspaceWatch({
-      workspace: ws, name: "notes", watch, cookie: async () => true, settleMs: 5, log: () => {},
+      workspace: ws, name: "notes", watch, cookie: async () => true, log: () => {},
       ports: { catchUp: async () => {}, wave: async (files) => { waves.push(...files); } },
     });
     expect(["arming", "catching-up"]).toContain(seat.state());
@@ -150,7 +150,7 @@ describe("WP2 — the seat over a workspace: off the boot path, the whole folder
     const order: string[] = [];
     const { watch, fire } = fakeWatch();
     const seat = wc.armWorkspaceWatch({
-      workspace: ws, name: "notes", watch, cookie: async () => true, settleMs: 10_000, log: () => {},
+      workspace: ws, name: "notes", watch, cookie: async () => true, log: () => {},
       ports: { catchUp: async () => {}, wave: async (files) => { order.push(`wave ${files.map((f) => f.slice(ws.length + 1)).join(",")}`); } },
     });
     await seat.armed;
@@ -170,7 +170,7 @@ describe("WP2 — the seat over a workspace: off the boot path, the whole folder
 
 describe("WP2b — a realm wiki folder commits into its realm's ONE tree, its own paths alone", () => {
   test("★ the seam reads the tree at the realm root, stages the wiki folder alone, and keeps its recovery/ and temp/ out ★", async () => {
-    const realm = join(house, "projections", "realms", "Garden");
+    const realm = join(house, "realms", "Garden");
     const notes = join(realm, "wikis", "notes"), works = join(realm, "wikis", "works");
     mkdirSync(notes, { recursive: true }); mkdirSync(works, { recursive: true });
     stubTree(realm);
@@ -180,7 +180,7 @@ describe("WP2b — a realm wiki folder commits into its realm's ONE tree, its ow
     const { watch } = fakeWatch();
     const lines: string[] = [];
     const seat = wc.armWorkspaceWatch({
-      workspace: notes, tree: realm, name: "notes", watch, cookie: async () => true, settleMs: 10_000, log: (l) => lines.push(l),
+      workspace: notes, tree: realm, name: "notes", watch, cookie: async () => true, log: (l) => lines.push(l),
       ports: { catchUp: async () => {}, wave: async () => {} },
     });
     await seat.armed;
@@ -294,8 +294,8 @@ describe("WP3 — the workspace's ports: an unattended wave in the wiki's own is
 });
 
 describe("WP4 — the witness on a scratch house: a user wiki bound to a workspace flows back and commits at lock", () => {
-  test("the share row binds notes to its workspace; a disk edit lands by itself; the lock commits it", async () => {
-    const bound = workspaceRootsOf({ rows: [{ slug: "notes", kind: "wiki", workspace: "notes" }], workspacesHome: join(house, "workspaces"), hearth: join(house, "hearth"), sourcedSlugs: [] });
+  test("the share tiddler binds notes to its workspace; a disk edit lands by itself; the lock commits it", async () => {
+    const bound = workspaceRootsOf({ entries: [{ slug: "notes", kind: "wiki", workspace: "notes" }], workspacesHome: join(house, "workspaces"), hearth: join(house, "hearth"), sourcedSlugs: [] });
     expect(Object.keys(bound.roots)).toEqual(["notes"]);
     const dir = bound.roots["notes"]!;
     stubTree(dir);
@@ -303,7 +303,7 @@ describe("WP4 — the witness on a scratch house: a user wiki bound to a workspa
     const { sense } = shore();
     const { watch, fire } = fakeWatch();
     const seat = wc.armWorkspaceWatch({
-      workspace: dir, name: "notes", watch, cookie: async () => true, settleMs: 5, log: () => {},
+      workspace: dir, name: "notes", watch, cookie: async () => true, log: () => {},
       ports: is.workspaceIngestPorts({ workspace: dir, slug: "notes", submit, sense, did: "0xwornface", tree: () => tree, log: () => {} }),
     });
     expect(await seat.armed).toBe("live");
@@ -327,7 +327,7 @@ describe("WP5 — the workspace folders: each bound workspace, then each wiki a 
     nameRealm(projections, "Garden");
     for (const slug of ["notes", "works", "elyncia"]) placeInRealm(projections, "Garden", { slug, id: null });
     for (const slug of ["notes", "works", "elyncia"]) mkdirSync(join(realmRoot(projections, "Garden"), "wikis", slug), { recursive: true });
-    const bound = workspaceRootsOf({ rows: [{ slug: "notes", kind: "wiki", workspace: "notes" }, { slug: "works", kind: "wiki" }], workspacesHome: join(house, "workspaces"), hearth: join(house, "hearth"), sourcedSlugs: [] });
+    const bound = workspaceRootsOf({ entries: [{ slug: "notes", kind: "wiki", workspace: "notes" }, { slug: "works", kind: "wiki" }], workspacesHome: join(house, "workspaces"), hearth: join(house, "hearth"), sourcedSlugs: [] });
     const folders = workspaceFolders({ projectionRoot: projections, workspaces: bound, sourcedSlugs: ["lares"], realms: realmPlacement(projections).realms() });
     expect(folders).toEqual([
       { slug: "notes", dir: bound.roots["notes"], name: "notes", tree: bound.roots["notes"] },
@@ -364,8 +364,7 @@ describe("WP6 — the vessel arms one seat per workspace folder", () => {
   });
 });
 
-describe("WP7 — a household's checkout: canon follows it between raises (operator ruling 2026-11-28, the disk as one more replica)", () => {
-  const NOTES = "lar:///ha.ka.ba/bags/notes";
+describe("WP7 — a household's checkout: its hints re-cut the floor, and its seat commits nothing", () => {
   const URI = "lar:///ha.ka.ba/notes/one";
   /** A checkout: `pnpm-workspace.yaml` beside `bags/`, one holding `notes` with one carrier and its own declaration. */
   const checkout = (): { root: string; bags: string; file: string } => {
@@ -379,50 +378,6 @@ describe("WP7 — a household's checkout: canon follows it between raises (opera
     return { root, bags, file };
   };
 
-  test("RED: a disk edit under bags/<slug> lands canon live: one unattended daemon-side INGEST into that holding's canon bag, writer disk", async () => {
-    const { bags, file } = checkout();
-    agreed(NOTES, URI, file, tid(URI, "the old words"));
-    const { waves, submit } = island();
-    const { looks, sense } = shore();
-    const ports = is.checkoutIngestPorts({ bags, holdings: () => ["notes"], submit, sense, did: "0xwornface", tree: () => tree, log: () => {} });
-    await ports.wave([file, join(bags, "notes", "meta.mem"), join(bags, "stranger", "x.tid")]);
-    expect(waves).toHaveLength(1);
-    const w = waves[0]!;
-    expect(w.toBag).toBe(NOTES);
-    expect(w.inWiki).toBeUndefined();
-    expect(w.unattended).toBe(true);
-    expect(w.writer).toBe("disk");
-    expect(w.source).toBe(join(bags, "notes"));
-    expect(w.candidates.map((c) => [c.uri, c.status])).toEqual([[URI, "changed"]]);
-    expect(is.ingestWaveArgs(w)).toMatchObject({ "to-bag": NOTES, unattended: true, writer: "disk" });
-    expect(looks).toEqual([]);
-  });
-
-  test("RED: a vanish between raises tombstones nothing and raises the shore's whole look (its in-wiki alert names remove and restore)", async () => {
-    const { bags, file } = checkout();
-    agreed(NOTES, URI, file, tid(URI, "the checkout's words"));
-    rmSync(file);
-    const { waves, submit } = island();
-    const { looks, sense } = shore();
-    const ports = is.checkoutIngestPorts({ bags, holdings: () => ["notes"], submit, sense, did: "0xwornface", tree: () => tree, log: () => {} });
-    await ports.wave([file]);
-    expect(waves).toEqual([]);
-    expect(looks).toEqual([undefined]);
-  });
-
-  test("the catch-up reads every holding but its declaration; a slot both sides moved goes to the shore by name", async () => {
-    const { bags, file } = checkout();
-    agreed(NOTES, URI, file, tid(URI, "the old words"));
-    const { waves, submit } = island(() => "conflict");
-    const { looks, sense } = shore();
-    const ports = is.checkoutIngestPorts({ bags, holdings: () => ["notes"], submit, sense, did: "0xwornface", tree: () => tree, log: () => {} });
-    await ports.catchUp();
-    expect(waves.map((w) => w.candidates.map((c) => c.uri))).toEqual([[URI]]);
-    expect(looks).toEqual([undefined]);
-    await ports.wave([file]);
-    expect(looks[1]).toEqual([URI]);
-  });
-
   test("RED: the checkout's seat commits nothing: the checkout keeps its own history", async () => {
     const { root, bags, file } = checkout();
     stubTree(root);
@@ -431,7 +386,7 @@ describe("WP7 — a household's checkout: canon follows it between raises (opera
     const head = gitIn(root, "rev-parse", "HEAD").out;
     const seen: string[][] = [];
     const { watch, fire } = fakeWatch();
-    const seat = wc.armCheckoutWatch({ bags, watch, cookie: async () => true, settleMs: 5, log: () => {}, ports: { catchUp: async () => {}, wave: async (files) => { seen.push([...files]); } } });
+    const seat = wc.armCheckoutWatch({ bags, watch, cookie: async () => true, log: () => {}, ports: { catchUp: async () => {}, wave: async (files) => { seen.push([...files]); } } });
     expect(await seat.armed).toBe("live");
     writeFileSync(file, tid(URI, "a spirit's words"));
     fire("notes/ha.ka.ba/notes/one.tid");

@@ -162,7 +162,7 @@ export interface NexusContractOptions {
    *  that place). `carry` only, and REQUIRED there: this path reads NO persona seed and mints NO root, so
    *  there is no self-sign arm and a Nexus never conscripts a crossroads either. */
   readonly carrierSig?:  string;
-  /** The joining PLACE's signed floor pin claim and the KEL rows that fold to its head (`nexus carry-for` prints them; JSON
+  /** The joining PLACE's signed floor pin claim and the KEL entries that fold to its head (`nexus carry-for` prints them; JSON
    *  `{ "floorPin": <claim>, "placeKel": [<event>…] }`). `carry` only, and REQUIRED there: the claim reads as the named place's own
    *  pin at this Nexus, at a head whose signer is the key the carry names, and the carrier seal verifies under that signer
    *  (`verifyCarrierContractAtHead`). It lands ATOMICALLY beside the counted act on the carriage board, so every replica that
@@ -336,7 +336,7 @@ export async function runNexusCarryFor(opts: {
   const sig  = await signCarrierContract(nym, roster.sealEpochCid, (image) => signer.signFloor(CARRIAGE_CARRIER_DOMAIN, image));
   // THE PLACE'S FLOOR PIN CLAIM AT THIS NEXUS: the pin, at the head of the place's own KEL, signed by the signer the KEL seats there
   // (the key the carry will name; `place-floor-pin`). It authenticates nothing on its own: a reader files it only once its
-  // own replica counts the carry. The KEL rows that fold to the head ride beside it.
+  // own replica counts the carry. The KEL entries that fold to the head ride beside it.
   const aid = primaryNexusAid(home);
   const placeKel = await loadPlaceKelChain();
   const head = verifyPlaceKel(placeKel);
@@ -349,7 +349,7 @@ export async function runNexusCarryFor(opts: {
 }
 
 /**
- * Read the floor pin claim a `carry` of `nym` at `aid` carries, whole: its own pin at the flow route, at a head whose KEL rows fold,
+ * Read the floor pin claim a `carry` of `nym` at `aid` carries, whole: its own pin at the flow route, at a head whose KEL entries fold,
  * signed by the signer the KEL seats there, and that signer is `nym`; and the carrier seal verifies under that signer at that head.
  * Refuses otherwise. The carrier set here is the named place alone: this checks the claim's own bytes; the board's readers judge
  * the relation.
@@ -363,10 +363,10 @@ function floorPinOrRefuse(raw: string | undefined, nym: string, aid: string, car
   try { parsed = JSON.parse(raw); } catch { throw new NexusContractError("carry REFUSED: the floor-pin= file does not parse as JSON — pass the file `carry-for out=` wrote, whole."); }
   const file = (typeof parsed === "object" && parsed !== null && !Array.isArray(parsed) ? parsed : {}) as { floorPin?: unknown; placeKel?: unknown };
   if (file.floorPin === undefined || !Array.isArray(file.placeKel)) {
-    throw new NexusContractError("carry REFUSED: the floor-pin= file names no `floorPin` claim and no `placeKel` rows — pass the file `carry-for out=` wrote, whole.");
+    throw new NexusContractError("carry REFUSED: the floor-pin= file names no `floorPin` claim and no `placeKel` entries — pass the file `carry-for out=` wrote, whole.");
   }
   const kel: PlaceKelEvent[] = [];
-  for (const row of file.placeKel) { const event = decodePlaceKelEvent(row); if (event === null) throw new NexusContractError("carry REFUSED: a --floor-pin KEL row does not read. Nothing was written."); kel.push(event); }
+  for (const item of file.placeKel) { const event = decodePlaceKelEvent(item); if (event === null) throw new NexusContractError("carry REFUSED: a --floor-pin KEL entry does not read. Nothing was written."); kel.push(event); }
   const read = readPlaceFloorPin(file.floorPin, { nexusHex: Buffer.from(aid, "utf8").toString("hex"), route: FLOW_SOCKET_ROUTE, kelEntries: kel, standing: { via: "carrier", carriers: new Set([nym]) } });
   if ("refusal" in read) throw new NexusContractError(`carry REFUSED: the floor-pin= claim does not read for this place at this Nexus (${read.refusal}). Nothing was written.`);
   const folded = foldClaimHead(kel, read.aid, read.head);
@@ -400,7 +400,7 @@ interface ContractCore {
   readonly opening:  AdmitOpening | null;
   /** A carry's supplied floor pin claim, read whole for the named place at this Nexus; null otherwise. */
   readonly floorPin: PlaceFloorPinStatement | null;
-  /** The place KEL rows that fold to the claim's head; empty where no claim rides. */
+  /** The place KEL entries that fold to the claim's head; empty where no claim rides. */
   readonly placeKel: readonly PlaceKelEvent[];
 }
 
@@ -520,7 +520,7 @@ export async function runNexusContract(opts: NexusContractOptions): Promise<Nexu
   const repo = opts.repo;
   try {
     const core = await contractCore(opts);
-    // The quorum signs with the seats' own keys: each hand opens its one cold row for its one signature.
+    // The quorum signs with the seats' own keys: each hand opens its one cold entry for its one signature.
     const entry: CarriageEntry = await signCarriageQuorum(
       { nym: core.nym, action: opts.action, parents: core.parents, sealEpochCid: core.roster.sealEpochCid, ...(core.opening ? { carriageCommit: admitCarriageCommit(core.opening) } : {}) },
       selected.map((s) => ({ signer: s.verifyingKey, sign: s.sign })),
@@ -608,7 +608,7 @@ export async function runNexusContractPartial(opts: { readonly partial: unknown;
     const { gateKey, boardUrl, handle } = await carriageBoardFor(repo, home);
     const core: ContractCore = { nym: entry0.nym, home, roster, contract: null, gateKey, boardUrl, handle, parents: entry0.parents,
       opening: read.act.family === "admit" ? read.act.opening ?? null : null,
-      // A carry partial carries the place's claim and its KEL rows; they land ONLY with the counted act, in one write.
+      // A carry partial carries the place's claim and its KEL entries; they land ONLY with the counted act, in one write.
       floorPin: read.act.family === "carry" ? read.act.claim : null, placeKel: read.act.family === "carry" ? read.act.kel : [] };
     const reader = partialReader(read.aid, core);
     let partial: NexusActPartial = read;

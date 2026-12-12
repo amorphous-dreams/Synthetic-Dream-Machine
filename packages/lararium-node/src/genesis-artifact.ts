@@ -7,7 +7,7 @@
  *   - the fs byte source (genesis/seed.json + cas/)
  *
  * The live `lares` and `lararium` documents mint in the Kahu realm at the founding (`kahu-realm`), never here: no
- * genesis office mints a system document, and no catalog row names one.
+ * genesis office mints a system document, and no catalog entry names one.
  */
 
 import { daemonGenesisDir } from "./lares-config.js";
@@ -15,10 +15,11 @@ import { readFileSync, existsSync }  from "fs";
 import { join }                      from "path";
 import type { Repo, DocHandle }      from "@automerge/automerge-repo";
 import type { LarDoc } from "@lararium/mesh/base-doc";
-import { materializeGenesisIsland, genesisCasCidsFromOracle } from "@lararium/mesh/genesis-intake";
+import { materializeGenesisIsland, genesisCasCidsFromFloor } from "@lararium/mesh/genesis-intake";
 import { genesisCasManifestFromSeed, GENESIS_SEED_FORMAT, genesisSeedCarriesAVersion, type GenesisSeed } from "@lararium/mesh/genesis-doc";
 import { sha256HexBytesSync, utf8Bytes } from "@lararium/mesh/crypto";
 import { type GenesisCasManifest } from "@lararium/mesh/cas";
+import { FLOOR_INDEX_MIME, floorIndexEnvelopeCids } from "@lararium/mesh/floor-manifest";
 
 // ---------------------------------------------------------------------------
 // Genesis bytes source
@@ -36,7 +37,7 @@ function genesisArtifactPaths(genesisDir?: string): {
 } {
   const root = genesisDir ?? defaultGenesisDir();
   return {
-    seed:       join(root, "seed.json"),           // the PLAIN-DATA oracle seed (the boot artifact)
+    seed:       join(root, "seed.json"),           // the PLAIN-DATA floor seed (the boot artifact)
     casDir:     join(root, "cas"),                 // the byte SOURCE: genesis/cas/<cid> files
   };
 }
@@ -124,17 +125,23 @@ export function genesisProtectSet(genesisDir?: string, storedIsland?: LarDoc | n
     const read = readGenesisCasManifest(genesisDir);
     if (read === null) return "unreadable";
     for (const b of read.blobs) set.add(b.cid);
+    // Each envelope a genesis record index names, which the CAS mirror copies by CID (`mirrorGenesisCasFs`), stands protected beside it.
+    for (const b of read.blobs) {
+      if (b.mimeType !== FLOOR_INDEX_MIME) continue;
+      try { for (const envelope of floorIndexEnvelopeCids(new Uint8Array(readFileSync(join(genesisCasDir(genesisDir), b.cid))), b.cid)) set.add(envelope); }
+      catch { return "unreadable"; }
+    }
   }
   if (storedIsland) {
     let island: readonly string[];
-    try { island = genesisCasCidsFromOracle(storedIsland); } catch { return "unreadable"; }
+    try { island = genesisCasCidsFromFloor(storedIsland); } catch { return "unreadable"; }
     for (const cid of island) set.add(cid);
   }
   return set;
 }
 
 // ---------------------------------------------------------------------------
-// Region content-CIDs (engine, grammar, and plugin witnesses).
+// Region content-CIDs (engine and plugin witnesses).
 // ---------------------------------------------------------------------------
 
 export function readGenesisEngineCid(genesisDir?: string): string | undefined {
@@ -143,11 +150,6 @@ export function readGenesisEngineCid(genesisDir?: string): string | undefined {
 export function readGenesisPluginsCid(genesisDir?: string): string | undefined {
   return readGenesisCasManifest(genesisDir)?.pluginsCid;
 }
-/** The GRAMMAR region — the required memetic-wikitext grammar alone; kāhuli's fast ratchet. Held apart
- *  from `pluginsCid`, which names only THIS operator's own collection. */
-export function readGenesisGrammarCid(genesisDir?: string): string | undefined {
-  return readGenesisCasManifest(genesisDir)?.grammarCid;
-}
 
 /** The engine content-CID (slow ratchet). */
 export function GENESIS_ENGINE_CID(genesisDir?: string): string | undefined {
@@ -155,14 +157,14 @@ export function GENESIS_ENGINE_CID(genesisDir?: string): string | undefined {
 }
 
 // ---------------------------------------------------------------------------
-// loadOrMaterializeOracle — the slice-2 boot path (no Automerge-binary seed)
+// loadOrMaterializeFloor — the slice-2 boot path (no Automerge-binary seed)
 // ---------------------------------------------------------------------------
 //
 // No binary import, no merge-into-stale reconcile. The oracle island is a LIVE CRDT: reload it under the
 // deterministic id when persisted, else materialize it FRESH from the plain-data
 // seed (seed.json). One call, no merge.
 
-export async function loadOrMaterializeOracle(repo: Repo, genesisDir?: string): Promise<DocHandle<LarDoc>> {
+export async function loadOrMaterializeFloor(repo: Repo, genesisDir?: string): Promise<DocHandle<LarDoc>> {
   const seed = readGenesisSeed(genesisDir);
   return materializeGenesisIsland(repo, seed ?? undefined, "genesis-artifact");
 }

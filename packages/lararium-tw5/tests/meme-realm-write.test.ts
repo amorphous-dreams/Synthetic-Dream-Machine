@@ -87,7 +87,7 @@ describe("a put naming bag= — a bag the realm carries", () => {
     expect(await outside.realmDoc.get(URI)).toBeNull();
   });
 
-  test("a stacked library bag with no mounted layer takes a put through its registry row, and a get reads it back", async () => {
+  test("a stacked library bag with no mounted layer takes a put through its registry entry, and a get reads it back", async () => {
     const r = rig(["nym-a"], "nym-c");
     const garden = bagUri("garden");
     const doc = new MemoryTiddlerStore(garden);
@@ -99,13 +99,13 @@ describe("a put naming bag= — a bag the realm carries", () => {
     expect((got["meme"] as { text: string } | null)?.text).toContain("#/s");
   });
 
-  test("CONTROL: a layer mounted read-only stays shut, whatever its registry row names", async () => {
+  test("CONTROL: a layer mounted read-only stays shut, whatever its registry entry names", async () => {
     const r = rig(["nym-a"], "nym-a");
     const garden = bagUri("garden");
-    const row = new MemoryTiddlerStore(garden);
+    const entry = new MemoryTiddlerStore(garden);
     r.composite.addLayer({ bagId: garden, store: new MemoryTiddlerStore(garden), writable: false });
-    expect(await refusalOf({ ...r.opts, libraryWritable: async () => row }, "garden")).toContain("holds no writable layer");
-    expect(await row.get(URI)).toBeNull();
+    expect(await refusalOf({ ...r.opts, libraryWritable: async () => entry }, "garden")).toContain("holds no writable layer");
+    expect(await entry.get(URI)).toBeNull();
   });
 
   test("CONTROL: a bag the realm carries nothing for falls through untouched", async () => {

@@ -9,6 +9,7 @@
  * Canon: lar:///ha.ka.ba/lares/api/pono/the-veil-ladder.
  * Platform-blind: rides ./veil-vouch types + a fresh key from ./veil-crossing. NO node:.
  * Meme: lar:///ha.ka.ba/lares/api/pono/the-veil-ladder
+ * Sketch: lar:///ha.ka.ba/lares/api/pono/the-veil-ladder · awaits dreamnet
  */
 
 import type { Voucher } from "./veil-vouch.js";

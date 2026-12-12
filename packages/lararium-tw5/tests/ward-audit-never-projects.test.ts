@@ -11,6 +11,6 @@ describe("ward alert placement", () => {
     const composite = new CompositeStore();
     composite.addLayer({ bagId: working, store: workingStore, writable: true, defaultWritable: true });
     await fileWardRefusal(composite, () => {}, { bagId: "mirror", uri: "lar:///ward/x", reason: "refused" });
-    expect(await workingStore.listVisible(), "an audit row reached the mirrored working layer").toEqual([]);
+    expect(await workingStore.listVisible(), "an audit entry reached the mirrored working layer").toEqual([]);
   });
 });

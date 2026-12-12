@@ -8,8 +8,8 @@ import { fileURLToPath } from 'node:url';
 
 const tools = dirname(fileURLToPath(import.meta.url));
 
-// A stand-in built CLI: `help` lists the top verbs, `help json=true` lists the doors with each row's own verb table
-// (or crashes, on JSON_CRASH). VERBS_JSON swaps the tables, so a case can plant a sub-door its row's table does not name.
+// A stand-in built CLI: `help` lists the top verbs, `help json=true` lists the doors with each line's own verb table
+// (or crashes, on JSON_CRASH). VERBS_JSON swaps the tables, so a case can plant a sub-door its line's table does not name.
 const TABLES = { nexus: ["admit"], seal: { open: ["now"] }, ghost: null };
 const BIN = `const a = process.argv.slice(2);
 const tables = process.env.VERBS_JSON ? JSON.parse(process.env.VERBS_JSON) : ${JSON.stringify(TABLES)};
@@ -90,7 +90,7 @@ test('a tree table reads three words deep: a live third word answers, and a dead
   assert.match(dead.stdout, /'seal open later' — `later` names no verb in the `seal open` table/);
 });
 
-test('a census whose rows carry no verb table refuses rather than checking no sub-door', () => {
+test('a census whose lines carry no verb table refuses rather than checking no sub-door', () => {
   const r = run({ tables: { nexus: null, seal: null, ghost: null } });
   assert.equal(r.status, 1, r.stdout + r.stderr);
   assert.match(r.stdout, /carries NO verb table/);

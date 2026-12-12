@@ -96,6 +96,8 @@ export interface DaemonBehaviorOptions {
   onComposed?: (ctx: ComposedIslandContext) => void;
   /** Stand the daemon working route during the writable startup marker. */
   onWritable?: (ctx: IslandContext) => Promise<WritableOutcome>;
+  /** Close what the daemon's own composition stood (its engine pools) as the island comes down, before the drain loop stops. */
+  onHooAnu?: (ctx: IslandContext) => void | Promise<void>;
   onHostMessage?: (msg: DaemonMsg_FaceLit | DaemonMsg_FaceDrop | DaemonMsg_FaceBags, ctx: IslandContext) => Promise<void>;
   /**
    * Projection mount shore — the daemon INHERITS the wiki's render cap (hasProjection). When the worker
@@ -143,12 +145,9 @@ export interface DaemonBehaviorOptions {
    * The telemetry capture SINK (node: makeNodeCaptureEngine wired to the palace). Every daemon
    * ALWAYS carries the capture cap (idempotent — tending the bound operator's session-capture is a
    * daemon duty); this shore, when wired, makes it LIVE. Absent → the cap stays inert (sink not
-   * wired, a valid resting state). The two-loop config (servo + derive) lives inside the engine the
-   * vessel builds. role = capability ≠ platform — tw5 never imports the node sink.
+   * wired, a valid resting state). role = capability ≠ platform — tw5 never imports the node sink.
    */
   makeCaptureEngine?: (post: CapturePost, ctx: IslandContext) => CaptureEngine;
-  /** the capture cap's server tick (ms); default 50. */
-  captureTickMs?: number;
   /**
    * The vessel's runnable hulls — when present, makeDaemonBehavior runs the ONE cap-gated protocol seed
    * ({@link seedDaemonProtocol}) in `onEa`, so neither boot entry re-seeds (the isomorphic seed lift). A
@@ -248,7 +247,7 @@ export function makeDaemonBehavior(opts: DaemonBehaviorOptions = {}): IslandBeha
       // preserving old behavior for non-operator callers). Idempotent (each seed setTiddler-overwrites).
       if (opts.runnableHulls) seedDaemonProtocol(tw5, opts.runnableHulls, opts.faceIntents === true);
       const registry = new VerbTable();
-      // The panel's six verbs, the store door's `promote-orphan` row and the swarm's hand-only rows answer an ask that arrived on the surface path alone; every other
+      // The panel's six verbs, the store door's `promote-orphan` entry and the swarm's hand-only entries answer an ask that arrived on the surface path alone; every other
       // origin (a session call, a bag put, a synced ask) refuses by the verb's own code before anything routes to main.
       registry.handOnly(DAEMON_HAND_ONLY_CODES);
       // Sovereign-worker: the data-plane reactors register HERE, in-worker, over the
@@ -328,7 +327,7 @@ export function makeDaemonBehavior(opts: DaemonBehaviorOptions = {}): IslandBeha
         const msg = raw as DaemonMsg_VerbResult;
         // MAIN'S CHANGES FOR THE DELEGATED CALL fold into the island's tally before the answer resumes the call.
         addCallTouches(msg.requestId, readCallTouches(msg.touched));
-        delegations.answer(msg.requestId, { ...(msg.error ? { error: msg.error } : {}), ...(msg.result ? { result: msg.result } : {}) });
+        delegations.answer(msg.requestId, { ...(msg.error ? { error: msg.error } : {}), ...(msg.refusal !== undefined ? { refusal: msg.refusal } : {}), ...(msg.result ? { result: msg.result } : {}) });
         void post;
         return true;
       }
@@ -390,9 +389,9 @@ export function makeDaemonBehavior(opts: DaemonBehaviorOptions = {}): IslandBeha
       }
 
       if (type === "daemon:gate-verb-request") {
-        // A SESSION'S FACE ROW MEETS THE ROUTED CLEARANCE ALONE: local, as the presenter the session door verified (read
+        // A SESSION'S FACE ENTRY MEETS THE ROUTED CLEARANCE ALONE: local, as the presenter the session door verified (read
         // through this island's presenter mapping), never placed and never dispatched, so no outcome follows; main runs
-        // the row once it clears. The clearance takes its locality as given, so no ask the island holds lends it.
+        // the entry once it clears. The clearance takes its locality as given, so no ask the island holds lends it.
         const msg = raw as DaemonMsg_GateVerbRequest;
         const dispatcher = _dispatcher;
         if (!dispatcher) {
@@ -438,8 +437,9 @@ export function makeDaemonBehavior(opts: DaemonBehaviorOptions = {}): IslandBeha
     hasWaveShore(),
     hasCapture({
       ...(opts.makeCaptureEngine ? { makeEngine: opts.makeCaptureEngine } : {}),
-      ...(opts.captureTickMs !== undefined ? { tickMs: opts.captureTickMs } : {}),
     }),
+    // The composition's close reaches what the caller stood over this island (its engine pools drain their owed saves).
+    ...(opts.onHooAnu ? [{ onHooAnu: opts.onHooAnu }] : []),
   ]);
 }
 
@@ -462,7 +462,7 @@ export interface LocalAsk {
  */
 /**
  * The verbs the daemon island answers to a hand's surface gesture alone, each with the code it refuses under elsewhere: the promote panel's
- * six, the store door's `promote-orphan`, and the swarm's three that set or issue (`swarm-show` stays open). A session-cleared face row
+ * six, the store door's `promote-orphan`, and the swarm's three that set or issue (`swarm-show` stays open). A session-cleared face entry
  * passes (the socket already refused a seat); a channel ask, a bag put and a synced ask refuse by code.
  */
 export const DAEMON_HAND_ONLY_CODES: Readonly<Record<string, string>> = { ...PROMOTE_PANEL_HAND_CODES, "promote-orphan": handCodeOf("promote-orphan")!, ...SWARM_VERB_HAND_CODES,

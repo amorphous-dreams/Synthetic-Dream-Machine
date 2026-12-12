@@ -94,16 +94,16 @@ function assertNoCosheaf(restrictions: readonly PlaneRestriction[]): void {
 
 // ── tiny dense linear algebra (matrices are simplex-small; O(n³) is ample) ─────────────────────────
 
-/** Reduced-row-echelon form + pivot columns of an `rows × cols` matrix (float, tolerance-gated). */
+/** Gauss-Jordan reduced echelon form + pivot columns of an `m × cols` matrix (float, tolerance-gated). */
 function rref(M: readonly number[][], tol = 1e-9): { R: number[][]; pivots: number[] } {
-  const R = M.map((row) => row.slice());
-  const rows = R.length, cols = rows > 0 ? R[0]!.length : 0;
+  const R = M.map((v) => v.slice());
+  const m = R.length, cols = m > 0 ? R[0]!.length : 0;
   const pivots: number[] = [];
   let r = 0;
-  for (let c = 0; c < cols && r < rows; c++) {
-    // pick the largest-magnitude pivot in column c at/below row r.
+  for (let c = 0; c < cols && r < m; c++) {
+    // pick the largest-magnitude pivot in column c at/below entry r.
     let piv = r, best = Math.abs(R[r]![c]!);
-    for (let i = r + 1; i < rows; i++) {
+    for (let i = r + 1; i < m; i++) {
       const v = Math.abs(R[i]![c]!);
       if (v > best) { best = v; piv = i; }
     }
@@ -111,7 +111,7 @@ function rref(M: readonly number[][], tol = 1e-9): { R: number[][]; pivots: numb
     [R[r], R[piv]] = [R[piv]!, R[r]!];
     const pv = R[r]![c]!;
     for (let j = 0; j < cols; j++) R[r]![j]! /= pv;
-    for (let i = 0; i < rows; i++) {
+    for (let i = 0; i < m; i++) {
       if (i === r) continue;
       const f = R[i]![c]!;
       if (Math.abs(f) <= tol) continue;
@@ -123,21 +123,21 @@ function rref(M: readonly number[][], tol = 1e-9): { R: number[][]; pivots: numb
   return { R, pivots };
 }
 
-/** Rank of a set of row-vectors (all the same length). */
-function rankOfRows(rowsVec: readonly number[][], tol = 1e-9): number {
-  if (rowsVec.length === 0) return 0;
-  return rref(rowsVec, tol).pivots.length;
+/** Rank of a set of basis-vectors (all the same length). */
+function rankOfVectors(vecs: readonly number[][], tol = 1e-9): number {
+  if (vecs.length === 0) return 0;
+  return rref(vecs, tol).pivots.length;
 }
 
 /**
- * Kernel basis of `A x = 0` for an `rows × cols` matrix A — the standard free-column construction from
+ * Kernel basis of `A x = 0` for an `m × cols` matrix A — the standard free-column construction from
  * the RREF. Returns a list of basis vectors (each length `cols`).
  */
 function kernelBasis(A: readonly number[][], cols: number, tol = 1e-9): number[][] {
-  const rowsA = A.length;
-  if (rowsA === 0) {
+  const mA = A.length;
+  if (mA === 0) {
     // A is the zero map ℝ^cols → 0: the whole space is the kernel.
-    return identityRows(cols);
+    return identityVectors(cols);
   }
   const { R, pivots } = rref(A, tol);
   const pivotSet = new Set(pivots);
@@ -147,7 +147,7 @@ function kernelBasis(A: readonly number[][], cols: number, tol = 1e-9): number[]
   for (const f of free) {
     const v = new Array<number>(cols).fill(0);
     v[f] = 1;
-    // each pivot row r fixes its pivot variable = −(coefficient at free col f).
+    // each pivot vector r fixes its pivot variable = −(coefficient at free col f).
     for (let ri = 0; ri < pivots.length; ri++) {
       const pc = pivots[ri]!;
       v[pc] = -R[ri]![f]!;
@@ -157,12 +157,12 @@ function kernelBasis(A: readonly number[][], cols: number, tol = 1e-9): number[]
   return basis;
 }
 
-function identityRows(n: number): number[][] {
+function identityVectors(n: number): number[][] {
   const out: number[][] = [];
   for (let i = 0; i < n; i++) {
-    const row = new Array<number>(n).fill(0);
-    row[i] = 1;
-    out.push(row);
+    const v = new Array<number>(n).fill(0);
+    v[i] = 1;
+    out.push(v);
   }
   return out;
 }
@@ -289,45 +289,45 @@ export function cohomologyObstruction(
   const edgeIndex = new Map<string, number>();
   nerve.edges.forEach((e, idx) => edgeIndex.set(e.planes.join(","), idx));
 
-  // δ⁰ : C⁰(ℝ^V) → C¹(ℝ^E), row per edge (i<j): −1 at i, +1 at j. Shape E×V.
+  // δ⁰ : C⁰(ℝ^V) → C¹(ℝ^E), one vector per edge (i<j): −1 at i, +1 at j. Shape E×V.
   const d0: number[][] = nerve.edges.map((e) => {
-    const row = new Array<number>(V).fill(0);
-    row[e.planes[0]!] = -1;
-    row[e.planes[1]!] = 1;
-    return row;
+    const v = new Array<number>(V).fill(0);
+    v[e.planes[0]!] = -1;
+    v[e.planes[1]!] = 1;
+    return v;
   });
 
-  // δ¹ : C¹(ℝ^E) → C²(ℝ^T), row per triangle (i<j<k): +1·[j,k] −1·[i,k] +1·[i,j]. Shape T×E.
+  // δ¹ : C¹(ℝ^E) → C²(ℝ^T), one vector per triangle (i<j<k): +1·[j,k] −1·[i,k] +1·[i,j]. Shape T×E.
   const d1: number[][] = nerve.triangles.map((t) => {
     const [i, j, k] = [t.planes[0]!, t.planes[1]!, t.planes[2]!];
-    const row = new Array<number>(E).fill(0);
-    row[edgeIndex.get(`${j},${k}`)!] = 1;
-    row[edgeIndex.get(`${i},${k}`)!] = -1;
-    row[edgeIndex.get(`${i},${j}`)!] = 1;
-    return row;
+    const v = new Array<number>(E).fill(0);
+    v[edgeIndex.get(`${j},${k}`)!] = 1;
+    v[edgeIndex.get(`${i},${k}`)!] = -1;
+    v[edgeIndex.get(`${i},${j}`)!] = 1;
+    return v;
   });
 
-  // rank δ⁰ (columns of δ⁰ = V vectors in ℝ^E; rank via the row-space of δ⁰ itself).
-  const rankD0 = rankOfRows(d0);
+  // rank δ⁰ (columns of δ⁰ = V vectors in ℝ^E; rank via the span of δ⁰ itself).
+  const rankD0 = rankOfVectors(d0);
   const dimH0 = V - rankD0;                                   // = # connected components of the nerve graph
 
   // ker δ¹ ⊆ ℝ^E. With no triangles, δ¹ is the zero map and the kernel is all of ℝ^E.
-  const kerD1 = T === 0 ? identityRows(E) : kernelBasis(d1, E);
+  const kerD1 = T === 0 ? identityVectors(E) : kernelBasis(d1, E);
 
-  // im δ⁰ ⊆ ℝ^E is spanned by the COLUMNS of δ⁰ = the ROWS of δ⁰ᵀ. Build a row-basis of the column space.
-  const imD0Rows: number[][] = [];
-  for (let c = 0; c < V; c++) imD0Rows.push(d0.map((row) => row[c]!));
+  // im δ⁰ ⊆ ℝ^E is spanned by the COLUMNS of δ⁰ = the vectors δ⁰ᵀ stacks. Build a basis of the column space.
+  const imD0Vectors: number[][] = [];
+  for (let c = 0; c < V; c++) imD0Vectors.push(d0.map((v) => v[c]!));
 
   // H¹ representatives: ker δ¹ vectors independent modulo im δ⁰ (incremental rank over the growing span).
-  const spanRows: number[][] = imD0Rows.slice();
-  const baseRank = rankOfRows(spanRows);
+  const spanVectors: number[][] = imD0Vectors.slice();
+  const baseRank = rankOfVectors(spanVectors);
   let runningRank = baseRank;
   const basis: number[][] = [];
   for (const z of kerD1) {
-    const grown = rankOfRows([...spanRows, z]);
+    const grown = rankOfVectors([...spanVectors, z]);
     if (grown > runningRank) {
       basis.push(z);
-      spanRows.push(z);
+      spanVectors.push(z);
       runningRank = grown;
     }
   }
@@ -480,7 +480,7 @@ function chebyshevHeat(
 function jacobiEigen(Ain: readonly number[][], sweeps = 100, tol = 1e-12): { values: number[]; vectors: number[][] } {
   const n = Ain.length;
   const A = Ain.map((r) => r.slice());
-  const V = identityRows(n);
+  const V = identityVectors(n);
   for (let s = 0; s < sweeps; s++) {
     let off = 0;
     for (let p = 0; p < n; p++) for (let q = p + 1; q < n; q++) off += A[p]![q]! * A[p]![q]!;

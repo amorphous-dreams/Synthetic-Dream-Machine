@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { runGate } from './bench-gate.mjs';
+import { configHouse } from './floor-test-kit.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const run = (cmd, args, options = {}) => spawnSync(cmd, args, { cwd: root, encoding: 'utf8', ...options });
@@ -39,7 +40,9 @@ test('evergreen witness refusal teaches a procedure', () => {
 });
 
 test('disk witness refusal teaches a procedure', () => {
-  const env = { ...process.env, LARES_DISK_MIN_C_GB: '0', LARES_DISK_MIN_ROOT_GB: '999999999', LARES_DISK_MAX_SPIRITS: '100000', LARES_DISK_MAX_CODEX: '100000' };
+  const { CI: _ci, ...offCi } = process.env;
+  const d = '$:/config/lares/disk/';
+  const env = { ...offCi, LAR_ROOT: configHouse({ [`${d}min-c-gb`]: '0', [`${d}min-root-gb`]: '999999999', [`${d}max-spirits`]: '100000', [`${d}max-codex`]: '100000' }) };
   const r = run('bash', ['tools/disk-witness.sh'], { env });
   assert.equal(r.status, 1, r.stdout + r.stderr);
   assert.match(r.stdout, /RED: \/ has/);

@@ -49,7 +49,7 @@ What the house built instead follows.
 `deterministicDocUrl(seed)` takes the first 16 bytes of `sha256(seed)` as the doc id
 (`packages/lararium-mesh/src/deterministic-doc.ts`). Two families ride it:
 
-* the ''oracle plane'' — `oracleGenesisDocUrl` derives its address from a well-known seed, so every
+* the ''oracle plane'' — `floorGenesisDocUrl` derives its address from a well-known seed, so every
   vessel materializes the same doc under one stable id;
 * the ''per-Nexus boards'' — crossroads, WHO, Kapae antigen, carriage, vouch, edge-kapae and
   persona-KEL derive from the Nexus key; each hosting doc derives from both the Nexus and a hearth key.
@@ -85,7 +85,7 @@ source implements it: no `contentDocUrl` field stands in code.
 
 ```
 1. repo.find(catalogDocUrl) → catalogHandle
-   (waitHandleLocal: serve from NodeFS/IndexedDB first; merge remote opportunistically)
+   (waitHandle: retain the requested identity; shared pending content mounts when its own source becomes ready)
 
 2. canonicalUrl = catalogHandle.doc().wikis[wikiId]?.contentDocUrl
 
@@ -221,6 +221,6 @@ doc bundle to new nodes.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;tkIq5unAzw-s2Jzla0ZNKnpwW6bAeDfAzXLLQOc1uc4`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;whu3-BUBE-AlLGiC4wF0BxmokdiKvXDeN9CU14NaIdo`>>
 
 <<^ code=`&#x0004;` to=`?`>>

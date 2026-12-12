@@ -1,4 +1,4 @@
-/** The relay service owns a random durable gate row, independent of the place and face. */
+/** The relay service owns a random durable gate entry, independent of the place and face. */
 import { afterEach, describe, test, expect } from "vitest";
 import { createHmac } from "node:crypto";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -20,7 +20,7 @@ import { larIdentityDir } from "../src/vessel-paths.js";
 const previous = process.env.LAR_ROOT;
 const roots: string[] = [];
 function home(): string {
-  const root = mkdtempSync(join(tmpdir(), "relay-row-")); roots.push(root); process.env.LAR_ROOT = root; return root;
+  const root = mkdtempSync(join(tmpdir(), "relay-entry-")); roots.push(root); process.env.LAR_ROOT = root; return root;
 }
 afterEach(() => {
   if (previous === undefined) delete process.env.LAR_ROOT; else process.env.LAR_ROOT = previous;
@@ -30,36 +30,32 @@ afterEach(() => {
 /** The label a thief keys an HMAC of the place seed under, to guess a derived relay key: and must not reach the relay's pin. */
 const OLD_RELAY_DERIVATION_TAG = "relay-gate";
 
-describe("relay service S row", () => {
+describe("relay service S entry", () => {
   test("thief: place and face seeds cannot reconstruct the random pin; restart retains it", async () => {
     home();
     const place = new Uint8Array(32).fill(31), atom = new Uint8Array(32).fill(41);
-    process.env.LAR_HERM_RELAY_SEED = "aa".repeat(32);
-    try {
-      const first = openRelayGateSeed();
-      const oldDerivation = new Uint8Array(createHmac("sha256", OLD_RELAY_DERIVATION_TAG).update(place).digest());
-      expect(hex(first)).not.toBe(hex(oldDerivation));
-      expect(hex(first)).not.toBe(hex(place));
-      expect(hex(first)).not.toBe(hex(atom));
-      expect(hex(first)).not.toBe("aa".repeat(32));
-      const head = mintPlaceInception({ signerSeed: place, coldVerifyingKey: hex(await ed.getPublicKeyAsync(atom)) }).event;
-      const image = carrierContractBytes({ nym: hex(await ed.getPublicKeyAsync(place)), sealEpochCid: "epoch" });
-      const relaySig = await placeSignerFromSeed(first).signFloor(CARRIAGE_CARRIER_DOMAIN, image);
-      expect(verifyPlaceDutyAtHead({ kel: head, domain: CARRIAGE_CARRIER_DOMAIN, image, sig: relaySig })).toBe(false);
-      expect(verifyPlaceDutyAtHead({ kel: head, domain: CARRIAGE_CARRIER_DOMAIN, image,
-        sig: await placeSignerFromSeed(place).signFloor(CARRIAGE_CARRIER_DOMAIN, image) })).toBe(true);
-      const stood = await startCarriageRelay({ gateSeed: first, port: 0 });
-      const pin = stood.gatePubKey;
-      expect(pin).toBe(hex(await ed.getPublicKeyAsync(first)));
-      await stood.close();
-      first.fill(0);
-      const restarted = openRelayGateSeed();
-      expect(hex(await ed.getPublicKeyAsync(restarted))).toBe(pin);
-      restarted.fill(0);
-    } finally { delete process.env.LAR_HERM_RELAY_SEED; }
+    const first = openRelayGateSeed();
+    const oldDerivation = new Uint8Array(createHmac("sha256", OLD_RELAY_DERIVATION_TAG).update(place).digest());
+    expect(hex(first)).not.toBe(hex(oldDerivation));
+    expect(hex(first)).not.toBe(hex(place));
+    expect(hex(first)).not.toBe(hex(atom));
+    const head = mintPlaceInception({ signerSeed: place, coldVerifyingKey: hex(await ed.getPublicKeyAsync(atom)) }).event;
+    const image = carrierContractBytes({ nym: hex(await ed.getPublicKeyAsync(place)), sealEpochCid: "epoch" });
+    const relaySig = await placeSignerFromSeed(first).signFloor(CARRIAGE_CARRIER_DOMAIN, image);
+    expect(verifyPlaceDutyAtHead({ kel: head, domain: CARRIAGE_CARRIER_DOMAIN, image, sig: relaySig })).toBe(false);
+    expect(verifyPlaceDutyAtHead({ kel: head, domain: CARRIAGE_CARRIER_DOMAIN, image,
+      sig: await placeSignerFromSeed(place).signFloor(CARRIAGE_CARRIER_DOMAIN, image) })).toBe(true);
+    const stood = await startCarriageRelay({ gateSeed: first, port: 0 });
+    const pin = stood.gatePubKey;
+    expect(pin).toBe(hex(await ed.getPublicKeyAsync(first)));
+    await stood.close();
+    first.fill(0);
+    const restarted = openRelayGateSeed();
+    expect(hex(await ed.getPublicKeyAsync(restarted))).toBe(pin);
+    restarted.fill(0);
   });
 
-  test("explicit rotation changes the public pin; malformed row refuses by name", async () => {
+  test("explicit rotation changes the public pin; malformed entry refuses by name", async () => {
     home();
     const old = openRelayGateSeed();
     const oldPin = hex(await ed.getPublicKeyAsync(old));
@@ -107,7 +103,7 @@ describe("relay service S row", () => {
     try {
       expect(restarted.gatePubKey).toBe(oldPin);
       const address = `ws://127.0.0.1:${restarted.port}#${oldPin}`;
-      expect((await pullPersonaKelSuccessors([start], [httpPersonaKelDropHerm(address)])).kel.map((row) => row.eventCid))
+      expect((await pullPersonaKelSuccessors([start], [httpPersonaKelDropHerm(address)])).kel.map((entry) => entry.eventCid))
         .toEqual([start.eventCid, rotated.event.eventCid]);
     } finally { await restarted.close(); }
     const newPin = rotateRelayGateSeed();
@@ -117,10 +113,10 @@ describe("relay service S row", () => {
       expect(next.gatePubKey).not.toBe(oldPin);
       const oldAddressAtNewPort = `ws://127.0.0.1:${next.port}#${oldPin}`;
       const newAddress = `ws://127.0.0.1:${next.port}#${newPin}`;
-      expect((await pullPersonaKelSuccessors([start], [httpPersonaKelDropHerm(oldAddressAtNewPort)])).kel.map((row) => row.eventCid))
+      expect((await pullPersonaKelSuccessors([start], [httpPersonaKelDropHerm(oldAddressAtNewPort)])).kel.map((entry) => entry.eventCid))
         .toEqual([start.eventCid]);
       expect((await depositPersonaKelChain([start, rotated.event], [httpPersonaKelDropHerm(newAddress)])).unanswered).toEqual([]);
-      expect((await pullPersonaKelSuccessors([start], [httpPersonaKelDropHerm(newAddress)])).kel.map((row) => row.eventCid))
+      expect((await pullPersonaKelSuccessors([start], [httpPersonaKelDropHerm(newAddress)])).kel.map((entry) => entry.eventCid))
         .toEqual([start.eventCid, rotated.event.eventCid]);
     } finally { await next.close(); }
   }, 20_000);

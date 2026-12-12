@@ -73,7 +73,7 @@ describe("main hands no receipt ring to its channels", () => {
 });
 
 // A REFUSAL ABOVE THE FLOOR LEAVES THE FLOOR STANDING: the boot's own source composes at the floor when a
-// composition handed the sovereign rows refuses, and ends the process only when the floor itself refuses. The
+// composition handed the sovereign entries refuses, and ends the process only when the floor itself refuses. The
 // first boot and every custody recomposition take the same road.
 describe("main leaves the floor standing under a sovereign refusal", () => {
   const start = SOURCE.indexOf("const composeOrFloor = async (");

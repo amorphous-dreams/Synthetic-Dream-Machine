@@ -2,8 +2,8 @@
  * kahua-layer — THE ONE SEAM through which an island mounts the face's kahua stage.
  *
  * The document reads off the island's manifest grant (`IslandGrants.kahuaUrl`), which the vessel fills from the url
- * the face's verified `plane` act pins (`adoptKahuaPlane`); a catalog row never answers for `bags/kahua`, so a holder
- * who rewrites the row moves no layer. The store the layer stands on comes from `kahuaLayerStore`, the one place a
+ * the face's verified `plane` act pins (`adoptKahuaPlane`); a catalog entry never answers for `bags/kahua`, so a holder
+ * who rewrites the entry moves no layer. The store the layer stands on comes from `kahuaLayerStore`, the one place a
  * verify-on-read adapter (the stage's fold over its signed acts) replaces the raw document store.
  *
  * Meme: lar:///ha.ka.ba/lares/docs/pono/kahua-memory-stage

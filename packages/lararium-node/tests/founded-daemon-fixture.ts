@@ -1,6 +1,6 @@
 /**
  * founded-daemon-fixture — a founded daemon document as the founding leaves it: the vessel's secret home minted beside it
- * (its custody row names the home), so every fence read (a lease epoch, an admission's price) reads the vessel's
+ * (its custody record names the home), so every fence read (a lease epoch, an admission's price) reads the vessel's
  * fixed-title state and refuses where none stands.
  */
 import type { Repo } from "@automerge/automerge-repo";

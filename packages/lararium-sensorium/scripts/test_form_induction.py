@@ -33,7 +33,7 @@ def _node(t, *kids):
     return {"type": t, "children": list(kids)}
 
 
-def _sigil_row_tree():
+def _sigil_entry_tree():
     """A `source_file` holding three sharktooth sigils, each with a sigil_name leaf — the
     recurring house form the miners should surface."""
     return _node(
@@ -69,7 +69,7 @@ def _varied_forest(n=6):
 
 
 def test_treeminer_surfaces_frequent_subtrees():
-    forest = [_sigil_row_tree() for _ in range(5)]
+    forest = [_sigil_entry_tree() for _ in range(5)]
     subs = fi.mine_subtrees(forest, min_support=3)
     assert subs, "the recurring sigil form should surface at least one frequent subtree"
     # the sharktooth_sigil → sigil_name pair recurs in every tree.
@@ -158,20 +158,20 @@ def test_mdl_description_length_stops_falling():
 
 
 def test_seed_and_refine_discards_an_unearned_seed():
-    # the corpus reproduces the sigil-row seed but NEVER the ahu-block seed → ahu dropped.
+    # the corpus reproduces the sigil-entry seed but NEVER the ahu-block seed → ahu dropped.
     forest = _varied_forest(6)
     seeds = [
-        {"seq": ["sharktooth_sigil", "sigil_name"], "origin": "seed", "name_hint": "sigil-row"},
+        {"seq": ["sharktooth_sigil", "sigil_name"], "origin": "seed", "name_hint": "sigil-entry"},
         {"seq": ["ahu_block", "sigil_name"], "origin": "seed", "name_hint": "ahu-block"},
     ]
     res = fi.induce_forest(forest, min_support=3, seeds=seeds)
     summ = res["summary"]
-    assert "sigil-row" in summ["seeds_kept"], "the reproduced seed is kept"
+    assert "sigil-entry" in summ["seeds_kept"], "the reproduced seed is kept"
     assert "ahu-block" in summ["seeds_dropped"], "the unreproduced seed is discarded (corpus overrules)"
 
 
 def test_pure_cold_induction_available():
-    forest = [_sigil_row_tree() for _ in range(5)]
+    forest = [_sigil_entry_tree() for _ in range(5)]
     res = fi.induce_forest(forest, min_support=3, seeds=[])
     assert res["summary"]["seeds_kept"] == []
     assert res["forms"], "cold induction still surfaces the corpus's forms"
@@ -191,7 +191,7 @@ def test_labeler_is_a_downstream_noop_without_a_namer():
 
 
 def test_induce_forest_keys_forms_by_struct_hash():
-    forest = [_sigil_row_tree() for _ in range(5)] + [_ahu_tree() for _ in range(5)]
+    forest = [_sigil_entry_tree() for _ in range(5)] + [_ahu_tree() for _ in range(5)]
     res = fi.induce_forest(forest, min_support=3)
     assert res["forms"]
     for f in res["forms"]:
@@ -234,9 +234,9 @@ def test_mine_sequences_reads_full_streams_without_a_cap():
 
 
 def test_emb_forest_survives_a_node_count_past_the_recursion_limit():
-    """Cases (b)/(c) splice children into the sibling row, so the naive recursion's depth
+    """Cases (b)/(c) splice children into the sibling entry, so the naive recursion's depth
     grows with the target's TOTAL node count — a dense sigil corpus blew ~6000 frames
-    through the motif bounds. The iterative driver must walk a 5000-sibling row flat."""
+    through the motif bounds. The iterative driver must walk a 5000-sibling entry flat."""
     from form_induction import _emb_forest
 
     wide = tuple(("x", ()) for _ in range(5000))

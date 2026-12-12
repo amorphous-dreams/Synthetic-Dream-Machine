@@ -77,6 +77,11 @@ describe.skipIf(wikiSkip)(`the forge-ash-list reactor${skipNote}`, () => {
     expect(seen).toEqual(paths);
   });
 
+  test("RED: a law that names no recipe reads the forge realm's own wiki, never the worn face's daemon wiki", async () => {
+    const law = await rig(["tools/stray.mjs"]);
+    await expect(law({}, ctx)).rejects.toMatchObject({ reason: "wiki-unreached" });
+  });
+
   test("no shard record refuses by name, so an unlanded forge never reads clean", async () => {
     const law = await rig([]);
     await expect(law({ recipe: "default" }, ctx)).rejects.toMatchObject({ reason: "forge-shards-absent" });

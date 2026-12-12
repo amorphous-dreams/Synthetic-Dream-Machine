@@ -222,7 +222,7 @@ export function fleetJoinHearthOf(answer: Pick<FleetJoinAnswer, "carriage" | "ch
 /** What a verified answer hands its joinee: every field read, and the address secret opened. */
 export interface VerifiedFleetJoin {
   readonly answer:        FleetJoinAnswer;
-  /** The face's address secret, 32 bytes, the caller's to seal into its custody row and zero-fill. */
+  /** The face's address secret, 32 bytes, the caller's to seal into its custody record and zero-fill. */
   readonly addressSecret: Uint8Array;
 }
 

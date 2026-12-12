@@ -5,7 +5,7 @@
  * (tests/wing-law.test.ts, scripts/test_wing_derive.py) pin the agreement.
  *
  * The wing names the AI PROJECT a transcript belongs to — derived from the transcript's
- * RECORDED cwd (rows carry it), never the live payload cwd (it drifts with every agent cd).
+ * RECORDED cwd (entries carry it), never the live payload cwd (it drifts with every agent cd).
  */
 
 import { readFileSync, readdirSync } from "node:fs";
@@ -17,7 +17,7 @@ export function wingFromDir(dir: string): string {
   return `wing_${slug || "unsorted"}`;
 }
 
-/** Recover the real cwd a transcript ran in (rows carry it), to derive a stable wing. */
+/** Recover the real cwd a transcript ran in (entries carry it), to derive a stable wing. */
 export function readCwdFromTranscript(jsonl: string): string | null {
   try {
     const lines = readFileSync(jsonl, "utf8").split("\n");

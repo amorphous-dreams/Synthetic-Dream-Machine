@@ -1,6 +1,6 @@
 /**
  * telemetry-writeback — the lar-telemetry projection held as a placeholder (operator ruling
- * 2026-10-31, Train Q, row Q6).
+ * 2026-10-31, Train Q, entry Q6).
  *
  * The harvester burn retired the turn reader and the Python drawer writer behind this surface. Its
  * callers keep their shape and read an empty pass: this pin holds the placeholder until the

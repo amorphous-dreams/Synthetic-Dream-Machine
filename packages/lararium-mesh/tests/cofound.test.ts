@@ -24,7 +24,7 @@ const handOf = async (n: number, calls?: { n: number }): Promise<SealRollSigner>
   signer: await keyOf(n), sign: async (bytes) => { if (calls) calls.n++; return hex(await ed.signAsync(bytes, seedOf(n))); },
 });
 const cidOf = (text: string): string => cidV1Sha256(new TextEncoder().encode(text));
-const MANIFEST = { image: `sha256:${"ab".repeat(32)}`, genesis: cidOf("genesis"), engine: cidOf("engine"), grammar: cidOf("grammar") };
+const MANIFEST = { image: `sha256:${"ab".repeat(32)}`, genesis: cidOf("genesis"), engine: cidOf("engine") };
 const LAW = "lar:///ha.ka.ba/lararium/mesh/kahu#/seed-and-nexus";
 
 /** A hearth's cadence material: key `n`, next key `n + 1`. */
@@ -58,7 +58,8 @@ describe("the offer", () => {
     const bad: unknown[] = [
       { ...offer, extra: 1 }, { ...offer, kind: "cofound-join" }, { ...offer, seat: offer.seat.toUpperCase() },
       { ...offer, seat: "00".repeat(32) }, { ...offer, next: "zz".repeat(32) }, { ...offer, charterLaw: "https://example.test/law" },
-      { ...offer, manifest: { ...MANIFEST, grammar: "b" } }, { ...offer, manifest: { ...MANIFEST, grammar: `b${"a".repeat(58)}` } },
+      { ...offer, manifest: { ...MANIFEST, engine: "b" } }, { ...offer, manifest: { ...MANIFEST, engine: `b${"a".repeat(58)}` } },
+      { ...offer, manifest: { ...MANIFEST, grammar: MANIFEST.engine } },
       { ...offer, manifest: { ...MANIFEST, engine: MANIFEST.engine.toUpperCase() } }, { ...offer, manifest: { ...MANIFEST, image: "ab".repeat(32) } },
       { ...offer, manifest: { ...MANIFEST, extra: MANIFEST.genesis } }, null, [], "offer",
     ];
@@ -71,7 +72,7 @@ describe("the offer", () => {
     bad.push({ ...offer, manifest: { ...MANIFEST, genesis: `b${b32([0x00, 0x55, 0x12, 0x20, ...new Array(32).fill(7)])}` } });
     expect(readCofoundOffer({ ...offer, manifest: { ...MANIFEST, genesis: `b${b32([0x01, 0x55, 0x12, 0x20, ...new Array(32).fill(7)])}` } })).not.toBeNull();
     for (const b of bad) expect(readCofoundOffer(b), JSON.stringify(b)).toBeNull();
-    expect(() => cofoundOffer({ seat: "00".repeat(32), next: offer.next, charterLaw: LAW, manifest: MANIFEST })).toThrow(CofoundRefusal);
+    expect(() => cofoundOffer({ seat: "00".repeat(32), next: offer.next, cadence: offer.cadence, charterLaw: LAW, manifest: MANIFEST })).toThrow(CofoundRefusal);
   });
 });
 

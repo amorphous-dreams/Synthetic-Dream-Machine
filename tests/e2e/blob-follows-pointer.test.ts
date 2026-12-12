@@ -137,7 +137,7 @@ describe.skipIf(gaps.length > 0)("★ A’s live pointer stays local while B mea
 
   test("④ the admit ceremony crosses: B founds by A's signed edge", () => {
     expect(admitted?.code, said(admitted ?? { stdout: "", stderr: "no founding ran" })).toBe(0);
-    expect(admitted?.stdout).toContain("joined the PersonaGroup");
+    expect(admitted?.stdout).toContain("the face stands on this vessel");
   });
 
   test("⑤ on A: the bytes rest in A's cid/ and the CRDT holds a POINTER (no text)", async () => {

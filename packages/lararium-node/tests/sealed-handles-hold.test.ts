@@ -1,3 +1,4 @@
+import { resolveBootDoc } from "@lararium/mesh/boot-resolver";
 /**
  * A HELD SEALED HANDLE REFUSES EVERY WRITE, AND BYTES WAIT FOR THEIR MAP.
  *
@@ -52,7 +53,7 @@ import { mountWikiSlot } from "@lararium/mesh/open-vessel-core";
 import { nameDocumentFor, seatSealedRest, waitHandle, type SealedSettlement } from "@lararium/mesh/wait-handle-door";
 import { receiptInStore } from "@lararium/mesh/receipt-with-heads";
 import { sealedAddressOf } from "@lararium/mesh/sealed-chunk-door";
-import { SealedDocumentStore, type SealedBagRow } from "@lararium/mesh/sealed-doc-store";
+import { SealedDocumentStore, type SealedBagRecord } from "@lararium/mesh/sealed-doc-store";
 import { type ChangeOrigin, type LarTiddlerRecord } from "@lararium/mesh/tiddler-store";
 import { MemoryTiddlerStore } from "../../lararium-tw5/src/memory-store.js";
 import { docStorePath } from "../src/store-integrity.js";
@@ -72,7 +73,6 @@ const BEFORE = "USER-EDIT-BEFORE-the-map-named-it";
 const AFTER = "USER-EDIT-AFTER-the-face-lit";
 const FACE = "handles-face";
 const SLOT = { wikiSlug: "handles", wikiKey: "lar:///ha.ka.ba/wikis/handles", wikiBagId: "lar:///ha.ka.ba/bags/handles", draftBagId: "lar:///ha.ka.ba/wikis/handles/draft" };
-const WINDOW_MS = 300;
 const ORIGIN: ChangeOrigin = { kind: "lares-verb", requestId: "handles-test" };
 const POINTER = [...new TextEncoder().encode("lares-sealed-value:")];
 
@@ -84,7 +84,7 @@ let faceUp = true;
 let faceLit = true;
 
 /** The sealed store: `mapped()` names the documents the bag map names (every one while it answers null); a document a caller
- *  names for the draft bag (`nameDocument`) maps by the bag's own row. */
+ *  names for the draft bag (`nameDocument`) maps by the bag's own tiddler. */
 function sealedStore(storageDir: string, mapped: () => readonly string[] | null, hydrates = true, roster?: (documentId: string) => boolean | Promise<boolean>): SealedDocumentStore {
   const inner: StorageAdapterInterface = new NodeFSStorageAdapter(join(storageDir, "replica"));
   return new SealedDocumentStore({
@@ -92,7 +92,7 @@ function sealedStore(storageDir: string, mapped: () => readonly string[] | null,
     // THE CLEAR-NAME ROSTER: present, it turns the store fail-closed for a document neither mapped nor named.
     ...(roster ? { namesClear: roster } : {}),
     bagOf: (documentId) => { const ids = mapped(); return ids === null || ids.includes(documentId) ? { bagId: SLOT.draftBagId, face: FACE } : null; },
-    bagRow: (bagId): SealedBagRow | null => (bagId === SLOT.draftBagId ? { bagId, face: faceLit ? FACE : null } : null),
+    bagRecord: (bagId): SealedBagRecord | null => (bagId === SLOT.draftBagId ? { bagId, face: faceLit ? FACE : null } : null),
     sessionFace: () => (faceUp ? FACE : null),
     sessionOf: () => (faceUp ? { id: "handles-session", subject: FACE } : null),
     seal: async ({ values }) => ({
@@ -181,7 +181,7 @@ async function mountDraft(repo: Repo, draftUrl: string) {
   const keel = {
     repo,
     catalogHandle: repo.create<LarDoc>(emptyLarDoc()),
-    waitHandle: <T>(url: string, bagId: string, fallback: () => DocHandle<T>) => waitHandle<T>(repo, url, bagId, fallback, WINDOW_MS),
+    waitHandle: <T>(url: string, bagId: string) => waitHandle<T>(repo, url, bagId),
     tempStore: () => new MemoryTiddlerStore(),
   } as never;
   const { draftHandle } = await mountWikiSlot(keel, composite, SLOT, async () => draftUrl, async () => null);
@@ -198,7 +198,7 @@ describe("a held sealed handle refuses every write, and bytes wait for their map
     faceUp = false;
     const { store, repo, settled } = seatedRepo(storageDir, () => [s.id]);
 
-    const held = await waitHandle<LarDoc>(repo, s.url, SLOT.draftBagId, () => repo.create<LarDoc>(emptyLarDoc()), WINDOW_MS);
+    const held = await waitHandle<LarDoc>(repo, s.url, SLOT.draftBagId);
     expect(held.documentId).toBe(s.id);
     // READERS SEE IT HELD: not ready, and `whenReady` waits for the open.
     expect(held.isReady()).toBe(false);
@@ -238,7 +238,7 @@ describe("a held sealed handle refuses every write, and bytes wait for their map
     const s = await storeWithSealedDoc(storageDir);
     faceUp = false;
     const { repo } = seatedRepo(storageDir, () => [s.id]);
-    const held = await waitHandle<LarDoc>(repo, s.url, SLOT.draftBagId, () => repo.create<LarDoc>(emptyLarDoc()), WINDOW_MS);
+    const held = await waitHandle<LarDoc>(repo, s.url, SLOT.draftBagId);
     expect(held.documentId).toBe(s.id);
     expect(await refusalOf(() => held.change(() => {}))).toBe("sealed-document-unopened");
     // A DELETE IS NO WRITE INTO THE HELD CONTENT: it burns the whole document, so it runs whole, never half.
@@ -304,11 +304,12 @@ describe("a held sealed handle refuses every write, and bytes wait for their map
     expect((await readStore.get(`${TITLE}/${AFTER}`))?.tiddler.text).toBe(AFTER);
   }, 120_000);
 
-  test("H3 — a clear bag still falls back and writes clear (control)", async () => {
+  test("H3 — completed private absence permits a clear mint (control)", async () => {
     const storageDir = (dir = mkdtempSync(join(tmpdir(), "lar-sealed-handles-")));
     const { repo, store, settled } = seatedRepo(storageDir, () => []);
     const absent = new Repo({ network: [] }).create<LarDoc>(emptyLarDoc()).url;
-    const held = await waitHandle<LarDoc>(repo, absent, SLOT.wikiBagId, () => repo.create<LarDoc>(emptyLarDoc()), WINDOW_MS);
+    await expect(resolveBootDoc(repo, absent, { tideline: "hearth-private", label: "test-private-source" })).rejects.toMatchObject({ reason: "doc-unavailable" });
+    const held = await waitHandle<LarDoc>(repo, absent, SLOT.wikiBagId, { absent: Promise.resolve(), mint: () => repo.create<LarDoc>(emptyLarDoc()) });
     expect(held.url).not.toBe(absent);
     expect(held.isReady()).toBe(true);
     const layer = new AutomergeDocStore(held, SLOT.wikiBagId);

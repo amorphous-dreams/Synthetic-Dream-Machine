@@ -4,7 +4,7 @@
  *
  * Reads the mempalace knowledge graph READ-ONLY (`<palace>/knowledge_graph.sqlite3`,
  * `mode=ro` — never a write, never through the python shore): the `lares-worldline`
- * adapter rows worldline-kg.ts projects — `prov:Delegation` (spawn → retirement interval,
+ * adapter entries worldline-kg.ts projects — `prov:Delegation` (spawn → retirement interval,
  * `source_drawer_id` = the spawn turn key) and `prov:Communication` (messages and round-closing
  * handbacks; a spirit persists past each handback until its retirement closes the interval).
  *
@@ -13,7 +13,7 @@
  *                                       retire=join · concurrent siblings marked ∥
  *   lares sense worldline tree <run>          the same, spelled
  *   lares sense worldline <run> as-of=<ts>  the braid AS-OF a valid-time frontier — a
- *                                       pure READ refinement (rows spawned after <ts>
+ *                                       pure READ refinement (entries spawned after <ts>
  *                                       drop; an interval still open at <ts> reads OPEN).
  *                                       Mirrors the MCP `worldline(as_of)` arg.
  *   lares sense worldline enrich              fill the absent BEAT cell across every braid's
@@ -28,11 +28,11 @@
  *                                       ride harvest's kapaeTurn path.
  *   lares sense worldline diff <A> <B>        NOT AVAILABLE — an honest gap (below)
  *
- * The ∥ mark reads the KG rows' recorded intervals, a display reading: a sibling reads
+ * The ∥ mark reads the KG entries' recorded intervals, a display reading: a sibling reads
  * SEQUENTIAL only when the previous sibling's recorded close stands strictly before its
  * recorded open, and ∥ otherwise. The mesh replay (`replayWorldlineEdges`) orders events by
- * causal links alone and never by these times; the KG rows carry no parent links, so this
- * tree reads the intervals the rows hold. (Comparing two PAST frontiers by their ITC stamps
+ * causal links alone and never by these times; the KG entries carry no parent links, so this
+ * tree reads the intervals the entries hold. (Comparing two PAST frontiers by their ITC stamps
  * is exactly the persisted-stamp gap `diff` refuses on — see below.)
  *
  * THE DIFF GAP (reported, not faked): ITC STAMPS ARE NOT QUERYABLY PERSISTED — the stamp
@@ -59,8 +59,8 @@ import type { ParsedArgs } from "../parse-args.js";
 
 // ── the pure core (exported for tests) ────────────────────────────────────────────────────────────
 
-/** One `lares-worldline` KG row (triples table, adapter_name='lares-worldline'). */
-export interface WorldlineKgRow {
+/** One `lares-worldline` KG entry (triples table, adapter_name='lares-worldline'). */
+export interface WorldlineKgEntry {
   readonly subject: string;
   readonly predicate: string;
   readonly object: string;
@@ -104,28 +104,28 @@ function normPredicate(p: string): string {
 }
 
 /**
- * Build the braid from the KG rows — PURE (no I/O).
+ * Build the braid from the KG entries — PURE (no I/O).
  * `run` = the run-root handle (a session id, possibly `run~frontier`).
  */
 export function buildWorldlineTree(
   run: string,
-  rows: readonly WorldlineKgRow[],
+  entries: readonly WorldlineKgEntry[],
 ): WorldlineTree {
 
-  // The ∥ mark — a display reading of the rows' recorded intervals: the previous sibling
+  // The ∥ mark — a display reading of the entries' recorded intervals: the previous sibling
   // reads sequential ONLY when its recorded close stands strictly before the next one's
   // recorded open; an open interval or a same-instant close leaves the pair ∥.
-  const sequentialAfter = (prev: WorldlineKgRow, cur: WorldlineKgRow): boolean =>
+  const sequentialAfter = (prev: WorldlineKgEntry, cur: WorldlineKgEntry): boolean =>
     prev.valid_to !== null && cur.valid_from !== null && prev.valid_to < cur.valid_from;
 
-  // Delegation rows → child nodes, grouped under their spawning subject.
+  // Delegation entries → child nodes, grouped under their spawning subject.
   const injectCounts = new Map<string, number>();
-  for (const r of rows) {
+  for (const r of entries) {
     if (normPredicate(r.predicate) !== PRED_COMMUNICATION) continue;
     injectCounts.set(r.object, (injectCounts.get(r.object) ?? 0) + 1);
   }
-  const byParent = new Map<string, WorldlineKgRow[]>();
-  for (const r of rows) {
+  const byParent = new Map<string, WorldlineKgEntry[]>();
+  for (const r of entries) {
     if (normPredicate(r.predicate) !== PRED_DELEGATION) continue;
     const kids = byParent.get(r.subject) ?? [];
     kids.push(r);
@@ -134,14 +134,14 @@ export function buildWorldlineTree(
 
   let spirits = 0;
   let openSpirits = 0;
-  const build = (handle: string, parent: string | null, row: WorldlineKgRow | null): WorldlineNode => {
+  const build = (handle: string, parent: string | null, entry: WorldlineKgEntry | null): WorldlineNode => {
     const agentId = handle.includes(".") ? (handle.split(".")[1] ?? null) : null;
-    const kidRows = [...(byParent.get(handle) ?? [])].sort(
+    const kidEntries = [...(byParent.get(handle) ?? [])].sort(
       (a, b) => ((a.valid_from ?? "") < (b.valid_from ?? "") ? -1 : (a.valid_from ?? "") > (b.valid_from ?? "") ? 1 : a.object < b.object ? -1 : 1),
     );
     const children: WorldlineNode[] = [];
-    let prev: WorldlineKgRow | null = null;
-    for (const kr of kidRows) {
+    let prev: WorldlineKgEntry | null = null;
+    for (const kr of kidEntries) {
       spirits += 1;
       if (kr.valid_to === null) openSpirits += 1;
       const child = build(kr.object, handle, kr);
@@ -155,10 +155,10 @@ export function buildWorldlineTree(
       handle,
       agentId,
       parent,
-      spawn: row?.valid_from ?? null,
-      retired: row?.valid_to ?? null,
-      turnKey: row?.turn_key ?? null,
-      open: row !== null && row.valid_to === null,
+      spawn: entry?.valid_from ?? null,
+      retired: entry?.valid_to ?? null,
+      turnKey: entry?.turn_key ?? null,
+      open: entry !== null && entry.valid_to === null,
       concurrentWithPreviousSibling: false,
       injects: injectCounts.get(handle) ?? 0,
       children,
@@ -170,15 +170,15 @@ export function buildWorldlineTree(
 }
 
 /**
- * Reconstruct the AS-OF frontier — PURE, read-only. Drops rows whose spawn (`valid_from`) lands
- * strictly after `asOf`; for a surviving row whose close (`valid_to`) also lands after `asOf`, clamps
+ * Reconstruct the AS-OF frontier — PURE, read-only. Drops entries whose spawn (`valid_from`) lands
+ * strictly after `asOf`; for a surviving entry whose close (`valid_to`) also lands after `asOf`, clamps
  * the close to null so the interval reads OPEN as-of that frontier. A null `valid_from` (untimed edge)
  * survives untouched — the filter hides no edge it cannot place in time. `asOf` undefined → identity.
  */
-export function filterRowsAsOf(rows: readonly WorldlineKgRow[], asOf: string | undefined): WorldlineKgRow[] {
-  if (asOf === undefined || asOf === "") return [...rows];
-  const out: WorldlineKgRow[] = [];
-  for (const r of rows) {
+export function filterEntriesAsOf(entries: readonly WorldlineKgEntry[], asOf: string | undefined): WorldlineKgEntry[] {
+  if (asOf === undefined || asOf === "") return [...entries];
+  const out: WorldlineKgEntry[] = [];
+  for (const r of entries) {
     if (r.valid_from !== null && r.valid_from > asOf) continue;               // spawned after the frontier — unborn as-of
     out.push(r.valid_to !== null && r.valid_to > asOf ? { ...r, valid_to: null } : r);  // closed after — reads OPEN as-of
   }
@@ -187,13 +187,13 @@ export function filterRowsAsOf(rows: readonly WorldlineKgRow[], asOf: string | u
 
 // ── the IO legs (read-only, honest on absence) ────────────────────────────────────────────────────
 
-/** Read the run's `lares-worldline` rows from the KG sqlite, READ-ONLY (`mode=ro` semantics).
+/** Read the run's `lares-worldline` entries from the KG sqlite, READ-ONLY (`mode=ro` semantics).
  *  Prefix-tolerant: `runArg` may be a session-id prefix; returns the DISTINCT runs it matched so
  *  the caller can disambiguate honestly. */
-export function readWorldlineRows(
+export function readWorldlineEntries(
   kgPath: string,
   runArg: string,
-): { rows: WorldlineKgRow[]; runs: string[] } {
+): { entries: WorldlineKgEntry[]; runs: string[] } {
   const db = new DatabaseSync(kgPath, { readOnly: true });
   try {
     const prefix = runArg.toLowerCase();
@@ -204,10 +204,10 @@ export function readWorldlineRows(
           AND (subject LIKE ? || '%' OR object LIKE ? || '%')
         ORDER BY valid_from, subject, object`,
     );
-    const rows = stmt.all(prefix, prefix) as unknown as WorldlineKgRow[];
+    const entries = stmt.all(prefix, prefix) as unknown as WorldlineKgEntry[];
     // The distinct run-roots among the matched delegation subjects (a subject with no `.` = a root).
-    const runs = [...new Set(rows.filter((r) => !r.subject.includes(".")).map((r) => r.subject))].sort();
-    return { rows, runs };
+    const runs = [...new Set(entries.filter((r) => !r.subject.includes(".")).map((r) => r.subject))].sort();
+    return { entries, runs };
   } finally {
     db.close();
   }
@@ -340,10 +340,10 @@ export async function cmdWorldline(args: ParsedArgs): Promise<number> {
     return exitFor("not-found");
   }
 
-  let rows: WorldlineKgRow[];
+  let entries: WorldlineKgEntry[];
   let runs: string[];
   try {
-    ({ rows, runs } = readWorldlineRows(kgPath, runArg));
+    ({ entries, runs } = readWorldlineEntries(kgPath, runArg));
   } catch (err) {
     const msg = `knowledge graph read failed: ${err instanceof Error ? err.message : String(err)}`;
     emit(args, {
@@ -354,7 +354,7 @@ export async function cmdWorldline(args: ParsedArgs): Promise<number> {
     return exitFor("conflict");
   }
 
-  if (rows.length === 0) {
+  if (entries.length === 0) {
     const msg = `no worldline edges match "${runArg}" (adapter lares-worldline)`;
     emit(args, {
       ok: false,
@@ -378,8 +378,8 @@ export async function cmdWorldline(args: ParsedArgs): Promise<number> {
   const run = runs[0] ?? runArg;
   // as-of=: a pure read-only frontier reconstruction (default undefined = the whole braid, unchanged).
   const asOf = args.options["as-of"];
-  const framedRows = filterRowsAsOf(rows, asOf);
-  const tree = buildWorldlineTree(run, framedRows);
+  const framedEntries = filterEntriesAsOf(entries, asOf);
+  const tree = buildWorldlineTree(run, framedEntries);
 
   emit(args, {
     ok: true,

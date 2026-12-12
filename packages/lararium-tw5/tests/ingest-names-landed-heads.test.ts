@@ -1,12 +1,12 @@
 /**
- * THE INGEST VERB NAMES THE HEADS IT LANDED, AND THE SHORE FOLLOWS THEM (road row G36).
+ * THE INGEST VERB NAMES THE HEADS IT LANDED, AND THE SHORE FOLLOWS THEM (road entry G36).
  *
- * An `ingest` row carries the causal heads of the target bag's document after the carrier's records landed
+ * An `ingest` entry carries the causal heads of the target bag's document after the carrier's records landed
  * (`heads`), where the store keeps history. The wiki's shore keeps the heads of the last change it landed per
  * bag, and answers `landedCovers(bag, heads)`: true once every named change sits in the causal past of what it
  * landed. The settle word reads both: the island names the heads, the shore says when the view holds them.
  *
- * Red first: with no `heads` on the row and no `landedCovers`, a settle word can follow nothing but the hash.
+ * Red first: with no `heads` on the entry and no `landedCovers`, a settle word can follow nothing but the hash.
  * Controls: a store with no history names none; a bag the shore landed nothing of covers nothing; heads of a
  * write the shore has not landed yet cover nothing.
  *
@@ -54,8 +54,8 @@ describe("the ingest door binds a disk wave to its resting mirror", () => {
     const composite = new CompositeStore();
     const store = new MemoryTiddlerStore();
     composite.addLayer({ bagId: BAG, store, writable: true, defaultWritable: true });
-    const rows = await ingestWithGrant(composite, { title, bag: BAG, source: "/mirror/notes", mirrors: [{ bagId: BAG, mirrorRoot: "/mirror/notes", scope: "notes" }] });
-    expect(rows[0]).toMatchObject({ uri: title, decision: "ingest" });
+    const entries = await ingestWithGrant(composite, { title, bag: BAG, source: "/mirror/notes", mirrors: [{ bagId: BAG, mirrorRoot: "/mirror/notes", scope: "notes" }] });
+    expect(entries[0]).toMatchObject({ uri: title, decision: "ingest" });
     expect(await store.get(title)).not.toBeNull();
   });
 
@@ -71,8 +71,8 @@ describe("the ingest door binds a disk wave to its resting mirror", () => {
   });
 });
 
-describe("the ingest row names the heads it landed", () => {
-  test("a CRDT-backed bag: the row names heads the document holds at the carrier's landing, and a second landing moves them", async () => {
+describe("the ingest entry names the heads it landed", () => {
+  test("a CRDT-backed bag: the entry names heads the document holds at the carrier's landing, and a second landing moves them", async () => {
     const repo = new Repo({ network: [] });
     const store = new AutomergeDocStore(repo.create(emptyLarDoc()), BAG);
     const composite = new CompositeStore();
@@ -80,7 +80,7 @@ describe("the ingest row names the heads it landed", () => {
     const [first] = await ingest(composite, meme("the first prose"));
     expect(first).toMatchObject({ uri: URI, decision: "ingest" });
     // The gesture's residency ledger lands in the same document after the carrier, so the document's heads
-    // move past the row's; the row names the change that carried the records, and the document covers it.
+    // move past the entry's; the entry names the change that carried the records, and the document covers it.
     expect(first!["heads"]).toHaveLength(1);
     expect(store.coversHeads([...store.headsNow()!], first!["heads"] as string[])).toBe(true);
     const [second] = await ingest(composite, meme("the second prose"));
@@ -94,9 +94,9 @@ describe("the ingest row names the heads it landed", () => {
   test("CONTROL: a store with no causal history names no heads", async () => {
     const composite = new CompositeStore();
     composite.addLayer({ bagId: BAG, store: new MemoryTiddlerStore(), writable: true, defaultWritable: true });
-    const [row] = await ingest(composite, meme("the prose"));
-    expect(row!["decision"]).toBe("ingest");
-    expect(row).not.toHaveProperty("heads");
+    const [entry] = await ingest(composite, meme("the prose"));
+    expect(entry!["decision"]).toBe("ingest");
+    expect(entry).not.toHaveProperty("heads");
   });
 });
 

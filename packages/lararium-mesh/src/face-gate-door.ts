@@ -7,7 +7,7 @@
  */
 export { makeFaceGate, presentedAdmitReader, memoryBackedWithdrawals, GATE_SILENCE_REASONS } from "./face-gate.js";
 export type {
-  FaceGate, FaceGateDeps, GateSocket, GateDeadlines, GateAdmitReader, PlaceContractReading, GateShadowReading, GateShadowRing,
+  FaceGate, FaceGateDeps, GateSocket, GateAdmitReader, PlaceContractReading, GateShadowReading, GateShadowRing,
   GateFaceGrantRing, GateSortInput, GateSortVerdict, GateSorter, GateWithdrawalMemory, GateSession, GateSeat, GateSessionTable,
   GateSilenceReason, GateSilenceDetail, GateOutcome,
 } from "./face-gate.js";

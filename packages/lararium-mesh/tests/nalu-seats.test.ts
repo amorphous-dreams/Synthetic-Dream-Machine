@@ -1,35 +1,11 @@
 /** The Nalu core's coalesce seat, serial lane and wave board, driven wholly through injected ports. */
-import { describe, expect, test } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import { AccumulateSeat, PONO_FLUSH_GATE } from "../src/nalu/accumulate.js";
-import { CoalesceSeat, type Pacing } from "../src/nalu/coalesce.js";
+import { CoalesceSeat } from "../src/nalu/coalesce.js";
 import { serialLane } from "../src/nalu/lane.js";
 import { waveBoard, type Wave } from "../src/nalu/wave.js";
 
 const ports = { yieldPort: async () => {}, report: (error: unknown) => { throw error; } };
-
-function fakePace() {
-  let now = 0;
-  let next = 0;
-  const timers = new Map<number, { at: number; fn: () => void }>();
-  return {
-    pace: {
-      set: (fn: () => void, ms: number) => { timers.set(++next, { at: now + ms, fn }); return next; },
-      clear: (handle: unknown) => { timers.delete(handle as number); },
-    },
-    advance(ms: number) {
-      const end = now + ms;
-      for (;;) {
-        const due = [...timers].filter(([, t]) => t.at <= end).sort((a, b) => a[1].at - b[1].at)[0];
-        if (!due) break;
-        timers.delete(due[0]);
-        now = due[1].at;
-        due[1].fn();
-      }
-      now = end;
-    },
-    armed: () => timers.size,
-  };
-}
 
 const gate = () => {
   let open!: () => void;
@@ -90,39 +66,132 @@ describe("CoalesceSeat, level-triggered", () => {
   });
 });
 
-describe("CoalesceSeat, paced", () => {
-  const paced = (pacing: Omit<Pacing, "pace">) => {
-    const timer = fakePace();
+describe("CoalesceSeat, counted lanes: each slot frees on its own completion", () => {
+  test("★ one silent fetch among 32 never stalls the other 31; its withdrawal frees the slot ★", async () => {
+    const silent = gate();
+    const landed: number[] = [];
+    let flying = 0, deepest = 0;
+    const signals = new Map<number, AbortSignal>();
+    const seat = new CoalesceSeat<number>({
+      ...ports, lanes: 8,
+      run: async (key, signal) => {
+        signals.set(key, signal);
+        flying++; deepest = Math.max(deepest, flying);
+        try { if (key === 0) await silent.held; else await Promise.resolve(); landed.push(key); }
+        finally { flying--; }
+      },
+    });
+    for (let i = 0; i < 32; i++) seat.mark(i);
+    await vi.waitFor(() => expect(landed).toHaveLength(31));
+    expect(landed).not.toContain(0);
+    expect(deepest).toBe(8);
+    expect(seat.pending()).toEqual([0]);
+    let idle = false;
+    void seat.idle().then(() => { idle = true; });
+    await Promise.resolve();
+    expect(idle).toBe(false);                            // the silent run still holds its one slot
+    expect(seat.withdraw(0)).toBe(true);
+    expect(signals.get(0)!.aborted).toBe(true);
+    await seat.idle();
+    expect(seat.pending()).toEqual([]);
+    expect(seat.leftBehind()).toEqual([0]);              // it ignored its signal: named until it ends
+    silent.open();
+    await vi.waitFor(() => expect(seat.leftBehind()).toEqual([]));
+    expect(seat.stats().drained).toBe(31);               // its late end lands unheard
+  });
+
+  test("a due key waits in arrival order and starts as a flight ends; a waiting key withdraws without a run", async () => {
+    const opened = [gate(), gate()];
+    const started: string[] = [];
+    const seat = new CoalesceSeat<string>({
+      ...ports, lanes: 2,
+      run: async (key) => { started.push(key); if (key === "a") await opened[0]!.held; if (key === "b") await opened[1]!.held; },
+    });
+    for (const k of ["a", "b", "c", "d"]) seat.mark(k);
+    await vi.waitFor(() => expect(started).toEqual(["a", "b"]));
+    expect(seat.withdraw("c")).toBe(true);
+    opened[1]!.open();
+    await vi.waitFor(() => expect(started).toEqual(["a", "b", "d"]));
+    opened[0]!.open();
+    await seat.idle();
+    expect(started).toEqual(["a", "b", "d"]);
+    expect(seat.withdraw("z")).toBe(false);
+  });
+});
+
+describe("CoalesceSeat, started after one host yield", () => {
+  test("RED: marks across microtasks fold into one run that starts when the host comes back, and no timer arms", async () => {
+    const timeouts = vi.spyOn(globalThis, "setTimeout");
+    let back: () => void = () => {};
+    const host = new Promise<void>((res) => { back = res; });
     const ran: string[] = [];
-    const seat = new CoalesceSeat<string>({ ...ports, pacing: { pace: timer.pace, ...pacing }, run: (key) => { ran.push(key); } });
-    return { timer, ran, seat };
-  };
-
-  test("a window runs from the first mark and fires inside the timer's turn", () => {
-    const { timer, ran, seat } = paced({ windowMs: 50 });
+    const seat = new CoalesceSeat<string>({ yieldPort: () => host, report: () => {}, start: "host-task", run: (key) => { ran.push(key); } });
     seat.mark("a");
-    timer.advance(40);
-    seat.mark("a");
-    timer.advance(10);
-    expect(ran).toEqual(["a"]);
-  });
-
-  test("quiet fires early; an unbroken storm still fires at the window", () => {
-    const { timer, ran, seat } = paced({ windowMs: 100, quietMs: 20 });
-    seat.mark("a");
-    timer.advance(20);
-    expect(ran).toEqual(["a"]);
-    for (let i = 0; i < 10; i++) { seat.mark("b"); timer.advance(10); }
+    await Promise.resolve(); await Promise.resolve();
+    seat.mark("a"); seat.mark("b");
+    await Promise.resolve(); await Promise.resolve();
+    expect(ran, "a microtask starts nothing").toEqual([]);
+    expect(seat.stats().dropped).toBe(1);
+    back();
+    await host; await Promise.resolve(); await Promise.resolve();
+    await seat.idle();
     expect(ran).toEqual(["a", "b"]);
-    expect(timer.armed()).toBe(0);
+    expect(timeouts).not.toHaveBeenCalled();
+    timeouts.mockRestore();
   });
 
-  test("flush brings armed keys due now", async () => {
-    const { timer, ran, seat } = paced({ windowMs: 1000 });
+  test("flush runs an armed key inside the caller's turn; a mark during a run owes exactly one more; settle before the host returns runs nothing", async () => {
+    const never = new Promise<void>(() => {});
+    const ran: string[] = [];
+    const barrier = new CoalesceSeat<string>({ yieldPort: () => never, report: () => {}, start: "host-task", lanes: "per-key", run: (key) => { ran.push(key); } });
+    barrier.mark("a"); barrier.mark("b");
+    void barrier.flush();
+    expect(ran, "the barrier never waits on the host").toEqual(["a", "b"]);
+
+    const hold = gate();
+    let runs = 0;
+    const seat = new CoalesceSeat<string>({ ...ports, start: "host-task", run: () => { runs++; return runs === 1 ? hold.held : undefined; } });
+    seat.mark("a");
+    void seat.flush();
+    expect(runs).toBe(1);
+    seat.mark("a"); seat.mark("a");
+    hold.open();
+    await seat.idle();
+    await seat.flush();
+    expect(runs).toBe(2);
+
+    const late = new CoalesceSeat<string>({ ...ports, start: "host-task", lanes: "per-key", run: () => { runs++; } });
+    late.mark("z");
+    expect(await late.settle()).toEqual([]);
+    await Promise.resolve(); await Promise.resolve(); await Promise.resolve();
+    expect(runs).toBe(2);
+  });
+});
+
+describe("no seat arms a timer", () => {
+  test("a storm of marks on every start arms no timer, and folds into one run per key", async () => {
+    vi.useFakeTimers();
+    try {
+      const ran: string[] = [];
+      for (const start of ["microtask", "host-task"] as const) {
+        const seat = new CoalesceSeat<string>({ ...ports, start, run: (key) => { ran.push(`${start}:${key}`); } });
+        for (let i = 0; i < 20; i++) seat.mark("a");
+        expect(vi.getTimerCount()).toBe(0);
+        await seat.idle();
+        await seat.flush();
+      }
+      expect(ran).toEqual(["microtask:a", "host-task:a"]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  test("flush brings a host-task key due now, inside the barrier's turn", async () => {
+    const ran: string[] = [];
+    const seat = new CoalesceSeat<string>({ ...ports, yieldPort: () => new Promise<void>(() => {}), start: "host-task", run: (key) => { ran.push(key); } });
     seat.mark("a");
     await seat.flush();
     expect(ran).toEqual(["a"]);
-    expect(timer.armed()).toBe(0);
   });
 });
 
@@ -151,11 +220,12 @@ describe("a seat's wave tap", () => {
     keyed.mark("a");
     expect(depths["c"]?.().depth).toBe(1);
     const pooled = new AccumulateSeat<number>({
-      flush: hung, retry: { cause: () => "same" }, pace: { set: () => 0, clear: () => {} }, wave: { road: "g", port },
+      flush: hung, retry: { cause: () => "same" }, yieldPort: async () => {}, report: () => {}, wave: { road: "g", port },
     });
     pooled.enqueue(1);
     expect(depths["g"]?.().depth).toBe(1);
-    void pooled.tick(0, true);
+    await Promise.resolve();
+    await Promise.resolve();
     pooled.enqueue(2);
     expect(depths["g"]?.().depth).toBe(2);
   });
@@ -182,7 +252,8 @@ describe("a seat's wave tap", () => {
       {
         flush: async () => { throw new Error("no"); },
         retry: { cause: () => "same" },
-        pace: { set: () => 0, clear: () => {} },
+        yieldPort: async () => {},
+        report: () => {},
         wave: { road: "g", port: { moved: (_road, read) => { now = read; } } },
       },
       { ...PONO_FLUSH_GATE, maxDepth: 1 },
@@ -190,7 +261,7 @@ describe("a seat's wave tap", () => {
     seat.enqueue(1);
     seat.enqueue(2);
     expect(now!()).toMatchObject({ family: "accumulate", depth: 1, drops: 1 });
-    await expect(seat.tick(0, true)).rejects.toThrow("no");
+    await seat.rested();
     expect(now!()).toMatchObject({ depth: 0, reserve: 1, drops: 1 });
   });
 });

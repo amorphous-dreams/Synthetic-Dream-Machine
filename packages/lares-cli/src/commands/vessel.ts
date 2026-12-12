@@ -9,15 +9,14 @@
  * this door. A door absorbs new capability; a plane with no door has nowhere to put it but the top,
  * and that is how a top-level verb count grows back.
  *
- * ── FOUR PRIMITIVES + ONE READ ─────────────────────────────────────────────────────────────────
+ * ── THREE PRIMITIVES + ONE READ ────────────────────────────────────────────────────────────────
  * A primitive names ONE motion and cannot be expressed as a sequence of the others. Everything else
- * composes, and a composition earns a pet-name rather than a top-level name:
+ * composes, and a composition earns a pet-name rather than a top-level name. The founding stands at the
+ * root (`lares found`, commands/found.ts): one spelling at the shim and inside the keeper alike.
  *
  *   stop   ends a running daemon by port, graceful then forced — never a restart in disguise
- *   found  mints the vessel identity, the persona root, the social planes and the bootstrap —
- *          idempotent, skips what stands
  *   stand  brings the daemon up, foreground or detached, and reports what it found
- *   lay    lays every bags holding back into its doc, kind-routed, diff-gated — idempotent
+ *   lay    lays every disk mirror (faces, realms, other wikis' working) back into its one layer, diff-gated — idempotent
  *   read   the pure inspection that starts nothing
  *
  * `release` ends one quarantine hold (`<documentId> [keep=true|fresh=true]`): a hand's write over the stopped store, so it holds a
@@ -41,7 +40,6 @@
 
 import type { ParsedArgs } from "../parse-args.js";
 import { helpLines } from "../command-help.js";
-import { cmdFound }     from "./found.js";
 import { cmdStand }     from "./stand.js";
 import { posturePlan, posturePlanNotice } from "./posture-plan.js";
 import { cmdLay }     from "./lay.js";
@@ -52,6 +50,7 @@ import { cmdRequest } from "./receipt-cmd.js";
 import { cmdCensus } from "./census.js";
 import { cmdDocCensus } from "./doc-census.js";
 import { fresherBagOf, fresherLines, readFresher, type FresherAsk } from "./vessel-fresher.js";
+import { runVesselEnd, type VesselEndAnswer } from "./vessel-end.js";
 import { cmdStandForeground, cmdStandWithWeb, cmdRestart, cmdRiteRebuild, cmdRiteRefresh } from "./scripted.js";
 import { vesselDid } from "../env.js";
 import { breathDirFromEnv, readIslandBreath } from "@lararium/node";
@@ -112,52 +111,9 @@ async function standVessel(args: ParsedArgs): Promise<number> {
  * squatted on a word that already meant something.
  */
 const RITES: Readonly<Record<string, { readonly composes: string; readonly run: Sub }>> = {
-  // THE FOUNDING. A vessel stands from nothing: mint what it needs, bring it up, plant the corpus.
-  //
-  // WHAT CLASS IT STANDS AS IS NOT THIS RITE'S CHOICE. The boot reads whether the identity archive opens
-  // and stands the vessel accordingly — a HERM at the waking floor when it holds shut, a LARARIUM when a
-  // key is present. So an unsealed founding lights a hearth, and a sealed one with no passphrase in the
-  // environment stands a crossroads that carries, routes and serves the public shelf while every sovereign
-  // act waits. Neither is a failure and neither is a degradation: a vessel that cannot open never rose.
-  //
-  // The rite REPORTS which one it got, because the two look identical from outside and an operator who
-  // expected a hearth reads a crossroads as a broken founding rather than an unlit one.
-  founding: { composes: "found · stand · lay", run: runFoundingRite },
   refresh:  { composes: "build · stop · stand",         run: cmdRiteRefresh },
   rebuild:  { composes: "re-derive · stand",            run: cmdRiteRebuild },
 };
-
-/**
- * The founding rite — found · stand · lay, halting at the first step that refuses.
- *
- * It runs the primitives rather than reimplementing them, so the rite carries no behaviour of its own and
- * every fix to a primitive reaches it for free. A composition that grows its own logic stops being a
- * composition and becomes a fourteenth verb wearing a pet-name.
- */
-async function runFoundingRite(args: ParsedArgs): Promise<number> {
-  const steps: ReadonlyArray<readonly [string, Sub]> = [
-    ["found", (a) => cmdFound(a)],
-    ["stand", (a) => standVessel({ ...a, positional: ["stand"] })],
-    ["lay",   (a) => cmdLay({ ...a, flags: { ...a.flags, apply: true, yes: true } })],
-  ];
-  for (const [name, run] of steps) {
-    const code = await run({ ...args, positional: [] });
-    if (code !== 0) {
-      console.error(`lares vessel rite founding: halted at ${name} (exit ${code}) — the rite runs the`);
-      console.error("  primitives, so re-run it after curing that step; every one of them is idempotent.");
-      return code;
-    }
-  }
-  // THE CLASS IS THE BOOT'S TO REPORT, and it already does. `standAs` reads THREE things — whether the
-  // archive opens, whether a face stands, and whether the operator asked for a herm — and the node prints
-  // the matching line with the matching cure. A second report here could only re-derive that from what the
-  // rite happens to see, and the one signal reachable from this side (a passphrase in the environment)
-  // names none of the three: a FRESH founding is faceless, so it stands at the waking floor whatever the
-  // environment holds, and a line keyed on the env var would call that a sealed archive.
-  //
-  // One reading, in `standAs`, printed by the boot that performed it.
-  return 0;
-}
 
 async function runRite(args: ParsedArgs): Promise<number> {
   const petname = args.positional[1];
@@ -186,7 +142,6 @@ const SUBS: Readonly<Record<string, { readonly run: Sub }>> = {
     console.log(JSON.stringify(output?.unbound ?? [], null, 2));
     return 0;
   } },
-  found: { run: (a) => cmdFound(under(a)) },
   rotate: { run: (a) => cmdRotatePlace(under(a)) },
   stand: { run: standVessel },
   stop:  { run: (a) => cmdStop(under(a)) },
@@ -222,11 +177,20 @@ const SUBS: Readonly<Record<string, { readonly run: Sub }>> = {
     if (!read.ok) { console.error(`lares vessel fresher: ${read.why}`); return 2; }
     const unknown = await readFresher(bag, ask, "base-unknown");
     if (!unknown.ok) { console.error(`lares vessel fresher: ${unknown.why}`); return 2; }
-    for (const line of fresherLines(bag, read.rows, unknown.rows)) console.log(line);
+    for (const line of fresherLines(bag, read.entries, unknown.entries)) console.log(line);
     return 0;
   } },
   request: { run: (a) => cmdRequest(under(a)) },
   rite:  { run: runRite },
+  // THE ONE END DOOR (lar:///waits.stand-on-one-board): bare, what stands on the vessel's wait board; named, that wait ends.
+  end:   { run: async (a) => {
+    const did = await vesselDid();
+    return runVesselEnd(a.positional.slice(1), async (args) => {
+      const r = await runVerb("vessel-end", { ...args }, did);
+      if (r.status === "error") return { ok: false, why: r.errorMessage ?? "the daemon refused the end door" };
+      return { ok: true, answer: (summaryOutput(r) ?? {}) as VesselEndAnswer };
+    });
+  } },
 };
 
 function printVesselHelp(): void {
@@ -236,10 +200,10 @@ function printVesselHelp(): void {
   // WAKING FLOOR — carrying, serving the public shelf, every sovereign act waiting — and the two acts
   // that follow live at other doors. A reader who meets only the first stops there and reads the floor
   // as a fault.
-  console.log("\n  A fresh founding, end to end:");
-  console.log("    lares vessel rite founding            found · stand · lay");
-  console.log("    lares persona new 0 name='<label>'  light a face — this lifts it off the floor");
-  console.log("    lares vessel stand                    stand again; the lift lands here");
+  console.log("\n  A fresh founding, end to end (founding-runbook#/found):");
+  console.log("    lares found hearth=true name=<pet0> chair=<chair> faces=<pet1>,<pet2>   the one human route seals and lights every face");
+  console.log("    lares up                              stand the keeper and the vessel; the vessel dials its pūlama");
+  console.log("    lares wear 0 pour=true                wear a lit face and read its pour");
   console.log("    lares home tend                       keep this device's homes on intent (another door, another radius)");
 }
 

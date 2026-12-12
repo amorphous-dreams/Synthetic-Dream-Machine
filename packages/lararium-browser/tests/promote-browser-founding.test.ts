@@ -72,7 +72,7 @@ describe("a browser founding ends with the promote board's plane act", () => {
   }, 120_000);
 });
 
-describe("a one-device browser fleet lowers a kāpae under the fresh unlock alone (row 7, S2)", () => {
+describe("a one-device browser fleet lowers a kāpae under the fresh unlock alone (line 7, S2)", () => {
   test("RED: a lower with no ward route refuses `ward-needs-fresh-unlock` and lands nothing; CONTROL: the passphrase typed for the act lowers it, with no second device asked", async () => {
     const { sealBrowserKeystore, lockBrowserCustody } = await import("../src/browser-custody.js");
     const { generateOrLoadBrowserPersonaRoot } = await import("../src/browser-vessel-identity.js");

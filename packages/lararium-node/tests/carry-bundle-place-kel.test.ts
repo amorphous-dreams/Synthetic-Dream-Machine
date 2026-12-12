@@ -71,14 +71,14 @@ describe("a carry bundle carries verified place descent", () => {
       const board = await materializeSharedLarDoc(repo, boardUrl as never, "board:carriage-contracts");
       board.change((d) => { writePlaceKelEvent(d, start.aid, start.event); writePlaceKelEvent(d, start.aid, one); });
     });
-    // The issuer reads every KEL row on its board into a fresh carry.
+    // The issuer reads every KEL record on its board into a fresh carry.
     const issued = await ownedStore(larDataDir(), async (repo) => {
       const board = await materializeSharedLarDoc(repo, boardUrl as never, "board:carriage-contracts");
       const { carryBundleFrom } = await import("../src/carry-bundle.js");
       const { foundingRoster } = await import("@lararium/mesh/nexus-seal-seed");
       return carryBundleFrom({ aid: bundle.aid, nym: seal.nym, board: board.doc(), roster: foundingRoster(readNexusDoc(larSealHome())) });
     });
-    expect(issued?.placeKel).toHaveLength(3);                  // the herm's own inception, beside the two rows written here
+    expect(issued?.placeKel).toHaveLength(3);                  // the herm's own inception, beside the two records written here
     at(herm);
     await direct(takeCarryBundle)({ raw: JSON.stringify({ ...bundle, placeKel: [start.event] }), ownVesselKey: seal.nym });
     const base = await head(start.aid);
@@ -88,14 +88,14 @@ describe("a carry bundle carries verified place descent", () => {
     expect(rotated.ok && rotated.seq).toBe(1);
   }, 60_000);
 
-  it("a forged row, gap, and fork land only a verifying prefix", async () => {
+  it("a forged record, gap, and fork land only a verifying prefix", async () => {
     const { seal, bundle } = await setup();
     const { start, one, two } = chain();
     const fork = mintPlaceRotation({ chain: [start.event], coldSeed: seed(2), newSignerKey: key(7), nextColdVerifyingKey: key(8) });
     const forged = { ...one, sig: "0".repeat(128) };
     at(herm);
-    for (const rows of [[start.event, forged], [start.event, two], [start.event, one, fork]]) {
-      await direct(takeCarryBundle)({ raw: JSON.stringify({ ...bundle, placeKel: rows }), ownVesselKey: seal.nym });
+    for (const records of [[start.event, forged], [start.event, two], [start.event, one, fork]]) {
+      await direct(takeCarryBundle)({ raw: JSON.stringify({ ...bundle, placeKel: records }), ownVesselKey: seal.nym });
       const read = await head(start.aid);
       expect(read.ok && read.seq).toBe(0);
     }

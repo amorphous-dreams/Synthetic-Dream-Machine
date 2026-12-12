@@ -78,3 +78,5 @@ export * from "./island-protocol/cas-wire.js";
 export * from "./island-protocol/custody-wire.js";
 export * from "./island-protocol/sensorium-signal.js";
 export * from "./island-protocol/unions.js";
+
+export * from "./island-protocol/slot-wire.js";

@@ -9,8 +9,8 @@
  * `/proc/<pid>/stat` (kernel-kept) and reads, per process, its launch environment (`/proc/<pid>/environ`, which the
  * process itself may overwrite but its children cannot) and its name (`comm`, argv). A harness stands on the branch
  * where a process carries a harness's own mark (`CLAUDECODE=1`, `CODEX_SANDBOX`, `CODEX_SANDBOX_NETWORK_DISABLED`), the
- * launcher's seat mark (`LARES_SEAT=<pet>:<gesture>`, which `tools/launch-codex.mjs` sets on an unwalled Codex seat and every shell
- * it spawns, since Codex sets its own marks only inside its sandbox), or runs as `claude` / `codex*`.
+ * launch cap's mark (`LARES_SUMMONED=<pet>`, which `tools/summon-launch.mjs` sets on every body it starts and every shell that body
+ * spawns, since Codex sets its own marks only inside its sandbox), or runs as `claude` / `codex*`.
  *
  * THE CUT. The walk stops at the first process the vessel itself descends from (or the vessel's own pid): what stands
  * above the vessel frames the whole house, so the door judges only the branch between the peer and the vessel's own
@@ -31,8 +31,8 @@ import { execFile } from "node:child_process";
 import { readFileSync, readlinkSync } from "node:fs";
 import type { Socket } from "node:net";
 
-/** The marks an AI harness (or the house's seat launcher, `LARES_SEAT`) sets on the shells it runs, read and never minted (the CLI's `harnessSeatMarked` reads the same). */
-const HARNESS_MARKS: readonly string[] = ["CLAUDECODE", "CODEX_SANDBOX", "CODEX_SANDBOX_NETWORK_DISABLED", "LARES_SEAT"];
+/** The marks an AI harness (or the house's launch cap, `LARES_SUMMONED`) sets on the shells it runs, read and never minted (the CLI's `harnessSeatMarked` reads the same). */
+const HARNESS_MARKS: readonly string[] = ["CLAUDECODE", "CODEX_SANDBOX", "CODEX_SANDBOX_NETWORK_DISABLED", "LARES_SUMMONED"];
 const WALK_LIMIT = 64;
 
 /** The `/proc` reads one walk takes; a vector replaces them. Each answers null where the entry cannot be read. */
@@ -63,7 +63,7 @@ const harnessName = (name: string): boolean => {
   return base === "claude" || base.startsWith("codex");
 };
 
-/** True where one environment entry carries a harness's own mark (`CLAUDECODE=1`, a non-empty Codex sandbox mark, a non-empty `LARES_SEAT`). */
+/** True where one environment entry carries a harness's own mark (`CLAUDECODE=1`, a non-empty Codex sandbox mark, a non-empty `LARES_SUMMONED`). */
 export function harnessMark(key: string, value: string | undefined): boolean {
   if (value === undefined) return false;
   return key === "CLAUDECODE" ? value === "1" : HARNESS_MARKS.includes(key) && value !== "";
@@ -135,14 +135,14 @@ function inodeOf(sock: Socket): string | null {
 
 /** The pids holding the peer of the socket whose inode is `own`, read off `ss -xpH` output, or null where none reads. */
 export function peerPidsIn(table: string, own: string): number[] | null {
-  const rows = table.split("\n").map((line) => line.trim().split(/\s+/));
-  // A row: Netid State Recv-Q Send-Q Local-Address Local-Port Peer-Address Peer-Port [users:(...)].
-  const ownRow = rows.find((t) => t[5] === own);
-  const peer = ownRow?.[7];
+  const lines = table.split("\n").map((line) => line.trim().split(/\s+/));
+  // A line: Netid State Recv-Q Send-Q Local-Address Local-Port Peer-Address Peer-Port [users:(...)].
+  const ownLine = lines.find((t) => t[5] === own);
+  const peer = ownLine?.[7];
   if (peer === undefined || peer === "0") return null;
-  const peerRow = rows.find((t) => t[5] === peer);
-  if (peerRow === undefined) return null;
-  const pids = [...peerRow.slice(8).join(" ").matchAll(/pid=(\d+)/g)].map((m) => Number(m[1]));
+  const peerLine = lines.find((t) => t[5] === peer);
+  if (peerLine === undefined) return null;
+  const pids = [...peerLine.slice(8).join(" ").matchAll(/pid=(\d+)/g)].map((m) => Number(m[1]));
   return pids.length > 0 ? pids : null;
 }
 

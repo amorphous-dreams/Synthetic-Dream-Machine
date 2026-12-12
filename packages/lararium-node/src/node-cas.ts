@@ -11,16 +11,18 @@
  * Meme: lar:///ha.ka.ba/lararium/node/node-cas
  */
 
-import { mkdirSync, readFileSync, existsSync, copyFileSync, readdirSync, statSync, unlinkSync } from "node:fs";
+import { mkdirSync, readFileSync, existsSync, copyFileSync, readdirSync, renameSync, statSync, unlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { casReferences, type GenesisCasManifest, type CasReferenceEntry } from "@lararium/mesh/cas";
+import { FLOOR_INDEX_MIME, floorIndexEnvelopeCids } from "@lararium/mesh/floor-manifest";
 import { graceForTier, tiersByGraceDescending, pinnedCids, type PinCap } from "@lararium/mesh/cas-caps";
 import { realmPace } from "@lararium/mesh/ahi-ka";
 import { sha256HexBytesSync } from "@lararium/mesh/crypto";
-import { verifyCidBytes, makeCidResolver, type CasTransitTransport } from "@lararium/mesh/cas-transit";
+import { verifyCidBytes, makeCidResolver, type CasHolder, type CasTransitTransport } from "@lararium/mesh/cas-transit";
 import { type CabalRealmMaintenanceProvenance } from "@lararium/mesh/cabal-realm-clock";
 import { runtimeCasOverride } from "./lares-config.js";
 import { atomicWriteFileSync } from "./fs-atomic.js";
+import { larDataDir } from "./vessel-paths.js";
 
 /** The CAS dir for a vessel rooted at `storageDir` (`<root>/hearth/vessel` → `<root>/hearth/vessel/cas`). The
  *  runtime-cas OVERRIDE (`LAR_CAS` → `config.vessel.cas`) wins when sited — the SAME lever the CLI stager
@@ -31,12 +33,12 @@ export function casDirForStorage(storageDir: string): string {
 }
 
 /**
- * The CORPUS CAS dir — where the operator gesture stages oversized carrier bodies: `LAR_CAS`, else `<LAR_ROOT>/cas`, else
- * none. The ONE env read of it: a vessel calls it ONCE at construction and hands the dir on (the pool, the daemon island's
+ * The CORPUS CAS dir — where the operator gesture stages oversized carrier bodies: `LAR_CAS`, else the vessel's own
+ * `<LAR_ROOT>/hearth/vessel/cas` (the dir the CLI stager, `larCasDir`, names), else none. The ONE env read of it: a vessel calls it ONCE at construction and hands the dir on (the pool, the daemon island's
  * workerData, the record's `cas`); nothing reads the env again at ask time.
  */
 export function corpusCasDirFromEnv(): string | null {
-  return process.env["LAR_CAS"] ?? (process.env["LAR_ROOT"] ? join(process.env["LAR_ROOT"], "cas") : null);
+  return process.env["LAR_CAS"] ?? (process.env["LAR_ROOT"]?.trim() ? casDirForStorage(larDataDir()) : null);
 }
 
 /** What an island worker is handed at construction (`workerData`): the vessel's CAS dirs, so the worker reads no env. */
@@ -48,9 +50,6 @@ export interface IslandCasData {
   readonly houseCanon?: readonly string[];
   /** Whether that canon follows a household's checkout (`houseCanonIsHousehold`): the island reads the vessel's one reading. */
   readonly household?: boolean;
-  /** The household checkout's canon source dir the vessel seated (`houseCanonSource`): the island grants each holding's disk wave
-   *  from `<source>/<slug>` into its canon bag. Absent or null: no checkout wave clears without a grant list. */
-  readonly householdSource?: string | null;
   /** Where the island writes its boot breath off the vessel's main thread (`island-breath`, `<LAR_ROOT>/run/breath`). Absent or
    *  null: the island writes none, and its breath reaches the vessel alone. */
   readonly breathDir?: string | null;
@@ -125,6 +124,26 @@ export function mirrorGenesisCasFs(
     copyFileSync(src, dst);
     copied += 1;
   }
+  // THE FLOOR'S ENVELOPES REST WHERE ISLANDS READ THEM (floor-design §18 G3): genesis ships each bag's record index and every
+  // envelope it names under its own CID, and the mirror copies each one the index names, so an island opens one record by the
+  // hash its index names.
+  for (const { cid, mimeType } of manifest.blobs) {
+    if (mimeType !== FLOOR_INDEX_MIME) continue;
+    for (const envelope of floorIndexEnvelopeCids(new Uint8Array(readFileSync(join(runtimeCasDir, cid))), cid)) {
+      const dst = join(runtimeCasDir, envelope);
+      if (existsSync(dst) && sha256HexBytesSync(new Uint8Array(readFileSync(dst))) === envelope) continue;
+      const src = join(genesisCasDir, envelope);
+      let bytes: Uint8Array;
+      try { bytes = new Uint8Array(readFileSync(src)); }
+      catch { throw new Error(`[node-cas] genesis CAS file absent for the floor envelope ${envelope} at ${src} — re-run build:genesis`); }
+      if (sha256HexBytesSync(bytes) !== envelope) throw new Error(`[node-cas] genesis CAS file failed content-address verification for the floor envelope ${envelope} at ${src}`);
+      // A temp beside it, one rename (no fsync per envelope): every read re-verifies the bytes by CID, so a torn file reads absent and the next mirror rewrites it.
+      const tmp = `${dst}.${process.pid}.tmp`;
+      writeFileSync(tmp, bytes);
+      renameSync(tmp, dst);
+      copied += 1;
+    }
+  }
   return copied;
 }
 
@@ -172,10 +191,10 @@ export function hermCasTransit(readFaceUrl: string): CasTransitTransport {
   const holder = `${HERM_HOLDER_PREFIX}${base}`;
   return {
     discover: async () => [holder],
-    fetchBlock: async (cid, h) => {
+    fetchBlock: async (cid, h, signal) => {
       if (h !== holder) return null;
       try {
-        const res = await fetch(`${base}/cas/${cid}`);
+        const res = await fetch(`${base}/cas/${cid}`, signal ? { signal } : {});
         if (!res.ok) return null;
         return new Uint8Array(await res.arrayBuffer());
       } catch { return null; }
@@ -183,14 +202,38 @@ export function hermCasTransit(readFaceUrl: string): CasTransitTransport {
   };
 }
 
-/** The fleet leg FIRST, the Herm leg after (null → the fleet leg alone, unchanged). Holders concatenate in that
- *  order and each block ask routes to the leg whose holder it names. */
+/** The fleet leg and the Herm leg discover side by side (null → the fleet leg alone, unchanged): each holder flows
+ *  out as its leg names it, so a fleet discovery that never ends holds back no Herm holder. Each block ask routes to
+ *  the leg whose holder it names. */
 export function composeCasTransits(fleet: CasTransitTransport, herm: CasTransitTransport | null): CasTransitTransport {
   if (!herm) return fleet;
   return {
-    discover: async (cid) => [...(await fleet.discover(cid)), ...(await herm.discover(cid))],
-    fetchBlock: (cid, holder) => (holder.startsWith(HERM_HOLDER_PREFIX) ? herm.fetchBlock(cid, holder) : fleet.fetchBlock(cid, holder)),
+    discover: (cid, signal) => mergeDiscoveries([fleet.discover(cid, signal), herm.discover(cid, signal)]),
+    fetchBlock: (cid, holder, signal) => (holder.startsWith(HERM_HOLDER_PREFIX) ? herm : fleet).fetchBlock(cid, holder, signal),
   };
+}
+
+/** Several discoveries as one stream: every holder flows out as soon as its own discovery names it. */
+async function* mergeDiscoveries(answers: ReturnType<CasTransitTransport["discover"]>[]): AsyncGenerator<CasHolder> {
+  const found: CasHolder[] = [];
+  let open = answers.length;
+  let wake: (() => void) | null = null;
+  const nudge = (): void => { const w = wake; wake = null; w?.(); };
+  for (const answer of answers) {
+    void (async () => {
+      try {
+        if (Symbol.asyncIterator in answer) { for await (const h of answer) { found.push(h); nudge(); } }
+        else found.push(...(await answer));
+      } catch { /* a faulted discovery names no holder */ }
+      open--;
+      nudge();
+    })();
+  }
+  for (;;) {
+    while (found.length > 0) yield found.shift()!;
+    if (open === 0) return;
+    await new Promise<void>((resolve) => { wake = resolve; });
+  }
 }
 
 /** The Herm shore a vessel dials for public bytes — `LAR_HERM_SHORE` (`http://host:port`, the Herm's read-face);
@@ -415,7 +458,7 @@ export function releaseCas(casDir: string, cid: string): PinCap[] {
   return next;
 }
 
-// ── THE SWEEP TICK — the production caller (basket-one #/grace-and-pin) ─────────────────────────────
+// ── THE SWEEP'S WAKE — the production caller (basket-one #/grace-and-pin) ─────────────────────────────
 //
 // "A clock sweeps by the calendar; a grace sweeps by the realm's own pace." The tick reads THE REALM'S OWN
 // CLOCK — `realmPace` (@lararium/mesh) over the reading the `realm-clock` verb answers — and counts everything
@@ -462,12 +505,17 @@ export interface InstallCasSweepOptions {
   /** The standing pins beside the CAS (`readCasPins`) — read at each sweep, never cached. */
   readonly pins:       () => readonly PinCap[];
   /** The realm's own clock — the reading `realm-clock` answers (`realmMaintenanceFromBoard`), or null on a
-   *  hearth outside every realm. Read at each probe; `realmPace` turns it into rolls. */
+   *  hearth outside every realm. Read at each wake; `realmPace` turns it into rolls. */
   readonly realmClock: () => CabalRealmMaintenanceProvenance | null | Promise<CabalRealmMaintenanceProvenance | null>;
   /** This vessel's life — the callback supplies it at each sweep, so a `held=true` pin reads against the life
    *  that stands now. */
   readonly currentLife: () => string;
   readonly log:        (line: string) => void;
+  /**
+   * Subscribe to the document that carries the realm's clock: `wake` runs on each change of it. Returns the unsubscribe.
+   * The wake only asks for a fresh read; the roll it reads decides whether a sweep runs.
+   */
+  readonly onRealmChange: (wake: () => void) => () => void;
   /** Observes each tick's result (a witness hook; the verb's caller reads the result directly). */
   readonly onSweep?:   (r: CasSweepVerbResult) => void;
   /** A cell the tick fills with the realm's pace, so a SYNC reader (the stowage's idle clock) rides the same
@@ -478,19 +526,20 @@ export interface InstallCasSweepOptions {
 export interface CasSweepInstalled {
   /** Run one sweep now (the verb's own body). */
   readonly sweep: (dryRun: boolean) => Promise<CasSweepVerbResult>;
-  /** How often the tick re-reads the realm's clock. */
-  readonly probeMs: number;
+  /** The drain's rest: resolves once no realm change waits and no sweep runs (a witness awaits it). */
+  readonly settled: () => Promise<void>;
   readonly stop: () => void;
 }
 
 /**
- * Install the sweep: register the `cas-sweep` verb (`{ dryRun?: boolean }`) and start the tick. The tick
- * probes the realm's clock once a minute (a cheap board read) and sweeps once the clock has advanced a cadence
- * of rolls past the last sweep — so the daemon never walks the dir more often than the realm's own pace
- * warrants, and a still realm never triggers a walk. The interval is unref'd: it never holds the process open.
+ * Install the sweep: register the `cas-sweep` verb (`{ dryRun?: boolean }`) and subscribe to the realm's clock. Each change
+ * of the document that carries the realm's clock (`onRealmChange`) wakes one read of the pace (a cheap board read), and a
+ * sweep runs once the clock has advanced a cadence of rolls past the last sweep, so the daemon never walks the dir more
+ * often than the realm's own pace warrants and a still realm never triggers a walk. Reads and sweeps run one at a time: a
+ * change that lands while one runs owes exactly one more read. The subscription reads the current roll once as it stands.
  */
 /**
- * THE PACE CELL — the last realm pace the sweep tick read, held for sync readers. `read()` answers 0 before
+ * THE PACE CELL — the last realm pace the sweep's wake read, held for sync readers. `read()` answers 0 before
  * the first reading and while the vessel stands outside every realm: a stowage clocked on it ages nothing
  * until the realm rolls, which reads as the lamplighters' law (a realm nobody feeds never cools a bag), while
  * the hot-cap still bounds residency by LRU order. Never a wall clock.
@@ -498,20 +547,30 @@ export interface CasSweepInstalled {
 export interface RealmPaceCell {
   readonly read: () => number;
   readonly note: (pace: number | null) => void;
+  /** Hear each roll: the listener runs when a noted pace moves the cell. Returns the unsubscribe. */
+  readonly onRoll: (listener: (pace: number) => void) => () => void;
 }
 export function makeRealmPaceCell(): RealmPaceCell {
   let last = 0;
-  return { read: () => last, note: (pace) => { if (pace !== null) last = pace; } };
+  const listeners = new Set<(pace: number) => void>();
+  return {
+    read: () => last,
+    note: (pace) => {
+      if (pace === null || pace === last) return;
+      last = pace;
+      for (const l of listeners) l(pace);
+    },
+    onRoll: (listener) => { listeners.add(listener); return () => { listeners.delete(listener); }; },
+  };
 }
 
 export function installCasSweep(opts: InstallCasSweepOptions): CasSweepInstalled {
-  const probeMs = 60_000;
   const tiers = tiersByGraceDescending();
   const longest = tiers[0]!;
   /** cid → the roll this daemon first saw it unreferenced (the ledger; see the section comment). */
   const firstSeen = new Map<string, number>();
 
-  const sweep = async (dryRun: boolean): Promise<CasSweepVerbResult> => {
+  const sweepNow = async (dryRun: boolean): Promise<CasSweepVerbResult> => {
     const pace = realmPace(await opts.realmClock());
     opts.paceCell?.note(pace);
     const references = casReferences([...(await opts.references())]);
@@ -540,6 +599,14 @@ export function installCasSweep(opts: InstallCasSweepOptions): CasSweepInstalled
     opts.onSweep?.(out);
     return out;
   };
+  // NO TWO SWEEPS AT ONCE: the verb's sweep and a woken one queue on one chain, each reading references, pins and the
+  // current life afresh as its turn comes.
+  let chain: Promise<unknown> = Promise.resolve();
+  const sweep = (dryRun: boolean): Promise<CasSweepVerbResult> => {
+    const run = chain.then(() => sweepNow(dryRun));
+    chain = run.catch(() => {});
+    return run;
+  };
   // cas-protect — the daemon names the set its sweep guards (the seed's blobs and the stored island's), so a
   // reader reports the union the daemon holds instead of re-deriving a narrower one.
   opts.registry.register("cas-protect", async () => ({ verb: "cas-protect", protect: [...opts.protect].sort() }));
@@ -551,12 +618,12 @@ export function installCasSweep(opts: InstallCasSweepOptions): CasSweepInstalled
   const cadence = sweepCadenceRolls();
   let lastSweepRoll: number | null = null;
   let stopped = false;
-  let inFlight = false;
-  const probe = async (): Promise<void> => {
-    if (stopped || inFlight) return;
-    inFlight = true;
+  let owed = false;
+  let draining: Promise<void> | null = null;
+  const read = async (): Promise<void> => {
     try {
       const pace = realmPace(await opts.realmClock());
+      opts.paceCell?.note(pace);
       if (pace === null) return;                                   // no pace yet — the clock does not run
       if (lastSweepRoll !== null && pace - lastSweepRoll < cadence) return;
       lastSweepRoll = pace;
@@ -564,10 +631,19 @@ export function installCasSweep(opts: InstallCasSweepOptions): CasSweepInstalled
       if (r.swept.length > 0) opts.log(`[cas-sweep] roll ${pace}: swept ${r.swept.length} blob(s) past the grace · pinned ${r.pinned.length} · retained ${r.retained.length}`);
     } catch (err) {
       opts.log(`[cas-sweep] tick faulted: ${(err as Error)?.message ?? err}`);
-    } finally { inFlight = false; }
+    }
   };
-  // PACING: probes check the realm clock; its roll decides when a sweep runs.
-  const timer = setInterval(() => { void probe(); }, probeMs);
-  timer.unref?.();
-  return { sweep, probeMs, stop: () => { stopped = true; clearInterval(timer); } };
+  // ONE AT A TIME: a change wakes the drain; a change that lands while a read or sweep runs owes one more read after it.
+  const wake = (): void => {
+    if (stopped) return;
+    owed = true;
+    if (draining) return;
+    draining = (async () => {
+      while (owed && !stopped) { owed = false; await read(); }
+      draining = null;
+    })();
+  };
+  const unsubscribe = opts.onRealmChange(wake);
+  wake();
+  return { sweep, settled: async () => { while (draining) await draining; }, stop: () => { stopped = true; unsubscribe(); } };
 }

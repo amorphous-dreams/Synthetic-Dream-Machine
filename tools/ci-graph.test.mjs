@@ -9,6 +9,9 @@ import { evalExpr, evalValue, eventContext, graphNumbers, interpolate, liveFiles
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const CAP = 10;
+// The fleet and self-tests now occupy separate witness cells. The extra cell adds one job to the total;
+// the independent concurrent cap still holds both full runs inside the account's twenty slots.
+const WITNESS_SPLIT = 1;
 const GATES = 3;
 // The scope job reads whether a push changes canon alone before the cells start; it stands beside the Quick gates, ahead of
 // every cell, so it widens no concurrent set and adds one to the total.
@@ -35,12 +38,12 @@ jobs:
     needs: [a, gate]
 `;
 
-test("G0 CONTROL: the reader counts a planted graph's width and total (a, three b rows and the gate; c waits on both)", () => {
+test("G0 CONTROL: the reader counts a planted graph's width and total (a, three b vectors and the gate; c waits on both)", () => {
   const n = graphNumbers("x.yml", { "x.yml": planted });
   assert.equal(n.total, 6);
-  // a, b#1..3 stand free of each other: 4 wide. The gate waits on the b rows, so {a, gate} is 2; c waits on all.
+  // a, b#1..3 stand free of each other: 4 wide. The gate waits on the b vectors, so {a, gate} is 2; c waits on all.
   assert.equal(n.concurrent, 4);
-  assert.deepEqual(readJobs(planted).map((j) => [j.id, j.rows, j.needs]), [["a", 1, []], ["b", 3, []], ["gate", 1, ["b"]], ["c", 1, ["a", "gate"]]]);
+  assert.deepEqual(readJobs(planted).map((j) => [j.id, j.vectors, j.needs]), [["a", 1, []], ["b", 3, []], ["gate", 1, ["b"]], ["c", 1, ["a", "gate"]]]);
   assert.equal(widestConcurrent([]), 0);
 });
 
@@ -49,10 +52,10 @@ test("G0b CONTROL: a shape the reader does not know throws, never a quiet zero",
   assert.throws(() => graphNumbers("x.yml", { "x.yml": "jobs:\n  a:\n    strategy:\n      matrix: ${{ fromJSON(x) }}\n" }), /expression/);
 });
 
-test("G1 RED: a full CI run raises at most ten jobs that can run at once, and at most fourteen in all", () => {
+test("G1 RED: a full CI run raises at most ten jobs that can run at once, and at most fifteen in all", () => {
   const n = graphNumbers("ci.yml", liveFiles(ROOT));
   assert.ok(n.concurrent <= CAP, `ci.yml raises ${n.concurrent} concurrent jobs (cap ${CAP}): ${n.jobs.join(", ")}`);
-  assert.ok(n.total <= CAP + GATES + READS, `ci.yml raises ${n.total} jobs in all (cap ${CAP + GATES + READS}: ${CAP} cells, ${GATES} gates and the scope read)`);
+  assert.ok(n.total <= CAP + GATES + READS + WITNESS_SPLIT, `ci.yml raises ${n.total} jobs in all (cap ${CAP + GATES + READS + WITNESS_SPLIT}: ${CAP} cells, ${GATES} gates, the scope read and the witness split)`);
 });
 
 test("G2 RED: a lane push with an open pull request raises ONE CI run, and a fork's pull request still raises its own", () => {
@@ -91,11 +94,11 @@ test("G2c RED: the merge queue raises ONE full CI run per group, and held-out wa
   assert.ok(!triggers(heldOut).includes("merge_group"), "held-out rides the queue: its container cells would hold every group past the CI verdict");
 });
 
-test("G3a CONTROL: held-out holds its cells to the cap already (the row retires: it read green at the cut)", () => {
+test("G3a CONTROL: held-out holds its cells to the cap already (the vector retires: it read green at the cut)", () => {
   const text = readFileSync(join(ROOT, ".github/workflows/held-out.yml"), "utf8");
   const parallel = Number(/^ {6}max-parallel:\s*(\d+)\s*$/m.exec(text)?.[1]);
   assert.ok(Number.isInteger(parallel) && parallel <= CAP, `held-out cells run ${parallel} at once (cap ${CAP})`);
-  assert.equal(runsPerLanePush(text), 1);
+  assert.equal(runsPerLanePush(text), 0, "held-out runs by hand alone: no push raises it");
 });
 
 test("G3 RED: a span push, CI beside held-out, stays inside the account's twenty running jobs", () => {
@@ -119,12 +122,13 @@ test("G4 RED: the quick job keeps every folded gate as a named step that runs wh
     "noosphere-boot.mem stands where the hooks load it", "generate-parity — the committed parser.c stays the truth",
     "fold + golden manifest gates (py host)", "wasm rebuilds byte-identical to the committed file", "fold + parity gates (ts host)",
     "meme-routes contact against the pristine engine",
-    "The log names the engine it met", "Run the hosted witness cell contract-witness",
+    "The log names the engine it met",
   ]) {
     assert.ok(named.has(want), `the quick job lost the step "${want}"`);
     assert.match(named.get(want), /^        if: \$\{\{ !cancelled\(\)/m, `"${want}" stops behind a red step: one red gate would hide the rest`);
   }
-  assert.match(block, /name: witness-cell-contract-witness$/m, "the hosted cell uploads no log under its own name");
+  // The contract witness left the quick job (collapse K6): it rides held-out.yml's by-hand run.
+  assert.doesNotMatch(block, /contract-witness/, "the quick job still runs the contract witness on every push");
 });
 
 test("G5 CONTROL: a merge_group-only job joins the merge_group run's graph and no push run's", () => {
@@ -267,7 +271,7 @@ test("D6b CONTROL: a job reads the outputs of its direct needs alone, as Actions
   assert.deepEqual(plan.map((j) => `${j.key}:${j.state}`), ["s:run", "a:run", "b:skipped"], "b names no needs on s, so it cannot read s's outputs");
 });
 
-// ── LANE FAIL-FAST (research lar:///ha.ka.ba/kahua/memory/research/ci-throughput, cure 1) ─────────────────────────────
+// ── LANE FAIL-FAST ─────────────────────────────
 // A lane run whose Quick gates read red at minute ~9 spent ~200 more runner-minutes on cells that cannot change the answer.
 // On a lane ref the heavy jobs (test cells, witness cells, e2e shards) wait on Quick and stop when it reads red; develop, main
 // and merge_group run every job whatever Quick answered, so each merged head keeps a full run. A skipped heavy job must read
@@ -306,11 +310,12 @@ test("F3 RED: the gates read a skipped heavy job as red, never green by absence"
   for (const id of ["test-cells", "witness-cells", "e2e"]) assert.match(block(id), /^ {4}needs: \[scope, quick\]$/m, `${id} never waits on quick`);
 });
 
-test("F4 RED: held-out reads the newest develop/main head alone (a newer push cancels the older run) and runs nightly", () => {
+test("F4 RED: held-out runs by hand alone (no push, no clock), reads the newest head of its ref, and carries the contract witness", () => {
   const text = readFileSync(join(ROOT, ".github/workflows/held-out.yml"), "utf8").replace(/^\s*#.*$/gm, "");
   assert.match(text, /^ {2}cancel-in-progress: true$/m, "held-out lets an older head's run finish beside the newest");
-  assert.match(text, /cron: "\d+ \d+ \* \* \*"/, "held-out carries no nightly schedule");
-  assert.ok(triggers(text).includes("workflow_dispatch"));
+  assert.deepEqual(triggers(text), ["workflow_dispatch"], "held-out fires on something besides a person's dispatch");
+  assert.doesNotMatch(text, /cron:/, "a clock still decides when held-out reads");
+  assert.match(text, /^ {12}contract-witness\)\n {14}run_logged \d+m bash tools\/witness-all\.sh --only contract-witness$/m, "held-out runs no contract-witness cell");
 });
 
 // GitHub keeps ONE pending run per concurrency group, and a newer arrival cancels the older PENDING run whatever

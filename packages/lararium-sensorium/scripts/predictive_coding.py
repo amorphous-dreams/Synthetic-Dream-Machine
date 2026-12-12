@@ -122,7 +122,7 @@ def ewma_predict(x: np.ndarray, alpha: float = 0.3) -> np.ndarray:
 def signed_innovation(signal, alpha: float = 0.3) -> list[list[float]]:
     """The WHITENING reduction — the py twin of mesh/signed-innovation.ts `signedInnovation`.
 
-    Reduce a continuous vector series (rows = time, cols = dims) to its per-dimension SIGNED
+    Reduce a continuous vector series (records = time, cols = dims) to its per-dimension SIGNED
     one-step innovation `ε = actual − predicted`, the EWMA forecast subtracted column-wise. The
     same residual {@link plane_pc} computes as `err = obs − pred` — here KEPT signed and exposed
     as whitened output, never squared into surprise. The first frame carries no history, so its
@@ -368,7 +368,7 @@ def free_energy(planes: dict, model: str = "ewma", alpha: float = 0.3,
 def _load_signal(path: str) -> np.ndarray:
     """Load an N×P signal matrix from an NDJSON file/stdin (bare number · list · {"vector"} ·
     {"value"} per line) — the same intake as bands._load_signal."""
-    rows = []
+    records = []
     src = sys.stdin if path == "-" else open(path)
     try:
         for line in src:
@@ -377,18 +377,18 @@ def _load_signal(path: str) -> np.ndarray:
                 continue
             v = json.loads(line)
             if isinstance(v, (int, float)):
-                rows.append([float(v)])
+                records.append([float(v)])
             elif isinstance(v, list):
-                rows.append([float(x) for x in v])
+                records.append([float(x) for x in v])
             elif isinstance(v, dict):
                 if "vector" in v:
-                    rows.append([float(x) for x in v["vector"]])
+                    records.append([float(x) for x in v["vector"]])
                 elif "value" in v:
-                    rows.append([float(v["value"])])
+                    records.append([float(v["value"])])
     finally:
         if src is not sys.stdin:
             src.close()
-    return np.asarray(rows, dtype=float) if rows else np.zeros((0, 0))
+    return np.asarray(records, dtype=float) if records else np.zeros((0, 0))
 
 
 def cmd_pc(args) -> None:

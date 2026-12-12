@@ -1,5 +1,5 @@
 /**
- * WIKIS ARE HELD, THE RITE KEEPS (lar:///ha.ka.ba/kahua/memory/work/hold-not-keep).
+ * WIKIS ARE HELD, THE RITE KEEPS.
  *
  * Operator ruling 2026-12-04 (`hold|held` wela or anu): the cooling-exempt sense of a wiki takes the word HOLD, and `keep` returns
  * to the keep rite alone (`carriage.house.keeps`, `realm.seal.keeps`, the keep lei). This law reads every tracked file and names
@@ -32,13 +32,13 @@ const OLD_SPELLINGS: ReadonlyArray<readonly [RegExp, string]> = [
   [/KEEP_LIST|keepList|KeepList|keep-list/, "hold list names"],
 ];
 
-/** The lines of `text` that spell an old wiki-keep word: one `line: spelling -> word` row each. */
+/** The lines of `text` that spell an old wiki-keep word: one `line: spelling -> word` entry each. */
 export function oldSpellingsIn(text: string): string[] {
-  const rows: string[] = [];
+  const entries: string[] = [];
   text.split("\n").forEach((line, i) => {
-    for (const [pattern, word] of OLD_SPELLINGS) if (pattern.test(line)) rows.push(`${i + 1}: ${pattern.source} -> ${word}`);
+    for (const [pattern, word] of OLD_SPELLINGS) if (pattern.test(line)) entries.push(`${i + 1}: ${pattern.source} -> ${word}`);
   });
-  return rows;
+  return entries;
 }
 
 function trackedFiles(): string[] {
@@ -52,7 +52,7 @@ describe("the wiki-keep sense stands renamed to hold", () => {
     for (const file of trackedFiles()) {
       let text: string;
       try { text = readFileSync(join(REPO, file), "utf8"); } catch { continue; }
-      for (const row of oldSpellingsIn(text)) found.push(`${relative(REPO, join(REPO, file))}:${row}`);
+      for (const entry of oldSpellingsIn(text)) found.push(`${relative(REPO, join(REPO, file))}:${entry}`);
     }
     expect(found, "wikis are held and the rite keeps; rename each line to its hold word").toEqual([]);
   }, 60_000); // the sweep reads every tracked file: a loaded disk takes past the 5 s default

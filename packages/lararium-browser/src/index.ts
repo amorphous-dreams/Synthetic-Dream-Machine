@@ -21,7 +21,9 @@ export type { VesselHouse, VesselSession, VesselFloorState, VesselLockReport, Ve
 export {
   FaceCustodyRefused, checkFaceName, readFaceCustody, readFaceCustodyPasskeys, bindFirstFaceSlot, unlockFaceCustody, lockFaceCustody,
   writeFaceRecord, readFaceRecord, clearFaceCustody, faceCustodyHeld, faceCustodyKeysHeld, standUnnamedFace, heldUnnamedFace,
+  readFaceIndexEntries, faceGroupDigest,
 } from "./browser-face-custody.js";
+export { readBrowserWornRecord, writeBrowserWornRecord, BROWSER_WORN_HOME_DB, type BrowserWornRecord } from "./browser-worn-home.js";
 export type { FaceCustodyStatus, FaceCustodyUnlock, FaceCustodyClear, FaceCustodyRefusalReading } from "./browser-face-custody.js";
 export { mintEmber, answerEmberAsk, emberAskBytes, EmberRefused } from "./browser-ember.js";
 export type { EmberExchange, EmberAsk } from "./browser-ember.js";
@@ -95,7 +97,7 @@ export { openBrowserSecretHome } from "./browser-secret-home.js";
 // THE CARRIED SEAT: the second round of two files that seats a joined leaf with no road.
 export { browserSeatRequest, browserSeatGrant, browserSeatGrantLand, browserJoinedFaces } from "./browser-fleet-seat.js";
 export {
-  browserFleetJoinOffer, browserFleetJoinAnswer, browserSeatDevice, browserRootFaces, browserFleetRootDoor, browserStandingFaceScopes, BrowserFleetRootRefused, issuedRow,
+  browserFleetJoinOffer, browserFleetJoinAnswer, browserSeatDevice, browserRootFaces, browserFleetRootDoor, browserStandingFaceScopes, BrowserFleetRootRefused, issuedRecord,
   type BrowserRootFace, type BrowserSeatFace, type BrowserSeatInput,
 } from "./browser-fleet-root.js";
 
@@ -110,3 +112,7 @@ export { BROWSER_IDENTITY_CONTINUITY_DB, readBrowserIdentityContinuity } from ".
 export type { BrowserIdentityContinuity } from "./browser-vessel-identity.js";
 // THE FACE LABEL in this browser's origin-private file system (`face-labels/<F>.json`), the node's record by the shared seam.
 export { writeBrowserFaceLabel, readBrowserFaceLabel, opfsFaceLabelShelf, browserOpfsRoot, BROWSER_LABEL_NO_OPFS, type OpfsDirectoryLike } from "./browser-face-labels.js";
+export { dialBrowserKeeper, mintVesselLife, type BrowserKeeperClient, type KeeperActPort } from "./browser-keeper-client.js";
+export { FLOOR_ACCEPT_ACT, VAULT_REKEY_ACT, isKeeperRoute, keeperSeatOf, type HandPass, type KeeperRoute, type KeeperSeat } from "./keeper-seat.js";
+export type { WardRoute } from "./ward-core.js";
+export { rekeyBrowserCustody, rekeyTreeOf, BrowserRekeyRefused, type TreeRekey, type RekeyTree } from "./browser-custody-rekey.js";

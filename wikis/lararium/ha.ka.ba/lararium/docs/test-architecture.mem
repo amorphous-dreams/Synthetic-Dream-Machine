@@ -129,7 +129,7 @@ keyhive 0.8%. Mesh and tw5 together hold 48% of the tests and 8% of the seconds.
 | E2E shard tests 1/4 | 11 files | 1,223 to 1,424 |
 | E2E shard tests 2/4 | 12 files, holds `vessel-reboot` | 1,448 to 2,136 |
 | E2E shard tests 3/4 | 12 files, plus the node e2e companion set (245 s) | 1,171 to 1,594 |
-| E2E shard tests 4/4 | 12 files, plus dogfood surface controls (308 s) | 1,323 to 1,723 |
+| E2E shard tests 4/4 | 12 files, plus catfood surface controls (308 s) | 1,323 to 1,723 |
 | Test, Witnesses, Merge shard reports | gates over artifacts | 10 to 49 each |
 
 Critical path: E2E shard 2/4 or `web-tw5`, whichever runs longer that day (both reach 34 to 36 min).
@@ -290,7 +290,7 @@ The sibling seer measures the estate in full; these numbers only ground the desi
 | Witness cells | contract 373 s · the rest ~460 s · self-tests 258 s | [measured] comment in `tools/ci-cells.mjs` |
 | Passphrase derivation | scrypt N=2^17, r=8: ~0.3 s native, 128 MiB working set, per derivation | [measured] `packages/lararium-mesh/src/keyslot.ts:53-55` |
 | Scratch directories | 1,101 `mkdtempSync` sites in package tests | [measured] grep |
-| Clock sites | 901 `TEST-WAIT REVIEW`, 1,188 `HARNESS REVIEW`, 73 `LIVENESS`, 28 `PACING` | [measured] `node tools/clock-census.mjs` |
+| Clock sites | 901 `TEST-WAIT REVIEW`, 1,188 `HARNESS REVIEW`, 73 `LIVENESS`, 28 `PACING` | [measured] grep |
 | Property tests | fast-check in `lares-cli` (6 files) and `tw5` (1 file); none in node, mesh, keyhive, browser, web | [measured] grep |
 | Mutation | 14 named mutants over `lares-cli` laws only | [measured] `packages/lares-cli/tests/laws/mutants.json`, `tools/law-mutants.mjs` |
 | Isolation | every config states `isolate: true`; the root runs `pnpm -r --workspace-concurrency=1 test` | [measured] vitest configs, root `package.json` |
@@ -303,10 +303,10 @@ The sibling seer measures the estate in full; these numbers only ground the desi
 - `packages/lararium-node/vitest.config.ts`: the `heavy` (serial) and `main` (4 workers) projects, with `THRASHERS` naming the three heavy classes and `heavy-roster-is-complete.test.ts` holding the roster.
 - `packages/lararium-node/tests/support/kept-house.ts`: stands a house once per file and copies it per case.
 - `tools/law-mutants.mjs`: applies each named mutant, runs the naming law files, restores the source, reads `SURVIVED` or `STALE` as red.
-- `tools/clock-census.mjs` with `tools/evergreen-boundary.mjs`: the clockless inventory.
+- `tools/evergreen-boundary.mjs`: the clockless inventory (its clock rule).
 - `tools/vitest-scratch-house.mjs`, `tools/vitest-dist-guard.mjs`, `tools/tree-clean-witness.sh`.
 
-**Where the wall time goes, by mechanism** (the first two rows rest on measurement; the rest need the sibling's numbers before any lane sizes against them):
+**Where the wall time goes, by mechanism** (the first two entries rest on measurement; the rest need the sibling's numbers before any lane sizes against them):
 
 1. *Founding per case.* A founding runs several scrypt derivations; `kept-house.ts` exists because per-case founding ran past a 10 s hook under load. The node top-10 list reads as custody, bundle, contract and cosign suites [measured].
 2. *A daemon boot per e2e file.* `tests/TEST-ARCHITECTURE.md` gives ~20 s per staged boot, the e2e config ~30 s with genesis; 48 e2e files each start from genesis [measured for the figures, estimate for the product: 16-24 minutes of the 51 summed].
@@ -443,18 +443,18 @@ The import graph misses real edges here. Each gets declared, not guessed, in one
 | python holder sources | `mempalace/**`, sensorium → holder contract suites |
 | workflow and tool files | `tools/x.mjs` → `tools/x.test.mjs` (by name) |
 
-Rule: a changed path matching no ring and no table row selects its whole package. A changed `vitest.config.ts`, lockfile or `tools/vitest-*.mjs` selects everything.
+Rule: a changed path matching no ring and no table entry selects its whole package. A changed `vitest.config.ts`, lockfile or `tools/vitest-*.mjs` selects everything.
 
-**The audit.** Selection saves time by betting; the bet gets scored. Nightly, for every red in the full run, the audit computes whether the selector would have picked that test for the change that introduced it, and publishes the miss rate. Meta's predictive selection reported catching over 95% of individual test failures and over 99.9% of faulty changes ([Machalica et al., *Predictive Test Selection*](https://arxiv.org/abs/1810.05286)) [search summary]; this house's rule-based selector should beat that or widen its table. Each miss becomes a new row in the impact map. The merge queue runs everything regardless, so a miss costs a late red, never a landed fault.
+**The audit.** Selection saves time by betting; the bet gets scored. Nightly, for every red in the full run, the audit computes whether the selector would have picked that test for the change that introduced it, and publishes the miss rate. Meta's predictive selection reported catching over 95% of individual test failures and over 99.9% of faulty changes ([Machalica et al., *Predictive Test Selection*](https://arxiv.org/abs/1810.05286)) [search summary]; this house's rule-based selector should beat that or widen its table. Each miss becomes a new entry in the impact map. The merge queue runs everything regardless, so a miss costs a late red, never a landed fault.
 
 ### 3.6 Deterministic time: the clockless law reaches the tests
 
 The repo's own instrument law already says it: "A fixed sleep is not a wait." Evidence from outside: async-wait leads the root causes of flaky tests in the classic study, and waiting on the condition fixes most of them ([Luo et al., FSE 2014](https://mir.cs.illinois.edu/marinov/publications/LuoETAL14FlakyTestsAnalysis.pdf)) [search summary: 54% of async-wait fixes use a `waitFor`].
 
 - **Law and contract layers take a virtual clock.** `vi.useFakeTimers` with explicit advances; `vi.waitFor` and `expect.poll` advance fake time themselves ([vitest timers](https://vitest.dev/guide/mocking/timers)) [fetched]. Where the product takes a clock port, the suite hands it one; no test at these layers reads wall time.
-- **Composition and journey layers end waits on events.** A receipt file, a `phase → live` line, a settle word, a freed port. `tools/wait-receipt.mjs` and `tests/harness/settle-word.ts` already model this.
+- **Composition and journey layers end waits on events.** A receipt file, a `phase → live` line, a settle word, a freed port. `tests/harness/settle-word.ts` already models this.
 - **A timeout bounds liveness; it never decides.** Set mesh, tw5 and cli test timeouts to the 30 s node already holds. A 5 s default measures the box. Since events end the waits, a generous bound costs nothing on green.
-- **The ratchet.** `tools/clock-census.mjs` already classifies each site. Add `tools/clock-census-baseline.json`: per-package ceilings for `TEST-WAIT REVIEW` (901 today) and `HARNESS REVIEW` (1,188). A ceiling only lowers. A new sleep reads red at the Quick gates.
+- **The ratchet.** The clock rule of `tools/evergreen-boundary.mjs` classifies each site. Add `tools/clock-census-baseline.json`: per-package ceilings for `TEST-WAIT REVIEW` (901 today) and `HARNESS REVIEW` (1,188). A ceiling only lowers. A new sleep reads red at the Quick gates.
 
 ### 3.7 Isolation as a per-project property
 
@@ -554,7 +554,7 @@ V8 coverage per package as a second ratchet: per-file line and branch coverage o
 
 Journeys and witnesses reach code through a spawned binary. Their proof takes another form:
 
-- **A journey register**: one table row per e2e file naming the doors it crosses (CLI verbs, refusal names, journal words). `tests/harness/scenario-action-graph.ts` already models scenario actions. A journey cut must show each of its doors still crossed by a surviving journey, or covered by a contract suite against the real engine.
+- **A journey register**: one table entry per e2e file naming the doors it crosses (CLI verbs, refusal names, journal words). `tests/harness/scenario-action-graph.ts` already models scenario actions. A journey cut must show each of its doors still crossed by a surviving journey, or covered by a contract suite against the real engine.
 - **Spawn coverage as a lead**: `NODE_V8_COVERAGE` collects coverage from child processes [recalled, Node docs]; a nightly run can show which `dist` paths only journeys reach. Those paths mark where a journey must stay.
 - **Named mutants at the door**: for a custody or security door, a `mutants.json` entry whose `tests` name the journey itself. `tools/law-mutants.mjs` runs any named file, so the mechanism already fits; such entries need a build per mutant, so they stay few and run nightly.
 
@@ -610,7 +610,7 @@ Sequencing rules:
 | A shared fixture house leaks state between cases | order-dependent reds | copy per case, never share; the nightly shuffled run with a printed seed |
 | A stale fixture house answers | green against an old founding | fixture key = build stamp digest + recipe hash; the house lives in scratch, never in the tree |
 | `isolate: false` exposes a module-global registry | cross-file bleed in `pure` | admission by import-graph checker; shuffled nightly |
-| Selection misses a dependency | a red arrives at the merge queue instead of the lane | the queue runs everything; the nightly audit turns each miss into an impact-map row |
+| Selection misses a dependency | a red arrives at the merge queue instead of the lane | the queue runs everything; the nightly audit turns each miss into an impact-map entry |
 | A law replaces instances but its generator never reaches the hard case | kill-set containment fails (caught), or holds while an untested region stays unreached (missed) | old defect-catching instances kept as named examples; generator-reach assertions; nightly fresh seeds |
 | Equivalent mutants and timeouts inflate or blur the score | a floor that means little | timeouts recorded apart; accepted survivors named in receipts; containment, not score, decides a cut |
 | The mutation tool mutates the tracked tree | a write the tree-clean witness reads red; a crashed run leaves a mutant | Stryker works in a sandbox copy by default [recalled]; the home-grown runner already restores on interrupt; mutation never runs in the main checkout during a lane, only in CI or a worktree |
@@ -663,12 +663,12 @@ Recalled, not re-opened (verify before quoting onward):
 
 Not reached: `lar:///ha.ka.ba/kahua/memory/research/test-estate-astra`. `lares get title=<uri> aperture=arc` refused with `vessel-locked`, and no copy stands in the tracked tree. This design may repeat or contradict that research; reconcile the two before a lane starts.
 
-Repo files read: `.github/workflows/ci.yml`, `e2e-shards.yml`, `held-out.yml` (headers); `tools/ci-cells.mjs`, `tools/e2e-shard-weights.json`, `tools/law-mutants.mjs`, `tools/law-mutants-witness.sh`, `tools/clock-census.mjs`, `tools/typecheck-tests-baseline.json`; `tests/TEST-ARCHITECTURE.md`, `tests/vitest.config.ts`; the vitest configs of node, cli, mesh, tw5; `packages/lararium-node/tests/support/kept-house.ts`, `scratch-custody-setup.ts`; `packages/lararium-mesh/src/keyslot.ts` (lines 53-64); `packages/lares-cli/tests/laws/mutants.json`.
+Repo files read: `.github/workflows/ci.yml`, `e2e-shards.yml`, `held-out.yml` (headers); `tools/ci-cells.mjs`, `tools/e2e-shard-weights.json`, `tools/law-mutants.mjs`, `tools/law-mutants-witness.sh`, `tools/evergreen-boundary.mjs`, `tools/typecheck-tests-baseline.json`; `tests/TEST-ARCHITECTURE.md`, `tests/vitest.config.ts`; the vitest configs of node, cli, mesh, tw5; `packages/lararium-node/tests/support/kept-house.ts`, `scratch-custody-setup.ts`; `packages/lararium-mesh/src/keyslot.ts` (lines 53-64); `packages/lares-cli/tests/laws/mutants.json`.
 
 ````
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;5ezxlMNFrACE6T9OIxHA6QZX6q2HBd1nx553_HRb7ew`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;iwpv7XA-EjTYenTNXY95CX4KuM7ZPHirAagEPJAyZEE`>>
 
 <<^ code=`&#x0004;` to=`?`>>

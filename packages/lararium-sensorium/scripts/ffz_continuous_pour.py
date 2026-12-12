@@ -342,7 +342,7 @@ def eligible_zonings(scale_ticks: int, n_ticks: int,
 def zoning_bands(x: np.ndarray, decim: int, *, levels: int = LEVELS_PER_ZONING) -> list:
     """Decouple the stream at ONE zoning: block-mean to the rung's grain, then dyadic detail
     bands at scales decim·2^j for j = 2..levels (j < 2 would hold < SAMPLES_PER_CYCLE samples
-    per cycle — a band aliasing its own stage grain). Rows fine→coarse:
+    per cycle — a band aliasing its own stage grain). Entries fine→coarse:
     {"band", "zoning", "level", "scale_ticks", "sample_stride", "series", "variance"}."""
     x = np.asarray(x, dtype=float).ravel()
     n = x.size
@@ -444,33 +444,33 @@ def null_profile(x: np.ndarray, bands: list, *, n_surrogates: int, seed: int) ->
     an alias, being perfectly reproducible, survives any noise-null by construction. Alias duty
     sits with the ZONING GATE, which varies the grain this null holds fixed.
 
-    Returns per-band rows {"band", "variance", "variance_std", "n_surrogates", "locked_frac"}
+    Returns per-band entries {"band", "variance", "variance_std", "n_surrogates", "locked_frac"}
     (null means) aligned with `bands`."""
     x = np.asarray(x, dtype=float).ravel()
     out = []
     stage_of: dict = {}
-    for row in bands:
-        d = int(row["zoning"])
+    for entry in bands:
+        d = int(entry["zoning"])
         if d not in stage_of:
             stage_of[d] = block_mean_decimate(x, d)
         src = stage_of[d]
-        block = max(1, (1 << row["level"]) // 2)
+        block = max(1, (1 << entry["level"]) // 2)
         # A short stage series' variance wobbles, and its null costs little — so the null
         # DEEPENS where it runs noisy. A cost rule, never a finding rule.
         n_surr = max(1, n_surrogates) if src.size >= 4096 else max(16, n_surrogates)
         variances: list = []
         lockfracs: list = []
         for s in range(n_surr):
-            rng = np.random.default_rng(seed + 7919 * s + 101 * row["level"] + 4993 * d)
-            details = _mra_details(block_shuffle(src, block, rng), row["level"])
-            if len(details) < row["level"]:
+            rng = np.random.default_rng(seed + 7919 * s + 101 * entry["level"] + 4993 * d)
+            details = _mra_details(block_shuffle(src, block, rng), entry["level"])
+            if len(details) < entry["level"]:
                 continue
-            dser = details[row["level"] - 1]
+            dser = details[entry["level"] - 1]
             variances.append(float(np.var(dser)))
             if s == 0:
                 # The lock reads as a REPORTED gauge, never a gate — one null carries it.
-                lockfracs.append(band_lock(dser, row["level"])["locked_frac"])
-        out.append({"band": row["band"],
+                lockfracs.append(band_lock(dser, entry["level"])["locked_frac"])
+        out.append({"band": entry["band"],
                     "variance": float(np.mean(variances)) if variances else 0.0,
                     "variance_std": float(np.std(variances)) if variances else 0.0,
                     "n_surrogates": len(variances),
@@ -491,24 +491,24 @@ def peak_read(bands: list, locks: list, surr: list) -> list:
     zoning gate rules on it."""
     surr_of = {r["band"]: r for r in surr}
     excess = []
-    for row in bands:
-        sv = surr_of.get(row["band"], {}).get("variance", 0.0)
-        excess.append(row["variance"] / max(sv, _EPS) if row["variance"] > _EPS else 0.0)
+    for entry in bands:
+        sv = surr_of.get(entry["band"], {}).get("variance", 0.0)
+        excess.append(entry["variance"] / max(sv, _EPS) if entry["variance"] > _EPS else 0.0)
     out = []
-    for i, row in enumerate(bands):
+    for i, entry in enumerate(bands):
         lk = locks[i]
-        s = surr_of.get(row["band"], {})
+        s = surr_of.get(entry["band"], {})
         margin = lk["locked_frac"] - s.get("locked_frac", 0.0)
         left = excess[i - 1] if i > 0 else -np.inf
         right = excess[i + 1] if i + 1 < len(excess) else -np.inf
         local_max = excess[i] >= left and excess[i] >= right
-        over_spread = row["variance"] >= (s.get("variance", 0.0)
+        over_spread = entry["variance"] >= (s.get("variance", 0.0)
                                           + 3.0 * s.get("variance_std", 0.0))
         peaked = bool(excess[i] >= PEAK_ENERGY_EXCESS and local_max and over_spread)
         out.append({
-            "band": row["band"], "scale_ticks": row["scale_ticks"],
-            "zoning": row["zoning"],
-            "variance": row["variance"],
+            "band": entry["band"], "scale_ticks": entry["scale_ticks"],
+            "zoning": entry["zoning"],
+            "variance": entry["variance"],
             "surrogate_variance": s.get("variance", 0.0),
             "energy_excess": round(excess[i], 4),
             "locked_frac": lk["locked_frac"],
@@ -525,17 +525,17 @@ def peak_read(bands: list, locks: list, surr: list) -> list:
 
 def zoning_read(x: np.ndarray, *, ladder: "tuple[int, ...]" = ZONING_LADDER,
                 n_surrogates: int = 3, seed: int = 4241) -> dict:
-    """Pour ONE signal at every rung of the zoning ladder. Returns {decim: {"bands": rows,
-    "verdicts": rows, "locks": rows}} — the raw material the gate rules on."""
+    """Pour ONE signal at every rung of the zoning ladder. Returns {decim: {"bands": entries,
+    "verdicts": entries, "locks": entries}} — the raw material the gate rules on."""
     x = np.asarray(x, dtype=float).ravel()
     out = {}
     for d in ladder:
         bands = zoning_bands(x, d)
         if not bands:
             continue
-        locks = [band_lock(row["series"], row["level"]) for row in bands]
-        for row, lk in zip(bands, locks):
-            lk["beat_ticks"] = int(lk["beat"] * row["sample_stride"]
+        locks = [band_lock(entry["series"], entry["level"]) for entry in bands]
+        for entry, lk in zip(bands, locks):
+            lk["beat_ticks"] = int(lk["beat"] * entry["sample_stride"]
                                    * lk.get("within_stride", 1))
         surr = null_profile(x, bands, n_surrogates=n_surrogates, seed=seed)
         out[d] = {"bands": bands, "locks": locks,
@@ -571,7 +571,7 @@ def zoning_gate(reads: dict, n_ticks: int,
       UNTESTABLE — too few eligible rungs to re-zone at all (the ladder floor, scale 4, admits
                    only D = 1). The gate declines to certify rather than passing it through.
 
-    Returns one row per raised scale, level-blind, sorted by scale."""
+    Returns one entry per raised scale, level-blind, sorted by scale."""
     raised_at: dict = {}
     excess_at: dict = {}
     localmax_at: dict = {}
@@ -611,34 +611,34 @@ def zoning_gate(reads: dict, n_ticks: int,
     return out
 
 
-def reference_row(reads: dict, scale: int, elig: list) -> "tuple[dict, dict, dict] | None":
+def reference_entry(reads: dict, scale: int, elig: list) -> "tuple[dict, dict, dict] | None":
     """The band a REPRODUCED scale reports from: the FINEST eligible rung (most stage samples
     → the sharpest crest localization). Returns (band, lock, verdict)."""
     for d in sorted(elig):
         r = reads.get(d)
         if not r:
             continue
-        for row, lk, v in zip(r["bands"], r["locks"], r["verdicts"]):
-            if row["scale_ticks"] == scale:
-                return row, lk, v
+        for entry, lk, v in zip(r["bands"], r["locks"], r["verdicts"]):
+            if entry["scale_ticks"] == scale:
+                return entry, lk, v
     return None
 
 
 # ── the emergence read — boundaries, spans, nameless scale-entities ───────────────────────
 
 
-def band_boundaries(row: dict) -> list:
+def band_boundaries(entry: dict) -> list:
     """Boundary candidates for one band: the CREST events — local maxima of the band series
     standing above the band RMS — reported in original tick units (block centers for a
     decimated stage). A pulse-train structure crests at its events; the crest sequence carries
     the band's own segmentation."""
-    d = np.asarray(row["series"], dtype=float)
+    d = np.asarray(entry["series"], dtype=float)
     if d.size < 3:
         return []
     rms = float(np.sqrt(np.mean(d * d)))
     if rms < _EPS:
         return []
-    stride = int(row["sample_stride"])
+    stride = int(entry["sample_stride"])
     half = stride // 2
     out = []
     for i in range(1, d.size - 1):
@@ -657,14 +657,14 @@ def _span_features(classes: np.ndarray, t0: int, t1: int) -> np.ndarray:
     return h / h.sum()
 
 
-def scale_entities(row: dict, boundaries: list, classes: np.ndarray, n_ticks: int) -> dict:
+def scale_entities(entry: dict, boundaries: list, classes: np.ndarray, n_ticks: int) -> dict:
     """The candidate scale-entities for one REPRODUCED scale: the spans between consecutive
     boundaries, each an OPEN nameless record — {"span": [t0, t1], "has": {band · scale ·
     energy · recurs}} — never pre-labeled. Emission caps at MAX_SPANS_EMITTED (top spans by
     energy); recurrence links ride cosine similarity over raw char-class histograms, each span
     linking to its most similar PRIOR emitted span at or above LINK_SIM_FLOOR."""
-    d = np.asarray(row["series"], dtype=float)
-    stride = int(row["sample_stride"])
+    d = np.asarray(entry["series"], dtype=float)
+    stride = int(entry["sample_stride"])
     edges = [0] + [b for b in boundaries if 0 < b < n_ticks] + [n_ticks]
     spans = []
     for a, b in zip(edges[:-1], edges[1:]):
@@ -692,8 +692,8 @@ def scale_entities(row: dict, boundaries: list, classes: np.ndarray, n_ticks: in
         records.append({
             "span": [int(a), int(b)],
             "has": {
-                "band": row["band"],
-                "scale_ticks": row["scale_ticks"],
+                "band": entry["band"],
+                "scale_ticks": entry["scale_ticks"],
                 "energy": round(energy, 8),
                 "recurs": recurs,
             },
@@ -748,34 +748,34 @@ def probe_signal(name: str, x: np.ndarray, classes: np.ndarray, annotations: dic
                 "untestable": []}
     reads = zoning_read(x, ladder=ladder, n_surrogates=n_surrogates, seed=seed)
     gate = zoning_gate(reads, n, ladder)
-    reproduced_rows = []
+    reproduced_entries = []
     for g in gate:
         if not g["reproduced"]:
             continue
-        ref = reference_row(reads, g["scale_ticks"], g["eligible_zonings"])
+        ref = reference_entry(reads, g["scale_ticks"], g["eligible_zonings"])
         if ref is None:
             continue
-        row, lk, _v = ref
-        bounds = band_boundaries(row)
-        tol = max(2, row["scale_ticks"] // 4)
+        entry, lk, _v = ref
+        bounds = band_boundaries(entry)
+        tol = max(2, entry["scale_ticks"] // 4)
         witness = {grain: boundary_alignment(bounds, marks, tol)
                    for grain, marks in annotations.items()}
-        reproduced_rows.append({
+        reproduced_entries.append({
             "band": g["band"], "scale_ticks": g["scale_ticks"],
-            "reference_zoning": row["zoning"],
+            "reference_zoning": entry["zoning"],
             "n_boundaries": len(bounds),
             "lock": {k: lk[k] for k in ("locked_frac", "final_state", "beat", "beat_ticks",
                                         "lock_quality", "samples", "within_stride") if k in lk},
             "witness": witness,
-            "entities": scale_entities(row, bounds, classes, n),
+            "entities": scale_entities(entry, bounds, classes, n),
         })
     return {
         "signal": name,
         "n_ticks": n,
         "zonings": sorted(reads),
         "gate": gate,
-        "n_reproduced": len(reproduced_rows),
-        "reproduced": reproduced_rows,
+        "n_reproduced": len(reproduced_entries),
+        "reproduced": reproduced_entries,
         "refused": [g["band"] for g in gate if g["verdict"] == "MOVED"],
         "untestable": [g["band"] for g in gate if g["verdict"] == "UNTESTABLE"],
     }
@@ -862,7 +862,7 @@ def split_read(real: dict, placebo: dict) -> dict:
                                    or "placebo profile absent"})
             continue
         p_of = _gate_of(ps)
-        rows = []
+        entries = []
         for band, rg in _gate_of(rs).items():
             pg = p_of.get(band)
             e_r = _excess_of(rg)
@@ -876,19 +876,19 @@ def split_read(real: dict, placebo: dict) -> dict:
                 verdict = "shape-borne"
             else:
                 verdict = "null"
-            rows.append({"band": band, "scale_ticks": rg["scale_ticks"],
+            entries.append({"band": band, "scale_ticks": rg["scale_ticks"],
                          "excess_real": round(e_r, 4), "excess_placebo": round(e_p, 4),
                          "ratio": round(ratio, 4),
                          "gate_real": rg["verdict"],
                          "gate_placebo": pg["verdict"] if pg else "absent",
                          "verdict": verdict})
-        rows.sort(key=lambda r: r["scale_ticks"])
+        entries.sort(key=lambda r: r["scale_ticks"])
         out["signals"].append({
             "signal": rs["signal"],
-            "bands": rows,
-            "content_borne": [r["band"] for r in rows if r["verdict"] == "content-borne"],
-            "shape_borne": [r["band"] for r in rows if r["verdict"] == "shape-borne"],
-            "babble_borne": [r["band"] for r in rows if r["verdict"] == "babble-borne"],
+            "bands": entries,
+            "content_borne": [r["band"] for r in entries if r["verdict"] == "content-borne"],
+            "shape_borne": [r["band"] for r in entries if r["verdict"] == "shape-borne"],
+            "babble_borne": [r["band"] for r in entries if r["verdict"] == "babble-borne"],
         })
     return out
 

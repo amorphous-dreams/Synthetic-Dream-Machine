@@ -19,8 +19,8 @@ afterEach(async () => { setMountedFace(undefined); await seat?.drop(); seat = nu
 async function vessel(faceRoutes: readonly string[], refuseWearing?: number | readonly number[], groups?: readonly string[]) {
   seat = await seatScratchCustody("unlock-per-face");
   const { holder } = seat;
-  const fcids: string[] = [];
-  for (const [i, route] of faceRoutes.entries()) fcids.push((await holder.foundFace({ group: groups?.[i] ?? `${String(i + 1).repeat(64)}`, slots: [slot(route)] })).fcid);
+  const custodyIds: string[] = [];
+  for (const [i, route] of faceRoutes.entries()) custodyIds.push((await holder.foundFace({ group: groups?.[i] ?? `${String(i + 1).repeat(64)}`, slots: [slot(route)] })).custodyId);
   await holder.lock();
   const composed: boolean[] = [];
   const handle = custodyFrameHandler({
@@ -38,7 +38,7 @@ async function vessel(faceRoutes: readonly string[], refuseWearing?: number | re
     const sock = Object.assign(new EventEmitter(), { end: (line: string) => resolve(JSON.parse(line) as Record<string, unknown>) }) as unknown as Socket;
     handle(frame, sock);
   });
-  return { holder, fcids, composed, send };
+  return { holder, custodyIds, composed, send };
 }
 
 describe("one credential, tried where it is named", () => {
@@ -46,7 +46,7 @@ describe("one credential, tried where it is named", () => {
     const v = await vessel([FIXTURE_PASSPHRASE]);
     const a = await v.send({ op: "unlock", credentials: cred(FIXTURE_PASSPHRASE) });
     expect(a).toMatchObject({ op: "unlock", reading: "opens", held: true });
-    expect(v.holder.unlockedFaces()).toEqual([v.fcids[0]]);
+    expect(v.holder.unlockedFaces()).toEqual([v.custodyIds[0]]);
     expect(mountedFaceOrdinal()).toBe(0);
     expect(v.composed).toEqual([true]);
   });
@@ -72,14 +72,14 @@ describe("one credential, tried where it is named", () => {
     const v = await vessel([FIXTURE_PASSPHRASE, "the-second-face-route"]);
     const one = await v.send({ op: "unlock", credentials: cred(FIXTURE_PASSPHRASE), face: 0 });
     expect(one).toMatchObject({ reading: "opens", held: true });
-    expect(v.holder.unlockedFaces()).toEqual([v.fcids[0]]);
+    expect(v.holder.unlockedFaces()).toEqual([v.custodyIds[0]]);
     const second = await v.send({ op: "unlock", credentials: cred("the-second-face-route"), face: 1 });
     expect(second).toMatchObject({ op: "unlock", reading: "already-unlocked", held: true });
-    expect(new Set(v.holder.unlockedFaces())).toEqual(new Set(v.fcids));
+    expect(new Set(v.holder.unlockedFaces())).toEqual(new Set(v.custodyIds));
     await v.holder.lock();
     const all = await v.send({ op: "unlock", credentials: [...cred(FIXTURE_PASSPHRASE), ...cred("the-second-face-route")], all: true });
     expect(all).toMatchObject({ reading: "opens", held: true });
-    expect(new Set(v.holder.unlockedFaces())).toEqual(new Set(v.fcids));
+    expect(new Set(v.holder.unlockedFaces())).toEqual(new Set(v.custodyIds));
   });
 });
 
@@ -90,12 +90,12 @@ describe("the sovereign gate: the node key held AND the worn face unlocked", () 
     const both = [...cred(FIXTURE_PASSPHRASE), ...cred("the-second-face-route")];
     await v.send({ op: "unlock", credentials: both, face: 1 });
     await v.send({ op: "unlock", credentials: both, face: 0 });                           // the last unlock names the worn face
-    expect(new Set(v.holder.unlockedFaces())).toEqual(new Set(v.fcids));
+    expect(new Set(v.holder.unlockedFaces())).toEqual(new Set(v.custodyIds));
     expect(sovereignStands()).toBe(true);
     const standingComposed = v.composed.length;
     const sibling = await v.send({ op: "lock", face: 1 });                   // CONTROL: face 1 is not worn
     expect(sibling).toMatchObject({ op: "lock", locked: true, face: 1 });
-    expect(v.holder.unlockedFaces()).toEqual([v.fcids[0]]);
+    expect(v.holder.unlockedFaces()).toEqual([v.custodyIds[0]]);
     expect(sovereignStands()).toBe(true);
     expect(v.composed).toHaveLength(standingComposed);                       // no recomposition for a sibling
     const worn = await v.send({ op: "lock", face: 0 });
@@ -119,7 +119,7 @@ describe("the gate with no face, and with one that stays shut", () => {
     seat = await seatScratchCustody("gate-no-face");
     expect(sovereignStands()).toBe(true);                                     // no face named: the node key alone
     await seat.holder.foundFace({ group: "1".repeat(64), slots: [slot(FIXTURE_PASSPHRASE)] });
-    await seat.holder.lockFace((await seat.holder.faceStanding({ ordinal: 0 }))!.fcid);
+    await seat.holder.lockFace((await seat.holder.faceStanding({ ordinal: 0 }))!.custodyId);
     expect(seat.holder.isUnlocked()).toBe(true);                              // the node key stands held
     expect(seat.holder.unlockedFaces()).toEqual([]);
     expect(sovereignStands()).toBe(false);                                    // a face stands and none is open

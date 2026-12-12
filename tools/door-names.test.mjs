@@ -5,9 +5,9 @@ import { branchWords, deadDoorOver, handlerModules, namedCommands } from './door
 
 // A stand-in registry: a flat table, a tree, an argument door, a pass-through door, and a door with a leading argument.
 const deadDoor = deadDoorOver({
-  rows: [
+  lines: [
     { name: 'vessel', verbs: ['request', 'lay'] },
-    { name: 'meme', verbs: { check: null, offer: ['show', 'promote'] } },
+    { name: 'meme', verbs: { check: null, offer: ['show'] } },
     { name: 'wear', verbs: null },
     { name: 'mempalace', verbs: ['setup'], passes: true },
     { name: 'sense', verbs: ['search', 'pour'], leads: '<sensorium>' },
@@ -16,7 +16,7 @@ const deadDoor = deadDoorOver({
 });
 
 test('a live line answers: a table word, a tree three words deep, an argument door, a shim verb, an interpolated word', () => {
-  for (const line of ['lares vessel request <id>', 'lares meme offer promote <cid>', 'lares wear 2', 'lares wear some-face',
+  for (const line of ['lares vessel request <id>', 'lares meme offer show <cid>', 'lares wear 2', 'lares wear some-face',
     'lares up', 'lares vessel request ${requestId}', 'lares meme offer <lar:uri>', 'lares help'])
     assert.equal(deadDoor(line), null, line);
 });
@@ -87,9 +87,9 @@ test('the help door reads the door words it names', () => {
 
 test('every dash spelling reads red on every door line; the shim keeps its own, and a token past `--` rides whole', () => {
   for (const line of ['lares vessel request <id> --cancel', 'lares wear 2 --face 1', 'lares mu=_0 --all', 'lares sense pour [--all]', 'lares vessel request <id> --json', 'lares wear 2 --yes', 'lares help --json']) {
-    assert.match(deadDoor(line) ?? '', /dash flags burned; params ride as name=value/, line);
+    assert.match(deadDoor(line) ?? '', /dash flags refused; params ride as name=value/, line);
   }
-  for (const line of ['lares vessel request <id> cancel=true json=true', 'lares wear 2 yes=true', 'lares mempalace setup -- --raw', 'lares up --capture <dir>']) {
+  for (const line of ['lares vessel request <id> cancel=true json=true', 'lares wear 2 yes=true', 'lares mempalace setup -- --raw', 'lares up --compose-arg', 'lares up capture=<dir>']) {
     assert.equal(deadDoor(line), null, line);
   }
 });

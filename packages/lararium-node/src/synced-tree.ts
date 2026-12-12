@@ -6,7 +6,7 @@
  * path the agreement stood at, the hash of the bytes the disk held there, and the hash
  * of the render the records carried. Disk and records co-project one carrier, each in
  * its own grain, so an agreement names both. AN AGREEMENT STANDS AT ONE PATH, AND A
- * CARRIER HOLDS ONE ROW PER PATH: the projector's base at the mirror file and the ingest
+ * CARRIER HOLDS ONE ENTRY PER PATH: the projector's base at the mirror file and the ingest
  * gesture's base at a holding file beside the mirror stand side by side, and neither
  * displaces the other. A carrier re-sited to another path holds no base there, so a file
  * absent at the new path reads as never written, while a file absent at a base's own
@@ -20,39 +20,39 @@
  * Law: persist OBSERVATIONS, never work-queues — crash recovery = full
  * scan + re-diff against this tree; no journal replay.
  *
- * ONE FILE PER ROW, MANY WRITERS. Every projector in the vessel shares this tree: the
+ * ONE FILE PER ENTRY, MANY WRITERS. Every projector in the vessel shares this tree: the
  * daemon island mirrors faces/<pet name>/{wikis/daemon,bags/daemon,bags/kahua} + bags/crossroads, each wiki island mirrors
  * its recipe's bags, and the CLI's ingest gesture records what it landed. They live in
  * separate workers and separate processes. The tree rests as a DIRECTORY, one file per
- * row, each named by its carrier and its path and written whole (a temp file in the same
- * directory, then a rename). A writer touches only the rows it changed and reads no
- * other row to do so, so no read-merge-write window exists and two writers in one
- * moment drop no row: no lock, no holder to outlive, no clock.
+ * entry, each named by its carrier and its path and written whole (a temp file in the same
+ * directory, then a rename). A writer touches only the entries it changed and reads no
+ * other entry to do so, so no read-merge-write window exists and two writers in one
+ * moment drop no entry: no lock, no holder to outlive, no clock.
  *
- * AN OBSERVATION RESTS THE MOMENT IT GETS RECORDED. `set` lands its row and `deleteAt` unlinks
- * its row before either returns; no instance holds a change back for a later write, save a pin that waits on its
+ * AN OBSERVATION RESTS THE MOMENT IT GETS RECORDED. `set` lands its entry and `deleteAt` unlinks
+ * its entry before either returns; no instance holds a change back for a later write, save a pin that waits on its
  * seal (THE BASE PINS ONLY WHAT SEALED, below). Two writers of
- * the SAME row therefore leave the LATER OBSERVATION standing, whole: a row never lands behind a
- * sibling's newer word, and a row a sibling removed never returns from another instance's memory.
- * THE DIRECTORY'S WORD STANDS. A landing the disk refuses gets named, and the instance reads that one row
- * back from the directory: an observation the disk never took rests nowhere, a row the disk would not give
- * up stands in memory as it stands on disk, and a row a sibling moved meanwhile answers as the sibling left
- * it. Where the disk refuses that read too, the instance keeps the row it held before the act. Nothing
+ * the SAME entry therefore leave the LATER OBSERVATION standing, whole: an entry never lands behind a
+ * sibling's newer word, and an entry a sibling removed never returns from another instance's memory.
+ * THE DIRECTORY'S WORD STANDS. A landing the disk refuses gets named, and the instance reads that one entry
+ * back from the directory: an observation the disk never took rests nowhere, an entry the disk would not give
+ * up stands in memory as it stands on disk, and an entry a sibling moved meanwhile answers as the sibling left
+ * it. Where the disk refuses that read too, the instance keeps the entry it held before the act. Nothing
  * retries on a timer (an observation written late would claim a moment that passed); the next gate that
  * weighs the carrier meets the base the directory holds, finds it behind, and pins anew.
  *
- * A BASE LEAVES WITH ITS OWN FILE. A carrier's rows stand one per path, and each leaves alone
+ * A BASE LEAVES WITH ITS OWN FILE. A carrier's entries stand one per path, and each leaves alone
  * (`deleteAt`): the file a hand keeps in a holding directory keeps its base while the mirror's
  * file and base leave, so its next scan still reads it against the agreement it reached.
  *
- * A row that reads torn, or in any shape but the one this tree writes, names no base: its
+ * An entry that reads torn, or in any shape but the one this tree writes, names no base: its
  * carrier reads as never agreed there, which converges and never corrupts.
  *
  * A BASE NAMES THE DOCUMENT ITS RECORDS SIDE READ (`doc`), where its writer names one. Several documents may
  * serve one bag id over one mirror root: each face of a vessel mounts its own working layer document for an unshared
  * wiki. The agreement a base records holds between a file and ONE document's records, so a projector that reads
  * another document treats the file as that other document's (`disk-projector.ts`, `otherDocument`). A writer that
- * names no document (the ingest gesture, a mirror over a store with none) leaves `doc` off the row.
+ * names no document (the ingest gesture, a mirror over a store with none) leaves `doc` off the entry.
  *
  * A BASE NAMES THE HISTORY ITS RECORDS SIDE READ (`heads`), where its writer holds one: the document's heads when the
  * agreement stood. Two hashes say what each side held and nothing of which came first, so a document that reads back
@@ -60,19 +60,19 @@
  * that failed to load) looks exactly like records that moved on. The heads tell the two apart by causal identity, no
  * clock: a document that still holds the base's heads moved forward from the agreement, and one that lacks them fell
  * behind it. The projector reads the second as a file the records never captured: it writes nothing over it and hands
- * it to capture, which lands its words back (`disk-projector.ts`, `pastRecords`). A row with no heads vouches as it always did.
+ * it to capture, which lands its words back (`disk-projector.ts`, `pastRecords`). An entry with no heads vouches as it always did.
  *
  * THE BASE PINS ONLY WHAT SEALED. A tree handed a rest (`rests`: the vessel's reading of a document's heads at rest) holds a
- * row that names a document and its heads in memory as PENDING, and lands it in the directory only once those heads rest in
+ * entry that names a document and its heads in memory as PENDING, and lands it in the directory only once those heads rest in
  * the vessel's sealed rest. A base that vouched for heads no rest holds would read, after a crash, as records that fell
- * behind, and stand off a file the house itself wrote. The pending row answers every read in this instance at once, so the
+ * behind, and stand off a file the house itself wrote. The pending entry answers every read in this instance at once, so the
  * projector decides as it always did; only its landing waits. The tree asks at the pin, and again at each settle (`settle`:
- * the projector's idle, the shore's flush), never on a timer. A pending row a crash takes costs nothing: the projector wrote
- * the canonical render, so the next boot reads disk == records with no base between them and pins again. A row that names
+ * the projector's idle, the shore's flush), never on a timer. A pending entry a crash takes costs nothing: the projector wrote
+ * the canonical render, so the next boot reads disk == records with no base between them and pins again. An entry that names
  * no document or no heads (the ingest gesture, a store with no history) lands at once, as before. A rest that answers
  * nothing it can read (none stands, it faulted, the ask never crossed) reads `unread`, never rested: the pin stays pending,
- * named so where the shore shows pins. The landing compares and sets on the directory's row the pin was set over, so a
- * sibling island's newer row for the same path stands and the superseded pin drops with no write.
+ * named so where the shore shows pins. The landing compares and sets on the directory's entry the pin was set over, so a
+ * sibling island's newer entry for the same path stands and the superseded pin drops with no write.
  *
  * ONE OWNER OF PENDING STATE. A pending pin lives in its island's memory and nowhere else: the directory holds no word of
  * it, so no reader of the directory meets a claim whose writer stopped. A wave that lands carriers (the face pool's, on the
@@ -134,8 +134,8 @@ export interface SyncedBase {
   readonly heads?: readonly string[];
 }
 
-/** One row as it rests: the carrier's key beside its base. */
-interface Row { readonly key: string; readonly base: SyncedBase }
+/** One entry as it rests: the carrier's key beside its base. */
+interface Entry { readonly key: string; readonly base: SyncedBase }
 
 const filled = (v: unknown): v is string => typeof v === "string" && v !== "";
 
@@ -144,8 +144,8 @@ function observedDigest(value: unknown): string | undefined {
   try { tagDigest(value); return value; } catch { return undefined; }
 }
 
-/** A row file reads as a row only in the one shape this tree writes; any other value names no base. */
-function rowOf(value: unknown): Row | null {
+/** An entry file reads as an entry only in the one shape this tree writes; any other value names no base. */
+function entryOf(value: unknown): Entry | null {
   if (value === null || typeof value !== "object" || Array.isArray(value)) return null;
   const { key, path, disk, records, doc, heads, observed } = value as Record<string, unknown>;
   if (!(filled(key) && filled(path) && filled(disk) && filled(records)) || (doc !== undefined && !filled(doc))) return null;
@@ -155,69 +155,69 @@ function rowOf(value: unknown): Row | null {
 }
 
 const stem = (s: string): string => sha256HexSync(s).slice(0, 32);
-/** The directory the kāpae shadows' rows rest in, inside the tree's own (`shadows`). No row file takes its name. */
+/** The directory the kāpae shadows' entries rest in, inside the tree's own (`shadows`). No entry file takes its name. */
 const SHADOW_DIR = "kapae";
-/** A row's file name: its carrier, then its path. The name never moves, so a write replaces the row whole,
- *  and every row of one carrier shares the leading stem. */
-const rowFile = (key: string, path: string): string => `${stem(key)}.${stem(path)}.json`;
-/** One row's place inside an instance's map. */
-const rowId = (key: string, path: string): string => `${key}\0${path}`;
-/** A row file's name, as against a temp file or a stranger's. */
-const ROW_NAME = /^[0-9a-f]{32}\.[0-9a-f]{32}\.json$/;
+/** An entry's file name: its carrier, then its path. The name never moves, so a write replaces the entry whole,
+ *  and every entry of one carrier shares the leading stem. */
+const entryFile = (key: string, path: string): string => `${stem(key)}.${stem(path)}.json`;
+/** One entry's place inside an instance's map. */
+const entryId = (key: string, path: string): string => `${key}\0${path}`;
+/** An entry file's name, as against a temp file or a stranger's. */
+const ENTRY_NAME = /^[0-9a-f]{32}\.[0-9a-f]{32}\.json$/;
 
-/** A pin waiting on its seal: its row, the directory's row it was set over (undefined where the disk refused that read),
+/** A pin waiting on its seal: its entry, the directory's entry it was set over (undefined where the disk refused that read),
  *  why it still waits, and how many of a wave's bases met it waiting (`metWaiting`). */
-interface PendingPin { readonly row: Row; readonly over: Row | null | undefined; why: string; met: number }
+interface PendingPin { readonly entry: Entry; readonly over: Entry | null | undefined; why: string; met: number }
 const PENDING_ASKED = "pending: rest asked";
 const PENDING_WAITING = "pending: heads not yet sealed";
 /** Why a pin waits where its rest answered nothing readable (none stands, it faulted, the ask never crossed). */
 export const PENDING_UNREAD = "pending: rest unread";
-const PENDING_UNREAD_ROW = "pending: the directory's row unread";
+const PENDING_UNREAD_ENTRY = "pending: the directory's entry unread";
 
-/** Two rows name one agreement: the same carrier, path, both hashes, document and heads. */
-function sameRow(a: Row | null | undefined, b: Row | null | undefined): boolean {
+/** Two entries name one agreement: the same carrier, path, both hashes, document and heads. */
+function sameEntry(a: Entry | null | undefined, b: Entry | null | undefined): boolean {
   if (a === undefined || b === undefined) return false;
   if (a === null || b === null) return a === b;
-  const heads = (r: Row): string => [...(r.base.heads ?? [])].sort().join(" ");
+  const heads = (r: Entry): string => [...(r.base.heads ?? [])].sort().join(" ");
   return a.key === b.key && a.base.path === b.base.path && a.base.disk === b.base.disk && a.base.records === b.base.records
     && a.base.observed === b.base.observed && a.base.doc === b.base.doc && heads(a) === heads(b);
 }
 
-/** Read ONE row's file: the row, null where no file stands (or it reads as no row), undefined where the disk refuses the read. */
-function readRow(dir: string, key: string, path: string): Row | null | undefined {
-  const name = rowFile(key, path);
+/** Read ONE entry's file: the entry, null where no file stands (or it reads as no entry), undefined where the disk refuses the read. */
+function readEntry(dir: string, key: string, path: string): Entry | null | undefined {
+  const name = entryFile(key, path);
   let text: string;
   try { text = readFileSync(join(dir, name), "utf8"); } catch (err) {
     return (err as NodeJS.ErrnoException).code === "ENOENT" ? null : undefined;
   }
-  let row: Row | null = null;
-  try { row = rowOf(JSON.parse(text)); } catch { /* torn */ }
-  return row !== null && row.key === key && row.base.path === path ? row : null;
+  let entry: Entry | null = null;
+  try { entry = entryOf(JSON.parse(text)); } catch { /* torn */ }
+  return entry !== null && entry.key === key && entry.base.path === path ? entry : null;
 }
 
-/** Read the row files of a tree directory (those of one carrier where `key` names it), and count the files
- *  that read as no row. An absent directory reads empty. */
-function readRows(dir: string, key?: string): { rows: Row[]; unread: number } {
-  const rows: Row[] = [];
+/** Read the entry files of a tree directory (those of one carrier where `key` names it), and count the files
+ *  that read as no entry. An absent directory reads empty. */
+function readEntries(dir: string, key?: string): { entries: Entry[]; unread: number } {
+  const entries: Entry[] = [];
   let unread = 0;
   let names: string[];
-  try { names = readdirSync(dir); } catch { return { rows, unread }; }
+  try { names = readdirSync(dir); } catch { return { entries, unread }; }
   const lead = key === undefined ? null : `${stem(key)}.`;
   for (const name of names) {
-    if (!ROW_NAME.test(name) || (lead !== null && !name.startsWith(lead))) continue;
-    let row: Row | null = null;
-    try { row = rowOf(JSON.parse(readFileSync(join(dir, name), "utf8"))); } catch { /* torn, or it left since the listing */ }
-    // A row rests under the name its own key and path fold to; any other pairing names no base.
-    if (row !== null && rowFile(row.key, row.base.path) === name && (key === undefined || row.key === key)) rows.push(row);
+    if (!ENTRY_NAME.test(name) || (lead !== null && !name.startsWith(lead))) continue;
+    let entry: Entry | null = null;
+    try { entry = entryOf(JSON.parse(readFileSync(join(dir, name), "utf8"))); } catch { /* torn, or it left since the listing */ }
+    // An entry rests under the name its own key and path fold to; any other pairing names no base.
+    if (entry !== null && entryFile(entry.key, entry.base.path) === name && (key === undefined || entry.key === key)) entries.push(entry);
     else unread++;
   }
-  return { rows, unread };
+  return { entries, unread };
 }
 
 export class SyncedTree {
-  /** `rowId` → the row. A carrier may hold several: one per path an agreement stands at. */
-  private map = new Map<string, Row>();
-  /** A carrier's key → the ids of its rows. Mirrors `map`. */
+  /** `entryId` → the entry. A carrier may hold several: one per path an agreement stands at. */
+  private map = new Map<string, Entry>();
+  /** A carrier's key → the ids of its entries. Mirrors `map`. */
   private byKey = new Map<string, Set<string>>();
   /**
    * R2 rename-index — the CONTENT-addressed reverse view: `${bagId}\0${canonical-hash}`
@@ -235,8 +235,8 @@ export class SyncedTree {
   /** The keys whose base stands at each path: DERIVED like `byHash`, rebuilt on the first `uriAt` after a change. */
   private byPath: Map<string, Set<string>> | null = null;
 
-  /** `rowId` → a pin whose heads rest nowhere yet: it stands in `map`, and lands in the directory once its heads rest. */
-  private readonly pendingRows = new Map<string, PendingPin>();
+  /** `entryId` → a pin whose heads rest nowhere yet: it stands in `map`, and lands in the directory once its heads rest. */
+  private readonly pendingEntries = new Map<string, PendingPin>();
   /** The rest a pending pin asks, or null: every pin lands at once. */
   private readonly rests: ((doc: string, heads: readonly string[]) => Promise<HeadsRestReading>) | null;
 
@@ -244,7 +244,7 @@ export class SyncedTree {
     /** The directory the tree rests in. Null holds the bases in memory for this instance's life and persists nothing. */
     private dirPath: string | null,
     opts: {
-      /** The vessel's reading of a document's heads at rest (`headsRestAt`, `@lararium/mesh/sealed-rest`). Present, a row
+      /** The vessel's reading of a document's heads at rest (`headsRestAt`, `@lararium/mesh/sealed-rest`). Present, an entry
        *  that names a document and its heads waits pending until they rest. */
       readonly rests?: (doc: string, heads: readonly string[]) => Promise<HeadsRestReading>;
       /** The vessel's word that a document's saves rested (`rest:rested`): each pending pin of that document asks again. */
@@ -253,7 +253,7 @@ export class SyncedTree {
   ) {
     this.rests = opts.rests ?? null;
     this.unhearRested = this.rests !== null && opts.rested ? opts.rested((doc) => {
-      for (const [id, pin] of [...this.pendingRows]) if (pin.row.base.doc === doc) void this.landSealed(id, pin);
+      for (const [id, pin] of [...this.pendingEntries]) if (pin.entry.base.doc === doc) void this.landSealed(id, pin);
     }) : null;
     if (dirPath === null) return;
     // A file standing at the directory's own path leaves this tree nowhere to rest: it holds its bases in memory.
@@ -264,25 +264,25 @@ export class SyncedTree {
       this.dirPath = null;
       return;
     }
-    const { rows, unread } = readRows(dirPath);
-    for (const row of rows) this.put(row);
-    // A FORGOTTEN BASE SPEAKS ONCE. A row this tree cannot read leaves its carrier with no merge base
+    const { entries, unread } = readEntries(dirPath);
+    for (const entry of entries) this.put(entry);
+    // A FORGOTTEN BASE SPEAKS ONCE. An entry this tree cannot read leaves its carrier with no merge base
     // at that path, and a projection or an ingest there then decides as a fresh adoption.
-    if (unread > 0) console.warn(`[synced-tree] ${unread} row(s) of ${dirPath} name no base in this tree's shape; each such carrier reads as never agreed`);
+    if (unread > 0) console.warn(`[synced-tree] ${unread} entry(s) of ${dirPath} name no base in this tree's shape; each such carrier reads as never agreed`);
   }
 
-  private put(row: Row): void {
-    const id = rowId(row.key, row.base.path);
-    this.map.set(id, row);
-    let ids = this.byKey.get(row.key);
-    if (!ids) { ids = new Set(); this.byKey.set(row.key, ids); }
+  private put(entry: Entry): void {
+    const id = entryId(entry.key, entry.base.path);
+    this.map.set(id, entry);
+    let ids = this.byKey.get(entry.key);
+    if (!ids) { ids = new Set(); this.byKey.set(entry.key, ids); }
     ids.add(id);
     this.byHash = null;
     this.byPath = null;
   }
 
   private drop(key: string, path: string): boolean {
-    const id = rowId(key, path);
+    const id = entryId(key, path);
     if (!this.map.delete(id)) return false;
     const ids = this.byKey.get(key);
     ids?.delete(id);
@@ -311,11 +311,11 @@ export class SyncedTree {
 
   /** The base that stands AT `file`, or null: an agreement reached at another path names no base here. */
   baseAt(key: string, file: string): SyncedBase | null {
-    return this.map.get(rowId(key, syncedPath(file)))?.base ?? null;
+    return this.map.get(entryId(key, syncedPath(file)))?.base ?? null;
   }
 
   /**
-   * THE REVERSE LOOKUP A BASE ROW GIVES: the one carrier whose base stands AT `file` (scoped to `bagId` where named), or null
+   * THE REVERSE LOOKUP A BASE ENTRY GIVES: the one carrier whose base stands AT `file` (scoped to `bagId` where named), or null
    * where none stands there or several carriers' bases do. A mirror file reads back under the carrier the projector last
    * agreed at its path (`siteFileToTitle`, rule 0), so a title the projector sited by a uniquifier or a flatten reads home.
    */
@@ -329,7 +329,7 @@ export class SyncedTree {
   }
 
   /**
-   * Record an agreement, and land its row before returning. `file` names the content file the
+   * Record an agreement, and land its entry before returning. `file` names the content file the
    * agreement stands at; `diskHash` names the bytes the disk holds there; `recordsHash` names the render
    * the records carry, and equals `diskHash` where the disk holds that render (a projector write, a
    * byte-identical skip). `doc` names the document whose records the agreement read, where the writer holds one, and
@@ -337,25 +337,25 @@ export class SyncedTree {
    */
   set(key: string, file: string, diskHash: string, recordsHash: string = diskHash, doc?: string, heads?: readonly string[], observed?: string): void {
     const observation = observedDigest(observed);
-    const row: Row = { key, base: {
+    const entry: Entry = { key, base: {
       path: syncedPath(file), disk: diskHash, records: recordsHash,
       ...(observation !== undefined ? { observed: observation } : {}),
       ...(doc !== undefined && doc !== "" ? { doc } : {}),
       ...(heads !== undefined && heads.length > 0 ? { heads: [...heads] } : {}),
     } };
-    const id = rowId(key, row.base.path);
+    const id = entryId(key, entry.base.path);
     const before = this.map.get(id) ?? null;
-    this.put(row);
-    if (this.rests !== null && row.base.doc !== undefined && row.base.heads !== undefined) {
+    this.put(entry);
+    if (this.rests !== null && entry.base.doc !== undefined && entry.base.heads !== undefined) {
       // THE PIN WAITS ON ITS SEAL: it answers every read here at once, and reaches the directory once its heads rest. It
-      // remembers the directory's row it was set over, for the compare at its landing.
-      const pin: PendingPin = { row, over: this.dirPath === null ? null : readRow(this.dirPath, key, row.base.path), why: PENDING_ASKED, met: 0 };
-      this.pendingRows.set(id, pin);
+      // remembers the directory's entry it was set over, for the compare at its landing.
+      const pin: PendingPin = { entry, over: this.dirPath === null ? null : readEntry(this.dirPath, key, entry.base.path), why: PENDING_ASKED, met: 0 };
+      this.pendingEntries.set(id, pin);
       void this.landSealed(id, pin);
       return;
     }
-    this.pendingRows.delete(id);
-    if (!this.land(row)) this.takeBack(key, row.base.path, before);
+    this.pendingEntries.delete(id);
+    if (!this.land(entry)) this.takeBack(key, entry.base.path, before);
   }
 
   /** Record bytes just read at an existing base without advancing either side of its agreement.
@@ -370,14 +370,14 @@ export class SyncedTree {
   }
 
   /** How many pins stand in memory waiting on their seal. */
-  get pending(): number { return this.pendingRows.size; }
+  get pending(): number { return this.pendingEntries.size; }
 
   /** The tree's projector stopped: it stops hearing the vessel's rested word, and every pin still waiting leaves with it
-   *  (an ask in flight lands nothing). The rows this instance read stay readable; the directory holds what sealed. */
-  dispose(): void { this.unhearRested?.(); this.unhearRested = null; this.pendingRows.clear(); }
+   *  (an ask in flight lands nothing). The entries this instance read stay readable; the directory holds what sealed. */
+  dispose(): void { this.unhearRested?.(); this.unhearRested = null; this.pendingEntries.clear(); }
   private unhearRested: (() => void) | null;
 
-  /** Whether this tree rests in a directory: a tree held in memory persists nothing, and no island owns its rows. */
+  /** Whether this tree rests in a directory: a tree held in memory persists nothing, and no island owns its entries. */
   get persists(): boolean { return this.dirPath !== null; }
 
   /**
@@ -385,25 +385,25 @@ export class SyncedTree {
    * alone (ONE OWNER OF PENDING STATE): another instance over the same directory answers false, and asks the owner.
    */
   pendingAt(key: string, file: string): boolean {
-    return this.pendingRows.has(rowId(key, syncedPath(file)));
+    return this.pendingEntries.has(entryId(key, syncedPath(file)));
   }
 
   /** A wave's base met this instance's pin waiting at `file` and waits with it: the pin counts the meeting for the shore. */
   metWaiting(key: string, file: string): void {
-    const pin = this.pendingRows.get(rowId(key, syncedPath(file)));
+    const pin = this.pendingEntries.get(entryId(key, syncedPath(file)));
     if (pin !== undefined) pin.met += 1;
   }
 
-  /** How many of the waves' bases met a pin that still waits: each waits on that pin's seal, and none landed a row. */
+  /** How many of the waves' bases met a pin that still waits: each waits on that pin's seal, and none landed an entry. */
   get waitingBases(): number {
     let n = 0;
-    for (const pin of this.pendingRows.values()) n += pin.met;
+    for (const pin of this.pendingEntries.values()) n += pin.met;
     return n;
   }
 
   /** Every pin standing in memory waiting on its seal, with why it waits (`pending: rest unread`, ...): the shore shows them. */
   pendingPins(): Array<{ readonly bagId: string; readonly uri: string; readonly path: string; readonly why: string }> {
-    return [...this.pendingRows.values()].map(({ row, why }) => ({ ...this.splitKey(row.key), path: row.base.path, why }));
+    return [...this.pendingEntries.values()].map(({ entry, why }) => ({ ...this.splitKey(entry.key), path: entry.base.path, why }));
   }
 
   /**
@@ -415,7 +415,7 @@ export class SyncedTree {
     // every pin still pending after it asks afresh.
     const before = this.sealedLandings;
     await Promise.all([...this.asking.values()]);
-    await Promise.all([...this.pendingRows].map(([id, pin]) => this.landSealed(id, pin)));
+    await Promise.all([...this.pendingEntries].map(([id, pin]) => this.landSealed(id, pin)));
     return this.sealedLandings - before;
   }
 
@@ -435,21 +435,21 @@ export class SyncedTree {
 
   /**
    * Ask whether one pending pin's heads rest, and land it where they do and it still stands as asked. THE LANDING COMPARES
-   * AND SETS ON THE BASE IT READ, never last-writer-wins: the directory's row for that path must still stand as the pin found
-   * it when set (`over`). A sibling island that landed its own row there meanwhile wrote the newer word, so the pending pin
-   * drops with no write, and memory takes the directory's row.
+   * AND SETS ON THE BASE IT READ, never last-writer-wins: the directory's entry for that path must still stand as the pin found
+   * it when set (`over`). A sibling island that landed its own entry there meanwhile wrote the newer word, so the pending pin
+   * drops with no write, and memory takes the directory's entry.
    */
   private async landSealed(id: string, pin: PendingPin): Promise<boolean> {
-    const { row } = pin;
-    const reading = await this.askRest(row.base.doc!, row.base.heads!);
-    // A NEWER PIN OR A REMOVAL OF THE SAME ROW SINCE THE ASK SUPERSEDES IT: only the pin still pending lands.
-    if (this.pendingRows.get(id) !== pin) return false;
+    const { entry } = pin;
+    const reading = await this.askRest(entry.base.doc!, entry.base.heads!);
+    // A NEWER PIN OR A REMOVAL OF THE SAME ENTRY SINCE THE ASK SUPERSEDES IT: only the pin still pending lands.
+    if (this.pendingEntries.get(id) !== pin) return false;
     if (reading !== "rested") { pin.why = reading === "unread" ? PENDING_UNREAD : PENDING_WAITING; return false; }
-    const stands = this.dirPath === null ? null : readRow(this.dirPath, row.key, row.base.path);
-    if (stands === undefined) { pin.why = PENDING_UNREAD_ROW; return false; }
-    this.pendingRows.delete(id);
-    if (!sameRow(stands, pin.over)) { this.takeBack(row.key, row.base.path, stands); return false; }
-    if (!this.land(row)) { this.takeBack(row.key, row.base.path, null); return false; }
+    const stands = this.dirPath === null ? null : readEntry(this.dirPath, entry.key, entry.base.path);
+    if (stands === undefined) { pin.why = PENDING_UNREAD_ENTRY; return false; }
+    this.pendingEntries.delete(id);
+    if (!sameEntry(stands, pin.over)) { this.takeBack(entry.key, entry.base.path, stands); return false; }
+    if (!this.land(entry)) { this.takeBack(entry.key, entry.base.path, null); return false; }
     this.sealedLandings += 1;
     return true;
   }
@@ -458,29 +458,29 @@ export class SyncedTree {
   private sealedLandings = 0;
 
   /**
-   * The disk refused an act on one row: memory takes the directory's word for it. Where the disk refuses
-   * that read too, memory keeps the row this instance held before the act.
+   * The disk refused an act on one entry: memory takes the directory's word for it. Where the disk refuses
+   * that read too, memory keeps the entry this instance held before the act.
    */
-  private takeBack(key: string, path: string, before: Row | null): void {
-    const stands = this.dirPath === null ? undefined : readRow(this.dirPath, key, path);
-    const row = stands === undefined ? before : stands;
-    if (row !== null) this.put(row); else this.drop(key, path);
+  private takeBack(key: string, path: string, before: Entry | null): void {
+    const stands = this.dirPath === null ? undefined : readEntry(this.dirPath, key, path);
+    const entry = stands === undefined ? before : stands;
+    if (entry !== null) this.put(entry); else this.drop(key, path);
   }
 
   /**
-   * The base at `file` leaves, and its row file with it, before this returns; the carrier's bases at
-   * other paths stay. The row file unlinks whether or not this instance ever read it: a sibling may
+   * The base at `file` leaves, and its entry file with it, before this returns; the carrier's bases at
+   * other paths stay. The entry file unlinks whether or not this instance ever read it: a sibling may
    * have pinned it since this instance loaded.
    */
   deleteAt(key: string, file: string): void {
     const path = syncedPath(file);
-    const before = this.map.get(rowId(key, path)) ?? null;
-    this.pendingRows.delete(rowId(key, path));
+    const before = this.map.get(entryId(key, path)) ?? null;
+    this.pendingEntries.delete(entryId(key, path));
     this.drop(key, path);
     if (this.dirPath === null) return;
-    const name = join(this.dirPath, rowFile(key, path));
+    const name = join(this.dirPath, entryFile(key, path));
     try { unlinkSync(name); } catch (err) {
-      // A row that already left needs no word. Any other refusal leaves the row standing, and memory says so.
+      // An entry that already left needs no word. Any other refusal leaves the entry standing, and memory says so.
       if ((err as NodeJS.ErrnoException).code === "ENOENT") return;
       this.refused("remove", name, err);
       this.takeBack(key, path, before);
@@ -520,7 +520,7 @@ export class SyncedTree {
     try { return `${bagId}\0${tagDigest(hash)}`; } catch { return null; }
   }
 
-  /** The reverse index over the rows as they stand (the index never persists). */
+  /** The reverse index over the entries as they stand (the index never persists). */
   private index(): Map<string, Set<string>> {
     if (this.byHash !== null) return this.byHash;
     const byHash = new Map<string, Set<string>>();
@@ -535,7 +535,7 @@ export class SyncedTree {
     return (this.byHash = byHash);
   }
 
-  /** The path index over the rows as they stand (it never persists). */
+  /** The path index over the entries as they stand (it never persists). */
   private pathIndex(): Map<string, Set<string>> {
     if (this.byPath !== null) return this.byPath;
     const byPath = new Map<string, Set<string>>();
@@ -548,13 +548,13 @@ export class SyncedTree {
   }
 
   /**
-   * THE KĀPAE SHADOWS' OWN TREE (`kapae-shadow.ts`): a shadow file names no carrier home, so its rows rest apart from the
-   * carriers' bases, in a `kapae/` directory inside this tree's own. Each row keys by the bag and the title the shadow
+   * THE KĀPAE SHADOWS' OWN TREE (`kapae-shadow.ts`): a shadow file names no carrier home, so its entries rest apart from the
+   * carriers' bases, in a `kapae/` directory inside this tree's own. Each entry keys by the bag and the title the shadow
    * sets aside, stands at the shadow file's path, and names the hash of the bytes the projector last wrote there (or
-   * found already standing as its own write would leave them); the projector removes the row as it lowers the shadow.
+   * found already standing as its own write would leave them); the projector removes the entry as it lowers the shadow.
    * So the house remembers its last write of every shadow, and `lares surface commit` stages the lowering where the
    * disk still holds those bytes, as it stages a carrier the house agrees with. A tree held in memory keeps its shadow
-   * rows in memory too.
+   * entries in memory too.
    */
   shadows(): SyncedTree {
     return (this.shadowTree ??= new SyncedTree(this.dirPath === null ? null : join(this.dirPath, SHADOW_DIR)));
@@ -563,9 +563,9 @@ export class SyncedTree {
   private shadowTree: SyncedTree | null = null;
 
   /**
-   * A FOLDER MOVED WHOLE, ITS AGREEMENTS WITH IT: every base standing at or below `from` (this tree's rows and its shadows')
+   * A FOLDER MOVED WHOLE, ITS AGREEMENTS WITH IT: every base standing at or below `from` (this tree's entries and its shadows')
    * re-stands at the same place below `to`, its two hashes and its document kept, and leaves its old path, so no file reads
-   * as vanished from where it stood and none as never agreed where it now stands. Answers how many rows moved.
+   * as vanished from where it stood and none as never agreed where it now stands. Answers how many entries moved.
    */
   movePaths(from: string, to: string): number {
     return this.moveOwnPaths(from, to) + this.shadows().moveOwnPaths(from, to);
@@ -584,33 +584,33 @@ export class SyncedTree {
     return moved;
   }
 
-  /** Every row the tree holds: the carrier's bag and address beside its base. */
-  rows(): Array<{ readonly bagId: string; readonly uri: string; readonly base: SyncedBase }> {
+  /** Every entry the tree holds: the carrier's bag and address beside its base. */
+  entries(): Array<{ readonly bagId: string; readonly uri: string; readonly base: SyncedBase }> {
     return [...this.map.values()].map(({ key, base }) => ({ ...this.splitKey(key), base }));
   }
 
-  /** How many rows the tree holds. */
+  /** How many entries the tree holds. */
   get size(): number {
     return this.map.size;
   }
 
   /**
-   * One row lands as its own file, whole: a temp file in the tree's directory, then a rename onto the
-   * row's name. No other row gets read or rewritten, so a sibling writer's rows stand whatever this
+   * One entry lands as its own file, whole: a temp file in the tree's directory, then a rename onto the
+   * entry's name. No other entry gets read or rewritten, so a sibling writer's entries stand whatever this
    * instance held when it loaded.
    */
-  private land(row: Row): boolean {
+  private land(entry: Entry): boolean {
     if (this.dirPath === null) return true;
     const dir = this.dirPath;
     // The temp name carries a per-write nonce beside the pid: island projectors run as worker THREADS
     // of ONE process, so a pid-keyed name names one file twice. A leading dot keeps it out of every read.
-    const tmp = join(dir, `.row.${process.pid}.${++SyncedTree.writeSeq}.${randomBytes(4).toString("hex")}.tmp`);
-    const name = join(dir, rowFile(row.key, row.base.path));
-    const text = JSON.stringify({ key: row.key, ...row.base });
+    const tmp = join(dir, `.entry.${process.pid}.${++SyncedTree.writeSeq}.${randomBytes(4).toString("hex")}.tmp`);
+    const name = join(dir, entryFile(entry.key, entry.base.path));
+    const text = JSON.stringify({ key: entry.key, ...entry.base });
     try {
       try { writeFileSync(tmp, text, "utf-8"); } catch (err) {
         if ((err as NodeJS.ErrnoException).code !== "ENOENT") throw err;
-        mkdirSync(dir, { recursive: true });               // the first row of a tree, or a directory a hand removed
+        mkdirSync(dir, { recursive: true });               // the first entry of a tree, or a directory a hand removed
         writeFileSync(tmp, text, "utf-8");
       }
       renameSync(tmp, name);
@@ -623,9 +623,9 @@ export class SyncedTree {
   }
 
   /**
-   * THE DISK REFUSED A ROW, AND THE TREE SAYS SO BY NAME. The caller takes the row back from the directory
+   * THE DISK REFUSED A ENTRY, AND THE TREE SAYS SO BY NAME. The caller takes the entry back from the directory
    * (`takeBack`), so its memory never claims a base no reader could meet, nor forgets one every reader
-   * still meets. The first refusal of a write and the first of a removal each speak, naming the row;
+   * still meets. The first refusal of a write and the first of a removal each speak, naming the entry;
    * `refusals` counts all.
    */
   private refused(act: "write" | "remove", name: string, err: unknown): void {
@@ -634,17 +634,17 @@ export class SyncedTree {
     this.spoke.add(act);
     const why = (err as NodeJS.ErrnoException).code ?? (err instanceof Error ? err.message : String(err));
     console.warn(act === "write"
-      ? `[synced-tree] the disk refused to write row ${name} (${why}); the carrier keeps the base the directory holds, and the next agreement pins anew`
-      : `[synced-tree] the disk refused to remove row ${name} (${why}); the row stays, and the carrier keeps that base`);
+      ? `[synced-tree] the disk refused to write entry ${name} (${why}); the carrier keeps the base the directory holds, and the next agreement pins anew`
+      : `[synced-tree] the disk refused to remove entry ${name} (${why}); the entry stays, and the carrier keeps that base`);
   }
 
   private refusedCount = 0;
   private readonly spoke = new Set<"write" | "remove">();
-  /** How many rows the disk refused to write or to remove over this instance's life. */
+  /** How many entries the disk refused to write or to remove over this instance's life. */
   get refusals(): number { return this.refusedCount; }
 
   /**
-   * Read the directory afresh: every row, or the rows of one carrier where `key` names it. A sibling
+   * Read the directory afresh: every entry, or the entries of one carrier where `key` names it. A sibling
    * writer (another island, the ingest gesture) may have pinned or removed a base since this instance
    * loaded; a caller about to surface a divergence reads through here first, so a base a sibling pinned
    * answers before an alert does. Every change this instance made already rests in the directory, save a pin
@@ -652,13 +652,13 @@ export class SyncedTree {
    */
   reread(key?: string): void {
     if (this.dirPath === null) return;
-    const { rows } = readRows(this.dirPath, key);
-    for (const row of key === undefined ? [...this.map.values()] : [...(this.byKey.get(key) ?? [])].map((id) => this.map.get(id)!)) {
-      this.drop(row.key, row.base.path);
+    const { entries } = readEntries(this.dirPath, key);
+    for (const entry of key === undefined ? [...this.map.values()] : [...(this.byKey.get(key) ?? [])].map((id) => this.map.get(id)!)) {
+      this.drop(entry.key, entry.base.path);
     }
-    for (const row of rows) this.put(row);
+    for (const entry of entries) this.put(entry);
     // A PIN WAITING ON ITS SEAL STANDS OVER THE DIRECTORY'S WORD: it rests nowhere yet, and stays this instance's own.
-    for (const { row } of this.pendingRows.values()) if (key === undefined || row.key === key) this.put(row);
+    for (const { entry } of this.pendingEntries.values()) if (key === undefined || entry.key === key) this.put(entry);
   }
 
   /** Per-process write counter — one half of the temp file's unique name. */

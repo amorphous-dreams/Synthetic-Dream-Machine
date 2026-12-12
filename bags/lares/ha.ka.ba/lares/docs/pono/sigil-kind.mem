@@ -6,7 +6,7 @@
 ```toml meta
 cacheable = true
 role      = "lar-kind taxonomy: all SharktoothSigil kind values, dispatch behavior, grammar-cache classification, family rule properties"
-tags      = ["api/pono/meme"]
+tags      = ["lar:///ha.ka.ba/lares/api/pono/meme"]
 title     = "lar:///ha.ka.ba/lares/docs/pono/sigil-kind"
 type      = "text/memetic-wikitext+tiddlywiki"
 uri-path  = "ha.ka.ba/lares/docs/pono/sigil-kind"
@@ -192,6 +192,6 @@ The TypeScript validator `validatePranalaEdge` (in `@lararium/mesh`) enforces th
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;GztRtuIugvkiROV64Blvu4-1jVAQp8gqD5JKyGvdDAw`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;TQ99-pHL3A6TresrfYDN-ddwRwXMEXYQZ2eOUfdYukc`>>
 
 <<^ code=`&#x0004;` to=`?`>>

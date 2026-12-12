@@ -10,15 +10,15 @@
  *
  * WHAT THE GATE ASKS follows how custody stands in this origin's stores, read afresh at every confirmation:
  *
- *   `bare`          nothing sealed here (no slot tree, no sealed row): the procedure's public typed phrase confirms.
+ *   `bare`          nothing sealed here (no slot tree, no sealed record): the procedure's public typed phrase confirms.
  *   `held`          a slot tree stands and reads (a first passphrase bound, or a face bound or joined): the gate asks a
  *                   passphrase that opens custody here, and proves it by the unwrap alone. A vessel that stands LOCKED
- *                   proves as an unlocked one does: the slot tree rests in the clear beside the rows it wraps, and the proof
+ *                   proves as an unlocked one does: the slot tree rests in the clear beside the records it wraps, and the proof
  *                   reads it and holds nothing (`@lararium/browser` `browser-custody-proof.ts`).
  *   `unverifiable`  sealed custody stands and no tree reads (torn, or a foreign shape): no passphrase can be judged here or
  *                   at any unlock, so the typed phrase confirms, under words that say what burns unopened.
  *
- * THE GATE LEARNS AND TELLS NOTHING OF WHAT STANDS OPEN. It reads rows at rest; it never asks whether a session holds an
+ * THE GATE LEARNS AND TELLS NOTHING OF WHAT STANDS OPEN. It reads records at rest; it never asks whether a session holds an
  * unlock, and its answers read the same for a locked vessel and an unlocked one.
  *
  * A WRONG PASSPHRASE refuses `no-slot-opens`, mints no pass and leaves the ask standing. NO TALLY STANDS: no count of tries
@@ -47,13 +47,13 @@ export function gateDemandOf(standing: GateStanding): GateDemand {
   return standing === "held" ? "passphrase" : standing === "unverifiable" ? "typed-phrase-unopened" : "typed-phrase";
 }
 
-/** The keystore rows the gate reads custody off, as `@lararium/browser` writes them (`tests/vessel-host-reset-gate.test.ts` welds them). */
+/** The keystore records the gate reads custody off, as `@lararium/browser` writes them (`tests/vessel-host-reset-gate.test.ts` welds them). */
 export const GATE_KEYSTORE = "keystore";
 export const GATE_PLACE_TREE_RECORD = "custody-slots";
 export const GATE_FACE_TREE_PREFIX = "face-slots/";
 export const GATE_SEALED_PREFIXES: readonly string[] = ["sealed/", "face-sealed/", "ward/"];
 
-/** One store's keystore row names, read: how many slot trees stand and how many sealed rows. */
+/** One store's keystore record names, read: how many slot trees stand and how many sealed records. */
 export function custodyRecordsOf(records: readonly string[]): { readonly trees: number; readonly sealed: number } {
   return {
     trees: records.filter((record) => record === GATE_PLACE_TREE_RECORD || record.startsWith(GATE_FACE_TREE_PREFIX)).length,
@@ -66,7 +66,7 @@ export type GateProof = "opens" | "no-slot-opens" | "unverifiable";
 
 /** What the gate reaches: custody at rest, and the proof. Neither names what any session holds open. */
 export interface GateEnv {
-  /** The stores of this origin that hold a keystore, each with its custody rows counted. */
+  /** The stores of this origin that hold a keystore, each with its custody records counted. */
   readonly census: () => Promise<readonly { readonly store: string; readonly trees: number; readonly sealed: number }[]>;
   /** How many of those stores' slot trees read. Asked only where a tree stands. */
   readonly readable: (stores: readonly string[]) => Promise<number>;

@@ -7,7 +7,7 @@
 cacheable = true
 namespace = "&#x2299;"
 role      = "invariant law for canonical lar URI exchange vectors and panel emission order"
-tags      = ["api/pono/meme"]
+tags      = ["lar:///ha.ka.ba/lares/api/pono/meme"]
 title     = "lar:///ha.ka.ba/lares/api/pono/exchange-vector"
 type      = "text/memetic-wikitext+tiddlywiki"
 uri-path  = "ha.ka.ba/lares/api/pono/exchange-vector"
@@ -96,6 +96,6 @@ The sigils carry the panel inline. Each renders as a SharktoothSigil (``<<~ word
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;y3VTyI5fxmMGWNFU8x9t3A252dU8yhP31Wy4dX-fZvk`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;3dixMcsecERjGGMH1ccIiFeTiB3If8Aeu4_9OUcG7cY`>>
 
 <<^ code=`&#x0004;` to=`?`>>

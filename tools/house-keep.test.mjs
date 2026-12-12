@@ -62,7 +62,7 @@ async function standHouse(tag, name) {
   const env = { ...process.env, LAR_ROOT: root, LAR_PORT: String(port), LAR_SAME_ORIGIN: "true", CLAUDE_HOME: claudeHome, CLAUDE_JSON: join(root, "claude.json"), XDG_CONFIG_HOME: join(root, "xdg-config"), LARES_MACHINE_ID_FILE: join(root, "machine-id") };
   delete env.LARES_KEEP_SESSIONS;
   const lares = (args) => spawnSync(process.execPath, [cli, ...args], { cwd: repo, encoding: "utf8", env });
-  const found = lares(["vessel", "found", "hearth=true", `name=${name}`, `root=${root}`, "skip-build=true"]);
+  const found = lares(["found", "hearth=true", `name=${name}`, `root=${root}`, "skip-build=true"]);
   assert.equal(found.status, 0, `found ${tag}: ${found.stdout}${found.stderr}`);
   const child = spawn(process.execPath, [nodeMain, "--root", root, "--port", String(port)], { cwd: join(repo, "packages/lararium-node"), env });
   let log = "";

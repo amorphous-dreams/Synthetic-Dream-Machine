@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * The shared list of canon paths (tools/ci-ignored-paths.json): a push that changes only these raises no held-out run, and
+ * The shared list of canon paths (tools/ci-ignored-paths.json): a push that changes only these
  * runs CI's doorstep set alone (the scope job reads it through `scope` below).
  *
  *   node tools/ci-ignored-paths.mjs scope      on a runner: print `canon`, `packages`, `cells` and `witnesses` for this push

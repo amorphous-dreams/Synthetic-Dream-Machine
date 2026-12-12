@@ -21,6 +21,7 @@ import { udsAlive, udsSocketPath, socketHolderPids } from "../local-connector.js
 import { existsSync, statSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { palaceOrgans, organHealthy, guestMempalaceOrgan, readMemeticWikitextCoupling, runDoctor, formatDoctorReport, readFloorShadowFile, quarantineHolds, readEngineFalls, heldInFlight, QUARANTINE_RELEASE_ACT, ENGINE_DOWN_HAND_ACT, ENGINE_RESTART_CAP, HELD_HAND_ACT, type EngineMeterReading } from "@lararium/node";
+import { sendCustodyFrame } from "../custody-door.js";
 import { floorShadowLine } from "@lararium/mesh/floor-shadow";
 import { read as readIntent, Ledger } from "../reality-tunnel/engine.js";
 import { homeItems } from "../reality-tunnel/catalog.js";
@@ -136,7 +137,7 @@ export async function cmdStop(args: ParsedArgs): Promise<number> {
  * `lares vessel read vessel` — the DEEP health lens (the `git fsck` role, reached through the one
  * read door rather than a verb of its own): probes every Automerge doc in the vessel store through a
  * disposable child-process boundary and charts MOUNTED vs CONDEMNED (a torn doc that would
- * abort the WASM runtime on load). Read-only; a condemned doc can be laid again from its disk holding with `lares vessel lay apply=true yes=true`.
+ * abort the WASM runtime on load). Read-only; a condemned doc can be laid again from its disk mirror with `lares vessel lay apply=true yes=true`.
  * Exits non-zero on a tear, so a boot/CI gate reads health off the exit code.
  *
  * THE HELD IDS. The lens also names each id the store holds in quarantine: its bytes rest aside, and every boot mounts its
@@ -176,7 +177,7 @@ async function cmdReadVessel(args: ParsedArgs): Promise<number> {
 export async function cmdRead(given: ParsedArgs): Promise<number> {
   // The deep probe's JSON names every document in the store, so a read prints the folded lines and only `json=true` answers the envelope.
   const args = given;
-  // An explicit root= moves the whole reading, as it does for `vessel found` (never a default).
+  // An explicit root= moves the whole reading, as it does for `found` (never a default).
   if (args.options["root"]) process.env["LAR_ROOT"] = args.options["root"];
   // The one named lens is `vessel`; any other positional names a door that does not exist (no alias stands),
   // so it refuses by name rather than answering as the bare node read.
@@ -250,7 +251,7 @@ async function cmdReadNode(args: ParsedArgs): Promise<number> {
   const storageStr = dirSizeHint(storage);
 
   // THE MEMORY GUARDS. Every harness's session store seeds the operator's memory, and each host prunes
-  // by its own retention; `lares home` keeps each at its maximum. The read surfaces the guards' rows so a
+  // by its own retention; `lares home` keeps each at its maximum. The read surfaces the guards' entries so a
   // lowered one (a hand, a host update) stays visible here as well as at the wake.
   // A TREE WITHOUT THE CATALOG (an older image against a newer checkout, or the reverse) names the skew and reads on: the
   // read never throws over the guards it cannot find.
@@ -284,6 +285,9 @@ async function cmdReadNode(args: ParsedArgs): Promise<number> {
   data["engine"] = engine;
   const shadow = readFloorShadowFile(storage);
   data["floorShadow"] = shadow;
+  const floor = await sendCustodyFrame({ op: "census" }, undefined);
+  const floorStanding = typeof floor?.["floor"] === "string" ? floor["floor"] : null;
+  data["floor"] = floorStanding;
   const shadowLine = floorShadowLine(shadow);
   // THE STEP-IN READING (`engine-fall`): a fallen vessel answers no verbs, so the falls resting beside the store and every id a
   // boot holds (in flight at a fall, or in quarantine) read from the files themselves, the same whether the vessel stands, has
@@ -330,12 +334,13 @@ async function cmdReadNode(args: ParsedArgs): Promise<number> {
     data,
     human: () => {
       console.log("lares vessel read (local node)");
-      console.log(`  bootstrap:   ${hasBoot ? "present" : "absent (run `lares vessel found`)"}`);
+      console.log(`  bootstrap:   ${hasBoot ? "present" : "absent (run `lares found`)"}`);
       console.log(`  storage:     ${storageStr}`);
       console.log(`  port ${port}:  ${portInUse ? "in use (node likely running)" : "free"}`);
       if (residencyLine) console.log(`  residency:   ${residencyLine}`);
       if (engine) console.log(`  engine:      ${engineMeterLine(engine)}`);
       console.log(`  ${shadowLine}`);
+      if (floorStanding) console.log(`  floor:       ${floorStanding}`);
       if (falls.length > 0) {
         const last = falls[falls.length - 1]!;
         console.log(`  engine falls: ${falls.length} resting; the last ${last.cause} on the ${last.path} path since ${last.since}`);

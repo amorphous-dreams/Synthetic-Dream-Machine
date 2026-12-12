@@ -27,13 +27,13 @@ def arrange(tmp_path):
     return path, manifest, user + attachment + assistant
 
 
-def test_freeze_copies_exact_bounded_rows_and_receipts_partial_scope(tmp_path):
+def test_freeze_copies_exact_bounded_entries_and_receipts_partial_scope(tmp_path):
     path, manifest, wanted = arrange(tmp_path)
     before = path.read_bytes(), path.stat().st_mtime_ns
     receipt = freeze_one(manifest, path, tmp_path / "trial")
     assert (tmp_path / "trial/sources/claude/session.jsonl").read_bytes() == wanted
     assert receipt["evidence_sha256"] == hashlib.sha256(wanted).hexdigest()
-    assert receipt["rows_by_type"] == {"user": 1, "attachment": 1, "assistant": 1}
+    assert receipt["entries_by_type"] == {"user": 1, "attachment": 1, "assistant": 1}
     assert receipt["scope"] == "partial session"
     assert (path.read_bytes(), path.stat().st_mtime_ns) == before
     assert (tmp_path / "trial").stat().st_mode & 0o777 == 0o700

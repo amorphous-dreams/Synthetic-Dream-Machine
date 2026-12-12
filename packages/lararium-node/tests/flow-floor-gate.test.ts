@@ -25,12 +25,12 @@ import WsSocket from "ws";
 import { pullAndVerifyFlow, FLOW_SOCKET_ROUTE } from "@lararium/mesh/flow-read-client";
 import { dialEntryToRecord, type MeshPalaceDoc } from "@lararium/mesh/mesh-palace";
 import { ed25519VerifyingKeyFromSeed } from "@lararium/mesh/ed25519-door";
-import { dialFaceGate } from "@lararium/mesh/face-dial";
-import { dialedChannel } from "@lararium/mesh/gate-session-channel";
 import { wsDialSocket, type WsLike } from "../../lararium-mesh/src/ws-dial-socket.js";
 import { mountFlowMapReadFace, type FlowFloorFace } from "../src/flow-read-face.js";
 import { gatePath } from "../src/face-gate-server.js";
-import { world, presenter, handDeadlines, AUDIENCE, type World, type Presenter } from "../../lararium-mesh/tests/face-gate-fixture.js";
+import { answerClosedDoor } from "../src/bulb-routes.js";
+import { world, presenter, AUDIENCE, type World, type Presenter } from "../../lararium-mesh/tests/face-gate-fixture.js";
+import { withdrawOnSilence } from "./flow-floor-rig.js";
 
 const SEED = new Uint8Array(32).fill(7);
 const OTHER = new Uint8Array(32).fill(8);
@@ -46,7 +46,7 @@ afterEach(async () => {
 
 function palace() {
   const repo = new Repo({ sharePolicy: async () => true });
-  const pub = dialEntryToRecord({ bearing: "lar:///ha.ka.ba/bags/oracle", verifyingKeyHex: "a".repeat(64), endpoint: "ws://relay/p", scale: "dreamnet" }, "test");
+  const pub = dialEntryToRecord({ bearing: "lar:///ha.ka.ba/bags/floor", verifyingKeyHex: "a".repeat(64), endpoint: "ws://relay/p", scale: "dreamnet" }, "test");
   const loc = dialEntryToRecord({ bearing: "lar:///ha.ka.ba/bags/daemon", verifyingKeyHex: "b".repeat(64), endpoint: "ws://local/q" }, "test");
   const handle = repo.create<MeshPalaceDoc>({ tiddlers: { [pub.tiddler.title]: pub, [loc.tiddler.title]: loc } });
   return { handle, pub: pub.tiddler.title, loc: loc.tiddler.title };
@@ -54,7 +54,9 @@ function palace() {
 
 /** Stand the face over `nexuses` floor gates on a live server; each gate's world comes back for its pin and posture. */
 async function stand(nexuses: readonly string[]) {
-  const server = createServer();
+  // The house's request edge answers every path no face claims with the closed door; an upgrade no listener claims
+  // falls to it, so a dial at a stood-down knock hears that door and ends, where a bare server would answer nothing.
+  const server = createServer((_req, res) => answerClosedDoor(res));
   await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
   const port = (server.address() as { port: number }).port;
   const dir = mkdtempSync(join(tmpdir(), "flow-floor-"));
@@ -66,7 +68,7 @@ async function stand(nexuses: readonly string[]) {
     httpServer: server, meshPalaceHandle: handle, signer: placeSignerFromSeed(SEED), storageDir: dir,
     gates: async (sessions) => {
       for (const nexus of nexuses) worlds.push(await world({ nexus, tier: "floor", route: FLOW_SOCKET_ROUTE, sessions }));
-      return worlds.map((w) => ({ gate: w.gate, pin: w.pin }));
+      return worlds.map((w) => ({ gate: withdrawOnSilence(w.gate), pin: w.pin }));
     },
   });
   entry.face = face;
@@ -80,13 +82,8 @@ async function pull(base: string, w: World, p: Presenter, over: { arm?: Presente
     pins: { get: (key) => (key.route === FLOW_SOCKET_ROUTE && key.tier === "floor" && key.nexus === w.pin.nexus ? w.pin : null) },
     hearth: "hearth-one", nexus: w.pin.nexus,
     presentation: { certificate: p.certificate, signer: p.signer, arm: over.arm === undefined ? p.arm : over.arm, history: p.history },
-    audience: AUDIENCE, deadlines: realDeadlines(), verifyingKey: await ed25519VerifyingKeyFromSeed(over.seed ?? SEED), dialSocket: dialer,
+    audience: AUDIENCE,  verifyingKey: await ed25519VerifyingKeyFromSeed(over.seed ?? SEED), dialSocket: dialer,
   });
-}
-
-/** A dialer's deadlines on the process clock: a lapse well past any honest answer. */
-function realDeadlines() {
-  return { draw(lapse: () => void) { const t = setTimeout(lapse, 2_000); return { cancel: () => clearTimeout(t) }; } };
 }
 
 describe("the flow read face on the floor gate", () => {

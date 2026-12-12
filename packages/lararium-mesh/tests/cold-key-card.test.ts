@@ -163,7 +163,7 @@ describe("the card — four fields beside the code", () => {
     const lines = coldKeyCardLines(SEED, fields);
     expect(COLD_KEY_CARD_DEFAULT_FIELDS).toEqual(["purpose", "chairLabel", "generation", "charterFingerprint"]);
     expect(lines.slice(0, 4)).toEqual(["purpose: seed seat", "chair: copper chair", "generation: 2", "charter: fp-synthetic-0042"]);
-    expect(lines).toHaveLength(4 + 3 + 1);                     // four fields, three rows of six groups, the phrase
+    expect(lines).toHaveLength(4 + 3 + 1);                     // four fields, three lines of six groups, the phrase
     // A field the caller leaves unnamed never prints (KNOWN POSITIVE above: named, it does).
     const three = coldKeyCardLines(SEED, fields, THREE).join("\n");
     expect(three).not.toContain(fields.charterFingerprint!);
@@ -187,11 +187,11 @@ describe("the card — four fields beside the code", () => {
         expect(() => coldKeyCardLines(SEED, { ...lawful, [field]: text })).toThrow(`cold-key-card-field-invalid: ${field}`);
       }
     }
-    // A label shaped like a code row still prints under its own label, never as a bare row.
-    const rowLike = coldKeyCardLines(SEED, { ...lawful, chairLabel: "aaaa-bbbb-cccc-dddd-eeee-ffff" });
-    expect(rowLike[1]).toBe("chair: aaaa-bbbb-cccc-dddd-eeee-ffff");
-    expect(codeOf(rowLike)).toBe(coldKeyCode(SEED));
-    expect(rowLike.filter((l) => l.startsWith("confirm: "))).toHaveLength(1);
+    // A label shaped like a code line still prints under its own label, never as a bare line.
+    const lineLike = coldKeyCardLines(SEED, { ...lawful, chairLabel: "aaaa-bbbb-cccc-dddd-eeee-ffff" });
+    expect(lineLike[1]).toBe("chair: aaaa-bbbb-cccc-dddd-eeee-ffff");
+    expect(codeOf(lineLike)).toBe(coldKeyCode(SEED));
+    expect(lineLike.filter((l) => l.startsWith("confirm: "))).toHaveLength(1);
     expect(coldKeyCardLines(SEED, lawful)).toHaveLength(8);   // CONTROL
   });
 

@@ -41,8 +41,16 @@ function _contentValue(record: StoredLarRecord): unknown {
   return { tiddler, deleted: raw.meta?.deleted === true };
 }
 
+/**
+ * Whether `rec` moves nothing in `cur`: its fields and liveness compare equal, and a floor base it names (`meta.floorBase`)
+ * stands already. A base it leaves out compares as standing, since a merge keeps the meta a writer omits; a rebase that names a
+ * new base alone lands (floor-design §18 G6).
+ */
 export function contentEquals(cur: StoredLarRecord, rec: LarTiddlerRecord): boolean {
-  return canonicalJson(_contentValue(cur)) === canonicalJson(_contentValue(rec));
+  if (canonicalJson(_contentValue(cur)) !== canonicalJson(_contentValue(rec))) return false;
+  if (!rec.meta || !hasOwnEntry(rec.meta, "floorBase")) return true;
+  const stored = (cur as { meta?: Record<string, unknown> }).meta;
+  return !!stored && hasOwnEntry(stored, "floorBase") && sameValue(undefined, stored["floorBase"], rec.meta.floorBase);
 }
 
 /** Same value in the doc's medium: the stored side unwraps first, a list or map compares by its JSON form. */

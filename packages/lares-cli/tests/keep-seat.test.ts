@@ -13,11 +13,11 @@
  *        own aside) and seats nothing; the right one opens the roster.
  *   KQ4  RED: a restore from the bundle alone onto a fresh house root (no config carried) applies with the passphrase, and the
  *        fresh house seats the bundle's pair, so its next keep seals to the same pair.
- *   KQ5  RED: a restore that refuses after the roster opened (an unlaid canon) seats no pair: the adoption lands at the end of
- *        a whole apply alone.
+ *   KQ5  RED: a restore that refuses after the roster opened (a face here declares another Handle than the bundle's) seats no
+ *        pair: the adoption lands at the end of a whole apply alone.
  *   KQ6  RED: whoever writes the remote seals a roster of their own to the published public half and re-hashes the manifest:
  *        the restore refuses by name (`keep-roster-unsigned`) before any door is touched. CONTROL: the house's own cut restores.
- *   KQ7  RED: whoever writes the remote alters a row's override base in the manifest (a field outside every hashed file): the
+ *   KQ7  RED: whoever writes the remote alters an entry's override base in the manifest (a field outside every hashed file): the
  *        restore refuses by name before any door is touched, since the cut signs the whole manifest.
  */
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
@@ -64,7 +64,7 @@ function doors(faces: BundleVesselFace[], shares: ShareEntry[], route?: readonly
     mintBag: async () => {},
     ingest: async (wave) => ({ landed: wave.candidates.map((c) => c.uri), conflicts: [], refused: [], unanswered: [], kapaeRaised: [...wave.kapae], kapaeRefused: [] }),
     kahuaLift: async () => ({ cid: "c".repeat(64) }),
-    shareRows: { read: () => (written.at(-1) ?? shares), write: (rows) => { written.push([...rows]); } },
+    shareEntries: { read: () => (written.at(-1) ?? shares), write: (entries) => { written.push([...entries]); } },
     ...(route !== undefined ? { keepRoute: async () => route } : {}),
   } as BundleDoors & { written: ShareEntry[][] };
 }
@@ -97,9 +97,9 @@ beforeEach(() => {
   writeFileSync(join(root, ".lar-test-scratch"), "keep seat suite\n");
   process.env["LAR_ROOT"] = root;
   out = join(mkdtempSync(join(tmpdir(), "lar-keep-seat-out-")), "bundle");
-  put("projections/faces/otter-face/wikis/daemon/ha.ka.ba/notes/pond.tid", tid("lar:///ha.ka.ba/notes/pond", "the pond at dusk"));
-  put("projections/faces/kestrel-face/wikis/daemon/ha.ka.ba/notes/reed.tid", tid("lar:///ha.ka.ba/notes/reed", "a reed bends"));
-  put("projections/realms/notes/wikis/notes/ha.ka.ba/notes/shared.tid", tid("lar:///ha.ka.ba/notes/shared", "a shared page"));
+  put("faces/otter-face/wikis/daemon/ha.ka.ba/notes/pond.tid", tid("lar:///ha.ka.ba/notes/pond", "the pond at dusk"));
+  put("faces/kestrel-face/wikis/daemon/ha.ka.ba/notes/reed.tid", tid("lar:///ha.ka.ba/notes/reed", "a reed bends"));
+  put("realms/notes/wikis/notes/ha.ka.ba/notes/shared.tid", tid("lar:///ha.ka.ba/notes/shared", "a shared page"));
 });
 afterEach(() => { rmSync(root, { recursive: true, force: true }); rmSync(dirname(out), { recursive: true, force: true }); delete process.env["LAR_ROOT"]; });
 
@@ -124,10 +124,10 @@ describe("the keep seals its roster to a pair whose secret rests under the human
   });
 
   test("KQ2 RED: once seated, a cut with no credential seals, and its roster opens under the route", async () => {
-    // A REAL SEAT: a proved unlock seated the pair under the steward's own route (a test-route seat refuses on an unmarked root).
+    // A REAL SEAT: the pair seats under the steward's own route (a test-route seat refuses on an unmarked root).
     const STEWARD: Credential[] = [{ kind: "passphrase", passphrase: "the steward's own long passphrase" }];
-    const { seatKeepAtUnlock } = await import("../src/keep-seat.js");
-    expect(await seatKeepAtUnlock({ reading: "opens", opener: [0] }, STEWARD, () => {})).toBe("seated");
+    const { seatKeepPair } = await import("../src/keep-seat.js");
+    expect((await seatKeepPair(STEWARD)).seated).toBe(true);
     // NO MARKER, NO TERMINAL: any ask for a credential would refuse, so a cut that lands asked for none.
     rmSync(join(root, ".lar-test-scratch"));
     const cut = await houseExport(out, { acceptOmissions: true, doors: doors(oldFaces(), SHARES) });
@@ -171,8 +171,9 @@ describe("the keep seals its roster to a pair whose secret rests under the human
     const fresh = mkdtempSync(join(tmpdir(), "lar-keep-seat-fresh-"));
     try {
       process.env["LAR_ROOT"] = fresh;
-      const unlaid = { ...doors(newFaces(), [], RIGHT), unseeded: () => ["lares"] };
-      await expect(houseImport(out, { apply: true, doors: unlaid })).rejects.toThrow(/carry-canon-unseeded/);
+      // The roster opens under the route, then the face match refuses: otter declares another Handle here than the bundle holds.
+      const diverged = newFaces().map((f) => (f.handleIndex === 0 ? { ...f, handle: "Otherhandle" } : f));
+      await expect(houseImport(out, { apply: true, doors: doors(diverged, [], RIGHT) })).rejects.toThrow(/carry-redeclare-diverged/);
       expect(existsSync(join(fresh, "config", "keep-seat.json")), "a refused apply seats no pair").toBe(false);
     } finally { rmSync(fresh, { recursive: true, force: true }); }
   });
@@ -203,10 +204,10 @@ describe("the keep seals its roster to a pair whose secret rests under the human
 
   test("KQ7 RED: a manifest altered outside every hashed file refuses by name before any door", async () => {
     await houseExport(out, { acceptOmissions: true, doors: doors(oldFaces(), SHARES) });
-    const manifest = JSON.parse(readFileSync(join(out, MANIFEST_FILE), "utf8")) as { rows: Array<{ layer: string; overrideBase?: string }> };
-    const row = manifest.rows.find((r) => r.layer === "working");
-    expect(row, "a working row stands to alter").toBeDefined();
-    row!.overrideBase = `sha256:${"0".repeat(64)}`;
+    const manifest = JSON.parse(readFileSync(join(out, MANIFEST_FILE), "utf8")) as { entries: Array<{ layer: string; overrideBase?: string }> };
+    const entry = manifest.entries.find((e) => e.layer === "working");
+    expect(entry, "a working entry stands to alter").toBeDefined();
+    entry!.overrideBase = `sha256:${"0".repeat(64)}`;
     writeFileSync(join(out, MANIFEST_FILE), `${JSON.stringify(manifest, null, 2)}\n`);
     const calls: string[] = [];
     const after = doors(newFaces(), [], RIGHT);

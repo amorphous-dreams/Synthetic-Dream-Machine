@@ -10,7 +10,7 @@
 import { describe, test, expect } from "vitest";
 import { ACTION_VERBS } from "@lararium/mesh/residency-actions";
 import { isVerbRefusal } from "@lararium/mesh/verb-refusal";
-import { makeOperatorDaemonBehavior, operatorDaemonOptions } from "../src/operator-daemon-behavior.js";
+import { operatorDaemonOptions } from "../src/operator-daemon-behavior.js";
 import { VerbTable } from "@lararium/tw5";
 
 const fakeCtx = () => ({
@@ -18,7 +18,7 @@ const fakeCtx = () => ({
   answers:   {} as never,
   repo:      {} as never,
   catalogUrl: "automerge:fakeCatalog",
-  oracleUrl:  "automerge:fakeOracle",
+  floorUrl:  "automerge:fakeFloor",
   tw5:       {} as never,
   post:      () => {},
 }) as never;
@@ -50,7 +50,7 @@ const wire = (face: boolean) => {
   return registry;
 };
 
-const FLOOR = /waking floor|persona new 0/i;
+const FLOOR = /waking floor|found hearth=true/i;
 const capCalls: unknown[] = [];
 const verbCtx = () => ({
   daemon: {} as never,
@@ -119,7 +119,7 @@ describe("the faceless floor refuses content verbs by name", () => {
   test("a public resolve read runs at the floor without asking Keyhive", async () => {
     const registry = new VerbTable();
     const ctx = {
-      repo: {} as never, catalogUrl: "automerge:fakeCatalog", oracleUrl: "automerge:fakeOracle",
+      repo: {} as never, catalogUrl: "automerge:fakeCatalog", floorUrl: "automerge:fakeFloor",
       tw5: {} as never, post: () => {}, answers: {} as never,
       composite: {
         resolveAll: async () => [],

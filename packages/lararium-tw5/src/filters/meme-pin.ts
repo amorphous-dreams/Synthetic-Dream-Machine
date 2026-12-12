@@ -19,7 +19,7 @@ module-type: filteroperator
  *                 law: this operator owns no citation field list beyond what `readPin` already reads.
  *   citation-keys
  *               — the {@link CITATION_FIELD_KEYS} present on a REFERENCE pin, in that one order, so a
- *                 template drives its rows from this answer instead of hand-listing the five keys.
+ *                 template drives its entries from this answer instead of hand-listing the five keys.
  *                 Content/unresolved pin → no output.
  *
  * An operand outside this set THROWS — the same law `meme-project` holds: a filter that answered

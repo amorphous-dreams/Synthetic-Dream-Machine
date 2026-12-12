@@ -12,8 +12,6 @@
 import { VERB_RESULT_KEY } from "@lararium/mesh/verb-tiddler";
 
 export interface SubmitOptions {
-  /** Total timeout in ms (default 10000). */
-  readonly timeoutMs?: number;
   /**
    * Content-addressed request id (V1). For an idempotent/declarative verb the
    * caller passes `taskContentId({subject, command, args, nonce:""})` so a

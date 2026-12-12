@@ -38,7 +38,7 @@ The power drops at night and comes back. The hearth restarts at its floor: the p
 
 * ''With one ember'' (the tablet, a slot of threshold one): nothing lifts the hearth until a person confirms. In the morning Mele unlocks the tablet; it shows //raise the hearth to serve, raise 2 of 3 left//; she confirms; the hearth serves. Koa's sync resumes. Mele typed no passphrase.
 * ''With two embers'' (the tablet and the phone, a slot of threshold two): each ember waits for a person's confirm, so threshold two buys a second confirm, never an unattended raise. In the morning Mele confirms on both. Only a hearth that holds a freshness anchor a disk copy cannot carry (a hardware-sealed hearth key whose attestation each ember checks on each ask) may draw an unattended answer: then the tablet on its charger and the phone on the nightstand, each standing unlocked on the household link, answer with no person, and the hearth serves before anyone wakes. Each device records the answer it gave.
-* ''What the hearth still refuses'' while it serves: a new invite, an invite's redemption, a fleet join, a face's session on the hearth itself, a seat's signature, a roll, a private document's plaintext. Each refuses by name and names `lares vault unlock`.
+* ''What the hearth still refuses'' while it serves: a new invite, an invite's redemption, a fleet join, a face's session on the hearth itself, a seat's signature, a roll, a private document's plaintext. Each refuses by name and names `lares wear`.
 
 !!! Two ~ the main machine dies
 
@@ -108,7 +108,7 @@ The serving tier holds exactly the records the serving gate and blind carriage r
 
 !!! What SERVING refuses, by name
 
-Each refusal names `serving-standing` and `lares vault unlock`.
+Each refusal names `serving-standing` and `lares wear`.
 
 * ''No act's signature.'' The custody root rests shut, so no veil, no Keyhive signer, no hosting key and no seat key stands. No roll, no hosting act, no invite mint, no grant, no dyad act, no quorum signature, no seal act. The serving gate's own bundle holds a handshake signing key, as every gate bundle does: it signs that gate's handshake and no act.
 * ''No admission.'' An invite's redemption mints a grant under the hosting key and burns a spend, so it refuses. A fleet join, add-a-face and every crossing refuse.
@@ -236,7 +236,7 @@ Each refusal names `serving-standing` and `lares vault unlock`.
 | a removed ember, and a copy of the serving tree taken before its removal | SK as it stood, and every serving record sealed under it; no ember raise seals more under that SK, and an unlocked hearth keeps sealing under it until a person runs the rotation | anything sealed after the rotation |
 | a removed ember whose removal has not reached the hearth | a raise of the live hearth, as before its removal, bounded by the count | the same as any ember |
 
-''A removed ember still knows'' its own scalar and the record of its answers: which hearth it served, by its own pet-name, and the ordinals it saw. Its scalar alone yields neither SK nor `C`; beside a copy of the serving tree taken before its removal, it yields SK as it stood (the row above).
+''A removed ember still knows'' its own scalar and the record of its answers: which hearth it served, by its own pet-name, and the ordinals it saw. Its scalar alone yields neither SK nor `C`; beside a copy of the serving tree taken before its removal, it yields SK as it stood (the line above).
 
 ''A lost main machine strands nothing an ember holds.'' An ember holds no share and no route, so the human routes and the backup bundle carry every recovery (#/the-stories, two).
 
@@ -280,7 +280,7 @@ Each stands as a house ruling under the operator's delegation, with the conditio
 # ''The unattended answer'': the freshness anchor's attestation, for a hearth that holds a hardware-sealed key; every other hearth's slots answer on a confirm alone.
 # ''Canon'': the custody carrier's class table, the waking floor's expiry wording and the sealed store's key table.
 
-''What stands in code.'' The serving class names a row of the carrier table, and `sk-slots` stands as a `floor` record beside `s-slots` (`packages/lararium-node/src/vault-carriers.ts`). The founding mints SK beside the custody root and writes the serving tree with its one S-key entry; a human unlock opens the S key, then SK through that entry, and the custody holder holds SK beside the S key until a lock zero-fills both; an S-key rotation re-wraps the entry and moves no serving record, and the next opening settles a re-wrap a fault left beside the tree (`packages/lararium-mesh/src/serving-key.ts`, `packages/lararium-node/src/custody-session.ts`). The serving tree refuses an ember slot and the `sk-rotation-owed` mark as fields it writes nothing into, until their builders land. No serving record stands yet, so the unlock reads SK and nothing else does. The slot tree holds passphrase and paper pins (`packages/lararium-mesh/src/keyslot.ts`); the floor key's door (`vesselFloorKeyDoor`) and the custody seat's door (`custodyGateDoor`) stand specified in code and reach no composer until the socket cutover.
+''What stands in code.'' The serving class names an entry of the carrier table, and `sk-slots` stands as a `floor` record beside `s-slots` (`packages/lararium-node/src/vault-carriers.ts`). The founding mints SK beside the custody root and writes the serving tree with its one S-key entry; a human unlock opens the S key, then SK through that entry, and the custody holder holds SK beside the S key until a lock zero-fills both; an S-key rotation re-wraps the entry and moves no serving record, and the next opening settles a re-wrap a fault left beside the tree (`packages/lararium-mesh/src/serving-key.ts`, `packages/lararium-node/src/custody-session.ts`). The serving tree refuses an ember slot and the `sk-rotation-owed` mark as fields it writes nothing into, until their builders land. No serving record stands yet, so the unlock reads SK and nothing else does. The slot tree holds passphrase and paper pins (`packages/lararium-mesh/src/keyslot.ts`); the floor key's door (`vesselFloorKeyDoor`) and the custody seat's door (`custodyGateDoor`) stand specified in code and reach no composer until the socket cutover.
 
 <<~/ahu>>
 
@@ -295,6 +295,6 @@ Each stands as a house ruling under the operator's delegation, with the conditio
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;STyESLq91kMYLKyp_mzlTb_hu8wXol6cBEsEY2PU6Z8`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;F0Cfv_pd5u1jbGmv33WKmvEJOh3GaY31ZBeqg1QqCOU`>>
 
 <<^ code=`&#x0004;` to=`?`>>

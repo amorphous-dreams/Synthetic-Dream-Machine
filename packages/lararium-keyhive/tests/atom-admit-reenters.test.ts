@@ -41,21 +41,25 @@ describe("atom admit re-entry", () => {
     const input = { repo: joineeRepo, daemonHandle, secretHandle, secretRest: { assertSealed: async () => true }, vesselSeed: joineeVesselSeed, placeVerifyingKey: key(joineeVesselSeed),
       atomSeed: joineeAtomSeed, vesselDisplayName: "joinee", payload, nexusPubkey: key(joineeVesselSeed),
       };
-    const original = daemonHandle.change.bind(daemonHandle);
+    // The admit seats no pin in the daemon document: its checkpoint lands first in the secret home, then the dyad, seal
+    // and carried acts land beside it, so the cut falls between those two secret-home writes.
+    const daemonBefore = JSON.stringify(daemonHandle.doc());
+    const original = secretHandle.change.bind(secretHandle);
     let writes = 0;
-    const cut = vi.spyOn(daemonHandle, "change").mockImplementation(((fn: never) => {
+    const cut = vi.spyOn(secretHandle, "change").mockImplementation(((fn: never) => {
       writes += 1;
-      if (writes === 2) throw new Error("cut between daemon writes");
+      if (writes === 2) throw new Error("cut between secret-home writes");
       return original(fn);
     }) as never);
-    await expect(runApplyAdmitPayload(input)).rejects.toThrow("cut between daemon writes");
+    await expect(runApplyAdmitPayload(input)).rejects.toThrow("cut between secret-home writes");
     cut.mockRestore();
     expect(writes).toBe(2);
     const first = await runApplyAdmitPayload(input);
-    const landed = JSON.stringify(daemonHandle.doc());
+    const landed = JSON.stringify(secretHandle.doc());
     const second = await runApplyAdmitPayload(input);
     expect(second).toEqual(first);
-    expect(JSON.stringify(daemonHandle.doc())).toBe(landed);
+    expect(JSON.stringify(secretHandle.doc())).toBe(landed);
+    expect(JSON.stringify(daemonHandle.doc())).toBe(daemonBefore);
     const slots = vesselDyads(secretHandle.doc() as never);
     expect(slots).toHaveLength(1);
     expect(slots[0]!.ref.deviceDid).toBe("0x" + key(joineeAtomSeed));

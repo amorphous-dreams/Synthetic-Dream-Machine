@@ -7,7 +7,7 @@
  * The comparison itself lives in the mesh (`genesis-compare`, pure); this file reads the seed off disk and words
  * the line the boot and `lares vessel floor status` print. It moves nothing.
  *
- * IT NEVER THROWS. The boot prints this read inline, and a read-only print must never stop a boot: a null record, a blob row
+ * IT NEVER THROWS. The boot prints this read inline, and a read-only print must never stop a boot: a null record, a blob line
  * the fold cannot read, or a seed carrying one answers an unread reading (`unread: <reason>`), which the line prints as
  * `founding record: unread here (<reason>)`.
  */

@@ -10,7 +10,8 @@
  * content-embed plane when the event carries one.
  *
  * Platform-blind: rides ./stream-adapter (their contract) + ./immune-read + ./mesh-coupling.
- * Meme: lar:///ha.ka.ba/lararium/mesh/who
+ * Meme: lar:///ha.ka.ba/lares/api/pono/sensorium-machina
+ * Sketch: lar:///ha.ka.ba/lares/api/pono/sensorium-machina · awaits sensorium
  */
 
 import type { StreamAdapter, StreamFrame } from "./stream-adapter.js";

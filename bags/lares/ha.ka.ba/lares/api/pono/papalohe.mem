@@ -7,7 +7,7 @@
 cacheable = true
 namespace = "&#x2299;"
 role      = "reaction-family edge sugar — UEFN device graph event wire; listenable at source, subscribable at target"
-tags      = ["api/pono/pranala", "api/pono/reaction-graph", "lar:///ha.ka.ba/lararium/tw5/tiddlers/sigil-papalohe"]
+tags      = ["lar:///ha.ka.ba/lares/api/pono/pranala", "lar:///ha.ka.ba/lares/api/pono/reaction-graph", "lar:///ha.ka.ba/lararium/tw5/tiddlers/sigil-papalohe"]
 title     = "lar:///ha.ka.ba/lares/api/pono/papalohe"
 type      = "text/memetic-wikitext+tiddlywiki"
 uri-path  = "ha.ka.ba/lares/api/pono/papalohe"
@@ -128,6 +128,6 @@ Two values, distinct Verse-side origins:
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;AzmT82DqyM6MIQj4dESaXgy111ApXLK11D5ayJsJY5c`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;iNAKN2E-HZBNbmWdOEkNdcsLOD4s3vcG6w1-Qp6zz0g`>>
 
 <<^ code=`&#x0004;` to=`?`>>

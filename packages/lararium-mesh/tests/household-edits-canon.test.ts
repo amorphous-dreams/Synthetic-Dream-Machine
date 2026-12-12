@@ -25,7 +25,7 @@ describe("the household realm edits canon; the Kahu shapes it (work/edit-not-pub
     for (const act of SHAPES) expect(editsCanon(act), act).toBe(false);
     expect(editsCanon("drop")).toBe(false);
     // Publication cuts what leaves the household, so an offer's promotion reads as publish, never edit.
-    for (const act of ["PUBLISH", "FLOOR CUT", "CAS CUT", "CID SIGN", "DREAMNET RELAY", "offer promote"]) expect(editsCanon(act), act).toBe(false);
+    for (const act of ["PUBLISH", "FLOOR CUT", "CAS CUT", "CID SIGN", "DREAMNET RELAY"]) expect(editsCanon(act), act).toBe(false);
   });
 
   test.each([true, false])("RED: a household face outside the cabal edits house canon (household seat %s)", async (household) => {
@@ -61,7 +61,7 @@ describe("the household realm edits canon; the Kahu shapes it (work/edit-not-pub
     // the floor cut, the CID signing, the DreamNet relay and a new or removed bag stay the Kahu's.
     const hand = await householdHand();
     for (const act of ["tiddler put", "tiddler delete", "INGEST", "draft", "lay"]) await expect(requireKahuReach(LARES, hand, act, "seat"), act).resolves.toBeUndefined();
-    for (const act of ["PUBLISH", "FLOOR CUT", "CAS CUT", "CID SIGN", "DREAMNET RELAY", "offer promote", "CREATE", "DROP"]) {
+    for (const act of ["PUBLISH", "FLOOR CUT", "CAS CUT", "CID SIGN", "DREAMNET RELAY", "CREATE", "DROP"]) {
       await expect(requireKahuReach(LARES, hand, act, "seat"), act).rejects.toMatchObject({ reason: "seat-canon-reach", message: expect.stringContaining("the AI seat never publishes house canon") });
     }
   });

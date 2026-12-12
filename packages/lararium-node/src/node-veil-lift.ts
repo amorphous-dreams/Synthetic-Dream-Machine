@@ -1,10 +1,10 @@
 /**
- * node-veil-lift — where a node keeps a face's VEIL-LIFT link: one row under that face's own custody, twin of the browser's
+ * node-veil-lift — where a node keeps a face's VEIL-LIFT link: one record under that face's own custody, twin of the browser's
  * `browser-veil-lift`.
  *
- * The link (`@lararium/mesh` veil-lift: the face's ATOM signs {veil, face, atom}; the vessel's key signs nothing of it) rests as `veil-lift-g<digest>.json`, a face row
- * (`vault-carriers` row `veil-lift`, face-hot): it seals under that face's custody key alone, a locked face's link reads for no one, a
- * cleared face's link leaves with its tree, and no place row, board or boot record carries it. The face's founding and a fleet join's
+ * The link (`@lararium/mesh` veil-lift: the face's ATOM signs {veil, face, atom}; the vessel's key signs nothing of it) rests as `veil-lift-g<digest>.json`, a face record
+ * (`vault-carriers` record `veil-lift`, face-hot): it seals under that face's custody key alone, a locked face's link reads for no one, a
+ * cleared face's link leaves with its tree, and no place record, board or boot record carries it. The face's founding and a fleet join's
  * landing keep it once; a replay keeps the record it holds. It grants nothing: no gate, cap or proof reads it.
  *
  * Canon: lar:///ha.ka.ba/lares/api/pono/the-veil-ladder#/the-base-model
@@ -14,10 +14,10 @@ import { readCustodyRecord, updateCustodyRecord } from "./custody-seat.js";
 import { loadVesselVerifyingKey } from "./node-vessel-identity.js";
 import { personaGroupDigest } from "./persona-group-file.js";
 
-/** The face row a PersonaGroup's veil-lift link rests in, by its group digest. */
+/** The face record a PersonaGroup's veil-lift link rests in, by its group digest. */
 export const VEIL_LIFT_GROUP_FILE = /^veil-lift-g([0-9a-f]{64})\.json$/;
 export const veilLiftGroupFile = (group: string): string => {
-  if (!group) throw new Error("veil-lift row names no PersonaGroup");
+  if (!group) throw new Error("veil-lift record names no PersonaGroup");
   return `veil-lift-g${personaGroupDigest(group)}.json`;
 };
 

@@ -17,7 +17,7 @@ offstage-voice    = false
 role              = "named Voice mask — Map-Wisp (Scryer); structural forward-looking character"
 seniority         = "earned name; no special seniority"
 stage             = 10
-tags              = ["api/pono/meme", "api/masks"]
+tags              = ["lar:///ha.ka.ba/lares/api/pono/meme", "lar:///ha.ka.ba/lares/api/masks"]
 title             = "lar:///ha.ka.ba/lares/api/masks/named/map-wisp"
 type              = "text/memetic-wikitext+tiddlywiki"
 uri-path          = "ha.ka.ba/lares/api/masks/named/map-wisp"
@@ -161,6 +161,6 @@ How Map-Wisp colors each Voice register when they speak through her structural-f
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;rXzsdf26D6kceyEvIj-K828-kdL2gMIQIxSzZif7-bs`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;wAyRK4Cv7SJjpNERvdzvNQJaSVf6rdQOjUPpn7AgOxg`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -10,7 +10,7 @@ namespace         = "&#x2299;"
 pattern-integrity = true
 role              = "keyhive-zero-six-port — the Keyhive 0.3.0-alpha.1 to 0.6.0 upgrade, held for after the founding: what 0.6 brings, the port Trial B measured, the four security laws 0.6 inverts, the rulings the port waits on, and the epoch act that reopens it."
 status-why        = "DESIGNED 2026-11-01: Trial B (a measurement lane that landed nothing) read 0.6.0 red for the founding; the operator asked the upgrade into a design meme (\"Pull the Keyhive 0.6.0 upgrade into a design lares/docs meme.\"). The founding takes 0.3.0-alpha.1, and this design waits for its rulings and an epoch act after the founding."
-tags              = ["api/pono/meme", "lifecycle/designed"]
+tags              = ["lar:///ha.ka.ba/lares/api/pono/meme", "lifecycle/designed"]
 title             = "lar:///ha.ka.ba/lares/docs/pono/keyhive-zero-six-port"
 type              = "text/memetic-wikitext+tiddlywiki"
 uri-path          = "ha.ka.ba/lares/docs/pono/keyhive-zero-six-port"
@@ -191,6 +191,6 @@ The port reopens on any of three keys:
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;sAwpt5eD2vAH2zSBqmtaB2oBvU9sPYqPpQWLGsl7uWk`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;XESKr-xcVhuUmw33HwgsfR6QozTYLUFUk0Vn7gOhKBE`>>
 
 <<^ code=`&#x0004;` to=`?`>>

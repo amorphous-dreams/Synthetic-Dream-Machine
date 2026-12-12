@@ -1,5 +1,5 @@
 /**
- * ward-cosign-gate — row 7's S3b over the mesh's own composition (`intentPlaneCosignPort`), and the witness that the gate decides
+ * ward-cosign-gate — line 7's S3b over the mesh's own composition (`intentPlaneCosignPort`), and the witness that the gate decides
  * through the judge alone. The node and browser vessels run the same table under their own ports
  * (`lararium-node/tests/ward-cosign-gate-node.test.ts`, `lararium-browser/tests/ward-cosign-gate-browser.test.ts`).
  * Meme: lar:///ha.ka.ba/lares/docs/pono/seat-harness#/the-swarm-slices

@@ -18,7 +18,6 @@ import {
   presentedAdmitReader,
   type FaceGate,
   type GateAdmitReader,
-  type GateDeadlines,
   type GateFaceGrantRing,
   type GateShadowRing,
   type FaceGateDeps,
@@ -41,7 +40,6 @@ export interface VesselGateDeps {
   readonly shadows:     GateShadowRing;
   readonly grants:      GateFaceGrantRing;
   readonly withdrawals: GateWithdrawalMemory;
-  readonly deadlines:   GateDeadlines;
   /** The audience every dial names: the daemon bag. */
   readonly audience:    string;
   /** A refusal's cause, for this vessel's own log; the wire never carries it. */
@@ -62,7 +60,7 @@ export function vesselAdmitReader(deps: Pick<VesselGateDeps, "readings">, nexus:
 export function vesselGate(deps: VesselGateDeps, at: { readonly bundle: GateBundle; readonly nexus: string; readonly sessions: GateSessionTable }): FaceGate {
   const where = { nexus: at.nexus, route: at.bundle.pin.route, tier: at.bundle.pin.tier };
   return makeFaceGate({
-    bundle: at.bundle, nexus: at.nexus as FaceGateDeps["nexus"], audience: deps.audience, deadlines: deps.deadlines,
+    bundle: at.bundle, nexus: at.nexus as FaceGateDeps["nexus"], audience: deps.audience,
     admits: vesselAdmitReader(deps, at.nexus),
     shadows: deps.shadows, grants: deps.grants, withdrawals: deps.withdrawals, sessions: at.sessions,
     sorter: makeGateSorter({

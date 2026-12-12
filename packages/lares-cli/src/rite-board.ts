@@ -1,10 +1,10 @@
 /**
- * rite-board — THE BOARD THE KUKULU READS FIRST (lar:///ha.ka.ba/kahua/memory/work/kukulu-seed#/the-board-joins-the-rite).
+ * rite-board — THE BOARD THE KUKULU READS FIRST.
  *
- * A raise strands what stands mid-act in the live house: a seat whose bench runs a lares verb against the house root, a git act
+ * A raise strands what stands mid-act in the live house: a forge body whose bench runs a lares verb against the house root, a git act
  * the house's own pool or projection holds, a checkout's index.lock a living git still holds. The rite reads these before it
- * spends anything and WAITS, naming each holder; the wait decides by the holder's life, never by a clock (the pace only spaces
- * two reads). A lock no living process holds answers with its cure and stops the rite, since waiting would never clear it.
+ * spends anything and WAITS, naming each holder; the next read follows a supplied owner event, never a clock. A host that cannot observe
+ * an independent holder says so and holds for the person's interrupt and retry. A lock no living process holds answers with its cure and stops the rite, since waiting would never clear it.
  *
  * `readBoard` stays pure over the readers a caller hands it; `liveBoardReaders` reads /proc and the git worktree list.
  */
@@ -23,13 +23,13 @@ export interface BoardProc {
   readonly holds: readonly string[];
 }
 
-/** A bench whose seat card stands. */
+/** A bench whose forge body log stands (`.lares/body-<pet>-<bearing>.log`). */
 export interface BoardBench { readonly dir: string; readonly holder: string; readonly pet: string }
 
 export interface BoardReaders {
   /** The house root the rite raises (LAR_ROOT). */
   readonly houseRoot: string;
-  /** Every bench that holds a seat card. */
+  /** Every bench that holds a forge body log. */
   benches(): readonly BoardBench[];
   procs(): readonly BoardProc[];
   /** The index.lock files that stand now, in the checkout and in the house's own git dirs. */
@@ -56,7 +56,7 @@ export function readBoard(r: BoardReaders): BoardReading {
     const live = procs.filter((p) => within(p.cwd, b.dir) && isLares(p) && p.larRoot === r.houseRoot);
     if (live.length > 0) holders.push({ kind: "seat", who: b.holder, line: `seat ${b.holder} (${b.pet}) runs \`${(live[0]!.argv.slice(0, 4)).join(" ")}\` (pid ${live[0]!.pid}) against the live house from ${b.dir}` });
   }
-  // THE HOUSE'S OWN GIT ACTS: a git process working in the house root (pool, projections).
+  // THE HOUSE'S OWN GIT ACTS: a git process working in the house root (a face or realm pool).
   for (const p of procs) if (isGit(p) && within(p.cwd, r.houseRoot)) holders.push({ kind: "git-act", who: `pid ${p.pid}`, line: `the house's git act \`${p.argv.slice(0, 4).join(" ")}\` (pid ${p.pid}) works in ${p.cwd}` });
   // AN index.lock: a living holder waits; none left answers with its cure.
   const stale: StaleLock[] = [];
@@ -69,7 +69,7 @@ export function readBoard(r: BoardReaders): BoardReading {
   return { holders, stale };
 }
 
-/** One board read per `pace`, naming each holder once as it appears; returns the stale locks the moment no holder lives. */
+/** One board read per supplied owner event, naming each holder once as it appears; a clear read returns its stale locks. */
 export async function waitBoard(read: () => BoardReading | Promise<BoardReading>, say: (line: string) => void, pace: () => Promise<void>): Promise<BoardReading> {
   const said = new Set<string>();
   for (;;) {
@@ -96,13 +96,16 @@ export function liveBoardReaders(checkout: string, houseRoot: string): BoardRead
     benches: () => {
       const out = safe(() => execFileSync("git", ["-C", checkout, "worktree", "list", "--porcelain"], { encoding: "utf8" }), "");
       const dirs = out.split("\n").filter((l) => l.startsWith("worktree ")).map((l) => l.slice(9));
-      const rows: BoardBench[] = [];
+      const entries: BoardBench[] = [];
       for (const dir of dirs) {
-        const card = safe(() => readFileSync(join(dir, ".lares", "seat"), "utf8"), "");
-        const field = (k: string): string => new RegExp(`^${k}: (.*)$`, "m").exec(card)?.[1]?.trim() ?? "";
-        if (card !== "" && field("holder") !== "") rows.push({ dir, holder: field("holder"), pet: field("pet") });
+        // The forge's held log opens on `== body start <pet>:<grant>/<bearing> …`: the address names the holder, its head the pet.
+        const logs = safe(() => readdirSync(join(dir, ".lares")).filter((n) => /^body-.*\.log$/.test(n)), [] as string[]);
+        for (const log of logs) {
+          const address = /^== body start (\S+)/m.exec(safe(() => readFileSync(join(dir, ".lares", log), "utf8"), ""))?.[1] ?? "";
+          if (address !== "") entries.push({ dir, holder: address, pet: address.replace(/[:/].*$/, "") });
+        }
       }
-      return rows;
+      return entries;
     },
     procs: () => safe(() => readdirSync("/proc").filter((n) => /^\d+$/.test(n)).flatMap((n): BoardProc[] => {
       const pid = Number(n);
@@ -119,7 +122,7 @@ export function liveBoardReaders(checkout: string, houseRoot: string): BoardRead
       const found: string[] = [join(checkout, ".git", "index.lock")];
       const wt = join(checkout, ".git", "worktrees");
       for (const d of safe(() => readdirSync(wt), [] as string[])) found.push(join(wt, d, "index.lock"));
-      for (const sub of ["projections", "hearth"]) {
+      for (const sub of ["faces", "realms", "hearth"]) {
         const dir = join(houseRoot, sub);
         for (const d of safe(() => readdirSync(dir), [] as string[])) found.push(join(dir, d, ".git", "index.lock"));
       }

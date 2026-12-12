@@ -145,7 +145,7 @@ export function runTopology(args: ParsedArgs, door: DoorScope, verb: string, rou
         console.log("  the warm daemon re-spawns lazily on the next mine / recall.");
         return;
       }
-      const row = (p: PalaceProc): string => {
+      const entry = (p: PalaceProc): string => {
         const tag = KIND_TAG[p.kind];
         const up  = fmtUptime(p.uptimeSec).padStart(6);
         return `  ${tag}  pid ${String(p.pid).padStart(7)}  up ${up}  ${p.serves}\n` +
@@ -153,12 +153,12 @@ export function runTopology(args: ParsedArgs, door: DoorScope, verb: string, rou
       };
       if (holders.length) {
         console.log("  HOLDERS (pin the store open — a teardown waits on these):");
-        for (const p of holders) console.log(row(p));
+        for (const p of holders) console.log(entry(p));
         console.log("");
       }
       if (spawners.length) {
         console.log("  SPAWNERS (re-mint a daemon on the next dispatch — PAUSE these first):");
-        for (const p of spawners) console.log(row(p));
+        for (const p of spawners) console.log(entry(p));
         console.log("");
       }
       console.log("  ↪ kill the SPAWNER, not the children: `lares hooks pause` stops the minting,");

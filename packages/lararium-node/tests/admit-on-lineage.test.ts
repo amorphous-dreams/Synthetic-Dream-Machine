@@ -24,7 +24,6 @@ const verify = (bytes: Uint8Array, sigHex: string, voucherDid: string) =>
 const VOUCHER_SEED = new Uint8Array(32).fill(7);
 const REALM  = "a".repeat(64);
 const JOINER = "b".repeat(64);
-const NOW    = new Date("2026-07-14T00:00:00Z");
 const DIALS: AdmissionDials = { epsilon: 0.15, beta: 0.9, rho: 1, supply: 1, alpha: 0.5 };
 
 /** An invite from the one voucher to whoever — the raw material the lineage folds from. */

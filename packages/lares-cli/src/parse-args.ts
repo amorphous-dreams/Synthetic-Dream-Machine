@@ -14,7 +14,7 @@
  *   name=value    → a param, split at its FIRST `=` (the value may carry more `=`): `true` and `false` land in flags, every
  *                   other value (the empty one too) lands in options, so a handler reads `flags["dry-run"]` and
  *                   `options["face"]` where it always read them. A repeated name joins its values with a space.
- *   --<name>      → refused (`ArgsError`, `dash-flag-burned`): params ride as name=value alone
+ *   --<name>      → refused (`ArgsError`, `dash-flag-refused`): params ride as name=value alone
  *   --            → end of params: every later token lands in positional[] whole, a `k=v` included
  *
  * A call head (`get`, `put`, `delete`, `rename`, `msg`, `watch`, `-`, a `lar:///` address) keeps its params in positional[]
@@ -34,7 +34,7 @@ export const TERMINAL_PARAMS: readonly string[] = ["json", "skip-build", "keyhiv
 
 /** The refusal every dash flag answers: params ride as name=value, and the door's help names the ones it takes. */
 export const dashBurned = (command: string | null): string =>
-  `dash-flag-burned: dash flags burned; params ride as name=value (lares help${command === null || command.startsWith("-") ? "" : ` ${command}`})`;
+  `dash-flag-refused: dash flags refused; params ride as name=value (lares help${command === null || command.startsWith("-") ? "" : ` ${command}`})`;
 
 /** The verb words the call door answers as commands of their own; an address (`lar:///…`) and `-` answer beside them. */
 export const CALL_VERBS = ["get", "put", "delete", "rename", "msg", "watch"] as const;

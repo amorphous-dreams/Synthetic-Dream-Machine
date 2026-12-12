@@ -9,7 +9,7 @@ hydrate    = true
 namespace  = "&#x2695;"
 role       = "the bag's sealing-posture as SELF-DESCRIBING TIGHTEN-ONLY data: WHO holds the read-cap, named as a chain by set-inclusion VEIL{vessel}⊂PERSONAGROUP{fleet}⊂CONTRACT{fleet∪cabal}⊂PUBLIC{world}. The SAFETY KEYSTONE — the datum only DECLARES, the gate ENFORCES declared∧structural-floor (the taint-meet toward more-restrictive), so a self-describing quine can only ever self-TIGHTEN, mechanically never self-loosen. PERSONAGROUP & CONTRACT ride ONE mechanism (a bag's content key, delivered to a recipient set by lockbox); a delivery stands as AUTHENTICATED as the ceremony it rides. Declassification = an operator-root robust-declassification one-way ratchet. Isomorphic to FederationPosture by composition. Operator-ruled; the tier order and the keystone built (cap-tier.ts); the floor helper built, the tier gate unwired to the live share path, the declared-source a defined-but-unlit shore."
 status-why = "the CORE built and revert-verified; the declared-source shore unlit"
-tags       = ["mesh/carry-contract", "mesh/content-resolution", "mesh/membership-doctrine", "mesh/secure-context", "api/pono/lararium-identity", "api/pono/orichalcum-capabilities", "api/pono/causal-islands", "lifecycle/standing"]
+tags       = ["lar:///ha.ka.ba/lararium/mesh/carry-contract", "lar:///ha.ka.ba/lararium/mesh/content-resolution", "lar:///ha.ka.ba/lararium/mesh/membership-doctrine", "lar:///ha.ka.ba/lararium/mesh/secure-context", "api/pono/lararium-identity", "api/pono/orichalcum-capabilities", "api/pono/causal-islands", "lifecycle/standing"]
 title      = "lar:///ha.ka.ba/lararium/mesh/cap-tier"
 type       = "text/memetic-wikitext+tiddlywiki"
 uri-path   = "ha.ka.ba/lararium/mesh/cap-tier"
@@ -62,7 +62,7 @@ The tier names the read-cap holder-set, ascending in openness — a lower rank n
 The chain names WHO holds a read-cap, and the house canon shows two documents riding two rungs. Every holding whose canon source stands on disk (the checkout's `bags/<slug>`) ''except the Nexus's public board'' (`crossroads`, a floor record every face reads) forms ONE derived set (`houseCanonSlugs`, `packages/lararium-mesh/src/kahu-canon-reach.ts`): `lares` and `lararium` on every vessel, and `sdm`, `elyncia`, `elyncia-referee` where the checkout carries them. The vessel seats the set once at boot and hands it to every island (`seatHouseCanonFromCheckout`). ''The public floor carries the `public` rung alone'': every recipe composes the floor read-only by a public CID, so a bag rides it only where its own `meta.mem` declares `cap-tier = "public"` (`floorCarriesTier`, read at the genesis bake and at each release cut). `elyncia-referee` declares `contract`: it stays house canon the Kahu steward writes, keys no floor snapshot, and reaches a reader through its realm document and a read grant alone.
 
 * ''The live document rests at CONTRACT'' in the Kahu realm: the founding mints one per bag and registers it at `readTier = contract` under the steward's seal (`landKahuRealm`), and the steward's boot lands a bag the set gained since. The Kahu cabal's contract holds its read-cap; the protected-doc guard withholds it from every peer outside the live Kahu hand; `requireKahuReach` gates every write; it takes ''no catalog entry'' on any face's half and never enters a face's sealed map, so no face can fork it.
-* ''Its CIDs rest at PUBLIC.'' The floor manifest keys one history-free snapshot per house canon bag (`lararium-floor`), and every DreamNet user reads them by CID at the porch; a face outside the cabal mounts each as the read-only oracle floor, and an edit copies up into that wiki's working layer, never into the floor.
+* ''Its CIDs rest at PUBLIC.'' The floor manifest keys one history-free snapshot per house canon bag (`lararium-floor-manifest`), and every DreamNet user reads them by CID at the porch; a face outside the cabal mounts each as the read-only oracle floor, and an edit copies up into that wiki's working layer, never into the floor.
 * ''A face outside the cabal reads the floor.'' Its seed's CREATE answers `resolvedElsewhere` with `readsFloor`, never a kahu-reach red, and names the holding `house canon, written by the Kahu steward (h0); this face reads the floor`. Admitting a face to write canon stays the operator's deliberate act (`lares nexus cabal admit <group>`).
 
 <<~/ahu>>
@@ -166,6 +166,6 @@ Deferred with clean shores (not built): the TW5 `$:/tags/CapTierFilter` ordered-
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;7chaxr36Mo199ggm5dSY6iH-OzAuQtk_lym_V0lxJCU`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;D6w3Dqxz89XWrr9FBv52jq6IkATKmLVUWajroYsuNso`>>
 
 <<^ code=`&#x0004;` to=`?`>>

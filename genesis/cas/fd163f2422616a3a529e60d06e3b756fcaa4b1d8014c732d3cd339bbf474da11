@@ -1,0 +1,1 @@
+{"tiddler":{"$fragment-parent":"lar:///engine.meme.checks#/skins","$slot":"#/skins/cli","text":"!!! lares meme check\n\n```memetic-wikitext\n<<has entity=`skin` name=`cli` params=`handler/host spells/[[lares meme check]] ~ the terminal`>>\n```","title":"lar:///engine.meme.checks#/skins/cli","type":"text/memetic-wikitext+tiddlywiki","uri-path":"engine.meme.checks#/skins/cli"}}

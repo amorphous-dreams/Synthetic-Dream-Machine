@@ -24,12 +24,12 @@ import {
   generateOrLoadBrowserPersonaRoot, loadBrowserPersonaRootSeed,
   wearBrowserPersona, loadBrowserActivePersona, listBrowserPersonaRoots,
   browserPersonaRootExists, browserJoineePersonaIndex,
-  makeBrowserIdbPersonaVault,
+  makeBrowserIdbPersonaVault, keepBrowserFaceMount, wearFaceOfVessel,
 } from "../src/browser-vessel-identity.js";
 import type { IdentityAnchors } from "@lararium/mesh/anchor-store";
 import type { DeviceDelegationTiddler } from "@lararium/mesh/device-delegation";
 import type { LarDid } from "@lararium/mesh/lar-did";
-import { readWornPersonaMount } from "@lararium/mesh/persona-vault";
+import { readFaceMount } from "@lararium/mesh/persona-vault";
 import { testVesselTagDoor } from "../../lararium-mesh/tests/vessel-tag-fixture.js";
 import { memorySecretHome } from "../../lararium-mesh/tests/secret-home-fixture.js";
 
@@ -165,48 +165,59 @@ describe("the True Name Model — the founding mints a DISTINCT persona-root as 
 });
 
 describe("the joinee-wear path — a joinee reads its persona through the anchor, never a root", () => {
-  test("no root held → listRoots is empty; the joinee index reads the ANCHOR", async () => {
+  test("no root held → listRoots is empty; the joinee index reads the worn face's ANCHOR", async () => {
     const name = idb();
+    wearFaceOfVessel(name, "aa11");
     const vault = await makeBrowserIdbPersonaVault(name);
     // A joinee's vault holds NO root (root-on-founder).
     expect(await vault.listRoots()).toEqual([]);
     expect(await browserJoineePersonaIndex(name)).toBeUndefined();   // neither founder nor admitted yet
 
-    // The admit lands exactly one anchor set at the admitted index — public doc-ids, no secret.
-    const anchors: IdentityAnchors = {
-      personaGroupId: "aa11", meshCabalDocIdHex: "bb22",
-    };
-    vault.anchors.save(3, anchors);
-    expect(vault.anchors.list()).toEqual([3]);      // the in-process snapshot is authoritative at once
-    expect(vault.anchors.load(3)).toEqual(anchors);
-
-    // The joinee-index read spins a FRESH vault (re-primed from IDB), so let the fire-and-forget write-
-    // through land — the real joinee reads anchors a prior admit session persisted, never a same-tick save.
-    await new Promise((r) => setTimeout(r, 50));
-    // The joinee reads "which persona am I" from the anchor — a root it never held.
-    expect(await browserJoineePersonaIndex(name)).toBe(3);
+    // The admit lands the joined face's mount entry, keyed by its PersonaGroup — public doc-ids, no secret.
+    const anchors: IdentityAnchors = { personaGroupId: "aa11", meshCabalDocIdHex: "bb22" };
+    await keepBrowserFaceMount(name, anchors);
+    // The joinee reads "which persona am I" from the anchor — a root it never held. The worn face stands at ordinal 0.
+    expect(await browserJoineePersonaIndex(name)).toBe(0);
+    expect((await makeBrowserIdbPersonaVault(name)).anchors.load(0)).toEqual(anchors);
     expect(await listBrowserPersonaRoots(name)).toEqual([]);   // still no root — custody-by-type intact
   });
 
-  test("the anchor snapshot re-primes from IDB across a fresh vault handle (write-through persisted)", async () => {
+  test("each face keeps its own mount entry: a fresh vault reads the entry of the face it wears, and a second face's entry leaves the first standing", async () => {
     const name = idb();
-    const first = await makeBrowserIdbPersonaVault(name);
-    first.anchors.save(2, { personaGroupId: "d1", meshCabalDocIdHex: "d2" });
-    // Give the fire-and-forget write-through a moment to reach IDB, then re-prime a NEW vault handle.
-    await new Promise((r) => setTimeout(r, 50));
-    const second = await makeBrowserIdbPersonaVault(name);
-    expect(second.anchors.list()).toEqual([2]);
-    expect(second.anchors.load(2)?.personaGroupId).toBe("d1");
+    await keepBrowserFaceMount(name, { personaGroupId: "d1", meshCabalDocIdHex: "d2" });
+    await keepBrowserFaceMount(name, { personaGroupId: "e1", meshCabalDocIdHex: "e2" });
+    wearFaceOfVessel(name, "d1");
+    expect((await makeBrowserIdbPersonaVault(name)).anchors.load(0)?.meshCabalDocIdHex).toBe("d2");
+    wearFaceOfVessel(name, "e1");
+    expect((await makeBrowserIdbPersonaVault(name)).anchors.load(0)?.meshCabalDocIdHex).toBe("e2");
+    // CONTROL: a face with no entry reads none, and no ordinal past 0 names a face.
+    wearFaceOfVessel(name, "f1");
+    const bare = await makeBrowserIdbPersonaVault(name);
+    expect(bare.anchors.load(0)).toBeNull();
+    expect(bare.anchors.list()).toEqual([]);
+  });
+
+  test("a founded face's mount entry lights it on the next boot (ceremony-e2e K2: the founding wrote none, so h0 refused to mount)", async () => {
+    const name = idb();
+    await bindSyntheticBrowserCustodySlot(name);
+    await generateOrLoadBrowserPersonaRoot(name, 0, FIXTURE_WARD);
+    await wearBrowserPersona(name, 0);
+    const edge: DeviceDelegationTiddler = { kind: "device-delegation", personaRootDid: "0xdid0" as LarDid, deviceDid: "0xbb22" as LarDid, deviceVerifyingKey: "cc".repeat(32), hearthTrueName: "", boundEpoch: "1", signature: "dd".repeat(64) };
+    const worn = (await import("../src/browser-vessel-identity.js")).faceOfVessel(name);
+    expect(worn, "the fixture wears a face").not.toBeNull();
+    await keepBrowserFaceMount(name, { personaGroupId: worn!, meshCabalDocIdHex: "bb0", signerDid: "0xdid0", personaKelPrefix: "EKEL0", deviceEdge: edge });
+    const mounted = await readFaceMount(await makeBrowserIdbPersonaVault(name), undefined, { refuse: "throw" });
+    expect(mounted?.personaGroupId).toBe(worn);
+    expect(mounted?.signerDid).toBe("0xdid0");
   });
 });
 
 /**
- * THE WEAR-REBOOT MOUNT-SWITCH, BROWSER SIDE. The reading is mesh's, over the `PersonaVault` both vessel
- * classes implement — so this suite proves the browser adapter answers the node's question identically.
- * Before it, the browser read the worn index and only LOGGED it while the binding beneath stayed the
- * founding face's: a log that claimed what the code did not do.
+ * THE FACE MOUNT, BROWSER SIDE. The reading is mesh's, over the `PersonaVault` both vessel classes implement — so this
+ * suite proves the browser adapter answers the node's question identically: every face, the founding face among them,
+ * lights from its own mount entry (pin step 6).
  */
-describe("the worn mount over the browser IDB vault", () => {
+describe("the face mount over the browser IDB vault", () => {
   const edgeFor = (rootDid: string): DeviceDelegationTiddler => ({
     kind: "device-delegation",
     personaRootDid: rootDid as LarDid,
@@ -218,14 +229,12 @@ describe("the worn mount over the browser IDB vault", () => {
   });
   const anchorsFor = (n: number, withMount: boolean): IdentityAnchors => ({
     personaGroupId: `aa${n}`, meshCabalDocIdHex: `bb${n}`,
-    // A FULL MOUNT IS FOUR PINS. The veil tag joined the set: a face's founder-veil derives from
-  // (place seed × tag) and the tag mints fresh per founding, so mounting a face without its own tag would
-  // leave the FOUNDING face's veil standing over it. Both vessel classes read one law, so both fixtures
-  // carry four — this file is the browser twin of lararium-node's multi-persona fixture.
+    // A full mount entry names the face's public signer, KEL prefix and device edge; this file stands the browser twin
+    // of lararium-node's multi-persona fixture.
   ...(withMount ? { signerDid: `0xdid${n}`, personaKelPrefix: `EKEL${n}`, deviceEdge: edgeFor(`0xdid${n}`), veilTag: `veil-h${n}` } : {}),
   });
 
-  test("CONTROL — the FOUNDING face resolves NO switch (a switch between faces rides row B8)", async () => {
+  test("RED before the burn: the FOUNDING face lights from its OWN entry", async () => {
     const name = idb();
     await bindSyntheticBrowserCustodySlot(name);
     await generateOrLoadBrowserPersonaRoot(name, 0, FIXTURE_WARD);
@@ -233,6 +242,9 @@ describe("the worn mount over the browser IDB vault", () => {
 
     vault.anchors.save(0, anchorsFor(0, true));
     await wearBrowserPersona(name, 0);
-    expect(await readWornPersonaMount(vault), "h0's pins already name it").toBeNull();
+    const mounted = await readFaceMount(vault);
+    expect(mounted?.handleIndex).toBe(0);
+    expect(mounted?.personaGroupId).toBe("aa0");
+    expect(mounted?.signerDid).toBe("0xdid0");
   });
 });

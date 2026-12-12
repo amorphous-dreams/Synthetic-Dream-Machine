@@ -95,7 +95,7 @@ describe("production face dispatcher integration", () => {
     expect(lines).toHaveLength(2);                                         // RED: one line per unclaimed path
     expect(lines[0]).toContain("/ws/unstood");
     expect(lines[1]).toContain("/ws/another");
-    expect(lines[0]).toContain("lares vault unlock");
+    expect(lines[0]).toContain("lares wear");
     expect(destroyedFirst).toEqual([true, true]);                          // the socket died before the line
     dispatcher.dispose();
   });

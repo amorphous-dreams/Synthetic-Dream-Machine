@@ -27,7 +27,7 @@ export type {
   WikiConsistencyWitness,
 } from "./wiki-store-adapter.js";
 export { TW5Engine } from "./tw5-vm.js";
-export { bagScopeOf, qualifyStackTag, stackOf } from "./has-stack.js";
+export { stackOf } from "./has-stack.js";
 export type { StackEntry } from "./has-stack.js";
 export type { TW5CoreBootBlob } from "./tw5-vm.js";
 export { HOME_WIKI_TITLE, HOME_WIKI_DEFAULT, homeWikiFilter, readHomeWikiSlug, selectHomeWikiSlug } from "./home-wiki.js";
@@ -46,7 +46,6 @@ export {
   wireCoherenceProjection,
   projectCoherenceIndicator,
   COHERENCE_FRAME,
-  COHERENCE_COALESCE_MS,
 } from "./wiki-coherence-projection.js";
 export type {
   CoherenceIndicatorFrame,
@@ -121,7 +120,7 @@ export type { VerbPlacement } from "./verb-vm.js";
 export { MemoryTiddlerStore } from "./memory-store.js";
 export { getOriginBag } from "./residency-surface.js";
 export { registerActionReactors, makeActionReactorFor, isFaceOwnedLayer, makeTw5Deserializer, makeFresherCanonReactor, makeOverrideBasesReactor } from "./action-handler.js";
-export { CANON_LAYER_PAGE, makeCanonLayerReactor, CANON_OFFER_VERBS, registerCanonOfferVerbs, makeOfferMakeReactor, makeOfferListReactor, makeOfferShowReactor, makeOfferPromoteReactor, type CanonOfferVerbOptions } from "./canon-offer-verbs.js";
+export { CANON_LAYER_PAGE, makeCanonLayerReactor, CANON_OFFER_VERBS, registerCanonOfferVerbs, makeOfferMakeReactor, makeOfferListReactor, makeOfferShowReactor, type CanonOfferVerbOptions } from "./canon-offer-verbs.js";
 export type { FaceTargetResolver, IngestAlert } from "./action-handler.js";
 export { fresherThanBase, fresherAfterChange, listFresherCanon, listBaseUnknown, type FresherCanon, type BaseUnknownCopy } from "./override-bases.js";
 export type { Tw5Deserializer } from "./action-handler.js";
@@ -134,7 +133,7 @@ export { startEngineWatch, ENGINE_WAITING_ALERT_TITLE } from "./engine-watch.js"
 export { startRecipeWatch } from "./recipe-watch.js";
 export type { ActionHandlerOptions } from "./action-handler.js";
 
-export { exportMemeText, exportCarrierFile, exportRecordCarrierFile } from "./meme-write.js";
+export { exportMemeText, exportCarrierFile, exportCarrierFileWhole, exportRecordCarrierFile } from "./meme-write.js";
 export { armRenderedTiddlers, hasRenderedTiddlers, marksRendered, renderedTitleOf, renderTypeOf, RENDER_TYPE_FIELD, RENDER_TITLE_FIELD, RENDERED_TITLE_SUFFIX, type RenderedTiddlerPorts } from "./rendered-tiddler.js";
 export {
   familyRefsOf, familyViewOf, wikiFamilyView, removeMeme, surfaceOrphanAlert, tendOrphanAlert, tendOrphanAlerts, renameFamilyInWiki, retitleSlotsInWiki,
@@ -173,8 +172,9 @@ export type { DaemonBehaviorOptions } from "./daemon-behavior.js";
 export { seedDaemonUiTiddlers, makeSwitcherStateReactor, DAEMON_UI_TIDDLERS, SWITCHER_STATE_TITLE, LARES_SURFACE_STATE, LARES_SURFACE_TAG } from "./daemon-ui-tiddlers.js";
 export { KAHUA_SHADOW_PREFIX, kahuaShadowTitle, kahuaShadowOf, type KahuaShadow } from "./kahua-shadow.js";
 export { librarySlotUrl, kahuaLayerStore, liveKahuaFace, type LiveKahuaFace } from "./kahua-layer.js";
+export { makeHandStateReactor, HAND_STATE_PREFIX, HAND_STATES, type HandState } from "./daemon-hand-tiddlers.js";
 export { seedDaemonPersonaTiddlers, makePersonaStateReactor, DAEMON_PERSONA_TIDDLERS, PERSONA_STATE_TITLE } from "./daemon-persona-tiddlers.js";
-export { seedDaemonCircleTiddlers, makeCircleStateReactor, DAEMON_CIRCLE_TIDDLERS, CIRCLE_STATE_TITLE } from "./daemon-circle-tiddlers.js";
+export { seedDaemonCircleTiddlers, DAEMON_CIRCLE_TIDDLERS, CIRCLE_STATE_TITLE } from "./daemon-circle-tiddlers.js";
 export { seedDaemonFlowTiddlers } from "./daemon-flow-tiddlers.js";
 export { seedDaemonProtocol } from "./daemon-protocol-seed.js";
 export { seedDaemonLawTiddlers, DAEMON_LAW_TIDDLERS, LAW_PINS_TITLE, LAW_PINS_DEFAULT, LAW_CANON_BAG_PATTERN, LAW_PINS_FILTER, LAW_INDEX_FILTER, lawStandsFilter, LAW_BOOT_SEED, LAW_MU_ROOT } from "./daemon-law-tiddlers.js";
@@ -220,12 +220,12 @@ export type { CabalRealmVerbOptions, ResolveDaemonStore } from "./cabal-realm-ve
 export { makeInitWikiReactor, makeRetireWikiReactor, WikiRetireRefusal } from "./wiki-mint-handlers.js";
 export { makeDraftReactor, makePruneStaleReactor }    from "./wiki-draft-handlers.js";
 export { makeMemeGetReactor, makeMemeListReactor, makeMemeProjectReactor, memeVerbOptions } from "./meme-verbs.js";
-export { READ_PAGE_BYTES, rankAsked, hasLine, param, pagePlaneRows, tagTokens, carrierSlots, carrierSlotText, pageCarrier, memeGradient, slotHasLines, type ApertureEcho, type CarrierSlot, type MemeGradient } from "./read-gradient.js";
+export { READ_PAGE_BYTES, rankAsked, hasLine, param, pagePlaneEntries, tagTokens, carrierSlots, carrierSlotText, pageCarrier, memeGradient, slotHasLines, type ApertureEcho, type CarrierSlot, type MemeGradient } from "./read-gradient.js";
 export type { MemeVerbOptions } from "./meme-verbs.js";
 // The tiddler door: every TiddlyWiki act over one record or one wiki's engine, on the anchor (wiki-surface-scout, lane 1).
 export {
   makeWikiFilterReactor, makeTiddlerGetReactor, makeWikiRenderReactor, makeWikiRenderOutReactor, makeTiddlerPutReactor, makeTiddlerDeleteReactor, makeTiddlerRenameReactor, makeWikiStatusReactor, makeWikiActionReactor, makeCarrierActReactor, CARRIER_ACT_VERB, WRITING_MESSAGES, HAND_MESSAGES, RENDERING_MESSAGES,
-  makeFilterWatchReactor, WATCH_HOLD_MS, WATCH_HOLD_MAX_MS,
+  makeFilterWatchReactor,
   TIDDLER_CALL_SEATS, tiddlerCallSource,
 } from "./tiddler-verbs.js";
 export { makeLaneFoundReactor } from "./lane-found-verb.js";

@@ -9,7 +9,7 @@ hydrate           = true
 namespace         = "&#x2299;"
 pattern-integrity = true
 role              = "daemon-surface — a talk-story on the camera that holds the vessel's wikis, told by a tasked spirit for the Episkopos of train D (2026-10-16) and held VERBATIM: six panes a person sees and acts on (catalog, recipe, breath, alerts, custody, residency), the records that back each pane and the crossing each act takes, activation and projection held apart as two acts with two answers, the width dial read for the daemon, two stories (a switch mid-edit; a boot fault read from the plate), ten questions for the operator each with the house reading and what flips it, and the phase that carries each piece. Held as a collision surface; dreamdom carries the house's reading of it."
-tags              = ["api/pono/meme"]
+tags              = ["lar:///ha.ka.ba/lares/api/pono/meme"]
 title             = "lar:///ha.ka.ba/lares/docs/pono/daemon-surface"
 type              = "text/memetic-wikitext+tiddlywiki"
 uri-path          = "ha.ka.ba/lares/docs/pono/daemon-surface"
@@ -169,6 +169,6 @@ Later that day the hearth-wiki itself boots with one dead module. The island kee
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;ioXKyij8SrDTNm3zi0yQIgz9Ys-EZh9C8UdhqC5wpeE`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;FZ87YDVAKOS5V27zjNbeFaDMUqg6txHSdjJM3RDJHu0`>>
 
 <<^ code=`&#x0004;` to=`?`>>

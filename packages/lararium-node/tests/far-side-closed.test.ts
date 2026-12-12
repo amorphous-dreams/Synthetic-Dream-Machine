@@ -1,5 +1,5 @@
 /**
- * THE FAR SIDE CLOSES (road row G36): the island's watch for the link that would carry a settle word's heads.
+ * THE FAR SIDE CLOSES (road entry G36): the island's watch for the link that would carry a settle word's heads.
  * It resolves when the Repo holds no sync peer: at once where it holds none, else when the last peer
  * disconnects. A disconnect that leaves another peer standing leaves the watch pending, and a cancelled watch
  * leaves no listener behind. No clock decides.

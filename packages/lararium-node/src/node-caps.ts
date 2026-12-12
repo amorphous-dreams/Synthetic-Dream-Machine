@@ -25,7 +25,8 @@
  * Two node stacks ride here:
  *   - composeHerm — BASE + CROSSROADS: substrate (the oracle island + social plane), the daemon immune
  *     core, the carriage pair (a writable meshpalace FLOW-map + the puller that fills it), the read-face
- *     that serves that map, and — where a genesis stands to hand — the bulb. NO wiki, NO pool.
+ *     that serves that map, and — where a genesis stands to hand — the bulb. The Herm recipe holds a clear
+ *     place-owned working layer; no sovereign user-wiki pool opens.
  *   - composeLararium — BASE + LIFT, wired by `composeCoreVessel` (wiki-slot, wiki, pool, mount); its
  *     opener composes the carriage pair alongside. The daemon rides BOTH — the immune core, present
  *     from founding — and its registerBags omits the user-wiki bags where no wiki stands: the decouple.
@@ -41,7 +42,7 @@ import type { Repo } from "@automerge/automerge-repo";
 import { composeVessel, type CapModule, type ComposedVessel } from "@lararium/mesh/cap-compose";
 import { type VesselKeel, type VesselCoreAssembly } from "@lararium/mesh/open-vessel-core";
 import { CARRIAGE_CAP, carriageStack, type MeshSelf, type MeshPalaceComponent } from "@lararium/mesh/carriage-caps";
-import { genesisCasCidsFromOracle } from "@lararium/mesh/genesis-intake";
+import { genesisCasCidsFromFloor } from "@lararium/mesh/genesis-intake";
 import { type MeshPalaceDoc } from "@lararium/mesh/mesh-palace";
 import { type FlowPullResult } from "@lararium/mesh/flow-read-client";
 import { type PlaceSigner } from "@lararium/mesh/place-signer";
@@ -65,7 +66,7 @@ export {
   carriageStack,
   discoverPeers,
   dampedRadius,
-  incommensurablePullMs,
+
   deriveMeshSelf,
   type MeshSelf,
   type MeshPalaceComponent,
@@ -120,7 +121,7 @@ export function flowMapReadFaceCap(deps: {
 function foundingOf(assembly: VesselCoreAssembly | undefined): { founding?: readonly string[] } {
   const doc = assembly?.islandHandle?.doc();
   if (!doc) return {};
-  try { return { founding: genesisCasCidsFromOracle(doc) }; } catch { return {}; }
+  try { return { founding: genesisCasCidsFromFloor(doc) }; } catch { return {}; }
 }
 
 /** bulb — HOLD a cold-boot snapshot (genesis seed + CAS + bootstrap, epoch-PINNED) and serve it by cid over the
@@ -170,7 +171,6 @@ export interface HermStackDeps extends DaemonCapDeps {
   /** The gate-native pull of a peer's public FLOW-map (`gateNativeCarriagePull`): one floor dial per (peer, Nexus) at the pin
    *  this Herm's boards carried, presenting its own carriage contract. Absent → the carriage pulls nothing ("carriage-peering-shut"). */
   readonly pullFlow?:    (peer: string, publisherKey: string) => Promise<FlowPullResult<MeshPalaceDoc>>;
-  readonly pullIntervalMs?: number;
   /** The HELD bulb this Herm serves by cid over the public floor. Absent → no `/bulb/*` face (a Herm with no
    *  genesis to hand). Present → a stranger pulls it + kindles their OWN sovereign hearth (serve fire, never key). */
   readonly bulb?:          BulbArtifact;
@@ -195,9 +195,9 @@ export interface ComposedHerm {
 }
 
 /**
- * composeHerm — the wiki-LESS wayfarer #has-cap-stack, BASE + CROSSROADS:
+ * composeHerm — the public wayfarer #has-cap-stack, BASE + CROSSROADS:
  * [substrate, daemon, meshpalace, carriage, read-face, (bulb), …extraCaps].
- * No wiki, no pool — blind to sovereign content by structure. The daemon stays (the immune core);
+ * No sovereign user-wiki pool; the Herm recipe carries a clear place-owned working layer. The daemon stays (the immune core);
  * its registerBags omits the absent user-wiki bags (the decouple the daemon-without-wiki finding
  * proved). The read-face serves the meshpalace FLOW-map the carriage pair carries.
  */
@@ -211,10 +211,8 @@ export async function composeHerm(d: HermStackDeps): Promise<ComposedHerm> {
     ...carriageStack({
       repo:        d.repo,
       vesselKey:   d.vesselKey,
-      ...(d.meshSelf?.gatePubKey ? { cadenceKey: d.meshSelf.gatePubKey } : {}),
       ...(d.meshSelf ? { self: d.meshSelf } : {}),
       ...(d.pullFlow ? { pullFlow: d.pullFlow } : {}),
-      ...(d.pullIntervalMs !== undefined ? { pullIntervalMs: d.pullIntervalMs } : {}),
       ...(d.onLog ? { onLog: d.onLog } : {}),
     }),
     flowMapReadFaceCap({

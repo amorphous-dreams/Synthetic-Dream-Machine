@@ -10,21 +10,21 @@
  * ── THE FOUR STEPS ──────────────────────────────────────────────────────────────────────────────
  *   · OPEN (A): the seat key mints behind this door under the face whose seat stands, the hearth's cadence key mints
  *     beside it, and the offer composes around the cold successor's digest the command printed on a card and read
- *     back. The offer's row records it (`cofound-record`).
+ *     back. The offer's record records it (`cofound-record`).
  *   · JOIN (B): B's person types A's seat fingerprint as heard BEFORE any key mints; B's seat and cadence keys mint;
- *     the image composes and the row records it as judged; then the inception door half-signs it, and the cadence
+ *     the image composes and the record records it as judged; then the inception door half-signs it, and the cadence
  *     key signs the cadence inception it cites.
- *   · SEAL (A): A's person types B's seat fingerprint as heard; the join judges against the offer A's row recorded;
- *     the row records the judged image; then A's seat and A's hearth sign, and the joint charter files.
- *   · ACCEPT (B): the inception A carried back judges against the image B's row recorded, and the joint charter files.
+ *   · SEAL (A): A's person types B's seat fingerprint as heard; the join judges against the offer A's record recorded;
+ *     the record records the judged image; then A's seat and A's hearth sign, and the joint charter files.
+ *   · ACCEPT (B): the inception A carried back judges against the image B's record recorded, and the joint charter files.
  *
  * ── THE ANTIGEN ─────────────────────────────────────────────────────────────────────────────────
  * A successor commitment this vault used in any charter it holds, or in any founding it recorded, refuses at open
  * and at join: two foundings never share a successor, and the AID names one founding statement.
  *
- * A step that refuses before its row records leaves no key behind: a seat or cadence key it minted retires.
+ * A step that refuses before its record records leaves no key behind: a seat or cadence key it minted retires.
  *
- * Callers: the custody door's rows `cofound.open`, `cofound.join`, `cofound.seal`, `cofound.accept` (`sealed-acts`),
+ * Callers: the custody door's records `cofound.open`, `cofound.join`, `cofound.seal`, `cofound.accept` (`sealed-acts`),
  * which `lares nexus seal cofound open|join|seal` drives.
  *
  * Node-main only: a worker never imports this module.
@@ -179,7 +179,7 @@ export async function joinCofound(input: { readonly face: number; readonly offer
     const join = await pureAsync(() => cofoundJoin(offer, joiner, input.heardOfferSeat, seatHand(seat!), cadenceHand(hearth.key)));
     return { join, offerFingerprint: fp };
   } catch (err) {
-    // A join that refused takes back everything it left: its row (while the row still names its seat) and its keys.
+    // A join that refused takes back everything it left: its record (while the record still names its seat) and its keys.
     if (recorded) { try { await dropCofoundRecord(fp, seat!); } catch { /* the step's refusal speaks */ } }
     await retireMinted(seat, cadence);
     throw err;
@@ -204,7 +204,7 @@ export async function sealCofoundAct(input: { readonly join: unknown; readonly h
   const judged = judgeCofoundJoin(input.join, { offer: record.offer, heardJoinSeat: input.heardJoinSeat });
   if (!judged.ok) throw refuse(judged.code, judged.why);
   await updateCofoundRecord(record.face, fp, (standing) => {
-    if (!standing || standing.role !== "offer") throw refuse("cofound-offer-unrecorded", "the offer's row left under this step");
+    if (!standing || standing.role !== "offer") throw refuse("cofound-offer-unrecorded", "the offer's record left under this step");
     if (standing.image !== null && !sameInceptionImage(standing.image, judged.image)) {
       throw refuse("cofound-judged-another", "this offer already sealed another join's image; one offer founds one Nexus");
     }

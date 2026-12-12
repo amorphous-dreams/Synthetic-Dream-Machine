@@ -1,0 +1,1 @@
+{"tiddler":{"$fragment-parent":"lar:///sense.guest.installs","$slot":"#/answers","text":"!! answers ~ installed\n\n```memetic-wikitext\n<<has entity=`band` name=`installed` params=`exit/0 fields/[[steps]] ~ each step ran, failed or skipped`>>\n```","title":"lar:///sense.guest.installs#/answers","type":"text/memetic-wikitext+tiddlywiki","uri-path":"sense.guest.installs#/answers"}}

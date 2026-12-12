@@ -10,20 +10,21 @@ import { shutdownComposition, closeCompositionRepo, ownDialPresentation, IslandS
  * run it: the doors differ only in which #has-cap-stack they compose over the one preparation.
  *   - openNodeVessel → composeLararium — a hearth: the base course plus the caps a FACE lifts.
  *   - openNodeHerm   → composeHerm     — a crossroads: the base course plus the caps an HTTP floor
- *     serves. No wiki, no pool; the daemon stays, the immune core every vessel carries, and its
+ *     serves. A clear place-owned Herm working layer stands; no sovereign user-wiki pool opens. The daemon stays, and its
  *     registerBags omits the user-wiki bags where no wiki stands.
  * Each stack is declared at its compose site and derived by `composeVessel`; read it there.
  *
  * The node vessel holds no semantic privilege. It carries roads, docks, and sync; live VM state lives
  * in sovereign islands (daemon + wiki). FPI-5 (trim tab): all Node-specific code lives here.
  */
-import { provedLitRelation } from "./lit-relation.js";
+import { provedComposedRelation } from "./composed-relation.js";
 import { takeWardTicket, type WardCredential } from "./ward-credential.js";
 import { receiptInStore } from "@lararium/mesh/receipt-with-heads";
 import { repoHeadsRestAt, restedOnSave } from "./heads-rest.js";
 import { WardRefused } from "@lararium/mesh/ward-slots";
 import { wornAtOf } from "@lararium/mesh/sealed-doc-store";
 import { bootWait } from "@lararium/mesh/boot-wait";
+import { answerStore } from "@lararium/mesh/answer-home";
 import {
   composeSealedRest,
   heldFateLine,
@@ -60,7 +61,7 @@ import { signAsFaceAtom } from "@lararium/mesh/face-atom";
 import { seatMintCensus, capMintsUnpointed } from "@lararium/mesh/mint-census";
 import { wikiIslandWithholds, vesselDocBags, type WikiIslandMount } from "@lararium/mesh/wiki-island-reach";
 import { namesTw5Docs, refuseTw5DocsWrite } from "@lararium/mesh/tw5-docs-name";
-import { houseCanonIsHousehold, houseCanonSource } from "@lararium/mesh/kahu-canon-reach";
+import { houseCanonIsHousehold } from "@lararium/mesh/kahu-canon-reach";
 import * as A from "@automerge/automerge";
 import { watchCallTouches, type CallTouches } from "@lararium/mesh/call-touches";
 import { awaitCallHeads, type HeadsEnded } from "./call-heads.js";
@@ -79,9 +80,13 @@ import { enabledIntentRelayFaces } from "./intent-relay-ring.js";
 
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from "fs";
 import { publishWikiRender, trackedTreeRoots, type RenderFile } from "./render-output.js";
-import { larBootstrapPath, larCatalogUrlPath, larProjectionsHome, larConfigHome, larWorkspacesHome, larHearthHome } from "./vessel-paths.js";
+import { larBootstrapPath, larCatalogUrlPath, larHouseRoot, larConfigHome, larWorkspacesHome, larHearthHome } from "./vessel-paths.js";
+import { readHouseConfig } from "./house-config-read.js";
+import { CARRIAGE_RADIUS_TITLE, SIBLING_HERMS_TITLE, configList, configNumber, configValue, type ConfigReading } from "@lararium/mesh/config-defaults";
+import { makeConfigCell } from "./config-cell.js";
+import { makeLiveConfig, type LiveConfig } from "./live-config.js";
 import { createAfterRoll } from "./after-roll-chain.js";
-import { basename, dirname, join, resolve as resolvePath } from "path";
+import { basename, dirname, join, relative, resolve as resolvePath, sep } from "path";
 import type { Server }                  from "node:http";
 import type { HttpFaceDispatcher } from "./http-face-dispatcher.js";
 import type { DocHandle, AutomergeUrl, DocumentId, PeerId } from "@automerge/automerge-repo";
@@ -106,9 +111,6 @@ import {
   DAEMON_BAG_ID,
   BAG_IDS,
   islandEventAsk,
-  PERSONA_GROUP_ID_TIDDLER,
-  MESH_CABAL_DOC_ID_TIDDLER,
-  DEVICE_DELEGATION_SELF_TIDDLER,
 } from "@lararium/mesh/lar-uris";
 import { recipeHostFacets, slugFromUri, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { registerCrossroadsPointer } from "@lararium/mesh/who-face";
@@ -137,8 +139,8 @@ import {
   facelessWikiWaits,
   FLOOR_WIKI,
   type FloorWikiRefusal,
-  liftFaceCatalogRows,
-  catalogRowHalf,
+  liftFaceCatalogEntries,
+  catalogEntryHalf,
   standLitFaceCatalog,
   faceCatalogUrlOf,
 } from "@lararium/mesh/catalog-view";
@@ -152,7 +154,7 @@ import { sha256HexBytesSync } from "@lararium/mesh/crypto";
 import { faceAtomKeyFromSeed, type FaceAtomKey } from "@lararium/mesh/face-atom";
 import { siblingPlaneMounts } from "@lararium/mesh/sibling-plane-mount";
 import { carriageFloorDutyOf, type PlaceSigner } from "@lararium/mesh/place-signer";
-import { genesisCasCidsFromOracle } from "@lararium/mesh/genesis-intake";
+import { genesisCasCidsFromFloor } from "@lararium/mesh/genesis-intake";
 import { provenVesselKeyOf } from "@lararium/mesh/persona-group-ring";
 import { wikiSlugOfBag } from "@lararium/mesh/surface-recipe-door";
 import { resolveDiskMirrors } from "@lararium/mesh/vessel-island-pool-core-door";
@@ -182,7 +184,7 @@ import { readDocCensus, type DocCensusDoor } from "./doc-census-door.js";
 import { nodePromoteStores, nodePromoteCas } from "./promoted-store.js";
 import { casDirForStorage, casFetchReading, corpusCasDirFromEnv, makeNodeCasResolver, type IslandCasData, mirrorGenesisCasFs, installCasSweep, makeRealmPaceCell, readCasPins, hermCasTransitFromEnv } from "./node-cas.js";
 import { breathDirFromEnv } from "./island-breath.js";
-import { adoptKahuaPlane, adoptedKahuaUrl, kahuaCatalogRow } from "@lararium/mesh/kahua-adopt";
+import { adoptKahuaPlane, adoptedKahuaUrl, kahuaCatalogEntry } from "@lararium/mesh/kahua-adopt";
 import { adoptPromotePlane, adoptedPromoteUrl, adoptPromoteBoard } from "@lararium/mesh/promote-board";
 import { workingLayerDocIds, workingLayerDecider, workingLayerSeatHolds } from "@lararium/mesh/working-layer";
 import { edgeLedgerDocUrl } from "@lararium/mesh/deterministic-doc";
@@ -227,7 +229,7 @@ import type {
   VerbContribution, MempalaceProvider, FormPalaceProvider, DaemonVerbProvider, TelemetryProvider, RecallClient,
 } from "@lararium/tw5";
 import {
-  loadOrMaterializeOracle,
+  loadOrMaterializeFloor,
   readGenesisCasManifest, genesisProtectSet, genesisCasDir, readGenesisSeed,
 } from "./genesis-artifact.js";
 import { foundingRecordLine, readFoundingRecordTruths } from "./genesis-truths.js";
@@ -241,17 +243,20 @@ import { armedLight, recardArms } from "./recard-arms.js";
 import { fenceReceiptAtStop } from "./stop-receipt-fence.js";
 import { daemonGenesisDir, daemonBagsDir, loadLaresConfig, tempConsentedSlugs } from "./lares-config.js";
 import type { VesselLogSink } from "./vessel-log-sink.js";
-import { projectionRoots, workspaceRootsOf, workspaceFolders, litFaceDiskMirrors, FACES_PROJECTION_DIR, REALMS_PROJECTION_DIR, faceRoot, type WorkspaceFolder } from "./bag-paths.js";
-import { ensureRealmLabel, realmPlacement, settleRealmMoves } from "./realm-labels.js";
-import { ledgerWorkingLayers, ledgerWorkingLayerRealms, workingLayerSeats } from "@lararium/mesh/working-layer";
+import { projectionRoots, workspaceRootsOf, workspaceFolders, litFaceDiskMirrors, isPrivateProjectionSlug, FACES_PROJECTION_DIR, REALMS_PROJECTION_DIR, faceRoot, type WorkspaceFolder } from "./bag-paths.js";
+import { ensureRealmLabel, nameRealm, placeInRealm, readRealmLabels, realmPlacement, settleRealmMoves } from "./realm-labels.js";
+import { faceLeafShelf, wikiLeavesOf, type WikiLeaf } from "./wiki-leaves.js";
+import { leafPourOf, mintsAtPour, realmLeafOutside, type LeafPour, type PourOutcome } from "./founding-pour.js";
+import { ledgerWorkingLayers, ledgerWorkingLayerRealms, privateCabalRealmId, workingLayerSeats } from "@lararium/mesh/working-layer";
 import { wikiSlotOf } from "@lararium/mesh/wiki-island-reach";
-import { armCheckoutWatch, armFacePoolWatch, armWorkspaceWatch, tendLitFacePool, CHECKOUT_SEAM, type FacePoolWatch } from "./watch-core.js";
+import { armCheckoutWatch, armFacePoolWatch, armWorkspaceWatch, pourBehindFloor, tendLitFacePool, CHECKOUT_SEAM, type FacePoolWatch } from "./watch-core.js";
 import { ensurePoolTree, healPoolTrees, poolTreeLine } from "./pool-tree.js";
-import { checkoutIngestPorts, islandBaseDoor, islandIngestSubmit, openSyncedTree, poolIngestPorts, workspaceIngestPorts, type BaseRoad } from "./ingest-scan.js";
+import { islandBaseDoor, islandIngestSubmit, openSyncedTree, poolIngestPorts, workspaceIngestPorts, type BaseRoad } from "./ingest-scan.js";
 import { poolHeads } from "./pool-head.js";
 import { newRequestId } from "@lararium/mesh/verb-tiddler";
 import { KAHUA_BAG } from "@lararium/mesh/wiki-recipe";
-import { orderHandleTurnsToStubs, type HandleTurn } from "@lararium/mempalace";
+import { mempalaceWaitRoad, orderHandleTurnsToStubs, type HandleTurn } from "@lararium/mempalace";
+import { waitBoard } from "@lararium/mesh/nalu";
 import { writebackWing, TelemetryUnavailable } from "@lararium/sensorium";
 import { DeterministicFederationGate } from "@lararium/mesh/federation-gate";
 import { carriageDocUrl, hostingDocUrl } from "@lararium/mesh/deterministic-doc";
@@ -263,7 +268,10 @@ import {
 } from "@lararium/mesh/sibling-channel";
 import { groupSecretSealTitle, verifyGroupSecretSeal } from "@lararium/mesh/persona-group-secret";
 import { leaseEpochPrefix } from "@lararium/mesh/epoch-lease";
-import { vesselFloorCid, raiseFloorAlert } from "@lararium/mesh/floor-pin";
+import { DAEMON_WIKI_SLUG, HERM_WIKI_SLUG, isHermWiki } from "@lararium/mesh/wiki-recipe";
+import { proposeRestand, holdFloorSettle, settleStagedFloor, type FloorBootMount, vesselFloorCid, floorRemountDecision, type FloorRemount, publishFloorMounts, recordFloorMount, floorCodeMoved, type FloorMountMove, carriedFloorOf, floorPinsOf, genesisFloorCidOf, recipeFloorNexusOf, type CarriedFloor, type FloorNexusPick, type VesselFloorArgs } from "@lararium/mesh/floor-pin";
+import { floorReleaseEntriesFromBoard } from "@lararium/mesh/floor-release";
+import { floorRequiredBlobIds } from "@lararium/mesh/floor-offering";
 import { readFace } from "@lararium/mesh/face-reading";
 import { proveFaceFromLog } from "@lararium/mesh/face-boot-proof";
 import { adoptKahuaStage } from "@lararium/mesh/kahua-stage";
@@ -298,13 +306,12 @@ import { nodeNexusStandsAt } from "./nexus-standing.js";
 import { rollQuorumLeaseOnBoard } from "./lease-rekey.js";
 import { leaseCharterOf } from "./lease-charter.js";
 import { selectHeldQuorumSigners } from "./held-quorum.js";
-import { listSealedCids } from "./cas-reshare.js";
 import { readBulbArtifact, type BulbArtifact } from "./bulb.js";
 import { hermRealmShoreBooks, publicCasShore } from "./bulb-read-face.js";
 import { mountFloorPorch, releasedFloorCids } from "./floor-porch.js";
 import { readNexusDoc } from "./nexus-doc.js";
 import { makeSealedPlaneRegistry } from "./plane-seal.js";
-import { cadSealDir, registerSealedCarrier } from "./seal-carrier-federation.js";
+import { registerSealedCarrier } from "./seal-carrier-federation.js";
 import { makeBagTracker } from "./bag-tracker.js";
 import { startCarriageRelay, type CarriageRelay } from "./carriage-relay.js";
 import { makeCarriageLog } from "@lararium/mesh/carriage-log";
@@ -321,11 +328,11 @@ import { readFacePersonaRecords, proveSiblingFromRest, SIBLING_PLANE_USE } from 
 import { personaGroupDigest } from "./persona-group-file.js";
 import { CustodyLocked, WardNeedsFreshUnlock } from "./custody-holder.js";
 import { servesFaceOfGroup, standingCustody, custodyFloorKeyDoor, unlockedFaceOrdinals, watchCustodyOpened } from "./custody-seat.js";
-import { joinedFaceAuth, type JoinedFaceAuthPorts } from "./joined-face-auth.js";
-import { drainPlans, faceLives, type FaceLives, type FaceLit, type FacesClosed, type LightAnswer } from "./face-lifecycle.js";
-import { adoptFirstLit, composeRefusalHearing, faceLend, refusedHoldRows, settleFaceSaves, type ComposedFace } from "./face-lend.js";
+import { joinedFaceAuth, type JoinedFaceAuthPorts } from "@lararium/mesh/joined-face-auth";
+import { drainPlans, faceLives, type FaceLives, type FaceLit, type FacesClosed, type LightAnswer } from "@lararium/mesh/face-lifecycle";
+import { adoptFirstLit, composeRefusalHearing, faceLight, refusedHoldEntries, settleFaceSaves, type ComposedFace } from "./face-light.js";
 import { fleetLineageOf } from "./fleet-lineage.js";
-import { hearthGatePins, hearthNameOf, dialDeadlines, chooseHearthDial, fileHearthPins, type HearthDialChoice } from "./hearth-gate-pins.js";
+import { hearthGatePins, hearthNameOf, chooseHearthDial, fileHearthPins, type HearthDialChoice } from "./hearth-gate-pins.js";
 import { certifyFounderAt, composeDialPresentation } from "./dial-presentation.js";
 import { dialAnchorCell, nodeSessionDoor } from "./uds-session-door.js";
 import { SessionSignBook } from "./session-sign-door.js";
@@ -336,7 +343,9 @@ import { type MeshPalaceDoc } from "@lararium/mesh/mesh-palace";
 import { type FlowPullResult } from "@lararium/mesh/flow-read-client";
 import { gateReadingsFor, layStatementOn, flowFloorPinAt, vesselCarriagePull } from "./herm-carriage.js";
 import { readKeptAdmitBundles } from "./admit-bundle.js";
-import { readCasBlobFromFs } from "./node-cas.js";
+import { readCasBlobFromFs, readVerifiedCasBlobFromFs, writeCasEntriesFs } from "./node-cas.js";
+import { checkoutFloorDir, checkoutFloorPorts, cutCheckoutFloor, floorCodeFieldsOf, lastVerifiedCheckoutFloor } from "./checkout-floor.js";
+import type { FloorKeyRefusal } from "@lararium/mesh/floor-registry";
 import { makeSourceCapture, type SourceCapture } from "./capture/capture-source.js";
 import { VesselIslandPool, NODE_WIKI_ACTIVATION_CAP } from "./vessel-island-pool.js";
 import { makeHoldBudgetCell } from "./hold-budget-cell.js";
@@ -361,14 +370,14 @@ import {
   retireSensorium, unRetireSensorium, purgeSensorium, reconcileSensorium, reconcileAllSensoria,
 } from "./sensorium-lifecycle-verbs.js";
 import { makeRecallHolder, type RecallHolder } from "./recall-holder.js";
-import { makeContentPalace, type ContentPalace } from "./sensorium.js";
+import { holderJobWaitRoad, makeContentPalace, type ContentPalace } from "./sensorium.js";
 import { multiGraphRecall, makeFormSearch, makeStructureSearch }  from "./sensorium-recall.js";
-import { waitHandle, resolveBootDoc, seatSealedRest, LOCAL_READY_MS } from "./repo-helpers.js";
+import { waitHandle, resolveBootDoc, seatSealedRest } from "./repo-helpers.js";
 import { makeChildProcessDocLoadProbe, quarantineDoc, quarantineMoveLine, recoverCleanTail } from "./doc-load-probe.js";
 import { listFaceOrdinals, listAnchoredPersonas, loadIdentityAnchors } from "./identity-anchors.js";
 import { openOutboxKey } from "./outbox-key.js";
 import { sweepFoundingSeeds } from "./face-atom-store.js";
-import { readWornPersonaMount } from "./worn-mount.js";
+import { readFaceMount } from "./worn-mount.js";
 import { openDaemonVm }                    from "./open-daemon-vm.js";
 import { standDaemonIsland }               from "./daemon-island-reopen.js";
 import { repoPersonaSelvesPlane }          from "./persona-selves-plane.js";
@@ -397,7 +406,7 @@ import {
 } from "@lararium/tw5";   // residency stats — the lone read that stays main-resident; the shared residency/pool-wiring factory
 import { loadVesselIdentity, vesselPlaceSignerDoor, loadPersonaGroupRootVerifyingKey, listPersonaRoots, sovereignStands } from "./node-vessel-identity.js";
 import { socketsNoLongerHeld, ownPlacePosture, sameOperatorStands, seatedDeviceKey, type PlaceClass, type SeatedPresenter } from "./socket-sorter.js";
-import { faceGateServer, gateSessionRegistry, timerGateDeadlines } from "./face-gate-server.js";
+import { faceGateServer, gateSessionRegistry } from "./face-gate-server.js";
 import { gateSyncServer, type GateSyncSocket }    from "./gate-sync-server.js";
 import { vesselAdmitReader, vesselGate, type VesselGateDeps } from "./vessel-gates.js";
 import { gateShadowRing, type FaceDeviceReading } from "./gate-shadow-ring.js";
@@ -437,14 +446,14 @@ import { loadNodeWardCosignPort }                  from "./commands/intent.js";
 import { listWalkRecords }        from "./node-walk-store.js";
 import { storeDoorReactors, awaitOnRolled }       from "./store-door-verbs.js";
 import { custodySwarmWiki }                       from "./swarm-wiki.js";
-import { carriedSet, readCarriedCharters }       from "./carried-set.js";
+import { carriedSet, contractedInto, readCarriedCharters }       from "./carried-set.js";
 import { composeLararium, composeHerm, carriageStack, type MeshSelf } from "./node-caps.js";
 import { PLANE_LABELS } from "@lararium/mesh/plane-labels";
 import { shoreInbound } from "@lararium/mesh/prototype-key-shore-door";
 import { vesselMountFloorCid } from "@lararium/mesh/floor-pin";
 import type { CanonLayerAnswer } from "@lararium/mesh/canon-offer";
 import { seedFollower } from "./seed-follow.js";
-import { FloorRefused, nodeFloorPorts } from "./commands/floor.js";
+import { nodeFloorPorts } from "./commands/floor.js";
 
 /** The genesis dir when a caller sites none — resolves through the composable genesis cap
  *  (`LAR_GENESIS` → `<root>/config/config.json` → repo-relative `<corpus>/genesis`). Genesis stays
@@ -548,8 +557,6 @@ export class ListeningWSServerAdapter extends NodeWSServerAdapter {
     this.resolveConnected();
   }
 }
-/** Title of the social bootstrap plugin tiddler baked by lararium:init. */
-export const SOCIAL_BOOTSTRAP_PLUGIN_TITLE = "lar:///ha.ka.ba/lararium/bootstrap/social";
 
 /** @see LarOpenPhase in @lararium/mesh */
 export type NodeOpenPhase = LarOpenPhase;
@@ -585,7 +592,7 @@ export interface NodeVesselOptions extends LarariumVesselOptions {
   /** Directory holding the BAKED GENESIS SEED (island + cas). */
   genesisDir?: string;
   /** The corpus root this vessel boots from (the caller's `--root`). Disk projections follow the house root instead:
-   *  `<LAR_ROOT>/projections`, beside canon write-back to the canon source. */
+   *  `<LAR_ROOT>/faces` and `realms`, beside sourced working mirrors. */
   rootDir?: string;
   /** HTTP server the Herm's FLOW-map read-face serves over (required for openNodeHerm). */
   httpServer?: Server;
@@ -596,7 +603,6 @@ export interface NodeVesselOptions extends LarariumVesselOptions {
    *  Herm IS its carriage). Absent → a leaf that only carries what it pulls. */
   meshSelf?: MeshSelf;
   /** Carriage pull cadence (ms) — tuning, kept separate from membership. */
-  pullIntervalMs?: number;
   /** STAND the herm's relay port: siblings of a PersonaGroup leave persona-KEL drops on it over plain HTTP, and every
    *  WebSocket upgrade meets silence. The port the relay BINDS (0 → an OS-assigned free port; a Pi deployment pins a
    *  stable one). ABSENT (and `LAR_HERM_RELAY_PORT` unset) → NO relay port stands (provably inert). */
@@ -615,7 +621,7 @@ export interface NodeVesselOptions extends LarariumVesselOptions {
    *  vessel calls too) over every one, and pulls its KEL successor drops off every one. ONE herm stands it
    *  DEGRADED: withholding cannot be tolerated through one herm, said on every dial and in `siblingChannel()`. An
    *  address that pins no gate key refuses the channel, said alike. Either way the rest of the vessel boots.
-   *  ABSENT (and `LAR_SIBLING_HERMS`, a comma-separated list, unset) → no sibling channel stands. */
+   *  ABSENT (and the house's `$:/config/lares/mesh/sibling-herms` setting empty) → no sibling channel stands. */
   siblingHerms?: readonly string[];
   /** OPTIONAL doc URL the dial-out `repo.find()`s once mounted. Absent → the document the admit named beside its pin
    *  (`fleet join answer --doc-url`, kept by the landing: hearth-dial-pin.ts); neither → the vessel syncs only docs it
@@ -635,12 +641,12 @@ export interface NodeVesselOptions extends LarariumVesselOptions {
    *  caller composes again on the same floor after a `teardown`. Absent: the composition stands its own floor and
    *  releases it when it tears down or refuses. */
   floor?: NodeFloor;
-  /** The private rows this composition reads. `null` composes at the FLOOR: no reader runs, so no private row is
-   *  read and nothing private is minted. Absent: the seated custody's rows when this process holds its vessel key,
+  /** The private entries this composition reads. `null` composes at the FLOOR: no reader runs, so no private entry is
+   *  read and nothing private is minted. Absent: the seated custody's entries when this process holds its vessel key,
    *  the floor otherwise. */
   sovereign?: SovereignReaders | null;
   /** THE OPERATOR ASKED A HERM (`--recipe herm`): a public crossroads that never unlocks. It derives no floor key and
-   *  registers no floor row, whatever its custody reads (the-veil-ladder#/the-base-model, in-house ruling 7). */
+   *  registers no floor entry, whatever its custody reads (the-veil-ladder#/the-base-model, in-house ruling 7). */
   askedHerm?: boolean;
 }
 
@@ -649,7 +655,7 @@ export interface NodeVesselOptions extends LarariumVesselOptions {
  *
  * A composition (the Repo, the gate, the daemon island, every closure a boot builds) stands on a floor and
  * tears down off it; the floor's rendezvous name answers throughout, so a caller that reaches the vessel between
- * two compositions waits on the name instead of meeting a refused socket. The floor reads no private row.
+ * two compositions waits on the name instead of meeting a refused socket. The floor reads no private entry.
  */
 export interface NodeFloor {
   readonly storageDir: string;
@@ -659,20 +665,20 @@ export interface NodeFloor {
 }
 
 /**
- * THE SOVEREIGN SEAM — every private carrier row a composition reads, behind one object. A composition handed
+ * THE SOVEREIGN SEAM — every private carrier entry a composition reads, behind one object. A composition handed
  * `null` reads none of them: it stands at the floor, faceless and carrying, and every sovereign act waits.
  */
 export interface SovereignReaders {
-  readonly wornMount: (storageDir: string) => ReturnType<typeof readWornPersonaMount>;
+  readonly faceMount: (storageDir: string) => ReturnType<typeof readFaceMount>;
   readonly personaRoots: () => ReturnType<typeof listPersonaRoots>;
   readonly walkRecords: () => ReturnType<typeof listWalkRecords>;
-  /** The vessel's outbox key, minted into its hot row on the first ask and opened on every later one (`outbox-key`). */
+  /** The vessel's outbox key, minted into its hot entry on the first ask and opened on every later one (`outbox-key`). */
   readonly outboxKey: (face: number) => Promise<Uint8Array>;
 }
 
-/** The sovereign rows, read and written through the custody seated in this process (`custody-seat`). */
+/** The sovereign entries, read and written through the custody seated in this process (`custody-seat`). */
 export function seatedSovereignReaders(): SovereignReaders {
-  return { wornMount: (dir: string) => readWornPersonaMount(dir, { refuse: "throw" }), personaRoots: listPersonaRoots, walkRecords: listWalkRecords,
+  return { faceMount: (dir: string) => readFaceMount(dir, { refuse: "throw" }), personaRoots: listPersonaRoots, walkRecords: listWalkRecords,
     outboxKey: openOutboxKey };
 }
 
@@ -759,6 +765,8 @@ export interface NodeVesselResult extends VesselResult<VesselIslandPool, DaemonV
   readonly islandCaps: Readonly<CapabilityRecord>;
   /** The floor's rest key as this composition began with it: `stands` on an unlocked vessel, else the floor's refusal. */
   readonly floorKey: "stands" | "vessel-locked" | "floor-unkeyed";
+  /** The checkout cut or fallback this composition currently stands on, with its refusal. */
+  readonly floorStanding: () => string | null;
   /** Settles once the lit face's home-preference read ends: `activeWikiId` then names the wiki it opened, or the boot's own
    *  where none stands or its wiki refused. Settles at once where no face lit. */
   homeWikiSettled: () => Promise<void>;
@@ -772,7 +780,7 @@ export interface NodeVesselResult extends VesselResult<VesselIslandPool, DaemonV
   /** THE WORN FACE's ordinal (the mounted face, lit), or null at the floor: the AI seat acts as it alone (`seat-hand`). */
   mountOrdinal: () => number | null;
   /** EACH HAT REACHED BY NAME: the ordinals of the sibling faces lit beside the mount, each with its own place session. */
-  litOrdinals: () => readonly number[];
+  composedOrdinals: () => readonly number[];
   /** EACH FACE LIVES ONE LIFE: the face actors the door admits work and visits through (`face-lifecycle`). */
   faceLife: Pick<FaceLives, "admitWork" | "admitVisit" | "state" | "known">;
   /**
@@ -795,8 +803,10 @@ export interface NodeVesselResult extends VesselResult<VesselIslandPool, DaemonV
   refusedCloses: () => Array<{ readonly ordinal: number; readonly cause: string }>;
   /** Each refused face that holds unsealed saves in memory, with its cause and their count, held by a lock or not. */
   refusedHolds: () => Array<{ readonly ordinal: number; readonly cause: string; readonly saves: number }>;
-  /** Replay the lend now: every served face neither mounted, lit nor closing at its source lights (the served-but-dark clearing line). */
-  replayLend: () => Promise<void>;
+  /** Replay the lit set now: every served face neither mounted, lit nor closing at its source lights (the served-but-dark clearing line). */
+  replayLight: () => Promise<void>;
+  /** Settles once the worn face's pool and every workspace watch ran their catch-up (`armed`): a founding's pour landed. */
+  poolSettled: () => Promise<PourOutcome>;
   /** Arm face `ordinal`'s next light as a recard (`face-recard`): one use, consumed by that light whether it stands or refuses. */
   armRecard: (ordinal: number) => void;
   disarmRecard: (ordinal: number) => boolean;
@@ -857,7 +867,7 @@ export interface NodeVesselResult extends VesselResult<VesselIslandPool, DaemonV
   shoreFlush: () => Promise<ShoreFlushReading>;
 }
 
-/** A composed Herm (wiki-less): the daemon immune core + a served meshpalace FLOW-map, no pool. */
+/** A composed Herm: the daemon immune core, clear place-owned working layer and served meshpalace FLOW-map; no sovereign user-wiki pool. */
 export interface NodeHermResult {
   /** THE CAPABILITY RECORD this herm handed its islands, read as they read it: the members standing now. */
   readonly islandCaps: Readonly<CapabilityRecord>;
@@ -868,7 +878,7 @@ export interface NodeHermResult {
   repo:             Repo;
   store:            CompositeStore;
   daemon:           DaemonVmCore;
-  oracleDocUrl:     string;
+  floorDocUrl:     string;
   catalogHandleUrl: string;
   larariumDocUrl:   string | null;
   phase:            "live";
@@ -896,6 +906,7 @@ export interface NodeHermResult {
   docCensus:       () => Promise<DocCensusReading>;
   /** The floor's rest key as this composition began with it: `stands` on an unlocked veil floor, else the floor's refusal. */
   floorKey:        "stands" | "vessel-locked" | "floor-unkeyed";
+  floorStanding: () => string | null;
   /** M15: which social planes mounted live vs degraded vs PENDING — see `NodeVesselResult.mountManifest`. */
   mountManifest:    MountManifest;
   /** Tear down the read-face + the daemon island, then the composed vessel (reverse build order). */
@@ -905,11 +916,10 @@ export interface NodeHermResult {
   teardown:         () => Promise<void>;
 }
 
-const blankMemeStore = (repo: Repo): (() => DocHandle<LarDoc>) =>
-  () => repo.create<LarDoc>(emptyLarDoc());
-
 /** The atoms + keel + boot closures both node cap-stacks compose over (built ONCE per boot). */
 interface NodeBootPrep {
+  /** The caller's mesh standing with its radius read live (`live-config`): `coord.r` answers the herm wiki's record once it stands. */
+  meshSelf?: MeshSelf;
   /** THE CAPABILITY RECORD this vessel hands every island it constructs (daemon, wiki, session): one per vessel, never global.
    *  It reads `islandVessel.record`, composed at the floor (`islandFloorStack`). */
   islandCaps: Readonly<CapabilityRecord>;
@@ -964,6 +974,7 @@ interface NodeBootPrep {
   docCensus: () => Promise<DocCensusReading>;
   /** The floor's rest key as this composition began with it (`standFloorKey`). */
   floorKey: "stands" | "vessel-locked" | "floor-unkeyed";
+  floorStanding: () => string | null;
   /** THE SESSION SIGN LIFT, built and seated by the lift alone: each call stands a fresh book and its door over this
    *  prep's chain and fleet fold, and stands nothing itself. The Lararium lift seats `door` on `islandCaps.sessionSign`
    *  and owns `down`; a herm never calls it, so a herm's record signs nothing (`session-sign-door.ts`). */
@@ -1007,7 +1018,7 @@ interface NodeBootPrep {
   lightFace: (ordinal: number) => Promise<LightAnswer | void>;
   dropFace: (ordinal: number) => Promise<void>;
   mountOrdinal: () => number | null;
-  litOrdinals: () => readonly number[];
+  composedOrdinals: () => readonly number[];
   faceLife: Pick<FaceLives, "admitWork" | "admitVisit" | "state" | "known">;
   closeFaces: (reason: string, options?: { readonly strict?: boolean; readonly stop?: boolean }) => Promise<FacesClosed>;
   releaseFace: (ordinal: number) => void;
@@ -1018,7 +1029,8 @@ interface NodeBootPrep {
   refusedCloses: () => Array<{ readonly ordinal: number; readonly cause: string }>;
   /** Each refused face that holds unsealed saves in memory, with its cause and their count, held by a lock or not. */
   refusedHolds: () => Array<{ readonly ordinal: number; readonly cause: string; readonly saves: number }>;
-  replayLend: () => Promise<void>;
+  replayLight: () => Promise<void>;
+  poolSettled: () => Promise<PourOutcome>;
   armRecard: (ordinal: number) => void;
   disarmRecard: (ordinal: number) => boolean;
   onMountClosed: (listener: () => void) => () => void;
@@ -1066,7 +1078,7 @@ async function prepareNodeBoot(opts: NodeVesselOptions, placeClass: PlaceClass):
 
 /**
  * The founding-seed sweep runs under the sovereign gate only: a composition at the floor sweeps nothing, since the sweep reads and
- * moves private rows. One door for the boot's call, so a witness drives the gate's caller without a vessel boot.
+ * moves private entries. One door for the boot's call, so a witness drives the gate's caller without a vessel boot.
  */
 export async function sweepUnderTheGate(sovereignOpen: boolean, sweep: () => Promise<void>): Promise<void> {
   if (sovereignOpen) await sweep();
@@ -1088,11 +1100,11 @@ async function prepareNodeBootOn(
   // THE GATE: sovereign only when the node key stands held AND the mounted face stands unlocked; otherwise the floor composes.
   const sovereignOpen = sovereignStands();
   await sweepUnderTheGate(sovereignOpen, sweepFoundingSeeds);
-  // ONE READING OF WHAT THIS COMPOSITION MAY OPEN. Handed readers, it reads the private rows through them; handed
-  // `null`, it stands at the floor and reads none. Left to itself it reads the seated custody's rows when this
+  // ONE READING OF WHAT THIS COMPOSITION MAY OPEN. Handed readers, it reads the private entries through them; handed
+  // `null`, it stands at the floor and reads none. Left to itself it reads the seated custody's entries when this
   // process holds its vessel key, and stands at the floor when it holds none.
   const sovereign = opts.sovereign !== undefined ? opts.sovereign : (sovereignOpen ? seatedSovereignReaders() : null);
-  // THE VESSEL KEEPS NO VEIL ARCHIVE: each face's Archive rests in its island's custody (`veil-island-rest`). A row an earlier
+  // THE VESSEL KEEPS NO VEIL ARCHIVE: each face's Archive rests in its island's custody (`veil-island-rest`). An entry an earlier
   // custody left here stays where it rests, orphaned and unread: nothing opens it, and removing it stays the operator's hand act
   // (founding-runbook#/veil-orphans).
   const bootstrapPath = larBootstrapPath();   // <root>/hearth/vessel — beside the docs it addresses
@@ -1104,22 +1116,23 @@ async function prepareNodeBootOn(
   // Its growth re-asks the Repo's cached verdicts once the Repo stands (`reverdictLater`, set beside `reverdict` below).
   let reverdictLater: () => void = () => {};
   const vesselPrivate = vesselPrivateBook({ bootstrapPath, onGrow: () => reverdictLater() });
-  // THE FACE THE COMPOSITION MOUNTS: the one the unlock named (`lares vault unlock face=N`), else the one face standing
-  // open. The daemon doc's singular mount pins were written by the FOUNDING face and never move again; a mounted
-  // non-founding face carries its own mount material in its anchors — the pins below default to it. Null means no
-  // switch is owed (h0, nothing mounted, or anchors without the material).
-  const wornMount = sovereign ? await sovereign.wornMount(storageDir) : null;
-  // THE FACE THIS VESSEL WEARS, READ FROM SEALED CUSTODY ALONE: the worn mount's group, else the founding face's anchors. The mutable
-  // bootstrap never names the face (it carries planes; the proof checks them against this one). A locked or faceless place names none.
-  const custodyGroup: string | null = wornMount?.personaGroupId
-    ?? (sovereign ? ((await loadIdentityAnchors(0).catch((e: unknown) => { if (e instanceof CustodyLocked) return null; throw e; }))?.personaGroupId ?? null) : null);
+  // THE FACE THE COMPOSITION MOUNTS: the one the selector names (h0 where it names none), lit from that face's OWN mount
+  // entry in its anchors (register-many). No document pins a face for the vessel, the founding face's included. Null names a
+  // faceless place; a locked custody reads as the floor.
+  let faceMountLocked = false;
+  const wornMount = sovereign
+    ? await sovereign.faceMount(storageDir).catch((e: unknown) => { if (e instanceof CustodyLocked) { faceMountLocked = true; return null; } throw e; })
+    : null;
+  // THE FACE THIS VESSEL WEARS, READ FROM SEALED CUSTODY ALONE: the mount entry's group. The mutable bootstrap never names the
+  // face (it carries planes; the proof checks them against this one). A locked or faceless place names none.
+  const custodyGroup: string | null = wornMount?.personaGroupId ?? null;
   // THE ROSTER READS WHOLE BEFORE ANYTHING STANDS ON IT. Every reading of what this vessel carries by persona (a
   // seated chair, a kept consent, the worn leaf) answers off the persona roster, and those readings answer empty
   // when they cannot read. So a sovereign composition reads the roster here, once, with no catch: a roster that
-  // stands and does not open refuses this composition by row name, and the vessel stands at the floor naming it.
+  // stands and does not open refuses this composition by entry name, and the vessel stands at the floor naming it.
   if (sovereign) await sovereign.personaRoots();
-  if (wornMount) {
-    console.log(`[persona] worn h${wornMount.handleIndex} — the mount re-pins from its OWN anchors; the founding face's pins name h0`);
+  if (wornMount && wornMount.handleIndex !== 0) {
+    console.log(`[persona] worn h${wornMount.handleIndex} — the face lights from its OWN mount entry`);
   }
   const emit = (p: NodeOpenPhase) => onPhase?.(p);
 
@@ -1141,7 +1154,7 @@ async function prepareNodeBootOn(
   // daemon mount's wiki bags rest sealed under each bag's content key through the holder in the daemon island (the door
   // carries a body and a sealed value, never a key); cleartext rests only in the disk projection and the live wiki in
   // memory. A bag maps sealed while the daemon mount stands proved (the face cell, below), and with no face lit every
-  // face-half row of the catalog maps sealed under no face. A session reads (face, anchor), whatever the anchor: a
+  // face-half entry of the catalog maps sealed under no face. A session reads (face, anchor), whatever the anchor: a
   // dialed Nexus's session signs, and with no dial the daemon mount's place session does, so a sovereign node's saves seal
   // and rest at its own place. Every change books the session whose call stands as
   // it lands (`SessionSignBook`'s hold), each save signs under the session that booked it, a save no session booked
@@ -1181,7 +1194,7 @@ async function prepareNodeBootOn(
   /** THE WATCH over the worn face's pool (`watch-core`, face-pools W1, W2): armed at after-live, downed at teardown and stand-down. */
   let facePoolWatch: FacePoolWatch | null = null;
   /** THE WORKSPACE FOLDERS a shared wiki's one disk copy rests in (`workspaceFolders`, its reader set in makePool): each bound
-   *  workspace, then each `<projections>/realms/<realm pet name>/wikis/<slug>` a realm label holds that no workspace takes, read
+   *  workspace, then each `<root>/realms/<realm pet name>/wikis/<slug>` a realm label holds that no workspace takes, read
    *  afresh at each after-live. */
   let readWorkspaces: () => WorkspaceFolder[] = () => [];
   let renderWorkspaceOf: (slug: string) => Promise<string | null> = async () => null;
@@ -1189,10 +1202,15 @@ async function prepareNodeBootOn(
   let settleRealmFolders: () => void = () => {};
   /** THE WATCHES over the workspace folders (`armWorkspaceWatch`): armed at after-live beside the face pool's, downed with it. */
   const workspaceWatches = new Set<FacePoolWatch>();
+  /** THE POUR'S SETTLE: resolves once after-live armed this composition's pool and workspace watches (or found no worn face). */
+  let poolsArmed: () => void = () => {};
+  const poolsArmedNow = new Promise<void>((resolve) => { poolsArmed = resolve; });
+  /** THE POUR'S OUTCOME, leaf by leaf (`founding-pour`): set where after-live arms the worn face's watches; none worn, no leaf. */
+  let pourOutcome: () => Promise<PourOutcome> = async () => ({ leaves: [] });
   /** The folder a face's pet name makes under `faces/`, or null (named in the log) where it makes none. The label names the pet
-   *  name where the sealed row reads none (a locked key); the segment rule reads the other faces' names off the label shelf. */
+   *  name where the sealed entry reads none (a locked key); the segment rule reads the other faces' names off the label shelf. */
   const faceSegmentOf = async (relation: string, handleIndex: number): Promise<string | null> => {
-    const projections = larProjectionsHome();
+    const projections = larHouseRoot();
     let petname: string | null | undefined = readFaceLabel(relation, projections)?.petname;
     if (!petname) petname = await (await makeNodePersonaPetnameStore()).get(handleIndex).catch(() => undefined);
     const read = faceSiteOf({ relation, petname: petname ?? null, handleIndex }, projections);
@@ -1209,7 +1227,7 @@ async function prepareNodeBootOn(
     if (relation === null || typeof entry.handleIndex !== "number") return entry;
     const segment = await faceSegmentOf(relation, entry.handleIndex).catch(() => null);
     try {
-      const diskMirrors = litFaceDiskMirrors(larProjectionsHome(), segment === null ? null : { relation, segment });
+      const diskMirrors = litFaceDiskMirrors(larHouseRoot(), segment === null ? null : { relation, segment });
       return diskMirrors.length > 0 ? { ...entry, diskMirrors } : entry;
     } catch (e) {
       console.warn(`[faces] face h${entry.handleIndex} carries no mirror of its own (${e instanceof Error ? e.message : String(e)}); its writes rest unprojected until it is worn`);
@@ -1236,9 +1254,9 @@ async function prepareNodeBootOn(
     return [...unmounted];
   };
   /** EACH REFUSED FACE'S DOCUMENTS, kept from the teardown its refusal ran: their waiting saves stay held for its next light,
-   *  and the census counts them on the face's dark row. A clean close of the face clears its entry. */
+   *  and the census counts them on the face's dark entry. A clean close of the face clears its entry. */
   const refusedHeldDocs = new Map<number, string[]>();
-  /** Why each such face's light refused, kept from that teardown: its row keeps its cause once a relight clears the actor's. */
+  /** Why each such face's light refused, kept from that teardown: its entry keeps its cause once a relight clears the actor's. */
   const refusedHeldCause = new Map<number, string>();
   /** The saves a refused face holds in this composition's memory alone: a save at rest under the vessel's key survives any
    *  composition, so it gates nothing. */
@@ -1250,14 +1268,14 @@ async function prepareNodeBootOn(
    */
   let lightSlow: (ordinal: number, opening: string, live: () => boolean) => Promise<FaceLit> = async (ordinal) => { throw new Error(`face h${ordinal} cannot light before the composition stands`); };
   let restartForFaces: (reason: string) => Promise<void> = async () => {};
-  /** The lend watch, bound once the composition stands: every return of a face to dark replays it. */
-  let replayLend: () => void = () => {};
+  /** The light watch, bound once the composition stands: every return of a face to dark replays it. */
+  let replayLight: () => void = () => {};
   /** The same replay, awaited: the served-but-dark clearing line (an unlock over a held key) waits on its lights. */
-  let replayLendNow: () => Promise<void> = async () => {};
+  let replayLightNow: () => Promise<void> = async () => {};
   /** Each lit sibling's joined entry, held from its light to its teardown: the supervisor composes the island again from these
    *  alone, with no custody read on the restart's path. */
   const faceEntries = new Map<number, JoinedFaceAuth>();
-  /** Each lit face's custody id, read at its light: the lend watch reads its custody opening through it, and a pūlama's close names it. */
+  /** Each lit face's custody id, read at its light: the light watch reads its custody opening through it, and a pūlama's close names it. */
   const custodyIdOf = new Map<number, string>();
   const faceLife = faceLives({
     light: (ordinal, opening, live) => lightSlow(ordinal, opening, live),
@@ -1265,8 +1283,8 @@ async function prepareNodeBootOn(
     dropWorker: (_ordinal, atomKey) => daemonVm.dropFace(atomKey),
     teardownHost: (ordinal, _opening, why) => teardownFaceHost(ordinal, why),
     recompose: (reason) => restartForFaces(reason),
-    // A FACE BACK AT DARK REPLAYS THE LEND: a face the lend still serves lights again, under a fresh opening.
-    onDark: () => replayLend(),
+    // A FACE BACK AT DARK REPLAYS THE LIT SET: a face the lit set still serves lights again, under a fresh opening.
+    onDark: () => replayLight(),
     log: (line) => console.warn(line),
   }, { nonce: globalThis.crypto.randomUUID() });
   const litDevices = (): LitDeviceFaces => [
@@ -1284,7 +1302,7 @@ async function prepareNodeBootOn(
   };
   const openFaceSubjects = (): string[] => litDevices().map((f) => f.face).filter((f): f is string => typeof f === "string");
   // V3: a bag's document by every name it carries: the layer the mount resolved (a working slot's derived address, a
-  // draft binding: no catalog row names either), then the catalog's row.
+  // draft binding: no catalog entry names either), then the catalog's entry.
   const sealedMap = sealedBagMap({
     face: () => sealedCells.face(),
     bags: () => sealedCells.bags(),
@@ -1360,7 +1378,7 @@ async function prepareNodeBootOn(
     named.add(documentId);
     slotDocsNamed.set(bagId, named);
     // THE ANNOUNCEMENT NAMES THE DOCUMENT FOR ITS BAG: a clear bag's slot (the island minted it on its own Repo) joins the
-    // clear-name roster and its held saves land; a sealed bag's maps by that bag's row (`nameDocument`).
+    // clear-name roster and its held saves land; a sealed bag's maps by that bag's entry (`nameDocument`).
     vesselFate.name(documentId);
     sealedRest.store.nameDocument(documentId, bagId);
     mapMoved();
@@ -1455,7 +1473,7 @@ async function prepareNodeBootOn(
     wornAt: (face, subject) => sealedCells.wornAt(face, subject),
     // THE REST SEALS FOR THE ROSTER (cabal-realm#/the-working-layer): a realm working layer's bag takes a save from any lit face
     // the vessel's ledger seats in its realm, each under its own session and holder, and opens whichever writer the holder
-    // verified under the roster. The ledger's seat rows mirror the realm's key Document (`projectWorkingLayerRoster`).
+    // verified under the roster. The ledger's seat entries mirror the realm's key Document (`projectWorkingLayerRoster`).
     realm: {
       keeps: (bagId) => realmOfBag(bagId) !== null,
       wears: (bagId, subject) => {
@@ -1476,7 +1494,7 @@ async function prepareNodeBootOn(
     // A SAVE HELD BACK NAMES WHY: the store's refusal, and for a seal the holder refused, the holder's own refusal and cause.
     // A SAVE REFUSED OUTRIGHT rests nowhere and waits nowhere: the watch hears it, so its write door answers owed.
     // A DOCUMENT AT ITS COUNTED CEILING ESCALATES (`held-bound`): one error line names it, its writer's door answers owed,
-    // and the census lists its row at its bound.
+    // and the census lists its entry at its bound.
     onRefused: (refused) => {
       const { documentId, refusal, cause } = refused;
       owedWatch.notice({ documentId, refusal: "save-refused", error: refusal, ...(cause !== undefined ? { cause } : {}) });
@@ -1485,7 +1503,7 @@ async function prepareNodeBootOn(
       else console.log(`[sealed-rest] ${refusedFateLine(refused)}`);
     },
     // FOUR FATES, FOUR SENTENCES (`heldFateLine`): each names where the save rests while it waits, what a stop does to it,
-    // and the act that seals it; the bag and the face the map reads name the row behind the document.
+    // and the act that seals it; the bag and the face the map reads name the entry behind the document.
     onHeld: (held) => {
       owedWatch.notice(held);
       if (!tellOnce(held.documentId, `${held.refusal}\u0000${held.error ?? ""}\u0000${held.rests ?? ""}\u0000${held.carried === true ? "carried" : ""}`)) return;
@@ -1508,17 +1526,17 @@ async function prepareNodeBootOn(
   // A STAND-DOWN THAT LEAVES A SAVE UNSEALED NAMES IT: each document, the refusal that held it and the bag the map names for
   // it now, never a byte of its body. Such a save rests nowhere new; only a replica that holds its change can hand it back.
   const nameHeldSaves = (waiting: number): void => {
-    const rows = sealedRest.store.held();
-    const carried = rows.reduce((n, held) => n + (held.pending ?? 0), 0);
+    const entries = sealedRest.store.held();
+    const carried = entries.reduce((n, held) => n + (held.pending ?? 0), 0);
     console.log(`[sealed-rest] ${waiting} save(s) leave unsealed: ${carried} rest sealed-pending under the vessel's key (the next boot reads them back), ${waiting - carried} leave in memory alone (the replica that holds each change hands it back by sync after the next unlock)`);
-    for (const held of rows) console.log(`[sealed-rest]   ${held.refusal}: ${held.documentId.slice(0, 12)}… ${held.saves} save(s), ${held.pending ?? 0} sealed-pending, bag ${held.bagId ?? "(none mapped)"}${held.atBound === true ? " (at its ceiling)" : ""}`);
+    for (const held of entries) console.log(`[sealed-rest]   ${held.refusal}: ${held.documentId.slice(0, 12)}… ${held.saves} save(s), ${held.pending ?? 0} sealed-pending, bag ${held.bagId ?? "(none mapped)"}${held.atBound === true ? " (at its ceiling)" : ""}`);
   };
   // THE TEARDOWN TESTIFIES: the stand-down prints one line per document that waited (sealed, carried, dropped) and one
   // closing line whatever the count, so a stop's log always shows what the sealed rest did with its waiting saves.
   const standSealedRestDown = async (): Promise<number> => {
-    let rows = 0;
-    const waiting = await sealedRest.standDown((sealedCells.book?.seated() ?? []).map(saveSessionOf), (row) => { rows++; console.log(`[sealed-rest] ${standDownLine(row)}`); });
-    console.log(`[sealed-rest] stand-down: ${rows} document(s) waited as the stop began; ${waiting} save(s) leave unsealed`);
+    let entries = 0;
+    const waiting = await sealedRest.standDown((sealedCells.book?.seated() ?? []).map(saveSessionOf), (entry) => { entries++; console.log(`[sealed-rest] ${standDownLine(entry)}`); });
+    console.log(`[sealed-rest] stand-down: ${entries} document(s) waited as the stop began; ${waiting} save(s) leave unsealed`);
     if (waiting > 0) nameHeldSaves(waiting);
     return waiting;
   };
@@ -1651,7 +1669,7 @@ async function prepareNodeBootOn(
       // its same-operator session proved, the sibling gate, a face-join grant on the face's own planes (lane `ralias`).
       // Ownership reads first: the document crosses only to a peer proven as its owning face (the train's Sol read).
       // A working layer crosses only to a device of a face the vessel seated in that working layer's realm (its ledger's seat notes,
-      // written beside each Keyhive seat the share door made; a face the row stopped naming loses its note at the revoke).
+      // written beside each Keyhive seat the share door made; a face the entry stopped naming loses its note at the revoke).
       "realm-working-layer": workingLayerDecider({
         realmOfDoc: (documentId) => workingLayerIds.get(documentId),
         faceOfPeer: (peerId) => faceViews.faceOf(peerId),
@@ -1668,7 +1686,7 @@ async function prepareNodeBootOn(
   // The mounted face also reads this vessel's wikis, catalog and bags (the bridge until O1, `face-fleet-view`).
   let catalogForViews: (() => LarDoc | undefined) | null = null;
   // THE WORN FACE'S KAHUA STAGE, adopted off its verified projection at the face proof below (`adoptKahuaPlane`): the
-  // face's `kahua` facet and the daemon island's `bags/kahua` grant read this, never a catalog row.
+  // face's `kahua` facet and the daemon island's `bags/kahua` grant read this, never a catalog entry.
   let wornKahua: { readonly group: string; readonly url: string } | null = null;
   let wornPromote: string | null = null;
   let promoteWiringRef: ReturnType<typeof promoteWiring> | null = null;
@@ -1681,7 +1699,7 @@ async function prepareNodeBootOn(
     () => (catalogForViews ? bridgeBooks(catalogForViews(), kahuCanon) : new Set<string>()),
     (group) => (wornKahua && wornKahua.group === group ? wornKahua.url : null),
     (group) => (wornPromoteGroup === group ? wornPromote : null),
-    // THE FACE'S DAEMON WORKING SLOT (road row `L4f`): the document the vessel state names for that face's working slot.
+    // THE FACE'S DAEMON WORKING SLOT (road entry `L4f`): the document the vessel state names for that face's working slot.
     (group) => { const id = deviceDocs.ids().find((d) => deviceDocs.workingGroupOf(d)?.toLowerCase() === group.toLowerCase()); return id ? `automerge:${id}` : null; });
   stood.push({ what: "the face views", down: () => faceViews.close() });
   // THIS HEARTH'S OWN HOSTING DOCS — one per Nexus it carries, under its own gate key. A contracted peer (a carrier
@@ -1821,7 +1839,7 @@ async function prepareNodeBootOn(
   // The wiki islands among them (the pool marks each): they render pages and receive no custody document.
   let wikiIslands: { has(peerId: string): boolean; mountOf(peerId: string): WikiIslandMount | null } = { has: () => false, mountOf: () => null };
   // A WIKI ISLAND RECEIVES WHAT ITS OWN MOUNT NAMES (`wiki-island-reach`): the bag the vessel files each document under, by the
-  // resolver's names, the daemon document's own layer and the catalog's rows.
+  // resolver's names, the daemon document's own layer and the catalog's entries.
   const vesselDocBagOf = vesselDocBags({ slotDocs: slotDocsNamed, catalog: () => sealedCells.catalog(), named: () => [[DAEMON_BAG_ID, sealedCells.mounted(DAEMON_BAG_ID)]] });
   // The deny set GROWS as the vessel state names device documents: each growth re-asks every cached verdict.
   const vesselOnly = vesselOnlyBook(() => repo);
@@ -1863,8 +1881,8 @@ async function prepareNodeBootOn(
       // VESSEL-ONLY DOCUMENTS STAY ON THIS VESSEL: the secret home and every document the vessel state names reach the
       // house's own proven islands alone, never a wire peer, sibling or other device, whatever lane would otherwise admit them.
       // It reads BY BAG as well as by name: a device-private document any boot-time source files (a held home, an announced
-      // device slot, a catalog row) stays here before the vessel state hydrates and while its custody row cannot read.
-      // ONE DOCUMENT YIELDS (road row `L4f`): the daemon wiki's working slot of the face this peer's session proved. The lanes
+      // device slot, a catalog entry) stays here before the vessel state hydrates and while its custody entry cannot read.
+      // ONE DOCUMENT YIELDS (road entry `L4f`): the daemon wiki's working slot of the face this peer's session proved. The lanes
       // below then decide it, and that face's own fleet view lets it through (`faceFleetViews`).
       const peerFace = faceViews.faceOf(peerId);
       const ownFaceWorking = peerFace !== null && documentId !== undefined && deviceDocs.workingGroupOf(String(documentId))?.toLowerCase() === peerFace.toLowerCase();
@@ -2023,7 +2041,7 @@ async function prepareNodeBootOn(
   const standFloorKey = (): "stands" | "vessel-locked" | "floor-unkeyed" => {
     if (opts.askedHerm) return "floor-unkeyed";
     // ONE READING WITH THE VESSEL'S STANDING: the floor's key stands wherever this home's custody stands open, as the
-    // standing reads there, whatever rows this composition was handed. A founded node composed at its floor over an open
+    // standing reads there, whatever entries this composition was handed. A founded node composed at its floor over an open
     // custody keeps its daemon wiki's floor slot, and its host working layer mounts on it.
     if (floorKeyStandsOn(repo)) return "stands";
     let key: HeldRestKey;
@@ -2036,6 +2054,8 @@ async function prepareNodeBootOn(
   // that opens at that read, through its seat's opener, stands the key too), so the island's floor gate, the host's working
   // layer and the floor verbs all read the key the standing read under.
   let floorKeyGrant = standFloorKey();
+  /** The floor key's answer as the accept doors read it: null where it stands, else the refusal by name. */
+  const floorKeyRefusal = (): FloorKeyRefusal | null => { floorKeyGrant = standFloorKey(); return floorKeyGrant === "stands" ? null : floorKeyGrant; };
   const stopFloorKeyOpened = standingCustody()?.onOpened?.(() => { try { standFloorKey(); } catch (e) { console.warn(`[floor] the floor's rest key did not stand when the custody opened: ${e instanceof Error ? e.message : String(e)}`); } }) ?? null;
   stood.push({ what: "the floor key watch", down: () => { stopFloorKeyOpened?.(); } });
   // R2's booking, by the change's own writer (T4): a save of a sealed bag's document reads its change's actor off its
@@ -2077,9 +2097,9 @@ async function prepareNodeBootOn(
   const catalogFloor: DocHandle<LarDoc> = resolvedCatalogUrl
     ? await resolveBootDoc<LarDoc>(repo, resolvedCatalogUrl as AutomergeUrl, { tideline: "hearth-private", label: PLANE_LABELS.catalog })
     : await blankCatalog();  // first boot (no url yet): legitimate founder-mint, not a ghost fallback
-  // THE SPLIT CATALOG (sealed-store#/owed, U1): the floor's document names public rows; a lit face's own catalog lays its
-  // rows over it once the face proves (`standFaceCatalog`, below). Every reader of this handle reads the view, and each
-  // write lands on the half its row class names. The `catalog-url` file names the floor alone.
+  // THE SPLIT CATALOG (sealed-store#/owed, U1): the floor's document names public entries; a lit face's own catalog lays its
+  // entries over it once the face proves (`standFaceCatalog`, below). Every reader of this handle reads the view, and each
+  // write lands on the half its entry class names. The `catalog-url` file names the floor alone.
   const catalogHandle: DocHandle<LarDoc> = makeCatalogView(catalogFloor);
   if (resolvedCatalogUrl && resolvedCatalogUrl !== catalogUrl) {
     try { mkdirSync(storageDir, { recursive: true }); writeFileSync(catalogUrlFile, catalogHandle.url, "utf8"); } catch { /* quota */ }
@@ -2234,9 +2254,9 @@ async function prepareNodeBootOn(
   nexusMembership = membershipHolder.membership;
 
   /**
-   * THE ONE AFTER-WRITE HOOK — every `store-door-verbs` row that lands a board or a practice joint (a host
+   * THE ONE AFTER-WRITE HOOK — every `store-door-verbs` entry that lands a board or a practice joint (a host
    * roll, a kapae/un_kapae, a contract/revoke/carry/uncarry, a posture flip, a taken admit bundle) fires this
-   * when its write counts, and so does a reconnect on either socket after a partition. Every door row takes
+   * when its write counts, and so does a reconnect on either socket after a partition. Every door entry takes
    * the ONE held Repo, direct from `open-node-vessel.ts` or `owned-store.ts` (`direct-repo-witness.sh`), so no
    * disk-cold state waits to merge in. The hook re-folds the live holders off what the held Repo already
    * carries (a same-process write landed in it directly; a remote peer's write arrived by CRDT sync): it
@@ -2284,7 +2304,7 @@ async function prepareNodeBootOn(
   for (const [peerId, binding] of peerBindings) void membershipHolder.present(peerId, binding);
   // The ring reads this vessel's own faces as fleet roots, the realm of its charter, and every realm its ledger
   // notes. A board that changes (a peer's act arriving by sync) refolds it, and the Repo re-reads its verdicts.
-  // THE FLEET ROOTS REST SEALED. The roots this vessel serves read off the persona roster, a row under the vessel
+  // THE FLEET ROOTS REST SEALED. The roots this vessel serves read off the persona roster, an entry under the vessel
   // key, so a composition at the floor names none of them and, below, reads EVERY device as set aside: a floor
   // serves no fleet lane, and the first unlock stands a composition that reads the roster.
   // THE FLEET THIS VESSEL'S OWN DEVICE EDGE NAMES reads off the daemon document, in the clear, so a floor names
@@ -2335,7 +2355,7 @@ async function prepareNodeBootOn(
   const wornFleetOf = (): { worn?: WornFleet } =>
     wornFleetRoot && activeAtom ? { worn: { fleetRoot: wornFleetRoot, atomKey: activeAtom.key } } : {};
   // THE ONE ASKER OF `seat-duties`: this main thread, signing each ask as the vessel. The fold's settle below and
-  // the store door's row for `lares edge settle` share it; no other road reaches the verb with a proof.
+  // the store door's entry for `lares edge settle` share it; no other road reaches the verb with a proof.
   const askSeatDutiesAsVessel = (facts: { readonly fleetRoot: string; readonly acts: readonly unknown[]; readonly rolled: readonly string[] }): IslandAsk => {
     if (!daemonVm) throw new Error("the daemon island does not stand yet");
     return islandAsk(daemonHolder)((ports) => askSeatDuties({
@@ -2421,9 +2441,9 @@ async function prepareNodeBootOn(
       },
     }),
     withdrawals: sovereign
-      ? storedWithdrawals(gateMemoryRecords(gateFace), { onTorn: (name) => console.warn(`[lar-gate] a gate memory row reads torn (${name.slice(0, 12)}…); a hand repairs or removes it`) })
+      ? storedWithdrawals(gateMemoryRecords(gateFace), { onTorn: (name) => console.warn(`[lar-gate] a gate memory entry reads torn (${name.slice(0, 12)}…); a hand repairs or removes it`) })
       : memoryBackedWithdrawals(),
-    deadlines: timerGateDeadlines(),
+
     audience:  DAEMON_BAG_ID,
     onRefuse:  (at, reason, detail) => console.warn(`[lar-gate] ${at.tier} ${at.route} at ${at.nexus.slice(0, 18)}… fell silent: ${reason}${detail ? ` (${detail})` : ""}`),
     onShut:    (arm, at) => console.warn(`[lar-gate] a walker's ${arm} arm at ${at.route} reads SHUT by name`),
@@ -2493,7 +2513,7 @@ async function prepareNodeBootOn(
       // The composition owns the relay's cleanup from its first route on (train t3's Sol read): the service lands in the cell
       // BEFORE its first sweep, so a teardown that meets a sweep stalled on one face's read stands its routes down.
       intentRelay = intentRelayService({
-        gateServer, ...(opts.dispatcher ? { dispatcher: opts.dispatcher } : {}), rootDoor: custodyGateDoor(), deadlines: timerGateDeadlines(),
+        gateServer, ...(opts.dispatcher ? { dispatcher: opts.dispatcher } : {}), rootDoor: custodyGateDoor(),
         faces: (group) => resolveIntentRelayFace(group, { repo, catalogUrl: catalogHandle.url }), log: (message) => console.log(message),
       });
       await intentRelay.refresh();
@@ -2530,7 +2550,7 @@ async function prepareNodeBootOn(
   // ── THE HERM RELAY PORT — INERT until a relay port rides the config ─────────────────────────────────────────
   // Siblings of a PersonaGroup pin it (`ws://<host>:<port>#<gate key>`) and leave persona-KEL drops there over plain
   // HTTP; every WebSocket upgrade meets silence, so no envelope crosses it. It reads NO plaintext and holds NO read-cap /
-  // content key / roster (carry ⊥ read ⊥ contract). Its random S row stays stable across restart. It stands apart
+  // content key / roster (carry ⊥ read ⊥ contract). Its random S entry stays stable across restart. It stands apart
   // from the Automerge `/ws` relay (Socket A, cleartext CRDT). ABSENT the port → this branch never runs and no port opens.
   const relayPortRaw = opts.standCarriageRelayPort ?? process.env["LAR_HERM_RELAY_PORT"];
   const relayPort = relayPortRaw !== undefined && relayPortRaw !== "" ? Number(relayPortRaw) : null;
@@ -2541,7 +2561,7 @@ async function prepareNodeBootOn(
   // own id. A receipt under any signer the place's KEL seated reads back; a rotated place keeps its earlier receipts.
   const placeSignerKeys = new Set<string>([placeSigner.key]);
   for (const event of await loadPlaceKelChain().catch(() => [] as readonly PlaceKelEvent[])) {
-    try { placeSignerKeys.add(placeSignerKeyAt(event)); } catch { /* a row that does not read seats nobody */ }
+    try { placeSignerKeys.add(placeSignerKeyAt(event)); } catch { /* an entry that does not read seats nobody */ }
   }
   const carriageLog = makeCarriageLog({
     signer: placeSigner, journal: fileCarriageJournal(join(storageDir, CARRIAGE_LOG_FILE)), signedByPlace: (key) => placeSignerKeys.has(key),
@@ -2570,7 +2590,7 @@ async function prepareNodeBootOn(
   // spawns: every island is handed the same slugs.
   // THE BREATH DIR rides in too: each island writes its boot breath there off the main thread (`island-breath`).
   const houseCanon = seatHouseCanonFromCheckout();
-  const casData: IslandCasData = { cidDir, corpusCasDir, houseCanon, household: houseCanonIsHousehold(), householdSource: houseCanonSource(), breathDir: breathDirFromEnv() };
+  const casData: IslandCasData = { cidDir, corpusCasDir, houseCanon, household: houseCanonIsHousehold(), breathDir: breathDirFromEnv() };
   const hermShore = hermCasTransitFromEnv();
   const resolveCid = makeNodeCasResolver({ cidDir, corpusCasDir, shore: hermShore });
   // The floor stack carries `resolveCid` as the record's `cas` (below): a boot that refuses before it composes leaves no `cas` behind.
@@ -2627,8 +2647,9 @@ async function prepareNodeBootOn(
       },
     }),
     pins:      gatePins,
+    // The refold that stands a floor gate on a carry taken also files the pins that carry brought: the carriage follows it.
+    moved:     (follower) => { floorFollowers.add(follower); return () => { floorFollowers.delete(follower); }; },
     audience:  DAEMON_BAG_ID,
-    deadlines: dialDeadlines(),
     dialSocket: nodeDialSocket,
     onLog:     (line) => console.log(`[carriage] ${line}`),
   });
@@ -2651,7 +2672,7 @@ async function prepareNodeBootOn(
   // The document the dial asks for: an explicit option, else the one the admit named beside its pin (`--doc-url`).
   const joinDocUrl     = opts.joinDocUrl     ?? hearthPin?.docUrl ?? null;
   // The operator's OWN light leaf identity (cached ContactCard + bare-Ed25519 signer). A missing card (never
-  // `lares vessel found`-ed) → skip the dial rather than crash the boot (fail-open to inert; a dial needs a real card).
+  // `lares found`-ed) → skip the dial rather than crash the boot (fail-open to inert; a dial needs a real card).
   let nexusDial: NexusClientDial | null = null;
   /** The pin the face dial stands at, once its own presentation composed there; none means the place anchor. */
   const dialAnchor = dialAnchorCell();
@@ -2683,7 +2704,7 @@ async function prepareNodeBootOn(
       personaGroup: worn.group, atomKey: worn.atomKey, place, anchorHead: async () => (await placeReading()).head,
       signAsAtom: async (image) => {
         const seed = await loadFaceAtomOfGroup(worn.group);
-        if (seed === null) throw new Error("the face's atom row went before its place session minted");
+        if (seed === null) throw new Error("the face's atom entry went before its place session minted");
         try { return await signAsFaceAtom(seed, image); } finally { seed.fill(0); }
       },
     });
@@ -2812,7 +2833,7 @@ async function prepareNodeBootOn(
       if (told.has(why)) return;
       told.add(why);
       refusedTold.set(session.signer, told);
-      console.warn(`[session-sign] ${verb}: the signer of a ${session.anchor.kind} session of face ${session.subject.slice(0, 16)}…${session.face ? ` (lit sibling ${session.face.slice(0, 12)}…)` : " (worn)"} signed nothing: ${why}. Its saves wait for another live session of that face. Cure: run any \`lares\` call under that face, or \`lares vault unlock\``);
+      console.warn(`[session-sign] ${verb}: the signer of a ${session.anchor.kind} session of face ${session.subject.slice(0, 16)}…${session.face ? ` (lit sibling ${session.face.slice(0, 12)}…)` : " (worn)"} signed nothing: ${why}. Its saves wait for another live session of that face. Cure: run any \`lares\` call under that face, or \`lares wear\``);
     } });
     sealedCells.book = book;
     dialSeat.book(book);
@@ -2866,6 +2887,9 @@ async function prepareNodeBootOn(
       await restartDaemonNow();
     } else {
       await vmManager.unmountWiki(wiki);
+      // The grain stays wela in the collector across its own reload, so a touch hydrates nothing: the pool re-mounts it from its
+      // retained spec, reading its promoted set afresh; a grain the pool never retained wakes through activation.
+      if (await vmManager.ensureWiki(wiki)) return;
       const refused = activationRefusal(await wikiActivation.ensureActive(wiki));
       if (refused !== null) throw new Error(`reload ${wiki}: the wiki did not come back: ${refused}`);
     }
@@ -2950,7 +2974,7 @@ async function prepareNodeBootOn(
       const planes = dropSiblingPlanes(closing.personaGroupId, why);
       if (why === "refused" && planes.length > 0) refusedHeldDocs.set(ordinal, [...new Set([...(refusedHeldDocs.get(ordinal) ?? []), ...planes])]);
     }
-    // THE CUSTODY ID STAYS PAST DARK: the lend sweep the return to dark replays reads it to skip a face its pūlama names closing
+    // THE CUSTODY ID STAYS PAST DARK: the lit set sweep the return to dark replays reads it to skip a face its pūlama names closing
     // (the next light reads it afresh).
     faceEntries.delete(ordinal);
     mapMoved();
@@ -2964,8 +2988,8 @@ async function prepareNodeBootOn(
   /** A dark mount whose key still stands open reads lit again (bound once the composition stands). */
   let readoptMount: (ordinal: number) => void = () => {};
   /**
-   * A LOCK THAT DID NOT LOCK LETS ITS FACE BE: the hold lifts, a sibling the lend still serves lights again (its return to dark
-   * replays the lend), and the mount, which no lend relights, reads lit again while its key stands open.
+   * A LOCK THAT DID NOT LOCK LETS ITS FACE BE: the hold lifts, a sibling the lit set still serves lights again (its return to dark
+   * replays the lit set), and the mount, which no lit set relights, reads lit again while its key stands open.
    */
   const releaseFace = (ordinal: number): void => { faceLife.release(ordinal); readoptMount(ordinal); };
   /** Each listener hears the mounted face close at its custody's word: the vessel stands again (main recomposes). */
@@ -2989,7 +3013,7 @@ async function prepareNodeBootOn(
   let publicationHandle: DocHandle<LarDoc> | undefined;
   let bootstrap!: VesselBootstrap;         // captured in loadGenesis
   let personaSelves: PersonaSelvesPlane | null = null;   // the carried faces' selves records, built at the first ask
-  let selvesCatalogRow: ((record: SelvesRecordRef) => void) | null = null;   // each record's row in its own face's catalog
+  let selvesCatalogEntry: ((record: SelvesRecordRef) => void) | null = null;   // each record's entry in its own face's catalog
   let slotActiveWikiId = "";               // captured in wikiSlot
   let activeWikiSource: "boot-arg" | "home-preference" | "floor" = "boot-arg";
   let homeWikiRead: Promise<void> = Promise.resolve();
@@ -3073,13 +3097,43 @@ async function prepareNodeBootOn(
   // verb stays observable, never nowhere — the Akka /deadLetters lesson; browser has no mailbox,
   // so it warns + drops best-effort). getPool reads vmManager lazily (the forward-ref pattern);
   // the alert hook reads the forward-declared mailbox at delivery time (long after boot).
-  // The stowage cools by the realm's rolls — the same reading the CAS sweep ticks on, held in one cell.
+  // The stowage cools by the realm's rolls — the same reading the CAS sweep wakes on, held in one cell.
   const realmPaceCell = makeRealmPaceCell();
   // THE HOLD BUDGET READS FROM THE HERM WIKI: the cap's grant asks this cell at every hold, and the cell reads the herm's record
   // afresh through the daemon island's one tiddler-get door (recipe `herm`), so a change re-grants with no restart.
-  const holdBudgetCell = makeHoldBudgetCell((verb, args) => islandAsk(daemonHolder)((ports) => askIslandVerb({
+  const hermAsk = (verb: string, args: Record<string, unknown>): Promise<unknown> => islandAsk(daemonHolder)((ports) => askIslandVerb({
     ...ports, verb, args, requestedBy: `0x${activeAtom?.key ?? ""}`, requestId: newRequestId(),
-  })).answer);
+  })).answer;
+  const holdBudgetCell = makeHoldBudgetCell(hermAsk);
+  // THE LIVE SETTINGS (`live-config`): the carriage radius and the sibling herms each read the config home before any wiki
+  // stands (the boot reading), then follow their `$:/config/lares/…` record in the herm wiki: a change of that title wakes
+  // one read through the same tiddler-get door, and the wiki's live record rules.
+  const liveSetting = <V>(title: string, boot: ConfigReading, value: (r: ConfigReading) => V, same: (a: V, b: V) => boolean, moved: (next: V) => void | Promise<void>): LiveConfig<V> => makeLiveConfig({
+    cell: makeConfigCell(hermAsk, { title, recipe: "herm", read: (text, unreadable) => configValue(title, text, unreadable), same: (a, b) => a.text === b.text && a.source === b.source && a.note === b.note }),
+    boot, value, same, moved,
+  });
+  // The radius the caller handed (`main` reads it from the config home) stands as the boot reading; the mesh standing reads the
+  // live radius at each announce through `coord.r`.
+  const radiusLive = opts.meshSelf
+    ? liveSetting(CARRIAGE_RADIUS_TITLE, { text: String(opts.meshSelf.coord.r), source: "default", note: null }, (r) => configNumber(r) ?? 1, (a, b) => a === b,
+        (next) => console.log(`[carriage] the carriage radius reads ${next} from the herm wiki's ${CARRIAGE_RADIUS_TITLE}`))
+    : null;
+  const liveMeshSelf: MeshSelf | undefined = opts.meshSelf && radiusLive
+    ? { ...opts.meshSelf, coord: { theta: opts.meshSelf.coord.theta, get r() { return radiusLive.now(); } } }
+    : undefined;
+  // The sibling herms: a caller's own list stands fixed; otherwise the setting stands live and a moved list re-stands the channel.
+  let restandSiblings: ((herms: readonly string[]) => Promise<void>) | null = null;
+  const sameList = (a: readonly string[], b: readonly string[]): boolean => a.length === b.length && a.every((w, i) => w === b[i]);
+  const siblingHermsLive = opts.siblingHerms !== undefined ? null
+    : liveSetting(SIBLING_HERMS_TITLE, readHouseConfig(SIBLING_HERMS_TITLE), configList, sameList, async (next) => {
+        console.log(`[sibling] the sibling herms read ${next.length} from the herm wiki's ${SIBLING_HERMS_TITLE}`);
+        await restandSiblings?.(next);
+      });
+  /** The herm wiki changed one of the live settings' titles (or just stood): each owes one fresh read. */
+  const wakeLiveSettings = (title?: string): void => {
+    if (title === undefined || title === CARRIAGE_RADIUS_TITLE) radiusLive?.wake();
+    if (title === undefined || title === SIBLING_HERMS_TITLE) siblingHermsLive?.wake();
+  };
   const residencyWiring: VesselResidency = makeVesselResidency(
     () => vmManager,
     { wikiActivationCap: NODE_WIKI_ACTIVATION_CAP, wikiHoldBudget: () => holdBudgetCell.now().budget, clock: realmPaceCell.read,
@@ -3099,6 +3153,8 @@ async function prepareNodeBootOn(
     },
   );
   const residency = residencyWiring.residency;
+  // A ROLL THE VESSEL HEARS SWEEPS THE STOWAGE: the pace cell moves on the realm's own clock, and that edge alone ages a grain.
+  realmPaceCell.onRoll(() => residency.requestSweep());
 
   // EVERYTHING THE CLOSURES BELOW STAND, read at teardown through the same forward refs they set. Each line
   // tolerates a ref no closure reached, so a boot that refuses midway stands down exactly what stood.
@@ -3125,7 +3181,6 @@ async function prepareNodeBootOn(
     }
   };
   stood.push({ what: "the client dial and face sessions", phase: "signers", down: dropCompositionSessions });
-  stood.push({ what: "the residency sweeper", phase: "producers", down: () => { residency.stopSweeper(); } });
   stood.push({ what: "the event bus", phase: "producers", down: () => { (eventBus as LarEventBusImpl | undefined)?.stop(); } });
   // ── THE DYAD DOOR (kapae#/reach) ─────────────────────────────────────────────────────────────
   // The daemon island's gates ask what one device's edge reads on the worn fleet's board: the Binding Gate for
@@ -3164,7 +3219,7 @@ async function prepareNodeBootOn(
     if (moved) { faceBasesKeeper?.refresh(); for (const k of siblingBasesKeepers.values()) k.refresh(); }
     return moved;
   };
-  /** Reconcile `$LAR_ROOT/config/share.tid` into the vessel's fixed-title state: the file wins; with no file, the rows stand. */
+  /** Reconcile `$LAR_ROOT/config/share.tid` into the vessel's fixed-title state: the file wins; with no file, the entries stand. */
   const reconcileShareConfig = async (state: DocHandle<LarDoc>): Promise<void> => {
     const path = join(larConfigHome(), SHARE_CONFIG_FILE);
     const file = existsSync(path) ? parseShareFile(readFileSync(path, "utf8")) : null;
@@ -3172,10 +3227,10 @@ async function prepareNodeBootOn(
     const { put, remove } = reconcileShareEntries(file, held);
     if (put.length + remove.length === 0) return;
     state.change((doc) => {
-      for (const row of put) { const { title: _t, ...fields } = shareEntryFields(row); const title = shareEntryTitle(row.slug); doc.tiddlers[title] = storedLarRecord(title, fields, "share-config"); }
+      for (const entry of put) { const { title: _t, ...fields } = shareEntryFields(entry); const title = shareEntryTitle(entry.slug); doc.tiddlers[title] = storedLarRecord(title, fields, "share-config"); }
       for (const title of remove) delete doc.tiddlers[title];
     });
-    console.log(`[share] the share config's file reconciled into the vessel state: ${put.length} row(s) written, ${remove.length} removed`);
+    console.log(`[share] the share config's file reconciled into the vessel state: ${put.length} entry(s) written, ${remove.length} removed`);
   };
   // THE LIT FACE'S BASES SIDECAR (`face-labels`): kept true off the face's own working slots while it stands.
   let faceBasesKeeper: { stop(): void; refresh(): void } | null = null;
@@ -3188,7 +3243,7 @@ async function prepareNodeBootOn(
     siblingBasesKeepers.clear();
   } });
 
-  // THE FLOOR'S REGISTRY rests in the place's daemon document (`device-daemon-docs` `readFloor`): each row files a floor
+  // THE FLOOR'S REGISTRY rests in the place's daemon document (`device-daemon-docs` `readFloor`): each entry files a floor
   // document under the floor's rest key and keeps it on this vessel, with no secret home standing.
   let floorWatched = false;
   const watchFloorRegistry = async (): Promise<void> => {
@@ -3204,7 +3259,7 @@ async function prepareNodeBootOn(
   };
   // THE VESSEL'S FIXED-TITLE STATE (`vessel-state`): its secret home, opened through the vessel's custody each time it is
   // asked, so a locked custody refuses by name and an unlock answers the home at the next read. Its first open per document
-  // watches it: the device documents its rows name file by their owners, and the vessel-only deny set reads them.
+  // watches it: the device documents its entries name file by their owners, and the vessel-only deny set reads them.
   let stateDocId: string | null = null;
   const readStateDoc = async (): Promise<DocHandle<LarDoc>> => {
     const handle = (await openVesselSecretHome(repo)).handle;
@@ -3220,22 +3275,101 @@ async function prepareNodeBootOn(
     }
     return handle;
   };
-  // THE SEED FOLLOWS THE IMAGE (genesis-follows#1, `seed-follow`): before any mount reads the pin, the vessel adopts the seed its
-  // image offers, once per seed, with no hand, so the raise that stood the image serves its skins. Whatever the operator moved by
-  // hand since that seed's follow stands; a state document that reads locked asks again at the next mount.
+  // THE SEED FOLLOWS THE IMAGE (genesis-follows#1, `seed-follow`): before any mount reads an accept, the place adopts the seed its
+  // image offers at each Nexus it accepted and at its home charter, once per seed per Nexus (the follow record rests beside each
+  // accept in the daemon document), so the raise that stood the image serves its skins. A hand's move since stands; a shut floor
+  // key asks again at the next mount.
   const followImageSeed = seedFollower({
-    storageDir, genesisDir: genesisDir ?? defaultGenesisDir(),
-    ports: async () => {
-      try { await readStateDoc(); }
-      catch (e) { throw new FloorRefused("floor-state-unread", `the vessel's state document reads unread: ${e instanceof Error ? e.message : String(e)}`); }
-      return nodeFloorPorts({ repo, sealHome, casDir: cidDir });
-    },
+    genesisDir: genesisDir ?? defaultGenesisDir(),
+    nexuses: async () => floorPinsOf((await readDaemonDoc()).doc()).map((p) => p.nexus),
+    ports: (aid) => nodeFloorPorts({ repo, sealHome, casDir: cidDir, floorKey: floorKeyRefusal, ...(aid !== undefined ? { aid } : {}) }),
   });
+  // THE PLACE'S FLOOR, PER RECIPE (`floor-pin`): each mount reads its recipe's slug -> realm -> Nexus off the vessel's ledger
+  // (the home charter where no realm names one) and that Nexus's accept off the daemon document. A herm accepts nothing, so its
+  // mounts show the carried head its leyline carries, stamped carried-unaccepted (canon over the genesis engine and plugins).
+  const floorPickOf = (slug: string): FloorNexusPick => {
+    let ledger: LarDoc | undefined;
+    try { ledger = workingLayerLedger?.doc(); } catch { ledger = undefined; }
+    return recipeFloorNexusOf(ledger, slug, ownNexusAid());
+  };
+  const carriedFloorFor = (slug: string, islandDoc: () => LarDoc | null | undefined) => async (): Promise<CarriedFloor | null> => {
+    const pick = floorPickOf(slug);
+    const genesis = genesisFloorCidOf(islandDoc());
+    if (!("nexus" in pick) || pick.nexus === null || genesis === null || !publicationHandle) return null;
+    const board = publicationHandle;
+    return carriedFloorOf({
+      entries: async () => floorReleaseEntriesFromBoard(board.doc()), nexus: pick.nexus, genesisManifest: genesis,
+      requiredBlobIds: floorRequiredBlobIds(islandDoc()?.blobs),
+      fetchCas: async (cid) => readCasBlobFromFs(cid, cidDir),
+      stage: async (blobs) => { writeCasEntriesFs(blobs.map((b) => ({ cid: b.cid, bytes: b.bytes })), cidDir); },
+    });
+  };
+  // ONE ATTEMPT PER BOOT (`claimStagedFloor`): this boot's identity, minted once per open and never a time. A staged floor at
+  // the daemon's Nexus mounts only once this identity rests beside it; the daemon's par settles it (`settleStagedFloor`).
+  const floorBoot = globalThis.crypto.randomUUID();
+  // The checkout floor this boot cuts (`cutCheckoutFloor`): its manifest CID, or null for a house with no checkout source or a
+  // cut the checkout refused. Every recipe's mount reads it ahead of any accept and of genesis (`VesselFloorArgs.house`).
+  let checkoutFloorCid: string | null = null;
+  // EVERY FLOOR MEMBER THIS LIFE STAGED stays out of the CAS sweep (floor-design §18 G3): islands open envelopes by CID, and an
+  // overlay or an in-flight read may still name a member an older cut staged. The sweep's protect set takes these beside genesis.
+  const sweepProtect = new Set<string>();
+  // The re-cut the boot stood (the checkout source, the genesis code fields, the runtime CAS): the checkout's hints call it.
+  let recutCheckoutFloor: ((known: readonly string[] | null) => ReturnType<typeof cutCheckoutFloor>) | null = null;
+  // The carrier paths the boot's cut read: the hints' first pass refuses a known carrier that lost its frame (§18 G8).
+  let checkoutFloorPaths: readonly string[] | null = null;
+  // THE HOUSE SOURCE (floor-design §18 G4): a house whose canon source stands in a checkout founds and advances on its checkout
+  // floor; every other house (a package install) on its accepted release or the baked floor, and ignores any checkout cache.
+  const floorSource: "checkout" | "release" = canonSourceStandsInCheckout(daemonBagsDir()) ? "checkout" : "release";
+  let checkoutFloorStanding: string | null = null;
+  const cutCheckoutFloorAtBoot = async (islandDoc: LarDoc | undefined, runtimeCas: string): Promise<string | null> => {
+    const canonSource = daemonBagsDir();
+    if (floorSource !== "checkout") return null;
+    const genesis = genesisFloorCidOf(islandDoc);
+    const code = genesis ? floorCodeFieldsOf(readCasBlobFromFs(genesis, runtimeCas)) : null;
+    if (!code) {
+      checkoutFloorStanding = `baked floor ${genesis ?? "unnamed"} stands: the genesis seed names no floor manifest the runtime CAS holds; the checkout floor cuts nothing`;
+      console.warn(`[floor] ${checkoutFloorStanding}`);
+      return null;
+    }
+    try {
+      recutCheckoutFloor = (known) => {
+        // Every member stages in the runtime CAS before the pointer moves (§18 G8): no island reads a floor whose bytes it cannot reach.
+        return cutCheckoutFloor({ repoRoot: dirname(resolvePath(canonSource)), floorDir: checkoutFloorDir(), ...code, ...(known ? { known } : {}), stage: (members) => { writeCasEntriesFs(members, runtimeCas); for (const m of members) sweepProtect.add(m.cid); } });
+      };
+      const cut = recutCheckoutFloor(null);
+      checkoutFloorPaths = cut.paths;
+      checkoutFloorStanding = `verified checkout floor ${cut.manifestCid} stands`;
+      console.log(`[floor] checkout floor ${cut.manifestCid.slice(0, 12)}… · ${Object.keys(cut.bodies).length} records · ${cut.written} member(s) written${cut.moved ? " · the pointer moved" : ""}`);
+      return cut.manifestCid;
+    } catch (error) {
+      // A REFUSED RECUT KEEPS THE LAST VERIFIED CHECKOUT FLOOR (G4): the pointer's floor, read whole and staged; none, the baked floor.
+      const why = error instanceof Error ? error.message : String(error);
+      const last = await lastVerifiedCheckoutFloor(checkoutFloorDir(), (members) => { writeCasEntriesFs(members, runtimeCas); for (const m of members) sweepProtect.add(m.cid); });
+      checkoutFloorStanding = last.cid !== null
+        ? `last verified checkout floor ${last.cid} stands; checkout cut refused: ${why}`
+        : `baked floor ${genesis ?? "unnamed"} stands; checkout cut refused: ${why}; ${last.reason}`;
+      console.warn(`[floor] ${checkoutFloorStanding}`);
+      return last.cid;
+    }
+  };
+  let daemonFloorReading: FloorBootMount | null = null;
+  const pickedNexus = (pick: FloorNexusPick): string | null => "nexus" in pick ? pick.nexus : null;
+  /** The house floor's entry publish (`publishHouseFloor`), seated once the verbs wire over the assembly; the checkout's re-cut calls it. */
+  let houseFloorEntries: (() => Promise<FloorMountMove[]>) | null = null;
+  const floorArgsFor = (slug: string, islandDoc: () => LarDoc | null | undefined): VesselFloorArgs => {
+    const pick = floorPickOf(slug);
+    const attempted = pickedNexus(pick) !== null && pickedNexus(pick) === pickedNexus(floorPickOf("daemon"));
+    return {
+      daemon: () => readDaemonDoc().catch(() => null), islandDoc, pick, source: floorSource, house: () => checkoutFloorCid,
+      ...(opts.askedHerm ? { carried: carriedFloorFor(slug, islandDoc) } : {}),
+      ...(attempted ? { attempt: { boot: floorBoot, floorKey: floorKeyRefusal, flush: () => repo.flush() } } : {}),
+    };
+  };
 
   const keel: VesselOrchestration<VesselIslandPool>["keel"] = {
     repo,
     catalogHandle,
-    waitHandle: <T>(url: AutomergeUrl, bagId: string, fallback: () => DocHandle<T>) => waitHandle<T>(repo, url, bagId, fallback, LOCAL_READY_MS),
+    waitHandle: <T>(url: AutomergeUrl, bagId: string) => waitHandle<T>(repo, url, bagId),
 
     // Genesis island (required) + the social-plane bootstrap it carries.
     loadGenesis: async () => {
@@ -3244,10 +3378,10 @@ async function prepareNodeBootOn(
       // the plain-data seed (seed.json). No Automerge-binary boot seed,
       // no merge-into-stale. The catalog registry's oracle pointer (written by assembleVessel)
       // serves as an advisory back-reference, not the identity mechanism.
-      const islandHandle = await loadOrMaterializeOracle(repo, genesisDir);
+      const islandHandle = await loadOrMaterializeFloor(repo, genesisDir);
 
       // The live lares and lararium documents mint at the FOUNDING, in the Kahu realm (`kahu-realm`); no genesis office
-      // mints them and no catalog row names them. The keel mounts what `systemCanon` names below.
+      // mints them and no catalog entry names them. The keel mounts what `systemCanon` names below.
 
       const coreBlobEntry = (islandHandle.doc()?.blobs ?? {})[ENGINE_CORE_ID];
       if (!coreBlobEntry) {
@@ -3284,18 +3418,22 @@ async function prepareNodeBootOn(
         // A persisted oracle permits restart without seed.json, but the worker may not
         // start on CRDT metadata alone. Every named member must already stand in the
         // local content-addressed store; otherwise an immutable source is owed.
-        const cids = genesisCasCidsFromOracle(islandHandle.doc()!);
+        const cids = genesisCasCidsFromFloor(islandHandle.doc()!);
         const missing = cids.filter((cid) => {
           const bytes = readCasBlobFromFs(cid, runtimeCas);
           return bytes === null || sha256HexBytesSync(bytes) !== cid;
         });
         if (missing.length > 0) {
           throw new Error(
-            `[openNodeVessel] persisted oracle names missing CAS member(s): ${missing.join(", ")} — ` +
+            `[openNodeVessel] persisted floor names missing CAS member(s): ${missing.join(", ")} — ` +
             "provide the immutable genesis seed/CAS source before starting a worker",
           );
         }
       }
+      // THE HOUSE'S OWN FLOOR (floor-design §3, §14 Q4): a house whose canon source stands in a checkout cuts that checkout's
+      // public house canon into `<root>/cache/floor/` at each boot, over the genesis floor's engine and plugins, and stages the
+      // members a mount reads whole in the runtime CAS. A cut the checkout refuses keeps the genesis floor and names why.
+      checkoutFloorCid = await cutCheckoutFloorAtBoot(islandHandle.doc(), runtimeCas);
 
       // Bootstrap URLs: the vessel's own social bootstrap answers for the place and every face. The
       // oracle answers for none of them.
@@ -3315,11 +3453,11 @@ async function prepareNodeBootOn(
       // sibling's landing left naming another face: selection and mount resolution agree on one face.
       } = bootFacePlanes(bootstrapTiddlers, custodyGroup);
       // ── THE PLACE STANDS ALONE; THE FACE RIDES OPTIONAL ────────────────────────────────────────
-      // Only the daemon doc reads required — a founding stands a PLACE first (`lares vessel found`) and a FACE
+      // Only the daemon doc reads required — a founding stands a PLACE first (`lares found`) and a FACE
       // later (`lares persona new 0`), so a vessel that carries and serves while holding no persona names
       // none of the social planes here. Absence reads as the WAKING FLOOR.
       if (!daemonUrl) {
-        throw new Error(`[lararium] this vessel names no daemon doc — the place never finished founding. Run \`lares vessel found\`.`);
+        throw new Error(`[lararium] this vessel names no daemon doc — the place never finished founding. Run \`lares found\`.`);
       }
       // A TORN face refuses outright, mirroring `bootDaemonKeyhive`: some pins standing and others absent
       // names a half-finished founding, and guessing which half to trust is the confused-deputy error.
@@ -3422,7 +3560,7 @@ async function prepareNodeBootOn(
     // Corpus capability piece — one top-level bag per catalog corpus entry (shared loader).
     loadCorpora: (composite) => loadCatalogCorpora({
       repo, catalogHandle,
-      mintLocalHandle: (docUrl, bagId) => waitHandle<LarDoc>(repo, docUrl as AutomergeUrl, bagId, blankMemeStore(repo)),
+      mintLocalHandle: (docUrl, bagId) => waitHandle<LarDoc>(repo, docUrl as AutomergeUrl, bagId),
       source: "lararium-seed",
     }, composite),
 
@@ -3463,12 +3601,11 @@ async function prepareNodeBootOn(
     // R1: the daemon mount's wiki bags rest sealed, each document by the catalog's name for it.
     sealedCells.catalog = () => assembly.catalogHandle.doc() as LarDoc | undefined;
     sealedCells.mounted = (bagId) => mountedDocumentId(assembly.composite.storeForBag(bagId));
-    // A CATALOG ROW NAMES A DOCUMENT AT ONCE: each catalog change moves the map, so a held save a new row alone names lands then.
+    // A CATALOG ENTRY NAMES A DOCUMENT AT ONCE: each catalog change moves the map, so a held save a new entry alone names lands then.
     unwatchCatalogNames();
     unwatchCatalogNames = watchCatalogNames(assembly.catalogHandle, () => mapMoved());
     mapMoved();
     catalogForViews = () => assembly.catalogHandle.doc() as LarDoc | undefined;
-    const daemonDoc = (await readDaemonDoc()).doc();
     // At the FLOOR no key is held, custody refuses `CustodyLocked`, and the vessel boots faceless (no pin rests in the clear).
     // A COMPOSITION THAT HOLDS NO SOVEREIGN READERS STANDS AT THE FLOOR, whatever key custody holds: it reads no face's anchors (a
     // face left open beside a locked worn face, or a join still pending, names no mount here).
@@ -3476,15 +3613,15 @@ async function prepareNodeBootOn(
     const orFloor = async <T,>(read: () => Promise<T | null>): Promise<T | null> => {
       try { return await read(); } catch (e) { if (e instanceof CustodyLocked) { atFloor = true; return null; } throw e; }
     };
-    const foundingAnchors = wornMount || atFloor ? null : await orFloor(() => loadIdentityAnchors(0));
-    const bootMount = wornMount ?? foundingAnchors;
-    // Custody selects the mounted face. The daemon document may project its pins but never selects one.
+    if (faceMountLocked) atFloor = true;
+    const bootMount = atFloor ? null : wornMount;
+    // Custody selects the mounted face; the daemon document pins none.
     const personaGroupId = bootMount?.personaGroupId ?? undefined;
     const meshCabalDocIdHex = bootMount?.meshCabalDocIdHex ?? undefined;
     // The cabal rides with the FACE — its members read as PersonaGroups, so a faceless place names none.
     // ── THE FACE, IF ONE STANDS ────────────────────────────────────────────────────────────────
     // The signer pin + edge carry the Binding Gate's authority. Their ABSENCE names a place at the
-    // WAKING FLOOR rather than a fault: a vessel founded by `lares vessel found` and never lit by
+    // WAKING FLOOR rather than a fault: a vessel founded by `lares found` and never lit by
     // `lares persona new 0` holds no persona, by design — canon has it boot permissionlessly on its
     // own key (identity-classes#herm-establishment).
     //
@@ -3497,14 +3634,10 @@ async function prepareNodeBootOn(
     // wrote, so a second write never builds from the copy read before the first and erases the first's pin.
     let standingAnchor = faceAnchor;
     if (personaGroupId && !faceAnchor && !atFloor) throw new Error("[openNodeVessel] Face anchor: anchor-missing; re-found the face");
-    if (!personaGroupId && !atFloor && tiddlerText(ownEntry(daemonDoc?.tiddlers, PERSONA_GROUP_ID_TIDDLER))) {
-      throw new Error("[openNodeVessel] Face anchor: anchor-missing; re-found the face");
-    }
     // The worn handle selects the atom seed in local custody for this face's live signer and Keyhive Individual.
-    const edgeRecord = ownEntry(daemonDoc?.tiddlers, DEVICE_DELEGATION_SELF_TIDDLER);
-    // The switch presents the mounted face's signed edge. It changes WHICH edge is presented, never whether it
-    // is checked: `bootDaemonKeyhive` runs the Binding Gate on it in full, or grants no persona caps at all.
-    const deviceEdge = bootMount?.deviceEdge ?? (plainRecordOrNull(edgeRecord)?.tiddler as unknown as DeviceDelegationTiddler | undefined);
+    // The mount entry presents the lit face's signed edge; `bootDaemonKeyhive` runs the Binding Gate on it in full, or grants no
+    // persona caps at all.
+    const deviceEdge: DeviceDelegationTiddler | undefined = bootMount?.deviceEdge;
     const mountedFace = wornMount?.handleIndex ?? 0;
     const atomSeed = sovereign && deviceEdge && personaGroupId ? await loadFaceAtomOfGroup(personaGroupId) : null;
     if (sovereign && deviceEdge && !atomSeed) throw new Error("this face holds no atom; re-found or re-admit it");
@@ -3527,9 +3660,9 @@ async function prepareNodeBootOn(
     // THE FACE'S OWN CATALOG (sealed-store#/owed, U1 · T2): the address the face's secret derives, sealed under the face
     // with the daemon wiki's slots (`wornFaceWikiBags` names `FACE_CATALOG_BAG_ID`), laid over the floor's catalog. It
     // rests sealed, so it hydrates only through the daemon island's holder: the boot reads the floor alone, EXPECTS the
-    // face once it proves (the map names the document sealed, and every face row this boot writes waits in the view's
+    // face once it proves (the map names the document sealed, and every face entry this boot writes waits in the view's
     // memory, never on the floor), stands the island and its holder, then opens the face's catalog, binds it (the held
-    // rows land in it), lifts the floor's face rows into it and re-asks the island's registration with the bags it names.
+    // entries land in it), lifts the floor's face entries into it and re-asks the island's registration with the bags it names.
     // A herm and a locked floor stand none.
     let faceCatalogExpected: string | null = null;
     const expectFaceCatalog = (secretHex: string): void => {
@@ -3550,21 +3683,21 @@ async function prepareNodeBootOn(
       // THE OPEN NAMES ITS WAIT: the sealed catalog hydrates only once the daemon island's holder stands and holds the face's key.
       try {
         face = await bootWait("face-catalog", "the face's sealed catalog, which hydrates through the daemon island's holder once its keyhive stands",
-          openFaceCatalog(repo, faceCatalogExpected, secret), (opened) => `${Object.keys(opened.doc()?.tiddlers ?? {}).length} row(s)`);
+          openFaceCatalog(repo, faceCatalogExpected, secret), (opened) => `${Object.keys(opened.doc()?.tiddlers ?? {}).length} entry(s)`);
       } finally { secret.fill(0); }
       view.bindFace(face);
       // THE FLOOR LETS GO ONLY OF WHAT RESTS SEALED: the face's change flushes through the sealed rest first, and a seal
-      // that waits in memory (refused, unbooked) leaves the floor's rows standing for the next lift.
+      // that waits in memory (refused, unbooked) leaves the floor's entries standing for the next lift.
       const faceId = face.documentId;
       const restsSealed = async (): Promise<boolean> => {
         await repo.flush([faceId]);
         await sealedRest.store.flush();
         return sealedRest.store.waiting(faceId) === 0;
       };
-      const moved = await liftFaceCatalogRows(view.floorHandle, face, { restsSealed });
-      if (moved.length) console.log(`[catalog] ${moved.length} face row(s) left the floor for the face's own catalog`);
-      else if (Object.keys(view.floorHandle.doc()?.tiddlers ?? {}).some((title) => catalogRowHalf(title, ownEntry(view.floorHandle.doc()?.tiddlers, title) as never) === "face")) {
-        console.log("[catalog] the face's own catalog holds its rows in memory until its seal rests; the floor keeps them for the next lift");
+      const moved = await liftFaceCatalogEntries(view.floorHandle, face, { restsSealed });
+      if (moved.length) console.log(`[catalog] ${moved.length} face entry(s) left the floor for the face's own catalog`);
+      else if (Object.keys(view.floorHandle.doc()?.tiddlers ?? {}).some((title) => catalogEntryHalf(title, ownEntry(view.floorHandle.doc()?.tiddlers, title) as never) === "face")) {
+        console.log("[catalog] the face's own catalog holds its entries in memory until its seal rests; the floor keeps them for the next lift");
       }
       const unstand = standLitFaceCatalog(assembly.catalogHandle.url, face.url);
       stood.push({ what: "the face's catalog", down: () => { unstand(); view.bindFace(null); } });
@@ -3572,7 +3705,7 @@ async function prepareNodeBootOn(
     };
     const placeAid = await loadPlaceAid().catch(() => null);
     if (activeAtom && deviceEdge && activeAtom.key !== deviceEdge.deviceVerifyingKey) throw new Error("this face's atom differs from its device edge");
-    // THE EDGE LEDGER STAYS ON THIS DEVICE (road `T33`): its roll marks, frontier pins and `seen` rows answer for this
+    // THE EDGE LEDGER STAYS ON THIS DEVICE (road `T33`): its roll marks, frontier pins and `seen` entries answer for this
     // device's own key acts, and its id derives from the atom key the fleet board shows in the clear. It classes
     // `vessel-private` under the `device` owner, which no relation opens, from the device edge (readable at the floor).
     classDeviceLedgers(vesselPrivate, [deviceEdge?.deviceVerifyingKey, activeAtom?.key]);
@@ -3613,7 +3746,7 @@ async function prepareNodeBootOn(
       // ── THE CLIMB'S CARRY — run BEFORE the gate walks ────────────────────────────────────────
       // A founding seats this inception on the board keyed by the island resolved AT THAT MOMENT, which
       // for an unconnected hearth is its OWN key. Seating a charter later re-keys the board, and this
-      // gate REFUSES rather than degrades — so the walk `vessel found` → use → `nexus rite quorum` →
+      // gate REFUSES rather than degrades — so the walk `found` → use → `nexus rite quorum` →
       // restart left a vessel that never booted again, its only remedy a re-found. The carry moves the
       // pinned chain onto the island this boot resolved, reading only the islands BELOW it
       // (`nexusIslandsBelow` is empty at the bottom and empty when torn, so nothing ever descends).
@@ -3655,8 +3788,8 @@ async function prepareNodeBootOn(
           const pinned = raiseFaceFrontier(faceAnchor, { actSeq: head.seq, actCid: head.cid });
           if (pinned !== faceAnchor) { await keepFaceAnchorOfGroup(pinned); standingAnchor = pinned; }
         }
-        const kahua = adoptKahuaPlane(proof.projection, personaGroupId, kahuaCatalogRow(assembly.catalogHandle.doc()));
-        if (kahua.staleRow) console.warn(`[lararium] kahua stage: the catalog row names ${kahua.staleRow}, a stale hint (the face pins ${"mount" in kahua ? kahua.mount : "none"}); the pin decides`);
+        const kahua = adoptKahuaPlane(proof.projection, personaGroupId, kahuaCatalogEntry(assembly.catalogHandle.doc()));
+        if (kahua.staleEntry) console.warn(`[lararium] kahua stage: the catalog entry names ${kahua.staleEntry}, a stale hint (the face pins ${"mount" in kahua ? kahua.mount : "none"}); the pin decides`);
         const kahuaUrl = adoptedKahuaUrl(kahua);
         wornKahua = kahuaUrl ? { group: personaGroupId, url: kahuaUrl } : null;
         wornPromote = adoptedPromoteUrl(adoptPromotePlane(proof.projection, personaGroupId));
@@ -3699,7 +3832,7 @@ async function prepareNodeBootOn(
           const boardDoor = promoteBoardDoor({ group: personaGroupId, face: boardFace, atom,
             epoch: () => readFace(personaKelChain ?? [], faceAnchor)?.lineage.at(-1)?.epoch ?? 0,
             // THE PANEL CARRIES NO WARD ROUTE. Its verbs ride the daemon document (a synced record), and a passphrase never rests
-            // there; so the panel's root acts (a daemon or kahua commit, a kāpae-lower) refuse by name and point at the terminal.
+            // there; so the panel's root acts (a herm commit, a kāpae-lower) refuse by name and point at the terminal.
             // A summoned lower carries the CLI's one-use ward ticket; a panel click carries none and refuses by name toward the terminal.
             rootSigner: async (ward?: unknown) => {
               const held = takeSummonedWard(ward);
@@ -3725,7 +3858,7 @@ async function prepareNodeBootOn(
                 return wardRootSigner(wornMount?.handleIndex ?? 0, held, `a commit in ${wiki}`);
               },
               face: { grant: (key: string) => promoteFace.read()?.grant(key) ?? false },
-              // THE DROP FLOOR (road L23): a bound row that leaves the ledger lands as a drop on the board, where no custody write reaches.
+              // THE DROP FLOOR (road L23): a bound entry that leaves the ledger lands as a drop on the board, where no custody write reaches.
               landDrops: (tombstones) => boardDoor.drop(tombstones), owner: atom.key }), boardDoor,
           });
           const push = async (data: string) => { daemonVm.placeVerb({ verb: "promote-state", args: { data }, requestedBy: "promote", origin: "channel" }); };
@@ -3753,8 +3886,8 @@ async function prepareNodeBootOn(
     // bounded by sync latency, and never for the vessel that climbs onto an island where it stands first. So
     // it CARRIES: its entries ARE the record, the bytes move verbatim with their own signatures, and the
     // destination's own fold judges them exactly as the board below did. The crossroads board instead
-    // RE-ANNOUNCES: its rows PROJECT the realm doc's n-of-n-signed registrations and carry no signature a
-    // reader could re-check, so a copy would launder a stale, lapsed or foreign-realm row.
+    // RE-ANNOUNCES: its entries PROJECT the realm doc's n-of-n-signed registrations and carry no signature a
+    // reader could re-check, so a copy would launder a stale, lapsed or foreign-realm entry.
     //
     // WHO and carriage stay where they stand, and `nexus-board-climb`'s header carries the reason for each: a
     // face DISCLOSED to strangers the operator never published to, and an allow that takes a fresh consent.
@@ -3817,6 +3950,9 @@ async function prepareNodeBootOn(
         // THE CARRIED CHARTERS: a hearth stands on its own seed charter, so another operator's Nexus it contracted
         // into reaches it as a carried charter, and that Nexus's realm stands as a plane of its own, under ITS AID.
         carried:          () => [...readCarriedCharters(sealHome).values()],
+        // A LOCKED VESSEL READS NO CONTRACT: the roster of faces rests sealed, so a contract it cannot read stands no
+        // realm yet; the custody's open re-reads the plane (below), never a timer.
+        contracted:       (aid) => contractedInto(sealHome, aid).catch((e: unknown) => { if (e instanceof CustodyLocked) return false; throw e; }),
         // EACH PLANE'S LANES SCOPE TO ITS OWN NEXUS: the Nexus lane to a leaf that Nexus admitted, the return lane
         // to the hearth this vessel dialed (its pin's charter scope; none on a self-founded vessel).
         leafAidOf:        (peerId) => nexusMembershipHolder?.leafAidOf(peerId) ?? null,
@@ -3832,6 +3968,8 @@ async function prepareNodeBootOn(
       });
       selfSlotFedGate = realmPlane.gate;
       await realmPlane.refresh(readNexusDoc(sealHome));
+      const stopRealmOnOpen = watchCustodyOpened(() => { void realmPlane?.refresh(readNexusDoc(sealHome)).catch((e: unknown) => console.warn(`[realm] the plane did not re-read when the custody opened: ${e instanceof Error ? e.message : String(e)}`)); });
+      stood.push({ what: "the realm plane's custody open watch", down: () => { stopRealmOnOpen(); } });
     }
 
     // ── The CLIENT dial-out fires here (config read above): present the ContactCard + the self device edge ──
@@ -3910,7 +4048,7 @@ async function prepareNodeBootOn(
         const dialUnseats = new Map<string, () => void>();
         nexusDial = maybeStartNexusClientDial({
           repo, syncUrl: hd.syncUrl, pins: gatePins, hearth: hearthNameOf(hd.syncUrl!), nexus: dialNexus,
-          presentation: dialPresentationNow, deadlines: dialDeadlines(),
+          presentation: dialPresentationNow,
           ...(joinDocUrl ? { docUrl: joinDocUrl } : {}),
           onLog: (line) => console.log(`[nexus-join] ${line}`),
           // THE RETURN ON SOCKET A — a return re-folds the boards a partition staled.
@@ -3979,6 +4117,9 @@ async function prepareNodeBootOn(
         certify: async (nexus, w) => {
           const out = await certifyFounderAt({ sealHome, nexus, personaGroup: personaGroupId, ward: w });
           console.log(`[nexus-join] founder certificate at ${nexus.slice(0, 18)}…: ${"state" in out ? out.state : `${out.refusal}${out.detail ? ` (${out.detail})` : ""}`}`);
+          // A certificate issued gives the carriage a presentation its last pull lacked; the take's refold already woke the
+          // floor followers before this await settled, so the issue wakes them again (held-out nexus: no pull after it).
+          if ("state" in out && out.state === "issued") floorGatesMoved();
         },
       }, ward, nexusAid) });
     }
@@ -3994,7 +4135,7 @@ async function prepareNodeBootOn(
     //
     // Idempotent by construction: it writes the url the seed already names, so a plane registered on an
     // earlier boot is re-written identically and a plane the operator lit an hour ago registers now.
-    // THE FACE'S OWN CATALOG stands EXPECTED once the face proves and its boot dial stood: every face row this boot
+    // THE FACE'S OWN CATALOG stands EXPECTED once the face proves and its boot dial stood: every face entry this boot
     // registers waits in the view's memory until the island's holder stands and the sealed catalog opens (below).
     if (wornFaceProved && faceAddressSecret) expectFaceCatalog(faceAddressSecret);
     // EACH FACE REGISTERS THROUGH ITS OWN VIEW (sealed-store#/owed, U1): the daemon mount through the vessel's catalog view;
@@ -4006,18 +4147,18 @@ async function prepareNodeBootOn(
     const registerInCatalogOf = (group: string | null | undefined) => (bagId: string, url: string | null | undefined, privateSynced = false): void => {
       const into = group ? faceViews.viewOf(group) : assembly.catalogHandle;
       if (!url) return;
-      // THE DECLARED TIER RIDES THE ROW: a bag whose own declaration reads `public` stamps `cap-tier = public`, which routes
-      // its row onto the floor catalog (a public book a herm lists); any other tier stamps nothing and the row stays the face's.
+      // THE DECLARED TIER RIDES THE ENTRY: a bag whose own declaration reads `public` stamps `cap-tier = public`, which routes
+      // its entry onto the floor catalog (a public book a herm lists); any other tier stamps nothing and the entry stays the face's.
       const tier = !privateSynced && bagTierOfEntry(bagId) === "public" ? "public" : null;
       const standing = ownEntry(into.doc()?.tiddlers, bagId);
       if (tiddlerText(standing) === url && (plainField(standing, CATALOG_ENTRY_TIER_FIELD) ?? null) === tier && (plainField(standing, "kind") === "private-synced") === privateSynced) return;
       into.change((doc) => {
-        doc.tiddlers[bagId] = storedLarRecord(bagId, { text: url, kind: privateSynced ? "private-synced" : "oracle", ...(tier ? { [CATALOG_ENTRY_TIER_FIELD]: tier } : {}) }, "vessel-boot");
+        doc.tiddlers[bagId] = storedLarRecord(bagId, { text: url, kind: privateSynced ? "private-synced" : "registry", ...(tier ? { [CATALOG_ENTRY_TIER_FIELD]: tier } : {}) }, "vessel-boot");
       });
     };
     const registerInCatalog = registerInCatalogOf(personaGroupId);
-    // EACH FACE'S SELVES RECORD lands its row in that face's own catalog, the first time this Repo stands it.
-    selvesCatalogRow = (record) => registerInCatalogOf(record.personaGroupId)(record.bagId, record.url, true);
+    // EACH FACE'S SELVES RECORD lands its entry in that face's own catalog, the first time this Repo stands it.
+    selvesCatalogEntry = (record) => registerInCatalogOf(record.personaGroupId)(record.bagId, record.url, true);
     // EVERY PLANE FAMILY REGISTERS THROUGH A FACE PROOF: a face this boot does not wear registers its persona plane only where its
     // own sealed anchor, the verified KEL and its signed log vouch for that url (`proveFaceFromLog`, no device seat to prove);
     // a bootstrap entry no proof backs registers nothing.
@@ -4036,8 +4177,8 @@ async function prepareNodeBootOn(
     };
     async function proofOfOtherFace(plane: (typeof bootstrap.personaPlanes)[number]) {
       try {
-        // THE BOOTSTRAP NAMES EVERY FACE; THE VESSEL SERVES ITS LEND. A face outside what this vessel serves proves nothing here,
-        // and none of its rows is asked.
+        // THE BOOTSTRAP NAMES EVERY FACE; THE VESSEL SERVES ITS LIT SET. A face outside what this vessel serves proves nothing here,
+        // and none of its entries is asked.
         if (!await servesFaceOfGroup(plane.personaGroupId)) return null;
         const other = await loadFaceAnchorOfGroup(plane.personaGroupId);
         if (!other) return null;
@@ -4053,18 +4194,18 @@ async function prepareNodeBootOn(
         // and the same opening still stands when the proof is accepted; a lock, or a lock and re-open, voids it. Nothing it
         // reads reaches the live Repo, proved or not. Under a pūlama, a lock not yet heard stays a message's latency wide; the gate's
         // contract (`SiblingFaceGate`) names that window and why a read inside it proves nothing a read before the lock would not.
-        let opened: { readonly fcid: string; readonly opening: string } | null = null;
+        let opened: { readonly custodyId: string; readonly opening: string } | null = null;
         const sibling = await proveSiblingFromRest({ storage: sealedRest.store, personaUrl: plane.url, group: plane.personaGroupId,
           face: {
             open: async () => {
               const holder = standingCustody();
               if (holder === null || !holder.isUnlocked()) return null;
               const standing = await holder.faceStanding({ group: personaGroupDigest(plane.personaGroupId) });
-              const opening = standing?.unlocked === true ? holder.faceOpening?.(standing.fcid) ?? null : null;
-              opened = standing && opening !== null ? { fcid: standing.fcid, opening } : null;
-              return opened ? `${opened.fcid}#${opened.opening}` : null;
+              const opening = standing?.unlocked === true ? holder.faceOpening?.(standing.custodyId) ?? null : null;
+              opened = standing && opening !== null ? { custodyId: standing.custodyId, opening } : null;
+              return opened ? `${opened.custodyId}#${opened.opening}` : null;
             },
-            stillOpen: () => { const holder = standingCustody(); return opened !== null && holder !== null && holder.isUnlocked() && holder.faceOpening?.(opened.fcid) === opened.opening; },
+            stillOpen: () => { const holder = standingCustody(); return opened !== null && holder !== null && holder.isUnlocked() && holder.faceOpening?.(opened.custodyId) === opened.opening; },
           },
           carried: [secretHome?.handle.doc()],
           prove: (records) => {
@@ -4101,7 +4242,7 @@ async function prepareNodeBootOn(
       }
     }
     for (const plane of bootstrap.personaPlanes) {
-      // Each proven face's plane row lands in that face's own catalog, never the daemon mount's.
+      // Each proven face's plane entry lands in that face's own catalog, never the daemon mount's.
       const registerInCatalog = registerInCatalogOf(plane.personaGroupId);
       if (provenPlanes.get(plane.personaGroupId) === plane.url) registerInCatalog(personaBagIdFor(plane.personaGroupId), plane.url, true);
     }
@@ -4114,7 +4255,7 @@ async function prepareNodeBootOn(
       if (named) for (const key of ["circles", "identities", "sessions", "intents"] as const) { const url = named[key]; if (url) registerInCatalog(wornFace[key], url); }
     }
     // THE KAHUA STAGE ADOPTS FROM THE PROVEN PROJECTION: where the face's signed log pins its derived stage, the doc stands here
-    // and the catalog row names it for the daemon wiki's recipe (a mount hint; the layer trusts the fold alone).
+    // and the catalog entry names it for the daemon wiki's recipe (a mount hint; the layer trusts the fold alone).
     if (wornFaceProved && wornFaceProjection && personaGroupId) {
       const url = await adoptKahuaStage({ repo, group: personaGroupId, projection: wornFaceProjection, register: registerInCatalog });
       wornKahua = url ? { group: personaGroupId, url } : null;
@@ -4129,16 +4270,16 @@ async function prepareNodeBootOn(
     mountFace = sovereign && deviceEdge ? mountedFace : null;
     // THE OUTBOX KEY rides to the island beside the atom: opened here under the vessel key this thread holds,
     // and never at the floor, where the island's outbox holds shut (custody#/the-table, the outbox).
-    // A row that stands and opens to no outbox key stops no boot: the island stands with its outbox shut, each parcel
-    // verb refuses `outbox-shut`, and `lares vault status` names the row.
+    // An entry that stands and opens to no outbox key stops no boot: the island stands with its outbox shut, each parcel
+    // verb refuses `outbox-shut`, and `lares vault status` names the entry.
     const outboxKey = sovereign
       ? await sovereign.outboxKey(mountedFace).catch((err: unknown) => {
-        console.log(`[outbox] the outbox key's row opens to no key (${err instanceof Error ? err.message : String(err)}) — the daemon island stands with its outbox shut`);
+        console.log(`[outbox] the outbox key's entry opens to no key (${err instanceof Error ? err.message : String(err)}) — the daemon island stands with its outbox shut`);
         return null;
       })
       : null;
     // THE ANCHOR THE DAEMON STANDS ON ALREADY CARRIES THE VERIFIED LEASE: this runs before the first open snapshots `standingAnchor`; a re-open snapshots the anchor the vessel holds now, so the
-    // daemon's live join and grant reads floor under the anchor this boot raised, never an older copy (read 6, opening row 2).
+    // daemon's live join and grant reads floor under the anchor this boot raised, never an older copy (read 6, opening entry 2).
     // The sealed frontier rises only on a VERIFIED observation (`lease-observation`): a signed advance from a key the KEL
     // lineage seats. An unsigned slot in the vessel's state raises nothing, so a forged high slot cannot ratchet custody.
     if (faceAnchor && personaGroupId && personaKelChain) {
@@ -4160,7 +4301,7 @@ async function prepareNodeBootOn(
     wornFaceCanonBag = canonBagId && wornRelation ? canonBagId : null;
     // THE REGISTER SET CARRIES EVERY LAYER THE WORN FACE'S CATALOG ANNOUNCES (`catalogFaceSlotBags`): the mount's own personal layer,
     // and the personal layer and draft of each wiki the catalog names, read off the catalog as it stands at each asking (the floor's
-    // rows at the island's open, the face's own once its catalog stands). The island registers them ahead of any slot
+    // entries at the island's open, the face's own once its catalog stands). The island registers them ahead of any slot
     // document's open, so the holder founds each personal layer the resolver names. Only the worn face's catalog binds to this view.
     const faceWikiBags = (): string[] => wornFaceWikiBags({ slot, lit: faceStandsLit, ...(canonBagId ? { daemonCanon: canonBagId } : {}), announced: catalogFaceSlotBags(assembly.catalogHandle.doc()) }).registered;
     // A house canon bag in this set never seals under the face: the map skips it (`sealedBagMap`, cap-tier.mem house canon).
@@ -4178,9 +4319,9 @@ async function prepareNodeBootOn(
     faceBasesKeeper = null;
     wornFaceSegment = null;
     if (wornDeviceGroup !== null && wornDeviceRelation !== null) {
-      const relation = wornDeviceRelation, group = wornDeviceGroup, projections = larProjectionsHome();
+      const relation = wornDeviceRelation, group = wornDeviceGroup, projections = larHouseRoot();
       const handleIndex = wornMount?.handleIndex ?? 0;
-      try { writeFaceLabel({ relation, petname: await (await makeNodePersonaPetnameStore()).get(handleIndex), handleIndex }, projections); }
+      try { writeFaceLabel({ relation, petname: await (await makeNodePersonaPetnameStore()).get(handleIndex), handleIndex, group }, projections); }
       catch (e) { console.warn(`[face-label] the label for ${relation} did not write: ${e instanceof Error ? e.message : String(e)}`); }
       wornFaceSegment = await faceSegmentOf(relation, handleIndex);
       faceBasesKeeper = keepFaceBases({ relation, projections, docs: () => deviceDocs.docsOf(DAEMON_WORKING_SLOT, [{ group, relation, face: null }])
@@ -4190,7 +4331,7 @@ async function prepareNodeBootOn(
     readDeviceDaemonDocs((await readStateDoc().catch(() => null))?.doc());
     mapMoved();
     // THE SHARE CONFIG'S FILE WINS (sealed-store#/the-share-config): `$LAR_ROOT/config/share.tid` survives a re-founding and a
-    // person edits it by hand, so each boot reconciles it into the vessel's fixed-title state, the rows' one authority while it stands.
+    // person edits it by hand, so each boot reconciles it into the vessel's fixed-title state, the entries' one authority while it stands.
     await bootWait("share-config", "the vessel state's read and the share config's reconcile into it", async () => { const state = await readStateDoc().catch(() => null); if (state) await reconcileShareConfig(state); }).catch((e: unknown) => console.warn(`[share] the share config stays as the vessel state holds it: ${e instanceof Error ? e.message : String(e)}`));
     const daemonCanon = canonBagId && wornRelation ? await bootWait("daemon-canon", "the worn face's daemon canon document (found or minted, mapped sealed before its first byte)", standFaceDaemonCanon({ repo, state: await readStateDoc(), faceRelation: wornRelation,
       beforeFirstByte: (bagId, documentId) => {
@@ -4258,7 +4399,7 @@ async function prepareNodeBootOn(
             mapMoved();
           } });
         if (!current()) return;
-        const projections = larProjectionsHome();
+        const projections = larHouseRoot();
         if (typeof entry.handleIndex === "number") {
           try {
             const store = await makeNodePersonaPetnameStore();
@@ -4287,14 +4428,14 @@ async function prepareNodeBootOn(
     };
     /** The custody opening a face stands under now, read off the standing holder by the custody id; null where none reads. */
     const custodyOpeningNow = (ordinal: number): string | null => {
-      const fcid = custodyIdOf.get(ordinal);
-      return fcid !== undefined ? standingCustody()?.faceOpening?.(fcid) ?? null : null;
+      const custodyId = custodyIdOf.get(ordinal);
+      return custodyId !== undefined ? standingCustody()?.faceOpening?.(custodyId) ?? null : null;
     };
     /** Read and keep a face's custody id; its custody opening now, under that id. */
     const noteCustody = async (ordinal: number): Promise<string | null> => {
       const standing = await standingCustody()?.faceStanding({ ordinal }).catch(() => null) ?? null;
       if (standing === null) return null;
-      custodyIdOf.set(ordinal, standing.fcid);
+      custodyIdOf.set(ordinal, standing.custodyId);
       return custodyOpeningNow(ordinal);
     };
     /** The faces the island's LAST open composed with: a restart releases every closing face it left out (the supervisor). */
@@ -4403,38 +4544,38 @@ async function prepareNodeBootOn(
       if (answer === "refused") console.warn(`[lit-set] face h${ordinal} did not light`);
       return answer;
     };
-    // THE LEND WATCH AND THE MOUNT'S ONE LIFE (`face-lend`): the mount's actor reads lit from this turn on; every custody event
+    // THE LIGHT WATCH AND THE MOUNT'S ONE LIFE (`face-light`): the mount's actor reads lit from this turn on; every custody event
     // sweeps the served set; a pūlama's close closes a face through its actor before `face.closed`; a lock that did not lock its
     // key lets a mount its close took dark read lit again.
-    const lend = faceLend({
+    const light = faceLight({
       faceLife, mount: mountFace,
       served: () => unlockedFaceOrdinals(),
       closingAtSource: () => standingCustody()?.closingFaces?.() ?? [],
       custodyIdOf: (ordinal) => custodyIdOf.get(ordinal),
-      ordinalOf: (fcid) => { for (const [ordinal, id] of custodyIdOf) if (id === fcid) return ordinal; return undefined; },
+      ordinalOf: (custodyId) => { for (const [ordinal, id] of custodyIdOf) if (id === custodyId) return ordinal; return undefined; },
       custodyOpeningNow, noteCustody,
       faceStanding: async (face) => await standingCustody()?.faceStanding(face) ?? null,
-      faceClosed: async (fcid, opening) => { await standingCustody()?.faceClosed?.(fcid, opening); },
+      faceClosed: async (custodyId, opening) => { await standingCustody()?.faceClosed?.(custodyId, opening); },
       lightFace: async (ordinal) => { await lightFace(ordinal); },
       mountClosed,
       log: (line) => console.warn(line),
     });
-    readoptMount = (ordinal) => { void lend.release(ordinal).catch((e: unknown) => console.warn(`[lit-set] the mount did not read lit again: ${e instanceof Error ? e.message : String(e)}`)); };
-    // No sibling ports, no lend to read: only the mount stands.
-    const sweep = (): void => { if (siblingPorts) void lend.sweep().catch((e: unknown) => console.warn(`[lit-set] the lend watch faulted: ${e instanceof Error ? e.message : String(e)}`)); };
-    replayLend = sweep;
-    replayLendNow = async () => { if (siblingPorts) await lend.sweep(); };
-    const stopLendOpened = standingCustody()?.onOpened?.(sweep) ?? null;
-    const stopLendClosed = standingCustody()?.onClosed?.(sweep) ?? null;
+    readoptMount = (ordinal) => { void light.release(ordinal).catch((e: unknown) => console.warn(`[lit-set] the mount did not read lit again: ${e instanceof Error ? e.message : String(e)}`)); };
+    // No sibling ports, no lit set to read: only the mount stands.
+    const sweep = (): void => { if (siblingPorts) void light.sweep().catch((e: unknown) => console.warn(`[lit-set] the light watch faulted: ${e instanceof Error ? e.message : String(e)}`)); };
+    replayLight = sweep;
+    replayLightNow = async () => { if (siblingPorts) await light.sweep(); };
+    const stopLightOpened = standingCustody()?.onOpened?.(sweep) ?? null;
+    const stopLightClosed = standingCustody()?.onClosed?.(sweep) ?? null;
     // TWO-PHASE CLOSE, THE VESSEL'S HALF: a face this composition holds no actor for answers at once: nothing here serves it.
-    const stopLendClosing = standingCustody()?.onClosing?.((fcid, opening) => {
-      void lend.closing(fcid, opening).catch((e: unknown) => console.warn(`[lit-set] the close the pūlama asked did not answer: ${e instanceof Error ? e.message : String(e)}`));
+    const stopLightClosing = standingCustody()?.onClosing?.((custodyId, opening) => {
+      void light.closing(custodyId, opening).catch((e: unknown) => console.warn(`[lit-set] the close the pūlama asked did not answer: ${e instanceof Error ? e.message : String(e)}`));
     }) ?? null;
-    stood.push({ what: "the lend's light watch", down: () => {
+    stood.push({ what: "the lit set's light watch", down: () => {
       faceLife.stop();
-      stopLendOpened?.();
-      stopLendClosed?.();
-      stopLendClosing?.();
+      stopLightOpened?.();
+      stopLightClosed?.();
+      stopLightClosing?.();
       for (const keeper of siblingBasesKeepers.values()) keeper.stop();
       siblingBasesKeepers.clear();
     } });
@@ -4447,7 +4588,7 @@ async function prepareNodeBootOn(
       ...(activeAtom && atomSeed ? { atom: { seed: Buffer.from(atomSeed).toString("hex"), key: activeAtom.key } } : {}),
       // The face pins ride CONDITIONALLY — a place at the floor carries none, and writing them as
       // explicit `undefined` would read as a torn face rather than an unlit one.
-      // A face rides lit only through its atom: at the floor the atom's row rests under the vessel key, so the floor
+      // A face rides lit only through its atom: at the floor the atom's entry rests under the vessel key, so the floor
       // carries none of the four pins and boots faceless, never as a face whose edge names a key it cannot hold.
       ...(faceLit && personaGroupId ? { personaGroupId } : {}),
       // THE LIT SET: the daemon mount's handle index and relation, so a face-named wave finds it by the ordinal a person names.
@@ -4486,11 +4627,15 @@ async function prepareNodeBootOn(
     // alone in practice — but it is the floor PROVEN through the selector, not assumed past it.
     publicationHandle ??= await bootWait("publication-board", "the publication board's document", materializeSharedLarDoc(repo, publicationDocUrl(nexusPubkey), "board:publication"));
     const offerings = publicationHandle;
+    // THE VESSEL'S ANSWER STORE outlives each island: the socket seat and every ask subscribe to it once, so an in-place re-open
+    // (a kapae raise, a promote verb) answers into the store they already read.
+    const daemonAnswers = answerStore();
     daemonHolder = await bootWait("daemon-island", "the daemon island's open: each joined face's custody read, the plugin resolve and the worker's start", standDaemonIsland({
       readJoinedFaces,
       resolvePlugins: async () => resolveNodeIslandPluginCids({
         islandBlobs: assembly.islandHandle.doc()?.blobs,
-        floorCid: await followImageSeed().then(() => vesselMountFloorCid({ state: readStateDoc, islandDoc: () => assembly.islandHandle.doc() })),
+        floorCid: await followImageSeed().then(() => vesselMountFloorCid(floorArgsFor("daemon", () => assembly.islandHandle.doc()))),
+        onFloorReading: (reading) => { daemonFloorReading = reading; },
         onFloorFallback: logFloorFallback,
         recipe: { wikiSlug: "daemon" },
         lookup: nodeOfferingLookup(offerings.doc()),
@@ -4500,8 +4645,11 @@ async function prepareNodeBootOn(
       }),
       open: async ({ pluginCids, joinedFaces }) => openDaemonVm({
         repo,
-        // The vessel's fixed-title state: the island mounts the floor its pin names; a state that will not open mounts genesis.
-        stateHandle: await readStateDoc().catch(() => null),
+        answers: daemonAnswers,
+        // The daemon recipe's floor at the home charter: its accept, the herm's carried head, or genesis (`vesselFloorCid`).
+        // The vessel's fixed-title state opens here as before (its entries file the device documents), and no floor reads it.
+        ...(await readStateDoc().then(() => ({}), () => ({}))),
+        floorCid: await recordFloorMount(assembly.islandHandle, DAEMON_WIKI_SLUG, await vesselFloorCid(floorArgsFor(DAEMON_WIKI_SLUG, () => assembly.islandHandle.doc()))),
         caps: islandCaps,
         casData,
         daemonUrl: bootstrap.daemonUrl,
@@ -4553,10 +4701,22 @@ async function prepareNodeBootOn(
         // THE ISLAND'S REST GRANT, the vessel's storage root: the daemon island rests its holder there and owns no document;
         // the daemon document rests once, in this vessel's replica (custody follows the keys).
         storageDir,
-        projectionRoot: larProjectionsHome(),
+        projectionRoot: larHouseRoot(),
       }),
     }));
     daemonVm = daemonHolder.vm;
+    // PAR SETTLES A PERSON'S STAGED FLOOR: the daemon island stood, so its plugin reading settles the staged floor at its Nexus.
+    await (async () => {
+      const nexus = pickedNexus(floorPickOf("daemon"));
+      const genesis = genesisFloorCidOf(assembly.islandHandle.doc());
+      if (nexus === null || genesis === null) return;
+      const daemon = await readDaemonDoc().catch(() => null);
+      if (!daemon) return;
+      const out = settleStagedFloor({ home: { doc: () => daemon.doc(), change: (fn) => { daemon.change(fn); } }, floorKey: floorKeyRefusal, nexus, genesisManifest: genesis }, daemonFloorReading, floorBoot);
+      if (out.act === "confirmed") console.info(`[floor] the staged floor ${out.settlement.floor.slice(0, 12)}… reached par at boot and confirms`);
+      if (out.act === "reverted") console.warn(`[floor] the staged floor ${out.settlement.floor.slice(0, 12)}… reverts to ${out.settlement.stands.slice(0, 12)}…: ${out.settlement.par}`);
+      if (out.act === "held") console.info(`[floor] the staged floor waits for a later boot: ${out.why}`);
+    })().catch((e: unknown) => console.warn(`[floor] the boot's settle faulted and moved nothing: ${e instanceof Error ? e.message : String(e)}`));
     daemonHolder.onRestarted(() => { if (seatSettler) void daemonVm.workerEa.then(() => seatSettler.onFold(), () => undefined); });
     // THE ISLAND SUPERVISOR: a refused drop composes the island again from the actors' states, and every open (that one, or any
     // restart) releases each closing face the composition left out.
@@ -4571,7 +4731,7 @@ async function prepareNodeBootOn(
     standDaemonVm();
     // THE FACE'S CATALOG OPENS AFTER ITS HOLDER STANDS (T2): the island stood with its holder, so the sealed catalog
     // hydrates; the island then registers every bag it names beyond the set its open carried (the face's user bags, a
-    // wiki's rows), since nothing at the floor read them.
+    // wiki's entries), since nothing at the floor read them.
     if (faceCatalogExpected && faceAddressSecret && activeAtom) {
       await standFaceCatalog(faceAddressSecret);
       const sent = new Set(sentRegisterBags);
@@ -4631,8 +4791,7 @@ async function prepareNodeBootOn(
     // carries the KEL drops this leaf pulls before it joins. A face whose enrolment delivered no secret stands no
     // channel, and says so; herms the channel cannot stand over refuse the channel alone, never the vessel. The
     // seed stays in these closures.
-    const siblingHerms = opts.siblingHerms
-      ?? (process.env["LAR_SIBLING_HERMS"] ?? "").split(",").map((h) => h.trim()).filter((h) => h.length > 0);
+    const standSiblings = async (siblingHerms: readonly string[]): Promise<void> => {
     if (siblingHerms.length > 0 && personaGroupId && personaKelPrefix && deviceEdge && siblingGate) {
       if (!activeAtom) throw new Error("this face holds no atom; re-found or re-admit it");
       // THE SEAL RESTS IN THE SECRET HOME (placement over patterns), never in the daemon document.
@@ -4662,6 +4821,10 @@ async function prepareNodeBootOn(
         });
       }
     }
+    };
+    await standSiblings(opts.siblingHerms ?? siblingHermsLive?.now() ?? []);
+    // A MOVED LIST RE-STANDS THE CHANNEL: the standing one disconnects, and the channel stands over the herms the wiki now names.
+    restandSiblings = async (herms) => { siblings?.disconnect(); siblings = null; await standSiblings(herms); };
 
     // ── NESTED verb-plane compose (composable-keel idiom) ─────────────────────────────────────────
     // The four provider-heavy verb groups (recall · lar-telemetry · capture · worldline) lift into a
@@ -4739,14 +4902,14 @@ async function prepareNodeBootOn(
     // cap-step reuse it: run the TS-hull Gaussian-CMI coupling (coupleMesh) beside the R effective-TE
     // (couple_r serve-op) over the SAME signals and diff the directed edges. The daemon is the one seat
     // that reaches both hulls, so the diff lands here and nowhere else.
-    const computeMismatch = async (rows: number[][], namesIn: string[] | undefined, root?: string): Promise<Record<string, unknown>> => {
-      const width = rows[0]?.length ?? 0;
+    const computeMismatch = async (samples: number[][], namesIn: string[] | undefined, root?: string): Promise<Record<string, unknown>> => {
+      const width = samples[0]?.length ?? 0;
       const names: string[] = namesIn && namesIn.length === width
         ? namesIn : Array.from({ length: width }, (_, i) => `s${i}`);
       // TS side: each column is a child's univariate signal (T×1).
-      const tsCoupling = coupleMesh(names.map((name, i) => ({ name, signal: rows.map((r) => [r[i]!]) })));
+      const tsCoupling = coupleMesh(names.map((name, i) => ({ name, signal: samples.map((r) => [r[i]!]) })));
       // R side: the py/R serve-op (graceful skip when R absent).
-      const r = await captureFor(root).coupleR({ rows, names });
+      const r = await captureFor(root).coupleR({ samples, names });
       const rAvailable = r["r_available"] !== false;
       if (!rAvailable) {
         return { agree: null, rAvailable, note: "R unavailable — cannot compare (couple-r skipped)", edges: [] };
@@ -4778,20 +4941,20 @@ async function prepareNodeBootOn(
     // The TS-hull coupleMesh capstone over an N-signal matrix (each column a child's univariate signal) —
     // whiten→couple→gate in one call. The `flow` couple cap-step reads it; the reading zeroes non-significant
     // edges (so a surviving `te[i][j] > 0` names a directed, significance-clean coupling).
-    const coupleSignal = (rows: number[][], names: string[]): Record<string, unknown> => {
-      const c = coupleMesh(names.map((name, i) => ({ name, signal: rows.map((r) => [r[i]!]) })));
+    const coupleSignal = (samples: number[][], names: string[]): Record<string, unknown> => {
+      const c = coupleMesh(names.map((name, i) => ({ name, signal: samples.map((r) => [r[i]!]) })));
       return c as unknown as Record<string, unknown>;
     };
 
     // The crystallize cap-step over an explicit signal: fold the matrix into occurrences — each cell a
-    // (stratum=column, ordinal=row, strength=value) attestation — and read whether the pattern FIXES into
+    // (stratum=column, ordinal=sample, strength=value) attestation — and read whether the pattern FIXES into
     // shared grammar (born ACROSS the columns/strata ⊕ its recurrence rhythm re-locks). A lone column never
     // crystallizes (single-stratum → zero cross-stratum drive), the honest floor.
-    const crystallizeSignal = (rows: number[][], names: string[]): Record<string, unknown> => {
+    const crystallizeSignal = (samples: number[][], names: string[]): Record<string, unknown> => {
       type Occ = { stratum: string; ordinal: number; strength: number };
       const occ: Occ[] = [];
-      for (let t = 0; t < rows.length; t++) {
-        for (let i = 0; i < names.length; i++) occ.push({ stratum: names[i]!, ordinal: t, strength: rows[t]![i]! });
+      for (let t = 0; t < samples.length; t++) {
+        for (let i = 0; i < names.length; i++) occ.push({ stratum: names[i]!, ordinal: t, strength: samples[t]![i]! });
       }
       const verdict = crystallize<Occ>(occ, {
         stratumOf:  (o) => o.stratum,
@@ -4803,12 +4966,12 @@ async function prepareNodeBootOn(
 
     // AUTO-EXTRACTION (feature-gated): when a coupling verb rides a target sensorium but no explicit signal,
     // project the target's child streams into a matrix (extractSignalFromTarget). Empty today on every real
-    // sensorium (no child lands a signal.json until the re-pour) → the verb sees empty rows and answers its
+    // sensorium (no child lands a signal.json until the re-pour) → the verb sees empty samples and answers its
     // own honest no-signal, never fabricating a matrix. An explicit signal always wins (never overridden).
-    const signalOrExtract = (rows: number[][], names: string[] | undefined, root?: string): { rows: number[][]; names?: string[] } => {
-      if (rows.length > 0 || !root) return { rows, ...(names ? { names } : {}) };
+    const signalOrExtract = (samples: number[][], names: string[] | undefined, root?: string): { samples: number[][]; names?: string[] } => {
+      if (samples.length > 0 || !root) return { samples, ...(names ? { names } : {}) };
       const ex = extractSignalFromTarget(root);
-      return { rows: ex.rows, ...(ex.names.length ? { names: ex.names } : {}) };
+      return { samples: ex.samples, ...(ex.names.length ? { names: ex.names } : {}) };
     };
 
     const daemonImpl: DaemonVerbProvider = {
@@ -4831,11 +4994,11 @@ async function prepareNodeBootOn(
       coupleR: async (input) => {
         // The R effective-TE coupling reference (coupling.R RTransferEntropy::calc_ete) over the passed
         // signal matrix — the py/R twin of `ki`, computed py-side behind the causal-island boundary.
-        // Stateless: it couples `rows`, not any store, so the holder is only the pipe to the py serve-op.
+        // Stateless: it couples `samples`, not any store, so the holder is only the pipe to the py serve-op.
         // AUTO-EXTRACT when a target rides without a signal (feature-gated; empty until the re-pour lands it).
-        const { sensoriumRoot, rows, names, ...req } = input;
-        const src = signalOrExtract(Array.isArray(rows) ? rows : [], names, sensoriumRoot);
-        return await captureFor(sensoriumRoot).coupleR({ ...req, rows: src.rows, ...(src.names ? { names: src.names } : {}) });
+        const { sensoriumRoot, samples, names, ...req } = input;
+        const src = signalOrExtract(Array.isArray(samples) ? samples : [], names, sensoriumRoot);
+        return await captureFor(sensoriumRoot).coupleR({ ...req, samples: src.samples, ...(src.names ? { names: src.names } : {}) });
       },
       forecast: async (input) => {
         // The R early-warning plane (ews.R critical-slowing-down forecast) over the passed signal matrix —
@@ -4848,10 +5011,10 @@ async function prepareNodeBootOn(
         // `flow` runner reuses the same diff). A disagreement means the vessel's local read and the R
         // reference part ways on whether streams couple.
         // AUTO-EXTRACT when a target rides without a signal (feature-gated; empty until the re-pour lands it).
-        const rows: number[][] = Array.isArray(input.rows) ? input.rows : [];
+        const samples: number[][] = Array.isArray(input.samples) ? input.samples : [];
         const names = Array.isArray(input.names) ? input.names : undefined;
-        const src = signalOrExtract(rows, names, input.sensoriumRoot);
-        return await computeMismatch(src.rows, src.names, input.sensoriumRoot);
+        const src = signalOrExtract(samples, names, input.sensoriumRoot);
+        return await computeMismatch(src.samples, src.names, input.sensoriumRoot);
       },
       flow: async (input) => {
         // THE FLOW RUNNER — look the pet-named cap-stack up (flowSeedByPetname) and run each step routed by
@@ -4862,15 +5025,15 @@ async function prepareNodeBootOn(
         const root = typeof input.sensoriumRoot === "string" ? input.sensoriumRoot : undefined;
         return await runFlow(
           {
-            crystallize: (rows, names) => crystallizeSignal(rows, names),
-            couple:      (rows, names) => coupleSignal(rows, names),
-            phase:       (rows, names, r) => captureFor(r).phase({ rows, names }),
-            mismatch:    (rows, names, r) => computeMismatch(rows, names, r),
-            extractSignal: (r) => { const ex = extractSignalFromTarget(r); return { rows: ex.rows, names: ex.names, note: ex.note }; },
+            crystallize: (samples, names) => crystallizeSignal(samples, names),
+            couple:      (samples, names) => coupleSignal(samples, names),
+            phase:       (samples, names, r) => captureFor(r).phase({ samples, names }),
+            mismatch:    (samples, names, r) => computeMismatch(samples, names, r),
+            extractSignal: (r) => { const ex = extractSignalFromTarget(r); return { samples: ex.samples, names: ex.names, note: ex.note }; },
           },
           {
             ...(typeof input.petname === "string" ? { petname: input.petname } : {}),
-            ...(Array.isArray(input.rows) ? { rows: input.rows } : {}),
+            ...(Array.isArray(input.samples) ? { samples: input.samples } : {}),
             ...(Array.isArray(input.names) ? { names: input.names } : {}),
             ...(Array.isArray(input.targets) ? { targets: input.targets } : {}),
             ...(root ? { sensoriumRoot: root } : {}),
@@ -5077,17 +5240,51 @@ async function prepareNodeBootOn(
     registry.register("residency", makeResidencyStatsReactor({ residency }));
     // THE STORE'S DOOR TABLE — `lares nexus kapae/posture/admit-take`, and every other store-touching verb run
     // here while this vessel stands, against the Repo its peers sync, so no second Repo ever writes beside this
-    // one. (`lares host` and `lares walk` ride the custody door: their rows rest sealed, and their acts read the
+    // one. (`lares host` and `lares walk` ride the custody door: their entries rest sealed, and their acts read the
     // store and the dial this composition lends them, so a roll still reaches its walkers with no restart.) `afterRoll`
-    // (above) serves as the one after-write hook every row that lands a board or a practice joint fires; the
-    // rows reach the refold, and no standalone CLI-dialed verb does.
+    // (above) serves as the one after-write hook every entry that lands a board or a practice joint fires; the
+    // entries reach the refold, and no standalone CLI-dialed verb does.
+    // THE HOUSE'S FLOOR MOVED (a checkout re-cut that moved, or an accept): the vessel rewrites the entry naming the floor each
+    // recipe mounts (the daemon and every island the pool holds) in the floor document every island syncs, and each island
+    // swaps itself on that document's change (`publishFloorMounts`). An entry whose floor moves the code its island booted
+    // mounts at the next boot: that island carries the reboot alert, and the herm wiki keeps one durable proposal (F8).
+    const publishHouseFloor = async (): Promise<FloorMountMove[]> => {
+      const slugs = [DAEMON_WIKI_SLUG, ...vmManager.inspect().map((w) => w.wikiId)];
+      const moves = await publishFloorMounts(assembly.islandHandle, slugs, (slug) => {
+        const { attempt: _attempt, ...args } = floorArgsFor(slug, () => assembly.islandHandle.doc());
+        return vesselFloorCid(args);
+      });
+      const read = async (cid: string): Promise<Uint8Array | null> => readVerifiedCasBlobFromFs(cid, cidDir);
+      const codeMoved = moves.find((m) => m.from !== null) ? await Promise.all(moves.map((m) => floorCodeMoved(m.from, m.to, read))) : [];
+      const moved = moves.find((_m, i) => codeMoved[i] === true);
+      if (moved) {
+        const remount = floorRemountDecision({ floorSwap: false }, moved.to) as Extract<FloorRemount, { act: "alert" }>;
+        await proposeRestand(async (v) => {
+          const activation = await wikiActivation.ensureActive(HERM_WIKI_SLUG);
+          if (!activation.ok) throw new Error(`${activation.cause}: ${activation.detail}`);
+          return vmManager.placeWikiVerb(HERM_WIKI_SLUG, v);
+        }, remount, (line) => console.warn(line));
+      }
+      return moves;
+    };
+    houseFloorEntries = publishHouseFloor;
     const doors = storeDoorReactors({
       storageDir, sealHome, repo, catalogUrl: assembly.catalogHandle.url,
       casDir: cidDir, restartWiki: reloadWikiAfterVerb,
       onRolled: afterRoll,
-      // A floor accept raises the reboot-pending alert in every live wiki: no node island swaps its floor read-face live.
-      floorAlert: (remount) => raiseFloorAlert(vmManager, remount),
-      // The swarm's records rest in the vessel's sealed custody row (`swarm-wiki`), never in a document.
+      // A FLOOR ACCEPT REACHES EVERY ISLAND BY ITS ENTRY (floor-design §4, §14 Q2), as the checkout re-cut does: the vessel
+      // rewrites the floor each recipe mounts now (`vesselFloorCid`: a checkout house keeps its checkout floor), and the daemon
+      // island and every live wiki swap on the floor document's change. No vessel restarts itself.
+      floorSwap: async () => publishHouseFloor(),
+      // THE SETTLE DOOR (step-5b §N): a checkout write reads as followed once the daemon's floor entry names a floor whose index
+      // carries the record; the entry's change event decides, and the caller's leaving ends the hold.
+      floorSettle: (ask, signal) => holdFloorSettle({
+        handle: assembly.islandHandle, slug: ask.recipe, title: ask.title, cid: ask.cid,
+        resolveByCid: async (cid) => readVerifiedCasBlobFromFs(cid, cidDir), ...(signal ? { signal } : {}),
+      }),
+      // Every accept write passes this composition's floor key: a locked hearth reads its accepts and writes none; a herm writes none.
+      floorKey: floorKeyRefusal,
+      // The swarm's records rest in the vessel's sealed custody entry (`swarm-wiki`), never in a document.
       swarmWiki: custodySwarmWiki(),
       // The key side of a removal answers a SOVEREIGN vessel alone: the facts read the sealed roster, and a
       // floor's island holds no veil.
@@ -5098,16 +5295,16 @@ async function prepareNodeBootOn(
       mountFace: () => mountFace,
       // The relation each lit face stands proved under (the worn face's and every lit sibling's): a stage read names it, so a
       // lit face whose stage will not read here still names the relation its root carries.
-      // It reads the lit set's own test (`litOrdinals`): the actor reads lit, and a sibling's own place session stands.
-      litRelation: (ordinal: number) => provedLitRelation(ordinal, {
-        mount: mountFace, wornRelation: wornDeviceRelation, lit: (o) => faceLife.state(o).kind === "lit",
+      // It reads the composed set's own test (`composedOrdinals`): the actor reads lit, and a sibling's own place session stands.
+      composedRelation: (ordinal: number) => provedComposedRelation(ordinal, {
+        mount: mountFace, wornRelation: wornDeviceRelation, composed: (o) => faceLife.state(o).kind === "lit",
         siblings: [...siblingFaces].map(([group, f]) => ({ ordinal: f.ordinal, relation: f.relation, session: siblingSessions.get(group)?.cell.session() != null })),
       }),
-      // A face's local canon `bags/daemon-<F>`, named by the vessel's fixed-title state: a kahua lift reads its staged row there.
+      // A face's local canon `bags/daemon-<F>`, named by the vessel's fixed-title state: a kahua lift reads its staged entry there.
       faceCanon: faceCanonThroughState(repo, readStateDoc),
       // A face founded on this standing composition lights beside the worn one at its birth.
       ...(sovereign ? { lightFace: async (handleIndex: number) => { await lightFace(handleIndex); } } : {}),
-      // The floor drift, the floor cut and the offer's retire read canon as the daemon island mounts it.
+      // The floor cut and the offer's retire read canon as the daemon island mounts it.
       canon: (args) => {
         if (!daemonVm) throw new Error("the daemon island does not stand yet");
         return islandAsk(daemonHolder)((ports) => askIslandVerb({ ...ports, verb: "canon-layer", args: { ...args }, requestedBy: `0x${activeAtom?.key ?? ""}`, requestId: newRequestId() })).answer as unknown as Promise<CanonLayerAnswer>;
@@ -5151,17 +5348,22 @@ async function prepareNodeBootOn(
       return { verb: "nexus-rekey", nexus: charter.nexus, ...r };
     });
 
-    // nexus-reshare — the immune keel's RE-SHARE tooth: the sealed bodies this hearth HOLDS (the cad ciphertext tier
-    // on disk, cid-named files). The vessel holds no carriage channel to announce `cas-have` over: the herm relay
+    // THE ISLAND'S DOOR TO ITS SEALED VALUES: the `cad/` tier rests beneath the island's rest grant, its one owner, so the
+    // vessel reads a sealed value or the held set by asking the island (`sealed-value`, `sealed-held`), never the tier's files.
+    const askSealedTier = (verb: "sealed-value" | "sealed-held", args: Record<string, unknown>): Promise<Record<string, unknown>> =>
+      islandAsk(daemonHolder)((ports) => askIslandVerb({ ...ports, verb, args, requestedBy: `0x${activeAtom?.key ?? ""}`, requestId: newRequestId() })).answer;
+
+    // nexus-reshare — the immune keel's RE-SHARE tooth: the sealed bodies this hearth HOLDS (the island's cad tier, named
+    // through its door). The vessel holds no carriage channel to announce `cas-have` over: the herm relay
     // carries drops alone (lar:///ha.ka.ba/lararium/node/carry-bundle), so the tooth names the held set and
     // announces nothing. The PUBLIC FLOOR re-announce rides the read-face's own Ea breath (the signed monotone
     // pointer re-issues each TTL/2), so a static floor never reads stale.
     registry.register("nexus-reshare", async () => {
-      const cids = listSealedCids(cadSealDir(storageDir));
-      return { verb: "nexus-reshare", held: cids.length, announced: 0 };
+      const held = (await askSealedTier("sealed-held", {}))["cids"];
+      return { verb: "nexus-reshare", held: Array.isArray(held) ? held.length : 0, announced: 0 };
     });
 
-    // cas-sweep + the sweep TICK — the ONE production caller of `casSweep` (node-cas): the reference count derives
+    // cas-sweep + the sweep's WAKE — the ONE production caller of `casSweep` (node-cas): the reference count derives
     // off this composite, the cadence off the realm's OWN pace (the mesh-cabal feed on the daemon board), never a calendar.
     // THE PROTECT SET GOVERNS A DELETION, so a torn manifest must not read as an absent one. An empty set
     // says "nothing here needs protecting" and the sweep acts on it — folding an unreadable manifest into
@@ -5172,13 +5374,14 @@ async function prepareNodeBootOn(
     // floor from the blobs it names, blobs a rebuilt image's seed need not name. The set reads the union.
     const genesisProtect = genesisProtectSet(genesisDir, assembly.islandHandle.doc());
     if (genesisProtect === "unreadable") {
-      console.warn("[cas-sweep] the genesis seed or the stored oracle island stands but will not derive — withholding the sweep. Nothing sweeps until both read, so no genesis blob can age out unprotected. Repair or remove the malformed seed.");
+      console.warn("[cas-sweep] the genesis seed or the stored floor island stands but will not derive — withholding the sweep. Nothing sweeps until both read, so no genesis blob can age out unprotected. Repair or remove the malformed seed.");
     } else {
       // `storeClaim.life` stands on every vessel-held claim: the life THIS vessel's claim minted (step 0, above).
       // Each sweep takes it, so a `held=true` pin reads against the life that stands, never a re-read of disk.
       const life = storeClaim.life;
-      const sweep = installCasSweep({ registry, casDir: cidDir, paceCell: realmPaceCell, references: () => assembly.composite.entries(), protect: genesisProtect, pins: () => readCasPins(cidDir), currentLife: () => life, realmClock: async () => { const doc = (await readDaemonDoc()).doc(); const realm = tiddlerText(ownEntry(doc?.tiddlers, MESH_CABAL_DOC_ID_TIDDLER)); return realm && doc ? realmMaintenanceFromBoard(doc, realm) : null; }, log: (line) => console.log(line) });
-      stood.push({ what: "the CAS sweep tick", down: () => sweep.stop() });
+      // THE REALM'S CLOCK RIDES THE DAEMON DOCUMENT (its board): each change of that document wakes one read of the pace.
+      const sweep = installCasSweep({ registry, casDir: cidDir, paceCell: realmPaceCell, onRealmChange: (wake) => { let off = (): void => {}; let left = false; void readDaemonDoc().then((h) => { if (left) return; h.on("change", wake); off = () => { h.off("change", wake); }; wake(); }, () => {}); return () => { left = true; off(); }; }, references: () => assembly.composite.entries(), protect: (() => { for (const cid of genesisProtect) sweepProtect.add(cid); return sweepProtect; })(), pins: () => readCasPins(cidDir), currentLife: () => life, realmClock: async () => { const doc = (await readDaemonDoc()).doc(); const realm = wornMount?.meshCabalDocIdHex ?? null; return realm && doc ? realmMaintenanceFromBoard(doc, realm) : null; }, log: (line) => console.log(line) });
+      stood.push({ what: "the CAS sweep's realm subscription", down: () => sweep.stop() });
     }
 
     // cas-fetch — the fetch door's explicit READ: resolve a cid through the vessel's door (local `cid/` first,
@@ -5193,14 +5396,15 @@ async function prepareNodeBootOn(
 
     // cad-seal — REGISTER a carrier body the content-key holder sealed. The holder lives in the daemon island,
     // beside this vessel's key seat (lar:///ha.ka.ba/lararium/mesh/sealed-store#/the-store): the island's
-    // `sealed-seal` verb seals a body under its BAG's content key and rests the ciphertext in the `cad/` tier, so
-    // no bare key crosses the island's port. This verb then takes the sealed ADDRESS and registers it: the
+    // `sealed-seal` verb seals a body under its BAG's content key and rests the ciphertext in the island's `cad/` tier, so
+    // no bare key crosses the island's port. This verb then takes the sealed ADDRESS, reads its bytes through the island's
+    // door (`sealed-value`) and registers it: the
     // sealed set, its scope sidecar and the discovery announce. The charter names only the SCOPE the sealed block
     // registers under, which the carry lane's own gates read. FAIL-CLOSED: at the floor, with no seated charter,
     // or for an address whose bytes do not rest sealed in the tier, the act refuses by name and registers nothing.
     // A caller runs the two verbs in turn, as `lares edge settle` runs its three.
     registry.register("cad-seal", async (args) => {
-      if (!sovereign) throw new Error("cad-seal: this vessel rests at the floor, so no content key opens — unlock it with `lares vault unlock` (nothing registered)");
+      if (!sovereign) throw new Error("cad-seal: this vessel rests at the floor, so no content key opens — unlock it with `lares wear` (nothing registered)");
       // The scope comes off the VERIFIED lineage (`foundingRoster`): a charter whose chain does not verify, or
       // whose head does not bind its seated keys, names no head, so no scope stands and nothing registers.
       const charter = readNexusDoc(sealHome);
@@ -5209,9 +5413,10 @@ async function prepareNodeBootOn(
       if (!nexusAid || !headEpochCid) throw new Error("cad-seal: no verified charter epoch stands here, so no Nexus names the sealed block's scope — seat one with `lares nexus seal seat` (nothing registered)");
       const cid = typeof args["cid"] === "string" ? (args["cid"] as string) : "";
       if (!cid) throw new Error("cad-seal: `cid` required — the `blake3:` address the island's `sealed-seal` verb answered");
+      const value = await askSealedTier("sealed-value", { cid });
       const registered = registerSealedCarrier({
         registry: sealRegistry,
-        cadDir:   cadSealDir(storageDir),
+        sealed:   value["held"] === true && typeof value["sealed"] === "string" ? new Uint8Array(Buffer.from(value["sealed"], "base64")) : null,
         cid,
         scope:    { nexusAid, epochCid: headEpochCid },
         tracker:  casBagTracker,
@@ -5263,6 +5468,25 @@ async function prepareNodeBootOn(
       await writeHoldList((slugs) => holdListWithout(slugs, slug));
       return { verb: "wiki-release", slug, holds: [...wikiActivation.held(holder)] };
     });
+    // THE WAIT BOARD (lar:///waits.stand-on-one-board): every wait a person may end in this vessel stands on one board, each
+    // wiki island through the pool's road (`wiki/<wikiId>`), the pooled mempalace holder (`mempalace`) and each named job a
+    // python holder runs (`job/<name>`, an Rscript leg or a mine, read off the holder's own NDJSON road). `vessel-end` reads
+    // it bare and ends the wait it names by the person's word, each by its own end (an island's teardown answers unacked, the
+    // holder dies and never retries as a death, a late answer lands nowhere); no clock ends any of them.
+    const waits = waitBoard((err) => console.error("[vessel] a wait road failed", err));
+    waits.stand(() => vmManager?.waitRoad() ?? []);
+    waits.stand(mempalaceWaitRoad);
+    waits.stand(holderJobWaitRoad);
+    // A face plane no source has synced yet (`plane/<bag>`, open-vessel-core `mountUnsynced`).
+    waits.stand(() => [...assembly.planeWaits()]);
+    registry.register("vessel-end", async (args) => {
+      const named = typeof args["wait"] === "string" ? args["wait"].trim() : "";
+      if (named === "") return { verb: "vessel-end", waits: waits.standing() };
+      const ended = waits.end(named, `a person ended ${named} at the vessel's end door`);
+      if (!ended) return { verb: "vessel-end", ok: false, refusal: "wait-not-standing", why: `no wait named ${named} stands on the board`, waits: waits.standing() };
+      return { verb: "vessel-end", ok: true, ended: ended.wait, waitsOn: ended.waitsOn, blocker: ended.blocker, ends: ended.ends, outcome: ended.outcome };
+    }, { summary: "Read the waits a person may end in this vessel, or end the one named by the person's word.", surfaces: ["cli"] });
+
     // wiki-active — the live switcher state: which wikis run now + which are held.
     registry.register("wiki-active", async () => {
       const budget = await holdBudgetCell.refresh();
@@ -5292,13 +5516,12 @@ async function prepareNodeBootOn(
     if (wornDeviceGroup !== null) {
       const pinFace = bootstrap.personaBagId ? personaSiblingBagIds(bootstrap.personaBagId) : null;
       void residency.holdLit(`face-${wornDeviceGroup}`, [
-        BAG_IDS.catalog, BAG_IDS.oracle, BAG_IDS.lararium,
+        BAG_IDS.catalog, BAG_IDS.floor, BAG_IDS.lararium,
         ...(assembly.laresHandle ? [BAG_IDS.lares] : []),
         ...(pinFace ? [pinFace.identities, pinFace.circles, pinFace.sessions, pinFace.intents] : []),
         DAEMON_BAG_ID,
       ]);
     }
-    residency.startSweeper();
     assembly.composite.attachResidency(residency);
 
     // THE SYNC GATES stand once the island answers: one sovereign gate per Nexus, under the custody root, each
@@ -5307,12 +5530,12 @@ async function prepareNodeBootOn(
     if (!gatesArmed) {
       gatesArmed = true;
       // The custody root answers a sovereign composition alone.
-      if (!sovereign) console.log("[lar-gate] this vessel rests at its floor: it stands no sync gate until a person unlocks it (`lares vault unlock`)");
+      if (!sovereign) console.log("[lar-gate] this vessel rests at its floor: it stands no sync gate until a person unlocks it (`lares wear`)");
       void gateSweepOwner.refold().catch((err: unknown) => console.warn(`[lar-gate] the sync gates did not stand: ${err instanceof Error ? err.message : String(err)}`));
     }
-    // THE HOSTING DOC RE-DERIVES FROM THE SEALED STATE. A roll commits at its state row; an act that sealed there
+    // THE HOSTING DOC RE-DERIVES FROM THE SEALED STATE. A roll commits at its state entry; an act that sealed there
     // and never reached the doc lands as this sovereign composition stands, so its walkers can read the epoch.
-    // A floor reads no hosting row and lands nothing.
+    // A floor reads no hosting entry and lands nothing.
     if (sovereign && landOwedHostingActs === null) {
       let owed = true;
       landOwedHostingActs = async (): Promise<void> => {
@@ -5333,6 +5556,11 @@ async function prepareNodeBootOn(
     // settler reads the fold that landed at boot.
     const mounted = mountHostWorking();
     if (seatSettler) void mounted.then(() => seatSettler.onFold(), () => undefined);
+    // THE LIVE SETTINGS FOLLOW THE WIKI FROM HERE: once the island answers verbs each reads its record once, and every later
+    // change of its title in the composition wakes one more read. The change only wakes; the door's bagstack answers.
+    const offLiveSettings = assembly.composite.subscribe((change) => { if (change.title === CARRIAGE_RADIUS_TITLE || change.title === SIBLING_HERMS_TITLE) wakeLiveSettings(change.title); });
+    stood.push({ what: "the live settings' wiki subscription", down: () => { offLiveSettings(); } });
+    void mounted.then(() => wakeLiveSettings(), () => undefined);
   };
 
   const subscribeWorkerEventsToDaemon = (): void => {
@@ -5363,26 +5591,26 @@ async function prepareNodeBootOn(
       },
       (line) => console.log(line),
     );
-    eventBus = new LarEventBusImpl(20);
+    eventBus = new LarEventBusImpl();
     for (const ring of DEFAULT_RINGS) eventBus.registerRing(ring);
     eventBus.start();
     subscribeWorkerEventsToDaemon();
 
     // THE MIRROR ROOT SPLITS BY ORIGIN (`projectionRoots`): a bag whose source stands under the canon source projects back
     // there (and its wiki beside it), for source control; every house-minted or private layer projects under the house's
-    // projections root (`<root>/projections`), outside the hearth a re-founding clears.
-    const projectionRoot = larProjectionsHome();
+    // owner roots (`faces/<pet>` and `realms/<pet>`), outside the hearth a re-founding clears.
+    const projectionRoot = larHouseRoot();
     const projection = projectionRoots({ projectionRoot, canonBags: daemonBagsDir() });
-    // THE WORKSPACES the share rows name (`$LAR_ROOT/config/share.tid`): each bound dir under `<root>/workspaces`, one inside the
+    // THE WORKSPACES the share entries name (`$LAR_ROOT/config/share.tid`): each bound dir under `<root>/workspaces`, one inside the
     // checkout included (the cabal's working surface); one inside the hearth, or for a checkout-sourced slug, refuses by name
-    // and its working layer projects under projections.
-    const shareRows = (() => {
+    // and its working layer projects under its owner root.
+    const shareEntries = (() => {
       const path = join(larConfigHome(), SHARE_CONFIG_FILE);
       try { return existsSync(path) ? parseShareFile(readFileSync(path, "utf8")) : []; } catch (err) { console.warn(`[workspaces] the share file reads as none: ${String(err)}`); return [] as ShareEntry[]; }
     })();
     const workspaces = (() => {
-      const rows: ShareEntry[] = shareRows;
-      const read = workspaceRootsOf({ rows, workspacesHome: larWorkspacesHome(), hearth: larHearthHome(), sourcedSlugs: projection.sourcedSlugs() });
+      const entries: ShareEntry[] = shareEntries;
+      const read = workspaceRootsOf({ entries, workspacesHome: larWorkspacesHome(), hearth: larHearthHome(), sourcedSlugs: projection.sourcedSlugs() });
       for (const line of read.refused) console.warn(`[workspaces] refused: ${line}`);
       for (const line of read.unbound) console.warn(`[workspaces] ${line}`);
       return read;
@@ -5404,11 +5632,11 @@ async function prepareNodeBootOn(
       for (const h of r.held) console.warn(`[realms] held: ${h}`);
     };
     settleRealmFolders();
-    // FIRST READ AT BOOT: each realm standing on this house (a working layer the ledger binds, a wiki a share row names) takes its
+    // FIRST READ AT BOOT: each realm standing on this house (a working layer the ledger binds, a wiki a share entry names) takes its
     // label now if it holds none, so an existing house lays its folders at once with no step.
     const sourced = projection.sourcedSlugs();
-    const standingRealms = new Set([...ledgerWorkingLayers(workingLayerLedger?.doc()).map((b) => b.slug), ...shareRows.filter((r) => r.kind === "wiki").map((r) => r.slug)]);
-    for (const slug of [...standingRealms].sort()) if (!sourced.includes(slug) && slug !== "daemon" && slug !== "kahua") ensureRealm(slug);
+    const standingRealms = new Set([...ledgerWorkingLayers(workingLayerLedger?.doc()).map((b) => b.slug), ...shareEntries.filter((r) => r.kind === "wiki").map((r) => r.slug)]);
+    for (const slug of [...standingRealms].sort()) if (!sourced.includes(slug) && slug !== "daemon" && slug !== "kahua" && faceLeafShelf(projectionRoot, slug, "wikis") === null) ensureRealm(slug);
     // ONE TREE PER ENTITY, HEALED AT THE RE-STAND: each face root and each realm root standing on disk takes its git tree where
     // none stands (the pools' one init, no remote), and a realm root lifts each tree nested below it with its history kept, so a
     // root laid before this step stood heals with no hand act; a standing tree's author, exclude and history stay as they stand.
@@ -5417,7 +5645,11 @@ async function prepareNodeBootOn(
     // A realm root takes its one tree where the mount lays a wiki or bag folder in it (a wiki minted, moved into a realm, or shared
     // in since the re-stand); each realm root is read once a boot.
     const poolsLaid = new Set<string>();
+    // A WIKI THE DISK DECLARES UNDER A FACE (`faces/<pet>/wikis/<slug>/`) roots its mirrors in that face's own shelves, the
+    // folder that declared it, whichever face wears; every other wiki lays under the realm its label names.
     const realmBaseOf = (plane: "wikis" | "bags") => (slug: string): string | null => {
+      const faceShelf = faceLeafShelf(projectionRoot, slug, plane);
+      if (faceShelf !== null) return faceShelf;
       if (!ensureRealm(slug)) return null;
       const placement = realmPlacement(projectionRoot);
       const base = plane === "wikis" ? placement.wikisBase(slug) : placement.bagsBase(slug);
@@ -5450,21 +5682,21 @@ async function prepareNodeBootOn(
       // the bag `wikis/{slug}/working` and the leaf fill from the slug at mount —
       // wikiSlot). The authority (the realms base) stays static here; designation
       // rides the recipe's mirrorBags.
-      // A wiki's working slot rests in its realm working layer (cabal-realm#/the-working-layer); a share row may root its mirror in an
+      // A wiki's working slot rests in its realm working layer (cabal-realm#/the-working-layer); a share entry may root its mirror in an
       // operator workspace (`/lar/workspaces/<name>`), the checkout included and never inside the hearth (`workspaceRootsOf`).
-      // ONE FOLDER ANSWERS A WORKSPACE, whichever seated writer wears: `<projections>/realms/<realm pet name>/wikis/<slug>` (the
+      // ONE FOLDER ANSWERS A WORKSPACE, whichever seated writer wears: `<root>/realms/<realm pet name>/wikis/<slug>` (the
       // realm label that holds the slug, `realmBase`), and a sourced slug's beside its canon source (`<source>/../wikis/<slug>`,
       // the repo workspace: git tracks it). No face relation enters that path; a slug with no label takes its default one.
       { bagId: "working",        mirrorRoot: join(projectionRoot, REALMS_PROJECTION_DIR), scope: "working",  wikiSlot: "working", sourcedRoots: projection.sourcedRoots("wikis"), workspaceRoots: workspaces.roots, realmBase: realmBaseOf("wikis") },
       // THE FACE-ROOTED GRANTS (face-pools #/shape): each holds one face's hand, so each rests in the wearing face's root
-      // (`<projections>/faces/<pet name>/`), never under the shared `wikis/<slug>/` and never beside a canon source: nothing
+      // (`<root>/faces/<pet name>/`), never under the shared `wikis/<slug>/` and never beside a canon source: nothing
       // face-private lands in a checkout or a realm pool. No face worn (or one whose pet name makes no folder): none stands.
       // A wiki's personal slot holds the daemon mount's own overlay over the working layer: `personal/<slug>`.
       { bagId: "personal",       mirrorRoot: join(projectionRoot, FACES_PROJECTION_DIR), scope: "personal", wikiSlot: "personal", faceFolder: () => wornDeviceRelation === null ? null : wornFaceSegment },
       // A wiki's draft layer projects as a layer of its own, each draft its own file under the face's `recovery/<slug>`: a
       // draft holds one face's unsaved hand, and drafts stand apart as their own tiddlers.
       { bagId: "draft",          mirrorRoot: join(projectionRoot, FACES_PROJECTION_DIR), scope: "draft", wikiSlot: "draft", faceFolder: () => wornDeviceRelation === null ? null : wornFaceSegment },
-      // The USER temp layer projects to `temp/<slug>` beside recovery, and only for a slug the operator's consent row names
+      // The USER temp layer projects to `temp/<slug>` beside recovery, and only for a slug the operator's consent entry names
       // (`projection.temp.<slug>`); absent, nothing lands.
       { bagId: "temp",           mirrorRoot: join(projectionRoot, FACES_PROJECTION_DIR), scope: "temp", wikiSlot: "temp", consentSlugs: tempConsentedSlugs(loadLaresConfig()), faceFolder: () => wornDeviceRelation === null ? null : wornFaceSegment },
       // self-canon = the per-wiki CANON authority: a minted user wiki's own
@@ -5500,8 +5732,9 @@ async function prepareNodeBootOn(
       storageRoot: storageDir,
       cidDir:      cidDir,
       corpusCasDir: casData.corpusCasDir,
-      // THE FLOOR THE VESSEL ACCEPTED (`floor-pin`): each mount reads the pin afresh; no pin mounts genesis.
-      floorCid: () => followImageSeed().then(() => vesselFloorCid({ state: readStateDoc, islandDoc: () => assembly.islandHandle.doc() })),
+      // THE FLOOR THE PLACE ACCEPTED (`floor-pin`): each mount reads its own recipe's Nexus's accept afresh; none mounts genesis.
+      floorCid: (recipe) => followImageSeed().then(() => vesselFloorCid(floorArgsFor(recipe.wikiSlug, () => assembly.islandHandle.doc())))
+        .then((floor) => recordFloorMount(assembly.islandHandle, recipe.wikiSlug, floor)),
       foundingRecord: () => assembly.islandHandle.doc(), // the floor shadow read: each mount reads its floor beside the founding record, serving unchanged
       // The shadow checks a floor's plugins against the boot set the IMAGE ships: a followed floor offers the image seed's bytes,
       // which the founding record lacks, so the founding record's own blobs would read every followed floor as drift.
@@ -5510,7 +5743,7 @@ async function prepareNodeBootOn(
         islandBlobs: assembly.islandHandle.doc()?.blobs,
         recipe,
         // THE FLIP (3c): the floor this mount stands on supplies its plugin set; the founding record's boot set serves only where none resolves.
-        floorCid: await followImageSeed().then(() => vesselMountFloorCid({ state: readStateDoc, islandDoc: () => assembly.islandHandle.doc() })),
+        floorCid: await followImageSeed().then(() => vesselMountFloorCid(floorArgsFor(recipe.wikiSlug, () => assembly.islandHandle.doc()))),
         onFloorFallback: logFloorFallback,
         lookup:      nodeOfferingLookup(publicationHandle?.doc()),
         readBytes:   (cid) => readCasBlobFromFs(cid, casDir),
@@ -5522,7 +5755,7 @@ async function prepareNodeBootOn(
         if (msg.type !== "event") return;   // a camera's frame or answer from an island outside any session has no ring to ride on this vessel
         eventBus.enqueueToRing("vm-ring", "worker.event", { wikiId, listenable: msg.listenable, payload: msg.payload });
       },
-      // breath → parked verbs deliver. A locked custody refuses the mailbox row by name: its parked verbs wait for the
+      // breath → parked verbs deliver. A locked custody refuses the mailbox entry by name: its parked verbs wait for the
       // unlocked composition, and the refusal says so once rather than rejecting unheard.
       onEa: (wikiId) => { void mailbox.drain(wikiId).catch((e: unknown) => { console.log(`[mailbox] ${wikiId} drains nothing: ${e instanceof Error ? e.message : String(e)}`); }); },
     });
@@ -5587,8 +5820,10 @@ async function prepareNodeBootOn(
     // island's disk shore (`shore` op `sense`). A teardown (a lock, or a wear that moves the mount) sets the face down: the
     // final wave, then the pool's commit seam; the stand-down runs the same as a down (`facePoolStandDown`).
     // Where no synced base stands (a re-found cleared the tree), the pool's HEAD names the base (`poolHeads`, face-pools A5).
+    pourOutcome = async () => ({ leaves: [] });
+    if (wornFaceSegment === null) poolsArmed();
     if (wornFaceSegment !== null) {
-      const pool = faceRoot(larProjectionsHome(), wornFaceSegment);
+      const pool = faceRoot(larHouseRoot(), wornFaceSegment);
       const requestedBy = `0x${activeAtom?.key ?? ""}`;
       const sense = (uris?: readonly string[]): Promise<unknown> => islandAsk(daemonHolder)((ports) => askIslandVerb({
         ...ports, verb: "shore", args: { op: "sense", ...(uris !== undefined ? { uris: [...uris] } : {}) },
@@ -5607,11 +5842,42 @@ async function prepareNodeBootOn(
         .filter((wikiId) => wikiId !== first && (vmManager.mirrorBagsOf(wikiId) ?? []).includes(bag))
         .map((wikiId): BaseRoad => (args) => vmManager.placeWikiVerb(wikiId, { verb: "shore", args, requestedBy }));
       const base = (tree: ReturnType<typeof openSyncedTree>) => islandBaseDoor((bag) => [daemonRoad, ...wikiRoads(bag)], tree);
-      const watch = armFacePoolWatch({ pool, owner: wornFaceSegment, ports: poolIngestPorts({ pool, bags, submit, sense, base, did: requestedBy, heads: poolHeads(pool), log }), log });
+      // THE FLOOR STANDS BEFORE A POUR COMPARES AGAINST IT: where the canon source stands in a checkout, its hints re-cut the house
+      // floor (no canon lands live from the disk; the floor carries it by content address), and the face pool and every workspace
+      // pour behind that watch's catch-up cut (`pourBehindFloor`), so a file equal to the canon beneath it finds that canon
+      // standing and writes nothing. With no checkout, the pours wait on nothing.
+      const canonSource = daemonBagsDir();
+      const checkout = canonSourceStandsInCheckout(canonSource) ? dirname(resolvePath(canonSource)) : null;
+      const ckLog = (line: string): void => console.log(`[checkout] ${line}`);
+      const holdings = (): string[] => projectionRoots({ projectionRoot: larHouseRoot(), canonBags: canonSource }).sourcedSlugs().filter((slug) => !namesTw5Docs(slug));
+      // THE CHECKOUT'S HINTS RE-CUT THE HOUSE FLOOR (floor-design §4, §14 Q2): each settle re-cuts and the hash decides. A moved
+      // floor mounts under every island that boots after it, and the daemon island and every live wiki swap to it now
+      // (`publishHouseFloor`, each recipe's entry in the floor document): each island mounts the new floor on that change, adoption reads each moved title, the daemon's wiki engines re-read
+      // theirs, and a withdrawal raises its alert. A wiki that cannot swap carries the reboot alert instead.
+      const recut = recutCheckoutFloor;
+      let floorLanded: Promise<unknown> = Promise.resolve();
+      if (recut) {
+        const floorWatch = armCheckoutWatch({
+          bags: canonSource, log: ckLog,
+          ports: checkoutFloorPorts({
+            cut: recut, log: ckLog, ...(checkoutFloorPaths ? { known: checkoutFloorPaths } : {}),
+            moved: async (cut) => {
+              checkoutFloorCid = cut.manifestCid;
+              checkoutFloorStanding = `verified checkout floor ${cut.manifestCid} stands`;
+              ckLog(`the checkout floor moved to ${cut.manifestCid.slice(0, 12)}… (${cut.written} member(s) written)`);
+              const moves = await (houseFloorEntries?.() ?? Promise.resolve([])).catch(() => []);
+              ckLog(`${moves.length} island floor entry(s) moved; each island swaps on the floor document's change`);
+            },
+          }),
+        });
+        stood.push({ what: "the checkout floor's hints", phase: "producers", down: async () => { await floorWatch.down("lock"); } });
+        floorLanded = floorWatch.caughtUp;
+      }
+      const watch = armFacePoolWatch({ pool, owner: wornFaceSegment, ports: pourBehindFloor(poolIngestPorts({ pool, bags, submit, sense, base, did: requestedBy, heads: poolHeads(pool), log }), floorLanded), log });
       facePoolWatch = watch;
       stood.push({ what: "the face pool's watch", phase: "producers", down: async () => { await watch.down("lock"); if (facePoolWatch === watch) facePoolWatch = null; } });
       // THE WATCH OVER EACH SHARED WIKI'S WORKSPACE (a workspace serves as a pool): a wiki's one disk copy whichever face wears,
-      // `<projections>/realms/<realm pet name>/wikis/<slug>` or the workspace its share row names (`workspaceFolders`, read afresh here). The same seat
+      // `<root>/realms/<realm pet name>/wikis/<slug>` or the workspace its share entry names (`workspaceFolders`, read afresh here). The same seat
       // stands over it, off the boot path: each settle lands as ONE unattended INGEST wave in that wiki's working layer, run in the
       // wiki's own island (activated on reference, as `wiki-act` does) under the WORN face's actor, and a conflict goes to that
       // wiki's shore. A lock or a wear downs it with the final wave and the commit seam (naming no face, the folder's own paths
@@ -5628,32 +5894,131 @@ async function prepareNodeBootOn(
         if (!activation.ok) throw new Error(`wiki-act: ${activation.cause}: ${activation.detail}`);
         return vmManager.placeWikiVerb(slug, { verb, args, requestedBy });
       };
-      for (const { slug, dir, name, tree } of readWorkspaces()) {
+      const houseRoot = larHouseRoot();
+      const leafOf = (dir: string): string => relative(houseRoot, dir).split(sep).join("/");
+      const armWorkspace = (slug: string, dir: string, name: string, tree: string): FacePoolWatch => {
         const wsLog = (line: string): void => console.log(`[workspaces] ${line}`);
         // The submit port's `wiki-act` carries the INGEST and names this wiki: it places in that wiki's island alone.
         const wsSubmit = islandIngestSubmit((_verb, args) => inWiki(slug, routingString(args, "verb", "wiki-act"), routingObject(args, "args", "wiki-act")));
         const wsSense = (uris?: readonly string[]): Promise<unknown> => inWiki(slug, "shore", { op: "sense", ...(uris !== undefined ? { uris: [...uris] } : {}) });
         // The workspace's bases land in that wiki island's own tree, through its shore, as the pool's do in the daemon island's.
         const wsBase = (synced: ReturnType<typeof openSyncedTree>) => islandBaseDoor((bag) => [(args) => inWiki(slug, "shore", args), daemonRoad, ...wikiRoads(bag, slug)], synced);
-        const wsWatch = armWorkspaceWatch({ workspace: dir, tree, name, ports: workspaceIngestPorts({ workspace: dir, slug, submit: wsSubmit, sense: wsSense, base: wsBase, did: requestedBy, heads: poolHeads(tree), log: wsLog }), log: wsLog });
+        const wsWatch = armWorkspaceWatch({ workspace: dir, tree, name, ports: pourBehindFloor(workspaceIngestPorts({ workspace: dir, slug, submit: wsSubmit, sense: wsSense, base: wsBase, did: requestedBy, heads: poolHeads(tree), log: wsLog }), floorLanded), log: wsLog });
         workspaceWatches.add(wsWatch);
         // The last workspace watch's down marks a quiet point: a rename or regroup the operator made while it held the folder moves now.
         stood.push({ what: `the workspace ${name}'s watch`, phase: "producers", down: async () => { await wsWatch.down("lock"); workspaceWatches.delete(wsWatch); if (workspaceWatches.size === 0) settleRealmFolders(); } });
+        return wsWatch;
+      };
+      // EVERY WIKI LEAF POURS (reorg §0, "Sub-roots own many"): the disk names the leaves, never a label a fresh house has yet to
+      // write. A realm leaf no label holds takes its place in the realm whose folder holds it (the folder's pet name, named now
+      // where no label wears it), so its working layer lays where it stands and no quiet point moves it; the workspace folders
+      // then read it as they read every labelled realm wiki. A face leaf beside the daemon wiki takes its own watch over the face
+      // root's one tree. A leaf no road reaches (another realm holds its slug, its slug's working layer rests elsewhere, its folder
+      // names no slug) names itself in the pour's outcome and takes no watch.
+      const leaves = wikiLeavesOf(houseRoot, wornFaceSegment);
+      const sourcedSlugs = new Set(projectionRoots({ projectionRoot: houseRoot, canonBags: daemonBagsDir() }).sourcedSlugs());
+      const named: LeafPour[] = [];
+      const placement = realmPlacement(houseRoot);
+      for (const leaf of leaves) {
+        if (leaf.malformed === true) { named.push({ leaf: leafOf(leaf.dir), slug: leaf.slug, failed: `its folder name "${leaf.slug}" names no wiki slug (lower-case letters, digits, '.', '_' and '-'), so no wiki mints for it` }); continue; }
+        if (leaf.owner !== "realm" || sourcedSlugs.has(leaf.slug) || isPrivateProjectionSlug(leaf.slug) || placement.petNameOf(leaf.slug) !== null) continue;
+        try {
+          if (nameRealm(houseRoot, leaf.pet).did === "named") console.log(`[realms] ${leaf.pet}: the realm takes the pet name its folder carries (realms/${leaf.pet}/)`);
+          placeInRealm(houseRoot, leaf.pet, { slug: leaf.slug, id: null });
+          console.log(`[realms] ${leaf.slug}: placed in the realm ${leaf.pet}, whose folder holds it`);
+        } catch (e) { named.push({ leaf: leafOf(leaf.dir), slug: leaf.slug, failed: `its realm took no placement (${e instanceof Error ? e.message : String(e)})` }); }
       }
-      // THE CHECKOUT WATCH (operator ruling 2026-11-28: the disk stands as one more replica, and a household's canon follows its
-      // checkout). Where the canon source stands in a checkout, the same seat stands over its `bags/`: each settle lands ONE
-      // unattended INGEST wave per holding into that holding's canon bag on the daemon island, `writer: disk`, so an edit a person or
-      // a spirit made in the checkout lands canon live with no lay; a vanish between raises raises the shore's in-wiki alert (remove ·
-      // restore) and tombstones nothing, since the kūkulu alone tombstones what a head switch carried off. Beside it, each sourced
-      // wiki's working layer in the checkout (`wikis/<slug>`, which `workspaceFolders` leaves to the checkout) takes the working layer seat:
-      // its waves land in that wiki's working layer. Neither seam commits: the checkout keeps its own history (`CHECKOUT_SEAM`).
-      const canonSource = daemonBagsDir();
-      if (canonSourceStandsInCheckout(canonSource)) {
-        const checkout = dirname(resolvePath(canonSource));
-        const ckLog = (line: string): void => console.log(`[checkout] ${line}`);
-        const holdings = (): string[] => projectionRoots({ projectionRoot: larProjectionsHome(), canonBags: canonSource }).sourcedSlugs().filter((slug) => !namesTw5Docs(slug));
-        const ckWatch = armCheckoutWatch({ bags: canonSource, ports: checkoutIngestPorts({ bags: canonSource, holdings, submit, sense, base, did: requestedBy, heads: poolHeads(checkout), log: ckLog }), log: ckLog });
-        stood.push({ what: "the checkout's canon watch", phase: "producers", down: async () => { await ckWatch.down("lock"); } });
+      const pouring: Array<{ readonly leaf: string; readonly slug?: string; readonly watch: FacePoolWatch }> = [{ leaf: `${leafOf(pool)}/`, watch }];
+      const isNamed = (leaf: WikiLeaf): boolean => named.some((n) => n.leaf === leafOf(leaf.dir));
+      // HOUSEHOLD SCOPE BY DEFAULT (operator ruling 2026-12-09): every face of the one human seats in every household realm, so a
+      // realm leaf pours under each face; a share entry stands only as an exception that narrows it (`realmLeafOutside`). The herm
+      // wiki's working layer the PLACE holds under every face (`isHermWiki`), so its leaf pours under each, entry or none.
+      const readLedger = (): LarDoc | undefined => { try { return workingLayerLedger?.doc(); } catch { return undefined; } };
+      const askDaemon = (verb: string, args: Record<string, unknown>): Promise<unknown> =>
+        islandAsk(daemonHolder)((ports) => askIslandVerb({ ...ports, verb, args, requestedBy, requestId: newRequestId() })).answer;
+      let downed = false;
+      // THE DOWN AWAITS THE MINTS IT CUTS: the producer runs beside the boot, and the teardown flags it and waits its answer, so no
+      // mint outlives the composition that asked it.
+      let minting: Promise<void> = Promise.resolve();
+      stood.push({ what: "the disk's declared mints", phase: "producers", down: async () => { downed = true; await minting; } });
+      minting = (async () => {
+        try {
+          // THE DISK DECLARES (operator ruling 2026-12-09, by the disk-as-replica ruling): a leaf whose slug names no wiki this
+          // house holds (no catalog entry the worn face reads, no working layer the ledger binds) mints here by the one road
+          // `wiki init` walks, the island's `init-wiki` under the worn face, before its watch arms. A realm leaf's label then
+          // records the realm id the mint bound. A mint the island refuses names the leaf torn by the island's own words.
+          const listed = new Set<string>(await askDaemon("list-wikis", {}).then(
+            (a) => { const w = (a as { wikis?: unknown } | null)?.wikis; return Array.isArray(w) ? w.flatMap((x) => (typeof (x as { slug?: unknown })?.slug === "string" ? [(x as { slug: string }).slug] : [])) : []; },
+            (e: unknown) => { console.warn(`[faces] the catalog read before the mints answered no list (${e instanceof Error ? e.message : String(e)}); each leaf's mint reads its own answer`); return []; }));
+          for (const leaf of leaves) {
+            if (downed) return;
+            if (isNamed(leaf) || sourcedSlugs.has(leaf.slug) || isPrivateProjectionSlug(leaf.slug)) continue;
+            const label = readRealmLabels(houseRoot).flatMap((l) => l.realms.filter((r) => r.slug === leaf.slug).map((r) => ({ petName: l.petName, id: r.id })))[0] ?? null;
+            if (!mintsAtPour({ owner: leaf.owner, pet: leaf.pet, slug: leaf.slug, listed: listed.has(leaf.slug), bound: ledgerWorkingLayerRealms(readLedger(), leaf.slug), label })) continue;
+            try {
+              const minted = await askDaemon("init-wiki", { slug: leaf.slug }) as { status?: unknown } | null;
+              console.log(`[faces] ${leafOf(leaf.dir)}: the disk declares "${leaf.slug}", and the pour minted it (${String(minted?.status ?? "minted")})`);
+              const bound = ledgerWorkingLayerRealms(readLedger(), leaf.slug);
+              if (leaf.owner === "realm" && bound.length === 1) placeInRealm(houseRoot, leaf.pet, { slug: leaf.slug, id: bound[0]! });
+            } catch (e) {
+              const why = e instanceof Error ? e.message : String(e);
+              named.push({ leaf: leafOf(leaf.dir), slug: leaf.slug, failed: `the disk declares "${leaf.slug}" and its mint refused (${why})` });
+              console.warn(`[faces] ${leafOf(leaf.dir)}: the mint refused (${why})`);
+            }
+          }
+          if (downed) return;
+          const folders = readWorkspaces();
+          const covered = new Map(folders.map((f) => [resolvePath(f.dir), f.slug] as const));
+          // THE EXCEPTIONS the share config's file names (`$LAR_ROOT/config/share.tid`, the file wins at each boot): only an entry narrows.
+          const exceptions = (() => {
+            const path = join(larConfigHome(), SHARE_CONFIG_FILE);
+            try { return existsSync(path) ? parseShareFile(readFileSync(path, "utf8")).filter((r) => r.kind === "wiki") : []; }
+            catch (err) { console.warn(`[workspaces] the share file reads as none: ${String(err)}`); return [] as ShareEntry[]; }
+          })();
+          const handleIndex = wornMount?.handleIndex ?? 0;
+          const petname = (await (await makeNodePersonaPetnameStore()).get(handleIndex).catch(() => undefined)) ?? wornFaceSegment;
+          const ledger = readLedger();
+          const outsideOf = (leaf: WikiLeaf): LeafPour | null => leaf.owner !== "realm" || isHermWiki(leaf.slug) ? null
+            : realmLeafOutside(leafOf(leaf.dir), leaf.slug, exceptions.find((r) => r.slug === leaf.slug), { handleIndex, petname },
+              wornDeviceGroup !== null && ledgerWorkingLayerRealms(ledger, leaf.slug).includes(privateCabalRealmId(wornDeviceGroup, leaf.slug)));
+          for (const { slug, dir, name, tree } of folders) {
+            const leaf = leaves.find((l) => l.dir === resolvePath(dir));
+            if (leaf !== undefined && isNamed(leaf)) continue;
+            const outside = leaf !== undefined ? outsideOf(leaf) : null;
+            if (outside !== null) { named.push(outside); console.log(`[workspaces] ${outside.leaf}: ${outside.outside}`); continue; }
+            pouring.push({ leaf: leafOf(dir), slug, watch: armWorkspace(slug, dir, name, tree) });
+          }
+          const slugsCovered = new Set(folders.map((f) => f.slug));
+          for (const leaf of leaves) {
+            if (covered.has(leaf.dir) || isNamed(leaf)) continue;
+            const at = leafOf(leaf.dir);
+            const elsewhere = sourcedSlugs.has(leaf.slug) ? "its working layer rests beside its canon source in the checkout"
+              : isPrivateProjectionSlug(leaf.slug) ? "that slug holds one face's memory, which rests in the face's own root"
+              : slugsCovered.has(leaf.slug) ? `its working layer rests at ${leafOf(folders.find((f) => f.slug === leaf.slug)!.dir)}, so a second folder would split it`
+              : leaf.owner === "realm" ? `the realm ${placement.petNameOf(leaf.slug) ?? "(none)"} holds that slug, not ${leaf.pet}` : null;
+            if (elsewhere !== null) { named.push({ leaf: at, slug: leaf.slug, failed: `no road pours it: ${elsewhere}` }); console.warn(`[workspaces] ${at}: no road pours it: ${elsewhere}`); continue; }
+            const outside = outsideOf(leaf);
+            if (outside !== null) { named.push(outside); console.log(`[workspaces] ${at}: ${outside.outside}`); continue; }
+            pouring.push({ leaf: at, slug: leaf.slug, watch: armWorkspace(leaf.slug, leaf.dir, at, pool) });
+          }
+        } catch (e) {
+          named.push({ leaf: `${leafOf(pool)}/`, failed: `the leaves took no arm (${e instanceof Error ? e.message : String(e)})` });
+          console.warn(`[faces] the wiki leaves took no arm: ${e instanceof Error ? e.message : String(e)}`);
+        } finally { poolsArmed(); }
+      })();
+      // A LEAF THE ARM COULD NOT POUR POURS AGAIN AT THE SETTLE: a wiki minted on this worn face after the arm, or a seat a share
+      // landing granted since (the wear lands the household shares, then asks the settle again), reads as it stands at the ask,
+      // never as the arm found it. A leaf that poured keeps its arm's reading.
+      pourOutcome = async () => ({
+        leaves: [...named, ...await Promise.all(pouring.map(async (p) => {
+          const first = leafPourOf(p.leaf, p.slug, await p.watch.caughtUp);
+          return first.unheld === undefined && first.failed === undefined && first.outside === undefined ? first : leafPourOf(p.leaf, p.slug, await p.watch.pourAgain());
+        }))],
+      });
+      // Beside the checkout floor's hints (armed above, ahead of the face pool), each sourced wiki's working layer in the checkout
+      // (`wikis/<slug>`, which `workspaceFolders` leaves to the checkout) takes the working layer seat: its waves land in that
+      // wiki's working layer, behind the floor's catch-up cut. Neither seam commits: the checkout keeps its own history (`CHECKOUT_SEAM`).
+      if (checkout !== null) {
         const benches = new Set(readWorkspaces().map((w) => resolvePath(w.dir)));
         for (const slug of holdings()) {
           const dir = join(checkout, "wikis", slug);
@@ -5661,7 +6026,7 @@ async function prepareNodeBootOn(
           const wsSubmit = islandIngestSubmit((_verb, args) => inWiki(slug, routingString(args, "verb", "wiki-act"), routingObject(args, "args", "wiki-act")));
           const wsSense = (uris?: readonly string[]): Promise<unknown> => inWiki(slug, "shore", { op: "sense", ...(uris !== undefined ? { uris: [...uris] } : {}) });
           const wsBase = (synced: ReturnType<typeof openSyncedTree>) => islandBaseDoor((bag) => [(args) => inWiki(slug, "shore", args), daemonRoad, ...wikiRoads(bag, slug)], synced);
-          const ports = { ...workspaceIngestPorts({ workspace: dir, slug, submit: wsSubmit, sense: wsSense, base: wsBase, did: requestedBy, heads: poolHeads(checkout), log: ckLog }), commit: async () => CHECKOUT_SEAM };
+          const ports = { ...pourBehindFloor(workspaceIngestPorts({ workspace: dir, slug, submit: wsSubmit, sense: wsSense, base: wsBase, did: requestedBy, heads: poolHeads(checkout), log: ckLog }), floorLanded), commit: async () => CHECKOUT_SEAM };
           const benchWatch = armWorkspaceWatch({ workspace: dir, tree: checkout, name: `wikis/${slug}`, ports, log: ckLog });
           stood.push({ what: `the checkout workspace ${slug}'s watch`, phase: "producers", down: async () => { await benchWatch.down("lock"); } });
         }
@@ -5709,6 +6074,7 @@ async function prepareNodeBootOn(
     onShutdown: (entry) => { stood.push(entry); },
     dropCompositionSessions,
     cidDir,
+    ...(liveMeshSelf ? { meshSelf: liveMeshSelf } : {}),
     repo, storeClaim, catalogHandle, placeSigner, nexusPubkey, floorGates, carriagePull, mountFace: mountGateFace,
     restartWiki: reloadWikiAfterVerb, promoteActs,
     vesselGateKey:   vesselIdentity.verifyingKey,
@@ -5727,7 +6093,7 @@ async function prepareNodeBootOn(
           return faces;
         }, {
           restOf: (documentId) => selvesRestOf(sealedBagOf(documentId)),
-          opened: (record) => { selvesCatalogRow?.(record); },
+          opened: (record) => { selvesCatalogEntry?.(record); },
         })
       : null),
     // A thunk: the dial's gate key settles before any act runs. No walk dial re-presents in the daemon, so a taken
@@ -5788,6 +6154,7 @@ async function prepareNodeBootOn(
         openSealed: async (id) => (await sealedRest.store.loadRange([id])).flatMap((c) => (c.data !== undefined ? [c.data] : [])),
       });
     },
+    floorStanding: () => checkoutFloorStanding,
     get floorKey() { return floorKeyGrant; },
     backupDoor: {
       mountFace: () => mountFace,
@@ -5854,7 +6221,7 @@ async function prepareNodeBootOn(
     realmStanding:    async () => (realmPlane ? await realmPlane.standing() : new Map()),
     lightFace: (ordinal) => lightFace(ordinal), dropFace, mountOrdinal: () => mountFace,
     // A lit sibling counts once its actor reads lit and its own place session stands: its lane books under its own chain, or not at all.
-    litOrdinals: () => [...siblingFaces].filter(([group, f]) => faceLife.state(f.ordinal).kind === "lit" && siblingSessions.get(group)?.cell.session() != null).map(([, f]) => f.ordinal),
+    composedOrdinals: () => [...siblingFaces].filter(([group, f]) => faceLife.state(f.ordinal).kind === "lit" && siblingSessions.get(group)?.cell.session() != null).map(([, f]) => f.ordinal),
     faceLife,
     // Every face closes held: none lights again on this composition, whose key drops or which stands down next. A whole lock
     // closes strict: a face whose saves did not seal rejects, and its key stays open.
@@ -5869,11 +6236,12 @@ async function prepareNodeBootOn(
     // Every face reads, none skipped: each past CLOSED takes its hold, and one standing lit answers no.
     holdFaces: () => { recardArmed.clearAll(); return faceLife.ordinals().map((ordinal) => faceLife.hold(ordinal) && heldSavesOf(ordinal) === 0).every(Boolean); },
     // EACH REFUSED FACE THAT HOLDS SAVES, whether or not a lock holds it: the gate every composition-ending act reads.
-    refusedHolds: () => refusedHoldRows(refusedHeldDocs.keys(), heldSavesOf, (ordinal) => faceLife.refusedCause(ordinal) ?? refusedHeldCause.get(ordinal) ?? null),
-    // EACH DARK ROW COUNTS ITS HELD SAVES: what a refused face's teardown kept in memory for its next light.
+    refusedHolds: () => refusedHoldEntries(refusedHeldDocs.keys(), heldSavesOf, (ordinal) => faceLife.refusedCause(ordinal) ?? refusedHeldCause.get(ordinal) ?? null),
+    // EACH DARK ENTRY COUNTS ITS HELD SAVES: what a refused face's teardown kept in memory for its next light.
     refusedLights: () => faceLife.refusedLights().map((r) => ({ ...r, heldSaves: heldSavesOf(r.ordinal) })),
     refusedCloses: () => faceLife.refusedCloses(),
-    replayLend: () => replayLendNow(),
+    replayLight: () => replayLightNow(),
+    poolSettled: async () => { await poolsArmedNow; await facePoolWatch?.armed; await Promise.all([...workspaceWatches].map((w) => w.armed)); return pourOutcome(); },
     armRecard: (ordinal) => { recardArmed.arm(ordinal); },
     disarmRecard: (ordinal) => { const left = recardArmed.armed(ordinal); recardArmed.clear(ordinal); return left; },
     onMountClosed: (listener) => { mountClosedListeners.add(listener); return () => { mountClosedListeners.delete(listener); }; },
@@ -5931,8 +6299,7 @@ async function composeNodeVesselOn(opts: NodeVesselOptions, p: NodeBootPrep): Pr
   const carriageCaps = opts.meshSelf ? carriageStack({
     repo:        p.repo,
     vesselKey:   p.vesselGateKey,
-    self:        { ...opts.meshSelf, gatePubKey: p.vesselGateKey },
-    cadenceKey: p.vesselGateKey,
+    self:        { ...(p.meshSelf ?? opts.meshSelf), gatePubKey: p.vesselGateKey },
     pullFlow:  p.carriagePull,
     onLog: (l) => console.log(`[lararium] ${l}`),
   }) : [];
@@ -5982,7 +6349,7 @@ async function composeNodeVesselOn(opts: NodeVesselOptions, p: NodeBootPrep): Pr
   }
   // The prep owns every role cap, including a partially built composition's lift.
   const result = await composeLararium<VesselIslandPool>(p.orchestration, extraCaps);
-  // THE PORCH ANSWERS FOR THE FLOOR: `/floor/<AID>` hands a stranger the release rows this board carries (each with its lineage),
+  // THE PORCH ANSWERS FOR THE FLOOR: `/floor/<AID>` hands a stranger the release entries this board carries (each with its lineage),
   // and `/cas/<cid>` the blobs the head release names. A hearth with neither a dispatcher nor a server answers no porch.
   if (opts.httpServer || opts.dispatcher) {
     const porch = mountFloorPorch({
@@ -6014,7 +6381,7 @@ async function composeNodeVesselOn(opts: NodeVesselOptions, p: NodeBootPrep): Pr
     daemon: p.daemonVm(),
     restartDaemonIsland: p.restartDaemonIsland,
     daemonIslandState: p.daemonIslandState,
-    lightFace: p.lightFace, dropFace: p.dropFace, mountOrdinal: p.mountOrdinal, litOrdinals: p.litOrdinals, faceLife: p.faceLife, closeFaces: p.closeFaces, releaseFace: p.releaseFace, releaseFaces: p.releaseFaces, holdFace: p.holdFace, holdFaces: p.holdFaces, refusedLights: p.refusedLights, refusedCloses: p.refusedCloses, refusedHolds: p.refusedHolds, replayLend: p.replayLend, armRecard: p.armRecard, disarmRecard: p.disarmRecard, onMountClosed: p.onMountClosed, siblingFaceOf: p.siblingFaceOf, restartWiki: p.restartWiki, promoteActs: p.promoteActs,
+    lightFace: p.lightFace, dropFace: p.dropFace, mountOrdinal: p.mountOrdinal, composedOrdinals: p.composedOrdinals, faceLife: p.faceLife, closeFaces: p.closeFaces, releaseFace: p.releaseFace, releaseFaces: p.releaseFaces, holdFace: p.holdFace, holdFaces: p.holdFaces, refusedLights: p.refusedLights, refusedCloses: p.refusedCloses, refusedHolds: p.refusedHolds, replayLight: p.replayLight, poolSettled: p.poolSettled, armRecard: p.armRecard, disarmRecard: p.disarmRecard, onMountClosed: p.onMountClosed, siblingFaceOf: p.siblingFaceOf, restartWiki: p.restartWiki, promoteActs: p.promoteActs,
     wikiDocUrl:       result.wikiHandle?.url ?? null,
     catalogHandleUrl: p.catalogHandle.url,
     daemonDocUrl:     p.daemonDocUrl(),
@@ -6034,8 +6401,9 @@ async function composeNodeVesselOn(opts: NodeVesselOptions, p: NodeBootPrep): Pr
     docCensus:       p.docCensus,
     shoreFlush:      p.shoreFlush,
     floorKey:        p.floorKey,
+    floorStanding:   p.floorStanding,
     backupDoor:      p.backupDoor,
-    oracleDocUrl:     result.assembly.islandHandle.url,
+    floorDocUrl:     result.assembly.islandHandle.url,
     larariumDocUrl:   result.assembly.larariumHandle?.url ?? null,
     phase: "live",
     eventBus: p.eventBus(),
@@ -6058,8 +6426,9 @@ async function composeNodeVesselOn(opts: NodeVesselOptions, p: NodeBootPrep): Pr
 }
 
 /**
- * Open a node Herm (Lares Viales) — composeHerm's wiki-LESS #has-cap-stack: substrate + the daemon
- * immune core + a writable meshpalace FLOW-map + the read-face that serves it. No wiki, no pool. The
+ * Open a node Herm (Lares Viales) — composeHerm's public #has-cap-stack: substrate + the daemon
+ * immune core + a writable meshpalace FLOW-map + the read-face that serves it, with a clear place-owned
+ * Herm working layer and no sovereign user-wiki pool.
  * The daemon boots WITHOUT a user wiki (its own bag = bootstrap.daemonUrl); registerBags omits the
  * absent wiki bags. Requires an HTTP server for the FLOW-map read-face.
  */
@@ -6103,8 +6472,7 @@ async function composeNodeHermOn(
     storageDir:  opts.storageDir,
     flowGates: p.floorGates,
     pullFlow:  p.carriagePull,
-    ...(opts.meshSelf ? { meshSelf: { ...opts.meshSelf, gatePubKey: p.vesselGateKey } } : {}),
-    ...(opts.pullIntervalMs !== undefined ? { pullIntervalMs: opts.pullIntervalMs } : {}),
+    ...(opts.meshSelf ? { meshSelf: { ...(p.meshSelf ?? opts.meshSelf), gatePubKey: p.vesselGateKey } } : {}),
     // Serve the HELD bulb by cid over the public floor (the OPEN path) — present only when the genesis stands.
     ...(p.bulb ? { bulb: p.bulb } : {}),
     // THE HERM RE-SHARE: `/cas/<cid>` serves a fleet peer's PUBLIC blob (landed write-through in its `cid/`) IFF the crossroads board — the public plane by construction — names the cid.
@@ -6155,7 +6523,7 @@ async function composeNodeHermOn(
     restartDaemonIsland: p.restartDaemonIsland,
     daemonIslandState: p.daemonIslandState,
     lightFace: p.lightFace, dropFace: p.dropFace,
-    oracleDocUrl:     herm.assembly.islandHandle.url,
+    floorDocUrl:     herm.assembly.islandHandle.url,
     catalogHandleUrl: p.catalogHandle.url,
     larariumDocUrl:   herm.assembly.larariumHandle?.url ?? null,
     phase:            "live",
@@ -6170,6 +6538,7 @@ async function composeNodeHermOn(
     heldSaves:        p.heldSaves,
     docCensus:        p.docCensus,
     floorKey:         p.floorKey,
+    floorStanding:    p.floorStanding,
     mountManifest:    herm.assembly.mountManifest,
     dispose,
     teardown: async () => {

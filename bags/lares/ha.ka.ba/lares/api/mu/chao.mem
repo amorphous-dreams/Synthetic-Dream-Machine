@@ -8,7 +8,7 @@ cacheable = true
 hydrate   = true
 namespace = "&#x0950; &#x0901;"
 role      = "sacred chao boot, ha/ka/ba triad instantiator, address-space semantics"
-tags      = ["api/pono/meme"]
+tags      = ["lar:///ha.ka.ba/lares/api/pono/meme"]
 title     = "lar:///ha.ka.ba/lares/api/mu/chao"
 type      = "text/memetic-wikitext+tiddlywiki"
 uri-path  = "ha.ka.ba/lares/api/mu/chao"
@@ -149,6 +149,6 @@ A lar URI with all three slots aligned reads the address back at the Chao's rota
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;GNStz48w5g8XmrK_GhXH95EIi6tzwXyQF93IxXi0XjI`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;j5gQ-mAvebYvZDtGMBUgkqDVe25MJaYRj756ckLYW54`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -86,9 +86,9 @@ export async function cmdStandWithWeb(_args: ParsedArgs): Promise<number> {
  *
  * Idempotent from a running, stale, or absent vessel. The dev-loop siblings, by reach:
  *   - `vessel rite refresh`            : code changed → REBUILD + stop + serve  (this — the full cure)
- *   - `vessel stand --restart`         : converge a running vessel (no rebuild, no wipe)
+ *   - `vessel stand restart=true`      : converge a running vessel (no rebuild, no wipe)
  *   - `vessel rite rebuild`            : dep-bump serde skew → re-bake genesis only (NO wipe, identity-safe)
- *   - `vessel stand --foreground`      : boot the dist, fail-fast (no convergence, no rebuild)
+ *   - `vessel stand foreground=true`   : boot the dist, fail-fast (no convergence, no rebuild)
  */
 export async function cmdRiteRefresh(args: ParsedArgs, seams: RiteRefreshSeams = {
     build: () => runCommand("pnpm", ["build"], REPO_ROOT),

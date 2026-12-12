@@ -31,7 +31,7 @@ describe("★ the observe cap never triggers a rebuild ★", () => {
     // The gate stays armed for the standing half. Exempting it would let a real founding run from stale
     // dist, which is the failure the gate was built for.
     expect(needsFreshBuild(args({}, ["stand"]))).toBe(true);
-    expect(needsFreshBuild(args({}, ["found"]))).toBe(true);
+    expect(needsFreshBuild({ command: "found", positional: [], flags: {}, options: {} })).toBe(true);
   });
 
   test("★ membership is DERIVED from the SUBS table, so a name that runs no vessel logic never builds ★", () => {
@@ -47,8 +47,7 @@ describe("★ the observe cap never triggers a rebuild ★", () => {
     expect(needsFreshBuild(args({}, ["stop"]))).toBe(false);                   // real, port-control, loads no vessel logic
     // CONTROL: the real founding/booting subs STILL build — the gate withholds nothing it was built for.
     expect(needsFreshBuild(args({}, ["stand"]))).toBe(true);
-    expect(needsFreshBuild(args({}, ["found"]))).toBe(true);
-    expect(needsFreshBuild(args({}, ["rite"]))).toBe(true);                    // founding and rebuild run real logic
+    expect(needsFreshBuild(args({}, ["rite"]))).toBe(true);                    // the rebuild rites run real logic
   });
 
   test("a verb outside the vessel door never reaches the gate at all", () => {

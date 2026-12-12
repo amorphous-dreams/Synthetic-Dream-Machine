@@ -71,7 +71,7 @@ def test_a_family_put_on_a_locked_vessel_names_the_unlock(daemon):
     # names the one act that opens it.
     daemon.error = {"errorMessage": "vessel-locked: the vessel's key stays shut",
                     "refusal": {"reason": "vessel-locked"}}
-    with pytest.raises(uds.LaresVerbError, match=r"^vessel-locked: run `?lares vault unlock`?") as caught:
+    with pytest.raises(uds.LaresVerbError, match=r"^vessel-locked: run `?lares wear`?") as caught:
         _tools()["put"](title=_URI, text="the body", recipe="default")
     assert caught.value.refusal == "vessel-locked"
 
@@ -174,7 +174,7 @@ def test_every_refusal_family_reaches_the_caller_by_name(daemon, monkeypatch):
     daemon.error = {"errorMessage": "vessel-locked: the vessel's key stays shut",
                     "refusal": {"reason": "vessel-locked"}}
     locked = _seat_call("get", {"title": _URI, "recipe": "default", "aperture": "arc"})
-    assert locked.is_error and "vessel-locked" in _said(locked) and "lares vault unlock" in _said(locked)
+    assert locked.is_error and "vessel-locked" in _said(locked) and "lares wear" in _said(locked)
     daemon.error = None
     daemon.answers = [seated(PROJECTS, {"uri": _URI, "to": "html"})]
     bare = _seat_call("act", {"address": PROJECTS, "args": {"uri": _URI, "to": "html"}})
@@ -182,8 +182,9 @@ def test_every_refusal_family_reaches_the_caller_by_name(daemon, monkeypatch):
     daemon.answers = [seated(POURS, {"surface": "claude-code", "pointer": "p", "dry-run": True})]
     unshaped = _seat_call("act", {"address": POURS, "args": {"surface": "claude-code", "pointer": "p", "dry_run": True}})
     assert unshaped.is_error and "carries no writeback/preview shaping" in _said(unshaped)
+    # An absent daemon refuses a write by name; a `get` answers from the projection instead (house_down_get).
     monkeypatch.setattr(uds, "socket_path", lambda: "/nonexistent/lares.sock")
-    absent = _seat_call("get", {"title": _URI, "recipe": "default", "aperture": "arc"})
+    absent = _seat_call("put", {"title": _URI, "text": "x", "recipe": "default"})
     assert absent.is_error and "no lares daemon" in _said(absent)
 
 
@@ -217,7 +218,7 @@ def test_a_stray_builtin_error_stays_unnamed_and_only_a_house_raised_refusal_cro
 
     @mcp.tool()
     def lib_decode() -> dict:
-        return {"n": int("the-private-row-text")}
+        return {"n": int("the-private-entry-text")}
 
     @mcp.tool()
     def lib_runtime() -> dict:
@@ -226,7 +227,7 @@ def test_a_stray_builtin_error_stays_unnamed_and_only_a_house_raised_refusal_cro
     for name in ("os_denied", "lib_decode", "lib_runtime"):
         crashed = _seat_call(name, {}, mcp)
         assert crashed.is_error and _said(crashed) == f"Error executing tool {name}", _said(crashed)
-        assert str(tmp_path) not in _said(crashed) and "the-private-row-text" not in _said(crashed)
+        assert str(tmp_path) not in _said(crashed) and "the-private-entry-text" not in _said(crashed)
     # CONTROL: the same three builtin families, raised by the house under its own refusal classes, still cross in their own
     # words (an argument guard, a shaping this seat never routes, an address that walks out of the shrine).
     daemon.answers = [seated(PROJECTS, {"uri": _URI, "to": "html"})]

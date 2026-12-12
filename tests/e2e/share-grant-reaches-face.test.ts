@@ -1,12 +1,11 @@
 /**
  * LEAD RUNS: this suite stands a staged daemon with three faces.
- * e2e/share-grant-reaches-face — A LANDED GRANT REACHES ITS FACE (the referee walk's friction 4, road
- * lar:///ha.ka.ba/kahua/memory/road/referee-walk-frictions).
+ * e2e/share-grant-reaches-face — A LANDED GRANT REACHES ITS FACE (the referee walk's friction 4).
  *
  * Walked live (2026-11-21): the steward (h0) shared a house canon wiki (`elyncia-referee`, its canon sourced from the checkout's
  * `bags/`) with write to the referee (h2); the share answered landed, and h2, worn, still read `wiki-unreached` for the wiki on
- * every door, across a remount. A house canon wiki's row delegated no canon (right: every face reads house canon from the
- * floor) and so handed the grantee nothing, not even the wiki's recipe row, and no catalog the grantee's mount read named the
+ * every door, across a remount. A house canon wiki's tiddler delegated no canon (right: every face reads house canon from the
+ * floor) and so handed the grantee nothing, not even the wiki's recipe tiddler, and no catalog the grantee's mount read named the
  * wiki. The walk here stands the same house on a scratch root:
  *
  *   CONTROL  before the share, h2 worn reaches no such wiki (`wiki-unreached`)
@@ -54,14 +53,14 @@ describe.skipIf(gaps.length > 0)("★ a landed grant reaches its face: a house c
     mkdirSync(process.env["HOME"], { recursive: true });
     // THE CANON SOURCE: the root's own bags/, holding the referee's wiki alone, so the vessel seats it as house canon.
     cpSync(join(REPO_ROOT, "bags", SLUG), join(root, "bags", SLUG), { recursive: true });
-    lar = await openStaged({ root, tag: "grant-reaches", found: async (cli, staged) => {
-      await foundStagedHearth(cli, staged, "steward");
-      for (const [n, name] of [[1, "engineer"], [2, "referee"]] as const) {
-        const p = await cli(["persona", "new", String(n), `name=${name}`, "json=true"]);
-        if (p.code !== 0) throw new Error(`persona ${n} failed (${p.code})\n${p.stdout.slice(-400)}\n${p.stderr.slice(-800)}`);
-      }
-    } });
+    // THE FACES FOUND IN THE ONE FOUNDING ACT (no client opens the vessel key): `persona new` then names and pours each on the
+    // standing vessel.
+    lar = await openStaged({ root, tag: "grant-reaches", found: async (cli, staged) => { await foundStagedHearth(cli, staged, "steward", ["engineer", "referee"]); } });
     if (!(await awaitRendezvous(lar))) throw new Error(`the staged daemon reached live but bound no rendezvous:\n${lar.bootLog().slice(-800)}`);
+    for (const [n, name] of [[1, "engineer"], [2, "referee"]] as const) {
+      const p = await lar.cli(["persona", "new", String(n), `name=${name}`, "json=true"]);
+      if (p.code !== 0) throw new Error(`persona ${n} failed (${p.code})\n${p.stdout.slice(-400)}\n${p.stderr.slice(-800)}`);
+    }
     door = await import(TEST_DOOR) as typeof door;
   }, 300_000);
 

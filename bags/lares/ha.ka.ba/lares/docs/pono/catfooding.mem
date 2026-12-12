@@ -7,7 +7,7 @@
 cacheable = true
 namespace = "&#x2299;"
 role      = "catfooding — the house's practice of living in its own software, held as catma: the software earns being eaten, a refusal carries information, the house tends the spirits that pull it, and a good landing announces nothing"
-tags      = ["api/pono/meme"]
+tags      = ["lar:///ha.ka.ba/lares/api/pono/meme"]
 title     = "lar:///ha.ka.ba/lares/docs/pono/catfooding"
 type      = "text/memetic-wikitext+tiddlywiki"
 uri-path  = "ha.ka.ba/lares/docs/pono/catfooding"
@@ -76,6 +76,6 @@ Silence holds as the healthy state only while the house can still speak when it 
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;TDrLrHeEFam3tvSRqiEGp1JIV5xOkF9E1XUhUjNpEE4`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;0wGwOWGJVmyy9LAEuJMPYRKAFDga7jQXy8TUlOkm01o`>>
 
 <<^ code=`&#x0004;` to=`?`>>

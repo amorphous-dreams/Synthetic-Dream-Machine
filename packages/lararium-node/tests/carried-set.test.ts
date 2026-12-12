@@ -29,7 +29,7 @@ import { generateOrLoadVesselIdentity, generateOrLoadPersonaGroupRoot, loadPerso
 import { renderNexusDoc, writeNexusDoc, nexusCharterDocPath, parseNexusDoc } from "../src/nexus-doc.js";
 import {
   importCarriedCharter, readCarriedCharters, readConsent, writeConsent, carriedSet, carriedReadings,
-  carriageConsentPathFor, carriedCharterHome, hasContractedInto, CarriedCharterError,
+  carriageConsentPathFor, carriedCharterHome, hasContractedInto, contractedInto, CarriedCharterError,
 } from "../src/carried-set.js";
 import { runNexusAcceptCarriage } from "../src/commands/nexus-contract.js";
 import { heldCharter, type HeldCharter } from "../../lararium-mesh/tests/charter-fixture.js";
@@ -188,6 +188,8 @@ describe("the carried set — one contract-in per Nexus", () => {
     expect(await carriedSet(sealHome())).toEqual(new Set([primary, shared.aid]));
     const readings = await carriedReadings(sealHome());
     expect(readings.map((r) => [r.primary, r.seated, r.consented])).toEqual([[true, true, false], [false, true, false]]);
+    expect(await contractedInto(sealHome(), primary)).toBe(true);
+    expect(await contractedInto(sealHome(), shared.aid)).toBe(true);
   });
 });
 
@@ -204,6 +206,7 @@ describe("CONTROLS — what stays out of the set, and what refuses to land", () 
     writeConsent(sealHome(), aid, { nym: leafLike, sealEpochCid: head, contractSig: "00".repeat(64) });
     expect(await hasContractedInto(sealHome(), aid)).toBe(false);
     expect(await carriedSet(sealHome())).toEqual(new Set());
+    expect(await contractedInto(sealHome(), aid)).toBe(false);
   });
 
   it("CONTROL — ANOTHER operator's genuine consent stays excluded: the nym must be a held leaf", async () => {

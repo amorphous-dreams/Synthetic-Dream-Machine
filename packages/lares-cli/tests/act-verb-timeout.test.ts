@@ -1,28 +1,10 @@
 /**
- * A LOCAL WAIT ENDING IS NOT A VERDICT ON THE ACT, AND NEVER AN ABSENT DAEMON.
+ * A SOCKET THAT GOES IS NOT A VERDICT ON THE ACT, AND NEVER AN ABSENT DAEMON.
  *
- * the residency act door (`lares lar:///carriage.*`) derives its ACK budget from the gesture — `10s + carriers × 400ms`, because a
- * directory-batch LOAD chews one island frame per carrier and a flat budget would time out the ACK while
- * the verb itself ran on. Good shape. But every failure out of `runVerb` then landed as
- * `daemon-unreachable`, hinted "Start the daemon with `lares vessel stand foreground=true` and try again".
- *
- * A budget overrun answers NOTHING like an absent daemon. The socket connected, the daemon took the verb,
- * and the caller stopped waiting — so the hint sends an operator to start something already running, and
- * an agent reading `json=true` routes on a code naming the wrong fault entirely. Measured on the corpus e2e:
- * `{"code":"daemon-unreachable","message":"local verb \\"LOAD\\" timed out after 162400ms"}` while the
- * daemon stood and served, on a machine carrying other work.
- *
- * P2.5 "no global now" (operator 2026-10-10): the law goes further than telling the two faults apart.
- * A wall clock never decides a verdict on the act, so this process's own local wait ending must not be
- * told as "the verb timed out" either — that still claims to know the act failed. It reads as "outcome
- * unknown" instead, names the request id, and tries ONE short read. `verb-timeout` is retired; its
- * successor is `outcome-unknown`, raised only from `local-connector.ts`'s `LocalWaitExpired`.
- *
- * P2.5 iteration 2, H1 (gp25-episkopos1): that one short read USED to re-submit through `runVerb` —
- * trusting the dispatcher's outcome dedup to make a same-id re-issue safe. Proven live: a caller that
- * gave up got its invocation dropped (never dispatched, never recorded), so the "read-back" calling
- * `runVerb` a second time under that SAME id ran the act a second time. The read-back now calls
- * `queryReceipt`, a dedicated read that cannot dispatch anything.
+ * The residency act door's call holds until the vessel answers; only a socket that goes after the line left ends it, and
+ * that reads "outcome unknown" (`OutcomeUnknown`), names the request id, and reads ONE receipt through `queryReceipt`, a
+ * dedicated read that dispatches nothing. A genuinely absent daemon keeps `daemon-unreachable` and its standing hint; no
+ * clock names a verdict on the act (`verb-timeout` never returns).
  */
 import { describe, test, expect, vi, afterEach } from "vitest";
 import { readFileSync } from "node:fs";
@@ -53,9 +35,9 @@ describe("what the residency act door says when its own local wait ends", () => 
     expect(src, "a retired wall-clock verdict wording crept back in").not.toMatch(/timed out after \d/);
   });
 
-  test("★ both arms branch on LocalWaitExpired, never a message-sniffing regex ★", () => {
+  test("★ both arms branch on OutcomeUnknown, never a message-sniffing regex ★", () => {
     const src = SRC("commands/act.ts");
-    const arms = src.match(/err instanceof LocalWaitExpired/g) ?? [];
+    const arms = src.match(/err instanceof OutcomeUnknown/g) ?? [];
     expect(arms.length, "an act catch stopped checking the error's TYPE").toBe(2);
   });
 
@@ -78,7 +60,7 @@ describe("what the residency act door says when its own local wait ends", () => 
   test("CONTROL — a genuinely unreachable daemon KEEPS its code and its standing hint", () => {
     // M3′: both else-arms now route through the SHARED `verbFailure` mapper (verb-call.ts) rather than
     // hand-rolling `daemon-unreachable` + its hint inline — the same fault-by-TYPE discipline this
-    // file's other arms already use for LocalWaitExpired. `verbFailure` itself still answers
+    // file's other arms already use for OutcomeUnknown. `verbFailure` itself still answers
     // `daemon-unreachable` + "vessel stand --foreground" for a genuine `DaemonUnreachable` (proved live
     // in verb-call.test.ts); this proof only needs act.ts to still DELEGATE to it, twice (REPACK + LOAD).
     const src = SRC("commands/act.ts");

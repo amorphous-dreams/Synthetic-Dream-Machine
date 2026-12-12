@@ -1,7 +1,7 @@
 /**
- * recovery-share-store — the DEVICE recovery share, one COLD row per face, sealed under the vessel key.
+ * recovery-share-store — the DEVICE recovery share, one COLD entry per face, sealed under the vessel key.
  *
- * The device share holds one share of a persona root. It rests as its own row in the identity home
+ * The device share holds one share of a persona root. It rests as its own entry in the identity home
  * (`recovery-device-share-h<N>.bin`, one per handle-index, so one face's quorum never rebuilds another's root) and
  * opens for one act: the split that mints it, and the quorum that assembles it. Its plaintext zero-fills when the
  * act settles.
@@ -13,9 +13,9 @@
  *
  * A SHARE LANDS ONCE PER GENERATION. A write over a standing share of the same generation (`recoveryEpoch`) or a
  * later one refuses `RecoveryShareStands`: a second split would hand out two new off-device shares and orphan the
- * ones a person already holds. The same share written again changes nothing; a LATER generation replaces the row.
+ * ones a person already holds. The same share written again changes nothing; a LATER generation replaces the entry.
  *
- * A ROW READS WHOLE OR REFUSES. A share with nothing at its path reads as none landed. A row that stands and does
+ * A ENTRY READS WHOLE OR REFUSES. A share with nothing at its path reads as none landed. An entry that stands and does
  * not open under the key the seat holds (another key's seal, a torn file, bare bytes, another shape) refuses by
  * name at the read AND at the write, so no split lands over a share it could not read: a wrong key seals nothing
  * here. The one sealed writer carries every write (sidecar, re-open, compare, rename).
@@ -28,7 +28,7 @@ import { CustodyRecordUnavailable } from "./custody-holder.js";
 import { updateColdCustodyRecord } from "./custody-seat.js";
 import { larIdentityDir } from "./vessel-paths.js";
 
-/** The device share's row for one face, as the carrier table spells it. */
+/** The device share's entry for one face, as the carrier table spells it. */
 export function deviceShareFile(handleIndex = 0): string {
   return `recovery-device-share-h${handleIndex}.bin`;
 }
@@ -47,7 +47,7 @@ interface StoredShare {
 
 const CUSTODIANS: ReadonlySet<string> = new Set(["device", "recorded-code", "escrow-peer", "custodian"]);
 
-/** Read a share off a row's plaintext; any other shape refuses `malformed`. */
+/** Read a share off an entry's plaintext; any other shape refuses `malformed`. */
 function parseShare(bytes: Uint8Array, file: string): RecoveryShare {
   const malformed = (): CustodyRecordUnavailable => new CustodyRecordUnavailable("identity", file, "malformed");
   let j: Partial<StoredShare>;
@@ -69,7 +69,7 @@ export class RecoveryShareStands extends Error {
 }
 
 /**
- * Seal the device share for one face. The write reads the standing row first, under one custody holder: a row
+ * Seal the device share for one face. The write reads the standing entry first, under one custody holder: an entry
  * that stands and does not open refuses before anything lands, a standing share of this generation or a later
  * one refuses `RecoveryShareStands`, and the same share again writes nothing.
  */
@@ -78,7 +78,7 @@ export async function persistRecoveryDeviceShare(share: RecoveryShare, handleInd
   const stored: StoredShare = { x: share.bytes.x, ys: [...share.bytes.ys], custodian: share.custodian, recoveryEpoch: share.recoveryEpoch };
   await updateColdCustodyRecord("identity", file, (standing) => {
     if (standing !== null) {
-      const held = parseShare(standing, file);                         // a row of another shape refuses the write too
+      const held = parseShare(standing, file);                         // an entry of another shape refuses the write too
       const same = held.bytes.x === share.bytes.x && held.custodian === share.custodian && held.recoveryEpoch === share.recoveryEpoch
         && held.bytes.ys.length === share.bytes.ys.length && held.bytes.ys.every((y, i) => y === share.bytes.ys[i]);
       held.bytes.ys.fill(0);
@@ -89,7 +89,7 @@ export async function persistRecoveryDeviceShare(share: RecoveryShare, handleInd
   });
 }
 
-/** The device share for one face, or null when none has landed. A row that stands and does not open refuses by name. */
+/** The device share for one face, or null when none has landed. An entry that stands and does not open refuses by name. */
 export async function loadRecoveryDeviceShare(handleIndex = 0): Promise<RecoveryShare | null> {
   const file = deviceShareFile(handleIndex);
   return updateColdCustodyRecord("identity", file, (standing) => ({ plaintext: null, value: standing === null ? null : parseShare(standing, file) }));

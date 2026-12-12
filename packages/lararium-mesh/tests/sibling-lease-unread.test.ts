@@ -11,7 +11,7 @@
  *   L2  RED: neither vessel shore floors a null lease reading to 0 (`leaseEpoch(...) ?? 0` reads nowhere in either source).
  *   L0  CONTROL: a readable reading at the current epoch stands the channel under the shut alone, no lease cause named.
  *
- * Canon: lar:///ha.ka.ba/lares/docs/pono/browser-vessel-lift#/the-slices (slice 5b) · the custody collision's fail-open row
+ * Canon: lar:///ha.ka.ba/lares/docs/pono/browser-vessel-lift#/the-slices (slice 5b) · the custody collision's fail-open record
  */
 import { afterEach, describe, expect, test } from "vitest";
 import { readFileSync } from "node:fs";

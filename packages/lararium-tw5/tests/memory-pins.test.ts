@@ -123,10 +123,10 @@ describe.skipIf(wikiSkip)(`the inventory and the verdict in a booted house wiki$
   });
 
   test("RED 7: every term retains: the shipped profile's undeclared frontier, a pin, an unknown kind or owner", () => {
-    const rows = e.wiki.filterTiddlers(`[[${M}misc/orphan]] [[${M}forge/lane-a]] [[${M}misc/nowhere]] +[lares.retain[${FACE_PROFILE}]]`);
-    expect(rows[0]).toMatch(new RegExp(`^RETAIN ${M}misc/orphan · kind unclassified .* ; owner unknown .* ; frontier undeclared`));
-    expect(rows[1]).toContain(`pinned root:work`);
-    expect(rows[2]).toMatch(/^RETAIN .*misc\/nowhere · record absent/);
+    const entries = e.wiki.filterTiddlers(`[[${M}misc/orphan]] [[${M}forge/lane-a]] [[${M}misc/nowhere]] +[lares.retain[${FACE_PROFILE}]]`);
+    expect(entries[0]).toMatch(new RegExp(`^RETAIN ${M}misc/orphan · kind unclassified .* ; owner unknown .* ; frontier undeclared`));
+    expect(entries[1]).toContain(`pinned root:work`);
+    expect(entries[2]).toMatch(/^RETAIN .*misc\/nowhere · record absent/);
     expect(e.wiki.filterTiddlers(`[[${M}misc/orphan]lares.retain[${M}state/no-such-profile]]`)[0]).toContain("profile profile-absent");
   });
 
@@ -163,16 +163,16 @@ describe.skipIf(wikiSkip)(`the inventory and the verdict in a booted house wiki$
   });
 
   test("RED 11: prose in a log or working record pins nothing its burn's ghost cannot answer; a holding record's prose and a structural field still pin", () => {
-    const row = (title: string): string => e.wiki.filterTiddlers(`[[${title}]lares.retain[${PROFILE}]]`)[0]!;
+    const entry = (title: string): string => e.wiki.filterTiddlers(`[[${title}]lares.retain[${PROFILE}]]`)[0]!;
     const cand = (title: string): void => e.setTiddler({ title, text: "a spent note", "memory-kind": "log", owner: "lane-done" });
     adopt();
     for (const name of ["by-working", "by-holding", "by-field", "by-both"]) cand(`${M}misc/${name}`);
     e.setTiddler({ title: `${M}forge/lane-a`, text: `plan: ${M}misc/by-working and ${M}misc/by-both`, brief: "", tags: "work/held", "memory-kind": "working", list: `${M}misc/by-field` });
     e.setTiddler({ title: `${M}reference/x`, text: `holds ${M}misc/by-holding and ${M}misc/by-both`, "memory-kind": "holding" });
     expect(pins("reasons")).toContain(`${M}misc/by-working · reach:${M}forge/lane-a`);
-    expect(row(`${M}misc/by-working`)).toBe(`REVIEW ${M}misc/by-working · kind=log · owner=lane-done`);
-    expect(row(`${M}misc/by-holding`)).toContain(`pinned reach:${M}reference/x`);
-    expect(row(`${M}misc/by-field`)).toContain(`pinned reach:${M}forge/lane-a`);
-    expect(row(`${M}misc/by-both`)).toContain("pinned reach:");
+    expect(entry(`${M}misc/by-working`)).toBe(`REVIEW ${M}misc/by-working · kind=log · owner=lane-done`);
+    expect(entry(`${M}misc/by-holding`)).toContain(`pinned reach:${M}reference/x`);
+    expect(entry(`${M}misc/by-field`)).toContain(`pinned reach:${M}forge/lane-a`);
+    expect(entry(`${M}misc/by-both`)).toContain("pinned reach:");
   });
 });

@@ -1,4 +1,4 @@
-/** Browser face anchors rest in PersonaGroup-named custody rows and refuse old archive shapes. */
+/** Browser face anchors rest in PersonaGroup-named custody records and refuse old archive shapes. */
 import { describe, expect, test } from "vitest";
 import { mintFaceAnchor } from "@lararium/mesh/face-anchor";
 import { bindSyntheticBrowserCustodySlot } from "./browser-custody-fixture.js";
@@ -10,7 +10,7 @@ const GROUP_B = "group-b";
 const anchor = mintFaceAnchor({ personaGroup: GROUP_A, personaKelPrefix: "prefix-a", personaRootDid: "root-a", edge: { device: "a" }, leaseEpoch: 0 });
 
 describe("browser face anchor custody", () => {
-  test("A1 a bound slot keeps and reads one anchor; CONTROL: an absent row reads null", async () => {
+  test("A1 a bound slot keeps and reads one anchor; CONTROL: an absent record reads null", async () => {
     const idbName = `face-anchor-${crypto.randomUUID()}`;
     await bindSyntheticBrowserCustodySlot(idbName, GROUP_A, GROUP_B);
     expect(await loadBrowserFaceAnchor(idbName, GROUP_A)).toBeNull();
@@ -26,7 +26,7 @@ describe("browser face anchor custody", () => {
     await expect(requireBrowserFaceAnchor(idbName, GROUP_A)).rejects.toThrow(`anchor-missing for ${GROUP_A}`);
   });
 
-  test("A3 another group's row never opens as this group's anchor", async () => {
+  test("A3 another group's record never opens as this group's anchor", async () => {
     const idbName = `face-anchor-groups-${crypto.randomUUID()}`;
     await bindSyntheticBrowserCustodySlot(idbName, GROUP_A, GROUP_B);
     await keepBrowserFaceAnchor(idbName, anchor);

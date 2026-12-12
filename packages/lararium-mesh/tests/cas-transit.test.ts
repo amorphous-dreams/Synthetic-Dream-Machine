@@ -169,3 +169,91 @@ describe("verifyCidBytes refuses an algorithm tag it does not implement", () => 
     expect(verifyCidBytes(sealed.ciphertext, sealed.cid)).toBe(true);
   });
 });
+
+describe("fetchCidOverTransit — one withheld answer never blocks the rest", () => {
+  test("★ one holder silent, a later honest holder answers: the read lands, and the silent leg reads cancelled ★", async () => {
+    const asked: string[] = [];
+    const freed: string[] = [];
+    const transit: CasTransitTransport = {
+      async discover() { return ["silent", "honest"]; },
+      fetchBlock(_cid, holder, signal) {
+        asked.push(holder);
+        if (holder === "honest") return Promise.resolve(sealed.ciphertext);
+        signal?.addEventListener("abort", () => freed.push(holder), { once: true });
+        return new Promise(() => {});                    // never answers
+      },
+    };
+    const legs: string[] = [];
+    const bytes = await fetchCidOverTransit(sealed.cid, transit, { onLeg: (a) => legs.push(`${a.holder}:${a.outcome}`) });
+    expect(bytes).toEqual(sealed.ciphertext);
+    expect(asked).toEqual(["silent", "honest"]);
+    expect(legs).toEqual(["honest:verified", "silent:cancelled"]);
+    expect(freed).toEqual(["silent"]);
+  });
+
+  test("a bounded flight: past `legs` silent holders, the next holder waits its slot — and a freed slot asks it", async () => {
+    const asked: string[] = [];
+    let answerFirst!: (b: Uint8Array | null) => void;
+    const transit: CasTransitTransport = {
+      async discover() { return ["a", "b", "honest"]; },
+      fetchBlock(_cid, holder) {
+        asked.push(holder);
+        if (holder === "a") return new Promise((r) => { answerFirst = r; });
+        if (holder === "honest") return Promise.resolve(sealed.ciphertext);
+        return new Promise(() => {});
+      },
+    };
+    const read = fetchCidOverTransit(sealed.cid, transit, { legs: 2 });
+    await new Promise((r) => setImmediate(r));
+    expect(asked).toEqual(["a", "b"]);
+    answerFirst(null);                                     // a's dont-have frees its slot
+    expect(await read).toEqual(sealed.ciphertext);
+    expect(asked).toEqual(["a", "b", "honest"]);
+  });
+
+  test("holders streamed by discovery get asked as they arrive, before discovery ends", async () => {
+    const transit: CasTransitTransport = {
+      async *discover() { yield "honest"; await new Promise(() => {}); },   // discovery never ends
+      async fetchBlock() { return sealed.ciphertext; },
+    };
+    expect(await fetchCidOverTransit(sealed.cid, transit)).toEqual(sealed.ciphertext);
+  });
+
+  test("a mismatching or faulting leg frees its slot; nothing it answered returns", async () => {
+    const bad = new Uint8Array(sealed.ciphertext); bad[0]! ^= 0xff;
+    const legs: string[] = [];
+    const transit: CasTransitTransport = {
+      async discover() { return ["liar", "broken", "honest"]; },
+      async fetchBlock(_cid, holder) {
+        if (holder === "liar") return bad;
+        if (holder === "broken") throw new Error("socket closed");
+        await new Promise((r) => setImmediate(r));
+        return sealed.ciphertext;
+      },
+    };
+    expect(await fetchCidOverTransit(sealed.cid, transit, { onLeg: (a) => legs.push(`${a.holder}:${a.outcome}`) })).toEqual(sealed.ciphertext);
+    expect(legs).toEqual(["liar:mismatch", "broken:fault", "honest:verified"]);
+  });
+
+  test("silence never reads as a miss: a lone silent holder keeps the read pending until the asker withdraws", async () => {
+    const transit: CasTransitTransport = { async discover() { return ["silent"]; }, fetchBlock: () => new Promise(() => {}) };
+    const withdraw = new AbortController();
+    let settled = false;
+    const read = fetchCidOverTransit(sealed.cid, transit, { signal: withdraw.signal }).finally(() => { settled = true; });
+    await new Promise((r) => setImmediate(r));
+    expect(settled).toBe(false);
+    withdraw.abort(new Error("the person withdrew"));
+    await expect(read).rejects.toThrow("the person withdrew");
+  });
+
+  test("a withdrawn resolver read caches nothing", async () => {
+    const cached: Uint8Array[] = [];
+    const withdraw = new AbortController();
+    const resolve = makeCidResolver(() => null, { async discover() { return ["silent"]; }, fetchBlock: () => new Promise(() => {}) },
+      (_cid, bytes) => { cached.push(bytes); });
+    const read = resolve(sealed.cid, withdraw.signal);
+    withdraw.abort(new Error("left"));
+    await expect(read).rejects.toThrow("left");
+    expect(cached).toEqual([]);
+  });
+});

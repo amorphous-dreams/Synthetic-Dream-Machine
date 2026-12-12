@@ -37,6 +37,7 @@ import { refuseTw5DocsReserved, refuseTw5DocsWrite } from "@lararium/mesh/tw5-do
 import { wearOf } from "@lararium/mesh/repo-wear";
 import type { CompositeStore } from "@lararium/mesh/composite-store";
 import type { LarTiddlerRecord, LarTiddlerStore, ChangeOrigin } from "@lararium/mesh/tiddler-store";
+import { withoutFloorMarkers, type FloorBag } from "@lararium/mesh/floor-bag";
 import type { Verb } from "@lararium/mesh/verb-tiddler";
 import type { Repo } from "@lararium/mesh/automerge";
 import type {
@@ -51,8 +52,9 @@ import type {
   CreateAction,
 } from "@lararium/mesh/residency-actions";
 import type { WikiSlotKind } from "@lararium/mesh/wiki-recipe";
-import { isHouseCanonBag, holdsKahuReach, houseCanonIsHousehold, houseCanonSource, requireKahuReach } from "@lararium/mesh/kahu-canon-reach";
+import { isHouseCanonBag, holdsKahuReach, houseCanonIsHousehold, requireKahuReach } from "@lararium/mesh/kahu-canon-reach";
 import { plainRecordOrNull, ownEntry } from "@lararium/mesh/stored-value";
+import { STAMP_FIELDS, compareValue } from "@lararium/mesh/field-form";
 import { resolveHouseCanon } from "@lararium/mesh/house-canon-doc";
 import {
   renderedFromOf,
@@ -76,7 +78,7 @@ import { sha256HexBytesSync, carrierHash } from "@lararium/mesh/crypto";
 import { digestsEqual } from "@lararium/mesh/agile-digest";
 import { emptyLarDoc } from "@lararium/mesh/base-doc";
 import { storedLarRecord } from "@lararium/mesh/stored-record";
-import { CATALOG_DOC_URI, ORACLE_DOC_URI, SECRET_HOME_ID, bagUri } from "@lararium/mesh/lar-uris";
+import { CATALOG_DOC_URI, FLOOR_DOC_URI, SECRET_HOME_ID } from "@lararium/mesh/lar-uris";
 import {
   ORIGINAL_TIDDLER_PATHS,
   parseProvenance,
@@ -267,6 +269,12 @@ export function isFaceOwnedLayer(bag: string): boolean {
 export interface ActionHandlerOptions {
   readonly composite: CompositeStore;
   /**
+   * A HOUSE CANON BAG'S FLOOR BAG as this island mounted it (`IslandContext.floorCanon`): an INGEST into a canon bag's live
+   * overlay reads each carrier's family through the overlay to the floor beneath (the-floor), so a live edit of one slot meets
+   * the whole carrier its mirror rendered. Absent: the bag's own records alone.
+   */
+  readonly floorCanon?: (bag: string) => FloorBag | null;
+  /**
    * THE LIT SET'S FACE RESOLVER (the face-named INGEST). Absent: no face-named wave lands (it refuses `face-unresolved`,
    * never falling back to the daemon mount), and an unnamed wave runs as before.
    */
@@ -287,8 +295,8 @@ export interface ActionHandlerOptions {
    * composite-only (the wiki island, which holds its own write layer).
    */
   readonly reach?: {
-    repo: Repo; catalogUrl: string | null; oracleUrl: string | null;
-    /** The lit face's own catalog, laid over `catalogUrl` (sealed-store#/owed, U1); a register act lands its row on the
+    repo: Repo; catalogUrl: string | null; floorUrl: string | null;
+    /** The lit face's own catalog, laid over `catalogUrl` (sealed-store#/owed, U1); a register act lands its entry on the
      *  half its class names. Absent: the floor alone. */
     faceCatalogUrl?: string | null;
     /** A registered wiki's INSTANCE slot doc (draft · working · personal) by THE ONE slot-doc
@@ -341,7 +349,7 @@ export interface ActionHandlerOptions {
   /**
    * The island's alert rail: an INGEST render carrier that warns (`hand-edit`, `awaits-source`, rendered-derives.ts)
    * raises one alert per (rung, render title) here, and a later wave that reads the render settled clears it. Absent: the
-   * warning rides the wave's row alone. A rail that faults never fails the wave.
+   * warning rides the wave's entry alone. A rail that faults never fails the wave.
    */
   readonly alert?: (alert: IngestAlert) => void | Promise<void>;
 }
@@ -381,21 +389,6 @@ function normalizedAbsolutePath(path: string): string | null {
   return `${drive || "/"}${parts.join("/")}`.replace(/\/$/, drive ? "/" : "") || "/";
 }
 
-/**
- * Whether a disk wave's source rests under the household checkout's own holding for `bag` (`<houseCanonSource()>/<slug>`). A seat
- * with no source, a source that normalizes outside that dir, or a bag the canon prefix does not name answers false.
- */
-function restsUnderSeatedHolding(sourceUri: string, bag: string): boolean {
-  const seated = houseCanonSource();
-  const prefix = bagUri("");
-  if (seated === null || !bag.startsWith(prefix)) return false;
-  const slug = bag.slice(prefix.length);
-  if (!slug || slug.includes("/")) return false;
-  const source = normalizedAbsolutePath(sourceUri);
-  const root = normalizedAbsolutePath(`${seated}/${slug}`);
-  return source !== null && root !== null && (source === root || source.startsWith(`${root}/`));
-}
-
 function assertDiskWavePlacement(action: IngestAction, mirrors: ActionHandlerOptions["diskMirrors"]): void {
   if (mirrors === undefined) return; // non-vessel unit callers carry no filesystem capability
   const source = normalizedAbsolutePath(action.sourceUri);
@@ -430,8 +423,8 @@ export interface BagAccess {
 export function makeBagAccess(opts: ActionHandlerOptions): BagAccess {
   if (opts.reach) {
     const reach = opts.reach;
-    const planes = ([["catalog", reach.catalogUrl], ["oracle", reach.oracleUrl]] as const)
-      .filter((p): p is readonly ["catalog" | "oracle", string] => !!p[1])
+    const planes = ([["catalog", reach.catalogUrl], ["floor", reach.floorUrl]] as const)
+      .filter((p): p is readonly ["catalog" | "floor", string] => !!p[1])
       .map(([name, u]) => ({ name, accessor: makeCatalogAccessor(reach.repo, u, name === "catalog" ? reach.faceCatalogUrl : null) }));
     const cache = new Map<string, LarTiddlerStore | null>();
     // A plane that throws (a document that never arrived, or one reported unavailable) keeps its reason
@@ -445,16 +438,16 @@ export function makeBagAccess(opts: ActionHandlerOptions): BagAccess {
       const hit = cache.get(bag);
       if (hit !== undefined) return hit;
       let store: LarTiddlerStore | null = opts.composite.writableStoreForBag(bag);
-      // HOUSE CANON'S ONE DOCUMENT: its live document rests in the Kahu realm, named by the realm's bag row. Where the vessel
+      // HOUSE CANON'S ONE DOCUMENT: its live document rests in the Kahu realm, named by the realm's bag entry. Where the vessel
       // names one, THAT document answers ahead of every registry plane (the document the keel mounts, the mirror projects, the
-      // retire and the floor cut read), so a registry row that names another document for the bag never takes a canon write.
-      // A realm document that fails to arrive refuses by name; it never falls to a row.
+      // retire and the floor cut read), so a registry entry that names another document for the bag never takes a canon write.
+      // A realm document that fails to arrive refuses by name; it never falls to an entry.
       // The one order (`resolveHouseCanon`): the registry planes are walked only where the realm names none.
       if (!store) {
         const realm = reach.systemCanonUrl;
         const answer = await resolveHouseCanon<LarTiddlerStore>(bag, {
           realm: realm ? (b) => realm(b).catch(() => null) : undefined,
-          row: async () => {
+          entry: async () => {
             const held: string[] = [];
             for (const { name, accessor } of planes) {
               try {
@@ -475,7 +468,7 @@ export function makeBagAccess(opts: ActionHandlerOptions): BagAccess {
           });
           store = handle ? new AutomergeDocStore(handle, bag, wearOf(reach.repo)) : null;
         } else if (answer) {
-          store = answer.row;
+          store = answer.entry;
         }
       }
       // A wiki's instance slot (`wikis/<slug>/<kind>`) — the doc THE ONE resolver names, the same
@@ -635,25 +628,11 @@ export function makeActionReactorFor(verb: ActionVerb, opts: ActionHandlerOption
     // HOUSE CANON NEVER MINTS. A CREATE over a house canon bag writes nothing: the Kahu realm holds its one live document
     // (`landKahuRealm`), and a face outside the cabal reads its floor snapshot. So the seed leads every disk-sourced holding
     // with CREATE on every face and reads clean: the steward's answer names the realm's document, any other face's names
-    // the floor, and no face ever mints a catalog row for canon.
+    // the floor, and no face ever mints a catalog entry for canon.
     if (action.verb === "CREATE" && isHouseCanonBag(action.bag)) return createHouseCanon(action, opts);
-    // THE CALLER'S OWN DISK READING (`house-canon: true`, the seed's): it read this bag's holding off the canon source as house
-    // canon. The seat reads that source once, at boot, so a holding that landed afterwards stands unseated here, and a plain
-    // CREATE would mint the catalog row canon never takes: the realm's document, landed at the steward's next boot, would
-    // then answer every door empty while the row's document held the seeded rows. So it refuses by name and mints nothing.
-    if (action.verb === "CREATE" && args["house-canon"] === true) {
-      throw new VerbRefusal("house-canon-unseated", `house-canon-unseated: ${action.bag} stands under the canon source as house canon, and this vessel booted before it stood there, so the Kahu realm names no document for it; restart the vessel (the steward's boot lands it in the realm at contract), then seed again. No catalog row ever mints canon.`);
-    }
-
-    // THE SEATED CHECKOUT'S BRIDGE (canon-live.2, held until the household edit cap reads live after a raise; the next lane burns
-    // it): the daemon island's checkout watch and `vessel lay` land a household's disk wave whose source rests under the seated
-    // checkout's own holding for its destination (`<seated source>/<slug>`), past the predicate and the cap ask alike.
-    const seatedCheckoutWave = action.verb === "INGEST" && houseCanonIsHousehold() && isHouseCanonBag(action.toBag)
-      && restsUnderSeatedHolding(action.sourceUri, action.toBag);
-
     // THE ONE PREDICATE, before any other check: a hand outside the Kahu cabal lands nothing in house canon, save an edit the
     // household realm's own face carries (work/edit-not-publish).
-    if (opts.kahuReachClearedAtGate !== true && !seatedCheckoutWave) {
+    if (opts.kahuReachClearedAtGate !== true) {
       await requireKahuReach(destinationBag(action), opts.kahuReach, action.verb, ctx.asker);
       if (action.verb === "MOVE") await requireKahuReach(action.fromBag, opts.kahuReach, "MOVE out of canon", ctx.asker);
     }
@@ -678,8 +657,8 @@ export function makeActionReactorFor(verb: ActionVerb, opts: ActionHandlerOption
     // it defers to now STANDS — `KeyhiveProvider.verifySentinelMembership` answers per-candidate and
     // `sentinelCgkaMembers` enumerates — so switching is a design choice rather than a wait.
     if (action.verb === "CREATE") {
-      const grade: "read" | "admin" = action.plane === "oracle" ? "admin" : "read";
-      const root  = action.plane === "oracle" ? ORACLE_DOC_URI : CATALOG_DOC_URI;
+      const grade: "read" | "admin" = action.plane === "floor" ? "admin" : "read";
+      const root  = action.plane === "floor" ? FLOOR_DOC_URI : CATALOG_DOC_URI;
       const proof = await ctx.cap(grade, root);
       if (!proof.ok) {
         throw new VerbRefusal("cap-denied", `cap-denied: ${grade} on ${root} required to CREATE in @${action.plane} plane (${proof.reason ?? "no reason"})`);
@@ -695,8 +674,8 @@ export function makeActionReactorFor(verb: ActionVerb, opts: ActionHandlerOption
     // Cap-verify destination bag (every verb)
     const destBag = destinationBag(action);
     // The admin ask on house canon reads the household edit cap (`withKahuReach`): a face this vessel lit edits an existing canon
-    // bag, so a household's checkout wave clears here from whichever face it wears. Only the seated checkout's bridge skips it.
-    const destProof = seatedCheckoutWave ? { ok: true as const } : await ctx.cap("admin", destBag);
+    // bag from whichever face it wears.
+    const destProof = await ctx.cap("admin", destBag);
     if (!destProof.ok) throw new VerbRefusal("cap-denied", `cap-denied: admin on ${destBag} required (${destProof.reason ?? "no reason"})`);
 
     // THE SOURCE CARRIES A CAP TOO, and every transfer verb reaches across it. The caller names the
@@ -746,20 +725,21 @@ export function makeActionReactorFor(verb: ActionVerb, opts: ActionHandlerOption
     const access = faceStore !== null ? overDestination(makeBagAccess(opts), destBag, faceStore) : makeBagAccess(opts);
 
     // Defense in depth: the destination MUST resolve to a writable store. If
-    // access resolved nothing, fail loud — a residency write never falls through
-    // to the default writable (wiki-layer-ontology#write-law; the confused-deputy guard).
+    // access resolved nothing, the act refuses `wiki-unreached` at the door (engine.record.puts#/refuses) —
+    // a residency write never falls through to the default writable (wiki-layer-ontology#write-law;
+    // the confused-deputy guard).
     if (!(await access.write(destBag))) {
       const causes = access.causesOf(destBag);
       const causeLines = causes.length > 0 ? ` The planes answered: ${causes.map((c) => c.replace(/\.+$/, "")).join("; ")}.` : "";
-      throw new Error(
-        `action-handler/${verb}: destination bag "${destBag}" unreachable — ` +
+      throw new VerbRefusal("wiki-unreached",
+        `wiki-unreached: ${verb} — destination bag "${destBag}" unreachable: ` +
         `not registered, or access resolved nothing. No silent fall-through.${causeLines}`,
       );
     }
 
     // A RETIRED bag takes no landing. DROP wrote the retirement marker into the bag's own doc;
     // every verb the residency table marks as writing into a bag refuses BY NAME and points at
-    // CREATE, which mints a fresh doc and re-points the registry row. Without the refusal a write
+    // CREATE, which mints a fresh doc and re-points the registry entry. Without the refusal a write
     // answers success into a doc CREATE then abandons (M13). Preview refuses the same.
     if (writesBag(verb)) {
       const destStore = await access.write(destBag);
@@ -822,7 +802,7 @@ function residencyFromContext(
  */
 async function faceWaveTarget(action: IngestAction, resolve: FaceTargetResolver | undefined, hand?: SessionWorn): Promise<LarTiddlerStore | null> {
   const face = action.face;
-  // THE OPERATOR'S HAND ALONE NAMES ANOTHER FACE (store-door-verbs, the rows that act as a face): a call that rides a session
+  // THE OPERATOR'S HAND ALONE NAMES ANOTHER FACE (store-door-verbs, the entries that act as a face): a call that rides a session
   // wears that session's face, so an AI seat (or any session) naming a face other than the one it wears refuses by name. The
   // operator's own gestures (the CLI seed and import, a ward credential) ride no session and may name any open face.
   if (face !== undefined && hand !== undefined && hand.ordinal !== face) {
@@ -841,7 +821,7 @@ async function faceWaveTarget(action: IngestAction, resolve: FaceTargetResolver 
   }
   if (!resolve) throw new VerbRefusal("face-unresolved", `face-unresolved: this island resolves no face's own layer, so the wave naming face h${face} lands nothing (it never lands on the worn face)`);
   const target = await resolve(face, action.toBag);
-  if (target === null) throw new VerbRefusal("face-unresolved", `face-unresolved: face h${face} stands shut or holds no document for ${action.toBag}: \`lares vault unlock face=${face}\`, then seed again`);
+  if (target === null) throw new VerbRefusal("face-unresolved", `face-unresolved: face h${face} stands shut or holds no document for ${action.toBag}: \`lares pulama light ${face}\`, then seed again`);
   if (target.owner !== face) {
     throw new VerbRefusal("ingest-face-foreign", `ingest-face-foreign: the document for ${action.toBag} files under ${target.owner === null ? "no open face" : `face h${target.owner}`}, never h${face}; no wave lands one face's memory in another`);
   }
@@ -918,7 +898,7 @@ async function resolveCarrierText(
 }
 
 /**
- * True when the doc a registry row currently names carries the retirement marker — H8's absent-read
+ * True when the doc a registry entry currently names carries the retirement marker — H8's absent-read
  * for CREATE. ONE keyed read of the named doc (no mount, no composite, no scan). An unreachable doc
  * (never arrives) reads not-retired — the already-stood answer still carries SOME doc rather than
  * CREATE faulting on a sync hiccup.
@@ -941,31 +921,31 @@ async function bagRetiredDisposition(repo: Repo, bagUri: string, docUrl: string)
  * (`alreadyStood: true`) — never a second mint, never a second `creation`
  * record. A bag made absent again (CREATE → DROP → CREATE) mints fresh: a
  * registered doc whose own ledger carries a `bag-retired` disposition (DROP's
- * effect record) reads as ABSENT to CREATE — the row RE-POINTS to the fresh
- * mint (an update to the same registry entry; never a second row), and the
+ * effect record) reads as ABSENT to CREATE — the entry RE-POINTS to the fresh
+ * mint (an update to the same registry entry; never a second entry), and the
  * old doc keeps its own history under its own URL. No clock and no ordering is
  * needed: a re-stood bag is always a NEW doc, so a retirement always belongs
- * to the doc the row currently names.
+ * to the doc the entry currently names.
  */
 async function executeCREATE(action: CreateAction, access: BagAccess, opts: ActionHandlerOptions, dryRun = false): Promise<Record<string, unknown>> {
   const reach = opts.reach;
   if (!reach) {
     throw new Error("action-handler/CREATE: no reach — minting + registering a bag requires the daemon reach (repo + plane registry)");
   }
-  const registryUrl = action.plane === "oracle" ? reach.oracleUrl : reach.catalogUrl;
+  const registryUrl = action.plane === "floor" ? reach.floorUrl : reach.catalogUrl;
   if (!registryUrl) {
     throw new Error(`action-handler/CREATE: the reach carries no ${action.plane} registry url`);
   }
   // The title law, ahead of any mint: a bag's address stands as a registry title, and a refusal after the
-  // mint would leave a fresh document and its cap behind a row that never lands.
+  // mint would leave a fresh document and its cap behind an entry that never lands.
   assertStorableTitle(action.bag);
-  // THE ROW LANDS ON ITS HALF: the catalog's view routes a user bag's row into the lit face's catalog (D), and the
+  // THE ENTRY LANDS ON ITS HALF: the catalog's view routes a user bag's entry into the lit face's catalog (D), and the
   // oracle plane stands whole (sealed-store#/owed, U1).
-  const registry = makeCatalogAccessor(reach.repo, registryUrl, action.plane === "oracle" ? null : reach.faceCatalogUrl);
+  const registry = makeCatalogAccessor(reach.repo, registryUrl, action.plane === "floor" ? null : reach.faceCatalogUrl);
   // Already-stood check FIRST — a registered bag whose own doc carries no
   // retirement answers success with its existing doc, never a double-mint and
   // never a second `creation` record. A RETIRED doc falls through to the mint
-  // below, which re-points this same registry row.
+  // below, which re-points this same registry entry.
   const existing = await registry.urlOf(action.bag).catch(() => null);
   if (existing && !(await bagRetiredDisposition(reach.repo, action.bag, existing))) {
     // `count` reads the standing bag's CONTENT titles (the ledger is audit, not content).
@@ -974,7 +954,7 @@ async function executeCREATE(action: CreateAction, access: BagAccess, opts: Acti
     return { bag: action.bag, plane: action.plane, docUrl: existing, alreadyStood: true, count };
   }
   // A BAG THAT RESOLVES ELSEWHERE STANDS ALREADY. The bag's own resolution answers, never a name list: a house canon
-  // bag rests in the Kahu realm (named by the realm's bag row), and another plane may hold a bag this plane's registry
+  // bag rests in the Kahu realm (named by the realm's bag entry), and another plane may hold a bag this plane's registry
   // never names. A CREATE over such a bag mints nothing, so a seed may lead every disk-sourced holding with CREATE and
   // never mint a second doc that shadows the one that stands.
   if (!existing) {
@@ -998,7 +978,7 @@ async function executeCREATE(action: CreateAction, access: BagAccess, opts: Acti
     await handle.whenReady();
     const docUrl = String(handle.url);
     // Born-with-its-cap: register the new bag's Keyhive Document + delegate admin
-    // in the SAME act as the mint, BEFORE the registry row designates it. A cap that
+    // in the SAME act as the mint, BEFORE the registry entry designates it. A cap that
     // refuses leaves the fresh doc unnamed and unreachable and the registry as it
     // stood, so a re-run mints again. Without the cap a bag would hold a catalog
     // entry (designation) but no authority — a follow-up write cap-denies. Key on the
@@ -1008,7 +988,7 @@ async function executeCREATE(action: CreateAction, access: BagAccess, opts: Acti
     await opts.registerBag?.(action.bag);
     const regHandle = await registry.handle();
     regHandle.change((doc) => {
-      doc.tiddlers[action.bag] = storedLarRecord(action.bag, { text: docUrl, kind: "oracle" }, "lares-verb:CREATE");
+      doc.tiddlers[action.bag] = storedLarRecord(action.bag, { text: docUrl, kind: "registry" }, "lares-verb:CREATE");
     });
     return { bag: action.bag, plane: action.plane, docUrl, count: 0 };
   });
@@ -1022,7 +1002,7 @@ export const HOUSE_CANON_READS_FLOOR = "house canon, written by the Kahu steward
  * answer names the realm's one live document; a face outside the Kahu cabal answers `resolvedElsewhere` with `readsFloor`
  * (its wikis read the bag's floor snapshot by CID), never a kahu-reach red, so the seed reads clean on every face. A steward
  * whose realm registers no document for the bag refuses by name: the steward's boot lands it (`standKahuCanon`), never a
- * catalog row.
+ * catalog entry.
  */
 async function createHouseCanon(action: CreateAction, opts: ActionHandlerOptions): Promise<Record<string, unknown>> {
   const base = { bag: action.bag, plane: action.plane, alreadyStood: true, resolvedElsewhere: true };
@@ -1031,7 +1011,7 @@ async function createHouseCanon(action: CreateAction, opts: ActionHandlerOptions
   if (!houseCanonIsHousehold() && !(await holdsKahuReach(opts.kahuReach))) return { ...base, readsFloor: true, houseCanon: HOUSE_CANON_READS_FLOOR, count: 0 };
   const url = opts.reach?.systemCanonUrl ? await opts.reach.systemCanonUrl(action.bag).catch(() => null) : null;
   if (!url || !opts.reach) {
-    throw new VerbRefusal("house-canon-unlanded", `house-canon-unlanded: ${action.bag} rests in the Kahu realm, and the realm registers no document for it yet; the steward's next boot lands it (standKahuCanon), and no catalog row ever mints canon`);
+    throw new VerbRefusal("house-canon-unlanded", `house-canon-unlanded: ${action.bag} rests in the Kahu realm, and the realm registers no document for it yet; the steward's next boot lands it (standKahuCanon), and no catalog entry ever mints canon`);
   }
   const handle = await findOrThrow(opts.reach.repo, url, action.bag).catch(() => null);
   const count = handle ? (await new AutomergeDocStore(handle, action.bag, wearOf(opts.reach.repo)).listVisible()).filter((t) => !isEffectRecordUri(t)).length : 0;
@@ -1071,8 +1051,8 @@ const CARRIER_SOH = new RegExp(`<<\\^[^&\\n]*${frameAlt("SOH")}`);
  *
  *   · a `.tid` file's OWN FRAME: a header block of `field: value` lines naming its title, a blank line, then the body. The
  *     header stands as that file's sidecar, so the file rides TW5's registry and the header never enters the record's text,
- *     whatever its body holds. A staged memory row rests so, its body a whole framed meme (`bags/daemon-<F>/…/<slug>.tid`):
- *     read as memetic, the re-pour landed the row with its `title:` line inside the text.
+ *     whatever its body holds. A staged memory tiddler rests so, its body a whole framed meme (`bags/daemon-<F>/…/<slug>.tid`):
+ *     read as memetic, the re-pour landed the entry with its `title:` line inside the text.
  *
  * A host with no native bridge reads every carrier as memetic. The routing never reads the path.
  */
@@ -1305,7 +1285,7 @@ async function executeLoad(action: LoadAction, access: BagAccess, tw5?: Tw5Deser
  * THE TITLE LAW, read ahead of the write. The store's door refuses a session-form title by throwing, and a
  * throw inside a wave would end the wave with its earlier carriers landed. So a reactor that answers per
  * carrier asks the same law first (`storableTitleFault`, `@lararium/mesh` `title-law.ts`) and names the
- * refusal in that carrier's row; the door still stands behind it.
+ * refusal in that carrier's entry; the door still stands behind it.
  */
 function sessionFormRecord(uri: string, titles: readonly string[]): Record<string, unknown> | null {
   for (const title of [uri, ...titles]) {
@@ -1315,14 +1295,14 @@ function sessionFormRecord(uri: string, titles: readonly string[]): Record<strin
   return null;
 }
 
-/** The row field naming the render the records hold after a decision (the base's records side). */
+/** The entry field naming the render the records hold after a decision (the base's records side). */
 function recordsSide(canonicalHash: string | undefined): { canonicalHash?: string } {
   return canonicalHash ? { canonicalHash } : {};
 }
 
 /**
- * The causal heads of the target bag's document NOW, named on an `ingest` row after its records landed. The
- * settle word follows them through the wiki's view: the row names the changes that carried THIS carrier's
+ * The causal heads of the target bag's document NOW, named on an `ingest` entry after its records landed. The
+ * settle word follows them through the wiki's view: the entry names the changes that carried THIS carrier's
  * records, so a view that holds them has the records or a later state. A store with no causal history names
  * none, and the word then follows the render hash alone.
  */
@@ -1335,7 +1315,7 @@ async function landedHeads(access: BagAccess, bag: string): Promise<{ heads?: st
 async function executeIngest(action: IngestAction, access: BagAccess, opts: ActionHandlerOptions): Promise<Record<string, unknown>> {
   const { tw5, resolveByCid } = opts;
   const o = origin(action);
-  // A carry's working rows name the override base each copy forked from: every record this wave lands under such a title
+  // A carry's working entries name the override base each copy forked from: every record this wave lands under such a title
   // carries it, so the composite keeps it rather than forking a fresh one off the canon standing now.
   access = stampingOverrideBases(access, action);
   const deletions = action.deletions ?? [];
@@ -1419,6 +1399,8 @@ async function executeIngest(action: IngestAction, access: BagAccess, opts: Acti
   }
 
   const results: Array<Record<string, unknown>> = [];
+  // The composite's visible titles, read once a wave and only where a floor compare asks (`floorAnswersFamily`).
+  const floorTitles = lazyOnce(() => opts.composite.listVisible());
   const unattended = action.unattended === true;
 
   // ── the render carriers (rendered-derives.ts, `RenderedRung`) ──
@@ -1433,14 +1415,14 @@ async function executeIngest(action: IngestAction, access: BagAccess, opts: Acti
   const sourceStands = async (source: string): Promise<boolean> =>
     waveNames.has(source) || await holdsRecord(access, action.toBag, source) || (await opts.composite.getLive(source)) !== null;
   // One alert per (rung, render title): the rung that warns raises its own and clears the other, and a render that reads
-  // settled clears both. The row carries the warning whatever the rail does.
+  // settled clears both. The entry carries the warning whatever the rail does.
   const renderAlerts = async (title: string, rung: RenderedRung | null, warning: string | null): Promise<void> => {
     if (!opts.alert) return;
     const key = sha256HexBytesSync(new TextEncoder().encode(title)).slice(0, 32);
     for (const [kindRung, kind] of Object.entries(RENDERED_ALERT_KIND)) {
       const raise = kindRung === rung && warning !== null;
       try { await opts.alert(raise ? { kind, key, message: warning } : { kind, key, message: `${title}: settled`, clear: true }); }
-      catch { /* the row carries the warning; a rail that faults fails no wave */ }
+      catch { /* the entry carries the warning; a rail that faults fails no wave */ }
     }
   };
 
@@ -1536,14 +1518,22 @@ async function executeIngest(action: IngestAction, access: BagAccess, opts: Acti
       const parsedFields = memeticWikitextDeserializer(carrierText, { title: uri });
       const sessionForm = sessionFormRecord(uri, parsedFields.map((fields) => String(fields["title"] ?? uri)));
       if (sessionForm) { results.push(sessionForm); continue; }
+      // WHAT "SAME" MEANS AT INGEST, for a meme's family: the memetic render carries no stamp, so the gate below already reads a
+      // stamp-only difference as one render and writes nothing. A family the bag holds none of, whose every record equals the
+      // record the floor answers beneath (every field but the stamps) and whose root the floor holds no other slot of, writes
+      // nothing either: a re-pour leaves no live entry the floor already answers.
+      if (await floorAnswersFamily(uri, parsedFields.map((fields) => ({ ...fields, title: String(fields["title"] ?? uri) })), access, action.toBag, opts.composite, floorTitles)) {
+        results.push({ uri, decision: "noop", reason: "floor-equal" });
+        continue;
+      }
       // The ONE placement law (place-meme.ts): group · gate · land · tombstone, over a bag sink.
       // The gesture's Synced-tree hash rides as the base the gate merges against.
       const placed = await placeMeme(
         { uri, text: carrierText, baseHash: carrier.syncedHash, baseRecordsHash: carrier.syncedRecordsHash ?? null, hash: renderHash, ...(unattended ? { unattended } : {}) },
-        bagMemeSink(access, action.toBag, action.changeId, o),
+        bagMemeSink(access, action.toBag, action.changeId, o, { uri, floor: opts.floorCanon?.(action.toBag) ?? null }),
       );
       // An `ingest` receipt carries the placement's warnings — the quoteblock floor's account of a fence
-      // it laid, which a bag sink has no rail to raise. An `ingest` and a `noop` row each carry the hash
+      // it laid, which a bag sink has no rail to raise. An `ingest` and a `noop` entry each carry the hash
       // of the render the records hold after the decision: the records side of the base the gesture pins.
       // A HELD FAMILY TURN NEVER PARKS THE WAVE: the carrier answers `owed` (the write stays queued behind the held turn and lands
       // when it settles) and the loop moves on to the next carrier, whatever family it holds.
@@ -1635,6 +1625,7 @@ async function executeIngest(action: IngestAction, access: BagAccess, opts: Acti
         const currentMemberTitles = new Set<string>(freshRecords.map((r) => String(r["title"])));
         let anyConflict = false;
         let landedCount = 0;
+        let floorEqual = 0;
 
         for (const member of freshRecords) {
           const title = String(member["title"]);
@@ -1653,6 +1644,23 @@ async function executeIngest(action: IngestAction, access: BagAccess, opts: Acti
           const memberCurrentHash = currentRec
             ? renderHash(nativeRender(title, [currentRec.tiddler as unknown as Record<string, unknown>]))
             : (memberSynced ?? "");   // no record → unmoved from base (fresh adoption / re-land, never phantom conflict)
+          // WHAT "SAME" MEANS AT INGEST, at member grain: a member whose every field but the stamps equals the record the bag
+          // holds writes nothing (its base stays as it stood), and one the bag holds nothing of, equal to the record the floor
+          // answers beneath, writes nothing either. The ingest never mints a stamp: a landed member carries the file's own.
+          const liveRec = currentRec !== null && !currentRec.meta?.deleted ? currentRec : null;
+          if (liveRec !== null && sameButStamps(member, liveRec.tiddler as unknown as Record<string, unknown>)) {
+            memberResults.push({ title, decision: "noop", reason: memberCurrentHash === memberDiskHash ? "canonical-equivalent" : "same-but-stamps" });
+            nextMemberHashes[title] = memberSynced ?? memberCurrentHash;
+            continue;
+          }
+          if (currentRec === null) {
+            const floor = await opts.composite.getLive(title);
+            if (floor !== null && sameButStamps(member, floor.tiddler as unknown as Record<string, unknown>)) {
+              memberResults.push({ title, decision: "noop", reason: "floor-equal" });
+              floorEqual++;
+              continue;
+            }
+          }
           const decision = decideIngest<Record<string, unknown>>({
             uri:               title,
             diskText:          memberDiskText,
@@ -1698,26 +1706,33 @@ async function executeIngest(action: IngestAction, access: BagAccess, opts: Acti
         const dropped = membersOfPack(prevPaths, packInfo.packPath).filter((t) => !currentMemberTitles.has(t));
         for (const t of dropped) await tombstoneIn(access, action.toBag, t, o);
 
-        // Re-stamp BOTH sibling aside maps: membership (path) + per-member content-hash.
+        // Re-stamp BOTH sibling aside maps: membership (path) + per-member content-hash, each only where its words moved, so
+        // an equal re-pour writes no change. A pack whose every member the floor answers, over a bag holding neither map,
+        // writes neither: the floor answers it whole.
+        const floorWhole = floorEqual === freshRecords.length && provRec === null && hashRec === null;
         const nextPaths = recordPack(prevPaths, packInfo.packPath, packInfo.members);
-        await landInBag(access, action.toBag, {
-          tiddler: { title: ORIGINAL_TIDDLER_PATHS, type: "application/json", text: serializeProvenance(nextPaths) } as LarTiddlerRecord["tiddler"],
-          meta: {},
-        }, action.changeId, o);
+        const pathsText = serializeProvenance(nextPaths);
+        if (!floorWhole && (provRec === null || provRec.meta?.deleted || provRec.tiddler["text"] !== pathsText)) {
+          await landInBag(access, action.toBag, {
+            tiddler: { title: ORIGINAL_TIDDLER_PATHS, type: "application/json", text: pathsText } as LarTiddlerRecord["tiddler"],
+            meta: {},
+          }, action.changeId, o);
+        }
         const nextHashes = recordPackHashes(prevHashes, prevPaths, packInfo.packPath, nextMemberHashes);
-        await landInBag(access, action.toBag, {
-          tiddler: { title: ORIGINAL_TIDDLER_HASHES, type: "application/json", text: serializeHashes(nextHashes) } as LarTiddlerRecord["tiddler"],
-          meta: {},
-        }, action.changeId, o);
+        const hashesText = serializeHashes(nextHashes);
+        if (!floorWhole && (hashRec === null || hashRec.meta?.deleted || hashRec.tiddler["text"] !== hashesText)) {
+          await landInBag(access, action.toBag, {
+            tiddler: { title: ORIGINAL_TIDDLER_HASHES, type: "application/json", text: hashesText } as LarTiddlerRecord["tiddler"],
+            meta: {},
+          }, action.changeId, o);
+        }
 
-        // The TOP-LEVEL decision gates the whole-file synced hash (recordLandedPacks advances
-        // it only on `ingest`): a per-member conflict flips it to `conflict`, so the pack's
-        // whole-file base stays stale and the still-conflicted member re-runs next scan while
-        // landed members echo-noop at member grain (the two gates nest — outer whole-file,
-        // inner per-member).
+        // The TOP-LEVEL decision names the whole file: a per-member conflict flips it to `conflict`, so the
+        // still-conflicted member re-runs next scan while landed members echo-noop at member grain (the two gates nest:
+        // outer whole-file, inner per-member); a file whose members all held still, with none dropped, reads `noop`.
         results.push({
           uri,
-          decision: anyConflict ? "conflict" : "ingest",
+          decision: anyConflict ? "conflict" : landedCount === 0 && dropped.length === 0 ? "noop" : "ingest",
           filetype: carrier.ext || "text/plain",
           pack: packInfo.packPath,
           landed: landedCount,
@@ -1750,6 +1765,26 @@ async function executeIngest(action: IngestAction, access: BagAccess, opts: Acti
       const currentRenderHash = currentRec
         ? renderHash(nativeRender(uri, [currentRec.tiddler as unknown as Record<string, unknown>]))
         : renderHash("");
+      // WHAT "SAME" MEANS AT INGEST (operator, 2026-12-09): the hot TW5 stamps (`STAMP_FIELDS`: created, creator, modified,
+      // modifier) merge last-writer-wins and never part a draft, so the compare reads every OTHER field. A file whose
+      // non-stamp fields equal the record the bag holds writes nothing (a stamp-only difference included); one equal to the
+      // record the floor answers beneath an empty bag writes nothing either, so a re-pour (a founding over the same tree)
+      // leaves no live entry the floor already answers. A write that does land carries the file's own stamps, absent where
+      // the file holds none: the ingest never mints one.
+      if (freshRecords.length === 1 && freshRecords[0]!["title"] === uri) {
+        const fileForm = stamplessRender(nativeRender, uri, freshRecords[0]!);
+        if (currentRec !== null && stamplessRender(nativeRender, uri, currentRec.tiddler as unknown as Record<string, unknown>) === fileForm) {
+          results.push({ uri, decision: "noop", reason: currentRenderHash === renderHash(nativeRender(uri, freshRecords)) ? "canonical-equivalent" : "same-but-stamps", ...recordsSide(currentRenderHash) });
+          continue;
+        }
+        if (held === null) {
+          const floor = await opts.composite.getLive(uri);
+          if (floor !== null && stamplessRender(nativeRender, uri, floor.tiddler as unknown as Record<string, unknown>) === fileForm) {
+            results.push({ uri, decision: "noop", reason: "floor-equal" });
+            continue;
+          }
+        }
+      }
       const decision = decideIngest<Record<string, unknown>>({
         uri,
         diskText:          carrierText,
@@ -1865,7 +1900,7 @@ async function executeIngest(action: IngestAction, access: BagAccess, opts: Acti
     ...(fresher.length > 0 ? { fresherCanon: fresherSummary(fresher) } : {}),
     ...(deletionSummary ? { deletions: deletionSummary } : {}),
     ...(kapaeSummary ? { kapae: kapaeSummary } : {}),
-    // THE WAVE'S HEADS: the target bag's document after every carrier of this wave landed. Rows that stay behind
+    // THE WAVE'S HEADS: the target bag's document after every carrier of this wave landed. Entries that stay behind
     // the audit cap name no heads of their own; the gesture follows these through the view for them.
     ...(await landedHeads(access, action.toBag)),
   };
@@ -1954,7 +1989,7 @@ function stampingOverrideBases(access: BagAccess, action: IngestAction): BagAcce
   };
 }
 
-/** The page an override-bases listing answers: the outcome carries at most 32 rows of an array. */
+/** The page an override-bases listing answers: the outcome carries at most 32 entries of an array. */
 export const OVERRIDE_BASES_PAGE = 32;
 
 /**
@@ -1969,29 +2004,29 @@ export function makeOverrideBasesReactor(opts: ActionHandlerOptions): VerbReacto
     const proof = await ctx.cap("read", bag);
     if (!proof.ok) throw new VerbRefusal("cap-denied", `cap-denied: read on ${bag} required (${proof.reason ?? "no reason"})`);
     const working = await makeBagAccess(opts).read(bag).catch(() => null);
-    const rows: Array<{ title: string; base: string }> = [];
+    const entries: Array<{ title: string; base: string }> = [];
     if (working) {
       for (const title of await working.listVisible()) {
         if (isEffectRecordUri(title)) continue;
         const base = overrideBaseOf(await working.get(title));
-        if (base !== null) rows.push({ title, base });
+        if (base !== null) entries.push({ title, base });
       }
     }
-    rows.sort((a, b) => (a.title < b.title ? -1 : a.title > b.title ? 1 : 0));
+    entries.sort((a, b) => (a.title < b.title ? -1 : a.title > b.title ? 1 : 0));
     const after = typeof args["after"] === "string" ? args["after"] : null;
-    const behind = after === null ? rows : rows.filter((r) => r.title > after);
+    const behind = after === null ? entries : entries.filter((r) => r.title > after);
     const taken = behind.slice(0, OVERRIDE_BASES_PAGE);
     const next = behind.length > taken.length ? taken[taken.length - 1]!.title : null;
-    return { ok: true, bag, bases: taken, count: rows.length, next };
+    return { ok: true, bag, bases: taken, count: entries.length, next };
   };
 }
 
-/** The instrument's reading as an outcome names it: the count beside the titles (the outcome caps rows past 32). */
+/** The instrument's reading as an outcome names it: the count beside the titles (the outcome caps entries past 32). */
 function fresherSummary(fresher: readonly FresherCanon[]): Record<string, unknown> {
   return { working: fresher[0]!.working, titles: fresher.map((f) => f.title), count: fresher.length };
 }
 
-/** The page a fresher-canon listing answers: the outcome carries at most 32 rows of an array. */
+/** The page a fresher-canon listing answers: the outcome carries at most 32 entries of an array. */
 export const FRESHER_CANON_PAGE = 32;
 
 /**
@@ -2013,13 +2048,13 @@ export function makeFresherCanonReactor(opts: ActionHandlerOptions): VerbReactor
     const canon = await access.read(bag);
     // THE SECOND CLASS (`class: "base-unknown"`): copies that name no base and differ from canon, for review.
     const unknown = args["class"] === "base-unknown";
-    const rows: ReadonlyArray<{ readonly title: string }> = !working || !canon ? [] : unknown ? await listBaseUnknown(bag, workingBag, working, canon) : await listFresherCanon(bag, workingBag, working, canon);
+    const entries: ReadonlyArray<{ readonly title: string }> = !working || !canon ? [] : unknown ? await listBaseUnknown(bag, workingBag, working, canon) : await listFresherCanon(bag, workingBag, working, canon);
     const after = typeof args["after"] === "string" ? args["after"] : null;
-    const behind = after === null ? rows : rows.filter((r) => r.title > after);
+    const behind = after === null ? entries : entries.filter((r) => r.title > after);
     const taken = behind.slice(0, FRESHER_CANON_PAGE);
     const next = behind.length > taken.length ? taken[taken.length - 1]!.title : null;
-    if (unknown) return { ok: true, bag, working: workingBag, class: "base-unknown", unknown: taken.map((r) => ({ ...r })), count: rows.length, next };
-    return { ok: true, bag, working: workingBag, fresher: taken.map((r) => ({ ...r })), count: rows.length, next };
+    if (unknown) return { ok: true, bag, working: workingBag, class: "base-unknown", unknown: taken.map((r) => ({ ...r })), count: entries.length, next };
+    return { ok: true, bag, working: workingBag, fresher: taken.map((r) => ({ ...r })), count: entries.length, next };
   };
 }
 
@@ -2087,14 +2122,81 @@ async function removeIn(access: BagAccess, bag: string, title: string, o: Change
 /** Copy a record into the target bag preserving change-id (Anti-pattern #1 defense). */
 /** The bag skin of `MemeSink` — `placeMeme` over one bag's store, stamping the change origin. `bag`
  *  is user space: a read hands the record's fields back whole. */
-function bagMemeSink(access: BagAccess, bag: string, changeId: string, o: ChangeOrigin): MemeSink {
+function bagMemeSink(access: BagAccess, bag: string, changeId: string, o: ChangeOrigin, over?: { readonly uri: string; readonly floor: FloorBag | null }): MemeSink {
+  // THE OVERLAY READS THROUGH TO THE FLOOR (the-floor): a canon bag's live document holds only what someone changed, so the
+  // carrier's family members it holds none of answer from the floor beneath, whole. A member the overlay tombstoned stays gone.
+  const floor = over?.floor ?? null;
+  const ofFamily = (title: string): boolean => over !== undefined && (title === over.uri || title.startsWith(`${over.uri}#`));
+  const fromFloor = async (title: string): Promise<TiddlerFields | undefined> => {
+    if (!floor || !ofFamily(title) || !floor.has(title)) return undefined;
+    const whole = await floor.open(title);
+    return whole ? withoutFloorMarkers(whole.tiddler as Record<string, unknown>) as unknown as TiddlerFields : undefined;
+  };
   return {
-    titles:    () => listLiveTitlesInBag(access, bag),
-    read:      async (title) => ((await readFromBag(access, bag, title))?.tiddler as unknown as TiddlerFields | undefined),
+    titles: async () => {
+      const live = await listLiveTitlesInBag(access, bag);
+      if (!floor) return live;
+      const seen = new Set(live);
+      const beneath: string[] = [];
+      for (const title of floor.titles()) {
+        if (seen.has(title) || !ofFamily(title)) continue;
+        if (await readFromBag(access, bag, title) === null) beneath.push(title);
+      }
+      return [...live, ...beneath];
+    },
+    read: async (title) => {
+      const own = await readFromBag(access, bag, title);
+      return own !== null ? own.tiddler as unknown as TiddlerFields : fromFloor(title);
+    },
     land:      (fields) => landInBag(access, bag, { tiddler: fields as LarTiddlerRecord["tiddler"], meta: {} }, changeId, o),
     tombstone: (title) => tombstoneIn(access, bag, title, o),
     tombstoneFamily: (titles) => tombstoneFamilyIn(access, bag, titles, o),
   };
+}
+
+/**
+ * TWO RECORDS READ AS THE SAME where every field but the hot stamps (`STAMP_FIELDS`) compares equal, each in the form TW5's
+ * `isEqual` reads it (`compareValue`: an instant by its time, a members field by its list), never by bytes.
+ */
+function sameButStamps(a: Record<string, unknown>, b: Record<string, unknown>): boolean {
+  const fieldsOf = (r: Record<string, unknown>): string[] => Object.keys(r).filter((k) => !STAMP_FIELDS.has(k) && r[k] !== undefined).sort();
+  const fa = fieldsOf(a), fb = fieldsOf(b);
+  if (fa.length !== fb.length || fa.some((k, i) => k !== fb[i])) return false;
+  return fa.every((k) => JSON.stringify(compareValue(k, a[k], a)) === JSON.stringify(compareValue(k, b[k], b)));
+}
+
+/** A value read once, on first ask. */
+function lazyOnce<T>(read: () => Promise<T>): () => Promise<T> {
+  let held: Promise<T> | null = null;
+  return () => (held ??= read());
+}
+
+/**
+ * THE FLOOR ANSWERS A MEME'S FAMILY: the bag holds none of its records, the floor answers each with every field but the stamps
+ * equal, and the floor holds no other slot under its root that the file's family would leave. A founding's re-pour of such a
+ * meme writes nothing.
+ */
+async function floorAnswersFamily(
+  uri: string, family: ReadonlyArray<Record<string, unknown>>, access: BagAccess, bag: string,
+  composite: ActionHandlerOptions["composite"], visible: () => Promise<string[]>,
+): Promise<boolean> {
+  if (family.length === 0) return false;
+  for (const record of family) if (await readFromBag(access, bag, String(record["title"])) !== null) return false;
+  for (const record of family) {
+    const floor = await composite.getLive(String(record["title"]));
+    if (floor === null || !sameButStamps(record, floor.tiddler as unknown as Record<string, unknown>)) return false;
+  }
+  const root = rootAddressOf(uri);
+  const titles = new Set(family.map((record) => String(record["title"])));
+  for (const title of await visible()) if ((title === root || title.startsWith(`${root}#`)) && !titles.has(title)) return false;
+  return true;
+}
+
+/** A record's carrier render with the hot stamps (`STAMP_FIELDS`) left out: the form two records compare by at ingest. */
+function stamplessRender(render: (uri: string, records: readonly Record<string, unknown>[]) => string, uri: string, record: Record<string, unknown>): string {
+  const kept: Record<string, unknown> = {};
+  for (const [field, value] of Object.entries(record)) if (!STAMP_FIELDS.has(field)) kept[field] = value;
+  return render(uri, [kept]);
 }
 
 async function landInBag(
@@ -2234,7 +2336,7 @@ async function executeMove(action: MoveAction, access: BagAccess): Promise<Recor
   // caller names the root), and a `root/path` title stands as its own meme and stays.
   const read = consequence(await familyViewInBag(access, action.fromBag, action.title), { kind: "move", title: action.title, toBag: action.toBag });
   if (read.refusals.some((r) => r.code === "slot-without-root")) throw new SlotWithoutRootRefusal("MOVE", action.title, read.family);
-  const group = read.acts.filter((row) => row.act === "put").map((row) => row.title);
+  const group = read.acts.filter((entry) => entry.act === "put").map((entry) => entry.title);
   if (group.length === 0) throw new Error(`MOVE: source bag ${action.fromBag} does not hold ${action.title}`);
   // Order: land the whole group first, then tombstone the source group. If a
   // land fails, the source stays intact (no orphaned deaccession); a tombstone
@@ -2329,7 +2431,7 @@ async function executeClear(action: ClearAction, access: BagAccess): Promise<Rec
 async function executeDrop(action: DropAction, access: BagAccess): Promise<Record<string, unknown>> {
   // DROP tombstones contents (same as CLEAR) and the `bag-retired` marker (written by the
   // reactor under the fixed RETIRED_EVENT_ID) retires the bag: write verbs refuse it by name, and
-  // CREATE reads it as absent and re-points the registry row to a fresh doc. The registry row
+  // CREATE reads it as absent and re-points the registry entry to a fresh doc. The registry entry
   // STAYS: it is the name's only pointer to the retired doc, whose ledger "never leaves" (the
   // deaccession record persists with the bag), and it is what lets a write be refused BY NAME
   // rather than as a generic unreachable bag. Recipes are wiki-owned, and one bag can sit in many

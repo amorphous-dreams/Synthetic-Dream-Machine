@@ -83,21 +83,21 @@ export function siblingPlaneMounts(): SiblingPlaneMounts {
       if (!read.ok) return read;
       const ids = personaSiblingBagIds(personaBagIdFor(group));
       if (!ids) return { ok: false, refusal: "sibling-mount-shape", detail: "the group derives no plane names" };
-      const rows = [{ bagId: personaBagIdFor(group), documentId: documentIdOf(read.planes.persona) }, { bagId: ids.intents, documentId: documentIdOf(read.planes.intents) }];
-      mounts.set(group, rows);
-      return { ok: true, bags: rows.map((r) => r.bagId) };
+      const entries = [{ bagId: personaBagIdFor(group), documentId: documentIdOf(read.planes.persona) }, { bagId: ids.intents, documentId: documentIdOf(read.planes.intents) }];
+      mounts.set(group, entries);
+      return { ok: true, bags: entries.map((r) => r.bagId) };
     },
     bagOf(documentId, lit) {
-      for (const [group, rows] of mounts) {
-        const row = rows.find((r) => r.documentId === documentId);
-        if (row) return { bagId: row.bagId, face: lit.find((f) => f.group === group)?.face ?? null };
+      for (const [group, entries] of mounts) {
+        const entry = entries.find((r) => r.documentId === documentId);
+        if (entry) return { bagId: entry.bagId, face: lit.find((f) => f.group === group)?.face ?? null };
       }
       return null;
     },
     drop(group) {
-      const rows = mounts.get(group) ?? [];
+      const entries = mounts.get(group) ?? [];
       mounts.delete(group);
-      return rows.map((r) => r.documentId);
+      return entries.map((r) => r.documentId);
     },
     groups: () => [...mounts.keys()].sort(),
   };

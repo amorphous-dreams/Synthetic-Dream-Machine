@@ -4,7 +4,7 @@
  * The fault these tests fence: pinning the actor alone leaves automerge's wall-clock TIME in the saved bytes, so
  * two islands materializing one deterministic doc a second apart write two different seq-1 changes under one
  * actor — the single shape automerge refuses, and the shape that surfaced as a live cross-machine sync failure
- * (`duplicate seq 1 found for actor 000…000`). A clock that reads the same twice in a row hides the fault, so
+ * (`duplicate seq 1 found for actor 000…000`). A clock that reads the same twice in an entry hides the fault, so
  * these tests move the clock rather than trusting it to differ.
  */
 import { describe, test, expect, vi, afterEach } from "vitest";

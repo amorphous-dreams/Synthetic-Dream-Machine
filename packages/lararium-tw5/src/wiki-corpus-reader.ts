@@ -30,8 +30,8 @@ export interface WikiCorpusReader {
   foldPaced?: (docs: readonly WikiSenseDoc[]) => Promise<CorpusFold>;
 }
 
-/** How long one slice of a paced fold holds the loop before it gives it back (ms). */
-export const FOLD_SLICE_MS = 12;
+/** How many titles one slice of a paced fold touches before it gives the loop back: a count, so no clock shapes the fold. */
+export const FOLD_SLICE_TITLES = 16;
 
 /**
  * Give the host's loop back once: every task already queued (a person's act riding a worker message) runs before
@@ -65,20 +65,20 @@ export function senseDocOfEntry(e: CompositeEntry): WikiSenseDoc {
  *  re-derives ONE stalk, not the whole corpus — the composite face's warm-refold cure (the VM face
  *  already rides TW5's getCacheForTiddler for the same law). A record's `changeId` names a title's
  *  lineage and survives an edit, so it never keys derived text. */
-export function compositeCorpusReader(store: CompositeStore, opts: { readonly sliceMs?: number } = {}): WikiCorpusReader {
+export function compositeCorpusReader(store: CompositeStore, opts: { readonly sliceTitles?: number } = {}): WikiCorpusReader {
   const memo = new Map<string, { body: string; stalk: DocStalk }>();
   const index = new IncrementalCorpusFold();
-  const sliceMs = opts.sliceMs ?? FOLD_SLICE_MS;
+  const sliceTitles = opts.sliceTitles ?? FOLD_SLICE_TITLES;
   /** The paced folds queue on the one index: each starts when the one before it ends. */
   let flight: Promise<unknown> = Promise.resolve();
   const paced = async (docs: readonly WikiSenseDoc[]): Promise<CorpusFold> => {
     const run = index.steps(docs, reader.stalkOf!);
-    let sliceStart = performance.now();
+    let touched = 0;
     for (;;) {
       const step = run.next();
       if (step.done) return step.value;
-      // PACING: the slice bound gives the loop back; it never decides what the fold reads.
-      if (performance.now() - sliceStart >= sliceMs) { await yieldToHost(); sliceStart = performance.now(); }
+      // The slice bound gives the loop back after a fixed count of titles; it never decides what the fold reads.
+      if (++touched >= sliceTitles) { await yieldToHost(); touched = 0; }
     }
   };
   const reader: WikiCorpusReader = {

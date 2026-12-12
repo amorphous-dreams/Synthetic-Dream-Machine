@@ -70,7 +70,6 @@ const noMembers: NexusMembership = { holdsCarriagePeer: () => false };
 const seed = (n: number): Uint8Array => new Uint8Array(32).fill(n);
 const keyOf = async (s: Uint8Array): Promise<string> => hex(await ed.getPublicKeyAsync(s));
 const signOf = (s: Uint8Array) => (bytes: Uint8Array): Promise<string> => ed.signAsync(bytes, s).then(hex);
-const idOf = (key: string): string => key.toLowerCase();
 const charter = namedCharter(REALM);
 
 interface Actor {
@@ -240,8 +239,8 @@ describe("the realm steward door", () => {
     const bare = await runRealmBag({ plane, args: { bag: `${BAG}/pending`, stewards: [a.second] }, registryDocs: () => [registryDoc()], vault: a.vault });
     expect(bare.counts).toBe(false);
     const listed = await runRealmBags({ plane });
-    expect(listed.bags.map((row) => row.bag)).toContain(counted.bag);
-    expect(listed.bags.map((row) => row.bag)).not.toContain(bare.bag);
+    expect(listed.bags.map((tiddler) => tiddler.bag)).toContain(counted.bag);
+    expect(listed.bags.map((tiddler) => tiddler.bag)).not.toContain(bare.bag);
     plane.dispose();
   });
 

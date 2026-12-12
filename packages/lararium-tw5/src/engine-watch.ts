@@ -51,7 +51,7 @@ const label = (version: string): string => (version ? ` (labelled ${version})` :
  * island carries no lararium slot (e.g. bare test recipes).
  */
 export function startEngineWatch(ctx: IslandContext): (() => void) | undefined {
-  const handle = ctx.handles.get(BAG_IDS.oracle) as DocHandle<LarDoc> | undefined;
+  const handle = ctx.handles.get(BAG_IDS.floor) as DocHandle<LarDoc> | undefined;
   if (!handle) return undefined;
 
   let lastAlertedSha: string | null = null;
@@ -96,7 +96,7 @@ export function startEngineWatch(ctx: IslandContext): (() => void) | undefined {
       if (lastAlertedSha === alerting) lastAlertedSha = prevAlerted;
       console.warn(
         `[engine-watch] FAILED to write the engine-waiting alert for ${short(entry.sha256)}${label(incoming)} ` +
-        `(sha ${entry.sha256}); rolled back — will retry on the next oracle-doc change: ${String(err)}`,
+        `(sha ${entry.sha256}); rolled back — will retry on the next floor-doc change: ${String(err)}`,
       );
     });
   };

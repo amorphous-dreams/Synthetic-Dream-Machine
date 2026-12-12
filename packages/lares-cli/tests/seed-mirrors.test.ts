@@ -7,7 +7,7 @@
  * nothing, disk moved lands, both moved stands off), the composite's override-base fork, and each face's kahua stage.
  *
  *   M1  the full round trip: a working copy over a canon title, a working-only title, a kāpae shadow, a face-canon memory,
- *       a house-bag row and a kahua item; export -> reset -> found -> lay -> import puts every record in the same layer
+ *       a house-bag entry and a kahua item; export -> reset -> found -> lay -> import puts every record in the same layer
  *       with the same bytes, the copy keeps its base and still shadows, kahua stands pending until confirmed and then
  *       lifts signed by the new face, the face root stands where it stood; a second lay and a second import land nothing
  *   M2  the same with NO export: reset -> found -> lay recovers the daemon memory by pet-name, from disk alone
@@ -15,21 +15,21 @@
  *   M4  a kahua mirror file: the preview lists it; no confirm -> pending; a wrong count refuses; yes=true alone lifts nothing;
  *       a file that differs from the standing head reads `differs` and supersedes it on the confirmed count
  *   M5  ashes never read back into a layer and never travel in a bundle
- *   M6  an import's bag row and the seeded canon for one title meet at the gate: divergence stands off, never overwrites
- *   M7  the override base travels: the export's working row carries it, and an import that lands the copy restores it
+ *   M6  an import's bag entry and the seeded canon for one title meet at the gate: divergence stands off, never overwrites
+ *   M7  the override base travels: the export's working entry carries it, and an import that lands the copy restores it
  *   M8b the live lay restores a carrier's family whole: a lay-only recovery's wave hands each fragment's base from the
  *       face's sidecar beside the root's
- *   M7b a carrier's family travels whole: the working row carries each fragment record's base beside the root's, and the
+ *   M7b a carrier's family travels whole: the working entry carries each fragment record's base beside the root's, and the
  *       import hands them to the wave
  *   M8  a base forked before the reset survives a SEED-ONLY recovery (the face's bases sidecar), and canon still reads
  *       fresher than the copy
- *   M9  two faces: each face's working rows carry that face's own bases, never the face the daemon wears
+ *   M9  two faces: each face's working entries carry that face's own bases, never the face the daemon wears
  *   M10 a face root holding a file the bundle never carried: the import lands the bundle, the lay lays the rest in place
  *   M11 a fresh face that reads no relation and no stage (no refusal) never halts the lay
  *   M13 THE LIT SET: three faces open, h1 worn: one lay lands each face's working memory in its own document alone (the worn
  *       face's through the ordinary wave, the others through waves naming them); a second lay lands nothing
  *   M13b h0 and h1 open, h2 shut: one lay lands h0 and h1 and names h2 ("stays shut"); unlocking h2 and laying lands h2 alone
- *   M14 the import's lit set: a bundle of three faces onto three open faces lands each face's rows in its own document
+ *   M14 the import's lit set: a bundle of three faces onto three open faces lands each face's entries in its own document
  *   M15 one refused root never halts the rest: an unmatched root records its line while the face's own lands
  *   M16 a face whose pet-name would not read blocks only the roots no other face claims; a SHUT face waits for its own
  *   M17 a kahua refusal names its face
@@ -51,7 +51,6 @@ import { type ShareEntry } from "@lararium/mesh/share-config";
 import { seedMirrors, liveLay, mirrorFiles, mirrorLines, mirrorsLeftWork, readKahuaPending, readKahuaFile, kahuaPendingPath, siteWaveFile, type MirrorDoors, type MirrorLaid, type MirrorWave } from "../src/seed-mirrors.js";
 import { houseExport, houseImport, foldWaveRefusal, type BundleDoors, type BundleVesselFace } from "../src/commands/house-bundle.js";
 import { writeFaceLabels, writeFaceBases, readFaceLabel, labelFaceAtNaming } from "../src/face-labels.js";
-import { moveFaceToAshes } from "../src/ashes.js";
 import { fileToUriForSource } from "../src/ingest-core.js";
 import { runMirrorLeg } from "../src/commands/lay.js";
 import type { BundleKahuaHead } from "../src/bundle-manifest.js";
@@ -88,7 +87,7 @@ class FakeHouse {
   laid: string[] = [];
   held = new Set<string>();
   mints: string[] = [];
-  /** The slugs minted through the WIKI door (`init-wiki`: canon, draft and recipe row), a subset of `mints`. */
+  /** The slugs minted through the WIKI door (`init-wiki`: canon, draft and recipe entry), a subset of `mints`. */
   wikiMints: string[] = [];
   /** The relation the composition wears: the daemon working layer holds THAT face's document alone (`wear` switches it). */
   constructor(faces: Array<Partial<BundleVesselFace> & { handleIndex: number }>, readonly grant: string, public worn: string) {
@@ -107,15 +106,15 @@ class FakeHouse {
   bench(slug: string): Map<string, Rec> { return this.layers.get(`lar:///ha.ka.ba/wikis/${slug}/working`) ?? new Map(); }
   /** The writer seats each wiki's working layer holds, by relation; a slug with no entry stands unbound (no face stood it yet). */
   seats = new Map<string, Set<string>>();
-  /** The share rows the vessel-private file holds, and how many times the lay landed them. */
-  shareRows: ShareEntry[] = [];
+  /** The share entries the vessel-private file holds, and how many times the lay landed them. */
+  shareEntries: ShareEntry[] = [];
   shareLandings = 0;
   /** The `wikis` dir beside the canon source, and the slugs that stand sourced there (none: no canon source stands). */
   canonWikis: string | null = null;
   sourcedSlugs = new Set<string>();
   /** One face's own working document, whichever face stands worn. */
   workingOf(relation: string): Map<string, Rec> { return this.layers.get(`${WORKING}@${relation}`) ?? new Map(); }
-  /** `lares vault unlock face=N`: the composition wears another face. */
+  /** `lares pulama light N`: the composition wears another face. */
   wear(relation: string): void { this.worn = relation; }
   live(bag: string, title: string): Rec | undefined { const r = this.layer(bag).get(title); return r && !r.deleted ? r : undefined; }
   canonUnder(bag: string): string | null {
@@ -199,11 +198,11 @@ class FakeHouse {
       // THE SEAT: a bound slug answers the worn face `working` where it holds a writer's seat, else `personal`; an unbound one
       // answers `personal` and `bound: false` (the first stand founds it), as the island's `working-layer-seat` does.
       benchSeat: async (slug) => { const seated = this.seats.get(slug); return { bound: seated !== undefined, writeSlot: seated?.has(this.worn) ? "working" : "personal" }; },
-      shareRows: () => this.shareRows,
+      shareEntries: () => this.shareEntries,
       // The vessel's own account (`share-apply`): a wiki's first landing on this founding seats its member, and a replay seats none.
       landShares: async () => {
         this.shareLandings++;
-        return { granted: 0, moved: 0, carried: 0, pending: 0, workingLayers: this.shareRows.filter((r) => r.kind === "wiki").map((r) => {
+        return { granted: 0, moved: 0, carried: 0, pending: 0, workingLayers: this.shareEntries.filter((r) => r.kind === "wiki").map((r) => {
           const fresh = !this.sharesSeated.has(r.slug) && this.held.has(r.slug);
           if (fresh) this.sharesSeated.add(r.slug);
           return { slug: r.slug, members: 1, founded: false, seated: fresh ? 1 : 0, removed: [] };
@@ -245,7 +244,7 @@ class FakeHouse {
       },
       canonWikis: () => this.canonWikis, sourced: (slug) => this.sourcedSlugs.has(slug),
       benchSeat: async (slug) => { const seated = this.seats.get(slug); return { bound: seated !== undefined, writeSlot: seated?.has(this.worn) ? "working" : "personal" }; },
-      shareRows: { read: () => this.shareRows, write: (rows) => { this.shareRows = [...rows]; } },
+      shareEntries: { read: () => this.shareEntries, write: (entries) => { this.shareEntries = [...entries]; } },
       landShares: async () => { this.shareLandings++; return { granted: 0, carried: 0, pending: 0, workingLayers: [] }; },
       overrideBases: async (bag) => Object.fromEntries([...this.layer(bag)].filter(([, r]) => r.base !== undefined && !r.deleted).map(([t, r]) => [t, r.base!])),
       kahuaLift: this.kahuaLift,
@@ -257,13 +256,13 @@ let house: Scratch;
 let root: string, out: string;
 const put = (rel: string, text: string): void => { const p = join(root, ...rel.split("/")); mkdirSync(dirname(p), { recursive: true }); writeFileSync(p, text); };
 const tid = (title: string, text: string, extra = ""): string => `title: ${title}\n${extra}type: text/vnd.tiddlywiki\n\n${text}\n`;
-const P = (rel: string): string => join(root, "projections", ...rel.split("/"));
+const P = (rel: string): string => join(root, ...rel.split("/"));
 
 const POND_CANON = tid(POND, "the pond as canon said it");
 const POND_WORKING = tid(POND, "the pond as a hand wrote it");
 
 /** The face root a pet name makes, under the projections root. */
-const FR = (pet: string, rel = ""): string => `projections/faces/${pet}${rel === "" ? "" : `/${rel}`}`;
+const FR = (pet: string, rel = ""): string => `faces/${pet}${rel === "" ? "" : `/${rel}`}`;
 
 /** The old founding's disk: face "hearth-one"'s root (F1 wore it), a house bag, a kahua item. */
 function oldDisk(): void {
@@ -273,7 +272,7 @@ function oldDisk(): void {
   put(FR("hearth-one", "wikis/daemon/ha.ka.ba/kahua/memory/heron.tid"), tid(HERON, "remember the heron"));
   put(FR("hearth-one", "wikis/daemon/ha.ka.ba/notes/gone.kapae"), kapaeShadowBody(GONE));
   put(FR("hearth-one", "recovery/garden/draft-one.tid"), tid("draft one", "half a thought"));
-  put("projections/realms/garden/bags/garden/ha.ka.ba/garden/rose.tid", tid(ROSE, "a rose"));
+  put("realms/garden/bags/garden/ha.ka.ba/garden/rose.tid", tid(ROSE, "a rose"));
   // A stage carrier's body rides as it stands: the projector adds no newline after it, and the lay's lift reads it byte for byte.
   put(FR("hearth-one", "bags/kahua/ha.ka.ba/kahua/memory/heron.tid"), tid(HERON, "remember the heron", `kahua-taint: []\nkahua-sources: [{"title":"${POND}","revision":"r1"}]\n`).replace(/\n$/, ""));
 }
@@ -286,14 +285,14 @@ async function oldVessel(): Promise<FakeHouse> {
   v.held.add("garden");
   v.stage.set(0, [{ title: HERON, cid: sha("old-heron"), text: "remember the heron", fields: {}, taint: [], sources: [{ title: POND, revision: "r1" }] }]);
   await seedMirrors({ apply: true, doors: v.mirrorDoors() });
-  writeFaceLabels(v.facesNow(), join(root, "projections"));     // what the vessel writes at each stand (and `liveFaces` at each read)
+  writeFaceLabels(v.facesNow(), root);     // what the vessel writes at each stand (and `liveFaces` at each read)
   keepBases(v, F1);                                            // what the vessel's bases keeper writes off the face's working slots
   return v;
 }
 
 /** The vessel's bases keeper, as a test runs it: the face's working copies' bases into its sidecar. */
 function keepBases(v: FakeHouse, relation: string): void {
-  writeFaceBases(relation, Object.fromEntries([...v.layer(WORKING)].filter(([, r]) => r.base !== undefined && !r.deleted).map(([t, r]) => [t, r.base!])), join(root, "projections"));
+  writeFaceBases(relation, Object.fromEntries([...v.layer(WORKING)].filter(([, r]) => r.base !== undefined && !r.deleted).map(([t, r]) => [t, r.base!])), root);
 }
 
 /** reset -> found: the hearth cleared, persona zero founded fresh under the same pet-name with a new relation and grant. */
@@ -321,7 +320,7 @@ describe("the lay lays every mirror back into its one layer", () => {
     const oldBase = old.layer(WORKING).get(POND)!.base;
     expect(oldBase).toBe(carrierOf(POND_CANON));
     const { manifest } = await houseExport(out, { acceptOmissions: false, doors: old.bundleDoors() });
-    expect(manifest.rows.find((r) => r.layer === "working" && r.title === POND)?.overrideBase).toBe(oldBase);
+    expect(manifest.entries.find((r) => r.layer === "working" && r.title === POND)?.overrideBase).toBe(oldBase);
 
     const after = refound();
     const first = await seedMirrors({ apply: true, doors: after.mirrorDoors() });
@@ -452,7 +451,7 @@ describe("the lay lays every mirror back into its one layer", () => {
     await oldVessel();
     const after = refound();
     await seedMirrors({ apply: true, doors: after.mirrorDoors(), liftKahua: 1 });
-    put("projections/ashes/burned-one/wikis/daemon/ha.ka.ba/notes/late.tid", tid("lar:///ha.ka.ba/notes/late", "written into ashes"));
+    put("ashes/burned-one/wikis/daemon/ha.ka.ba/notes/late.tid", tid("lar:///ha.ka.ba/notes/late", "written into ashes"));
     after.laid = [];
     await seedMirrors({ apply: true, doors: after.mirrorDoors() });
     expect(after.laid.some((s) => s.includes(`${join("projections", "ashes")}`))).toBe(false);
@@ -465,7 +464,7 @@ describe("the lay lays every mirror back into its one layer", () => {
     expect(existsSync(P("faces/hearth-one/wikis/daemon/ha.ka.ba/notes/late.tid"))).toBe(false);
   });
 
-  test("M6 — an import's bag row meets the seeded canon at the gate: divergence stands off and never overwrites", async () => {
+  test("M6 — an import's bag entry meets the seeded canon at the gate: divergence stands off and never overwrites", async () => {
     const old = await oldVessel();
     await houseExport(out, { acceptOmissions: false, doors: old.bundleDoors() });
     const after = refound();
@@ -476,8 +475,8 @@ describe("the lay lays every mirror back into its one layer", () => {
     const r = await houseImport(out, { apply: true, doors: after.bundleDoors() });
     expect(r.tallies.bag.stoodOff.join("\n")).toContain(ROSE);
     expect(after.live(GARDEN, ROSE)?.text).toBe(tid(ROSE, "the checkout's rose"));
-    // And the other way: a lay over the bundle's landed row stands off on a disk file that moved too.
-    put("projections/realms/garden/bags/garden/ha.ka.ba/garden/rose.tid", tid(ROSE, "a third rose"));
+    // And the other way: a lay over the bundle's landed entry stands off on a disk file that moved too.
+    put("realms/garden/bags/garden/ha.ka.ba/garden/rose.tid", tid(ROSE, "a third rose"));
     const seeded = await seedMirrors({ apply: true, doors: after.mirrorDoors() });
     expect(seeded.layers.find((t) => t.toBag === GARDEN)?.stoodOff.join("\n")).toContain(ROSE);
     expect(after.live(GARDEN, ROSE)?.text).toBe(tid(ROSE, "the checkout's rose"));
@@ -524,28 +523,28 @@ describe("the lay lays every mirror back into its one layer", () => {
     expect(asked.find((c) => c.uri === HERON)?.familyBases).toBeUndefined();
   });
 
-  test("M9 — two faces: each face's working rows carry its own bases, never the face the daemon wears", async () => {
+  test("M9 — two faces: each face's working entries carry its own bases, never the face the daemon wears", async () => {
     const two = new FakeHouse([{ handleIndex: 0, petname: "hearth-one", relation: F1 }, { handleIndex: 1, petname: "two", relation: F3 }], "grant", F1);
     two.held.add("garden");
     put(FR("two", "wikis/daemon/ha.ka.ba/notes/pond.tid"), tid(POND, "face two's pond"));
     const B1 = `sha256:${"1".repeat(64)}`, B3 = `sha256:${"3".repeat(64)}`;
-    writeFaceBases(F1, { [POND]: B1 }, join(root, "projections"));
-    writeFaceBases(F3, { [POND]: B3 }, join(root, "projections"));
+    writeFaceBases(F1, { [POND]: B1 }, root);
+    writeFaceBases(F3, { [POND]: B3 }, root);
     const { manifest } = await houseExport(out, { acceptOmissions: false, doors: { ...two.bundleDoors(), overrideBases: async () => ({ [POND]: `sha256:${"9".repeat(64)}` }) } });
-    const rowOf = (pet: string) => manifest.rows.find((r) => r.layer === "working" && r.face === pet && r.title === POND);
-    expect(rowOf("hearth-one")?.overrideBase).toBe(B1);
-    expect(rowOf("two")?.overrideBase).toBe(B3);
+    const entryOf = (pet: string) => manifest.entries.find((r) => r.layer === "working" && r.face === pet && r.title === POND);
+    expect(entryOf("hearth-one")?.overrideBase).toBe(B1);
+    expect(entryOf("two")?.overrideBase).toBe(B3);
   });
 
-  test("M7b — a carrier's family travels whole: the working row carries each fragment's base, and the import hands them to the wave", async () => {
+  test("M7b — a carrier's family travels whole: the working entry carries each fragment's base, and the import hands them to the wave", async () => {
     const old = await oldVessel();
     const B0 = `sha256:${"a".repeat(64)}`, BP = `sha256:${"b".repeat(64)}`, BX = `sha256:${"c".repeat(64)}`;
     // The face's bases sidecar names the root, one fragment of its family, and another carrier's fragment.
-    writeFaceBases(F1, { [POND]: B0, [`${POND}#/part`]: BP, [`${HERON}#/part`]: BX }, join(root, "projections"));
+    writeFaceBases(F1, { [POND]: B0, [`${POND}#/part`]: BP, [`${HERON}#/part`]: BX }, root);
     const { manifest } = await houseExport(out, { acceptOmissions: false, doors: old.bundleDoors() });
-    const row = manifest.rows.find((r) => r.layer === "working" && r.title === POND);
-    expect(row?.overrideBase).toBe(B0);
-    expect(row?.familyBases).toEqual({ [`${POND}#/part`]: BP });
+    const entry = manifest.entries.find((r) => r.layer === "working" && r.title === POND);
+    expect(entry?.overrideBase).toBe(B0);
+    expect(entry?.familyBases).toEqual({ [`${POND}#/part`]: BP });
     clearFace();
     const after = refound();
     after.held.add("garden");
@@ -578,8 +577,8 @@ describe("the lay lays every mirror back into its one layer", () => {
     clearFace();
     const pets = ["joshua-fontany", "joshua-fontany-engineer", "joshua-fontany-referee"];
     [N0, N1, N2].forEach((n, i) => put(FR(pets[i]!, `wikis/daemon/ha.ka.ba/notes/${n.slice(n.lastIndexOf("/") + 1)}.tid`), tid(n, `face h${i}'s own memory`)));
-    writeFaceLabels([G0, G1, G2].map((relation, handleIndex) => ({ relation, petname: pets[handleIndex]!, handleIndex })), join(root, "projections"));
-    // Re-founded: the same three pet-names on fresh relations; `vault unlock --all --face 1` opened all three, h1 worn.
+    writeFaceLabels([G0, G1, G2].map((relation, handleIndex) => ({ relation, petname: pets[handleIndex]!, handleIndex })), root);
+    // Re-founded: the same three pet-names on fresh relations; the pūlama lit all three, h1 worn (`lares wear 1`).
     const [R0, R1, R2] = ["bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb0", "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb1", "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb2"];
     const v = new FakeHouse([R0, R1, R2].map((relation, handleIndex) => ({ handleIndex, petname: pets[handleIndex]!, relation })), "grant", R1);
     v.held.add("garden");
@@ -609,7 +608,7 @@ describe("the lay lays every mirror back into its one layer", () => {
     clearFace();
     const pets = ["joshua-fontany", "joshua-fontany-engineer", "joshua-fontany-referee"];
     [N0, N1, N2].forEach((n, i) => put(FR(pets[i]!, `wikis/daemon/ha.ka.ba/notes/${n.slice(n.lastIndexOf("/") + 1)}.tid`), tid(n, `face h${i}'s memory`)));
-    writeFaceLabels([G0, G1, G2].map((relation, handleIndex) => ({ relation, petname: pets[handleIndex]!, handleIndex })), join(root, "projections"));
+    writeFaceLabels([G0, G1, G2].map((relation, handleIndex) => ({ relation, petname: pets[handleIndex]!, handleIndex })), root);
     const [R0, R1, R2] = ["eeeeeeee-eeee-4eee-8eee-eeeeeeeeeee0", "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeee1", "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeee2"];
     const v = new FakeHouse([
       { handleIndex: 0, petname: pets[0]!, relation: R0 },
@@ -622,10 +621,10 @@ describe("the lay lays every mirror back into its one layer", () => {
     expect(v.workingOf(R1).get(N1)?.text).toBe(tid(N1, "face h1's memory"));
     expect(v.waveFaces.some((w) => w.face === 2)).toBe(false);
     expect(first.waiting.map((w) => [w.handleIndex, w.petname, w.folders])).toEqual([[2, pets[2], [P(`faces/${pets[2]}`)]]]);
-    expect(mirrorLines(first).out.join("\n")).toContain(`${pets[2]} stays shut: \`lares vault unlock face=2\`, then lay again`);
+    expect(mirrorLines(first).out.join("\n")).toContain(`${pets[2]} stays shut: \`lares pulama light 2\`, then lay again`);
     expect(existsSync(P(`faces/${pets[2]}`))).toBe(true);
 
-    // `lares vault unlock face=2`, then lay: h2's memory lands in h2's own document alone; h0 and h1 read quiet.
+    // `lares pulama light 2`, then lay: h2's memory lands in h2's own document alone; h0 and h1 read quiet.
     (v.faces as Array<BundleVesselFace>)[2] = { ...v.faces[2]!, relation: R2, kahua: [] };
     v.waveFaces = [];
     const second = await seedMirrors({ apply: true, doors: v.mirrorDoors() });
@@ -641,7 +640,7 @@ describe("the lay lays every mirror back into its one layer", () => {
     const pets = ["joshua-fontany", "joshua-fontany-engineer"];
     put(FR(pets[0]!, "wikis/daemon/ha.ka.ba/notes/zero.tid"), tid("lar:///ha.ka.ba/notes/zero", "h0's"));
     put(FR(pets[1]!, "wikis/daemon/ha.ka.ba/notes/one.tid"), tid("lar:///ha.ka.ba/notes/one", "h1's"));
-    writeFaceLabels([G0, G1].map((relation, handleIndex) => ({ relation, petname: pets[handleIndex]!, handleIndex })), join(root, "projections"));
+    writeFaceLabels([G0, G1].map((relation, handleIndex) => ({ relation, petname: pets[handleIndex]!, handleIndex })), root);
     const [R0, R1] = ["abababab-abab-4bab-8bab-ababababab00", "abababab-abab-4bab-8bab-ababababab01"];
     const v = new FakeHouse([{ handleIndex: 0, petname: pets[0]!, relation: R0 }, { handleIndex: 1, petname: pets[1]!, relation: R1 }], "grant", R1);
     v.unresolved.add(0);
@@ -654,7 +653,7 @@ describe("the lay lays every mirror back into its one layer", () => {
     expect(existsSync(P(`faces/${pets[0]}`))).toBe(true);
   });
 
-  test("M14 — the import's lit set: a three-face bundle onto three open faces, h1 worn, lands each face's rows in its own document", async () => {
+  test("M14 — the import's lit set: a three-face bundle onto three open faces, h1 worn, lands each face's entries in its own document", async () => {
     const pets = ["one", "two", "three"];
     const old = new FakeHouse([F1, F2, F3].map((relation, handleIndex) => ({ handleIndex, petname: pets[handleIndex]!, relation })), "old", F1);
     old.held.add("garden");
@@ -668,7 +667,7 @@ describe("the lay lays every mirror back into its one layer", () => {
     const after = new FakeHouse([R0, R1, R2].map((relation, handleIndex) => ({ handleIndex, petname: pets[handleIndex]!, relation })), "new", R1);
     after.held.add("garden");
     const r = await houseImport(out, { apply: true, doors: after.bundleDoors() });
-    // Every face open: each bundle face's rows land in its own face's document, the worn one's and the two named alike.
+    // Every face open: each bundle face's entries land in its own face's document, the worn one's and the two named alike.
     expect(r.waiting).toEqual([]);
     expect(after.live(WORKING, "lar:///ha.ka.ba/notes/two")?.text).toBe(tid("lar:///ha.ka.ba/notes/two", "face two's"));
     expect(after.workingOf(R2).get("lar:///ha.ka.ba/notes/three")?.text).toBe(tid("lar:///ha.ka.ba/notes/three", "face three's"));
@@ -703,7 +702,7 @@ describe("the lay lays every mirror back into its one layer", () => {
     const s2 = await seedMirrors({ apply: true, doors: shut.mirrorDoors() });
     expect(s2.refusals).toEqual([]);
     expect(s2.waiting.map((w) => [w.handleIndex, w.petname, w.folders])).toEqual([[2, "referee", [P("faces/referee")]]]);
-    expect(mirrorLines(s2).out.join("\n")).toContain("referee stays shut: `lares vault unlock face=2`, then lay again");
+    expect(mirrorLines(s2).out.join("\n")).toContain("referee stays shut: `lares pulama light 2`, then lay again");
     expect(existsSync(P("faces/referee/wikis/daemon/ha.ka.ba/notes/shut.tid"))).toBe(true);
   });
 
@@ -723,7 +722,7 @@ describe("the lay lays every mirror back into its one layer", () => {
     const RFC = "lar:///ha.ka.ba/lares/ref/RFC-4151";
     clearFace(true);
     const pets = ["steward", "engineer", "referee"];
-    put("projections/realms/notes/wikis/notes/ha.ka.ba/lares/ref/RFC-4151.tid", tid(RFC, "the one working copy the seated faces share"));
+    put("realms/notes/wikis/notes/ha.ka.ba/lares/ref/RFC-4151.tid", tid(RFC, "the one working copy the seated faces share"));
     const v = new FakeHouse([R0, R1, R2].map((relation, handleIndex) => ({ handleIndex, petname: pets[handleIndex]!, relation })), "grant", R2);
     v.held.add("notes");
     // The steward owns the working layer and the engineer holds a writer's seat; the referee reads.
@@ -748,7 +747,7 @@ describe("the lay lays every mirror back into its one layer", () => {
     // Settled against its base, the folder draws no line under the referee; a hand's edit there waits for a writer again.
     v.wear(R2);
     expect((await seedMirrors({ apply: true, doors: v.mirrorDoors() })).benchWaiting).toEqual([]);
-    put("projections/realms/notes/wikis/notes/ha.ka.ba/lares/ref/RFC-4151.tid", tid(RFC, "the copy, edited by hand"));
+    put("realms/notes/wikis/notes/ha.ka.ba/lares/ref/RFC-4151.tid", tid(RFC, "the copy, edited by hand"));
     expect((await seedMirrors({ apply: true, doors: v.mirrorDoors() })).benchWaiting.map((w) => w.why)).toEqual(["writer"]);
     expect(v.bench("notes").get(RFC)?.text).toBe(tid(RFC, "the one working copy the seated faces share"));
     expect(existsSync(P(`realms/notes/wikis/notes-${R1}`)), "no folder names a face").toBe(false);
@@ -760,7 +759,7 @@ describe("the lay lays every mirror back into its one layer", () => {
     const RFC = "lar:///ha.ka.ba/lares/ref/RFC-4151";
     clearFace(true);
     const pets = ["steward", "engineer", "referee"];
-    put("projections/realms/cold-shelf/wikis/cold-shelf/ha.ka.ba/lares/ref/RFC-4151.tid", tid(RFC, "the steward's page in a wiki no share names for the referee"));
+    put("realms/cold-shelf/wikis/cold-shelf/ha.ka.ba/lares/ref/RFC-4151.tid", tid(RFC, "the steward's page in a wiki no share names for the referee"));
     // THE REFEREE WORN: the steward stood cold-shelf (its realm binds the slug); the referee's catalog names no such wiki.
     const v = new FakeHouse([R0, R1, R2].map((relation, handleIndex) => ({ handleIndex, petname: pets[handleIndex]!, relation })), "grant", R2);
     v.seats.set("cold-shelf", new Set([R0]));
@@ -771,7 +770,7 @@ describe("the lay lays every mirror back into its one layer", () => {
     expect(v.bench("cold-shelf").size + v.personalOf(R2, "cold-shelf").size).toBe(0);
     // CONTROL: an unbound house wiki (no face stood it on this founding) still mints at the worn face's lay, which stands it.
     rmSync(P("realms/cold-shelf/wikis/cold-shelf"), { recursive: true });
-    put("projections/realms/lending-shelf/wikis/lending-shelf/ha.ka.ba/lares/ref/RFC-4151.tid", tid(RFC, "a page in a wiki no face stood yet"));
+    put("realms/lending-shelf/wikis/lending-shelf/ha.ka.ba/lares/ref/RFC-4151.tid", tid(RFC, "a page in a wiki no face stood yet"));
     const fresh = await seedMirrors({ apply: true, doors: v.mirrorDoors() });
     expect(fresh.minted).toEqual(["lar:///ha.ka.ba/bags/lending-shelf"]);
   });
@@ -799,15 +798,15 @@ describe("the lay lays every mirror back into its one layer", () => {
     expect((await seedMirrors({ apply: true, doors: v.mirrorDoors() })).layers.reduce((n, t) => n + t.landed, 0)).toBe(0);
   });
 
-  test("M21 — after a re-founding a shared wiki re-stands at its owner's wear from its mirror and its share row, and the shares land again", async () => {
+  test("M21 — after a re-founding a shared wiki re-stands at its owner's wear from its mirror and its share entry, and the shares land again", async () => {
     const [R0, R1] = ["eeeeeeee-eeee-4eee-8eee-eeeeeeeeeee0", "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeee1"];
     const PAGE = "lar:///ha.ka.ba/notes/page", DRAFTED = "lar:///ha.ka.ba/notes/working-only";
     clearFace(true);
-    // What the former founding left: the wiki's canon mirror, its one workspace folder, and the vessel-private share row.
-    put("projections/realms/notes/bags/notes/ha.ka.ba/notes/page.tid", tid(PAGE, "a promoted page"));
-    put("projections/realms/notes/wikis/notes/ha.ka.ba/notes/working-only.tid", tid(DRAFTED, "a working-only page"));
+    // What the former founding left: the wiki's canon mirror, its one workspace folder, and the vessel-private share entry.
+    put("realms/notes/bags/notes/ha.ka.ba/notes/page.tid", tid(PAGE, "a promoted page"));
+    put("realms/notes/wikis/notes/ha.ka.ba/notes/working-only.tid", tid(DRAFTED, "a working-only page"));
     const v = new FakeHouse([{ handleIndex: 0, petname: "steward", relation: R0 }, { handleIndex: 1, petname: "engineer", relation: R1 }], "grant", R1);
-    v.shareRows = [{ slug: "notes", kind: "wiki", read: "", write: "engineer", owner: "steward" }];
+    v.shareEntries = [{ slug: "notes", kind: "wiki", read: "", write: "engineer", owner: "steward" }];
     // THE ENGINEER SEEDS FIRST: the wiki belongs to the steward, so nothing mints and nothing lays under the engineer.
     const first = await seedMirrors({ apply: true, doors: v.mirrorDoors() });
     expect(v.mints).toEqual([]);
@@ -819,7 +818,7 @@ describe("the lay lays every mirror back into its one layer", () => {
     v.wear(R0);
     const second = await seedMirrors({ apply: true, doors: v.mirrorDoors() });
     expect(v.mints).toEqual(["lar:///ha.ka.ba/bags/notes"]);
-    expect(v.wikiMints, "a wiki mints through the wiki door, so its recipe row stands").toEqual(["notes"]);
+    expect(v.wikiMints, "a wiki mints through the wiki door, so its recipe entry stands").toEqual(["notes"]);
     expect(v.layer("lar:///ha.ka.ba/bags/notes").get(PAGE)?.text).toBe(tid(PAGE, "a promoted page"));
     expect(v.bench("notes").get(DRAFTED)?.text).toBe(tid(DRAFTED, "a working-only page"));
     expect(second.benchWaiting).toEqual([]);
@@ -840,7 +839,7 @@ describe("the lay lays every mirror back into its one layer", () => {
     clearFace(true);
     // The former engineer held no writer's seat in the `lares` working layer, so its put rested in its own personal layer.
     put(FR("engineer", "personal/lares/ha.ka.ba/lares/ref/RW-REHEARSAL.tid"), tid(NOTE, "what the engineer kept for itself"));
-    writeFaceLabels([{ relation: G0, petname: "steward", handleIndex: 0 }, { relation: G1, petname: "engineer", handleIndex: 1 }], join(root, "projections"));
+    writeFaceLabels([{ relation: G0, petname: "steward", handleIndex: 0 }, { relation: G1, petname: "engineer", handleIndex: 1 }], root);
     const v = new FakeHouse([{ handleIndex: 0, petname: "steward", relation: R0 }, { handleIndex: 1, petname: "engineer", relation: R1 }], "grant", R0);
     v.held.add("lares");
     // A view-state carrier the face left: the house ignores it (HOUSE_IGNORED), so it reads back as nothing and nothing stands off.
@@ -850,7 +849,7 @@ describe("the lay lays every mirror back into its one layer", () => {
     // The steward stands worn: the engineer's personal layer waits for the engineer's own wear, and lands in no other face's layer.
     expect(first.waiting.map((w) => [w.handleIndex, w.why, w.folders])).toEqual([[1, "unworn", [P("faces/engineer/personal/lares")]]]);
     expect(v.personalOf(R0, "lares").size + v.personalOf(R1, "lares").size).toBe(0);
-    expect(mirrorLines(first).out.join("\n")).toMatch(/engineer stands unworn, and a face's own layer of a wiki lays at that face's wear: wear it \(`lares vault unlock face=1`\)/);
+    expect(mirrorLines(first).out.join("\n")).toMatch(/engineer stands unworn, and a face's own layer of a wiki lays at that face's wear: wear it \(`lares wear 1`\)/);
     expect(mirrorsLeftWork(first), "a waiting face leaves no work for a hand beyond its wear").toBe(false);
     v.wear(R1);
     const second = await seedMirrors({ apply: true, doors: v.mirrorDoors() });
@@ -866,33 +865,33 @@ describe("the lay lays every mirror back into its one layer", () => {
     expect(again.layers.reduce((n, t) => n + t.landed, 0), "a second lay lands nothing").toBe(0);
   });
 
-  test("M22 — export and import carry by document: a working layer travels as ONE row set with its share row, a personal layer for its one face; each lands once", async () => {
+  test("M22 — export and import carry by document: a working layer travels as ONE entry set with its share entry, a personal layer for its one face; each lands once", async () => {
     const [G0, G1] = ["cccccccc-cccc-4ccc-8ccc-ccccccccccc0", "cccccccc-cccc-4ccc-8ccc-ccccccccccc1"];
     const [R0, R1] = ["eeeeeeee-eeee-4eee-8eee-eeeeeeeeeee0", "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeee1"];
     const PAGE = "lar:///ha.ka.ba/notes/page", DRAFTED = "lar:///ha.ka.ba/notes/working-only", OWN_PAGE = "lar:///ha.ka.ba/lares/ref/RW-REHEARSAL", SOURCED = "lar:///ha.ka.ba/lares/ref/RFC-4151";
     clearFace(true);
     // THE STANDING VESSEL: a shared wiki's canon and its ONE workspace folder, a sourced wiki's working layer beside its canon
-    // source, the engineer's personal layer of `lares`, and the vessel-private share row that names owner and seats.
-    put("projections/realms/notes/bags/notes/ha.ka.ba/notes/page.tid", tid(PAGE, "a promoted page"));
-    put("projections/realms/notes/wikis/notes/ha.ka.ba/notes/working-only.tid", tid(DRAFTED, "a working-only page"));
+    // source, the engineer's personal layer of `lares`, and the vessel-private share entry that names owner and seats.
+    put("realms/notes/bags/notes/ha.ka.ba/notes/page.tid", tid(PAGE, "a promoted page"));
+    put("realms/notes/wikis/notes/ha.ka.ba/notes/working-only.tid", tid(DRAFTED, "a working-only page"));
     put("wikis/lares/ha.ka.ba/lares/ref/RFC-4151.tid", tid(SOURCED, "a working copy beside the source"));
     put(FR("engineer", "personal/lares/ha.ka.ba/lares/ref/RW-REHEARSAL.tid"), tid(OWN_PAGE, "what the engineer kept for itself"));
     put(FR("engineer", "personal/lares/$__StoryList.tid"), tid("$:/StoryList", "a view"));
     const old = new FakeHouse([{ handleIndex: 0, petname: "steward", relation: G0 }, { handleIndex: 1, petname: "engineer", relation: G1 }], "old-grant", G0);
     old.held.add("notes"); old.held.add("lares");
     old.canonWikis = join(root, "wikis"); old.sourcedSlugs.add("lares");
-    old.shareRows = [{ slug: "notes", kind: "wiki", read: "", write: "engineer", owner: "steward" }];
+    old.shareEntries = [{ slug: "notes", kind: "wiki", read: "", write: "engineer", owner: "steward" }];
     const { manifest } = await houseExport(out, { acceptOmissions: false, doors: old.bundleDoors() });
-    expect(manifest.counts["wiki-working"], "each working layer travels as its one row set: notes, and the sourced lares").toBe(2);
-    expect(manifest.rows.filter((r) => r.layer === "wiki-working").map((r) => [r.title, r.face]).sort()).toEqual([[SOURCED, null], [DRAFTED, null]].sort());
-    expect(manifest.rows.filter((r) => r.layer === "personal").map((r) => [r.title, r.face, r.bag])).toEqual([[OWN_PAGE, "engineer", "lar:///ha.ka.ba/wikis/lares/personal"]]);
+    expect(manifest.counts["wiki-working"], "each working layer travels as its one entry set: notes, and the sourced lares").toBe(2);
+    expect(manifest.entries.filter((r) => r.layer === "wiki-working").map((r) => [r.title, r.face]).sort()).toEqual([[SOURCED, null], [DRAFTED, null]].sort());
+    expect(manifest.entries.filter((r) => r.layer === "personal").map((r) => [r.title, r.face, r.bag])).toEqual([[OWN_PAGE, "engineer", "lar:///ha.ka.ba/wikis/lares/personal"]]);
     expect(manifest.files.some((f) => f.path.includes("$__")), "a view-state carrier never travels").toBe(false);
     // The re-declare list rests sealed to the keep pair; the steward's route opens the seat the bundle carries, then the roster.
     const verified = verifyBundle(out);
     const opening = await openKeepSeat(readBundleSeat(verified), [{ kind: "passphrase", passphrase: TEST_ROUTE_PASSPHRASE }]);
     if (opening.reading !== "opens") throw new Error(`the keep seat opened nothing: ${opening.reading}`);
     const redeclare = openBundle(verified, opening.secret).redeclare;
-    expect(redeclare.shares, "the share row travels beside the working layer it seats, owner and seats by pet-name").toEqual([{ slug: "notes", kind: "wiki", read: "", write: "engineer", owner: "steward" }]);
+    expect(redeclare.shares, "the share entry travels beside the working layer it seats, owner and seats by pet-name").toEqual([{ slug: "notes", kind: "wiki", read: "", write: "engineer", owner: "steward" }]);
 
     // A RE-FOUNDING, with the mirrors gone (the bundle alone carries them): the engineer imports first.
     rmSync(P("realms/notes/wikis/notes"), { recursive: true }); rmSync(P("realms/notes/bags/notes"), { recursive: true }); rmSync(P("faces/engineer"), { recursive: true }); rmSync(join(root, "wikis"), { recursive: true });
@@ -900,7 +899,7 @@ describe("the lay lays every mirror back into its one layer", () => {
     v.canonWikis = join(root, "wikis"); v.sourcedSlugs.add("lares"); v.held.add("lares");
     v.seats.set("lares", new Set([R0]));           // the steward's first mount stood the house wiki's working layer
     const first = await houseImport(out, { apply: true, doors: v.bundleDoors() });
-    expect(v.shareRows, "the share row lands in the vessel-private file").toEqual([{ slug: "notes", kind: "wiki", read: "", write: "engineer", owner: "steward" }]);
+    expect(v.shareEntries, "the share entry lands in the vessel-private file").toEqual([{ slug: "notes", kind: "wiki", read: "", write: "engineer", owner: "steward" }]);
     expect(first.shares.written).toEqual(["notes"]);
     expect(first.benchWaiting.map((w) => [w.slug, w.why, w.owner]).sort(), "notes waits for its owner, lares for a seated writer").toEqual([["lares", "writer", undefined], ["notes", "owner", "steward"]]);
     expect(v.mints, "a wiki another face owns mints at that face's wear").toEqual([]);
@@ -911,11 +910,11 @@ describe("the lay lays every mirror back into its one layer", () => {
     v.wear(R0);
     const second = await houseImport(out, { apply: true, doors: v.bundleDoors() });
     expect(v.mints).toEqual(["lar:///ha.ka.ba/bags/notes"]);
-    expect(v.wikiMints, "a wiki mints through the wiki door, so its recipe row stands").toEqual(["notes"]);
+    expect(v.wikiMints, "a wiki mints through the wiki door, so its recipe entry stands").toEqual(["notes"]);
     expect(v.layer("lar:///ha.ka.ba/bags/notes").get(PAGE)?.text).toBe(tid(PAGE, "a promoted page"));
     expect(v.bench("notes").get(DRAFTED)?.text).toBe(tid(DRAFTED, "a working-only page"));
     expect(v.bench("lares").get(SOURCED)?.text).toBe(tid(SOURCED, "a working copy beside the source"));
-    expect(existsSync(join(root, "wikis", "lares", "ha.ka.ba", "lares", "ref", "RFC-4151.tid")), "a sourced wiki's rows restore beside the canon source").toBe(true);
+    expect(existsSync(join(root, "wikis", "lares", "ha.ka.ba", "lares", "ref", "RFC-4151.tid")), "a sourced wiki's entries restore beside the canon source").toBe(true);
     expect(second.benchWaiting).toEqual([]);
     expect(second.tallies.wikiWorking.landed).toBe(2);
     expect(v.personalOf(R0, "lares").size, "no face's personal layer lands on another face").toBe(0);
@@ -978,7 +977,7 @@ describe("no plain-title working tiddler drops at a re-found (tideline-surface#/
   });
 });
 
-describe("a carry act waits by name for a face that stands open and unworn, and accounts for every row (the carry block, walked)", () => {
+describe("a carry act waits by name for a face that stands open and unworn, and accounts for every entry (the carry block, walked)", () => {
   const [G0, G1] = ["cccccccc-cccc-4ccc-8ccc-ccccccccccc0", "cccccccc-cccc-4ccc-8ccc-ccccccccccc1"];
   const [R0, R1] = ["eeeeeeee-eeee-4eee-8eee-eeeeeeeeeee0", "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeee1"];
   const WREN = "lar:///ha.ka.ba/kahua/memory/wren", NOTE = "lar:///ha.ka.ba/notes/engineer-own", OWN_PAGE = "lar:///ha.ka.ba/lares/ref/RW-REHEARSAL";
@@ -995,7 +994,7 @@ describe("a carry act waits by name for a face that stands open and unworn, and 
     clearOld();
     put(FR("steward", "bags/kahua/ha.ka.ba/kahua/memory/heron.tid"), kahuaTid(HERON, "remember the heron"));
     put(FR("engineer", "bags/kahua/ha.ka.ba/kahua/memory/wren.tid"), kahuaTid(WREN, "remember the wren"));
-    writeFaceLabels([{ relation: G0, petname: "steward", handleIndex: 0 }, { relation: G1, petname: "engineer", handleIndex: 1 }], join(root, "projections"));
+    writeFaceLabels([{ relation: G0, petname: "steward", handleIndex: 0 }, { relation: G1, petname: "engineer", handleIndex: 1 }], root);
     const v = new FakeHouse([{ handleIndex: 0, petname: "steward", relation: R0 }, { handleIndex: 1, petname: "engineer", relation: R1 }], "grant", R0);
     const doors = (): MirrorDoors => ({ ...v.mirrorDoors(), kahuaLift: liftsAsWornAlone(v) });
     const first = await seedMirrors({ apply: true, doors: doors(), liftKahua: 1 });
@@ -1003,7 +1002,7 @@ describe("a carry act waits by name for a face that stands open and unworn, and 
     expect(first.kahua.refused, "an expected wait names itself; it never reads as a refusal").toEqual([]);
     expect(first.kahua.waiting.map((p) => [p.handleIndex, p.title])).toEqual([[1, WREN]]);
     expect(mirrorsLeftWork(first)).toBe(false);
-    expect(mirrorLines(first).out.join("\n")).toMatch(/engineer \(h1\)[^\n]*lifts at its own face's wear: wear it \(`lares vault unlock face=1`\)/);
+    expect(mirrorLines(first).out.join("\n")).toMatch(/engineer \(h1\)[^\n]*lifts at its own face's wear: wear it \(`lares wear 1`\)/);
     expect(readKahuaPending().map((p) => p.title), "the waiting item stays at the shore").toEqual([WREN]);
     // A count that names the unworn face's item too refuses before anything writes: this wear lifts one.
     await expect(seedMirrors({ apply: true, doors: doors(), liftKahua: 2 })).rejects.toThrow(/seed-kahua-count/);
@@ -1017,7 +1016,7 @@ describe("a carry act waits by name for a face that stands open and unworn, and 
   test("W2 — RED: a face-named wave the island answers `document-unavailable` for (a lit face's own layer, sealed under its own key) waits by name and leaves the exit green; CONTROL: any other refusal still reads as work for a hand", async () => {
     clearOld();
     put(FR("engineer", "wikis/daemon/ha.ka.ba/notes/engineer-own.tid"), tid(NOTE, "the engineer's own memory"));
-    writeFaceLabels([{ relation: G0, petname: "steward", handleIndex: 0 }, { relation: G1, petname: "engineer", handleIndex: 1 }], join(root, "projections"));
+    writeFaceLabels([{ relation: G0, petname: "steward", handleIndex: 0 }, { relation: G1, petname: "engineer", handleIndex: 1 }], root);
     const v = new FakeHouse([{ handleIndex: 0, petname: "steward", relation: R0 }, { handleIndex: 1, petname: "engineer", relation: R1 }], "grant", R0);
     const sealed = "[document-unavailable] lar:///ha.ka.ba/wikis/daemon/working (a lit face's own layer) unavailable: doc automerge:2rZ45c35 was reported unavailable by every reachable peer; make the document reachable from a peer, then restart.";
     const refusing = (why: string): MirrorDoors => ({ ...v.mirrorDoors(), lay: async (wave, apply) => wave.face === undefined ? v.lay(wave, apply)
@@ -1026,7 +1025,7 @@ describe("a carry act waits by name for a face that stands open and unworn, and 
     expect(r.layers.flatMap((t) => t.refused)).toEqual([]);
     expect(r.waiting.map((w) => [w.handleIndex, w.why])).toEqual([[1, "unresolved"]]);
     expect(mirrorsLeftWork(r), "an expected wait leaves the exit green").toBe(false);
-    expect(mirrorLines(r).out.join("\n")).toMatch(/engineer stands open, and its own layer lays at its own face's wear[^\n]*wear it \(`lares vault unlock face=1`\) and lay again/);
+    expect(mirrorLines(r).out.join("\n")).toMatch(/engineer stands open, and its own layer lays at its own face's wear[^\n]*wear it \(`lares wear 1`\) and lay again/);
     expect(mirrorLines(r).err).toEqual([]);
     const other = await seedMirrors({ apply: true, doors: refusing("cap-denied: write on the layer required") });
     expect(mirrorsLeftWork(other), "CONTROL: a refusal that names no wait still asks a hand").toBe(true);
@@ -1038,7 +1037,7 @@ describe("a carry act waits by name for a face that stands open and unworn, and 
     clearOld();
     const body = "remember the wren, and the line ends here\n";
     put(FR("steward", "bags/kahua/ha.ka.ba/kahua/memory/wren.tid"), kahuaTid(WREN, body));
-    writeFaceLabels([{ relation: G0, petname: "steward", handleIndex: 0 }], join(root, "projections"));
+    writeFaceLabels([{ relation: G0, petname: "steward", handleIndex: 0 }], root);
     const old = new FakeHouse([{ handleIndex: 0, petname: "steward", relation: G0 }], "old-grant", G0);
     old.stage.set(0, [{ title: WREN, cid: sha("old-wren"), text: body, fields: {}, taint: [], sources: [] }]);
     await houseExport(out, { acceptOmissions: false, doors: old.bundleDoors() });
@@ -1052,10 +1051,10 @@ describe("a carry act waits by name for a face that stands open and unworn, and 
 
   test("W4 — RED: a lay whose share landing moved nothing says nothing of shares; CONTROL: a landing that moved a grant, seated a face or left one pending says so", async () => {
     clearOld();
-    put("projections/realms/notes/wikis/notes/ha.ka.ba/notes/page.tid", tid("lar:///ha.ka.ba/notes/page", "a page"));
+    put("realms/notes/wikis/notes/ha.ka.ba/notes/page.tid", tid("lar:///ha.ka.ba/notes/page", "a page"));
     const v = new FakeHouse([{ handleIndex: 0, petname: "steward", relation: R0 }], "grant", R0);
     v.held.add("notes"); v.seats.set("notes", new Set([R0]));
-    v.shareRows = [{ slug: "notes", kind: "wiki", read: "", write: "engineer", owner: "steward" }];
+    v.shareEntries = [{ slug: "notes", kind: "wiki", read: "", write: "engineer", owner: "steward" }];
     const landing = (answer: Record<string, unknown>): MirrorDoors => ({ ...v.mirrorDoors(), landShares: async () => answer });
     const quiet = await seedMirrors({ apply: true, doors: landing({ granted: 2, moved: 0, carried: 2, pending: 0, workingLayers: [{ slug: "notes", members: 2, founded: false, seated: 0, removed: [] }] }) });
     await seedMirrors({ apply: true, doors: landing({ granted: 2, moved: 0, carried: 2, pending: 0, workingLayers: [{ slug: "notes", members: 2, founded: false, seated: 0, removed: [] }] }) });
@@ -1068,7 +1067,7 @@ describe("a carry act waits by name for a face that stands open and unworn, and 
     expect(mirrorLines(pending).out.join("\n")).toMatch(/shares: landed 0 grant\(s\); 1 wait for a shut face/);
   });
 
-  test("W5 — RED: an import accounts for every bundle row: a personal row and a kahua head of an open, unworn face count as waiting and name their face, and no lift reaches the vessel for them; CONTROL: at that face's own wear both land, and a second import lands and waits on nothing", async () => {
+  test("W5 — RED: an import accounts for every bundle entry: a personal entry and a kahua head of an open, unworn face count as waiting and name their face, and no lift reaches the vessel for them; CONTROL: at that face's own wear both land, and a second import lands and waits on nothing", async () => {
     clearOld();
     put(FR("engineer", "personal/lares/ha.ka.ba/lares/ref/RW-REHEARSAL.tid"), tid(OWN_PAGE, "what the engineer kept for itself"));
     put(FR("engineer", "bags/kahua/ha.ka.ba/kahua/memory/wren.tid"), kahuaTid(WREN, "remember the wren\n"));
@@ -1107,13 +1106,13 @@ describe("a carry act waits by name for a face that stands open and unworn, and 
     expect(awake.manifest.omissions.map((o) => o.kind)).not.toContain("cold-wikis");
   });
 
-  test("W7 — a shared wiki mints from its share row at its owner's wear though no page of it reached a mirror, and a face's personal layer of it waits by name for that mint; CONTROL: once the owner's wear stood the wiki, the personal layer lays at its own face's wear", async () => {
+  test("W7 — a shared wiki mints from its share entry at its owner's wear though no page of it reached a mirror, and a face's personal layer of it waits by name for that mint; CONTROL: once the owner's wear stood the wiki, the personal layer lays at its own face's wear", async () => {
     clearOld();
     const PAGE = "lar:///ha.ka.ba/notes/own-page";
     put(FR("engineer", "personal/notes/ha.ka.ba/notes/own-page.tid"), tid(PAGE, "the engineer's page in a wiki it woke late"));
-    writeFaceLabels([{ relation: G0, petname: "steward", handleIndex: 0 }, { relation: G1, petname: "engineer", handleIndex: 1 }], join(root, "projections"));
+    writeFaceLabels([{ relation: G0, petname: "steward", handleIndex: 0 }, { relation: G1, petname: "engineer", handleIndex: 1 }], root);
     const v = new FakeHouse([{ handleIndex: 0, petname: "steward", relation: R0 }, { handleIndex: 1, petname: "engineer", relation: R1 }], "grant", R1);
-    v.shareRows = [{ slug: "notes", kind: "wiki", read: "engineer", write: "", owner: "steward" }];
+    v.shareEntries = [{ slug: "notes", kind: "wiki", read: "engineer", write: "", owner: "steward" }];
     const first = await seedMirrors({ apply: true, doors: v.mirrorDoors() });
     expect(v.mints, "a wiki another face owns mints at that face's wear").toEqual([]);
     expect(first.benchWaiting.map((w) => [w.slug, w.why, w.owner])).toEqual([["notes", "owner", "steward"]]);
@@ -1121,24 +1120,24 @@ describe("a carry act waits by name for a face that stands open and unworn, and 
     expect(mirrorsLeftWork(first)).toBe(false);
     v.wear(R0);
     await seedMirrors({ apply: true, doors: v.mirrorDoors() });
-    expect(v.wikiMints, "the share row alone mints the wiki, through the wiki door").toEqual(["notes"]);
+    expect(v.wikiMints, "the share entry alone mints the wiki, through the wiki door").toEqual(["notes"]);
     v.wear(R1);
     const third = await seedMirrors({ apply: true, doors: v.mirrorDoors() });
     expect(v.personalOf(R1, "notes").get(PAGE)?.text).toBe(tid(PAGE, "the engineer's page in a wiki it woke late"));
     expect(third.benchWaiting).toEqual([]);
   });
 
-  test("W11 — RED: after a re-found, a read-seated face's own page in the personal layer of a wiki its owner re-stood at an earlier lay lands at that face's own first lay, though the face's catalog half names the wiki only once a share landing lifts the carried row; CONTROL: where no face stood the wiki yet, the page waits by name and its line prints", async () => {
+  test("W11 — RED: after a re-found, a read-seated face's own page in the personal layer of a wiki its owner re-stood at an earlier lay lands at that face's own first lay, though the face's catalog half names the wiki only once a share landing lifts the carried entry; CONTROL: where no face stood the wiki yet, the page waits by name and its line prints", async () => {
     clearOld();
     const PAGE = "lar:///ha.ka.ba/rite-walk/notes/referee";
     const body = tid(PAGE, "the referee's page in the steward's wiki");
     put(FR("referee", "personal/notes/ha.ka.ba/rite-walk/notes/referee.tid"), body);
-    writeFaceLabels([{ relation: G0, petname: "steward", handleIndex: 0 }, { relation: G1, petname: "referee", handleIndex: 1 }], join(root, "projections"));
+    writeFaceLabels([{ relation: G0, petname: "steward", handleIndex: 0 }, { relation: G1, petname: "referee", handleIndex: 1 }], root);
     const v = new FakeHouse([{ handleIndex: 0, petname: "steward", relation: R0 }, { handleIndex: 1, petname: "referee", relation: R1 }], "grant", R0);
-    v.shareRows = [{ slug: "notes", kind: "wiki", read: "referee", write: "", owner: "steward" }];
+    v.shareEntries = [{ slug: "notes", kind: "wiki", read: "referee", write: "", owner: "steward" }];
     // The vessel's own law, as the walked re-found answers it: `list-wikis` reads the WORN face's catalog half; the owner's mint
-    // names the wiki in its own half; a share landing under the owner's wear stands the working layer and carries the row for each
-    // reader, and every landing lifts the rows carried for the worn face into its half; the reader's stand lifts nothing before
+    // names the wiki in its own half; a share landing under the owner's wear stands the working layer and carries the entry for each
+    // reader, and every landing lifts the entries carried for the worn face into its half; the reader's stand lifts nothing before
     // its lay asks (the stand's lift runs detached, and here the lay reads first); a personal layer's in-wiki mount reads the
     // worn face's half alone, refusing `no-such-bag` where it names none.
     const halves = new Map<string, Set<string>>(), carried = new Map<string, Set<string>>();
@@ -1156,7 +1155,7 @@ describe("a carry act waits by name for a face that stands open and unworn, and 
         landShares: async () => {
           for (const slug of half(v.worn, carried)) half(v.worn).add(slug);
           carried.delete(v.worn);
-          for (const r of v.shareRows) {
+          for (const r of v.shareEntries) {
             if (r.kind !== "wiki" || relOf(r.owner ?? "") !== v.worn || !half(v.worn).has(r.slug)) continue;
             if (!v.seats.has(r.slug)) v.seats.set(r.slug, new Set([v.worn]));
             for (const pet of `${r.read} ${r.write}`.split(/\s+/).filter((x) => x && x !== r.owner)) { const rel = relOf(pet); if (rel !== null) half(rel, carried).add(r.slug); }
@@ -1186,7 +1185,7 @@ describe("a carry act waits by name for a face that stands open and unworn, and 
   /** The island's whole-wave answers, as a live vessel gives them: a face-named wave for an open face the vessel does not wear
    *  draws `document-unavailable` (a lit sibling's daemon layer opens at its own wear), or `refusal` where one is named, and an
    *  in-wiki wave for a wiki the vessel holds no bag of draws `wiki-mount-refused: no-such-bag`. The live door FOLDS the answer
-   *  into one refused row per candidate (`foldWaveRefusal`); `shape: "throw"` stands a door that throws it instead. */
+   *  into one refused entry per candidate (`foldWaveRefusal`); `shape: "throw"` stands a door that throws it instead. */
   const liveIngest = (v: FakeHouse, refusal: string | null = null, shape: "fold" | "throw" = "fold"): BundleDoors["ingest"] => async (wave) => {
     const whole = wave.face !== undefined && v.faces.find((f) => f.handleIndex === wave.face)?.relation !== v.worn
       ? refusal ?? "[document-unavailable] lar:///ha.ka.ba/wikis/daemon/working (a lit face's own layer) unavailable: doc automerge:35dAufh4 was reported unavailable by every reachable peer; make the document reachable from a peer, then restart."
@@ -1196,7 +1195,7 @@ describe("a carry act waits by name for a face that stands open and unworn, and 
     return { landed: [], unanswered: [], conflicts: [], kapaeRaised: [], ...foldWaveRefusal(whole, wave.candidates, wave.kapae) };
   };
 
-  test("W8 — RED: an import's face-named wave the island refuses WHOLE with `document-unavailable` (a lit face's own layer), whether the live door folds it into rows or a door throws it, waits by name: nothing lands, no restored file stays in that face's mirror, and the face's own wear lands every row; CONTROL: a whole-wave throw that names no wait still rejects and strands no file", async () => {
+  test("W8 — RED: an import's face-named wave the island refuses WHOLE with `document-unavailable` (a lit face's own layer), whether the live door folds it into entries or a door throws it, waits by name: nothing lands, no restored file stays in that face's mirror, and the face's own wear lands every entry; CONTROL: a whole-wave throw that names no wait still rejects and strands no file", async () => {
     clearOld();
     put(FR("engineer", "wikis/daemon/ha.ka.ba/notes/engineer-own.tid"), tid(NOTE, "the engineer's own memory"));
     const old = new FakeHouse([{ handleIndex: 0, petname: "steward", relation: G0 }, { handleIndex: 1, petname: "engineer", relation: G1 }], "old-grant", G0);
@@ -1208,9 +1207,9 @@ describe("a carry act waits by name for a face that stands open and unworn, and 
       "CONTROL: a whole-wave throw that names no wait still rejects").rejects.toThrow(/cap-denied/);
     expect(existsSync(restored), "CONTROL: the thrown wave leaves no restored file behind").toBe(false);
     const named = await houseImport(out, { apply: true, doors: { ...v.bundleDoors(), ingest: liveIngest(v, "cap-denied: write on the layer required") } });
-    expect(named.tallies.working.refused, "CONTROL: the live door's folded refusal stands named row by row").toEqual([`${NOTE} (cap-denied: write on the layer required)`]);
+    expect(named.tallies.working.refused, "CONTROL: the live door's folded refusal stands named entry by entry").toEqual([`${NOTE} (cap-denied: write on the layer required)`]);
     expect(named.daemonWaiting).toEqual([]);
-    expect(existsSync(restored), "CONTROL: a refused row's restored file leaves the mirror").toBe(false);
+    expect(existsSync(restored), "CONTROL: a refused entry's restored file leaves the mirror").toBe(false);
     for (const shape of ["fold", "throw"] as const) {
       const first = await houseImport(out, { apply: true, doors: { ...v.bundleDoors(), ingest: liveIngest(v, null, shape) } });
       expect(first.daemonWaiting, shape).toEqual([{ petname: "engineer", handleIndex: 1 }]);
@@ -1223,16 +1222,16 @@ describe("a carry act waits by name for a face that stands open and unworn, and 
     expect(second.daemonWaiting).toEqual([]);
     expect(second.tallies.working).toMatchObject({ landed: 1, waiting: 0, refused: [] });
     expect(v.workingOf(R1).get(NOTE)?.text).toBe(tid(NOTE, "the engineer's own memory"));
-    expect(existsSync(restored), "a landed row's file stands in its mirror").toBe(true);
+    expect(existsSync(restored), "a landed entry's file stands in its mirror").toBe(true);
   });
 
-  test("W9 — RED: an import's personal layer of a wiki no face minted (its share row names another face as owner) waits by name at its own face's wear, and never mounts the unminted wiki; CONTROL: once the owner's wear minted the wiki, the personal layer lands at its own face's wear", async () => {
+  test("W9 — RED: an import's personal layer of a wiki no face minted (its share entry names another face as owner) waits by name at its own face's wear, and never mounts the unminted wiki; CONTROL: once the owner's wear minted the wiki, the personal layer lands at its own face's wear", async () => {
     clearOld();
     const PAGE = "lar:///ha.ka.ba/notes/own-page";
     put(FR("engineer", "personal/notes/ha.ka.ba/notes/own-page.tid"), tid(PAGE, "the engineer's personal layer of the steward's wiki"));
     const old = new FakeHouse([{ handleIndex: 0, petname: "steward", relation: G0 }, { handleIndex: 1, petname: "engineer", relation: G1 }], "old-grant", G1);
     old.held.add("notes");
-    old.shareRows = [{ slug: "notes", kind: "wiki", read: "engineer", write: "", owner: "steward" }];
+    old.shareEntries = [{ slug: "notes", kind: "wiki", read: "engineer", write: "", owner: "steward" }];
     // The live export names each user wiki the vessel holds (`list-wikis`), so the bundle re-declares `notes` though no page of its working layer travels.
     const { manifest } = await houseExport(out, { acceptOmissions: false, doors: { ...old.bundleDoors(), userWikis: async () => ["notes"] } });
     expect(manifest.counts.personal).toBe(1);
@@ -1254,14 +1253,14 @@ describe("a carry act waits by name for a face that stands open and unworn, and 
     expect(v.personalOf(R1, "notes").get(PAGE)?.text).toBe(tid(PAGE, "the engineer's personal layer of the steward's wiki"));
   });
 
-  test("W10 — RED: the share rows an import carries reach the standing vessel's control document, owner by pet-name, before the owner's wear lands the shares (the vessel reconciles config/share.tid only at its boot), so that landing carries the wiki's catalog row to the reader's half and the reader's personal layer lands at its own wear; CONTROL: a second import finds the rows in the file and sets none again", async () => {
+  test("W10 — RED: the share entries an import carries reach the standing vessel's control document, owner by pet-name, before the owner's wear lands the shares (the vessel reconciles config/share.tid only at its boot), so that landing carries the wiki's catalog entry to the reader's half and the reader's personal layer lands at its own wear; CONTROL: a second import finds the entries in the file and sets none again", async () => {
     clearOld();
     const PAGE = "lar:///ha.ka.ba/notes/own-page";
-    const ROW: ShareEntry = { slug: "notes", kind: "wiki", read: "engineer", write: "", owner: "steward" };
+    const ENTRY: ShareEntry = { slug: "notes", kind: "wiki", read: "engineer", write: "", owner: "steward" };
     put(FR("engineer", "personal/notes/ha.ka.ba/notes/own-page.tid"), tid(PAGE, "the engineer's personal layer of the steward's wiki"));
     const old = new FakeHouse([{ handleIndex: 0, petname: "steward", relation: G0 }, { handleIndex: 1, petname: "engineer", relation: G1 }], "old-grant", G1);
     old.held.add("notes");
-    old.shareRows = [{ ...ROW }];
+    old.shareEntries = [{ ...ENTRY }];
     await houseExport(out, { acceptOmissions: false, doors: { ...old.bundleDoors(), userWikis: async () => ["notes"] } });
     rmSync(P("faces/engineer"), { recursive: true });
     const v = new FakeHouse([{ handleIndex: 0, petname: "steward", relation: R0 }, { handleIndex: 1, petname: "engineer", relation: R1 }], "new-grant", R0);
@@ -1283,7 +1282,7 @@ describe("a carry act waits by name for a face that stands open and unworn, and 
         ingest: async (wave) => wave.inWiki === true && wave.wiki !== undefined && v.held.has(wave.wiki) && !half(v.worn).has(wave.wiki)
           ? { landed: [], unanswered: [], conflicts: [], kapaeRaised: [], ...foldWaveRefusal(`wiki-mount-refused: no-such-bag lar:///ha.ka.ba/bags/${wave.wiki}`, wave.candidates, wave.kapae) }
           : liveIngest(v)(wave),
-        shareSet: async (row) => { sets++; control.splice(0, control.length, ...control.filter((r) => r.slug !== row.slug), { ...row }); },
+        shareSet: async (entry) => { sets++; control.splice(0, control.length, ...control.filter((r) => r.slug !== entry.slug), { ...entry }); },
         landShares: async () => {
           atLanding.push(control.map((r) => ({ ...r })));
           let granted = 0;
@@ -1300,12 +1299,12 @@ describe("a carry act waits by name for a face that stands open and unworn, and 
     };
     const first = await houseImport(out, { apply: true, doors: doors() });
     expect(v.wikiMints, "the steward's wiki mints at the steward's wear").toEqual(["notes"]);
-    expect(v.shareRows, "the row rests in the vessel-private file").toEqual([ROW]);
-    expect(atLanding[0], "the owner's landing read no row: the carried row rested in the file alone").toEqual([ROW]);
+    expect(v.shareEntries, "the entry rests in the vessel-private file").toEqual([ENTRY]);
+    expect(atLanding[0], "the owner's landing read no entry: the carried entry rested in the file alone").toEqual([ENTRY]);
     expect(first.warnings.filter((w) => w.startsWith("carry-share-unset"))).toEqual([]);
     wear(R1);
     const second = await houseImport(out, { apply: true, doors: doors() });
-    expect(sets, "CONTROL: a row the file already held sets again").toBe(1);
+    expect(sets, "CONTROL: an entry the file already held sets again").toBe(1);
     expect(second.tallies.personal, "the reader's personal layer mounts the wiki its half now names").toMatchObject({ landed: 1, waiting: 0, refused: [] });
     expect(v.personalOf(R1, "notes").get(PAGE)?.text).toBe(tid(PAGE, "the engineer's personal layer of the steward's wiki"));
   });
@@ -1316,7 +1315,6 @@ describe("a carry act waits by name for a face that stands open and unworn, and 
 //   FR1 a re-found keeps the SAME folder: the re-minted face under the same pet name lays `faces/<pet name>/` where it stands:
 //       no adoption copy, no `ashes/` move, no relation-keyed folder written
 //   FR2 a folder whose pet name no standing face carries refuses by name and lands nothing; nothing moves to ashes
-//   FR3 `moveFaceToAshes` serves only a face whose pet name no standing face carries
 //   FR4 export reads every face plane off `faces/<pet name>/` (drafts from `recovery/<slug>`), and import lands them back there
 //   FR5 no index file ever rests under `faces/`, and no two faces share a root
 //   FR6 a face rename moves its folder
@@ -1325,13 +1323,13 @@ describe("P1 — the face root, keyed by pet name", () => {
   const FACE = "hearth-one";
   /** The face's pool as the projector lays it now: every plane under `faces/<pet name>/`. */
   const poolDisk = (): void => {
-    rmSync(join(root, "projections"), { recursive: true, force: true });
-    put(`projections/faces/${FACE}/bags/daemon/ha.ka.ba/notes/pond.tid`, POND_CANON);
-    put(`projections/faces/${FACE}/wikis/daemon/ha.ka.ba/notes/pond.tid`, POND_WORKING);
-    put(`projections/faces/${FACE}/wikis/daemon/ha.ka.ba/kahua/memory/heron.tid`, tid(HERON, "remember the heron"));
-    put(`projections/faces/${FACE}/wikis/daemon/My Notes.tid`, tid("My Notes", "a plain-title working tiddler"));
-    put(`projections/faces/${FACE}/personal/notes/Aside.tid`, tid("Aside", "a personal layer over the notes wiki"));
-    put(`projections/faces/${FACE}/recovery/notes/draft-one.tid`, tid("draft one", "half a thought"));
+    for (const rel of ["faces", "realms", "config/face-labels", "config/realm-labels"]) rmSync(P(rel), { recursive: true, force: true });
+    put(`faces/${FACE}/bags/daemon/ha.ka.ba/notes/pond.tid`, POND_CANON);
+    put(`faces/${FACE}/wikis/daemon/ha.ka.ba/notes/pond.tid`, POND_WORKING);
+    put(`faces/${FACE}/wikis/daemon/ha.ka.ba/kahua/memory/heron.tid`, tid(HERON, "remember the heron"));
+    put(`faces/${FACE}/wikis/daemon/My Notes.tid`, tid("My Notes", "a plain-title working tiddler"));
+    put(`faces/${FACE}/personal/notes/Aside.tid`, tid("Aside", "a personal layer over the notes wiki"));
+    put(`faces/${FACE}/recovery/notes/draft-one.tid`, tid("draft one", "half a thought"));
   };
   const snapshot = (dir: string): string[] => mirrorFiles(dir).sort();
 
@@ -1375,29 +1373,18 @@ describe("P1 — the face root, keyed by pet name", () => {
     expect(existsSync(P("ashes"))).toBe(false);
   });
 
-  test("FR3 — RED: moveFaceToAshes refuses a standing pet name and moves a burned one", () => {
-    poolDisk();
-    const projections = join(root, "projections");
-    expect(moveFaceToAshes(projections, FACE, [FACE])).toMatchObject({ left: expect.stringMatching(/stands/) });
-    expect(existsSync(P(`faces/${FACE}`))).toBe(true);
-    const moved = moveFaceToAshes(projections, FACE, ["someone-else"]);
-    expect(moved).toMatchObject({ segment: FACE });
-    expect(existsSync(P(`faces/${FACE}`))).toBe(false);
-    expect(existsSync(P(`ashes/${FACE}/wikis/daemon/ha.ka.ba/notes/pond.tid`))).toBe(true);
-  });
-
   test("FR4 — RED: export reads each plane off the face root, and import lands each back there", async () => {
     poolDisk();
     const old = new FakeHouse([{ handleIndex: 0, petname: FACE, relation: F1 }], "old-grant", F1);
     old.held.add("notes");
     await seedMirrors({ apply: true, doors: old.mirrorDoors() });
     const { manifest } = await houseExport(out, { acceptOmissions: false, doors: old.bundleDoors() });
-    const rowOf = (layer: string, title: string | null) => manifest.rows.find((r) => r.layer === layer && (title === null || r.title === title));
-    expect(rowOf("working", POND)).toMatchObject({ face: FACE });
-    expect(rowOf("daemon-canon", POND)).toMatchObject({ face: FACE });
-    expect(rowOf("personal", "Aside")).toMatchObject({ face: FACE });
-    expect(rowOf("draft", null)).toMatchObject({ face: FACE, bag: wikiSlotUri("notes", "draft") });
-    rmSync(join(root, "projections"), { recursive: true, force: true });
+    const entryOf = (layer: string, title: string | null) => manifest.entries.find((r) => r.layer === layer && (title === null || r.title === title));
+    expect(entryOf("working", POND)).toMatchObject({ face: FACE });
+    expect(entryOf("daemon-canon", POND)).toMatchObject({ face: FACE });
+    expect(entryOf("personal", "Aside")).toMatchObject({ face: FACE });
+    expect(entryOf("draft", null)).toMatchObject({ face: FACE, bag: wikiSlotUri("notes", "draft") });
+    for (const rel of ["faces", "realms", "config/face-labels", "config/realm-labels"]) rmSync(P(rel), { recursive: true, force: true });
     const after = refound([{ handleIndex: 0, petname: FACE, relation: F2 }]);
     after.held.add("notes");
     const imported = await houseImport(out, { apply: true, doors: after.bundleDoors() });
@@ -1410,11 +1397,11 @@ describe("P1 — the face root, keyed by pet name", () => {
 
   test("FR5 — RED: no index file rests under faces/, and two faces never share a root", async () => {
     poolDisk();
-    put("projections/faces/Egret/wikis/daemon/Shell.tid", tid("Shell", "egret's own"));
+    put("faces/Egret/wikis/daemon/Shell.tid", tid("Shell", "egret's own"));
     const v = new FakeHouse([{ handleIndex: 0, petname: FACE, relation: F1 }, { handleIndex: 1, petname: "Egret", relation: F2 }], "grant", F1);
     v.held.add("notes");
     await seedMirrors({ apply: true, doors: v.mirrorDoors() });
-    writeFaceLabels(v.facesNow(), join(root, "projections"));
+    writeFaceLabels(v.facesNow(), root);
     await houseExport(out, { acceptOmissions: false, doors: v.bundleDoors() });
     const walk = (dir: string): string[] => { try { return readdirSync(dir, { recursive: true }).map(String); } catch { return []; } };
     for (const rel of walk(P("faces"))) expect(rel, rel).not.toMatch(/(^|[\\/])(face-labels|kahua-index\.toml|share\.tid|kahua-pending\.json)([\\/]|$)/);
@@ -1428,7 +1415,7 @@ describe("P1 — the face root, keyed by pet name", () => {
 
   test("FR6 — RED: a face rename moves its folder", async () => {
     poolDisk();
-    const projections = join(root, "projections");
+    const projections = root;
     writeFaceLabels([{ relation: F1, petname: FACE, handleIndex: 0 }], projections);
     await labelFaceAtNaming({ handleIndex: 0, petname: "Night Heron", relation: F1, formerPetname: FACE }, async () => F1, projections);
     expect(existsSync(P(`faces/${FACE}`))).toBe(false);
@@ -1438,7 +1425,7 @@ describe("P1 — the face root, keyed by pet name", () => {
 
   test("FR7 — RED: the ingest's reverse siting reads a face plane and a personal layer under faces/", () => {
     poolDisk();
-    const projections = join(root, "projections");
+    const projections = root;
     const dirs = { bags: join(root, "bags"), wikis: join(root, "wikis"), projections };
     const read = (source: string, file: string) => fileToUriForSource(root, source, dirs)(root, file);
     expect(read(P(`faces/${FACE}/wikis/daemon`), P(`faces/${FACE}/wikis/daemon/My Notes.tid`))).toBe("My Notes");

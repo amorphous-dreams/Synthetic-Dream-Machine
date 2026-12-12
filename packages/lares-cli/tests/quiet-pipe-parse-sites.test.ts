@@ -79,7 +79,7 @@ const OUTSIDE = new Set(["tools/lares-container.test.mjs"]);
 
 describe("every parse site of a prose-first read names json=true", () => {
   test("the list names the reads the doors make prose-first", () => {
-    expect(PROSE_FIRST_READS).toEqual(expect.arrayContaining(["vault status", "vault unlock", "vessel read", "wear"]));
+    expect(PROSE_FIRST_READS).toEqual(expect.arrayContaining(["vault status", "vessel read", "wear"]));
   });
 
   test("★ the shim's parse sites (lares-container.sh and .ps1) name json=true ★", () => {
@@ -110,7 +110,7 @@ describe("every parse site of a prose-first read names json=true", () => {
     expect(shellBreaches(`  out=$(compose exec -T lares node "$CLI" vessel read)`, PROSE_FIRST_READS)).toHaveLength(1);
     expect(shellBreaches(`  $out = & docker compose @Base exec -T lares node $Cli vault status 2>$null`, PROSE_FIRST_READS)).toHaveLength(1);
     expect(shellBreaches(`  compose exec -T lares node "$CLI" vault status json=true 2>/dev/null | grep -q '"unlocked"'`, PROSE_FIRST_READS)).toEqual([]);
-    expect(shellBreaches(`    if waited_exec $(pass_env) -T lares node "$CLI" vault unlock all=true </dev/null; then`, PROSE_FIRST_READS)).toEqual([]);
+    expect(shellBreaches(`    if waited_exec $(pass_env) -T lares node "$CLI" wear </dev/null; then`, PROSE_FIRST_READS)).toEqual([]);
     expect(shellBreaches(`  $null | & docker compose @Base exec -T lares node $Cli wear $face`, PROSE_FIRST_READS)).toEqual([]);
     expect(argvBreaches(`const j = JSON.parse(run(root, ["vessel", "read", \`root=\${root}\`]).stdout);`, PROSE_FIRST_READS)).toHaveLength(1);
     expect(argvBreaches(`const j = JSON.parse(run(root, ["vessel", "read", "json=true"]).stdout);`, PROSE_FIRST_READS)).toEqual([]);

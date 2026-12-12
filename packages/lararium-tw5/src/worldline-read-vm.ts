@@ -31,7 +31,7 @@ module-type: startup
  * stack lifting in-VM. The clean alignment with THIS module: instead of the JS reads below, write the
  * edge-DAG + the captured turns as TEMP TIDDLERS into the daemon wikistore (titles like
  * `$:/temp/worldline/edge/<n>` and `$:/temp/worldline/turn/<sha>`), then compute compare/trajectory
- * with TW5 filter language over them — so a CLI read could land rows as temp tids and a filter
+ * with TW5 filter language over them — so a CLI read could land entries as temp tids and a filter
  * pipeline could chain straight on. Why FLAGGED, not built here: the ITC partial-order (compare) and
  * the happened-before ordering (trajectory) do not map onto stock TW5 filter operators — they'd need
  * two CUSTOM filter operators (`worldline-compare[<a>,<b>]` and `worldline-order[<handle>]`, each a

@@ -1,7 +1,7 @@
 /**
  * capture-compares-structure — the capture's compare reads a structure text (a palette dictionary, a JSON list) in its one
- * canonical render, so household canon whose file order differs from the resting map's sorted keys lands once and then
- * reads equal (a palette under `bags/lararium` took the checkout's words without end before).
+ * canonical render, so a carrier whose file order differs from the resting map's sorted keys lands once and then reads
+ * equal (a palette took the file's words without end before).
  */
 import { describe, expect, it } from "vitest";
 import { movedFields } from "../src/disk-capture.js";

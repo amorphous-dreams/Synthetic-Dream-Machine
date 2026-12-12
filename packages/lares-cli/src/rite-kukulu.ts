@@ -6,7 +6,7 @@
  * house stands; no file remembers a half-done run. The rite runs on the host, behind its ports, in one order:
  *
  *   0. lei          the kukulu lei on the line reads FIRST; where none stands a real terminal is offered one on the spot
- *                   (`KUKULU_LEI_RETURNS` per lent face, under one passphrase), and a no names the plain line before anything slow
+ *                   (`KUKULU_LEI_RETURNS` per lit face, under one passphrase), and a no names the plain line before anything slow
  *   1. sync         (forward only) fetch, then fast-forward the checkout's own branch where the tree stands clean and behind
  *                   its upstream; a dirty tree behind it, a branch diverged from it, or a detached head stops with one line.
  *                   It never switches a branch, never stashes, and never merges anything but a fast-forward. After a
@@ -28,7 +28,7 @@
  *                   no lei carries, so it stops here before the begin and names the hand. A new vessel's image no admission and no offer carries
  *                   takes the keeper half's admit BEFORE the raise (`admitByLei`); a refusal stops as `kukulu-admit-refused`, so no
  *                   raise stands a vessel the keeper would hold locked
- *   5. rite-begin   IN THE VESSEL, where a vessel stands: every lent face's kukulu lei returns once and rests its guest
+ *   5. rite-begin   IN THE VESSEL, where a vessel stands: every lit face's kukulu lei returns once and rests its guest
  *                   half (`rite-begun`). No lei standing on the line runs the restand with no rite. FIRST the vessel reads
  *                   the begin that stands (`standing`: guest halves resting unlanded on the line): one at this head is
  *                   RESUMED (no return, no tessera, the offer that rests reused); one at another head whose landing never
@@ -38,22 +38,17 @@
  *                   any other at another head refuses `kukulu-begun-stale` with the one line that clears it. A vessel down at the start (a Ctrl+C at the
  *                   light) shows its halves to the vessel the raise stands, and the rite lands them there
  *   6. rite-offer   IN THE STANDING VESSEL, over the image the host made: one vouch per face, rested for the next vessel to
- *                   carry to the pūlama (`kukulu-offer.json`), so the pūlama lends on it with no admit
- *   7. raise        the shim's restand: down (keep, census), the pūlama re-stood and lit ATTACHED on this terminal where its
- *                   code moved, up, its admit attached where owed, the vessel's unlock and the face last worn. The down stops a
- *                   standing vessel gracefully (SIGTERM under Docker's stop grace), and the node's teardown flushes every shore
+ *                   carry to the pūlama (`kukulu-offer.json`), so the pūlama lights on it with no admit
+ *   7. raise        the shim's restand: down (keep, census), the pūlama re-stood where its code moved and woken by its lei
+ *                   (where none covers it the raise stops and names `lares pulama light`), up, its admit attached where owed,
+ *                   the vessel's unlock and the face last worn. The down stops a standing vessel gracefully (SIGTERM under Docker's stop grace), and the node's teardown flushes every shore
  *                   (every resident island with a mirror) before any island goes down; the rite names that before the raise
  *                   ({@link STOP_FLUSHES_LINE})
  *   8. rite-land    IN THE NEW VESSEL: each face's host half (`rite-landed`); the rite reads par only where every pair reads par,
  *                   and at par it writes the permanent mark (head, image, branch) the next run's supersede reads
- *   9. canon        after a raise that stood, the house reads its lag: the canon bags behind the canon source (the carriers in
- *                   `bags/` the canon layers lack or hold in other bytes), and a newer seed offer (the seed's floor) the release carries
- *                   than the vessel serves, named by its card. WHERE THE CANON SOURCE STANDS IN A CHECKOUT (a household: operator ruling
- *                   2026-11-28), canon follows the head the raise stood: the rite asks the vessel to lay the checkout's holdings into
- *                   their canon bags (`lares vessel lay canon=true`, under the license the rite's lei already carries, so a seat's rite
- *                   lays too), and every carrier the head switch carried off tombstones there. Between raises the vessel's checkout
- *                   watch lands each disk edit live and raises an in-wiki alert for a vanish. A SHARED TIER (a canon source in no
- *                   checkout) keeps the lag line: its canon fills through promote and the floor's sealed cut, never from a raise
+ *   9. seed         after a raise that stood, the rite names a newer seed offer (the seed's floor) the release carries than the
+ *                   vessel serves, by its card. Canon follows no raise: the vessel cuts the checkout's canon into its floor at each
+ *                   boot and on each hint, so the house reads the head's canon with no lay (floor-design §1)
  *
  * A QUIET DAY spends nothing: a vessel that already runs the image under a lit pūlama begins no rite; the raise only tops
  * up the unlock and the face worn.
@@ -70,7 +65,6 @@
  */
 import { waitBoard, type BoardReading } from "./rite-board.js";
 import { compareGenesisDigests, ratchetWords, ratchetsDiffer, type GenesisDigests, seedRatchetStances, seedStanceWords } from "@lararium/mesh/genesis-compare";
-import { awaitVesselAnswer } from "./vessel-readiness-wait.js";
 import type { IslandBreathRecord } from "@lararium/mesh/island-breath-verdict";
 
 export type RiteVerbAnswer =
@@ -86,7 +80,7 @@ export const LEI_ABSENT = "swarm-lei-absent";
 /** The refusal a rite stops on, before its raise, where the kukulu lei's keeper half admitted nothing for a new vessel's image. */
 export const ADMIT_REFUSED = "kukulu-admit-refused";
 
-/** The returns per lent face a kūkulu lei strung on the spot carries, where the rite finds none standing. */
+/** The returns per lit face a kūkulu lei strung on the spot carries, where the rite finds none standing. */
 export const KUKULU_LEI_RETURNS = 6;
 
 /**
@@ -105,7 +99,7 @@ export interface SyncAnswer { readonly ok: boolean; readonly line: string }
 /** Which image the stage makes: one revision (the checkout's head, or a `rollback=<rev>`), or the image that ran before. */
 export type StageTarget = { readonly at: string } | { readonly prior: true };
 
-/** Where the house stands once the image does: the shim's `rebuild --image` reading. */
+/** Where the house stands once the image does: the shim's `rebuild image=true` reading. */
 export interface StandReading {
   readonly revision: string;
   readonly image: string;
@@ -113,7 +107,7 @@ export interface StandReading {
   readonly vessel: "standing" | "down";
   /** A vessel already runs the image. */
   readonly current: boolean;
-  readonly pulama: "off" | "absent" | "level" | "closure-level" | "moved" | "unread";
+  readonly pulama: "absent" | "level" | "closure-level" | "moved" | "unread";
   /**
    * THE KUKULU LEI'S KEEPER HALF STANDS WITH A RETURN LEFT at the pūlama (one lei, operator ruling 2026-12-03 late: the sealed
    * restart slot strings and unstrings with the kukulu lei; the hoʻāla lei's own verbs stand burned) (the shim reads its status). The hand's stringing already authorized the
@@ -146,10 +140,10 @@ export interface StandReading {
 export interface StandingBegin { readonly face: string; readonly ordinal?: number; readonly tessera: string; readonly head: string; readonly image?: string }
 /** One half of the raw debt: every kūkulu half resting unlanded on the line, whatever face still verifies it (a shut or rehived face's too). */
 export interface PendingBegin { readonly tessera: string; readonly group: string; readonly head: string; readonly image?: string; readonly face?: string }
-/** One vouch the resting offer carries, named by the lent face whose group it names. */
+/** One vouch the resting offer carries, named by the lit face whose group it names. */
 export interface OfferVouch { readonly face?: string; readonly group: string; readonly branch: string; readonly head: string; readonly image: string }
 /**
- * The standing read: the halves a lent face lands (`begins`), the raw debt (`pending`), and the resting offer's vouches (`offer`,
+ * The standing read: the halves a lit face lands (`begins`), the raw debt (`pending`), and the resting offer's vouches (`offer`,
  * null where none rests), or the vessel's refusal. A vessel of an older image names no `pending`; the rite then reads its
  * `begins` alone.
  */
@@ -161,7 +155,7 @@ export type StandingAnswer =
 
 /** The refusal a run answers where a begin stands unlanded at another head than the one it raises. */
 export const BEGUN_STALE = "kukulu-begun-stale";
-/** The refusal a run answers where a begin stands unlanded at this head that it cannot resume: another image, or a face no lent face lands. */
+/** The refusal a run answers where a begin stands unlanded at this head that it cannot resume: another image, or a face no lit face lands. */
 export const BEGUN_UNMATCHED = "kukulu-begun-unmatched";
 /** The exit a shim answers when a Ctrl+C ended it (128 + SIGINT). */
 export const INTERRUPTED = 130;
@@ -171,9 +165,9 @@ export interface RitePorts {
   checkout(): Promise<{ readonly head: string; readonly branch: string }>;
   /** Fetch and fast-forward the checkout (forward only); absent, the checkout stands as it stands. */
   sync?(): Promise<SyncAnswer>;
-  /** The shim's image step and its reading of the house (`rebuild --image`); the answer carries its exit code. */
+  /** The shim's image step and its reading of the house (`rebuild image=true`); the answer carries its exit code. */
   stage(target: StageTarget): Promise<{ readonly code: number; readonly reading: StandReading | null }>;
-  /** The shim's restand onto the image of the revision (`rebuild --at <rev>`, `--keeper-to <key>` where this rite carries a keeper
+  /** The shim's restand onto the image of the revision (`rebuild at=<rev>`, `keeper-to=<key>` where this rite carries a keeper
    *  move); the answer carries its exit code. */
   raise(revision: string, keeper?: { readonly to: string }): Promise<number>;
   /**
@@ -184,23 +178,23 @@ export interface RitePorts {
   keeperStand?(): Promise<{ readonly to: string; readonly closure: string } | null>;
   /**
    * THE COMMIT THE KUKULU LEI LICENSES (no route; operator ruling 2026-11-24: the keeper lei keeps no count of its own): the shim's
-   * internal step (`pulama name-successor --lei <rev> <branch>`, no hand verb) checks the revision reachable from origin and the image's closure label equal to its D′;
+   * internal step (`pulama name-successor <rev> lei=<branch>`, no hand verb) checks the revision reachable from origin and the image's closure label equal to its D′;
    * the LOCAL bench verdict resting over that very tree and the CI run ride beside it as annotation and never block (the rite runs no
    * suite; ruling 2026-11-25-web2-annotates), and the keeper rests a commit naming D′, the verdict's reading and the license. The rite's own begin spends the lei's
-   * return (the same return it spends for the lent face), and the vest names it. True where the commit rests (the stand then reads
+   * return (the same return it spends for the lit face), and the vest names it. True where the commit rests (the stand then reads
    * `vests`); false where any guard refused (its lines name why). Absent, nothing licenses a commit.
    */
   keeperLeiSpend?(revision: string, branch: string): Promise<boolean>;
   /**
-   * THE PRE-RAISE ADMIT (the shim's `pulama admit` with no terminal): the keeper hears the image the tag holds and admits it under the
+   * THE PRE-RAISE IMAGE ADMISSION (the shim's `pulama admit` with no terminal): the keeper hears the image the tag holds and admits it under the
    * kukulu lei's keeper half, on this raise's one return (keyed by intent), no route. True where the image stands admitted; false where no standing lei covered it (its lines name
    * why). Absent, the raise's own admit runs after the down, as before.
    */
   admitByLei?(): Promise<boolean>;
   /** A terminal on both ends, where a route can be typed; absent, the rite reads one. */
   tty?(): boolean;
-  /** One store row, answered by the vessel that stands. */
-  row(verb: "rite-begin" | "rite-land" | "rite-offer", args: Record<string, unknown>): Promise<RiteVerbAnswer>;
+  /** One store entry, answered by the vessel that stands. */
+  entry(verb: "rite-begin" | "rite-land" | "rite-offer", args: Record<string, unknown>): Promise<RiteVerbAnswer>;
   /**
    * The debt on the branch's line, read by the vessel that stands (`rite receipts rite=kukulu`), as the face `face` names
    * where the operator names one (the worn face otherwise). Absent, the rite reads none and begins as it did.
@@ -228,7 +222,7 @@ export interface RitePorts {
   /** Where a spent kūkulu lei is offered its refill inline (and an absent one its first stringing); absent, the rite refuses as it did. */
   refill?: RefillPort;
   /**
-   * Whether a kukulu lei stands on the line with a return left (for `face`, else any lent face): true where one stands, false or
+   * Whether a kukulu lei stands on the line with a return left (for `face`, else any lit face): true where one stands, false or
    * "absent" where none was ever strung, any other string the refusal code the line reads instead (`returns-spent`, `forked`,
    * `unstrung`, a ward refusal); null where the line reads no answer. Read FIRST, before the fetch, the image step and the seed,
    * so a missing lei never costs the slow reads. Only an absent lei earns the offer to string one. Where the lit keeper offers
@@ -237,7 +231,7 @@ export interface RitePorts {
    */
   leiStands?(branch: string, face?: number): Promise<boolean | string | null>;
   /**
-   * THE RETURNS LEFT on the line's kukulu lei (the fewest any lent face holds), null where none reads. Where one return or none
+   * THE RETURNS LEFT on the line's kukulu lei (the fewest any lit face holds), null where none reads. Where one return or none
    * stands left, the rite says the dry-lei notice before anything spends, so the wave streams it ahead of the raise that runs dry.
    */
   leiLeft?(branch: string, face?: number): Promise<number | null>;
@@ -259,61 +253,9 @@ export interface RitePorts {
    * no founding record. Absent, the rite says nothing of the seed.
    */
   seedOffer?(head: string): Promise<SeedOffer | null>;
-  /**
-   * THE LAG after the raise (`lares vessel lay lag=true` in the vessel that stands): canon behind the canon source, and whether that
-   * source stands in a checkout; null where the vessel reads none. Absent, the rite reads no lag.
-   */
-  houseLag?(): Promise<HouseLag | null>;
   /** The floor card the vessel's status refreshed (title only), or null where no vessel answers one. */
   floorCard?(): Promise<{ readonly title: string } | null>;
-  /**
-   * CANON FOLLOWS THE HEAD (a household alone): the vessel lays the checkout's holdings into their canon bags at the head the raise
-   * stood and tombstones what the head switch carried off (`lares vessel lay canon=true`), diff-gated; null where it answered no
-   * reading. Absent, the rite names the line that does it.
-   */
-  canonFollow?(): Promise<CanonFollowReading | null>;
-  /**
-   * THE READ-BACK (source over report): whether one known title stands in the face's canon, read by a get of that title after the
-   * lay. The follow's line counts a holding `laid` only on this read; absent, no holding reads back and the line says so.
-   */
-  titleStands?(title: string): Promise<boolean>;
 }
-
-/** One holding's lag: the titles its canon source holds that its canon bag lacks (`new`) or holds in other bytes (`changed`). */
-export interface LagHolding { readonly holding: string; readonly toBag: string; readonly new: readonly string[]; readonly changed: readonly string[] }
-/**
- * One workspace's lag: the titles the checkout's `wikis/<slug>` holds new or moved against that wiki's working layer, and whether the
- * worn face mounts the working layer (a writer's seat there); `why` names what keeps it from mounting, `mounts` null where the seat read nowhere.
- */
-export interface BenchLag { readonly slug: string; readonly toBag: string; readonly planned: readonly string[]; readonly mounts: boolean | null; readonly why?: string }
-/**
- * The house's lag as the vessel reads it: the canon source dir and whether it stands in a checkout (an SDM repo, read by the
- * `pnpm-workspace.yaml` beside its `bags/`), each disk-sourced holding's canon lag and its total, the `wikis/` dir beside the source
- * (null where none stands), and each workspace's lag and its total.
- */
-export interface HouseLag {
-  readonly source: string; readonly checkout: boolean; readonly holdings: readonly LagHolding[]; readonly lag: number;
-  readonly wikis: string | null; readonly benches: readonly BenchLag[]; readonly benchLag: number;
-}
-
-/** One holding the canon follow laid: its canon bag and the lay's verdict (0: landed, or level already), with why it took no road. */
-/** `floor`: the face stands outside the Kahu cabal, so the lay read the floor and wrote nothing (lay.ts `HOUSE_CANON_FLOOR_REASON`). */
-export interface CanonFollowHolding { readonly holding: string; readonly toBag: string; readonly exitCode: number; readonly reason?: string; readonly floor?: true }
-
-/** The cut that carries house canon to a face reading the floor: develop bakes carry the floor byte for byte, a release bake re-cuts it. */
-export const FLOOR_CUT_LINE = "pnpm --filter @lararium/node build:genesis-release";
-/**
- * What the canon follow did at the head the raise stood: each holding it laid, the carriers it tombstoned per canon bag (the files
- * the head switch carried off), and each line a step refused with.
- */
-export interface CanonFollowReading {
-  readonly holdings: readonly CanonFollowHolding[];
-  readonly tombstoned: Readonly<Record<string, number>>;
-  readonly refused: readonly string[];
-}
-
-/** The line that lays a household's canon at the checkout's head by hand (diff-gated, so a re-run lands nothing twice). */
-export const CANON_FOLLOW_LINE = "lares vessel lay canon=true";
 
 /** The permanent mark: the head, the image and the branch of the last landing that read par. */
 export interface PermanentMark { readonly head: string; readonly image: string; readonly branch: string }
@@ -371,26 +313,21 @@ export function vestedRemainLine(left: number): string {
 
 /** The hand act a seat with no terminal names where the day owes a route. */
 export const HAND_ACT = "lares rite kukulu";
+/** The one door a route lights the keeper by. */
+export const LIGHT_ACT = "lares pulama light";
 
 /**
  * THE ROAD THAT WORKS, where the standing read stops the rite before anything spends. A vessel that still composes may never
  * finish (a composition that waits on what never comes), and a vessel standing locked on another image than the head's waits on
- * an unlock or an admission: the rite never routes around either, so its refusal names the act that clears it. Under a pūlama
- * `lares rite hoala` lights, admits and raises; with none, a hand stops and raises (`lares down`, then `lares up`, whose unlock
- * asks the route) or unlocks the vessel standing. Null for any other code.
+ * an unlock or an admission: the rite never routes around either, so its refusal names the act that clears it: `lares rite hoala`
+ * lights, admits and raises under the pūlama. Null for any other code.
  */
-export function standingRoad(code: string, pulama: boolean, unadmitted = false): string | null {
+export function standingRoad(code: string, unadmitted = false): string | null {
   const hoala = "`lares rite hoala` lights the faces, admits the image and raises the vessel under the pūlama";
-  if (code === "vessel-composing") {
-    return pulama
-      ? `A composition that never finishes clears by a stop and a raise: ${hoala}; then run \`${HAND_ACT}\` again`
-      : `A composition that never finishes clears by a stop and a raise: \`lares down\`, then \`lares up\` (its unlock asks the route on a terminal); then run \`${HAND_ACT}\` again`;
-  }
+  if (code === "vessel-composing") return `A composition that never finishes clears by a stop and a raise: ${hoala}; then run \`${HAND_ACT}\` again`;
   if (code === "vessel-locked") {
-    if (pulama && unadmitted) return `The pūlama has not admitted the image: ${hoala}`;
-    return pulama
-      ? `The vessel stands locked on another image than the head's: ${hoala}; then run \`${HAND_ACT}\` again`
-      : `The vessel stands locked on another image than the head's: \`lares vault unlock\` opens it (or \`lares down\`, then \`lares up\`); then run \`${HAND_ACT}\` again`;
+    if (unadmitted) return `The pūlama has not admitted the image: ${hoala}`;
+    return `The vessel stands locked on another image than the head's: ${hoala}; then run \`${HAND_ACT}\` again`;
   }
   return null;
 }
@@ -468,7 +405,6 @@ export function kukuluHand(f: HandFacts): string {
 }
 
 function handVerdict(f: HandFacts): string {
-  if (f.pulama === "off") return "runs alone";
   if (f.pulama === "unread" || (f.pulama !== "absent" && f.pulama !== "moved" && f.lit === null)) return "reads unknown: whether the pūlama stands lit, or what it runs (read it with `lares pulama status`)";
   const moved = f.pulama === "moved";
   const leiOk = f.lei === true;
@@ -504,14 +440,14 @@ function handVerdict(f: HandFacts): string {
 }
 
 /**
- * `face` names the face the begin's and the offer's sessions act as where several faces stand open; each row still gathers
- * every lent face, one lei and one vouch apiece. Naming none, the rows name none, and their sessions ride the face the operator
+ * `face` names the face the begin's and the offer's sessions act as where several faces stand open; each entry still gathers
+ * every lit face, one lei and one vouch apiece. Naming none, the entries name none, and their sessions ride the face the operator
  * wears. `rollback` stands the image that ran before (`true`) or the image of an older revision, with no checkout move.
  */
 export async function riteKukulu(ports: RitePorts, opts: { readonly branch?: string; readonly face?: number; readonly rollback?: true | string }): Promise<{ code: number; data: Record<string, unknown> }> {
   const out = await raiseHouse(ports, opts);
-  // THE LAG AND THE CANON FOLLOW ride only a raise that stood: a run that stopped, or one that waits on the hand before any raise, reads no lag.
-  const done = out.code !== 0 || out.data["awaits"] === "hand" ? out : await lagAfterRaise(ports, out);
+  // THE SEED LINE rides only a raise that stood: a run that stopped, or one that waits on the hand before any raise, reads none.
+  const done = out.code !== 0 || out.data["awaits"] === "hand" ? out : await seedAfterRaise(ports, out);
   ports.say(stepInLine(done.data, ports.tty ? ports.tty() : true));
   return done;
 }
@@ -523,7 +459,7 @@ export function stepInPhase(data: Record<string, unknown>): string {
   if (stopped !== null) return at[stopped] ?? stopped;
   if (data["awaits"] === "hand") return "4-gate";
   if (data["begun"] === false && typeof data["refusal"] === "string") return "5-rite-begin";
-  if (data["lag"] !== undefined || data["canon"] !== undefined) return "9-canon";
+  if (data["floor"] !== undefined) return "9-seed";
   if (data["landed"] !== undefined || data["par"] !== undefined) return "8-rite-land";
   return "7-raise";
 }
@@ -543,89 +479,21 @@ export function stepInLine(data: Record<string, unknown>, tty: boolean): string 
 const floorMoved = (words: unknown): boolean => typeof words === "string" && /(?:^|· )floor moved(?: ·|$)/.test(words);
 
 /**
- * AFTER THE RAISE, THE LAG AND THE CANON FOLLOW (operator ruling 2026-11-28: the disk stands as one more replica). Every raise names
- * a newer sealed floor the release carries, and reads the canon bags against the canon source. A HOUSEHOLD (the canon source stands
- * in a checkout) lays its canon at the head the raise stood: the vessel's lay of the checkout's holdings, diff-gated, licensed by the
- * rite's lei (a seat's rite lays too), and each carrier the head switch carried off tombstones. A SHARED TIER keeps the lag line, and
- * its canon fills through promote and the floor's sealed cut. A vessel that waits on its unlock lays nothing yet and names the line.
+ * AFTER THE RAISE, THE SEED LINE. Canon reaches the house by its floor (floor-design §1): a household's vessel cuts its checkout's
+ * canon at each boot and on each hint, so a raise lays nothing and follows nothing. Where the image the raise stood offers a newer
+ * seed than the vessel serves, the line names it by its own word, the floor card's title and the runnable line.
  */
-export async function lagAfterRaise(ports: RitePorts, out: { code: number; data: Record<string, unknown> }): Promise<{ code: number; data: Record<string, unknown> }> {
-  if (!ports.houseLag) return out;
+export async function seedAfterRaise(ports: RitePorts, out: { code: number; data: Record<string, unknown> }): Promise<{ code: number; data: Record<string, unknown> }> {
   // THE FLOOR the release carries, beside the floor the vessel serves: the seed line this run read, or a fresh read on a quiet day.
   let seedWords = (out.data["seed"] as { ratchets?: unknown } | undefined)?.ratchets;
   if (seedWords === undefined && out.data["rollback"] === undefined && ports.seedOffer && typeof out.data["head"] === "string") {
     const offer = await ports.seedOffer(out.data["head"]).catch(() => null);
     if (offer !== null) seedWords = ratchetWords(compareGenesisDigests(offer.record, offer.seed.digests));
   }
-  const floor = floorMoved(seedWords);
-  const card = floor && ports.floorCard ? await ports.floorCard().catch(() => null) : null;
-  if (floor) ports.say(`kūkulu: the image offers a newer seed (the seed's floor moved); the new vessel follows it at its boot, once per seed, as a local floor over the pin's base, and the founding record never moves${card ? `; the card ${card.title} names each drift` : ""}: \`lares vessel floor status grain=seed\``);
-  const floorData = floor ? { floor: "moved", ...(card ? { card: card.title } : {}) } : {};
-  const read = await ports.houseLag().catch(() => null);
-  if (read === null) {
-    ports.say("kūkulu: the lag reads nowhere (the vessel answered no reading); `lares vessel lay lag=true` reads it");
-    return { ...out, data: { ...out.data, lag: { read: false, ...floorData } } };
-  }
-  const fresh = read.holdings.reduce((n, h) => n + h.new.length, 0), moved = read.holdings.reduce((n, h) => n + h.changed.length, 0);
-  const lag = { canon: read.lag, checkout: read.checkout, source: read.source, ...floorData };
-  if (!read.checkout) {
-    ports.say(read.lag === 0
-      ? `kūkulu: canon stands level with ${read.source}`
-      : `kūkulu: canon lags the canon source by ${read.lag} carrier(s) (${fresh} new, ${moved} changed) in ${read.source}; a shared tier's canon fills through promote and the floor's sealed cut, never from a raise: \`lares meme offer promote <cid>\`, then \`lares nexus release <manifest-file> cut=true\``);
-    return { ...out, data: { ...out.data, lag } };
-  }
-  const warnings = Array.isArray(out.data["warnings"]) ? (out.data["warnings"] as unknown[]) : [];
-  const why = out.data["awaits"] === "unlock" ? `the new vessel waits on its unlock, so canon follows once it opens: ${CANON_FOLLOW_LINE}`
-    : !ports.canonFollow ? `this rite carries no canon follow; ${CANON_FOLLOW_LINE} lays canon at this head`
-    : null;
-  if (why !== null) {
-    ports.say(`kūkulu: ${why}`);
-    return { ...out, data: { ...out.data, lag, canon: { followed: false } } };
-  }
-  const f = await ports.canonFollow!().catch(() => null);
-  if (f === null) {
-    // A PAR LANDING READS GREEN: the house already stands balanced, so a canon follow that answered nothing rides as a warning.
-    ports.say(`kūkulu: the canon follow answered no reading; the house stands, and the lay reads diff-gated, so ${CANON_FOLLOW_LINE} lays canon at this head safely`);
-    return { ...out, data: { ...out.data, lag, canon: { followed: false }, warnings: [...warnings, "canon-follow-waits"] } };
-  }
-  const failed = f.holdings.filter((h) => h.exitCode !== 0);
-  // A FLOOR READ LAYS NOTHING: the holding's canon reaches this face only through the floor's next cut, so the line never counts it laid.
-  const floorRead = f.holdings.filter((h) => h.exitCode === 0 && h.floor === true);
-  // SOURCE OVER REPORT: a holding the lay answered 0 counts laid only where a get of one known title reads it back. The known title is
-  // the first the lag read named new or changed for that holding; a holding that stood level names none, so the fresh lag read must
-  // show it level.
-  const answered = f.holdings.filter((h) => h.exitCode === 0 && h.floor !== true);
-  const unread: string[] = [];
-  const laid: CanonFollowHolding[] = [];
-  const titleOf = (name: string): string | undefined => { const l = read.holdings.find((x) => x.holding === name); return l ? (l.new[0] ?? l.changed[0]) : undefined; };
-  const after = ports.titleStands && answered.some((h) => titleOf(h.holding) === undefined) ? await ports.houseLag().catch(() => null) : null;
-  for (const h of answered) {
-    const title = titleOf(h.holding);
-    if (!ports.titleStands) { unread.push(`${h.holding}: the lay answered 0, and this rite carries no read-back, so it counts nothing laid`); continue; }
-    if (title !== undefined) {
-      const stands = await ports.titleStands(title).catch(() => false);
-      if (stands) laid.push(h); else unread.push(`${h.holding}: the lay answered 0, yet a get of ${title} read nothing back, so it counts nothing laid`);
-    } else {
-      // A holding the fresh lag read lists no title behind (or lists not at all) stands level; a lag that reads nowhere proves nothing.
-      const left = after?.holdings.find((l) => l.holding === h.holding);
-      const behind = left === undefined ? 0 : left.new.length + left.changed.length;
-      if (after !== null && behind === 0) laid.push(h);
-      else unread.push(`${h.holding}: the lay answered 0, yet ${after === null ? "the fresh lag read answered nothing" : `the fresh lag read still names ${behind} title(s) behind`}, so it counts nothing laid`);
-    }
-  }
-  const tombstoned = Object.values(f.tombstoned).reduce((n, c) => n + c, 0);
-  ports.say(`kūkulu: canon follows the checkout at this head: ${laid.length}/${f.holdings.length} holding(s) laid and read back from ${read.source}${read.lag > 0 ? ` (${fresh} new, ${moved} changed before the lay)` : ""}${tombstoned > 0 ? ` · ${tombstoned} carrier(s) the head switch carried off tombstone` : ""}`);
-  for (const h of floorRead) ports.say(`kūkulu:   ${h.holding}: this face stands outside the Kahu cabal and reads the floor; the lay wrote nothing, so its canon waits on the floor's next cut (\`${FLOOR_CUT_LINE}\`, then a raise)`);
-  for (const line of unread) ports.say(`kūkulu:   ${line}`);
-  for (const h of failed) ports.say(`kūkulu:   ${h.holding}: the lay answered ${h.exitCode}${h.reason !== undefined ? ` (${h.reason})` : ""}`);
-  for (const [bag, n] of Object.entries(f.tombstoned).sort(([a], [b]) => (a < b ? -1 : 1))) if (n > 0) ports.say(`kūkulu:   ${bag}: ${n} tombstoned`);
-  for (const line of f.refused) ports.say(`kūkulu:   ${line}`);
-  const canon = { followed: failed.length === 0 && unread.length === 0 && f.refused.length === 0, holdings: f.holdings.length, failed: failed.length, tombstoned, laid: laid.length, ...(unread.length > 0 ? { unread: unread.length } : {}), ...(floorRead.length > 0 ? { floor: floorRead.length } : {}) };
-  if (!canon.followed) {
-    ports.say(`kūkulu: the house stands, the lines above name what the lay refused, and the lay reads diff-gated, so ${CANON_FOLLOW_LINE} runs again safely`);
-    return { ...out, data: { ...out.data, lag, canon, warnings: [...warnings, "canon-follow-waits"] } };
-  }
-  return { ...out, data: { ...out.data, lag, canon } };
+  if (!floorMoved(seedWords)) return out;
+  const card = ports.floorCard ? await ports.floorCard().catch(() => null) : null;
+  ports.say(`kūkulu: the image offers a newer seed (the seed's floor moved); the new vessel follows it at its boot, once per seed, as a local floor over the pin's base, and the founding record never moves${card ? `; the card ${card.title} names each drift` : ""}: \`lares vessel floor status grain=seed\``);
+  return { ...out, data: { ...out.data, floor: { moved: true, ...(card ? { card: card.title } : {}) } } };
 }
 
 async function raiseHouse(ports: RitePorts, opts: { readonly branch?: string; readonly face?: number; readonly rollback?: true | string }): Promise<{ code: number; data: Record<string, unknown> }> {
@@ -658,7 +526,7 @@ async function raiseHouse(ports: RitePorts, opts: { readonly branch?: string; re
     }
     if (stands === false || stands === "absent") {
       const offer = ports.refill ? await ports.refill({ rite: "kukulu", branch: line, absent: true, returns: KUKULU_LEI_RETURNS, ...(opts.face === undefined ? { all: true } : { face: opts.face }) }) : null;
-      if (offer?.strung === true) ports.say(`kūkulu: a kukulu lei of ${KUKULU_LEI_RETURNS} returns per lent face stands on ${line}; the rite goes on`);
+      if (offer?.strung === true) ports.say(`kūkulu: a kukulu lei of ${KUKULU_LEI_RETURNS} returns per lit face stands on ${line}; the rite goes on`);
       else { absentSaid = true; leiGone = true; ports.say(`kūkulu: no kukulu lei stands on ${line}, so the restand goes on with no rite${offer ? `; string one by hand first: ${offer.remedy}` : ""}`); }
     } else if (typeof stands === "string" && stands !== RETURNS_SPENT_REFUSAL) {
       leiGone = true;
@@ -702,8 +570,7 @@ async function raiseHouse(ports: RitePorts, opts: { readonly branch?: string; re
     landImage = ran;
   };
   const tty = ports.tty ? ports.tty() : true;
-  const pulama = r.pulama !== "off";
-  if (r.pulama === "unread" || (pulama && r.pulama !== "absent" && r.pulama !== "moved" && r.lit === null)) {
+  if (r.pulama === "unread" || (r.pulama !== "absent" && r.pulama !== "moved" && r.lit === null)) {
     ports.say("kūkulu: whether the pūlama stands lit, or what it runs, reads unknown; read it with `tools/lares-container.sh pulama status`; nothing spent, nothing moved");
     return { code: 1, data: { ...base, begun: false, stopped: "pulama", refusal: "kukulu-pulama-unread" } };
   }
@@ -762,8 +629,11 @@ async function raiseHouse(ports: RitePorts, opts: { readonly branch?: string; re
       return awaitsHand(`the pūlama's code closure moved and no kukulu lei stands on ${branch}${cause === null ? "" : ` (${cause})`}, so no successor takes the living fire and nothing lights; ${clearing}; ${after}`, { lei: cause ?? "absent" }, clearing.includes(kui) ? kui : HAND_ACT);
     }
   }
+  // AN UNLIT KEEPER NO RESTAND MOVES AND NO LEI WAKES lights at its one door, by your route (`lares pulama light`), never inside the rite's raise; the
+  // next run walks on from there. A moved closure or an absent keeper still rides the raise, which re-stands the keeper first.
+  if (!hoalaLicenses && light && r.hoala !== true && r.pulama !== "moved" && r.pulama !== "absent") return awaitsHand("the pūlama stands unlit", {}, LIGHT_ACT);
   if (!hoalaLicenses && light && !tty) {
-    const why = r.pulama === "moved" ? (r.keeper === "struck-due" ? "the pūlama's code closure moved and the keeper's handed run owes the struck fire (the run reached its count of handed links in a row; the scheduled passphrase light keeps your route practiced, so no vouch and no lei carries it, and the run starts over after it)" : "the pūlama's code closure moved") : r.pulama === "absent" ? "no pūlama runs" : "the pūlama stands unlit";
+    const why = r.pulama === "moved" ? (r.keeper === "struck-due" ? "the pūlama's code closure moved and the keeper's handed run owes the struck fire (the run reached its count of handed links in an entry; the scheduled passphrase light keeps your route practiced, so no vouch and no lei carries it, and the run starts over after it)" : "the pūlama's code closure moved") : r.pulama === "absent" ? "no pūlama runs" : "the pūlama stands unlit";
     // A MOVED CLOSURE NAMES THE HANDED FIRE TOO: a successor on a terminal lets the next run vest the successor with no route.
     const handed = r.pulama === "moved" && r.lit === true && r.keeper !== "struck-due" ? " (or name its successor ahead on a terminal: lares pulama name-successor, and the next run hands it the living fire with no route; a kukulu lei with returns left on the line licenses that commit itself)" : "";
     return awaitsHand(`${why}, and its light reads your route on a terminal, which this seat holds none of${handed}`);
@@ -780,7 +650,7 @@ async function raiseHouse(ports: RitePorts, opts: { readonly branch?: string; re
     const landable = new Map(read.begins.map((b) => [b.tessera, b]));
     const why = (p: PendingBegin): string | null =>
       p.head !== head ? `another head than this run raises, ${short}`
-      : !landable.has(p.tessera) ? "its face stands shut or rehived, so no lent face lands it"
+      : !landable.has(p.tessera) ? "its face stands shut or rehived, so no lit face lands it"
       : (p.image ?? "") !== image ? `another image than this run raises, ${image === "" ? "no digest" : image}`
       : null;
     const off = pending.flatMap((p) => { const w = why(p); return w === null ? [] : [{ p, w }]; });
@@ -793,8 +663,8 @@ async function raiseHouse(ports: RitePorts, opts: { readonly branch?: string; re
     const heads = [...new Set(off.map(({ p }) => p.head))];
     const allStale = off.every(({ p }) => p.head !== head);
     const halves = off.map(({ p, w }) => `${p.face ?? p.group} tessera ${p.tessera} (begun at ${p.head.slice(0, 12)}${p.image === undefined ? "" : ` over ${p.image}`}: ${w})`).join(", ");
-    // THE CLEARING LINE: each half a lent face holds, set down by the hand's abandon (a kāpae over it: it spends nothing, records
-    // no par over an image the vessel never ran, and conferre reads it abandoned); a half no lent face holds waits for its face.
+    // THE CLEARING LINE: each half a lit face holds, set down by the hand's abandon (a kāpae over it: it spends nothing, records
+    // no par over an image the vessel never ran, and conferre reads it abandoned); a half no lit face holds waits for its face.
     const abandonLine = (p: PendingBegin): string => {
       const ordinal = landable.get(p.tessera)?.ordinal ?? opts.face;
       return `lares rite land abandon=true tessera=${p.tessera}${ordinal === undefined ? "" : ` face=${ordinal}`}`;
@@ -848,7 +718,7 @@ async function raiseHouse(ports: RitePorts, opts: { readonly branch?: string; re
   };
   /**
    * A STALE BEGIN THIS RUN SUPERSEDES, where the debt allows it: every pending half began at another head than this run raises,
-   * a lent face lands each, and each landing never started. The run then begins fresh under the same lei, naming those tesserae
+   * a lit face lands each, and each landing never started. The run then begins fresh under the same lei, naming those tesserae
    * in its begin (the vessel sets each down as its own face, `by: "kukulu"`). Null where any half fails that: the refusal stands.
    */
   const supersedable = async (read: Extract<StandingAnswer, { ok: true }>, j: { refusal: string; stale: readonly PendingBegin[] }): Promise<Array<PendingBegin & { readonly face: string }> | null> => {
@@ -872,14 +742,10 @@ async function raiseHouse(ports: RitePorts, opts: { readonly branch?: string; re
     return out;
   };
   /**
-   * AFTER THE STAND, THE VESSEL'S OWN READINESS DECIDES: a door that answers silent, composing or unreached while the new vessel
-   * still breathes (its islands advance, or its process works) keeps the rite waiting, as long as it moves; a breath that names a
-   * fault or stands still refuses by name.
+   * After the stand, one held custody read supplies the completed composition. Its answer drives the landing;
+   * a diagnostic breath never authorizes a retry or a readiness verdict.
    */
-  const afterStand = async <T extends { readonly ok: boolean }>(read: () => Promise<T>) => {
-    if (!ports.breath) return read();
-    return awaitVesselAnswer(read, { breath: () => ports.breath!(), pace: () => (ports.pace ? ports.pace() : Promise.resolve()), say: (line) => ports.say(line), what: "the new vessel" });
-  };
+  const afterStand = <T extends { readonly ok: boolean }>(read: () => Promise<T>) => read();
   /** Land each begun face in the vessel that stands now; the rite reads par only where every pair reads par. */
   const landAll = async (faces: readonly StandingBegin[], data: Record<string, unknown>): Promise<{ code: number; data: Record<string, unknown> }> => {
     if (ranUnread) {
@@ -889,14 +755,14 @@ async function raiseHouse(ports: RitePorts, opts: { readonly branch?: string; re
     let par = true;
     const differs: string[] = [];
     for (const f of faces) {
-      const landed = await afterStand(() => ports.row("rite-land", { tessera: f.tessera, head, ...(landImage === "" ? {} : { image: landImage }), ...(f.ordinal === undefined ? {} : { face: f.ordinal }) }));
+      const landed = await afterStand(() => ports.entry("rite-land", { tessera: f.tessera, head, ...(landImage === "" ? {} : { image: landImage }), ...(f.ordinal === undefined ? {} : { face: f.ordinal }) }));
       if (landed.ok) { par = landed.output["par"] === true && par; continue; }
       // THE BEGUN HALF NAMES WHAT LANDS: a vessel that runs another head or image than the half began at (a tag that moved between
       // the stage and the raise) lands nothing; the half stays red (landed-absent) and the rite reports it unlanded below.
       if (landed.code === "rite-land-differs") { differs.push(f.face); continue; }
       if (landed.code === "vessel-locked") {
-        const road = standingRoad(landed.code, pulama, r.admitted === false);
-        const open = pulama && r.admitted === false ? road : "Open it with `lares vault unlock`";
+        const road = standingRoad(landed.code, r.admitted === false);
+        const open = r.admitted === false ? road : "Open it with `lares wear`";
         ports.say(`kūkulu: the new vessel stands locked, so the host halves wait. ${open}, then land the rite: ${landCallOf(faces)}`);
         return { code: 0, data: { ...data, begun: true, landed: false, awaits: "unlock" } };
       }
@@ -944,7 +810,7 @@ async function raiseHouse(ports: RitePorts, opts: { readonly branch?: string; re
     return landAll(j.resume, { ...data, tesserae: tesseraeOf(j.resume), resumed: true });
   };
   // THE DEBT THAT STANDS, read before anything spends. A run that stopped after its begin (a Ctrl+C at the census, the light or
-  // the admit; a restand that refused) left each lent face's guest half resting unlanded. A debt that matches this run (its head,
+  // the admit; a restand that refused) left each lit face's guest half resting unlanded. A debt that matches this run (its head,
   // the image the host made, every half landable) RESUMES: no second return, no new tessera. Any other debt refuses by name with
   // the one line that clears it, and never stacks a second begin. A vessel standing LOCKED AT THE FLOOR on this image (a Ctrl+C at
   // the admit) reads nothing yet: the restand opens it (its re-admit), and the rite reads the debt after.
@@ -961,7 +827,7 @@ async function raiseHouse(ports: RitePorts, opts: { readonly branch?: string; re
       readAfter = true;
       ports.say("kūkulu: the standing vessel stands locked at the floor, so its begun halves read nowhere yet; the restand opens it (its admit where owed), and the rite lands what it reads then");
     } else if (!read.ok) {
-      const road = standingRoad(read.code, pulama);
+      const road = standingRoad(read.code);
       ports.say(`kūkulu: the standing vessel reads no begun halves (${read.message}); nothing spent, nothing moved${road === null ? "" : `. ${road}`}`);
       return { code: 1, data: { ...base, begun: false, stopped: "standing", refusal: read.code } };
     } else {
@@ -1031,12 +897,12 @@ async function raiseHouse(ports: RitePorts, opts: { readonly branch?: string; re
       const stood = standingRan ? standingRan : prior !== null && prior.revision !== "unlabeled" ? `revision ${prior.revision.slice(0, 12)}` : "its prior image";
       ports.say(`kūkulu: this run supersedes the begin at ${at}, whose landing never started (the vessel still stands on ${stood}, not the head or image the begin bound): ${superseding.map((p) => `${p.face} tessera ${p.tessera}`).join(", ")}; the fresh begin at ${short} sets each down (it spends nothing more and records no par; conferre reads it abandoned) under the same lei`);
     }
-    let begun = await ports.row("rite-begin", { rite: RITE_KUKULU, branch, head, ...asImage, ...asFace, ...asSupersedes });
+    let begun = await ports.entry("rite-begin", { rite: RITE_KUKULU, branch, head, ...asImage, ...asFace, ...asSupersedes });
     let remedy = "";
     if (!begun.ok && begun.code === RETURNS_SPENT && ports.refill) {
       // A SPENT LEI OFFERS ITS OWN REFILL on a terminal, then the rite goes on; elsewhere the refusal names the plain line.
       const again = await ports.refill({ rite: "kukulu", branch, ...(opts.face === undefined ? { all: true } : { face: opts.face }) });
-      if (again.strung) begun = await ports.row("rite-begin", { rite: RITE_KUKULU, branch, head, ...asImage, ...asFace, ...asSupersedes });
+      if (again.strung) begun = await ports.entry("rite-begin", { rite: RITE_KUKULU, branch, head, ...asImage, ...asFace, ...asSupersedes });
       else remedy = `; string more by hand: ${again.remedy}`;
     }
     if (!begun.ok && begun.code === LEI_ABSENT) { if (!absentSaid) ports.say(`kūkulu: no kukulu lei stands on ${branch}, so the restand goes on with no rite`); }
@@ -1050,7 +916,7 @@ async function raiseHouse(ports: RitePorts, opts: { readonly branch?: string; re
       spent["tesserae"] = tesseraeOf(begunFaces);
       if (superseding.length > 0) spent["superseded"] = superseding.map((p) => ({ face: p.face, tessera: p.tessera, head: p.head }));
       if (waits.length > 0) spent["waits"] = waits;
-      ports.say(`kūkulu: begun; each lent face's lei returned and its guest half rests (${begunFaces.map((f) => `${f.face} tessera ${f.tessera}`).join(", ")})`);
+      ports.say(`kūkulu: begun; each lit face's lei returned and its guest half rests (${begunFaces.map((f) => `${f.face} tessera ${f.tessera}`).join(", ")})`);
       for (const face of waits) ports.say(`kūkulu: ${face} carries no kukulu lei on this line and waits; the other faces' rite goes on`);
     }
   } else if (r.vessel === "standing") ports.say("kūkulu: the vessel stands locked, so no rite begins; the raise opens it, and the rite lands what it reads then");
@@ -1059,13 +925,13 @@ async function raiseHouse(ports: RitePorts, opts: { readonly branch?: string; re
   // THE ADMIT GATE: a new vessel under a pūlama enters on an admission, a kukulu offer, or the hand's admit (a route).
   const raisesNew = !r.current || r.pulama === "absent" || r.pulama === "moved";
   // THE LEI'S KEEPER HALF LICENSES THE ADMIT TOO, on the same return: the raise admits the image under it, and no hand gets asked.
-  if (pulama && !light && raisesNew && !begun && r.admitted !== true && !r.offer && !tty && r.hoala !== true) {
+  if (!light && raisesNew && !begun && r.admitted !== true && !r.offer && !tty && r.hoala !== true) {
     return awaitsHand(`the pūlama has not admitted the image of ${short}, no kukulu lei carries it, and its admit reads your route on a terminal (or string a lei first: lares lei kui rite=kukulu branch=${branch} returns=<n> all=true)`, spent);
   }
   // THE ADMIT RIDES BEFORE THE RAISE, never after it: a new vessel on an image no admission and no offer carries, under a lit keeper
   // whose kukulu lei keeper half holds a return, takes that half's admit here (one return, no route). A refusal stops the rite before the down, so
   // no raise stands a vessel the keeper would hold locked.
-  if (pulama && !light && raisesNew && !begun && r.admitted !== true && !r.offer && !tty && r.hoala === true && ports.admitByLei) {
+  if (!light && raisesNew && !begun && r.admitted !== true && !r.offer && !tty && r.hoala === true && ports.admitByLei) {
     const admitted = await ports.admitByLei().catch(() => false);
     if (!admitted) {
       ports.say(`kūkulu: the kukulu lei's keeper half admitted nothing for the image of ${short} (the lines above name why), and a raise would stand the vessel locked; the house stands as it stood, the image waits built, and no kukulu lei spent; string the kukulu lei (lares lei kui rite=kukulu returns=<n> all=true) or admit the image by hand on a terminal (lares pulama admit), then run \`${HAND_ACT}\` again`);
@@ -1091,7 +957,7 @@ async function raiseHouse(ports: RitePorts, opts: { readonly branch?: string; re
         if (stood === null) ports.say("kūkulu: no successor keeper stood beside the lit one, so this rite carries no keeper move and the raise relights the pūlama struck (your passphrase on a terminal)");
         else { keeperMove = stood; ports.say(`kūkulu: the successor keeper stands and offers its one-handoff key; the vouches name the move to closure ${stood.closure.slice(0, 19)}`); }
       }
-      const offer = await ports.row("rite-offer", { branch, head, image: r.image, ...asFace, ...(keeperMove ? { keeperTo: keeperMove.to, keeperNext: keeperMove.closure } : {}), ...(typeof offerBase === "string" ? { base: offerBase } : {}) });
+      const offer = await ports.entry("rite-offer", { branch, head, image: r.image, ...asFace, ...(keeperMove ? { keeperTo: keeperMove.to, keeperNext: keeperMove.closure } : {}), ...(typeof offerBase === "string" ? { base: offerBase } : {}) });
       if (!offer.ok) {
         ports.say(`kūkulu: the standing vessel wrote no offer (${offer.message}); it still stands, the lei's return stays spent, and the begun half reads red until a vessel at ${head} lands it (${landCall}); \`${HAND_ACT}\` resumes it and spends no lei.`);
         return { code: 1, data: { ...base, ...spent, begun: true, landed: false, stopped: "offer", refusal: offer.code } };
@@ -1099,8 +965,8 @@ async function raiseHouse(ports: RitePorts, opts: { readonly branch?: string; re
       offered = true;
       const names = (key: string): string[] => (Array.isArray(offer.output[key]) ? (offer.output[key] as unknown[]).map(String) : []);
       const faces = names("faces"), waits = names("waits");
-      ports.say(`kūkulu: the offer rests for the next vessel (${String(offer.output["lei"] ?? "?")} lei, a vouch for each of ${faces.length > 0 ? faces.join(", ") : "the lent faces"} over ${r.image})`);
-      for (const face of waits) ports.say(`kūkulu: ${face} carries no lei on this line and waits at the pūlama by name; the other faces' lend stands`);
+      ports.say(`kūkulu: the offer rests for the next vessel (${String(offer.output["lei"] ?? "?")} lei, a vouch for each of ${faces.length > 0 ? faces.join(", ") : "the lit faces"} over ${r.image})`);
+      for (const face of waits) ports.say(`kūkulu: ${face} carries no lei on this line and waits at the pūlama by name; the other faces stand lit`);
     }
   }
   if (restandStops(r)) ports.say(STOP_FLUSHES_LINE);

@@ -6,25 +6,25 @@
  * `seat.readback-stand-in`) run here through the act table, as a command reaches them. The vectors mint each
  * chair's cold card themselves, as the command does, and build and write each epoch the way the rite writes it.
  *
- *   A1  A GENESIS ARMS ITS SEATS. Each chair that stands takes a seat key of its own, a sealed row of its face,
+ *   A1  A GENESIS ARMS ITS SEATS. Each chair that stands takes a seat key of its own, a sealed record of its face,
  *       apart from every persona root; no next key rests on the vessel.  control: the same seat again keeps the keys
- *   A2  RED: EVERY REFUSAL LANDS BEFORE ANY KEY MINTS: a chair that holds a persona root, a seated key no row here
+ *   A2  RED: EVERY REFUSAL LANDS BEFORE ANY KEY MINTS: a chair that holds a persona root, a seated key no record here
  *       holds, no chair standing, a rule past the roster.
  *   A3  A HEAD THE RITE ARMED ROLLS FROM ITS CARDS, AND ROLLS AGAIN. Each card's key becomes its chair's seat key, the
  *       seated hands sign through `seal.sign`, the lineage verifies, the closing keys retire once the charter moved.
  *   A4  A SEAT CHANGE: a chair that joins signs by possession; a chair that steps down drops, and its revealed key
  *       spends with the closing ones.
- *   A5  THE RETIREMENT'S LICENCE: a seated key and a key an open crossing names stay, by name; a spare row leaves; a
- *       key no row holds reads as done; a torn charter, primary or carried, refuses the whole act.
- *   A6  RED: THE CARDS READ BEFORE ANY ROW MOVES: a card the head never committed, two cards for one chair, fewer
- *       cards than the head's count, an unarmed head: each refuses by name and no row moves.
+ *   A5  THE RETIREMENT'S LICENCE: a seated key and a key an open crossing names stay, by name; a spare record leaves; a
+ *       key no record holds reads as done; a torn charter, primary or carried, refuses the whole act.
+ *   A6  RED: THE CARDS READ BEFORE ANY RECORD MOVES: a card the head never committed, two cards for one chair, fewer
+ *       cards than the head's count, an unarmed head: each refuses by name and no record moves.
  *   A7  AT THE FLOOR armings, the roll's hand and stand-in reading refuse `CustodyLocked`;
  *       public retirement and `seat.held` readings answer.
- *   A8  ONE FACE'S PUBLIC HALVES: the reader opens that face's rows alone; a row that answers another key refuses.
- *   A9  RED: THE ROLL'S HAND SIGNS ONLY A LAWFUL ROLL OF THIS VESSEL'S SEATS: a key no row here holds, a successor
+ *   A8  ONE FACE'S PUBLIC HALVES: the reader opens that face's records alone; a record that answers another key refuses.
+ *   A9  RED: THE ROLL'S HAND SIGNS ONLY A LAWFUL ROLL OF THIS VESSEL'S SEATS: a key no record here holds, a successor
  *       short of one distinct digest per seat or under another rule, a roll revealing fewer seats than the head's
  *       count.                                                 control: the arming's own roll signs
- *   A10 AN ARMING SETTLES ITS FACES FIRST: a spare row of a touched face leaves, and every row a record needs stays.
+ *   A10 AN ARMING SETTLES ITS FACES FIRST: a spare record of a touched face leaves, and every record a record needs stays.
  *   A11 A standing chair keeps only a key of its OWN face.
  *   A12 RED: A COPIED MARKER STANDS IN FOR NO READ-BACK. A root that carries the scratch marker over custody sealed
  *       under another passphrase reads no stand-in.   control: the marker beside custody under the test route does
@@ -94,7 +94,7 @@ async function stand(faces: readonly number[]): Promise<string[]> {
   return roots;
 }
 const stepDown = async (face: number): Promise<void> => { await (await makeNodePersonaDeclarationStore()).set(face, { seat: false }); };
-const seatRows = (): number => listSeatKeys().length;
+const seatRecords = (): number => listSeatKeys().length;
 
 /** Mint one cold card per seated key, in the sorted order the digests commit, as the command does. */
 async function cardsFor(seatedKeys: readonly string[], threshold: number): Promise<{ seeds: Uint8Array[]; next: { digests: string[]; threshold: number } }> {
@@ -154,13 +154,13 @@ describe("the rite arms its heads behind the door", () => {
     expect(armed.kahu.map((k) => k.chairLabel)).toEqual(["Chair 0", "Chair 1", "Chair 2"]);
     expect(armed.threshold).toBe(2);
     for (const key of armed.seatedKeys) expect(roots, "a seat key never equals a root").not.toContain(key);
-    expect(seatRows()).toBe(3);                                                      // the seat keys alone: the next keys rest on cards
+    expect(seatRecords()).toBe(3);                                                      // the seat keys alone: the next keys rest on cards
     for (const [face, key] of armed.seatedKeys.entries()) expect(await seatKeysOfFace(face)).toEqual([key]);
     expect(await act("seat.held", { keys: [...armed.seatedKeys, ...roots] })).toEqual({ held: armed.seatedKeys });
     const again = await act("seat.arm-genesis") as unknown as Armed;                 // CONTROL: the same seat keeps the keys
     expect(again.seatedKeys).toEqual(armed.seatedKeys);
     expect(again.minted).toEqual([]);
-    expect(seatRows()).toBe(3);
+    expect(seatRecords()).toBe(3);
   });
 
   test("A2 — every refusal lands before any key mints", async () => {
@@ -172,10 +172,10 @@ describe("the rite arms its heads behind the door", () => {
     expect(await why(act("seat.arm-genesis"))).toMatch(/^act-refused: a chair holds the persona root at h1 as its key/);
     writeNexusDoc(larSealHome(), { kind: NEXUS_DOC_DOMAIN, threshold: 1, sealEpochCid: null, kahu: [{ chairLabel: "Theirs", verifyingKey: "3d".repeat(32) }] });
     expect(await why(act("seat.arm-genesis"))).toMatch(/^act-refused: the charter standing here seats 1 chair\(s\) this vessel did not found/);
-    expect(seatRows()).toBe(0);
+    expect(seatRecords()).toBe(0);
     writeNexusDoc(larSealHome(), { kind: NEXUS_DOC_DOMAIN, threshold: 1, sealEpochCid: null, kahu: [] });
     expect(await why(act("seat.arm-genesis"))).toBe("ran");                          // CONTROL
-    expect(seatRows()).toBe(2);
+    expect(seatRecords()).toBe(2);
   });
 
   test("A3 — a head rolls from its cards, and rolls again; each card's key becomes its chair's seat key", async () => {
@@ -185,13 +185,13 @@ describe("the rite arms its heads behind the door", () => {
     const revealed = await Promise.all(cards.map(publicOf));
     const first = await roll(cards);
     expect([...first.armed.seatedKeys].sort()).toEqual([...revealed].sort());          // each card's key, seated
-    expect([...first.armed.minted].sort()).toEqual([...revealed].sort());             // adopted as rows here
+    expect([...first.armed.minted].sort()).toEqual([...revealed].sort());             // adopted as records here
     expect([...first.retired].sort()).toEqual([...g.seatedKeys].sort());              // the closing keys left
-    expect(seatRows()).toBe(3);
+    expect(seatRecords()).toBe(3);
     const second = await roll(first.cards);
     expect([...second.armed.spent].sort()).toEqual([...first.armed.seatedKeys].sort());
     expect(readNexusDoc(larSealHome())!.sealLineage).toHaveLength(3);
-    expect(seatRows()).toBe(3);
+    expect(seatRecords()).toBe(3);
   });
 
   test("A4 — a seat change: a chair joins by possession, a chair that left drops and its revealed key spends", async () => {
@@ -206,7 +206,7 @@ describe("the rite arms its heads behind the door", () => {
     const shrunk = await roll(grown.cards);
     expect(shrunk.armed.kahu.map((k) => k.chairLabel)).toEqual(["Chair 0", "Chair 2", "Chair 3"]);
     expect(shrunk.retired).toHaveLength(5);                                           // four closing keys and the leaving chair's revealed key
-    expect(seatRows()).toBe(3);
+    expect(seatRecords()).toBe(3);
   });
 
   test("A5 — the retirement's licence", async () => {
@@ -230,20 +230,20 @@ describe("the rite arms its heads behind the door", () => {
     expect(await why(act("seat.retire", { keys: g.seatedKeys }))).toMatch(/^act-refused: the charter stands but reads TORN/);
   });
 
-  test("A6 — the cards read before any row moves", async () => {
+  test("A6 — the cards read before any record moves", async () => {
     await custody("arm-a6");
     await stand([0, 1, 2]);
     const { cards, armed } = await writeGenesis();
-    const rows = seatRows();
+    const records = seatRecords();
     const stranger = new Uint8Array(32).fill(9);
     expect(await why(act("seat.arm-roll", { cards: [hexOf(stranger), hexOf(cards[0]!)] }))).toMatch(/^act-refused: a card answers no digest the standing head committed/);
     expect(await why(act("seat.arm-roll", { cards: [hexOf(cards[0]!), hexOf(cards[0]!)] }))).toMatch(/^act-refused: two cards answer one chair's digest/);
     expect(await why(act("seat.arm-roll", { cards: [hexOf(cards[0]!)] }))).toMatch(/^act-refused: the head committed 3 chair\(s\) and a roll reveals 2 of them — 1 card\(s\) answered/);
-    expect(seatRows()).toBe(rows);                                                    // no refusal moved a row
+    expect(seatRecords()).toBe(records);                                                    // no refusal moved a record
     const unarmed = await incepted(armed.seatedKeys, armed.threshold);
     writeNexusDoc(larSealHome(), { kind: NEXUS_DOC_DOMAIN, threshold: armed.threshold, sealEpochCid: unarmed.epochCid, sealLineage: [unarmed], kahu: armed.kahu });
     expect(await why(act("seat.arm-roll", { cards: cards.map(hexOf) }))).toMatch(/^act-refused: rotation unarmed/);
-    expect(seatRows()).toBe(rows);
+    expect(seatRecords()).toBe(records);
   });
 
   test("A7 — at the floor the armings, the roll's hand and stand-in refuse; public retirement and held readings answer", async () => {
@@ -260,15 +260,15 @@ describe("the rite arms its heads behind the door", () => {
     expect(await act("seat.held", { keys: armed.seatedKeys })).toEqual({ held: armed.seatedKeys });
   });
 
-  test("A8 — one face's public halves: that face's rows alone; a row that answers another key refuses by name", async () => {
+  test("A8 — one face's public halves: that face's records alone; a record that answers another key refuses by name", async () => {
     await custody("arm-a8");
     const zero = await seatChairs([0, 0], { family: "a8" });
     const one = (await seatChairs([1], { family: "a8" })).keys[0]!;
     expect(await seatKeysOfFace(0)).toEqual([zero.keys[0]]);
     expect(await seatKeysOfFace(1)).toEqual([one]);
-    const rows = faceRecordNames().filter((f) => f.startsWith("seat-key-h0-"));
+    const records = faceRecordNames().filter((f) => f.startsWith("seat-key-h0-"));
     await updateColdCustodyRecord("identity", `seat-key-h2-${"0".repeat(32)}.bin`, () => ({ plaintext: chairSeed(2, 0, "a8"), value: undefined }));
-    copyFileSync(handleRecordPath(rows[0]!), handleRecordPath(`seat-key-h2-${"0".repeat(32)}.bin`));
+    copyFileSync(handleRecordPath(records[0]!), handleRecordPath(`seat-key-h2-${"0".repeat(32)}.bin`));
     expect(await seatKeysOfFace(2).catch((e: unknown) => e)).toMatchObject({ reading: "key-fails" });
     await updateColdCustodyRecord("identity", seatKeyFile(one, 3), () => ({ plaintext: chairSeed(0, 0, "a8"), value: undefined }));
     expect(await seatKeysOfFace(3).catch((e: unknown) => e)).toBeInstanceOf(CustodyRecordUnavailable);
@@ -286,7 +286,7 @@ describe("the rite arms its heads behind the door", () => {
     const stranger = await publicOf(new Uint8Array(32).fill(77));
     const seat = armed.seatedKeys[0]!;
     expect(await why(act("seal.sign", { seat, image: image([...armed.seatedKeys, stranger], [...next.digests, "aa".repeat(32)]) })))
-      .toMatch(/^act-refused: the roll seats a key that rests in no seat row on this vessel/);
+      .toMatch(/^act-refused: the roll seats a key that rests in no seat record on this vessel/);
     expect(await why(act("seal.sign", { seat, image: image(armed.seatedKeys, next.digests.slice(1)) })))
       .toMatch(/^act-refused: the roll re-arms its seats short of one distinct digest each/);
     expect(await why(act("seal.sign", { seat, image: image(armed.seatedKeys, next.digests, 2, 1) })))
@@ -297,15 +297,15 @@ describe("the rite arms its heads behind the door", () => {
     expect(await why(act("seal.sign", { seat, image: image(armed.seatedKeys, next.digests) }))).toBe("ran");   // CONTROL
   });
 
-  test("A10 — an arming settles its faces first: a spare row leaves, every needed row stays", async () => {
+  test("A10 — an arming settles its faces first: a spare record leaves, every needed record stays", async () => {
     await custody("arm-a10");
     await stand([0, 1, 2]);
     await writeGenesis();
     const spare = (await seatChairs([0], { family: "a10-spare" })).keys[0]!;
-    expect(seatRows()).toBe(4);
+    expect(seatRecords()).toBe(4);
     await act("seat.arm-genesis");
     expect(await act("seat.held", { keys: [spare] })).toEqual({ held: [] });
-    expect(seatRows()).toBe(3);
+    expect(seatRecords()).toBe(3);
   });
 
   test("A11 — a standing chair keeps only a key of its OWN face", async () => {

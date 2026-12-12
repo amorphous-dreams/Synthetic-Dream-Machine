@@ -27,7 +27,7 @@
  * A step refuses before anything moves where it can: a card the head never committed, a successor this vault
  * already used, a face this vessel holds no root for, a circle off another head. A key a refused step minted retires.
  *
- * Callers: the custody door's rows `roll-circle.open|join|sign|file` (`sealed-acts`), which
+ * Callers: the custody door's records `roll-circle.open|join|sign|file` (`sealed-acts`), which
  * `lares nexus seal roll open|join|sign|file` drives. The roll anchor follows the filed head
  * (`runNexusRollAnchorOpen` / `runNexusRollAnchorPartial`).
  *
@@ -290,7 +290,7 @@ export async function abandonRollCircleAct(input: { readonly aid: string }): Pro
   return { aid: input.aid, abandoned: true, retired };
 }
 
-/** One card in the hex a person typed back, as the row receives it. */
+/** One card in the hex a person typed back, as the record receives it. */
 export const cardOf = (cards: readonly Uint8Array[] | undefined): Uint8Array | undefined => {
   if (cards === undefined || cards.length === 0) return undefined;
   if (cards.length > 1) throw refuse("cards-many", "a holder reveals one chair's card per contribution");

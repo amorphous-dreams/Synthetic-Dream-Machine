@@ -17,6 +17,7 @@
  *
  * Platform-blind: rides ./edge-kapae types. NO node: imports.
  * Meme: lar:///ha.ka.ba/lares/api/pono/kapae#/keys
+ * Sketch: lar:///ha.ka.ba/lares/api/pono/kapae · awaits nexus
  */
 import { edgeLineHeads, type EdgeKapae, type EdgeReading } from "./edge-kapae.js";
 

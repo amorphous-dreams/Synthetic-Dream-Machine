@@ -80,7 +80,7 @@ describe("a store-less island seeds from the vessel's rest", { timeout: 60_000 }
     const island = makeIslandRepo({ seedFromRest: true, syncPort: x.syncPort, storage: new MemoryStorage(), onSeeded: (r) => seeds.push(r) });
     const h = await island.find<Doc>(url);
     const v = await vessel.find<Doc>(url);
-    await settled(() => getHeads(h.doc()), () => getHeads(v.doc()));
+    await settled(() => getHeads(h.doc()!), () => getHeads(v.doc()!));
     expect(seeds).toEqual([]);
     console.log(`[seed-from-rest] control: rest ${restBytes} bytes; whole-pull sync ${x.syncBytes()} bytes`);
     expect(x.syncBytes()).toBeGreaterThan(restBytes / 2);
@@ -94,8 +94,8 @@ describe("a store-less island seeds from the vessel's rest", { timeout: 60_000 }
     const island = makeIslandRepo({ seedFromRest: true, syncPort: x.syncPort, onSeeded: (r) => seeds.push(r) });
     const h = await island.find<Doc>(url);
     const v = await vessel.find<Doc>(url);
-    await settled(() => getHeads(h.doc()), () => getHeads(v.doc()));
-    expect(Object.keys(h.doc().tiddlers)).toHaveLength(200);
+    await settled(() => getHeads(h.doc()!), () => getHeads(v.doc()!));
+    expect(Object.keys(h.doc()!.tiddlers)).toHaveLength(200);
     expect(seeds).toHaveLength(1);
     expect(seeds[0]!.source).toBe("store");
     expect(seeds[0]!.bytes).toBe(restBytes);
@@ -109,9 +109,9 @@ describe("a store-less island seeds from the vessel's rest", { timeout: 60_000 }
 
     h.change((d) => { d.tiddlers["from-island"] = { text: "i" }; });
     v.change((d) => { d.tiddlers["from-vessel"] = { text: "v" }; });
-    await settled(() => getHeads(h.doc()), () => getHeads(v.doc()));
-    expect(v.doc().tiddlers["from-island"]?.text).toBe("i");
-    expect(h.doc().tiddlers["from-vessel"]?.text).toBe("v");
+    await settled(() => getHeads(h.doc()!), () => getHeads(v.doc()!));
+    expect(v.doc()!.tiddlers["from-island"]?.text).toBe("i");
+    expect(h.doc()!.tiddlers["from-vessel"]?.text).toBe("v");
     // A second find asks nothing more.
     await island.find<Doc>(url);
     expect(seeds).toHaveLength(1);
@@ -138,8 +138,8 @@ describe("a store-less island seeds from the vessel's rest", { timeout: 60_000 }
     const x = crossing(vessel);
     const island = makeIslandRepo({ seedFromRest: true, syncPort: x.syncPort });
     const h = await island.find<Doc>(url);
-    await settled(() => getHeads(h.doc()), () => getHeads(v.doc()));
-    expect(h.doc().tiddlers["late"]?.text).toBe("late");
+    await settled(() => getHeads(h.doc()!), () => getHeads(v.doc()!));
+    expect(h.doc()!.tiddlers["late"]?.text).toBe("late");
     x.close(); await island.shutdown(); await vessel.shutdown();
   });
 });

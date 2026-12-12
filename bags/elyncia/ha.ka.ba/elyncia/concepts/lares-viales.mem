@@ -25,7 +25,7 @@ The wayfarer furnishes ''no household rooms'' — no hot hearth-wiki, no operato
 
 It does ''not'' travel empty-keeled. The Herm runs the //same hearth-engine// as the greatest temple — it tends its own ''daemon-shrine'' (the `@daemon` and its ''mesh-palace'', the map of who-carries-what along the roads) and it carries the ''living coal'', the engine-blob that lights every full hearth. A traveler who reaches a cold node kindles it from the wayfarer's coal. So the road-lares keeps the same fire as the temple; it simply raises no rooms around it.
 
-It reads only the ''public waymarks'' — the shared `@oracle` floor (the base ontology, the engine-blobs every traveler verifies from cold) and its own mesh-palace. It reads the milestones, not the diaries. A local hearth's `@catalog` — the operator's sovereign room — stays a closed door the wayfarer guards without ever opening.
+It reads only the ''public waymarks'' — the shared `@floor` floor (the base ontology, the engine-blobs every traveler verifies from cold) and its own mesh-palace. It reads the milestones, not the diaries. A local hearth's `@catalog` — the operator's sovereign room — stays a closed door the wayfarer guards without ever opening.
 
 <<~/ahu>>
 
@@ -58,6 +58,6 @@ The cap-model names this minimal stack exactly — the ''same keel as the temple
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;PAV1vKGU8jYMsru65_RhUMnNYeEcdkzbHuClXJOTX3U`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;CDftPIsao_WW7B__nhZmiYjT_QZmrNu_SUJFB_jkEnQ`>>
 
 <<^ code=`&#x0004;` to=`?`>>

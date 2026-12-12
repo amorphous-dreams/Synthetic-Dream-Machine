@@ -1,37 +1,37 @@
 /**
  * share-apply — THE SHARE CONFIG LANDS, by reference and delegation, never a copy (sealed-store#/the-share-config).
  *
- * For every grant the rows owe (`owedGrants` over the one resolver), where the owner face and the grantee face both stand lit
- * here: the bag's catalog row (its document's url, which the owner's catalog half holds) lifts into the grantee's catalog half,
+ * For every grant the entries owe (`owedGrants` over the one resolver), where the owner face and the grantee face both stand lit
+ * here: the bag's catalog entry (its document's url, which the owner's catalog half holds) lifts into the grantee's catalog half,
  * so the grantee resolves the ONE document, and the owner's hive delegates the bag to the grantee's. A grant whose owner or
  * grantee stands shut waits behind an opaque flag in the vessel state (`sharePendingTitle`: no face, no bag, no access),
  * and the next light that runs this lands it and clears the flag. A name no face carries waits, named, in the answer.
  *
  * A FACE'S CATALOG HALF OPENS ONLY WHILE THAT FACE STANDS WORN: it rests sealed under the face's own content key, and the
  * island's one holder carries the worn face's. So a lit grantee that stands beside the worn owner takes its grant in two
- * acts, each by an event and none by a clock: the owner's hive delegates NOW and the row CARRIES in the vessel state
- * (`carry`, a vessel-held row no face reads); the grantee's own wear LIFTS the carried row into its own half and the carry
+ * acts, each by an event and none by a clock: the owner's hive delegates NOW and the entry CARRIES in the vessel state
+ * (`carry`, a vessel-held entry no face reads); the grantee's own wear LIFTS the carried entry into its own half and the carry
  * leaves. The landing never asks for a half it cannot open.
  *
- * A WIKI'S ROW ALSO SEATS ITS WORKING LAYER (cabal-realm#/the-working-layer): beside the canon's grants, the owner face stands the
- * wiki's realm (founded at the wiki's first stand, else now) and seats every lit face the row names in its Document, revoking
- * each face the row stopped naming (`working layer`, the composer's port over `landWorkingLayer`). A named face that stands shut seats
+ * A WIKI'S ENTRY ALSO SEATS ITS WORKING LAYER (cabal-realm#/the-working-layer): beside the canon's grants, the owner face stands the
+ * wiki's realm (founded at the wiki's first stand, else now) and seats every lit face the entry names in its Document, revoking
+ * each face the entry stopped naming (`working layer`, the composer's port over `landWorkingLayer`). A named face that stands shut seats
  * at its next light. THE WORKING LAYER'S OWNER reads off the vessel's ledger (`workingLayerOwner`: the face whose realm binds the slug),
- * else the face whose catalog half names the wiki's canon; a HOUSE CANON wiki, whose canon no catalog row names, founds under
- * the face that lands the share where no face stood it yet. A house canon wiki's row seats its working layer and grants no canon:
+ * else the face whose catalog half names the wiki's canon; a HOUSE CANON wiki, whose canon no catalog entry names, founds under
+ * the face that lands the share where no face stood it yet. A house canon wiki's entry seats its working layer and grants no canon:
  * every face reads house canon from the floor, and the Kahu steward alone writes it live.
  *
- * A GRANT REACHES ITS FACE, house canon or not: a wiki row hands each face it names the wiki's RECIPE row (which the face whose
- * catalog half stood the wiki holds) by the one carry and lift a bag row rides, so the grantee's catalog names the wiki and its
- * daemon mount composes it. A house canon wiki's hand-over carries the recipe row alone and delegates nothing; a custom one's
- * carries the canon's row beside it and delegates the bag. Either waits behind its flag while its grantee stands shut, a
+ * A GRANT REACHES ITS FACE, house canon or not: a wiki entry hands each face it names the wiki's RECIPE entry (which the face whose
+ * catalog half stood the wiki holds) by the one carry and lift a bag entry rides, so the grantee's catalog names the wiki and its
+ * daemon mount composes it. A house canon wiki's hand-over carries the recipe entry alone and delegates nothing; a custom one's
+ * carries the canon's entry beside it and delegates the bag. Either waits behind its flag while its grantee stands shut, a
  * replay moves nothing, and an unshare or a retraction takes a carry its grantee never wore back out of the vessel state.
  *
- * A HANDED ROW IS NO SNAPSHOT, AND A GRANTEE'S OWN EDIT STANDS: every row a landing hands over carries the digest of what it
- * handed (`meta.shareHanded`, `handedRow`). Where the owner's row changed since, the next landing hands it over again, into the
+ * A HANDED ENTRY IS NO SNAPSHOT, AND A GRANTEE'S OWN EDIT STANDS: every entry a landing hands over carries the digest of what it
+ * handed (`meta.shareHanded`, `handedEntry`). Where the owner's entry changed since, the next landing hands it over again, into the
  * grantee's open half or by the carry its next wear lifts, but only over a copy that still reads as handed (its fields still
- * digest to its own stamp). A grantee that edited its row (a layer it added, `lares wiki add-bag`) keeps its edit, and the
- * landing names that row (`kept`); an older carry never writes over a newer edit. A row that still reads the same writes nothing.
+ * digest to its own stamp). A grantee that edited its entry (a layer it added, `lares wiki add-bag`) keeps its edit, and the
+ * landing names that entry (`kept`); an older carry never writes over a newer edit. An entry that still reads the same writes nothing.
  *
  * Meme: lar:///ha.ka.ba/lararium/mesh/sealed-store#/the-share-config
  */
@@ -60,17 +60,17 @@ export interface ShareLitFace extends ShareFace {
 }
 
 export interface ShareApplyDeps {
-  readonly rows: () => Promise<readonly ShareEntry[]>;
+  readonly entries: () => Promise<readonly ShareEntry[]>;
   readonly faces: readonly ShareLitFace[];
   /**
-   * The rows that wait for a face's wear, in the vessel state: `put` keeps one catalog row for (grantee group, row title:
-   * a bag's row, or a shared wiki's recipe row), `list` reads
+   * The entries that wait for a face's wear, in the vessel state: `put` keeps one catalog entry for (grantee group, entry title:
+   * a bag's entry, or a shared wiki's recipe entry), `list` reads
    * a group's, `clear` drops one. Absent: a grantee whose half does not open here waits behind its flag (a composer with no
    * vessel state).
    */
   readonly carry?: {
-    put(granteeGroup: string, bag: string, row: StoredLarRecord): Promise<void>;
-    list(granteeGroup: string): Promise<ReadonlyArray<{ readonly bag: string; readonly row: StoredLarRecord }>>;
+    put(granteeGroup: string, bag: string, entry: StoredLarRecord): Promise<void>;
+    list(granteeGroup: string): Promise<ReadonlyArray<{ readonly bag: string; readonly entry: StoredLarRecord }>>;
     clear(granteeGroup: string, bag: string): Promise<void>;
   };
   /**
@@ -80,15 +80,15 @@ export interface ShareApplyDeps {
   readonly grant: (g: OwedGrant & { readonly ownerGroup: string; readonly granteeGroup: string }) => Promise<void | { readonly fresh?: boolean }>;
   /**
    * Take `bag` back from the grantee's hive at the owner's (both lit): the undoing of `grant`. Only a landing that names `unshare`
-   * calls it. Absent, an unshared row's grants stay standing and the landing names them (`standing`).
+   * calls it. Absent, an unshared entry's grants stay standing and the landing names them (`standing`).
    */
   readonly revoke?: (g: OwedGrant & { readonly ownerGroup: string; readonly granteeGroup: string }) => Promise<void>;
-  /** The slugs whose rows the operator unshares now: their grants revoke instead of landing, and their working layers seat no one. The rows still stand in `rows` for this landing. */
+  /** The slugs whose entries the operator unshares now: their grants revoke instead of landing, and their working layers seat no one. The entries still stand in `entries` for this landing. */
   readonly unshare?: readonly string[];
   /**
-   * The faces a share line took out of a row (`--read-remove`, `--write-remove`; a writer demoted to a reader among them), by
-   * slug and handle index, the row in `rows` already narrowed: the owner's hive revokes each one's landed grant (by the pair),
-   * and the grants loop then lands whatever the narrowed row still owes it (a read grant for a demoted writer).
+   * The faces a share line took out of an entry (`--read-remove`, `--write-remove`; a writer demoted to a reader among them), by
+   * slug and handle index, the entry in `entries` already narrowed: the owner's hive revokes each one's landed grant (by the pair),
+   * and the grants loop then lands whatever the narrowed entry still owes it (a read grant for a demoted writer).
    */
   readonly retract?: ReadonlyArray<{ readonly slug: string; readonly grantee: number }>;
   /** `has` (optional) reads whether a grant's flag stood before this landing: a grant that waited counts as a move when it lands. */
@@ -96,7 +96,7 @@ export interface ShareApplyDeps {
   /** A vessel-own salt, so the opaque flag reads alike on no other vessel. */
   readonly salt: string;
   /**
-   * Land one wiki row's working layer under its lit owner, seating the lit member faces (`landWorkingLayer`). Absent: wiki rows land
+   * Land one wiki entry's working layer under its lit owner, seating the lit member faces (`landWorkingLayer`). Absent: wiki entries land
    * their canon's grants alone (a composer with no ledger, a test of the grants).
    */
   /** One line per landing phase, with the milliseconds it took: a slow landing names the phase that held it. */
@@ -107,10 +107,10 @@ export interface ShareApplyDeps {
    * Absent: the canon bag's owner alone.
    */
   readonly workingLayerOwner?: (slug: string) => Promise<{ readonly bound: number | null; readonly founder: number | null; readonly boundElsewhere: boolean }>;
-  readonly workingLayer?: (row: ShareEntry, owner: { readonly handleIndex: number; readonly group: string }, members: ReadonlyArray<{ readonly handleIndex: number; readonly group: string; readonly access: "read" | "write" }>) => Promise<ShareWorkingLayerLanded>;
+  readonly workingLayer?: (entry: ShareEntry, owner: { readonly handleIndex: number; readonly group: string }, members: ReadonlyArray<{ readonly handleIndex: number; readonly group: string; readonly access: "read" | "write" }>) => Promise<ShareWorkingLayerLanded>;
 }
 
-/** One wiki row's working layer as the landing reports it. */
+/** One wiki entry's working layer as the landing reports it. */
 export interface ShareWorkingLayerLanded {
   readonly slug: string; readonly realmId: string; readonly founded: boolean; readonly members: number;
   readonly removed: readonly string[];
@@ -123,28 +123,28 @@ export interface ShareWorkingLayerLanded {
 }
 
 export interface ShareApplied {
-  /** Each row a grantee edited since its hand-over: its edit stands over the owner's newer row, named so a person weighs it. */
+  /** Each entry a grantee edited since its hand-over: its edit stands over the owner's newer entry, named so a person weighs it. */
   readonly kept?: readonly string[];
   readonly granted: number;
   /**
-   * Of the granted, how many MOVED something this landing: a delegation the owner's roster did not hold yet, a row written into
+   * Of the granted, how many MOVED something this landing: a delegation the owner's roster did not hold yet, an entry written into
    * a grantee's open half, or a grant that had waited behind its flag. A replay over a landed share moves none, so a door that
    * reports a landing (the seed) says nothing for it.
    */
   readonly moved: number;
   /** How many grants wait behind a shut face (a count; the flags name nothing). */
   readonly pending: number;
-  /** Of the granted, how many rows carry in the vessel state until their grantee stands worn (its half opens then). */
+  /** Of the granted, how many entries carry in the vessel state until their grantee stands worn (its half opens then). */
   readonly carried: number;
-  /** How many carried rows this landing lifted into a half that opens here (the worn face's). */
+  /** How many carried entries this landing lifted into a half that opens here (the worn face's). */
   readonly lifted: number;
-  /** Each pet-name a row names that no face here carries. */
+  /** Each pet-name an entry names that no face here carries. */
   readonly waiting: readonly string[];
-  /** Each wiki row's working layer the landing reached. */
+  /** Each wiki entry's working layer the landing reached. */
   readonly workingLayers: readonly ShareWorkingLayerLanded[];
   /**
-   * Each row whose bag no catalog half open here names (its owner stands shut, or stands lit and unworn, or the bag was never
-   * stood on this vessel): the row owes nothing this landing can read, and the door says so by slug.
+   * Each entry whose bag no catalog half open here names (its owner stands shut, or stands lit and unworn, or the bag was never
+   * stood on this vessel): the entry owes nothing this landing can read, and the door says so by slug.
    */
   readonly unowned: readonly string[];
   /** Grants an unshare took back (`revoke`); absent where no slug rode `unshare`. */
@@ -158,30 +158,30 @@ export interface ShareApplied {
 }
 
 /**
- * THE WEAR LIFTS WHAT CARRIED: each row the vessel state carries for `group` lands in that face's own catalog half (by
- * reference: the row names the owner's ONE document) and the carry leaves. The face's stand runs it once its half opens, and
- * every share landing runs it for the half it holds open. A row the half already names writes nothing; a replay lifts none.
+ * THE WEAR LIFTS WHAT CARRIED: each entry the vessel state carries for `group` lands in that face's own catalog half (by
+ * reference: the entry names the owner's ONE document) and the carry leaves. The face's stand runs it once its half opens, and
+ * every share landing runs it for the half it holds open. An entry the half already names writes nothing; a replay lifts none.
  * Answers how many carries left.
  */
-/** True where two catalog rows say the same thing, field by field (key order aside): a handed row that reads so needs no refresh. */
-export function sameRow(a: StoredLarRecord | undefined, b: StoredLarRecord | undefined): boolean {
+/** True where two catalog entries say the same thing, field by field (key order aside): a handed entry that reads so needs no refresh. */
+export function sameEntry(a: StoredLarRecord | undefined, b: StoredLarRecord | undefined): boolean {
   if (a === undefined || b === undefined) return a === b;
   const canon = (v: unknown): string => JSON.stringify(v, (_k, x: unknown) => x !== null && typeof x === "object" && !Array.isArray(x)
     ? Object.fromEntries(Object.entries(x as Record<string, unknown>).sort(([p], [q]) => (p < q ? -1 : p > q ? 1 : 0))) : x);
   return canon(plainRecordOrNull(a)?.tiddler) === canon(plainRecordOrNull(b)?.tiddler);
 }
 
-/** The digest of a row's fields, key order aside: what a hand-over stamps, and what a refresh weighs a copy against. */
-export function rowDigest(row: StoredLarRecord | LarTiddlerRecord | undefined | null): string {
-  const plain = row ? plainRecordOrNull(row as StoredLarRecord) : null;
+/** The digest of an entry's fields, key order aside: what a hand-over stamps, and what a refresh weighs a copy against. */
+export function entryDigest(entry: StoredLarRecord | LarTiddlerRecord | undefined | null): string {
+  const plain = entry ? plainRecordOrNull(entry as StoredLarRecord) : null;
   const canon = JSON.stringify(plain?.tiddler ?? null, (_k, x: unknown) => x !== null && typeof x === "object" && !Array.isArray(x)
     ? Object.fromEntries(Object.entries(x as Record<string, unknown>).sort(([p], [q]) => (p < q ? -1 : p > q ? 1 : 0))) : x);
   return sha256HexBytesSync(new TextEncoder().encode(canon));
 }
 
-/** The owner's row as a hand-over hands it (rest it through `storedRecord`): its fields unchanged, its meta stamped with the digest of what it handed. */
-export function handedRow(row: LarTiddlerRecord): LarTiddlerRecord {
-  return { tiddler: row.tiddler, meta: { ...(row.meta ?? {}), shareHanded: rowDigest(row) } } as LarTiddlerRecord;
+/** The owner's entry as a hand-over hands it (rest it through `storedRecord`): its fields unchanged, its meta stamped with the digest of what it handed. */
+export function handedEntry(entry: LarTiddlerRecord): LarTiddlerRecord {
+  return { tiddler: entry.tiddler, meta: { ...(entry.meta ?? {}), shareHanded: entryDigest(entry) } } as LarTiddlerRecord;
 }
 
 /**
@@ -192,7 +192,7 @@ export function handedRow(row: LarTiddlerRecord): LarTiddlerRecord {
 export function copyStandsAsHanded(held: StoredLarRecord | undefined): boolean {
   if (held === undefined) return true;
   const stamp = (plainRecordOrNull(held)?.meta as { shareHanded?: unknown } | undefined)?.shareHanded;
-  return typeof stamp === "string" && stamp === rowDigest(held);
+  return typeof stamp === "string" && stamp === entryDigest(held);
 }
 
 export async function liftCarriedShares(input: {
@@ -200,33 +200,33 @@ export async function liftCarriedShares(input: {
   readonly half: { doc(): LarDoc | undefined; change(fn: (d: LarDoc) => void): void };
   readonly carry: NonNullable<ShareApplyDeps["carry"]>;
   readonly log?: (line: string) => void;
-  /** Each row the grantee edited since its hand-over: its edit stands over the carried row, named here. */
+  /** Each entry the grantee edited since its hand-over: its edit stands over the carried entry, named here. */
   readonly kept?: (title: string) => void;
 }): Promise<number> {
   let lifted = 0;
-  for (const waitingRow of await input.carry.list(input.group)) {
-    // A ROW THE HALF HOLDS TAKES THE CARRIED ONE where they differ and the copy still reads as handed; a grantee's edit stands.
-    const held = ownEntry(input.half.doc()?.tiddlers, waitingRow.bag) as StoredLarRecord | undefined;
-    if (!sameRow(held, waitingRow.row)) {
-      if (copyStandsAsHanded(held)) input.half.change((d) => { d.tiddlers[waitingRow.bag] = storedRecord(waitingRow.row as never) as never; });
-      else { input.kept?.(waitingRow.bag); input.log?.(`[share-apply] ${input.handleIndex === undefined ? "the worn face" : `h${input.handleIndex}`} edited its copy of ${waitingRow.bag}; its edit stands over the carried row`); }
+  for (const waitingEntry of await input.carry.list(input.group)) {
+    // AN ENTRY THE HALF HOLDS TAKES THE CARRIED ONE where they differ and the copy still reads as handed; a grantee's edit stands.
+    const held = ownEntry(input.half.doc()?.tiddlers, waitingEntry.bag) as StoredLarRecord | undefined;
+    if (!sameEntry(held, waitingEntry.entry)) {
+      if (copyStandsAsHanded(held)) input.half.change((d) => { d.tiddlers[waitingEntry.bag] = storedRecord(waitingEntry.entry as never) as never; });
+      else { input.kept?.(waitingEntry.bag); input.log?.(`[share-apply] ${input.handleIndex === undefined ? "the worn face" : `h${input.handleIndex}`} edited its copy of ${waitingEntry.bag}; its edit stands over the carried entry`); }
     }
-    await input.carry.clear(input.group, waitingRow.bag);
+    await input.carry.clear(input.group, waitingEntry.bag);
     lifted++;
-    input.log?.(`[share-apply] a carried row landed in ${input.handleIndex === undefined ? "the worn face" : `h${input.handleIndex}`}'s catalog half`);
+    input.log?.(`[share-apply] a carried entry landed in ${input.handleIndex === undefined ? "the worn face" : `h${input.handleIndex}`}'s catalog half`);
   }
   return lifted;
 }
 
 export async function applyShares(deps: ShareApplyDeps): Promise<ShareApplied> {
-  const rows = await deps.rows();
+  const entries = await deps.entries();
   const halves = new Map<number, Awaited<ReturnType<ShareLitFace["catalog"]>>>();
   for (const face of deps.faces) {
     const tc = performance.now();
     halves.set(face.handleIndex, await face.catalog().catch(() => null));
     if (face.group) deps.log?.(`[share-apply] h${face.handleIndex}'s catalog half ${halves.get(face.handleIndex) ? "read" : "opens at that face's own wear"} (${Math.round(performance.now() - tc)}ms)`);
   }
-  const rowIn = (doc: LarDoc | undefined, bag: string): StoredLarRecord | undefined => ownEntry(doc?.tiddlers, bag) as StoredLarRecord | undefined;
+  const entryIn = (doc: LarDoc | undefined, bag: string): StoredLarRecord | undefined => ownEntry(doc?.tiddlers, bag) as StoredLarRecord | undefined;
   // THE WEAR LIFTS WHAT CARRIED, here as at the worn face's own stand (`liftCarriedShares`).
   let lifted = 0;
   const kept = new Set<string>();
@@ -234,49 +234,49 @@ export async function applyShares(deps: ShareApplyDeps): Promise<ShareApplied> {
     const own = halves.get(face.handleIndex);
     if (face.group && own && deps.carry) lifted += await liftCarriedShares({ group: face.group, handleIndex: face.handleIndex, half: own, carry: deps.carry, kept: (t) => kept.add(t), ...(deps.log ? { log: deps.log } : {}) });
   }
-  // THE ROW'S OWN OWNER WINS: a grantee's half names a shared bag too (by reference), so under the grantee's wear its half
-  // alone opens and would read as the owner's. Where a row names its owner by pet-name, only that face owns the bag here: a
+  // THE ENTRY'S OWN OWNER WINS: a grantee's half names a shared bag too (by reference), so under the grantee's wear its half
+  // alone opens and would read as the owner's. Where an entry names its owner by pet-name, only that face owns the bag here: a
   // reader never delegates the bag onward, and the grant waits for its owner's wear, unnamed and unflagged.
   const namedOwner = (bag: string): number | null | undefined => {
-    const pet = rows.find((r) => shareEntryBag(r) === bag && typeof r.owner === "string" && r.owner !== "")?.owner;
+    const pet = entries.find((r) => shareEntryBag(r) === bag && typeof r.owner === "string" && r.owner !== "")?.owner;
     if (pet === undefined) return undefined;
     const named = deps.faces.filter((f) => f.petname === pet);
     return named.length === 1 ? named[0]!.handleIndex : null;
   };
-  // The face that holds `title` (the bag's own row, or a house canon wiki's recipe row) in an open half, the row's named owner winning.
+  // The face that holds `title` (the bag's own entry, or a house canon wiki's recipe entry) in an open half, the entry's named owner winning.
   const ownerOf = (bag: string, title: string = bag): number | null => {
     const named = namedOwner(bag);
     for (const face of deps.faces) {
-      if (rowIn(halves.get(face.handleIndex)?.doc(), title) === undefined) continue;
+      if (entryIn(halves.get(face.handleIndex)?.doc(), title) === undefined) continue;
       if (named !== undefined && named !== face.handleIndex) continue;
       return face.handleIndex;
     }
     return null;
   };
-  const owed = owedGrants({ rows, faces: deps.faces, ownerOf: (bag) => ownerOf(bag), houseCanon: isHouseCanonBag });
-  // A HOUSE CANON WIKI'S HAND-OVERS: no delegation (canon reads from the floor), yet each face the row names takes the wiki's
-  // recipe row from the face whose half stood the wiki, as a custom wiki's grantee does, so its catalog names the wiki.
+  const owed = owedGrants({ entries: entries, faces: deps.faces, ownerOf: (bag) => ownerOf(bag), houseCanon: isHouseCanonBag });
+  // A HOUSE CANON WIKI'S HAND-OVERS: no delegation (canon reads from the floor), yet each face the entry names takes the wiki's
+  // recipe entry from the face whose half stood the wiki, as a custom wiki's grantee does, so its catalog names the wiki.
   const houseRecipe = (bag: string): string | null => {
-    const row = rows.find((r) => r.kind === "wiki" && shareEntryBag(r) === bag);
-    return row && isHouseCanonBag(bag) ? recipeUri("catalog", row.slug) : null;
+    const entry = entries.find((r) => r.kind === "wiki" && shareEntryBag(r) === bag);
+    return entry && isHouseCanonBag(bag) ? recipeUri("catalog", entry.slug) : null;
   };
   /**
-   * A NAMED OWNER, while the vessel's ledger binds no working layer for the wiki: the face the row names as its owner, else the face
-   * whose open catalog half minted the canon's row (a hand-over carries the recipe row alone, so no grantee ever holds the
-   * canon's), else, where neither stands, a face the row names neither reader nor writer (the lander of a wiki no face stood).
-   * A grantee whose own wear lifted the recipe row never reads as the owner here: it hands the row nowhere and founds nothing.
+   * A NAMED OWNER, while the vessel's ledger binds no working layer for the wiki: the face the entry names as its owner, else the face
+   * whose open catalog half minted the canon's entry (a hand-over carries the recipe entry alone, so no grantee ever holds the
+   * canon's), else, where neither stands, a face the entry names neither reader nor writer (the lander of a wiki no face stood).
+   * A grantee whose own wear lifted the recipe entry never reads as the owner here: it hands the entry nowhere and founds nothing.
    */
   const namedHouseOwner = (bag: string, face: number): boolean => {
     const named = namedOwner(bag);
     if (named !== undefined) return named === face;
-    const minter = deps.faces.find((f) => rowIn(halves.get(f.handleIndex)?.doc(), bag) !== undefined);
+    const minter = deps.faces.find((f) => entryIn(halves.get(f.handleIndex)?.doc(), bag) !== undefined);
     if (minter !== undefined) return minter.handleIndex === face;
-    const answer = resolveShare({ bag, rows, faces: deps.faces });
+    const answer = resolveShare({ bag, entries: entries, faces: deps.faces });
     return !answer.read.includes(face) && !answer.write.includes(face);
   };
-  // THE FACE THAT STOOD THE WIKI holds its recipe row: where the vessel's ledger binds the wiki's working layer under a face, that
-  // face alone hands the row on; while it binds none, only a named owner does (`namedHouseOwner`), so a grantee whose own wear
-  // lifted the row never hands it back to the owner or onward.
+  // THE FACE THAT STOOD THE WIKI holds its recipe entry: where the vessel's ledger binds the wiki's working layer under a face, that
+  // face alone hands the entry on; while it binds none, only a named owner does (`namedHouseOwner`), so a grantee whose own wear
+  // lifted the entry never hands it back to the owner or onward.
   const holderOf = async (slug: string, bag: string, recipe: string): Promise<number | null> => {
     const holder = ownerOf(bag, recipe);
     if (holder === null) return null;
@@ -285,36 +285,36 @@ export async function applyShares(deps: ShareApplyDeps): Promise<ShareApplied> {
     return namedHouseOwner(bag, holder) ? holder : null;
   };
   const handOvers: OwedGrant[] = [];
-  for (const row of rows) {
-    const bag = shareEntryBag(row), recipe = houseRecipe(bag);
+  for (const entry of entries) {
+    const bag = shareEntryBag(entry), recipe = houseRecipe(bag);
     if (recipe === null || handOvers.some((h) => h.bag === bag)) continue;
-    const holder = await holderOf(row.slug, bag, recipe);
+    const holder = await holderOf(entry.slug, bag, recipe);
     if (holder === null) continue;
-    const answer = resolveShare({ bag, rows, faces: deps.faces, owner: holder });
+    const answer = resolveShare({ bag, entries: entries, faces: deps.faces, owner: holder });
     for (const grantee of answer.read) if (grantee !== holder) handOvers.push({ bag, owner: holder, grantee, access: answer.write.includes(grantee) ? "edit" : "read" });
   }
-  /** The catalog rows a grant hands its grantee: a house canon wiki's recipe row alone, else the bag's row and each shared wiki's recipe row over it. */
+  /** The catalog entries a grant hands its grantee: a house canon wiki's recipe entry alone, else the bag's entry and each shared wiki's recipe entry over it. */
   const titlesOf = (bag: string): string[] => {
     const recipe = houseRecipe(bag);
-    return recipe !== null ? [recipe] : [bag, ...rows.filter((r) => r.kind === "wiki" && shareEntryBag(r) === bag).map((r) => recipeUri("catalog", r.slug))];
+    return recipe !== null ? [recipe] : [bag, ...entries.filter((r) => r.kind === "wiki" && shareEntryBag(r) === bag).map((r) => recipeUri("catalog", r.slug))];
   };
-  /** A carry its grantee never wore leaves with the grant that put it, so no later wear lifts a row the share took back. */
+  /** A carry its grantee never wore leaves with the grant that put it, so no later wear lifts an entry the share took back. */
   const dropCarried = async (granteeGroup: string | null | undefined, bag: string): Promise<void> => {
     if (!granteeGroup || !deps.carry) return;
     for (const title of titlesOf(bag)) await deps.carry.clear(granteeGroup, title);
   };
-  // AN UNSHARED ROW TAKES ITS LANDED GRANTS BACK: the owner's hive revokes each reader the row named, and no delegation lands.
-  const unshared = new Set((deps.unshare ?? []).map((slug) => rows.find((r) => r.slug === slug)).filter((r): r is ShareEntry => r !== undefined).map(shareEntryBag));
+  // AN UNSHARED ENTRY TAKES ITS LANDED GRANTS BACK: the owner's hive revokes each reader the entry named, and no delegation lands.
+  const unshared = new Set((deps.unshare ?? []).map((slug) => entries.find((r) => r.slug === slug)).filter((r): r is ShareEntry => r !== undefined).map(shareEntryBag));
   const grants = [...owed, ...handOvers].filter((g) => !unshared.has(g.bag));
   let revoked = 0;
   const standingBags = new Set<string>();
   for (const bag of unshared) {
     if (isHouseCanonBag(bag)) {
-      // Nothing delegated: the hand-over's carries and flags leave; a recipe row a grantee's own wear already lifted names a
-      // wiki whose canon every face reads anyway, and the working layer's seat (the write) leaves with the row.
-      // EVERY FACE THE ROW NAMES loses its carry, the recipe's holder worn or not: nothing delegated, so the unshare always
-      // completes, and no later wear lifts a row the share took back.
-      const named = resolveShare({ bag, rows, faces: deps.faces });
+      // Nothing delegated: the hand-over's carries and flags leave; a recipe entry a grantee's own wear already lifted names a
+      // wiki whose canon every face reads anyway, and the working layer's seat (the write) leaves with the entry.
+      // EVERY FACE THE ENTRY NAMES loses its carry, the recipe's holder worn or not: nothing delegated, so the unshare always
+      // completes, and no later wear lifts an entry the share took back.
+      const named = resolveShare({ bag, entries: entries, faces: deps.faces });
       for (const index of new Set([...named.read, ...named.write])) await dropCarried(deps.faces.find((f) => f.handleIndex === index)?.group, bag);
       for (const h of handOvers.filter((o) => o.bag === bag)) await deps.flag.clear(sharePendingTitle(h, deps.salt));
       continue;
@@ -331,13 +331,13 @@ export async function applyShares(deps: ShareApplyDeps): Promise<ShareApplied> {
   let retracted = 0;
   const stillGranted: Array<{ slug: string; grantee: number }> = [];
   for (const r of deps.retract ?? []) {
-    const row = rows.find((x) => x.slug === r.slug);
-    if (!row) continue;
-    const bag = shareEntryBag(row);
+    const entry = entries.find((x) => x.slug === r.slug);
+    if (!entry) continue;
+    const bag = shareEntryBag(entry);
     if (isHouseCanonBag(bag)) {
-      // Nothing delegated to take back: the face's hand-over carry and flags leave, and the narrowed row lands what it still owes.
+      // Nothing delegated to take back: the face's hand-over carry and flags leave, and the narrowed entry lands what it still owes.
       const recipe = houseRecipe(bag);
-      const holder = recipe === null ? null : await holderOf(row.slug, bag, recipe);
+      const holder = recipe === null ? null : await holderOf(entry.slug, bag, recipe);
       await dropCarried(deps.faces.find((f) => f.handleIndex === r.grantee)?.group, bag);
       if (holder !== null) for (const access of ["read", "edit"] as const) await deps.flag.clear(sharePendingTitle({ bag, owner: holder, grantee: r.grantee, access }, deps.salt));
       continue;
@@ -358,7 +358,7 @@ export async function applyShares(deps: ShareApplyDeps): Promise<ShareApplied> {
     }
   }
   const t0 = performance.now();
-  deps.log?.(`[share-apply] ${rows.length} row(s), ${deps.faces.filter((f) => f.group).length} lit face(s), ${grants.length} grant(s) owed`);
+  deps.log?.(`[share-apply] ${entries.length} share entries, ${deps.faces.filter((f) => f.group).length} lit face(s), ${grants.length} grant(s) owed`);
   let granted = 0, pending = 0, carried = 0, moved = 0;
   for (const g of grants) {
     const tg = performance.now();
@@ -366,60 +366,60 @@ export async function applyShares(deps: ShareApplyDeps): Promise<ShareApplied> {
     const waited = deps.flag.has ? await deps.flag.has(flag).catch(() => false) : false;
     const owner = deps.faces.find((f) => f.handleIndex === g.owner), grantee = deps.faces.find((f) => f.handleIndex === g.grantee);
     const ownerHalf = halves.get(g.owner), granteeHalf = halves.get(g.grantee);
-    // The owner's half names the row (`ownerOf` read it there), so it opens here; a lit grantee's half opens only where the
-    // grantee stands worn, and with no carry to hold its row the grant waits as a shut face's does.
+    // The owner's half names the entry (`ownerOf` read it there), so it opens here; a lit grantee's half opens only where the
+    // grantee stands worn, and with no carry to hold its entry the grant waits as a shut face's does.
     if (!owner?.group || !grantee?.group || !ownerHalf || (!granteeHalf && !deps.carry)) { await deps.flag.set(flag); pending++; continue; }
-    // BY REFERENCE: the grantee's catalog half names the owner's ONE document; nothing copies its content. A WIKI row hands
-    // over the wiki's own recipe row beside its canon's, so the grantee mounts the wiki and never only holds its bag; a house
-    // canon wiki's hands over its recipe row alone and delegates nothing.
+    // BY REFERENCE: the grantee's catalog half names the owner's ONE document; nothing copies its content. A WIKI entry hands
+    // over the wiki's own recipe entry beside its canon's, so the grantee mounts the wiki and never only holds its bag; a house
+    // canon wiki's hands over its recipe entry alone and delegates nothing.
     const house = houseRecipe(g.bag) !== null;
     const titles = titlesOf(g.bag);
-    const owned = titles.map((title) => ({ title, row: plainRecordOrNull(rowIn(ownerHalf.doc(), title) as never) })).filter((t) => t.row !== null);
+    const owned = titles.map((title) => ({ title, entry: plainRecordOrNull(entryIn(ownerHalf.doc(), title) as never) })).filter((t) => t.entry !== null);
     let wrote = false;
     if (granteeHalf) {
-      // A row the grantee lacks, or holds stale and untouched since its hand-over, takes the owner's row now; an edited copy stands.
-      const differs = owned.filter((t) => !sameRow(rowIn(granteeHalf.doc(), t.title), storedRecord(t.row!) as never));
-      const owed = differs.filter((t) => copyStandsAsHanded(rowIn(granteeHalf.doc(), t.title)));
+      // An entry the grantee lacks, or holds stale and untouched since its hand-over, takes the owner's entry now; an edited copy stands.
+      const differs = owned.filter((t) => !sameEntry(entryIn(granteeHalf.doc(), t.title), storedRecord(t.entry!) as never));
+      const owed = differs.filter((t) => copyStandsAsHanded(entryIn(granteeHalf.doc(), t.title)));
       for (const t of differs) if (!owed.includes(t)) kept.add(t.title);
-      if (owed.length > 0) { granteeHalf.change((d) => { for (const t of owed) d.tiddlers[t.title] = storedRecord(handedRow(t.row!)) as never; }); wrote = true; }
+      if (owed.length > 0) { granteeHalf.change((d) => { for (const t of owed) d.tiddlers[t.title] = storedRecord(handedEntry(t.entry!)) as never; }); wrote = true; }
     }
     try {
       const delegated = house ? { fresh: false } : await deps.grant({ ...g, ownerGroup: owner.group, granteeGroup: grantee.group });
       const fresh = !(delegated && delegated.fresh === false);
-      // THE ROWS CARRY where the grantee's half stays shut to this island: its own wear lifts them (above).
+      // THE ENTRIES CARRY where the grantee's half stays shut to this island: its own wear lifts them (above).
       if (!granteeHalf && owned.length > 0) {
-        const held = new Map((await deps.carry!.list(grantee.group)).map((c) => [c.bag, c.row] as const));
-        if (owned.some((t) => !sameRow(held.get(t.title), storedRecord(t.row!) as never))) wrote = true;
-        for (const t of owned) await deps.carry!.put(grantee.group, t.title, storedRecord(handedRow(t.row!)) as never);
+        const held = new Map((await deps.carry!.list(grantee.group)).map((c) => [c.bag, c.entry] as const));
+        if (owned.some((t) => !sameEntry(held.get(t.title), storedRecord(t.entry!) as never))) wrote = true;
+        for (const t of owned) await deps.carry!.put(grantee.group, t.title, storedRecord(handedEntry(t.entry!)) as never);
         carried++;
       }
       await deps.flag.clear(flag);
       granted++;
-      // WHAT MOVED: a delegation the roster did not hold, a row this landing wrote or newly carried, or a grant that had waited behind its flag.
+      // WHAT MOVED: a delegation the roster did not hold, an entry this landing wrote or newly carried, or a grant that had waited behind its flag.
       if (fresh || wrote || waited) moved++;
       deps.log?.(`[share-apply] grant ${g.bag} h${g.owner} -> h${g.grantee} landed in ${Math.round(performance.now() - tg)}ms`);
     } catch { await deps.flag.set(flag); pending++; deps.log?.(`[share-apply] grant ${g.bag} h${g.owner} -> h${g.grantee} waits (${Math.round(performance.now() - tg)}ms)`); }
   }
   const workingLayers: ShareWorkingLayerLanded[] = [];
   if (deps.workingLayer) {
-    for (const row of rows) {
-      if (row.kind !== "wiki" || (deps.unshare ?? []).includes(row.slug)) continue;
-      const bag = shareEntryBag(row);
+    for (const entry of entries) {
+      if (entry.kind !== "wiki" || (deps.unshare ?? []).includes(entry.slug)) continue;
+      const bag = shareEntryBag(entry);
       // THE OWNER: the face whose realm the ledger binds the slug under; a slug bound under a face that stands shut waits for
       // its light. Where no face stood the wiki yet, the canon's owner founds it, and a house canon wiki's lander does.
-      const seat = await deps.workingLayerOwner?.(row.slug) ?? null;
+      const seat = await deps.workingLayerOwner?.(entry.slug) ?? null;
       if (seat?.boundElsewhere && seat.bound === null) continue;
       // A HOUSE CANON WIKI FOUNDS ONLY UNDER A NAMED OWNER while the ledger binds none: a grantee's wear (its replay of this
       // landing) never founds the wiki's realm under itself.
       const founder = seat?.founder ?? null;
       if (seat?.bound == null && isHouseCanonBag(bag) && founder !== null && !namedHouseOwner(bag, founder)) {
-        deps.log?.(`[share-apply] working layer ${row.slug} waits: h${founder} names no owner of it, so it founds nothing`);
+        deps.log?.(`[share-apply] working layer ${entry.slug} waits: h${founder} names no owner of it, so it founds nothing`);
         continue;
       }
       const ownerIndex = seat?.bound ?? (isHouseCanonBag(bag) ? founder : ownerOf(bag));
       const owner = ownerIndex === null ? undefined : deps.faces.find((f) => f.handleIndex === ownerIndex);
       if (!owner?.group) continue;
-      const answer = resolveShare({ bag, rows, faces: deps.faces, owner: owner.handleIndex });
+      const answer = resolveShare({ bag, entries: entries, faces: deps.faces, owner: owner.handleIndex });
       const members: Array<{ handleIndex: number; group: string; access: "read" | "write" }> = [];
       for (const index of answer.read) {
         if (index === owner.handleIndex) continue;
@@ -428,17 +428,17 @@ export async function applyShares(deps: ShareApplyDeps): Promise<ShareApplied> {
         members.push({ handleIndex: index, group: face.group, access: answer.write.includes(index) ? "write" : "read" });
       }
       const tw = performance.now();
-      const bench = await deps.workingLayer(row, { handleIndex: owner.handleIndex, group: owner.group }, members);
+      const bench = await deps.workingLayer(entry, { handleIndex: owner.handleIndex, group: owner.group }, members);
       workingLayers.push({ ...bench, owner: owner.handleIndex });
       // A SEAT THAT TOOK NO LOCKBOX reads by name, never as landed.
-      for (const u of bench.unhanded ?? []) deps.log?.(`[share-apply] working layer ${row.slug}: ${u.handleIndex === null ? "a seated face" : `h${u.handleIndex}`} took no lockbox: ${u.cause}`);
-      deps.log?.(`[share-apply] working layer ${row.slug} (${members.length} member face(s)) ${(bench.unhanded ?? []).length > 0 ? `seated, ${(bench.unhanded ?? []).length} without a lockbox,` : "landed"} in ${Math.round(performance.now() - tw)}ms`);
+      for (const u of bench.unhanded ?? []) deps.log?.(`[share-apply] working layer ${entry.slug}: ${u.handleIndex === null ? "a seated face" : `h${u.handleIndex}`} took no lockbox: ${u.cause}`);
+      deps.log?.(`[share-apply] working layer ${entry.slug} (${members.length} member face(s)) ${(bench.unhanded ?? []).length > 0 ? `seated, ${(bench.unhanded ?? []).length} without a lockbox,` : "landed"} in ${Math.round(performance.now() - tw)}ms`);
     }
   }
   const waiting = new Set<string>();
-  for (const row of rows) for (const name of resolveShare({ bag: shareEntryBag(row), rows, faces: deps.faces }).waiting) waiting.add(name);
+  for (const entry of entries) for (const name of resolveShare({ bag: shareEntryBag(entry), entries: entries, faces: deps.faces }).waiting) waiting.add(name);
   deps.log?.(`[share-apply] done in ${Math.round(performance.now() - t0)}ms: ${granted} granted (${carried} carried to a face's next wear), ${lifted} lifted, ${pending} pending, ${workingLayers.length} working layer(es)`);
-  const unowned = rows.filter((row) => !isHouseCanonBag(shareEntryBag(row)) && ownerOf(shareEntryBag(row)) === null).map((row) => row.slug).sort();
-  const standing = rows.filter((r) => standingBags.has(shareEntryBag(r)) && (deps.unshare ?? []).includes(r.slug)).map((r) => r.slug).sort();
+  const unowned = entries.filter((entry) => !isHouseCanonBag(shareEntryBag(entry)) && ownerOf(shareEntryBag(entry)) === null).map((entry) => entry.slug).sort();
+  const standing = entries.filter((r) => standingBags.has(shareEntryBag(r)) && (deps.unshare ?? []).includes(r.slug)).map((r) => r.slug).sort();
   return { granted, moved, pending, carried, lifted, ...(kept.size > 0 ? { kept: [...kept].sort() } : {}), waiting: [...waiting].sort(), workingLayers, unowned, ...(deps.unshare ? { revoked, standing } : {}), ...(deps.retract ? { retracted, stillGranted } : {}) };
 }

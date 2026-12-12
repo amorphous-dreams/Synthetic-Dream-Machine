@@ -1,7 +1,7 @@
 /**
  * floor-gate — the host's half of the machine's work floor (lar:///engine.floor.paces): the facts read
  * off a fixture `/proc`, the line's three spellings, the floor held by the kernel's flock (no ask, no
- * watch, no long poll), a stop reaching the gate by signal, the C: floor killing the group, and the verdict rows landing in
+ * watch, no long poll), a stop reaching the gate by signal, the C: floor killing the group, and the verdict records landing in
  * the herm (or its projection where no door answers).
  */
 import { describe, expect, test } from "vitest";
@@ -93,7 +93,7 @@ describe("the line", () => {
 describe("the floor held by the kernel's flock", () => {
   const f = () => facts({ 30: [20, "s30"], 20: [1, "s20"] }, 30);
 
-  test("a run takes the lock, runs, frees it, and lands its verdict rows: one config read and two puts, no ask and no watch", async () => {
+  test("a run takes the lock, runs, frees it, and lands its verdict records: one config read and two puts, no ask and no watch", async () => {
     const { house, map, calls } = fakeHouse();
     const { lock, events } = fakeLock();
     const code = await floorRun(floorLineOf(["run", "bash", "-c", "exit 0"], { holder: "h" }, "u"), { house, facts: f(), lock, ...quiet });
@@ -207,7 +207,7 @@ describe("a dark run", () => {
     expect(code).toBe(3);
     expect(events).toEqual(["took", "released"]);
     const file = projectionFileOf(root, lastTitleOf("lares-alpha#00001"));
-    expect(file).toMatch(/projections\/realms\/herm\/wikis\/herm\/ha\.ka\.ba\/herm\/floor\/last\/lares-alpha%2300001\.tid$/);
+    expect(file).toMatch(/\/realms\/herm\/wikis\/herm\/ha\.ka\.ba\/herm\/floor\/last\/lares-alpha%2300001\.tid$/);
     expect(readFileSync(file, "utf8")).toMatch(/verdict: RED[\s\S]*band: dark/);
     const gauge = readFileSync(projectionFileOf(root, gaugeTitleOf("30-s30")), "utf8");
     expect(gauge).toMatch(/holder: lares-alpha#00001/);
@@ -223,10 +223,10 @@ describe("a dark run", () => {
     const code = await floorRun(floorLineOf(["run", "bash", "-c", "exit 0"], { holder: "ferry" }, "u"), { house: fakeHouse(false).house, facts: facts({ 30: [1, "s30"] }, 30), lock: fakeLock().lock, houseRoot: root, ...quiet, say: (s) => said.push(s) });
     expect(code).toBe(0);
     const file = projectionFileOf(root, lastTitleOf("ferry"));
-    expect(file).toMatch(/projections\/realms\/forge\/wikis\/forge\/ha\.ka\.ba\/herm\/floor\/last\/ferry\.tid$/);
+    expect(file).toMatch(/\/realms\/forge\/wikis\/forge\/ha\.ka\.ba\/herm\/floor\/last\/ferry\.tid$/);
     expect(readFileSync(file, "utf8")).toMatch(/verdict: GREEN[\s\S]*band: dark/);
     expect(readFileSync(projectionFileOf(root, gaugeTitleOf("30-s30")), "utf8")).toMatch(/holder: ferry/);
-    expect(existsSync(join(root, "projections", "realms", "herm"))).toBe(false);
+    expect(existsSync(join(root, "realms", "herm"))).toBe(false);
     expect(said.some((s) => /could not land/.test(s))).toBe(false);
   });
 

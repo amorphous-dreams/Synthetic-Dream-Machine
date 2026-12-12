@@ -44,7 +44,7 @@ export async function standFaceDaemonCanon(opts: {
   opts.beforeFirstByte?.(bagId, documentId);
   const handle = opts.repo.import<LarDoc>(A.save(A.from(emptyLarDoc() as unknown as Record<string, unknown>)), { docId: documentId as DocumentId });
   opts.state.change((doc) => {
-    doc.tiddlers[title] = storedLarRecord(title, { text: handle.url, kind: "oracle" }, "daemon-face-canon");
+    doc.tiddlers[title] = storedLarRecord(title, { text: handle.url, kind: "registry" }, "daemon-face-canon");
   });
   return { bagId, url: handle.url, documentId };
 }

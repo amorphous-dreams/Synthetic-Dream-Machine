@@ -25,7 +25,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { standingPath, standingPlace } from "@lararium/mesh/rendezvous-path";
 import { repoRoot } from "@lararium/mesh/node";
-import { HouseRootUnnamed, larDataDir, larProjectionsHome, loadLaresConfig, readVesselDid, resolveGenesis, runtimeCasOverride } from "@lararium/node/door";
+import { HouseRootUnnamed, larDataDir, larHouseRoot, loadLaresConfig, readVesselDid, resolveGenesis, runtimeCasOverride } from "@lararium/node/door";
 import { relayedPlaceDid, rendezvousRelayed } from "./vessel-dial.js";
 import { udsSocketPresent } from "./local-connector.js";
 
@@ -97,7 +97,7 @@ export function larWikisDir(): string {
 
 /** The house's projections root (`<root>/projections`), or undefined while LAR_ROOT names no house root. */
 export function larProjectionsDirOrNone(): string | undefined {
-  try { return larProjectionsHome(); } catch (err) { if (err instanceof HouseRootUnnamed) return undefined; throw err; }
+  try { return larHouseRoot(); } catch (err) { if (err instanceof HouseRootUnnamed) return undefined; throw err; }
 }
 
 /** The genesis dir — `LAR_GENESIS`, else `<corpus>/genesis`. TRACKED SEED ALONE (island + cas), identical
@@ -153,7 +153,7 @@ export async function vesselDid(): Promise<string> {
   // A CALL THROUGH THE HOUSE'S DOOR presents the place the door named in its hello; the host reads nothing of the house's bytes.
   if (rendezvousRelayed()) {
     const place = relayedPlaceDid();
-    if (place === null) throw new VesselKeyAbsent("the house's door named no place: the vessel holds no key — run `lares vessel found`");
+    if (place === null) throw new VesselKeyAbsent("the house's door named no place: the vessel holds no key — run `lares found`");
     return place;
   }
   try {
@@ -167,7 +167,7 @@ export async function vesselDid(): Promise<string> {
     const { loadVesselVerifyingKey } = await import("@lararium/node");
     return "0x" + (await loadVesselVerifyingKey());
   } catch {
-    throw new VesselKeyAbsent(`no vessel key under ${larDataDir()} — run \`lares vessel found\` (or point LAR_ROOT at an initialized instance)`);
+    throw new VesselKeyAbsent(`no vessel key under ${larDataDir()} — run \`lares found\` (or point LAR_ROOT at an initialized instance)`);
   }
 }
 
@@ -190,7 +190,7 @@ export async function personaRootDid(handleIndex = 0): Promise<string> {
   if (!treeKey) {
     throw new Error(
       `no persona root h${handleIndex} under ${larDataDir()} — this vessel custodies no operator root ` +
-      `(found with \`lares vessel found\`, or read the pinned signer DID an admit payload carried)`,
+      `(found with \`lares found\`, or read the pinned signer DID an admit payload carried)`,
     );
   }
   return "0x" + treeKey;

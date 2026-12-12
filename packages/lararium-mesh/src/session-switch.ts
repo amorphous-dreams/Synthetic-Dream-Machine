@@ -63,14 +63,14 @@ export const SESSION_SWITCH_REFUSALS = [
 ] as const;
 
 /**
- * The switch-act store kept every row it could not open as long as its cap allows, and keeps the rest: the intent
+ * The switch-act store kept every entry it could not open as long as its cap allows, and keeps the rest: the intent
  * cannot rest, and the switch refuses by this name, never by deleting what an operator may still read.
  */
 export class SwitchActsSetAsideFull extends Error {
   override readonly name = "SwitchActsSetAsideFull";
   readonly refusal = "switch-acts-set-aside-full" as const;
   constructor(readonly cap: number, readonly dir: string) {
-    super(`the switch-act row does not open, and ${cap} set-aside rows already stand in ${dir}: an operator reads and clears them before the next switch`);
+    super(`the switch-act entry does not open, and ${cap} set-aside entries already stand in ${dir}: an operator reads and clears them before the next switch`);
   }
 }
 
@@ -142,11 +142,11 @@ export async function switchSession<T extends SessionSwitchTarget>(ports: Sessio
     actId: (ports.mintActId ?? (() => defaultCryptoProvider.randomUUID()))(), ownerEpoch: old.ownerEpoch,
     generation: old.generation, outgoing: old.face.proofSubject, incoming: target.face.proofSubject,
   });
-  // An outcome its row refuses (the same refusal the intent met, past the set-aside cap) rests in the vessel's log by
-  // name: the act, the outcome, its refusal and why the row took none of it.
+  // An outcome its entry refuses (the same refusal the intent met, past the set-aside cap) rests in the vessel's log by
+  // name: the act, the outcome, its refusal and why the entry took none of it.
   const closeAct = async (outcome: SwitchOutcome["outcome"], refusal: string): Promise<void> => {
     try { await ports.writeOutcome(Object.freeze({ ...intent, outcome, refusal })); }
-    catch (error) { log(`outcome unrecorded in its row: act ${intent.actId} ${outcome} (${refusal})`, error); }
+    catch (error) { log(`outcome unrecorded in its entry: act ${intent.actId} ${outcome} (${refusal})`, error); }
   };
   try { await ports.writeIntent(intent); }
   catch (error) {

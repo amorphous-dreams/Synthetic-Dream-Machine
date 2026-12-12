@@ -31,7 +31,7 @@ import {
 } from "../src/floor-release.js";
 import { seatedCharter, uncommittedSuccessor, type SeatedCharter } from "./charter-fixture.js";
 
-const MANIFEST_BYTES = new TextEncoder().encode('{"format":"lararium-floor","engine":"e"}');
+const MANIFEST_BYTES = new TextEncoder().encode('{"format":"lararium-floor-manifest","engine":"e"}');
 const MANIFEST = sha256HexBytesSync(MANIFEST_BYTES);
 const OTHER_BYTES = new TextEncoder().encode("a manifest the cabal never approved");
 
@@ -207,11 +207,11 @@ describe("the chain on the crossroads board", () => {
     const c = await seatedCharter({ seats: 3, threshold: 1 });
     const first = await release(c, { manifestBytes: manifestN(1) });
     const second = await release(c, { manifestBytes: manifestN(2), prior: first.cid });
-    const rows = await boardOf([first, second]);
-    expect(rows.map((r) => r.keyCid).sort()).toEqual([first.cid, second.cid].sort());
-    expect(rows.every((r) => `${FLOOR_RELEASE_PREFIX}${r.keyCid}`.startsWith("$:/lar/floor-release/"))).toBe(true);
-    expect(await foldFloorReleases({ rows, nexus: c.aid, manifestBytesOf: bytesOf })).toMatchObject({ standing: "released", head: { cid: second.cid } });
-    expect(await foldFloorReleases({ rows: rows.filter((r) => r.keyCid === first.cid), nexus: c.aid, manifestBytesOf: bytesOf }))
+    const entries = await boardOf([first, second]);
+    expect(entries.map((r) => r.keyCid).sort()).toEqual([first.cid, second.cid].sort());
+    expect(entries.every((r) => `${FLOOR_RELEASE_PREFIX}${r.keyCid}`.startsWith("$:/lar/floor-release/"))).toBe(true);
+    expect(await foldFloorReleases({ entries, nexus: c.aid, manifestBytesOf: bytesOf })).toMatchObject({ standing: "released", head: { cid: second.cid } });
+    expect(await foldFloorReleases({ entries: entries.filter((r) => r.keyCid === first.cid), nexus: c.aid, manifestBytesOf: bytesOf }))
       .toMatchObject({ standing: "released", head: { cid: first.cid } });
   });
 
@@ -220,30 +220,30 @@ describe("the chain on the crossroads board", () => {
     const c1 = await c0.roll();
     const first = await release(c0, { manifestBytes: manifestN(10) });
     const second = await release(c1, { manifestBytes: manifestN(11), prior: first.cid });
-    const rows = await boardOf([first, second]);
-    expect(await foldFloorReleases({ rows, nexus: c0.aid, manifestBytesOf: bytesOf })).toMatchObject({ standing: "released", head: { cid: second.cid }, refused: [] });
+    const entries = await boardOf([first, second]);
+    expect(await foldFloorReleases({ entries, nexus: c0.aid, manifestBytesOf: bytesOf })).toMatchObject({ standing: "released", head: { cid: second.cid }, refused: [] });
   });
 
   test("a release naming an unknown prior stands outside the chain and says so; a board with none reads absent", async () => {
     const c = await seatedCharter({ seats: 3, threshold: 1 });
     const orphan = await release(c, { manifestBytes: manifestN(3), prior: "9".repeat(64) });
-    const standing = await foldFloorReleases({ rows: await boardOf([orphan]), nexus: c.aid, manifestBytesOf: bytesOf });
+    const standing = await foldFloorReleases({ entries: await boardOf([orphan]), nexus: c.aid, manifestBytesOf: bytesOf });
     expect(standing).toMatchObject({ standing: "absent", refused: [expect.objectContaining({ reason: "prior-unknown" })] });
-    expect(await foldFloorReleases({ rows: [], nexus: c.aid, manifestBytesOf: bytesOf })).toMatchObject({ standing: "absent", refused: [] });
+    expect(await foldFloorReleases({ entries: [], nexus: c.aid, manifestBytesOf: bytesOf })).toMatchObject({ standing: "absent", refused: [] });
   });
 
-  test("two releases on one prior leave the chain unsettled; a row whose manifest bytes never arrived counts nothing", async () => {
+  test("two releases on one prior leave the chain unsettled; an entry whose manifest bytes never arrived counts nothing", async () => {
     const c = await seatedCharter({ seats: 3, threshold: 1 });
     const first = await release(c, { manifestBytes: manifestN(4) });
     const left = await release(c, { manifestBytes: manifestN(5), prior: first.cid });
     const right = await release(c, { manifestBytes: manifestN(6), prior: first.cid });
-    const rows = await boardOf([first, left, right]);
-    expect(await foldFloorReleases({ rows, nexus: c.aid, manifestBytesOf: bytesOf })).toMatchObject({ standing: "unsettled", heads: [left.cid, right.cid].sort() });
+    const entries = await boardOf([first, left, right]);
+    expect(await foldFloorReleases({ entries, nexus: c.aid, manifestBytesOf: bytesOf })).toMatchObject({ standing: "unsettled", heads: [left.cid, right.cid].sort() });
     const partial = async (cid: string) => (cid === left.body.manifest ? null : bytesOf(cid));
-    expect(await foldFloorReleases({ rows, nexus: c.aid, manifestBytesOf: partial })).toMatchObject({ standing: "released", head: { cid: right.cid }, refused: [expect.objectContaining({ reason: "manifest-unavailable" })] });
+    expect(await foldFloorReleases({ entries, nexus: c.aid, manifestBytesOf: partial })).toMatchObject({ standing: "released", head: { cid: right.cid }, refused: [expect.objectContaining({ reason: "manifest-unavailable" })] });
   });
 
-  test("a torn row and a row under another prefix drop in silence", async () => {
+  test("a torn entry and an entry under another prefix drop in silence", async () => {
     const repo = new Repo({ network: [] });
     try {
       const handle = repo.create(emptyLarDoc());

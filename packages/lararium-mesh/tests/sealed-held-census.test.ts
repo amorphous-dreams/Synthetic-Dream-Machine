@@ -3,7 +3,7 @@
  * body, so a stop can list what it would drop.
  *
  *   H1  a save no session booked counts under `save-unbooked`; a save of a sealed bag no face wears yet counts under
- *       `save-unmapped`; each row names its bag and how many saves wait, and a save that seals once a session books
+ *       `save-unmapped`; each record names its bag and how many saves wait, and a save that seals once a session books
  *       it leaves the census.                                                  control: an unsealed bag's save holds nothing
  */
 import { describe, expect, it } from "vitest";
@@ -37,12 +37,12 @@ describe("the held-save census", () => {
     await store.save(["doc-notes", "incremental", "h2"], new Uint8Array([2]));
     await store.save(["doc-faceless", "incremental", "h3"], new Uint8Array([3]));
     await store.save(["doc-clear", "incremental", "h4"], new Uint8Array([4]));
-    const rows = store.held().sort((a, b) => a.documentId.localeCompare(b.documentId));
-    expect(rows).toEqual([
+    const records = store.held().sort((a, b) => a.documentId.localeCompare(b.documentId));
+    expect(records).toEqual([
       { documentId: "doc-faceless", refusal: "save-unmapped", saves: 1, bagId: "bag-faceless" },
       { documentId: "doc-notes", refusal: "save-unbooked", saves: 2, bagId: "bag-notes" },
     ]);
-    expect(JSON.stringify(rows)).not.toMatch(/"data"|\[1\]/);
+    expect(JSON.stringify(records)).not.toMatch(/"data"|\[1\]/);
     booked = true;
     await store.reseal();
     expect(store.held()).toEqual([{ documentId: "doc-faceless", refusal: "save-unmapped", saves: 1, bagId: "bag-faceless" }]);

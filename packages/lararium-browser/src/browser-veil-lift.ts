@@ -1,20 +1,20 @@
 /**
- * browser-veil-lift — where a browser keeps a face's VEIL-LIFT link: one row under that face's own custody tree.
+ * browser-veil-lift — where a browser keeps a face's VEIL-LIFT link: one record under that face's own custody tree.
  *
  * The link (`@lararium/mesh` `veil-lift`: the face's ATOM signs {veil, face, atom}; the vessel's key signs nothing of it) rests as `veil-lift/<PersonaGroup>`, a
- * face row: it seals under that face's tree alone, a locked face's link reads for no one, a cleared face's link leaves with
- * its tree, and no row of the place tree, no board and no boot record carries it. The landing of an overlay keeps it once;
+ * face record: it seals under that face's tree alone, a locked face's link reads for no one, a cleared face's link leaves with
+ * its tree, and no record of the place tree, no board and no boot record carries it. The landing of an overlay keeps it once;
  * a replay keeps the record it holds.
  */
 import { signVeilLift, verifyVeilLift, type VeilLiftRecord } from "@lararium/mesh/veil-lift";
 import { readKeystoreRecord, writeKeystoreRecord } from "./browser-custody.js";
 
-/** The face row a PersonaGroup's veil-lift link rests in. */
-export const veilLiftRow = (face: string): string => `veil-lift/${face}`;
+/** The face record a PersonaGroup's veil-lift link rests in. */
+export const veilLiftRecord = (face: string): string => `veil-lift/${face}`;
 
 /** The link this browser holds for `face`, verified; null where none rests or the bytes read as no link. */
 export async function readBrowserVeilLift(idbName: string, face: string): Promise<VeilLiftRecord | null> {
-  const held = await readKeystoreRecord(idbName, veilLiftRow(face));
+  const held = await readKeystoreRecord(idbName, veilLiftRecord(face));
   if (!(held instanceof Uint8Array)) return null;
   let raw: unknown = null;
   try { raw = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(held)); } catch { return null; }
@@ -30,6 +30,6 @@ export async function keepBrowserVeilLift(idbName: string, face: string, veil: s
   const standing = await readBrowserVeilLift(idbName, face);
   const record = await signVeilLift({ atomSeed, veil, face });
   if (standing !== null && standing.veil === record.veil && standing.atom === record.atom) return standing;
-  await writeKeystoreRecord(idbName, veilLiftRow(face), new TextEncoder().encode(JSON.stringify(record)));
+  await writeKeystoreRecord(idbName, veilLiftRecord(face), new TextEncoder().encode(JSON.stringify(record)));
   return record;
 }

@@ -67,8 +67,8 @@ export interface CustodyIo {
 }
 
 /**
- * One sealed carrier: the name its AEAD binds, and the path it rests at. `keyClass` carries the table row's class
- * when the row names one; a `relation` carrier's refusals say that only the other party re-issues its bytes.
+ * One sealed carrier: the name its AEAD binds, and the path it rests at. `keyClass` carries the table line's class
+ * when the record names one; a `relation` carrier's refusals say that only the other party re-issues its bytes.
  */
 export interface SealedCarrier { readonly name: string; readonly path: string; readonly keyClass?: KeyClass | null }
 
@@ -84,7 +84,7 @@ const S_SEAL: CarrierSeal<SealedCarrier> = {
   read: readSCarrier,
 };
 const FACE_SEAL: CarrierSeal<FaceCarrier> = { open: openUnderFck, seal: sealUnderFck, read: readFckCarrier };
-/** A warded row: the face root seed under the face's ward key, in the ward's own frame (`ward-slots`). Its tree is the ward tree. */
+/** A warded record: the face root seed under the face's ward key, in the ward's own frame (`ward-slots`). Its tree is the ward tree. */
 const WARD_SEAL: CarrierSeal<FaceCarrier> = { open: openUnderWard as CarrierSeal<FaceCarrier>["open"], seal: sealUnderWard, read: readWardCarrier as CarrierSeal<FaceCarrier>["read"] };
 
 /** The sidecar of a single write. A stray one never committed; settling removes it. */
@@ -238,35 +238,35 @@ export interface WriteFaceCarrierArgs {
   readonly carrier: FaceCarrier; readonly plaintext: Uint8Array; readonly rng?: RandomProvider;
 }
 
-/** Seal a D row only after its own face tree proves the key and its standing context opens. */
+/** Seal a D record only after its own face tree proves the key and its standing context opens. */
 export async function writeFaceCarrier(args: WriteFaceCarrierArgs): Promise<void> {
   return args.io.exclusive(() => writeHeld({ ...args, treeKey: args.key }, FACE_SEAL, facePathScope(args.treePath)));
 }
 
-/** Read a D row with the expected context supplied by the caller. */
+/** Read a D record with the expected context supplied by the caller. */
 export async function openFaceCarrier(args: { readonly io: CustodyIo; readonly key: FaceCustodyKey; readonly carrier: FaceCarrier }): Promise<FckOpening> {
   return openUnderFck(args.key, args.carrier, await args.io.read(args.carrier.path));
 }
 
-// ── warded rows: the same writer, under the ward key, proved against the face's WARD tree ────────────────────────
+// ── warded records: the same writer, under the ward key, proved against the face's WARD tree ────────────────────────
 export interface WriteWardCarrierArgs {
   readonly io: CustodyIo; readonly key: WardKey; readonly treePath: string;
   readonly carrier: FaceCarrier; readonly plaintext: Uint8Array; readonly rng?: RandomProvider;
 }
-/** Seal a warded row only after the ward tree proves the ward key and the row's standing bytes open under it. */
+/** Seal a warded record only after the ward tree proves the ward key and the record's standing bytes open under it. */
 export async function writeWardCarrier(args: WriteWardCarrierArgs): Promise<void> {
   return args.io.exclusive(() => writeHeld({ ...args, treeKey: args.key }, WARD_SEAL, facePathScope(args.treePath)));
 }
-/** Read a warded row under the ward key, with the expected context the caller supplies. */
+/** Read a warded record under the ward key, with the expected context the caller supplies. */
 export async function openWardCarrier(args: { readonly io: CustodyIo; readonly key: WardKey; readonly carrier: FaceCarrier }): Promise<WardOpening> {
   return openUnderWard(args.key, args.carrier, await args.io.read(args.carrier.path));
 }
 /** Commit a face's WARD tree: as `commitFaceTree`, with the occupancy census read under the ward's own frame, so a face's
- *  FCK-sealed rows beside it never refuse the ward's founding while a warded row standing with no tree does. */
+ *  FCK-sealed records beside it never refuse the ward's founding while a warded record standing with no tree does. */
 export async function commitWardTree(args: { readonly io: CustodyIo; readonly path: string; readonly expected: Uint8Array | null; readonly key: WardKey; readonly tree: SlotTree; readonly carriers: readonly FaceCarrier[] }): Promise<void> {
   return args.io.exclusive(() => commitHeld({ ...args, treeKey: args.key }, WARD_SEAL, facePathScope(args.path)));
 }
-/** Read a warded row, decide, and write it, as ONE custody holder, proved against the ward tree. */
+/** Read a warded record, decide, and write it, as ONE custody holder, proved against the ward tree. */
 export async function updateWardCarrier<T>(args: Omit<WriteWardCarrierArgs, "plaintext"> & {
   readonly decide: (standing: WardOpening) => SealedCarrierUpdate<T> | Promise<SealedCarrierUpdate<T>>;
 }): Promise<T> {
@@ -399,7 +399,7 @@ export interface CommitFaceTreeArgs {
   readonly key: FaceCustodyKey; readonly tree: SlotTree; readonly carriers: readonly FaceCarrier[];
 }
 
-/** Bind a face tree only when its key answers its check and no face row stands without it. */
+/** Bind a face tree only when its key answers its check and no face record stands without it. */
 export async function commitFaceTree(args: CommitFaceTreeArgs): Promise<void> {
   return args.io.exclusive(() => commitHeld({ ...args, treeKey: args.key }, FACE_SEAL, facePathScope(args.path)));
 }
@@ -418,7 +418,7 @@ export interface CommitSlotTreeArgs {
   readonly treeKey:       TreeKey;
   readonly tree:     SlotTree;
   /**
-   * Every tree-key-sealed carrier the vessel keeps (the carrier table's hot and cold rows). A founding (nothing standing
+   * Every tree-key-sealed carrier the vessel keeps (the carrier table's hot and cold records). A founding (nothing standing
    * at `path`) refuses with `OccupiedStoreRefusal`, before any write, when any of them already stands or when an
    * unlisted file bears the tree key seal's magic.
    */
@@ -465,7 +465,7 @@ export async function rotateFck(args: RotateFckArgs): Promise<SlotTree> {
   return args.io.exclusive(() => rotateHeld({ ...args, oldTreeKey: args.oldKey, newTreeKey: args.newKey }, FACE_SEAL, facePathScope(args.treePath)));
 }
 
-/** A face tree and its rows occupy one directory subtree so a census cannot claim a sibling's files. */
+/** A face tree and its records occupy one directory subtree so a census cannot claim a sibling's files. */
 function facePathScope(treePath: string): (path: string) => boolean {
   const at = treePath.lastIndexOf("/");
   const prefix = treePath.slice(0, at + 1);
@@ -476,7 +476,7 @@ function facePathScope(treePath: string): (path: string) => boolean {
 export interface RotateTreeKeyArgs {
   readonly io:       CustodyIo;
   readonly treePath: string;
-  /** Every tree-key-sealed carrier the vessel keeps: the carrier table's hot and cold rows, never a hand-picked subset. */
+  /** Every tree-key-sealed carrier the vessel keeps: the carrier table's hot and cold records, never a hand-picked subset. */
   readonly carriers: readonly SealedCarrier[];
   readonly oldTreeKey:    TreeKey;
   readonly newTreeKey:    TreeKey;

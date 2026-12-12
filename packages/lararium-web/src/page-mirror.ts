@@ -2,6 +2,8 @@ import { standMirror, type MirrorState } from "./glass/stand.js";
 import { makeMirrorDoor } from "./glass/doors.js";
 import type { ReturnTypeOfPagePort } from "./glass/transport-type.js";
 import { mountReadings, type ReadingsEngine, type ReadingsModel } from "./console-readings.js";
+import { mountWaits, type WaitsEngine, type WaitsModel } from "./wait-glass.js";
+import type { ConsoleResult } from "./console-verbs.js";
 
 type Stand = Parameters<typeof standMirror>[1];
 const NONE = (why: string) => ({ kind: "floor" as const, width: "none" as const, why });
@@ -35,6 +37,8 @@ export async function standPageMirror(root: {
   reload?: () => void | Promise<void>;
   /** The page's readings model (`console-readings.ts`): mounted on this mirror's engine as tab-local tiddlers, replayed whole at each stand. */
   readings?: ReadingsModel;
+  /** The boards' standing waits (`wait-glass.ts`): mounted as tab-local tiddlers, each ended through `end`, the console door's `vessel end <wait>`. */
+  waits?: { readonly model: WaitsModel; readonly end: (argv: readonly string[]) => Promise<ConsoleResult> };
 }, seams: Stand = {}) {
   // `data-lar-mirror` names the width; `data-lar-shown` names which surface the person reads: the mirror once it stands, else the floor.
   // `data-lar-mirror-why` carries the named reason a mirror holds or steps to skinny (`full-promotion-unfinished`, a capacity error), and
@@ -70,8 +74,9 @@ export async function standPageMirror(root: {
   const letGo = (): void => { window.removeEventListener("beforeunload", hold); };
   // THE VESSEL'S READINGS AS TIDDLERS: page-side writes into this engine alone; `$:/temp/` titles never cross the port.
   const unmountReadings = root.readings ? mountReadings(result.tw as unknown as ReadingsEngine, root.readings) : () => {};
+  const unmountWaits = root.waits ? mountWaits(result.tw as unknown as WaitsEngine, root.waits.model, root.waits.end) : () => {};
   const unmountMirror = result.unmount.bind(result);
-  result.unmount = () => { unmountReadings(); unmountMirror(); letGo(); mark("none:unmounted"); };
+  result.unmount = () => { unmountReadings(); unmountWaits(); unmountMirror(); letGo(); mark("none:unmounted"); };
   result.onEvent(event => { if (event.type === "gone" || event.type === "floor") letGo(); });
   void result.settled.then(outcome => { if (outcome.width === "none") letGo(); });
   result.onEvent(event => { mark(event.type === "stepped" ? "skinny" : `none:${event.why}`, event.type === "stepped" ? event.why : null); });

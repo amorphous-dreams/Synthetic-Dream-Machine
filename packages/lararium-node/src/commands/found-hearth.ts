@@ -17,7 +17,7 @@
  *
  * ── A RESTORE AS PERSONA ZERO ───────────────────────────────────────────────────────────────────
  * With `restore` (a face's backup bundle, its body still sealed, and its bundle key), step 2 lands THAT face's root
- * at h0 through the one restore (its commit row, its checks, its provisional mark) in place of a fresh root; step 3
+ * at h0 through the one restore (its commit entry, its checks, its provisional mark) in place of a fresh root; step 3
  * seats a fresh seed charter over it, with a fresh chair the restored face holds; step 4 lights it bound to that
  * charter's AID. A bundle carries no seat key, so the lost hearth's chair carries no authority here. A founding that
  * stopped part way resumes only its own root: a root that differs at h0 refuses, and nothing mints over it
@@ -57,12 +57,12 @@ import {
   generateOrLoadPersonaGroupRoot, listPersonaRosterLines, makeNodePersonaDeclarationStore, makeNodePersonaPetnameStore,
 } from "../node-vessel-identity.js";
 import { armGenesis, retireSeats, signLicensedInception } from "../seal-ceremony.js";
-import { larSealHome, larProjectionsHome } from "../vessel-paths.js";
+import { larSealHome, larHouseRoot } from "../vessel-paths.js";
 import { writeFaceLabel } from "../face-labels.js";
 import { landFoundingAdmission } from "./nexus-cabal.js";
 import { landKahuRealm, seatHouseCanonFromCheckout } from "../kahu-realm.js";
 import { runFoundTheFace, runInit, type InitOptions, type FoundFaceResult } from "./init.js";
-import { loadOrMaterializeOracle } from "../genesis-artifact.js";
+import { loadOrMaterializeFloor } from "../genesis-artifact.js";
 import { ENGINE_CORE_ID } from "@lararium/mesh/base-doc";
 import { ownEntry } from "@lararium/mesh/stored-value";
 import { computeEngineCid } from "@lararium/mesh/genesis-doc";
@@ -113,7 +113,7 @@ export class HearthFoundingRefused extends Error {
   /** Under `restore`, the restore's own refusal, by its name (custody#/the-restore). */
   readonly restoreRefusal: RestoreRefusal | null;
   constructor(detail: string, restoreRefusal: RestoreRefusal | null = null) {
-    super(`[lares vessel found hearth=true] ${restoreRefusal ? `${restoreRefusal}: ` : ""}${detail}`);
+    super(`[lares found hearth=true] ${restoreRefusal ? `${restoreRefusal}: ` : ""}${detail}`);
     this.restoreRefusal = restoreRefusal;
   }
 }
@@ -219,10 +219,10 @@ export async function runFoundHearth(opts: FoundHearthOptions): Promise<FoundHea
   await runInit({ ...init, placeFoundingCard: opts.placeFoundingCard ?? {
     readBack: async (card, fingerprint) => readBack([{ chair: "place", seed: card.seed, digest: card.digest }], fingerprint),
   } });
-  // Pin the engine actually carried by the persisted oracle, including on an interrupted founding's retry.
-  const oracle = await loadOrMaterializeOracle(opts.repo, opts.genesisDir);
-  const coreHash = ownEntry(oracle.doc()?.blobs, ENGINE_CORE_ID)?.sha256;
-  if (!coreHash) throw new HearthFoundingRefused("the founding oracle carries no engine digest");
+  // Pin the engine actually carried by the persisted floor, including on an interrupted founding's retry.
+  const floor = await loadOrMaterializeFloor(opts.repo, opts.genesisDir);
+  const coreHash = ownEntry(floor.doc()?.blobs, ENGINE_CORE_ID)?.sha256;
+  if (!coreHash) throw new HearthFoundingRefused("the founding floor carries no engine digest");
   const foundingEngine = computeEngineCid(coreHash);
   // ONE ROUTE FOR THE FOUNDING'S WARD ACTS: the operator's own (carried in), else the route persona zero's custody is born under.
   const ward: { value?: WardCredential | undefined } = opts.ward ? { value: opts.ward } : {};
@@ -235,7 +235,7 @@ export async function runFoundHearth(opts: FoundHearthOptions): Promise<FoundHea
     // seed after a re-founding adopts its folders by that name with no door having read the face first. A restore carries no
     // label here (its pet-name lands later, by the operator's naming), and a label never fails the founding.
     if (label.length > 0 && face.faceRelation !== null) {
-      try { writeFaceLabel({ relation: face.faceRelation, petname: label, handleIndex: 0 }, larProjectionsHome()); } catch { /* an aid, never a gate */ }
+      try { writeFaceLabel({ relation: face.faceRelation, petname: label, handleIndex: 0 }, larHouseRoot()); } catch { /* an aid, never a gate */ }
     }
     await landFoundingAdmission({ repo: opts.repo, sealHome: larSealHome(), personaGroupId: face.personaGroupId });
     // THE HOUSE CANON the founding lands: every disk-sourced holding of this checkout but the public board, at contract.
@@ -261,7 +261,7 @@ export async function runFoundHearth(opts: FoundHearthOptions): Promise<FoundHea
   const body = await asFounding(() => openRestoreBody(restore.sealedBody, restore.bundleKey));
   const held = (await listPersonaRosterLines()).find((l) => l.handleIndex === 0);
   if (pending === null && held?.verifyingKey === body.root.verifyingKey) {
-    // AN EARLIER RUN OF THIS SAME FOUNDING LANDED THE FACE: its pending row left only once the face lit, so the
+    // AN EARLIER RUN OF THIS SAME FOUNDING LANDED THE FACE: its pending entry left only once the face lit, so the
     // charter and the face stand, and each step answers what it already wrote.
     const charter = await seed();
     const face = await light();

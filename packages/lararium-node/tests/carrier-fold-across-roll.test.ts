@@ -135,7 +135,7 @@ async function filed(nyms: readonly string[]): Promise<{ pins: boolean[]; counte
       const pull = vesselCarriagePull({
         placeClass: "lararium", ownPlaceKey: own, sign: async () => new Uint8Array(64), readings, ownNexus: () => aid,
         openBoard: (url) => boards.open(url, "board:carriage-contracts"), pins, audience: DAEMON_BAG_ID,
-        deadlines: { draw: () => ({ cancel() {} }) },
+
       });
       await pull("http://127.0.0.1:9", nyms[0]!);
       const counted: boolean[] = [];

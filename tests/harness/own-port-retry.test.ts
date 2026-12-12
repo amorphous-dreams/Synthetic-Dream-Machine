@@ -20,7 +20,7 @@ describe("standOnFreePort", () => {
     expect(said[0]).toContain(String(first));
     expect(said[0]).toContain(String(second));
   });
-  test("CONTROL: three busy ports in a row fail after the bound, naming the last", async () => {
+  test("CONTROL: three busy ports in an entry fail after the bound, naming the last", async () => {
     let next = 5000;
     await expect(standOnFreePort(async (port) => { throw taken(port); }, { first: 5000, pick: async () => ++next, say: () => {} })).rejects.toThrow(/already in use/);
   });

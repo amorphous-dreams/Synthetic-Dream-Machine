@@ -68,15 +68,15 @@ describe("lares surface check", () => {
     expect(rig.said()).toMatch(/surface-nested-tree/);
   });
 
-  test.each(["projections", "config"])("★ refuses any repo rooted at %s/ ★", async (home) => {
-    const top = home === "projections" ? rig.projections : rig.config;
+  test.each(["root", "config"])("★ refuses any repo rooted at the house %s ★", async (home) => {
+    const top = home === "root" ? rig.projections : rig.config;
     git(top, "init", "-q");
     rig.at(top);
     expect(await check()).toBe(1);
     expect(rig.said()).toContain(top);
   });
 
-  test("refuses a repo at the house root, since it holds projections/ and config/", async () => {
+  test("refuses a repo at the house root, since it holds faces/, realms/ and config/", async () => {
     git(rig.scratch.root, "init", "-q");
     rig.at(rig.scratch.root);
     expect(await check()).toBe(1);

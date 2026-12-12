@@ -1,0 +1,1 @@
+{"tiddler":{"$fragment-parent":"lar:///realm.cabal.clocks","$slot":"#/takes","text":"!! takes ~ realm\n\n```memetic-wikitext\n<<has entity=`arg` name=`realm` params=`takes/doc-id needs/required ~ the cabal-realm doc id, 64 hex`>>\n```","title":"lar:///realm.cabal.clocks#/takes","type":"text/memetic-wikitext+tiddlywiki","uri-path":"realm.cabal.clocks#/takes"}}

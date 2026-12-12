@@ -19,6 +19,7 @@
  *
  * Platform-blind: rides ./veil-ladder types only. NO node: imports.
  * Meme: lar:///ha.ka.ba/lares/api/pono/the-veil-ladder
+ * Sketch: lar:///ha.ka.ba/lares/api/pono/sensorium-machina · awaits sensorium
  */
 
 import type { VeilRung } from "./veil-ladder.js";

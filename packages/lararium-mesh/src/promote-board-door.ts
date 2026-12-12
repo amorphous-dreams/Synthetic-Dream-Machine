@@ -95,7 +95,7 @@ export function promoteBoardDoor(ports: PromoteBoardDoorPorts) {
       }
     },
     /**
-     * THE DROP FLOOR (road `L23`): each bound row that left this device's ledger lands as a drop over its (wiki, digest, seq), signed by
+     * THE DROP FLOOR (road `L23`): each bound entry that left this device's ledger lands as a drop over its (wiki, digest, seq), signed by
      * this device's atom, the owner the ward bytes bind. A drop only adds a brake, and only to this device's ledger, so no ward opens, no
      * co-sign waits and no enrolment gates it; no act lifts one. A drop the board already names for this atom lands nothing.
      */

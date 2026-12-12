@@ -67,8 +67,10 @@ const families = {
 for (const [family, prefix] of Object.entries(families)) {
   if (typeof prefix !== "string" || !prefix.startsWith(`${mesh.ANSWER_HOME_ID}/`)) throw new Error(`answer family ${family} titles outside the answer home: ${prefix}`);
 }
-// The fixed-title families (floor pins, lease slots, device pointers) title under the vessel's state, its secret home.
-const stateFamilies = { "floor pins": mesh.FLOOR_PIN_PREFIX, "lease epochs": mesh.leaseEpochPrefix("witness"), "daemon slots": mesh.DAEMON_SLOT_TITLE_ROOT, "daemon canons": mesh.DAEMON_CANON_TITLE_ROOT };
+// The fixed-title families (lease slots, device pointers) title under the vessel's state, its secret home.
+// The place's floor accepts rest beside the floor's registry in its daemon document, which stands before any face.
+if (typeof mesh.FLOOR_ACCEPT_PREFIX !== "string" || !mesh.FLOOR_ACCEPT_PREFIX.startsWith(mesh.FLOOR_REGISTRY_ROOT)) throw new Error(`floor accepts title outside the floor's registry: ${mesh.FLOOR_ACCEPT_PREFIX}`);
+const stateFamilies = { "lease epochs": mesh.leaseEpochPrefix("witness"), "daemon slots": mesh.DAEMON_SLOT_TITLE_ROOT, "daemon canons": mesh.DAEMON_CANON_TITLE_ROOT };
 for (const [family, prefix] of Object.entries(stateFamilies)) {
   if (typeof prefix !== "string" || !prefix.startsWith(`${mesh.SECRET_HOME_ID}/`)) throw new Error(`state family ${family} titles outside the vessel state: ${prefix}`);
 }
@@ -91,9 +93,9 @@ if (/SUMMONS_URI_PREFIX|heedSummons/.test(read("packages/lararium-tw5/src/verb-d
 
 // Each family's writer names its own home, never a wiki layer or the daemon document.
 const familyWriters = [
-  ["packages/lararium-tw5/src/verb-vm.ts", /await answers\.put\(row, origin\)/, /daemon\.put\(/],
+  ["packages/lararium-tw5/src/verb-vm.ts", /await answers\.put\(entry, origin\)/, /daemon\.put\(/],
   ["packages/lararium-node/src/vessel-mailbox.ts", /updateCustodyRecord\("identity", MAILBOX_FILE/, /ANSWER_HOME_ID|DAEMON_BAG_ID/],
-  // The swarm's records rest in the vessel's sealed custody row, and the node composition hands the swarm door that row.
+  // The swarm's records rest in the vessel's sealed custody record, and the node composition hands the swarm door that record.
   ["packages/lararium-node/src/swarm-wiki.ts", /updateCustodyRecord\("identity", SWARM_RECORDS_FILE/, /DAEMON_BAG_ID|ANSWER_HOME_ID|DocHandle/],
   ["packages/lararium-node/src/open-node-vessel.ts", /swarmWiki: custodySwarmWiki\(\)/, /controlSwarmWiki/],
   ["packages/lararium-keyhive/src/lease-frontier.ts", /storeForBag\(VESSEL_STATE_HOME\)/, /DAEMON_BAG_ID|ANSWER_HOME_ID/],

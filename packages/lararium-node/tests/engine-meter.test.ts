@@ -106,7 +106,7 @@ describe("a face's write leaves no whole copy in the engine", () => {
     type Bag = { tiddlers: Record<string, { text: string }> };
     const line = "a line of a record, about as wide as the house writes them. ".repeat(10);
     let doc = A.change(A.init<Bag>(), (d) => { d.tiddlers = {}; for (let i = 0; i < 400; i++) d.tiddlers[`t${i}`] = { text: `${i}${line}` }; });
-    const handle = { documentId: "bag", update: (fn: (d: A.Doc<Bag>) => A.Doc<Bag>) => { doc = fn(doc); } } as unknown as Parameters<typeof changeUnderActor<Bag>>[0];
+    const handle = { documentId: "bag", update: (fn: (d: typeof doc) => typeof doc) => { doc = fn(doc); } } as unknown as Parameters<typeof changeUnderActor<Bag>>[0];
     const bytes = (): number => findEngineMemories().reduce((s, m) => s + m.buffer.byteLength, 0);
     const write = async (i: number): Promise<void> => {
       changeUnderActor<Bag>(handle, "aa".repeat(16), (d) => { d.tiddlers[`n${i}`] = { text: line }; });

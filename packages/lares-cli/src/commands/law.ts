@@ -4,15 +4,15 @@
  * THE INDEX DERIVES FROM CANON. `@lararium/tw5`'s `daemon-law-tiddlers` names the law (every root meme under a bag's `api/`
  * tree) and seeds the pin set into the worn face's daemon wiki (a filter whose titles head the index: the boot seed, then
  * the Mu family). `index` runs `LAW_INDEX_FILTER` through the tiddler door's `wiki-filter`, so the wiki's own engine answers
- * and no list stands here; its canon guard keeps every row to a record a canon layer answers, so nothing a face writes
- * prints as law. Each row reads its title and one line: the meme's `description`, else its `role`.
+ * and no list stands here; its canon guard keeps every entry to a record a canon layer answers, so nothing a face writes
+ * prints as law. Each entry reads its title and one line: the meme's `description`, else its `role`.
  *
  * A PIN IS A WIKI CONFIG WRITE in the face's own working layer: `pin` and `unpin` read the pin set (`tiddler-get`), edit
  * its text by one run (`[[uri]]` to pin, `-[[uri]]` to drop a title a broader run names), let the engine say whether the
  * title stands selected before and after, and land the text with `tiddler-put` against the base it read. House canon takes
  * no byte: the pin set lives apart from every law meme, so the AI seat may pin as the operator may.
  *
- * The index prints plainly on a terminal and through a pipe; `json=true` carries `{ filter, pins, rows, total, next }`, the body
+ * The index prints plainly on a terminal and through a pipe; `json=true` carries `{ filter, pins, entries, total, next }`, the body
  * the MCP seat's `act(address="lar:///engine.law.indexes")` answers.
  *
  * Meme: lar:///ha.ka.ba/lararium/tw5/daemon-law-tiddlers
@@ -27,11 +27,11 @@ import { tableCovers } from "../verb-table.js";
 
 /** The daemon wiki: the pin set and the law config live in the worn face's own. */
 const RECIPE = "default";
-/** The fields a row reads its one line from, in preference order. */
-export const LAW_ROW_FIELDS = ["description", "role"] as const;
+/** The fields an entry reads its one line from, in preference order. */
+export const LAW_TIDDLER_FIELDS = ["description", "role"] as const;
 
-/** One row of the index: a law meme's title, its one line, and whether a pin placed it. */
-export interface LawRow { title: string; description: string; pinned: boolean }
+/** One entry of the index: a law meme's title, its one line, and whether a pin placed it. */
+export interface LawEntry { title: string; description: string; pinned: boolean }
 
 /** A lar: title a run can quote: no whitespace and none of the filter's brackets or the list bar. */
 export function lawUriOf(raw: string | undefined): string {
@@ -79,9 +79,9 @@ export async function nextPins(text: string, uri: string, mode: "pin" | "unpin",
   return candidate.trim() !== "" && (await selects(candidate)) ? withRun(candidate, `-[[${uri}]]`) : candidate;
 }
 
-/** A row's one line: its description, else its role, on one line. */
+/** An entry's one line: its description, else its role, on one line. */
 export function lawLineOf(fields: Record<string, string> | undefined): string {
-  for (const name of LAW_ROW_FIELDS) {
+  for (const name of LAW_TIDDLER_FIELDS) {
     const value = String(fields?.[name] ?? "").replace(/\s+/g, " ").trim();
     if (value !== "") return value;
   }
@@ -108,32 +108,32 @@ async function lawIndex(args: ParsedArgs): Promise<number> {
   const pins = await filterAll(args, "law index", LAW_PINS_FILTER);
   if (!pins.ok) return pins.exit;
   const pinned = new Set(pins.titles);
-  const rows: LawRow[] = [];
+  const entries: LawEntry[] = [];
   let last: Record<string, unknown> = {};
   let requestId = "";
   for (let after = wordOf(args.options["after"]); ;) {
     const page: Ran = await runDoor(args, "law index", {
       verb: "wiki-filter",
-      args: { recipe: RECIPE, filter: LAW_INDEX_FILTER, fields: [...LAW_ROW_FIELDS], ...(limit !== null ? { limit } : {}), ...(after ? { after } : {}) },
+      args: { recipe: RECIPE, filter: LAW_INDEX_FILTER, fields: [...LAW_TIDDLER_FIELDS], ...(limit !== null ? { limit } : {}), ...(after ? { after } : {}) },
     });
     if (!page.ok) return page.exit;
     last = page.output;
     requestId = page.requestId;
-    for (const row of (last["rows"] as Array<{ title: string; fields?: Record<string, string> }> | undefined) ?? []) {
-      rows.push({ title: row.title, description: lawLineOf(row.fields), pinned: pinned.has(row.title) });
+    for (const entry of (last["entries"] as Array<{ title: string; fields?: Record<string, string> }> | undefined) ?? []) {
+      entries.push({ title: entry.title, description: lawLineOf(entry.fields), pinned: pinned.has(entry.title) });
     }
     const next = last["next"];
     if (args.flags["all"] !== true || typeof next !== "string" || next === "" || next === after) break;
     after = next;
   }
-  const total = typeof last["total"] === "number" ? last["total"] : rows.length;
+  const total = typeof last["total"] === "number" ? last["total"] : entries.length;
   const next = typeof last["next"] === "string" && last["next"] !== "" ? last["next"] : null;
-  const data = { filter: LAW_INDEX_FILTER, pinsTitle: LAW_PINS_TITLE, pins: pins.titles, rows, total, next };
+  const data = { filter: LAW_INDEX_FILTER, pinsTitle: LAW_PINS_TITLE, pins: pins.titles, entries, total, next };
   emit(args, {
     ok: true, requestId, data,
     human: () => {
-      console.log(`Lares law (pinned first): ${pins.titles.length} pinned · ${total} rows${rows.length < total ? ` (${rows.length} shown)` : ""}`);
-      for (const row of rows) console.log(`${row.pinned ? "📌" : "  "} ${row.title}${row.description ? ` — ${row.description}` : ""}`);
+      console.log(`Lares law (pinned first): ${pins.titles.length} pinned · ${total} entries${entries.length < total ? ` (${entries.length} shown)` : ""}`);
+      for (const entry of entries) console.log(`${entry.pinned ? "📌" : "  "} ${entry.title}${entry.description ? ` — ${entry.description}` : ""}`);
       if (next) console.log(`read further: lares law index after=${next}  (or all=true)`);
       console.log(`the filter: lares get filter='${LAW_INDEX_FILTER}'`);
       console.log(`pin or unpin: lares law pin <uri> · lares law unpin <uri> (the pin set: ${LAW_PINS_TITLE})`);

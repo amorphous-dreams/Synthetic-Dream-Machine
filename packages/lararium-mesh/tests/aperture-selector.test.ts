@@ -93,7 +93,7 @@ describe("bandEmergence — γ_α, the projector W*, the price", () => {
     // descending
     for (let i = 1; i < e.fisherSpectrum.length; i++) expect(e.fisherSpectrum[i]!).toBeLessThanOrEqual(e.fisherSpectrum[i - 1]!);
     expect(e.kept + e.dropped).toBe(3);
-    expect(e.projector.length).toBe(3); // d rows
+    expect(e.projector.length).toBe(3); // d entries
     if (e.kept > 0) expect(e.projector[0]!.length).toBe(e.kept); // kept columns
     expect(Number.isFinite(e.price)).toBe(true);
   });

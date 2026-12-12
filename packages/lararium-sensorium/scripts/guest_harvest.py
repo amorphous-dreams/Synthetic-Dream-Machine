@@ -24,6 +24,7 @@ import shutil
 import subprocess
 import sys
 
+import named_job
 import session_discovery as sd
 
 #: The python discovery labels its copilot-cli surface `copilot`; the stage tree + normalizer keys
@@ -137,20 +138,14 @@ def _stage_entry(entry, stage, stage_name):
     return dst
 
 
-def _run_mine(exe, palace, stage, wing, timeout):
+def _run_mine(exe, palace, stage, wing):
     """The VANILLA mine — one invocation per wing over the staged tree, NOTHING but the native flags.
-    Returns the miner's stdout. Isolated so a test can stub the subprocess."""
-    return subprocess.run(
-        [exe, "--palace", palace, "mine", stage, "--mode", "convos", "--wing", wing],
-        check=True, capture_output=True, text=True, timeout=timeout,
+    Returns the miner's stdout. The mine runs to its own exit: the staged tree bounds the work, and a
+    failing miner answers through its own exit code. Isolated so a test can stub the subprocess."""
+    # A named job a person can end (`named_job`): the person's interrupt ends this wing's mine by name, never a clock.
+    return named_job.run(
+        f"mine {wing}", [exe, "--palace", palace, "mine", stage, "--mode", "convos", "--wing", wing], check=True,
     ).stdout
-
-
-def _mine_timeout(item_count):
-    """An item-scaled budget: 60s + 2s/transcript, floor 300s. This stands in for the TS `mineWithServo`
-    adaptive servo — a simpler heuristic that still refuses to price a large wing at a small-wing mean
-    and kill it as a hang."""
-    return max(300, 60 + 2 * item_count)
 
 
 def harvest(project=None, only_wing=None, dry_run=False, stage_root=None):
@@ -203,7 +198,7 @@ def harvest(project=None, only_wing=None, dry_run=False, stage_root=None):
                 dropped.append({"pointer": e["pointer"], "why": str(err)[:140]})
 
         try:
-            out = _run_mine(exe, palace, stage, wing, _mine_timeout(staged))
+            out = _run_mine(exe, palace, stage, wing)
             m = _DRAWERS_FILED_RE.search(out)
             filed = int(m.group(1)) if m else 0
         except Exception as err:  # noqa: BLE001

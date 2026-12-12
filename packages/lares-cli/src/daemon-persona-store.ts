@@ -9,21 +9,21 @@
  *
  * THE MIRROR RIDES THE CUSTODY DOOR, NEVER A STORE VERB. A store verb's outcome rests in the daemon's document
  * in the clear and the digest of its arguments rests in a receipt, so a name on that road would leave its
- * sealed row and its private plane for an unsealed document. Each move here sends one `act` frame instead
+ * sealed record and its private plane for an unsealed document. Each move here sends one `act` frame instead
  * (`sealed-act-door`): `selves.read` answers what each face's plane holds, `selves.carry` names a face and which
- * of its two names to carry, and `selves.clear` clears a name whose sealed row holds it no more. The vessel reads
- * the name off its own sealed row and writes it onto that face's own plane from its main thread, so no mirror
+ * of its two names to carry, and `selves.clear` clears a name whose sealed record holds it no more. The vessel reads
+ * the name off its own sealed record and writes it onto that face's own plane from its main thread, so no mirror
  * frame holds a name at all.
  *
- * SEALED ROW FIRST. Every write lands on the sealed row and then gets carried to the plane of a lit face. A read
- * prefers the fleet (a fleet-mate's rename outranks this device's stale copy) and falls back to the sealed row.
+ * SEALED RECORD FIRST. Every write lands on the sealed record and then gets carried to the plane of a lit face. A read
+ * prefers the fleet (a fleet-mate's rename outranks this device's stale copy) and falls back to the sealed record.
  *
  * A MIRROR NEVER FAILS THE ACT IT MIRRORS. The sealed write already landed, so a plane nobody reaches leaves the
  * vessel correct and merely un-carried, and the caller reads NODE-LOCAL.
  *
  * A NAME RIDES ONLY ONTO A REST THAT SEALS. A face's plane names where its document rests, and while that rest
- * stands clear the carry refuses by it and the name stays on its sealed row (`sealed-acts`, `selves.carry`). A
- * read trusts a clear plane's names above no sealed row: any name there came from no carry this build makes.
+ * stands clear the carry refuses by it and the name stays on its sealed record (`sealed-acts`, `selves.carry`). A
+ * read trusts a clear plane's names above no sealed record: any name there came from no carry this build makes.
  *
  * THE REASON STILL TRAVELS. A read hands back a reached/why pair, so the caller prints WHY the names stayed
  * home. `lares persona sync` carries the names up once the hearth stands unlocked.
@@ -42,7 +42,7 @@ export interface FleetSelf {
   readonly handle?: string;
 }
 
-/** Where the planes rest: a name on a `clear` plane outranks no sealed row, since no carry lands one there. */
+/** Where the planes rest: a name on a `clear` plane outranks no sealed record, since no carry lands one there. */
 export type FleetRest = "clear" | "sealed";
 
 /** What a fleet read came back with: the names it read and where their planes rest, or why they stayed home. */
@@ -57,14 +57,14 @@ export type FleetName = "petname" | "handle";
 export async function readFleetSelves(): Promise<FleetRead> {
   try {
     const { selves, rest } = await sealedAct<{ selves?: unknown; rest?: unknown }>("selves.read");
-    // A rest the vessel never named reads clear: the sealed row then reads first, which loses no name.
+    // A rest the vessel never named reads clear: the sealed record then reads first, which loses no name.
     return { reached: true, selves: Array.isArray(selves) ? (selves as FleetSelf[]) : [], rest: rest === "sealed" ? "sealed" : "clear" };
   } catch (err) {
     return { reached: false, why: err instanceof Error ? err.message : String(err) };
   }
 }
 
-/** The fleet's names a read trusts above this device's sealed rows: those of a plane whose rest seals, and no others. */
+/** The fleet's names a read trusts above this device's sealed records: those of a plane whose rest seals, and no others. */
 function trusted(read: FleetRead): readonly FleetSelf[] {
   return read.reached && read.rest === "sealed" ? read.selves : [];
 }
@@ -86,7 +86,7 @@ async function mirrorAct(act: "selves.carry" | "selves.clear", args: Record<stri
 }
 
 /**
- * Carry one name of one face from its sealed row up to that face's persona plane. `fill` lands it only where the
+ * Carry one name of one face from its sealed record up to that face's persona plane. `fill` lands it only where the
  * plane never held that name, so an old local name never replaces what another vessel of the face wrote since.
  * A carry reports; it never throws.
  */
@@ -94,13 +94,13 @@ export function carryOwnName(handleIndex: number, name: FleetName, opts: { reado
   return mirrorAct("selves.carry", { handleIndex, name, ...(opts.fill === true ? { fill: true } : {}) }, "carried");
 }
 
-/** Clear one name of one face on its persona plane, once its sealed row holds that name no more. Reports; never throws. */
+/** Clear one name of one face on its persona plane, once its sealed record holds that name no more. Reports; never throws. */
 export function clearOwnName(handleIndex: number, name: FleetName): Promise<FleetCarry> {
   return mirrorAct("selves.clear", { handleIndex, name }, "cleared");
 }
 
 /**
- * Build the FLEET-mirroring pet-name store: every write lands on the sealed row FIRST and gets carried to the
+ * Build the FLEET-mirroring pet-name store: every write lands on the sealed record FIRST and gets carried to the
  * persona plane when a vessel answers; every read prefers the fleet's copy. `local` supplies the sealed store
  * the mirror wraps.
  */
@@ -122,7 +122,7 @@ export function makeFleetPetnameStore(local: OwnPersonaPetnameStore): OwnPersona
       const read = await readFleetSelves();
       if (!read.reached) return local.entries();
       const selves = trusted(read);
-      // The fleet's view WINS where it names a persona, and the sealed row fills the rest: a persona this device
+      // The fleet's view WINS where it names a persona, and the sealed record fills the rest: a persona this device
       // named while no plane stood still reads, and `persona sync` carries it up.
       const merged = new Map<number, string>(await local.entries());
       for (const s of selves) if (s.petname) merged.set(s.handleIndex, s.petname);

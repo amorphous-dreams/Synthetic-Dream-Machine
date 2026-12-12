@@ -96,7 +96,7 @@ describe.skipIf(wikiSkip)(`the confirm road over the shore${skipNote}`, () => {
     expect($tw.wiki.getTiddler(verbTitle), "CONTROL: no clear verb stands before the event").toBeUndefined();
     const mark = r.calls.length;
     // The scope rides the message from the vessel's persona state; the wiki names it and never supplies its own.
-    const clears = "the rows the vessel named";
+    const clears = "the entries the vessel named";
 
     nav.dispatchEvent({ type: "tm-clear-password" });
     expect(questions(r), "a clear that names nothing asks nothing").toEqual([]);

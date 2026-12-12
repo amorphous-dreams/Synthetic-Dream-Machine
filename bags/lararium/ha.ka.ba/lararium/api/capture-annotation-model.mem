@@ -93,7 +93,7 @@ no outside consumers).
 ''Modeled on the nalu'' (lar:///ha.ka.ba/lares/api/pono/nalu) — collect-then-flush
 across heterogeneous sources, the unified-nalu law (one boundary across many sources):
 
-<<~ scale name=`capture-nalu` ranks=```collect ~ every producer (parallel sessions · worker swarms · Codex/Claude/Copilot) processes its turn forward and ENQUEUES a born-annotated DrawerRecord into ONE unified nalu via the daemon verb-channel -> crest ~ the daemon's SERVER TICK (the 20 Hz `setInterval` lar-event-bus loop = the `LarTickCounter`, server-side where the palace lives — the game cadence; NOT the wiki shore's host-task pacing and TW5's `nextTick` dispatch, which carry the OTHER, federated in-wiki nalu), backpressure-GATED -> flush ~ ONE `mine --source lares` drain → the palace, ONE writer, ONE lock; each record carries `lar_ffz` (felt) + `LarTickCounter` (physical)```>>
+<<~ scale name=`capture-nalu` ranks=```collect ~ every producer (parallel sessions · worker swarms · Codex/Claude/Copilot) processes its turn forward and ENQUEUES a born-annotated DrawerRecord into ONE unified nalu via the daemon verb-channel -> crest ~ the ARRIVAL (each enqueue owes one host drain; a wave takes at most the gate's depth and mid-flight arrivals ride the next wave — no tick, no clock), count-GATED -> flush ~ ONE `mine --source lares` drain → the palace, ONE writer, ONE lock; each record carries `lar_ffz` (felt)```>>
 
 ''The writer ~ a SEPARATE, LOCAL, non-federated worker-VM.'' NOT the federated daemon-plane
 (which would pull local work-memory into the mesh — the locality cut forbids it). The
@@ -102,17 +102,15 @@ user-root daemon hosts it BESIDE daemon-plane: daemon-plane crests CRDT waves to
 instances — honoring no-VM-on-main (a worker_thread/Web-Worker), work-memory-is-local
 (non-federated), share-substrate-not-sovereignty (one daemon, two VMs).
 
-''Two instruments, never conflated:'' the ''`LarTickCounter`'' (the physical local tick —
-20 Hz on the daemon, where the capture flush lives) sets the FLUSH cadence — the wave crests on it; the ''`FfzClock`'' (felt
-segment·turn·session) sets the STAMP — each record's `lar_ffz` address. Physical cadence
-flushes; felt cadence addresses (lar:///ha.ka.ba/lararium/mesh/ffz-clock).
+''Arrival drains, the felt clock addresses:'' no tick crests the capture flush — each arrival owes
+one drain, and what arrives during a flight rides the next wave after it lands; the ''`FfzClock`''
+(felt segment·turn·session) sets the STAMP — each record's `lar_ffz` address
+(lar:///ha.ka.ba/lararium/mesh/ffz-clock).
 
-''The flush gate ~ backpressure, configurable.'' The local tick is the CHECK; the gate
-decides whether to drain. A ''lar-URI-tagged system config tiddler'' (TW5-wikitext-style,
-the operator-config plane — a cascade is the upgrade path if multi-condition gating ever
-arises) holds it. Pono defaults for our scale: flush when ''queue-depth ≥ 32 OR a 2000 ms cap''
-''armed by the first arrival fires'' (whichever crests first) — batches up to 32 records, bounds
-recall-latency to ≤ 2 s. mempalace = the FILER (RFC-002 `mempalace-source-lares`
+''The flush gate ~ backpressure by count.'' The gate bounds how much one wave takes, never when it
+starts. A ''lar-URI-tagged system config tiddler'' (TW5-wikitext-style, the operator-config plane)
+may hold it. Pono defaults for our scale: ''waves of up to 32 records'' and a hot pool of 256 before
+the WAL reserve takes the overflow; no clock caps a wait (lar:///ha.ka.ba/lares/api/pono/servo). mempalace = the FILER (RFC-002 `mempalace-source-lares`
 adapter), never the miner.
 
 <<~/ahu>>
@@ -132,19 +130,15 @@ the next wave). ALL FOUR domains named ONE missing joint, plus four refinements:
 
 <<~ scale name=`golden-principle` ranks=`ceiling ~ ALL FOUR converge: bound the hot pool + spill the overflow to a DURABLE reserve — never grow, never silently drop (CS bounded-buffer+backpressure-or-spill · hydrology spillway-with-a-destination + surge-tank headroom sized for the BURST not the mean · lean WIP-cap · neuro bounded-RRP + depress-don't-crash) -> backoff ~ CS+lean+neuro: a failed flush re-queues FIFO with exponential full-jitter backoff; a batch past maxRetries dead-letters to durable quarantine — never head-of-line-blocks the one writer (the relative-refractory damping) -> liveness ~ neuro depolarization-block: over-stimulate and the system goes SILENT — the single writer IS the inhibitory restraint; a wedged flush blinds telemetry exactly when load peaks. Guard it with a flush timeout — the observer MUST survive the storm it observes -> two-tier ~ neuro RRP←reserve: the hot pool refills from the reserve as room frees -> derive-then-adapt ~ lean EBQ+Little's-Law + neuro homeostasis: 32/2000 are a batch-size and a wait-bound GUESSED; derive them from flush-cost·holding-cost·arrival-rate, then SERVO the gate to a latency set-point (every biological collect-then-fire system adapts its threshold; ours does not — held, deferred)`>>
 
-''Enacted'' (`AccumulateSeat`, lararium-mesh `nalu/accumulate.ts` + the node flush shore): the
-ceiling (`maxDepth` + spill-to-reserve), exponential full-jitter backoff + retry-cap →
-dead-letter, the writer-liveness flush timeout, and the two-tier RRP←reserve refill.
-Surfaced counters (spilled · dead-lettered) — never silent. Reserve + quarantine durability
-= the daemon's injected WAL, ''resolving the held queue-durability dial: bounded memory +''
-''disk reserve, not one or the other.'' ''In scope + enacted (2026-06-26):'' `deriveGate`
-(EBQ + Little's-Law — depth = √(2λS/H), maxWaitMs = the recall-latency SLO, maxDepth =
-surge headroom) and `adaptGate` (the homeostatic servo step toward a latency set-point)
-land in `lararium-mesh/src/nalu/servo.ts` — the daemon measures S/H/λ + observed latency
-and calls them, so the gate ''derives and tracks'' instead of guessing. Tick-jitter stays
-in scope on the daemon's tick subscription (a global 20 Hz crest can phase-align producer
-bursts into one thundering-herd — jitter it, lead with the time cadence; depth = the
-Hering-Breuer safety valve).
+''Enacted'' (`AccumulateSeat`, lararium-mesh `nalu/accumulate.ts`): the ceiling (`maxDepth` +
+spill-to-reserve), the arrival-driven drain (one host yield, waves of at most `depth`, mid-flight
+arrivals ride the next wave), refusals HELD in the WAL until the person's retry (a mine run names no
+cause to wait on) with a retry-cap → dead-letter, and the two-tier RRP←reserve refill. Surfaced
+counters (spilled · dead-lettered · held) — never silent. Reserve + quarantine durability = the
+injected WAL, ''resolving the held queue-durability dial: bounded memory + disk reserve, not one or''
+''the other.'' ''No clock decides here:'' no wait cap, jittered backoff, flush timeout, tick or latency servo
+runs, since each would hand a clock a decision an attacker owns. The survey's backoff, liveness and
+derive-then-adapt readings above stand as the record of what the house weighed.
 
 <<~/ahu>>
 
@@ -308,9 +302,9 @@ tmpfs is the never-touch-disk option). Depth: `agent-worldline#lifecycle`.
 
 ''SPECIFIED, not built'' (this model + the sibling memes):
 * The engine-grammar decomposer: chat-sigil `SharktoothSigil` .tids + gradient `\procedure` render; the engine reads the turn frame, no regex reader beside it (`lar-telemetry`, `ingest-canon#/the-harvester-burn`).
-* The ''forward-facing capture-nalu engine'' (#/forward-facing-nalu): a SEPARATE local non-federated worker-VM; producers enqueue born-annotated records; the daemon's server tick (20 Hz) crests; the backpressure-gated flush drains via the source-adapter. Retires the race-behind hook.
+* The ''forward-facing capture-nalu engine'' (#/forward-facing-nalu): a SEPARATE local non-federated worker-VM; producers enqueue born-annotated records; each arrival owes one drain (no tick); the count-gated flush drains via the source-adapter. Retires the race-behind hook.
 * The ''`mempalace-source-lares` adapter'' (sibling package on `BaseSourceAdapter`): yields `lar_*`-annotated, byte-preserving (`declared_transformations=frozenset()`) `DrawerRecord`s; plugs into the fork's `--source` shore via the `mempalace.sources` entry-point.
-* The ''flush-gate config tiddler'' (lar-URI-tagged; pono default depth ≥ 32 OR ≥ 2000 ms).
+* The ''flush-gate config tiddler'' (lar-URI-tagged; pono default waves of up to 32, hot pool 256).
 * The relationship spawn-edge: stamp the in-process edge (free, agentId/parentUuid) as a bi-temporal KG predicate; the cross-surface trace-id launcher shim.
 * `#has`/`lar_capability` best-effort enrichment (optional; recall already rides semantic search).
 * recall-into-wake (boot climbs already-remembering).
@@ -347,6 +341,6 @@ this model annotates from ([[lar-telemetry|lar:///ha.ka.ba/lararium/api/lar-tele
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;dqin5IiTRmTMaQGan10QeSO0bVve_-Zzpzh2FLrWZB8`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;xBx84Y_DnTCOjx03P2zigw56J7RspGooScPCUd0NqRk`>>
 
 <<^ code=`&#x0004;` to=`?`>>

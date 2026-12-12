@@ -6,10 +6,10 @@ import { skipNote, wikiSkip } from "./test-wiki.js";
 const settle = async (): Promise<void> => { for (let i = 0; i < 8; i++) await new Promise<void>(resolve => process.nextTick(resolve)); };
 function hooks(): EngineRunHooks {
   let faked = false;
-  const fake = (): void => { if (!faked) { vi.useFakeTimers(); faked = true; } };
+  const fake = (): void => { if (!faked) { vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] }); faked = true; } };
   return {
     settle: async () => { fake(); await settle(); },
-    advance: async () => { fake(); await settle(); vi.advanceTimersByTime(100); await settle(); },
+    advance: async () => { fake(); await settle(); vi.advanceTimersByTime(100); await new Promise<void>((resolve) => setImmediate(resolve)); await settle(); },
   };
 }
 const scripts = goldenScripts();

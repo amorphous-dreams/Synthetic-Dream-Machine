@@ -13,7 +13,7 @@ import { sessionEphemeral, scratchRoots, transcriptCwd, partitionEphemeral, mark
 const cleanups: string[] = [];
 afterEach(() => { for (const d of cleanups.splice(0)) rmSync(d, { recursive: true, force: true }); });
 
-/** A minimal Claude-shaped transcript whose first row records `cwd`. */
+/** A minimal Claude-shaped transcript whose first entry records `cwd`. */
 function mkTranscript(dir: string, name: string, cwd: string): string {
   const p = join(dir, name);
   writeFileSync(p, [
@@ -86,8 +86,8 @@ describe("grain (a) — derived: the recorded cwd under a scratch root", () => {
 
   it("RED: a session whose cwd sits under an UNMARKED house root reads live, even while LAR_ROOT names that root", () => {
     const house = mkHome();
-    mkdirSync(join(house, "projections", "wikis"), { recursive: true });
-    const t = mkTranscript(mkHome(), "house.jsonl", join(house, "projections", "wikis"));
+    mkdirSync(join(house, "wikis"), { recursive: true });
+    const t = mkTranscript(mkHome(), "house.jsonl", join(house, "wikis"));
     const prior = process.env["LAR_ROOT"];
     try {
       process.env["LAR_ROOT"] = house;

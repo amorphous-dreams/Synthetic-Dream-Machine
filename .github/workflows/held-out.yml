@@ -1,16 +1,14 @@
 name: Held-out witnesses
 
-# The drivers that prove TRANSPORT across real containers (the browser weld stands dim: tools/ci-cells.mjs BROWSER_DIM): the civic
-# families, the crossing matrix, the Herm mesh across three hops, and every mesh scenario. The per-push CI
-# fleet names these witnesses but cannot raise their browser and Docker substrates, so they ride here.
+# The drivers that prove TRANSPORT across real containers and vessels (the browser weld stands dim: tools/ci-cells.mjs
+# BROWSER_DIM): the civic families, the crossing matrix, the Herm mesh across three hops, every mesh scenario, and the
+# contract witness (a two-vessel Nexus handshake between operators who share no key). The per-push CI fleet names
+# these witnesses but cannot raise their substrates, or would spend six minutes a push on them, so they ride here.
 #
-# HELD-OUT RUNS PER TRAIN, NOT PER LANE PUSH. This workflow runs on each push to `develop` (the integration
-# branch) and to `main`, on a nightly clock that reads develop (the nightly-develop job), and by hand; a lane branch (`develop--*`, `lane/*`) never fires it,
-# so a lane reads GREEN on its CI alone (the Quick gates on a lane push, ci.yml's doorstep; the whole battery on the
-# merge queue's run) and these drivers measure the merged tree after each land.
-# `tools/ci-verdict.mjs` still prints its verdict as the third reading beside the CI workflow's own, so a head
-# these drivers never measured reads UNREAD (a lane reads `held-out: not run (per train)`) and never green; the
-# vigil on `develop` reads both.
+# HELD-OUT RUNS BY HAND (operator 2026-12-10, collapse K6). A one-operator house exercises no multi-vessel transport, so
+# no push and no clock fires this workflow: a person dispatches it (`gh workflow run held-out.yml --ref develop`) ahead of
+# a Nexus crest or a train. `tools/ci-verdict.mjs` still prints its verdict as the third reading beside the CI
+# workflow's own, so a head these drivers never measured reads UNREAD and never green.
 #
 # FOUR JOBS, ONE VERDICT.
 #   plan      prints the cell matrix. `tools/held-out-cells.mjs` derives it: one cell per whole driver, and one
@@ -31,52 +29,19 @@ name: Held-out witnesses
 # twenty jobs at once, and the CI workflow with its e2e shards takes up to twelve on the same push, so
 # `max-parallel` holds the cells to eight.
 on:
-  push:
-    branches: [develop, main]
-    # Meme, docs and wiki paths raise no run on a push (tools/ci-ignored-paths.json; a test pins these globs equal
-    # to it). A push that changes only these leaves the in-flight run alone. pull_request stays un-ignored.
-    paths-ignore:
-      - "bags/**/*.mem"
-      - "**/*.md"
-      - "wikis/**"
-      - "CHANGELOG.md"
-  schedule:
-    - cron: "17 6 * * *"
   workflow_dispatch:
 
-# A newer head supersedes an older run of the same ref.
+# ONE READING OF THE NEWEST HEAD: a newer dispatch on the same ref cancels the run still on an older head.
 concurrency:
   group: held-out-${{ github.ref }}
-  # A develop or main run finishes once begun: a newer push queues behind it (queued runs coalesce to the newest head),
-  # so a burst of merges never cuts a held-out reading off mid-run. A lane's run still yields to its next push.
-  # ONE READING OF THE NEWEST HEAD: a newer develop/main push cancels the held-out run still on an older head (pending runs
-  # already coalesce to the newest), so intermediate heads spend no held-out seats; the nightly schedule dispatches a run that reads develop's head at 06:17.
   cancel-in-progress: true
 
 permissions:
   contents: read
 
 jobs:
-  # THE NIGHTLY READS DEVELOP. A schedule event runs on the default branch (main), so a scheduled run would measure
-  # main's head and never develop's. The scheduled run measures nothing itself: this one job dispatches the workflow on
-  # develop (a dispatch the workflow token raises still starts a run), and that run's github.sha names develop's head
-  # for every cell and the merge alike. Every measuring job below stands off the schedule.
-  nightly-develop:
-    name: Dispatch the nightly on develop
-    if: ${{ github.event_name == 'schedule' }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    permissions:
-      actions: write
-    steps:
-      - name: Dispatch held-out on develop
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh workflow run held-out.yml --ref develop --repo "${{ github.repository }}"
-
   plan:
     name: Plan the cells
-    if: ${{ github.event_name != 'schedule' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
@@ -98,7 +63,6 @@ jobs:
 
   image:
     name: Build the product image
-    if: ${{ github.event_name != 'schedule' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -172,7 +136,7 @@ jobs:
         run: pnpm -r build
       # A STAMP NAMES THE BYTES A BUILD THAT RAN CAME FROM. A step runs only after every earlier step passed, so
       # this stamp never lands over a failed build; an unstamped dist reads stale to every freshness gate, and
-      # `lares vessel found` would rebuild mid-driver.
+      # `lares found` would rebuild mid-driver.
       - name: Stamp the build
         run: node tools/stamp-build.mjs .
       - name: Verify Docker Compose substrate
@@ -270,11 +234,11 @@ jobs:
               # The shared module still requires the CLI process, marked scratch root and no storage override.
               export NODE_OPTIONS="${NODE_OPTIONS:+$NODE_OPTIONS }--import=$(node --input-type=module -e 'import { pathToFileURL } from "node:url"; import { resolve } from "node:path"; console.log(pathToFileURL(resolve("tools/test-ward-route.mjs")).href)')"
               # A FOUNDING GATHERS ITS ROUTE FROM A TERMINAL, AND A RUNNER HOLDS NONE. The harness stages the
-              # root as scratch and founds its custody through the test door first; the founding then meets a
-              # standing slot tree and asks for no credential. The reader dials with the key file its founding
-              # wrote, which rests outside the sealed custody, so it needs no unlock.
-              if ! run_captured "$ARTIFACT_DIR/reader-stage.log" 2m node tools/test-scratch-marker.mjs "$reader_root" \
-                || ! run_captured "$ARTIFACT_DIR/reader-custody.log" 2m node tools/seed-test-custody.mjs "$reader_root"; then
+              # root as scratch alone: the ward route seated above answers the founding's own route, so custody
+              # seals at birth. A custody seeded first would read as a stopped founding, which a LAR_ROOT host
+              # house refuses (FoundingResumeRefused). The reader dials with the key file its founding wrote,
+              # which rests outside the sealed custody, so it needs no unlock.
+              if ! run_captured "$ARTIFACT_DIR/reader-stage.log" 2m node tools/test-scratch-marker.mjs "$reader_root"; then
                 echo "the witness's reader root did not stage through the test door" | tee -a "$ARTIFACT_DIR/driver.log"
                 status=1
               # AN ISOLATED ROOT FOUNDS FROM THE TRACKED GENESIS. The engine CID that names the hearth rides
@@ -282,14 +246,14 @@ jobs:
               elif ! git ls-files -z genesis/ | xargs -0 -I{} cp --parents "{}" "$reader_root/"; then
                 echo "the witness's reader root took no genesis copy" | tee -a "$ARTIFACT_DIR/driver.log"
                 status=1
-              elif ! run_captured "$ARTIFACT_DIR/reader-found.log" 5m env LAR_ROOT="$reader_root" node packages/lares-cli/bin/lares.mjs vessel found skip-build=true; then
+              elif ! run_captured "$ARTIFACT_DIR/reader-found.log" 5m env LAR_ROOT="$reader_root" node packages/lares-cli/bin/lares.mjs found skip-build=true; then
                 echo "the witness's reader vessel did not found" | tee -a "$ARTIFACT_DIR/driver.log"
                 status=1
               else
                 if [ "${{ matrix.driver }}" = herm-mesh-roll ]; then
-                  LAR_ROOT="$reader_root" WITNESS_ATTEMPTS=120 run_logged 5m bash tools/herm-mesh-roll-witness.sh
+                  LAR_ROOT="$reader_root" run_logged 5m bash tools/herm-mesh-roll-witness.sh
                 else
-                  LAR_ROOT="$reader_root" WITNESS_ATTEMPTS=120 run_logged 5m bash tools/herm-mesh-witness.sh
+                  LAR_ROOT="$reader_root" run_logged 5m bash tools/herm-mesh-witness.sh
                 fi
                 status=$?
               fi
@@ -297,6 +261,10 @@ jobs:
               ;;
             mesh-scenarios)
               run_logged 60m bash tools/mesh-scenarios.sh "${{ matrix.scenario }}"
+              status=$?
+              ;;
+            contract-witness)
+              run_logged 25m bash tools/witness-all.sh --only contract-witness
               status=$?
               ;;
             *)
@@ -338,7 +306,7 @@ jobs:
     # Runs whatever the cells answered: a merge that waited on success would let one red cell SKIP the gate,
     # and a skipped gate reads as nothing to report. A run a newer head superseded measured nothing whole, so
     # its merge stays out and the run reads cancelled, never red.
-    if: ${{ !cancelled() && github.event_name != 'schedule' }}
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:

@@ -9,9 +9,9 @@
  * `["state"]`), and the dialer never takes its relation from the remote's word: its own sealed landing record names the
  * pin the act wrote.
  *
- *   REVISION (Sol's transport read; controller ruling): the provenance rests as a SEALED face custody row under that face's
+ *   REVISION (Sol's transport read; controller ruling): the provenance rests as a SEALED face custody record under that face's
  *   FCK, written by `fleet join land` and binding (face, pin digest): the face's join record names the landed pin's digest
- *   (road #/rulings 2026-10-19: "a face's custody rows seal under its own key"; "a face's secrets never rest clear"). A
+ *   (road #/rulings 2026-10-19: "a face's custody records seal under its own key"; "a face's secrets never rest clear"). A
  *   bootstrap tag counts for nothing: a pin whose digest no sealed landing record names reads untagged.
  *
  *   P1  RED: the sealed face join record keeps the landed hearth pin's digest and reads it back.

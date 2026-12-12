@@ -1,9 +1,9 @@
 /**
- * sealed-store-rest — where lockboxes, signed records and the chunk index's rows rest, and how a vessel
+ * sealed-store-rest — where lockboxes, signed records and the chunk index's lines rest, and how a vessel
  * finds them again.
  *
  * NOTHING HERE HOLDS A SECRET, A NAME OR A KEY IN THE CLEAR. A lockbox holds key-shore ciphertext and opaque
- * ids. A record holds a clear part of opaque ids and a sealed part. An index row holds opaque ids and
+ * ids. A record holds a clear part of opaque ids and a sealed part. An index line holds opaque ids and
  * addresses. So they rest as plain bytes, beside the sealed values, and a carrier may hold every one.
  *
  * EVERY NAME DERIVES FROM ITS OWN BYTES. A name ends in a digest of the value it names (the first sixteen
@@ -22,11 +22,11 @@
  * every unlock that hands back the same key.
  *
  * A HOLDER OF NO KEY ANSWERS FROM NAMES ALONE. A lockbox's name leads with its key version and its bag
- * locator; an index row's name leads with the locator, the key version and the entry locator. `heldNames`
+ * locator; an index line's name leads with the locator, the key version and the entry locator. `heldNames`
  * lists what rests for a locator, and for a version under it, and reads no value.
  *
- * A ROW AUTHORIZES NOTHING. An address opens only through the verified manifest a row names
- * (`sealed-records` `authorizeFromManifest`), so a row altered at rest finds no entry and opens no byte.
+ * A LINE AUTHORIZES NOTHING. An address opens only through the verified manifest a line names
+ * (`sealed-records` `authorizeFromManifest`), so a line altered at rest finds no entry and opens no byte.
  *
  * Platform-blind: a platform answers `SealedStoreRest` (the node answers it over files).
  * Canon: lar:///ha.ka.ba/lararium/mesh/sealed-store#/the-store
@@ -45,7 +45,7 @@ import {
 } from "./sealed-records.js";
 
 // ── The port ────────────────────────────────────────────────────────────────────────────────────
-/** One kind per record kind (by the same word), plus the lockboxes, the index rows, the vessel's own notes and
+/** One kind per record kind (by the same word), plus the lockboxes, the index lines, the vessel's own notes and
  *  its outbox of parcels for the member lane. */
 export const REST_KINDS = ["lockbox", ...RECORD_KINDS, "index", "own", "outbox"] as const;
 export type RestKind = (typeof REST_KINDS)[number];
@@ -162,25 +162,25 @@ export function readCarriedRecord(bytes: unknown): SealedRecord | null {
   } catch { return null; }
 }
 
-/** One row of the chunk index as it rests. Throws on a row that reads malformed. */
-export function encodeIndexEntry(row: SealedChunkIndexEntry): Uint8Array {
-  if (readIndexEntryFields(row) === null) throw new TypeError("sealed-store-rest: an index row names a bag locator, a key version, a role, an address, an entry locator, its parents and a manifest");
-  return sealedImage(SEALED_INDEX_ENTRY_DOMAIN, hexToBytes(row.bag), hexToBytes(row.keyVersion), utf8Bytes(row.role), utf8Bytes(row.address),
-    hexToBytes(row.locator), listField(row.parents.map((parent) => utf8Bytes(parent))), hexToBytes(row.manifest));
+/** One line of the chunk index as it rests. Throws on a line that reads malformed. */
+export function encodeIndexEntry(indexLine: SealedChunkIndexEntry): Uint8Array {
+  if (readIndexEntryFields(indexLine) === null) throw new TypeError("sealed-store-rest: an index line names a bag locator, a key version, a role, an address, an entry locator, its parents and a manifest");
+  return sealedImage(SEALED_INDEX_ENTRY_DOMAIN, hexToBytes(indexLine.bag), hexToBytes(indexLine.keyVersion), utf8Bytes(indexLine.role), utf8Bytes(indexLine.address),
+    hexToBytes(indexLine.locator), listField(indexLine.parents.map((parent) => utf8Bytes(parent))), hexToBytes(indexLine.manifest));
 }
-/** A row's fields, each through its own reader: parents unique and ascending, and none under a blob. */
-function readIndexEntryFields(row: SealedChunkIndexEntry): SealedChunkIndexEntry | null {
-  if (typeof row !== "object" || row === null || !Array.isArray(row.parents)) return null;
-  const bag = readBagLocator(row.bag), keyVersion = readKeyVersionId(row.keyVersion), address = readSealedAddress(row.address), manifest = readRecordId(row.manifest);
-  if (bag === null || keyVersion === null || address === null || manifest === null || !isChunkRole(row.role) || readKeyVersionId(row.locator) === null) return null;
+/** A line's fields, each through its own reader: parents unique and ascending, and none under a blob. */
+function readIndexEntryFields(indexLine: SealedChunkIndexEntry): SealedChunkIndexEntry | null {
+  if (typeof indexLine !== "object" || indexLine === null || !Array.isArray(indexLine.parents)) return null;
+  const bag = readBagLocator(indexLine.bag), keyVersion = readKeyVersionId(indexLine.keyVersion), address = readSealedAddress(indexLine.address), manifest = readRecordId(indexLine.manifest);
+  if (bag === null || keyVersion === null || address === null || manifest === null || !isChunkRole(indexLine.role) || readKeyVersionId(indexLine.locator) === null) return null;
   const parents: SealedAddress[] = [];
-  for (const member of row.parents) {
+  for (const member of indexLine.parents) {
     const parent = readSealedAddress(member);
     if (parent === null || (parents.length > 0 && !(parents[parents.length - 1]! < parent))) return null;
     parents.push(parent);
   }
-  if (row.role === "blob" && parents.length > 0) return null;
-  return { bag, keyVersion, role: row.role, address, locator: row.locator, parents, manifest };
+  if (indexLine.role === "blob" && parents.length > 0) return null;
+  return { bag, keyVersion, role: indexLine.role, address, locator: indexLine.locator, parents, manifest };
 }
 export function readIndexEntry(bytes: unknown): SealedChunkIndexEntry | null {
   try {
@@ -203,8 +203,8 @@ export function restDigest(bytes: Uint8Array): string { return hex(sha256(bytes)
 export function lockboxNameOf(record: LockboxRecord): string { return `${record.keyVersion}.${record.bag}.${restDigest(encodeLockboxRecord(record))}`; }
 /** `<record id>.<digest>`: two unlike sealed parts under one record id rest side by side. */
 export function recordNameOf(record: SealedRecord): string { return `${recordIdOf(record.kind, record.body)}.${restDigest(encodeCarriedRecord(record))}`; }
-/** `<bag locator>.<key version>.<entry locator>.<digest>`: an entry's rows list by prefix. */
-export function indexEntryNameOf(row: SealedChunkIndexEntry): string { return `${row.bag}.${row.keyVersion}.${row.locator}.${restDigest(encodeIndexEntry(row))}`; }
+/** `<bag locator>.<key version>.<entry locator>.<digest>`: an entry's lines list by prefix. */
+export function indexEntryNameOf(indexLine: SealedChunkIndexEntry): string { return `${indexLine.bag}.${indexLine.keyVersion}.${indexLine.locator}.${restDigest(encodeIndexEntry(indexLine))}`; }
 
 // ── The outbox's seal ───────────────────────────────────────────────────────────────────────────
 declare const outboxKeyBrand: unique symbol;
@@ -326,35 +326,35 @@ export class SealedStore {
   }
   records<K extends RecordKind>(kind: K): Promise<SealedRecord<K>[]> { return this.#records(kind); }
 
-  async putIndexEntries(rows: readonly SealedChunkIndexEntry[]): Promise<void> {
-    for (const row of rows) await this.#rest.put("index", indexEntryNameOf(row), encodeIndexEntry(row));
+  async putIndexEntries(indexLines: readonly SealedChunkIndexEntry[]): Promise<void> {
+    for (const indexLine of indexLines) await this.#rest.put("index", indexEntryNameOf(indexLine), encodeIndexEntry(indexLine));
   }
   /** NAMES ALONE: what rests for a locator, and for a key version under it. Reads no value. */
-  async heldNames(bag: BagLocator, keyVersion?: KeyVersionId): Promise<{ readonly lockboxes: readonly string[]; readonly rows: readonly string[] }> {
-    if (readBagLocator(bag) === null || (keyVersion !== undefined && readKeyVersionId(keyVersion) === null)) return { lockboxes: [], rows: [] };
+  async heldNames(bag: BagLocator, keyVersion?: KeyVersionId): Promise<{ readonly lockboxes: readonly string[]; readonly indexLines: readonly string[] }> {
+    if (readBagLocator(bag) === null || (keyVersion !== undefined && readKeyVersionId(keyVersion) === null)) return { lockboxes: [], indexLines: [] };
     const lockboxes = (await this.#rest.list("lockbox", keyVersion === undefined ? undefined : `${keyVersion}.`)).filter((name) => name.split(".")[1] === bag);
-    const rows = await this.#rest.list("index", keyVersion === undefined ? `${bag}.` : `${bag}.${keyVersion}.`);
-    return { lockboxes, rows };
+    const indexLines = await this.#rest.list("index", keyVersion === undefined ? `${bag}.` : `${bag}.${keyVersion}.`);
+    return { lockboxes, indexLines };
   }
-  async #rows(prefix: string): Promise<SealedChunkIndexEntry[]> {
+  async #indexLines(prefix: string): Promise<SealedChunkIndexEntry[]> {
     const out: SealedChunkIndexEntry[] = [];
     for (const name of await this.#rest.list("index", prefix)) {
       const bytes = await this.#whole("index", name);
-      const row = bytes === null ? null : readIndexEntry(bytes);
-      // A row moved under another name keeps its digest and loses its place: its own fields must spell the name.
-      if (row !== null && indexEntryNameOf(row) === name) out.push(row);
+      const indexLine = bytes === null ? null : readIndexEntry(bytes);
+      // A line moved under another name keeps its digest and loses its place: its own fields must spell the name.
+      if (indexLine !== null && indexEntryNameOf(indexLine) === name) out.push(indexLine);
     }
     return out;
   }
-  /** The decoded rows of a locator, or of one key version under it. */
-  rowsOf(bag: BagLocator, keyVersion?: KeyVersionId): Promise<SealedChunkIndexEntry[]> {
+  /** The decoded lines of a locator, or of one key version under it. */
+  linesOf(bag: BagLocator, keyVersion?: KeyVersionId): Promise<SealedChunkIndexEntry[]> {
     if (readBagLocator(bag) === null || (keyVersion !== undefined && readKeyVersionId(keyVersion) === null)) return Promise.resolve([]);
-    return this.#rows(keyVersion === undefined ? `${bag}.` : `${bag}.${keyVersion}.`);
+    return this.#indexLines(keyVersion === undefined ? `${bag}.` : `${bag}.${keyVersion}.`);
   }
-  /** The rows one entry locator names under one key version. */
-  rowsAt(bag: BagLocator, keyVersion: KeyVersionId, locator: string): Promise<SealedChunkIndexEntry[]> {
+  /** The lines one entry locator names under one key version. */
+  linesAt(bag: BagLocator, keyVersion: KeyVersionId, locator: string): Promise<SealedChunkIndexEntry[]> {
     if (readBagLocator(bag) === null || readKeyVersionId(keyVersion) === null || readKeyVersionId(locator) === null) return Promise.resolve([]);
-    return this.#rows(`${bag}.${keyVersion}.${locator}.`);
+    return this.#indexLines(`${bag}.${keyVersion}.${locator}.`);
   }
 
   /** Seal one encoded parcel for the member lane under the outbox key, its reader inside the seal, and rest it

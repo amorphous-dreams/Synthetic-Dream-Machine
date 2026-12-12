@@ -125,7 +125,7 @@ export async function mintKeepSeatUnder(route: readonly Credential[], kdf: KdfPo
 
 /**
  * The bytes a cut signs: the domain, the bundle id, the sealed roster's digest, and the digest of the whole manifest save its
- * signature (`manifestDigest`, 32 bytes), so no manifest field outside the hashed files (a row's override base, its family
+ * signature (`manifestDigest`, 32 bytes), so no manifest field outside the hashed files (an entry's override base, its family
  * bases, an omission) changes on a remote unchallenged.
  */
 function cutMessage(bundleId: string, sealedRoster: Uint8Array, manifestDigest: Uint8Array): Uint8Array {

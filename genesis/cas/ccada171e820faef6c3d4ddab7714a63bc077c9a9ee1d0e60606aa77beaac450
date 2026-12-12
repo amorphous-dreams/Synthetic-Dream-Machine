@@ -1,0 +1,1 @@
+{"tiddler":{"$fragment-parent":"lar:///realm.approval.checks","$slot":"#/shows","text":"!! shows ~ check\n\n```memetic-wikitext\n<<has entity=`example` name=`check` params=`approval/a.json file/manifest.json ~ check one approval`>>\n```","title":"lar:///realm.approval.checks#/shows","type":"text/memetic-wikitext+tiddlywiki","uri-path":"realm.approval.checks#/shows"}}

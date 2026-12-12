@@ -6,15 +6,15 @@
  * TWO GRAINS, ONE SHAPE. A LOCAL seat stands by presence: a session bound on this vessel's socket, which the kernel holds
  * while the process on the other end holds it, so the seat stands exactly as long as its process does and no timer decides
  * it. A FAR seat reads by its last signed act on a face's intent plane: the act names it, its signature binds it, and no
- * global now stands behind it, so nobody far ever reads "online", only "last heard". Both rows carry the same fields and
+ * global now stands behind it, so nobody far ever reads "online", only "last heard". Both entries carry the same fields and
  * name their grain.
  *
  * NO CLOCK, ONE ORDER. Every list sorts by what it holds (a face ordinal, a hand, an id or a cid), and "last heard" names the
  * signer's acts that none of its own later acts cite (its causal tips), never a time. The same house reads the same roster.
  *
  * LANES. The house records one claim a seat makes on work: an intent claim on the face intent plane (claim, takeover,
- * release). No store records a seat's claim on a leap or a road meme, and the swarm's lane-state rows wait on a lead's
- * trust (seat-harness), so the lanes read the plane's claims alone and the roster names that gap.
+ * release). No store records a seat's claim on a leap or a road meme (no signed lane ledger stands),
+ * so the lanes read the plane's claims alone and the roster names that gap.
  *
  * WHAT PRINTS. A verb prints only as a short token and an atom or a cid only as hex: a far device signs what it writes, and
  * the roster carries no free text from it into a reader's context.
@@ -67,7 +67,7 @@ export interface HearthPlaneDigest {
   readonly vota: readonly HearthVotum[];
 }
 
-/** One seat row, either grain. */
+/** One seat entry, either grain. */
 export interface HearthSeat {
   readonly grain: "local" | "far";
   readonly seat: string;
@@ -88,8 +88,8 @@ export interface HearthRoster {
   readonly rotation: {
     readonly vessel: "this vessel";
     readonly worn: number | null;
-    readonly lit: readonly number[];
-    readonly lent: readonly number[] | null;
+    readonly composed: readonly number[];
+    readonly lit: readonly number[] | null;
     readonly holders: readonly string[];
     readonly underOther: readonly { readonly seat: string; readonly face: number }[];
   };
@@ -100,17 +100,17 @@ export interface HearthRoster {
   readonly lanesGap: string;
   readonly vota: readonly HearthVotum[];
   readonly unread: readonly { readonly face: number; readonly reason: string }[];
-  /** Every row the house holds, kept or not (`far` leaves this vessel's own atom out). */
+  /** Every entry the house holds, kept or not (`far` leaves this vessel's own atom out). */
   readonly counts: { readonly local: number; readonly far: number; readonly lanes: number; readonly vota: number };
-  /** The rows the vessel left out of the body: each face keeps `HEARTH_ROWS` seats here, seats far, lanes and vota at most. */
+  /** The entries the vessel left out of the body: each face keeps `HEARTH_ENTRIES` seats here, seats far, lanes and vota at most. */
   readonly more: { readonly local: number; readonly far: number; readonly lanes: number; readonly vota: number };
 }
 
 /**
- * The rows one face keeps in each list (seats here, seats far, lanes, vota; and a far seat's tips): a count of rows, never a
+ * The entries one face keeps in each list (seats here, seats far, lanes, vota; and a far seat's tips): a count of entries, never a
  * clock, so the body stays bounded whatever a far device writes. The wake shows the same eight.
  */
-export const HEARTH_ROWS = 8;
+export const HEARTH_ENTRIES = 8;
 
 export const HEARTH_GRAIN = {
   local: "by presence: the kernel holds each session's socket, so a seat stands while its process stands",
@@ -118,7 +118,7 @@ export const HEARTH_GRAIN = {
 } as const;
 
 export const HEARTH_LANES_GAP =
-  "no store records a seat's claim on a leap or a road meme (the swarm's lane-state rows wait on a lead's trust), so lanes read the intent plane's claims alone";
+  "no store records a seat's claim on a leap or a road meme (the swarm's signed lane ledger burned with the old spirit code, 2026-12-10), so lanes read the intent plane's claims alone";
 
 const HEX = /^[0-9a-f]+$/;
 const TOKEN = /^[a-z0-9][a-z0-9:._-]{0,63}$/;
@@ -191,8 +191,8 @@ const handOrder: Record<HearthHand, number> = { cli: 0, tab: 1, watcher: 2, seat
 /** The roster from what one vessel reads: its worn slot, its bound sessions, and the planes of the faces it wears. */
 export function composeHearthRoster(input: {
   readonly worn: number | null;
-  readonly lit: readonly number[];
-  readonly lent: readonly number[] | null;
+  readonly composed: readonly number[];
+  readonly lit: readonly number[] | null;
   readonly local: readonly HearthLocalSeat[];
   readonly asker: "seat" | "hand";
   readonly planes: readonly HearthPlaneDigest[];
@@ -202,11 +202,11 @@ export function composeHearthRoster(input: {
   const localKept = perFace(local, (s) => s.face);
   const localSeats: HearthSeat[] = localKept.kept.map((s) => ({ grain: "local", seat: localId(s.session), face: s.face, kind: s.hand === "seat" ? "ai" : "hand", hand: s.hand, anchor: s.anchor }));
   const planes = [...input.planes].sort((a, b) => a.face - b.face);
-  // The far rows a face keeps: its own atom first (the local seats sign through it), then the busiest signers, then by atom.
+  // The far entries a face keeps: its own atom first (the local seats sign through it), then the busiest signers, then by atom.
   const farAll = planes.flatMap((p) => [...p.far].sort((a, b) => Number(b.self) - Number(a.self) || b.acts - a.acts || byText(a.atom, b.atom)));
   const farKept = perFace(farAll, (f) => f.face);
   const farSeats: HearthSeat[] = farKept.kept.map((f) => ({
-    grain: "far" as const, seat: f.atom.slice(0, 12), face: f.face, kind: "device" as const, self: f.self, standing: f.standing, acts: f.acts, lastHeard: f.lastHeard.slice(0, HEARTH_ROWS),
+    grain: "far" as const, seat: f.atom.slice(0, 12), face: f.face, kind: "device" as const, self: f.self, standing: f.standing, acts: f.acts, lastHeard: f.lastHeard.slice(0, HEARTH_ENTRIES),
   }));
   const holders = input.worn === null ? [] : localSeats.filter((s) => s.face === input.worn).map((s) => s.seat);
   const underOther = localSeats.filter((s) => s.face !== input.worn).map((s) => ({ seat: s.seat, face: s.face }));
@@ -216,8 +216,8 @@ export function composeHearthRoster(input: {
   return {
     grain: { local: HEARTH_GRAIN.local, far: HEARTH_GRAIN.far },
     rotation: {
-      vessel: "this vessel", worn: input.worn, lit: [...input.lit].sort((a, b) => a - b),
-      lent: input.lent === null ? null : [...input.lent].sort((a, b) => a - b), holders, underOther,
+      vessel: "this vessel", worn: input.worn, composed: [...input.composed].sort((a, b) => a - b),
+      lit: input.lit === null ? null : [...input.lit].sort((a, b) => a - b), holders, underOther,
     },
     seats: [...localSeats, ...farSeats],
     asker: input.asker,
@@ -228,15 +228,15 @@ export function composeHearthRoster(input: {
   };
 }
 
-/** The rows each face keeps (`HEARTH_ROWS` at most, in the order given), and how many it leaves out. */
-function perFace<T>(rows: readonly T[], faceOf: (row: T) => number): { readonly kept: T[]; readonly more: number } {
+/** The entries each face keeps (`HEARTH_ENTRIES` at most, in the order given), and how many it leaves out. */
+function perFace<T>(entries: readonly T[], faceOf: (entry: T) => number): { readonly kept: T[]; readonly more: number } {
   const seen = new Map<number, number>();
   const kept: T[] = [];
   let more = 0;
-  for (const row of rows) {
-    const n = seen.get(faceOf(row)) ?? 0;
-    seen.set(faceOf(row), n + 1);
-    if (n < HEARTH_ROWS) kept.push(row); else more++;
+  for (const entry of entries) {
+    const n = seen.get(faceOf(entry)) ?? 0;
+    seen.set(faceOf(entry), n + 1);
+    if (n < HEARTH_ENTRIES) kept.push(entry); else more++;
   }
   return { kept, more };
 }
@@ -265,13 +265,13 @@ export function hearthRotationLine(r: HearthRoster["rotation"], seats: readonly 
   const named = (id: string): string => { const s = seats.find((x) => x.seat === id); return s ? `${id} (${kindWords(s)})` : id; };
   const worn = r.worn === null ? "this vessel wears no face (it stands at its floor)" : `this vessel wears h${r.worn}`;
   const held = r.worn === null ? "" : r.holders.length > 0 ? `, held by ${r.holders.map(named).join(" and ")}` : ", and no session holds it now";
-  const lit = r.lit.length > 0 ? `; lit beside it: ${r.lit.map((f) => `h${f}`).join(", ")}` : "";
+  const composed = r.composed.length > 0 ? `; composed beside it: ${r.composed.map((f) => `h${f}`).join(", ")}` : "";
   const other = r.underOther.map((o) => `; ${o.seat} acts under h${o.face}`).join("");
-  return `rotation: ${worn}${held}${lit}${other}`;
+  return `rotation: ${worn}${held}${composed}${other}`;
 }
 
-/** The line naming the rows the vessel left out, where it left any. */
-const moreLine = (n: number): string[] => (n > 0 ? [`  +${n} more (each face keeps ${HEARTH_ROWS} rows)`] : []);
+/** The line naming the entries the vessel left out, where it left any. */
+const moreLine = (n: number): string[] => (n > 0 ? [`  +${n} more (each face keeps ${HEARTH_ENTRIES} entries)`] : []);
 
 /** The whole roster as plain lines: the rotation first, then the seats here and far, the lanes, the vota and any plane unread. */
 export function renderHearthRoster(r: HearthRoster): string[] {

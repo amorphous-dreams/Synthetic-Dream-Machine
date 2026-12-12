@@ -1,7 +1,7 @@
 /**
  * ward-credential — THE HAND'S ROUTE FOR ONE WARD ACT, carried from the place a person typed it to the act that opens the ward.
  *
- * A ward act (every act that reads a face's root seed: a daemon or kahua promote-commit, a kāpae-lower, the swarm's
+ * A ward act (every act that reads a face's root seed: a herm promote-commit, a kāpae-lower, the swarm's
  * push lei, and every act that changes who belongs to the face or what it trusts) opens the face's ward key fresh from a human route.
  * The route rides as a `WardCredential`: an opaque token only `wardCredential` mints, over the credentials a person presented for
  * THIS act. It is never cached: the act that receives one drops it when it settles, and no module holds one between acts. Without
@@ -17,6 +17,7 @@
  */
 import { createHash, randomBytes } from "node:crypto";
 import { isWardBoundWiki } from "@lararium/mesh/promote";
+import { HERM_WIKI_SLUG } from "@lararium/mesh/wiki-recipe";
 import { WardRefused } from "@lararium/mesh/ward-slots";
 import { type Credential, type SlotSpec } from "@lararium/mesh/keyslot-door";
 import { WardNeedsFreshUnlock } from "./custody-holder.js";
@@ -86,7 +87,7 @@ export function wardBindDigest(bind: WardBind): string {
     : v && typeof v === "object" ? Object.fromEntries(Object.keys(v as object).sort().map((k) => [k, canon((v as Record<string, unknown>)[k])])) : v;
   const args = Object.fromEntries(Object.entries(bind.args).filter(([k]) => !UNBOUND_KEYS.has(k)));
   // THE FACE BINDS TOO, as one value: the face the act names (`face`, else `handleIndex`), so a ref parked for one face spends on no
-  // other. A session lends a row both keys at the same ordinal, so the CLI, the row and a summoned verb all read the same face.
+  // other. A session lends a record both keys at the same ordinal, so the CLI, the record and a summoned verb all read the same face.
   const face = bind.args["face"] ?? bind.args["handleIndex"] ?? null;
   const conflict = bind.args["face"] != null && bind.args["handleIndex"] != null && bind.args["face"] !== bind.args["handleIndex"]
     ? bind.args["handleIndex"] : null;
@@ -130,20 +131,20 @@ export function dropWardTickets(): void { tickets.clear(); }
 
 /**
  * The store verbs that read a face's root seed: each is a ward act and names a bound ref (`wardRef`). The rule is one table: every
- * act that changes who belongs to the face or what it trusts, and the daemon realm's bound acts (seat-harness#/the-ward).
+ * act that changes who belongs to the face or what it trusts, and the herm's bound acts (seat-harness#/the-ward).
  */
 const WARD_VERBS: ReadonlySet<string> = new Set([
   "kapae-lower", "swarm-lei-kui", "swarm-lei-unstring", "swarm-lei-restring",
   "kahua-lift", "kahua-withdraw", "kahua-carry", "intent-root",
   "handle-publish", "handle-burn", "handle-rotate", "handle-attest",
   "persona-lease", "nexus-publish", "fleet-join-answer",
-  // A take stands a late dial, where the founder's certificate at a new Nexus is a ward act (it issues inside the row's route).
+  // A take stands a late dial, where the founder's certificate at a new Nexus is a ward act (it issues inside the record's route).
   "nexus-admit-take",
 ]);
 export function storeVerbNeedsWard(verb: string, args: Readonly<Record<string, unknown>>): boolean {
   // A co-signing device's approve opens its own ward for the face (seat-harness#/the-swarm-slices); a deny releases nothing.
   if (verb === "intent-answer") return args["deny"] !== true;
-  if (verb === "promote-commit") return isWardBoundWiki(typeof args["wiki"] === "string" && args["wiki"].length > 0 ? args["wiki"] : "daemon");
+  if (verb === "promote-commit") return isWardBoundWiki(typeof args["wiki"] === "string" && args["wiki"].length > 0 ? args["wiki"] : HERM_WIKI_SLUG);
   // A realm hand signs as its leaf at that realm; only the holder's own act signs with the face root.
   if (verb === "edge-kapae") return typeof args["realm"] !== "string";
   // A HAND RECORD carries its own root signature (the hand signed it at the pūlama's hand door), so landing it opens no ward.
@@ -156,7 +157,7 @@ export function storeVerbNeedsWard(verb: string, args: Readonly<Record<string, u
 }
 
 /**
- * The ward acts a co-sign gate holds (seat-harness#/the-swarm-slices): the gate's judgement needs no root, so the row runs first
+ * The ward acts a co-sign gate holds (seat-harness#/the-swarm-slices): the gate's judgement needs no root, so the record runs first
  * with no route, and the route gets asked only where the act will run (its signer names `ward-needs-fresh-unlock`). On a face of
  * two devices with no answer, nobody types a passphrase only to read `ward-awaiting-cosign`. An answer runs first too: only an
  * approve of a ward act opens the co-signing device's ward, so an answer to any other ask asks no route.

@@ -8,7 +8,7 @@ cacheable  = true
 namespace  = "&#x2299;"
 role       = "the upstream docs correction for TiddlyWiki's `Procedure Parameter Handling` tiddler — a named parameter the definition never declared reaches nothing, and a misspelt name reads identically to a forgotten one"
 status-why = "every example rendered against the vendored TiddlyWiki core through the lararium VM on 2026-09-08; not yet opened upstream"
-tags       = ["api/pono/tiddlywiki-wikitext", "lifecycle/designed"]
+tags       = ["lar:///ha.ka.ba/lares/api/pono/tiddlywiki-wikitext", "lifecycle/designed"]
 title      = "lar:///ha.ka.ba/lares/docs/tw5-calls-undeclared-parameter"
 type       = "text/memetic-wikitext+tiddlywiki"
 uri-path   = "ha.ka.ba/lares/docs/tw5-calls-undeclared-parameter"
@@ -98,7 +98,7 @@ Hi <<name>>, at <<address>>.
 |`say-hi(name adress)` |`<<say-hi name:"Bugs" address:"Rabbit Hole Hill">>` |`Hi Bugs, at .` |
 |`say-hi(name)` |`<<say-hi "Bugs" "Rabbit Hole Hill">>` |`Hi Bugs, at .` |
 
-''The last four rows spell one output and four different faults'' — a name never declared, the same
+''The last four lines spell one output and four different faults'' — a name never declared, the same
 under either separator, a typo in the declaration, and a positional past the arity. Nothing in the
 render tells them apart.
 
@@ -113,6 +113,6 @@ render tells them apart.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;CtX5nU5WqE4qBEMWF5dRAri5_nZ_ToR-QLSVFZR8ek4`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;_Jff4OX8hu7Bhbbk14bkFn0fwSrGbPPcKuVZu8bKoFg`>>
 
 <<^ code=`&#x0004;` to=`?`>>

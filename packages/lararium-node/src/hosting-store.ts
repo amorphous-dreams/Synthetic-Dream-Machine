@@ -1,45 +1,45 @@
 /**
  * hosting-store — what a hearth keeps to host walkers in a Nexus: its current and previous hosting acts, and
- * one sealed row per spend of each live epoch. Nothing else. Every row rests under the vessel key.
+ * one sealed record per spend of each live epoch. Nothing else. Every record rests under the vessel key.
  *
  * WHAT IT HOLDS, per Nexus it hosts in (`hosting/<aid digest>/` under the custody seat's storage home, owner-only
  * like the root above it):
  *   · `state.json` — the current hosting act and the previous one (or none), with the current act's depth.
- *   · `spent-<epoch>-n-<digest of the nonce>` — one row per token redeemed at this epoch; it holds the nonce and
+ *   · `spent-<epoch>-n-<digest of the nonce>` — one record per token redeemed at this epoch; it holds the nonce and
  *     the digest binding the claim to the leaf that proved over the redeeming socket.
- *   · `spent-<epoch>-m-<digest of the marker>` — one row per lineage's mint at this epoch; it holds the marker and
+ *   · `spent-<epoch>-m-<digest of the marker>` — one record per lineage's mint at this epoch; it holds the marker and
  *     the digest of the batch that lineage minted.
- *   A row's name carries a digest of its nonce or marker, never the value, and its sealed plaintext carries a
+ *   A record's name carries a digest of its nonce or marker, never the value, and its sealed plaintext carries a
  *   digest of a claim or a batch, never either.
  *
- * WHY ONE ROW PER SPEND. The sealed writer writes a whole file (sidecar, re-open, compare, rename) and appends
- * to none. A spend therefore lands as its own file: the row's presence at its name IS the burn.
+ * WHY ONE RECORD PER SPEND. The sealed writer writes a whole file (sidecar, re-open, compare, rename) and appends
+ * to none. A spend therefore lands as its own file: the record's presence at its name IS the burn.
  *
  * WHAT IT NEVER HOLDS: a grant, a guest leaf, a lineage, a blinded element, a token it evaluated, who minted,
- * who redeemed, or any mapping between them. Seized, it reveals how many rows of each kind stand in the live
+ * who redeemed, or any mapping between them. Seized, it reveals how many records of each kind stand in the live
  * epochs — a count, never a roster — and nothing else without the vessel key.
  *
- * REFUSE BEFORE DESTROY. A spend reads its own row, decides and writes under ONE custody holder, so no two
+ * REFUSE BEFORE DESTROY. A spend reads its own record, decides and writes under ONE custody holder, so no two
  * burns of one nonce interleave, in this process or between two. The same nonce redeemed again with the same
  * claim by the same leaf reads `retry` and earns the identical grant, so an answer lost after the burn destroys
  * nothing. A different claim, or the same claim under another leaf, reads `spent-other` — silence at the gate —
- * and writes nothing. A row that stands and does not open refuses the spend by name: a burn nobody can read
+ * and writes nothing. A record that stands and does not open refuses the spend by name: a burn nobody can read
  * never reads as unspent.
  *
- * THE SPEND ROW COMMITS, AND EVERYTHING AHEAD OF IT RE-DERIVES. A redemption answers only after its row rests.
- * The grant a redemption earns derives from the epoch, the leaf, the nonce and the claim, so a crash after the row
+ * THE SPEND RECORD COMMITS, AND EVERYTHING AHEAD OF IT RE-DERIVES. A redemption answers only after its record rests.
+ * The grant a redemption earns derives from the epoch, the leaf, the nonce and the claim, so a crash after the record
  * and before the answer replays as `retry` and earns the identical grant. The counts an operator reads derive
- * from the rows standing, by name; the store keeps no counter beside them.
+ * from the records standing, by name; the store keeps no counter beside them.
  *
  * A ROLL keeps exactly two epochs live: the new act becomes current, the outgoing current becomes previous, and the
- * spend rows of any epoch outside those two leave. The state row commits the roll; a roll that stops before its
- * sweep leaves dead rows that the next roll sweeps, and so does a redemption that read an epoch as live and
- * sealed its spend after a roll retired it: such a row burns nothing live and leaves with the next sweep. Rolling twice kills every grant and token of the epoch
+ * spend records of any epoch outside those two leave. The state record commits the roll; a roll that stops before its
+ * sweep leaves dead records that the next roll sweeps, and so does a redemption that read an epoch as live and
+ * sealed its spend after a roll retired it: such a record burns nothing live and leaves with the next sweep. Rolling twice kills every grant and token of the epoch
  * before — the hard roll is a roll done twice.
  *
- * THE ROWS REST IN THE CUSTODY HOME. The store takes no directory: each row resolves through the custody seat, so
- * a hosting row rests where every sealed row of this vessel rests, whatever directory a Repo got handed. A vessel
- * at the floor reads no hosting row and hosts no walker.
+ * THE RECORDS REST IN THE CUSTODY HOME. The store takes no directory: each record resolves through the custody seat, so
+ * a hosting record rests where every sealed record of this vessel rests, whatever directory a Repo got handed. A vessel
+ * at the floor reads no hosting record and hosts no walker.
  *
  * Meme: lar:///ha.ka.ba/lararium/mesh/membership-doctrine#/the-invite
  */
@@ -98,7 +98,7 @@ function parseState(bytes: Uint8Array, file: string): HostingState {
 }
 
 /**
- * The hosting state for N, or null where this hearth hosts nowhere in N. A state row that stands and does not
+ * The hosting state for N, or null where this hearth hosts nowhere in N. A state record that stands and does not
  * read whole refuses by name: a hearth never reads a torn state as "hosts nowhere" and never rolls over it.
  */
 export async function readHostingState(nexusAid: string): Promise<HostingState | null> {
@@ -117,12 +117,12 @@ export function liveEpochs(state: HostingState, leafSeed: Uint8Array): { readonl
   return { current, previous };
 }
 
-// ── the spend rows ────────────────────────────────────────────────────────────────────────────────
+// ── the spend records ────────────────────────────────────────────────────────────────────────────────
 
-/** A spend row's file name: its epoch, its kind (`n` a redeemed nonce, `m` a mint marker) and a digest of its key. */
+/** A spend record's file name: its epoch, its kind (`n` a redeemed nonce, `m` a mint marker) and a digest of its key. */
 const SPEND_FILE = /^spent-([0-9a-f]{64})-([nm])-([0-9a-f]{32})$/;
 
-/** The spend rows standing in one Nexus's directory, by file name. No directory holds none; any other fault refuses. */
+/** The spend records standing in one Nexus's directory, by file name. No directory holds none; any other fault refuses. */
 async function spendNames(face: number, nexusAid: string): Promise<string[]> {
   const dir = hostingDirPath(face, nexusAid);
   if (dir === null) return [];
@@ -141,11 +141,11 @@ export class HostingStateMoved extends Error {
 
 /**
  * ROLL: sign the hearth's next hosting act in N (rolling from its current one, or its first), make it current,
- * keep the outgoing current as previous, and remove the spend rows of every other epoch. Returns the new act — the
+ * keep the outgoing current as previous, and remove the spend records of every other epoch. Returns the new act — the
  * caller lands it on this hearth's hosting doc in N. `cap` names a new allowance cap; absent, the standing one
- * holds. The state row reads, decides and writes under one custody holder, so two rolls never fork a state: the
+ * holds. The state record reads, decides and writes under one custody holder, so two rolls never fork a state: the
  * act chains from the state this roll read, and a state another roll moved meanwhile refuses this one.
- * `unswept` names the dead rows that refused their removal (bytes this vessel's key does not open); they stay.
+ * `unswept` names the dead records that refused their removal (bytes this vessel's key does not open); they stay.
  */
 export async function rollHosting(opts: {
   readonly nexusAid: string; readonly leafSeed: Uint8Array; readonly cap?: number;
@@ -169,9 +169,9 @@ export async function rollHosting(opts: {
   const unswept: string[] = [];
   for (const name of await spendNames(face, opts.nexusAid)) {
     if (live.has(SPEND_FILE.exec(name)![1]!)) continue;
-    const row = `${hostingRecordDir(face, opts.nexusAid)}/${name}`;
-    try { await removeCustodyRecord("identity", row); }
-    catch (err) { if (err instanceof CustodyRecordUnavailable) unswept.push(row); else throw err; }
+    const record = `${hostingRecordDir(face, opts.nexusAid)}/${name}`;
+    try { await removeCustodyRecord("identity", record); }
+    catch (err) { if (err instanceof CustodyRecordUnavailable) unswept.push(record); else throw err; }
   }
   return { act: minted.act, state, unswept };
 }
@@ -182,17 +182,17 @@ export type SpendOutcome = "fresh" | "retry" | "spent-other";
 function spendFile(face: number, nexusAid: string, epochCid: string, tag: "n" | "m", key: string): string {
   const epoch = epochCid.toLowerCase();
   if (!HEX64.test(epoch)) throw new Error("[hosting-store] a spend names its epoch by a 64-hex act id");
-  // The tag in the name keeps a nonce's row and a marker's row apart; the digest hides the value itself.
+  // The tag in the name keeps a nonce's record and a marker's record apart; the digest hides the value itself.
   return `${hostingRecordDir(face, nexusAid)}/spent-${epoch}-${tag}-${sha256HexSync(key).slice(0, 32)}`;
 }
 
-/** Read one spend row, decide and write it under one custody holder: the row's presence IS the burn. */
+/** Read one spend record, decide and write it under one custody holder: the record's presence IS the burn. */
 async function burn(nexusAid: string, epochCid: string, tag: "n" | "m", key: string, value: string): Promise<SpendOutcome> {
   if (!/^\S+$/.test(key) || !/^\S+$/.test(value)) throw new Error("[hosting-store] a spend's key and value each stand as one word");
   const face = (await hostingFaceOf(nexusAid, true))!;
   const file = spendFile(face, nexusAid, epochCid, tag, key);
   await standHostingDir(face, nexusAid);
-  // The row binds its own key beside its value: a digest collision in the name never reads as that key's burn.
+  // The record binds its own key beside its value: a digest collision in the name never reads as that key's burn.
   const line = `${tag} ${key} ${value}`;
   return updateCustodyRecord<SpendOutcome>("identity", file, (standing) => {
     if (standing === null) return { plaintext: utf8.encode(line), value: "fresh" };
@@ -225,12 +225,12 @@ async function countSpends(nexusAid: string, epochCid: string, tag: "n" | "m"): 
   return (await spendNames(face, nexusAid)).filter((name) => { const m = SPEND_FILE.exec(name)!; return m[1] === epoch && m[2] === tag; }).length;
 }
 
-/** How many tokens were redeemed at `epochCid` — the count the hearth's operator reads, never a row. */
+/** How many tokens were redeemed at `epochCid` — the count the hearth's operator reads, never a record. */
 export function redeemedCount(nexusAid: string, epochCid: string): Promise<number> {
   return countSpends(nexusAid, epochCid, "n");
 }
 
-/** How many lineages minted at `epochCid` — a count, never a row. */
+/** How many lineages minted at `epochCid` — a count, never a record. */
 export function mintedCount(nexusAid: string, epochCid: string): Promise<number> {
   return countSpends(nexusAid, epochCid, "m");
 }

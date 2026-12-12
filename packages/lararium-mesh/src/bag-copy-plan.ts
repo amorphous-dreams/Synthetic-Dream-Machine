@@ -24,6 +24,7 @@
  * EACH TITLE KEEPS ITS OWN CHANGE-ID. A change-id names one title's lineage. Folding a batch onto a
  * single id would erase which version of each title crossed, and residency grants a title where it
  * already stands rather than re-minting it.
+ * Sketch: lar:///ha.ka.ba/lararium/api/residency-model · awaits nexus
  */
 import type { CopyAction } from "./residency-actions.js";
 

@@ -15,7 +15,7 @@ operator's steering, the agent's surface/thinking/action, and the harness's resu
 as their own block — so content keeps the operator/agent boundary the eidetic ground demands, and recall
 pairs blocks into exchanges as a derived VIEW. The three native encodings normalize into this one grain:
 Claude's DAG-linked JSONL and Codex's flat response_items already atomize per message; Copilot's SQLite
-`turns` row splits its user_message ⊥ assistant_response columns into two blocks.
+`turns` entry splits its user_message ⊥ assistant_response columns into two blocks.
 
 THE SINGLE CID GATE. ONE derivation mints every block id: `cid = sha256(source_file)_<chunk_index>`, FULL
 sha256 hex, matching `caller-vector-flush.ts`'s `drawerCid`. The `chunk_index` (the per-source block
@@ -294,44 +294,44 @@ def _parse_claude_lines(lines: Iterable[str], *, stats: "dict | None" = None,
                         source_positions: "list[tuple[int, int, int]] | None" = None) -> list:
     """Parse Claude JSONL lines into typed blocks from either a file or custody bytes."""
     blocks: list = []
-    for row_index, line in enumerate(lines):
+    for entry_index, line in enumerate(lines):
         line = line.strip()
         if not line:
             continue
         if stats is not None:
-            stats["source_rows"] = stats.get("source_rows", 0) + 1
+            stats["source_entries"] = stats.get("source_entries", 0) + 1
         try:
-            row = json.loads(line)
+            entry = json.loads(line)
         except json.JSONDecodeError:
             if stats is not None:
                 stats["invalid_json"] = stats.get("invalid_json", 0) + 1
             continue
-        if not isinstance(row, dict):
+        if not isinstance(entry, dict):
             if stats is not None:
-                stats["non_object_rows"] = stats.get("non_object_rows", 0) + 1
+                stats["non_object_entries"] = stats.get("non_object_entries", 0) + 1
             continue
-        rtype = str(row.get("type", ""))
+        rtype = str(entry.get("type", ""))
         if rtype not in ("user", "assistant"):
             continue
         if stats is not None:
-            stats["eligible_rows"] = stats.get("eligible_rows", 0) + 1
+            stats["eligible_entries"] = stats.get("eligible_entries", 0) + 1
         before = len(blocks)
-        uuid = str(row.get("uuid") or "")
-        parent = str(row.get("parentUuid") or "")
-        ts = str(row.get("timestamp") or "")
-        for speaker, function, text, bi in _claude_blocks(rtype, row.get("message")):
+        uuid = str(entry.get("uuid") or "")
+        parent = str(entry.get("parentUuid") or "")
+        ts = str(entry.get("timestamp") or "")
+        for speaker, function, text, bi in _claude_blocks(rtype, entry.get("message")):
             if not text.strip():
                 continue
             block = {"uuid": uuid, "bi": bi, "parent": parent, "speaker": speaker,
                      "function": function, "text": text, "ts": ts}
             if source_positions is not None:
-                source_row, byte_start, byte_length = source_positions[row_index]
-                block.update({"source_row": source_row, "byte_start": byte_start,
+                source_entry, byte_start, byte_length = source_positions[entry_index]
+                block.update({"source_entry": source_entry, "byte_start": byte_start,
                               "byte_length": byte_length})
             blocks.append(block)
         if stats is not None and len(blocks) == before:
-            stats["unprojected_eligible_rows"] = stats.get("unprojected_eligible_rows", 0) + 1
-            content = row.get("message")
+            stats["unprojected_eligible_entries"] = stats.get("unprojected_eligible_entries", 0) + 1
+            content = entry.get("message")
             content = content.get("content") if isinstance(content, dict) else content
             tags = "+".join(sorted({str(item.get("type")) for item in content
                                     if isinstance(item, dict)})) if isinstance(content, list) else ""
@@ -431,14 +431,14 @@ def _parse_codex(path: str) -> list:
             if not line:
                 continue
             try:
-                row = json.loads(line)
+                entry = json.loads(line)
             except json.JSONDecodeError:
                 continue
-            if row.get("type") != "response_item":
+            if entry.get("type") != "response_item":
                 continue
-            p = row.get("payload") or {}
+            p = entry.get("payload") or {}
             pt = p.get("type")
-            ts = str(row.get("timestamp") or "")
+            ts = str(entry.get("timestamp") or "")
             iid = str(p.get("id") or p.get("call_id") or "")
             if pt == "message":
                 role = str(p.get("role", ""))
@@ -504,23 +504,23 @@ def _parse_copilot_vscode(pointer: str) -> tuple[str, list]:
 
     The event stream's session.start supplies the stable source identity.  A
     malformed or truncated event is delegated to the established pure adapter
-    and skipped there; its prose rows retain their native event ids and times.
+    and skipped there; its prose entries retain their native event ids and times.
     """
     try:
         with open(pointer, encoding="utf-8", errors="replace") as fh:
-            rows = list(_normalize_copilot_vscode(fh))
+            entries = list(_normalize_copilot_vscode(fh))
     except OSError:
         return "", []
-    session_id = next((str(row.get("sessionId")) for row in rows if row.get("sessionId")), "")
+    session_id = next((str(entry.get("sessionId")) for entry in entries if entry.get("sessionId")), "")
     turns = [
         {
-            "uuid": str(row.get("uuid") or ""),
-            "role": str(row.get("type") or ""),
-            "text": str((row.get("message") or {}).get("content") or ""),
-            "ts": str(row.get("timestamp") or ""),
+            "uuid": str(entry.get("uuid") or ""),
+            "role": str(entry.get("type") or ""),
+            "text": str((entry.get("message") or {}).get("content") or ""),
+            "ts": str(entry.get("timestamp") or ""),
         }
-        for row in rows
-        if row.get("type") in ("user", "assistant")
+        for entry in entries
+        if entry.get("type") in ("user", "assistant")
     ]
     return session_id, turns
 

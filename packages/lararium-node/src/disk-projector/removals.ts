@@ -11,7 +11,7 @@ import { UNREAD_LAYER } from "../shore-remove-door.js";
 
 /**
  * The layers beneath `bagId` that hold a live record of `uri` (`layersBeneath`), naming an unread layer when unknown: a `remove` over a title
- * one of them holds raises a kāpae, and a pending row names them so the person's confirmation can.
+ * one of them holds raises a kāpae, and a pending entry names them so the person's confirmation can.
  */
 export async function beneathOf(core: ProjectorCore, bagId: string, uri: string): Promise<readonly string[]> {
   return (await core.layersBeneath?.(bagId, uri)) ?? [UNREAD_LAYER];

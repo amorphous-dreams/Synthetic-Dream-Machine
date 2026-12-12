@@ -2,13 +2,14 @@
  * keep-seat — the house's KEEP PAIR at rest: the public half a cut seals the roster to, and the slot tree its secret half opens
  * from (`@lararium/mesh` keep-seat), under the human's own routes. No loose key: nothing secret rests here without a route.
  *
- * WHERE IT RESTS. `<config>/keep-seat.json`: the config home survives a re-founding, the hearth's reset never reaches it, and the
- * container binds it to the host. Every cut copies the seat into the bundle beside the roster, so a restore onto a brand-new
+ * WHERE IT RESTS. `<config>/keep-seat.json`, which the container binds to the host. The seat belongs to ONE identity: a
+ * re-founding assumes a new identity (operator, 2026-12-09), so the operator removes the prior seat with the rest of the prior
+ * identity's state before founding (reorg §5's fresh-identity list), and the new identity's first unlock seats its own. Every cut copies the seat into the bundle beside the roster, so a restore onto a brand-new
  * house root opens it with a passphrase or a paper sheet, and no file crosses by hand; that restore seats the bundle's pair here
  * where none rests, so the next keep seals to the same pair.
  *
- * WHEN IT SEATS. A pair seats at the moment the human's passphrase stands in hand: the unlock (`lares vault unlock`, the act that
- * offers the keep lei) mints it under that passphrase where none rests. A paper slot joins at a paper read-back (`lares vault
+ * WHEN IT SEATS. A pair seats at the moment the human's passphrase stands in hand: under a pūlama its hand door mints it
+ * (`pulama-main.js keep-seat`), and beside a vessel already holding its key `lares vault reseat` mints it where none rests. A paper slot joins at a paper read-back (`lares vault
  * bind paper=true`), opened by the route that bind already took. A cut asks for nothing: it seals to the public half, so `rite keep
  * if-due=true` and the session-end hook cut where nobody stands; a house with no seat refuses the cut by name. A root a harness
  * staged (`.lar-test-scratch`) with no terminal seats under the published test route, and only where its custody tree itself
@@ -59,7 +60,6 @@ import { FsCustodyIo, atomicWriteFileSync, isTestScratchRoot, larConfigHome, sSl
 import { KEEP_SEAT_FILE, REDECLARE_FILE, redeclareBytes, sealRedeclare, type BundleRedeclare } from "./bundle-manifest.js";
 import { gatherCredentials } from "./custody-prompt.js";
 import { canPromptSecret } from "./prompt-secret.js";
-import { pulamaStands } from "./house-config.js";
 
 /** The published test route (`tools/test-custody-route.mjs` carries the same string; a test holds the two together). */
 export const TEST_ROUTE_PASSPHRASE = "test-founding-passphrase";
@@ -251,63 +251,6 @@ export function provedRoutes(answer: CustodyOpenAnswer, route: readonly Credenti
   return out.length > 0 ? out : null;
 }
 
-/**
- * THE UNLOCK'S MOMENT. Only an answer that OPENED proves a route: `already-unlocked` tested nothing, so it seats nothing and checks
- * nothing. From an opening, EVERY route the act proved counts (a passphrase and a paper sheet, each a slot of its own): where no
- * seat rests they all seat; where one rests, a proved route that opens it lets each other proved route JOIN it as a slot of its
- * own, so two custody routes stop flip-flopping the keep; where none opens it, the house warns by name (`keep-seat-unopened`): the
- * resting seat seals to a route this unlock never proved, so run `lares vault reseat`. A passkey seats nothing.
- */
-export async function seatKeepAtUnlock(answer: CustodyOpenAnswer, route: readonly Credential[], say: (line: string) => void): Promise<"seated" | "joined" | "resting" | "resting-unopened" | "unproved" | "unseatable" | "unseated"> {
-  if (answer.reading !== "opens") return "unproved";
-  const proved = provedRoutes(answer, route);
-  if (proved === null) return "unproved";
-  try {
-    const resting = readResting();
-    // A SEAT THE TEST ROUTE MADE gives way to the first real proved route: the world reads the test passphrase.
-    const real = proved.some((r) => r.creds.some((c) => !(c.kind === "passphrase" && c.passphrase === TEST_ROUTE_PASSPHRASE)));
-    if (resting !== null && resting.testRoute && real) {
-      if (await mintUnder(proved, say) === null) return "unseatable";
-      say(`keep: the keep pair the test route seated gives way to one under the route this unlock proved (${keepSeatPath()})`);
-      return "seated";
-    }
-    if (resting !== null) {
-      const opens: ProvedRoute[] = [], lacks: ProvedRoute[] = [];
-      let seed: Uint8Array | null = null;
-      for (const r of proved) {
-        const o = await openKeepSecret(resting.seat, r.creds, nativeKdf);
-        if (o.reading === "opens") { opens.push(r); o.secret.fill(0); if (seed === null) seed = o.signingSeed; else o.signingSeed.fill(0); }
-        else lacks.push(r);
-      }
-      if (opens.length === 0) {
-        say(`keep: keep-seat-unopened: the route this unlock proved opens no slot of the keep pair at ${keepSeatPath()}, so a restore would ask for a route the steward may no longer hold; run \`lares vault reseat\` to seat a fresh pair under this route`);
-        return "resting-unopened";
-      }
-      // A SEAT THAT LOST ITS SIGNING SEED takes it back here: the proved route opened the very key it derives from.
-      let seat = resting.seat;
-      const joined: string[] = [];
-      for (const r of lacks) {
-        const pins = r.creds.map(pinOf);
-        if (pins.some((p) => p === null)) continue;
-        const b = await bindKeepSlot(seat, opens[0]!.creds, { t: pins.length, pins: pins as PinSpec[] }, nativeKdf);
-        if (b.reading === "bound") { seat = b.seat; joined.push(kindsOf(r.creds)); }
-      }
-      if (joined.length > 0 || resting.signingSeed === null) writeResting(seat, resting.lastRoster, resting.signingSeed ?? seed, resting.testRoute);
-      seed?.fill(0);
-      if (joined.length === 0) return "resting";
-      say(`keep: ${joined.length === 1 ? "a route" : `${joined.length} routes`} this unlock proved (${joined.join("; ")}) join the keep pair at ${keepSeatPath()}: a restore opens it under any proved route`);
-      return "joined";
-    }
-    const seat = await mintUnder(proved, say);
-    if (seat === null) return "unseatable";
-    say(`keep: the keep pair seats under the route${proved.length === 1 ? "" : "s"} this unlock proved (${proved.map((r) => kindsOf(r.creds)).join("; ")}) at ${keepSeatPath()}; a keep's roster seals to it, and a restore opens it with any of them`);
-    return "seated";
-  } catch (e) {
-    say(`keep: the keep pair did not seat (${e instanceof Error ? e.message : String(e)}); the next proved unlock seats it`);
-    return "unseated";
-  }
-}
-
 /** Adopt a pair a bundle carried, where this house rests none, with the signing seed its opening derived: the next keep seals to
  *  the pair the restore opened and signs as the house that minted it. */
 export function adoptKeepSeat(seat: KeepSeat, signingSeed: Uint8Array, testRoute = false): boolean {
@@ -374,29 +317,11 @@ async function custodyTakesTestRoute(): Promise<boolean> {
   return true;
 }
 
-/** What decides a house's road to a seat: whether a pūlama keeps its custody, and whether a vessel stands holding its key. */
-export interface HouseSeatFacts { readonly pulama: boolean; readonly vesselUnlocked: boolean }
-
 /**
- * THE ROAD THIS HOUSE TAKES to seat its keep pair: a pūlama house seats at the pūlama's hand door (`pulama-main.js keep-seat`,
- * through its shim, which writes the line); beside a vessel already holding its key an unlock asks nothing, so `lares vault reseat`
- * proves the route; else `lares vault unlock`, whose proved route seats it.
+ * THE ROAD THIS HOUSE TAKES to seat its keep pair: the house stands under its pūlama, so it seats at the pūlama's hand door
+ * (`pulama-main.js keep-seat`, through its shim, which writes the line).
  */
-export function keepSeatRoad(facts: HouseSeatFacts): string {
-  if (facts.pulama) return "a pūlama keeps this house's custody, so its route rides the pūlama: run `pulama-main.js keep-seat` through the house's shim, which writes keep-seat.json from the line it prints";
-  if (facts.vesselUnlocked) return "the vessel already holds its key, so an unlock asks no route: run `lares vault reseat` with the steward's route, which proves it and seats the pair";
-  return "run `lares vault unlock` with the steward's route, whose proof seats the pair";
-}
-
-/** This house's facts, read without asking anything: the house's own pūlama signal, and the custody door's standing. */
-async function houseFacts(): Promise<HouseSeatFacts> {
-  if (pulamaStands()) return { pulama: true, vesselUnlocked: false };
-  try {
-    const { vesselStanding } = await import("./custody-door.js");
-    const s = await vesselStanding(null);
-    return { pulama: false, vesselUnlocked: s.reading === "vessel" && s.unlocked };
-  } catch { return { pulama: false, vesselUnlocked: false }; }
-}
+export const KEEP_SEAT_ROAD = "a pūlama keeps this house's custody, so its route rides the pūlama: run `pulama-main.js keep-seat` through the house's shim, which writes keep-seat.json from the line it prints";
 
 /** What a cut seals to and signs under. */
 export interface CutSeat { readonly seat: KeepSeat; readonly signingSeed: Uint8Array }
@@ -416,12 +341,12 @@ export async function keepSeatForCut(): Promise<CutSeat> {
     // A TEST-ROUTE SEAT on a root whose custody takes no test route (a person founded it) seals to a pair the world's
     // test passphrase opens: refuse it by name, and name this house's road to a real seat.
     if (resting.testRoute && !(testScratchRoot() && await custodyTakesTestRoute())) {
-      throw new KeepSeatRefused("keep-seat-test-route", `the keep pair at ${keepSeatPath()} rests under the published test route, and this house's custody takes no test route: ${keepSeatRoad(await houseFacts())}, which replaces it, then cut again`);
+      throw new KeepSeatRefused("keep-seat-test-route", `the keep pair at ${keepSeatPath()} rests under the published test route, and this house's custody takes no test route: ${KEEP_SEAT_ROAD}, which replaces it, then cut again`);
     }
-    if (resting.signingSeed === null) throw new KeepSeatRefused("keep-seat-unsigned", `the keep pair at ${keepSeatPath()} rests with no signing seed, so a cut would carry a roster no restore accepts: ${keepSeatRoad(await houseFacts())}, then cut again`);
+    if (resting.signingSeed === null) throw new KeepSeatRefused("keep-seat-unsigned", `the keep pair at ${keepSeatPath()} rests with no signing seed, so a cut would carry a roster no restore accepts: ${KEEP_SEAT_ROAD}, then cut again`);
     return { seat: resting.seat, signingSeed: resting.signingSeed };
   }
-  throw new KeepSeatRefused("keep-seat-absent", `this house rests no keep pair at ${keepSeatPath()}, and a cut seals the roster to one: ${keepSeatRoad(await houseFacts())}, then cut again`);
+  throw new KeepSeatRefused("keep-seat-absent", `this house rests no keep pair at ${keepSeatPath()}, and a cut seals the roster to one: ${KEEP_SEAT_ROAD}, then cut again`);
 }
 
 /**

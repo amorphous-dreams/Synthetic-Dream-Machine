@@ -55,7 +55,7 @@ export interface StreamFrame {
   readonly seq: number | string;
   /**
    * The numeric vector the bands + coupling planes consume DIRECTLY (a natively-numeric modality's
-   * sample; a multivariate row → the coupling lead-lag matrix). Empty ⇒ a derived-signal modality
+   * sample; a multivariate vector → the coupling lead-lag matrix). Empty ⇒ a derived-signal modality
    * (text): bands derive the cohesion signal from the content plane downstream.
    */
   readonly signal: readonly number[];

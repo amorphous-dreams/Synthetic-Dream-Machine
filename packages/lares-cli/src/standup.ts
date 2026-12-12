@@ -12,7 +12,7 @@
  * Safety law (identity and founding stay separate):
  *  - the plan is computed by file PRESENCE alone (read-only); only absent steps run;
  *  - the operator keypair is load-or-create — never wiped (node-vessel-identity.ts);
- *  - `lares vessel found` self-guards on the bootstrap (skips the ceremony if present);
+ *  - `lares found` self-guards on the bootstrap (skips the ceremony if present);
  *  - genesis is BUILD-IF-ABSENT ONLY — a rebuild can shift the CID and diverge a
  *    founded identity, so a rebuild stays a separate operation, never
  *    a stand. `init=true` never passes `force=true`.
@@ -58,7 +58,7 @@ export function planFounding(ctx: FoundContext): PlanStep[] {
   const genesisSeed = join(ctx.root, "genesis", "seed.json");
   return [
     { step: "build", present: existsSync(NODE_DIST_MAIN), wouldRun: "pnpm install && pnpm -r build" },
-    { step: "init", present: existsSync(ctx.bootstrap), wouldRun: "lares vessel found (keypair load-or-create; founding ceremony only if absent)" },
+    { step: "init", present: existsSync(ctx.bootstrap), wouldRun: "lares found (keypair load-or-create; founding ceremony only if absent)" },
     { step: "genesis", present: existsSync(genesisSeed), wouldRun: "build-genesis (BUILD-IF-ABSENT; never rebuilds a founded shrine)" },
   ];
 }
@@ -95,7 +95,7 @@ export async function foundIfAbsent(args: ParsedArgs, ctx: FoundContext): Promis
     steps.push({ step: "init", action: "skip", detail: "bootstrap present — already founded/joined; keypair intact" });
   } else {
     const code = await cmdFound(args);
-    const detail = code !== 0 ? `init exited ${code}` : "lares vessel found (founded a new PersonaGroup)";
+    const detail = code !== 0 ? `init exited ${code}` : "lares found (founded a new PersonaGroup)";
     steps.push({ step: "init", action: code === 0 ? "ran" : "failed", detail });
     if (code !== 0) return steps;
   }

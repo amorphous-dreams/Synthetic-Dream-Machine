@@ -1,7 +1,7 @@
 /**
  * serving-key — the SERVING KEY (SK) (lar:///ha.ka.ba/lararium/mesh/ember#/the-serving-key).
  *
- * SK seals the serving tier alone: the rows a serving gate and blind carriage read and write for parties already
+ * SK seals the serving tier alone: the records a serving gate and blind carriage read and write for parties already
  * standing. It mints once, at the founding, as 32 random bytes: no key derives it, and it derives from no other key.
  *
  * ── THE SERVING TREE STANDS ON ITS OWN ──────────────────────────────────────────────────────────

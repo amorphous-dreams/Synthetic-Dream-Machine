@@ -14,7 +14,7 @@ constraints        = ["S1: the canonical loci remains constitutional law and sel
 covers             = ["lar:///ha.ka.ba/lares/api/pono/cache-stable"]
 role               = "cache-stable skill, conformance checker, and companion-meme splitter"
 skill-package-root = "bags/lares/ha.ka.ba/lares/api/pono/cache-stable"
-tags               = ["api/pono/meme"]
+tags               = ["lar:///ha.ka.ba/lares/api/pono/meme"]
 title              = "lar:///ha.ka.ba/lares/api/pono/cache-stable/SKILL"
 type               = "text/memetic-wikitext+tiddlywiki"
 uri-path           = "ha.ka.ba/lares/api/pono/cache-stable/SKILL"
@@ -246,6 +246,6 @@ Aftermath — name the residue honestly: companion matter not yet split, ambiguo
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;qyU9WHeYsKXorzZ51WGzKPiTGrUXrqdpZeT--4sLhTM`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;LmsXTeCfgom-3h8ho9x2T-k7z8TOPSJdpgDhDNKpfXg`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -12,7 +12,7 @@ import { join, resolve } from "node:path";
 import {
   HouseRootUnnamed, larHouseRoot, larHearthHome, larDataDir, larIdentityDir, larSealHome, larSensoriumsHome,
   larCheckpointsHome, larStagingHome, larProjectionCheckpointDir, larHarvestCheckpointDir, larHarvestStagingDir,
-  larLibraryRoot, larProjectionsHome, larWorkspacesHome, larConfigHome, larCacheHome, larRuntimeHome, larBootstrapPath,
+  larLibraryRoot, larFacesHome, larRealmsHome, larCliHome, larLockHome, larWorkspacesHome, larConfigHome, larCacheHome, larRuntimeHome, larBootstrapPath,
   memorySensoriumDir, sensoriumDir, meshSensoriumDir, memeticWikitextSensoriumDir, scratchSensoriumDir,
 } from "../src/vessel-paths.js";
 import { laresConfigPath } from "../src/lares-config.js";
@@ -53,7 +53,10 @@ function tsTable(): Record<string, string> {
     larHarvestCheckpointDir: larHarvestCheckpointDir(),
     larHarvestStagingDir: larHarvestStagingDir(),
     larLibraryRoot: larLibraryRoot(),
-    larProjectionsHome: larProjectionsHome(),
+    larFacesHome: larFacesHome(),
+    larRealmsHome: larRealmsHome(),
+    larCliHome: larCliHome(),
+    larLockHome: larLockHome(),
     larWorkspacesHome: larWorkspacesHome(),
     larConfigHome: larConfigHome(),
     larCacheHome: larCacheHome(),
@@ -66,7 +69,7 @@ describe("an unnamed house root refuses in both tongues", () => {
     test(`LAR_ROOT=${JSON.stringify(value)} refuses by name, in TypeScript`, () => {
       if (value === undefined) delete process.env["LAR_ROOT"];
       else process.env["LAR_ROOT"] = value;
-      for (const resolveIt of [larDataDir, larIdentityDir, larSealHome, larLibraryRoot, larProjectionsHome, laresConfigPath, repoRegistryPath, memorySensoriumDir]) {
+      for (const resolveIt of [larDataDir, larIdentityDir, larSealHome, larLibraryRoot, larFacesHome, larRealmsHome, laresConfigPath, repoRegistryPath, memorySensoriumDir]) {
         expect(resolveIt).toThrow(HouseRootUnnamed);
         expect(resolveIt).toThrow(/set LAR_ROOT/);
       }
@@ -117,7 +120,10 @@ describe("the house table, welded", () => {
       larHarvestCheckpointDir: join(r, "hearth", "checkpoints", "harvest"),
       larHarvestStagingDir: join(r, "hearth", "staging", "harvest"),
       larLibraryRoot: join(r, "library"),
-      larProjectionsHome: join(r, "projections"),
+      larFacesHome: join(r, "faces"),
+      larRealmsHome: join(r, "realms"),
+      larCliHome: join(r, "cli"),
+      larLockHome: join(r, "lock"),
       larWorkspacesHome: join(r, "workspaces"),
       larConfigHome: join(r, "config"),
       larCacheHome: join(r, "cache"),
@@ -132,7 +138,7 @@ describe("the house table, welded", () => {
     expect(scratchSensoriumDir()).toBe(join(r, "cache", "scratch", "sensoriums"));
     expect(laresConfigPath()).toBe(join(r, "config", "config.json"));
     expect(repoRegistryPath()).toBe(join(r, "config", "repos.json"));
-    expect(bagHomeRoots().hearth).toBe(join(r, "projections", "bags"));
+    expect(bagHomeRoots().hearth).toBe(join(r, "bags"));
     expect(larLibraryHome()).toBe(join(r, "library"));
   });
 });

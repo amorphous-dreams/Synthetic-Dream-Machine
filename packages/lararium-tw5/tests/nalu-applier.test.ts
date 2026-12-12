@@ -134,6 +134,34 @@ describe.skipIf(wikiSkip)(`nalu applier surface${skipNote}`, () => {
     expect(dispatches.filter((titles) => titles.length > 0), "one dispatch carries the whole crest").toEqual([["nalu/crest/0", "nalu/crest/1", "nalu/crest/2"]]);
   });
 
+  test("the crest door takes synchronous applies only: an async run refuses before it mutates, and a closed crest's land refuses a late write", async () => {
+    const engine = await bootTestWiki();
+    type Land = (change: unknown) => void;
+    const lares = (engine.$tw as unknown as { lares: { applyNaluCrest<T>(run: (land: Land) => T): T; isApplyingNalu(): boolean } }).lares;
+    const wiki = engine.$tw.wiki as unknown as { getTiddler(title: string): unknown };
+    const change = (title: string) => ({ title, bag: "bag/crest", record: { tiddler: { text: title } }, origin: { kind: "crdt-remote", edgeIsland: "peer" } });
+    let ran = false;
+    expect(() => lares.applyNaluCrest(async (land) => { ran = true; land(change("nalu/async/first")); }), "an async run refuses").toThrow(/async function/);
+    expect(ran, "the async run never ran").toBe(false);
+    expect(wiki.getTiddler("nalu/async/first"), "nothing mutated").toBeUndefined();
+    expect(lares.isApplyingNalu()).toBe(false);
+
+    let late: unknown = null;
+    let continued: Promise<void> | null = null;
+    expect(() => lares.applyNaluCrest((land) => {
+      land(change("nalu/thenable/prefix"));
+      continued = Promise.resolve().then(() => {
+        try { land(change("nalu/thenable/late")); } catch (error) { late = error; }
+      });
+      return continued;
+    }), "a run that answers a thenable refuses").toThrow(/thenable/);
+    await continued;
+    expect((late as Error | null)?.name, "the closed crest refuses its late continuation").toBe("NaluCrestClosedError");
+    expect(wiki.getTiddler("nalu/thenable/late"), "the late write never landed").toBeUndefined();
+    expect(wiki.getTiddler("nalu/thenable/prefix"), "the synchronous prefix stays landed (no rollback reaches it)").toBeTruthy();
+    expect(lares.isApplyingNalu()).toBe(false);
+  });
+
   test("the shore lands each slice through the engine's crest door", async () => {
     const engine = await bootTestWiki();
     const lares = (engine.$tw as unknown as { lares: { applyNaluCrest<T>(run: () => T): T; isApplyingNalu(): boolean } }).lares;

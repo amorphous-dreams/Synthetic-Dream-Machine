@@ -181,7 +181,7 @@ describe("an engine that falls flushes, stops and rises once", () => {
     expect(ENGINE_DOWN_HAND_ACT).not.toMatch(/repair or restore from a keep bundle;/);
     // The restore names runbook 11a, the road the keep drill walks (house-keep.test.mjs H4), in the form the host bridge runs:
     // the keep binds as a workspace and the import reads it at its /lar path (a host path outside LARES_HOUSE refuses). A
-    // face's backup bundle (`found --hearth --restore`) restores one face, never a house, and a reset clears the damaged hearth.
+    // face's backup bundle (`found hearth=true restore=`) restores one face, never a house, and a reset clears the damaged hearth.
     expect(ENGINE_DOWN_HAND_ACT).toContain("founding runbook 11a");
     expect(ENGINE_DOWN_HAND_ACT).toContain("`lares up --workspace house-backup=<keep checkout>`");
     expect(ENGINE_DOWN_HAND_ACT).toContain("`lares import /lar/workspaces/house-backup/house apply=true`");
@@ -205,7 +205,7 @@ describe("an engine that falls flushes, stops and rises once", () => {
     expect(heldInFlight(readEngineFalls(storageDir))).toEqual([]);
   });
 
-  test("F10 — a row rested before falls named their pid reads whole, its pid null: the hold it names stands across the upgrade", () => {
+  test("F10 — an entry rested before falls named their pid reads whole, its pid null: the hold it names stands across the upgrade", () => {
     const storageDir = scratch();
     writeFileSync(engineFallsPath(storageDir), JSON.stringify({ falls: [
       { life: "a".repeat(32), cause: "wasm-unreachable", path: "repo", since: "2026-11-22T10:00:00.000Z", inFlight: "doc-held" },

@@ -24,7 +24,7 @@
  * window between the claim and the verb channel's open belongs to `owned-store`'s own vectors, which hold it.
  *
  * THE PROBE RIDES THE STORE DOOR. `lares nexus kapae list=true` reads the antigen board through the store's door
- * table and opens no sealed row, so it answers at the floor too. `lares host` and `lares walk` ride the custody
+ * table and opens no sealed record, so it answers at the floor too. `lares host` and `lares walk` ride the custody
  * door, a second channel that proves nothing about who holds the store.
  */
 import { afterAll, describe, expect, test } from "vitest";
@@ -64,7 +64,7 @@ describe("a booting vessel holds its store", () => {
     const port = await freePort();
     const env = { LAR_ROOT: root, LAR_PORT: String(port) };
     const cli = cliFor(env);
-    expect((await cli(["vessel", "found", "hearth=true", "name=staged", `root=${root}`, "skip-build=true"])).code).toBe(0);
+    expect((await cli(["found", "hearth=true", "name=staged", `root=${root}`, "skip-build=true"])).code).toBe(0);
 
     // CONTROL: no vessel stands, so the command holds the store itself for its act.
     const alone = await cli(PROBE);

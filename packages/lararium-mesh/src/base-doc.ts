@@ -46,7 +46,7 @@ export function mutableLarRecord(
 /**
  * LarBlobEntry — a content-addressed artefact REFERENCED by a LarDoc.
  *
- * The entry carries the artefact's METADATA (id, sha256 = CID, version, mimeType);
+ * The entry carries the artefact's METADATA (id, sha256 = CID, mimeType; `version` only where an outside tool names its own);
  * the bytes themselves live in the content-addressed store (CAS), keyed by sha256,
  * NEVER in the CRDT. The optional `blob` field carries inline bytes only for ad-hoc
  * bags (images, attachments not yet promoted to the CAS); the genesis engine + plugin
@@ -56,7 +56,8 @@ export function mutableLarRecord(
  */
 export interface LarBlobEntry {
   readonly id:       string;
-  readonly version:  string;
+  /** An outside tool's own version word (TW5 core's, a stock TW5 theme's); a house blob carries none. */
+  readonly version?: string;
   readonly sha256:   string;
   readonly mimeType: string;
   /** Which genesis REGION this blob belongs to — "grammar" | "base" | "plugin". DECLARED at mint and
@@ -104,9 +105,9 @@ export const ENGINE_CORE_ID = "tiddlywikicore";
  * Stable lar: URI for a blob descriptor tiddler.
  * Each blob MUST have a descriptor tiddler at this URI carrying sha256/version/mimeType.
  * Blobs live in the runtime SYSTEM ISLAND (oracle), beside the core engine bytes.
- * e.g. blobDescriptorUri("tiddlywikicore") → "lar:///ha.ka.ba/bags/oracle/blobs/tiddlywikicore"
+ * e.g. blobDescriptorUri("tiddlywikicore") → "lar:///ha.ka.ba/bags/floor/blobs/tiddlywikicore"
  */
 export function blobDescriptorUri(blobId: string): string {
   const safe = blobId.replace(/^\$:\//, "").replace(/[^a-zA-Z0-9/_.-]/g, "_");
-  return `lar:///ha.ka.ba/bags/oracle/blobs/${safe}`;
+  return `lar:///ha.ka.ba/bags/floor/blobs/${safe}`;
 }

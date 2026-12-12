@@ -6,7 +6,7 @@
 ```toml meta
 cacheable     = true
 revised-on    = "2026-06-15"
-revision-note = "EW-5 SEATED (was held-open): engine-genesis update = operator(admin) on oracle-floor, peers federate read-only; the fold rides the RECONCILE rite. EW-6 added: boot warns, never auto-folds (relocates the boot auto-merge to the rite). Watch subscribes to oracle-floor (the runtime island), split from the lararium corpus."
+revision-note = "EW-5 SEATED (was held-open): engine-genesis update = operator(admin) on floor, peers federate read-only; the fold rides the RECONCILE rite. EW-6 added: boot warns, never auto-folds (relocates the boot auto-merge to the rite). Watch subscribes to floor (the runtime island), split from the lararium corpus."
 role          = "engine-watch — island-side engine-epoch drift detection; a waiting engine surfaces as an alert the island writes itself; carries the seated engine-update authority (EW-5/6)"
 source-file   = "packages/lararium-tw5/src/engine-watch.ts"
 title         = "lar:///ha.ka.ba/lararium/tw5/engine-watch"
@@ -54,7 +54,7 @@ bytes it eval's (never trusting the blob entry's self-claim), faults on a
 manifest `coreHash` mismatch, and lifts `{ sha256, version }` into
 `IslandContext.engine`.
 
-`startEngineWatch(ctx)` then subscribes to the island's own ''`@oracle`''
+`startEngineWatch(ctx)` then subscribes to the island's own ''`@floor`''
 handle (the runtime system island — engine BLOBs + bag-oracle + genesis-cid;
 disk-projection #oracle-split). When a newer engine enters that live doc —
 through the operator's ''RECONCILE'' rite, or CRDT propagation from a peer
@@ -88,9 +88,9 @@ upgrade.
 events for the same waiting sha write once.
 
 ''EW-5 — Authority seated (operator ruling, 2026-06-15).'' Only an
-''operator(admin)'' grant MAY update the engine genesis — the `@oracle`
+''operator(admin)'' grant MAY update the engine genesis — the `@floor`
 runtime-island doc (engine BLOBs + bag-oracle + genesis-cid). Peers
-''federate `@oracle` read-only'' (the kahu doctrine: the protocol distributes
+''federate `@floor` read-only'' (the kahu doctrine: the protocol distributes
 by CRDT propagation, never command), so an old peer in the wild never
 reconciles the engine itself — it adopts what it receives, and a missed
 update is no loss. The operator's engine-fold rides the ''RECONCILE'' rite
@@ -101,9 +101,9 @@ grant — the two compose (`kahu.mem`). This closes the shore this invariant onc
 held open (and engine-epoch hazard 4).
 
 ''EW-6 — The fold is a rite, not a boot reflex (operator ruling, 2026-06-15).''
-Boot reads its engine from `@oracle`'s own blobs and only ''WARNS'' on a
+Boot reads its engine from `@floor`'s own blobs and only ''WARNS'' on a
 waiting newer engine (EW-1) — it does NOT fold genesis in. Adopting a newer
-engine into the living `@oracle` doc is the deliberate ''RECONCILE'' act
+engine into the living `@floor` doc is the deliberate ''RECONCILE'' act
 (preview → conflict-surface → confirm → idempotent → effect-record;
 residency-model #conflict-resolution). //Behavior change:// the prior boot path
 auto-merged genesis on CID divergence (`reconcileIslandFromGenesis` inside
@@ -138,6 +138,6 @@ each island adopts the roll in; kāhuli is the mesh-scale act that offers it.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;XjSLtxBBopidsZcHvbY_FUhvoDtN5BFb7KFlRFsk1gI`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;n-xMvHOWh8pOHOWloZ3x1s__wQ-Y-oLIvUfWQ4Z83Z4`>>
 
 <<^ code=`&#x0004;` to=`?`>>

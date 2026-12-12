@@ -97,10 +97,10 @@ describe("bag document bindings across boots", () => {
     expect(typeof registerBagsDurably, "missing registerBagsDurably export").toBe("function");
 
     const store = new InMemoryEventStore();
-    const rows = new Map<string, string>();
+    const entries = new Map<string, string>();
     const ledger: BagDocLedger = {
-      get: async (bag) => rows.get(bag) ?? null,
-      put: async (bag, docId) => { rows.set(bag, docId); },
+      get: async (bag) => entries.get(bag) ?? null,
+      put: async (bag, docId) => { entries.set(bag, docId); },
     };
     let archive: Uint8Array | undefined;
     let firstIds: string[] | undefined;

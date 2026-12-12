@@ -13,7 +13,7 @@ import { describe, expect, it } from "vitest";
 import { riteKukulu, type RitePorts, type StandReading } from "../src/rite-kukulu.js";
 
 const HEAD = "a".repeat(40), IMAGE = "sha256:" + "ab".repeat(32);
-const READING: StandReading = { revision: HEAD, image: IMAGE, how: "built", vessel: "standing", current: false, pulama: "off", lit: null, admitted: null, offer: false };
+const READING: StandReading = { revision: HEAD, image: IMAGE, how: "built", vessel: "standing", current: false, pulama: "level", lit: true, admitted: true, offer: false };
 const ABSENT = { ok: false as const, code: "swarm-lei-absent", message: "no lei" };
 
 function fakes(reading: StandReading) {
@@ -23,7 +23,7 @@ function fakes(reading: StandReading) {
     stage: async () => ({ code: 0, reading }),
     raise: async () => { timeline.push("RAISE"); return 0; },
     tty: () => false,
-    row: async () => ABSENT,
+    entry: async () => ABSENT,
     say: (line) => { timeline.push(line); },
   };
   return { ports, timeline };

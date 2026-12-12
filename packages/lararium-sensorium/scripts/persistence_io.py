@@ -54,11 +54,10 @@ from chromadb.errors import NotFoundError
 from mempalace.palace import get_collection
 
 # The serve cap-stack this holder #has, composed from the shared foundation. `run_holder` IS the
-# composition root — it holds the flock-singleton, the idle-reap, and the NDJSON serve-loop inside
+# composition root — it holds the flock-singleton and the NDJSON serve-loop inside
 # itself, so this module names only what it calls. An import list that recites the whole stack while
 # calling one entry point declares caps the code does not hold, and the recital reads as the contract.
 from holder_caps import (
-    idle_ttl_seconds,
     make_dispatch,
     mine_busy_retry,
     run_holder,
@@ -69,13 +68,7 @@ from holder_caps import (
 # reads distinct signers past the last defeat, so a cap loses only redundant same-signer noise).
 WITNESS_CAP = 4096
 
-IDLE_TTL_ENV = "PERSISTENCE_IDLE_TTL"
-DEFAULT_IDLE_TTL_SECONDS = 600.0
 _LOCK_PREFIX = "persistence_serve"
-
-
-def _idle_ttl_seconds() -> float:
-    return idle_ttl_seconds(IDLE_TTL_ENV, DEFAULT_IDLE_TTL_SECONDS)
 
 
 class PersistenceStore:
@@ -85,6 +78,7 @@ class PersistenceStore:
 
     def __init__(self, palace_path: str, expected_dim: "int | None" = None,
                  expected_model: "str | None" = None) -> None:
+        self._palace_path = palace_path
         # create-or-open; identity check skipped (we never run the embedder — the assertion IS
         # the vector). get_collection os.makedirs the dir, so this IS `init` for a fresh palace.
         # `expected_dim` opts IN the DIM half of the embedder-identity floor: a caller pins the assertion
@@ -181,7 +175,7 @@ class PersistenceStore:
         # The document slot carries the OPTIONAL text projection (the "past text" design — text is
         # ONE projection of the vector-block). Absent one, the id rides as a non-empty placeholder
         # (chroma requires a document); the block stays the assertion vector.
-        mine_busy_retry(lambda: self._col.upsert(ids=[claim_cid], embeddings=[assertion], documents=[document or claim_cid], metadatas=[meta]))
+        mine_busy_retry(self._palace_path, lambda: self._col.upsert(ids=[claim_cid], embeddings=[assertion], documents=[document or claim_cid], metadatas=[meta]))
         return {"claim_cid": claim_cid}
 
     def witness(self, claim_cid: str, signer: str, frontier: str, polarity: int, tick=None, signature=None) -> dict:
@@ -221,7 +215,7 @@ class PersistenceStore:
         meta["lar_witnesses"] = json.dumps(log)
         # Re-upsert with the SAME embedding + document (the assertion + its text projection are
         # immutable; only the witness-log grows).
-        mine_busy_retry(lambda: self._col.upsert(ids=[claim_cid], embeddings=[raw["embedding"]], documents=[raw.get("document") or claim_cid], metadatas=[meta]))
+        mine_busy_retry(self._palace_path, lambda: self._col.upsert(ids=[claim_cid], embeddings=[raw["embedding"]], documents=[raw.get("document") or claim_cid], metadatas=[meta]))
         return {"ok": True, "witnesses": len(log)}
 
     def neighbors(self, assertion: list, k: int = 16) -> dict:
@@ -291,7 +285,6 @@ def _serve(palace_path: str, expected_dim: "int | None" = None, expected_model: 
         lock_prefix=_LOCK_PREFIX,
         build_dispatch=lambda: make_dispatch(_build_ops(
             PersistenceStore(palace_path, expected_dim=expected_dim, expected_model=expected_model))),
-        idle_ttl=_idle_ttl_seconds(),
         singleton_msg="persistence_io: another holder already serves this palace; exiting (singleton)\n",
     )
 

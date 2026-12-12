@@ -22,10 +22,10 @@ import { dialedChannel, type GateSessionChannel } from "@lararium/mesh/gate-sess
 import { gateFlightProtocols } from "@lararium/mesh/gate-exchange-door";
 import { type FaceGate, type GateOutcome, type GateSession } from "@lararium/mesh/face-gate-door";
 import {
-  GATE_DEADLINE_MAX_BASE_MS, GATE_SERVER_MAX_SOCKETS, GATE_SOCKET_QUEUE_BOUND, faceGateServer, gatePath, gateSessionRegistry, timerGateDeadlines,
+  GATE_SERVER_MAX_SOCKETS, GATE_SOCKET_QUEUE_BOUND, faceGateServer, gatePath, gateSessionRegistry,
   wsGateSocket, type FaceGateServer, type FaceGateServerOptions, type GateWire,
 } from "../src/face-gate-server.js";
-import { AUDIENCE, handDeadlines, presenter, validFlight, world, type Presenter, type World } from "../../lararium-mesh/tests/face-gate-fixture.js";
+import { AUDIENCE, presenter, validFlight, world, type Presenter, type World } from "../../lararium-mesh/tests/face-gate-fixture.js";
 import { wsDialSocket, type WsLike } from "../../lararium-mesh/src/ws-dial-socket.js";
 import { WebSocket as WsSocket } from "ws";
 
@@ -91,7 +91,7 @@ async function seatedWorld(opts: { nexus?: string } = {}): Promise<{ w: World; p
 
 const dialOver = (w: World, p: Presenter, base: string) => {
   const { socket, seen } = liveDialSocket(base);
-  return { socket, seen, outcome: dialFaceGate({ pin: w.pin, tier: w.pin.tier, socket, audience: AUDIENCE, certificate: p.certificate, signer: p.signer, arm: p.arm, history: p.history, deadlines: handDeadlines() }) };
+  return { socket, seen, outcome: dialFaceGate({ pin: w.pin, tier: w.pin.tier, socket, audience: AUDIENCE, certificate: p.certificate, signer: p.signer, arm: p.arm, history: p.history }) };
 };
 
 describe("the gate over a live socket", () => {
@@ -174,7 +174,7 @@ describe("the gate over a live socket", () => {
     // A's presenter, writing to A's pin, knocks on B's path: the URL names B's knock, the flight decrypts only at A.
     const { socket } = liveDialSocket(s.base("/ws"));
     const crossed = { ...socket, open: (flight: { knock: string; message1: Uint8Array }) => socket.open({ ...flight, knock: pathB.split("/").pop()! }) };
-    void dialFaceGate({ pin: a.w.pin, tier: a.w.pin.tier, socket: crossed, audience: AUDIENCE, certificate: a.p.certificate, signer: a.p.signer, arm: a.p.arm, history: a.p.history, deadlines: handDeadlines() });
+    void dialFaceGate({ pin: a.w.pin, tier: a.w.pin.tier, socket: crossed, audience: AUDIENCE, certificate: a.p.certificate, signer: a.p.signer, arm: a.p.arm, history: a.p.history });
     await until(() => s.refusals.length === 1);
     expect(s.refusals[0]).toEqual([pathB, "flight-undecrypted"]);
     expect(s.outcomes).toEqual([]);
@@ -299,7 +299,7 @@ describe("the registry and the deadline", () => {
 
   test("a throwing onOpen leaves no live session behind", async () => {
     const registry = gateSessionRegistry(() => { throw new Error("refused"); });
-    const seat = await registry.table.attach({ flight: { knock: "k", message1: new Uint8Array(96) }, send() {}, recv: () => new Promise(() => {}), cut() {} }, { transport: { send: { seal: (b: Uint8Array) => b }, receive: { open: (b: Uint8Array) => b } } } as never);
+    const seat = await registry.table.attach({ closed: new Promise<void>(() => {}), flight: { knock: "k", message1: new Uint8Array(96) }, send() {}, recv: () => new Promise(() => {}), cut() {} }, { transport: { send: { seal: (b: Uint8Array) => b }, receive: { open: (b: Uint8Array) => b } } } as never);
     expect(() => seat.open()).toThrow("refused");
     expect(registry.live()).toEqual([]);
   });
@@ -439,7 +439,7 @@ describe("the server's own bounds over a live socket", () => {
 });
 
 describe("the registry's edges", () => {
-  const fakeSocket = () => ({ flight: { knock: "k", message1: new Uint8Array(96) }, send() {}, recv: () => new Promise<Uint8Array | null>(() => {}), cut() {} });
+  const fakeSocket = () => ({ closed: new Promise<void>(() => {}), flight: { knock: "k", message1: new Uint8Array(96) }, send() {}, recv: () => new Promise<Uint8Array | null>(() => {}), cut() {} });
   const fakeSession = () => ({ transport: { send: { seal: (b: Uint8Array) => b }, receive: { open: (b: Uint8Array) => b } } } as never);
 
   test("RED: an onOpen that closes its own channel and throws leaves every other live session standing", async () => {

@@ -6,7 +6,7 @@
 ```toml meta
 cacheable = false
 role      = "docs record for the scale architecture — the commit lineage that brought the numerical minimalist-path into code, moved out of the api meme under the ever-speaking present"
-tags      = ["api/pono/meme"]
+tags      = ["lar:///ha.ka.ba/lares/api/pono/meme"]
 title     = "lar:///ha.ka.ba/lares/docs/pono/scale-architecture-record"
 type      = "text/memetic-wikitext+tiddlywiki"
 uri-path  = "ha.ka.ba/lares/docs/pono/scale-architecture-record"
@@ -34,6 +34,6 @@ At the cure, `settlePrecision` reads in TypeScript at `packages/lararium-mesh/sr
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;z4_gy5KqYGL6Ok_blm3hLRU1VeXWgh9CIZRy3xqWwR8`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;6Y8KgILDHaGcNuidgK3-oyFogdVT_mwogF2BUc74-OM`>>
 
 <<^ code=`&#x0004;` to=`?`>>

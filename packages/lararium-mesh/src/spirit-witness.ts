@@ -22,7 +22,7 @@
  * A sigil reads as the seed writes it: `<<~ name key=`value` …>>`, each value backtick-quoted, a value holding a backtick in
  * triple backticks, keys free to break across lines. The first aim and the last yield bracket the turn.
  *
- * Plan: lar:///ha.ka.ba/kahua/memory/plan/the-house-summons (H4)
+
  */
 
 /** The seed's slots a tell names as its cure. */

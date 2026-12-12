@@ -31,7 +31,7 @@ import { carrierFiles } from "../src/carrier-files.js";
  * at `sigil-attrs.ts` reads `[[label|lar:///x]]` whole, and the strict-identifier rule reads a
  * `file.ts:24-30` citation whole. The hold-out answered a hazard neither carrier carries.
  *
- * THE WHOLE CORPUS STANDS UNDER THE LAW. A carrier that cannot meet it earns a ruling, never a row.
+ * THE WHOLE CORPUS STANDS UNDER THE LAW. A carrier that cannot meet it earns a ruling, never an entry.
  */
 
 const REPO = join(new URL("..", import.meta.url).pathname, "../..");

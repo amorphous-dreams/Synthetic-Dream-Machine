@@ -7,8 +7,7 @@
 
 import { summaryOutput, type SubmitResult } from "./verb-result.js";
 import { runVerb } from "./verb-call.js";
-import { LocalWaitExpired } from "./local-connector.js";
-import { recheckAfter } from "./recheck-cadence.js";
+import { OutcomeUnknown } from "./local-connector.js";
 import { sendCustodyFrame, type CustodyDoorAnswer } from "./custody-door.js";
 
 /** The verb the island answers at its disk shore (`@lararium/node` `shore-verb.ts`, `SHORE_VERB`). */
@@ -48,10 +47,10 @@ export interface ShoreListing {
 /**
  * READ EVERY PAGE OF ONE ISLAND'S LIST. The island answers a page at a time and names the cursor of the page
  * behind (`next`); this hands each cursor back as `after` until none remains. A page that carries a count
- * where its rows belong refuses by name (`shore-list-unpaged`): a list that printed nothing over a full shore
+ * where its entries belong refuses by name (`shore-list-unpaged`): a list that printed nothing over a full shore
  * would state a thing nobody measured. A cursor that fails to move forward refuses the same way. Each page
- * names the mark of the shore it read (`mark`, folding every row that pends); a mark that moves between two
- * pages refuses as `shore-list-moved`, since the rows read would then name no one shore.
+ * names the mark of the shore it read (`mark`, folding every entry that pends); a mark that moves between two
+ * pages refuses as `shore-list-moved`, since the entries read would then name no one shore.
  */
 export async function readShoreList(
   ask: (shoreArgs: Readonly<Record<string, unknown>>) => Promise<ShoreAnswer>,
@@ -74,7 +73,7 @@ export async function readShoreList(
         ? `the shore's pending arrived as a count of ${count} and named none of them; this vessel answers an unpaged list`
         : "the shore's answer named no pending array");
     }
-    // The mark folds every row that pends; two pages under one mark read one shore.
+    // The mark folds every entry that pends; two pages under one mark read one shore.
     const told = String(o["pendingCount"]);
     const markNow = typeof o["mark"] === "string" ? o["mark"] : null;
     if (markNow === null) return refuse("shore-list-unpaged", "the shore's page named no mark of the shore it read; this vessel answers an unpaged list");
@@ -87,25 +86,16 @@ export async function readShoreList(
     if (after !== null && next <= after) return refuse("shore-list-unpaged", "the shore's cursor stood still between two pages");
     after = next;
   }
-  // The pages owe every row the count names.
+  // The pages owe every entry the count names.
   if (counts !== String(pending.length)) return refuse("shore-list-unpaged", `the shore counted ${counts} pending and its pages named ${pending.length}`);
   return { ok: true, pending, ...(requestId !== undefined ? { requestId } : {}) };
 }
 
 /**
- * A settle ask's page: at most this many carriers, so every row an island answers rides whole under the outcome's
- * row cap (`AUDIT_ARRAY_CAP`, `@lararium/tw5` `verb-vm.ts`); `tests/shore-two-islands.test.ts` welds the two.
+ * A settle ask's page: at most this many carriers, so every entry an island answers rides whole under the outcome's
+ * entry cap (`AUDIT_ARRAY_CAP`, `@lararium/tw5` `verb-vm.ts`); `tests/shore-two-islands.test.ts` welds the two.
  */
 export const SETTLE_PAGE = 32;
-
-/** The span between two retry rounds: it SPACES the re-asks so a retry queue never spins against an island that answers at once, and it decides nothing. */
-export const SETTLE_RETRY_PAUSE_MS = 1_000;
-
-/** The seams a settle's wait reads: the span between retry rounds. */
-export interface SettleWaitOptions {
-  readonly pauseMs?: number;
-  readonly sleep?: (ms: number) => Promise<void>;
-}
 
 /** One carrier as a settle word names it. */
 export interface SettleCarrier { readonly uri: string; readonly records: string; readonly heads?: readonly string[] }
@@ -176,16 +166,16 @@ const refusedAt = (island: ShoreIsland, a: ShoreAnswer): ShoreAnswer =>
  * `runVerb` throws.
  *
  *   list     reads every page of each island (`readShoreList`) and answers both lists as one page, each
- *            row naming its island; an island that mounts no projection lists nothing
+ *            entry naming its island; an island that mounts no projection lists nothing
  *   sense    each island looks; the counts add
- *   settle   asked in pages of at most SETTLE_PAGE carriers, so each island's rows ride whole; each island
+ *   settle   asked in pages of at most SETTLE_PAGE carriers, so each island's entries ride whole; each island
  *            answers for the mirrors it holds, and the word stands where every island gave it. Each carrier
  *            reads ONCE across islands: settled where any island that mirrors the bag projected it, superseded
  *            where a later word took it and none projected it, elsewhere otherwise. `mirrored` reads true where
- *            any island mirrors the bag, and `shore` false where no island mounts a disk shore at all. A
- *            page whose ask ran out this caller's own wait retries while other pages keep settling; the
- *            settle ends only where every page stands answered or an island refuses (no clock cuts it), and
- *            the answer names what a refusal left waiting
+ *            any island mirrors the bag, and `shore` false where no island mounts a disk shore at all. Pages
+ *            ride one at a time and each island's ask holds until that island answers; an ask whose socket
+ *            went names that island unsettled (`settle-unanswered`, with its request id), and no page re-asks
+ *            on a pause. The settle ends where every page stands answered or an island refuses or goes silent
  *   answers  (`restore`, `remove`) go to the island whose list holds the pending removals the answer names
  *            (by carrier, by bag, or all).
  *            Where both islands hold it, or a set splits across them, the answer refuses by name
@@ -197,7 +187,7 @@ const refusedAt = (island: ShoreIsland, a: ShoreAnswer): ShoreAnswer =>
  * (`node-daemon-island.ts`), so the second line stands wherever the first does; a line that fails refuses
  * by name rather than reading as an empty shore.
  */
-export async function askShore(shoreArgs: Readonly<Record<string, unknown>>, did: string, run: RunVerb = runVerb, wait: SettleWaitOptions = {}): Promise<ShoreAnswer> {
+export async function askShore(shoreArgs: Readonly<Record<string, unknown>>, did: string, run: RunVerb = runVerb): Promise<ShoreAnswer> {
   const ask = (island: ShoreIsland) => (a: Readonly<Record<string, unknown>>) => askIsland(island, a, did, run);
   const op = typeof shoreArgs["op"] === "string" ? shoreArgs["op"] : "list";
   // A FACE NAMES A LIT SIBLING'S SHORE: every lit face's projector stands in the daemon island, so the act reaches it alone.
@@ -240,60 +230,48 @@ export async function askShore(shoreArgs: Readonly<Record<string, unknown>>, did
     const kinds = ["settled", "elsewhere", "superseded"] as const;
     const reading = new Map<string, Set<(typeof kinds)[number]>>();
     let shore = false; let mirrored = false; let requestId: string | undefined;
-    const pauseMs = wait.pauseMs ?? SETTLE_RETRY_PAUSE_MS;
-    const sleep = wait.sleep ?? recheckAfter;
-    // SETTLE BY PROGRESS. The unit of work: one page at one island. A unit whose ask ran out this caller's own
-    // wait (`LocalWaitExpired`) goes back on the retry queue, and the loop asks the rest; a page stands settled
-    // once every island answered it. No clock ends the settle (unknown means wait): it ends when every page stands
-    // answered or an island refuses, and the caller, a person or a spirit, may interrupt it.
-    // Re-asking a page sends the same word again; the island answers it once the projection has run.
-    const answered = pages.map(() => new Set<ShoreIsland>());
-    let queue = pages.map((_, i) => i);
-    let round = 0;
-    while (queue.length > 0) {
-      if (round++ > 0) await sleep(pauseMs);
-      const retry: number[] = [];
-      for (const p of queue) {
-        const page = pages[p]!;
-        for (const island of reach) {
-          if (answered[p]!.has(island)) continue;
-          let answer: ShoreAnswer;
-          try {
-            answer = await ask(island)({ ...shoreArgs, carriers: page });
-          } catch (err) {
-            if (!(err instanceof LocalWaitExpired)) throw err;
-            continue;
+    // SETTLE BY EVIDENCE. The unit of work: one page at one island, asked once and held until the island answers it
+    // (the island answers once the projection those records cause has run). Pages ride in order. An ask whose socket
+    // went names that island unsettled by its request id and ends the settle there: no re-ask, no pause. The caller,
+    // a person or a spirit, may interrupt the held ask.
+    for (const page of pages) {
+      for (const island of reach) {
+        let answer: ShoreAnswer;
+        try {
+          answer = await ask(island)({ ...shoreArgs, carriers: page });
+        } catch (err) {
+          if (!(err instanceof OutcomeUnknown)) throw err;
+          return {
+            ok: false, output: {}, refusal: "settle-unanswered", requestId: err.requestId,
+            why: `the ${island === "wiki" ? "active wiki's" : "daemon"} island's settle stands unsettled: its socket went before it answered (request ${err.requestId}); read it back with \`lares vessel request ${err.requestId}\` and settle again`,
+          };
+        }
+        if (!answer.ok) { if (holdsNoShore(answer)) continue; return refusedAt(island, answer); }
+        shore = true;
+        requestId ??= answer.requestId;
+        const o = answer.output;
+        if (o["mirrored"] !== true) continue;
+        mirrored = true;
+        // AN ISLAND THAT MIRRORS THE BAG READS EVERY CARRIER OF THE PAGE EXACTLY ONCE: entries that miss one, name
+        // one twice, or name one the page never asked refuse by name, never count.
+        const asked = (page as Array<{ uri?: unknown }>).map((c) => String(c?.uri)).sort();
+        const named = kinds.flatMap((kind) => (Array.isArray(o[kind]) ? (o[kind] as unknown[]).map(String) : [])).sort();
+        if (asked.length !== named.length || asked.some((uri, i) => uri !== named[i])) {
+          return { ok: false, output: {}, refusal: "shore-answer-incomplete", why: `the ${island === "wiki" ? "active wiki's" : "daemon"} island's settle answer reads ${named.length} entry(s) for the ${asked.length} carrier(s) it was asked` };
+        }
+        for (const kind of kinds) {
+          const entries = o[kind];
+          const count = o[`${kind}Count`];
+          if (!Array.isArray(entries) || (typeof count === "number" && count !== entries.length)) {
+            return { ok: false, output: {}, refusal: "shore-answer-incomplete", why: `the ${island === "wiki" ? "active wiki's" : "daemon"} island's settle answer carries no whole ${kind} records` };
           }
-          answered[p]!.add(island);
-          if (!answer.ok) { if (holdsNoShore(answer)) continue; return refusedAt(island, answer); }
-          shore = true;
-          requestId ??= answer.requestId;
-          const o = answer.output;
-          if (o["mirrored"] !== true) continue;
-          mirrored = true;
-          // AN ISLAND THAT MIRRORS THE BAG READS EVERY CARRIER OF THE PAGE EXACTLY ONCE: rows that miss one, name
-          // one twice, or name one the page never asked refuse by name, never count.
-          const asked = (page as Array<{ uri?: unknown }>).map((c) => String(c?.uri)).sort();
-          const named = kinds.flatMap((kind) => (Array.isArray(o[kind]) ? (o[kind] as unknown[]).map(String) : [])).sort();
-          if (asked.length !== named.length || asked.some((uri, i) => uri !== named[i])) {
-            return { ok: false, output: {}, refusal: "shore-answer-incomplete", why: `the ${island === "wiki" ? "active wiki's" : "daemon"} island's settle answer reads ${named.length} row(s) for the ${asked.length} carrier(s) it was asked` };
-          }
-          for (const kind of kinds) {
-            const rows = o[kind];
-            const count = o[`${kind}Count`];
-            if (!Array.isArray(rows) || (typeof count === "number" && count !== rows.length)) {
-              return { ok: false, output: {}, refusal: "shore-answer-incomplete", why: `the ${island === "wiki" ? "active wiki's" : "daemon"} island's settle answer carries no whole ${kind} records` };
-            }
-            for (const uri of rows as string[]) {
-              let held = reading.get(uri);
-              if (!held) { held = new Set(); reading.set(uri, held); }
-              held.add(kind);
-            }
+          for (const uri of entries as string[]) {
+            let held = reading.get(uri);
+            if (!held) { held = new Set(); reading.set(uri, held); }
+            held.add(kind);
           }
         }
-        if (answered[p]!.size < reach.length) retry.push(p);
       }
-      queue = retry;
     }
     // ONE READING PER CARRIER, whichever islands mirror its bag.
     let settledCount = 0, elsewhereCount = 0, supersededCount = 0;
@@ -350,7 +328,7 @@ export async function askShoreCensus(did: string, run: RunVerb = runVerb): Promi
   const unanswered: Array<ShoreCensus["unanswered"][number]> = [];
   for (const island of SHORE_ISLANDS) {
     const part = `${island === "wiki" ? "the active wiki's" : "the daemon"} island's disk projector`;
-    const rows: Array<ShoreCensus["carriers"][number]> = [];
+    const entries: Array<ShoreCensus["carriers"][number]> = [];
     let failed: string | null = null;
     for (let after: string | null = null, pages = 0; ; pages++) {
       const shoreArgs: Record<string, unknown> = after === null ? { op: "census" } : { op: "census", after };
@@ -362,9 +340,9 @@ export async function askShoreCensus(did: string, run: RunVerb = runVerb): Promi
       } catch (e) { failed = e instanceof Error ? e.message : String(e); break; }
       if (!answer.ok) { if (!holdsNoShore(answer)) failed = `${answer.refusal ?? "refused"}: ${answer.why ?? "named no reason"}`; break; }
       const o = answer.output;
-      if (!Array.isArray(o["carriers"])) { failed = "the census answered no carrier array (a vessel older than this door, or a page past the outcome's row cap)"; break; }
+      if (!Array.isArray(o["carriers"])) { failed = "the census answered no carrier array (a vessel older than this door, or a page past the outcome's entry cap)"; break; }
       for (const c of o["carriers"] as Array<Record<string, unknown>>) {
-        rows.push({ state: String(c["state"]), uri: String(c["uri"]), bagId: typeof c["bagId"] === "string" ? c["bagId"] : null, island });
+        entries.push({ state: String(c["state"]), uri: String(c["uri"]), bagId: typeof c["bagId"] === "string" ? c["bagId"] : null, island });
       }
       // THE OWED COMMITS ride the first page: each file a mirror's checkout never tracked, and each checkout git could not read.
       if (pages === 0) {
@@ -378,13 +356,13 @@ export async function askShoreCensus(did: string, run: RunVerb = runVerb): Promi
       }
       const next = o["next"];
       if (typeof next !== "string" || next === "") {
-        if (typeof o["carrierCount"] === "number" && o["carrierCount"] !== rows.length && pages === 0) failed = `the census counted ${String(o["carrierCount"])} carriers and named ${rows.length}`;
+        if (typeof o["carrierCount"] === "number" && o["carrierCount"] !== entries.length && pages === 0) failed = `the census counted ${String(o["carrierCount"])} carriers and named ${entries.length}`;
         break;
       }
       if (after !== null && next <= after) { failed = "the census cursor stood still between two pages"; break; }
       after = next;
     }
-    carriers.push(...rows);
+    carriers.push(...entries);
     if (failed !== null) unanswered.push({ part, why: failed });
   }
   return { carriers, ...(untracked.length > 0 ? { untracked } : {}), unanswered };

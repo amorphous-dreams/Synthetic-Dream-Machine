@@ -16,7 +16,7 @@ uri-path  = "engine.wiki.mints"
 
 ! engine.wiki.mints ~ a fresh wiki, idempotent over a partial shell
 
-`lares wiki init <slug>` asks the daemon to mint the wiki's canonical bag, its per-wiki draft bag and its recipe, holds the mint and lays its working layer at `projections/realms/<slug>/wikis/<slug>/` (the realm's default pet name, the slug). `realm=<pet>` places it in an existing realm first (`lares realm list`). Over a shell a partial init left, it stands what is missing and answers `completed` naming each; run again, it answers `already-exists` and changes nothing.
+`lares wiki init <slug>` asks the daemon to mint the wiki's canonical bag, its per-wiki draft bag and its recipe, holds the mint and lays its working layer at `realms/<slug>/wikis/<slug>/` (the realm's default pet name, the slug). `realm=<pet>` places it in an existing realm first (`lares realm list`). Over a shell a partial init left, it stands what is missing and answers `completed` naming each; run again, it answers `already-exists` and changes nothing.
 
 <<~/ahu>>
 
@@ -103,6 +103,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;xOzQDScRVIPMUSTiB6AefFBpAEXPOISdI0LWvixKOlo`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;ak1_zISzITHJaiMTcfhpiCRUe4hWnccgi1Ngi53MZYw`>>
 
 <<^ code=`&#x0004;` to=`?`>>

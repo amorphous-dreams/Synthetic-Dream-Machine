@@ -7,7 +7,7 @@
 cacheable = false
 namespace = "&#x2299;"
 role      = "swarm-harvest — the three largest messages this research spirit wrote, held VERBATIM. Its own opening heading: THE CONVERGENT CLAIM — research report. Fenced so its sigil-shaped text reads as content, never as grammar."
-tags      = ["api/pono/meme", "docs/pono/swarm-harvest"]
+tags      = ["lar:///ha.ka.ba/lares/api/pono/meme", "lar:///ha.ka.ba/lares/docs/pono/swarm-harvest"]
 title     = "lar:///ha.ka.ba/lares/docs/pono/swarm-harvest/the-convergent-claim-research-report-9c49fc"
 type      = "text/memetic-wikitext+tiddlywiki"
 uri-path  = "ha.ka.ba/lares/docs/pono/swarm-harvest/the-convergent-claim-research-report-9c49fc"
@@ -211,7 +211,7 @@ Ballot page: https://cabforum.org/2025/04/11/ballot-sc081v3-introduce-schedule-o
 - Quorum was 16; all Bylaw 2.3(6) and 2.3(7) requirements MET.
 - IPR Review Period: **2025-04-13 03:00 UTC → 2025-05-13 03:00 UTC.**
 
-**The schedule, from the current TLS Baseline Requirements §1.2.2 "Relevant Dates" (verbatim rows, https://cabforum.org/working-groups/server/baseline-requirements/requirements/):**
+**The schedule, from the current TLS Baseline Requirements §1.2.2 "Relevant Dates" (verbatim lines, https://cabforum.org/working-groups/server/baseline-requirements/requirements/):**
 
 | Effective | BR § | Requirement |
 |---|---|---|
@@ -601,6 +601,6 @@ McDaniel & Rubin's rebuttal to Rivest (Springer auth wall; abstract publisher-el
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;oPQ89E8QJfaCNsEGAjGQsDobtBWzi_LhV1yXITvEggk`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;ioItFPCI3iGk6JfP9S7mbiHkGmuXVCN02Kd9bKctK-c`>>
 
 <<^ code=`&#x0004;` to=`?`>>

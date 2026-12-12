@@ -26,8 +26,8 @@ vi.mock("../src/verb-call.js", async (orig) => ({
   runVerb: async (verb: string, args: Record<string, unknown>, _by: string, opts: Record<string, unknown> = {}) => {
     h.calls.push({ verb, args });
     if (h.throwLWE) {
-      const { LocalWaitExpired } = await import("../src/local-connector.js");
-      throw new LocalWaitExpired(verb, 10_000, String(opts["requestId"]));
+      const { OutcomeUnknown } = await import("../src/local-connector.js");
+      throw new OutcomeUnknown(verb, String(opts["requestId"]));
     }
     if (h.result !== null) return h.result;
     return { status: "done", requestId: "r", results: { summary: { ok: true, output: h.reply } } };

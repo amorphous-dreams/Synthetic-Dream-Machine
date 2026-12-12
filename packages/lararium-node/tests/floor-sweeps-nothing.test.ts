@@ -1,5 +1,5 @@
 /**
- * A composition at the floor sweeps nothing. The founding-seed sweep reads and moves private rows, so it runs under the sovereign
+ * A composition at the floor sweeps nothing. The founding-seed sweep reads and moves private entries, so it runs under the sovereign
  * gate only (`sovereignStands`): the boot calls it through `sweepUnderTheGate`, and this file drives that door.
  *
  *   RED:     at the floor (the gate shut) the sweep is never called.

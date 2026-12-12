@@ -7,7 +7,7 @@
 cacheable = false
 namespace = "&#x2299;"
 role      = "swarm-harvest — the three largest messages this research spirit wrote, held VERBATIM. Its own opening heading: ADDENDUM 2 — Cohost, Path, Twitter Lists, Bluesky. Fenced so its sigil-shaped text reads as content, never as grammar."
-tags      = ["api/pono/meme", "docs/pono/swarm-harvest"]
+tags      = ["lar:///ha.ka.ba/lares/api/pono/meme", "lar:///ha.ka.ba/lares/docs/pono/swarm-harvest"]
 title     = "lar:///ha.ka.ba/lares/docs/pono/swarm-harvest/addendum-2-cohost-path-twitter-lists-bluesky-56e8f1"
 type      = "text/memetic-wikitext+tiddlywiki"
 uri-path  = "ha.ka.ba/lares/docs/pono/swarm-harvest/addendum-2-cohost-path-twitter-lists-bluesky-56e8f1"
@@ -492,6 +492,6 @@ I could not locate a primary source. Checked: TechCrunch 2011-09-08 Smart Lists 
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;L8tE0NQGDYU-O9KcRHcca0dwnzETyw-6PHG94KhUVwY`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;_Dw2IL7W96LS4KLilurCq7pI6BVO9CbIVrLzYSeKn_M`>>
 
 <<^ code=`&#x0004;` to=`?`>>

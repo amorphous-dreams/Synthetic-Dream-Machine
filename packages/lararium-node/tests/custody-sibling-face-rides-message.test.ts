@@ -13,9 +13,9 @@ function harness(opts: { pulama?: boolean; lockThrows?: boolean; unlockGate?: Pr
     unlockFace: async ({ ordinal }: { ordinal: number }) => { open.add(String(ordinal)); return { reading: "opens", ordinal }; },
     unlockFaces: async () => { await opts.unlockGate; open.add("1"); return [{ reading: "opens", ordinal: 1 }]; },
     unlockedFaces: () => [...open],
-    faceStanding: async ({ ordinal }: { ordinal: number }) => ({ ordinal, fcid: String(ordinal), unlocked: open.has(String(ordinal)) }),
-    lockFace: async (fcid: string) => { open.delete(fcid); },
-    // Every face here LANDED: its anchors row stands, so each may take the mount.
+    faceStanding: async ({ ordinal }: { ordinal: number }) => ({ ordinal, custodyId: String(ordinal), unlocked: open.has(String(ordinal)) }),
+    lockFace: async (custodyId: string) => { open.delete(custodyId); },
+    // Every face here LANDED: its anchors record stands, so each may take the mount.
     readRecord: async () => ({ reading: "opens", plaintext: new Uint8Array() }),
   } as unknown as CustodyHolder;
   const lightFace = vi.fn(async (_ordinal: number) => {});
@@ -26,24 +26,24 @@ function harness(opts: { pulama?: boolean; lockThrows?: boolean; unlockGate?: Pr
   const releaseFaces = vi.fn(() => {});
   const holdFace = vi.fn((_ordinal: number) => true);
   const holdFaces = vi.fn(() => true);
-  const replayLend = vi.fn(async () => {});
+  const replayLight = vi.fn(async () => {});
   let unlocked = true;
   const order: string[] = [];
   const lockFace = holder.lockFace.bind(holder);
-  (holder as { lockFace: (fcid: string) => Promise<void> }).lockFace = async (fcid) => { order.push(`lockFace ${fcid}`); await lockFace(fcid); };
+  (holder as { lockFace: (custodyId: string) => Promise<void> }).lockFace = async (custodyId) => { order.push(`lockFace ${custodyId}`); await lockFace(custodyId); };
   const lock = vi.fn(async () => { order.push("lock"); });
   (holder as unknown as { lock: () => Promise<void>; isUnlocked: () => boolean }).lock = lock;
   (holder as unknown as { isUnlocked: () => boolean }).isUnlocked = () => unlocked;
   if (opts.pulama === true || opts.lockThrows === true) {
     // A pūlama's lent holder refuses every face lock (the person's own act at the pūlama); a local holder may throw.
-    (holder as { lockFace: (fcid: string) => Promise<void> }).lockFace = async () => { order.push("lockFace refused"); throw new Error("needs-the-human: a face's lock"); };
+    (holder as { lockFace: (custodyId: string) => Promise<void> }).lockFace = async () => { order.push("lockFace refused"); throw new Error("needs-the-human: a face's lock"); };
   }
-  const handle = custodyFrameHandler({ holder, lightFace, dropFace, releaseFace, releaseFaces, holdFace, holdFaces, replayLend, closeFaces, recompose, standing: () => "hearth", onLog: () => {}, testScratch: false,
+  const handle = custodyFrameHandler({ holder, lightFace, dropFace, releaseFace, releaseFaces, holdFace, holdFaces, replayLight, closeFaces, recompose, standing: () => "hearth", onLog: () => {}, testScratch: false,
     runAct: async () => ({ ran: true }),
     // The line's peer, as the socket reads it (the hand gate's test seam): a hand unless the test names another reading.
     peerOf: async () => opts.peer ?? "hand",
     ...(opts.heldSaves ? { refusedHolds: () => opts.heldSaves! } : {}),
-    ...(opts.pulama === true ? { pulama: { standing: () => ({ session: true, waits: null }), dial: async () => ({ session: true, waits: null }), lent: () => [], tellWorn: () => {} } } : {}) } as unknown as Parameters<typeof custodyFrameHandler>[0]);
+    ...(opts.pulama === true ? { pulama: { standing: () => ({ session: true, waits: null }), dial: async () => ({ session: true, waits: null }), litSet: () => [], tellWorn: () => {} } } : {}) } as unknown as Parameters<typeof custodyFrameHandler>[0]);
   const send = (frame: unknown) => new Promise<Record<string, unknown>>((resolve) => {
     const sock = Object.assign(new EventEmitter(), { end: (line: string) => resolve(JSON.parse(line)) }) as unknown as Socket;
     handle(frame, sock);
@@ -55,7 +55,7 @@ function harness(opts: { pulama?: boolean; lockThrows?: boolean; unlockGate?: Pr
     sock.destroyed = true;
   };
   const setUnlocked = (yes: boolean): void => { unlocked = yes; };
-  return { send, sendAndLeave, open, lightFace, dropFace, recompose, releaseFace, releaseFaces, holdFace, holdFaces, replayLend, closeFaces, lock, order, handle, setUnlocked };
+  return { send, sendAndLeave, open, lightFace, dropFace, recompose, releaseFace, releaseFaces, holdFace, holdFaces, replayLight, closeFaces, lock, order, handle, setUnlocked };
 }
 afterEach(() => setMountedFace(undefined));
 test("locking an open sibling drops its provider without recomposition", async () => {
@@ -228,22 +228,22 @@ test("F7: a whole lock finds a face lit in its line (a composition stood again a
 
 test("R9 SERVED BUT DARK: the census names each face its custody serves that stands dark here, its cause and its clearing line; a face the custody does not serve reads nowhere", () => {
   expect(servedDark([{ ordinal: 1, cause: "daemon-down" }, { ordinal: 3, cause: "x" }], [0, 1])).toEqual([
-    { face: 1, cause: "daemon-down", note: "h1 served by custody, dark here: its light refused (daemon-down); clear it with `lares vault unlock` (it replays the lend), or the next custody event" },
+    { face: 1, cause: "daemon-down", note: "h1 served by custody, dark here: its light refused (daemon-down); clear it with `lares pulama light 1` (it replays the lit set), or the next custody event" },
   ]);
 });
 
-// An unlock replays the lend and the stale face refuses again: the note that sends a person there cures nothing.
+// An unlock replays the lit set and the stale face refuses again: the note that sends a person there cures nothing.
 test("R9 A STALE FACE'S CLEARING LINE NAMES THE RECARD: a face dark for want of a prekey secret reads its recard, at the pūlama's hand door first where custody rests there; never the unlock", () => {
   const cause = "Error: face 0xabc refused: FaceHoldsNoPrekeySecret: [daemon-keyhive] face abc… holds no prekey secret";
   const [lent] = servedDark([{ ordinal: 2, cause }], [0, 2], true);
   expect(lent!.note).toContain("tools/lares-container.sh pulama recard 2");
   expect(lent!.note).toContain("lares vault recard face=2");
   expect(lent!.note.indexOf("pulama recard 2")).toBeLessThan(lent!.note.indexOf("lares vault recard face=2"));
-  expect(lent!.note).not.toContain("lares vault unlock");
+  expect(lent!.note).not.toContain("pulama light");
   const [own] = servedDark([{ ordinal: 2, cause }], [0, 2]);
   expect(own!.note).toContain("lares vault recard face=2");
   expect(own!.note).not.toContain("pulama recard");
-  expect(own!.note).not.toContain("lares vault unlock");
+  expect(own!.note).not.toContain("pulama light");
 });
 
 test("R9 THE DOOR AND THE CENSUS SAY ONE LINE: the session door's dark line for a face reads the census's own note, live from the refused lights; a face with no refused light reads none", () => {
@@ -335,48 +335,48 @@ test("NO HELD SAVE DROPS UNNAMED: a composition that ends over a refused face's 
   expect(lines[0]).toContain("drop unwritten");
   expect(heldSavesLossLines([])).toEqual([]);
 });
-test("P3 THE HELD SAVES STAY ON THE CENSUS WHILE A LOCK HOLDS THE FACE: a held face reads no refused light, and its row still stands, with its count", () => {
-  const [row] = servedDark([], [0, 2], true, [], HELD);
-  expect(row).toMatchObject({ face: 2, heldSaves: 1 });
-  expect(row!.note).toContain("1 save(s) of its own wait held in memory");
-  expect(servedDark([{ ordinal: 2, cause: HELD[0]!.cause, heldSaves: 1 }], [0, 2], true, [], HELD), "one row, never two").toHaveLength(1);
-  // A FACE ITS OWN LOCK SHUT leaves the served set, and its saves still wait here: the row stands wherever the gate would refuse.
+test("P3 THE HELD SAVES STAY ON THE CENSUS WHILE A LOCK HOLDS THE FACE: a held face reads no refused light, and its record still stands, with its count", () => {
+  const [record] = servedDark([], [0, 2], true, [], HELD);
+  expect(record).toMatchObject({ face: 2, heldSaves: 1 });
+  expect(record!.note).toContain("1 save(s) of its own wait held in memory");
+  expect(servedDark([{ ordinal: 2, cause: HELD[0]!.cause, heldSaves: 1 }], [0, 2], true, [], HELD), "one record, never two").toHaveLength(1);
+  // A FACE ITS OWN LOCK SHUT leaves the served set, and its saves still wait here: the record stands wherever the gate would refuse.
   expect(servedDark([], [0], true, [], HELD)).toMatchObject([{ face: 2, heldSaves: 1 }]);
 });
 
-test("R9 THE DARK ROW NAMES ITS HELD SAVES: a refused face whose saves wait in memory reads their count on its row and its line; one with none reads no count", () => {
+test("R9 THE DARK RECORD NAMES ITS HELD SAVES: a refused face whose saves wait in memory reads their count on its record and its line; one with none reads no count", () => {
   const cause = "FaceHoldsNoPrekeySecret: [daemon-keyhive] face abc… holds no prekey secret";
-  const [row] = servedDark([{ ordinal: 2, cause, heldSaves: 1 }], [0, 2], true);
-  expect(row).toMatchObject({ face: 2, cause, heldSaves: 1 });
-  expect(row!.note).toContain("1 save(s) of its own wait held in memory");
-  expect(row!.note).toContain("lares vault recard face=2");
+  const [record] = servedDark([{ ordinal: 2, cause, heldSaves: 1 }], [0, 2], true);
+  expect(record).toMatchObject({ face: 2, cause, heldSaves: 1 });
+  expect(record!.note).toContain("1 save(s) of its own wait held in memory");
+  expect(record!.note).toContain("lares vault recard face=2");
   const [bare] = servedDark([{ ordinal: 2, cause, heldSaves: 0 }], [0, 2], true);
   expect(bare!.note).not.toContain("held in memory");
-  expect(doorDarkLine(() => [{ ordinal: 2, cause, heldSaves: 1 }], true)(2)).toBe(row!.note);
+  expect(doorDarkLine(() => [{ ordinal: 2, cause, heldSaves: 1 }], true)(2)).toBe(record!.note);
 });
 
 test("R9 A REFUSED FACE THAT HOLDS CLOSING NAMES ITSELF: the census and the door read one line for it, naming the saves that hold it and the lock that drives its close again", () => {
   const cause = "FaceHoldsNoPrekeySecret: [daemon-keyhive] face abc… holds no prekey secret";
-  const [row] = servedDark([], [0, 2], true, [{ ordinal: 2, cause }]);
-  expect(row).toMatchObject({ face: 2, cause });
-  expect(row!.note).toContain("closing here");
-  expect(row!.note).toContain("lares vault lock face=2");
+  const [record] = servedDark([], [0, 2], true, [{ ordinal: 2, cause }]);
+  expect(record).toMatchObject({ face: 2, cause });
+  expect(record!.note).toContain("closing here");
+  expect(record!.note).toContain("lares vault lock face=2");
   expect(servedDark([], [0], true, [{ ordinal: 2, cause }]), "a face the custody does not serve reads nowhere").toEqual([]);
   const line = doorDarkLine(() => [], true, () => [{ ordinal: 2, cause }]);
-  expect(line(2)).toBe(row!.note);
+  expect(line(2)).toBe(record!.note);
   expect(line(1)).toBeNull();
 });
 
-test("R9 THE CLEARING LINE: an unlock over a held key replays the lend, so a served face whose light refused lights again", async () => {
+test("R9 THE CLEARING LINE: an unlock over a held key replays the lit set, so a served face whose light refused lights again", async () => {
   setMountedFace(0); const h = harness();
   expect(await h.send({ op: "unlock", credentials: [{ kind: "passphrase", passphrase: "x" }] })).toMatchObject({ op: "unlock" });
-  expect(h.replayLend).toHaveBeenCalledOnce();
+  expect(h.replayLight).toHaveBeenCalledOnce();
   expect(h.recompose).not.toHaveBeenCalled();
 });
 
-test("R9 THE CLEARING LINE under a pūlama: an unlock over a standing session replays the lend", async () => {
+test("R9 THE CLEARING LINE under a pūlama: an unlock over a standing session replays the lit set", async () => {
   setMountedFace(0); const h = harness({ pulama: true });
   expect(await h.send({ op: "unlock", credentials: [{ kind: "passphrase", passphrase: "x" }] })).toMatchObject({ op: "unlock", reading: "already-unlocked" });
-  expect(h.replayLend).toHaveBeenCalledOnce();
+  expect(h.replayLight).toHaveBeenCalledOnce();
 });
 

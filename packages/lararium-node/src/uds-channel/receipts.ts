@@ -1,7 +1,7 @@
 /**
  * THE DOOR'S RECEIPTS: what a receipt read, a cancel and a session receipt answer for a request id. A READ, never a
  * dispatch, and no write: the answer comes from what the vessel holds for the id in this life (the answer ring, a write's
- * verdict row, the ask book), and an id none of them names answers `unknown`, the honest "no idea".
+ * verdict entry, the ask book), and an id none of them names answers `unknown`, the honest "no idea".
  * Heleuma ha: see lararium/mesh/uds-channel-receipts.
  */
 
@@ -45,10 +45,10 @@ export function makeDoorReceipts(a: {
     ...(outcome["refusal"] !== undefined ? { refusal: outcome["refusal"] as { reason: string } } : {}),
     ...(outcome["chore"] !== undefined ? { chore: outcome["chore"] as ChoreReceiptMark } : {}),
   });
-  /** What the book alone says: a running ask reads `committed`; a landed ask whose answer stands nowhere reads `unknown`. */
+  /** What the book alone says: a running ask reads `running`; a landed ask whose answer stands nowhere reads `unknown`. */
   const fromBook = (requestId: string): ReceiptAnswer => {
     const entry = book.get(requestId);
-    const state = entry === undefined || entry.state === "landed" ? "unknown" : entry.state === "running" ? "committed" : entry.state;
+    const state = entry === undefined || entry.state === "landed" ? "unknown" : entry.state;
     return { requestId, state };
   };
   return {
@@ -72,15 +72,15 @@ export function makeDoorReceipts(a: {
       const scoped = faceScopedId(face, requestId);
       let fields: Record<string, unknown> | null = reads.heldFieldsOf(scoped);
       if (fields === null) {
-        try { fields = await reads.rowFieldsOf(scoped); }
+        try { fields = await reads.entryFieldsOf(scoped); }
         catch (error) { a.log(`session receipt failed to read request ${requestId}: ${error instanceof Error ? error.message : String(error)}`); }
       }
-      // The ring's whole answer and the row both name their face; an outcome of another face answers nothing here.
+      // The ring's whole answer and the entry both name their face; an outcome of another face answers nothing here.
       const ours = fields !== null && fields["face"] === face ? fields : null;
       const outcome = ours !== null ? withheldVisit(toldOutcome(ours, scoped)) : null;
       const entry = book.get(scoped);
       const state = outcome !== null ? outcome["status"] as "done" | "error"
-        : entry === undefined || entry.state === "landed" ? "unknown" : entry.state === "running" ? "pending" : entry.state;
+        : entry === undefined || entry.state === "landed" ? "unknown" : entry.state;
       const action = entry?.action ?? (typeof ours?.["verb"] === "string" ? ours["verb"] : "unknown");
       return { requestId, action, face, state,
         ...(outcome !== null && { outcome: { ...outcome, requestId } }),

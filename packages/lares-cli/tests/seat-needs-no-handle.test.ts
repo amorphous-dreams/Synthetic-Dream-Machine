@@ -4,7 +4,7 @@ import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:f
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { cmdPersona } from "../src/commands/persona.js";
-import { cmdVessel } from "../src/commands/vessel.js";
+import { cmdFound } from "../src/commands/found.js";
 import { cmdNexus } from "../src/commands/nexus.js";
 import type { ParsedArgs } from "../src/parse-args.js";
 import { larSealHome } from "../src/env.js";
@@ -12,7 +12,7 @@ import { makeNodePersonaDeclarationStore, nexusCharterDocPath, parseNexusDoc, re
 import { seatFingerprint } from "@lararium/mesh/nexus-seal-seed";
 
 // The room each test and hook takes, stated where the file loads: a founding derives a key and every seat seals a
-// row, so a case here runs for seconds. A timeout stated inside a hook reaches no case the runner already collected.
+// entry, so a case here runs for seconds. A timeout stated inside a hook reaches no case the runner already collected.
 vi.setConfig({ testTimeout: 60_000, hookTimeout: 60_000 });
 
 const saved: Record<string, string | undefined> = {};
@@ -39,7 +39,7 @@ describe("a seat claim needs no Handle and exports no chair label", () => {
     // The Stable founding act: persona zero under its private label, its one chair seating the seed charter.
     writeFileSync(join(root, ".lar-test-scratch"), "");
     const wire = vi.spyOn(process.stdout, "write").mockImplementation(() => true);
-    expect(await cmdVessel({ command: "vessel", positional: ["found"], options: { name: "veil-one" }, flags: { json: true, hearth: true } })).toBe(0);
+    expect(await cmdFound({ command: "found", positional: [], options: { name: "veil-one" }, flags: { json: true, hearth: true } })).toBe(0);
     card = String(output(wire).data.cards[0].code);
     wire.mockRestore();
   });
@@ -50,7 +50,7 @@ describe("a seat claim needs no Handle and exports no chair label", () => {
   });
 
   test("two private labels seat keys; export redacts labels and preserves authority", async () => {
-    const log = vi.spyOn(console, "log").mockImplementation(() => {});
+    vi.spyOn(console, "log").mockImplementation(() => {});
     const wire = vi.spyOn(process.stdout, "write").mockImplementation(() => true);
     expect(await cmdPersona(personaArgs("0", "veil-one", { seat: true }))).toBe(0);
     const one = output(wire);

@@ -65,7 +65,7 @@ function readPin(entry) {
   if (!existsSync(sums)) { problems.push(`pin: no SHA256SUMS stands beside ${spec}`); return; }
   const want = readFileSync(sums, "utf8").split("\n").map((l) => l.trim().split(/\s+/)).find(([, name]) => name === tarball.split("/").pop())?.[0];
   const got = createHash("sha256").update(readFileSync(tarball)).digest("hex");
-  if (want !== got) problems.push(`pin: ${spec} hashes ${got}; SHA256SUMS records ${want ?? "no row for it"}`);
+  if (want !== got) problems.push(`pin: ${spec} hashes ${got}; SHA256SUMS records ${want ?? "no entry for it"}`);
   else say(`[engine-retention] pin: ${spec} sha256 ${got} matches SHA256SUMS`);
   const wasm = join(dirname(entry), "automerge_wasm_bg.wasm");
   const wasmSum = join(dirname(tarball), "WASM_SHA256");

@@ -8,7 +8,7 @@
  * mirror names. A herm carries the answer and signs nothing.
  *
  * THE BODY. `canonicalJsonBytes({kind, nexus, epoch, prior, manifest})`, `kind` the signing domain itself. The
- * release's CID names the body's own canonical bytes (sha-256 hex); it keys the board row (`$:/lar/floor-release/<cid>`)
+ * release's CID names the body's own canonical bytes (sha-256 hex); it keys the board entry (`$:/lar/floor-release/<cid>`)
  * and a reader RE-DERIVES it from the body, refusing on a mismatch before any trust.
  *
  * THE TWO HANDS, KEPT APART. The seal authenticates the publisher: a seated Kahu key signed these body bytes under
@@ -174,6 +174,8 @@ export function readFloorRelease(value: unknown): FloorRelease | null {
 
 export type FloorReleaseRefusal =
   | "malformed-release"
+  | "unsigned-release"
+  | "key-set-differs"
   | "cid-differs"
   | "foreign-nexus"
   | LineageRefusal
@@ -184,7 +186,7 @@ export type FloorReleaseRefusal =
   | `approval-${PromotionApprovalRefusal}`;
 
 export type FloorReleaseVerdict =
-  | { readonly ok: true;  readonly release: FloorRelease; readonly counted: number; readonly threshold: number }
+  | { readonly ok: true;  readonly release: FloorRelease; readonly counted: number; readonly threshold: number; readonly keySet: string }
   | { readonly ok: false; readonly reason: FloorReleaseRefusal; readonly detail?: string };
 
 /**
@@ -200,8 +202,11 @@ export function verifyFloorRelease(args: {
   readonly nexus:          string;
   /** The manifest's bytes, resolved by the caller from its CAS: the approval binds these exact bytes. */
   readonly manifestBytes:  Uint8Array;
+  /** A caller's named charter key set, when held independently: its epoch, seats and threshold must match the proven lineage. */
+  readonly keySet?:        KahuQuorumSeats;
 }): FloorReleaseVerdict {
   try {
+    if (unsignedFloorRelease(args.record)) return { ok: false, reason: "unsigned-release" };
     const release = readFloorRelease(args.record);
     if (release === null) return { ok: false, reason: "malformed-release" };
     const derived = floorReleaseCid(release.body);
@@ -210,16 +215,29 @@ export function verifyFloorRelease(args: {
     const proven = rosterOfLineage(args.nexus, release.lineage, release.body.epoch);
     if (!proven.ok) return { ok: false, reason: proven.reason, ...(proven.detail ? { detail: proven.detail } : {}) };
     const roster = proven.roster;
+    if (args.keySet && (args.keySet.sealEpochCid !== roster.sealEpochCid || args.keySet.threshold !== roster.threshold ||
+      JSON.stringify([...new Set(args.keySet.keys)].sort()) !== JSON.stringify([...new Set(roster.keys)].sort()))) {
+      return { ok: false, reason: "key-set-differs", detail: `expected key set ${args.keySet.sealEpochCid}; release names ${roster.sealEpochCid}` };
+    }
     if (!roster.keys.includes(release.seal.signer)) return { ok: false, reason: "steward-not-seated" };
     if (!verifyEd25519(release.seal.sig, floorReleaseBodyBytes(release.body), release.seal.signer)) return { ok: false, reason: "steward-seal-fails" };
     if (sha256HexBytesSync(args.manifestBytes) !== release.body.manifest) return { ok: false, reason: "manifest-bytes-differ" };
     if (release.approval.surface !== FLOOR_RELEASE_SURFACE) return { ok: false, reason: "approval-wrong-surface" };
     const verdict = verifyPromotionApproval({ approval: release.approval, bytes: args.manifestBytes, roster });
     if (!verdict.ok) return { ok: false, reason: `approval-${verdict.reason}` };
-    return { ok: true, release, counted: verdict.counted, threshold: verdict.threshold };
+    return { ok: true, release, counted: verdict.counted, threshold: verdict.threshold, keySet: roster.sealEpochCid };
   } catch {
     return { ok: false, reason: "malformed-release" };
   }
+}
+
+/** Recognize an unsigned release claim before the strict reader loses its named cause. */
+function unsignedFloorRelease(value: unknown): boolean {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+  const v = value as Partial<FloorRelease>;
+  if (v.body?.kind !== FLOOR_RELEASE_DOMAIN) return false;
+  return !v.seal || !v.seal.signer || !v.seal.sig || !v.approval ||
+    (Array.isArray(v.approval.signatures) && v.approval.signatures.length === 0);
 }
 
 // ── the board ─────────────────────────────────────────────────────────────────────────────────────────
@@ -230,12 +248,12 @@ export function writeFloorRelease(draft: LarDoc, release: FloorRelease): void {
   draft.tiddlers[key] = storedLarRecord(key, { text: JSON.stringify(release) }, release.body.epoch);
 }
 
-/** Every record a board carries under the release prefix, as the unread JSON beside the CID its key names. A torn row drops. */
+/** Every record a board carries under the release prefix, as the unread JSON beside the CID its key names. A torn entry drops. */
 export function floorReleaseEntriesFromBoard(doc: LarDoc | undefined | null): Array<{ readonly keyCid: string; readonly record: unknown }> {
   const out: Array<{ keyCid: string; record: unknown }> = [];
-  for (const [title, row] of Object.entries(doc?.tiddlers ?? {})) {
+  for (const [title, entry] of Object.entries(doc?.tiddlers ?? {})) {
     if (!title.startsWith(FLOOR_RELEASE_PREFIX)) continue;
-    const text = tiddlerText(row);
+    const text = tiddlerText(entry);
     if (text === null) continue;
     try { out.push({ keyCid: title.slice(FLOOR_RELEASE_PREFIX.length), record: JSON.parse(text) as unknown }); } catch { continue; }
   }
@@ -249,31 +267,32 @@ export type FloorReleaseStanding =
   | { readonly standing: "released"; readonly head: FloorRelease; readonly counted: readonly FloorRelease[]; readonly refused: readonly FloorReleaseRefused[] }
   | { readonly standing: "unsettled"; readonly head: null; readonly heads: readonly string[]; readonly counted: readonly FloorRelease[]; readonly refused: readonly FloorReleaseRefused[] };
 
-/** A row the fold set aside, and why: a reader names the refusal rather than reading a refusal as an absence. */
+/** An entry the fold set aside, and why: a reader names the refusal rather than reading a refusal as an absence. */
 export interface FloorReleaseRefused { readonly keyCid: string; readonly reason: FloorReleaseRefusal | "manifest-unavailable" | "prior-unknown"; readonly detail?: string }
 
 /**
- * Fold a board's rows into where the chain stands. A release COUNTS where it verifies whole (its manifest's exact
+ * Fold a board's entries into where the chain stands. A release COUNTS where it verifies whole (its manifest's exact
  * bytes resolved by `manifestBytesOf`, its lineage proving the roster of its epoch) AND it opens the chain (`prior` null)
  * or links to a release that counts. The head stands as the counted release no other counted release names; two heads
- * read `unsettled`, and a vessel accepts neither until the cabal settles the fork (the KERI watcher shape). Each row
+ * read `unsettled`, and a vessel accepts neither until the cabal settles the fork (the KERI watcher shape). Each entry
  * the fold sets aside rides `refused` with its reason.
  */
 export async function foldFloorReleases(args: {
-  readonly rows:            ReadonlyArray<{ readonly keyCid: string; readonly record: unknown }>;
+  readonly entries:            ReadonlyArray<{ readonly keyCid: string; readonly record: unknown }>;
   readonly nexus:           string;
   readonly manifestBytesOf: (manifestCid: string) => Promise<Uint8Array | null> | Uint8Array | null;
 }): Promise<FloorReleaseStanding> {
   const verified = new Map<string, FloorRelease>();
   const refused: FloorReleaseRefused[] = [];
-  for (const row of args.rows) {
-    const peek = readFloorRelease(row.record);
-    if (peek === null) { refused.push({ keyCid: row.keyCid, reason: "malformed-release" }); continue; }
+  for (const entry of args.entries) {
+    if (unsignedFloorRelease(entry.record)) { refused.push({ keyCid: entry.keyCid, reason: "unsigned-release" }); continue; }
+    const peek = readFloorRelease(entry.record);
+    if (peek === null) { refused.push({ keyCid: entry.keyCid, reason: "malformed-release" }); continue; }
     const bytes = await args.manifestBytesOf(peek.body.manifest);
-    if (bytes === null) { refused.push({ keyCid: row.keyCid, reason: "manifest-unavailable" }); continue; }
-    const verdict = verifyFloorRelease({ record: row.record, keyedBy: row.keyCid, nexus: args.nexus, manifestBytes: bytes });
+    if (bytes === null) { refused.push({ keyCid: entry.keyCid, reason: "manifest-unavailable" }); continue; }
+    const verdict = verifyFloorRelease({ record: entry.record, keyedBy: entry.keyCid, nexus: args.nexus, manifestBytes: bytes });
     if (verdict.ok) verified.set(verdict.release.cid, verdict.release);
-    else refused.push({ keyCid: row.keyCid, reason: verdict.reason, ...(verdict.detail ? { detail: verdict.detail } : {}) });
+    else refused.push({ keyCid: entry.keyCid, reason: verdict.reason, ...(verdict.detail ? { detail: verdict.detail } : {}) });
   }
   // A release counts only through an unbroken chain to the Nexus's first (prior null).
   const counted = new Map<string, FloorRelease>();

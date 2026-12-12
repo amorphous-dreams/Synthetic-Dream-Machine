@@ -45,7 +45,7 @@ interface TwGlobal {
   utils: TwUtils;
 }
 
-// No `platforms` row: TW5 matches a task against `$tw.browser` / `$tw.node`, and the island's VM sandbox
+// No `platforms` line: TW5 matches a task against `$tw.browser` / `$tw.node`, and the island's VM sandbox
 // sets neither, so a platform list would leave the registration idle on every door that matters.
 export const name        = "lararium-carrier-filetype";
 export const after       = ["startup"];
@@ -61,7 +61,7 @@ export function startup(): void {
   // `.mem` binds to the CANONICAL type; every other spelling registers with no extension, so a stored
   // record still resolves to a deserializer while the extension resolves to one name only.
   tw.utils.registerFileType(CARRIER_TYPE, "utf8", [".mem"]);
-  // A csv table carrier rests as `<name>.csv` beside its `.meta`. TW5 core registers no csv row, so the
+  // A csv table carrier rests as `<name>.csv` beside its `.meta`. TW5 core registers no csv line, so the
   // registry would hand the type no extension and the projector would write the table nameless.
   tw.utils.registerFileType("text/csv", "utf8", [".csv"]);
 }

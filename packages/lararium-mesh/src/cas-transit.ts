@@ -87,36 +87,130 @@ export const block     = (cid: string, bytes: Uint8Array): CasTransitMessage => 
 
 /**
  * The member's view of the transport — DHT-free by construction. `discover` broadcasts `want-have(cid)` to the
- * session peers + the bag-tracker relay and resolves the holders that answered `have` (empty = nobody has it).
- * `fetchBlock` `want-block`s ONE holder and resolves its ciphertext bytes, or `null` on a `dont-have` / a failed
- * transfer. NEITHER call carries any secret — the transport moves ciphertext + cids only.
+ * session peers + the bag-tracker relay and answers the holders that said `have`: all at once (an array, empty =
+ * nobody answered), or one by one as each answers (an async iterable), so a holder that answers early gets asked
+ * before a silent one finishes discovery. `fetchBlock` `want-block`s ONE holder and resolves its ciphertext bytes, or
+ * `null` on a `dont-have` / a failed transfer. Each call takes the asker's signal: an aborted signal means the asker
+ * left (it won elsewhere, or the person withdrew), and the transport frees what it holds for that ask. NEITHER call
+ * carries any secret — the transport moves ciphertext + cids only.
  */
 export interface CasTransitTransport {
   /** DHT-free discovery: want-have → the holders that answered HAVE (session peers ∪ bag-tracker). */
-  discover(cid: string): Promise<readonly CasHolder[]>;
+  discover(cid: string, signal?: AbortSignal): Promise<readonly CasHolder[]> | AsyncIterable<CasHolder>;
   /** want-block ONE holder → its ciphertext bytes, or `null` (dont-have / failed transfer). */
-  fetchBlock(cid: string, holder: CasHolder): Promise<Uint8Array | null>;
+  fetchBlock(cid: string, holder: CasHolder, signal?: AbortSignal): Promise<Uint8Array | null>;
+}
+
+/** How one holder leg ended: its bytes verified, it answered none, its bytes failed the verify, it threw, or the
+ *  fetch left it unanswered because another leg won (or the asker withdrew). */
+export type CasLegOutcome = "verified" | "dont-have" | "mismatch" | "fault" | "cancelled";
+
+/** One holder leg's account. */
+export interface CasLegAccount {
+  readonly holder: CasHolder;
+  readonly outcome: CasLegOutcome;
+}
+
+/** How a transit fetch runs: the asker's signal, and the most holder legs that fly at once. */
+export interface CasFetchOptions {
+  /** the asker's withdrawal: an abort cancels every leg and rejects the fetch with the signal's reason */
+  readonly signal?: AbortSignal;
+  /** the most holder legs in flight at once (at least 1) */
+  readonly legs?: number;
+  /** hears each leg's account as it ends — losing legs read `cancelled` at the moment the winner lands */
+  readonly onLeg?: (account: CasLegAccount) => void;
+}
+
+/** Four holders asked at once: one silent holder costs a quarter of the flight, never the read. */
+export const CAS_TRANSIT_LEGS = 4;
+
+/** Read `discover`'s answer one holder at a time, whichever shape the transport answers in. */
+async function* holdersOf(answer: Promise<readonly CasHolder[]> | AsyncIterable<CasHolder>): AsyncGenerator<CasHolder> {
+  if (Symbol.asyncIterator in answer) { yield* answer; return; }
+  yield* await answer;
 }
 
 /**
- * FETCH a sealed body over the mesh, verifying secret-free BEFORE returning. Discovers holders (DHT-free), then
- * `want-block`s each in turn until one returns bytes that recompute to the cid. The FETCHER re-verifies every
- * candidate (`verifyCiphertextCid`) — a relay's own serve-side check is never trusted blindly. Returns the
- * verified ciphertext, or `null` when NO holder yields verifying bytes (an explicit miss — never a partial or
- * unverified body). A holder that returns MIS-verifying bytes is skipped (a hostile relay cannot poison the read).
+ * FETCH a sealed body over the mesh, verifying secret-free BEFORE returning. Holders arrive from discovery (DHT-free)
+ * and up to `legs` of them get asked at once; the FIRST body that recomputes to the cid wins, every other leg gets its
+ * signal aborted and reads `cancelled` in the account. A leg that answers nothing, throws, or answers bytes that fail
+ * the verify frees its slot for the next holder — so one holder that never answers holds only its own slot, and a
+ * later honest holder still lands the read. The FETCHER re-verifies every candidate (`verifyCidBytes`) — a relay's
+ * own serve-side check is never trusted blindly. Answers `null` only once discovery has ended and every holder leg
+ * has ended without a verified body (an explicit miss); while a silent leg still flies and no other holder stays to
+ * ask, the fetch stays pending until that leg ends or the asker withdraws — silence never reads as a miss.
  */
-export async function fetchCidOverTransit(
+export function fetchCidOverTransit(
   cid: string,
   transport: CasTransitTransport,
+  opts: CasFetchOptions = {},
 ): Promise<Uint8Array | null> {
-  const holders = await transport.discover(cid);
-  for (const holder of holders) {
-    const bytes = await transport.fetchBlock(cid, holder);
-    if (bytes === null) continue;                          // dont-have / failed — try the next holder
-    if (verifyCidBytes(bytes, cid)) return bytes;          // class-aware secret-free verify PASSES → the one right answer
-    // bytes present but BLAKE3(bytes) != cid → tampered/corrupt → REJECT, never cache, try the next holder
-  }
-  return null;                                             // dont-have everywhere → explicit fail-closed miss
+  const width = Math.max(1, Math.floor(opts.legs ?? CAS_TRANSIT_LEGS));
+  const outer = opts.signal;
+  if (outer?.aborted) return Promise.reject(outer.reason);
+  return new Promise<Uint8Array | null>((resolve, reject) => {
+    const discovery = new AbortController();
+    const flying = new Map<CasHolder, AbortController>();
+    const queue: CasHolder[] = [];
+    const tried = new Set<CasHolder>();
+    let discovered = false;
+    let done = false;
+    const account = (holder: CasHolder, outcome: CasLegOutcome): void => { opts.onLeg?.({ holder, outcome }); };
+    const finish = (): void => {
+      done = true;
+      outer?.removeEventListener("abort", withdraw);
+      discovery.abort();
+      for (const [holder, leg] of flying) { leg.abort(); account(holder, "cancelled"); }
+      flying.clear();
+    };
+    function withdraw(): void {
+      if (done) return;
+      finish();
+      reject(outer!.reason);
+    }
+    outer?.addEventListener("abort", withdraw, { once: true });
+    const settleIfSpent = (): void => {
+      if (done || !discovered || queue.length > 0 || flying.size > 0) return;
+      finish();
+      resolve(null);                                       // dont-have everywhere → explicit fail-closed miss
+    };
+    const pump = (): void => {
+      while (!done && flying.size < width && queue.length > 0) {
+        const holder = queue.shift()!;
+        const leg = new AbortController();
+        flying.set(holder, leg);
+        void (async () => {
+          let outcome: CasLegOutcome;
+          let bytes: Uint8Array | null = null;
+          try {
+            bytes = await transport.fetchBlock(cid, holder, leg.signal);
+            // bytes present but not recomputing to the cid → tampered/corrupt → REJECT, never cache
+            outcome = bytes === null ? "dont-have" : verifyCidBytes(bytes, cid) ? "verified" : "mismatch";
+          } catch { outcome = "fault"; }
+          if (done || flying.get(holder) !== leg) return; // a leg the fetch already cancelled ends unheard
+          flying.delete(holder);
+          account(holder, outcome);
+          if (outcome === "verified") { finish(); resolve(bytes); return; }
+          pump();
+          settleIfSpent();
+        })();
+      }
+    };
+    void (async () => {
+      try {
+        for await (const holder of holdersOf(transport.discover(cid, discovery.signal))) {
+          if (done) return;
+          if (tried.has(holder)) continue;
+          tried.add(holder);
+          queue.push(holder);
+          pump();
+        }
+      } catch { /* a discovery fault ends discovery; holders already found still get asked */ }
+      if (done) return;
+      discovered = true;
+      settleIfSpent();
+    })();
+  });
 }
 
 /** A local CAS read: the bytes for a cid held on THIS island, or `null` on a local miss (the existing shore). */
@@ -130,18 +224,20 @@ export type LocalCasCache = (cid: string, bytes: Uint8Array) => void | Promise<v
  * (DHT-free discovery + secret-free verify); cache the verified body write-through; return it. A remote body that
  * fails verify never reaches `cache` (only `fetchCidOverTransit`'s verified return path feeds it), so the local
  * CAS holds ONLY self-proving bytes. Still a miss everywhere → `null` (the caller faults, never reads a wrong body).
+ * The asker's signal withdraws the remote leg: the read rejects with the signal's reason and caches nothing.
  */
 export function makeCidResolver(
   local: LocalCasRead,
   transit: CasTransitTransport,
   cache: LocalCasCache,
-): (cid: string) => Promise<Uint8Array | null> {
-  return async (cid: string): Promise<Uint8Array | null> => {
+  opts: Omit<CasFetchOptions, "signal"> = {},
+): (cid: string, signal?: AbortSignal) => Promise<Uint8Array | null> {
+  return async (cid: string, signal?: AbortSignal): Promise<Uint8Array | null> => {
     const localBytes = await local(cid);
     // A local hit returns only where its bytes still recompute to the address. Bytes altered at rest read as a
     // miss, so the transit leg answers and a holder never opens what its own disk changed.
     if (localBytes !== null && verifyCidBytes(localBytes, cid)) return localBytes;   // a sound local hit — no transit
-    const remote = await fetchCidOverTransit(cid, transit);
+    const remote = await fetchCidOverTransit(cid, transit, { ...opts, ...(signal ? { signal } : {}) });
     if (remote === null) return null;                      // fail-closed miss
     await cache(cid, remote);                              // write-through the VERIFIED body (fetch already re-verified)
     return remote;

@@ -6,7 +6,7 @@
  * bug — a drift between what the vessel feels locally and what the reference computes. This is the parity
  * check the machine-code-runs-py debt owed, made into a single human word.
  *
- * The signal rides `signal=<path>` — an NDJSON matrix, one JSON array per line (rows=time, cols=signals);
+ * The signal rides `signal=<path>` — an NDJSON matrix, one JSON array per line (entries=time, cols=signals);
  * `names=a,b,c` labels the columns (else s0,s1,…). Needs R for the reference side; without it, it says so.
  *
  *   lares sense analyze lens=mismatch signal=flow.ndjson names=who,authority,flow
@@ -21,30 +21,30 @@ import { summaryOutput } from "../verb-result.js";
 import { emit, exitFor } from "../render.js";
 import type { ParsedArgs } from "../parse-args.js";
 
-/** Read an NDJSON signal matrix — one JSON array per non-blank line (rows=time, cols=signals). */
+/** Read an NDJSON signal matrix — one JSON array per non-blank line (entries=time, cols=signals). */
 function readSignalMatrix(path: string): number[][] {
-  const rows: number[][] = [];
+  const entries: number[][] = [];
   for (const line of readFileSync(path, "utf8").split("\n")) {
     const t = line.trim();
     if (t.length === 0) continue;
-    const row = JSON.parse(t);
-    if (Array.isArray(row)) rows.push(row.map((x) => Number(x)));
+    const entry = JSON.parse(t);
+    if (Array.isArray(entry)) entries.push(entry.map((x) => Number(x)));
   }
-  return rows;
+  return entries;
 }
 
 export async function cmdMismatch(args: ParsedArgs): Promise<number> {
   const signal = args.options["signal"];
   if (typeof signal !== "string" || signal.length === 0) {
-    emit(args, { ok: false, error: { code: "usage", message: "lens=mismatch needs signal=<ndjson> (rows=time, cols=signals)" },
+    emit(args, { ok: false, error: { code: "usage", message: "lens=mismatch needs signal=<ndjson> (entries=time, cols=signals)" },
                  human: () => {
-                   console.error("lares sense analyze lens=mismatch: needs signal=<ndjson> (rows=time, cols=signals)");
+                   console.error("lares sense analyze lens=mismatch: needs signal=<ndjson> (entries=time, cols=signals)");
                    console.error("  compares the TS-hull ki coupling against the R effective-TE reference on the same signals.");
                    console.error("  example: lares sense analyze lens=mismatch signal=flow.ndjson names=who,authority,flow");
                  } });
     return exitFor("usage");
   }
-  const rows = readSignalMatrix(signal);
+  const entries = readSignalMatrix(signal);
   const namesOpt = args.options["names"];
   const names = typeof namesOpt === "string" && namesOpt.length > 0 ? namesOpt.split(",") : undefined;
 
@@ -58,7 +58,7 @@ export async function cmdMismatch(args: ParsedArgs): Promise<number> {
   }
 
   let failCode: ReturnType<typeof verbFailure>["code"] | null = null;
-  const submit = await runVerb("mismatch", { rows, ...(names ? { names } : {}) }, did).catch((err: unknown) => {
+  const submit = await runVerb("mismatch", { entries, ...(names ? { names } : {}) }, did).catch((err: unknown) => {
     // M3: told apart by the error's own TYPE, never folded into `daemon-unreachable` wholesale.
     const f = verbFailure(err);
     failCode = f.code;
@@ -86,7 +86,7 @@ export async function cmdMismatch(args: ParsedArgs): Promise<number> {
       const agree = result["agree"];
       const edges = Array.isArray(result["edges"]) ? (result["edges"] as Array<Record<string, unknown>>) : [];
       console.log(`lares sense analyze lens=mismatch — ki (Gaussian-CMI) ⋈ R (effective-TE)`);
-      console.log(`  signals:      ${rows[0]?.length ?? 0} · samples: ${rows.length}`);
+      console.log(`  signals:      ${entries[0]?.length ?? 0} · samples: ${entries.length}`);
       if (agree === null) {
         console.log(`  verdict:      cannot compare — ${String(result["note"] ?? "R unavailable")}`);
         return;

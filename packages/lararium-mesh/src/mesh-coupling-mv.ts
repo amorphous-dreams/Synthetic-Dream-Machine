@@ -21,7 +21,7 @@
 import { gaussianConditionalTE } from "./gaussian-cmi.js";
 import { type MeshCoupling } from "./mesh-coupling.js";
 
-/** A child sensorium's CONTINUOUS signed-innovation signal — rows = time, cols = the child's dims. */
+/** A child sensorium's CONTINUOUS signed-innovation signal — vectors = time, cols = the child's dims. */
 export interface ChildSignalMV {
   readonly name: string;
   readonly signal: readonly (readonly number[])[];

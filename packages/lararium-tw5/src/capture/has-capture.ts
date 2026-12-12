@@ -1,10 +1,10 @@
 /**
  * has-capture — the IN=accumulate cap (the axon). A sovereign causal island that hosts the
  * isomorphic capture-engine: raw turns arrive over the island SIGNAL channel (the main thread only
- * transports — it never handles the data-plane), the engine WAL-backs + batch-flushes them to the
- * palace on the island's own server tick, and projects coalesced stats frames OUT via `ctx.post`
- * (the OUT=coalesce dendrite — the telemetry twin of the wiki island's `lar:frame`). The
- * capture-engine's own servo keeps the gate self-regulating.
+ * transports — it never handles the data-plane), the engine WAL-backs them and drains each arrival
+ * to the palace (no tick, no clock: arrivals during a flight ride the next wave), and projects
+ * coalesced stats frames OUT via `ctx.post` (the OUT=coalesce dendrite — the telemetry twin of the
+ * wiki island's `lar:frame`).
  *
  * role = capability ≠ platform: the engine factory is INJECTED (node: makeNodeCaptureEngine wired
  * to the palace; browser: an idb/relay engine), so this cap imports no substrate and the same
@@ -38,8 +38,6 @@ export interface CaptureCapOptions {
    *  The vessel supplies flush/reserve/annotate/servo (node: makeNodeCaptureEngine). OPTIONAL —
    *  absent = the cap is carried but INERT (the sink is not wired; a valid resting state). */
   readonly makeEngine?: (post: CapturePost, ctx: IslandContext) => CaptureEngine;
-  /** the island's own server tick (ms); default 50 (20 Hz). */
-  readonly tickMs?: number;
   /** the signal type that carries a raw turn IN; default "telemetry:place-verb". */
   readonly enqueueSignal?: string;
 }
@@ -67,9 +65,7 @@ interface KapaeSignal {
 /** The IN=accumulate cap — hosts the capture-engine inside a causal island. */
 export function hasCapture(opts: CaptureCapOptions): IslandCap {
   let engine: CaptureEngine | null = null;
-  let timer: ReturnType<typeof setInterval> | undefined;
   const signal = opts.enqueueSignal ?? DEFAULT_ENQUEUE_SIGNAL;
-  const tickMs = opts.tickMs ?? 50;
   const makeEngine = opts.makeEngine;
 
   return {
@@ -78,8 +74,8 @@ export function hasCapture(opts: CaptureCapOptions): IslandCap {
     async onEa(ctx: IslandContext) {
       if (!makeEngine) return; // INERT: the cap is carried, the sink is not wired (idempotent presence)
       const post: CapturePost = (frame) =>
-        // Event payload is flat scalars (the CRDT/tiddler law) — flatten the stats + the live
-        // (breathing) gate; the host reconstructs. gate_depth makes the servo's effect visible.
+        // Event payload is flat scalars (the CRDT/tiddler law) — flatten the stats + the gate;
+        // the host reconstructs.
         ctx.post({
           type: "event",
           wikiUri: ctx.wikiUri,
@@ -91,7 +87,6 @@ export function hasCapture(opts: CaptureCapOptions): IslandCap {
             stat_spilled: frame.stats.spilled,
             stat_deadLettered: frame.stats.deadLettered,
             gate_depth: frame.gate.depth,
-            gate_maxWaitMs: frame.gate.maxWaitMs,
             gate_maxDepth: frame.gate.maxDepth,
           },
         });
@@ -99,27 +94,10 @@ export function hasCapture(opts: CaptureCapOptions): IslandCap {
       const e = makeEngine(post, ctx);
       engine = e;
       await e.recover(); // open sessions survive a restart (WAL replay)
-      // The tick RE-THROWS a flush failure (engine signals the caller); the driver MUST catch it —
-      // a telemetry flush error rides the nalu's WAL/backoff and MUST NEVER crash the vessel (an
-      // unhandled rejection from `void e.tick()` killed the daemon: drop-honesty over silent death).
-      // `tick`'s clock drives flush-age, backoff, and the EWMA/λ derivation loop — ALL of this
-      // engine's own LOCAL pacing, never a cross-vessel or persisted comparison — so it reads
-      // `performance.now()`, matching the engine's own default clock (`makeCaptureEngine`): an
-      // adversarial or operator wall-clock jump can neither stall a flush forever (set-back)
-      // nor flush early / collapse the backoff instantly (set-forward).
-      // PACING: ticks pace local flush and retry work; the engine decides when work is due.
-      timer = setInterval(() => {
-        e.tick(performance.now()).catch((err: unknown) => {
-          console.warn(`[has-capture] tick flush failed — WAL/backoff will retry: ${err instanceof Error ? err.message : String(err)}`);
-        });
-      }, tickMs);
+      // No timer: each arrival owes its own drain inside the engine, and a refused flush rests held
+      // in the WAL (the engine reports it; it never reaches this island as an unhandled rejection).
       return async () => {
-        if (timer) clearInterval(timer);
-        try {
-          await e.tick(performance.now(), true); // graceful final flush, forced (the WAL also recovers any unfilled batch)
-        } catch {
-          /* WAL recovers it on next boot */
-        }
+        await e.drained(); // the owed waves land before teardown (the WAL recovers any held turn on next boot)
         e.dispose();
       };
     },

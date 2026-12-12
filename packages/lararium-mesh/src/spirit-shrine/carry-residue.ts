@@ -6,7 +6,7 @@
 
 import { sha256HexSync } from "../crypto.js";
 import { COMPACTION_DISPLAY, RESIDUE_CAP_CHARS, carryInstanceOf } from "./words.js";
-import type { SpiritRow } from "./om-card.js";
+import type { SpiritTiddler } from "./om-card.js";
 import { digestOf } from "./digests.js";
 import { countField } from "./record.js";
 
@@ -14,10 +14,10 @@ import { countField } from "./record.js";
 export const instancesLine = (day: string, hash: string, pet: string, instance: string, title: string): string =>
   `* ''${day} (${COMPACTION_DISPLAY} ${hash.slice(0, 12)}) ${instance ? `${pet}:${instance.slice(0, 8)}` : pet}:'' ${title}`;
 /** The carry's parent: the instance's own last carry in its chain, else the newest any instance landed; null for a first carry. */
-export const carryParent = (chain: readonly SpiritRow[], instance: string): SpiritRow | null =>
+export const carryParent = (chain: readonly SpiritTiddler[], instance: string): SpiritTiddler | null =>
   ((instance === "" ? undefined : chain.find((r) => carryInstanceOf(r.fields) === instance)) ?? chain[0]) ?? null;
 /** The fields a carry lands with: its lineage (`parent`, `record-base`, `depth`, `instance`) beside its date and keys. */
-export function carryFields(o: { pet: string; key: string; instance: string; base: string; parent: SpiritRow | null; now: Date }): Record<string, string> {
+export function carryFields(o: { pet: string; key: string; instance: string; base: string; parent: SpiritTiddler | null; now: Date }): Record<string, string> {
   const day = o.now.toISOString().slice(0, 10);
   return {
     description: `a ${COMPACTION_DISPLAY} of ${o.pet}, ${day}: the summary one instance's context turned on`,
@@ -26,7 +26,7 @@ export function carryFields(o: { pet: string; key: string; instance: string; bas
   };
 }
 /** How deep a carry over this parent stands. */
-export const carryDepth = (parent: SpiritRow | null): number => (parent === null ? 1 : countField(parent.fields["depth"], 1) + 1);
+export const carryDepth = (parent: SpiritTiddler | null): number => (parent === null ? 1 : countField(parent.fields["depth"], 1) + 1);
 /** A handback's hash: idempotent under its key (`<session:agent>`), so the same handback lands once. */
 export const residueHash = (text: string, salt: string | null): string => sha256HexSync(salt === null ? text : `${salt}\n${text}`);
 /** The fields a handback lands with. */

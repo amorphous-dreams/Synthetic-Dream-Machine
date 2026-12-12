@@ -44,7 +44,9 @@ import { type FaceScope } from "@lararium/mesh/face-proof-subjects";
 import { SessionTable, sessionBinding } from "../../lararium-mesh/src/session-contract.js";
 import { heldCharter } from "../../lararium-mesh/tests/charter-fixture.js";
 import { admitBundlePathFor } from "../src/admit-bundle.js";
+import { contractedInto } from "../src/carried-set.js";
 import { composeDialPresentation } from "../src/dial-presentation.js";
+import * as dialPresentation from "../src/dial-presentation.js";
 import { storeFaceProofKey } from "../src/face-key-custody.js";
 import { faceDeviceBook } from "../src/face-device-book.js";
 import { faceGateServer, gateSessionRegistry } from "../src/face-gate-server.js";
@@ -78,7 +80,7 @@ const JOINEE_DEVICE = "10".repeat(32);
 const FOUNDER_DEVICE = "f0".repeat(32);
 const SALT = "5a".repeat(32);
 const rootDoors = { loadRoot: async () => ({ seed: Uint8Array.from(ROOT), verifyingKey: publicOf(ROOT) }), vesselKey: async () => JOINEE_DEVICE };
-const realDeadlines = () => ({ draw(lapse: () => void) { const t = setTimeout(lapse, 5_000); return { cancel: () => clearTimeout(t) }; } });
+
 
 const refusals: string[] = [];
 const opened: Array<{ close(): Promise<void> | void }> = [];
@@ -141,7 +143,7 @@ const compose = (j: Joinee, over: Partial<Parameters<typeof composeDialPresentat
 async function standHearth(j: Joinee) {
   const record = (await readFaceJoinRecord(GROUP))!;
   await noteIssuedFaceKeys({ personaGroup: GROUP, rootKey: record.rootKey, device: JOINEE_DEVICE, certificates: record.certificates as never });
-  // ONE PROCESS HOLDS BOTH ENDS, so the joinee's record and the hearth's share one custody row. The hearth's own record
+  // ONE PROCESS HOLDS BOTH ENDS, so the joinee's record and the hearth's share one custody record. The hearth's own record
   // holds ITS certificates, never the joinee's: the joinee's key reaches the hearth's book through the issued note alone.
   const book = faceDeviceBook({ records: async () => [{ ...(await readFaceJoinRecord(GROUP))!, certificates: [] }], ownVesselKey: async () => FOUNDER_DEVICE });
   await book.refresh();
@@ -167,7 +169,7 @@ async function standHearth(j: Joinee) {
     posture: () => "private",
     shadows: gateShadowRing({ ring: { fold: () => ({ fleets: [], realms: [] }), deviceAside: () => false }, deviceOf: (x) => book.deviceOf(x) }),
     grants: gateGrantRing({ joinRecords: async () => [], rootHoldings: () => [{ personaGroup: GROUP, rootKey: record.rootKey, scopes: [j.scope] }] }),
-    withdrawals: memoryBackedWithdrawals(), deadlines: realDeadlines(), audience: DAEMON_BAG_ID,
+    withdrawals: memoryBackedWithdrawals(),  audience: DAEMON_BAG_ID,
     onRefuse: (_at, reason, detail) => refusals.push(`${reason}${detail ? ` ${JSON.stringify(detail)}` : ""}`),
     onShut: (arm) => refusals.push(`shut ${String(arm)}`),
   }, { bundle: j.bundle, nexus: j.aid, sessions: registry.table });
@@ -210,6 +212,19 @@ async function until(check: () => boolean, ms: number, what: string): Promise<vo
 }
 
 describe("an own-fleet joinee composes its dial", () => {
+  test("a joined face stands its realm without a new consent; an admit alone does not", async () => {
+    const j = await standJoinee();
+    const dial = vi.spyOn(dialPresentation, "composeFaceTarget").mockImplementation(() => new Promise(() => {}));
+    try {
+      expect(await contractedInto(j.sealHome, j.aid)).toBe(true);
+      expect(dial).not.toHaveBeenCalled();
+    } finally { dial.mockRestore(); }
+  });
+
+  test("an imported admit without a fleet join does not stand the realm", async () => {
+    const j = await standJoinee({ joined: false });
+    expect(await contractedInto(j.sealHome, j.aid)).toBe(false);
+  });
   test("J1 RED (witness): the joinee dials its hearth through compose, the production mount and the gate, and syncs", async () => {
     const j = await standJoinee();
     // The vessel's own defaults: anchors name the worn face, the roster names no root, so the joinee branch reads.
@@ -225,7 +240,7 @@ describe("an own-fleet joinee composes its dial", () => {
     const logs: string[] = [];
     const dial: NexusClientDial | null = maybeStartNexusClientDial({
       repo, syncUrl: hearth.syncUrl, pins, hearth: "hearth-one", nexus: j.bundle.pin.nexus,
-      presentation: composed.presentation, deadlines: realDeadlines(), onLog: (l) => logs.push(l),
+      presentation: composed.presentation,  onLog: (l) => logs.push(l),
     });
     expect(dial, logs.join("\n")).not.toBeNull();
     opened.push({ close: () => dial!.stop() });

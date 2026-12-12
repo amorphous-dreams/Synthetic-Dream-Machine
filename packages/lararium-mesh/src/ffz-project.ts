@@ -8,7 +8,7 @@
  * length of their longest common prefix (an ULTRAMETRIC, order-free).
  *
  * The five bands (coarse→fine, FFZ_ADDRESS_ORDER):
- *   - Theme   — thread cluster        (ARC-CLOSE trigger + MDL guard BUILT; the
+ *   - Theme   — thread cluster        (MDL guard BUILT; the
  *               community-detection compute — igraph/leiden — stays deferred)
  *   - Arc     — the session = source_file (the session-island; given FREE)
  *   - Measure — topic-shift           (a segment label the caller supplies)
@@ -220,8 +220,8 @@ export function jacobiEigen(input: readonly (readonly number[])[]): { values: nu
   const V = identityMatrix(n);
   const at = (M: number[][], i: number, j: number): number => M[i]?.[j] ?? 0;
   const set = (M: number[][], i: number, j: number, x: number): void => {
-    const row = M[i];
-    if (row) row[j] = x;
+    const entry = M[i];
+    if (entry) entry[j] = x;
   };
   for (let sweep = 0; sweep < 100; sweep++) {
     let off = 0;
@@ -253,7 +253,7 @@ export function jacobiEigen(input: readonly (readonly number[])[]): { values: nu
       }
     }
   }
-  return { values: A.map((row, i) => row[i] ?? 0), vecs: V };
+  return { values: A.map((entry, i) => entry[i] ?? 0), vecs: V };
 }
 
 // ───────────────────────────────────────────────────────────────────────────
@@ -263,22 +263,13 @@ export function jacobiEigen(input: readonly (readonly number[])[]): { values: nu
 // python-igraph, label-propagation delta for the incremental case) is a DEFERRED
 // follow-up: python-igraph/leidenalg are NOT installed in the holder venv (only
 // networkx + numpy), so a fresh cluster holder is out of scope for this pass.
-// Built here: the ARC-CLOSE trigger predicate + the MDL/modularity ACCEPT guard
+// Built here: the MDL/modularity ACCEPT guard
 // (pure), so the compute drops straight into a standing scaffold when added. The
 // Theme cell is a community LABEL local to THIS store — NEVER cross-vessel.
 // ───────────────────────────────────────────────────────────────────────────
 
 /** The segment-header cost (bits) a re-cluster's gain must clear. */
 const RECLUSTER_MDL_BITS = 4.0;
-
-/**
- * ARC-CLOSE — consolidate-when-input-stops. True once the session has rested
- * (no new member for `restThresholdMs`). The caller owns the clock; this is the
- * pure predicate the Theme re-cluster fires behind (rest, not wall-time rhythm).
- */
-export function ffzArcClosed(idleMs: number, restThresholdMs: number): boolean {
-  return idleMs >= restThresholdMs && restThresholdMs > 0;
-}
 
 /**
  * The MDL/modularity guard: accept a re-cluster ONLY if the modularity GAIN pays

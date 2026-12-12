@@ -37,12 +37,12 @@ def _typed_memetic_observation(tmp_path, name, texts):
     freeze = json.loads(receipt.read_text())
     evidence = Path(freeze["evidence"])
     first = json.loads(evidence.read_text().strip())
-    rows = [{**first, "uuid": f"turn-{index + 1}", "message": text}
+    entries = [{**first, "uuid": f"turn-{index + 1}", "message": text}
             for index, text in enumerate(texts)]
-    raw = b"".join((json.dumps(row) + "\n").encode() for row in rows)
+    raw = b"".join((json.dumps(entry) + "\n").encode() for entry in entries)
     evidence.write_bytes(raw)
     freeze.update({"evidence_bytes": len(raw), "evidence_sha256": hashlib.sha256(raw).hexdigest(),
-                   "native_size": len(raw), "rows_by_type": {"user": len(rows)}})
+                   "native_size": len(raw), "entries_by_type": {"user": len(entries)}})
     receipt.write_text(json.dumps(freeze))
     state = tmp_path / f"{name}-state"
     observed = intake_frozen(state, receipt, f"{name}-intent", source_host=HOST)
@@ -50,7 +50,7 @@ def _typed_memetic_observation(tmp_path, name, texts):
     return state, observed["observation_id"]
 
 
-def test_carrier_only_rows_stay_degraded_even_when_stanza_assets_exist(tmp_path, monkeypatch):
+def test_carrier_only_entries_stay_degraded_even_when_stanza_assets_exist(tmp_path, monkeypatch):
     text = "<task-notification>\n<task-id>abc</task-id>\n</task-notification>"
     tree, tier = owned_li._parse_with_warrant("memetic-wikitext", text)
     assert tree is not None and tree["type"] == "document"
@@ -67,7 +67,7 @@ def test_carrier_only_rows_stay_degraded_even_when_stanza_assets_exist(tmp_path,
         project_owned_li(state, [observation], require_constituency=True)
 
 
-def test_mixed_carrier_and_stanza_rows_can_hold_full_warrant(tmp_path, monkeypatch):
+def test_mixed_carrier_and_stanza_entries_can_hold_full_warrant(tmp_path, monkeypatch):
     identity = owned_li._runtime_identity()
     if not any(name.startswith("en/") for name in identity["stanza_assets_sha256"]):
         pytest.skip("the English Stanza constituency asset is not provisioned")
@@ -121,15 +121,15 @@ def test_li_basis_replay_and_drift(tmp_path):
     assert project_owned_li(state, ids[:1])["basis_sha256"] != first["basis_sha256"]
     with sqlite3.connect(state / DB_NAME) as conn:
         assert conn.execute("SELECT count(*) FROM li_basis").fetchone()[0] == 2
-        rows = conn.execute("SELECT occurrence_id,shape_sha256,tree_json FROM li_shape "
+        entries = conn.execute("SELECT occurrence_id,shape_sha256,tree_json FROM li_shape "
                             "WHERE basis_sha256=?", (first["basis_sha256"],)).fetchall()
-        assert len({row[0] for row in rows}) == 3
+        assert len({entry[0] for entry in entries}) == 3
         # Equal text may share Shape; each native occurrence still keeps its join.
-        assert rows[0][1] == rows[1][1]
-        assert len({row[0] for row in conn.execute("SELECT occurrence_id FROM li_idiom "
+        assert entries[0][1] == entries[1][1]
+        assert len({entry[0] for entry in conn.execute("SELECT occurrence_id FROM li_idiom "
                                                  "WHERE basis_sha256=?", (first["basis_sha256"],))}) == 3
         conn.execute("UPDATE li_idiom SET membership_json='[999]' WHERE basis_sha256=? "
-                     "AND occurrence_id=?", (first["basis_sha256"], rows[0][0]))
+                     "AND occurrence_id=?", (first["basis_sha256"], entries[0][0]))
     with pytest.raises(ValueError, match="stored Idiom disagrees"):
         project_owned_li(state, ids)
 
@@ -221,8 +221,8 @@ def test_li_shape_checkpoint_survives_process_death_and_replays_one_basis(tmp_pa
         assert conn.execute("SELECT count(*) FROM li_parse").fetchone()[0] == 2
         assert conn.execute("SELECT count(*) FROM li_basis").fetchone()[0] == 1
         for table in ("li_shape", "li_idiom"):
-            rows = conn.execute(
+            entries = conn.execute(
                 f"SELECT occurrence_id FROM {table} WHERE basis_sha256=?",
                 (landed["basis_sha256"],),
             ).fetchall()
-            assert len({row[0] for row in rows}) == 2
+            assert len({entry[0] for entry in entries}) == 2

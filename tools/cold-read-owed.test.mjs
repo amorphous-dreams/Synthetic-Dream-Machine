@@ -1,7 +1,7 @@
 /**
  * cold-read-owed — RED FIRST (written, never run by its author). Each case stands a fixture git repo in a temp dir whose
  * `develop` commit carries the judge, a list and the house's own matcher module; the judge then reads a lane out of that
- * repo's objects. CONTROL rows stand beside each RED so a judge that owes everything or nothing reads red here.
+ * repo's objects. CONTROL entries stand beside each RED so a judge that owes everything or nothing reads red here.
  */
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -115,7 +115,7 @@ test("RED: a list that cannot be read honestly answers unread, which owes, even 
     ["no JSON at all", "{nope", /parses as no JSON/],
     ["a wrong shape", JSON.stringify({ paths: "x", tokens: [] }), /matcher would not run: .*paths/],
     ["an empty list (the sentinel goes unanswered)", JSON.stringify({ paths: [], tokens: [] }), /lacks the sentinel/],
-    ["a list that dropped its own row", JSON.stringify({ paths: [".github/**"], tokens: ["custody"] }), /lacks the sentinel/],
+    ["a list that dropped its own entry", JSON.stringify({ paths: [".github/**"], tokens: ["custody"] }), /lacks the sentinel/],
     ["no list", null, /holds no tools\/security-class-paths\.json/],
   ];
   for (const [name, list, why] of cases) {

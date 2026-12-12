@@ -1,8 +1,8 @@
 /**
  * THE OUTCOME CENSUS (K20): no outcome the daemon document keeps pairs a requester with a key it must not rest beside.
  *
- * A face row (`STORE_DOOR_FACE_VERBS`) answers on the session's socket alone, so ANY outcome under one of those verbs
- * reads as a linkage: it says the row's answer rested in a document the face fleet syncs. Every other outcome reads as a
+ * A face entry (`STORE_DOOR_FACE_VERBS`) answers on the session's socket alone, so ANY outcome under one of those verbs
+ * reads as a linkage: it says the entry's answer rested in a document the face fleet syncs. Every other outcome reads as a
  * linkage when its bytes carry one of the keys the caller names (a face's per-Nexus leaf, its bond, a vouch's signer)
  * beside a requester: a top-level `requested-by` or session `face`, or anywhere in its body (a nested result, an error's
  * words) one of the identities the caller names (the face's atom, its proof subject). A key matches bare or `0x`, in
@@ -12,6 +12,7 @@
  * string unwrapped), tombstones included, and it counts what it read (`outcomes`), so a zero it reports stands beside
  * the records it read. A walk proves it on a planted positive, planted in the shape the document keeps, before it
  * trusts a clean result (the silent-zero law). It reads the current records alone: history it never reads.
+ * Sketch: lar:///ha.ka.ba/lares/api/pono/session-contract · awaits security-wave
  */
 import { OUTCOME_URI_PREFIX } from "./verb-tiddler.js";
 import { plainEntries, type StoredTiddlers } from "./stored-value.js";

@@ -41,7 +41,7 @@ import { afterEach, describe, expect, test } from "vitest";
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { Repo, type DocHandle, type StorageAdapterInterface } from "@automerge/automerge-repo";
+import { Repo, type StorageAdapterInterface } from "@automerge/automerge-repo";
 import { NodeFSStorageAdapter } from "@automerge/automerge-repo-storage-nodefs";
 import { assembleVessel } from "@lararium/mesh/open-vessel-core";
 import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
@@ -49,7 +49,7 @@ import { isCondemned } from "@lararium/mesh/doc-load-probe-contract";
 import { mintHeldRestKey } from "@lararium/mesh/held-rest-key";
 import { personaScopedBagIds } from "@lararium/mesh/persona-scope";
 import { sealedAddressOf, SEALED_CHUNK_MARK, SEALED_HEADER_LEN } from "@lararium/mesh/sealed-chunk-door";
-import { SealedDocumentStore, type SealedBagRow } from "@lararium/mesh/sealed-doc-store";
+import { SealedDocumentStore, type SealedBagRecord } from "@lararium/mesh/sealed-doc-store";
 import { waitHandle } from "@lararium/mesh/wait-handle-door";
 import { DAEMON_BAG_ID } from "@lararium/mesh/lar-uris";
 import { makeChildProcessDocLoadProbe, probeDocLoad, quarantineDoc, quarantineHoldOf, readQuarantineManifests, recoverCleanTail, releaseQuarantinedDoc, resolveChildPath } from "../src/doc-load-probe.js";
@@ -85,12 +85,12 @@ let vesselKeyNow: Key | null = null;
 
 /** The sealed store's ports for one form, mapping `sealedId` (or every document while it stays unknown) to the bag. */
 function sealedStore(storageDir: string, form: Form, key: Key, sealedId: () => string | null, hydrates = false): SealedDocumentStore {
-  const row: SealedBagRow = form === "held" ? { bagId: PLANES.intents, face: null, held: key } : { bagId: PLANES.intents, face: FACE };
+  const rec: SealedBagRecord = form === "held" ? { bagId: PLANES.intents, face: null, held: key } : { bagId: PLANES.intents, face: FACE };
   const faced = form !== "held";
   const inner: StorageAdapterInterface = new NodeFSStorageAdapter(join(storageDir, "replica"));
   return new SealedDocumentStore({
     inner,
-    bagOf: (documentId) => (sealedId() === null || sealedId() === documentId ? row : null),
+    bagOf: (documentId) => (sealedId() === null || sealedId() === documentId ? rec : null),
     sessionFace: () => (faced && faceUp ? wornFace : null),
     sessionOf: () => (faced && faceUp ? { id: "probe-session", subject: wornFace } : null),
     ...(form === "lifted" ? { vesselKey: () => vesselKeyNow } : {}),
@@ -156,15 +156,6 @@ async function storeWithSealedDoc(storageDir: string, form: Form): Promise<Seale
   return { daemonUrl: daemon.url, sealedUrl: handle.url, sealedId, key, files };
 }
 
-/** Wait until `ready()` holds, or fail naming what never came. */
-async function until(ready: () => boolean, what: string, ms = 15_000): Promise<void> {
-  const end = Date.now() + ms;
-  while (!ready()) {
-    if (Date.now() > end) throw new Error(`never: ${what}`);
-    await new Promise((r) => setTimeout(r, 25));
-  }
-}
-
 /**
  * Boot the keel with the sealed document as the worn face's intents plane, through the real probe, the fall-aware doors and
  * the real `waitHandle`. `meanwhile` runs after the keel returns and before the store closes (a session standing late).
@@ -180,7 +171,7 @@ async function boot(storageDir: string, form: Form, s: SealedFixture, opts: { hy
   const assembly = await assembleVessel({
     repo,
     catalogHandle: repo.create<LarDoc>(emptyLarDoc()),
-    waitHandle: <T>(url: string, bagId: string, fallback: () => DocHandle<T>) => waitHandle<T>(repo, url, bagId, fallback, WINDOW_MS),
+    waitHandle: <T>(url: string, bagId: string) => waitHandle<T>(repo, url, bagId),
     systemCanon: async () => ({}),
     loadGenesis: async () => ({
       islandHandle: repo.create<LarDoc>(emptyLarDoc()), coreHash: "probe-core",
@@ -379,20 +370,17 @@ d("the probe reads a sealed document as sealed; the keyed load at mount decides 
     expect((await probeDocLoad(storageDir, s.sealedId)).status).toBe("sealed");
   }, 120_000);
 
-  test("S10 — a sealed document merged late into a stand-in never lands clear under the stand-in's id", async () => {
+  test("S10 — a late sealed load retains its own identity and rests no clear byte", async () => {
     const storageDir = (dir = mkdtempSync(join(tmpdir(), "lar-probe-sealed-")));
     const s = await storeWithSealedDoc(storageDir, "pointer");
     faceUp = false;
     const store = sealedStore(storageDir, "pointer", s.key, () => s.sealedId, true);
     const repo = new Repo({ storage: store, network: [] });
-    const fresh = await waitHandle<LarDoc>(repo, s.sealedUrl, "lar:///ha.ka.ba/bags/probe-reads-sealed", () => repo.create<LarDoc>(emptyLarDoc()), WINDOW_MS);
-    expect(fresh.documentId).not.toBe(s.sealedId);
-    faceUp = true;
-    store.mapMoved();
-    // The late merge reaches the fallback's save, and the store holds it in memory, never clear under the fallback's id.
-    await until(() => store.waiting(fresh.documentId) > 0, "the late merge's save, held");
-    await repo.flush();
-    await repo.shutdown();
+    const waiting = waitHandle<LarDoc>(repo, s.sealedUrl, "lar:///ha.ka.ba/bags/probe-reads-sealed");
+    faceUp = true; store.mapMoved();
+    const fresh = await waiting;
+    expect(fresh.documentId).toBe(s.sealedId);
+    await repo.flush(); await repo.shutdown();
     expect(clearHits(storageDir)).toEqual([]);
   }, 120_000);
 

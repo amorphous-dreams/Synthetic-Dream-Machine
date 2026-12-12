@@ -72,7 +72,7 @@ export async function browserSeatGrant(opts: { readonly idbName: string; readonl
   // ends on the door's grant, on its refusal, or on the caller's abandon (`signal`), each by name; a door still syncing
   // its planes keeps the request waiting.
   return new Promise<FleetSeatGrant>((resolve, reject) => {
-    const abandon = (): void => { stop(); reject(new CarriedSeatRefused("seat-grant-abandoned", "the seat request was abandoned before this face's intent door wrote its grant; ask again.")); };
+    const abandon = (): void => { stop(); reject(new CarriedSeatRefused("seat-grant-abandoned", "the seat request ended before this face's intent door wrote its grant; ask again.")); };
     const stop = (): void => { opts.signal?.removeEventListener("abort", abandon); intents.off("change", settle); persona.off("change", settle); };
     const settle = (): void => {
       const answer = seatGrantAnswering(intents.doc(), persona.doc(), request);

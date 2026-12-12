@@ -2,7 +2,7 @@
  * after-roll-chain — THE ONE AFTER-WRITE REFOLD, as a module a vector can run.
  *
  * `openNodeVessel` hands this module its holders as stages; the module owns the ORDER of a pass and the QUEUE
- * of passes. Every `store-door-verbs` row that lands a board or a practice joint (a host roll, a contract, a
+ * of passes. Every `store-door-verbs` entry that lands a board or a practice joint (a host roll, a contract, a
  * posture flip, a taken admit bundle) and every socket reconnect fires `roll(holder)`, and awaits its answer.
  *
  * H2 — AWAITED, SERIALIZED, TRUTHFUL. `roll` returns the `Promise<boolean>` of a pass that began AFTER the roll

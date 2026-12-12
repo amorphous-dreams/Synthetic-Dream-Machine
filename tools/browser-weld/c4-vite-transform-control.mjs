@@ -4,7 +4,7 @@
  * The isolated control proves that the trace transform can preserve a small
  * Worker. This witness carries the unchanged and transformed source through
  * Vite's actual web graph. It names only what the browser reports: Worker
- * spawn, trace markers, browser errors, and the bounded terminal surface.
+ * spawn, trace markers, browser errors, and the terminal surface the page paints.
  *
  * No readiness branch, manifest order, or Worker behavior changes here. The
  * route belongs to this browser island and disappears with its context.
@@ -22,7 +22,6 @@ process.env.LEAF_BOOT_TRACE = "1";
 const { instrumentBootSource } = await import("./leaf-continuity.mjs");
 
 const WEB = process.env.WELD_WEB_URL ?? "http://localhost:5173";
-const CONTROL_TIMEOUT_MS = Number(process.env.C4_VITE_CONTROL_MS ?? 8_000);
 
 function isJavaScript(response) {
   return /javascript|ecmascript/.test(response.headers()["content-type"] ?? "");
@@ -185,16 +184,18 @@ async function runCase(browser, mode) {
   } catch (error) {
     receipts.push(`navigation-error: ${error instanceof Error ? error.message : String(error)}`);
   }
-  let terminal = "timeout";
+  // The page's own status ends the wait: live, or a named boot failure. A page that closes or crashes reads `ended`;
+  // one alive and silent leaves the wait pending until the runner cancels.
+  let terminal = "ended";
   try {
     await page.waitForFunction(() => {
       const status = document.getElementById("status")?.textContent ?? "";
       return status.includes("live — sovereign local island") || status.includes("boot failed:");
-    }, null, { timeout: CONTROL_TIMEOUT_MS });
+    }, null, { timeout: 0 });
     const status = await page.locator("#status").textContent();
     terminal = status?.includes("live — sovereign local island") ? "live" : "failed";
-  } catch {
-    terminal = "timeout";
+  } catch (error) {
+    receipts.push(`page-ended: ${error instanceof Error ? error.message : String(error)}`);
   }
   const surface = await page.evaluate(() => ({
     status: document.getElementById("status")?.textContent ?? "",
@@ -238,7 +239,7 @@ async function runCase(browser, mode) {
       hostVisibleReady,
       workerError: outcome("worker-error"),
       messageerror: outcome("messageerror"),
-      timeout: terminal === "timeout",
+      ended: terminal === "ended",
       hostChain: {
         workerEaResolved: hostOutcome("workerEa-resolved"),
         workerEaRejected: hostOutcome("workerEa-rejected"),

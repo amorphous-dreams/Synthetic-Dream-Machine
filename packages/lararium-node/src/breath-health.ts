@@ -26,12 +26,14 @@ export interface BreathHealthPorts {
   readonly ready: () => Promise<boolean>;
   readonly dir: string | null;
   readonly say: (line: string) => void;
+  /** A process's own CPU work as the host shows it (`procCpuUsec` where omitted). */
+  readonly cpuOf?: (pid: number) => number | null;
 }
 
 /** One check: 0 healthy, 1 unhealthy. */
 export async function breathHealth(p: BreathHealthPorts): Promise<number> {
   if (await p.ready().catch(() => false)) return 0;
-  const now = readIslandBreath(p.dir);
+  const now = readIslandBreath(p.dir, p.cpuOf);
   if (now === null || now.length === 0 || p.dir === null) { p.say("breath-health: /api/health answers not ready and no island breathed"); return 1; }
   let before: IslandBreathRecord[] | null = null;
   try { before = JSON.parse(readFileSync(join(p.dir, HEALTH_LAST), "utf8")) as IslandBreathRecord[]; } catch { before = null; }

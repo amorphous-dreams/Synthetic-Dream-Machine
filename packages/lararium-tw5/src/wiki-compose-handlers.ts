@@ -34,7 +34,7 @@ async function recipeToEdit(
   const effective = await effectiveRecipeOf(slug, opts);
   if (!effective) {
     throw new Error(SYSTEM_BAGS.has(wikiBagUri(slug))
-      ? `recipe not found for "${slug}" — the oracle plane carries no default recipe for this system wiki`
+      ? `recipe not found for "${slug}" — the floor plane carries no default recipe for this system wiki`
       : missing);
   }
   const recipeTitle = recipeUri("catalog", slug);

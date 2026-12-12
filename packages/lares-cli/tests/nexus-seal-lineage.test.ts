@@ -57,7 +57,7 @@ async function incepted(keys: readonly string[], threshold: number, next?: { dig
 
 
 // The room each test and hook takes, stated where the file loads: a founding derives a key and every seat seals a
-// row, so a case here runs for seconds. A timeout stated inside a hook reaches no case the runner already collected.
+// entry, so a case here runs for seconds. A timeout stated inside a hook reaches no case the runner already collected.
 vi.setConfig({ testTimeout: 60_000, hookTimeout: 60_000 });
 
 const KAHU = ["Kahu Alpha", "Kahu Beta", "Kahu Gamma"];
@@ -83,7 +83,7 @@ describe("lares nexus seal — the pre-rotated chain ceremony (CLI, real vault +
     rmSync(root, { recursive: true, force: true });
   });
   // The seat reads the persona roster under the vessel key, so each test stands on a founded custody.
-  // A founding derives a key from its route and every seat seals a row, so a test here takes seconds under a
+  // A founding derives a key from its route and every seat seals an entry, so a test here takes seconds under a
   // loaded suite: the room below belongs to that work, and no assertion reads a clock.
   let custody: ScratchCustody;
   beforeEach(async () => { vi.setConfig({ testTimeout: 60_000, hookTimeout: 60_000 }); custody = await seatScratchCustody(); });
@@ -124,7 +124,7 @@ describe("lares nexus seal — the pre-rotated chain ceremony (CLI, real vault +
     expect(head.nextKeyDigests).toHaveLength(3);          // rotation armed by the rite itself: one cold digest per chair
     expect(head.nextThreshold).toBe(2);
     expect(doc?.sealEpochCid).toBe(head.epochCid);      // the antigen roots on the head
-    // A SEAT HOLDS ITS OWN KEY: the chairs seat keys this vessel holds as seat rows, and no persona root.
+    // A SEAT HOLDS ITS OWN KEY: the chairs seat keys this vessel holds as seat entries, and no persona root.
     const seated = doc!.kahu.map((k) => k.verifyingKey!.toLowerCase());
     expect(head.keySetHash).toBe(sealKeySetHash(seated, 2));
     for (const key of seated) expect(roots).not.toContain(key);
@@ -240,13 +240,13 @@ describe("lares nexus seal — the pre-rotated chain ceremony (CLI, real vault +
     const seated = doc.kahu.map((k) => k.verifyingKey!);
     const stranger = await incepted(seated, 2, { digests: ["f".repeat(64), "e".repeat(64), "d".repeat(64)], threshold: 2 });
     writeNexusDoc(larSealHome(), { ...doc, sealEpochCid: stranger.epochCid, sealLineage: [stranger] });
-    const rows = listSeatKeys().length;
+    const entries = listSeatKeys().length;
 
     expect(await code(rite.rotate({ face: "0" }))).not.toBe(0);                // fail-closed: no card answers the head
     const after = readNexusDoc(larSealHome());
     expect(after?.sealLineage?.length).toBe(1);            // nothing written — still at genesis
     expect(sealLineageHead(after)!.predecessors).toEqual([]);
-    expect(listSeatKeys()).toHaveLength(rows);             // and no key minted
+    expect(listSeatKeys()).toHaveLength(entries);             // and no key minted
   });
 
   test("the `commit` sub-verb names nothing: a head commits per seat, and no digest gets typed by hand", async () => {

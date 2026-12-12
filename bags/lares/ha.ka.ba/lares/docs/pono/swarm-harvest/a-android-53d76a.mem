@@ -7,7 +7,7 @@
 cacheable = false
 namespace = "&#x2299;"
 role      = "swarm-harvest — the three largest messages this research spirit wrote, held VERBATIM. Its own opening heading: A. ANDROID. Fenced so its sigil-shaped text reads as content, never as grammar."
-tags      = ["api/pono/meme", "docs/pono/swarm-harvest"]
+tags      = ["lar:///ha.ka.ba/lares/api/pono/meme", "lar:///ha.ka.ba/lares/docs/pono/swarm-harvest"]
 title     = "lar:///ha.ka.ba/lares/docs/pono/swarm-harvest/a-android-53d76a"
 type      = "text/memetic-wikitext+tiddlywiki"
 uri-path  = "ha.ka.ba/lares/docs/pono/swarm-harvest/a-android-53d76a"
@@ -454,6 +454,6 @@ Two further asymmetries worth stating separately. **On Android the owner's power
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;aD21ZBGXqyzZgFXwCkc4FgrF9B-ZWKKylr0G9PCukn0`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;YVbeBcqi8WSjzFJF5wBjz40sx9OCoV61fUWDzlF5BXM`>>
 
 <<^ code=`&#x0004;` to=`?`>>

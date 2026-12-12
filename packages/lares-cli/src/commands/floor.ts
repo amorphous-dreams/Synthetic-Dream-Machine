@@ -1,5 +1,5 @@
 /**
- * `lares vessel floor status|accept [<release-cid>]|seed [genesis=<dir>]|adopt [apply=true|commit=true|revert=true] [genesis=<dir>] [nexus=<aid>] [porch=<origin>]` — the vessel's pin on its Nexus's floor.
+ * `lares vessel floor status [title=<title> file=<carrier>|cid=<envelope-cid> recipe=<slug>]|accept [<release-cid>]|seed [genesis=<dir>]|adopt [apply=true|confirm=true|revert=true] [genesis=<dir>] [nexus=<aid>] [porch=<origin>]` — the vessel's pin on its Nexus's floor.
  * It rides the VESSEL door (the pin belongs to the vessel), never a top-level verb (the help's one-screen law).
  *
  * The VESSEL pins the floor (w26-floor-lane#/the-vessel-pin): one pin per (vessel, Nexus), in the vessel's control home.
@@ -11,7 +11,7 @@
  * live wiki raises the reboot-pending alert and the accepted floor mounts at the next boot. A seat session reads the status
  * and never accepts (`floor-needs-hand`).
  *
- * Both rows ride the store door (`floor-status`, `floor-accept`), so a standing vessel's own Repo answers.
+ * Both entries ride the store door (`floor-status`, `floor-accept`), so a standing vessel's own Repo answers.
  *
  * `seed [genesis=<dir>]` reads the seed a genesis dir offers (its CID and digests) beside the founding record's digests where
  * a house answers (`floor-status`), ratchet by ratchet; it moves nothing (`../seed-offered.ts`). The dir: `genesis=`, else the
@@ -27,17 +27,21 @@
  *
  * `adopt` (3d, follow-lei S2) reads the seed the genesis dir offers (its CID, the receipt, and its floor manifest, the genesis
  * witness) and asks the vessel to adopt that seed's plugins over the pin's base as a LOCAL FLOOR: bare it previews and moves nothing
- * (`floor-adopt`, open to a seat); `apply=true` lands it, and `commit=true` / `revert=true` settle a staged one, each the hand's act
+ * (`floor-adopt`, open to a seat); `apply=true` lands it, and `confirm=true` / `revert=true` settle a staged one, each the hand's act
  * (`floor-adopt-apply`, `floor-needs-hand`). The engine never adopts here, and the founding record never moves. A standing node
  * vessel follows the seed its image offers by itself at that image's boot (`@lararium/node` `seed-follow`), once per seed; this door
  * stays the hand's for any other moment, and whatever it moves stands past that seed's follow.
  *
+ * `status title=<title> file=<carrier>` (or `cid=<envelope-cid>` in place of `file=`) asks THE SETTLE DOOR (`floor-settle`): it
+ * holds until the house's canon source has followed a checkout write, the floor tiddler of `recipe=` (the daemon's where unnamed)
+ * naming a floor whose record index carries the record at that envelope CID, and answers that floor. `file=` hashes the carrier
+ * through the cut's own road (`carrierRecordCid`). The entry's change event ends the hold, or this caller's leaving; no clock does.
+ *
  * Meme: lar:///ha.ka.ba/lares/docs/pono/w26-floor-lane#/the-vessel-pin
  */
 import { ratchetWords, ratchetsDiffer, type GenesisDigests, type RatchetDifference } from "@lararium/mesh/genesis-compare";
-import { type FloorAcceptOutcome, type FloorStatus, type FloorAdoptOutcome, type FloorLocalAct, type FloorPin } from "@lararium/mesh/floor-pin";
-import { type FloorDrift } from "@lararium/mesh/floor-drift";
-import { FloorRefused, FLOOR_GRAINS, floorCardFor, floorRowLine, readFloorDrifts, rowInGrain, type FloorCard, type FloorDriftRow, type FloorGrain, type FloorLagInput } from "@lararium/node";
+import { type FloorAcceptOutcome, type FloorStatus, type FloorAdoptOutcome, type FloorLocalAct, type FloorPin, type FloorMountMove, type FloorSettle } from "@lararium/mesh/floor-pin";
+import { FloorRefused, FLOOR_GRAINS, floorCardFor, floorEntryLine, readFloorDrifts, entryInGrain, type FloorCard, type FloorDriftEntry, type FloorGrain, type FloorLagInput } from "@lararium/node";
 import { emit, exitFor } from "../render.js";
 import { storeVerb, storeFailure } from "../store-door.js";
 import { runVerb } from "../verb-call.js";
@@ -47,14 +51,15 @@ import { readHouseLag } from "./lay.js";
 import type { ParsedArgs } from "../parse-args.js";
 import { HouseRootUnnamed, resolveGenesis, seedFloorOf } from "@lararium/node";
 import { repoRoot } from "@lararium/mesh/node";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
+import { carrierRecordCid } from "@lararium/node";
 import { larBootstrapPath, larGenesisDir } from "../env.js";
 import { udsAlive } from "../local-connector.js";
 import { floorSeedRead, foundingRecordFromStatus, type FloorSeedRead } from "../seed-offered.js";
 
 const short = (cid: string | null | undefined): string => (cid ? `${cid.slice(0, 16)}…` : "(genesis floor)");
 
-/** What the floor-status row answers: the Nexus part where a charter stands, and both truths always. */
+/** What the floor-status entry answers: the Nexus part where a charter stands, and both truths always. */
 export type FloorStatusOutput = Partial<FloorStatus> & {
   readonly genesis?: {
     readonly record: GenesisDigests;
@@ -64,13 +69,8 @@ export type FloorStatusOutput = Partial<FloorStatus> & {
     readonly unread?: string;
   };
   readonly nexusRefused?: { readonly refusal: string; readonly message: string };
-  /** How far the floor this vessel serves trails live public canon, by carrier; null (or absent, on a vessel older than the
-   *  reading) where it does not read. */
-  readonly floorDrift?: FloorDrift | null;
-  /** Why `floorDrift` reads null, by name, where the vessel names it. */
-  readonly floorDriftWhy?: string;
-  /** The five drifts, each by its own word (`@lararium/node` floor-card); absent on a vessel older than the reading. */
-  readonly drifts?: readonly FloorDriftRow[];
+  /** The four drifts, each by its own word (`@lararium/node` floor-card). */
+  readonly drifts?: readonly FloorDriftEntry[];
   /** The one card the read refreshed in the daemon wiki's working layer. */
   readonly card?: FloorCardReceipt;
 };
@@ -81,43 +81,15 @@ export interface FloorCardReceipt { readonly title: string; readonly decision: s
 /** The seed side speaks its floor by this name, so "the floor" names the canon floor alone. */
 const seedWords = (rs: readonly RatchetDifference[]): string => rs.map((r) => `${r.ratchet === "floor" ? "the seed's floor" : r.ratchet} ${r.reading}`).join(" · ");
 
-/** How many carrier names a drift line spells before it counts the rest. */
-const DRIFT_NAMES = 8;
-const named = (titles: readonly string[]): string =>
-  `${titles.slice(0, DRIFT_NAMES).join(", ")}${titles.length > DRIFT_NAMES ? `, … ${titles.length - DRIFT_NAMES} more` : ""}`;
-
-/** The drift's per-slug tally: `lararium 2 missing, 1 older · … · unread sdm`. */
-export function floorDriftTally(d: FloorDrift): string {
-  return [...d.slugs.map((s) => `${s.slug} ${s.missing.length} missing, ${s.older.length} older`), ...(d.unread.length > 0 ? [`unread ${d.unread.join(", ")}`] : [])].join(" · ");
-}
-
-/** The carrier names a drift reading spells, missing first, each line indented by `indent`. */
-export function floorDriftNames(d: FloorDrift, indent: string): string[] {
-  const missing = d.slugs.flatMap((s) => s.missing);
-  const older = d.slugs.flatMap((s) => s.older);
-  return [
-    ...(missing.length > 0 ? [`${indent}missing: ${named(missing)}`] : []),
-    ...(older.length > 0 ? [`${indent}older:   ${named(older)}`] : []),
-  ];
-}
-
-/** The floor drift's lines on the status: the count by carrier and the names, or why it reads unread. */
-function floorDriftLines(d: FloorDrift | null | undefined, why: string | undefined): string[] {
-  if (d === undefined) return ["  floor drift:     unread (the standing vessel answers no drift reading: its build carries none, and a refresh brings it)"];
-  if (d === null) return [`  floor drift:     unread (${why ?? "no reason named"})`];
-  return [`  floor drift:     ${d.count} carrier(s) behind live canon · ${floorDriftTally(d)}`, ...floorDriftNames(d, "    ")];
-}
-
-/** One line per drift, by its own word; the canon row spells its carriers beneath. */
-function driftRowLines(s: FloorStatusOutput, grain: FloorGrain): string[] {
-  return (s.drifts ?? []).filter((r) => rowInGrain(r, grain)).flatMap((r) =>
-    [floorRowLine(r), ...(r.word === "canon floor drift" && s.floorDrift ? [`    ${floorDriftTally(s.floorDrift)}`, ...floorDriftNames(s.floorDrift, "    ")] : [])]);
+/** One line per drift, by its own word. */
+function driftEntryLines(s: FloorStatusOutput, grain: FloorGrain): string[] {
+  return (s.drifts ?? []).filter((r) => entryInGrain(r, grain)).map(floorEntryLine);
 }
 
 /** The human lines of `floor status`: both truths, then the Nexus part or its refusal by name. */
 export function floorStatusLines(s: FloorStatusOutput, grain: FloorGrain = "all"): string[] {
   const lines: string[] = [s.nexus !== undefined ? `floor status · nexus ${s.nexus}` : "floor status"];
-  if (grain !== "all" && s.drifts) return [...lines, ...driftRowLines(s, grain)];
+  if (grain !== "all") return [...lines, ...driftEntryLines(s, grain)];
   const g = s.genesis;
   if (g?.unread !== undefined) lines.push(`  founding record: unread here (${g.unread})`);
   else if (g) {
@@ -128,7 +100,7 @@ export function floorStatusLines(s: FloorStatusOutput, grain: FloorGrain = "all"
       : ratchetsDiffer(g.seed.ratchets) && g.seed.onPin === true && g.seed.ratchets.every((r) => r.ratchet !== "engine" || r.reading === "same")
         ? `  seed (offered):  ${g.seed.cid} — the pin already carries this seed; serving stands on the founding record because mounts read the floor beside it`
       : ratchetsDiffer(g.seed.ratchets)
-        ? `  seed (offered):  ${g.seed.cid} — a newer seed waits: ${seedWords(g.seed.ratchets)}; the founding record keeps serving, and lay moves canon, never the founding record`
+        ? `  seed (offered):  ${g.seed.cid} — a newer seed waits: ${seedWords(g.seed.ratchets)}; the founding record keeps serving`
         : `  seed (offered):  ${g.seed.cid} — same on every ratchet`);
     lines.push(g.floorPin !== null
       ? `  floor pin:       ${g.floorPin.manifestCid} — ${ratchetWords(g.floorPin.ratchets)}`
@@ -136,7 +108,7 @@ export function floorStatusLines(s: FloorStatusOutput, grain: FloorGrain = "all"
         ? "  floor pin:       none (no Nexus charter; the founding record's genesis floor serves)"
         : `  floor pin:       ${s.pinned?.manifest ?? "?"} — its manifest does not read from this vessel's CAS`);
   }
-  lines.push(...(s.drifts ? driftRowLines(s, "all") : floorDriftLines(s.floorDrift, s.floorDriftWhy)));
+  lines.push(...driftEntryLines(s, "all"));
   if (s.card) lines.push(`  card:            ${s.card.title} (${s.card.decision}${s.card.why ? `: ${s.card.why}` : ""})`);
   if (s.nexusRefused) {
     lines.push(`  nexus:           refused ${s.nexusRefused.refusal} — ${s.nexusRefused.message}`);
@@ -246,62 +218,67 @@ export const LIVE_FLOOR_DOORS: FloorDoors = {
 };
 
 /**
- * THE ONE READING: the five drifts into their five rows, and the one card they refresh. The vessel answers canon, seed and shadow;
+ * THE ONE READING: the four drifts into their four entries, and the one card they refresh. The vessel answers seed and shadow;
  * this door adds the lay's lag (the disk lives here). The card write never fails the read: a door that refuses leaves `unwritten`
- * with its reason, and the rows still print.
+ * with its reason, and the entries still print.
  */
 export async function readFloorStatus(common: Record<string, unknown>, doors: FloorDoors): Promise<FloorStatusOutput> {
   const output = await doors.status(common);
   if (typeof output["refused"] === "string") throw new FloorRefused(String(output["refusal"] ?? "floor-status-refused"), output["refused"]);
   const s = output as unknown as FloorStatusOutput;
   const lag = await doors.lag();
-  const rows = readFloorDrifts({
-    canon: { drift: s.floorDrift, ...(s.floorDriftWhy !== undefined ? { why: s.floorDriftWhy } : {}) },
+  const entries = readFloorDrifts({
     seed: s.genesis?.seed ?? null, ...(s.genesis?.unread !== undefined ? { seedWhy: `the founding record reads unread here (${s.genesis.unread})` } : {}),
     shadow: (output["floorShadow"] ?? null) as never, ...(typeof output["floorShadowWhy"] === "string" ? { shadowWhy: output["floorShadowWhy"] } : {}), lag: lag.lag, ...(lag.why !== undefined ? { lagWhy: lag.why } : {}),
   });
-  const card = floorCardFor(rows, { vessel: await doors.vessel(), ...(s.nexus !== undefined ? { nexus: s.nexus } : {}) });
+  const card = floorCardFor(entries, { vessel: await doors.vessel(), ...(s.nexus !== undefined ? { nexus: s.nexus } : {}) });
   const put = await doors.putCard(card).catch((e: unknown) => unwritten((e instanceof Error ? e.message : String(e)).replace(/[\r\n]+/g, " ").trim()));
-  return { ...s, drifts: rows, card: { title: card.title, decision: put.decision, state: card.fields["floor-state"] ?? "level", ...("why" in put && put.why ? { why: put.why } : {}) } };
+  return { ...s, drifts: entries, card: { title: card.title, decision: put.decision, state: card.fields["floor-state"] ?? "level", ...("why" in put && put.why ? { why: put.why } : {}) } };
 }
 
 /** The seed a genesis dir offers, as the adopt asks for it: the node's one reader, which the vessel's boot follows too (`seed-follow`). */
 export { seedFloorOf };
 
 /** The human lines of `floor adopt`: the preview or the landing, the local floor's base, receipt and prior, and the restart. */
-export function floorAdoptLines(r: FloorAdoptOutcome & { readonly alerted?: readonly string[] }): string[] {
+/** The island entries a moved floor rewrote: each island swaps itself on the floor document's change. */
+function swappedNote(swapped: readonly FloorMountMove[] | undefined): string {
+  if (!swapped?.length) return "";
+  return ` (island floor tiddlers moved: ${swapped.map((s) => s.slug).join(", ")}; each island swaps on the floor document's change)`;
+}
+
+export function floorAdoptLines(r: FloorAdoptOutcome & { readonly swapped?: readonly FloorMountMove[] }): string[] {
   if (!r.ok) return [`floor adopt → REFUSED ${r.refusal}: ${r.detail}`];
   if (!r.moved) return [`floor adopt → HELD: ${r.why}; nothing lands`];
   const l = r.pin.local!;
   return [
     r.applied ? `floor adopt → STAGED local floor ${r.pin.manifest}` : `floor adopt (preview) → would stage local floor ${r.pin.manifest}`,
-    `  base:     ${l.base} (engine and canon snapshots stay the base's; the founding record never moves)`,
+    `  base:     ${l.base} (engine and canon record indexes stay the base's; the founding record never moves)`,
     `  moves:    ${r.moves.join(", ")} (grammar, lararium and plugins ride the seed's offering ${r.manifest.plugins})`,
     `  receipt:  seed ${l.receipt}`,
     `  prior:    ${l.prior?.manifest ?? "(none)"} kept; \`lares vessel floor adopt revert=true\` lands it back`,
     r.applied
-      ? `  next:     the next boot mounts it; once that boot reads par, \`lares vessel floor adopt commit=true\`${r.remount?.act === "alert" ? `; ${r.remount.why}` : ""}${r.alerted?.length ? ` (alerted: ${r.alerted.join(", ")})` : ""}`
+      ? `  next:     the next boot mounts it; once that boot reads par, \`lares vessel floor adopt confirm=true\`${r.remount?.act === "alert" ? `; ${r.remount.why}` : ""}${swappedNote(r.swapped)}`
       : "  apply:    `lares vessel floor adopt apply=true` (the hand's act)",
   ];
 }
 
-/** The human lines of `floor adopt commit=true | revert=true`. */
-export function floorSettleLines(act: "commit" | "revert", r: FloorLocalAct & { readonly prior?: FloorPin }): string[] {
+/** The human lines of `floor adopt confirm=true | revert=true`. */
+export function floorSettleLines(act: "confirm" | "revert", r: FloorLocalAct & { readonly prior?: FloorPin }): string[] {
   if (!r.ok) return [`floor adopt ${act}=true → REFUSED ${r.refusal}: ${r.detail}`];
-  if (!r.moved) return [`floor adopt ${act}=true → HELD: the local floor ${r.pin.manifest} already stands committed; nothing lands`];
-  return act === "commit"
-    ? [`floor adopt commit=true → COMMITTED local floor ${r.pin.manifest}`]
-    : [`floor adopt revert=true → PINNED ${r.pin.manifest} back (a forward row; the reverted floor ${r.prior?.manifest ?? "?"} stays in the CAS)`, "  next:     the next boot mounts it"];
+  if (!r.moved) return [`floor adopt ${act}=true → HELD: the local floor ${r.pin.manifest} already stands confirmed; nothing lands`];
+  return act === "confirm"
+    ? [`floor adopt confirm=true → CONFIRMED local floor ${r.pin.manifest}`]
+    : [`floor adopt revert=true → PINNED ${r.pin.manifest} back (a forward entry; the reverted floor ${r.prior?.manifest ?? "?"} stays in the CAS)`, "  next:     the next boot mounts it"];
 }
 
 async function cmdFloorAdopt(args: ParsedArgs, common: Record<string, unknown>): Promise<number> {
-  const flags = (["apply", "commit", "revert"] as const).filter((f) => args.flags[f] === true);
+  const flags = (["apply", "confirm", "revert"] as const).filter((f) => args.flags[f] === true);
   if (flags.length > 1) {
-    emit(args, { ok: false, error: { code: "usage", message: "floor adopt takes one of apply=true, commit=true or revert=true" }, human: () => console.error("lares vessel floor adopt: name one of apply=true, commit=true or revert=true") });
+    emit(args, { ok: false, error: { code: "usage", message: "floor adopt takes one of apply=true, confirm=true or revert=true" }, human: () => console.error("lares vessel floor adopt: name one of apply=true, confirm=true or revert=true") });
     return 2;
   }
-  const act = flags[0] as "apply" | "commit" | "revert" | undefined;
-  if (act === "commit" || act === "revert") {
+  const act = flags[0] as "apply" | "confirm" | "revert" | undefined;
+  if (act === "confirm" || act === "revert") {
     const { output } = await storeVerb("floor-adopt-apply", { ...common, act });
     if (typeof output["refused"] === "string") throw new FloorRefused(String(output["refusal"] ?? "floor-adopt-refused"), output["refused"]);
     const r = output as unknown as FloorLocalAct & { prior?: FloorPin };
@@ -312,16 +289,50 @@ async function cmdFloorAdopt(args: ParsedArgs, common: Record<string, unknown>):
   if ("why" in seed) throw new FloorRefused("floor-seed-unread", `${seed.why}; name the genesis dir with genesis=<dir>`);
   const { output } = await storeVerb(act === "apply" ? "floor-adopt-apply" : "floor-adopt", { ...common, ...seed, ...(act === "apply" ? { act: "apply" } : {}) });
   if (typeof output["refused"] === "string") throw new FloorRefused(String(output["refusal"] ?? "floor-adopt-refused"), output["refused"]);
-  const r = output as unknown as FloorAdoptOutcome & { alerted?: readonly string[] };
+  const r = output as unknown as FloorAdoptOutcome & { swapped?: readonly FloorMountMove[] };
   emit(args, { ok: r.ok, data: { ...r }, ...(r.ok ? {} : { error: { code: r.refusal, message: r.detail } }), human: () => { for (const line of floorAdoptLines(r)) console.log(line); } });
   return r.ok ? 0 : 1;
+}
+
+/** What the settle door asks, off `status`'s args: the title, the envelope CID (`cid=`, else hashed off `file=`), and the recipe. */
+export function floorSettleAsk(options: Readonly<Record<string, unknown>>, read: (path: string) => string = (path) => readFileSync(path, "utf8")):
+  { readonly title: string; readonly cid: string; readonly recipe?: string } | { readonly usage: string } {
+  const title = options["title"];
+  if (typeof title !== "string" || !title) return { usage: "the settle door names the record with title=<title>" };
+  const named = options["cid"], file = options["file"];
+  if ((typeof named === "string") === (typeof file === "string")) return { usage: "the settle door names the record's bytes with one of file=<carrier> or cid=<envelope-cid>" };
+  const cid = typeof named === "string" ? named : carrierRecordCid(read(file as string), title);
+  if (cid === null) return { usage: `${String(file)} declares no record titled ${title}` };
+  const recipe = options["recipe"];
+  return { title, cid, ...(typeof recipe === "string" && recipe ? { recipe } : {}) };
+}
+
+/** The human line of a settle answer: the floor that carries the record, or the hold's end without one. */
+export function floorSettledLine(title: string, r: FloorSettle): string {
+  return r.settled
+    ? `floor status → SETTLED: the floor ${r.floor} carries ${title}`
+    : `floor status → WITHDRAWN: the hold on ${title} ended before a floor carried it`;
+}
+
+async function cmdFloorSettleRead(args: ParsedArgs, common: Record<string, unknown>): Promise<number> {
+  const ask = floorSettleAsk(args.options);
+  if ("usage" in ask) {
+    emit(args, { ok: false, error: { code: "usage", message: ask.usage }, human: () => console.error(`lares vessel floor status: ${ask.usage}`) });
+    return 2;
+  }
+  const { output } = await storeVerb("floor-settle", { ...common, ...ask });
+  if (typeof output["refused"] === "string") throw new FloorRefused(String(output["refusal"] ?? "floor-settle-refused"), output["refused"]);
+  const r = output as unknown as FloorSettle;
+  emit(args, { ok: r.settled, data: { ...r, title: ask.title, cid: ask.cid }, ...(r.settled ? {} : { error: { code: "floor-settle-withdrawn", message: floorSettledLine(ask.title, r) } }),
+    human: () => console.log(floorSettledLine(ask.title, r)) });
+  return r.settled ? 0 : 1;
 }
 
 export async function cmdFloor(args: ParsedArgs, doors: FloorDoors = LIVE_FLOOR_DOORS): Promise<number> {
   const act = args.positional[0];
   if (act === "seed") return cmdFloorSeed(args);
   if (act !== "status" && act !== "accept" && act !== "adopt") {
-    emit(args, { ok: false, error: { code: "usage", message: "vessel floor takes status, accept, seed or adopt" }, human: () => console.error("lares vessel floor: name `status`, `accept [<release-cid>]`, `seed [genesis=<dir>]` or `adopt [apply=true|commit=true|revert=true]`") });
+    emit(args, { ok: false, error: { code: "usage", message: "vessel floor takes status, accept, seed or adopt" }, human: () => console.error("lares vessel floor: name `status`, `accept [<release-cid>]`, `seed [genesis=<dir>]` or `adopt [apply=true|confirm=true|revert=true]`") });
     return 2;
   }
   const common = {
@@ -330,6 +341,7 @@ export async function cmdFloor(args: ParsedArgs, doors: FloorDoors = LIVE_FLOOR_
   };
   try {
     if (act === "adopt") return await cmdFloorAdopt(args, common);
+    if (act === "status" && args.options["title"] !== undefined) return await cmdFloorSettleRead(args, common);
     if (act === "status") {
       const grain = (args.options["grain"] ?? "all") as FloorGrain;
       if (!(FLOOR_GRAINS as readonly string[]).includes(grain)) {
@@ -338,7 +350,7 @@ export async function cmdFloor(args: ParsedArgs, doors: FloorDoors = LIVE_FLOOR_
       }
       const s = await readFloorStatus(common, doors);
       emit(args, {
-        ok: true, data: { ...s, ...(s.drifts ? { drifts: s.drifts.filter((r) => rowInGrain(r, grain)) } : {}) },
+        ok: true, data: { ...s, ...(s.drifts ? { drifts: s.drifts.filter((r) => entryInGrain(r, grain)) } : {}) },
         human: () => { for (const line of floorStatusLines(s, grain)) console.log(line); },
       });
       return 0;
@@ -346,7 +358,7 @@ export async function cmdFloor(args: ParsedArgs, doors: FloorDoors = LIVE_FLOOR_
     const target = args.positional[1];
     const { output } = await storeVerb("floor-accept", { ...common, ...(target !== undefined ? { release: target } : {}) });
     if (typeof output["refused"] === "string") throw new FloorRefused(String(output["refusal"] ?? "floor-accept-refused"), output["refused"]);
-    const r = output as unknown as FloorAcceptOutcome & { alerted?: readonly string[] };
+    const r = output as unknown as FloorAcceptOutcome & { swapped?: readonly FloorMountMove[] };
     if (!r.ok) throw new FloorRefused(r.refusal, `${r.refusal}: ${r.detail}`);
     emit(args, {
       ok: true, data: { ...r },
@@ -356,8 +368,8 @@ export async function cmdFloor(args: ParsedArgs, doors: FloorDoors = LIVE_FLOOR_
         console.log(`  from:     ${short(r.prior.release)}`);
         console.log(`  walked:   ${r.path.map(short).join(" → ")}`);
         console.log(`  floor:    ${r.pin.manifest} (${r.staged.length} blob(s) staged in this vessel's CAS)`);
-        if (r.remount?.act === "alert") console.log(`  remount:  ${r.remount.why}${r.alerted?.length ? ` (alerted: ${r.alerted.join(", ")})` : ""}`);
-        else if (r.remount?.act === "swap-live") console.log("  remount:  the floor read-face swapped live");
+        if (r.remount?.act === "alert") console.log(`  remount:  ${r.remount.why}`);
+        else if (r.remount?.act === "swap-live") console.log(`  remount:  the floor swaps live${swappedNote(r.swapped)}`);
       },
     });
     return 0;

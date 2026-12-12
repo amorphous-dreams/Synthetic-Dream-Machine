@@ -31,7 +31,7 @@ async function standIsland(slug: string, behavior: IslandBehavior) {
   const tw5 = kernel.tw5()!;
   const ctx = {
     wikiUri, composite: new CompositeStore(), answers: memoryAnswerStore(), tw5, handles: new Map(), post,
-    repo: undefined, catalogUrl: null, oracleUrl: null, engine: { sha256: "", version: "" }, recipe: { wikiSlug: slug },
+    repo: undefined, catalogUrl: null, floorUrl: null, engine: { sha256: "", version: "" }, recipe: { wikiSlug: slug },
   } as unknown as IslandContext;
   await behavior.onEa(ctx);
   await turns();

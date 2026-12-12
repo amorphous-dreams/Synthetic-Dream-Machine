@@ -234,3 +234,26 @@ test("W2: the hello names this build's protocol", () => {
   port.hello({ idbName: "i" } as never);
   expect(sent[0]?.msg).toMatchObject({ t: "hello", protocol: VESSEL_PROTOCOL });
 });
+
+test("RED: the person's end of a seat wait crosses as the seat call's own end, and the vessel's abandon answers the call by name (lar:///waits.end-by-a-hand/seat-grant)", async () => {
+  const { worker, sent, say } = fakeWorker();
+  const port = standVesselPort(worker, {});
+  const abandon = new AbortController();
+  const seat = port.fleetRoot.seat("{\"personaGroup\":\"g\"}", abandon.signal);
+  const asked = sent.at(-1)!.msg as Extract<PageToVessel, { t: "fleet-root:seat" }>;
+  expect(asked).toMatchObject({ t: "fleet-root:seat", text: "{\"personaGroup\":\"g\"}" });
+  expect(sent, "nothing ends the wait before the person does").toHaveLength(1);
+  abandon.abort();
+  expect(sent.at(-1)?.msg).toEqual({ t: "fleet-root:seat-end", callId: asked.callId });
+  say({ t: "reply", callId: asked.callId, ok: false, error: { name: "CarriedSeatRefused", message: "seat-grant-abandoned", refusal: "seat-grant-abandoned" } });
+  const refused = await seat.catch((e: unknown) => e);
+  expect((refused as VesselRefused).refusal).toBe("seat-grant-abandoned");
+  // CONTROL: a seat the vessel granted crosses no end, and an end after the grant moves nothing.
+  const later = new AbortController();
+  const granted = port.fleetRoot.seat("{}", later.signal);
+  const second = sent.at(-1)!.msg as Extract<PageToVessel, { t: "fleet-root:seat" }>;
+  say({ t: "reply", callId: second.callId, ok: true, value: { kind: "seat-grant", text: "grant" } });
+  await expect(granted).resolves.toBe("grant");
+  later.abort();
+  expect(sent.at(-1)?.msg).toBe(second);
+});

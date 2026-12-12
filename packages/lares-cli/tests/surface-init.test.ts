@@ -1,7 +1,7 @@
 /**
  * surface-init — `lares surface init` makes the worn (or named) face's root a git working tree, once.
  *
- * Witnessed on a scratch house: `.git` stands inside `projections/faces/<pet name>/` at 0700; `.git/info/exclude` carries
+ * Witnessed on a scratch house: `.git` stands inside `faces/<pet name>/` at 0700; `.git/info/exclude` carries
  * the house's one ignore list (`HOUSE_IGNORED`, a personal layer's view state among it) and never the pointer carriers
  * (`.meta`, `.kapae`, `.mem`, `.tid`); the
  * author reads `<pet name> <slug>@face.invalid` from LOCAL config with signing off, and nothing reaches a global config;

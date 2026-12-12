@@ -28,7 +28,7 @@ export type { EffectiveRecipe, RecipePlane };
 /** The same walk over accessors (`recordOf`), for verb handlers. */
 export async function effectiveRecipeOf(
   slug: string,
-  planes: { readonly catalog?: CatalogAccessor | null | undefined; readonly oracle?: CatalogAccessor | null | undefined },
+  planes: { readonly catalog?: CatalogAccessor | null | undefined; readonly floor?: CatalogAccessor | null | undefined },
 ): Promise<EffectiveRecipe | null> {
   for (const plane of RECIPE_PLANES) {
     const accessor = planes[plane];

@@ -427,7 +427,7 @@ describe("★ THE CLAIM READS AS A STRUCTURED CAUSAL-ISLAND EDGE, never as prose
   // locator the surface half reads. The adapter FAMILY (handle-card#the-chain) supplies the surface
   // vocabulary; a NEW adapter arrives as a NEW MEMBER of the union, never as a new field on one shape.
 
-  test("★ every adapter-family row mints and verifies as its OWN union member ★", async () => {
+  test("★ every adapter-family entry mints and verifies as its OWN union member ★", async () => {
     const { inception } = await foundedHandle();
     const claims: readonly HandleClaim[] = [
       { surface: "dns-control",      domain:  "example.net",            returnLocator: "_lares.example.net TXT" },
@@ -495,7 +495,7 @@ describe("★ THE CLAIM READS AS A STRUCTURED CAUSAL-ISLAND EDGE, never as prose
     }
   });
 
-  test("the surface vocabulary names exactly the adapter family's rows", () => {
+  test("the surface vocabulary names exactly the adapter family's entries", () => {
     expect([...HANDLE_CLAIM_SURFACES].sort()).toEqual(
       ["atproto-account", "dns-control", "kowloon-actor", "loopback-address"],
     );

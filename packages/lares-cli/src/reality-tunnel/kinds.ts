@@ -200,7 +200,7 @@ export const copilotHook = (event: string, base: string, command: Json): Transfo
     hooks[event] = converge(list, mentionsScript(base), command);
   });
 
-// ── The house's hooks folder: a hook file names no script under it that no row declares ───────────────────────
+// ── The house's hooks folder: a hook file names no script under it that no entry declares ───────────────────────
 
 const isObject = (v: unknown): v is Json => v !== null && typeof v === "object" && !Array.isArray(v);
 const jsonHooks = (cur: string | null): Json | null => {
@@ -209,7 +209,7 @@ const jsonHooks = (cur: string | null): Json | null => {
   return isObject(hooks) ? hooks : null;
 };
 
-/** The scripts under the house's hooks folder that a value names and no row declares for its target, by file name. */
+/** The scripts under the house's hooks folder that a value names and no entry declares for its target, by file name. */
 export type Strays = (v: unknown) => string[];
 export const strays = (folder: string, declared: readonly string[]): Strays => {
   const re = new RegExp(`${folder.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}/([A-Za-z0-9._-]+)`, "g");
@@ -270,11 +270,11 @@ export const tomlHooksOwned = (stray: Strays) => {
     for (const [event, groups] of Object.entries(events)) {
       for (const g of (Array.isArray(groups) ? groups : []) as Array<{ hooks?: unknown[] }>) {
         if (stray(g).length > 0 && (g.hooks ?? []).some((h) => stray(h).length === 0)) {
-          return `a [[hooks.${event}]] block shares a house hook script no row declares with another command; the house rewrites none of it`;
+          return `a [[hooks.${event}]] block shares a house hook script no entry declares with another command; the house rewrites none of it`;
         }
       }
     }
-    return lifts(transform(cur)).length > 0 ? "names a house hook script no row declares in a shape the house rewrites none of" : null;
+    return lifts(transform(cur)).length > 0 ? "names a house hook script no entry declares in a shape the house rewrites none of" : null;
   };
   return { lifts, transform, foreign };
 };
@@ -292,7 +292,7 @@ export const namesSeed = (line: string): boolean =>
 const POINTER_MARK = "**Memory lives in the Lararium.**";
 
 /**
- * A file headed by `line`, with every other seed pointer lifted; an absent file takes `render`. A row that names a
+ * A file headed by `line`, with every other seed pointer lifted; an absent file takes `render`. An entry that names a
  * `pointer` heads the file with that line first, a blank line, then `line`; every pointer copy lower in the file lifts.
  */
 export const headLine = (line: string, render: string, pointer?: string): Transform => (cur) => {
@@ -331,7 +331,7 @@ export const keepsLine = (line: string) => (text: string | null): string =>
 
 /**
  * A file carrying no pointer line. A file left holding nothing past its frontmatter takes `render`,
- * or goes whole when none is given; an absent file takes `render` the same way. A row that names a
+ * or goes whole when none is given; an absent file takes `render` the same way. An entry that names a
  * `line` keeps it too: the one line a host that reads this file needs beside the seed it reads elsewhere.
  */
 export const seedless = (render?: string, line?: string): Transform => (cur) => {

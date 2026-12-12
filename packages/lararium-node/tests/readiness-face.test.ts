@@ -58,7 +58,7 @@ describe("Node readiness face", () => {
     expect(afterDispose.status).toBe(404);
   });
 
-  test("does not own Oracle, Pronaos, or arbitrary API paths", async () => {
+  test("does not own the flow, Pronaos, or arbitrary API paths", async () => {
     const server = createServer(); servers.push(server);
     const face = mountReadinessFace({ httpServer: server, state: createReadinessState(), standing: "lararium" });
     server.on("request", (req, res) => {

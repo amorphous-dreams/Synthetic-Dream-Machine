@@ -3,9 +3,9 @@
  *
  * A person keeps a copy of a mirrored carrier in a holding directory beside the mirror, changes a line there
  * and ingests that file. The gesture pins a base at the holding file; the projector's base at the mirror
- * file stands beside it, since a carrier holds one row per path. The mirror file stood unmoved since its
+ * file stands beside it, since a carrier holds one record per path. The mirror file stood unmoved since its
  * own base and only the records moved, so the projector writes the records' render there and hands
- * nothing to capture. The holding file keeps its bytes and its own row, so its next scan reads `unchanged`.
+ * nothing to capture. The holding file keeps its bytes and its own record, so its next scan reads `unchanged`.
  *
  * The gesture and the projector each hold their own tree instance over one directory, as a CLI process
  * and an island do.
@@ -47,7 +47,7 @@ describe.skipIf(coreBlobSkip)("an ingest from a holding directory beside the mir
     for (const uri of rig.uris) expect(projectorTree.baseAt(syncedTreeKey(RIG_BAG, uri), rig.fileOf(uri))).not.toBeNull();
   });
 
-  test("the mirror takes the change, nothing goes to capture, and the holding file keeps its bytes and its own row", async () => {
+  test("the mirror takes the change, nothing goes to capture, and the holding file keeps its bytes and its own record", async () => {
     const [uri] = rig.uris;
     const key = syncedTreeKey(RIG_BAG, uri!);
     const holding = holdingOf(uri!);
@@ -66,9 +66,9 @@ describe.skipIf(coreBlobSkip)("an ingest from a holding directory beside the mir
     expect(fresh.baseAt(key, holding)).not.toBeNull();
     expect(fresh.baseAt(key, rig.fileOf(uri!))).not.toBeNull();
     expect(fresh.bases(key)).toHaveLength(2);
-    // The holding file's next scan reads its own row; the mirror's next scan reads the mirror's.
-    expect(scanSource(rig.scratch, holding, RIG_BAG, fresh)!.rows.map((r) => r.status)).toEqual(["unchanged"]);
-    expect(scanSource(rig.scratch, rig.fileOf(uri!), RIG_BAG, fresh)!.rows.map((r) => r.status)).toEqual(["unchanged"]);
+    // The holding file's next scan reads its own record; the mirror's next scan reads the mirror's.
+    expect(scanSource(rig.scratch, holding, RIG_BAG, fresh)!.entries.map((r) => r.status)).toEqual(["unchanged"]);
+    expect(scanSource(rig.scratch, rig.fileOf(uri!), RIG_BAG, fresh)!.entries.map((r) => r.status)).toEqual(["unchanged"]);
     expect(rig.captures).toEqual([]);
   });
 
@@ -82,7 +82,7 @@ describe.skipIf(coreBlobSkip)("an ingest from a holding directory beside the mir
     await gesture(holding);
     await rig.idle();
     expect(rig.read(uri)).toContain(HOLDING_LINE);
-    // The projector weighed the carrier after the gesture pinned the holding base, so it holds both rows.
+    // The projector weighed the carrier after the gesture pinned the holding base, so it holds both records.
     expect(projectorTree.bases(key)).toHaveLength(2);
 
     await rig.wikiDelete(uri);
@@ -95,10 +95,10 @@ describe.skipIf(coreBlobSkip)("an ingest from a holding directory beside the mir
     expect(fresh.baseAt(key, holding)).not.toBeNull();
     // The copy still reads against the agreement it reached: no later ingest of that directory re-lands a
     // carrier the wiki dropped.
-    expect(scanSource(rig.scratch, holding, RIG_BAG, fresh)!.rows.map((r) => r.status)).toEqual(["unchanged"]);
+    expect(scanSource(rig.scratch, holding, RIG_BAG, fresh)!.entries.map((r) => r.status)).toEqual(["unchanged"]);
     // CONTROL: a base with no file of its own would read the same copy as new.
     fresh.deleteAt(key, holding);
-    expect(scanSource(rig.scratch, holding, RIG_BAG, fresh)!.rows.map((r) => r.status)).toEqual(["new"]);
+    expect(scanSource(rig.scratch, holding, RIG_BAG, fresh)!.entries.map((r) => r.status)).toEqual(["new"]);
   });
 
   test("CONTROL: a mirror file a hand already removed gives up its base when the wiki drops the carrier", async () => {

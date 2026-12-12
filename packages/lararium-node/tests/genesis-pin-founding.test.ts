@@ -1,7 +1,7 @@
 /**
  * genesis-pin-founding -- the seed witness moves only when a founding SUCCEEDS.
  *
- * A vessel witnessed on seed A that attempts `found --force` on a shifted build and refuses (custody locked) must
+ * A vessel witnessed on seed A that attempts `found force=true` on a shifted build and refuses (custody locked) must
  * keep seed A's witness: its unchanged store boots on the shifted build, and the boot must still name the shifted
  * seed as an offer. A witness replaced before custody opens would let the refused founding launder the shift. A
  * successful re-found witnesses the seed it used.
@@ -27,7 +27,7 @@ afterEach(() => {
 });
 
 describe("the seed witness moves with a successful founding only", () => {
-  test("RED: a refused `found --force` keeps the old witness, so the boot on the shifted build still names the offer — CONTROL: a successful re-found witnesses the new seed", async () => {
+  test("RED: a refused `found force=true` keeps the old witness, so the boot on the shifted build still names the offer — CONTROL: a successful re-found witnesses the new seed", async () => {
     delete process.env["LAR_GENESIS"];
     expect(existsSync(join(SHIPPED, "seed.json"))).toBe(true);
     const r = mkdtempSync(join(tmpdir(), "lar-pin-founding-")); roots.push(r);

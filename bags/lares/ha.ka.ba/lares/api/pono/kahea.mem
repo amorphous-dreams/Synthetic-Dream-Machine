@@ -7,7 +7,7 @@
 cacheable = true
 namespace = "&#x2299;"
 role      = "transclusion-family edge sugar — live transclusion; subscription-fresh embed; dual form: URI edge and name-call invocation"
-tags      = ["api/pono/pranala", "lar:///ha.ka.ba/lararium/tw5/tiddlers/sigil-kahea"]
+tags      = ["lar:///ha.ka.ba/lares/api/pono/pranala", "lar:///ha.ka.ba/lararium/tw5/tiddlers/sigil-kahea"]
 title     = "lar:///ha.ka.ba/lares/api/pono/kahea"
 type      = "text/memetic-wikitext+tiddlywiki"
 uri-path  = "ha.ka.ba/lares/api/pono/kahea"
@@ -37,7 +37,7 @@ re-resolving the target on every render pass, kept fresh by subscription. `aka` 
 pole: it PINS the target, and rendering follows the target's own kind — a citation for a reference
 meme, a frozen image for a content meme. Neither mirrors the other: `kahea` carries
 `propagation:push-forward` against `aka`'s `propagation:none`, and each names its own sigil, its own
-family-contract row, its own English weave name (`transclude` for `kahea`, `pin` for `aka`).
+family-contract line, its own English weave name (`transclude` for `kahea`, `pin` for `aka`).
 
 <<~/ahu>>
 
@@ -153,6 +153,6 @@ canonical-roles = []   # held — transclusion role vocab deferred with the pono
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;hG_qXQw996sDLNSV9H0zc0-bGq1y-0RNAEMiu6Tx96M`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;J5eH7rc5_5oIYiVnBeKVnp3uRASitq2Wxa1n2NpSaII`>>
 
 <<^ code=`&#x0004;` to=`?`>>

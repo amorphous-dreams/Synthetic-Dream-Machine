@@ -56,6 +56,7 @@ import type { FederationGate, NexusMembership } from "./federation-gate.js";
 import type { CapTier } from "./cap-tier.js";
 import { storedLarRecord } from "./stored-record.js";
 import { ownEntry } from "./stored-value.js";
+import { isHouseCanonBag } from "./kahu-canon-reach.js";
 
 /** The realm plane's pointer namespace on a vessel's oracle plane. */
 export const REALM_DOC_URI = bagUri("realm");
@@ -93,17 +94,22 @@ export function readRealmStanding(text: string | null | undefined): ReadonlyMap<
   return out;
 }
 
-/**
- * The doc url a realm's STANDING registration names for `bagUri`, read off a vessel's OWN catalog: the realm id the
- * vessel stands in, its pinned realm-doc pointer (a realm the vessel left reads none), and the standing verdict the
- * vessel's own plane folded. Null where the vessel stands in no realm, holds no verdict, or no registration stands for
- * the bag. A reader that wants the live system documents asks the Kahu predicate first: this names a url, never a reach.
- */
+/** Read a bag's standing registration from the vessel's pinned realm planes. */
 export function realmStandingDocUrl(catalog: LarDoc | undefined | null, bagUri: string): string | null {
-  const realmId = tiddlerText(ownEntry(catalog?.tiddlers, REALM_ID_TIDDLER));
-  if (!realmId) return null;
-  if (tiddlerText(ownEntry(catalog?.tiddlers, realmDocPointer(realmId))) !== realmDocUrl(realmId)) return null;
-  return readRealmStanding(tiddlerText(ownEntry(catalog?.tiddlers, realmStandingPointer(realmId)))).get(bagUri)?.docUrl ?? null;
+  const primary = tiddlerText(ownEntry(catalog?.tiddlers, REALM_ID_TIDDLER));
+  const entries = Object.entries(catalog?.tiddlers ?? {}).sort(([a], [b]) =>
+    a === realmStandingPointer(primary ?? "") ? -1 : b === realmStandingPointer(primary ?? "") ? 1 : a < b ? -1 : a > b ? 1 : 0);
+  for (const [title, record] of entries) {
+    if (!title.startsWith(`${REALM_DOC_URI}/standing/`)) continue;
+    const registration = readRealmStanding(tiddlerText(record)).get(bagUri);
+    // The Kahu realm mounts house canon, and the vessel's own realm id names it, so that realm answers whatever its kind; any
+    // other cabal realm answers only a verb that names it (cabal-realm #/many-realms). House canon answers from that realm
+    // alone: a realm this vessel contracted into keeps its own book (w26-floor-lane: a second vessel holds no live house-canon document).
+    if (!registration || (registration.realmId !== primary && (CABAL_REALM_RE.test(registration.realmId) || isHouseCanonBag(bagUri))) || title !== realmStandingPointer(registration.realmId)) continue;
+    if (tiddlerText(ownEntry(catalog?.tiddlers, realmDocPointer(registration.realmId))) !== realmDocUrl(registration.realmId)) continue;
+    return registration.docUrl;
+  }
+  return null;
 }
 
 /** The signing / content domain of a realm-bag registration — minted in the registry (`domains.ts`). */
@@ -384,7 +390,7 @@ function coerceRegistration(parsed: unknown): RealmBagRegistration | null {
   };
 }
 
-/** A registration's bytes as a kept file or a row holds them, read at the exact floor shape; torn or foreign bytes read null. */
+/** A registration's bytes as a kept file or an entry holds them, read at the exact floor shape; torn or foreign bytes read null. */
 export function parseRealmBagRegistration(text: string): RealmBagRegistration | null {
   if (text.length > REALM_BAG_RECORD_MAX) return null;
   try { return coerceRegistration(JSON.parse(text)); } catch { return null; }

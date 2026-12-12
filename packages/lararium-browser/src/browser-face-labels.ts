@@ -2,7 +2,7 @@
  * browser-face-labels — the browser vessel's binding of the face LABEL (`@lararium/mesh` `face-label.ts`; operator ruling
  * 2026-11-11, "faces name themselves at creation"): the pet-name a face relation wears, in plaintext beside the face.
  *
- * The node rests each label at `<projections>/face-labels/<F>.json`. The browser holds no disk projections root; its one
+ * The node rests each label at `<root>/config/face-labels/<F>.json`. The browser holds no disk projections root; its one
  * plaintext file substrate stands in the origin-private file system (OPFS), so the label rests there under the same
  * relative path, `face-labels/<F>.json`, with the same bytes the shared seam decides (`writeFaceLabelTo`). A face founded
  * in this browser thus leaves the same label record a node founding leaves.
@@ -22,6 +22,7 @@ import {
   type FaceLabelInput,
   type FaceLabelShelf,
 } from "@lararium/mesh/face-label";
+import { holdOpfs } from "./opfs-hold.js";
 
 /** The slice of an OPFS directory handle the shelf drives. */
 export interface OpfsDirectoryLike {
@@ -50,8 +51,11 @@ export function opfsFaceLabelShelf(root: OpfsDirectoryLike): FaceLabelShelf {
       try { return await (await (await (await dir(false)).getFileHandle(name)).getFile()).text(); } catch { return null; }
     },
     async write(name, bytes) {
-      const writable = await (await (await dir(true)).getFileHandle(name, { create: true })).createWritable();
-      try { await writable.write(bytes); } finally { await writable.close(); }
+      const file = await (await dir(true)).getFileHandle(name, { create: true });
+      await holdOpfs(async () => {
+        const writable = await file.createWritable();
+        try { await writable.write(bytes); } finally { await writable.close(); }
+      });
     },
   };
 }

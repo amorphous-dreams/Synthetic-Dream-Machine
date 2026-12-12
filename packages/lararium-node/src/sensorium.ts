@@ -34,6 +34,7 @@
 import { spawn } from "node:child_process";
 import { existsSync, readFileSync, realpathSync } from "node:fs";
 import { isAbsolute, join, relative, resolve } from "node:path";
+import type { EndableWait } from "@lararium/mesh/nalu";
 import type { PersistencePolicy, Testimony, Witness, StoreCode } from "@lararium/mesh/persistence-keel";
 import type { SensoriumContract, SensoriumOrderEvidence } from "@lararium/mesh/sensorium-contract";
 import type { Variance } from "@lararium/mesh/sensorium-consistency";
@@ -438,7 +439,7 @@ export interface PalaceHolderProc {
   readonly stderr: NodeJS.ReadableStream | null;
   on(event: "exit", cb: (code: number | null) => void): void;
   on(event: "error", cb: (err: Error) => void): void;
-  kill(): void;
+  kill(signal?: NodeJS.Signals): void;
 }
 
 /** Test shore: produce the holder process for a canonical palace dir (defaults to a python helper). */
@@ -514,6 +515,8 @@ export class PalaceHolder {
   private stdoutBuf = "";
   /** Last ~4KB of stderr — a ChromaDB permission/disk-full error surfaces here, never swallowed. */
   private stderrTail = "";
+  /** THE NAMED JOBS the holder stands running (`named_job`), as its own `{"jobs": [...]}` line last said; empty at its exit. */
+  private standingJobs: readonly string[] = [];
   refs = 0;
 
   constructor(
@@ -558,12 +561,14 @@ export class PalaceHolder {
       const line = this.stdoutBuf.slice(0, idx).trim();
       this.stdoutBuf = this.stdoutBuf.slice(idx + 1);
       if (!line) continue;
-      let msg: { id?: unknown; ok?: boolean; result?: unknown; error?: string };
+      let msg: { id?: unknown; ok?: boolean; result?: unknown; error?: string; jobs?: unknown };
       try {
         msg = JSON.parse(line);
       } catch {
         continue; // non-JSON on stdout (stray banner) — ignore
       }
+      // The holder's job table moved (lar:///waits.stand-on-one-board): an unsolicited line between replies.
+      if (msg.id === undefined && Array.isArray(msg.jobs)) { this.standingJobs = msg.jobs.filter((j): j is string => typeof j === "string"); continue; }
       if (typeof msg.id !== "number") continue;
       const p = this.pending.get(msg.id);
       if (!p) continue;
@@ -586,6 +591,7 @@ export class PalaceHolder {
     }
     this.pending.clear();
     this.proc = null;
+    this.standingJobs = [];
     // Self-healing: drop from the registry so the next call respawns ONE fresh holder.
     this.dropSelf(this);
   }
@@ -610,6 +616,22 @@ export class PalaceHolder {
   async send(op: string, fields: Record<string, unknown> = {}): Promise<unknown> {
     await this.ensure();
     return this.request(op, fields);
+  }
+
+  /** The named jobs this holder stands running, as its own road last said. */
+  jobs(): readonly string[] {
+    return this.standingJobs;
+  }
+
+  /**
+   * THE PERSON ENDS THE RUNNING JOB (clockless pattern P; sol-deep B-H17): the interrupt reaches the holder, which ends the job
+   * it runs (its whole process group) and answers that call `JobEnded` by name; the holder lives on, and nothing the job wrote
+   * after counts. Answers whether a job stood running. The holder runs one job at a time, so the interrupt names that one.
+   */
+  endJob(): boolean {
+    if (!this.proc || this.standingJobs.length === 0) return false;
+    this.proc.kill("SIGINT");
+    return true;
   }
 
   shutdown(): void {
@@ -660,6 +682,11 @@ export class PalaceHolderRegistry {
   size(): number {
     return this.holders.size;
   }
+
+  /** Every holder standing in this registry. */
+  standing(): readonly PalaceHolder[] {
+    return [...this.holders.values()];
+  }
 }
 
 /**
@@ -706,6 +733,29 @@ export function composePalace(label: string, dir: string, spawn: PalaceHolderSpa
  *  resource; the spawn ignores the key). No sentinel dir — the sibling of composePalace. */
 export function composeEncoder(label: string, spawn: PalaceHolderSpawn): ComposedHolder {
   return composeHolder(label, label, spawn);
+}
+
+/**
+ * THE HOLDERS' ROAD ON THE WAIT BOARD (lar:///waits.stand-on-one-board): each named job a python holder stands running (an
+ * Rscript leg, a mempalace mine) stands as `job/<name>`, read off the holder's own NDJSON road; the board's end door reaches
+ * the holder's interrupt, which ends that job by name (`JobEnded`) and leaves the holder standing.
+ */
+export function holderJobWaitRoad(): EndableWait[] {
+  const out: EndableWait[] = [];
+  for (const [label, registry] of holderRegistries) {
+    for (const holder of registry.standing()) {
+      for (const job of holder.jobs()) {
+        out.push({
+          wait: `job/${job}`,
+          waitsOn: `the ${label} holder's job ${job}, running to its own exit`,
+          blocker: null,
+          ends: "the job's whole process group dies and its call answers JobEnded by name; the holder lives on and nothing the job wrote after counts",
+          end: () => ({ interrupted: holder.endJob(), job }),
+        });
+      }
+    }
+  }
+  return out;
 }
 
 /** How many holder processes a label holds live (proves "one holder per label, never a pile"). */
@@ -890,13 +940,13 @@ export function _liveContentHolderCount(): number {
 /**
  * formpalace — the FORM store's surface, held as a PLACEHOLDER that stores nothing and answers empty.
  *
- * PLACEHOLDER SHIM (operator ruling 2026-10-31, Train Q, row Q6 — the one ruled exception to the
+ * PLACEHOLDER SHIM (operator ruling 2026-10-31, Train Q, record Q6 — the one ruled exception to the
  * no-shims law). No move-skeleton emitter or Python form encoder fills
  * this store, so the form plane has no producer. The surface keeps its export shape for its
  * callers (the recall fuse's form leg, the worldline form pre-fetch, `lares-query`): `encodeStore`
  * records nothing and reports a zero-dimension result, `query` and `filter` answer `[]`, `get` answers
  * `null`, and no holder process spawns. The sensorium arc returns the real store; that arc waits on the
- * founded-Lararium proof, and a road row tracks this shim until it retires.
+ * founded-Lararium proof, and a road record tracks this shim until it retires.
  *
  * Meme: lar:///ha.ka.ba/lararium/api/living-grammar-palace#/two-planes
  */

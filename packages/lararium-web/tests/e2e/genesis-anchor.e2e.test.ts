@@ -5,7 +5,7 @@
  *
  *   G1 — CONTROL: the served seed and the descriptor agree, and the page stands live with no mismatch line
  *   G2 — a served `seed.json` that differs from the descriptor's seed CID (a stale or half-written serve, stood in here by
- *        a route that hands the page another seed) refuses BEFORE the crossing: the vessel's status row and the console
+ *        a route that hands the page another seed) refuses BEFORE the crossing: the vessel's status line and the console
  *        read `genesis-mismatch: page <served cid> · hearth <descriptor cid>`, naming the anchor it compared against
  *
  * Both sides come off the house's own origin, so the check reads self-consistency (pronaos: the first arrival trusts
@@ -48,12 +48,12 @@ async function freshDevice(): Promise<Page> {
 
 const tail = (page: Page): string => (consoles.get(page) ?? []).slice(-80).join("\n");
 
-/** The vessel's status row once it reads an outcome: live, a boot failure, or a named genesis refusal. */
+/** The vessel's status line once it reads an outcome: live, a boot failure, or a named genesis refusal. */
 async function statusOutcome(page: Page): Promise<string> {
   return page.waitForFunction(() => {
     const t = document.querySelector("#status")?.textContent ?? "";
-    const rows = [...document.querySelectorAll("#vessel .row")];
-    const live = rows.find((r) => r.querySelector(".k")?.textContent === "status")?.querySelector(".v")?.textContent ?? "";
+    const items = [...document.querySelectorAll("#vessel .line")];
+    const live = items.find((r) => r.querySelector(".k")?.textContent === "status")?.querySelector(".v")?.textContent ?? "";
     for (const s of [t, live]) if (s.startsWith("live") || s.startsWith("boot failed") || s.startsWith("genesis-")) return s;
     return false;
   }, undefined, { timeout: WAIT }).then((h) => h.jsonValue() as Promise<string>).catch(() => "no outcome");
@@ -85,7 +85,7 @@ describe("the page checks the seed it boots against the hearth's own descriptor"
     const device = await freshDevice();
     await device.goto(bannerUrl);
     expect(await statusOutcome(device), tail(device)).toMatch(/^live/);
-    // barrier: statusOutcome awaited the vessel's settled status row, the crossing's own answer, so the console holds every verdict line it wrote
+    // barrier: statusOutcome awaited the vessel's settled status line, the crossing's own answer, so the console holds every verdict line it wrote
     expect(tail(device)).not.toMatch(/genesis-mismatch/);
   });
 
@@ -98,7 +98,7 @@ describe("the page checks the seed it boots against the hearth's own descriptor"
     expect(outcome).toMatch(/self-consistency against the hearth's arrival descriptor https?:\/\/\S+\/\.well-known\/lar/);
     expect(tail(device)).toContain(`genesis-mismatch: page ${OTHER_CID} · hearth ${HEARTH_CID}`);
     // Refused BEFORE the crossing: the page never dialled the relay.
-    // barrier: statusOutcome awaited the settled refusal row, which the vessel writes and returns on before any relay dial
+    // barrier: statusOutcome awaited the settled refusal line, which the vessel writes and returns on before any relay dial
     expect(tail(device)).not.toMatch(/\[vessel\] CROSSING →/);
   });
 });

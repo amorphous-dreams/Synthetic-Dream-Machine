@@ -1,6 +1,6 @@
 /**
- * browser-promoted-store — the browser's device-local trust record: the ledger (rows keyed by (wiki, digest)) and the kāpae cache rest as
- * sealed keystore rows named by the PersonaGroup, never in a CRDT document, and the CAS door verifies a digest before OPFS sees a byte.
+ * browser-promoted-store — the browser's device-local trust record: the ledger (records keyed by (wiki, digest)) and the kāpae cache rest as
+ * sealed keystore records named by the PersonaGroup, never in a CRDT document, and the CAS door verifies a digest before OPFS sees a byte.
  *
  * A vessel with no custody slot refuses the read and the write and never reads empty. Every red pairs with a CONTROL.
  * Meme: lar:///ha.ka.ba/lares/docs/pono/kahua-memory-stage
@@ -17,7 +17,7 @@ const RITE = { title: "rites/a", text: "exports.startup = function(){}", fields:
 const ledgerWith = () => ledgerCommit(EMPTY_LEDGER, { wiki: W1, digest: promoteDigest(RITE), item: RITE, revision: "a".repeat(64) }, { kind: "hand", id: "hand-1" });
 
 describe("the browser's trust record at rest", () => {
-  test("RED: an unwritten group reads the empty ledger and cache; a written one reads back whole under its own sealed row; CONTROL: a second group stays separate", async () => {
+  test("RED: an unwritten group reads the empty ledger and cache; a written one reads back whole under its own sealed record; CONTROL: a second group stays separate", async () => {
     const idbName = `promoted-${crypto.randomUUID()}`;
     await bindSyntheticBrowserCustodySlot(idbName, "group-a", "group-b", "group-naive");
     const a = browserPromoteStores(idbName, "group-a"), b = browserPromoteStores(idbName, "group-b");
@@ -41,13 +41,13 @@ describe("the browser's trust record at rest", () => {
     const W2 = "lar:///ha.ka.ba/wikis/garden";
     const OTHER = { title: "rites/b", text: "exports.startup = function(){}", fields: { "module-type": "startup" } };
     const commit = (wiki: string, item: typeof RITE) => (standing: typeof EMPTY_LEDGER) => ledgerCommit(standing, { wiki, digest: promoteDigest(item), item, revision: "b".repeat(64) }, { kind: "hand", id: "hand-1" });
-    // CONTROL (the harness discriminates): a NAIVE read-then-write update over the same rows loses a row under the same two commits.
+    // CONTROL (the harness discriminates): a NAIVE read-then-write update over the same records loses a record under the same two commits.
     const naiveStore = browserPromoteStores(idbName, "group-naive");
     const naive = async (fn: (standing: typeof EMPTY_LEDGER) => typeof EMPTY_LEDGER) => { const standing = await naiveStore.ledger.read(); await new Promise((r) => setTimeout(r, 0)); await naiveStore.ledger.write(fn(standing)); };
     await Promise.all([naive(commit(W1, RITE)), naive(commit(W2, OTHER))]);
-    expect((await naiveStore.ledger.read()).rows, "a naive update loses a row").toHaveLength(1);
+    expect((await naiveStore.ledger.read()).entries, "a naive update loses a record").toHaveLength(1);
     await Promise.all([stores.ledger.update(commit(W1, RITE)), stores.ledger.update(commit(W2, OTHER))]);
-    expect((await stores.ledger.read()).rows.map((r) => r.wiki).sort()).toEqual([W1, W2].sort());
+    expect((await stores.ledger.read()).entries.map((r) => r.wiki).sort()).toEqual([W1, W2].sort());
   });
 
   test("RED: a vessel with no custody slot refuses the read and the write and never reads empty; CONTROL: the slotted vessel reads", async () => {

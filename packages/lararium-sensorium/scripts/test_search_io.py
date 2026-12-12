@@ -61,7 +61,7 @@ def test_self_discount_and_horizon_grade_by_distance(tmp_path):
     palace = str(tmp_path / "palace")
     store = content_io.ContentStore(palace)
     e = embed_io.Embedder()
-    rows = [
+    entries = [
         ("old", "the tide pulled the canoe past the reef at dusk",
          {"lar_root_handle": "run-a", "lar_turn_ordinal": 3}),      # behind the horizon
         ("new", "the tide pulled the canoe over the reef at dawn",
@@ -71,7 +71,7 @@ def test_self_discount_and_horizon_grade_by_distance(tmp_path):
         ("foreign", "the tide moved a canoe near a reef",
          {"lar_root_handle": "run-b", "lar_turn_ordinal": 2}),      # other root — untouched
     ]
-    for cid, text, meta in rows:
+    for cid, text, meta in entries:
         store.put(cid, text, e.embed([text])["vectors"][0], meta)
 
     s = search_io.Searcher(palace)

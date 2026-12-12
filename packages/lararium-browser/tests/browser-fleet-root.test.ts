@@ -143,8 +143,8 @@ describe("a leaf fleet: a browser that founded a face offers and answers, with n
 
     // R7: THE TAG LAW. The same vessel comes back under another atom (its tag secret unmoved): the face seats one vessel once.
     await browserFleetJoinSettle(leaf, group);
-    // The atom row moved by hand, past the custody contract that refuses to move it: a vessel that re-minted its atom.
-    await withCustodyRecords(leaf, async (rows) => { await rows.write(faceAtomRecord(group), crypto.getRandomValues(new Uint8Array(32))); });
+    // The atom record moved by hand, past the custody contract that refuses to move it: a vessel that re-minted its atom.
+    await withCustodyRecords(leaf, async (records) => { await records.write(faceAtomRecord(group), crypto.getRandomValues(new Uint8Array(32))); });
     const second = await browserFleetJoinRequest({ offer: JSON.parse(JSON.stringify(await browserFleetJoinOffer({ face: founder.root, idbName: founder.idbName }))), idbName: leaf, ward: JOINEE_WARD });
     expect(second.atomKey).not.toBe(request.atomKey);
     expect(second.vesselTag).toBe(request.vesselTag);

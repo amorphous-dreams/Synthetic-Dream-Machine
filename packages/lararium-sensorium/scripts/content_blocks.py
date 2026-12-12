@@ -58,7 +58,7 @@ def content_blocks(store, page: int = 256, keep: "Callable[[dict], bool] | None"
 
 def content_getter(store) -> "Callable[[str], str | None]":
     """The resolve hook the derived surfaces call to fetch verbatim by cid — content stays the ONE
-    holder of the bytes. Returns the store's document for a cid, or None when the cid holds no row."""
+    holder of the bytes. Returns the store's document for a cid, or None when the cid holds no entry."""
     def get(cid: str) -> "str | None":
         rec = store.get(cid)
         return rec.get("document") if rec else None

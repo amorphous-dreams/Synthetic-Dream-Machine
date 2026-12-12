@@ -1,5 +1,5 @@
 /**
- * wiki-list.test.ts — `lares wiki list` surfaces what the daemon's `list-wikis` answers: each row's
+ * wiki-list.test.ts — `lares wiki list` surfaces what the daemon's `list-wikis` answers: each entry's
  * `composition` and `defaultDiffers`, so a vessel that composed its system wiki and stopped following
  * a re-baked default reads that from the CLI. `json=true` emits the answer verbatim as `data`.
  */
@@ -53,7 +53,7 @@ describe("lares wiki list", () => {
     expect(mine).not.toMatch(/composition/);
   });
 
-  test("a system wiki whose canon reads through the floor says so plainly, never `(no doc)`; CONTROL: a user row with no document still reads `(no doc)`", async () => {
+  test("a system wiki whose canon reads through the floor says so plainly, never `(no doc)`; CONTROL: a user entry with no document still reads `(no doc)`", async () => {
     const c = capture();
     expect(await cmdWikiList(parseArgs(["wiki", "json=false"]))).toBe(0);
     const lines = c.out().split("\n");
@@ -80,7 +80,7 @@ describe("lares wiki list", () => {
     expect(JSON.parse(c.out().trim().split("\n").pop()!)).toMatchObject({ ok: false, error: { code: "face-not-open" } });
   });
 
-  test("CONTROL: a row with composition `own` and defaultDiffers false does not read as differing", async () => {
+  test("CONTROL: an entry with composition `own` and defaultDiffers false does not read as differing", async () => {
     ANSWER.wikis[0]!.defaultDiffers = false as unknown as true;
     const c = capture();
     await cmdWikiList(parseArgs(["wiki", "json=false"]));

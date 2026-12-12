@@ -7,7 +7,7 @@
 cacheable  = true
 role       = "the bounded reach contract: a local operator contracts into one DreamNet DNS subtree without taking identity, membership, read, or apex-zone authority"
 status-why = "design and red-first consistency control; DNS-provider, ACME, and deployment implementation remain held"
-tags       = ["mesh/reach-plane", "mesh/attestation-plane", "mesh/causal-islands", "lifecycle/designed"]
+tags       = ["lar:///ha.ka.ba/lararium/mesh/reach-plane", "lar:///ha.ka.ba/lararium/mesh/attestation-plane", "mesh/causal-islands", "lifecycle/designed"]
 title      = "lar:///ha.ka.ba/lararium/mesh/bounded-reach-contract"
 type       = "text/memetic-wikitext+tiddlywiki"
 uri-path   = "ha.ka.ba/lararium/mesh/bounded-reach-contract"
@@ -256,6 +256,6 @@ before any deployment path opens.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;oy2bTeFSmXPVeXMJ2m8VLzRkefJ2bNCtDK3bqLwykmQ`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;iU0xbeBXkyO5JMUcezYPaFOg8tdiqroDPIIYKOP2jVE`>>
 
 <<^ code=`&#x0004;` to=`?`>>

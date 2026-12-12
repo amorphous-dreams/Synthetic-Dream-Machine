@@ -101,10 +101,12 @@ export function faceLaneReactor(
     const holds = (why: string): VerbRefusal =>
       new VerbRefusal("face-lane-holds-its-own", `face-lane-holds-its-own: ${verb} — face h${sibling.handleIndex} reaches its own lane alone (its daemon canon, \`--bag lar:///ha.ka.ba/bags/daemon-<its relation>\`, or a daemon slot its own wear named); ${why}, and nothing moved.`);
     const bag = typeof args["bag"] === "string" ? args["bag"] : null;
-    if (bag === null || args["recipe"] !== undefined || args["realm"] !== undefined) throw holds("this container names no bag of its own");
+    // A bag rides inside its recipe (affordance#/takes/container), so `recipe: default` beside it names the same lane.
+    if (bag === null || (args["recipe"] !== undefined && args["recipe"] !== "default") || args["realm"] !== undefined) throw holds("this container names no bag of its own");
     const resolved = await ports.target(sibling.handleIndex, bag);
     if (resolved === null || resolved.owner !== sibling.handleIndex) throw holds(`${bag} names no document this face owns`);
-    return withFace(await laneOf({ bag, store: resolved.store })(args, ctx), sibling.handleIndex);
+    const { recipe: _recipe, ...laneArgs } = args;
+    return withFace(await laneOf({ bag, store: resolved.store })(laneArgs, ctx), sibling.handleIndex);
   };
 }
 
@@ -123,10 +125,13 @@ export function faceEngineReactor(
     const holds = (why: string): VerbRefusal =>
       new VerbRefusal("face-lane-holds-its-own", `face-lane-holds-its-own: ${verb} — face h${sibling.handleIndex} reaches its own daemon wiki alone (\`--recipe default\`, in its own engine) or its own lane by its bag; ${why}, and nothing moved.`);
     const bag = typeof args["bag"] === "string" ? args["bag"] : null;
-    if (bag !== null && laneOf && ports.target && FACE_LANE_BAG_VERBS.has(verb) && args["recipe"] === undefined && args["realm"] === undefined) {
+    // A BAG RIDES INSIDE ITS RECIPE (affordance#/takes/container: "one layer inside the recipe's own stack"): the one call fills
+    // `recipe: default` beside the bag it names, so a bag inside the face's own daemon wiki reaches its lane as a bare bag does.
+    if (bag !== null && laneOf && ports.target && FACE_LANE_BAG_VERBS.has(verb) && (args["recipe"] === undefined || args["recipe"] === "default") && args["realm"] === undefined) {
       const resolved = await ports.target(sibling.handleIndex, bag);
       if (resolved === null || resolved.owner !== sibling.handleIndex) throw holds(`${bag} names no document this face owns`);
-      return withFace(await laneOf({ bag, store: resolved.store })(args, ctx), sibling.handleIndex);
+      const { recipe: _recipe, ...laneArgs } = args;
+      return withFace(await laneOf({ bag, store: resolved.store })(laneArgs, ctx), sibling.handleIndex);
     }
     if (args["recipe"] !== "default" || args["bag"] !== undefined || args["realm"] !== undefined) throw holds("this container names another");
     const engine = await ports.engine(sibling.handleIndex);

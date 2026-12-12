@@ -7,7 +7,7 @@
  * shift (the world moved off the reference), while the tracker's innovation COLLAPSES (it entrained). Their
  * divergence witnesses Claim B — a new basin grows that a frozen Π can never span.
  *
- * This rides BESIDE the batch files on PLAIN ARRAYS (U0, deflate — row-major n×k, matching projectBoundary's
+ * This rides BESIDE the batch files on PLAIN ARRAYS (U0, deflate — nested-array n×k, matching projectBoundary's
  * Wstar/trivialColumns) — it imports nothing from directed-boundary or boundary-residual, so the deferred M4
  * collapse renames those without touching this source (a rename repoints one witness import, never this
  * file). Runtime hand-rolled (no proven JS GROUSE exists; the kernel runs a few vector ops): GROUSE rank-1
@@ -18,12 +18,13 @@
  * fold-rate gate and the exact β(ARL₀) horizon defer to the null-calibration sprint; R1 folds plain (fixed
  * step) to prove convergence, not to feed the sink.
  *
- * Meme: lar:///ha.ka.ba/lares/api/pono/mesh/flow
+ * Meme: lar:///ha.ka.ba/lares/api/pono/sensorium-machina
+ * Sketch: lar:///ha.ka.ba/lares/api/pono/sensorium-machina · awaits sensorium
  */
 
 import { jacobiEigen } from "./ffz-project.js";
 
-type Mat = readonly (readonly number[])[]; // row-major: M[row][col]
+type Mat = readonly (readonly number[])[]; // nested arrays: M[i][col]
 
 /** One reading off a subspace — value in the kept span, residual in its complement, null the scalar surprise. */
 export interface Reading {
@@ -38,7 +39,7 @@ export interface Reading {
 export interface Tracker {
   /** Read the live subspace, return the innovation Reading, THEN fold the frame in (advance-after-read). */
   track(frame: readonly number[]): Reading;
-  /** The current tracked basis U_t (row-major n×k, orthonormal columns) — a snapshot for a witness/parity read. */
+  /** The current tracked basis U_t (nested-array n×k, orthonormal columns) — a snapshot for a witness/parity read. */
   basis(): number[][];
 }
 
@@ -47,7 +48,7 @@ export interface TrackerOpts {
   readonly step?: number;
 }
 
-/** Deflate x over the trivial columns D (row-major n×dCols): x⊥ = x − Σ_c (D[:,c]ᵀx) D[:,c] — DC/Perron first. */
+/** Deflate x over the trivial columns D (nested-array n×dCols): x⊥ = x − Σ_c (D[:,c]ᵀx) D[:,c] — DC/Perron first. */
 function deflateVec(x: readonly number[], D: Mat): number[] {
   const n = x.length;
   const out = x.slice();
@@ -60,7 +61,7 @@ function deflateVec(x: readonly number[], D: Mat): number[] {
   return out;
 }
 
-/** Gram-Schmidt re-orthonormalize the k COLUMNS of a row-major n×k basis, in place (k small — the keel keeps k≤~8). */
+/** Gram-Schmidt re-orthonormalize the k COLUMNS of a nested-array n×k basis, in place (k small — the keel keeps k≤~8). */
 function gramSchmidtColumns(U: number[][], n: number, k: number): void {
   for (let j = 0; j < k; j++) {
     for (let i = 0; i < j; i++) {
@@ -76,7 +77,7 @@ function gramSchmidtColumns(U: number[][], n: number, k: number): void {
 }
 
 /**
- * Make an online subspace tracker from an initial basis U0 (row-major n×k, orthonormal columns) and the
+ * Make an online subspace tracker from an initial basis U0 (nested-array n×k, orthonormal columns) and the
  * deflation columns D. `track(frame)` reads U_t → returns the innovation Reading → folds the frame in (GROUSE
  * ascent + Gram-Schmidt). It mutates ONLY U_t — no frozen anchor lives here (the caller holds that separately,
  * via projectBoundary against a frozen Wstar), so the two-residual contrast never shares mutable state.
@@ -84,7 +85,7 @@ function gramSchmidtColumns(U: number[][], n: number, k: number): void {
 export function makeTracker(U0: Mat, D: Mat = [], opts: TrackerOpts = {}): Tracker {
   const n = U0.length;
   const k = n > 0 ? (U0[0]?.length ?? 0) : 0;
-  const U: number[][] = U0.map((row) => row.slice());
+  const U: number[][] = U0.map((vector) => vector.slice());
   const step = opts.step ?? 0.5;
 
   const readCoords = (xperp: readonly number[]): number[] => {
@@ -145,12 +146,12 @@ export function makeTracker(U0: Mat, D: Mat = [], opts: TrackerOpts = {}): Track
       }
       return { value: w, residual: r, null: nullEnergy };
     },
-    basis: () => U.map((row) => row.slice()),
+    basis: () => U.map((vector) => vector.slice()),
   };
 }
 
 /**
- * Principal angles (radians, ascending) between two orthonormal bases A (row-major n×kA) and B (n×kB). M = AᵀB;
+ * Principal angles (radians, ascending) between two orthonormal bases A (nested-array n×kA) and B (n×kB). M = AᵀB;
  * the singular values of M give the cosines of the principal angles. For the small bases the keel keeps, read
  * them off the eigenvalues of MᵀM via the existing jacobiEigen (σ² = eigenvalue). Björck & Golub 1973; Knyazev
  * & Argentati 2002. Pairs with subspaceDistance = the largest angle (→ 0 ⟺ B lies within A's span).
@@ -162,24 +163,24 @@ export function principalAngles(A: Mat, B: Mat): number[] {
   // M = AᵀB (kA×kB): M[i][j] = A[:,i]ᵀ B[:,j]
   const M: number[][] = [];
   for (let i = 0; i < kA; i++) {
-    const row: number[] = [];
+    const vector: number[] = [];
     for (let j = 0; j < kB; j++) {
       let s = 0;
       for (let r = 0; r < n; r++) s += (A[r]?.[i] ?? 0) * (B[r]?.[j] ?? 0);
-      row.push(s);
+      vector.push(s);
     }
-    M.push(row);
+    M.push(vector);
   }
   // MᵀM (kB×kB symmetric): eigenvalues = σ² (squared cosines).
   const MtM: number[][] = [];
   for (let i = 0; i < kB; i++) {
-    const row: number[] = [];
+    const vector: number[] = [];
     for (let j = 0; j < kB; j++) {
       let s = 0;
       for (let r = 0; r < kA; r++) s += (M[r]?.[i] ?? 0) * (M[r]?.[j] ?? 0);
-      row.push(s);
+      vector.push(s);
     }
-    MtM.push(row);
+    MtM.push(vector);
   }
   const { values } = jacobiEigen(MtM);
   return values

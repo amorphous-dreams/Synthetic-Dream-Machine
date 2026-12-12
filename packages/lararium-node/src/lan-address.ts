@@ -44,7 +44,7 @@ function isIPv4(a: InterfaceAddress): boolean {
  *
  * Loopback drops out (`internal`) because `localhost` already names it, and IPv6 drops out because an
  * operator types these by thumb. Ties hold the interface table's own order, so the banner reads the same
- * way twice in a row on an unchanged host.
+ * way twice in an entry on an unchanged host.
  */
 export function lanIPv4Addresses(interfaces: InterfaceTable): string[] {
   const found: string[] = [];

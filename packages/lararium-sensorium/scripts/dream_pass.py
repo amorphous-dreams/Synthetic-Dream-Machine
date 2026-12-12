@@ -202,18 +202,18 @@ def eidetic_logical_hash(root: str) -> str:
     snapshot: dict = {}
 
     store = cio.ContentStore(os.path.join(root, "content"))
-    rows = []
+    entries = []
     offset = 0
     while True:
         page = store.scan(offset, 256)
-        rows.extend(page.get("records") or [])
+        entries.extend(page.get("records") or [])
         if page.get("next") is None:
             break
         offset = page["next"]
     snapshot["content"] = sorted(
         ({"cid": r["cid"], "document": r.get("document") or "",
           "metadata": r.get("metadata") or {},
-          "embedding": [float(x) for x in (r.get("embedding") or [])]} for r in rows),
+          "embedding": [float(x) for x in (r.get("embedding") or [])]} for r in entries),
         key=lambda r: r["cid"])
 
     s_store = StructurePalaceStore(os.path.join(root, "structure"))
@@ -339,7 +339,7 @@ def consolidate_coherence(planes: dict, *, tolerance: float, loci_cap: int) -> d
 def write_dream(dream_root: str, *, eidetic_root: str, as_of: str, schema: dict,
                 coherence: dict, params: dict) -> dict:
     """Land the consolidation into the Dream store. The REPLACEMENT leg leads: every
-    prior Dream row sweeps out before the fresh content lands, so a re-dream over a
+    prior Dream entry sweeps out before the fresh content lands, so a re-dream over a
     re-curated ground leaves no stale template behind (supersede-whole, the mutable
     law). The manifest re-writes beside the store, marking the sensorium."""
     store = cio.ContentStore(os.path.join(dream_root, "content"), append_only=False)

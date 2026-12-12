@@ -65,6 +65,7 @@ def test_dry_run_enumerates_without_staging_or_mining(tmp_path, monkeypatch):
     _corpus(tmp_path, monkeypatch)
     fake = _FakeRun()
     monkeypatch.setattr(gh.subprocess, "run", fake)
+    monkeypatch.setattr(gh.named_job, "run", lambda name, argv, **kw: fake(argv, **kw))
     stage_root = tmp_path / "stage"
 
     report = gh.harvest(dry_run=True, stage_root=str(stage_root))
@@ -81,6 +82,7 @@ def test_harvest_stages_and_mines_vanilla_into_the_literal_guest_palace(tmp_path
     _corpus(tmp_path, monkeypatch)
     fake = _FakeRun()
     monkeypatch.setattr(gh.subprocess, "run", fake)
+    monkeypatch.setattr(gh.named_job, "run", lambda name, argv, **kw: fake(argv, **kw))
     stage_root = tmp_path / "stage"
 
     report = gh.harvest(dry_run=False, stage_root=str(stage_root))
@@ -109,3 +111,32 @@ def test_guest_palace_is_literal_never_an_env_override(monkeypatch):
     monkeypatch.setenv("MEMPALACE_PALACE_PATH", "/tmp/decoy/sensorium")
     assert gh.guest_palace().endswith("/.mempalace/palace")
     assert "decoy" not in gh.guest_palace()
+
+
+def test_the_mine_runs_to_its_own_exit_with_no_deadline(tmp_path, monkeypatch):
+    # RED before: each mine ran under an item-scaled wall-clock budget (60s + 2s a transcript, floor 300s), so a
+    # slow host killed a healthy mine and read it as a failure. Now the child's own exit answers.
+    _corpus(tmp_path, monkeypatch)
+    seen = []
+
+    def fake(argv, **kw):
+        seen.append(kw)
+        return types.SimpleNamespace(stdout="Drawers filed: 2\n", returncode=0)
+
+    monkeypatch.setattr(gh.subprocess, "run", fake)
+    monkeypatch.setattr(gh.named_job, "run", lambda name, argv, **kw: fake(argv, **kw))
+    report = gh.harvest(dry_run=False, stage_root=str(tmp_path / "stage"))
+    assert report["ok"] is True and seen and all("timeout" not in kw for kw in seen)
+    assert not hasattr(gh, "_mine_timeout")
+
+
+def test_a_failing_mine_stays_a_named_failure(tmp_path, monkeypatch):
+    _corpus(tmp_path, monkeypatch)
+
+    def fake(argv, **kw):
+        raise gh.subprocess.CalledProcessError(3, argv, stderr="the miner refused")
+
+    monkeypatch.setattr(gh.subprocess, "run", fake)
+    monkeypatch.setattr(gh.named_job, "run", lambda name, argv, **kw: fake(argv, **kw))
+    report = gh.harvest(dry_run=False, stage_root=str(tmp_path / "stage"))
+    assert report["ok"] is False and str(report["results"][0]["filed"]).startswith("mine-failed:")

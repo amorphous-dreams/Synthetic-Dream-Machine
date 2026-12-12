@@ -15,6 +15,7 @@
  * Platform-blind: rides ./stream-adapter (their contract) + ./immune-read + ./mesh-coupling +
  * ./veil-ladder types. NO node: imports.
  * Meme: lar:///ha.ka.ba/lararium/mesh/who
+ * Sketch: lar:///ha.ka.ba/lares/api/pono/sensorium-machina · awaits sensorium
  */
 
 import type { StreamAdapter, StreamFrame } from "./stream-adapter.js";

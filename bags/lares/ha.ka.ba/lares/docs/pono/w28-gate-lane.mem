@@ -7,7 +7,7 @@
 cacheable = true
 namespace = "&#x2299;"
 role      = "w28-gate-lane — the lane kit for road items `W28` and `W10`: the sealed channel's frame table stands frozen before the bake, and the research pair's reading of the knock's offline test"
-tags      = ["api/pono/meme"]
+tags      = ["lar:///ha.ka.ba/lares/api/pono/meme"]
 title     = "lar:///ha.ka.ba/lares/docs/pono/w28-gate-lane"
 type      = "text/memetic-wikitext+tiddlywiki"
 uri-path  = "ha.ka.ba/lares/docs/pono/w28-gate-lane"
@@ -63,6 +63,6 @@ Both items touch the sealed channel's dial bytes, so each settles before the X0 
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;utMT_qeNedBT3zCnGGhGuVddP5W6yOv6sbTWDp0wrOk`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;xwoqp4bm9nA-Io1_fEwhuRp6lE1_iiTA0S9iTEpiGhE`>>
 
 <<^ code=`&#x0004;` to=`?`>>

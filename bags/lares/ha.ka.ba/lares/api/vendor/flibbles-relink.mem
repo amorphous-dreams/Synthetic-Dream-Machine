@@ -6,7 +6,7 @@
 ```toml meta
 cacheable          = true
 role               = "offering record: Relink plugin by Cameron Fischer (Flibbles) — rewrites references when a tiddler renames"
-tags               = ["api/pono/meme"]
+tags               = ["lar:///ha.ka.ba/lares/api/pono/meme"]
 title              = "lar:///ha.ka.ba/lares/api/vendor/flibbles-relink"
 tw5-plugin-id      = "$:/plugins/flibbles/relink"
 tw5-plugin-version = "2.6.2"
@@ -57,6 +57,6 @@ offering carries another.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;3_7bTKOz6CoqkP9cVP2tmBsO-uooTRPiqxHNkAWkksE`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;vBnzDjOswaehkZEsVZe73KNN0tdCuJyrqiteW6oh_fw`>>
 
 <<^ code=`&#x0004;` to=`?`>>

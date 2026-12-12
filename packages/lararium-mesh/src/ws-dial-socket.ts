@@ -13,7 +13,7 @@
  * such a frame as its header lands, before its body is buffered; a platform WebSocket holds no cap, so there the door
  * cuts once the whole frame has landed.
  *
- * Pure of clocks: a socket that never opens leaves `open` pending, and the dial's own deadline cuts it by `close()`.
+ * Pure of clocks: a socket that never opens leaves `open` pending, until transport failure or its owner calls `close()`.
  * Called by the leaf's sync dial (`LarWSClientAdapter`), the oracle's read client and the carriage pull, and through the
  * package barrel by the node vessel's own factory.
  *
@@ -58,10 +58,12 @@ export function wsDialSocket(url: string, factory: WsFactory = defaultFactory, b
   let heldBytes = 0;
   const held: Array<Uint8Array | null> = [];
   const waiting: Array<(frame: Uint8Array | null) => void> = [];
+  let end!: () => void;
+  const closed = new Promise<void>(resolve => { end = resolve; });
   let ended = false;
   const push = (frame: Uint8Array | null): void => {
     if (ended) return;
-    if (frame === null) ended = true;
+    if (frame === null) { ended = true; end(); }
     const waiter = waiting.shift();
     if (waiter) waiter(frame);
     else {
@@ -79,6 +81,7 @@ export function wsDialSocket(url: string, factory: WsFactory = defaultFactory, b
     push(frame);
   };
   return {
+    closed,
     open(flight) {
       if (ws !== null) throw new Error("ws-dial-socket: one socket per dial");
       const socket = factory(knockedRouteUrl(url, flight.knock), [...gateFlightProtocols(flight.message1)], { maxPayload: NOISE_MAX_MESSAGE_BYTES });

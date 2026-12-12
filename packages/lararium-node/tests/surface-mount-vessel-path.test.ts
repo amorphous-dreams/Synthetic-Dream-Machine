@@ -74,7 +74,7 @@ async function vessel() {
     handle.change((d) => { d.tiddlers[title] = storedLarRecord(title, { text: `${title} body` }, "test"); });
     return handle;
   };
-  const oracle = doc("oracle"), catalog = doc("catalog"), crossroads = repo.create<LarDoc>(emptyLarDoc());
+  const floor = doc("floor"), catalog = doc("catalog"), crossroads = repo.create<LarDoc>(emptyLarDoc());
   const canon = doc("canon"), shared = doc("shared"), lares = doc("lares");
   const faces = {
     player:  { plane: doc("player-plane"),  working: doc("player-working"),  draft: doc("player-draft"),  personal: doc("player-personal") },
@@ -85,9 +85,9 @@ async function vessel() {
   };
   point(catalog, wikiBagUri(SLUG), canon.url);
   point(catalog, SHARED_BAG, shared.url);
-  point(oracle, LARES_BAG, lares.url);
+  point(floor, LARES_BAG, lares.url);
 
-  // The fixed floor: the grammar's bytes rest in the content store, and the oracle document names them.
+  // The fixed floor: the grammar's bytes rest in the content store, and the floor document names them.
   const grammarCid = putBlob(new TextEncoder().encode(JSON.stringify({ title: GRAMMAR_ID })));
   const coreCid = putBlob(new TextEncoder().encode("the engine core"));
   const islandBlobs = {
@@ -118,7 +118,7 @@ async function vessel() {
     const held = faces[who];
     const verdict = await resolveSurfaceRecipe({
       wikiSlug: SLUG,
-      planes: { read: (plane, title) => (plane === "catalog" ? catalog : oracle).doc()?.tiddlers?.[title], oracleDocument: oracle.url },
+      planes: { read: (plane, title) => (plane === "catalog" ? catalog : floor).doc()?.tiddlers?.[title], floorDocument: floor.url },
       face: {
         facePlaneId: held.plane.url,
         planes: [{ name: `lar:///ha.ka.ba/bags/persona-${who}`, document: held.plane.url }],
@@ -147,7 +147,7 @@ async function vessel() {
     const surface = pool.surfaceOf(key);
     return pool.placeWikiVerb(key, { verb, args, requestedBy: "test" }, surface ? { sessionId: surface.sessionId, generation: surface.generation } : undefined);
   };
-  return { oracle, catalog, canon, shared, lares, faces, writeRecipe, resolve, probe, grammarCid, coreCid, offeredCid, offeringCid };
+  return { floor, catalog, canon, shared, lares, faces, writeRecipe, resolve, probe, grammarCid, coreCid, offeredCid, offeringCid };
 }
 
 describe("a session surface through the node vessel's own parts", () => {
@@ -207,7 +207,7 @@ describe("a session surface through the node vessel's own parts", () => {
 
   test("KNOWN POSITIVE: an island mounted through the wiki door reads another face's working layer and the catalog", async () => {
     const v = await vessel();
-    await pool.mountWiki(WIKI, { coreHash: null, recipe: { wikiSlug: SLUG }, grants: { islandUrl: v.oracle.url } });
+    await pool.mountWiki(WIKI, { coreHash: null, recipe: { wikiSlug: SLUG }, grants: { islandUrl: v.floor.url } });
     expect(await v.probe(WIKI, "find", { url: v.faces.referee.working.url })).toEqual({ found: true, titles: ["referee-working"] });
     expect((await v.probe(WIKI, "find", { url: v.catalog.url }))["found"]).toBe(true);
     // A wiki island keeps no store either: the vessel's Repo rests every document once.
@@ -236,7 +236,7 @@ describe("a session surface through the node vessel's own parts", () => {
       // KNOWN POSITIVE: the same asks from an island mounted through the wiki door each draw an answer. A wiki
       // island reaches its record's `cas` alone, and its receipt ask draws the POOL's one answer (the record grants receipt; this ask names no heads, so it reads unissued).
       // The daemon island alone reaches the vessel's receipt function: `island-doors-by-class.test.ts`.
-      await pool.mountWiki(WIKI, { coreHash: null, recipe: { wikiSlug: SLUG }, grants: { islandUrl: v.oracle.url } });
+      await pool.mountWiki(WIKI, { coreHash: null, recipe: { wikiSlug: SLUG }, grants: { islandUrl: v.floor.url } });
       expect(await v.probe(WIKI, "caps", asks[0]!)).toEqual({ answered: true, type: "cas:block", bytes: 3 });
       expect(await v.probe(WIKI, "caps", asks[1]!)).toMatchObject({ answered: true, type: "receipt:issued" });
       expect(reached).toEqual([`cas:${"ab".repeat(32)}`]);

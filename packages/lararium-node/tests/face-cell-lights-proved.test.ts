@@ -8,7 +8,7 @@
  *
  *   C1  RED: a founded, sovereign node that dials nothing lights its face cell: the bag map names the worn face's place
  *       subject and the face's own wiki bags beneath it.
- *   C0  CONTROL: a floor node (no face founded) on the default wiki (`lares`, a floor row) lights none: the map names
+ *   C0  CONTROL: a floor node (no face founded) on the default wiki (`lares`, a floor tiddler) lights none: the map names
  *       no face.
  *
  * The map reads through the vessel's own log line (`[sealed-rest] the map names: …`), each time it moves.

@@ -6,7 +6,7 @@
 ```toml meta
 cacheable = true
 role      = "wire law (kānāwai): the reified edge — one wire, one addressable entity; semantics worn as stack components; the verse-messaging and canvas substrate under the has-stack model"
-tags      = ["api/pono/has-stack"]
+tags      = ["lar:///ha.ka.ba/lares/api/pono/has-stack"]
 title     = "lar:///ha.ka.ba/lares/api/pono/wire"
 type      = "text/memetic-wikitext+tiddlywiki"
 uri-path  = "ha.ka.ba/lares/api/pono/wire"
@@ -82,6 +82,6 @@ Co-projection applied to wires: the operator's mind originates; the carrier body
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;uorJWwmZOrLsBNNAH7RVvVsGmW1gYSWdx90V-eQxcc4`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;uhEd1F7YadBrBI2eZIxbiFYA5z4sFgHv32pP82g8_Wk`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -10,7 +10,7 @@
  * workflow files are the one statement of the graph; this reader expands their matrices and the called e2e workflow and
  * answers both numbers, so a test holds the workflow to them and a later edit cannot widen the run quietly.
  *
- * The reader takes the shapes these two files use (block `needs:`, `include:` rows, `uses: ./.github/workflows/…`). A
+ * The reader takes the shapes these two files use (block `needs:`, `include:` vectors, `uses: ./.github/workflows/…`). A
  * shape it does not know throws, so a rewrite of the workflow reads red here and never reads as a quiet zero.
  *
  * Usage:  node tools/ci-graph.mjs      print the jobs, the widest concurrent set and the total
@@ -35,7 +35,7 @@ function blockOf(lines, startIndex, indent) {
   return out;
 }
 
-/** `jobs:` of one workflow text -> `[{ id, needs: [ids], rows, uses, ifText }]`; `rows` is the matrix row count (1 with no matrix). */
+/** `jobs:` of one workflow text -> `[{ id, needs: [ids], vectors, uses, ifText }]`; `vectors` is the matrix vector count (1 with no matrix). */
 export function readJobs(text) {
   const lines = stripComments(text).split("\n");
   const at = lines.findIndex((l) => /^jobs:\s*$/.test(l));
@@ -60,29 +60,29 @@ export function readJobs(text) {
     }
     const uses = /^ {4}uses:\s*(\S+)/m.exec(j.lines.join("\n"))?.[1] ?? null;
     const ifText = own.find((l) => /^ {4}if:/.test(l))?.replace(/^ {4}if:\s*/, "").trim() ?? null;
-    let rows = 1;
+    let vectors = 1;
     const inc = j.lines.findIndex((l) => /^ {8}include:\s*$/.test(l));
     if (inc !== -1) {
-      rows = 0;
+      vectors = 0;
       for (let i = inc + 1; i < j.lines.length; i++) {
         const l = j.lines[i];
         if (l.trim() === "") continue;
         const lead = l.length - l.trimStart().length;
         if (lead <= 8) break;
-        if (/^ {10}- /.test(l)) rows++;
+        if (/^ {10}- /.test(l)) vectors++;
       }
-      if (rows === 0) throw new Error(`ci-graph: job ${j.id} has an include: block with no rows`);
+      if (vectors === 0) throw new Error(`ci-graph: job ${j.id} has an include: block with no vectors`);
     } else if (/^ {6}matrix:\s*\S/m.test(j.lines.join("\n"))) {
       throw new Error(`ci-graph: job ${j.id} matrix comes from an expression; the reader cannot count it`);
     }
-    return { id: j.id, needs, rows, uses, ifText };
+    return { id: j.id, needs, vectors, uses, ifText };
   });
 }
 
 /**
  * Every job INSTANCE of one workflow, the called workflows expanded in place. `files` maps a workflow's path under
  * `.github/workflows/` to its text. An instance is `{ key, needs: [keys] }`; a job depending on a matrix job depends on
- * every row of it, and a caller's dependants depend on every job of the called workflow.
+ * every vector of it, and a caller's dependants depend on every job of the called workflow.
  */
 export function expandInstances(rootName, files, prefix = "") {
   const jobs = readJobs(files[rootName]);
@@ -98,7 +98,7 @@ export function expandInstances(rootName, files, prefix = "") {
       keysOf.set(j.id, inner.map((i) => i.key));
       continue;
     }
-    const keys = Array.from({ length: j.rows }, (_, k) => `${prefix}${j.id}${j.rows > 1 ? `#${k + 1}` : ""}`);
+    const keys = Array.from({ length: j.vectors }, (_, k) => `${prefix}${j.id}${j.vectors > 1 ? `#${k + 1}` : ""}`);
     keysOf.set(j.id, keys);
     for (const key of keys) out.push({ key, needs: j.needs.flatMap((n) => keysOf.get(n) ?? []), ifText: j.ifText });
   }

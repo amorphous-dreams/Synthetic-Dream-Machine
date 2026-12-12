@@ -22,7 +22,7 @@
  *
  * Platform-blind and pure: no door, no clock, no env.
  *
- * Design: lar:///ha.ka.ba/kahua/memory/research/alana-reweave · ruling: lar:///ha.ka.ba/kahua/memory/ruling/2026-11-25-one-spirit-record
+ * Ruling: lar:///ha.ka.ba/memory/rulings/2026-11-25-one-spirit-record
  */
 
 /** Where every spirit's one record stands. */
@@ -31,6 +31,13 @@ export const SPIRIT_PREFIX = "lar:///ha.ka.ba/shrine/spirit/";
 export const spiritOf = (pet: string): string => `${SPIRIT_PREFIX}${pet}`;
 /** The slot the stack reads and writes as. */
 export const STACK_SLOT = "#/has";
+/**
+ * THE WORK DRIVES FROM THE SHRINE (lar:///ha.ka.ba/lares/api/pono/weave#/work-drives): a Spirit's open acts rest in its shrine's
+ * `#/work-drives` slot, which `spirit found work=<pet>` fills from the course and om reads at each wake; no record apart holds them.
+ */
+export const WORK_SLOT = "#/work-drives";
+/** The title of a pet's work slot: `shrine/spirit/<pet>#/work-drives`. */
+export const workSlotOf = (pet: string): string => `${spiritOf(pet)}${WORK_SLOT}`;
 
 export const SPIRIT_PROFILES = ["familiar", "tasked", "masked"] as const;
 export type SpiritProfile = (typeof SPIRIT_PROFILES)[number];

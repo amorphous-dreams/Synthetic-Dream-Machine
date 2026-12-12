@@ -2,8 +2,8 @@
  * The browser vessel's IndexedDB adapter opens every write transaction `{ durability: "strict" }` (ruling 2026-12-09:
  * acknowledge only after durable). A fake IndexedDB records each transaction's arguments; reads keep the stock call.
  */
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { StrictIndexedDBStorageAdapter, STRICT_DURABILITY } from "../src/strict-idb-adapter.js";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { StrictIndexedDBStorageAdapter, STRICT_DURABILITY, idbOpenBlocked } from "../src/strict-idb-adapter.js";
 
 interface Opened { readonly store: unknown; readonly mode: unknown; readonly options: unknown; readonly args: number }
 
@@ -37,10 +37,8 @@ function fakeIndexedDb(opened: Opened[]): unknown {
 
 describe("StrictIndexedDBStorageAdapter", () => {
   const opened: Opened[] = [];
-  const g = globalThis as { indexedDB?: unknown };
-  let before: unknown;
-  beforeEach(() => { opened.length = 0; before = g.indexedDB; g.indexedDB = fakeIndexedDb(opened); });
-  afterEach(() => { g.indexedDB = before; });
+  beforeEach(() => { opened.length = 0; vi.stubGlobal("indexedDB", fakeIndexedDb(opened)); });
+  afterEach(() => { vi.unstubAllGlobals(); });
 
   it("opens save and remove transactions readwrite under strict durability", async () => {
     const adapter = new StrictIndexedDBStorageAdapter("vessel:replica");
@@ -60,5 +58,24 @@ describe("StrictIndexedDBStorageAdapter", () => {
     const read = opened[opened.length - 1]!;
     expect(read.args).toBe(1);
     expect(read.mode).toBeUndefined();
+  });
+});
+
+describe("the open names its blocker (lar:///waits.end-by-a-hand/teardown)", () => {
+  afterEach(() => { vi.unstubAllGlobals(); });
+
+  it("RED: an open another connection blocks names that blocker, and the words leave once the open settles", async () => {
+    const db = { close: () => {}, transaction: () => { throw new Error("unused"); } };
+    let request: { onblocked?: () => void; onsuccess?: (e: unknown) => void } = {};
+    let openedName = "";
+    vi.stubGlobal("indexedDB", { open(name: string) { openedName = name; request = {}; return request; } });
+    const adapter = new StrictIndexedDBStorageAdapter("lares:vessel:replica");
+    expect(openedName, "the adapter opens its database itself, once").toBe("lares:vessel:replica");
+    expect(idbOpenBlocked(adapter), "an open that waits on nothing named names nothing").toBeNull();
+    request.onblocked?.();
+    expect(idbOpenBlocked(adapter)).toContain("\"lares:vessel:replica\" stands blocked");
+    request.onsuccess?.({ target: { result: db } });
+    await (adapter as unknown as { dbPromise: Promise<unknown> }).dbPromise;
+    expect(idbOpenBlocked(adapter), "the open settled, so nothing blocks it").toBeNull();
   });
 });

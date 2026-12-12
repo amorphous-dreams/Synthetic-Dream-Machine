@@ -4,8 +4,8 @@
  */
 import { join } from "node:path";
 
-/** The image's own marker: set in the Dockerfile, so a vessel never forwards to itself. */
-export const IN_CONTAINER_ENV = "LARES_IN_CONTAINER";
+/** The vessel image's own marker: set in the Dockerfile alone (the forge image never carries it), so a vessel never forwards to itself and only the vessel opens a stopped founding's key. */
+export const VESSEL_IMAGE_ENV = "LARES_VESSEL_IMAGE";
 
 /** The operator's container env file, or null while HOME names no home. */
 export function surfaceEnvPath(env: Readonly<Record<string, string | undefined>>): string | null {

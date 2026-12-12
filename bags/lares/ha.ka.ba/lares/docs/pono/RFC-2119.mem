@@ -6,7 +6,7 @@
 ```toml meta
 cacheable = false
 role      = "docs companion for RFC-2119: online references, verb definitions, and IETF provenance"
-tags      = ["api/pono/meme"]
+tags      = ["lar:///ha.ka.ba/lares/api/pono/meme"]
 title     = "lar:///ha.ka.ba/lares/docs/pono/RFC-2119"
 type      = "text/memetic-wikitext+tiddlywiki"
 uri-path  = "ha.ka.ba/lares/docs/pono/RFC-2119"
@@ -74,6 +74,6 @@ The stack does not import the full IETF RFC format — only the modal-force voca
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;HAzOnwPqak3teCJZ9aWPKbQGa4wWvH7rSr6QDmHBCrc`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;41PdBMWl_YvldBzmudo08Sug4qAxWYhPcuIuc3aLjpc`>>
 
 <<^ code=`&#x0004;` to=`?`>>

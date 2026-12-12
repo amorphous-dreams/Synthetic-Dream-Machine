@@ -123,7 +123,7 @@ describe("the founder's self-certificate", () => {
   test("S3 — a certificate over a key custody does not hold refuses certificate-other-vessel and is not replaced", async () => {
     await ensureFounderCertificate(args(scopeA), doors);
     const record = (await readFaceJoinRecord(GROUP))!;
-    // The custody row now holds another key than the one the standing certificate names.
+    // The custody record now holds another key than the one the standing certificate names.
     await storeVesselFaceKey(0, scopeB, SIBLING);
     const foreign = { ...(record.certificates[0] as object), scope: scopeB };
     await keepFaceJoinRecord({ ...record, certificates: [...record.certificates, foreign] });

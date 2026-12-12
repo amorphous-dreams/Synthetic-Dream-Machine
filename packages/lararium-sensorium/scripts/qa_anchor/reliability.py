@@ -200,7 +200,7 @@ def bootstrap_alpha(
     ci_level: float = 0.95,
     seed: int | None = None,
 ):
-    """Bootstrap CI for alpha by resampling UNITS (rows) — the same percentile
+    """Bootstrap CI for alpha by resampling UNITS (entries) — the same percentile
     engine the d' CI uses, so the rig reports both intervals identically.
 
     Returns a bootstrap.BootstrapResult (point = alpha on the full matrix).
@@ -260,9 +260,9 @@ def cohens_kappa(rating_a, rating_b) -> KappaResult:
         table[idx[x], idx[y]] += 1.0
 
     p_o = np.trace(table) / n
-    row = table.sum(axis=1) / n
+    entry = table.sum(axis=1) / n
     col = table.sum(axis=0) / n
-    p_e = float(np.sum(row * col))
+    p_e = float(np.sum(entry * col))
 
     if p_e == 1.0:
         # both raters used a single (identical) category -> agreement is trivial.
@@ -296,18 +296,18 @@ def _icc_mean_squares(ratings: np.ndarray):
     """Two-way ANOVA mean squares for an n_subjects x n_raters matrix."""
     n, k = ratings.shape
     grand = ratings.mean()
-    row_means = ratings.mean(axis=1)
+    entry_means = ratings.mean(axis=1)
     col_means = ratings.mean(axis=0)
 
-    ss_rows = k * np.sum((row_means - grand) ** 2)
+    ss_entries = k * np.sum((entry_means - grand) ** 2)
     ss_cols = n * np.sum((col_means - grand) ** 2)
     ss_total = np.sum((ratings - grand) ** 2)
-    ss_error = ss_total - ss_rows - ss_cols
+    ss_error = ss_total - ss_entries - ss_cols
 
-    ms_rows = ss_rows / (n - 1)
+    ms_entries = ss_entries / (n - 1)
     ms_cols = ss_cols / (k - 1)
     ms_error = ss_error / ((n - 1) * (k - 1))
-    return ms_rows, ms_cols, ms_error
+    return ms_entries, ms_cols, ms_error
 
 
 def intraclass_correlation(ratings: np.ndarray, *, form: str = "ICC(2,1)") -> IccResult:

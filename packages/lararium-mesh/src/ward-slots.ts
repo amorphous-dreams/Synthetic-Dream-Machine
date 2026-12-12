@@ -5,12 +5,12 @@
  * trusts, are bound by the ward (operator, 2026-11-04). A ward act opens the WARD KEY fresh from a human route, through the minted
  * KDF port, signs that one act and zeroes the key. No unlocked custody, no session and no script holding either reaches it.
  *
- *   · THE TREE. The ward key rests in its own slot tree (`faces/<fcid>/ward-slots.bin` on a node), a keyslot tree like any other,
+ *   · THE TREE. The ward key rests in its own slot tree (`faces/<custodyId>/ward-slots.bin` on a node), a keyslot tree like any other,
  *     beside and apart from the face custody key's tree: the face's FCK never wraps it and it never wraps the FCK.
  *   · HUMAN ROUTES ALONE. A passkey is a web2.5 registry route (an authenticator vendor's PRF, never pono web3), so the ward binds
  *     none, opens no tree that carries one (a hand-edited tree too), and reads no passkey credential: `ward-passkey-refused`.
- *   · ITS OWN FRAME. A warded row seals under `lares-ward-seal` with its own domain (`CUSTODY_WARD_DOMAIN`), so a census tells a warded
- *     row from a face-sealed one by its first bytes, and an FCK-framed row standing where a warded row belongs reads as a fault.
+ *   · ITS OWN FRAME. A warded record seals under `lares-ward-seal` with its own domain (`CUSTODY_WARD_DOMAIN`), so a census tells a warded
+ *     record from a face-sealed one by its first bytes, and an FCK-framed record standing where a warded record belongs reads as a fault.
  *
  * Meme: lar:///ha.ka.ba/lares/docs/pono/seat-harness#/the-ward
  */
@@ -28,7 +28,7 @@ import { mintTreeKey, type TreeKey } from "./tree-key.js";
 export type WardKey = TreeKey;
 export const mintWardKey = (rng: RandomProvider = defaultCryptoProvider): WardKey => mintTreeKey(rng);
 
-/** The store namespace a warded row's context binds: never the face store a face-sealed row binds. */
+/** The store namespace a warded record's context binds: never the face store a face-sealed record binds. */
 export const WARD_STORE = "lares-ward";
 
 export const WARD_SEAL_MAGIC = new TextEncoder().encode("lares-ward-seal");
@@ -72,7 +72,7 @@ export type WardCarrierReading = "absent" | "sealed" | "torn" | "unopenable" | "
 const starts = (b: Uint8Array, p: Uint8Array): boolean => b.length >= p.length && p.every((v, i) => b[i] === v);
 const family = new TextEncoder().encode("lares-");
 
-/** What stands in a warded row's bytes: the ward's own frame, a torn one, another house seal (an FCK or S seal: `unopenable`), or bare. */
+/** What stands in a warded record's bytes: the ward's own frame, a torn one, another house seal (an FCK or S seal: `unopenable`), or bare. */
 export function readWardCarrier(bytes: Uint8Array | null): WardCarrierReading {
   if (bytes === null) return "absent";
   if (starts(bytes, WARD_SEAL_MAGIC)) return bytes.length >= MIN_LENGTH ? "sealed" : "torn";
@@ -82,14 +82,14 @@ export function readWardCarrier(bytes: Uint8Array | null): WardCarrierReading {
 }
 
 function aadFor(c: FaceCarrier): Uint8Array {
-  const context = encodeCarrierContext({ domain: CUSTODY_WARD_DOMAIN, store: WARD_STORE, owner: c.owner, row: c.name, kind: c.kind, ref: c.ref });
+  const context = encodeCarrierContext({ domain: CUSTODY_WARD_DOMAIN, store: WARD_STORE, owner: c.owner, record: c.name, kind: c.kind, ref: c.ref });
   const aad = new Uint8Array(WARD_SEAL_MAGIC.length + context.length);
   aad.set(WARD_SEAL_MAGIC);
   aad.set(context, WARD_SEAL_MAGIC.length);
   return aad;
 }
 
-/** Seal `plaintext` as one warded row: the ward frame, a fresh nonce, and the AEAD over the row's context. */
+/** Seal `plaintext` as one warded record: the ward frame, a fresh nonce, and the AEAD over the record's context. */
 export function sealUnderWard(wardKey: WardKey, c: FaceCarrier, plaintext: Uint8Array, rng: RandomProvider = defaultCryptoProvider): Uint8Array {
   const nonce = rng.getRandomValues(new Uint8Array(NONCE_LENGTH));
   const ciphertext = xchacha20poly1305(wardKey, nonce, aadFor(c)).encrypt(plaintext);
@@ -105,7 +105,7 @@ export type WardOpening =
   | { readonly reading: "key-fails" }
   | { readonly reading: Exclude<WardCarrierReading, "sealed"> };
 
-/** Open one warded row under the ward key; a frame of any other kind answers its reading and never decrypts. */
+/** Open one warded record under the ward key; a frame of any other kind answers its reading and never decrypts. */
 export function openUnderWard(wardKey: WardKey, c: FaceCarrier, bytes: Uint8Array | null): WardOpening {
   const reading = readWardCarrier(bytes);
   if (reading !== "sealed") return { reading };

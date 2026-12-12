@@ -1,7 +1,7 @@
 /**
  * promote-pin — a device mounts the face's promote board from the face's VERIFIED `plane` act alone.
  *
- * The board url derives from the group, and a derived url nobody pinned mounts nothing: only the root-signed pin answers. A catalog row
+ * The board url derives from the group, and a derived url nobody pinned mounts nothing: only the root-signed pin answers. A catalog entry
  * is no input. A pinned face adopts the board doc into the repo; an unpinned face adopts nothing. Every red pairs with a CONTROL.
  * Meme: lar:///ha.ka.ba/lares/docs/pono/kahua-memory-stage
  */
@@ -21,7 +21,7 @@ describe("the board mounts from the verified pin alone", () => {
     expect(promotePlaneUrl(pinned, "other-group")).toBeNull();
   });
 
-  test("RED: adoption mounts the pin and names `promote-unpinned` otherwise; CONTROL: it reads no catalog row", () => {
+  test("RED: adoption mounts the pin and names `promote-unpinned` otherwise; CONTROL: it reads no catalog entry", () => {
     expect(adoptPromotePlane(pinned, GROUP)).toEqual({ mount: promoteBoardDocUrl(GROUP) });
     expect(adoptPromotePlane({ planes: {} }, GROUP)).toEqual({ absent: "promote-unpinned" });
     expect(adoptPromotePlane.length).toBe(2);

@@ -37,7 +37,7 @@ describe("the reader's pace and the crest", () => {
     // me beats at 1, 5, 9: gaps of 4 entries; 6 partner entries since my first, over a span of 9
     const all = entries(streamOf(["me", "a", "a", "b", "me", "a", "b", "b", "me"]));
     const pace = paceOf(all, "weft", "me");
-    expect(pace).toEqual({ flushCostMs: 4, arrivalPerMs: 6 / 9 });
+    expect(pace).toEqual({ flushCost: 4, arrivalRate: 6 / 9 });
     expect(paceOf(entries(streamOf(["me", "a", "b"])), "weft", "me")).toBeNull();
     expect(breathingGate(pace).depth).toBe(Math.round(Math.sqrt(2 * (6 / 9) * 4)));
   });

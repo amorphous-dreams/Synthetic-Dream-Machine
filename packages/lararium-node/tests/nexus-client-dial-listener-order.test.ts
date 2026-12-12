@@ -23,7 +23,6 @@ import { gateSyncServer } from "../src/gate-sync-server.js";
 import { DurableNodeFSStorageAdapter } from "../src/durable-storage-adapter.js";
 import { startNexusClientDial } from "../src/nexus-client-dial.js";
 import { restEvery } from "./resting-repo.js";
-import { realDeadlines } from "./flow-floor-rig.js";
 import { standGatedNode, type GatedNode } from "./gated-node-rig.js";
 
 const deferred = (): { promise: Promise<void>; open: () => void } => {
@@ -108,7 +107,7 @@ describe("G56 — the dialed server adapter's listener stands before the dialer'
     pins.put("hearth-far", b.w.pin);
     const p = await presenter(b.w, "node a");
     const dial = startNexusClientDial({
-      repo: a.repo, syncUrl: b.url, pins, hearth: "hearth-far", nexus: b.w.pin.nexus, aud: AUDIENCE, deadlines: realDeadlines(),
+      repo: a.repo, syncUrl: b.url, pins, hearth: "hearth-far", nexus: b.w.pin.nexus, aud: AUDIENCE,
       presentation: { certificate: p.certificate, signer: p.signer, arm: p.arm, history: p.history },
     });
     closers.push(() => dial.stop());

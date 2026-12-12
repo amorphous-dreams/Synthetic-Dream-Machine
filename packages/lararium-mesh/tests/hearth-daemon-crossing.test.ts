@@ -1,9 +1,9 @@
 /**
- * hearth-daemon-crossing (road row `L4f`) — the face's signed log names the hearth's daemon working document for a device,
+ * hearth-daemon-crossing (road line `L4f`) — the face's signed log names the hearth's daemon working document for a device,
  * and the hearth's tables read which of its documents that name may point at.
  *
  * Reds: a root-signed `device-edge` act that names `hearthDaemon` folds into `hearthDaemons` under its device; the control
- * document's `daemon-slot/working/<group>` row answers the hearth's own working slot; the device table answers the group a
+ * document's `daemon-slot/working/<group>` tiddler answers the hearth's own working slot; the device table answers the group a
  * working slot belongs to. Controls: an edge that names none folds none; a later edge that names none clears the earlier
  * name; a barred device names none; a draft slot, another group's slot, a canon and a floor slot answer no working group.
  */
@@ -69,7 +69,7 @@ function control(entries: Record<string, string>): LarDoc {
 const slot = (group: string, kind = "working") => `${VESSEL_STATE_HOME}/daemon-slot/${kind}/${encodeURIComponent(group)}`;
 
 describe("the hearth reads its own working slot off its control document", () => {
-  test("RED: the control row of the face's working slot answers its document", () => {
+  test("RED: the control tiddler of the face's working slot answers its document", () => {
     expect(hearthDaemonOf(control({ [slot("group one")]: "w1" }).tiddlers, "group one")).toBe("automerge:w1");
   });
 

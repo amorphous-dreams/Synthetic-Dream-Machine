@@ -36,11 +36,11 @@ test("RED: an unstyled mirror fails each styled reading by name where no source 
   assert.match(out[2].message, /640px wide, past the 48px bound/);
 });
 
-test("CONTROL: the same unstyled mirror reads as gaps naming the row where genesis/unbaked.json declares the stock theme", () => {
+test("CONTROL: the same unstyled mirror reads as gaps naming the tiddler where genesis/unbaked.json declares the stock theme", () => {
   const out = styledReadings({ sheetHasSidebarRule: false, sidebarPosition: "static", svgWidth: 640, frameBackground: null, paletteBackground: null }, [THEME]);
   assert.ok(out.every((r) => r.status === "gap"), JSON.stringify(out));
   assert.match(out[0].message, /tiddlywiki-vanilla\.json/);
-  // A palette red with only the boot shadows declared names that row.
+  // A palette red with only the boot shadows declared names that tiddler.
   const palette = styledReadings({ ...styled, frameBackground: "rgb(255, 255, 255)" }, [SHADOWS]);
   assert.equal(palette[3].status, "gap");
   assert.match(palette[3].message, /lararium-boot-shadows/);
@@ -73,7 +73,7 @@ test("RED: a story opened before the wiki landed fails even where the landing st
 
 test("the stock fallback reads as a gap only while the grammar bundle carrying the landing shadow stands declared unbaked", () => {
   assert.equal(contentReading("GettingStarted", { defaults: ["GettingStarted"] }, [GRAMMAR]).status, "gap");
-  // The landing shadow rides the house skin: its declared row reads the same gap.
+  // The landing shadow rides the house skin: its declared tiddler reads the same gap.
   assert.equal(contentReading("GettingStarted", { defaults: ["GettingStarted"] }, [HOUSE]).status, "gap");
   assert.equal(contentReading("GettingStarted", { defaults: ["GettingStarted"] }, []).status, "bad");
   // CONTROL: the wiki's own landing, opened first, passes.

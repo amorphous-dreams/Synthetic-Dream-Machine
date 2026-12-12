@@ -218,7 +218,7 @@ The Lares agent architecture lives in the [`bags/lares/`](bags/lares/) meme grap
 A new operator on Windows 11 walks **[Install a new hearth on WSL](bags/lares/ha.ka.ba/wsl2/new-hearth.mem)** (`lar:///ha.ka.ba/wsl2/new-hearth`): from a bare PC with WSL Ubuntu to a founded, lit house of your own, kept in your own private repo, with the `lares` MCP seat in Claude Code. It strings two runbooks into one order:
 
 - [Windows 11 + WSL2 developer host](bags/lares/ha.ka.ba/wsl2/setup.mem): WSL, the distro, Docker Engine, Node 24 and pnpm; `tools/wsl2/witness.sh` reads the host and writes nothing.
-- [Founding runbook](bags/lararium/ha.ka.ba/lararium/mesh/founding-runbook.mem): the founding, custody, the lit house, and (step 11a) the restore from your keep.
+- [Founding runbook](bags/lararium/ha.ka.ba/lararium/mesh/founding-runbook.mem): the one-route founding under the pūlama, custody, and (step 11a) the restore from your keep.
 
 The short order: host → clone + `git submodule update --init TiddlyWiki5 mempalace` → `pnpm install --frozen-lockfile && pnpm build` → `lares home tend` → your private keep repo → `~/.lares/lares-surface.env` → `tools/lares-container.sh build` → `found --hearth` → persona, `up`, seed, backup, first keep → the pūlama → `claude`.
 

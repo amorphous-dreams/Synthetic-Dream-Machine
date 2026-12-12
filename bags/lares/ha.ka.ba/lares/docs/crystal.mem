@@ -6,7 +6,7 @@
 ```toml meta
 cacheable = false
 role      = "parent docs shelf for archive crystals, continuity mechanisms, prospective MemPalace work, and MCP-backed session carry"
-tags      = ["api/pono/meme"]
+tags      = ["lar:///ha.ka.ba/lares/api/pono/meme"]
 title     = "lar:///ha.ka.ba/lares/docs/crystal"
 type      = "text/memetic-wikitext+tiddlywiki"
 uri-path  = "ha.ka.ba/lares/docs/crystal"
@@ -45,6 +45,6 @@ Use this branch for:
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;WFxa4IXdsmmPlTe989Lam3j6RJu491SdexutvZG2nLQ`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;J0Oo3KiZBDEXhwuVdBvOIfksdG5anM4t2tMVcCnIR4M`>>
 
 <<^ code=`&#x0004;` to=`?`>>

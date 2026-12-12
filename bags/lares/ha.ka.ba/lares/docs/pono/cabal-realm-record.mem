@@ -5,7 +5,7 @@
 
 ```toml meta
 description = "the record behind api/pono/cabal-realm: the slips, measurements and walks its laws rest on, and the roads its laws name as owed, kept as testimony; the law speaks in the api meme"
-tags        = ["api/pono/meme", "api/pono/cabal-realm"]
+tags        = ["lar:///ha.ka.ba/lares/api/pono/meme", "lar:///ha.ka.ba/lares/api/pono/cabal-realm"]
 title       = "lar:///ha.ka.ba/lares/docs/pono/cabal-realm-record"
 type        = "text/memetic-wikitext+tiddlywiki"
 uri-path    = "ha.ka.ba/lares/docs/pono/cabal-realm-record"
@@ -41,6 +41,6 @@ The cabal-realm law speaks at <<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/cab
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;yqKBznclDUb5GgFy4BR4xmWEjZ9NZXSQ_K3vIZCeUNM`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;qoodY0kBxE6o2sn4Aae6IDwq9M0esUJzFVmEqZ5EZVc`>>
 
 <<^ code=`&#x0004;` to=`?`>>

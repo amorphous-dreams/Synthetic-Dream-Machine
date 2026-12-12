@@ -8,7 +8,7 @@ cacheable = true
 namespace = "&#x2299;"
 role      = "shared normative vocabulary law (kānāwai), modal-force registry, and cross-meme reference point"
 source    = "IETF RFC 2119 — Key words for use in RFCs to Indicate Requirement Levels"
-tags      = ["api/pono/meme"]
+tags      = ["lar:///ha.ka.ba/lares/api/pono/meme"]
 title     = "lar:///ha.ka.ba/lares/api/pono/RFC-2119"
 type      = "text/memetic-wikitext+tiddlywiki"
 uri-path  = "ha.ka.ba/lares/api/pono/RFC-2119"
@@ -57,6 +57,6 @@ Carrier laws may explain local usage, but MUST cite this meme rather than re-dec
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;6JFbzVSC8_dYUohaikFiwP1es1ppyiBHjRFpSWRZSzc`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;ZUKyPZLKueu6sJfVDeiW0HBpOcSgvqpccqFuFGCzIrE`>>
 
 <<^ code=`&#x0004;` to=`?`>>

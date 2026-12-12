@@ -46,7 +46,7 @@ type Seat = "container" | "host-root" | "bench";
 /** A seat's environment over a scratch house. Every seat names the scratch root, so the call reaches the scratch socket. */
 function seatEnv(seat: Seat, house: string): NodeJS.ProcessEnv {
   const base = { PATH: process.env["PATH"], HOME: house, LAR_ROOT: house };
-  return seat === "container" ? { ...base, LARES_IN_CONTAINER: "1" } : base;
+  return seat === "container" ? { ...base, LARES_VESSEL_IMAGE: "1" } : base;
 }
 
 /** A scratch house with a vessel key and a socket answering each line with `reply` (or hanging up at once on null). */

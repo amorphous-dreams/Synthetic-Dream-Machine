@@ -37,7 +37,7 @@ import { readFileSync, mkdirSync } from "node:fs";
 import { atomicWriteFileSync } from "./fs-atomic.js";
 import { join } from "node:path";
 import type { DocHandle } from "@automerge/automerge-repo";
-import { FLOW_POINTER_FRAME, type FlowPointerFrame } from "@lararium/mesh/flow-read-client";
+import { CARRIAGE_HEADS_SESSION_KIND, FLOW_POINTER_FRAME, type FlowPointerFrame } from "@lararium/mesh/flow-read-client";
 import { type FaceGate, type GateSessionTable } from "@lararium/mesh/face-gate-door";
 import { type GateBundlePin } from "@lararium/mesh/gate-bundle-door";
 import { type GateSessionChannel } from "@lararium/mesh/gate-session-channel";
@@ -98,7 +98,7 @@ export interface FlowGateArgs {
  * content hash actually changes.
  */
 export async function mountFlowReadFace(args: FlowGateArgs & {
-  readonly oracleHandle: DocHandle<unknown>;
+  readonly floorHandle: DocHandle<unknown>;
   /** The scoped place signer; its key is the publisher's, never the floor gate's. */
   readonly signer:       PlaceSigner;
   readonly storageDir:   string;
@@ -107,11 +107,12 @@ export async function mountFlowReadFace(args: FlowGateArgs & {
    *  `snapshotPublicFlowMap`, so ONLY the public projection ever crosses the wire. */
   readonly exportSnapshot: (doc: unknown) => Promise<FlowSnapshot>;
 }): Promise<FlowFloorFace> {
-  const { httpServer, oracleHandle, signer, storageDir, onLog } = args;
+  const { httpServer, floorHandle, signer, storageDir, onLog } = args;
   const exportSnapshot = args.exportSnapshot;
   if (typeof exportSnapshot !== "function") throw new Error("flow read-face: exportSnapshot is required; no raw document serves by omission");
   const statePath = join(storageDir, STATE_FILE);
 
+  const followers = new Set<GateSessionChannel>();
   let snapshot: FlowSnapshot | null = null;
   let pointer:  FlowPointer  | null = null;
 
@@ -127,7 +128,7 @@ export async function mountFlowReadFace(args: FlowGateArgs & {
   // An initial re-publish after reboot reconstructs the same causal pointer;
   // there is no heartbeat and no wall-clock validity branch.
   async function reissue(initial = false): Promise<void> {
-    const doc = oracleHandle.doc();
+    const doc = floorHandle.doc();
     if (!doc) return;
     const snap = await exportSnapshot(doc);
     const changed = snap.cid !== persisted.cid;
@@ -144,6 +145,11 @@ export async function mountFlowReadFace(args: FlowGateArgs & {
     const ptr = await buildFlowPointer({ snapshot: snap, parents, signer });
     snapshot = snap;
     pointer  = ptr;
+    for (const channel of followers) {
+      try { channel.send("session", new TextEncoder().encode(JSON.stringify({
+        type: "lar:session", kind: CARRIAGE_HEADS_SESSION_KIND, pointer: ptr,
+      }))); } catch { followers.delete(channel); channel.close(); }
+    }
     if (changed) {
       const id = await flowPointerId(ptr);
       persisted = { headIds: [id], cid: snap.cid, pointer: ptr };
@@ -155,10 +161,13 @@ export async function mountFlowReadFace(args: FlowGateArgs & {
     }
   }
 
-  await oracleHandle.whenReady();
+  await floorHandle.whenReady();
   await reissue(true);
-  const onChange = (): void => { void reissue(false); };
-  oracleHandle.on("change", onChange);
+  let publishing = Promise.resolve();
+  const onChange = (): void => {
+    publishing = publishing.then(() => reissue(false)).catch(error => onLog?.(`flow read-face: publish failed: ${String(error)}`));
+  };
+  floorHandle.on("change", onChange);
 
   // THE FLOOR GATES — one per Nexus, each seating through this face's own table. Only a session whose verdict left
   // reaches `serve`; every other socket met silence before a byte of the map was sent.
@@ -169,9 +178,10 @@ export async function mountFlowReadFace(args: FlowGateArgs & {
     const frame: FlowPointerFrame = { type: FLOW_POINTER_FRAME, pointer: p };
     channel.send("session", new TextEncoder().encode(JSON.stringify(frame)));
     channel.send("sync", Uint8Array.from(snap.bytes));
+    followers.add(channel);
     // The reader closes once it holds both, and anything it sends ends it; a reader that stays silent holds its seat until
     // its socket closes (an event), and no timer cuts it.
-    void channel.recv().catch(() => null).then(() => { channel.close(); });
+    void channel.recv().catch(() => null).then(() => { followers.delete(channel); channel.close(); });
   };
   // A reader of the floor sends nothing but its close, so every seat here holds to a stranger's bounds.
   const registry = gateSessionRegistry((channel) => serve(channel), { bounds: () => GATE_STRANGER_CHANNEL_BOUNDS });
@@ -203,7 +213,7 @@ export async function mountFlowReadFace(args: FlowGateArgs & {
   } catch (error) {
     standDownAll();
     server.close();
-    oracleHandle.off("change", onChange);
+    floorHandle.off("change", onChange);
     throw error;
   }
   // THE RE-SWEEP. A source that moves (a carry taken or dropped on a running vessel) asks the face again; sweeps run one
@@ -221,7 +231,7 @@ export async function mountFlowReadFace(args: FlowGateArgs & {
     dispose: () => {
       disposed = true;
       unfollow?.();
-      oracleHandle.off("change", onChange);
+      floorHandle.off("change", onChange);
       standDownAll();
       if (!args.dispatcher) httpServer.off("upgrade", onUpgrade);
       registry.close();
@@ -244,7 +254,7 @@ export function mountFlowMapReadFace(args: FlowGateArgs & {
 }): Promise<FlowFloorFace> {
   return mountFlowReadFace({
     httpServer:     args.httpServer,
-    oracleHandle:   args.meshPalaceHandle,
+    floorHandle:   args.meshPalaceHandle,
     signer:         args.signer,
     storageDir:     args.storageDir,
     gates:          args.gates,

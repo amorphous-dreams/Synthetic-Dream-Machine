@@ -10,7 +10,7 @@ namespace         = "&#x2299;"
 pattern-integrity = true
 revised-on        = "2026-09-02"
 role              = "e2e-harness-scout — VERBATIM handoff of the tasked spirit Wright: a per-test reading of the rotted top-level e2e harness, ruling for each failure whether the HARNESS or the CODE is wrong, and naming two product defects (a CLI that truncates its own JSON on a pipe; a null dataDir reaching the operator's live vessel). Held as a collision surface."
-tags              = ["api/pono/meme"]
+tags              = ["lar:///ha.ka.ba/lares/api/pono/meme"]
 title             = "lar:///ha.ka.ba/lares/docs/pono/e2e-harness-scout"
 type              = "text/memetic-wikitext+tiddlywiki"
 uri-path          = "ha.ka.ba/lares/docs/pono/e2e-harness-scout"
@@ -111,7 +111,7 @@ Proof, not inference: the captured `bootLog()` in the failure output ends *exact
 | test | file:line | assertion |
 |---|---|---|
 | "reaches live with the lares hearth wiki seated" | `smoke.test.ts:35` | `toMatch(/live — wiki: lares/)` |
-| "the invariant plane carries the operator-minted oracle" | `smoke.test.ts:43` | `expect(oracleUrl).toBeTruthy()` (`bootDocUrl(lar,"oracle")` → null) |
+| "the invariant plane carries the operator-minted oracle" | `smoke.test.ts:43` | `expect(floorUrl).toBeTruthy()` (`bootDocUrl(lar,"oracle")` → null) |
 
 **Harness is wrong** — the code prints the lines correctly. Gate the readiness edge on the *last* line of a standing, or have `bootDocUrl` poll.
 
@@ -216,6 +216,6 @@ Finally, two housekeeping notes worth the operator's ear: add a named `test:e2e:
 
 <<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/dreamdom`>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;Nkw1QpjxScrtQlbCeTWh9m7TtTlyX0Mu5JH7ierpsTA`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;RkM0fxtCe5z3IeuVQ6lYX__tqaQ2qxT6xx7y43iI_jQ`>>
 
 <<^ code=`&#x0004;` to=`?`>>

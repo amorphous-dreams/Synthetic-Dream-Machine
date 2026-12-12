@@ -8,10 +8,17 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { dispatch } from "../src/bin/lares.js";
 
+const custody = vi.hoisted(() => ({ floor: null as string | null }));
+vi.mock("../src/custody-door.js", async (original) => ({
+  ...await original<typeof import("../src/custody-door.js")>(),
+  sendCustodyFrame: async () => custody.floor === null ? null : { op: "census", floor: custody.floor },
+}));
+
 const roots: string[] = [];
 const savedRoot = process.env["LAR_ROOT"];
 afterEach(() => {
   vi.restoreAllMocks();
+  custody.floor = null;
   for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true });
   if (savedRoot === undefined) delete process.env["LAR_ROOT"];
   else process.env["LAR_ROOT"] = savedRoot;
@@ -40,6 +47,12 @@ function house(): { root: string; store: string } {
 }
 
 describe("vessel read names the floor shadow count", () => {
+  test.each(["verified checkout floor cid-new stands", "last verified checkout floor cid-last stands; checkout cut refused: torn carrier", "baked floor cid-baked stands; checkout cut refused: torn carrier"])("reads the live floor alongside the shadow tally: %s", async (floor) => {
+    const { root } = house();
+    custody.floor = floor;
+    expect((await readJson(root)).data["floor"]).toBe(floor);
+  });
+
   test("a kept tally reads back on the read's answer", async () => {
     const { root, store } = house();
     const tally = { current: { floor: "a".repeat(64), cleanBoots: 7, mismatchBoots: 0, unreadBoots: 0, firstMismatch: null }, prior: [] };

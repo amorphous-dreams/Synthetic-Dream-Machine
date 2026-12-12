@@ -9,7 +9,7 @@ hydrate           = true
 namespace         = "&#x2299;"
 pattern-integrity = true
 role              = "persona-circle — the identity model (WHO-plane), re-cut on two axes: COMPOSITION (bottom-up emergent Circles: the device's face atom → handle-Circle → me-Circle) ⊥ DISCLOSURE (veiled↔known, a per-join dial). Three keys, none derived from another (the place key, the persona root, the face atom); the dyad has one end, the atom; key-layer unlinkability only"
-tags              = ["api/pono/meme"]
+tags              = ["lar:///ha.ka.ba/lares/api/pono/meme"]
 title             = "lar:///ha.ka.ba/lares/api/pono/persona-circle"
 type              = "text/memetic-wikitext+tiddlywiki"
 uri-path          = "ha.ka.ba/lares/api/pono/persona-circle"
@@ -46,7 +46,7 @@ Three keys stand in the model, and none derives from another:
 
 * ''The place key'' — the device's own substrate identity, minted on that device, its private half never leaving. It keeps the floor's duties alone (the carriage seal, the floor pin, the served pointer, the raise challenge, its finish at another place's gate) and ''stands in no face relation'': it signs no face act, seals to no face, and sits on no face's roster. A thief holding it derives no face's key and opens no group's secret.
 * ''The persona root'' — the face's own operator key, its op-key under the face's persona KEL. It signs the root half of each device delegation and nothing on a device's behalf; recovery rotates it beneath the same KEL prefix through the face's recovery contacts, so continuity rides the log, never a frozen key.
-* ''The face atom'' — the key ONE device meets ONE face through. It mints at random when that device founds or joins the face, derives from no other seed (not the place key, not the persona root, not a sibling face's atom), and rests as a D record in that face's own custody on that device, keyed by its PersonaGroup (`face-atom-g<group digest>.bin` on the node, `face-atom/<group>` in the browser), never by handle index. A browser files the persona root the same way: under the face's own custody tree (`ward/root/<fcid>/…`), which stands at the mint and which the face index joins to the PersonaGroup at the naming, so two faces founded on one browser hold two roots and neither record names the other; the node's root records and the mesh vault port still name a handle ordinal (owed). It signs every act the device makes on the face's behalf (dial, join, enrolment, sibling channel, proof), the face's group secret seals to it, and it countersigns its own half of its delegation. It rides no bundle and no wire as a secret, and it ''never resurrects'': a lost device dies alone, and re-admission mints a fresh atom.
+* ''The face atom'' — the key ONE device meets ONE face through. It mints at random when that device founds or joins the face, derives from no other seed (not the place key, not the persona root, not a sibling face's atom), and rests as a D record in that face's own custody on that device, keyed by its PersonaGroup (`face-atom-g<group digest>.bin` on the node, `face-atom/<group>` in the browser), never by handle index. A browser files the persona root the same way: under the face's own custody tree (`ward/root/<custodyId>/…`), which stands at the mint and which the face index joins to the PersonaGroup at the naming, so two faces founded on one browser hold two roots and neither record names the other; the node's root records and the mesh vault port still name a handle ordinal (owed). It signs every act the device makes on the face's behalf (dial, join, enrolment, sibling channel, proof), the face's group secret seals to it, and it countersigns its own half of its delegation. It rides no bundle and no wire as a secret, and it ''never resurrects'': a lost device dies alone, and re-admission mints a fresh atom.
 
 This adds a //new// cut beside the existing per-vessel Ed25519-sign ⊥ X25519-KEM cut (`lararium-identity#/four-port-swap`); it does not restate it.
 
@@ -165,7 +165,7 @@ A vessel carries ''one private plane per PersonaGroup'' — the multitude, the s
 
 ''Distinct BAGS, never one bag with paths.'' A path under a shared bag names a tiddler namespace, so `@persona/<tag>/…` would seat one compartment's plane inside another's document, where a cap opening the outer bag opens every compartment a person holds.
 
-''ONE NAME, EVERY REACH.'' A plane stands ''seeded'' under its derived name, ''mounted'' under it, ''registered'' under it, and named by it in the `@oracle` registry and the admit payload. The founding order follows: mint the PersonaGroup, ''then'' seed its plane — a plane cannot stand under a name its group has not yet supplied, and one seeded early and renamed later leaves a document the capability layer still seeds from the old string. An admitted device recomputes the same name from the same group doc id, so two devices name one plane identically ''without a roster passing between them''.
+''ONE NAME, EVERY REACH.'' A plane stands ''seeded'' under its derived name, ''mounted'' under it, ''registered'' under it, and named by it in the `@floor` registry and the admit payload. The founding order follows: mint the PersonaGroup, ''then'' seed its plane — a plane cannot stand under a name its group has not yet supplied, and one seeded early and renamed later leaves a document the capability layer still seeds from the old string. An admitted device recomputes the same name from the same group doc id, so two devices name one plane identically ''without a roster passing between them''.
 
 ''The `@persona` stem names no bag.'' It carries the TITLE prefix every plane uses inside its own document — the signer pin, the KEL prefix, the selves, the bindings all spell `@persona/…` whichever plane holds them, because titles resolve verbatim within a document and the composite finds one by walking layers. It also carries the STEM a plane's derived id extends. Nothing answers to the bare stem.
 
@@ -218,6 +218,6 @@ And the substrate itself, by canon, has ''no forward-secrecy and no retroactive 
 <<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/has-stack`>>
 <<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/mookuauhau`>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;HvERrVf_W5ABZNOLxs8OrIIhzynci5uHXF1SuNiowtA`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;LeCMQz4LdoGOf-63H-6Eou-OUGaHKFXHKoCNiCn3bIc`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -25,6 +25,7 @@
  * function a test can pin exactly.
  *
  * Meme: lar:///ha.ka.ba/lararium/mesh/nexus-topology#/the-shrinking-window
+ * Sketch: lar:///ha.ka.ba/lararium/mesh/nexus-topology · awaits nexus
  */
 
 /** Fraction of lifetime elapsed at which a renewal SHOULD already have happened, so someone hears early. */

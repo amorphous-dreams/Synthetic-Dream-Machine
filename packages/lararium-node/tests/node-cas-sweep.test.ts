@@ -316,7 +316,7 @@ describe("readCasPins — a record shape PinCap never named refuses the read", (
     writeCasEntriesFs([orphan], casDir);
     writeFileSync(join(casDir, ".pins.json"), JSON.stringify([{ cid: "b2".repeat(32), tier: "veil", holder: "x", until: 1 }]));
     const logs: string[] = [];
-    const installed = installCasSweep({
+    const installed = installCasSweep({ onRealmChange: () => () => {},
       registry: { register: () => {} },
       casDir,
       references: () => [],
@@ -339,7 +339,7 @@ describe("installCasSweep — M7′ a corrupt sidecar REFUSES the tick's sweep r
     writeFileSync(join(casDir, ".pins.json"), "{ torn beyond parsing");
     const registry = fakeRegistry();
     const logs: string[] = [];
-    const sweep = installCasSweep({
+    const sweep = installCasSweep({ onRealmChange: () => () => {},
       registry, casDir, references: async () => [], protect: new Set(),
       pins: () => readCasPins(casDir),   // THROWS on the torn sidecar — exactly the production wiring shape
       currentLife: () => LIFE,
@@ -352,26 +352,25 @@ describe("installCasSweep — M7′ a corrupt sidecar REFUSES the tick's sweep r
     } finally { sweep.stop(); }
   });
 
-  test("CONTROL: the periodic tick (not the verb by hand) catches the same fault and logs it by name, never throwing out", async () => {
-    vi.useFakeTimers();
+  test("CONTROL: the realm's own change (not the verb by hand) catches the same fault and logs it by name, never throwing out", async () => {
+    const orphan = blob("an orphan the waking sweep must not eat over a torn sidecar");
+    writeCasEntriesFs([orphan], casDir);
+    writeFileSync(join(casDir, ".pins.json"), "{ torn beyond parsing");
+    const registry = fakeRegistry();
+    const logs: string[] = [];
+    const sweep = installCasSweep({
+      registry, casDir, references: async () => [], protect: new Set(),
+      pins: () => readCasPins(casDir),
+      currentLife: () => LIFE,
+      onRealmChange: () => () => {},
+      realmClock: () => clockAt(20), log: (line) => { logs.push(line); },
+    });
     try {
-      const orphan = blob("an orphan the ticking sweep must not eat over a torn sidecar");
-      writeCasEntriesFs([orphan], casDir);
-      writeFileSync(join(casDir, ".pins.json"), "{ torn beyond parsing");
-      const registry = fakeRegistry();
-      const logs: string[] = [];
-      const sweep = installCasSweep({
-        registry, casDir, references: async () => [], protect: new Set(),
-        pins: () => readCasPins(casDir),
-        currentLife: () => LIFE,
-        realmClock: () => clockAt(20), log: (line) => { logs.push(line); },
-      });
-      try {
-        await vi.advanceTimersByTimeAsync(sweep.probeMs + 1);
-        expect(logs.some((l) => l.includes("tick faulted") && l.includes("pin sidecar"))).toBe(true);
-        expect(existsSync(join(casDir, orphan.cid))).toBe(true);   // never swept — the refusal came first
-      } finally { sweep.stop(); }
-    } finally { vi.useRealTimers(); }
+      // The subscription reads the current roll once as it stands, with no change and no clock.
+      await sweep.settled();
+      expect(logs.some((l) => l.includes("tick faulted") && l.includes("pin sidecar"))).toBe(true);
+      expect(existsSync(join(casDir, orphan.cid))).toBe(true);   // never swept — the refusal came first
+    } finally { sweep.stop(); }
   });
 });
 
@@ -405,7 +404,7 @@ describe("the sweep tick and the cas-sweep verb", () => {
     for (const b of [orphan, core, kept]) age(b.cid);
     const registry = fakeRegistry();
     let epoch = 2;
-    const sweep = installCasSweep({
+    const sweep = installCasSweep({ onRealmChange: () => () => {},
       registry, casDir,
       references: async () => [],
       protect: new Set(genesis.blobs.map((b) => b.cid)),
@@ -444,7 +443,7 @@ describe("the sweep tick and the cas-sweep verb", () => {
     const registry = fakeRegistry();
     let epoch = 2;
     let refs: CasReferenceEntry[] = [];
-    const sweep = installCasSweep({
+    const sweep = installCasSweep({ onRealmChange: () => () => {},
       registry, casDir, references: async () => refs, protect: new Set(), pins: () => [],
       currentLife: () => LIFE,
       realmClock: () => clockAt(epoch), log: () => {},
@@ -516,9 +515,8 @@ describe("the genesis protect set, when the seed will not read", () => {
     const seed = { format: "lararium-genesis-seed", actorSeed: "actor",
       blobs: { x: { id: "x", sha256: cid, mimeType: "application/json", version: "1" } },
       tiddlers: {
-        "lar:///ha.ka.ba/bags/oracle/genesis-cid-engine": { tiddler: { cid: "e" } },
-        "lar:///ha.ka.ba/bags/oracle/genesis-cid-grammar": { tiddler: { cid: "g" } },
-        "lar:///ha.ka.ba/bags/oracle/genesis-cid-plugins": { tiddler: { cid: "p" } },
+        "lar:///ha.ka.ba/bags/floor/genesis-cid-engine": { tiddler: { cid: "e" } },
+        "lar:///ha.ka.ba/bags/floor/genesis-cid-plugins": { tiddler: { cid: "p" } },
       } };
     writeFileSync(join(genesisDir, "seed.json"), JSON.stringify(seed), "utf8");
     const set = genesisProtectSet(genesisDir);
@@ -532,7 +530,7 @@ describe("the genesis protect set, when the seed will not read", () => {
  * persisted oracle island at every boot under the fixed doc id, so after a rebuild that declares a new seed it
  * still serves its grammar and canon floor from the blobs that island names. The sweep must keep those bytes:
  * a protect set drawn from the declared seed alone leaves the stored island's own blobs (its grammar, its floor
- * manifest, its floor snapshots) unguarded, and a realm clock that ages them out leaves the mounts reading
+ * manifest, its floor indexes) unguarded, and a realm clock that ages them out leaves the mounts reading
  * bytes that are gone. The protect set reads the UNION of the declared seed and the stored island.
  */
 describe("the genesis protect set, when the stored island names blobs the declared seed does not", () => {
@@ -545,9 +543,8 @@ describe("the genesis protect set, when the stored island names blobs the declar
     const seed = { format: "lararium-genesis-seed", actorSeed: "actor",
       blobs: { x: { id: "x", sha256: seedCid, mimeType: "application/json", version: "1" } },
       tiddlers: {
-        "lar:///ha.ka.ba/bags/oracle/genesis-cid-engine": { tiddler: { cid: "e" } },
-        "lar:///ha.ka.ba/bags/oracle/genesis-cid-grammar": { tiddler: { cid: "g" } },
-        "lar:///ha.ka.ba/bags/oracle/genesis-cid-plugins": { tiddler: { cid: "p" } },
+        "lar:///ha.ka.ba/bags/floor/genesis-cid-engine": { tiddler: { cid: "e" } },
+        "lar:///ha.ka.ba/bags/floor/genesis-cid-plugins": { tiddler: { cid: "p" } },
       } };
     writeFileSync(join(genesisDir, "seed.json"), JSON.stringify(seed), "utf8");
   };
@@ -665,7 +662,7 @@ describe("installCasSweep — the production sweep threads a live `currentLife` 
     const registry = fakeRegistry();
     let life = LIFE;                                           // this life's own id, as `claimStore` would hand it
     let pace = 2;                                              // the realm's own roll — independent of the life (realmPace reads < 2 as "no pace yet")
-    const sweep = installCasSweep({
+    const sweep = installCasSweep({ onRealmChange: () => () => {},
       registry, casDir, references: async () => [], protect: new Set(),
       pins: () => [{ cid: held.cid, tier: "veil", holder: "import-job", life: LIFE }],
       currentLife: () => life,                                 // the LIVE wire under test
@@ -692,7 +689,7 @@ describe("installCasSweep — the production sweep threads a live `currentLife` 
     writeCasEntriesFs([operatorPin], casDir);
     const registry = fakeRegistry();
     let life = LIFE;
-    const sweep = installCasSweep({
+    const sweep = installCasSweep({ onRealmChange: () => () => {},
       registry, casDir, references: async () => [], protect: new Set(),
       pins: () => [{ cid: operatorPin.cid, tier: "veil", holder: "operator" }],
       currentLife: () => life,
@@ -712,7 +709,7 @@ describe("installCasSweep — the production sweep threads a live `currentLife` 
     const held = blob("a held pin a frozen life wrongly keeps");
     writeCasEntriesFs([held], casDir);
     const registry = fakeRegistry();
-    const sweep = installCasSweep({
+    const sweep = installCasSweep({ onRealmChange: () => () => {},
       registry, casDir, references: async () => [], protect: new Set(),
       pins: () => [{ cid: held.cid, tier: "veil", holder: "import-job", life: LIFE }],
       currentLife: () => LIFE,                                 // MUTATION: frozen at life one forever — never re-reads the live claim
@@ -733,7 +730,7 @@ describe("installCasSweep — the daemon names its protect set to a reader (the 
   test("the `cas-protect` verb answers the exact set the sweep guards: seed blobs and the stored island's together", async () => {
     const seedBlob = blob("a seed-named engine blob"), islandBlob = blob("a blob only the stored island names");
     const verbs = new Map<string, (a: Record<string, unknown>) => Promise<Record<string, unknown>>>();
-    const installed = installCasSweep({
+    const installed = installCasSweep({ onRealmChange: () => () => {},
       registry: { register: (name, handler) => { verbs.set(name, handler); } },
       casDir, references: () => [], protect: new Set([seedBlob.cid, islandBlob.cid]),
       pins: () => [], realmClock: () => clockAt(5), currentLife: () => LIFE, log: () => {},

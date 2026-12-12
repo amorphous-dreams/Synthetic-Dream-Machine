@@ -14,10 +14,9 @@
  * tiddlers class by the island they rest in (`tiddlers/` or `tiddlers-lararium/`). Every module TITLE stays where it stood, so
  * the heleuma anchors that name a module by title never move with the cut.
  *
- * CONTESTED ROWS (the operator's ruling owed) stay in the grammar for now: `modules/meme-project`, `modules/weave` (and their
+ * CONTESTED LINES (the operator's ruling owed) stay in the grammar for now: `modules/meme-project`, `modules/weave` (and their
  * `filters/project`, `filters/meme-pin`), `filters/bag-path` and `modules/import-floor-upgrader`.
  *
- * Meme: lar:///ha.ka.ba/kahua/memory/wave/three-skins-two-roads
  */
 
 import { LARES_LARARIUM_PLUGIN_URI, LARES_MEMETIC_WIKITEXT_PLUGIN_URI } from "@lararium/mesh/lar-uris";

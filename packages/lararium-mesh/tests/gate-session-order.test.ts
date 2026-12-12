@@ -10,7 +10,7 @@ import { describe, expect, test } from "vitest";
 import { dialFaceGate } from "../src/face-dial.js";
 import type { GateSessionTable } from "../src/face-gate.js";
 import { dialedChannel, seatedChannel, type SeatedChannel } from "../src/gate-session-channel.js";
-import { AUDIENCE, dial, handDeadlines, presenter, wire, world } from "./face-gate-fixture.js";
+import { AUDIENCE, dial, presenter, wire, world } from "./face-gate-fixture.js";
 
 const turn = (): Promise<void> => new Promise((resolve) => setImmediate(resolve));
 
@@ -38,7 +38,7 @@ describe("gate verdict and first application frame", () => {
     const w = await world({ sessions });
     const p = await presenter(w, "immediate frame");
     const { dial: socket, accepted, log } = wire();
-    const dialing = dialFaceGate({ pin: w.pin, tier: w.pin.tier, socket, audience: AUDIENCE, certificate: p.certificate, signer: p.signer, arm: p.arm, history: p.history, deadlines: handDeadlines() });
+    const dialing = dialFaceGate({ pin: w.pin, tier: w.pin.tier, socket, audience: AUDIENCE, certificate: p.certificate, signer: p.signer, arm: p.arm, history: p.history });
     const accepting = accepted.then((gateSocket) => w.gate.accept(gateSocket));
     const outcome = await dialing;
     if (outcome.state !== "verified") throw new Error(`the dial came to ${outcome.state}`);

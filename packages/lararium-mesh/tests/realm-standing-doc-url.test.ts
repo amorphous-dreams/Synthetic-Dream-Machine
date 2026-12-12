@@ -8,7 +8,8 @@ import { storedLarRecord } from "../src/stored-record.js";
 import { LARES_DOC_URI, LARARIUM_DOC_URI } from "../src/lar-uris.js";
 import { REALM_ID_TIDDLER, realmDocPointer, realmDocUrl, realmStandingDocUrl, realmStandingPointer, REALM_BAG_DOMAIN } from "../src/realm-bag.js";
 
-const REALM = "ab".repeat(32);
+const REALM = "nexus-primary";
+const GARDEN = "lar:///ha.ka.ba/bags/garden";
 const rec = (bagUri: string, docUrl: string) => ({ kind: REALM_BAG_DOMAIN, realmId: REALM, bagUri, docUrl, keptBy: ["cd".repeat(32)], readTier: "contract", signatures: [{ signer: "cd".repeat(32), sig: "00".repeat(64) }] });
 
 function catalog(opts: { pin?: boolean; id?: boolean; standing?: boolean } = {}): LarDoc {
@@ -23,6 +24,14 @@ function catalog(opts: { pin?: boolean; id?: boolean; standing?: boolean } = {})
 describe("realmStandingDocUrl", () => {
   test("names the doc a standing registration keeps for a bag the realm carries", () => {
     expect(realmStandingDocUrl(catalog(), LARES_DOC_URI)).toBe("automerge:lares-live");
+  });
+  test("a second pinned realm answers a bag the first does not carry; never a house canon bag (w26-floor-lane: a second vessel holds no live house-canon document)", () => {
+    const doc = catalog();
+    const other = "nexus-other";
+    doc.tiddlers[realmDocPointer(other)] = storedLarRecord(realmDocPointer(other), { text: realmDocUrl(other) }, "test") as never;
+    doc.tiddlers[realmStandingPointer(other)] = storedLarRecord(realmStandingPointer(other), { text: JSON.stringify([{ ...rec(GARDEN, "automerge:other"), realmId: other }, { ...rec(LARARIUM_DOC_URI, "automerge:other-canon"), realmId: other }]) }, "test") as never;
+    expect(realmStandingDocUrl(doc, GARDEN)).toBe("automerge:other");
+    expect(realmStandingDocUrl(doc, LARARIUM_DOC_URI)).toBeNull();
   });
   test("CONTROLS: a bag no registration keeps, a vessel with no realm id, no pinned realm doc, no verdict, and no catalog read none", () => {
     expect(realmStandingDocUrl(catalog(), LARARIUM_DOC_URI)).toBeNull();

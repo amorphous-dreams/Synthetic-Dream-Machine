@@ -5,7 +5,7 @@
  * ── WHY CELLS ────────────────────────────────────────────────────────────────────────────────────
  * One serial `pnpm test` walked every package in turn (29 minutes of a 31-minute run) and one witness job walked the
  * whole fleet then the tool self-tests (19 minutes). A cell runs a slice on its own runner; the slowest cell sets the
- * wall clock. The two tables below are the one statement of the slices: the workflow's matrix rows, the workspace's
+ * wall clock. The two tables below are the one statement of the slices: the workflow's matrix vectors, the workspace's
  * packages and `tools/witness-all.sh`'s roster are each held to them by `ci-cells.test.mjs`.
  *
  * ── THE GATES ────────────────────────────────────────────────────────────────────────────────────
@@ -29,7 +29,7 @@ const pkg = (name, dir, shard, extra = {}) => ({ name, dir, ...(shard ? { shard 
 const dealt = (name, dir, part, parts) => pkg(name, dir, null, { deal: "node-unit", part, parts });
 
 /**
- * The package-suite cells. A `shard` of `i/n` runs vitest's own shard; the n rows of one package are the whole package.
+ * The package-suite cells. A `shard` of `i/n` runs vitest's own shard; the n vectors of one package are the whole package.
  * `vitest: false` marks a suite that writes no vitest JSON report (the TiddlyWiki5 jasmine edition): the cell's own exit
  * answers for it.
  *
@@ -51,8 +51,8 @@ const dealt = (name, dir, part, parts) => pkg(name, dir, null, { deal: "node-uni
  */
 /**
  * THE BROWSER CELLS STAND DIM IN CI (operator, 2026-11-20: "disable all browser tests for now, while we move quickly to settle
- * the road"). The whole browser side gets a deep Mu from scratch later (lar:///ha.ka.ba/kahua/memory/project/browser-mu-from-scratch),
- * and its CI reds had been flaking. No cell below launches a browser: the `web-tw5` and `cli-mesh` matrix rows in ci.yml name
+ * the road"). The whole browser side gets a deep Mu from scratch later,
+ * and its CI reds had been flaking. No cell below launches a browser: the `web-tw5` and `cli-mesh` matrix vectors in ci.yml name
  * no engines and no Playwright container, and the browser vitest projects stand out of the package configs. The test FILES
  * all stay in the tree, untouched, for the browser Mu to relight.
  *
@@ -68,13 +68,24 @@ const dealt = (name, dir, part, parts) => pkg(name, dir, null, { deal: "node-uni
 export const BROWSER_DIM = Object.freeze({
   ruling: "operator, 2026-11-20: \"disable all browser tests for now, while we move quickly to settle the road\"",
   floor: "LAR_BROWSER=1 pnpm exec vitest run --project <name>, in packages/lararium-browser (chromium) and packages/lararium-web (web-browser and its launched walks)",
+  floorObservations: Object.freeze({
+    date: "2026-12-09",
+    host: "crest-weaver bench; WebKit lacked host libraries; workspace dist freshness stamps absent",
+    runs: Object.freeze([
+      "vessel-host, Chromium and Firefox: protocol 6 passed; console 10 passed; faces 8 passed; follower 10 passed and 4 skipped; place-card 6 passed; reset-gate 14 passed; surface 24 passed",
+      "second-boot.e2e.test.ts: Chromium, 1 passed (an earlier attempt failed to load the unbuilt node custody probe)",
+      "daemon-island-reopen.e2e.test.ts: Chromium, 2 passed",
+      "ceremony.e2e.test.ts: Chromium, 6 passed and 1 failed; K6 timed out waiting 90 seconds for the post-reset page load (line 602)",
+      "glass-tabs.e2e.test.ts and mirror-boot-makes-no-request.e2e.test.ts: initial setup failed on missing CLI found.js; after building, both founding setups refused FoundingResumeRefused, leaving 1 and 2 cases skipped respectively",
+    ]),
+  }),
   alsoDark: Object.freeze([
     "packages/lararium-web/vitest.crossing.config.ts (the floor crossing: its three e2e files and its ci.yml step)",
     "@lararium/tw5: the filter-cts-chromium, standalone-single-file and syncer-back-parity e2e files",
-    ".github/workflows/ci.yml: the Chromium pull, and the `engines` and `container` of the web-tw5 and cli-mesh matrix rows",
+    ".github/workflows/ci.yml: the Chromium pull, and the `engines` and `container` of the web-tw5 and cli-mesh matrix vectors",
     "tools/held-out-cells.mjs: the browser-weld driver",
   ]),
-  relightCi: "restore the `engines` and `container` of the two matrix rows and the dropped quick-job steps in ci.yml, and the browser-weld driver in held-out-cells.mjs",
+  relightCi: "restore the `engines` and `container` of the two matrix vectors and the dropped quick-job steps in ci.yml, and the browser-weld driver in held-out-cells.mjs",
 });
 export const TEST_CELLS = Object.freeze([
   { cell: "node-a", packages: [dealt("@lararium/node", "packages/lararium-node", 1, 2)] },
@@ -98,15 +109,17 @@ export const TEST_CELLS = Object.freeze([
 
 const CLEAN = /^witness-all: every witness clean$/m;
 /**
- * The witness cells. `host` names the job that runs a cell when it has no matrix row of its own. `only` names an apart witness (`APART` in witness-all.sh), which rides a cell of its own; the `rest`
- * cell runs the fleet without it, then the tool self-tests, and its log must carry the fleet's held-out roll call and the
- * self-tests' summary. `must` is what a green log carries.
- * Measured (seconds): contract-witness 373 · the rest of the fleet ~460 · self-tests 258.
+ * The witness cells. `host` names the job that runs a cell when it has no matrix vector of its own. The `rest` cell runs the
+ * fleet without its apart witnesses (`APART` in witness-all.sh: contract-witness, which rides held-out.yml's by-hand run since
+ * collapse K6); `self-tests` runs every tool test file. Each road keeps its own tree, as the package cells do.
+ * The combined road hit the unchanged 40-minute limit after census began reading every listing page: P2 grew from 409s
+ * (an early red) to 715s, the keep drill from 333s to 544s, and the workspace pair from 401s to 581s. Splitting the roads
+ * preserves the census's whole-recipe comparison and every self-test. `must` keeps the fleet's held-out roll call in rest
+ * and the nonempty, clean test summary in self-tests; the Witnesses gate owes both logs.
  */
 export const WITNESS_CELLS = Object.freeze([
-  // `host: "quick"` rides the quick job (a job of its own would spend one of the ten); the gate keys on the cell's artifact name.
-  { cell: "contract-witness", only: "contract-witness", host: "quick", runs: [["tools/witness-all.sh", "--only", "contract-witness"]], must: [CLEAN] },
-  { cell: "rest", runs: [["tools/witness-all.sh", "--except-apart"], "self-tests"], must: [CLEAN, /held out of this run/, /^ℹ tests [1-9]\d*$/m, /^ℹ fail 0$/m] },
+  { cell: "rest", runs: [["tools/witness-all.sh", "--except-apart"]], must: [CLEAN, /held out of this run/] },
+  { cell: "self-tests", runs: ["self-tests"], must: [/^ℹ tests [1-9]\d*$/m, /^ℹ fail 0$/m] },
 ]);
 
 export const cellIds = (cells) => cells.map((c) => c.cell);
@@ -209,9 +222,9 @@ export function evaluateTestCells({ reports, cells = TEST_CELLS, tracked }) {
 /** The dealt packages' file law: each tracked file ran in exactly one cell, every heavy file in the last part, no file ran that nobody tracks. */
 function dealtFileProblems({ reports, cells, tracked }) {
   const problems = [];
-  const rows = cells.flatMap((c) => c.packages.filter((p) => p.deal).map((p) => ({ cell: c.cell, ...p })));
-  for (const dir of new Set(rows.map((r) => r.dir))) {
-    const mine = rows.filter((r) => r.dir === dir);
+  const vectors = cells.flatMap((c) => c.packages.filter((p) => p.deal).map((p) => ({ cell: c.cell, ...p })));
+  for (const dir of new Set(vectors.map((r) => r.dir))) {
+    const mine = vectors.filter((r) => r.dir === dir);
     const want = tracked?.[dir];
     if (!want || !Array.isArray(want.files) || want.files.length === 0) { problems.push(`unread file set: ${dir} is dealt across cells and the gate was handed no tracked list for it`); continue; }
     const last = Math.max(...mine.map((r) => r.part));

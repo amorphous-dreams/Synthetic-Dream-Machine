@@ -35,11 +35,11 @@ beforeEach(async () => { c = await seatScratchCustody("device-removal"); });
 afterEach(async () => { await c.drop(); });
 
 describe("the removal's second signature runs through the vessel's own custody door", () => {
-  test("a withdrawal signed by the sealed face proof key verifies as the face's own, and a scope with no row reads unsigned by name", async () => {
+  test("a withdrawal signed by the sealed face proof key verifies as the face's own, and a scope with no record reads unsigned by name", async () => {
     await storeFaceProofKey(held, FACE_SECRET, 2);
     const report = await withdrawForRemoval([
       { vesselFaceKey: deviceFaceKey, history: memoryOf(held), custody: nodeFaceKeyCustody },
-      { vesselFaceKey: deviceFaceKey, history: memoryOf(cold), custody: nodeFaceKeyCustody },   // no row rests here for it
+      { vesselFaceKey: deviceFaceKey, history: memoryOf(cold), custody: nodeFaceKeyCustody },   // no record rests here for it
       { vesselFaceKey: deviceFaceKey, history: memoryOf(cold), custody: null },
     ]);
     expect(report.signed.map((s) => s.scope)).toEqual([held]);

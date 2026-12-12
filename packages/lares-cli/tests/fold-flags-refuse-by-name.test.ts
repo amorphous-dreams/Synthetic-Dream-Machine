@@ -35,27 +35,27 @@ describe("a folded sub-path refuses the flags it does not read", () => {
     for (const flag of [["--draft"], ["--dry-run"], ["--bag", "b"], ["--from", "b"], ["--change-id", "c"], ["--debounce", "5"]] as const) {
       const r = await run(["lar:///carriage.record.adds", ...flag, "json=false"]);
       expect(r.code, flag.join(" ")).toBe(2);
-      expect(r.err).toContain("dash-flag-burned: dash flags burned; params ride as name=value (lares help lar:///carriage.record.adds)");
+      expect(r.err).toContain("dash-flag-refused: dash flags refused; params ride as name=value (lares help lar:///carriage.record.adds)");
     }
   });
 
-  test("★ ingest watch=true refuses the one-shot params at the door, and plain ingest refuses watch's own ★", async () => {
+  test("★ ingest watch=true refuses the one-shot params at the door, and no door names a quiet window ★", async () => {
     const a = await run(["ingest", "watch=true", "tag-blobs=true", "source=x", "to=y", "json=false"]);
     expect(a.code).toBe(2);
     expect(a.err).toContain("tag-blobs= ride the one-shot ingest alone");
+    // The watcher takes no pacing param: `debounce=` burned with its settle window, so no refusal names it.
     const b = await run(["ingest", "debounce=5", "source=x", "to=y", "json=false"]);
-    expect(b.code).toBe(2);
-    expect(b.err).toContain("debounce= sets the watcher's quiet window and rides `watch=true` alone");
+    expect(b.err).not.toContain("quiet window");
   });
 
   test("★ vessel request never gates on a fresh build: a read and a withdrawal run beside a standing daemon ★", () => {
     expect(needsFreshBuild(parseArgs(["vessel", "request", "req-1", "cancel=true"]))).toBe(false);
     expect(needsFreshBuild(parseArgs(["vessel", "request", "req-1"]))).toBe(false);
     // CONTROL: a founding sub-door still gates.
-    expect(needsFreshBuild(parseArgs(["vessel", "found"]))).toBe(true);
+    expect(needsFreshBuild(parseArgs(["found"]))).toBe(true);
   });
 
-  test("★ a call verb folds no flag on this side: every dash spelling refuses `dash-flag-burned`, naming the door's help (the carrier's #/takes binds params in the VM) ★", async () => {
+  test("★ a call verb folds no flag on this side: every dash spelling refuses `dash-flag-refused`, naming the door's help (the carrier's #/takes binds params in the VM) ★", async () => {
     for (const argv of [
       ["get", "title=lar:///x", "--fields", "text"],
       ["get", "title=lar:///x", "--max-bytes", "4096"],
@@ -65,13 +65,13 @@ describe("a folded sub-path refuses the flags it does not read", () => {
     ] as const) {
       const r = await run([...argv, "json=false"]);
       expect(r.code, argv.join(" ")).toBe(2);
-      expect(r.err).toContain("dash-flag-burned: dash flags burned; params ride as name=value (lares help get)");
+      expect(r.err).toContain("dash-flag-refused: dash flags refused; params ride as name=value (lares help get)");
     }
   });
 });
 
 describe("★ each param binds by the kind its carrier states (kind/switch, or a value) ★", () => {
-  test("★ every cli carrier's arg row states its kind: kind/switch, a takes/ shape, or a seat; none rides inferred ★", () => {
+  test("★ every cli carrier's arg entry states its kind: kind/switch, a takes/ shape, or a seat; none rides inferred ★", () => {
     const afford = join(import.meta.dirname, "..", "..", "..", "bags", "lares");
     const unstated: string[] = [];
     for (const file of readdirSync(afford).filter((f) => f.endsWith(".mem") && f !== "README.mem")) {
@@ -80,6 +80,6 @@ describe("★ each param binds by the kind its carrier states (kind/switch, or a
         if (!/(^|\s)(kind\/switch|takes\/\S+|seat\/\d+)/.test(m[2]!)) unstated.push(`${file} ${m[1]}`);
       }
     }
-    expect(unstated, "state kind/switch or a takes/ shape on each row").toEqual([]);
+    expect(unstated, "state kind/switch or a takes/ shape on each entry").toEqual([]);
   });
 });

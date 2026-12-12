@@ -1,6 +1,6 @@
 /**
  * settle-word — an e2e test reads the projection's end from the vessel's own words, never from a clock
- * (road row G36; `working-procedures#/an-absence-names-its-far-side-barrier`).
+ * (road tiddler G36; `working-procedures#/an-absence-names-its-far-side-barrier`).
  *
  * Two far-side events stand here.
  *

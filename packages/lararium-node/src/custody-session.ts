@@ -25,8 +25,8 @@
  *
  * ── STATUS OPENS NOTHING, AND READS EACH FILE ONCE ──────────────────────────────────────────────
  * `custodyStatus` takes no key. It reports the tree's slots, ONE reading for every file the table names as
- * standing, and every private file the table does not name. A row outside the vessel key carries the law it rests
- * bare under; a hot or cold row that reads anything but `sealed` reads as a fault.
+ * standing, and every private file the table does not name. A record outside the vessel key carries the law it rests
+ * bare under; a hot or cold record that reads anything but `sealed` reads as a fault.
  */
 
 import type { ProvedSlot } from "@lararium/mesh/keyslot-door";
@@ -311,21 +311,21 @@ export async function rotateCustody(args: {
 }
 
 /** The one reading of one standing file. */
-export interface CustodyStatusRow {
-  readonly row:      string;
-  /** The census name of this file: the row's own, or the row's spelling of one face's or one hearth's file. */
+export interface CustodyStatusEntry {
+  readonly record:      string;
+  /** The census name of this file: the record's own, or the record's spelling of one face's or one hearth's file. */
   readonly name:     string;
   readonly home:     CarrierEntry["home"];
   readonly file:     string;
   readonly custody:  CarrierEntry["custody"];
   readonly keyClass: CarrierEntry["keyClass"];
   readonly reading:  SCarrierReading;
-  /** The law this row rests outside the vessel key under; null on a serving, hot, cold or outbox row. */
+  /** The law this record rests outside the vessel key under; null on a serving, hot, cold or outbox record. */
   readonly bare:     string | null;
   /**
-   * True where the file breaks its own row's law: a serving, hot or cold row that reads anything but `sealed`; an
-   * outbox row whose bytes fail its own check (a name its bytes fail, bytes that frame as no outbox seal); a floor
-   * or floor-plain row under the vessel key's seal, which no rotation re-seals; a file that fails the name its row
+   * True where the file breaks its own record's law: a serving, hot or cold record that reads anything but `sealed`; an
+   * outbox record whose bytes fail its own check (a name its bytes fail, bytes that frame as no outbox seal); a floor
+   * or floor-plain record under the vessel key's seal, which no rotation re-seals; a file that fails the name its record
    * derives from its bytes.
    */
   readonly fault:    boolean;
@@ -336,8 +336,8 @@ export interface CustodyStatus {
     | { readonly reading: "absent" }
     | { readonly reading: "unreadable"; readonly why: string }
     | { readonly reading: "readable"; readonly slots: readonly { readonly id: string; readonly t: number; readonly pins: readonly string[] }[] };
-  readonly rows: readonly CustodyStatusRow[];
-  /** Every private file in the homes that no row of the table names (`outsideTheTable`). */
+  readonly entries: readonly CustodyStatusEntry[];
+  /** Every private file in the homes that no record of the table names (`outsideTheTable`). */
   readonly outside: readonly OutsideFile[];
 }
 
@@ -350,25 +350,25 @@ export async function custodyStatus(args: { readonly io: CustodyIo; readonly hom
   const tree: CustodyStatus["tree"] = reading.reading === "readable"
     ? { reading: "readable", slots: reading.tree.slots.map((s) => ({ id: s.id, t: s.t, pins: s.pins.map((p) => p.kind) })) }
     : reading;
-  const rows: CustodyStatusRow[] = [];
+  const entries: CustodyStatusEntry[] = [];
   // THE SEALED STORE'S SHELVES HOLD OPAQUE BYTES: a note, a chunk, a rest or a parcel may open with any byte, so a
-  // seal reading proves nothing there, and such a row reads its law off its own check (`holds`) alone.
-  const opaque = new Set(carrierTable().filter((r) => r.writer === "sealed-store-fs").map((r) => r.row));
+  // seal reading proves nothing there, and such a record reads its law off its own check (`holds`) alone.
+  const opaque = new Set(carrierTable().filter((r) => r.writer === "sealed-store-fs").map((r) => r.record));
   for (const e of carrierCensus(args.homes)) {
     const bytes = await args.io.read(e.path);
-    const faceRow = e.custody === "face-hot" || e.custody === "face-cold";
-    // A warded row reads under the ward's own frame alone, so an FCK seal where a warded row belongs reads unopenable: a fault.
-    const wardRow = e.custody === "ward-cold";
-    const reading = wardRow ? readWardCarrier(bytes) : faceRow ? readFckCarrier(bytes) : readSCarrier(bytes);
-    const underKey = e.custody === "serving" || e.custody === "hot" || e.custody === "cold" || faceRow || wardRow;
-    // An outbox parcel rests under the outbox key's own seal, never the vessel key's: its row's check reads that seal.
+    const faceRecord = e.custody === "face-hot" || e.custody === "face-cold";
+    // A warded record reads under the ward's own frame alone, so an FCK seal where a warded record belongs reads unopenable: a fault.
+    const wardRecord = e.custody === "ward-cold";
+    const reading = wardRecord ? readWardCarrier(bytes) : faceRecord ? readFckCarrier(bytes) : readSCarrier(bytes);
+    const underKey = e.custody === "serving" || e.custody === "hot" || e.custody === "cold" || faceRecord || wardRecord;
+    // An outbox parcel rests under the outbox key's own seal, never the vessel key's: its record's check reads that seal.
     const failsHolds = e.holds !== null && bytes !== null && !e.holds(e.file, bytes);
     const fault = underKey
       ? reading !== "sealed"
       : e.custody === "outbox"
         ? bytes === null || failsHolds
-        : (!opaque.has(e.row) && reading !== "bare" && reading !== "absent") || failsHolds;
-    rows.push({ row: e.row, name: e.name, home: e.home, file: e.file, custody: e.custody, keyClass: e.keyClass, reading, bare: e.bare, fault });
+        : (!opaque.has(e.record) && reading !== "bare" && reading !== "absent") || failsHolds;
+    entries.push({ record: e.record, name: e.name, home: e.home, file: e.file, custody: e.custody, keyClass: e.keyClass, reading, bare: e.bare, fault });
   }
-  return { tree, rows, outside: outsideTheTable(args.homes) };
+  return { tree, entries, outside: outsideTheTable(args.homes) };
 }

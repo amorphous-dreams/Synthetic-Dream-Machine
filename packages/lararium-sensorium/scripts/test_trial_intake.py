@@ -21,9 +21,9 @@ HOST = "test-host"
 def frozen(tmp_path, name, text, native="/native/project/session.jsonl"):
     root = tmp_path / name
     root.mkdir()
-    row = {"timestamp": "2026-10-08T12:00:00Z", "type": "user",
+    entry = {"timestamp": "2026-10-08T12:00:00Z", "type": "user",
            "uuid": "turn-1", "sessionId": "session", "message": text}
-    raw = (json.dumps(row) + "\n").encode()
+    raw = (json.dumps(entry) + "\n").encode()
     evidence = root / "session.jsonl"
     evidence.write_bytes(raw)
     receipt = root / "freeze-receipt.json"
@@ -33,7 +33,7 @@ def frozen(tmp_path, name, text, native="/native/project/session.jsonl"):
         "native_size": len(raw), "native_mtime_ns": 1,
         "evidence": str(evidence), "evidence_bytes": len(raw),
         "evidence_sha256": hashlib.sha256(raw).hexdigest(),
-        "rows_by_type": {"user": 1}, "rows_without_event_time": 0,
+        "entries_by_type": {"user": 1}, "entries_without_event_time": 0,
         "invalid_json": 0, "scope": "whole source",
     }))
     return receipt, raw

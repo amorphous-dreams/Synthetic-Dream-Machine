@@ -3,10 +3,10 @@
  *
  * `takeCrest` lifts the landing queue's slice rule (whole families up to the quota; a family larger than the quota rides
  * alone) so an INGEST wave crests the same way, bounded by carriers, encoded bytes and estimated objects at once.
- * `adaptDepth` lifts the accumulate servo's shrink (`adaptGate`): a wave that ran slow shrinks the next one.
+ * No clock steps a depth: a crest's size reads off the queue and the limits alone.
  */
 import { describe, expect, test } from "vitest";
-import { adaptDepth, adaptGate, overlapRounds, pathsOverlap, sharedClaim, touchesOf, PONO_FLUSH_GATE, takeCrest, type WaveWeight } from "../src/index.js";
+import { overlapRounds, pathsOverlap, sharedClaim, touchesOf, takeCrest, type WaveWeight } from "../src/index.js";
 
 interface Fam { readonly id: string; readonly w: WaveWeight }
 const fam = (id: string, count: number, bytes = 0, ops = 0): Fam => ({ id, w: { count, bytes, ops } });
@@ -37,26 +37,6 @@ describe("takeCrest — the nalu slice rule, every axis", () => {
 
   test("order holds: a light family never jumps ahead of the heavy one that blocks it", () => {
     expect(crests([fam("a", 1, 0, 90), fam("b", 1, 0, 90), fam("c", 1, 0, 5)], { ...wide, ops: 100 })).toEqual([["a"], ["b", "c"]]);
-  });
-});
-
-describe("adaptDepth — the accumulate servo's shrink, lifted", () => {
-  test("a wave slower than its target shrinks the next depth, by at most the step", () => {
-    expect(adaptDepth(48, 40_000, 10_000)).toBe(36);
-    expect(adaptDepth(48, 12_000, 10_000)).toBe(38);
-  });
-
-  test("a fast wave grows it back by at most the step; the depth never falls below one", () => {
-    expect(adaptDepth(36, 1_000, 10_000)).toBe(45);
-    expect(adaptDepth(1, 99_000, 10_000)).toBe(1);
-    // A depth of one climbs back: a fast wave at depth one grows it to two, never pinned at the floor.
-    expect(adaptDepth(1, 1_000, 10_000)).toBe(2);
-    // And it climbs to the caller's ceiling, never past it.
-    expect(adaptDepth(46, 1_000, 10_000, 0.25, 48)).toBe(48);
-  });
-
-  test("adaptGate reads the same servo: one shrink rule, two engines", () => {
-    expect(adaptGate(PONO_FLUSH_GATE, 4_000, 2_000).depth).toBe(adaptDepth(PONO_FLUSH_GATE.depth, 4_000, 2_000));
   });
 });
 

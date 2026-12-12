@@ -1,0 +1,1 @@
+{"tiddler":{"$fragment-parent":"lar:///engine.recipe.adds","$slot":"#/answers","text":"!! answers ~ added\n\n```memetic-wikitext\n<<has entity=`band` name=`added` params=`exit/0 fields/[[slug stack]] ~ the recipe's stack after the add`>>\n```","title":"lar:///engine.recipe.adds#/answers","type":"text/memetic-wikitext+tiddlywiki","uri-path":"engine.recipe.adds#/answers"}}

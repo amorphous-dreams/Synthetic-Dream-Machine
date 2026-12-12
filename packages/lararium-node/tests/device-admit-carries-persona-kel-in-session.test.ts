@@ -8,13 +8,13 @@
  * boot, which the fleet-join answer's edge mint never runs: `device-admit.ts`'s own docblock says it opens the
  * store directly and exits (Node adapter, no daemon boot). So the ordinary walk —
  *
- *     lares vessel found → lares persona new 0 → lares nexus rite quorum → lares fleet join answer
+ *     lares found → lares persona new 0 → lares nexus rite quorum → lares fleet join answer
  *
  * — with NO daemon ever booted in between (nothing here starts one; `nexus rite quorum` and
  * `device-admit` both run as store-direct doors, exactly like the fleet harness's `found:` callback in
  * `tests/harness/instance.ts:478-495`) reaches the charter board with nothing ever carried onto it,
  * and `device-admit` throws "persona-KEL chain … absent from the local board — run
- * `lares vessel found force=true`" over a founding that never tore.
+ * `lares found force=true`" over a founding that never tore.
  *
  * DIAGNOSIS: this names a PRODUCT gap, not a harness artifact. `device-admit` runs store-direct in
  * every environment — the harness's shortcut carries no shortcut here; it matches this door's real shape.

@@ -65,7 +65,9 @@ describe("port listener timing", () => {
     const repo = new Repo({ network: [] });
     const real = new AutomergeDocStore(repo.create<LarDoc>(emptyLarDoc()), "real");
     const order: string[] = [];
-    real.subscribe((change) => order.push(`notify:${change.title}`));
+    // The store's own redelivery of the write rides one host yield (no window since host.folds.bursts/no-window-timer), so it may
+    // land before the port's send resolves; the order this law guards counts the synchronous notify alone.
+    real.subscribe((change) => { if (!change.redelivery) order.push(`notify:${change.title}`); });
     const inner = real.writeFamily.bind(real);
     real.writeFamily = async (...args: Parameters<typeof inner>) => {
       order.push("write:start"); const result = await inner(...args); order.push("write:resolved"); return result;

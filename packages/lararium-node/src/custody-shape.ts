@@ -39,7 +39,7 @@ export type OccupantReason = "unknown-envelope" | "unslotted-secret" | "cleartex
 export interface OccupantOffender {
   readonly home:   CustodyHome;
   readonly file:   string;
-  readonly row:    string;
+  readonly record:    string;
   readonly reason: OccupantReason;
 }
 
@@ -54,7 +54,7 @@ export interface CustodyShapeReading {
   readonly sealed: (head: Uint8Array) => boolean;
 }
 
-/** The slot tree's row: its presence makes a home slotted. */
+/** The slot tree's record: its presence makes a home slotted. */
 const SLOT_TREE_RECORD = "s-slots";
 
 /** A carrier's first bytes; an unreadable carrier reads empty, which no envelope recognizes. */
@@ -80,15 +80,15 @@ const isSecret = (e: CarrierEntry): boolean => e.custody === "serving" || e.cust
 /** Read the shape every home stands in. Reads only. */
 export function readCustodyShape(homes: CustodyHomes, reading: CustodyShapeReading): CustodyShape {
   const census = carrierCensus(homes);
-  const tree = census.some((e) => e.row === SLOT_TREE_RECORD);
+  const tree = census.some((e) => e.record === SLOT_TREE_RECORD);
   const offenders: OccupantOffender[] = [];
   const offend = (e: CarrierEntry, reason: OccupantReason): void => {
-    offenders.push({ home: e.home, file: e.file, row: e.row, reason });
+    offenders.push({ home: e.home, file: e.file, record: e.record, reason });
   };
   for (const e of census) {
     const head = headOf(e.path);
     const face = e.custody === "face-hot" || e.custody === "face-cold";
-    // A warded row reads under the ward's own frame: an FCK seal standing there reads as an unknown envelope, never as sealed.
+    // A warded record reads under the ward's own frame: an FCK seal standing there reads as an unknown envelope, never as sealed.
     const ward = e.custody === "ward-cold";
     if (opensWithUnknownEnvelope(head, face, ward)) { offend(e, "unknown-envelope"); continue; }
     if (!isSecret(e)) continue;
@@ -102,7 +102,7 @@ export function readCustodyShape(homes: CustodyHomes, reading: CustodyShapeReadi
 
 /** The named refusal for an occupied home this build writes nothing over: every offender. */
 export function occupiedStoreRefusal(shape: Extract<CustodyShape, { kind: "occupied" }>): string {
-  const lines = shape.offenders.map((o) => `  ${o.home}: ${o.file} (${o.row}) — ${o.reason}`);
+  const lines = shape.offenders.map((o) => `  ${o.home}: ${o.file} (${o.record}) — ${o.reason}`);
   return [
     "these vessel homes hold carriers no slot tree commits to, and nothing here writes over them:",
     ...lines,

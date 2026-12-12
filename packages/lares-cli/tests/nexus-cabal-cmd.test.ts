@@ -22,12 +22,9 @@ describe("lares nexus cabal", () => {
   let house: Scratch;
   let root: string;
   let said: string[];
-  const saved: Record<string, string | undefined> = {};
-  const ENV = ["LAR_SEAL_HOME", "LAR_DATA_DIR"];
   beforeEach(() => {
     house = openScratch();
     root = house.root;
-    for (const k of ENV) { saved[k] = process.env[k]; process.env[k] = root; }
     said = [];
     vi.spyOn(console, "error").mockImplementation((...a: unknown[]) => { said.push(a.join(" ")); });
     vi.spyOn(console, "log").mockImplementation((...a: unknown[]) => { said.push(a.join(" ")); });
@@ -35,7 +32,6 @@ describe("lares nexus cabal", () => {
   });
   afterEach(() => {
     vi.restoreAllMocks();
-    for (const k of ENV) { if (saved[k] === undefined) delete process.env[k]; else process.env[k] = saved[k]!; }
     closeScratch(house);
   });
   const answer = async (a: ParsedArgs): Promise<{ code: number; out: string }> => {

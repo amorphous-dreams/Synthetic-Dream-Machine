@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// The forge's hands: read the asks on its one shore, cut benches from the library mirror, start the caps, reap, and answer by records.
+// The forge's hands: read the asks on its one shore, cut benches from the forge realm's mirror, start the caps, reap, and answer by records.
 import { execFile } from "node:child_process";
 import { access, appendFile, readdir, mkdtemp, mkdir, readFile, rm, rename, stat, writeFile } from "node:fs/promises";
 import { basename, dirname, join } from "node:path";
@@ -16,13 +16,13 @@ const HERE = fileURLToPath(new URL(".", import.meta.url));
 
 // Hash the whole branch: slashes never become paths and similarly named branches stay distinct.
 export function benchPrefix(branch, root = "/forge/benches") {
-  if (typeof branch !== "string" || !/^spirit\/[a-z0-9][a-z0-9._/-]*$/.test(branch) || branch.includes("..") || branch.includes("//") || branch.endsWith("/") || branch.endsWith(".") || branch.includes("@{") || branch.split("/").some((part) => part.endsWith(".lock"))) throw new Error("branch must name a valid spirit/<name> branch");
+  if (typeof branch !== "string" || !/^bench\/[a-z0-9][a-z0-9._/-]*$/.test(branch) || branch.includes("..") || branch.includes("//") || branch.endsWith("/") || branch.endsWith(".") || branch.includes("@{") || branch.split("/").some((part) => part.endsWith(".lock"))) throw new Error("branch must name a valid bench/<pet>/<bearing> branch");
   return join(root, `bench-${createHash("sha256").update(branch).digest("hex").slice(0, 16)}-`);
 }
 
 // The checkout supplies only the remote's address. The address also distinguishes repositories
 // with the same basename; neither objects nor refs ever come from the checkout itself.
-export async function mirrorPath(checkout = "/checkout", repos = "/lar/library/repos") {
+export async function mirrorPath(checkout = "/checkout", repos = "/lar/realms/forge/repos") {
   const origin = (await exec("git", ["-C", checkout, "remote", "get-url", "origin"])).stdout.trim();
   const name = basename(origin.replace(/\/+$/, "")).replace(/\.git$/, "").replace(/[^a-zA-Z0-9._-]/g, "-") || "repo";
   const id = createHash("sha256").update(origin).digest("hex").slice(0, 12);
@@ -44,14 +44,17 @@ export function ownerLives(raw, { host = HOST, probe = processLives } = {}) {
 }
 
 // The mirror lock covers one short git act (fetch, ref reads, worktree add or remove), never an install. A peer waits for it
-// rather than refusing at once, and refuses busy (never dead) where the wait outlasts its patience. A lock lands whole with its
-// owner (a named dir renamed into place), so no reader meets a nameless lock; a lock whose owner died clears itself; release
-// deletes only a lock this acquisition still owns, so a slow holder never removes its successor's lock.
-export async function withMirrorLock(mirror, work, { waitMs = 120_000, pollMs = 200, host = HOST, probe = processLives } = {}) {
+// while its holder lives and NO CLOCK DECIDES: the wait ends on the holder's release (the lock's own file event) or its death (the
+// kernel's word on the owner record, `processLives`), and on nothing else, so a busy mirror never refuses by elapsed time. The
+// pace (`paceMs`) only re-reads the kernel's word, since a death raises no event this process can hear. The waiter names its
+// holder once (pid, start tick, host), so a wedged wait reads by name. A lock lands whole with its owner (a named dir renamed
+// into place), so no reader meets a nameless lock; a lock whose owner died clears itself; release deletes only a lock this
+// acquisition still owns, so a slow holder never removes its successor's lock.
+export async function withMirrorLock(mirror, work, { paceMs = 1_000, host = HOST, probe = processLives, say = (line) => console.error(line), watchDir = watch } = {}) {
   await mkdir(join(mirror, ".."), { recursive: true });
   const lock = `${mirror}.lock`;
   const mine = `${ownerRecord(host)}#${randomUUID()}`;
-  const deadline = Date.now() + waitMs;
+  let named = null;
   for (;;) {
     const made = await mkdtemp(`${lock}.made-`);
     try { await writeFile(join(made, "owner"), mine); await rename(made, lock); break; }
@@ -66,8 +69,8 @@ export async function withMirrorLock(mirror, work, { waitMs = 120_000, pollMs = 
         if (again === owner) { const aside = `${lock}.stale-${process.pid}-${randomUUID()}`; try { await rename(lock, aside); await rm(aside, { recursive: true, force: true }); } catch { /* a peer cleared it first */ } }
         continue;
       }
-      if (Date.now() >= deadline) throw new Error(`bench-mirror-busy: ${mirror}; another mirror operation held it for ${Math.round(waitMs / 1000)}s. Cure: read \`docker exec lares-surface-forge-1 ps -eo pid,etime,cmd\` for a stuck git, then retry`);
-      await new Promise((r) => setTimeout(r, pollMs));
+      if (named !== owner) { named = owner; say(`bench-mirror-held: ${mirror} waits on its holder (${holderOf(owner)}); it moves once that holder releases the lock or dies, never on a clock`); }
+      await lockMoves(lock, { paceMs, watchDir });
     }
   }
   try { return await work(); }
@@ -76,6 +79,31 @@ export async function withMirrorLock(mirror, work, { waitMs = 120_000, pollMs = 
     // Move the whole lock aside in one rename, then clear it: a successor's lock never lands inside a half-removed one.
     if (now === mine) { const aside = `${lock}.done-${randomUUID()}`; await rename(lock, aside); await rm(aside, { recursive: true, force: true }); }
   }
+}
+
+/** The holder an owner record names, as a waiter says it: pid, start tick and host, or the raw words where none parse. */
+function holderOf(owner) {
+  try { const r = JSON.parse(owner.split("#")[0]); return `pid ${r.pid}, start tick ${r.start ?? "unread"}, host ${r.host}`; } catch { return `an owner record mid-write: ${JSON.stringify(owner.slice(0, 80))}`; }
+}
+
+/**
+ * Settles once the lock may have moved: a file event under its folder naming the lock itself (a release, a successor's rename), the lock
+ * already gone, or the pace that re-reads the holder's life. It decides nothing: the caller re-reads the lock and the kernel.
+ */
+function lockMoves(lock, { paceMs, watchDir }) {
+  return new Promise((resolve) => {
+    let watcher = null;
+    let pace = null;
+    const moved = () => { if (pace === null && watcher === null) return; clearTimeout(pace); pace = null; try { watcher?.close(); } catch { /* closed */ } watcher = null; resolve(); };
+    pace = setTimeout(moved, paceMs);
+    try {
+      // Only the lock's own name wakes the waiter: a peer's `.made-` scratch dir names no move, so two waiters never wake each other.
+      watcher = watchDir(dirname(lock), (_event, name) => { if (!name || String(name) === basename(lock)) moved(); });
+      watcher.on?.("error", moved);
+    } catch { /* no watch over the folder: the pace alone re-reads */ }
+    // The lock may have left between the owner read and the watch standing: a read now catches that.
+    access(join(lock, "owner")).catch(moved);
+  });
 }
 
 // Decision: the mirror fetches only when a head it cares about moved at the origin (trunk, or the branch a bench will cut or resume).
@@ -113,7 +141,7 @@ async function refreshLocked(origin, mirror, branches = []) {
 }
 
 // The kairos trigger can call the same refresh without creating a bench.
-export async function refreshMirror({ checkout = "/checkout", repos = "/lar/library/repos" } = {}) {
+export async function refreshMirror({ checkout = "/checkout", repos = "/lar/realms/forge/repos" } = {}) {
   const { origin, mirror } = await mirrorPath(checkout, repos);
   return withMirrorLock(mirror, async () => { await refreshLocked(origin, mirror); return mirror; });
 }
@@ -130,25 +158,30 @@ export function imageLares(env = process.env, here = HERE, exists = existsSync) 
 // The pnpm store lives on the bench volume beside the benches (one filesystem, so installs hardlink); provisioning seeds it once from the image's /opt/forge-pnpm-store.
 export function provisionInvocation(bench, branch, { env = process.env, here = HERE, exists = existsSync, benches = dirname(bench) } = {}) {
   return {
-    args: [join(bench, "tools/bench-run.mjs"), "--holder", `forge-${branch.slice(7).replaceAll("/", "-")}`, "--", process.execPath, join(bench, "tools/provision-worktree.mjs"), "--existing", bench],
+    args: [join(bench, "tools/bench-run.mjs"), "--holder", `forge-${branch.slice("bench/".length).replaceAll("/", "-")}`, "--", process.execPath, join(bench, "tools/provision-worktree.mjs"), "--existing", bench],
     env: { ...env, LARES_BIN: imageLares(env, here, exists), pnpm_config_store_dir: join(benches, ".pnpm-store"), pnpm_config_cache_dir: env.pnpm_config_cache_dir?.trim() || "/opt/forge-pnpm-cache",
       // The build cache sits on the bench volume beside the benches (one filesystem, so a hit hardlinks): a package whose sources did not move builds once for every bench.
       LARES_BUILD_CACHE: env.LARES_BUILD_CACHE?.trim() || join(benches, ".build-cache") },
   };
 }
 
-// The forge reaps its own benches: a sweep on each reconcile the shore wakes (an ask landing, a body ending), never on a timer. One sweep at a time; a refusal logs and
-// leaves every bench standing. `reap` keeps any bench whose seat lives, whose head stands unlanded, or whose tracked files changed.
+// The forge reaps its own benches: a sweep on each reconcile the shore wakes (an ask landing, a body ending), never on a timer,
+// and never while the door stands absent (doorKeeper's sweep). One sweep at a time; a refusal logs and leaves every bench standing.
+// `reap` keeps any bench whose body lives, whose head stands unlanded, or whose tracked files changed. A sweep speaks only the
+// lines the last sweep did not: a bench kept for the same reason again says nothing.
 let sweeping = false;
-// A bench this process cut stands claimed until its seat card or a held log appears: the gap between a cut and its seat holds no other record.
+let lastSaid = new Set();
+// A bench this process cut stands claimed until its body's held log appears: the gap between a cut and its body holds no other record.
 const claimed = new Set();
 export const claimBench = (bench) => { claimed.add(bench); return bench; };
-export const claimHeld = (bench, seat) => { if (seat?.carded) claimed.delete(bench); return claimed.has(bench); };
+export const claimHeld = (bench, evidence) => { if (evidence?.logged) claimed.delete(bench); return claimed.has(bench); };
 export async function sweepBenches(doReap = reap, say = (line) => console.log(`forge-reap: ${line}`)) {
   if (sweeping) return false;
   sweeping = true;
   // Each remove and prune takes the mirror's owner-checked lock, so a peer process's cut or merge never meets a half-removed bench.
-  try { await doReap({ out: say, held: claimHeld, lock: (repo, work) => repo.endsWith(".git") ? withMirrorLock(repo, work) : work() }); } catch (error) { say(`sweep refused: ${String(error?.message ?? error).replace(/\s+/g, " ")}`); } finally { sweeping = false; }
+  const heard = new Set();
+  const out = (line) => { heard.add(line); if (!lastSaid.has(line)) say(line); };
+  try { await doReap({ out, held: claimHeld, lock: (repo, work) => repo.endsWith(".git") ? withMirrorLock(repo, work) : work() }); } catch (error) { out(`sweep refused: ${String(error?.message ?? error).replace(/\s+/g, " ")}`); } finally { lastSaid = heard; sweeping = false; }
   return true;
 }
 
@@ -185,7 +218,7 @@ async function fastForward(mirror, branch, onto = branch) {
   await exec("git", ["-C", mirror, "update-ref", `refs/heads/${branch}`, theirs, mine]);
 }
 
-async function cutBench(branch, { checkout = "/checkout", repos = "/lar/library/repos", benches = "/forge/benches", provision, from } = {}) {
+async function cutBench(branch, { checkout = "/checkout", repos = "/lar/realms/forge/repos", benches = "/forge/benches", provision, from } = {}) {
   const prefix = benchPrefix(branch, benches);
   const { origin, mirror } = await mirrorPath(checkout, repos);
   const run = async (bench) => {
@@ -203,15 +236,9 @@ async function cutBench(branch, { checkout = "/checkout", repos = "/lar/library/
       const lines = entry.split("\n");
       if (lines.includes(`branch refs/heads/${branch}`)) {
         const held = lines[0].slice(9);
-        // A timed-out launcher can leave a completed build linked to this work branch
-        // before it writes a seat card. Reuse only that unoccupied worktree;
-        // a seat card means another instance owns it and must remain exclusive.
-        let seated = true;
-        try { await access(join(held, ".lares", "seat")); }
-        catch (error) { if (error.code === "ENOENT") seated = false; else throw error; }
-        // `held` marks a refusal another worker causes, which a second instance answers on its own sub-branch.
+        // A timed-out launcher can leave a completed build linked to this work branch before its body starts: reuse only that
+        // unoccupied worktree. `held` marks a refusal another worker causes.
         const taken = (why) => Object.assign(new Error(`bench-branch-held: ${branch} held by ${held}; ${why}`), { held: true });
-        if (seated) throw taken("a seat card stands there. Cure: close that seat (`lares spirit ah <pet> close=true`) or name another branch");
         if (await ownedByLiver(held)) throw taken("another process still provisions it. Cure: wait for it, or retry once it ends");
         if (!existsSync(join(held, MARKER)) && readBench(held).live) throw taken("a body still works there. Cure: wait for it to end, or name another branch");
         const built = await builtIntact(held);
@@ -264,7 +291,7 @@ async function socketAnswers() {
   return udsAlive();
 }
 // A read the vessel took and has not yet answered proves the mounts reach it: a loaded vessel runs slow, never a pinned ground,
-// so the hold never ends a forge whose bodies still work through a busy door.
+// so a busy door never reads as a broken one.
 export const waitExpired = (error) => /stopped waiting after \d+ms/.test(String(error?.stderr ?? error?.message ?? ""));
 const checks = {
   trust: async ({ signal } = {}) => {
@@ -290,7 +317,7 @@ const checks = {
 };
 
 // A probe ends on its own answer or where the asker leaves (`signal`); no span bounds it.
-// `launch caps` may answer a map of cap -> bool: the relation holds while any body answers, and the map rides the receipt so a seat for a silent body refuses by that body's name.
+// `launch caps` may answer a map of cap -> bool: the relation holds while any body answers, and the map rides the receipt so a wake for a silent body refuses by that body's name.
 // ONE PROBE IN FLIGHT: every ask a shore pass takes shares the house's own probe, so a shore holding many asks dials the ground once,
 // never once per ask (28 asks at a boot once spawned 28 `lares get` that filled the forge's memory and starved its health check).
 const probing = new WeakMap();
@@ -315,7 +342,7 @@ async function probeOnce(probes, signal) {
   return bodies ? { ok: true, bodies } : { ok: true };
 }
 
-// A seat for body X refuses with X's name when X's binary does not answer; the other bodies keep their seats.
+// A wake for body X refuses with X's name when X's binary does not answer; the other bodies still wake.
 export function bodyRefusal(ready, cap) {
   if (ready?.bodies?.[cap] !== false) return null;
   const bin = Object.hasOwn(LAUNCH_CAPS, cap) ? LAUNCH_CAPS[cap].bin : cap;
@@ -325,14 +352,13 @@ export function bodyRefusal(ready, cap) {
 // THE FORGE WAITS ON ITS OWN CHILDREN: a body reads `spawned` once its process stands, and `ended` where the child it spawned exits.
 // No clock and no harness's private folder testify; the body's own `om` on its shrine reads as its word.
 
-// The bench's own log of its body: the reaper and the next cut read its start mark. A cut bench holds no seat card when its body
-// starts, so the forge names this log to the launch, which streams the body's words into it and closes it with the exit (a body
+// The bench's own log of its body: the reaper and the next cut read its start mark. The forge names this log to the launch, which streams the body's words into it and closes it with the exit (a body
 // once hummed silent, its stdout on /dev/null). Where the ask names a log of its own, the stream goes there and the forge marks here.
 const benchLog = (bench, ask) => {
   const [, pet, , , bearing] = WAKE_LINE.exec(ask.prompt) ?? [];
   return pet ? join(bench, ".lares", `body-${pet}-${bearingWord(bearing)}.log`) : null;
 };
-async function seatBody(bench, ask, pid) {
+async function markBody(bench, ask, pid) {
   const [, pet, , grant, bearing] = WAKE_LINE.exec(ask.prompt) ?? [];
   if (!pet || ask.log === null) return;
   try {
@@ -341,73 +367,47 @@ async function seatBody(bench, ask, pid) {
   } catch { /* an unmarked bench stays claimed, so nothing reaps it */ }
 }
 
-// ONE BENCH BINDS ONE WORKER BODY, never its pet: while another stream holds spirit/<pet> (or is still being seated there),
-// a worker takes spirit/<pet>.<bearing word> (its bearing, dots read `_`), cut from the pet branch; the reaper lands that sub-branch back into it.
-const seating = new Map();
-
 /** One launch ask answered: the readiness, the bench (where a branch rides), the cap's receipt. `exited` hears the child's end, so the forge waits on what it spawned. */
 export async function answer(ask, launch = run, probe = readiness, provision = provisionBench, { exited = undefined, signal = undefined } = {}) {
   const optional = (value) => value === null || typeof value === "string";
-  if (!ask || typeof ask !== "object" || typeof ask.cap !== "string" || typeof ask.prompt !== "string" || typeof ask.cwd !== "string" || !optional(ask.model) || !optional(ask.log) || !(ask.doorsOnly === undefined || typeof ask.doorsOnly === "boolean") || !(ask.seatCard === undefined || optional(ask.seatCard)) || !(ask.seatCardText === undefined || optional(ask.seatCardText)) || !(ask.branch === undefined || optional(ask.branch))) {
+  if (!ask || typeof ask !== "object" || typeof ask.cap !== "string" || typeof ask.prompt !== "string" || typeof ask.cwd !== "string" || !optional(ask.model) || !optional(ask.log) || !(ask.doorsOnly === undefined || typeof ask.doorsOnly === "boolean") || !(ask.branch === undefined || optional(ask.branch))) {
     return { ok: false, code: "launch-ask-malformed", message: "launch-ask-malformed: the forge received no complete launch ask; nothing started." };
   }
   const ready = await probe(undefined, signal);
   if (!ready.ok) return ready;
   const refused = bodyRefusal(ready, ask.cap);
   if (refused) return refused;
-  let cwd = ask.cwd, branch = ask.branch ?? null, receipt;
-  const [, pet, , , bearing] = WAKE_LINE.exec(ask.prompt) ?? [];
-  const n = bearing === undefined ? undefined : bearingWord(bearing);
-  const own = pet && branch === `spirit/${pet}` ? `${branch}.${n}` : null;
-  if (own && (seating.get(ask.branch) ?? n) !== n) branch = own;
-  else if (own) seating.set(branch, n);
-  try {
-    if (branch !== null) {
-      const cut = (name) => provision(name, name === ask.branch ? {} : { from: ask.branch });
-      try {
-        cwd = claimBench(await cut(branch).catch((error) => {
-          if (!error.held || !own || branch === own) throw error;
-          return cut(branch = own);
-        }));
-      } catch (error) { return { ok: false, code: "launch-bench-refused", message: `launch-bench-refused: ${error.message}; nothing started.` }; }
-    }
-    const log = ask.log ?? (branch === null ? null : benchLog(cwd, ask));
-    const args = ["--cap", ask.cap, "--prompt", ask.prompt, "--cwd", cwd, ...(ask.model === null ? [] : ["--model", ask.model]), ...(log === null ? [] : ["--log", log]), ...(ask.doorsOnly === true ? ["--doors-only"] : []), ...(ask.seatCard == null ? [] : ["--seat-card", ask.seatCard]), ...(ask.seatCardText == null ? [] : ["--seat-card-text", ask.seatCardText])];
-    await launch(args, { out: (line) => { receipt = JSON.parse(line); }, ...(exited ? { exited } : {}) });
-    if (receipt?.ok === true && branch !== null) {
-      if (typeof receipt.pid === "number") await seatBody(cwd, ask, receipt.pid);
-      receipt = { ...receipt, bench: cwd, branch };
-    }
-  } finally {
-    // The bench's own body mark now holds it (or nothing started there).
-    if (own && seating.get(ask.branch) === n) seating.delete(ask.branch);
+  // ONE BENCH BINDS ONE WORKER ARM: its branch names the arm's own bearing (`bench/<pet>/<t1.t2.t3>`), so a bench another body
+  // still works refuses `bench-branch-held` and nothing starts; a second wake on the same pin and bearing answers `standing` upstream.
+  let cwd = ask.cwd, receipt;
+  const branch = ask.branch ?? null;
+  if (branch !== null) {
+    try { cwd = claimBench(await provision(branch, {})); }
+    catch (error) { return { ok: false, code: "launch-bench-refused", message: `launch-bench-refused: ${error.message}; nothing started.` }; }
+  }
+  const log = ask.log ?? (branch === null ? null : benchLog(cwd, ask));
+  const args = [`cap=${ask.cap}`, `prompt=${ask.prompt}`, `cwd=${cwd}`, ...(ask.model === null ? [] : [`model=${ask.model}`]), ...(log === null ? [] : [`log=${log}`]), ...(ask.doorsOnly === true ? ["doors-only=true"] : [])];
+  await launch(args, { out: (line) => { receipt = JSON.parse(line); }, ...(exited ? { exited } : {}) });
+  if (receipt?.ok === true && branch !== null) {
+    if (typeof receipt.pid === "number") await markBody(cwd, ask, receipt.pid);
+    receipt = { ...receipt, bench: cwd, branch };
   }
   return receipt ? receipt : { ok: false, code: "launch-cap-failed", message: "launch-cap-failed: the cap answered no receipt; whether a process started stands unknown." };
 }
 
-// The forge cuts one bench from the library mirror (provisionBench) and answers its forge path: the card seats there before any current launches.
-export async function benchAnswer(ask, probe = readiness, provision = provisionBench, signal = undefined) {
-  if (!ask || typeof ask !== "object" || typeof ask.branch !== "string") return { ok: false, code: "launch-ask-malformed", message: "launch-ask-malformed: a bench ask names the branch to cut; nothing started." };
-  const ready = await probe(undefined, signal);
-  if (!ready.ok) return ready;
-  try { return { ok: true, bench: claimBench(await provision(ask.branch)) }; }
-  catch (error) { return { ok: false, code: "launch-bench-refused", message: `launch-bench-refused: ${error.message}; no bench was cut.` }; }
-}
-
 // ── THE SHORE IS THE DOOR (lar:///ha.ka.ba/memory/forge/forge-reads-one-shore-amended) ──────────────────────────────────────
-// The forge opens no port. A wake msg, a seat's launch or a bench cut lands as a record in the forge wiki, breathing `ask`; the
+// The forge opens no port. A wake msg lands as a record in the forge wiki, breathing `ask`; the
 // vessel projects that wiki onto the forge realm's shore, the one projection the forge binds; the kernel's file events on the shore
 // wake one reconcile, which reads every record breathing `ask` from the files and answers each by `lares put` on the same record:
-// `om` (a body breathes), `cut` (a bench stands) or `refused`, then `hum` when a body ends. Events pace, state decides; the
+// `om` (a body breathes) or `refused`, then `hum` when a body ends. Events pace, state decides; the
 // answer returns to the forge through the same shore.
 
 /** The forge wiki's projection, as the forge binds it. */
-export const SHORE = "/lar/projections/realms/forge/wikis/forge";
-/** Where asks rest on the shore: the wake msgs, the seat launches and the bench cuts. */
-export const ASK_DIRS = ["ha.ka.ba/memory/wake", "ha.ka.ba/forge/launch", "ha.ka.ba/forge/bench"];
-/** The tag a body's wake carries (a wake msg, a seat's launch), and the tag a bench cut carries. */
+export const SHORE = "/lar/realms/forge/wikis/forge";
+/** Where asks rest on the shore: the wake msgs. */
+export const ASK_DIRS = ["ha.ka.ba/memory/wake"];
+/** The tag a body's wake carries. */
 export const WAKE_TAG = "wake";
-export const BENCH_TAG = "bench";
 
 /** A projected record's fields: the header lines of a `.tid`, up to its first blank line. */
 export function tidFields(text) {
@@ -431,18 +431,16 @@ export function askOf(fields) {
   const tags = tagsOf(fields.tags);
   const asked = fields.asked || "";
   const opt = (key) => (fields[key] ?? "") === "" ? null : fields[key];
-  if (tags.includes(BENCH_TAG)) return { title: fields.title, asked, kind: "bench", ask: { branch: opt("branch") } };
   if (!tags.includes(WAKE_TAG)) return null;
   return { title: fields.title, asked, kind: "launch", ask: {
     cap: opt("cap"), prompt: opt("prompt"), cwd: opt("cwd"), model: opt("model"), log: opt("log"), branch: opt("branch"),
-    ...(fields["doors-only"] === "true" ? { doorsOnly: true } : {}), ...(opt("seat-card") === null ? {} : { seatCard: fields["seat-card"] }), ...(opt("seat-card-text") === null ? {} : { seatCardText: fields["seat-card-text"] }),
+    ...(fields["doors-only"] === "true" ? { doorsOnly: true } : {}),
   } };
 }
 
-/** The fields that answer one ask: the breath, then the bench, the body's receipt, or the refusal and why. Pure. */
+/** The fields that answer one ask: the breath, then the body's receipt, or the refusal and why. Pure. */
 export function answerFields(open, result) {
   if (result?.ok !== true) return { breath: "refused", refused: String(result?.code ?? "launch-cap-failed"), why: String(result?.message ?? "the forge answered nothing").replace(/\s+/g, " ") };
-  if (open.kind === "bench") return { breath: "cut", bench: result.bench };
   return {
     breath: "om", bench: result.bench ?? open.ask.cwd,
     ...(typeof result.branch === "string" ? { branch: result.branch } : {}), ...(typeof result.pid === "number" ? { pid: String(result.pid) } : {}), ...(typeof result.log === "string" ? { log: result.log } : {}),
@@ -473,7 +471,6 @@ export const putAnswer = (title, fields) => exec("lares", ["put", `title=${title
 
 /** Answer one open ask, and where a body starts, hear its child's end on the same record (after the answer lands). */
 export async function actOn(open, put = putAnswer, { launch = run, probe = readiness, provision = provisionBench } = {}) {
-  if (open.kind === "bench") { await put(open.title, answerFields(open, await benchAnswer(open.ask, probe, provision))); return; }
   let answered; const landed = new Promise((resolve) => { answered = resolve; });
   const exited = (code, signal) => { void landed.then(() => put(open.title, humFields(code, signal))).catch(() => {}); };
   try { await put(open.title, answerFields(open, await answer(open.ask, launch, probe, provision, { exited }))); }
@@ -536,30 +533,67 @@ export function shoreKeeper({ shore = SHORE, records = shoreRecords, act = actOn
 /** A file event names an ask's place on the shore (the shards and every other record never wake the keeper). */
 export const asksMoved = (filename) => typeof filename === "string" && ASK_DIRS.some((dir) => filename === dir || filename.startsWith(`${dir}/`));
 
-// THE GROUND HEALS BY RESTART. A container's bind and volume mounts bind where it starts, and a probe re-dials the ground each time
-// it runs, so a ground that stays broken while the vessel's socket answers (the house moved under the forge's mounts) mends only where
-// the container starts again. The server reads its own ground; one broken for the whole hold ends the process, and docker's
-// `restart: unless-stopped` stands the forge anew on the vessel's current mounts. A silent socket names a vessel down: that resets the hold.
-// THE BEAT RECONCILES TOO: each pass of the watch also runs `beat` (the keeper's reconcile), so an ask whose file event never came
-// still answers. Events pace, the beat backs them (fired, never awaited); the shore's state decides, and an ask taken once never acts twice.
-export const GROUND_HOLD_MS = 180_000;
-export function groundWatch() {
-  let since = null;
-  return {
-    note(result, at) {
-      if (result.ok || result.relation !== "ground") { since = null; return false; }
-      since ??= at;
-      return at - since >= GROUND_HOLD_MS;
-    },
+// THE FORGE WAITS ON THE DOOR (operator, 2026-12-09). While the house stands down the forge rests SILENT: no timed probe, no
+// beat, no self-exit, no shell `lares` against a door that stands absent. It learns the house returned from the kernel's own
+// event, the door's socket name moving in its rendezvous dir on the shared /tmp volume, and a connect that answers (a refusal
+// reads down, never an error); only then it reads its ground once (ONE PROBE IN FLIGHT, `readiness`) and reconciles. A ground
+// broken under an answering door (the house moved under the forge's mounts) names itself ONCE with its cure and waits for the
+// next door event. No clock decides, and the forge never ends itself to be stood anew.
+export function doorKeeper({ alive, wake, ground = readiness, say = (line) => console.log(`forge: ${line}`) }) {
+  let up = false, said = null, running = null, again = false, moved = false;
+  const tell = (key, line) => { if (said !== key) { said = key; say(line); } };
+  const pass = async () => {
+    if (moved) { moved = false; up = false; } // the socket name moved: the door stood anew, so its return reconciles even where no refusal came between
+    if (!await alive()) { up = false; tell("down", "the door stands absent; the forge waits silent for its socket to answer"); return; }
+    if (up) return;
+    const ready = await ground();
+    if (!ready.ok) { tell(`broken:${ready.relation}`, `the ${ready.relation} stands broken under an answering door; the forge waits for the next door event (cure: ${ready.cure})`); return; }
+    up = true; said = null;
+    say("the door answers; the forge reconciles");
+    await wake();
   };
+  /** Read the door; `stood` marks an event that names the socket itself. One read in flight, a call during one runs one more. */
+  const read = ({ stood = false } = {}) => {
+    if (stood) moved = true;
+    if (running) { again = true; return running; }
+    running = (async () => { do { again = false; try { await pass(); } catch (error) { tell(`refused:${error?.message}`, `the door read refused: ${String(error?.message ?? error)}`); } } while (again); })().finally(() => { running = null; });
+    return running;
+  };
+  /** A reap runs only where the door answers: an absent door turns the sweep into a door read, which speaks once. */
+  const sweep = async (run = () => sweepBenches()) => {
+    if (await alive()) return run();
+    up = false; void read();
+    return false;
+  };
+  return { read, sweep, get up() { return up; } };
 }
-export async function watchGround({ probe = readiness, now = () => performance.now(), rest = (ms) => new Promise((r) => setTimeout(r, ms)), leave = (code) => process.exit(code), beat = () => {} } = {}) {
-  const watch = groundWatch();
-  for (;;) {
-    if (watch.note(await probe(), now())) { console.error("forge: the ground stayed broken for the whole hold; the forge ends so docker stands it anew"); leave(1); return; }
-    void beat(); // never awaited: a shore read hung on a broken bind must not stall the watch that restarts the forge
-    await rest(30_000);
-  }
+
+/** Hear the door's socket name move: a watch on its rendezvous dir, or on that dir's parent until the dir stands. */
+export function watchDoor(socket, hear, { watchFn = watch, exists = existsSync, say = (line) => console.log(`forge: ${line}`) } = {}) {
+  const dir = dirname(socket), name = basename(socket), parent = dirname(dir), dirName = basename(dir);
+  let held = null, closed = false;
+  const arm = () => {
+    try { held?.close(); } catch { /* already closed */ }
+    held = null;
+    if (closed) return;
+    if (exists(dir)) {
+      try {
+        held = watchFn(dir, (_event, file) => {
+          if (!exists(dir)) { arm(); hear(); return; } // the rendezvous dir went away: wait on its parent
+          if (file == null || String(file) === name) hear();
+        });
+        held.on?.("error", () => { arm(); hear(); });
+        return;
+      } catch (error) { if (error.code !== "ENOENT") { say(`the door's rendezvous ${dir} took no watch (${error.message})`); return; } }
+    }
+    try {
+      held = watchFn(parent, (_event, file) => { if ((file == null || String(file) === dirName) && exists(dir)) { arm(); hear(); } });
+      held.on?.("error", () => {});
+    } catch (error) { say(`the door's rendezvous parent ${parent} took no watch (${error.message})`); return; }
+    if (exists(dir)) { arm(); hear(); } // the dir stood between the first look and the parent's watch
+  };
+  arm();
+  return { close: () => { closed = true; try { held?.close(); } catch { /* already closed */ } } };
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
@@ -568,11 +602,20 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     console.log(JSON.stringify(result));
     process.exitCode = result.ok ? 0 : 1;
   } else {
-    const keeper = shoreKeeper();
-    // The kernel's file events on the shore pace the keeper; a shore absent at start reads as a broken ground, which ends the forge.
-    try { watch(SHORE, { recursive: true }, (_event, filename) => { if (asksMoved(String(filename ?? ""))) void keeper.reconcile(); }); }
-    catch (error) { console.error(`forge: the shore ${SHORE} took no watch (${error.message})`); }
-    void keeper.reconcile();
-    void watchGround({ beat: () => keeper.reconcile() });
+    const door = doorKeeper({ alive: socketAnswers, wake: () => { armShore(); return keeper.reconcile(); } });
+    const keeper = shoreKeeper({ sweep: () => door.sweep() });
+    // The kernel's file events on the shore pace the keeper; a shore absent now takes its watch at the door's next return.
+    let shoreHeld = null, shoreSaid = false;
+    function armShore() {
+      if (shoreHeld) return;
+      try { shoreHeld = watch(SHORE, { recursive: true }, (_event, filename) => { if (asksMoved(String(filename ?? ""))) void keeper.reconcile(); }); }
+      catch (error) { if (!shoreSaid) { shoreSaid = true; console.error(`forge: the shore ${SHORE} took no watch (${error.message}); it arms at the door's next return`); } }
+    }
+    armShore();
+    const { udsSocketPath } = await import("../packages/lares-cli/dist/src/local-connector.js");
+    const socket = udsSocketPath();
+    if (socket.startsWith("/")) watchDoor(socket, () => void door.read({ stood: true }));
+    else console.error("forge: the door rides a seated relay, so no socket name moves here; the shore's events alone wake the forge");
+    void door.read();
   }
 }

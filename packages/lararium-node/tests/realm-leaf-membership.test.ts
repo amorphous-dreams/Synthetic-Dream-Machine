@@ -1,0 +1,49 @@
+/**
+ * HOUSEHOLD SCOPE BY DEFAULT (operator ruling 2026-12-09): every face of the one human seats in every household realm, so a
+ * realm leaf h0 minted pours under h1 too; an entry of `config/share.tid` stands only as an exception that narrows a realm, and a
+ * face it names nowhere reads that leaf OUTSIDE (counted apart, never torn). The pour mints a declared leaf's wiki only inside
+ * the household: a realm another human holds (a label recording a realm id this vessel's ledger never bound) mints no shadow.
+ */
+import { describe, expect, test } from "vitest";
+import type { ShareEntry } from "@lararium/mesh/share-config";
+import { mintsAtPour, pourVerdict, realmLeafOutside } from "../src/founding-pour.js";
+
+const SLUG = "rehearse-realm", LEAF = `realms/${SLUG}/wikis/${SLUG}`;
+const H1 = { handleIndex: 1, petname: "rehearse-second" };
+const entry = (read: string, write = ""): ShareEntry => ({ slug: SLUG, kind: "wiki", read, write });
+
+describe("realm leaf membership: household scope by default, a share entry the exception", () => {
+  test("RED: with no share entry, h0's realm wiki pours under h1 (no seat notes decide)", () => {
+    expect(realmLeafOutside(LEAF, SLUG, undefined, H1, false)).toBeNull();
+  });
+  test("an entry that narrows the realm and names h1 nowhere reads it outside, and the pour stays whole", () => {
+    const leaf = realmLeafOutside(LEAF, SLUG, entry("rehearse-hearth", "rehearse-hearth"), H1, false);
+    expect(leaf?.outside).toMatch(/share entry for "rehearse-realm".*narrows it/);
+    expect(pourVerdict({ leaves: [leaf!] })).toMatchObject({ whole: true, outside: 1 });
+  });
+  test("an entry naming h1 as reader, or `*`, pours it; the owner pours its own realm whatever an entry names", () => {
+    expect(realmLeafOutside(LEAF, SLUG, entry("rehearse-second"), H1, false)).toBeNull();
+    expect(realmLeafOutside(LEAF, SLUG, entry("*"), H1, false)).toBeNull();
+    expect(realmLeafOutside(LEAF, SLUG, entry("rehearse-hearth"), H1, true)).toBeNull();
+  });
+});
+
+describe("the disk declares: which leaves the pour mints, under the worn face's authority", () => {
+  const leaf = (over: Partial<Parameters<typeof mintsAtPour>[0]>) => ({ owner: "realm" as const, pet: "kahu", slug: "kahu", listed: false, bound: [], label: null, ...over });
+  test("RED: a fresh realm leaf (no label, no catalog entry, no ledger binding) and a fresh face leaf mint", () => {
+    expect(mintsAtPour(leaf({}))).toBe(true);
+    expect(mintsAtPour(leaf({ label: { petName: "kahu", id: null } }))).toBe(true);
+    expect(mintsAtPour(leaf({ owner: "face", pet: "heron", slug: "notes" }))).toBe(true);
+  });
+  test("a wiki that stands (a catalog entry, a ledger binding: a sibling's mint) mints nothing again", () => {
+    expect(mintsAtPour(leaf({ listed: true }))).toBe(false);
+    expect(mintsAtPour(leaf({ bound: ["realm-h0"] }))).toBe(false);
+    expect(mintsAtPour(leaf({ owner: "face", listed: true }))).toBe(false);
+  });
+  test("RED: a realm another human holds (its label records a realm id this ledger never bound) mints no shadow", () => {
+    expect(mintsAtPour(leaf({ label: { petName: "kahu", id: "a".repeat(64) } }))).toBe(false);
+  });
+  test("a leaf whose slug another realm's label holds mints nothing in this one", () => {
+    expect(mintsAtPour(leaf({ pet: "forge", label: { petName: "kahu", id: null } }))).toBe(false);
+  });
+});

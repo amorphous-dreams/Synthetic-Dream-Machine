@@ -1,6 +1,6 @@
 /**
  * ddate — the calendar's own laws: the clock seam, the ordinals and the easter egg, the entropy door, X-Day.
- * The host-parity rows live in `ddate.golden.test.ts`.
+ * The host-parity cases live in `ddate.golden.test.ts`.
  */
 import { describe, test, expect } from "vitest";
 import {

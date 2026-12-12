@@ -31,8 +31,8 @@ def test_store_refuses_nested_or_enveloped_metadata_at_the_durable_boundary(tmp_
 
 def test_search_over_fetch_bails_at_the_pool_ceiling_not_full_scan(tmp_path):
     # C5 scale: a kapae'd hot-region (all near-neighbors muted) must NOT widen the over-fetch to the whole
-    # collection. The pool caps at k·C (=k*32); past it, recall bails with the live rows found — never a
-    # full-collection ANN scan. Here EVERY row is muted, so the widen runs to the ceiling and stops.
+    # collection. The pool caps at k·C (=k*32); past it, recall bails with the live entries found — never a
+    # full-collection ANN scan. Here EVERY entry is muted, so the widen runs to the ceiling and stops.
     n = 300
     s = cio.ContentStore(str(tmp_path / ".mem"))
     for i in range(n):

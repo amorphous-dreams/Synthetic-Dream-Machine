@@ -158,7 +158,7 @@ function owedAmong(changed, judge, match) {
   const asked = [LIST, ...paths.filter((p) => p !== LIST)];
   const hit = match(judge.matcher, asked, judge.list);
   if (!Array.isArray(hit) || hit.some((p) => typeof p !== "string" || !asked.includes(p))) throw new Error("the base's matcher answered something other than a list of the asked paths");
-  if (!hit.includes(LIST)) throw new Error(`the matcher's answer lacks the sentinel: base ${judge.short}'s list no longer owes its own path (${LIST}); restore that row on develop`);
+  if (!hit.includes(LIST)) throw new Error(`the matcher's answer lacks the sentinel: base ${judge.short}'s list no longer owes its own path (${LIST}); restore that entry on develop`);
   const held = new Set(hit);
   return paths.filter((p) => held.has(p));
 }

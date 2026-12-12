@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // house-canon — a PINNED CANON CLONE, a tool where a separate clone serves a house, never a requirement: a workspace
 // is a projection target the operator names, and for the Kahu cabal the repo checkout stands as the working surface
-// (lar:///ha.ka.ba/lararium/mesh/founding-runbook#/prepare; lar:///ha.ka.ba/kahua/memory/state/decisions#/ruled-workspaces).
+//.
 //
 //   node tools/house-canon.mjs stand [--at <dir>] [--pin <ref>] [--from <origin>] [--json]
 //   node tools/house-canon.mjs move  [--at <dir>] [--pin <ref>] [--json]
@@ -17,18 +17,19 @@
 //          files, one inside the working checkout, and one inside LARES_HOUSE.
 //   move   fetches the origin and checks out the pin's commit (`--pin` re-pins: a branch, a tag or a commit). The house's
 //          write-back rests in the clone's working tree, so a clone holding any change or untracked file refuses and
-//          names each path; nothing moves until a hand commits those paths for review or discards them. The next act
-//          stays the operator's: `lares vessel lay`, so the standing house reads the moved canon.
+//          names each path; nothing moves until a hand commits those paths for review or discards them. No act follows: the
+//          standing house's checkout hints re-cut its floor from the moved canon (floor-design §4).
 //   read   names the clone, its pin and commit, the commit its last fetch saw for the pin, the write-back it holds, and
 //          what LARES_WORKSPACE (the environment, else ~/.lares/lares-surface.env) names: this clone, a working
 //          checkout (a working surface, whose write-back lands in source control by design) or another place.
 //
 // Exit: 0 done · 1 refused (the reason on stderr) · 2 usage.
 import { spawnSync } from "node:child_process";
-import { existsSync, readFileSync, readdirSync, realpathSync } from "node:fs";
+import { existsSync, readdirSync, realpathSync } from "node:fs";
 import { homedir } from "node:os";
 import { isAbsolute, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { surfaceValue } from "./host-house.mjs";
 
 const VERBS = ["stand", "move", "read"];
 const USAGE = [
@@ -68,15 +69,6 @@ const inside = (child, parent) => {
   const rel = relative(real(parent), real(child));
   return rel === "" || (!rel.startsWith("..") && !isAbsolute(rel));
 };
-
-/** The value one name carries: the environment first, else the surface env file's last plain KEY=VALUE line. */
-export function surfaceValue(name, env = process.env) {
-  if (env[name]) return env[name];
-  const file = join(env.HOME || homedir(), ".lares", "lares-surface.env");
-  if (!existsSync(file)) return "";
-  const lines = readFileSync(file, "utf8").split("\n").map((l) => l.match(new RegExp(`^\\s*${name}=(.*)$`))).filter(Boolean);
-  return lines.length ? lines.at(-1)[1].trim() : "";
-}
 
 const defaultAt = (env = process.env) => env.LARES_CANON || join(env.HOME || homedir(), ".lares-canon");
 /** The working checkout this runs in: the top of the tree around the current directory, or null outside one. */
@@ -132,7 +124,7 @@ export function stand({ at = defaultAt(), pin = DEFAULT_PIN, from, cwd = process
     at, pin, origin, head: commit,
     next: [
       `LARES_WORKSPACE=${at}   # in ~/.lares/lares-surface.env, or exported in this shell`,
-      "a standing house reads it at its next `up`, then `lares vessel lay`; a new house founds against it",
+      "a standing house cuts its floor from it at its next `up`; a new house founds against it",
     ],
   };
 }
@@ -159,7 +151,7 @@ export function move({ at = defaultAt(), pin } = {}) {
   if (want !== recorded) git(at, ["config", PIN_KEY, want]);
   return {
     at, pin: want, from, to, changed,
-    next: from === to ? [] : ["lares vessel lay   # the standing house reads the moved canon"],
+    next: from === to ? [] : ["(none: the standing house's checkout hints re-cut its floor from the moved canon)"],
   };
 }
 

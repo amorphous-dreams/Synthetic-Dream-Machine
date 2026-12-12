@@ -22,7 +22,7 @@
  *                            (THE CANON FLOOR BY PLACE names no house-canon library: `canonFloorOf`)
  *   oracle                 — the floor's read-face, READ-ONLY, under every recipe: one pinned
  *                            history-free snapshot per PUBLIC house-canon bag, named by a manifest CID
- *                            (`floor-manifest.ts`), over the live seed rows (engine core, plugins, grammar,
+ *                            (`floor-manifest.ts`), over the live seed tiddlers (engine core, plugins, grammar,
  *                            bag-oracle). THE CANON FLOOR BY PLACE (`canonFloorOf`) picks the system canon's
  *                            snapshots: `lares` under every wiki, `lararium` under the herm/hearth wiki alone
  *   tw5-docs · tw5-dev     — the herm/hearth wiki alone, beneath the oracle: TiddlyWiki5's native docs, read-only
@@ -35,7 +35,8 @@
  * lares canon; a vessel outside the cabal holds neither live document and reads the floor.
  * A HOUSEHOLD'S RECIPES READ LIVE CANON (operator ruling 2026-11-28, disk as replica, fork 5): where the house canon follows a
  * checkout (`houseCanonIsHousehold`), every wiki composes the live house-canon documents its place admits (`householdCanonOf`)
- * just above the oracle, and the oracle lays no snapshot beneath them; the floor cut stays for DreamNet publication.
+ * just above the oracle, and the oracle lays the house's own floor beneath them (cut from the checkout at each boot,
+ * `checkout-floor.ts`): each live document carries only what someone changed, and a read falls through it to the floor.
  * The memetic-wikitext plugin rides the oracle island (CID-frozen), so it is universal.
  *
  * Above-stack projections defer (separate concern). When they land they will
@@ -45,7 +46,7 @@
  */
 
 import type { LarTiddlerRecord } from "./tiddler-store.js";
-import { ORACLE_DOC_URI, LARARIUM_DOC_URI, LARES_DOC_URI, CROSSROADS_DOC_URI, KAHUA_DOC_URI, bagUri, wikiUri } from "./lar-uris.js";
+import { FLOOR_DOC_URI, LARARIUM_DOC_URI, LARES_DOC_URI, CROSSROADS_DOC_URI, KAHUA_DOC_URI, bagUri, wikiUri } from "./lar-uris.js";
 import { bagStackFromRec } from "./bag-stack-from-rec.js";
 import { requireLarDid, type LarDid } from "./lar-did.js";
 import { TW5_DOCS_SLUG, TW5_DEV_SLUG } from "./tw5-docs-name.js";
@@ -79,7 +80,7 @@ export function wikiSlotUri(slug: string, kind: WikiSlotKind): SlotUri {
 export const LARES_BAG    = LARES_DOC_URI;
 export const LARARIUM_BAG = LARARIUM_DOC_URI;
 /** oracle — the runtime system island; the universal floor of every recipe. */
-export const ORACLE_BAG   = ORACLE_DOC_URI;
+export const FLOOR_BAG   = FLOOR_DOC_URI;
 /** crossroads — the public oracle plane; a recipe library bag whose pointer the oracle plane serves (public infra). */
 export const CROSSROADS_BAG = CROSSROADS_DOC_URI;
 /** kahua — the face's lift-only fleet stage; a library bag a recipe mounts read-only, so a hand write aimed at it
@@ -87,10 +88,10 @@ export const CROSSROADS_BAG = CROSSROADS_DOC_URI;
 export const KAHUA_BAG = KAHUA_DOC_URI;
 
 /** The SYSTEM bags — the oracle floor's own document rides the genesis grant, and the live `lares` and `lararium`
- *  documents rest in the Kahu realm (its standing registration names them); none takes a catalog registry row.
+ *  documents rest in the Kahu realm (its standing registration names them); none takes a catalog registry tiddler.
  *  Every other bag resolves from the catalog. The one spelling the island kernel, recipe-watch and the slot-doc
  *  resolver read. */
-export const SYSTEM_BAGS: ReadonlySet<string> = new Set([ORACLE_BAG, LARARIUM_BAG, LARES_BAG]);
+export const SYSTEM_BAGS: ReadonlySet<string> = new Set([FLOOR_BAG, LARARIUM_BAG, LARES_BAG]);
 
 /** Build a wiki's CANON BAG URI from a slug (`bags/{slug}`) — the published,
  *  promotion-target content plane, read-only from the wiki. MUST agree with the
@@ -319,11 +320,11 @@ export function expandRecipe(r: WikiRecipe): readonly SlotUri[] {
     // A HOUSEHOLD READS ITS CANON LIVE: the house-canon documents this wiki's place admits, above the oracle (a bag the stack
     // already composes keeps its higher seat). A slot the vessel holds no document for resolves nothing and lays no layer.
     ...householdCanonOf(slug),
-    // oracle = the universal floor (engine + grammar + bag-oracle, and the house-canon snapshots its
-    // read-face lays by CID). The LIVE lares and lararium documents never stand as the floor — each rides its own
-    // house-canon wiki's stack as that wiki's canon. Which snapshots the read-face lays follows THE CANON FLOOR BY PLACE
-    // (`canonFloorOf`, `floorRecordsFor`): `lares` under every wiki, `lararium` under the herm/hearth wiki alone.
-    ORACLE_BAG,
+    // oracle = the universal floor (engine + grammar + bag-oracle, and the house-canon bags its
+    // read-face lays by index CID). The LIVE lares and lararium documents never stand as the floor — each rides its own
+    // house-canon wiki's stack as that wiki's canon. Which bags the read-face lays follows THE CANON FLOOR BY PLACE
+    // (`canonFloorOf`, `floorBagsFor`): `lares` under every wiki, `lararium` under the herm/hearth wiki alone.
+    FLOOR_BAG,
     // TiddlyWiki5's own native docs, the canon of a foreign house, lowest of all: every house layer shadows them, and the
     // herm/hearth wiki alone stacks them (`foreignDocsOf`).
     ...foreignDocsOf(slug),
@@ -348,7 +349,7 @@ export const TW5_DEV_BAG:  SlotUri = bagUri(TW5_DEV_SLUG) as SlotUri;
 
 /**
  * THE CANON FLOOR BY PLACE — ONE TABLE BOTH VESSELS READ (ruling 2026-11-26-canon-floor-by-place, operator: "I want `lares` in
- * all wikis, `lararium+lares` in the herm/hearth wiki"). Each row lists, top first, the house-canon bags a wiki's floor stacks
+ * all wikis, `lararium+lares` in the herm/hearth wiki"). Each tiddler lists, top first, the house-canon bags a wiki's floor stacks
  * beneath its own canon and libraries, and the foreign docs bags beneath every house layer:
  *
  *   · `every`  — every wiki stacks `lares`: the house's law reaches every wiki.
@@ -356,9 +357,8 @@ export const TW5_DEV_BAG:  SlotUri = bagUri(TW5_DEV_SLUG) as SlotUri;
  *                holds law), and beneath them TiddlyWiki5's native docs (`tw5-docs`, `tw5-dev`), read-only, never written.
  *
  * No other wiki stacks `lararium` (or the TW5 docs) by default; a hand that wants them names them on its own recipe
- * (`lares wiki add-bag`). A wiki's OWN canon always rides its own floor (`floorAdmits`): the `lararium` quine wiki reads its own
- * snapshot. The oracle read-face lays exactly the house-canon snapshots this table admits (`floorAdmits`, read by
- * `floorRecordsFor` in `floor-manifest.ts`); a recipe record never names these rows (`structuralSlots`).
+ * (`lares wiki add-bag`). The oracle read-face lays exactly the house-canon bags this table admits (`floorAdmits`, read by
+ * `floorBagsFor` in `floor-manifest.ts`); a recipe record never names these tiddlers (`structuralSlots`).
  */
 export const CANON_FLOOR: {
   readonly every:  { readonly canon: readonly SlotUri[]; readonly foreign: readonly SlotUri[] };
@@ -368,30 +368,30 @@ export const CANON_FLOOR: {
   hearth: { canon: [LARES_DOC_URI as SlotUri, LARARIUM_DOC_URI as SlotUri], foreign: [TW5_DOCS_BAG, TW5_DEV_BAG] },
 };
 
-const floorRowOf = (slug: string) => (isHearthWiki(slug) ? CANON_FLOOR.hearth : CANON_FLOOR.every);
+const floorEntryOf = (slug: string) => (isHearthWiki(slug) ? CANON_FLOOR.hearth : CANON_FLOOR.every);
 
-/** The live house-canon bags a household's `slug` composes above its oracle (its place's row, `canonFloorOf`); none off a checkout. */
+/** The live house-canon bags a household's `slug` composes above its oracle (its place's tiddler, `canonFloorOf`); none off a checkout. */
 export function householdCanonOf(slug: string): readonly SlotUri[] {
   return houseCanonIsHousehold() ? canonFloorOf(slug) : [];
 }
 
 /** The house-canon bags `slug`'s floor stacks, top first. */
 export function canonFloorOf(slug: string): readonly SlotUri[] {
-  return floorRowOf(slug).canon;
+  return floorEntryOf(slug).canon;
 }
 
 /** The foreign docs bags `slug`'s recipe stacks beneath every house layer (TiddlyWiki5's native docs), top first. */
 export function foreignDocsOf(slug: string): readonly SlotUri[] {
-  return floorRowOf(slug).foreign;
+  return floorEntryOf(slug).foreign;
 }
 
-/** Whether `slug`'s floor lays the house-canon bag `bag`: the table's row, or the wiki's own canon. */
+/** Whether `slug`'s floor lays the house-canon bag `bag`: the table's tiddler alone. */
 export function floorAdmits(slug: string, bag: string): boolean {
-  return canonFloorOf(slug).includes(bag) || bag === wikiBagUri(slug);
+  return canonFloorOf(slug).includes(bag);
 }
 
 /**
- * THE STACK AS THE WIKI READS IT, top first: `expandRecipe` with the oracle floor unfolded into the house-canon snapshots its
+ * THE STACK AS THE WIKI READS IT, top first: `expandRecipe` with the oracle floor unfolded into the house-canon bags its
  * read-face lays for this wiki (`canonFloorOf`; a bag the stack already composes live keeps its higher seat), so one list shows
  * every canon a wiki stacks. Both vessels derive it from this one table; a plain wiki reads `lares` and never `lararium`, the
  * herm/hearth wiki reads `lares`, `lararium`, then TiddlyWiki5's native docs beneath them.
@@ -399,7 +399,7 @@ export function floorAdmits(slug: string, bag: string): boolean {
 export function recipeFloorStack(r: WikiRecipe): readonly SlotUri[] {
   const laid = expandRecipe(r);
   const live = new Set(laid);
-  return laid.flatMap((slot) => (slot === ORACLE_BAG ? [...canonFloorOf(r.wikiSlug).filter((bag) => !live.has(bag)), ORACLE_BAG] : [slot]));
+  return laid.flatMap((slot) => (slot === FLOOR_BAG ? [...canonFloorOf(r.wikiSlug).filter((bag) => !live.has(bag)), FLOOR_BAG] : [slot]));
 }
 
 /**
@@ -487,7 +487,7 @@ export function slotLayerFlags(slot: SlotUri, slug: string, writeSlot?: "persona
   // THE HOUSE CANON AT A WIKI'S FOOT READS ONLY (the elyncia realm ruling, 2026-12-04: "a read-only lares Canon bag/layer at the
   // bottom"): beneath any wiki but its own and the hearth wiki, which keeps the household's edit road, an edit copies up.
   const houseFloor = canonFloorOf(slug).includes(slot) && slot !== wikiBagUri(slug) && !isHearthWiki(slug);
-  return { writable: slot !== ORACLE_BAG && slot !== KAHUA_BAG && !readOnlyBench && !houseFloor, defaultWritable: slot === defaultWritableSlot(slug, writeSlot) };
+  return { writable: slot !== FLOOR_BAG && slot !== KAHUA_BAG && !readOnlyBench && !houseFloor, defaultWritable: slot === defaultWritableSlot(slug, writeSlot) };
 }
 
 /** The four INSTANCE slots — minted per (PersonaGroup × fingerprint) by the resolver, threaded
@@ -501,7 +501,7 @@ export const WIKI_SLOT_KINDS: readonly WikiSlotKind[] = ["temp", "draft", "perso
  * `recipeRecordFields` and recipe-watch all read.
  */
 export function structuralSlots(slug: string): ReadonlySet<SlotUri> {
-  return new Set<SlotUri>([...WIKI_SLOT_KINDS.map((k) => wikiSlotUri(slug, k)), wikiBagUri(slug), ...householdCanonOf(slug), ORACLE_BAG, ...foreignDocsOf(slug)]);
+  return new Set<SlotUri>([...WIKI_SLOT_KINDS.map((k) => wikiSlotUri(slug, k)), wikiBagUri(slug), ...householdCanonOf(slug), FLOOR_BAG, ...foreignDocsOf(slug)]);
 }
 
 /**

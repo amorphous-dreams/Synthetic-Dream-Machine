@@ -6,7 +6,7 @@
  *       bag path, and its address carries no pet-name and no group id.
  *   S2  the record's document derives off the same group, so every vessel of the face computes it alike; another
  *       face's record names another bag and another document.
- *   S3  each membership registers its face's record with the capability ring, and never another face's (a catalog row
+ *   S3  each membership registers its face's record with the capability ring, and never another face's (a catalog entry
  *       naming a stranger's record registers nothing).
  *   S4  W5: no record names two faces. Across a multitude, each record's document maps to exactly one face, sealed under
  *       that face's subject while it stands lit and under no face while it stands shut; a document no carried face's
@@ -47,7 +47,7 @@ describe("each face's selves record, its own bag and document", () => {
     const bags = deriveRegisterBags({ fleets: [{ personaGroupId: WORK, catalogNamed: [personaSelvesBagIdFor(QUIET)] }, { personaGroupId: PLAY }] });
     expect(bags).toContain(personaSelvesBagIdFor(WORK));
     expect(bags).toContain(personaSelvesBagIdFor(PLAY));
-    expect(bags, "a catalog row naming a stranger's record registers nothing").not.toContain(personaSelvesBagIdFor(QUIET));
+    expect(bags, "a catalog entry naming a stranger's record registers nothing").not.toContain(personaSelvesBagIdFor(QUIET));
     expect(bags).toContain(personaBagIdFor(WORK));                                             // control: the plane still registers
   });
 

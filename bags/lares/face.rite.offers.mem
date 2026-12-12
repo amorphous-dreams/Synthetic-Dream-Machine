@@ -5,7 +5,7 @@
 
 ```toml meta
 cacheable = true
-role      = "rest the offer the next vessel carries: one vouch per lent face"
+role      = "rest the offer the next vessel carries: one vouch per lit face"
 tags      = ["lar:///ha.ka.ba/lares/api", "candidate"]
 title     = "lar:///face.rite.offers"
 type      = "text/memetic-wikitext+tiddlywiki"
@@ -16,7 +16,7 @@ uri-path  = "face.rite.offers"
 
 ! face.rite.offers ~ offer ~ rite-offer in the standing vessel
 
-`lares rite offer branch=<name> head=<commit> image=<digest>` runs `rite-offer` in the standing vessel between the build and the lowering: it gathers every lent face's line, signs one vouch per face over the image the host built, and rests the offer the next vessel carries to the pūlama. A keeper move rides as `keeper-to=<64 hex> keeper-next= sha256:<64 hex>`, both or neither. `base=` names the resting offer's hash this line read (`rite receipts rite=kukulu` answers it as `offerBase`); an overwrite without it refuses `conflict`.
+`lares rite offer branch=<name> head=<commit> image=<digest>` runs `rite-offer` in the standing vessel between the build and the lowering: it gathers every lit face's line, signs one vouch per face over the image the host built, and rests the offer the next vessel carries to the pūlama. A keeper move rides as `keeper-to=<64 hex> keeper-next= sha256:<64 hex>`, both or neither. `base=` names the resting offer's hash this line read (`rite receipts rite=kukulu` answers it as `offerBase`); an overwrite without it refuses `conflict`.
 
 <<~/ahu>>
 
@@ -53,7 +53,7 @@ uri-path  = "face.rite.offers"
 Testimony: the door checks; this slot grants nothing.
 
 ```memetic-wikitext
-<<has entity=`gate` name=`seat` params=`who/seat-or-hand key/face-vouch ~ signs one vouch per lent face over the image`>>
+<<has entity=`gate` name=`seat` params=`who/seat-or-hand key/face-vouch ~ signs one vouch per lit face over the image`>>
 ```
 
 <<~/ahu>>
@@ -105,6 +105,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;vdLqvYbtL6BLOsTwYAGNSFU5DMhbfVj0kdiADmPYV8I`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;4oV7zla8PFGsI51NsCfZIuhqTox5MUHE-m7A5Xc6n_0`>>
 
 <<^ code=`&#x0004;` to=`?`>>

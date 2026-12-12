@@ -3,7 +3,7 @@
  *
  * The host's sink hands each changed record in one `daemon:shore-log` batch; this writes each into the worn face's daemon
  * temp layer (`wikis/daemon/temp`), the device-local, volatile class: a record reaches plaintext only where that layer's
- * mirror stands (the operator's `projection.temp.daemon` consent row), never through a title or a field. A hand's `ack`
+ * mirror stands (the operator's `projection.temp.daemon` consent entry), never through a title or a field. A hand's `ack`
  * (the seq it acknowledged, set from `$:/lares/shore/log`) stays across every later write of the same record: the sink
  * owns the event's fields, the hand owns its ack. A composition with no writable temp layer writes nothing.
  *

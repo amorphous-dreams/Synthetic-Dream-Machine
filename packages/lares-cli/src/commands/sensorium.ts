@@ -94,16 +94,16 @@ async function queryVerb(args: ParsedArgs): Promise<number> {
 
 /** `sensorium ls` — the live sensorium sensoria. */
 function lsVerb(args: ParsedArgs): number {
-  const rows = listSensoria();
+  const entries = listSensoria();
   const orphans = listOrphans();
   emit(args, {
     ok: true,
-    data: { mode: "ls", corpora: rows, orphans: orphans.length },
+    data: { mode: "ls", corpora: entries, orphans: orphans.length },
     human: () => {
-      if (!rows.length) { console.log("lares sensorium ls — (no live sensoria)"); }
+      if (!entries.length) { console.log("lares sensorium ls — (no live sensoria)"); }
       else {
-        console.log(`lares sensorium ls — ${rows.length} live`);
-        for (const m of rows) console.log(`  ${m.id}  ${m.ephemeral ? "[ephemeral]" : "[durable]  "}  ${m.name}  (${m.drawers ?? 0} drawers)`);
+        console.log(`lares sensorium ls — ${entries.length} live`);
+        for (const m of entries) console.log(`  ${m.id}  ${m.ephemeral ? "[ephemeral]" : "[durable]  "}  ${m.name}  (${m.drawers ?? 0} drawers)`);
       }
       if (orphans.length) console.log(`\n  ⚠ ${orphans.length} leaked scratch — reap with: lares sensorium dissolve orphans=true`);
     },

@@ -1,7 +1,7 @@
 /**
  * bures-metric — the quantum-info-geometry UPGRADE of the register-drift step. The flow-lens reads a
- * drift between register-points (the confidence-register distribution p ∈ Δ⁴, over the five bands
- * Provisional · Provisional-Synthesis · Synthesis · Synthesis-Canon · Canon). The classical step is
+ * drift between register-points (the confidence-register distribution p over the register bands, its
+ * length n read off `registerCount`). The classical step is
  * the Fisher-Rao / Bhattacharyya angle `arccos⟨√p,√q⟩` — the geodesic on the probability simplex.
  *
  * THE PROMOTION: a register-point `p` promotes to a 5×5 Hermitian PSD density matrix `ρ` whose
@@ -9,7 +9,7 @@
  * off-diagonals `ρ_ij` carry REGISTER COHERENCE — the geometric image of Plurality Pono. A Voice is
  * NOT an essence with a fixed register; it acts as a FUNCTOR from the turn-context to a register-
  * amplitude vector, and that IMAGE is what lands here (the pattern-integrity is the invariant, the
- * Voice-functor's image is what varies per turn). When several of the Thirteen Voices hold one turn
+ * Voice-functor's image is what varies per turn). When several Personas hold one turn
  * and a Voice's image genuinely SPANS two registers (a coherent superposition, e.g. the Muse's
  * reading straddling Provisional↔Synthesis on THIS turn), that span lands as a real off-diagonal
  * amplitude.
@@ -37,10 +37,11 @@
  * ρ extends it verbatim once amplitude phase is captured.
  *
  * Platform-blind: pure linear algebra, NO imports (the gaussian-cmi keel-style).
- * Meme: lar:///ha.ka.ba/lararium/mesh/flow
+ * Meme: lar:///ha.ka.ba/lares/api/pono/li-ki-integrities
+ * Sketch: lar:///ha.ka.ba/lares/api/pono/li-ki-integrities · awaits sensorium
  */
 
-/** A real symmetric PSD density matrix (Tr = 1) — an `n×n` row-major matrix. Real-Hermitian ground. */
+/** A real symmetric PSD density matrix (Tr = 1) — an `n×n` matrix of nested arrays. Real-Hermitian ground. */
 export type DensityMatrix = readonly (readonly number[])[];
 
 /** A register-point on the simplex Δ^{n−1} — a probability vector over the register bands. */
@@ -64,7 +65,7 @@ const EPS = 1e-12;
 
 function identity(n: number): number[][] {
   const I: number[][] = [];
-  for (let i = 0; i < n; i++) { const row = new Array<number>(n).fill(0); row[i] = 1; I.push(row); }
+  for (let i = 0; i < n; i++) { const vector = new Array<number>(n).fill(0); vector[i] = 1; I.push(vector); }
   return I;
 }
 

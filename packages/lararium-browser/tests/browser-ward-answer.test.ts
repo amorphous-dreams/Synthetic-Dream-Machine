@@ -1,5 +1,5 @@
 /**
- * browser-ward-answer — THE BROWSER'S ANSWER DOOR (row 7, S3b; seat-harness#/the-swarm-slices), in chromium.
+ * browser-ward-answer — THE BROWSER'S ANSWER DOOR (line 7, S3b; seat-harness#/the-swarm-slices), in chromium.
  *
  * A browser device of a face answers a ward ask through its own ward: an approve signs only inside a fresh unlock of this face's
  * ward on this browser (the per-act ward worker, opened from the passphrase typed for this one act and zeroed after), and carries
@@ -39,7 +39,7 @@ seatWardWorkerSpawn(spawn);
 async function stand() {
   const idbName = `lares:answer-${globalThis.crypto.randomUUID()}`;
   await sealBrowserKeystore(idbName, { kind: "passphrase", passphrase: PASS });
-  // The face's own tree binds before its first row (its tag secret rests there).
+  // The face's own tree binds before its first record (its tag secret rests there).
   await bindFirstFaceSlot(idbName, G, { kind: "passphrase", passphrase: PASS });
   const issuer = await keyed(71), me = await keyed(72), root = await keyed(73);
   const wardKey = (await browserVesselFaceTagDoor(idbName, { route: async () => PASS })(G, me.key)).wardKey;
@@ -105,7 +105,7 @@ test("RED: the browser's tag door names a ward key it proves nothing of, and a r
   const { wardKeyPopHolds } = await import("@lararium/mesh/ward-answer") as unknown as { wardKeyPopHolds?: (g: string, a: string, f: unknown) => boolean };
   const idbName = `lares:pop-${globalThis.crypto.randomUUID()}`;
   await sealBrowserKeystore(idbName, { kind: "passphrase", passphrase: PASS });
-  // The face's own tree binds before its first row (its tag secret rests there).
+  // The face's own tree binds before its first record (its tag secret rests there).
   await bindFirstFaceSlot(idbName, G, { kind: "passphrase", passphrase: PASS });
   const me = await keyed(74);
   const door = browserVesselFaceTagDoor as unknown as (idb: string, o?: unknown) => (g: string, a: string) => Promise<{ wardKey: string; wardPop?: string }>;

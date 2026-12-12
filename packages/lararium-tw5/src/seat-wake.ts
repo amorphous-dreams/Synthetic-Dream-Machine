@@ -13,7 +13,7 @@ export function renderSeatWake(wiki: SeatWakeWiki, seat: SeatWakeInput): string 
     `<<~ set lares=\`aim\` from=\`${seat.shrine}\` to=\`${seat.work}\` ooda-ha=\`5/declare-glyphs\` drift-ward=\`the work record names the task to read\`>>`,
     `lares spirit om ${seat.pet} shrine=${seat.shrine} bearing=${seat.bearing}`,
     `lares get title=${seat.work} aperture=arc`,
-    "cat /lar/projections/realms/herm/wikis/herm/ha.ka.ba/herm/operator-environment.tid",
+    "cat /lar/realms/herm/wikis/herm/ha.ka.ba/herm/operator-environment.tid",
     `seat: ${seat.pet} on ${seat.bearing} (${seat.body}) on ${seat.bench}`,
     wards.trim(),
     ...(lenses?.trim() ? [lenses.trim()] : []),

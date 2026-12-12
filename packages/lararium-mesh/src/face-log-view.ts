@@ -8,7 +8,7 @@
  *
  * A view proves only what its signer holds; WHO the signer stands as for the face (a recovery contact in the face's set, a
  * chair seated in a charter the face stands in, a sibling device of the same human) the confirming vessel judges
- * against its own rows. The residue stays stated: one agreeing party may itself sit stale, so agreement counts as
+ * against its own entries. The residue stays stated: one agreeing party may itself sit stale, so agreement counts as
  * evidence that no fork shows to that party, never as proof that no unseen head stands.
  *
  * Pure: no I/O, no clock.

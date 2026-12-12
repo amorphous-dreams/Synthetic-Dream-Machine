@@ -14,7 +14,7 @@
  * stale partial and a replay refuse by causal position alone (`judgeEdgeActPartial`): the charter's head epoch,
  * the line's own heads, the board's own count.
  *
- * A PERSON SIGNS. Each seat's signature comes from that seat's own key, which this vessel holds as a sealed row,
+ * A PERSON SIGNS. Each seat's signature comes from that seat's own key, which this vessel holds as a sealed record,
  * by this door, on a person's own command; no seat signs for another, and no session signs at all.
  *
  * Meme: lar:///ha.ka.ba/lares/api/pono/kapae#/edge-hands

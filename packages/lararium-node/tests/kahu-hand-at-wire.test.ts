@@ -3,7 +3,7 @@
  *
  * A peer holds reach exactly where its session wears the face whose counted admission stood this vessel's canon,
  * proven same-operator, after that face's own proof. Written beside its cure (the mesh red, realm-bag-kahu-reach, holds
- * the behaviour); the parent carried no consult, so every row below reads as the composer's new wiring.
+ * the behaviour); the parent carried no consult, so every entry below reads as the composer's new wiring.
  */
 import { describe, test, expect } from "vitest";
 import { interpretAsDocumentId, type AutomergeUrl } from "@automerge/automerge-repo";

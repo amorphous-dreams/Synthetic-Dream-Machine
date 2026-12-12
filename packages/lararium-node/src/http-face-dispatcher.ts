@@ -8,7 +8,7 @@
  * THE UNCLAIMED KNOCK, SAID. A gate answers nothing on a knock it does not stand, so a dialer cannot learn why its
  * socket died. The vessel's own console can: the first unclaimed upgrade at each path this boot draws one line, after
  * the socket is already destroyed, so the line changes nothing a dialer sees. The line states why a sync gate may stand
- * nowhere: a hearth rests at its floor, standing no sync gate, until a person unlocks it (`lares vault unlock`). The
+ * nowhere: a hearth rests at its floor, standing no sync gate, until a person unlocks it (`lares wear`). The
  * paths it remembers are bounded (`UNCLAIMED_PATHS_SAID`); past the bound one last line says the rest go unsaid.
  */
 
@@ -90,7 +90,7 @@ export function mountHttpFaceDispatcher(server: Server, opts: HttpFaceDispatcher
     const shown = path.length > 72 ? `${path.slice(0, 72)}…` : path;
     const line = said.size > UNCLAIMED_PATHS_SAID
       ? `[lar-gate] ${UNCLAIMED_PATHS_SAID} unclaimed upgrade paths said this boot; the rest go unsaid`
-      : `[lar-gate] an upgrade at ${shown} met no gate standing on it (said once this boot) — a hearth rests at its floor, standing no sync gate, until a person unlocks it (\`lares vault unlock\`)`;
+      : `[lar-gate] an upgrade at ${shown} met no gate standing on it (said once this boot) — a hearth rests at its floor, standing no sync gate, until a person unlocks it (\`lares wear\`)`;
     try { (opts.onUnclaimedUpgrade ?? ((l: string) => console.warn(l)))(line); } catch { /* a log never decides */ }
   };
   const onUpgrade = (req: IncomingMessage, socket: Duplex, head: Buffer): void => {

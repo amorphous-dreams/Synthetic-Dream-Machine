@@ -18,7 +18,7 @@ function fakeHolder(): PulamaHolder & { helloReading: string | null } {
     isUnlocked: () => open,
     unlock: async () => { open = true; return { reading: "opens", slot: "pulama" }; },
     lock: async () => { open = false; },
-    lends: () => [0],
+    litSet: () => [0], pending: () => null, onPending: () => () => {},
     worn: () => undefined,
     waiting: () => [],
     waits: () => (open ? null : h.helloReading),

@@ -32,11 +32,11 @@ test("D1 RED: the live tracked set deals into two parts, each file once, every h
   assert.ok(Math.abs(load(a) - load(b)) / Math.max(load(a), load(b)) < 0.15, `parts weigh ${load(a)} and ${load(b)}`);
 });
 
-test("D1c RED: the node-unit weights name only tracked files (a stale row would weigh nothing)", () => {
+test("D1c RED: the node-unit weights name only tracked files (a stale entry would weigh nothing)", () => {
   const { files, weights } = live();
   const tracked = new Set(files);
   assert.ok(Object.keys(weights).length > 400, "the node-unit weights are missing");
-  for (const f of Object.keys(weights)) assert.ok(tracked.has(f), `weight row ${f} names no tracked node suite`);
+  for (const f of Object.keys(weights)) assert.ok(tracked.has(f), `weight entry ${f} names no tracked node suite`);
 });
 
 test("D1b CONTROL: the deal is pure and order-free, and a file with no weight lands lawfully", () => {
@@ -70,6 +70,6 @@ test("D2 RED: the test gate refuses a tracked file no node cell ran, a file two 
 });
 
 test("D3 RED: the table runs node as two dealt parts and no other cell holds the package", () => {
-  const rows = cells.TEST_CELLS.flatMap((c) => c.packages.filter((p) => p.dir === NODE_DIR).map((p) => ({ cell: c.cell, ...p })));
-  assert.deepEqual(rows.map((r) => [r.cell, r.deal, r.part, r.parts]), [["node-a", "node-unit", 1, 2], ["node-b", "node-unit", 2, 2]]);
+  const entries = cells.TEST_CELLS.flatMap((c) => c.packages.filter((p) => p.dir === NODE_DIR).map((p) => ({ cell: c.cell, ...p })));
+  assert.deepEqual(entries.map((r) => [r.cell, r.deal, r.part, r.parts]), [["node-a", "node-unit", 1, 2], ["node-b", "node-unit", 2, 2]]);
 });

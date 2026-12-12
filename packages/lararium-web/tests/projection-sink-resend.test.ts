@@ -36,6 +36,10 @@ const mounts: Array<ReturnType<typeof mount>> = [];
 const setup = () => { const m = mount(); mounts.push(m); return m; };
 afterEach(() => { for (const m of mounts.splice(0)) m.done(); vi.restoreAllMocks(); });
 
+// A scripted click carries no browser activation, so this suite stands the browser's own verdict at active; the page's
+// act correlation stays under test (service-activation-events reads the browser's side).
+Object.defineProperty(navigator, "userActivation", { configurable: true, value: { isActive: true, hasBeenActive: true } });
+
 describe("same-id page resend", () => {
   test("a-dropped-answer-resends-the-same-id-at-the-next-frame; CONTROL: an answered act stays quiet", () => {
     const m = setup();
@@ -187,7 +191,7 @@ describe("same-id page resend", () => {
     const m = setup();
     const a = m.act("a");
     expect(a.mountEpoch).toBe(1);
-    // The next person's act reads the separate host-door activation window once.
+    // The next person's act reads no clock either: the act license ends by events alone (act-license.ts), no activation window.
     const now = vi.spyOn(performance, "now").mockReturnValue(1);
     const date = vi.spyOn(Date, "now").mockImplementation(() => { throw new Error("clock read"); });
     const timer = vi.spyOn(globalThis, "setTimeout").mockImplementation(() => { throw new Error("clock read"); });
@@ -195,9 +199,9 @@ describe("same-id page resend", () => {
       m.sink.apply(frame(2));
       expect(now).not.toHaveBeenCalled();
       m.act("b");
-      expect(now).toHaveBeenCalledTimes(1);
+      expect(now).not.toHaveBeenCalled();
       m.sink.apply(frame(1, 2));
-      expect(now).toHaveBeenCalledTimes(1);
+      expect(now).not.toHaveBeenCalled();
       expect(m.sent[1]).toBe(a);
       expect(m.sink.pendingActs()).toBe(0);
     } finally { now.mockRestore(); date.mockRestore(); timer.mockRestore(); }

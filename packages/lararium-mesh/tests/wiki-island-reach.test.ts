@@ -2,7 +2,7 @@
  * wiki-island-reach — A WIKI ISLAND RECEIVES THE DOCUMENTS ITS OWN MOUNT NAMES, NEVER ANOTHER WIKI'S OR A FACE'S PRIVATE ONES.
  *
  * The vessel's in-process islands share as house members. A wiki island renders one wiki, and its own store rests what it
- * receives, so a document it never mounts (another wiki's personal layer or draft, the daemon document whose binding rows
+ * receives, so a document it never mounts (another wiki's personal layer or draft, the daemon document whose binding tiddlers
  * name every face's personal layers, a face plane carrying that face's registrations) has no business reaching it. The pool marks
  * each wiki island's peer with the mount it serves (`markWikiIslandPeer`), and the vessel's verdict withholds every
  * document the vessel files under a bag that mount does not name (`wikiIslandWithholds`). A document the vessel files under
@@ -41,7 +41,7 @@ describe("a wiki island receives what its own mount names", () => {
     ports.push(vesselSide.port1, vesselSide.port2);
     const recipe = { wikiSlug: "lares", libraryBags: [wikiBagUri("library-garden")] } as never;
     const mount = { slug: "lares", bags: expandRecipe(recipe) };
-    // The vessel's files: each document by the bag it stands under (the resolver's names, the catalog's rows).
+    // The vessel's files: each document by the bag it stands under (the resolver's names, the catalog's tiddlers).
     const slotDocs = new Map<string, Set<string>>();
     let catalog: LarDoc = emptyLarDoc();
     let repo!: Repo;
@@ -62,17 +62,17 @@ describe("a wiki island receives what its own mount names", () => {
 
     const doc = (note: string) => { const h = repo.create<{ note: string }>({ note }); return h; };
     const ownPersonal = doc("lares personal layer"), notesPersonal = doc("notes personal layer"), notesDraft = doc("notes draft");
-    const daemon = doc("binding rows"), plane = doc("face registrations"), library = doc("garden library"), engine = doc("engine bytes");
+    const daemon = doc("binding tiddlers"), plane = doc("face registrations"), library = doc("garden library"), engine = doc("engine bytes");
     const file = (bagId: string, documentId: string) => { const s = slotDocs.get(bagId) ?? new Set<string>(); s.add(documentId); slotDocs.set(bagId, s); };
     file(wikiSlotUri("lares", "personal"), ownPersonal.documentId);
     file(wikiSlotUri("notes", "personal"), notesPersonal.documentId);
     file(wikiSlotUri("notes", "draft"), notesDraft.documentId);
     const planeBag = personaScopedBagIds("a".repeat(64)).persona;
-    const rows = emptyLarDoc();
-    rows.tiddlers[DAEMON_BAG_ID] = storedLarRecord(DAEMON_BAG_ID, { text: daemon.url }, "test");
-    rows.tiddlers[planeBag] = storedLarRecord(planeBag, { text: plane.url }, "test");
-    rows.tiddlers[wikiBagUri("library-garden")] = storedLarRecord(wikiBagUri("library-garden"), { text: library.url }, "test");
-    catalog = rows;
+    const tiddlers = emptyLarDoc();
+    tiddlers.tiddlers[DAEMON_BAG_ID] = storedLarRecord(DAEMON_BAG_ID, { text: daemon.url }, "test");
+    tiddlers.tiddlers[planeBag] = storedLarRecord(planeBag, { text: plane.url }, "test");
+    tiddlers.tiddlers[wikiBagUri("library-garden")] = storedLarRecord(wikiBagUri("library-garden"), { text: library.url }, "test");
+    catalog = tiddlers;
 
     expect(await reaches(island, ownPersonal.url), "its own personal layer").toBe(true);
     expect(await reaches(island, library.url), "a library its recipe names").toBe(true);

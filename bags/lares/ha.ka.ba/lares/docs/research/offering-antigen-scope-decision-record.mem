@@ -7,7 +7,7 @@
 cacheable  = true
 role       = "decision preparation: Offering Antigen scope boundary, measured code contract, operator-held options, and red-test matrix"
 status-why = "Prepared from two canonical local studies and current source inspection; offers evidence and tests without selecting an enforcement contract"
-tags       = ["research/offering-antigen", "mesh/identity-as-relation", "api/pono/causal-islands", "decision/held"]
+tags       = ["research/offering-antigen", "mesh/identity-as-relation", "lar:///ha.ka.ba/lares/api/pono/causal-islands", "decision/held"]
 title      = "lar:///ha.ka.ba/lares/docs/research/offering-antigen-scope-decision-record"
 type       = "text/memetic-wikitext+tiddlywiki"
 uri-path   = "ha.ka.ba/lares/docs/research/offering-antigen-scope-decision-record"
@@ -147,6 +147,6 @@ This record prepares a decision; it does not make it. No production field, fold,
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;puw07UCLkaDS2R76JHMlVHuwEoBV51zbhf-rsLLoXCY`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;_ulTC1cQ-Ydy84BJzPAFEkqzAzhsyAd6fbYm4qkGq5I`>>
 
 <<^ code=`&#x0004;` to=`?`>>

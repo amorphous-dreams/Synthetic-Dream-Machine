@@ -6,7 +6,7 @@
 ```toml meta
 cacheable = true
 role      = "first contact — the first AI session to reach a live Lararium over MCP, and the first record an engineer face offered toward canon through the offering door"
-tags      = ["api/pono/meme"]
+tags      = ["lar:///ha.ka.ba/lares/api/pono/meme"]
 title     = "lar:///ha.ka.ba/lares/docs/history/first-contact"
 type      = "text/memetic-wikitext+tiddlywiki"
 uri-path  = "ha.ka.ba/lares/docs/history/first-contact"
@@ -29,11 +29,11 @@ The operator's words for the day: a //"live breathing Lararium that we summoned 
 * The kahua stage answered a read over MCP, empty, with the engineer worn.
 * The CLI and MCP roads returned the same wikis, roots and hashes.
 * The engineer wrote one memory into its daemon wiki and one note into a workbench the steward shared.
-* The engineer proposed and staged two rows for the fleet; the lift refused the AI seat by name and waited for a person at a terminal.
+* The engineer proposed and staged two tiddlers for the fleet; the lift refused the AI seat by name and waited for a person at a terminal.
 * The engineer wrote this record into the working layer and offered it toward canon.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;7lGZJC_5QkrMT287U0ZERqFdaof_Su1puBH_C3eT5c4`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;6bsFI2u7Na2CS6AcIJWykYlmgXEfy3v9_G8w1D2d_FI`>>
 
 <<^ code=`&#x0004;` to=`?`>>

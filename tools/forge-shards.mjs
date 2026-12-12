@@ -26,6 +26,8 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const FOLD = "packages/lararium-tw5/src/floor-owes.ts";
 const TABLE = "packages/lararium-tw5/tiddlers-lararium/floor-seams.tid";
 export const PROJECT = "lar:///ha.ka.ba/forge/synthetic-dream-machine";
+/** The forge realm's own wiki (realm `forge`), where the shards and the manifest rest: the house names it by its slug. */
+export const FORGE_WIKI = "forge";
 const STAT_FIELDS = new Set(["modified", "created", "mtime", "ctime", "atime", "birthtime"]);
 const SOURCES = new Set(["filename", "filepath", "filepathNoExt", "filenameNoExt"]);
 const SELF_SEAM = "floor-ci-tools";
@@ -49,16 +51,16 @@ export function walk(spec, listing) {
       const inner = rel.slice(base.length);
       if (dir.searchSubdirectories !== true && inner.includes("/")) continue;
       if (!pattern.test(posix.basename(inner))) continue;
-      const row = { rel, fields: {} };
+      const tiddler = { rel, fields: {} };
       for (const [name, tmpl] of Object.entries(fields)) {
-        if (typeof tmpl === "string") { row.fields[name] = tmpl; continue; }
+        if (typeof tmpl === "string") { tiddler.fields[name] = tmpl; continue; }
         if (!SOURCES.has(tmpl.source)) throw new Error(`forge-shards: field source ${String(tmpl.source)} refused; the walker reads ${[...SOURCES].join(", ")}`);
         const file = posix.basename(inner);
         const noExt = (p) => p.replace(/\.[^./]+$/, "");
         const value = { filename: file, filenameNoExt: noExt(file), filepath: inner, filepathNoExt: noExt(inner) }[tmpl.source];
-        row.fields[name] = `${tmpl.prefix ?? ""}${value}${tmpl.suffix ?? ""}`;
+        tiddler.fields[name] = `${tmpl.prefix ?? ""}${value}${tmpl.suffix ?? ""}`;
       }
-      out.push(row);
+      out.push(tiddler);
     }
   }
   return out.sort((a, b) => (a.rel < b.rel ? -1 : a.rel > b.rel ? 1 : 0));
@@ -98,10 +100,10 @@ export function wordsOf(text) {
 }
 
 /** One shard's fields. `tendsOf(paths)` answers the seams a path set lands in; `tracked` is the set of tracked paths. */
-export function shardOf({ row, bytes, tracked, tendsOf }) {
+export function shardOf({ tiddler, bytes, tracked, tendsOf }) {
   const text = bytes.toString("utf8");
   const cid = niOf(bytes);
-  const reads = readsOf(text, tracked, row.rel);
+  const reads = readsOf(text, tracked, tiddler.rel);
   // A directory names a seam only where it stays narrow: a package root reads as breadth, never as care.
   const touched = reads.flatMap((p) => {
     if (tracked.has(p)) return [p];
@@ -110,8 +112,9 @@ export function shardOf({ row, bytes, tracked, tendsOf }) {
   });
   const tends = tendsOf(touched).filter((s) => s !== SELF_SEAM);
   const lines = text === "" ? 0 : text.split("\n").length - (text.endsWith("\n") ? 1 : 0);
+  const { fields } = tiddler;
   return {
-    ...row.fields,
+    ...fields,
     cid, _canonical_uri: cid, _integrity: cid, _lar_cas: "yes",
     size: String(bytes.length), lines: String(lines),
     reads: reads.join(" "), tends: tends.join(" "), words: wordsOf(text),
@@ -133,18 +136,18 @@ export async function plan(root, specFile) {
   const head = git(root, "rev-parse", "HEAD").trim();
   const tracked = new Set(git(root, "ls-files", "-z").split("\0").filter(Boolean));
   const listing = [...tracked].filter((p) => p.startsWith(`${specDir}/`)).map((p) => p.slice(specDir.length + 1));
-  const { floorOwesRows } = await import(pathToFileURL(join(root, FOLD)).href);
+  const { floorOwesEntries } = await import(pathToFileURL(join(root, FOLD)).href);
   const table = readFileSync(join(root, TABLE), "utf8").split("\n").slice(4).join("\n");
   const memo = new Map();
   const tendsOf = (paths) => {
     const key = paths.join("\n");
-    if (!memo.has(key)) memo.set(key, paths.length === 0 ? [] : floorOwesRows(`${table}\n${paths.map((p) => `TOUCH ${p}`).join("\n")}`, "seams"));
+    if (!memo.has(key)) memo.set(key, paths.length === 0 ? [] : floorOwesEntries(`${table}\n${paths.map((p) => `TOUCH ${p}`).join("\n")}`, "seams"));
     return memo.get(key);
   };
-  const shards = walk(spec, listing).map((row) => {
-    const path = `${specDir}/${row.rel}`;
+  const shards = walk(spec, listing).map((tiddler) => {
+    const path = `${specDir}/${tiddler.rel}`;
     const bytes = readFileSync(join(root, path));
-    return { path, fields: shardOf({ row: { rel: path, fields: row.fields }, bytes, tracked, tendsOf }) };
+    return { path, fields: shardOf({ tiddler: { rel: path, fields: tiddler.fields }, bytes, tracked, tendsOf }) };
   });
   const body = manifestText(shards);
   const manifest = { title: `${PROJECT}/manifest`, text: body, cid: niOf(Buffer.from(body)), head };
@@ -157,24 +160,23 @@ const SHARDS = `${PROJECT}/shard/`;
 const DERIVED = ["cid", "size", "lines", "reads", "tends", "words"];
 
 /**
- * What a land owes the standing records `rows` (`{ title, fields }`): the shards to create, the shards to refresh and the
- * titles to remove. A record leaves only where the plan omits it AND `present(path)` finds no file. A title in `worded`
- * still holds its file's words, so it reads stale though the file never moved.
+ * What a land owes the standing records `tiddlers` (`{ title, fields }`): the shards to create, the shards to refresh and the
+ * titles to remove. A record leaves only where the plan omits it AND `present(path)` finds no file.
  */
-export function landingOf(shards, rows, present, worded = new Set()) {
-  const standing = new Map(rows.map((r) => [r.title, r.fields]));
+export function landingOf(shards, tiddlers, present) {
+  const standing = new Map(tiddlers.map((r) => [r.title, r.fields]));
   const planned = new Set(shards.map((s) => s.fields.title));
   return {
     create: shards.filter((s) => !standing.has(s.fields.title)),
     refresh: shards.filter((s) => {
       const held = standing.get(s.fields.title);
-      return held !== undefined && (worded.has(s.fields.title) || DERIVED.some((name) => (held[name] ?? "") !== s.fields[name]));
+      return held !== undefined && DERIVED.some((name) => (held[name] ?? "") !== s.fields[name]);
     }),
     remove: [...standing.keys()].filter((t) => t.startsWith(SHARDS) && !planned.has(t) && !present(t.slice(SHARDS.length))).sort(),
   };
 }
 
-/** Bring the house's shard records to the plan. `run(args)` calls `lares` and answers `{ status, stdout, stderr }`. */
+/** Bring the forge wiki's shard records to the plan. `run(args)` calls `lares` and answers `{ status, stdout, stderr }`. */
 export function land(root, p, run, present = (path) => existsSync(join(root, path))) {
   if (p.shards.length === 0) throw new Error("forge-shards: an empty plan lands nothing and removes nothing");
   const call = (args) => {
@@ -182,19 +184,17 @@ export function land(root, p, run, present = (path) => existsSync(join(root, pat
     return { ok: r.status === 0, said: `${r.stdout ?? ""}${r.stderr ?? ""}`, stdout: r.stdout };
   };
   const standing = (filter, fields) => {
-    const listed = call(["get", `filter=${filter}`, "recipe=default", `fields=${fields}`, "all=true", "json=true"]);
+    const listed = call(["get", `filter=${filter}`, `recipe=${FORGE_WIKI}`, `fields=${fields}`, "all=true", "json=true"]);
     if (!listed.ok) throw new Error(`forge-shards: the standing records stayed unread: ${listed.said.slice(0, 300)}`);
     const page = JSON.parse(listed.stdout).data;
-    if (!Array.isArray(page.rows) || page.next) throw new Error("forge-shards: the standing records came back partial; nothing landed");
-    return page.rows;
+    if (!Array.isArray(page.entries) || page.next) throw new Error("forge-shards: the standing records came back partial; nothing landed");
+    return page.entries;
   };
-  const rows = standing(`[prefix[${SHARDS}]]`, DERIVED.join(","));
-  const worded = new Set(standing(`[prefix[${SHARDS}]has[text]]`, "cid").map((r) => r.title));
-  const due = landingOf(p.shards, rows, present, worded);
+  const due = landingOf(p.shards, standing(`[prefix[${SHARDS}]]`, DERIVED.join(",")), present);
 
   const refused = (verb, said) => new Error(`forge-shards: ${verb} refused: ${said.slice(0, 300)}`);
   const put = (args, create) => {
-    const r = call(["put", "recipe=default", ...(create ? ["create=true"] : []), ...args]);
+    const r = call(["put", `recipe=${FORGE_WIKI}`, ...(create ? ["create=true"] : []), ...args]);
     return r.ok || (create && /exists/.test(r.said)) ? "" : r.said;
   };
   const shard = (s, create) => {
@@ -204,7 +204,7 @@ export function land(root, p, run, present = (path) => existsSync(join(root, pat
   for (const s of due.create) shard(s, true);
   for (const s of due.refresh) shard(s, false);
   for (const title of due.remove) {
-    const r = call(["delete", `title=${title}`, "recipe=default"]);
+    const r = call(["delete", `title=${title}`, `recipe=${FORGE_WIKI}`]);
     if (!r.ok) throw refused("delete", r.said);
   }
   const said = put([`title=${p.manifest.title}`, `text=${p.manifest.text}`, `fields=${JSON.stringify({ cid: p.manifest.cid, head: p.head, tags: "forge manifest" })}`], false);

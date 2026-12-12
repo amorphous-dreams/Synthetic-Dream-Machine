@@ -1,8 +1,8 @@
 /**
  * `lares trust` and `lares kapae` — the operator's doors onto a wiki's promoted rites and onto the face-wide brake.
  *
- * Each act reaches the store door's matching row (`promote-list|prepare|commit|drop|orphan`, `kapae-raise|lower|flag`) with the arguments
- * the row reads (a wiki, a digest, a reason) and prints the row's answer as JSON. A malformed ask refuses before the door. The wiki
+ * Each act reaches the store door's matching entry (`promote-list|prepare|commit|drop|orphan`, `kapae-raise|lower|flag`) with the arguments
+ * the entry reads (a wiki, a digest, a reason) and prints the entry's answer as JSON. A malformed ask refuses before the door. The wiki
  * rides `--wiki` (absent: the daemon wiki). Meme: lar:///ha.ka.ba/lares/docs/pono/kahua-memory-stage
  */
 import { beforeEach, describe, expect, test, vi } from "vitest";
@@ -29,7 +29,7 @@ describe("lares trust", () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
   });
 
-  test("RED: list, prepare, commit and drop reach their rows with the wiki, digest and reason, and print the row's answer as JSON", async () => {
+  test("RED: list, prepare, commit and drop reach their entries with the wiki, digest and reason, and print the entry's answer as JSON", async () => {
     expect(await promote("list", "wiki=garden", "face=1")).toBe(0);
     expect(await promote("prepare", D, "why=opens the field-notes macro")).toBe(0);
     expect(await promote("commit", D, "wiki=garden")).toBe(0);
@@ -65,7 +65,7 @@ describe("lares kapae", () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
   });
 
-  test("RED: raise, lower and flag reach their rows with the wiki, digest and reason; CONTROL: a flag without a reason, a bad digest refuse (1) and a bare or unknown act is a usage refusal (2), all before the door", async () => {
+  test("RED: raise, lower and flag reach their entries with the wiki, digest and reason; CONTROL: a flag without a reason, a bad digest refuse (1) and a bare or unknown act is a usage refusal (2), all before the door", async () => {
     expect(await kapae("raise", D, "wiki=garden")).toBe(0);
     expect(await kapae("lower", D)).toBe(0);
     expect(await kapae("flag", D, "why=the macro leaks the field notes")).toBe(0);

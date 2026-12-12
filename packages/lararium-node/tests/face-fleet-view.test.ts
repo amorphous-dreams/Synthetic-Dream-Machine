@@ -15,7 +15,7 @@
  */
 import { describe, expect, test } from "vitest";
 import { generateAutomergeUrl, interpretAsDocumentId, type DocumentId } from "@automerge/automerge-repo";
-import { DAEMON_BAG_ID, PERSONA_GROUP_ID_TIDDLER } from "@lararium/mesh/lar-uris";
+import { DAEMON_BAG_ID } from "@lararium/mesh/lar-uris";
 import { DeterministicFederationGate } from "@lararium/mesh/federation-gate";
 import { personaBagIdFor, personaSiblingBagIds } from "@lararium/mesh/persona-scope";
 import { personaMembershipEntries } from "@lararium/mesh/persona-planes";
@@ -89,7 +89,7 @@ describe("a same-operator session reads its own face's documents", () => {
 
 describe("the worn face's books: the bridge until O1 (an allow-list the catalog names)", () => {
   const WIKI = generateAutomergeUrl();                                   // a personal-wiki slot doc: no face tags it
-  const pinned = { ...bootstrap(ONE, TWO), [PERSONA_GROUP_ID_TIDDLER]: { text: G1 } };
+  const pinned = { ...bootstrap(ONE, TWO) };
   const books = () => new Set([String(idOf(WIKI))]);                     // the catalog names the wiki as a book
 
   test("the worn face reads the vessel's books and its own planes, and never another face's planes", async () => {
@@ -125,7 +125,7 @@ describe("the worn face's books: the bridge until O1 (an allow-list the catalog 
     expect(await views.gateFor("worn-device")!.mayFederate(idOf(ONE.circles))).toBe(true);
   });
 
-  test("RED: another face's plane that no catalog row, no bootstrap entry and no list names reads NOTHING across the bridge (read 6: an omission never lets a document in); CONTROL: the catalog's non-face books are allowed", async () => {
+  test("RED: another face's plane that no catalog entry, no bootstrap entry and no list names reads NOTHING across the bridge (read 6: an omission never lets a document in); CONTROL: the catalog's non-face books are allowed", async () => {
     const STRAYED = generateAutomergeUrl();                              // a foreign face's plane document with every name removed
     const sib = personaSiblingBagIds(personaBagIdFor(G2));
     const catalog = { tiddlers: {
@@ -141,14 +141,14 @@ describe("the worn face's books: the bridge until O1 (an allow-list the catalog 
     const REALM = generateAutomergeUrl();
     const withRealm = { tiddlers: { ...(catalog as { tiddlers: object }).tiddlers, "lar:///ha.ka.ba/lares/api/realm/doc/nexus-x": { tiddler: { title: "lar:///ha.ka.ba/lares/api/realm/doc/nexus-x", text: REALM } } } } as never;
     expect(bridgeBooks(withRealm).has(String(idOf(REALM))), "a realm's doc pointer").toBe(true);
-    expect(bridgeBooks(withRealm).has(String(idOf(TWO.persona))), "CONTROL: a face-scoped row stays out").toBe(false);
-    for (const face of [TWO.persona, TWO.circles, TWO.intents, ONE.persona]) expect(allowed.has(String(idOf(face))), "face-scoped rows are never books").toBe(false);
-    const onlyWorn = { ...bootstrap(ONE), [PERSONA_GROUP_ID_TIDDLER]: { text: G1 } };    // the bootstrap forgets face two
+    expect(bridgeBooks(withRealm).has(String(idOf(TWO.persona))), "CONTROL: a face-scoped entry stays out").toBe(false);
+    for (const face of [TWO.persona, TWO.circles, TWO.intents, ONE.persona]) expect(allowed.has(String(idOf(face))), "face-scoped entries are never books").toBe(false);
+    const onlyWorn = { ...bootstrap(ONE) };    // the bootstrap forgets face two
     const views = faceFleetViews(() => onlyWorn, () => G1, () => allowed);
     views.seat("worn", grant(G1));
     const gate = views.gateFor("worn")!;
     expect(await gate.mayFederate(idOf(STRAYED)), "the document no list names").toBe(false);
-    expect(await gate.mayFederate(idOf(TWO.circles)), "a catalog row for face two is not a book").toBe(false);
+    expect(await gate.mayFederate(idOf(TWO.circles)), "a catalog entry for face two is not a book").toBe(false);
     expect(await gate.mayFederate(idOf(WIKI))).toBe(true);
     expect(await gate.mayFederate(idOf(ONE.circles))).toBe(true);
   });
@@ -179,7 +179,7 @@ describe("the bridge names the Kahu canon this vessel stands (walk R4: the canon
   });
 
   test("through the share verdict: the worn face's session reads the canon the vessel stands; a carried face's session does not", async () => {
-    const pinned = { ...bootstrap(ONE, TWO), [PERSONA_GROUP_ID_TIDDLER]: { text: G1 } };
+    const pinned = { ...bootstrap(ONE, TWO) };
     const books = () => bridgeBooks(catalog, { lares: LARES as never, lararium: LARARIUM as never });
     const views = faceFleetViews(() => pinned, () => G1, books);
     views.seat("worn-device", grant(G1));

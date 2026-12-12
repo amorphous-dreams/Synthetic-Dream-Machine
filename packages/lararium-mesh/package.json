@@ -140,10 +140,6 @@
       "import": "./dist/ffz-project.js",
       "types": "./dist/ffz-project.d.ts"
     },
-    "./harvest": {
-      "import": "./dist/capture/harvest.js",
-      "types": "./dist/capture/harvest.d.ts"
-    },
     "./plane-labels": {
       "import": "./dist/plane-labels.js",
       "types": "./dist/plane-labels.d.ts"
@@ -220,9 +216,29 @@
       "import": "./dist/iris.js",
       "types": "./dist/iris.d.ts"
     },
-    "./lent-faces": {
-      "import": "./dist/lent-faces.js",
-      "types": "./dist/lent-faces.d.ts"
+    "./keeper-wire": {
+      "import": "./dist/keeper-wire.js",
+      "types": "./dist/keeper-wire.d.ts"
+    },
+    "./keeper-serve": {
+      "import": "./dist/keeper-serve.js",
+      "types": "./dist/keeper-serve.d.ts"
+    },
+    "./lit-faces": {
+      "import": "./dist/lit-faces.js",
+      "types": "./dist/lit-faces.d.ts"
+    },
+    "./face-lifecycle": {
+      "import": "./dist/face-lifecycle.js",
+      "types": "./dist/face-lifecycle.d.ts"
+    },
+    "./joined-face-auth": {
+      "import": "./dist/joined-face-auth.js",
+      "types": "./dist/joined-face-auth.d.ts"
+    },
+    "./face-turn": {
+      "import": "./dist/face-turn.js",
+      "types": "./dist/face-turn.d.ts"
     },
     "./cross-face-reach": {
       "import": "./dist/cross-face-reach.js",
@@ -255,6 +271,10 @@
     "./worldline": {
       "import": "./dist/worldline.js",
       "types": "./dist/worldline.d.ts"
+    },
+    "./config-defaults": {
+      "import": "./dist/config-defaults.js",
+      "types": "./dist/config-defaults.d.ts"
     },
     "./projection-filter": {
       "import": "./dist/projection-filter.js",
@@ -620,9 +640,17 @@
       "import": "./dist/floor-answer.js",
       "types": "./dist/floor-answer.d.ts"
     },
-    "./floor-drift": {
-      "import": "./dist/floor-drift.js",
-      "types": "./dist/floor-drift.d.ts"
+    "./floor-envelope": {
+      "import": "./dist/floor-envelope.js",
+      "types": "./dist/floor-envelope.d.ts"
+    },
+    "./floor-overlay": {
+      "import": "./dist/floor-overlay.js",
+      "types": "./dist/floor-overlay.d.ts"
+    },
+    "./floor-bag": {
+      "import": "./dist/floor-bag.js",
+      "types": "./dist/floor-bag.d.ts"
     },
     "./floor-manifest": {
       "import": "./dist/floor-manifest.js",
@@ -775,6 +803,10 @@
     "./intent-view": {
       "import": "./dist/intent-view.js",
       "types": "./dist/intent-view.d.ts"
+    },
+    "./island-verb-ask": {
+      "import": "./dist/island-verb-ask.js",
+      "types": "./dist/island-verb-ask.d.ts"
     },
     "./island-protocol": {
       "import": "./dist/island-protocol.js",
@@ -1172,10 +1204,6 @@
       "import": "./dist/residency-actions.js",
       "types": "./dist/residency-actions.d.ts"
     },
-    "./resolver": {
-      "import": "./dist/resolver.js",
-      "types": "./dist/resolver.d.ts"
-    },
     "./roll-circle": {
       "import": "./dist/roll-circle.js",
       "types": "./dist/roll-circle.d.ts"
@@ -1200,6 +1228,10 @@
       "import": "./dist/sealed-records.js",
       "types": "./dist/sealed-records.d.ts"
     },
+    "./call-inner-verb": {
+      "import": "./dist/call-inner-verb.js",
+      "types": "./dist/call-inner-verb.d.ts"
+    },
     "./call-touches": {
       "import": "./dist/call-touches.js",
       "types": "./dist/call-touches.d.ts"
@@ -1211,10 +1243,6 @@
     "./fate-storage": {
       "import": "./dist/fate-storage-door.js",
       "types": "./dist/fate-storage-door.d.ts"
-    },
-    "./replica-rebuild": {
-      "import": "./dist/replica-rebuild-door.js",
-      "types": "./dist/replica-rebuild-door.d.ts"
     },
     "./sealed-rest": {
       "import": "./dist/sealed-rest.js",

@@ -12,7 +12,7 @@
  * WHAT A READER FILES. A claim files only when
  *
  *   1. the statement reads whole, its pin reads whole, at floor tier, at the Nexus the reader asked, on the route asked;
- *   2. the reader's KEL rows fold to the named head (`foldClaimHead`: a walk from the head digest to the inception that is
+ *   2. the reader's KEL entries fold to the named head (`foldClaimHead`: a walk from the head digest to the inception that is
  *      the AID, every digest, sequence, reveal and cold signature verified), and the head sits on no forked branch;
  *   3. the place's signer AT THAT HEAD signed this exact image (`verifyPlaceDutyAtHead`);
  *   4. the place stands: the signer at the head is a counted `carry` of the reader's own replica of the Nexus (a CARRIER
@@ -29,7 +29,7 @@
  * and the index refuses a claim over a sovereign pin by name.
  *
  * The statement rides the Nexus's carriage board beside the acts (a sidecar keyed by the place AID and the head, which the act
- * extractor skips), so any replica writer may carry it and none can forge it; the place's KEL rows ride the same board
+ * extractor skips), so any replica writer may carry it and none can forge it; the place's KEL entries ride the same board
  * (`place-kel-board`) and the carry bundle carries both (lar:///ha.ka.ba/lararium/mesh/place-floor-pin, whose status line names
  * its standing).
  *
@@ -111,7 +111,7 @@ export async function signPlaceFloorPin(args: {
   return Object.freeze({ kind: PLACE_FLOOR_PIN_KIND, ...claim, pin: read.pin, sig });
 }
 
-const ROWS_EXAMINED = PLACE_KEL_ENTRIES_PER_AID * 8;
+const ENTRIES_EXAMINED = PLACE_KEL_ENTRIES_PER_AID * 8;
 
 /** The reading `foldClaimHead` answers: the chain to the named head, or the refusal (a fork also names its trunk). */
 export type ClaimHeadReading =
@@ -120,26 +120,26 @@ export type ClaimHeadReading =
   | { readonly ok: false; readonly refusal: "kel-forked"; readonly fork: PlaceKelForkNote };
 
 /**
- * Fold a reader's unordered KEL rows to the head a claim names: walk from the head digest back through `prev` to the
+ * Fold a reader's unordered KEL entries to the head a claim names: walk from the head digest back through `prev` to the
  * inception, check that inception is the AID, and verify the whole chain (`verifyPlaceKel`). Work is bounded by
- * `PLACE_KEL_ENTRIES_PER_AID`, and a pass over many claims names a `memo` so each (AID, head) folds once. A row of another AID or a torn row is noise. A head on a branch past the first fork the rows
+ * `PLACE_KEL_ENTRIES_PER_AID`, and a pass over many claims names a `memo` so each (AID, head) folds once. An entry of another AID or a torn entry is noise. A head on a branch past the first fork the entries
  * show (`foldPlaceKel` reads the whole set) refuses `kel-forked` and names the trunk both branches share; a head at or before the fork's
  * common ancestor reads whole, since every branch descends from it.
  */
-export function foldClaimHead(rows: readonly unknown[], aid: string, headDigest: string, memo?: Map<string, ClaimHeadReading>): ClaimHeadReading {
+export function foldClaimHead(entries: readonly unknown[], aid: string, headDigest: string, memo?: Map<string, ClaimHeadReading>): ClaimHeadReading {
   if (!HEX64.test(aid) || !HEX64.test(headDigest)) return { ok: false, refusal: "head-unreadable" };
   const memoKey = `${aid}\n${headDigest}`;
   const had = memo?.get(memoKey);
   if (had) return had;
-  const read = foldClaimHeadOnce(rows, aid, headDigest);
+  const read = foldClaimHeadOnce(entries, aid, headDigest);
   memo?.set(memoKey, read);
   return read;
 }
 
-function foldClaimHeadOnce(rows: readonly unknown[], aid: string, headDigest: string): ClaimHeadReading {
+function foldClaimHeadOnce(entries: readonly unknown[], aid: string, headDigest: string): ClaimHeadReading {
   const byDigest = new Map<string, PlaceKelEvent>();
   const decoded: PlaceKelEvent[] = [];
-  for (const raw of rows.slice(0, ROWS_EXAMINED)) {
+  for (const raw of entries.slice(0, ENTRIES_EXAMINED)) {
     const event = decodePlaceKelEvent(raw);
     if (event === null) continue;
     decoded.push(event);
@@ -189,7 +189,7 @@ export interface PlaceFloorPinReading {
 export interface ClaimReadAt {
   readonly nexusHex: string;
   readonly route:    string;
-  /** The KEL rows the reader holds for this place, unordered and unread (the carriage board's rows, a card's, a bundle's). */
+  /** The KEL entries the reader holds for this place, unordered and unread (the carriage board's entries, a card's, a bundle's). */
   readonly kelEntries:  readonly unknown[];
   readonly standing: ClaimStanding;
   /** One filing pass's fold memo: each (AID, head) folds once however many claims name it. */
@@ -244,14 +244,14 @@ export function writePlaceFloorPin(draft: LarDoc, statement: PlaceFloorPinStatem
   draft.tiddlers[key] = storedLarRecord(key, { text: JSON.stringify(statement) }, PLACE_FLOOR_PIN_KIND);
 }
 
-/** The most claim rows one board read takes, and the longest payload one row may carry: a lawful claim is under a kilobyte. */
+/** The most claim entries one board read takes, and the longest payload one entry may carry: a lawful claim is under a kilobyte. */
 export const PLACE_FLOOR_PIN_ENTRIES = 512;
 export const PLACE_FLOOR_PIN_ENTRY_CHARS = 4096;
 
 /**
  * Every statement-shaped payload a carriage board carries under the sidecar prefix, unread. The read is bounded at the board:
- * the rows sort by key (so the same board reads the same rows), a payload past `PLACE_FLOOR_PIN_ENTRY_CHARS` is noise, and no more
- * than `PLACE_FLOOR_PIN_ENTRIES` parse. A board holding more reads its first rows only; the rest wait unread.
+ * the entries sort by key (so the same board reads the same entries), a payload past `PLACE_FLOOR_PIN_ENTRY_CHARS` is noise, and no more
+ * than `PLACE_FLOOR_PIN_ENTRIES` parse. A board holding more reads its first entries only; the rest wait unread.
  */
 export function placeFloorPinsFromBoard(doc: LarDoc | undefined | null): unknown[] {
   const out: unknown[] = [];

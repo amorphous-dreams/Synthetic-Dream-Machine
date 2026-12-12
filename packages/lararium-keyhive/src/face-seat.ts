@@ -63,7 +63,7 @@ export interface GroupDocHandle {
 export interface GroupDocListenerPorts {
   readonly group: string;
   readonly selfVerifyingKey: string;
-  /** The catalog's row for the PersonaGroup document, or null while the catalog has not learned it. */
+  /** The catalog's entry for the PersonaGroup document, or null while the catalog has not learned it. */
   readonly urlOf: () => Promise<string | null>;
   readonly open: (url: string) => Promise<GroupDocHandle>;
   /** Subscribes to the catalog document's own changes: the store that learns the URL. Returns the unsubscribe. */

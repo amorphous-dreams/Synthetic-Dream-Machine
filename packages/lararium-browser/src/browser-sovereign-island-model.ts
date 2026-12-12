@@ -31,6 +31,7 @@ import { mkReady } from "@lararium/mesh/island-protocol";
 import type { IslandMsg_Manifest, IslandToVesselMsg } from "@lararium/mesh/island-protocol";
 import type { IslandBehavior } from "@lararium/tw5";
 import { readCasBlobFromOpfs } from "./browser-genesis.js";
+import { browserCidShore, workerHouseOrigin } from "./browser-cid-shore.js";
 
 export interface BrowserIslandScope {
   post(msg: IslandToVesselMsg): void;
@@ -60,9 +61,9 @@ export function runBrowserSovereignWorker(
     listen:  (onMessage) => scope ? scope.listen(onMessage) : self.addEventListener("message", (e: MessageEvent) => onMessage(e.data)),
     restsAtVessel,
     ready:   () => scope ? scope.ready() : self.postMessage(mkReady()),
-    // The breath path: pull engine + plugin bytes by CID from the OPFS CAS the vessel
-    // populated on genesis-load — never CRDT-synced over the port.
-    resolveByCid: (cid) => readCasBlobFromOpfs(cid),
+    // The breath path: pull engine + plugin bytes by CID from the OPFS CAS the vessel populated on genesis-load, then from
+    // the house that served the page (road step-5b §B), each house byte re-hashed: never CRDT-synced over the port.
+    resolveByCid: browserCidShore({ readLocal: readCasBlobFromOpfs, origin: workerHouseOrigin() }),
   };
 
   runSovereignKernel(host, behaviorOrFactory, opts?.caps?.receipt ? { caps: { receipt: true } } : undefined);

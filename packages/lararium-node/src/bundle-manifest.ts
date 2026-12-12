@@ -7,17 +7,17 @@
  * carriers, house-minted bags) and the RE-DECLARE list (each face's pet-name, declared Handle and chair label as plain
  * strings). It carries no key, no signature, no CRDT history and no face relation: a re-founding mints new keys, and the
  * import writes NEW changes under the new face's authority. Faces key by PET-NAME, and the bundle names each by a path key
- * alone (`f0`, `f1` …, in paths and on rows).
+ * alone (`f0`, `f1` …, in paths and on entries).
  *
  * THE ROSTER RIDES SEALED (cabal-realm.mem:189: no record crossing to another vessel ties one face to another, and a keep's
  * remote crosses). The re-declare list, the one file that names faces (pet-names, Handles, handle indexes, chair labels) and the
- * share rows (owners and seats by pet-name), rests SEALED TO THE KEEP PAIR's public half (`@lararium/mesh` keep-seat), so a cut
+ * share entries (owners and seats by pet-name), rests SEALED TO THE KEEP PAIR's public half (`@lararium/mesh` keep-seat), so a cut
  * asks for no credential. The pair's secret half rides beside it in `keep-seat.json`, wrapped in a slot tree under the human's
  * own routes (a passphrase, a paper sheet): a restore opens a slot with what the human supplies, then the roster, and no key file
- * crosses by hand. The manifest's faces carry their path key alone and its rows name a face by that key. Whoever holds the bundle
+ * crosses by hand. The manifest's faces carry their path key alone and its entries name a face by that key. Whoever holds the bundle
  * without a route reads the content a person wrote, and no roster. {@link verifyBundle} proves the bundle whole with no route
  * (the vessel derives a keep's id from it); {@link openBundle} opens the roster with the keep secret, and the import reads that
- * opened view, where faces carry their pet-names and rows name a face by pet-name as before.
+ * opened view, where faces carry their pet-names and entries name a face by pet-name as before.
  *
  * Layout under the bundle root:
  *
@@ -58,7 +58,7 @@ export const REDECLARE_FILE = "re-declare.sealed";
 export const KEEP_SEAT_FILE = "keep-seat.json";
 export const KAHUA_HEADS_FILE = "kahua-heads.json";
 
-/** A row's layer: what it carries and how the import lands it. */
+/** An entry's layer: what it carries and how the import lands it. */
 export type BundleLayer = "working" | "kapae" | "draft" | "temp" | "kahua-carrier" | "kahua-head" | "bag" | "daemon-canon" | "wiki-working" | "personal";
 const BUNDLE_LAYERS: readonly BundleLayer[] = ["working", "kapae", "draft", "temp", "kahua-carrier", "kahua-head", "bag", "daemon-canon", "wiki-working", "personal"];
 
@@ -66,24 +66,24 @@ const BUNDLE_LAYERS: readonly BundleLayer[] = ["working", "kapae", "draft", "tem
 export interface BundleFile { readonly path: string; readonly sha256: string; readonly bytes: number }
 
 /**
- * One logical row. `face` names a bundle face (null for a row no face wears): by its path key on disk, by its pet-name in the
- * opened view {@link openBundle} answers; `bag` names the bag the row
- * lands in; `title` names the record where the row derives one; `rowKey` names the stage revision a kahua head stood at;
- * `sha256` hashes the row's content (the file's bytes, or a kahua head's body); `path` names the file that holds it.
+ * One logical entry. `face` names a bundle face (null for an entry no face wears): by its path key on disk, by its pet-name in the
+ * opened view {@link openBundle} answers; `bag` names the bag the entry
+ * lands in; `title` names the record where the entry derives one; `entryKey` names the stage revision a kahua head stood at;
+ * `sha256` hashes the entry's content (the file's bytes, or a kahua head's body); `path` names the file that holds it.
  */
-export interface BundleRow {
+export interface BundleEntry {
   readonly face: string | null;
   readonly bag: string;
   readonly layer: BundleLayer;
   readonly title: string | null;
-  readonly rowKey: string | null;
+  readonly entryKey: string | null;
   readonly sha256: string;
   readonly path: string;
-  /** A working row's override base: the carrier identity (`carrierHash`, `sha256:…`) of the canon record the copy forked from, read off the record's meta
+  /** A working entry's override base: the carrier identity (`carrierHash`, `sha256:…`) of the canon record the copy forked from, read off the record's meta
    *  envelope at export (a base never projects to disk, so the bundle carries it beside the file). The import stamps it
    *  back, so canon's fresher-than-the-copy warning still reads after a round trip. Absent where the copy names none. */
   readonly overrideBase?: string;
-  /** A working row's family bases: each fragment record of the copy (`<title>#…`) forked its own base, so canon may move a
+  /** A working entry's family bases: each fragment record of the copy (`<title>#…`) forked its own base, so canon may move a
    *  fragment while the root holds still; by fragment title, read off each record's meta envelope at export and stamped
    *  back at import. Absent where no fragment names one. */
   readonly familyBases?: Readonly<Record<string, string>>;
@@ -109,7 +109,7 @@ export interface BundleManifest {
   readonly bundleId: string;
   readonly faces: readonly BundleFace[];
   readonly files: readonly BundleFile[];
-  readonly rows: readonly BundleRow[];
+  readonly entries: readonly BundleEntry[];
   readonly counts: Readonly<Record<BundleLayer, number>>;
   /** The temp carriers' bytes, per temp bag. */
   readonly tempBytes: Readonly<Record<string, number>>;
@@ -123,10 +123,10 @@ export interface BundleManifest {
   readonly keepSignature?: string;
 }
 
-/** The manifest as it rests in the bundle: faces by path key alone, rows naming a face by that key. */
+/** The manifest as it rests in the bundle: faces by path key alone, entries naming a face by that key. */
 export type BundleDiskManifest = Omit<BundleManifest, "faces"> & { readonly faces: readonly BundleFaceKey[] };
 
-/** One face's re-declare row: the strings the operator chose, replayed as fresh acts under the new keys. */
+/** One face's re-declare entry: the strings the operator chose, replayed as fresh acts under the new keys. */
 export interface BundleRedeclareFace {
   readonly face: string;
   /** The index the face stood at when exported; the import names a face there only when no face carries the pet-name. */
@@ -137,14 +137,14 @@ export interface BundleRedeclareFace {
   readonly chair: string | null;
 }
 /**
- * One shared wiki's row set, as the vessel-private share config held it: who owns the wiki's working layer and who sits there, by
+ * One shared wiki's entry set, as the vessel-private share config held it: who owns the wiki's working layer and who sits there, by
  * PET-NAME. A bundle counts as the operator's own private carry; these names label one human's faces locally, so a bundle handed to
  * another party carries that map to them (cabal-realm#/the-working-layer: no DreamNet-published document joins a human's faces by crypto identity or Handle).
  */
 export interface BundleShareEntry { readonly slug: string; readonly kind: "bag" | "wiki"; readonly read: string; readonly write: string; readonly owner?: string; readonly workspace?: string; readonly note?: string }
 /**
- * The re-declare list. `wikis` names every user wiki the catalog held, by slug: a wiki stands as a catalog row before it holds a
- * page, so a wiki with no working layer row (nothing under `wikis/<slug>/working`) still carries, and the import mints it.
+ * The re-declare list. `wikis` names every user wiki the catalog held, by slug: a wiki stands as a catalog entry before it holds a
+ * page, so a wiki with no working layer entry (nothing under `wikis/<slug>/working`) still carries, and the import mints it.
  */
 export interface BundleRedeclare { readonly schema: typeof BUNDLE_SCHEMA; readonly faces: readonly BundleRedeclareFace[]; readonly shares?: readonly BundleShareEntry[]; readonly wikis?: readonly string[] }
 
@@ -213,14 +213,14 @@ const isObj = (x: unknown): x is Record<string, unknown> => typeof x === "object
 const isStr = (x: unknown): x is string => typeof x === "string";
 const isHex = (x: unknown): x is string => isStr(x) && /^[0-9a-f]{64}$/.test(x);
 
-/** A whole bundle, proved with no key: every byte hashed against the manifest, every path safe, every row accounted for. */
+/** A whole bundle, proved with no key: every byte hashed against the manifest, every path safe, every entry accounted for. */
 export interface SealedBundle {
   readonly root: string;
   readonly manifest: BundleDiskManifest;
   /** Each face's kahua heads, by face key. */
   readonly heads: ReadonlyMap<string, readonly BundleKahuaHead[]>;
 }
-/** A whole bundle with its roster opened under the keep key: faces carry pet-names, and rows name a face by pet-name. */
+/** A whole bundle with its roster opened under the keep key: faces carry pet-names, and entries name a face by pet-name. */
 export interface VerifiedBundle {
   readonly root: string;
   readonly manifest: BundleManifest;
@@ -237,7 +237,7 @@ function readHeads(root: string, path: string): BundleKahuaHead[] {
     if (!isObj(h) || !isStr(h.title) || h.title === "" || !isHex(h.cid) || !isStr(h.text) || !isObj(h.fields)
       || !Object.values(h.fields).every(isStr) || !Array.isArray(h.taint) || !h.taint.every(isStr)
       || !Array.isArray(h.sources) || !h.sources.every((s) => isObj(s) && isStr(s.title) && isStr(s.revision))) {
-      throw new BundleVerifyRefused(`bundle-heads-shape: ${path} row ${i} holds no kahua head`);
+      throw new BundleVerifyRefused(`bundle-heads-shape: ${path} entry ${i} holds no kahua head`);
     }
     return h as unknown as BundleKahuaHead;
   });
@@ -245,7 +245,7 @@ function readHeads(root: string, path: string): BundleKahuaHead[] {
 
 /**
  * THE ONE BUNDLE READER. Verifies the schema, every path (safe, unique, a plain file), the file set (nothing on disk the
- * manifest leaves out, nothing it names missing), every file's sha-256, the faces' keys, every row's file and face key,
+ * manifest leaves out, nothing it names missing), every file's sha-256, the faces' keys, every entry's file and face key,
  * and every kahua head's body digest. It needs no key: the sealed re-declare list proves whole by its hash alone, and
  * {@link openBundle} opens it. Throws {@link BundleVerifyRefused} naming the first fault; reads only.
  */
@@ -254,13 +254,13 @@ export function verifyBundle(root: string): SealedBundle {
   try { raw = JSON.parse(readFileSync(join(root, MANIFEST_FILE), "utf8")); }
   catch { throw new BundleVerifyRefused(`bundle-manifest-unreadable: ${join(root, MANIFEST_FILE)} holds no JSON manifest`); }
   if (!isObj(raw) || raw.schema !== BUNDLE_SCHEMA) throw new BundleVerifyRefused(`bundle-schema: the manifest names no ${BUNDLE_SCHEMA} schema`);
-  if (!Array.isArray(raw.files) || !Array.isArray(raw.rows) || !Array.isArray(raw.faces) || !isHex(raw.bundleId)) {
-    throw new BundleVerifyRefused("bundle-manifest-shape: the manifest names no files, rows, faces or bundle id");
+  if (!Array.isArray(raw.files) || !Array.isArray(raw.entries) || !Array.isArray(raw.faces) || !isHex(raw.bundleId)) {
+    throw new BundleVerifyRefused("bundle-manifest-shape: the manifest names no files, entries, faces or bundle id");
   }
   const files = raw.files as unknown[];
   const seen = new Set<string>();
   for (const f of files) {
-    if (!isObj(f) || !isStr(f.path) || !isHex(f.sha256) || typeof f.bytes !== "number") throw new BundleVerifyRefused("bundle-manifest-shape: a file row holds no path, sha256 or size");
+    if (!isObj(f) || !isStr(f.path) || !isHex(f.sha256) || typeof f.bytes !== "number") throw new BundleVerifyRefused("bundle-manifest-shape: a file entry holds no path, sha256 or size");
     const unsafe = unsafeRelPath(f.path);
     if (unsafe !== null) throw new BundleVerifyRefused(`bundle-unsafe-path: ${JSON.stringify(f.path)} names ${unsafe}`);
     if (seen.has(f.path)) throw new BundleVerifyRefused(`bundle-duplicate-path: ${f.path} stands twice in the manifest`);
@@ -298,24 +298,24 @@ export function verifyBundle(root: string): SealedBundle {
     const path = `faces/${key}/${KAHUA_HEADS_FILE}`;
     if (fileSha.has(path)) heads.set(key, readHeads(root, path));
   }
-  for (const row of raw.rows as unknown[]) {
-    if (!isObj(row) || !isStr(row.path) || !isHex(row.sha256) || !BUNDLE_LAYERS.includes(row.layer as BundleLayer) || !isStr(row.bag)
-      || !(row.face === null || (isStr(row.face) && faceKeys.has(row.face))) || !(row.title === null || isStr(row.title)) || !(row.rowKey === null || isStr(row.rowKey))) {
-      throw new BundleVerifyRefused("bundle-row-shape: a row names no layer, bag, face, path or hash the manifest holds");
+  for (const entry of raw.entries as unknown[]) {
+    if (!isObj(entry) || !isStr(entry.path) || !isHex(entry.sha256) || !BUNDLE_LAYERS.includes(entry.layer as BundleLayer) || !isStr(entry.bag)
+      || !(entry.face === null || (isStr(entry.face) && faceKeys.has(entry.face))) || !(entry.title === null || isStr(entry.title)) || !(entry.entryKey === null || isStr(entry.entryKey))) {
+      throw new BundleVerifyRefused("bundle-entry-shape: an entry names no layer, bag, face, path or hash the manifest holds");
     }
-    if (!fileSha.has(row.path)) throw new BundleVerifyRefused(`bundle-row-file: a row names ${row.path} and the manifest lists no such file`);
-    if (row.overrideBase !== undefined && (!isStr(row.overrideBase) || !/^sha256:[0-9a-f]{64}$/.test(row.overrideBase) || (row.layer !== "working" && row.layer !== "wiki-working"))) {
-      throw new BundleVerifyRefused(`bundle-row-override-base: the row at ${row.path} names an override base no sha256 hash spells, or one off a working row`);
+    if (!fileSha.has(entry.path)) throw new BundleVerifyRefused(`bundle-entry-file: an entry names ${entry.path} and the manifest lists no such file`);
+    if (entry.overrideBase !== undefined && (!isStr(entry.overrideBase) || !/^sha256:[0-9a-f]{64}$/.test(entry.overrideBase) || (entry.layer !== "working" && entry.layer !== "wiki-working"))) {
+      throw new BundleVerifyRefused(`bundle-entry-override-base: the entry at ${entry.path} names an override base no sha256 hash spells, or one off a working entry`);
     }
-    if (row.familyBases !== undefined && (!isObj(row.familyBases) || !isStr(row.title) || (row.layer !== "working" && row.layer !== "wiki-working")
-      || Object.entries(row.familyBases).some(([t, b]) => !t.startsWith(`${String(row.title)}#`) || !isStr(b) || !/^sha256:[0-9a-f]{64}$/.test(b)))) {
-      throw new BundleVerifyRefused(`bundle-row-family-bases: the row at ${row.path} names family bases off its own carrier's family, no sha256 hash, or off a working row`);
+    if (entry.familyBases !== undefined && (!isObj(entry.familyBases) || !isStr(entry.title) || (entry.layer !== "working" && entry.layer !== "wiki-working")
+      || Object.entries(entry.familyBases).some(([t, b]) => !t.startsWith(`${String(entry.title)}#`) || !isStr(b) || !/^sha256:[0-9a-f]{64}$/.test(b)))) {
+      throw new BundleVerifyRefused(`bundle-entry-family-bases: the entry at ${entry.path} names family bases off its own carrier's family, no sha256 hash, or off a working entry`);
     }
-    if (row.layer === "kahua-head") {
-      const head = isStr(row.face) ? heads.get(row.face)?.find((h) => h.cid === row.rowKey && h.title === row.title) : undefined;
-      if (head === undefined || sha256Hex(head.text) !== row.sha256) throw new BundleVerifyRefused(`bundle-head-mismatch: the kahua head ${String(row.title)} names a body its heads file never holds`);
-    } else if (fileSha.get(row.path) !== row.sha256) {
-      throw new BundleVerifyRefused(`bundle-row-hash: the row at ${row.path} names a hash its file never carried`);
+    if (entry.layer === "kahua-head") {
+      const head = isStr(entry.face) ? heads.get(entry.face)?.find((h) => h.cid === entry.entryKey && h.title === entry.title) : undefined;
+      if (head === undefined || sha256Hex(head.text) !== entry.sha256) throw new BundleVerifyRefused(`bundle-head-mismatch: the kahua head ${String(entry.title)} names a body its heads file never holds`);
+    } else if (fileSha.get(entry.path) !== entry.sha256) {
+      throw new BundleVerifyRefused(`bundle-entry-hash: the entry at ${entry.path} names a hash its file never carried`);
     }
   }
   return { root, manifest: raw as unknown as BundleDiskManifest, heads };
@@ -361,7 +361,7 @@ export function readBundleSeat(bundle: SealedBundle): KeepSeat {
 
 /**
  * Open a whole bundle's roster under the keep secret: the sealed re-declare list (whole by the manifest entry {@link verifyBundle}
- * hashed), its shape, and its agreement with the manifest's face keys. Answers the opened view: faces carry their pet-names and rows
+ * hashed), its shape, and its agreement with the manifest's face keys. Answers the opened view: faces carry their pet-names and entries
  * name a face by pet-name. A secret that opens nothing refuses by name, before anything moves.
  */
 export function openBundle(bundle: SealedBundle, secret: Uint8Array): VerifiedBundle {
@@ -374,7 +374,7 @@ export function openBundle(bundle: SealedBundle, secret: Uint8Array): VerifiedBu
 
 /**
  * The opened view of a bundle under its roster: the roster's shape, its agreement with the manifest's face keys, and the manifest
- * with faces carrying their pet-names and rows naming a face by pet-name. The cut reads its own roster through here, since it
+ * with faces carrying their pet-names and entries naming a face by pet-name. The cut reads its own roster through here, since it
  * sealed to a public half and holds no secret to open it again.
  */
 export function rosterView(bundle: SealedBundle, redeclareRaw: unknown): VerifiedBundle {
@@ -384,7 +384,7 @@ export function rosterView(bundle: SealedBundle, redeclareRaw: unknown): Verifie
   for (const r of redeclareRaw.faces as unknown[]) {
     if (!isObj(r) || !isStr(r.face) || !keys.has(r.face) || petOf.has(r.face) || !isStr(r.petname) || r.petname.trim() === "" || !Number.isSafeInteger(r.handleIndex) || (r.handleIndex as number) < 0
       || !(r.handle === null || isStr(r.handle)) || typeof r.seat !== "boolean" || !(r.chair === null || isStr(r.chair))) {
-      throw new BundleVerifyRefused("bundle-redeclare-shape: a re-declare row disagrees with the manifest's faces");
+      throw new BundleVerifyRefused("bundle-redeclare-shape: a re-declare entry disagrees with the manifest's faces");
     }
     if ([...petOf.values()].includes(r.petname)) throw new BundleVerifyRefused(`bundle-face-duplicate: the face "${r.petname}" stands twice`);
     petOf.set(r.face, r.petname);
@@ -396,7 +396,7 @@ export function rosterView(bundle: SealedBundle, redeclareRaw: unknown): Verifie
   const manifest: BundleManifest = {
     ...bundle.manifest,
     faces: bundle.manifest.faces.map((f) => ({ key: f.key, petname: petOf.get(f.key)! })),
-    rows: bundle.manifest.rows.map((r) => (r.face === null ? r : { ...r, face: petOf.get(r.face)! })),
+    entries: bundle.manifest.entries.map((r) => (r.face === null ? r : { ...r, face: petOf.get(r.face)! })),
   };
   return { root: bundle.root, manifest, redeclare: redeclareRaw as unknown as BundleRedeclare, heads: bundle.heads };
 }

@@ -22,7 +22,7 @@ describe("browser identity continuity", () => {
     const name = `lares:test-continuity:${crypto.randomUUID()}`;
     stores.add(name);
     const founded = await generateOrLoadBrowserVesselIdentity(name, "Continuity test");
-    expect(await readBrowserIdentityContinuity(name), "the continuity row reads founded").toBe("founded");
+    expect(await readBrowserIdentityContinuity(name), "the continuity record reads founded").toBe("founded");
 
     await deleteIdb(name);
 
@@ -31,7 +31,7 @@ describe("browser identity continuity", () => {
     expect(founded.verifyingKey).toMatch(/^[0-9a-f]+$/i);
   });
 
-  test("CONTROL: a name never founded reads no continuity row and founds", async () => {
+  test("CONTROL: a name never founded reads no continuity record and founds", async () => {
     const name = `lares:test-continuity:${crypto.randomUUID()}`;
     stores.add(name);
     expect(await readBrowserIdentityContinuity(name)).toBeNull();

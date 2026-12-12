@@ -90,8 +90,8 @@ def refinement_violations(
 def _entropy_over(cids: "list[str]", labels: "dict[str, object]") -> float:
     """H of the plane's partition over the FULL record base — unreached
     records enter as one shared bucket rather than vanishing."""
-    row = [canon(labels[c]) if c in labels else UNREACHED for c in cids]
-    return partition_entropy(row)
+    entry = [canon(labels[c]) if c in labels else UNREACHED for c in cids]
+    return partition_entropy(entry)
 
 
 def chain_report(

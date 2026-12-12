@@ -87,7 +87,7 @@ type Custody = { opening: string | number | null };
 const gate = (custody: Custody): SiblingFaceGate => {
   let read: string | number | null = null;
   return {
-    open: async () => { read = custody.opening; return read === null ? null : `fcid#${read}`; },
+    open: async () => { read = custody.opening; return read === null ? null : `custodyId#${read}`; },
     stillOpen: () => read !== null && custody.opening === read,
   };
 };

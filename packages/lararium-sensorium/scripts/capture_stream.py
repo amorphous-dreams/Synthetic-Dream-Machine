@@ -24,7 +24,6 @@ Meme: lar:///ha.ka.ba/lararium/sensorium/capture-stream (the composable pipeline
 """
 from __future__ import annotations
 
-import os
 
 from capture_drain import DrainLedger
 from content_io import ContentFloorError
@@ -34,11 +33,11 @@ from content_io import ContentFloorError
 # a window amortizes the call across many texts and the vectors + stream order stay identical. 256 rides ~8×
 # the internal sub-batch, memory-bounded (a window of texts + vectors, cleared each flush). A lossless
 # batch-DEPTH servo — the dual of the coalesce window's AIMD — would tune this from cost; that stays a follow.
-_EMBED_BATCH = int(os.environ.get("LARES_EMBED_BATCH", "256"))
+_EMBED_BATCH = 256
 
 
 class ContentStoreLandCap:
-    """The land-cap over content_io's ContentStore: is_landed = the cid already holds a durable row;
+    """The land-cap over content_io's ContentStore: is_landed = the cid already holds a durable entry;
     land = the caller-vector put (the store's schema/dim guards ride its constructor). Content-safe
     barrier = the sqlite commit; the HNSW index is derived (rebuild-on-divergence), off the ack path."""
 
@@ -78,11 +77,11 @@ class ContentStoreLandCap:
         return isinstance(exc, ContentFloorError)
 
     def stored_chain(self, cid: str):
-        """The `lar_chain` the DURABLE row for `cid` carries, else None — the rewind-compare read. A
+        """The `lar_chain` the DURABLE entry for `cid` carries, else None — the rewind-compare read. A
         landed cid whose stored chain differs from the re-derivation marks an edited/answered prefix the
         content-INDEPENDENT cid alone would silent-skip."""
-        row = self._store.get(cid)
-        return None if row is None else (row.get("metadata") or {}).get("lar_chain")
+        entry = self._store.get(cid)
+        return None if entry is None else (entry.get("metadata") or {}).get("lar_chain")
 
     def reland(self, cid: str, text: str, vector, metadata: dict) -> str:
         """The REWIND cure for an already-landed cid whose re-derived text DIVERGED. On the IMMUTABLE
@@ -123,7 +122,7 @@ class Pipeline:
         THE REWIND GUARD (the SILENT-CORRUPT cure): the cid keys on source+chunk (content-INDEPENDENT),
         so an edited/answered prefix re-derives the SAME cid — is_landed ALONE would skip the new text
         and keep serving the stale. So on an already-landed cid this compares the re-derived `lar_chain`
-        (each link binds its text + its predecessor) to the STORED one: a match confirms the durable row
+        (each link binds its text + its predecessor) to the STORED one: a match confirms the durable entry
         IS this text (the cheap no-op — the common path pays only this compare), a divergence surfaces a
         rewind at this turn and rides the land-cap's `reland` cure (retract the stale, re-land where the
         store permits) — NEVER a silent skip.

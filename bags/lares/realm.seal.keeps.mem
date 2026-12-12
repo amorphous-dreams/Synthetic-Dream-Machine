@@ -81,7 +81,7 @@ Testimony: the door checks; this slot grants nothing.
 <<has entity=`refusal` name=`not-found` params=`~ the named charter or partial stands nowhere`>>
 <<has entity=`refusal` name=`vessel-composing` params=`~ an unlock still recomposes the vessel; run again once lares vault status reads ready`>>
 <<has entity=`refusal` name=`vessel-silent` params=`~ something holds the store and answers nothing; lares vessel read names the holder`>>
-<<has entity=`refusal` name=`vessel-locked` params=`~ the vessel key stands shut; lares vault unlock opens it`>>
+<<has entity=`refusal` name=`vessel-locked` params=`~ the vessel key stands shut; lares wear opens it`>>
 <<has entity=`refusal` name=`error` params=`~ the store refused; the message names why`>>
 ```
 
@@ -122,6 +122,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;E3cKGkJ2EKw68zuU8Mygl7Ag55d8trPuNWxu0DZkvQQ`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;gte8Py2TlPrEnD0OFvc-2FewUEDDc0NumwozCvjne94`>>
 
 <<^ code=`&#x0004;` to=`?`>>

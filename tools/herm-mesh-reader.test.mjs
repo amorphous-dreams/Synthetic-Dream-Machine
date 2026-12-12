@@ -43,10 +43,10 @@ test("a pointer without an act identity is refused, never read as one shared def
 
 test("dialsOf reads the bearings a decoded FLOW-map carries", () => {
   const doc = { tiddlers: {
-    "lar:///ha.ka.ba/bags/meshpalace/dial/alpha": { tiddler: { bearing: "lar:///ha.ka.ba/@oracle/node/alpha" } },
+    "lar:///ha.ka.ba/bags/meshpalace/dial/alpha": { tiddler: { bearing: "lar:///ha.ka.ba/@floor/node/alpha" } },
     "lar:///ha.ka.ba/bags/meshpalace/slot/x":     { tiddler: { bearing: "ignored" } },
   } };
-  assert.deepEqual(dialsOf(doc), ["lar:///ha.ka.ba/@oracle/node/alpha"]);
+  assert.deepEqual(dialsOf(doc), ["lar:///ha.ka.ba/@floor/node/alpha"]);
 });
 
 test("RED: a reader carried nowhere holds no floor pin for the hop, so it knocks nowhere", async () => {

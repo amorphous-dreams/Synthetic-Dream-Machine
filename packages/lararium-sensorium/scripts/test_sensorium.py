@@ -60,13 +60,13 @@ def test_stream_sensorium_keeps_warm_land_but_mints_pass_local_caps():
     """Live and harvest share the entity without sharing a mutable source/plane pass."""
     class Land:
         def __init__(self):
-            self.rows = {}
+            self.entries = {}
 
         def is_landed(self, cid):
-            return cid in self.rows
+            return cid in self.entries
 
         def land(self, cid, text, vector, metadata):
-            self.rows[cid] = (text, metadata)
+            self.entries[cid] = (text, metadata)
 
     land = Land()
     made, finished = [], []
@@ -96,7 +96,7 @@ def test_stream_sensorium_keeps_warm_land_but_mints_pass_local_caps():
     assert stream.capture("first", label="live")["observed"] == "live"
     assert stream.capture("second", label="harvest")["observed"] == "harvest"
     assert made == ["live", "harvest"] and finished == ["live", "harvest"]
-    assert set(land.rows) == {"cid-live", "cid-harvest"}
+    assert set(land.entries) == {"cid-live", "cid-harvest"}
 
 
 def test_root_derives_one_stable_palace_stack(tmp_path):

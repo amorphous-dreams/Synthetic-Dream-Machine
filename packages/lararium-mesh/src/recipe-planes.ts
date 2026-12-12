@@ -16,7 +16,7 @@ import { plainRecordOrNull } from "./stored-value.js";
 import type { LarTiddlerRecord } from "./tiddler-store.js";
 
 /** The planes a wiki's recipe record may stand in, the vessel's own composition first. */
-export const RECIPE_PLANES = ["catalog", "oracle"] as const;
+export const RECIPE_PLANES = ["catalog", "floor"] as const;
 export type RecipePlane = typeof RECIPE_PLANES[number];
 
 export interface EffectiveRecipe {

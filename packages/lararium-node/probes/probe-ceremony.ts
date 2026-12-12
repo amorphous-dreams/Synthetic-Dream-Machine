@@ -6,15 +6,54 @@
  * The harness IS the pattern-integrity triangle, made a test primitive: NAMELESS ENTITIES (the roles
  * carry no identity beyond the cap-role the env names) address each other ONLY through PET-NAMED FILES
  * in the shared volume (never a global registry), and each side reads its OWN local view of that volume
- * (NO GLOBAL NOW — a `waitFor` polls the island's own disk, never a shared clock). The volume is the
- * causal island's tideline; the marks are the only sync.
+ * (NO GLOBAL NOW — a `waitFor` watches the island's own disk, never a clock). The volume is the
+ * causal island's tideline; the marks are the only sync. Every file publishes WHOLE (written beside its name, then
+ * renamed onto it), so a name that stands names complete bytes and its arrival reads as one event.
  */
 
-import { readFileSync, writeFileSync, existsSync, mkdirSync } from "node:fs";
-import { join } from "node:path";
+import { readFileSync, writeFileSync, existsSync, mkdirSync, renameSync, watch } from "node:fs";
+import { basename, dirname, join } from "node:path";
 
 export const envOf = (k: string, d = ""): string => process.env[k] ?? d;
-export const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
+
+/** Publish `text` at `path` whole: write beside the name, then rename onto it. */
+export function publishWhole(path: string, text: string): void {
+  const part = `${path}.${process.pid}.part`;
+  writeFileSync(part, text);
+  renameSync(part, path);
+}
+
+/**
+ * Wait for the file at `path` and answer its text. THE WATCH STANDS FIRST: the parent directory's watch opens before the
+ * first read, so a file published between the read and the wait still wakes it; each directory event (a named one for this
+ * file, or one the platform leaves unnamed) reads again. No attempt count and no clock ends the wait: a file that never
+ * comes leaves it pending, and the harness owner's cancellation (`signal`, or the container's own stop) ends it by name.
+ */
+export function awaitFile(path: string, opts: { signal?: AbortSignal; onWait?: () => void } = {}): Promise<string> {
+  return new Promise<string>((resolve, reject) => {
+    const name = basename(path);
+    const read = (): string | null => {
+      if (!existsSync(path)) return null;
+      try { return readFileSync(path, "utf8"); } catch { return null; }
+    };
+    let done = false;
+    const settle = (act: () => void): void => {
+      if (done) return;
+      done = true;
+      watcher.close();
+      opts.signal?.removeEventListener("abort", onAbort);
+      act();
+    };
+    const look = (): void => { const text = read(); if (text !== null) settle(() => resolve(text)); };
+    const onAbort = (): void => settle(() => reject(new Error(`cancelled awaiting ${name}`)));
+    const watcher = watch(dirname(path), (_event, changed) => { if (changed === null || String(changed) === name) look(); });
+    watcher.on("error", (err) => settle(() => reject(err)));
+    if (opts.signal?.aborted) { onAbort(); return; }
+    opts.signal?.addEventListener("abort", onAbort, { once: true });
+    look();
+    if (!done) opts.onWait?.();
+  });
+}
 export const b64 = (u: Uint8Array): string => Buffer.from(u).toString("base64");
 export const unb64 = (s: string): Uint8Array => new Uint8Array(Buffer.from(s, "base64"));
 
@@ -25,20 +64,18 @@ export class ProbeVolume {
   }
   path(name: string): string { return join(this.dir, name); }
   has(name: string): boolean { return existsSync(this.path(name)); }
-  mark(name: string): void { writeFileSync(this.path(name), "ok"); }
-  putText(name: string, text: string): void { writeFileSync(this.path(name), text); }
-  putBytes(name: string, bytes: Uint8Array): void { writeFileSync(this.path(name), b64(bytes)); }
+  mark(name: string): void { publishWhole(this.path(name), "ok"); }
+  putText(name: string, text: string): void { publishWhole(this.path(name), text); }
+  putBytes(name: string, bytes: Uint8Array): void { publishWhole(this.path(name), b64(bytes)); }
   readText(name: string): string { return readFileSync(this.path(name), "utf8"); }
   readBytes(name: string): Uint8Array { return unb64(readFileSync(this.path(name), "utf8")); }
 
-  /** Wait (local poll, no global now) for a pet-named file to appear; return its text. Throws on timeout. */
-  async waitFor(name: string, label: string): Promise<string> {
-    for (let i = 0; i < 240; i++) {
-      if (existsSync(this.path(name))) return readFileSync(this.path(name), "utf8");
-      if (i === 0) console.log(`[probe]${this.tag ? ` (${this.tag})` : ""} awaiting ${label}…`);
-      await sleep(500);
-    }
-    throw new Error(`timeout awaiting ${label}`);
+  /** Wait on the volume's own events (no global now) for a pet-named file; answer its text. `signal` cancels by name. */
+  waitFor(name: string, label: string, signal?: AbortSignal): Promise<string> {
+    return awaitFile(this.path(name), {
+      ...(signal ? { signal } : {}),
+      onWait: () => console.log(`[probe]${this.tag ? ` (${this.tag})` : ""} awaiting ${label}…`),
+    });
   }
 }
 

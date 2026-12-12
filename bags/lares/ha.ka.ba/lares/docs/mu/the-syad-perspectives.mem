@@ -6,7 +6,7 @@
 ```toml meta
 cacheable = false
 role      = "condensed syad research shelf, stance-reading summary, bridge to the archive bundle"
-tags      = ["api/pono/meme"]
+tags      = ["lar:///ha.ka.ba/lares/api/pono/meme"]
 title     = "lar:///ha.ka.ba/lares/docs/mu/the-syad-perspectives"
 type      = "text/memetic-wikitext+tiddlywiki"
 uri-path  = "ha.ka.ba/lares/docs/mu/the-syad-perspectives"
@@ -110,6 +110,6 @@ The archive-derived research bundle lives at:
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;wvisR27X92pnnxCOflKIGeT1rt7jbQ7G4OiYHER9lyU`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;acr9WmMGdSNzDdJ6s_pRBCelK2RG4ct8TqMjB0G7kqw`>>
 
 <<^ code=`&#x0004;` to=`?`>>

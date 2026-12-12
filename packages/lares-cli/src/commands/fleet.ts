@@ -77,7 +77,7 @@ function refuseFaceOnJoinee(args: ParsedArgs, act: string): void {
 async function requireJoineeVessel(act: string): Promise<void> {
   const standing = await vesselStanding();
   if (standing.reading === "none") {
-    throw new FleetJoinRefused("vessel-absent", `\`lares fleet join ${act}\` runs inside the joining vessel, and none stands here: stand it and unlock it (\`lares vessel stand\`, then \`lares vault unlock\`), then run again.`);
+    throw new FleetJoinRefused("vessel-absent", `\`lares fleet join ${act}\` runs inside the joining vessel, and none stands here: stand it and unlock it (\`lares vessel stand\`, then \`lares wear\`), then run again.`);
   }
   const refusal = standingRefusal(standing);
   if (refusal !== null) throw refusal;
@@ -91,7 +91,8 @@ async function requireJoineeVessel(act: string): Promise<void> {
 async function joinRequest(offer: unknown): Promise<unknown> {
   try { return (await storeVerb("fleet-join-request", { offer })).output["request"]; }
   catch (e) {
-    if (!(e instanceof StoreDoorRefusal) || !e.message.startsWith("face-route-absent")) throw e;
+    // The vessel names the want after its door (`[lares fleet join] face-route-absent: …`), so the word reads anywhere in the head.
+    if (!(e instanceof StoreDoorRefusal) || !/(?:^|\] )face-route-absent:/.test(e.message)) throw e;
   }
   const faceRouteRef = await handFaceRouteToVessel("of the joining face", "fleet-join-request", { offer });
   return (await storeVerb("fleet-join-request", { offer, faceRouteRef })).output["request"];

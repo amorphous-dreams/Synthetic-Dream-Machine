@@ -28,7 +28,7 @@ import numpy as np
 
 from . import dprime as _dp
 
-# A statistic maps a resampled item-block (rows = items) to one scalar.
+# A statistic maps a resampled item-block (entries = items) to one scalar.
 Statistic = Callable[[np.ndarray], float]
 
 
@@ -70,7 +70,7 @@ def bootstrap_ci(
     ci_level: float = 0.95,
     seed: int | None = None,
 ) -> BootstrapResult:
-    """Percentile bootstrap of `statistic` over the rows (items) of `data`.
+    """Percentile bootstrap of `statistic` over the entries (items) of `data`.
 
     `data` is resampled along axis 0 with replacement; `statistic` receives each
     resampled block and returns a scalar. The point estimate is the statistic on

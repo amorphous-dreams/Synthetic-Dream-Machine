@@ -45,7 +45,7 @@ function hostTaskAtFirstDerivation(): { readonly ranAt: () => number | null } {
 describe("the cold coherence fold yields to the island's loop", () => {
   test("RED: a host task queued at the first derivation runs before the fold derives its last stalk", async () => {
     const store = await buildFixtureIsland("w", seeds);
-    const adapter = new WikiStoreAdapter(store, compositeCorpusReader(store, { sliceMs: 0 }));
+    const adapter = new WikiStoreAdapter(store, compositeCorpusReader(store, { sliceTitles: 1 }));
     const probe = hostTaskAtFirstDerivation();
     await adapter.snapshot();
     expect(derivations()).toBe(seeds.length);
@@ -55,18 +55,18 @@ describe("the cold coherence fold yields to the island's loop", () => {
 
   test("CONTROL: the sliced fold reads the planes the cold projection reads; an unspent slice never yields", async () => {
     const store = await buildFixtureIsland("w", seeds);
-    const sliced = await new WikiStoreAdapter(store, compositeCorpusReader(store, { sliceMs: 0 })).snapshot();
+    const sliced = await new WikiStoreAdapter(store, compositeCorpusReader(store, { sliceTitles: 1 })).snapshot();
     const cold = projectWikiSensorium(await store.entries());
     expect(sliced.readings).toEqual(cold.readings);
     expect(sliced.restrictions.map((r) => [...r.value.entries()])).toEqual(cold.restrictions.map((r) => [...r.value.entries()]));
     const probe = hostTaskAtFirstDerivation();
-    await new WikiStoreAdapter(store, compositeCorpusReader(store, { sliceMs: Number.POSITIVE_INFINITY })).snapshot();
+    await new WikiStoreAdapter(store, compositeCorpusReader(store, { sliceTitles: Number.POSITIVE_INFINITY })).snapshot();
     expect(probe.ranAt(), "no slice spent, no yield inside the fold").toBeNull();
   });
 
   test("two snapshots on one adapter fold one after the other, never interleaved on the shared index", async () => {
     const store = await buildFixtureIsland("w", seeds);
-    const adapter = new WikiStoreAdapter(store, compositeCorpusReader(store, { sliceMs: 0 }));
+    const adapter = new WikiStoreAdapter(store, compositeCorpusReader(store, { sliceTitles: 1 }));
     const [a, b] = await Promise.all([adapter.snapshot(), adapter.snapshot()]);
     const cold = projectWikiSensorium(await store.entries());
     expect(a.readings).toEqual(cold.readings);
@@ -77,7 +77,7 @@ describe("the cold coherence fold yields to the island's loop", () => {
     // The returned fold carries the index's own frequency and form maps, so its projection must run before the next
     // paced fold mutates them: the flight starts the next fold only after the landed fold's reader has projected.
     const store = await buildFixtureIsland("w", seeds);
-    const reader = compositeCorpusReader(store, { sliceMs: 0 });
+    const reader = compositeCorpusReader(store, { sliceTitles: 1 });
     let read!: () => void;
     const firstRead = new Promise<void>((resolve) => { read = resolve; });
     const docs = reader.docs.bind(reader);

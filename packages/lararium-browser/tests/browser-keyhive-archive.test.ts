@@ -24,15 +24,15 @@ async function islandVeil(idbName: string, group: string): Promise<Uint8Array | 
 }
 
 describe("the browser vessel keeps no Archive; the face's island keeps its veil", () => {
-  test("a real founding rests the veil at the island, sealed under the atom, and the vessel's keystore holds no Archive row", async () => {
+  test("a real founding rests the veil at the island, sealed under the atom, and the vessel's keystore holds no Archive record", async () => {
     const { idbName, group } = await foundHalted();
     const db = await openVesselIdb(idbName);
     try {
-      const rows = await idbKeys(db, "keystore");
-      expect(rows).not.toContain("keyhive-archive");
-      expect(rows).not.toContain("sealed/keyhive-archive");
-      expect(rows.filter((k) => k.includes("veil-archive")), "THE VESSEL'S STORE HOLDS NO VEIL ARCHIVE").toEqual([]);
-      expect(rows.some((k) => /^face-sealed\/[0-9a-f]+\/face-atom$/.test(k)), "the atom rests under the face's own tree").toBe(true);
+      const records = await idbKeys(db, "keystore");
+      expect(records).not.toContain("keyhive-archive");
+      expect(records).not.toContain("sealed/keyhive-archive");
+      expect(records.filter((k) => k.includes("veil-archive")), "THE VESSEL'S STORE HOLDS NO VEIL ARCHIVE").toEqual([]);
+      expect(records.some((k) => /^face-sealed\/[0-9a-f]+\/face-atom$/.test(k)), "the atom rests under the face's own tree").toBe(true);
     } finally { db.close(); }
     const archive = await islandVeil(idbName, group);
     if (!archive) throw new Error("founding rested no veil at the island");
@@ -68,15 +68,15 @@ describe("the browser vessel keeps no Archive; the face's island keeps its veil"
     await expect(landBrowserCeremonyVeil(idbName, group, standing)).resolves.toBeUndefined();
   });
 
-  test("an earlier custody's keystore veil row stays where it rests, unread, across a boot; the island's veil answers", async () => {
+  test("an earlier custody's keystore veil record stays where it rests, unread, across a boot; the island's veil answers", async () => {
     const { idbName, group } = await foundHalted();
     const standing = (await islandVeil(idbName, group))!;
-    const row = `veil-archive-g${group}`;
-    await withCustodyRecords(idbName, (rows) => rows.write(row, new Uint8Array([1, 2, 3])));
+    const record = `veil-archive-g${group}`;
+    await withCustodyRecords(idbName, (records) => records.write(record, new Uint8Array([1, 2, 3])));
     // A BOOT of the worn face walks every vessel-side path a raise does.
     await expect(openBrowserVessel({ idbName, askWardRoute: fixtureWardDialog, onPhase: (phase: string) => { if (phase === "catalog-ready") throw new BootHalted(); } } as BrowserVesselOptions))
       .rejects.toBeInstanceOf(BootHalted);
-    expect(await withCustodyRecords(idbName, (rows) => rows.read(row)), "the row stays; removing it stays the operator's hand act").toEqual(new Uint8Array([1, 2, 3]));
+    expect(await withCustodyRecords(idbName, (records) => records.read(record)), "the record stays; removing it stays the operator's hand act").toEqual(new Uint8Array([1, 2, 3]));
     expect(await islandVeil(idbName, group)).toEqual(standing);
   });
 });

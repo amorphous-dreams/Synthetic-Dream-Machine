@@ -45,7 +45,7 @@ function stageFounded(tag, face) {
     assert.equal(r.status, 0, `${script}: ${r.stderr}`);
   }
   cpSync(join(repo, "genesis"), join(root, "genesis"), { recursive: true });
-  const acts = [face ? ["vessel", "found", "hearth=true", `name=${face}`, `root=${root}`, "skip-build=true"] : ["vessel", "found", `root=${root}`, "skip-build=true"]];
+  const acts = [face ? ["found", "hearth=true", `name=${face}`, `root=${root}`, "skip-build=true"] : ["found", `root=${root}`, "skip-build=true"]];
   for (const args of acts) {
     const r = spawnSync(process.execPath, [cli, ...args], { cwd: repo, encoding: "utf8", env: { ...process.env, LAR_ROOT: root } });
     assert.equal(r.status, 0, `lares ${args.join(" ")}: ${r.stderr}`);
@@ -170,11 +170,11 @@ test("a face cut on one vessel restores onto a fresh one through its custody doo
     assert.equal(everything.includes(a.body.root.signingKey), false, "no file under the restored root holds the root's seed in the clear");
     assert.equal(everything.includes(a.bundleKey), false, "no file under the restored root holds the bundle key");
 
-    // ── the restored vessel's rows answer to the carrier table: the restore's own rows among them ───────────────
+    // ── the restored vessel's records answer to the carrier table: the restore's own records among them ───────────────
     const custody = custodyReading(rootB);
-    assert.deepEqual(custodyBreaches(custody), [], "the restored vessel holds no row at fault and no private file outside the carrier table");
-    assert.ok(custody.rows.some((r) => r.row === "persona-root" && r.reading === "sealed"), "CONTROL: the reading names the restored root's own row");
-    assert.equal(custody.rows.some((r) => r.row === "restore-pending"), false, "the restore's commit row left once the face stood lit");
+    assert.deepEqual(custodyBreaches(custody), [], "the restored vessel holds no record at fault and no private file outside the carrier table");
+    assert.ok(custody.entries.some((r) => r.record === "persona-root" && r.reading === "sealed"), "CONTROL: the reading names the restored root's own record");
+    assert.equal(custody.entries.some((r) => r.record === "restore-pending"), false, "the restore's commit record left once the face stood lit");
 
     // ── R4: another face's bundle meets the vessel that holds this one ─────────────────────────────────────────
     const rootC = stageFounded("c", "the potter");

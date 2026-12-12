@@ -96,24 +96,25 @@ export LAR_SAME_ORIGIN=true
 # Each vessel runs in its OWN environment. A subshell per call keeps A's LAR_ROOT from leaking into B's —
 # a single exported root would silently make this a one-vessel test again, which is the exact failure the
 # harness exists to rule out.
-as_a() { ( export LAR_ROOT="$A_ROOT" LAR_PORT="$A_PORT"; node "$LARES" "$@" ); }
-as_b() { ( export LAR_ROOT="$B_ROOT" LAR_PORT="$B_PORT"; node "$LARES" "$@" ); }
+# Each call loads the harness route module (`tools/test-ward-route.mjs`): on a staged root it seats the published test route
+# as the founding's route, the new-face route and the ward gatherer, where no terminal stands to answer.
+WARD_ROUTE="$REPO_ROOT/tools/test-ward-route.mjs"
+as_a() { ( export LAR_ROOT="$A_ROOT" LAR_PORT="$A_PORT"; node --import "$WARD_ROUTE" "$LARES" "$@" ); }
+as_b() { ( export LAR_ROOT="$B_ROOT" LAR_PORT="$B_PORT"; node --import "$WARD_ROUTE" "$LARES" "$@" ); }
 run_a() { step "$1"; shift; if out=$(as_a "$@" 2>&1); then ok; else bad "$?"; printf '%s\n' "$out" | tail -5 | sed 's/^/      /'; fi; }
 run_b() { step "$1"; shift; if out=$(as_b "$@" 2>&1); then ok; else bad "$?"; printf '%s\n' "$out" | tail -5 | sed 's/^/      /'; fi; }
 # `as_a` PREFIXES the binary, so a pipeline cannot ride it — `as_a sh -c ...` hands `sh` to the CLI as a
 # subcommand. A grep-the-output check needs a shell that inherits the vessel's environment instead.
 sh_a() { ( export LAR_ROOT="$A_ROOT" LAR_PORT="$A_PORT"; sh -c "$1" ); }
 run_sh_a() { step "$1"; if out=$(sh_a "$2" 2>&1); then ok; else bad "$?"; printf '%s\n' "$out" | tail -5 | sed 's/^/      /'; fi; }
+# THE TEST DOOR WAITS ON THE DAEMON'S OWN NAME. The door answers rc 3 while no daemon answers at the root's rendezvous name
+# (`/tmp/lares-<uid>/<digest>.sock`, @lararium/mesh `rendezvousPath`); it asks again only when that directory changes (a
+# socket bound, a standing published), through tools/await-event.mjs. No count of tries decides: a vessel that never stands
+# its socket holds here until the outer job ends the witness.
 unlock_root() {
-  root=$1 label=$2 tries=0 rc=0
-  while [ "$tries" -lt 30 ]; do
-    node "$REPO_ROOT/tools/unlock-test-custody.mjs" "$root"
-    rc=$?
-    [ "$rc" -eq 0 ] && return 0
-    [ "$rc" -eq 3 ] || break
-    sleep 0.2
-    tries=$((tries + 1))
-  done
+  root=$1 label=$2 rc=0
+  node "$REPO_ROOT/tools/await-event.mjs" retry=3 watch="/tmp/lares-$(id -u)" under=/tmp -- node "$REPO_ROOT/tools/unlock-test-custody.mjs" "$root" || rc=$?
+  [ "$rc" -eq 0 ] && return 0
   bad "$label test-door unlock rc $rc"
   return 1
 }
@@ -132,7 +133,7 @@ step "the binary answers"
 if node "$LARES" help >/dev/null 2>&1; then ok; else bad "build first: pnpm build"; exit 1; fi
 
 # ── ① VESSEL A — found the Nexus, seat the quorum ────────────────────────────────────────────────
-# THE SEED EACH FOUNDING READS. `lares vessel found` resolves the hearth true-name (the engine CID) from the
+# THE SEED EACH FOUNDING READS. `lares found` resolves the hearth true-name (the engine CID) from the
 # tracked genesis tree, so an isolated root must carry it before a founding can stand. Its own error names
 # this step verbatim — the harness performs it rather than making a reader discover it.
 # SEED FROM DISK, NEVER FROM THE INDEX. `git ls-files` names what the index tracks, and a genesis rebake
@@ -144,12 +145,13 @@ seed_genesis() {
 }
 
 # THE FOUNDING'S ROUTE. A founding seals custody from birth and gathers its human route from a TTY alone; this
-# scripted witness has no TTY, so it STAGES each root (the scratch marker the test door demands) and names the test
-# route through the door before the founding runs. And a founding command's exit code never proves a founding:
+# scripted witness has no TTY, so it STAGES each root (the scratch marker the test door demands) and seeds NO custody:
+# a LAR_ROOT host house refuses to finish a founding over a sealed tree, so the founding binds the published test route
+# the harness module seats. And a founding command's exit code never proves a founding:
 # `assert_founded` stops the run, by name, when the root holds no vessel identity.
 stage_custody() {
-  step "stage $2's root and name its test route"
-  if node "$REPO_ROOT/tools/test-scratch-marker.mjs" "$1" && node "$REPO_ROOT/tools/seed-test-custody.mjs" "$1"; then ok
+  step "stage $2's root for its test route"
+  if node "$REPO_ROOT/tools/test-scratch-marker.mjs" "$1"; then ok
   else bad "test door"; exit 2; fi
 }
 assert_founded() {
@@ -163,12 +165,14 @@ say "① vessel A — the Nexus founds and seats its quorum"
 step "seed A's genesis (the hearth true-name lives there)"
 if seed_genesis "$A_ROOT"; then ok; else bad "cp genesis"; fi
 stage_custody "$A_ROOT" A
-# A HEARTH FOUNDS BY THE STABLE FOUNDING ACT: the place, persona zero, its one-seat seed charter and the face. On this
-# staged root the seed card's read-back stands in, and the answer carries its code for the roll below.
+# A HEARTH FOUNDS BY THE STABLE FOUNDING ACT: the place, persona zero, its one-seat seed charter and the face, with the
+# two kahu faces beside it (`faces=`): the founding lights every face it founds, and a host house no pūlama keeps founds no
+# face after it through the vessel (a dark face refuses `face-dark`). On this staged root the seed card's read-back stands
+# in, and the answer carries its code for the roll below.
 step "A founds its hearth (the Stable founding act)"
 SEEDCARD=""
 A_AID=""
-if FOUND=$(as_a vessel found hearth=true name=adc-0 skip-build=true json=true 2>&1) && printf '%s' "$FOUND" | grep -q '"ok":true'; then
+if FOUND=$(as_a found hearth=true name=adc-0 faces=adc-1,adc-2 skip-build=true json=true 2>&1) && printf '%s' "$FOUND" | grep -q '"ok":true'; then
   SEEDCARD=$(printf '%s' "$FOUND" | grep -oE '"code":"[0-9a-f-]+"' | head -1 | cut -d'"' -f4)
   A_AID=$(printf '%s' "$FOUND" | grep -oE '"nexusAid":"nexus-[0-9a-f]{64}"' | head -1 | cut -d'"' -f4)
   if [ -n "$SEEDCARD" ]; then ok; else bad "the founding printed no seed card on a staged root"; fi
@@ -209,15 +213,15 @@ BEFORE=$FAILED
 # "joiner" matched "zero-width joiner" inside vendored engine text and read A's root as leaking B's
 # key. A probe that can appear by accident measures the corpus, never the boundary.
 B_PROBE="bjoiner-$$-xqz"
-run_b "B founds its own hearth (own device key, own vault, own seed charter)"  vessel found hearth=true name="$B_PROBE" skip-build=true
-# Persona zero declares its Handle and reads its key back BEFORE B stands, with no vessel holding the store: the
-# label lands on B's sealed rows alone, as it did when the face founded in this same step.
+run_b "B founds its own hearth (own device key, own vault, own seed charter)"  found hearth=true name="$B_PROBE" skip-build=true
+run_b "B stands"                              vessel stand init=true skip-build=true
+unlock_root "$B_ROOT" B || exit 1
+# Persona zero declares its Handle and reads its key back once B stands open: a host house's client process opens no
+# vessel key, so the label lands on B's sealed records through B's own vessel.
 step "B names its own persona"
 if B_MINT=$(as_b persona new 0 name="$B_PROBE" handle='Independent Operator' json=true 2>&1); then
   ok; B_PERSONA_KEY=$(printf '%s' "$B_MINT" | grep -oE '"verifyingKey":"[0-9a-f]{64}"' | head -1 | cut -d'"' -f4)
 else bad "$?"; printf '%s\n' "$B_MINT" | tail -4 | sed 's/^/      /'; B_PERSONA_KEY=""; fi
-run_b "B stands"                              vessel stand init=true skip-build=true
-unlock_root "$B_ROOT" B || exit 1
 if [ "$FAILED" -ne "$BEFORE" ]; then
   say "ABANDONED — B's founding failed; the handshake has no second vessel to cross to."
   exit "$FAILED"
@@ -235,7 +239,7 @@ step "★ B's key is FOREIGN to A — no shared seed on disk ★"
 # persona, A's root holds the name nowhere, the key B's mint printed sits among none of the kahu
 # keys A minted, and the two vessels' own floor keys differ.
 # UNMEASURED HERE: whether a sealed copy of B's seed rests under A's root. Nothing in this run carries one there,
-# and no reading of A's sealed rows by this harness could tell B's seed from A's own.
+# and no reading of A's sealed records by this harness could tell B's seed from A's own.
 vessel_key_of() { cat "$1"/hearth/identity/.vessel-key.json 2>/dev/null | grep -oE '"verifyingKey": *"[0-9a-f]{64}"' | head -1 | grep -oE '[0-9a-f]{64}'; }
 A_LIST=$(as_a persona list json=true 2>/dev/null); B_LIST=$(as_b persona list json=true 2>/dev/null)
 A_VESSEL=$(vessel_key_of "$A_ROOT"); B_VESSEL=$(vessel_key_of "$B_ROOT")
@@ -318,9 +322,10 @@ const { readNexusDoc }            = await import(`${D}/nexus-doc.js`);
 const { nodeNexusIsland }         = await import(`${D}/nexus-standing.js`);
 const { heldNexusLeaves }         = await import(`${D}/nexus-leaf.js`);
 const { loadVesselVerifyingKey } = await import(`${D}/node-vessel-identity.js`);
+const { vesselHomeDirs }          = await import(`${D}/vessel-homes.js`);
 // The persona roster and each root rest sealed under the vessel key. This helper stands where a command stands with
 // no vessel answering it: it seats its own holder and opens it, under the staged root's published test route, at the
-// first sealed row a mode reads.
+// first sealed record a mode reads.
 const { FsCustodyIo, makeCustodyHolder, seatCustodyWhenNeeded, vesselCustodyHomes, signAsSeat } = await import(`${D}/index.js`);
 const { TEST_PASSPHRASE } = await import(`${process.env.REPO_ROOT}/tools/test-custody-route.mjs`);
 seatCustodyWhenNeeded(
@@ -338,7 +343,8 @@ async function reading() {
   const doc    = readNexusDoc(sealHome);
   const roster = M.foundingRoster(doc);
   const island = nodeNexusIsland({ ownVesselKey: await loadVesselVerifyingKey(), sealHome });
-  const repo   = new Repo({ storage: new NodeFSStorageAdapter(larDataDir()) });
+  // The Nexus board and antigen rest CLEAR, in the store's replica home (fate-storage); custody holds the sealed records.
+  const repo   = new Repo({ storage: new NodeFSStorageAdapter(vesselHomeDirs(larDataDir()).replica) });
   try {
     const board   = await M.materializeSharedLarDoc(repo, M.carriageDocUrl(island), "board:carriage-contracts");
     const antigen = await M.materializeSharedLarDoc(repo, M.kapaeAntigenDocUrl(island), "board:kapae-antigen");
@@ -451,17 +457,21 @@ switch (mode) {
 
     // The wire: both ends in this process. A queue per direction; the gate's end is a GateSocket.
     const queue = () => { const held = [], waiting = []; let ended = false;
-      return { push(f) { if (ended) return; if (f === null) ended = true; const w = waiting.shift(); if (w) w(f); else held.push(f);
+      return { get waiting() { return waiting.length > 0; },
+               push(f) { if (ended) return; if (f === null) ended = true; const w = waiting.shift(); if (w) w(f); else held.push(f);
                  if (f === null) for (const r of waiting.splice(0)) r(null); },
                take() { if (held.length) return Promise.resolve(held.shift()); if (ended) return Promise.resolve(null); return new Promise((r) => waiting.push(r)); } }; };
     const toGate = queue(), toDialer = queue();
+    let closeWire;
+    const closed = new Promise((resolve) => { closeWire = resolve; });
     let accept; const accepted = new Promise((r) => { accept = r; });
     const dialSocket = {
-      open(flight) { accept({ flight: { knock: flight.knock, message1: Uint8Array.from(flight.message1) },
+      closed,
+      open(flight) { accept({ closed, flight: { knock: flight.knock, message1: Uint8Array.from(flight.message1) },
         send: (f) => toDialer.push(Uint8Array.from(f)), recv: () => toGate.take(),
-        cut() { toDialer.push(null); toGate.push(null); } }); },
+        cut() { closeWire(); toDialer.push(null); toGate.push(null); } }); },
       send: (f) => toGate.push(Uint8Array.from(f)), recv: () => toDialer.take(),
-      close() { toGate.push(null); toDialer.push(null); } };
+      close() { closeWire(); toGate.push(null); toDialer.push(null); } };
     const hand = () => { const lapses = new Set(); return { draw(l) { lapses.add(l); return { cancel() { lapses.delete(l); } }; },
       fire() { for (const l of [...lapses]) { lapses.delete(l); l(); } } }; };
     const gateHand = hand(), dialHand = hand();
@@ -477,7 +487,20 @@ switch (mode) {
       certificate: cert.certificate, signer: opened.signer,
       arm: variant === "edge" ? { ...arm, edge: { deviceVerifyingKey: hex32() } } : arm,
       history: fold.memory, deadlines: dialHand });
-    const outcome = await (await accepted.then((sock) => gate.accept(sock)).then(async (g) => { gateHand.fire(); dialHand.fire(); await dialing; return g; }));
+    const accepting = accepted.then((sock) => gate.accept(sock));
+    let answered = false;
+    void accepting.then(() => { answered = true; });
+    // A silence waits for its hand-fired deadline. Let the exchange exhaust its frames before firing it;
+    // the honest run answers by itself. A turn of the event loop lets an in-flight frame land first.
+    while (!answered) {
+      if (toGate.waiting && toDialer.waiting) {
+        await new Promise(setImmediate);
+        if (toGate.waiting && toDialer.waiting) { gateHand.fire(); dialHand.fire(); break; }
+      } else await new Promise(setImmediate);
+    }
+    const outcome = await accepting;
+    if (outcome.outcome !== "attached") dialSocket.close();
+    await dialing;
     console.log(outcome.outcome === "attached" ? `attached=${outcome.class}`
       : outcome.outcome === "silence" ? `silence=${outcome.reason}` : `answered=${outcome.state}`);
     leaf.seed.fill(0);
@@ -517,6 +540,11 @@ switch (mode) {
 JSEOF
 s6_a() { ( export LAR_ROOT="$A_ROOT" LAR_PORT="$A_PORT" REPO_ROOT="$REPO_ROOT"; node "$S6" "$@" ); }
 s6_b() { ( export LAR_ROOT="$B_ROOT" LAR_PORT="$B_PORT" REPO_ROOT="$REPO_ROOT"; node "$S6" "$@" ); }
+gate_b() {
+  local reading
+  if reading=$(s6_b gate "$@" 2>&1); then printf '%s\n' "$reading" | tail -1
+  else printf '%s\n' "$reading" >&2; printf 'child-crashed\n'; fi
+}
 PRESENTED="$XFER/presented-admit.json"
 
 # ── ⑤ S6 — B's admit as a PRESENTATION ───────────────────────────────────────────────────────────────
@@ -544,9 +572,9 @@ step "★ (2) a presentation by ANOTHER key refuses — B's own leaf is held ★
 # refusing stranger would measure a gate that refuses everything. The stranger carries the SAME admit under a key the Nexus
 # never admitted; the gate names the refusal `arm-other-key`. Its own dial side refuses `admit-other-face` before a byte
 # leaves, when the stranger leaves the held-root reading as the reader gave it.
-GATE_HONEST=$(s6_b gate "$PRESENTED" "$SNAP" honest 2>&1 | tail -1)
-GATE_STRANGER=$(s6_b gate "$PRESENTED" "$SNAP" stranger 2>&1 | tail -1)
-GATE_STRANGER_HONEST=$(s6_b gate "$PRESENTED" "$SNAP" stranger-honest 2>&1 | tail -1)
+GATE_HONEST=$(gate_b "$PRESENTED" "$SNAP" honest)
+GATE_STRANGER=$(gate_b "$PRESENTED" "$SNAP" stranger)
+GATE_STRANGER_HONEST=$(gate_b "$PRESENTED" "$SNAP" stranger-honest)
 if [ "$GATE_HONEST" = "attached=contracted" ] && [ "$GATE_STRANGER" = "silence=arm-other-key" ] \
    && [ "$GATE_STRANGER_HONEST" = "refused=admit-other-face" ]; then ok
 else bad "honest=$GATE_HONEST stranger=$GATE_STRANGER stranger-honest=$GATE_STRANGER_HONEST"; fi
@@ -555,7 +583,7 @@ step "★ (5) the admit beside a root edge draws the gate's silence ★"
 # One socket, one face, ONE ARM: a presentation reads under exact keys, so an admit arm with a root edge written beside it
 # reads as no presentation (`presentation-none`), and the presentation has no slot for an edge at all. CONTROL: the same
 # admit arm alone (above) attaches.
-GATE_EDGE=$(s6_b gate "$PRESENTED" "$SNAP" edge 2>&1 | tail -1)
+GATE_EDGE=$(gate_b "$PRESENTED" "$SNAP" edge)
 if [ "$GATE_HONEST" = "attached=contracted" ] && [ "$GATE_EDGE" = "silence=presentation-none" ]; then ok
 else bad "alone=$GATE_HONEST beside-edge=$GATE_EDGE"; fi
 

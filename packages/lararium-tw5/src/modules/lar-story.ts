@@ -7,7 +7,7 @@ module-type: startup
 import { openDefaultStory } from "../default-story.js";
 /**
  * lar-story — the mirror's root story doors. The story itself opens at the port's first whole snapshot, never inside engine boot
- * (`default-story.ts`; tw5-vm-gaps-scout row 17): TW5's own `story` startup stays disabled on the page, and this module reads no
+ * (`default-story.ts`; tw5-vm-gaps-scout entry 17): TW5's own `story` startup stays disabled on the page, and this module reads no
  * location hash, because the surface owns the URL through its `route` door (d3-glass-lane #/the-realm).
  */
 export const name = "lar-story";

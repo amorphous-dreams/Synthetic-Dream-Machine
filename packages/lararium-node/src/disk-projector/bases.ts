@@ -95,7 +95,7 @@ export function observe(core: ProjectorCore, bagId: string, uri: string, path: s
   if (!otherDocument(core, bagId, core.syncedTree.baseAt(key, path))) core.syncedTree.observe(key, path, diskHash);
 }
 
-/** The base at `path` leaves, unless it names another document: that row stays with the file it vouches for. */
+/** The base at `path` leaves, unless it names another document: that entry stays with the file it vouches for. */
 export function forgetAt(core: ProjectorCore, bagId: string, uri: string, path: string): void {
   const key = syncedTreeKey(bagId, uri);
   if (!otherDocument(core, bagId, core.syncedTree.baseAt(key, path))) core.syncedTree.deleteAt(key, path);

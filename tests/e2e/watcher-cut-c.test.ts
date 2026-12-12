@@ -78,7 +78,7 @@ const CARRIER_TEMPLATE = [
 
 /** Disk path a `cutc-<slug>` carrier projects to under the staged bags mirror. */
 function carrierPath(slug: string): string {
-  return join(lar.root, "projections/bags/lares/ha.ka.ba/lares/api/pono", `${slug}.mem`);
+  return join(lar.root, "bags/lares/ha.ka.ba/lares/api/pono", `${slug}.mem`);
 }
 function carrierUri(slug: string): string {
   return `lar:///ha.ka.ba/lares/api/pono/${slug}`;
@@ -119,7 +119,6 @@ function spawnWatch(): WatchProc {
     [
       CLI_BIN, "ingest", "watch=true",
       `source=${SRC}`, `to=${LARES_URI}`, "apply=true",
-      "debounce=150",
     ],
     { cwd: REPO_ROOT, env: { ...process.env, LAR_ROOT: lar.root, LAR_PORT: String(lar.port) } },
   );
@@ -152,7 +151,7 @@ const SLUGS = ["cutc-edit", "cutc-trans", "cutc-ren", "cutc-del", "cutc-brake-1"
 beforeAll(async () => {
   lar = await targetInstance();
   if (!stagedTarget || seatLaunched) return;   // the setup ingest is a hand act: a seat-launched run skips the whole file, named below
-  SRC = join(lar.root, "projections/bags/lares");
+  SRC = join(lar.root, "bags/lares");
 
   // Write all test carriers, then land them in ONE ingest wave.
   for (const slug of SLUGS) writeCarrier(slug);
@@ -180,10 +179,10 @@ describe.skipIf(!stagedTarget || seatLaunched)("watcher Cut C — the disk peer 
   test("live + coalesce — backend self-test fires; rapid edits drain to ONE wave", async () => {
     const w = spawnWatch();
     try {
-      await w.waitFor(/backend live/);          // cookie echoed on ext4 — fails closed if dead
+      await w.waitFor(/the backend echoed our cookie/);   // the cookie echoes on ext4; a dead backend never prints it
       await w.waitFor(/watching/);
 
-      // Five rapid edits inside the debounce window → one coalesced wave.
+      // Five rapid edits in one burst → one folded wave (no timer paces a wave; a burst folds into one).
       //
       // THE CARRIER SPEAKS MEMETIC-WIKITEXT, where bold reads `''…''` and never `**…**`. Hunting the
       // markdown form matched nothing, so all five "edits" wrote byte-identical content: the watcher

@@ -7,7 +7,7 @@
 cacheable = true
 caption   = "Floating Disc"
 role      = "Power module: Floating Disc — a stuckforce disc that hauls cargo and tilts into a barrier"
-tags      = ["components/domain/stuckforce", "components/function/cargo", "components/function/barrier", "components/hook/sustained", "mount-points/trait"]
+tags      = ["lar:///ha.ka.ba/sdm/components/domain/stuckforce", "lar:///ha.ka.ba/sdm/components/function/cargo", "lar:///ha.ka.ba/sdm/components/function/barrier", "lar:///ha.ka.ba/sdm/components/hook/sustained", "lar:///ha.ka.ba/sdm/mount-points/trait"]
 title     = "lar:///ha.ka.ba/sdm/modules/powers/floating-disc"
 type      = "text/memetic-wikitext+tiddlywiki"
 uri-path  = "ha.ka.ba/sdm/modules/powers/floating-disc"
@@ -85,6 +85,6 @@ On a botched or interfered read, choose one: the disc drops its load; locks into
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;vADo8IwSe0M2QbCIGErW_bLR53audPkirMPvTfU9-bM`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;NP12tl6Bc-zv-cwf7Qg3kEraz8dLHq7v8h9ly-Nbbg4`>>
 
 <<^ code=`&#x0004;` to=`?`>>

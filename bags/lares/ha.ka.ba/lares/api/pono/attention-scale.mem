@@ -7,7 +7,7 @@
 cacheable = true
 namespace = "&#x2299;"
 role      = "unified attention scale — five bands partitioning the 0–20 Level attention-range continuum across three projections (time, text, space); canonical register names Pulse/Beat/Measure/Arc/Theme; turn-HUD gauge name Aperture; FTLS exploration clock and World-Time clock profiles; FfzClock level alignment"
-tags      = ["api/pono/meme"]
+tags      = ["lar:///ha.ka.ba/lares/api/pono/meme"]
 title     = "lar:///ha.ka.ba/lares/api/pono/attention-scale"
 type      = "text/memetic-wikitext+tiddlywiki"
 uri-path  = "ha.ka.ba/lares/api/pono/attention-scale"
@@ -332,6 +332,6 @@ Envelope: <<~ँ₃ ...>>   Arc-scale
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;hAMYNhvTr6jw_0e61_vXxz9lctHj7G2tkHgz23hylUY`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;StFg6DATMd2nfQh4NV39MKF0iXUzok1chX7UokxfqpE`>>
 
 <<^ code=`&#x0004;` to=`?`>>

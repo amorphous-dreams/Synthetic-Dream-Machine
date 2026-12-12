@@ -20,9 +20,9 @@
  */
 
 import { createConnection, createServer, type Server, type Socket } from "node:net";
-import { chmodSync, closeSync, existsSync, linkSync, lstatSync, mkdirSync, openSync, unlinkSync, type Stats } from "node:fs";
+import { chmodSync, closeSync, existsSync, linkSync, lstatSync, mkdirSync, openSync, unlinkSync, watch, type Stats } from "node:fs";
 import { randomUUID } from "node:crypto";
-import { dirname, join } from "node:path";
+import { basename, dirname, join } from "node:path";
 
 /** A claim on `path` that another holder answers for. The claim opened nothing and wrote nothing. */
 export class NameHeld extends Error {}
@@ -93,15 +93,11 @@ export interface ClaimNameOptions {
   readonly onConnection?: (sock: Socket) => void;
   /** Build the refusal thrown when another holder answers. Default names `path` alone. */
   readonly refuse?: () => NameHeld;
-  /** Wait out the current holder rather than refusing: retries once the name goes quiet (the
-   *  holder released, or a corpse got reaped), forever. Default false (refuse at once). */
+  /** Wait out the current holder rather than refusing: the claim tries again when the holder's held connection closes
+   *  (its release or its death) or the name itself moves in its directory (an unlink, a fresh link), forever. A holder
+   *  that hangs up on every caller and then dies without unlinking gives this platform nothing to observe: that wait
+   *  stays held until the caller's `signal` ends it. No clock retries. Default false (refuse at once). */
   readonly await?: boolean;
-  /** Milliseconds one look waits while a holder still answers, under `await`. Default 50. Pacing only: no look
-   *  decides anything by elapsed time. */
-  readonly pollMs?: number;
-  /** The wait one look takes against a live holder, under `await`. Default: a timer of `pollMs`. A port, so a
-   *  test counts looks and reads no clock. */
-  readonly pace?: (pollMs: number) => Promise<void>;
   /** Hears each reading this claim takes of another claimant's grave ({@link ReapWord}). A hearer that throws
    *  changes nothing of the claim. */
   readonly onReap?: (word: ReapWord) => void;
@@ -197,32 +193,47 @@ async function reapCorpse(path: string, seen: Stats, refuse: () => NameHeld, onR
 }
 
 /**
+ * Resolve once the name at `path` moves in its directory (an unlink, a link, a rename over it). The watch stands before
+ * the caller reads the name again, so a move between the read and the wait still wakes it. A directory the platform will
+ * not watch leaves this pending: the caller's other events, or its signal, end the wait.
+ */
+export function nameMoved(path: string, stop: AbortSignal): Promise<void> {
+  return new Promise((resolve) => {
+    const name = basename(path);
+    try {
+      const watcher = watch(dirname(path), (_event, changed) => { if (changed === null || String(changed) === name) { watcher.close(); resolve(); } });
+      watcher.on("error", () => { watcher.close(); });
+      stop.addEventListener("abort", () => { watcher.close(); resolve(); }, { once: true });
+    } catch { /* no observation here: the wait stays held */ }
+  });
+}
+
+/**
  * Claim `path`: bind it exclusively, or refuse by name when a holder already answers there (or,
  * with `opts.await`, wait out that holder and retry). A socket file nobody answers at reads as a
  * corpse, and exactly one racing claimant replaces it.
  */
 export async function claimName(path: string, opts: ClaimNameOptions = {}): Promise<ClaimedName> {
   const refuse = opts.refuse ?? (() => new NameHeld(`${path} already has a holder answering — nothing claimed`));
-  const pollMs = opts.pollMs ?? 50;
-  // PACING: holder release or abort ends the wait; this spaces the claim looks.
-  const pace = opts.pace ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)));
   for (;;) {
     try { return await bindName(path, opts, refuse); }
     catch (err) {
       if (!(err instanceof NameHeld) || !opts.await) throw err;
       if (opts.signal?.aborted) throw refuse();
-      // The holder let go between the bind and this look: claim again.
-      if (!(await answers(path))) continue;
-      // ONE WAIT PER LOOK. A holder hangs up on every caller at once, so a closed connection alone says nothing:
-      // a look that returned on the hang-up would bind, link and connect again at the kernel's own speed for as
-      // long as the holder worked. The look ends early only when the name stopped answering.
-      const paced = pace(pollMs);
-      const aborted = new Promise<void>((r) => { if (opts.signal?.aborted) r(); else opts.signal?.addEventListener("abort", () => r(), { once: true }); });
       const look = new AbortController();
-      await Promise.race([letGo(path, look.signal), paced, aborted]);
-      look.abort();
-      if (opts.signal?.aborted) throw refuse();
-      if (await answers(path)) await Promise.race([paced, aborted]);
+      try {
+        // SUBSCRIBE, THEN READ: the watch on the name stands before this look asks whether the holder still answers.
+        const moved = nameMoved(path, look.signal);
+        const aborted = new Promise<void>((r) => { if (opts.signal?.aborted) r(); else opts.signal?.addEventListener("abort", () => r(), { once: true }); });
+        // The holder let go between the bind and this look: claim again.
+        if (!(await answers(path))) continue;
+        await Promise.race([letGo(path, look.signal), moved, aborted]);
+        if (opts.signal?.aborted) throw refuse();
+        // A HANG-UP ALONE SAYS NOTHING. A holder that ends every caller closed this connection and still answers: the
+        // look waits on the name's own move, and never dials again while the holder works.
+        if (await answers(path)) await Promise.race([moved, aborted]);
+        if (opts.signal?.aborted) throw refuse();
+      } finally { look.abort(); }
     }
   }
 }

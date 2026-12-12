@@ -13,26 +13,26 @@
  * Every record this vessel minted at the floor and has not yet moved: daemon-bag binding records reading `vessel-only` (personal
  * and draft kinds alike) the catalog's floor draft records keyed by this vessel's DID, and the floor registry's
  * slots (`floor/slot/<slug>/working`, `…/draft` and `…/personal` in the place's daemon document, the veil floor's own wiki content;
- * the draft and personal rows carry into the face's own binding of that kind, the working rows into its realm working layer). Another vessel's records never match (`minted-by`),
+ * the draft and personal entries carry into the face's own binding of that kind, the working entries into its realm working layer). Another vessel's records never match (`minted-by`),
  * and a record that already reads `face` never matches.
  *
  * ── THE WORKING FLOOR GOES TO THE FACE'S REALM WORKING LAYER ────────────────────────────────────────
  * The veil floor stands a wiki's working layer in a document of its own (the-veil-ladder#/the-base-model: "its own local
- * content, no group"). The Lift carries that document's rows into the face's realm working layer for the wiki
+ * content, no group"). The Lift carries that document's entries into the face's realm working layer for the wiki
  * (cabal-realm#/the-working-layer: the address derives from the face and the slug, so every device of the face reaches it),
  * ADDITIVELY: a title the working layer lacks moves; a title it already holds alike moves nothing; a title it holds otherwise
- * STAYS at the floor and the result names it (`kept`), so no lift overwrites a face's row. A floor document that carried
- * every row burns and its floor row leaves; one that keeps rows stays, holding those rows alone. This leg reads no retired
+ * STAYS at the floor and the result names it (`kept`), so no lift overwrites a face's entry. A floor document that carried
+ * every entry burns and its floor entry leaves; one that keeps entries stays, holding those entries alone. This leg reads no retired
  * format: the floor and the working layer both stand in the living design, and every vessel that ever joins a face runs it.
  *
  * ── A WIKI'S CANON STAYS WHERE IT STANDS ────────────────────────────────────────────────────────
  * The one exception to the move, by ruling (the-veil-ladder#/the-base-model, in-house Ruling 2): a wiki the veil minted keeps
  * its canon document and its URL, so the recipe fingerprint its draft and personal bindings hang on stays. That document
  * never left this vessel (it rested under the vessel's key and reached no peer), so no copy stands elsewhere. The Lift
- * registers the canon bag's cap under the face, clears the catalog row's `vessel-only` mark (the row then classes to the
- * face's half and `liftFaceCatalogRows` carries it with the same URL), removes the floor row that filed the document as
+ * registers the canon bag's cap under the face, clears the catalog entry's `vessel-only` mark (the entry then classes to the
+ * face's half and `liftFaceCatalogEntries` carries it with the same URL), removes the floor entry that filed the document as
  * the vessel's, and only then tells the vessel, which re-files the seal from the floor's key to the face's. A crash before the
- * floor row leaves replays the whole leg; one after it leaves a document the face's map already names, whose floor values
+ * floor entry leaves replays the whole leg; one after it leaves a document the face's map already names, whose floor values
  * open under the floor's key until the re-file runs.
  *
  * ── IDEMPOTENT IN D ─────────────────────────────────────────────────────────────────────────────
@@ -67,7 +67,7 @@ export interface LiftArgs {
   readonly daemonStore: CompositeStore;
   readonly catalog: CatalogAccessor | null;
   readonly faceDoor: FaceBagDoor;
-  /** The face the lift moves the floor under: its binding rows ride under this group (`slotBindingKey`). */
+  /** The face the lift moves the floor under: its binding entries ride under this group (`slotBindingKey`). */
   readonly personaGroupId: string;
   readonly mintedByHex: string;
   readonly vesselDid: string;
@@ -224,13 +224,13 @@ export async function liftVesselOnlyIntoFace(args: LiftArgs): Promise<LiftResult
     await burn(args, pending);
     await dropFloorRecord(args, String(fields["lifted-from"] ?? ""));
     await dropFloorBinding(args, fields["lifted-from-title"]);
-    const { ["lifted-from-url"]: _gone, ["lifted-from-title"]: _row, ...rest } = carried(fields);
+    const { ["lifted-from-url"]: _gone, ["lifted-from-title"]: _entry, ...rest } = carried(fields);
     await putBinding(args, title, rest, `finish-${title.slice(-8)}`);
     finished.push(title);
   }
 
-  // 2 — daemon-bag bindings minted at the floor by this vessel: the FLOOR's rows alone (no group in the title). Each moves
-  // under this face's own row, and the floor's row leaves; another face's row never moves.
+  // 2 — daemon-bag bindings minted at the floor by this vessel: the FLOOR's entries alone (no group in the title). Each moves
+  // under this face's own entry, and the floor's entry leaves; another face's entry never moves.
   for (const { title, bagId, record } of entries) {
     const slot = PREFIXES.find((p) => title.startsWith(`${p.prefix}/`));
     if (bagId !== DAEMON_BAG_ID || !slot) continue;
@@ -238,9 +238,9 @@ export async function liftVesselOnlyIntoFace(args: LiftArgs): Promise<LiftResult
     const oldUrl = tiddlerText(record);
     if (!fields || !oldUrl || fields["face-reach"] !== "vessel-only" || !mintedHere(args, fields["minted-by"])) continue;
     const fingerprint = title.slice(slot.prefix.length + 1);
-    if (fingerprint.includes("/")) continue;   // a face's row: its own face lifts nothing from it
+    if (fingerprint.includes("/")) continue;   // a face's entry: its own face lifts nothing from it
     const faceTitle = slotBindingKey(slot.prefix, fingerprint, args.personaGroupId);
-    // The face already holds its own row for this slot: the floor's stays where it stands, named, and nothing overwrites.
+    // The face already holds its own entry for this slot: the floor's stays where it stands, named, and nothing overwrites.
     if (tiddlerText(await args.daemonStore.get(faceTitle))) continue;
     let next: { url: string; keyhiveDocId: string };
     try { next = await rehome(args, oldUrl); } catch (error) { if (error instanceof FloorDocumentUnavailable) { held(error, title); continue; } throw error; }
@@ -251,7 +251,7 @@ export async function liftVesselOnlyIntoFace(args: LiftArgs): Promise<LiftResult
     await burn(args, oldUrl);
     await dropFloorBinding(args, title);
     // The burn landed: the pending marks leave with it, so a replay finds nothing to finish.
-    const { ["lifted-from-url"]: _burned, ["lifted-from-title"]: _row, ...settled } = carried(fieldsOf(await args.daemonStore.get(faceTitle)) ?? {});
+    const { ["lifted-from-url"]: _burned, ["lifted-from-title"]: _entry, ...settled } = carried(fieldsOf(await args.daemonStore.get(faceTitle)) ?? {});
     await putBinding(args, faceTitle, {
       ...settled, text: next.url, "face-reach": "face", "keyhive-doc-id": next.keyhiveDocId,
       "lifted-from": digestOf(title),
@@ -306,11 +306,11 @@ export async function liftVesselOnlyIntoFace(args: LiftArgs): Promise<LiftResult
     }
   }
 
-  // 4 — the veil floor's own documents the floor registry names: each wiki's working rows go to the face's realm
+  // 4 — the veil floor's own documents the floor registry names: each wiki's working entries go to the face's realm
   // working layer, and the daemon wiki's floor memory goes to the face's own daemon device slot (face-private, never a working layer).
   const kept: { slug: string; titles: string[] }[] = [];
   const working = args.working;
-  /** Carry one floor document's rows into `intoUrl` additively; burn it and drop its floor row where every row rests there. */
+  /** Carry one floor document's entries into `intoUrl` additively; burn it and drop its floor entry where every entry rests there. */
   const carryFloor = async (registry: FloorRegistry, title: string, floorUrl: string, intoUrl: string, slug: string): Promise<void> => {
     const floor = await libraryRead(args, floorUrl, "arrival", async () => { const h = await args.repo.find(floorUrl); await h.whenReady?.(); return h; });
     const source = plainEntries(floor.doc()?.tiddlers);
@@ -319,27 +319,27 @@ export async function liftVesselOnlyIntoFace(args: LiftArgs): Promise<LiftResult
     const stays: string[] = [];
     const lifts: string[] = [];
     const standing = bench.doc()?.tiddlers;
-    for (const [rowTitle, row] of source) {
-      const there = ownEntry(standing, rowTitle);
-      if (there === undefined) lifts.push(rowTitle);
-      else if (!same((there as { tiddler?: unknown }).tiddler ?? {}, (row as { tiddler?: unknown }).tiddler ?? {})) stays.push(rowTitle);
+    for (const [entryTitle, entry] of source) {
+      const there = ownEntry(standing, entryTitle);
+      if (there === undefined) lifts.push(entryTitle);
+      else if (!same((there as { tiddler?: unknown }).tiddler ?? {}, (entry as { tiddler?: unknown }).tiddler ?? {})) stays.push(entryTitle);
     }
     if (lifts.length > 0) {
       const carry = new Set(lifts);
-      bench.change((doc) => { for (const [rowTitle, row] of source) if (carry.has(rowTitle) && ownEntry(doc.tiddlers, rowTitle) === undefined) doc.tiddlers[rowTitle] = storedRecord(row); });
+      bench.change((doc) => { for (const [entryTitle, entry] of source) if (carry.has(entryTitle) && ownEntry(doc.tiddlers, entryTitle) === undefined) doc.tiddlers[entryTitle] = storedRecord(entry); });
     }
     await libraryRead(args, intoUrl, "rest", () => args.repo.flush([bench.documentId]));
     if (stays.length === 0) {
-      // Every row rests above: the floor document burns, then its floor row leaves.
+      // Every entry rests above: the floor document burns, then its floor entry leaves.
       await burn(args, floorUrl);
       await registry.remove(title, `anon-lift-work-${slug.slice(0, 12)}`);
     } else {
-      // The rows held otherwise above stay, alone, so a replay reads the same floor and moves nothing.
+      // The entries held otherwise above stay, alone, so a replay reads the same floor and moves nothing.
       const stay = new Set(stays);
-      floor.change((doc) => { for (const rowTitle of Object.keys(doc.tiddlers)) if (!stay.has(rowTitle)) delete doc.tiddlers[rowTitle]; });
+      floor.change((doc) => { for (const entryTitle of Object.keys(doc.tiddlers)) if (!stay.has(entryTitle)) delete doc.tiddlers[entryTitle]; });
       await libraryRead(args, floorUrl, "rest", () => args.repo.flush([floor.documentId]));
       kept.push({ slug, titles: stays.sort() });
-      console.warn(`[anon-lift] ${slug}: ${stays.length} floor row(s) stay at the floor; the face holds each title otherwise (${stays.slice(0, 5).join(", ")}${stays.length > 5 ? ", …" : ""})`);
+      console.warn(`[anon-lift] ${slug}: ${stays.length} floor entries stay at the floor; the face holds each title otherwise (${stays.slice(0, 5).join(", ")}${stays.length > 5 ? ", …" : ""})`);
     }
     if (lifts.length > 0 || stays.length === 0) moved.push(title);
   };
@@ -357,8 +357,8 @@ export async function liftVesselOnlyIntoFace(args: LiftArgs): Promise<LiftResult
       catch (error) { if (error instanceof FloorDocumentUnavailable) { held(error, title); continue; } throw error; }
     }
   }
-  // THE FLOOR'S DRAFT AND PERSONAL LAYER: each row this vessel minted carries into the face's own binding document of that
-  // kind, additively, as the working rows carry into the working layer. A row another face's pinned label minted stays.
+  // THE FLOOR'S DRAFT AND PERSONAL LAYER: each entry this vessel minted carries into the face's own binding document of that
+  // kind, additively, as the working entries carry into the working layer. An entry another face's pinned label minted stays.
   const faceLayers = args.faceLayers;
   if (faceLayers) {
     for (const { title, record } of await floorEntries(faceLayers.floor)) {
@@ -385,7 +385,7 @@ export async function liftVesselOnlyIntoFace(args: LiftArgs): Promise<LiftResult
       catch (error) { if (error instanceof FloorDocumentUnavailable) { held(error, title); continue; } throw error; }
     }
   }
-  // 5 — THE CANON OF EACH WIKI THE VEIL MINTED stays where it stands: the cap, the row's mark, the floor row, then the word.
+  // 5 — THE CANON OF EACH WIKI THE VEIL MINTED stays where it stands: the cap, the entry's mark, the floor entry, then the word.
   const canon = args.canon;
   if (canon) {
     for (const { title, record } of await floorEntries(canon.floor)) {
@@ -396,12 +396,12 @@ export async function liftVesselOnlyIntoFace(args: LiftArgs): Promise<LiftResult
       const key = wikiBagUri(named.slug);
       const { docId } = await args.faceDoor.mint(key, "admin");
       const handle = await args.catalog?.handle();
-      const row = handle ? ownEntry(handle.doc()?.tiddlers, key) : undefined;
-      const rowFields = fieldsOf(row as { tiddler?: unknown } | undefined);
-      // Only the row this canon stands under lifts: a row naming another document stays as it reads.
-      if (handle && rowFields && rowFields["text"] === url && rowFields["face-reach"] === "vessel-only") {
+      const entry = handle ? ownEntry(handle.doc()?.tiddlers, key) : undefined;
+      const entryFields = fieldsOf(entry as { tiddler?: unknown } | undefined);
+      // Only the entry this canon stands under lifts: an entry naming another document stays as it reads.
+      if (handle && entryFields && entryFields["text"] === url && entryFields["face-reach"] === "vessel-only") {
         handle.change((doc) => {
-          const { ["minted-by"]: _by, ...rest } = rowFields;
+          const { ["minted-by"]: _by, ...rest } = entryFields;
           doc.tiddlers[key] = storedRecord(mutableLarRecord(key, { ...carried(rest), "face-reach": "face", "keyhive-doc-id": docId, "lifted-from": digestOf(title) }, "anon-lift"));
         });
       }
@@ -414,7 +414,7 @@ export async function liftVesselOnlyIntoFace(args: LiftArgs): Promise<LiftResult
 }
 
 /** Remove the catalog floor record whose key digests to `digest`, if one still stands. */
-/** The floor's own binding row leaves once its document moved under a face (a row already gone answers nothing). */
+/** The floor's own binding entry leaves once its document moved under a face (an entry already gone answers nothing). */
 async function dropFloorBinding(args: LiftArgs, title: string | undefined): Promise<void> {
   if (!title || !(await args.daemonStore.get(title))) return;
   await args.daemonStore.removeInBag(DAEMON_BAG_ID, title, originFor(`drop-${title.slice(-8)}`));

@@ -1,6 +1,6 @@
-// ci-ignored-paths.test.mjs — one list of meme, docs and wiki paths: held-out's push trigger skips them, CI's scope job reads
-// whether a push changes them alone (the canon doorstep), and the land guard reads them. GitHub Actions cannot read a file
-// into `paths-ignore`, so held-out's globs are pinned equal to the file here; CI's push trigger carries none, since a
+// ci-ignored-paths.test.mjs — one list of meme, docs and wiki paths: CI's scope job reads whether a push changes them alone
+// (the canon doorstep), and the land guard reads them. Held-out runs by hand alone (collapse K6), so no trigger copies the
+// globs; CI's push trigger carries none, since a
 // trigger filter cannot vary by branch and stops the run before any job (and so any required check) is read.
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -31,8 +31,8 @@ test("RED: the shared list names meme, docs and wiki paths, and the file is the 
   assert.deepEqual([...IGNORED_PATHS].sort(), ["**/*.md", "CHANGELOG.md", "bags/**/*.mem", "wikis/**"]);
 });
 
-test("RED: held-out.yml's push trigger carries exactly the file's globs; ci.yml's push trigger carries none, and pull_request stays un-ignored", () => {
-  assert.deepEqual(pathsIgnore(workflow("held-out.yml"), "push"), IGNORED_PATHS, "held-out.yml push paths-ignore drifted from tools/ci-ignored-paths.json");
+test("RED: held-out.yml carries no push trigger to ignore paths on (by hand alone); ci.yml's push trigger carries none, and pull_request stays un-ignored", () => {
+  assert.doesNotMatch(workflow("held-out.yml"), /^ {2}push:/m, "held-out.yml fires on a push again");
   // A canon-only push raised no CI run at all, so a canon pull request never saw its four required checks and could not
   // enter the merge queue (measured on PR #242). The scope job reads the diff instead, and the push runs the doorstep.
   const ci = workflow("ci.yml");

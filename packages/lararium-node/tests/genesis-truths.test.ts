@@ -10,7 +10,7 @@ import { join } from "node:path";
 import { afterEach, describe, expect, test } from "vitest";
 import { repoRoot } from "@lararium/mesh/node";
 import { LARES_MEMETIC_WIKITEXT_PLUGIN_URI } from "@lararium/mesh/lar-uris";
-import { floorMountBlobRows, signFloorOffering } from "@lararium/mesh/floor-offering";
+import { floorMountBlobEntries, signFloorOffering } from "@lararium/mesh/floor-offering";
 import { foundingRecordDigests } from "@lararium/mesh/genesis-compare";
 import { type GenesisSeed } from "@lararium/mesh/genesis-doc";
 import { foundingRecordLine, readFoundingRecordTruths } from "../src/genesis-truths.js";
@@ -56,8 +56,8 @@ describe("the founding record beside the seed (offered)", () => {
   test("the floor pin prints beside them, per ratchet, when the caller holds it", async () => {
     const record = foundingRecordDigests(shipped());
     // A pinned floor whose plugins offering carries a moved parser: grammar and plugins read moved through the offering.
-    const rows = floorMountBlobRows(Object.values(shipped().blobs) as Array<{ id: string; version: string; sha256: string; mimeType: string }>);
-    const offered = await signFloorOffering({ seed: new Uint8Array(32).fill(8), blobs: rows.map((r) => ({
+    const entries = floorMountBlobEntries(Object.values(shipped().blobs) as Array<{ id: string; version: string; sha256: string; mimeType: string }>);
+    const offered = await signFloorOffering({ seed: new Uint8Array(32).fill(8), blobs: entries.map((r) => ({
       id: r.id, version: r.version, sha256: r.id === LARES_MEMETIC_WIKITEXT_PLUGIN_URI ? "f".repeat(64) : r.sha256,
       provenance: { source: "https://example.test", commit: "0".repeat(40), path: "p.json", licence: "MIT" },
     })) });
@@ -72,7 +72,7 @@ describe("the founding record beside the seed (offered)", () => {
 });
 
 describe("a read-only print never stops a boot", () => {
-  /** A genesis dir whose seed.json names the genesis format but carries a blob row the fold cannot read. */
+  /** A genesis dir whose seed.json names the genesis format but carries a blob entry the fold cannot read. */
   function oddSeedDir(): string {
     const dir = mkdtempSync("/tmp/lararium-genesis-truths-"); dirs.push(dir);
     mkdirSync(join(dir, "genesis"));

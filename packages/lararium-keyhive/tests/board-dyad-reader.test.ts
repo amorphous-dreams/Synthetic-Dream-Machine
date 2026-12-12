@@ -33,7 +33,7 @@ describe("the island's fleet board dyad reader", () => {
       await fx.found(board);
       const act = await signEdgeKapae({ edgeId: deviceEdgeId(root, device), raised: true, hand: "holder", parents: [] },
         [{ signer: root, sign: ed25519SignerFromSeed(rootSeed) }]);
-      const row = edgeKapaeKey(act);
+      const entry = edgeKapaeKey(act);
       board.change((draft) => writeEdgeKapae(draft, act));
       await fx.register(board, [act.actCid]);
       const ledger = repo.create(emptyLarDoc());
@@ -42,12 +42,12 @@ describe("the island's fleet board dyad reader", () => {
       const read = makeRead(repo, ledger, undefined, undefined, undefined, undefined, fx.lineage);
       expect(await read(root, device), "the first read counts the signed raise into the island ledger").toBe("aside");
       expect(await read(root, other), "control: an untouched edge starts clear").toBe("clear");
-      board.change((draft) => { delete draft.tiddlers[row]; });
-      expect(board.doc()?.tiddlers[row], "the second replica omits the raise").toBeUndefined();
+      board.change((draft) => { delete draft.tiddlers[entry]; });
+      expect(board.doc()?.tiddlers[entry], "the second replica omits the raise").toBeUndefined();
       expect(await makeRead(repo, absentLedger, undefined, other, undefined, undefined, fx.lineage)(root, device), "ABSENT EDGE: the frontier counts the raise the board omitted, so a reader with no local copy reads it unknown, never clear").toBe("unknown");
       expect(await read(root, other), "control: the untouched edge remains clear").toBe("clear");
       expect(await read(root, device), "the island ledger restores an omitted counted raise").toBe("aside");
-      expect(board.doc()?.tiddlers[row], "the reader writes its kept signed raise back to the board").toBeDefined();
+      expect(board.doc()?.tiddlers[entry], "the reader writes its kept signed raise back to the board").toBeDefined();
     } finally { await repo.shutdown(); }
   });
   test("a fresh empty fleet board leaves both the own and a healthy peer edge clear", async () => {

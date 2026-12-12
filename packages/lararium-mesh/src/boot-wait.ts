@@ -8,7 +8,7 @@
  *
  *   [boot] face-catalog: awaits the sealed catalog's hydration through the daemon island's holder
  *   [boot] face-catalog: still awaits the sealed catalog's hydration through the daemon island's holder (2 pacing figure(s) of 10000ms)
- *   [boot] face-catalog: stood in 15012ms (41 row(s))
+ *   [boot] face-catalog: stood in 15012ms (41 entry(s))
  *
  * THE CLOCK PACES AND ANNOTATES, AND DECIDES NOTHING. The pacing timer prints the "still awaits" line alone: it ends no
  * wait, fails no step and reads no verdict, and the step's span rides its closing line as an annotation. Only the awaited

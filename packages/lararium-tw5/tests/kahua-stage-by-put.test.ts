@@ -1,10 +1,10 @@
 /**
- * kahua-stage-by-put — the wiki's own put stages a row into a face's local canon (`bags/daemon-<F>`), now that the kahua
+ * kahua-stage-by-put — the wiki's own put stages an entry into a face's local canon (`bags/daemon-<F>`), now that the kahua
  * door holds no `stage` act (ruling A, yin-collapse#17: one shape in the wiki).
  *
  * A framed meme put there rests as its FAMILY (root plus slots), and the recompose the kahua lift reads it through
- * (`recomposeMeme`) hands back the carrier byte for byte. Put MERGES fields over the standing row where the old stage replaced
- * them; the stage takes put's law (one law for one intent), so a field a re-stage drops rides `unset`, and the lift's row
+ * (`recomposeMeme`) hands back the carrier byte for byte. Put MERGES fields over the standing entry where the old stage replaced
+ * them; the stage takes put's law (one law for one intent), so a field a re-stage drops rides `unset`, and the lift's entry
  * digest covers whatever stands. Meme: lar:///ha.ka.ba/lares/docs/pono/kahua-memory-stage
  */
 import { describe, test, expect } from "vitest";
@@ -46,7 +46,7 @@ function rig() {
   return { store, put, fields };
 }
 
-describe("put stages a row into the face's local canon", () => {
+describe("put stages an entry into the face's local canon", () => {
   test("a framed meme put lands as its family (root, #/a, #/b), and the lift's recompose hands back the normalized carrier byte for byte", async () => {
     expect(normalizeMemeSource(CARRIER).text).toBe(CARRIER);
     const r = rig();
@@ -61,7 +61,7 @@ describe("put stages a row into the face's local canon", () => {
     expect(recomposeMeme({ getTiddler: (t: string) => (family.has(t) ? { fields: family.get(t) } : undefined) } as never, T)).toBe(CARRIER);
   });
 
-  test("the stage's field law: put merges fields over the standing row where the old stage replaced them; CONTROL: `unset` drops the field a re-stage leaves out", async () => {
+  test("the stage's field law: put merges fields over the standing entry where the old stage replaced them; CONTROL: `unset` drops the field a re-stage leaves out", async () => {
     const r = rig();
     await r.put({ title: "memo", text: "body", fields: { tags: "a", caption: "C" } });
     await r.put({ title: "memo", text: "body", fields: { tags: "b" } });

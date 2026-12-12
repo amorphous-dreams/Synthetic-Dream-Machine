@@ -22,11 +22,11 @@
  * and 3,800 objects: the three axes bind at nearly the same place for that holding. Constants, not configuration: a
  * vessel that needs other numbers needs a measured reason first.
  *
- * A LONE FAMILY RIDES FREE. A wave of one row, or one carrier with the deletion its rename pairs, cannot split further,
+ * A LONE FAMILY RIDES FREE. A wave of one tiddler, or one carrier with the deletion its rename pairs, cannot split further,
  * so the budget refuses only a wave that a caller could have paged; deletions, kāpae and a pointer carrier's staged size
  * all weigh in. This mirrors the landing queue's grain: a family heavier than the quota crests alone (`wave-crest`).
  *
- * WHAT IT BOUNDS: the rows and bytes one INGEST hands one document. It does not bound a LOAD (its size lives in the source,
+ * WHAT IT BOUNDS: the tiddlers and bytes one INGEST hands one document. It does not bound a LOAD (its size lives in the source,
  * not the args), a whole-layer MOVE, or the inbound sync a Repo applies.
  */
 
@@ -36,7 +36,7 @@ import { fitsWave } from "./wave-crest.js";
 /** The refusal the daemon names before dispatch when one wave weighs past the budget. */
 export const INGEST_WAVE_OVER_BUDGET = "ingest-wave-over-budget";
 
-/** The per-document wave budget (see the module header for how the house chose each). `count` reads rows: carriers,
+/** The per-document wave budget (see the module header for how the house chose each). `count` reads tiddlers: carriers,
  *  deletions and kāpae alike. */
 export const INGEST_WAVE_LIMITS: WaveLimits = { count: 48, bytes: 1024 * 1024, ops: 4096 };
 
@@ -73,14 +73,14 @@ export function ingestCarrierWeight(carrier: Readonly<Record<string, unknown>>):
   return { count: 1, bytes: bytesOf(carrier) + size, ops: (1 + Math.floor(size / BYTES_PER_SLOT)) * RECORD_OBJECTS + meta };
 }
 
-/** The rows a wave carries: its carriers, its deletions and its kāpae. */
-export interface IngestWaveRows {
+/** The tiddlers a wave carries: its carriers, its deletions and its kāpae. */
+export interface IngestWaveTiddlers {
   readonly carriers: number;
   readonly deletions: number;
   readonly kapae: number;
 }
 
-export function ingestWaveRows(args: Readonly<Record<string, unknown>>): IngestWaveRows {
+export function ingestWaveTiddlers(args: Readonly<Record<string, unknown>>): IngestWaveTiddlers {
   return {
     carriers: Array.isArray(args["carriers"]) ? args["carriers"].length : 0,
     deletions: Array.isArray(args["deletions"]) ? args["deletions"].length : 0,
@@ -89,13 +89,13 @@ export function ingestWaveRows(args: Readonly<Record<string, unknown>>): IngestW
 }
 
 /**
- * A whole wave's weight (the INGEST args). `count` reads every row (a carrier, a deletion, a kāpae), each deletion and kāpae
+ * A whole wave's weight (the INGEST args). `count` reads every tiddler (a carrier, a deletion, a kāpae), each deletion and kāpae
  * writes one record, a pointer carrier weighs its staged size.
  */
 export function ingestWaveWeight(args: Readonly<Record<string, unknown>>): IngestWaveWeight {
-  const rows = ingestWaveRows(args);
+  const tiddlers = ingestWaveTiddlers(args);
   const carriers = Array.isArray(args["carriers"]) ? (args["carriers"] as Array<Record<string, unknown>>) : [];
-  let ops = (rows.deletions + rows.kapae) * RECORD_OBJECTS;
+  let ops = (tiddlers.deletions + tiddlers.kapae) * RECORD_OBJECTS;
   let pointed = 0;
   for (const c of carriers) {
     if (c === null || typeof c !== "object") { ops += RECORD_OBJECTS; continue; }
@@ -103,17 +103,17 @@ export function ingestWaveWeight(args: Readonly<Record<string, unknown>>): Inges
     ops += w.ops;
     if (typeof c["text"] !== "string") pointed += w.bytes - bytesOf(c);
   }
-  return { count: rows.carriers + rows.deletions + rows.kapae, bytes: bytesOf(args) + pointed, ops };
+  return { count: tiddlers.carriers + tiddlers.deletions + tiddlers.kapae, bytes: bytesOf(args) + pointed, ops };
 }
 
 /**
- * A LONE FAMILY RIDES FREE, AND NOTHING ELSE DOES: a wave of at most one row, or one carrier with the one deletion its
+ * A LONE FAMILY RIDES FREE, AND NOTHING ELSE DOES: a wave of at most one tiddler, or one carrier with the one deletion its
  * rename pairs (the gestures' family, `settleIngest`). A wave that cannot split further past that bound has no caller that
  * could have paged it; any other wave meets the budget on every axis.
  */
-export function isLoneFamily(rows: IngestWaveRows): boolean {
-  const total = rows.carriers + rows.deletions + rows.kapae;
-  return total <= 1 || (rows.carriers === 1 && rows.deletions === 1 && rows.kapae === 0);
+export function isLoneFamily(tiddlers: IngestWaveTiddlers): boolean {
+  const total = tiddlers.carriers + tiddlers.deletions + tiddlers.kapae;
+  return total <= 1 || (tiddlers.carriers === 1 && tiddlers.deletions === 1 && tiddlers.kapae === 0);
 }
 
 /** The INGEST args a verb carries: INGEST's own, or the INGEST a `wiki-act` wraps; null for any other verb. */
@@ -142,13 +142,13 @@ export function ingestWaveRefusal(verb: string, args: unknown, limits: WaveLimit
   const wave = ingestWaveOf(verb, args);
   if (wave === null) return null;
   const weight = ingestWaveWeight(wave);
-  const rows = ingestWaveRows(wave);
-  if (isLoneFamily(rows) || fitsWave(weight, limits)) return null;
-  const extra = rows.deletions + rows.kapae > 0 ? ` (+${rows.deletions} deletions, ${rows.kapae} kāpae)` : "";
+  const tiddlers = ingestWaveTiddlers(wave);
+  if (isLoneFamily(tiddlers) || fitsWave(weight, limits)) return null;
+  const extra = tiddlers.deletions + tiddlers.kapae > 0 ? ` (+${tiddlers.deletions} deletions, ${tiddlers.kapae} kāpae)` : "";
   return {
     reason: INGEST_WAVE_OVER_BUDGET, weight, limits,
-    message: `${INGEST_WAVE_OVER_BUDGET}: this INGEST wave weighs ${rows.carriers} carriers${extra} · ${mib(weight.bytes)} · ~${weight.ops} objects, `
-      + `past one document's wave budget of ${limits.count} rows · ${mib(limits.bytes)} · ${limits.ops} objects; nothing ran. `
+    message: `${INGEST_WAVE_OVER_BUDGET}: this INGEST wave weighs ${tiddlers.carriers} carriers${extra} · ${mib(weight.bytes)} · ~${weight.ops} objects, `
+      + `past one document's wave budget of ${limits.count} tiddlers · ${mib(limits.bytes)} · ${limits.ops} objects; nothing ran. `
       + "Send it in pages (`lares ingest` and `lares vessel lay` page by themselves).",
   };
 }

@@ -20,7 +20,7 @@ in the vessel's own library tier — so a shelf may grow without a repository gr
 ''This index travels instead'': a reader learns what the shelf holds, and how to verify it,
 without holding it.
 
-Each row carries the RFC-6920 anchor a stranger checks with no tooling of ours.
+Each line carries the RFC-6920 anchor a stranger checks with no tooling of ours.
 
 | Name | Bytes | Anchor | Origin |
 |---|---|---|---|
@@ -32,6 +32,6 @@ Each row carries the RFC-6920 anchor a stranger checks with no tooling of ours.
 
 Reference this collection as `library:discordia` — a name that travels, never a path.
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;gGFvoiTZPs6bo3qgAGahDCE5J53sUVhzQFxlyudebEk`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;H5GOmDSi8XXu4FXkffmRFoYKkK4BFYP4ypONyxvEKns`>>
 
 <<^ code=`&#x0004;` to=`?`>>

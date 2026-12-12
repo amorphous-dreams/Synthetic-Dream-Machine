@@ -10,7 +10,7 @@ namespace         = "&#x2299;"
 pattern-integrity = true
 revised-on        = "2026-09-02"
 role              = "canvas-shelf-scout — VERBATIM handoff of the tasked spirit Cartwright: infinite-canvas libraries and the people shipping them, sorted by the only axis that matters — rasterising engines against DOM-hosting spatial layers — with licences read from raw bytes. Held as a collision surface."
-tags              = ["api/pono/meme"]
+tags              = ["lar:///ha.ka.ba/lares/api/pono/meme"]
 title             = "lar:///ha.ka.ba/lares/docs/pono/canvas-shelf-scout"
 type              = "text/memetic-wikitext+tiddlywiki"
 uri-path          = "ha.ka.ba/lares/docs/pono/canvas-shelf-scout"
@@ -324,6 +324,6 @@ I read the source. `FolkSpace` is a **plain Web Component** — `folk-space` —
 
 <<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/dreamdom`>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;UJfy6bxovuZ1a3T4_aVlYCd-iTJF4BVikWFUt87XJtQ`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;9XoxOZHxdoXHkcF1QLk6mbH9KcupXqxjq19Rfy7cLaY`>>
 
 <<^ code=`&#x0004;` to=`?`>>

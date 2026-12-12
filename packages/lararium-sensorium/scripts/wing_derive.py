@@ -1,7 +1,7 @@
 """wing_derive — the ONE per-project wing derivation for the python capture path.
 
 The wing names the AI PROJECT a transcript belongs to, derived from the transcript's RECORDED cwd
-(the rows carry it), never the live payload cwd (it drifts with every agent `cd`). The live ingest
+(the entries carry it), never the live payload cwd (it drifts with every agent `cd`). The live ingest
 hook and every TS consumer read the same slug law from `wing-law.ts`; this holds it identically, so a
 swept transcript files under the SAME wing the hook assigns — the two agree by construction, and
 `test_wing_derive.py` guards that agreement against the shared fixtures.
@@ -24,7 +24,7 @@ def wing_from_dir(cwd):
 
 
 def read_cwd_from_transcript(jsonl):
-    """First `cwd` string in the transcript's early rows (60-line window). Mirrors
+    """First `cwd` string in the transcript's early entries (60-line window). Mirrors
     `wing-law.ts::readCwdFromTranscript` (and `ephemeral.ts::transcriptCwd`, the same reader)."""
     try:
         with open(jsonl, "r", encoding="utf-8") as fh:

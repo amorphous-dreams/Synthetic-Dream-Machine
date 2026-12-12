@@ -1,5 +1,5 @@
 /**
- * hearth-daemon-crossing (road row `L4f`) — the hearth lets its face's daemon working slot cross to a session that proved
+ * hearth-daemon-crossing (road tiddler `L4f`) — the hearth lets its face's daemon working slot cross to a session that proved
  * that face, and to no other peer.
  *
  * The daemon wiki's device slots rest in the vessel-only class, which answers every wire peer `false` before any lane reads.

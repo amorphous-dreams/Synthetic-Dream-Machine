@@ -5,7 +5,7 @@
  * identity whatever signer it gets handed, so an Archive of identity A stood under seed B yields a split provider:
  * `whoami` reads A while the contact card presents B, and a peer that receives the card never learns the id a
  * delegation names. Discarding the Archive and standing fresh would hide the mismatch and let the next export
- * land an empty identity over the kept row. So the stand refuses by name and the provider holds nothing.
+ * land an empty identity over the kept entry. So the stand refuses by name and the provider holds nothing.
  *
  *   S1  an Archive of another identity refuses `ArchiveIdentityMismatch`; nothing stands.
  *   S2  control: a matching Archive restores its identity and what it created, and whoami agrees with the card.

@@ -32,7 +32,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { execFileSync } from "node:child_process";
 import { freePort, unlockStaged } from "../harness/instance.js";
-import { seedTestCustody } from "../harness/test-door.js";
+import { markTestScratch } from "../harness/test-door.js";
 
 const REPO = new URL("../..", import.meta.url).pathname;
 const CLI  = join(REPO, "packages/lares-cli/dist/src/bin/lares.js");
@@ -71,8 +71,8 @@ describe.skipIf(!existsSync(CLI))("a face lit leaves the vessel bootable", () =>
     // would pass by having nothing to disagree with.
     // A test builds nothing: every gated vessel door rides `skip-build=true`, so the run measures the dist that
     // stands and never rewrites it beneath a concurrent run.
-    seedTestCustody(root, "ignore");   // the harness names the founding route
-    lares(["vessel", "found", "skip-build=true"]);
+    markTestScratch(root, "ignore");   // the founding seals its own custody at birth through the harness route
+    lares(["found", "skip-build=true"]);
     expect(daemonUrlFromBootstrap()).toMatch(/^automerge:/);
   });
 
@@ -81,20 +81,21 @@ describe.skipIf(!existsSync(CLI))("a face lit leaves the vessel bootable", () =>
     // act over the standing place writes the PersonaGroup id INTO this bootstrap — it must not re-seed the place
     // underneath itself.
     const before = daemonUrlFromBootstrap();
-    lares(["vessel", "found", "hearth=true", "name=alpha", "skip-build=true"], { LAR_PEERS: "" });
+    lares(["found", "hearth=true", "name=alpha", "skip-build=true"], { LAR_PEERS: "" });
     expect(daemonUrlFromBootstrap()).toBe(before);
   });
 
   test("the lit face is recorded where the boot reads it", () => {
-    // `faceStands()` reads the BOOTSTRAP for the PersonaGroup id — not the roster, not the key on disk.
+    // `faceStands()` reads the BOOTSTRAP for the face's plane entry (`lar:///ha.ka.ba/bags/persona-<group>`, `readPersonaPlanes`)
+    // — not the roster, not the key on disk.
     const bootstrap = readFileSync(join(root, "hearth/vessel/social-bootstrap.json"), "utf8");
-    expect(/persona[-_]?group/i.test(bootstrap)).toBe(true);
+    expect(bootstrap).toMatch(/lar:\/\/\/ha\.ka\.ba\/bags\/persona-[0-9a-f]+"/);
   });
 
   test("★ the vessel then BOOTS — it does not answer `hearth-private doc unavailable` ★", () => {
     // THE CLAIM. A place that lit a face must still stand. The mesh's hearth failed exactly here, on a
     // stable document id, through three restarts.
-    const out = lares(["vessel", "stand", "skip-build=true"]);
+    const out = lares(["vessel", "stand", "skip-build=true", "json=true"]);
     expect(out).not.toMatch(/hearth-private doc unavailable/);
     expect(out).not.toMatch(/local corruption/);
     unlockStaged(root);
@@ -119,7 +120,7 @@ describe.skipIf(!existsSync(CLI))("a face lit leaves the vessel bootable", () =>
   test("★ and it stands as a HEARTH, never at the waking floor ★", () => {
     // A face was lit, so `standAs` must read `hearth`. Standing as a herm here would mean the lift wrote
     // something the boot could not see — the harness's original fault, wearing a quieter face.
-    const out = lares(["persona", "list"]);
+    const out = lares(["persona", "list", "json=true"]);
     const listed = JSON.parse(out.slice(out.indexOf("{")));
     expect(listed.ok).toBe(true);
     expect(listed.data.personas.map((p: { petname: string }) => p.petname)).toContain("alpha");

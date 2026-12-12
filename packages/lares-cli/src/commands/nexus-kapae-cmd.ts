@@ -168,7 +168,7 @@ async function kapaePartial(args: ParsedArgs, action: "kapae" | "un_kapae"): Pro
 
 async function kapaeList(args: ParsedArgs): Promise<number> {
   try {
-    // `via` says where the row ran: inside the standing vessel (`daemon`), or here, holding the store (`direct`).
+    // `via` says where the entry ran: inside the standing vessel (`daemon`), or here, holding the store (`direct`).
     const { output, via } = await storeVerb("nexus-kapae-list", args.options["nexus"] ? { aid: args.options["nexus"] } : {}, NexusKapaeError);
     const r = output as unknown as NexusKapaeListResult;
     emit(args, {

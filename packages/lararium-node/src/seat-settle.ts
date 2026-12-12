@@ -103,7 +103,7 @@ export function makeSeatSettler(deps: SeatSettleDeps): SeatSettler {
     const kept = rolls.length > 0 ? (await deps.mark(fleetRoot, rolls)).marked.length : 0;
     const did = (answered.outcomes ?? []).map((o) => o.did ?? "?");
     const held = did.filter((d) => d === "no-authority" || d === "undelivered" || d === "forked").length;
-    deps.onLog(`settled on a fold: ${read.owed.length} raise(s) owed, ${kept} marked${held > 0 ? `, ${held} row(s) stay owed (${[...new Set(did.filter((d) => d === "no-authority" || d === "undelivered" || d === "forked"))].join(", ")})` : ""}`);
+    deps.onLog(`settled on a fold: ${read.owed.length} raise(s) owed, ${kept} marked${held > 0 ? `, ${held} entry(s) stay owed (${[...new Set(did.filter((d) => d === "no-authority" || d === "undelivered" || d === "forked"))].join(", ")})` : ""}`);
     if (kept > 0) await deps.afterMarks();
   };
 

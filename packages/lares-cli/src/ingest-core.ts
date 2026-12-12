@@ -9,26 +9,24 @@
  * Meme: lar:///ha.ka.ba/lares/api/pono/working-procedures
  */
 
-import { recheckAfter } from "./recheck-cadence.js";
 import { taskContentId } from "@lararium/mesh/verb-tiddler";
 import { digestsEqual } from "@lararium/mesh/agile-digest";
-import { ingestWaveWeight } from "@lararium/mesh/ingest-wave-budget";
 import {
-  syncedTreeKey, ingestWaveVerb, ingestWaitBudgetMs, listSourceFiles, scanFiles, fileToUriForSource, settleIngest as settleIngestVia,
+  syncedTreeKey, ingestWaveVerb, listSourceFiles, scanFiles, fileToUriForSource, settleIngest as settleIngestVia,
   islandBaseDoor, treeBaseDoor,
-  type SyncedTree, type ScanRow, type ScanStatus, type ScanResult, type PendingDeletion, type FileToUriFn, type SubmitIngestOpts, type IngestSettlement,
-  type IngestPacing, type BaseDoor,
+  type SyncedTree, type ScanEntry, type ScanStatus, type ScanResult, type PendingDeletion, type FileToUriFn, type SubmitIngestOpts, type IngestSettlement,
+  type IngestCrest, type BaseDoor,
 } from "@lararium/node";
 import { summaryOutput, type SubmitResult } from "./verb-result.js";
 import { runVerb } from "./verb-call.js";
-import { LocalWaitExpired, queryReceipt, type ReceiptAnswer } from "./local-connector.js";
+import { OutcomeUnknown, queryReceipt, type ReceiptAnswer } from "./local-connector.js";
 import { stageBodyToCas, carrierCasFlagged, declaredType } from "./cas-stage.js";
 
 export {
   carriedBasesOf, skipLines, openSyncedTree, readCarrierText, listCarriers, fileToUriForSource, siteMirrorFile, scanFiles,
   recordLandedCarriers, landBases, baseAsksOf, renameBaseAsksOf, treeBaseDoor, islandBaseDoor, readCarrierAnswer, INGEST_PAGE, ingestVerdict, renamesOf, renamedSources, absentSources,
   NO_STANDING_ASKS, standsClean, standingAfterFault, standingAfterWave, candidatesOf, applyConfirmedRenames, deletionsOf,
-  type ScanStatus, type PendingDeletion, type ArmedDeletion, type ScanRow, type ScanSkip, type ScanResult, type FileToUriFn,
+  type ScanStatus, type PendingDeletion, type ArmedDeletion, type ScanEntry, type ScanSkip, type ScanResult, type FileToUriFn,
   type MirrorDirs, type CarrierAnswer, type AskingCarrier, type IngestSettlement, type IngestVerdict, type StandingAsks,
   type SubmitIngestOpts, type BaseAsk, type BaseAnswer, type BaseDoor,
 } from "@lararium/node";
@@ -63,22 +61,22 @@ export function settleIngest(
   opts: SubmitIngestOpts,
   tree: SyncedTree,
   submit?: (o: SubmitIngestOpts) => Promise<SubmitResult>,
-  pacing?: IngestPacing,
+  crest?: IngestCrest,
   base?: BaseDoor,
 ): Promise<IngestSettlement> {
   const door = base ?? (submit === undefined && tree.persists ? shoreBaseDoor(opts, tree) : treeBaseDoor(tree));
-  return settleIngestVia(opts, tree, submit ?? ((o) => submitIngest(o)), pacing, door);
+  return settleIngestVia(opts, tree, submit ?? ((o) => submitIngest(o)), crest, door);
 }
 
 /**
- * R2 rename-survival — over a FULL scan's rows, recover the observation of a carrier
+ * R2 rename-survival — over a FULL scan's entries, recover the observation of a carrier
  * that MOVED (its uri changed) with byte-identical content. For each location-`new`
- * row, ask the Synced tree's content-index for the UNIQUE live carrier already
+ * entry, ask the Synced tree's content-index for the UNIQUE live carrier already
  * observing that exact content in this bag; when it names a DIFFERENT uri whose file
  * is GONE from disk (not present among this full walk's live carriers — a COPY leaves
- * the source live and never qualifies), the row is a RENAME, not a fresh landing.
+ * the source live and never qualifies), the entry is a RENAME, not a fresh landing.
  *
- * The renamed row keeps riding as an ADD (so the island's rename pairing re-links its
+ * The renamed entry keeps riding as an ADD (so the island's rename pairing re-links its
  * records change-id-preserving), and its gone source rides the wave as a
  * rename-deletion; the caller moves the Synced observation on confirm
  * (`applyConfirmedRenames`). A genuine EDIT never matches (its hash changed); two
@@ -90,33 +88,33 @@ export function settleIngest(
  * to read true, which a partial (watcher) wave cannot supply — so the watcher pairs
  * its own vanished set by content and never calls this.
  */
-export function resolveRenames(rows: ScanRow[], toBag: string, tree: SyncedTree): { rows: ScanRow[]; renameDeletions: PendingDeletion[] } {
-  const liveUris = new Set(rows.filter((r) => r.status !== "deleted").map((r) => r.uri));
+export function resolveRenames(entries: ScanEntry[], toBag: string, tree: SyncedTree): { entries: ScanEntry[]; renameDeletions: PendingDeletion[] } {
+  const liveUris = new Set(entries.filter((r) => r.status !== "deleted").map((r) => r.uri));
   const renameDeletions: PendingDeletion[] = [];
   const claimedSources = new Set<string>();   // one source re-homes at most once per wave
   // How many of the wave's carriers hold each content: a rename pairs one vanished source with ONE file.
-  // Every row that rides the wave counts (an arrival, and a standing carrier a hand edited into the same
+  // Every entry that rides the wave counts (an arrival, and a standing carrier a hand edited into the same
   // bytes), since the island reads them all and a pair it finds ambiguous re-links nothing.
   const arrivals = new Map<string, number>();
-  for (const r of rows) if ((r.status === "new" || r.status === "changed") && r.diskHash !== "") arrivals.set(r.diskHash, (arrivals.get(r.diskHash) ?? 0) + 1);
-  const out = rows.map((r) => {
+  for (const r of entries) if ((r.status === "new" || r.status === "changed") && r.diskHash !== "") arrivals.set(r.diskHash, (arrivals.get(r.diskHash) ?? 0) + 1);
+  const out = entries.map((r) => {
     if (r.status !== "new") return r;
     if ((arrivals.get(r.diskHash) ?? 0) !== 1) return r;
     const src = tree.renameSourceUri(toBag, r.diskHash);
     if (src === null || src === r.uri || liveUris.has(src) || claimedSources.has(src)) return r;
     // The source's base that observed this very content (a carrier holds one base per path).
     const srcHash = tree.bases(syncedTreeKey(toBag, src)).find((b) => digestsEqual(b.disk, r.diskHash))?.disk ?? null;
-    if (srcHash === null) return r;             // the index and the rows disagree — decline, never guess
+    if (srcHash === null) return r;             // the index and the entries disagree — decline, never guess
     claimedSources.add(src);
     // §2.2: `PendingDeletion` is the WIRE shape alone (`{uri, syncedHash}`) — no `file`. This whole-
-    // source scan has no on-disk path for the vanished `src` uri (only the row's OWN `file`, the
+    // source scan has no on-disk path for the vanished `src` uri (only the entry's OWN `file`, the
     // rename's NEW home, is ever touched), so it never had one to carry honestly; the watcher's
     // `ArmedDeletion` (which DOES require `file`, real, for its own causal rescan) is a type this
     // path never runs and never claims to satisfy.
     renameDeletions.push({ uri: src, syncedHash: srcHash });
     return { ...r, status: "renamed" as ScanStatus, renameFrom: src };
   });
-  return { rows: out, renameDeletions };
+  return { entries: out, renameDeletions };
 }
 
 /** Walk a source and scan it whole. Returns null when the source does not
@@ -132,9 +130,9 @@ export function scanSource(
   const files = listSourceFiles(source);
   if (files === null) return null;
   const scan = scanFiles(root, files, toBag, tree, fileToUri);
-  const { rows, renameDeletions } = resolveRenames(scan.rows, toBag, tree);
+  const { entries, renameDeletions } = resolveRenames(scan.entries, toBag, tree);
   return {
-    rows, skipped: scan.skipped, ...(renameDeletions.length > 0 ? { renameDeletions } : {}),
+    entries: entries, skipped: scan.skipped, ...(renameDeletions.length > 0 ? { renameDeletions } : {}),
     ...(scan.shadows !== undefined ? { shadows: scan.shadows } : {}),
     ...(scan.refusedShadows !== undefined ? { refusedShadows: scan.refusedShadows } : {}),
   };
@@ -149,10 +147,10 @@ export function scanSource(
  * `_lar_cas` flag stages the body to the corpus CAS and rides a skinny `textCid`; a utf8 body under the wall rides INLINE.
  * `in-wiki=true` wraps the INGEST so it runs IN the active wiki island over its composite (where working lives).
  */
-/** A wave's wait ended and its receipt read no outcome: what the vessel holds for it, by its request id. */
-export class WaveWaitEnded extends LocalWaitExpired {
-  constructor(verb: string, timeoutMs: number, requestId: string, readonly receiptState: "committed" | "unknown", readonly detail?: string) {
-    super(verb, timeoutMs, requestId);
+/** A wave's socket went and its receipt read no outcome: what the vessel holds for it, by its request id. */
+export class WaveOutcomeUnknown extends OutcomeUnknown {
+  constructor(verb: string, requestId: string, readonly receiptState: "running" | "unknown", readonly detail?: string) {
+    super(verb, requestId);
   }
 }
 
@@ -169,33 +167,26 @@ export async function submitIngest(opts: SubmitIngestOpts, doors: IngestDoors = 
     return stageBodyToCas(r.text, { ext: r.ext, flagged: carrierCasFlagged(r.text, r.meta), binary: r.binary ?? false, ...(type ? { type } : {}) });
   });
   const requestId = await taskContentId({ subject: opts.toBag, command: submitName, args: submitArgs, nonce: "" });
-  // THE WAIT SCALES WITH THE WAVE: count, bytes, and estimated operations, capped (`ingestWaitBudgetMs`).
-  const waveArgs = opts.inWiki ? submitArgs["args"] as Record<string, unknown> : submitArgs;
-  const weight = ingestWaveWeight(waveArgs);
-  const timeoutMs = ingestWaitBudgetMs({ carriers: weight.count, bytes: weight.bytes, ops: weight.ops });
+  // THE WAVE'S CALL HOLDS until the vessel answers it; only a socket that went reads the receipt.
   try {
-    return await doors.run(submitName, submitArgs, opts.did, { requestId, timeoutMs });
+    return await doors.run(submitName, submitArgs, opts.did, { requestId });
   } catch (err) {
-    if (!(err instanceof LocalWaitExpired)) throw err;
-    return await readBackAfterWait(submitName, timeoutMs, err.requestId, doors);
+    if (!(err instanceof OutcomeUnknown)) throw err;
+    return await readBackAfterLoss(submitName, err.requestId, doors);
   }
 }
 
 /**
- * THE WAIT ENDED; THE RECEIPT SPEAKS. The same request's receipt, read again if still unknown (never a dispatch): an outcome that
- * landed answers as the wave's own (the settle reads it whole); `committed` throws `WaveWaitEnded` reading committed; every
- * other answer (no line back, a vessel that never arbitrated the id, a dead engine that cannot read it) keeps the outcome
- * unknown, with the id. A receipt the vessel refuses gives no verdict on the wave, so it never reads as the wave's error.
+ * THE SOCKET WENT; THE RECEIPT SPEAKS ONCE. The same request's receipt, read one time (never a dispatch, never a re-read on a
+ * pause): an outcome that landed answers as the wave's own (the settle reads it whole); `running` throws `WaveOutcomeUnknown`
+ * reading running; every other answer (no line back, a vessel that never arbitrated the id, a dead engine that cannot read it)
+ * keeps the outcome unknown, with the id. A receipt the vessel refuses gives no verdict on the wave, so it never reads as the
+ * wave's error.
  */
-async function readBackAfterWait(verb: string, timeoutMs: number, requestId: string, doors: IngestDoors): Promise<SubmitResult> {
+async function readBackAfterLoss(verb: string, requestId: string, doors: IngestDoors): Promise<SubmitResult> {
   let receipt: ReceiptAnswer;
   try { receipt = await doors.receipt(requestId); }
-  catch (err) { throw new WaveWaitEnded(verb, timeoutMs, requestId, "unknown", `its receipt read failed (${err instanceof Error ? err.message : String(err)})`); }
-  if (receipt.refusal === undefined && (receipt.state === "unknown" || receipt.state === "unanswered")) {
-    await recheckAfter(250);
-    try { receipt = await doors.receipt(requestId); }
-    catch (err) { throw new WaveWaitEnded(verb, timeoutMs, requestId, "unknown", `its receipt re-read failed (${err instanceof Error ? err.message : String(err)})`); }
-  }
+  catch (err) { throw new WaveOutcomeUnknown(verb, requestId, "unknown", `its receipt read failed (${err instanceof Error ? err.message : String(err)})`); }
   if ((receipt.state === "done" || receipt.state === "error") && receipt.refusal === undefined) {
     return {
       status: receipt.state, requestId,
@@ -203,13 +194,13 @@ async function readBackAfterWait(verb: string, timeoutMs: number, requestId: str
       ...(receipt.errorMessage !== undefined ? { errorMessage: receipt.errorMessage } : {}),
     };
   }
-  if (receipt.state === "committed") {
-    // A COMMITTED FACT ON A FALLEN VESSEL NAMES THE FALL: no outcome lands until a fresh engine runs.
+  if (receipt.state === "running") {
+    // A RUNNING ASK ON A FALLEN VESSEL NAMES THE FALL: no outcome lands until a fresh engine runs.
     const fell = receipt.engine !== undefined
-      ? `committed, but the engine stopped (${String(receipt.engine.cause ?? "engine-terminated")}); the outcome will not land until the hand restarts the vessel`
+      ? `running, but the engine stopped (${String(receipt.engine.cause ?? "engine-terminated")}); the outcome will not land until the hand restarts the vessel`
       : undefined;
-    throw new WaveWaitEnded(verb, timeoutMs, requestId, "committed", fell);
+    throw new WaveOutcomeUnknown(verb, requestId, "running", fell);
   }
   const detail = receipt.refusal !== undefined ? `its receipt read refused: ${receipt.errorMessage ?? receipt.refusal.reason}` : `its receipt reads ${receipt.state}`;
-  throw new WaveWaitEnded(verb, timeoutMs, requestId, "unknown", detail);
+  throw new WaveOutcomeUnknown(verb, requestId, "unknown", detail);
 }

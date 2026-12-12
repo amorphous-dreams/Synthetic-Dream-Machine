@@ -16,7 +16,6 @@ import { CompositionShutdownError, shutdownExitCode } from "./composition-shutdo
  *
  * Environment:
  *   LAR_PORT     — server port (default 8080; docker-compose.yml overrides to 4321)
- *   LAR_WIKI     — wiki id (default lares — the lares-as-wiki quine)
  *   LAR_CATALOG  — existing catalog automerge URL to join (optional)
  *   LAR_ROOT     — alternate repo root for all mirror paths (default: monorepo root).
  *                  Set to an isolated test dir so promote/sync writes never touch
@@ -29,7 +28,7 @@ import { CompositionShutdownError, shutdownExitCode } from "./composition-shutdo
  *   LAR_LAN_DISCOVERY — `announce` answers mDNS questions for `_lararium._tcp` with a bare service and port
  *                      (candidates only; lar:///ha.ka.ba/lararium/mesh/harbor#/lan-discovery); unset or empty keeps it off.
  *   LAR_PULAMA_SOCKET — the unix socket a pūlama answers at: set, this vessel keeps no key and asks the pūlama for its
- *                      sealed rows (`pulama-seat`); unset or empty, it builds the in-process custody holder.
+ *                      sealed records (`pulama-seat`); unset or empty, it builds the in-process custody holder.
  *   LAR_KUKULU_OFFER — the file holding the lei and the vouch this kūkulu offers the pūlama (`pulama-seat`).
  *
  * Bootstrap:
@@ -39,6 +38,7 @@ import { CompositionShutdownError, shutdownExitCode } from "./composition-shutdo
  */
 
 import type { WardCredential } from "./ward-credential.js";
+import type { PourOutcome } from "./founding-pour.js";
 import { isPromoteAct, promoteActEdge } from "./promote-act-gate.js";
 import { createServer }  from "http";
 import { networkInterfaces }             from "os";
@@ -70,7 +70,7 @@ import { makeUdsSeat, serveUdsFront, type UdsChannelOptions, type UdsFront } fro
 import { hearthPlanesOver, readHearthPlane } from "./hearth-roster-read.js";
 import { floorVerbsFor } from "./floor-verbs.js";
 import { nodeSwitchActLog } from "./switch-act-log.js";
-import { STORE_DOOR_HAND_CODES, STORE_DOOR_HAND_ONLY_ACTS, REALM_KEY_VERBS, REALM_SESSION_ACTS, STORE_DOOR_FACE_VERBS, faceRowAnswer } from "./store-door-verbs.js";
+import { STORE_DOOR_HAND_CODES, STORE_DOOR_HAND_ONLY_ACTS, REALM_KEY_VERBS, REALM_SESSION_ACTS, STORE_DOOR_FACE_VERBS, faceEntryAnswer } from "./store-door-verbs.js";
 import { makeCustodyHolder } from "./custody-holder.js";
 import { isTestScratchRoot, testScratchNotice } from "./test-scratch-notice.js";
 import { heldPlaneLines } from "./doc-load-probe.js";
@@ -78,20 +78,23 @@ import { bannerMemo, foldedBanner } from "./boot-banner.js";
 import { seatCustody, unlockedFaceOrdinals } from "./custody-seat.js";
 import { custodyFrameHandler, doorDarkLine, heldSavesLossLines, type CustodyDoor } from "./custody-frames.js";
 import { SESSION_ACTS, runSealedAct, type PersonaSelvesPlane, type SealedActContext } from "./sealed-acts.js";
-import { cutFaceBundle, type BackupDoor } from "./face-bundle-cut.js";
+import { cutFaceBundle, cutFaceBundleBody, type BackupDoor } from "./face-bundle-cut.js";
 import { makeLocalPersonaKelHeadAndSeqResolver } from "./local-persona-kel.js";
 import { FsCustodyIo } from "./custody-io.js";
 import { custodyTreeStands } from "./custody-session.js";
 import { vesselCustodyHomes } from "./vault-carriers.js";
 import { rendezvousDir, standingPath, markerIsOurs } from "@lararium/mesh/rendezvous-path";
 import { readVesselDid } from "./door.js";
-import { loadVesselIdentity, vesselFloorKeyDoor, sovereignStands, makeNodePersonaPetnameStore } from "./node-vessel-identity.js";
+import { loadVesselIdentity, vesselFloorKeyDoor, sovereignStands, makeNodePersonaPetnameStore, mountedFaceOrdinal, setMountedFace } from "./node-vessel-identity.js";
 import { CROSS_FACE_READ_VERBS } from "@lararium/mesh/cross-face-reach";
-import { KUKULU_OFFER_ENV, cleanGoodbye, lifeCloses, namesPulama, pulamaStandBy, readHouseWornFace, standFirstByPulama, vesselPulamaHolder } from "./pulama-seat.js";
+import { KUKULU_OFFER_ENV, cleanGoodbye, dialOrHeld, lifeCloses, namesPulama, pulamaStandBy, watchPulamaSocket, PULAMA_SOCKET_ENV, readHouseWornFace, standFirstByPulama, vesselPulamaHolder } from "./pulama-seat.js";
 import { consumeKukuluOffer } from "./kukulu-offer.js";
 import { NoStoodNexus, stoodFloorPins } from "./hearth-sovereign-pin.js";
 import { getMempalaceClient }           from "@lararium/mempalace";
 import { larConfigHome, larDataDir, larRuntimeHome } from "./vessel-paths.js";
+import { readHouseConfig } from "./house-config-read.js";
+import { holdProcessOpen } from "./process-hold.js";
+import { CARRIAGE_RADIUS_TITLE, configNumber } from "@lararium/mesh/config-defaults";
 import { openVesselLogSink, tapProcessStreams, VESSEL_LIVE_LOG, type VesselLogSink } from "./vessel-log-sink.js";
 import { mkdirSync, writeFileSync, rmSync, readFileSync } from "fs";
 import { REPO_ROOT }   from "./node-host.js";
@@ -121,12 +124,12 @@ import { createLanAnnouncement, createLanAnnouncer, dgramLanSocket, type LanData
 function parseArgs(): { port: number; storageDir: string; genesisDir: string; genesis: GenesisResolution; wikiId: string; rootDir: string; catalogUrl: string | null; askedStanding: AskedStanding; origins: ExplicitOriginComposition } {
   const args = process.argv.slice(2);
   const named = new Set<string>();
-  const get  = (flag: string, env: string, fallback: string) => {
+  const get  = (flag: string, env: string | null, fallback: string) => {
     named.add(flag);
     const joined = args.find((a) => a.startsWith(`${flag}=`));          // `--k=v` reads as `--k v`
     const i = args.indexOf(flag);
     const spaced = i !== -1 && !(args[i + 1] ?? "--").startsWith("--") ? args[i + 1] : undefined;
-    return (joined !== undefined ? joined.slice(flag.length + 1) : spaced) ?? process.env[env] ?? fallback;
+    return (joined !== undefined ? joined.slice(flag.length + 1) : spaced) ?? (env === null ? undefined : process.env[env]) ?? fallback;
   };
   const cfg        = loadLaresConfig();   // per-daemon resource overrides (<root>/config/config.json)
   const rootDir    = resolve(get("--root", "LAR_ROOT", REPO_ROOT));   // corpus root (genesis)
@@ -147,7 +150,7 @@ function parseArgs(): { port: number; storageDir: string; genesisDir: string; ge
   // stand as, never a kind it is. "Recipe" belongs to the pinned wiki's composition alone.
   const askedStanding = (get("--recipe", "LAR_RECIPE", "lararium") === "herm" ? "herm" : "lararium") as AskedStanding;
   const port   = Number(get("--port", "LAR_PORT", "8080"));
-  const wikiId = get("--wiki", "LAR_WIKI", "lares");
+  const wikiId = get("--wiki", null, "lares");
   // Refuse any flag the parser did not register before booting the vessel.
   const stray = args.find((a) => a.startsWith("--") && !named.has(a.split("=", 1)[0] as string));
   if (stray !== undefined) {
@@ -225,8 +228,6 @@ let fallKeeper: FallKeeper | null = null;
 /** THE BOOT'S LOG SINK (`vessel-log-sink`), opened at the top of `main`: every line the process writes folds into one record per
  *  event, flushed to `run/vessel-live.log` and, once the daemon island stands, into the worn face's daemon temp layer. */
 let shoreLog: VesselLogSink | null = null;
-/** The hold's tick: the longest a Node timer takes. It decides nothing; it only keeps a stayed-down process's loop open. */
-const HOLD_TICK_MS = 2 ** 31 - 1;
 
 async function main(): Promise<void> {
   // THE LOG FOLDS AT THE SOURCE from the first line on; a run dir that refuses keeps the records for the island alone.
@@ -256,7 +257,7 @@ async function main(): Promise<void> {
     storageDir, life: () => readVesselLife(storageDir),
     flush: () => flushOnFall(),
     exit: (code) => process.exit(code),
-    hold: () => { setInterval(() => {}, HOLD_TICK_MS); },
+    hold: () => { holdProcessOpen(); },
     log: (line) => console.error(`[lararium] ${line}`),
   });
   // THE STOP SIGNALS ARM HERE TOO, before any composition stands: the hand's stop of a fallen vessel clears the count and
@@ -280,7 +281,8 @@ async function main(): Promise<void> {
   // Mesh standing — derived ONCE for either cap-stack, shared by the herm + lararium
   // branches. Every vessel stands a node on the routing chart: LAR_PUBLIC_URL = its REACHABLE http
   // read-face (the self-peering key, advertised in its dial), LAR_PEERS = bootstrap peers (`<url>#<gate key>`),
-  // LAR_SEED = its dial label (else hash-derived); LAR_RADIUS = its carriage standing r.
+  // LAR_SEED = its dial label (else hash-derived). Its carriage standing r rides the house's
+  // `$:/config/lares/carriage/radius` setting.
   const publicUrl = process.env["LAR_PUBLIC_URL"] ?? `http://localhost:${port}`;
   // Each bootstrap peer names its PUBLISHER key — `<http read-face>#<vessel verifying key hex>` — the key a pulled
   // FLOW-map pointer verifies under (`carriage-caps`); the knock rides a held floor pin, never this key. An entry with
@@ -292,9 +294,11 @@ async function main(): Promise<void> {
     return peer ? [peer] : [];
   });
   const seedLabel = process.env["LAR_SEED"];
-  // The radius reads from the host HERE, where a host environment exists. Passing it inward keeps the
+  // The radius reads from the house's config home HERE, before any wiki stands. Passing it inward keeps the
   // mesh module isomorphic — it can hold no opinion about which platform it woke on.
-  const radius = Number(process.env["LAR_RADIUS"] ?? 1);
+  const radiusRead = readHouseConfig(CARRIAGE_RADIUS_TITLE);
+  if (radiusRead.note !== null) console.log(`[lararium] ${radiusRead.note}`);
+  const radius = configNumber(radiusRead) ?? 1;
   const meshSelf = deriveMeshSelf(publicUrl, peers, { radius, ...(seedLabel ? { label: seedLabel } : {}) });
 
   // The reach-faces this vessel answers on. The listen below binds 0.0.0.0, so the vessel answers on
@@ -408,12 +412,12 @@ async function main(): Promise<void> {
   const floor = await standNodeFloor(storageDir);
   const custodyHomes = vesselCustodyHomes();
   // WHO HOLDS CUSTODY FOR THIS VESSEL: a pūlama, where the environment names one (the vessel then keeps no key and asks
-  // it for rows and derivations), else the holder this process builds. Every caller reaches either through the one seat.
+  // it for records and derivations), else the holder this process builds. Every caller reaches either through the one seat.
   // Each hello names this vessel's life by the id its store claim minted, so the pūlama ties a reconnect to its drop.
   const pulama = vesselPulamaHolder(custodyHomes, process.env, { id: floor.storeClaim.life });
   const holder = pulama ?? makeCustodyHolder({ io: new FsCustodyIo(custodyHomes), homes: custodyHomes });
-  // THE ONE SEAT. Every sealed row this process reads or writes reaches the holder through it, and the seat
-  // carries no opener: the key arrives on the custody door alone, and a row asked for at the floor refuses.
+  // THE ONE SEAT. Every sealed record this process reads or writes reaches the holder through it, and the seat
+  // carries no opener: the key arrives on the custody door alone, and a record asked for at the floor refuses.
   seatCustody(holder);
   const scratchNotice = testScratchNotice(rootDir);
   if (scratchNotice) console.log(scratchNotice);
@@ -439,9 +443,9 @@ async function main(): Promise<void> {
   // The class stays orthogonal to the CEILING. `personaSlotCeiling("herm") === 0` bars a SEATED persona
   // root on a crossroads; standing at the floor for want of a face bars nothing — `lares persona new`
   // reads its own ceiling and lights the face that lifts the next boot. MAY-HOLD-A-FACE ⊥ HOLDS-ONE-NOW.
-  // EVERY BOOT RESTS AT THE FLOOR. A vessel's private rows rest sealed under its vessel key, and a boot holds no
+  // EVERY BOOT RESTS AT THE FLOOR. A vessel's private records rest sealed under its vessel key, and a boot holds no
   // key: nothing stored lifts it, so the first composition stands faceless and carrying whatever this place
-  // holds. `lares vault unlock` hands the key in on the custody door, and the vessel composes again as what it
+  // holds. `lares wear` hands the key in on the custody door, and the vessel composes again as what it
   // then opens. A vessel standing by a lit pūlama rests at the floor too (its claim, its front, its custody door), and
   // dials before it composes: a session the pūlama serves composes the vessel once, and no session leaves the floor's
   // composition (`standFirstByPulama`).
@@ -456,7 +460,7 @@ async function main(): Promise<void> {
   // ── THE COMPOSITION STANDS ON THE FLOOR ─────────────────────────────────────────────────────────
   // The floor (the store's claim and the verb socket's front) outlives a composition; everything else a boot
   // builds stands as ONE composition that tears down whole. What a composition stands AS reads off what holds
-  // at the moment it composes: the face lit then, and whether it was handed the sovereign rows.
+  // at the moment it composes: the face lit then, and whether it was handed the sovereign records.
   const ctx: BootContext = {
     askedStanding, wikiId, storageDir, genesisDir, rootDir, catalogUrl, wss, httpServer, dispatcher, meshSelf,
     reachFaces, originCompositions, readinessState, readinessFace, pronaos, floor, front,
@@ -483,8 +487,8 @@ async function main(): Promise<void> {
   // A REFUSED BOOT FREES ITS STORE: the front stops answering and the floor releases the name before the fault
   // prints, so the next boot never waits on a composition that never stood.
   //
-  // A REFUSAL ABOVE THE FLOOR LEAVES THE FLOOR STANDING. A composition handed the sovereign rows that refuses
-  // (a face it cannot prove, a row it cannot read) tears itself down whole; the vessel then composes at the floor
+  // A REFUSAL ABOVE THE FLOOR LEAVES THE FLOOR STANDING. A composition handed the sovereign records that refuses
+  // (a face it cannot prove, a record it cannot read) tears itself down whole; the vessel then composes at the floor
   // and names the fault ONCE, so a supervisor that restarts on exit never loops on a fault no restart cures. Only
   // a floor that itself refuses ends the process.
   let composition: StandingComposition | null = null;
@@ -496,7 +500,7 @@ async function main(): Promise<void> {
     if (!(err instanceof CompositionShutdownError) || err.storeClosed) await floor.release();
     throw err;
   };
-  /** Compose with the sovereign rows; a refusal there names itself once and the floor stands instead. */
+  /** Compose with the sovereign records; a refusal there names itself once and the floor stands instead. */
   const composeOrFloor = async (readers: SovereignReaders | null, ward?: WardCredential): Promise<{ stood: StandingComposition; refused?: string }> => {
     if (readers === null) return { stood: await composeStanding(null).catch(floorRefused) };
     try {
@@ -513,7 +517,7 @@ async function main(): Promise<void> {
 
   // ── THE CUSTODY DOOR'S RECOMPOSITION ────────────────────────────────────────────────────────────
   // An unlock stands a FRESH sovereign composition: the standing one tears down whole, the front holds every
-  // caller meanwhile, and the next composition reads the private rows the vessel can open. A lock tears it down
+  // caller meanwhile, and the next composition reads the private records the vessel can open. A lock tears it down
   // and composes at the floor. A signal that lands between two compositions waits for the next one to stand.
   let firstStood: () => void = () => {};
   const first = new Promise<void>((resolve) => { firstStood = resolve; });
@@ -533,6 +537,14 @@ async function main(): Promise<void> {
   const standAgainOnMountClose = (stood: StandingComposition): void => {
     stood.onMountClosed?.(() => {
       if (composition !== stood) return;
+      // THE PŪLAMA DARKENED THE WORN FACE (the hand's `pulama lock <face…>`, or a forced lock): under a pūlama the mount closes at
+      // its word alone. The vessel names why, and the mount falls to the lowest face the pūlama still holds lit, never to the floor
+      // over a face it darkens.
+      const wore = mountedFaceOrdinal();
+      if (pulama !== null && wore !== undefined) {
+        console.warn(`[lit-set] the pūlama darkened h${wore}, the face this vessel wore: its wikis leave every seat's reach, and the mount falls to the lowest face the pūlama holds lit`);
+        setMountedFace(undefined);
+      }
       void recompose(true).catch((err: unknown) => console.error(`[lararium] the vessel did not stand again after its mount closed: ${err instanceof Error ? err.message : String(err)}`));
     });
   };
@@ -555,13 +567,18 @@ async function main(): Promise<void> {
   };
   // A KŪKULU STANDS BY ITS PŪLAMA: one dial path, run once at boot and again whenever the custody door hears `unlock`.
   const standBy = pulama === null ? null : pulamaStandBy({
+    onEdge: listener => watchPulamaSocket(process.env[PULAMA_SOCKET_ENV]!, listener),
     holder: pulama, recompose: (sovereign) => recompose(sovereign), onLog: (line) => console.log(`[pulama] ${line}`),
     consumeOffer: () => consumeKukuluOffer(process.env[KUKULU_OFFER_ENV]),
     houseWorn: () => readHouseWornFace(larConfigHome),
   });
   custodyDoor = custodyFrameHandler({
     holder, recompose, testScratch,
-    ...(pulama !== null && standBy !== null ? { pulama: { standing: () => ({ session: pulama.isUnlocked(), waits: pulama.isUnlocked() ? null : (standBy.waits() ?? pulama.waits()) }), dial: () => standBy.dial(), lent: () => pulama.lends(), tellWorn: (o) => pulama.tellWorn(o), takeRecard: (o) => pulama.takeRecard(o) } } : {}),
+    settled: async () => {
+      await first;
+      for (;;) { const current = recomposing; await current; if (current === recomposing) return; }
+    },
+    ...(pulama !== null && standBy !== null ? { pulama: { standing: () => ({ session: pulama.isUnlocked(), waits: pulama.isUnlocked() ? null : (standBy.waits() ?? pulama.waits()) }), dial: () => dialOrHeld(standBy), litSet: () => pulama.litSet(), tellWorn: (o) => pulama.tellWorn(o), takeRecard: (o) => pulama.takeRecard(o), backupKey: (o) => pulama.backupKey(o), backupSeal: (o, b) => pulama.backupSeal(o, b) } } : {}),
     lightFace: async (ordinal) => { if (!composition) throw new Error("composition unavailable"); return await composition.lightFace(ordinal); },
     dropFace: async (ordinal) => { if (!composition) throw new Error("composition unavailable"); await composition.dropFace(ordinal); },
     releaseFace: (ordinal) => { composition?.releaseFace?.(ordinal); },
@@ -572,13 +589,14 @@ async function main(): Promise<void> {
     refusedLights: () => composition?.refusedLights?.() ?? [],
     refusedCloses: () => composition?.refusedCloses?.() ?? [],
     refusedHolds: () => composition?.refusedHolds?.() ?? [],
-    replayLend: async () => { await composition?.replayLend?.(); },
-    // A RECARD ARMS THE FACE'S NEXT LIGHT in the standing composition; the door then replays the lend (`face-recard`).
+    replayLight: async () => { await composition?.replayLight?.(); },
+    poolSettled: async () => composition?.poolSettled?.(),
+    // A RECARD ARMS THE FACE'S NEXT LIGHT in the standing composition; the door then replays the lit set (`face-recard`).
     armRecard: (ordinal) => { if (!composition?.armRecard) throw new Error("composition unavailable"); composition.armRecard(ordinal); },
     disarmRecard: (ordinal) => composition?.disarmRecard?.(ordinal),
     // A WHOLE LOCK CLOSES EVERY FACE THROUGH ITS ACTOR before its key drops: a face whose saves did not seal rejects, and the key stays open.
     closeFaces: async () => { await composition?.closeFaces?.(); },
-    // A SEALED ROW'S ACT RUNS HERE, on the main thread, against the one seated holder: the act table decides
+    // A SEALED RECORD'S ACT RUNS HERE, on the main thread, against the one seated holder: the act table decides
     // what it reads and answers, and the standing composition lends it the board it may read a KEL head from.
     runAct: (act, args) => runSealedAct(act, args, {
       kelHead: composition?.kelHead ?? null, personaSelves: composition?.personaSelves ?? null, walk: composition?.walk ?? null,
@@ -588,7 +606,9 @@ async function main(): Promise<void> {
     // standing composition lends it the mounted face, its own edge's shadow, the island's memory section and the
     // board's key history (custody#/the-cut).
     backup: (face, bundleKey, ward) => cutFaceBundle({ face, bundleKey, door: composition?.backup ?? null, ward }),
+    backupBody: (face, memoryTo) => cutFaceBundleBody({ face, memoryTo, door: composition?.backup ?? null, rootAtThePulama: true }),
     standing: () => composition?.standing ?? "recomposing",
+    floorStanding: () => composition?.floorStanding() ?? null,
     wikiAwaits: () => composition?.wikiAwaits ?? null,
     // THE CENSUS of saves held in memory: null while no composition sits, so a stop never reads "none held" from a gap.
     heldSaves: () => composition?.heldSaves?.() ?? null,
@@ -606,13 +626,13 @@ async function main(): Promise<void> {
     firstStood();
   } else {
     // THE DIAL BEFORE ANY COMPOSITION: a session the pūlama serves composes this vessel ONCE, sovereign, mounted on its own
-    // daemon mount among the faces lent, so no floor composition opens the Repo, the catalog, the Nexus island and the genesis
+    // daemon mount among the faces lit, so no floor composition opens the Repo, the catalog, the Nexus island and the genesis
     // only to tear down for the composition that opens them again. Every composition of this path runs on the one
-    // recomposition chain, so the chain's gate opens here; a dial that serves no session, or a pūlama that stays silent past
-    // the dial's liveness bound, composes the floor (`standFirstByPulama`).
+    // recomposition chain, so the chain's gate opens here; a dial that serves no session, or one the pūlama holds open while it
+    // rests unlit (`pending`), composes the floor (`standFirstByPulama`).
     firstStood();
     byPulama = (await standFirstByPulama({
-      dial: () => standBy.dial(),
+      dial: (held) => standBy.dial(held),
       floor: () => recompose(false),
       asked: () => composeAsks > 0,
       stands: () => composition !== null,
@@ -621,7 +641,7 @@ async function main(): Promise<void> {
   }
   // A vessel stands holding no vessel key, whatever it composed over: say so once, with the one verb that opens it.
   if (!byPulama && await custodyTreeStands(new FsCustodyIo(custodyHomes), custodyHomes)) {
-    console.log("[custody] this vessel stands holding no vessel key — open it on a terminal: lares vault unlock");
+    console.log("[custody] this vessel stands holding no vessel key — dial its pūlama: lares wear");
   }
   // ONE pair of handlers for the process (armed with the keeper): a signal reaches whichever composition stands when it
   // lands. A signal reaching a fallen engine never arrives here: the keeper reads it as the hand's stop (`handStop`).
@@ -662,6 +682,7 @@ interface ComposedAs { readonly standing: ReturnType<typeof standAs>; readonly f
 
 /** A composition standing on the floor: everything a boot builds past the store's claim and the listening faces. */
 interface StandingComposition {
+  readonly floorStanding: () => string | null;
   readonly standing: "herm" | "hearth";
   readonly island: NonNullable<SealedActContext["island"]>;
   readonly lightFace: (ordinal: number) => Promise<"lit" | "refused" | void>;
@@ -680,8 +701,9 @@ interface StandingComposition {
   readonly refusedCloses?: () => Array<{ readonly ordinal: number; readonly cause: string }>;
   /** Each refused face that holds unsealed saves in memory, with its cause and their count. Absent at the floor. */
   readonly refusedHolds?: () => Array<{ readonly ordinal: number; readonly cause: string; readonly saves: number }>;
-  /** Replay the lend now, awaited. Absent at the floor. */
-  readonly replayLend?: () => Promise<void>;
+  /** Replay the lit set now, awaited. Absent at the floor. */
+  readonly replayLight?: () => Promise<void>;
+  readonly poolSettled?: () => Promise<PourOutcome>;
   /** Arm a face's next light as a recard. Absent at the floor. */
   readonly armRecard?: (ordinal: number) => void;
   /** Clear a face's recard arm (the door's finally, once its awaited light settled). Absent at the floor. */
@@ -721,7 +743,7 @@ interface StandingComposition {
   readonly wikiAwaits?: string | null;
 }
 
-/** What this process's compositions printed of their address rows: a later composition folds the rows it would repeat. */
+/** What this process's compositions printed of their address records: a later composition folds the records it would repeat. */
 const processBanner = bannerMemo();
 
 /** The floor every vessel stands on: the daemon immune core and a served FLOW-map, no wiki, no pool. */
@@ -729,7 +751,6 @@ async function composeHermStanding(ctx: BootContext & ComposedAs, sovereign: Sov
   const { askedStanding, wikiId, storageDir, genesisDir, rootDir, catalogUrl, wss, httpServer, dispatcher, meshSelf,
           reachFaces, readinessState, readinessFace, pronaos, floor, front, lanSocket, standing, faceLit } = ctx;
 
-  const pullMs = process.env["LAR_PULL_MS"];   // carriage cadence — tuning, kept separate from membership
   const herm = await openNodeHerm({
     // The name follows what STANDS, never which branch reached here. A vessel the operator asked to keep
     // faceless IS Lares Viales, gods of the crossroads; a hearth waiting on its face stands on the same
@@ -747,14 +768,13 @@ async function composeHermStanding(ctx: BootContext & ComposedAs, sovereign: Sov
     httpServer,
     dispatcher,
     meshSelf,
-    ...(pullMs ? { pullIntervalMs: Number.parseInt(pullMs, 10) } : {}),
     // THE BOOT NAMES ITSELF: its first line carries this process's pid, so a reader binds the log to the vessel it holds by identity, never by a file's time.
     onPhase:    (phase) => { if (phase === "boot") console.log(`[herm] boot pid ${process.pid}`); console.log(`[herm] phase → ${phase}`); },
   });
   console.log(`[herm] live — wiki-less wayfarer | storage: ${storageDir}`);
   for (const line of foldedBanner(processBanner, "[herm]", [
     ["catalog:   ", `${herm.catalogHandleUrl}`],
-    ["oracle:    ", `${herm.oracleDocUrl}`],
+    ["floor:     ", `${herm.floorDocUrl}`],
     ["daemon:    ", `${herm.daemon.daemonHandle.url}`],
   ], process.pid)) console.log(line);
   console.log(`[herm] FLOW-map read-face: proven peers only, over the gated ${FLOW_SOCKET_ROUTE} socket`);
@@ -884,6 +904,7 @@ async function composeHermStanding(ctx: BootContext & ComposedAs, sovereign: Sov
   };
   return {
     standing: "herm",
+    floorStanding: herm.floorStanding,
     island: { state: herm.daemonIslandState, restart: async (reason) => ({ ...(await herm.restartDaemonIsland(reason)), leg: (await herm.daemonIslandState()).leg }) },
     lightFace: herm.lightFace, dropFace: herm.dropFace,
     onSignal: (sig) => void hermShutdown(sig),
@@ -938,13 +959,13 @@ async function composeHearthStanding(ctx: BootContext & ComposedAs, sovereign: S
   console.log(`[lararium] live — wiki: ${result.activeWikiId} | storage: ${storageDir} | root: ${rootDir}`);
   for (const line of foldedBanner(processBanner, "[lararium]", [
     ["catalog:  ", result.catalogHandleUrl ?? "(none)"],
-    ["oracle:   ", result.oracleDocUrl ?? "(none)"],
+    ["floor:    ", result.floorDocUrl ?? "(none)"],
     ["lararium: ", result.larariumDocUrl ?? "(none)"],
     ["daemon:   ", `${result.daemon.daemonHandle.url}`],
   ], process.pid)) console.log(line);
   for (const line of heldPlaneLines("[lararium]", result.mountManifest)) console.log(line);
   readinessState.notePlanes(result.mountManifest);
-  const bootDocFragment = result.oracleDocUrl ?? result.catalogHandleUrl ?? "";
+  const bootDocFragment = result.floorDocUrl ?? result.catalogHandleUrl ?? "";
   for (const [i, f] of reachFaces.entries()) console.log(`[lararium] ws:       ${wsUrlForOrigin(originCompositions[i]!.relayOrigin)}#${bootDocFragment}   (${f.kind})`);
 
   // THE CROSSING, spoken aloud. Each line names a URL a fresh device opens and stands at the floor with: the relay, and
@@ -956,7 +977,7 @@ async function composeHearthStanding(ctx: BootContext & ComposedAs, sovereign: S
   // gate at a Nexus, so its URLs carry no card.
   const gateIdentity = await loadVesselIdentity();
   console.log(`[lararium] gate key: ${gateIdentity.verifyingKey}`);
-  // THE CARD carries the place's signed floor pin claim at the head of its own KEL, and the KEL rows that fold to that head. The
+  // THE CARD carries the place's signed floor pin claim at the head of its own KEL, and the KEL records that fold to that head. The
   // card never anchors itself: the place AID prints on its own line, to hand across apart from the URL (a deliberate transfer).
   const floorCardPack = await (async (): Promise<{ text: string; aid: string } | null> => {
     try {
@@ -1008,11 +1029,11 @@ async function composeHearthStanding(ctx: BootContext & ComposedAs, sovereign: S
     sessions:     result.sessionDoor,
     // THE HEARTH ROSTER reads each worn face's intent plane through the intent door's own fold, over this vessel's Repo.
     hearthPlanes: hearthPlanesOver((face) => readHearthPlane(result.repo, result.catalogHandleUrl, face)),
-    // THE AI SEAT ACTS INSIDE THE LENT SET (`seat-hand`): a call marked `seat: "ai"` naming a face outside it refuses.
+    // THE AI SEAT ACTS INSIDE THE LIT SET (`seat-hand`): a call marked `seat: "ai"` naming a face outside it refuses.
     mountOrdinal:  () => result.mountOrdinal(),
-    lentOrdinals: () => unlockedFaceOrdinals(),
+    litOrdinals: () => unlockedFaceOrdinals(),
     // EACH HAT REACHED BY NAME: a lit sibling's session carries its own lane's chores as itself and books its own face key.
-    litOrdinals:  () => result.litOrdinals(),
+    composedOrdinals:  () => result.composedOrdinals(),
     // EACH FACE LIVES ONE LIFE: each session verb and act admits on its face's actor, so a face closing takes no new work.
     faceLife:     result.faceLife,
     // A FACE DARK BECAUSE ITS LIGHT REFUSED ANSWERS BY NAME: the door's `face-not-open` carries the cause and the act that
@@ -1035,14 +1056,14 @@ async function composeHearthStanding(ctx: BootContext & ComposedAs, sovereign: S
     // AN INGEST NO PERSON ASKED RIDES UNATTENDED (`stampUnattendedIngest`): a seat's or an unread peer's wave adopts no file over records that say otherwise.
     unattendedIngest: stampUnattendedIngest,
     socketVerbs:  new Set([...STORE_DOOR_FACE_VERBS, ...REALM_KEY_VERBS]),
-    // A FACE ROW ANSWERS ON THE SOCKET ALONE (K20): the store door's face rows, and the realm verbs a session runs that
+    // A FACE RECORD ANSWERS ON THE SOCKET ALONE (K20): the store door's face records, and the realm verbs a session runs that
     // name a face's key (`REALM_SESSION_ACTS`), ride `session:act` beside the sealed acts, main's handler running as the
     // face the session wears once the keyholder island clears it, so no outcome body pairs the face with the key it
     // answers in the daemon document its fleet syncs.
     sessionActs: {
       names: new Set([...sessionActs.names, ...STORE_DOOR_FACE_VERBS, ...REALM_SESSION_ACTS]),
       run: (act, args, worn) => (STORE_DOOR_FACE_VERBS as ReadonlySet<string>).has(act) || REALM_SESSION_ACTS.has(act)
-        ? (isPromoteAct(act) && result.promoteActs.begin(args, act, promoteActEdge(args)), faceRowAnswer(() => result.daemon.runAsFace({ verb: act, args, worn }), (line) => console.log(`[lararium] ${act}: ${line}`)))
+        ? (isPromoteAct(act) && result.promoteActs.begin(args, act, promoteActEdge(args)), faceEntryAnswer(() => result.daemon.runAsFace({ verb: act, args, worn }), (line) => console.log(`[lararium] ${act}: ${line}`)))
         : sessionActs.run(act, args, worn),
       settled: (act, args) => { if (isPromoteAct(act)) result.promoteActs.end(args); },
     },
@@ -1066,7 +1087,6 @@ async function composeHearthStanding(ctx: BootContext & ComposedAs, sovereign: S
   // with the load's after-waves, and a supervisor's kill past its own grace must still find every record that reached
   // the main replica on disk. Its own line prints the instant that flush resolves; the composition's flush and Repo
   // phases flush it again for whatever lands during the drain.
-  const SHUTDOWN_BUDGET_MS = Number(process.env["LAR_SHUTDOWN_BUDGET_MS"] ?? 6_000);
   let shuttingDown  = false;
   let cutRequested  = false;
   let currentStep   = "start";
@@ -1085,11 +1105,12 @@ async function composeHearthStanding(ctx: BootContext & ComposedAs, sovereign: S
       process.exit(75);
     }
     shuttingDown = true;
-    console.log(`[lararium] ${sig} — graceful shutdown (durable flush, budget ${SHUTDOWN_BUDGET_MS}ms; a second ${sig} cuts it — exit 75)`);
+    console.log(`[lararium] ${sig} — graceful shutdown (durable flush; each step names itself as it opens; a second ${sig} or \`lares vessel stop cut=true\` cuts a hung one — exit 75)`);
     const step = async <T>(name: string, run: () => Promise<T>, onDone?: (ms: number) => void): Promise<T> => {
       const t0 = performance.now();
       currentStep = name;
       running.add(name);
+      console.log(`[lararium] shutdown: awaiting ${name}${spans.length > 0 ? ` (done: ${spans.join(" · ")})` : ""}`);
       try { return await run(); } finally {
         running.delete(name);
         const ms = Math.round(performance.now() - t0);
@@ -1097,10 +1118,6 @@ async function composeHearthStanding(ctx: BootContext & ComposedAs, sovereign: S
         onDone?.(ms);
       }
     };
-    // Report overdue shutdown without interrupting its pending step; the operator's second signal cuts it.
-    const pastBudget = setTimeout(() => {
-      console.error(`[lararium] shutdown past its ${SHUTDOWN_BUDGET_MS}ms report budget — pending shutdown, still awaiting receipts from: ${[...running].join(", ") || "(none named)"}; done so far: ${spans.join(" · ") || "(none)"}; a second SIGINT/SIGTERM (or \`lares vessel stop cut=true\`) cuts it now`);
-    }, SHUTDOWN_BUDGET_MS);
     try {
       readinessFace.dispose();
       pronaos?.dispose();
@@ -1115,14 +1132,12 @@ async function composeHearthStanding(ctx: BootContext & ComposedAs, sovereign: S
       // whole says no goodbye, and a goodbye unheard changes nothing: either leaving reads as a drop.
       await step("goodbye", () => goodbye(closed));
       await floor.release();
-      clearTimeout(pastBudget);
       // A CLEAN STOP CLEARS THE RESTART COUNT (`engine-fall`): this life ran and closed whole.
       clearEngineFalls(storageDir);
       console.log(`[lararium] shutdown complete — composition closed durably (${spans.join(" · ")})`);
       shoreLog?.close();
       process.exit(0);
     } catch (e) {
-      clearTimeout(pastBudget);
       console.error("[lararium] shutdown error:", e instanceof Error ? e.message : String(e));
       shoreLog?.close();
       process.exit(shutdownExitCode(e));
@@ -1130,9 +1145,10 @@ async function composeHearthStanding(ctx: BootContext & ComposedAs, sovereign: S
   };
   return {
     standing: "hearth",
+    floorStanding: result.floorStanding,
     island: { state: result.daemonIslandState, restart: async (reason) => ({ ...(await result.restartDaemonIsland(reason)), leg: (await result.daemonIslandState()).leg }) },
     lightFace: result.lightFace, dropFace: result.dropFace,
-    releaseFace: result.releaseFace, releaseFaces: result.releaseFaces, holdFace: result.holdFace, holdFaces: result.holdFaces, refusedLights: result.refusedLights, refusedCloses: result.refusedCloses, refusedHolds: result.refusedHolds, replayLend: result.replayLend, armRecard: result.armRecard, disarmRecard: result.disarmRecard,
+    releaseFace: result.releaseFace, releaseFaces: result.releaseFaces, holdFace: result.holdFace, holdFaces: result.holdFaces, refusedLights: result.refusedLights, refusedCloses: result.refusedCloses, refusedHolds: result.refusedHolds, replayLight: result.replayLight, poolSettled: result.poolSettled, armRecard: result.armRecard, disarmRecard: result.disarmRecard,
     closeFaces: () => result.closeFaces("a whole lock closes every face", { strict: true }), onMountClosed: result.onMountClosed,
     onSignal: (sig) => void shutdown(sig),
     teardown: () => result.teardown(() => front.detach()),

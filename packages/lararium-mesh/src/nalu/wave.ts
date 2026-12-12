@@ -3,7 +3,7 @@
  * unchanged state writes nothing. The sink is an output port; where the wave rests belongs to its composer.
  */
 
-import { CoalesceSeat, type Pacing } from "./coalesce.js";
+import { CoalesceSeat } from "./coalesce.js";
 import type { NaluFamily, ReportPort, YieldPort } from "./ports.js";
 
 export interface Wave {
@@ -13,7 +13,7 @@ export interface Wave {
   readonly depth: number;
   /** items resting outside the hot pool */
   readonly reserve: number;
-  /** intermediates folded away (coalesce) or items lost with no reserve (accumulate) */
+  /** intermediates folded away (coalesce), or items the accumulate seat keeps in its own sink for want of a durable one */
   readonly drops: number;
   /** runs or items drained since the seat stood */
   readonly drained: number;
@@ -59,7 +59,8 @@ export interface WaveBoardOptions {
   readonly sink: (wave: Wave) => unknown;
   readonly yieldPort: YieldPort;
   readonly report: ReportPort;
-  readonly pacing?: Pacing;
+  /** Where a write starts (`CoalesceOptions.start`). */
+  readonly start?: "microtask" | "host-task";
 }
 
 export interface WaveBoard extends WavePort {
@@ -73,7 +74,7 @@ export function waveBoard(options: WaveBoardOptions): WaveBoard {
   const seat = new CoalesceSeat<string>({
     yieldPort: options.yieldPort,
     report: options.report,
-    ...(options.pacing ? { pacing: options.pacing } : {}),
+    ...(options.start ? { start: options.start } : {}),
     run: async (road) => {
       const wave = reads.get(road)!();
       const shape = JSON.stringify([wave.family, wave.depth, wave.reserve, wave.drops, wave.drained]);

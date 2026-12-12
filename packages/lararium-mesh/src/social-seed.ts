@@ -84,7 +84,7 @@ export function seedIntentsDoc(repo: Repo, bagId: string): DocHandle<LarDoc> {
 export function seedDaemonDoc(repo: Repo): DocHandle<LarDoc> {
   const handle = repo.create<LarDoc>(emptyLarDoc());
   handle.change((doc) => {
-    doc.tiddlers[DAEMON_BAG_ID] = storedLarRecord(DAEMON_BAG_ID, { text: handle.url, kind: "oracle" }, "lararium-seed");
+    doc.tiddlers[DAEMON_BAG_ID] = storedLarRecord(DAEMON_BAG_ID, { text: handle.url, kind: "registry" }, "lararium-seed");
   });
   console.log(`[social-seed] DaemonDoc seeded  url=${handle.url}`);
   return handle;
@@ -101,7 +101,7 @@ export function seedDaemonDoc(repo: Repo): DocHandle<LarDoc> {
 export function seedPersonaDoc(repo: Repo, personaBagId: string): DocHandle<LarDoc> {
   const handle = repo.create<LarDoc>(emptyLarDoc());
   handle.change((doc) => {
-    doc.tiddlers[personaBagId] = storedLarRecord(personaBagId, { text: handle.url, kind: "oracle" }, "lararium-seed");
+    doc.tiddlers[personaBagId] = storedLarRecord(personaBagId, { text: handle.url, kind: "registry" }, "lararium-seed");
   });
   console.log(`[social-seed] PersonaDoc seeded url=${handle.url}`);
   return handle;

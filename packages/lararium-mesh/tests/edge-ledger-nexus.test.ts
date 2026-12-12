@@ -3,7 +3,7 @@
  *
  * E1 an act's note names the Nexus; a read's note names none / the realm reads noted either way.
  * E2 THE FIRST WORD STANDS: a later note naming another Nexus moves nothing.
- * E3 a name that reads as no Nexus AID refuses and writes no row / a stored row of that shape reads as none.
+ * E3 a name that reads as no Nexus AID refuses and writes no entry / a stored entry of that shape reads as none.
  * E4 TWO REPLICAS THAT PINNED TWO NEXUSES keep both pins, and the realm reads under none until a person settles it.
  */
 import { describe, expect, it } from "vitest";
@@ -32,7 +32,7 @@ describe("the ledger names the Nexus a realm stands under", () => {
     expect(ledgerRealms(d)).toEqual([REALM]);
   });
 
-  it("E3 a non-AID refuses and writes nothing / a stored junk row reads as none", () => {
+  it("E3 a non-AID refuses and writes nothing / a stored junk entry reads as none", () => {
     const d = fresh();
     expect(() => noteRealm(d, REALM, "epoch-" + "3".repeat(64))).toThrow(/Nexus AID/);
     expect(ledgerRealmNexus(d, REALM)).toBeNull();

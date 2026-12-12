@@ -5,12 +5,8 @@
  *
  * Proven: a release lands and reads back as the chain's head; a second release links to the first by `prior`;
  * CONTROLS: an approval over other bytes, an approval of another surface, a vessel that holds no seat, a manifest
- * already at the head and a chain left `unsettled` each refuse BEFORE a row lands.
- *
- * The same steward seat retires a promoted canon offer (offering#/the-canon-offer), across the REAL store door
- * (`storeDoorReactors`, the `offer-retire` row) over a real Repo: a retire that follows a promotion waits on the heads
- * the promotion answered, never on a clock's verdict; a replica that trails past the bound PENDS by name; a retire
- * that names no promotion decides on one read; a vessel that holds no seat seals none.
+ * already at the head and a chain left `unsettled` each refuse BEFORE an entry lands.
+
  */
 import { seatSuiteWard } from "./support/scratch-custody-setup.js";
 // This suite stands as the person at the terminal: its root acts carry no ward route, and the suite's person answers (seat-harness#/the-ward).
@@ -20,20 +16,7 @@ import { keepHouse } from "./support/kept-house.js";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import * as A from "@automerge/automerge";
 import type { Repo } from "@automerge/automerge-repo";
-import { AutomergeDocStore } from "@lararium/mesh/automerge-doc-store";
-import { REALM_BAG_DOMAIN } from "@lararium/mesh/domains";
-import { REALM_ID_TIDDLER, realmDocPointer, realmDocUrl, realmStandingPointer } from "@lararium/mesh/realm-bag";
-import { bagUri } from "@lararium/mesh/lar-uris";
-import { canonOfferDocUrl } from "@lararium/mesh/deterministic-doc";
-import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
-import { foldCanonOffers, nexusOfferSigner, offerCanonRecords, promoteCanonOffer } from "@lararium/mesh/canon-offer";
-import { nexusAidOf } from "@lararium/mesh/nexus-seal-seed";
-import { storedLarRecord } from "@lararium/mesh/stored-record";
-import { type LarTiddlerRecord } from "@lararium/mesh/tiddler-store";
-import { storeDoorReactors } from "../src/store-door-verbs.js";
-import { canonAskOver } from "./support/canon-ask.js";
 import { crossroadsDocUrl, publicationDocUrl, materializeSharedLarDoc } from "@lararium/mesh/deterministic-doc";
 import {
   floorReleaseEntriesFromBoard,
@@ -46,7 +29,7 @@ import {
 import { sha256HexBytesSync } from "@lararium/mesh/crypto";
 import { foundingRoster } from "@lararium/mesh/nexus-seal-seed";
 import { readPromotionApproval } from "@lararium/mesh/promotion-approval";
-import { cutFloorSnapshot, floorManifestBytes } from "@lararium/mesh/floor-manifest";
+import { cutFloor } from "@lararium/mesh/floor-manifest";
 import { signFloorOffering } from "@lararium/mesh/floor-offering";
 import { readCasBlobFromFs, writeCasEntriesFs } from "../src/node-cas.js";
 import { generateOrLoadVesselIdentity, generateOrLoadPersonaGroupRoot, loadVesselVerifyingKey } from "../src/node-vessel-identity.js";
@@ -102,17 +85,21 @@ const REQUIRED_IDS = ["lar:///ha.ka.ba/lararium/plugins/lares/memetic-wikitext",
 const PROVENANCE = { source: "https://example.test", commit: "0".repeat(40), path: "plugin.json", licence: "MIT" };
 const casOf = () => join(work, "cas");
 
-/** A whole floor tagged `tag`: its manifest written to `name`, its parts (snapshots, offering, offered blobs) listed in staging order. */
+/** A whole floor tagged `tag`: its manifest written to `name`, its parts (each bag's members, offering, offered blobs) listed in staging order. */
 async function wholeFloor(name: string, tag: string, ids: readonly string[] = REQUIRED_IDS) {
-  const lares = cutFloorSnapshot({ "lar:///t/lares": { tiddler: { title: "lar:///t/lares", text: `l ${tag}` } } });
-  const lararium = cutFloorSnapshot({ "lar:///t/lararium": { tiddler: { title: "lar:///t/lararium", text: `r ${tag}` } } });
   const blobs = ids.map((id) => ({ id, bytes: new TextEncoder().encode(`${id} bytes`) }));
   const offering = await signFloorOffering({ seed: new Uint8Array(32).fill(3), blobs: blobs.map((b) => ({ id: b.id, version: "unknown", sha256: sha256HexBytesSync(b.bytes), provenance: PROVENANCE })) });
-  const bytes = floorManifestBytes({ format: "lararium-floor", engine: "e".repeat(64), plugins: offering.cid, snapshots: { lares: lares.cid, lararium: lararium.cid } });
+  const cut = cutFloor({ engine: "e".repeat(64), plugins: offering.cid, bags: {
+    lares: { "lar:///t/lares": { tiddler: { title: "lar:///t/lares", text: `l ${tag}` } } },
+    lararium: { "lar:///t/lararium": { tiddler: { title: "lar:///t/lararium", text: `r ${tag}` } } },
+  } });
+  const bytes = cut.manifestBytes;
+  // Each bag's parts whole: its record index and every envelope.
+  const partsOf = (slug: string) => { const bag = cut.bags[slug]!; return [bag.index, ...bag.envelopes]; };
   const file = join(work, name); writeFileSync(file, bytes);
   return {
     file, bytes, cid: sha256HexBytesSync(bytes),
-    snapshots: [{ cid: lares.cid, bytes: lares.bytes }, { cid: lararium.cid, bytes: lararium.bytes }],
+    bags: [partsOf("lares"), partsOf("lararium")],
     offering: { cid: offering.cid, bytes: offering.bytes },
     blobs: blobs.map((b) => ({ cid: sha256HexBytesSync(b.bytes), bytes: b.bytes })),
   };
@@ -120,7 +107,7 @@ async function wholeFloor(name: string, tag: string, ids: readonly string[] = RE
 /** A whole floor staged in this hearth's CAS, ready for its release. */
 const manifestFile = async (name: string, tag: string) => {
   const f = await wholeFloor(name, tag);
-  writeCasEntriesFs([...f.snapshots, f.offering, ...f.blobs], casOf());
+  writeCasEntriesFs([...f.bags.flat(), f.offering, ...f.blobs], casOf());
   return f;
 };
 const approve = (file: string, surface = FLOOR_RELEASE_SURFACE) =>
@@ -131,17 +118,17 @@ const standing = (index: number, known: Map<string, Uint8Array>) =>
   withRoot(index, (repo) => runFloorReleaseStanding({ repo, sealHome: larSealHome(), manifestBytesOf: (cid) => known.get(cid) ?? null }));
 
 describe("a release names a floor this hearth holds whole", () => {
-  it("a floor missing a snapshot, its plugins offering or an offered blob refuses, staging nothing, before any row lands; the whole floor lands (CONTROL)", async () => {
+  it("a floor missing a bag, its plugins offering or an offered blob refuses, staging nothing, before any entry lands; the whole floor lands (CONTROL)", async () => {
     process.env["LAR_ROOT"] = roots[0]!;
     const cas = casOf();
     const f = await wholeFloor("floor-manifest.json", "whole");
     const approval = await approve(f.file);
     const go = () => release(0, f.file, approval);
-    writeCasEntriesFs([f.snapshots[0]!], cas);                                                            // one snapshot alone
+    writeCasEntriesFs(f.bags[0]!, cas);                                                              // one bag alone
     await expect(go()).rejects.toThrow(/does not stand whole in this hearth's CAS/);
     expect(readCasBlobFromFs(f.cid, cas), "a refused release stages nothing").toBeNull();
     expect(await standing(0, new Map([[f.cid, f.bytes]]))).toMatchObject({ standing: "absent" });
-    writeCasEntriesFs([f.snapshots[1]!], cas);                                                            // every snapshot
+    writeCasEntriesFs(f.bags[1]!, cas);                                                              // every bag
     await expect(go()).rejects.toThrow(/offering absent/);
     writeCasEntriesFs([f.offering], cas);                                                                 // the offering, not its blobs
     await expect(go()).rejects.toThrow(/Floor blob lar:\/\/\/ha\.ka\.ba\/lararium\/plugins\/lares\/\S+ absent/);
@@ -155,7 +142,7 @@ describe("a release names a floor this hearth holds whole", () => {
   it("an offering that drops a blob every mount needs refuses floor-offering-incomplete, naming it, and stages nothing", async () => {
     process.env["LAR_ROOT"] = roots[0]!;
     const f = await wholeFloor("partial.json", "partial", [REQUIRED_IDS[0]!, "lar:///x/plugin"]);
-    writeCasEntriesFs([...f.snapshots, f.offering, ...f.blobs], casOf());
+    writeCasEntriesFs([...f.bags.flat(), f.offering, ...f.blobs], casOf());
     await expect(release(0, f.file, await approve(f.file))).rejects.toThrow(/floor-offering-incomplete.*lararium-boot-shadows/);
     expect(readCasBlobFromFs(f.cid, casOf())).toBeNull();
   });
@@ -177,7 +164,7 @@ describe("a one-seat hearth publishes its floor release", () => {
     expect(second.release.body.prior).toBe(first.release.cid);
     const head = await standing(0, known);
     expect(head).toMatchObject({ standing: "released", head: { cid: second.release.cid } });
-    // The row rests on the publication board under the release's own CID, and never in the mirrored crossroads document.
+    // The entry rests on the publication board under the release's own CID, and never in the mirrored crossroads document.
     await withRoot(0, async (repo) => {
       const island = nodeNexusIsland({ ownVesselKey: await loadVesselVerifyingKey(), sealHome: larSealHome() });
       const board = await materializeSharedLarDoc(repo, publicationDocUrl(island), "board:publication");
@@ -187,7 +174,7 @@ describe("a one-seat hearth publishes its floor release", () => {
     });
   });
 
-  it("CONTROLS: other bytes, another surface, no seat and a repeated head each refuse, and no row lands", async () => {
+  it("CONTROLS: other bytes, another surface, no seat and a repeated head each refuse, and no entry lands", async () => {
     process.env["LAR_ROOT"] = roots[0]!;
     const one = await manifestFile("c1.json", "control-1");
     const other = await manifestFile("c2.json", "control-2");
@@ -226,87 +213,12 @@ describe("a one-seat hearth publishes its floor release", () => {
           steward: chair, approvers: [], approval,
         });
         expect(verifyFloorRelease({ record: made, nexus: first.nexus, manifestBytes: m.bytes }).ok).toBe(true);
+        writeCasEntriesFs([{ cid: m.cid, bytes: m.bytes }], casOf());
         board.change((d) => writeFloorRelease(d, made));
       }
     });
     const known = new Map([[one.cid, one.bytes], [left.cid, left.bytes], [right.cid, right.bytes]]);
     expect(await standing(0, known)).toMatchObject({ standing: "unsettled" });
     await expect(release(0, next.file, await approve(next.file))).rejects.toThrow(/unsettled/);
-  });
-});
-
-describe("a charter seat retires a promoted canon offer across the store door", () => {
-  const T = "lar:///ha.ka.ba/lares/docs/pono/offered";
-  const LARES = bagUri("lares");
-  const REALM = "ab".repeat(32);
-  const origin = { kind: "lares-verb", requestId: "test" } as const;
-  const row = (title: string, text: string): LarTiddlerRecord => ({ tiddler: { title, text } });
-
-  /**
-   * One vessel's side of a promotion, on its own Repo: the Kahu realm's standing document for `bags/lares` (named by the vessel's
-   * catalog, which the store door holds as `catalogUrl` and no bootstrap names), an open offer on the Nexus's offer table, and THE DAEMON ISLAND'S REPLICA of canon, a
-   * clone the promotion writes into. The retire reads the layer `canon-layer` answers from; `deliver` lands the write in it.
-   */
-  async function rig(repo: Repo) {
-    const canonHandle = repo.create<LarDoc>(emptyLarDoc());
-    await new AutomergeDocStore(canonHandle, LARES).put(row(T, "canon says"), origin);
-    const catalog = repo.create<LarDoc>(emptyLarDoc());
-    const standing = [{ kind: REALM_BAG_DOMAIN, realmId: REALM, bagUri: LARES, docUrl: canonHandle.url, keptBy: ["cd".repeat(32)], readTier: "contract", signatures: [{ signer: "cd".repeat(32), sig: "00".repeat(64) }] }];
-    catalog.change((d) => {
-      for (const [k, text] of [[REALM_ID_TIDDLER, REALM], [realmDocPointer(REALM), realmDocUrl(REALM)], [realmStandingPointer(REALM), JSON.stringify(standing)]] as const) d.tiddlers[k] = storedLarRecord(k, { text }, "test");
-    });
-    const charter = readNexusDoc(larSealHome())!;
-    const nexus = nexusAidOf(charter)!;
-    const boardHandle = await materializeSharedLarDoc(repo, canonOfferDocUrl(nexus), "board:canon-offer");
-    const board = { doc: () => boardHandle.doc(), change: (fn: Parameters<typeof boardHandle.change>[0]) => { boardHandle.change(fn); } };
-    const working = { get: async (title: string) => (title === T ? row(T, "the engineer says") : null), listVisible: async () => [T] };
-    const island = repo.clone(canonHandle);
-    const islandStore = new AutomergeDocStore(island, LARES);
-    const ports = { nexus, board, canon: async () => islandStore };
-    const { offer } = await offerCanonRecords({ ...ports, source: working, signer: nexusOfferSigner(new Uint8Array(32).fill(41), nexus) }, { bag: "lares", titles: [T] });
-    const seat = { key: (await seatChairs([0])).keys[0]!, epoch: foundingRoster(charter).sealEpochCid, lineage: charter.sealLineage! };
-    const promote = () => promoteCanonOffer({ ...ports, requireReach: async () => {}, seat: async () => seat,
-      canonWrite: async () => ({ put: (r) => islandStore.put(r, origin), heads: () => islandStore.headsNow() }) }, { cid: offer.cid, overFresher: true });
-    const deliver = (): void => { canonHandle.update((doc) => A.merge(doc, A.clone(island.doc()!))); };
-    const layer = new AutomergeDocStore(canonHandle, LARES);
-    const door = storeDoorReactors({ storageDir: larDataDir(), sealHome: larSealHome(), repo, catalogUrl: catalog.url, canon: canonAskOver((bag) => (bag === LARES ? layer : null)) });
-    const retired = () => foldCanonOffers(boardHandle.doc(), nexus).offers.find((o) => o.offer.cid === offer.cid)?.retired ?? null;
-    return { offer, promote, deliver, door, retired, canonHandle };
-  }
-
-  it("a layer that lacks the promotion's heads PENDS by name, lands no retire, and the re-run retires once it holds them", async () => {
-    await withRoot(0, async (repo) => {
-      const r = await rig(repo);
-      const promoted = await r.promote();
-      if (!promoted.moved) throw new Error("the promotion held");
-      expect(A.hasHeads(r.canonHandle.doc()!, [...promoted.canonHeads!])).toBe(false);   // the layer trails
-      const pending = await r.door["offer-retire"]({ cid: r.offer.cid, after: promoted.canonHeads }, {} as never);
-      expect(pending).toMatchObject({ retired: false, cid: r.offer.cid, why: "canon-trails" });
-      expect(String(pending["pending"])).toMatch(/the canon write stands.*lares meme offer promote/s);
-      expect(r.retired()).toBeNull();
-      r.deliver();
-      const out = await r.door["offer-retire"]({ cid: r.offer.cid, over: promoted.over, after: promoted.canonHeads }, {} as never);
-      expect(out).toMatchObject({ verb: "offer-retire", retired: true, cid: r.offer.cid });
-      expect(r.retired()?.cid).toBe(out["retire"]);
-    });
-  });
-
-  it("CONTROLS: a retire that names no promotion decides on one read (offer-not-landed), and a vessel that holds no seat seals none", async () => {
-    await withRoot(0, async (repo) => {
-      const r = await rig(repo);
-      const out = await r.door["offer-retire"]({ cid: r.offer.cid }, {} as never);
-      expect(out).toMatchObject({ verb: "offer-retire", refusal: "offer-retire-refused" });
-      expect(String(out["refused"])).toMatch(/^offer-not-landed/);
-      expect(r.retired()).toBeNull();
-      // Malformed heads refuse before any wait.
-      expect(String((await r.door["offer-retire"]({ cid: r.offer.cid, after: ["nope"] }, {} as never))["refused"])).toMatch(/after/);
-    });
-    await withRoot(1, async (repo) => {
-      const door = storeDoorReactors({ storageDir: larDataDir(), sealHome: larSealHome(), repo, canon: canonAskOver(() => null) });
-      expect(String((await door["offer-retire"]({ cid: "f".repeat(64) }, {} as never))["refused"])).toMatch(/holds no seat of the charter/);
-      // With no vessel standing the retire refuses by name.
-      const bare = storeDoorReactors({ storageDir: larDataDir(), sealHome: larSealHome(), repo });
-      expect(String((await bare["offer-retire"]({ cid: "f".repeat(64) }, {} as never))["refused"])).toMatch(/^offer-canon-unread: no vessel stands/);
-    });
   });
 });

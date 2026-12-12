@@ -82,7 +82,7 @@ export function formatDoctorReport(report: DoctorReport, storageDir: string): st
       for (const e of bad) {
         lines.push(`    ${e.documentId}  [${e.status}]  ${e.reason ?? ""}`.trimEnd());
       }
-      lines.push(`  recovery: restore its disk carrier, then run \`lares vessel lay apply=true yes=true\``);
+      lines.push(`  recovery: restore its disk mirror, then run \`lares vessel lay apply=true yes=true\` (canon reads the floor beneath and lays nothing)`);
     }
     if (unresolved.length > 0) {
       // H2 — never named "condemned": this door never learned whether these docs are sound.

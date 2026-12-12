@@ -4,7 +4,7 @@ import {
 } from "../src/index.js";
 
 const base: CarrierContextFields = {
-  domain: CUSTODY_D_DOMAIN, store: "vessel-a", owner: "group-1", row: "persona-root", kind: "cold", ref: "persona-root-h1",
+  domain: CUSTODY_D_DOMAIN, store: "vessel-a", owner: "group-1", record: "persona-root", kind: "cold", ref: "persona-root-h1",
 };
 const hex = (b: Uint8Array): string => Buffer.from(b).toString("hex");
 
@@ -15,15 +15,15 @@ describe("encodeCarrierContext", () => {
 
   it("changes its bytes when any one field changes", () => {
     const ref = hex(encodeCarrierContext(base));
-    for (const [k, v] of [["store", "vessel-b"], ["owner", "group-2"], ["row", "face-proof-key"], ["kind", "hot"], ["ref", "persona-root-h2"]] as const) {
+    for (const [k, v] of [["store", "vessel-b"], ["owner", "group-2"], ["record", "face-proof-key"], ["kind", "hot"], ["ref", "persona-root-h2"]] as const) {
       expect(hex(encodeCarrierContext({ ...base, [k]: v }))).not.toBe(ref);
     }
     expect(hex(encodeCarrierContext({ ...base, domain: CUSTODY_S_DOMAIN }))).not.toBe(ref);
   });
 
   it("does not let a boundary shift between fields spell the same bytes", () => {
-    const a = encodeCarrierContext({ ...base, owner: "ab", row: "c" });
-    const b = encodeCarrierContext({ ...base, owner: "a", row: "bc" });
+    const a = encodeCarrierContext({ ...base, owner: "ab", record: "c" });
+    const b = encodeCarrierContext({ ...base, owner: "a", record: "bc" });
     expect(hex(a)).not.toBe(hex(b));
   });
 
@@ -44,12 +44,12 @@ describe("encodeCarrierContext", () => {
   });
 
   it("refuses an F context by name", () => {
-    expect(() => encodeCarrierContext({ ...base, domain: CUSTODY_F_DOMAIN })).toThrow(/F row has no sealed-carrier writer/);
+    expect(() => encodeCarrierContext({ ...base, domain: CUSTODY_F_DOMAIN })).toThrow(/F record has no sealed-carrier writer/);
   });
 
   it("refuses an empty field on D and on S", () => {
     for (const domain of [CUSTODY_D_DOMAIN, CUSTODY_S_DOMAIN]) {
-      for (const k of ["store", "owner", "row", "kind", "ref"] as const) {
+      for (const k of ["store", "owner", "record", "kind", "ref"] as const) {
         expect(() => encodeCarrierContext({ ...base, domain, [k]: "" })).toThrow(new RegExp(`non-empty ${k}`));
       }
     }

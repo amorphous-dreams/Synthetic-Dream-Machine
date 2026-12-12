@@ -1,5 +1,5 @@
 /**
- * sealed-store-fs — the node's rest for the sealed store's lockboxes, signed records and index rows.
+ * sealed-store-fs — the node's rest for the sealed store's lockboxes, signed records and index records.
  *
  * ONE DIRECTORY PER KIND, ONE FILE PER NAME, under `<storage>/sealed`, beside the sealed values' own `cad/`
  * tier. Nothing here holds a secret, a name or a key in the clear (`@lararium/mesh` `sealed-store-rest`), so

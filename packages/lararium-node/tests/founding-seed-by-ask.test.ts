@@ -31,7 +31,7 @@ afterAll(async () => {
 });
 
 describe("a founding seed follows its ask", () => {
-  test("a stopped act resumes; another compartment cannot read it; completion leaves only the group row", async () => {
+  test("a stopped act resumes; another compartment cannot read it; completion leaves only the group entry", async () => {
     await withLarRoot(root, async () => {
       cpSync(join(import.meta.dirname, "..", "..", "..", "genesis"), genesisDir, { recursive: true });
       await foundDirect({ storageDir: larDataDir(), genesisDir });
@@ -40,11 +40,11 @@ describe("a founding seed follows its ask", () => {
       if (!hearthTrueName) throw new Error("the test charter names no hearth");
       const ask: FoundingAtomAsk = {
         hearthTrueName, bindingMode: "self-stood", personaKelPrefix: null,
-        mount: true, handleIndex: 0,
+        handleIndex: 0,
       };
       // The first act stops after sealing the seed and before a group exists.
       const stopped = await standPendingFoundingSeed(ask);
-      const otherAsk = { ...ask, handleIndex: 1, mount: false };
+      const otherAsk = { ...ask, handleIndex: 1 };
       expect(await loadPendingFoundingSeed(otherAsk)).toBeNull();
       expect(pendingFoundingFile(otherAsk)).not.toBe(pendingFoundingFile(ask));
       const resumed = await standPendingFoundingSeed(ask);

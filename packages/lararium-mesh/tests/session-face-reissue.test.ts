@@ -59,7 +59,7 @@ describe("a reissued face opens its local session", () => {
     const custodyOf = (by: Pair): VesselFaceKeyCustody => ({ signAsVesselFace: (_scope, _key, image) => ed25519.signAsync(image, by.secret) });
     const base = { binding: sessionBinding("socket"), profile: "verb", admitted: c.scope, memory: fold.memory, admit, grant, apart: [] };
 
-    // CONTROL: the vessel's own certificate, over the key its custody row names, opens and mints its signer.
+    // CONTROL: the vessel's own certificate, over the key its custody record names, opens and mints its signer.
     const table = new SessionTable("owner-epoch-joined");
     const opened = await openJoinedFaceSession({ ...base, table, certificate: c.certificate, vesselFaceKey: c.vessel.key, custody: custodyOf(c.vessel) });
     if (!("signer" in opened)) throw new Error(opened.refusal);
@@ -67,7 +67,7 @@ describe("a reissued face opens its local session", () => {
     expect(table.size).toBe(1);
 
     // A sibling vessel of the same face holds its own certificate, which verifies under the face key as well as
-    // this vessel's own. Borrowed here, it opens nothing: this vessel's custody row names another key.
+    // this vessel's own. Borrowed here, it opens nothing: this vessel's custody record names another key.
     const sibling = await vesselOf(c, "joined-vessel-sibling");
     const shut = new SessionTable("owner-epoch-joined");
     expect(await openJoinedFaceSession({ ...base, table: shut, certificate: sibling.certificate, vesselFaceKey: c.vessel.key, custody: custodyOf(c.vessel) }))

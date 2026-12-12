@@ -33,11 +33,12 @@
  *   - NOTHING LEAKS ACROSS A SWITCH. Islands share no render-id space: the outgoing surface's nodes, words and popup
  *     placement end with it; each surface keeps its own revisions, sheet and local revisions.
  *   - A HOST DOOR OPENS UNDER A PERSON'S ACT AND THE SURFACE'S MANIFEST. A `lar:service` ask opens its door only
- *     while the person's last act on the page stands fresh (or the browser's own transient activation does), one
- *     door per act, and only for a kind the manifest the surface opened with names; any other answers by name,
+ *     while the browser itself reads the person's activation live AND the page holds their unspent act for that surface
+ *     and mount epoch, one door per act, and only for a kind the manifest the surface opened with names; any other answers by name,
  *     with the words beside the control the person acted on. Every ask gets its `lar:service-result`.
  */
 import { PAGE_DOORS } from "./page-doors.js";
+import { createActLicense } from "./act-license.js";
 import { Idiomorph } from "idiomorph";
 // The contract module carries no imports of its own; its own subpath keeps the mesh barrel (and its wasm) out of
 // the page sink.
@@ -200,6 +201,8 @@ export function createProjectionSink(host: HTMLElement, opts: ProjectionSinkOpti
   const plateEl = plate;
 
   const surfaces = new Map<string, SurfaceState>();
+  /** The person's last relayed act, until a door spends it, another act replaces it or its surface leaves. */
+  const license = createActLicense();
   const stateOf = (surface: string): SurfaceState => {
     let st = surfaces.get(surface);
     if (!st) { st = { epoch: null, revs: new Map(), sheet: "", members: null, localRev: new Map(), painted: false, breath: null, hintSequence: 0 }; surfaces.set(surface, st); }
@@ -373,6 +376,7 @@ export function createProjectionSink(host: HTMLElement, opts: ProjectionSinkOpti
     }
 
     if (switching) {
+      license.clear();                                               // an act on the outgoing surface opens no door here
       // Another island's frame: its render-ids name other nodes, so the outgoing surface's nodes, the words standing
       // beside them and the popup placement measured there all end with it.
       paneEl.replaceChildren();
@@ -549,7 +553,7 @@ export function createProjectionSink(host: HTMLElement, opts: ProjectionSinkOpti
     });
     if (kind !== "lar:sense") holdPending(shownSurface, target.id, ev);
     doors.sendControlEvent(shownSurface, ev);
-    if (kind === "lar:act") activation = { at: performance.now(), surface: shownSurface, target: target.id };
+    if (kind === "lar:act") license.note({ surface: shownSurface, epoch: st.epoch, target: target.id });
     return ev;
   };
   const origin = (event: Event): Element | null => (event.composedPath?.()[0] ?? event.target) as Element | null;
@@ -1130,22 +1134,10 @@ export function createProjectionSink(host: HTMLElement, opts: ProjectionSinkOpti
 
   // ── Host doors ────────────────────────────────────────────────────────────────────────────────
 
-  /** How long a person's act stands fresh for a door: the browser's own transient activation window. */
-  const ACTIVATION_MS = 5_000;
-  /** The person's last relayed act, until a door spends it. */
-  let activation: { readonly at: number; readonly surface: string; readonly target: string } | null = null;
   const manifestKinds: readonly LarServiceKind[] = opts.services ?? LAR_SURFACE_DEFAULT_SERVICES;
   const carried = new Set<LarServiceKind>(manifestKinds);
   const pageDoors = PAGE_DOORS;
   const doorFor = (kind: LarServiceKind): LarHostDoor | undefined => opts.doors?.[kind] ?? pageDoors[kind];
-  // LIVENESS: this window bounds how long an unspent act licenses a door. The token already spends once (one act opens one
-  // door) and a later act replaces it, but an act that no ask ever claims has no event that ends it
-  // (a cause outlives its click): only age separates the person's click from an unprompted island ask. It mirrors the browser's own transient
-  // activation, which gates the same doors (fullscreen, open, clipboard) on its own clock.
-  const activeAct = (surface: string): boolean =>
-    (navigator as Navigator & { userActivation?: { isActive: boolean } }).userActivation?.isActive === true
-    // LIVENESS: the act's freshness window, as above.
-    || (activation !== null && activation.surface === surface && performance.now() - activation.at <= ACTIVATION_MS);
   /** Answer one ask on the document leg of the surface that asked, under the epoch the page holds for it. */
   const answerService = (ask: LarSurfaceService, status: "ok" | LarRefusal): void => {
     const st = stateOf(ask.surface);
@@ -1161,15 +1153,14 @@ export function createProjectionSink(host: HTMLElement, opts: ProjectionSinkOpti
   };
   const applyService = async (ask: LarSurfaceService): Promise<ServiceVerdict> => {
     if (readLarService(ask) === null || typeof ask.surface !== "string" || ask.surface === "") return "malformed";
-    const act = activation;
+    const act = license.held();
     const refuse = (reason: LarRefusal): ServiceVerdict => {
       answerService(ask, reason);
       if (act && act.surface === ask.surface && ask.surface === shownSurface) paintRefusal(act.target, reason);
       return "refused";
     };
     if (ask.surface !== shownSurface) return refuse("stale-target");
-    if (!activeAct(ask.surface)) return refuse("activation-required");
-    activation = null;                                             // one act opens one door
+    if (!license.spend(ask.surface, stateOf(ask.surface).epoch)) return refuse("activation-required");   // one act opens one door
     if (!carried.has(ask.kind)) return refuse("page-action-unavailable");
     const door = doorFor(ask.kind);
     if (!door) return refuse("page-action-unavailable");

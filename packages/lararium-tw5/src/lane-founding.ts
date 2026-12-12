@@ -1,36 +1,46 @@
 /**
- * lane-founding — the one-change founding act: a lane's work record founds from its course item.
+ * lane-founding — the one-change founding act: a course item lands in its Spirit's shrine as the work that drives it.
  *
- * The course row moves whole and verbatim into `work/<slug>` under its consumed-course heading and leaves the course in
- * the same act. Both records rest in one bag, and the store keeps one document per bag, so the ground lands the course without
- * the item and the work record with it as ONE change: both land or neither. Each record's base guards the change at its final
- * synchronous step (`FoundingGround.change` runs `guard` last): a record that moved since the read refuses `moved` naming it, and
- * both stay as they stood. The lane's touch log appends after the change lands.
+ * THE WORK DRIVES FROM THE SHRINE (lar:///ha.ka.ba/lares/api/pono/weave#/work-drives; spirit-circle#/one-circle burns a mandate
+ * record apart from the shrine): the course entry moves whole and verbatim into `shrine/spirit/<slug>#/work-drives` and leaves the
+ * course in the same act, so its numbered lines stand as the open acts om reads at each wake. The shrine already stands (a hand
+ * trues it before any wake); the act refuses `shrine-absent` where none answers. Both records rest in one bag, and the store keeps
+ * one document per bag, so the ground lands the course without the item and the shrine with it as ONE change: both land or
+ * neither. The course's base guards the change at its final synchronous step (`FoundingGround.change` runs `guard` last), the
+ * shrine's canonical hash guards its family: a record that moved since the read refuses `moved` naming it, and both stay as they
+ * stood. The lane's touch log appends after the change lands.
  *
  * Isomorphic: the act reads and writes through a `FoundingGround`; the verb (`lane-found-verb.ts`) seats a ground over the working
  * bag's store, and a test seats one over a map.
  *
- * Meme: lar:///ha.ka.ba/kahua/memory/work/lane-found
  */
-import { FORGE_BRANCH, stageTitleOf } from "@lararium/mesh/stage-roots";
+import { FRAME_MARKS } from "@lararium/memetic-frame";
+import { spiritOf, WORK_SLOT } from "@lararium/mesh/spirit-stack";
+import { stageTitleOf } from "@lararium/mesh/stage-roots";
 import { VerbRefusal } from "@lararium/mesh/verb-refusal";
-import { selectCourseRow } from "./lane-course-row.js";
+import { selectCourseEntry } from "./lane-course-entry.js";
 
 export const COURSE = stageTitleOf("state/course");
-export const SECTION = "The course row this lane consumed";
+/** The heading the work slot opens on where the act founds it. */
+export const SECTION = "The course entries this Spirit carries";
 const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
-
-export const workTitleOf = (slug: string): string => `${FORGE_BRANCH}${slug}`;
 
 /** A record as the ground reads it: its string fields and the hash that guards it. */
 export interface FoundingRecord { readonly fields: Record<string, string>; readonly hash: string }
+/** A shrine as the ground reads it: the carrier whole as text, and the canonical hash a writer hands back as its base. */
+export interface FoundingShrine { readonly text: string; readonly hash: string }
 
 export interface FoundingGround {
   read(title: string): Promise<FoundingRecord | null>;
   /** The record as it stands this instant; no await between this read and the change it guards. */
   readNow(title: string): FoundingRecord | null;
-  /** Land every put as ONE change; `guard` runs last, synchronously, and throws to land nothing. */
-  change(puts: ReadonlyArray<{ readonly title: string; readonly fields: Record<string, string> }>, guard: () => void): Promise<void>;
+  /** The shrine whole; null where no carrier stands at the address. */
+  readShrine(uri: string): Promise<FoundingShrine | null>;
+  /**
+   * Land the course record and the shrine's new text as ONE change. The ground refuses `moved` naming the shrine where its family
+   * moved past `baseHash`; `guard` runs last, synchronously, and throws to land nothing.
+   */
+  change(course: { readonly title: string; readonly fields: Record<string, string> }, shrine: { readonly uri: string; readonly text: string; readonly baseHash: string }, guard: () => void): Promise<void>;
   /** Log the landed titles in the lane's touch log. */
   touch(slug: string, titles: readonly string[]): Promise<void>;
 }
@@ -39,45 +49,64 @@ export interface FoundingAsk { readonly slug: string; readonly lead: string; rea
 
 export interface FoundingAnswer {
   readonly decision: "founded" | "preview";
+  /** The work slot the entry lands in: `shrine/spirit/<slug>#/work-drives`. */
   readonly work: string;
+  readonly shrine: string;
   readonly course: string;
-  readonly row: string;
+  readonly entry: string;
+  /** True where the act founds the work slot; false where the entry joins a standing one. */
   readonly created: boolean;
 }
 
-/** The work record's text with the consumed row set under its section. */
-function workTextWith(standing: string | null, slug: string, row: string): string {
-  const heading = `!! ${SECTION}\n`;
-  if (standing === null) return `! ${slug}\n\n${heading}${row}`;
-  const joined = standing.endsWith("\n") || standing === "" ? standing : `${standing}\n`;
-  if (joined.includes(`\n${heading}`) || joined.startsWith(heading)) return `${joined}${row}`;
-  return `${joined}\n${heading}${row}`;
+const OPEN = new RegExp(`<<~ ahu slot=\`${WORK_SLOT}\`>>`);
+const CLOSE_MARK = `<<^ code=\`${FRAME_MARKS.find((m) => m.name === "ETX")!.code}\``;
+
+/**
+ * The shrine's text with the entry set into its work slot: appended before the slot's own close where the slot stands (a nested
+ * slot's opens and closes counted past), else a new slot block before the carrier's close mark. Null where the text carries
+ * neither (no carrier frame to set it in).
+ */
+export function shrineTextWith(text: string, entry: string): { readonly text: string; readonly created: boolean } | null {
+  const body = entry.endsWith("\n") ? entry : `${entry}\n`;
+  const open = OPEN.exec(text);
+  if (open !== null) {
+    const tags = /<<~ ahu slot=|<<~\/ahu>>/g;
+    tags.lastIndex = open.index + open[0].length;
+    for (let depth = 1, m = tags.exec(text); m !== null; m = tags.exec(text)) {
+      depth += m[0] === "<<~/ahu>>" ? -1 : 1;
+      if (depth > 0) continue;
+      const before = text.slice(0, m.index).replace(/\s+$/, "");
+      return { text: `${before}\n\n${body}\n${text.slice(m.index)}`, created: false };
+    }
+    return null;
+  }
+  const at = text.lastIndexOf(CLOSE_MARK);
+  if (at < 0) return null;
+  const before = text.slice(0, at).replace(/\s+$/, "");
+  return { text: `${before}\n\n<<~ ahu slot=\`${WORK_SLOT}\`>>\n\n!! ${SECTION}\n\n${body}\n<<~/ahu>>\n\n${text.slice(at)}`, created: true };
 }
 
 export async function foundLane(ground: FoundingGround, ask: FoundingAsk): Promise<FoundingAnswer> {
   const { slug, lead } = ask;
-  if (!SLUG.test(slug)) throw new VerbRefusal("slug-malformed", `slug-malformed: "${slug}" must read as lowercase words joined by hyphens (a work slug such as \`lane-found\`). Nothing moved.`);
-  const work = workTitleOf(slug);
+  if (!SLUG.test(slug)) throw new VerbRefusal("slug-malformed", `slug-malformed: "${slug}" must read as lowercase words joined by hyphens (a pet such as \`lane-found\`). Nothing moved.`);
+  const uri = spiritOf(slug);
+  const work = `${uri}${WORK_SLOT}`;
   const course = await ground.read(COURSE);
   if (course === null) throw new VerbRefusal("course-absent", `course-absent: ${COURSE} stands nowhere this face reads. Nothing moved.`);
-  const standing = await ground.read(work);
-  const picked = selectCourseRow(course.fields["text"] ?? "", lead);
+  const shrine = await ground.readShrine(uri);
+  if (shrine === null) throw new VerbRefusal("shrine-absent", `shrine-absent: no shrine stands at ${uri}; true the Spirit's shrine first (\`lares spirit om ${slug}\` prints the skeleton, \`lares spirit ah ${slug} new=true file=<path>\` lands it), then found its work. Nothing moved.`);
+  const picked = selectCourseEntry(course.fields["text"] ?? "", lead);
   if ("refused" in picked) {
     throw new VerbRefusal(picked.refused, `${picked.refused}: the lead "${lead}" selects ${picked.count} top-level course items. ${picked.cure} Nothing moved.`);
   }
-  const answer = { work, course: COURSE, row: picked.row, created: standing === null } as const;
+  const next = shrineTextWith(shrine.text, picked.entry);
+  if (next === null) throw new VerbRefusal("shrine-unframed", `shrine-unframed: ${uri} reads as no framed carrier, so its work slot has nowhere to stand; read it whole (\`lares get title=${uri} aperture=arc\`) and true its frame. Nothing moved.`);
+  const answer = { work, shrine: uri, course: COURSE, entry: picked.entry, created: next.created } as const;
   if (ask.preview === true) return { decision: "preview", ...answer };
-  const nextCourse = { ...course.fields, title: COURSE, text: picked.rest };
-  const nextWork = standing === null
-    ? { title: work, tags: "work/question", text: workTextWith(null, slug, picked.row) }
-    : { ...standing.fields, title: work, text: workTextWith(standing.fields["text"] ?? "", slug, picked.row) };
   const guard = (): void => {
-    const nowCourse = ground.readNow(COURSE);
-    if (nowCourse?.hash !== course.hash) throw new VerbRefusal("moved", `moved: ${COURSE} changed since you read it; read it again and name the lead once more. Nothing moved.`);
-    const nowWork = ground.readNow(work);
-    if ((nowWork?.hash ?? null) !== (standing?.hash ?? null)) throw new VerbRefusal("moved", `moved: ${work} changed since you read it; read it again and found once more. Nothing moved.`);
+    if (ground.readNow(COURSE)?.hash !== course.hash) throw new VerbRefusal("moved", `moved: ${COURSE} changed since you read it; read it again and name the lead once more. Nothing moved.`);
   };
-  await ground.change([{ title: COURSE, fields: nextCourse }, { title: work, fields: nextWork }], guard);
-  await ground.touch(slug, [COURSE, work]);
+  await ground.change({ title: COURSE, fields: { ...course.fields, title: COURSE, text: picked.rest } }, { uri, text: next.text, baseHash: shrine.hash }, guard);
+  await ground.touch(slug, [COURSE, uri]);
   return { decision: "founded", ...answer };
 }

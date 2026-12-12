@@ -7,7 +7,7 @@
  *   C1  RED  interrupted after the anchors, the retry under a freshly parked route (no ward supplied, no gatherer seated)
  *            stands the face: the same group, the bootstrap entry committed.
  */
-import { cpSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { cpSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, describe, expect, test, vi } from "vitest";
@@ -33,6 +33,7 @@ import { loadIdentityAnchors } from "../src/identity-anchors.js";
 import { larBootstrapPath, larDataDir } from "../src/vessel-paths.js";
 import { direct } from "./direct-store.js";
 import { TEST_SLOT, foundDirect, seatSeedCharter } from "./found-route.js";
+import { readSocialBootstrap } from "../src/social-bootstrap.js";
 
 const foundFace = direct(runFoundTheFace);
 const genesisSource = join(import.meta.dirname, "..", "..", "..", "genesis");
@@ -68,7 +69,7 @@ describe("a persona new stopped after its anchors resumes on the CLI's road", ()
       expect((await loadIdentityAnchors(1))?.personaGroupId).toBe(stopped);
       const resumed = await asTheCli(genesisDir, 1);
       expect(resumed.personaGroupId, "the retry finishes the same group").toBe(stopped);
-      const packed = JSON.parse((JSON.parse(readFileSync(larBootstrapPath(), "utf8")) as { text: string }).text) as { tiddlers: Record<string, { text?: string }> };
+      const packed = ({ tiddlers: readSocialBootstrap(larBootstrapPath()) }) as { tiddlers: Record<string, { text?: string }> };
       expect(packed.tiddlers[personaScopedBagIds(stopped).identities]?.text, "the bootstrap entry commits the face").toBeTruthy();
       seatFaceRoute(async () => [TEST_SLOT]);
     });

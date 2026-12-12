@@ -25,7 +25,7 @@ import { FIXTURE_PASSPHRASE } from "./custody-seat-fixture.js";
 import { createHash } from "node:crypto";
 const sha = (s: string): string => createHash("sha256").update(s).digest("hex");
 import { KEEPER_FACE, cosignedCommit, selfCosigned } from "../../lararium-mesh/tests/keeper-cosign-fixture.js";
-import { SESSION_DERIVES, fixtureRoute, fixtureSlots, lend, openGate, standPulama, type PulamaFixture } from "./pulama-fixture.js";
+import { SESSION_DERIVES, fixtureRoute, fixtureSlots, litSet, openGate, standPulama, type PulamaFixture } from "./pulama-fixture.js";
 
 /** A LOCAL bench verdict as `node tools/bench-gate.mjs --verdict <file>` writes it, over one revision and its tree. */
 const benchVerdict = (rev: string, tree: string, code = 0) => ({ kind: "lares-bench-verdict", v: 1, rev, tree, code, line: code === 0 ? `BENCH GATE GREEN at ${rev.slice(0, 9)} · 5 steps · 61 s` : "BENCH GATE REFUSES: build (exit 1) · 9 s", steps: [{ name: "build", code, secs: 9 }], secs: code === 0 ? 61 : 9 });
@@ -42,7 +42,7 @@ afterEach(async () => { await fx?.drop(); fx = null; for (const d of dirs.splice
 
 /** One house: the lit keeper (the fixture's holder, one face open) and a door over a shared state dir; `successor()` stands another beside it. */
 async function house(label: string, opts: { readonly realRite?: true } = {}) {
-  fx = await standPulama(label, () => openGate({ faces: lend(0), coldReads: [] }));
+  fx = await standPulama(label, () => openGate({ faces: litSet(0), coldReads: [] }));
   const face = await fx.kept.foundFace({ group: personaGroupDigest(`group-${label}`), ordinal: 0, slots: fixtureSlots });
   const state = scratch(), records = pulamaRecords(state), image = pulamaImage(state);
   const lines: string[] = [], answers: PulamaHandAnswer[] = [];
@@ -64,7 +64,7 @@ async function house(label: string, opts: { readonly realRite?: true } = {}) {
   await old({ op: "image", digest: IMAGE, closure: D });
   const successor = (closure = D2) => {
     const holder: CustodyHolder = makeCustodyHolder({ io: new FsCustodyIo(fx!.seat.homes), homes: fx!.seat.homes });
-    const server = servePulama({ holder, gate: openGate({ faces: lend(0), coldReads: [] }), derives: SESSION_DERIVES });
+    const server = servePulama({ holder, gate: openGate({ faces: litSet(0), coldReads: [] }), derives: SESSION_DERIVES });
     const door = watch(pulamaHandDoor({ holder, server, image, records, admissions: pulamaAdmissions(records), keeperRite, onLog: (l) => lines.push(l) }));
     return { holder, door, report: () => door({ op: "closure", digest: closure }) };
   };
@@ -103,10 +103,10 @@ describe("RED name-successor names one successor under the hand's route", () => 
     const h = await house("name-successor-verb");
     const labels: string[] = [];
     const frames: Array<Readonly<Record<string, unknown>>> = [];
-    const answer = await runHandVerb("name-successor", [D2, "--devices", "1"], { ask: (f) => { frames.push(f); return h.old(f); }, route: async (label) => { labels.push(label); return FIXTURE_PASSPHRASE; } });
+    const answer = await runHandVerb("name-successor", [D2, "devices=1"], { ask: (f) => { frames.push(f); return h.old(f); }, route: async (label) => { labels.push(label); return FIXTURE_PASSPHRASE; } });
     expect(answer).toMatchObject({ reading: "named", next: D2 });
     expect(frames.at(-1)).toMatchObject({ op: "name-successor", devices: 1 });
-    await expect(runHandVerb("name-successor", [D2, "--devices", "0"], { ask: (f) => h.old(f), route: async () => FIXTURE_PASSPHRASE })).rejects.toThrow(/usage/);
+    await expect(runHandVerb("name-successor", [D2, "devices=0"], { ask: (f) => h.old(f), route: async () => FIXTURE_PASSPHRASE })).rejects.toThrow(/usage/);
     expect(labels).toEqual([expect.stringContaining(D2)]);
     expect(handVerbExit("name-successor", answer)).toBe(0);
     expect(handVerbExit("keeper-vest", { op: "keeper-vest", reading: "closure-differs" })).toBe(1);
@@ -261,7 +261,7 @@ describe("RED the vest hands the living fire, and the successor lands par", () =
     expect(control.landed).toMatchObject({ reading: "landed" });
   });
 
-  test("F4: a keeper that passed its fire names it at `light --admit` (never a silent skip); its lock spends the passing, so a struck relight admits and closes again", async () => {
+  test("F4: a keeper that passed its fire names it at `light admit=true` (never a silent skip); its lock spends the passing, so a struck relight admits and closes again", async () => {
     const h = await house("keeper-passing-clears");
     await h.commit(D2, 1);
     expect((await handoff(h, h.old)).landed).toMatchObject({ reading: "landed" });
@@ -306,7 +306,7 @@ describe("RED the vest hands the living fire, and the successor lands par", () =
     expect(payload.node).toHaveLength(32);
     expect(payload.faces).toHaveLength(1);
     expect(payload.faces[0]!.fck).toBeInstanceOf(Uint8Array);
-    expect(payload.faces[0]).toMatchObject({ fcid: expect.any(String), ordinal: 0 });
+    expect(payload.faces[0]).toMatchObject({ custodyId: expect.any(String), ordinal: 0 });
   });
 
   test("L3 THE SLOT WIRE STANDS FROZEN: a v1 slot sealed under fixed keys (its plaintext packed by hand from the documented layout) opens under the current reader, byte for byte; a reader accepts every version an older image could write", () => {
@@ -324,7 +324,7 @@ describe("RED the vest hands the living fire, and the successor lands par", () =
     expect(payload!.spent).toBe(3);
     expect(payload!.worn).toBe(7);
     expect(payload!.faces).toHaveLength(1);
-    expect(payload!.faces[0]).toMatchObject({ fcid: "fcid-golden", ordinal: 2, spent: 1 });
+    expect(payload!.faces[0]).toMatchObject({ custodyId: "fcid-golden", ordinal: 2, spent: 1 });
     expect(Buffer.from(payload!.faces[0]!.fck).toString("hex")).toBe("22".repeat(32));
     // CONTROL: the same slot under another key, or one byte of ciphertext moved, opens nothing.
     expect(keeperSlotOpen(new Uint8Array(32).fill(0x5b), golden.body as never)).toBeNull();
@@ -402,22 +402,22 @@ describe("RED the struck fire and the budget", () => {
     const h = await house("keeper-land-struck-only");
     await h.commit();
     const [face] = fx!.kept.handOver!()!.faces;
-    fx!.kept.seedSpent!(1, [{ fcid: face!.fcid, spent: 2 }]);
+    fx!.kept.seedSpent!(1, [{ custodyId: face!.custodyId, spent: 2 }]);
     const moved = await handoff(h, h.old);
     expect(moved.landed).toMatchObject({ reading: "landed" });
     const carried = moved.next.holder.handOver!()!;
-    expect(carried.faces).toEqual([expect.objectContaining({ fcid: face!.fcid, spent: 2 })]);
+    expect(carried.faces).toEqual([expect.objectContaining({ custodyId: face!.custodyId, spent: 2 })]);
     expect(moved.next.holder.attemptsLeft()).toBe(UNLOCK_ATTEMPTS_PER_BOOT - 1);
     carried.treeKey.fill(0); for (const f of carried.faces) f.fck.fill(0);
     expect(await moved.next.door({ op: "keeper-land" })).toMatchObject({ reading: "keeper-not-struck" });
   });
 
-  test("RED the struck fire is ONE proof: `light --admit` lights and admits the reported image under one route; CONTROL: an admitted image stays as it stands", async () => {
+  test("RED the struck fire is ONE proof: `light admit=true` lights and admits the reported image under one route; CONTROL: an admitted image stays as it stands", async () => {
     const h = await house("keeper-light-admit");
     const lit = h.successor(D3);
     const routes: string[] = [];
     const ask = (f: Readonly<Record<string, unknown>>) => lit.door(f);
-    const answer = await runHandVerb("light", "--admit", { ask, route: async (label) => { routes.push(label); return FIXTURE_PASSPHRASE; } });
+    const answer = await runHandVerb("light", ["admit=true"], { ask, route: async (label) => { routes.push(label); return FIXTURE_PASSPHRASE; } });
     expect(routes).toHaveLength(1);
     expect(answer).toMatchObject({ op: "light", reading: "opens", admit: "admitted", admitted: IMAGE, lit: true });
     const again = h.successor(D3);
@@ -757,7 +757,7 @@ describe("RED the keeper lei's cold read (F1, F3, F5, F6): a licensed commit ves
   };
   const licensed = (h: Awaited<ReturnType<typeof house>>) => h.old({ op: "name-successor-lei", next: D2, image: D2, devices: 1, ...LICENSED });
 
-  test("F1 (operator ruling: the license reads the vessel's faces alone): a standing lei among the lent faces licenses the vest for every face the vessel holds, so a lei on h0 alone carries h1, whose begin reads absent and spends nothing", async () => {
+  test("F1 (operator ruling: the license reads the vessel's faces alone): a standing lei among the lit faces licenses the vest for every face the vessel holds, so a lei on h0 alone carries h1, whose begin reads absent and spends nothing", async () => {
     const h = await house("keeper-lei-f1", { realRite: true });
     const h1 = await fx!.kept.foundFace({ group: personaGroupDigest("group-keeper-lei-f1-h1"), ordinal: 1, slots: fixtureSlots });
     const both = [{ group: "group-keeper-lei-f1", devices: 1 }, { group: "group-keeper-lei-f1-h1", devices: 1 }];
@@ -798,7 +798,7 @@ describe("RED the keeper lei's cold read (F1, F3, F5, F6): a licensed commit ves
     expect(past).toMatchObject({ next: D2, supersedes: expect.stringMatching(/^[0-9a-f]{64}$/) });
   });
 
-  test("keeperSuccessorStale reads closures and rows alone: self-successor, keeper-moved, arrival, unreported", () => {
+  test("keeperSuccessorStale reads closures and entries alone: self-successor, keeper-moved, arrival, unreported", () => {
     const at = (closure: string, next: string) => ({ tessera: "t", v: 1, next, begun: "c", devices: 1, body: { closure, next } as never });
     expect(keeperSuccessorStale(null, D)).toBeNull();
     expect(keeperSuccessorStale(at(D, D), D)).toBe("self-successor");

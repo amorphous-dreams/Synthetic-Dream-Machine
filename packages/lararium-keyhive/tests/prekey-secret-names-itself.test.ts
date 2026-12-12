@@ -17,9 +17,9 @@ import { KeyhiveProvider, InMemoryEventStore, PrekeySecretAbsent, registerBagsDu
 const STANDS = 120;
 const BAG = "lar:///probe.prekey.bag";
 
-function ledgerOf(): BagDocLedger & { readonly rows: Map<string, string> } {
-  const rows = new Map<string, string>();
-  return { rows, get: async (bag) => rows.get(bag) ?? null, put: async (bag, docId) => { rows.set(bag, docId); } };
+function ledgerOf(): BagDocLedger & { readonly entries: Map<string, string> } {
+  const entries = new Map<string, string>();
+  return { entries, get: async (bag) => entries.get(bag) ?? null, put: async (bag, docId) => { entries.set(bag, docId); } };
 }
 
 /** One stand: restore (or stand fresh), replay, register the bags the ledger records plus one of its own, then card and Archive. */
@@ -47,14 +47,14 @@ describe("a stand whose Archive lags its own log", () => {
     // THE SETUP NEVER REFUSES BY CONSTRUCTION: an after-the-card lineage holds every prekey its log names, so its twelve
     // stands leave twelve cards of rotations in the log (a before-the-card walk could refuse inside the setup itself).
     for (let i = 0; i < 12; i++) archive = await stand(seed, store, ledger, archive, i, "after-the-card");
-    const recorded = ledger.rows.get(BAG);
+    const recorded = ledger.entries.get(BAG);
     expect(recorded).toBeTruthy();
     const p = new KeyhiveProvider();
     await p.init({ seed, eventStore: store });
     try {
       await p.hydrateFromEventStore();
       await registerBagsDurably({ provider: p, bags: [BAG], ledger });
-      expect(ledger.rows.get(BAG)).not.toBe(recorded);   // the Document this stand holds no hand in leaves; a fresh one stands
+      expect(ledger.entries.get(BAG)).not.toBe(recorded);   // the Document this stand holds no hand in leaves; a fresh one stands
     } finally { await p.dispose(); }
   });
 
@@ -84,8 +84,8 @@ describe("a stand whose Archive lags its own log", () => {
     const ledger = ledgerOf();
     let archive: Uint8Array | null = null;
     archive = await stand(seed, store, ledger, archive, 0, "after-the-card");
-    const first = ledger.rows.get(BAG);
+    const first = ledger.entries.get(BAG);
     for (let i = 1; i < 40; i++) archive = await stand(seed, store, ledger, archive, i, "after-the-card");
-    expect(ledger.rows.get(BAG)).toBe(first);
+    expect(ledger.entries.get(BAG)).toBe(first);
   });
 });

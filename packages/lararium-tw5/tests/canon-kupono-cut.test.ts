@@ -26,7 +26,7 @@ const LARES_ACT = /^lar-pattern: (.+)$/m.exec(LARES_TID)?.[1] ?? "(?!)";
 
 const BAG = new URL("../../../bags/lares/ha.ka.ba/lares/", import.meta.url).pathname;
 
-/** The law memes this row owns, relative to the lares bag. */
+/** The law memes this entry owns, relative to the lares bag. */
 const LAW_MEMES = [
   "api/pono/memetic-wikitext.mem",
   "api/pono/memetic-wikitext-framing.mem",

@@ -1,6 +1,6 @@
 /**
  * door-band — the five bands every door answers on, each announced, so a caller reads where its act stands and never
- * guesses from a slow answer or a missing one (lar:///ha.ka.ba/kahua/memory/research/the-door-gradient).
+ * guesses from a slow answer or a missing one.
  *
  *   answered  the outcome comes back inline.
  *   admitted  the door took the act; its outcome follows, read back by the act's id.

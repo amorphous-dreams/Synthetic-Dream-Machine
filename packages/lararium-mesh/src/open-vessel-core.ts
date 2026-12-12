@@ -27,7 +27,7 @@ import { nameDocumentFor, sealedLoadEnding } from "./wait-handle.js";
 import { findOrThrow, WorkingDocumentUnavailableRefusal } from "./find-or-throw.js";
 import { emptyLarDoc, tiddlerText, type LarDoc } from "./base-doc.js";
 import { personaSiblingBagIds } from "./persona-scope.js";
-import { BAG_IDS, DAEMON_BAG_ID, ORACLE_DOC_URI } from "./lar-uris.js";
+import { BAG_IDS, DAEMON_BAG_ID, FLOOR_DOC_URI } from "./lar-uris.js";
 import type { PersonaPlaneRef } from "./persona-planes.js";
 import { slotLayerFlags, wikiSlotUri } from "./wiki-recipe.js";
 import { resolveBootDoc, isStillJoining } from "./boot-resolver.js";
@@ -38,6 +38,10 @@ import { floorCanonAddress } from "./house-canon-doc.js";
 import { isHouseCanonBag } from "./kahu-canon-reach.js";
 import { PLANE_LABELS } from "./plane-labels.js";
 import { ownEntry } from "./stored-value.js";
+import type { EndableWait } from "./nalu/waits.js";
+
+/** The race mark a plane's query reads while no source holds its bytes (`unsyncedOf`). */
+const UNSYNCED: unique symbol = Symbol("unsynced");
 
 /**
  * The doc URLs a vessel's bootstrap resolves.
@@ -80,7 +84,7 @@ export interface VesselKeel {
   // ── substrate atoms (resolved native-first by each piece) ──
   repo:          Repo;
   catalogHandle: DocHandle<LarDoc>;
-  /** Resolve-or-fallback a doc handle.
+  /** Resolve the requested document through its source.
    *
    *  ⚠ NOT `allowableStates` — that option carries an upstream deprecation tag and takes no effect in the
    *  pinned automerge-repo, so a strategy resting on it rests on nothing. Progress reads through
@@ -88,7 +92,7 @@ export interface VesselKeel {
    *
    *  `bagId` names the bag the document belongs to where the caller knows it: the map before the bytes
    *  (`waitHandle`'s own `bagId`), so a sealed bag's document the map names nothing for yet never rests clear. */
-  waitHandle:    <T>(url: AutomergeUrl, bagId: string, fallback: () => DocHandle<T>) => Promise<DocHandle<T>>;
+  waitHandle:    <T>(url: AutomergeUrl, bagId: string) => Promise<DocHandle<T>>;
   /** Genesis island piece → handle + coreHash + the social-plane bootstrap it carries.
    *  Genesis REQUIRED (coreless boot deleted) — the vessel derives bootstrap from the
    *  island (or the init JSON) here, so it resolves together with genesis, not before. */
@@ -120,7 +124,7 @@ export interface VesselKeel {
   /**
    * THE SYSTEM CANON THE SHORE NAMES: the live `lares` and `lararium` document urls this vessel holds, from the Kahu
    * realm's standing registrations (road `W26`). A bag the shore does not name mounts no layer, so a vessel outside the
-   * Kahu cabal holds neither document and reads the floor through `@oracle`. The keel reads no catalog row for either bag.
+   * Kahu cabal holds neither document and reads the floor through `@floor`. The keel reads no catalog entry for either bag.
    * REQUIRED (T22, test-recut-road): the node's keel stands its protected-canon holder here, so a keel that omitted it
    * would leave that holder unstood for good; a keel that holds no canon says so by name, `async () => ({})`.
    */
@@ -162,7 +166,7 @@ export interface VesselCoreAssembly {
   composite:     CompositeStore;
   catalogHandle: DocHandle<LarDoc>;
   islandHandle:  DocHandle<LarDoc>;
-  /** The live lares canon: null on a vessel outside the Kahu cabal, which reads the floor through `@oracle`.
+  /** The live lares canon: null on a vessel outside the Kahu cabal, which reads the floor through `@floor`.
    *  The keel never mints; the Kahu realm's registrations name the document (`keel.systemCanon`). */
   laresHandle:   DocHandle<LarDoc> | null;
   /** The live lararium memetic corpus — its own doc, separate from oracle and lares. Null outside the Kahu cabal. */
@@ -175,6 +179,10 @@ export interface VesselCoreAssembly {
   /** Settles once every `sealed` plane's keyed load opened or refused. A load waiting on a session that never stands
    *  keeps it open; nothing in the boot awaits it. */
   sealedMounts: Promise<void>;
+  /** THE PLANES STANDING UNSYNCED (`mountUnsynced`), each a wait the person may end: the wait board's `plane/<bag>` road. */
+  planeWaits: () => readonly EndableWait[];
+  /** Hears each move of `planeWaits` (a plane's bytes land, or a wait ends); answers its unsubscribe. */
+  onPlaneWaitsMoved: (listener: () => void) => () => void;
 }
 
 /** Strip the `automerge:` scheme, leaving the documentId the storage path shards on. */
@@ -211,9 +219,9 @@ export async function assembleVessel(keel: VesselKeel): Promise<VesselCoreAssemb
 
   // ── genesis island (REQUIRED — coreless boot deleted) + the bootstrap it carries ──
   const { islandHandle, coreHash, bootstrap } = await loadGenesis();
-  addSubstrateLayer(composite, BAG_IDS.oracle, islandHandle, repo);
+  addSubstrateLayer(composite, BAG_IDS.floor, islandHandle, repo);
   // The lares and lararium bags — the LIVE system documents, mounted only from what the shore names (`keel.systemCanon`):
-  // the Kahu realm's standing registrations on a vessel whose cabal admitted its group. No catalog row names either bag.
+  // the Kahu realm's standing registrations on a vessel whose cabal admitted its group. No catalog entry names either bag.
   // The named documents resolve through the tideline resolver, never the blank-mint fallback: a document that has not
   // reached this vessel yet surfaces a typed StillJoining and the layer is skipped, never a ghost minted over it.
   const named = await keel.systemCanon();
@@ -222,7 +230,9 @@ export async function assembleVessel(keel: VesselKeel): Promise<VesselCoreAssemb
     const resolved = await resolveBootDoc<LarDoc>(repo, named.lares as AutomergeUrl, {
       tideline: "mesh-shared", scale: "dreamnet", label: `${PLANE_LABELS.lares} (the Kahu realm's live canon)`,
     });
-    if (!isStillJoining(resolved)) {
+    if (isStillJoining(resolved)) {
+      void resolved.ready.then(handle => { laresHandle = handle as DocHandle<LarDoc>; addSubstrateLayer(composite, BAG_IDS.lares, laresHandle, repo); }, error => console.warn(String(error)));
+    } else {
       laresHandle = resolved;
       addSubstrateLayer(composite, BAG_IDS.lares, laresHandle, repo);
     }
@@ -232,15 +242,17 @@ export async function assembleVessel(keel: VesselKeel): Promise<VesselCoreAssemb
     const resolved = await resolveBootDoc<LarDoc>(repo, named.lararium as AutomergeUrl, {
       tideline: "mesh-shared", scale: "dreamnet", label: `${PLANE_LABELS.lararium} (the Kahu realm's live canon)`,
     });
-    if (!isStillJoining(resolved)) {
+    if (isStillJoining(resolved)) {
+      void resolved.ready.then(handle => { larariumHandle = handle as DocHandle<LarDoc>; addSubstrateLayer(composite, BAG_IDS.lararium, larariumHandle, repo); }, error => console.warn(String(error)));
+    } else {
       larariumHandle = resolved;
       addSubstrateLayer(composite, BAG_IDS.lararium, larariumHandle, repo);
     }
   }
-  const existingRef = tiddlerText(ownEntry(catalogHandle.doc()?.tiddlers, ORACLE_DOC_URI)) ?? null;
+  const existingRef = tiddlerText(ownEntry(catalogHandle.doc()?.tiddlers, FLOOR_DOC_URI)) ?? null;
   if (existingRef !== islandHandle.url) {
     catalogHandle.change((doc) => {
-      doc.tiddlers[ORACLE_DOC_URI] = storedLarRecord(ORACLE_DOC_URI, { text: islandHandle.url }, "vessel-boot");
+      doc.tiddlers[FLOOR_DOC_URI] = storedLarRecord(FLOOR_DOC_URI, { text: islandHandle.url }, "vessel-boot");
     });
   }
   // The live house canon rests in the Kahu realm, never in the catalog registry. The catalog registry serves USER bag
@@ -255,10 +267,14 @@ export async function assembleVessel(keel: VesselKeel): Promise<VesselCoreAssemb
   // doc gets quarantined and mounts as a read-only blank (writable:false, so no write forks
   // into the placeholder), and the manifest marks the vessel degraded. Absent a probe, the
   // doc resolves straight through, as before.
-  const resolve = (url: AutomergeUrl, bagId: string) => waitHandle<LarDoc>(url, bagId, () => blankDoc(repo));
+  const resolve = (url: AutomergeUrl, bagId: string) => waitHandle<LarDoc>(url, bagId);
   const entries: MountEntry[] = [];
   const manifest: { entries: MountEntry[]; degraded: boolean } = { entries, degraded: false };
   const sealedSettling: Promise<void>[] = [];
+  /** The planes standing unsynced, by bag (`mountUnsynced`): the wait board's `plane/<bag>` road. */
+  const planeWaiting = new Map<string, EndableWait>();
+  const planeWaitListeners = new Set<() => void>();
+  const planeWaitsMoved = (): void => { for (const listener of [...planeWaitListeners]) listener(); };
   /**
    * A SEALED PLANE WAITS FOR ITS KEY, NEVER FOR A WINDOW. The probe read sound envelopes and no inner byte, so nothing
    * vouches that the document opens. The plane mounts read-only over its own id (the handle the keyed load fills), never
@@ -359,13 +375,78 @@ export async function assembleVessel(keel: VesselKeel): Promise<VesselCoreAssemb
         return;
       }
     }
-    const handle = await resolve(url as AutomergeUrl, bagId);
-    composite.addLayer({ bagId, store: new AutomergeDocStore(handle, bagId, wearOf(repo)), writable: true, defaultWritable: false });
-    if (sealedUnopened(handle) === undefined) { entries.push({ bagId, documentId, status: "mounted" }); return; }
-    // A SEALED PLANE PAST THE WINDOW, WITH NO PROBE AHEAD OF IT: `waitHandle` held it read-only over its own id (a write
+    const resolving = resolve(url as AutomergeUrl, bagId);
+    const first = await Promise.race([resolving, unsyncedOf(url, resolving)]);
+    if (first === UNSYNCED) { mountUnsynced(bagId, documentId, url, resolving); return; }
+    mountResolved(bagId, documentId, url, first);
+  };
+  /**
+   * A PLANE NO SOURCE HOLDS YET NEVER HOLDS THE BOOT. A joined leaf names its face's shared planes off the admit before any
+   * byte of them rests here, and its own crossing opens them to the hearth only after the face proof, which runs after this
+   * assembly (an unsynced plane proves from the admit's acts). A boot that awaited the bytes here would wait on a fetch its
+   * own gate withholds until the boot passes. So the plane mounts read-only over its own id, its entry reads `pending`, and
+   * it stands on the wait board (`planeWaits`) until a peer's sync lands it; the landing re-mounts it writable over the same
+   * handle, in the same layer seat. The person's word ends the wait: the plane stays read-only and the next boot reads it again.
+   */
+  const unsyncedOf = (url: string, settled: Promise<unknown>): Promise<typeof UNSYNCED> => new Promise((heard) => {
+    const progress = repo.findWithProgress<LarDoc>(url as AutomergeUrl);
+    let off: () => void = () => {};
+    let done = false;
+    const read = (state: { state: string }): void => {
+      if (done || state.state !== "unavailable") return;
+      done = true; off(); heard(UNSYNCED);
+    };
+    off = progress.subscribe(read);
+    read(progress.peek());
+    if (done) off();
+    void settled.then(() => { done = true; off(); }, () => { done = true; off(); });
+  });
+  const mountUnsynced = (bagId: string, documentId: string, url: string, resolving: Promise<DocHandle<LarDoc>>): void => {
+    const own = (repo.handles as Record<DocumentId, DocHandle<LarDoc> | undefined>)[documentId as DocumentId];
+    const reading = own ?? standIn(repo);
+    markStandIn(reading);
+    const at = entries.push({ bagId, documentId, status: "pending", reason: "unsynced: no source holds it yet; it mounts writable once a peer's sync lands it" }) - 1;
+    const store = new AutomergeDocStore(reading, bagId, wearOf(repo));
+    composite.addLayer({ bagId, store, writable: false });
+    let ended = false;
+    planeWaiting.set(bagId, {
+      wait: `plane/${bagId}`,
+      waitsOn: `the ${bagId} plane's bytes (${documentId}), which no source has synced here yet`,
+      blocker: null,
+      ends: "the plane stays read-only for this boot and the next boot reads it again",
+      end: (why: string) => {
+        ended = true;
+        planeWaiting.delete(bagId);
+        entries[at] = { bagId, documentId, status: "pending", reason: `unsynced: the person ended its wait (${why}); it stays read-only, and the next boot reads it again` };
+        planeWaitsMoved();
+        return { plane: bagId, readOnly: true };
+      },
+    });
+    planeWaitsMoved();
+    void resolving.then((handle) => {
+      if (ended) return;
+      planeWaiting.delete(bagId);
+      if (handle === reading && sealedUnopened(handle) === undefined) releaseStandIn(handle);
+      const index = composite.layerIds.indexOf(bagId);
+      composite.removeLayer(bagId);
+      store.dispose();
+      mountResolved(bagId, documentId, url, handle, at, index);
+      planeWaitsMoved();
+    }, (error: unknown) => {
+      if (ended) return;
+      planeWaiting.delete(bagId);
+      entries[at] = { bagId, documentId, status: "pending", reason: `unsynced: its load failed (${error instanceof Error ? error.message : String(error)}); no bytes moved, the next boot reads it again` };
+      planeWaitsMoved();
+    });
+  };
+  const mountResolved = (bagId: string, documentId: string, url: string, handle: DocHandle<LarDoc>, seat?: number, index?: number): void => {
+    const put = (entry: MountEntry): number => { if (seat === undefined) return entries.push(entry) - 1; entries[seat] = entry; return seat; };
+    composite.addLayer({ bagId, store: new AutomergeDocStore(handle, bagId, wearOf(repo)), writable: true, defaultWritable: false }, index !== undefined && index >= 0 ? index : undefined);
+    if (sealedUnopened(handle) === undefined) { put({ bagId, documentId, status: "mounted" }); return; }
+    // A SEALED PLANE STILL LOADING, WITH NO PROBE AHEAD OF IT: `waitHandle` held it read-only over its own id (a write
     // refuses by name until the keyed load opens it, and its door moves the bytes aside on integrity evidence). The entry
     // reads `sealed` and moves, in place, as the load ends.
-    const at = entries.push({ bagId, documentId, status: "sealed", reason: "sealed: past the boot window, read-only over its own id; the keyed load decides" }) - 1;
+    const at = put({ bagId, documentId, status: "sealed", reason: "sealed: read-only over its own id while its keyed load waits" });
     sealedSettling.push(sealedLoadEnding(repo.findWithProgress<LarDoc>(url as AutomergeUrl), documentId, keel.sealedRefusalOf).then((ending) => {
       if (ending.status === "opened") { entries[at] = { bagId, documentId, status: "mounted" }; return; }
       if (ending.status === "refused") {
@@ -404,7 +485,9 @@ export async function assembleVessel(keel: VesselKeel): Promise<VesselCoreAssemb
     emit("corpus-ready");
   }
 
-  return { repo, composite, catalogHandle, islandHandle, laresHandle, larariumHandle, coreHash, mountManifest, sealedMounts };
+  const planeWaits = (): readonly EndableWait[] => [...planeWaiting.values()];
+  const onPlaneWaitsMoved = (listener: () => void): (() => void) => { planeWaitListeners.add(listener); return () => { planeWaitListeners.delete(listener); }; };
+  return { repo, composite, catalogHandle, islandHandle, laresHandle, larariumHandle, coreHash, mountManifest, sealedMounts, planeWaits, onPlaneWaitsMoved };
 }
 
 /**
@@ -416,8 +499,8 @@ export async function assembleVessel(keel: VesselKeel): Promise<VesselCoreAssemb
  *
  * HOUSE CANON TAKES NO STAND-IN. A wiki that stands on a house canon bag (`isHouseCanonBag`) mounts the Kahu realm's
  * standing document where the vessel holds it (`presetWikiHandle`). Where it holds none, the mount mints no document, lays
- * no canon layer and files no catalog row: the bag reads through the floor (`@oracle`), and the slot bindings key on the
- * bag's floor address (`floorCanonAddress`), one name on every boot. A catalog row never names house canon.
+ * no canon layer and files no catalog entry: the bag reads through the floor (`@floor`), and the slot bindings key on the
+ * bag's floor address (`floorCanonAddress`), one name on every boot. A catalog entry never names house canon.
  */
 export async function mountWikiSlot(
   keel: VesselKeel,
@@ -441,7 +524,7 @@ export async function mountWikiSlot(
   // registry entry, not the canon-doc lookup.
   const wikiHandle = presetWikiHandle ?? (isHouseCanonBag(slot.wikiBagId) ? null : await resolveCatalogEntry(
     catalogHandle, slot.wikiBagId,
-    (url) => url ? waitHandle<LarDoc>(url as AutomergeUrl, slot.wikiBagId, () => blankDoc(repo)) : blankDocFor(repo, slot.wikiBagId),
+    (url) => url ? waitHandle<LarDoc>(url as AutomergeUrl, slot.wikiBagId) : blankDocFor(repo, slot.wikiBagId),
     "vessel-boot",
   ));
   const canonAddress = wikiHandle?.url ?? floorCanonAddress(slot.wikiBagId);
@@ -456,7 +539,7 @@ export async function mountWikiSlot(
   if (wikiHandle) composite.addLayer({ bagId: slot.wikiBagId, store: new AutomergeDocStore(wikiHandle, slot.wikiBagId, wearOf(repo)), ...flags(slot.wikiBagId) });
   if (workingHandle) composite.addLayer({ bagId: workingSlot, store: new AutomergeDocStore(workingHandle, workingSlot, wearOf(repo)), ...flags(workingSlot) });
 
-  const draftHandle = await waitHandle<LarDoc>(await resolveDraft(canonAddress) as AutomergeUrl, slot.draftBagId, () => blankDoc(repo));
+  const draftHandle = await waitHandle<LarDoc>(await resolveDraft(canonAddress) as AutomergeUrl, slot.draftBagId);
   composite.addLayer({ bagId: slot.draftBagId, store: new AutomergeDocStore(draftHandle, slot.draftBagId, wearOf(repo)), ...flags(slot.draftBagId) });
 
   const tempSlot = wikiSlotUri(slot.wikiSlug, "temp");

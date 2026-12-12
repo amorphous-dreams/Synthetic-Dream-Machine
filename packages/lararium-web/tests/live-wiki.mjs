@@ -91,21 +91,21 @@ async function persistedFace(page) {
 /**
  * Rung 0, as every walk enters: silence before admission, a fleet join through the page's paste door (the node
  * offers, THIS profile mints its request, the node answers, the page lands it), then the proven gate key and the
- * mounted document, both read as data off the connection row.
+ * mounted document, both read as data off the connection item.
  */
 async function joinFace(page, vesselUrl) {
   const nodeWikiDoc = process.env.LIVE_WIKI_NODE_DOC;
   assert.ok(nodeWikiDoc, "LIVE_WIKI_NODE_DOC must be supplied by the standing-vessel fixture");
   await open(page, crossingAt(vesselUrl));
   await waitForLive(page);
-  // The gate answers an unvouched leaf with silence, and silence has no single face on the page: the row reads
+  // The gate answers an unvouched leaf with silence, and silence has no single face on the page: the item reads
   // pinned or authenticating while the dial stands, and gate-unreachable once the silent socket closes. The
   // invariant holds in all three: no session, no verdict from a peer, no proven gate key.
   const connectionBeforeAdmit = await readConnection(page);
   assert.match(connectionBeforeAdmit, /^(authenticating|gate pinned|gate-unreachable — )/,
-    `the unvouched leaf meets silence at the gate (row read "${connectionBeforeAdmit}")`);
+    `the unvouched leaf meets silence at the gate (item read "${connectionBeforeAdmit}")`);
   assert.equal(await page.locator('[data-live-status="connection"]').getAttribute("data-gate-key"), null,
-    "before admission the row names no proven gate key");
+    "before admission the item names no proven gate key");
 
   const browserKey = (await page.locator("#vessel-key").textContent())?.trim();
   assert.match(browserKey ?? "", /^[0-9a-f]{64}$/, "the page prints its own vessel key");
@@ -140,13 +140,13 @@ async function joinFace(page, vesselUrl) {
   assert.equal(face?.signerDid, admitted.signerDid, "the vessel persisted the answer's signer");
   assert.equal(face?.personaUrl, admitted.personaUrl, "the vessel persisted the answer's persona plane");
 
-  // The row publishes what it proved and what it mounted as data; the walk reads those, never the prose.
-  const shown = await page.locator('[data-live-status="connection"]').evaluate((row) => ({
-    gateKey: row.getAttribute("data-gate-key"),
-    wikiDocUrl: row.getAttribute("data-wiki-doc-url"),
+  // The item publishes what it proved and what it mounted as data; the walk reads those, never the prose.
+  const shown = await page.locator('[data-live-status="connection"]').evaluate((item) => ({
+    gateKey: item.getAttribute("data-gate-key"),
+    wikiDocUrl: item.getAttribute("data-wiki-doc-url"),
   }));
-  assert.match(shown.gateKey ?? "", /^[0-9a-f]{64}$/, "the connection row names the gate key the crossing proved");
-  assert.match(shown.wikiDocUrl ?? "", /^automerge:/, "the connection row names the mounted wiki document");
+  assert.match(shown.gateKey ?? "", /^[0-9a-f]{64}$/, "the connection item names the gate key the crossing proved");
+  assert.match(shown.wikiDocUrl ?? "", /^automerge:/, "the connection item names the mounted wiki document");
   assert.equal(shown.wikiDocUrl, nodeWikiDoc,
     `the admitted leaf mounts the node's wiki document (leaf ${shown.wikiDocUrl ?? "(unreported)"}, node ${nodeWikiDoc})`);
   return { ...shown, deviceKey: browserKey };
@@ -195,9 +195,9 @@ async function crossing() {
   await withBrowser(async (page, errors) => {
     const mount = await joinFace(page, vesselUrl);
     const origin = new URL(page.url()).origin;
-    const rowValue = (label) => page.locator(`#vessel .row:has(> .k:text-is("${label}")) > .v`).innerText();
-    assert.equal(await rowValue("origin"), origin, "the served page names its actual origin");
-    assert.equal(await rowValue("relay"), `ws://${new URL(origin).host}/ws`, "the page derives its relay from the origin that served it");
+    const itemValue = (label) => page.locator(`#vessel .line:has(> .k:text-is("${label}")) > .v`).innerText();
+    assert.equal(await itemValue("origin"), origin, "the served page names its actual origin");
+    assert.equal(await itemValue("relay"), `ws://${new URL(origin).host}/ws`, "the page derives its relay from the origin that served it");
     // Both islands booted in real Chromium: the wiki worker painted the projection the join read, and the
     // daemon worker paints its surface on the summon (a surface whose revisions count from its own start).
     assert.ok(await page.locator("#projection .tc-site-title").count(), "the wiki island painted its page template");
@@ -303,7 +303,7 @@ async function renderAki() {
       const count = [...(root?.querySelectorAll("button") ?? [])].find((b) => /\bmatches\b/.test(b.textContent ?? ""));
       return /^\s*0 matches/.test(count?.textContent ?? "");
     }, undefined, { timeout: 30_000 });
-    assert.equal(await absent.getByText(NEVER_INGESTED, { exact: true }).count(), 0, "the never-ingested title has no result row");
+    assert.equal(await absent.getByText(NEVER_INGESTED, { exact: true }).count(), 0, "the never-ingested title has no result item");
     assert.match((await absent.textContent()) ?? "", /No search result/, "TiddlyWiki names the absence");
 
     assert.deepEqual(errors, [], "the Aki render emits zero page or wiki-worker errors");

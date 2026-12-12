@@ -1,9 +1,9 @@
 /**
  * working-layer-host-composite — the host's composite mounts the SAME working document the worker attached, and the
- * outcome ledger (a write's verdict row) rests in neither.
+ * outcome ledger (a write's verdict entry) rests in neither.
  *
  * The worker attaches the daemon wiki's working layer through the real `operatorDaemonOptions` boot; the host
- * composite then mounts the document the worker's own binding resolver names. A verdict row written through the
+ * composite then mounts the document the worker's own binding resolver names. A verdict entry written through the
  * host's ANSWER store waits there in memory and lands in neither that working document,
  * the daemon bag nor the persona layer, with and without a persona layer on the host.
  */
@@ -22,7 +22,7 @@ const teardown: Array<() => void> = [];
 afterEach(() => { while (teardown.length) { try { teardown.pop()!(); } catch { /* best-effort */ } } });
 
 describe("daemon VM host composite working binding", () => {
-  test.each([false, true])("a verdict row written on the host's answer store waits there, never in the worker's working document (persona layer on the host: %s)", async (seated) => {
+  test.each([false, true])("a verdict entry written on the host's answer store waits there, never in the worker's working document (persona layer on the host: %s)", async (seated) => {
     const st = await standFoundedIsland(teardown);
     const opts = operatorDaemonOptions({ daemonAuth: st.daemonAuth } as never, { dyadReading: () => "clear" });
     const kh = await opts.verifierFactory!(st.ctx);
@@ -71,13 +71,13 @@ describe("daemon VM host composite working binding", () => {
     expect(core.composite.defaultWritableBagId()).toBe(working);
     expect(answer.workingUrl, "the host named a different document than the worker attached").toBe(workerHandle.url);
 
-    const requestId = `host-row-${seated}`;
+    const requestId = `host-entry-${seated}`;
     const title = `${OUTCOME_URI_PREFIX}${requestId}`;
     await core.answers.put({ tiddler: { title, "request-id": requestId, verb: "nexus-kapae", status: "done", "input-digest": "digest-1" } }, { kind: "lares-verb", requestId });
     const hostWorking = await st.vesselRepo.find<LarDoc>(answer.workingUrl as AutomergeUrl);
-    expect(hostWorking.doc()?.tiddlers[title], "the verdict row reached the mirrored working document").toBeUndefined();
+    expect(hostWorking.doc()?.tiddlers[title], "the verdict entry reached the mirrored working document").toBeUndefined();
     expect(st.daemonHandle.doc()?.tiddlers[title]).toBeUndefined();
     expect(personaHandle?.doc()?.tiddlers[title]).toBeUndefined();
-    expect((await core.answers.get(title))?.tiddler, "the verdict row waits in the answer store").toMatchObject({ "request-id": requestId });
+    expect((await core.answers.get(title))?.tiddler, "the verdict entry waits in the answer store").toMatchObject({ "request-id": requestId });
   }, 60_000);
 });

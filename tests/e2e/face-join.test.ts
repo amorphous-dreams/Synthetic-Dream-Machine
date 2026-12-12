@@ -7,7 +7,7 @@
  * walks. A join can pass every other test and still, on a real hearth, seat a member that reaches nothing.
  *
  * So these vectors ride the face's intents plane: each issues a `face-join` intent through the vessel's store-door
- * row over its UDS channel, the hearth's door answers it, and the outcome on the plane carries the receipt:
+ * entry over its UDS channel, the hearth's door answers it, and the outcome on the plane carries the receipt:
  *
  *   V1 — an edge THIS hearth's root signed admits, seats, and RE-GRANTS its standing bags (regranted > 0)
  *   V2 — a repeat of the same summons hands V1's act back: the operation replays its outcome, and no epoch moves
@@ -35,7 +35,7 @@
 import { describe, test, expect, beforeAll, afterAll } from "vitest";
 import { Repo, type AutomergeUrl, type UrlHeads } from "@automerge/automerge-repo";
 import { NodeFSStorageAdapter } from "@automerge/automerge-repo-storage-nodefs";
-import { targetInstance, type LarInstance, awaitRendezvous, vesselStorageDir, bootDocUrl, awaitOwnGateKey } from "../harness/instance.js";
+import { targetInstance, type LarInstance, awaitRendezvous, vesselStorageDir, awaitOwnGateKey, faceDeviceEdge } from "../harness/instance.js";
 import { KeyhiveProvider } from "../../packages/lararium-keyhive/src/keyhive-provider.js";
 import {
   verifyFaceGrantRecord, faceGrantRecordCid, faceGrantTitle, FACE_GRANT_PREFIX, type FaceGrantRecord,
@@ -50,9 +50,9 @@ import type { EdgeStanding } from "../../packages/lararium-mesh/src/edge-kapae.j
 import type { PersonaKelEvent } from "../../packages/lararium-mesh/src/persona-kel.js";
 import type { LarDoc } from "../../packages/lararium-mesh/src/base-doc.js";
 import { readBootTiddlers } from "../../packages/lararium-node/src/vessel-private.js";
+import { docHomePath, vesselHomeDirs } from "../../packages/lararium-node/src/vessel-homes.js";
 import { bootFacePlanes } from "../../packages/lararium-node/src/boot-face-planes.js";
-import { plainField, plainRecordOrNull } from "../../packages/lararium-mesh/src/stored-value.js";
-import { DEVICE_DELEGATION_SELF_TIDDLER } from "../../packages/lararium-mesh/src/lar-uris.js";
+import { plainField } from "../../packages/lararium-mesh/src/stored-value.js";
 import { faceJoinOutcome, requestFaceJoin } from "../harness/face-join-intent.js";
 import { countersignDeviceDelegation, type DeviceDelegationRootHalf, type DeviceDelegationTiddler } from "../../packages/lararium-mesh/src/device-delegation.js";
 import { composeFleetJoinRequest, fleetJoinSealPair, readFleetJoinOffer } from "../../packages/lararium-mesh/src/fleet-join.js";
@@ -89,6 +89,17 @@ async function summon(body: Record<string, unknown>): Promise<Record<string, unk
 type PlaneDoc = { tiddlers?: Record<string, { tiddler?: { text?: string }; meta?: { deleted?: boolean } }> };
 
 /**
+ * THE HOME A DOCUMENT RESTS IN, read through the house's own path helpers: the vessel's store splits by fate (custody holds a
+ * face's persona planes and selves record, replica the clear rest), `docHomePath` names the document's shard and
+ * `vesselHomeDirs` the two durable homes, so a throwaway repo opens the home the law places the document in.
+ */
+function homeOf(url: string): string {
+  const store = vesselStorageDir(lar);
+  const homes = vesselHomeDirs(store);
+  return docHomePath(store, url.replace(/^automerge:/, "")).startsWith(homes.custody + "/") ? homes.custody : homes.replica;
+}
+
+/**
  * Read the record at `title` off the vessel's OWN storage, as of `heads`, through a throwaway repo.
  *
  * The catalog names the PersonaGroup plane's doc; the stored plane is read only once its history holds every one
@@ -103,15 +114,18 @@ async function recordOffPlane(title: string, group: string, heads: UrlHeads): Pr
   if (!bootTiddlers) return { rec: null, why: "the vessel holds no readable social bootstrap" };
   const planeUrl = bootFacePlanes(bootTiddlers, group).personaUrl;
   if (!planeUrl) return { rec: null, why: `the bootstrap names no plane for ${personaBagIdFor(group)}` };
+  // THE PLANE RESTS CLEAR IN THE CUSTODY HOME (persona-selves-plane: "the plane stays clear"; the vessel's store splits by fate,
+  // each face's persona planes in `vessel/custody/`): the read opens the home the law places it in, through the house's own
+  // path helpers (`docHomePath` names the document's shard, `vesselHomeDirs` the two durable homes), never the store's flat root.
   let why = "never attempted";
   for (let attempt = 0; attempt < 60; attempt++) {
-    const repo = new Repo({ storage: new NodeFSStorageAdapter(vesselStorageDir(lar)) });
+    const repo = new Repo({ storage: new NodeFSStorageAdapter(homeOf(planeUrl)) });
     try {
       const plane = await repo.find<PlaneDoc>(planeUrl as AutomergeUrl);
       const missing = heads.filter((h) => plane.metadata(h) === undefined);
       if (missing.length > 0) throw new Error(`${missing.length} of ${heads.length} head(s) not yet in the stored history`);
-      const row = plane.view(heads).doc()?.tiddlers?.[title];
-      const text = row && !row.meta?.deleted ? plainField(row as never, "text") : undefined;
+      const entry = plane.view(heads).doc()?.tiddlers?.[title];
+      const text = entry && !entry.meta?.deleted ? plainField(entry as never, "text") : undefined;
       return { rec: typeof text === "string" ? JSON.parse(text) as FaceGrantRecord : null, why: "read at the reported heads" };
     } catch (err) {
       why = `the stored plane does not yet hold the reported heads (${err instanceof Error ? err.message : String(err)})`;
@@ -173,7 +187,7 @@ async function recordedGrant(g: Record<string, unknown>): Promise<FaceGrantRecor
 async function founderProof(personaRootDid: string, founderKey: string): Promise<{ personaKel: { prefix: string; chain: PersonaKelEvent[] }; dyad: (key: string) => EdgeStanding }> {
   const vessel = vesselStorageDir(lar);
   const island = nodeNexusIsland({ ownVesselKey: await awaitOwnGateKey(lar), sealHome: join(dirname(vessel), "nexus"), bootstrapPath: join(vessel, "social-bootstrap.json") });
-  const repo = new Repo({ storage: new NodeFSStorageAdapter(vesselStorageDir(lar)) });
+  const repo = new Repo({ storage: new NodeFSStorageAdapter(homeOf(personaKelBoardDocUrl(island))) });
   try {
     const board = await repo.find<LarDoc>(personaKelBoardDocUrl(island));
     const root = personaRootDid.toLowerCase();
@@ -185,18 +199,11 @@ async function founderProof(personaRootDid: string, founderKey: string): Promise
   } finally { await repo.shutdown().catch(() => {}); }
 }
 
-/** The key this hearth's own face signs under, read off its daemon doc: the delegate of its own device edge (its atom). */
+/** The key this hearth's own face signs under: the delegate of its own device edge (its atom), off its face's anchors. */
 async function ownAtomKey(): Promise<string> {
-  const daemonUrl = bootDocUrl(lar, "daemon");
-  if (!daemonUrl) throw new Error("the boot log names no daemon doc");
-  const repo = new Repo({ storage: new NodeFSStorageAdapter(vesselStorageDir(lar)) });
-  try {
-    const handle = await repo.find<PlaneDoc>(daemonUrl as AutomergeUrl);
-    const record = plainRecordOrNull(handle.doc()?.tiddlers?.[DEVICE_DELEGATION_SELF_TIDDLER] as never);
-    const delegate = (record?.tiddler as { deviceVerifyingKey?: string } | undefined)?.deviceVerifyingKey;
-    if (!delegate) throw new Error("the hearth's daemon doc names no device edge of its own");
-    return delegate;
-  } finally { await repo.shutdown().catch(() => {}); }
+  const delegate = (await faceDeviceEdge(lar)).deviceVerifyingKey;
+  if (!delegate) throw new Error("the hearth's face anchors name no device edge of its own");
+  return delegate;
 }
 
 beforeAll(async () => {

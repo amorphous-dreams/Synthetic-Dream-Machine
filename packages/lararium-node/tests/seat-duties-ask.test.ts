@@ -2,7 +2,7 @@
  * seat-duties-ask — WHO MAY ASK the daemon island's `seat-duties` verb (kapae#/what-the-code-holds).
  *
  * The verb recounts signed acts and mints key epochs for a face. It answers ONE asker: its own vessel's main
- * thread, on two roads (the settle a fold sets off, and `lares edge settle` through the store door's row). A wiki
+ * thread, on two roads (the settle a fold sets off, and `lares edge settle` through the store door's tiddler). A wiki
  * island's surface, a session island and a peer's summons each reach a daemon island's verb table and each name
  * whatever requester they like; none holds the vessel key. So every ask carries the vessel key's signature over
  * its own request id and the facts it hands in, and the verb reads that before it reads anything else.
@@ -15,7 +15,7 @@
  *   Q3  RED: THE VERB CHECKS FIRST, AND ONE ROAD PLACES IT. In the island's source the check stands ahead of every
  *       other read inside the one `seat-duties` registration; across every package's source, the verb's name
  *       gets placed by the main thread's asker alone.
- *   Q4  THE OPERATOR'S ROAD: the store door's `edge-seat-duties` row names ONE fleet, reads that fleet's facts off
+ *   Q4  THE OPERATOR'S ROAD: the store door's `edge-seat-duties` tiddler names ONE fleet, reads that fleet's facts off
  *       this vessel's own ledger and board, and hands those to the vessel's asker; it takes no facts from its
  *       caller (RED: a caller's own facts refuse), so the vessel signs only what the vessel read. With no
  *       sovereign vessel standing it refuses by name.
@@ -128,7 +128,7 @@ describe("who may ask the island's seat-duties verb", () => {
     expect(placers).toEqual(["lararium-node/src/island-verb-ask.ts"]);
   });
 
-  test("Q4 — the store door's row names a fleet and reads its facts itself; it takes no facts from its caller", async () => {
+  test("Q4 — the store door's tiddler names a fleet and reads its facts itself; it takes no facts from its caller", async () => {
     const c = await seatScratchCustody("seat-duties-q4");
     try {
       await generateOrLoadVesselIdentity({ placeFoundingCard: { readBack: async () => {} } });
@@ -137,11 +137,11 @@ describe("who may ask the island's seat-duties verb", () => {
       const asked: unknown[] = [];
       const repo = new Repo({});
       const withVessel = storeDoorReactors({ storageDir: "/a-synthetic/storage", sealHome: "/a-synthetic/seal", repo, seatDuties: async (facts) => { asked.push(facts); return { ran: true, outcomes: [], rolls: [] }; } });
-      // The vessel's own reading of this fleet, as the facts row answers it.
+      // The vessel's own reading of this fleet, as the facts tiddler answers it.
       const own = (await runEdgeSeatFacts({ repo, fleetRoot: root })).fleets[0]!;
       expect(await withVessel["edge-seat-duties"]({ fleetRoot: root }, {} as never)).toEqual({ verb: "edge-seat-duties", ran: true, outcomes: [], rolls: [] });
       expect(asked).toEqual([{ fleetRoot: own.fleetRoot, acts: own.acts, rolled: own.rolled }]);
-      // RED: a caller that hands in facts of its own choosing gets nothing signed: the row refuses the argument.
+      // RED: a caller that hands in facts of its own choosing gets nothing signed: the tiddler refuses the argument.
       for (const args of [{ fleetRoot: root, facts: FACTS }, { facts: FACTS }, {}, { fleetRoot: 7 }]) {
         expect((await withVessel["edge-seat-duties"](args, {} as never))["refused"], JSON.stringify(args).slice(0, 40)).toMatch(/names one fleet and nothing else/);
       }

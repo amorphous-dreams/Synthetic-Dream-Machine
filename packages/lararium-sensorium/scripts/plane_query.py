@@ -82,13 +82,13 @@ def _form_leg(palace_root: str, key: str) -> dict:
     f_store = open_plane_store(palace_root, "form")
     if f_store is None:
         return {"present": False, "note": "no form store"}
-    f_row = f_store.get(key)
-    if f_row is None:
+    f_entry = f_store.get(key)
+    if f_entry is None:
         return {"present": False}
     got = f_store._col.get(ids=[key], include=["embeddings"])  # noqa: SLF001 — the membership count reads the vector
     embs = got.get("embeddings")
     vec = [float(x) for x in embs[0]] if embs is not None and len(embs) else []
-    f_meta = f_row.get("metadata") or {}
+    f_meta = f_entry.get("metadata") or {}
     return {"present": True, "dimension": f_meta.get("dimension"),
             "count": f_meta.get("count"), "active_templates": sum(1 for v in vec if v > 0.0)}
 
@@ -119,13 +119,13 @@ def plane_record_witness(content_store, palace_root: str, cid: str) -> dict:
     co-presence and scores nothing. `content_store` rides in (the caller owns the ONE content handle);
     the structure/form planes open fresh read-only readers off `palace_root`."""
     out: dict = {"cid": cid}
-    row = content_store.get(cid)
-    if row is None:
+    tiddler = content_store.get(cid)
+    if tiddler is None:
         out["content"] = {"present": False}
     else:
-        meta = row.get("metadata") or {}
+        meta = tiddler.get("metadata") or {}
         out["content"] = {"present": True,
-                          "head": (row.get("document") or "")[:120].replace("\n", " "),
+                          "head": (tiddler.get("document") or "")[:120].replace("\n", " "),
                           "source_file": meta.get("source_file", ""),
                           "wing": meta.get("wing", ""), "room": meta.get("room", "")}
     out["structure"] = _structure_leg(palace_root, cid)

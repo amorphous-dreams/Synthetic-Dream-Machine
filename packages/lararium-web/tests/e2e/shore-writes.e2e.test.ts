@@ -1,30 +1,22 @@
 import assert from "node:assert/strict";
-import { spawn } from "node:child_process";
+import { standPreview } from "./preview.js";
 import { afterAll, beforeAll, test } from "vitest";
-import { resolve } from "node:path";
 import { chromium } from "playwright";
 // The published test route answers the custody form a fresh vessel raises (a harness door; never a person's passphrase).
 import { armTestCustody } from "../../../lararium-node/dist/probes/browser-test-custody.js";
 
-const root = resolve(import.meta.dirname, "../../../..");
-const port = Number(process.env.LAR_WEB_E2E_PORT ?? 5418);
-const baseUrl = process.env.LAR_WEB_E2E_URL ?? `http://127.0.0.1:${port}`;
+let baseUrl = process.env.LAR_WEB_E2E_URL ?? "";
 let preview;
 let browser;
 let context;
 let page;
-let previewExitCode = null;
 const wikiWorkerErrors = [];
 const browserConsole = [];
 
 beforeAll(async () => {
   if (!process.env.LAR_WEB_E2E_URL) {
-    preview = spawn(process.execPath, [
-      resolve(root, "packages/lararium-web/node_modules/vite/bin/vite.js"), "preview", "--host", "127.0.0.1",
-      "--port", String(port), "--strictPort",
-    ], { cwd: resolve(root, "packages/lararium-web"), stdio: "ignore" });
-    preview.on("exit", (code) => { previewExitCode = code; });
-    await waitForPreview();
+    const stood = await standPreview();
+    preview = stood.child; baseUrl = stood.baseUrl;
   }
   browser = await chromium.launch({ headless: true });
   context = await browser.newContext();
@@ -42,19 +34,6 @@ afterAll(async () => {
   await browser?.close();
   if (preview && preview.exitCode === null) preview.kill("SIGTERM");
 });
-
-async function waitForPreview(): Promise<void> {
-  let lastError: unknown;
-  for (let attempt = 0; attempt < 80; attempt++) {
-    if (preview?.exitCode !== null || previewExitCode !== null) break;
-    try {
-      const response = await fetch(baseUrl);
-      if (response.ok) return;
-    } catch (error) { lastError = error; }
-    await new Promise((resolve) => setTimeout(resolve, 125));
-  }
-  assert.fail(`built Pronaos preview did not open on ${baseUrl}: ${String(lastError ?? previewExitCode)}`);
-}
 
 test("served wiki saves a draft tiddler without worker errors", async () => {
   wikiWorkerErrors.length = 0;
@@ -89,21 +68,6 @@ test("served wiki saves a draft tiddler without worker errors", async () => {
     undefined, { timeout: 20_000 });
 
   assert.deepEqual(wikiWorkerErrors, [], "the served save walk emits zero [wiki-worker] error lines");
-
-  // Only an admitted writable node fixture stands as a reload durability witness. Local preview
-  // proves the browser input/save/projection leg and does not claim node persistence.
-  if (process.env.LAR_WEB_E2E_RELOAD_PROOF === "1") {
-    await page.reload();
-    await page.waitForFunction(() => [...document.querySelectorAll("#phases .phase")]
-      .some((phase) => phase.textContent === "live"), undefined, { timeout: 60_000 });
-    const reloadedWiki = page.locator("#mirror");
-    // The fill's focus opens the dropdown; a click on the count button would toggle it shut.
-    await reloadedWiki.locator('input[type="search"]').fill("Shore Write Probe");
-    await reloadedWiki.locator(".tc-search-drop-down").waitFor({ state: "visible", timeout: 20_000 });
-    await page.waitForFunction(() => document.querySelector("#mirror")?.shadowRoot
-      ?.querySelector(".tc-search-drop-down")?.innerText.includes("Shore Write Probe") ?? false,
-      undefined, { timeout: 20_000 });
-  }
 
 });
 

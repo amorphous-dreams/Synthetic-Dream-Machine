@@ -10,7 +10,7 @@ const mine = { personaGroup: "g-mine", personaKelPrefix: "kel-mine", personaRoot
 const anchor = mintFaceAnchor(mine);
 
 describe("face-anchor", () => {
-  test("CONTROL: the pinned face passes every check, and the row round-trips", () => {
+  test("CONTROL: the pinned face passes every check, and the entry round-trips", () => {
     expect(checkFacePins(anchor, { personaGroup: "g-mine", personaKelPrefix: "kel-mine", personaRootDid: "did:key:root-mine", edge })).toEqual({ ok: true });
     expect(readFaceAnchor(JSON.parse(JSON.stringify(anchor)))).toEqual(anchor);
   });
@@ -19,7 +19,7 @@ describe("face-anchor", () => {
     expect(checkFacePins(null, { personaGroup: "g-mine" })).toEqual({ ok: false, refusal: "anchor-missing" });
   });
 
-  test("RED: a forged selector row names another group or prefix and switches no pinned face", () => {
+  test("RED: a forged selector entry names another group or prefix and switches no pinned face", () => {
     expect(checkFacePins(anchor, { personaGroup: "g-other" })).toEqual({ ok: false, refusal: "group" });
     expect(checkFacePins(anchor, { personaGroup: "g-mine", personaKelPrefix: "kel-other" })).toEqual({ ok: false, refusal: "kel-prefix" });
   });
@@ -41,7 +41,7 @@ describe("face-anchor", () => {
     expect(leaseEpochUnderAnchor(raised, 8)).toEqual({ epoch: 8, refusal: null });
   });
 
-  test("a torn row reads null, never a partial anchor", () => {
+  test("a torn entry reads null, never a partial anchor", () => {
     expect(readFaceAnchor({ ...anchor, frontier: { leaseEpoch: -1, actSeq: -1, actCid: null } })).toBeNull();
     expect(readFaceAnchor({ ...anchor, frontier: { leaseEpoch: 1, actSeq: 0, actCid: null } })).toBeNull();
     expect(readFaceAnchor(null)).toBeNull();

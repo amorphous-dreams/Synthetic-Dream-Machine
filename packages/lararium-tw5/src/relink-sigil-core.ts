@@ -21,7 +21,6 @@
  * The core reads no clock, no wiki and no host: the house's relinker modules (`relink/relink-sigil`, `relink/relink-memetic`)
  * hand it source text, and a node suite reads it directly.
  *
- * Meme: lar:///ha.ka.ba/kahua/memory/research/adopt-relink
  */
 
 import { readSigilAttrs } from "./sigil-attrs.js";

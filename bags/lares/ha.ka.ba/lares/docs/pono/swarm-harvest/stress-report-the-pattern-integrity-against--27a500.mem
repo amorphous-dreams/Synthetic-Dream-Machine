@@ -7,7 +7,7 @@
 cacheable = false
 namespace = "&#x2299;"
 role      = "swarm-harvest — the three largest messages this research spirit wrote, held VERBATIM. Its own opening heading: STRESS REPORT: THE PATTERN-INTEGRITY AGAINST THE MEASURED RECORD. Fenced so its sigil-shaped text reads as content, never as grammar."
-tags      = ["api/pono/meme", "docs/pono/swarm-harvest"]
+tags      = ["lar:///ha.ka.ba/lares/api/pono/meme", "lar:///ha.ka.ba/lares/docs/pono/swarm-harvest"]
 title     = "lar:///ha.ka.ba/lares/docs/pono/swarm-harvest/stress-report-the-pattern-integrity-against--27a500"
 type      = "text/memetic-wikitext+tiddlywiki"
 uri-path  = "ha.ka.ba/lares/docs/pono/swarm-harvest/stress-report-the-pattern-integrity-against--27a500"
@@ -345,6 +345,6 @@ Specifically unretrieved, and **not** filled from memory: Karst et al.'s interna
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;WlS06xxfFYudz11AExjEy3cLwfOYOQaFtdR5CKQ1Fbs`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;mMhvkUprQTF--YpxCNKXMnYGS6mlfVLgNoN1nGsrDtc`>>
 
 <<^ code=`&#x0004;` to=`?`>>

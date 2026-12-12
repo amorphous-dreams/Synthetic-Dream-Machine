@@ -9,8 +9,13 @@
  * The secret-shaped strings no keep pushes, the same list the operator's claude-backup sync scans with: an Anthropic key, a
  * GitHub token, an AWS access key id, a Slack token. A PEM private key reads apart (`KEEP_KEY_HEADER`): its header alone
  * names no secret, and a transcript that discusses one names it in prose.
+ *
+ * A TOKEN STANDS ALONE AT ITS TRUE LENGTH: it starts where no letter, digit, `_` or `-` stands before it, and a fixed-width
+ * token (GitHub's `gh?_` + 36) ends where none follows. An Anthropic key carries its kind and generation (`sk-ant-api03-`) and
+ * 80 or more characters after them. A shape caught mid-run inside a longer random string (a Codex rollout's encrypted
+ * reasoning, any base64url blob) names no secret, and every keep carrying such blobs refused before this.
  */
-export const KEEP_SECRET_PATTERN = /(sk-ant-[A-Za-z0-9_-]{10,}|gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{22,}|AKIA[0-9A-Z]{16}|xox[baprs]-[A-Za-z0-9-]{10,}|(?:aws_secret_access_key|secret_access_key|SecretAccessKey)["']?\s*[:=]\s*["']?[A-Za-z0-9/+]{40})/g;
+export const KEEP_SECRET_PATTERN = /(?<![A-Za-z0-9_-])(?:sk-ant-[a-z]+\d\d-[A-Za-z0-9_-]{80,}|gh[pousr]_[A-Za-z0-9]{36}(?![A-Za-z0-9_-])|github_pat_[A-Za-z0-9_]{22,}(?![A-Za-z0-9_-])|xox[baprse]-[A-Za-z0-9-]{10,})|(?<![A-Z0-9])AKIA[0-9A-Z]{16}(?![A-Z0-9])|(?:aws_secret_access_key|secret_access_key|SecretAccessKey)["']?\s*[:=]\s*["']?[A-Za-z0-9/+]{40}/g;
 /** A PGP private key block, header through END: no body test, since its armor names the secret by itself. */
 export const PGP_PRIVATE_BLOCK = /-----BEGIN PGP PRIVATE KEY BLOCK-----[\s\S]{0,16384}?-----END PGP PRIVATE KEY BLOCK-----/g;
 /**
@@ -52,8 +57,9 @@ function keyBodyFollows(after: string): boolean {
   }
   return body >= KEEP_KEY_BODY_MIN;
 }
-/** Known fixtures a match may hold and still pass: the AWS documentation key, and the house's PLANTED test values. */
-export const KEEP_SECRET_ALLOW: readonly string[] = ["AKIAIOSFODNN7EXAMPLE", "PLANTED"];
+/** Known fixtures a match may hold and still pass: the AWS documentation key, the house's PLANTED test values, and the
+ * alphabet-and-digits GitHub fixture the spirit-door tests plant. */
+export const KEEP_SECRET_ALLOW: readonly string[] = ["AKIAIOSFODNN7EXAMPLE", "PLANTED", "ghp_abcdefghijklmnopqrstuvwxyz0123456789"];
 
 /**
  * The secret-shaped strings one text holds, the allowed fixtures dropped. A private-key header counts only where key material

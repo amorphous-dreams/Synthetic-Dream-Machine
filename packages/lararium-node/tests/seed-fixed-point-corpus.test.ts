@@ -4,7 +4,7 @@
  * A fixture pins the grammar; only the corpus pins the reader. This vector copies every tracked file
  * of the house bags into a scratch workspace, walks the seed's own gesture over it (the scan, the
  * INGEST reactor through a booted wiki behind the daemon's own outcome bound, the settling gesture
- * that asks again under the row cap and pins what landed), mounts the records in
+ * that asks again under the entry cap and pins what landed), mounts the records in
  * that wiki, and runs the disk projector over the scratch mirrors with the congruences the island
  * wires. Then it reads the scratch tree back.
  *
@@ -41,7 +41,7 @@ import { canonicalizeCarrierText } from "../../lararium-tw5/src/carrier-canonica
 import { canonicalizeNativeCarrierText } from "../../lararium-tw5/src/native-canonical.js";
 import { parseTaploFields } from "../../lararium-tw5/src/toml-ast.js";
 import { TW5_CORE_DIR, TW5_CORE_SCRIPT_FILENAME } from "../../lararium-tw5/src/generated-tw5-version.js";
-import { candidatesOf, scanSource, settleIngest, type ScanRow, type SubmitIngestOpts } from "../../lares-cli/src/ingest-core.js";
+import { candidatesOf, scanSource, settleIngest, type ScanEntry, type SubmitIngestOpts } from "../../lares-cli/src/ingest-core.js";
 import type { SubmitResult } from "../../lares-cli/src/verb-result.js";
 import { boundOutcomeOutput } from "../../lararium-tw5/src/verb-vm.js";
 import { LarDiskProjector } from "../src/disk-projector.js";
@@ -84,7 +84,7 @@ function ctx(composite: CompositeStore, args: Record<string, unknown>, requestId
 }
 
 /** The INGEST carriers as the gesture packs them (`submitIngest`), bodies inline. */
-function wireCarriers(candidates: readonly ScanRow[]): Array<Record<string, unknown>> {
+function wireCarriers(candidates: readonly ScanEntry[]): Array<Record<string, unknown>> {
   return candidates.map((r) => ({
     uri: r.uri, file: r.file, size: Buffer.byteLength(r.text, "utf8"), diskHash: r.diskHash, syncedHash: r.syncedHash,
     ...(r.syncedRecordsHash !== undefined ? { syncedRecordsHash: r.syncedRecordsHash } : {}),
@@ -138,10 +138,10 @@ function framingClassesOf(disk: { body: string; meta?: string }, render: { body:
   return [...out];
 }
 
-/** The tree's agreements as they rest on disk, read by a fresh instance: each row under its carrier's key and its path. A row's
+/** The tree's agreements as they rest on disk, read by a fresh instance: each entry under its carrier's key and its path. An entry's
  *  `observed` (what the projector last read of the file) stands apart from its agreement, so the fixed point reads without it. */
-function restingRows(dir: string): Record<string, unknown> {
-  return Object.fromEntries(new SyncedTree(dir).rows().map((r) => {
+function restingEntries(dir: string): Record<string, unknown> {
+  return Object.fromEntries(new SyncedTree(dir).entries().map((r) => {
     const { observed: _observed, ...agreement } = r.base;
     return [`${r.bagId}\0${r.uri}\0${r.base.path}`, agreement];
   }));
@@ -155,7 +155,7 @@ describe.skipIf(coreBlobSkip)(
   let tree: SyncedTree;
   let projector: LarDiskProjector;
   const tracked = new Map<string, string[]>();
-  const firstWaveRows = new Map<string, Array<Record<string, unknown>>>();
+  const firstWaveEntries = new Map<string, Array<Record<string, unknown>>>();
   const settlements = new Map<string, { waves: number; refused: number; conflicts: number; recorded: number; submitted: number }>();
   let pinnedByGesture: Record<string, unknown> = {};
   const captured: string[] = [];
@@ -187,26 +187,26 @@ describe.skipIf(coreBlobSkip)(
     registerActionReactors(table, { kahuReach: KAHU, composite, tw5: makeTw5Deserializer(engine) });
     for (const bag of HOUSE_BAGS) {
       const scan = scanSource(scratch, path.join(scratch, "bags", bag), bagUri(bag), tree)!;
-      const candidates = candidatesOf(scan.rows);
-      // The island answers through the daemon's own outcome bound, so a whole-bag wave crosses the row cap
+      const candidates = candidatesOf(scan.entries);
+      // The island answers through the daemon's own outcome bound, so a whole-bag wave crosses the entry cap
       // and the gesture settles it as it does against a standing vessel: asking again under the cap.
       let wave = 0;
       const submit = async (o: SubmitIngestOpts): Promise<SubmitResult> => {
         const requestId = `req-seed-${bag}-${++wave}`;
         const args = { "source-uri": `file://${scratch}/bags/${bag}`, "to-bag": o.toBag, "change-id": `seed-${bag}-${wave}`, carriers: wireCarriers(o.candidates) };
         const result = await table.get("INGEST")!(args, ctx(composite, args, requestId)) as Record<string, unknown>;
-        const rows = result["carriers"] as Array<Record<string, unknown>>;
-        // THE FIRST PASS CRESTS IN WAVES (`settleIngest`): each carrier's first row names its landing; a later re-ask
-        // under the row cap reads `noop` over a carrier the first pass already landed, so the first row seen stands.
-        const seen = new Map((firstWaveRows.get(bag) ?? []).map((r) => [String(r["uri"]), r] as const));
-        for (const r of rows) if (!seen.has(String(r["uri"]))) seen.set(String(r["uri"]), r);
-        firstWaveRows.set(bag, [...seen.values()]);
+        const entries = result["carriers"] as Array<Record<string, unknown>>;
+        // THE FIRST PASS CRESTS IN WAVES (`settleIngest`): each carrier's first entry names its landing; a later re-ask
+        // under the entry cap reads `noop` over a carrier the first pass already landed, so the first entry seen stands.
+        const seen = new Map((firstWaveEntries.get(bag) ?? []).map((r) => [String(r["uri"]), r] as const));
+        for (const r of entries) if (!seen.has(String(r["uri"]))) seen.set(String(r["uri"]), r);
+        firstWaveEntries.set(bag, [...seen.values()]);
         return { status: "done", requestId, results: { [VERB_RESULT_KEY]: { ok: true, output: boundOutcomeOutput(result) } } } as SubmitResult;
       };
       const settled = await settleIngest({ source: path.join(scratch, "bags", bag), toBag: bagUri(bag), candidates, did: "did:test" }, tree, submit);
       settlements.set(bag, { waves: wave, refused: settled.refused.length, conflicts: settled.conflicts.length, recorded: settled.recorded, submitted: candidates.length });
     }
-    pinnedByGesture = restingRows(path.join(scratch, "state", "synced-tree"));
+    pinnedByGesture = restingEntries(path.join(scratch, "state", "synced-tree"));
 
     // THE RECORDS REACH THE WIKI as a wave lands them: each under its title, stamped with the bag it came from.
     const $tw = engine.$tw as unknown as { Tiddler: new (...f: Array<Record<string, unknown>>) => unknown; wiki: { addTiddler(t: unknown): void } };
@@ -240,20 +240,20 @@ describe.skipIf(coreBlobSkip)(
     for (const bag of HOUSE_BAGS) {
       const carriers = tracked.get(bag)!.filter((f) => !f.endsWith(".meta"));
       expect(carriers.length, `bags/${bag} presents carriers`).toBeGreaterThan(10);
-      const rows = firstWaveRows.get(bag)!;
-      const notLanded = rows.filter((r) => r["decision"] !== "ingest").map((r) => `${String(r["uri"])}: ${String(r["decision"])} ${JSON.stringify(r["warnings"] ?? r["reason"] ?? "")}`);
+      const entries = firstWaveEntries.get(bag)!;
+      const notLanded = entries.filter((r) => r["decision"] !== "ingest").map((r) => `${String(r["uri"])}: ${String(r["decision"])} ${JSON.stringify(r["warnings"] ?? r["reason"] ?? "")}`);
       expect(notLanded, `bags/${bag}: every carrier lands`).toEqual([]);
-      expect(rows.length).toBeGreaterThan(10);
-      // The wave crossed the outcome's row cap, and the gesture still pinned a base for every carrier.
+      expect(entries.length).toBeGreaterThan(10);
+      // The wave crossed the outcome's entry cap, and the gesture still pinned a base for every carrier.
       const settled = settlements.get(bag)!;
-      expect(settled.submitted).toBe(rows.length);
-      expect(settled.recorded).toBe(rows.length);
+      expect(settled.submitted).toBe(entries.length);
+      expect(settled.recorded).toBe(entries.length);
       expect(settled.refused + settled.conflicts).toBe(0);
     }
   });
 
-  test("the gesture and the projector pin the same base: the projection pass moves no row of the tree", () => {
-    const after = restingRows(path.join(scratch, "state", "synced-tree"));
+  test("the gesture and the projector pin the same base: the projection pass moves no entry of the tree", () => {
+    const after = restingEntries(path.join(scratch, "state", "synced-tree"));
     expect(Object.keys(pinnedByGesture).length).toBeGreaterThan(300);
     expect(after).toEqual(pinnedByGesture);
   });
@@ -286,9 +286,9 @@ describe.skipIf(coreBlobSkip)(
     const reopened = new SyncedTree(path.join(scratch, "state", "synced-tree"));
     for (const bag of HOUSE_BAGS) {
       const scan = scanSource(scratch, path.join(scratch, "bags", bag), bagUri(bag), reopened)!;
-      const unsettled = scan.rows.filter((r) => r.status !== "unchanged").map((r) => `${r.uri}: ${r.status}`);
+      const unsettled = scan.entries.filter((r) => r.status !== "unchanged").map((r) => `${r.uri}: ${r.status}`);
       expect(unsettled, `bags/${bag}: the second seed submits nothing`).toEqual([]);
-      expect(scan.rows.length).toBeGreaterThan(10);
+      expect(scan.entries.length).toBeGreaterThan(10);
     }
     const before = new Map<string, number>();
     for (const bag of HOUSE_BAGS) for (const f of tracked.get(bag)!) before.set(f, statSync(path.join(scratch, f)).mtimeMs);
@@ -326,7 +326,7 @@ describe.skipIf(coreBlobSkip)(
     expect(pending).toEqual([]);
     expect([...before].filter(([f, at]) => statSync(path.join(scratch, f)).mtimeMs !== at).map(([f]) => f)).toEqual([]);
     // Every base the gesture pinned stands again, at the same path, under the same two hashes.
-    const repinned = restingRows(path.join(scratch, "state", "synced-tree-lost"));
+    const repinned = restingEntries(path.join(scratch, "state", "synced-tree-lost"));
     expect(repinned).toEqual(pinnedByGesture);
   }, 600_000);
 

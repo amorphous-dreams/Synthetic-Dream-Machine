@@ -61,6 +61,7 @@ class FormPalaceStore:
     """One owned Form root, using its default collection; store, query and get."""
 
     def __init__(self, palace_path: str) -> None:
+        self._palace_path = palace_path
         from mempalace.palace import get_collection
 
         # The Form path already separates this plane from Content. The pinned
@@ -118,7 +119,7 @@ class FormPalaceStore:
             }
         )
         try:
-            mine_busy_retry(lambda: self._col.upsert(
+            mine_busy_retry(self._palace_path, lambda: self._col.upsert(
                 ids=[key], documents=[document], metadatas=[meta], embeddings=[dense]
             ))
         except Exception as exc:  # noqa: BLE001 — surface dimension drift precisely

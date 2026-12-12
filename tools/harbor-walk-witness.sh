@@ -2,16 +2,16 @@
 # harbor-walk-witness — the container vessel's first walk, through the host shim (tools/lares-container.sh),
 # with founding through the harness's explicit offline test door.
 #
-#   LEG 1  the hearth before `up`: found --hearth (the Stable founding act: the place, persona zero, its seed charter,
+#   LEG 1  the hearth before `up`: found hearth=true (the Stable founding act: the place, persona zero, its seed charter,
 #          the face) → up → unlock. The vessel boots once and rests at the floor holding no key; the unlock names
 #          face zero and composes the vessel in place as a Lararium mounting it, with its working layer attached, and the
 #          workspace receives the projected carrier of a canon bag sourced there, while every private plane stays under the
 #          house's projections.
 #   LEG 2  a place lifted to a hearth after `up`: found → up → unlock (a faceless vessel stands as a herm) → a face
-#          refuses on a place with no seed charter → stop → found --hearth over the standing place → up. The lifted
+#          refuses on a place with no seed charter → stop → found hearth=true over the standing place → up. The lifted
 #          boot rests at the floor, and a second unlock composes the Lararium.
 #   CONTROL  a reading verb after the lift restarts nothing; a sovereign verb at the floor refuses and names
-#            `lares vault unlock`.
+#            `lares wear`.
 #
 # Each leg founds through the TEST door on its own `mktemp` house root, LARES_HOUSE (tools/test-scratch-marker.mjs, then
 # tools/seed-test-custody.mjs, mounted read-only into a one-shot container of the image; the image itself carries
@@ -61,7 +61,7 @@ lares() { LARES_COMPOSE_FILE="${OVERLAY:-$FILE}" "$ROOT/tools/lares-container.sh
 found_staged() {
   compose --profile offline run --rm -T -v "$ROOT/tools:/app/tools:ro" \
     -e NODE_OPTIONS=--import=file:///app/tools/test-ward-route.mjs \
-    offline vessel found skip-build=true root=/lar genesis=/app/genesis "$@"
+    offline found skip-build=true root=/lar genesis=/app/genesis "$@"
 }
 
 drop_scratch() {
@@ -77,10 +77,10 @@ trap drop_scratch EXIT HUP INT TERM
 new_scratch() {
   SCRATCH_HOUSE=$(mktemp -d "${TMPDIR:-/tmp}/harbor-house.XXXXXX")
   SCRATCH_WORKSPACE=$(mktemp -d "${TMPDIR:-/tmp}/harbor-workspace.XXXXXX")
-  mkdir -p "$SCRATCH_HOUSE/hearth" "$SCRATCH_HOUSE/sensoriums" "$SCRATCH_HOUSE/projections" "$SCRATCH_HOUSE/library" "$SCRATCH_HOUSE/config"
+  mkdir -p "$SCRATCH_HOUSE/hearth" "$SCRATCH_HOUSE/sensoriums" "$SCRATCH_HOUSE/faces" "$SCRATCH_HOUSE/realms" "$SCRATCH_HOUSE/library" "$SCRATCH_HOUSE/config"
   export LARES_HOUSE="$SCRATCH_HOUSE" LARES_WORKSPACE="$SCRATCH_WORKSPACE"
   docker run --rm --name "$PROJECT-seed" --user "$LARES_UID:$LARES_GID" \
-    -v "$LARES_HOUSE:/lar" -v "$LARES_HOUSE/hearth:/lar/hearth" -v "$LARES_HOUSE/sensoriums:/lar/sensoriums" -v "$LARES_HOUSE/projections:/lar/projections" -v "$LARES_HOUSE/library:/lar/library" -v "$LARES_HOUSE/config:/lar/config" -v "$ROOT/tools:/app/tools:ro" --tmpfs /tmp:mode=1777 \
+    -v "$LARES_HOUSE:/lar" -v "$LARES_HOUSE/hearth:/lar/hearth" -v "$LARES_HOUSE/sensoriums:/lar/sensoriums" -v "$LARES_HOUSE/faces:/lar/faces" -v "$LARES_HOUSE/realms:/lar/realms" -v "$LARES_HOUSE/library:/lar/library" -v "$LARES_HOUSE/config:/lar/config" -v "$ROOT/tools:/app/tools:ro" --tmpfs /tmp:mode=1777 \
     --entrypoint sh "$IMAGE" -ec \
     'node tools/test-scratch-marker.mjs /lar && node tools/seed-test-custody.mjs /lar'
   OVERLAY=$(mktemp "${TMPDIR:-/tmp}/harbor-compose.XXXXXX")
@@ -142,8 +142,8 @@ refused_rc=0
 refused=$(lares persona new 1 name=locked-probe json=true 2>&1) || refused_rc=$?
 result 'leg 1: the boot rests at the floor holding no key'      contains "$floor" 'stands holding no vessel key'
 result 'leg 1: the floor composes no Lararium'                  not_contains "$floor" 'live — wiki:'
-result 'control: a sovereign verb at the floor names the unlock' refusal_names "$refused_rc" "$refused" 'lares vault unlock'
-[ "$refused_rc" -ne 0 ] && contains "$refused" 'lares vault unlock' || printf 'floor control response (exit %s): %s\n' "$refused_rc" "$refused"
+result 'control: a sovereign verb at the floor names the unlock' refusal_names "$refused_rc" "$refused" 'lares wear'
+[ "$refused_rc" -ne 0 ] && contains "$refused" 'lares wear' || printf 'floor control response (exit %s): %s\n' "$refused_rc" "$refused"
 before=$(started_at)
 opened=$(unlock_staged 2>&1 || :)
 result 'leg 1: the unlock opens the key onto a hearth'          contains "$opened" '"standing":"hearth"'
@@ -163,8 +163,9 @@ lares meme normalize /workspace/wikis/inbox/ha.ka.ba/lares/docs/harbor-walk-prob
 # Keep the settle answer visible: a record can land with no granted mirror.
 lares ingest source=/workspace/wikis/inbox/ha.ka.ba/lares/docs/harbor-walk-probe.mem to=lar:///ha.ka.ba/bags/crossroads apply=true yes=true
 projected="$SCRATCH_WORKSPACE/bags/crossroads/ha.ka.ba/lares/docs/harbor-walk-probe.mem"
-tries=0
-while [ ! -f "$projected" ] && [ "$tries" -lt 30 ]; do sleep 1; tries=$((tries + 1)); done   # the bound only bounds the wait
+# The projector publishes the file; the witness watches the workspace for it (tools/await-event.mjs: the watch stands, then
+# the read, then the wait). A projection that never lands holds here until the outer job ends the witness.
+node "$HERE/await-event.mjs" file="$projected" under="$SCRATCH_WORKSPACE"
 result 'leg 1: a sourced canon bag projects back under /workspace/bags' test -f "$projected"
 result 'leg 1: the house writes no private plane under /workspace' test -z "$(find "$SCRATCH_WORKSPACE" -mindepth 1 \( -path "$SCRATCH_WORKSPACE/bags" -o -path "$SCRATCH_WORKSPACE/wikis" \) -prune -o -print -quit)$(find "$SCRATCH_WORKSPACE/bags" "$SCRATCH_WORKSPACE/wikis" -maxdepth 1 \( -name daemon -o -name kahua \) -print -quit)"
 # The daemon recipe explicitly includes the public crossroads library.

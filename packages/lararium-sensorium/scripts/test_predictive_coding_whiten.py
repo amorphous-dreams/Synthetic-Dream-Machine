@@ -36,7 +36,7 @@ def test_multivariate_shape_preserved():
     sig = [[float(a), float(b), float(c)] for a, b, c in np.random.default_rng(3).normal(size=(50, 3))]
     innov = pc.signed_innovation(sig)
     assert len(innov) == 50
-    assert all(len(row) == 3 for row in innov)
+    assert all(len(entry) == 3 for entry in innov)
 
 
 # ── the whitening property ───────────────────────────────────────────────────
@@ -80,9 +80,9 @@ def test_witness_parity_signed_innovation_matches_ts():
         got = pc.signed_innovation(c["signal"], alpha=c["alpha"])
         want = c["innovation"]
         assert len(got) == len(want), c["note"]
-        for g_row, w_row in zip(got, want):
-            assert len(g_row) == len(w_row), c["note"]
-            for g, w in zip(g_row, w_row):
+        for g_entry, w_entry in zip(got, want):
+            assert len(g_entry) == len(w_entry), c["note"]
+            for g, w in zip(g_entry, w_entry):
                 assert abs(g - w) < 1e-9, c["note"]
 
 
@@ -95,6 +95,6 @@ def test_witness_parity_whiten_children_matches_ts():
     for g_child, w_child in zip(got, want):
         g_sig, w_sig = g_child["signal"], w_child["signal"]
         assert len(g_sig) == len(w_sig), g_child["name"]
-        for g_row, w_row in zip(g_sig, w_sig):
-            for g, w in zip(g_row, w_row):
+        for g_entry, w_entry in zip(g_sig, w_sig):
+            for g, w in zip(g_entry, w_entry):
                 assert abs(g - w) < 1e-9, g_child["name"]

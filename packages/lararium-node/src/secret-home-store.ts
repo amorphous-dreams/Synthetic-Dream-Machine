@@ -1,20 +1,20 @@
 /**
- * secret-home-store — where a node vessel keeps its SECRET home's address: one hot row under the S key.
+ * secret-home-store — where a node vessel keeps its SECRET home's address: one hot record under the S key.
  *
  * THE ADDRESS RESTS IN CUSTODY, NEVER IN THE BOOTSTRAP. The secret home's address is its document id and the held key its
- * rest seals it under (`@lararium/mesh` `secret-home`). Both rest together in one sealed row of the identity home
+ * rest seals it under (`@lararium/mesh` `secret-home`). Both rest together in one sealed record of the identity home
  * (`secret-home.json`, custody `hot`, K15 class S), and nowhere else:
- *   · the bootstrap rests plaintext and reads before any key opens; its oracle rows name the planes the boot mounts, so
+ *   · the bootstrap rests plaintext and reads before any key opens; its oracle records name the planes the boot mounts, so
  *     an address written there would hand a reader with no key a mount target, and the plane reader a bag to compose;
  *   · the key is worthless apart from the id and the id apart from the key, and a re-founding clears `hearth/` whole,
- *     which takes the row, the bootstrap and the document's rest together: nothing outlives the others.
- *   · the row never leaves its vessel (bundle `stays`): each vessel holds its own dyad, its own device's group-secret seal
+ *     which takes the record, the bootstrap and the document's rest together: nothing outlives the others.
+ *   · the record never leaves its vessel (bundle `stays`): each vessel holds its own dyad, its own device's group-secret seal
  *     and the cap events it ingested, and a fleet-join carries what a joinee needs on its own payload.
  *
  * ORDER (placement-over-patterns, the founding order): the custody seats first; the home enrolls on the Repo's bound
- * rest, and its first byte rests sealed; the row lands after the document flushed, so it never names a document no rest
- * holds; only then does any seal, dyad or cap event write. A founding that stops between the flush and the row leaves an
- * orphan the next founding never names, sealed under a key no row keeps.
+ * rest, and its first byte rests sealed; the record lands after the document flushed, so it never names a document no rest
+ * holds; only then does any seal, dyad or cap event write. A founding that stops between the flush and the record leaves an
+ * orphan the next founding never names, sealed under a key no record keeps.
  */
 import { mkdirSync } from "node:fs";
 import type { Repo } from "@automerge/automerge-repo";
@@ -33,7 +33,7 @@ import { CustodyRecordUnavailable } from "./custody-holder.js";
 import { readCustodyRecord, updateCustodyRecord } from "./custody-seat.js";
 import { larIdentityDir } from "./vessel-paths.js";
 
-/** The row the vessel's secret home's address rests in. */
+/** The record the vessel's secret home's address rests in. */
 export const SECRET_HOME_FILE = "secret-home.json";
 
 /** The address this vessel's custody keeps, or null where no home enrolled. A read never mints. */
@@ -73,7 +73,7 @@ export async function openVesselSecretHomeIfNamed(repo: Repo): Promise<SecretHom
 /**
  * STAND the vessel's secret home on `repo`: open the one its custody names, or enroll a fresh one where none stands. The
  * enrollment maps the document on the Repo's bound rest before its first byte, flushes it sealed, and only then keeps the
- * address. The custody must stand open: the row seals under the S key, so a locked vessel refuses `CustodyLocked` first.
+ * address. The custody must stand open: the record seals under the S key, so a locked vessel refuses `CustodyLocked` first.
  */
 export async function standVesselSecretHome(repo: Repo): Promise<VesselSecretHome> {
   const standing = await readSecretHomeAddress();

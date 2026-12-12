@@ -1,6 +1,6 @@
 /**
  * custody-seat-fixture — a founded, seated, UNLOCKED custody under a scratch root, for every test that reads or
- * writes a row sealed under the vessel key.
+ * writes a record sealed under the vessel key.
  *
  * `LAR_ROOT` names a fresh `mkdtemp` root for the fixture's life, so the identity, storage and seal homes resolve
  * under it and no write reaches a real identity home. The custody founds under a synthetic passphrase and the
@@ -84,12 +84,12 @@ export async function seatHostingCustody(label = "hosting"): Promise<SeatedScrat
 /**
  * PIN THE OVERLAP OF TWO ACTS THAT RACE FOR ONE SEAL, by handshake and never by timing.
  *
- * Two acts that "start together" each read, decide and then seal a row under the one custody holder. Whether the
+ * Two acts that "start together" each read, decide and then seal a record under the one custody holder. Whether the
  * second READS before the first SEALS depends on the machine: on a slow runner the first may seal before the
  * second has read, and the second then lawfully stands as the next act. A vector that means to prove "the
  * overtaken act refuses" must hold that overlap itself.
  *
- * This gate wraps the seated holder's `updateRecord` for the rows `match` names. The first act to ARRIVE at its seal
+ * This gate wraps the seated holder's `updateRecord` for the records `match` names. The first act to ARRIVE at its seal
  * waits there until the second has arrived too: both have then finished their reads. The first then seals, and
  * the second seals only once the first has settled. No clock, no sleep, no retry: the two arrivals shake hands.
  * `release()` restores the holder. Which of the two arrives first stays the machine's own choice, so a vector

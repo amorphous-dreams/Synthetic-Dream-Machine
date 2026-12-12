@@ -8,7 +8,7 @@ cacheable  = true
 hydrate    = true
 role       = "the converged DreamNet mesh model — revocation, membership, and revision are ONE shape (local·decaying·graded·cost-bound·lineage); epoch=lease not revoker; the contract performs the key-agreement; grounded in falsifiable cross-domain pattern-integrities (mycelium foremost)"
 status-why = "the two revocation modes stand; a private body seals under a random content key for its bag, and no convergent seal stands"
-tags       = ["api/pono/meme", "api/pono/causal-islands", "api/pono/orichalcum-capabilities", "api/pono/lararium-identity", "lifecycle/standing"]
+tags       = ["lar:///ha.ka.ba/lares/api/pono/meme", "lar:///ha.ka.ba/lares/api/pono/causal-islands", "lar:///ha.ka.ba/lares/api/pono/orichalcum-capabilities", "lar:///ha.ka.ba/lares/api/pono/lararium-identity", "lifecycle/standing"]
 title      = "lar:///ha.ka.ba/lares/api/pono/convergent-mesh"
 type       = "text/memetic-wikitext+tiddlywiki"
 uri-path   = "ha.ka.ba/lares/api/pono/convergent-mesh"
@@ -110,7 +110,7 @@ This meme stands ''PROPOSED'' (crucible-before-binding). The model held through 
 
 This meme rides ''Scope 1'' of the two-scopes ruling — the CID / CAD-blob / CRDT DreamNet→Meshpalace ''networking'' pipe, the special-case TS reaches through the full tools-stack, coordinated by `@daemon` verbs. Its ''CRDT-causal clock runs in TS'' (structural causality — the Automerge logical time of #three-clocks, `getHeads`/ITC-shaped), distinct from the py/R FFZ-rhythm sensorium gates that ''Scope 2'' (the general Sensorium-palaces) rides. The convergent membership + coordinator-free key-agreement worked here ''consume the whole model''; both scopes braid TS-coordination with py/R-tooling. the ruling firms the networking/sensorium split, and lands the FfzClock↔Automerge distinction (#/three-clocks) inside it.
 
-The Scope-1 CAD-blob pipe carries a ''concrete design'' (`content-resolution`, doubly-grounded — two astral-sea research waves ∪ this canon): large bodies ''leave the CRDT'' as a ''skinny TW5 handle'' (a stable logical-name + provider-hint, riding TW5's own `lazyLoad` engine) resolving through an ''@cad ciphertext-addressed CAS'' (`cid = BLAKE3(ciphertext)`, so an untrusted holder verifies/pins/repairs blind) via a ''`resolveByCid`'' host callback — three gates never fused, chaining local → hint-named provider → connected peers → PENDING (first-class lawful state). Design-north, ''NOT built''; the content-addressed tier `@cad` (bytes in the `cid/<hash>` KIND-plane, `genesis/cas`; handles in the publicity-tiered bags — public `crossroads` plaintext · private `@catalog` ciphertext · system `@oracle`) = this meme's Scope-1 pipe made concrete (<<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/content-resolution`>>).
+The Scope-1 CAD-blob pipe carries a ''concrete design'' (`content-resolution`, doubly-grounded — two astral-sea research waves ∪ this canon): large bodies ''leave the CRDT'' as a ''skinny TW5 handle'' (a stable logical-name + provider-hint, riding TW5's own `lazyLoad` engine) resolving through an ''@cad ciphertext-addressed CAS'' (`cid = BLAKE3(ciphertext)`, so an untrusted holder verifies/pins/repairs blind) via a ''`resolveByCid`'' host callback — three gates never fused, chaining local → hint-named provider → connected peers → PENDING (first-class lawful state). Design-north, ''NOT built''; the content-addressed tier `@cad` (bytes in the `cid/<hash>` KIND-plane, `genesis/cas`; handles in the publicity-tiered bags — public `crossroads` plaintext · private `@catalog` ciphertext · system `@floor`) = this meme's Scope-1 pipe made concrete (<<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/content-resolution`>>).
 
 <<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/content-resolution`>>
 
@@ -131,6 +131,6 @@ The Scope-1 CAD-blob pipe carries a ''concrete design'' (`content-resolution`, d
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;5wIGggRKnteCA0Yz2BjZ_VIAAAlPVR9tRwTFtIEB1bQ`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;YC2UHMx4u_y5XjI0nJbqsGNF-9V_RUh9WBJakhzb6IU`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -80,7 +80,7 @@ describe("nexus-rekey on a booted vessel", () => {
     expect(quorumLeaseEpochOnBoard(daemon.doc(), realm, lineage)).toBe(1);
 
     await withLarRoot(root, async () => seatedCustody()!.lock());
-    await expect(ask(primaryAid)).rejects.toThrow(/key rests unopened, so its sealed rows stay shut/);
+    await expect(ask(primaryAid)).rejects.toThrow(/key rests unopened, so its sealed records stay shut/);
     expect(quorumLeaseEpochOnBoard(daemon.doc(), primaryAid, lineage)).toBe(1);
   }, 180_000);
 });

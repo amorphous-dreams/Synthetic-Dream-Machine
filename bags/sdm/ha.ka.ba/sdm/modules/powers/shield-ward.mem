@@ -7,7 +7,7 @@
 cacheable = true
 caption   = "Shield Ward"
 role      = "Power module: Shield Ward — a skin-close abjuration barrier that filters incoming attacks"
-tags      = ["components/domain/abjuration", "components/function/ward", "components/function/barrier", "components/hook/imbued", "mount-points/trait"]
+tags      = ["lar:///ha.ka.ba/sdm/components/domain/abjuration", "lar:///ha.ka.ba/sdm/components/function/ward", "lar:///ha.ka.ba/sdm/components/function/barrier", "lar:///ha.ka.ba/sdm/components/hook/imbued", "lar:///ha.ka.ba/sdm/mount-points/trait"]
 title     = "lar:///ha.ka.ba/sdm/modules/powers/shield-ward"
 type      = "text/memetic-wikitext+tiddlywiki"
 uri-path  = "ha.ka.ba/sdm/modules/powers/shield-ward"
@@ -87,6 +87,6 @@ On a botched or breached ward, choose one: it flares and reveals the operator; g
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;NPOQdnp4TFPJnaLj83BTy7aNl4HVobZq_bbgUqqcWS8`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;31i7Tx1FoqGmg3aWiCdiZhSrXxihWuza7LPk5VJ7LWA`>>
 
 <<^ code=`&#x0004;` to=`?`>>

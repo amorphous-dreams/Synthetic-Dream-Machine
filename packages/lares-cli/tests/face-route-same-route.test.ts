@@ -1,52 +1,39 @@
 /**
- * K15 Wave D, slice 3: the first founding asks whether persona zero's face tree takes the same typed route as the node tree.
- * The question stands each time with no default and names its cost in one line; either answer leaves the two trees independent.
+ * ONE ROUTE, EVERY STEP (operator ruling 2026-12-09): while a founding runs, every face it founds takes the route the founding
+ * read, with no question asked; each face still seals a tree of its own. Once the founding settles, a new face asks its own.
  */
 import { beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
 import type { SlotSpec } from "@lararium/mesh/keyslot-door";
 
-const asked: string[] = [];
-let answer = true;
+let prompted = 0;
 const typed: SlotSpec[] = [{ t: 1, pins: [{ kind: "passphrase", passphrase: "typed-for-the-face" }] }];
 vi.mock("../src/custody-prompt.js", () => ({
-  askYesNo: async (q: string) => { asked.push(q); return answer; },
-  gatherFoundingRoute: async () => typed,
+  gatherFoundingRoute: async () => { prompted++; return typed; },
   requireTty: () => {},
 }));
 
 // The suite's setup file loaded the real prompt layer before this mock registered: reset the graph and load the module fresh.
 let gatherNewFaceRoute: typeof import("../src/face-route-prompt.js").gatherNewFaceRoute;
-let noteFoundingNodeRoute: typeof import("../src/face-route-prompt.js").noteFoundingNodeRoute;
+let noteFoundingRoute: typeof import("../src/face-route-prompt.js").noteFoundingRoute;
 beforeAll(async () => {
   vi.resetModules();
-  ({ gatherNewFaceRoute, noteFoundingNodeRoute } = await import("../src/face-route-prompt.js"));
+  ({ gatherNewFaceRoute, noteFoundingRoute } = await import("../src/face-route-prompt.js"));
 });
-const nodeRoute: SlotSpec[] = [{ t: 1, pins: [{ kind: "passphrase", passphrase: "typed-for-the-node" }] }];
+const foundingRoute: SlotSpec[] = [{ t: 1, pins: [{ kind: "passphrase", passphrase: "typed-once-for-the-founding" }] }];
 
-beforeEach(() => { asked.length = 0; vi.spyOn(process.stdout, "write").mockImplementation(() => true); });
+beforeEach(() => { prompted = 0; noteFoundingRoute(null); vi.spyOn(process.stdout, "write").mockImplementation(() => true); });
 
-describe("the same-route question of the first founding", () => {
-  test("RED: yes hands the node route to the face tree; the question names its cost in one line", async () => {
-    answer = true;
-    noteFoundingNodeRoute(nodeRoute);
-    expect(await gatherNewFaceRoute({ label: "persona zero" })).toBe(nodeRoute);
-    expect(asked).toHaveLength(1);
-    expect(asked[0]).toContain("One credential then opens both");
+describe("the founding's one route", () => {
+  test("RED: every face of a running founding takes the founding's route, and nothing prompts", async () => {
+    noteFoundingRoute(foundingRoute);
+    for (const label of ["persona zero", "h1", "h2"]) expect(await gatherNewFaceRoute({ label })).toBe(foundingRoute);
+    expect(prompted).toBe(0);
   });
 
-  test("RED: no asks the face its own route", async () => {
-    answer = false;
-    noteFoundingNodeRoute(nodeRoute);
-    expect(await gatherNewFaceRoute({ label: "persona zero" })).toBe(typed);
-    expect(asked).toHaveLength(1);
-  });
-
-  test("CONTROL: a face founded after the first asks nothing of the node route, and a founding with no node route noted asks nothing", async () => {
-    answer = true;
-    noteFoundingNodeRoute(nodeRoute);
-    await gatherNewFaceRoute({ label: "persona zero" });
-    asked.length = 0;
-    expect(await gatherNewFaceRoute({ label: "persona one" })).toBe(typed);
-    expect(asked).toHaveLength(0);
+  test("CONTROL: once the founding settles, a new face asks a route of its own", async () => {
+    noteFoundingRoute(foundingRoute);
+    noteFoundingRoute(null);
+    expect(await gatherNewFaceRoute({ label: "h3" })).toBe(typed);
+    expect(prompted).toBe(1);
   });
 });

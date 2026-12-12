@@ -433,7 +433,7 @@ export function childCone(parent: AngularCone, index: number, fanout: number): A
 export const HERM_CAPS: readonly WireCap[] = ["rhizome.forward"];
 
 /** The public-floor bags a Herm MAY read — the base ontology, the shared corpus, its own FLOW-map. */
-const HERM_READABLE_BAGS: ReadonlySet<string> = new Set(["oracle", "lararium", "lares", "meshpalace"]);
+const HERM_READABLE_BAGS: ReadonlySet<string> = new Set(["floor", "lararium", "lares", "meshpalace"]);
 /** A local operator's sovereign bags — the hearths a Herm NEVER reads (the territory). */
 const SOVEREIGN_BAGS: ReadonlySet<string> = new Set(["catalog", "persona", "daemon"]);
 
@@ -452,7 +452,7 @@ export function isSovereignBag(slug: string): boolean {
 
 /** The first segments that name a MEME namespace — a corpus whose tiddlers belong to the same-named bag.
  *  Listed rather than inferred, because inferring made every unknown segment a bag (see below). */
-const MEME_NAMESPACES: ReadonlySet<string> = new Set(["lares", "lararium", "meshpalace", "oracle"]);
+const MEME_NAMESPACES: ReadonlySet<string> = new Set(["lares", "lararium", "meshpalace", "floor"]);
 
 /**
  * The bag a `lar:///ha.ka.ba/…` URI belongs to, or `undefined` where the URI names no bag.

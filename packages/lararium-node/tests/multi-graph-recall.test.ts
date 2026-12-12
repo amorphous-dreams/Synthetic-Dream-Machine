@@ -86,7 +86,7 @@ describe("fuseMultiGraph — the pure N-ary RRF rank-fusion + verbatim_sha join"
     expect(x.presentIn).toEqual(["content", "form", "structure"]);
     expect(x.fusedScore).toBeCloseTo(1 / 62 + 1 / 61 + 1 / 61, 12);
     expect(fused[0]!.verbatimSha).toBe(SHA_X);            // the triple-confirmed move tops
-    // a single-graph structure-only drawer (D) still rides as its own row
+    // a single-graph structure-only drawer (D) still rides as its own vector
     const d = fused.find((r) => r.verbatimSha === SHA_D)!;
     expect(d.presentIn).toEqual(["structure"]);
   });
@@ -109,13 +109,13 @@ describe("fuseMultiGraph — the pure N-ary RRF rank-fusion + verbatim_sha join"
   test("the verbatim_sha join pairs content↔form on one key", () => {
     const fused = fuseMultiGraph([contentLeg("content", [contentHit(SHA_A)]), formLeg("form", [formMatch(SHA_A)])]);
     expect(fused).toHaveLength(1);
-    const row = fused[0]!;
-    expect(row.verbatimSha).toBe(SHA_A);
-    expect(row.presentIn).toEqual(["content", "form"]);
-    expect(row.payloads["content"]).toBeDefined();
-    expect(row.payloads["form"]).toBeDefined();
-    expect(row.ranks["content"]).toBe(1);
-    expect(row.ranks["form"]).toBe(1);
+    const vector = fused[0]!;
+    expect(vector.verbatimSha).toBe(SHA_A);
+    expect(vector.presentIn).toEqual(["content", "form"]);
+    expect(vector.payloads["content"]).toBeDefined();
+    expect(vector.payloads["form"]).toBeDefined();
+    expect(vector.ranks["content"]).toBe(1);
+    expect(vector.ranks["form"]).toBe(1);
   });
 
   test("a content-only drawer (no form partner) rides gracefully", () => {
@@ -138,7 +138,7 @@ describe("fuseMultiGraph — the pure N-ary RRF rank-fusion + verbatim_sha join"
     expect(fused[0]!.scores["content"]).toBeUndefined();
   });
 
-  test("a content hit with NO verbatim_sha never collides — its own content-only row", () => {
+  test("a content hit with NO verbatim_sha never collides — its own content-only vector", () => {
     const fused = fuseMultiGraph([
       contentLeg("content", [contentHit(null, { source_path: "wing/x" }), contentHit(SHA_A)]),
       formLeg("form", [formMatch(SHA_A)]),

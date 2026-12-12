@@ -1,4 +1,5 @@
 import { PromoteRefused, type PromoteWho } from "./promote.js";
+import { HERM_WIKI_SLUG } from "./wiki-recipe.js";
 import type { promotions } from "./promote-door.js";
 import type { promoteBoardDoor } from "./promote-board-door.js";
 
@@ -7,7 +8,7 @@ export type PromoteCommandDeps = { who: PromoteWho; promotionsFor: (wiki: string
 export type PromoteCommandRequest = { action: "list" | "prepare" | "commit" | "drop" | "orphan" | "raise" | "lower" | "flag"; wiki?: string; digest?: string; why?: string; decision?: string; ward?: unknown };
 
 export async function promoteCommand(request: PromoteCommandRequest, deps: PromoteCommandDeps) {
-  const { action } = request, wiki = request.wiki ?? "daemon";
+  const { action } = request, wiki = request.wiki ?? HERM_WIKI_SLUG;
   if (!["list", "prepare", "commit", "drop", "orphan", "raise", "lower", "flag"].includes(action)) throw new PromoteRefused("promote-action-unknown", "unknown action");
   if (action === "list") return deps.promotionsFor(wiki).list();
   const { digest, why } = request;
@@ -20,7 +21,7 @@ export async function promoteCommand(request: PromoteCommandRequest, deps: Promo
   if (action === "drop") return (await door.unpromote({ digest })) ?? {};
   if (action === "orphan") return (await door.decideOrphan({ digest, decision: request.decision as "keep" | "drop" })) ?? {};
   const listing = await door.list();
-  const item = listing.waiting.find(row => row.digest === digest) ?? (action === "flag" ? listing.rows.find(row => row.digest === digest) : undefined);
+  const item = listing.waiting.find(entry => entry.digest === digest) ?? (action === "flag" ? listing.entries.find(entry => entry.digest === digest) : undefined);
   if (action === "prepare" && !item) throw new PromoteRefused("promote-unknown", "no waiting item carries the digest");
   const input = { wiki, digest, title: item?.title ?? digest, classes: item?.classes ?? [], why: why! };
   return (await (action === "prepare" ? deps.boardDoor.prepare(input) : deps.boardDoor.flag(input))) ?? {};

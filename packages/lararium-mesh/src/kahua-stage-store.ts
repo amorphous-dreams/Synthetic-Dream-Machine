@@ -7,8 +7,8 @@
  * projected item another device wrote, an act another face signed or an act no grant holds reads as absent. Siblings
  * read as siblings on every device, since the fold, never a CRDT pick over one title, decides them.
  *
- * Two fences sit before the fold. The doc must stand at the face's derived stage url (`kahuaStageDocUrl`): a catalog row
- * names where to mount, never what to trust, so a row pointing at a copy that drops a withdraw reads nothing. And the
+ * Two fences sit before the fold. The doc must stand at the face's derived stage url (`kahuaStageDocUrl`): a catalog entry
+ * names where to mount, never what to trust, so an entry pointing at a copy that drops a withdraw reads nothing. And the
  * face must read (`face()` answers its group and grant): no face, no stage.
  *
  * The face can move under a running reader (a rotation merged into the KEL board replica): `faceChanges` wakes the same

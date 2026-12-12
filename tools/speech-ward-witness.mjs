@@ -26,7 +26,7 @@
 // pattern integrities clear the ward (noosphere-boot#/l-prime) and count nothing:
 //   · a quoted span ("…", '…', “…”, ‘…’) carries its copulas under license: tallied apart as ⌜N⌝, never a breach;
 //   · a code span (`…`) and an identifier (`--x-flag`, `snake_case`, `a.b`, `k=v`) hold form, not speech;
-//   · a reference-table row (a line opening on `|`) holds invariant form;
+//   · a reference-table item (a line opening on `|`) holds invariant form;
 //   · the namely-joint appositive (`X - Y`) carries no copula, so it never meets the count.
 // A form the auditor's pre-pass demotes to likely-auxiliary (a next token ending -ing or -ed: a progressive or a
 // passive, tense rather than identity) rides its own tally under its own ceiling, named as debt.
@@ -80,7 +80,7 @@ export function wardCount(text) {
   let breaches = 0, quoted = 0, aux = 0;
   const spans = [];
   for (const line of text.split("\n")) {
-    if (/^\s*\|/.test(line)) continue; // a reference-table row
+    if (/^\s*\|/.test(line)) continue; // a reference-table item
     let rest = line.replace(/`[^`]*`/g, " ‹code› ");
     rest = rest.replace(QUOTE_RE, (q) => { quoted += (q.match(FORM_RE) ?? []).length; return " ‹quote› "; });
     for (const m of rest.matchAll(FORM_RE)) {
@@ -293,18 +293,18 @@ export function walkTree(root) {
     if (!statSync(base).isDirectory()) continue;
     if (!existsSync(join(base, "package.json")) && !existsSync(join(base, "src"))) continue;
     const files = [...sources(join(base, "src")), ...sources(join(base, "scripts")).filter((f) => f.endsWith(".py"))];
-    const row = { spoken: 0, breaches: 0, quoted: 0, aux: 0, lines: [] };
+    const item = { spoken: 0, breaches: 0, quoted: 0, aux: 0, lines: [] };
     for (const file of files) {
       const src = readFileSync(file, "utf8");
       const spoken = file.endsWith(".py") ? speechOfPy(src) : speechOfTs(src);
-      row.spoken += spoken.length;
+      item.spoken += spoken.length;
       for (const s of spoken) {
         const w = wardCount(s.text);
-        row.quoted += w.quoted; row.aux += w.aux;
-        if (w.breaches > 0) { row.breaches += w.breaches; row.lines.push({ at: `${relative(root, file)}:${s.line}`, spans: w.spans, text: s.text }); }
+        item.quoted += w.quoted; item.aux += w.aux;
+        if (w.breaches > 0) { item.breaches += w.breaches; item.lines.push({ at: `${relative(root, file)}:${s.line}`, spans: w.spans, text: s.text }); }
       }
     }
-    pkgs[pkg] = row;
+    pkgs[pkg] = item;
   }
   return pkgs;
 }

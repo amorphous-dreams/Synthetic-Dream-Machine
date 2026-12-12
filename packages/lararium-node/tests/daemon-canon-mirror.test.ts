@@ -1,6 +1,6 @@
 /**
  * daemon-canon-mirror — the daemon wiki's mirrors follow the worn face: its working top projects to
- * `<projections>/faces/<pet name>/wikis/daemon`, its canon `bags/daemon-<F>` to `<projections>/faces/<pet name>/bags/daemon`. The daemon document
+ * `<root>/faces/<pet name>/wikis/daemon`, its canon `bags/daemon-<F>` to `<root>/faces/<pet name>/bags/daemon`. The daemon document
  * (`bags/daemon`) and the secret home carry no mirror, and a verb's answers rest in no document, so none reaches disk by placement.
  */
 import { VESSEL_STATE_HOME } from "@lararium/mesh/vessel-state";

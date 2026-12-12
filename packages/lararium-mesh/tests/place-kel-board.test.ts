@@ -16,7 +16,7 @@ const chain = () => {
 };
 
 describe("place KEL on the carriage board", () => {
-  it("an inception-only reader descends to the rotated head from board rows; the acts extractor skips the rows", () => {
+  it("an inception-only reader descends to the rotated head from board entries; the acts extractor skips the entries", () => {
     const { start, one } = chain();
     const board = emptyBoard();
     writePlaceKelEvent(board, start.aid, start.event);
@@ -27,7 +27,7 @@ describe("place KEL on the carriage board", () => {
     expect(caught.ok && caught.seq).toBe(1);
     expect(carriageEntriesFromBoard(board)).toEqual([]);
   });
-  it("a forged row (wrong key, torn text, another aid's chain, no inception) advances nothing and a gap refuses", () => {
+  it("a forged entry (wrong key, torn text, another aid's chain, no inception) advances nothing and a gap refuses", () => {
     const { start, one } = chain();
     const board = emptyBoard();
     writePlaceKelEvent(board, start.aid, start.event);

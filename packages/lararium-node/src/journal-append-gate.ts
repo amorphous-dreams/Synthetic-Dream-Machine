@@ -66,11 +66,11 @@ export function admitJournalAppend(
     return { ok: false, refusal: "invalid-payload", why: "journal-append carries only bag-projected" };
   }
   const data = args["data"];
-  const row = data && typeof data === "object" ? data as Record<string, unknown> : null;
-  if (!row || typeof row["bagId"] !== "string" || row["bagId"].length === 0 || typeof row["path"] !== "string" || row["path"].length === 0) {
+  const entry = data && typeof data === "object" ? data as Record<string, unknown> : null;
+  if (!entry || typeof entry["bagId"] !== "string" || entry["bagId"].length === 0 || typeof entry["path"] !== "string" || entry["path"].length === 0) {
     return { ok: false, refusal: "invalid-payload", why: "bag-projected names a bagId and a path" };
   }
-  const info: BagProjected = { bagId: row["bagId"], path: row["path"] };
+  const info: BagProjected = { bagId: entry["bagId"], path: entry["path"] };
   if (!stands(info.path)) {
     return { ok: false, refusal: "mirror-not-standing", why: `no carrier stands under ${info.path}` };
   }

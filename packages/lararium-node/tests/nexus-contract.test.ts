@@ -105,8 +105,8 @@ afterEach(async () => {
 async function leafOf(handleIndex: number): Promise<string> {
   const aid = nexusAidOf(readNexusDoc(sealHome()));
   if (!aid) throw new Error("no charter stands to read a key for");
-  // The face's key at the Nexus, minted at random into its sealed row where the face first presents there (as
-  // `nexus accept-carriage` mints it), then read straight off that row: no seed relates it to anything.
+  // The face's key at the Nexus, minted at random into its sealed record where the face first presents there (as
+  // `nexus accept-carriage` mints it), then read straight off that record: no seed relates it to anything.
   return nexusKeyPublicOf(await mintNexusKey(handleIndex, aid));
 }
 
@@ -807,7 +807,7 @@ describe("the rotate's ROLL ANCHOR carries an admit in its past across the seal 
   });
 });
 
-describe("the door row — a held Repo, never a second opener", () => {
+describe("the door record — a held Repo, never a second opener", () => {
   /** Stand ONE live holder, a MessageChannel peer already syncing the board, and a 2-of-3 seated charter the
    *  held persona-roots satisfy. Mirrors `store-door-live.test.ts`'s WRITERS table for this file's own door. */
   async function standLiveAndPeer(): Promise<{
@@ -900,7 +900,7 @@ describe("a face's key at a Nexus mints at random and re-issues by a signed hand
     await holder.present(peer, { presentedAdmit: { admit: presentation!.admit, lineage: presentation!.lineage }, faceKey: hex(await ed.getPublicKeyAsync(seed)) });
   }
 
-  it("K8a RED: a read never mints — a held face holds no key at a Nexus until an act presents it; the act's key rests in the face's sealed cold row", async () => {
+  it("K8a RED: a read never mints — a held face holds no key at a Nexus until an act presents it; the act's key rests in the face's sealed cold record", async () => {
     await generateOrLoadVesselIdentity({ placeFoundingCard: { readBack: async () => {} } });
     const roots = await Promise.all([0, 1, 2, 3].map((i) => generateOrLoadPersonaGroupRoot(i)));
     await seatCharter(roots.slice(0, 3).map((r) => r.verifyingKey));
@@ -964,7 +964,7 @@ describe("a face's key at a Nexus mints at random and re-issues by a signed hand
     expect(grant.presentedAdmit.admit.nym).toBe(joinerNym);
   });
 
-  it("K8d a re-issue that stopped before its hand-over landed resumes with the SAME successor; a refused one leaves the row as it stood", async () => {
+  it("K8d a re-issue that stopped before its hand-over landed resumes with the SAME successor; a refused one leaves the record as it stood", async () => {
     await generateOrLoadVesselIdentity({ placeFoundingCard: { readBack: async () => {} } });
     const roots = await Promise.all([0, 1, 2, 3].map((i) => generateOrLoadPersonaGroupRoot(i)));
     await seatCharter(roots.slice(0, 3).map((r) => r.verifyingKey));
@@ -984,10 +984,10 @@ describe("a face's key at a Nexus mints at random and re-issues by a signed hand
     const before = (await nexusLeafFor(3, aid))!.verifyingKey;
     await expect(runNexusKeyReissue({ sealHome: sealHome(), nexusAid: aid, repo, face: 3 })).rejects.toThrow(/already handed its standing on, or its line forks/);
     expect((await nexusLeafFor(3, aid))!.verifyingKey).toBe(before);
-    await expect(listFaceProofKeys(3)).resolves.toHaveLength(1);                             // no half-done row left behind
+    await expect(listFaceProofKeys(3)).resolves.toHaveLength(1);                             // no half-done record left behind
   });
 
-  it("K8e a re-issue that stopped after its hand-over landed, before the row closed, still presents: the dialer offers the successor, which heads the line", async () => {
+  it("K8e a re-issue that stopped after its hand-over landed, before the record closed, still presents: the dialer offers the successor, which heads the line", async () => {
     await generateOrLoadVesselIdentity({ placeFoundingCard: { readBack: async () => {} } });
     const roots = await Promise.all([0, 1, 2, 3].map((i) => generateOrLoadPersonaGroupRoot(i)));
     await seatCharter(roots.slice(0, 3).map((r) => r.verifyingKey));
@@ -997,7 +997,7 @@ describe("a face's key at a Nexus mints at random and re-issues by a signed hand
     const half = await beginNexusKeyReissue(3, aid);
     const record = await signNexusKeyHandOver({ nexus: aid, from: nexusKeyPublicOf(half.from), to: nexusKeyPublicOf(half.to) },
       ed25519SignerFromSeed(half.from), ed25519SignerFromSeed(half.to));
-    keepKeyLine(sealHome(), aid, record);                                                    // the process stops before the row closes
+    keepKeyLine(sealHome(), aid, record);                                                    // the process stops before the record closes
     expect((await heldNexusLeaves(aid)).filter((l) => l.handleIndex === 3).map((l) => l.verifyingKey)).toEqual([joinerNym, nexusKeyPublicOf(half.to)]);
     const challenge = mintRaiseChallenge({ vesselId: "ab".repeat(32), nexus: aid, epoch: 1, nonce: "59".repeat(16) });
     const { grant } = await direct(runRaiseSign)({ challengeText: JSON.stringify(challenge), handleIndex: 3, sealHome: sealHome() });

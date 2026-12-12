@@ -7,7 +7,7 @@
 cacheable = false
 namespace = "&#x2299;"
 role      = "swarm-harvest — the three largest messages this research spirit wrote, held VERBATIM. Its own opening heading: 1. CASA. Fenced so its sigil-shaped text reads as content, never as grammar."
-tags      = ["api/pono/meme", "docs/pono/swarm-harvest"]
+tags      = ["lar:///ha.ka.ba/lares/api/pono/meme", "lar:///ha.ka.ba/lares/docs/pono/swarm-harvest"]
 title     = "lar:///ha.ka.ba/lares/docs/pono/swarm-harvest/1-casa-e44425"
 type      = "text/memetic-wikitext+tiddlywiki"
 uri-path  = "ha.ka.ba/lares/docs/pono/swarm-harvest/1-casa-e44425"
@@ -152,6 +152,6 @@ This is a real, recent, cross-confirmed postmortem-class event, corroborated ind
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;s88z9mKMxqky-m2r9GeKMCL485rYMiXdzu9fEJZhyDU`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;1O1AtD4qH8zeh69hj82qz1-df7eMnrTb52eAa_3UT_g`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -4,31 +4,31 @@
  * Before a face lights, every wiki content store rests sealed and the floor catalog names public bags alone (the sealing
  * scope, stable-founding-road#/rulings, 2026-11-06): a user wiki's bag rests on a face's half, so a floor composition can
  * neither load nor rest its documents. And every boot rests at the floor (stable-founding-road#/cold-start): a verb that
- * needs sovereign state refuses at a STANDING floor and names `lares vault unlock`. So the floor never ends its process
+ * needs sovereign state refuses at a STANDING floor and names `lares wear`. So the floor never ends its process
  * over a wiki that needs a face, which would leave the operator no unlock door: it refuses THAT wiki by name, mounts its
  * floor wiki (`lares`) instead, and names the waiting wiki where the page and the CLI read it; the unlock's composition
  * mounts it.
  *
- *   W1  RED: a floor node (no face founded) asked for a user wiki (`--wiki floor-user`, no floor row) stands on `lares`
+ *   W1  RED: a floor node (no face founded) asked for a user wiki (`--wiki floor-user`, no floor tiddler) stands on `lares`
  *       and names `floor-user` waiting (`wiki-awaits-face`, chosen by the boot's own ask), never mounting it.
- *   W2  RED: a founded node whose daemon document still carries a `bags/daemon/active-wiki` row (the burned boot pointer) reads
+ *   W2  RED: a founded node whose daemon document still carries a `bags/daemon/active-wiki` tiddler (the burned boot pointer) reads
  *       it nowhere: the floor stands on `lares` and names no wiki waiting (pin migration step 1; research/pin-mu#S2).
  *   W3  CONTROL: the same root after the unlock (the test custody route): the composition stands on its boot ask and names none
  *       waiting; a lit face's home preference selects its wiki at light, never at the boot.
- *   W0  CONTROL: a floor node asked for a floor row's wiki (`lares`) boots at the floor and names none waiting.
+ *   W0  CONTROL: a floor node asked for a floor tiddler's wiki (`lares`) boots at the floor and names none waiting.
  *
  * THE VEIL SPLIT (the-veil-ladder#/the-base-model, in-house rulings of 2026-11-12). "A floor" names three states now, and W0-W3
  * read two of them. A LOCKED floor (W2: a founded node before its unlock) and a HERM cannot seal, so each still refuses a
- * wiki that needs a face and mints none. A floor that asks for a wiki NO vessel minted (W1: `floor-user` holds no row) waits
- * the same way: a title with no row in hand classes to the face. The third state stands outside these vectors: an UNLOCKED
- * VEIL (no face, its floor's rest key standing) mints a wiki as the vessel's own (`init-wiki`, the row marked
+ * wiki that needs a face and mints none. A floor that asks for a wiki NO vessel minted (W1: `floor-user` holds no tiddler) waits
+ * the same way: a title with no tiddler in hand classes to the face. The third state stands outside these vectors: an UNLOCKED
+ * VEIL (no face, its floor's rest key standing) mints a wiki as the vessel's own (`init-wiki`, the tiddler marked
  * `face-reach = vessel-only`), and that wiki mounts with no face worn. Its proofs rest below this e2e: keyhive
  * veil-floor-verbs G1-G3 (the unlocked veil mints; the locked floor and the herm refuse all four verbs), mesh catalog-view
- * RED VEIL (the marked row rests on the floor's half, so `facelessWikiWaits` mounts it).
+ * RED VEIL (the marked tiddler rests on the floor's half, so `facelessWikiWaits` mounts it).
  *
  *   W4  an UNLOCKED VEIL (no face founded, the vessel key open by the test custody route) mints a wiki over its own verb
  *       channel (`init-wiki`, as `lares wiki init` asks it), stands down, boots again asking for that wiki, and mounts it
- *       with none waiting: the row's `vessel-only` mark carries it across the restart.
+ *       with none waiting: the tiddler's `vessel-only` mark carries it across the restart.
  *       No control document stands for it (the place mints none until a face lands, operator ruling 2026-11-09): the veil's
  *       wiki takes its name in the floor's registry, in the place's daemon document, and seals under the floor's rest key
  *       the custody root derives. The vector asks through a served front (`serveUdsFront` over the composition's own claim,
@@ -65,7 +65,7 @@ function lockedCustody() {
   return holder;
 }
 
-/** `lares vault unlock` by the test custody route (call inside `withLarRoot`): the vessel key and its faces open. */
+/** `lares wear` by the test custody route (call inside `withLarRoot`): the vessel key and its faces open. */
 async function unlockTestCustody(): Promise<void> {
   const holder = lockedCustody();
   const opened = await holder.unlock([{ kind: "passphrase", passphrase: TEST_PASSPHRASE }]);
@@ -107,7 +107,7 @@ async function compose(at: Staged, wikiId: string, floor: boolean): Promise<{ ph
   return { phases, vessel, down };
 }
 
-/** A founded root whose daemon document carries the burned boot pointer's row (`bags/daemon/active-wiki` naming a user wiki), every composition down. */
+/** A founded root whose daemon document carries the burned boot pointer's tiddler (`bags/daemon/active-wiki` naming a user wiki), every composition down. */
 async function markedRoot(): Promise<Staged> {
   const at = await stage(true);
   const first = await compose(at, "lares", false);
@@ -147,10 +147,10 @@ describe("a floor asked for a user wiki stands and names the wiki that waits", (
     expect(phases, "the floor wiki mounted").toContain("wiki-ready");
     const w = waiting(vessel);
     expect(w).toMatchObject({ name: "FloorWikiRefusal", reason: "wiki-awaits-face", wikiId: "floor-user", source: "boot-arg" });
-    expect((w as Waiting).message, "the line names the wiki and the unlock").toMatch(/floor-user.*awaits your face.*lares vault unlock/);
+    expect((w as Waiting).message, "the line names the wiki and the unlock").toMatch(/floor-user.*awaits your face.*lares wear/);
   }, 300_000);
 
-  test("W2 RED: a stale boot-pointer row names nothing: the floor stands on `lares` and no wiki waits", async () => {
+  test("W2 RED: a stale boot-pointer tiddler names nothing: the floor stands on `lares` and no wiki waits", async () => {
     const at = await markedRoot();
     // A fresh boot holds no key: the floor composes.
     await withLarRoot(at.root, async () => { lockedCustody(); });
@@ -162,7 +162,7 @@ describe("a floor asked for a user wiki stands and names the wiki that waits", (
 
   test("W3 CONTROL: after the unlock, the boot's own ask mounts and nothing waits", async () => {
     const at = await markedRoot();
-    // `lares vault unlock`: the test custody route opens the vessel key and its faces, and the vessel composes again.
+    // `lares wear`: the test custody route opens the vessel key and its faces, and the vessel composes again.
     await withLarRoot(at.root, () => unlockTestCustody());
     const { phases, vessel } = await compose(at, "lares", false);
     expect(vessel.activeWikiId, "the unlock reads no boot pointer").toBe("lares");
@@ -172,7 +172,7 @@ describe("a floor asked for a user wiki stands and names the wiki that waits", (
 
   test("W4: an unlocked veil mints a wiki, restarts, and boots on it with none waiting", async () => {
     const at = await stage(false);
-    // `lares vault unlock` on a root that founded no face: the vessel key opens, and no face lights.
+    // `lares wear` on a root that founded no face: the vessel key opens, and no face lights.
     await withLarRoot(at.root, () => unlockTestCustody());
     const first = await compose(at, "lares", false);
     expect(first.vessel.activeWikiId, "the veil stands on its floor wiki").toBe("lares");
@@ -199,7 +199,7 @@ describe("a floor asked for a user wiki stands and names the wiki that waits", (
     expect([null, "absent"], "a wiki the vessel minted waits for no face").toContain(waiting(vessel));
   }, 600_000);
 
-  test("W0 CONTROL: a floor row's wiki boots at the floor and names none waiting", async () => {
+  test("W0 CONTROL: a floor tiddler's wiki boots at the floor and names none waiting", async () => {
     const { phases, vessel } = await compose(await stage(false), "lares", true);
     expect(vessel.activeWikiId).toBe("lares");
     expect(phases).toContain("wiki-ready");

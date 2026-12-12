@@ -21,7 +21,7 @@ describe("the node boot's Kahu canon wiring", () => {
     expect(code).toMatch(/systemCanon:\s*async\s*\(\)\s*=>\s*\{[\s\S]{0,400}standKahuCanon\(\{[\s\S]{0,300}personaGroupId: custodyGroup/);
     expect(code).not.toMatch(/standKahuCanon\(\{[\s\S]{0,300}PERSONA_GROUP_ID_TIDDLER/);
   });
-  test("no genesis office mints a system document and no reconcile writes a catalog row for one", () => {
+  test("no genesis office mints a system document and no reconcile writes a catalog entry for one", () => {
     expect(code).not.toMatch(/mintLaresIfAbsent|mintLarariumIfAbsent|reconcileWellKnownTiddlers/);
   });
   test("the registered set takes the system bags only where the keel named canon", () => {

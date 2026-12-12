@@ -1,5 +1,5 @@
 /**
- * field-form-folds — landings 3b, 3c and 4 of research/tw5-field-forms-crdt-bindings (lar:///ha.ka.ba/kahua/memory/research/tw5-field-forms-crdt-bindings).
+ * field-form-folds — landings 3b, 3c and 4 of research/tw5-field-forms-crdt-bindings.
  *
  * L3b CONTAINER FOLD: two vessels each add a first tag at once, so two list containers stand on one key; the form names the
  * intent, so the store folds the losing container's members into the winner (idempotent) and no draft surfaces.

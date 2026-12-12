@@ -115,18 +115,18 @@ describe("arl-dial (T3) — the dial's α IS the held-out exceedance rate (confo
   };
 
   test("held-out per-node exceedance tracks α across an ARL₀ sweep — the dial IS the false-surprise rate", () => {
-    const rows = [5, 10, 20].map((arl0) => {
+    const entries = [5, 10, 20].map((arl0) => {
       const alpha = makeArlDial(arl0).alpha;
       return { arl0, alpha, observed: observedExceedance(alpha) };
     });
     // (a) each held-out rate lands in a finite-sample band around its α (400 frames × 4 nodes = 1600 draws;
     //     the empirical (1−α)-quantile reads slightly CONSERVATIVE, so the observed sits at-or-below α with
     //     a sampling skirt). The band proves MAGNITUDE, not just direction.
-    for (const { alpha, observed } of rows) {
+    for (const { alpha, observed } of entries) {
       expect(observed).toBeGreaterThan(alpha * 0.4);
       expect(observed).toBeLessThan(alpha * 1.75 + 0.01);
     }
     // (b) the rate MOVES WITH the dial — a looser ARL₀ (bigger α) exceeds more often than a stricter one.
-    expect(rows[0]!.observed).toBeGreaterThan(rows[2]!.observed);
+    expect(entries[0]!.observed).toBeGreaterThan(entries[2]!.observed);
   });
 });

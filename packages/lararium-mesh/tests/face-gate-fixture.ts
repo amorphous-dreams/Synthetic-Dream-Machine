@@ -19,7 +19,7 @@ import { checkVesselChain, foldWithdrawals, type VesselFaceKeyCustody, type With
 import { dialFaceGate, dialPlaceGate, type DialSocket, type FaceDialArgs, type FaceDialOutcome, type PlaceDialOutcome } from "../src/face-dial.js";
 import {
   makeFaceGate, memoryBackedWithdrawals, presentedAdmitReader, type FaceGate, type GateOutcome, type GateSession,
-  type GateDeadlines, type GateSessionTable, type GateShadowReading, type GateSocket, type GateSortInput, type GateSortVerdict, type GateWithdrawalMemory,
+  type GateSessionTable, type GateShadowReading, type GateSocket, type GateSortInput, type GateSortVerdict, type GateWithdrawalMemory,
   type HeldNexusRoot, type GateSilenceDetail, type GateSilenceReason,
 } from "../src/face-gate.js";
 import type { FaceScope, NexusAid, VesselFaceCertificate } from "../src/face-proof-subjects.js";
@@ -98,42 +98,33 @@ class Queue {
 /** One socket, both ends in this process. `accepted` resolves with the gate's end once a flight left. */
 export function wire(): { dial: DialSocket; accepted: Promise<GateSocket>; log: WireLog } {
   const toGate = new Queue(), toDialer = new Queue();
+  let end!: () => void;
+  const closed = new Promise<void>(r => { end = r; });
   const log: WireLog = { flight: null, toDialer: [], toGate: [], cuts: 0, closes: 0, order: [], get gateWaits() { return toGate.starved; } };
   let accept!: (socket: GateSocket) => void;
   const accepted = new Promise<GateSocket>((resolve) => { accept = resolve; });
   const dial: DialSocket = {
+    closed,
     open(flight) {
       log.flight = { knock: flight.knock, message1: Uint8Array.from(flight.message1) };
       accept({
+        closed,
         flight: { knock: flight.knock, message1: Uint8Array.from(flight.message1) },
         send(frame) { log.toDialer.push(Uint8Array.from(frame)); log.order.push(`gate:${frame.length}`); toDialer.push(Uint8Array.from(frame)); },
         recv: () => toGate.take(),
-        cut() { log.cuts++; toDialer.push(null); toGate.push(null); },
+        cut() { end(); log.cuts++; toDialer.push(null); toGate.push(null); },
         sent: () => log.toDialer.length,
       } as GateSocket);
     },
     send(frame) { log.toGate.push(Uint8Array.from(frame)); log.order.push(`dial:${frame.length}`); toGate.push(Uint8Array.from(frame)); },
     recv: () => toDialer.take(),
-    close() { log.closes++; toGate.push(null); toDialer.push(null); },
+    close() { end(); log.closes++; toGate.push(null); toDialer.push(null); },
   };
   return { dial, accepted, log };
 }
 
 /** A deadline source a suite fires by hand. No clock stands behind it. */
-export function handDeadlines(): { draw(lapse: () => void): { cancel(): void }; fire(): void; drawn: number; cancelled: number; standing: number } {
-  const lapses = new Set<() => void>();
-  const source = {
-    drawn: 0, cancelled: 0,
-    get standing() { return lapses.size; },
-    draw(lapse: () => void) {
-      source.drawn++;
-      lapses.add(lapse);
-      return { cancel() { if (lapses.delete(lapse)) source.cancelled++; } };
-    },
-    fire() { for (const lapse of [...lapses]) { lapses.delete(lapse); lapse(); } },
-  };
-  return source;
-}
+
 
 /** Let the event loop turn: every microtask and every queued frame lands. */
 export async function settle(turns = 3): Promise<void> {
@@ -163,7 +154,7 @@ export interface World {
   readonly bundle:      GateBundle;
   readonly pin:         GateBundlePin;
   readonly gate:        FaceGate;
-  readonly deadlines:   ReturnType<typeof handDeadlines>;
+  withdraw(): void;
   readonly withdrawals: GateWithdrawalMemory;
   /** The Nexus root this vessel holds; a suite may swap it, or set it null. */
   held:                 HeldNexusRoot | null;
@@ -203,7 +194,7 @@ export interface World {
 }
 
 /** Stand one gate for `nexus` on `route`, under the vessel root `root`. */
-export async function world(opts: { nexus?: string; route?: string; root?: GateRootDoor; tier?: GateTier; posture?: FederationPosture; maxPending?: number; audience?: string; withdrawals?: GateWithdrawalMemory; gateBundle?: (derived: GateBundle) => GateBundle; onRefuse?: (reason: GateSilenceReason, detail?: GateSilenceDetail) => void; admitRefusal?: string; lapses?: GateDeadlines; sessions?: GateSessionTable } = {}): Promise<World> {
+export async function world(opts: { nexus?: string; route?: string; root?: GateRootDoor; tier?: GateTier; posture?: FederationPosture; maxPending?: number; audience?: string; withdrawals?: GateWithdrawalMemory; gateBundle?: (derived: GateBundle) => GateBundle; onRefuse?: (reason: GateSilenceReason, detail?: GateSilenceDetail) => void; admitRefusal?: string; sessions?: GateSessionTable } = {}): Promise<World> {
   const nexus = (opts.nexus ?? "nexus-a.synthetic") as NexusAid;
   const epoch = `epoch-${nexus}`;
   // Each Nexus seats its own quorum: an admit one Nexus signed counts under no other's roster.
@@ -214,10 +205,11 @@ export async function world(opts: { nexus?: string; route?: string; root?: GateR
   const bundle = opts.tier === "floor"
     ? deriveGateBundle(flo(door), utf8Bytes(nexus), floorRoute(opts.route ?? "/shelf"))
     : deriveGateBundle(sov(door), utf8Bytes(nexus), sovereignRoute(opts.route ?? "/ws"));
-  const deadlines = handDeadlines();
+  const pendingSockets = new Set<GateSocket>();
   const withdrawals = opts.withdrawals ?? memoryBackedWithdrawals();
   const w: World = {
-    nexus, bundle, pin: bundle.pin, deadlines, withdrawals, epoch,
+    nexus, bundle, pin: bundle.pin, withdrawals, epoch,
+    withdraw() { for (const socket of pendingSockets) socket.cut(); pendingSockets.clear(); },
     held: { nexus, revision: "board-heads-1", roster, denyBoard: [] as CarriageEntry[], antigen: [] as KapaeAntigenEntry[], antigenRoster, antigenVerifier: makeMultiSigQuorumVerifier(), handOvers: [] },
     posture: opts.posture ?? "private",
     aside: new Set(), fleetReadable: true, fleetAside: new Set(), placeAside: new Set(), grants: new Map(), sorterAnswer: null,
@@ -231,7 +223,7 @@ export async function world(opts: { nexus?: string; route?: string; root?: GateR
   const admits = presentedAdmitReader(() => w.held);
   (w as { gate: FaceGate }).gate = makeFaceGate({
     // A suite that bends the deadline source hands its own to the gate; `w.deadlines` stays the hand-fired twin.
-    bundle: opts.gateBundle ? opts.gateBundle(bundle) : bundle, nexus, audience: opts.audience ?? AUDIENCE, deadlines: opts.lapses ?? deadlines, withdrawals,
+    bundle: opts.gateBundle ? opts.gateBundle(bundle) : bundle, nexus, audience: opts.audience ?? AUDIENCE,  withdrawals,
     ...(opts.maxPending !== undefined ? { maxPending: opts.maxPending } : {}),
     admits: {
       read: (arm) => { w.asked.push("admit"); return opts.admitRefusal === undefined ? admits.read(arm) : Promise.resolve({ refusal: opts.admitRefusal }); },
@@ -275,6 +267,16 @@ export async function world(opts: { nexus?: string; route?: string; root?: GateR
     },
     onRefuse: (reason, detail) => { w.refusals.push(reason); opts.onRefuse?.(reason, detail); },
   });
+  const seenSockets = new WeakSet<GateSocket>();
+  const accept = w.gate.accept;
+  w.gate.accept = async socket => {
+    if (!seenSockets.has(socket)) pendingSockets.add(socket);
+    seenSockets.add(socket);
+    void socket.closed.then(() => pendingSockets.delete(socket));
+    const outcome = await accept(socket);
+    if (outcome.outcome === "attached") pendingSockets.delete(socket);
+    return outcome;
+  };
   return w;
 }
 
@@ -360,7 +362,7 @@ export interface Dialed {
  */
 export async function dial(w: World, p: Presenter, over: Partial<FaceDialArgs> = {}): Promise<Dialed & { cutsBeforeLapse: number; pendingBeforeLapse: number }> {
   const { dial: socket, accepted, log } = wire();
-  const outcome = dialFaceGate({ pin: w.pin, tier: w.pin.tier, socket, audience: AUDIENCE, certificate: p.certificate, signer: p.signer, arm: p.arm, history: p.history, deadlines: handDeadlines(), ...over });
+  const outcome = dialFaceGate({ pin: w.pin, tier: w.pin.tier, socket, audience: AUDIENCE, certificate: p.certificate, signer: p.signer, arm: p.arm, history: p.history,  ...over });
   // The gate's own run ends by itself on an honest dial: it answers, or it reaches its silence and waits.
   const accepting = accepted.then((gateSocket) => w.gate.accept(gateSocket));
   const early = await Promise.race([accepting.then(() => null), outcome]);
@@ -368,7 +370,7 @@ export async function dial(w: World, p: Presenter, over: Partial<FaceDialArgs> =
   const gate = await accepting;
   await settle();
   const cutsBeforeLapse = log.cuts, pendingBeforeLapse = w.gate.pending;
-  w.deadlines.fire();
+  w.withdraw();
   return { outcome: await outcome, gate, log, cutsBeforeLapse, pendingBeforeLapse };
 }
 
@@ -430,7 +432,7 @@ export async function bentDial(w: World, p: Presenter, bend: Bend = {}, over: Pa
   await Promise.race([speak, accepting]);
   await gateAtRest(accepting, log);
   const cutsBeforeLapse = log.cuts, pendingBeforeLapse = w.gate.pending;
-  w.deadlines.fire();
+  w.withdraw();
   const gate = await accepting;
   await speak;
   return { gate, log, cutsBeforeLapse, pendingBeforeLapse, transport };
@@ -448,7 +450,7 @@ export async function replayFlight(w: World, flight: { knock: string; message1: 
   const accepting = w.gate.accept(await accepted);
   await gateAtRest(accepting, log);
   const cutsBeforeLapse = log.cuts, pendingBeforeLapse = w.gate.pending;
-  w.deadlines.fire();
+  w.withdraw();
   return { gate: await accepting, log, cutsBeforeLapse, pendingBeforeLapse };
 }
 
@@ -473,14 +475,14 @@ export async function place(w: World, label: string): Promise<Place> {
 /** One honest dial of a place, start to end, as `dial` runs a face's. */
 export async function dialPlace(w: World, pl: Place, over: { arm?: PlaceArm | null; audience?: string; tier?: GateTier } = {}): Promise<{ outcome: PlaceDialOutcome; gate: GateReading; log: WireLog; cutsBeforeLapse: number; pendingBeforeLapse: number }> {
   const { dial: socket, accepted, log } = wire();
-  const outcome = dialPlaceGate({ pin: w.pin, tier: w.pin.tier, socket, audience: over.audience ?? AUDIENCE, placeKey: pl.key, sign: pl.sign, arm: over.arm === undefined ? pl.arm : over.arm, deadlines: handDeadlines(), ...(over.tier ? { tier: over.tier } : {}) });
+  const outcome = dialPlaceGate({ pin: w.pin, tier: w.pin.tier, socket, audience: over.audience ?? AUDIENCE, placeKey: pl.key, sign: pl.sign, arm: over.arm === undefined ? pl.arm : over.arm,  ...(over.tier ? { tier: over.tier } : {}) });
   const accepting = accepted.then((gateSocket) => w.gate.accept(gateSocket));
   const early = await Promise.race([accepting.then(() => null), outcome]);
   if (early !== null && early.state === "refused") return { outcome: early, gate: UNREACHED, log, cutsBeforeLapse: log.cuts, pendingBeforeLapse: w.gate.pending };
   const gate = await accepting;
   await settle();
   const cutsBeforeLapse = log.cuts, pendingBeforeLapse = w.gate.pending;
-  w.deadlines.fire();
+  w.withdraw();
   return { outcome: await outcome, gate, log, cutsBeforeLapse, pendingBeforeLapse };
 }
 
@@ -510,6 +512,6 @@ export async function bentPlaceDial(w: World, pl: Place, bend: {
   const gate = await accepting;
   await settle();
   const cutsBeforeLapse = log.cuts, pendingBeforeLapse = w.gate.pending;
-  w.deadlines.fire();
+  w.withdraw();
   return { gate, log, cutsBeforeLapse, pendingBeforeLapse };
 }

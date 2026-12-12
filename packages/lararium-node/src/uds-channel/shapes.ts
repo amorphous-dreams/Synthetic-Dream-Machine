@@ -14,7 +14,7 @@ import type { CallTouches } from "@lararium/mesh/call-touches";
 import type { PeerKind } from "../uds-peer.js";
 import type { HearthPlanes } from "../hearth-roster-read.js";
 import type { StoreClaim } from "../owned-store.js";
-import type { FaceLives, VisitTicket, WorkTicket } from "../face-lifecycle.js";
+import type { FaceLives, VisitTicket, WorkTicket } from "@lararium/mesh/face-lifecycle";
 import type { SessionSignBook } from "../session-sign-door.js";
 import type { EngineWatch } from "../engine-watch.js";
 import type { SwitchActLog } from "../switch-act-log.js";
@@ -32,13 +32,13 @@ export interface UdsChannelOptions {
    * vota), and each face whose plane did not read with its cause. Absent: no plane reads, and the roster names each face unread.
    */
   readonly hearthPlanes?: HearthPlanes;
-  /** THE WORN FACE's ordinal (the mounted face), or null at the floor: an AI seat naming no face acts as it, and where no lent set reads, as it alone (`seat-hand`). */
+  /** THE WORN FACE's ordinal (the mounted face), or null at the floor: an AI seat naming no face acts as it, and where no lit set reads, as it alone (`seat-hand`). */
   readonly mountOrdinal?: () => number | null;
-  /** THE LENT SET: the faces the holder names open (under a pūlama, the set it lends). An AI seat names a face inside it (`seat-hand`). */
-  readonly lentOrdinals?: () => Promise<readonly number[]>;
-  /** EACH HAT REACHED BY NAME: the sibling faces lit beside the mount (their ordinals). A session wearing one carries its own
-   *  lane's chores (`FACE_LANE_CHORES`) as itself; every other chore still refuses `chore-face-not-mounted`. Absent: none lit. */
-  readonly litOrdinals?: () => readonly number[];
+  /** THE LIT SET: the faces the holder names open (under a pūlama, the set it lights). An AI seat names a face inside it (`seat-hand`). */
+  readonly litOrdinals?: () => Promise<readonly number[]>;
+  /** EACH HAT REACHED BY NAME: the sibling faces composed beside the mount (their ordinals). A session wearing one carries its own
+   *  lane's chores (`FACE_LANE_CHORES`) as itself; every other chore still refuses `chore-face-not-mounted`. Absent: none composed. */
+  readonly composedOrdinals?: () => readonly number[];
   /** The bare atom key of the lit SIBLING a session's verified presenter names, or undefined (the mount, or a face not lit):
    *  the session's signer books under that key, so the island reads that face's own chain and seals through its own holder. */
   readonly siblingFaceOf?: (presenter: string) => string | undefined;
@@ -65,11 +65,11 @@ export interface UdsChannelOptions {
   /** A LIT FACE RECEIVES VISITS (`seat-hand` `crossFaceTargetAtDoor`): the pet names this vessel holds for its faces, read when a
    *  call names its `target` face by name. Absent: a target names a face by its handle index alone. */
   readonly petnames?: () => Promise<ReadonlyArray<readonly [number, string]>>;
-  /** Where a session switch's acts rest: the vessel's sealed row (`nodeSwitchActLog`). No log, no switch. */
+  /** Where a session switch's acts rest: the vessel's sealed entry (`nodeSwitchActLog`). No log, no switch. */
   readonly switchActs?: SwitchActLog;
   /**
    * The acts that act as a face and what runs one: the sealed acts (`SESSION_ACTS`, on the custody door's chain) and the
-   * store door's face rows (`STORE_DOOR_FACE_VERBS`, main's handler wearing the session's face). A `session:act` frame
+   * store door's face entries (`STORE_DOOR_FACE_VERBS`, main's handler wearing the session's face). A `session:act` frame
    * binds the session's face to the act, hands `run` the face it wears (its ordinal and the presenter the door
    * verified), answers on this socket and leaves a receipt naming the act and the face alone.
    */
@@ -79,7 +79,7 @@ export interface UdsChannelOptions {
     /** Fires once per RUN act after its reply left (or failed to), with the very `args` object `run` took; a refused act fires nothing. */
     readonly settled?: (act: string, args: Record<string, unknown>) => void;
   };
-  /** Verbs that act as a face (`STORE_DOOR_FACE_VERBS`): the maintenance frame refuses one `face-row-rides-a-session`. */
+  /** Verbs that act as a face (`STORE_DOOR_FACE_VERBS`): the maintenance frame refuses one `face-record-rides-a-session`. */
   readonly sessionVerbs?: ReadonlySet<string>;
   /**
    * Acts a person's hand alone runs (`KAHUA_OPERATOR_VERBS`: the kahua pin, lift and withdraw). A session whose door
@@ -95,7 +95,7 @@ export interface UdsChannelOptions {
    * names (`cli`, `tab`, `watcher`); no word of the frame lifts a peer the reading refused, or books a hand where it read nothing.
    */
   readonly peerKind?: (sock: Socket) => Promise<PeerKind>;
-  /** Per-act refusal codes for the hand-only gate; other rows use beyond-profile. */
+  /** Per-act refusal codes for the hand-only gate; other entries use beyond-profile. */
   readonly handOnlyCodes?: ReadonlyMap<string, string>;
   /**
    * A verb whose hand-only reach turns on its arguments (the shore's settling ops, `shoreHandCode`): the code a seat's call reads,
@@ -105,9 +105,9 @@ export interface UdsChannelOptions {
   /** The args an INGEST no person asked places with (`stampUnattendedIngest`): a seat's, or an unread peer's. */
   readonly unattendedIngest?: (verb: string, args: unknown) => unknown;
   /**
-   * Verbs whose answer on a session rides its socket alone (`session:act`): the face rows and the realm verbs that name a
+   * Verbs whose answer on a session rides its socket alone (`session:act`): the face entries and the realm verbs that name a
    * face's key at a realm's Nexus (`REALM_KEY_VERBS`). A `session:call`, whose outcome body rests in the daemon wiki's
-   * control document beside the session's face, refuses one `answers-on-the-socket`, as it refuses every `sessionVerbs` row.
+   * control document beside the session's face, refuses one `answers-on-the-socket`, as it refuses every `sessionVerbs` entry.
    */
   readonly socketVerbs?: ReadonlySet<string>;
   /**
@@ -127,13 +127,13 @@ export interface UdsChannelOptions {
   readonly standing: VesselUnavailable | null;
   /** The verbs a one-shot runs while the vessel stands refused (`floor-verbs`); every other refuses by the standing's name. */
   readonly floorVerbs?: ReadonlySet<string>;
-  /** The vessel's answer store (result.daemon.answers): the verdict rows a write leaves and the effect rows wait here. */
+  /** The vessel's answer store (result.daemon.answers): the verdict entries a write leaves and the effect entries wait here. */
   readonly answers: CompositeStore;
   /**
    * The DIRECT worker channel (result.daemon.placeVerb) — posts the invocation
    * (verb + `args` CONTENT) straight to the daemon worker over the MessageChannel,
    * so the carriers reach the dispatcher WITHOUT riding the daemon Automerge doc.
-   * The worker writes the outcome's verdict row to `vessel/answers/outcomes/<id>` in its answer store, which
+   * The worker writes the outcome's verdict entry to `vessel/answers/outcomes/<id>` in its answer store, which
    * crosses to the vessel's (`answers`), where this channel awaits it. For a session call, the seat supplies
    * `requestedBy` from the verified presenter and `face` from the verified proof subject.
    */
@@ -178,7 +178,7 @@ export interface UdsSessionSigner {
  */
 export interface UdsSessionSupply {
   readonly face: SessionFace;
-  /** The face's ordinal on this vessel (the hint's `N`): a face row's `face` or `handleIndex` names this face or refuses. */
+  /** The face's ordinal on this vessel (the hint's `N`): a face entry's `face` or `handleIndex` names this face or refuses. */
   readonly ordinal: number;
   readonly profile: CapabilityProfile;
   readonly presenter: string;
@@ -243,12 +243,12 @@ export interface ReceiptAnswer {
   /**
    * `abandoned`  — this vessel refused the request before dispatch (an EOF-drop or an explicit `cancel`), in this
    *                life's memory; re-run to try again, never read back as a verdict on the act.
-   * `committed`  — dispatched in this life, and no answer has landed yet (still running; re-query).
-   * `done`/`error` — the answer the ring holds, or the verdict row a write left (its body released).
+   * `running`    — dispatched in this life, and no answer has landed yet (re-query).
+   * `done`/`error` — the answer the ring holds, or the verdict entry a write left (its body released).
    * `unknown`    — nothing this vessel holds names this id (another life dispatched it, or its answer left the ring
-   *                and it left no row): the honest "no idea", never told as `error`.
+   *                and it left no entry): the honest "no idea", never told as `error`.
    */
-  readonly state: "abandoned" | "committed" | "done" | "error" | "unknown";
+  readonly state: "abandoned" | "running" | "done" | "error" | "unknown";
   readonly results?: Record<string, unknown>;
   readonly errorMessage?: string;
   /** Additive, mirroring the socket's own direct-refusal shape — a terminal outcome's own

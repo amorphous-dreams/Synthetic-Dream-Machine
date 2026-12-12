@@ -75,8 +75,8 @@ export function catalogNamedBags(doc: LarDoc | undefined | null): string[] {
 
 /**
  * THE FACE'S OWN LAYERS A CATALOG ANNOUNCES: the `personal` layer and the `draft` binding (`isFaceSlotBag`) of every wiki
- * the catalog names by its recipe row (`catalog/recipes/<slug>`, the row `wiki init` writes). The catalog a vessel reads
- * merges the WORN face's own rows over the floor's (`catalog-view`), and no other face's catalog binds there, so the
+ * the catalog names by its recipe entry (`catalog/recipes/<slug>`, the entry `wiki init` writes). The catalog a vessel reads
+ * merges the WORN face's own entries over the floor's (`catalog-view`), and no other face's catalog binds there, so the
  * answer names the worn face's layers alone. The boot registers each before any slot document opens, so the holder's
  * reading founds every personal layer the resolver names afterwards.
  */
@@ -125,7 +125,7 @@ export interface RegisterBagsInput {
  * holds none of them, and a vessel standing in several holds one set per face.
  */
 const OWN_GROUND = [
-  DAEMON_BAG_ID, BAG_IDS.catalog, BAG_IDS.oracle,
+  DAEMON_BAG_ID, BAG_IDS.catalog, BAG_IDS.floor,
 ] as const;
 
 /**

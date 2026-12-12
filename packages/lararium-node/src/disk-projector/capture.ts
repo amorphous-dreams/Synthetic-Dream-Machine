@@ -51,9 +51,11 @@ export interface LegCarrier {
 export async function captureMoved(core: ProjectorCore, given: MovedFile): Promise<boolean> {
   const { bagId, uri, path } = given;
   observe(core, bagId, uri, path, given.disk);
-  // HOUSEHOLD CANON AT ITS SOURCE: the file's words land as the bag's own save (`MovedFile.canon`).
-  const canon = given.canon === true || core.mirrors.some((m) => m.bagId === bagId && m.canonSource === true);
-  const moved: MovedFile = canon && given.canon !== true ? { ...given, canon: true } : given;
+  // HOUSEHOLD CANON AT ITS SOURCE NEVER COMES INSIDE (floor-design §18 G9): the checkout floor's hint hears the same file, its
+  // cut adopts those bytes beneath the overlay, and adoption retracts a matching live entry. The file stands as the hand left
+  // it, no base moves, and nothing writes over it until the floor or the shore settles the title.
+  if (core.mirrors.some((m) => m.bagId === bagId && m.canonSource === true)) return false;
+  const moved = given;
   const outcome: CaptureOutcome = core.capture === undefined
     ? { kind: "refused" as const, why: "this projector stands no capture door" }
     : await core.capture(moved).catch((err: unknown) => ({ kind: "refused" as const, why: err instanceof Error ? err.message : String(err) }));
@@ -68,23 +70,6 @@ export async function captureMoved(core: ProjectorCore, given: MovedFile): Promi
     return false;
   }
   core.refusedAt.delete(key);
-  if (canon) {
-    // A CANON FILE'S WORDS NEVER STAND AS DRAFTS THE RECORDS THEN WRITE OVER. Drafted (a raw body, words the grade refuses),
-    // the base stays where it stood: the next reading reads the file moved again and writes nothing over it.
-    if (outcome.kind === "drafted") return false;
-    // Landed with words written: the view catches up, and the next reading pins the agreement the byte-skip or the
-    // congruence reads. No base moves before the records hold the words, so no reading can take the file for unmoved;
-    // a reading that comes before the view does lands nothing new and pins below.
-    if (outcome.kind === "landed" && outcome.wrote !== undefined && outcome.wrote > 0) {
-      if (core.gate !== null && !core.stopping) core.gate.mark(uri);
-      return true;
-    }
-    // Landed with nothing to write: the bag already holds these words, so the agreement pins and no further reading follows.
-    if (outcome.kind === "landed" && outcome.wrote === 0) {
-      pin(core, bagId, uri, path, moved.disk, moved.records ?? moved.disk);
-      return true;
-    }
-  }
   pin(core, bagId, uri, path, moved.disk, moved.records ?? moved.disk);
   if (core.gate !== null && !core.stopping) core.gate.mark(uri);
   return true;

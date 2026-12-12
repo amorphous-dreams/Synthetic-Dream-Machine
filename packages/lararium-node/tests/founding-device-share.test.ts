@@ -53,7 +53,7 @@ describe("the device share mints at the face founding", () => {
     expect(first.escrowCarrier.length).toBeGreaterThan(0);
     expect((await loadRecoveryDeviceShare(0))?.custodian).toBe("device");
     const bytes = readFileSync(deviceSharePath(0));
-    expect(readFckCarrier(bytes)).toBe("sealed");                                      // a cold row under its face key, from its first write
+    expect(readFckCarrier(bytes)).toBe("sealed");                                      // a cold record under its face key, from its first write
 
     // CONTROL: the second act (a re-light, a re-stand) leaves the carrier byte-identical.
     const again = await armRecoveryAtFounding(root, 0, undefined, fixtureWard());
@@ -64,12 +64,12 @@ describe("the device share mints at the face founding", () => {
     expect(readdirSync(dirname(deviceSharePath(0))).filter((f) => f.endsWith(".bin") && f.includes("share"))).toEqual([basename(deviceSharePath(0))]);
   });
 
-  test("the share lands under its face key, one row per face", async () => {
+  test("the share lands under its face key, one record per face", async () => {
     await generateOrLoadPersonaGroupRoot(1);
     const r = await armRecoveryAtFounding(root, 1, undefined, fixtureWard());
     expect(r.minted).toBe(true);
-    const row = readFileSync(deviceSharePath(1));
-    expect(readFckCarrier(row)).toBe("sealed");
+    const record = readFileSync(deviceSharePath(1));
+    expect(readFckCarrier(record)).toBe("sealed");
     expect((await loadRecoveryDeviceShare(1))?.custodian).toBe("device");
     // h0 stays untouched — the split keys by handle-index.
     expect(await loadRecoveryDeviceShare(0)).toBeNull();

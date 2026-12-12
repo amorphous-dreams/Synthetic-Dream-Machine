@@ -21,7 +21,7 @@
  *   DS10 — call touches tag at the change: concurrent calls own their own documents; a long-held one never blames another call
  *   DS9 — two faces: a dead booking never falls to the other face's live session
  *
- * Canon: lar:///ha.ka.ba/lararium/mesh/sealed-store#/owed · lar:///ha.ka.ba/kahua/memory/research/signer-refused
+ * Canon: lar:///ha.ka.ba/lararium/mesh/sealed-store#/owed
  */
 import { describe, expect, it } from "vitest";
 import { Repo, type Chunk, type StorageAdapterInterface, type StorageKey } from "@automerge/automerge-repo";

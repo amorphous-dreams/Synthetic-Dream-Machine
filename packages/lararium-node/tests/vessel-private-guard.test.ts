@@ -24,7 +24,7 @@
  *       bootstrap, or one torn from the first read, tears nothing.
  *   V6  RED (Sonnet cold read, Q3): every growth of the book fires `onGrow`; CONTROL: no growth fires nothing.
  *   V7  RED (the train's Sol read, MEASURED HIGH): with two bootstrap faces, face A's session reads face B's circles plane
- *       once an ordinary catalog row points at it (the worn face's bridge admits the alias). OWNERSHIP decides first: a
+ *       once an ordinary catalog entry points at it (the worn face's bridge admits the alias). OWNERSHIP decides first: a
  *       vessel-private id carries its owning face (the vessel's own for the daemon doc and catalog, read as the worn face),
  *       and crosses only to a peer proven as that face. CONTROL: face B's own session still reads its circles; face A still
  *       reads its own planes, the daemon doc and the catalog.
@@ -37,7 +37,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import * as ed from "@noble/ed25519";
 import { generateAutomergeUrl, interpretAsDocumentId, type DocumentId, type PeerId } from "@automerge/automerge-repo";
-import { DAEMON_BAG_ID, PERSONA_GROUP_ID_TIDDLER } from "@lararium/mesh/lar-uris";
+import { DAEMON_BAG_ID } from "@lararium/mesh/lar-uris";
 import {
   RealmBagGate,
   foldRealmBags,
@@ -56,6 +56,7 @@ import { type FederationGate } from "@lararium/mesh/federation-gate";
 import { type LarDoc } from "@lararium/mesh/base-doc";
 import { faceFleetViews, bridgeBooks } from "../src/face-fleet-view.js";
 import { selfSlotShareDecision, NO_BANS, NOBODY_ASIDE } from "../src/self-slot-share.js";
+import { encodeSocialBootstrap } from "../src/social-bootstrap.js";
 
 type RelationInput = {
   owner?: string | null; wornFace?: string | null; peerFace?: string | null;
@@ -75,7 +76,7 @@ afterAll(() => { for (const r of roots) rmSync(r, { recursive: true, force: true
 
 const REALM = "epoch-cid-genesis";
 const REALM_URL = deterministicDocUrl("ralias-realm-doc");
-const seedA = new Uint8Array(32).fill(7), seedB = new Uint8Array(32).fill(8);
+const seedB = new Uint8Array(32).fill(8);
 const steward = async (seed: Uint8Array) => ({ signer: hex(await ed.getPublicKeyAsync(seed)), sign: (b: Uint8Array) => ed.signAsync(b, seed).then(hex) });
 const idOf = (url: string): DocumentId => interpretAsDocumentId(url as never) as DocumentId;
 
@@ -86,7 +87,7 @@ const DAEMON = generateAutomergeUrl();
 const CATALOG = generateAutomergeUrl();
 const BOOK = generateAutomergeUrl();                    // an ordinary book A keeps in her catalog
 function bootstrap(...faces: Array<ReturnType<typeof urls>>): Record<string, { text?: string }> {
-  const out: Record<string, { text?: string }> = { [DAEMON_BAG_ID]: { text: DAEMON }, [PERSONA_GROUP_ID_TIDDLER]: { text: G1 } };
+  const out: Record<string, { text?: string }> = { [DAEMON_BAG_ID]: { text: DAEMON } };
   for (const f of faces) {
     for (const e of personaMembershipEntries({ personaGroupId: f.group, url: f.persona })) out[e.title] = { text: e.text ?? undefined };
     const sib = personaSiblingBagIds(personaBagIdFor(f.group));
@@ -98,7 +99,7 @@ function bootstrap(...faces: Array<ReturnType<typeof urls>>): Record<string, { t
   return out;
 }
 const writeBootstrap = (path: string, tiddlers: Record<string, { text?: string }>): void =>
-  writeFileSync(path, JSON.stringify({ title: "$:/lararium/social-bootstrap", text: JSON.stringify({ tiddlers }) }));
+  writeFileSync(path, encodeSocialBootstrap(tiddlers as never));
 const catalogDoc = { tiddlers: {
   "lar:///ha.ka.ba/catalog": storedLarRecord("lar:///ha.ka.ba/catalog", { text: CATALOG }, "lararium-seed"),
   "lar:///ha.ka.ba/bags/notes": storedLarRecord("lar:///ha.ka.ba/bags/notes", { text: BOOK }, "alias"),

@@ -3,7 +3,6 @@
  * changes its call made (the island's `touched`, even empty) or, answering with none, reads `untracked`: owed by name, never
  * ok. Only the read allow-list (`READ_VERBS`) answers clean with no report. The scan reads every `.register("<verb>"` in
  * the tw5, node and keyhive sources, so a verb added tomorrow lands under the same law with no list to remember.
- * Canon: lar:///ha.ka.ba/kahua/memory/research/signer-refused
  */
 import { describe, expect, test } from "vitest";
 import { readdirSync, readFileSync, statSync } from "node:fs";

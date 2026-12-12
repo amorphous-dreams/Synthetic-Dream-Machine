@@ -1,9 +1,9 @@
 /**
- * work-door-cli.test.ts — `lares get work=<seat>` carries the work read (no top-level `work` verb stands), prints the door's answer,
+ * work-door-cli.test.ts — `lares get work=<pushed branch>` carries the work read (no top-level `work` verb stands), prints the door's answer,
  * and refuses a write-shaped line by name before any port answers. The real git and the real mirror ride a scratch repository below.
  */
 import { execFileSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, symlinkSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, test, vi } from "vitest";
@@ -12,7 +12,6 @@ import { cmdCall, type CallSources } from "../src/commands/call.js";
 import { paramsOf } from "../src/commands/work.js";
 import { liveWorkPorts } from "../src/work-door-live.js";
 import { askOf, readWork, type WorkPorts } from "../src/work-door.js";
-import { cardText } from "../src/seat-card.js";
 import type { ParsedArgs } from "../src/parse-args.js";
 
 /** A `get` call line as the terminal parses it: its params ride in positional as written; `json` lifts into flags. */
@@ -39,30 +38,29 @@ describe("the work read folds into get", () => {
     expect(COMMANDS.find((c) => c.name === "work")).toBeUndefined();
     expect(COMMANDS.find((c) => c.name === "get")).toBeDefined();
   });
-  test("work=<seat> reads through the ports", async () => {
+  test("work=<branch> reads through the ports", async () => {
     const seen: unknown[] = [];
-    const ports: WorkPorts = { seats: async () => { seen.push("seats"); return []; }, benchStands: () => false, mirror: async () => null, git: async () => { throw new Error("no"); }, readFile: async () => { throw new Error("no"); } };
-    const out = await run(argv({ work: "ferry", path: "a.txt" }), ports);
-    expect(seen).toContain("seats");
-    expect((out.printed["error"] as { code: string }).code).toBe("work-door-seat-unknown");
+    const ports: WorkPorts = { mirror: async () => { seen.push("mirror"); return null; }, git: async () => { throw new Error("no"); } };
+    const out = await run(argv({ work: "bench/ferry/ferry.crosses.east", path: "a.txt" }), ports);
+    expect(seen).toContain("mirror");
+    expect((out.printed["error"] as { code: string }).code).toBe("work-door-mirror-absent");
   });
 });
 
 describe("a write-shaped line refuses before any port answers", () => {
-  const ports: WorkPorts = { seats: async () => { throw new Error("no read"); }, benchStands: () => { throw new Error("no read"); }, mirror: async () => { throw new Error("no read"); }, git: async () => { throw new Error("no read"); }, readFile: async () => { throw new Error("no read"); } };
+  const ports: WorkPorts = { mirror: async () => { throw new Error("no read"); }, git: async () => { throw new Error("no read"); } };
   test("an option, and a true/false flag, each refuse work-door-write-shaped", async () => {
     const a = await run(argv({ work: "ferry", text: "x" }), ports);
     expect((a.printed["error"] as { code: string }).code).toBe("work-door-write-shaped");
     expect(a.exit).toBe(2);
     const b = await run(argv({ work: "ferry" }, { create: true }), ports);
     expect((b.printed["error"] as { code: string }).code).toBe("work-door-write-shaped");
-    expect(paramsOf({ work: "s", path: "p" }, { create: true })).toEqual({ seat: "s", path: "p", create: true });
-    expect(paramsOf({ work: "", branch: "b" }, {})).toEqual({ branch: "b" });
+    expect(paramsOf({ work: "b", path: "p" }, { create: true })).toEqual({ branch: "b", path: "p", create: true });
   });
 });
 
 describe("the real git reads a scratch repository and moves nothing", () => {
-  test("a bench diff, an untracked file, a file by path, a branch through a mirror; the symlink out refuses", async () => {
+  test("a pushed branch's diff and a file by path read through a mirror", async () => {
     const root = mkdtempSync(join(tmpdir(), "work-door-"));
     const origin = join(root, "origin");
     mkdirSync(origin);
@@ -71,33 +69,21 @@ describe("the real git reads a scratch repository and moves nothing", () => {
     sh(origin, "add", "."); sh(origin, "commit", "-q", "-m", "base");
     const bench = join(root, "bench");
     sh(root, "clone", "-q", origin, bench);
-    sh(bench, "checkout", "-q", "-b", "spirit/ferry");
+    sh(bench, "checkout", "-q", "-b", "bench/ferry/ferry.crosses.east");
     writeFileSync(join(bench, "a.txt"), "one\ntwo\n");
     sh(bench, "commit", "-q", "-am", "two");
     writeFileSync(join(bench, "a.txt"), "one\ntwo\nthree\n");
-    writeFileSync(join(bench, "new.txt"), "n\n");
-    symlinkSync("/etc/passwd", join(bench, "out"));
     const mirror = join(root, "mirror.git");
     sh(root, "clone", "-q", "--bare", bench, mirror);
     sh(mirror, "update-ref", "refs/remotes/origin/develop", sh(origin, "rev-parse", "develop").trim());
-    sh(mirror, "update-ref", "refs/remotes/origin/spirit/ferry", "refs/heads/spirit/ferry");
-    const card = { pet: "ferry", work: "lar:///ha.ka.ba/memory/forge/ferry", body: "agent", bench, branch: "spirit/ferry", stream: "ferry", holder: "ferry:writer", mandate: "m@h", shrine: "s", mirror: "m", seated: "t", depth: "1", current: "auto", bearing: "ferry.seated.carries", session: "lar://ferry@bench/ferry.seated.carries", gesture: "writer" } as const;
-    const live = { ...liveWorkPorts(async () => [cardText(card as never)]), mirror: async () => mirror };
-    // refs the bench knows: origin/develop stands as the clone's remote head
-    const diff = await readWork(askOf({ seat: "ferry" }), live);
-    expect(diff).toMatchObject({ kind: "diff", via: "bench", base: "origin/develop", untracked: ["new.txt", "out"] });
-    expect(diff.text).toContain("+three");
-    expect(diff.text).toContain("+two");
-    const file = await readWork(askOf({ seat: "ferry", path: "a.txt" }), live);
-    expect(file.text).toBe("one\ntwo\nthree\n");
-    await expect(readWork(askOf({ seat: "ferry", path: "out" }), live)).rejects.toThrow(/work-door-path-malformed/);
-    const viaMirror = await readWork(askOf({ branch: "spirit/ferry" }), live);
+    sh(mirror, "update-ref", "refs/remotes/origin/bench/ferry/ferry.crosses.east", "refs/heads/bench/ferry/ferry.crosses.east");
+    const live = { ...liveWorkPorts(), mirror: async () => mirror };
+    const viaMirror = await readWork(askOf({ branch: "bench/ferry/ferry.crosses.east" }), live);
     expect(viaMirror).toMatchObject({ kind: "diff", via: "mirror" });
     expect(viaMirror.text).toContain("+two");
     expect(viaMirror.text).not.toContain("+three");
-    expect((await readWork(askOf({ branch: "spirit/ferry", path: "a.txt" }), live)).text).toBe("one\ntwo\n");
+    expect((await readWork(askOf({ branch: "bench/ferry/ferry.crosses.east", path: "a.txt" }), live)).text).toBe("one\ntwo\n");
     // nothing moved: the bench's tracked state reads as it stood
     expect(sh(bench, "status", "--porcelain")).toContain(" M a.txt");
-    expect(sh(bench, "rev-parse", "HEAD").trim()).toBe(diff.headSha);
   }, 60_000);
 });

@@ -2,7 +2,7 @@
  * wing-law — the wing-slug fixture, the TS side of the cross-language pin.
  *
  * The wing law lives ONCE in TS (src/wing-law.ts); the python sweep carries its port
- * (`wing_derive.py`). This table and `scripts/test_wing_derive.py`'s hold the same rows,
+ * (`wing_derive.py`). This table and `scripts/test_wing_derive.py`'s hold the same entries,
  * so a slug law that moves on either side fails loud. The resolver reads a synthetic
  * transcript (recorded cwd → wing; sibling-first; no cwd → null, never a guess).
  */
@@ -14,7 +14,7 @@ import { join } from "node:path";
 import { wingFromDir, resolveTranscriptWing } from "../src/wing-law.js";
 
 describe("wingFromDir ≡ wing_derive.py wing_from_dir", () => {
-  // The exact rows of scripts/test_wing_derive.py's WING_FIXTURES, each a basename → its wing.
+  // The exact entries of scripts/test_wing_derive.py's WING_FIXTURES, each a basename → its wing.
   const fixtures: Record<string, string> = {
     "Synthetic-Dream-Machine": "wing_synthetic_dream_machine",   // hyphen + case
     "My Project": "wing_my_project",                             // space → underscore
@@ -35,13 +35,13 @@ describe("resolveTranscriptWing — the resolver `tools/wing-of.mjs` and the cap
     const dir = mkdtempSync(join(tmpdir(), "wing-of-"));
     return { dir, done: () => rmSync(dir, { recursive: true, force: true }) };
   }
-  const row = (cwd?: string): string => JSON.stringify(cwd ? { cwd, type: "user" } : { type: "user" }) + "\n";
+  const entry = (cwd?: string): string => JSON.stringify(cwd ? { cwd, type: "user" } : { type: "user" }) + "\n";
 
   test("derives the wing from the transcript's recorded cwd", () => {
     const { dir, done } = scratchProject();
     try {
       const t = join(dir, "session-b.jsonl");
-      writeFileSync(t, row() + row("/home/op/Synthetic-Dream-Machine"));
+      writeFileSync(t, entry() + entry("/home/op/Synthetic-Dream-Machine"));
       expect(resolveTranscriptWing(t)).toBe("wing_synthetic_dream_machine");
     } finally { done(); }
   });
@@ -49,9 +49,9 @@ describe("resolveTranscriptWing — the resolver `tools/wing-of.mjs` and the cap
   test("the FIRST sibling's cwd wins (the project dir's stable identity, discoverClaude parity)", () => {
     const { dir, done } = scratchProject();
     try {
-      writeFileSync(join(dir, "a-first.jsonl"), row("/home/op/Stable-Project"));
+      writeFileSync(join(dir, "a-first.jsonl"), entry("/home/op/Stable-Project"));
       const t = join(dir, "z-later.jsonl");
-      writeFileSync(t, row("/home/op/some/drifted-subdir"));
+      writeFileSync(t, entry("/home/op/some/drifted-subdir"));
       expect(resolveTranscriptWing(t)).toBe("wing_stable_project");
     } finally { done(); }
   });
@@ -60,7 +60,7 @@ describe("resolveTranscriptWing — the resolver `tools/wing-of.mjs` and the cap
     const { dir, done } = scratchProject();
     try {
       const t = join(dir, "bare.jsonl");
-      writeFileSync(t, row() + row());
+      writeFileSync(t, entry() + entry());
       expect(resolveTranscriptWing(t)).toBeNull();
     } finally { done(); }
   });

@@ -24,7 +24,7 @@ afterEach(() => { asked.length = 0; vi.restoreAllMocks(); });
 
 describe("RED route prompts name their owner", () => {
   test("route-prompt-names-the-vessel", async () => {
-    await gatherCredentials("lares vault unlock", { kind: "vessel" } as never);
+    await gatherCredentials("lares wear", { kind: "vessel" } as never);
     expect(asked[0]).toMatch(/the vessel's key/);
     expect(asked[1]).toMatch(/the vessel's passphrase/);
   });
@@ -36,7 +36,7 @@ describe("RED route prompts name their owner", () => {
   });
 
   test("route-prompt-names-the-bundle", async () => {
-    await gatherCredentials("lares vessel found hearth=true restore=true", { kind: "bundle" } as never);
+    await gatherCredentials("lares found hearth=true restore=true", { kind: "bundle" } as never);
     expect(asked[0]).toMatch(/the backup bundle's key/);
   });
 });

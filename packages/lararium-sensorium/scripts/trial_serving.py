@@ -295,17 +295,17 @@ def status_operation(operation_root: Path | str) -> dict:
     if db.is_file():
         conn = sqlite3.connect(f"file:{db}?mode=ro", uri=True)
         try:
-            pending_typed = [dict(observation_id=row[0], status=row[1], parser_version=row[2])
-                             for row in conn.execute("SELECT observation_id,status,parser_version "
+            pending_typed = [dict(observation_id=entry[0], status=entry[1], parser_version=entry[2])
+                             for entry in conn.execute("SELECT observation_id,status,parser_version "
                                                      "FROM projection_intent WHERE status='pending' "
                                                      "ORDER BY observation_id")]
-            quarantined_typed = [dict(observation_id=row[0], status=row[1], parser_version=row[2])
-                                 for row in conn.execute("SELECT observation_id,status,parser_version "
+            quarantined_typed = [dict(observation_id=entry[0], status=entry[1], parser_version=entry[2])
+                                 for entry in conn.execute("SELECT observation_id,status,parser_version "
                                                          "FROM projection_intent WHERE status='quarantined' "
                                                          "ORDER BY observation_id")]
-            semantic_intents = [dict(observation_id=row[0], sensorium_root=row[1],
-                                     status=row[2], model_basis_sha256=row[3])
-                                for row in conn.execute("SELECT observation_id,sensorium_root,status,"
+            semantic_intents = [dict(observation_id=entry[0], sensorium_root=entry[1],
+                                     status=entry[2], model_basis_sha256=entry[3])
+                                for entry in conn.execute("SELECT observation_id,sensorium_root,status,"
                                                         "model_basis_sha256 FROM semantic_projection "
                                                         "ORDER BY observation_id")]
             pending_semantic = [item for item in semantic_intents if item["status"] == "pending"]
@@ -374,28 +374,28 @@ def allowed_cids(operation_root: Path | str) -> dict:
     conn = sqlite3.connect(f"file:{quote(str(db.resolve()))}?mode=ro", uri=True)
     try:
         conn.execute("BEGIN")
-        row = conn.execute(
+        entry = conn.execute(
             "SELECT o.source_key,o.revision_sha256,o.frontier,p.status,p.parser_version,r.receipt_json "
             "FROM observation o JOIN projection_intent p USING(observation_id) "
             "JOIN projection_receipt r USING(observation_id) WHERE o.observation_id=?",
             (observation_id,),
         ).fetchone()
-        if row is None or row[:2] != (source_key, revision) or row[3] != "landed":
+        if entry is None or entry[:2] != (source_key, revision) or entry[3] != "landed":
             raise ValueError("typed projection is not landed for the current observation")
-        frontier, parser_version = row[2], row[4]
-        projection_receipt = json.loads(row[5])
+        frontier, parser_version = entry[2], entry[4]
+        projection_receipt = json.loads(entry[5])
         if (projection_receipt != typed or typed.get("status") != "landed"
                 or typed.get("parser_version") != parser_version
                 or parser_version != PARSER_VERSION):
             raise ValueError("typed receipt disagrees with the custody ledger")
 
         _verify_landed(conn, observation_id, projection_receipt)
-        semantic_row = conn.execute(
+        semantic_entry = conn.execute(
             "SELECT sensorium_root,model_basis_sha256,status,receipt_json FROM semantic_projection "
             "WHERE observation_id=? AND view_key=?", (observation_id, view_key),
         ).fetchone()
-        if (semantic_row is None or semantic_row[:3] != (str(sensorium), basis, "landed")
-                or not semantic_row[3] or json.loads(semantic_row[3]) != semantic):
+        if (semantic_entry is None or semantic_entry[:3] != (str(sensorium), basis, "landed")
+                or not semantic_entry[3] or json.loads(semantic_entry[3]) != semantic):
             raise ValueError("semantic receipt disagrees with the landed Content intent")
 
         latest = conn.execute("SELECT max(frontier) FROM observation WHERE source_key=?",

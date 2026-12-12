@@ -209,18 +209,18 @@ class PanelVerdict:
         }
 
 
-def build_matrix(rows, facet: str, judges=None, items=None) -> np.ndarray:
+def build_matrix(records, facet: str, judges=None, items=None) -> np.ndarray:
     """Assemble a (judges x items) reliability matrix for one facet, np.nan == missing.
 
-    `rows` is an iterable of (item_id, judge, profile_dict); profile_dict maps each
+    `records` is an iterable of (item_id, judge, profile_dict); profile_dict maps each
     facet name to a numeric rating."""
-    rows = [r for r in rows if facet in r[2]]
-    judges = sorted({r[1] for r in rows}) if judges is None else list(judges)
-    items = sorted({r[0] for r in rows}) if items is None else list(items)
+    records = [r for r in records if facet in r[2]]
+    judges = sorted({r[1] for r in records}) if judges is None else list(judges)
+    items = sorted({r[0] for r in records}) if items is None else list(items)
     ji = {j: i for i, j in enumerate(judges)}
     ii = {it: i for i, it in enumerate(items)}
     m = np.full((len(judges), len(items)), np.nan)
-    for item_id, judge, prof in rows:
+    for item_id, judge, prof in records:
         if judge in ji and item_id in ii:
             m[ji[judge], ii[item_id]] = float(prof[facet])
     return m
@@ -235,7 +235,7 @@ def score_facet(matrix: np.ndarray, *, facet: str = "?", level: str = "ordinal",
     n_judges, n_items = matrix.shape
 
     def _stat(block_T: np.ndarray) -> float:
-        # bootstrap_ci resamples ROWS; we feed the transpose (items x judges) so the
+        # bootstrap_ci resamples RECORDS; we feed the transpose (items x judges) so the
         # resampled unit is the ITEM, then transpose back for the units-x... convention.
         return krippendorff_alpha(block_T, level=level)
 
@@ -257,14 +257,14 @@ def score_facet(matrix: np.ndarray, *, facet: str = "?", level: str = "ordinal",
     )
 
 
-def score_panel(rows, *, facets=SEAL_FACETS, level: str = "ordinal",
+def score_panel(records, *, facets=SEAL_FACETS, level: str = "ordinal",
                 floor: float = ALPHA_TENTATIVE_FLOOR, n_resamples: int = 2000,
                 seed: int | None = 0) -> PanelVerdict:
     """Score every facet SEPARATELY and read the panel by the WEAKEST facet's lower
     bound (the conjunction gate). Never averages across facets."""
     out = {}
     for f in facets:
-        m = build_matrix(rows, f)
+        m = build_matrix(records, f)
         if m.shape[1] == 0:  # facet absent from the data
             continue
         out[f] = score_facet(m, facet=f, level=level, floor=floor,
@@ -288,9 +288,9 @@ def score_panel(rows, *, facets=SEAL_FACETS, level: str = "ordinal",
 
 def read_raw_tsv(path: str | os.PathLike, *, facets=SEAL_FACETS):
     """Parse `item_id <TAB> judge <TAB> json-profile` lines into (item, judge, profile)
-    rows. Lines whose JSON lacks every facet are skipped (the rate-sealed convention)."""
+    records. Lines whose JSON lacks every facet are skipped (the rate-sealed convention)."""
     data = Path(path).read_bytes().decode("utf-8", "replace").replace("\r", "")
-    rows = []
+    records = []
     for ln in data.split("\n"):
         parts = ln.split("\t")
         if len(parts) < 3:
@@ -304,8 +304,8 @@ def read_raw_tsv(path: str | os.PathLike, *, facets=SEAL_FACETS):
             continue
         prof = {f: float(obj[f]) for f in facets if f in obj}
         if prof:
-            rows.append((parts[0], parts[1], prof))
-    return rows
+            records.append((parts[0], parts[1], prof))
+    return records
 
 
 def main(argv=None):
@@ -315,8 +315,8 @@ def main(argv=None):
         return 2
     raw = argv[0]
     floor = float(argv[1]) if len(argv) > 1 else ALPHA_TENTATIVE_FLOOR
-    rows = read_raw_tsv(raw)
-    verdict = score_panel(rows, floor=floor)
+    records = read_raw_tsv(raw)
+    verdict = score_panel(records, floor=floor)
     print(json.dumps(verdict.as_dict(), indent=2))
     print(
         f"\nPANEL: all_pass={verdict.all_pass}  weakest={verdict.weakest_facet} "

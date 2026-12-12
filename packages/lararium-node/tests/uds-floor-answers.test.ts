@@ -6,10 +6,10 @@
  * secret home never mints (it mints with the face), so its vessel stands `place-faceless`; the door still answers the
  * floor: the carry bundle, the `where`, and the lift's own founding refusal.
  *
- *   F1 — RED: a faceless place answers a read-only `where` and a place row (`nexus-carry-take`) on the maintenance frame;
+ *   F1 — RED: a faceless place answers a read-only `where` and a place entry (`nexus-carry-take`) on the maintenance frame;
  *        the answer waits in the answer store's memory and rests no receipt
  *   F2 — CONTROL: a verb outside the floor (`memory-write`) refuses `place-faceless` and places nothing
- *   F3 — CONTROL: a locked hearth's place row runs on the floor; its memory write refuses `vessel-locked`
+ *   F3 — CONTROL: a locked hearth's place entry runs on the floor; its memory write refuses `vessel-locked`
  *   F4 — an id the floor already answered reads back, never runs twice; a receipt the floor never held refuses by name
  */
 import { describe, expect, test } from "vitest";
@@ -125,7 +125,7 @@ describe("a place that stands refused answers its floor", () => {
     }
   });
 
-  test("F3 — CONTROL (Gaia Tuesday, locked): a place row runs on the floor; the memory write still refuses `vessel-locked`", async () => {
+  test("F3 — CONTROL (Gaia Tuesday, locked): a place entry runs on the floor; the memory write still refuses `vessel-locked`", async () => {
     const v = await foundedThenLocked();
     const standing = await vesselStandingOf(v.repo);
     expect(standing?.refusal).toBe(VESSEL_LOCKED);
@@ -142,7 +142,7 @@ describe("a place that stands refused answers its floor", () => {
     await v.repo.shutdown();
   });
 
-  test("the floor holds the read-only queries and every row of the place, never a row that acts as a face", () => {
+  test("the floor holds the read-only queries and every entry of the place, never an entry that acts as a face", () => {
     expect(FLOOR_VERBS.has("where")).toBe(true);
     expect(FLOOR_VERBS.has("nexus-carry-take")).toBe(true);
     expect(FLOOR_VERBS.has("persona-new")).toBe(true);

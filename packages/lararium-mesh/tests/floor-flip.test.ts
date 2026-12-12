@@ -1,6 +1,6 @@
 /**
  * floor-flip (3c, follow-lei S1) — a mount loads its plugin set from the floor it stands on, never from the founding record's own
- * blob rows. The floor resolves whole for its plugins (the offering verified, every required id present, every blob re-hashed);
+ * blob entries. The floor resolves whole for its plugins (the offering verified, every required id present, every blob re-hashed);
  * the engine stays island-supplied under a mount check (the island's core folds to the floor's `engine`). A floor that does not
  * resolve, or whose engine moved, serves the island's set and names why; no floor named serves the island quietly.
  */
@@ -32,13 +32,13 @@ const EXTRA = blob("$:/plugins/operator/extra", "extra-1", "plugin");
 const island: Record<string, LarBlobEntry> = Object.fromEntries([CORE, GRAMMAR, HOUSE, BASE].map((b) => [b.id, b]));
 
 const provenance = { source: "https://example.test", commit: "0".repeat(40), path: "p.json", licence: "MIT" };
-const offer = (rows: readonly LarBlobEntry[]) => signFloorOffering({ seed: new Uint8Array(32).fill(7), blobs: rows.map((b) => ({ id: b.id, version: b.version, sha256: b.sha256, provenance })) });
+const offer = (entries: readonly LarBlobEntry[]) => signFloorOffering({ seed: new Uint8Array(32).fill(7), blobs: entries.map((b) => ({ id: b.id, ...(b.version === undefined ? {} : { version: b.version }), sha256: b.sha256, provenance })) });
 const SAME = await offer([GRAMMAR, HOUSE, BASE]);
 const NEWER = await offer([GRAMMAR, HOUSE2, BASE, EXTRA]);
 const SHORT = await offer([HOUSE, BASE]);
 
 function manifest(plugins: string, engine = computeEngineCid(CORE.sha256)): { cid: string; bytes: Uint8Array } {
-  const bytes = floorManifestBytes({ format: FLOOR_MANIFEST_FORMAT, engine, plugins, snapshots: { lares: "a".repeat(64), lararium: "b".repeat(64) } });
+  const bytes = floorManifestBytes({ format: FLOOR_MANIFEST_FORMAT, engine, plugins, records: { lares: "a".repeat(64), lararium: "b".repeat(64) } });
   return { cid: sha256HexBytesSync(bytes), bytes };
 }
 const store = (...extra: Array<{ cid: string; bytes: Uint8Array }>) => {
@@ -113,14 +113,24 @@ describe("the mount's floor pick: the pin, else the genesis floor the founding r
   test("RED: no pin mounts the genesis floor's CID; a pin mounts its own manifest", async () => {
     const genesis = "9".repeat(64), pinned = "8".repeat(64);
     const islandDoc = () => ({ tiddlers: { [GENESIS_FLOOR_TIDDLER]: storedLarRecord(GENESIS_FLOOR_TIDDLER, { cid: genesis }, "test") } }) as never;
-    expect(await vesselMountFloorCid({ state: async () => ({ doc: () => ({ tiddlers: {} }) as never }), islandDoc })).toBe(genesis);
+    expect(await vesselMountFloorCid({ pick: { nexus: "aid" }, daemon: async () => ({ doc: () => ({ tiddlers: {} }) as never }), islandDoc })).toBe(genesis);
     const withPin = { tiddlers: {} } as never as LarDoc;
-    writeFloorPin(withPin, { kind: FLOOR_PIN_KIND, nexus: "aid", release: "7".repeat(64), manifest: pinned });
-    expect(await vesselMountFloorCid({ state: async () => ({ doc: () => withPin }), islandDoc })).toBe(pinned);
-    expect(await vesselMountFloorCid({ state: async () => { throw new Error("locked"); }, islandDoc })).toBe(genesis);
-    expect(await vesselMountFloorCid({ state: async () => null, islandDoc: () => null })).toBeNull();
+    writeFloorPin(withPin, { kind: FLOOR_PIN_KIND, nexus: "aid", release: "7".repeat(64), manifest: pinned, took: [] });
+    expect(await vesselMountFloorCid({ pick: { nexus: "aid" }, daemon: async () => ({ doc: () => withPin }), islandDoc })).toBe(pinned);
+    expect(await vesselMountFloorCid({ pick: { nexus: "aid" }, daemon: async () => { throw new Error("locked"); }, islandDoc })).toBe(genesis);
+    expect(await vesselMountFloorCid({ pick: { nexus: "aid" }, daemon: async () => null, islandDoc: () => null })).toBeNull();
     // An island read that throws falls back, never rejects the mount (cold read #578, finding 5).
-    expect(await vesselMountFloorCid({ state: async () => ({ doc: () => withPin }), islandDoc: () => { throw new Error("torn"); } })).toBe(pinned);
-    expect(await vesselMountFloorCid({ state: async () => null, islandDoc: () => { throw new Error("torn"); } })).toBeNull();
+    expect(await vesselMountFloorCid({ pick: { nexus: "aid" }, daemon: async () => ({ doc: () => withPin }), islandDoc: () => { throw new Error("torn"); } })).toBe(pinned);
+    expect(await vesselMountFloorCid({ pick: { nexus: "aid" }, daemon: async () => null, islandDoc: () => { throw new Error("torn"); } })).toBeNull();
+  });
+
+  test("a checkout house's own floor mounts ahead of a pin and of genesis; absent, the pin and genesis pick as before", async () => {
+    const genesis = "9".repeat(64), pinned = "8".repeat(64), house = "6".repeat(64);
+    const islandDoc = () => ({ tiddlers: { [GENESIS_FLOOR_TIDDLER]: storedLarRecord(GENESIS_FLOOR_TIDDLER, { cid: genesis }, "test") } }) as never;
+    const withPin = { tiddlers: {} } as never as LarDoc;
+    writeFloorPin(withPin, { kind: FLOOR_PIN_KIND, nexus: "aid", release: "7".repeat(64), manifest: pinned, took: [] });
+    expect(await vesselMountFloorCid({ pick: { nexus: "aid" }, daemon: async () => ({ doc: () => withPin }), islandDoc, house: () => house })).toBe(house);
+    expect(await vesselMountFloorCid({ pick: { nexus: null }, daemon: async () => null, islandDoc, house: () => house })).toBe(house);
+    expect(await vesselMountFloorCid({ pick: { nexus: "aid" }, daemon: async () => ({ doc: () => withPin }), islandDoc, house: () => null })).toBe(pinned);
   });
 });

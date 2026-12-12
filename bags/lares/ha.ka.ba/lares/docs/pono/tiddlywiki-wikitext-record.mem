@@ -6,7 +6,7 @@
 ```toml meta
 cacheable = false
 role      = "the making-record of the TiddlyWiki 5 base-syntax specification draft: its revision passes and the dated checks behind its claims; the draft itself reads at api/pono/tiddlywiki-wikitext"
-tags      = ["api/pono/tiddlywiki-wikitext"]
+tags      = ["lar:///ha.ka.ba/lares/api/pono/tiddlywiki-wikitext"]
 title     = "lar:///ha.ka.ba/lares/docs/pono/tiddlywiki-wikitext-record"
 type      = "text/memetic-wikitext+tiddlywiki"
 uri-path  = "ha.ka.ba/lares/docs/pono/tiddlywiki-wikitext-record"
@@ -30,6 +30,6 @@ The specification draft reads at <<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;ZISZ7Kj5xNRI2SI1NAH-sLCDiXEW3MM4NpaU2_qokCM`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;z9p0eH_2twtuIf7KbN-HBDjprzZ7y6ALvV8zT_1DS3k`>>
 
 <<^ code=`&#x0004;` to=`?`>>

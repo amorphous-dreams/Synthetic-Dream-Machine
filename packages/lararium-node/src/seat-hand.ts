@@ -1,11 +1,11 @@
 /**
- * seat-hand — THE AI SEAT ACTS INSIDE THE LENT SET (the lit set's custody rule, sealed-store#/the-lit-set).
+ * seat-hand — THE AI SEAT ACTS INSIDE THE LIT SET (the lit set's custody rule, sealed-store#/the-lit-set).
  *
  * Every call the MCP seat sends over the UDS (`lares_mcp.py` -> `lares_uds.py`) carries the seat kind `seat: "ai"` on its
  * request line, and every session it opens rides the `seat` hand. The vessel reads that MARK, never the absence of a session.
- * EACH SESSION WEARS ONE FACE INSIDE THE LENT SET (the faces the holder names open: under a pūlama, the set it lends this
- * vessel): a call so marked (or a `seat` session) may name any lent face, and one naming a face outside the set refuses
- * `face-not-lent`, naming the set (`wearInside`, `@lararium/mesh/lent-faces`), and a set that reads empty or doubled refuses
+ * EACH SESSION WEARS ONE FACE INSIDE THE LIT SET (the faces the holder names open: under a pūlama, the set it lights this
+ * vessel): a call so marked (or a `seat` session) may name any lit face, and one naming a face outside the set refuses
+ * `face-dark`, naming the set (`wearInside`, `@lararium/mesh/lit-faces`), and a set that reads empty or doubled refuses
  * by its own reading. Where custody names no set (it rests shut, or the door holds no reader), the worn face alone passes
  * and another refuses `face-hand-refused`. A call that names none acts as the worn face, as `face.resolve` answers it. The
  * operator's own hand (the CLI's seed, import, share and vault doors) carries no seat kind and may name any open face.
@@ -20,14 +20,15 @@
  * "The face the call wears" names the SESSION's own face on a session (never the mount), and the mount on the one-shot line,
  * which presents the worn face alone. The rule binds every hand, the operator's included: a target names a visit, never a wear.
  *
- * F7'S STANDING RULING HOLDS: on one machine, for the dogfood, authority rides BY DESIGNATION. The seat kind is a designation
+ * F7'S STANDING RULING HOLDS: on one machine, for the catfood, authority rides BY DESIGNATION. The seat kind is a designation
  * the seat's own client writes, not a proof: a process that writes the operator's line instead reads as the operator's hand.
  * It keeps an honest seat inside its lane; it does not stand against a hostile process on the same machine.
  *
  * Meme: lar:///ha.ka.ba/lararium/mesh/sealed-store#/the-lit-set
  */
 
-import { lentFacesOf, wearInside } from "@lararium/mesh/lent-faces";
+import { callInnerVerbOf } from "@lararium/mesh/call-inner-verb";
+import { litFacesOf, wearInside } from "@lararium/mesh/lit-faces";
 import { bagUri } from "@lararium/mesh/lar-uris";
 import { CROSS_FACE_PRIVATE, CROSS_FACE_READ_VERBS, CROSS_FACE_TARGET_VERBS, crossFacePrivateRefusal } from "@lararium/mesh/cross-face-reach";
 
@@ -56,24 +57,24 @@ export function faceRefOrdinal(faceRef: unknown): number | null {
 }
 
 /**
- * The refusal an AI seat's call meets, or null. A seat (by its kind, or by the `seat` hand) naming a face outside the lent set
- * refuses `face-not-lent`, naming the set; a set that reads empty or doubled refuses by its own reading (`lent-faces-empty`,
- * `lent-faces-duplicate`). Where custody names no set (`lent` null), naming a face other than the worn one refuses
+ * The refusal an AI seat's call meets, or null. A seat (by its kind, or by the `seat` hand) naming a face outside the lit set
+ * refuses `face-dark`, naming the set; a set that reads empty or doubled refuses by its own reading (`lit-faces-empty`,
+ * `lit-faces-duplicate`). Where custody names no set (`lit` null), naming a face other than the worn one refuses
  * `face-hand-refused`. A call naming no face passes (it acts as the worn face), and so does the operator's hand.
  */
-export function seatFaceRefusal(input: { readonly seat: SeatKind | null; readonly named: number | null; readonly worn: number | null; readonly lent?: readonly number[] | null }): string | null {
+export function seatFaceRefusal(input: { readonly seat: SeatKind | null; readonly named: number | null; readonly worn: number | null; readonly lit?: readonly number[] | null }): string | null {
   if (input.seat === null || input.named === null) return null;
-  if (input.lent !== null && input.lent !== undefined) {
-    const lent = lentFacesOf(input.lent);
-    if (!lent.ok) return lent.message;
-    const wear = wearInside(lent.faces, input.named, input.worn);
+  if (input.lit !== null && input.lit !== undefined) {
+    const set = litFacesOf(input.lit);
+    if (!set.ok) return set.message;
+    const wear = wearInside(set.faces, input.named, input.worn);
     return wear.ok ? null : wear.message;
   }
   if (input.worn !== null && input.named === input.worn) return null;
   return `face-hand-refused: the AI seat acts as the worn face${input.worn !== null ? ` (h${input.worn})` : ""} alone, and this call names h${input.named}; only the operator's own hand (\`lares vessel lay\`, \`lares import\`, \`lares bag share\`) names another face. To READ another lit face, name it as the call's \`target\``;
 }
 
-/** The class a seat refusal names (`face-not-lent`, `lent-faces-empty`, `face-hand-refused`): the text before its first colon. */
+/** The class a seat refusal names (`face-dark`, `lit-faces-empty`, `face-hand-refused`): the text before its first colon. */
 export function seatRefusalClass(refusal: string): string {
   const at = refusal.indexOf(":");
   return at < 0 ? refusal : refusal.slice(0, at);
@@ -101,6 +102,17 @@ export async function crossFaceTargetAtDoor(input: {
   readonly worn: number | null;
   readonly petnames?: () => Promise<ReadonlyArray<readonly [number, string]>>;
 }): Promise<CrossFaceAtDoor> {
+  // THE DOOR READS THE INNER VERB: a `call` names its target among its params, under the verb its word names
+  // (`callInnerVerbOf`); the door judges that verb and those params, and the call carries the params it answers.
+  const params = input.args?.["params"];
+  const inner = callInnerVerbOf(input.verb, input.args);
+  if (inner !== input.verb && params !== null && typeof params === "object" && !Array.isArray(params)) {
+    const read = await crossFaceTargetAtDoor({ ...input, verb: inner, args: params as Record<string, unknown> });
+    if (!read.ok || read.args === params) return read.ok ? { ok: true, args: input.args } : read;
+    // A call's params ride as words: the ordinal the door resolved rides as its `h<N>` spelling.
+    const bound = read.args ?? {};
+    return { ok: true, args: { ...input.args, params: typeof bound["target"] === "number" ? { ...bound, target: `h${bound["target"]}` } : bound } };
+  }
   const { verb } = input;
   const raw = input.args?.["target"];
   if (input.args === undefined || raw === undefined || !CROSS_FACE_TARGET_VERBS.has(verb)) return { ok: true, args: input.args };

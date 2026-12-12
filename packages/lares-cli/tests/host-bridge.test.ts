@@ -15,7 +15,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
   decideRoute, commandScope, CREDENTIAL_TTY_EXIT, HOUSE_ABSENT_EXIT, SHIM_ABSENT_EXIT, FORWARDED_ENV,
-  PATH_OUTSIDE_EXIT, mountsOf, translatePaths, forwardEnvFor, type Mount, type RouteInput,
+  PATH_OUTSIDE_EXIT, mountsOf, translatePaths, forwardEnvFor, shimHelpLines, type Mount, type RouteInput,
 } from "../src/host-bridge.js";
 import { COMMAND_NAMES } from "../src/bin/lares.js";
 import { ownPeerKind } from "@lararium/node";
@@ -51,7 +51,7 @@ describe("decideRoute — every branch", () => {
   });
 
   it("inside the vessel (the image's marker) never forwards, so a missing LAR_ROOT cannot loop", () => {
-    expect(decideRoute(input(["get", "title=x", "bag=b"], { env: { HOME, LARES_IN_CONTAINER: "1" } }))).toBe("local");
+    expect(decideRoute(input(["get", "title=x", "bag=b"], { env: { HOME, LARES_VESSEL_IMAGE: "1" } }))).toBe("local");
   });
 
   it("a host that itself runs in a container (a CI job, a devcontainer: /.dockerenv stands) still forwards", () => {
@@ -66,8 +66,8 @@ describe("decideRoute — every branch", () => {
 
   it("the shim's own verbs forward (up, down, reset, found, logs, build, rebuild)", () => {
     for (const v of ["up", "down", "reset", "found", "logs", "build", "rebuild"]) expect(decideRoute(input([v])), v).toBe("forward");
-    // The rebuild's own flags ride to the shim whole: `--at <rev>` and `--resume`.
-    for (const argv of [["rebuild", "--at", "abc123"], ["rebuild", "--resume"]]) expect(decideRoute(input(argv)), argv.join(" ")).toBe("forward");
+    // The rebuild's own words ride to the shim whole: `at=<rev>` and `image=true`.
+    for (const argv of [["rebuild", "at=abc123"], ["rebuild", "image=true"]]) expect(decideRoute(input(argv)), argv.join(" ")).toBe("forward");
   });
 
   it("host verbs stay local: home, repo, help, mempalace, mcp", () => {
@@ -156,7 +156,7 @@ describe("decideRoute — every branch", () => {
   });
 
   it("credential verbs refuse by name with no TTY, never falling back to -T", () => {
-    for (const argv of [["vault", "unlock"], ["vault", "bind"], ["vault", "unbind"], ["found"], ["vessel", "found", "hearth=true"], ["persona", "new", "1", "name=joshua-fontany-engineer"]]) {
+    for (const argv of [["vault", "bind"], ["vault", "unbind"], ["found"], ["found", "hearth=true"], ["persona", "new", "1", "name=joshua-fontany-engineer"]]) {
       const r = decideRoute(input(argv, { tty: false }));
       expect(typeof r === "object" && r.error.code, argv.join(" ")).toBe(CREDENTIAL_TTY_EXIT);
       expect(typeof r === "object" && r.error.lines.join("\n")).toMatch(/terminal/);
@@ -179,10 +179,10 @@ describe("translatePaths — a host path in a forwarded argv reads as the vessel
   const tr = (argv: string[], cwd = "/home/op") => translatePaths({ argv, cwd, home: "/home/op", mounts, fs });
   const ok = (argv: string[], cwd?: string) => { const r = tr(argv, cwd); if ("error" in r) throw new Error(r.error.lines.join("\n")); return r.argv; };
 
-  it("the mount table: five house classes under /lar, the checkout under /workspace", () => {
+  it("the mount table: six house classes under /lar, the checkout under /workspace", () => {
     expect(mounts).toEqual(expect.arrayContaining([
       { host: `${H}/hearth`, container: "/lar/hearth" }, { host: `${H}/sensoriums`, container: "/lar/sensoriums" },
-      { host: `${H}/projections`, container: "/lar/projections" }, { host: `${H}/library`, container: "/lar/library" },
+      { host: `${H}/faces`, container: "/lar/faces" }, { host: `${H}/realms`, container: "/lar/realms" }, { host: `${H}/library`, container: "/lar/library" },
       { host: `${H}/config`, container: "/lar/config" }, { host: W, container: "/workspace" },
     ]));
   });
@@ -198,7 +198,7 @@ describe("translatePaths — a host path in a forwarded argv reads as the vessel
     expect(ok(["vault", "backup", "face=0", `out=${H}/config/f.bundle`])).toEqual(["vault", "backup", "face=0", "out=/lar/config/f.bundle"]);
     expect(ok(["ingest", `source=${W}/notes`, "to=b"])).toEqual(["ingest", "source=/workspace/notes", "to=b"]);
     // o-takiage's ash pins in the face's projection git: the pool a host names reads as the vessel's mount.
-    expect(ok(["spirit", "otakiage", "scope=lane:ferry", `pool=${H}/projections/faces/joshua`])).toEqual(["spirit", "otakiage", "scope=lane:ferry", "pool=/lar/projections/faces/joshua"]);
+    expect(ok(["spirit", "otakiage", "scope=lane:ferry", `pool=${H}/faces/joshua`])).toEqual(["spirit", "otakiage", "scope=lane:ferry", "pool=/lar/faces/joshua"]);
     expect(ok(["meme", "put", "lar:///x", "bag=b", `file=${W}/bags/x.mem`])).toEqual(["meme", "put", "lar:///x", "bag=b", "file=/workspace/bags/x.mem"]);
     expect(ok(["nexus", "admit-take", `${W}/admit.json`])).toEqual(["nexus", "admit-take", "/workspace/admit.json"]);
     expect(ok(["fleet", "join", "land", `${H}/config/answer.json`])).toEqual(["fleet", "join", "land", "/lar/config/answer.json"]);
@@ -227,9 +227,9 @@ describe("translatePaths — a host path in a forwarded argv reads as the vessel
   });
 
   it("only /lar/** and /workspace/** pass unchanged: the image's own /app reads as a host path, outside every mount", () => {
-    const r = tr(["vessel", "found", "genesis=/app/genesis"]);
+    const r = tr(["found", "genesis=/app/genesis"]);
     expect("error" in r && r.error.code).toBe(PATH_OUTSIDE_EXIT);
-    expect(ok(["vessel", "found", "genesis=/lar/config/genesis"])).toEqual(["vessel", "found", "genesis=/lar/config/genesis"]);
+    expect(ok(["found", "genesis=/lar/config/genesis"])).toEqual(["found", "genesis=/lar/config/genesis"]);
     // A vessel spelling climbs out of its root no further: `/lar/../app/x` normalizes to /app/x and reads as a host path.
     const climbed = tr(["lar:///carriage.bundle.repacks", "source=/lar/config/b.json", "out=/lar/../app/x.json", "from=b"]);
     expect("error" in climbed && climbed.error.code).toBe(PATH_OUTSIDE_EXIT);
@@ -269,6 +269,18 @@ describe("translatePaths — a host path in a forwarded argv reads as the vessel
   it("a prefix that only shares letters with a mount stays outside it", () => {
     expect("error" in tr(["export", `${H}/configs/b1`])).toBe(true);
     expect("error" in tr(["export", `${W}-old/b1`])).toBe(true);
+  });
+});
+
+describe("shim help — the pūlama entry names the LIT face verbs", () => {
+  it("pulama help names light, lock, a bare admit and unadmit; up names no unlock", () => {
+    const pulama = (shimHelpLines("pulama") ?? []).join("\n");
+    expect(pulama).toMatch(/light \[<N>…\] \[admit=true\]/);
+    expect(pulama).toMatch(/lock \[<N>…\]/);
+    expect(pulama).toMatch(/\| admit \|/);
+    expect(pulama).toMatch(/unadmit <digest>/);
+    expect(pulama).not.toMatch(/admit \[face/);
+    expect((shimHelpLines("up") ?? []).join("\n")).not.toMatch(/vault unlock/);
   });
 });
 
@@ -467,7 +479,7 @@ describe.skipIf(!builtExists)("the built `lares` forwards through the real shim"
   it("no env file and LAR_ROOT unset: the short refusal, no stack, the distinct code; LARES_DEBUG adds nothing secret", () => {
     const b = bench({ envFile: false });
     try {
-      const r = spawnSync(process.execPath, [BIN, "vault", "unlock"], { env: b.env, encoding: "utf8" });
+      const r = spawnSync(process.execPath, [BIN, "vault", "bind"], { env: b.env, encoding: "utf8" });
       expect(r.status).toBe(HOUSE_ABSENT_EXIT);
       expect(r.stdout).toBe("");
       expect(r.stderr).toMatch(/^lares: no house root/);
@@ -480,9 +492,9 @@ describe.skipIf(!builtExists)("the built `lares` forwards through the real shim"
   it("a credential verb with no TTY refuses by name before docker runs", () => {
     const b = bench();
     try {
-      const r = spawnSync(process.execPath, [BIN, "vault", "unlock"], { env: b.env, encoding: "utf8", stdio: ["pipe", "pipe", "pipe"] });
+      const r = spawnSync(process.execPath, [BIN, "vault", "bind"], { env: b.env, encoding: "utf8", stdio: ["pipe", "pipe", "pipe"] });
       expect(r.status).toBe(CREDENTIAL_TTY_EXIT);
-      expect(r.stderr).toMatch(/vault unlock/);
+      expect(r.stderr).toMatch(/vault bind/);
       expect(calls(b)).toEqual([]);
     } finally { rmSync(b.dir, { recursive: true, force: true }); }
   });
@@ -490,11 +502,11 @@ describe.skipIf(!builtExists)("the built `lares` forwards through the real shim"
   it.skipIf(!haveScript)("on a pseudo-terminal the exec runs attached (no -T)", () => {
     const b = bench();
     try {
-      spawnSync("script", ["-qec", `'${process.execPath}' '${BIN}' vault unlock`, "/dev/null"], { env: b.env, encoding: "utf8" });
+      spawnSync("script", ["-qec", `'${process.execPath}' '${BIN}' vault bind`, "/dev/null"], { env: b.env, encoding: "utf8" });
       const exec = execCall(b)!;
       expect(exec).toBeDefined();
       expect(exec).not.toContain("-T");
-      expect(exec.slice(-2)).toEqual(["vault", "unlock"]);
+      expect(exec.slice(-2)).toEqual(["vault", "bind"]);
     } finally { rmSync(b.dir, { recursive: true, force: true }); }
   });
 
@@ -583,7 +595,7 @@ describe("crashReading — an unnamed house root reads in two lines, no stack", 
 
 describe.skipIf(!builtExists)("a local verb that reaches for the root inside the vessel", BUILT_CLI_BUDGET, () => {
   it("exits with the house-absent code and the short reading", () => {
-    const env = { ...process.env, LARES_IN_CONTAINER: "1" } as Record<string, string>;
+    const env = { ...process.env, LARES_VESSEL_IMAGE: "1" } as Record<string, string>;
     delete env["LAR_ROOT"];
     const r = spawnSync(process.execPath, [BIN, "hooks", "status"], { env, encoding: "utf8" });
     expect(r.status).toBe(HOUSE_ABSENT_EXIT);

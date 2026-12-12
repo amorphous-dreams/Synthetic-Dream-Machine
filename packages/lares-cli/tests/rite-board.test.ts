@@ -55,7 +55,7 @@ describe("the rite reads the board first", () => {
   const base = (calls: string[]): RitePorts => ({
     checkout: async () => { calls.push("checkout"); return { head: "a".repeat(40), branch: "main" }; },
     stage: async () => { calls.push("stage"); return { code: 0, reading: null }; },
-    raise: async () => 0, row: async () => ({ ok: true, output: {} }), say: () => {},
+    raise: async () => 0, entry: async () => ({ ok: true, output: {} }), say: () => {},
   });
   it("RED: the board reads before the checkout syncs or the image stages; a holder makes the rite wait, a stale lock stops it with the cure", async () => {
     const calls: string[] = [];

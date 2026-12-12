@@ -3,7 +3,7 @@
  *
  * WHY. A barrel import loads every module the barrel re-exports, so the pūlama closure hashes all of mesh for any
  * file that names it, and a browser worker pulls the whole mesh before it can greet. The barrel-to-subpath rewrite
- * (lar:///ha.ka.ba/kahua/memory/ruling/2026-11-24-mesh-homes) moved every reader onto `@lararium/mesh/<module>`;
+ * (lar:///ha.ka.ba/memory/rulings/2026-11-24-mesh-homes) moved every reader onto `@lararium/mesh/<module>`;
  * this witness keeps the floor there, and keeps each named subpath standing in mesh's `exports` map (a subpath the
  * map never names resolves under the typecheck's `paths` and fails only where the binary reads dist).
  *
@@ -28,10 +28,7 @@ const SELF = "tools/mesh-barrel-witness.test.mjs";
 const BARREL_SOURCE = "packages/lararium-mesh/src/index.ts";
 
 /** Readers that still name the barrel, each with the reason it waits. A healed one must leave this list. */
-const EXCEPTIONS = new Map([
-  ["packages/lararium-node/debug-arrows.mts",
-    "a dead debug script: it imports `parsePranalaEdges` and `@lararium/tldraw`, neither of which stands; it waits on a retire-or-revive ruling, not a path rewrite"],
-]);
+const EXCEPTIONS = new Map([]);
 
 /** Files whose subpath strings stand as fixtures for another instrument, never as imports. */
 const SUBPATH_FIXTURES = new Map([
@@ -144,7 +141,7 @@ test("LIVE: every subpath a reader names stands in mesh's exports map", () => {
 
 /**
  * Subpaths that stood public BEFORE the rewrite, each lending more than the barrel did. The rewrite widened none of
- * them; this list only shrinks (a door or a ruling takes a row off).
+ * them; this list only shrinks (a door or a ruling takes an entry off).
  */
 const PRE_REWRITE_WIDE = new Map([
   ["./spirit-shrine", "the spirit verbs' own door (#545), read by lares-cli"], ["./hand-refusal", "a host door the cli reads"],

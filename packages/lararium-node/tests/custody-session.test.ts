@@ -8,7 +8,7 @@
  *   · a wrong passphrase reads `no-slot-opens` and destroys nothing (a one-byte tamper of the tree reads the same);
  *   · unbind of the last route refuses; a bind then an unbind returns the rotation offer untouched;
  *   · a rotation moves the S key: the old credential's S key opens nothing, the new tree opens the custody root;
- *   · status opens nothing, names the tree's slots, and reads an unconverted row `bare`;
+ *   · status opens nothing, names the tree's slots, and reads an unconverted record `bare`;
  *   · `runInit` itself: no route refuses before the first byte, a route leaves `s-slots.bin` and a sealed root.
  */
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
@@ -83,7 +83,7 @@ describe("foundCustody", () => {
   });
 
   test("RED: over today's cleartext founding output it refuses OccupiedStoreRefusal, the directory hash unchanged — CONTROL: a clean home founds", async () => {
-    // A cleartext face row stands with no slot tree: the store holds a carrier it did not seal.
+    // A cleartext face record stands with no slot tree: the store holds a carrier it did not seal.
     const standing = join(homes.identity, "faces", "ab".repeat(16), "anchors-h0.json");
     mkdirSync(dirname(standing), { recursive: true });
     writeFileSync(standing, '{"personaGroupId":"00"}', { mode: 0o600 });
@@ -209,7 +209,7 @@ describe("an unbind that rotates runs as ONE act", () => {
     expect([...floorRestKey((info) => custodyDerive(custodyRootFromBytes(reopened.opened), info))]).toEqual([...before]);
   });
 
-  test("RED: a sealed file no row names refuses the rotation BEFORE the unbind, so the slot stays bound and no byte moved", async () => {
+  test("RED: a sealed file no record names refuses the rotation BEFORE the unbind, so the slot stays bound and no byte moved", async () => {
     const f = await foundCustody({ io, homes, slots: [TEST_SLOT] });
     const bound = await bindCustodySlot({ io, homes, treeKey: f.treeKey, spec: slotOf("second route") });
     await writeSealedCarrier({ io, treeKey: f.treeKey, treePath: sSlotsPath(homes.identity), carrier: { name: "storage/stray.bin", path: join(homes.storage, "stray.bin") }, plaintext: text("x") });
@@ -256,7 +256,7 @@ describe("rotateCustody", () => {
 });
 
 describe("custodyStatus", () => {
-  test("opens nothing: names the slots and pin kinds, reads the sealed root `sealed` and an unconverted row `bare`", async () => {
+  test("opens nothing: names the slots and pin kinds, reads the sealed root `sealed` and an unconverted record `bare`", async () => {
     await foundCustody({ io, homes, slots: [TEST_SLOT] });
     await appendFaceEntry(io, homes.identity, { ordinal: 0, ask: "ab".repeat(32) });
     const anchors = handleRecordPathIn(homes.identity, "anchors-h0.json");
@@ -268,12 +268,12 @@ describe("custodyStatus", () => {
     expect(s.tree.reading).toBe("readable");
     if (s.tree.reading !== "readable") throw new Error("unreachable");
     expect(s.tree.slots.map((x) => x.pins)).toEqual([["passphrase"]]);
-    const byRow = new Map(s.rows.map((r) => [r.row, r]));
-    expect(byRow.get("gate-root")?.reading).toBe("sealed");
-    expect(byRow.get("anchors")?.reading).toBe("bare");
-    expect(byRow.get("anchors")?.custody).toBe("face-hot");
+    const byRecord = new Map(s.entries.map((r) => [r.record, r]));
+    expect(byRecord.get("gate-root")?.reading).toBe("sealed");
+    expect(byRecord.get("anchors")?.reading).toBe("bare");
+    expect(byRecord.get("anchors")?.custody).toBe("face-hot");
   });
-  test("RED: one reading of one file: a floor row names the law it rests bare under, a bare hot row reads as a fault, and a private file no row names reads outside", async () => {
+  test("RED: one reading of one file: a floor record names the law it rests bare under, a bare hot record reads as a fault, and a private file no record names reads outside", async () => {
     await foundCustody({ io, homes, slots: [TEST_SLOT] });
     writeFileSync(join(homes.identity, ".vessel-key.json"), "{}", { mode: 0o600 });
     await appendFaceEntry(io, homes.identity, { ordinal: 0, ask: "ab".repeat(32) });
@@ -282,38 +282,38 @@ describe("custodyStatus", () => {
     writeFileSync(anchors, '{"a":1}', { mode: 0o600 });
     writeFileSync(join(homes.identity, "side-key.json"), "{}", { mode: 0o600 });
     const s = await custodyStatus({ io, homes });
-    const byRow = new Map(s.rows.map((r) => [r.row, r]));
-    expect(byRow.get("vessel-key")).toMatchObject({ reading: "bare", custody: "floor", fault: false });
-    expect(byRow.get("vessel-key")?.bare).toMatch(/floor/);
-    expect(byRow.get("s-slots")).toMatchObject({ reading: "bare", fault: false });
-    expect(byRow.get("gate-root")).toMatchObject({ reading: "sealed", bare: null, fault: false });
-    expect(byRow.get("anchors")).toMatchObject({ reading: "bare", bare: null, fault: true });
+    const byRecord = new Map(s.entries.map((r) => [r.record, r]));
+    expect(byRecord.get("vessel-key")).toMatchObject({ reading: "bare", custody: "floor", fault: false });
+    expect(byRecord.get("vessel-key")?.bare).toMatch(/floor/);
+    expect(byRecord.get("s-slots")).toMatchObject({ reading: "bare", fault: false });
+    expect(byRecord.get("gate-root")).toMatchObject({ reading: "sealed", bare: null, fault: false });
+    expect(byRecord.get("anchors")).toMatchObject({ reading: "bare", bare: null, fault: true });
     expect(s.outside.map((o) => [o.home, o.file, o.why])).toEqual([["identity", "side-key.json", "owner-only"]]);
-    expect(new Set(s.rows.map((r) => `${r.home}/${r.file}`)).size).toBe(s.rows.length);
+    expect(new Set(s.entries.map((r) => `${r.home}/${r.file}`)).size).toBe(s.entries.length);
   });
-  test("RED: a file spelled like a plain row answers to that row's law: a rest name its bytes fail, bytes of no rest kind, and a seal no rotation re-seals, each read as a fault", async () => {
+  test("RED: a file spelled like a plain record answers to that record's law: a rest name its bytes fail, bytes of no rest kind, and a seal no rotation re-seals, each read as a fault", async () => {
     const f = await foundCustody({ io, homes, slots: [TEST_SLOT] });
     const hex32 = (byte: string) => byte.repeat(32);
-    const row = encodeIndexEntry({ bag: hex32("a1"), keyVersion: hex32("b2"), role: "blob", address: `blake3:${hex32("c3")}`, locator: hex32("d4"), parents: [], manifest: hex32("e5") } as never);
-    expect(readIndexEntry(row)).not.toBeNull();                                                               // the fixture reads as a real index row
+    const record = encodeIndexEntry({ bag: hex32("a1"), keyVersion: hex32("b2"), role: "blob", address: `blake3:${hex32("c3")}`, locator: hex32("d4"), parents: [], manifest: hex32("e5") } as never);
+    expect(readIndexEntry(record)).not.toBeNull();                                                               // the fixture reads as a real index record
     const key = new TextEncoder().encode("a private key a hand dropped here");
     const index = join(homes.storage, "sealed", "index");
     mkdirSync(index, { recursive: true });
     mkdirSync(join(homes.seal, "nexus", "carriage-consent"), { recursive: true });
-    writeFileSync(join(index, `aa.bb.${restDigest(row)}`), row, { mode: 0o600 });                           // CONTROL: a real row under its own name
-    writeFileSync(join(index, `aa.cc.${restDigest(row)}`), key, { mode: 0o600 });                           // a name its bytes fail
+    writeFileSync(join(index, `aa.bb.${restDigest(record)}`), record, { mode: 0o600 });                           // CONTROL: a real record under its own name
+    writeFileSync(join(index, `aa.cc.${restDigest(record)}`), key, { mode: 0o600 });                           // a name its bytes fail
     writeFileSync(join(index, `aa.dd.${restDigest(key)}`), key, { mode: 0o600 });                           // a clear key named by its own digest
-    writeFileSync(join(index, `aa.ee.${restDigest(key)}`), row, { mode: 0o600 });                           // a real row under a name it does not hold
-    writeFileSync(join(homes.seal, "nexus", "carriage-consent", "plain.json"), "{}");                       // CONTROL: plain bytes at a plain row
+    writeFileSync(join(index, `aa.ee.${restDigest(key)}`), record, { mode: 0o600 });                           // a real record under a name it does not hold
+    writeFileSync(join(homes.seal, "nexus", "carriage-consent", "plain.json"), "{}");                       // CONTROL: plain bytes at a plain record
     await writeSealedCarrier({ io, treeKey: f.treeKey, treePath: sSlotsPath(homes.identity), carrier: { name: "seal/x", path: join(homes.seal, "nexus", "carriage-consent", "sealed.json") }, plaintext: key });
     const s = await custodyStatus({ io, homes });
-    const at = (file: string) => s.rows.find((r) => r.file === file);
-    expect(at(`sealed/index/aa.bb.${restDigest(row)}`)).toMatchObject({ row: "sealed-rest", reading: "bare", fault: false });
-    expect(at(`sealed/index/aa.cc.${restDigest(row)}`)).toMatchObject({ row: "sealed-rest", reading: "bare", fault: true });
-    expect(at(`sealed/index/aa.dd.${restDigest(key)}`)).toMatchObject({ row: "sealed-rest", reading: "bare", fault: true });
-    expect(at(`sealed/index/aa.ee.${restDigest(key)}`)).toMatchObject({ row: "sealed-rest", reading: "bare", fault: true });
-    expect(at("nexus/carriage-consent/plain.json")).toMatchObject({ row: "carriage-consent", reading: "bare", fault: false });
-    expect(at("nexus/carriage-consent/sealed.json")).toMatchObject({ row: "carriage-consent", reading: "sealed", fault: true });
+    const at = (file: string) => s.entries.find((r) => r.file === file);
+    expect(at(`sealed/index/aa.bb.${restDigest(record)}`)).toMatchObject({ record: "sealed-rest", reading: "bare", fault: false });
+    expect(at(`sealed/index/aa.cc.${restDigest(record)}`)).toMatchObject({ record: "sealed-rest", reading: "bare", fault: true });
+    expect(at(`sealed/index/aa.dd.${restDigest(key)}`)).toMatchObject({ record: "sealed-rest", reading: "bare", fault: true });
+    expect(at(`sealed/index/aa.ee.${restDigest(key)}`)).toMatchObject({ record: "sealed-rest", reading: "bare", fault: true });
+    expect(at("nexus/carriage-consent/plain.json")).toMatchObject({ record: "carriage-consent", reading: "bare", fault: false });
+    expect(at("nexus/carriage-consent/sealed.json")).toMatchObject({ record: "carriage-consent", reading: "sealed", fault: true });
     expect(s.outside).toEqual([]);
   });
   test("RED (the outbox): a parcel at the outbox's spelling reads under its own class — a sealed parcel stands clean, while a clear parcel and a name its bytes fail each read as a fault", async () => {
@@ -328,28 +328,28 @@ describe("custodyStatus", () => {
     writeFileSync(join(outbox, `${"bb".repeat(16)}.${restDigest(clear)}`), clear, { mode: 0o600 });             // a clear parcel named by its own digest
     writeFileSync(join(outbox, `${"cc".repeat(16)}.${restDigest(clear)}`), sealed, { mode: 0o600 });            // a seal under a name it does not hold
     const s = await custodyStatus({ io, homes });
-    const at = (lead: string) => s.rows.find((r) => r.file.startsWith(`sealed/outbox/${lead}`));
-    expect(at("aa".repeat(16))).toMatchObject({ row: "sealed-outbox", custody: "outbox", bare: null, fault: false });
-    expect(at("bb".repeat(16))).toMatchObject({ row: "sealed-outbox", custody: "outbox", bare: null, fault: true });
-    expect(at("cc".repeat(16))).toMatchObject({ row: "sealed-outbox", custody: "outbox", bare: null, fault: true });
+    const at = (lead: string) => s.entries.find((r) => r.file.startsWith(`sealed/outbox/${lead}`));
+    expect(at("aa".repeat(16))).toMatchObject({ record: "sealed-outbox", custody: "outbox", bare: null, fault: false });
+    expect(at("bb".repeat(16))).toMatchObject({ record: "sealed-outbox", custody: "outbox", bare: null, fault: true });
+    expect(at("cc".repeat(16))).toMatchObject({ record: "sealed-outbox", custody: "outbox", bare: null, fault: true });
     expect(s.outside).toEqual([]);
   });
-  test("RED: a floor row whose file stops inside the seal's magic reads torn and a fault, never bare — CONTROL: its cleartext reads bare", async () => {
+  test("RED: a floor record whose file stops inside the seal's magic reads torn and a fault, never bare — CONTROL: its cleartext reads bare", async () => {
     await foundCustody({ io, homes, slots: [TEST_SLOT] });
     const cut = S_SEAL_MAGIC.subarray(0, 8);
     writeFileSync(join(homes.identity, ".vessel-key.json"), cut, { mode: 0o600 });
     expect(Array.from(readFileSync(join(homes.identity, ".vessel-key.json")))).toEqual(Array.from(cut));
     const s = await custodyStatus({ io, homes });
-    expect(s.rows.find((r) => r.row === "vessel-key")).toMatchObject({ reading: "torn", custody: "floor", fault: true });
+    expect(s.entries.find((r) => r.record === "vessel-key")).toMatchObject({ reading: "torn", custody: "floor", fault: true });
     writeFileSync(join(homes.identity, ".vessel-key.json"), "{}", { mode: 0o600 });
     const control = await custodyStatus({ io, homes });
-    expect(control.rows.find((r) => r.row === "vessel-key")).toMatchObject({ reading: "bare", custody: "floor", fault: false });
+    expect(control.entries.find((r) => r.record === "vessel-key")).toMatchObject({ reading: "bare", custody: "floor", fault: false });
   });
-  test("RED (sweep): a floor row under another house seal reads as a fault", async () => {
+  test("RED (sweep): a floor record under another house seal reads as a fault", async () => {
     await foundCustody({ io, homes, slots: [TEST_SLOT] });
     const file = join(homes.identity, ".vessel-key.json");
     writeFileSync(file, new TextEncoder().encode("lares-xy-seal\u0001"), { mode: 0o600 });
-    expect((await custodyStatus({ io, homes })).rows.find((r) => r.row === "vessel-key")).toMatchObject({ reading: "unopenable", fault: true });
+    expect((await custodyStatus({ io, homes })).entries.find((r) => r.record === "vessel-key")).toMatchObject({ reading: "unopenable", fault: true });
   });
   test("RED (sweep cure): the sealed store's opaque shelves read their own law, never a seal reading — a note or a chunk that opens with seal-like bytes stands clean", async () => {
     await foundCustody({ io, homes, slots: [TEST_SLOT] });
@@ -361,7 +361,7 @@ describe("custodyStatus", () => {
     writeFileSync(join(own, `aa.bb.${restDigest(note)}`), note, { mode: 0o600 });
     writeFileSync(chunks, S_SEAL_MAGIC.subarray(0, 5), { mode: 0o600 });
     const s = await custodyStatus({ io, homes });
-    const at = (row: string) => s.rows.find((r) => r.row === row);
+    const at = (record: string) => s.entries.find((r) => r.record === record);
     expect(at("sealed-own"), "an opaque note stands clean").toMatchObject({ reading: "bare", fault: false });
     expect(at("sealed-chunk"), "a chunk led by seal-like bytes stands clean").toMatchObject({ reading: "torn", fault: false });
   });
@@ -372,7 +372,7 @@ describe("custodyStatus", () => {
 
 describe("runInit seals custody from birth", () => {
   const GENESIS = join(import.meta.dirname, "..", "..", "..", "genesis");
-  test("RED: no route refuses before the first byte — CONTROL: a route leaves s-slots.bin and a sealed custody root; a face row standing with no tree refuses", async () => {
+  test("RED: no route refuses before the first byte — CONTROL: a route leaves s-slots.bin and a sealed custody root; a face record standing with no tree refuses", async () => {
     if (!existsSync(join(GENESIS, "seed.json"))) throw new Error("no built genesis — run `pnpm --filter @lararium/node build:genesis`");
     const r = mkdtempSync(join(tmpdir(), "lar-found-seals-"));
     try {

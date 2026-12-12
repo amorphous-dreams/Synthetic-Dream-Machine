@@ -7,7 +7,7 @@
 cacheable = true
 namespace = "&#x2299;"
 role      = "device placement/instantiation — set down with intention, own URI, own context"
-tags      = ["api/pono/meme", "api/lararium/widgets/kau", "lar:///ha.ka.ba/lararium/tw5/tiddlers/sigil-kau"]
+tags      = ["lar:///ha.ka.ba/lares/api/pono/meme", "api/lararium/widgets/kau", "lar:///ha.ka.ba/lararium/tw5/tiddlers/sigil-kau"]
 title     = "lar:///ha.ka.ba/lares/api/pono/kau"
 type      = "text/memetic-wikitext+tiddlywiki"
 uri-path  = "ha.ka.ba/lares/api/pono/kau"
@@ -115,6 +115,6 @@ This maps directly to the Ink & Switch island model: each automerge object opera
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;mPCK1gHuYBwybwBzWJNYV2S930Ro05TTHHADS8Ywm-o`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;oZbVoyPRFG3Y1GLo_h-ZD-S8htdzM0HpP45yOxXfd9k`>>
 
 <<^ code=`&#x0004;` to=`?`>>

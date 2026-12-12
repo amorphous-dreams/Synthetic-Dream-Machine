@@ -20,7 +20,7 @@ import type { DocHandle } from "@lararium/mesh/automerge";
 import type { CompositeStore } from "@lararium/mesh/composite-store";
 import type { IslandToVesselMsg } from "@lararium/mesh/island-protocol";
 import type { LarDoc } from "@lararium/mesh/base-doc";
-import type { LarTiddlerRecord } from "@lararium/mesh/tiddler-store";
+import type { FloorBag } from "@lararium/mesh/floor-bag";
 import type { Repo } from "@lararium/mesh/automerge";
 import type { SecretHomeStore, SecretRestAnswer } from "@lararium/mesh/secret-home";
 import type { WikiRecipe } from "@lararium/mesh/wiki-recipe";
@@ -41,6 +41,8 @@ export interface IslandContext {
    * it. Absent where the island stands no adaptor.
    */
   saveBagOf?: (title: string) => string | null;
+  /** Settles once this island's shore landing queue stands drained (no wave queued, none draining). Absent where the island stands no adaptor. */
+  landingIdle?: () => Promise<void>;
   /**
    * The island-side Automerge Repo. Island behaviors that mint docs (e.g. the
    * daemon island's personal/draft binding resolver) create them here; the docs
@@ -59,7 +61,7 @@ export interface IslandContext {
   faceCatalogUrl?: string | null;
   /** The face's kahua stage the manifest granted (`IslandGrants.kahuaUrl`); `bags/kahua` mounts from this alone. */
   kahuaUrl?: string | null;
-  /** The hearth's daemon working document the manifest granted (`IslandGrants.hearthWorkingUrl`, road row `L4f`); the daemon
+  /** The hearth's daemon working document the manifest granted (`IslandGrants.hearthWorkingUrl`, road entry `L4f`); the daemon
    *  wiki's working slot mounts it where it stands. */
   hearthWorkingUrl?: string | null;
   /** The face the kahua stage folds under (its group and its grant); null or absent, the stage reads empty. */
@@ -71,9 +73,9 @@ export interface IslandContext {
    * **system** oracle plane: system bags (the oracle,
    * lararium and lares docs) + the system wiki-recipes resolve from here, the way
    * user bags resolve from the catalog registry. recipe-watch reads a system wiki's recipe
-   * via `recipeUri("oracle", slug)` and resolves system bags from this doc.
+   * via `recipeUri("floor", slug)` and resolves system bags from this doc.
    */
-  oracleUrl: string | null;
+  floorUrl: string | null;
   /**
    * The engine this island actually booted. `sha256` is its identity: the hash the
    * kernel computed over the core bytes it eval'd (never the blob entry's self-claim).
@@ -119,7 +121,7 @@ export interface IslandContext {
   /** The vessel's concrete disk mirror grants intersected with this recipe; absent for older/test contexts. */
   diskMirrors?: readonly { readonly bagId: string; readonly mirrorRoot: string; readonly scope: string; readonly titlePaths?: boolean; readonly tempLayer?: boolean }[];
   /**
-   * The daemon island's ANSWER store (`answerStore`, granted by `grants.answers`): its verbs' verdict rows and effect
+   * The daemon island's ANSWER store (`answerStore`, granted by `grants.answers`): its verbs' verdict records and effect
    * index, in memory alone. Never a recipe layer and never mirrored; absent on every wiki island.
    */
   answers?: CompositeStore;
@@ -129,11 +131,22 @@ export interface IslandContext {
    *  floor module. Absent: this island judges no floor ask. */
   floorJudge?: true;
   /**
-   * A HOUSE CANON BAG'S FLOOR SNAPSHOT, as the floor this island mounted carries it: the rows of that one slug, by bag uri. Null
+   * A HOUSE CANON BAG'S FLOOR BAG, as the floor this island mounted carries it: that one slug's bag, by bag uri. Null
    * for a bag the floor carries no snapshot of (a tier under `public`, a bag outside house canon). The floor's blobs rest public
    * by CID, so a read door answers from here with no cap asked where the hand holds no read on the live document.
    */
-  floorCanon?: (bag: string) => Readonly<Record<string, LarTiddlerRecord>> | null;
+  floorCanon?: (bag: string) => FloorBag | null;
+  /**
+   * THE ISLAND FOLLOWS ITS FLOOR TIDDLER (floor-design §4, §14 Q2, §18 G7): on each change event of the floor document this island
+   * syncs, it reads the entry its recipe slug names (`floorMountOf`) and mounts that floor beneath its composition live, every
+   * record verified by CID off the island's CID shore; adoption then reads every moved title. A floor naming other engine or
+   * plugin code, or one that cannot open, keeps the standing floor and reaches `refused` once per floor. Answers the unsubscribe.
+   * Absent where the island mounts no floor.
+   */
+  floorFollow?: (refused: (floor: string, why: string) => void) => () => void;
+  /** Hear each live floor swap that moved a title, after `floorCanon` answers the new floor (an engine this island composes
+   *  re-reads its floor there). Absent where the island mounts no floor. */
+  floorSwapped?: (fn: () => void) => () => void;
   /** THE VESSEL'S SECRET HOME, on the daemon island alone (`islandSecretHome`): never composed into a recipe, a composite
    *  or a mirror. Absent on every wiki island and on a daemon whose vessel named no home. */
   secretStore?: SecretHomeStore;
@@ -141,7 +154,7 @@ export interface IslandContext {
   secretRest?: SecretRestAnswer;
   /**
    * THE VESSEL'S FIXED-TITLE STATE (`vessel-state`: the secret home as a store): the lease slots, the device daemon pointers and
-   * the share rows, on the daemon island alone. Never a recipe layer and never mirrored; absent on every wiki island and on a
+   * the share entries, on the daemon island alone. Never a recipe layer and never mirrored; absent on every wiki island and on a
    * daemon whose vessel opened no secret home (a locked or faceless floor).
    */
   vesselState?: CompositeStore;
@@ -173,7 +186,7 @@ export type WritableOutcome = { readonly state: "standing" } | { readonly state:
  * vessel state) and no engine: `tw5`, the shore's drain and save probe, and the receipt stand only at the writable marker. The kernel
  * fills that same object in at the marker, so a behavior that keys a memory on the composed context reads it again from the whole one.
  */
-export type ComposedIslandContext = Omit<IslandContext, "tw5" | "requestDrain" | "saveBagOf" | "receipt">;
+export type ComposedIslandContext = Omit<IslandContext, "tw5" | "requestDrain" | "saveBagOf" | "landingIdle" | "receipt">;
 
 export interface IslandBehavior {
   /**
@@ -196,7 +209,7 @@ export interface IslandBehavior {
 }
 
 /** The daemon island's fixed-title state, or a refusal by name: a daemon island whose vessel opened no secret home (a locked or
- *  faceless floor) reads and writes no lease slot, device pointer or share row. */
+ *  faceless floor) reads and writes no lease slot, device pointer or share entry. */
 export function vesselStateOf(ctx: Pick<IslandContext, "vesselState">): CompositeStore {
   if (!ctx.vesselState) throw new Error("secret-home-unavailable: the daemon island carries no vessel state; the vessel opens its secret home with its face, and a locked or faceless floor holds none");
   return ctx.vesselState;

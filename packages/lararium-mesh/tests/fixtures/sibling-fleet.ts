@@ -215,8 +215,6 @@ export function standLeaf(
     readonly drops?: SiblingKelDrops | null;
     /** More herms' relays the leaf dials beside `relay`. */
     readonly alsoVia?: readonly ReturnType<typeof memoryRelay>[];
-    /** Delay before the leaf re-dials a herm that dropped it. */
-    readonly retryInterval?: number;
     /** The leaf the adapter reads at every licensing act, in place of the fixture's (a product composition's). */
     readonly leaf?: (kel: readonly PersonaKelEvent[]) => Promise<SiblingLeaf>;
   } = {},
@@ -226,7 +224,6 @@ export function standLeaf(
   const drops = opts.drops === undefined ? siblingKelDropsOf(relay.drops) : opts.drops;
   const adapter = new SiblingNetworkAdapter({
     transports: [relay, ...(opts.alsoVia ?? [])].map((r) => r.transportFor(self.deviceKey)),
-    ...(opts.retryInterval !== undefined ? { retryInterval: opts.retryInterval } : {}),
     kel: self.kel,
     leaf: opts.leaf ?? (async (kel) => {
       const leaf = { ...(await leafOf(device, enrolment, kel)), ...(self.expectedEpoch !== undefined ? { expectedEpoch: self.expectedEpoch } : {}) };

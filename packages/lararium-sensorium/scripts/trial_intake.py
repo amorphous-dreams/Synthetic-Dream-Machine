@@ -223,20 +223,20 @@ def _load_frozen(receipt_path: Path, source_host: str) -> tuple[dict, bytes, str
     agents: set[str] = set()
     counts: dict[str, int] = {}
     for line in raw.splitlines():
-        row = json.loads(line)
-        if not isinstance(row, dict):
-            raise ValueError("non-object frozen JSONL row")
-        when = event_time(row.get("timestamp"))
+        entry = json.loads(line)
+        if not isinstance(entry, dict):
+            raise ValueError("non-object frozen JSONL entry")
+        when = event_time(entry.get("timestamp"))
         if when is None or not start <= when < end:
-            raise ValueError("frozen row lies outside the declared event-time window")
-        if row.get("sessionId"):
-            sessions.add(str(row["sessionId"]))
-        if row.get("agentId"):
-            agents.add(str(row["agentId"]))
-        kind = str(row.get("type"))
+            raise ValueError("frozen entry lies outside the declared event-time window")
+        if entry.get("sessionId"):
+            sessions.add(str(entry["sessionId"]))
+        if entry.get("agentId"):
+            agents.add(str(entry["agentId"]))
+        kind = str(entry.get("type"))
         counts[kind] = counts.get(kind, 0) + 1
-    if counts != freeze["rows_by_type"] or len(sessions) != 1 or len(agents) > 1:
-        raise ValueError("frozen row counts or producer IDs disagree with receipt")
+    if counts != freeze["entries_by_type"] or len(sessions) != 1 or len(agents) > 1:
+        raise ValueError("frozen entry counts or producer IDs disagree with receipt")
     session = next(iter(sessions))
     agent = next(iter(agents), None)
     native = Path(freeze["fixture_source"] if fixture else freeze["native_source"])
@@ -257,7 +257,7 @@ def _load_frozen(receipt_path: Path, source_host: str) -> tuple[dict, bytes, str
         "source_key": source_key, "source_host": source_host,
         "revision_sha256": digest, "evidence_bytes": len(raw),
         "window": window,
-        "rows_by_type": counts, "rows_without_event_time": freeze["rows_without_event_time"],
+        "entries_by_type": counts, "entries_without_event_time": freeze["entries_without_event_time"],
         "invalid_json": freeze["invalid_json"], "scope": freeze["scope"],
     }
     if fixture:
@@ -352,13 +352,13 @@ def _read_connection(state_root: Path | str) -> sqlite3.Connection | None:
 
 def _verified_stored(conn: sqlite3.Connection, source_key: str, digest: str,
                      expected_length: int | None = None) -> bytes:
-    row = conn.execute("SELECT length,evidence FROM revision WHERE source_key=? AND sha256=?",
+    entry = conn.execute("SELECT length,evidence FROM revision WHERE source_key=? AND sha256=?",
                        (source_key, digest)).fetchone()
-    if row is None or row[0] != len(row[1]) or (expected_length is not None and row[0] != expected_length):
+    if entry is None or entry[0] != len(entry[1]) or (expected_length is not None and entry[0] != expected_length):
         raise ValueError("stored evidence length disagrees with revision")
-    if hashlib.sha256(row[1]).hexdigest() != digest:
+    if hashlib.sha256(entry[1]).hexdigest() != digest:
         raise ValueError("stored evidence hash disagrees with revision")
-    return row[1]
+    return entry[1]
 
 
 def intake_status(state_root: Path | str) -> dict:

@@ -13,10 +13,8 @@ import { join } from "node:path";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { personaGroupDigest } from "../src/persona-group-file.js";
 import { cleanGoodbye, lifeCloses, pulamaStandBy } from "../src/pulama-seat.js";
-import { faceLives } from "../src/face-lifecycle.js";
-import { makePulamaHolder } from "../src/pulama-holder.js";
-import { pulamaChannelPair } from "../src/pulama-wire.js";
-import { fixtureSlots, lend, openGate, standPulama, type PulamaFixture } from "./pulama-fixture.js";
+import { faceLives } from "@lararium/mesh/face-lifecycle";
+import { fixtureSlots, litSet, openGate, standPulama, type PulamaFixture } from "./pulama-fixture.js";
 
 vi.setConfig({ testTimeout: 180_000 });
 
@@ -37,7 +35,7 @@ function hearth(f: PulamaFixture, life: number | string | null): void {
 }
 
 async function standOne(label: string, life: number | null) {
-  fx = await standPulama(label, () => openGate({ faces: lend(0), coldReads: [] }));
+  fx = await standPulama(label, () => openGate({ faces: litSet(0), coldReads: [] }));
   hearth(fx, life);
   const a = await fx.kept.foundFace({ group: personaGroupDigest(GROUP_A), ordinal: 0, slots: fixtureSlots });
   return { f: fx, a };
@@ -55,11 +53,11 @@ describe("a dropped close clears by the vessel life it names", () => {
     await vi.waitFor(() => expect(f.server.closing()).toMatchObject([{ face: 0, unanswered: 0, dropped: 1 }]));
     expect(f.server.closing()[0]!.note).toContain(`life ${L(3)}`);
     expect(await f.server.closeFace(0), "the life may still stand: no lock").toMatchObject({ reading: "closing" });
-    expect(f.kept.unlockedFaces()).toContain(a.fcid);
+    expect(f.kept.unlockedFaces()).toContain(a.custodyId);
     hearth(f, 4);
     expect(f.server.closing(), "a hearth naming another life clears its drop").toEqual([{ face: 0, unanswered: 0, note: "face h0: no session still owes its close; close it again to lock it, or force it by hand" }]);
     expect(await f.server.closeFace(0)).toEqual({ reading: "locked", face: 0 });
-    expect(f.kept.unlockedFaces()).not.toContain(a.fcid);
+    expect(f.kept.unlockedFaces()).not.toContain(a.custodyId);
   });
 
   test("SAME LIFE: the vessel of life 3 comes back under a new session, the close asked again tells it, and its answer locks the key", async () => {
@@ -72,11 +70,11 @@ describe("a dropped close clears by the vessel life it names", () => {
     const back = f.vessel({}, { id: L(3) });
     await back.unlock([]);
     const heard: string[] = [];
-    back.onClosing!((fcid) => heard.push(fcid));
+    back.onClosing!((custodyId) => heard.push(custodyId));
     expect(await f.server.closeFace(0)).toMatchObject({ reading: "closing", unanswered: 1 });
-    await vi.waitFor(() => expect(heard).toEqual([a.fcid]));
-    await back.faceClosed!(a.fcid, f.kept.faceOpening!(a.fcid));
-    await vi.waitFor(() => expect(f.kept.unlockedFaces()).not.toContain(a.fcid));
+    await vi.waitFor(() => expect(heard).toEqual([a.custodyId]));
+    await back.faceClosed!(a.custodyId, f.kept.faceOpening!(a.custodyId));
+    await vi.waitFor(() => expect(f.kept.unlockedFaces()).not.toContain(a.custodyId));
     expect(f.server.closing()).toEqual([]);
   });
 
@@ -90,7 +88,7 @@ describe("a dropped close clears by the vessel life it names", () => {
       await vi.waitFor(() => expect(f.server.closing()).toMatchObject([{ dropped: 1 }]));
       hearth(f, 9);
       expect(await f.server.closeFace(0), `${label}: no hearth life clears a drop that names no life`).toMatchObject({ reading: "closing" });
-      expect(f.kept.unlockedFaces()).toContain(a.fcid);
+      expect(f.kept.unlockedFaces()).toContain(a.custodyId);
       expect(await f.server.closeFace(0, { force: true })).toMatchObject({ reading: "locked", forced: true });
       await f.drop(); fx = null;
     }
@@ -106,11 +104,11 @@ describe("a dropped close clears by the vessel life it names", () => {
     for (const torn of [null, "not-a-life", L(3).slice(1)]) {
       hearth(f, torn);
       expect(await f.server.closeFace(0)).toMatchObject({ reading: "closing" });
-      expect(f.kept.unlockedFaces()).toContain(a.fcid);
+      expect(f.kept.unlockedFaces()).toContain(a.custodyId);
     }
     hearth(f, 1);
     expect(await f.server.closeFace(0), "the hearth names a life other than the dropped one").toEqual({ reading: "locked", face: 0 });
-    expect(f.kept.unlockedFaces()).not.toContain(a.fcid);
+    expect(f.kept.unlockedFaces()).not.toContain(a.custodyId);
   });
 
   test("a told session's answer clears its life's drop as it lands: one session of the life drops, another of the same life answers, and the key locks", async () => {
@@ -122,8 +120,8 @@ describe("a dropped close clears by the vessel life it names", () => {
     expect(await f.server.closeFace(0)).toMatchObject({ reading: "closing", unanswered: 2 });
     await one.lock();
     await vi.waitFor(() => expect(f.server.closing()).toMatchObject([{ unanswered: 1, dropped: 1 }]));
-    await two.faceClosed!(a.fcid, f.kept.faceOpening!(a.fcid));
-    await vi.waitFor(() => expect(f.kept.unlockedFaces()).not.toContain(a.fcid));
+    await two.faceClosed!(a.custodyId, f.kept.faceOpening!(a.custodyId));
+    await vi.waitFor(() => expect(f.kept.unlockedFaces()).not.toContain(a.custodyId));
   });
 });
 
@@ -135,14 +133,14 @@ describe("a first close reads the lives this pūlama lent the face", () => {
     await vessel.lock();
     await vi.waitFor(() => expect(f.server.sessions()).toBe(0));
     expect(await f.server.closeFace(0)).toMatchObject({ reading: "closing", face: 0, unanswered: 0 });
-    expect(f.kept.unlockedFaces()).toContain(a.fcid);
+    expect(f.kept.unlockedFaces()).toContain(a.custodyId);
     const [held] = f.server.closing();
     expect(held).toMatchObject({ face: 0, unanswered: 0, dropped: 1 });
     expect(held!.note).toContain("ended its session before the close");
     expect(held!.note).toContain(`life ${L(3)}`);
     hearth(f, 4);
     expect(await f.server.closeFace(0)).toEqual({ reading: "locked", face: 0 });
-    expect(f.kept.unlockedFaces()).not.toContain(a.fcid);
+    expect(f.kept.unlockedFaces()).not.toContain(a.custodyId);
   });
 
   test("ENDED BEFORE, CAME BACK: the same life returns, the close asked again tells it, and its answer locks", async () => {
@@ -155,12 +153,12 @@ describe("a first close reads the lives this pūlama lent the face", () => {
     const back = f.vessel({}, { id: L(3) });
     await back.unlock([]);
     expect(await f.server.closeFace(0)).toMatchObject({ reading: "closing", unanswered: 1 });
-    await back.faceClosed!(a.fcid, f.kept.faceOpening!(a.fcid));
-    await vi.waitFor(() => expect(f.kept.unlockedFaces()).not.toContain(a.fcid));
+    await back.faceClosed!(a.custodyId, f.kept.faceOpening!(a.custodyId));
+    await vi.waitFor(() => expect(f.kept.unlockedFaces()).not.toContain(a.custodyId));
   });
 
   test("LENT BEFORE IT FOUNDED: a life lent the face by ordinal before the face stood (no custody id at its hello) and ended; the first close still holds on it", async () => {
-    fx = await standPulama("life-before-founded", () => openGate({ faces: lend(0), coldReads: [] }));
+    fx = await standPulama("life-before-founded", () => openGate({ faces: litSet(0), coldReads: [] }));
     hearth(fx, 3);
     const early = fx.vessel({}, { id: L(3) });
     await early.unlock([]);
@@ -168,13 +166,13 @@ describe("a first close reads the lives this pūlama lent the face", () => {
     await vi.waitFor(() => expect(fx!.server.sessions()).toBe(0));
     const a = await fx.kept.foundFace({ group: personaGroupDigest(GROUP_A), ordinal: 0, slots: fixtureSlots });
     expect(await fx.server.closeFace(0)).toMatchObject({ reading: "closing", face: 0, unanswered: 0 });
-    expect(fx.kept.unlockedFaces()).toContain(a.fcid);
+    expect(fx.kept.unlockedFaces()).toContain(a.custodyId);
     hearth(fx, 4);
     expect(await fx.server.closeFace(0)).toEqual({ reading: "locked", face: 0 });
   });
 
-  test("A LEND OF ANOTHER FACE AT THE ORDINAL: a life whose lend named another custody id at that ordinal never served this face, and holds no first close", async () => {
-    fx = await standPulama("life-other-fcid", () => openGate({ faces: lend({ fcid: "fcid-of-another-face", ordinal: 0 }), coldReads: [] }));
+  test("A LIT SET OF ANOTHER FACE AT THE ORDINAL: a life whose lit set named another custody id at that ordinal never served this face, and holds no first close", async () => {
+    fx = await standPulama("life-other-custodyId", () => openGate({ faces: litSet({ custodyId: "custodyId-of-another-face", ordinal: 0 }), coldReads: [] }));
     hearth(fx, 3);
     const other = fx.vessel({}, { id: L(3) });
     await other.unlock([]);
@@ -182,7 +180,7 @@ describe("a first close reads the lives this pūlama lent the face", () => {
     await vi.waitFor(() => expect(fx!.server.sessions()).toBe(0));
     const a = await fx.kept.foundFace({ group: personaGroupDigest(GROUP_A), ordinal: 0, slots: fixtureSlots });
     expect(await fx.server.closeFace(0)).toEqual({ reading: "locked", face: 0 });
-    expect(fx.kept.unlockedFaces()).not.toContain(a.fcid);
+    expect(fx.kept.unlockedFaces()).not.toContain(a.custodyId);
   });
 
   test("DEAD BEFORE THE CLOSE, OR NO LIFE: a life the hearth no longer names, or a session that named none, holds no first close", async () => {
@@ -196,7 +194,7 @@ describe("a first close reads the lives this pūlama lent the face", () => {
     await vi.waitFor(() => expect(f.server.sessions()).toBe(0));
     hearth(f, 4);
     expect(await f.server.closeFace(0)).toEqual({ reading: "locked", face: 0 });
-    expect(f.kept.unlockedFaces()).not.toContain(a.fcid);
+    expect(f.kept.unlockedFaces()).not.toContain(a.custodyId);
     await settle();
   });
 });
@@ -210,7 +208,7 @@ describe("a clean goodbye: a vessel that drained every save tells its pūlama so
     await vi.waitFor(() => expect(f.server.sessions(), "the goodbye ends the session").toBe(0));
     expect(vessel.isUnlocked()).toBe(false);
     expect(await f.server.closeFace(0)).toEqual({ reading: "locked", face: 0 });
-    expect(f.kept.unlockedFaces()).not.toContain(a.fcid);
+    expect(f.kept.unlockedFaces()).not.toContain(a.custodyId);
   });
 
   test("GOODBYE ANSWERS A TOLD CLOSE: a session told to close says goodbye in place of face.closed, and the key locks", async () => {
@@ -219,7 +217,7 @@ describe("a clean goodbye: a vessel that drained every save tells its pūlama so
     await vessel.unlock([]);
     expect(await f.server.closeFace(0)).toMatchObject({ reading: "closing", unanswered: 1 });
     expect(await vessel.goodbye()).toBe(true);
-    await vi.waitFor(() => expect(f.kept.unlockedFaces()).not.toContain(a.fcid));
+    await vi.waitFor(() => expect(f.kept.unlockedFaces()).not.toContain(a.custodyId));
     expect(f.server.closing()).toEqual([]);
   });
 
@@ -233,7 +231,7 @@ describe("a clean goodbye: a vessel that drained every save tells its pūlama so
     const back = f.vessel({}, { id: L(3) });
     await back.unlock([]);
     expect(await back.goodbye()).toBe(true);
-    await vi.waitFor(() => expect(f.kept.unlockedFaces()).not.toContain(a.fcid));
+    await vi.waitFor(() => expect(f.kept.unlockedFaces()).not.toContain(a.custodyId));
   });
 
   test("AN UNSENT OR UNHEARD GOODBYE CHANGES NOTHING: no life to name, or a life the hearth does not read, and the first close holds as before", async () => {
@@ -246,13 +244,13 @@ describe("a clean goodbye: a vessel that drained every save tells its pūlama so
       await vessel.unlock([]);
       expect(await vessel.goodbye(), `${label}: no goodbye stands`).toBe(false);
       await vi.waitFor(() => expect(f.server.sessions()).toBe(0));
-      expect(await f.server.closeFace(0), `${label}: life 3's lend still holds the first close`).toMatchObject({ reading: "closing", unanswered: 0, face: 0 });
-      expect(f.kept.unlockedFaces()).toContain(a.fcid);
+      expect(await f.server.closeFace(0), `${label}: life 3's lit set still holds the first close`).toMatchObject({ reading: "closing", unanswered: 0, face: 0 });
+      expect(f.kept.unlockedFaces()).toContain(a.custodyId);
       await f.drop(); fx = null;
     }
   });
 
-  test("A GOODBYE SPEAKS FOR ITS OWN LIFE ALONE: life 3's goodbye leaves life 5's lend holding the first close", async () => {
+  test("A GOODBYE SPEAKS FOR ITS OWN LIFE ALONE: life 3's goodbye leaves life 5's lit set holding the first close", async () => {
     const { f, a } = await standOne("goodbye-other-life", 5);
     const five = f.vessel({}, { id: L(5) });
     await five.unlock([]);
@@ -262,9 +260,9 @@ describe("a clean goodbye: a vessel that drained every save tells its pūlama so
     await three.unlock([]);
     expect(await three.goodbye()).toBe(true);
     await vi.waitFor(() => expect(f.server.sessions()).toBe(0));
-    hearth(f, 5);   // the hearth names life 5 again: its lend stands, unproven ended
+    hearth(f, 5);   // the hearth names life 5 again: its lit set stands, unproven ended
     expect(await f.server.closeFace(0)).toMatchObject({ reading: "closing", unanswered: 0 });
-    expect(f.kept.unlockedFaces()).toContain(a.fcid);
+    expect(f.kept.unlockedFaces()).toContain(a.custodyId);
   });
 
   test("A TEARDOWN THAT THROWS COUNTS NOT WHOLE: a recomposition whose teardown rejects (its close answered, then a shutdown step threw) rejects on, and a later whole stand-down sends no goodbye; CONTROL: a teardown that answers whole leaves the life whole", async () => {
@@ -295,7 +293,7 @@ describe("a clean goodbye: a vessel that drained every save tells its pūlama so
       await vi.waitFor(() => expect(f.server.sessions()).toBe(0));
       if (history === "recomposed-not-whole") {
         expect(await f.server.closeFace(0), "A's unsealed save holds the first close").toMatchObject({ reading: "closing", unanswered: 0 });
-        expect(f.kept.unlockedFaces()).toContain(a.fcid);
+        expect(f.kept.unlockedFaces()).toContain(a.custodyId);
       } else {
         expect(await f.server.closeFace(0)).toEqual({ reading: "locked", face: 0 });
       }
@@ -322,7 +320,7 @@ describe("a clean goodbye: a vessel that drained every save tells its pūlama so
       await vi.waitFor(() => expect(f.server.sessions()).toBe(0));
       if (drain === "faults") {
         expect(await f.server.closeFace(0), "the unsealed save holds the first close").toMatchObject({ reading: "closing", unanswered: 0 });
-        expect(f.kept.unlockedFaces()).toContain(a.fcid);
+        expect(f.kept.unlockedFaces()).toContain(a.custodyId);
       } else {
         expect(await f.server.closeFace(0)).toEqual({ reading: "locked", face: 0 });
       }
@@ -366,6 +364,6 @@ describe("a clean goodbye: a vessel that drained every save tells its pūlama so
     await back.lock();
     await vi.waitFor(() => expect(f.server.sessions()).toBe(0));
     expect(await f.server.closeFace(0)).toMatchObject({ reading: "closing", unanswered: 0 });
-    expect(f.kept.unlockedFaces()).toContain(a.fcid);
+    expect(f.kept.unlockedFaces()).toContain(a.custodyId);
   });
 });

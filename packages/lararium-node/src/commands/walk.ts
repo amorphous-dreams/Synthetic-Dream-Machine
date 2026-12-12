@@ -81,7 +81,7 @@ export async function runWalkTake(opts: {
   const leaf = await mintFaceNexusLeaf(invite.nexusAid, face);
   if (!leaf) throw new WalkRefusal("this vessel holds no root for the face that would walk — a walker walks as a face it founded: name one (face=N)");
   // THE KEEP COMMITS ONE HEARTH. The list above reads before the keep, so two takes for two hearths could each
-  // read no other hearth; the store checks again inside the custody hold that seals the row.
+  // read no other hearth; the store checks again inside the custody hold that seals the record.
   const taken = await takeInvite(nodeWalkStore({ face, oneHearth: true }), opts.carried).catch((err: unknown) => {
     if (err instanceof WalksElsewhere) throw new WalkRefusal("this vessel took an invite for another hearth meanwhile — a vessel walks at one hearth, and a second waits for one dial per hearth");
     throw err;

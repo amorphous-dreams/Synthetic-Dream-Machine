@@ -1,7 +1,7 @@
 /**
  * `lares vessel rotate` — the place rotates by its founding card, through the door an operator reaches.
  *
- * Proven, on a staged root (the read-back stands in, and `--cold-key` stands in for the terminal):
+ * Proven, on a staged root (the read-back stands in, and `cold-key=` stands in for the terminal):
  *   · POSITIVE: a founding prints the place's card; `vessel rotate` with that card rotates the place to seq 1, and the
  *     replacement card it prints rotates the place again to seq 2, each time seating a replacement signer;
  *   · RED: a card that opens no commitment (the spent one) refuses and moves no byte; a vessel standing refuses first;
@@ -19,6 +19,8 @@ import { placeSignerFromSeed } from "@lararium/mesh/place-signer";
 import { createServer } from "node:net";
 import { loadPlaceKelChain, loadVesselVerifyingKey } from "@lararium/node";
 import { cmdVessel } from "../src/commands/vessel.js";
+import { cmdFound } from "../src/commands/found.js";
+import { parseArgs } from "../src/parse-args.js";
 import { larIdentityDir } from "../src/env.js";
 import { udsSocketPath } from "../src/local-connector.js";
 
@@ -29,10 +31,10 @@ let said: string[];
 const run = (sub: string, flags: Record<string, true> = {}, options: Record<string, string> = {}) =>
   cmdVessel({ command: "vessel", positional: [sub], options, flags });
 
-/** The card code a printed card carries: its rows of six four-hex groups, joined. */
+/** The card code a printed card carries: its entries of six four-hex groups, joined. */
 const printedCode = (): string => {
-  const rows = said.join("\n").split("\n").map((l) => l.trim()).filter((l) => /^([0-9a-f]{4}-){5}[0-9a-f]{4}$/.test(l));
-  return rows.slice(-3).join("-");
+  const entries = said.join("\n").split("\n").map((l) => l.trim()).filter((l) => /^([0-9a-f]{4}-){5}[0-9a-f]{4}$/.test(l));
+  return entries.slice(-3).join("-");
 };
 
 beforeEach(() => {
@@ -54,7 +56,7 @@ afterEach(() => {
 
 describe("lares vessel rotate", () => {
   it("rotates twice by the printed cards, refuses a spent card and a standing vessel, and finishes a cut-short stage", async () => {
-    expect(await run("found")).toBe(0);                      // prints the place card (non-JSON), read back by the stand-in
+    expect(await cmdFound(parseArgs(["found"]))).toBe(0);   // the root founding prints the place card (non-JSON), read back by the stand-in
     const first = printedCode();
     expect(first).toMatch(/^([0-9a-f]{4}-){17}[0-9a-f]{4}$/);
     expect((await loadPlaceKelChain()).length).toBe(1);      // CONTROL: the unrotated place reads its one inception

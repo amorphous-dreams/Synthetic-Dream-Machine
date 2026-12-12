@@ -12,7 +12,7 @@ structurepalace already ride):
 
   worldline_edges  — the rhizome STRUCTURE + the bitemporal spawn-interval.
       The spawn tree points CAUSE -> EFFECT (happened-before): a `fork` runs parent->child, a
-      `linear` runs prev->next. Two evidence rows ride beside it: a `join` records a round's
+      `linear` runs prev->next. Two evidence tiddlers ride beside it: a `join` records a round's
       handback (the spirit's handle -> the main turn that received it) and an `inform` records a
       message (the sending turn -> the recipient's handle). One handle node stands for a spirit's
       whole worldline across every round, so a join and an inform read as evidence of an exchange,
@@ -23,8 +23,8 @@ structurepalace already ride):
       History stays: a close sets `valid_to`, never a DELETE.
 
   worldline_kapae  — the MUTE polarity-log (persistence_io's move-not-delete idiom).
-      kapae APPENDS a `polarity=1` row per branch turn-key; un_kapae APPENDS `polarity=-1`.
-      Nothing ever drops — a turn's live mute-state reads the LATEST polarity row (max id).
+      kapae APPENDS a `polarity=1` tiddler per branch turn-key; un_kapae APPENDS `polarity=-1`.
+      Nothing ever drops — a turn's live mute-state reads the LATEST polarity tiddler (max id).
       This log IS the "polarity/valid-close edge" a defeat rides; a removal never happens.
 
 CLOCK-PURITY (the sighting ward, no-global-now): every mark — `valid_from`, `valid_to`, the
@@ -64,12 +64,10 @@ from __future__ import annotations
 import argparse
 import os
 import sqlite3
-import time
 from contextlib import contextmanager
 
 from holder_caps import (
     canonical_path,
-    idle_ttl_seconds,
     make_dispatch,
     run_holder,
 )
@@ -89,41 +87,55 @@ _SPAWN_TREE = (REL_FORK, REL_LINEAR)
 
 _DB_NAME = "worldline.sqlite3"
 
-IDLE_TTL_ENV = "WORLDLINE_IDLE_TTL"
-DEFAULT_IDLE_TTL_SECONDS = 600.0
 _LOCK_PREFIX = "worldline_serve"
 
 
-def _set_wal(conn, attempts: int = 40, pause: float = 0.05) -> str:
-    """Put the file in WAL, tolerating a racing opener that got there first.
+@contextmanager
+def _opening(palace_dir: str):
+    """Serialize store openers on the palace directory's own flock: a kernel wait that ends when the other
+    opener lets go or dies. A host with no `fcntl` yields unlocked."""
+    try:
+        import fcntl
+    except ImportError:
+        yield
+        return
+    fd = os.open(palace_dir, os.O_RDONLY)
+    try:
+        fcntl.flock(fd, fcntl.LOCK_EX)
+        yield
+    finally:
+        os.close(fd)               # closing the descriptor releases the flock
+
+
+def _set_wal(conn, palace_dir: str) -> str:
+    """Put the file in WAL, one opener at a time.
 
     `PRAGMA journal_mode=WAL` takes a brief EXCLUSIVE lock, and sqlite does NOT run the busy handler
     for a journal-mode change — so a second process opening the same store gets SQLITE_BUSY at once,
     whatever `timeout` or `busy_timeout` says. The `timeout=30.0` on connect covers every other
     statement here and cannot cover this one.
 
-    WAL is a property of the FILE and persists once any connection sets it, so a racing opener has
-    nothing left to do: retry briefly for the case where nobody has set it yet, then accept the mode
-    the file already carries. Only a file that ends in some OTHER mode reads as a real failure —
-    there the check-then-act guards in `add_edge` would run without the isolation they assume.
+    So the openers take turns on the palace directory's flock (`_opening`): each waits in the kernel
+    for the one ahead, with no retry count and no pause. WAL belongs to the FILE and persists once
+    any connection sets it, so a later opener reads the mode already standing and changes nothing.
+    A refusal that still arrives comes from a hand outside this store; the file's own mode then
+    answers. Only a file that ends in some OTHER mode reads as a real failure — there the
+    check-then-act guards in `add_edge` would run without the isolation they assume.
     """
-    last = None
-    for _ in range(attempts):
+    with _opening(palace_dir):
+        mode = str(conn.execute("PRAGMA journal_mode").fetchone()[0]).lower()
+        if mode == "wal":
+            return mode
         try:
             return str(conn.execute("PRAGMA journal_mode=WAL").fetchone()[0]).lower()
         except sqlite3.OperationalError as exc:
-            last = exc
             mode = str(conn.execute("PRAGMA journal_mode").fetchone()[0]).lower()
             if mode == "wal":
-                return mode          # another opener won the race and left it exactly as wanted
-            time.sleep(pause)
-    mode = str(conn.execute("PRAGMA journal_mode").fetchone()[0]).lower()
-    if mode == "wal":
-        return mode
-    raise sqlite3.OperationalError(
-        f"worldline store could not reach WAL (mode={mode!r}) — add_edge's cycle and fork guards "
-        f"read then insert, and without WAL a concurrent writer passes a guard the other invalidates"
-    ) from last
+                return mode
+            raise sqlite3.OperationalError(
+                f"worldline store could not reach WAL (mode={mode!r}) — add_edge's cycle and fork guards "
+                f"read then insert, and without WAL a concurrent writer passes a guard the other invalidates"
+            ) from exc
 
 
 def _db_path(palace_path: str) -> str:
@@ -151,7 +163,7 @@ class WorldlineStore:
         # WAIT rather than raise `database is locked`; `isolation_level=None` hands transaction
         # control to us so the guards and their INSERT can ride ONE `BEGIN IMMEDIATE` (see `_write`).
         self._conn = sqlite3.connect(_db_path(palace_path), timeout=30.0, isolation_level=None)
-        _set_wal(self._conn)
+        _set_wal(self._conn, os.path.expanduser(palace_path))
         self._conn.execute("PRAGMA busy_timeout=30000")
         self._conn.execute("PRAGMA synchronous=NORMAL")   # WAL-safe; fsync per checkpoint, not per commit
         self._conn.execute(
@@ -169,7 +181,7 @@ class WorldlineStore:
             "CREATE TABLE IF NOT EXISTS worldline_kapae ("
             "  id INTEGER PRIMARY KEY AUTOINCREMENT,"
             "  branch TEXT NOT NULL,"        # the branch-root the mute keys to
-            "  turn_key TEXT NOT NULL,"      # one row per branch turn (the muted node)
+            "  turn_key TEXT NOT NULL,"      # one tiddler per branch turn (the muted node)
             "  polarity INTEGER NOT NULL,"   # 1 = muted, -1 = restored (un-kapae); latest wins
             "  tick"                         # caller logical tick
             ")"
@@ -179,7 +191,7 @@ class WorldlineStore:
         self._conn.execute("CREATE INDEX IF NOT EXISTS ix_kapae_turn ON worldline_kapae(turn_key)")
         # Existing palaces predate edge-basis provenance.  The default preserves
         # their observed session edges as given rather than guessing a derivation.
-        columns = {row[1] for row in self._conn.execute("PRAGMA table_info(worldline_edges)")}
+        columns = {tiddler[1] for tiddler in self._conn.execute("PRAGMA table_info(worldline_edges)")}
         if "basis" not in columns:
             self._conn.execute("ALTER TABLE worldline_edges ADD COLUMN basis TEXT NOT NULL DEFAULT 'given'")
         # (isolation_level=None → each statement above autocommits; no explicit commit needed.)
@@ -281,7 +293,7 @@ class WorldlineStore:
         return self.add_edge(prev, nxt, REL_LINEAR, tick, basis=basis)
 
     def handback(self, parent: str, child: str, tick, *, receipt: "str | None" = None) -> dict:
-        """HANDBACK — a ROUND closes: add the JOIN evidence row child -> `receipt` (the parent's receiving
+        """HANDBACK — a ROUND closes: add the JOIN evidence tiddler child -> `receipt` (the parent's receiving
         turn; the parent node itself when no receipt turn stands). The fork stays OPEN: the spirit persists and a later round resumes it. Retirement takes its own act
         (`retire`). Idempotent per (child, receipt, tick)."""
         join = self.add_edge(child, receipt or parent, REL_JOIN, tick)
@@ -289,7 +301,7 @@ class WorldlineStore:
 
     def retire(self, parent: str, child: str, tick) -> dict:
         """RETIRE — the explicit end of a continuing spirit: CLOSE its still-open fork interval
-        (bitemporal valid_to; move-not-delete — the fork row stays, only its interval closes).
+        (bitemporal valid_to; move-not-delete — the fork tiddler stays, only its interval closes).
         Idempotent: a re-retire closes nothing new."""
         with self._write():
             cur = self._conn.execute(
@@ -306,16 +318,16 @@ class WorldlineStore:
 
     # -- reads: the bitemporal rhizome + the branch subtree + the ∥ verdict ------------------
 
-    def _rows(self, as_of=None) -> list:
+    def _entries(self, as_of=None) -> list:
         """Every edge (frm, to, relation, valid_from, valid_to), optionally AS-OF a tick — the
         bitemporal slice keeps only intervals open at `as_of` (valid_from<=as_of<valid_to)."""
-        rows = self._conn.execute(
+        tiddlers = self._conn.execute(
             "SELECT frm, to_node, relation, basis, valid_from, valid_to FROM worldline_edges ORDER BY id"
         ).fetchall()
         if as_of is None:
-            return [{"frm": r[0], "to": r[1], "relation": r[2], "basis": r[3], "valid_from": r[4], "valid_to": r[5]} for r in rows]
+            return [{"frm": r[0], "to": r[1], "relation": r[2], "basis": r[3], "valid_from": r[4], "valid_to": r[5]} for r in tiddlers]
         out = []
-        for r in rows:
+        for r in tiddlers:
             vf, vt = r[4], r[5]
             if vf is not None and vf > as_of:
                 continue                       # not yet opened at as_of
@@ -327,12 +339,12 @@ class WorldlineStore:
     def dag(self, as_of=None) -> dict:
         """The rhizome as an edge list (bitemporal AS-OF a tick, else the whole history) — the
         tree/replay read: the caller reconstructs adjacency from the CAUSE->EFFECT edges."""
-        return {"edges": self._rows(as_of)}
+        return {"edges": self._entries(as_of)}
 
     @staticmethod
     def _interval_clause(as_of) -> tuple:
         """The bitemporal WHERE fragment + params keeping only edges OPEN at `as_of` (empty when None).
-        `valid_from<=as_of` (opened) AND `valid_to>as_of`/NULL (not yet closed) — the _rows slice, pushed
+        `valid_from<=as_of` (opened) AND `valid_to>as_of`/NULL (not yet closed) — the _entries slice, pushed
         to sqlite so a per-node walk rides the frm/to indexes instead of scanning the whole edge table."""
         if as_of is None:
             return "", ()
@@ -342,11 +354,11 @@ class WorldlineStore:
         """The spawn-tree children of `node` (its fork/linear `to`) — an INDEXED read on ix_edges_frm,
         the down-walk step. No whole-table scan: the WHERE frm=? rides the index."""
         clause, params = self._interval_clause(as_of)
-        rows = self._conn.execute(
+        tiddlers = self._conn.execute(
             "SELECT to_node FROM worldline_edges WHERE frm=? AND relation IN (?,?)" + clause,
             (node, REL_FORK, REL_LINEAR, *params),
         ).fetchall()
-        return [r[0] for r in rows]
+        return [r[0] for r in tiddlers]
 
     def descendants(self, node: str, as_of=None) -> list:
         """The BRANCH subtree rooted at `node` — every turn reachable DOWN the spawn-tree
@@ -372,12 +384,12 @@ class WorldlineStore:
         A turn holds at most one of each; the spawner outranks the chain, so a sub-agent climbs to its
         spawning main-turn before climbing that main's own chain. An INDEXED read on ix_edges_to."""
         clause, params = self._interval_clause(as_of)
-        rows = self._conn.execute(
+        tiddlers = self._conn.execute(
             "SELECT relation, frm FROM worldline_edges WHERE to_node=? AND relation IN (?,?)" + clause,
             (node, REL_FORK, REL_LINEAR, *params),
         ).fetchall()
         fork_up = linear_up = None
-        for relation, frm in rows:
+        for relation, frm in tiddlers:
             if relation == REL_FORK:
                 fork_up = frm
             elif relation == REL_LINEAR:
@@ -403,7 +415,7 @@ class WorldlineStore:
         The demux partitions the captured turns by which root `worldline_of` climbs to."""
         nodes: set = set()
         has_up: set = set()
-        for e in self._rows(as_of):
+        for e in self._entries(as_of):
             nodes.add(e["frm"])
             nodes.add(e["to"])
             if e["relation"] in (REL_FORK, REL_LINEAR):
@@ -431,19 +443,19 @@ class WorldlineStore:
     def has_node(self, node: str) -> bool:
         """Whether `node` stands in the rhizome at all — it appears as the `frm` or `to` of some edge. A
         bogus/typo branch names no node; kapae over it must read resolved:false, never a silent no-op."""
-        row = self._conn.execute(
+        tiddler = self._conn.execute(
             "SELECT 1 FROM worldline_edges WHERE frm=? OR to_node=? LIMIT 1", (node, node)
         ).fetchone()
-        return row is not None
+        return tiddler is not None
 
     def muted_turns(self) -> set:
-        """The live-muted turn-keys — each turn's LATEST polarity row (max id) reading 1. The log
-        stays append-only, so this DERIVES the current mute-state; no row ever drops."""
-        rows = self._conn.execute(
+        """The live-muted turn-keys — each turn's LATEST polarity tiddler (max id) reading 1. The log
+        stays append-only, so this DERIVES the current mute-state; no tiddler ever drops."""
+        tiddlers = self._conn.execute(
             "SELECT turn_key, polarity FROM worldline_kapae k WHERE id = "
             "(SELECT MAX(id) FROM worldline_kapae k2 WHERE k2.turn_key = k.turn_key)"
         ).fetchall()
-        return {r[0] for r in rows if int(r[1]) == 1}
+        return {r[0] for r in tiddlers if int(r[1]) == 1}
 
     def _log(self, branch_root: str, turn_keys, polarity: int, tick) -> None:
         # One transaction for the whole batch: a half-written mute cascade would leave a branch
@@ -455,27 +467,27 @@ class WorldlineStore:
             )
 
     def kapae(self, branch_root: str, tick) -> list:
-        """Mute the branch (root + spawn-tree subtree) — APPEND a polarity=1 row per turn-key
+        """Mute the branch (root + spawn-tree subtree) — APPEND a polarity=1 tiddler per turn-key
         (move-not-delete). Returns the muted turn-keys so the coordinator can cascade to the
-        palaces. Idempotent-in-effect: a re-kapae appends fresh polarity=1 rows (the latest still
+        palaces. Idempotent-in-effect: a re-kapae appends fresh polarity=1 tiddlers (the latest still
         reads muted), never a duplicate STATE."""
         keys = self.branch_keys(branch_root)
         self._log(branch_root, keys, 1, tick)
         return keys
 
     def un_kapae(self, branch_root: str, tick) -> list:
-        """Restore the branch — APPEND a polarity=-1 row per turn-key (the log grows; the mute
-        rows STAY, only the latest polarity flips). Returns the restored turn-keys for the cascade."""
+        """Restore the branch — APPEND a polarity=-1 tiddler per turn-key (the log grows; the mute
+        tiddlers STAY, only the latest polarity flips). Returns the restored turn-keys for the cascade."""
         keys = self.branch_keys(branch_root)
         self._log(branch_root, keys, -1, tick)
         return keys
 
     def kapae_log(self) -> list:
         """The whole append-only mute-log (the move-not-delete witness) — every polarity edge, in order."""
-        rows = self._conn.execute(
+        tiddlers = self._conn.execute(
             "SELECT branch, turn_key, polarity, tick FROM worldline_kapae ORDER BY id"
         ).fetchall()
-        return [{"branch": r[0], "turn_key": r[1], "polarity": int(r[2]), "tick": r[3]} for r in rows]
+        return [{"branch": r[0], "turn_key": r[1], "polarity": int(r[2]), "tick": r[3]} for r in tiddlers]
 
     def close(self) -> None:
         self._conn.close()
@@ -520,7 +532,7 @@ def cascade_kapae(worldline: WorldlineStore, stores, branch_root: str, tick) -> 
 
 def cascade_un_kapae(worldline: WorldlineStore, stores, branch_root: str, tick) -> dict:
     """Restore the branch across the rhizome AND every store — the entries reappear in recall. The
-    rows never left (move-not-delete), so cids_for_turn still finds them to un-mute. A bogus/typo branch
+    tiddlers never left (move-not-delete), so cids_for_turn still finds them to un-mute. A bogus/typo branch
     reads resolved:false (a silent no-op today)."""
     if not _branch_resolves(worldline, stores, branch_root):
         return {"branch": [], "restored_entries": 0, "resolved": False}
@@ -564,7 +576,6 @@ def _serve(palace_path: str) -> None:
         palace=palace_path,
         lock_prefix=_LOCK_PREFIX,
         build_dispatch=lambda: make_dispatch(_build_ops(WorldlineStore(palace_path))),
-        idle_ttl=idle_ttl_seconds(IDLE_TTL_ENV, DEFAULT_IDLE_TTL_SECONDS),
         singleton_msg="worldline_io: another holder already serves this palace; exiting (singleton)\n",
     )
 

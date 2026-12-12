@@ -15,7 +15,7 @@ import {
   readBagManifest, writeBagManifest, surveyBags, moveBagHome,
   readRepoRegistry, registerRepo, unregisterRepo, bagHomeRoots, metaTableFromBody,
 } from "../src/bag-declare.js";
-import { larProjectionsHome, larConfigHome } from "../src/vessel-paths.js";
+import { larHouseRoot, larConfigHome } from "../src/vessel-paths.js";
 
 const saved: Record<string, string | undefined> = {};
 const setEnv = (k: string, v: string | undefined): void => {
@@ -103,8 +103,8 @@ describe("the repo registry — IDs, never paths", () => {
   test("the house bag root always stands, so house-homed bags always place", () => {
     // A bag homed in the house holds the operator's own bytes, so it rests under `<root>/projections/bags`,
     // beside the hearth a re-founding clears and never inside it.
-    expect(bagHomeRoots().hearth).toBe(join(larProjectionsHome(), "bags"));
-    expect(bagHomeRoots().hearth).toBe(join(root, "projections", "bags"));
+    expect(bagHomeRoots().hearth).toBe(join(larHouseRoot(), "bags"));
+    expect(bagHomeRoots().hearth).toBe(join(root, "bags"));
   });
 
   test("the registry rests with the operator's settings, outside the hearth", () => {

@@ -3,16 +3,16 @@
  *
  * THE PROCEDURE LIVES IN THE CARRIER, never here. The affordance carrier (`lar:///library.oracle.speaks`,
  * tagged with its address `lar:///library.oracle.speaks`) calls the slot of the law that owns the procedure from its own
- * `#/loop` (`<<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/oracle-loop#/loop`>>`), and that slot's `has` rows name each
+ * `#/loop` (`<<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/oracle-loop#/loop`>>`), and that slot's `has` lines name each
  * act slot in loop order, its phase, its writer, what the house fills there (`fills/`) and what the seat owes (`owes/`).
- * This module reads those rows and fills what the ask and the throw carry; it names no slot and writes no ask of its own.
+ * This module reads those lines and fills what the ask and the throw carry; it names no slot and writes no ask of its own.
  *
  * THE STACK FIRST, THE PACK THE FLOOR (`loopOfRungs`). The carrier that answers the address over the caller's view (a working
- * layer's above canon's, the stable seat or the bare root) hands its `#/loop` rows first; where it answers none, the rows the
+ * layer's above canon's, the stable seat or the bare root) hands its `#/loop` lines first; where it answers none, the lines the
  * pack baked from canon stand. The rung that answered hands a receipt naming the carrier slot, its bag (`pack` for the floor)
  * and its base, so the act's answer names the carrier that shaped it.
  *
- * WHAT STAYS HERE: the row reader, the throw's plain facts, and the reading-and-credit logic (each distinct reading text
+ * WHAT STAYS HERE: the line reader, the throw's plain facts, and the reading-and-credit logic (each distinct reading text
  * quoted once, EVERY source's credit beneath it, since each quote rides with the attribution its page gives it).
  *
  * Platform-blind and pure: no clock, no door, no frame (the verb frames the body it gets back).
@@ -32,30 +32,30 @@ export const ORACLE_CARRIER = "lar:///library.oracle.speaks";
 /** The slot a carrier declares its act shape in (`api/pono/affordance#/loop`). */
 export const LOOP_SLOT = "#/loop";
 
-/** One `has` row as canon writes it: ``<<has entity=`E` name=`N` params=`k/v k/[[v w]] ~ tagline`>>``. */
-export interface HasRow {
+/** One `has` line as canon writes it: ``<<has entity=`E` name=`N` params=`k/v k/[[v w]] ~ tagline`>>``. */
+export interface HasLine {
   readonly entity: string;
   readonly name: string;
   readonly params: Readonly<Record<string, string>>;
   readonly tagline: string;
 }
 
-const HAS_ROW_RE = /<<~?\s*has\s+entity=`([^`]*)`\s+name=`([^`]*)`\s+params=`([^`]*)`\s*>>/g;
+const HAS_LINE_RE = /<<~?\s*has\s+entity=`([^`]*)`\s+name=`([^`]*)`\s+params=`([^`]*)`\s*>>/g;
 const PARAM_RE = /([^\s/]+)\/(?:\[\[([^\]]*)\]\]|(\S*))/g;
 
-/** Every `has` row a text carries, in order. */
-export function parseHasRows(text: string): HasRow[] {
-  const rows: HasRow[] = [];
-  for (const m of text.matchAll(HAS_ROW_RE)) {
+/** Every `has` line a text carries, in order. */
+export function parseHasLines(text: string): HasLine[] {
+  const lines: HasLine[] = [];
+  for (const m of text.matchAll(HAS_LINE_RE)) {
     const raw = m[3]!;
     const cut = raw.indexOf(" ~ ");
     const body = cut >= 0 ? raw.slice(0, cut) : raw;
     const tagline = cut >= 0 ? raw.slice(cut + 3).trim() : "";
     const params: Record<string, string> = {};
     for (const p of body.matchAll(PARAM_RE)) params[p[1]!] = p[2] ?? p[3] ?? "";
-    rows.push({ entity: m[1]!, name: m[2]!, params, tagline });
+    lines.push({ entity: m[1]!, name: m[2]!, params, tagline });
   }
-  return rows;
+  return lines;
 }
 
 /** The address a slot's `kahea` call names, split into the carrier and the slot; null where the text calls none. */
@@ -64,20 +64,20 @@ export function kaheaTarget(text: string): { readonly uri: string; readonly slot
   return m ? { uri: m[1]!, slot: m[2] ?? null } : null;
 }
 
-/** One act slot, as its canon row names it. */
+/** One act slot, as its canon line names it. */
 export interface LoopSlot {
   readonly name: string;
   readonly phase: string;
   readonly writer: string;
   /** What the house fills there from the ask or the throw (`observe` · `uncertain` · `throw`), or null. */
   readonly fills: string | null;
-  /** What the seat owes there; the row's tagline where the row names no `owes/`. */
+  /** What the seat owes there; the line's tagline where the line names no `owes/`. */
   readonly owes: string;
 }
 
-/** The act slots a loop's rows name, in the order canon writes them. */
-export function loopSlots(rows: readonly HasRow[]): LoopSlot[] {
-  return rows.filter((r) => r.entity === "slot" && r.name.startsWith("#/")).map((r) => ({
+/** The act slots a loop's lines name, in the order canon writes them. */
+export function loopSlots(lines: readonly HasLine[]): LoopSlot[] {
+  return lines.filter((r) => r.entity === "slot" && r.name.startsWith("#/")).map((r) => ({
     name: r.name,
     phase: r.params["phase"] ?? "",
     writer: r.params["writer"] ?? "seat",
@@ -93,7 +93,7 @@ export interface CarrierReceipt {
   readonly base: string;
 }
 
-/** One rung a loop's shape may read from: the text that carries its rows, and the receipt naming where that text rested. */
+/** One rung a loop's shape may read from: the text that carries its lines, and the receipt naming where that text rested. */
 export interface LoopRung {
   readonly text: string;
   readonly receipt: CarrierReceipt;
@@ -106,12 +106,12 @@ export interface LoopRead {
 }
 
 /**
- * The first rung whose rows name act slots answers, in the order given (the caller's stack, then the pack's floor); null where
- * none does. A working-layer carrier's rows therefore shape the act record in canon's place, and an empty stack falls to the floor.
+ * The first rung whose lines name act slots answers, in the order given (the caller's stack, then the pack's floor); null where
+ * none does. A working-layer carrier's lines therefore shape the act record in canon's place, and an empty stack falls to the floor.
  */
 export function loopOfRungs(rungs: readonly LoopRung[]): LoopRead | null {
   for (const rung of rungs) {
-    const slots = loopSlots(parseHasRows(rung.text));
+    const slots = loopSlots(parseHasLines(rung.text));
     if (slots.length > 0) return { slots, receipt: rung.receipt };
   }
   return null;
@@ -194,7 +194,7 @@ export function throwText(cast: OracleCast): string {
   ].join("\n");
 }
 
-/** What the ask carried and the house measured, the fills a loop's rows draw on. */
+/** What the ask carried and the house measured, the fills a loop's lines draw on. */
 export interface LoopFill {
   readonly observe: readonly string[];
   readonly uncertain: string;

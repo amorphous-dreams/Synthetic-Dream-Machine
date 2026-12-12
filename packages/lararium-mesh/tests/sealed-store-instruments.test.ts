@@ -52,7 +52,7 @@ describe("a save the holder refused names the holder's refusal and its cause", (
     const doc = A.change(A.init<{ note?: string }>(), (d) => { d.note = "x"; });
     rest.book.book("2MZ5fCHpbqBkTqmhQ8Gm4hTJ5cDS", { id: "s", subject: own });
     await rest.store.save(["2MZ5fCHpbqBkTqmhQ8Gm4hTJ5cDS", "incremental", "k"], A.save(doc));
-    // The notice names the row behind the document (its bag and face) and where the save rests while it waits.
+    // The notice names the tiddler behind the document (its bag and face) and where the save rests while it waits.
     expect(held).toEqual([{ refusal: "save-unsealed", documentId: "2MZ5fCHpbqBkTqmhQ8Gm4hTJ5cDS", error: "writer-not-capable", cause: "the face registers no such bag", bagId: BAG, face: own, rests: "memory" }]);
   });
 

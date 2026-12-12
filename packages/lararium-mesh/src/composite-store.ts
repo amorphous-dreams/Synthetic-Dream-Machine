@@ -34,7 +34,7 @@ import { buildEffectRecordTiddler, effectLedgerPrefix, effectRecordUri, isEffect
 /** Two flat field bags hold the same keys and the same values (each value read as its string). */
 /**
  * THE HAND'S ORIGINS: a page's save (`tw-local`), a tool's draft, a canvas's draft. None writes a residency ledger: the
- * house's effect recorder alone does (`refuseEffectLedgerWrite`), so a forged row never stands beside the real ones; nor does
+ * house's effect recorder alone does (`refuseEffectLedgerWrite`), so a forged entry never stands beside the real ones; nor does
  * a hand write or remove a shell's record of leaving, the retire's carry alone does.
  */
 const HAND_ORIGINS: ReadonlySet<string> = new Set(["tw-local", "mcp-draft", "canvas-draft"]);
@@ -227,7 +227,7 @@ export class CompositeStore implements LarTiddlerStore {
     const moved: LarTiddlerChange[] = [];
     for (const [i, top] of tops.entries()) {
       if (!top || top.layer !== layer) continue;
-      moved.push({ title: titles[i]!, record: top.record, origin, bag: layer.bagId, ...(top.heads !== undefined ? { heads: top.heads } : {}) });
+      moved.push({ title: titles[i]!, record: top.record, origin, bag: layer.bagId, ...(top.heads !== undefined ? { heads: top.heads } : {}), joined: true });
     }
     for (const change of moved) this._fanOut(change);
   }

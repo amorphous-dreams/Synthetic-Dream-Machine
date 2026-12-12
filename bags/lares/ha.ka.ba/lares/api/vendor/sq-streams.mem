@@ -6,7 +6,7 @@
 ```toml meta
 cacheable          = true
 role               = "deferred-offering record: Streams plugin by Saq Imtiaz — hierarchical tree-of-tiddlers TW5 UI; this tree carries no packed bytes"
-tags               = ["api/pono/meme"]
+tags               = ["lar:///ha.ka.ba/lares/api/pono/meme"]
 title              = "lar:///ha.ka.ba/lares/api/vendor/sq-streams"
 tw5-plugin-id      = "$:/plugins/sq/streams"
 tw5-plugin-version = "1.2.24"
@@ -73,6 +73,6 @@ record saying one thing and the offering carrying another.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;wpNbCB2bcZ7Zqa9YBHUPR3j7Yy48c7uac8-yR_NxI5A`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;iyNF2nfENubmLD_9RfEhj-lS4pZkOqXyxARkEOjwJzs`>>
 
 <<^ code=`&#x0004;` to=`?`>>

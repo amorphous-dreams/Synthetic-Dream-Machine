@@ -43,6 +43,7 @@ import { answerRingOf } from "@lararium/mesh/answer-home";
 import { READ_VERBS } from "@lararium/mesh/call-touches";
 import { CoalesceSeat, serialLane } from "@lararium/mesh/nalu";
 import type { Hand } from "@lararium/mesh/session-contract";
+import { askerRefusal } from "@lararium/mesh/hand-refusal";
 import { dispatchVerb, type VerbPlacement, copyEffectOutcome, isVisitResults, EFFECT_URI_PREFIX } from "./verb-vm.js";
 import { runLocalVerb, gateRoutedVerb, refuseSeatCanonRouted, RoutedCapDenied, makeCapVerify, routedAddressesWiki, routedWikiSlug } from "./verb-local-dispatch.js";
 import { type CallEvaluator, CallRefusal, callOfSigil, dryUnwalked, hostAnswer, isCallSigil, isDryPlan, muAnswer, planCall, reactorArgs, seatVerbOf, stampAnswer, unhandled, voicedAnswer, voicedRefusal, type CallPlan, type CallReader, type CallSeat, type CallVoice, type MacroCallParse } from "./modules/call.js";
@@ -174,9 +175,10 @@ export class VerbTable {
     this.handCodes = { ...codes };
   }
 
+  /** A hand-only verb runs on a surface gesture or on an asker whose hand the door read (`cli`) or a keeper pass proved (`tab`). */
   private admitHand(verbName: string, context: VerbContext): void {
     const code = this.handCodes?.[verbName];
-    if (code && context.surface !== true) throw Object.assign(new Error(code), { reason: code });
+    if (code && context.surface !== true && askerRefusal(context.asker) !== null) throw Object.assign(new Error(code), { reason: code });
   }
 
   /**
@@ -264,8 +266,8 @@ export class VerbTable {
    * because it composed less, and nobody wrote that down anywhere.
    */
   project(surface: string, executableOnly = false): readonly { readonly verb: string; readonly spec: VerbSpec }[] {
-    const rows = this.list().map((verb) => ({ verb, spec: this.specs.get(verb) }));
-    return projectOntoSurface(rows, (r) => r.spec ? { ...r.spec, name: r.verb } : undefined, surface, executableOnly)
+    const entries = this.list().map((verb) => ({ verb, spec: this.specs.get(verb) }));
+    return projectOntoSurface(entries, (r) => r.spec ? { ...r.spec, name: r.verb } : undefined, surface, executableOnly)
       .filter((r): r is { verb: string; spec: VerbSpec } => r.spec !== undefined);
   }
 
@@ -299,7 +301,7 @@ export async function runPlan(table: VerbTable, plan: CallPlan, ctx: VerbContext
 }
 
 /**
- * A CARRIER'S OWN ACT (comms-ux-enacts landing 13): an address no seat answers, whose skin row names `acts/<title>`, runs that
+ * A CARRIER'S OWN ACT (comms-ux-enacts landing 13): an address no seat answers, whose skin line names `acts/<title>`, runs that
  * action tiddler through the registry's `carrier-act` reactor, live on the named recipe's engine under the caller's face; the
  * bound params ride as its variables (the container and the depth stay the call's own). A dry carry runs it over a capture
  * view and lands nothing. A registry seating no `carrier-act` answers `affordance-unhandled`, as an address with no act does.
@@ -344,7 +346,7 @@ export const callDoorOf = (table: VerbTable, ctx: VerbContext) => (plan: CallPla
  * shapes none. The operator's stack decides per recipe (mutability at the root).
  *
  * THE HAND STAYS AT THE DOOR: a seated address runs through `VerbTable.get`, so a hand-only verb refuses every ask that did
- * not arrive on a hand's own path by its own code, whatever the carrier's `#/gate` or `#/skins` rows say and whatever grants
+ * not arrive on a hand's own path by its own code, whatever the carrier's `#/gate` or `#/skins` lines say and whatever grants
  * the asker holds. A carrier describes; it never grants.
  *
  * THE MACHINA'S VOICE (landing 21): the answer carries its human line (`human`) and a call refusal its line, each rendered
@@ -494,21 +496,23 @@ export class VerbDispatcher {
   /**
    * THE CLEARANCE A ROUTED VERB MEETS before main runs it under this island's trust: the fence, for a wiki-addressing
    * envelope or an ask that did not arrive local, then the capability. A refusal throws. The delegate route meets it
-   * before it posts to main, and a session's face row meets it alone (`daemon:gate-verb-request`) before main runs
-   * the row as the session's face, its answer on the socket.
+   * before it posts to main, and a session's face entry meets it alone (`daemon:gate-verb-request`) before main runs
+   * the entry as the session's face, its answer on the socket.
    */
   async clearRouted(invocation: Verb, given?: { readonly local: boolean; readonly presenter: string }): Promise<void> {
-    // A face row's clearance (`given`) comes from the session door, whose socket already refused a seat's hand-only act, so it carries the
+    // A face entry's clearance (`given`) comes from the session door, whose socket already refused a seat's hand-only act, so it carries the
     // hand mark; a PLACED ask has no `given` and must have arrived on the surface path for a hand-only verb to pass.
-    // A face row's clearance names its locality and presenter itself (the session door verified both), so no ask the
+    // A face entry's clearance names its locality and presenter itself (the session door verified both), so no ask the
     // island holds ever lends or borrows them.
     const presenter = given?.presenter ?? this.opts.presenterOf?.(invocation) ?? invocation.requestedBy;
     const local = given?.local ?? this.opts.localOf?.(invocation) === true;
     // A wiki-addressing envelope meets the fence by its presenter. Any other routed ask that did not arrive local (a
     // content ask) names no presenter that can wear a face here, so the fence reads it as naming none.
-    this.opts.registry.admitRouted(invocation.action, { daemon: this.opts.daemon, invocation, ...(local ? { presenter } : {}), local, surface: given !== undefined || this.opts.surfaceOf?.(invocation) === true, cap: makeCapVerify(this.opts.verifier, presenter, local) }, routedAddressesWiki(invocation) || !local);
-    // A face row (`given`) rides a session the door cleared; a placed ask carries the asker the island booked with it.
-    if (given === undefined) refuseSeatCanonRouted(invocation, this.opts.askerOf?.(invocation));
+    // The asker the island booked with this act rides too: a hand-only verb admits a hand the door read (`cli`) or a keeper pass proved (`tab`).
+    const asker = given === undefined ? this.opts.askerOf?.(invocation) : undefined;
+    this.opts.registry.admitRouted(invocation.action, { daemon: this.opts.daemon, invocation, ...(local ? { presenter } : {}), local, surface: given !== undefined || this.opts.surfaceOf?.(invocation) === true, ...(asker ? { asker } : {}), cap: makeCapVerify(this.opts.verifier, presenter, local) }, routedAddressesWiki(invocation) || !local);
+    // A face entry (`given`) rides a session the door cleared; a placed ask carries the asker the island booked with it.
+    if (given === undefined) refuseSeatCanonRouted(invocation, asker);
     // Verify-then-delegate: the keyholder worker gates the cap BEFORE
     // routing to main; main then trusts the worker→main channel as the
     // capability (project_verification_placement). Enforced only when a
@@ -559,9 +563,9 @@ export class VerbDispatcher {
   /**
    * Effect dedup (D1, P2.5 iter 4) — before running, read `<answer home>/effects/<effectKey>`.
    * A prior `done` attempt under a DIFFERENT requestId with a MATCHING input digest (the digest the
-   * effect row itself names) answers this attempt as a copy (`effect-of: priorRequestId`) and never
+   * effect record itself names) answers this attempt as a copy (`effect-of: priorRequestId`) and never
    * runs the handler: the copy carries the prior body where this island's answer ring still holds
-   * it, and the row's own measure of it (`result-sha256`, `result-bytes`) where the body left. A changed-digest reuse of the same effectKey string skips the shortcut (logged by
+   * it, and the entry's own measure of it (`result-sha256`, `result-bytes`) where the body left. A changed-digest reuse of the same effectKey string skips the shortcut (logged by
    * name) and runs fresh — the effectKey names an EFFECT, not merely a string, and two requests
    * that hashed differently never shared one. An `error` prior indexes nothing (writeOutcome's
    * own law), so this function never even observes one.
@@ -582,8 +586,9 @@ export class VerbDispatcher {
       const registered = this.opts.registry.has(invocation.action);
 
       const named = registered || local ? { presenter } : {};
+      const asker = this.opts.askerOf?.(invocation);
       this.opts.registry[registered ? "admit" : "admitRouted"](invocation.action, {
-        daemon: this.opts.daemon, invocation, cap: async () => ({ ok: false, reason: "replay" }), ...named, local, surface: this.opts.surfaceOf?.(invocation) === true,
+        daemon: this.opts.daemon, invocation, cap: async () => ({ ok: false, reason: "replay" }), ...named, local, surface: this.opts.surfaceOf?.(invocation) === true, ...(asker ? { asker } : {}),
       }, ...(!registered ? [routedAddressesWiki(invocation) || !local] as const : []));
       return true;
     } catch { return false; }
@@ -611,12 +616,12 @@ export class VerbDispatcher {
     if (priorRequestId) {
       const field = (fields: Record<string, unknown> | undefined, key: string): string | undefined =>
         typeof fields?.[key] === "string" && (fields[key] as string).length > 0 ? fields[key] as string : undefined;
-      const effectRow = priorFact!.tiddler as Record<string, unknown>;
-      // THE EFFECT ROW ANSWERS BY ITSELF: it names its attempt's digest and the measure of the body that attempt left, so
-      // the decision joins no outcome row. A row that names no digest names no claim to compare, and the attempt runs fresh.
-      const priorDigest = field(effectRow, "input-digest");
-      const resultSha256 = field(effectRow, "result-sha256");
-      const resultBytes = field(effectRow, "result-bytes");
+      const effectRecord = priorFact!.tiddler as Record<string, unknown>;
+      // THE EFFECT RECORD ANSWERS BY ITSELF: it names its attempt's digest and the measure of the body that attempt left, so
+      // the decision joins no outcome entry. An entry that names no digest names no claim to compare, and the attempt runs fresh.
+      const priorDigest = field(effectRecord, "input-digest");
+      const resultSha256 = field(effectRecord, "result-sha256");
+      const resultBytes = field(effectRecord, "result-bytes");
       if (priorDigest === undefined) console.log(`[verb-dispatcher] effect "${effectKey}" names prior request "${priorRequestId}" and no input digest — running fresh, no dedup`);
       if (priorDigest === inputDigest) {
         // THE BODY, WHERE THIS ISLAND STILL HOLDS IT: its answer ring. A body

@@ -19,12 +19,11 @@
  * the entries verify under their own signers alone (no admission chain authorizes them). So the proof shows an approve signed by
  * ANOTHER atom of the roster this vessel named, under the ward key it named for that atom: an honest vessel's second device, or an
  * atom a compromised vessel minted itself. It proves second-device consent only as far as the vessel's own roster holds; anchoring
- * the co-signer in the face's admission chain offline stays a course row.
+ * the co-signer in the face's admission chain offline stays a course entry.
  *
  * `keeperCosignRefusal` reads it offline: every entry verifies under its signer; the ask names the act's intent and digest; the
  * answer comes from a DIFFERENT atom of the carried roster than the issuer, approves with the issuer as executor, and carries its ward
  * signature; the outcome spends exactly that answer at exactly its frontier. Pure: no clock, no document, no network.
- * Meme: lar:///ha.ka.ba/kahua/memory/research/keeper-tessera#/vesting
  */
 import { canonicalJsonBytes, sha256HexBytesSync } from "./crypto.js";
 import { KEEPER_VEST_COSIGN_DOMAIN } from "./domains.js";

@@ -1,6 +1,5 @@
 /**
- * realm-rest — A WORKING LAYER'S REST SEALS FOR ITS REALM'S ROSTER (cabal-realm#/the-working-layer; research meme
- * `lar:///ha.ka.ba/kahua/memory/research/workbench-rest-gate`).
+ * realm-rest — A WORKING LAYER'S REST SEALS FOR ITS REALM'S ROSTER (cabal-realm#/the-working-layer).
  *
  * NO NEW CRYPTO. The rest of a realm working layer seals as every bag's does: a bare random key per version, held in the
  * content-key holder, wrapped to its readers through one-shot Keyhive lockbox Documents. Keyhive supplies the ROSTER (the
@@ -65,7 +64,7 @@ export interface RealmRestPort {
 }
 
 /** The cure a seated face reads while the realm's owner has not founded the bag (or handed it a lockbox). */
-export const WAIT_FOR_OWNER_CURE = "light the realm's owner face (`lares vault unlock face=<owner's handle>`) so its holder founds the working layer's key and hands this face its lockbox, then save again";
+export const WAIT_FOR_OWNER_CURE = "light the realm's owner face (`lares pulama light <owner's handle>`) so its holder founds the working layer's key and hands this face its lockbox, then save again";
 
 /**
  * THE REALM ONE FACE READS A BAG UNDER: the working slot of a wiki whose working layer the vessel's ledger binds, kept where the
@@ -86,13 +85,13 @@ export async function realmRestBag(provider: KeyhiveProvider, ledger: LarDoc | u
 }
 
 /**
- * THE CONVERGED ROSTER, as one hive's replica of the realm's key Document reads it: each agent the ledger's seat rows name and
+ * THE CONVERGED ROSTER, as one hive's replica of the realm's key Document reads it: each agent the ledger's seat entries name and
  * each member the Document's CGKA names, kept where the Document grants it any access NOW (a revoke this replica ingested
  * leaves at once). Sorted, bare hex.
  */
 export async function rosterReaders(provider: KeyhiveProvider, ledger: LarDoc | undefined | null, realmId: string, slug: string, keyDoc: string): Promise<string[]> {
   const candidates = new Set<string>([...workingLayerSeats(ledger, realmId, slug).values()].map(bare));
-  try { for (const id of await provider.sentinelCgkaMembers(`0x${bare(keyDoc)}`)) candidates.add(bare(id)); } catch { /* the ledger's rows still name the seats */ }
+  try { for (const id of await provider.sentinelCgkaMembers(`0x${bare(keyDoc)}`)) candidates.add(bare(id)); } catch { /* the ledger's entries still name the seats */ }
   const out: string[] = [];
   for (const agent of candidates) if ((await provider.accessInDoc(`0x${agent}`, keyDoc)) !== null) out.push(agent);
   return out.sort();
@@ -108,7 +107,7 @@ export function realmRestPort(input: {
     ownerCure: (bag) => {
       const handle = input.ownerHandle?.(bag.realmId, bag.slug);
       return typeof handle === "number"
-        ? `light the realm's owner face (\`lares vault unlock face=${handle}\`) so its holder founds the working layer's key and hands this face its lockbox, then save again`
+        ? `light the realm's owner face (\`lares pulama light ${handle}\`) so its holder founds the working layer's key and hands this face its lockbox, then save again`
         : WAIT_FOR_OWNER_CURE;
     },
     async of(bagId) {
@@ -170,8 +169,8 @@ export class RealmWriterBook {
       return removedBy.length > 0 ? [{ face, removedBy }] : [];
     });
     // THE OWNER: the lit face whose own PersonaGroup derives the realm's id (its private cabal of one), where the roster seats it
-    // a writer. The ledger keeps ONE seat row per face, which another device of the face may overwrite, so the book never reads
-    // the owner off that row: a face that names no group owns nothing.
+    // a writer. The ledger keeps ONE seat entry per face, which another device of the face may overwrite, so the book never reads
+    // the owner off that entry: a face that names no group owns nothing.
     const owner = seated.find((face) => typeof face.group === "string" && face.group !== "" && privateCabalRealmId(face.group, slot.slug) === found!.realmId) ?? null;
     this.#bags.set(bagId, { seated, former, owner });
     this.#remark();

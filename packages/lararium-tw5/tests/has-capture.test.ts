@@ -1,6 +1,7 @@
 /**
- * has-capture — the IN=accumulate cap. onEa recovers the WAL + starts the tick + wires the OUT
- * post→ctx.post; onSignal routes a raw turn to engine.enqueue; teardown final-flushes + disposes.
+ * has-capture — the IN=accumulate cap. onEa recovers the WAL + wires the OUT post→ctx.post and
+ * arms no timer (each arrival owes its own drain); onSignal routes a raw turn to engine.enqueue;
+ * teardown awaits the engine's drain, then disposes.
  */
 
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
@@ -10,13 +11,15 @@ import type { CaptureEngine, CapturePost } from "@lararium/mesh/capture/capture-
 import type { IslandContext } from "../src/island-context.js";
 
 function fakeEngine() {
-  const calls = { recover: 0, tick: 0, enqueue: [] as Array<[string, string]>, branches: [] as Array<unknown>, dispose: 0 };
+  const calls = { recover: 0, drained: 0, enqueue: [] as Array<[string, string]>, branches: [] as Array<unknown>, dispose: 0 };
   let postRef: CapturePost | null = null;
   const engine: CaptureEngine = {
     enqueue: async (t, s, b) => void (calls.enqueue.push([t, s]), calls.branches.push(b)),
-    tick: async () => (calls.tick++, 0),
+    drained: async () => void calls.drained++,
+    retry: () => 0,
     recover: async () => (calls.recover++, 0),
     stats: () => ({ depth: 0, failures: 0, spilled: 0, deadLettered: 0, held: 0 }),
+    gate: () => ({ depth: 8, maxDepth: 64, maxRetries: 5 }),
     compactIfDrained: async () => {},
     dispose: () => void calls.dispose++,
   };
@@ -33,27 +36,30 @@ beforeEach(() => vi.useFakeTimers());
 afterEach(() => vi.useRealTimers());
 
 describe("hasCapture — the capture cap inside a causal island", () => {
-  test("onEa recovers the WAL, starts the tick, and wires post→ctx.post", async () => {
+  test("onEa recovers the WAL, arms no timer, and wires post→ctx.post; teardown awaits the drain", async () => {
     const f = fakeEngine();
     const { ctx, posted } = fakeCtx();
-    const cap = hasCapture({ makeEngine: f.makeEngine, tickMs: 50 });
+    const cap = hasCapture({ makeEngine: f.makeEngine });
 
     const teardown = await cap.onEa!(ctx);
     expect(f.calls.recover).toBe(1);
 
-    // the tick fires on the island's own interval
-    vi.advanceTimersByTime(120);
-    expect(f.calls.tick).toBeGreaterThanOrEqual(2);
+    // no tick: the island holds no interval, and time passing calls nothing
+    expect(vi.getTimerCount()).toBe(0);
+    vi.advanceTimersByTime(60_000);
+    expect(f.calls.drained).toBe(0);
 
     // the OUT post shore emits a coalesced telemetry:frame through ctx.post
-    f.firePost()!({ stats: { depth: 3, failures: 0, spilled: 0, deadLettered: 0, held: 0 }, gate: { depth: 8, maxWaitMs: 2000, maxDepth: 64, maxRetries: 5, backoffBaseMs: 100, backoffMaxMs: 5000 }, rev: 1 });
+    f.firePost()!({ stats: { depth: 3, failures: 0, spilled: 0, deadLettered: 0, held: 0 }, gate: { depth: 8, maxDepth: 64, maxRetries: 5 }, rev: 1 });
     expect(posted).toHaveLength(1);
     const frame = posted[0] as { listenable: string; payload: Record<string, number> };
     expect(frame.listenable).toBe(TELEMETRY_FRAME);
     expect(frame.payload.stat_depth).toBe(3);
-    expect(frame.payload.gate_depth).toBe(8); // the breathing threshold is visible in the frame
+    expect(frame.payload.gate_depth).toBe(8); // the gate's depth is visible in the frame
+    expect(Object.keys(frame.payload).some((k) => /wait|backoff/i.test(k))).toBe(false);
 
     if (typeof teardown === "function") await teardown();
+    expect(f.calls.drained).toBe(1);
     expect(f.calls.dispose).toBe(1);
   });
 

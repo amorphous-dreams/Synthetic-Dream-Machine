@@ -1,9 +1,9 @@
 /**
- * scratch-custody-setup — the CLI suites' custody, seated when a row first needs it (a vitest setup file).
+ * scratch-custody-setup — the CLI suites' custody, seated when an entry first needs it (a vitest setup file).
  *
- * The node's holder, seated for suites that read or seed sealed rows in their own process: at the first sealed
- * row under a root it opens the custody a test founding sealed there under the suites' route (`found-route`), or
- * founds one when the suite reached a sealed row before any founding. The product's CLI seats no such opener.
+ * The node's holder, seated for suites that read or seed sealed records in their own process: at the first sealed
+ * entry under a root it opens the custody a test founding sealed there under the suites' route (`found-route`), or
+ * founds one when the suite reached a sealed record before any founding. The product's CLI seats no such opener.
  * The harness also explicitly seats cold-card read-back here for each test. Refusal controls clear that seat
  * in their own scope; production loads no test setup and seats no stand-in.
  *
@@ -36,7 +36,7 @@ export function seatSuiteWard(): void {
 // A write to a face the floor index does not name founds that face under the scratch route (the product seats no such policy).
 seatFaceAutoFounder(() => [{ t: 1, pins: [{ kind: "passphrase", passphrase: TEST_PASSPHRASE }] }]);
 
-/** Thrown when a suite reaches a sealed row outside a scratch root. */
+/** Thrown when a suite reaches a sealed record outside a scratch root. */
 export class ScratchCustodyRefused extends Error {
   override readonly name = "ScratchCustodyRefused";
 }
@@ -66,7 +66,7 @@ async function openScratch(holder: CustodyHolder): Promise<void> {
   const { identity, storage, seal } = holder.homes;
   if (![identity, storage, seal].every(underTemp)) {
     throw new ScratchCustodyRefused(
-      `a suite reached a sealed row whose custody homes stand at ${identity}, ${storage} and ${seal}: the scratch custody founds and opens only under ${tmpdir()}`,
+      `a suite reached a sealed record whose custody homes stand at ${identity}, ${storage} and ${seal}: the scratch custody founds and opens only under ${tmpdir()}`,
     );
   }
   const io = new FsCustodyIo(holder.homes);

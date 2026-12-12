@@ -5,11 +5,12 @@
 //   1. the image builds through the host shim; a scratch hearth founds under the staged test custody;
 //   2. the vessel stands HOLDING ITS OWN CUSTODY and opens on a terminal; the aho holds an MCP seat across the vessel's
 //      stop, restart and kill; the hand strings the kūkulu lei there (a ward act needs a vessel its own route opened);
-//   3. the pūlama stands and lights; the kūkulu raises a vessel beside it; `up`, the unlock and `down` read beside it.
+//   3. the pūlama stands, and `up` lights it on the terminal; the kūkulu raises a vessel beside it; `up`, the unlock and
+//      `down` read beside it.
 // A first `up` beside a lit pūlama seats the vessel's holder over the socket, and the pūlama serves a kūkulu alone
 // (a vouched lei): a vessel that wears none keeps the floor, and no terminal opens it. So the lei strings before the
-// pūlama stands. Each step writes one row: pass, fail or unreached, the quoted answer, and the measures it took.
-// Every terminal act (`up`, `vault unlock`, `lei kui`, `pulama light`, `down`) rides a pseudo-terminal (`script`) and
+// pūlama stands. Each step writes one entry: pass, fail or unreached, the quoted answer, and the measures it took.
+// Every terminal act (`up`, which lights a dark keeper, `wear`, `lei kui`, `down`) rides a pseudo-terminal (`script`) and
 // types the published test route; the staged custody alone makes that route open anything.
 //
 // THE SCOPE, held four ways before any act and on every Docker call:
@@ -80,10 +81,10 @@ export function assertImageScope({ base, project, port, image, realHome = homedi
 }
 
 /** The scratch surface env, as compose and the host shim read it. */
-export function surfaceEnvText(scope, { uid, gid, pulama = false }) {
+export function surfaceEnvText(scope, { uid, gid }) {
   return [
     `LARES_HOUSE=${scope.house}`, `LARES_WORKSPACE=${scope.workspace}`, `LARES_PORT=${scope.port}`, "LARES_BIND=127.0.0.1",
-    `LARES_IMAGE=${scope.image}`, ...(pulama ? ["LARES_PULAMA=1"] : []), `LARES_UID=${uid}`, `LARES_GID=${gid}`, `COMPOSE_PROJECT_NAME=${scope.project}`,
+    `LARES_IMAGE=${scope.image}`, `LARES_UID=${uid}`, `LARES_GID=${gid}`, `COMPOSE_PROJECT_NAME=${scope.project}`,
     "",
   ].join("\n");
 }
@@ -163,33 +164,33 @@ export const IMAGE_CAUSES = Object.freeze({
   "part-absent": "a part this step stands on has not landed at this head",
 });
 
-/** Hold image-leg rows to the outcome law; answers the faults by name. */
-export function imageReceiptFaults(rows, steps = IMAGE_STEPS) {
+/** Hold image-leg entries to the outcome law; answers the faults by name. */
+export function imageReceiptFaults(entries, steps = IMAGE_STEPS) {
   const table = new Map(steps.map((s) => [s.id, s]));
   const faults = [];
-  for (const row of rows) {
-    const step = table.get(row.step);
-    if (!step) { faults.push(`${row.step}: no such step in the table`); continue; }
-    if (!["pass", "fail", "unreached"].includes(row.outcome)) faults.push(`${row.step}: outcome ${JSON.stringify(row.outcome)}`);
-    if (row.outcome === "unreached" && !row.cause) faults.push(`${row.step}: unreached and names no cause`);
-    if (step.via && row.outcome === "pass" && row.via !== step.via) faults.push(`${row.step}: a bare pass over a ${step.via} stand-in`);
-    if (typeof row.command !== "string" || row.command === "") faults.push(`${row.step}: names no command`);
+  for (const entry of entries) {
+    const step = table.get(entry.step);
+    if (!step) { faults.push(`${entry.step}: no such step in the table`); continue; }
+    if (!["pass", "fail", "unreached"].includes(entry.outcome)) faults.push(`${entry.step}: outcome ${JSON.stringify(entry.outcome)}`);
+    if (entry.outcome === "unreached" && !entry.cause) faults.push(`${entry.step}: unreached and names no cause`);
+    if (step.via && entry.outcome === "pass" && entry.via !== step.via) faults.push(`${entry.step}: a bare pass over a ${step.via} stand-in`);
+    if (typeof entry.command !== "string" || entry.command === "") faults.push(`${entry.step}: names no command`);
   }
-  for (const step of steps) if (!rows.some((r) => r.step === step.id)) faults.push(`${step.id}: the receipt carries no row`);
+  for (const step of steps) if (!entries.some((r) => r.step === step.id)) faults.push(`${step.id}: the receipt carries no entry`);
   return faults;
 }
 
 /** The image leg's receipt. `outcomes` digests what a replay compares: each step, its command, outcome, stand-in and cause. */
-export function imageReceipt({ head, dirty, walker, scope, rows, legs, docker }) {
+export function imageReceipt({ head, dirty, walker, scope, entries, legs, docker }) {
   const tally = { pass: 0, fail: 0, unreached: 0 };
-  for (const r of rows) tally[r.outcome] += 1;
-  const compared = rows.map((r) => [r.step, r.command, r.outcome, r.via ?? null, r.cause ?? null]);
+  for (const r of entries) tally[r.outcome] += 1;
+  const compared = entries.map((r) => [r.step, r.command, r.outcome, r.via ?? null, r.cause ?? null]);
   return {
     kind: "rite-walk-image-receipt", rite: IMAGE_RITE,
     inputs: { head, dirty, walker, scope: { project: scope.project, port: scope.port, image: scope.image, base: scope.base } },
-    legs, tally: { ...tally, firstFail: rows.find((r) => r.outcome === "fail")?.step ?? null },
+    legs, tally: { ...tally, firstFail: entries.find((r) => r.outcome === "fail")?.step ?? null },
     outcomes: `sha256:${sha256(JSON.stringify(compared))}`,
-    steps: rows, docker,
+    steps: entries, docker,
   };
 }
 
@@ -198,57 +199,54 @@ export function imageReceipt({ head, dirty, walker, scope, rows, legs, docker })
  * as a fail carrying the error's words. A step whose `needs` did not pass reads `unreached: blocked:<step>`.
  */
 export async function walkImage(steps, { run, now = () => performance.now(), say = () => {}, passed: before = [] }) {
-  const rows = [];
+  const entries = [];
   const passed = new Set(before);
   for (const step of steps) {
     const base = { step: step.id, command: step.command, expect: step.expect ?? null };
     const from = now();
-    let row;
+    let entry;
     const blocker = (step.needs ?? []).find((id) => !passed.has(id));
-    if (blocker) row = { ...base, outcome: "unreached", cause: `blocked:${blocker}`, answer: "" };
+    if (blocker) entry = { ...base, outcome: "unreached", cause: `blocked:${blocker}`, answer: "" };
     else {
       let result;
       try { result = await run(step); } catch (e) { result = { ok: false, answer: e?.message ?? String(e) }; }
       const measures = result?.measures ? { measures: result.measures } : {};
-      if (result?.unreached) row = { ...base, outcome: "unreached", cause: result.unreached, answer: quote(result.answer ?? IMAGE_CAUSES[result.unreached] ?? ""), ...measures };
-      else if (result?.ok) { row = { ...base, outcome: "pass", ...(step.via ? { via: step.via } : {}), answer: quote(result.answer), ...measures }; passed.add(step.id); }
-      else row = { ...base, outcome: "fail", answer: quote(result?.answer), ...measures };
+      if (result?.unreached) entry = { ...base, outcome: "unreached", cause: result.unreached, answer: quote(result.answer ?? IMAGE_CAUSES[result.unreached] ?? ""), ...measures };
+      else if (result?.ok) { entry = { ...base, outcome: "pass", ...(step.via ? { via: step.via } : {}), answer: quote(result.answer), ...measures }; passed.add(step.id); }
+      else entry = { ...base, outcome: "fail", answer: quote(result?.answer), ...measures };
     }
-    row.ms = Math.round(now() - from);
-    rows.push(row);
-    say(row);
+    entry.ms = Math.round(now() - from);
+    entries.push(entry);
+    say(entry);
   }
-  return rows;
+  return entries;
 }
 
 // ── the hands ───────────────────────────────────────────────────────────────────────────────────────────────────────
 
-const sleep = (ms) => new Promise((settle) => setTimeout(settle, ms));
-
-/** Run one command to its end: `{ code, stdout, stderr, ms }`. A bound that passes kills it and reads code 124. */
-function run(command, args, { env, timeout = 120_000, input } = {}) {
+/** Run one command to its end: `{ code, stdout, stderr, ms }`. Its own close settles it; no bound stands over it, and `ms` only testifies. */
+function run(command, args, { env, input } = {}) {
   return new Promise((settle) => {
     const from = performance.now();
     const child = spawn(command, args, { env, stdio: [input === undefined ? "ignore" : "pipe", "pipe", "pipe"] });
-    let stdout = "", stderr = "", timedOut = false;
+    let stdout = "", stderr = "";
     child.stdout.on("data", (b) => { stdout += String(b); });
     child.stderr.on("data", (b) => { stderr += String(b); });
-    const bound = setTimeout(() => { timedOut = true; child.kill("SIGKILL"); }, timeout);
-    child.once("error", (e) => { clearTimeout(bound); settle({ code: 127, stdout, stderr: `${stderr}${e.message}`, ms: Math.round(performance.now() - from) }); });
-    child.once("close", (code) => { clearTimeout(bound); settle({ code: timedOut ? 124 : code ?? 1, stdout, stderr, ms: Math.round(performance.now() - from) }); });
+    child.once("error", (e) => { settle({ code: 127, stdout, stderr: `${stderr}${e.message}`, ms: Math.round(performance.now() - from) }); });
+    child.once("close", (code) => { settle({ code: code ?? 1, stdout, stderr, ms: Math.round(performance.now() - from) }); });
     if (input !== undefined) child.stdin.end(input);
   });
 }
 
 /**
  * Run one command under a pseudo-terminal (`script`), typing each answer once its prompt shows, in order. `route` names
- * the one answer the quoted output redacts.
+ * the one answer the quoted output redacts. The command's own close settles it.
  */
-function runPty(commandLine, { env, says, route, timeout = 60_000 }) {
+function runPty(commandLine, { env, says, route }) {
   return new Promise((settle) => {
     const from = performance.now();
     const child = spawn("script", ["-qfec", commandLine, "/dev/null"], { env, stdio: ["pipe", "pipe", "pipe"] });
-    let out = "", at = 0, next = 0, timedOut = false;
+    let out = "", at = 0, next = 0;
     const see = (b) => {
       out += String(b);
       while (next < says.length) {
@@ -261,14 +259,39 @@ function runPty(commandLine, { env, says, route, timeout = 60_000 }) {
     };
     child.stdout.on("data", see);
     child.stderr.on("data", see);
-    const bound = setTimeout(() => { timedOut = true; child.kill("SIGKILL"); }, timeout);
-    child.once("close", (code) => { clearTimeout(bound); settle({ code: timedOut ? 124 : code ?? 1, stdout: route ? out.split(route).join("<route>") : out, typed: next === says.length, ms: Math.round(performance.now() - from) }); });
+    child.once("close", (code) => { settle({ code: code ?? 1, stdout: route ? out.split(route).join("<route>") : out, typed: next === says.length, ms: Math.round(performance.now() - from) }); });
   });
 }
 
-/** A scripted MCP client over one spawned aho. Every frame it reads and every aho log line carries the time it arrived. */
-function ahoSession(argv, env) {
-  const child = spawn(process.execPath, argv, { env, stdio: ["pipe", "pipe", "pipe"] });
+/**
+ * Follow one command's output (a log follower) to its first line carrying `text`, then end the follower: `{ line, said }`,
+ * `line` empty where the follower closed without one (its source ended, a real event). The watch stands over the whole
+ * log from its start, so a line said before the follow began still reads.
+ */
+export function followToLine(command, args, text, { env, spawnIt = spawn } = {}) {
+  return new Promise((settle) => {
+    const child = spawnIt(command, args, { env, stdio: ["ignore", "pipe", "pipe"] });
+    let said = "", line = "";
+    const see = (b) => {
+      said += String(b);
+      if (line !== "") return;
+      const found = said.split("\n").slice(0, -1).find((l) => l.includes(text));
+      if (found !== undefined) { line = found; child.kill("SIGTERM"); }
+    };
+    child.stdout.on("data", see);
+    child.stderr.on("data", see);
+    child.once("error", (e) => settle({ line: "", said: `${said}${e.message}` }));
+    child.once("close", () => settle({ line: line || (said.split("\n").find((l) => l.includes(text)) ?? ""), said }));
+  });
+}
+
+/**
+ * A scripted MCP client over one spawned aho. Every frame it reads and every aho log line carries the time it arrived.
+ * NO BOUND STANDS OVER A WAIT: a request settles on its answer, an event wait on its event, and each settles null when
+ * the aho exits. A wait with neither stays held until the person ends the walk.
+ */
+export function ahoSession(argv, env, spawnIt = spawn) {
+  const child = spawnIt(process.execPath, argv, { env, stdio: ["pipe", "pipe", "pipe"] });
   const pending = new Map(), events = [], waiters = [];
   let next = 1, exit = null, childStderr = "";
   createInterface({ input: child.stdout }).on("line", (line) => {
@@ -282,37 +305,46 @@ function ahoSession(argv, env) {
     events.push(event);
     for (const w of [...waiters]) if (w.test(event)) { waiters.splice(waiters.indexOf(w), 1); w.settle(event); }
   });
-  child.once("exit", (code, signal) => { exit = { code, signal }; for (const settle of pending.values()) settle(null); });
-  const request = (method, params, bound = 60_000) => {
+  const gone = new Promise((settle) => child.once("exit", (code, signal) => {
+    exit = { code, signal };
+    for (const settleAnswer of pending.values()) settleAnswer(null);
+    pending.clear();
+    for (const w of waiters.splice(0)) w.settle(null);
+    settle();
+  }));
+  /** Send one request: `flushed` settles once the frame left this process, `answer` on the aho's answer (null at its exit). */
+  const send = (method, params) => {
     const id = next++;
     const from = performance.now();
-    const answer = new Promise((settle) => pending.set(id, settle));
-    child.stdin.write(`${JSON.stringify({ jsonrpc: "2.0", id, method, ...(params === undefined ? {} : { params }) })}\n`);
-    return Promise.race([answer, sleep(bound).then(() => undefined)]).then((msg) => ({ msg, ms: Math.round(performance.now() - from) }));
+    const answer = exit !== null ? Promise.resolve(null) : new Promise((settle) => pending.set(id, settle));
+    const flushed = new Promise((settle) => { if (exit !== null) settle(); else child.stdin.write(`${JSON.stringify({ jsonrpc: "2.0", id, method, ...(params === undefined ? {} : { params }) })}\n`, () => settle()); });
+    return { flushed, answer: answer.then((msg) => ({ msg, ms: Math.round(performance.now() - from) })) };
   };
   return {
-    events, request,
+    events, send,
+    request: (method, params) => send(method, params).answer,
     notify: (method) => child.stdin.write(`${JSON.stringify({ jsonrpc: "2.0", method })}\n`),
-    /** The next aho log event after `since` that `test` accepts, or null once `bound` passes. */
-    event: (test, since, bound = 60_000) => {
+    /** The next aho log event at or after `since` that `test` accepts; null once the aho exits without one. */
+    event: (test, since) => {
       const seen = events.find((e) => e.at >= since && test(e));
       if (seen) return Promise.resolve(seen);
-      return Promise.race([new Promise((settle) => waiters.push({ test, settle })), sleep(bound).then(() => null)]);
+      if (exit !== null) return Promise.resolve(null);
+      return new Promise((settle) => waiters.push({ test, settle }));
     },
     alive: () => exit === null,
     exit: () => exit,
     surfaceStderr: () => childStderr,
+    /** Close the client's stream and wait for the aho's own exit: the aho ends when its client closes, and no clock kills it. */
     async close() {
       if (exit !== null) return;
       child.stdin.end();
-      await Promise.race([new Promise((settle) => child.once("exit", settle)), sleep(10_000).then(() => child.kill("SIGKILL"))]);
+      await gone;
     },
   };
 }
 
 /** A tool call's answer as one line: the error text where the result reads `isError`, else its first text. */
 function toolAnswer(msg) {
-  if (msg === undefined) return { error: true, text: "no answer within the bound" };
   if (msg === null) return { error: true, text: "the aho exited" };
   if (msg.error) return { error: true, text: `rpc error ${msg.error.code}: ${msg.error.message}` };
   const text = (msg.result?.content ?? []).map((c) => c?.text ?? "").join(" ").trim();
@@ -332,7 +364,7 @@ export function imageHands(scope, state) {
     return {
       ...e, HOME: scope.home, PATH: `${scope.bin}:${e.PATH}`, COMPOSE_PROJECT_NAME: scope.project, LARES_COMPOSE_FILE: scope.compose,
       LARES_HOUSE: scope.house, LARES_WORKSPACE: scope.workspace, LARES_PORT: String(scope.port), LARES_BIND: "127.0.0.1",
-      LARES_IMAGE: scope.image, ...(state.vars.pulama ? { LARES_PULAMA: "1" } : {}), LARES_UID: String(uid), LARES_GID: String(gid), NO_COLOR: "1",
+      LARES_IMAGE: scope.image, LARES_UID: String(uid), LARES_GID: String(gid), NO_COLOR: "1",
     };
   })();
   const shimPath = join(checkout, "tools", "lares-container.sh");
@@ -345,7 +377,9 @@ export function imageHands(scope, state) {
   let aho = null;
 
   const hands = {
-    scope, env, vars: state.vars, uid, gid, docker, compose, shim, said, cid, sleep, checkout,
+    scope, env, vars: state.vars, uid, gid, docker, compose, shim, said, cid, checkout,
+    /** Follow one container's log to its first line carrying `text` (`followToLine`). */
+    logLine: (id, text) => followToLine("docker", ["logs", "--follow", id], text, { env }),
     head: () => execFileSync("git", ["-C", checkout, "rev-parse", "HEAD"], { encoding: "utf8" }).trim(),
     shimLine: (args) => `${shimPath} ${args.join(" ")}`,
     pty: (commandLine, opts) => runPty(commandLine, { env, ...opts }),
@@ -354,8 +388,8 @@ export function imageHands(scope, state) {
     stage() {
       const real = execFileSync("sh", ["-c", "command -v docker"], { encoding: "utf8" }).trim();
       if (within(scope.base, real)) throw new RiteWalkRefusal(`docker already resolves inside the base (${real})`);
-      for (const dir of [scope.bin, join(scope.home, ".lares"), ...["hearth", "sensoriums", "projections", "library", "config", "pulama/state"].map((c) => join(scope.house, c))]) mkdirSync(dir, { recursive: true });
-      writeFileSync(scope.envFile, surfaceEnvText(scope, { uid, gid, pulama: state.vars.pulama === true }));
+      for (const dir of [scope.bin, join(scope.home, ".lares"), ...["hearth", "sensoriums", "faces", "realms", "library", "config", "hearth/pulama"].map((c) => join(scope.house, c))]) mkdirSync(dir, { recursive: true });
+      writeFileSync(scope.envFile, surfaceEnvText(scope, { uid, gid }));
       writeFileSync(join(scope.bin, "docker"), dockerWrapperText({ real, project: scope.project, image: scope.image, log: scope.dockerLog }));
       chmodSync(join(scope.bin, "docker"), 0o755);
       writeFileSync(scope.compose, composeCopy(readFileSync(join(checkout, SURFACE_COMPOSE), "utf8"), { project: scope.project, context: checkout }));
@@ -366,12 +400,6 @@ export function imageHands(scope, state) {
         execFileSync("git", ["clone", "--quiet", "--local", "--no-checkout", checkout, scope.workspace], { stdio: "pipe" });
         execFileSync("git", ["-C", scope.workspace, "checkout", "--quiet", "--detach", head], { stdio: "pipe" });
       }
-    },
-    /** Stand the house with a pūlama (`LARES_PULAMA=1` in the surface env and this walk's own) or without one. */
-    pulamaMode(on) {
-      state.vars.pulama = on;
-      if (on) env.LARES_PULAMA = "1"; else delete env.LARES_PULAMA;
-      writeFileSync(scope.envFile, surfaceEnvText(scope, { uid, gid, pulama: on }));
     },
     /** What compose itself resolves: the project, the vessel's image and published port, every bind source. Refuses outside the scope. */
     async proveScope() {
@@ -405,7 +433,7 @@ export function imageHands(scope, state) {
     /** Take down this project's containers and its named volumes (the pūlama's socket volume), and clear the base (`keepBase` leaves it standing). Answers what it left. */
     async teardown({ keepBase = false } = {}) {
       await hands.close();
-      const down = await compose(["--profile", "pulama", "--profile", "offline", "down", "--volumes", "--remove-orphans", "--timeout", "20"], { timeout: 180_000 });
+      const down = await compose(["--profile", "pulama", "--profile", "offline", "down", "--volumes", "--remove-orphans", "--timeout", "20"]);
       const left = await compose(["--profile", "pulama", "--profile", "offline", "ps", "-a", "-q"]);
       const log = hands.dockerLog();
       if (!keepBase) rmSync(scope.base, { recursive: true, force: true, maxRetries: 8, retryDelay: 250 });
@@ -429,7 +457,7 @@ export const refusal = (r) => `exit ${r.code}: ${lineOf(`${r.stdout}\n${r.stderr
 
 export const build = async (h) => {
   const head = h.head();
-  const r = await h.shim(["build"], { timeout: 45 * 60_000 });
+  const r = await h.shim(["build"]);
   if (r.code !== 0) return { ok: false, answer: refusal(r), measures: { seconds: Math.round(r.ms / 1000) } };
   const seen = await h.docker(["image", "inspect", "--format", '{{.Id}} {{ index .Config.Labels "org.opencontainers.image.revision" }} {{.Size}}', h.scope.image]);
   const [id, revision, size] = seen.stdout.trim().split(" ");
@@ -440,7 +468,7 @@ export const build = async (h) => {
 export const stageCustody = async (h) => {
   const tools = `${join(h.checkout, "tools")}:/app/tools:ro`;
   const r = await h.compose(["--profile", "offline", "run", "--rm", "-T", "--entrypoint", "sh", "-v", `${h.scope.house}:/lar`, "-v", tools, "offline", "-ec",
-    "node tools/test-scratch-marker.mjs /lar && node tools/seed-test-custody.mjs /lar"], { timeout: 180_000 });
+    "node tools/test-scratch-marker.mjs /lar && node tools/seed-test-custody.mjs /lar"]);
   const marker = existsSync(join(h.scope.house, ".lar-test-scratch"));
   return { ok: r.code === 0 && marker, answer: r.code === 0 ? `the marker stands at the house root: ${marker}; the custody tree stands under the published test route` : refusal(r) };
 };
@@ -448,23 +476,23 @@ export const stageCustody = async (h) => {
 export const found = async (h) => {
   const r = await h.compose(["--profile", "offline", "run", "--rm", "-T", "-v", `${join(h.checkout, "tools")}:/app/tools:ro`,
     "-v", `${join(h.scope.house, ".lar-test-scratch")}:/lar/.lar-test-scratch:ro`, "-e", `NODE_OPTIONS=${TEST_ROUTE}`,
-    "offline", "vessel", "found", "skip-build=true", "root=/lar", "genesis=/app/genesis", "hearth=true", `name=${STEWARD}`, "chair=dreamnet-kahu-0", "json=false"], { timeout: 300_000 });
+    "offline", "found", "skip-build=true", "root=/lar", "genesis=/app/genesis", "hearth=true", `name=${STEWARD}`, "chair=dreamnet-kahu-0", "json=false"]);
   const text = h.said(r);
   return { ok: r.code === 0 && text.includes("the hearth stands"), answer: r.code === 0 ? lineOf(text, "the hearth stands") : refusal(r), measures: { seconds: Math.round(r.ms / 1000) } };
 };
 
+/** THE KEEPER STANDS UNLIT, as the shim's `up` stands it before its light (`stand_pulama`): no shim verb stands a keeper
+ *  alone, so the harness asks compose for that one service and measures the keeper before any route reaches it. */
 export const pulamaUp = async (h) => {
-  h.pulamaMode(true);
-  const r = await h.shim(["pulama", "up"], { timeout: 180_000 });
+  const r = await h.compose(["--profile", "pulama", "up", "-d", "--no-recreate", "pulama"]);
   if (r.code !== 0) return { ok: false, answer: refusal(r) };
-  let line = "", status = "";
-  for (let i = 0; i < 40 && !line; i++) {
-    const id = await h.cid("pulama");
-    status = id ? (await h.docker(["inspect", "--format", "{{.State.Status}} restarts={{.RestartCount}}", id])).stdout.trim() : "no container";
-    const logs = id ? await h.docker(["logs", id]) : { stdout: "", stderr: "" };
-    line = h.said(logs).split("\n").find((l) => l.includes("standing unlit")) ?? "";
-    if (!line) { if (/restarts=[1-9]/.test(status)) { line = ""; return { ok: false, answer: `the pūlama restarts: ${status}: ${lineOf(h.said(logs))}` }; } await h.sleep(500); }
-  }
+  // THE KEEPER SAYS WHEN IT STANDS: the walk follows its log to that line. A keeper that exits or restarts closes the
+  // follow first, and its status then names the fall. No count of looks decides.
+  const id = await h.cid("pulama");
+  if (!id) return { ok: false, answer: "the pūlama never said it stands: no container" };
+  const { line, said } = await h.logLine(id, "standing unlit");
+  const status = (await h.docker(["inspect", "--format", "{{.State.Status}} restarts={{.RestartCount}}", id])).stdout.trim();
+  if (!line && /restarts=[1-9]/.test(status)) return { ok: false, answer: `the pūlama restarts: ${status}: ${lineOf(said)}` };
   return { ok: line !== "", answer: line ? `${status} · ${line.trim()}` : `the pūlama never said it stands: ${status}`, measures: { upMs: r.ms } };
 };
 
@@ -500,8 +528,10 @@ export const pulamaStatus = (wantLit) => async (h) => {
   return { ok: status.lit === wantLit, answer: JSON.stringify(status), measures: { status } };
 };
 
+/** THE KEEPER LIGHTS AT `up`: a dark keeper lights on the terminal by one route (`light admit=true`, the boot order's
+ *  `keeper_light`), and the vessel then dials it. A seat that holds no hand reaches no light. */
 export const pulamaLight = async (h) => {
-  const r = await h.pty(h.shimLine(["pulama", "light"]), { says: [{ prompt: "route: ", answer: TEST_PASSPHRASE }], route: TEST_PASSPHRASE, timeout: 120_000 });
+  const r = await h.pty(h.shimLine(["up"]), { says: [{ prompt: "route: ", answer: TEST_PASSPHRASE }], route: TEST_PASSPHRASE });
   const after = await h.shim(["pulama", "status"]);
   const status = lastJson(after.stdout);
   const flat = r.stdout.replace(/\r/g, "").trim();
@@ -514,16 +544,11 @@ const pulamaLines = (log) => log.split("\n").filter((l) => l.includes("[pulama]"
 /** The unlock's three prompts on a terminal, answered under the published test route. */
 export const UNLOCK_SAYS = [{ prompt: "(p): ", answer: "p" }, { prompt: "passphrase: ", answer: TEST_PASSPHRASE }, { prompt: "[y/N]: ", answer: "n" }];
 export const tail = (text) => quote(text.replace(/\r/g, "").split("\n").map((l) => l.trim()).filter(Boolean).slice(-2).join(" · "));
-/** `up` on a terminal, as the operator runs it: the shim stands the vessel, then runs the unlock attached. */
-const upOnTerminal = (h) => h.pty(h.shimLine(["up"]), { says: UNLOCK_SAYS, route: TEST_PASSPHRASE, timeout: 420_000 });
-const unlockOnTerminal = (h) => h.pty(h.shimLine(["vault", "unlock", "all=true", "face=0"]), { says: UNLOCK_SAYS, route: TEST_PASSPHRASE, timeout: 120_000 });
+/** `up` on a terminal, as the operator runs it: the shim stands the vessel, then dials the pūlama (or, with none, names the founding). */
+const upOnTerminal = (h) => h.pty(h.shimLine(["up"]), { says: UNLOCK_SAYS, route: TEST_PASSPHRASE });
+/** The pūlama's dial on a terminal (`wear 0`): it asks no route, so the prompts it answers stand ready and unread. */
+const dialOnTerminal = (h) => h.pty(h.shimLine(["wear", "0"]), { says: UNLOCK_SAYS, route: TEST_PASSPHRASE });
 const vaultUnlocked = async (h) => unlockedOf((await h.shim(["vault", "status", "json=true"])).stdout).unlocked;
-
-export const upOwn = async (h) => {
-  const r = await upOnTerminal(h);
-  const unlocked = await vaultUnlocked(h);
-  return { ok: r.code === 0 && unlocked === true, answer: `exit ${r.code}; the unlock ran attached: ${r.typed}; vault unlocked: ${unlocked} · ${tail(r.stdout)}`, measures: { seconds: Math.round(r.ms / 1000), unlocked } };
-};
 
 /** The reading the vessel's last `serves no session` line names (`…: <reading>; …` or `… (<reading>)`), or null where none stands. */
 export function pulamaWaits(lines) {
@@ -560,25 +585,25 @@ export const upPulama = async (h) => {
 
 /** The admission's answer: the route typed, and the pūlama reads `admitted`; any other reading fails by its name. */
 export function judgePulamaAdmit(r, answer) {
-  const ok = r?.code === 0 && r?.typed === true && answer?.reading === "admitted" && Array.isArray(answer?.lent) && answer.lent.length > 0;
-  return { ok, answer: `exit ${r?.code}; route typed: ${r?.typed === true}; reading ${answer?.reading ?? "(none)"}${answer?.admitted ? ` · admitted ${answer.admitted} for faces ${answer.lent?.map(n => `h${n}`).join(", ")}` : ""}` };
+  const ok = r?.code === 0 && r?.typed === true && answer?.reading === "admitted" && typeof answer?.admitted === "string";
+  return { ok, answer: `exit ${r?.code}; route typed: ${r?.typed === true}; reading ${answer?.reading ?? "(none)"}${answer?.admitted ? ` · admitted ${answer.admitted}` : ""}` };
 }
 
-/** The admission names the selected faces; an empty selection admits every lit face. */
-export const pulamaAdmitArgs = (faces = []) => ["pulama", "admit", ...faces.map(String)];
+/** The admission trusts the image alone and names no face: the faces a vessel wears are the faces the pūlama holds lit. */
+export const pulamaAdmitArgs = () => ["pulama", "admit"];
 
 /** THE OPERATOR'S HAND ADMITS THE IMAGE the host reported at `up`: `pulama admit` reads the route on a terminal (the
  *  published test route here) and proves it against the lit holder; it opens nothing. */
 export const pulamaAdmit = async (h) => {
-  const r = await h.pty(h.shimLine(pulamaAdmitArgs()), { says: [{ prompt: "to admit ", answer: TEST_PASSPHRASE }], route: TEST_PASSPHRASE, timeout: 120_000 });
+  const r = await h.pty(h.shimLine(pulamaAdmitArgs()), { says: [{ prompt: "to admit ", answer: TEST_PASSPHRASE }], route: TEST_PASSPHRASE });
   const j = judgePulamaAdmit(r, lastJson(r.stdout.replace(/\r/g, "")));
   return { ...j, measures: { ms: r.ms } };
 };
 
-/** `vault unlock` at a vessel whose holder rests at the pūlama: the terminal's answer, quoted. */
-export const unlockUnderPulama = async (h) => {
-  if (await vaultUnlocked(h) === true) return { ok: true, answer: "the vessel already stands unlocked by the pūlama's session; no unlock ran" };
-  const r = await unlockOnTerminal(h);
+/** `wear 0` at a vessel whose holder rests at the pūlama (its dial): the terminal's answer, quoted. */
+export const wearUnderPulama = async (h) => {
+  if (await vaultUnlocked(h) === true) return { ok: true, answer: "the vessel already stands unlocked by the pūlama's session; no dial ran" };
+  const r = await dialOnTerminal(h);
   const unlocked = await vaultUnlocked(h);
   const said = tail(r.stdout);
   return { ok: unlocked === true, answer: `exit ${r.code}; the terminal asked for the route: ${r.typed}; vault unlocked: ${unlocked} · ${said}`, measures: { exit: r.code, routePrompted: r.typed, unlocked, said } };
@@ -603,7 +628,7 @@ async function seated(h) {
   const seat = h.aho();
   if (!seat.fresh) return seat;
   seat.fresh = false;
-  const init = await seat.request("initialize", { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "rite-walk-image", version: "0" } }, 120_000);
+  const init = await seat.request("initialize", { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "rite-walk-image", version: "0" } });
   if (!init.msg?.result) throw new Error(`the aho answered no initialize: ${JSON.stringify(init.msg ?? null)} ${lineOf(seat.surfaceStderr())}`);
   seat.notify("notifications/initialized");
   h.vars.protocol = init.msg.result.protocolVersion;
@@ -611,7 +636,7 @@ async function seated(h) {
   h.vars.initMs = init.ms;
   return seat;
 }
-const call = async (seat, bound) => { const r = await seat.request("tools/call", { name: READ_TOOL, arguments: {} }, bound); return { ...toolAnswer(r.msg), ms: r.ms }; };
+const call = async (seat) => { const r = await seat.request("tools/call", { name: READ_TOOL, arguments: {} }); return { ...toolAnswer(r.msg), ms: r.ms }; };
 
 const ahoHandshake = async (h) => {
   const seat = await seated(h);
@@ -622,36 +647,45 @@ const ahoHandshake = async (h) => {
   return { ok: tools.includes(READ_TOOL) && !read.error, answer: `protocol ${h.vars.protocol} · ${tools.length} tools · ${READ_TOOL} → ${read.text.slice(0, 160)}`, measures };
 };
 
+/** The aho events that move what a read answers: a fresh child standing, the vessel's key opening. */
+const READ_MOVES = (e) => e.event === "child-standing" || e.event === "vessel-opened";
+
 /**
- * Poll the read tool until it answers clean, naming each distinct answer on the way. A vessel that returns from a fall
- * rests at the floor, so the first `vessel-locked` answer runs the unlock on a terminal once, as the operator would.
+ * Read the tool until it answers clean, naming each distinct answer on the way. A vessel that returns from a fall rests at
+ * the floor, so the first `vessel-locked` answer runs the dial (`wear 0`) on a terminal once, as the operator would. After
+ * any other refusal the next read waits on the aho's own word that something moved (`READ_MOVES`), heard since that read
+ * began: no pace re-reads, and an aho that exits ends the wait as a failure.
  */
-async function untilReads(seat, h, bound = 240_000) {
+export async function untilReads(seat, h, dial = dialOnTerminal) {
   const from = performance.now(), seen = [];
   let unlockedAt = null;
-  while (performance.now() - from < bound) {
-    const r = await call(seat, 30_000);
+  for (;;) {
+    const asked = performance.now();
+    const r = await call(seat);
     const word = r.error ? r.text.replace(/^Error executing tool \S+: /, "").slice(0, 60) : "ok";
     if (seen.at(-1)?.answer !== word) seen.push({ atMs: Math.round(performance.now() - from), answer: word });
     if (!r.error) return { ok: true, ms: Math.round(performance.now() - from), seen, unlockedAt };
-    if (unlockedAt === null && r.text.includes("vessel-locked")) { await unlockOnTerminal(h); unlockedAt = Math.round(performance.now() - from); continue; }
-    await h.sleep(500);
+    if (!seat.alive()) return { ok: false, ms: Math.round(performance.now() - from), seen, unlockedAt };
+    if (unlockedAt === null && r.text.includes("vessel-locked")) { await dial(h); unlockedAt = Math.round(performance.now() - from); continue; }
+    if ((await seat.event(READ_MOVES, asked)) === null) return { ok: false, ms: Math.round(performance.now() - from), seen, unlockedAt };
   }
-  return { ok: false, ms: Math.round(performance.now() - from), seen, unlockedAt };
 }
+
+/** The event a container act causes, or null where the act itself refused (its exit code, never a wait's length, says so). */
+const eventOf = (event, acting) => Promise.race([event, acting.then((r) => (r.code === 0 ? event : null))]);
 
 const ahoStop = async (h) => {
   const seat = await seated(h);
   const before = await call(seat);
   if (before.error) return { ok: false, answer: `the seat reads no clean call before the stop: ${before.text}` };
   const from = performance.now();
-  const stopping = h.compose(["stop", "lares"], { timeout: 120_000 });
-  const fell = await seat.event((e) => e.event === "child-down", from, 120_000);
+  const stopping = h.compose(["stop", "lares"]);
+  const fell = await eventOf(seat.event((e) => e.event === "child-down", from), stopping);
   const stopped = await stopping;
-  const asleep = await call(seat, 30_000);
+  const asleep = await call(seat);
   const alive = seat.alive();
   const started = performance.now();
-  const start = await h.shim(["up"], { timeout: 420_000 });
+  const start = await h.shim(["up"]);
   const back = await untilReads(seat, h);
   const inits = seat.events.filter((e) => e.at >= from).map((e) => `${Math.round(e.at - from)}:${e.event}`);
   const measures = {
@@ -665,9 +699,9 @@ const ahoStop = async (h) => {
 const ahoRestart = async (h) => {
   const seat = await seated(h);
   const from = performance.now();
-  const restarting = h.compose(["restart", "lares"], { timeout: 180_000 });
-  const fell = await seat.event((e) => e.event === "child-down", from, 120_000);
-  const stood = fell ? await seat.event((e) => e.event === "child-standing", fell.at, 180_000) : null;
+  const restarting = h.compose(["restart", "lares"]);
+  const fell = await eventOf(seat.event((e) => e.event === "child-down", from), restarting);
+  const stood = fell ? await seat.event((e) => e.event === "child-standing", fell.at) : null;
   const restarted = await restarting;
   const back = await untilReads(seat, h);
   const measures = {
@@ -682,14 +716,17 @@ const ahoInFlight = async (h) => {
   const paused = await h.compose(["pause", "lares"]);
   if (paused.code !== 0) return { ok: false, answer: `pause: ${refusal(paused)}` };
   const from = performance.now();
-  const flying = call(seat, 120_000);
-  await h.sleep(1500);
+  // The call leaves this process (its frame flushed to the aho) before the kill begins; the paused vessel answers nothing,
+  // so the call still flies when the vessel dies. `heldMs` testifies to the span and decides nothing.
+  const flight = seat.send("tools/call", { name: READ_TOOL, arguments: {} });
+  await flight.flushed;
   const killAt = performance.now();
   const killed = await h.compose(["kill", "lares"]);
-  const landed = await flying;
+  const flown = await flight.answer;
+  const landed = { ...toolAnswer(flown.msg), ms: flown.ms };
   const answeredMs = Math.round(performance.now() - killAt);
   const alive = seat.alive();
-  const start = await h.shim(["up"], { timeout: 420_000 });
+  const start = await h.shim(["up"]);
   const back = await untilReads(seat, h);
   const measures = { heldMs: Math.round(killAt - from), answeredMsAfterKill: answeredMs, killCode: killed.code, answer: landed.text.slice(0, 120), ahoAlive: alive, upCode: start.code, readsAgainMs: back.ms, interim: back.seen };
   const ok = landed.error && landed.text.startsWith("outcome-unknown") && alive && start.code === 0 && back.ok;
@@ -706,8 +743,8 @@ const leiKui = async (h) => {
   const branch = branchOf();
   const line = ["lei", "kui", "rite=kukulu", `branch=${branch}`, "returns=2", "json=true"];
   // With no terminal the ward refuses by name; on one, the hand types the face's route for this act alone.
-  const plain = await h.shim(line, { timeout: 120_000 });
-  const r = await h.pty(h.shimLine(line), { says: WARD_SAYS, route: TEST_PASSPHRASE, timeout: 120_000 });
+  const plain = await h.shim(line);
+  const r = await h.pty(h.shimLine(line), { says: WARD_SAYS, route: TEST_PASSPHRASE });
   const answer = lastJson(r.stdout.replace(/\r/g, ""));
   const show = await h.shim(["lei", "show", "rite=kukulu", `branch=${branch}`, "json=true"]);
   const standing = json(show.stdout.trim())?.data?.lei ?? null;
@@ -717,7 +754,7 @@ const leiKui = async (h) => {
 
 const riteKukulu = async (h) => {
   const before = await h.cid("lares");
-  const r = await h.hostCli(["rite", "kukulu", "json=false"], { timeout: 45 * 60_000 });
+  const r = await h.hostCli(["rite", "kukulu", "json=false"]);
   const after = await h.cid("lares");
   const vault = await h.shim(["vault", "status", "json=true"]);
   const custody = unlockedOf(vault.stdout);
@@ -727,7 +764,7 @@ const riteKukulu = async (h) => {
 };
 
 const riteReceipts = async (h) => {
-  const r = await h.shim(["rite", "receipts", "json=true"], { timeout: 120_000 });
+  const r = await h.shim(["rite", "receipts", "json=true"]);
   const answer = json(r.stdout.trim());
   const conferre = answer?.data?.conferre ?? null;
   const par = conferre?.par ?? null, red = conferre?.red ?? null;
@@ -738,7 +775,7 @@ const riteReceipts = async (h) => {
 const shimDown = async (h) => {
   // On a terminal, as the operator runs it. A vessel at the floor stood locked since it booted, so its census reads clean and
   // `down` stops asking nothing; no typed word stops a vessel over what its census names.
-  const r = await h.pty(h.shimLine(["down"]), { says: [], timeout: 180_000 });
+  const r = await h.pty(h.shimLine(["down"]), { says: [] });
   r.stderr = "";
   const vessel = await h.cid("lares");
   const pulama = await h.cid("pulama");
@@ -761,23 +798,21 @@ export const IMAGE_STEPS = Object.freeze([
   { id: "build", command: "lares-container.sh build", expect: "the image stands stamped at the checkout's head", run: build },
   { id: "stage-custody", command: "test-scratch-marker.mjs /lar && seed-test-custody.mjs /lar (in the image)", via: SC, needs: ["build"], expect: "the marker and the custody tree stand", run: stageCustody },
   { id: "found", command: `lares found hearth=true name='${STEWARD}' chair='dreamnet-kahu-0'`, via: SC, needs: ["stage-custody"], expect: "the hearth stands", run: found },
-  // The vessel holds its own custody: the hand strings a lei only at a vessel its own route opened.
-  { id: "up", command: "lares-container.sh up", via: "pty", needs: ["found"], expect: "the vessel answers healthy, then the unlock on the terminal", run: upOwn },
-  { id: "aho-handshake", command: "lares mcp aho -- docker compose -p <project> … exec -T -e LAR_ROOT lares python3 lares_mcp.py", via: "seat-stdio", needs: ["up"], expect: "initialize, tools/list, one read", run: ahoHandshake },
-  { id: "aho-stop", command: "docker compose stop lares · a call · lares-container.sh up", via: "seat-stdio", needs: ["aho-handshake"], expect: "hearth-sleeps at once; the seat reads again with no initialize", run: ahoStop },
-  { id: "aho-restart", command: "docker compose restart lares", via: "seat-stdio", needs: ["aho-handshake"], expect: "the child falls and a fresh one stands under the same seat", run: ahoRestart },
-  { id: "aho-in-flight", command: "docker compose pause lares · a call · docker compose kill lares", via: "seat-stdio", needs: ["aho-handshake"], expect: "outcome-unknown", run: ahoInFlight },
-  { id: "lei-kui", command: "lares lei kui rite=kukulu branch=<branch> returns=2", via: "pty", needs: ["up"], expect: "the lei strings", run: leiKui },
-  // The pūlama stands beside the vessel (LARES_PULAMA=1 from here on).
-  { id: "pulama-up", command: "lares-container.sh pulama up", needs: ["found"], expect: "standing unlit", run: pulamaUp },
+  // The house stands under its pūlama from the first stand: the keeper stands, lights, then the vessel rises served.
+  { id: "pulama-up", command: "docker compose --profile pulama up -d --no-recreate pulama (the keeper `up` stands, before its light)", needs: ["found"], expect: "standing unlit", run: pulamaUp },
   { id: "pulama-status", command: "lares-container.sh pulama status", needs: ["pulama-up"], expect: "lit: false", run: pulamaStatus(false) },
   { id: "pulama-measure", command: "docker inspect · stat (the read-only root, the uid, the socket)", needs: ["pulama-up"], expect: "read-only root; the operator's uid owns the socket, 0600, inside a named volume no host path reaches; the path fits", run: pulamaMeasure },
-  { id: "pulama-light", command: "lares-container.sh pulama light", via: "pty", needs: ["pulama-up"], expect: "lit: true", run: pulamaLight },
-  { id: "rite-kukulu", command: "lares rite kukulu", needs: ["lei-kui", "pulama-light"], expect: "a new vessel rises served by the pūlama with no unlock", run: riteKukulu },
+  { id: "pulama-light", command: "lares-container.sh up (a dark keeper lights on the terminal by one route)", via: "pty", needs: ["pulama-up"], expect: "lit: true", run: pulamaLight },
   { id: "up-by-pulama", command: "lares-container.sh up", via: "pty", needs: ["pulama-light"], expect: "the vessel seats its holder over the pūlama's socket", run: upPulama },
   { id: "vessel-observe", command: "lares-container.sh vessel stand observe=true json=true", needs: ["up-by-pulama"], expect: "a verdict; the vessel's own line names what the pūlama answered", run: observe },
   { id: "pulama-admit", command: "lares-container.sh pulama admit (the operator's hand: its route typed, here the published test route)", via: "pty", needs: ["up-by-pulama"], expect: "the pūlama admits the image the host reported at up", run: pulamaAdmit },
-  { id: "unlock-by-pulama", command: "lares-container.sh vault unlock all=true face=0", via: "pty", needs: ["pulama-admit"], expect: "the vessel stands unlocked", run: unlockUnderPulama },
+  { id: "wear-by-pulama", command: "lares-container.sh wear 0", via: "pty", needs: ["pulama-admit"], expect: "the vessel stands unlocked", run: wearUnderPulama },
+  { id: "aho-handshake", command: "lares mcp aho -- docker compose -p <project> … exec -T -e LAR_ROOT lares python3 lares_mcp.py", via: "seat-stdio", needs: ["up-by-pulama"], expect: "initialize, tools/list, one read", run: ahoHandshake },
+  { id: "aho-stop", command: "docker compose stop lares · a call · lares-container.sh up", via: "seat-stdio", needs: ["aho-handshake"], expect: "hearth-sleeps at once; the seat reads again with no initialize", run: ahoStop },
+  { id: "aho-restart", command: "docker compose restart lares", via: "seat-stdio", needs: ["aho-handshake"], expect: "the child falls and a fresh one stands under the same seat", run: ahoRestart },
+  { id: "aho-in-flight", command: "docker compose pause lares · a call · docker compose kill lares", via: "seat-stdio", needs: ["aho-handshake"], expect: "outcome-unknown", run: ahoInFlight },
+  { id: "lei-kui", command: "lares lei kui rite=kukulu branch=<branch> returns=2", via: "pty", needs: ["wear-by-pulama"], expect: "the lei strings", run: leiKui },
+  { id: "rite-kukulu", command: "lares rite kukulu", needs: ["lei-kui", "pulama-light"], expect: "a new vessel rises served by the pūlama with no unlock", run: riteKukulu },
   { id: "rite-receipts", command: "lares rite receipts", needs: ["rite-kukulu"], expect: "conferre reads par", run: riteReceipts },
   { id: "shim-down", command: "lares-container.sh down", via: "pty", needs: ["pulama-light"], expect: "the vessel leaves; the pūlama stays lit", run: shimDown },
   { id: "teardown", command: "docker compose down --remove-orphans · rm the base", expect: "no container of the project stands; the base is gone", run: teardown },
@@ -808,22 +843,22 @@ export async function imageWalk(opts, say = console.log) {
   const statePath = join(scope.base, STATE);
   if (opts.from && !existsSync(statePath)) throw new RiteWalkRefusal(`${scope.base} carries no kept leg (${STATE})`);
   if (!opts.from && existsSync(scope.base)) throw new RiteWalkRefusal(`${scope.base} already stands; walk on from a kept leg (--from) or clear it`);
-  const state = opts.from ? JSON.parse(readFileSync(statePath, "utf8")) : { vars: {}, rows: [], legs: [] };
+  const state = opts.from ? JSON.parse(readFileSync(statePath, "utf8")) : { vars: {}, entries: [], legs: [] };
   const h = imageHands(scope, state);
   h.stage();
   say(await h.proveScope());
 
   const first = opts.from ? IMAGE_STEPS.findIndex((s) => s.id === opts.from) : 0;
   const last = opts.to ? IMAGE_STEPS.findIndex((s) => s.id === opts.to) : IMAGE_STEPS.length - 1;
-  const passedBefore = state.rows.filter((r) => r.outcome === "pass").map((r) => r.step);
-  let rows;
+  const passedBefore = state.entries.filter((r) => r.outcome === "pass").map((r) => r.step);
+  let entries;
   try {
-    rows = await walkImage(IMAGE_STEPS.slice(first, last + 1), {
+    entries = await walkImage(IMAGE_STEPS.slice(first, last + 1), {
       run: (step) => step.run(h), passed: passedBefore,
-      say: (row) => say(`${verdict(row).padEnd(28)} ${row.step.padEnd(16)} ${row.answer ? `→ ${row.answer.slice(0, 220)}` : ""}`),
+      say: (entry) => say(`${verdict(entry).padEnd(28)} ${entry.step.padEnd(16)} ${entry.answer ? `→ ${entry.answer.slice(0, 220)}` : ""}`),
     });
   } finally { await h.close(); }
-  state.rows = [...state.rows.filter((r) => !rows.some((n) => n.step === r.step)), ...rows];
+  state.entries = [...state.entries.filter((r) => !entries.some((n) => n.step === r.step)), ...entries];
   state.legs.push({ from: IMAGE_STEPS[first].id, to: IMAGE_STEPS[last].id });
   let docker = state.vars.dockerLog ?? h.dockerLog();
   if (!state.vars.tornDown) {
@@ -831,11 +866,11 @@ export async function imageWalk(opts, say = console.log) {
     else { const t = await h.teardown(); docker = t.log; say(`the walk stopped before teardown and cleared its ground: containers left ${t.containers === "" ? "none" : t.containers}; the base stands: ${t.baseStands}`); }
   }
   const order = new Map(IMAGE_STEPS.map((s, i) => [s.id, i]));
-  const all = IMAGE_STEPS.map((s) => state.rows.find((r) => r.step === s.id) ?? { step: s.id, command: s.command, expect: s.expect ?? null, outcome: "unreached", cause: "outside-this-leg", answer: "", ms: 0 });
+  const all = IMAGE_STEPS.map((s) => state.entries.find((r) => r.step === s.id) ?? { step: s.id, command: s.command, expect: s.expect ?? null, outcome: "unreached", cause: "outside-this-leg", answer: "", ms: 0 });
   all.sort((a, b) => order.get(a.step) - order.get(b.step));
   const walker = sha256(readFileSync(join(CHECKOUT, "tools/rite-walk/image-leg.mjs")));
   const git = (...args) => execFileSync("git", ["-C", CHECKOUT, ...args], { encoding: "utf8" }).trim();
-  const report = imageReceipt({ head: git("rev-parse", "HEAD"), dirty: git("status", "--porcelain", "--untracked-files=no") !== "", walker: `sha256:${walker}`, scope, rows: all, legs: state.legs, docker });
+  const report = imageReceipt({ head: git("rev-parse", "HEAD"), dirty: git("status", "--porcelain", "--untracked-files=no") !== "", walker: `sha256:${walker}`, scope, entries: all, legs: state.legs, docker });
   const faults = imageReceiptFaults(report.steps);
   if (faults.length > 0) throw new Error(`the receipt breaks the outcome law:\n  ${faults.join("\n  ")}`);
   mkdirSync(opts.out, { recursive: true });

@@ -1,6 +1,5 @@
 /**
- * pointer-stands — A POINTER'S PIN, CHECKED AGAINST THE RECORD AS IT STANDS NOW (lar:///ha.ka.ba/kahua/memory/course/comms-ux-enacts,
- * the clue view over `engine.msg.lands`).
+ * pointer-stands — A POINTER'S PIN, CHECKED AGAINST THE RECORD AS IT STANDS NOW (the clue view over `engine.msg.lands`).
  *
  * A msg's `about` names a title at its hash (`<title>@<hash>`, the carrier's `takes/pointer`). The pin holds while the title
  * stands and still hashes as the pointer names it; it moves once the record moved or left. Two hashes speak for a title, as the

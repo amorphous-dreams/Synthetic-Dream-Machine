@@ -71,10 +71,10 @@ Testimony: the door checks; this slot grants nothing.
 !! answers ~ tended · drift · foreign · unreachable
 
 ```memetic-wikitext
-<<has entity=`band` name=`tended` params=`exit/0 fields/[[radius wrote set stores lifted refused generation rows exit]] ~ every item holds after the write; generation names the ledger entry`>>
-<<has entity=`band` name=`drift` params=`exit/1 fields/[[radius rows exit]] ~ an item still drifts`>>
-<<has entity=`band` name=`foreign` params=`exit/3 fields/[[radius refused rows exit]] ~ a foreign target refused; force=true takes it`>>
-<<has entity=`band` name=`unreachable` params=`exit/4 fields/[[radius rows exit]] ~ a store write failed`>>
+<<has entity=`band` name=`tended` params=`exit/0 fields/[[radius wrote set stores lifted refused generation tiddlers exit]] ~ every item holds after the write; generation names the ledger entry`>>
+<<has entity=`band` name=`drift` params=`exit/1 fields/[[radius tiddlers exit]] ~ an item still drifts`>>
+<<has entity=`band` name=`foreign` params=`exit/3 fields/[[radius refused tiddlers exit]] ~ a foreign target refused; force=true takes it`>>
+<<has entity=`band` name=`unreachable` params=`exit/4 fields/[[radius tiddlers exit]] ~ a store write failed`>>
 ```
 
 <<~/ahu>>
@@ -104,6 +104,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;-aX20TN59XinwCqtSCST8Hf88EbbBsB3-7UuOmHN9kg`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;phe--pYzaPA6vUktFYrRjAifmAgUZB2k7L67tBQwfMw`>>
 
 <<^ code=`&#x0004;` to=`?`>>

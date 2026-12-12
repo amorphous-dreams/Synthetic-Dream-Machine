@@ -45,7 +45,7 @@ from ffz_continuous_pour import (
     ZONING_LADDER,
     band_boundaries,
     pour_ticks,
-    reference_row,
+    reference_entry,
     zoning_gate,
     zoning_read,
 )
@@ -91,14 +91,14 @@ def pour_bed(lines: "list[str]", *, seed: int, surrogates: int) -> dict:
         for g in gate:
             if not g["reproduced"]:
                 continue
-            ref = reference_row(reads, g["scale_ticks"], g["eligible_zonings"])
+            ref = reference_entry(reads, g["scale_ticks"], g["eligible_zonings"])
             if ref is None:
                 continue
-            row, _lk, _v = ref
+            entry, _lk, _v = ref
             reproduced.append({
                 "band": g["band"], "scale_ticks": g["scale_ticks"],
-                "energy_excess": g["energy_excess_by_zoning"].get(str(row["zoning"]), 0.0),
-                "boundary_ticks": band_boundaries(row),          # the instrument's NATIVE tick positions
+                "energy_excess": g["energy_excess_by_zoning"].get(str(entry["zoning"]), 0.0),
+                "boundary_ticks": band_boundaries(entry),          # the instrument's NATIVE tick positions
             })
         out["signals"][name] = {"gate": gate, "reproduced": reproduced}
     return out
@@ -127,12 +127,12 @@ def run_bed(bed: str, *, seed: int, surrogates: int, placebo: bool) -> dict:
         if not s["gate"]:
             print(f"     {name:<18} no scale cleared the energy null at any zoning")
             continue
-        for row in s["gate"]:
-            ex = ", ".join(f"D{d}:{row['energy_excess_by_zoning'].get(str(d), 0):.2f}"
-                           for d in row["eligible_zonings"])
-            print(f"     {name:<18} {row['band']:<8} {row['scale_ticks']:>7}t  "
-                  f"{row['verdict']:<10} held {len(row['held_zonings'])}/"
-                  f"{len(row['eligible_zonings'])} rungs  [{ex}]")
+        for entry in s["gate"]:
+            ex = ", ".join(f"D{d}:{entry['energy_excess_by_zoning'].get(str(d), 0):.2f}"
+                           for d in entry["eligible_zonings"])
+            print(f"     {name:<18} {entry['band']:<8} {entry['scale_ticks']:>7}t  "
+                  f"{entry['verdict']:<10} held {len(entry['held_zonings'])}/"
+                  f"{len(entry['eligible_zonings'])} rungs  [{ex}]")
 
     plac = pour_bed(_shuffle_lines(lines, seed), seed=seed, surrogates=surrogates) if placebo else None
 
@@ -170,9 +170,9 @@ def run_bed(bed: str, *, seed: int, surrogates: int, placebo: bool) -> dict:
         render(results[star]["report"])
 
     return {"bed": bed,
-            "gate": {name: [{k: row[k] for k in ("band", "scale_ticks", "verdict",
+            "gate": {name: [{k: entry[k] for k in ("band", "scale_ticks", "verdict",
                                                  "held_zonings", "eligible_zonings")}
-                            for row in s.get("gate", [])]
+                            for entry in s.get("gate", [])]
                      for name, s in real["signals"].items()},
             "results": {k: v["best"] for k, v in results.items()}}
 

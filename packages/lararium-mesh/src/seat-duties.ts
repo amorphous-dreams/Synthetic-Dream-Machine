@@ -17,7 +17,7 @@
  *   · STANDING WITH NO SEAT STAYS SAFE, AND EVERY DOOR SHOWS IT. A party whose shadow lifted and whose seat
  *     left reads `unseated` until a fresh seat lands.
  *   · A VESSEL UNDER ITS OWN SHADOW MINTS NO KEY EPOCH. Where this vessel reads a shadow over its own edge in
- *     a scope, the plan holds one `forked` row for that scope and no key act.
+ *     a scope, the plan holds one `forked` record for that scope and no key act.
  *
  * ── THE ROLL EVENT (the content-key seam) ────────────────────────────────────────────────────────────────
  * `SeatRoll` names the ONE event a bag's content-key roll subscribes to: this vessel answered a counted raise.
@@ -158,11 +158,11 @@ export function planSeatDuties(input: SeatDutyInput): SeatDuty[] {
   const duties: SeatDuty[] = [];
   const scopes = sorted([...input.seats.map((s) => s.scope), ...(input.seatless ?? []).map((s) => s.scope)]);
   for (const scope of scopes) {
-    // A vessel that reads a shadow over its own edge mints nothing further in that scope: one row says so.
+    // A vessel that reads a shadow over its own edge mints nothing further in that scope: one record says so.
     if (input.selfAside(scope)) { duties.push({ kind: "forked", scope }); continue; }
     const rolled = input.rolled(scope);
-    const rows = input.seats.filter((s) => s.scope === scope).sort((a, b) => a.edgeId.localeCompare(b.edgeId) || a.seat.member.localeCompare(b.seat.member));
-    for (const s of rows) {
+    const records = input.seats.filter((s) => s.scope === scope).sort((a, b) => a.edgeId.localeCompare(b.edgeId) || a.seat.member.localeCompare(b.seat.member));
+    for (const s of records) {
       const raises = sorted(s.raiseCids);
       const owed = raises.filter((cid) => !rolled.has(cid));
       if (s.seatStands) {

@@ -93,8 +93,8 @@ fireRush         — puka: first to resolve wins; others receive AbortSignal
 
 ```
 load(bindings)                        — replace full binding set; preserve handler slots
-updateUri(uri, bindings)              — incremental update for one meme's bindings
-removeUri(uri)                        — remove all bindings for a deleted meme
+updateUri(uri, bindings)              — replace the wires one meme's body declares
+removeUri(uri)                        — forget the wires one meme declares (a wire its target declares outlives its source's change)
 subscribe(fromUri, listenable, handler) → unsub   — per-(fromUri,listenable) handler
 subscribeByFn(fnName, handler) → unsub             — handler for ALL bindings with subscribable=fnName
 subscribeOnce(fromUri, listenable) → Promise + cancel()  — kukali bridge primitive
@@ -207,6 +207,6 @@ The reaction dispatch layer runs as a ''Scope-1'' CRDT-wave surface under the tw
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;OLOvMa4fcYjbhLo9HiuQA-n71I7RPFzkEFHQzSMOxmg`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;7b3z9eZXBY5qfOrjIetNh1ls3d5Z-EMHzDJwmbMzQFA`>>
 
 <<^ code=`&#x0004;` to=`?`>>

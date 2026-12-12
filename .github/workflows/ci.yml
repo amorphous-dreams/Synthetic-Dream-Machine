@@ -14,7 +14,7 @@ name: CI
 #                     the `$:/` standalone distribution — must match a fresh build), typecheck, the exact-deps witness, the
 #                     the seed presence check (the hooks load the boot seed whole), the grammar artifact gates, the
 #                     pristine upstream (the meme routes meet a PUBLISHED tiddlywiki, against the COMMITTED standalone
-#                     artifact; the browser floor crossing and the stock single-file build stand dim), then the contract witness cell
+#                     artifact; the browser floor crossing and the stock single-file build stand dim)
 #   test            — every package's suite as four cells (node dealt across two by file weight), incl. the meme
 #                     round-trip laws and the two plugin-artifact parity gates (lar:// + the standalone `$:/` distribution)
 #   witnesses       — the whole `tools/*witness*.sh` fleet through `witness-all`, under its own name so a red suite cannot
@@ -34,9 +34,9 @@ name: CI
 # The scope job (tools/ci-ignored-paths.mjs `laneScope`) reads the lane's diff against its merge base with develop:
 #   packages  — each path under `packages/<dir>/`, `tests/` or `TiddlyWiki5` names its workspace package, closed over every
 #               in-repo package whose package.json depends on it (`workspace:`), so a mesh change reaches tw5, node, web, cli...
-#   cells     — the test cells (TEST_CELLS in tools/ci-cells.mjs) holding a selected package. Every matrix row still raises
-#               (a job-level `if:` cannot read the matrix), and a row the selection leaves out skips every step behind
-#               `contains(needs.scope.outputs.cells, matrix.cell)`; a running row walks its selected packages alone, and the
+#   cells     — the test cells (TEST_CELLS in tools/ci-cells.mjs) holding a selected package. Every matrix vector still raises
+#               (a job-level `if:` cannot read the matrix), and a vector the selection leaves out skips every step behind
+#               `contains(needs.scope.outputs.cells, matrix.cell)`; a running vector walks its selected packages alone, and the
 #               Test gate owes their reports alone (`--select`).
 #   witnesses — the witness cells and their gate run on a lane when canon moved beside code, when a source genesis carries moved
 #               (`isGenesisSource`: the engine's inputs, a packed plugin file), or when the full battery runs.
@@ -139,14 +139,13 @@ jobs:
         id: read
         run: node tools/ci-ignored-paths.mjs scope >> "$GITHUB_OUTPUT"
 
-  # ─── quick (six small gates and the contract witness, ONE runner) ─────────────────────────
+  # ─── quick (six small gates, ONE runner) ─────────────────────────
   # THE ACCOUNT RUNS ABOUT TWENTY JOBS AT ONCE, and a full run raises at most TEN (tools/ci-graph.test.mjs holds this file to
   # it), so a second full run starts beside the first. The six small gates that each held a runner of their own (build +
   # freshness 1 min, typecheck 1, pristine upstream 1.4, seed presence 0.5, grammar artifact gates 1.1, floor crossing 2.7: run
-  # 41280151942) now share ONE checkout, install and build, and the contract witness rides behind them. Every step keeps its
-  # own name and runs whatever the steps before it answered (`!cancelled()`), so one red gate never hides another and the job
-  # reads red by step name. The contract witness uploads `witness-cell-contract-witness` as its own cell, so the Witnesses
-  # gate keys on that name wherever the cell runs.
+  # 41280151942) now share ONE checkout, install and build. Every step keeps its own name and runs whatever the steps before it
+  # answered (`!cancelled()`), so one red gate never hides another and the job reads red by step name. The contract witness
+  # rode behind them until collapse K6 (operator 2026-12-10): it rides held-out.yml's by-hand run now.
   quick:
     name: Quick gates
     if: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.fork }}
@@ -269,7 +268,7 @@ jobs:
         run: pnpm run gate:fold
       # THE WASM RIDES COMMITTED, AND CI ALONE REBUILDS IT. Every other job and every bench reads the tracked file and its
       # `wasm.stamp`; this step compiles it again under the pinned CLI and fails when the bytes or the stamp differ from the
-      # commit, so a grammar source edit lands only with its rebuilt wasm. The contract witness below reads the same pair.
+      # commit, so a grammar source edit lands only with its rebuilt wasm.
       - name: wasm rebuilds byte-identical to the committed file
         id: wasm
         if: ${{ !cancelled() }}
@@ -329,18 +328,6 @@ jobs:
             echo "::error::the contact never named tiddlywiki@$version — the suite skipped or met another engine"
             exit 1
           fi
-      # ── the contract witness (the hosted witness cell `contract-witness`; WITNESS_CELLS in tools/ci-cells.mjs) ──
-      - name: Run the hosted witness cell contract-witness
-        if: ${{ !cancelled() && steps.build.outcome == 'success' && steps.wasm.outcome == 'success' }}
-        run: node tools/ci-cells.mjs run-witness contract-witness --out "$RUNNER_TEMP/cell"
-      - name: Upload the hosted cell's log (always, even on a red cell)
-        if: always()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: witness-cell-contract-witness
-          path: ${{ runner.temp }}/cell/
-          retention-days: 14
-          if-no-files-found: warn
 
   # ─── test (all package suites, as cells) ───────────────────────────────────
   # EACH CELL IS A SLICE OF THE SUITES ON A RUNNER OF ITS OWN, and the slowest cell sets the wall clock. The slices are
@@ -579,8 +566,8 @@ jobs:
   # than in a comment nobody reads; the step below fails if that roll call is missing, because a
   # skip that stops announcing itself is the silence these witnesses exist to break.
   #
-  # THE JOB RUNS AS TWO CELLS (`WITNESS_CELLS` in tools/ci-cells.mjs): the heaviest witness apart, and the rest of the
-  # fleet with the self-tests beside it. The job named `Witnesses` below is the gate over
+  # THE JOB RUNS AS TWO CELLS (`WITNESS_CELLS` in tools/ci-cells.mjs): the fleet and the tool self-tests, each on its own
+  # tree; the whole-recipe census drill holds its own time allowance. The job named `Witnesses` below gates
   # them and fails closed on any missing, red or unexpected cell log.
   witness-cells:
     name: Witness cell ${{ matrix.cell }}
@@ -594,6 +581,7 @@ jobs:
       matrix:
         include:
           - cell: rest
+          - cell: self-tests
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -627,23 +615,22 @@ jobs:
       # naming itself has become an unmeasured gate wearing a green check. The self-tests are each
       # `tools/*.test.mjs`, planting the reds their tool owes against fakes and scratch trees, so they need no docker,
       # no browser and no standing app; the glob reads the live set, and each joins without a hand edit.
-      # THE WALL TESTS RUN LIVE HERE. The broker's check and install seats and the launcher's PID-namespace containment all stand on
-      # bubblewrap; Ubuntu 24.04 bars unprivileged user namespaces by default, so the step lifts that and PROVES the exact wall the
-      # tests use. A failed proof stops the job before any test can skip over an unexercised wall, and on CI (CI=true) a missing
-      # wall fails the wall tests by name instead of skipping them (tools/wall-test.mjs).
-      - name: Install and prove bubblewrap user and PID namespaces
-        run: |
-          sudo apt-get update
-          sudo apt-get install --no-install-recommends -y bubblewrap
-          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
-          bwrap --unshare-user --unshare-pid --ro-bind / / --proc /proc --dev /dev --tmpfs /tmp -- /usr/bin/true
       # THE KEEP'S SESSION PARITY (KS5) runs here: it reads bin/sync's own mirror half against the keep's port, byte for byte, and
       # needs rsync and zstd, which this bare runner installs (the cli-mesh cell's container cannot).
+      # Both witness cells need these tools: the self-tests also cut real keeps and restore their session mirrors.
+      - name: Install the keep's session mirror tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y rsync zstd
       - name: Prove the keep's session mirror byte-equal to bin/sync's (KS5)
         if: ${{ !cancelled() && steps.build.outcome == 'success' && matrix.cell == 'rest' }}
-        run: |
-          sudo apt-get install --no-install-recommends -y rsync zstd
-          cd packages/lares-cli && npx vitest run tests/keep-sessions.test.ts -t KS5
+        run: cd packages/lares-cli && npx vitest run tests/keep-sessions.test.ts -t KS5
+      # THE CLONE STANDS ON ITS TUNNEL FIRST: a fresh checkout carries no merge drivers and no hooks path in .git/config, and
+      # repo-tunnel-witness reads that drift as red. The tend sets them as every clone's own tend does; the witness then reads
+      # the seat the catalog names, never a runner's bare config.
+      - name: Tend the clone's reality tunnel
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: node packages/lares-cli/dist/src/bin/lares.js repo tend root="$PWD"
       - name: Run this cell
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: node tools/ci-cells.mjs run-witness "${{ matrix.cell }}" --out "$RUNNER_TEMP/cell"
@@ -698,7 +685,7 @@ jobs:
             exit 1
           fi
           if [ "$QUICK_RESULT" != "success" ]; then
-            echo "::error::the quick job (it hosts the contract witness) ended $QUICK_RESULT, not success"
+            echo "::error::the quick job ended $QUICK_RESULT, not success"
             exit 1
           fi
 

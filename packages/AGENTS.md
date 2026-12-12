@@ -56,7 +56,7 @@ Eleven packages carry the stack. Each owns one boundary; cross-cutting work trav
 
 `@lararium/tw5` carries TiddlyWiki runtime integration: the TW5 VM surface, the island layer, the memetic-wikitext machinery, the verb pipeline, TW5-side stores, and the TW5 wikirules/macros/modules/filters. Holds zero `@automerge` dependencies. Treat disk projection as Node-shaped even when the barrel export exposes it.
 
-`@lararium/node` carries Node-surface capability atoms: local process boot, island plumbing, bag-path + residency law, boot artifacts, the wiki composition family, disk projection, the UDS verb-channel, relay ingress, and the flow read-face. A Node-surface assembly can compose a persona-bearing Lararium stack or a persona-less Herm stack; its process name does not decide that. The runtime **finds**; it never seeds social state. No truth lives on the main thread: every authoritative engine and store runs in a worker; the main-thread mirror (DreamDOM D3) is unprivileged: it holds no keys and no truth, boots only through one private door that takes the D2 port binding, and is fed by that port alone.
+`@lararium/node` carries Node-surface capability atoms: local process boot, island plumbing, bag-path + residency law, boot artifacts, the wiki composition family, disk projection, the UDS verb-channel, relay ingress, and the flow read-face. A Node-surface assembly can compose a persona-bearing Lararium stack or a persona-less Herm stack; its process name does not decide that. Runtime finds founded identity; it may mint disk-declared wiki leaves and register gained house-canon holdings at the steward boot. Identity and charter ceremonies stay with founding. No truth lives on the main thread: every authoritative engine and store runs in a worker; the main-thread mirror (DreamDOM D3) is unprivileged: it holds no keys and no truth, boots only through one private door that takes the D2 port binding, and is fed by that port alone.
 
 ### Pronaos arrival/bootstrap projection (P0 inventory)
 
@@ -125,7 +125,7 @@ Primary flow:
 
 ```text
 bags/ carriers (memetic-wikitext)
-  -> @lararium/mesh parser/compiler/indexes/projection-registry
+  -> @lararium/mesh parser/compiler/indexes
   -> LarTiddlerStore records  +  AutomergeDocStore composite
   -> MemeProvider projections
   -> @lararium/tw5 island-kernel → wiki + carrier children
@@ -155,11 +155,11 @@ The Node-surface assembly treats build, init, and runtime as strictly separated 
 
 ```text
 Build time    scripts/build-genesis-island.ts    content inputs → genesis/seed.json + cas/<cid> (the CAS inventory derives strictly from the seed; deterministic Automerge bytes are a verification witness)
-Init time     lares vessel found  (was scripts/init-lararium.ts)    social Tiga + identity ceremony → genesis/social-bootstrap.json
-Runtime       openNodeVessel  /  openBrowserVessel          finds docs, wires layers; never authors social state
+Init time     lares found    social Tiga + identity ceremony → <house>/hearth/vessel/social-bootstrap.json
+Runtime       openNodeVessel  /  openBrowserVessel          finds docs, wires layers; Node may mint disk-declared wiki leaves and register gained canon holdings, never found identity or a seed charter
 ```
 
-`genesis/social-bootstrap.json` materializes as a TW5 plugin container tagged `$:/tags/LarariumBootstrap`. The `lararium-bootstrap-sync` startup module promotes the container after the syncer initializes, so the bundle syncs as one package and individual user overrides remain editable.
+The vessel-local `social-bootstrap.json` rides one plain carrier, `{ "format": "lararium-social-bootstrap", "entries": {…} }`, which its readers parse once through `readSocialBootstrap` (`packages/lararium-node/src/social-bootstrap.ts`). No TW5 plugin envelope wraps it and no startup module promotes it: it names where the social documents live, and the vessel reads it at boot.
 
 ### Admin VM (landed)
 
@@ -171,9 +171,9 @@ Operator-private to one node, federated to the operator's own devices via `cap=a
 
 `browser-genesis` mirrors the node three-tier model (pinned / hot / cold) into IndexedDB. The browser vessel earns the same gates A/B/C as node and the `workerEa` admin gate sits in front of the admin VM.
 
-### Projection registry
+### Projection
 
-Projections register as kinds with `LarProjectionRegistry`. The node-scoped `disk-projector` kind lives in `@lararium/node`. Configs ride as admin-room tiddlers tagged `$:/tags/LarariumProjection`.
+Projection follows placement: a record reaches plaintext only through a resting layer with a mirror. The node-scoped `disk-projector` lives in `@lararium/node`.
 
 <<~/ahu>>
 
@@ -294,6 +294,6 @@ When reporting back, use OODA-HA receipts: observe facts, orient boundary, decid
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;jZpUGxcokHtuyHJTovDM767JYcPRuVCqhPhe6pP17lg`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;7UCAvIX0OZ445YpLMmihKRcWikUFgvyGDWTF7iM3dyQ`>>
 
 <<^ code=`&#x0004;` to=`?`>>

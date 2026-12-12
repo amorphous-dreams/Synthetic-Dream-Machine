@@ -12,7 +12,7 @@ import { join } from "node:path";
 import { repoRoot } from "@lararium/mesh/node";
 import { materializeGenesisDoc, genesisCasManifestFromSeed, type GenesisSeed } from "@lararium/mesh/genesis-doc";
 import { sha256HexBytesSync } from "@lararium/mesh/crypto";
-import { parseGenesisSeed, readGenesisCasManifest, readGenesisSeed } from "../src/genesis-artifact.js";
+import { genesisProtectSet, parseGenesisSeed, readGenesisCasManifest, readGenesisSeed } from "../src/genesis-artifact.js";
 
 const GENESIS_DIR = join(repoRoot, "genesis");
 
@@ -58,7 +58,11 @@ describe("production genesis bundle — seed + CAS", () => {
       .filter((entry) => entry.isFile())
       .map((entry) => entry.name)
       .sort();
-    const named = manifest!.blobs.map((blob) => blob.cid).sort();
-    expect(retained).toEqual(named);
+    // The seed names each blob, and each floor index it names names its envelopes (genesis ships every envelope by
+    // its own CID): the protect set reads that whole inventory off the seed.
+    const named = genesisProtectSet(GENESIS_DIR);
+    expect(named).not.toBe("unreadable");
+    expect(retained).toEqual([...(named as ReadonlySet<string>)].sort());
+    expect(retained.length).toBeGreaterThan(manifest!.blobs.length);       // the setup took: envelopes ride beside the blobs
   });
 });

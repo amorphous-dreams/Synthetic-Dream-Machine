@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * bench-run — A FORWARDING SHIM (lar:///ha.ka.ba/kahua/memory/work/floor-in-the-wiki): its words hand off to
+ * bench-run — A FORWARDING SHIM: its words hand off to
  * `lares floor run holder=… [ref=…] [budget=…] -- <command…>`, where the herm's one judge admits by headroom and the host
  * gate meters, stops below the disk floor and stands the `ref=` bench. The fold it once held (admission, the meter, the stop,
  * the bench) moved to `@lararium/tw5/floor-core` and `packages/lares-cli/src/floor-gate.ts`; the battery's door, its lock

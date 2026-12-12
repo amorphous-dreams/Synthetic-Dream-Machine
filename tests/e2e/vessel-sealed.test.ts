@@ -1,23 +1,23 @@
 /**
- * e2e/vessel-sealed — a vessel whose private rows rest sealed under its VESSEL KEY stands end to end, every step
+ * e2e/vessel-sealed — a vessel whose private records rest sealed under its VESSEL KEY stands end to end, every step
  * through the built CLI and the custody door.
  *
- * A founding seals the face's veil archive and its anchors under the face's custody key from their
- * first write. Every boot then rests at the FLOOR (faceless, carrying, every sovereign act waiting) until the key
+ * A founding seals the face's anchors under the face's custody key, and its veil archive at its island's rest under
+ * the key the face's atom seed derives, from their first write. Every boot then rests at the FLOOR (faceless, carrying, every sovereign act waiting) until the key
  * opens on the custody door, and a lock or a restart returns it there. This witness walks that whole life on a
  * staged vessel it owns:
  *
- *   ① stand, locked                    the custody door reads no key held; the rows at rest carry the vessel key's
+ *   ① stand, locked                    the custody door reads no key held; the records at rest carry the vessel key's
  *                                      seal; a recipe read answers nothing
  *   ② unlock                           the door opens the key and the vessel composes again as a hearth; a carrier
  *                                      put through the recipe reads back        (the CONTROL for every floor below)
- *   ③ lock                             the vessel drops the key and stands at the floor; the sealed rows keep their
+ *   ③ lock                             the vessel drops the key and stands at the floor; the sealed records keep their
  *                                      bytes; the recipe read answers nothing again
- *   ④ stop · stand                     a restart rests at the floor with every sealed row byte-identical: a floor
+ *   ④ stop · stand                     a restart rests at the floor with every sealed record byte-identical: a floor
  *                                      stand writes no identity
  *   ⑤ unlock                           the same hearth answers: the carrier put in ② reads back by its hash, and
  *                                      the device share never moved
- *   ⑥ one reading of each file         `vault status` reads every hot and cold row sealed, each floor row beside the
+ *   ⑥ one reading of each file         `vault status` reads every hot and cold record sealed, each floor record beside the
  *                                      law it rests bare under, and no private file outside the carrier table
  *   ⑦ a word outside the seven         the vault door answers it as no door, and no byte of the share moves
  *
@@ -31,6 +31,7 @@ import { join } from "node:path";
 import { openStaged, cliFor, foundStagedHearth, unlockStaged, type LarInstance, type CliResult } from "../harness/instance.js";
 import { unlockTestCustody } from "../harness/test-door.js";
 import { readFckCarrier } from "../../packages/lararium-mesh/src/fck-envelope.js";
+import { VEIL_REST_MAGIC } from "../../packages/lararium-mesh/src/veil-rest.js";
 import { ATTEMPT_BUDGET } from "../../packages/lararium-mesh/src/attempt-budget.js";
 
 const REPO_ROOT = new URL("../..", import.meta.url).pathname;
@@ -65,33 +66,41 @@ let carrierHash = "";
 const PLAIN: Record<string, string> = {};
 
 const identity = (file: string): string => join(lar!.root, "hearth/identity", file);
-/** A face's row rests in that face's own directory: the file, found in whichever face holds it. */
+/** A face's record rests in that face's own directory: the file, found in whichever face holds it. */
 const faceDirs = (): string[] => { try { return readdirSync(identity("faces")); } catch { return []; } };
-const faceRowFile = (file: string): string => {
+const faceRecordFile = (file: string): string => {
   const at = faceDirs().map((d) => identity(`faces/${d}/${file}`)).find((p) => { try { readFileSync(p); return true; } catch { return false; } });
   if (!at) throw new Error(`no face holds ${file}`);
   return at;
 };
-/** The face's veil archive rests under a name that carries its PersonaGroup's digest, so the witness finds it by its family. */
-const veilArchiveRows = (): string[] => faceDirs().flatMap((d) => readdirSync(identity(`faces/${d}`)).filter((f) => /^veil-archive-g[0-9a-f]{64}\.bin$/.test(f)));
+/**
+ * The face's veil archive rests in its island's custody (island-protocol#/the-veil-rest, 553f7476ed): an `own` note
+ * `veil.<digest>` beneath the island's rest grant (the vessel's storage root, `hearth/vessel/sealed/own/`), sealed under the
+ * key the face's atom seed derives; its public card `veil-card.<digest>` rests beside it clear, and this witness watches
+ * the archive alone.
+ */
+const veilShelf = (): string => join(lar!.root, "hearth/vessel/sealed/own");
+const veilArchiveRecords = (): string[] => { try { return readdirSync(veilShelf()).filter((f) => /^veil\.[0-9a-f]{32}$/.test(f)); } catch { return []; } };
 /** The face's own roster line: its name carries the login hint when the host has one. */
-const rosterRow = (): string => {
+const rosterRecord = (): string => {
   const name = faceDirs().flatMap((d) => readdirSync(identity(`faces/${d}`))).find((f) => /^\.persona-roster-h0\.json$/.test(f));
   if (!name) throw new Error("CONTROL: the founded face holds no roster line at rest");
   return name;
 };
-const rowsAtRest = (): Record<string, Buffer> => {
-  const veil = veilArchiveRows();
+const recordsAtRest = (): Record<string, Buffer> => {
+  const veil = veilArchiveRecords();
   if (veil.length === 0) throw new Error("CONTROL: the founded face holds no veil archive at rest");
   return Object.fromEntries([
-    ["anchors-h0.json", readFileSync(faceRowFile("anchors-h0.json"))] as const,
-    [rosterRow(), readFileSync(faceRowFile(rosterRow()))] as const,
-    ...veil.map((f) => [f, readFileSync(faceRowFile(f))] as const),
+    ["anchors-h0.json", readFileSync(faceRecordFile("anchors-h0.json"))] as const,
+    [rosterRecord(), readFileSync(faceRecordFile(rosterRecord()))] as const,
+    ...veil.map((f) => [f, readFileSync(join(veilShelf(), f))] as const),
   ]);
 };
-/** Every watched private row rests under its face custody key. */
-const sealOf = (_file: string, bytes: Buffer): string => readFckCarrier(bytes);
-const SHARE = (): string => faceRowFile("recovery-device-share-h0.bin");
+/** Every watched private record rests sealed: the anchors and the roster under the face custody key, the veil under its
+ *  atom-derived seal (its magic leads; `openVeilArchive` alone opens the rest). */
+const sealOf = (file: string, bytes: Buffer): string =>
+  /^veil\./.test(file) ? (VEIL_REST_MAGIC.every((b, i) => bytes[i] === b) ? "sealed" : "bare") : readFckCarrier(bytes);
+const SHARE = (): string => faceRecordFile("recovery-device-share-h0.bin");
 
 /** The custody door's own reading of what stands. Looks are COUNTED while no daemon answers; no clock decides. */
 async function custodyReading(): Promise<Record<string, unknown>> {
@@ -103,17 +112,15 @@ async function custodyReading(): Promise<Record<string, unknown>> {
   throw new Error("the custody door never answered a status frame");
 }
 
-/** A recipe read of the witness carrier, as the vessel answers it right now. */
-const readCarrier = (): Promise<CliResult> => cli(PLAIN, ["get", `title=${URI}`, ...WIKI, "mu=!0", "json=true"]);
+/** A recipe read of the witness carrier, as the vessel answers it right now: `meme=true` seats the carrier lens (meme.canonicalHash), `mu=!0` the machine answer. */
+const readCarrier = (): Promise<CliResult> => cli(PLAIN, ["get", `title=${URI}`, ...WIKI, "meme=true", "mu=!0", "json=true"]);
 
 /**
- * This suite's rite: the Stable founding act, then persona zero's root split, so a device share rests beside the sealed rows
- * and the passphrase lifecycle has a carrier of its own to seal.
+ * This suite's rite: the Stable founding act, whose root split (every founding splits each face's root, operator ruling 2026-12-11)
+ * rests a device share beside the sealed records, so the passphrase lifecycle has a carrier of its own to seal.
  */
 async function foundWithRootSplit(found: (args: readonly string[]) => Promise<CliResult>, root: string): Promise<void> {
   await foundStagedHearth(found, root, "staged");
-  const face = await found(["persona", "new", "0", "name=staged", "split-root=true"]);
-  if (face.code !== 0) throw new Error(`staged face-founding with a root split failed (${face.code}):\n${face.stderr.slice(-800)}`);
 }
 
 describe.skipIf(gaps.length > 0)("★ a vessel sealed under its vessel key stands end to end ★", () => {
@@ -134,11 +141,11 @@ describe.skipIf(gaps.length > 0)("★ a vessel sealed under its vessel key stand
     await lar.stop();
   });
 
-  test("① the vessel stands at the FLOOR: no key held, every founded row sealed under the vessel key", async () => {
+  test("① the vessel stands at the FLOOR: no key held, every founded record sealed under the vessel key", async () => {
     const reading = await custodyReading();
     expect(reading["unlocked"]).toBe(false);
     expect(reading["slot"]).toBeNull();
-    for (const [file, bytes] of Object.entries(rowsAtRest())) {
+    for (const [file, bytes] of Object.entries(recordsAtRest())) {
       expect(sealOf(file, bytes), `${file} carries its key's seal`).toBe("sealed");
     }
     // No sovereign act answers on the floor: the recipe seat reads nothing.
@@ -164,21 +171,21 @@ describe.skipIf(gaps.length > 0)("★ a vessel sealed under its vessel key stand
     carrierHash = String(dataOf(put)["canonicalHash"]);
     const got = await readCarrier();
     expect(got.json?.["ok"], said(got)).toBe(true);
-    expect(String((dataOf(got)["meme"] as Record<string, unknown> | undefined)?.["canonicalHash"])).toBe(carrierHash);
+    expect(String((dataOf(got)["meme"] as Record<string, unknown> | undefined)?.["canonicalHash"]), said(got)).toBe(carrierHash);
 
     // The hearth's own archive export lands through the sealed writer: still the vessel key's seal, never bare.
-    for (const [file, bytes] of Object.entries(rowsAtRest())) expect(sealOf(file, bytes), file).toBe("sealed");
+    for (const [file, bytes] of Object.entries(recordsAtRest())) expect(sealOf(file, bytes), file).toBe("sealed");
     expect(readFileSync(SHARE()).equals(shareAtFounding), "an unlock re-minted the device share").toBe(true);
   }, 300_000);
 
-  test("③ lock: the vessel drops the key and stands at the floor; the sealed rows keep their bytes", async () => {
-    // The rows as the hearth holds them, read after its own verbs answered and before the lock.
-    afterUnlock = rowsAtRest();
+  test("③ lock: the vessel drops the key and stands at the floor; the sealed records keep their bytes", async () => {
+    // The records as the hearth holds them, read after its own verbs answered and before the lock.
+    afterUnlock = recordsAtRest();
     const locked = await cli(PLAIN, ["vault", "lock", "json=true"]);
     expect(locked.json?.["ok"], said(locked)).toBe(true);
     expect(dataOf(locked)).toMatchObject({ locked: true, was: "unlocked", standing: "herm" });
     expect((await custodyReading())["unlocked"]).toBe(false);
-    for (const [file, bytes] of Object.entries(rowsAtRest())) {
+    for (const [file, bytes] of Object.entries(recordsAtRest())) {
       expect(bytes.equals(afterUnlock[file]!), `the lock moved ${file}`).toBe(true);
     }
     const r = await readCarrier();
@@ -196,8 +203,8 @@ describe.skipIf(gaps.length > 0)("★ a vessel sealed under its vessel key stand
     // A fresh boot grants the whole budget its owner names (attempt-budget), never a literal the budget can outgrow.
     expect(reading["attemptsLeft"]).toBe(ATTEMPT_BUDGET);
     // THE FLOOR WRITES NO IDENTITY. A floor stand holds no archive; an export from it landing over the sealed
-    // rows would replace the vessel's identity with an empty one. Every row stands exactly as the hearth left it.
-    for (const [file, bytes] of Object.entries(rowsAtRest())) {
+    // records would replace the vessel's identity with an empty one. Every record stands exactly as the hearth left it.
+    for (const [file, bytes] of Object.entries(recordsAtRest())) {
       expect(bytes.equals(afterUnlock[file]!), `the floor stand moved ${file}`).toBe(true);
     }
     const r = await readCarrier();
@@ -210,31 +217,31 @@ describe.skipIf(gaps.length > 0)("★ a vessel sealed under its vessel key stand
     expect(reading).toMatchObject({ unlocked: true, standing: "hearth" });
     const got = await readCarrier();
     expect(got.json?.["ok"], said(got)).toBe(true);
-    expect(String((dataOf(got)["meme"] as Record<string, unknown> | undefined)?.["canonicalHash"])).toBe(carrierHash);
-    for (const [file, bytes] of Object.entries(rowsAtRest())) expect(sealOf(file, bytes), file).toBe("sealed");
+    expect(String((dataOf(got)["meme"] as Record<string, unknown> | undefined)?.["canonicalHash"]), said(got)).toBe(carrierHash);
+    for (const [file, bytes] of Object.entries(recordsAtRest())) expect(sealOf(file, bytes), file).toBe("sealed");
     expect(readFileSync(SHARE()).equals(shareAtFounding), "a stand re-minted the device share").toBe(true);
   }, 300_000);
 
-  test("⑥ `vault status` gives one reading of each file: no row at fault, nothing outside the carrier table", async () => {
+  test("⑥ `vault status` gives one reading of each file: no record at fault, nothing outside the carrier table", async () => {
     const status = await cli(PLAIN, ["vault", "status", "json=true"]);
     expect(status.json?.["ok"], said(status)).toBe(true);
     const custody = dataOf(status)["custody"] as {
-      rows: { row: string; home: string; file: string; custody: string; reading: string; bare: string | null; fault: boolean }[];
+      entries: { record: string; home: string; file: string; custody: string; reading: string; bare: string | null; fault: boolean }[];
       outside: { file: string; why: string }[];
     };
-    expect(custody.outside, "a private file no row of the carrier table names").toEqual([]);
-    expect(custody.rows.filter((r) => r.fault).map((r) => r.file)).toEqual([]);
-    expect(new Set(custody.rows.map((r) => `${r.home}/${r.file}`)).size).toBe(custody.rows.length);
-    for (const r of custody.rows) {
+    expect(custody.outside, "a private file no record of the carrier table names").toEqual([]);
+    expect(custody.entries.filter((r) => r.fault).map((r) => r.file)).toEqual([]);
+    expect(new Set(custody.entries.map((r) => `${r.home}/${r.file}`)).size).toBe(custody.entries.length);
+    for (const r of custody.entries) {
       if (r.custody === "hot" || r.custody === "cold" || r.custody === "face-hot" || r.custody === "face-cold" || r.custody === "ward-cold") expect(r.reading, r.file).toBe("sealed");
       else expect(typeof r.bare === "string" && r.bare.length > 0, `${r.file} names the law it rests bare under`).toBe(true);
     }
-    // CONTROL: the reading holds rows of both kinds, so neither loop above ran over nothing.
-    expect(custody.rows.some((r) => r.row === "device-share" && r.reading === "sealed")).toBe(true);
-    expect(custody.rows.some((r) => r.row === "s-slots" && r.reading === "bare")).toBe(true);
+    // CONTROL: the reading holds records of both kinds, so neither loop above ran over nothing.
+    expect(custody.entries.some((r) => r.record === "device-share" && r.reading === "sealed")).toBe(true);
+    expect(custody.entries.some((r) => r.record === "s-slots" && r.reading === "bare")).toBe(true);
     // The face root rests warded, under the ward's own frame, beside the ward tree (seat-harness#/the-ward).
-    expect(custody.rows.some((r) => r.row === "persona-root" && r.custody === "ward-cold" && r.reading === "sealed")).toBe(true);
-    expect(custody.rows.some((r) => r.row === "ward-slots" && r.reading === "bare")).toBe(true);
+    expect(custody.entries.some((r) => r.record === "persona-root" && r.custody === "ward-cold" && r.reading === "sealed")).toBe(true);
+    expect(custody.entries.some((r) => r.record === "ward-slots" && r.reading === "bare")).toBe(true);
     expect(readFckCarrier(readFileSync(SHARE()))).toBe("sealed");
   }, 120_000);
 

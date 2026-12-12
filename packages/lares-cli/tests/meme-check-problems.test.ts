@@ -7,7 +7,7 @@
  * reads it. These goldens pin the exact lines and their 1-based positions over fixture carriers
  * (fixtures/problems/golden.ts) and pin the default human output byte for byte.
  *
- * DRIVEN THROUGH THE BUILT BINARY: the flag's accept row lives in bin/lares.ts, so only the composed
+ * DRIVEN THROUGH THE BUILT BINARY: the flag's accept entry lives in bin/lares.ts, so only the composed
  * command answers whether `--format` parses at all.
  */
 import { describe, test, expect, beforeAll, vi } from "vitest";

@@ -23,7 +23,7 @@ Verbatim scratch record `.lares-scratch/harness-pr1.md` (PR body, file date 2026
 
 <<~ ahu slot=`#/body`>>
 
-Harness row 1: lane state carries the session's commit trailers as a required key, and the lead-step brief writes them under COMMIT TRAILERS, so a Codex lead no longer stops at the commit wall for lines it never sees (lease-end step 10). Red-first with control; lane-state 8/8, launch-codex 99/99; pre-push gate green.
+Harness record 1: lane state carries the session's commit trailers as a required key, and the lead-step brief writes them under COMMIT TRAILERS, so a Codex lead no longer stops at the commit wall for lines it never sees (lease-end step 10). Red-first with control; lane-state 8/8, launch-codex 99/99; pre-push gate green.
 
 🤖 Generated with [[Claude Code|https://claude.com/claude-code]]
 
@@ -31,6 +31,6 @@ https://claude.ai/code/session_01V63vwNsTbwswaievYNJosw
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;jSAiO5T8-I0yiclwRG5Wt-6GLl7b86uqYXm2ENOm-nE`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;1qSpYYnwHJiBsEcElYzjzsX8vhdaD98VudWr6ot2I6w`>>
 
 <<^ code=`&#x0004;` to=`?`>>

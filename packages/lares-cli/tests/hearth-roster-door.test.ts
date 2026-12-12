@@ -40,7 +40,7 @@ async function run(args: ParsedArgs): Promise<{ exit: number; out: string }> {
 }
 
 const ROSTER: HearthRoster = composeHearthRoster({
-  worn: 1, lit: [], lent: [1], asker: "hand",
+  worn: 1, composed: [], lit: [1], asker: "hand",
   local: [{ session: "0a11bb02-0000-4000-8000-000000000001", face: 1, hand: "cli", anchor: "place" }, { session: "f2c7aa01-0000-4000-8000-000000000002", face: 1, hand: "seat", anchor: "place" }],
   planes: [{ face: 1, self: "a".repeat(64), lanes: [{ face: 1, intent: "d".repeat(64), verb: "face-join", claimant: "b".repeat(64), claim: "c".repeat(64) }],
     vota: [{ face: 1, intent: "d".repeat(64), verb: "face-join", issuer: "b".repeat(64), audience: "pinned", waitsOn: "outcome", owedBy: "b".repeat(64), claimed: true }],
@@ -71,7 +71,7 @@ describe("lares vessel roster", () => {
     expect(body.ok).toBe(true);
     expect(body.data).toEqual(JSON.parse(JSON.stringify(ROSTER)));
     expect(Object.keys(body.data).sort()).toEqual(["asker", "counts", "grain", "lanes", "lanesGap", "more", "rotation", "seats", "unread", "vota"]);
-    h.refuse = "vessel-locked: run `lares vault unlock`";
+    h.refuse = "vessel-locked: run `lares wear`";
     const refused = await run(argv({ json: true }));
     expect(refused.exit).not.toBe(0);
     expect(refused.out).toContain("vessel-locked");

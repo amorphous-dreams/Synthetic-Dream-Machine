@@ -3,9 +3,9 @@
  * gathers a diff's facts, the wiki's fold answers the owed set, the bench gate plans the steps.
  *
  * THE REPLAY: the #585 landing (develop merge 31bd0e0c3) ran a narrow ticket and left two files red on develop,
- * `packages/lares-cli/tests/ingest-settles-every-row.test.ts` and `packages/lararium-node/tests/e2e/lit-face-home-wiki.test.ts`.
+ * `packages/lares-cli/tests/ingest-settles-every-entry.test.ts` and `packages/lararium-node/tests/e2e/lit-face-home-wiki.test.ts`.
  * Fed that merge's 19 source paths still standing, the rule owes both, and the gate's plan holds a step that runs each.
- * CONTROL rows stand beside each RED, so a rule that owes everything or nothing reads red here.
+ * CONTROL entries stand beside each RED, so a rule that owes everything or nothing reads red here.
  */
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -14,7 +14,7 @@ import { copyFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { NODE_E2E, ROOT_E2E, VESSEL, checkOwes, owedSteps, plan, runGate, tracked } from "./bench-gate.mjs";
-import { DEVELOP, DOOR_ASK_BYTES, FOLD, ROOT, TABLE, askFilter, checkoutJudge, edgesOf, gatherFacts, headerHolds, lines, owes, resolveLiteral, runFold, secsOf, tableDigest, tidText } from "./floor-owes.mjs";
+import { DEVELOP, DOOR_ASK_BYTES, FOLD, ROOT, TABLE, askDoor, askFilter, checkoutJudge, filterDoor, edgesOf, gatherFacts, headerHolds, lines, owes, resolveLiteral, runFold, secsOf, tableDigest, tidText } from "./floor-owes.mjs";
 
 /** The source paths the #585 merge moved (`git diff --name-only 31bd0e0c3^1 31bd0e0c3`, tests and the inventory aside, and the two files the shore cut burned). */
 const REPLAY_585 = [
@@ -26,7 +26,7 @@ const REPLAY_585 = [
   "packages/lares-cli/src/commands/ingest.ts", "packages/lares-cli/src/commands/shore.ts", "packages/lares-cli/src/commands/watch.ts",
   "packages/lares-cli/src/ingest-core.ts", "packages/lares-cli/src/seed-mirrors.ts", "packages/lares-cli/src/shore-core.ts",
 ];
-const MISSED_CLI = "packages/lares-cli/tests/ingest-settles-every-row.test.ts";
+const MISSED_CLI = "packages/lares-cli/tests/ingest-settles-every-entry.test.ts";
 const MISSED_NODE_E2E = "packages/lararium-node/tests/e2e/lit-face-home-wiki.test.ts";
 
 /** Four of the cli package's own unit files (package-relative), for weights a plan can read against the live tree. */
@@ -53,7 +53,7 @@ test("RED replay #585: the merge's 19 standing source paths owe both files its n
   const steps = plan({ touched: [], owed });
   const names = steps.map((s) => s.name);
   assert.ok(names.indexOf("floor-owes") === 1 && names.indexOf("build") === 2, `the rule answers before the build: ${names.slice(0, 4).join(", ")}`);
-  assert.ok(steps.some((s) => s.cwd === "packages/lares-cli" && s.args.includes(MISSED_CLI.slice("packages/lares-cli/".length))), "no step in the cli package runs ingest-settles-every-row");
+  assert.ok(steps.some((s) => s.cwd === "packages/lares-cli" && s.args.includes(MISSED_CLI.slice("packages/lares-cli/".length))), "no step in the cli package runs ingest-settles-every-entry");
   const node = steps.find((s) => s.name === "e2e-node");
   assert.ok(node, "the plan holds no node e2e step: the gate's tree walk drops every e2e/ path, the root of the lit-face miss");
   assert.deepEqual(node.args, NODE_E2E.args, "the whole set runs: the config alone, no file list");
@@ -78,7 +78,7 @@ test("RED R4: a touched source path in no seam names itself and runs the WHOLE g
   const planted = "packages/lararium-node/src/zz-planted-in-no-seam.ts";
   const owed = owedFor([planted, "packages/lararium-node/src/shore-verb.ts"]);
   assert.deepEqual(owed.refuse.map((r) => r.path), [planted]);
-  assert.equal(owed.refuse[0].why, `floor-owes: ${planted} stands in no seam; add a MOVES row to the seam table, then ask again`);
+  assert.equal(owed.refuse[0].why, `floor-owes: ${planted} stands in no seam; add a MOVES entry to the seam table, then ask again`);
   const said = [];
   assert.equal(checkOwes(owed, (l) => said.push(l)), 0, "an unseated path widens; it never stops the gate");
   assert.ok(said.some((l) => l.startsWith(`REFUSE ${planted}`)));
@@ -166,7 +166,7 @@ test("RED edges: a test names a touched path through a relative import, a dist p
     "abc:tests/e2e/walk.test.ts\0import { seal } from '@lararium/mesh/crypto';",
     'abc:tests/e2e/walk.test.ts\0import * as node from "@lararium/node";',
     'abc:packages/lares-cli/tests/settles.test.ts\0const core = await import("../src/ingest-core.js");',
-    'abc:tools/inventory.test.mjs\0const rows = await rowsAt(new URL("./capability-inventory.json", import.meta.url));',
+    'abc:tools/inventory.test.mjs\0const entries = await entriesAt(new URL("./capability-inventory.json", import.meta.url));',
     'abc:packages/lararium-tw5/tests/twin.test.ts\0import { x } from "../src/ingest-core.js";',
   ].join("\n");
   assert.deepEqual(edgesOf(grep, touched, "abc"), [
@@ -269,7 +269,7 @@ test("RED develop judges: the facts come off the lane's diff and head, the fold 
 
 test("RED no lane judges itself: a lane that frees every path in its own table still draws develop's refusal", (t) => {
   const f = fixture(t);
-  f.lane("lane", (r) => { put(r, TABLE, `${SMALL_TABLE}FREE **\n`); put(r, "packages/node/src/brand-new.ts", "export const n = 1;\n"); put(r, FOLD, "export const floorOwesRows = () => ['OWES 1 facts=0'];\n"); });
+  f.lane("lane", (r) => { put(r, TABLE, `${SMALL_TABLE}FREE **\n`); put(r, "packages/node/src/brand-new.ts", "export const n = 1;\n"); put(r, FOLD, "export const floorOwesEntries = () => ['OWES 1 facts=0'];\n"); });
   const r = owes({ root: f.root, head: "lane", door: darkDoor });
   assert.match(r.via, /^develop /);
   assert.deepEqual(r.refuse.map((x) => x.path).sort(), [FOLD, TABLE, "packages/node/src/brand-new.ts"].sort(), "develop's small table seats none of the three, so each refuses");
@@ -292,4 +292,14 @@ test("RED a develop holding no fold answers dark, never clean; a deleted touched
 test("tidText reads a .tid file's text past its header", () => {
   assert.equal(tidText("title: x\ntype: text/plain\n\nSEAM a\nMOVES a path b\n"), "SEAM a\nMOVES a path b\n");
   assert.equal(tidText("title: x"), "");
+});
+
+test("RED the filter door asks with no clock: the ask holds until the door's own close, and a dark door never reads as no owes", () => {
+  const seen = [];
+  const answered = filterDoor("[[x]]", { env: {}, run: (cmd, args, opts) => { seen.push(opts); return { status: 0, stdout: '{"data":{"titles":["OWES facts=0"]}}', stderr: "" }; } });
+  assert.equal(answered.ok, true);
+  assert.equal("timeout" in seen[0], false, "no timeout rides the door ask");
+  assert.equal("killSignal" in seen[0], false);
+  const dark = askDoor("owes", "", { door: () => ({ ok: false, stdout: "", why: "the door closed with exit 1" }) });
+  assert.deepEqual(dark, { entries: null, why: "the door closed with exit 1" });
 });

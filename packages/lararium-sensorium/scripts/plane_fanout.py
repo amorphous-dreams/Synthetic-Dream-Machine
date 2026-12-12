@@ -127,7 +127,7 @@ class FormPlaneCap:
         Honest floors surface as notes — too few trees, or nothing induced — and the
         content/structure planes stand untouched.
 
-        THE DURABLE NO-OP LEADS: when every parsed record already carries its form row,
+        THE DURABLE NO-OP LEADS: when every parsed record already carries its form tiddler,
         the whole induction skips — a re-pass costs a store-get per cid, never a re-mine
         (the same is-landed-first discipline the content and structure legs ride)."""
         pending = [c for c in self._cids
@@ -135,7 +135,7 @@ class FormPlaneCap:
         if not pending:
             already = sum(1 for c in self._cids if c in self._trees)
             return {"landed": 0, "already": already, "skipped": len(self._cids) - already,
-                    "forms": 0, "note": "form: every record already carries its row — induction skipped"}
+                    "forms": 0, "note": "form: every record already carries its tiddler — induction skipped"}
         forest = [self._trees[c] for c in self._cids if c in self._trees]
         if len(forest) < self._min_support:
             return {"landed": 0, "already": 0, "skipped": len(self._cids), "forms": 0,

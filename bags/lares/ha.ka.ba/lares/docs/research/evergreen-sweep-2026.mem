@@ -140,13 +140,13 @@ Each lane fits one reviewable PR. “Red” names the failing test or static wit
 # Does the floor announcement's signed numeric byte remain frozen forever with only new semantic formats minted (`packages/lararium-mesh/src/floor-announcement.ts:32-48,104-110`)? Likewise, should existing browser IndexedDB custody be re-founded instead of migrated (`packages/lararium-browser/src/browser-vessel-identity.ts:92-141`)?
 # Which causal edge is the authoritative order for worldline replay when source transcript timestamps contradict the spawn/inject/handback relation (`packages/lararium-mesh/src/worldline-trajectory.ts:176-213`)? The current edge triple exposes timestamps and turn keys, but the replay needs a tie to its parent event to be clock-independent.
 
-The inventory's 68 cross-package-name rows are search leads, not 68 isomorphisms (`../inv/cross-package-names.tsv`). The plan selects shared byte and pin primitives plus high-impact causal/version sinks; it leaves upstream protocols, content-key identities, and local liveness pacing intact.
+The inventory's 68 cross-package-name entries are search leads, not 68 isomorphisms (`../inv/cross-package-names.tsv`). The plan selects shared byte and pin primitives plus high-impact causal/version sinks; it leaves upstream protocols, content-key identities, and local liveness pacing intact.
 
 <<~/ahu>>
 
 <<~ loulou uri=`lar:///ha.ka.ba/lares/docs/stable-founding-road`>>
 <<~ loulou uri=`lar:///ha.ka.ba/lares/docs/history/spirit-handback-evergreen-sweep`>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;IXbnCo-yjwxoO0pOUnyl5dPEcmrlTqxndHMoIJ-wqZA`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;WmF-XFho-3uqyktcHaI6Rn0TvzdpMI1qz9gKMUoV1_0`>>
 
 <<^ code=`&#x0004;` to=`?`>>

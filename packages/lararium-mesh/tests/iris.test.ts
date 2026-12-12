@@ -309,25 +309,25 @@ describe("seat-tells-locked-from-down", () => {
     f.up();
     f.client({ jsonrpc: "2.0", id: 1, method: "initialize", params: INIT_PARAMS });
     expect(f.seat.state()).toBe("standing");
-    const out = answer(f, call(f, 2), "vessel-locked: run lares vault unlock");
+    const out = answer(f, call(f, 2), "vessel-locked: run lares wear");
     expect(states(out)).toEqual(["locked"]);
     expect(f.seat.state()).toBe("locked");
     // The client still reads the surface's own answer, untouched.
-    expect(errorText(toClient(out)[0])).toBe("vessel-locked: run lares vault unlock");
+    expect(errorText(toClient(out)[0])).toBe("vessel-locked: run lares wear");
     // A second locked answer changes nothing.
     expect(states(answer(f, call(f, 3), `${VESSEL_LOCKED}: again`))).toEqual([]);
   });
 
   test("RED: the child's fall reads `sleeps`, never `locked`; CONTROL: an ordinary answer after an unlock reads `standing` again", () => {
     const f = fixture().open();
-    answer(f, call(f, 2), `${VESSEL_LOCKED}: run lares vault unlock`);
+    answer(f, call(f, 2), `${VESSEL_LOCKED}: run lares wear`);
     expect(f.seat.state()).toBe("locked");
     expect(states(f.down())).toEqual(["sleeps"]);
     // A call with no child answers `hearth-sleeps`, the down reading.
     expect(errorText(toClient(f.client({ jsonrpc: "2.0", id: 9, method: "tools/call", params: { name: "status" } }))[0])).toBe(HEARTH_SLEEPS);
     f.up();
     expect(f.seat.state()).toBe("standing");
-    answer(f, call(f, 10), `${VESSEL_LOCKED}: run lares vault unlock`);
+    answer(f, call(f, 10), `${VESSEL_LOCKED}: run lares wear`);
     expect(f.seat.state()).toBe("locked");
     const open = toClient(answer(f, call(f, 11), "ok", false));
     expect(open).toHaveLength(1);

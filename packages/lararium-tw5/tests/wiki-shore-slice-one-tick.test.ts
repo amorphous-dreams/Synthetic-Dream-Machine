@@ -53,7 +53,7 @@ describe.skipIf(wikiSkip)(`a slice lands in one wiki tick${skipNote}`, () => {
     const titles = family.map((record) => record.tiddler.title);
     const seen = dispatchesOf(r, titles);
     const slices: number[] = [];
-    r.adaptor.onSliceLanded((rows) => { slices.push(rows); });
+    r.adaptor.onSliceLanded((entries) => { slices.push(entries); });
     const before = r.arrivals.length;
     await r.working.writeFamily(family, [], remote, { bag: workingBag });
     await arrived(r, before, titles);

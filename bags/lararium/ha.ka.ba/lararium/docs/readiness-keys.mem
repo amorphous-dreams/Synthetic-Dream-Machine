@@ -8,7 +8,7 @@ cacheable     = true
 role          = "lararium progressive readiness vocabulary — named shrine-lights, boot doctrine"
 source-symbol = "READINESS_KEYS"
 status-date   = "2026-05-01"
-tags          = ["docs/readiness-keys"]
+tags          = ["lar:///ha.ka.ba/lararium/docs/readiness-keys"]
 title         = "lar:///ha.ka.ba/lararium/docs/readiness-keys"
 type          = "text/memetic-wikitext+tiddlywiki"
 uri-path      = "ha.ka.ba/lararium/docs/readiness-keys"
@@ -91,6 +91,6 @@ dynamic-forms = ["corpus:<id>", "projection:<id>"]
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;aWz21WBO0omgAdH74f8w9XV4Tp0H-xZMdspSz3fB1t0`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;WCNdqM_b9JRersz9dhnWPa31XYzPCx0Wa7UQOmBPPS4`>>
 
 <<^ code=`&#x0004;` to=`?`>>

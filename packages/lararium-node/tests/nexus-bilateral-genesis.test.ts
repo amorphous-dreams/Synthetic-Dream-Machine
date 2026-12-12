@@ -187,7 +187,7 @@ async function countsQuorumOnly(entry: CarriageEntry, roster: KahuQuorumSeats): 
   return counted.size >= roster.threshold;   // NO verifyContractIn — the conscripting count
 }
 
-// Each hearth founds its own custody at its first sealed row (a key derivation apiece), so a vector that stands two
+// Each hearth founds its own custody at its first sealed record (a key derivation apiece), so a vector that stands two
 // hearths and walks both founding rites takes more room than the default.
 vi.setConfig({ testTimeout: 60_000 });
 

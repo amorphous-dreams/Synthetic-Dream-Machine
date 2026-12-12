@@ -18,10 +18,10 @@ beforeEach(forgetEvidence); afterEach(forgetEvidence);
 
 const PALETTE = "lar:///ha.ka.ba/lararium/tw5/palette/gruvbox-dark#/palette";
 const WELCOME = "lar:///ha.ka.ba/lares/docs/welcome";
-/** The palette slot as the lararium bag lands it: the carrier's own dictionary rows, typed and tagged. */
+/** The palette slot as the lararium bag lands it: the carrier's own dictionary tiddlers, typed and tagged. */
 const paletteRecord = () => {
-  const rows = paletteCarrier.slice(paletteCarrier.indexOf("background: #282828"), paletteCarrier.lastIndexOf("<<~/ahu>>")).trim();
-  return { title: PALETTE, fields: { type: "application/x-tiddler-dictionary", tags: ["$:/tags/Palette"], text: rows } };
+  const tiddlers = paletteCarrier.slice(paletteCarrier.indexOf("background: #282828"), paletteCarrier.lastIndexOf("<<~/ahu>>")).trim();
+  return { title: PALETTE, fields: { type: "application/x-tiddler-dictionary", tags: ["$:/tags/Palette"], text: tiddlers } };
 };
 const welcomeRecord = { title: WELCOME, fields: { type: "text/vnd.tiddlywiki", tags: ["$:/tags/lares/Landing"], text: "Welcome." } };
 const preloads = (stock: boolean) => [housePlugin, larariumPlugin, ...(bootShadows as Record<string, unknown>[]), ...(stock ? [vanilla, snowwhite] : [])] as Record<string, unknown>[];

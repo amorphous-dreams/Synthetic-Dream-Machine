@@ -44,7 +44,8 @@ import {
 import { sealPrivateBody, type PrivateBodyKey } from "@lararium/mesh/ciphertext-cas";
 import { parseDigest } from "@lararium/mesh/agile-digest";
 import { hexToBytes } from "@lararium/mesh/crypto";
-import { readVerifiedCasBlobFromFs, writeCasEntriesFs } from "./node-cas.js";
+import { writeCasEntriesFs } from "./node-cas.js";
+import { verifyCidBytes } from "@lararium/mesh/cas-transit";
 import type { SealedPlaneRegistry } from "./plane-seal.js";
 import type { NexusEpochName } from "./plane-seal.js";
 
@@ -111,24 +112,25 @@ export function installSealedBody(
   if (!("body" in sealed)) throw new SealRefused(sealed.refusal);
   const { cid, ciphertext, keyVersion, ref } = sealed.body;
   writeCasEntriesFs([{ cid, bytes: ciphertext }], casDir);
-  return { ...registerSealedBody(registry, casDir, cid, scope), keyVersion, ref };
+  return { ...registerSealedBody(registry, ciphertext, cid, scope), keyVersion, ref };
 }
 
 /**
  * REGISTER a body some hand already sealed and rested in the cad tier: THE SIDE-EFFECT (the sealed set and
- * its scope sidecar together). The bytes must rest under `cid`, recompute to it, and read as a sealed value:
- * long enough for a header and one segment, under the sealed value's own format mark. A missing, altered or
- * cleartext body throws `SealRefused` and registers nothing, so no plaintext door opens here.
+ * its scope sidecar together). `sealed` carries the bytes the tier's owner answered under `cid` (null where none
+ * rests); they must recompute to the address and read as a sealed value: long enough for a header and one segment,
+ * under the sealed value's own format mark. A missing, altered or cleartext body throws `SealRefused` and registers
+ * nothing, so no plaintext door opens here.
  */
 export function registerSealedBody(
   registry: SealedPlaneRegistry,
-  casDir:   string,
+  sealed:   Uint8Array | null,
   cid:      string,
   scope:    NexusEpochName,
 ): RegisteredSealedBody {
   const address = readSealedAddress(cid);
   if (address === null) throw new SealRefused("address-malformed");
-  const bytes = readVerifiedCasBlobFromFs(address, casDir);
+  const bytes = sealed !== null && verifyCidBytes(sealed, address) ? sealed : null;
   if (bytes === null) throw new SealRefused("value-absent");
   if (bytes.length < SEALED_HEADER_LEN + SEALED_TAG_LEN || !SEALED_CHUNK_MARK.every((byte, i) => bytes[i] === byte) || SEALED_CHUNK_MARK.length !== SEALED_MARK_LEN) {
     throw new SealRefused("format-unknown");

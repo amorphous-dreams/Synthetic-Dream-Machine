@@ -2,7 +2,7 @@
  * deterministic-doc — per-Nexus doc addresses every island member computes ALIKE, so a shared board needs no
  * advertisement and no mint-race.
  *
- * The oracle plane already proves the shape (genesis-doc: oracleGenesisDocUrl derives an automerge: URL from
+ * The oracle plane already proves the shape (genesis-doc: floorGenesisDocUrl derives an automerge: URL from
  * a well-known seed, so every vessel materializes the SAME doc under one stable id). The WHO plane reuses it:
  * a Nexus's crossroads doc and its WHO board each derive a deterministic URL from the nexus-pubkey, so two
  * browsers on one island resolve the identical board WITHOUT any node advertising its URL — and because the
@@ -89,8 +89,8 @@ export function realmAnnounceDocUrl(nexusPubkey: string): AutomergeUrl {
 /**
  * The Nexus's PUBLICATION board URL — deterministic, so every island member, joinee and carrier resolves the one board that
  * carries the Nexus's signed publications: each plugin offering's announce (`writeOfferingAnnounce`, `nexus publish`) and
- * each floor release (`writeFloorRelease`, `nexus release`), which the porch answers from. Each row self-certifies, so a
- * reader re-verifies it off the board alone; that sets it apart from the realm-announce board, whose rows project a record
+ * each floor release (`writeFloorRelease`, `nexus release`), which the porch answers from. Each entry self-certifies, so a
+ * reader re-verifies it off the board alone; that sets it apart from the realm-announce board, whose entries project a record
  * kept on the realm doc and carry no signature to re-check. Like that board it stands apart from the crossroads document: the
  * crossroads bag mounts in a recipe and mirrors to its canon source, and a board no recipe mounts reaches no mirror, so a
  * house-minted publication never writes to disk and a file under the crossroads mirror never reads as one. The federation
@@ -103,7 +103,7 @@ export function publicationDocUrl(nexusPubkey: string): AutomergeUrl {
 /**
  * The Nexus's OFFER TABLE — deterministic over the Nexus AID, so every face of every vessel in the Nexus resolves the one board
  * that carries signed canon offers (`canon-offer`) and the steward's retirements of them. It stands BESIDE the Kahu realm, never
- * in it: a row self-certifies (its CID re-derives from its body, its signature verifies under the key it names), no recipe mounts
+ * in it: an entry self-certifies (its CID re-derives from its body, its signature verifies under the key it names), no recipe mounts
  * it and no mirror names it, so an offer reaches no canon document and no disk. Appending an offer grants nothing; only the
  * steward's promotion, under the Kahu reach, moves canon.
  */

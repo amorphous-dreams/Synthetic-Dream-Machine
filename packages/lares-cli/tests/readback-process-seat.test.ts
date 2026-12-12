@@ -83,7 +83,7 @@ test("one attempt gathers the card's three lines, typed or pasted one per line, 
   expect(secret).toHaveBeenCalledTimes(1);
 });
 
-test("a line that cannot be a card row ends the attempt at once; five such attempts refuse, the notes climbing from the third, and the refusal says the next run prints new cards", async () => {
+test("a line that cannot be a card entry ends the attempt at once; five such attempts refuse, the notes climbing from the third, and the refusal says the next run prints new cards", async () => {
   seatReadBackStandIn(false);
   vi.spyOn(prompt, "canPromptSecret").mockReturnValue(true);
   const secret = vi.spyOn(prompt, "promptSecret");

@@ -146,7 +146,7 @@ describe("promptSecret keeps the rest of a pasted chunk", () => {
   });
 });
 
-describe("the ward door reads a hand's route from a terminal alone (row 7, S2)", () => {
+describe("the ward door reads a hand's route from a terminal alone (entry 7, S2)", () => {
   test("RED: a passphrase in the environment refuses `ward-needs-tty`, and so does a piped stdin; CONTROL: a TTY stream answers", async () => {
     quiet();
     const { readWardPassphrase } = await import("../src/prompt-secret.js");

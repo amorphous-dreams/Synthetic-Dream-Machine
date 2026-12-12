@@ -186,20 +186,20 @@ def walk_delta_f(root: str, *, rungs: int = 28, arl_hi: float = 200.0, arl_lo: f
     filing = [r["cid"] for r in planes["records"]]                # already (source, cid) sorted
     chant = sorted(filing, key=lambda c: (src_of[c], chunk_of[c]))
 
-    rows = []
+    entries = []
     for arl0 in geom_arl0_range(arl_hi, arl_lo, rungs):
         arl0 = max(1.0, arl0)
         alpha = 1.0 / arl0
         d_filing = _delta_f(_plane_reads(assignment, filing), alpha, seed)
         d_chant = _delta_f(_plane_reads(assignment, chant), alpha, seed)
-        rows.append({"arl0": round(arl0, 2), "alpha": round(alpha, 4),
+        entries.append({"arl0": round(arl0, 2), "alpha": round(alpha, 4),
                      "deltaF_filing": round(d_filing, 3), "deltaF_chant": round(d_chant, 3),
                      "chant_minus_filing": round(d_chant - d_filing, 3)})
     return {
         "root": root,
-        "rows": rows,
-        "chant_positive_rungs": sum(1 for r in rows if r["deltaF_chant"] > 0),
-        "chant_above_filing_rungs": sum(1 for r in rows if r["chant_minus_filing"] > 0),
+        "entries": entries,
+        "chant_positive_rungs": sum(1 for r in entries if r["deltaF_chant"] > 0),
+        "chant_above_filing_rungs": sum(1 for r in entries if r["chant_minus_filing"] > 0),
     }
 
 

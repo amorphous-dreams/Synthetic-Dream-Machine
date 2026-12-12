@@ -39,7 +39,6 @@ const NO_OFFERINGS = async () => ({ ok: true as const, pluginCids: [] });
 // ---------------------------------------------------------------------------
 
 const WIKI_ID      = "lar:///ha.ka.ba/bags/test/wiki";
-const WIKI_BAG_URI = "lar:///ha.ka.ba/bags/test";  // wikiBagUri(slugFromUri(WIKI_ID))
 
 /** The isomorphic WikiMountSpec the pool now takes. Fixture workers ignore bag
  *  content; only the shape + the wiki doc URL (Repo-in-island path) matter. */

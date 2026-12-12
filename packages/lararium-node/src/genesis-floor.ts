@@ -1,31 +1,29 @@
 /**
- * The floor holds one snapshot per PUBLIC house-canon bag (`houseCanonSlugs` over the checkout's tracked `bags/<slug>` dirs: the
+ * The floor holds one record index per PUBLIC house-canon bag (`houseCanonSlugs` over the checkout's tracked `bags/<slug>` dirs: the
  * system canon `lares` and `lararium` always; every other holding but the Nexus's public board `crossroads`, and only where the
  * bag's own `meta.mem` declares `cap-tier = "public"`, `floorCarriesTier`), each cut from the tracked carriers alone, history-free
- * and read-only under every recipe. A bag declared under `public` (the referee's `contract` bag) never rides the public floor. Non-carrier `.md`, `.md.meta` and `.txt` files
+ * and read-only under every recipe, every record's envelope resting by its CID. A bag declared under `public` (the referee's `contract` bag) never rides the public floor. Non-carrier `.md`, `.md.meta` and `.txt` files
  * stay outside it. The bake reads the checkout it builds from (`repoRoot`), never a house root.
  */
-import { readFileSync, readdirSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
-import { carrierFiles, declaresCarrier, rootMetaFields, deserializeCarrier } from "@lararium/tw5";
+import { carrierFiles, declaresCarrier, forgetCarrierFiles, rootMetaFields, deserializeCarrier } from "@lararium/tw5";
 import { verdict } from "@lararium/memetic-frame";
 import { carrierBaseRelPath, isPrivateProjectionSlug } from "./bag-paths.js";
 import {
-  cutFloorSnapshot,
+  cutFloor,
   floorCarriesTier,
-  floorCensusBlobId,
-  floorManifestBytes,
-  floorManifestCid,
-  openFloorSnapshot,
+  floorIndexBlobId,
+  readFloorIndex,
   readFloorManifest,
-  FLOOR_MANIFEST_FORMAT,
   FLOOR_REQUIRED_SLUGS,
-  type FloorManifest,
-  type FloorSnapshot,
+  type FloorCut,
 } from "@lararium/mesh/floor-manifest";
+import type { LarTiddlerRecord } from "@lararium/mesh/tiddler-store";
 import { houseCanonSlugs } from "@lararium/mesh/kahu-canon-reach";
 import { ownEntry } from "@lararium/mesh/stored-value";
 import { sha256HexBytesSync } from "@lararium/mesh/crypto";
+import { floorIndexEntryOf, openIndexedEnvelope } from "@lararium/mesh/floor-bag";
 import { readBagManifest } from "./bag-declare.js";
 import { genesisCasDir, readGenesisSeed } from "./genesis-artifact.js";
 
@@ -36,28 +34,64 @@ export function genesisFloorSlugs(repoRoot: string): string[] {
   try {
     held = readdirSync(join(repoRoot, "bags"), { withFileTypes: true })
       .filter((e) => e.isDirectory() && !e.name.startsWith(".") && !isPrivateProjectionSlug(e.name)).map((e) => e.name);
-  } catch { /* a checkout with no bags/ keys the system canon alone (each snapshot then empty) */ }
+  } catch { /* a checkout with no bags/ keys the system canon alone (each index then empty) */ }
   return houseCanonSlugs(held).filter((slug) => FLOOR_REQUIRED_SLUGS.includes(slug) || floorCarriesTier(readBagManifest(join(repoRoot, "bags", slug), slug).tier));
 }
 
-type Rows = Record<string, { tiddler: { title: string; [key: string]: unknown } }>;
+type Items = Record<string, { tiddler: { title: string; [key: string]: unknown } }>;
 
-export function cutGenesisFloor(opts: { repoRoot: string; engine: string; plugins: string }): {
-  manifest: FloorManifest; manifestCid: string; manifestBytes: Uint8Array;
-  snapshots: Record<string, FloorSnapshot>; rows: Record<string, number>;
-} {
-  const slugs = genesisFloorSlugs(opts.repoRoot);
-  const bags: Record<string, Rows> = Object.fromEntries(slugs.map((slug) => [slug, {}]));
+/** The floor's carrier paths under the keyed bags, as the tracked walk names them (each bag's root `meta.mem` stays out). */
+function floorCarrierPaths(repoRoot: string, slugs: readonly string[]): string[] {
+  return carrierFiles(repoRoot).filter((path) => slugs.some((slug) => path.startsWith(`bags/${slug}/`) && path !== `bags/${slug}/meta.mem`));
+}
+
+/** What one read of the checkout's canon captured: the entries by bag, and the carrier paths it read with each one's byte digest. */
+export interface CheckoutCanon {
+  readonly slugs: string[];
+  readonly bags: Record<string, Items>;
+  /** Every carrier path the read took entries from, sorted. */
+  readonly paths: readonly string[];
+  /** Each read path's sha-256 over the bytes the entries came from. */
+  readonly digests: Readonly<Record<string, string>>;
+}
+
+/**
+ * THE CHECKOUT'S CANON AS ENTRIES, by public house-canon slug (`genesisFloorSlugs`): each carrier under `bags/<slug>/` read once,
+ * framed and deserialized as ingest reads it, every record it declares one entry. One title rides one bag: a title two bags carry
+ * refuses by name. The release bake (`cutGenesisFloor`) and the house's per-record floor (`cutCheckoutFloor`) both read here.
+ *
+ * `fresh` walks the tracked tree anew (the walk caches per process; a house that re-cuts on each hint asks fresh). `known` names
+ * the carrier paths the last published cut read (floor-design §18 G8): a known path that still stands on disk yet
+ * declares no carrier (an unframed or emptied file) refuses the read by path, so its entries never vanish silently; a known path gone
+ * from disk withdraws its entries.
+ */
+export function readCheckoutCanon(repoRoot: string, opts: { readonly fresh?: boolean; readonly known?: readonly string[] } = {}): CheckoutCanon {
+  if (opts.fresh) forgetCarrierFiles(repoRoot);
+  const slugs = genesisFloorSlugs(repoRoot);
+  const bags: Record<string, Items> = Object.fromEntries(slugs.map((slug) => [slug, {}]));
   const titles: Record<string, Set<string>> = Object.fromEntries(slugs.map((slug) => [slug, new Set<string>()]));
-  for (const path of carrierFiles(opts.repoRoot)) {
-    const bag = slugs.find((slug) => path.startsWith(`bags/${slug}/`));
-    if (!bag) continue;
-    // The ingest walk excludes each bag's root manifest; its metadata belongs to the vessel, not a tiddler row.
-    if (path === `bags/${bag}/meta.mem`) continue;
-    let text: string;
-    try { text = readFileSync(join(opts.repoRoot, path), "utf8"); }
+  const walked = floorCarrierPaths(repoRoot, slugs);
+  const declared = new Set(walked);
+  for (const path of opts.known ?? []) {
+    if (!declared.has(path) && existsSync(join(repoRoot, path))) {
+      throw new Error(`[genesis-floor] known carrier no longer declares ${path}: frame it again or remove the file`);
+    }
+  }
+  const paths: string[] = [];
+  const digests: Record<string, string> = {};
+  for (const path of walked) {
+    const bag = slugs.find((slug) => path.startsWith(`bags/${slug}/`))!;
+    let bytes: Uint8Array;
+    try { bytes = new Uint8Array(readFileSync(join(repoRoot, path))); }
     catch (error) { throw new Error(`[genesis-floor] carrier read refused ${path}: ${String(error)}`); }
-    if (!declaresCarrier(text)) continue;
+    const text = new TextDecoder().decode(bytes);
+    if (!declaresCarrier(text)) {
+      // The walk named it a carrier; bytes read now that declare none mean the file moved mid-read or lost its frame.
+      if (opts.known) throw new Error(`[genesis-floor] carrier ${path} no longer declares itself as the cut reads it`);
+      continue;
+    }
+    paths.push(path);
+    digests[path] = sha256HexBytesSync(bytes);
     const declaredTitle = rootMetaFields(text).title;
     if (typeof declaredTitle !== "string" || !declaredTitle) throw new Error(`[genesis-floor] carrier title absent ${path}`);
     titles[bag]!.add(declaredTitle);
@@ -74,47 +108,74 @@ export function cutGenesisFloor(opts: { repoRoot: string; engine: string; plugin
     try { reading = deserializeCarrier(text, { title: declaredTitle }); }
     catch (error) { throw new Error(`[genesis-floor] carrier deserialize refused ${path}: ${String(error)}`); }
     for (const fields of reading.records) {
-      const row = fields as Record<string, unknown> & { title: string };
-      titles[bag]!.add(row.title);
-      bags[bag]![row.title] = { tiddler: row };
+      const item = fields as Record<string, unknown> & { title: string };
+      titles[bag]!.add(item.title);
+      bags[bag]![item.title] = { tiddler: item };
     }
   }
-  // ONE TITLE, ONE BAG: the floor stacks its snapshots as peers, so a title two bags carry would read by stack order alone.
+  // ONE TITLE, ONE BAG: the floor stacks its bags as peers, so a title two bags carry would read by stack order alone.
   const owner = new Map<string, string>();
   for (const slug of slugs) for (const title of titles[slug]!) {
     const other = owner.get(title);
     if (other !== undefined) throw new Error(`[genesis-floor] title ${title} rides both bags/${other} and bags/${slug}`);
     owner.set(title, slug);
   }
-  const snapshots: Record<string, FloorSnapshot> = {};
-  const rows: Record<string, number> = {};
-  for (const slug of slugs) { snapshots[slug] = cutFloorSnapshot(bags[slug]!); rows[slug] = Object.keys(bags[slug]!).length; }
-  const manifest: FloorManifest = {
-    format: FLOOR_MANIFEST_FORMAT, engine: opts.engine, plugins: opts.plugins,
-    snapshots: Object.fromEntries(slugs.map((slug) => [slug, snapshots[slug]!.cid])),
-    census: Object.fromEntries(slugs.map((slug) => [slug, { bodies: snapshots[slug]!.census!.cid, rows: snapshots[slug]!.census!.rows }])),
-  };
-  const manifestBytes = floorManifestBytes(manifest);
-  return { manifest, manifestCid: floorManifestCid(manifest), manifestBytes, snapshots, rows };
+  return { slugs, bags, paths: paths.sort(), digests };
 }
 
-/** What a carry refuses: a genesis dir that stands no floor to carry, or a floor row whose bytes fail their name. */
+/**
+ * THE ENVELOPE CID THE CHECKOUT CUT GIVES ONE RECORD (the settle door's `cid`): `title`'s entry as `readCheckoutCanon` reads it out
+ * of one carrier's text, hashed through the floor's one envelope function (`floorIndexEntryOf`, "one hash, one bytes"). Null
+ * where the text declares no carrier or no record under `title`; a torn frame throws, as the cut does.
+ */
+export function carrierRecordCid(text: string, title: string): string | null {
+  const declaredTitle = declaresCarrier(text) ? rootMetaFields(text).title : null;
+  if (typeof declaredTitle !== "string" || !declaredTitle) return null;
+  const frame = verdict(text);
+  if (frame.kind === "torn") throw new Error(`[genesis-floor] carrier frame torn: ${frame.faults.map((f) => String((f as { code?: string }).code ?? f)).join(", ")}`);
+  const fields = deserializeCarrier(text, { title: declaredTitle }).records.find((r) => (r as { title?: unknown }).title === title);
+  return fields ? floorIndexEntryOf({ tiddler: fields as LarTiddlerRecord["tiddler"] }).cid : null;
+}
+
+/**
+ * WHETHER THE CHECKOUT STILL STANDS AS ONE READ CAPTURED IT (floor-design §18 G8): the tracked walk, taken anew, names the same
+ * carrier paths and each still hashes to the bytes the entries came from. A hint can land between a read and its publication; this
+ * second look catches every move the cut never saw. It promises no git transaction: a paused pull may still read stable.
+ */
+export function checkoutCanonStands(repoRoot: string, read: Pick<CheckoutCanon, "slugs" | "paths" | "digests">): boolean {
+  forgetCarrierFiles(repoRoot);
+  const now = floorCarrierPaths(repoRoot, read.slugs).filter((path) => {
+    try { return declaresCarrier(readFileSync(join(repoRoot, path), "utf8")) !== null; } catch { return true; }
+  }).sort();
+  if (now.length !== read.paths.length || now.some((path, i) => path !== read.paths[i])) return false;
+  return now.every((path) => {
+    try { return sha256HexBytesSync(new Uint8Array(readFileSync(join(repoRoot, path)))) === read.digests[path]; } catch { return false; }
+  });
+}
+
+/** The release bake's cut: the checkout's canon through the one floor assembly (`cutFloor`), the bake's code fields stamped on. */
+export function cutGenesisFloor(opts: { repoRoot: string; engine: string; plugins: string }): FloorCut {
+  const { bags } = readCheckoutCanon(opts.repoRoot);
+  return cutFloor({ bags: bags as unknown as Record<string, Record<string, LarTiddlerRecord>>, engine: opts.engine, plugins: opts.plugins });
+}
+
+/** What a carry refuses: a genesis dir that stands no floor to carry, or a floor entry whose bytes fail their name. */
 function uncarried(reason: string): Error {
   return new Error(`[genesis-floor] genesis-floor-uncarried: ${reason}`);
 }
 
 /**
- * THE FLOOR RIDES RELEASES. A develop bake carries the floor the standing seed names, byte for byte: each `floor-<slug>`
- * snapshot reads off `<genesisDir>/cas/<cid>` and must hash to the CID its manifest names, and no carrier gets read. Only the
- * manifest's code fields move, re-stamped with the engine and plugins offering this bake packs, so the manifest keeps saying
- * which engine and plugins the floor rides beside while its snapshots stand as the last release cut them (`cutGenesisFloor`,
- * the release bake). A genesis dir that stands no floor refuses: a release bake cuts the first one.
+ * THE FLOOR RIDES RELEASES. A develop bake carries the floor the standing seed names, byte for byte: each `floor-<slug>.index`
+ * reads off `<genesisDir>/cas/<cid>` and must hash to the CID its manifest names, and every envelope it names opens off that CAS
+ * by its own CID; no carrier gets read. Only the manifest's code fields move, re-stamped with the engine and plugins offering this
+ * bake packs, so the manifest keeps saying which engine and plugins the floor rides beside while its records stand as the last
+ * release cut them (`cutGenesisFloor`, the release bake). A genesis dir that stands no floor refuses: a release bake cuts the first one.
  */
 export function carryGenesisFloor(opts: { genesisDir: string; engine: string; plugins: string }): ReturnType<typeof cutGenesisFloor> {
   const seed = readGenesisSeed(opts.genesisDir);
-  const manifestRow = seed ? ownEntry(seed.blobs, "floor-manifest") : undefined;
-  if (!seed || !manifestRow || manifestRow.kind !== "floor") {
-    throw uncarried(`${opts.genesisDir} stands no seed naming a floor-manifest row; a release bake cuts the floor from canon (pnpm --filter @lararium/node build:genesis-release)`);
+  const manifestEntry = seed ? ownEntry(seed.blobs, "floor-manifest") : undefined;
+  if (!seed || !manifestEntry || manifestEntry.kind !== "floor") {
+    throw uncarried(`${opts.genesisDir} stands no seed naming a floor-manifest entry; a release bake cuts the floor from canon (pnpm --filter @lararium/node build:genesis-release)`);
   }
   const casDir = genesisCasDir(opts.genesisDir);
   const read = (id: string, cid: string): Uint8Array => {
@@ -124,33 +185,27 @@ export function carryGenesisFloor(opts: { genesisDir: string; engine: string; pl
     if (sha256HexBytesSync(bytes) !== cid) throw uncarried(`${id} bytes at ${join(casDir, cid)} fail their CID`);
     return bytes;
   };
-  const standing = readFloorManifest(read("floor-manifest", manifestRow.sha256));
+  const standing = readFloorManifest(read("floor-manifest", manifestEntry.sha256));
   if ("refusal" in standing) throw uncarried(`floor-manifest reads unread (${standing.refusal}: ${standing.reason})`);
-  const snapshots: Record<string, FloorSnapshot> = {};
-  const rows: Record<string, number> = {};
-  const census = standing.manifest.census;
-  for (const [slug, cid] of Object.entries(standing.manifest.snapshots)) {
-    const id = `floor-${slug}`;
-    if (ownEntry(seed.blobs, id)?.sha256 !== cid) throw uncarried(`floor-manifest names ${id} ${cid} and the seed's ${id} row names another`);
-    const bytes = read(id, cid);
-    // THE MANIFEST COUNTS: a floor that names its census counts with no open (the bytes stand bound to their CID above), and its
-    // census blob rides beside the snapshot; one cut before the census opens its snapshot to count.
-    const named = census !== undefined ? ownEntry(census, slug) : undefined;
-    if (named !== undefined) {
-      const censusId = floorCensusBlobId(slug);
-      if (ownEntry(seed.blobs, censusId)?.sha256 !== named.bodies) throw uncarried(`floor-manifest names ${censusId} ${named.bodies} and the seed's ${censusId} row names another`);
-      snapshots[slug] = { cid, bytes, census: { cid: named.bodies, bytes: read(censusId, named.bodies), rows: named.rows } };
-      rows[slug] = named.rows;
-      continue;
+  // THE CARRY RE-ASSEMBLES THROUGH THE ONE CUT: each standing index opens off its verified bytes, every envelope it names opens
+  // by its CID and matches its entry, and the entries re-cut; an index whose entries re-cut to another CID refuses, and a release
+  // bake re-cuts the floor from canon.
+  const bags: Record<string, Readonly<Record<string, LarTiddlerRecord>>> = {};
+  for (const [slug, cid] of Object.entries(standing.manifest.records)) {
+    const id = floorIndexBlobId(slug);
+    if (ownEntry(seed.blobs, id)?.sha256 !== cid) throw uncarried(`floor-manifest names ${id} ${cid} and the seed's ${id} entry names another`);
+    const index = readFloorIndex(read(id, cid), cid);
+    if ("refusal" in index) throw uncarried(`${id} reads unread (${index.refusal}: ${index.reason})`);
+    const items: Record<string, LarTiddlerRecord> = {};
+    for (const [title, entry] of Object.entries(index.index)) {
+      try { items[title] = openIndexedEnvelope(read(`${id} ${title}`, entry.cid), title, entry); }
+      catch (error) { throw uncarried(`${id} ${title}: ${error instanceof Error ? error.message : String(error)}`); }
     }
-    snapshots[slug] = { cid, bytes };
-    const opened = openFloorSnapshot(bytes, cid);
-    if ("refusal" in opened) throw uncarried(`${id} reads unread (${opened.refusal}: ${opened.reason})`);
-    rows[slug] = Object.keys(opened.rows).length;
+    bags[slug] = items;
   }
-  const manifest: FloorManifest = {
-    format: FLOOR_MANIFEST_FORMAT, engine: opts.engine, plugins: opts.plugins, snapshots: standing.manifest.snapshots,
-    ...(census !== undefined ? { census } : {}),
-  };
-  return { manifest, manifestCid: floorManifestCid(manifest), manifestBytes: floorManifestBytes(manifest), snapshots, rows };
+  const cut = cutFloor({ bags, engine: opts.engine, plugins: opts.plugins });
+  for (const [slug, cid] of Object.entries(standing.manifest.records)) {
+    if (cut.bags[slug]!.index.cid !== cid) throw uncarried(`${floorIndexBlobId(slug)} ${cid} re-cuts to ${cut.bags[slug]!.index.cid}; a release bake re-cuts the floor from canon (pnpm --filter @lararium/node build:genesis-release)`);
+  }
+  return cut;
 }

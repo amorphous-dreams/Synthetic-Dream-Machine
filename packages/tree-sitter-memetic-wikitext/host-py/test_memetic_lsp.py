@@ -14,28 +14,28 @@ _DOC = (
 
 
 def _decode_tokens(data, encoded):
-    """Delta stream → absolute (line, col, length, type) rows."""
-    rows, line, col = [], 0, 0
+    """Delta stream → absolute (line, col, length, type) lines."""
+    lines, line, col = [], 0, 0
     for i in range(0, len(encoded), 5):
         dl, dc, length, typ, _mods = encoded[i:i + 5]
         line += dl
         col = col + dc if dl == 0 else dc
-        rows.append((line, col, length, ml.TOKEN_TYPES[typ]))
-    return rows
+        lines.append((line, col, length, ml.TOKEN_TYPES[typ]))
+    return lines
 
 
 def test_semantic_tokens_encode_in_fives_with_sane_deltas():
     encoded = ml.semantic_tokens(_DOC)
     assert encoded and len(encoded) % 5 == 0
-    rows = _decode_tokens(_DOC, encoded)
-    assert rows == sorted(rows, key=lambda r: (r[0], r[1]))  # the stream rides in order
-    assert all(r[2] > 0 for r in rows)
+    lines = _decode_tokens(_DOC, encoded)
+    assert lines == sorted(lines, key=lambda r: (r[0], r[1]))  # the stream rides in order
+    assert all(r[2] > 0 for r in lines)
 
 
 def test_narrowest_capture_wins_inside_the_sigil():
     # the body span colors "string" OVER its sigil's "macro"; the teeth stay macro
-    rows = _decode_tokens(_DOC, ml.semantic_tokens(_DOC))
-    line0 = [r for r in rows if r[0] == 0]
+    lines = _decode_tokens(_DOC, ml.semantic_tokens(_DOC))
+    line0 = [r for r in lines if r[0] == 0]
     assert ("string" in {r[3] for r in line0}) and ("macro" in {r[3] for r in line0})
     body = next(r for r in line0 if r[3] == "string")
     assert _DOC.decode()[body[1]:body[1] + body[2]].strip() == "ahu #entry"
@@ -45,8 +45,8 @@ def test_positions_speak_utf16_at_the_wire():
     # 𝕏 rides outside the BMP: 4 bytes, ONE codepoint, TWO UTF-16 units —
     # the body token's LENGTH must speak UTF-16 units at the wire
     doc = "<<~ 𝕏 >>\n".encode("utf-8")
-    rows = _decode_tokens(doc, ml.semantic_tokens(doc))
-    body = next(r for r in rows if r[3] == "string")
+    lines = _decode_tokens(doc, ml.semantic_tokens(doc))
+    body = next(r for r in lines if r[3] == "string")
     # the body token spans " 𝕏 " (the carrier keeps no extras): 1+2+1 UTF-16
     # units — never 3 (codepoints) and never 6 (bytes)
     assert body[2] == 4

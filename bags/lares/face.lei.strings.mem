@@ -56,7 +56,7 @@ uri-path  = "face.lei.strings"
 Testimony: the door checks; this slot grants nothing.
 
 ```memetic-wikitext
-<<has entity=`gate` name=`hand` params=`who/hand key/face-root ~ the row runs in the vessel, where the hand-only gate, the ward and the co-sign stand`>>
+<<has entity=`gate` name=`hand` params=`who/hand key/face-root ~ the act runs in the vessel, where the hand-only gate, the ward and the co-sign stand`>>
 ```
 
 <<~/ahu>>
@@ -110,6 +110,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;0TPu3Tt3ferTftrFx512A9A_LaN8o3xpOmVGhKNV3s8`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;vEMhVzRXGYt_hFqdj8tZIryhF7BgGisPFdsgHJNhJmk`>>
 
 <<^ code=`&#x0004;` to=`?`>>

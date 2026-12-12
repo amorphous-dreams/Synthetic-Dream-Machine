@@ -22,7 +22,7 @@ import { afterEach, describe, expect, test, vi } from "vitest";
 import { Repo, generateAutomergeUrl, interpretAsDocumentId, type AutomergeUrl, type DocumentId, type PeerId } from "@automerge/automerge-repo";
 import { NodeWSServerAdapter } from "@automerge/automerge-repo-network-websocket";
 import { WebSocket as WsSocket } from "ws";
-import { DAEMON_BAG_ID, PERSONA_GROUP_ID_TIDDLER } from "@lararium/mesh/lar-uris";
+import { DAEMON_BAG_ID } from "@lararium/mesh/lar-uris";
 import { carriageEntryActCid } from "@lararium/mesh/carriage-registry";
 import { personaBagIdFor, personaSiblingBagIds } from "@lararium/mesh/persona-scope";
 import { personaMembershipEntries } from "@lararium/mesh/persona-planes";
@@ -50,7 +50,7 @@ const FOUNDER_DEVICE = "f0".repeat(32);
 const JOINEE_DEVICE = "10".repeat(32);
 const ROOT_KEY = "ee".repeat(32);
 
-const realDeadlines = () => ({ draw(lapse: () => void) { const t = setTimeout(lapse, 5_000); return { cancel: () => clearTimeout(t) }; } });
+
 const turn = (): Promise<void> => new Promise((r) => setTimeout(r, 20));
 
 interface Hearth {
@@ -90,7 +90,7 @@ async function standHearth(founder: { w: World; p: Presenter }, joinee: Presente
   const shelfHandle = repo.create({ shelf: "the public shelf" });
   const sib = personaSiblingBagIds(personaBagIdFor(GROUP));
   const bootstrap: Record<string, { text?: string }> = {
-    [DAEMON_BAG_ID]: { text: generateAutomergeUrl() }, [PERSONA_GROUP_ID_TIDDLER]: { text: GROUP },
+    [DAEMON_BAG_ID]: { text: generateAutomergeUrl() },
     [sib!.identities]: { text: generateAutomergeUrl() }, [sib!.circles]: { text: generateAutomergeUrl() }, [sib!.sessions]: { text: generateAutomergeUrl() },
   };
   for (const e of personaMembershipEntries({ personaGroupId: GROUP, url: planeHandle.url })) bootstrap[e.title] = { text: e.text ?? undefined };
@@ -137,7 +137,7 @@ async function standHearth(founder: { w: World; p: Presenter }, joinee: Presente
     posture: () => "private",
     shadows: gateShadowRing({ ring: { fold: () => ({ fleets: [], realms: [] }), deviceAside: (d) => asideDevices.has(d) }, deviceOf: (x) => book.deviceOf(x) }),
     grants: gateGrantRing({ joinRecords: async () => [], rootHoldings: () => [{ personaGroup: GROUP, rootKey: ROOT_KEY, scopes: [p.scope] }] }),
-    withdrawals: w.withdrawals, deadlines: realDeadlines(), audience: AUDIENCE,
+    withdrawals: w.withdrawals,  audience: AUDIENCE,
   };
   server.stand({ gate: vesselGate(deps, { bundle: w.bundle, nexus: w.nexus, sessions: registry.table }), pin: w.pin });
   const http: Server = createServer();
@@ -170,9 +170,9 @@ async function device(h: Hearth, who: Presenter, peerId: string): Promise<Repo> 
   const client = new LarWSClientAdapter({
     url: h.base, pins: { get: () => h.w.pin }, hearth: "hearth-one", nexus: h.w.nexus,
     presentation: { certificate: who.certificate, signer: who.signer, arm: who.arm, history: who.history },
-    audience: AUDIENCE, deadlines: realDeadlines(),
+    audience: AUDIENCE,
     dialSocket: () => wsDialSocket(h.base, (u, protocols) => new WsSocket(u, protocols, { perMessageDeflate: false }) as unknown as WsLike),
-    retryInterval: 60_000,
+
   });
   const repo = new Repo({ network: [client], peerId: peerId as PeerId, sharePolicy: async () => true });
   opened.push({ close: () => repo.shutdown().catch(() => undefined) });

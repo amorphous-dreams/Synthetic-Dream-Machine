@@ -15,7 +15,7 @@ import { resolve } from "node:path";
 import { createInterface } from "node:readline/promises";
 import { repoRoot } from "@lararium/mesh/node";
 import { handRefusalOf, readOwnHand, type HandReading } from "@lararium/node";
-import { EXIT, Ledger, exitOf, read, tend, undoLocked, type Item, type Reader, type Row, type TendResult } from "../reality-tunnel/engine.js";
+import { EXIT, Ledger, exitOf, read, tend, undoLocked, type Item, type Reader, type Entry, type TendResult } from "../reality-tunnel/engine.js";
 import { homeLedgerDir, repoLedgerDir } from "../reality-tunnel/places.js";
 import { declared, homeItems, repoItems } from "../reality-tunnel/catalog.js";
 import { resolveHomes } from "../reality-tunnel/homes.js";
@@ -39,34 +39,34 @@ export const indexReader = (repo: string): Reader => ({
   },
 });
 
-const GLYPH: Record<Row["state"], string> = { aligned: "✓", drift: "~", foreign: "✗", unreachable: "!", absent: "·" };
+const GLYPH: Record<Entry["state"], string> = { aligned: "✓", drift: "~", foreign: "✗", unreachable: "!", absent: "·" };
 
 /**
  * THE WAKE'S ONE LINE. Off the tunnel counts what the reading names off: drift, a foreign value, an unreachable home. Two kinds
- * of row a hand changed since the house last wrote them (`touched`, a whole-file compare) read APART, each in its own clause,
+ * of entry a hand changed since the house last wrote them (`touched`, a whole-file compare) read APART, each in its own clause,
  * never as drift and never dropped: one that still reads `aligned` holds what the tunnel asks (a harness rewrites its own
  * settings files at will), and one whose host now stands `absent` on this machine leaves the tunnel nothing to keep there, yet
  * the house once wrote it, so the line names it.
  */
-export function briefLine(rows: readonly Row[], door: Door = "home"): string {
-  const off = rows.filter((r) => r.state === "drift" || r.state === "foreign" || r.state === "unreachable");
-  const ids = (some: readonly Row[]): string => some.map((r) => r.id).join(", ");
-  const rewritten = rows.filter((r) => r.touched && r.state === "aligned");
-  const gone = rows.filter((r) => r.touched && r.state === "absent");
+export function briefLine(entries: readonly Entry[], door: Door = "home"): string {
+  const off = entries.filter((r) => r.state === "drift" || r.state === "foreign" || r.state === "unreachable");
+  const ids = (some: readonly Entry[]): string => some.map((r) => r.id).join(", ");
+  const rewritten = entries.filter((r) => r.touched && r.state === "aligned");
+  const gone = entries.filter((r) => r.touched && r.state === "absent");
   const apart = [
     ...(rewritten.length === 0 ? [] : [`${rewritten.length} aligned item(s) rewritten by another hand since the house wrote them: ${ids(rewritten)}`]),
     ...(gone.length === 0 ? [] : [`${gone.length} item(s) the house once wrote, changed since, on a host now absent here: ${ids(gone)}`]),
   ].join("; ");
   if (off.length === 0) return `reality tunnel: every item holds${apart ? ` (${apart})` : ""}`;
-  // A house hook script no row declares needs no reading to cure: the line names the act that lifts it.
+  // A house hook script no entry declares needs no reading to cure: the line names the act that lifts it.
   const stray = off.filter((r) => r.lifts !== undefined && r.state === "drift").sort((a, b) => a.id.localeCompare(b.id));
-  const lift = stray.length === 0 ? "" : `; ${stray.length} item(s) name a house hook script no row declares: ${ids(stray)} (lares home tend lifts each)`;
+  const lift = stray.length === 0 ? "" : `; ${stray.length} item(s) name a house hook script no entry declares: ${ids(stray)} (lares home tend lifts each)`;
   return `reality tunnel: ${off.length} item(s) off the tunnel — ${ids(off)} (lares ${door} read)${apart ? `; ${apart}` : ""}${lift}`;
 }
 
-/** What a tend lifted, one line per target: the house hook scripts a row named before the tend and no row names after it. */
-export function liftedLines(before: readonly Row[], after: readonly Row[]): string[] {
-  const key = (r: Row): string => `${r.id}\n${r.path}`;
+/** What a tend lifted, one line per target: the house hook scripts an entry named before the tend and no entry names after it. */
+export function liftedLines(before: readonly Entry[], after: readonly Entry[]): string[] {
+  const key = (r: Entry): string => `${r.id}\n${r.path}`;
   const held = new Set(after.filter((r) => r.state === "aligned").map(key));
   return before.filter((r) => r.lifts !== undefined && held.has(key(r))).map((r) => `  lifted ${r.lifts!.join(", ")} from ${r.path} (${r.id})`);
 }
@@ -75,21 +75,21 @@ export function liftedLines(before: readonly Row[], after: readonly Row[]): stri
  * What a tend did to each host-owned store (a git config key, a harness's own seat), one line per item: `set` when this
  * tend changed it, `already set` when it held before the tend. A store a tend could not reach names itself apart.
  */
-export function externalLines(items: readonly Item[], r: Pick<TendResult, "rows" | "set">): string[] {
+export function externalLines(items: readonly Item[], r: Pick<TendResult, "entries" | "set">): string[] {
   const ext = new Set(items.filter((i) => i.external).map((i) => i.id));
-  return r.rows.filter((row) => ext.has(row.id) && row.state === "aligned")
-    .map((row) => `  ${r.set.includes(row.id) ? "set" : "already set"} ${row.detail} (${row.id})`);
+  return r.entries.filter((entry) => ext.has(entry.id) && entry.state === "aligned")
+    .map((entry) => `  ${r.set.includes(entry.id) ? "set" : "already set"} ${entry.detail} (${entry.id})`);
 }
 
-function show(rows: readonly Row[], brief: boolean, door: Door = "home"): void {
-  if (brief) { console.log(briefLine(rows, door)); return; }
-  for (const r of rows) {
+function show(entries: readonly Entry[], brief: boolean, door: Door = "home"): void {
+  if (brief) { console.log(briefLine(entries, door)); return; }
+  for (const r of entries) {
     console.log(`  ${GLYPH[r.state]} ${r.state.padEnd(11)} ${r.id.padEnd(30)} ${r.detail}${r.touched ? " · touched since the house last wrote it" : ""}`);
     console.log(`    ${" ".repeat(11)} ${r.path}`);
   }
 }
 
-async function consent(writes: readonly Row[], args: ParsedArgs): Promise<boolean> {
+async function consent(writes: readonly Entry[], args: ParsedArgs): Promise<boolean> {
   if (args.flags["yes"] === true) return true;
   if (!process.stdin.isTTY) {
     console.error("lares home tend: writes the operator's homes; pass yes=true to proceed without a terminal");
@@ -177,12 +177,12 @@ export async function cmdTunnelDoor(door: Door, args: ParsedArgs, hand: () => Ha
 
   if (verb === "read") {
     const reader = args.flags["staged"] === true ? indexReader(repo) : undefined;
-    const rows = read(items, ledger, reader);
-    const code = exitOf(rows);
+    const entries = read(items, ledger, reader);
+    const code = exitOf(entries);
     // `brief=true` prints the one line a hook reads, terminal or none: the wake hook calls it with no TTY.
-    if (args.flags["brief"] === true) { show(rows, true, door); return code; }
+    if (args.flags["brief"] === true) { show(entries, true, door); return code; }
     // `root` names the tree the reading judged, so a gate's refusal shows which checkout it read.
-    emit(args, { ok: code === 0, data: { radius: door, root, rows, exit: code }, human: () => show(rows, false) });
+    emit(args, { ok: code === 0, data: { radius: door, root, entries, exit: code }, human: () => show(entries, false) });
     return code;
   }
 
@@ -191,12 +191,12 @@ export async function cmdTunnelDoor(door: Door, args: ParsedArgs, hand: () => Ha
     const writes = before.filter((r) => r.state === "drift" || (r.state === "foreign" && args.flags["force"] === true));
     if (door === "home" && writes.length > 0 && !(await consent(writes, args))) return EXIT.usage;
     const r = await tend(items, ledger, { force: args.flags["force"] === true, lock: hostLocker, radiusLock });
-    const code = r.refused.length > 0 ? EXIT.foreign : r.failed.length > 0 ? EXIT.unreachable : exitOf(r.rows);
-    const lifted = liftedLines(before, r.rows);
+    const code = r.refused.length > 0 ? EXIT.foreign : r.failed.length > 0 ? EXIT.unreachable : exitOf(r.entries);
+    const lifted = liftedLines(before, r.entries);
     const stores = externalLines(items, r);
     emit(args, {
       ok: code === 0,
-      data: { radius: door, wrote: r.wrote, set: r.set, stores: stores.map((x) => x.trim()), lifted: lifted.map((x) => x.trim()), refused: r.refused, generation: r.generation?.gen ?? null, rows: r.rows, exit: code },
+      data: { radius: door, wrote: r.wrote, set: r.set, stores: stores.map((x) => x.trim()), lifted: lifted.map((x) => x.trim()), refused: r.refused, generation: r.generation?.gen ?? null, entries: r.entries, exit: code },
       human: () => {
         console.log(r.wrote.length ? `tended ${r.wrote.length} target(s)${r.generation ? ` · generation ${r.generation.gen}` : ""}` : "every item already holds; nothing written");
         const setIds = new Set(r.set);
@@ -205,7 +205,7 @@ export async function cmdTunnelDoor(door: Door, args: ParsedArgs, hand: () => Ha
         for (const x of lifted) console.log(x);
         for (const f of r.refused) console.log(`  refused ${f.path}: ${f.detail} (force=true takes it; the ledger keeps its bytes)`);
         for (const f of r.failed) console.log(`  unreachable ${f.id}: ${f.detail}`);
-        const off = r.rows.filter((x) => x.state !== "aligned" && x.state !== "absent");
+        const off = r.entries.filter((x) => x.state !== "aligned" && x.state !== "absent");
         if (off.length) show(off, false);
       },
     });

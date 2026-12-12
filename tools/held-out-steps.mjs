@@ -273,22 +273,22 @@ export function githubEnv(github) {
   return Object.fromEntries(Object.entries(github).map(([k, v]) => [`GITHUB_${k.toUpperCase()}`, v]));
 }
 
-/** A matrix row's own name: the cell the plan names, or the driver of a matrix written in the workflow. */
-export const cellOf = (row) => row.cell ?? row.driver;
+/** A matrix vector's own name: the cell the plan names, or the driver of a matrix written in the workflow. */
+export const cellOf = (vector) => vector.cell ?? vector.driver;
 
 /**
  * The job context for one cell, its `github` context read off `env`, then the checkout at `cwd`. A job that
  * holds no matrix takes no cell and reads an empty `matrix` context.
  */
 export function jobContext(wf, cell, { cwd = ROOT, env = process.env } = {}) {
-  let row = {};
+  let vector = {};
   if (wf.matrix === null) {
     if (cell != null) throw new Error(`held-out-steps: the job "${wf.job}" holds no matrix, so it takes no cell ("${cell}")`);
   } else {
-    row = wf.matrix.find((m) => cellOf(m) === cell);
-    if (!row) throw new Error(`held-out-steps: no matrix cell "${cell}" (${wf.matrix.map(cellOf).join(", ")})`);
+    vector = wf.matrix.find((m) => cellOf(m) === cell);
+    if (!vector) throw new Error(`held-out-steps: no matrix cell "${cell}" (${wf.matrix.map(cellOf).join(", ")})`);
   }
-  const ctx = { matrix: row, github: githubContext(cwd, env), env: {} };
+  const ctx = { matrix: vector, github: githubContext(cwd, env), env: {} };
   for (const [k, v] of Object.entries(wf.env)) ctx.env[k] = expand(v, ctx);
   return ctx;
 }

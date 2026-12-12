@@ -2,12 +2,12 @@
  * pulama-state — what the pūlama keeps on disk: signed records and the host's image report, and no secret.
  *
  * The pūlama's state rests in a directory of its own (`LAR_PULAMA_STATE`), mounted in the pūlama alone. A vessel never
- * writes it, so a vessel never forges or drops the record of what the pūlama served it. Every row holds a signed record
+ * writes it, so a vessel never forges or drops the record of what the pūlama served it. Every tiddler holds a signed record
  * or a public digest; a key never rests here.
  *
- *   records/<sha256(title)>.json   one row per title: `{ title, text }`, under the swarm family's own titles (the offered
+ *   records/<sha256(title)>.json   one tiddler per title: `{ title, text }`, under the swarm family's own titles (the offered
  *                                   lei, its returns, the receipt the pūlama rests for a vouch, the tessera's halves).
- *                                   `writeNew` lands a row only where none stands (an exclusive create), which gives a
+ *                                   `writeNew` lands a tiddler only where none stands (an exclusive create), which gives a
  *                                   lei's return and a tessera half their one claim.
  *   image                           the digest of the image the host raises, as the host shim reported it at the hand door.
  *
@@ -20,7 +20,7 @@ import { closeSync, fsyncSync, mkdirSync, openSync, readFileSync, readdirSync, r
 import { join } from "node:path";
 import type { SwarmWikiPort } from "@lararium/mesh/swarm-tiddlers";
 
-const rowName = (title: string): string => `${createHash("sha256").update(title).digest("hex")}.json`;
+const tiddlerName = (title: string): string => `${createHash("sha256").update(title).digest("hex")}.json`;
 
 function writeWhole(path: string, text: string, flag: "wx" | "w"): void {
   const fd = openSync(path, flag, 0o600);
@@ -29,28 +29,28 @@ function writeWhole(path: string, text: string, flag: "wx" | "w"): void {
 
 /** The pūlama's record store over `dir`. */
 export function pulamaRecords(dir: string): SwarmWikiPort {
-  const rows = join(dir, "records");
-  mkdirSync(rows, { recursive: true, mode: 0o700 });
-  const readRow = (file: string): { title: string; text: string } | null => {
+  const tiddlers = join(dir, "records");
+  mkdirSync(tiddlers, { recursive: true, mode: 0o700 });
+  const readTiddler = (file: string): { title: string; text: string } | null => {
     try {
-      const raw = JSON.parse(readFileSync(join(rows, file), "utf8")) as { title?: unknown; text?: unknown };
+      const raw = JSON.parse(readFileSync(join(tiddlers, file), "utf8")) as { title?: unknown; text?: unknown };
       return typeof raw.title === "string" && typeof raw.text === "string" ? { title: raw.title, text: raw.text } : null;
     } catch { return null; }
   };
   return {
-    async read(title) { const row = readRow(rowName(title)); return row !== null && row.title === title ? row.text : null; },
+    async read(title) { const tiddler = readTiddler(tiddlerName(title)); return tiddler !== null && tiddler.title === title ? tiddler.text : null; },
     async write(title, text) {
-      const path = join(rows, rowName(title)), tmp = `${path}.${process.pid}.tmp`;
+      const path = join(tiddlers, tiddlerName(title)), tmp = `${path}.${process.pid}.tmp`;
       writeWhole(tmp, JSON.stringify({ title, text }), "w");
       renameSync(tmp, path);
     },
     async writeNew(title, text) {
-      try { writeWhole(join(rows, rowName(title)), JSON.stringify({ title, text }), "wx"); return true; }
+      try { writeWhole(join(tiddlers, tiddlerName(title)), JSON.stringify({ title, text }), "wx"); return true; }
       catch (err) { if ((err as NodeJS.ErrnoException).code === "EEXIST") return false; throw err; }
     },
     async list(prefix) {
       const out: string[] = [];
-      for (const file of readdirSync(rows)) { const row = file.endsWith(".json") ? readRow(file) : null; if (row !== null && row.title.startsWith(prefix)) out.push(row.title); }
+      for (const file of readdirSync(tiddlers)) { const tiddler = file.endsWith(".json") ? readTiddler(file) : null; if (tiddler !== null && tiddler.title.startsWith(prefix)) out.push(tiddler.title); }
       return out.sort();
     },
   };

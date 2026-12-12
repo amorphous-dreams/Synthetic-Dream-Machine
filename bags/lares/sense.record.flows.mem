@@ -16,9 +16,9 @@ uri-path  = "sense.record.flows"
 
 ! sense.record.flows ~ one verb, N flows: a pet name composes the instruments, never another raw verb
 
-The low-level instruments (crystallize · phase · whiten · couple · gate · mismatch) stand as building blocks a FLOW composes, never the surface: the flow set (crystal · rhythm · couple) carries each pet name, its arity and its cap-stack. Bare `flow` LISTS the set with each cap-stack, in process with no daemon (the seeds ship in the mesh package). A pet name with a `signal` matrix (rows = time, columns = signals; `names` labels the columns) RUNS that flow: the daemon looks its cap-stack up and runs each step routed by hull (crystallize and couple in TypeScript, phase in Python, mismatch in the daemon), threading each outcome to the next. New capability arrives as a new flow.
+The low-level instruments (crystallize · phase · whiten · couple · gate · mismatch) stand as building blocks a FLOW composes, never the surface: the flow set (crystal · rhythm · couple) carries each pet name, its arity and its cap-stack. Bare `flow` LISTS the set with each cap-stack, in process with no daemon (the seeds ship in the mesh package). A pet name with a `signal` matrix (one array per time step, one entry per signal; `names` labels the signals) RUNS that flow: the daemon looks its cap-stack up and runs each step routed by hull (crystallize and couple in TypeScript, phase in Python, mismatch in the daemon), threading each outcome to the next. New capability arrives as a new flow.
 
-The CLI reads the signal from an NDJSON file, one JSON array per non-blank line; the seat hands the rows. `target` names the sensorium streams a run reads as provenance: a target with no signal asks the projector to extract one from the target's child streams, which stands feature-gated (the projector runs now, empty until the re-pour lands child signals), so auto-extraction from a poured target stays OWED.
+The CLI reads the signal from an NDJSON file, one JSON array per non-blank line; the seat hands the arrays. `target` names the sensorium streams a run reads as provenance: a target with no signal asks the projector to extract one from the target's child streams, which stands feature-gated (the projector runs now, empty until the re-pour lands child signals), so auto-extraction from a poured target stays OWED.
 
 <<~/ahu>>
 
@@ -40,7 +40,7 @@ The CLI reads the signal from an NDJSON file, one JSON array per non-blank line;
 
 ```memetic-wikitext
 <<has entity=`arg` name=`petname` params=`takes/flow-name seat/1 as/<petname> ~ the flow to run; absent, list the flow set`>>
-<<has entity=`arg` name=`signal` params=`takes/ndjson-path ~ the signal matrix: an NDJSON file on the cli, a list of rows on the seat`>>
+<<has entity=`arg` name=`signal` params=`takes/ndjson-path ~ the signal matrix: an NDJSON file on the cli, a list of arrays on the seat`>>
 <<has entity=`arg` name=`names` params=`takes/a,b,c ~ labels for the signal's columns`>>
 <<has entity=`arg` name=`target` params=`takes/uris ~ the sensorium streams the run reads as provenance; a target with no signal auto-extracts one, feature-gated`>>
 <<has entity=`arg` name=`sensorium` params=`takes/name skins/mcp ~ the sensorium the daemon runs against; absent, memory`>>
@@ -102,7 +102,7 @@ Testimony: the door checks; this slot grants nothing.
 !!! act lar:///sense.record.flows
 
 ```memetic-wikitext
-<<has entity=`skin` name=`mcp` params=`handler/seat spells/[[act lar:///sense.record.flows]] ~ the seat; the signal rides as a list of rows`>>
+<<has entity=`skin` name=`mcp` params=`handler/seat spells/[[act lar:///sense.record.flows]] ~ the seat; the signal rides as a list of arrays`>>
 ```
 
 <<~/ahu>>
@@ -117,6 +117,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;opX0pbsJ6zZouCjbo8agT0dm8_3ACDzenTokxYviXUs`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;A8KGPF5XeqWtTMOdOttMcrLsHddr1wq6yEXaOBCGeQw`>>
 
 <<^ code=`&#x0004;` to=`?`>>

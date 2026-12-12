@@ -1,6 +1,5 @@
 /**
- * realm-rest — A WORKING LAYER'S REST SEALS FOR ITS REALM'S ROSTER (cabal-realm#/the-working-layer; research meme
- * `lar:///ha.ka.ba/kahua/memory/research/workbench-rest-gate`).
+ * realm-rest — A WORKING LAYER'S REST SEALS FOR ITS REALM'S ROSTER (cabal-realm#/the-working-layer).
  *
  * One vessel, two faces over REAL Keyhive: face A owns the private cabal of one that stands the wiki's working layer, and face B
  * holds a writer's seat there by a share (`landWorkingLayer`). Each face stands its own content-key seat over its own hive, and
@@ -41,8 +40,7 @@
  *   Y6 a projection on a seated face's replica, one that never ingested a later seat, notes no removal: only the owner's
  *      replica (the hand that revokes) reads a seat gone as revoked.
  *
- * A9 a working layer founded closed before its realm bound it admits from now (research meme
- *    `lar:///ha.ka.ba/kahua/memory/research/lares-workbench-never-founds`):
+ * A9 a working layer founded closed before its realm bound it admits from now:
  *   C1 the owner founds the working bag `closed` while no realm binds it; the realm binds and seats a second face; the share
  *      lands again under the owner's hand: the owner's holder admits from now (a `shareable` span on a fresh base of the current
  *      document, wrapped for the roster), the seated face opens and saves, the owner opens its save, and the closed span stays
@@ -54,7 +52,7 @@
  *   C5 each hand-over refusal names its own cure.
  *   C6 a write-seated member's own roll under the realm's state-roll prefix counts on no seat but its own: the owner alone rolls.
  *   C7 the `sealed-admit` door opens no realm-derived act; a member's cure names its handle; `no-head-held` names its own cure.
- *   C8 the realm's owner reads as the lit face whose PersonaGroup derives the realm, never by the ledger's one seat row per face.
+ *   C8 the realm's owner reads as the lit face whose PersonaGroup derives the realm, never by the ledger's one seat entry per face.
  *
  * A6 the rest seals for the roster:
  *   G3 a face seated `admin` in another face's realm mounts it and writes `working`; a face seated `read` mounts it, reads it,
@@ -213,7 +211,7 @@ describe("A1 — readers follow the roster; founding stays owner-only", () => {
     const { v, a, b } = await sharedWorkingLayer([0xb3, 0xb4]);
     const seatB = seatRealm(v, b, EVERY_WRITER, [a]);
     const refused = await seatB.sealValues({ bagId: WORKING, values: [change("too early")], signer: b.signer });
-    expect(said(refused)).toMatch(/^founding-owned-elsewhere:.*`lares vault unlock face=/);
+    expect(said(refused)).toMatch(/^founding-owned-elsewhere:.*`lares pulama light /);
     expect(await new SealedStore(v.rest).records("key-version"), "no founding rests").toEqual([]);
     expect(await new SealedStore(v.rest).lockboxes(), "no lockbox rests").toEqual([]);
   });
@@ -364,10 +362,10 @@ describe("A4 — shareable history by default; chained boxes; the late seat", ()
     const { v, a } = await sharedWorkingLayer([0xd6, 0xd7]);
     const c = await face("referee", 0xd8);
     const cOnA = (await a.hive.receiveContactCard(await c.hive.contactCard())).id;
-    const cure = "wear the realm's owner face (`lares vault unlock face=1`, then `lares wear 1`) and land the share again (`lares wiki share notes`)";
+    const cure = "wear the realm's owner face (`lares wear 1`) and land the share again (`lares wiki share notes`)";
     await expect(landWorkingLayer({ slug: SLUG }, [{ face: "group-referee", agentHex: cOnA, access: "write" }], {
       provider: a.hive, ledger: v.ledger, ownerFace: "group-steward", keyholder: async () => ({ cure }),
-    })).rejects.toThrow(/seat-needs-keyholder: .*`lares vault unlock face=1`/);
+    })).rejects.toThrow(/seat-needs-keyholder: .*`lares wear 1`/);
     expect(await workingLayerFaceHolds(a.hive, SLUG, cOnA, "read"), "no seat moved").toBe(false);
   });
 });
@@ -428,7 +426,7 @@ describe("A5 — a roll derives from state; a revoke rolls now", () => {
     await removeWorkingLayerFace(a.hive, workingLayerKeyDocs(v.ledger.d, realmId, SLUG)[0]!, bOnA);
     const s2 = await seats.get("steward")!.sealValues({ bagId: WORKING, values: [change("y2 two")], signer: a.signer });
     expect(said(s2)).toBe("OK");
-    expect(keyOf(s2), "no removal row noted, yet the head's boxes served a reader the roster no longer seats: the seal rolled first").not.toBe(keyOf(s1));
+    expect(keyOf(s2), "no removal entry noted, yet the head's boxes served a reader the roster no longer seats: the seal rolled first").not.toBe(keyOf(s1));
     await projectWorkingLayerRoster(a.hive, v.ledger, realmId, SLUG, new Map(), { notesRemovals: true });
     seats = await island.stand();
     const s3 = await seats.get("steward")!.sealValues({ bagId: WORKING, values: [change("y2 three")], signer: a.signer });
@@ -438,16 +436,16 @@ describe("A5 — a roll derives from state; a revoke rolls now", () => {
     void b;
   });
 
-  test("Y2b (F1): a revoke whose removal row a non-noting projection dropped still rolls before the next seal", async () => {
+  test("Y2b (F1): a revoke whose removal entry a non-noting projection dropped still rolls before the next seal", async () => {
     const { v, a, b, realmId, bOnA } = await sharedWorkingLayer([0xe3, 0xf4]);
     const island = islandOf(v, [a, b]);
     const seats = await island.stand();
     const s1 = await seats.get("steward")!.sealValues({ bagId: WORKING, values: [change("y2b one")], signer: a.signer });
     await removeWorkingLayerFace(a.hive, workingLayerKeyDocs(v.ledger.d, realmId, SLUG)[0]!, bOnA);
-    // The mount's projection (no removals noted) drops the seat row; the later noting projection finds nothing to note.
+    // The mount's projection (no removals noted) drops the seat entry; the later noting projection finds nothing to note.
     await projectWorkingLayerRoster(a.hive, v.ledger, realmId, SLUG, new Map(), {});
     await projectWorkingLayerRoster(a.hive, v.ledger, realmId, SLUG, new Map(), { notesRemovals: true });
-    expect(workingLayerRemovals(v.ledger.d, realmId, SLUG), "the row never landed").toEqual([]);
+    expect(workingLayerRemovals(v.ledger.d, realmId, SLUG), "the entry never landed").toEqual([]);
     const fresh = await island.stand();
     const s2 = await fresh.get("steward")!.sealValues({ bagId: WORKING, values: [change("y2b two")], signer: a.signer });
     expect(said(s2)).toBe("OK");
@@ -463,7 +461,7 @@ describe("A5 — a roll derives from state; a revoke rolls now", () => {
     let seats = await island.stand();
     const w1 = change("y3 one");
     expect(said(await seats.get("steward")!.sealValues({ bagId: WORKING, values: [w1], signer: a.signer }))).toBe("OK");
-    // ONE LANDING: the row stops naming the engineer and names the referee.
+    // ONE LANDING: the entry stops naming the engineer and names the referee.
     const landed = await landWorkingLayer({ slug: SLUG }, [{ face: "group-referee", agentHex: cOnA, access: "write" }], {
       provider: a.hive, ledger: v.ledger, ownerFace: "group-steward",
       keyholder: async () => ({ handOver: async (agentHex: string) => { const out = await seats.get("steward")!.holder.handOver({ bagId: WORKING, reader: agentHex, signer: a.signer, chained: true }); if ("refusal" in out) throw new Error(said(out)); } }),
@@ -565,9 +563,10 @@ describe("A6 — the rest gate retires", () => {
 });
 
 describe("A8 — a landing signs under a person's hand alone", () => {
-  test("W2: a seat, a tab, a watcher and an ask no door read leave the hand-over's cure to the person; the CLI's own hand lands", () => {
-    for (const asker of ["seat", "tab", "watcher", undefined]) expect(landsUnderAHand({ ...(asker !== undefined ? { asker } : {}) }), String(asker)).toBe(false);
+  test("W2: a seat, a watcher and an ask no door read leave the hand-over's cure to the person; the CLI's own hand and a pass-booked glass land", () => {
+    for (const asker of ["seat", "watcher", undefined]) expect(landsUnderAHand({ ...(asker !== undefined ? { asker } : {}) }), String(asker)).toBe(false);
     expect(landsUnderAHand({ asker: "cli" })).toBe(true);
+    expect(landsUnderAHand({ asker: "tab" })).toBe(true);
   });
 });
 
@@ -683,9 +682,9 @@ describe("A9 — a working layer founded closed before its realm bound it admits
   });
 
   test("C5 (F4): each hand-over refusal names its own cure; any other reads the owner's", () => {
-    const owner = "wear the realm's owner face (`lares vault unlock face=0`, then `lares wear 0`) and land the share again (`lares wiki share lares`)";
+    const owner = "wear the realm's owner face (`lares wear 0`) and land the share again (`lares wiki share lares`)";
     expect(handOverCure("lares", "fresh-base-unavailable", owner)).toMatch(/live working document stands \(`lares wiki switch lares`\).*`lares wiki share lares`/);
-    for (const refusal of ["wrap-failed", "reader-unreached"]) expect(handOverCure("lares", refusal, owner), refusal).toMatch(/light the member face \(`lares vault unlock face=N`\)/);
+    for (const refusal of ["wrap-failed", "reader-unreached"]) expect(handOverCure("lares", refusal, owner), refusal).toMatch(/light the member face \(`lares pulama light N`\)/);
     expect(handOverCure("lares", "seal-refused", owner)).toBe(owner);
   });
 
@@ -726,24 +725,24 @@ describe("A9 — a working layer founded closed before its realm bound it admits
   test("C7: the sealed-admit door opens no realm-derived act; a member's cure names its handle; no-head-held names its own cure", () => {
     for (const act of [`${REALM_ADMISSION_ACT}abc`, `${REALM_STATE_ROLL_ACT}abc`]) expect(sealedAdmitRefusal(act)?.refusal, act).toBe("realm-act-reserved");
     expect(sealedAdmitRefusal("an-operator-admission-act"), "CONTROL: any other act passes to the holder").toBe(null);
-    const owner = "wear the realm's owner face (`lares vault unlock face=0`, then `lares wear 0`) and land the share again (`lares wiki share lares`)";
-    expect(handOverCure("lares", "wrap-failed", owner, 2)).toMatch(/`lares vault unlock face=2`/);
+    const owner = "wear the realm's owner face (`lares wear 0`) and land the share again (`lares wiki share lares`)";
+    expect(handOverCure("lares", "wrap-failed", owner, 2)).toMatch(/`lares pulama light 2`/);
     expect(handOverCure("lares", "no-head-held", owner)).not.toBe(owner);
     expect(handOverCure("lares", "no-head-held", owner)).toMatch(/holds no key of the working layer's head.*`lares wiki share lares`/);
   });
 
-  test("C8: the realm's owner reads as the lit face whose group derives the realm, whatever agent the ledger's seat row names", async () => {
+  test("C8: the realm's owner reads as the lit face whose group derives the realm, whatever agent the ledger's seat entry names", async () => {
     const { v, a, b, landAgain, seat, realmId, readBook, book } = await closedThenSeated([0xdb, 0xdc]);
-    // ANOTHER DEVICE OF THE OWNER FACE overwrote the face's one seat row with its own agent.
+    // ANOTHER DEVICE OF THE OWNER FACE overwrote the face's one seat entry with its own agent.
     noteWorkingLayerSeat(v.ledger.d, realmId, SLUG, "group-steward", "ab".repeat(32));
     await readBook();
     expect((await landAgain(seat(a, b))).unhanded, "the owner's admission still counts under its own chain").toEqual([]);
     expect(book.writers(WORKING)?.owner, "the owner reads as the steward's own chain").toEqual(a.own);
   });
 
-  test("C9: the book never reads its owner off the ledger's seat row: a face that names no group owns nothing", async () => {
+  test("C9: the book never reads its owner off the ledger's seat entry: a face that names no group owns nothing", async () => {
     const { v, a, b, book } = await closedThenSeated([0xdf, 0xe0]);
-    // THE ALPHA LINE carries no ledger-row fallback: a caller outside the contract hands faces without their groups.
+    // THE ALPHA LINE carries no ledger-entry fallback: a caller outside the contract hands faces without their groups.
     const groupless = [{ agent: a.id, chain: () => a.own }, { agent: b.id, chain: () => b.own }] as unknown as RealmFace[];
     await book.read(WORKING, [a.hive, b.hive], v.ledger.d, groupless);
     expect(book.writers(WORKING)?.owner, "no group, no owner").toBe(null);

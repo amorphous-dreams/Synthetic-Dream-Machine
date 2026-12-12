@@ -4,8 +4,7 @@ type: application/javascript
 module-type: startup
 \*/
 /**
- * face-story-bridge — under the face layout, TW5's own story titles and the face's stand as one river (the two-layout model,
- * lar:///ha.ka.ba/kahua/memory/research/storylist-projects-as-shared-record).
+ * face-story-bridge — under the face layout, TW5's own story titles and the face's stand as one river (the two-layout model).
  *
  * The face layout wears TW5's own page template whole, so its river, and every core act that names `$:/StoryList` and
  * `$:/HistoryList` directly (the new-tiddler, journal, image, search and control-panel shortcuts, the drafts bar, the page

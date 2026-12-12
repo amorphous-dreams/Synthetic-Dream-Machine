@@ -28,7 +28,7 @@ describe.skipIf(wikiSkip)(`the projection preference in TiddlyWiki's engine${ski
       const text = PROJECTION_FILTER_TEXT[c];
       const source = (fn: (tiddler: unknown, title: string) => void) => fn(wiki().getTiddler(title), title);
       const result = wiki().filterTiddlers(text, undefined, source);
-      expect(result.some((row) => row.startsWith("Filter error")), `${c} ${title}`).toBe(false);
+      expect(result.some((entry) => entry.startsWith("Filter error")), `${c} ${title}`).toBe(false);
       expect(result.length > 0, `${c} ${title}`).toBe(filterSelects(text, title));
     }
   });

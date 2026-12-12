@@ -16,7 +16,7 @@ uri-path  = "realm.offer.prepares"
 
 ! realm.offer.prepares ~ the AI prepares; the hand commits
 
-Every wiki wears promotion capability; its edge holds (face, wiki, digest). The AI prepares and flags; the hand commits and raises. The wiki rides `wiki=` (absent: the daemon wiki), the face `face=N`, and every answer prints as JSON.
+Every wiki wears promotion capability; its edge holds (face, wiki, digest). The AI prepares and flags; the hand commits and raises. The wiki rides `wiki=` (absent: the herm wiki), the face `face=N`, and every answer prints as JSON.
 
 `trust prepare <digest> why=<reason>` puts a waiting item on the board with the reason it should be promoted; it commits nothing. A digest no waiting item carries refuses `promote-unknown`.
 
@@ -38,7 +38,7 @@ Every wiki wears promotion capability; its edge holds (face, wiki, digest). The 
 
 ```memetic-wikitext
 <<has entity=`arg` name=`digest` params=`takes/hex64 needs/required seat/1 as/<digest> ~ the promotion's digest, 64 lowercase hex`>>
-<<has entity=`arg` name=`wiki` params=`takes/wiki-name ~ the wiki the promotion belongs to; absent, the daemon wiki`>>
+<<has entity=`arg` name=`wiki` params=`takes/wiki-name ~ the wiki the promotion belongs to; absent, the herm wiki`>>
 <<has entity=`arg` name=`face` params=`takes/handle-index ~ which face's promotion plane this call reads or acts on, by persona index (a whole number from 0)`>>
 <<has entity=`arg` name=`why` params=`takes/words needs/required ~ the reason the item should be promoted`>>
 ```
@@ -104,6 +104,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;g5t7uzBUYD5Zl2PJ7niEcWgGdY6U25ovDsLXQwgzhuI`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;Hr8CxxfZX51EqKGKe7XWA7k6ZbD7VQwatcPKEWHXhOA`>>
 
 <<^ code=`&#x0004;` to=`?`>>

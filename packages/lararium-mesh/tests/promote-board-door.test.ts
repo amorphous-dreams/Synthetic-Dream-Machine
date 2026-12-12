@@ -59,7 +59,7 @@ describe("the hand's raise and lower", () => {
     expect(lost.acts).toHaveLength(1);
   });
 
-  test("RED (row 7, S2): a raise signs as this device's atom with no root in custody, and the board counts it; CONTROL: a lower the atom signs refuses by grant", async () => {
+  test("RED (line 7, S2): a raise signs as this device's atom with no root in custody, and the board counts it; CONTROL: a lower the atom signs refuses by grant", async () => {
     const lost = await door({ grantHeld: false });
     await lost.d.kapae({ action: "raise", wiki: W1, digest: D, who: HAND });
     expect([...lost.read().shadowed(W1)]).toEqual([D]);

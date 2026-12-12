@@ -9,7 +9,7 @@
  *
  * The invariants:
  *   · THE SIGNER HOLDS THE ONLY COPY. The secret lives in this object alone. Nothing exports it, no custody
- *     row rests it, and `drop` overwrites it.
+ *     entry rests it, and `drop` overwrites it.
  *   · A SIGNER SERVES ONE SESSION AT ONE GENERATION, AND THE OWNER'S TABLE SAYS WHETHER IT STILL STANDS.
  *     A signer keeps the owner's table and the binding its session opened on, and asks the table before
  *     every signature. No caller hands it a record: a record kept across a close or a switch proves

@@ -21,7 +21,7 @@
  * WHAT OPENS WHAT. The root's seed rests under the face's ward (`browser-ward`). The caller hands ONE ward route, asked
  * once by the ceremony door for this act; the seat and the signature each open the ward under it, and each seed
  * zero-fills as its act settles. No credential rides a flag, a variable of the page or a pipe: the route reaches this
- * module from the vessel's own ward ask and nowhere else. The address secret reads from the face's own sealed row and
+ * module from the vessel's own ward ask and nowhere else. The address secret reads from the face's own sealed record and
  * zero-fills in the composer.
  *
  * Canon: lar:///ha.ka.ba/lares/api/pono/face-proof#/the-chain · lar:///ha.ka.ba/lares/docs/pono/device-capabilities-2026#/device-seats
@@ -103,8 +103,8 @@ export async function browserFleetJoinOffer(opts: { readonly face: BrowserRootFa
   return composeFleetJoinOffer({ personaGroup: opts.face.personaGroup, rootKey, scopes: await browserStandingFaceScopes(idbName, opts.face) });
 }
 
-/** The row a face's issued certificates rest at, beside the device each answer named: public, signed records. */
-export const issuedRow = (personaGroup: string): string => `issued:${personaGroup}`;
+/** The record a face's issued certificates rest at, beside the device each answer named: public, signed records. */
+export const issuedRecord = (personaGroup: string): string => `issued:${personaGroup}`;
 
 /** The root holder's answer to ONE request. `seat` seats the joinee over the vessel's own Repo (`browserSeatDevice`). */
 export async function browserFleetJoinAnswer(opts: {
@@ -134,8 +134,8 @@ export async function browserFleetJoinAnswer(opts: {
         noteIssued: async ({ device, certificates }) => {
           const db = await openVesselIdb(idbName);
           try {
-            const kept = (await idbGet<{ readonly device: string; readonly certificates: readonly unknown[] }[]>(db, FLEET_JOIN_STORE, issuedRow(personaGroup))) ?? [];
-            await idbPut(db, FLEET_JOIN_STORE, issuedRow(personaGroup), [...kept.filter((e) => e.device !== device), { device, certificates }]);
+            const kept = (await idbGet<{ readonly device: string; readonly certificates: readonly unknown[] }[]>(db, FLEET_JOIN_STORE, issuedRecord(personaGroup))) ?? [];
+            await idbPut(db, FLEET_JOIN_STORE, issuedRecord(personaGroup), [...kept.filter((e) => e.device !== device), { device, certificates }]);
           } finally { db.close(); }
         },
         withRoot: (act) => withSeed((seed) => act(async (image) => hex(await ed25519.signAsync(image, seed)))),

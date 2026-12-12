@@ -7,7 +7,7 @@
 cacheable = true
 namespace = "&#x2299;"
 role      = "ephemeral variable binding — deposit without graph identity"
-tags      = ["api/pono/meme", "lar:///ha.ka.ba/lararium/tw5/tiddlers/sigil-waiho"]
+tags      = ["lar:///ha.ka.ba/lares/api/pono/meme", "lar:///ha.ka.ba/lararium/tw5/tiddlers/sigil-waiho"]
 title     = "lar:///ha.ka.ba/lares/api/pono/waiho"
 type      = "text/memetic-wikitext+tiddlywiki"
 uri-path  = "ha.ka.ba/lares/api/pono/waiho"
@@ -87,6 +87,6 @@ In the Kumulipo creation chant, //waiho// appears in the context of primal mater
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;H7KCqz9g7P9bnxjPxfTB2Ph58QUeenhwu63zItDwmvE`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;Daf2vgK4Mw_g7KGyPINr24LmirRjwQjQOMVoH484kGs`>>
 
 <<^ code=`&#x0004;` to=`?`>>

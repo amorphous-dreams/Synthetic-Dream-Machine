@@ -8,12 +8,12 @@
  *
  * Meme: lar:///ha.ka.ba/lararium/node/socket-claim-tests
  */
-import { describe, test, expect, afterEach } from "vitest";
+import { describe, test, expect, afterEach, vi } from "vitest";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createConnection } from "node:net";
-import { claimName, anchoredName, NameHeld } from "../src/socket-claim.js";
+import { claimName, anchoredName, nameMoved, NameHeld } from "../src/socket-claim.js";
 
 const dirs: string[] = [];
 function scratchSocketPath(): string {
@@ -81,60 +81,80 @@ describe("socket-claim — claimName (M6)", () => {
 });
 
 describe("socket-claim — claimName under `await`", () => {
-  test("RED: each look at a live holder takes ONE wait from the pace port, and the claim lands once the holder lets go", async () => {
-    // No clock: the port hands back a wait this case alone releases, and the holder counts its own callers.
+  test("RED: a holder that hangs up on every caller hears one look and no redial; the claim lands when the name moves", async () => {
+    // No clock and no pace port: the holder counts its own callers, and only its release (the name's unlink) wakes the waiter.
     const path = scratchSocketPath();
-    const pollMs = 37, looks = 4;
+    const timers = vi.spyOn(globalThis, "setTimeout");
     let callers = 0;
     let onCaller: () => void = () => undefined;
     const holder = await claimName(path, { onConnection: (sock) => { callers += 1; try { sock.end(); } catch { /* gone */ } onCaller(); } });
     const callersReach = (n: number) => new Promise<void>((res) => { if (callers >= n) res(); else onCaller = () => { if (callers >= n) res(); }; });
-    const asks: { pollMs: number; release: () => void }[] = [];
-    let onAsk: () => void = () => undefined;
-    const pace = (ms: number) => new Promise<void>((release) => { asks.push({ pollMs: ms, release }); onAsk(); });
-    const asksReach = (n: number) => new Promise<void>((res) => { if (asks.length >= n) res(); else onAsk = () => { if (asks.length >= n) res(); }; });
-
-    const order: string[] = [];
-    const waiting = claimName(path, { await: true, pollMs, pace }).then((claim) => { order.push("claimed"); return claim; });
-    for (let look = 1; look <= looks; look++) {
-      await asksReach(look);
-      // A look reaches the holder four times: the bind's ask and the waiter's ask find it live, one connection
-      // watches for its release, and one more ask after the hang-up sees that it still answers. The holder hung
-      // up on all four, and the waiter still holds its one wait: a hang-up alone ends no look.
-      await callersReach(4 * look);
-      expect(asks.length).toBe(look);
-      expect(callers).toBe(4 * look);
-      expect(order).toEqual(Array.from({ length: look - 1 }, (_, k) => `released-${k + 1}`));
-      if (look < looks) { order.push(`released-${look}`); asks[look - 1]!.release(); }
-    }
-    expect(asks.map((a) => a.pollMs)).toEqual(Array(looks).fill(pollMs));
-    // The holder lets go while the last wait still stands; the wait's release then lets the waiter claim.
+    let claimed = false;
+    const waiting = claimName(path, { await: true }).then((claim) => { claimed = true; return claim; });
+    // One look reaches the holder four times: the bind's ask and the waiter's ask find it live, one connection waits for
+    // its release, and one more ask after the hang-up sees that it still answers.
+    await callersReach(4);
+    // Host turns pass with the holder at work: the waiter dials nothing more.
+    for (let i = 0; i < 20; i++) await new Promise<void>((res) => setImmediate(res));
+    expect(callers).toBe(4);
+    expect(claimed).toBe(false);
+    expect(timers).not.toHaveBeenCalled();
+    timers.mockRestore();
     await holder.release();
-    order.push(`released-${looks}`);
-    asks[looks - 1]!.release();
     const claim = await waiting;
-    expect(order).toEqual([...Array.from({ length: looks }, (_, k) => `released-${k + 1}`), "claimed"]);
-    expect(asks.length).toBe(looks);                 // no wait asked once the name went quiet
-    expect(callers).toBe(4 * looks);                 // and the holder heard nothing more
+    expect(callers).toBe(4);
     await expect(claimName(path)).rejects.toBeInstanceOf(NameHeld);   // CONTROL: the waiter holds the name
     await claim.release();
   });
 
-  test("a look whose holder let go before the hang-up ends early, with its wait still unreleased", async () => {
+  test("a holder that keeps each caller's connection open hands over on its release, with one waiter connection", async () => {
     const path = scratchSocketPath();
-    // This holder answers each caller by leaving: the caller's hang-up and the name's release arrive together.
-    // (It lets go once the claim's own listener has taken the caller's connection, so the release closes it.)
-    let holder!: Awaited<ReturnType<typeof claimName>>;
     let callers = 0;
-    let leave!: (released: Promise<void>) => void;
-    const left = new Promise<void>((res) => { leave = (released) => { void released.then(res); }; });
-    holder = await claimName(path, { onConnection: () => { callers += 1; if (callers === 3) setImmediate(() => leave(holder.release())); } });
-    const asks: (() => void)[] = [];
-    const claim = await claimName(path, { await: true, pace: () => new Promise<void>((release) => { asks.push(release); }) });
-    expect(asks.length).toBe(1);                     // one wait asked, never released: the name stopped answering
+    let onCaller: () => void = () => undefined;
+    const holder = await claimName(path, { onConnection: () => { callers += 1; onCaller(); } });
+    const callersReach = (n: number) => new Promise<void>((res) => { if (callers >= n) res(); else onCaller = () => { if (callers >= n) res(); }; });
+    const waiting = claimName(path, { await: true });
+    await callersReach(3);                           // the bind's ask, the waiter's ask, the one held connection
+    for (let i = 0; i < 20; i++) await new Promise<void>((res) => setImmediate(res));
+    expect(callers).toBe(3);
+    await holder.release();
+    const claim = await waiting;
     expect(claim.path).toBe(path);
-    await left;
     await claim.release();
+  });
+
+  test("the name's unlink between the watch and the read wakes the look; simultaneous waiters leave one owner", async () => {
+    const path = scratchSocketPath();
+    const holder = await claimName(path, { onConnection: (sock) => { try { sock.end(); } catch { /* gone */ } } });
+    const won: string[] = [];
+    let onWin: () => void = () => undefined;
+    const wins = (n: number) => new Promise<void>((res) => { if (won.length >= n) res(); else onWin = () => { if (won.length >= n) res(); }; });
+    const claims = new Map<string, Awaited<ReturnType<typeof claimName>>>();
+    const waiters = ["a", "b", "c"].map((who) => claimName(path, { await: true, onConnection: () => {} }).then((claim) => { claims.set(who, claim); won.push(who); onWin(); }));
+    await holder.release();
+    // Each owner's release hands the name to exactly one more.
+    for (let n = 1; n <= 3; n++) {
+      await wins(n);
+      for (let i = 0; i < 20; i++) await new Promise<void>((res) => setImmediate(res));
+      expect(won.length).toBe(n);
+      await claims.get(won[n - 1]!)!.release();
+    }
+    await Promise.all(waiters);
+  });
+
+  test("an aborted signal ends the wait with the refusal and leaves no watch standing", async () => {
+    const path = scratchSocketPath();
+    const holder = await claimName(path, { onConnection: (sock) => { try { sock.end(); } catch { /* gone */ } } });
+    const stop = new AbortController();
+    const waiting = claimName(path, { await: true, signal: stop.signal });
+    for (let i = 0; i < 20; i++) await new Promise<void>((res) => setImmediate(res));
+    stop.abort();
+    await expect(waiting).rejects.toBeInstanceOf(NameHeld);
+    const look = new AbortController();
+    const moved = nameMoved(path, look.signal);
+    look.abort();
+    await expect(moved).resolves.toBeUndefined();
+    await holder.release();
   });
 });
 

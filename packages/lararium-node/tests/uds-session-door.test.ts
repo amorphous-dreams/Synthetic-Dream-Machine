@@ -84,10 +84,10 @@ describe("the node session door", () => {
   });
 
   test("RED: a face whose anchors read locked refuses face-locked, and any other fault refuses door-failed with its detail logged alone", async () => {
-    // A locked face's anchors are a face-hot row: the first read the door makes throws FaceLocked.
+    // A locked face's anchors are a face-hot record: the first read the door makes throws FaceLocked.
     expect(await door({ groupOfFace: async () => { throw new FaceLocked("ffffffff00000000"); } }).d.open({ faceRef: "h0", hand: "cli" }))
       .toEqual({ ok: false, refusal: "face-locked" });
-    const torn = door({ targetOf: async () => { throw new Error("row /secret/identity/face.json torn"); } });
+    const torn = door({ targetOf: async () => { throw new Error("record /secret/identity/face.json torn"); } });
     expect(await torn.d.open({ faceRef: "h0", hand: "cli" })).toEqual({ ok: false, refusal: "door-failed" });
     expect(torn.logged.join("\n")).toContain("/secret/identity/face.json");
   });

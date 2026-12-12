@@ -11,6 +11,13 @@ export const STABLE_L_SPACE = "ha.ka.ba";
 export const LAR_PREFIX = `lar:///${STABLE_L_SPACE}/` as const;
 export const TAG_PREFIX = `${LAR_PREFIX}tags/` as const;
 
+/**
+ * The tag every affordance carrier wears: the API root itself (operator, 2026-12-04, RULED). The API root gathers the law BY PATH (titles under
+ * `lar:///ha.ka.ba/lares/api/…`) and the acts BY TAG (carriers titled by their bearing, `lar:///<t1.t2.t3>`); the act kind reads
+ * from the bare-bearing title, so one tag serves. Fully qualified, since a bare-bearing title derives no bag scope.
+ */
+export const AFFORDANCE_TAG = `${LAR_PREFIX}lares/api` as const;
+
 // ── Volatile VM l-space ───────────────────────────────────────────────────
 // Ha/domain=lararium · Ka/quality=local · Ba/dynamic=vm
 // Tiddlers here are scratch — never persisted through IslandAdaptor, never
@@ -109,7 +116,7 @@ export const LARES_VERB_ARG_PREFIX = "arg-";
  *  confirm road and the browser's confirm door answers it, so the person reads the same words, and the same
  *  scope, wherever the act asks. */
 export function clearCustodyQuestion(clears: string): string {
-  return `Clear the passphrase over ${clears}? Those rows will rest in the clear in this browser's storage, readable by anyone who can read it.`;
+  return `Clear the passphrase over ${clears}? Those tiddlers will rest in the clear in this browser's storage, readable by anyone who can read it.`;
 }
 
 /** The single flat-wire key the structured summon args ride as a JSON string. IslandMsg_Event
@@ -222,7 +229,7 @@ export function identitySlug(uri: string): string | null {
 // oracle = the runtime SYSTEM ISLAND (genesis-loaded: engine BLOBs + bag→doc
 // oracle + genesis-cid); the universal floor of every wiki-recipe. Split from
 // the lararium memetic corpus (disk-projection #oracle-split).
-export const ORACLE_DOC_URI    = bagUri("oracle");
+export const FLOOR_DOC_URI    = bagUri("floor");
 // lararium = the engine's memetic CORPUS (authored self-doc memes; a library bag).
 export const LARARIUM_DOC_URI  = bagUri("lararium");
 export const CATALOG_DOC_URI   = bagUri("catalog");
@@ -238,16 +245,18 @@ export const CROSSROADS_DOC_URI = bagUri("crossroads");
 // The face's kahua bag — the fleet stage a signed lift writes and no hand edits in place; a recipe library bag the
 // face's own plane serves, mounted read-only (kahua-memory-stage#/the-recipe).
 export const KAHUA_DOC_URI = bagUri("kahua");
+// Every house plugin id opens on this prefix: the genesis seed tags a blob under it `plugin-descriptor`.
+export const HOUSE_PLUGINS_PREFIX = stableLarUri("lararium/plugins/");
 // The memetic-wikitext engine plugin — a named blob CARRIED IN the oracle island's blobs. Its
 // title lives in the lararium MEME NAMESPACE (not the bag doc): a meme/module address
 // the disk projector discards-from-bag, keyed on by plugin.info + the TW5 pack pipeline.
 // A meme namespace carries no relation to a bag-doc identity, so it takes no `bags/`
 // kind-segment.
-export const LARES_MEMETIC_WIKITEXT_PLUGIN_URI = stableLarUri("lararium/plugins/lares/memetic-wikitext");
+export const LARES_MEMETIC_WIKITEXT_PLUGIN_URI = `${HOUSE_PLUGINS_PREFIX}lares/memetic-wikitext`;
 // The house plugin — the second skin beside the grammar: the routes, the face, the engines, the widgets and the house
 // config every face-daemon and domain wiki runs. It requires the grammar and the grammar never requires it, so a wiki
 // that loads it loads the grammar first (plugin.info `dependents`), and a grammar-only wiki renders memes with no house.
-export const LARES_LARARIUM_PLUGIN_URI = stableLarUri("lararium/plugins/lares/lararium");
+export const LARES_LARARIUM_PLUGIN_URI = `${HOUSE_PLUGINS_PREFIX}lares/lararium`;
 
 // Shared tag/state law — consumed by vessel projections, not owned by any one runtime.
 export const GRAMMAR_TAG = stableTagUri("SharktoothSigil");
@@ -356,7 +365,7 @@ export const SECRET_HOME_ID = bagUri("secret");
 /** Where a verb's answers title (`answer-home`): the vessel's memory, no bag, no document, no recipe and no mirror. */
 export const ANSWER_HOME_ID = "lar:///ha.ka.ba/vessel/answers";
 
-/** The swarm's live controls (lei, go, lane state, roster, receipts) title under this prefix (their records rest in the vessel's sealed custody row, `swarm-records.json`). */
+/** The swarm's live controls (lei, go, lane state, roster, receipts) title under this prefix (their records rest in the vessel's sealed custody tiddler, `swarm-records.json`). */
 export const SWARM_URI_PREFIX = "$:/lares/swarm/";
 
 /** True for a title that starts with `SWARM_URI_PREFIX` as spelled, or resolves under it through a dot segment. */
@@ -543,29 +552,6 @@ export function personaMembershipUri(planeTag: string): string {
   return `${PERSONA_MEMBERSHIP_PREFIX}/${planeTag}`;
 }
 
-/**
- * Persona oracle tiddler: the mounted face's PersonaGroup id (`0x`-hex), a Keyhive GROUP's id. One value names the
- * group as a membership target and as the audience a bag delegates to: a group's agent id reads the same bytes.
- */
-export const PERSONA_GROUP_ID_TIDDLER = `${PERSONA_NAMESPACE}/persona-group/group-id`;
-/** Daemon oracle tiddler: MeshCabal Document ID (hex) — NEXUS-affiliation, sovereign-per-vessel. Gate C owes its read at cabal-canon access, never at boot. */
-export const MESH_CABAL_DOC_ID_TIDDLER     = `${DAEMON_BAG_ID}/sentinel/mesh-cabal/doc-id`;
-
-/**
- * The HEARTH's daemon url — the door this vessel knocks on to ask its face for a seat.
- *
- * An admitted vessel seeds its OWN daemon bag, because that plane never crosses; so the one url it cannot
- * derive is where its hearth listens. The admit payload carries it once, and this tiddler keeps it, so a
- * joinee that has long since spent its payload still knows where to ask. Absent on a vessel that founded
- * its own face — such a vessel IS the hearth, and knocks on no one.
- */
-export const HEARTH_DAEMON_URL_TIDDLER     = `${DAEMON_BAG_ID}/hearth/daemon-url`;
-/** Persona oracle tiddler: the PINNED signer DID ("0x"+hex) the Binding Gate verifies the edge against —
- *  self-DID for an anon (self-signed), a granting root-DID for a delegated/operator vessel. */
-export const SIGNER_DID_TIDDLER            = `${PERSONA_NAMESPACE}/binding/signer-did`;
-/** Persona oracle tiddler: the hearth true name a face's edge binds on this vessel (the seed-charter Nexus AID; the stated
- *  empty name on a gateless leaf). It lands with the face, never with the place, and never names an engine CID. */
-export const HEARTH_TRUE_NAME_TIDDLER      = `${PERSONA_NAMESPACE}/hearth/true-name`;
 /** The prefix every OWN-PERSONA self tiddler sits under — the human's labels for their own faces, one per
  *  handle-index. The persona plane rides the PRIVATE tier: the self-slot FLEET-syncs it same-operator, and the
  *  DeterministicFederationGate never volunteers it to a cross-operator, so these labels reach the human's own
@@ -581,12 +567,6 @@ export function handleIndexFromSelfTiddlerUri(title: string): number | null {
   const n = Number(title.slice(`${PERSONA_SELVES_PREFIX}/h`.length));
   return Number.isSafeInteger(n) && n >= 0 ? n : null;
 }
-/** Persona oracle tiddler: this vessel's OWN signed device-delegation edge (signer→vessel) — the public binding the Binding Gate verifies. */
-export const DEVICE_DELEGATION_SELF_TIDDLER = `${PERSONA_NAMESPACE}/delegation/self`;
-/** Persona oracle tiddler: the persona-KEL identifier PREFIX (AID) the Binding Gate PINS — stable across every
- *  op-key rotation. The gate walks the per-Nexus KEL board to this prefix's current head op-key and verifies
- *  the device edge against THAT head (Reading-B continuity); the raw signer-DID is provenance only. */
-export const PERSONA_KEL_PREFIX_TIDDLER     = `${PERSONA_NAMESPACE}/binding/persona-kel-prefix`;
 
 // ── personal / draft binding tiddler prefixes ───────────────────────────
 // The (PersonaGroup × recipe-fingerprint) → docUrl bindings live as tiddlers
@@ -599,8 +579,8 @@ export const PERSONAL_BINDINGS_PREFIX = `${PERSONA_NAMESPACE}/personal-bindings`
 export const DRAFT_BINDINGS_PREFIX    = `${PERSONA_NAMESPACE}/draft-bindings`;
 
 /**
- * The title of one (PersonaGroup × recipe-fingerprint) binding row. The daemon document serves every face a vessel holds and
- * two faces can read one canon (one fingerprint), so a seated face's row carries its group; a row with no group names the
+ * The title of one (PersonaGroup × recipe-fingerprint) binding tiddler. The daemon document serves every face a vessel holds and
+ * two faces can read one canon (one fingerprint), so a seated face's tiddler carries its group; a tiddler with no group names the
  * faceless floor's document, which the Lift moves under the face that seats.
  */
 export function slotBindingKey(prefix: string, fingerprint: string, group?: string | null): string {
@@ -618,10 +598,10 @@ export function slotBindingKey(prefix: string, fingerprint: string, group?: stri
  * in `wiki-recipe.ts` — slot URIs in the same lar:///ha.ka.ba/bags/<name>
  * namespace. Structural slots arrive as typed IslandGrants on the manifest;
  * the live `lares` and `lararium` documents rest in the Kahu realm (the realm's standing registration names them, no
- * registry row does); every other library bag resolves island-side from the catalog registry.
+ * registry tiddler does); every other library bag resolves island-side from the catalog registry.
  */
 export const BAG_IDS = {
-  oracle:     ORACLE_DOC_URI,
+  floor:      FLOOR_DOC_URI,
   lararium:   LARARIUM_DOC_URI,
   catalog:    CATALOG_DOC_URI,
   lares:      LARES_DOC_URI,

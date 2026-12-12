@@ -1,6 +1,6 @@
 /**
  * scratch-custody — a founded, seated, UNLOCKED custody under the scratch `LAR_ROOT` a test already set, for a CLI
- * suite that runs a verb which reads or writes a row sealed under the vessel key without founding a vessel.
+ * suite that runs a verb which reads or writes an entry sealed under the vessel key without founding a vessel.
  *
  * Call it AFTER the test names its scratch `LAR_ROOT`: the homes resolve under that root, so no write reaches a
  * real identity home. The custody founds under the suite's fixed test passphrase (`found-route`) and the holder

@@ -3,7 +3,6 @@
  * `isDraft` (the record holds `draft.of`); never off a value's shape. The engine-free stand-in (`BOOT_FIELD_FORMS`) answers
  * where no engine runs; `lararium-tw5/tests/field-form-agreement.test.ts` pins it to a booted `$tw.Tiddler.fieldModules`.
  *
- * Research: lar:///ha.ka.ba/kahua/memory/research/tw5-field-forms-crdt-bindings
  */
 import { describe, test, expect } from "vitest";
 import { BOOT_FIELD_FORMS, STAMP_FIELDS, fieldString, formOf, formOfModule, formsOfModules, moduleParse, parseStructure, parseTitleList, readFields, readValue, spliceItems, spliceMembers, stringifyList, structureText, type MemberList } from "../src/field-form.js";

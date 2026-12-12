@@ -13,7 +13,7 @@
 // every passphrase ward the test custody answered, `seat-stdio` for the MCP seat spoken over its own stdio), so such a
 // step prints `pass (staged-custody)` and never a bare `pass`. `unreached` always carries its cause.
 import { createHash } from "node:crypto";
-import { existsSync, readdirSync, realpathSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, realpathSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve, sep } from "node:path";
 import { stageTitleOf } from "../stage-root.mjs";
 
@@ -179,30 +179,30 @@ export function refusalIn(answer) {
 export const sha256 = (bytes) => createHash("sha256").update(bytes).digest("hex");
 
 /** One step's verdict as a word: `pass`, `pass (staged-custody)`, `fail`, `unreached: host-shim`. */
-export function verdict(row) {
-  if (row.outcome === "unreached") return `unreached: ${row.cause}`;
-  return row.outcome === "pass" && row.via ? `pass (${row.via})` : row.outcome;
+export function verdict(entry) {
+  if (entry.outcome === "unreached") return `unreached: ${entry.cause}`;
+  return entry.outcome === "pass" && entry.via ? `pass (${entry.via})` : entry.outcome;
 }
 
 /**
- * Hold a receipt's rows to the outcome law: every row names its runbook line; `unreached` carries a cause; a step the
+ * Hold a receipt's entries to the outcome law: every entry names its runbook line; `unreached` carries a cause; a step the
  * table marks unreachable never reads `pass` or `fail`; a step that rides a stand-in never reads a bare `pass`.
  * Answers the faults by name (empty where the receipt holds).
  */
-export function receiptFaults(rows, steps = STEPS) {
+export function receiptFaults(entries, steps = STEPS) {
   const table = new Map(steps.map((s) => [s.id, s]));
   const faults = [];
-  for (const row of rows) {
-    const step = table.get(row.step);
-    if (!step) { faults.push(`${row.step}: no such step in the table`); continue; }
-    if (!/:\d+$/.test(row.runbook ?? "")) faults.push(`${row.step}: names no runbook line`);
-    if (!["pass", "fail", "unreached"].includes(row.outcome)) faults.push(`${row.step}: outcome ${JSON.stringify(row.outcome)}`);
-    if (row.outcome === "unreached" && !row.cause) faults.push(`${row.step}: unreached and names no cause`);
-    if (step.unreached && row.outcome !== "unreached") faults.push(`${row.step}: the table marks it unreached (${step.unreached}) and the receipt reads ${row.outcome}`);
-    if (step.unreached && row.cause !== step.unreached) faults.push(`${row.step}: unreached by ${row.cause}, and the table names ${step.unreached}`);
-    if (step.via && row.outcome === "pass" && row.via !== step.via) faults.push(`${row.step}: a bare pass over a ${step.via} stand-in`);
+  for (const entry of entries) {
+    const step = table.get(entry.step);
+    if (!step) { faults.push(`${entry.step}: no such step in the table`); continue; }
+    if (!/:\d+$/.test(entry.runbook ?? "")) faults.push(`${entry.step}: names no runbook line`);
+    if (!["pass", "fail", "unreached"].includes(entry.outcome)) faults.push(`${entry.step}: outcome ${JSON.stringify(entry.outcome)}`);
+    if (entry.outcome === "unreached" && !entry.cause) faults.push(`${entry.step}: unreached and names no cause`);
+    if (step.unreached && entry.outcome !== "unreached") faults.push(`${entry.step}: the table marks it unreached (${step.unreached}) and the receipt reads ${entry.outcome}`);
+    if (step.unreached && entry.cause !== step.unreached) faults.push(`${entry.step}: unreached by ${entry.cause}, and the table names ${step.unreached}`);
+    if (step.via && entry.outcome === "pass" && entry.via !== step.via) faults.push(`${entry.step}: a bare pass over a ${step.via} stand-in`);
   }
-  for (const step of steps) if (!rows.some((r) => r.step === step.id)) faults.push(`${step.id}: the receipt carries no row`);
+  for (const step of steps) if (!entries.some((r) => r.step === step.id)) faults.push(`${step.id}: the receipt carries no entry`);
   return faults;
 }
 
@@ -211,58 +211,58 @@ export function receiptFaults(rows, steps = STEPS) {
  * `outcomes` digests what a replay compares (each step's line, command, outcome, stand-in and cause, never an answer
  * or a duration: a founding mints new ids every run). A vessel's signature, where one later stands, signs those two.
  */
-export function receipt({ head, dirty, runbook, walker, rows, legs }) {
+export function receipt({ head, dirty, runbook, walker, entries, legs }) {
   const tally = { pass: 0, fail: 0, unreached: 0 };
-  for (const r of rows) tally[r.outcome] += 1;
-  const compared = rows.map((r) => [r.step, r.runbook, r.command, r.outcome, r.via ?? null, r.cause ?? null]);
+  for (const r of entries) tally[r.outcome] += 1;
+  const compared = entries.map((r) => [r.step, r.runbook, r.command, r.outcome, r.via ?? null, r.cause ?? null]);
   return {
     kind: "rite-walk-receipt",
     rite: RITE_URI,
     inputs: { head, dirty, runbook, walker },
     ...(legs ? { legs } : {}),
-    tally: { ...tally, firstFail: rows.find((r) => r.outcome === "fail")?.step ?? null },
+    tally: { ...tally, firstFail: entries.find((r) => r.outcome === "fail")?.step ?? null },
     outcomes: `sha256:${sha256(JSON.stringify(compared))}`,
-    steps: rows,
+    steps: entries,
   };
 }
 
 /**
  * Walk bound steps in order. `run(step)` performs one and answers `{ ok, answer }` (a throw reads as a fail carrying
  * the error's words). A step the table marks unreached never runs: its `standIn`, where it names one, keeps the ground
- * the later steps stand on, and the row still reads `unreached`. A step whose `needs` did not pass reads
+ * the later steps stand on, and the entry still reads `unreached`. A step whose `needs` did not pass reads
  * `unreached: blocked:<step>`. `passed` names the steps an earlier leg
  * already passed. `now` answers monotonic milliseconds.
  */
 export async function walk(bound, { run, standIn = async () => {}, now = () => performance.now(), say = () => {}, carrier = "founding-runbook.mem", passed: before = [] }) {
-  const rows = [];
+  const entries = [];
   const passed = new Set(before);
   for (const step of bound) {
     const base = { step: step.id, runbook: `${carrier}:${step.line}`, command: step.command ?? step.fence ?? step.prose, expect: step.expect ?? null };
     const from = now();
-    let row;
+    let entry;
     const blocker = (step.needs ?? []).find((id) => !passed.has(id));
     if (step.unreached) {
       let note = CAUSES[step.unreached] ?? "";
       if (step.standIn && !blocker) { try { note = `${note}; ${await standIn(step)}`; } catch (e) { note = `${note}; the stand-in refused: ${e?.message ?? e}`; } }
-      row = { ...base, outcome: "unreached", cause: step.unreached, answer: quote(note) };
+      entry = { ...base, outcome: "unreached", cause: step.unreached, answer: quote(note) };
       if (step.standIn && !blocker) passed.add(step.id);
     } else if (blocker) {
-      row = { ...base, outcome: "unreached", cause: `blocked:${blocker}`, answer: "" };
+      entry = { ...base, outcome: "unreached", cause: `blocked:${blocker}`, answer: "" };
     } else {
       let result;
       try { result = await run(step); } catch (e) { result = { ok: false, answer: e?.message ?? String(e) }; }
-      if (result?.unreached) row = { ...base, outcome: "unreached", cause: result.unreached, answer: quote(result.answer ?? CAUSES[result.unreached] ?? "") };
-      else if (result?.ok) { row = { ...base, outcome: "pass", ...(step.via ? { via: step.via } : {}), answer: quote(result.answer) }; passed.add(step.id); }
+      if (result?.unreached) entry = { ...base, outcome: "unreached", cause: result.unreached, answer: quote(result.answer ?? CAUSES[result.unreached] ?? "") };
+      else if (result?.ok) { entry = { ...base, outcome: "pass", ...(step.via ? { via: step.via } : {}), answer: quote(result.answer) }; passed.add(step.id); }
       else {
         const refusal = refusalIn(result?.answer);
-        row = { ...base, outcome: "fail", answer: quote(result?.answer), ...(refusal ? { refusal } : {}) };
+        entry = { ...base, outcome: "fail", answer: quote(result?.answer), ...(refusal ? { refusal } : {}) };
       }
     }
-    row.ms = Math.round(now() - from);
-    rows.push(row);
-    say(row);
+    entry.ms = Math.round(now() - from);
+    entries.push(entry);
+    say(entry);
   }
-  return rows;
+  return entries;
 }
 
 // ── the step table ──────────────────────────────────────────────────────────────────────────────────────────────────
@@ -303,7 +303,7 @@ const lay = async (ctx) => {
   const preview = /kahua: (\d+) item\(s\) stand pending/.exec(text);
   ctx.vars.liftKahua = preview ? Number(preview[1]) : 0;
   ctx.vars.layText = text;
-  // Every wait the mirror leg names and every row it refused rides the answer beside the holdings line, so a folder that laid
+  // Every wait the mirror leg names and every entry it refused rides the answer beside the holdings line, so a folder that laid
   // nowhere reads in the receipt by name.
   const waits = text.split("\n").filter((l) => /^mirrors: |^\s+refused: /.test(l)).map((l) => l.trim());
   return r.code === 0 ? { ok: true, answer: [lineOf(text, "lay:"), preview ? lineOf(text, "stand pending") : "", ...waits].filter(Boolean).join(" · ") } : { ok: false, answer: refusalOf(r) };
@@ -329,7 +329,7 @@ const liftKahuaEngineer = async (ctx) => {
   if (await engineerReads(ctx)) return { ok: true, answer: `the engineer's stage already reads ${STAGED}` };
   return { ok: false, answer: `the engineer's pre-export kahua item ${STAGED} neither previewed at the engineer's lay (${n} pending) nor stands on its stage` };
 };
-const found = cli((ctx) => ["vessel", "found", "hearth=true", `name=${FACES.steward}`, "chair=dreamnet-kahu-0", `root=${ctx.root}`, "skip-build=true", "json=false"], "the hearth stands");
+const found = cli((ctx) => ["found", "hearth=true", `name=${FACES.steward}`, "chair=dreamnet-kahu-0", `root=${ctx.root}`, "skip-build=true", "json=false"], "the hearth stands");
 const up = async (ctx) => ({ ok: true, answer: await ctx.up() });
 const down = async (ctx) => ({ ok: true, answer: await ctx.down() });
 const persona = (n, name) => cli(["persona", "new", String(n), `name=${name}`, "json=false"], `persona h${n} minted`);
@@ -353,8 +353,8 @@ export const STEPS = Object.freeze([
   { id: "floor-status", fence: "lares vessel floor status", needs: ["up"], expect: "genesis floor", quoted: ["the pin reads the genesis floor"], run: cli(["vessel", "floor", "status", "json=false"], "genesis floor") },
   { id: "persona-engineer", fence: P1, via: SC, needs: ["up"], expect: "persona h1 minted", run: persona(1, FACES.engineer) },
   { id: "persona-referee", fence: P2, via: SC, needs: ["up"], expect: "persona h2 minted", run: persona(2, FACES.referee) },
-  { id: "unlock-all", fence: "lares vault unlock all=true face=1", via: SC, needs: ["persona-engineer", "persona-referee"], expect: "wears 1", run: wear(1, true) },
-  { id: "wear-steward", fence: "lares vault unlock face=0", via: SC, needs: ["unlock-all"], expect: "wears 0", run: wear(0) },
+  { id: "unlock-all", fence: "lares wear 1", via: SC, needs: ["persona-engineer", "persona-referee"], expect: "wears 1", run: wear(1, true) },
+  { id: "wear-steward", fence: "lares wear 0", via: SC, needs: ["unlock-all"], expect: "wears 0", run: wear(0) },
   { id: "share-lares", fence: "lares wiki share lares write=joshua-fontany-engineer read=joshua-fontany-referee", needs: ["wear-steward"],
     expect: "working layer: wiki lares rides realm … (2 member face(s))", quoted: ["working layer: wiki lares rides realm … (2 member face(s))"],
     run: cli(["wiki", "share", "lares", `write=${FACES.engineer}`, `read=${FACES.referee}`, "json=false"], ["working layer: wiki lares rides realm", "(2 member face(s))"]) },
@@ -368,16 +368,16 @@ export const STEPS = Object.freeze([
         { name: "get", arguments: { title: MEMORY, recipe: "default", mu: "assert" } },
       ]);
       if (seat.unreached) return seat;
-      // The one door answers its whole envelope; the read-back reads the carrier's own field (`meme.text`), never the has line or a slot row.
+      // The one door answers its whole envelope; the read-back reads the carrier's own field (`meme.text`), never the has line or a slot entry.
       const answered = seat.results[1];
       const back = typeof answered?.meme?.text === "string" ? answered.meme.text : "";
       return { ok: back.includes(MEMORY_LINE), answer: `put → ${JSON.stringify(seat.results[0])}` };
     } },
-  { id: "lift", prose: "''The lift.''", via: SC, needs: ["unlock-all"], expect: "the stage answers the row digest; the lift signs under the face's root",
+  { id: "lift", prose: "''The lift.''", via: SC, needs: ["unlock-all"], expect: "the stage answers the entry digest; the lift signs under the face's root",
     run: async (ctx) => {
       const worn = await ctx.wear(1);
       if (worn?.wears !== 1) return { ok: false, answer: `the engineer never stood worn: ${JSON.stringify(worn)}` };
-      const staged = await ctx.cli(["kahua", "stage", STAGED, "face=1", "text=the rite walk staged this row", "json=true"]);
+      const staged = await ctx.cli(["kahua", "stage", STAGED, "face=1", "text=the rite walk staged this entry", "json=true"]);
       const digest = /"digest"\s*:\s*"(?:sha256:)?([0-9a-f]{8,})"/.exec(staged.stdout)?.[1];
       if (staged.code !== 0 || !digest) return { ok: false, answer: `kahua stage: ${staged.code === 0 ? "answered no digest" : refusalOf(staged)}` };
       const lifted = await ctx.cli(["kahua", "lift", STAGED, "face=1", "taint=none", `digest=${digest}`, "json=false"]);
@@ -406,8 +406,8 @@ export const STEPS = Object.freeze([
       return { ok: true, answer: said.join(" · ") };
     } },
 
-  // Offer, promote, release, accept.
-  { id: "offer", prose: "''Offer, promote, release, accept.''", via: SC, needs: ["share-lares"], expect: "layer: working, then the offer",
+  // Offer, carry, release, accept.
+  { id: "offer", prose: "''Offer, carry, release, accept.''", via: SC, needs: ["share-lares"], expect: "layer: working, then the offer",
     quoted: ["`layer: working`, the working layer the engineer's `write` seat reaches"],
     run: async (ctx) => {
       const worn = await ctx.wear(1);
@@ -418,17 +418,31 @@ export const STEPS = Object.freeze([
       const offer = await ctx.cli(["meme", "offer", OFFERED, "bag=lares", "json=false"]);
       return { ok: offer.code === 0, answer: `${landing(put)} · ${offer.code === 0 ? lineOf(`${offer.stdout}\n${offer.stderr}`, "offer") : refusalOf(offer)}` };
     } },
-  { id: "promote", prose: "Wearing the steward (`lares vault unlock face=0`, the passphrase again)", via: SC, needs: ["offer"], expect: "the offer shows; the promotion writes the Kahu realm's standing document",
+  { id: "carry", prose: "Wearing the steward (`lares wear 0`, no route asked)", via: SC, needs: ["offer"], expect: "the offer shows; the checkout carries it; the offer reads carried and canon holds the bytes",
     run: async (ctx) => {
       const worn = await ctx.wear(0);
       if (worn?.wears !== 0) return { ok: false, answer: `the steward never stood worn: ${JSON.stringify(worn)}` };
       const list = await ctx.cli(["meme", "offer", "show", "bag=lares", "json=true"]);
       const cid = /"cid"\s*:\s*"([^"]+)"/.exec(list.stdout)?.[1];
       if (list.code !== 0 || !cid) return { ok: false, answer: `meme offer show: ${list.code === 0 ? "names no offer" : refusalOf(list)}` };
-      const promoted = await ctx.cli(["meme", "offer", "promote", cid, "yes=true", "json=false"]);
-      return promoted.code === 0 ? { ok: true, answer: lineOf(promoted.stdout) } : { ok: false, answer: refusalOf(promoted) };
+      // The carry: the steward writes the offered bytes into the checkout's `bags/` (the scratch root's own copy, where this walk's canon source stands), then canon holds them and the offer reads `carried`.
+      const text = memeText(OFFERED, "the engineer offers this record to house canon");
+      const at = join(ctx.root, "bags", "lares", OFFERED.replace(/^lar:\/\/\//, "") + ".mem");
+      mkdirSync(dirname(at), { recursive: true });
+      writeFileSync(at, text);
+      // THE SETTLE DOOR holds until the vessel's canon source has followed this write: the daemon's floor entry names a floor whose
+      // record index carries the offered record at the bytes just written. The entry's change event ends the hold; no clock does.
+      const settled = await ctx.cli(["vessel", "floor", "status", `title=${OFFERED}`, `file=${at}`, "json=true"]);
+      if (settled.code !== 0) return { ok: false, answer: `the settle door: ${refusalOf(settled)}` };
+      const shown = await ctx.cli(["meme", "offer", "show", cid, "json=true"]);
+      const got = await ctx.cli(["get", `title=${OFFERED}`, "bag=lares", "aperture=arc", "json=false"]);
+      const carried = shown.code === 0 && /\bcarried\b/.test(shown.stdout);
+      const holds = got.code === 0 && got.stdout.includes("the engineer offers this record to house canon");
+      return carried && holds
+        ? { ok: true, answer: `offer ${cid.slice(0, 16)}… reads carried; canon holds the offered text on floor ${(/"floor"\s*:\s*"([^"]+)"/.exec(settled.stdout)?.[1] ?? "?").slice(0, 16)}…` }
+        : { ok: false, answer: `after the carry the offer reads ${carried ? "carried" : "open"}; canon ${holds ? "holds" : "lacks"} the offered text` };
     } },
-  { id: "release-cut", fence: "lares nexus release floor.json cut=true", needs: ["lay", "wear-steward"], expect: "the manifest cuts from live canon",
+  { id: "release-cut", fence: "lares nexus release floor.json cut=true", needs: ["lay", "wear-steward"], expect: "the manifest cuts from the checkout",
     run: cli((ctx) => ["nexus", "release", ctx.path("floor.json"), "cut=true", "json=false"]) },
   { id: "down-to-sign", fence: "lares down", needs: ["up"], expect: "the vessel stops", run: down },
   { id: "promote-open", fence: "lares nexus approve open floor.json purpose=floor-release surface=floor-release class=high-impact out=approval.json", via: SC, needs: ["release-cut", "down-to-sign"],
@@ -442,9 +456,9 @@ export const STEPS = Object.freeze([
   { id: "browser", prose: "''A browser crosses in.''", unreached: "browser" },
 
   // Carry across a re-founding.
-  { id: "hold-wear-referee", fence: "lares vault unlock face=2", via: SC, needs: ["up-to-release"], expect: "wears 2", run: wear(2) },
+  { id: "hold-wear-referee", fence: "lares wear 2", via: SC, needs: ["up-to-release"], expect: "wears 2", run: wear(2) },
   { id: "hold-referee", fence: "lares wiki hold notes", needs: ["hold-wear-referee", "notes-share"], run: hold },
-  { id: "hold-wear-steward", fence: "lares vault unlock face=0", nth: 1, via: SC, needs: ["up-to-release"], expect: "wears 0", run: wear(0) },
+  { id: "hold-wear-steward", fence: "lares wear 0", nth: 1, via: SC, needs: ["up-to-release"], expect: "wears 0", run: wear(0) },
   { id: "hold-steward", fence: "lares wiki hold notes", nth: 1, needs: ["hold-wear-steward", "notes-share"], run: hold },
   { id: "export", fence: "lares export ~/.lares/config/carry-2", needs: ["hold-wear-steward"], expect: "the bundle reads back against its manifest",
     run: cli((ctx) => ["export", ctx.carry(), "json=false"]) },
@@ -454,14 +468,14 @@ export const STEPS = Object.freeze([
   { id: "up-refounded", fence: "lares up", nth: 2, via: SC, needs: ["refound"], expect: "phase → live, then the unlock", run: up },
   { id: "persona-engineer-again", fence: P1, nth: 1, via: SC, needs: ["up-refounded"], expect: "persona h1 minted", run: persona(1, FACES.engineer) },
   { id: "persona-referee-again", fence: P2, nth: 1, via: SC, needs: ["up-refounded"], expect: "persona h2 minted", run: persona(2, FACES.referee) },
-  { id: "unlock-all-again", fence: "lares vault unlock all=true face=1", nth: 1, via: SC, needs: ["persona-engineer-again", "persona-referee-again"], expect: "wears 1", run: wear(1, true) },
-  { id: "lay-wear-steward", fence: "lares vault unlock face=0", nth: 2, via: SC, needs: ["unlock-all-again"], expect: "wears 0", run: wear(0) },
+  { id: "unlock-all-again", fence: "lares wear 1", nth: 1, via: SC, needs: ["persona-engineer-again", "persona-referee-again"], expect: "wears 1", run: wear(1, true) },
+  { id: "lay-wear-steward", fence: "lares wear 0", nth: 2, via: SC, needs: ["unlock-all-again"], expect: "wears 0", run: wear(0) },
   { id: "lay-steward", fence: LAY, nth: 1, needs: ["lay-wear-steward"], run: lay },
   { id: "lift-kahua-steward", fence: LIFT, via: SC, needs: ["lay-steward"], run: liftKahua },
-  { id: "lay-wear-engineer", fence: "lares vault unlock face=1", via: SC, needs: ["unlock-all-again"], expect: "wears 1", run: wear(1) },
+  { id: "lay-wear-engineer", fence: "lares wear 1", nth: 2, via: SC, needs: ["unlock-all-again"], expect: "wears 1", run: wear(1) },
   { id: "lay-engineer", fence: LAY, nth: 2, needs: ["lay-wear-engineer"], run: lay },
   { id: "lift-kahua-engineer", fence: LIFT, nth: 1, via: SC, needs: ["lay-engineer"], run: liftKahuaEngineer },
-  { id: "lay-wear-referee", fence: "lares vault unlock face=2", nth: 1, via: SC, needs: ["unlock-all-again"], expect: "wears 2", run: wear(2) },
+  { id: "lay-wear-referee", fence: "lares wear 2", nth: 1, via: SC, needs: ["unlock-all-again"], expect: "wears 2", run: wear(2) },
   { id: "lay-referee", fence: LAY, nth: 3, needs: ["lay-wear-referee"], run: lay },
 
   // The read-backs.

@@ -173,7 +173,7 @@ describe("reachability gates the burn", () => {
     const filters: string[] = [];
     return {
       ...w, removed, filters,
-      filter: (expr: string) => { filters.push(expr); const rows = Object.keys(verdicts).filter((t) => expr.includes(`[${t}]`)).map((t) => verdicts[t]!); const retained = rows.find(row => row.startsWith("RETAIN ")); return [JSON.stringify(retained ? { ok: false, code: "burn-retained", detail: retained, cure: "inspect" } : { ok: true })]; },
+      filter: (expr: string) => { filters.push(expr); const entries = Object.keys(verdicts).filter((t) => expr.includes(`[${t}]`)).map((t) => verdicts[t]!); const retained = entries.find(entry => entry.startsWith("RETAIN ")); return [JSON.stringify(retained ? { ok: false, code: "burn-retained", detail: retained, cure: "inspect" } : { ok: true })]; },
       remove: (title: string) => { removed.push(title); w.store.delete(title); },
     };
   }

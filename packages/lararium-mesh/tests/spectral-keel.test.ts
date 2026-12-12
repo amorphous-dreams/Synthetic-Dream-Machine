@@ -33,7 +33,7 @@ describe("spectral-keel — the frozen anchor + project verb (M4 collapse keysto
 
   test("the frozen anchor reads low residual in-span, high off it (the Karoubi split)", () => {
     const keel = buildSpectralKeel(S0, { k: 1 });
-    const wcol = keel.boundary.Wstar.map((row) => row[0]!);
+    const wcol = keel.boundary.Wstar.map((vector) => vector[0]!);
     const inSpan = keel.project(wcol.map((v) => 2 * v)); // a signal along the smooth mode
     const offSpan = keel.project([1, -1, 1, -1]); // a rough signal, ~orthogonal to the smooth mode
     expect(inSpan.spe).toBeLessThan(offSpan.spe);

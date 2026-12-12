@@ -60,7 +60,7 @@ afterEach(async () => {
   await Promise.all(repos.splice(0).map((r) => r.shutdown().catch(() => {})));
 });
 
-/** A vessel that holds two faces' planes, one wiki of face A, a library bag, the oracle floor and the catalog. */
+/** A vessel that holds two faces' planes, one wiki of face A, a library bag, the floor floor and the catalog. */
 function vessel() {
   const owner = new Repo({ peerId: "owner" as PeerId });
   repos.push(owner);
@@ -72,7 +72,7 @@ function vessel() {
   const personalA = make("personal-a");
   const canonA   = make("canon-a");
   const library  = make("library");
-  const oracle   = make("oracle");
+  const floor   = make("floor");
   const catalog  = owner.create<Doc>({ tiddlers: {
     "lar:///persona/a": planeA.url, "lar:///persona/b": planeB.url, "lar:///wikis/a/working": workingA.url, "lar:///wikis/b": "automerge:elsewhere",
   } });
@@ -82,11 +82,11 @@ function vessel() {
       facet("lar:///persona/a", planeA, "plane"), facet("lar:///wikis/a/working", workingA, "working"),
       facet("lar:///wikis/a/draft", draftA, "draft"), facet("lar:///wikis/a/personal", personalA, "personal"),
       facet("lar:///bags/a", canonA, "canon"), facet("lar:///bags/library", library, "library"),
-      facet("lar:///bags/oracle", oracle, "oracle"),
+      facet("lar:///bags/floor", floor, "floor"),
     ],
     content: [CID_CORE, CID_PLUGIN],
   };
-  return { owner, planeA, planeB, workingA, draftA, personalA, canonA, library, oracle, catalog, facetsA };
+  return { owner, planeA, planeB, workingA, draftA, personalA, canonA, library, floor, catalog, facetsA };
 }
 
 /** Everything that crossed toward the island, read off its own port. */
@@ -202,7 +202,7 @@ describe("writes land by the one table of profile against layer", () => {
     await write(island, v.workingA, "edit");
     expect(await until(() => v.workingA.doc()!.tiddlers["edit"] === "written by the island")).toBe(true);   // control
 
-    for (const readOnly of [v.canonA, v.library, v.oracle]) {
+    for (const readOnly of [v.canonA, v.library, v.floor]) {
       const before = A.getHeads(readOnly.doc());
       await write(island, readOnly, "edit");
       expect(await until(() => refusals.some((r) => r["reason"] === "read-only-layer" && r["documentId"] === readOnly.documentId))).toBe(true);
@@ -232,7 +232,7 @@ describe("writes land by the one table of profile against layer", () => {
   test("the table, read whole", () => {
     const v = vessel();
     const layers: Record<FacetLayer, DocHandle<Doc>> = {
-      oracle: v.oracle, library: v.library, canon: v.canonA, working: v.workingA, personal: v.personalA, draft: v.draftA, plane: v.planeA,
+      floor: v.floor, library: v.library, canon: v.canonA, working: v.workingA, personal: v.personalA, draft: v.draftA, plane: v.planeA,
     };
     const may = (profile: CapabilityProfile): FacetLayer[] => {
       const view = new SessionDocumentView({ profile, facets: v.facetsA });

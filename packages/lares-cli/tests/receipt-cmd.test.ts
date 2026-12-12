@@ -159,9 +159,9 @@ describe("lares vessel request <requestId> cancel=true (M14 + M8 — the OPERATO
   });
 
   test("★ a cancel that met a commit reads `cancel-lost` with the state the vessel holds, never as withdrawn ★", async () => {
-    const { payload, code } = await cancelAgainst({ requestId: "req-10", state: "committed" });
+    const { payload, code } = await cancelAgainst({ requestId: "req-10", state: "running" });
     expect(payload.ok).toBe(false);
-    expect(payload.data).toEqual({ state: "committed", withdrawn: false });
+    expect(payload.data).toEqual({ state: "running", withdrawn: false });
     expect(payload.error?.code).toBe("cancel-lost");
     expect(payload.error?.hint).toMatch(/lares vessel request req-10/);
     expect(code).toBe(4);
@@ -210,12 +210,12 @@ describe("lares vessel request <requestId> cancel=true (M14 + M8 — the OPERATO
     expect(code).toBe(4);
   });
 
-  test("CONTROL: the receipt door reads the same `committed` answer as ok, with no `withdrawn` word", async () => {
-    await standStub({ requestId: "req-14", state: "committed" });
+  test("CONTROL: the receipt door reads the same `running` answer as ok, with no `withdrawn` word", async () => {
+    await standStub({ requestId: "req-14", state: "running" });
     const cap = captured();
     const code = await cmdReceipt(jsonArgs(["req-14"]));
     cap.restore();
-    expect(JSON.parse(cap.lines.join(""))).toEqual({ ok: true, requestId: "req-14", data: { state: "committed" } });
+    expect(JSON.parse(cap.lines.join(""))).toEqual({ ok: true, requestId: "req-14", data: { state: "running" } });
     expect(code).toBe(0);
   });
 
@@ -227,13 +227,13 @@ describe("lares vessel request <requestId> cancel=true (M14 + M8 — the OPERATO
 
 describe("lares vessel request <requestId> [cancel=true] — one door, the withdrawal only by the flag", () => {
   test("★ without --cancel the door READS: nothing is withdrawn ★", async () => {
-    await standStub({ requestId: "req-r1", state: "committed" });
+    await standStub({ requestId: "req-r1", state: "running" });
     const cap = captured();
     const code = await cmdRequest(parseArgs(["request", "req-r1", "json=true"]));
     cap.restore();
     const payload = JSON.parse(cap.lines.join("")) as { ok: boolean; data: Record<string, unknown> };
     expect(payload.ok).toBe(true);
-    expect(payload.data).toEqual({ state: "committed" });
+    expect(payload.data).toEqual({ state: "running" });
     expect(code).toBe(0);
   });
 

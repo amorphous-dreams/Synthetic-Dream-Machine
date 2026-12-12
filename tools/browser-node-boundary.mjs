@@ -3,7 +3,7 @@
  * browser-node-boundary - the browser cells run Node 26 inside the pinned Playwright image; the rest of CI runs Node 24.
  * This witness walks each browser cell's package-level dependency closure and refuses, by cell and package, any
  * `engines.node` range that excludes Node 24, and any closure member it cannot resolve. The cells derive from
- * `.github/workflows/ci.yml` (the `test-cells` matrix rows that name a `container`, and the `quick` job's steps that run
+ * `.github/workflows/ci.yml` (the `test-cells` matrix vectors that name a `container`, and the `quick` job's steps that run
  * `tools/pw-container.sh` from a `cd packages/<dir>`); the packages each test-cell tests come from TEST_CELLS.
  * No import parsing: workspace manifests first, then `pnpm-lock.yaml` for every third-party package reached.
  * The lockfile reads through a small exact line reader (no YAML parser stands in the root node_modules). A range form the
@@ -51,8 +51,8 @@ export function browserCells(workflowText) {
   const cells = [];
   let current = null;
   for (const line of jobLines(workflowText, "test-cells")) {
-    const row = /^\s+- cell:\s*(\S+)\s*$/.exec(line);
-    if (row) { current = { cell: row[1], browser: false }; cells.push(current); } else if (current && /^\s+container:/.test(line)) current.browser = true;
+    const vector = /^\s+- cell:\s*(\S+)\s*$/.exec(line);
+    if (vector) { current = { cell: vector[1], browser: false }; cells.push(current); } else if (current && /^\s+container:/.test(line)) current.browser = true;
   }
   const named = cells.filter((c) => c.browser).map((c) => ({ cell: c.cell, dirs: TEST_CELLS.find((t) => t.cell === c.cell)?.packages.map((p) => p.dir) ?? [] }));
   const quick = jobLines(workflowText, "quick");
@@ -64,7 +64,7 @@ export function browserCells(workflowText) {
       if (cd) { quickDirs.add(cd[1]); break; }
     }
   });
-  // With the browser cells dim (tools/ci-cells.mjs BROWSER_DIM) no quick step runs pw-container.sh and no row names a container: no cell stands to judge.
+  // With the browser cells dim (tools/ci-cells.mjs BROWSER_DIM) no quick step runs pw-container.sh and no vector names a container: no cell stands to judge.
   return quickDirs.size > 0 ? [...named, { cell: "quick", dirs: [...quickDirs] }] : named;
 }
 

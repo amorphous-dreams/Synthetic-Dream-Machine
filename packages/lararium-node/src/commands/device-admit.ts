@@ -19,9 +19,9 @@
  */
 
 import type { WardCredential } from "../ward-credential.js";
-import { existsSync, readFileSync } from "fs";
+import { existsSync } from "fs";
 import { type AutomergeUrl, type DocHandle, type Repo } from "@automerge/automerge-repo";
-import { DAEMON_BAG_ID, PERSONA_KEL_PREFIX_TIDDLER, PERSONA_GROUP_ID_TIDDLER, MESH_CABAL_DOC_ID_TIDDLER } from "@lararium/mesh/lar-uris";
+import { DAEMON_BAG_ID } from "@lararium/mesh/lar-uris";
 import { personaBagIdFor } from "@lararium/mesh/persona-scope";
 import { personaKelBoardDocUrl, materializeSharedLarDoc } from "@lararium/mesh/deterministic-doc";
 import { personaKelChainForPrefix } from "@lararium/mesh/persona-kel-board";
@@ -61,6 +61,7 @@ import { wsUrlForOrigin } from "../lan-address.js";
 import { appendPersonaActs, readFacePersonaRecords } from "../persona-act-store.js";
 
 import { resolveFace } from "../face-selector.js";
+import { readSocialBootstrap } from "../social-bootstrap.js";
 export type { DeviceAdmitPayload } from "@lararium/keyhive";
 
 /**
@@ -248,25 +249,22 @@ export async function runDeviceAdmit(opts: DeviceAdmitOptions): Promise<DeviceAd
 
   if (!existsSync(bootstrap)) {
     throw new Error(
-      `[lares fleet join answer] ${bootstrap} not found — run \`lares vessel found\` first.\n` +
+      `[lares fleet join answer] ${bootstrap} not found — run \`lares found\` first.\n` +
       `  expected: ${bootstrap}`,
     );
   }
 
-  // Read the face's group id and the cabal's sentinel id from social-bootstrap.json.
-  const bootstrapPlugin = JSON.parse(readFileSync(bootstrap, "utf8")) as { text?: string };
-  const tiddlers = (JSON.parse(bootstrapPlugin.text ?? "{}") as {
-    tiddlers?: Record<string, { text?: string }>;
-  }).tiddlers ?? {};
+  // The bootstrap names the daemon doc and each face's planes; the face's group and cabal ride its own anchors.
+  const tiddlers = readSocialBootstrap(bootstrap);
 
   const face = await resolveFace(opts.face);
-  // A face an operator added stands on its OWN anchors: the bootstrap and the daemon doc pin the founding face.
-  const faceAnchors = face === 0 ? null : await loadIdentityAnchors(face);
-  if (face !== 0 && faceAnchors === null) {
+  // EVERY FACE STANDS ON ITS OWN ANCHORS (its mount entry), the founding face among them; no document pins one.
+  const faceAnchors = await loadIdentityAnchors(face);
+  if (faceAnchors === null) {
     throw new Error(`[lares fleet join answer] this vessel holds no face at index ${face} — found one with \`lares persona new ${face}\` first.`);
   }
-  const personaGroupId = faceAnchors?.personaGroupId ?? (face === 0 ? ownEntry(tiddlers, PERSONA_GROUP_ID_TIDDLER)?.text ?? null : null);
-  const meshCabalDocIdHex   = faceAnchors?.meshCabalDocIdHex ?? (face === 0 ? ownEntry(tiddlers, MESH_CABAL_DOC_ID_TIDDLER)?.text ?? null : null);
+  const personaGroupId = faceAnchors.personaGroupId || null;
+  const meshCabalDocIdHex   = faceAnchors.meshCabalDocIdHex || null;
   const daemonUrl            = ownEntry(tiddlers, DAEMON_BAG_ID)?.text                 ?? null;
   // The founder's PersonaGroup plane — carried into the payload so the joinee SYNCS the shared veiled
   // identity (membership-sync foundation); the daemon bag stays sovereign (the joinee seeds its own). The entry
@@ -277,8 +275,8 @@ export async function runDeviceAdmit(opts: DeviceAdmitOptions): Promise<DeviceAd
 
   if (!personaGroupId || !meshCabalDocIdHex) {
     throw new Error(
-      `[lares fleet join answer] the PersonaGroup or MeshCabal id is missing from social-bootstrap.json.\n` +
-      `  Run \`lares vessel found force=true\` to re-establish the founding ceremony.`,
+      `[lares fleet join answer] face ${face}'s anchors name no PersonaGroup or MeshCabal id.\n` +
+      `  Run \`lares found force=true\` to re-establish the founding ceremony.`,
     );
   }
   // An admit payload carries the PersonaGroup plane's url, required: a joinee never mints a fresh local
@@ -286,24 +284,16 @@ export async function runDeviceAdmit(opts: DeviceAdmitOptions): Promise<DeviceAd
   if (!personaUrl) {
     throw new Error(
       `[lares fleet join answer] the PersonaGroup plane url is missing from social-bootstrap.json.\n` +
-      `  Run \`lares vessel found force=true\` to re-found with a recorded plane before admitting a device.`,
+      `  Run \`lares found force=true\` to re-found with a recorded plane before admitting a device.`,
     );
   }
   if (!daemonUrl) {
     throw new Error(`[lares fleet join answer] daemon doc URL missing from social-bootstrap.json.`);
   }
 
-  // Open daemon doc to read cap events and the group pin.
+  // The daemon doc must open before an admit leaves: an unavailable one refuses here, by name.
   const repo        = opts.repo;
-  const daemonHandle = await openHearthDaemonDoc(repo, daemonUrl);
-  const daemonDoc    = daemonHandle.doc();
-  const tiddlerMap  = (daemonDoc as LarDoc | undefined)?.tiddlers ?? {};
-
-  // The bootstrap and the daemon doc each pin the founding face's group; they name one group, or the founding tore.
-  // An added face's group rides its own anchors, which no daemon doc pins.
-  if (face === 0 && tiddlerText(tiddlerMap[PERSONA_GROUP_ID_TIDDLER]) !== personaGroupId) {
-    throw new Error(`[lares fleet join answer] the daemon doc pins no PersonaGroup, or another than social-bootstrap.json names — run \`lares vessel found force=true\`.`);
-  }
+  await openHearthDaemonDoc(repo, daemonUrl);
 
   // The founder's persona-KEL PREFIX (the identifier the joinee will pin) + the chain SNAPSHOT off the
   // founder's own per-Nexus KEL board, AT THE ISLAND THE FOUNDER'S BOOT RESOLVED (`admitBoardIsland` —
@@ -311,19 +301,16 @@ export async function runDeviceAdmit(opts: DeviceAdmitOptions): Promise<DeviceAd
   // the snapshot into its local board so it boots to a head with no sync wait (no-global-now). Fail-closed:
   // a founding always seats an inception, so a prefix + a chain always stand — their absence names a torn
   // founding, refuse to admit.
-  const personaKelPrefix = face === 0 ? tiddlerText(tiddlerMap[PERSONA_KEL_PREFIX_TIDDLER]) : faceAnchors?.personaKelPrefix;
-  if (!personaKelPrefix && face !== 0) {
-    throw new Error(`[lares fleet join answer] face ${face}'s anchors name no persona-KEL prefix, so this face admits no device here.`);
-  }
+  const personaKelPrefix = faceAnchors.personaKelPrefix;
   if (!personaKelPrefix) {
-    throw new Error(`[lares fleet join answer] persona-KEL prefix missing from daemon doc — run \`lares vessel found force=true\`.`);
+    throw new Error(`[lares fleet join answer] face ${face}'s anchors name no persona-KEL prefix, so this face admits no device here.`);
   }
   const founderVesselKey = await loadVesselVerifyingKey();
   const boardIsland      = admitBoardIsland(founderVesselKey);
   // ── CARRY ON READ — a door names its own sources rather than trusting a boot to have run ──
   // `open-node-vessel.ts` carries the pinned chain onto the resolved island right before its OWN board
   // read, at every boot. A rite since that boot may have moved the island, and a direct holder never
-  // boots at all, so the ordinary walk `vessel found` → `persona new 0` → `nexus rite quorum` → `fleet join answer`
+  // boots at all, so the ordinary walk `found` → `persona new 0` → `nexus rite quorum` → `fleet join answer`
   // reaches this line with no daemon restart between the climb and the call. Composing the carry HERE,
   // fed by `nodeNexusIslandsBelow` off the identical resolution `admitBoardIsland` above already ran,
   // lets a sound climbed founding admit with no restart owed — the resolution names one ranking,
@@ -344,7 +331,7 @@ export async function runDeviceAdmit(opts: DeviceAdmitOptions): Promise<DeviceAd
     // The carry above already walked every island BELOW this one and found nothing to move — so this
     // names an identifier no island in the gradient ever seated (a genuinely torn founding), never a
     // sound climbed founder still waiting on a carry: the line above already ran that carry.
-    throw new Error(`[lares fleet join answer] persona-KEL chain for ${personaKelPrefix.slice(0, 20)}… absent from ${boardIsland.slice(0, 18)}… and every island below it — the identifier was never seated — run \`lares vessel found force=true\`.`);
+    throw new Error(`[lares fleet join answer] persona-KEL chain for ${personaKelPrefix.slice(0, 20)}… absent from ${boardIsland.slice(0, 18)}… and every island below it — the identifier was never seated — run \`lares found force=true\`.`);
   }
 
   await repo.flush();
@@ -363,7 +350,7 @@ export async function runDeviceAdmit(opts: DeviceAdmitOptions): Promise<DeviceAd
   // The joinee's edge binds THIS hearth: the AID of its seed charter, the true name its own face's edge names.
   const hearthTrueName = hearthAid();
   if (!hearthTrueName) {
-    throw new Error("[lares fleet join answer] no seed charter stands here, so no hearth stands to admit a device to — found the hearth with `lares vessel found hearth=true`.");
+    throw new Error("[lares fleet join answer] no seed charter stands here, so no hearth stands to admit a device to — found the hearth with `lares found hearth=true`.");
   }
 
   // THE LEASE READ — off the vessel's fixed-title state (`vessel-state`, its secret home), the same fold
@@ -372,7 +359,7 @@ export async function runDeviceAdmit(opts: DeviceAdmitOptions): Promise<DeviceAd
   // roll leases it stale; its next answer renews the seated edge at the epoch then current (the renewal below).
   const leasePrefix = leaseEpochPrefix(personaGroupId);
   const leaseSlotValues: string[] = [];
-  // The admission READS the lease through the vessel's own custody (the secret home's row opens first, the key stands before a
+  // The admission READS the lease through the vessel's own custody (the secret home's entry opens first, the key stands before a
   // byte reads). FAIL CLOSED (M16): a secret home that will not open refuses the admission by name, never signs at the genesis epoch.
   const stateMap = await openVesselSecretHome(repo).then(
     (home) => (home.handle.doc() as LarDoc | undefined)?.tiddlers ?? {},
@@ -391,11 +378,11 @@ export async function runDeviceAdmit(opts: DeviceAdmitOptions): Promise<DeviceAd
   const reading = readFace(personaKelChain, issuerAnchor);
   if (!reading) throw new Error("[lares fleet join answer] Face proof: no-lineage; re-found the face");
 
-  // THE FACE'S PROOF ANSWERS FOR THE PLANE (sealed-store#/owed, U1): the plane's row rests in the face's own catalog,
+  // THE FACE'S PROOF ANSWERS FOR THE PLANE (sealed-store#/owed, U1): the plane's entry rests in the face's own catalog,
   // sealed, which a door with no vessel standing never opens; the bootstrap names the plane, and the projection below
   // verifies its records against the face's lineage before any act lands.
-  const rowUrl = opts.catalogUrl ? await makeCatalogAccessor(repo, opts.catalogUrl).urlOf(personaBagIdFor(personaGroupId)).catch(() => null) : null;
-  if (rowUrl !== null && rowUrl !== personaUrl) throw new Error("[lares fleet join answer] Face proof: the catalog names another persona plane than the founding's bootstrap");
+  const entryUrl = opts.catalogUrl ? await makeCatalogAccessor(repo, opts.catalogUrl).urlOf(personaBagIdFor(personaGroupId)).catch(() => null) : null;
+  if (entryUrl !== null && entryUrl !== personaUrl) throw new Error("[lares fleet join answer] Face proof: the catalog names another persona plane than the founding's bootstrap");
   const operationStore = new AutomergeDocStore(await repo.find<LarDoc>(personaUrl as AutomergeUrl), personaBagIdFor(personaGroupId));
   const atomSeed = await loadFaceAtomOfGroup(personaGroupId);
   if (!atomSeed) throw new Error("this face holds no atom; re-found or re-admit it");
@@ -411,7 +398,7 @@ export async function runDeviceAdmit(opts: DeviceAdmitOptions): Promise<DeviceAd
     personaGroupId, reading, issuerAnchor, records, leaseSlotValues, signerSeed, hearthTrueName, deviceKey,
     kelEpoch: personaKelChain[personaKelChain.length - 1]!.seq,
     vesselTag: opts.vesselTag,
-    // THE HEARTH'S DAEMON WORKING DOCUMENT (road row `L4f`): the working slot this vessel's own fixed-title state names for the
+    // THE HEARTH'S DAEMON WORKING DOCUMENT (road entry `L4f`): the working slot this vessel's own fixed-title state names for the
     // face, read off the map the lease fence read above. The root signs it into the joinee's edge act, so the joinee's page
     // at this hearth mounts the document this hearth projects; a vessel that stands no slot for the face names none.
     hearthDaemon: hearthDaemonOf(stateMap, personaGroupId),

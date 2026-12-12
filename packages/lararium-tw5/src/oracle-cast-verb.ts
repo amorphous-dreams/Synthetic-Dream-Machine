@@ -13,17 +13,17 @@
  * stand. A new oracle joins as a shelf, never a new address or a new verb.
  *
  * THE CAST LANDS AS AN OODA-HA MEME (`api/pono/oracle-loop`). The verb reads the act slots from the carrier that answers
- * `lar:///library.oracle.speaks` over the caller's stack: its `#/loop` calls the procedure's own `#/loop` (or carries rows
- * inline), whose rows name each slot, its order, its writer, what the house fills and what the seat owes. THE STACK FIRST,
+ * `lar:///library.oracle.speaks` over the caller's stack: its `#/loop` calls the procedure's own `#/loop` (or carries entries
+ * inline), whose entries name each slot, its order, its writer, what the house fills and what the seat owes. THE STACK FIRST,
  * THE PACK THE FLOOR: the target's own stack answers (a carrier a working layer seats above canon, at the seat or the bare
  * root, shapes the act in canon's place), then the affordance pack this binary baked from the canon tree (the carrier's
- * resolved `loop` rows), so a house that holds no carrier still casts; the cast lands in the target as before, and its
+ * resolved `loop` entries), so a house that holds no carrier still casts; the cast lands in the target as before, and its
  * answer names the carrier slot that shaped it (`carrier`, and the has line's `carrier/<title> bag/<bag> base/<hash>`).
  * The ask's `observe` pointers and `uncertain`
  * words fill the first slots, the throw and every reading (each source credited) fill the next, and every slot the seat
  * still owes names its ask. The carrier lands once through the tiddler door's put (`create`), which splits a family's text into its slots; the seat's later
  * writes ride the slot append (`lares put title=<cast> slot='#/<the slot you owe>' append='<words>'`). No slot name and no
- * ask lives in this file; where the stack and the pack both answer no loop rows, the cast refuses `oracle-loop-unread`. A replay answers the uncertainty and
+ * ask lives in this file; where the stack and the pack both answer no loop entries, the cast refuses `oracle-loop-unread`. A replay answers the uncertainty and
  * the pointers the record kept at the first throw, and never rewrites them.
  *
  * THE DOOR ANSWERS ON A BAND (`@lararium/mesh` door-band): `answered` carries the cast inline; `asks` names the hand
@@ -144,7 +144,7 @@ function containerParam(args: Readonly<Record<string, unknown>>): string {
 }
 
 /**
- * What the baked affordance pack carries for the consult: the carrier's resolved loop rows, each shelf's method, and the
+ * What the baked affordance pack carries for the consult: the carrier's resolved loop entries, each shelf's method, and the
  * floor's names (the canon carrier's title and the pack's hash) its receipt hands back.
  */
 export interface PackedConsult {
@@ -154,7 +154,7 @@ export interface PackedConsult {
   readonly hash?: string;
 }
 
-/** Options past the tiddler door's own: where the baked pack's consult rows come from (a test seats its own). */
+/** Options past the tiddler door's own: where the baked pack's consult entries come from (a test seats its own). */
 export interface OracleConsultOptions {
   readonly packed?: () => Promise<PackedConsult | null>;
 }
@@ -170,7 +170,7 @@ async function quietly<T>(read: () => Promise<T>, none: T): Promise<T> {
 /**
  * The act slots, read from the carrier the caller's stack seats for the consult: the get of the bare address reads the carrier
  * that answers over the target's view (`carrierOf`: the bare-root record, the topmost layer answering), its `#/loop` through the `kahea` it carries to the slot of the law that owns the procedure (or its own
- * rows, where it carries them inline). The baked pack stands as the floor. The rung that answered hands its receipt. Where
+ * entries, where it carries them inline). The baked pack stands as the floor. The rung that answered hands its receipt. Where
  * neither answers, the cast refuses: no act record lands unshaped.
  */
 async function readLoop(get: VerbReactor, container: Record<string, unknown>, ctx: VerbContext, packed: () => Promise<PackedConsult | null>): Promise<LoopRead> {
@@ -193,7 +193,7 @@ async function readLoop(get: VerbReactor, container: Record<string, unknown>, ct
   const read = loopOfRungs(rungs);
   if (read) return read;
   const where = containerParam(container);
-  throw new VerbRefusal("oracle-loop-unread", `oracle-loop-unread: neither the stack of ${where.replace("=", " ")} nor the baked affordance pack answers loop rows for ${ORACLE_AFFORDANCE}${LOOP_SLOT}${called ? ` (its carrier calls ${called.uri}${called.slot ?? LOOP_SLOT})` : ""}, so no act record lands; read it with \`lares get title=${ORACLE_AFFORDANCE} ${where} slot='${LOOP_SLOT}' aperture=arc\`, then seat a carrier whose #/loop names act slots (or ingest the lares canon), or re-bake the pack (\`pnpm --filter @lararium/tw5 build\`)`);
+  throw new VerbRefusal("oracle-loop-unread", `oracle-loop-unread: neither the stack of ${where.replace("=", " ")} nor the baked affordance pack answers loop entries for ${ORACLE_AFFORDANCE}${LOOP_SLOT}${called ? ` (its carrier calls ${called.uri}${called.slot ?? LOOP_SLOT})` : ""}, so no act record lands; read it with \`lares get title=${ORACLE_AFFORDANCE} ${where} slot='${LOOP_SLOT}' aperture=arc\`, then seat a carrier whose #/loop names act slots (or ingest the lares canon), or re-bake the pack (\`pnpm --filter @lararium/tw5 build\`)`);
 }
 
 /**
@@ -302,7 +302,7 @@ export function makeOracleCastReactor(opts: TiddlerVerbOptions, consult: OracleC
     /** The carrier slot that shaped this cast's act record (fork 4); a replay reads no loop and names none. */
     let shaped: CarrierReceipt | null = null;
     if (cast === null) {
-      // The loop's shape reads from the stack (the pack the floor) BEFORE any coin draws: where neither answers rows, it refuses, and nothing moves.
+      // The loop's shape reads from the stack (the pack the floor) BEFORE any coin draws: where neither answers entries, it refuses, and nothing moves.
       const { slots, receipt: loopReceipt } = await readLoop(get, container, ctx, packed);
       shaped = loopReceipt;
       const drawn = coins ? castFromCoins(coins, { caster, at })

@@ -1,3 +1,4 @@
+import { slotSourceAnswers, type SlotAsk } from "@lararium/mesh/island-protocol";
 /**
  * daemon-vm-core — the platform-blind daemon-island vessel lifecycle.
  *
@@ -21,6 +22,7 @@
  */
 
 import { inCallScope, takeCallTouches } from "@lararium/mesh/call-touches";
+import { isVerbRefusal } from "@lararium/mesh/verb-refusal";
 import { wearOf } from "@lararium/mesh/repo-wear";
 import { canonicalJson } from "@lararium/mesh/crypto";
 import type { ShoreLogPlacement } from "@lararium/mesh/shore-log";
@@ -134,6 +136,9 @@ export interface DaemonVmCoreOptions {
   repo:            Repo;
   /** Daemon doc handle, already resolved by the platform wrapper. */
   daemonHandle:     DocHandle<LarDoc>;
+  /** THE VESSEL'S ANSWER STORE (`answerStore`), held by the vessel across every island it opens: a re-opened island answers into
+   *  the store the vessel's readers (its socket seat, each ask) already subscribed to. Absent: this VM holds one of its own. */
+  answers?:         CompositeStore;
   /** The persona plane's direct handle for proof readers; verbs never access it through the composite. */
   /** ABSENT on a PLACE that never grew a face — the VM tends the daemon bag alone. */
   personaHandle?:   DocHandle<LarDoc>;
@@ -156,11 +161,11 @@ export interface DaemonVmCoreOptions {
   /** THE ISLAND'S REST GRANT (custody follows the keys): where its holder material rests, apart from every document. The
    *  daemon document rests once, in the vessel's replica, and reaches the island by seed and sync like every other. */
   rest?:           IslandRestGrant;
-  /** The daemon wiki's disk mirrors (its working layer → `<projections>/faces/<pet name>/wikis/daemon/`); a node host mints them, a browser passes none. Rides the manifest's
+  /** The daemon wiki's disk mirrors (its working layer → `<root>/faces/<pet name>/wikis/daemon/`); a node host mints them, a browser passes none. Rides the manifest's
    *  `diskMirrors` so the worker's `onBoot` can mount the same projector a wiki island mounts. */
   diskMirrors?:    readonly { bagId: string; mirrorRoot: string; scope: string; titlePaths?: boolean; tempLayer?: boolean }[];
   /**
-   * The floor manifest the vessel's accepted pin names (`floor-pin` `floorCidToMount`), or a read of it: the daemon island's
+   * The floor manifest the place's accept names for the daemon recipe (`floor-pin` `floorCidToMount`), or a read of it: the daemon island's
    * manifest carries it, so the island mounts the floor the vessel accepted. Absent or null: the island reads its genesis
    * seed's own floor witness. A walked hearth read a promoted record `not-found` from every face outside the Kahu cabal after
    * `floor accept`, since this manifest named no floor and the island's `bag=` read door answered the genesis snapshot.
@@ -215,7 +220,7 @@ export class HostWorkingBindingRefusal extends Error {
 export interface DaemonVmCore {
   daemonHandle:    DocHandle<LarDoc>;
   composite:      CompositeStore;
-  /** The vessel's answer store (`answerStore`): the verdict rows and effect rows the island hands across, in memory alone,
+  /** The vessel's answer store (`answerStore`): the verdict records and effect records the island hands across, in memory alone,
    *  never in a layer a mirror reads; its answer ring (`answerRingOf`) holds the whole bodies. */
   answers:        CompositeStore;
   /** The vessel's standing this composition read (null: open). */
@@ -245,12 +250,12 @@ export interface DaemonVmCore {
    *  ask moves nothing. */
   withdrawAsk:    (requestId: string) => void;
   /**
-   * RUN ONE FACE ROW AS A SESSION'S FACE, its answer returned here alone (K20): the keyholder island clears the row as it
+   * RUN ONE FACE ENTRY AS A SESSION'S FACE, its answer returned here alone (K20): the keyholder island clears the entry as it
    * clears a routed verb from the presenter the session door verified (`daemon:gate-verb-request`), then main's handler
    * runs wearing that face. Nothing is placed or dispatched, so no outcome body rests in the daemon document. A
-   * clearance's refusal throws, as does a row main holds no handler for.
+   * clearance's refusal throws, as does an entry main holds no handler for.
    */
-  runAsFace:      (o: { readonly verb: string; readonly args: Record<string, unknown>; readonly worn: SessionWorn }) => Promise<Record<string, unknown>>;
+  runAsFace:      (o: { readonly verb: string; readonly args: Record<string, unknown>; readonly worn: SessionWorn; readonly signal?: AbortSignal }) => Promise<Record<string, unknown>>;
   lightFace:      (entry: JoinedFaceAuth) => Promise<void>;
   dropFace:       (atomKey: string) => Promise<void>;
   /** THE LIFT'S RE-REGISTRATION (sealed-store#/owed, U1 · T2): register `bags` (the face's own catalog names them, and it
@@ -293,18 +298,24 @@ export interface DaemonVmCore {
   /**
    * GRACEFUL shutdown — post a teardown to the daemon island and AWAIT its
    * teardown:ack (the island flushes its in-flight Automerge docs + capture state
-   * before acking), then terminate. Budgeted: if the worker is jammed (e.g. a
-   * keyhive WASM reconverge holding the event loop) the ack never arrives, the
-   * await times out, and we terminate anyway — but the vessel has already flushed
-   * its own main-replica floor by then (flush-then-force, never force-before-flush).
-   * Use on a signal-driven shutdown; `dispose()` stays the hard, no-flush kill.
+   * before acking), then terminate. No clock ends it: a worker jammed alive (a
+   * keyhive WASM reconverge holding the event loop) never acks, so the wait stands
+   * named in `waits()` until the island's fault or exit, or a person's `dispose()`,
+   * the hard, no-flush kill, which answers this shutdown unacked.
    *
    * Returns `{acked}` — H3/M4: `false` names a CUT teardown (the ack never arrived and this
    * door terminated the worker after its fault or exit) so the caller's own shutdown line can say so honestly,
    * never claim "every teardown receipt landed" over one it cut itself.
    */
   shutdown:       () => Promise<{ acked: boolean }>;
-  dispose:        () => void;
+  /** The hard stop: terminates the worker and ends every wait by name (`why`, else "the island was disposed"); a standing
+   *  teardown answers unacked, so its owed writes read as unsaved, never as flushed. */
+  dispose:        (why?: string) => void;
+  /** What this VM stands waiting on the island for (its wake, its teardown ack, its asks and face changes), in words; null
+   *  while nothing waits. A wedged-alive island never ends these, so a supervisor shows them and hands the person `dispose`. */
+  waits:          () => string | null;
+  /** Hears `waits()` each time it moves; answers its unsubscribe. */
+  onWaits:        (fn: (waits: string | null) => void) => () => void;
   /** Exposed so platform wrappers compose any further capability on top. */
   worker:         VesselWorkerHandle;
   /**
@@ -384,6 +395,9 @@ export function openDaemonVmCore(host: DaemonVmHost, opts: DaemonVmCoreOptions):
   // of that act consumes it. The island delegates what its own table lacks (`wiki-act` into a wiki's island), so without this
   // book a person's terminal reached the wiki's hand gate as no asker and read `hand-unattested`.
   const lineAsks = new Map<string, { readonly act: string; readonly asker: Hand }>();
+  /** The delegated runs main still holds, by request id: a withdrawn held ask (`withdrawAsk`) aborts its run's signal here too,
+   *  since the island's own abort only drops its pending entry and posts nothing to main. */
+  const delegateAborts = new Map<string, AbortController>();
   // A booking names the exact act its session placed: its verb and its args, so no other invocation under the id wears it.
   const actOf = (verb: string, args: unknown): string => canonicalJson([verb, JSON.parse(JSON.stringify(args ?? {}))]);
   // Pool eviction mechanism — set via onEvictRequest() after the pool exists.
@@ -402,10 +416,10 @@ export function openDaemonVmCore(host: DaemonVmHost, opts: DaemonVmCoreOptions):
   let _cutDown: (() => void) | null = null;
   let _verbEventHandler: ((e: { verb: string; args: Record<string, unknown>; origin: "channel" | "surface" | "content"; fromUri?: string; listenable?: string }) => void) | null = null;
 
-  // THE VESSEL'S ANSWER STORE: the island's own answer store hands each verdict row and effect row across
+  // THE VESSEL'S ANSWER STORE: the island's own answer store hands each verdict record and effect record across
   // (`daemon:floor-answer`), and its ring each whole body; both rest nowhere.
   const grants: IslandGrants = { ...opts.grants, answers: true };
-  const answers = answerStore();
+  const answers = opts.answers ?? answerStore();
 
   // ── Vessel composite (cap-event writes) ─────────────────────────────────────
   const composite  = new CompositeStore();
@@ -424,19 +438,63 @@ export function openDaemonVmCore(host: DaemonVmHost, opts: DaemonVmCoreOptions):
 
   // ── Spawn daemon island ─────────────────────────────────────────────────────
   const worker = host.spawnWorker(workerScriptUrl);
+  const slotAnswers = slotSourceAnswers(repo, {
+    privateSource: url => [daemonHandle.url, daemonAuth?.secretUrl].includes(url),
+    permits: () => true,
+    post: answer => worker.post(answer),
+  });
+  worker.listen(raw => { if ((raw as SlotAsk)?.type === "slot:ask") slotAnswers.ask(raw as SlotAsk); });
+  worker.onExit?.(() => slotAnswers.close());
+  worker.onError(() => slotAnswers.close());
+
+
+  // ── THE WAITS A PERSON CAN SEE AND END (clockless pattern P; sol-deep B-H3/H4/H5) ──────────────────────────────────
+  // A wake, an ask or a teardown ends on the island's own word, its fault, error or exit. An island wedged alive (a tight loop
+  // holding its event loop) gives none of them, and no event can say never. So the VM names what it stands waiting on, and
+  // the supervisor (this host, outside the wedged worker) hands the person the end: `dispose`, which terminates the worker,
+  // ends every wait by name, and answers a standing teardown unacked. No clock ends a wait.
+  let woken: "waking" | "woke" | "ended" = "waking";
+  let tearingDown = false;
+  const waitListeners = new Set<(waits: string | null) => void>();
+  function waitsNow(): string | null {
+    const parts: string[] = [];
+    if (woken === "waking") parts.push("the island's wake (its ea)");
+    if (tearingDown) parts.push("the island's teardown ack (its settlement round flushes owed writes)");
+    const asks = [..._pending.keys()];
+    if (asks.length) parts.push(`${asks.length} ask${asks.length === 1 ? "" : "s"} of the island (${asks.join(", ")})`);
+    const faces = [...facePending.entries()].filter(([, q]) => q.length).map(([k]) => k);
+    if (faces.length) parts.push(`${faces.length} face change${faces.length === 1 ? "" : "s"} (${faces.join(", ")})`);
+    return parts.length ? parts.join("; ") : null;
+  }
+  function reportWaits(): void {
+    const now = waitsNow();
+    for (const l of [...waitListeners]) { try { l(now); } catch (err) { console.error("[daemon-vm] a waits listener failed", err); } }
+  }
 
   // ── askIsland — ONE request/reply correlation primitive ─────────────────────
   // Both vessel→island capability proxies (resolveBinding) compose on
   // this single piece instead of hand-rolling a pending-map each.
   let _askSeq = 0;
   const _pending = new Map<string, { resolve: (v: unknown) => void; reject: (e: Error) => void }>();
-  function askIsland<T>(prefix: string, makeMsg: (requestId: string) => unknown): Promise<T> {
+  function askIsland<T>(prefix: string, makeMsg: (requestId: string) => unknown, signal?: AbortSignal): Promise<T> {
     const requestId = `${prefix}-${++_askSeq}`;
     return new Promise<T>((resolve, reject) => {
       // NO CLOCK DECIDES ABSENCE (causal-island law): the ask ends on the island's answer, or on its fault, error, exit
       // or teardown (failPendingAsks), each by name. An island still working (a 22 MB working doc syncing after a cold
       // boot) keeps the ask waiting; elapsed time never answers for it.
-      _pending.set(requestId, { resolve: (v) => resolve(v as T), reject });
+      // THE ASKER MAY LEAVE (clockless pattern P): its signal drops the pending entry and rejects by name, and an answer the
+      // island sends after that finds no entry (`settleAsk`), so a late reply lands nowhere. Leaving says the asker stopped
+      // waiting, never that the island did nothing: an act the island already ran stays ran.
+      if (signal?.aborted) { reject(new Error(`the asker withdrew ${requestId} before it crossed`)); return; }
+      const off = (): void => signal?.removeEventListener("abort", withdraw);
+      const withdraw = (): void => {
+        if (!_pending.delete(requestId)) return;
+        reportWaits();
+        reject(new Error(`the asker withdrew ${requestId}; the island's answer, if one comes, lands nowhere`));
+      };
+      signal?.addEventListener("abort", withdraw, { once: true });
+      _pending.set(requestId, { resolve: (v) => { off(); resolve(v as T); }, reject: (e) => { off(); reject(e); } });
+      reportWaits();
       // An ask rides behind the manifest: a browser island hears nothing before its `ready`, and the kernel holds a signal
       // that meets it ahead of its context, so an ask the vessel makes beside the daemon's boot reaches the island whole.
       void manifestPosted.then(() => worker.post(makeMsg(requestId)));
@@ -452,8 +510,9 @@ export function openDaemonVmCore(host: DaemonVmHost, opts: DaemonVmCoreOptions):
       if (faceAsksEnded !== null) { reject(new Error(faceAsksEnded)); return; }
       const key = faceKey(atomKey, op);
       const queue = facePending.get(key) ?? [];
-      queue.push({ resolve, reject }); facePending.set(key, queue);
-      try { worker.post(msg); } catch (error) { queue.pop(); if (!queue.length) facePending.delete(key); reject(error); }
+      queue.push({ resolve: () => { resolve(); reportWaits(); }, reject: (e) => { reject(e); reportWaits(); } }); facePending.set(key, queue);
+      reportWaits();
+      try { worker.post(msg); } catch (error) { queue.pop(); if (!queue.length) facePending.delete(key); reject(error); reportWaits(); }
     });
   }
   // A worker that faults or errors answers nothing further: every ask still pending ends there.
@@ -462,6 +521,7 @@ export function openDaemonVmCore(host: DaemonVmHost, opts: DaemonVmCoreOptions):
     for (const queue of facePending.values()) for (const ask of queue) ask.reject(new Error(why));
     facePending.clear();
     for (const [id, ask] of [..._pending]) { _pending.delete(id); ask.reject(new Error(why)); }
+    reportWaits();
   }
   worker.listen((msg) => {
     if ((msg as { type?: string }).type === "fault") failPendingAsks(`the island faulted: ${(msg as { error?: string }).error ?? "no detail"}`);
@@ -479,6 +539,7 @@ export function openDaemonVmCore(host: DaemonVmHost, opts: DaemonVmCoreOptions):
     const p = _pending.get(requestId);
     if (!p) return;
     _pending.delete(requestId);
+    reportWaits();
     if (error) p.reject(new Error(error));
     else p.resolve(value);
   }
@@ -492,6 +553,7 @@ export function openDaemonVmCore(host: DaemonVmHost, opts: DaemonVmCoreOptions):
     subscribe:       (h) => worker.listen(h),
     subscribeError:  onErrorOrExit,
   }).then(() => undefined);
+  workerEa.then(() => { woken = "woke"; reportWaits(); }, () => { woken = "ended"; reportWaits(); });
   // An island that never woke answers no ask.
   workerEa.catch((err: unknown) => failPendingAsks(`the island never woke: ${err instanceof Error ? err.message : String(err)}`));
   // Settle-safety: a dispose() mid-boot ends the wake on the worker's exit; this no-op handler keeps that rejection from
@@ -683,17 +745,21 @@ export function openDaemonVmCore(host: DaemonVmHost, opts: DaemonVmCoreOptions):
       };
       // THE DELEGATED RUN TAGS ITS CALL (`call-touches`): what main changes for it rides back with the answer, so the island's
       // outcome names it and the seat owes it (a postMessage carries no async context; the id does).
+      const abort = new AbortController();
+      delegateAborts.set(msg.requestId, abort);
       inCallScope(msg.requestId, () => runLocalVerb(invocationLike, {
         daemon:   composite,
         registry: _registry!,
+        signal:   abort.signal,
         ...(worn ? { wornOf: () => worn, localOf: () => true } : {}),
         ...(asker ? { askerOf: () => asker } : {}),
-      })).then((result) => {
+      })).finally(() => { if (delegateAborts.get(msg.requestId) === abort) delegateAborts.delete(msg.requestId); }).then((result) => {
         worker.post(mkDaemonVerbResult({ requestId: msg.requestId, result, touched: takeCallTouches(msg.requestId) ?? {} }));
       }).catch((err: unknown) => {
         worker.post(mkDaemonVerbResult({
           requestId: msg.requestId,
           error: err instanceof Error ? err.message : String(err),
+          ...(isVerbRefusal(err) ? { refusal: err.reason } : {}),
           touched: takeCallTouches(msg.requestId) ?? {},
         }));
       });
@@ -817,16 +883,19 @@ export function openDaemonVmCore(host: DaemonVmHost, opts: DaemonVmCoreOptions):
     dropFace: (atomKey) => askFace(atomKey, "dropped", mkDaemonFaceDrop(atomKey)),
     registerFaceBags: (atomKey, bags) => askFace(atomKey, "bags", mkDaemonFaceBags(atomKey, bags)),
     retireAsk: (requestId: string) => { sessionAsks.delete(requestId); lineAsks.delete(requestId); },
-    withdrawAsk: (requestId: string) => { worker.post(mkDaemonWithdrawVerb(requestId)); },
-    runAsFace: async ({ verb, args, worn }) => {
+    withdrawAsk: (requestId: string) => { worker.post(mkDaemonWithdrawVerb(requestId)); delegateAborts.get(requestId)?.abort(); },
+    waits: () => waitsNow(),
+    onWaits: (fn: (waits: string | null) => void) => { waitListeners.add(fn); return () => { waitListeners.delete(fn); }; },
+    runAsFace: async ({ verb, args, worn, signal }) => {
       const registry = _registry;
-      if (!registry) throw new Error(`[openDaemonVm] a face row ran before mountMainVerbs — verb="${verb}"`);
+      if (!registry) throw new Error(`[openDaemonVm] a face entry ran before mountMainVerbs — verb="${verb}"`);
       // A gate ends on the island's answer or on its exit, fault, error or teardown, each by name; no clock answers for it.
-      await askIsland<true>("gate", (requestId) => mkDaemonGateVerbRequest({ requestId, verb, args, requestedBy: worn.presenter }));
+      // The asker's signal withdraws the gate ask; the act behind it never ran, since main runs it only after the gate answers.
+      await askIsland<true>("gate", (requestId) => mkDaemonGateVerbRequest({ requestId, verb, args, requestedBy: worn.presenter }), signal);
       const requestId = newRequestId();
       // The invocation never rests (no outcome follows it), so it carries no clock.
       return runLocalVerb({
-        title: `${DAEMON_BAG_ID}/face-row/${requestId}`, requestId, action: verb, args, requestedBy: worn.presenter,
+        title: `${DAEMON_BAG_ID}/face-record/${requestId}`, requestId, action: verb, args, requestedBy: worn.presenter,
         requestedAt: "", targets: [], batchMode: "best-effort" as BatchMode, status: "pending" as const,
       }, { daemon: composite, registry, wornOf: () => worn, localOf: () => true });
     },
@@ -922,7 +991,8 @@ export function openDaemonVmCore(host: DaemonVmHost, opts: DaemonVmCoreOptions):
           subscribeError: (h) => {
             const off = onErrorOrExit(h);
             _cutDown = () => h(new DisposedMidHandshake());
-            return () => { off(); _cutDown = null; };
+            tearingDown = true; reportWaits();
+            return () => { off(); _cutDown = null; tearingDown = false; reportWaits(); };
           },
           send:           () => worker.post(mkTeardown()),
         });
@@ -930,17 +1000,19 @@ export function openDaemonVmCore(host: DaemonVmHost, opts: DaemonVmCoreOptions):
         acked = false;
         if (!(err instanceof DisposedMidHandshake)) console.warn(`[daemon-vm] graceful shutdown ack failed — ${String(err)}; terminating anyway`);
       }
+      slotAnswers.close();
       retireCrossing();
       failPendingAsks("the island shut down");
       worker.terminate();
       return { acked };
     })()),
-    dispose: () => {
-      failPendingAsks("the island was disposed");
+    dispose: (why?: string) => {
+      failPendingAsks(why ?? "the island was disposed");
       // A hard stop runs no handshake: a shutdown asked afterward reads that no island acked, and one
       // that stands waiting ends now, unacked.
       _down ??= Promise.resolve({ acked: false });
       _cutDown?.();
+      slotAnswers.close();
       retireCrossing();
       worker.terminate();
     },

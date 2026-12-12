@@ -85,15 +85,15 @@ const INVALID: NucleationVerdict = {
 /** Signed mean |off-diagonal| correlation among n planes (0 when uncorrelated / < 2 planes). Validates shape. */
 function meanSignedCorr(n: number, corr?: readonly (readonly number[])[]): number {
   if (!corr || n <= 1) return 0;
-  if (corr.length !== n) throw new Error(`nucleation-gate: planeCorrelation must be ${n}×${n}, got ${corr.length} rows`);
+  if (corr.length !== n) throw new Error(`nucleation-gate: planeCorrelation must be ${n}×${n}, got ${corr.length} entries`);
   let sum = 0;
   let cnt = 0;
   for (let i = 0; i < n; i++) {
-    const row = corr[i]!;
-    if (row.length !== n) throw new Error(`nucleation-gate: planeCorrelation row ${i} must have ${n} entries, got ${row.length}`);
+    const entry = corr[i]!;
+    if (entry.length !== n) throw new Error(`nucleation-gate: planeCorrelation entry ${i} must have ${n} entries, got ${entry.length}`);
     for (let j = 0; j < n; j++) {
       if (i === j) continue;
-      const c = row[j] ?? 0;
+      const c = entry[j] ?? 0;
       if (!Number.isFinite(c)) throw new Error(`nucleation-gate: planeCorrelation[${i}][${j}] is non-finite`);
       sum += c;
       cnt += 1;

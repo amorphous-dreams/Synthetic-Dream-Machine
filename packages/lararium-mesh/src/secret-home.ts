@@ -42,7 +42,7 @@ export interface SecretHomeRest {
   holdsKey(): boolean;
   /** Run `cb` once the vessel's held key stands (at once where it already does). Returns the unsubscribe. */
   whenKeyed(cb: () => void): () => void;
-  /** Stand the vessel's key where the holder can (its custody opens the secret home's row): answers whether it stands. A
+  /** Stand the vessel's key where the holder can (its custody opens the secret home's record): answers whether it stands. A
    *  holder whose custody stays shut answers false, and the document waits held. */
   standKey?(): Promise<boolean>;
   /** The held bag `documentId` stands filed under on this rest, or null where none holds it. */
@@ -206,12 +206,12 @@ export function mintSecretHomeAddress(random?: Pick<RandomProvider, "getRandomVa
 
 const ADDRESS_MAGIC = "lares-secret-home-address";
 
-/** The address as its custody row keeps it. */
+/** The address as its custody record keeps it. */
 export function encodeSecretHomeAddress(address: SecretHomeAddress): Uint8Array {
   return utf8Bytes(JSON.stringify({ kind: ADDRESS_MAGIC, documentId: address.documentId, key: hex(address.key) }));
 }
 
-/** Read an address off its custody row's bytes; null: the bytes name no address of this kind. */
+/** Read an address off its custody record's bytes; null: the bytes name no address of this kind. */
 export function decodeSecretHomeAddress(bytes: Uint8Array): SecretHomeAddress | null {
   try {
     const v = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes)) as Record<string, unknown>;
@@ -219,7 +219,7 @@ export function decodeSecretHomeAddress(bytes: Uint8Array): SecretHomeAddress | 
     const key = readHeldRestKey(hexToBytes(v["key"] as string));
     if (key === null) return null;
     parseAutomergeUrl(`automerge:${v["documentId"]}` as AutomergeUrl);
-    // A row a founding wrote before the control document burned still names its `controlId`: the address reads past it,
+    // A record a founding wrote before the control document burned still names its `controlId`: the address reads past it,
     // and nothing opens that document again.
     return { documentId: v["documentId"] as string, key };
   } catch { return null; }

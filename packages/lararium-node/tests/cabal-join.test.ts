@@ -39,6 +39,7 @@ import { seatChairs } from "./seat-fixture.js";
 import { seatOwnCharter, presentFace } from "./acting-face-fixture.js";
 import { seedFaceAtom } from "./atom-fixture.js";
 import { keepHouse } from "./support/kept-house.js";
+import { encodeSocialBootstrap } from "../src/social-bootstrap.js";
 
 let root: string;
 let priorLarRoot: string | undefined;
@@ -65,8 +66,8 @@ async function seedDaemonBootstrap(): Promise<void> {
     // there, and a crossing refuses where it reads none.
     const handle = await seedFoundedDaemonDoc(repo);
     mkdirSync(dirname(larBootstrapPath()), { recursive: true });
-    const packedTiddlers = { [DAEMON_BAG_ID]: { title: DAEMON_BAG_ID, text: handle.url, kind: "oracle" } };
-    writeFileSync(larBootstrapPath(), JSON.stringify({ text: JSON.stringify({ tiddlers: packedTiddlers }) }), "utf8");
+    const packedTiddlers = { [DAEMON_BAG_ID]: { title: DAEMON_BAG_ID, text: handle.url, kind: "registry" } };
+    writeFileSync(larBootstrapPath(), encodeSocialBootstrap(packedTiddlers as never), "utf8");
   });
 }
 

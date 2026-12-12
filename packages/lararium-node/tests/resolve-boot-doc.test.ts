@@ -9,7 +9,7 @@
 
 import { describe, it, expect } from "vitest";
 import { Repo } from "@automerge/automerge-repo";
-import { resolveBootDoc, isStillJoining } from "../src/repo-helpers.js";
+import { resolveBootDoc } from "../src/repo-helpers.js";
 
 describe("resolveBootDoc — tideline-class boot resolution", () => {
   it("returns the real handle for a doc present in the local store", async () => {

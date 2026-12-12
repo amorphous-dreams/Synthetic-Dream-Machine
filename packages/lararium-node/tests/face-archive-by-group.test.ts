@@ -19,6 +19,7 @@ import { readdirSync, mkdirSync } from "node:fs";
 import { direct } from "./direct-store.js";
 import { handleRecordPath } from "./face-paths.js";
 import { foundDirect, seatSeedCharter } from "./found-route.js";
+import { readSocialBootstrap, encodeSocialBootstrap } from "../src/social-bootstrap.js";
 
 const foundFace = direct(runFoundTheFace);
 const genesisSource = join(import.meta.dirname, "..", "..", "..", "genesis");
@@ -47,8 +48,8 @@ async function archiveOfGroup(group: string, inventory: ReadonlyMap<string, { in
   try { return await openCeremonyVeil(group, seed); } finally { seed.fill(0); }
 }
 
-/** Every veil-archive row the vessel's identity home holds, at any depth. */
-function vesselVeilRows(dir = larIdentityDir()): string[] {
+/** Every veil-archive record the vessel's identity home holds, at any depth. */
+function vesselVeilRecords(dir = larIdentityDir()): string[] {
   return readdirSync(dir, { withFileTypes: true, recursive: true }).filter((e) => e.isFile() && e.name.startsWith("veil-archive")).map((e) => e.name);
 }
 
@@ -60,11 +61,10 @@ async function remember(index: number, inventory: Map<string, { index: number; a
 }
 
 function removePlaneEntry(group: string) {
-  const plugin = JSON.parse(readFileSync(larBootstrapPath(), "utf8")) as { text: string };
-  const packed = JSON.parse(plugin.text) as { tiddlers: Record<string, unknown> };
+  const packed = { tiddlers: readSocialBootstrap(larBootstrapPath()) as Record<string, unknown> };
   const planes = personaScopedBagIds(group);
   for (const title of [planes.identities, planes.circles, planes.sessions, planes.persona]) delete packed.tiddlers[title];
-  writeFileSync(larBootstrapPath(), JSON.stringify({ ...plugin, text: JSON.stringify(packed) }, null, 2));
+  writeFileSync(larBootstrapPath(), encodeSocialBootstrap(packed.tiddlers as never));
 }
 
 afterAll(async () => {
@@ -89,7 +89,7 @@ describe("the veil archive follows its group", () => {
       const a = await remember(1, inventory);
       const aBytes = Buffer.from((await archiveOfGroup(a, inventory))!);
       expect(aBytes.length).toBeGreaterThan(0);
-      // The old compartment's anchor row and bootstrap plane leave the disk; its face still stands in the floor index.
+      // The old compartment's anchor record and bootstrap plane leave the disk; its face still stands in the floor index.
       unlinkSync(handleRecordPath("anchors-h1.json"));
       removePlaneEntry(a);
       await expect(foundFace({ genesisDir, handleIndex: 1 })).rejects.toThrow(/anchors-face-mismatch: .*a re-found takes a new handle/);
@@ -120,18 +120,18 @@ describe("the veil archive follows its group", () => {
       const notes = islandVeilRest();
       expect(Buffer.from((await notes.get("own", veilRestName(a)))!).equals(Buffer.from((await notes.get("own", veilRestName(c)))!))).toBe(false);
       // THE VESSEL'S STORE HOLDS NO VEIL ARCHIVE: both foundings landed theirs at the island's rest alone.
-      expect(vesselVeilRows()).toEqual([]);
+      expect(vesselVeilRecords()).toEqual([]);
     });
   }, 180_000);
 
-  test("an earlier custody's veil-archive rows stay where they rest, unread: the island's own Archive answers, and the rows never move", async () => {
+  test("an earlier custody's veil-archive records stay where they rest, unread: the island's own Archive answers, and the records never move", async () => {
     const { root, genesisDir } = await rig();
     await withLarRoot(root, async () => {
       const inventory = new Map<string, { index: number; anchors: IdentityAnchors }>();
       await foundFace({ genesisDir, handleIndex: 1 });
       const a = await remember(1, inventory);
       const aBytes = Buffer.from((await archiveOfGroup(a, inventory))!);
-      // Rows an earlier custody wrote (current, one back, a rehive's aside), at the identity root and in a face's directory.
+      // Records an earlier custody wrote (current, one back, a rehive's aside), at the identity root and in a face's directory.
       const faceDir = join(larIdentityDir(), "faces", "an-earlier-face");
       mkdirSync(faceDir, { recursive: true });
       const digest = "ab".repeat(32);
@@ -140,9 +140,9 @@ describe("the veil archive follows its group", () => {
       // A SECOND FOUNDING runs every vessel-side path a raise walks for the custody, and the island answers the face's Archive.
       await foundFace({ genesisDir, handleIndex: 2 });
       expect(Buffer.from((await archiveOfGroup(a, inventory))!).equals(aBytes), "the island's own Archive never moved").toBe(true);
-      // THE ROWS STAY, byte for byte: removing them stays the operator's hand act (founding-runbook#/veil-orphans).
+      // THE RECORDS STAY, byte for byte: removing them stays the operator's hand act (founding-runbook#/veil-orphans).
       for (const [dir, name] of planted) expect(readFileSync(join(dir, name), "utf8"), name).toBe("sealed under the vessel key");
-      expect(vesselVeilRows().sort()).toHaveLength(3);
+      expect(vesselVeilRecords().sort()).toHaveLength(3);
     });
   }, 180_000);
 });

@@ -11,7 +11,7 @@
  *   W3  RED (road `T35`): a vessel that wears a face whose fleet root or atom stands unread never reads a silent zero: the
  *       fold refuses by name, so the session sign door refuses and nothing seals on a pre-removal head. CONTROL: a vessel
  *       that wears no face reads `read: false`, and the island judges it.
- *   W4  RED (cold read M1): the operator's road (`lares edge settle`, the store door's edge-seat rows) reads the worn fleet
+ *   W4  RED (cold read M1): the operator's road (`lares edge settle`, the store door's edge-seat records) reads the worn fleet
  *       too, so a joinee settles by hand as the fold settles it; CONTROL: a door lent no worn fleet still refuses a fleet
  *       the roster does not serve.
  */
@@ -117,7 +117,7 @@ describe("a joinee reads the fleet it wears (T34)", () => {
     } finally { await repo.rest(); }
   });
 
-  it("W4 — RED (M1): the store door's edge-seat rows read the worn fleet; CONTROL: a door lent none refuses it", async () => {
+  it("W4 — RED (M1): the store door's edge-seat records read the worn fleet; CONTROL: a door lent none refuses it", async () => {
     const worn = await wornOf();
     const raise = await raiseOnBoard(worn.fleetRoot);
     const repo = restingRepo(larDataDir());

@@ -37,9 +37,6 @@ import { materializeSharedLarDoc, meshPalaceDocUrl } from "./deterministic-doc.j
  * so the value, not the symbol, carries the match. node-caps' `CAP` object folds these in.
  */
 export const CARRIAGE_CAP = { meshpalace: "meshpalace", carriage: "carriage" } as const;
-/** Leaf-only local jitter, minted once for this process; it authenticates nothing. */
-const LOCAL_CADENCE_KEY = Array.from(crypto.getRandomValues(new Uint8Array(32)), (b) => b.toString(16).padStart(2, "0")).join("");
-
 /** The substrate cap-id this carriage depends on — a WIRE-STRING. Matches tw5's `CORE_CAP.substrate` by
  *  VALUE (mesh can't import CORE_CAP — circular). cap-ids are handshake strings, matched by value. */
 const SUBSTRATE_CAP_ID = "substrate";
@@ -54,7 +51,7 @@ export interface MeshPalaceComponent { readonly handle: DocHandle<MeshPalaceDoc>
  *
  *  ONE MAP PER VESSEL, FOUND AGAIN AT EVERY COMPOSE. The map stands at an address derived from the vessel's own key
  *  (`meshPalaceDocUrl`, the `deterministicDocUrl` road a vessel's edge ledger takes): a compose finds the map a prior
- *  boot rested and materializes it only when none stands. No pointer row stands between, so the map stands at every
+ *  boot rested and materializes it only when none stands. No pointer entry stands between, so the map stands at every
  *  tier — a herm and the waking floor too, where the control home stays shut. */
 export function meshPalaceCap(deps: { repo: Repo; /** The vessel's own key: the map's address derives from it. */ vesselKey: string; seed?: readonly DialEntry[]; selfCoord?: Coord }): CapModule {
   return {
@@ -65,7 +62,7 @@ export function meshPalaceCap(deps: { repo: Repo; /** The vessel's own key: the 
       // Self-announce: a source Herm seeds its OWN dial(s) on the FLOW-map (public reachability — never
       // others' content), and — with a self-coord — a ROUTING-SLOT per dial so peers can re-rank toward
       // it on the hyperbolic chart. Absent = a leaf/relay that only carries what it pulls. A map found
-      // again already holds what an unchanged self announces, so only a row that differs writes (the
+      // again already holds what an unchanged self announces, so only an entry that differs writes (the
       // carriage's write-amplification guard: automerge appends ops for a byte-identical set).
       if (deps.seed && deps.seed.length > 0) {
         const announce: LarTiddlerRecord[] = [];
@@ -93,23 +90,10 @@ export function meshPalaceCap(deps: { repo: Repo; /** The vessel's own key: the 
 }
 
 /** The carriage handle a carriage cap exposes — a manual pull + the loop's stop. */
-const PHI_INV = 0.6180339887498949;
-/**
- * FFZ mesh-timing axis-2 (lar:///ha.ka.ba/lararium/mesh/ffz-mesh-timing #axis-desync): a per-node
- * INCOMMENSURABLE, renewal-randomized pull delay — NEVER a global fixed interval. A synchronized
- * global cadence is the herd / single point of failure: multi-node FlipIt proves it strictly dominated
- * (one timing-model predicts every node's window at once). The DETERMINISTIC factor golden-rotates a
- * hash of the node-id (coordination-free, mutually-irrational across node-ids — no shared entropy); the
- * JITTER randomizes each interval's realization (the secret phase — a predictable phase is the exploit,
- * not the rate). Constants PROVISIONAL/seeded, awaiting the mesh's live witness (the canon's open fork).
- */
-export function incommensurablePullMs(cadenceKey: string, baseMs: number, rand: () => number): number {
-  let h = 2166136261 >>> 0;
-  for (let i = 0; i < cadenceKey.length; i++) h = Math.imul(h ^ cadenceKey.charCodeAt(i), 16777619) >>> 0;
-  const factor = 0.7 + ((h * PHI_INV) % 1) * 0.6;   // per-node incommensurable mean-multiplier ~[0.7,1.3]
-  const jitter = 0.75 + rand() * 0.5;               // renewal realization ~[0.75,1.25] (the secret phase)
-  return Math.max(250, Math.round(baseMs * factor * jitter));
-}
+/** A gate-native pull can retain verified remote-head subscriptions until its owner stops. */
+export type CarriagePull = ((peer: string, gatePubKey: string) => Promise<FlowPullResult<MeshPalaceDoc>>) & {
+  onChange?: (listener: () => void) => () => void;
+};
 
 export interface CarriageComponent { readonly pullOnce: () => Promise<number>; readonly stop: () => void; }
 
@@ -223,7 +207,7 @@ export function hashUnit(s: string): number {
 /**
  * deriveMeshSelf — the ONE mesh self-dial derivation; every boot branch reads this one.
  * Every vessel is a NODE on the chart: θ = a content-blind FNV hash of the address, r = carriage standing
- * (radius, default 1 — the node entry supplies `LAR_RADIUS`), bearing = `…/bags/oracle/node/<label>` (`LAR_SEED` label, else hash-derived).
+ * (radius, default 1 — the node entry supplies the house's `$:/config/lares/carriage/radius`), bearing = `…/bags/floor/node/<label>` (`LAR_SEED` label, else hash-derived).
  */
 export function deriveMeshSelf(
   publicUrl: string, peers: readonly MeshPeer[], opts: { label?: string; radius?: number; gatePubKey?: string } = {},
@@ -232,11 +216,11 @@ export function deriveMeshSelf(
   const label = opts.label ?? u.toString(36).slice(2, 8);
   return {
     endpoint: publicUrl,
-    bearing:  `lar:///ha.ka.ba/bags/oracle/node/${label}`,
+    bearing:  `lar:///ha.ka.ba/bags/floor/node/${label}`,
     // The radius arrives as a PARAMETER, never read from a host environment here. This module rides the
     // isomorphic barrel, so a global read would resolve on one platform and throw on the other — and it
     // would stay latent for exactly as long as no browser caller reached this function. The node entry
-    // reads `LAR_RADIUS` and passes it; a browser passes its own, or takes the default the leaf takes.
+    // reads the house's radius setting and passes it; a browser passes its own, or takes the default the leaf takes.
     coord:    { theta: u * 2 * Math.PI, r: opts.radius ?? 1 },
     peers,
     ...(opts.gatePubKey ? { gatePubKey: opts.gatePubKey.toLowerCase() } : {}),
@@ -253,7 +237,7 @@ export function deriveMeshLeaf(
 ): MeshSelf {
   const u = hashUnit(coordSeed);
   return {
-    bearing: `lar:///ha.ka.ba/bags/oracle/leaf/${u.toString(36).slice(2, 8)}`,
+    bearing: `lar:///ha.ka.ba/bags/floor/leaf/${u.toString(36).slice(2, 8)}`,
     coord:   { theta: u * 2 * Math.PI, r: opts.radius ?? 1 },
     peers,
     // no endpoint → a LEAF (the Spore-Diver's one-field tier: carry-in only, not dial-able)
@@ -284,8 +268,8 @@ export function meshSelfSeed(self: MeshSelf): readonly DialEntry[] {
  *  gate-native pull (`carriage-pull`) hands it as `pullFlow`; a carriage handed none pulls nothing — it still stands
  *  its own map. */
 export function carriageCap(deps: {
-  peers: readonly MeshPeer[]; pullIntervalMs?: number; /** Public place id, never seed material. */ cadenceKey?: string;
-  pullFlow?: (peer: string, gatePubKey: string) => Promise<FlowPullResult<MeshPalaceDoc>>;
+  peers: readonly MeshPeer[];
+  pullFlow?: CarriagePull;
   selfEndpoint?: string; maxFanout?: number; selfCoord?: Coord; selfBearing?: string; onLog?: (line: string) => void;
 }): CapModule {
   return {
@@ -299,7 +283,7 @@ export function carriageCap(deps: {
       let firstTick = true;
       const pullFlow = deps.pullFlow;
       if (!pullFlow) deps.onLog?.("carriage: carriage-peering-shut — no gate-native pull is handed in, so this vessel carries in nothing");
-      const pullOnce = async (): Promise<number> => {
+      const pull = async (): Promise<number> => {
         let merged = 0;
         const peers = discoverPeers(mp.handle.doc(), deps.peers, deps.selfEndpoint, deps.maxFanout ?? 16, deps.selfCoord);
         // FFZ/Krioukov dynamic chart: damp r toward radialCoordinate(live-degree); re-publish the self-slot
@@ -358,34 +342,27 @@ export function carriageCap(deps: {
         }
         return merged;
       };
-      // FFZ axis-2: self-reschedule on a per-node INCOMMENSURABLE, renewal-randomized cadence (never a
-      // global fixed interval — the herd is the single point of failure). Each interval is drawn fresh.
-      const baseMs = deps.pullIntervalMs ?? 30_000;
-      const seed = deps.cadenceKey ?? LOCAL_CADENCE_KEY;
       let stopped = false;
-      let timer: ReturnType<typeof setTimeout> | undefined;
-      // CRASH-HARDENING: this is a bare fire-and-forget boundary (a setTimeout callback / build-time
-      // self-fire, never `await`ed by a caller) — nothing else stands between it and the process. If
-      // the underlying automerge handle's WASM module has died (a sync-decode `rust_oom` — canon:
-      // "Module terminated"), the NEXT `.change()` throws (synchronously, or as a rejection once
-      // `pullOnce`'s `async` wraps it), and an unhandled rejection here takes the whole daemon down
-      // with it, starving the rest of a re-pave seed for a fault already contained to one doc. So the
-      // tick's OUTCOME is contained here — logged, never propagated — while `pullOnce` itself (the
-      // exposed manual-call API below) stays undecorated: a caller that awaits it still sees the throw.
-      const guardedTick = (): Promise<number> =>
-        pullOnce().catch((err) => {
-          const msg = err instanceof Error ? err.message : String(err);
-          deps.onLog?.(`carriage: tick failed (contained, not fatal) — ${msg}`);
-          return 0;
-        });
-      const schedule = (): void => {
-        if (stopped) return;
-        // PACING: jitter spaces peer pulls; each pull ends when its peer requests settle, and stop ends recurrence.
-        timer = setTimeout(() => { void guardedTick().finally(schedule); }, incommensurablePullMs(seed, baseMs, Math.random));
-        timer.unref();
+      let dirty = false;
+      let running: Promise<number> | undefined;
+      const pullOnce = (): Promise<number> => {
+        if (stopped) return Promise.resolve(0);
+        if (running) { dirty = true; return running; }
+        running = (async () => {
+          let total = 0;
+          do { dirty = false; total += await pull(); } while (dirty && !stopped);
+          return total;
+        })().finally(() => { running = undefined; });
+        return running;
       };
-      void guardedTick().finally(schedule); // carry from the first breath, then self-reschedule incommensurably
-      return { pullOnce, stop: () => { stopped = true; if (timer) clearTimeout(timer); } };
+      const wake = (): void => {
+        if (stopped) return;
+        void pullOnce().catch(err => deps.onLog?.(`carriage: pull failed (contained) — ${String(err)}`));
+      };
+      const off = pullFlow?.onChange?.(wake);
+      wake();
+      return { pullOnce, stop: () => { stopped = true; dirty = false; off?.(); } };
+
     },
     dispose: (c) => (c as CarriageComponent).stop(),
   };
@@ -416,11 +393,8 @@ export function carriageStack(deps: {
   /** The vessel's own key: its meshpalace map's address derives from it, so every compose finds the one map. */
   vesselKey:       string;
   self?:           MeshSelf;
-  /** Public place id, never seed material; a leaf without one uses process-local randomness. */
-  cadenceKey?:     string;
   /** A gate-native pull of a peer's public FLOW-map. Absent → the carriage pulls nothing ("carriage-peering-shut"). */
-  pullFlow?:     (peer: string, gatePubKey: string) => Promise<FlowPullResult<MeshPalaceDoc>>;
-  pullIntervalMs?: number;
+  pullFlow?: CarriagePull;
   onLog?:          (line: string) => void;
 }): readonly CapModule[] {
   const self = deps.self;
@@ -432,9 +406,7 @@ export function carriageStack(deps: {
     }),
     carriageCap({
       peers:       self?.peers ?? [],
-      ...(deps.cadenceKey ? { cadenceKey: deps.cadenceKey } : {}),
       ...(deps.pullFlow ? { pullFlow: deps.pullFlow } : {}),
-      ...(deps.pullIntervalMs !== undefined ? { pullIntervalMs: deps.pullIntervalMs } : {}),
       ...(self ? {
         ...(self.endpoint ? { selfEndpoint: self.endpoint } : {}), // absent → a leaf, not dial-able
         selfCoord:   self.coord,

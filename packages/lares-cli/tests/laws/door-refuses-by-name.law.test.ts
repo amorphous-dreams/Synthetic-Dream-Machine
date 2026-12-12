@@ -15,10 +15,10 @@ import { seatLineBinder } from "../../src/line-bind.js";
 import { UNKNOWN, commands, door, flagReadingCommands, verbTables } from "./harness.js";
 
 describe("L1 · an unknown door, verb or flag refuses by name, exit 2", () => {
-  test.each(flagReadingCommands().map((c) => [c.name]))("`%s --unknown` refuses `dash-flag-burned`, naming the door's help", async (name) => {
+  test.each(flagReadingCommands().map((c) => [c.name]))("`%s --unknown` refuses `dash-flag-refused`, naming the door's help", async (name) => {
     const r = await door([name, `--${UNKNOWN}`]);
     expect(r.code).toBe(2);
-    expect(r.err).toContain("dash-flag-burned");
+    expect(r.err).toContain("dash-flag-refused");
     expect(r.err).toContain(`lares help ${name}`);
   });
 

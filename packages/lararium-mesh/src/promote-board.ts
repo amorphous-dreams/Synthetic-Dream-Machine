@@ -1,5 +1,5 @@
 /** The face-private board carries signed preparation, edge shadows and the drop floor.
- * A flag carries a seat request for a kāpae; it shadows nothing. A drop names one bound ledger row (wiki, digest, seq) that left the
+ * A flag carries a seat request for a kāpae; it shadows nothing. A drop names one bound ledger entry (wiki, digest, seq) that left the
  * ledger of the device that signed it, so its old ward signature never runs again there, whatever a custody write does to that ledger
  * (road `L23`, seat-harness#/the-ward).
  * Meme: lar:///ha.ka.ba/lares/api/pono/kapae
@@ -25,7 +25,7 @@ interface Base { readonly kind: typeof PROMOTE_ACT_DOMAIN; readonly group: strin
 export interface PromotePrepareBody extends Base { readonly act: "prepare"; readonly title: string; readonly classes: readonly string[]; readonly why: string; readonly intent?: "promote" | "kapae" }
 export interface PromoteKapaeBody extends Base { readonly act: "kapae"; readonly raised: boolean; readonly parents: readonly string[] }
 /**
- * A bound row that left its device's ledger: names the very (wiki, digest, seq) its ward signature covers, and the signer names the
+ * A bound entry that left its device's ledger: names the very (wiki, digest, seq) its ward signature covers, and the signer names the
  * ledger (the device atom the ward bytes bind as owner). No act lifts it; a fresh commit lands at a seq no drop of that edge names.
  */
 export interface PromoteDropBody extends Base { readonly act: "drop"; readonly seq: number }
@@ -70,7 +70,7 @@ export function readPromoteAct(raw: unknown, face: PromoteFace): { ok: true; act
  }
  const act = raw as unknown as SignedPromoteAct; return { ok: true, act, cid: promoteActCid(act) };
 }
-/** The key a drop floors in its signer's ledger: the (wiki, digest, seq) a bound row's ward signature covers. */
+/** The key a drop floors in its signer's ledger: the (wiki, digest, seq) a bound entry's ward signature covers. */
 export const promoteDropKey = (wiki: string, digest: string, seq: number): string => `${wiki}\n${digest}\n${seq}`;
 /** The head a lower's co-sign names: the shadowed digest and the edge heads it releases. */
 export function kapaeLowerHead(digest: string, parents: readonly string[]): string {
@@ -125,7 +125,7 @@ export function promotePlaneUrl(projection: { readonly planes: Readonly<Record<s
 }
 
 export type PromoteAdoption = { readonly mount: string } | { readonly absent: "promote-unpinned" };
-/** Mount the verified pin alone; an unpinned face names its absence without a catalog row. */
+/** Mount the verified pin alone; an unpinned face names its absence without a catalog entry. */
 export function adoptPromotePlane(projection: { readonly planes: Readonly<Record<string, string | undefined>> }, group: string): PromoteAdoption {
  const url = promotePlaneUrl(projection, group);
  return url ? { mount: url } : { absent: "promote-unpinned" };

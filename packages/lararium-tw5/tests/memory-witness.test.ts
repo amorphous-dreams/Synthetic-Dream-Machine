@@ -1,6 +1,6 @@
 /**
- * memory-witness — the stage's structural witness (working-memory-stage#/doors, the Witness row; wave memory-stage-profile-roots):
- * a faulted profile, an inventory gap, an invalid or contested kind, unclassified records and a forked stream each answer one row
+ * memory-witness — the stage's structural witness (working-memory-stage#/doors, the Witness entry; wave memory-stage-profile-roots):
+ * a faulted profile, an inventory gap, an invalid or contested kind, unclassified records and a forked stream each answer one entry
  * naming its cure; a whole structure answers nothing. RED-FIRST: written before the fold, by memory-stage#6.
  *
  * Meme: lar:///ha.ka.ba/lares/docs/pono/working-memory-stage
@@ -43,18 +43,18 @@ describe.skipIf(wikiSkip)(`the structural witness in a booted house wiki${skipNo
     expect(e.wiki.filterTiddlers("[lares.memory.witness[]]")).toEqual([expect.stringMatching(/^FAULT profile-unbound /)]);
   });
 
-  test("RED 3: a missing pointer, an invalid kind, a contested kind, an unclassified record and a fork each answer a row", () => {
+  test("RED 3: a missing pointer, an invalid kind, a contested kind, an unclassified record and a fork each answer an entry", () => {
     profile([`KINDOF holding [prefix[${M}work/lane-b]]`]);
     e.setTiddler({ title: `${M}work/lane-a`, text: `a plan naming ${M}work/gone` });
     e.setTiddler({ title: `${M}work/lane-b`, text: "" });
     e.setTiddler({ title: `${M}misc/odd`, text: "" });
     e.setTiddler({ title: `${M}work/lane-c`, "memory-kind": "dream", text: "" });
     e.setTiddler({ title: `${M}stream/skein-1-cccccccc-three`, stream: "skein#1", note: "three", prev: `${M}stream/skein-1-aaaaaaaa-one` });
-    const rows = witness();
-    expect(rows).toContain(`GAP reach-missing · ${M}work/gone named by ${M}work/lane-a, no record · cure: lares get title=${M}work/lane-a (true the pointer, or restore ${M}work/gone from the projection git)`);
-    expect(rows).toContainEqual(expect.stringMatching(new RegExp(`^KIND ${M}work/lane-c declares memory-kind="dream", no schema KIND · cure: lares put`)));
-    expect(rows).toContainEqual(expect.stringMatching(new RegExp(`^KIND ${M}work/lane-b claimed by working and holding · cure:`)));
-    expect(rows).toContainEqual(expect.stringMatching(new RegExp(`^UNCLASSIFIED 1 under ${M} \\(first: ${M}misc/odd\\) · cure:`)));
-    expect(rows).toContainEqual(expect.stringMatching(/^FORK skein#1 stands with 2 heads .* · cure: lares msg stream=skein#1 mend=true order=/));
+    const entries = witness();
+    expect(entries).toContain(`GAP reach-missing · ${M}work/gone named by ${M}work/lane-a, no record · cure: lares get title=${M}work/lane-a (true the pointer, or restore ${M}work/gone from the projection git)`);
+    expect(entries).toContainEqual(expect.stringMatching(new RegExp(`^KIND ${M}work/lane-c declares memory-kind="dream", no schema KIND · cure: lares put`)));
+    expect(entries).toContainEqual(expect.stringMatching(new RegExp(`^KIND ${M}work/lane-b claimed by working and holding · cure:`)));
+    expect(entries).toContainEqual(expect.stringMatching(new RegExp(`^UNCLASSIFIED 1 under ${M} \\(first: ${M}misc/odd\\) · cure:`)));
+    expect(entries).toContainEqual(expect.stringMatching(/^FORK skein#1 stands with 2 heads .* · cure: lares msg stream=skein#1 mend=true order=/));
   });
 });

@@ -52,7 +52,7 @@ async function stand(placeClass: PlaceClass, charter: NexusDoc | null, nexus = "
   const repo = new Repo({ sharePolicy: async () => true }); repos.push(repo);
   const handle = repo.create<{ tiddlers: Record<string, unknown> }>({ tiddlers: { dial: { text: "node/alpha" } } });
   const rig = floorGates([nexus]);
-  const face = await mountFlowReadFace({ httpServer: server, oracleHandle: handle, signer: placeSignerFromSeed(SEED), storageDir, gates: rig.gates, dispatcher, exportSnapshot: (doc) => exportFlowSnapshot(doc as never) });
+  const face = await mountFlowReadFace({ httpServer: server, floorHandle: handle, signer: placeSignerFromSeed(SEED), storageDir, gates: rig.gates, dispatcher, exportSnapshot: (doc) => exportFlowSnapshot(doc as never) });
   faces.push(face);
   // The vessel's real sorter over the vessel's one posture reader.
   const sorter = makeGateSorter({ posture: () => ownPlacePosture(placeClass, charter) });
@@ -99,14 +99,14 @@ describe("a herm answers the knock", () => {
   test("RED: a stranger holding the pin of a gate at ANOTHER Nexus knocks on a path this gate never derived: no upgrade, no frame", async () => {
     const herm = await stand("herm", null);
     const other = await stand("herm", null, "nexus-b.synthetic");     // a gate at another Nexus: its pin's knock names no path here
-    const pulled = await pullFloor(herm.origin, other.world, await presenter(other.world, "stranger"), { arm: null, publisherSeed: SEED, deadlineMs: 1_500 });
+    const pulled = await pullFloor(herm.origin, other.world, await presenter(other.world, "stranger"), { arm: null, publisherSeed: SEED });
     expect(pulled.ok).toBe(false);
     expect(pulled.pointer).toBeUndefined();
   }, 30_000);
 
   test("CONTROL: a lararium's gate at a PRIVATE charter meets the same arm-less stranger with silence", async () => {
     const hearth = await stand("lararium", PRIVATE_CHARTER);
-    const pulled = await pullFloor(hearth.origin, hearth.world, await presenter(hearth.world, "stranger"), { arm: null, publisherSeed: SEED, deadlineMs: 1_500 });
+    const pulled = await pullFloor(hearth.origin, hearth.world, await presenter(hearth.world, "stranger"), { arm: null, publisherSeed: SEED });
     expect(pulled.ok).toBe(false);
     expect(pulled.pointer).toBeUndefined();
   }, 30_000);

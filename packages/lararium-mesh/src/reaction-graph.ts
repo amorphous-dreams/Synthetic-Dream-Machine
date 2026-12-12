@@ -84,7 +84,10 @@ type FireSyncObserver = (fromUri: string, listenable: string, payload: unknown) 
  *   3. Per-fn handlers for each binding where fromUri+listenable matches (via subscribable name)
  */
 export class ReactionGraph {
-  // Bindings stored per source URI for O(|bindings per uri|) lookup.
+  // Each wire stands under the record whose body declares it, so a change on any other record never drops it.
+  private readonly _byOwner = new Map<string, readonly ReactionBinding[]>();
+
+  // Bindings indexed per source URI for O(|bindings per uri|) lookup; the owner map feeds it.
   private readonly _byFrom = new Map<string, ReactionBinding[]>();
 
   // Direct subscriptions: key = "${fromUri}\0${listenable}"
@@ -107,28 +110,39 @@ export class ReactionGraph {
     return result;
   }
 
-  /** Replace the entire binding set. */
+  /** Replace the entire binding set; each binding stands as declared by its own source. */
   load(bindings: ReactionBinding[]): void {
+    this._byOwner.clear();
     this._byFrom.clear();
-    for (const b of bindings) this._addBinding(b);
+    const bySource = new Map<string, ReactionBinding[]>();
+    for (const b of bindings) {
+      let list = bySource.get(b.fromUri);
+      if (!list) { list = []; bySource.set(b.fromUri, list); }
+      list.push(b);
+    }
+    for (const [owner, list] of bySource) this.updateUri(owner, list);
   }
 
-  /** Replace all bindings that reference `uri` (as fromUri OR toUri). */
-  updateUri(uri: string, bindings: ReactionBinding[]): void {
+  /** Replace the wires that `uri`'s body declares; wires other records declare stay standing. */
+  updateUri(uri: string, bindings: readonly ReactionBinding[]): void {
     this.removeUri(uri);
+    if (bindings.length === 0) return;
+    this._byOwner.set(uri, [...bindings]);
     for (const b of bindings) this._addBinding(b);
   }
 
-  /** Remove all bindings that reference `uri` (as fromUri OR toUri). */
+  /** Forget the wires that `uri`'s body declares, whichever ends they join. */
   removeUri(uri: string): void {
-    // Remove direct entries where fromUri === uri
-    this._byFrom.delete(uri);
-
-    // Remove dangling toUri refs from other from-groups
-    for (const [fromUri, list] of this._byFrom) {
-      const filtered = list.filter((b) => b.toUri !== uri);
-      if (filtered.length === 0) this._byFrom.delete(fromUri);
-      else if (filtered.length !== list.length) this._byFrom.set(fromUri, filtered);
+    const owned = this._byOwner.get(uri);
+    if (!owned) return;
+    this._byOwner.delete(uri);
+    const gone = new Set(owned);
+    for (const fromUri of new Set(owned.map((b) => b.fromUri))) {
+      const list = this._byFrom.get(fromUri);
+      if (!list) continue;
+      const kept = list.filter((b) => !gone.has(b));
+      if (kept.length === 0) this._byFrom.delete(fromUri);
+      else this._byFrom.set(fromUri, kept);
     }
   }
 

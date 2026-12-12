@@ -219,7 +219,7 @@ describe("consequence — what follows, named before the act", () => {
   test("versions name every title the consequence names, so an apply can bind to them", () => {
     const c = consequence(viewOf(fixture()), { kind: "delete", title: R });
     for (const title of [R, ...SLOTS]) expect(c.versions[title]).toBe(`v:${title}`);
-    for (const row of c.leaves) expect(c.versions[row.title]).toBe(`v:${row.title}`);
+    for (const tiddler of c.leaves) expect(c.versions[tiddler.title]).toBe(`v:${tiddler.title}`);
     expect(c.versions[`${R}#/gone`]).toBeUndefined();
   });
 });
@@ -228,8 +228,8 @@ describe("★ L46: delete-receipt-names-the-family ★", () => {
   const SLOTS = [`${R}#/a`, `${R}#/a/deep`, `${R}#/b`, `${R}#/c`];
   /** Every title a consequence names: the target, each act and its `to`, each leave, orphan and refusal. */
   const named = (c: ReturnType<typeof consequence>): Set<string> => new Set<string>([
-    c.target, ...c.acts.flatMap((row) => (row.to === undefined ? [row.title] : [row.title, row.to])),
-    ...c.leaves.map((row) => row.title), ...c.orphans, ...c.refusals.map((row) => row.title),
+    c.target, ...c.acts.flatMap((tiddler) => (tiddler.to === undefined ? [tiddler.title] : [tiddler.title, tiddler.to])),
+    ...c.leaves.map((tiddler) => tiddler.title), ...c.orphans, ...c.refusals.map((tiddler) => tiddler.title),
   ]);
 
   test("★ RED: a delete over a wiki of unrelated tiddlers names versions for the family alone ★", () => {

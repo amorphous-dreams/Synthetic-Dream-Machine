@@ -2,7 +2,7 @@
  * `lares export` · `lares import` — the operator's authored memory carried across a re-founding, as content.
  *
  *   C1  export -> re-found (a fresh face with the same pet-name, a new relation and a new grant) -> import --apply:
- *       every working row reads back by content key in the new face's wiki, the memory row among them; each kahua head
+ *       every working entry reads back by content key in the new face's wiki, the memory tiddler among them; each kahua head
  *       lands once, signed under the new grant; drafts and consented temp land beside the new face's folder.
  *   C2  a second import of the same bundle lands nothing, journal or no journal.
  *   C3  the bundle holds no sensorium file and nothing from bags/daemon; the manifest counts
@@ -12,7 +12,7 @@
  *       names the bundle partial, and then the manifest records each omission.
  *   C6  a bundle face with no matching pet-name refuses by name; two faces sharing a pet-name refuse, on either side.
  *   C7  a diverged id stands off (working through the gate, kahua by body digest) and never overwrites.
- *   C8  preview writes nothing; a re-declare row replays as fresh acts on an unnamed face.
+ *   C8  preview writes nothing; a re-declare entry replays as fresh acts on an unnamed face.
  */
 import { plantKeptSeat } from "./support/kept-seat.js";
 import { checkHouseTeardown } from "./support/check-house-teardown.js";
@@ -104,7 +104,7 @@ const tid = (title: string, text: string): string => `title: ${title}\ntype: tex
 const head = (title: string, text: string, cid: string): BundleKahuaHead => ({ title, cid, text, fields: { tags: "memory" }, taint: [], sources: [{ title: NOTE, revision: "r1" }] });
 
 /** The face root "hearth-one"'s pet name makes, under the projections root. */
-const FACE = "projections/faces/hearth-one";
+const FACE = "faces/hearth-one";
 
 /** The house as the old founding left it: a worn face's working folder, stage, drafts, temp, a minted bag, and what never travels. */
 function seedHouse(): void {
@@ -114,7 +114,7 @@ function seedHouse(): void {
   put(`${FACE}/recovery/daemon/draft-one.tid`, tid("draft one", "half a thought"));
   put(`${FACE}/wikis/daemon/temp/scratch.tid`, tid("scratch", "a passing note"));
   put(`${FACE}/bags/kahua/ha.ka.ba/kahua/memory/heron.tid`, tid(MEMORY, "remember the heron"));
-  put("projections/realms/garden/bags/garden/ha.ka.ba/garden/rose.tid", tid("lar:///ha.ka.ba/garden/rose", "a rose"));
+  put("realms/garden/bags/garden/ha.ka.ba/garden/rose.tid", tid("lar:///ha.ka.ba/garden/rose", "a rose"));
   put("sensoriums/memory/persistence/testimony.ndjson", "{\"witness\":1}\n");
   put("hearth/vessel/store.bin", "old keys");
 }
@@ -143,29 +143,18 @@ afterEach(() => { closeScratch(house); });
 checkHouseTeardown();
 
 describe("the house bundle verbs", () => {
-  test("★ an import over unseeded disk canon refuses by name and names the seed; a preview reads on ★", async () => {
-    await houseExport(out, { acceptOmissions: false, doors: oldVessel().doors() });
-    const after = refound();
-    const guarded = { ...after.doors(), unseeded: () => ["sdm", "crossroads"] };
-    await expect(houseImport(out, { apply: true, doors: guarded })).rejects.toThrow(/carry-canon-unseeded|stands unlaid.*lares vessel lay apply=true/);
-    expect(after.waves).toEqual([]);
-    await expect(houseImport(out, { apply: false, doors: guarded })).resolves.toMatchObject({ applied: false });
-    // CONTROL: seeded canon (nothing unseeded) imports.
-    await expect(houseImport(out, { apply: true, doors: { ...after.doors(), unseeded: () => [] } })).resolves.toMatchObject({ applied: true });
-  });
-
   test("apply restores wave files to their mirror before ingest, including shadows", async () => {
-    put("projections/realms/pond/wikis/pond/ha.ka.ba/notes/gone.kapae", kapaeShadowBody("lar:///ha.ka.ba/notes/gone"));
+    put("realms/pond/wikis/pond/ha.ka.ba/notes/gone.kapae", kapaeShadowBody("lar:///ha.ka.ba/notes/gone"));
     await houseExport(out, { acceptOmissions: false, doors: oldVessel().doors() });
     const after = refound();
-    rmSync(join(root, "projections/realms/garden/bags/garden"), { recursive: true });
-    rmSync(join(root, "projections/realms/pond/wikis/pond"), { recursive: true });
+    rmSync(join(root, "realms/garden/bags/garden"), { recursive: true });
+    rmSync(join(root, "realms/pond/wikis/pond"), { recursive: true });
     await houseImport(out, { apply: true, doors: after.doors() });
-    const mirror = join(root, "projections/realms/garden/bags/garden");
+    const mirror = join(root, "realms/garden/bags/garden");
     const wave = after.waves.find((w) => w.toBag === "lar:///ha.ka.ba/bags/garden")!;
     expect(wave.source).toBe(mirror);
     expect(readFileSync(join(mirror, "ha.ka.ba/garden/rose.tid"), "utf8")).toBe(tid("lar:///ha.ka.ba/garden/rose", "a rose"));
-    expect(readFileSync(join(root, "projections/realms/pond/wikis/pond/ha.ka.ba/notes/gone.kapae"), "utf8")).toBe(kapaeShadowBody("lar:///ha.ka.ba/notes/gone"));
+    expect(readFileSync(join(root, "realms/pond/wikis/pond/ha.ka.ba/notes/gone.kapae"), "utf8")).toBe(kapaeShadowBody("lar:///ha.ka.ba/notes/gone"));
     expect(after.waves.find((w) => w.wiki === "pond")?.kapae).toContain("lar:///ha.ka.ba/notes/gone");
   });
 
@@ -174,8 +163,8 @@ describe("the house bundle verbs", () => {
     put(`${FACE}/wikis/daemon/ha.ka.ba/memory/gone.kapae`, kapaeShadowBody(gone));
     put(`${FACE}/bags/daemon/ha.ka.ba/memory/canon.tid`, tid(canon, "canon memory"));
     const { manifest } = await houseExport(out, { acceptOmissions: false, doors: oldVessel().doors() });
-    expect(manifest.rows.some((r) => r.layer === "kapae" && r.title === gone)).toBe(true);
-    expect(manifest.rows.some((r) => r.layer === "daemon-canon" && r.title === canon)).toBe(true);
+    expect(manifest.entries.some((r) => r.layer === "kapae" && r.title === gone)).toBe(true);
+    expect(manifest.entries.some((r) => r.layer === "daemon-canon" && r.title === canon)).toBe(true);
     const after = refound();
     const result = await houseImport(out, { apply: true, doors: after.doors() });
     expect(after.kapae.has(gone)).toBe(true);
@@ -187,10 +176,10 @@ describe("the house bundle verbs", () => {
     expect(readFileSync(join(root, `${FACE}/wikis/daemon/ha.ka.ba/memory/gone.kapae`), "utf8")).toBe(kapaeShadowBody(gone));
   });
 
-  test("a mirror file holding a different record is left as it stands, and the row rides on to INGEST's three-way gate — no byte-drift conflict", async () => {
+  test("a mirror file holding a different record is left as it stands, and the entry rides on to INGEST's three-way gate — no byte-drift conflict", async () => {
     await houseExport(out, { acceptOmissions: false, doors: oldVessel().doors() });
     const after = refound();
-    const path = join(root, "projections/realms/garden/bags/garden/ha.ka.ba/garden/rose.tid");
+    const path = join(root, "realms/garden/bags/garden/ha.ka.ba/garden/rose.tid");
     writeFileSync(path, tid("lar:///ha.ka.ba/garden/rose", "another rose"));
     after.bagRecords.set("lar:///ha.ka.ba/bags/garden", new Map([["lar:///ha.ka.ba/garden/rose", tid("lar:///ha.ka.ba/garden/rose", "another rose")]]));
     const result = await houseImport(out, { apply: true, doors: after.doors() });
@@ -203,7 +192,7 @@ describe("the house bundle verbs", () => {
   test("G2 — a mirror file holding the SAME record in another framing reads already landed: no conflict, no wave", async () => {
     await houseExport(out, { acceptOmissions: false, doors: oldVessel().doors() });
     const after = refound();
-    const path = join(root, "projections/realms/garden/bags/garden/ha.ka.ba/garden/rose.tid");
+    const path = join(root, "realms/garden/bags/garden/ha.ka.ba/garden/rose.tid");
     // The same fields in another order and without the projector's trailing newline: one record, other bytes.
     writeFileSync(path, "type: text/vnd.tiddlywiki\ntitle: lar:///ha.ka.ba/garden/rose\n\na rose");
     const preview = await houseImport(out, { apply: false, doors: after.doors() });
@@ -213,16 +202,14 @@ describe("the house bundle verbs", () => {
     expect(after.waves.flatMap((w) => w.candidates).some((c) => c.uri === "lar:///ha.ka.ba/garden/rose")).toBe(false);
   });
 
-  test("G3 — the preview counts `already` for rows the mirror holds byte for byte, and names an unseeded canon as a warning", async () => {
+  test("G3 — the preview counts `already` for entries the mirror holds byte for byte, and names no warning", async () => {
     await houseExport(out, { acceptOmissions: false, doors: oldVessel().doors() });
     const after = refound();
     // The garden mirror still holds the rose the bundle carries, byte for byte.
-    const preview = await houseImport(out, { apply: false, doors: { ...after.doors(), unseeded: () => ["sdm"] } });
+    const preview = await houseImport(out, { apply: false, doors: after.doors() });
     expect(preview.tallies.bag).toMatchObject({ already: 1, planned: 0 });
-    expect(preview.warnings).toEqual([expect.stringMatching(/^carry-canon-unseeded: the canon of sdm stands unlaid[\s\S]*lares vessel lay apply=true/)]);
+    expect(preview.warnings).toEqual([]);
     expect(after.waves).toEqual([]);
-    // CONTROL: the apply still refuses by name.
-    await expect(houseImport(out, { apply: true, doors: { ...after.doors(), unseeded: () => ["sdm"] } })).rejects.toThrow(/carry-canon-unseeded/);
   });
 
   test("G1 — the journal keys by the bundle AND the target faces: the same bundle walked onto fresh faces after a re-founding imports afresh", async () => {
@@ -234,7 +221,7 @@ describe("the house bundle verbs", () => {
     expect(existsSync(bundleJournalPath(manifest.bundleId, [F2]))).toBe(true);
     // reset -> found again: config (and its journal) stays; the face stands on a fresh relation with an empty mirror.
     const F3 = "33333333-3333-4333-8333-333333333333";
-    rmSync(join(root, "projections/realms/garden/bags/garden"), { recursive: true, force: true });
+    rmSync(join(root, "realms/garden/bags/garden"), { recursive: true, force: true });
     const second = refound({ relation: F3 });
     const again = await houseImport(out, { apply: true, doors: second.doors() });
     expect(second.records.has(NOTE)).toBe(true);
@@ -247,7 +234,7 @@ describe("the house bundle verbs", () => {
     await houseExport(out, { acceptOmissions: false, doors: oldVessel().doors() });
     const after = refound();
     await houseImport(out, { apply: true, doors: after.doors() });
-    const path = join(root, "projections/realms/garden/bags/garden/ha.ka.ba/garden/rose.tid");
+    const path = join(root, "realms/garden/bags/garden/ha.ka.ba/garden/rose.tid");
     const before = readFileSync(path);
     const calls = after.waves.length;
     const { mtimeMs } = (await import("node:fs")).statSync(path);
@@ -355,7 +342,7 @@ describe("the house bundle verbs", () => {
     await expect(houseExport(out, { acceptOmissions: true, doors: v.doors() })).rejects.toThrow(/carry-dest-stands/);
   });
 
-  test("C5b RED — an unasked row (sync states alone) never refuses the export, yet the manifest names it as an omission by kind and count, never by document", async () => {
+  test("C5b RED — an unasked entry (sync states alone) never refuses the export, yet the manifest names it as an omission by kind and count, never by document", async () => {
     const v = oldVessel();
     v.census = { clean: true, items: [], unanswered: [], unasked: [{ documentId: "doc-a-peer-pushed", saves: 2, bytes: 300, heldAcross: 4 }] };
     const { manifest } = await houseExport(out, { acceptOmissions: false, doors: v.doors() });
@@ -414,7 +401,7 @@ describe("the house bundle verbs", () => {
     put("projections/bags/daemon/ha.ka.ba/kahua/memory/stage-note.tid", tid(STAGE, "a committed memory"));
     put("projections/bags/daemon/ha.ka.ba/bags/persona/group-secret/abc.tid", tid("lar:///ha.ka.ba/bags/persona/group-secret/abc", "sealed"));
     const { manifest } = await houseExport(out, { acceptOmissions: false, doors: oldVessel().doors() });
-    expect(manifest.rows.some((r) => r.layer === "daemon-canon")).toBe(false);
+    expect(manifest.entries.some((r) => r.layer === "daemon-canon")).toBe(false);
     expect(manifest.files.some((f) => f.path.startsWith("daemon/canon/"))).toBe(false);
     expect(manifest.files.some((f) => f.path.includes("persona"))).toBe(false);
     expect(manifest.omissions.some((o) => o.kind === "daemon-bag")).toBe(false);
@@ -426,12 +413,12 @@ describe("the house bundle verbs", () => {
     expect(after.ingestCalls).toBe(calls);
   });
 
-  test("C11 — every other wiki's working rows travel; a slug the fresh vessel lacks mints first, named in the preview", async () => {
+  test("C11 — every other wiki's working entries travel; a slug the fresh vessel lacks mints first, named in the preview", async () => {
     const PAGE = "lar:///ha.ka.ba/notes/field-page";
-    put("projections/realms/field-notes/wikis/field-notes/ha.ka.ba/notes/field-page.tid", tid(PAGE, "a field note"));
+    put("realms/field-notes/wikis/field-notes/ha.ka.ba/notes/field-page.tid", tid(PAGE, "a field note"));
     put(`${FACE}/recovery/field-notes/half.tid`, tid("half", "a draft"));
     const { manifest } = await houseExport(out, { acceptOmissions: false, doors: oldVessel().doors() });
-    expect(manifest.rows.filter((r) => r.layer === "wiki-working").map((r) => [r.bag, r.title])).toEqual([["lar:///ha.ka.ba/wikis/field-notes/working", PAGE]]);
+    expect(manifest.entries.filter((r) => r.layer === "wiki-working").map((r) => [r.bag, r.title])).toEqual([["lar:///ha.ka.ba/wikis/field-notes/working", PAGE]]);
     const after = refound();
     after.held = new Set();
     const preview = await houseImport(out, { apply: false, doors: after.doors() });
@@ -442,7 +429,7 @@ describe("the house bundle verbs", () => {
     expect(after.bagRecords.get("lar:///ha.ka.ba/wikis/field-notes/working")?.get(PAGE)).toBe(tid(PAGE, "a field note"));
     expect(after.inWikiBags).toEqual(["lar:///ha.ka.ba/wikis/field-notes/working in field-notes"]);
     expect(readFileSync(join(root, `${FACE}/recovery/field-notes/half.tid`), "utf8")).toBe(tid("half", "a draft"));
-    expect(existsSync(join(root, "projections/realms/field-notes/wikis/field-notes/recovery")), "a draft never rests under the shared working layer").toBe(false);
+    expect(existsSync(join(root, "realms/field-notes/wikis/field-notes/recovery")), "a draft never rests under the shared working layer").toBe(false);
   });
 
   test("carry-keeps-a-free-titled-record — a record whose title owns no lar: address carries under the title its own file states", async () => {
@@ -450,8 +437,8 @@ describe("the house bundle verbs", () => {
     // CONTROL: a file whose own title names a lar: address its siting does not derive stays skipped, never re-addressed.
     put(`${FACE}/wikis/daemon/stray.tid`, tid("lar:///ha.ka.ba/notes/elsewhere", "misplaced"));
     const { manifest } = await houseExport(out, { acceptOmissions: false, doors: oldVessel().doors() });
-    expect(manifest.rows.find((r) => r.path === "faces/f0/working/plain note.tid")?.title).toBe("plain note");
-    expect(manifest.rows.find((r) => r.path === "faces/f0/working/stray.tid")?.title).toBeNull();
+    expect(manifest.entries.find((r) => r.path === "faces/f0/working/plain note.tid")?.title).toBe("plain note");
+    expect(manifest.entries.find((r) => r.path === "faces/f0/working/stray.tid")?.title).toBeNull();
     const after = refound();
     const result = await houseImport(out, { apply: true, doors: after.doors() });
     expect(after.records.get("plain note")).toBe(tid("plain note", "a free note"));
@@ -460,16 +447,16 @@ describe("the house bundle verbs", () => {
     expect(after.records.has("lar:///ha.ka.ba/notes/elsewhere")).toBe(false);
   });
 
-  test("carry-mints-an-empty-shared-wiki — every wiki the catalog holds carries, a wiki with no page and its share row among them", async () => {
+  test("carry-mints-an-empty-shared-wiki — every wiki the catalog holds carries, a wiki with no page and its share entry among them", async () => {
     const shares = [{ slug: "quiet", kind: "wiki" as const, read: "hearth-one", write: "", owner: "hearth-one" }];
     const before = oldVessel();
-    const { manifest } = await houseExport(out, { acceptOmissions: false, doors: { ...before.doors(), shareRows: { read: () => shares, write: () => {} }, userWikis: async () => ["quiet", "unshared"] } });
+    const { manifest } = await houseExport(out, { acceptOmissions: false, doors: { ...before.doors(), shareEntries: { read: () => shares, write: () => {} }, userWikis: async () => ["quiet", "unshared"] } });
     expect(manifest.files.some((f) => f.path.startsWith("wikis/quiet/"))).toBe(false);
     const after = refound();
     after.held = new Set(["garden"]);
     const wikiMints: string[] = [];
     let written: readonly unknown[] = [];
-    const doors = { ...after.doors(), mintWiki: async (slug: string) => { wikiMints.push(slug); after.held.add(slug); }, shareRows: { read: () => [], write: (rows: readonly unknown[]) => { written = rows; } } };
+    const doors = { ...after.doors(), mintWiki: async (slug: string) => { wikiMints.push(slug); after.held.add(slug); }, shareEntries: { read: () => [], write: (entries: readonly unknown[]) => { written = entries; } } };
     const preview = await houseImport(out, { apply: false, doors });
     expect(preview.minted).toEqual(["lar:///ha.ka.ba/bags/quiet", "lar:///ha.ka.ba/bags/unshared"]);
     expect(wikiMints).toEqual([]);
@@ -481,14 +468,14 @@ describe("the house bundle verbs", () => {
     expect(after.mints).toEqual([]);
   });
 
-  test("carry-mints-no-wiki-another-face-stood — a wiki whose working layer another face's realm binds mints nothing under a face that holds no writer's seat: it waits by name, and the share landing alone hands that face what its rows grant", async () => {
+  test("carry-mints-no-wiki-another-face-stood — a wiki whose working layer another face's realm binds mints nothing under a face that holds no writer's seat: it waits by name, and the share landing alone hands that face what its entries grant", async () => {
     const before = oldVessel();
-    await houseExport(out, { acceptOmissions: false, doors: { ...before.doors(), shareRows: { read: () => [], write: () => {} }, userWikis: async () => ["quiet", "unshared"] } });
+    await houseExport(out, { acceptOmissions: false, doors: { ...before.doors(), shareEntries: { read: () => [], write: () => {} }, userWikis: async () => ["quiet", "unshared"] } });
     const after = refound();
     after.held = new Set(["garden"]);
     const wikiMints: string[] = [];
     // `quiet` stands bound under the owner face's realm (it imported first); this face holds no seat there, so it writes `personal`.
-    const doors = { ...after.doors(), mintWiki: async (slug: string) => { wikiMints.push(slug); after.held.add(slug); }, shareRows: { read: () => [], write: () => {} },
+    const doors = { ...after.doors(), mintWiki: async (slug: string) => { wikiMints.push(slug); after.held.add(slug); }, shareEntries: { read: () => [], write: () => {} },
       benchSeat: async (slug: string) => ({ bound: slug === "quiet", writeSlot: "personal" as const }) };
     const result = await houseImport(out, { apply: true, doors });
     expect(result.minted).toEqual(["lar:///ha.ka.ba/bags/unshared"]);
@@ -514,9 +501,9 @@ describe("the house bundle verbs", () => {
     ];
     const titleOf = (_r: string, f: string) => `lar:///${f.slice(join(dir, "h").length + 1).replace(/\.tid$/, "")}`;
     const selected = scanFiles(dir, files, "lar:///ha.ka.ba/bags/garden", new SyncedTree(null), titleOf);
-    expect(selected.rows.map((r) => r.uri)).toEqual(titles);
+    expect(selected.entries.map((r) => r.uri)).toEqual(titles);
     const other = scanFiles(dir, files, "lar:///ha.ka.ba/bags/crossroads", new SyncedTree(null), titleOf);
-    expect(other.rows.map((r) => r.uri)).toEqual(titles);
+    expect(other.entries.map((r) => r.uri)).toEqual(titles);
     rmSync(dir, { recursive: true, force: true });
   });
 
@@ -524,7 +511,7 @@ describe("the house bundle verbs", () => {
     // reset -> found: projections stay (survive-refound), and the new face wears another pet name, so nothing claims hearth-one's root.
     rmSync(join(root, "hearth"), { recursive: true, force: true });
     const after = new FakeVessel([{ handleIndex: 0, petname: "someone-else", relation: F2 }], "new-grant");
-    put("projections/faces/someone-else/wikis/daemon/ha.ka.ba/notes/new.tid", tid("lar:///ha.ka.ba/notes/new", "after"));
+    put("faces/someone-else/wikis/daemon/ha.ka.ba/notes/new.tid", tid("lar:///ha.ka.ba/notes/new", "after"));
     const refused = await houseExport(out, { acceptOmissions: false, doors: after.doors() }).then(() => null, (e: Error) => e);
     expect(refused).toBeInstanceOf(BundleRefused);
     expect((refused as BundleRefused).code).toBe("carry-unclaimed-face-folder");
@@ -543,7 +530,7 @@ describe("the house bundle verbs", () => {
     expect(read.kahuaRefusal).toMatch(/face-not-held/);
     const vessel = oldVessel();
     const lit: BundleVesselFace = { handleIndex: 1, petname: "joshua-fontany-referee", handle: null, seat: false, chair: null, ...read };
-    put("projections/faces/joshua-fontany-referee/wikis/daemon/ha.ka.ba/notes/referee.tid", tid("lar:///ha.ka.ba/notes/referee", "the referee's note"));
+    put("faces/joshua-fontany-referee/wikis/daemon/ha.ka.ba/notes/referee.tid", tid("lar:///ha.ka.ba/notes/referee", "the referee's note"));
     const doors = vessel.doors();
     const both: BundleDoors = { ...doors, faces: async () => [...(await doors.faces()), lit] };
     const { manifest, unreadFaces } = await houseExport(out, { acceptOmissions: false, doors: both });
@@ -566,15 +553,15 @@ describe("the house bundle verbs", () => {
     expect(faceStageRead({ items: [], relation: F1, mount: 0, mounted: true })).toEqual({ relation: F1, kahua: [], mounted: true });
   });
 
-  test("C15 — an import onto a face that pins no relation because the vessel stands locked or down says: run up and vault unlock first", async () => {
+  test("C15 — an import onto a face that pins no relation because the vessel stands locked or down says: stand it and dial its pūlama first", async () => {
     await houseExport(out, { acceptOmissions: false, doors: oldVessel().doors() });
     const locked = refound({ relation: null, kahuaRefusal: "vessel-locked: open the vessel key", kahuaRefusalCode: "vessel-locked" });
-    await expect(houseImport(out, { apply: true, doors: locked.doors() })).rejects.toThrow(/carry-face-unworn[\s\S]*run up and vault unlock first[\s\S]*lares vault unlock/);
+    await expect(houseImport(out, { apply: true, doors: locked.doors() })).rejects.toThrow(/carry-face-unworn[\s\S]*dial its pūlama first[\s\S]*lares wear/);
     // CONTROL: a face that read whole and pins no relation keeps the stand-wearing-it cure, and never names the unlock.
     const bare = refound({ relation: null });
     const e = await houseImport(out, { apply: true, doors: bare.doors() }).then(() => null, (x: Error) => x);
     expect(e?.message).toMatch(/carry-face-unworn/);
-    expect(e?.message).not.toMatch(/vault unlock/);
+    expect(e?.message).not.toMatch(/dial its pūlama/);
   });
 
   test("C16 — export's closing line says the bundle rests unencrypted", async () => {
@@ -592,7 +579,7 @@ describe("the house bundle verbs", () => {
 
   test("C17 — the house's config home takes a bundle (a reset keeps it, and the container binds it to the host); every other house class refuses", async () => {
     const v = oldVessel();
-    await expect(houseExport(join(root, "projections", "carry"), { acceptOmissions: false, doors: v.doors() })).rejects.toThrow(/carry-dest-inside-house/);
+    await expect(houseExport(join(root, "carry"), { acceptOmissions: false, doors: v.doors() })).rejects.toThrow(/carry-dest-inside-house/);
     await expect(houseExport(join(root, "hearth", "carry"), { acceptOmissions: false, doors: v.doors() })).rejects.toThrow(/carry-dest-inside-house/);
     const dest = join(root, "config", "carry", "bundle-one");
     const { manifest } = await houseExport(dest, { acceptOmissions: false, doors: v.doors() });
@@ -609,7 +596,7 @@ describe("the house bundle verbs", () => {
     const dest = join(workspace, "house");
     await expect(houseExport(dest, { acceptOmissions: false, doors: v.doors() })).rejects.toThrow(/carry-dest-inside-house/);
     expect(existsSync(dest)).toBe(false);
-    await expect(houseExport(join(root, "projections", "carry"), { acceptOmissions: false, doors: v.doors(), workspace })).rejects.toThrow(/carry-dest-inside-house/);
+    await expect(houseExport(join(root, "carry"), { acceptOmissions: false, doors: v.doors(), workspace })).rejects.toThrow(/carry-dest-inside-house/);
     await expect(houseExport(join(root, "workspaces", "other", "house"), { acceptOmissions: false, doors: v.doors(), workspace })).rejects.toThrow(/carry-dest-inside-house/);
     const { manifest } = await houseExport(dest, { acceptOmissions: false, doors: v.doors(), workspace });
     expect(JSON.parse(readFileSync(join(dest, MANIFEST_FILE), "utf8")).bundleId).toBe(manifest.bundleId);

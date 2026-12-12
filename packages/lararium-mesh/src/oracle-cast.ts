@@ -72,7 +72,7 @@ export type TrigramName = keyof typeof TRIGRAMS;
 
 const TRIGRAM_ORDER: readonly TrigramName[] = ["qian", "zhen", "kan", "gen", "kun", "xun", "li", "dui"];
 
-/** King Wen numbers: a row per trigram above, a column per trigram below, both in `TRIGRAM_ORDER`. */
+/** King Wen numbers: one line per trigram above, one column per trigram below, both in `TRIGRAM_ORDER`. */
 const KING_WEN: readonly (readonly number[])[] = [
   [1, 25, 6, 33, 12, 44, 13, 10],
   [34, 51, 40, 62, 16, 32, 55, 54],

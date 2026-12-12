@@ -152,8 +152,8 @@ describe("the charter funnel", () => {
 
   test("every file named outside the funnel still stands and still builds by hand", () => {
     for (const rel of Object.keys(OUTSIDE)) {
-      expect(sources, `${rel} left the tree: drop its row`).toContain(rel);
-      expect(builds(rel), `${rel} builds no charter by hand: drop its row`).toBe(true);
+      expect(sources, `${rel} left the tree: drop its entry`).toContain(rel);
+      expect(builds(rel), `${rel} builds no charter by hand: drop its entry`).toBe(true);
     }
   });
 });

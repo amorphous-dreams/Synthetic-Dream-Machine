@@ -37,7 +37,7 @@ cross-check guard the overfit corner — a template that only MEMORIZES a few in
 raises the sum and is rejected.
 
 SEED-AND-REFINE is SAFE BECAUSE of MDL. We seed the candidate pool with a few KNOWN house
-forms (the chiasmus open/close, the ahu-block, the sigil-row); MDL discards any seed that
+forms (the chiasmus open/close, the ahu-block, the sigil-entry); MDL discards any seed that
 fails to earn its bits, so the corpus can overrule the seed. Pure cold induction stays
 available (seed=[]).
 
@@ -152,7 +152,7 @@ def _emb_indexed(pl: list, ps: list, tl: list, ts: list) -> bool:
     every spliced forest is in fact a contiguous preorder interval, so the state collapses
     to four ints and the memo hashes O(1) at KM's own O(|P|·|T|) reachable-state bound.
     Verdict-identical: (a) match root-to-root then children-in-children AND rest-in-rest;
-    (b) descend — drop the target root, its children join the sibling row, which in index
+    (b) descend — drop the target root, its children join the sibling record, which in index
     form reads simply [lo+1, hi). No structure discarded, no budget, no knob."""
     memo: dict = {}
     root = (0, len(pl), 0, len(tl))
@@ -194,7 +194,7 @@ def _emb_indexed(pl: list, ps: list, tl: list, ts: list) -> bool:
                 continue
             frame[4] = 2
             continue
-        # stage 2 — (b) descend: the target root drops, its children join the row.
+        # stage 2 — (b) descend: the target root drops, its children join the record.
         sub = (plo, phi, lo + 1, hi)
         if sub not in memo:
             stack.append([*sub, 0])
@@ -500,7 +500,7 @@ def house_seeds() -> list:
     """The house's own known forms, as sequence templates over node-type / sigil labels."""
     return [
         # the exchange chiasmus open→close (noosphere-boot#exchange-protocol).
-        {"seq": ["sigil", "sigil", "sigil"], "origin": "seed", "name_hint": "sigil-row"},
+        {"seq": ["sigil", "sigil", "sigil"], "origin": "seed", "name_hint": "sigil-entry"},
         # the ahu section block wrapping its opening sigil.
         {"seq": ["ahu_block", "sigil"], "origin": "seed", "name_hint": "ahu-block"},
         # the entry bracket: a comment opening onto a sigil.
@@ -569,14 +569,14 @@ class _CoverScorer:
         self._sym: dict = {}
         arrs = []
         for s in streams:
-            row = np.empty(len(s), dtype=np.int64)
+            record = np.empty(len(s), dtype=np.int64)
             for i, x in enumerate(s):
                 v = self._sym.get(x)
                 if v is None:
                     v = len(self._sym)
                     self._sym[x] = v
-                row[i] = v
-            arrs.append(row)
+                record[i] = v
+            arrs.append(record)
         self._arrs = arrs
         self._base = [np.zeros(a.shape[0], dtype=np.int32) for a in arrs]
 
@@ -617,11 +617,11 @@ class _CoverScorer:
     def _units(self, bestlen: list) -> int:
         total = 0
         for bl in bestlen:
-            row = bl.tolist()  # scalar indexing runs far faster off a list
-            i, n, u = 0, len(row), 0
+            record = bl.tolist()  # scalar indexing runs far faster off a list
+            i, n, u = 0, len(record), 0
             while i < n:
                 u += 1
-                step = row[i]
+                step = record[i]
                 i += step if step else 1
             total += u
         return total
@@ -873,7 +873,7 @@ def _read_structure_forest(structure_dir: str) -> tuple[list, str | None]:
     docs = got.get("documents") or []
     metas = got.get("metadatas") or []
     forest = []
-    # The structurepalace DEDUPS identical structures to one row carrying a recurrence `count`
+    # The structurepalace DEDUPS identical structures to one record carrying a recurrence `count`
     # (structure_router files one put per source file; a repeated shape bumps the count). A
     # frequency miner must see that recurrence, so each distinct structure is EXPANDED by its
     # count (a tombstoned/set-aside structure feeds no plane) — capped so a hot structure can't
@@ -883,7 +883,7 @@ def _read_structure_forest(structure_dir: str) -> tuple[list, str | None]:
             continue
         meta = metas[i] if i < len(metas) else {}
         # The kapae gate reads `lar_tombstoned` — the key structurepalace_io actually stamps at
-        # set-aside. Any other spelling reads absent on every row and lets every set-aside structure
+        # set-aside. Any other spelling reads absent on every record and lets every set-aside structure
         # straight into the forest.
         if isinstance(meta, dict) and meta.get("lar_tombstoned"):
             continue

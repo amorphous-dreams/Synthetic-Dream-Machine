@@ -99,14 +99,14 @@ carrying almost the whole object contributes no complementary coordinate; ''ther
 
 ''No plane MAY be read without its ceiling.'' `plane_capacity` reads it, and the base space ''is part of''
 ''the question'' — the ceiling reads ''through the pushforward onto the RECORD base'', never over the plane's
-own rows. A pattern plane's native ceiling approaches `log2(N_patterns)` by construction:
+own entries. A pattern plane's native ceiling approaches `log2(N_patterns)` by construction:
 that number ''measures the ID column and nothing else'' — the instrument scoring its own primary key, the
 purest form of manufacturing a finding. The reading:
 
 <<~ scale name=`ceiling` ranks=`record-ceiling ~ H(record) ~ the plane COULD carry the record's signal (never that it DOES) -> record-ceiling << H(record) ~ it CANNOT — STOP; the parser upstream threw the signal away, and no metric, no weight, and no dial downstream brings it back`>>
 
 A plane whose collection fails to load MUST report `unreadable`, loudly, with the error class named.
-Silence there hides a plane: a collection that fails to load and reports nothing drops out of every report while it still holds its rows.
+Silence there hides a plane: a collection that fails to load and reports nothing drops out of every report while it still holds its entries.
 
 !!! What the chain LICENSES, and a product never could
 
@@ -539,6 +539,6 @@ five-plane count (#owed, the-five-plane-count).
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;nTEWT2_kAoEDQCTMZuTZjYOdC9yvODk-KY9sZK77kHI`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;HBKyhqdE29Rm0zcydi6g2ewpyprnm59IvwBzG7UQmus`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -1,5 +1,6 @@
 /**
- * vault-door — `lares vault status|unlock|bind|unbind` and the founding TTY gatherer, on real files under a scratch root.
+ * vault-door — `lares vault status|bind|unbind` and the founding TTY gatherer, on real files under a scratch root. A route
+ * proves against the custody tree by `unlockCustody` itself: no CLI verb opens a vessel beside its pūlama.
  *
  * The prompt layer is the one fake: a scripted queue stands in for the operator's keystrokes. Everything beneath it (the
  * slot tree, the custody root, the sealed writer) is the real thing, so a wrong credential is a real AEAD miss.
@@ -65,16 +66,19 @@ async function slots(): Promise<{ id: string }[]> {
 }
 
 const run = (...argv: string[]): Promise<number> => cmdVault(parseArgs(["vault", ...argv, "json=true"]));
+/** Whether a route opens the vessel's custody tree, read on the files themselves. */
+const opens = async (passphrase: string): Promise<boolean> => {
+  const homes = vesselCustodyHomes();
+  return (await unlockCustody({ io: new FsCustodyIo(homes), homes, credentials: [{ kind: "passphrase", passphrase }] })).reading === "opens";
+};
 
 /** The pūlama's signals: this suite stands no pūlama, so none of them may leak in from the operator's own house. */
-const PULAMA_KEYS = ["HOME", "LARES_PULAMA", "LAR_PULAMA_SOCKET"] as const;
+const PULAMA_KEYS = ["LAR_PULAMA_SOCKET"] as const;
 let priorEnv: Record<string, string | undefined> = {};
 beforeEach(async () => {
   root = mkdtempSync(join(tmpdir(), "vault-door-"));
   process.env["LAR_ROOT"] = root;
   priorEnv = Object.fromEntries(PULAMA_KEYS.map((k) => [k, process.env[k]]));
-  process.env["HOME"] = join(root, "operator");
-  delete process.env["LARES_PULAMA"];
   delete process.env["LAR_PULAMA_SOCKET"];
   tty = true; answers.length = 0; out = []; err = [];
   vi.spyOn(console, "log").mockImplementation((...a) => { out.push(a.join(" ")); });
@@ -90,10 +94,10 @@ afterEach(() => {
 });
 
 describe("vault door — a credential rides a TTY alone", () => {
-  it("★ with no TTY, unlock/bind/unbind refuse BY NAME and write nothing ★", async () => {
+  it("★ with no TTY, bind/unbind refuse BY NAME and write nothing ★", async () => {
     tty = false;
     const before = tree(root);
-    for (const argv of [["unlock"], ["bind"], ["unbind", "abc"]]) {
+    for (const argv of [["bind"], ["unbind", "abc"]]) {
       out.length = 0;
       expect(await run(...argv)).toBe(1);
       expect(out.join("")).toMatch(/CredentialTtyRefusal/);
@@ -106,7 +110,7 @@ describe("vault door — a credential rides a TTY alone", () => {
     const refusal = await gatherFoundingRoute().catch((e: unknown) => e);
     expect(refusal).toBeInstanceOf(CredentialTtyRefusal);
     expect((refusal as Error).message).toMatch(/tools\/lares-container\.sh found/);
-    expect((refusal as Error).message).toMatch(/--profile offline run --rm offline vessel found/);
+    expect((refusal as Error).message).toMatch(/--profile offline run --rm offline found/);
   });
 
   it("the founding gatherer on a TTY returns one passphrase slot", async () => {
@@ -124,12 +128,12 @@ describe("vault door — one face's own tree", () => {
     if (u.reading !== "opens") throw new Error("node key did not open");
     const holder = makeCustodyHolder({ io, homes });
     await holder.adopt(u.treeKey);
-    const { fcid } = await holder.foundFace({ group: "1".repeat(64), slots: [{ t: 1, pins: [{ kind: "passphrase", passphrase: PW }] }] });
+    const { custodyId } = await holder.foundFace({ group: "1".repeat(64), slots: [{ t: 1, pins: [{ kind: "passphrase", passphrase: PW }] }] });
     await holder.lock();
-    return fcid;
+    return custodyId;
   }
 
-  it("★ status prints a face as one counted line with digests, never its rows by name ★", async () => {
+  it("★ status prints a face as one counted line with digests, never its entries by name ★", async () => {
     await foundOneFace();
     out.length = 0;
     expect(await cmdVault(parseArgs(["vault", "status", "json=false"]))).toBe(0);
@@ -139,15 +143,15 @@ describe("vault door — one face's own tree", () => {
   });
 
   it("★ bind --face N lands in the face's own tree and leaves the node tree at its one slot ★", async () => {
-    const fcid = await foundOneFace();
+    const custodyId = await foundOneFace();
     answers.push("p", PW, "n", PW2);
     expect(await run("bind", "face=0", "passphrase=true")).toBe(0);
     expect(await slots()).toHaveLength(1);                                                     // the node tree is untouched
     const homes = vesselCustodyHomes();
     const io = new FsCustodyIo(homes);
-    const second = await openFaceTree({ io, homes, fcid, credentials: [{ kind: "passphrase", passphrase: PW2 }] });
+    const second = await openFaceTree({ io, homes, custodyId, credentials: [{ kind: "passphrase", passphrase: PW2 }] });
     expect(second.reading).toBe("opens");
-    const refusal = await openFaceTree({ io, homes, fcid, credentials: [{ kind: "passphrase", passphrase: "not-a-route" }] });
+    const refusal = await openFaceTree({ io, homes, custodyId, credentials: [{ kind: "passphrase", passphrase: "not-a-route" }] });
     expect(refusal.reading).toBe("no-slot-opens");                                             // CONTROL
   });
 
@@ -160,25 +164,20 @@ describe("vault door — one face's own tree", () => {
 });
 
 describe("vault door — status, unlock, bind, unbind", () => {
-  it("status prints the custody tree, the rows and the relation class", async () => {
+  it("status prints the custody tree, the entries and the relation class", async () => {
     expect(await run("status")).toBe(0);
     const j = JSON.parse(out.join("").trim().split("\n").pop()!);
     expect(j.data.custody.tree.reading).toBe("readable");
     expect(j.data.custody.tree.slots).toHaveLength(1);
-    expect(j.data.custody.rows.some((r: { row: string; reading: string }) => r.row === "gate-root" && r.reading === "sealed")).toBe(true);
+    expect(j.data.custody.entries.some((r: { record: string; reading: string }) => r.record === "gate-root" && r.reading === "sealed")).toBe(true);
     expect(JSON.stringify(j)).not.toContain(PW);
   });
 
   it("★ a right route opens and a wrong route refuses and destroys nothing ★", async () => {
     const before = tree(root);
-    answers.push("p", "not-the-passphrase", "n");
-    expect(await run("unlock")).toBe(1);
+    expect(await opens("not-the-passphrase")).toBe(false);
     expect(tree(root)).toBe(before);
-    out.length = 0;
-    answers.push("p", PW, "n");
-    expect(await run("unlock")).toBe(0);
-    expect(out.join("")).toMatch(/"reading":"opens"/);
-    expect(out.join("")).not.toContain(PW);
+    expect(await opens(PW)).toBe(true);
   });
 
   it("bind adds a slot that opens on its own route; unbind prints the offer and, under --rotate, ends the removed route", async () => {
@@ -203,10 +202,8 @@ describe("vault door — status, unlock, bind, unbind", () => {
     answers.push("p", PW, "n", PW);                   // unlock, then re-enter the staying slot's route
     expect(await run("unbind", again[1]!.id, "rotate=true")).toBe(0);
     expect(out.join("")).toMatch(/"rotated":true/);
-    answers.push("p", PW2, "n");
-    expect(await run("unlock")).toBe(1);               // the removed route opens nothing
-    answers.push("p", PW, "n");
-    expect(await run("unlock")).toBe(0);               // the staying route still opens
+    expect(await opens(PW2)).toBe(false);              // the removed route opens nothing
+    expect(await opens(PW)).toBe(true);                // the staying route still opens
   }, 60_000);
 
   it("★ `unbind rotate=true <id>` rotates, exactly as `unbind <id> rotate=true` does ★", async () => {
@@ -218,12 +215,11 @@ describe("vault door — status, unlock, bind, unbind", () => {
     expect(await run("unbind", "rotate=true", two[1]!.id)).toBe(0);
     expect(out.join("")).toMatch(/"rotated":true/);
     expect(await slots()).toHaveLength(1);
-    answers.push("p", PW2, "n");
-    expect(await run("unlock")).toBe(1);               // the removed route opens nothing
+    expect(await opens(PW2)).toBe(false);              // the removed route opens nothing
     // `rotate=<a word>` refuses at the dispatcher by the carrier's stated kind (fold-flags-refuse-by-name), before this door runs.
   }, 60_000);
 
-  it("★ status --verbose gives ONE reading of each standing file: a floor row beside its law, a bare hot row as a fault, a private file outside the table by name ★", async () => {
+  it("★ status --verbose gives ONE reading of each standing file: a floor tiddler beside its law, a bare hot entry as a fault, a private file outside the table by name ★", async () => {
     const homes = vesselCustodyHomes();
     writeFileSync(join(homes.identity, ".vessel-key.json"), "{}", { mode: 0o600 });
     writeFileSync(join(homes.identity, ".persona-enroll-pending.json"), "{}", { mode: 0o600 });
@@ -245,7 +241,7 @@ describe("vault door — status, unlock, bind, unbind", () => {
     const j = JSON.parse(out.join("").trim().split("\n").pop()!);
     expect(Object.keys(j.data).sort()).toEqual(["custody", "door"]);
     expect(j.data.custody.outside.map((o: { file: string }) => o.file)).toEqual(["side-key.json"]);
-    expect(j.data.custody.rows.filter((r: { fault: boolean }) => r.fault).map((r: { row: string }) => r.row)).toEqual(["enroll-pending"]);
+    expect(j.data.custody.entries.filter((r: { fault: boolean }) => r.fault).map((r: { record: string }) => r.record)).toEqual(["enroll-pending"]);
   });
 
   it("★ CONTROL: a clean custody home reads no fault and nothing outside the table ★", async () => {
@@ -255,7 +251,7 @@ describe("vault door — status, unlock, bind, unbind", () => {
     expect(text).toMatch(/outside the table\s+nothing/);
   });
 
-  it("★ an unbind that rotates asks the rotation's census FIRST: a sealed file no row names refuses by name and both slots stay bound ★", async () => {
+  it("★ an unbind that rotates asks the rotation's census FIRST: a sealed file no entry names refuses by name and both slots stay bound ★", async () => {
     answers.push("p", PW, "n", PW2);
     await run("bind", "passphrase=true");
     const two = await slots();
@@ -333,7 +329,7 @@ describe("vault door — restore reads the bundle's route on a terminal", () => 
     expect(out.join("")).toMatch(/CredentialTtyRefusal/);
   });
 
-  it("restore of a file that reads as no bundle refuses `bundle-malformed`, and moves no row", async () => {
+  it("restore of a file that reads as no bundle refuses `bundle-malformed`, and moves no entry", async () => {
     const bent = join(root, "bent.bundle");
     writeFileSync(bent, "no bundle here");
     const before = tree(root);
@@ -363,7 +359,7 @@ describe("vault status answers a pipe in prose (quiet-pipe)", () => {
   function piped(): void { Object.defineProperty(process.stdout, "isTTY", { value: false, configurable: true }); }
   afterEach(() => { delete (process.stdout as { isTTY?: boolean }).isTTY; });
 
-  it("★ a piped `vault status` prints the short summary a terminal reads: no JSON, no sealed row by name ★", async () => {
+  it("★ a piped `vault status` prints the short summary a terminal reads: no JSON, no sealed record by name ★", async () => {
     piped();
     expect(await cmdVault(parseArgs(["vault", "status"]))).toBe(0);
     const lines = out.join("\n").split("\n").filter((l) => l.trim() !== "");
@@ -371,7 +367,7 @@ describe("vault status answers a pipe in prose (quiet-pipe)", () => {
     expect(lines.join("\n")).toMatch(/slot tree\s+1 slot\(s\)/);
     expect(lines.join("\n")).toMatch(/carriers\s+\d+ standing: \d+ sealed under the vessel key, \d+ outside it by law, 0 at fault/);
     expect(lines.join("\n")).toMatch(/outside the table\s+nothing/);
-    expect(lines.join("\n")).not.toContain("gate-root.bin");                       // a sealed row rests in the count, never by name
+    expect(lines.join("\n")).not.toContain("gate-root.bin");                       // a sealed record rests in the count, never by name
     expect(lines.length, lines.join("\n")).toBeLessThanOrEqual(12);
   });
 
@@ -395,17 +391,17 @@ describe("vault status answers a pipe in prose (quiet-pipe)", () => {
     expect(await cmdVault(parseArgs(["vault", "status", "json=true"]))).toBe(0);
     const j = JSON.parse(out.join("").trim().split("\n").pop()!);
     expect(j.ok).toBe(true);
-    expect(j.data.custody.rows.some((r: { row: string }) => r.row === "gate-root")).toBe(true);
+    expect(j.data.custody.entries.some((r: { record: string }) => r.record === "gate-root")).toBe(true);
   });
 
-  it("★ a piped `vault unlock` answers in prose: its refusal names itself on stderr and stdout carries no JSON; `json=true` keeps the envelope ★", async () => {
+  it("★ a piped `vault bind` answers in prose: its refusal names itself on stderr and stdout carries no JSON; `json=true` keeps the envelope ★", async () => {
     piped();
     tty = false;
-    expect(await cmdVault(parseArgs(["vault", "unlock", "all=true"]))).toBe(1);
+    expect(await cmdVault(parseArgs(["vault", "bind"]))).toBe(1);
     expect(out.join("")).toBe("");
-    expect(err.join("\n")).toMatch(/lares vault unlock: CredentialTtyRefusal/);
+    expect(err.join("\n")).toMatch(/CredentialTtyRefusal/);
     err.length = 0;
-    expect(await cmdVault(parseArgs(["vault", "unlock", "all=true", "json=true"]))).toBe(1);
+    expect(await cmdVault(parseArgs(["vault", "bind", "json=true"]))).toBe(1);
     expect(JSON.parse(out.join("").trim()).error.code).toBe("CredentialTtyRefusal");
   });
 });

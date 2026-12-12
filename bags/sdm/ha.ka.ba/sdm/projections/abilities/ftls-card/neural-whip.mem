@@ -6,7 +6,7 @@
 ```toml meta
 cacheable = true
 role      = "FTLS card projection: Neural Whip — playable surface with clickable component pills"
-tags      = ["components/domain/stuckforce", "components/function/restrain", "components/hook/attack", "mount-points/trait"]
+tags      = ["lar:///ha.ka.ba/sdm/components/domain/stuckforce", "lar:///ha.ka.ba/sdm/components/function/restrain", "lar:///ha.ka.ba/sdm/components/hook/attack", "lar:///ha.ka.ba/sdm/mount-points/trait"]
 title     = "lar:///ha.ka.ba/sdm/projections/abilities/ftls-card/neural-whip"
 type      = "text/memetic-wikitext+tiddlywiki"
 uri-path  = "ha.ka.ba/sdm/projections/abilities/ftls-card/neural-whip"
@@ -52,6 +52,6 @@ A neural tentacle of stuckforce lashes out and strikes ''against Defense'' — n
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;l7g8jBuzaPeDXQ7gxhwfrJ6DNwTbFpAttWnyu89sYII`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;i8-aBEn4N1GU1eVHBX7NnTzKOaFCIBTIjYPOVn8IJUc`>>
 
 <<^ code=`&#x0004;` to=`?`>>

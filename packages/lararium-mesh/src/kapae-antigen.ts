@@ -73,9 +73,9 @@ export interface KahuQuorumSeats {
 }
 
 /**
- * The canonical bytes an antigen entry signs over — everything but the signatures. Sorted-key stable.
- * Composes the shared quorum-entry image at the ANTIGEN domain; that domain keeps an antigen signature
- * un-presentable on the members board (`quorum-entry.ts`).
+ * The canonical bytes an antigen entry signs over — everything but the signatures and the act CID. Sorted-key
+ * stable. The ANTIGEN domain (`kind`) rides among the signed fields, so an antigen signature presents on no other
+ * board.
  */
 export function antigenEntryBytes(entry: Omit<KapaeAntigenEntry, "signatures">): Uint8Array {
   const { actCid: _cid, signatures: _signatures, ...semantic } = entry as KapaeAntigenEntry;

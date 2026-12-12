@@ -73,11 +73,11 @@ def test_fork_conflict_guard_holds_under_concurrent_processes():
         # …and the STORE agrees: the child holds exactly one OPEN fork-parent. This is the invariant
         # `_up_parent` depends on — two open fork-parents make worldline membership nondeterministic.
         store = WorldlineStore(palace)
-        rows = store._conn.execute(
+        entries = store._conn.execute(
             "SELECT frm FROM worldline_edges WHERE to_node=? AND relation='fork' AND valid_to IS NULL",
             ("shared-child",),
         ).fetchall()
-        assert len(rows) == 1, f"child must hold exactly ONE open fork-parent, holds {len(rows)}: {rows}"
+        assert len(entries) == 1, f"child must hold exactly ONE open fork-parent, holds {len(entries)}: {entries}"
 
 
 def test_cycle_guard_holds_under_concurrent_processes():
@@ -105,3 +105,38 @@ def test_wal_and_busy_timeout_are_actually_set():
         busy = store._conn.execute("PRAGMA busy_timeout").fetchone()[0]
         assert mode.lower() == "wal", f"journal_mode must be WAL (readers vs writer), got {mode!r}"
         assert busy >= 1000, f"busy_timeout must make a blocked writer WAIT, got {busy}"
+
+
+def _open_only(palace: str, barrier, out) -> None:
+    barrier.wait()                       # every opener swings at the journal-mode change together
+    store = WorldlineStore(palace)
+    out.put(str(store._conn.execute("PRAGMA journal_mode").fetchone()[0]).lower())  # noqa: SLF001
+
+
+def test_racing_openers_reach_wal_on_the_kernel_wait_with_no_sleep_ladder():
+    # RED before: `_set_wal` retried the journal-mode change forty times with a 50 ms pause between tries.
+    # Now the openers take turns on the palace directory's flock and each reads the mode the file carries.
+    import inspect
+    import worldline_io
+    src = inspect.getsource(worldline_io._set_wal) + inspect.getsource(worldline_io._opening)  # noqa: SLF001
+    assert "sleep" not in src and "attempts" not in inspect.signature(worldline_io._set_wal).parameters  # noqa: SLF001
+    assert not hasattr(worldline_io, "time")
+    with tempfile.TemporaryDirectory() as palace:
+        assert _run(_open_only, [(palace,) for _ in range(8)]) == ["wal"] * 8
+
+
+def test_an_opener_waits_for_the_one_ahead_and_wakes_on_its_release():
+    import fcntl
+    import threading
+    import worldline_io
+    with tempfile.TemporaryDirectory() as palace:
+        fd = os.open(palace, os.O_RDONLY)
+        fcntl.flock(fd, fcntl.LOCK_EX)
+        opened = []
+        t = threading.Thread(target=lambda: opened.append(str(WorldlineStore(palace)._conn.execute("PRAGMA journal_mode").fetchone()[0]).lower()), daemon=True)
+        t.start()
+        t.join(0.5)
+        assert t.is_alive() and opened == [], "the opener passed the one ahead of it"
+        os.close(fd)                     # the one ahead lets go (a dying owner frees it the same way)
+        t.join(30)
+        assert opened == ["wal"]

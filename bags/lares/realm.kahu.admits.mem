@@ -65,7 +65,7 @@ Testimony: the door checks; this slot grants nothing.
 <<has entity=`refusal` name=`usage` params=`cure/[[realm.kahu.admits sub/standing group/<group>]] ~ an unknown act, or a missing group or act-cid=`>>
 <<has entity=`refusal` name=`vessel-composing` params=`~ an unlock still recomposes the vessel; run again once lares vault status reads ready`>>
 <<has entity=`refusal` name=`vessel-silent` params=`~ something holds the store and answers nothing; lares vessel read names the holder`>>
-<<has entity=`refusal` name=`vessel-locked` params=`~ the vessel key stands shut; lares vault unlock opens it`>>
+<<has entity=`refusal` name=`vessel-locked` params=`~ the vessel key stands shut; lares wear opens it`>>
 <<has entity=`refusal` name=`error` params=`~ the store refused; the message names why`>>
 ```
 
@@ -106,6 +106,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;swHH0Mnbnh5jR7DrJVvG3V9nRNr6BLZ2Kj7kUsXqXIo`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;QVvx00Jqr4T3crTQkH7-5qTAvkLtR92XvKehLfhljQo`>>
 
 <<^ code=`&#x0004;` to=`?`>>

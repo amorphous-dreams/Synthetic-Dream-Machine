@@ -1,6 +1,6 @@
 /**
- * ONE HELP SPELLING: `lares help` lists every door and exits 0; `lares help <door>` prints that door's own help; a dash
- * spelling (`--help`) refuses `dash-flag-burned`, naming `lares help`; an unknown name still refuses by name.
+ * ONE HELP SPELLING: `lares help` lists every door and exits 0; `lares help <door>` prints that door's own help; an unknown
+ * name still refuses by name.
  */
 import { seatHelpRenderer } from "../src/command-help.js";
 import { describe, test, expect, vi, afterEach } from "vitest";
@@ -28,25 +28,18 @@ describe("help flags", () => {
     const unknownVerb = await run(["library", "not-a-verb"]);
     expect(unknownVerb.code).toBe(2);
   });
-  test("★ `help` prints the door list and exits 0; a dash spelling refuses, naming `lares help` ★", async () => {
+  test("★ `help` prints the door list and exits 0 ★", async () => {
     const was = seatHelpRenderer(() => ({ ok: true, text: "lar:///library.oracle.speaks  Cast the I Ching by three coins" }));
     let base: Awaited<ReturnType<typeof run>>;
     try { base = await run(["help"]); } finally { seatHelpRenderer(was); }
     expect(base.code).toBe(0);
     expect(base.err).toBe("");
     expect(base.out).toContain("lar:///library.oracle.speaks");
-    const dash = await run(["--help"]);
-    expect(dash.code).toBe(2);
-    expect(dash.out).toBe("");
-    expect(dash.err).toContain("dash-flag-burned: dash flags burned; params ride as name=value (lares help)");
   });
-  test("`lares help <door>` prints its own help; `lares <door> --help` refuses, naming it", async () => {
+  test("`lares help <door>` prints its own help", async () => {
     const own = await run(["help", "bag"]);
     expect(own.code).toBe(0);
     expect(own.out).not.toContain("Commands:");
-    const dash = await run(["bag", "--help"]);
-    expect(dash.code).toBe(2);
-    expect(dash.err).toContain("(lares help bag)");
   });
   test("CONTROL: an unknown command still refuses by name, through the help door too", async () => {
     for (const argv of [["nope"], ["help", "nope"]]) {
@@ -61,8 +54,8 @@ describe("help flags", () => {
     // (`lares help <door>`, then a slot, then the whole), so the list names each door on one line and caps no terminal width.
     const r = await run(["help"]);
     for (const c of COMMANDS) {
-      const rows = r.out.split("\n").filter((l) => new RegExp(`^\\s+(✍ )?${c.name}\\s`).test(l));
-      expect(rows.length, c.name).toBe(1);
+      const entries = r.out.split("\n").filter((l) => new RegExp(`^\\s+(✍ )?${c.name}\\s`).test(l));
+      expect(entries.length, c.name).toBe(1);
     }
   });
 

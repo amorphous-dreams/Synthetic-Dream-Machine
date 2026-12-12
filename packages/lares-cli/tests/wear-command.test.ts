@@ -1,7 +1,7 @@
 /**
- * wear-command — `lares wear N`: unlock opens custody, wear chooses the face. The command asks no route, sends one `wear` frame
- * carrying the face alone, and on a vessel holding no key names the one act that opens it. `lares vault unlock` gathers a route
- * only while custody stays closed: on a held key a bare unlock asks nothing and names `lares wear N`.
+ * wear-command — `lares wear N`: the pūlama's dial opens custody, wear chooses the face. The command asks no route, sends one
+ * `wear` frame carrying the face alone, and on a vessel holding no key and no pūlama refuses `custody-locked`. On a held key a
+ * bare wear asks nothing and names `lares wear N`.
  */
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -48,20 +48,18 @@ import { readOwnHand } from "@lararium/node";
 let cmdWear: (args: ReturnType<typeof parseArgs>) => Promise<number>;
 /** The hand gate's seam: how the command reads its own branch. A hand by default; a test names another reading. */
 let setWearHand: (read: () => import("@lararium/node").HandReading) => void = () => {};
-let cmdVault: typeof import("../src/commands/vault.js").cmdVault;
 let COMMANDS: typeof import("../src/bin/lares.js").COMMANDS;
 beforeAll(async () => {
   vi.resetModules();
   const wearModule = "../src/commands/wear.js";
   ({ cmdWear, setWearHand = setWearHand } = await import(/* @vite-ignore */ wearModule).catch(() => ({ cmdWear: async () => { throw new Error("no `wear` command stands"); } })));
-  ({ cmdVault } = await import("../src/commands/vault.js"));
   ({ COMMANDS } = await import("../src/bin/lares.js"));
 });
 
 let out: string[];
 let root: string;
 /** The operator's own house and the harness's seat marks: none may leak in, so each test names the ones it stands. */
-const ENV_KEYS = ["HOME", "LARES_PULAMA", "LAR_PULAMA_SOCKET", "CLAUDECODE", "CODEX_SANDBOX", "CODEX_SANDBOX_NETWORK_DISABLED", "LARES_SEAT"] as const;
+const ENV_KEYS = ["LAR_PULAMA_SOCKET", "CLAUDECODE", "CODEX_SANDBOX", "CODEX_SANDBOX_NETWORK_DISABLED", "LARES_SUMMONED"] as const;
 let priorEnv: Record<string, string | undefined> = {};
 beforeEach(() => {
   prompts = 0; frames.length = 0; out = []; landings.length = 0; landed = { granted: 0, lifted: 0, pending: 0 };
@@ -69,7 +67,6 @@ beforeEach(() => {
   process.env["LAR_ROOT"] = root;
   priorEnv = Object.fromEntries(ENV_KEYS.map((k) => [k, process.env[k]]));
   for (const k of ENV_KEYS) delete process.env[k];
-  process.env["HOME"] = join(root, "operator");
   setWearHand(() => ({ admit: "hand" }));
   vi.spyOn(console, "log").mockImplementation((...a: unknown[]) => { out.push(a.join(" ")); });
   vi.spyOn(console, "error").mockImplementation((...a: unknown[]) => { out.push(a.join(" ")); });
@@ -111,20 +108,20 @@ describe("RED lares wear N", () => {
     expect(frames.at(-1)).toEqual({ op: "wear", face: 2 });
   });
 
-  it("wear-names-unlock-when-custody-is-closed, and sends no wear", async () => {
+  it("wear-refuses-a-closed-vessel-with-no-pulama, and sends no wear", async () => {
     door = () => custody(false);
     expect(await wear("1")).toBe(1);
     expect(prompts).toBe(0);
     expect(frames).toEqual([{ op: "custody" }]);
     expect(answer().error?.code).toBe("custody-locked");
-    expect(answer().error?.message).toMatch(/lares vault unlock/);
+    expect(answer().error?.message).toMatch(/lares found/);
   });
 
-  it("a refusal from the door answers its own name (face-not-lent names the lend)", async () => {
+  it("a refusal from the door answers its own name (face-dark names the light that cures it)", async () => {
     door = (frame) => frame["op"] === "custody" ? custody(true)
-      : { op: "wear", status: "error", errorMessage: "the pūlama lends this vessel h0, h2, and h1 stands outside that set", refusal: { reason: "face-not-lent", lent: [0, 2] } };
+      : { op: "wear", status: "error", errorMessage: "the pūlama holds h1 dark (lit: h0, h2): `lares pulama light 1` lights it from your route", refusal: { reason: "face-dark", lit: [0, 2] } };
     expect(await wear("1")).toBe(1);
-    expect(answer().error).toMatchObject({ code: "face-not-lent" });
+    expect(answer().error).toMatchObject({ code: "face-dark" });
     expect(answer().error?.message).toMatch(/h0, h2/);
   });
 
@@ -135,9 +132,9 @@ describe("RED lares wear N", () => {
     expect(answer().error?.message).toMatch(/h1 did not stand \(h1 would not stand\); h0 worn again/);
   });
 
-  it("no face, or a face that names no handle index, refuses as usage before any frame", async () => {
+  it("a face that names no handle index refuses as usage before any frame", async () => {
     door = () => custody(true);
-    for (const argv of [[], ["one"], ["-1"], ["1.5"]]) {
+    for (const argv of [["one"], ["-1"], ["1.5"]]) {
       frames.length = 0; out = [];
       expect(await wear(...argv)).not.toBe(0);
       expect(answer().error?.code).toBe("usage");
@@ -145,7 +142,7 @@ describe("RED lares wear N", () => {
     }
   });
 
-  it("★ RED a wear onto the face already worn replays the share landing: the rows a grant carried for it lift, by name (the referee walk's `stands worn already` changed nothing) ★", async () => {
+  it("★ RED a wear onto the face already worn replays the share landing: the entries a grant carried for it lift, by name (the referee walk's `stands worn already` changed nothing) ★", async () => {
     door = (frame) => frame["op"] === "custody" ? custody(true) : { op: "wear", face: 2, held: true, already: true, standing: "hearth" };
     landed = { granted: 0, lifted: 1, pending: 0 };
     expect(await cmdWear(parseArgs(["wear", "2", "json=false"]))).toBe(0);
@@ -163,7 +160,7 @@ describe("RED lares wear N", () => {
     door = (frame) => frame["op"] === "custody" ? custody(true) : { op: "wear", face: 1, held: true, standing: "hearth" };
     landed = { granted: 0, lifted: 0, pending: 1 };
     expect(await cmdWear(parseArgs(["wear", "1", "json=false"]))).toBe(0);
-    expect(out.join("\n")).toMatch(/shares: 1 grant\(s\) wait for a shut face/);
+    expect(out.join("\n")).toMatch(/shares: 1 grant\(s\) wait for a dark face/);
     out = []; landed = { granted: 0, lifted: 0, pending: 0 };
     expect(await cmdWear(parseArgs(["wear", "1", "json=false"]))).toBe(0);
     expect(out).toEqual(["wearing h1: the vessel stands as hearth. This verb asked for no route."]);
@@ -175,54 +172,21 @@ describe("RED lares wear N", () => {
   });
 
   it("the command table seats `wear`", async () => {
-    const row = COMMANDS.find((c) => c.name === "wear");
-    expect(row).toBeDefined();
+    const entry = COMMANDS.find((c) => c.name === "wear");
+    expect(entry).toBeDefined();
   });
 });
 
-describe("RED vault unlock gathers a route only while custody stays closed", () => {
-  it("unlock-on-a-held-key-asks-nothing and names `lares wear N`", async () => {
+describe("RED a bare wear on a held key asks nothing", () => {
+  it("wear-on-a-held-key-asks-nothing and names `lares wear N`", async () => {
     door = () => custody(true);
-    expect(await cmdVault(parseArgs(["vault", "unlock", "json=true"]))).toBe(0);
+    expect(await wear()).toBe(0);
     expect(prompts).toBe(0);
     expect(frames).toEqual([{ op: "custody" }]);
     expect(answer()).toMatchObject({ ok: true, data: { reading: "already-unlocked" } });
+    out = [];
+    expect(await cmdWear(parseArgs(["wear", "json=false"]))).toBe(0);
     expect(out.join("\n")).toMatch(/lares wear N/);
-  });
-
-  it("★ `unlock --face N` on a held key with N standing open asks nothing: it wears N ★", async () => {
-    door = (frame) => frame["op"] === "custody" ? custody(true)
-      : frame["op"] === "census" ? { op: "census", facesLit: [0, 1, 2], facesLocked: [] }
-      : { op: "wear", face: 1, held: true, standing: "hearth" };
-    expect(await cmdVault(parseArgs(["vault", "unlock", "face=1", "json=true"]))).toBe(0);
-    expect(prompts).toBe(0);
-    expect(frames).toEqual([{ op: "custody" }, { op: "census" }, { op: "wear", face: 1 }]);
-    expect(answer()).toMatchObject({ ok: true, data: { op: "wear", face: 1 } });
-    expect(landings, "the unlock that wears an open face replays the share landing, as the wear does").toHaveLength(1);
-  });
-
-  it("`unlock --face N` on a held key where no face hN stands refuses by name and asks nothing", async () => {
-    door = (frame) => frame["op"] === "custody" ? custody(true) : { op: "census", facesLit: [0], facesLocked: [1] };
-    expect(await cmdVault(parseArgs(["vault", "unlock", "face=4", "json=true"]))).toBe(1);
-    expect(prompts).toBe(0);
-    expect(frames.map((f) => f["op"])).toEqual(["custody", "census"]);
-    expect(answer().error?.code).toBe("face-not-standing");
-  });
-
-  it("CONTROL: `unlock --face N` on a held key with N shut still asks N's own route", async () => {
-    door = (frame) => frame["op"] === "custody" ? custody(true)
-      : frame["op"] === "census" ? { op: "census", facesLit: [0], facesLocked: [1] }
-      : { op: "unlock", reading: "opens", slot: "slot-1", held: true, standing: "hearth" };
-    await cmdVault(parseArgs(["vault", "unlock", "face=1", "json=true"]));
-    expect(prompts).toBeGreaterThan(0);
-    expect(frames.map((f) => f["op"]).slice(0, 3)).toEqual(["custody", "census", "unlock"]);
-  });
-
-  it("CONTROL: on a closed vessel the unlock gathers its route and sends it", async () => {
-    door = (frame) => frame["op"] === "custody" ? custody(false) : { op: "unlock", reading: "opens", slot: "slot-1", held: true, standing: "hearth" };
-    await cmdVault(parseArgs(["vault", "unlock", "json=true"]));
-    expect(prompts).toBeGreaterThan(0);
-    expect(frames.map((f) => f["op"]).slice(0, 2)).toEqual(["custody", "unlock"]);
   });
 });
 
@@ -275,13 +239,13 @@ describe("RED a wear flushes every shore before it turns the face (the vessel as
 
   it("WS3 a saves-held refusal prints the vessel's words and the act that lights the face; `yes=true` never turns it, and the frame carries no other word", async () => {
     door = (frame) => frame["op"] === "custody" ? custody(true)
-      : { op: "wear", status: "error", errorMessage: "wearing h1 composes the vessel again, which would drop them, so nothing moved. face h2 holds 1 save(s) in memory that no seat has sealed (its light refused); unlock it again (`lares vault unlock face=2`), and its own seat seals them", refusal: { reason: "saves-held" } };
+      : { op: "wear", status: "error", errorMessage: "wearing h1 composes the vessel again, which would drop them, so nothing moved. face h2 holds 1 save(s) in memory that no seat has sealed (its light refused); unlock it again (`lares pulama light 2`), and its own seat seals them", refusal: { reason: "saves-held" } };
     expect(await wear("1", "yes=true")).toBe(1);
     expect(frames).toEqual([{ op: "custody" }, { op: "wear", face: 1, yes: true }]);
     expect(prompts, "no word is asked").toBe(0);
     const a = answer();
     expect(a).toMatchObject({ ok: false, error: { code: "saves-held" } });
-    expect(a.error!.message).toContain("lares vault unlock face=2");
+    expect(a.error!.message).toContain("lares pulama light 2");
     expect(a.error!.message).not.toMatch(/accept-loss/);
   });
 
@@ -293,5 +257,27 @@ describe("RED a wear flushes every shore before it turns the face (the vessel as
     expect(text).toContain("wearing h1: the vessel stands as hearth.");
     expect(text).toMatch(/shore: daemon wrote 2 owed carrier\(s\)/);
     expect(text).toMatch(/shore: wiki:sdm wrote 0 owed carrier\(s\); 1 left unwritten: failed lar:\/\/\/a\.b\.c\/stuck \(its reconcile threw again on the retry\)/);
+  });
+});
+
+describe("RED lares wear N pour=true: the pour reads its own outcome", () => {
+  const leaf = (landed: number, extra: Record<string, unknown> = {}) => ({ leaf: "faces/heron/", reading: { landed, refused: [], standsOff: [], unanswered: 0, ...extra } });
+  it("a whole pour answers zero with its counts, the frame carrying `settle: true`", async () => {
+    door = (frame) => frame["op"] === "custody" ? custody(true) : { op: "wear", face: 1, held: true, standing: "hearth", pour: { leaves: [leaf(4)] } };
+    expect(await wear("1", "pour=true")).toBe(0);
+    expect(frames).toEqual([{ op: "custody" }, { op: "wear", face: 1, settle: true }]);
+    expect(answer()).toMatchObject({ ok: true, data: { pourVerdict: { whole: true, landed: 4, leaves: 1 } } });
+  });
+
+  it("a torn pour answers non-zero, naming each reason", async () => {
+    door = (frame) => frame["op"] === "custody" ? custody(true) : { op: "wear", face: 1, held: true, standing: "hearth", pour: { leaves: [leaf(0, { waveRefused: { why: "ENOSPC" } })] } };
+    expect(await wear("1", "pour=true")).toBe(1);
+    expect(answer()).toMatchObject({ ok: false, error: { code: "pour-torn", message: expect.stringMatching(/faces\/heron\/: the island refused the wave \(ENOSPC\)/) } });
+  });
+
+  it("a settled wear whose vessel names no outcome answers non-zero, never success", async () => {
+    door = (frame) => frame["op"] === "custody" ? custody(true) : { op: "wear", face: 1, held: true, standing: "hearth" };
+    expect(await wear("1", "pour=true")).toBe(1);
+    expect(answer()).toMatchObject({ ok: false, error: { code: "pour-torn" } });
   });
 });

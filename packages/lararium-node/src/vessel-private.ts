@@ -10,7 +10,7 @@
  * OWNERSHIP DECIDES FIRST (the train's Sol read, controller ruling): each id carries its owning face, the PersonaGroup
  * whose plane it holds, or `vessel` for the daemon document and the catalog (the vessel mounts one face, so `vessel` reads
  * as the daemon mount). A classed document crosses only to a peer proven as its owner. No catalog pointer, alias or bridge
- * widens that: the daemon mount's bridge admits whatever a catalog row names, so it never decides a vessel-private id alone.
+ * widens that: the daemon mount's bridge admits whatever a catalog entry names, so it never decides a vessel-private id alone.
  *
  * WHO READS ONE: a peer proven as its owner whose relation also opens it (`vesselPrivateRelationOpens`), measured from the
  * lanes that serve these documents today:
@@ -29,11 +29,12 @@
  *
  * Meme: lar:///ha.ka.ba/lares/docs/stable-founding-road#/P26
  */
-import { readFileSync, statSync } from "node:fs";
+import { statSync } from "node:fs";
 import { interpretAsDocumentId, type AutomergeUrl, type DocumentId, type PeerId } from "@automerge/automerge-repo";
 import { edgeLedgerDocUrl } from "@lararium/mesh/deterministic-doc";
 import { type FederationGate } from "@lararium/mesh/federation-gate";
 import { bootDaemonUrl, bootFacePlanes } from "./boot-face-planes.js";
+import { readSocialBootstrap } from "./social-bootstrap.js";
 
 type BootTiddlers = Readonly<Record<string, { text?: string }>>;
 
@@ -42,13 +43,9 @@ const idOfUrl = (url: string | null | undefined): string | null => {
   try { return String(interpretAsDocumentId(url as AutomergeUrl)); } catch { return null; }
 };
 
-/** The bootstrap file's tiddlers, both parses guarded: a torn or absent file reads `null` (the boot reads it as none). */
+/** The bootstrap file's entries, parsed once (`social-bootstrap`): a torn or absent file reads `null` (the boot reads it as none). */
 export function readBootTiddlers(bootstrapPath: string): Record<string, { text?: string }> | null {
-  try {
-    const plugin = JSON.parse(readFileSync(bootstrapPath, "utf8")) as Record<string, unknown>;
-    const packed = JSON.parse(String(plugin["text"] ?? "{}")) as { tiddlers?: Record<string, { text?: string }> };
-    return packed.tiddlers ?? {};
-  } catch { return null; }
+  try { return readSocialBootstrap(bootstrapPath); } catch { return null; }
 }
 
 /** The owner the daemon document and the catalog carry: the vessel itself, read as the face it wears. */

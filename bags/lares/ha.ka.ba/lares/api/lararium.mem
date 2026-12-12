@@ -8,7 +8,7 @@ cacheable = true
 hydrate   = true
 namespace = "&#x0950; &#x0901;"
 role      = "canonical lararium seat, mechanics shelf, mandatory child-hydration bridge to session dials"
-tags      = ["api/pono/meme"]
+tags      = ["lar:///ha.ka.ba/lares/api/pono/meme"]
 title     = "lar:///ha.ka.ba/lares/api/lararium"
 type      = "text/memetic-wikitext+tiddlywiki"
 uri-path  = "ha.ka.ba/lares/api/lararium"
@@ -63,6 +63,6 @@ The lararium prepares the handoff to `lar:///ha.ka.ba/lares/api/pono/config` by 
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;8phnXXtTDaeNjbuExtuY8i4xceWeMVoVwlTD05eieBY`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;QGFPU9Upu7qtjeJhjs6-V_yH1ShwZYnHXOkW6ATBjnw`>>
 
 <<^ code=`&#x0004;` to=`?`>>

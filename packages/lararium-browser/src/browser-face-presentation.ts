@@ -11,7 +11,7 @@
  * way the node's joinee does (`lararium-node` `dial-presentation`, the joinee branch): the face's record (the root
  * holder's certificates and grants, `record:<group>`), the dial the root-signed answer carried (the hearth's charter
  * and the face's own admit at the hearth's Nexus, `dial:<group>`), and the face-scoped key the request minted into
- * this browser's own custody row. The admit reads at the root the KEPT charter seats (`presentedAdmitReader`), never
+ * this browser's own custody record. The admit reads at the root the KEPT charter seats (`presentedAdmitReader`), never
  * at one the gate or a URL names; the session opens on the mesh's one door (`openJoinedFaceSession`). Each absence is
  * named: the pin's Nexus, the face's group, the join, the dial, the charter, the admit's verdict, the scope, the grant,
  * the key, or the session's own refusal.
@@ -106,7 +106,7 @@ export async function composeBrowserFacePresentation(args: {
     .find((g) => g !== null && g.scope.faceKey === scope.faceKey && g.scope.nexus === scope.nexus) ?? null;
   if (grant === null) return { refusal: "grant-absent" };
 
-  // THIS BROWSER'S OWN KEY for the scope, named from its custody row and never from the certificate.
+  // THIS BROWSER'S OWN KEY for the scope, named from its custody record and never from the certificate.
   let secret: unknown;
   try { secret = await readKeystoreRecord(args.idbName, faceKeyRecord(group, scope)); }
   catch (error) {

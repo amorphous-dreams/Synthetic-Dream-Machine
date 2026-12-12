@@ -64,8 +64,8 @@ describe("KeyhiveProvider at the keyhive boundary", () => {
 
   test("a sentinel names its document and its agent, and DELEGATED and REVOKED events stamp that document", async () => {
     const { KeyhiveProvider, InMemoryEventStore } = await import("../src/index.js");
-    const rows: { variant: string; island?: string }[] = [];
-    const eventStore = { put: async (r: { variant: string; island?: string }) => { rows.push(r); }, list: async () => [] };
+    const entries: { variant: string; island?: string }[] = [];
+    const eventStore = { put: async (r: { variant: string; island?: string }) => { entries.push(r); }, list: async () => [] };
     const founder = new KeyhiveProvider();
     const reader = new KeyhiveProvider();
     await founder.init({ seed: new Uint8Array(32).fill(0x74), eventStore: eventStore as never });
@@ -80,8 +80,8 @@ describe("KeyhiveProvider at the keyhive boundary", () => {
     await founder.revokeSentinelMember(readerId, docIdHex);
     await founder.settleEvents();
 
-    const delegated = rows.filter((r) => r.variant === "DELEGATED");
-    const revoked = rows.filter((r) => r.variant === "REVOKED");
+    const delegated = entries.filter((r) => r.variant === "DELEGATED");
+    const revoked = entries.filter((r) => r.variant === "REVOKED");
     expect(delegated.length).toBeGreaterThan(0);                       // CONTROL: the capture heard the grant
     expect(delegated.every((r) => r.island === docIdHex)).toBe(true);
     expect(revoked.length).toBeGreaterThan(0);
@@ -116,9 +116,9 @@ describe("KeyhiveProvider at the keyhive boundary", () => {
       };
       await peer.dispose();
     }
-    // The gate is BINARY (capability-provider: read or admin). The relay row reads true because the gate asks
+    // The gate is BINARY (capability-provider: read or admin). The relay entry reads true because the gate asks
     // "any grant?", never "a grant that carries the key?": keyhive itself orders relay BELOW read. No door of
-    // this tree grants relay, so the row stays unreachable until one does; that day this row wants a ruling.
+    // this tree grants relay, so the entry stays unreachable until one does; that day this entry wants a ruling.
     expect(verdicts).toEqual({
       relay: { read: true, admin: false },
       read:  { read: true, admin: false },

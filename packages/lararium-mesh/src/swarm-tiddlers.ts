@@ -1,7 +1,7 @@
 /**
- * swarm-tiddlers — the swarm's live controls as signed records under `$:/lares/swarm/`, resting in the vessel's sealed custody row.
+ * swarm-tiddlers — the swarm's live controls as signed records under `$:/lares/swarm/`, resting in the vessel's sealed custody tiddler.
  *
- * Placement keeps them off disk: a custody row has no mirror and no Repo announces it (the node's `swarm-wiki`, the pūlama's
+ * Placement keeps them off disk: a custody tiddler has no mirror and no Repo announces it (the node's `swarm-wiki`, the pūlama's
  * `pulama-state` records); this module holds the records. Each record rests as the JSON of
  * `{ body, signer, sig }` in a tiddler's text, the body naming the `swarm-act` domain, and a READ verifies it before it trusts a byte:
  * shape, domain, face group, signature, the title the body belongs at, and the role of the signer. Any failure reads as refused, and the
@@ -10,19 +10,17 @@
  *   lei/<rite>/<branch>/<lei cid>
  *                              a lei binds a rite (`push` · `kukulu` · `keep`, `swarm-lei-rite.ts`), a branch, a head and the lei it follows
  *                              there (`after`: that lei's cid, null for the first of its rite at the branch); each lei rests at its
- *                              own row; signed by the face's hand; read only beside its co-sign, asked under `ward-<rite>-lei`; a
+ *                              own tiddler; signed by the face's hand; read only beside its co-sign, asked under `ward-<rite>-lei`; a
  *                              rite's standing lei at a branch ends the longest co-signed `after` chain from its first lei (two tips
  *                              read as a fork, and neither stands); returned once (`lei-returned/<lei cid>`, the vessel's witness). One
  *                              rite's lei never reads, co-signs or spends as the other's.
- *   lane/<lane>/state          a lead's lane state, signed under the lead's own seat name
- *   roster/<seat>              a seat's spend reading, signed by the VESSEL as witness, never by the measured lead
  *                              A lei's REACH: a `wide` lei (the default) names no head and carries `returns`, the count of spends
  *                              the hand wrote into it; a `head` lei pins one head and spends once. The signed lei stands as the
  *                              operator's consent, and a `push` lei adds its ward co-sign; no receipt weighs a spend.
- *   lei-returned/<lei cid>/<n>      one spend of a lei, the vessel's witness: `n` counts from 1 to the lei's returns, each row claimed
- *                              atomically; any row under `lei-returned/<lei cid>/` counts against the lei, signed or not
- *   lei-unstrung/<lei cid>     the hand unstrung a lei that still held returns: signed by the face's hand; any row here ends
- *                              the lei, and the lei's own row rests on
+ *   lei-returned/<lei cid>/<n>      one spend of a lei, the vessel's witness: `n` counts from 1 to the lei's returns, each tiddler claimed
+ *                              atomically; any tiddler under `lei-returned/<lei cid>/` counts against the lei, signed or not
+ *   lei-unstrung/<lei cid>     the hand unstrung a lei that still held returns: signed by the face's hand; any tiddler here ends
+ *                              the lei, and the lei's own tiddler rests on
  *   tessera/<tessera>/guest · tessera/<tessera>/host
  *                              the two halves of one rite across a restart (`swarm-tessera.ts`): `rite-begun` rests before the
  *                              vessel goes down, `rite-landed` after it stands again; each the VESSEL's witness
@@ -46,21 +44,19 @@ export { SWARM_URI_PREFIX } from "./lar-uris.js";
 /** The signing seat: a key and its signature over canonical bytes. The face's root signer fills it now; the ward's fills it at S2. */
 export interface SwarmSignerPort { readonly key: string; readonly sign: (bytes: Uint8Array) => Promise<string> }
 
-/** The wiki a swarm record rests in. `writeNew` lands a row only where none stands and answers whether it landed (an atomic claim). */
+/** The wiki a swarm record rests in. `writeNew` lands a tiddler only where none stands and answers whether it landed (an atomic claim). */
 export interface SwarmWikiPort {
   read(title: string): Promise<string | null>;
   write(title: string, text: string): Promise<void>;
   writeNew(title: string, text: string): Promise<boolean>;
-  /** Every title the wiki holds under a prefix: a branch's lei rest at their own rows, and its reader walks them all. */
+  /** Every title the wiki holds under a prefix: a branch's lei rest at their own tiddlers, and its reader walks them all. */
   list(prefix: string): Promise<readonly string[]>;
 }
 
-/** Who may sign what: the face's hand, the vessel as witness, a lead under its own seat name. */
+/** Who may sign what: the face's hand, and the vessel as witness. */
 export interface SwarmTrust {
   readonly hand: (key: string) => boolean;
   readonly vessel: (key: string) => boolean;
-  /** A lead signs one lane's state alone: the trust binds the seat, its lane and its key together. */
-  readonly lead: (seat: string, lane: string, key: string) => boolean;
 }
 
 export class SwarmRefused extends Error {
@@ -103,16 +99,15 @@ function branchSegment(branch: unknown): string {
   return named;
 }
 
-export const swarmLaneStateTitle = (lane: string): string => `${SWARM_URI_PREFIX}lane/${segment(lane)}/state`;
 /** A lei's rite as a title segment: one of the listed rites, or the name refuses. */
 function riteSegment(rite: unknown): SwarmLeiRite {
   if (!isSwarmLeiRite(rite)) malformed(`a lei's rite names one listed power (${SWARM_LEI_RITES.join(", ")})`);
   return rite as SwarmLeiRite;
 }
-/** The family title one rite's lei at a branch rest under; each lei rests at its own row beneath it (`swarmLeiRecordTitle`). */
+/** The family title one rite's lei at a branch rest under; each lei rests at its own tiddler beneath it (`swarmLeiRecordTitle`). */
 export const swarmLeiTitle = (rite: SwarmLeiRite, branch: string): string => `${SWARM_URI_PREFIX}lei/${riteSegment(rite)}/${branchSegment(branch)}`;
 export const swarmLeiRecordTitle = (rite: SwarmLeiRite, branch: string, leiCid: string): string => `${swarmLeiTitle(rite, branch)}/${segment(leiCid)}`;
-/** The prefix every spend of one lei rests under; a row here counts against the lei whatever it holds. */
+/** The prefix every spend of one lei rests under; a tiddler here counts against the lei whatever it holds. */
 export const swarmLeiReturnedPrefix = (leiCid: string): string => `${SWARM_URI_PREFIX}lei-returned/${segment(leiCid)}/`;
 /** The `n`th spend of a lei, counted from 1. */
 export const swarmLeiReturnedTitle = (leiCid: string, n: number): string => {
@@ -127,7 +122,6 @@ export const swarmTesseraTitle = (tessera: string, half: "guest" | "host" | "aba
   return `${swarmTesseraPrefix()}${segment(tessera)}/${half}`;
 };
 export const swarmLeiUnstrungTitle = (leiCid: string): string => `${SWARM_URI_PREFIX}lei-unstrung/${segment(leiCid)}`;
-export const swarmRosterTitle = (seat: string): string => `${SWARM_URI_PREFIX}roster/${segment(seat)}`;
 
 
 /**
@@ -143,8 +137,6 @@ export type SwarmLeiBody = { readonly act: "lei"; readonly group: string; readon
 export interface SwarmLeiReturnedBody { readonly act: "lei-returned"; readonly group: string; readonly branch: string; readonly head: string; readonly tree: string; readonly lei: string; readonly n: number;
   /** The image the return paid to raise, where the spend names one (a kūkulu): a begin reuses an orphan return only over the same image. */
   readonly image?: string }
-export interface SwarmLaneStateBody { readonly act: "lane-state"; readonly group: string; readonly lane: string; readonly seat: string; readonly state: Readonly<Record<string, string | number | boolean | null>> }
-export interface SwarmRosterBody { readonly act: "roster"; readonly group: string; readonly seat: string; readonly model: string; readonly mode: string; readonly reading: number; readonly ceiling: number; readonly outcome: string }
 /** The hand unstrung a lei: the lei, and the rite and branch whose line it rests on. */
 export interface SwarmLeiUnstrungBody { readonly act: "lei-unstrung"; readonly group: string; readonly rite: SwarmLeiRite; readonly branch: string; readonly lei: string }
 /** The guest half: the rite began. `lei` and `n` name the return that paid for it; `head` and `tree` name what the rite runs at. */
@@ -166,14 +158,13 @@ export type SwarmRiteAbandonedBody = { readonly act: "rite-abandoned"; readonly 
     readonly by: "kukulu";
     /** The head whose fresh begin supersedes the half. */
     readonly supersededBy: string });
-export type SwarmBodyParts = SwarmLeiBody | SwarmLeiReturnedBody | SwarmLeiUnstrungBody | SwarmRiteBegunBody | SwarmRiteLandedBody | SwarmRiteAbandonedBody | SwarmLaneStateBody | SwarmRosterBody;
+export type SwarmBodyParts = SwarmLeiBody | SwarmLeiReturnedBody | SwarmLeiUnstrungBody | SwarmRiteBegunBody | SwarmRiteLandedBody | SwarmRiteAbandonedBody;
 export type SwarmBody = SwarmBodyParts & { readonly kind: typeof SWARM_ACT_DOMAIN };
 export interface SignedSwarmAct { readonly body: SwarmBody; readonly signer: string; readonly sig: string }
 export type SwarmReadRefusal = "absent" | "shape" | "domain" | "group" | "signature" | "title" | "role";
 
 const object = (x: unknown): x is Record<string, unknown> => typeof x === "object" && x !== null && !Array.isArray(x);
 const str = (x: unknown): x is string => typeof x === "string" && x.length > 0;
-const count = (x: unknown): x is number => typeof x === "number" && Number.isSafeInteger(x) && x >= 0;
 function positive(x: unknown): x is number { return typeof x === "number" && Number.isSafeInteger(x) && x >= 1; }
 const hex = (x: unknown, n: number): boolean => typeof x === "string" && new RegExp(`^[0-9a-f]{${n}}$`).test(x);
 
@@ -193,8 +184,6 @@ function shape(b: Record<string, unknown>): boolean {
     case "rite-landed": return isSwarmLeiRite(b["rite"]) && hex(b["tessera"], 64) && hex(b["begun"], 64) && str(b["head"]) && imageOrNone(b);
     case "rite-abandoned": return isSwarmLeiRite(b["rite"]) && str(b["branch"]) && hex(b["tessera"], 64) && hex(b["begun"], 64)
       && (b["by"] === "hand" ? !("supersededBy" in b) : b["by"] === "kukulu" && str(b["supersededBy"]));
-    case "lane-state": return str(b["lane"]) && str(b["seat"]) && object(b["state"]) && Object.values(b["state"]).every((v) => v === null || ["string", "number", "boolean"].includes(typeof v));
-    case "roster": return str(b["seat"]) && str(b["model"]) && str(b["mode"]) && count(b["reading"]) && count(b["ceiling"]) && str(b["outcome"]);
     default: return false;
   }
 }
@@ -209,8 +198,6 @@ function titleOf(b: SwarmBody): string | null {
       case "rite-begun": return swarmTesseraTitle(b.tessera, "guest");
       case "rite-landed": return swarmTesseraTitle(b.tessera, "host");
       case "rite-abandoned": return swarmTesseraTitle(b.tessera, "abandoned");
-      case "lane-state": return swarmLaneStateTitle(b.lane);
-      case "roster": return swarmRosterTitle(b.seat);
     }
   } catch { return null; }
 }
@@ -226,8 +213,7 @@ export async function signSwarmAct(parts: SwarmBodyParts, signer: SwarmSignerPor
 const allowed = (b: SwarmBody, key: string, trust: SwarmTrust): boolean => {
   switch (b.act) {
     case "lei": case "lei-unstrung": return trust.hand(key);
-    case "lane-state": return trust.lead(b.seat, b.lane, key);
-    case "lei-returned": case "rite-begun": case "rite-landed": case "rite-abandoned": case "roster": return trust.vessel(key);
+    case "lei-returned": case "rite-begun": case "rite-landed": case "rite-abandoned": return trust.vessel(key);
   }
 };
 
@@ -265,11 +251,11 @@ export interface SwarmLeiLine { readonly rite: SwarmLeiRite; readonly branch: st
 type LeiRecord = { readonly act: SignedSwarmAct; readonly cid: string; readonly body: SwarmLeiBody };
 
 /**
- * One rite's lei at a branch as their reader holds them. `resting`: every row under the rite's title for the branch that verifies
+ * One rite's lei at a branch as their reader holds them. `resting`: every tiddler under the rite's title for the branch that verifies
  * as the hand's lei for it, co-signed or not. `cosigned`: those that stand beside their co-sign (`ward`, asked under the rite's own
  * verb). `tips`: the ends of the LONGEST co-signed `after` chain from the first lei there (`after: null`); a lei whose `after` no
  * chain lei carries (an orphan) stands on no chain, and an older lei written again changes nothing, since the chain it ends stays
- * shorter. `refusal`: the first refusal a row read, where no lei rests. A lei of the other rite rests under another title and
+ * shorter. `refusal`: the first refusal a tiddler read, where no lei rests. A lei of the other rite rests under another title and
  * never enters this read.
  */
 export async function readLeiChain(wiki: SwarmWikiPort, line: SwarmLeiLine, trust: SwarmTrust, group: string, ward: WardActWitness): Promise<{
@@ -303,7 +289,7 @@ export async function readLeiChain(wiki: SwarmWikiPort, line: SwarmLeiLine, trus
 /**
  * The lei of one rite standing for one branch at one head: the one lei that ends that rite's longest co-signed `after` chain at the
  * branch (`readLeiChain`). A HEAD lei stands for the head it names alone (`head-mismatch`) and for one return (`returned`). A WIDE lei
- * stands for any head while returns stay (`returns-spent` once the rows under its return prefix reach its count). A lei the hand
+ * stands for any head while returns stay (`returns-spent` once the tiddlers under its return prefix reach its count). A lei the hand
  * unstrung stands for nothing (`unstrung`). A newer lei on the chain replaces the tip, so a fresh lei restrings a returned or spent
  * line. Two tips read as a fork (`forked`) and neither stands until a fresh lei names one.
  * On a face of two devices a lei the root signed outside the door stands on no chain (`ward-act-uncosigned` where nothing else rests).
@@ -319,9 +305,9 @@ export async function readLei(wiki: SwarmWikiPort, at: SwarmLeiLine & { readonly
   const body = tip.body;
   // A read that names no head asks after the line alone: a head lei then answers with the head it pins.
   if (body.reach === "head" && at.head !== undefined && body.head !== at.head) return { ok: false, refusal: "head-mismatch" };
-  // Any row at the unstrung title ends the lei, signed or not: a forged unstringing fails closed.
+  // Any tiddler at the unstrung title ends the lei, signed or not: a forged unstringing fails closed.
   if ((await wiki.read(swarmLeiUnstrungTitle(tip.cid))) !== null) return { ok: false, refusal: "unstrung" };
-  // Every row under the spend prefix counts, signed or not: a forged spend fails closed.
+  // Every tiddler under the spend prefix counts, signed or not: a forged spend fails closed.
   const returns = body.reach === "wide" ? body.returns : 1;
   const taken = (await wiki.list(swarmLeiReturnedPrefix(tip.cid))).length;
   if (taken >= returns && opts.spent !== true) return { ok: false, refusal: body.reach === "wide" ? "returns-spent" : "returned" };
@@ -335,7 +321,7 @@ export async function readLei(wiki: SwarmWikiPort, at: SwarmLeiLine & { readonly
  * The spender still names the head's `tree` (the vessel reads it off the head, this core reads no repository), and the spend record
  * carries head and tree together under the vessel's signature: the vessel testifies the pairing, and a reader holds the record to it.
  *
- * THE COUNT: a wide lei spends `returns` times and a head lei once. Each spend claims the lowest free row under
+ * THE COUNT: a wide lei spends `returns` times and a head lei once. Each spend claims the lowest free tiddler under
  * `lei-returned/<lei cid>/` atomically, so racing spends land no more than the count; past it a wide lei refuses
  * `swarm-lei-returns-spent` and a head lei `swarm-lei-returned`. No clock reads anywhere: the lei ends by count, by unstringing or by a
  * newer lei.
@@ -363,7 +349,7 @@ async function orphanReturn(wiki: SwarmWikiPort, r: Omit<SwarmReturnable, "orpha
   const { at, lei, group, spender } = r;
   const returns = lei.reach === "wide" ? (lei.act.body as Extract<SwarmLeiBody, { reach: "wide" }>).returns : 1;
   const own = spender.key.toLowerCase();
-  const trust: SwarmTrust = { hand: () => false, vessel: (key) => key.toLowerCase() === own, lead: () => false };
+  const trust: SwarmTrust = { hand: () => false, vessel: (key) => key.toLowerCase() === own };
   for (let n = 1; n <= returns; n++) {
     const title = swarmLeiReturnedTitle(lei.cid, n);
     const text = await wiki.read(title);
@@ -379,7 +365,7 @@ async function orphanReturn(wiki: SwarmWikiPort, r: Omit<SwarmReturnable, "orpha
 }
 
 /**
- * JUDGE A SPEND AND CLAIM NOTHING: the lei stands with a return left (`readLei`), the vessel spends it. Each refusal reads as `returnLei` names it. A spend over many lines (a kūkulu's lent faces) checks every line first
+ * JUDGE A SPEND AND CLAIM NOTHING: the lei stands with a return left (`readLei`), the vessel spends it. Each refusal reads as `returnLei` names it. A spend over many lines (a kūkulu's lit faces) checks every line first
  * and claims (`claimReturn`) only once every check answers.
  */
 export async function checkReturn(wiki: SwarmWikiPort, at: SwarmLeiLine & { readonly head: string; readonly tree: string; readonly image?: string }, trust: SwarmTrust, group: string, spender: SwarmSignerPort, ward: WardActWitness,
@@ -397,7 +383,7 @@ export async function checkReturn(wiki: SwarmWikiPort, at: SwarmLeiLine & { read
   return { ...checked, ...(orphan === null ? {} : { orphan }) };
 }
 
-/** Claim the lowest free return row of a checked lei, atomically; past its count it refuses spent. */
+/** Claim the lowest free return tiddler of a checked lei, atomically; past its count it refuses spent. */
 export async function claimReturn(wiki: SwarmWikiPort, { at, lei, group, spender }: SwarmReturnable): Promise<{ lei: string; reach: SwarmLeiReach; n: number }> {
   const returns = lei.reach === "wide" ? (lei.act.body as Extract<SwarmLeiBody, { reach: "wide" }>).returns : 1;
   for (let n = 1; n <= returns; n++) {

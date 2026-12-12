@@ -1,72 +1,48 @@
 /**
- * the Nalu servo — deriveGate (EBQ + Little's Law) and adaptGate (the homeostatic servo step):
- * the nalu gate constants derived/adapted, not guessed (capture keel #nalu-flush-hardening).
+ * the Nalu servo — a gate tuned by counts alone: the meter counts runs and arrivals in whatever unit its caller counts, and
+ * the breathing gate packs by that count. No export takes a duration (lar:///ha.ka.ba/lares/api/pono/servo).
  */
 
 import { describe, expect, test } from "vitest";
 
-import { adaptGate, bandHolds, breathingGate, DEADBAND, deriveGate, GateMeter, PONO_FLUSH_GATE } from "../src/index.js";
+import * as mesh from "../src/index.js";
+import { bandHolds, breathingGate, DEADBAND, GateMeter } from "../src/index.js";
 
-describe("deriveGate — EBQ + Little's Law", () => {
-  test("depth = √(2·λ·S/H); maxWaitMs = the SLO; maxDepth = surge headroom", () => {
-    // 2·0.01·500 / 0.001 = 10000 → √ = 100
-    const g = deriveGate({
-      flushCostMs: 500,
-      holdingCostPerMs: 0.001,
-      arrivalPerMs: 0.01,
-      maxLatencyMs: 2000,
-      burstFactor: 8,
-    });
-    expect(g.depth).toBe(100);
-    expect(g.maxWaitMs).toBe(2000);
-    expect(g.maxDepth).toBe(800);
-    expect(g.maxRetries).toBe(PONO_FLUSH_GATE.maxRetries); // rest inherits the pono default
-  });
-
-  test("a tiny corpus floors depth at 1", () => {
-    expect(deriveGate({ flushCostMs: 1, holdingCostPerMs: 1, arrivalPerMs: 0.0001 }).depth).toBe(1);
+describe("no clock tunes a gate", () => {
+  test("no latency servo or EBQ derivation stands exported, and no gate names a wait or a backoff", () => {
+    expect((mesh as Record<string, unknown>)["adaptGate"]).toBeUndefined();
+    expect((mesh as Record<string, unknown>)["deriveGate"]).toBeUndefined();
+    expect((mesh as Record<string, unknown>)["adaptDepth"]).toBeUndefined();
+    expect(Object.keys(mesh.PONO_FLUSH_GATE).sort()).toEqual(["depth", "maxDepth", "maxRetries"]);
+    expect(Object.keys(breathingGate(null)).sort()).toEqual(["depth", "maxDepth", "maxRetries"]);
   });
 });
 
-describe("adaptGate — homeostatic servo toward a latency set-point", () => {
-  test("too slow lowers depth; fast raises it; on-target holds", () => {
-    const base = PONO_FLUSH_GATE; // depth 32
-    expect(adaptGate(base, 4000, 2000).depth).toBe(24); // error +1 → clamp -0.25 → 32·0.75
-    expect(adaptGate(base, 1000, 2000).depth).toBe(40); // error -0.5 → +0.25 (clamped) → 32·1.25
-    expect(adaptGate(base, 2000, 2000).depth).toBe(32); // on target → unchanged
-  });
-
-  test("depth never drops below 1; a zero/neg target is a no-op", () => {
-    expect(adaptGate({ ...PONO_FLUSH_GATE, depth: 1 }, 9999, 2000).depth).toBe(1);
-    expect(adaptGate(PONO_FLUSH_GATE, 9999, 0)).toEqual(PONO_FLUSH_GATE);
-  });
-});
-
-describe("GateMeter + breathingGate — the gate a nalu derives from its own measurements", () => {
-  test("the meter answers null until one flush ran and time passed; then S = the mean flush span, λ = arrivals over the span since it woke", () => {
+describe("GateMeter + breathingGate — the gate a nalu packs from its own counts", () => {
+  test("the meter answers null until one run ran and the count moved; then S = the mean run span, λ = arrivals over the span since it woke", () => {
     const m = new GateMeter(0);
     expect(m.measured(0)).toBeNull();
     m.arrived(4);
-    expect(m.measured(500)).toBeNull(); // no flush ran: S stays unknown
-    m.ran(1000);
-    m.ran(500);
+    expect(m.measured(5)).toBeNull(); // no run ran: S stays unknown
+    m.ran(10);
+    m.ran(5);
     expect(m.measured(0)).toBeNull(); // no span since waking
-    expect(m.measured(1000)).toEqual({ flushCostMs: 750, arrivalPerMs: 4 / 1000 });
+    expect(m.measured(10)).toEqual({ flushCost: 7.5, arrivalRate: 4 / 10 });
   });
 
-  test("unmeasured: depth 1 and no wait, so the first flush runs at once and measures S", () => {
-    expect(breathingGate(null)).toMatchObject({ depth: 1, maxWaitMs: 0 });
+  test("unmeasured: depth 1, so the first wave rides alone", () => {
+    expect(breathingGate(null).depth).toBe(1);
   });
 
-  test("measured: depth = √(2·λ·S) with the holding cost in the flush's own unit; the wait = S (the ski-rental break-even)", () => {
-    // 2 · 0.004 · 1000 = 8 → √8 ≈ 2.83 → 3
-    expect(breathingGate({ flushCostMs: 1000, arrivalPerMs: 0.004 })).toMatchObject({ depth: 3, maxWaitMs: 1000 });
-    // a quiet lane: one arrival per ten gates rides alone
-    expect(breathingGate({ flushCostMs: 1000, arrivalPerMs: 0.0001 }).depth).toBe(1);
+  test("measured: depth = √(2·λ·S), the holding cost read in the run's own unit", () => {
+    // 2 · 0.4 · 10 = 8 → √8 ≈ 2.83 → 3
+    expect(breathingGate({ flushCost: 10, arrivalRate: 0.4 }).depth).toBe(3);
+    // a quiet lane: one arrival per ten runs rides alone
+    expect(breathingGate({ flushCost: 10, arrivalRate: 0.001 }).depth).toBe(1);
   });
 
   test("no hand-typed ceiling or retry count: the reserve lives outside the hot pool, and each retry waits on a causal key", () => {
-    for (const g of [breathingGate(null), breathingGate({ flushCostMs: 10, arrivalPerMs: 1 })]) {
+    for (const g of [breathingGate(null), breathingGate({ flushCost: 10, arrivalRate: 1 })]) {
       expect(g.maxDepth).toBe(Number.POSITIVE_INFINITY);
       expect(g.maxRetries).toBe(Number.POSITIVE_INFINITY);
     }

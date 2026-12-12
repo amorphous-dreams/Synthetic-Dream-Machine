@@ -59,7 +59,7 @@ async function stand(over: { dyad?: () => "clear" | "aside"; chainless?: boolean
   const st = await standFoundedIsland(teardown);
   const daemonAuth = { ...st.daemonAuth, registerBags: [...st.daemonAuth.registerBags, BAG], ...st.veil };
   const opts = operatorDaemonOptions({ daemonAuth } as never, {
-    dyadReading: () => (over.dyad ? over.dyad() : "clear"), sealedStore: await veilShoreAt(root, st), persistArchive: () => {}, sessionProof: await proof({ chainless: over.chainless === true }),
+    dyadReading: () => (over.dyad ? over.dyad() : "clear"), sealedStore: await veilShoreAt(root, st), sessionProof: await proof({ chainless: over.chainless === true }),
   });
   const kh = await opts.verifierFactory!(st.ctx) as { dispose?: () => Promise<void> };
   teardown.push(() => { void kh.dispose?.(); });

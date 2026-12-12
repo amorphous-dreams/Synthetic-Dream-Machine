@@ -1,14 +1,14 @@
 /**
  * seat-duty-executor — run the key acts a counted raise owes, on the keyhive shore (kapae#/keys).
  *
- * The plan arrives pure (`planSeatDuties`, mesh). This module answers each row through a key shore and reports
+ * The plan arrives pure (`planSeatDuties`, mesh). This module answers each entry through a key shore and reports
  * what it did, so the vessel marks the raises it answered in its own ledger.
  *
  * NO COORDINATOR. Every vessel that counted the raise runs its own plan. A vessel that holds a hand over the
  * seat revokes it; one that holds none says so and leaves the seat to the hand that seated it. Two hands of one
  * lineage that revoke at once land one outcome, and a second act that finds the party gone reads as done.
  *
- * ORDER, AND WHY. For one row: the key act, then the roll's subscribers, then the fresh seat. The subscribers
+ * ORDER, AND WHY. For one entry: the key act, then the roll's subscribers, then the fresh seat. The subscribers
  * hear the roll BEFORE any fresh seat lands, so a content-key roll never keys to a seat that returned. A raise
  * counts as answered only once the subscribers took the roll: a subscriber that rejects leaves the raise
  * unmarked, no fresh seat follows, and the next run brings the roll again.
@@ -43,7 +43,7 @@ export function keyhiveSeatShore(provider: SeatShoreProvider): SeatKeyShore {
 }
 
 /**
- *   · `revoked` · `gone` · `no-authority` — how the key group answered a `revoke` row;
+ *   · `revoked` · `gone` · `no-authority` — how the key group answered a `revoke` entry;
  *   · `settled`     — raises answered with no seat left to revoke;
  *   · `seated`      — a fresh seat landed;
  *   · `unseated`    — standing holds and no seat could land here: the party waits on a fresh crossing;
@@ -57,13 +57,13 @@ export interface SeatDutyOutcome {
   readonly did:    SeatDutyDid;
   /** The raises this vessel now counts as answered: what it marks in its own ledger. */
   readonly marks:  readonly string[];
-  /** Whether a fresh seat followed a revocation in the same row. */
+  /** Whether a fresh seat followed a revocation in the same entry. */
   readonly fresh?: "seated" | "unseated";
   /** A subscriber's own words, where it rejected the roll. */
   readonly said?:  string;
 }
 
-/** Run a plan. The rows run in order, one at a time: a key group takes one writer at a time on one vessel. */
+/** Run a plan. The entries run in order, one at a time: a key group takes one writer at a time on one vessel. */
 export async function runSeatDuties(
   shore:  SeatKeyShore,
   duties: readonly SeatDuty[],

@@ -78,6 +78,34 @@ describe("the root holder's fleet-join door", () => {
     expect(frames.map((f) => assembly.take(f)).at(-1)).toEqual({ done: ANSWER });
   });
 
+  test("RED: a seat that waits on the intent door shows the person's end, and ending it ends the wait by name (lar:///waits.end-by-a-hand/seat-grant)", async () => {
+    const SEAT = JSON.stringify({ kind: "fleet-seat-request", personaGroup: GROUP });
+    let signalled: AbortSignal | undefined;
+    const { host } = rig({ seat: (request, signal) => new Promise<string>((_, reject) => {
+      expect(request).toBe(SEAT);
+      signalled = signal;
+      signal?.addEventListener("abort", () => reject(new Error("seat-grant-abandoned: the seat request was abandoned before this face's intent door wrote its grant; ask again.")), { once: true });
+    }) });
+    await expect.poll(() => host.dataset["larFleetFaces"]).toBe("1");
+    q<HTMLButtonElement>(host, "[data-lar-fleet-offer]").click();
+    await settle(host, "ok");
+    const take = q<HTMLElement>(host, "[data-lar-fleet-step='request']");
+    q<HTMLTextAreaElement>(take, "[data-lar-carriage-paste]").value = REQUEST;
+    q<HTMLButtonElement>(take, "[data-lar-carriage-take]").click();
+    await expect.poll(() => host.querySelector("[data-lar-fleet-step='seat-request']")).not.toBeNull();
+    const seatTake = q<HTMLElement>(host, "[data-lar-fleet-step='seat-request']");
+    q<HTMLTextAreaElement>(seatTake, "[data-lar-carriage-paste]").value = SEAT;
+    q<HTMLButtonElement>(seatTake, "[data-lar-carriage-take]").click();
+    await settle(host, "busy");
+    const end = q<HTMLButtonElement>(host, "[data-lar-fleet-seat-end]");
+    expect(signalled?.aborted, "nothing ends the wait before the person does").toBe(false);
+    end.click();
+    await settle(host, "refused");
+    expect(signalled?.aborted).toBe(true);
+    expect(q<HTMLElement>(host, "[data-lar-fleet-status]").textContent).toContain("seat-grant-abandoned");
+    expect(host.querySelector("[data-lar-fleet-seat-end]"), "the end leaves with its wait").toBeNull();
+  });
+
   test("RED: a request arrives as a picked file, or as a pasted run of frames", async () => {
     for (const road of ["file", "frames"] as const) {
       const { host, calls } = rig();

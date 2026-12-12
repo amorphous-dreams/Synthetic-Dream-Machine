@@ -13,7 +13,7 @@
 import { describe, expect, test } from "vitest";
 import { litFaceProjections } from "../src/lit-face-projections.js";
 
-const grants = (segment: string) => [{ bagId: "lar:///ha.ka.ba/wikis/daemon/working", mirrorRoot: `/lar/projections/faces/${segment}/wikis/daemon`, scope: "daemon" }];
+const grants = (segment: string) => [{ bagId: "lar:///ha.ka.ba/wikis/daemon/working", mirrorRoot: `/lar/faces/${segment}/wikis/daemon`, scope: "daemon" }];
 let generation = 0;
 const engineOf = (face: number) => ({ tw5: { face, generation } as never, composite: { face } as never });
 
@@ -66,8 +66,8 @@ describe("lit-face-projections", () => {
     await seat.light("k1", { handleIndex: 1, diskMirrors: grants("h-one") });
     await seat.light("k2", { handleIndex: 2, diskMirrors: grants("h-two") });
     expect(mounted).toEqual([
-      { face: 1, engine: engineOf(1), roots: ["/lar/projections/faces/h-one/wikis/daemon"] },
-      { face: 2, engine: engineOf(2), roots: ["/lar/projections/faces/h-two/wikis/daemon"] },
+      { face: 1, engine: engineOf(1), roots: ["/lar/faces/h-one/wikis/daemon"] },
+      { face: 2, engine: engineOf(2), roots: ["/lar/faces/h-two/wikis/daemon"] },
     ]);
     expect(seat.standing()).toEqual(["k1", "k2"]);
   });

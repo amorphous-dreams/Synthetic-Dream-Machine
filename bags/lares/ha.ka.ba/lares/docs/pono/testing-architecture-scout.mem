@@ -10,7 +10,7 @@ namespace         = "&#x2299;"
 pattern-integrity = true
 revised-on        = "2026-10-05"
 role              = "testing-architecture-scout — VERBATIM handoff of the tasked spirit Mason (2026-09-02): the whole testing architecture inventoried, the cost of moving the harness under packages/, the runners nothing invokes, and the welds that must NOT be collapsed. Held as a collision surface, the fence byte-for-byte. #/collided-2026-09-13 stands this house's own re-measurement of the three §3 CI claims BESIDE the testimony — witness-all and gate:fold-ts both run in CI, the serialization travels through the root script, and the one uninvoked runner is lararium-sensorium/scripts at 989 of 1016 collected python tests. #/collided-2026-10-05 re-derives §4's duplicate-name count — eleven pairs, nine welds, two same-name/unrelated, none a true duplicate."
-tags              = ["api/pono/meme"]
+tags              = ["lar:///ha.ka.ba/lares/api/pono/meme"]
 title             = "lar:///ha.ka.ba/lares/docs/pono/testing-architecture-scout"
 type              = "text/memetic-wikitext+tiddlywiki"
 uri-path          = "ha.ka.ba/lares/docs/pono/testing-architecture-scout"
@@ -270,6 +270,6 @@ The canonical vocabulary and failure-state mapping live in [[mandate-activity-pr
 
 <<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/dreamdom`>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;C0sUtTvQhpdOW8OJy48FKBeNhSjAzkFUFjMhnLgY4r4`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;6aU5PPbTBuuZjJ7aJbbrvLkplt4AwqNkB5EibjNxNJU`>>
 
 <<^ code=`&#x0004;` to=`?`>>

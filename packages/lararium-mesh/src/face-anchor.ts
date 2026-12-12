@@ -4,9 +4,9 @@
  *
  * The anchor holds the PersonaGroup, the persona-KEL prefix, a commitment to the persona root, the digest of
  * the device edge, and a KNOWN FRONTIER that never falls. A boot reads the anchor from the face's own custody
- * row (a D row keyed by its PersonaGroup) and checks every pin it was handed against it; a pin read from a
+ * record (a D record keyed by its PersonaGroup) and checks every pin it was handed against it; a pin read from a
  * mutable doc that disagrees refuses by name, and a face with no anchor refuses to boot at all. Platform-blind:
- * the node's and the browser's custody rows hand the parsed anchor here; this module seals and persists nothing.
+ * the node's and the browser's custody records hand the parsed anchor here; this module seals and persists nothing.
  *
  * Meme: lar:///ha.ka.ba/lares/docs/research/identity-invariants-2026
  */
@@ -56,7 +56,7 @@ export function faceEdgeDigest(edge: unknown): string {
   return sha256HexBytesSync(canonicalJsonBytes({ kind: FACE_ANCHOR_EDGE_DOMAIN, edge }));
 }
 
-/** Parse a custody row's JSON into an anchor, or null when it holds not exactly the anchor's shape. */
+/** Parse a custody record's JSON into an anchor, or null when it holds not exactly the anchor's shape. */
 export function readFaceAnchor(raw: unknown): FaceAnchor | null {
   if (typeof raw !== "object" || raw === null) return null;
   const r = raw as Record<string, unknown>;

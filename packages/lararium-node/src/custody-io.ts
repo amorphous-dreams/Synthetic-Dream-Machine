@@ -10,7 +10,7 @@
  *               atomic step.
  *   `remove`  — `rm -f`: nothing standing is no fault.
  *   `list`    — EVERY regular file under EVERY home, recursively, as absolute paths. The founding census and the
- *               rotation census read it, and both refuse on a S-sealed file no row names; a list that skipped a
+ *               rotation census read it, and both refuse on a S-sealed file no record names; a list that skipped a
  *               subtree would let a stray seal hide there. A symlink is not followed (it lists as nothing, and its
  *               target is never read through it); an absent home lists nothing.
  *   `exclusive` — the ONE custody holder, across processes. A queue serializes callers inside this process; a socket
@@ -21,39 +21,30 @@
  * The holder is a socket claim (`claimName`) on `<identity>/s-slots.claim`, spelled through an open descriptor on the
  * identity home so a deep home fits `sun_path`. The kernel's own listener state decides live vs dead, so a reused pid,
  * a pid namespace split (a container beside a host process on the same bind mount) and a SIGKILLed holder's corpse all
- * read true: a corpse is reaped by exactly one claimant, a live holder in any namespace is waited on. A contender
- * waits through `maxWaits` looks (a COUNT, never an age) and then refuses by name rather than seize a live holder's claim.
- * Each look against a live holder takes one wait from the `pace` port, so the budget reads as that many waits on any machine.
+ * read true: a corpse is reaped by exactly one claimant, a live holder in any namespace is waited on. The holder keeps
+ * each contender's connection open until it lets go, so a contender waits on that connection's close (the holder's
+ * release, or its death: the kernel closes a dead holder's connections) and claims again. No look counts and no clock
+ * bounds the wait: a holder that never lets go leaves the contender waiting, and its caller may interrupt it.
+ *
+ * A WAIT NAMES ITS HOLDER. The holder writes its mark (`<pid>.<start tick>`, `disk-projector/temp-name`) as one line on each
+ * contender's connection, and a contender that starts waiting says ONE line naming that pid and start tick (or, from a holder
+ * that writes no mark, the claim alone once the connection closes), so a wedged wait reads by name.
  *
  * The claim is a socket, not a carrier: `list()` takes regular files only, so the census never meets it.
  */
 
 import { closeSync, fsyncSync, mkdirSync, openSync, readFileSync, readdirSync, renameSync, rmSync, writeSync } from "node:fs";
 import { randomUUID } from "node:crypto";
+import type { Socket } from "node:net";
 import { dirname, join } from "node:path";
 import type { CustodyIo } from "@lararium/mesh/sealed-writer";
-import { anchoredName, answers, claimName, letGo, NameHeld } from "./socket-claim.js";
+import { createConnection } from "node:net";
+import { anchoredName, claimName, NameHeld } from "./socket-claim.js";
+import { projectorTempWriter } from "./disk-projector/temp-name.js";
 import { vesselCustodyHomes, type CustodyHomes } from "./vault-carriers.js";
 
 /** The claim's name, in the identity home beside the slot tree. */
 export const CUSTODY_CLAIM_NAME = "s-slots.claim";
-
-/** A custody holder that could not be taken: a live holder outlasted the wait, or the claim could not be taken. */
-export class CustodyLockRefused extends Error {
-  override readonly name = "CustodyLockRefused";
-  constructor(readonly lockPath: string, detail: string) {
-    super(`custody-io: ${detail} (${lockPath})`);
-  }
-}
-
-export interface FsCustodyIoOptions {
-  /** How many looks a contender gives a live holder before it refuses. Default 600. */
-  readonly maxWaits?: number;
-  /** Milliseconds between polls. Default 50. Pacing only: no poll decides anything by elapsed time. */
-  readonly pollMs?: number;
-  /** The wait one look takes against a live holder. Default: a timer of `pollMs`. A port, so a test counts looks and reads no clock. */
-  readonly pace?: (pollMs: number) => Promise<void>;
-}
 
 function syncDir(dir: string): void {
   try {
@@ -65,16 +56,9 @@ function syncDir(dir: string): void {
 /** The production port. Construct it over the vessel's homes; every method works on absolute paths. */
 export class FsCustodyIo implements CustodyIo {
   private chain: Promise<unknown> = Promise.resolve();
-  private readonly maxWaits: number;
-  private readonly pollMs: number;
-  private readonly pace: (pollMs: number) => Promise<void>;
 
-  constructor(readonly homes: CustodyHomes, opts: FsCustodyIoOptions = {}) {
-    this.maxWaits = opts.maxWaits ?? 600;
-    this.pollMs = opts.pollMs ?? 50;
-    // LIVENESS: the counted waits bound a live holder that may never release its claim.
-    this.pace = opts.pace ?? ((ms) => new Promise<void>((r) => setTimeout(r, ms)));
-  }
+  /** `say` hears the one line a contender writes as it starts waiting on another holder; the default writes it to stderr. */
+  constructor(readonly homes: CustodyHomes, private readonly opts: { readonly say?: (line: string) => void } = {}) {}
 
   /** The claim this port's holder takes, spelled by absolute path (for reading; the claim itself rides an anchored spelling). */
   claimPath(): string { return join(this.homes.identity, CUSTODY_CLAIM_NAME); }
@@ -143,46 +127,54 @@ export class FsCustodyIo implements CustodyIo {
   }
 
   /**
-   * Claim the name, or look again while a live holder answers; `maxWaits` looks, then refuse by name. A LOOK counts
-   * only when a holder still answers once its wait ends: a holder that leaves inside the wait, or between the claim
-   * and the look, spends nothing, and the next claim takes the quiet name. A name that keeps changing hands between
-   * the claim and the look (a holder answers the claim and none answers the look) gets `HANDOFF_PATIENCE` tries and
-   * then refuses as such, never as a holder that kept it.
+   * Claim the name, or wait on the holder that keeps it: the holder holds each contender's connection open until its
+   * release closes it, and a dead holder's connection closes with it, so the close names the moment the name falls
+   * free. A name that stands with no holder answering reads as a corpse: the connect refuses at once, and the next
+   * claim reaps it.
    */
   private async acquire(path: string) {
-    let looks = 0;
-    let handoffs = 0;
+    let told = false;
+    const tell = (mark: string | null): void => {
+      if (told) return;
+      told = true;
+      const holder = mark === null ? "names no holder mark" : `holder pid ${mark.split(".")[0]}, start tick ${mark.split(".")[1] ?? "unread"}`;
+      (this.opts.say ?? ((line: string) => process.stderr.write(`${line}\n`)))(`[custody] waits on the claim at ${this.claimPath()}: ${holder}`);
+    };
     for (;;) {
-      try { return await claimName(path); }
+      try { return await claimName(path, { onConnection: holdUntilRelease }); }
       catch (err) {
         if (!(err instanceof NameHeld)) throw err;
-        if (!(await answers(path))) {
-          if (++handoffs > HANDOFF_PATIENCE) {
-            throw new CustodyLockRefused(this.claimPath(), `the custody claim changed hands ${HANDOFF_PATIENCE} times between a claim and its look; nothing was seized`);
-          }
-          continue;
-        }
-        // Pacing only: one wait per look, cut short when the holder releases or dies. A holder hangs up on every
-        // caller at once, so a closed connection alone says nothing: the look ends early only when the name
-        // stopped answering. A look that returned on the hang-up alone would spend the whole budget in the time
-        // the kernel takes to connect `maxWaits` times, and refuse a holder that had barely begun.
-        const paced = this.pace(this.pollMs);
-        await Promise.race([letGo(path), paced]);
-        if (!(await answers(path))) continue;
-        await paced;
-        // The hang-up comes at once, so the ask above reads the holder at the START of the wait. The look counts
-        // only on what stands at its END: a holder that left during the rest of the wait spends nothing.
-        if (!(await answers(path))) continue;
-        if (++looks > this.maxWaits) {
-          throw new CustodyLockRefused(this.claimPath(), `a live holder kept the custody claim through ${this.maxWaits} looks; nothing was seized`);
-        }
+        await waitOnHolder(path, tell);
       }
     }
   }
 }
 
-/** Tries a contender gives a name that a holder answered at the claim and none answered at the look. A count, never an age. */
-const HANDOFF_PATIENCE = 200;
+/** A contender's connection stays open while this holder keeps the claim; the claim's release closes it. The holder names
+ *  itself first: its mark, one line. */
+function holdUntilRelease(sock: Socket): void {
+  sock.on("error", () => { /* a contender that hung up first */ });
+  sock.write(`${projectorTempWriter()}\n`);
+}
+
+/** Resolve once the holder at `path` lets go (its release or its death closes the connection). The holder's mark line, or
+ *  the close of a connection that stood where none came, reaches `tell`. */
+function waitOnHolder(path: string, tell: (mark: string | null) => void): Promise<void> {
+  return new Promise((resolve) => {
+    const sock = createConnection(path);
+    let heard = "";
+    sock.on("data", (chunk: Buffer) => {
+      heard += chunk.toString("utf8");
+      const end = heard.indexOf("\n");
+      if (end >= 0 && /^\d+(?:\.\d+)?$/.test(heard.slice(0, end))) tell(heard.slice(0, end));
+    });
+    // Only a connection that stood names a holder: a refused connect met no holder (a corpse mid-reap), so it tells nothing.
+    let stood = false;
+    sock.once("connect", () => { stood = true; });
+    sock.once("error", () => resolve());
+    sock.once("close", () => { if (stood) tell(null); resolve(); });
+  });
+}
 
 function writeFileSyncAll(fd: number, bytes: Uint8Array): void {
   let off = 0;
@@ -190,6 +182,6 @@ function writeFileSyncAll(fd: number, bytes: Uint8Array): void {
 }
 
 /** The port over the running vessel's own homes. */
-export function vesselCustodyIo(opts?: FsCustodyIoOptions): FsCustodyIo {
-  return new FsCustodyIo(vesselCustodyHomes(), opts);
+export function vesselCustodyIo(): FsCustodyIo {
+  return new FsCustodyIo(vesselCustodyHomes());
 }

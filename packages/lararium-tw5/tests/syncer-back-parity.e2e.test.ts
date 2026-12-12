@@ -372,11 +372,11 @@ describe.skipIf(!forkPresent)("★ THE STOCK SYNCER'S BACK-PARITY FLOW — six l
     // CONTROL: the skinny sync keeps its reason for existing — a plain tiddler still arrives with no
     // text, so this narrows the answer for memes and for nothing else.
     const skinny = await fetch(`${fork!.base}/recipes/default/tiddlers.json`);
-    const rows = JSON.parse(await skinny.text()) as Record<string, unknown>[];
-    const row = (t: string) => rows.find((r) => r["title"] === t);
-    expect(row("lar:///t/d#/p")?.["text"]).toBe("! p");
-    expect(row("lar:///t/d")?.["text"]).toBeUndefined();
-    expect(row("lar:///t/a-plain")?.["text"]).toBeUndefined();
+    const entries = JSON.parse(await skinny.text()) as Record<string, unknown>[];
+    const entry = (t: string) => entries.find((r) => r["title"] === t);
+    expect(entry("lar:///t/d#/p")?.["text"]).toBe("! p");
+    expect(entry("lar:///t/d")?.["text"]).toBeUndefined();
+    expect(entry("lar:///t/a-plain")?.["text"]).toBeUndefined();
     await laterSaveLands();
   }, 120_000);
 

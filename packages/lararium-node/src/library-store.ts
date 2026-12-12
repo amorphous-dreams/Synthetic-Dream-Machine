@@ -254,7 +254,7 @@ export function verifyCollection(collection: string): LibraryVerdict[] {
  * collection holds and how to verify it, with no path riding in it anywhere — through tw5's own
  * canonical render (`carrier-render.ts`).
  *
- * EACH ENTRY IS ITS OWN SLOT, never a markdown table row: a `#/<cid>` ahu block TYPED AS A JSON
+ * EACH ENTRY IS ITS OWN SLOT, never a markdown table entry: a `#/<cid>` ahu block TYPED AS A JSON
  * TIDDLER (`type = "application/json"` in the slot's own leading `toml meta` fence, body = the JSON
  * record for that entry), so `<index-uri>#/<cid>` addresses one entry directly, a reader (or
  * `lares meme`) walks the collection the same way it walks any other carrier's children, and
@@ -265,8 +265,8 @@ export function verifyCollection(collection: string): LibraryVerdict[] {
  * admits whole.
  */
 function renderLibraryIndex(collection: string, entries: readonly LibraryEntryMeta[]): string {
-  const rows = [...entries].sort((a, b) => a.name.localeCompare(b.name));
-  const total = rows.reduce((n, e) => n + e.size, 0);
+  const items = [...entries].sort((a, b) => a.name.localeCompare(b.name));
+  const total = items.reduce((n, e) => n + e.size, 0);
   const uri = `lar:///ha.ka.ba/library/${collection}`;
   const entryBlock = (e: LibraryEntryMeta): string => [
     `<<~ ahu slot=\`#/${e.cid}\`>>`,
@@ -282,7 +282,7 @@ function renderLibraryIndex(collection: string, entries: readonly LibraryEntryMe
   const body = [
     "```toml meta",
     kv("collection", collection),
-    kv("entries", String(rows.length)),
+    kv("entries", String(items.length)),
     kv("bytes", String(total)),
     "```",
     "",
@@ -296,7 +296,7 @@ function renderLibraryIndex(collection: string, entries: readonly LibraryEntryMe
     "Each entry below is its own slot, addressable as `<index-uri>#/<cid>`, carrying the RFC-6920",
     "anchor a stranger checks with no tooling of ours.",
     "",
-    rows.map(entryBlock).join("\n\n"),
+    items.map(entryBlock).join("\n\n"),
     "",
     `Reference this collection as \`${libraryRef(collection)}\` — a name that travels, never a path.`,
   ].join("\n");

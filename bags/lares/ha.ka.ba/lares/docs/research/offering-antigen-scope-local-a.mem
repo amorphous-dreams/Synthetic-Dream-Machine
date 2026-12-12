@@ -38,7 +38,7 @@ The distinction matters because `nexusIdentity` resolves more than one kind of i
 
 2. `packages/lararium-mesh/src/deterministic-doc.ts` derives `kapaeAntigenDocUrl(scope)` from the resolved Nexus registry URI and scope. The board is therefore an address relation, not a portable authority claim. Every holder of one charter resolves the same board; a vessel with no readable scope must not quietly materialize a private board and call it shared.
 
-3. `packages/lararium-mesh/src/kapae-antigen.ts` signs `sealEpochCid` into the canonical quorum bytes and rejects entries rooted on another roster epoch. `packages/lararium-mesh/src/quorum-entry.ts` keeps domain separation first and refuses to carry a verdict in the shared byte helper. The existing pattern is: bind the act to its authority root, keep board placement and fold semantics local, and never infer authority from carriage.
+3. `packages/lararium-mesh/src/kapae-antigen.ts` signs `sealEpochCid` into the canonical quorum bytes and rejects entries rooted on another roster epoch. Each board signs its own domain and act CID into its own bytes, so no signature presents across boards, and no shared helper carries a verdict. The existing pattern is: bind the act to its authority root, keep board placement and fold semantics local, and never infer authority from carriage.
 
 4. `packages/lararium-mesh/src/offering-antigen.ts` deliberately separates presentation from condemnation and presenter identity from offering collection. Its offering domain is distinct from `kapae-antigen`; a signed presenter act cannot be replayed as an offering act. The fold groups by `pluginsCid`, follows only same-offering causal parents, and ignores invalid or foreign-parent acts. A new Nexus field must preserve this relation-family boundary rather than make a collection act globally addressable.
 
@@ -81,7 +81,6 @@ This ruling gives the operator the stronger isolation property without pretendin
 
 * `packages/lararium-mesh/src/offering-antigen.ts`
 * `packages/lararium-mesh/src/kapae-antigen.ts`
-* `packages/lararium-mesh/src/quorum-entry.ts`
 * `packages/lararium-mesh/src/nexus-identity.ts`
 * `packages/lararium-mesh/src/deterministic-doc.ts`
 * `packages/lararium-mesh/src/domains.ts`
@@ -94,6 +93,6 @@ This ruling gives the operator the stronger isolation property without pretendin
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;loitU0wJMl5VrUl6UP-YHYXFrdlBJq4GLMj_URFn9As`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;o3L9VoTqH0DDXC2DRTkydnK2zaHa-Jak70nBkqKK24E`>>
 
 <<^ code=`&#x0004;` to=`?`>>

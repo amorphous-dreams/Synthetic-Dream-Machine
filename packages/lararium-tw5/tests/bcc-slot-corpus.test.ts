@@ -15,7 +15,7 @@
  *   · torn      — the frame divides only by choosing (a retired trailer, an ETX outside the grammar, a
  *                 head split from its sealed meta — `head-meta-split` …).
  *
- * Stale and torn fail BY NAME, save the declared rows below (each with its reason and owner). A planted
+ * Stale and torn fail BY NAME, save the declared entries below (each with its reason and owner). A planted
  * mismatch reads 1, so a census reading 0 stale stands on a known positive, never a silent zero.
  *
  * Meme: lar:///ha.ka.ba/lares/api/pono/memetic-wikitext-framing
@@ -29,7 +29,7 @@ import { declaresCarrier, inSubmodule, inFrozenSpecimen } from "../src/carrier-f
 import { REPO } from "./test-wiki.js";
 
 /**
- * Frames left outside this train ON PURPOSE, each with its owner. A row here names one path; a row
+ * Frames left outside this train ON PURPOSE, each with its owner. An entry here names one path; an entry
  * whose file reads clean fails too (a stale declaration), so the list only ever shrinks.
  */
 const DECLARED: Readonly<Record<string, string>> = {
@@ -84,7 +84,7 @@ function census(readings: readonly Reading[]) {
 describe("★ the seal census reads every framed file in the tree, and names each fault ★", () => {
   const readings = framedFiles();
   const c = census(readings);
-  const undeclared = (rows: string[]) => rows.filter((r) => !(r.split(":")[0]! in DECLARED));
+  const undeclared = (entries: string[]) => entries.filter((r) => !(r.split(":")[0]! in DECLARED));
 
   test("the census reaches bags/ and beyond it (no silent zero)", () => {
     expect(c.match).toBeGreaterThan(780);
@@ -95,11 +95,11 @@ describe("★ the seal census reads every framed file in the tree, and names eac
     expect(undeclared(c.stale)).toEqual([]);
   });
 
-  test("★ no torn frame stands outside the declared rows ★", () => {
+  test("★ no torn frame stands outside the declared entries ★", () => {
     expect(undeclared(c.torn)).toEqual([]);
   });
 
-  test("every declared row still names a fault (a declaration outliving its cause fails)", () => {
+  test("every declared entry still names a fault (a declaration outliving its cause fails)", () => {
     const faulted = new Set([...c.stale, ...c.torn].map((r) => r.split(":")[0]!));
     expect(Object.keys(DECLARED).filter((p) => !faulted.has(p))).toEqual([]);
   });
@@ -123,8 +123,8 @@ describe("★ the seal census reads every framed file in the tree, and names eac
  */
 describe("★ the head-binding census: every sealed head names what its sealed meta names ★", () => {
   const readings = framedFiles();
-  const split = (rows: readonly Reading[]) =>
-    rows.filter((r) => r.v.kind === "torn" && r.v.faults.some((f) => f.kind === "head-meta-split")).map((r) => r.path);
+  const split = (entries: readonly Reading[]) =>
+    entries.filter((r) => r.v.kind === "torn" && r.v.faults.some((f) => f.kind === "head-meta-split")).map((r) => r.path);
 
   test("per class: match over 780, split 0, every unbound carrier named", () => {
     const c = census(readings);

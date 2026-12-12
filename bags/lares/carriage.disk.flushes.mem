@@ -16,7 +16,7 @@ uri-path  = "carriage.disk.flushes"
 
 ! carriage.disk.flushes ~ the whole-island flush: each shore writes what it holds in memory
 
-`flush` asks the vessel to flush EVERY island that mounts a disk shore: the daemon's with each lit sibling's projector, and every resident wiki's, the same flush the teardown runs, through the custody door's `shore-flush` frame. It places no record, takes no argument and asks no confirmation; the answer names what each island wrote (`written`, with its `fileWrites`), what stayed `unwritten` (each with its state and why; a lit face's row names its face), or `answered: false` with the reason.
+`flush` asks the vessel to flush EVERY island that mounts a disk shore: the daemon's with each lit sibling's projector, and every resident wiki's, the same flush the teardown runs, through the custody door's `shore-flush` frame. It places no record, takes no argument and asks no confirmation; the answer names what each island wrote (`written`, with its `fileWrites`), what stayed `unwritten` (each with its state and why; a lit face's entry names its face), or `answered: false` with the reason.
 
 A composition sitting that stands no such flush refuses `flush-unavailable`. Exit 0 where every island wrote what it owed; 4 where a carrier stayed unwritten; 3 where an island, or the vessel, could not answer.
 
@@ -60,7 +60,7 @@ Testimony: the door checks; this slot grants nothing.
 
 ```memetic-wikitext
 <<has entity=`band` name=`whole` params=`exit/0 fields/[[islands whole]] ~ every island answered and left nothing unwritten`>>
-<<has entity=`band` name=`unwritten` params=`exit/4 ~ a carrier stayed unwritten; the row names its state and why`>>
+<<has entity=`band` name=`unwritten` params=`exit/4 ~ a carrier stayed unwritten; the entry names its state and why`>>
 <<has entity=`band` name=`unanswered` params=`exit/3 ~ an island, or the vessel, could not answer`>>
 ```
 
@@ -100,6 +100,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;ImkD3hyUyDzSjPPkdZ2TsInBtyhGkM3hW1MWkcR_CGQ`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;3LRu9_SHHn-AQgjpLACUR1S6jrnSmnc7KPD1rWYRbFQ`>>
 
 <<^ code=`&#x0004;` to=`?`>>

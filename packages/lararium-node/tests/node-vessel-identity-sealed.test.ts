@@ -1,16 +1,16 @@
 /**
- * V1 THE ROSTER COMMITS A ROOT. Mint writes the root before its public roster line; roster readers open no root row. Control: the seed opens to that public key.
+ * V1 THE ROSTER COMMITS A ROOT. Mint writes the root before its public roster line; roster readers open no root record. Control: the seed opens to that public key.
  * V2 ORPHANS STAND UNHELD. Readers ignore an orphan and the next mint adopts its own bytes. Control: its roster line then commits it.
  * V3 MISSING AND MISNAMED ROOTS REFUSE. A roster line cannot mint over a missing or different root. Control: intact committed roots open.
- * V4 ABSENT FACE ROWS HOLD NOTHING. Each map and selector gives its empty answer. Control: a written row opens whole.
- * V5 SEALED ROWS THAT DO NOT OPEN REFUSE EVERY DOOR. Tampered, truncated, and bare bytes move no further. Control: intact rows work.
- * V6 OPEN ROWS WITH ANOTHER SHAPE REFUSE EVERY DOOR. Control: well-shaped rows round-trip.
+ * V4 ABSENT FACE RECORDS HOLD NOTHING. Each map and selector gives its empty answer. Control: a written record opens whole.
+ * V5 SEALED RECORDS THAT DO NOT OPEN REFUSE EVERY DOOR. Tampered, truncated, and bare bytes move no further. Control: intact records work.
+ * V6 OPEN RECORDS WITH ANOTHER SHAPE REFUSE EVERY DOOR. Control: well-shaped records round-trip.
  * V7 THE FLOOR CLOSES EVERY DOOR, the vessel key's mint among them. Control: an existing vessel key loads at the floor.
  * V8 THE VESSEL MINT ARMS THE KEL. It lands the key and its armed inception, which names that key and commits the
  *    digest of a cold next key, with no clock and no version; no next-key seed stands on disk. Control: a second call reads both files unchanged.
  * V9 A MOUNT REQUIRES A HELD ROOT. Control: a held root mounts at the unlock's choice, a command never reads that choice, and a cleared choice leaves two unlocked faces unmounted.
- * V10 THREE MAPS SEAL AND ROUND-TRIP. Control: entries sort and absent clears leave a readable row.
- * V11 TAMPER PROBE RETIRES THE SEATED KEY. Control: the new tree key opens every row whole.
+ * V10 THREE MAPS SEAL AND ROUND-TRIP. Control: entries sort and absent clears leave a readable record.
+ * V11 TAMPER PROBE RETIRES THE SEATED KEY. Control: the new tree key opens every record whole.
  * V12 TWO HOLDERS SHARE ONE TREE. Control: both pet-name updates and the raced root mint remain whole.
  * V13 FACE ONE OPENS WITH FACE ZERO UNTOUCHED. Control: corrupting zero leaves one readable from the roster.
  * V14 A NO-OP ROOT MINT WRITES NOTHING. Control: the first mint lands both root and roster.
@@ -83,10 +83,10 @@ async function seedPublic(seed: Uint8Array): Promise<string> {
   return createPublicKey(privateKey).export({ format: "jwk" }).x!;
 }
 function rootFile(i: number): string { return `.persona-group-root-h${i}.json`; }
-/** One cold row's JSON, opened for this one read through the fixture's own holder. */
+/** One cold record's JSON, opened for this one read through the fixture's own holder. */
 const cold = <T>(file: string): Promise<T> =>
   c.holder.openColdRecord("identity", file, (plain) => JSON.parse(new TextDecoder().decode(plain)) as T);
-/** A face root row rests under the face's WARD: unlocked custody never reaches it. These two doors run the ward route (one fresh unlock per act). */
+/** A face root record rests under the face's WARD: unlocked custody never reaches it. These two doors run the ward route (one fresh unlock per act). */
 const rootIndexOf = (file: string): number => Number(/-h(\d+)\.json$/.exec(file)![1]);
 const wardCold = <T>(file: string): Promise<T> =>
   withWardKeyCustody({ ordinal: rootIndexOf(file) }, fixtureWard(), (seat) => seat.open(file, (plain) => JSON.parse(new TextDecoder().decode(plain)) as T), "test read");
@@ -110,14 +110,14 @@ afterEach(async () => {
 });
 
 describe("sealed vessel identity family", () => {
-  test("V1 roster commits roots and public readers never open a root row", async () => {
+  test("V1 roster commits roots and public readers never open a root record", async () => {
     const minted = await generateOrLoadPersonaGroupRoot(0);
     expect(minted.created).toBe(true);
     expect(existsSync(at(rosterFile(0)))).toBe(true);
     expect(read(rosterFile(0)).length).toBeGreaterThan(0);
-    const rosterRow = await c.holder.readRecord("identity", rosterFile(0));
-    expect(rosterRow.reading).toBe("opens");
-    if (rosterRow.reading === "opens") expect(JSON.parse(new TextDecoder().decode(rosterRow.plaintext))).toEqual({ roots: [{ handleIndex: 0, verifyingKey: minted.verifyingKey }] });
+    const rosterRecord = await c.holder.readRecord("identity", rosterFile(0));
+    expect(rosterRecord.reading).toBe("opens");
+    if (rosterRecord.reading === "opens") expect(JSON.parse(new TextDecoder().decode(rosterRecord.plaintext))).toEqual({ roots: [{ handleIndex: 0, verifyingKey: minted.verifyingKey }] });
     const lines = await listPersonaRosterLines();
     expect(lines).toEqual([{ handleIndex: 0, verifyingKey: minted.verifyingKey }]);
     expect(await listPersonaRoots()).toEqual([0]);
@@ -167,7 +167,7 @@ describe("sealed vessel identity family", () => {
     expect(other.verifyingKey).not.toBe(minted.verifyingKey);
   });
 
-  test("V3b unlocked custody never reaches the face root row; the ward route opens it", async () => {
+  test("V3b unlocked custody never reaches the face root record; the ward route opens it", async () => {
     const minted = await generateOrLoadPersonaGroupRoot(0);
     await expect(cold(rootFile(0))).rejects.toBeInstanceOf(WardNeedsFreshUnlock);
     await expect(c.holder.readRecord("identity", rootFile(0))).rejects.toBeInstanceOf(WardNeedsFreshUnlock);
@@ -176,7 +176,7 @@ describe("sealed vessel identity family", () => {
     expect((await wardCold<{ verifyingKey: string }>(rootFile(0))).verifyingKey).toBe(minted.verifyingKey);
   });
 
-  test("V4 absent face rows read empty", async () => {
+  test("V4 absent face records read empty", async () => {
     expect(await listPersonaRoots()).toEqual([]);
     expect(await (await makeNodeFsPersonaVault()).selector.load()).toBeUndefined();
     const pets = await makeNodePersonaPetnameStore(); const decl = await makeNodePersonaDeclarationStore(); const handles = await makeNodePublicHandleStore();
@@ -185,18 +185,18 @@ describe("sealed vessel identity family", () => {
     expect(await handles.load(0)).toBeNull(); expect(await handles.list()).toEqual([]);
   });
 
-  test("V5 all standing rows refuse tampered, truncated, and bare bytes at every door", async () => {
+  test("V5 all standing records refuse tampered, truncated, and bare bytes at every door", async () => {
     await generateOrLoadPersonaGroupRoot(0);
     const pets = await makeNodePersonaPetnameStore(); const decl = await makeNodePersonaDeclarationStore(); const handles = await makeNodePublicHandleStore();
     await pets.set(0, "private-label"); await decl.set(0, { handle: "declared" }); await handles.save({ handleIndex: 0, contextIndex: 0, nym: "public-nym", glamour: "G", heads: [] });
-    const rows = [
+    const records = [
       [rosterFile(0), () => listPersonaRoots(), () => generateOrLoadPersonaGroupRoot(0)],
       [petFile(0), () => pets.get(0), () => pets.set(0, "replacement")],
       [declarationFile(0), () => decl.get(0), () => decl.set(0, {})],
       [publicFile(0), () => handles.load(0), () => handles.save({ handleIndex: 0, contextIndex: 0, nym: "replacement", glamour: "G", heads: [] })],
       [rootFile(0), () => loadPersonaGroupRootSeed(0), () => generateOrLoadPersonaGroupRoot(0)],
     ] as Array<[string, () => unknown, () => unknown]>;
-    for (const [file, readDoor, writeDoor] of rows) {
+    for (const [file, readDoor, writeDoor] of records) {
       const intact = read(file);
       const changed = Buffer.from(intact); changed[Math.floor(changed.length / 2)]! ^= 1;
       expect(changed.equals(intact), `${file} tamper setup`).toBe(false);
@@ -231,7 +231,7 @@ describe("sealed vessel identity family", () => {
       [rootFile(0), [{ verifyingKey: "zz", signingKey: "00" }, { verifyingKey: "ab".repeat(32), signingKey: "cd".repeat(32) }], () => loadPersonaGroupRootSeed(0), () => generateOrLoadPersonaGroupRoot(0)],
     ];
     for (const [file, shapes, readDoor, writeDoor] of cases) {
-      // What stood before this row's cases returns after them, so each row's refusal names that row alone.
+      // What stood before this record's cases returns after them, so each record's refusal names that record alone.
       const before = existsSync(at(file)) ? read(file) : null;
       for (const shape of shapes) {
         const shaped = typeof shape === "string" ? bytes(shape) : enc(shape);
@@ -321,7 +321,7 @@ describe("sealed vessel identity family", () => {
     expect(await handles.load(1)).toEqual({ handleIndex: 1, contextIndex: 0, nym: "nym-1", glamour: "G", heads: [] });
   });
 
-  test("V11 S key rotation leaves face rows sealed under their own keys and the sole open face still resolves", async () => {
+  test("V11 S key rotation leaves face records sealed under their own keys and the sole open face still resolves", async () => {
     await generateOrLoadPersonaGroupRoot(0);
     const pets = await makeNodePersonaPetnameStore(); await pets.set(0, "private");
     const faceFiles = [rootFile(0), rosterFile(0), petFile(0)];

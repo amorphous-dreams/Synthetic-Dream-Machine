@@ -9,7 +9,7 @@ hydrate           = true
 namespace         = "&#x2299;"
 pattern-integrity = true
 role              = "multi-fractal — the pattern integrity where one entity IS a private container binding many scope-bound instances of a single primitive, each instance itself a container (recursion → fractal, never merely plural)"
-tags              = ["api/pono/meme"]
+tags              = ["lar:///ha.ka.ba/lares/api/pono/meme"]
 title             = "lar:///ha.ka.ba/lares/api/pono/multi-fractal"
 type              = "text/memetic-wikitext+tiddlywiki"
 uri-path          = "ha.ka.ba/lares/api/pono/multi-fractal"
@@ -89,6 +89,6 @@ The shape above says the recursion happens. This says WHY it must.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;LfbEBFLvPPlEFfRKRnof99gEztXuFOBkYI_1yQPQIO4`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;0TVj_CalHZUSfQJq5XUV3KZVkhwmm9QcKI7ZS9kLmHo`>>
 
 <<^ code=`&#x0004;` to=`?`>>

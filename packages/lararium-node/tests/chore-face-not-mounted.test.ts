@@ -1,10 +1,10 @@
 /**
  * NO SILENT STEWARD (keeper-and-hands#/the-direction, red test 1). The daemon island mounts one face (the daemon mount), so
  * a chore the daemon runs (a tiddler write, a projection, a promote, a sweep: anything it writes or signs) spends the mount's
- * authority. A session wearing another lent face that asks one refuses `chore-face-not-mounted`, naming both faces, and
- * nothing places; the AI seat naming another lent face on the maintenance frame refuses the same way. A chore asked under
+ * authority. A session wearing another lit face that asks one refuses `chore-face-not-mounted`, naming both faces, and
+ * nothing places; the AI seat naming another lit face on the maintenance frame refuses the same way. A chore asked under
  * the mount places and its answer carries the receipt mark (`ChoreReceiptMark`: the acting face, the asker's hand, its session).
- * Reads keep their path, and a place row acts as the place.
+ * Reads keep their path, and a place tiddler acts as the place.
  */
 import { CHORE_FREE_VERBS } from "../src/chore-face.js";
 import { afterEach, expect, test, vi } from "vitest";
@@ -23,7 +23,7 @@ import type { SessionFace } from "@lararium/mesh/session-contract";
 import { makeUdsSeat, serveUdsFront, type UdsSessionDoor, type UdsSessionSigner } from "../src/uds-channel.js";
 import { claimStore } from "../src/owned-store.js";
 import { SessionSignBook, type BookedSession } from "@lararium/mesh/session-sign-book";
-import { faceLives, type FaceLives } from "../src/face-lifecycle.js";
+import { faceLives, type FaceLives } from "@lararium/mesh/face-lifecycle";
 import { answersFor, landAnswer } from "./answer-fixture.js";
 
 const face = (name: string): SessionFace => ({
@@ -62,7 +62,7 @@ const cleanups: Array<() => Promise<void> | void> = [];
 afterEach(async () => { for (const c of cleanups.splice(0).reverse()) await c(); });
 
 /** A seat whose daemon mounts h0 and whose holder lends {h0, h1}; a session's `faceRef` (`h<N>`) names the face it wears. */
-async function stand(lane: { readonly faceDark?: (face: number) => string | null; readonly acts?: string[]; readonly lit?: readonly number[]; readonly signers?: SessionSignBook; readonly faceLife?: FaceLives; readonly visitVerbs?: ReadonlySet<string>; readonly hold?: ReadonlySet<string>; 
+async function stand(lane: { readonly faceDark?: (face: number) => string | null; readonly acts?: string[]; readonly composed?: readonly number[]; readonly signers?: SessionSignBook; readonly faceLife?: FaceLives; readonly visitVerbs?: ReadonlySet<string>; readonly hold?: ReadonlySet<string>; 
   readonly output?: (o: { verb: string; args: Record<string, unknown> }) => Record<string, unknown>; readonly petnames?: ReadonlyArray<readonly [number, string]> } = {}) {
   const repo = new Repo({ sharePolicy: async () => true });
   const daemonHandle = repo.create<LarDoc>(emptyLarDoc());
@@ -81,8 +81,8 @@ async function stand(lane: { readonly faceDark?: (face: number) => string | null
   front.attach(makeUdsSeat({ standing: null, answers: answersFor(daemonHandle), claim, repo: { flush: (ids) => repo.flush(ids) }, sessions: door,
     switchActs: { write: async () => {} },
     mountOrdinal: () => 0,
-    lentOrdinals: async () => [0, 1],
-    ...(lane.lit ? { litOrdinals: () => lane.lit!, siblingFaceOf: (presenter: string) => presenter === "verified-h1" && lane.lit!.includes(1) ? "atom-h1" : undefined } : {}),
+    litOrdinals: async () => [0, 1],
+    ...(lane.composed ? { composedOrdinals: () => lane.composed!, siblingFaceOf: (presenter: string) => presenter === "verified-h1" && lane.composed!.includes(1) ? "atom-h1" : undefined } : {}),
     ...(lane.signers ? { signers: lane.signers } : {}),
     ...(lane.faceLife ? { faceLife: lane.faceLife } : {}),
     ...(lane.faceDark ? { faceDark: lane.faceDark } : {}),
@@ -149,7 +149,7 @@ test("RED RT1: the AI seat naming lent h1 on the maintenance frame for a tiddler
   expect(v.placed).toEqual([]);
 });
 
-test("RED (yin-collapse#17, the kahua stage by put): the put that stages a row into a face's local canon (bag daemon-<F>, because canon-copy-up) for a face the vessel does not mount refuses chore-face-not-mounted, from a session and from the seat; CONTROL: from the mount it places", async () => {
+test("RED (yin-collapse#17, the kahua stage by put): the put that stages a tiddler into a face's local canon (bag daemon-<F>, because canon-copy-up) for a face the vessel does not mount refuses chore-face-not-mounted, from a session and from the seat; CONTROL: from the mount it places", async () => {
   const v = await stand();
   const STAGE = { bag: "daemon-6f1c2b9e-4d3a-4e5f-8a7b-0c1d2e3f4a5b", because: "canon-copy-up", title: "memo", text: "body" };
   const env = await v.open("h1");
@@ -179,7 +179,7 @@ test("CONTROL: the AI seat's tiddler write naming no face, or naming the mount, 
   expect(v.placed.map((p) => p.verb)).toEqual(["tiddler-put", "tiddler-put"]);
 });
 
-test("CONTROL: reads keep their path from the h1 session (a meme read, a recall), and a place row acts as the place", async () => {
+test("CONTROL: reads keep their path from the h1 session (a meme read, a recall), and a place tiddler acts as the place", async () => {
   const v = await stand();
   const env = await v.open("h1");
   for (const verb of ["tiddler-get", "recall", "floor-status"]) {
@@ -213,11 +213,19 @@ test("RED: a frame naming its own asker never chooses it: an unmarked line claim
 
 test("RED: a session's call places with the session's own hand; CONTROL: a read from the session places with it too", async () => {
   const v = await stand();
-  const opened = await v.peer.ask({ op: "session:open", requestId: "open-tab", faceRef: "h0", hand: "tab" });
+  const opened = await v.peer.ask({ op: "session:open", requestId: "open-cli", faceRef: "h0", hand: "cli" });
   const env = { ownerEpoch: opened["ownerEpoch"], sessionId: opened["sessionId"], generation: opened["generation"], faceRef: opened["faceRef"] };
   await v.peer.ask({ op: "session:call", ...env, requestId: "put-hand", verb: "tiddler-put", args: MEME });
   await v.peer.ask({ op: "session:call", ...env, requestId: "read-hand", verb: "tiddler-get", args: {} });
-  expect(v.placed.map(askerOf)).toEqual(["tab", "tab"]);
+  expect(v.placed.map(askerOf)).toEqual(["cli", "cli"]);
+});
+
+test("RED (glass-hands): a session naming hand tab books no asker on its own word: its calls place with none (a hand act reads hand-unattested)", async () => {
+  const v = await stand();
+  const opened = await v.peer.ask({ op: "session:open", requestId: "open-tab", faceRef: "h0", hand: "tab" });
+  const env = { ownerEpoch: opened["ownerEpoch"], sessionId: opened["sessionId"], generation: opened["generation"], faceRef: opened["faceRef"] };
+  await v.peer.ask({ op: "session:call", ...env, requestId: "put-tab", verb: "tiddler-put", args: MEME });
+  expect(v.placed.map(askerOf)).toEqual([undefined]);
 });
 
 // THE MARK RESTS WITH THE WRITE (T4-5): the chore mark rides the placement into the durable outcome, and a receipt read on a
@@ -237,7 +245,7 @@ test("RED: the seat's meme write places with its chore mark, and a later receipt
 test("EACH HAT REACHED BY NAME: a session wearing LIT h1 asking a tiddler write places AS h1 (its own engine's write), and books h1's own face key", async () => {
   const held: Array<{ verb: string; face?: string }> = [];
   const signers = new SessionSignBook({ onHold: (session: BookedSession, verb: string) => { held.push({ verb, ...(session.face !== undefined ? { face: session.face } : {}) }); } });
-  const v = await stand({ lit: [1], signers });
+  const v = await stand({ composed: [1], signers });
   const env = await v.open("h1");
   for (const verb of ["tiddler-put", "tiddler-delete", "oracle-cast"]) {
     const reply = await v.peer.ask({ op: "session:call", ...env, requestId: `engine-${verb}`, verb, args: { recipe: "default", title: "T" } });
@@ -250,7 +258,7 @@ test("EACH HAT REACHED BY NAME: a session wearing LIT h1 asking a tiddler write 
 test("EACH HAT REACHED BY NAME, CONTROL: the lane carries its own writes alone; a lit h1's sweep still refuses chore-face-not-mounted, and h0's session books no face key", async () => {
   const held: Array<{ verb: string; face?: string }> = [];
   const signers = new SessionSignBook({ onHold: (session: BookedSession, verb: string) => { held.push({ verb, ...(session.face !== undefined ? { face: session.face } : {}) }); } });
-  const v = await stand({ lit: [1], signers });
+  const v = await stand({ composed: [1], signers });
   const env = await v.open("h1");
   for (const verb of ["sweep", "draft"]) {
     expect(await v.peer.ask({ op: "session:call", ...env, requestId: `fenced-${verb}`, verb, args: {} }), verb)
@@ -260,6 +268,29 @@ test("EACH HAT REACHED BY NAME, CONTROL: the lane carries its own writes alone; 
   const mount = await v.open("h0", other);
   expect(await other.ask({ op: "session:call", ...mount, requestId: "put-mount", verb: "tiddler-put", args: MEME })).toMatchObject({ status: "done", chore: { acting: 0 } });
   expect(held.filter((h) => h.verb === "tiddler-put")).toEqual([{ verb: "tiddler-put" }]);
+});
+
+test("THE LANE READS THE INNER VERB: a lit h1's `call` naming a lane chore (put, delete, the oracle cast, by word or address) places AS h1 and books h1's own key; a read call keeps its read path; a call naming no lane chore, or a sigil, still refuses chore-face-not-mounted", async () => {
+  const held: Array<{ verb: string; face?: string }> = [];
+  const signers = new SessionSignBook({ onHold: (session: BookedSession, verb: string) => { held.push({ verb, ...(session.face !== undefined ? { face: session.face } : {}) }); } });
+  const v = await stand({ composed: [1], signers });
+  const env = await v.open("h1");
+  const lane = ["put", "delete", "oracle cast", "lar:///engine.record.puts", "engine.record.removes", "lar:///library.oracle.speaks"];
+  for (const word of lane) {
+    const reply = await v.peer.ask({ op: "session:call", ...env, requestId: `lane-${word}`, verb: "call", args: { verb: word, params: { title: "T" }, surface: "cli" } });
+    expect(reply, word).toMatchObject({ kind: "session:result", status: "done", chore: { acting: 1, asker: "cli", session: env.sessionId } });
+  }
+  const read = await v.peer.ask({ op: "session:call", ...env, requestId: "read-get", verb: "call", args: { verb: "get", params: { title: "T" }, surface: "cli" } });
+  expect(read).toMatchObject({ kind: "session:result", status: "done" });
+  expect(read).not.toHaveProperty("chore");
+  expect(v.placed.map((p) => [p.verb, p.ordinal])).toEqual([...lane.map(() => ["call", 1]), ["call", 1]]);
+  // Every call h1's session places books h1's own key, the read too: its session presents h1 alone.
+  expect(held.filter((h) => h.verb === "call")).toEqual([...lane, "get"].map(() => ({ verb: "call", face: "atom-h1" })));
+  for (const args of [{ verb: "rename", params: { title: "T", to: "U" } }, { verb: "msg", params: { stream: "x" } }, { verb: "pin" }, {}, { sigil: "<<~ lares put=`T`>>", params: {} }]) {
+    expect(await v.peer.ask({ op: "session:call", ...env, requestId: `fenced-${JSON.stringify(args)}`, verb: "call", args: { ...args, surface: "cli" } }), JSON.stringify(args))
+      .toMatchObject({ kind: "session:refused", refusal: "chore-face-not-mounted" });
+  }
+  expect(v.placed).toHaveLength(lane.length + 1);
 });
 
 
@@ -325,7 +356,7 @@ test("A DARK FACE'S ACT REFUSES AT THE DOOR BY NAME: a rite-land on a face whose
 
 test("SOL R6 H (a reply after close across an await): a visit whose reply is on its way when the target closes answers face-not-open once, and its body never leaves", async () => {
   const { lives, drains } = actors(0, 1);
-  const v = await stand({ lit: [1], faceLife: lives, visitVerbs: VISIT, hold: new Set(["tiddler-get"]) });
+  const v = await stand({ composed: [1], faceLife: lives, visitVerbs: VISIT, hold: new Set(["tiddler-get"]) });
   const env = await v.open("h0");
   v.peer.send({ op: "session:call", ...env, requestId: "visit-h1", verb: "tiddler-get", args: { title: "x", target: 1 } });
   await vi.waitFor(() => expect(v.placed.map((p) => p.verb)).toEqual(["tiddler-get"]));
@@ -340,7 +371,7 @@ test("SOL R6 H (a reply after close across an await): a visit whose reply is on 
 
 test("SOL R6 M (a silent confirm blocks the session): a visit's reply rides its own request id, so the session answers its next frame while the visit still waits", async () => {
   const { lives } = actors(0, 1);
-  const v = await stand({ lit: [1], faceLife: lives, visitVerbs: VISIT, hold: new Set(["tiddler-get"]) });
+  const v = await stand({ composed: [1], faceLife: lives, visitVerbs: VISIT, hold: new Set(["tiddler-get"]) });
   const env = await v.open("h0");
   v.peer.send({ op: "session:call", ...env, requestId: "visit-slow", verb: "tiddler-get", args: { title: "x", target: 1 } });
   v.peer.send({ op: "session:call", ...env, requestId: "put-next", verb: "tiddler-put", args: MEME });
@@ -374,7 +405,7 @@ const VISITS = new Set(["tiddler-get", "wiki-filter", "wiki-render", "wiki-statu
 
 test("RED XV1 (#407 H1): a session wearing lit h1 that targets the mount keeps its target past the door, by ordinal and by pet name, and admits on h0's actor", async () => {
   const { lives } = actors(0, 1);
-  const v = await stand({ lit: [1], faceLife: lives, visitVerbs: VISITS, output: visitOut, petnames: [[0, "Mara"], [1, "Wren"]] });
+  const v = await stand({ composed: [1], faceLife: lives, visitVerbs: VISITS, output: visitOut, petnames: [[0, "Mara"], [1, "Wren"]] });
   const env = await v.open("h1");
   for (const [requestId, target] of [["by-ordinal", 0], ["by-handle", "h0"], ["by-name", "mara"]] as const) {
     const reply = await v.peer.ask({ op: "session:call", ...env, requestId, verb: "tiddler-get", args: { ...READ, target } });
@@ -388,7 +419,7 @@ test("RED XV1 (#407 H1): a session wearing lit h1 that targets the mount keeps i
 });
 
 test("RED XV2 (#407 H4): a one-shot line naming a lit sibling as its presenter refuses presenter-rides-a-session, and nothing places; the worn face's line places", async () => {
-  const v = await stand({ lit: [1] });
+  const v = await stand({ composed: [1] });
   expect(await v.oneShot({ verb: "tiddler-get", args: READ, requestedBy: "verified-h1" })).toMatchObject({ status: "error", refusal: { reason: "presenter-rides-a-session" } });
   expect(v.placed).toEqual([]);
   expect(await v.oneShot({ verb: "tiddler-get", args: READ, requestedBy: "0xplace" })).toMatchObject({ status: "done" });
@@ -396,7 +427,7 @@ test("RED XV2 (#407 H4): a one-shot line naming a lit sibling as its presenter r
 
 test("RED XV3 (#407 H2): a visit's body answers its caller once; a receipt under its id (one-shot or session) and a re-ask withhold it", async () => {
   const { lives } = actors(0, 1);
-  const v = await stand({ lit: [1], faceLife: lives, visitVerbs: VISITS, output: visitOut });
+  const v = await stand({ composed: [1], faceLife: lives, visitVerbs: VISITS, output: visitOut });
   const live = await v.oneShot({ verb: "tiddler-get", args: { ...READ, target: 1 }, requestedBy: "0xplace", requestId: "visit-once" });
   expect(JSON.stringify(live), "the caller reads the visit").toContain("the visited word");
   const later = await v.oneShot({ op: "receipt", requestId: "visit-once" });
@@ -416,7 +447,7 @@ test("RED XV3 (#407 H2): a visit's body answers its caller once; a receipt under
 
 test("RED XV4 (#407 H2, Sol 407c-f on the one-shot line): a one-shot visit admits on its target's actor: a shut target refuses face-not-open and nothing places, and a target that closes before the answer leaves delivers face-not-open once, with no body", async () => {
   const { lives, drains } = actors(0, 1);
-  const v = await stand({ lit: [1], faceLife: lives, visitVerbs: VISITS, output: visitOut, hold: new Set(["tiddler-get"]) });
+  const v = await stand({ composed: [1], faceLife: lives, visitVerbs: VISITS, output: visitOut, hold: new Set(["tiddler-get"]) });
   expect(await v.oneShot({ verb: "tiddler-get", args: { ...READ, target: 7 }, requestedBy: "0xplace", requestId: "shut" }))
     .toMatchObject({ status: "error", refusal: { reason: "face-not-open" } });
   expect(v.placed).toEqual([]);
@@ -435,7 +466,7 @@ test("RED XV4 (#407 H2, Sol 407c-f on the one-shot line): a one-shot visit admit
 
 test("ONE GATE PER ONE-SHOT: a one-shot visit to a target whose close drains refuses face-closing on the target's actor, and nothing places; a one-shot write on the mount still holds the mount's work gate", async () => {
   const { lives, drains } = actors(0, 1);
-  const v = await stand({ lit: [1], faceLife: lives, visitVerbs: VISITS, output: visitOut });
+  const v = await stand({ composed: [1], faceLife: lives, visitVerbs: VISITS, output: visitOut });
   const closed = lives.close(1, "pulama closing");
   await vi.waitFor(() => expect(drains).toHaveLength(1));
   expect(await v.oneShot({ verb: "tiddler-get", args: { ...READ, target: 1 }, requestedBy: "0xplace", requestId: "visit-closing" }))
@@ -452,7 +483,7 @@ test("ONE GATE PER ONE-SHOT: a one-shot visit to a target whose close drains ref
 
 test("RED XV5 (#407 M1, M3): the door refuses a private bag first, then a write naming another face, then an unknown or doubled pet name, before any gate; nothing places", async () => {
   const { lives } = actors(0, 1);
-  const v = await stand({ lit: [1], faceLife: lives, visitVerbs: VISITS, petnames: [[1, "Wren"], [2, "wren"], [3, "4"]] });
+  const v = await stand({ composed: [1], faceLife: lives, visitVerbs: VISITS, petnames: [[1, "Wren"], [2, "wren"], [3, "4"]] });
   const env = await v.open("h0");
   const ask = (requestId: string, verb: string, args: Record<string, unknown>) => v.peer.ask({ op: "session:call", ...env, requestId, verb, args });
   expect(await ask("private", "tiddler-get", { title: "lar:///t/x", bag: "lar:///ha.ka.ba/wikis/daemon/personal", target: "nobody" })).toMatchObject({ kind: "session:refused", refusal: "cross-face-private" });
@@ -490,7 +521,7 @@ test("ONE-SHOT WORK RIDES THE WORK GATE (writes enter during the drain, the main
   }
   expect(v.placed.map((p) => p.requestId)).toEqual(["one-before"]);
   // ONLY A WRITE ENTERS A DRAIN: a one-shot read (a chore-free verb) keeps its path while the mount drains.
-  expect(await v.oneShot({ verb: "tiddler-get", args: { recipe: "default", title: MEME.uri }, requestedBy: "0xop", requestId: "read-during" }))
+  expect(await v.oneShot({ verb: "tiddler-get", args: { recipe: "default", title: MEME.title }, requestedBy: "0xop", requestId: "read-during" }))
     .toMatchObject({ status: "done" });
   expect(v.placed.map((p) => p.requestId)).toEqual(["one-before", "read-during"]);
   // A CHORE-FREE WRITE STILL TAKES THE GATE: realm-feed rolls a lease slot in the daemon layer.
@@ -515,4 +546,50 @@ test("ONE-SHOT WORK RIDES THE WORK GATE: the operator's hand naming a sibling fa
   expect(v.placed.map((p) => p.requestId)).toEqual(["named-unknown", "mount-lit"]);
   drains[0]!();
   await closed;
+});
+
+/**
+ * A VISIT THROUGH `call` ADMITS ON ITS TARGET'S ACTOR (the lane reads the inner verb, `call-inner-verb`): the door resolves a
+ * call's `target` among its params (`h<N>`), and the gate reads that same inner verb and target, so a visit through the one
+ * door meets the target's close exactly as a bare visit does (W6: a face closing takes no new work, and a reply on its way
+ * when it closes answers face-not-open once), never the worn face's work ticket.
+ */
+const CALL_GET = (target: string) => ({ verb: "get", params: { ...READ, target }, surface: "cli" });
+
+test("RED (visit through call, session): a call naming a shut target refuses face-not-open on that target's actor, and nothing places", async () => {
+  const { lives } = actors(0);
+  const v = await stand({ faceLife: lives, visitVerbs: VISITS });
+  const env = await v.open("h0");
+  expect(await v.peer.ask({ op: "session:call", ...env, requestId: "call-shut", verb: "call", args: CALL_GET("2") }))
+    .toMatchObject({ status: "error", refusal: { reason: "face-not-open" } });
+  expect(v.placed).toEqual([]);
+});
+
+test("RED (visit through call, one-shot): a call visiting lit h1 rides h1's actor; h1 closing before the answer leaves delivers face-not-open once, with no body", async () => {
+  const { lives, drains } = actors(0, 1);
+  const v = await stand({ composed: [1], faceLife: lives, visitVerbs: VISITS, hold: new Set(["call"]),
+    output: (o) => ({ visit: true, tiddler: { text: "the visited word" }, params: o.args["params"] }) });
+  const peer = await v.connect();
+  peer.send({ verb: "call", args: CALL_GET("1"), requestedBy: "0xplace", requestId: "call-closing" });
+  await vi.waitFor(() => expect(v.placed.map((p) => p.verb)).toEqual(["call"]));
+  expect(v.placed[0]!.args["params"], "the door carries the resolved target among the call's params").toMatchObject({ target: "h1" });
+  const closed = lives.close(1, "pulama closing");
+  await vi.waitFor(() => expect(peer.heard).toHaveLength(1));
+  expect(peer.heard[0]).toMatchObject({ status: "error", refusal: { reason: "face-not-open" } });
+  v.release();
+  await new Promise((r) => setTimeout(r, 200));
+  expect(peer.heard, "one answer: the close's refusal; the body never leaves").toHaveLength(1);
+  expect(JSON.stringify(peer.heard)).not.toContain("the visited word");
+  drains[0]!(); await closed;
+});
+
+test("CONTROL (visit through call): a call with no target, or targeting the worn face, keeps the worn face's own path and places", async () => {
+  const { lives } = actors(0, 1);
+  const v = await stand({ composed: [1], faceLife: lives, visitVerbs: VISITS });
+  const env = await v.open("h0");
+  expect(await v.peer.ask({ op: "session:call", ...env, requestId: "call-own", verb: "call", args: { verb: "get", params: READ, surface: "cli" } }))
+    .toMatchObject({ status: "done" });
+  expect(await v.peer.ask({ op: "session:call", ...env, requestId: "call-worn", verb: "call", args: CALL_GET("h0") }))
+    .toMatchObject({ status: "done" });
+  expect(v.placed.map((p) => p.requestId).length).toBe(2);
 });

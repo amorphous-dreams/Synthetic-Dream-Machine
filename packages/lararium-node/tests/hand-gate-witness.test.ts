@@ -15,7 +15,7 @@
  *     mark-only gate admits it; the mark only names the hand a line asks under, and the vessel reads the peer again;
  *   · no door admits a hand by comparing a booked asker to `cli` or `tab`: `askerRefusal` reads it as the gate's verdict.
  *
- * Research: lar:///ha.ka.ba/kahua/memory/research/affordance-map (collisions 1 and 2)
+
  */
 import { describe, expect, test } from "vitest";
 import { readdirSync, readFileSync, statSync } from "node:fs";

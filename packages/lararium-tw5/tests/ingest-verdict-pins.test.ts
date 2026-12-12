@@ -1,9 +1,9 @@
 /**
- * THE GATE'S DECISION, ONE ROW PER DIAGNOSTIC PRODUCER.
+ * THE GATE'S DECISION, ONE ENTRY PER DIAGNOSTIC PRODUCER.
  *
  * ingest(bytes) = decide(parse(bytes), verdict(bytes)). Every producer that can move a decision — the
- * frame verdict, the carrier checks, the advisories — owns one row here, so moving a producer from one
- * module to another can never silently change what the gate decides. A row names the decision and the
+ * frame verdict, the carrier checks, the advisories — owns one entry here, so moving a producer from one
+ * module to another can never silently change what the gate decides. An entry names the decision and the
  * `code:severity` set the decision carries.
  */
 import { describe, test, expect } from "vitest";
@@ -26,9 +26,9 @@ const STALE = "ni:///sha-256;0000000000000000000000000000000000000000000";
 const BARE      = "just bare data found on the internet\n\nno frame at all\n";
 const BARE_TOML = "```toml meta\ncustom = \"lifted\"\n```\n\nbare body\n<<~ ahu slot=`#/a`>>\n\nslot\n\n<<~/ahu>>\n";
 
-interface Row { readonly text: string; readonly decision: string; readonly codes: readonly string[] }
+interface Entry { readonly text: string; readonly decision: string; readonly codes: readonly string[] }
 
-const ROWS: Record<string, Row> = {
+const ENTRIES: Record<string, Entry> = {
   "a canonical carrier echoes":            { text: canonical, decision: "noop/disk-matches-synced", codes: [] },
   "a stale check alone is framing-only":   { text: canonical.replace(CHECK, STALE), decision: "noop/canonical-equivalent", codes: [] },
   "a stale check over an edit ingests":    { text: canonical.replace("! Pin", "! Pin edited").replace(CHECK, STALE), decision: "ingest", codes: ["block-check-mismatch:warning"] },
@@ -62,11 +62,11 @@ function decide(text: string): { decision: string; codes: string[] } {
   };
 }
 
-describe("★ the gate's decision, one row per diagnostic producer ★", () => {
-  for (const [name, row] of Object.entries(ROWS)) {
+describe("★ the gate's decision, one entry per diagnostic producer ★", () => {
+  for (const [name, entry] of Object.entries(ENTRIES)) {
     test(name, () => {
-      expect(row.text).not.toBe(name === "a canonical carrier echoes" ? "" : canonical);
-      expect(decide(row.text)).toEqual({ decision: row.decision, codes: [...row.codes].sort() });
+      expect(entry.text).not.toBe(name === "a canonical carrier echoes" ? "" : canonical);
+      expect(decide(entry.text)).toEqual({ decision: entry.decision, codes: [...entry.codes].sort() });
     });
   }
 });

@@ -7,10 +7,10 @@ from ephemeral import session_ephemeral
 
 
 def _write(path, cwd=None):
-    row = {"type": "user"}
+    entry = {"type": "user"}
     if cwd is not None:
-        row["cwd"] = cwd
-    path.write_text(json.dumps(row) + "\n", encoding="utf-8")
+        entry["cwd"] = cwd
+    path.write_text(json.dumps(entry) + "\n", encoding="utf-8")
 
 
 def test_live_when_cwd_is_a_real_project(tmp_path, monkeypatch):
@@ -64,10 +64,10 @@ def test_cwd_under_an_unmarked_house_root_reads_live_even_when_lar_root_names_it
     import shutil
     house = _outside_scratch("house")
     try:
-        os.makedirs(os.path.join(house, "projections", "wikis"))
+        os.makedirs(os.path.join(house, "realms", "notes", "wikis"))
         monkeypatch.setenv("LAR_ROOT", house)
         t = tmp_path / "s.jsonl"
-        _write(t, cwd=os.path.join(house, "projections", "wikis"))
+        _write(t, cwd=os.path.join(house, "realms", "notes", "wikis"))
         assert session_ephemeral(str(t)) is None
         assert os.path.abspath(house) not in ephemeral.scratch_roots()
     finally:

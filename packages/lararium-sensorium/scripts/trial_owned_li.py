@@ -72,7 +72,7 @@ def _runtime_identity() -> dict:
 def _corpus(conn: sqlite3.Connection, observation_ids: list[int]) -> list[tuple[str, str, dict]]:
     if not observation_ids or len(set(observation_ids)) != len(observation_ids):
         raise ValueError("declare one or more distinct observations")
-    rows = []
+    entries = []
     for observation_id in observation_ids:
         found = conn.execute(
             "SELECT p.status,p.parser_version,r.receipt_json FROM projection_intent p "
@@ -87,8 +87,8 @@ def _corpus(conn: sqlite3.Connection, observation_ids: list[int]) -> list[tuple[
             "JOIN typed_content t ON t.cid=b.cid WHERE b.observation_id=? ORDER BY b.block_index",
             (observation_id,),
         ).fetchall()
-        rows.extend((cid, text, json.loads(meta)) for cid, text, meta in blocks)
-    return rows
+        entries.extend((cid, text, json.loads(meta)) for cid, text, meta in blocks)
+    return entries
 
 
 def _parse_with_warrant(kind: str, text: str) -> tuple[dict | None, str]:
@@ -140,10 +140,10 @@ def project_owned_li(state_root: Path | str, observation_ids: list[int], *,
             raise ValueError("declared corpus repeats an occurrence across observations")
         if len(typed) > 20_000:
             raise ValueError("declared corpus exceeds the miner's 20,000-tree ceiling")
-        corpus_rows = [(cid, _sha(text.encode()), meta.get("lar_kind", "memetic-wikitext"))
+        corpus_entries = [(cid, _sha(text.encode()), meta.get("lar_kind", "memetic-wikitext"))
                        for cid, text, meta in typed]
         corpus_sha = _sha(_canonical({"observations": observation_ids,
-                                     "rows": corpus_rows}).encode())
+                                     "entries": corpus_entries}).encode())
         identity = _runtime_identity()
         parser_identity = _sha(_canonical({"view_version": VIEW_VERSION,
                                            "runtime": identity}).encode())

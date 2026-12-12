@@ -215,35 +215,35 @@ describe("wiki-mint", () => {
     };
     return { accessor, tiddlers };
   }
-  const mintOpts = (catalog: CatalogAccessor, oracle: CatalogAccessor, extra: Record<string, unknown> = {}) => ({
+  const mintOpts = (catalog: CatalogAccessor, floor: CatalogAccessor, extra: Record<string, unknown> = {}) => ({
     repo: { create: () => ({ url: "automerge:minted", whenReady: async () => {} }), find: async (u: string) => ({ url: u, whenReady: async () => {} }) } as unknown as RepoType,
-    catalog, oracle, vesselDid: () => "did:x", rootDir: "", resolveDraftDoc: async () => ({ url: "automerge:draft", reach: "floor" as never }), ...extra,
+    catalog, floor, vesselDid: () => "did:x", rootDir: "", resolveDraftDoc: async () => ({ url: "automerge:draft", reach: "floor" as never }), ...extra,
   });
   const ctx = {} as VerbContext;
 
-  test("a minted wiki's recipe names neither system bag as a live library: the floor carries them read-only through @oracle", async () => {
+  test("a minted wiki's recipe names neither system bag as a live library: the floor carries them read-only through @floor", async () => {
     const catalog = catalogOf({});
-    const oracle = catalogOf({});
-    await makeInitWikiReactor(mintOpts(catalog.accessor, oracle.accessor))({ slug: "garden" }, ctx);
+    const floor = catalogOf({});
+    await makeInitWikiReactor(mintOpts(catalog.accessor, floor.accessor))({ slug: "garden" }, ctx);
     const stack = String(plainField(catalog.tiddlers[recipeUri("catalog", "garden")], "bag-stack"));
     expect(stack).not.toContain(LARES);
     expect(stack).not.toContain(LARARIUM);
   });
 
   test("a system slug's canon document goes to a hand holding canon alone; any other hand finds no wiki (CONTROL: the hand with canon is named it)", async () => {
-    const oracle = catalogOf({ [recipeUri("oracle", "lares")]: { tiddler: { title: recipeUri("oracle", "lares"), "bag-stack": `${LARARIUM} ${LARES}` } } as LarTiddlerRecord });
+    const floor = catalogOf({ [recipeUri("floor", "lares")]: { tiddler: { title: recipeUri("floor", "lares"), "bag-stack": `${LARARIUM} ${LARES}` } } as LarTiddlerRecord });
     const catalog = catalogOf({});
     const naming = async (bag: string): Promise<string | null> => (bag === wikiBagUri("lares") ? "automerge:lares-live" : null);
-    await expect(makeInitWikiReactor(mintOpts(catalog.accessor, oracle.accessor, { systemCanonUrl: async () => null }))({ slug: "lares" }, ctx)).rejects.toThrow(/system-bag/);
-    await expect(makeInitWikiReactor(mintOpts(catalog.accessor, oracle.accessor))({ slug: "lares" }, ctx)).rejects.toThrow(/system-bag/);
-    expect(await makeInitWikiReactor(mintOpts(catalog.accessor, oracle.accessor, { systemCanonUrl: naming }))({ slug: "lares" }, ctx)).toMatchObject({ system: true, wikiDocUrl: "automerge:lares-live" });
+    await expect(makeInitWikiReactor(mintOpts(catalog.accessor, floor.accessor, { systemCanonUrl: async () => null }))({ slug: "lares" }, ctx)).rejects.toThrow(/system-bag/);
+    await expect(makeInitWikiReactor(mintOpts(catalog.accessor, floor.accessor))({ slug: "lares" }, ctx)).rejects.toThrow(/system-bag/);
+    expect(await makeInitWikiReactor(mintOpts(catalog.accessor, floor.accessor, { systemCanonUrl: naming }))({ slug: "lares" }, ctx)).toMatchObject({ system: true, wikiDocUrl: "automerge:lares-live" });
   });
 });
 
 /**
  * HOUSE CANON'S ONE DOCUMENT, AT EVERY DOOR THAT REACHES IT BY ACCESS (offering#/the-canon-offer, "One canon document"). The Kahu
  * realm's standing document carries a house canon bag wherever the vessel names one: the document the keel mounts, the mirror
- * projects, the retire and the floor cut read. A registry row that names another document for the bag (the stand-in a floor boot
+ * projects, the retire and the floor cut read. A registry entry that names another document for the bag (the stand-in a floor boot
  * of the `lares` wiki leaves in the catalog) answers no door once the realm names its own.
  */
 describe("house canon resolves the Kahu realm's standing document at the action door and the meme door", () => {
@@ -262,24 +262,24 @@ describe("house canon resolves the Kahu realm's standing document at the action 
       d.tiddlers[GARDEN] = storedLarRecord(GARDEN, { text: garden.url }, "test");
     });
     const systemCanonUrl = async (bag: string): Promise<string | null> => (realmNames && bag === LARES ? realm.url : null);
-    const reach = { repo: repo as unknown as RepoType, catalogUrl: catalog.url, oracleUrl: null, systemCanonUrl };
+    const reach = { repo: repo as unknown as RepoType, catalogUrl: catalog.url, floorUrl: null, systemCanonUrl };
     const textIn = async (doc: DocHandle<LarDoc>, bag: string, title: string) => (await new AutomergeDocStore(doc, bag).get(title))?.tiddler.text ?? null;
     return { repo, island, realm, stray, garden, catalog, reach, systemCanonUrl, textIn };
   }
 
-  test("RED: a COPY into bags/lares lands in the realm's document while a catalog row names another (the seed's INGEST rides the same access)", async () => {
+  test("RED: a COPY into bags/lares lands in the realm's document while a catalog entry names another (the seed's INGEST rides the same access)", async () => {
     const s = await split(true);
     try {
       await makeActionReactorFor("COPY", { composite: s.island, reach: s.reach, kahuReach: await kahuHand() })(into(LARES), ctxOf(s.island, "COPY"));
       expect(await s.textIn(s.realm, LARES, "T")).toBe("T");
       expect(await s.textIn(s.stray, LARES, "T")).toBeNull();                 // the stand-in takes no byte
-      // CONTROL: a user bag still lands in the document its catalog row names.
+      // CONTROL: a user bag still lands in the document its catalog entry names.
       await makeActionReactorFor("COPY", { composite: s.island, reach: s.reach })(into(GARDEN), ctxOf(s.island, "COPY"));
       expect(await s.textIn(s.garden, GARDEN, "T")).toBe("T");
     } finally { await s.repo.shutdown(); }
   });
 
-  test("CONTROL: where the realm names no document (a rig, a vessel outside every realm), the action door reaches the bag by its registry row", async () => {
+  test("CONTROL: where the realm names no document (a rig, a vessel outside every realm), the action door reaches the bag by its registry entry", async () => {
     const s = await split(false);
     try {
       await makeActionReactorFor("COPY", { composite: s.island, reach: s.reach, kahuReach: await kahuHand() })(into(LARES), ctxOf(s.island, "COPY"));
@@ -287,10 +287,10 @@ describe("house canon resolves the Kahu realm's standing document at the action 
     } finally { await s.repo.shutdown(); }
   });
 
-  test("RED: the meme door reads bags/lares off the realm's document while a catalog row names another (CONTROL: with no realm document, the row answers)", async () => {
+  test("RED: the meme door reads bags/lares off the realm's document while a catalog entry names another (CONTROL: with no realm document, the entry answers)", async () => {
     const s = await split(true);
     try {
-      const ctx = { composite: s.island, tw5: { $tw: { wiki: { getTiddlerText: () => "" } } } as never, repo: s.repo as unknown as RepoType, catalogUrl: s.catalog.url, oracleUrl: null };
+      const ctx = { composite: s.island, tw5: { $tw: { wiki: { getTiddlerText: () => "" } } } as never, repo: s.repo as unknown as RepoType, catalogUrl: s.catalog.url, floorUrl: null };
       const named = memeVerbOptions(ctx, async () => null, s.systemCanonUrl);
       expect((await (await named.reach!(LARES, LARES))!.get("where"))?.tiddler.text).toBe("realm");
       const unnamed = memeVerbOptions(ctx, async () => null, async () => null);

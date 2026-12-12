@@ -6,7 +6,7 @@
  * fresh session), the title names its own familiar and the read that wakes it, never the seated default's rename. The counter
  * keeps the new title. The
  * automatic rename (move the record, relink, leave the old title as a forwarder) waits on a rename door the house holds none of
- * yet. Any fault exits 0 (lar:///ha.ka.ba/kahua/memory/wave/spirit-om-ah-hum).
+ * yet. Any fault exits 0 (lar:///ha.ka.ba/memory/rulings/the-breath-om-ah-hum).
  */
 import { readFileSync } from "node:fs";
 import { hookInput, houseSession, readState, sessionCounter, titleLine, updateState } from "./lares-spirit-core.mjs";

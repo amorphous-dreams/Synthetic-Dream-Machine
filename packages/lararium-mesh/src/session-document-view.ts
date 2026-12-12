@@ -43,7 +43,7 @@ export class SessionViewError extends Error {}
  * `canon` the wiki's own bag; `working`, `personal` and `draft` the wiki's live layers; `plane` one of the
  * face's own planes.
  */
-export const FACET_LAYERS = ["oracle", "library", "canon", "working", "personal", "draft", "plane"] as const;
+export const FACET_LAYERS = ["floor", "library", "canon", "working", "personal", "draft", "plane"] as const;
 export type FacetLayer = (typeof FACET_LAYERS)[number];
 
 /** The five things the view gates. */

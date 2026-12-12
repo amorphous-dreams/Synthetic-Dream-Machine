@@ -34,6 +34,7 @@
  *     drops it once it holds the sealed answer.
  *
  * Canon: lar:///ha.ka.ba/lararium/mesh/membership-doctrine#/the-invite
+ * Sketch: lar:///ha.ka.ba/lararium/mesh/membership-doctrine · awaits dreamnet
  */
 import { x25519 } from "@noble/curves/ed25519.js";
 import { canonicalJson, canonicalJsonBytes, hex, hexToBytes, sha256BytesSync, utf8Bytes } from "./crypto.js";

@@ -16,11 +16,12 @@ import { storeIsRetired } from "@lararium/mesh/effect-record";
 import { existsSync, realpathSync } from "node:fs";
 import { basename, dirname, join as joinPath, relative as relativePath, resolve as resolvePath, sep } from "node:path";
 import { mkWikiVerbResult } from "@lararium/mesh/island-protocol";
+import { isVerbRefusal } from "@lararium/mesh/verb-refusal";
 import { wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { islandTap } from "@lararium/mesh/nalu";
 import type { IslandMsg_Manifest, WikiMsg_PlaceVerb } from "@lararium/mesh/island-protocol";
 import type { VesselJournal } from "@lararium/mesh/vessel-journal";
-import { exportCarrierFile, exportRecordCarrierFile, makeWikiBehavior, hasWikiSensorium, makeTw5Deserializer, canonicalizeNativeCarrierText, wikiLandedCovers } from "@lararium/tw5";
+import { exportCarrierFile, exportCarrierFileWhole, exportRecordCarrierFile, makeWikiBehavior, hasWikiSensorium, makeTw5Deserializer, canonicalizeNativeCarrierText, wikiLandedCovers } from "@lararium/tw5";
 import type { CarrierFile } from "@lararium/tw5";
 import type { IslandBehavior, IslandContext } from "@lararium/tw5";
 // PURE subpath (no Automerge/wasm) — the same law `ingest-gate` reads `@lararium/mesh/agile-digest` under.
@@ -28,13 +29,13 @@ import { canonicalizeCarrierText, carrierLanding } from "@lararium/tw5/carrier-c
 import { LarDiskProjector } from "./disk-projector.js";
 import { confineMirrorWrite, namedBagMirror, underCanonSource, FACES_PROJECTION_DIR } from "./bag-paths.js";
 import { SyncedTree, syncedTreeDir, syncedTreeKey } from "./synced-tree.js";
-import { larProjectionCheckpointDir, larProjectionsHome } from "./vessel-paths.js";
+import { larProjectionCheckpointDir, larHouseRoot, larFacesHome, larRealmsHome } from "./vessel-paths.js";
 import { facePoolHeads } from "./pool-head.js";
 import { nativeCarrierLanding } from "./native-landing.js";
 import { diskCapture, captureWikiOf, type Tw5WikiLike } from "./disk-capture.js";
 import { checkoutTracking } from "./checkout-carriers.js";
 import { readBackTempCarriers, TempLayerHousekeeper } from "./temp-layer.js";
-import { daemonBagsDir, loadLaresConfig, tempExpiryDays, tempProjectionConsented } from "./lares-config.js";
+import { daemonBagsDir, loadLaresConfig, tempProjectionConsented } from "./lares-config.js";
 import { SHORE_VERB, answerShore } from "./shore-verb.js";
 import { layersBeneathOf, removeInOwnLayer, guardedRemoveInOwnLayer, viewLeaves } from "./shore-remove-door.js";
 import { bagProjectedEvent } from "./journal-append-gate.js";
@@ -66,13 +67,15 @@ export function claimShoreVerb(
   if (msg.verb !== SHORE_VERB) return false;
   const requestId = msg.requestId;
   const mounted = projector();
-  const answer = mounted === null
-    ? Promise.resolve<Record<string, unknown>>({ ok: false, refusal: "no-disk-shore", why: "this island mounts no disk projection" })
-    : (requestId ? inCallScope(requestId, () => answerShore(mounted, msg.args ?? {}, msg.asker)) : answerShore(mounted, msg.args ?? {}, msg.asker));
+  const args = msg.args ?? {};
+  const run = async (): Promise<Record<string, unknown>> => mounted === null
+    ? { ok: false, refusal: "no-disk-shore", why: "this island mounts no disk projection" }
+    : answerShore(mounted, args, msg.asker);
+  const answer = requestId ? inCallScope(requestId, run) : run();
   const touched = (): Record<string, readonly string[]> => (requestId ? takeCallTouches(requestId) ?? {} : {});
   void answer.then(
     (result) => { if (requestId) post(mkWikiVerbResult({ requestId, result, touched: touched() })); },
-    (err: unknown) => { if (requestId) post(mkWikiVerbResult({ requestId, error: err instanceof Error ? err.message : String(err), touched: touched() })); },
+    (err: unknown) => { if (requestId) post(mkWikiVerbResult({ requestId, error: err instanceof Error ? err.message : String(err), ...(isVerbRefusal(err) ? { refusal: err.reason } : {}), touched: touched() })); },
   );
   return true;
 }
@@ -81,13 +84,14 @@ export function claimShoreVerb(
  * The projector's carrier door over the VM's export. An export that throws answers no file and says so by
  * uri, since nothing retries it; an export that answers `null` (the honest "this uri has no file") stays quiet.
  */
-export function carrierFileOf(exportFn: (uri: string) => CarrierFile | null): (uri: string) => Promise<CarrierFile | null> {
+export function carrierFileOf(exportFn: (uri: string) => CarrierFile | null | Promise<CarrierFile | null>): (uri: string) => Promise<CarrierFile | null> {
+  const unexported = (uri: string, err: unknown): null => {
+    console.warn(`[disk-projector] carrier for ${uri} not exported: ${err instanceof Error ? err.message : String(err)}`);
+    return null;
+  };
   return (uri) => {
-    try { return Promise.resolve(exportFn(uri)); }
-    catch (err) {
-      console.warn(`[disk-projector] carrier for ${uri} not exported: ${err instanceof Error ? err.message : String(err)}`);
-      return Promise.resolve(null);
-    }
+    try { return Promise.resolve(exportFn(uri)).catch((err: unknown) => unexported(uri, err)); }
+    catch (err) { return Promise.resolve(unexported(uri, err)); }
   };
 }
 
@@ -109,7 +113,8 @@ export function farSideClosedOf(repo: Pick<IslandContext["repo"], "peers" | "net
 
 /** The carrier door a projector mounts over an island's own VM. */
 export function vmCarrierFile(tw5: Parameters<typeof exportCarrierFile>[0]): (uri: string) => Promise<CarrierFile | null> {
-  return carrierFileOf((uri) => exportCarrierFile(tw5, uri));
+  // A carrier the floor answers in part (a live edit over floor headers) renders whole: each header opens before the render.
+  return carrierFileOf((uri) => exportCarrierFileWhole(tw5, uri));
 }
 
 /**
@@ -120,7 +125,7 @@ export function vmCarrierFile(tw5: Parameters<typeof exportCarrierFile>[0]): (ur
  * Mount the disk projection an island's manifest grants: one `LarDiskProjector` over
  * `manifest.diskMirrors`, the ONE render shore, the shadow-aware unlink gate and the disk-ward.
  * A wiki island and the daemon island call the same function — the daemon wiki projects to
- * `<projections>/faces/<pet name>/wikis/daemon/` much as a wiki's working layer projects to `<projections>/realms/<realm pet name>/wikis/<slug>/`.
+ * `<root>/faces/<pet name>/wikis/daemon/` much as a wiki's working layer projects to `<root>/realms/<realm pet name>/wikis/<slug>/`.
  */
 export function mountDiskProjection(
   manifest: Pick<IslandMsg_Manifest, "diskMirrors"> & Partial<Pick<IslandMsg_Manifest, "recipe">>,
@@ -132,13 +137,13 @@ export function mountDiskProjection(
 ): (() => Promise<void>) | undefined {
   const allDefs = manifest.diskMirrors;
   if (!allDefs?.length) return undefined;
-  // THE USER TEMP LAYER stands only for this island's own wiki and only under `<root>/projections`: any other temp grant
-  // drops here, before the projector learns of it.
+  // THE USER TEMP LAYER stands only for this island's own wiki and only under the house's pool roots (`<root>/faces`,
+  // `<root>/realms`): any other temp grant drops here, before the projector learns of it.
   const tempSlug = manifest.recipe?.wikiSlug ?? "";
   const tempDefs = allDefs.filter((def) => def.tempLayer);
-  const projectionsRoot = tempDefs.length === 0 ? null : (() => { try { return resolvePath(larProjectionsHome()); } catch { return null; } })();
+  const poolRoots = tempDefs.length === 0 ? [] : (() => { try { return [resolvePath(larFacesHome()), resolvePath(larRealmsHome())]; } catch { return []; } })();
   const tempMirrors = tempDefs.filter((def) =>
-    tempSlug !== "" && def.bagId === wikiSlotUri(tempSlug, "temp") && projectionsRoot !== null && resolvePath(def.mirrorRoot).startsWith(projectionsRoot + sep)
+    tempSlug !== "" && def.bagId === wikiSlotUri(tempSlug, "temp") && poolRoots.some((root) => resolvePath(def.mirrorRoot).startsWith(root + sep))
     && ctx.composite.storeForBag(def.bagId) !== null);
   // HOUSEHOLD CANON AT ITS SOURCE: a mirror rooted under the canon source (`LAR_BAGS`, the checkout's `bags/` where a household
   // boots from it) holds one more replica of its bag, and the records follow it live (`BagMirrorConfig.canonSource`).
@@ -247,36 +252,19 @@ export function mountDiskProjection(
     // THE SAME WALL INGEST KEEPS: a DROPped bag takes no capture (`bag-retired`).
     retired: async (bagId) => { const store = ctx.composite.storeForBag(bagId); return store !== null && await storeIsRetired(store, bagId).catch(() => true); },
     notice: (line) => console.log(line),
-    // HOUSEHOLD CANON LANDS IN ITS OWN BAG: a canon file's words write that bag's records in one family act, never a save the
-    // cascade would route to a working layer above it.
-    bag: {
-      get: async (bagId, title) => {
-        const record = await ctx.composite.storeForBag(bagId)?.get(title);
-        return record && !record.meta?.deleted ? record.tiddler as Record<string, unknown> : null;
-      },
-      land: async (bagId, puts, removes) => {
-        const store = ctx.composite.storeForBag(bagId);
-        if (!store) throw new Error(`no layer of ${bagId} stands in this composition`);
-        const origin = { kind: "operator-import" as const, sessionId: "canon-capture" };
-        const records = puts.map((tiddler) => ({ tiddler: tiddler as Record<string, unknown> }));
-        if (typeof store.writeFamily === "function") { await store.writeFamily(records as never, [], origin, removes.length > 0 ? { retracts: removes } : undefined); return; }
-        for (const record of records) await store.put(record as never, origin);
-        for (const title of removes) await store.remove(title, origin);
-      },
-    },
   }),
   // A file vanished from the path its base names: the projector wrote nothing back and tombstoned nothing.
   // ONE ALERT PER BAG names the count and rides the same rail under its own ward kind; the set's key names
-  // the audit row and the live alert, and the set's end clears it.
+  // the audit entry and the live alert, and the set's end clears it.
   onPendingRemoval: (info) => ctx.post(hostEvent(ctx.wikiUri, "shore:pending-removal", { verb: "ward-alert", requestedBy: "disk-shore", wardKind: "pending-removal", bagId: info.bagId, uri: info.uris[0] ?? "(none)", reason: info.reason, key: info.key })),
   onPendingRemovalResolved: (info) => ctx.post(hostEvent(ctx.wikiUri, "shore:pending-removal-resolved", { verb: "ward-alert", requestedBy: "disk-shore", wardKind: "pending-removal", bagId: info.bagId, uri: "(none)", reason: "resolved", key: info.key, resolved: true })),
   // THE `remove` ANSWER'S DOOR: the carrier family leaves the bag whose mirror lost its file, in that bag's own layer
   // (`shore-remove-door.ts`), never in the working layer a browser's save takes: a plain retract where no layer beneath
   // holds the title, a kāpae in that bag where one does, so a shadow file sits in that bag's own mirror. The door returns
-  // once the wiki's view stops answering the carrier from the bag, or its bound passes; the projector reads it back.
+  // once the wiki's view stops answering the carrier from the bag, or the landing queue drains; the projector reads it back.
   removeCarrier: async (uri, bagId) => {
     await removeInOwnLayer(ctx.composite, { kind: "lares-verb", requestId: `shore-remove:${uri}` })(uri, bagId);
-    await viewLeaves(ctx.tw5.$tw.wiki as unknown as Parameters<typeof viewLeaves>[0], uri, bagId);
+    await viewLeaves(ctx.tw5.$tw.wiki as unknown as Parameters<typeof viewLeaves>[0], uri, bagId, ctx.landingIdle ?? (() => Promise.resolve()));
   },
   layersBeneath: layersBeneathOf(ctx.composite),
   removeCarrierGuarded: guardedRemoveInOwnLayer(ctx.composite, { kind: "lares-verb", requestId: "shore-settlement" }),
@@ -296,10 +284,10 @@ export function mountDiskProjection(
   syncedTree,
   // HEAD'S WORDS WHERE NO BASE STANDS (face-pools A5): a re-found clears the tree, and a face pool's last sitting names the
   // agreement in its stead. A file outside every face pool, or a pool with no `.git`, reads none and spawns no git.
-  baseFromGit: facePoolHeads(() => { try { return larProjectionsHome(); } catch { return null; } }),
+  baseFromGit: facePoolHeads(() => { try { return larHouseRoot(); } catch { return null; } }),
   // THE OWED COMMITS: a file a mirror root inside a checkout holds and git never tracked holds the only copy, so the records
   // dropping its carrier never unlinks it, and the census names it by path. The house's own face pools stand apart.
-  untrackedAt: checkoutTracking(() => { try { return larProjectionsHome(); } catch { return null; } }),
+  untrackedAt: checkoutTracking(() => { try { return [larFacesHome(), larRealmsHome()]; } catch { return null; } }),
   ...(opts.journal ? { journal: opts.journal } : {}),
   ...(!opts.journal ? {
     onBagProjected: (info: { bagId: string; path: string }) => ctx.post(bagProjectedEvent(ctx.wikiUri, info)),
@@ -308,13 +296,13 @@ export function mountDiskProjection(
   const stop = projector.start(ctx.tw5);
   // The island's own projector takes the shore's seat; a lit face's projector (`mountLitFaceProjection`) names its own.
   if (opts.projected) opts.projected(projector); else mountedProjector = projector;
-  // HOUSEKEEPING per temp mirror: once the first pass settles, then once a day; each run reads the consent row and the
-  // expiry window afresh from `<root>/config/config.json`.
+  // HOUSEKEEPING per temp mirror: once, when the first pass settles; the run reads the consent entry
+  // from `<root>/config/config.json`, and sweeps only the temps whose writer left (`disk-projector/temp-name`).
   const housekeepers = tempMirrors.map((def) => {
     const store = ctx.composite.storeForBag(def.bagId)!;
     return new TempLayerHousekeeper({
-      bagId: def.bagId, slug: tempSlug, mirrorRoot: def.mirrorRoot, projectionsRoot: projectionsRoot!,
-      policy: () => { const cfg = loadLaresConfig(); return { consent: tempProjectionConsented(cfg, tempSlug), expiryDays: tempExpiryDays(cfg, tempSlug) }; },
+      bagId: def.bagId, slug: tempSlug, mirrorRoot: def.mirrorRoot, projectionsRoot: larHouseRoot(),
+      policy: () => { const cfg = loadLaresConfig(); return { consent: tempProjectionConsented(cfg, tempSlug) }; },
       record: async (title) => {
         const record = await store.get(title);
         return record === null ? "absent" : record.meta?.deleted ? "gone" : "live";
@@ -401,7 +389,7 @@ export function mountLitFaceProjection(
   ctx: IslandContext,
   opts: { readonly journal?: VesselJournal; readonly log?: (line: string) => void; readonly projected?: (projector: LarDiskProjector) => void; readonly projectionsRoot?: string } = {},
 ): (() => Promise<void>) | undefined {
-  const facesRoot = (() => { try { return realRoot(joinPath(opts.projectionsRoot ?? larProjectionsHome(), FACES_PROJECTION_DIR)); } catch { return null; } })();
+  const facesRoot = (() => { try { return realRoot(joinPath(opts.projectionsRoot ?? larHouseRoot(), FACES_PROJECTION_DIR)); } catch { return null; } })();
   const island = manifest.diskMirrors ?? [];
   const granted = (face.diskMirrors ?? []).filter((def) => {
     if (def.tempLayer) { opts.log?.(`face h${face.handleIndex}: the temp grant ${def.bagId} drops; a lit face projects no temp layer`); return false; }

@@ -45,11 +45,11 @@ afterEach(async () => { await fx?.drop(); fx = null; for (const d of dirs.splice
 
 /** The standing vessel's control records, in memory: where its lei and its unstringings rest. */
 function controlWiki(): SwarmWikiPort {
-  const rows = new Map<string, string>();
+  const entries = new Map<string, string>();
   return {
-    read: async (t) => rows.get(t) ?? null, write: async (t, text) => { rows.set(t, text); },
-    writeNew: async (t, text) => { if (rows.has(t)) return false; rows.set(t, text); return true; },
-    list: async (prefix) => [...rows.keys()].filter((t) => t.startsWith(prefix)),
+    read: async (t) => entries.get(t) ?? null, write: async (t, text) => { entries.set(t, text); },
+    writeNew: async (t, text) => { if (entries.has(t)) return false; entries.set(t, text); return true; },
+    list: async (prefix) => [...entries.keys()].filter((t) => t.startsWith(prefix)),
   };
 }
 
@@ -72,7 +72,7 @@ async function stand(o: { readonly admissions?: boolean } = {}) {
   // THE STANDING VESSEL'S OWN WITNESS: its device atom signs the returns and halves in its control records.
   const seed = new Uint8Array(32).fill(4);
   const atom: SwarmSignerPort = { key: await ed25519VerifyingKeyFromSeed(seed), sign: ed25519SignerFromSeed(seed) };
-  const trust: SwarmTrust = { hand: (k) => k === root.verifyingKey, vessel: (k) => k === atom.key, lead: () => false };
+  const trust: SwarmTrust = { hand: (k) => k === root.verifyingKey, vessel: (k) => k === atom.key };
   const wiki = controlWiki();
   const string = async (terms: SwarmLeiTerms, after: string | null = null): Promise<SignedSwarmAct> => {
     const lei = await signSwarmAct({ act: "lei", group: GROUP, rite: "kukulu", branch: BRANCH, after, ...terms }, hand);
@@ -89,7 +89,7 @@ async function stand(o: { readonly admissions?: boolean } = {}) {
     catch (err) { return (err as { reading?: string }).reading ?? String(err); }
   };
   /** The hand's admission of `image` at the pūlama, for the one face (`pulama admit`). */
-  const admit = async (image: string): Promise<void> => { await admissions!.admitByHand(image, [{ fcid: founded.fcid, ordinal: founded.ordinal }], await pulamaSignerOf(fx!.kept)); };
+  const admit = async (image: string): Promise<void> => { await admissions!.admitByHand(image, [{ custodyId: founded.custodyId, ordinal: founded.ordinal }], await pulamaSignerOf(fx!.kept)); };
   return { fx, path, wiki, hand, trust, atom, string, begin, offer, hello, admit, raise: (d: string | null) => { raised = d; } };
 }
 
@@ -107,7 +107,7 @@ describe("RED kukulu-offer-reaches-the-new-vessel", () => {
     const file = JSON.parse(readFileSync(s.path, "utf8")) as KukuluOffer;
     expect(file.lei.map((l) => swarmActCid(l)).sort()).toEqual([swarmActCid(first), swarmActCid(lei)].sort());
     expect(file.unstrung).toEqual([]);
-    // ONE VOUCH PER LENT FACE, each naming its own face's group.
+    // ONE VOUCH PER LIT FACE, each naming its own face's group.
     expect(file.vouch).toHaveLength(1);
     const vouched = verifyKukuluVouch(file.vouch[0], await vouchKeyOf(s.fx.kept));
     expect(vouched).toMatchObject({ ok: true, digest: wrote.vouch[0] });
@@ -167,13 +167,13 @@ describe("RED kukulu-offer-reaches-the-new-vessel", () => {
     expect(carried.lei).toHaveLength(2);
   });
 
-  test("RED every lent face's line rides the offer: one vouch per face, each over its own group; a face whose line carries no lei rides its vouch and waits by name", async () => {
+  test("RED every lit face's line rides the offer: one vouch per face, each over its own group; a face whose line carries no lei rides its vouch and waits by name", async () => {
     const s = await stand();
     await s.string({ reach: "wide", returns: 2 });
     await s.begin();
-    const trust: SwarmTrust = { hand: () => false, vessel: () => false, lead: () => false };
+    const trust: SwarmTrust = { hand: () => false, vessel: () => false };
     const wrote = await writeKukuluOffer({
-      wiki: s.wiki, faces: [{ group: GROUP, trust: { hand: () => true, vessel: () => true, lead: () => false }, ward: NO_COSIGN, name: "h0" }, { group: "group-two", trust, ward: NO_COSIGN, name: "h1" }],
+      wiki: s.wiki, faces: [{ group: GROUP, trust: { hand: () => true, vessel: () => true }, ward: NO_COSIGN, name: "h0" }, { group: "group-two", trust, ward: NO_COSIGN, name: "h1" }],
       branch: BRANCH, head: HEAD, tree: TREE, image: IMAGE, holder: s.fx.local, path: s.path, base: null,
     });
     expect(wrote).toMatchObject({ lei: 1, faces: ["h0", "h1"], waits: ["h1"] });
@@ -202,7 +202,7 @@ describe("RED kukulu-offer-reaches-the-new-vessel", () => {
 });
 
 /**
- * THE OFFER BINDS TO THE LEI (operator ruling 2026-11-25, lar:///ha.ka.ba/kahua/memory/ruling/2026-11-25-offer-binds-and-census):
+ * THE OFFER BINDS TO THE LEI (operator ruling 2026-11-25, lar:///ha.ka.ba/memory/rulings/2026-11-25-offer-binds-and-census):
  * the vessel signs its vouch over the head and image the face's live lei and its begun half name, never over what the caller
  * picks, and refuses by the gate's own names before it writes; an overwrite of a resting offer names the base it read.
  */
@@ -283,13 +283,13 @@ describe("RED rite-offer-keeps-the-honest-paths", () => {
     expect((JSON.parse(readFileSync(t.path, "utf8")) as KukuluOffer).unstrung).toHaveLength(1);
   });
 
-  test("RED F5 a face whose lei rows stand on no chain from the line's root waits by name, as the begin waits it; CONTROL: the other face's lend stands", async () => {
+  test("RED F5 a face whose lei entries stand on no chain from the line's root waits by name, as the begin waits it; CONTROL: the other face's lit set stands", async () => {
     const s = await stand();
     await s.string({ reach: "wide", returns: 2 });
     await s.begin();
     const orphan = await signSwarmAct({ act: "lei", group: "group-two", rite: "kukulu", branch: BRANCH, after: "f".repeat(64), reach: "wide", returns: 2 }, s.hand);
     await s.wiki.write(swarmLeiRecordTitle("kukulu", BRANCH, swarmActCid(orphan)), JSON.stringify(orphan));
-    const all: SwarmTrust = { hand: () => true, vessel: () => true, lead: () => false };
+    const all: SwarmTrust = { hand: () => true, vessel: () => true };
     const wrote = await writeKukuluOffer({ wiki: s.wiki, faces: [{ group: GROUP, trust: all, ward: NO_COSIGN, name: "h0" }, { group: "group-two", trust: all, ward: NO_COSIGN, name: "h1" }],
       branch: BRANCH, head: HEAD, tree: TREE, image: IMAGE, holder: s.fx.local, path: s.path, base: null });
     expect(wrote).toMatchObject({ lei: 1, faces: ["h0", "h1"], waits: ["h1"] });
@@ -304,7 +304,7 @@ describe("RED rite-offer-keeps-the-honest-paths", () => {
       if (!raced) { raced = true; mkdirSync(dirname(s.path), { recursive: true }); writeFileSync(s.path, "another hand's offer"); }
       return s.fx.local.derive(domain);
     } };
-    await expect(writeKukuluOffer({ wiki: s.wiki, faces: [{ group: GROUP, trust: { hand: () => true, vessel: () => true, lead: () => false }, ward: NO_COSIGN }],
+    await expect(writeKukuluOffer({ wiki: s.wiki, faces: [{ group: GROUP, trust: { hand: () => true, vessel: () => true }, ward: NO_COSIGN }],
       branch: BRANCH, head: HEAD, tree: TREE, image: IMAGE, holder, path: s.path, base: null })).rejects.toMatchObject({ code: "conflict" });
     expect(readFileSync(s.path, "utf8")).toBe("another hand's offer");
   });

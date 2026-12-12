@@ -2,7 +2,7 @@
  * lares ingest — the disk→records gesture.
  *
  *   lares ingest source=<dir|file> to=<bagUri> [apply=true] [yes=true]
- *   lares ingest watch=true source=<dir> to=<bagUri> [apply=true] [debounce=ms]   (the same gesture, fired per settle: ./watch.ts)
+ *   lares ingest watch=true source=<dir> to=<bagUri> [apply=true]   (the same gesture, fired per disk event: ./watch.ts)
  *
  * The gesture holds the disk grant and the Synced tree (the island holds
  * neither — readiness reads local on both sides of the shore):
@@ -50,12 +50,6 @@ export function readFresherCanon(summary: Readonly<Record<string, unknown>>): Fr
   return { working: String(o["working"] ?? ""), titles, count: typeof o["count"] === "number" ? (o["count"] as number) : titles.length };
 }
 
-/** What a caller (the lay) hears beside the exit: the fresher canon, and a wave whose wait ended, read back by its id. */
-export interface IngestSink {
-  fresher?: FresherCanonReading;
-  outcome?: { readonly state: "committed" | "unknown"; readonly requestId: string };
-}
-
 /** What one run's settlement reads as: the envelope's verdict, its code, its exit and the headline a person reads. */
 /**
  * THE WAY ON FROM A CONFLICT. The gate landed nothing, the file stays as the hand left it, and no shore verb takes a side:
@@ -86,7 +80,7 @@ export function ingestRunReading(settled: IngestSettlement, o: { readonly candid
     : refused.length === 0
     ? `INGEST ✓ applied locally — ${o.candidates} carrier(s) submitted (req ${req})`
     : `INGEST ✗ ${refused.length} of ${o.candidates} carrier(s) refused; the rest applied locally (req ${req})`;
-  // A LATER WAVE WHOSE WAIT ENDED READS ITS RECEIPT'S STATE, NEVER A FAILURE: committed or unknown, exit 6, ◐ with its id.
+  // A LATER WAVE WHOSE WAIT ENDED READS ITS RECEIPT'S STATE, NEVER A FAILURE: running or unknown, exit 6, ◐ with its id.
   if (pageError?.outcome !== undefined && refused.length === 0 && o.kapaeFault === null) {
     const id = pageError.requestId ?? "";
     return {
@@ -100,7 +94,7 @@ export function ingestRunReading(settled: IngestSettlement, o: { readonly candid
   return { ok: true, exit: 0, headline };
 }
 
-export async function cmdIngest(args: ParsedArgs, sink?: IngestSink): Promise<number> {
+export async function cmdIngest(args: ParsedArgs): Promise<number> {
   // `watch=true` fires this gesture per settle. The watcher reads none of the one-shot flags, so each refuses by name
   // rather than riding a long-lived loop that ignores it.
   if (args.flags["watch"] === true) {
@@ -115,10 +109,6 @@ export async function cmdIngest(args: ParsedArgs, sink?: IngestSink): Promise<nu
       return 2;
     }
     return cmdWatch(args);
-  }
-  if (args.options["debounce"] !== undefined) {
-    console.error("lares ingest: debounce= sets the watcher's quiet window and rides `watch=true` alone");
-    return 2;
   }
   const source = args.options["source"];
   const toBag  = args.options["to"];
@@ -135,9 +125,9 @@ export async function cmdIngest(args: ParsedArgs, sink?: IngestSink): Promise<nu
     emit(args, { ok: false, error: { code: "usage", message: `source "${source}" does not resolve` }, human: () => console.error(`lares ingest: source "${source}" does not resolve`) });
     return exitFor("usage");
   }
-  const { rows, skipped } = scan;
+  const { entries: entries, skipped } = scan;
   // A scan that skipped every carrier is no success: say which mirror directories it derived against.
-  if (rows.length === 0 && skipped.length > 0) {
+  if (entries.length === 0 && skipped.length > 0) {
     const message = `scanned 0 carriers; ${skipped.length} skipped. Derived against bags dir ${dirs.bags} and wikis dir ${dirs.wikis}; first skipped: ${skipped[0]!.file} (${skipped[0]!.why})`;
     emit(args, {
       ok: false,
@@ -146,7 +136,7 @@ export async function cmdIngest(args: ParsedArgs, sink?: IngestSink): Promise<nu
     });
     return exitFor("usage");
   }
-  const candidates = candidatesOf(rows);
+  const candidates = candidatesOf(entries);
   // R2 — a full scan discovers a moved carrier's gone source; it rides the wave as a
   // rename-deletion so the island re-links records (change-id preserved) and the
   // observation survives the move (see renameBaseAsksOf, the settle's base door).
@@ -158,15 +148,15 @@ export async function cmdIngest(args: ParsedArgs, sink?: IngestSink): Promise<nu
 
   // Carriers that would hit the ungated-large-inline wall during ingest, still
   // un-flagged — the readiness law reads off text the scan already holds.
-  const wouldFault = rows.filter((r) => carrierNeedsTag(r));
+  const wouldFault = entries.filter((r) => carrierNeedsTag(r));
 
   // ── tag-blobs=true (write the CAS opt-in flag; submit nothing) ─────────────
   if (args.flags["tag-blobs"]) {
-    const outcomes = tagBlobs(rows);
+    const outcomes = tagBlobs(entries);
     const wrote = outcomes.filter((o) => o.wrote);
     emit(args, {
       ok: true,
-      data: { toBag, scanned: rows.length, tagged: wrote.length, outcomes },
+      data: { toBag, scanned: entries.length, tagged: wrote.length, outcomes },
       human: () => {
         for (const o of outcomes) console.log(`  ${(o.wrote ? "TAGGED" : "REPORT").padEnd(8)} ${o.file}  (${o.kind}: ${o.detail})`);
         console.log(`\n  ${wrote.length} of ${outcomes.length} flag-ready carrier(s) tagged · the rest reported, canon untouched`);
@@ -181,23 +171,23 @@ export async function cmdIngest(args: ParsedArgs, sink?: IngestSink): Promise<nu
       ok: true,
       data: {
         toBag,
-        scanned: rows.length,
-        new: rows.filter((r) => r.status === "new").length,
-        changed: rows.filter((r) => r.status === "changed").length,
-        unchanged: rows.filter((r) => r.status === "unchanged").length,
-        nonNfc: rows.filter((r) => r.status === "non-nfc").map((r) => r.uri),
+        scanned: entries.length,
+        new: entries.filter((r) => r.status === "new").length,
+        changed: entries.filter((r) => r.status === "changed").length,
+        unchanged: entries.filter((r) => r.status === "unchanged").length,
+        nonNfc: entries.filter((r) => r.status === "non-nfc").map((r) => r.uri),
         wouldFault: wouldFault.map((r) => r.uri),
         kapae: shadows,
         refusedShadows,
         skipped,
-        rows: rows.filter((r) => r.status !== "unchanged").map((r) => ({ uri: r.uri, status: r.status })),
+        entries: entries.filter((r) => r.status !== "unchanged").map((r) => ({ uri: r.uri, status: r.status })),
       },
       human: () => {
-        for (const r of rows) console.log(`  ${r.status.toUpperCase().padEnd(10)} ${r.uri}`);
+        for (const r of entries) console.log(`  ${r.status.toUpperCase().padEnd(10)} ${r.uri}`);
         for (const t of shadows) console.log(`  ${"KAPAE".padEnd(10)} ${t}`);
         for (const r of refusedShadows) console.error(`  ${"REFUSE".padEnd(10)} ${r.file} (${r.refusal})`);
         for (const line of skipLines(skipped)) console.log(`  ${line}`);
-        console.log(`\n  ${rows.length} scanned · ${candidates.length} would submit · preview only (pass apply=true)`);
+        console.log(`\n  ${entries.length} scanned · ${candidates.length} would submit · preview only (pass apply=true)`);
         if (wouldFault.length > 0) console.log(`  ${wouldFault.length} large un-flagged file(s) would fault during ingest — run \`tag-blobs=true\` to flag them.`);
       },
     });
@@ -205,7 +195,7 @@ export async function cmdIngest(args: ParsedArgs, sink?: IngestSink): Promise<nu
   }
 
   if (candidates.length === 0 && shadows.length === 0) {
-    emit(args, { ok: true, data: { toBag, scanned: rows.length, submitted: 0 }, human: () => console.log("nothing to ingest — all carriers match the Synced tree") });
+    emit(args, { ok: true, data: { toBag, scanned: entries.length, submitted: 0 }, human: () => console.log("nothing to ingest — all carriers match the Synced tree") });
     return 0;
   }
 
@@ -231,8 +221,8 @@ export async function cmdIngest(args: ParsedArgs, sink?: IngestSink): Promise<nu
     return exitFor("not-found");
   }
   // ── submit — one line over the daemon's sock (the lares↔lararium binding) ──
-  // The settling gesture sends the wave, reads every row a person or the base needs (asking again in waves
-  // under the outcome's row cap where the first answer left one behind), and pins what landed.
+  // The settling gesture sends the wave, reads every entry a person or the base needs (asking again in waves
+  // under the outcome's entry cap where the first answer left one behind), and pins what landed.
   let settled;
   try {
     settled = await settleIngest({
@@ -243,14 +233,11 @@ export async function cmdIngest(args: ParsedArgs, sink?: IngestSink): Promise<nu
       ...(args.options["change-id"] ? { changeId: args.options["change-id"] } : {}),
     }, tree);
   } catch (err) {
-    // M3′: a LOCAL WAIT ENDING (`submitIngest`'s `runVerb` throws `LocalWaitExpired` exactly like
+    // M3′: a SOCKET THAT WENT (`submitIngest`'s `runVerb` throws `OutcomeUnknown` exactly like
     // `act.ts`'s own submit) never folds into `daemon-unreachable`, which would tell an operator
     // whose write-door daemon stands to start a daemon already running. `verbFailure`
     // tells the fault apart by its own TYPE.
     const f = verbFailure(err);
-    if (sink && f.requestId !== undefined && (f.code === "outcome-committed" || f.code === "outcome-unknown")) {
-      sink.outcome = { state: f.code === "outcome-committed" ? "committed" : "unknown", requestId: f.requestId };
-    }
     emit(args, {
       ok: false, ...(f.requestId !== undefined ? { requestId: f.requestId } : {}),
       error: { code: f.code, message: f.message, ...(f.hint !== undefined ? { hint: f.hint } : {}) },
@@ -267,10 +254,6 @@ export async function cmdIngest(args: ParsedArgs, sink?: IngestSink): Promise<nu
   }
   const summary = summaryOutput(result) ?? {};
   const fresher = readFresherCanon(summary);
-  if (sink && fresher) sink.fresher = fresher;
-  if (sink && settled.pageError?.outcome !== undefined && settled.pageError.requestId !== undefined) {
-    sink.outcome = { state: settled.pageError.outcome, requestId: settled.pageError.requestId };
-  }
 
   // The gesture's bases landed through the island that took its waves (`settleIngest`, `shoreBaseDoor`); the projector pins
   // what it projects; both name the same key and the same base where they agree. An unchanged carrier then reads `unchanged`
@@ -306,7 +289,7 @@ export async function cmdIngest(args: ParsedArgs, sink?: IngestSink): Promise<nu
 
   const auditUri = `${OUTCOME_URI_PREFIX}${result.requestId}`;
   // A REFUSED FILE ENDS THE RUN NON-ZERO, AND EVERY REFUSED FILE GETS NAMED WITH ITS REFUSAL, however many
-  // rows the wave held. The landed carriers stay landed and pinned; the exit and the envelope say that the
+  // entries the wave held. The landed carriers stay landed and pinned; the exit and the envelope say that the
   // run did not take everything it was handed.
   // A CONFLICT ENDS THE RUN NON-ZERO TOO, under its own exit class. The person named these files and the
   // gate landed nothing for a conflicting one, so an exit of zero would read as "your words landed". Each
@@ -325,7 +308,7 @@ export async function cmdIngest(args: ParsedArgs, sink?: IngestSink): Promise<nu
   const refusedMessage = verdict.message ?? kapaeFault;
   const conflictMessage = `INGEST landed nothing for ${conflicts.length} of ${candidates.length} carrier(s) that stand in a conflict: ${conflicts.map((r) => r.uri).join(", ")}. ${CONFLICT_WAY_ON}`;
   const data = {
-    verb: "INGEST", scanned: rows.length, submitted: candidates.length, ...summary,
+    verb: "INGEST", scanned: entries.length, submitted: candidates.length, ...summary,
     tallies: settled.tallies, refused, conflicts, derived: settled.derived,
     ...(settled.pages.length > 0 ? { pages: settled.pages.map((p) => p.requestId) } : {}),
     ...(settle !== undefined ? { settle } : {}),
@@ -343,7 +326,7 @@ export async function cmdIngest(args: ParsedArgs, sink?: IngestSink): Promise<nu
       for (const t of Array.isArray(kapaeAnswer?.raised) ? (kapaeAnswer.raised as unknown[]) : []) console.log(`  ${"KAPAE".padEnd(10)} ${String(t)}  (raised)`);
       for (const t of Array.isArray(kapaeAnswer?.standing) ? (kapaeAnswer.standing as unknown[]) : []) console.log(`  ${"KAPAE".padEnd(10)} ${String(t)}  (already set aside)`);
       if (kapaeFault !== null) console.error(`  ⚠ ${kapaeFault}`);
-      // Under the row cap every row prints. Past it the landed rows ride the tally above, and each row
+      // Under the entry cap every entry prints. Past it the landed entries ride the tally above, and each entry
       // that asks for a hand, or a render whose rung warns, prints below with its reason.
       const asking = new Set([...refused, ...conflicts, ...settled.derived].map((r) => r.uri));
       for (const c of settled.named.values()) {

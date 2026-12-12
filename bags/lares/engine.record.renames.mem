@@ -43,7 +43,7 @@ An answer names only records this face reads and counts the rest (`withheld`); a
 <<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/mu`>>
 
 ```memetic-wikitext
-<<has entity=`arg` name=`mu` params=`takes/carry skins/console,cli default/?0 ~ the lens; this door's default reads ?0 (cup), the receipt's has line`>>
+<<has entity=`arg` name=`mu` params=`takes/carry skins/console,cli,mcp default/?0 ~ the lens; this door's default reads ?0 (cup), the receipt's has line`>>
 <<has entity=`cell` name=`?0` params=`mu/cup ~ the receipt: the rename lands and answers its has line, the default`>>
 <<has entity=`cell` name=`!0` params=`mu/sword ~ the receipt asserted: the rename lands and a terminal prints the machine answer verbatim`>>
 <<has entity=`cell` name=`_0` params=`mu/pentacle ~ a dry run: the rename walks its law to the last step and answers the summary, landing nothing`>>
@@ -147,6 +147,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;xoavTATgi5FaSOocd3kG3BbhXBZe8WycLTto_8KJxhk`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;WmcWmKEsGUXj7gUDr22gCTit4e7xnINhIxr1i0R67nU`>>
 
 <<^ code=`&#x0004;` to=`?`>>

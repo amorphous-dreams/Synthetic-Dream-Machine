@@ -41,7 +41,7 @@ cd "$(dirname "$0")/.."
 # ── THE ONE TABLE OF SCENARIOS ──────────────────────────────────────────────────────────────────
 # Every reader takes the scenario names from here: the argument check, the `all` walk, the unknown-name
 # refusal, and the held-out workflow's matrix (`tools/held-out-cells.mjs` reads `--list`). A scenario a
-# hand adds below and forgets here refuses as unknown on its first run, and a row here with no
+# hand adds below and forgets here refuses as unknown on its first run, and a record here with no
 # `run_<name>` function fails that cell by name.
 #
 # The second column holds the scenario's own wall time on a hosted runner, in seconds, as last measured.
@@ -90,7 +90,6 @@ case "$MESH_PROJECT" in
 esac
 export COMPOSE_PROJECT_NAME="$MESH_PROJECT"
 COMPOSE="docker compose -f docker-compose.mesh.yml"
-BOOT_WAIT_SECONDS=600
 FAILED=0
 ARTIFACT_DIR="${ARTIFACT_DIR:-}"
 if [ -n "$ARTIFACT_DIR" ]; then mkdir -p "$ARTIFACT_DIR"; fi
@@ -123,11 +122,75 @@ clear_all() {
   $COMPOSE down -v >/dev/null 2>&1 || true
   unset HERM_SOURCE_PUBLISHER HERM_RELAY_PUBLISHER HERM_RELAY_2_PUBLISHER LARARIUM_A_PUBLISHER LARARIUM_B_PUBLISHER
   rm -f .mesh-pins.env
-  local deadline=$((SECONDS + 60))
-  while docker network ls --format '{{.Name}}' | grep -q "^${MESH_PROJECT}_mesh\$" && [ "$SECONDS" -lt "$deadline" ]; do
-    sleep 1
+  held_on docker events --filter type=network --filter event=destroy -- mesh_network_released || true
+}
+mesh_network_released() { ! docker network ls --format '{{.Name}}' | grep -q "^${MESH_PROJECT}_mesh\$"; }
+
+# ── HELD WAITS: AN EVENT WAKES EVERY READING, AND NO CLOCK ENDS ONE ──────────────────────────────────────────────
+# Each wait below once slept and counted seconds toward a deadline, so a slow runner read as a broken mesh and a fast
+# one waited for nothing. Now the event stream stands FIRST (a followed log, docker's own event feed), the reading runs
+# once, and each line the stream prints owes one more reading; lines that queued behind a reading owe exactly one. The
+# wait ends 0 when the reading holds and 1 when the stream ends with it still false (the container left). A container
+# that stays up and silent keeps the wait open until the cell's own cancellation (the workflow bounds each driver).
+#
+# held_on <stream command…> -- <reading command…>
+held_on() {
+  local stream=() fifo pid line rc=1
+  while [ "$#" -gt 0 ] && [ "$1" != "--" ]; do stream+=("$1"); shift; done
+  shift
+  fifo=$(mktemp -u); mkfifo "$fifo"
+  "${stream[@]}" >"$fifo" 2>&1 &
+  pid=$!
+  exec 9<"$fifo"
+  while :; do
+    if "$@"; then rc=0; break; fi
+    IFS= read -r line <&9 || { if "$@"; then rc=0; fi; break; }
+    while read -r -t 0 line <&9 && IFS= read -r line <&9; do :; done
+  done
+  exec 9<&-
+  kill "$pid" 2>/dev/null || true; wait "$pid" 2>/dev/null || true; rm -f "$fifo"
+  return "$rc"
+}
+
+# held_until <service…> -- <reading command…>: hold the reading on the named services' own logs. A follow ends when its
+# containers leave; a container docker still runs or restarts (`restart: on-failure`) speaks again, so the wait takes
+# that container's next start as its event and follows again. A container that exited for good ends the wait.
+held_until() {
+  local svcs=() svc name state again
+  while [ "$#" -gt 0 ] && [ "$1" != "--" ]; do svcs+=("$1"); shift; done
+  shift
+  while :; do
+    # shellcheck disable=SC2086
+    if held_on $COMPOSE logs --follow --no-color "${svcs[@]}" -- "$@"; then return 0; fi
+    again=0
+    for svc in "${svcs[@]}"; do
+      name="${MESH_PROJECT}-${svc}-1"
+      state=$(docker inspect -f '{{.State.Status}}' "$name" 2>/dev/null || true)
+      case "$state" in
+        running) again=1 ;;
+        restarting) held_on docker events --filter "container=$name" --filter event=start --filter event=destroy -- container_runs "$name" || true
+                    again=1 ;;
+      esac
+    done
+    [ "$again" = 1 ] || return 1
   done
 }
+
+# reads_once <reading command…>: A KNOWN GAP READS ONCE AND MOVES ON. A step whose `gap` names a seam no landed code crosses
+# yet emits no event that would end a hold (the vessels stay up and silent), so a hold there ends only when the cell is
+# cancelled. The step takes one reading, declares the gap on a no, and the scenario goes on to its own end. The cure that
+# closes the gap brings its own line; the step holds on that line (`held_until`) once the cure lands.
+reads_once() { "$@"; }
+
+container_runs() { [ "$(docker inspect -f '{{.State.Status}}' "$1" 2>/dev/null || true)" != restarting ]; }
+
+# follow_until <service> <line> [compose logs args…]: 0 once the service's log prints the line, 1 when the follow ends first.
+follow_until() {
+  local svc="$1" line="$2"; shift 2
+  # shellcheck disable=SC2086
+  held_on $COMPOSE logs --follow --no-color "$@" "$svc" -- false_until_line "$svc" "$line" "$@"
+}
+false_until_line() { local svc="$1" line="$2"; shift 2; logs_have "$line" "$@" "$svc"; }
 
 
 # `all` already clears after each scenario. This covers early returns and CI cancellation, when the
@@ -156,6 +219,8 @@ browser_verdict() {
   [ "$status" = "exited" ] || { echo ""; return; }
   docker inspect -f '{{.State.ExitCode}}' "$name" 2>/dev/null || echo "absent"
 }
+# A browser probe LEFT once its verdict reads anything at all (an exit code, or `absent`).
+browser_left() { [ "$(browser_verdict "$1")" != "" ]; }
 
 # DOES A SERVICE'S LOG CARRY THIS LINE — and why this is never a bare `grep -q`.
 #
@@ -220,10 +285,10 @@ dump_boot_failure() {
 pin_herms() { eval "$(node tools/mesh-pins.mjs --print 2>/dev/null | sed -n 's/^\([A-Z0-9_]*_PUBLISHER=[0-9a-f]\{64\}\)$/export \1/p')"; }
 
 # Wait until a hearth both STANDS and ANSWERS. Either alone is a half-truth. A herm that answers exports its pin.
+stood_and_answers() { stood "$1" && answers "$1"; }
 up_and_answering() {
-  local svc="$1" deadline=$(( SECONDS + ${2:-300} ))
-  while ! { stood "$svc" && answers "$svc"; } && [ "$SECONDS" -lt "$deadline" ]; do sleep 3; done
-  stood "$svc" && answers "$svc" || return 1
+  local svc="$1"
+  held_until "$svc" -- stood_and_answers "$svc" || return 1
   case "$svc" in herm-*) pin_herms ;; esac
   return 0
 }
@@ -235,7 +300,7 @@ up_and_answering() {
 # after the last fatal line, and a hearth that failed once and then stood reads as stood.
 #
 # AND ITS KEY STANDS OPEN. Every boot rests at the floor holding no vessel key: the relay socket opens there, a
-# daemon-routed verb answers there, and every sovereign verb refuses and names `lares vault unlock`. The staged
+# daemon-routed verb answers there, and every sovereign verb refuses and names `lares wear`. The staged
 # boot (`tools/lararium-container-boot.sh`) opens the key through the test door and prints `[boot] staged custody
 # unlock: door rc 0` once the vessel has composed with what the key opens. A reading taken between the relay
 # line and that line reads a floor: measured, a scenario's first sovereign verb met "this vessel's key rests
@@ -340,9 +405,13 @@ contract_ab() {
 # carry bundle onto its own replica (`nexus carry-take`). A running place refolds on the take and its floor gate stands
 # at once (`flow-read-face` follows the gate set at every refold). $1 = the herm joining; A's charter travels to it first.
 await_a_boot() {
-  # This bound serves the witness's own liveness and decides nothing about the product.
-  if ! (set +o pipefail; timeout "${BOOT_WAIT_SECONDS}s" $COMPOSE logs --follow --no-color lararium-a 2>&1 | grep -m 1 -F '[boot] serving…' >/dev/null); then
-    bad "lararium-a refused: no boot line within ${BOOT_WAIT_SECONDS}s"
+  # THE DOOR'S LINE, NEVER THE SERVING LINE. `[boot] serving…` prints before the staged unlock, and the chairs seat and the
+  # seed charter rolls in the background before `[boot] staged custody unlock: door rc 0` (tools/lararium-container-boot.sh):
+  # a charter exported between the two names the genesis epoch, and A's quorum then refuses the carrier seal minted over it
+  # (held-out run 48955093224, herm-source). `stood` reads the door's line after the latest serving line; the container
+  # leaving first ends the wait.
+  if ! held_until lararium-a -- stood lararium-a; then
+    bad "lararium-a refused: the container left before its door's line"
     $COMPOSE logs --tail 20 --no-color lararium-a 2>&1 | tail -4 | sed 's/^/      /'
     return 1
   fi
@@ -417,21 +486,19 @@ run_operator() {          # $1 = a|b
        $COMPOSE up -d --no-deps "$hearth" "$browser" >/dev/null 2>&1; then ok; else bad "up"; return; fi
 
   step "the browser vessel mints at the floor"
-  local code deadline=$((SECONDS + 180))
-  while [ "$(browser_verdict "$browser")" = "" ] && [ "$SECONDS" -lt "$deadline" ]; do sleep 3; done
+  local code
+  held_until "$browser" -- browser_left "$browser" || true
   code=$(browser_verdict "$browser")
   if [ "$code" = "0" ]; then ok; else
     bad "browser exit $code"
     $COMPOSE logs "$browser" 2>&1 | tail -6 | sed 's/^/      /'
   fi
 
-  # POLL, NEVER READ ONCE. The browser probe exits in seconds and the hearth founds for far longer, so
+  # HOLD, NEVER READ ONCE. The browser probe exits in seconds and the hearth founds for far longer, so
   # a single read after the browser lands catches a vessel mid-boot and calls it dead. Measured: the
   # first form failed here while the log said "lighting the face" one line down.
   step "the hearth stood without a peer"
-  deadline=$((SECONDS + 240))
-  while ! stood "$hearth" && [ "$SECONDS" -lt "$deadline" ]; do sleep 3; done
-  if stood "$hearth"; then ok; else
+  if held_until "$hearth" -- stood "$hearth"; then ok; else
     bad "no lararium standing"
     $COMPOSE logs "$hearth" 2>&1 | tail -6 | sed 's/^/      /'
   fi
@@ -454,9 +521,7 @@ run_quorum() {
   if LAR_A_PEERS= $COMPOSE up -d --no-deps lararium-a >/dev/null 2>&1; then ok; else bad "up"; return; fi
 
   step "the hearth stands"
-  local deadline=$((SECONDS + 240))
-  while ! stood lararium-a && [ "$SECONDS" -lt "$deadline" ]; do sleep 3; done
-  if stood lararium-a; then ok; else bad "no lararium standing"; clear_all; return; fi
+  if held_until lararium-a -- stood lararium-a; then ok; else bad "no lararium standing"; clear_all; return; fi
 
   # THE SEAL'S OWN WORD. `nexus seal show` reports the seated roster and the threshold derived from
   # it — majority over what stood. A hearth with no cabal answers honestly and names nobody.
@@ -528,11 +593,9 @@ run_leaf() {
   # THE BROWSER SAYS WHAT IT MINTED. A vessel that mints and cannot name its own key mints nothing a request
   # could carry — the operator's hearth has nothing to certify.
   step "the browser mints and NAMES its verifying key"
-  local deadline=$((SECONDS + 240)) KEY=""
-  while [ -z "$KEY" ] && [ "$SECONDS" -lt "$deadline" ]; do
-    KEY=$($COMPOSE logs browser-a 2>&1 | grep -oE 'verifying-key [0-9a-f]{64}' | tail -1 | awk '{print $2}')
-    [ -z "$KEY" ] && sleep 3
-  done
+  local KEY=""
+  browser_a_names_key() { KEY=$($COMPOSE logs browser-a 2>&1 | grep -oE 'verifying-key [0-9a-f]{64}' | tail -1 | awk '{print $2}'); [ -n "$KEY" ]; }
+  held_until browser-a -- browser_a_names_key || true
   if [ -n "$KEY" ]; then ok; else
     bad "the browser named no key"; $COMPOSE logs browser-a 2>&1 | tail -4 | sed 's/^/      /'; clear_all; return; fi
 
@@ -614,8 +677,10 @@ run_open_relation() {
 
   # THE ASSERTION THIS SCENARIO EXISTS FOR. A flip is not an admission and not a revocation: B stands
   # exactly where she stood, and the phase reads the relation rather than the posture.
+  # A's board refolds B as her carriage re-syncs after the bounce; each line either vessel prints asks the board again.
   step "B remains on the members board, and the phase stays SEED"
-  if $COMPOSE exec -T lararium-a $LARES nexus members list=true 2>&1 | grep -qi "$NYM" \
+  b_on_board() { $COMPOSE exec -T lararium-a $LARES nexus members list=true 2>&1 | grep -qi "$NYM"; }
+  if held_until lararium-a lararium-b -- b_on_board \
      && $COMPOSE exec -T lararium-a $LARES nexus seal show json=true 2>&1 | grep -q '"phase":{"phase":"seed"'; then ok
   else bad "opening the posture moved the membership or the phase"; fi
 
@@ -811,9 +876,8 @@ run_relation() {
   else bad "up"; return; fi
 
   step "both hearths stand"
-  local deadline=$((SECONDS + 300))
-  while ! { stood lararium-a && stood lararium-b; } && [ "$SECONDS" -lt "$deadline" ]; do sleep 3; done
-  if stood lararium-a && stood lararium-b; then ok
+  both_hearths_stood() { stood lararium-a && stood lararium-b; }
+  if held_until lararium-a lararium-b -- both_hearths_stood; then ok
   else
     # A STEP THAT REFUSES MUST SHOW ITS EVIDENCE. A bare verdict here sent three runs chasing the
     # wait loop while the cause sat in the boot log.
@@ -837,8 +901,10 @@ run_relation() {
   if $COMPOSE exec -T lararium-a $LARES nexus seal show json=true 2>&1 | grep -q '"phase":{"phase":"seed"'; then ok
   else bad "the contract moved the phase"; fi
 
+  # The admit lands on A's board as B's carriage syncs; each line either vessel prints asks the board again.
   step "A's members board folds B IN"
-  if $COMPOSE exec -T lararium-a $LARES nexus members list=true 2>&1 | grep -qi "$NYM"; then ok
+  b_on_board() { $COMPOSE exec -T lararium-a $LARES nexus members list=true 2>&1 | grep -qi "$NYM"; }
+  if held_until lararium-a lararium-b -- b_on_board; then ok
   else bad "B never landed on the board"; fi
   clear_all
 }
@@ -853,9 +919,9 @@ run_nexus() {
   fi
 
   step "both browser vessels mint"
-  local deadline=$((SECONDS + 240)) a b
-  while { [ "$(browser_verdict browser-a)" = "" ] || [ "$(browser_verdict browser-b)" = "" ]; } \
-        && [ "$SECONDS" -lt "$deadline" ]; do sleep 3; done
+  local a b
+  both_browsers_left() { browser_left browser-a && browser_left browser-b; }
+  held_until browser-a browser-b -- both_browsers_left || true
   a=$(browser_verdict browser-a); b=$(browser_verdict browser-b)
   if [ "$a" = "0" ] && [ "$b" = "0" ]; then ok; else bad "browser-a=$a browser-b=$b"; fi
 
@@ -872,8 +938,8 @@ run_nexus() {
   # A red here is worth re-running once before chasing: this step reports a race, and a race reports
   # itself differently each time.
   #
-  # POLL. Carriage runs on its own cadence, well after the browsers have exited — a single read here
-  # times the harness rather than the federation.
+  # HOLD. Carriage runs on its own cadence, well after the browsers have exited — a single read here
+  # times the harness rather than the federation, so the reading holds on the hearths' own merge lines.
   # GATE-NATIVE CARRIAGE (the shut-routes house ruling, stable-founding-road #/rulings): a hearth reads a herm only at a floor pin its own board
   # files, presenting what it stands as at that Nexus. Each herm joins A's Nexus by carry; A presents its founder face
   # with the admit it takes at its own Nexus.
@@ -884,11 +950,7 @@ run_nexus() {
   if [ "$joined" != 1 ]; then clear_all; return; fi
 
   step "the hearths carry from the herm"
-  deadline=$((SECONDS + 240))
-  while ! logs_have "carriage: merged" lararium-a lararium-b && [ "$SECONDS" -lt "$deadline" ]; do
-    sleep 5
-  done
-  if logs_have "carriage: merged" lararium-a lararium-b; then ok; else
+  if held_until lararium-a lararium-b -- logs_have "carriage: merged" lararium-a lararium-b; then ok; else
     bad "no carriage"
     $COMPOSE logs lararium-a 2>&1 | tail -5 | sed 's/^/      /'
   fi
@@ -1020,13 +1082,13 @@ run_realm_crossing() {
   # no authority over. The feed carries no daemon root and can travel alone.
   step "★ does a peer's offering CROSS? three faces have fed ★"
   local FACES
-  local wait_until=$((SECONDS + 45))
-  while [ "$SECONDS" -lt "$wait_until" ]; do
+  # A KNOWN GAP: realm standing does not cross operators, so no line would end a hold here. The count reads once.
+  faces_crossed() {
     FACES=$($COMPOSE exec -T lararium-a $LARES cabal clock realm="$REALM" json=true 2>&1 \
             | grep -oE '"maintainerCount":[0-9]+' | head -1 | cut -d: -f2)
-    [ "${FACES:-0}" -ge 3 ] 2>/dev/null && break
-    sleep 3
-  done
+    [ "${FACES:-0}" -ge 3 ] 2>/dev/null
+  }
+  reads_once faces_crossed || true
   if [ "${FACES:-0}" -ge 3 ]; then ok
   else
     gap "A counts ${FACES:-0} faces, never B's — realm standing does not cross operators"
@@ -1168,23 +1230,34 @@ run_meme() {
     local s; for s in "$@"; do printf '<<~ ahu slot=`#/%s`>>\n\n! %s\n\n<<~/ahu>>\n\n' "$s" "$s"; done
     printf '<<^ code=`&#x0003;`>>\n\n<<^ code=`&#x0004;` to=`?`>>\n'
   }
-  # One `lares get title=… bag=<book> aperture=arc json=true` on a hearth — the whole JSON, for the caller to read fields off.
-  # B stands on her own seed: A's realm reaches her as a carried charter's realm, named on every realm-scoped call.
+  # One `lares get title=… recipe=<wiki> bag=<book> meme=true aperture=arc json=true` on a hearth — the whole JSON, for the
+  # caller to read fields off. ONE SHORE (7e3bb452b1, affordance#/takes/container): every container names a recipe and a bag
+  # reads as one layer of its stack; a bag no named recipe stacks refuses `wiki-layer-unstacked`, and `realm=` burned from the
+  # container. A reads her book through its own wiki; B through her own shore wiki, which stacks A's book (`SHORE`). A carrier
+  # read names `meme=true` (engine.record.reads #/takes): `data.meme` rides the meme lens alone.
+  local SHORE="meme-shore"
   meme_read() {
-    if [ "$1" = lararium-b ]; then $COMPOSE exec -T "$1" $LARES get "title=$URI" "bag=$BOOK" "realm=$AID_A" aperture=arc json=true 2>&1
-    else $COMPOSE exec -T "$1" $LARES get "title=$URI" "bag=$BOOK" aperture=arc json=true 2>&1; fi
+    if [ "$1" = lararium-b ]; then $COMPOSE exec -T "$1" $LARES get "title=$URI" "recipe=$SHORE" "bag=$BOOK" meme=true aperture=arc json=true 2>&1
+    else $COMPOSE exec -T "$1" $LARES get "title=$URI" "recipe=$BOOK" "bag=$BOOK" meme=true aperture=arc json=true 2>&1; fi
   }
   json_text() { printf '%s' "$1" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{const j=JSON.parse(s);process.stdout.write(String(j.data?.meme?.text??""))}catch{}})'; }
   json_hash() { printf '%s' "$1" | grep -oE '"canonicalHash":"[^"]+"' | head -1 | cut -d'"' -f4; }
-  # Poll a hearth's `get` until its text carries `$2` (a slot marker) or the budget ends; echoes the JSON.
+  # Hold a hearth's `get` on the mesh's own lines until its text carries `$2` (a slot marker); echoes the last JSON read.
+  # The wait ends 1 only when the vessels' logs end with the marker still absent.
+  meme_carries() {
+    MEME_OUT=$(meme_read "$1")
+    printf '%s' "$MEME_OUT" | grep -q '"ok":true' && json_text "$MEME_OUT" | grep -qF "$2"
+  }
   await_meme() {
-    local svc="$1" marker="$2" until=$((SECONDS + ${3:-90})) out=""
-    while [ "$SECONDS" -lt "$until" ]; do
-      out=$(meme_read "$svc")
-      if printf '%s' "$out" | grep -q '"ok":true' && json_text "$out" | grep -qF "$marker"; then printf '%s' "$out"; return 0; fi
-      sleep 3
-    done
-    printf '%s' "$out"; return 1
+    local svc="$1" marker="$2" MEME_OUT="" rc=0
+    held_until herm-source lararium-a lararium-b -- meme_carries "$svc" "$marker" || rc=1
+    printf '%s' "$MEME_OUT"; return "$rc"
+  }
+  # A known gap's meme: one reading, no hold (`reads_once`); echoes the JSON read.
+  glance_meme() {
+    local svc="$1" marker="$2" MEME_OUT="" rc=0
+    reads_once meme_carries "$svc" "$marker" || rc=1
+    printf '%s' "$MEME_OUT"; return "$rc"
   }
 
   # THE RELAY STANDS FIRST, THEN ONE HEARTH AT A TIME — the boot lottery `realm-crossing` measured. Both
@@ -1262,7 +1335,7 @@ run_meme() {
   # crossing that failed past this step failed in the carriage; one that failed here never left A.
   step "A's own bag read carries the line byte-whole, hash = the put's"
   local GA
-  GA=$(await_meme lararium-a "<<~ ahu slot=\`#/a\`>>" 30)
+  GA=$(await_meme lararium-a "<<~ ahu slot=\`#/a\`>>")
   if json_text "$GA" | grep -qE "$BAG_RE" && [ "$(json_hash "$GA")" = "$HASH_A" ] \
      && ! json_text "$GA" | grep -q '\$origin-bag'; then ok
   else bad "A's bag read disagrees with A's put"; printf '%s\n' "$GA" | tail -2 | cut -c1-300 | sed 's/^/      /'; fi
@@ -1273,6 +1346,13 @@ run_meme() {
   step "B restarts holding A's admit, and dials A's gate from what she took — A's book already registered"
   if $COMPOSE restart lararium-b >/dev/null 2>&1 && up_and_answering lararium-b; then ok
   else bad "lararium-b never stood again"; dump_boot_failure lararium-b; clear_all; return; fi
+  # B's read names a recipe of her own that stacks A's book: her shore wiki takes the book's canon bag as a layer.
+  step "B stacks A's book on her own shore wiki"
+  local SH
+  SH=$($COMPOSE exec -T lararium-b $LARES wiki init "$SHORE" json=true 2>&1)
+  printf '%s' "$SH" | grep -q '"ok":true' && SH=$($COMPOSE exec -T lararium-b $LARES wiki add-bag "$SHORE" "$BOOK_BAG" json=true 2>&1)
+  if printf '%s' "$SH" | grep -q '"ok":true'; then ok
+  else bad "B's shore wiki never stacked A's book"; printf '%s\n' "$SH" | tail -2 | cut -c1-300 | sed 's/^/      /'; fi
   step "B re-folds the relation she carries; the realm stands under ONE doc id"
   RB=$($COMPOSE exec -T lararium-b $LARES nexus realm-bags realm="$AID_A" json=true 2>&1 | grep -oE '"realmDoc":"[^"]*"' | head -1)
   if [ -n "$RA" ] && [ "$RA" = "$RB" ]; then ok
@@ -1281,14 +1361,14 @@ run_meme() {
   # B READS THE REGISTRATION BEFORE SHE READS THE BOOK. `lares get title=… bag=<book> meme=true` reaches A's doc through the counted
   # registration B's realm plane folds, and it answers "holds no layer" alike for a registration B has not folded and for a
   # document her dial has not reached; so B first names A's registration, counted and naming A's exact document, and only
-  # then does a content read mean the carriage. The poll ends on that reading; its budget only bounds a silence.
+  # then does a content read mean the carriage. The reading holds on the mesh's own lines and ends when it answers.
   step "B folds A's registration, counted and naming A's book document"
-  local SEEN="" until=$((SECONDS + 90))
-  while [ "$SECONDS" -lt "$until" ]; do
+  local SEEN=""
+  registration_folded() {
     SEEN=$($COMPOSE exec -T lararium-b $LARES nexus realm-bags realm="$AID_A" json=true 2>&1)
-    if [ -n "$DOC_A" ] && printf '%s' "$SEEN" | grep -qF "\"doc\":\"$DOC_A\""; then break; fi
-    sleep 3
-  done
+    [ -n "$DOC_A" ] && printf '%s' "$SEEN" | grep -qF "\"doc\":\"$DOC_A\""
+  }
+  [ -z "$DOC_A" ] || held_until herm-source lararium-a lararium-b -- registration_folded || true
   if [ -n "$DOC_A" ] && printf '%s' "$SEEN" | grep -qF "\"doc\":\"$DOC_A\""; then ok
   else
     bad "B never folded A's registration of her book document"
@@ -1300,8 +1380,12 @@ run_meme() {
   # the realm plane first (reach-by-access) and reads A's doc across the dial — A's wire gate federates the
   # realm doc and the registered bag's doc to a contracted MEMBER and to nobody else.
   step "★ B gets it — the line byte-whole, canonicalHash = A's ★"
+  # A KNOWN GAP READS ONCE (`reads_once`). B's realm reach reads the realm id off B's OWN catalog (`realmStanding`,
+  # meme-verbs.ts), so A's registration never answers B's read: tests/e2e/meme-realm-bag.test.ts (★ get) stands red on that
+  # seam, the face-scoped proof owed to the operator (Y2-b). Every `get` stamps custody lines on B, so a hold over it
+  # wakes itself and ends only at the cell's cancel; the cure that lets B reach brings its own line to hold on.
   local GB crossed=0
-  if GB=$(await_meme lararium-b "<<~ ahu slot=\`#/a\`>>" 90) \
+  if GB=$(glance_meme lararium-b "<<~ ahu slot=\`#/a\`>>") \
      && json_text "$GB" | grep -qE "$BAG_RE" && [ "$(json_hash "$GB")" = "$HASH_A" ] \
      && ! json_text "$GB" | grep -q '\$origin-bag'; then ok; crossed=1
   else
@@ -1352,7 +1436,9 @@ run_meme() {
 
   step "B projects it to md — the pair renders"
   local PJ
-  PJ=$($COMPOSE exec -T lararium-b $LARES meme project "$URI" to=md bag="$BOOK" realm="$AID_A" json=true 2>&1)
+  # container-target.ts:20-27: recipe names the wiki; bag selects one layer of its stack. B's default
+  # wiki never stacked A's book. Project and every put below follow the same shore as B's successful read.
+  PJ=$($COMPOSE exec -T lararium-b $LARES meme project "$URI" to=md recipe="$SHORE" bag="$BOOK" json=true 2>&1)
   if printf '%s' "$PJ" | grep -q '"ok":true' && printf '%s' "$PJ" | grep -q '"meta"'; then ok
   else bad "B's projection refused"; printf '%s\n' "$PJ" | tail -2 | cut -c1-300 | sed 's/^/      /'; fi
 
@@ -1366,31 +1452,29 @@ run_meme() {
   HASH_B=$(json_hash "$GB")
   meme_text a b | $COMPOSE exec -T lararium-b sh -c 'cat > /tmp/npc-b.mem'
   # CONTROL: before she asks, B's put refuses — a member at the read tier writes nothing.
-  if $COMPOSE exec -T lararium-b $LARES put "title=$URI" "bag=$BOOK" "because=realm-book" "realm=$AID_A" "base=$HASH_B" file=/tmp/npc-b.mem json=true 2>&1 | grep -q '"ok":true'; then
+  if $COMPOSE exec -T lararium-b $LARES put "title=$URI" "recipe=$SHORE" "bag=$BOOK" "because=realm-book" "base=$HASH_B" file=/tmp/npc-b.mem json=true 2>&1 | grep -q '"ok":true'; then
     bad "B's put --bag <book> LANDED BEFORE she asked — the read tier must refuse a placement"; clear_all; return; fi
   ASK=$($COMPOSE exec -T lararium-b $LARES nexus realm-bag "$BOOK" face=0 join=true realm="$AID_A" json=true 2>&1)
   # THE RECORD CROSSES BEFORE EACH NEXT HAND CAN ACT ON IT. B's ask rides the realm doc to A, and A's consent
-  # rides it back; neither vessel reads the other's seal before the doc syncs. So each next act repeats until
-  # the realm answers it or its budget ends (the budget only bounds the wait; the verb's own answer decides).
-  local until_ms=$((SECONDS + 90))
-  while :; do
+  # rides it back; neither vessel reads the other's seal before the doc syncs. So each next act asks again on each
+  # line the mesh prints, and the verb's own answer ends the hold.
+  a_cosigns() {
     COSIGN=$($COMPOSE exec -T lararium-a $LARES nexus realm-bag "$BOOK" face=0 cosign=true json=true 2>&1)
-    if printf '%s' "$COSIGN" | grep -q '"ok":true' || [ "$SECONDS" -ge "$until_ms" ]; then break; fi
-    sleep 3
-  done
-  until_ms=$((SECONDS + 90))
-  while :; do
-    PUT=$($COMPOSE exec -T lararium-b $LARES put "title=$URI" "bag=$BOOK" "because=realm-book" "realm=$AID_A" "base=$HASH_B" file=/tmp/npc-b.mem json=true 2>&1)
-    if printf '%s' "$PUT" | grep -q '"ok":true' || [ "$SECONDS" -ge "$until_ms" ]; then break; fi
-    sleep 3
-  done
+    printf '%s' "$COSIGN" | grep -q '"ok":true'
+  }
+  b_puts() {
+    PUT=$($COMPOSE exec -T lararium-b $LARES put "title=$URI" "recipe=$SHORE" "bag=$BOOK" "because=realm-book" "base=$HASH_B" file=/tmp/npc-b.mem json=true 2>&1)
+    printf '%s' "$PUT" | grep -q '"ok":true'
+  }
+  held_until herm-source lararium-a lararium-b -- a_cosigns || true
+  held_until herm-source lararium-a lararium-b -- b_puts || true
   if ! printf '%s' "$PUT" | grep -q '"ok":true'; then
     bad "B's put --bag <book> refused AFTER A's co-sign — the steward write path never resolved"
     printf '      B asks:     %s\n' "$(printf '%s' "$ASK" | tail -1 | cut -c1-220)"
     printf '      A co-signs: %s\n' "$(printf '%s' "$COSIGN" | tail -1 | cut -c1-220)"
     printf '      B puts:     %s\n' "$(printf '%s' "$PUT" | tail -1 | cut -c1-220)"
     clear_all; return; fi
-  if GA2=$(await_meme lararium-a "<<~ ahu slot=\`#/b\`>>" 90) && json_text "$GA2" | grep -qE "$BAG_RE"; then ok
+  if GA2=$(glance_meme lararium-a "<<~ ahu slot=\`#/b\`>>") && json_text "$GA2" | grep -qE "$BAG_RE"; then ok
   else
     # MEASURED: B's gate opens a realm-carried doc to a peer her OWN membership names a MEMBER, and B
     # contracted INTO A's nexus rather than admitting him — her member set is empty, so she announces nothing
@@ -1409,14 +1493,14 @@ run_meme() {
   # B writes the way she wrote slot b, on the base her own replica reads: the steward placement on the realm doc.
   local HASH_C; HASH_C=$(json_hash "$(meme_read lararium-b)")
   meme_text a b c | $COMPOSE exec -T lararium-b sh -c 'cat > /tmp/npc-c.mem'
-  LD=$($COMPOSE exec -T lararium-b $LARES put "title=$URI" "bag=$BOOK" "because=realm-book" "realm=$AID_A" "base=$HASH_C" file=/tmp/npc-c.mem json=true 2>&1)
+  LD=$($COMPOSE exec -T lararium-b $LARES put "title=$URI" "recipe=$SHORE" "bag=$BOOK" "because=realm-book" "base=$HASH_C" file=/tmp/npc-c.mem json=true 2>&1)
   local cut_ok=1; printf '%s' "$LD" | grep -q '"ok":true' || cut_ok=0
   # A MUST NOT see it while B is cut — a slot that crosses a partition names a channel that is not the mesh.
   local leaked=0; GA2=$(meme_read lararium-a); json_text "$GA2" | grep -qF "<<~ ahu slot=\`#/c\`>>" && leaked=1
   docker network connect "$NET" "$CB" >/dev/null 2>&1 || { bad "could not return B to the mesh"; clear_all; return; }
   if [ "$cut_ok" -eq 0 ]; then bad "B's put refused while cut — a sovereign vessel writes offline"; printf '%s\n' "$LD" | tail -2 | cut -c1-300 | sed 's/^/      /'
   elif [ "$leaked" -eq 1 ]; then bad "A read B's edit WHILE B was cut — the partition did not partition"
-  elif GA2=$(await_meme lararium-a "<<~ ahu slot=\`#/c\`>>" 180) && json_text "$GA2" | grep -qE "$BAG_RE"; then ok
+  elif GA2=$(glance_meme lararium-a "<<~ ahu slot=\`#/c\`>>") && json_text "$GA2" | grep -qE "$BAG_RE"; then ok
   else
     gap "B's offline edit never reached A after the return — the seam is the RECONNECT, not the write"
     printf '      A reads: %s\n' "$(printf '%s' "$GA2" | tail -1 | cut -c1-200)"
@@ -1447,11 +1531,11 @@ run_meme_browser() {
   step "browser-a: the island speaks the laws in Chromium's worker"
   if ! { stage_probe_code && $COMPOSE up -d --no-deps browser-a >/dev/null 2>&1; }; then bad "browser-a would not start"; return; fi
   # The island boots cold in the container — genesis over the probe's own server, TW5, keyhive WASM — and
-  # only then does the face answer; the budget carries the boot AND the probe's budgeted close.
-  local code deadline=$((SECONDS + 420))
-  while [ "$(browser_verdict browser-a)" = "" ] && [ "$SECONDS" -lt "$deadline" ]; do sleep 3; done
+  # only then does the face answer; the probe's own exit ends the wait.
+  local code
+  held_until browser-a -- browser_left browser-a || true
   code=$(browser_verdict browser-a)
-  if [ "$code" = "0" ]; then ok; else bad "browser exit ${code:-timeout}"; fi
+  if [ "$code" = "0" ]; then ok; else bad "browser exit ${code:-none}"; fi
   $COMPOSE logs browser-a 2>&1 | grep -E "meme-face|REFUSED|speaks the laws|page:" | sed 's/^[^|]*| //' | sed 's/^/      /'
 }
 
@@ -1517,6 +1601,15 @@ run_climb() {
   step "the seed charter ROLLS after the face — the head moves, the AID stays"
   local i CARD HEAD
   CARD=$($COMPOSE logs lararium-a 2>&1 | grep -oE 'staged seed card: [0-9a-f-]+' | tail -1 | cut -d' ' -f4)
+  # A FACE AFTER THE FOUNDING FOUNDS AT THE IMAGE, never through the standing vessel (the shim's `persona new N` road): the
+  # vessel stands down, a one-shot of the same image founds h1 and h2 over its store, the vessel stands again, and only then
+  # does `persona new` name and seat each face that now stands.
+  $COMPOSE stop lararium-a >/dev/null 2>&1
+  for i in 1 2; do
+    $COMPOSE run --rm --no-deps -T --entrypoint sh lararium-a tools/test-container-route.sh $LARES found face="$i" name="kahu-$i" skip-build=true >/dev/null 2>&1 || true
+  done
+  $COMPOSE start lararium-a >/dev/null 2>&1
+  up_and_answering lararium-a >/dev/null 2>&1 || true
   for i in 1 2; do
     $COMPOSE exec -T lararium-a sh tools/test-container-route.sh $LARES persona new "$i" name="kahu-$i" handle="Kahu $i" seat=true >/dev/null 2>&1 || true
   done
@@ -1527,18 +1620,14 @@ run_climb() {
   else bad "the seed charter did not roll (card '${CARD:0:9}…', head '${HEAD}', AID '${AID}')"; clear_all; return; fi
 
   # ★ THE READING THIS SCENARIO EXISTS FOR ★
-  # POLL FOR THE ISLAND LINE, never read once. The vessel answers its verb socket before it has printed the
+  # HOLD ON THE ISLAND LINE, never read once. The vessel answers its verb socket before it has printed the
   # island reading, so a single read here times the harness rather than the roll.
   step "★ RESTART: the vessel boots, and the island stands where the founding put it ★"
-  local before kept=0 cd=$((SECONDS + 240))
+  local before kept=0
   before=$(logs_count "island ${AID:0:18}" lararium-a)
   $COMPOSE restart lararium-a >/dev/null 2>&1
-  if up_and_answering lararium-a 240; then
-    while [ "$SECONDS" -lt "$cd" ]; do
-      [ "$(logs_count "island ${AID:0:18}" lararium-a)" -gt "$before" ] && { kept=1; break; }
-      sleep 5
-    done
-  fi
+  island_line_grew() { [ "$(logs_count "island ${AID:0:18}" lararium-a)" -gt "$before" ]; }
+  if up_and_answering lararium-a && held_until lararium-a -- island_line_grew; then kept=1; fi
   if [ "$kept" -eq 1 ]; then ok
   else
     bad "the vessel never came back, or its island moved off the founding's AID"
@@ -1573,11 +1662,8 @@ run_climb() {
   $COMPOSE restart lararium-a >/dev/null 2>&1
   # THE VESSEL IS EXPECTED TO DIE HERE, and `restart: on-failure:8` means it dies eight times. Wait for
   # the refusal to appear rather than for an exit, so a cure that refuses WITHOUT dying still reads.
-  local d=$((SECONDS + 180)) tornseen=0
-  while [ "$SECONDS" -lt "$d" ]; do
-    [ "$(logs_count 'the island reads TORN, so no board may be addressed' lararium-a)" -gt 0 ] && { tornseen=1; break; }
-    sleep 5
-  done
+  local tornseen=0
+  if held_until lararium-a -- logs_have 'the island reads TORN, so no board may be addressed' lararium-a; then tornseen=1; fi
   OWN_AFTER=$(logs_count '\[nexus\] island .* \(own\)' lararium-a)
   if [ "$tornseen" -eq 1 ] && [ "$OWN_AFTER" -eq "$OWN_BEFORE" ]; then ok
   else
@@ -1602,11 +1688,11 @@ run_climb() {
 # ── ② THE SEAL AT REST, IN THE SHAPES A UNIT TEST CANNOT REACH ───────────────────────────────────
 # The unit suites drive the sealed writer and the custody holder IN-PROCESS under `mkdtemp`: no container, no
 # CLI process, no boot path. This reading walks what only a booted vessel can show: a founded vessel's identity
-# rows rest under the vessel key's seal on the volume itself, the staged boot's unlock lands (the boot line names
+# records rest under the vessel key's seal on the volume itself, the staged boot's unlock lands (the boot line names
 # the door's own return code), and the doors a caller might still reach for answer as they should.
 # COVERS: private/seed/unfed
 run_seal() {
-  say "SEAL — a founded vessel's identity rows rest sealed under the vessel key"
+  say "SEAL — a founded vessel's identity records rest sealed under the vessel key"
   clear_all
   local LARES="node packages/lares-cli/dist/src/bin/lares.js"
 
@@ -1615,20 +1701,24 @@ run_seal() {
      && up_and_answering lararium-a; then ok
   else bad "no lararium answering"; dump_boot_failure lararium-a; clear_all; return; fi
 
-  # ★ THE READING. Each row of the founding's sealed family carries the vessel key's seal frame at rest: the
-  # frame's own magic leads the file. A bare archive would lead with keyhive's bytes. No vessel-wide Keyhive archive stands.
+  # ★ THE READING. Anchors and roster carry the face-custody seal. The veil archive rests in the island's
+  # own sealed shelf under its atom-derived seal, beside its public card, never in identity/faces.
   step "★ the anchors, the roster line and the veil archive lead with their face's seal ★"
-  local ROW HEAD BARE="" VEIL_ROWS
-  VEIL_ROWS=$($COMPOSE exec -T lararium-a sh -c 'ls -1 /state/hearth/identity/faces/*/ 2>/dev/null' 2>/dev/null | tr -d '\r' | grep -E '^veil-archive-g[0-9a-f]{64}\.bin$' || true)
-  [ -n "$VEIL_ROWS" ] || BARE=" veil-archive-g<64 lowercase hex>.bin (missing)"
-  ROSTER_ROW=$($COMPOSE exec -T lararium-a sh -c 'ls -1A /state/hearth/identity/faces/*/ 2>/dev/null' 2>/dev/null | tr -d '\r' | grep -E '^\.persona-roster-h0\.json$' | head -1 || true)
-  [ -n "$ROSTER_ROW" ] || BARE="$BARE persona-roster-h0 (missing)"
-  for ROW in anchors-h0.json $ROSTER_ROW $VEIL_ROWS; do
-    HEAD=$($COMPOSE exec -T lararium-a sh -c "head -c 14 /state/hearth/identity/faces/*/$ROW 2>/dev/null" 2>/dev/null | tr -d '\r')
-    [ "$HEAD" = "lares-fck-seal" ] || BARE="$BARE $ROW"
+  local RECORD HEAD BARE="" VEIL_RECORDS
+  VEIL_RECORDS=$($COMPOSE exec -T lararium-a sh -c 'ls -1 /state/hearth/vessel/sealed/own/ 2>/dev/null' 2>/dev/null | tr -d '\r' | grep -E '^veil\.[0-9a-f]{32}$' || true)
+  [ -n "$VEIL_RECORDS" ] || BARE=" veil.<32 lowercase hex> (missing)"
+  ROSTER_RECORD=$($COMPOSE exec -T lararium-a sh -c 'ls -1A /state/hearth/identity/faces/*/ 2>/dev/null' 2>/dev/null | tr -d '\r' | grep -E '^\.persona-roster-h0\.json$' | head -1 || true)
+  [ -n "$ROSTER_RECORD" ] || BARE="$BARE persona-roster-h0 (missing)"
+  for RECORD in anchors-h0.json $ROSTER_RECORD; do
+    HEAD=$($COMPOSE exec -T lararium-a sh -c "head -c 14 /state/hearth/identity/faces/*/$RECORD 2>/dev/null" 2>/dev/null | tr -d '\r')
+    [ "$HEAD" = "lares-fck-seal" ] || BARE="$BARE $RECORD"
+  done
+  for RECORD in $VEIL_RECORDS; do
+    HEAD=$($COMPOSE exec -T lararium-a sh -c "head -c 15 /state/hearth/vessel/sealed/own/$RECORD 2>/dev/null" 2>/dev/null | tr -d '\r')
+    [ "$HEAD" = "lares-veil-rest" ] || BARE="$BARE $RECORD"
   done
   if [ -z "$BARE" ]; then ok
-  else bad "rows that do not lead with their key's seal:$BARE"; fi
+  else bad "records that do not lead with their key's seal:$BARE"; fi
 
   # THE STAGED UNLOCK. Every boot rests at the floor; a staged container opens through the test door, and the
   # boot script prints the door's return code. A scenario that read `answering` alone would call a vessel still
@@ -1640,9 +1730,9 @@ run_seal() {
     printf '      %s\n' "$($COMPOSE logs lararium-a 2>&1 | grep -E 'custody' | tail -3 | cut -c1-200)"
   fi
 
-  # ONE READING OF EACH FILE. `vault status` derives every row from the carrier table: a hot or cold row that reads
-  # anything but sealed prints as a fault, and a private file no row names prints by name.
-  step "★ \`vault status\` reads no row at fault and no private file outside the carrier table ★"
+  # ONE READING OF EACH FILE. `vault status` derives every record from the carrier table: a hot or cold record that reads
+  # anything but sealed prints as a fault, and a private file no record names prints by name.
+  step "★ \`vault status\` reads no record at fault and no private file outside the carrier table ★"
   local ST
   ST=$($COMPOSE exec -T lararium-a $LARES vault status json=true 2>&1)
   if printf '%s' "$ST" | grep -qF '"outside":[]' && printf '%s' "$ST" | grep -qF '"reading":"sealed"' && ! printf '%s' "$ST" | grep -qF '"fault":true'; then ok
@@ -1744,7 +1834,7 @@ run_title() {
     # THREE SPEAKER-AIMS WENT IN; ALL THREE MUST READ BACK. A processor that stripped one and kept two
     # would satisfy any check that only asked whether the record survived.
     local N
-    # Count in the carrier's own text (`data.meme.text`), never in the has line or a slot row, which may quote a body line.
+    # Count in the carrier's own text (`data.meme.text`), never in the has line or a slot record, which may quote a body line.
     N=$(printf '%s' "$CGET" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{process.stdout.write(String(JSON.parse(s).data?.meme?.text??""))}catch{}})' | grep -oE 'lar://[a-z]+:[a-z]+@[a-z.]+' | wc -l | tr -d ' ')
     if [ "${N:-0}" -ge 3 ]; then ok
     else bad "only ${N} of 3 body-borne speaker-aims read back — the body was altered"; fi
@@ -1868,6 +1958,10 @@ run_wikis() {
   clear_all
 }
 
+barrier_projected() {
+  [ -n "$($COMPOSE exec -T lararium-a sh -c "find /state -path '*t.noop.barrier*' -name '*.mem' 2>/dev/null | head -1" 2>/dev/null | tr -d '\r\n')" ]
+}
+
 # ── ⑤ BOTH HANDS MOVE ONE CARRIER: THE FILE GOES TO CAPTURE ─────────────────────────────────────
 # `ingest-gate.ts` decides the disk→records leg; `projection-gate.ts` asks the records→disk leg one
 # question before a write: did a hand move the file since the projector last wrote it or last saw it
@@ -1923,7 +2017,11 @@ run_conflict() {
   else
     M1=$($COMPOSE exec -T lararium-a sh -c "stat -c %Y '$F'" 2>/dev/null | tr -d '\r')
     $COMPOSE exec -T lararium-a $LARES put "title=$URI" recipe=lares file=/tmp/conf.mem >/dev/null 2>&1
-    sleep 5
+    # THE BARRIER IS A LATER CARRIER'S FILE: one projector drains both in arrival order, so once a carrier placed after
+    # the re-place stands on disk, the projector has read the re-place too. The hold rides A's own log lines.
+    $COMPOSE exec -T lararium-a sh -c "printf 'the barrier text\n' > /tmp/barrier.mem" 2>/dev/null
+    $COMPOSE exec -T lararium-a $LARES put "title=lar:///t.noop.barrier/one" recipe=lares file=/tmp/barrier.mem >/dev/null 2>&1
+    held_until lararium-a -- barrier_projected || true
     M2=$($COMPOSE exec -T lararium-a sh -c "stat -c %Y '$F'" 2>/dev/null | tr -d '\r')
     if [ "$M1" = "$M2" ]; then ok; else bad "an identical write churned the mtime ($M1 → $M2)"; fi
   fi
@@ -1938,8 +2036,7 @@ run_conflict() {
     $COMPOSE exec -T lararium-a sh -c "printf 'the DISK hand moved this\n' >> '$F'" 2>/dev/null
     $COMPOSE exec -T lararium-a sh -c "printf 'the RECORD hand moved this\n' > /tmp/conf2.mem" 2>/dev/null
     $COMPOSE exec -T lararium-a $LARES put "title=$URI" recipe=lares file=/tmp/conf2.mem >/dev/null 2>&1
-    local d=$((SECONDS + 60))
-    while ! logs_have "[capture] $URI" lararium-a && [ "$SECONDS" -lt "$d" ]; do sleep 5; done
+    held_until lararium-a -- logs_have "[capture] $URI" lararium-a || true
     if logs_have "parallel draft(s) beside the records: Draft of '$URI' by disk" lararium-a; then ok
     else
       bad "no capture draft stood — the projector wrote over the file, or the capture door never ran"
@@ -2066,11 +2163,8 @@ run_board() {
   OWN_BEFORE=$(logs_count '\[nexus\] island .* \(own\)' lararium-b)
   $COMPOSE exec -T lararium-b sh -c 'sed -i "s/nexus-[0-9a-f]\\{64\\}/nexus-ZZZTORNZZZ/g" /state/hearth/nexus/founding-roster.mem' 2>/dev/null
   $COMPOSE restart lararium-b >/dev/null 2>&1
-  local d=$((SECONDS + 180)) tornseen=0
-  while [ "$SECONDS" -lt "$d" ]; do
-    [ "$(logs_count 'the island reads TORN, so no board may be addressed' lararium-b)" -gt 0 ] && { tornseen=1; break; }
-    sleep 5
-  done
+  local tornseen=0
+  if held_until lararium-b -- logs_have 'the island reads TORN, so no board may be addressed' lararium-b; then tornseen=1; fi
   OWN_AFTER=$(logs_count '\[nexus\] island .* \(own\)' lararium-b)
   if [ "$tornseen" -eq 1 ] && [ "$OWN_AFTER" -eq "$OWN_BEFORE" ]; then ok
   else
@@ -2095,7 +2189,7 @@ walk_scenario() {
     *)
       local fn="run_${1//-/_}"
       if declare -F "$fn" >/dev/null; then "$fn"
-      else say "${1^^}"; step "the scenario table names a walk"; bad "no function $fn stands for the table row \"$1\""; fi
+      else say "${1^^}"; step "the scenario table names a walk"; bad "no function $fn stands for the table record \"$1\""; fi
       ;;
   esac
 }

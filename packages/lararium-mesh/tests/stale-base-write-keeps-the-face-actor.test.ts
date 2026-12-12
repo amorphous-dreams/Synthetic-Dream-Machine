@@ -32,12 +32,12 @@ import { wireIdentityOf } from "../src/wire-identity.js";
 import type { ChangeOrigin, LarTiddlerRecord } from "../src/tiddler-store.js";
 
 class MemoryStore implements StorageAdapterInterface {
-  readonly #rows = new Map<string, { key: StorageKey; data: Uint8Array }>();
-  async load(key: StorageKey) { return this.#rows.get(key.join("\u0000"))?.data; }
-  async save(key: StorageKey, data: Uint8Array) { this.#rows.set(key.join("\u0000"), { key: [...key], data }); }
-  async remove(key: StorageKey) { this.#rows.delete(key.join("\u0000")); }
-  async loadRange(prefix: StorageKey): Promise<Chunk[]> { return [...this.#rows.values()].filter((r) => prefix.every((p, i) => r.key[i] === p)); }
-  async removeRange(prefix: StorageKey) { for (const [name, r] of [...this.#rows]) if (prefix.every((p, i) => r.key[i] === p)) this.#rows.delete(name); }
+  readonly #records = new Map<string, { key: StorageKey; data: Uint8Array }>();
+  async load(key: StorageKey) { return this.#records.get(key.join("\u0000"))?.data; }
+  async save(key: StorageKey, data: Uint8Array) { this.#records.set(key.join("\u0000"), { key: [...key], data }); }
+  async remove(key: StorageKey) { this.#records.delete(key.join("\u0000")); }
+  async loadRange(prefix: StorageKey): Promise<Chunk[]> { return [...this.#records.values()].filter((r) => prefix.every((p, i) => r.key[i] === p)); }
+  async removeRange(prefix: StorageKey) { for (const [name, r] of [...this.#records]) if (prefix.every((p, i) => r.key[i] === p)) this.#records.delete(name); }
 }
 
 const FACE_A = "persona-group-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";

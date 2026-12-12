@@ -48,20 +48,20 @@ export function isOversizedBody(byteLength: number): boolean {
   return byteLength > SKINNY_CARRIER_THRESHOLD;
 }
 
-/** One row of TW5's file-type registry: the byte encoding, the extensions, and the `image` flag. */
-export interface Tw5FileTypeRow {
+/** One entry of TW5's file-type registry: the byte encoding, the extensions, and the `image` flag. */
+export interface Tw5FileTypeEntry {
   readonly encoding:   "utf8" | "utf16le" | "base64";
   readonly extensions: readonly string[];
   readonly image?:     true;
 }
 
 /**
- * TW5's own file-type registry, transcribed row for row from `boot.js` `registerFileType` (the
+ * TW5's own file-type registry, transcribed entry for entry from `boot.js` `registerFileType` (the
  * declaration the island's `$tw.config.contentTypeInfo` holds at runtime). The send side holds no
  * `$tw`, so the table stands here, pure; the mesh test `content-handle-blob-law` reads the fork's
- * `boot.js` and pins every row against it.
+ * `boot.js` and pins every entry against it.
  */
-export const TW5_FILE_TYPES: Readonly<Record<string, Tw5FileTypeRow>> = {
+export const TW5_FILE_TYPES: Readonly<Record<string, Tw5FileTypeEntry>> = {
   "text/vnd.tiddlywiki":                { encoding: "utf8",    extensions: [".tid"] },
   "application/x-tiddler":              { encoding: "utf8",    extensions: [".tid"] },
   "application/x-tiddlers":             { encoding: "utf8",    extensions: [".multids"] },
@@ -116,12 +116,12 @@ export const TW5_FILE_TYPES: Readonly<Record<string, Tw5FileTypeRow>> = {
 };
 
 /** Extension → the LAST type registering it, in registry order — `registerFileType` assigns
- *  `fileExtensionInfo[extension]` on every call (boot.js:553-563), so the later row owns the
+ *  `fileExtensionInfo[extension]` on every call (boot.js:553-563), so the later entry owns the
  *  extension (`.md` → `text/x-markdown`, `.mp4` → `video/mp4`, `.ogg` → `video/ogg`). */
 const EXT_TO_TYPE: ReadonlyMap<string, string> = (() => {
   const m = new Map<string, string>();
-  for (const [type, row] of Object.entries(TW5_FILE_TYPES)) {
-    for (const ext of row.extensions) m.set(ext, type);
+  for (const [type, entry] of Object.entries(TW5_FILE_TYPES)) {
+    for (const ext of entry.extensions) m.set(ext, type);
   }
   return m;
 })();
@@ -150,8 +150,8 @@ const POINTER_FAMILIES = ["image/", "audio/", "video/", "font/"] as const;
  * `text/xml` SVG all inline. Size never enters.
  */
 export function ridesAsPointer(mediaType: string): boolean {
-  const row = TW5_FILE_TYPES[mediaType];
-  if (row) return row.encoding === "base64" || row.image === true;
+  const entry = TW5_FILE_TYPES[mediaType];
+  if (entry) return entry.encoding === "base64" || entry.image === true;
   return POINTER_FAMILIES.some((f) => mediaType.startsWith(f));
 }
 

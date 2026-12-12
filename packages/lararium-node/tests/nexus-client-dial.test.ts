@@ -28,7 +28,6 @@ import type { AutomergeUrl, DocHandle } from "@automerge/automerge-repo";
 import { hearthPinIndex } from "../../lararium-mesh/src/admit-gate-pin.js";
 import { presenter, AUDIENCE } from "../../lararium-mesh/tests/face-gate-fixture.js";
 import { restEvery } from "./resting-repo.js";
-import { realDeadlines } from "./flow-floor-rig.js";
 import { standGatedNode, type GatedNode } from "./gated-node-rig.js";
 import { startNexusClientDial, maybeStartNexusClientDial } from "../src/nexus-client-dial.js";
 
@@ -42,7 +41,7 @@ async function dialInputs(far: GatedNode, label: string) {
   pins.put("hearth-far", far.world.pin);
   const p = await presenter(far.world, label);
   return {
-    pins, hearth: "hearth-far", nexus: far.world.pin.nexus, aud: AUDIENCE, deadlines: realDeadlines(),
+    pins, hearth: "hearth-far", nexus: far.world.pin.nexus, aud: AUDIENCE,
     presentation: { certificate: p.certificate, signer: p.signer, arm: p.arm, history: p.history },
   };
 }

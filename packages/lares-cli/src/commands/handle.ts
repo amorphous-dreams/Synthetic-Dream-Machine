@@ -220,14 +220,14 @@ async function handleVerifyAttestation(args: ParsedArgs): Promise<number> {
  *
  * ★ TWO FLAGS, NOT A SENTENCE AND NOT A JSON BLOB. ★ A claim asserts that this Handle stands in a NAMED
  * relation to a NAMED foreign subject, readable by a peer sharing none of our context (the operator's
- * ruling). `surface=` names the adapter family's row and therefore WHOSE authority answers the check;
+ * ruling). `surface=` names the adapter family's entry and therefore WHOSE authority answers the check;
  * `subject=` names the foreign name in that surface's own grammar. The subject rides ONE flag across every
  * surface, so a NEW adapter opens this door by naming a new `surface=` value and adds no flag — the union's
  * "a new adapter is a new MEMBER" law, spoken at the door. `return-locator=` carries where the surface half
  * looks for the leg coming back; absent, the adapter reads its own conventional location.
  *
  * A CLOSED VOCABULARY REFUSES A TYPO LOUDLY. A free-text claim minted an edge no adapter answers and nothing
- * surfaced until a reader tried to check it; here an unknown surface refuses at the door and names the rows.
+ * surfaced until a reader tried to check it; here an unknown surface refuses at the door and names the entries.
  */
 async function handleAttest(args: ParsedArgs): Promise<number> {
   const surface = args.options["surface"];

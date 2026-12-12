@@ -175,10 +175,10 @@ describe("③ the realm RE-ANNOUNCES — the announce carries no signature to re
     expect(books).toEqual([{ bagUri: bag, docUrl: BOOK_DOC }]);
   }, 30_000);
 
-  test("FAULT-PIN — the re-announce RE-DERIVES: a stale row on the board below never travels", async () => {
+  test("FAULT-PIN — the re-announce RE-DERIVES: a stale entry on the board below never travels", async () => {
     const r = repo();
     const ghost = "lar:///ha.ka.ba/books/never-registered";
-    // A row that once stood on the LOWER island's realm-announce board and names a book no registration counts.
+    // An entry that once stood on the LOWER island's realm-announce board and names a book no registration counts.
     const key = realmBagAnnounceKey(ghost);
     const stale = JSON.stringify(realmBagAnnounceOf(await publicBook(CHARTER, ghost)));
     (await board(r, realmAnnounceDocUrl(CHARTER))).change((d) => {
@@ -191,9 +191,9 @@ describe("③ the realm RE-ANNOUNCES — the announce carries no signature to re
     await reAnnounceRealmBooksAtIsland({ repo: r, nexusPubkey: EXPLICIT, realmId: CHARTER });
 
     const books = publicRealmBooksFromDoc((await board(r, realmAnnounceDocUrl(EXPLICIT))).doc());
-    expect(books, "a copy would launder the stale row and the foreign realm's book; a re-derivation cannot")
+    expect(books, "a copy would launder the stale entry and the foreign realm's book; a re-derivation cannot")
       .toEqual([]);
-    // And the island below keeps its own row — a migration never edits what it read.
+    // And the island below keeps its own entry — a migration never edits what it read.
     expect(await keysOn(r, realmAnnounceDocUrl(CHARTER))).toContain(key);
   }, 30_000);
 

@@ -1,6 +1,6 @@
 /**
  * watch-core — THE DRAIN, LIFTED (face-pools #/lanes W1, W2): one settle seat the CLI's `lares ingest watch=true` and the vessel share,
- * and the vessel's host over the WORN face's pool (`projections/faces/<pet name>/`).
+ * and the vessel's host over the WORN face's pool (`faces/<pet name>/`).
  *
  *   W1a the drain seat: hints inside one settle window ride ONE wave; a hint mid-wave queues exactly one rerun; `flush`
  *       drains what stands buffered now, never on a timer alone
@@ -84,7 +84,7 @@ describe("C — control: the house's ignore list keeps a pool's .git out of ever
 describe("W1a — the drain seat: one wave per settle, one rerun per busy wave", () => {
   test("hints inside one window ride one wave; flush drains at once", async () => {
     const waves: string[][] = [];
-    const seat = wc.drainSeat({ settleMs: 20, wave: async (files) => { waves.push([...files].sort()); } });
+    const seat = wc.drainSeat({ wave: async (files) => { waves.push([...files].sort()); } });
     seat.hint("/p/a.tid"); seat.hint("/p/b.tid"); seat.hint("/p/a.tid");
     await settle(60);
     expect(waves).toEqual([["/p/a.tid", "/p/b.tid"]]);
@@ -98,7 +98,7 @@ describe("W1a — the drain seat: one wave per settle, one rerun per busy wave",
     const waves: string[][] = [];
     let release: () => void = () => {};
     const gate = new Promise<void>((r) => { release = r; });
-    const seat = wc.drainSeat({ settleMs: 5, wave: async (files) => { waves.push([...files]); if (waves.length === 1) await gate; } });
+    const seat = wc.drainSeat({ wave: async (files) => { waves.push([...files]); if (waves.length === 1) await gate; } });
     seat.hint("/p/a.tid");
     await settle(20);
     seat.hint("/p/b.tid"); await settle(20);
@@ -118,7 +118,7 @@ describe("W1b/W2a — the host arms off the boot path and catches up at wear", (
     const order: string[] = [];
     const { watch } = fakeWatch();
     const host = wc.armFacePoolWatch({
-      pool, watch, cookie: async () => true, settleMs: 5, log: () => {},
+      pool, watch, cookie: async () => true, log: () => {},
       ports: { catchUp: async () => { order.push("catch-up"); await caught; }, wave: async () => { order.push("wave"); }, commit: async () => ({ committed: false, why: "nothing-moved" }) },
     });
     // The arm handed back at once: the catch-up still runs.
@@ -135,12 +135,12 @@ describe("W1c — the host watches the pool's planes alone", () => {
     const waves: string[] = [];
     const { watch, fire } = fakeWatch();
     const host = wc.armFacePoolWatch({
-      pool, watch, cookie: async () => true, settleMs: 5, log: () => {},
+      pool, watch, cookie: async () => true, log: () => {},
       ports: { catchUp: async () => {}, wave: async (files) => { waves.push(...files); }, commit: async () => ({ committed: false, why: "nothing-moved" }) },
     });
     await host.armed;
     for (const rel of ["wikis/daemon/My Notes.tid", "bags/daemon/ha.ka.ba/notes/pond.mem", "bags/kahua/memory/heron.tid", "personal/elyncia/Aside.tid", "recovery/elyncia/Draft.tid"]) fire(rel);
-    for (const rel of [".git/index", "temp/elyncia/x.tid", "loose.tid", "bags/kahua/memory/.heron.tid.swp", "wikis/daemon/x.tid~", "wikis/daemon/x.tid.123.tmp", "personal/elyncia/$__StoryList.tid", "bags/other/x.tid", "wikis/notes/x.tid", "wiki/Old.tid"]) fire(rel);
+    for (const rel of [".git/index", "temp/elyncia/x.tid", "loose.tid", "bags/kahua/memory/.heron.tid.swp", "wikis/daemon/x.tid~", "wikis/daemon/x.tid.123.tmp", "wikis/daemon/x.tid.lar-tmp-7.48213", "wikis/daemon/x.png.meta.lar-tmp-7", "personal/elyncia/$__StoryList.tid", "bags/other/x.tid", "wikis/notes/x.tid", "wiki/Old.tid"]) fire(rel);
     await settle(40);
     expect(waves.map((f) => f.slice(pool.length + 1)).sort()).toEqual([
       "bags/daemon/ha.ka.ba/notes/pond.mem", "bags/kahua/memory/heron.tid", "personal/elyncia/Aside.tid", "recovery/elyncia/Draft.tid", "wikis/daemon/My Notes.tid",
@@ -155,7 +155,7 @@ describe("W1c — the host watches the pool's planes alone", () => {
   test("a real backend: a hand edit under bags/kahua/ reaches the wave", async () => {
     const waves: string[] = [];
     const host = wc.armFacePoolWatch({
-      pool, settleMs: 20, log: () => {},
+      pool, log: () => {},
       ports: { catchUp: async () => {}, wave: async (files) => { waves.push(...files); }, commit: async () => ({ committed: false, why: "nothing-moved" }) },
     });
     const state = await host.armed;
@@ -172,7 +172,7 @@ describe("W2b — lock and down: the final wave, then the commit seam", () => {
     const order: string[] = [];
     const { watch, fire } = fakeWatch();
     const host = wc.armFacePoolWatch({
-      pool, watch, cookie: async () => true, settleMs: 10_000, log: () => {},
+      pool, watch, cookie: async () => true, log: () => {},
       ports: {
         catchUp: async () => {},
         wave: async (files) => { order.push(`wave ${files.map((f) => f.slice(pool.length + 1)).join(",")}`); },
@@ -198,7 +198,7 @@ describe("W2c — dead inotify degrades to a named state, never a poll loop", ()
     const order: string[] = [];
     const { watch } = fakeWatch();
     const host = wc.armFacePoolWatch({
-      pool, watch, cookie: async () => false, settleMs: 5, log: (l) => lines.push(l),
+      pool, watch, cookie: async () => false, log: (l) => lines.push(l),
       ports: { catchUp: async () => { order.push("catch-up"); }, wave: async () => { order.push("wave"); }, commit: async () => { order.push("seam"); return { committed: false, why: "nothing-moved" }; } },
     });
     expect(await host.armed).toBe("inotify-dead");
@@ -212,15 +212,17 @@ describe("W2c — dead inotify degrades to a named state, never a poll loop", ()
 });
 
 describe("W2g — the cookie leaves a checkout's tree as it stood", () => {
-  test("during the window and after a killed life alike, `git status` in the watched tree reads clean; a live backend echoes the cookie", async () => {
+  test("while the test stands and after a killed life alike, `git status` in the watched tree reads clean; a live backend echoes the cookie", async () => {
     initPool();
     put("bags/lares/a.tid", tid("a")); git("add", "-A"); git("commit", "-q", "-m", "the checkout");
     const bags = join(pool, "bags");
-    // A backend that never echoes: the window stays open while git reads the tree.
+    // A backend that never echoes: the test stands unanswered while git reads the tree, and the caller's stop ends it.
     const silent = Object.assign(new EventEmitter(), { close() {} }) as unknown as import("node:fs").FSWatcher;
-    const probe = wc.cookieSelfTest(bags, silent, 300);
+    const stop = new AbortController();
+    const probe = wc.cookieSelfTest(bags, silent, stop.signal);
     await settle(50);
     expect(git("status", "--porcelain")).toBe("");
+    stop.abort();
     expect(await probe).toBe(false);
     expect(git("status", "--porcelain")).toBe("");
     const real = (await import("node:fs")).watch(bags, { recursive: true });
@@ -274,7 +276,7 @@ describe("W2d — the commit seam over the pool's git history", () => {
 describe("W2e — the arm tends the pool's ignore block", () => {
   const armOnce = async (lines: string[]): Promise<void> => {
     const host = wc.armFacePoolWatch({
-      pool, watch: fakeWatch().watch, cookie: async () => true, settleMs: 5, log: (l) => lines.push(l),
+      pool, watch: fakeWatch().watch, cookie: async () => true, log: (l) => lines.push(l),
       ports: { catchUp: async () => {}, wave: async () => {}, commit: async () => ({ committed: false, why: "nothing-moved" }) },
     });
     await host.armed;
@@ -371,7 +373,7 @@ describe("S1 — the wake names every stage edit made on disk since the last sit
     const lines: string[] = [];
     const { watch } = fakeWatch();
     const host = wc.armFacePoolWatch({
-      pool, watch, cookie: async () => true, settleMs: 5, log: (l) => lines.push(l),
+      pool, watch, cookie: async () => true, log: (l) => lines.push(l),
       ports: { catchUp: async () => { lines.push("catch-up"); }, wave: async () => {}, commit: async () => ({ committed: false, why: "nothing-moved" }) },
     });
     await host.armed;
@@ -393,7 +395,7 @@ describe("W2f — every pool a tree: the house founds a pool's history where non
   test("the worn face's arm founds its pool where none stands, with the face pool's init and no remote", async () => {
     const lines: string[] = [];
     const host = wc.armFacePoolWatch({
-      pool, owner: "Heron", watch: fakeWatch().watch, cookie: async () => true, settleMs: 5, log: (l) => lines.push(l),
+      pool, owner: "Heron", watch: fakeWatch().watch, cookie: async () => true, log: (l) => lines.push(l),
       ports: { catchUp: async () => {}, wave: async () => {}, commit: async () => ({ committed: false, why: "nothing-moved" }) },
     });
     await host.armed;
@@ -614,5 +616,148 @@ describe("W2i — a face root holds its shelves alone: the heal moves no older f
     mod["healPoolTrees"] && (mod["healPoolTrees"] as (p: string, log: (l: string) => void) => unknown)(projections, () => {});
     expect(existsSync(at(face, "wiki/Old.tid"))).toBe(true);
     expect(existsSync(at(face, "wikis/daemon/Old.tid"))).toBe(false);
+  });
+});
+
+describe("A6 — a catch-up that failed never reads as a pour", () => {
+  test("RED: a catch-up that throws reads `caughtUp` as no pour, by its words, and the live line names it", async () => {
+    const { watch } = fakeWatch();
+    const lines: string[] = [];
+    const host = wc.armFacePoolWatch({
+      pool, watch, cookie: async () => true, log: (l) => lines.push(l),
+      ports: { catchUp: async () => { throw new Error("the island refused the wave"); }, wave: async () => {}, commit: async () => ({ committed: false, why: "nothing-moved" }) },
+    });
+    expect(await host.armed).toBe("live");
+    expect(await host.caughtUp).toEqual({ ran: false, why: "the island refused the wave" });
+    expect(lines.some((l) => /catch-up poured nothing: the island refused the wave/.test(l)), lines.join("\n")).toBe(true);
+    await host.down("down");
+  });
+
+  test("CONTROL: a catch-up that ran hands back what it poured", async () => {
+    const { watch } = fakeWatch();
+    const reading = { landed: 2, refused: [], standsOff: [], unanswered: 0 };
+    const host = wc.armFacePoolWatch({
+      pool, watch, cookie: async () => true, log: () => {},
+      ports: { catchUp: async () => reading, wave: async () => {}, commit: async () => ({ committed: false, why: "nothing-moved" }) },
+    });
+    expect(await host.caughtUp).toEqual({ ran: true, reading });
+    await host.down("down");
+  });
+});
+
+describe("a wiki minted after the arm pours at the settle", () => {
+  test("RED: `pourAgain` runs the catch-up once more and reads it as it ran now, while `caughtUp` keeps the arm's reading", async () => {
+    const { watch } = fakeWatch();
+    let minted = false;
+    const reading = { landed: 2, refused: [], standsOff: [], unanswered: 0 };
+    const host = wc.armFacePoolWatch({
+      pool, watch, cookie: async () => true, log: () => {},
+      ports: { catchUp: async () => { if (!minted) throw new Error("wiki-act: no-such-bag: lar:///ha.ka.ba/bags/rehearse-realm"); return reading; }, wave: async () => {}, commit: async () => ({ committed: false, why: "nothing-moved" }) },
+    });
+    expect(await host.armed).toBe("live");
+    expect((await host.caughtUp).ran).toBe(false);
+    minted = true;   // `wiki init` on the face already worn: its wear remounts nothing
+    expect(await host.pourAgain()).toEqual({ ran: true, reading });
+    expect((await host.caughtUp).ran).toBe(false);
+    await host.down("down");
+    expect((await host.pourAgain()).ran).toBe(false);
+  });
+});
+
+describe("ONE DRAIN: catch-up, waves and the stand-down ride one queue (events wake it; no clock decides)", () => {
+  test("RED: a job the seat runs exclusive holds every wave behind it, and a hint landed mid-job drains after it", async () => {
+    const order: string[] = [];
+    let release: () => void = () => {};
+    const gate = new Promise<void>((r) => { release = r; });
+    const seat = wc.drainSeat({ wave: async (files) => { order.push(`wave ${[...files].join(",")}`); } });
+    const job = seat.exclusive(async () => { order.push("job open"); await gate; order.push("job close"); return 7; });
+    seat.hint("/p/a.tid");
+    await settle(30);
+    expect(order).toEqual(["job open"]);
+    release();
+    expect(await job).toBe(7);
+    await seat.flush();
+    expect(order).toEqual(["job open", "job close", "wave /p/a.tid"]);
+    seat.close();
+  });
+
+  test("RED: an event during the re-pour's catch-up opens no wave until the catch-up ends", async () => {
+    const { watch, fire } = fakeWatch();
+    const order: string[] = [];
+    let release: () => void = () => {};
+    let gate: Promise<void> = Promise.resolve();
+    const reading = { landed: 1, refused: [], standsOff: [], unanswered: 0 };
+    const host = wc.armFacePoolWatch({
+      pool, watch, cookie: async () => true, log: () => {},
+      ports: { catchUp: async () => { order.push("catch-up open"); await gate; order.push("catch-up close"); return reading; }, wave: async () => { order.push("wave"); }, commit: async () => ({ committed: false, why: "nothing-moved" }) },
+    });
+    expect(await host.armed).toBe("live");
+    order.length = 0;
+    gate = new Promise<void>((r) => { release = r; });
+    const again = host.pourAgain();
+    await settle(10);
+    fire("wikis/daemon/A.tid");
+    await settle(40);
+    expect(order).toEqual(["catch-up open"]);
+    release();
+    await again;
+    await host.down("down");
+    expect(order).toEqual(["catch-up open", "catch-up close", "wave"]);
+  });
+
+  test("RED: the stand-down waits for a re-pour in flight before its final wave and its commit", async () => {
+    const { watch } = fakeWatch();
+    const order: string[] = [];
+    let release: () => void = () => {};
+    let gate: Promise<void> = Promise.resolve();
+    const host = wc.armFacePoolWatch({
+      pool, watch, cookie: async () => true, log: () => {},
+      ports: { catchUp: async () => { order.push("catch-up open"); await gate; order.push("catch-up close"); }, wave: async () => { order.push("wave"); }, commit: async () => { order.push("commit"); return { committed: false, why: "nothing-moved" }; } },
+    });
+    expect(await host.armed).toBe("live");
+    order.length = 0;
+    gate = new Promise<void>((r) => { release = r; });
+    const again = host.pourAgain();
+    await settle(10);
+    const down = host.down("down");
+    await settle(20);
+    expect(order).toEqual(["catch-up open"]);
+    release();
+    await again;
+    await down;
+    expect(order).toEqual(["catch-up open", "catch-up close", "commit"]);
+  });
+});
+
+describe("THE FLOOR STANDS BEFORE A POUR COMPARES AGAINST IT (founding-bench 2b: a floor-equal file landed live)", () => {
+  test("RED: `pourBehindFloor` holds the catch-up and every wave behind the floor, and a hint meanwhile drains after", async () => {
+    const { watch, fire } = fakeWatch();
+    const order: string[] = [];
+    let land: () => void = () => {};
+    const floor = new Promise<void>((r) => { land = () => { order.push("floor lands"); r(); }; });
+    const host = wc.armFacePoolWatch({
+      pool, watch, cookie: async () => true, log: () => {},
+      ports: { ...wc.pourBehindFloor({ catchUp: async () => { order.push("catch-up"); }, wave: async () => { order.push("wave"); } }, floor), commit: async () => ({ committed: false, why: "nothing-moved" }) },
+    });
+    await settle(20);
+    put("wikis/daemon/A.tid", tid("A"));
+    fire("wikis/daemon/A.tid");
+    await settle(30);
+    expect(order).toEqual([]);
+    land();
+    expect(await host.armed).toBe("live");
+    await host.down("down");
+    expect(order).toEqual(["floor lands", "catch-up", "wave"]);
+  });
+
+  test("RED: a floor that failed frees the catch-up, which then compares against what stands", async () => {
+    const { watch } = fakeWatch();
+    const reading = { landed: 1, refused: [], standsOff: [], unanswered: 0 };
+    const host = wc.armFacePoolWatch({
+      pool, watch, cookie: async () => true, log: () => {},
+      ports: { ...wc.pourBehindFloor({ catchUp: async () => reading, wave: async () => {} }, Promise.reject(new Error("the checkout's catch-up refused"))), commit: async () => ({ committed: false, why: "nothing-moved" }) },
+    });
+    expect(await host.caughtUp).toEqual({ ran: true, reading });
+    await host.down("down");
   });
 });

@@ -1,0 +1,1 @@
+{"tiddler":{"$fragment-parent":"lar:///face.fleet.answers","$slot":"#/shows","text":"!! shows ~ answer\n\n```memetic-wikitext\n<<has entity=`example` name=`answer` params=`request/request.json out/answer.json ~ answer the request`>>\n```","title":"lar:///face.fleet.answers#/shows","type":"text/memetic-wikitext+tiddlywiki","uri-path":"face.fleet.answers#/shows"}}

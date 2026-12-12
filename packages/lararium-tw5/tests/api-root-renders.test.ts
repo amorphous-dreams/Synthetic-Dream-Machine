@@ -9,7 +9,7 @@ import { describe, test, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import { CompositeStore } from "@lararium/mesh/composite-store";
 import { bagUri } from "@lararium/mesh/lar-uris";
-import { ORACLE_BAG } from "@lararium/mesh/wiki-recipe";
+import { FLOOR_BAG } from "@lararium/mesh/wiki-recipe";
 import { MemoryTiddlerStore } from "../src/memory-store.js";
 import { makeWikiRenderReactor, type TiddlerVerbOptions } from "../src/tiddler-verbs.js";
 import { HOUSE_FILTERS_TITLE } from "../src/house-filters.js";
@@ -27,12 +27,12 @@ async function rig() {
   const engine = await bootTestWiki({ tiddlers: [{ title: WORKING_POINTER, text: DAEMON }] });
   for (const rel of ["ha.ka.ba/lares/api.mem", "ha.ka.ba/lares/api/filters.mem", "engine.record.reads.mem", "engine.law.indexes.mem", "face.draft.reads.mem"]) {
     const text = canon(rel);
-    engine.ingestCarrier(headTitleOf(text), text, { "$origin-bag": ORACLE_BAG });
+    engine.ingestCarrier(headTitleOf(text), text, { "$origin-bag": FLOOR_BAG });
   }
   const composite = new CompositeStore();
-  const oracle = new MemoryTiddlerStore(ORACLE_BAG);
+  const oracle = new MemoryTiddlerStore(FLOOR_BAG);
   await oracle.put({ tiddler: { title: HOUSE_FILTERS_TITLE, text: canon("ha.ka.ba/lares/api/filters.mem"), type: "text/vnd.tiddlywiki" } }, { kind: "boot" } as never);
-  composite.addLayer({ bagId: ORACLE_BAG, store: oracle, writable: false });
+  composite.addLayer({ bagId: FLOOR_BAG, store: oracle, writable: false });
   composite.addLayer({ bagId: DAEMON, store: new MemoryTiddlerStore(DAEMON), writable: true });
   const opts: TiddlerVerbOptions = { composite, tw5: engine };
   const render = async (text: string): Promise<string> => String((await makeWikiRenderReactor(opts)({ recipe: "default", text }, ctx()))["text"]);

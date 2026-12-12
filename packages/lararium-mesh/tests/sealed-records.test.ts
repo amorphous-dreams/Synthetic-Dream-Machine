@@ -343,7 +343,7 @@ describe("the manifest's writer rides its sealed part, under its signature (U3)"
 describe("a verified manifest entry authorizes its address", async () => {
   const writer = await chain("writer", NEXUS);
   const change1 = value(k1, "change", "change-0001", "set the title to Garden");
-  const change2 = value(k1, "change", "change-0002", "add a row for beans", [change1.chunk.address]);
+  const change2 = value(k1, "change", "change-0002", "add a record for beans", [change1.chunk.address]);
   const blob = value(k1, "blob", "digest-of-photo", "photo bytes");
   const body: ManifestBody = { bag: LOCATOR, keyVersion: v1, parents: [], entries: [change1.entry, change2.entry, blob.entry] };
   const carried = await sign("manifest", body, MANIFEST_WRITER, k1, writer);
@@ -358,7 +358,7 @@ describe("a verified manifest entry authorizes its address", async () => {
     const authorized = authorizeFromManifest(manifest, k1, change2.context);
     expect(authorized).toEqual({ address: change2.chunk.address, source: "manifest-entry" });
     const opened = openChunk({ key: k1, context: change2.context, sealed: change2.chunk.sealed, authorized: authorized! });
-    expect("plaintext" in opened && new TextDecoder().decode(opened.plaintext)).toBe("add a row for beans");
+    expect("plaintext" in opened && new TextDecoder().decode(opened.plaintext)).toBe("add a record for beans");
   });
 
   it("the manifest shows a carrier no logical reference", () => {
@@ -433,12 +433,12 @@ describe("a verified manifest entry authorizes its address", async () => {
     expect(refusalOf(readRecord("manifest", reordered, reader(k1)))).toBe("sealed-part-refused:context-mismatch");
   });
 
-  it("a verified manifest yields the chunk index rows a later step persists", () => {
+  it("a verified manifest yields the chunk index records a later step persists", () => {
     const manifest = read();
-    const rows = indexEntriesOf(manifest);
-    expect(rows.map((r) => r.address)).toEqual([change1.chunk.address, change2.chunk.address, blob.chunk.address]);
-    expect(rows[1]).toEqual({ bag: LOCATOR, keyVersion: v1, role: "change", address: change2.chunk.address, locator: change2.entry.locator, parents: [change1.chunk.address], manifest: manifest.id });
-    expect(Object.keys(rows[0]!).sort()).toEqual(["address", "bag", "keyVersion", "locator", "manifest", "parents", "role"]);
+    const records = indexEntriesOf(manifest);
+    expect(records.map((r) => r.address)).toEqual([change1.chunk.address, change2.chunk.address, blob.chunk.address]);
+    expect(records[1]).toEqual({ bag: LOCATOR, keyVersion: v1, role: "change", address: change2.chunk.address, locator: change2.entry.locator, parents: [change1.chunk.address], manifest: manifest.id });
+    expect(Object.keys(records[0]!).sort()).toEqual(["address", "bag", "keyVersion", "locator", "manifest", "parents", "role"]);
   });
 
   it("a checkpoint record keeps its frontier sealed and reads back", async () => {

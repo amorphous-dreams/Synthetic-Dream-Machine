@@ -68,7 +68,7 @@ Sprint dependencies form a partial order, not a strict line. Sprints 2–4 form 
 - [x] **S1.2** — Save `project_residency_model_architecture.md` to long-term memory.
 - [x] **S1.3** — Edit `bags/lares/api/lararium/personal-slot.md` (then `personal-slot-proposal.md`, since merged) — add `#reconciliation` ahu block clarifying cascade-rules-as-first-write-defaults under residency model; add +2 tests to migration plan.
 - [x] **S1.4** — Mark prior memory `project_stage_commit_push_model.md` superseded; preserve for context.
-- [x] **S1.5** — Update `packages/ROADMAP.md` Priority 2 row; update Path N description.
+- [x] **S1.5** — Update `packages/ROADMAP.md` Priority 2 entry; update Path N description.
 - [x] **S1.6** — Update `packages/HANDOFF.md` with turn 31 entry.
 - [x] **S1.7** — Update `packages/TALK-STORY-NEXT.md` rules section to reflect residency-model vocabulary.
 

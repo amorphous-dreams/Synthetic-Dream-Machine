@@ -1,5 +1,5 @@
 /**
- * seal-ceremony — what a SEAT signs for the seal ceremony, how the rite arms a head, and the two rows the growth
+ * seal-ceremony — what a SEAT signs for the seal ceremony, how the rite arms a head, and the two records the growth
  * rite keeps.
  *
  * A seat holds its own key (`seat-key-store`): it mints at random on this vessel, apart from every persona root
@@ -11,14 +11,14 @@
  * an act and a hand; it never hands in a well-formed image and gets a signature back for it.
  *
  * ── THE RITE ARMS ITSELF, AND A CHAIR'S NEXT KEY RESTS ON PAPER ──────────────────────────────────
- * `armGenesis` gives each chair that stands a seat key of its own, a sealed row of the face whose seat claim
+ * `armGenesis` gives each chair that stands a seat key of its own, a sealed record of the face whose seat claim
  * stood for the chair, and answers the roster. The rite mints each chair's NEXT key in its own process as a COLD
  * key on a card, and the charter commits one digest per seat (`nextKeyDigests`, positional over the sorted
  * seated keys). `armRoll` takes the cards a person typed back, checks each revealed key against the digest the
  * standing head committed for that chair's seat, and ADOPTS it as that chair's seat key; a chair that joins
  * mints a fresh seat key and signs by possession; a chair that left drops. No caller names a key the head did
  * not commit, and no next key rests on this vessel.
- *   · A SUPERSEDED KEY RETIRES ONCE NOTHING NEEDS IT. `retireSeats` removes a seat row only when no held charter
+ *   · A SUPERSEDED KEY RETIRES ONCE NOTHING NEEDS IT. `retireSeats` removes a seat record only when no held charter
  *     seats its key and no open crossing names it. A crossing that stands open keeps the outgoing keys until its
  *     seal, since the outgoing hands still owe it their marks. An arming settles the faces it touches first.
  *
@@ -26,11 +26,11 @@
  * `signLicensedSealRoll` reads a roll image against the charter at this vessel's seal home:
  *   · a sealed charter stands, and the roll steps from ITS head (its one predecessor names the standing head's cid);
  *   · the head committed its seats' next keys, and the roll reveals at least the head's count of them;
- *   · every seated key passes the Ed25519 door, rests here as a seat row, and the signing seat sits among them;
+ *   · every seated key passes the Ed25519 door, rests here as a seat record, and the signing seat sits among them;
  *   · the roll re-arms every seat it seats: one digest per seat, distinct, under the roll's own threshold.
  * Any other roll refuses by name, however well formed.
  *
- * Every step reads the standing row, decides and seals under one custody holder, and a row that stands and does
+ * Every step reads the standing record, decides and seals under one custody holder, and a record that stands and does
  * not open, or opens to another shape, refuses by name.
  *
  * Node-main only: a worker never imports this module.
@@ -74,9 +74,9 @@ import { aFaceBinds } from "./hearth-aid.js";
 import { recordedJointImage, sameInceptionImage } from "./cofound-record.js";
 import { RollCircleRecordTorn, readRollCircleRecords } from "./roll-circle-record.js";
 
-/** The row a crossing stands open in (it prepares), relative to the seal home. */
+/** The record a crossing stands open in (it prepares), relative to the seal home. */
 export const TRANSITION_PENDING_FILE = "transition-pending.json";
-/** The row sealed crossing records rest in (it commits), relative to the seal home. */
+/** The record sealed crossing records rest in (it commits), relative to the seal home. */
 export const TRANSITIONS_FILE = "transitions.json";
 /** The ceremony script a crossing walks. */
 export const GROWTH_RITE_URI = "lar:///ha.ka.ba/lararium/mesh/founding-runbook#/the-growth-rite";
@@ -130,7 +130,7 @@ async function signAsRoot(handleIndex: number, bytes: Uint8Array, ward: WardCred
   try { return await ed25519SignerFromSeed(seed)(bytes); } finally { seed.fill(0); }
 }
 
-/** Sign `bytes` as the seat `verifyingKey` names; its cold row opens for this one signature. Answers lower hex. */
+/** Sign `bytes` as the seat `verifyingKey` names; its cold record opens for this one signature. Answers lower hex. */
 async function signAsSeatHex(verifyingKey: string, bytes: Uint8Array): Promise<string> {
   return Buffer.from(await signAsSeat(verifyingKey, bytes)).toString("hex");
 }
@@ -184,11 +184,11 @@ async function refuseBorrowedSeats(keys: readonly string[]): Promise<void> {
   }
 }
 
-/** The face whose row holds each of `seated`, in order; a key that rests in no row here refuses by name. */
+/** The face whose record holds each of `seated`, in order; a key that rests in no record here refuses by name. */
 function facesOfSeats(seated: readonly string[]): number[] {
   return seated.map((key) => {
     const held = heldSeatKey(key);
-    if (held === null) throw refuse("seat-unheld", "the charter seats a key that rests in no seat row on this vessel — a chair another vessel holds, or a charter seated under another kind of key; this vessel arms no head for it");
+    if (held === null) throw refuse("seat-unheld", "the charter seats a key that rests in no seat record on this vessel — a chair another vessel holds, or a charter seated under another kind of key; this vessel arms no head for it");
     return held.handleIndex;
   });
 }
@@ -230,7 +230,7 @@ export async function armGenesis(opts: { readonly threshold?: number } = {}): Pr
   }
   const priorSeated = seatedKahuKeys(doc).map(lower);
   // EVERY REFUSAL LANDS BEFORE ANY KEY MINTS. A chair that holds a root or a leaf as its key refuses by that name.
-  // A SEAT NEVER BUILDS ON A CHARTER THIS VESSEL DID NOT FOUND: a seated key that rests in no seat row here belongs
+  // A SEAT NEVER BUILDS ON A CHARTER THIS VESSEL DID NOT FOUND: a seated key that rests in no seat record here belongs
   // to another vault, and seating beside it would merge that vault's quorum with this one.
   await refuseBorrowedSeats(priorSeated);
   const foreign = priorSeated.filter((key) => heldSeatKey(key) === null).map(seatFingerprint);
@@ -247,7 +247,7 @@ export async function armGenesis(opts: { readonly threshold?: number } = {}): Pr
   for (const [index, chair] of chairs) {
     let at = chairAt.get(normChair(chair));
     if (at === undefined) { at = kahu.length; chairAt.set(normChair(chair), at); kahu.push({ chairLabel: chair, verifyingKey: null }); }
-    // The chair keeps its key where this vessel holds that key as a row of the same face; any other chair mints.
+    // The chair keeps its key where this vessel holds that key as a record of the same face; any other chair mints.
     const seated = kahu[at]!.verifyingKey;
     if (seated && heldSeatKey(seated)?.handleIndex === index) kahu[at] = { chairLabel: kahu[at]!.chairLabel, verifyingKey: lower(seated) };
     else mints.push({ at, face: index });
@@ -284,9 +284,9 @@ export interface ArmedRoll {
 /**
  * ARM A ROLL from the cards a person typed back. Each card's key must answer a digest the standing head committed,
  * and the digest's place names the chair: digest i commits the successor of the i-th sorted seated key, so the
- * revealed key becomes a seat row of that key's face. The chairs that STAND then seat: a chair whose card revealed
+ * revealed key becomes a seat record of that key's face. The chairs that STAND then seat: a chair whose card revealed
  * seats its revealed key, any other chair that stands seats a fresh key and signs by possession, and a chair
- * nobody stands for drops. It writes no charter and signs nothing. Every refusal lands before any row moves.
+ * nobody stands for drops. It writes no charter and signs nothing. Every refusal lands before any record moves.
  */
 export async function armRoll(opts: { readonly cards: readonly Uint8Array[]; readonly threshold?: number }): Promise<ArmedRoll> {
   const { doc, head } = standingHead("roll from");
@@ -296,7 +296,7 @@ export async function armRoll(opts: { readonly cards: readonly Uint8Array[]; rea
   const closing = [...new Set(seatedKeysOf(doc).map(lower))].sort();
   const closingFaces = facesOfSeats(closing);
   await refuseBorrowedSeats(closing);
-  // THE CARDS READ BEFORE ANY ROW MOVES: each answers a committed digest, once, for a seat this vessel holds.
+  // THE CARDS READ BEFORE ANY RECORD MOVES: each answers a committed digest, once, for a seat this vessel holds.
   const revealed = new Map<number, Uint8Array>();
   for (const card of opts.cards) {
     if (!(card instanceof Uint8Array) || card.length !== 32) throw refuse("card-unreadable", "a cold-key card holds 32 bytes");
@@ -316,7 +316,7 @@ export async function armRoll(opts: { readonly cards: readonly Uint8Array[]; rea
   const threshold = thresholdFor(opts.threshold, doc, chairs.length);
   await settleSeats([...closingFaces, ...chairs.map(([index]) => index)]);
 
-  // ADOPT: each revealed key becomes a seat row of the face whose closing seat its digest committed.
+  // ADOPT: each revealed key becomes a seat record of the face whose closing seat its digest committed.
   const minted: string[] = [];
   const adoptedOfFace = new Map<number, string>();
   for (const [slot, card] of revealed) {
@@ -389,7 +389,7 @@ async function neededSeats(): Promise<ReadonlyMap<string, SeatKept>> {
 
 /**
  * RETIRE THE SEAT KEYS NOTHING NEEDS. Of `keys`, each one this vessel holds leaves unless a held charter seats
- * it (the primary or a carried one, as its doc reads) or a crossing that stands open names it. A key no row holds
+ * it (the primary or a carried one, as its doc reads) or a crossing that stands open names it. A key no record holds
  * reads as done. A charter that stands and reads torn, primary or carried, refuses the whole act: nothing tells a
  * needed key from a spent one there.
  */
@@ -406,8 +406,8 @@ export async function retireSeats(keys: readonly string[]): Promise<{ readonly r
 }
 
 /**
- * SETTLE THE FACES AN ARMING TOUCHES: every row of `faces` that nothing needs leaves before the arming reads them,
- * so a stopped arming's minted rows never pile up beside the live ones. Where a standing record reads unwhole the
+ * SETTLE THE FACES AN ARMING TOUCHES: every record of `faces` that nothing needs leaves before the arming reads them,
+ * so a stopped arming's minted records never pile up beside the live ones. Where a standing record reads unwhole the
  * settle retires nothing and the arming goes on: the arming then refuses by its own name where it must.
  */
 async function settleSeats(faces: readonly number[]): Promise<void> {
@@ -469,7 +469,7 @@ export async function signLicensedSealRoll(verifyingKey: string, image: Uint8Arr
   }
   // THE ROLL SEATS ONLY KEYS THIS VESSEL HOLDS, and re-arms every seat it seats.
   if (!roll.keys.every((k) => heldSeatKey(lower(k)) !== null)) {
-    throw refuse("roll-seats-an-unheld-key", "the roll seats a key that rests in no seat row on this vessel, so this vessel's hands sign no part of it");
+    throw refuse("roll-seats-an-unheld-key", "the roll seats a key that rests in no seat record on this vessel, so this vessel's hands sign no part of it");
   }
   const following = roll.nextKeyDigests;
   if (following.length !== new Set(roll.keys.map(lower)).size || new Set(following).size !== following.length || roll.nextThreshold !== roll.threshold) {
@@ -505,8 +505,8 @@ export function successorsHeldHere(): Set<string> {
  * inception image's bytes in their one canonical spelling. The door signs only:
  *   · an image that reads at its exact shape, seats this signer, and arms every seat (no genesis arms itself blind);
  *   · a household seed (no founding) whose every seat this vessel holds: a seed never takes a foreign seat;
- *   · a joint founding only for an offer this vessel recorded (`cofound-record`), as the seat that row names, over
- *     exactly the image the row holds as judged: the image this vessel composed when it joined, or the one a join
+ *   · a joint founding only for an offer this vessel recorded (`cofound-record`), as the seat that record names, over
+ *     exactly the image the record holds as judged: the image this vessel composed when it joined, or the one a join
  *     it judged composes (`cofound-ceremony`);
  *   · an image whose every successor commitment no charter this vessel holds has made: a reused card would let
  *     two foundings share a successor, and the AID names one founding statement.
@@ -613,7 +613,7 @@ export function boundCore(p: PendingCrossing): ReserveTransitionCore | null {
 
 const sealPending = (p: PendingCrossing): Uint8Array => utf8.encode(JSON.stringify(p));
 
-/** Read the pending row, decide over it and seal the next one, under one custody holder. `null` from `decide` writes nothing. */
+/** Read the pending record, decide over it and seal the next one, under one custody holder. `null` from `decide` writes nothing. */
 function updatePending<T>(decide: (standing: PendingCrossing | null) => { readonly next: PendingCrossing | null; readonly value: T }): Promise<T> {
   return updatePlainRecord("seal", TRANSITION_PENDING_FILE, (bytes) => {
     const d = decide(bytes === null ? null : parsePending(bytes));
@@ -660,7 +660,7 @@ export async function bindCrossing(): Promise<{ readonly toEpochCid: string }> {
 
 /** The bound crossing and its core, or the refusal that names why no hand may mark it yet. */
 async function boundCrossing(why: string): Promise<{ readonly pending: PendingCrossing; readonly core: ReserveTransitionCore }> {
-  // A mark reads the pending row alone: the kept records get read where a seal commits beside them.
+  // A mark reads the pending record alone: the kept records get read where a seal commits beside them.
   const pending = await readPending();
   const core = pending && boundCore(pending);
   if (!pending || !core) throw refuse("no-bound-crossing", why);
@@ -668,8 +668,8 @@ async function boundCrossing(why: string): Promise<{ readonly pending: PendingCr
 }
 
 /**
- * KEEP ONE MARK ON THE CROSSING IT WAS MADE FOR. `apply` runs over the pending row as it stands at the write, under
- * one custody holder, and only while that row still holds the crossing `core` names: a crossing another hand
+ * KEEP ONE MARK ON THE CROSSING IT WAS MADE FOR. `apply` runs over the pending record as it stands at the write, under
+ * one custody holder, and only while that record still holds the crossing `core` names: a crossing another hand
  * replaced between a mark's read and its write takes no mark, and the mark refuses.
  */
 export function keepCrossingMark<T>(core: ReserveTransitionCore, apply: (standing: PendingCrossing) => { readonly next: PendingCrossing; readonly value: T }): Promise<T> {
@@ -677,9 +677,9 @@ export function keepCrossingMark<T>(core: ReserveTransitionCore, apply: (standin
 }
 
 /**
- * Remove the pending row, only while it still holds the crossing whose record carries `transitionCid`: the check
+ * Remove the pending record, only while it still holds the crossing whose record carries `transitionCid`: the check
  * and the removal share one custody hold, so a crossing opened after a seal's commit never leaves with it.
- * Answers whether the row left.
+ * Answers whether the record left.
  */
 export function dropPendingCrossing(transitionCid: string): Promise<boolean> {
   return removePlainRecord("seal", TRANSITION_PENDING_FILE, (bytes) => {
@@ -697,7 +697,7 @@ function sameCrossing(standing: PendingCrossing | null, core: ReserveTransitionC
   return standing;
 }
 
-/** The seat keys of either set that rest as rows of face `handleIndex`, lower-case, each once. Reads names alone. */
+/** The seat keys of either set that rest as records of face `handleIndex`, lower-case, each once. Reads names alone. */
 function seatsOfFaceIn(handleIndex: number, sets: readonly (readonly string[])[]): string[] {
   const out = new Set<string>();
   for (const key of sets.flat().map(lower)) if (heldSeatKey(key)?.handleIndex === handleIndex) out.add(key);
@@ -742,9 +742,9 @@ export async function witnessCrossing(handleIndex: number, note: string, ward?: 
 }
 
 /**
- * SEAL the bound crossing: verify it whole, COMMIT its record to `transitions.json`, then remove the pending row.
- * A crossing that does not verify refuses, and the pending row stands. A seal that committed and stopped before
- * the removal resumes here: the record already kept stays one copy, and the pending row leaves (`resumed`). The
+ * SEAL the bound crossing: verify it whole, COMMIT its record to `transitions.json`, then remove the pending record.
+ * A crossing that does not verify refuses, and the pending record stands. A seal that committed and stopped before
+ * the removal resumes here: the record already kept stays one copy, and the pending record leaves (`resumed`). The
  * outgoing set's seat keys then retire, each one no held charter still seats (`retired`).
  */
 export async function sealCrossing(): Promise<{ readonly transitionCid: string; readonly independentWitnesses: number; readonly resumed: boolean; readonly retired: number | null }> {
@@ -765,7 +765,7 @@ export async function sealCrossing(): Promise<{ readonly transitionCid: string; 
   });
   await dropPendingCrossing(record.transitionCid);
   // THE OUTGOING KEYS OWE NOTHING MORE. Their marks rest in the kept record, so each one the charter leaves
-  // unseated retires here. A retirement that refuses leaves the record kept and the rows standing (`retired: null`).
+  // unseated retires here. A retirement that refuses leaves the record kept and the records standing (`retired: null`).
   let retired: number | null = null;
   try { retired = (await retireSeats(pending.oldKeys)).retired.length; } catch { retired = null; }
   return { transitionCid: record.transitionCid, independentWitnesses: verdict.independentWitnesses, resumed, retired };

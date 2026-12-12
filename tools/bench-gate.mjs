@@ -357,7 +357,7 @@ export function runFact(r, { rev, tree, staged }) {
   return { rev, tree, staged, build, tests: r.steps.filter((s) => s.name !== "build").map((s) => `${s.code}:${s.name}`).join(" ") };
 }
 
-/** A bench on `spirit/<pet>` puts its one run fact in the herm; a put that fails says so and never moves the gate's exit. */
+/** A bench on `bench/<pet>/<bearing>` puts its one run fact in the herm; a put that fails says so and never moves the gate's exit. */
 function putRun(pet, fact) {
   const put = spawnSync(process.execPath, [laresBin(), "put", `title=$:/state/lares/ready/${pet}`, "recipe=herm", `fields=${JSON.stringify(fact)}`], { cwd: ROOT, stdio: "inherit", timeout: 120_000 });
   if (put.status !== 0) console.error(`bench-gate: the run fact for ${pet} did not land in the herm`);
@@ -380,7 +380,7 @@ export function checkOwes(owed, say = console.log) {
   if (dark.length) say(`DARK ${dark.length} · owed and unrun, no lamp lit: ${dark.map((f) => f.path).join(", ")}`);
   if (owed.via === "dark") say("floor-owes: no fold answered, so the gate fails wide; land the fold on develop or light the doors for the narrow ticket");
   if (owed.refuse.length === 0) return 0;
-  say(`floor-owes: ${owed.refuse.length} path(s) stand in no seam on develop's table, so the gate runs whole; seat them in packages/lararium-tw5/tiddlers-lararium/floor-seams.tid (a MOVES row, or FREE, or CONFIG) and the next ticket narrows`);
+  say(`floor-owes: ${owed.refuse.length} path(s) stand in no seam on develop's table, so the gate runs whole; seat them in packages/lararium-tw5/tiddlers-lararium/floor-seams.tid (a MOVES tiddler, or FREE, or CONFIG) and the next ticket narrows`);
   return 0;
 }
 
@@ -459,7 +459,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   // it through `lares floor run -- node tools/bench-gate.mjs`, and a tasked spirit hands that line back.
   enterFloor("bench-gate.mjs", args);
   const head = git(["rev-parse", "--short", "HEAD"]).stdout.trim();
-  const pet = /^spirit\/([^/]+)$/.exec(git(["branch", "--show-current"]).stdout.trim())?.[1];
+  const pet = /^bench\/([^/]+)\/[^/]+$/.exec(git(["branch", "--show-current"]).stdout.trim())?.[1];
   const staged = () => git(["write-tree"]).stdout.trim();
   const rev = git(["rev-parse", "HEAD"]).stdout.trim(), tree = git(["diff", "--quiet"]).status === 0 ? staged() : "";
   const r = runGate(steps, (s) => (s.check === "owes" ? checkOwes(owed) : s.check ? checkDevelop(base) : exec(s)), console.log, { head, base: git(["rev-parse", "--short", base]).stdout.trim(), owes: owed.digest.slice(0, 16), wrote: wroteOf });

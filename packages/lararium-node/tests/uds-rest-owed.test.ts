@@ -1,7 +1,6 @@
 /**
  * uds-rest-owed — NO SILENT LOSS at the seat (sealed-store#/owed): a write verb's `done` answer carries the vessel's owed
  * band (`rest`), a read never asks the vessel for one, and a reading that fails answers owed by name, never a bare ok.
- * Canon: lar:///ha.ka.ba/kahua/memory/research/signer-refused
  */
 import { describe, expect, test } from "vitest";
 import { mkdtempSync, rmSync } from "node:fs";
@@ -73,7 +72,7 @@ describe("no silent loss at the UDS seat: one stamp for every call whose own cha
     watchCallTouches(repo as never);
     const daemonHandle = repo.create<LarDoc>(emptyLarDoc());
     const workingHandle = repo.create<LarDoc>(emptyLarDoc());
-    const stageHandle = repo.create<{ rows?: Record<string, string> }>();   // the kahua stage's local canon
+    const stageHandle = repo.create<{ entries?: Record<string, string> }>();   // the kahua stage's local canon
     const heldHandle = repo.create<{ n?: number }>();                        // a document another call left waiting
     const composite = new CompositeStore();
     composite.addLayer({ bagId: DAEMON_BAG_ID, store: new AutomergeDocStore(daemonHandle as never, DAEMON_BAG_ID), writable: true, defaultWritable: false });
@@ -102,7 +101,7 @@ describe("no silent loss at the UDS seat: one stamp for every call whose own cha
         // A SEAT ACT'S SHAPE: the act changes a held document here and answers staged: true.
         run: async () => {
           await new Promise((r) => setTimeout(r, 1));
-          stageHandle.change((d) => { d.rows = { ...(d.rows ?? {}), memo: "body" }; });
+          stageHandle.change((d) => { d.entries = { ...(d.entries ?? {}), memo: "body" }; });
           return { status: "done", output: { title: "memo", staged: true } };
         },
       },

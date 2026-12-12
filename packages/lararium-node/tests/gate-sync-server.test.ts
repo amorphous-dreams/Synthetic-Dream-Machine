@@ -15,7 +15,7 @@
  *     floor-tier session hears none; a session with no Nexus hears none; a provider that throws or yields nothing sends
  *     nothing and the session stands;
  *   · THE CLAIMS BESIDE THE SET (W14): where the vessel stands a place KEL (`floorProof`), the message body carries the floor
- *     pin claims and the KEL rows beside the pins, so a connected reader re-files a rotated hearth's pin live / RED: a proof
+ *     pin claims and the KEL entries beside the pins, so a connected reader re-files a rotated hearth's pin live / RED: a proof
  *     that throws or yields nothing sends the bare set, and the session stands.
  */
 import { describe, expect, test } from "vitest";

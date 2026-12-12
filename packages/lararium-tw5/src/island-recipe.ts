@@ -6,7 +6,7 @@
  *   2) addLayer for each slot in cascade order (bottom-up): oracle floor first, temp last
  *   3) temp uses memory, oracle wraps its seed store with the floor read-face, the kahua slot reads the stage's fold under
  *      the face (`kahuaStageStore`), and other slots use AutomergeDocStore
- *   4) IslandAdaptor projection registers, names each seed title's bag (`standFromSeed`) and stands one row per synced title (`start`)
+ *   4) IslandAdaptor projection registers, names each seed title's bag (`standFromSeed`) and stands one entry per synced title (`start`)
  *   5) the records that wait for boot (boot-set ground, the boot's gap) enter the shore landing queue; its checkpoint resolves
  *      when that queue empties
  *
@@ -26,23 +26,27 @@ import {
   expandRecipe,
   isHermWiki,
   slotLayerFlags,
+  wikiCanonOf,
   wikiSlotKindOf,
   wikiSlotUri,
-  ORACLE_BAG,
+  FLOOR_BAG,
   KAHUA_BAG,
   type WikiRecipe,
   type SlotUri,
 } from "@lararium/mesh/wiki-recipe";
-import { floorReadFace } from "@lararium/mesh/floor-manifest";
+import { floorHold, floorReadFace, type FloorBag, type FloorHold } from "@lararium/mesh/floor-bag";
+import { armFloorAdoption, floorOverlayStore, FLOOR_DRAFT_ORIGIN } from "@lararium/mesh/floor-overlay";
+import { bagUri } from "@lararium/mesh/lar-uris";
 import { type KahuaStageFace } from "@lararium/mesh/kahua-stage-store";
 import { type LarDoc } from "@lararium/mesh/base-doc";
 import { type DocHandle } from "@lararium/mesh/automerge";
-import { type LarTiddlerChange, type LarTiddlerRecord, type LarTiddlerStore } from "@lararium/mesh/tiddler-store";
+import { type LarTiddlerChange, type LarTiddlerStore } from "@lararium/mesh/tiddler-store";
 import { IslandAdaptor, type ShoreCustody, type ShoreReceipt, type TitlesRested } from "./island-adaptor.js";
 import { kahuaLayerStore } from "./kahua-layer.js";
 import { MemoryTiddlerStore } from "./memory-store.js";
 import type { TW5Engine } from "./tw5-vm.js";
-import { type IslandSeed } from "./island-seed.js";
+import { bootDefinesCode, type IslandSeed } from "./island-seed.js";
+import { runJoinedCode, type JoinedCodeTw } from "./joined-code.js";
 
 /**
  * One slot's binding: a CRDT handle the recipe wraps in its own store, or a store already standing over that slot's document
@@ -58,8 +62,11 @@ export interface LayIslandCompositionInput {
   recipe: WikiRecipe;
   /** Resolved CRDT handles (or stores) keyed by slot URI. temp has no entry. */
   ready: readonly RecipeReadyBinding[];
-  /** Pinned system snapshots beneath the live oracle seed. */
-  floorRecords?: readonly Readonly<Record<string, LarTiddlerRecord>>[];
+  /**
+   * The floor's bags beneath the live oracle seed, in order (`floorBagsFor`): each opens a record by CID on its first full read.
+   * A `FloorHold` swaps live (the house's floor moved): every read face, overlay and adoption pass reads the bags it holds now.
+   */
+  floorBags?: readonly FloorBag[] | FloorHold;
   /** The face holds no writer's seat in the wiki's working layer: its `personal` slot takes the default write (cabal-realm#/the-working-layer). */
   writeSlot?: "personal";
   /** The face the kahua stage reads under; absent or null, the kahua layer stands empty. */
@@ -94,6 +101,19 @@ function readOnlyStore(store: LarTiddlerStore, slot: string): LarTiddlerStore {
 }
 
 /**
+ * Whether a layer beneath `slot` would answer `title` once that slot's entry leaves: a mounted lower layer holding it (a live
+ * record or a hide), or a lower layer standing unread (`unknownBeneath`), which may hold any title.
+ */
+function exposedBeneath(composite: CompositeStore, slot: string, title: string): boolean {
+  if (composite.unknownBeneath(slot)) return true;
+  const at = composite.layerIndexOf(slot);
+  return composite.layerIds.slice(0, Math.max(at, 0)).some((bagId) => {
+    const read = composite.storeForBag(bagId) as (LarTiddlerStore & { readNow?: (t: string) => { record: unknown } }) | null;
+    return read?.readNow ? read.readNow(title).record !== null : true;
+  });
+}
+
+/**
  * A composition laid and not yet mounted on an engine: the layers stand in the composite, and each one's store waits for the
  * shore that will mount over it (`mountIslandShore`).
  */
@@ -120,7 +140,7 @@ export interface LaidComposition {
  * "first wins" read order matches the slot array's top-first orientation.
  */
 export function layIslandComposition(input: LayIslandCompositionInput): LaidComposition {
-  const { composite, recipe, ready, floorRecords, writeSlot, readOnly } = input;
+  const { composite, recipe, ready, floorBags, writeSlot, readOnly } = input;
   const boundBySlot    = new Map(ready.map((r) => [r.slot, r]));
   const slots          = expandRecipe(recipe);
   const slug           = recipe.wikiSlug;
@@ -130,6 +150,12 @@ export function layIslandComposition(input: LayIslandCompositionInput): LaidComp
   /** The store a layer lays: a view's refuses every write. */
   const laid = (store: LarTiddlerStore, slot: SlotUri): LarTiddlerStore => (readOnly ? readOnlyStore(store, slot) : store);
   const stores: Array<{ slot: SlotUri; store: LarTiddlerStore }> = [];
+  const hold: FloorHold = floorBags === undefined ? floorHold([]) : Array.isArray(floorBags) ? floorHold(floorBags as readonly FloorBag[]) : floorBags as FloorHold;
+  const floorBagFor = (title: string): FloorBag | null => hold.bags().find((bag) => bag.has(title)) ?? null;
+  // An island laid with no floor overlays nothing; one laid over a floor keeps its overlays through every swap.
+  const floored = hold.bags().length > 0;
+  const overlaysFloor = (slot: SlotUri): boolean =>
+    floored && slot.startsWith(bagUri("")) && slot !== FLOOR_BAG && slot !== KAHUA_BAG;
 
   // Bottom-up addLayer order. Slot at index slots.length-1 (oracle, the floor) lands first.
   let tempStore: MemoryTiddlerStore | null = null;
@@ -149,7 +175,34 @@ export function layIslandComposition(input: LayIslandCompositionInput): LaidComp
       : slot === KAHUA_BAG
         ? kahuaLayerStore(bound.handle, input.kahuaFace ?? (() => null), input.kahuaFaceWatch)
         : new AutomergeDocStore(bound.handle, slot, input.wear ? { wear: input.wear } : {});
-    const store = slot === ORACLE_BAG ? floorReadFace({ rows: floorRecords ?? [], base }) : base;
+    // A CANON BAG'S LIVE DOCUMENT WRITES AS AN OVERLAY OVER THE FLOOR (`floorOverlayStore`): each entry names its floor base, and
+    // a write equal to its floor record clears the entry, so the floor answers beneath.
+    const store = slot === FLOOR_BAG ? floorReadFace({ bags: hold, base })
+      : overlaysFloor(slot) ? floorOverlayStore(base, floorBagFor) : base;
+    // THE FLOOR TAKES BACK WHAT IT NOW CARRIES (`armFloorAdoption`, floor-design §18 G7): where this island holds write reach
+    // into the overlay, an entry the mounted floor carries whole retracts at attach and as the document changes; a tombstone
+    // retracts only once the floor drops its title and no layer beneath would surface it.
+    // An entry canon moved under merges three ways against its base envelope (read by CID through the floor's CAS); a field
+    // conflict stands the live words as a draft in the bag's main wiki working layer, which only the island composing that
+    // wiki (its canon names this bag) reaches: elsewhere the conflicting entry waits for that island.
+    if (overlaysFloor(slot) && !readOnly && "handle" in bound) {
+      const mainWorking = slot === wikiCanonOf(recipe) ? wikiSlotUri(slug, "working") : null;
+      armFloorAdoption(base, {
+        bagFor: floorBagFor,
+        exposedBelow: (title) => exposedBeneath(composite, slot, title),
+        floorMoved: (fn) => hold.subscribe(fn),
+        baseAt: async (cid) => {
+          for (const bag of hold.bags()) { const record = await bag.openCid(cid); if (record) return record; }
+          return null;
+        },
+        standDraft: async (draft) => {
+          const working = mainWorking ? stores.find((s) => s.slot === mainWorking)?.store : undefined;
+          if (!working) return false;
+          await working.put(draft, FLOOR_DRAFT_ORIGIN);
+          return true;
+        },
+      });
+    }
     // Oracle takes no writes; other CRDT slots accept writes through the in-wiki bag-paths cascade
     // (lar:///ha.ka.ba/lararium/config/bag-paths). A ceremony that names its own slot writes the
     // slot's store directly, carrying the bag on the put option — never a field on the record. The
@@ -172,12 +225,12 @@ export function layIslandComposition(input: LayIslandCompositionInput): LaidComp
 }
 
 /**
- * Mount the shore on a booted engine over a laid composition: the adaptor registers and stands one row per synced title, each
+ * Mount the shore on a booted engine over a laid composition: the adaptor registers and stands one entry per synced title, each
  * seed title's naming its bag (`standFromSeed`, then `start`: TW5's `Syncer.readTiddlerInfo`), the slot pointers seed, the records that wait for boot land through the
  * shore's queue, and the seed checkpoint arms. `seed`, where the engine booted over wave zero, carries what the boot store
  * took; the changes the composition told during the boot (`IslandSeed.release`) land afresh.
  */
-export function mountIslandShore(tw5: TW5Engine, laid: LaidComposition, seed: Pick<IslandSeed, "release" | "titles" | "stands" | "waves" | "layerHeads">): {
+export function mountIslandShore(tw5: TW5Engine, laid: LaidComposition, seed: Pick<IslandSeed, "release" | "titles" | "stands" | "waves" | "layerHeads" | "held"> & { readonly warded?: boolean }): {
   adaptor: IslandAdaptor;
   stores: Array<{ slot: SlotUri; store: LarTiddlerStore }>;
 } {
@@ -190,7 +243,7 @@ export function mountIslandShore(tw5: TW5Engine, laid: LaidComposition, seed: Pi
 
   const adaptor = new IslandAdaptor(tw5, composite, recipe.wikiSlug);
   adaptor.installLandingQueue();
-  // The books stand before the shore hears anything: a change heard after this lands over the rows, never under them. The seed
+  // The books stand before the shore hears anything: a change heard after this lands over the entries, never under them. The seed
   // names its titles' bags; `start` stands every other synced title the boot pass left as landed with no bag, so a boot write
   // to a title no layer holds reads as foam when TW5 tells it, and no hold waits on any checkpoint.
   adaptor.standFromSeed(seed);
@@ -244,7 +297,8 @@ export function mountIslandShore(tw5: TW5Engine, laid: LaidComposition, seed: Pi
 
   // STARTUP ACTIONS RUN, as TiddlyWiki runs them. TW5's own startup pass ran `$:/tags/StartupAction` over the preloads at boot; a
   // startup record that reached the wiki after boot (landed by the seed's waves, or a floor plugin's shadow laid after boot) runs
-  // here once the seed stands, the way it would have run had it stood in the boot store.
+  // here once the seed stands, the way it would have run had it stood in the boot store. On the herm, the one warded wiki, a
+  // StartupAction the ward held back (`IslandSeed.held`) stands as data and never runs: only a promoted digest the boot set carries runs.
   //
   // WAVE ZERO REACHES EVERY OBSERVER, IN ONE DISPATCH (lar:///ha.ka.ba/lares/api/pono/nalu: one wave, all observers, one
   // dispatch). The preloads stood before TiddlyWiki's change queue woke, so no `change` listener ever heard them: a dispatch-marked
@@ -255,12 +309,32 @@ export function mountIslandShore(tw5: TW5Engine, laid: LaidComposition, seed: Pi
     const tw = tw5.$tw as unknown as { wiki: { filterTiddlers(f: string): string[]; getTiddlerText(t: string): string | undefined; tiddlerExists(t: string): boolean; enqueueTiddlerEvent(title: string, isDeleted?: boolean): void }; rootWidget: { invokeActionString(actions: string, triggeringWidget: unknown, event: unknown, variables: Record<string, string>): void } };
     for (const title of seed.titles) if (tw.wiki.tiddlerExists(title)) tw.wiki.enqueueTiddlerEvent(title, false);
     for (const title of tw.wiki.filterTiddlers(STARTUP_ACTIONS)) {
-      if (ranAtBoot.has(title)) continue;
+      if (ranAtBoot.has(title) || seed.held.has(title)) continue;
       tw.rootWidget.invokeActionString(tw.wiki.getTiddlerText(title) ?? "", tw.rootWidget, undefined, {});
     }
   });
   seedCheckpoints.set(tw5, checkpoint);
   seatShore(tw5, adaptor);
+
+  // A LAYER THAT JOINS AFTER BOOT RUNS ITS CODE AS IT JOINS (`runJoinedCode`): a join's code records, once the shore lands them
+  // past the seed checkpoint, define and run through TW5's own late road. The herm (`seed.warded`) runs none: its code waits on
+  // a hand's promotion and boots in the promoted set.
+  if (seed.warded !== true) {
+    const joined = new Set<string>();
+    let owed = false;
+    composite.subscribe((change) => {
+      if (!change.joined || !change.record || !bootDefinesCode(change.record)) return;
+      joined.add(change.title);
+      if (owed) return;
+      owed = true;
+      void checkpoint.then(() => adaptor.landingIdle()).then(() => {
+        owed = false;
+        const titles = [...joined];
+        joined.clear();
+        runJoinedCode(tw5.$tw as unknown as JoinedCodeTw, titles);
+      }).catch((error: unknown) => console.warn(`[joined-code] ${slug}: ${error instanceof Error ? error.message : String(error)}`));
+    });
+  }
 
   return { adaptor, stores };
 }

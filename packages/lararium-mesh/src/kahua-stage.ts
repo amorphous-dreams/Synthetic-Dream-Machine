@@ -353,8 +353,8 @@ export function kahuaPlaneUrl(projection: { readonly planes: Readonly<Record<str
 
 /**
  * A device of the face ADOPTS its stage at boot: where the face's verified projection pins the derived stage, the doc stands
- * in this repo (a blank under the derived id merges with every replica) and the catalog row names it, so the recipe knows
- * where to mount. The row stays a mount hint: the layer trusts the fold, never the row. An unpinned face adopts nothing.
+ * in this repo (a blank under the derived id merges with every replica) and the catalog entry names it, so the recipe knows
+ * where to mount. The entry stays a mount hint: the layer trusts the fold, never the entry. An unpinned face adopts nothing.
  */
 export async function adoptKahuaStage(input: {
   readonly repo: Repo;

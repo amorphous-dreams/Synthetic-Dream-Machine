@@ -37,7 +37,8 @@ async function engines(): Promise<Array<{ browser: "chromium" | "firefox" | "web
  * THE BROWSER RUN STANDS BEHIND ONE FLAG. The default run is `web-node` alone: the files below stand pure of the DOM and run
  * in Node. `LAR_BROWSER=1` joins every browser project below (the three-engine `web-browser` and the launched walks) to the
  * run, whole; the familiar's floor runs them by `--project`, and CI runs none until its engines return (tools/ci-cells.mjs
- * BROWSER_DIM). A red file reads as a finding in the run itself, never in a registry beside it.
+ * BROWSER_DIM). The floor account there records observed runs, including refusals and failures; each file remains
+ * selectable by its existing project and path, and a fresh run answers for itself.
  */
 const webNode = {
   plugins: [wasm()],
@@ -55,6 +56,7 @@ const webNode = {
       "tests/floor-broker.test.ts",
       "tests/floor-tab.test.ts",
       "tests/genesis-anchor.test.ts",
+      "tests/glass-hand.test.ts",
       "tests/keyhive-wasm-boot.test.ts",
       "tests/loaf-buffer.test.ts",
       "tests/page-life.test.ts",
@@ -69,6 +71,8 @@ type NamedProject = TestProjectInlineConfiguration & { test: { name: string } };
 
 /** The three-engine project; building it probes WebKit on this host, so nothing else waits on it. */
 const webBrowser = async (): Promise<NamedProject> => ({
+        // Automerge and Keyhive ship their cores as .wasm: a file reaching the browser vessel's graph (the console's wait lines) loads them here as the app does.
+        plugins: [wasm()],
         test: {
           name: "web-browser",
           include: ["tests/**/*.test.ts"],

@@ -4,7 +4,7 @@
  * Two modes, selected by LAR_TARGET (the env contract: lares-cli/src/env.ts):
  *
  *   staged (default) — the harness OWNS the instance: ephemeral root under
- *     os.tmpdir(), random port, `lares vessel found` on a marked scratch root → daemon boot → await
+ *     os.tmpdir(), random port, `lares found` on a marked scratch root → daemon boot → await
  *     `phase → live` → tests run → daemon killed, root deleted. QA isolation
  *     by construction; every run starts from genesis.
  *
@@ -24,12 +24,9 @@ import { createServer } from "node:net";
 import { rendezvousPath } from "../../packages/lararium-mesh/src/rendezvous-path.js";
 import { ed25519VerifyingKeyFromSeed } from "../../packages/lararium-mesh/src/ed25519-door.js";
 import { randomBytes } from "node:crypto";
-import { mkdtempSync, mkdirSync, rmSync, existsSync, cpSync, readFileSync, writeFileSync, appendFileSync } from "node:fs";
+import { mkdtempSync, mkdirSync, rmSync, existsSync, cpSync, readFileSync, readdirSync, writeFileSync, appendFileSync } from "node:fs";
 import { performance } from "node:perf_hooks";
-import { Repo, type AutomergeUrl } from "@automerge/automerge-repo";
-import { NodeFSStorageAdapter } from "@automerge/automerge-repo-storage-nodefs";
-import { plainRecordOrNull } from "../../packages/lararium-mesh/src/stored-value.js";
-import { DEVICE_DELEGATION_SELF_TIDDLER } from "../../packages/lararium-mesh/src/lar-uris.js";
+import type { DeviceDelegationTiddler } from "../../packages/lararium-mesh/src/device-delegation.js";
 import { FACE_PLANES, faceRoot, realmRoot, REALM_PLANES } from "../../packages/lararium-node/src/bag-paths.js";
 import { realmPlacement } from "../../packages/lararium-node/src/realm-labels.js";
 
@@ -48,7 +45,7 @@ import { realmPlacement } from "../../packages/lararium-node/src/realm-labels.js
 function removeStagedRoot(root: string): void {
   rmSync(root, { recursive: true, force: true, maxRetries: 8, retryDelay: 250 });
 }
-import { seedTestCustody, unlockTestCustody } from "./test-door.js";
+import { markTestScratch, unlockTestCustody } from "./test-door.js";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 
@@ -133,22 +130,21 @@ export function cliFor(env: Record<string, string>): (args: readonly string[]) =
 
 /**
  * A founding seals custody from birth and gathers its human route from a TTY alone, so a scripted harness names the
- * route EXPLICITLY: before `vessel found` it stages the scratch root and founds its custody with a fixed test
- * passphrase (`tools/seed-test-custody.mjs`, idempotent). The product carries no bypass for this.
+ * route EXPLICITLY: before `found` it stages the scratch root and its marker, and the CLI it spawns loads
+ * tools/test-ward-route.mjs, which seats the published test route on the founding's own seams. The product carries no bypass for this.
  */
-const FOUNDING_VERBS = new Set(["found"]);
-function seedCustodyFor(env: Record<string, string>, args: readonly string[]): void {
-  if (args[0] !== "vessel" || !FOUNDING_VERBS.has(args[1] ?? "")) return;
+function markScratchFor(env: Record<string, string>, args: readonly string[]): void {
+  if (args[0] !== "found") return;
   const at = args.findIndex((a) => a.startsWith("root="));
   const named = at < 0 ? undefined : args[at]!.slice("root=".length);
   const root = named ?? env["LAR_ROOT"] ?? process.env["LAR_ROOT"];
   if (!root) return;
   stageGenesis(root);
-  seedTestCustody(root);
+  markTestScratch(root);   // the founding seals its own custody at birth through the harness route
 }
 
 /** The marks an AI harness sets in its shells (`HARNESS_SEAT_MARKS` in the CLI). The staged CLI stands as the operator's hand, so a run under a harness reads as CI does. */
-const HARNESS_SEAT_MARK_NAMES = ["CLAUDECODE", "CODEX_SANDBOX", "CODEX_SANDBOX_NETWORK_DISABLED", "LARES_SEAT"] as const;
+const HARNESS_SEAT_MARK_NAMES = ["CLAUDECODE", "CODEX_SANDBOX", "CODEX_SANDBOX_NETWORK_DISABLED", "LARES_SUMMONED"] as const;
 const handEnv = (env: Record<string, string>): NodeJS.ProcessEnv => {
   const out: NodeJS.ProcessEnv = { ...process.env, ...env };
   for (const mark of HARNESS_SEAT_MARK_NAMES) delete out[mark];
@@ -156,7 +152,7 @@ const handEnv = (env: Record<string, string>): NodeJS.ProcessEnv => {
 };
 
 function runCli(env: Record<string, string>, args: readonly string[]): Promise<CliResult> {
-  seedCustodyFor(env, args);
+  markScratchFor(env, args);
   return new Promise((resolve) => {
     // The harness hands its staged CLI the test ward route explicitly (the product binary never answers one from a file).
     const child = spawn(process.execPath, ["--import", TEST_WARD_ROUTE, CLI_BIN, ...args], {
@@ -256,7 +252,7 @@ export interface StageOptions {
   readonly port?: number;
   /**
    * The founding rite, run before the daemon stands. Defaults to the Stable founding act on the marked scratch root
-   * (`vessel found --hearth`: the place, persona zero, the seed charter, the face). A suite standing a JOINER or a
+   * (`found hearth=true`: the place, persona zero, the seed charter, the face). A suite standing a JOINER or a
    * HERM performs its own rite here against the same root and env the daemon will then read.
    */
   readonly found?: (cli: (args: readonly string[]) => Promise<CliResult>, root: string) => Promise<void>;
@@ -303,9 +299,12 @@ const hearthGroups = new Map<string, string>();
 
 /** Persona zero's PersonaGroup id on a staged hearth `foundStagedHearth` founded; a root it never founded throws by name. */
 export function stagedHearthRelation(root: string): string {
-  const index = readFileSync(join(root, "projections", "kahua-index.toml"), "utf8");
-  const relation = /^\[faces\."([^"\n]+)"\]/m.exec(index)?.[1];
-  if (!relation) throw new Error("kahua index contains no face relation");
+  // Persona zero's label (`config/face-labels/<F>.json`, handle 0); the toml index burned with the reorg.
+  const dir = join(root, "config", "face-labels");
+  const relation = readdirSync(dir).filter((n) => n.endsWith(".json") && !n.endsWith(".bases.json"))
+    .map((n) => JSON.parse(readFileSync(join(dir, n), "utf8")) as { relation?: unknown; handleIndex?: unknown })
+    .find((l) => l.handleIndex === 0 && typeof l.relation === "string")?.relation as string | undefined;
+  if (!relation) throw new Error("no face label names persona zero's relation");
   return relation;
 }
 
@@ -316,40 +315,40 @@ export function stagedHearthGroup(root: string): string {
 }
 
 /**
- * Persona zero's face root on a staged hearth, `<root>/projections/faces/<pet name>`: the pet name its founding labelled
- * (`face-labels/<F>.json`, which rests beside `faces/`, never inside it).
+ * Persona zero's face root on a staged hearth, `<root>/faces/<pet name>`: the pet name its founding labelled
+ * (`config/face-labels/<F>.json`, outside `faces/`).
  */
 export function stagedFaceRoot(root: string): string {
   const relation = stagedHearthRelation(root);
-  const label = JSON.parse(readFileSync(join(root, "projections", "face-labels", `${relation}.json`), "utf8")) as { petname?: unknown };
+  const label = JSON.parse(readFileSync(join(root, "config", "face-labels", `${relation}.json`), "utf8")) as { petname?: unknown };
   if (typeof label.petname !== "string") throw new Error(`the face label of ${relation} names no pet name`);
-  return faceRoot(join(root, "projections"), label.petname);
+  return faceRoot(root, label.petname);
 }
 
 /** Where a staged hearth's daemon wiki (the kahua wiki's working top, bag `wikis/daemon/working`) projects on disk: the face
- *  root's `wikis/daemon/`, `<root>/projections/faces/<pet name>/wikis/daemon`. */
+ *  root's `wikis/daemon/`, `<root>/faces/<pet name>/wikis/daemon`. */
 export function daemonWikiDir(root: string): string {
   return join(stagedFaceRoot(root), FACE_PLANES.wiki);
 }
 
 /**
  * Where a staged vessel's working layer of a wiki projects on disk when its canon stands under no canon source: the ONE
- * folder `<root>/projections/realms/<realm pet name>/wikis/<slug>`, whichever seated writer wears (cabal-realm#/the-working-layer).
+ * folder `<root>/realms/<realm pet name>/wikis/<slug>`, whichever seated writer wears (cabal-realm#/the-working-layer).
  * The realm labels name the pet name; before any label stands, the realm's default pet name, its slug.
  */
 export function wikiWorkspaceDir(root: string, slug: string): string {
-  const projections = join(root, "projections");
+  const projections = root;
   return join(realmPlacement(projections).wikisBase(slug) ?? join(realmRoot(projections, slug), REALM_PLANES.wikis), slug);
 }
 
-/** Where a staged vessel's canon bag of a minted wiki projects on disk: `<root>/projections/realms/<realm pet name>/bags/<slug>`,
+/** Where a staged vessel's canon bag of a minted wiki projects on disk: `<root>/realms/<realm pet name>/bags/<slug>`,
  *  the realm's default pet name (its slug) before any label stands. */
 export function wikiCanonBagDir(root: string, slug: string): string {
-  const projections = join(root, "projections");
+  const projections = root;
   return join(realmPlacement(projections).bagsBase(slug) ?? join(realmRoot(projections, slug), REALM_PLANES.bags), slug);
 }
 
-/** The face's kahua stage on a staged hearth: `<root>/projections/faces/<pet name>/bags/kahua`. */
+/** The face's kahua stage on a staged hearth: `<root>/faces/<pet name>/bags/kahua`. */
 export function kahuaStageDir(root: string): string {
   return join(stagedFaceRoot(root), FACE_PLANES.stage);
 }
@@ -358,8 +357,9 @@ export function kahuaStageDir(root: string): string {
  * THE STABLE FOUNDING ACT on a staged root: the place, persona zero under `name`, its one-seat seed charter and the
  * face that binds its AID, in one CLI act. Answers the card's code (the stand-in printed it into the JSON answer).
  */
-export async function foundStagedHearth(cli: (args: readonly string[]) => Promise<CliResult>, root: string, name: string): Promise<string> {
-  const found = await cli(["vessel", "found", "hearth=true", `name=${name}`, `root=${root}`, "skip-build=true", "json=true"]);
+export async function foundStagedHearth(cli: (args: readonly string[]) => Promise<CliResult>, root: string, name: string, faces: readonly string[] = []): Promise<string> {
+  // THE FACES BESIDE PERSONA ZERO found in this one act (`faces=`), under the founding's one route.
+  const found = await cli(["found", "hearth=true", `name=${name}`, ...(faces.length > 0 ? [`faces=${faces.join(",")}`] : []), `root=${root}`, "skip-build=true", "json=true"]);
   if (found.code !== 0) throw new Error(`staged hearth founding failed (${found.code}):\n${found.stdout.slice(-400)}\n${found.stderr.slice(-800)}`);
   const data = (found.json?.["data"] ?? {}) as { cards?: Array<{ code?: string }> };
   const code = data.cards?.[0]?.code ?? "";
@@ -370,10 +370,17 @@ export async function foundStagedHearth(cli: (args: readonly string[]) => Promis
   return code;
 }
 
+/** The kahu faces a staged hearth founds beside persona zero (`found hearth=true faces=…`), one per chair `growStagedQuorum` seats. */
+export const STAGED_KAHU_FACES: readonly string[] = ["kahu-1", "kahu-2", "kahu-3"];
+
 /**
  * GROW A STAGED HEARTH'S QUORUM by the roll its seed charter armed: each handle stands for a chair on a face of its
  * own (h1, h2, …) beside the seed chair persona zero holds, then the seed card reveals and `seal rotate` rolls the
  * charter to every chair that stands, under a majority rule. The AID the founding minted stays the hearth's name.
+ *
+ * It runs on the STANDING, UNLOCKED vessel, through its door: no client process opens the vessel key (eb185f0db), and a
+ * new face founds with the hearth (`foundStagedHearth(…, STAGED_KAHU_FACES)`), so `persona new i … seat=true` names an
+ * existing face and seats its chair.
  */
 export async function growStagedQuorum(cli: (args: readonly string[]) => Promise<CliResult>, root: string, handles: readonly string[]): Promise<void> {
   const code = hearthCards.get(root);
@@ -609,6 +616,18 @@ export function vesselStorageDir(instance: LarInstance): string {
   return join(instance.root, "hearth", "vessel");
 }
 
+/**
+ * A Repo over a vessel's store dir, or a copy of one, that reads it as the vessel rests it. The store splits by fate
+ * (`custody/`, `replica/`; `storeLayout`), so a bare `NodeFSStorageAdapter` over the dir finds no document at all: it reads
+ * a flat shard layout no fate store holds, and every `find` answers unavailable (meme-realm-bag ⑮b: `copyLiveStore: no
+ * coherent copy`, every attempt alike). This Repo loads custody → replica → transit, as `fateStorage` does, and writes a
+ * document by its fate. `rest()` shuts it down and closes its adapter, so the dir may leave once it resolves.
+ */
+export async function vesselStoreRepo(dir: string): Promise<import("../../packages/lararium-node/tests/resting-repo.js").RestingRepo> {
+  const { restingRepo } = await import("../../packages/lararium-node/tests/resting-repo.js");
+  return restingRepo(dir);
+}
+
 /** Read a `key: automerge:...` line from the staged boot log (e.g. "lararium", "catalog"). */
 export function bootDocUrl(instance: LarInstance, key: string): string | null {
   const m = instance.bootLog().match(new RegExp(`${key}:\\s+(automerge:[A-Za-z0-9]+)`));
@@ -620,7 +639,7 @@ export function bootDocUrl(instance: LarInstance, key: string): string | null {
 // The three-vessel shape basket-one #/the-fetch-door names: a HERM stands its relay port and the public read-face
 // (`/bulb/…` · `/cas/<cid>`); A founds a hearth; C joins A's face by the fleet-join door (the rite `fleet-join`
 // proves) and dials A's `/ws` for the CRDT (Socket A); both name the Herm's read-face as their public shore
-// (`LAR_HERM_SHORE`), the one door a missing byte is fetched through. The Herm lights NO face — `vessel found` founds a PLACE, and a place with no face
+// (`LAR_HERM_SHORE`), the one door a missing byte is fetched through. The Herm lights NO face — `found` founds a PLACE, and a place with no face
 // stands at the waking floor as a Herm by class.
 
 export interface StagedFleet {
@@ -652,7 +671,7 @@ export async function openStagedFleet(opts: { readonly bookSlug: string; readonl
   };
   const hermEnv = { LAR_RECIPE: "herm", LAR_HERM_RELAY_PORT: String(portRelay) };
   const hermFound = async (cli: (a: readonly string[]) => Promise<CliResult>, root: string): Promise<void> => {
-    const found = await cli(["vessel", "found", `root=${root}`, "skip-build=true"]);
+    const found = await cli(["found", `root=${root}`, "skip-build=true"]);
     if (found.code !== 0) throw new Error(`herm: founding failed (${found.code})\n${found.stderr.slice(-800)}`);
   };
   const crossing: string[] = [];
@@ -667,9 +686,10 @@ export async function openStagedFleet(opts: { readonly bookSlug: string; readonl
     const pair = await openStagedJoinee({
       tag: `${tag}fleet`,
       daemonEnv: { LAR_HERM_SHORE: hermShore },
-      riteA: async (cliA, rootA) => {
+      facesA: STAGED_KAHU_FACES,
+      afterA: async (standingA) => {
         // The seed charter grows to three chairs by the roll its founding armed; its AID stays A's hearth.
-        await growStagedQuorum(cliA, rootA, ["Kahu Alpha", "Kahu Beta", "Kahu Gamma"]);
+        await growStagedQuorum(standingA.cli, standingA.root, ["Kahu Alpha", "Kahu Beta", "Kahu Gamma"]);
       },
       // ── THE CARRIAGE CROSSING, run while A stands live and C has not yet booted ──────────────────────
       // A Herm holds no face by class (`personaSlotCeiling("herm") === 0`), so it enters a Nexus by the
@@ -692,13 +712,13 @@ export async function openStagedFleet(opts: { readonly bookSlug: string; readonl
         const nym = typeof cf["nym"] === "string" ? cf["nym"] : "";
         const sig = typeof cf["carrierSig"] === "string" ? cf["carrierSig"] : "";
         if (!nym || !sig) throw new Error(`fleet: carry-for minted no seal\n${carryFor.stdout}\n${carryFor.stderr.slice(-600)}`);
-        // The carry lands WITH the place's floor pin claim and the KEL rows that fold to its head (W14): the file `carry-for` printed.
+        // The carry lands WITH the place's floor pin claim and the KEL records that fold to its head (W14): the file `carry-for` printed.
         const claimFile = join(herm.root, "floor-pin.json");
         writeFileSync(claimFile, JSON.stringify({ floorPin: cf["floorPin"], placeKel: cf["placeKel"] }), "utf8");
         const carry = await A.cli(["nexus", "carry", nym, `carrier=${sig}`, `floor-pin=${claimFile}`, "json=true"]);
         crossing.push(`A nexus carry ${nym.slice(0, 12)}… → ${carry.code}: ${carry.stdout.trim().slice(0, 160)}`);
         if (carry.code !== 0) throw new Error(`fleet: A refused the carrier seal (${carry.code})\n${carry.stderr.slice(-600)}`);
-        // `nexus carry` runs as a `nexus-contract` door row against A's standing vessel, which fires the SAME
+        // `nexus carry` runs as a `nexus-contract` door record against A's standing vessel, which fires the SAME
         // `afterRoll` hook every board write fires.
 
         // A herm dials no hearth (lar:///ha.ka.ba/lararium/node/carry-bundle): it stands once and says so on its own
@@ -769,9 +789,14 @@ export interface JoineeOptions {
    * relation.
    */
   readonly joinDocUrl?: string | (() => string | null | Promise<string | null>);
-  /** A's own rite BEYOND the Stable founding act, run while NO daemon stands — where a suite grows the seed
-   *  charter to a founding quorum (`growStagedQuorum`: chairs stand, the seed card reveals, `seal rotate`). */
+  /** A's own rite BEYOND the Stable founding act, run while NO daemon stands: an in-process act on A's root alone (a
+   *  staged nexus key, `mintStagedNexusKey`). A CLI act that opens the vessel key rides `afterA`, never here (eb185f0db). */
   readonly riteA?: (cli: (args: readonly string[]) => Promise<CliResult>, root: string) => Promise<void>;
+  /** The faces A's founding founds beside persona zero (`found hearth=true faces=…`): a face a suite acts as later. */
+  readonly facesA?: readonly string[];
+  /** A's acts once it stands UNLOCKED and before its offer, through its own door: where a suite grows the seed charter
+   *  to a founding quorum (`growStagedQuorum`), names a face, or publishes. */
+  readonly afterA?: (A: LarInstance) => Promise<void>;
   /** What A's answer names for B's dial. B dials by the pin its landing wrote (the hearth's sync url and full sovereign
    *  gate pin, off A's signed answer). `"pin+doc"` also names a document for B to ask for (`joinDocUrl`, A's lares wiki
    *  document by default), which B's landing keeps beside the pin; `"pin"` names none. Default `"pin+doc"`. */
@@ -787,19 +812,31 @@ export interface JoineeOptions {
 /** Where the fleet-join door's three files rest under B's root. */
 export interface FleetJoinFiles { readonly offer: string; readonly request: string; readonly answer: string }
 /**
+ * A STAGED face's own device edge, COMPLETE (the root's half plus the atom's countersignature): it rests in the face's
+ * identity anchors under custody (pin step 6 burned the daemon doc's singular self-edge record), read in this process under
+ * the test route, as `joinedFaceCard` reads the card. A live hearth's custody stays its operator's: the read refuses one.
+ */
+export async function faceDeviceEdge(instance: Pick<LarInstance, "mode" | "root">, handleIndex = 0): Promise<DeviceDelegationTiddler> {
+  if (instance.mode !== "staged") throw new Error("faceDeviceEdge: a live hearth's custody opens under its operator's route alone, never the test route");
+  const { withLarRoot } = await import("./with-lar-root.js");
+  const { seatStagedCustody } = await import("./test-door.js");
+  const { loadIdentityAnchors } = await import("../../packages/lararium-node/src/identity-anchors.js");
+  return withLarRoot(instance.root, async () => {
+    const seat = await seatStagedCustody(instance.root);
+    try {
+      const anchors = await loadIdentityAnchors(handleIndex);
+      if (!anchors?.deviceEdge) throw new Error(`faceDeviceEdge: ${instance.root} anchors no device edge for face ${handleIndex}`);
+      return anchors.deviceEdge;
+    } finally { await seat.drop(); }
+  });
+}
+/**
  * The device edge B's join carried, COMPLETE: the root's half in the fleet-join answer plus B's own atom countersignature,
- * which B's landing keeps on its daemon doc. A summons that presents the root's half alone refuses for the missing countersignature.
+ * which B's landing keeps in its face's anchors. A summons that presents the root's half alone refuses for the missing countersignature.
  */
 export async function joinedDeviceEdge(pair: Pick<StagedJoinee, "B">): Promise<unknown> {
-  if (!pair.B) throw new Error("joinedDeviceEdge: B never stood, so no countersigned edge rests on its daemon doc");
-  const daemonUrl = bootDocUrl(pair.B, "daemon");
-  if (!daemonUrl) throw new Error("joinedDeviceEdge: B's boot log names no daemon doc");
-  const repo = new Repo({ storage: new NodeFSStorageAdapter(vesselStorageDir(pair.B)) });
-  try {
-    const handle = await repo.find<{ tiddlers?: Record<string, unknown> }>(daemonUrl as AutomergeUrl);
-    const record = plainRecordOrNull(handle.doc()?.tiddlers?.[DEVICE_DELEGATION_SELF_TIDDLER] as never);
-    return record?.tiddler;
-  } finally { await repo.shutdown().catch(() => {}); }
+  if (!pair.B) throw new Error("joinedDeviceEdge: B never stood, so no countersigned edge rests in its anchors");
+  return faceDeviceEdge(pair.B);
 }
 /**
  * The contact card of B's face atom: the card a summons presents, which must name the key B's countersigned edge
@@ -858,7 +895,8 @@ export async function openStagedJoinee(opts: JoineeOptions = {}): Promise<Staged
   const [portA, portB] = await Promise.all([freePort(), freePort()]);
   const rootB = mkdtempSync(join(stageDir(), `lares-staged-${tag}B-`));
   stageGenesis(rootB);
-  seedTestCustody(rootB);
+  // B's place founds its custody at birth under the harness route, so no custody gets seeded first.
+  markTestScratch(rootB);
   const cliB  = cliFor({ LAR_ROOT: rootB, LAR_PORT: String(portB) });
   let admitted: CliResult | null = null;
   let fleet: FleetJoinFiles | null = null;
@@ -868,44 +906,57 @@ export async function openStagedJoinee(opts: JoineeOptions = {}): Promise<Staged
     if (existsSync(rootB)) removeStagedRoot(rootB);
   };
   try {
-    // A's founding, its offer and B's request run while A's daemon stands down. A answers once it stands, so its answer can
-    // name a document its registry holds; B's request and land open B's store directly, and a store has one owner.
+    // THE FLEET-JOIN DOOR RIDES BOTH STANDING VESSELS: no client process opens a vessel key (eb185f0db), so A's offer and
+    // answer ride A's door, and the joinee's request and land ride B's (`fleet join` refuses `vessel-absent` otherwise).
     const A = await openStaged({
       tag: `${tag}A`, port: portA, daemonEnv: { ...(opts.daemonEnv ?? {}), ...(opts.daemonEnvA ?? {}) },
       found: async (cliA, rootA) => {
-        await foundStagedHearth(cliA, rootA, "alpha");
+        await foundStagedHearth(cliA, rootA, "alpha", opts.facesA ?? []);
         await opts.riteA?.(cliA, rootA);
         // B founds by A's genesis, copied whole: the land reads the hearth true-name off `<root>/genesis`, and A's
         // founding derived it (an internal rite step re-derives it).
         cpSync(join(rootA, "genesis"), join(rootB, "genesis"), { recursive: true });
-        // THE FLEET-JOIN DOOR: B stands as a place first, so its own custody holds the keys it mints for the face;
-        // then the three files cross by hand (`offer` on A, `request` on B, `answer` on A) and B lands the answer.
-        const files = { offer: join(rootB, "fleet-offer.json"), request: join(rootB, "fleet-request.json"), answer: join(rootB, "fleet-answer.json") };
-        const place = await cliB(["vessel", "found", "skip-build=true"]);
-        if (place.code !== 0) throw new Error(`B: vessel found (a place) failed (${place.code})\n${place.stderr.slice(-2500)}`);
-        const offer = await cliA(["fleet", "join", "offer", "face=0", `out=${files.offer}`]);
-        if (offer.code !== 0) throw new Error(`A: fleet join offer failed (${offer.code})\n${offer.stderr.slice(-2500)}`);
-        const request = await cliB(["fleet", "join", "request", files.offer, `out=${files.request}`]);
-        if (request.code !== 0) throw new Error(`B: fleet join request failed (${request.code})\n${request.stderr.slice(-2500)}`);
-        fleet = files;
       },
     });
     stood.push(A);
     if (!(await awaitRendezvous(A))) throw new Error(`A reached live but bound no rendezvous:\n${A.bootLog().slice(-800)}`);
+    await opts.afterA?.(A);
 
     // A's gate key off A's own log, A's lares doc off A's registry.
     const gateA = await awaitOwnGateKey(A);
     const laresA = await laresDocAt(A);
-    // A answers through its own door, naming the document B asks for, and B lands the answer before it boots.
-    const files = fleet!;
-    const requestedDoc = (opts.dial ?? "pin+doc") === "pin+doc"
-      ? (typeof opts.joinDocUrl === "function" ? await opts.joinDocUrl() : opts.joinDocUrl ?? laresA)
-      : null;
-    const answer = await A.cli(["fleet", "join", "answer", files.request, "face=0", `sync-url=ws://127.0.0.1:${portA}/ws`,
-      ...(requestedDoc ? [`doc-url=${requestedDoc}`] : []), `out=${files.answer}`]);
-    if (answer.code !== 0) throw new Error(`A: fleet join answer failed (${answer.code})\n${answer.stderr.slice(-2500)}`);
-    await opts.beforeLand?.(cliB, files);
-    admitted = await cliB(["fleet", "join", "land", files.answer]);
+    // B stands as a place first, so its own custody holds the keys it mints for the face; then the three files cross by
+    // hand (`offer` on A, `request` on B, `answer` on A) and B lands the answer.
+    const files = { offer: join(rootB, "fleet-offer.json"), request: join(rootB, "fleet-request.json"), answer: join(rootB, "fleet-answer.json") };
+    const placeB = await openStaged({
+      tag: `${tag}B`, root: rootB, port: portB, daemonEnv: { ...(opts.daemonEnv ?? {}) },
+      found: async () => {
+        const place = await cliB(["found", "skip-build=true"]);
+        if (place.code !== 0) throw new Error(`B: found (a place) failed (${place.code})\n${place.stderr.slice(-2500)}`);
+      },
+    });
+    let placeStands = true;
+    try {
+      const offer = await A.cli(["fleet", "join", "offer", "face=0", `out=${files.offer}`]);
+      if (offer.code !== 0) throw new Error(`A: fleet join offer failed (${offer.code})\n${offer.stderr.slice(-2500)}`);
+      const request = await cliB(["fleet", "join", "request", files.offer, `out=${files.request}`]);
+      if (request.code !== 0) throw new Error(`B: fleet join request failed (${request.code})\n${request.stderr.slice(-2500)}`);
+      fleet = files;
+      // A answers through its own door, naming the document B asks for, and B lands the answer through its own.
+      const requestedDoc = (opts.dial ?? "pin+doc") === "pin+doc"
+        ? (typeof opts.joinDocUrl === "function" ? await opts.joinDocUrl() : opts.joinDocUrl ?? laresA)
+        : null;
+      const answer = await A.cli(["fleet", "join", "answer", files.request, "face=0", `sync-url=ws://127.0.0.1:${portA}/ws`,
+        ...(requestedDoc ? [`doc-url=${requestedDoc}`] : []), `out=${files.answer}`]);
+      if (answer.code !== 0) throw new Error(`A: fleet join answer failed (${answer.code})\n${answer.stderr.slice(-2500)}`);
+      await opts.beforeLand?.(cliB, files);
+      admitted = await cliB(["fleet", "join", "land", files.answer]);
+      // The place stands down; B boots again below as the joined vessel, dialing A by the pin its landing wrote.
+      await placeB.stopDaemonOnly();
+      placeStands = false;
+    } finally {
+      if (placeStands) await placeB.stopDaemonOnly();
+    }
     await opts.beforeB?.(A);
 
     let B: LarInstance | null = null, joinGate: string | null = null;

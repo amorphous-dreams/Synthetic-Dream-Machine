@@ -1,0 +1,1 @@
+{"tiddler":{"$fragment-parent":"lar:///engine.record.removes#/skins","$slot":"#/skins/cli","text":"!!! lares delete\n\n```memetic-wikitext\n<<has entity=`skin` name=`cli` params=`spells/[[lares delete]] grammar/call ~ the terminal`>>\n```","title":"lar:///engine.record.removes#/skins/cli","type":"text/memetic-wikitext+tiddlywiki","uri-path":"engine.record.removes#/skins/cli"}}

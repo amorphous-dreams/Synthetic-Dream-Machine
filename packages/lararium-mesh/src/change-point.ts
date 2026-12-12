@@ -25,14 +25,14 @@ export interface ChangePointReading {
   readonly dim: number;
 }
 
-/** Per-dimension mean and (population) variance of an observation matrix (rows = obs, cols = dims). */
-export function meanVar(rows: readonly (readonly number[])[], dims: number): { mean: number[]; var: number[] } {
-  const m = rows.length;
+/** Per-dimension mean and (population) variance of an observation matrix (vectors = obs, cols = dims). */
+export function meanVar(vectors: readonly (readonly number[])[], dims: number): { mean: number[]; var: number[] } {
+  const m = vectors.length;
   const mean = new Array<number>(dims).fill(0);
   const varr = new Array<number>(dims).fill(0);
   if (m === 0) return { mean, var: varr };
-  for (const r of rows) for (let d = 0; d < dims; d++) mean[d]! += (r[d] ?? 0) / m;
-  for (const r of rows) for (let d = 0; d < dims; d++) { const e = (r[d] ?? 0) - mean[d]!; varr[d]! += (e * e) / m; }
+  for (const r of vectors) for (let d = 0; d < dims; d++) mean[d]! += (r[d] ?? 0) / m;
+  for (const r of vectors) for (let d = 0; d < dims; d++) { const e = (r[d] ?? 0) - mean[d]!; varr[d]! += (e * e) / m; }
   return { mean, var: varr };
 }
 

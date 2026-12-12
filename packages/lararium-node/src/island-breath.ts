@@ -11,13 +11,15 @@
  *
  * Each record carries the island's state (`mounting`, `ready` at its ea, `fault` with the fault's words), its last phase and
  * progress, and the PROCESS's CPU work (`process.cpuUsage()`, user + system µs: a whole-process counter, so a main thread busy
- * with a load moves it too).
+ * with a load moves it too) with the process's `pid`. No interval repeats a breath, so a record may rest while the process
+ * works: a READER therefore reads the process's own CPU counter at its read (`/proc/<pid>/stat`, where the host shows one) and
+ * judges by that, the written figure standing where the host shows none.
  *
  * WHAT READS IT: `lares vessel breath` (a CLI process inside the vessel's container, standing apart from the vessel's main
  * thread), which the host's rite reaches through its bridge (`rite-kukulu` `afterStand`), and the vessel's healthcheck
  * (`breath-health`). Both judge by `breathMoved`: a breath MOVES where any island's state, phase or progress changed, a new
- * island breathed, or the process spent at least `BREATH_WORK_USEC` of CPU since the read before. NO CLOCK DECIDES: the
- * islands' own breath interval paces the writes, a reader's pace spaces its reads, and neither judges anything.
+ * island breathed, or the process spent at least `BREATH_WORK_USEC` of CPU since the read before. NO CLOCK DECIDES: events
+ * write the records, a reader's pace spaces its reads, and neither judges anything.
  *
  * `run/` stands a tmpfs inside the container, so no record outlives its boot; a remount of one wiki overwrites its record.
  */
@@ -39,6 +41,20 @@ export function breathDirFromEnv(env: Readonly<Record<string, string | undefined
 }
 
 const processCpu = (): number => { const u = process.cpuUsage(); return u.user + u.system; };
+
+/**
+ * A process's CPU work (user + system, µs) as the host shows it at `/proc/<pid>/stat`; null where the host shows none (no
+ * procfs, or the process left). The kernel counts in ticks of a hundredth of a second (`USER_HZ`).
+ */
+export function procCpuUsec(pid: number): number | null {
+  try {
+    const stat = readFileSync(`/proc/${pid}/stat`, "utf8");
+    // The fields after the command's closing paren: state sits first, utime and stime at the 12th and 13th.
+    const rest = stat.slice(stat.lastIndexOf(")") + 2).split(" ");
+    const ticks = Number(rest[11]) + Number(rest[12]);
+    return Number.isFinite(ticks) ? ticks * 10_000 : null;
+  } catch { return null; }
+}
 
 /** The record's file name: a digest of the wiki's URI, so any URI names one plain file. */
 const recordFile = (wikiUri: string): string => `${createHash("sha256").update(wikiUri).digest("hex").slice(0, 24)}.json`;
@@ -70,16 +86,20 @@ export function islandBreathTap(dir: string | null, cpu: () => number = processC
     if (m.type === "breath") {
       const at = { phase: typeof m.phase === "string" ? m.phase : "", progress: typeof m.progress === "number" ? m.progress : 0 };
       last.set(wikiUri, at);
-      write({ wikiUri, state: "mounting", ...at, cpuUsec: cpu() });
+      write({ wikiUri, state: "mounting", ...at, cpuUsec: cpu(), pid: process.pid });
     } else if (m.type === "ea" || m.type === "fault") {
       const at = last.get(wikiUri) ?? { phase: "", progress: 0 };
-      write({ wikiUri, state: m.type === "ea" ? "ready" : "fault", ...at, cpuUsec: cpu(), ...(m.type === "fault" ? { fault: String(m.error ?? "the island faulted") } : {}) });
+      write({ wikiUri, state: m.type === "ea" ? "ready" : "fault", ...at, cpuUsec: cpu(), pid: process.pid, ...(m.type === "fault" ? { fault: String(m.error ?? "the island faulted") } : {}) });
     }
   };
 }
 
-/** Every record the breath dir holds; null where the dir stands absent (an older image, or no island breathed yet). */
-export function readIslandBreath(dir: string | null): IslandBreathRecord[] | null {
+/**
+ * Every record the breath dir holds; null where the dir stands absent (no island breathed yet). Each record's `cpuUsec` reads
+ * the writing process's own counter at this read where the host shows it (`cpuOf`), so a process that works between two
+ * breaths still moves the verdict.
+ */
+export function readIslandBreath(dir: string | null, cpuOf: (pid: number) => number | null = procCpuUsec): IslandBreathRecord[] | null {
   if (dir === null) return null;
   let names: string[];
   try { names = readdirSync(dir).filter((n) => n.endsWith(".json")); } catch { return null; }
@@ -88,7 +108,8 @@ export function readIslandBreath(dir: string | null): IslandBreathRecord[] | nul
     try {
       const r = JSON.parse(readFileSync(join(dir, n), "utf8")) as Partial<IslandBreathRecord>;
       if (typeof r.wikiUri !== "string" || (r.state !== "mounting" && r.state !== "ready" && r.state !== "fault")) continue;
-      out.push({ wikiUri: r.wikiUri, state: r.state, phase: String(r.phase ?? ""), progress: Number(r.progress ?? 0), cpuUsec: Number(r.cpuUsec ?? 0), ...(typeof r.fault === "string" ? { fault: r.fault } : {}) });
+      const live = typeof r.pid === "number" ? cpuOf(r.pid) : null;
+      out.push({ wikiUri: r.wikiUri, state: r.state, phase: String(r.phase ?? ""), progress: Number(r.progress ?? 0), cpuUsec: live ?? Number(r.cpuUsec ?? 0), ...(typeof r.pid === "number" ? { pid: r.pid } : {}), ...(typeof r.fault === "string" ? { fault: r.fault } : {}) });
     } catch { /* a record mid-rename or torn reads as absent this time */ }
   }
   return out.sort((a, b) => (a.wikiUri < b.wikiUri ? -1 : a.wikiUri > b.wikiUri ? 1 : 0));

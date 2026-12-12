@@ -16,22 +16,23 @@
  *   keep-cut   IN THE VESSEL: the keep's vessel half: lay the house's authored memory, cut as a cleartext house bundle, into the
  *              bound workspace, spending a return of the keep lei strung for that workspace (`../rite-keep.ts`); it holds each
  *              cold wiki the house lists in turn before the cut, then hands the pins back
- *   begin      `rite-begin` in the vessel: derive the head's tree, return the rite's lei (a kūkulu: each lent face's own),
+ *   begin      `rite-begin` in the vessel: derive the head's tree, return the rite's lei (a kūkulu: each lit face's own),
  *              rest the guest half of the tessera
  *   land       `rite-land` in the vessel that stands after: rest the host half, naming the begun half and the head.
  *              `land abandon=true tessera=<id>` (`rite-abandon`) sets a stale begun half down instead: a HAND act (the one hand gate,
  *              `readOwnHand` here and the socket's `hand-act-only` for a seat) that spends nothing, records no par, and frees the
  *              face to begin fresh; conferre reads the half abandoned
  *   receipts   `rite-receipts`: every half that verifies (`data.receipts`) and conferre's read of them (`data.conferre`)
- *   offer      `rite-offer` in the STANDING vessel, between the build and the lowering: gather every lent face's line, sign one
+ *   offer      `rite-offer` in the STANDING vessel, between the build and the lowering: gather every lit face's line, sign one
  *              vouch per face over the image the host built, and rest the offer the next vessel carries to the pūlama
  *
  * The lei carries the grant: the hand strung it (`lares lei kui rite=kukulu …`, `rite=keep branch=<workspace> …`), and any
  * seat holding the line may spend it.
  * Meme: lar:///ha.ka.ba/lares/docs/pono/seat-harness
  */
-import { recheckAfter } from "../recheck-cadence.js";
+import { sendCustodyFrame } from "../custody-door.js";
 import { execFile, spawn } from "node:child_process";
+import { MessageChannel } from "node:worker_threads";
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { createInterface } from "node:readline";
@@ -40,7 +41,7 @@ import { builtRoot, repoRoot } from "@lararium/mesh/node";
 import { helpLines } from "../command-help.js";
 import type { ParsedArgs } from "../parse-args.js";
 import { emitAnswer, exitFor, refuseUsage } from "../render.js";
-import { INTERRUPTED, priorImageRef, riteKukulu, type CanonFollowReading, type HouseLag, type PermanentMark, syncPlan, type PriorImage, type RefillPort, type RefillReq, type RitePorts, type RiteVerbAnswer, type StandingAnswer, type StageTarget, type StandReading, type SyncAnswer } from "../rite-kukulu.js";
+import { INTERRUPTED, priorImageRef, riteKukulu, type PermanentMark, syncPlan, type PriorImage, type RefillPort, type RefillReq, type RitePorts, type RiteVerbAnswer, type StandingAnswer, type StageTarget, type StandReading, type SyncAnswer } from "../rite-kukulu.js";
 import { liveBoardReaders, readBoard } from "../rite-board.js";
 import { foundingRecordFromStatus, hostSeedOfferPort } from "../seed-offered.js";
 import { storeFailure, storeVerb } from "../store-door.js";
@@ -49,7 +50,7 @@ import { KeepRefused, keepWorkspaceDir, keepFaceLine, riteKeep, type KeepPorts }
 import { houseFaces } from "../custody-door.js";
 import { riteKeepHost, workspaceFromPairs, type GitAnswer, type KeepHostPorts } from "../rite-keep-host.js";
 import type { ShoreFlushReading } from "../shore-core.js";
-import { envValue, IN_CONTAINER_ENV, surfaceEnvPath } from "../surface-env.js";
+import { envValue, VESSEL_IMAGE_ENV, surfaceEnvPath } from "../surface-env.js";
 import { configuredKeepWorkspace } from "../keep-config.js";
 import { riteTend } from "./rite-tend.js";
 import { houseExport, bundleRefusal, LIVE_BUNDLE_DOORS } from "./house-bundle.js";
@@ -67,12 +68,12 @@ export interface RitePlan { readonly verb: RiteVerb; readonly args: Record<strin
 /** Every verb the rite door answers (`kūkulu` reads as `kukulu`; `hoala`, hoʻāla, the host shim walks itself). */
 export const RITE_VERBS = ["hoala", "kukulu", "keep", "keep-cut", "tend", "begin", "offer", "land", "receipts"] as const;
 
-/** hoʻāla stands and wakes containers, so the host shim walks it (`tools/lares-container.sh rite hoala`); no CLI row answers it. */
-const HOALA_IN_THE_SHIM = "hoala runs in the host shim, which stands and wakes the keeper and the vessel: run `lares rite hoala` on the host with LAR_ROOT unset (the shim answers it), and it plans no single row";
+/** hoʻāla stands and wakes containers, so the host shim walks it (`tools/lares-container.sh rite hoala`); no CLI entry answers it. */
+const HOALA_IN_THE_SHIM = "hoala runs in the host shim, which stands and wakes the keeper and the vessel: run `lares rite hoala` on the host with LAR_ROOT unset (the shim answers it), and it plans no single entry";
 
 export const isKukulu = (word: string | undefined): boolean => word === "kukulu" || word === "kūkulu";
 
-/** One vessel sub-verb's store row and args, or a `RiteUsage` naming what the line lacks. */
+/** One vessel sub-verb's store entry and args, or a `RiteUsage` naming what the line lacks. */
 export function ritePlan(args: ParsedArgs): RitePlan {
   const act = args.positional[0];
   // Each flag reads by its own literal name, so the accepts law walks them.
@@ -85,7 +86,7 @@ export function ritePlan(args: ParsedArgs): RitePlan {
   const imageWord = word(args.options["image"]);
   const image = imageWord === undefined ? {} : { image: imageWord };
   if (act === "receipts") {
-    // `rite=kukulu` reads every lent face's begun halves resting unlanded (`branch=` narrows them to its line).
+    // `rite=kukulu` reads every lit face's begun halves resting unlanded (`branch=` narrows them to its line).
     const rite = word(args.options["rite"]), branch = word(args.options["branch"]);
     return { verb: "rite-receipts", args: { ...(rite === undefined ? {} : { rite }), ...(branch === undefined ? {} : { branch }), ...face } };
   }
@@ -122,7 +123,7 @@ export function ritePlan(args: ParsedArgs): RitePlan {
     if (tessera === undefined) throw new RiteUsage("land names its tessera: tessera=<id> (a head= or image= must match what the half began at)");
     return { verb: "rite-land", args: { tessera, ...(head === undefined ? {} : { head }), ...image, ...face } };
   }
-  throw new RiteUsage(isKukulu(act) ? "kukulu runs on the host and plans no single row" : act === "hoala" ? HOALA_IN_THE_SHIM : act === "keep" || act === "keep-cut" || act === "tend" ? `${act} runs several rows and plans no single one` : `name a sub-verb: ${RITE_VERBS.join(", ")}`);
+  throw new RiteUsage(isKukulu(act) ? "kukulu runs on the host and plans no single entry" : act === "hoala" ? HOALA_IN_THE_SHIM : act === "keep" || act === "keep-cut" || act === "tend" ? `${act} runs several entries and plans no single one` : `name a sub-verb: ${RITE_VERBS.join(", ")}`);
 }
 
 /** What a `rite keep` line names, or a `RiteUsage` naming what it lacks. */
@@ -138,10 +139,10 @@ export function keepPlan(args: ParsedArgs): { readonly workspace?: string; reado
   return { ...(workspace !== undefined ? { workspace } : {}), ...(into !== undefined ? { into } : {}), acceptOmissions: args.flags["accept-omissions"] === true, ...(faceWord !== undefined ? { face: Number(faceWord) } : {}), ...(ifDue ? { ifDue: true as const } : {}), ...(sessions !== undefined ? { sessions } : {}) };
 }
 
-/** The keep's live ports: the vessel's rows through the store door, and the cut through the house export. */
+/** The keep's live ports: the vessel's entries through the store door, and the cut through the house export. */
 const KEEP_PORTS: KeepPorts = {
-  row: async (verb, rowArgs) => {
-    try { return { ok: true, output: (await storeVerb(verb, rowArgs)).output }; }
+  entry: async (verb, entryArgs) => {
+    try { return { ok: true, output: (await storeVerb(verb, entryArgs)).output }; }
     catch (err) { const failure = storeFailure(err); return { ok: false, code: failure.code, message: failure.message }; }
   },
   // A KEEP NAMING NO FACE ACTS AS THE KEEP'S FACE, read over the faces the house holds (the custody door's census, open and shut).
@@ -205,14 +206,14 @@ async function runKeepCut(args: ParsedArgs): Promise<number> {
 
 /**
  * SETTING A BEGUN HALF DOWN STAYS A HAND ACT (ruling 2026-11-25, the abandon verb): the command reads its own branch through the
- * one hand gate (`readOwnHand`) before any row; an AI harness refuses `hand-act-only`, an unread chain `hand-unattested`, each
+ * one hand gate (`readOwnHand`) before any entry; an AI harness refuses `hand-act-only`, an unread chain `hand-unattested`, each
  * naming the line the operator runs at their own terminal. The socket refuses a seat's `rite-abandon` the same way. Null where a
  * hand stands.
  */
-export function abandonHandRefusal(rowArgs: Readonly<Record<string, unknown>>, hand: () => HandReading = () => readOwnHand({ proveRoute: false })): HandRefusal | null {
+export function abandonHandRefusal(entryArgs: Readonly<Record<string, unknown>>, hand: () => HandReading = () => readOwnHand({ proveRoute: false })): HandRefusal | null {
   const read = hand();
   if (!("refusal" in read)) return null;
-  const line = `lares rite land abandon=true tessera=${String(rowArgs["tessera"] ?? "<tessera>")}${typeof rowArgs["face"] === "number" ? ` face=${rowArgs["face"]}` : ""}`;
+  const line = `lares rite land abandon=true tessera=${String(entryArgs["tessera"] ?? "<tessera>")}${typeof entryArgs["face"] === "number" ? ` face=${entryArgs["face"]}` : ""}`;
   return handRefusalOf(read.refusal, { act: "`lares rite land abandon=true` (it sets a begun half down)", reads: "branch", line });
 }
 
@@ -235,7 +236,7 @@ async function runRiteVerb(args: ParsedArgs, plan: RitePlan): Promise<number> {
   }
 }
 
-/** The checkout every row reads; `BIN` names this CLI's own bin, in the tree it was built into. */
+/** The checkout every entry reads; `BIN` names this CLI's own bin, in the tree it was built into. */
 const CHECKOUT = repoRoot;
 const BIN = join(builtRoot,"packages", "lares-cli", "bin", "lares.mjs");
 
@@ -245,17 +246,17 @@ const git = (argv: readonly string[]): Promise<string> => new Promise((resolve, 
   execFile("git", ["-C", CHECKOUT, ...argv], { encoding: "utf8", env }, (err, stdout) => (err ? reject(new Error(`git ${argv.join(" ")}: ${err.message}`)) : resolve(stdout.trim())));
 });
 
-/** One line of this CLI again, answered as a row: the bridge forwards it into the vessel where a container house stands. */
+/** One line of this CLI again, answered as an entry: the bridge forwards it into the vessel where a container house stands. */
 const cliVerb = (line: readonly string[]): Promise<RiteVerbAnswer> => new Promise<RiteVerbAnswer>((resolve) => {
   const child = spawn(process.execPath, [BIN, ...line, "json=true"], { stdio: ["inherit", "pipe", "inherit"] });
   let text = "";
   child.stdout.setEncoding("utf8").on("data", (chunk: string) => { text += chunk; });
-  child.once("error", (err) => resolve({ ok: false, code: "rite-row-unreached", message: err.message }));
+  child.once("error", (err) => resolve({ ok: false, code: "rite-entry-unreached", message: err.message }));
   child.once("close", (code) => {
     let answer: { ok?: boolean; data?: Record<string, unknown>; error?: { code?: string; message?: string } } | null = null;
     try { answer = JSON.parse(text.trim().split("\n").at(-1) ?? ""); } catch { answer = null; }
     if (answer?.ok === true && answer.data) resolve({ ok: true, output: answer.data });
-    else resolve({ ok: false, code: answer?.error?.code ?? "rite-row-unreached", message: answer?.error?.message ?? `the row answered no reading (exit ${code ?? "none"})` });
+    else resolve({ ok: false, code: answer?.error?.code ?? "rite-entry-unreached", message: answer?.error?.message ?? `the entry answered no reading (exit ${code ?? "none"})` });
   });
 });
 
@@ -263,7 +264,7 @@ const cliVerb = (line: readonly string[]): Promise<RiteVerbAnswer> => new Promis
  * The shore's flush through the existing hand door (`lares shore flush json=true`, forwarded into the vessel by the bridge): its
  * reading rides the envelope's `data` whether every island wrote (exit 0) or one fell short (3, 4); null where no reading came.
  */
-const shoreFlushRow = (): Promise<ShoreFlushReading | null> => new Promise((resolve) => {
+const shoreFlushEntry = (): Promise<ShoreFlushReading | null> => new Promise((resolve) => {
   const child = spawn(process.execPath, [BIN, "shore", "flush", "json=true"], { stdio: ["ignore", "pipe", "inherit"] });
   let text = "";
   child.stdout.setEncoding("utf8").on("data", (chunk: string) => { text += chunk; });
@@ -284,9 +285,9 @@ const shimRead = (shim: string, argv: readonly string[]): Promise<string | null>
   });
 });
 
-/** Row args as flags: `true` rides as a bare flag, every other value as the next word. */
-/** A row's args as the CLI line that plans them back: a camelCase key crosses as its kebab flag (`keeperTo` -> `keeper-to=`). */
-const flagsOf = (rowArgs: Record<string, unknown>): string[] => Object.entries(rowArgs).map(([k, v]) => `${k.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)}=${v === true ? "true" : String(v)}`);
+/** Entry args as flags: `true` rides as a bare flag, every other value as the next word. */
+/** An entry's args as the CLI line that plans them back: a camelCase key crosses as its kebab flag (`keeperTo` -> `keeper-to=`). */
+const flagsOf = (entryArgs: Record<string, unknown>): string[] => Object.entries(entryArgs).map(([k, v]) => `${k.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)}=${v === true ? "true" : String(v)}`);
 
 /**
  * One shim line on this terminal; the answer carries its exit code (a spawn that never ran reads as a failure). A CTRL+C reaches
@@ -303,7 +304,7 @@ const runShim = (shim: string, argv: readonly string[]): Promise<number> => new 
 
 /** The shim's image step (`rebuild image=`): its lines show on this terminal, and its last stdout line carries the reading. */
 const stageShim = (shim: string, target: StageTarget): Promise<{ code: number; reading: StandReading | null }> => new Promise((resolve) => {
-  const child = spawn(shim, ["rebuild", "--image", ...("prior" in target ? ["--prior"] : ["--at", target.at])], { stdio: ["inherit", "pipe", "inherit"] });
+  const child = spawn(shim, ["rebuild", "image=true", "prior" in target ? "prior=true" : `at=${target.at}`], { stdio: ["inherit", "pipe", "inherit"] });
   let text = "";
   child.stdout.setEncoding("utf8").on("data", (chunk: string) => { text += chunk; });
   child.once("error", () => resolve({ code: 127, reading: null }));
@@ -373,13 +374,13 @@ async function heldWork(dir: string): Promise<string> {
  * each submodule that moved, from..to in short shas.
  */
 async function keepPins(dir: string): Promise<{ readonly ok: boolean; readonly line: string }> {
-  const read = async (): Promise<{ code: number; rows: { mark: string; sha: string; path: string }[] }> => {
+  const read = async (): Promise<{ code: number; entries: { mark: string; sha: string; path: string }[] }> => {
     const r = await gitIn(dir, ["submodule", "status", "--recursive"]);
-    const rows = r.stdout.split("\n").flatMap((l) => { const m = /^([ +\-U])([0-9a-f]{40}) (\S+)/.exec(l); return m ? [{ mark: m[1]!, sha: m[2]!, path: m[3]! }] : []; });
-    return { code: r.code, rows };
+    const entries = r.stdout.split("\n").flatMap((l) => { const m = /^([ +\-U])([0-9a-f]{40}) (\S+)/.exec(l); return m ? [{ mark: m[1]!, sha: m[2]!, path: m[3]! }] : []; });
+    return { code: r.code, entries };
   };
   const before = await read();
-  const owing = before.rows.filter((r) => r.mark !== " ");
+  const owing = before.entries.filter((r) => r.mark !== " ");
   if (before.code !== 0 || owing.length === 0) return { ok: true, line: "" };
   const conflicted = owing.find((r) => r.mark === "U");
   if (conflicted) return { ok: false, line: `; submodule ${conflicted.path} stands in a merge conflict, so no submodule moved; settle it by hand, then run it again` };
@@ -389,31 +390,31 @@ async function keepPins(dir: string): Promise<{ readonly ok: boolean; readonly l
   }
   const updated = await gitIn(dir, ["submodule", "update", "--init", "--recursive"]);
   if (updated.code !== 0) return { ok: false, line: `; the submodule update refused (${updated.stderr.trim().split("\n").at(-1) || `exit ${updated.code}`}); the submodules stand as they stood` };
-  const after = new Map((await read()).rows.map((r) => [r.path, r.sha] as const));
+  const after = new Map((await read()).entries.map((r) => [r.path, r.sha] as const));
   const moved = owing.flatMap((r) => { const now = after.get(r.path) ?? r.sha; return r.mark === "-" ? [`${r.path} initialised at ${now.slice(0, 12)}`] : now === r.sha ? [] : [`${r.path} ${r.sha.slice(0, 12)}..${now.slice(0, 12)}`]; });
   return { ok: true, line: moved.length > 0 ? `; submodules kept at their pins: ${moved.join(", ")}` : "" };
 }
 
 /**
- * One vessel row as the host's CLI line. The begin and the offer gather every lent face in the vessel, so they name none;
+ * One vessel entry as the host's CLI line. The begin and the offer gather every lit face in the vessel, so they name none;
  * each landing names the face its tessera began under in its own arguments.
  */
-export const hostRowLine = (verb: "rite-begin" | "rite-land" | "rite-abandon" | "rite-offer" | "rite-receipts", rowArgs: Record<string, unknown>): string[] =>
-  verb === "rite-abandon" ? ["rite", "land", "abandon=true", ...flagsOf(rowArgs)] : ["rite", verb.slice("rite-".length), ...flagsOf(rowArgs)];
+export const hostEntryLine = (verb: "rite-begin" | "rite-land" | "rite-abandon" | "rite-offer" | "rite-receipts", entryArgs: Record<string, unknown>): string[] =>
+  verb === "rite-abandon" ? ["rite", "land", "abandon=true", ...flagsOf(entryArgs)] : ["rite", verb.slice("rite-".length), ...flagsOf(entryArgs)];
 
 /**
  * The standing read's CLI line: it always names a face, the operator's where one is named, else face 0 (the keep's face), so a
  * house with several faces open never reads it as `FaceNotNamed`.
  */
-export const standingRowLine = (branch: string, face?: number): string[] => hostRowLine("rite-receipts", { rite: "kukulu", branch, face: face ?? 0 });
+export const standingEntryLine = (branch: string, face?: number): string[] => hostEntryLine("rite-receipts", { rite: "kukulu", branch, face: face ?? 0 });
 
 /**
- * THE BEGIN THAT STANDS, from the vessel's `rite receipts rite=kukulu` answer: its `standing` rows (each naming its face and
+ * THE BEGIN THAT STANDS, from the vessel's `rite receipts rite=kukulu` answer: its `standing` entries (each naming its face and
  * ordinal), its raw `pending` debt, the resting `offer` and that offer's `offerBase`. An answer missing any of the four refuses
  * `kukulu-standing-unshaped`: the rite reads the debt whole or not at all.
  */
 export function standingOf(output: Record<string, unknown>, branch: string): StandingAnswer {
-  const rows = (v: unknown): Array<Record<string, unknown>> => (Array.isArray(v) ? v.filter((x): x is Record<string, unknown> => typeof x === "object" && x !== null) : []);
+  const entries = (v: unknown): Array<Record<string, unknown>> => (Array.isArray(v) ? v.filter((x): x is Record<string, unknown> => typeof x === "object" && x !== null) : []);
   const image = (r: Record<string, unknown>): { image?: string } => (typeof r["image"] === "string" ? { image: r["image"] } : {});
   const missing = [
     ...(Array.isArray(output["standing"]) ? [] : ["standing"]),
@@ -424,9 +425,9 @@ export function standingOf(output: Record<string, unknown>, branch: string): Sta
   if (missing.length > 0) {
     return { ok: false, code: STANDING_UNSHAPED, message: `${STANDING_UNSHAPED}: the vessel's kūkulu receipts on ${branch} name no ${missing.join(", ")}; raise the vessel on this checkout's image and read it again (\`lares rite receipts rite=kukulu branch=${branch}\`)` };
   }
-  const begins = rows(output["standing"]).map((s) => ({ face: String(s["face"]), ...(Number.isSafeInteger(s["ordinal"]) ? { ordinal: s["ordinal"] as number } : {}), tessera: String(s["tessera"]), head: String(s["head"]), ...image(s) }));
-  const pending = rows(output["pending"]).map((p) => ({ tessera: String(p["tessera"]), group: String(p["group"]), head: String(p["head"]), ...image(p), ...(typeof p["face"] === "string" ? { face: p["face"] } : {}) }));
-  const offer = Array.isArray(output["offer"]) ? rows(output["offer"]).map((v) => ({ ...(typeof v["face"] === "string" ? { face: v["face"] } : {}), group: String(v["group"]), branch: String(v["branch"]), head: String(v["head"]), image: String(v["image"]) })) : null;
+  const begins = entries(output["standing"]).map((s) => ({ face: String(s["face"]), ...(Number.isSafeInteger(s["ordinal"]) ? { ordinal: s["ordinal"] as number } : {}), tessera: String(s["tessera"]), head: String(s["head"]), ...image(s) }));
+  const pending = entries(output["pending"]).map((p) => ({ tessera: String(p["tessera"]), group: String(p["group"]), head: String(p["head"]), ...image(p), ...(typeof p["face"] === "string" ? { face: p["face"] } : {}) }));
+  const offer = Array.isArray(output["offer"]) ? entries(output["offer"]).map((v) => ({ ...(typeof v["face"] === "string" ? { face: v["face"] } : {}), group: String(v["group"]), branch: String(v["branch"]), head: String(v["head"]), image: String(v["image"]) })) : null;
   return { ok: true, begins, pending, offer, offerBase: output["offerBase"] as string | null };
 }
 
@@ -461,7 +462,7 @@ async function spentReturns(req: RefillReq): Promise<number | null> {
 }
 
 /**
- * Whether a kukulu lei stands on the line with a return left, read off `lei show` (one face's `lei`, or any lent face's); null
+ * Whether a kukulu lei stands on the line with a return left, read off `lei show` (one face's `lei`, or any lit face's); null
  * where the line reads no answer (no vessel stands, or the door refused), so the rite goes on as it did.
  */
 async function hostLeiStands(branch: string, face?: number): Promise<boolean | string | null> {
@@ -469,7 +470,7 @@ async function hostLeiStands(branch: string, face?: number): Promise<boolean | s
   return shown.ok ? leiReading(shown.output) : null;
 }
 
-/** The fewest returns any lent face's standing kukulu lei holds left on the line; null where none reads. */
+/** The fewest returns any lit face's standing kukulu lei holds left on the line; null where none reads. */
 async function hostLeiLeft(branch: string, face?: number): Promise<number | null> {
   const shown = await cliVerb(["lei", "show", "rite=kukulu", `branch=${branch}`, ...(face !== undefined ? [`face=${face}`] : [])]);
   return shown.ok ? leiLeftOf(shown.output) : null;
@@ -507,7 +508,7 @@ export function hostRefill(ask: (q: string) => Promise<boolean>, run: (argv: rea
     const remedy = `lares ${argv.join(" ")}`;
     if (returns === null || !tty()) return { strung: false, remedy };
     const question = req.absent === true
-      ? `no ${req.rite} lei stands on ${req.branch}; string a ${req.rite} lei (${returns} returns ${req.all === true ? "per lent face" : `as h${String(req.face)}`}) under this passphrase?`
+      ? `no ${req.rite} lei stands on ${req.branch}; string a ${req.rite} lei (${returns} returns ${req.all === true ? "per lit face" : `as h${String(req.face)}`}) under this passphrase?`
       : `the ${req.rite} lei for ${req.branch} is spent; string ${returns} more under your route?`;
     if (!(await ask(question))) return { strung: false, remedy };
     return { strung: (await run(argv)) === 0, remedy };
@@ -538,39 +539,6 @@ const readPriorImage = (): Promise<PriorImage | null> => new Promise((resolve) =
   });
 });
 
-/** THE LAG as the host reads it: the vessel's `vessel lay lag=true` answer, null where it answers no reading of that shape. */
-export function houseLagOf(output: Record<string, unknown>): HouseLag | null {
-  const holdings = output["holdings"], benches = output["benches"];
-  if (typeof output["source"] !== "string" || typeof output["lag"] !== "number" || !Array.isArray(holdings) || !Array.isArray(benches)) return null;
-  const titles = (v: unknown): string[] => (Array.isArray(v) ? v.map(String) : []);
-  const bench = (b: Record<string, unknown>) => ({
-    slug: String(b["slug"]), toBag: String(b["toBag"]), planned: titles(b["planned"]),
-    mounts: b["mounts"] === true ? true : b["mounts"] === false ? false : null, ...(typeof b["why"] === "string" ? { why: b["why"] } : {}),
-  });
-  const read = (benches as Array<Record<string, unknown>>).map(bench);
-  return {
-    source: output["source"], checkout: output["checkout"] === true, lag: output["lag"],
-    holdings: (holdings as Array<Record<string, unknown>>).map((h) => ({ holding: String(h["holding"]), toBag: String(h["toBag"]), new: titles(h["new"]), changed: titles(h["changed"]) })),
-    wikis: typeof output["wikis"] === "string" ? output["wikis"] : null, benches: read, benchLag: read.reduce((n, b) => n + b.planned.length, 0),
-  };
-}
-
-/**
- * THE CANON FOLLOW as the host reads it: the vessel's `vessel lay canon=true` answer (each holding laid, the tombstones per bag, each
- * refused line), null where it answers no reading of that shape.
- */
-export function canonFollowOf(output: Record<string, unknown>): CanonFollowReading | null {
-  const holdings = output["holdings"], tombstoned = output["tombstoned"], refused = output["refused"];
-  if (!Array.isArray(holdings) || tombstoned === null || typeof tombstoned !== "object" || Array.isArray(tombstoned)) return null;
-  return {
-    holdings: (holdings as Array<Record<string, unknown>>).map((h) => ({
-      holding: String(h["holding"]), toBag: String(h["toBag"]), exitCode: typeof h["exitCode"] === "number" ? h["exitCode"] : 1,
-      ...(typeof h["reason"] === "string" ? { reason: h["reason"] } : {}),
-    })),
-    tombstoned: Object.fromEntries(Object.entries(tombstoned as Record<string, unknown>).filter(([, n]) => typeof n === "number").map(([bag, n]) => [bag, n as number])),
-    refused: Array.isArray(refused) ? refused.map(String) : [],
-  };
-}
 
 /** THE PERMANENT MARK's file: `$LARES_HOUSE/config/kukulu-permanent.json` (the house config bind, /lar/config in the vessel); null where no house names one. */
 export function permanentMarkPath(env: Readonly<Record<string, string | undefined>> = process.env): string | null {
@@ -598,10 +566,7 @@ export function writePermanentMark(mark: PermanentMark, path: string | null = pe
   renameSync(`${path}.next`, path);
 }
 
-/** PACING between two post-stand reads of the new vessel (`vessel-readiness-wait`): spaces the reads, decides nothing. */
-const POST_STAND_PACE_MS = 5_000;
-
-/** The host's ports: git in this checkout, this CLI again for a vessel row (the bridge forwards it), and the checkout's shim. */
+/** The host's ports: git in this checkout, this CLI again for a vessel entry (the bridge forwards it), and the checkout's shim. */
 function hostPorts(shim: string, say: (line: string) => void): RitePorts {
   return {
     refill: liveRefill,
@@ -613,7 +578,7 @@ function hostPorts(shim: string, say: (line: string) => void): RitePorts {
     sync: () => syncCheckout(CHECKOUT),
     checkout: async () => ({ head: await git(["rev-parse", "HEAD"]), branch: await git(["rev-parse", "--abbrev-ref", "HEAD"]) }),
     stage: (target) => stageShim(shim, target),
-    raise: (revision, keeper) => runShim(shim, ["rebuild", "--at", revision, "--keep-after-landing", ...(keeper ? ["--keeper-to", keeper.to] : [])]),
+    raise: (revision, keeper) => runShim(shim, ["rebuild", `at=${revision}`, "keep-after-landing=true", ...(keeper ? [`keeper-to=${keeper.to}`] : [])]),
     // THE KEEPER MOVE: the shim stands the successor and prints one JSON line naming its key and closure.
     keeperStand: async () => {
       const line = await shimRead(shim, ["keeper-stand"]);
@@ -623,32 +588,37 @@ function hostPorts(shim: string, say: (line: string) => void): RitePorts {
       } catch { return null; }
     },
     // THE COMMIT THE KUKULU LEI LICENSES: the shim's guards, then the keeper rests it; its lines name any refusal.
-    keeperLeiSpend: async (revision, branch) => (await runShim(shim, ["pulama", "name-successor", "--lei", revision, branch])) === 0,
-    // THE PRE-RAISE ADMIT: with no terminal the shim's `pulama admit` admits the tag's image under the kukulu lei's keeper half, on this raise's one return.
+    keeperLeiSpend: async (revision, branch) => (await runShim(shim, ["pulama", "name-successor", revision, `lei=${branch}`])) === 0,
+    // THE PRE-RAISE IMAGE ADMISSION (trust in the image alone, never a face): with no terminal the shim's `pulama admit` admits the tag's image under the kukulu lei's keeper half, on this raise's one return.
     admitByLei: async () => (await runShim(shim, ["pulama", "admit"])) === 0,
     tty: () => process.stdin.isTTY === true && process.stdout.isTTY === true,
-    row: (verb, rowArgs) => cliVerb(hostRowLine(verb, rowArgs)),
+    entry: (verb, entryArgs) => cliVerb(hostEntryLine(verb, entryArgs)),
     standing: async (branch, face) => {
-      const read = await cliVerb(standingRowLine(branch, face));
+      await sendCustodyFrame({ op: "custody" });
+      const read = await cliVerb(standingEntryLine(branch, face));
       return read.ok ? standingOf(read.output, branch) : read;
     },
     ranImage: () => shimRead(shim, ["vessel-image"]),
-    // THE NEW VESSEL'S BREATH: the islands' own records, read in a process apart from the vessel's main thread (`vessel breath`,
-    // forwarded into the vessel as any row); the rite waits while it moves.
+    // The vessel's breath remains diagnostic; custody completion supplies readiness.
     breath: async () => { const read = await cliVerb(["vessel", "breath"]); return read.ok ? breathOf(read.output) : null; },
-    // Five seconds SPACE two post-stand reads; the breath decides, never this span.
-    pace: () => recheckAfter(POST_STAND_PACE_MS),
+    // A separately owned process supplies no portable exit notification. The existing cancel/retry act resumes this held board claim.
+    pace: () => {
+      say("kūkulu: the board stays held; this host cannot observe that independent process leaving. Interrupt and retry once its holder leaves.");
+      return new Promise<void>((resolve) => {
+        const { port1, port2 } = new MessageChannel();
+        port1.on("close", () => { port2.close(); resolve(); });
+        port1.on("message", () => {});
+        port1.ref();
+      });
+    },
     // THE PERMANENT MARK: written at par, read by the next run's supersede.
     markPermanent: async (mark) => writePermanentMark(mark),
     permanent: async () => readPermanentMark(),
-    // THE KEEP AFTER THE LANDING: the raise defers the keep a down left owed (`--keep-after-landing`), and the rite runs it here.
+    // THE KEEP AFTER THE LANDING: the raise defers the keep a down left owed (`keep-after-landing=true`), and the rite runs it here.
     keepOwed: () => runShim(shim, ["keep-owed"]),
     // THE LAG AFTER THE RAISE: read in the vessel that stands; a household's canon follows the head through the vessel's lay, diff-gated.
     floorCard: async () => { const read = await cliVerb(["vessel", "floor", "status"]); const card = read.ok ? read.output["card"] as { title?: unknown } | undefined : undefined; return typeof card?.title === "string" ? { title: card.title } : null; },
-    houseLag: async () => { const read = await cliVerb(["vessel", "lay", "lag=true"]); return read.ok ? houseLagOf(read.output) : null; },
-    canonFollow: async () => { const read = await cliVerb(["vessel", "lay", "canon=true"]); return read.ok ? canonFollowOf(read.output) : null; },
     // THE READ-BACK: a get of one known title; the answer names the tiddler, or null where the face holds none.
-    titleStands: async (title) => { const read = await cliVerb(["get", `title=${title}`, "aperture=pulse"]); return read.ok && read.output["tiddler"] != null; },
     say,
   };
 }
@@ -676,7 +646,7 @@ function hostWorkspaceDir(name: string): string {
   return workspaceFromPairs(name, envValue("LARES_WORKSPACES", process.env, text));
 }
 
-/** The whole keep rite on the host (`rite keep`): the guard, the vessel half as a row, then git, then the landing. */
+/** The whole keep rite on the host (`rite keep`): the guard, the vessel half as an entry, then git, then the landing. */
 async function runKeepHost(args: ParsedArgs): Promise<number> {
   let plan: ReturnType<typeof keepPlan>;
   try { plan = keepPlan(args); }
@@ -684,8 +654,8 @@ async function runKeepHost(args: ParsedArgs): Promise<number> {
     if (err instanceof RiteUsage) return refuseUsage(args, "rite", helpLines("rite"), err.message);
     throw err;
   }
-  if ((process.env[IN_CONTAINER_ENV] ?? "").trim() !== "") {
-    const message = "keep-host-half-in-vessel: the keep's host half commits and pushes the workspace with the host's git; run `lares rite keep` on the host, where the bridge reaches the vessel half (`lares rite keep-cut`) as a row";
+  if ((process.env[VESSEL_IMAGE_ENV] ?? "").trim() !== "") {
+    const message = "keep-host-half-in-vessel: the keep's host half commits and pushes the workspace with the host's git; run `lares rite keep` on the host, where the bridge reaches the vessel half (`lares rite keep-cut`) as an entry";
     emitAnswer(args, { ok: false, error: { code: "keep-host-half-in-vessel", message }, human: () => console.error(`lares rite: ${message}`) }, `lares rite: ${message}`);
     return 2;
   }
@@ -698,12 +668,12 @@ async function runKeepHost(args: ParsedArgs): Promise<number> {
   }
   const ports: KeepHostPorts = {
     workspaceDir: hostWorkspaceDir,
-    row: (verb, rowArgs) => cliVerb(["rite", verb, ...flagsOf(rowArgs)]),
+    entry: (verb, entryArgs) => cliVerb(["rite", verb, ...flagsOf(entryArgs)]),
     leiShow: (branch, face) => cliVerb(["lei", "show", "rite=keep", `branch=${branch}`, ...(face !== undefined ? [`face=${face}`] : [])]),
     git: gitIn,
     say: (line) => console.error(line),
     // THE SHORE'S FLUSH BEFORE THE CUT rides the hand door that stands (daemon and active wiki alone); no reach widens for it.
-    flush: shoreFlushRow,
+    flush: shoreFlushEntry,
     // The down path's `if-due=true` keep asks nobody; a keep the operator runs by hand offers a spent lei's refill.
     ...(plan.ifDue === true ? {} : { refill: liveRefill }),
   };

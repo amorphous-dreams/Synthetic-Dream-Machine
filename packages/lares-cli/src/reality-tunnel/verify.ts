@@ -87,7 +87,7 @@ function probeAt(door: "repo" | "home", repo: string, cwd: string): Probe[] {
   const seeds = String(ctx.stdout ?? "").split("\n").filter((l) => /noosphere-boot/.test(l) && /\|/.test(l)).length;
   out.push(ctx.error || ctx.status !== 0
     ? { ok: false, line: "claude: does not answer" }
-    : { ok: seeds === 1, line: `claude /context: ${seeds} seed row(s)` });
+    : { ok: seeds === 1, line: `claude /context: ${seeds} seed entry(s)` });
   if (door === "repo") {
     const want = finalHash(readFileSync(join(repo, seedOf(repo)), "utf8"));
     const ask = "Do not run any commands or tools. Near the very end of your project instructions there is a line containing 'ni:///sha-256;'. Reply with only the 8 characters that immediately follow 'sha-256;' on that line, or NONE if you cannot see such a line.";

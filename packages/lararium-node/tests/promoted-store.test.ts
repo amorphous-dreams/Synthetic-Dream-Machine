@@ -1,7 +1,7 @@
 /**
  * promoted-store — the device-local trust record at rest and the CAS door a promotion writes through.
  *
- * The ledger (rows keyed by (wiki, digest)) and the kāpae cache rest as sealed custody rows named by the PersonaGroup digest, in the
+ * The ledger (entries keyed by (wiki, digest)) and the kāpae cache rest as sealed custody entries named by the PersonaGroup digest, in the
  * face's own folder, and ride no CRDT document and no face bundle. A locked vessel refuses a read and never reads empty. The CAS door
  * writes only bytes that hash to their digest, and pins them against the sweep. Every red pairs with a CONTROL.
  * Meme: lar:///ha.ka.ba/lares/docs/pono/kahua-memory-stage
@@ -49,24 +49,24 @@ describe("the ledger and the cache at rest", () => {
     const commit = (wiki: string, item: typeof RITE) => (standing: typeof EMPTY_LEDGER) => ledgerCommit(standing, { wiki, digest: promoteDigest(item), item, revision: "b".repeat(64) }, HAND);
     const turn = nodePromoteStores("group-turn");
     await turn.ledger.update(commit(W1, RITE)); await turn.ledger.update(commit(W2, OTHER));
-    expect((await turn.ledger.read()).rows.map((r) => r.wiki).sort()).toEqual([W1, W2].sort());
-    // CONTROL (the harness discriminates): a NAIVE read-then-write update over the same rows loses a row under the same two commits.
+    expect((await turn.ledger.read()).entries.map((r) => r.wiki).sort()).toEqual([W1, W2].sort());
+    // CONTROL (the harness discriminates): a NAIVE read-then-write update over the same entries loses an entry under the same two commits.
     const naiveStore = nodePromoteStores("group-naive");
     const naive = async (fn: (standing: typeof EMPTY_LEDGER) => typeof EMPTY_LEDGER) => { const standing = await naiveStore.ledger.read(); await new Promise((r) => setImmediate(r)); await naiveStore.ledger.write(fn(standing)); };
     await Promise.all([naive(commit(W1, RITE)), naive(commit(W2, OTHER))]);
-    expect((await naiveStore.ledger.read()).rows, "a naive update loses a row").toHaveLength(1);
+    expect((await naiveStore.ledger.read()).entries, "a naive update loses an entry").toHaveLength(1);
     const together = nodePromoteStores("group-together");
     await Promise.all([together.ledger.update(commit(W1, RITE)), together.ledger.update(commit(W2, OTHER))]);
-    expect((await together.ledger.read()).rows.map((r) => r.wiki).sort()).toEqual([W1, W2].sort());
+    expect((await together.ledger.read()).entries.map((r) => r.wiki).sort()).toEqual([W1, W2].sort());
   });
 
-  test("RED: the ledger file rests sealed (no promoted body in the clear anywhere under the homes); CONTROL: the opened row holds the body", async () => {
+  test("RED: the ledger file rests sealed (no promoted body in the clear anywhere under the homes); CONTROL: the opened entry holds the body", async () => {
     seat = await seatHostingCustody("promoted-rest");
     const stores = nodePromoteStores("group-a");
     await stores.ledger.write(ledgerWith());
     expect(walk(seat.root).filter((f) => f.includes("promoted-g"))).toHaveLength(1);
     for (const f of walk(seat.root)) expect(readFileSync(f).includes("SECRET-RITE-BODY"), f).toBe(false);
-    expect((await stores.ledger.read()).rows[0]!.bytes).toContain("SECRET-RITE-BODY");
+    expect((await stores.ledger.read()).entries[0]!.bytes).toContain("SECRET-RITE-BODY");
   });
 
   test("RED: a locked vessel refuses the read and never reads empty; CONTROL: the unlocked vessel reads", async () => {

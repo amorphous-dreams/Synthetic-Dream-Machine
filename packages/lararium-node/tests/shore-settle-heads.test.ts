@@ -1,5 +1,5 @@
 /**
- * THE SETTLE WORD ENDS CAUSALLY (road row G36). A gesture that landed records names, beside each carrier's
+ * THE SETTLE WORD ENDS CAUSALLY (road record G36). A gesture that landed records names, beside each carrier's
  * render hash, the causal heads it landed. The word then follows those heads through the wiki's view: it
  * settles when the view holds them (even where the view has moved past the named records), and it ends by name
  * when the far side closes with the heads still absent. A wall clock never decides: the caller's wait may have

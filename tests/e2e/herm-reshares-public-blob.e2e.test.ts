@@ -52,7 +52,7 @@
  *
  * THE THREE SHAPES, as first surfaced — they differ in what a place gets to see:
  *   (i) the realm doc crosses to a carrier at a REDUCED PROJECTION — the PUBLIC-tier registrations alone,
- *       so a place reads the public index and never the CONTRACT rows beside it;
+ *       so a place reads the public index and never the CONTRACT entries beside it;
  *   (ii) the public registrations announce on a public board (shape (ii), the one that landed, on the realm-announce board) and a
  *       carrier folds its shore off that board, the realm doc staying whole and withheld;
  *   (iii) no fold at all — the PUBLISHING hearth pushes the pointer to the places it carries with, and a
@@ -173,8 +173,8 @@ describe.skipIf(gaps.length > 0)("★ a fleet peer stages a PUBLIC blob and goes
 
   test("④ C lists its face's public book and A's canon through its stood realms", async () => {
     const aBags = await fleet!.A.cli(["nexus", "realm-bags", "json=true"]);
-    const aRows = (aBags.json?.["data"] as { bags?: Array<Record<string, unknown>> } | undefined)?.bags ?? [];
-    const aBook = aRows.find((row) => row["bag"] === BOOK_BAG && row["readTier"] === "public");
+    const aEntries = (aBags.json?.["data"] as { bags?: Array<Record<string, unknown>> } | undefined)?.bags ?? [];
+    const aBook = aEntries.find((item) => item["bag"] === BOOK_BAG && item["readTier"] === "public");
     expect(typeof aBook?.["doc"] === "string" && aBook["doc"].length > 0, said(aBags)).toBe(true);
     await vi.waitFor(async () => {
       const bags = await fleet!.C.cli(["nexus", "realm-bags", "json=true"]);

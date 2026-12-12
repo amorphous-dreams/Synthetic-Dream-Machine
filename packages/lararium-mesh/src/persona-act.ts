@@ -50,7 +50,7 @@ export interface PersonaProjection {
   readonly admissionRefusals: readonly { readonly refusal: AdmissionRefusal; readonly cid: string }[];
   /** device key -> edge digest, from verified device-edge acts. */
   readonly edges: Readonly<Record<string, string>>;
-  /** device key -> the hearth's daemon working document its latest verified device-edge act names (road row `L4f`): the one
+  /** device key -> the hearth's daemon working document its latest verified device-edge act names (road line `L4f`): the one
    *  document a leaf at its own hearth mounts as its daemon wiki's working slot. A device whose act names none has no entry. */
   readonly hearthDaemons: Readonly<Record<string, string>>;
   /** a fork the fold stopped at, else null. */
@@ -129,7 +129,7 @@ export function projectPersonaLog(records: readonly unknown[], opts: {
       case "device-edge":
         if (typeof b["deviceKey"] === "string" && !barred.has(b["deviceKey"]) && typeof b["edgeDigest"] === "string") {
           edges[b["deviceKey"]] = b["edgeDigest"];
-          // THE HEARTH'S DAEMON DOCUMENT RIDES THE EDGE ACT (road row `L4f`): the latest verified edge act for a device decides,
+          // THE HEARTH'S DAEMON DOCUMENT RIDES THE EDGE ACT (road line `L4f`): the latest verified edge act for a device decides,
           // so an act that names none clears the name an earlier one carried.
           if (typeof b["hearthDaemon"] === "string" && b["hearthDaemon"].length > 0) hearthDaemons[b["deviceKey"]] = b["hearthDaemon"];
           else delete hearthDaemons[b["deviceKey"]];

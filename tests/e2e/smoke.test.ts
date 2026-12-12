@@ -21,11 +21,12 @@
 import { describe, test, expect, beforeAll, afterAll } from "vitest";
 import { Repo } from "@automerge/automerge-repo";
 import { NodeFSStorageAdapter } from "@automerge/automerge-repo-storage-nodefs";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { readFileSync } from "node:fs";
 import { stagedTarget, targetInstance, bootDocUrl, vesselStorageDir, type LarInstance } from "../harness/instance.js";
 import { memeticWikitextDeserializer } from "../../packages/lararium-tw5/src/deserializer.js";
 import { realmStandingDocUrl } from "../../packages/lararium-mesh/src/realm-bag.js";
+import { docHomePath } from "../../packages/lararium-node/src/vessel-homes.js";
 
 const REPO_ROOT = new URL("../..", import.meta.url).pathname;
 const BOOT_MEME = join(REPO_ROOT, "bags/lares/ha.ka.ba/lares/api/noosphere-boot.mem");
@@ -59,22 +60,24 @@ async function untilLogLine(instance: LarInstance, line: RegExp, ceilingMs = WAI
   }
 }
 
-type OracleRecord = { tiddler?: { text?: string }; meta?: { authority?: string } };
+type FloorRecord = { tiddler?: { text?: string }; meta?: { authority?: string } };
 
 /**
  * Wait until the catalog doc's STORED history names the Kahu realm's standing registration for `bag` (the live system
- * documents rest in the realm, never in a catalog row), and answer the document url it names plus whether a catalog row
- * ALSO names the bag. Read off the vessel's own storage through a throwaway repo per read.
+ * documents rest in the realm, never in a catalog entry), and answer the document url it names plus whether a catalog entry
+ * ALSO names the bag. Read off the vessel's own storage through a throwaway repo per read, over the home its shard rests in
+ * (the store rests by fate, `custody/` or `replica/`; `docHomePath` names which).
  */
-async function untilRealmNames(instance: LarInstance, catalogUrl: string, bag: string, ceilingMs = WAIT_CEILING_MS): Promise<{ docUrl: string; catalogRow: boolean }> {
+async function untilRealmNames(instance: LarInstance, catalogUrl: string, bag: string, ceilingMs = WAIT_CEILING_MS): Promise<{ docUrl: string; catalogEntry: boolean }> {
   const deadline = Date.now() + ceilingMs;
   for (;;) {
-    const repo = new Repo({ storage: new NodeFSStorageAdapter(vesselStorageDir(instance)) });
+    const home = dirname(dirname(docHomePath(vesselStorageDir(instance), catalogUrl.replace(/^automerge:/, ""))));
+    const repo = new Repo({ storage: new NodeFSStorageAdapter(home) });
     try {
       const isle = await repo.find(catalogUrl as never);
-      const doc = isle.doc() as { tiddlers?: Record<string, OracleRecord> };
+      const doc = isle.doc() as { tiddlers?: Record<string, FloorRecord> };
       const docUrl = realmStandingDocUrl(doc as never, bag);
-      if (docUrl) return { docUrl, catalogRow: doc?.tiddlers?.[bag] !== undefined };
+      if (docUrl) return { docUrl, catalogEntry: doc?.tiddlers?.[bag] !== undefined };
     } catch { /* the stored doc is not yet loadable: the next read sees what has landed since */ }
     finally { await repo.shutdown().catch(() => {}); }
     if (Date.now() > deadline) throw new Error(`the stored catalog doc ${catalogUrl} never named a realm registration for ${bag} within ${ceilingMs}ms`);
@@ -88,14 +91,14 @@ describe.skipIf(!stagedTarget)("smoke — the vessel stands", () => {
     expect(await untilLogLine(lar, /live — wiki: lares/)).toMatch(/live — wiki: lares/);
   }, TEST_BUDGET_MS);
 
-  test("the Kahu realm names the live lares document, and no catalog row does", async () => {
+  test("the Kahu realm names the live lares document, and no catalog entry does", async () => {
     await untilLogLine(lar, /catalog:\s+automerge:[A-Za-z0-9]+/);
     const catalogUrl = bootDocUrl(lar, "catalog");
     expect(catalogUrl).toBeTruthy();
     const named = await untilRealmNames(lar, catalogUrl!, LARES_URI);
     expect(named.docUrl).toMatch(/^automerge:/);
-    // CONTROL: the catalog row that once named it retired with slice 3
-    expect(named.catalogRow).toBe(false);
+    // CONTROL: the catalog entry that once named it retired with slice 3
+    expect(named.catalogEntry).toBe(false);
   }, TEST_BUDGET_MS);
 
   test("CONTROL: a wait on a line the vessel never prints fails, naming the line", async () => {

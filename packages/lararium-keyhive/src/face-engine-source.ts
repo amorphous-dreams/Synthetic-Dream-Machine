@@ -148,12 +148,12 @@ export interface CrossFacePrivateDocs {
 /**
  * THE DOCUMENTS A VISIT NEVER COMPOSES: every document a PRIVATE slot names here. Each lit face's daemon personal and draft
  * documents (the worn face's as its island mounted them, every face's as the vessel state names them), and each personal or
- * draft binding the daemon document records for any wiki: a binding row's `kind`, or a mint row's `binding-kind`, read as the
+ * draft binding the daemon document records for any wiki: a binding entry's `kind`, or a mint entry's `binding-kind`, read as the
  * resolver writes them (`BindingKind`: `personal-binding`, `draft-binding`).
  * IT FAILS CLOSED (`unread`): a deny set that cannot read a source (no state reader while faces stand lit, no daemon store), or
- * that meets a private record naming no document it can read (a slot row or a binding whose url names none), cannot vouch that a
+ * that meets a private record naming no document it can read (a slot entry or a binding whose url names none), cannot vouch that a
  * binding stands outside every private layer, so the view refuses (`composeCrossFaceView`, `cross-face-private-unread`). A face
- * whose private slot never minted names no row, and holds no private document to guard.
+ * whose private slot never minted names no entry, and holds no private document to guard.
  */
 export async function crossFacePrivateDocs(deps: CrossFacePrivateDocsDeps): Promise<CrossFacePrivateDocs> {
   const docs = new Set<string>();

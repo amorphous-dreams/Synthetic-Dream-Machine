@@ -1,11 +1,13 @@
 /**
  * Web surface sink for the browser vessel's coherence projection.
  *
- * The vessel emits a CoherenceFrameWithRev; this web-only adapter is the
- * named DOM shore that renders it.  No browser-vessel authority crosses back
- * through this sink.
+ * The vessel emits a CoherenceFrameWithRev; this web-only adapter names the
+ * DOM shore that renders it.  No browser-vessel authority crosses back
+ * through this sink.  The page drops each `coherence` frame today
+ * (`vessel-port.ts`), so the sink waits on the glass that mounts it.
  *
- * Meme: lar:///ha.ka.ba/lares/api/wiki-coherence-projection
+ * Meme: lar:///ha.ka.ba/lares/api/pono/cohomological-gate
+ * Sketch: lar:///ha.ka.ba/lares/api/pono/cohomological-gate · awaits dreamdom
  */
 
 import type { CoherenceFrameWithRev } from "@lararium/browser/page";

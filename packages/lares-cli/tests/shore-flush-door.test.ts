@@ -80,7 +80,7 @@ describe("lares shore flush", () => {
     expect(shoreArgs("list", parsed(["list"], { face: "h2" }))).toMatchObject({ usage: expect.stringMatching(/face= names a handle index/) });
     expect(shoreArgs("flush", parsed(["flush"], { face: "2" }))).toMatchObject({ usage: expect.stringMatching(/flush takes no face=/) });
     expect(shoreArgs("settle", parsed(["settle"], { bag: "b", face: "2" }))).toEqual({ args: { op: "settle", bag: "b", face: 2 } });
-    // The face's list reaches the daemon island alone, and each row names its island.
+    // The face's list reaches the daemon island alone, and each entry names its island.
     const asked: string[] = [];
     const run = async (name: string, args: Record<string, unknown>): Promise<SubmitResult> => {
       asked.push(`${name} ${JSON.stringify(args)}`);

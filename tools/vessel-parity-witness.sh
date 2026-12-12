@@ -32,7 +32,7 @@
 #     So the reading runs PACKAGE-WIDE per shore — a shore composes what its package imports anywhere.
 #
 #   ✓ A DECLARED ROSTER OF CAPABILITIES UNDER THE LAW, with the VERDICT DERIVED FROM SOURCE. The
-#     subject list is a declared act; the answer is never. Each row names one shared-package symbol, and
+#     subject list is a declared act; the answer is never. Each entry names one shared-package symbol, and
 #     the gate reads which shores actually compose it. Four classes, and the last three matter as much
 #     as the first — A RULED SEAT DIFFERENCE IS NOT DRIFT, and calling one a gap would be its own defect:
 #       · BOTH SHORES      — the law proper.
@@ -52,10 +52,10 @@
 #     goes red as SUBJECT VANISHED rather than sitting silently unmeasured (surface-parity read exactly
 #     such a vanished subject as a clean run, 530c76ce7);
 #   ③ two floors: the roster's own count, AND the parity arm's — because a roster could hold its size
-#     while every row drifted into an exemption, and a gate satisfied entirely by exemptions measures
+#     while every entry drifted into an exemption, and a gate satisfied entirely by exemptions measures
 #     nothing;
 #   ④ every declared asymmetry carries a REASON, and is PINNED to its measured holder set: a gap that
-#     CLOSES goes red asking for the row's retirement, exactly as a gap that widens goes red. An
+#     CLOSES goes red asking for the entry's retirement, exactly as a gap that widens goes red. An
 #     exemption cannot rot here inertly.
 #
 # PROVEN TO BITE: with the browser shore's `climbNexusBoards` import removed, the run exits 1 on

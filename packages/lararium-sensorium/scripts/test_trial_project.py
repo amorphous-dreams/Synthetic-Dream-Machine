@@ -15,18 +15,18 @@ from trial_intake import intake_frozen, intake_status
 from trial_project import project_observation
 
 
-def test_parser_counts_nontext_eligible_rows_without_claiming_blocks():
-    rows = [
+def test_parser_counts_nontext_eligible_entries_without_claiming_blocks():
+    entries = [
         {"type": "assistant", "message": {"content": [{"type": "thinking", "thinking": ""}]}},
         {"type": "user", "message": {"content": [{"type": "tool_result",
             "content": [{"type": "tool_reference", "tool_use_id": "tool-1"}]}]}},
         {"type": "user", "message": {"content": "operator text"}},
     ]
     stats = {}
-    blocks = _parse_claude_lines((json.dumps(row) for row in rows), stats=stats)
+    blocks = _parse_claude_lines((json.dumps(entry) for entry in entries), stats=stats)
     assert len(blocks) == 1
-    assert stats["eligible_rows"] == 3
-    assert stats["unprojected_eligible_rows"] == 2
+    assert stats["eligible_entries"] == 3
+    assert stats["unprojected_eligible_entries"] == 2
     assert stats["unprojected_shapes"] == {
         "assistant:list:thinking": 1, "user:list:tool_result": 1,
     }

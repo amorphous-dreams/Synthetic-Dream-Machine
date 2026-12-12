@@ -50,7 +50,7 @@ function scan(text) {
       if (!["PORKBUN_API_KEY_FILE", "PORKBUN_SECRET_API_KEY_FILE", "LARES_DNS_CREDENTIAL_DIR", "LARES_ACME_ACCEPT_TOS", "LARES_ACME_SERVER"].includes(id)) problems.push(`issuer names credential variable ${id}`);
     }
     for (const [id, path] of [["PORKBUN_API_KEY_FILE", "/run/dns/porkbun-api-key"], ["PORKBUN_SECRET_API_KEY_FILE", "/run/dns/porkbun-secret-api-key"]]) {
-      const line = issuer.split("\n").find((row) => new RegExp(`^\\s+${id}:`).test(row))?.trim() ?? "";
+      const line = issuer.split("\n").find((item) => new RegExp(`^\\s+${id}:`).test(item))?.trim() ?? "";
       if (line !== `${id}: ${path}`) problems.push(`issuer ${id} is not a literal container path`);
     }
     if (!/profiles:\s*\[issuer\]/.test(issuer)) problems.push("issuer lacks issuer profile");

@@ -6,7 +6,7 @@
  * route), the vessel's frames cross to the page, the projection paints, and the mirror stands on the first frame that names
  * the surface.
  *
- *   V1 — the page's workers include the vessel worker (`vessel.worker`), the vessel founds through it (the did row names
+ *   V1 — the page's workers include the vessel worker (`vessel.worker`), the vessel founds through it (the did line names
  *        the vessel's key the worker reported), the phases reach `live`, the page's first paint reads, and the mirror shows: the far-side barrier for
  *        every claim is the page's own reading of what the worker sent (a phase, a frame, a status).
  *   V2 — the page's own thread loads no vessel module: the window's own resource timeline (a worker's fetches land in that
@@ -14,31 +14,21 @@
  *        host, Keyhive's slim glue and its WASM base64.
  */
 import assert from "node:assert/strict";
-import { spawn } from "node:child_process";
-import { resolve } from "node:path";
+import type { ChildProcess } from "node:child_process";
+import { standPreview } from "./preview.js";
 import { afterAll, beforeAll, test } from "vitest";
 import { chromium } from "playwright";
 // The published test route answers the custody form a fresh vessel raises (a harness door; never a person's passphrase).
 import { armTestCustody } from "../../../lararium-node/probes/browser-test-custody.js";
 
-const root = resolve(import.meta.dirname, "../../../..");
-const port = Number(process.env.LAR_WEB_VESSEL_WORKER_PORT ?? 5423);
-const baseUrl = `http://127.0.0.1:${port}`;
+let baseUrl = "";
 const WAIT = 90_000;
-let preview: ReturnType<typeof spawn> | undefined;
+let preview: ChildProcess | undefined;
 let browser: Awaited<ReturnType<typeof chromium.launch>>;
 
 beforeAll(async () => {
-  preview = spawn(process.execPath, [
-    resolve(root, "packages/lararium-web/node_modules/vite/bin/vite.js"), "preview", "--host", "127.0.0.1",
-    "--port", String(port), "--strictPort",
-  ], { cwd: resolve(root, "packages/lararium-web"), stdio: "ignore" });
-  let last: unknown;
-  for (let attempt = 0; attempt < 80; attempt++) {
-    try { if ((await fetch(baseUrl)).ok) { last = undefined; break; } } catch (error) { last = error; }
-    await new Promise((r) => setTimeout(r, 125));
-  }
-  assert.equal(last, undefined, `built Pronaos preview did not open on ${baseUrl}`);
+  const stood = await standPreview();
+  preview = stood.child; baseUrl = stood.baseUrl;
   browser = await chromium.launch({ headless: true });
 }, 60_000);
 afterAll(async () => { await browser?.close(); preview?.kill("SIGTERM"); });
@@ -56,7 +46,7 @@ test("V1/V2 — the page builds the vessel worker, the vessel founds through it,
     const workers = page.workers().map((w) => w.url());
     assert.ok(workers.some((url) => /\/assets\/vessel\.worker-[\w-]+\.js/.test(url)), `the page builds the vessel worker (workers: ${workers.join(", ") || "none"})`);
 
-    await page.waitForFunction(() => [...document.querySelectorAll("#vessel .row")].some((r) => r.querySelector(".k")?.textContent === "did" && /^0x[0-9a-f]{64}$/.test(r.querySelector(".v")?.textContent ?? "")), undefined, { timeout: WAIT });
+    await page.waitForFunction(() => [...document.querySelectorAll("#vessel .line")].some((r) => r.querySelector(".k")?.textContent === "did" && /^0x[0-9a-f]{64}$/.test(r.querySelector(".v")?.textContent ?? "")), undefined, { timeout: WAIT });
     await page.waitForFunction(() => (window as Window & { __larVesselMetrics?: unknown }).__larVesselMetrics !== undefined, undefined, { timeout: WAIT });
     await page.waitForFunction(() => document.querySelector("#mirror")?.getAttribute("data-lar-shown") === "mirror", undefined, { timeout: WAIT });
 

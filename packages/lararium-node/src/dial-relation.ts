@@ -9,7 +9,7 @@
  * carries no class, and a remote's word would only narrow what the records already grant.
  *
  * So the relation reads off the dial's PIN and the SEALED record of the act that wrote it (controller revision ruling,
- * 2026-10-31; road #/rulings 2026-10-19: "a face's custody rows seal under its own key", "a face's secrets never rest
+ * 2026-10-31; road #/rulings 2026-10-19: "a face's custody records seal under its own key", "a face's secrets never rest
  * clear"). `fleet join land` seals the landed pin's digest in the daemon mount's join record, under that face's own key:
  *   · a pin whose digest the daemon MOUNT's sealed landing record names → that face's own hearth: a face view of the daemon mount
  *     (the same seat an inbound same-face session takes);

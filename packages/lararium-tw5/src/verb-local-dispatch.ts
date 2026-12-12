@@ -90,7 +90,7 @@ export function routedActOf(invocation: Verb): string {
 
 /**
  * True for a routed envelope that addresses a wiki (`wiki-act` names its wiki and carries its act inside `args.args`):
- * main acts on that wiki's bags under worker trust, so the table's fence asks first. A face row addresses no wiki;
+ * main acts on that wiki's bags under worker trust, so the table's fence asks first. A face entry addresses no wiki;
  * the store door acts on the face its session wears, so a sibling's session routes it.
  */
 export function routedAddressesWiki(invocation: Verb): boolean {

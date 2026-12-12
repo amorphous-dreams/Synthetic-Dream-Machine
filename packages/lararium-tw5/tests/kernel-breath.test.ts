@@ -2,15 +2,15 @@
  * kernel-breath.test.ts — the sovereign kernel breathes while it mounts.
  *
  * The ea-breath law (burr resolved 2026-06-12): from manifest receipt to
- * settle (ea or fault), the island emits breath — an immediate breath at
- * receipt, stage marks before long stretches, and a steady interval between
- * them. After settle the breathing stops (the interval clears); the final
- * `ea` declaration alone speaks for a live island.
+ * settle (ea or fault), the island emits breath on events alone: an immediate
+ * breath at receipt, a stage mark before each long stretch, and one per host
+ * task in which the vessel's traffic reached it. No interval stands while it
+ * mounts, and after settle the final `ea` declaration alone speaks.
  *
  * Meme: lar:///ha.ka.ba/lararium/tw5/sovereign-kernel
  */
 
-import { describe, test, expect } from "vitest";
+import { describe, test, expect, vi } from "vitest";
 import { MessageChannel } from "worker_threads";
 import { mkManifest, type IslandToVesselMsg, type IslandMsg_Manifest } from "@lararium/mesh/island-protocol";
 import { runSovereignKernel, type IslandHostShore } from "../src/sovereign-kernel.js";
@@ -29,7 +29,8 @@ async function waitFor(cond: () => boolean, timeoutMs = 3000): Promise<void> {
 }
 
 describe("runSovereignKernel — breath emission during mount", () => {
-  test("the kernel breathes from manifest receipt and falls silent after settle", async () => {
+  test("the kernel breathes from manifest receipt on events alone and falls silent after settle", async () => {
+    const intervals = vi.spyOn(globalThis, "setInterval");
     const posted: IslandToVesselMsg[] = [];
     let deliver: ((raw: unknown) => void) | null = null;
 
@@ -44,7 +45,7 @@ describe("runSovereignKernel — breath emission during mount", () => {
       onHooAnu: async () => {},
     };
 
-    runSovereignKernel(host, behavior, { breathEveryMs: 25 });
+    runSovereignKernel(host, behavior);
     expect(deliver).not.toBeNull();
 
     // A manifest whose island slot can never resolve — the mount faults, but
@@ -74,9 +75,13 @@ describe("runSovereignKernel — breath emission during mount", () => {
     expect(breaths[0]!.progress).toBe(0);
     expect(breaths.at(-1)!.progress).toBeGreaterThanOrEqual(1);
 
-    // After settle the interval clears — no further breaths.
+    // RED before the interval left: the mount armed one. No interval paces a breath now.
+    expect(intervals).not.toHaveBeenCalled();
+    intervals.mockRestore();
+
+    // After settle no breath follows.
     const countAtSettle = posted.filter((m) => m.type === "breath").length;
-    await sleep(100); // 4x the breath interval
+    await sleep(100);
     expect(posted.filter((m) => m.type === "breath").length).toBe(countAtSettle);
 
     port1.close();

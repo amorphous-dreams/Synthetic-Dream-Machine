@@ -54,14 +54,14 @@ describe("node persona pet-name stores", () => {
     rmSync(root, { recursive: true, force: true });
   });
 
-  test("the PRIVATE label maps round-trip: rename, entries, clear — one face row per index", async () => {
+  test("the PRIVATE label maps round-trip: rename, entries, clear — one face entry per index", async () => {
     const store = await makeNodePersonaPetnameStore();
     await renameOwnPersona(store, 0, "work");
     await renameOwnPersona(store, 2, "veil-one");
     expect(await ownPersonaPetname(store, 0)).toBe("work");
     expect(await (await makeNodePersonaPetnameStore()).entries()).toEqual([[0, "work"], [2, "veil-one"]]);   // persists across store handles
 
-    // Each label rests in its face's own identity row, never a persona-root nor a board.
+    // Each label rests in its face's own identity entry, never a persona-root nor a board.
     expect(existsSync(handleRecordPath(".persona-petnames-h0.json"))).toBe(true);
     expect(existsSync(handleRecordPath(".persona-petnames-h2.json"))).toBe(true);
 

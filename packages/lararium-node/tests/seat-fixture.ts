@@ -1,8 +1,8 @@
 /**
  * seat-fixture — chairs that hold keys of their OWN, for a test that needs a quorum this vessel signs as.
  *
- * A seat holds its own key (`seat-key-store`): a sealed row on this vessel, filed under the face whose seat claim
- * stood for the chair, apart from every persona root and every leaf. The quorum doors sign with those rows, so a
+ * A seat holds its own key (`seat-key-store`): a sealed record on this vessel, filed under the face whose seat claim
+ * stood for the chair, apart from every persona root and every leaf. The quorum doors sign with those records, so a
  * test that seats a charter and then asks a door to act seats the keys this helper stores, never persona roots.
  *
  *   · `seatChairs(faces)` stores one seat key per face named and answers the keys, their seeds and their hands.

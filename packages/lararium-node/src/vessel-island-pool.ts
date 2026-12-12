@@ -13,14 +13,13 @@
  */
 
 import { VesselIslandPoolCore } from "@lararium/mesh/vessel-island-pool-core-door";
-import { houseCanonIsHousehold, houseCanonSlugsSeated, houseCanonSource } from "@lararium/mesh/kahu-canon-reach";
+import { houseCanonIsHousehold, houseCanonSlugsSeated } from "@lararium/mesh/kahu-canon-reach";
 import { type Repo } from "@lararium/mesh/automerge";
 import { type IslandMsg_Event, type LarIslandToVesselMsg } from "@lararium/mesh/island-protocol";
-import { type WikiRecipe, type WikiMountSpec } from "@lararium/mesh/wiki-recipe";
+import { type WikiRecipe } from "@lararium/mesh/wiki-recipe";
 import { type PortIslandToVesselMsg } from "@lararium/mesh/record-port";
 import { type CapabilityRecord } from "@lararium/mesh/capability-record";
 import { type LarDoc } from "@lararium/mesh/base-doc";
-import { islandStoreDir, islandStoreLeftLine } from "./island-store-left.js";
 import { floorShadowFileStore } from "./floor-shadow-file.js";
 import type { PortPolicy } from "@lararium/mesh/port-lease";
 import { nodeNewSyncChannel, nodeSpawnSessionWorker, nodeSpawnWikiWorker } from "./worker-handle.js";
@@ -81,28 +80,24 @@ export interface VesselIslandPoolOptions {
     | { readonly ok: true; readonly pluginCids: readonly string[] }
     | { readonly ok: false; readonly error: string }
   >;
-  /** The floor each mount stands on: the vessel's accepted pin (`@lararium/mesh` `vesselFloorCid`); null mounts genesis. */
-  floorCid?: () => string | null | Promise<string | null>;
+  /** The floor each mount stands on: the recipe's Nexus's accept (`@lararium/mesh` `vesselFloorCid`); null mounts genesis. */
+  floorCid?: (recipe: WikiRecipe) => string | null | Promise<string | null>;
   /** The founding record (the genesis island document): each wiki mount shadow-reads its floor beside it (`floor-shadow`). */
   foundingRecord?: () => LarDoc | null | undefined;
-  /** The blob rows the image's genesis seed ships: the shadow read checks a floor's plugins against these (`floor-shadow`). */
+  /** The blob tiddlers the image's genesis seed ships: the shadow read checks a floor's plugins against these (`floor-shadow`). */
   imageSeedBlobs?: () => LarDoc["blobs"] | null | undefined;
   /** Held disk-write capability: canon bag → mirror configs this pool MAY project. */
   diskMirrorGrant?: readonly { bagId: string; mirrorRoot: string; scope: string; perWikiSlug?: boolean; selfCanon?: boolean }[];
-  /** Mount failures tolerated per wiki in a row before the cap trips. */
+  /** Mount failures tolerated per wiki in a tiddler before the cap trips. */
   maxMountFailures?: number;
 }
 
 /** Node island pool: VesselIslandPoolCore configured with a worker_threads host. */
 export class VesselIslandPool extends VesselIslandPoolCore {
-  readonly #storageRoot: string | null;
-  /** Each left island store this pool has named, so a remount names nothing twice. */
-  readonly #named = new Set<string>();
-
   constructor(options: VesselIslandPoolOptions) {
     const workerUrl   = options.workerScriptUrl ?? DEFAULT_WORKER_URL;
     const storageRoot = options.storageRoot ?? null;
-    const casData: IslandCasData = { cidDir: options.cidDir ?? null, corpusCasDir: options.corpusCasDir ?? null, houseCanon: houseCanonSlugsSeated(), household: houseCanonIsHousehold(), householdSource: houseCanonSource(), breathDir: breathDirFromEnv() };
+    const casData: IslandCasData = { cidDir: options.cidDir ?? null, corpusCasDir: options.corpusCasDir ?? null, houseCanon: houseCanonSlugsSeated(), household: houseCanonIsHousehold(), breathDir: breathDirFromEnv() };
     super({
       host: {
         spawnWorker: (spawn) => (spawn?.session ? nodeSpawnSessionWorker(workerUrl, options.caps) : nodeSpawnWikiWorker(workerUrl, options.caps, casData)),
@@ -124,20 +119,6 @@ export class VesselIslandPool extends VesselIslandPoolCore {
       ...(options.onEa ? { onEa: options.onEa } : {}),
       ...(options.maxMountFailures     !== undefined ? { maxMountFailures:     options.maxMountFailures }     : {}),
     });
-    this.#storageRoot = storageRoot;
-  }
-
-  /** A wiki's first mount names the island store an older composition left for it (`island-store-left`), once. */
-  override mountWiki(wikiId: string, spec: WikiMountSpec, opts: { pinned?: boolean } = {}): Promise<void> {
-    if (this.#storageRoot) {
-      const dir = islandStoreDir(this.#storageRoot, wikiId);
-      if (!this.#named.has(dir)) {
-        this.#named.add(dir);
-        const line = islandStoreLeftLine(dir);
-        if (line) console.warn(line);
-      }
-    }
-    return super.mountWiki(wikiId, spec, opts);
   }
 }
 

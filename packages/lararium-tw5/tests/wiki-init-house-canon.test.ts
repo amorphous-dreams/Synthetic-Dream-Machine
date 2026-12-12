@@ -1,8 +1,8 @@
 /**
  * A HOUSE CANON WIKI STANDS OVER THE KAHU REALM'S DOCUMENT (operator ruling 2026-12-04, the elyncia realm: `sdm`, `elyncia` and
  * `elyncia-referee` each stand as a wiki over their disk-sourced canon). `init-wiki` over a house canon slug mints no canon
- * document and writes no catalog canon row: the realm's standing document answers (`resolveHouseCanon`), else the floor
- * address, and the init writes the recipe row, registers the working and draft bags, and stands the working layer. CONTROL: a user
+ * document and writes no catalog canon entry: the realm's standing document answers (`resolveHouseCanon`), else the floor
+ * address, and the init writes the recipe entry, registers the working and draft bags, and stands the working layer. CONTROL: a user
  * slug still mints its canon.
  */
 import { afterEach, describe, expect, test } from "vitest";
@@ -58,7 +58,7 @@ const ctx = {} as VerbContext;
 afterEach(() => { seatHouseCanon([]); });
 
 describe("init-wiki over a house canon slug stands the wiki on the realm's document", () => {
-  test("RED: it mints no canon document and writes no canon row; the recipe row, the working and draft bags and the working layer stand", async () => {
+  test("RED: it mints no canon document and writes no canon entry; the recipe entry, the working and draft bags and the working layer stand", async () => {
     seatHouseCanon(["sdm"], { household: true });
     const r = rig("automerge:sdm-realm");
     const out = await makeInitWikiReactor(r.mint)({ slug: "sdm" }, ctx);
@@ -66,7 +66,7 @@ describe("init-wiki over a house canon slug stands the wiki on the realm's docum
     expect(r.catalog.tiddlers[SDM]).toBeUndefined();
     expect(out).toMatchObject({ status: "minted", houseCanon: true, wikiUri: wikiUri("sdm"), canonBag: SDM, wikiDocUrl: "automerge:sdm-realm" });
     expect(plainField(r.catalog.tiddlers[recipeUri("catalog", "sdm")], "writable-bag")).toBe(wikiSlotUri("sdm", "working"));
-    // the recipe row names itself by its fields; no wall-clock stamp rides it (git and the stream date every revision)
+    // the recipe entry names itself by its fields; no wall-clock stamp rides it (git and the stream date every revision)
     expect(plainField(r.catalog.tiddlers[recipeUri("catalog", "sdm")], "updated-at")).toBeUndefined();
     // The canon's cap rests with the realm: the face's hive registers its own layers alone.
     expect(r.registered).toEqual([wikiSlotUri("sdm", "working"), wikiSlotUri("sdm", "draft")]);

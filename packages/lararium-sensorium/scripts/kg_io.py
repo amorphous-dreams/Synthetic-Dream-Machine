@@ -19,7 +19,7 @@ edit mempalace/.
                           spawn->retirement pair) — skips, so a re-run re-adds nothing.
   invalidate PATCHFILE <- NDJSON {subject,predicate,object,ended?} ; one kg.invalidate
                           each — closes a triple's valid_to by S/P/O (the retirement close).
-                          SINK-idempotent: close-of-already-closed no-ops (only a row
+                          SINK-idempotent: close-of-already-closed no-ops (only an entry
                           with an OPEN valid_to closes; the count reports real closes).
   kapae --turn-key K --ended T   (--ended = a logical close-mark; required, clock-purity)
                        <- close valid_to on EVERY still-open triple keyed to turn K
@@ -40,13 +40,11 @@ from mempalace.knowledge_graph import KnowledgeGraph, DEFAULT_KG_PATH
 
 # Two cap-stacks compose here: the BATCH cmds (add/invalidate/kapae) #has the light
 # NDJSON-reader + path caps; the SERVE holder (the /mcp lares KG surface) #has the full
-# serve stack (loop/flock/idle-reap) + the read ops (query/timeline/stats). Both CONSUME
+# serve stack (loop/flock) + the read ops (query/timeline/stats). Both CONSUME
 # the one KnowledgeGraph — read+write+serve parity, their code behind the boundary.
-from holder_caps import canonical_path, read_ndjson_records, idle_ttl_seconds, make_dispatch, run_holder
+from holder_caps import canonical_path, read_ndjson_records, make_dispatch, run_holder
 
 ADAPTER_NAME = "lares-worldline"
-IDLE_TTL_ENV = "KG_IDLE_TTL"
-DEFAULT_IDLE_TTL_SECONDS = 600.0
 _LOCK_PREFIX = "kg_serve"
 _TRIPLE_KWARGS = ("valid_from", "valid_to", "confidence", "source_closet", "source_file", "source_drawer_id", "adapter_name")
 
@@ -115,14 +113,13 @@ def cmd_serve(args):
         palace=args.palace,
         lock_prefix=_LOCK_PREFIX,
         build_dispatch=lambda: make_dispatch(_build_ops(Kg(args.palace))),
-        idle_ttl=idle_ttl_seconds(IDLE_TTL_ENV, DEFAULT_IDLE_TTL_SECONDS),
         singleton_msg="kg_io: another holder already serves this palace kg; exiting (singleton)\n",
     )
 
 
 def _canon_spo(subject, predicate, obj):
     # Mirror KnowledgeGraph's storage canonicalization (_entity_id + predicate
-    # normalization) so our idempotence probes address the SAME stored rows.
+    # normalization) so our idempotence probes address the SAME stored entries.
     def entity_id(name):
         return name.lower().replace(" ", "_").replace("'", "")
 
@@ -142,7 +139,7 @@ def cmd_add(args):
             # SINK-side idempotence — the SPAWN law (add_triple dedups an identical
             # still-open triple) extended over the whole lifecycle: the same S/P/O with
             # the SAME interval start already stands, open OR closed (a re-observed
-            # spawn->retirement pair), so a re-run mints no duplicate row. `IS ?` compares
+            # spawn->retirement pair), so a re-run mints no duplicate entry. `IS ?` compares
             # NULL-safe (a dateless edge dedups too).
             existing = conn.execute(
                 "SELECT 1 FROM triples WHERE subject=? AND predicate=? AND object=? AND valid_from IS ?",
@@ -181,11 +178,11 @@ def cmd_invalidate(args):
             # SINK-side idempotence (mirrors kapae's `valid_to IS NULL` law): only an OPEN
             # interval closes; close-of-already-closed no-ops — never a valid_to re-churn,
             # and the count reports REAL closes only.
-            open_row = conn.execute(
+            open_entry = conn.execute(
                 "SELECT 1 FROM triples WHERE subject=? AND predicate=? AND object=? AND valid_to IS NULL",
                 (sub_id, pred, obj_id),
             ).fetchone()
-            if not open_row:
+            if not open_entry:
                 already_closed += 1
                 continue
             kg.invalidate(r["subject"], r["predicate"], r["object"], ended=r.get("ended"))
@@ -197,7 +194,7 @@ def cmd_invalidate(args):
 
 def cmd_kapae(args):
     # Rewind a turn = close (never drop) every edge that turn minted. We filter by the
-    # turn-DAG key in source_drawer_id and set valid_to on the still-open rows only —
+    # turn-DAG key in source_drawer_id and set valid_to on the still-open entries only —
     # append-only, idempotent (a re-run closes nothing new). A direct UPDATE on the KG's
     # own sqlite file (WAL: concurrent with the daemon's handle); the public invalidate()
     # filters only by S/P/O, so it cannot retract a whole turn — this can.

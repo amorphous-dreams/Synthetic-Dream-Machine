@@ -1,8 +1,8 @@
 /**
  * pool-tree — ONE TREE PER ENTITY (operator rulings 2026-11-20: "We also need to idempotently make sure new faces or realms get
  * git trees." and "Approve the new git entity root model."). A nameless entity (a face, a realm, a bound workspace) owns ONE disk
- * root, and that root holds ONE git working tree: a face root `projections/faces/<pet name>/`, a realm root
- * `projections/realms/<realm pet name>/`, a workspace the operator binds. What rests inside a root (a realm's `wikis/<slug>/` and
+ * root, and that root holds ONE git working tree: a face root `faces/<pet name>/`, a realm root
+ * `realms/<realm pet name>/`, a workspace the operator binds. What rests inside a root (a realm's `wikis/<slug>/` and
  * `bags/<slug>/`, a face's `personal/<slug>/`) rides as a capability of that one tree, never a tree of its own. The pools take NO
  * remote (operator ruling), and nothing here ever rewrites a commit.
  *
@@ -32,7 +32,6 @@
  * Git always runs here with an empty global config and no system config, every `GIT_*` name stripped, so nothing written or
  * read reaches past the pool.
  *
- * Meme: lar:///ha.ka.ba/kahua/memory/project/face-pools
  */
 import { spawnSync } from "node:child_process";
 import { chmodSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
@@ -145,7 +144,7 @@ export function initFacePool(root: string, petname: string): PoolInitResult {
 }
 
 /**
- * Make the realm root at `root` (`projections/realms/<pet name>/`, the one tree over every wiki and bag folder it holds) a pool under
+ * Make the realm root at `root` (`realms/<pet name>/`, the one tree over every wiki and bag folder it holds) a pool under
  * the REALM's identity (`realmAuthor`), never a face's, since its history interleaves the operator's faces' commits.
  */
 export function initRealmPool(root: string, petName: string): PoolInitResult {
@@ -153,7 +152,7 @@ export function initRealmPool(root: string, petName: string): PoolInitResult {
 }
 
 /**
- * Make a workspace the operator binds for one wiki (a share row's `workspace`) a pool under the WIKI's identity:
+ * Make a workspace the operator binds for one wiki (a share entry's `workspace`) a pool under the WIKI's identity:
  * `<slug> <slug>@workspace.invalid`. A workspace stands as its own entity root, so its tree roots at its own top.
  */
 export function initWorkspacePool(root: string, slug: string): PoolInitResult {
@@ -386,7 +385,7 @@ export function retagRealmAuthor(root: string, fromPet: string, toPet: string): 
 }
 
 /**
- * THE RE-STAND'S HEAL: each face root under `<projections>/faces/` and each realm root under `<projections>/realms/` (each folder
+ * THE RE-STAND'S HEAL: each face root under `<root>/faces/` and each realm root under `<root>/realms/` (each folder
  * named by its pet name) takes its tree where none stands, and a realm root lifts each tree nested below it. A workspace stays
  * the operator's. A fault on one root names itself and the heal walks on.
  */

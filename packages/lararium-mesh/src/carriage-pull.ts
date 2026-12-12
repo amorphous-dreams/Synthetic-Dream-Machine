@@ -11,6 +11,9 @@
  * WHAT IT PRESENTS. The caller's `presentationFor`: a face with its admit at that Nexus, or a place with its carriage
  * contract there. A Nexus at which this vessel can present nothing is skipped by name, never dialed bare.
  *
+ * WHAT WAKES IT. A verified channel's moved head, and the vessel's membership refold (`moved`): a carry taken on a running
+ * vessel files the pin its first pull lacked, and the refold that filed it asks the carriage to pull again.
+ *
  * Feed-or-fade: the first verified pull wins; every Nexus is tried at most once per pull; nothing throws.
  *
  * Meme: lar:///ha.ka.ba/lararium/mesh/carriage-pull
@@ -33,9 +36,14 @@ export interface GateNativeCarriagePullDeps {
   /** What this vessel presents at `nexus`'s floor gate under `pin`, or null where it can present nothing there. */
   readonly presentationFor: (nexus: string, pin: GateBundlePin) => Promise<FacePresentation | PlaceFlowPresentation | null>;
   readonly audience:        string;
-  readonly deadlines:       { draw(lapse: () => void): { cancel(): void } };
   /** Runs once before each pull: where the vessel files the pins its boards carried since the last one. */
   readonly refresh?:        () => Promise<void>;
+  /**
+   * The vessel's membership event: it fires each time the vessel refolds the Nexuses it stands in and the boards that carry
+   * their pins. A carry taken after the carriage first breathed files a pin no open channel announces, so this event, and
+   * no clock, owes the carriage its next pull.
+   */
+  readonly moved?:          (listener: () => void) => () => void;
   readonly dialSocket?:     (url: string) => DialSocket;
   readonly onLog?:          (line: string) => void;
 }
@@ -44,8 +52,11 @@ export interface GateNativeCarriagePullDeps {
 export const CARRIAGE_PIN_ABSENT = "pin-absent: this vessel holds no floor pin for the peer at any Nexus it stands in, so it knocks nowhere";
 
 /** Stand the pull. */
-export function gateNativeCarriagePull<T = unknown>(deps: GateNativeCarriagePullDeps): (peer: string, publisherKey: string) => Promise<FlowPullResult<T>> {
-  return async (peer, publisherKey) => {
+export function gateNativeCarriagePull<T = unknown>(deps: GateNativeCarriagePullDeps): ((peer: string, publisherKey: string, signal?: AbortSignal) => Promise<FlowPullResult<T>>) & { onChange(listener: () => void): () => void } {
+  const listeners = new Set<() => void>();
+  const channels = new Map<string, () => void>();
+  // The asker's signal withdraws each dial it reaches (`pullAndVerifyFlow`): a gate that stays silent holds no pull past it.
+  const pull = async (peer: string, publisherKey: string, signal?: AbortSignal): Promise<FlowPullResult<T>> => {
     try { await deps.refresh?.(); } catch { /* a refresh that fails files nothing new; the held pins still answer */ }
     const hearth = publisherKey.toLowerCase();
     let last: FlowPullResult<T> | null = null;
@@ -64,12 +75,28 @@ export function gateNativeCarriagePull<T = unknown>(deps: GateNativeCarriagePull
         continue;
       }
       const read = await pullAndVerifyFlow<T>(peer, {
-        pins: deps.pins, hearth, nexus: nexusHex, presentation, audience: deps.audience, deadlines: deps.deadlines,
-        verifyingKey: hearth, ...(deps.dialSocket ? { dialSocket: deps.dialSocket } : {}),
+        pins: deps.pins, hearth, nexus: nexusHex, presentation, audience: deps.audience,
+        verifyingKey: hearth,
+        follow: {
+          own: close => { channels.get(peer)?.(); if (listeners.size) channels.set(peer, close); else close(); },
+          moved: () => { for (const l of listeners) l(); },
+        }, ...(deps.dialSocket ? { dialSocket: deps.dialSocket } : {}), ...(signal ? { signal } : {}),
       });
       if (read.ok) return read;
       last = read;
+      if (signal?.aborted) return read;
     }
     return last ?? { ok: false, reason: CARRIAGE_PIN_ABSENT };
   };
+  return Object.assign(pull, {
+    onChange(listener: () => void): () => void {
+      listeners.add(listener);
+      const offMoved = deps.moved?.(listener);
+      return () => {
+        offMoved?.();
+        listeners.delete(listener);
+        if (listeners.size === 0) { for (const close of channels.values()) close(); channels.clear(); }
+      };
+    },
+  });
 }

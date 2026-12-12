@@ -2,7 +2,7 @@
  * ingest-core-ext — the READ shore carries every filetype + its extension.
  *
  * The scan lists ALL real files (a `.meta` sidecar rides with its content file,
- * never a carrier of its own) and stamps each row's `ext`, so the island routes
+ * never a carrier of its own) and stamps each entry's `ext`, so the island routes
  * by TW5's own filetype registry — the Node gesture never decides the filetype.
  */
 
@@ -37,22 +37,22 @@ describe("ingest-core READ shore — filetype-native listing + ext carry", () =>
     expect(names).not.toContain("a.tid.meta");
   });
 
-  test("scanFiles stamps ext on every row and derives a URI per filetype", () => {
+  test("scanFiles stamps ext on every entry and derives a URI per filetype", () => {
     const { root: r } = seed();
     const files = listCarriers(join(r, "bags", "@x"))!;
     const tree  = new SyncedTree(join(r, "synced.json"));
-    const { rows, skipped } = scanFiles(r, files, "lar:///bag", tree, bagsFileToUri);
+    const { entries: entries, skipped } = scanFiles(r, files, "lar:///bag", tree, bagsFileToUri);
     expect(skipped).toEqual([]);
-    // every row carries its own extension, matching the file it read
-    for (const row of rows) expect(row.ext).toBe(extname(row.file));
-    const byExt = new Map(rows.map((row) => [row.ext, row] as const));
+    // every entry carries its own extension, matching the file it read
+    for (const entry of entries) expect(entry.ext).toBe(extname(entry.file));
+    const byExt = new Map(entries.map((entry) => [entry.ext, entry] as const));
     expect([...byExt.keys()].sort()).toEqual([".json", ".md", ".mem", ".tid"]);
     // a non-.mem carrier derives its lar: URI exactly as a .mem carrier does
     expect(byExt.get(".tid")!.uri).toBe("lar:///ha.ka.ba/lares/api/a");
     expect(byExt.get(".md")!.uri).toBe("lar:///ha.ka.ba/lares/api/c");
     // never-projected → status "new"
     expect(byExt.get(".tid")!.status).toBe("new");
-    // the `.tid`'s paired `.meta` sidecar rides WITH the carrier row (fields kept
+    // the `.tid`'s paired `.meta` sidecar rides WITH the carrier record (fields kept
     // across a body edit); a carrier with no sidecar carries none.
     expect(byExt.get(".tid")!.meta).toContain("application/x-tiddler");
     expect(byExt.get(".md")!.meta).toBeUndefined();

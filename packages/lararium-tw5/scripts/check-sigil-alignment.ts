@@ -1,12 +1,15 @@
 /**
- * check-sigil-alignment — verifies that every SharktoothSigil tiddler has
- * a corresponding pono law spec, and every pono spec that is a sigil definition
- * has a #tiddler pranala edge pointing back.
+ * check-sigil-alignment — verifies that every SharktoothSigil tiddler names a law meme that stands in canon, and that
+ * the meme names the tiddler back.
  *
  * Checks:
  *   1. Every sigil-*.tid has a lar-pono-uri field.
- *   2. The lar-pono-uri target file exists at bags/lares/ha.ka.ba/lares/api/pono/{slug}.md.
- *   3. Every sigil pono spec has a ``<<~ pranala slot=`#tiddler` from=`?` to=`…/sigil-*` …>>`` edge.
+ *   2. The lar-pono-uri target (its fragment dropped) rests as a canon meme: `lar:///ha.ka.ba/<path>` at
+ *      `bags/<bag>/ha.ka.ba/<path>.mem` in some bag.
+ *   3. The meme names the tiddler back by its exact address, quoted or ticked: in its `tags` field, a
+ *      ``<<~ loulou uri=`…/sigil-*`>>`` link, or a ``<<~ pranala slot=`#tiddler` … to=`…/sigil-*`>>`` edge. The boot seed
+ *      (`lar:///ha.ka.ba/lares/api/noosphere-boot`) stands exempt: a byte-stable cacheable seed names no tiddler, so a sigil
+ *      it defines points at it one way.
  *
  * Exit 1 if any check fails (for CI integration).
  */
@@ -16,7 +19,6 @@ import { join, basename } from "path";
 
 const ROOT = join(import.meta.dirname, "../../..");
 const TIDDLERS_DIR = join(ROOT, "packages/lararium-tw5/tiddlers");
-const PONO_DIR = join(ROOT, "bags/lares/ha.ka.ba/lares/api/pono");
 
 interface CheckResult {
   tiddler: string;
@@ -33,22 +35,24 @@ function parseFrontmatterField(content: string, field: string): string | null {
   return m ? m[1]!.trim() : null;
 }
 
-function ponoSlugFromUri(uri: string): string {
-  // lar:///ha.ka.ba/lares/api/pono/slug → slug
-  return uri.split("/").pop()!;
+const BAGS_DIR = join(ROOT, "bags");
+/** The boot seed: byte-stable and cacheable, so it carries no back-link to the sigils it defines. */
+const BOOT_SEED = "lar:///ha.ka.ba/lares/api/noosphere-boot";
+
+/** The canon meme a `lar:///ha.ka.ba/<path>[#frag]` address rests at, in whichever bag holds it; null where none does. */
+function memePathOf(uri: string): string | null {
+  const path = uri.replace(/#.*$/, "").replace(/^lar:\/\/\//, "");
+  for (const bag of readdirSync(BAGS_DIR)) {
+    const at = join(BAGS_DIR, bag, `${path}.mem`);
+    if (existsSync(at)) return at;
+  }
+  return null;
 }
 
-function ponoFilePath(slug: string): string {
-  return join(PONO_DIR, `${slug}.md`);
-}
-
-function hasTiddlerEdge(ponoContent: string, tiddlerName: string): boolean {
-  // Matches any <<~ pranala slot=`#tiddler*` from=`?` to=`.../sigil-NAME` …>> edge (either order of the pair).
-  // The slot name may be #tiddler (canonical) or #tiddler-sigil-X (alias entries).
+/** Whether the meme names this tiddler's exact address, quoted or ticked (a tags entry, a loulou link, a pranala edge). */
+function namesTiddlerBack(memeContent: string, tiddlerName: string): boolean {
   const tiddlerUri = `lar:///ha.ka.ba/lararium/tw5/tiddlers/${tiddlerName}`;
-  const escapedUri = tiddlerUri.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const re = new RegExp(`<<~\\s*pranala(?=(?:[^>]|>(?!>))*?\\sslot=\`#tiddler[^\`]*\`)(?=(?:[^>]|>(?!>))*?\\sfrom=\`\\?\`)(?:[^>]|>(?!>))*?\\sto=\`${escapedUri}\``);
-  return re.test(ponoContent);
+  return memeContent.includes(`"${tiddlerUri}"`) || memeContent.includes(`\`${tiddlerUri}\``);
 }
 
 // ── main ─────────────────────────────────────────────────────────────────────
@@ -76,16 +80,14 @@ for (const filename of tiddlerFiles) {
   if (!ponoUri) {
     issues.push("missing lar-pono-uri field");
   } else {
-    const slug = ponoSlugFromUri(ponoUri);
-    const ponoPath = ponoFilePath(slug);
-    if (!existsSync(ponoPath)) {
-      issues.push(`lar-pono-uri target not found: ${ponoPath}`);
+    const memePath = memePathOf(ponoUri);
+    if (memePath === null) {
+      issues.push(`lar-pono-uri target rests as no canon meme: ${ponoUri}`);
     } else {
-      // Check 3: pono spec has #tiddler edge back to this tiddler
-      const ponoContent = readFileSync(ponoPath, "utf-8");
+      // Check 3: the meme names this tiddler back
       const tiddlerName = basename(filename, ".tid"); // e.g. "sigil-aka"
-      if (!hasTiddlerEdge(ponoContent, tiddlerName)) {
-        issues.push(`pono/${slug}.md missing <<~ pranala slot=\`#tiddler\` from=\`?\` to=\`…/${tiddlerName}\` …>>`);
+      if (ponoUri.replace(/#.*$/, "") !== BOOT_SEED && !namesTiddlerBack(readFileSync(memePath, "utf-8"), tiddlerName)) {
+        issues.push(`${memePath.slice(ROOT.length + 1)} names no lar:///ha.ka.ba/lararium/tw5/tiddlers/${tiddlerName} back (tags, loulou or pranala)`);
       }
     }
   }

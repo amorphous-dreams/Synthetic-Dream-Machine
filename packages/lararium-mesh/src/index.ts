@@ -10,8 +10,8 @@
  *   · TRANSPORT LAW — `mu-void` states the deny-void law the transport itself must hold, true for
  *     every platform that speaks it, never one reader's concern.
  *   · MEME-NAMED — a canon meme already names the module as its own mesh source-file: `offering-antigen`,
- *     `quorum-entry`, `kumu-device`, `bag-copy-plan`, `signer-class`, `cert-expiry-gauge`,
- *     `crossroads-cry`, `holdings-witness`, `projection-registry`.
+ *     `kumu-device`, `bag-copy-plan`, `signer-class`, `cert-expiry-gauge`, `crossroads-cry`,
+ *     `holdings-witness`.
  *   · SENSORIUM-DEFERRED — `bures-metric`, `rank-te`, `windowed-coupling`, `partition-monitor`,
  *     `self-coupling`, `synthetic-drift`, `linearity-gate`, `independence-reading` carry an instrument
  *     the Sensorium wiring has not reached yet; no package reads them as a sole consumer today.
@@ -32,13 +32,14 @@ export * from "./stored-value.js";
 export * from "./stored-record.js";
 export * from "./catalog-entry.js";
 export * from "./floor-manifest.js";
-export * from "./floor-drift.js";
+export * from "./floor-envelope.js";
+export * from "./floor-overlay.js";
 export * from "./floor-offering.js";
+export * from "./floor-bag.js";
 export * from "./cas.js";
 export * from "./lar-camera.js";
 export * from "./record-port.js";
 export * from "./port-lease.js";
-export * from "./resolver.js";
 export * from "./bag-residency.js";
 // WHERE a bag's bytes rest — repository | hearth | ley — the third self-describing axis beside the cap-tier
 // (who may read) and the residency temperature (whether it stands loaded). Fail-closed to hearth.
@@ -81,6 +82,8 @@ export * from "./intent-issue.js";
 export * from "./ward-cosign.js";
 export * from "./ward-cosign-gate.js";
 export * from "./keeper-cosign.js";
+export * from "./keeper-wire.js";
+export * from "./keeper-serve.js";
 export * from "./ward-answer.js";
 export * from "./vessel-face-tag.js";
 export * from "./kahua-stage.js";
@@ -123,9 +126,9 @@ export * from "./place-signer.js";
 export * from "./custody-carrier-context.js";
 export * from "./crypto.js";
 export * from "./agile-digest.js";
-export * from "./projection-registry.js";
 export * from "./readiness.js";
 export * from "./lar-uris.js";
+export * from "./config-defaults.js";
 export { PROJECTION_FILTER, PROJECTION_FILTER_TEXT, projectionFilterTitle, filterSelects, projectionWithheld, ProjectionFilterUnreadable, type ProjectionClass, type ProjectionFilterText } from "./projection-filter.js";
 export * from "./boot-resolver.js";
 export * from "./plane-labels.js";
@@ -183,7 +186,10 @@ export * from "./host-task.js";
 export * from "./wave-crest.js";
 export * from "./ingest-wave-budget.js";
 export * from "./iris.js";
-export * from "./lent-faces.js";
+export * from "./lit-faces.js";
+export * from "./face-lifecycle.js";
+export * from "./joined-face-auth.js";
+export * from "./face-turn.js";
 export * from "./cross-face-reach.js";
 export * from "./chore-ask.js";
 export * from "./lar-event-bus.js";
@@ -250,15 +256,15 @@ export type {
 // The cad REMOTE TRANSIT leg — DHT-free discovery + secret-free BLAKE3(bytes)==cid verify (verify-cap ⊥ read-cap).
 export {
   have, block,
-  fetchCidOverTransit, makeCidResolver, cidDigestClass, verifyCidBytes,
+  fetchCidOverTransit, makeCidResolver, cidDigestClass, verifyCidBytes, CAS_TRANSIT_LEGS,
 } from "./cas-transit.js";
 export type {
   CidDigestClass, CasHolder, CasTransitMessage, CasTransitTransport, LocalCasRead, LocalCasCache,
+  CasLegOutcome, CasLegAccount, CasFetchOptions,
 } from "./cas-transit.js";
 // The open-beta federation POSTURE — the outer gate over cross-operator admission (private/open, default private).
 export type { FederationPosture } from "./federation-gate.js";
 export { DEFAULT_FEDERATION_POSTURE } from "./federation-gate.js";
-export * from "./quorum-entry.js";
 export * from "./sealed-box.js";
 export * from "./ed25519-door.js";
 export * from "./veil-lift.js";
@@ -318,7 +324,8 @@ export { wireIdentityOf, seatDialLeg } from "./wire-identity.js";
 export type { WireIdentity, WireAlias, WireLegAt, WireLegSeat, WireLegRefusal, WornFace } from "./wire-identity.js";
 export { answerReceiptWithHeads, receiptInStore, RECEIPT_STALL_ROUNDS } from "./receipt-with-heads.js";
 export type { CapabilityRecord, ReceiptIssuer, CasFetcher, DyadReader, SessionSignDoor } from "./capability-record.js";
-export { answerReceipt, answerDyad, answerSessionSign, answerRestAsk, answerIslandAsks, receiptSettlement, RECORD_ASKS } from "./capability-record.js";
+export { answerReceipt, answerDyad, answerSessionSign, answerRestAsk, answerIslandAsks, islandDyadAsker, islandReceiptAsker, receiptSettlement, RECORD_ASKS } from "./capability-record.js";
+export type { IslandReceiptAsker } from "./capability-record.js";
 export { SessionSignBook, standingSessionSeat, type BookedSession, type BookedSessionSigner, type FaceFold } from "./session-sign-book.js";
 export { GatedSyncLeg, oneWayDocumentsGate, carriesPrototypeKeyReason } from "./gated-sync-leg.js";
 export { shoreInbound, shoreStorage, syncMessagePrototypeKey, chunkPrototypeKey, docPrototypeKeyFault, assertNoPrototypeKeys, type PrototypeKeyRefusal } from "./prototype-key-shore.js";
@@ -347,16 +354,18 @@ export type {
   HostingAct, HostingEpoch, HostingFork, InvitePurpose, InviteToken, HostingGrant, HostingInvite, PendingMint, PendingMintItem,
 } from "./hosting.js";
 export {
-  takeInvite, walkArm, walkIdentity, walkOver, popInvite, hostingActOn, tellWalkFault, isWalkRecord,
+  takeInvite, walkArm, walkIdentity, walkOver, popInvite, hostingActOn, hostingActNow, tellWalkFault, isWalkRecord,
   HOSTING_GRANT_SESSION_KIND, HOSTING_MINT_SESSION_KIND, HOSTING_MINTED_SESSION_KIND,
 } from "./walk-client.js";
 export type { WalkRecord, WalkStore, WalkLeaf, WalkTransport, WalkFault, CarryReceipt, HostingDocHandle } from "./walk-client.js";
 export {
-  carryDocument, fetchDocument, openCarried, watchCarryNotice, walkCarriageBagId, walkCarryDocumentKey,
+  carryDocument, fetchDocument, fetchAnswer, openCarried, watchCarryNotice, walkCarriageBagId, walkCarryDocumentKey,
   HOSTING_CARRY_SESSION_KIND, HOSTING_CARRIED_SESSION_KIND, HOSTING_FETCH_SESSION_KIND, HOSTING_FETCHED_SESSION_KIND, HOSTING_NOTICE_SESSION_KIND,
 } from "./walk-carry.js";
 export type { CarryOutcome } from "./walk-carry.js";
-export { LEAF_RETRY_CAP_MS, LEAF_SILENCE_LOG_EVERY, LarWSClientAdapter } from "./lar-ws-client-adapter.js";
+export { askIslandVerb, IslandVerbRefused, IslandAskAbandoned } from "./island-verb-ask.js";
+export type { IslandAsk, PlaceIslandVerb } from "./island-verb-ask.js";
+export { LarWSClientAdapter } from "./lar-ws-client-adapter.js";
 export type { LarWSClientOptions, LarLeafSession, FacePresentation } from "./lar-ws-client-adapter.js";
 export * from "./cap-compose.js";
 export * from "./mint-census.js";
@@ -467,7 +476,7 @@ export {
 export type { GateBundle, GateBundlePin, GateBundleRoot, GateRoute, GateTier, GateBundleRefusalName } from "./gate-bundle.js";
 export { makeFaceGate, presentedAdmitReader, memoryBackedWithdrawals, GATE_SILENCE_REASONS } from "./face-gate.js";
 export type {
-  FaceGate, FaceGateDeps, GateSocket, GateDeadlines, GateAdmitReader, PlaceContractReading, GateShadowReading, GateShadowRing,
+  FaceGate, FaceGateDeps, GateSocket, GateAdmitReader, PlaceContractReading, GateShadowReading, GateShadowRing,
   GateFaceGrantRing, GateSortInput, GateSortVerdict, GateSorter, GateWithdrawalMemory, GateSession, GateSeat, GateSessionTable,
   GateSilenceReason, GateSilenceDetail, GateOutcome,
 } from "./face-gate.js";
@@ -605,7 +614,7 @@ export * from "./pack-provenance.js";
 
 // One boot-time doc resolver for both vessels — races local readiness, then MERGES a late remote
 // into the fallback rather than dropping it.
-export { waitHandle, nameDocumentFor, nameDerivedDocument, LOCAL_READY_MS, seatSealedRest, sealedLoadEnding, type SealedRestDoor, type SealedSettlement, type SealedLoadEnding } from "./wait-handle.js";
+export { waitHandle, nameDocumentFor, nameDerivedDocument, seatSealedRest, sealedLoadEnding, type SealedRestDoor, type SealedSettlement, type SealedLoadEnding } from "./wait-handle.js";
 
 // The registered bag set, derived from the persona BINDING — founded stays private, admitted carries the fleet's.
 export type { FleetMembership, RegisterBagsInput } from "./register-bags.js";
@@ -650,7 +659,7 @@ export type {
   CustodyIo, SealedCarrier, SealedCarrierUpdate, StandingCarrier, TreeKeyReading, WriteSealedCarrierArgs, CommitSlotTreeArgs, RotateTreeKeyArgs, SettleRotationArgs,
   WriteFaceCarrierArgs, RotateFckArgs, CommitFaceTreeArgs, WriteWardCarrierArgs,
 } from "./sealed-writer.js";
-export { bindSlot, unbindSlot, openTreeKey, slotsOpenedBy, nobleKdf, encodeSlotTree, decodeSlotTree, draftPaperPin, confirmPaperPin, confirmHeldPaper, mintPasskeySalt, openPasskeyPin, PIN_KINDS } from "./keyslot.js";
+export { bindSlot, unbindSlot, openTreeKey, slotsOpenedBy, nobleKdf, REKEY_ROTATION_OFFER, ROTATION_OFFER, encodeSlotTree, decodeSlotTree, draftPaperPin, confirmPaperPin, confirmHeldPaper, mintPasskeySalt, openPasskeyPin, PIN_KINDS } from "./keyslot.js";
 export type { ProvedSlot, KdfPort, ScryptCost, PaperDraft, ConfirmedPaperPin, SlotTree, SlotSpec, PinSpec, PinKind, PinRecord, PasskeyPinRecord, Credential, TreeKeyUnlock, SlotTreeReading } from "./keyslot.js";
 export { mintTreeKey, treeKeyEquals } from "./tree-key.js";
 // The keep pair: a keep bundle's roster seals to its public half; its secret rests wrapped under the human's routes — see `keep-seat`.
@@ -683,6 +692,7 @@ export * from "./sealed-doc-store.js";
 export * from "./sealed-rest.js";
 export * from "./compacting-storage.js";
 export * from "./call-touches.js";
+export * from "./call-inner-verb.js";
 export { deviceDaemonDocs, vesselHeldBagOf, daemonSlotTitle, daemonCanonTitle, DAEMON_SLOT_TITLE_ROOT, DAEMON_CANON_TITLE_ROOT, hearthDaemonOf, DAEMON_SLOT_PREFIX, FLOOR_REGISTRY_ROOT, FLOOR_SLOT_ROOT, FLOOR_DAEMON_SLOT_ROOT, floorSlotTitle, floorDaemonSlotTitle, isFloorRegistryTitle, floorSlotOf, type DeviceDaemonDocs, type LitDeviceFace, type LitDeviceFaces } from "./device-daemon-docs.js";
 export * from "./published-bag-key.js";
 export * from "./held-rest-key.js";
@@ -722,6 +732,8 @@ export * from "./boot-wait.js";
 export * from "./island-breath-verdict-door.js";
 export * from "./shore-votum-door.js";
 export * from "./fate-storage-door.js";
-export * from "./replica-rebuild-door.js";
+export * from "./replica-rebuild.js";
 export * from "./stage-roots.js";
 export { veilRestName, veilCardName, sealVeilArchive, openVeilArchive, readVeilRest, restVeilArchive, readVeilCard, VEIL_REST_MAGIC, type VeilRestReading } from "./veil-rest.js";
+
+export { slotSourceAnswers, type SlotAsk, type SlotAnswer } from "./island-protocol/slot-wire.js";

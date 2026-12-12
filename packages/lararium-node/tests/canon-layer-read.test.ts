@@ -1,5 +1,5 @@
 /**
- * canon-layer — the daemon island's read of ONE canon layer, as the engine mounts it. The floor drift, the floor cut and the
+ * canon-layer — the daemon island's read of ONE canon layer, as the engine mounts it. The floor cut and the
  * offer's retire ask it, so each weighs the canon layer itself: a title a higher layer overrides still reads with canon's bytes,
  * and a bag the island mounts no layer for reads absent.
  */

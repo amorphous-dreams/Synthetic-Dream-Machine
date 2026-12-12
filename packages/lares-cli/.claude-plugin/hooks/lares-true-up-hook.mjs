@@ -5,7 +5,7 @@
  * card and chooses what folds. It steps aside silently while the harness already continues a stop (`stop_hook_active`), while
  * background tasks or crons still run, outside the house, on a session id it cannot key a counter by, where no familiar wears
  * the session, and where the vessel answers no up; an unfiled mark clears only once its nudge prints. Any fault exits 0
- * (lar:///ha.ka.ba/kahua/memory/wave/spirit-om-ah-hum).
+ * (lar:///ha.ka.ba/memory/rulings/the-breath-om-ah-hum).
  */
 import { readFileSync } from "node:fs";
 import { busy, hookInput, houseSession, petOf, readState, sessionCounter, sessionPet, shimRun, stopStep, trueUpText, updateState, vesselUp } from "./lares-spirit-core.mjs";

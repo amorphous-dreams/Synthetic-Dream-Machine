@@ -11,7 +11,7 @@ export {
   larMempalaceDir, larContentDir, scratchSensoriumDir, scratchSensoriumInstanceDir,
   // The named house root and its classes (one level each beneath LAR_ROOT).
   HouseRootUnnamed, larHouseRoot, larHearthHome, larSensoriumsHome, larCheckpointsHome, larStagingHome,
-  larLibraryRoot, larProjectionsHome, larWorkspacesHome, larConfigHome, larCacheHome, larRuntimeHome,
+  larLibraryRoot, larFacesHome, larRealmsHome, larCliHome, larLockHome, larWorkspacesHome, larConfigHome, larCacheHome, larRuntimeHome,
   assertOneSegment,
   memorySensoriumDir, memorySensoriumLenses, sensoriumLenses, sensoriumNames, sensoriumDir,
   // The `mesh` sensorium dir + its WHO/AUTHORITY/FLOW child dirs (the consolidated federation tree).
@@ -25,7 +25,7 @@ export {
   sha256Hex, bundleIdOf, zeroCounts, unsafeRelPath, walkBundle, bundleBytes, verifyBundle, relUnder, openBundle, rosterView, sealRedeclare, redeclareBytes, readBundleSeat, keepManifestDigest, KEEP_SEAT_FILE,
 } from "./bundle-manifest.js";
 export type {
-  BundleLayer, BundleFile, BundleRow, BundleFace, BundleOmission, BundleManifest, BundleRedeclareFace, BundleShareEntry, BundleRedeclare,
+  BundleLayer, BundleFile, BundleEntry, BundleFace, BundleOmission, BundleManifest, BundleRedeclareFace, BundleShareEntry, BundleRedeclare,
   BundleKahuaHead, VerifiedBundle, SealedBundle, BundleDiskManifest, BundleFaceKey,
 } from "./bundle-manifest.js";
 export { fileJournal } from "./vessel-journal-file.js";
@@ -56,7 +56,7 @@ export type { AcquireOutcome, AcquireOptions, LibraryVerdict } from "./library-s
 // sites bags/genesis/cas away from the repo-relative default; genesis artifacts stay checked-in by default).
 export {
   loadLaresConfig, laresConfigPath, daemonCorpusRoot, daemonGenesisDir, daemonBagsDir, daemonCasDir,
-  runtimeCasOverride, originDeclaration, tempConsentedSlugs, tempProjectionConsented, tempExpiryDays,
+  runtimeCasOverride, originDeclaration, tempConsentedSlugs, tempProjectionConsented,
 } from "./lares-config.js";
 export type { LaresConfig, LaresResourceRoots, LaresVesselState, LaresOriginConfig } from "./lares-config.js";
 
@@ -81,7 +81,7 @@ export {
   readSensoriumAliases, resolveSensoriumTarget, DEFAULT_HARDENING_HALFLIFE,
 } from "./sensorium-lifecycle-verbs.js";
 export type {
-  LifecycleRow, ReconcileResult, BuildResult, PromoteResult, RetireResult, UnRetireResult, PurgeResult,
+  LifecycleEntry, ReconcileResult, BuildResult, PromoteResult, RetireResult, UnRetireResult, PurgeResult,
 } from "./sensorium-lifecycle-verbs.js";
 // THE HAND BEHIND A COMMAND WITH NO SOCKET: the sense lifecycle's hand verbs read the process that runs them (hitl-reads-a-hand).
 export { readOwnHand, ownPeerKind, askerRefusal, handRefusalOf, handCodeOf, HAND_ADMITS, type HandReading, type HandReads, type HandRefusal, type HandRefusalCode } from "./hand-act-gate.js";
@@ -183,13 +183,13 @@ export { heldRootHoldings, standingFaceScopes } from "./face-root-holdings.js";
 export type { FaceDeviceReading, GateShadowRingDeps } from "./gate-shadow-ring.js";
 export { vesselGate } from "./vessel-gates.js";
 export type { VesselGateDeps } from "./vessel-gates.js";
-export { faceGateServer, gateSessionRegistry, gatePath, wsGateSocket, timerGateDeadlines, GATE_SOCKET_QUEUE_BOUND } from "./face-gate-server.js";
+export { faceGateServer, gateSessionRegistry, gatePath, wsGateSocket, GATE_SOCKET_QUEUE_BOUND } from "./face-gate-server.js";
 export type { FaceGateServer, GateSessionRegistry, SeatedGateSession, StoodGate, GateWire } from "./face-gate-server.js";
 export { openNodeVessel, openNodeHerm, standNodeFloor, seatedSovereignReaders } from "./open-node-vessel.js";
 export { openDaemonVm } from "./open-daemon-vm.js";
 export { runDoctor, formatDoctorReport, enumerateStoreDocs } from "./doctor.js";
 export { FLOOR_SHADOW_FILE, floorShadowFileStore, readFloorShadowFile, readFloorShadowFileTold, type FloorShadowRead } from "./floor-shadow-file.js";
-export { SEED_FOLLOW_FILE, seedFloorOf, readSeedFollowed, followImageSeed, seedFollower, seedFollowLine, type SeedFollowArgs, type SeedFollowState } from "./seed-follow.js";
+export { seedFloorOf, followImageSeed, seedFollower, seedFollowLine, type SeedFollowArgs, type SeedFollowState } from "./seed-follow.js";
 export { probeDocLoad, makeChildProcessDocLoadProbe, quarantineDoc, quarantineHolds, quarantineHoldOf, readQuarantineManifests, releaseQuarantinedDoc, QUARANTINE_RELEASE_ACT } from "./doc-load-probe.js";
 export type { QuarantineHold, QuarantineRelease, QuarantineReleaseAct } from "./doc-load-probe.js";
 export { precheckDocStore, docStorePath } from "./store-integrity.js";
@@ -209,16 +209,16 @@ export type { EngineWatch, EngineFall, EngineFatalCause, EnginePath, EngineSettl
 export { createEngineMeter, findEngineMemories, processWasmOf, readProcessWasm, ENGINE_WASM_CEILING_BYTES, WASM_PAGE_BYTES, ENGINE_METER_MARKS, ENGINE_METER_TICK_MS } from "./engine-meter.js";
 export type { EngineMeter, EngineMeterOptions, EngineMeterReading, EngineWasmReading, ProcessWasmReading } from "./engine-meter.js";
 
-export { SOCIAL_BOOTSTRAP_PLUGIN_TITLE } from "./open-node-vessel.js";
+export { SOCIAL_BOOTSTRAP_FORMAT, SocialBootstrapRefused, encodeSocialBootstrap, parseSocialBootstrap, readSocialBootstrap, type SocialBootstrapEntries, type SocialBootstrapEntry } from "./social-bootstrap.js";
 export { SyncedTree, contentHash, syncedTreeKey, syncedTreeDir, type SyncedBase } from "./synced-tree.js";
 export { workspaceRootsOf, workspaceFolders, type WorkspaceFolder, REALMS_PROJECTION_DIR, REALM_PLANES, realmRoot, FACES_PROJECTION_DIR, FACE_PLANES, faceSegment, faceSegmentRefusal, FaceSegmentRefused, faceRoot, facePersonalRoot, type FaceSite, type FaceSegmentCode } from "./bag-paths.js";
-export { bagsFileToUri, wikisFileToUri, mirrorDirFileToUri, siteFileToTitle, type SiteMirror, type FileSiting, HOUSE_IGNORED, houseIgnored, houseExcludeLines, withExcludeBlock,
+export { bagsFileToUri, wikisFileToUri, mirrorDirFileToUri, siteFileToTitle, type SiteMirror, type FileSiting, HOUSE_IGNORED, houseIgnored, isAtomicTemp, houseExcludeLines, withExcludeBlock,
   POOL_EXCLUDE_OPEN, POOL_EXCLUDE_CLOSE, REALM_EXCLUDE_LINES, WORKSPACE_EXCLUDE_LINES, isTempLayerInternalTitle, TEMP_LAYER_DIR,
   isPrivateProjectionSlug, projectionRoots, type ProjectionRoots } from "./bag-paths.js";
 // The drain, one seat (face-pools W1, W2): the CLI's `lares ingest watch=true` and the vessel's host over the worn face's pool.
-export { drainSeat, isWatchNoise, cookieSelfTest, COOKIE_WINDOW_MS, armFacePoolWatch, poolCommitSeam, tendPoolExclude, tendLitFacePool, type ExcludeTending, stageEditsSinceSitting, wakeStageLine, runGit,
+export { drainSeat, isWatchNoise, cookieSelfTest, armFacePoolWatch, poolCommitSeam, tendPoolExclude, tendLitFacePool, type ExcludeTending, stageEditsSinceSitting, wakeStageLine, runGit,
   armWorkspaceWatch, workspaceCommitSeam, WORKSPACE_SKIP, WORKSPACE_CLOSE_PREFIX, type WorkspaceWatchOptions,
-  WATCHED_PLANES, SITTING_CLOSE_PREFIX, POOL_SETTLE_MS, type DrainSeat, type FacePoolWatch, type FacePoolPorts, type FacePoolWatchOptions, type SeamReading,
+  WATCHED_PLANES, SITTING_CLOSE_PREFIX, type DrainSeat, type FacePoolWatch, type FacePoolPorts, type FacePoolWatchOptions, type SeamReading,
   type SittingClose, type StageEdit, type WatchState, type GitRun } from "./watch-core.js";
 export { ASH_SUBJECT_PREFIX, ASH_DIR, ASH_TAG_PREFIX, ashManifest, ashPath, canonicalFields, recordHash, markHash, LINK_FIELDS, pinAsh, pinRemovals, ownDirtyPaths, VOLATILE_FIELDS,
   readAsh, captureFamily, restoreAsh, restoreDrill, restoreCommand, burnWithAsh,
@@ -237,14 +237,19 @@ export {
   standsClean, standingAfterFault, standingAfterWave, settleIngest, candidatesOf, applyConfirmedRenames, deletionsOf, pairedDeletions,
   carrierCasFlagged, declaredType, inlineStage, ridesInline, ingestWaveArgs, ingestWaveVerb, islandIngestSubmit, poolIngestPorts, workspaceIngestPorts,
   foldWaveRefusal, mirrorFiles, siteWaveFile, liveLay,
-  INGEST_WAVE_TARGET_MS, INGEST_WAIT_FLOOR_MS, INGEST_WAIT_PER_CARRIER_MS, INGEST_WAIT_PER_MIB_MS, INGEST_WAIT_CAP_MS, ingestWaitBudgetMs,
-  type IngestWaveRecord, type IngestPacing,
-  type ScanStatus, type PendingDeletion, type ArmedDeletion, type ScanRow, type ScanSkip, type ScanResult, type FileToUriFn, type MirrorDirs,
+  type IngestWaveRecord, type IngestCrest,
+  type ScanStatus, type PendingDeletion, type ArmedDeletion, type ScanEntry, type ScanSkip, type ScanResult, type FileToUriFn, type MirrorDirs,
   type CarrierAnswer, type AskingCarrier, type IngestSettlement, type IngestVerdict, type StandingAsks, type SubmitIngestOpts,
   type IngestSubmitResult, type IngestSubmit, type StagedCarrier, type CarrierStage, type IslandVerbAsk, type MirrorWave, type MirrorLaid,
   type LayPorts, type PoolPlaneBags, type PoolIngestOptions, type WorkspaceIngestOptions, type BaseAsk, type BaseAnswer, type BaseDoor, type BaseRoad,
 } from "./ingest-scan.js";
-export { parseTidCarrier, readBackTempCarriers, TempLayerHousekeeper, tempAuditPath, TEMP_ORPHAN_SETTLE_MS, HOUSEKEEPING_PERIOD_MS } from "./temp-layer.js";
+export { leafPourOf, mintsAtPour, realmLeafOutside, pourOutcomeOf, pourOwesSeats, pourVerdict, type LeafPour, type PourOutcome, type PourVerdict } from "./founding-pour.js";
+export { QUIET_POUR, joinPours, type PourReading } from "./ingest-scan.js";
+export { faceLeafShelf, wikiLeavesOf, type WikiLeaf } from "./wiki-leaves.js";
+export { readHouseConfig } from "./house-config-read.js";
+export { makeConfigCell, type ConfigAsk, type ConfigCell, type ConfigCellSpec } from "./config-cell.js";
+export { parseTidCarrier, readBackTempCarriers, TempLayerHousekeeper, tempAuditPath } from "./temp-layer.js";
+export { PROJECTOR_TEMP_MARK, projectorTempPath, tempWriterGone } from "./disk-projector/temp-name.js";
 export type { TempHousekeepingClock, TempHousekeepingPolicy, TempAuditLine, TempRecordState, TidFields } from "./temp-layer.js";
 
 export { runInit, runFoundTheFace, faceStands, compartmentStands, armRecoveryAtFounding } from "./commands/init.js";
@@ -260,7 +265,7 @@ export { REALM_LABELS_DIR, REALM_LABEL_SCHEMA, realmLabelsDir, realmLabelPath, r
   realmFoldersOnDisk, moveWikiToRealm, type RealmMove, type RealmFolder, type RealmNaming, type RealmPlacement, type RealmEnsured, type RealmSettle } from "./realm-labels.js";
 // THE FACE LABELS: each face's pet-name and its copies' override bases, in plaintext outside every mirror (`face-labels`).
 export { FACE_LABELS_DIR, FACE_LABEL_SCHEMA, FACE_BASES_SCHEMA, faceLabelsDir, faceLabelPath, faceBasesPath, readFaceLabel, writeFaceLabel, labelledRelations,
-  moveFaceLabelFile, faceSiteOf, readFaceBases, writeFaceBases, basesOfDoc, keepFaceBases, type FaceLabel, type KeptDoc, type KeptDocState } from "./face-labels.js";
+  moveFaceLabelFile, faceSiteOf, petnameWornElsewhere, petnameCollisionWhy, readFaceBases, writeFaceBases, basesOfDoc, keepFaceBases, type FaceLabel, type KeptDoc, type KeptDocState } from "./face-labels.js";
 export type { CardRefusal, FaceNamed, PresentedCard } from "./face-card-restore.js";
 // The live read path onto `mesh/dyad` — a vessel enumerates the relationships it already holds.
 export { makeBagTierReader, bagNameFromBagUrl } from "./vessel-bag-tier.js";
@@ -318,7 +323,6 @@ export { runCabalAct, runCabalCosign, runCabalStanding, readKahuCabalBoard, land
 export { runFloorRelease, runFloorReleaseStanding, type NexusReleaseResult } from "./commands/nexus-release.js";
 export { runFloorStatus, runFloorAccept, runFloorAdopt, runFloorSettle, nodeFloorPorts, FloorRefused, type NodeFloorOptions } from "./commands/floor.js";
 export { runFloorCut, runFloorCutOver, type FloorCutResult } from "./commands/floor-cut.js";
-export { runOfferRetire, heldCharterSeat } from "./commands/offer-retire.js";
 export type { CabalVouchOptions, CabalVouchResult } from "./commands/cabal-vouch.js";
 export type { CabalJoinOptions, CabalJoinResult } from "./commands/cabal-join.js";
 export { runRaiseSign, readRaiseChallenge, RaiseSignError } from "./commands/raise-sign.js";
@@ -347,7 +351,7 @@ export type {
   NexusMembershipHolder, SocketBinding, CarriedNexusReading, CarriedVia, LeafStanding, BoardOpener,
 } from "./nexus-carriage.js";
 // The cad seal's first live producer (seal a staged carrier body into the ciphertext federation plane, additive to the cleartext wake).
-export { cadSealDir, sealCarrierForFederation, ContentKeyUnavailable } from "./seal-carrier-federation.js";
+export { sealCarrierForFederation, ContentKeyUnavailable } from "./seal-carrier-federation.js";
 // The cad WIRE CONSUMER — a member carries a sealed body peer-to-peer over the request-response hop, gated by the
 // member blind-transit lane; a stranger / Kapae'd presenter draws Mu (byte-identical to caught-up satiety).
 export {
@@ -403,8 +407,8 @@ export {
 export type { NexusCharterShape } from "./nexus-doc.js";
 export { loadLeafIdentity } from "./leaf-identity.js";
 export type { LeafIdentity } from "./leaf-identity.js";
-// A seat's own key: one cold sealed row per key, minted at random, apart from every persona root and every leaf.
-// The seal rite arms its heads from these rows and the quorum doors sign with them.
+// A seat's own key: one cold sealed record per key, minted at random, apart from every persona root and every leaf.
+// The seal rite arms its heads from these records and the quorum doors sign with them.
 export {
   SEAT_KEY_FILE, heldSeatKey, listSeatKeys, mintSeatKey, retireSeatKey, seatKeyFile, seatKeyName, seatKeysOfFace, signAsSeat, storeSeatKey,
 } from "./seat-key-store.js";
@@ -413,7 +417,7 @@ export { heldSeatSigners, selectHeldQuorumSigners } from "./held-quorum.js";
 export type { HeldQuorumSigner } from "./held-quorum.js";
 export type { ArmedGenesis, ArmedRoll, SeatKept } from "./seal-ceremony.js";
 // The crossing record's own library (its bytes, its cid, its mint and its verdict): a pure module the seal
-// ceremony's rows call, and the one a reader of a carried record verifies it with.
+// ceremony's records call, and the one a reader of a carried record verifies it with.
 export {
   reserveTransitionBytes, witnessSignBytes, reserveTransitionCidOf, mintReserveTransition, transitionSignerFromSeed, verifyReserveTransition,
 } from "./reserve-transition.js";
@@ -482,7 +486,7 @@ export { CARRIED_ROUTE } from "./herm-relay-port.js";
 // (list held sealed bodies to re-announce) teeth at the Herm's own tier — the `nexus-rekey` / `nexus-reshare` daemon verbs' cores.
 export { rollQuorumLeaseOnBoard, rollSignedLeaseEpochOnBoard } from "./lease-rekey.js";
 export type { LeaseRekeyResult } from "./lease-rekey.js";
-export { listSealedCids } from "./cas-reshare.js";
+export { cadSealDir, islandRestTiers, listSealedCids } from "./sealed-store-island.js";
 // The BULB cap — the genesis seed + the CAS it names, named by the seed's CID and served by cid over the public
 // floor; and the two library doors (`pullBulb` by a bulb CID, `pullArrival` off a lararium's own Pronaos) that pull
 // it + kindle a NEW SOVEREIGN hearth (the device mints its OWN key — serve fire, never key). All-public OPEN path
@@ -502,6 +506,7 @@ export { buildPronaosProjection } from "./pronaos-projection.js";
 export type { PronaosProjectionInputs } from "./pronaos-projection.js";
 export { composePronaosFromEnv, parsePronaosCompositionConfig } from "./pronaos-composition.js";
 export { resolveGenesis, pinGenesisSeed, checkGenesisPin, genesisFoundingLine, genesisResolutionAt } from "./genesis-resolve.js";
+export { carrierRecordCid } from "./genesis-floor.js";
 export type { GenesisResolution, GenesisSource } from "./genesis-resolve.js";
 export { derivePronaosDeskInputs } from "./pronaos-desk.js";
 export type { PronaosDeskInputs } from "./pronaos-desk.js";
@@ -537,7 +542,7 @@ export type {
 
 // ── The cleartext `cid/` CAS tier — read · list · sweep (tiddler-carriage #/pin-and-release) ──
 export { KEY_CLASSES, isKeyClass, isRelationClass } from "@lararium/mesh/key-class";
-export { FsCustodyIo, vesselCustodyIo, CustodyLockRefused, CUSTODY_CLAIM_NAME, type FsCustodyIoOptions } from "./custody-io.js";
+export { FsCustodyIo, vesselCustodyIo, CUSTODY_CLAIM_NAME } from "./custody-io.js";
 export type { KeyClass } from "@lararium/mesh/key-class";
 // The ONE carrier table: every carrier at rest by home, custody class and writer. The custody status, the S key
 // rotation, the bundle's cut and the custody shape reader all derive from it — see `vault-carriers`.
@@ -546,7 +551,7 @@ export {
   sSlotsPath, skSlotsPath, sSealedCarriers, occupantCarriers, rotateNodeKey,
 } from "./vault-carriers.js";
 export type {
-  CustodyClass, CustodyPart, CustodyTarget, CustodyHome, CustodyHomes, CarrierRow, CarrierEntry, OutsideFile, OutsideWhy,
+  CustodyClass, CustodyPart, CustodyTarget, CustodyHome, CustodyHomes, CarrierSpec, CarrierEntry, OutsideFile, OutsideWhy,
 } from "./vault-carriers.js";
 // The custody shape reader: the shape every vessel home stands in, read before any write — see `custody-shape`.
 export { readCustodyShape, occupiedStoreRefusal } from "./custody-shape.js";
@@ -562,11 +567,11 @@ export {
   foundCustody, unlockCustody, bindCustodySlot, unbindCustodySlot, rotateCustody, custodyStatus,
   custodyTreeStands, assertFoundingRoute, CustodyFoundingRefused, RotationSlotsRefused,
 } from "./custody-session.js";
-export type { CustodyUnlock, CustodyStatus, CustodyStatusRow } from "./custody-session.js";
+export type { CustodyUnlock, CustodyStatus, CustodyStatusEntry } from "./custody-session.js";
 export { casDirForStorage, readCasBlobFromFs, readVerifiedCasBlobFromFs, listCasBlobs, casSweep, readCasPins, writeCasPins, pinCas, releaseCas } from "./node-cas.js";
 export type { CasSweepOptions, CasSweepResult } from "./node-cas.js";
 export { readGenesisCasManifest, genesisProtectSet, genesisCasDir, genesisSeedCid, genesisSeedFileBytes,
-  readGenesisEngineCid, readGenesisGrammarCid, readGenesisPluginsCid,
+  readGenesisEngineCid, readGenesisPluginsCid,
   GENESIS_ENGINE_CID } from "./genesis-artifact.js";
 export { makeCustodyHolder, CustodyLocked, CustodyRecordUnknown, CustodyRecordUnavailable, CustodyAdoptRefused, UNLOCK_ATTEMPTS_PER_BOOT } from "./custody-holder.js";
 export { runSealedAct, isSealedActName, SealedActRefused, SEALED_ACTS, SESSION_ACTS, SEALED_ACT_NAMES, SIGN_IMAGE_LIMIT, TEXT_ARG_LIMIT, LABEL_ARG_LIMIT, SNAPSHOT_ARG_LIMIT, type SealedActName, type SealedActContext, type SealedActRefusalReason, type PersonaSelvesPlane, type PersonaSelfLine, type PersonaSelfNameKind } from "./sealed-acts.js";
@@ -599,5 +604,6 @@ export { nodePromoteStores, nodePromoteCas, promotedFile, kapaeFile, PROMOTED_FI
 export { seatReadBackStandIn, readBackStandInSeated } from "./seal-ceremony.js";
 export { diskCapture, captureWikiOf, captureDraftTitle, readCarrierAt, pointerBodyAt, movedFields, type DiskCaptureDeps, type CaptureWiki } from "./disk-capture.js";
 
-export { FLOOR_WORDS, FLOOR_GRAINS, readFloorDrifts, rowInGrain, floorRowLine, floorCardFor, floorCardTitle, type FloorWord, type FloorGrain, type FloorDriftRow, type FloorCard, type FloorLagInput } from "./floor-card.js";
+export { FLOOR_WORDS, FLOOR_GRAINS, readFloorDrifts, entryInGrain, floorEntryLine, floorCardFor, floorCardTitle, type FloorWord, type FloorGrain, type FloorDriftEntry, type FloorCard, type FloorLagInput } from "./floor-card.js";
 export { VESSEL_LIVE_LOG, SHORE_ASH_DIR, openVesselLogSink, otakiageLiveLog, tapProcessStreams, mintBootId, type VesselLogSink, type VesselLogSinkOptions } from "./vessel-log-sink.js";
+export { askPulamaHand, pulamaHandPath } from "./pulama-hand-client.js";

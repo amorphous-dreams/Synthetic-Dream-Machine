@@ -82,7 +82,7 @@ export interface AskNoticeDoors {
   readonly open?: (askId: string, broker: ServiceWorker, toVessel: (port: MessagePort) => void) => void;
 }
 
-/** Each ask kind in the page's words: the label its button carries, and what the boot status row says the vessel waits on. */
+/** Each ask kind in the page's words: the label its button carries, and what the boot status entry says the vessel waits on. */
 const ASK_WORDS: Record<PageAskKind, { readonly open: string; readonly waits: string }> = {
   "reset": { open: "open the reset ceremony", waits: "the holder's confirmation that resets this browser's vessel" },
   "unlock": { open: "open the unlock ceremony", waits: "this browser's unlock" },
@@ -90,19 +90,20 @@ const ASK_WORDS: Record<PageAskKind, { readonly open: string; readonly waits: st
   "clear": { open: "open the custody clear ceremony", waits: "the passphrase that clears this browser's custody" },
   "ward": { open: "open the ward act ceremony", waits: "this face's passphrase for one ward act" },
   "card": { open: "open the place card ceremony", waits: "the place card, written down and typed back" },
+  "hand": { open: "open the hand act ceremony", waits: "your passphrase for one hand act" },
 };
 
 /**
- * THE BOOT STATUS ROW SAYS WHO THE BOOT WAITS ON. While an ask stands unrefused the row names it; a second ask re-words the row;
- * the last settle hands the row back as it read before. The row carries the `ask` class and never `warn` or `err` (a harness
- * reads those as a verdict), and a verdict another hand wrote stays as written. A live page holds no such row: nothing moves.
+ * THE BOOT STATUS ENTRY SAYS WHO THE BOOT WAITS ON. While an ask stands unrefused the entry names it; a second ask re-words the entry;
+ * the last settle hands the entry back as it read before. The entry carries the `ask` class and never `warn` or `err` (a harness
+ * reads those as a verdict), and a verdict another hand wrote stays as written. A live page holds no such entry: nothing moves.
  */
 function wordBootStatus(doc: Document): void {
   const status = doc.getElementById("status");
   if (!status) return;
   const ours = status.dataset["larWaits"];
   if (ours !== undefined && status.textContent !== ours) { delete status.dataset["larWaits"]; delete status.dataset["larBefore"]; return; }
-  // A reset ask waits on no boot: the vessel boots on beneath it, so the row never words it.
+  // A reset ask waits on no boot: the vessel boots on beneath it, so the entry never words it.
   const pending = doc.querySelector<HTMLElement>(".ceremony-ask:not([data-refusal]):not([data-ask=\"reset\"])");
   if (pending) {
     if (ours === undefined) {
@@ -120,7 +121,7 @@ function wordBootStatus(doc: Document): void {
 
 /**
  * Paint one ask at the top of the page: its public words and one button that opens the ceremony document. The button names its
- * own ask, so a second ask in one boot reads as another ask, and the boot status row says the vessel waits on the person.
+ * own ask, so a second ask in one boot reads as another ask, and the boot status entry says the vessel waits on the person.
  */
 export function paintCeremonyAsk(doc: Document, ask: PageAsk, doors: AskNoticeDoors): void {
   const notice = doc.createElement("div");
@@ -134,6 +135,7 @@ export function paintCeremonyAsk(doc: Document, ask: PageAsk, doors: AskNoticeDo
       : ask.kind === "bind-first" ? "This browser's vessel asks for a first passphrase before it holds a face's secrets."
         : ask.kind === "ward" ? `This face asks for its passphrase for one ward act (${ask.act}).`
           : ask.kind === "card" ? "This browser founds its place: the ceremony shows its place card to write on paper and type back. Nothing is written until it reads back."
+          : ask.kind === "hand" ? `This browser asks your passphrase for one hand act (${ask.act}).`
           : "This browser's vessel asks for its passphrase to clear its custody.";
   const go = doc.createElement("button");
   go.type = "button"; go.className = "ceremony-open"; go.textContent = ASK_WORDS[ask.kind].open;

@@ -3,8 +3,11 @@
 // statically sees is the cure. Same keyhive-WASM-first sequence as daemon.worker (worker-boot.ts),
 // same run().catch so a rejection surfaces instead of a silent module-eval failure.
 import { registerWorkerErrorRelay, initKeyhiveWasm } from "./worker-boot.js";
+import { answerOpfsRelease } from "@lararium/browser/opfs-hold";
 
 registerWorkerErrorRelay("wiki-worker");
+// A reset asks this worker to let go of the origin's files before the page ends it; the first listener answers (`opfs-hold`).
+answerOpfsRelease(self as unknown as Parameters<typeof answerOpfsRelease>[0]);
 
 const run = async (): Promise<void> => {
   await initKeyhiveWasm();

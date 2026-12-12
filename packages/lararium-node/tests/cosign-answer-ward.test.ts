@@ -1,5 +1,5 @@
 /**
- * cosign-answer-ward — THE CO-SIGNER OPENS ITS WARD (row 7, S3b; seat-harness#/the-swarm-slices).
+ * cosign-answer-ward — THE CO-SIGNER OPENS ITS WARD (record 7, S3b; seat-harness#/the-swarm-slices).
  *
  * A ward act on a face of two devices runs only beside a second device's approve. That approve signs as the co-signing device's
  * atom, and it signs only inside a fresh unlock of that device's OWN ward for the face (its ward-slots tree, opened from its own
@@ -15,7 +15,7 @@
  * face's own ward key, so two faces of one vessel present ward keys no reader links. Reds: the approve carries no ward signature;
  * two faces present one key; an approve with no frontier read signs. Control: a deny carries none.
  *
- * No suite person is seated here: a row that forgets its route reads red.
+ * No suite person is seated here: a record that forgets its route reads red.
  */
 import { afterEach, beforeEach, expect, test } from "vitest";
 import { ed25519SignerFromSeed, ed25519VerifyingKeyFromSeed, verifyEd25519 } from "@lararium/mesh/ed25519-door";

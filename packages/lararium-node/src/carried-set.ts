@@ -43,6 +43,14 @@ import { readNexusDoc, parseNexusDoc, nexusCharterDocRelPath } from "./nexus-doc
 import { heldNexusLeaves } from "./nexus-leaf.js";
 import { listPersonaRoots } from "./node-vessel-identity.js";
 import { heldSeatKey } from "./seat-key-store.js";
+import { admitBundleHolds, readKeptAdmitBundle } from "./admit-bundle.js";
+import { listAnchoredPersonas, loadIdentityAnchors } from "./identity-anchors.js";
+import { readFaceJoinRecord } from "./fleet-join-custody.js";
+import { nodeFaceTarget } from "./node-face-presentation.js";
+import { readFaceScope } from "@lararium/mesh/face-proof-subjects";
+import { heldNexusRoot } from "@lararium/mesh/held-nexus-root";
+import { makeMultiSigQuorumVerifier } from "@lararium/mesh/kapae-antigen";
+import { presentedAdmitReader } from "@lararium/mesh/face-gate-door";
 
 /** A refusal the CLI renders as a clean message. Nothing was written when one is thrown. */
 export class CarriedCharterError extends Error {}
@@ -290,9 +298,9 @@ export interface CarriedReading {
 }
 
 /**
- * Whether this vessel holds a chair in `keys`: a seat row under one of those keys, filed under a face whose root
+ * Whether this vessel holds a chair in `keys`: a seat entry under one of those keys, filed under a face whose root
  * this vessel holds. The roster of faces rests sealed, so a locked vessel refuses here as it does for a consent;
- * the seat row itself answers by name and opens for nothing.
+ * the seat entry itself answers by name and opens for nothing.
  */
 async function holdsSeatAmong(keys: readonly string[], faces: ReadonlySet<number>): Promise<boolean> {
   return keys.some((key) => { const held = heldSeatKey(key.toLowerCase()); return held !== null && faces.has(held.handleIndex); });
@@ -322,4 +330,36 @@ export async function carriedReadings(sealHome: string): Promise<readonly Carrie
 /** The AIDs this vessel carries for: a verified consent at N's held head, or a seated chair in N. */
 export async function carriedSet(sealHome: string): Promise<ReadonlySet<string>> {
   return new Set((await carriedReadings(sealHome)).filter((r) => r.carried).map((r) => r.aid));
+}
+
+/** A seat, or both sides of a contract held at the charter's current head. */
+export async function contractedInto(sealHome: string, aid: string): Promise<boolean> {
+  const reading = (await carriedReadings(sealHome)).find((entry) => entry.aid === aid);
+  if (reading?.seated) return true;
+  const consent = readConsent(sealHome, aid);
+  const bundle = readKeptAdmitBundle(sealHome, aid);
+  const home = charterHomeFor(sealHome, aid);
+  if (!bundle || !home || !(await admitBundleHolds(bundle, readNexusDoc(home)))) return false;
+  if (reading?.consented && consent && bundle.admit.nym.toLowerCase() === consent.nym) return true;
+  if (!bundle.opening) return false;
+  // Read the landed join and its held key directly. A realm refresh must never compose a dial.
+  const root = heldNexusRoot({ nexus: aid, charter: readNexusDoc(home), denyBoard: [], antigen: [], antigenVerifier: makeMultiSigQuorumVerifier() });
+  if ("absent" in root) return false;
+  const admit = await presentedAdmitReader(() => root).read({ admit: bundle.admit, lineage: bundle.lineage });
+  if ("refusal" in admit) return false;
+  const line = readKeyLine(sealHome, aid);
+  for (const face of await listAnchoredPersonas()) {
+    const personaGroup = (await loadIdentityAnchors(face))?.personaGroupId;
+    if (!personaGroup) continue;
+    const record = await readFaceJoinRecord(personaGroup);
+    if (!record) continue;
+    const scopes = new Map();
+    for (const certificate of record.certificates) {
+      const scope = readFaceScope((certificate as { scope?: unknown }).scope);
+      if ("read" in scope && scope.read.nexus === aid && admittedKeyOf({ nexus: aid, key: scope.read.faceKey, carried: line }) === bundle.admit.nym.toLowerCase()) scopes.set(scope.read.faceKey, scope.read);
+    }
+    if (scopes.size !== 1) continue;
+    if ("target" in await nodeFaceTarget({ personaGroup, scope: [...scopes.values()][0], admit })) return true;
+  }
+  return false;
 }

@@ -1,5 +1,5 @@
 /**
- * hearth-gate-pins — the vessel's pair index of gate pins, and the deadline source its dials draw from (one that lapses never).
+ * hearth-gate-pins — the vessel's pair index of gate pins.
  *
  * A dial reaches only the gate it pinned (D1). The pins live in mesh's `hearthPinIndex`, keyed (hearth, Nexus, route,
  * tier); this vessel makes ONE index at boot and hands it to every dial, and no module holds a second.
@@ -10,8 +10,6 @@
  * each under the hearth that issued it and `fileHearthPins` is the one door that files them, and the index refuses a pin that fails its read and a second, different pin under a key it holds.
  * TEMPORARY BRIDGE, NAMED: `hearthNameOf` calls a hearth by its sync URL's origin, because neither the answer nor the
  * bundle carries a true name for the hearth to file it under. The first signed carrier of one replaces the bridge.
- *
- * `dialDeadlines` draws no lapse.
  *
  * Meme: lar:///ha.ka.ba/lararium/node/hearth-gate-pins
  */
@@ -125,9 +123,4 @@ export function fileHearthPins(index: HearthPinIndex, filings: readonly HearthFi
   let taken = 0;
   for (const f of filings) if (index.put(f.hearth, f.pin)) taken += 1;
   return taken;
-}
-
-/** A dial's deadline source: it draws no lapse. A dial ends on the hearth's answer, a refusal, or its socket's close, so no timer decides a hearth silent. */
-export function dialDeadlines(): { draw(lapse: () => void): { cancel(): void } } {
-  return { draw: () => ({ cancel: () => undefined }) };
 }

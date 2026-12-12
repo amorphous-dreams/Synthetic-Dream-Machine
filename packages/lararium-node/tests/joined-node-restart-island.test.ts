@@ -19,6 +19,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { HEARTH_ISLAND_KIND_TIDDLER, hearthDialTiddlers, readHearthDialPin, readHearthIslandPin } from "../src/hearth-dial-pin.js";
 import { admittedJoineeIsland, nodeNexusIsland } from "../src/nexus-standing.js";
+import { encodeSocialBootstrap } from "../src/social-bootstrap.js";
 
 const JOINEE  = "a1".repeat(32);
 const GATE    = "cd".repeat(32);
@@ -28,7 +29,7 @@ const CHARTER = `nexus-${"e7".repeat(32)}`;
 function joineeHome(tiddlers: Record<string, unknown>): { bootstrapPath: string; sealHome: string } {
   const dir = mkdtempSync(join(tmpdir(), "lares-joined-restart-"));
   const bootstrapPath = join(dir, "social-bootstrap.json");
-  writeFileSync(bootstrapPath, JSON.stringify({ title: "$:/plugins/lares/bootstrap", text: JSON.stringify({ tiddlers }) }));
+  writeFileSync(bootstrapPath, encodeSocialBootstrap(tiddlers as never));
   return { bootstrapPath, sealHome: join(dir, "seal") };
 }
 /** The island a restart resolves over what the landing packed. */

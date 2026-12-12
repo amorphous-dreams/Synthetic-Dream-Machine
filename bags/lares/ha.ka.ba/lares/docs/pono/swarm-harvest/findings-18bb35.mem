@@ -7,7 +7,7 @@
 cacheable = false
 namespace = "&#x2299;"
 role      = "swarm-harvest — the three largest messages this research spirit wrote, held VERBATIM. Its own opening heading: FINDINGS. Fenced so its sigil-shaped text reads as content, never as grammar."
-tags      = ["api/pono/meme", "docs/pono/swarm-harvest"]
+tags      = ["lar:///ha.ka.ba/lares/api/pono/meme", "lar:///ha.ka.ba/lares/docs/pono/swarm-harvest"]
 title     = "lar:///ha.ka.ba/lares/docs/pono/swarm-harvest/findings-18bb35"
 type      = "text/memetic-wikitext+tiddlywiki"
 uri-path  = "ha.ka.ba/lares/docs/pono/swarm-harvest/findings-18bb35"
@@ -285,6 +285,6 @@ Note the twin: **Emby CVE-2021-25827 (X-Forwarded-For → local IP → login byp
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;5JRoeYVrHP3g6rlOkunvl5Jjzk7q9B49fOCOXkeG8V0`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;hcJQAtovAa192UKDrxh19RNidrysPKnvSntJMDqZDeo`>>
 
 <<^ code=`&#x0004;` to=`?`>>

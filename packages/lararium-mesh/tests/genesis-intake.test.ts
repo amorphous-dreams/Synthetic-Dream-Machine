@@ -7,7 +7,7 @@
  * (fs · bundle/IDB/OPFS/peer). The island stays the founding record: no
  * source merges one genesis document into another.
  *
- * Meme: lar:///ha.ka.ba/lararium/mesh/genesis-intake
+ * Meme: lar:///ha.ka.ba/lararium/mesh/genesis-doc
  */
 
 import { describe, test, expect, afterEach } from "vitest";
@@ -19,7 +19,7 @@ import {
   validateGenesisBytes,
   importGenesisIsland,
   materializeGenesisIsland,
-  genesisCasCidsFromOracle,
+  genesisCasCidsFromFloor,
 } from "../src/genesis-intake.js";
 import {
   emptyLarDoc,
@@ -28,9 +28,8 @@ import {
   LARES_MEMETIC_WIKITEXT_PLUGIN_URI,
   type LarDoc,
 } from "../src/index.js";
-import { GENESIS_SEED_FORMAT, oracleGenesisDocUrl } from "../src/genesis-doc.js";
+import { GENESIS_SEED_FORMAT, floorGenesisDocUrl } from "../src/genesis-doc.js";
 
-const CORE_BYTES = new TextEncoder().encode("fake-tw5-core");
 
 const RESTART_SEED = {
   format: GENESIS_SEED_FORMAT,
@@ -73,8 +72,8 @@ describe("genesis-intake — the one intake core", () => {
     const restarted = await materializeGenesisIsland(repo, undefined, "restart");
 
     expect(restarted.url).toBe(first.url);
-    expect(restarted.url).toBe(oracleGenesisDocUrl());
-    expect(genesisCasCidsFromOracle(restarted.doc()!)).toEqual(["1".repeat(64), "2".repeat(64)]);
+    expect(restarted.url).toBe(floorGenesisDocUrl());
+    expect(genesisCasCidsFromFloor(restarted.doc()!)).toEqual(["1".repeat(64), "2".repeat(64)]);
   });
 
   test("no source merges one genesis document into another: reconcileGenesisCid and its result type name nothing in src/", () => {
@@ -92,12 +91,12 @@ describe("genesis-intake — the one intake core", () => {
       [LARES_MEMETIC_WIKITEXT_PLUGIN_URI]: { ...RESTART_SEED.blobs[LARES_MEMETIC_WIKITEXT_PLUGIN_URI], sha256: "3".repeat(64) } } };
     const again = await materializeGenesisIsland(repo, other, "restart");
     expect(again.url).toBe(first.url);
-    expect(genesisCasCidsFromOracle(again.doc()!)).toEqual(["1".repeat(64), "2".repeat(64)]);
+    expect(genesisCasCidsFromFloor(again.doc()!)).toEqual(["1".repeat(64), "2".repeat(64)]);
   });
 
-  test("first breath without seed refuses before an oracle or worker can stand", async () => {
+  test("first breath without seed refuses before a floor or worker can stand", async () => {
     await expect(materializeGenesisIsland(newRepo(), undefined, "first-breath"))
-      .rejects.toThrow(/oracle seed required for first materialization/);
+      .rejects.toThrow(/floor seed required for first materialization/);
   });
 
   /** Author a genesis-shaped doc and export its bytes. */
@@ -136,7 +135,7 @@ describe("genesis-intake — the one intake core", () => {
     expect(() => validateGenesisBytes(bytes, "test-intake")).toThrow(new RegExp(ENGINE_CORE_ID));
   });
 
-  test("RED: a held split grammar (it packs no route) with no house skin refuses, naming the house; CONTROL: beside its house row, or a grammar packing its own route, it validates", async () => {
+  test("RED: a held split grammar (it packs no route) with no house skin refuses, naming the house; CONTROL: beside its house entry, or a grammar packing its own route, it validates", async () => {
     const packedPlugin = (title: string, shadows: Record<string, Record<string, string>>) =>
       new TextEncoder().encode(JSON.stringify({ title, "plugin-type": "plugin", type: "application/json", text: JSON.stringify({ tiddlers: shadows }) }));
     const split = packedPlugin(LARES_MEMETIC_WIKITEXT_PLUGIN_URI, { "lar:///x/parser": { title: "lar:///x/parser", "module-type": "parser", text: "" } });
@@ -144,7 +143,7 @@ describe("genesis-intake — the one intake core", () => {
     const torn = await genesisBytes();
     expect(() => validateGenesisBytes(torn, "test-intake", () => split)).toThrow(new RegExp(LARES_LARARIUM_PLUGIN_URI));
     expect(validateGenesisBytes(torn, "test-intake", () => whole).blobs?.[ENGINE_CORE_ID]).toBeTruthy();
-    expect(validateGenesisBytes(torn, "test-intake").blobs?.[ENGINE_CORE_ID], "no bytes held: the row check alone").toBeTruthy();
+    expect(validateGenesisBytes(torn, "test-intake").blobs?.[ENGINE_CORE_ID], "no bytes held: the entry check alone").toBeTruthy();
     const housed = await genesisBytes((d) => {
       (d as { blobs: Record<string, unknown> }).blobs[LARES_LARARIUM_PLUGIN_URI] = { ...blobEntry(LARES_LARARIUM_PLUGIN_URI, "fake-house"), kind: "lararium" };
     });

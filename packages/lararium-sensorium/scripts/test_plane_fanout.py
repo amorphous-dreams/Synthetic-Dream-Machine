@@ -49,7 +49,7 @@ def test_three_planes_ride_one_pass_and_idempotent_re_pass(tmp_path):
     # structure: every record parsed + landed (two recurring shapes → recurrence, no skips).
     s = res["planes"]["structure"]
     assert s == {"landed": 6, "already": 0, "skipped": 0}
-    # form: the induction kept templates and every record got its membership row.
+    # form: the induction kept templates and every record got its membership tiddler.
     f = res["planes"]["form"]
     assert f["forms"] >= 1 and f["landed"] == 6 and f["skipped"] == 0
 
@@ -61,10 +61,10 @@ def test_three_planes_ride_one_pass_and_idempotent_re_pass(tmp_path):
     entry = structure_cap._store.get(h)                              # structure by hash → provenance binds the cid
     assert any(p.get("verbatim_sha") == cid for p in entry["provenance"])
     assert entry["count"] == 3                                       # the A-shape recurs over c-0/c-2/c-4
-    form_row = form_cap._store.get(cid)                              # form by cid
-    assert form_row is not None
-    assert form_row["metadata"]["lar_verbatim_sha"] == cid
-    assert form_row["metadata"]["struct_hash"] == h                  # the cross-plane join key rides along
+    form_entry = form_cap._store.get(cid)                              # form by cid
+    assert form_entry is not None
+    assert form_entry["metadata"]["lar_verbatim_sha"] == cid
+    assert form_entry["metadata"]["struct_hash"] == h                  # the cross-plane join key rides along
 
     # PASS 2 over a FRESH composition: zero new on every plane (idempotence lives in the stores).
     pipe2, _store2, _planes2 = _pipeline(root)

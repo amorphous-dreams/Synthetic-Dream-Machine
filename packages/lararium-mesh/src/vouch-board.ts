@@ -132,7 +132,7 @@ export async function verifiedVouchesFromBoard(
   return verifiedVouchesFromRecords(Object.values(tiddlers), realm, verify, shadowed);
 }
 
-/** The verifying read over some stored records — the board's own, or the rows a vessel kept in its ledger. */
+/** The verifying read over some stored records — the board's own, or the entries a vessel kept in its ledger. */
 export async function verifiedVouchesFromRecords(
   records: Iterable<StoredLarRecord>,
   realm: string,

@@ -147,7 +147,7 @@ function fakeHome(): { home: string; claude: string; env: Record<string, string>
   put(claude, "plugins/config.json", "outside the two named files\n");
   put(claude, "plugins/cache/big.bin", "a plugin cache\n");
   for (const rel of ["session-env/e", "paste-cache/p", "shell-snapshots/s", "file-history/f", "cache/c", "telemetry/t", "sessions/a.key", "daemon/d", "backups/.claude.json.backup", "todos/x.json", "notes.txt"]) put(claude, rel, "never\n");
-  // projects: memory as plain files, transcripts once idle
+  // projects: memory as plain files, each transcript from its byte snapshot (one written five seconds back among them)
   put(claude, "projects/-home-me-proj/memory/MEMORY.md", "# Memory Index\n");
   put(claude, "projects/-home-me-proj/memory/sub/note.md", "a note\n");
   put(claude, "projects/-home-me-proj/aaaa.jsonl", `${'{"type":"user","text":"an idle transcript"}\n'.repeat(40)}`);
@@ -246,6 +246,7 @@ describe("the keep's session mirror", () => {
       "projects/-home-me-proj/memory/sub/", "projects/-home-me-proj/memory/sub/note.md",
       "projects/-home-me-proj/sessions/", "projects/-home-me-proj/sessions/aaaa.jsonl.zst",
       "projects/-home-me-proj/sessions/aaaa/", "projects/-home-me-proj/sessions/aaaa/subagents/", "projects/-home-me-proj/sessions/aaaa/subagents/agent-1.jsonl.zst",
+      "projects/-home-me-proj/sessions/live.jsonl.zst",
       "projects/-other/", "projects/-other/sessions/", "projects/-other/sessions/bbbb.jsonl.zst",
       "state/", "state/feedback/", "state/feedback/draft.md", "state/history.jsonl",
       "state/jobs/", "state/jobs/j1/", "state/jobs/j1/state.json", "state/jobs/j3/", "state/jobs/j3/deep/", "state/jobs/j3/deep/state.json",
@@ -271,6 +272,9 @@ describe("the keep's session mirror", () => {
   (ks5Elsewhere ? test.skip : test)(`KS5 RED · PARITY: the script's mirror half and the keep's mirror write byte-equal trees, on a first run and after the home moves${ks5Elsewhere ? ` (runs in ${ks5Elsewhere})` : ""}`, () => {
     for (const tool of ["bash", "python3", "rsync", "zstd"]) expect(spawnSync(tool, ["--version"], { encoding: "utf8" }).status, `${tool} stands on this machine (bin/sync runs on all four)`).toBe(0);
     const { env, claude, home } = fakeHome();
+    // The script still chooses transcripts by its own idle clock, and the keep chooses by bytes: the parity reads a home whose
+    // transcripts all rest, where both rules take the same files. KS9 reads the keep's own rule.
+    put(claude, "projects/-home-me-proj/live.jsonl", '{"type":"user","text":"mid-write"}\n');
     // The script reads the machine's own id and names; the keep's mirror reads the same sources here.
     const live = { HOME: home };
     const src = sources(live);
@@ -324,6 +328,38 @@ describe("the keep's session mirror", () => {
   });
 });
 
+describe("the keep's transcript choice", () => {
+  test("KS9 RED: bytes choose the transcripts: a fresh one mirrors, same bytes under a moved time stay, moved bytes under an older time follow, IDLE_MIN reads nowhere", () => {
+    // RED before: IDLE_MIN and each file's modification time chose. A transcript written five seconds back stayed out, a source
+    // whose time read older than its copy never compressed again, and a touched source compressed again with no byte moved.
+    const { env, claude } = fakeHome();
+    const src = sources({ ...env, IDLE_MIN: "100000" });
+    expect(src).not.toHaveProperty("idleMinutes");
+    expect(src).not.toHaveProperty("now");
+    const dev = readOrMintDevice(src), ws = join(scratch, "ws");
+    mirrorSessions(src, ws, dev);
+    const sessions = join(ws, "devices", dev.dir, "projects/-home-me-proj/sessions");
+    const kept = join(sessions, "aaaa.jsonl.zst"), live = join(sessions, "live.jsonl.zst");
+    expect(src.unzstd(live).toString("utf8")).toBe('{"type":"user","text":"mid-write"}\n');
+    // Same bytes, a moved time: the kept copy stays the very file it was (no compressor runs).
+    const packed: string[] = [];
+    const counting: SessionSources = { ...src, zstd: (from, to) => { packed.push(from); return src.zstd(from, to); } };
+    const before = lstatSync(kept);
+    const soon = Date.now() / 1000 + HOUR;
+    utimesSync(join(claude, "projects/-home-me-proj/aaaa.jsonl"), soon, soon);
+    mirrorSessions(counting, ws, dev);
+    expect(packed).toEqual([]);
+    expect(lstatSync(kept).ino).toBe(before.ino);
+    // Moved bytes, a time OLDER than the kept copy's: the snapshot's hash differs, so that transcript alone compresses again.
+    put(claude, "projects/-home-me-proj/aaaa.jsonl", '{"type":"user","text":"rewritten"}\n', { ageSec: 9 * HOUR });
+    mirrorSessions(counting, ws, dev);
+    expect(packed.map((p) => p.split("/").pop())).toEqual(["aaaa.jsonl.zst.snap"]);
+    expect(src.unzstd(kept).toString("utf8")).toBe('{"type":"user","text":"rewritten"}\n');
+    // No snapshot outlives the mirror.
+    expect(Object.keys(tree(sessions)).filter((k) => k.endsWith(".snap") || k.endsWith(".tmp"))).toEqual([]);
+  });
+});
+
 describe("the keep's Codex chatter", () => {
   /** A scratch `~/.codex`: the chatter the keep takes beside the files it never takes. */
   function fakeCodex(home: string): string {
@@ -358,6 +394,7 @@ describe("the keep's Codex chatter", () => {
       "history.jsonl",
       "sessions/", "sessions/2026/", "sessions/2026/12/", "sessions/2026/12/02/",
       "sessions/2026/12/02/rollout-2026-12-02T10-00-00-aaaa.jsonl.zst",
+      "sessions/2026/12/02/rollout-2026-12-02T11-00-00-live.jsonl.zst",
     ]);
     const rollout = "sessions/2026/12/02/rollout-2026-12-02T10-00-00-aaaa.jsonl";
     expect(src.unzstd(join(dest, "codex", `${rollout}.zst`)).toString("utf8")).toBe(readFileSync(join(codex, rollout), "utf8"));
@@ -372,22 +409,21 @@ describe("the keep's Codex chatter", () => {
     expect(tree(dest)).toEqual(t);
   });
 
-  test("KS7 RED: a rollout that read newer than its copy compresses again, one that rests idle later arrives, and history follows", () => {
+  test("KS7 RED: a rollout whose bytes moved compresses again, one written a moment back already stands, and history follows", () => {
     const { env, home } = fakeHome();
     const codex = fakeCodex(home);
     const src = sources(env), dev = readOrMintDevice(src), ws = join(scratch, "ws");
     mirrorSessions(src, ws, dev);
     const dest = join(ws, "devices", dev.dir, "codex");
     const rel = "sessions/2026/12/02/rollout-2026-12-02T10-00-00-aaaa.jsonl", live = "sessions/2026/12/02/rollout-2026-12-02T11-00-00-live.jsonl";
-    expect(existsSync(join(dest, `${live}.zst`))).toBe(false);
-    const then = Date.now() / 1000 - 2 * HOUR;
-    utimesSync(join(dest, `${rel}.zst`), then, then);
-    put(codex, rel, `${'{"type":"event_msg","text":"grown"}\n'.repeat(50)}`, { ageSec: HOUR / 2 });
-    put(codex, live, '{"type":"event_msg","text":"now idle"}\n', { ageSec: HOUR / 2 });
+    expect(src.unzstd(join(dest, `${live}.zst`)).toString("utf8")).toBe('{"type":"event_msg","text":"mid-write"}\n');
+    // The grown source carries an OLDER time than its kept copy: bytes decide, so it compresses again all the same.
+    put(codex, rel, `${'{"type":"event_msg","text":"grown"}\n'.repeat(50)}`, { ageSec: 2 * HOUR });
+    put(codex, live, '{"type":"event_msg","text":"now idle"}\n', { ageSec: 2 * HOUR });
     put(codex, "history.jsonl", '{"text":"a second prompt"}\n', { ageSec: 60 });
     mirrorSessions(src, ws, dev);
     expect(src.unzstd(join(dest, `${rel}.zst`)).toString("utf8")).toBe(readFileSync(join(codex, rel), "utf8"));
-    expect(existsSync(join(dest, `${live}.zst`))).toBe(true);
+    expect(src.unzstd(join(dest, `${live}.zst`)).toString("utf8")).toBe('{"type":"event_msg","text":"now idle"}\n');
     expect(readFileSync(join(dest, "history.jsonl"), "utf8")).toBe('{"text":"a second prompt"}\n');
   });
 

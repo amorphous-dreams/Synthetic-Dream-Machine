@@ -106,7 +106,7 @@ describe("each face's persona plane off the main thread's Repo", () => {
     const second = new AutomergeDocStore(record as never, selvesRecordOf(G0).bagId);
     expect(((await second.get(personaSelfTiddlerUri(0)))?.tiddler as { petname?: string }).petname).toBe("the-derived-face");
     expect(Object.keys(p0.doc()?.tiddlers ?? {}), "the plane takes no name").toEqual([]);
-    expect(opened, "the record's catalog row hears its bag once").toEqual([selvesRecordOf(G0).bagId]);
+    expect(opened, "the record's catalog entry hears its bag once").toEqual([selvesRecordOf(G0).bagId]);
     expect(await plane.restOf(0)).toBe("sealed");
     expect(await plane.restOf(1)).toBeNull();
   });

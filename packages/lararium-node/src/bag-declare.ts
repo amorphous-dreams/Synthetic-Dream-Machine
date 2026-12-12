@@ -36,7 +36,7 @@ import {
 import { type BagHome, type BagHomeRoots, type RepoRegistration } from "@lararium/mesh/bag-home";
 import { CARRIER_TYPE } from "@lararium/mesh/carrier-type";
 import { kv, metaFieldsFromBody, renderCarrier } from "./carrier-render.js";
-import { larConfigHome, larProjectionsHome } from "./vessel-paths.js";
+import { larConfigHome, larHouseRoot } from "./vessel-paths.js";
 import { atomicWriteFileSync } from "./fs-atomic.js";
 
 /** Where the operator's repo registry rests — `<root>/config/repos.json`, beside the operator's other settings,
@@ -85,10 +85,10 @@ export function unregisterRepo(id: string): Map<string, RepoRegistration> {
 }
 
 /** This vessel's roots — the registered repos plus the house bag home every standing vessel has. A bag homed in
- *  the house holds the operator's own bytes, so it rests under `<root>/projections/bags`, outside the hearth a
- *  re-founding clears. */
+ *  the house holds the operator's own bytes, so it rests under `<root>/bags` (the house's own canon source where no
+ *  `LAR_BAGS` names another), outside the hearth a re-founding clears. */
 export function bagHomeRoots(): BagHomeRoots {
-  return { hearth: join(larProjectionsHome(), "bags"), repositories: readRepoRegistry() };
+  return { hearth: join(larHouseRoot(), "bags"), repositories: readRepoRegistry() };
 }
 
 /**
@@ -163,8 +163,8 @@ export interface BagSighting {
 /**
  * Survey every bag under a directory — what stands there, and whether each sits where it says it belongs.
  *
- * `adrift` names the interesting row. A bag whose bytes sit somewhere its declaration does not point at
- * lets a Nexus seal live in a repository with nothing lying and nothing checked; this row gives that
+ * `adrift` names the interesting tiddler. A bag whose bytes sit somewhere its declaration does not point at
+ * lets a Nexus seal live in a repository with nothing lying and nothing checked; this tiddler gives that
  * mismatch its surface.
  */
 export function surveyBags(dir: string, roots: BagHomeRoots = bagHomeRoots()): BagSighting[] {
@@ -181,7 +181,7 @@ export function surveyBags(dir: string, roots: BagHomeRoots = bagHomeRoots()): B
       bag: name, dir: bagDir, manifest,
       // BOTH SIDES RESOLVED. `declared.dir` comes from the roots and is always absolute; `bagDir` is
       // whatever the caller handed in. Compared as raw strings, a caller passing a RELATIVE directory
-      // reads every bag in it as adrift — seven false alarms about the one condition this row exists to
+      // reads every bag in it as adrift — seven false alarms about the one condition this tiddler exists to
       // report, and the survey has no way to be right about a path it never normalized.
       adrift: declared.ok ? resolve(declared.dir, name) !== resolve(bagDir) : false,
     });

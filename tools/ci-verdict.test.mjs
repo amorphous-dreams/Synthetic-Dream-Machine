@@ -1,7 +1,7 @@
 // ci-verdict.test — the reader's law over a RECORDED reading of this repository's own CI (`ci-verdict.fixture.json`):
 // twelve runs of one branch, of which one still ran, six got cancelled by a newer push and five completed red, plus the
 // job view of the newest whole run. No network, no `gh`: `readVerdict` takes the JSON as data.
-import test from "node:test";
+import test, { mock } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync, chmodSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -73,7 +73,7 @@ test("UNREAD: a head whose run still runs, and a head no run names", () => {
 });
 
 test("the count of runs cancelled since the last whole verdict reads off the list, in any order", () => {
-  // Drop the two newest rows: the newest left is a cancelled run, with two more between it and the red run before them.
+  // Drop the two newest entries: the newest left is a cancelled run, with two more between it and the red run before them.
   const older = [...runs].sort((x, y) => y.createdAt.localeCompare(x.createdAt)).slice(2);
   const v = readVerdict({ runs: [...older].reverse(), head: older[0].headSha, views: {} });
   assert.equal(v.state, "unread");
@@ -83,26 +83,26 @@ test("the count of runs cancelled since the last whole verdict reads off the lis
 
 test("RED: a run cancelled AFTER a job failed still reads red", () => {
   const planted = clone(runs);
-  const row = planted.find((r) => r.databaseId === RED_RUN);
-  row.conclusion = "cancelled";
-  const v = readVerdict({ runs: planted, head: row.headSha, views });
+  const entry = planted.find((r) => r.databaseId === RED_RUN);
+  entry.conclusion = "cancelled";
+  const v = readVerdict({ runs: planted, head: entry.headSha, views });
   assert.equal(v.state, "red");
   assert.match(v.why, /reads cancelled, and a job in it already failed/);
 });
 
 test("GREEN: only a completed success on the head itself reads green; CONTROL: one failed job turns it red", () => {
   const planted = clone(runs);
-  const row = planted.find((r) => r.databaseId === RED_RUN);
-  row.conclusion = "success";
+  const entry = planted.find((r) => r.databaseId === RED_RUN);
+  entry.conclusion = "success";
   const greenView = { jobs: views[RED_RUN].jobs.map((j) => ({ ...j, conclusion: "success", steps: [] })) };
-  const v = readVerdict({ runs: planted, head: row.headSha, views: { [RED_RUN]: greenView } });
+  const v = readVerdict({ runs: planted, head: entry.headSha, views: { [RED_RUN]: greenView } });
   assert.equal(v.state, "green");
   assert.equal(exitOf(v.state), 0);
   assert.equal(v.last.coversHead, true);
   // A green verdict on an OLDER head says nothing about a newer one.
   assert.equal(readVerdict({ runs: planted, head: planted.find((r) => r.status === "in_progress").headSha }).state, "unread");
   greenView.jobs[0].conclusion = "failure";
-  assert.equal(readVerdict({ runs: planted, head: row.headSha, views: { [RED_RUN]: greenView } }).state, "red");
+  assert.equal(readVerdict({ runs: planted, head: entry.headSha, views: { [RED_RUN]: greenView } }).state, "red");
 });
 
 test("a whole red run with no job view handed over reads red, and says its jobs went unread", () => {
@@ -124,6 +124,7 @@ const unfolded = (over = {}) => ({ jobs: [
   { name: "Held-out · herm-mesh-roll", status: "completed", conclusion: "success" },
   { name: "Held-out · mesh-scenarios-crossing", status: "completed", conclusion: "success" },
   { name: "Held-out · mesh-scenarios-meme", status: "completed", conclusion: "success" },
+  { name: "Held-out · contract-witness", status: "completed", conclusion: "success" },
   { name: "Merge the cells", status: "completed", conclusion: "success" },
 ].map((j) => ({ ...j, ...(over[j.name] ?? {}) })) });
 const heldRun = (over = {}) => [{ databaseId: 7, headSha: "c".repeat(40), status: "completed", conclusion: "success", createdAt: "2026-10-14T02:00:00Z", url: "https://example.invalid/7", ...over }];
@@ -148,7 +149,8 @@ test("RED: the recorded held-out run reads red for its own head and names each d
   assert.equal(h.behind, 0);
   assert.deepEqual(Object.fromEntries(h.drivers.map((d) => [d.driver, d.result])),
     // The recorded run holds no roll cell, so that driver answered no job there.
-    { civic: "success", crossing: "success", "herm-mesh": "failure", "herm-mesh-roll": "unread", "mesh-scenarios": "success" });
+    // Nor any contract-witness cell (that driver joined held-out at collapse K6).
+    { civic: "success", crossing: "success", "herm-mesh": "failure", "herm-mesh-roll": "unread", "mesh-scenarios": "success", "contract-witness": "unread" });
   const text = renderHeldOut(h).join("\n");
   assert.match(text, /^held-out: RED for cb8a1a9a8 — run 38491127984 reads failure: herm-mesh, Held-out · browser-weld failed/);
   assert.match(text, /herm-mesh: failure — red: herm-mesh/);
@@ -216,7 +218,7 @@ test("GREEN: an unfolded run on the head reads green only with every driver gree
   assert.equal(running.state, "unread");
   assert.equal(running.drivers.find((d) => d.driver === "civic").result, "running");
   assert.equal(readHeldOut({ runs: heldRun({ conclusion: "cancelled" }), head, views: { 7: unfolded({ "Held-out · civic": { conclusion: "cancelled" } }) } }).state, "unread");
-  assert.deepEqual(heldOutDrivers(undefined).rows.map((r) => r.result), DRIVERS.map(() => "unread"));
+  assert.deepEqual(heldOutDrivers(undefined).entries.map((r) => r.result), DRIVERS.map(() => "unread"));
 });
 
 test("the third reading says and never blocks: the door's exit code follows the CI reading alone", () => {
@@ -260,7 +262,7 @@ test("a detached checkout refuses an unnamed branch before reading runs; an atta
   }
 });
 
-// ── B3: the three-state verdict, --wait, and the job-minutes line ─────────────────────────────────────────────
+// ── B3: the three-state verdict, one whole read, and the job-minutes line ─────────────────────────────────────────────
 const T0 = "2026-10-30T10:00:00Z", T1 = "2026-10-30T10:06:00Z";
 const SHA = "a".repeat(40);
 const mkRun = (o = {}) => ({ databaseId: 11, headSha: SHA, status: "completed", conclusion: "success", createdAt: T0, url: "https://example/run/11", ...o });
@@ -274,7 +276,7 @@ function fake(table) {
   const n = {}, calls = [];
   const sh = (cmd, args) => {
     calls.push([cmd, ...args]);
-    if (calls.length > 400) throw Object.assign(new Error("runaway vigil"), { stderr: "runaway vigil: the test stopped a wait that never ends" });
+    if (calls.length > 400) throw Object.assign(new Error("runaway read"), { stderr: "runaway read: the test stopped a reader that never ends" });
     let key;
     if (cmd === "git") key = args.includes("--abbrev-ref") ? "branch" : "rev";
     else if (args[1] === "list") key = `${args[args.indexOf("--workflow") + 1] === "CI" ? "runs" : "heldRuns"}${args.includes("--commit") ? "AtSha" : ""}`;
@@ -291,9 +293,9 @@ function fake(table) {
 }
 const door = async (table, extra = [], opts = {}) => {
   const f = fake({ rev: SHA, ...table });
-  const out = [], err = [], slept = [];
-  const code = await main([...extra, "--branch", "topic", "--head", SHA], { sh: f.sh, sleep: async (ms) => { slept.push(ms); }, log: (l) => out.push(l), err: (l) => err.push(l), heldOutPatterns: ["**"], ...opts });
-  return { code, out: out.join("\n"), err: err.join("\n"), slept, ...f };
+  const out = [], err = [];
+  const code = await main([...extra, "--branch", "topic", "--head", SHA], { sh: f.sh, log: (l) => out.push(l), err: (l) => err.push(l), heldOutPatterns: ["**"], ...opts });
+  return { code, out: out.join("\n"), err: err.join("\n"), ...f };
 };
 const GREEN_TABLE = () => ({ runs: [mkRun()], "view:11": { jobs: [mkJob("Test", T0, T1)] }, heldRuns: [mkHeld()], "view:22": heldGreenView() });
 
@@ -303,7 +305,6 @@ test("CONTROL: a recorded green CI and green held-out exit 0, and print the job-
   assert.match(r.out, /ci-verdict: GREEN/);
   assert.match(r.out, /held-out: GREEN/);
   assert.match(r.out, /^job-minutes: 6\.0 \(critical path 6\.0 min\)$/m);
-  assert.deepEqual(r.slept, []);
 });
 
 test("classifyFailure: a 5xx, a timeout and a dropped network read UNREADABLE; a missing gh and an unknown branch are hard", () => {
@@ -319,21 +320,35 @@ test("classifyFailure: a 5xx, a timeout and a dropped network read UNREADABLE; a
   assert.ok(![0, 1, 2, 3].includes(exitOf("unreadable")), "UNREADABLE owns its exit code");
 });
 
-test("RED: a recorded 502 then green returns green after one wait", async () => {
-  const r = await door({ ...GREEN_TABLE(), runs: (n) => (n === 1 ? bad502() : [mkRun()]) });
-  assert.equal(r.code, 0, r.out + r.err);
-  assert.equal(r.slept.length, 1);
-  assert.equal(r.slept[0], 180000, "the default interval reads the house poll floor: three minutes");
+test("RED: the reader arms no timer, reads no quota and reads each list once: one whole read per run, however the head reads", async () => {
+  const timers = mock.method(globalThis, "setTimeout");
+  const intervals = mock.method(globalThis, "setInterval");
+  try {
+    const live = await door({ ...GREEN_TABLE(), runs: (n) => (n === 1 ? [mkRun({ status: "in_progress", conclusion: null })] : [mkRun()]) });
+    assert.equal(live.code, 2, "a run still running reads unread at once; the caller runs the reader again");
+    assert.equal(live.n.runs, 1);
+    assert.equal(live.n.rateLimit, undefined, "no quota read paces anything");
+    const cancelled = await door({ ...GREEN_TABLE(), runs: (n) => (n === 1 ? [mkRun({ conclusion: "cancelled" })] : [mkRun()]) });
+    assert.equal(cancelled.code, 2, "a cancelled-clean run measured nothing");
+    assert.equal(cancelled.n.runs, 1);
+    const held = await door({ ...GREEN_TABLE(), heldRuns: (n) => (n < 3 ? [] : [mkHeld()]), heldRunsAtSha: [] });
+    assert.equal(held.code, 0, "the third reading only says");
+    assert.match(held.out, /held-out: UNREAD/);
+    assert.equal(held.n.heldRuns, 1);
+    assert.equal(timers.mock.callCount(), 0);
+    assert.equal(intervals.mock.callCount(), 0);
+  } finally { timers.mock.restore(); intervals.mock.restore(); }
 });
 
-test("RED: a 502 forever exits UNREADABLE (its own code), never RED and never GREEN", async () => {
+test("RED: a 502 exits UNREADABLE (its own code) on the one read, never RED and never GREEN; a 502 then green stays UNREADABLE for this run", async () => {
   const r = await door({ ...GREEN_TABLE(), runs: bad502 });
   assert.equal(r.code, 4, r.out + r.err);
   assert.match(r.out, /ci-verdict: UNREADABLE for aaaaaaaaa/);
   assert.doesNotMatch(r.out, /ci-verdict: (RED|GREEN)/);
-  assert.equal(r.slept.length, 6, "six reads again, then it says so");
-  const wait = await door({ ...GREEN_TABLE(), runs: bad502 }, ["--wait"]);
-  assert.equal(wait.code, 4, "under --wait the same bounded wait ends in UNREADABLE");
+  assert.equal(r.n.runs, 1, "one read, then it says so");
+  const once = await door({ ...GREEN_TABLE(), runs: (n) => (n === 1 ? bad502() : [mkRun()]) });
+  assert.equal(once.code, 4);
+  assert.equal(once.n.runs, 1);
 });
 
 test("RED: a run whose jobs endpoint stays 502 falls back to that run's own conclusion at the exact sha", async () => {
@@ -353,56 +368,6 @@ test("a head the branch list's window misses is asked for by sha (`gh run list -
   const r = await door({ ...GREEN_TABLE(), runs: [mkRun({ headSha: "b".repeat(40), databaseId: 99 })], "view:99": { jobs: [] }, runsAtSha: [mkRun()], heldRuns: [], heldRunsAtSha: [mkHeld()] });
   assert.equal(r.code, 0, r.out + r.err);
   assert.ok(r.calls.some((c) => c.includes("--commit") && c.includes(SHA)));
-});
-
-test("RED: --wait returns once neither reading is unread: unread, unread, green returns green on the third read", async () => {
-  const r = await door({ ...GREEN_TABLE(), runs: (n) => (n < 3 ? [mkRun({ status: "in_progress", conclusion: null })] : [mkRun()]) }, ["--wait", "--interval", "300"]);
-  assert.equal(r.code, 0, r.out + r.err);
-  assert.equal(r.n.runs, 3);
-  assert.deepEqual(r.slept, [300000, 300000], "CONTROL: an interval over the floor paces every wait");
-});
-
-const quotaPending = () => ({ ...GREEN_TABLE(), runs: (n) => n === 1 ? [mkRun({ status: "in_progress", conclusion: null })] : [mkRun()] });
-const reportedQuota = (remaining) => ({ resources: { core: { limit: 5000, remaining, reset: 4102444800 } } });
-
-test("G54: low reported quota widens the next wait", async () => {
-  const low = await door({ ...quotaPending(), rateLimit: reportedQuota(10) }, ["--wait"]);
-  assert.equal(low.code, 0);
-  assert.ok(low.slept[0] > 180000, `low quota should widen the wait, got ${low.slept[0]} ms`);
-});
-
-test("G54 control: full reported quota keeps the floor", async () => {
-  const full = await door({ ...quotaPending(), rateLimit: reportedQuota(5000) }, ["--wait"]);
-  assert.equal(full.code, 0);
-  assert.deepEqual(full.slept, [180000]);
-});
-
-test("RED: the house poll floor holds three minutes; --interval under it refuses by name before any read, and every wait of a --wait vigil reads at least the floor", async () => {
-  const { POLL_FLOOR_S } = await import("./ci-verdict.mjs");
-  assert.equal(POLL_FLOOR_S, 180, "the operator's law (2026-11-05): poll CI no closer than three minutes");
-  const r = await door(GREEN_TABLE(), ["--wait", "--interval", "30"]);
-  assert.equal(r.code, 3, "a refusal reads the reader's own usage code, never 2 (unread), which a vigil would read as wait on");
-  assert.match(r.err, /poll-under-floor: 30 < 180/);
-  assert.equal(r.calls.length, 0, "the refusal reads nothing");
-  const w = await door({ ...GREEN_TABLE(), runs: (n) => (n === 1 ? bad502() : n < 4 ? [mkRun({ status: "in_progress", conclusion: null })] : [mkRun()]) }, ["--wait"]);
-  assert.equal(w.code, 0, w.out + w.err);
-  assert.ok(w.slept.length >= 3, "a dark read and two unread reads each waited");
-  for (const ms of w.slept) assert.ok(ms >= 180000, `a wait of ${ms} ms polls closer than the floor`);
-});
-
-test("RED: without --wait an unread head exits 2 at once; a cancelled-clean run keeps --wait waiting", async () => {
-  const once = await door({ ...GREEN_TABLE(), runs: [mkRun({ status: "in_progress", conclusion: null })] });
-  assert.equal(once.code, 2);
-  assert.equal(once.n.runs, 1);
-  const w = await door({ ...GREEN_TABLE(), runs: (n) => (n === 1 ? [mkRun({ conclusion: "cancelled" })] : [mkRun()]) }, ["--wait"]);
-  assert.equal(w.code, 0);
-  assert.equal(w.n.runs, 2, "the cancelled-clean run measured nothing, so the wait read again");
-});
-
-test("RED: --wait also waits for a held-out run that does not name the head yet", async () => {
-  const r = await door({ ...GREEN_TABLE(), heldRuns: (n) => (n < 3 ? [] : [mkHeld()]), heldRunsAtSha: [] }, ["--wait"]);
-  assert.equal(r.code, 0, r.out + r.err);
-  assert.equal(r.n.heldRuns, 3);
 });
 
 test("job-minutes: a recorded jobs JSON sums to the figure by hand; critical path is the run's first start to last end", () => {
@@ -433,7 +398,7 @@ test("the door still exits 3 when gh is absent, and 3 for a hard read failure (n
   const r = await door({ ...GREEN_TABLE(), runs: () => Object.assign(new Error("x"), { stderr: "HTTP 404: Not Found" }) });
   assert.equal(r.code, 3);
   assert.match(r.err, /ci-verdict: could not read/);
-  assert.deepEqual(r.slept, [], "a hard failure never waits");
+  assert.equal(r.n.runs, 1);
 });
 
 // ── Luna and Sol read the verdict door ───────────────────────────────────────────────────────────────────────
@@ -445,56 +410,39 @@ test("RED: an explicit HTTP status decides before any word: a 404 that mentions 
   assert.equal(classifyFailure(Object.assign(new Error("x"), { stderr: "HTTP 401: Bad credentials" })), "hard");
 });
 
-test("RED: a branch that holds no run is checked for existence: a 404 is a hard read (3), never a vigil with no end", async () => {
+test("RED: a branch that holds no run is checked for existence: a 404 is a hard read (3), never an unread that every rerun repeats", async () => {
   const gone = () => Object.assign(new Error("x"), { stderr: "HTTP 404: Branch not found" });
-  const r = await door({ runs: [], runsAtSha: [], branchApi: gone, heldRuns: [], heldRunsAtSha: [] }, ["--wait"]);
+  const r = await door({ runs: [], runsAtSha: [], branchApi: gone, heldRuns: [], heldRunsAtSha: [] });
   assert.equal(r.code, 3, r.out + r.err);
-  assert.deepEqual(r.slept, []);
   const real = await door({ runs: [], runsAtSha: [], branchApi: "topic", heldRuns: [], heldRunsAtSha: [] });
   assert.equal(real.code, 2, "a real branch with no run yet reads unread");
 });
 
-test("RED: --wait never ends in success over a held-out reading it could not read: UNREADABLE exits 4, a hard held-out failure exits 3; without --wait the third reading still only says", async () => {
+test("the third reading only says: a held-out reading that could not be read, dark or hard, leaves the exit at the CI reading", async () => {
   const dark = { ...GREEN_TABLE(), heldRuns: bad502, heldRunsAtSha: bad502 };
-  const w = await door(dark, ["--wait"]);
-  assert.equal(w.code, 4, w.out + w.err);
-  assert.match(w.out, /held-out: UNREADABLE/);
   const plain = await door(dark);
-  assert.equal(plain.code, 0, "the exit follows the CI reading alone outside a vigil");
+  assert.equal(plain.code, 0, "the exit follows the CI reading alone");
+  assert.match(plain.out, /held-out: UNREADABLE/);
   const hard = { ...GREEN_TABLE(), heldRuns: () => Object.assign(new Error("x"), { stderr: "HTTP 404: Not Found" }) };
-  assert.equal((await door(hard, ["--wait"])).code, 3);
+  assert.equal((await door(hard)).code, 0);
 });
 
-test("RED: a poll whose milliseconds pass the timer limit refuses by name; a lawful poll stands", async () => {
-  const { pollRefusal } = await import("./ci-verdict.mjs");
-  assert.match(pollRefusal("2147484"), /^poll-over-timer-limit: 2147484/);
-  assert.match(pollRefusal(2147484), /poll-over-timer-limit/);
-  assert.equal(pollRefusal("2147483"), null);
-  assert.equal(pollRefusal("300"), null, "control: a lawful poll still works");
-});
-
-test("RED: --wait on a branch no held-out driver measures ends at its CI verdict and says so, held-out UNREAD never green; CONTROL: a branch the workflow measures keeps waiting", async () => {
+test("a branch no held-out driver measures says so beside its UNREAD third reading, never green; a branch the workflow measures carries no such note", async () => {
   const lane = ["develop", "main"];
   const T = { ...GREEN_TABLE(), heldRuns: [], heldRunsAtSha: [] };
-  const r = await door(T, ["--wait", "--branch", "develop--x"], { heldOutPatterns: lane });
+  const r = await door(T, ["--branch", "develop--x"], { heldOutPatterns: lane });
   assert.equal(r.code, 0, r.out + r.err);
   assert.match(r.out, /held-out: UNREAD/);
   assert.match(r.out, /raises no run on this branch/);
   assert.ok(!/held-out: GREEN/.test(r.out));
-  assert.deepEqual(r.slept, []);
-  // CONTROL: a branch the push patterns include still waits for the held-out run.
-  const c = await door({ ...T, heldRuns: (n) => (n < 3 ? [] : [mkHeld()]), heldRunsAtSha: [], "view:22": heldGreenView() }, ["--wait", "--branch", "develop"], { heldOutPatterns: lane });
-  assert.equal(c.code, 0, c.out + c.err);
-  assert.ok(c.slept.length >= 2);
-  assert.match(c.out, /held-out: GREEN/);
+  const c = await door(T, ["--branch", "develop"], { heldOutPatterns: lane });
+  assert.match(c.out, /held-out: UNREAD/);
+  assert.doesNotMatch(c.out, /raises no run on this branch/);
   assert.deepEqual([heldOutMeasures("main", lane), heldOutMeasures("develop", lane), heldOutMeasures("develop--tools-ci", lane), heldOutMeasures("feature/other", lane)], [true, true, false, false]);
 });
 
-test("heldOutBranchPatterns reads the real held-out.yml: develop and main included, lane branches excluded", () => {
+test("heldOutBranchPatterns reads the real held-out.yml: by hand alone, so no branch gets a run on its own", () => {
   const p = heldOutBranchPatterns();
-  assert.ok(Array.isArray(p) && p.length >= 2, String(p));
-  assert.equal(heldOutMeasures("develop--a", p), false);
-  assert.equal(heldOutMeasures("lane/a", p), false);
-  assert.equal(heldOutMeasures("develop", p), true);
-  assert.equal(heldOutMeasures("main", p), true);
+  assert.deepEqual(p, []);
+  for (const b of ["develop", "main", "develop--a", "lane/a"]) assert.equal(heldOutMeasures(b, p), false, b);
 });

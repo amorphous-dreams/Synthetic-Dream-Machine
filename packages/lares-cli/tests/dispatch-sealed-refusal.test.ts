@@ -1,6 +1,6 @@
 /**
  * dispatch-sealed-refusal — a sealed act the vessel refused reaches the person as ONE plain line and a non-zero exit,
- * never a stack trace, whichever command let it travel (the dispatcher renders it, as it renders a shut row).
+ * never a stack trace, whichever command let it travel (the dispatcher renders it, as it renders a shut entry).
  */
 import { afterEach, describe, expect, test, vi } from "vitest";
 

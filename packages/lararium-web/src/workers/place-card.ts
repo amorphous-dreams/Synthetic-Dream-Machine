@@ -4,7 +4,7 @@
  * next key rests on one paper card alone, so a lost or leaked device key rotates the place once with it. A card a person
  * mis-copies would freeze the place at its next rotation, so the founding writes no key until the card reads back true.
  *
- * The card's lines (its fields, its three code rows, its confirm phrase) ride the ceremony's brokered port to the clean
+ * The card's lines (its fields, its three code records, its confirm phrase) ride the ceremony's brokered port to the clean
  * ceremony document alone: the surface page hears the ask's public words and opens the ceremony, as for every custody ask.
  * The typed code arrives on that port, decodes on the vessel worker's thread, and compares with the seed there.
  *
@@ -15,6 +15,7 @@ import { coldKeyCardLines, coldKeySeedFromCode } from "@lararium/mesh/cold-key-c
 import { type Credential } from "@lararium/mesh/keyslot-door";
 import { type PlaceFoundingCard } from "@lararium/mesh/place-founding-card";
 import type { CeremonyAskSpec } from "./ceremony-door.js";
+import type { KeeperRoute } from "@lararium/browser";
 
 /** A card that never read back, or one the person declined: nothing was written. */
 export class PlaceCardRefused extends Error {
@@ -26,9 +27,9 @@ const TRIES = ATTEMPT_BUDGET;
 const CODE_CHARACTERS = 72;
 
 /** What the card serves, in the person's words: the ceremony shows it above the card. */
-const SERVES = "This is this browser's place card: the cold next key of this browser's place. Write its three code rows on paper "
+const SERVES = "This is this browser's place card: the cold next key of this browser's place. Write its three code records on paper "
   + "and keep the paper away from this device. If this device's key is ever lost or leaks, this card rotates the place once. "
-  + "Then type the three code rows back below (dashes and spaces optional), not the confirm words.";
+  + "Then type the three code records back below (dashes and spaces optional), not the confirm words.";
 
 /** Why a typed code failed, in words the next attempt shows. */
 function faultOf(typed: string): string | null {
@@ -44,7 +45,7 @@ function faultOf(typed: string): string | null {
 }
 
 /** The founding's read-back over one session's ceremony door: the card shows once per attempt, `ATTEMPT_BUDGET` (five) attempts at most. */
-export function ceremonyPlaceCard(door: { ask(spec: CeremonyAskSpec): Promise<Credential | null> }): PlaceFoundingCard {
+export function ceremonyPlaceCard(door: { ask(spec: CeremonyAskSpec): Promise<Credential | KeeperRoute | null> }): PlaceFoundingCard {
   return {
     async readBack(card, fingerprint, generation) {
       const lines = coldKeyCardLines(card.seed, { purpose: "the next key of this browser's place; it rotates the place once", chairLabel: "place", generation, charterFingerprint: fingerprint });
@@ -52,7 +53,8 @@ export function ceremonyPlaceCard(door: { ask(spec: CeremonyAskSpec): Promise<Cr
       for (let tries = 0; tries < TRIES; tries++) {
         const answer = await door.ask({ kind: "card", act: "found this browser's place", face: null, card: lines,
           words: `${SERVES}${note ? ` Attempt ${tries + 1} of ${TRIES}: the last one read ${note}. ${attemptWarning(TRIES - tries, "read-back", TRIES)}` : ""}` });
-        if (answer === null || answer.kind !== "passphrase") throw new PlaceCardRefused("card-declined", "the place card was not read back; nothing was written. Opening this page again prints a new card: discard this one");
+        // A card ask decodes on this thread (it printed the card), so its answer holds the typed code itself, never a ticket.
+        if (answer === null || answer.kind !== "passphrase" || !("passphrase" in answer)) throw new PlaceCardRefused("card-declined", "the place card was not read back; nothing was written. Opening this page again prints a new card: discard this one");
         const fault = faultOf(answer.passphrase);
         if (fault === null) {
           const back = coldKeySeedFromCode(answer.passphrase);

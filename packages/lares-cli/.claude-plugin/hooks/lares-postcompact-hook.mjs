@@ -6,7 +6,7 @@
  * wake epoch (an ordering stamp); its instance keys its own lineage. The door guards it (strict, uncut) and lands it with its lineage; hooks never write the card's
  * slots, so the answer hands back the #/instances line, and the session's counter marks it unfiled: the next stop names the `ah`
  * that files it, an instance's own act. A landing that never ran marks the counter too.
- * Any fault exits 0 (lar:///ha.ka.ba/kahua/memory/wave/spirit-om-ah-hum).
+ * Any fault exits 0 (lar:///ha.ka.ba/memory/rulings/the-breath-om-ah-hum).
  */
 import { readFileSync } from "node:fs";
 import {
@@ -31,7 +31,7 @@ try {
       const bearing = [
         ...(typeof input.session_id === "string" && /^[A-Za-z0-9_-]{1,128}$/.test(input.session_id) ? [`instance=${input.session_id}`] : []),
       ];
-      const answer = parseAnswer((await settle(run(spiritArgv("hum", pet, "end=compaction", "file=-", ...bearing), summary, LANDING_BUDGET_MS), LANDING_BUDGET_MS))?.stdout);
+      const answer = parseAnswer((await settle(run(spiritArgv("hum", pet, "end=compaction", "file=-", ...bearing), summary), LANDING_BUDGET_MS))?.stdout);
       unfiled = answer?.ok !== true ? String(answer?.error?.message ?? `the door answered nothing; ${byHand}`)
         : answer.data?.filed === false ? String(answer.data?.unfiled ?? "the #/instances line stayed unfiled") : null;
     }

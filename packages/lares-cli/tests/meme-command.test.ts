@@ -114,7 +114,7 @@ describe("the meme door's argument law, no daemon", () => {
   });
   test("the family listing rides the call door: `lares get meme=true` sends its container and tree= as params", async () => {
     expect((await callPlan(parseArgs(["get", "meme=true", "bag=sdm"]), NO_SOURCES)).plan).toEqual(sent("get", { meme: "true", bag: "sdm" }));
-    expect((await callPlan(parseArgs(["get", "meme=true", "recipe=lares", "tree=true", "face=2"]), NO_SOURCES))).toEqual({ plan: sent("get", { meme: "true", recipe: "lares", tree: "true" }), face: "2", nobody: null, tally: null });
+    expect((await callPlan(parseArgs(["get", "meme=true", "recipe=lares", "tree=true", "face=2"]), NO_SOURCES))).toEqual({ plan: sent("get", { meme: "true", recipe: "lares", tree: "true" }), face: "2", tally: null });
   });
   test("a bag beside realm= names that bag's realm: both ride the call as written, for the VM to bind", async () => {
     const realm = "c1ab".repeat(16);
@@ -757,14 +757,14 @@ describe("project --to md over the daemon — the pair in the reply", () => {
 
 /** A carrier built from parts at read time — nothing here declares, so no sweep enrols the fixture. */
 const governed = (tags: string[], body = "", extraMeta: string[] = []): string => {
-  const rows: Array<[string, string]> = [
+  const entries: Array<[string, string]> = [
     ...extraMeta.map((l) => l.split(/\s*=\s*/, 2) as [string, string]),
     ["tags", `[${tags.map((t) => `"${t}"`).join(", ")}]`],
     ["uri-path", `"ha.ka.ba/t/${tags.join("-").replace(/[^a-z]+/g, "-")}"`],
   ];
   // The column law, so a fixture never reads as DRIFT and hides the fault the case is about.
-  const pad = Math.max(...rows.map(([k]) => k.length));
-  return ["```" + "toml meta", ...rows.map(([k, v]) => `${k.padEnd(pad)} = ${v}`), "```", "", body, ""].join("\n");
+  const pad = Math.max(...entries.map(([k]) => k.length));
+  return ["```" + "toml meta", ...entries.map(([k, v]) => `${k.padEnd(pad)} = ${v}`), "```", "", body, ""].join("\n");
 };
 
 const say = (): { lines: string[]; done: () => string } => {

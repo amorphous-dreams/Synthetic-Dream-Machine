@@ -6,7 +6,7 @@
 ```toml meta
 cacheable = false
 role      = "record beside the wiki layer ontology (the doctrine stands at api/pono/wiki-layer-ontology): it keeps the alpha transition, the crossing grain, the open transitive closure, the pack refinements and what the build owes; the doctrine reads the wiki layer stack in OCI-aligned nouns — library layers / write layer / instance mounts; named⇒shareable vs typed-slot⇒owned; only the write layer crosses (motion rides ACTION verbs, never VCS verbs); writes flow through the layer's own wiki; recipe DAG; the wiki-as-bag quine; transitive closure held open; the ALPHA TRANSITION (#/alpha-transition) — why the tree does not yet wear the shore: `bags/` survives because the substrate gets paved, three roles ride it and only the hand-edit door retires, the standing carriers stay put, the window carries the risk and the weld lands last"
-tags      = ["api/pono/meme"]
+tags      = ["lar:///ha.ka.ba/lares/api/pono/meme"]
 title     = "lar:///ha.ka.ba/lares/docs/pono/wiki-layer-ontology"
 type      = "text/memetic-wikitext+tiddlywiki"
 uri-path  = "ha.ka.ba/lares/docs/pono/wiki-layer-ontology"
@@ -145,6 +145,6 @@ The 2026-09-02 ruling read that `@daemon` "will likely seed a canon-bag layer of
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;kta3m26XPRj66ypniSG8C4C7v78ce-CZRgfz1wZ-8GY`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;zQRC2COl1QXZKjLyO7z3e7EkZhvfO7_GalM3XUv_zMQ`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -16,16 +16,16 @@
  * ── WHERE THE VOCABULARY COMES FROM (derive, never enumerate) ─────────────────────────────────────────────
  * The seed owns its living grammar and the operator owns the seed, so no law here keeps a word list of its own.
  * The seat orders and the firing names come from the seed's `set-aim`, `set-steer` and `set-yield` procedures.
- * The RETIRED names come from one canon row, grammar-watch#/the-kupono-cut's
+ * The RETIRED names come from one canon entry, grammar-watch#/the-kupono-cut's
  * ``<<has entity=`kupono-cut` name=`retired` params=`…`>>``: a name the operator rules pono again leaves that
- * row and this gate follows with no edit. The sigil vocabulary itself stays open (a new sigil enters the
+ * entry and this gate follows with no edit. The sigil vocabulary itself stays open (a new sigil enters the
  * grammar as a tagged tiddler), so no law lists the LIVE heads. The old frame sigil reads retired by what it
  * DID, never by its head: a firing (`aim`, `steer`, `yield`) rides `set` alone, and ``<<~ lares emote=`…`>>``,
  * the house's own stage direction, reads pono (operator ruling 2026-11-26).
  *
- * ── THE SHELF FOLLOWS THE SAME ROW ────────────────────────────────────────────────────────────────────────
+ * ── THE SHELF FOLLOWS THE SAME ENTRY ────────────────────────────────────────────────────────────────────────
  * The sigil tiddlers under `tiddlers/sigil-*.tid` generate the grammar table, so a retired name that kept its
- * tiddler would keep its sigil. This gate already reads the retired row, so the burn rides here: no retired
+ * tiddler would keep its sigil. This gate already reads the retired entry, so the burn rides here: no retired
  * name stands as `sigil-<name>.tid`, and `sigil-lares.tid` (the stage direction) stands.
  */
 
@@ -133,11 +133,11 @@ const firingsRideSet = (text: string): string[] => {
 const entityTicks = (text: string): string[] =>
   text.split("\n").flatMap((l, i) => (l.startsWith("\\procedure") && /&#96;<<[\w-]+>>&#96;/.test(l) ? [`${i + 1}: &#96;<<param>>&#96; in a procedure body · ${l.slice(0, 60)}`] : []));
 
-/** A standalone `~mu` call names a tool the seed's own Mu rows define (a carry's name included: one `~mu` summons a tool or a combination). */
+/** A standalone `~mu` call names a tool the seed's own Mu entries define (a carry's name included: one `~mu` summons a tool or a combination). */
 const muCallsNameTools = (text: string): string[] => {
   const tools = new Set([...text.matchAll(/<<~ mu name=`([^`]+)` params=`/g)].map((m) => m[1]!));
   tools.add(/\\procedure ~mu\(name:([A-Za-z]+)/.exec(text)?.[1] ?? "");
-  if (tools.size < 2) return ["no Mu tool rows to read the tool names from"];
+  if (tools.size < 2) return ["no Mu tool entries to read the tool names from"];
   return callsOf(text)
     .filter((c) => c.head === "mu" && c.prefix === "~")
     .flatMap((c) => {
@@ -149,7 +149,7 @@ const muCallsNameTools = (text: string): string[] => {
 interface Retired { slot: string; name: string }
 const CUT_SLOTS = ["sigil", "key", "word", "phrase"];
 
-/** The retired names one canon row carries: ``<<has entity=`kupono-cut` name=`retired` params=`slot/name …`>>``. */
+/** The retired names one canon entry carries: ``<<has entity=`kupono-cut` name=`retired` params=`slot/name …`>>``. */
 const retiredOf = (record: string): Retired[] =>
   (/<<has entity=`kupono-cut` name=`retired` params=`([^`]*)`>>/.exec(record)?.[1] ?? "")
     .split(/\s+/)
@@ -159,18 +159,18 @@ const retiredOf = (record: string): Retired[] =>
 const esc = (x: string) => x.replace(/[.*+?^${}()|[\]\\-]/g, "\\$&");
 
 /**
- * No retired name stands in the carrier. The names come from the canon row (`retiredOf`), each under the slot
+ * No retired name stands in the carrier. The names come from the canon entry (`retiredOf`), each under the slot
  * that says how it stood: `sigil/x` (no `\procedure ~x`, no `<<~ x …>>` call), `key/x` (no call carries `x=`),
  * `word/x` (the word stands on no line), `phrase/x-y` (the phrase, hyphens read as spaces, stands on no line).
- * An empty row and a slot no law reads both read red, so the record cannot go unread.
+ * An empty entry and a slot no law reads both read red, so the record cannot go unread.
  */
 const retiredSurface = (text: string, retired: Retired[] = retiredOf(canon)): string[] => {
-  if (retired.length === 0) return ["no <<has entity=`kupono-cut` name=`retired` …>> row in grammar-watch#/the-kupono-cut to read the retired names from"];
+  if (retired.length === 0) return ["no <<has entity=`kupono-cut` name=`retired` …>> entry in grammar-watch#/the-kupono-cut to read the retired names from"];
   const found: string[] = [];
   const calls = callsOf(text);
   const lines = text.split("\n");
   for (const { slot, name } of retired) {
-    if (!CUT_SLOTS.includes(slot) || name === "") { found.push(`the retired row carries «${slot}/${name}», a slot no law reads`); continue; }
+    if (!CUT_SLOTS.includes(slot) || name === "") { found.push(`the retired entry carries «${slot}/${name}», a slot no law reads`); continue; }
     const n = esc(name);
     if (slot === "sigil") {
       if (new RegExp(`^\\\\procedure ~${n}\\(`, "m").test(text)) found.push(`\\procedure ~${name} still stands`);
@@ -185,7 +185,7 @@ const retiredSurface = (text: string, retired: Retired[] = retiredOf(canon)): st
 
 /** No retired name keeps a sigil tiddler on the shelf, whatever slot it retired under (`sigil-<name>.tid`). */
 const retiredOnShelf = (retired: Retired[], stands: (file: string) => boolean = (f) => existsSync(SHELF + f)): string[] => {
-  if (retired.length === 0) return ["no <<has entity=`kupono-cut` name=`retired` …>> row in grammar-watch#/the-kupono-cut to read the retired names from"];
+  if (retired.length === 0) return ["no <<has entity=`kupono-cut` name=`retired` …>> entry in grammar-watch#/the-kupono-cut to read the retired names from"];
   return [...new Set(retired.map((r) => r.name))].map((n) => `sigil-${n}.tid`).filter(stands).map((f) => `${f} still stands on the shelf`);
 };
 
@@ -374,7 +374,7 @@ const LAWS = { arrowsBetweenValues, spacedAtSigns, unnamedOrQuotedValues, proced
 
 // ── CONTROLS: a planted fault each law MUST name ───────────────────────────────────────────────────────
 const FRAME_OWNERS = "\\procedure set-aim() lares from to drift-ward\n\\procedure set-steer() lares to drift-ward\n\\procedure set-yield() lares drift-ward from to";
-const ROW = "<<has entity=`kupono-cut` name=`retired` params=`sigil/frame sigil/aperture sigil/ooda-ha sigil/drift-ward key/hud word/hud phrase/two-grips`>>";
+const ENTRY = "<<has entity=`kupono-cut` name=`retired` params=`sigil/frame sigil/aperture sigil/ooda-ha sigil/drift-ward key/hud word/hud phrase/two-grips`>>";
 const PLANTED: Record<keyof typeof LAWS, string> = {
   arrowsBetweenValues: '<<~ pranala from=`a` -> to=`b`>>',
   spacedAtSigns: "the daemon rides @daemon",
@@ -418,26 +418,26 @@ describe("controls: each law names its planted fault", () => {
     expect(bandLaw(PLANTED.bandLaw).join("\n")).toMatch(/aperture 13\/measure sits outside measure@9\.\.12[\s\S]*ooda-ha 9\/declare-glyphs sits outside/);
     expect(procedureValues(PLANTED.procedureValues).join("\n")).toContain("season name=V params=V");
   });
-  test("retiredSurface names each retirement the row carries; slashedCites reads #/slot clean", () => {
-    const row = retiredOf(ROW);
-    const f = retiredSurface(["\\procedure ~aperture(at) x", "\\procedure ~ooda-ha(at) x", "\\procedure ~drift-ward(pull) x", "\\procedure ~frame(name params) x", "<<~ ooda-ha at=`7/declare-glyphs`>>", "<<~ drift-ward pull=`p`>>", "<<~ frame name=`set`>>", "<<~ set hud=`aim`>>", "!!! The HUD", "two grips, one handle"].join("\n"), row).join("\n");
+  test("retiredSurface names each retirement the entry carries; slashedCites reads #/slot clean", () => {
+    const entry = retiredOf(ENTRY);
+    const f = retiredSurface(["\\procedure ~aperture(at) x", "\\procedure ~ooda-ha(at) x", "\\procedure ~drift-ward(pull) x", "\\procedure ~frame(name params) x", "<<~ ooda-ha at=`7/declare-glyphs`>>", "<<~ drift-ward pull=`p`>>", "<<~ frame name=`set`>>", "<<~ set hud=`aim`>>", "!!! The HUD", "two grips, one handle"].join("\n"), entry).join("\n");
     for (const name of ["frame", "aperture", "ooda-ha", "drift-ward"]) expect(f).toContain(`\\procedure ~${name} still stands`);
     for (const name of ["ooda-ha", "drift-ward", "frame"]) expect(f).toContain(`a <<~ ${name} …>> call still stands`);
     for (const want of ["hud= still stands", "the retired word «hud»", 'the "two grips" line still stands']) expect(f).toContain(want);
-    expect(retiredSurface("<<~ season name=`Bureaucracy` params=`patron/Zarathud`>>\n<<~ stance named=`poet`>> · <<~ mu name=`*?`>>\n<<~ set aperture=`9/measure` drift-ward=`w`>>", row)).toEqual([]);
+    expect(retiredSurface("<<~ season name=`Bureaucracy` params=`patron/Zarathud`>>\n<<~ stance named=`poet`>> · <<~ mu name=`*?`>>\n<<~ set aperture=`9/measure` drift-ward=`w`>>", entry)).toEqual([]);
     expect(slashedCites("<<~ ahu slot=`#/ooda-ha`>>\nthe tally lives at #/ooda-ha; `#section` stays a placeholder; &#x0001;\n<<~/ahu>>")).toEqual([]);
   });
-  test("the cut names follow the canon row: a name that leaves the row reads pono, an unread row reads red", () => {
+  test("the cut names follow the canon entry: a name that leaves the entry reads pono, an unread entry reads red", () => {
     const call = "<<~ frame name=`set`>>";
-    expect(retiredSurface(call, retiredOf(ROW)).length).toBeGreaterThan(0);
-    expect(retiredSurface(call, retiredOf(ROW.replace("sigil/frame ", "")))).toEqual([]);
-    expect(retiredSurface(call, retiredOf("a record with no row")).join("\n")).toContain("no <<has entity=`kupono-cut` name=`retired`");
-    expect(retiredSurface(call, retiredOf(ROW.replace("key/hud", "gauge/hud"))).join("\n")).toContain("«gauge/hud», a slot no law reads");
+    expect(retiredSurface(call, retiredOf(ENTRY)).length).toBeGreaterThan(0);
+    expect(retiredSurface(call, retiredOf(ENTRY.replace("sigil/frame ", "")))).toEqual([]);
+    expect(retiredSurface(call, retiredOf("a record with no entry")).join("\n")).toContain("no <<has entity=`kupono-cut` name=`retired`");
+    expect(retiredSurface(call, retiredOf(ENTRY.replace("key/hud", "gauge/hud"))).join("\n")).toContain("«gauge/hud», a slot no law reads");
   });
-  test("the canon row stands and names retirements (vacuity gate on the record)", () => {
-    const row = retiredOf(canon);
-    expect(row.length).toBeGreaterThan(0);
-    expect(row.every((r) => CUT_SLOTS.includes(r.slot) && r.name !== "")).toBe(true);
+  test("the canon entry stands and names retirements (vacuity gate on the record)", () => {
+    const entry = retiredOf(canon);
+    expect(entry.length).toBeGreaterThan(0);
+    expect(entry.every((r) => CUT_SLOTS.includes(r.slot) && r.name !== "")).toBe(true);
   });
   test("★ <<~ lares emote=`…`>> reads pono; the old frame on any head reads red ★", () => {
     const act = FRAME_OWNERS + "\n``<<~ lares emote=`refreshes the libation dish, the shrine incense burns`>> ${pet-name} (Lares Spirit)``";
@@ -499,17 +499,17 @@ describe("the boot seed speaks the kupono grammar", () => {
 
 // ── THE SHELF ──────────────────────────────────────────────────────────────────────────────────────────
 describe("no cut name keeps a sigil tiddler", () => {
-  test("CONTROL — a planted tiddler under a cut name reads red, under any slot; a name that leaves the row frees its tiddler", () => {
+  test("CONTROL — a planted tiddler under a cut name reads red, under any slot; a name that leaves the entry frees its tiddler", () => {
     const planted = (file: string) => (f: string) => f === file;
-    expect(retiredOnShelf(retiredOf(ROW), planted("sigil-frame.tid"))).toEqual(["sigil-frame.tid still stands on the shelf"]);
-    expect(retiredOnShelf(retiredOf(ROW), planted("sigil-hud.tid"))).toEqual(["sigil-hud.tid still stands on the shelf"]);
-    expect(retiredOnShelf(retiredOf(ROW.replace("sigil/frame ", "")), planted("sigil-frame.tid"))).toEqual([]);
-    expect(retiredOnShelf(retiredOf("a record with no row")).join("\n")).toContain("no <<has entity=`kupono-cut` name=`retired`");
+    expect(retiredOnShelf(retiredOf(ENTRY), planted("sigil-frame.tid"))).toEqual(["sigil-frame.tid still stands on the shelf"]);
+    expect(retiredOnShelf(retiredOf(ENTRY), planted("sigil-hud.tid"))).toEqual(["sigil-hud.tid still stands on the shelf"]);
+    expect(retiredOnShelf(retiredOf(ENTRY.replace("sigil/frame ", "")), planted("sigil-frame.tid"))).toEqual([]);
+    expect(retiredOnShelf(retiredOf("a record with no entry")).join("\n")).toContain("no <<has entity=`kupono-cut` name=`retired`");
   });
   test("CONTROL — the shelf stands where this gate looks: live siblings answer", () => {
     for (const live of ["sigil-set.tid", "sigil-oracle.tid", "sigil-lares.tid"]) expect(existsSync(SHELF + live), live).toBe(true);
   });
-  test("★ the shelf carries no tiddler under a name the canon row retires ★", () => {
+  test("★ the shelf carries no tiddler under a name the canon entry retires ★", () => {
     expect(retiredOnShelf(retiredOf(canon))).toEqual([]);
   });
 });

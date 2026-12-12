@@ -166,7 +166,7 @@ VesselIslandPool: vessel invites islands (mounts), does not supervise them.
 
 Operator directive: retire the ceremony completely; no un-pono language; no deprecation shim. Executed in five waves:
 
-- **Wave A (code):** Deleted `lares-cli/src/commands/promote.ts`, `lararium-node/src/promote-handler.ts`, `lararium-tw5/src/modules/lar-promote.ts`, `lararium-tw5/tiddlers/src/lar-promote.js`. Updated `bin/lares.ts` (removed cmdPromote + verb row), `island-behaviors.ts` (removed `_registry.register("promote", ...)`), `lararium-node/src/index.ts` + `lararium-tw5/src/index.ts` (removed exports), `open-node-vessel.ts` (removed orphaned `jobRegistry.register("promote", ...)` + scrubbed 4 ceremony comments), `commands/draft.ts` + `commands/wiki.ts` (scrubbed user-facing strings).
+- **Wave A (code):** Deleted `lares-cli/src/commands/promote.ts`, `lararium-node/src/promote-handler.ts`, `lararium-tw5/src/modules/lar-promote.ts`, `lararium-tw5/tiddlers/src/lar-promote.js`. Updated `bin/lares.ts` (removed cmdPromote + verb entry), `island-behaviors.ts` (removed `_registry.register("promote", ...)`), `lararium-node/src/index.ts` + `lararium-tw5/src/index.ts` (removed exports), `open-node-vessel.ts` (removed orphaned `jobRegistry.register("promote", ...)` + scrubbed 4 ceremony comments), `commands/draft.ts` + `commands/wiki.ts` (scrubbed user-facing strings).
 - **Wave B (tests):** Deleted `tests/lararium-tw5/promote/` directory and `tests/lararium-tw5/sync/sync-decompose-promote.sh`. Updated `tests/lararium-tw5/vitest.config.ts` include path → `residency/**`. Rewrote `tests/bin/run-flow.sh` (removed `tw5-decompose` + `tw5-promote` subcommands). Updated `packages/lararium-node/tests/bag-paths.test.ts` (replaced lar-promote test-data URI with `nalu-engine`). Updated root `package.json` `test:tw5-flow` to a placeholder script.
 - **Wave C (memes):** Deleted `bags/lararium/node/promote-handler.md` + `bags/lararium/tw5/modules/lar-promote.md`. Scrubbed ceremony references in `bags/lares/api/pono/lar-uri.md`, `bags/lares/docs/lares/the-lares-protocols.md`, `bags/lares/docs/lares/the-lararium-hud.md`, `bags/lararium/node/handler-args.md`, `bags/lararium/tw5/tw5-fields-flat.md`.
 - **Wave D (planning):** Updated `packages/AGENTS.md` (removed promote-handler from @lararium/node listing; removed `promote` from @lares/cli verb list; rewrote Canon promotion paragraph). Updated `packages/ROADMAP.md` (test-flow description). Rewrote `packages/TALK-STORY-NEXT.md` rules (removed deprecation-shim line, added conflict-surfacing principle). Rewrote `packages/EPIC-RESIDENCY-MODEL.md` Sprint 5 (removed S5.3 deprecation-shim story; added S5.6 `promotion-ceremony.ts` retirement as named follow-up). Updated `tests/AGENTS.md` + `tests/README.md`.
@@ -202,7 +202,7 @@ Floating Librarians of Mu endorse (high confidence). Pono.
 **Memory:** `project_residency_model_architecture.md` saved. Prior memory `project_stage_commit_push_model.md` marked SUPERSEDED with header warning; preserved for context.
 
 **Cross-references updated:**
-- `packages/ROADMAP.md` — Priority 2 row added (Residency Model Epic); Path N description updated to reflect `<$lar-action>` widget shape instead of `<$lar-promote>`.
+- `packages/ROADMAP.md` — Priority 2 entry added (Residency Model Epic); Path N description updated to reflect `<$lar-action>` widget shape instead of `<$lar-promote>`.
 - `packages/TALK-STORY-NEXT.md` — rules section now names ACTION verbs + archival audit as the canonical surface; `lares promote` named as deprecation shim for one milestone.
 
 **Research synthesis (eight spirits across two sessions):** Round 1 surveyed CRDT composition, git/jj/pijul/cherry-pick, overlay/union filesystem anti-patterns, multi-vault knowledge tool UX. Round 2 stripped git framing entirely and surveyed CRDT residency primitives, library/archival cataloging vocabulary, federation/propagation protocols, scope/namespace patterns. The convergent finding across both rounds: **no shipping CRDT system has composed multi-bag residency with operator-facing gestures.** SDM fills a real gap. Closest validators: TiddlyWiki Bags/Recipes (same shape, K/V not CRDT), RDF named graphs + SPARQL Update (settled vocabulary since 2013), FRBR/LRM + SAA professional discipline (identity-across-custody, late 19th c.), Willow protocol (CRDT-adjacent substrate that separates coordinate from payload by design). Key citations preserved in `residency-model.md` `#closest-prior-art`.
@@ -526,7 +526,7 @@ proves the full round-trip.
 - Added one-line comment at the `mountWiki` call site explaining the `b.writable` selector in `repo-in-island-echo.mjs`.
 
 **`TALK-STORY-NEXT.md`:**
-- §8 row updated to ✅ with both gate proof citations.
+- §8 entry updated to ✅ with both gate proof citations.
 - Active objective advanced to S9 browser ea-path.
 - Pre-flight audit of `open-node-vessel.ts` named as S9 gate-zero.
 - File map rewritten for S9.
@@ -630,7 +630,7 @@ to reflect the Repo-in-island doc handle being simulated.
 written: Island Sovereignty Law (8 clauses), GP grade table, all current message types,
 all factories. `ea.md` pranala anchors + loulou references updated to new URI.
 
-**ROADMAP:** Browser gate row marked ✅ Done. GP-3 Deprecation Completion Arc
+**ROADMAP:** Browser gate entry marked ✅ Done. GP-3 Deprecation Completion Arc
 section updated — all items cleared; `frame:ack → frame:ack` rename deferred
 to future schema_version bump.
 

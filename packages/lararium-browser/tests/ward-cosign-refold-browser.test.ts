@@ -1,6 +1,6 @@
 /**
  * ward-cosign-refold-browser — the browser's co-sign port folds the worn face's persona plane at each act, never once at boot
- * (row 7, S3b). A tab that boots with one device and then sees a second device's admission land on the same plane counts two at
+ * (line 7, S3b). A tab that boots with one device and then sees a second device's admission land on the same plane counts two at
  * the next lower, so the lower waits on the second device; a fold that no longer proves refuses by name.
  *
  * Reds: a second admission landed after the port stood holds the lower at `ward-awaiting-cosign`; a fold that stops proving

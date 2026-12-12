@@ -11,6 +11,8 @@
  *   W4  RED: a write mints the face's write layer where none stood and recomposes; a cold engine closes and the next ask
  *       composes afresh
  *   W5  RED: a rendered record keeps `rendered-derives` on a write through a named wiki's engine
+ *   W7  RED: the house floor reaches every named wiki: `lares` lays beneath a live canon document the island holds, and
+ *       beneath a wiki whose stack composes no live `lares` at all
  *   the TW5 docs library (`tw5-docs`) answers every face read-only: a card led by its has line, the operator vocabulary by
  *   tag, every write door refusing it by name
  *
@@ -26,6 +28,9 @@ import { WAVE } from "../src/herm-eyes.js";
 import { islandWaveShore, openWaveChannel } from "../src/wave-shore.js";
 import { type DocHandle, type Repo as RepoType } from "@lararium/mesh/automerge";
 import { type LarTiddlerRecord } from "@lararium/mesh/tiddler-store";
+import { floorBagOfTiddlers } from "@lararium/mesh/floor-bag";
+import { LARES_DOC_URI } from "@lararium/mesh/lar-uris";
+import { houseCanonIsHousehold, houseCanonSlugsSeated, seatHouseCanon } from "@lararium/mesh/kahu-canon-reach";
 import { composeWikiEngineSource, wikiEngines, type WikiEngineDeps } from "../src/wiki-engine.js";
 import { makeTiddlerDeleteReactor, makeTiddlerGetReactor, makeTiddlerPutReactor, makeWikiActionReactor, makeWikiFilterReactor, makeWikiRenderOutReactor, makeWikiStatusReactor } from "../src/tiddler-verbs.js";
 import { TW5_DOCS_BAG, TW5_DOCS_READ_ONLY, TW5_DOCS_SLUG } from "../src/tw5-docs-library.js";
@@ -135,6 +140,51 @@ describe.skipIf(wikiSkip)(`every wiki its engine${skipNote}`, () => {
     expect((status["layers"] as Array<{ bag: string }>).map((l) => l.bag)).toEqual(expect.arrayContaining([WORKING, CANON]));
   }, 60_000);
 
+  test("W6 RED: the floor snapshot stands beneath the live canon document: an untouched record reads the floor, an edited or born-live one the live document", async () => {
+    const w = sharedWiki();
+    const overlay = w.repo.create<LarDoc>(emptyLarDoc());
+    seed(overlay, { title: "Lane", text: "the lane, edited live" });
+    const floorTiddlers: Record<string, LarTiddlerRecord> = {
+      Road: { tiddler: { title: "Road", text: "the road, as the floor carries it" } },
+      Lane: { tiddler: { title: "Lane", text: "the lane, as the floor carries it" } },
+    };
+    const deps: WikiEngineDeps = {
+      ...w.deps,
+      reach: async (_key, bag) => (bag === CANON ? new AutomergeDocStore(overlay, bag) : null),
+      floorCanon: (bag) => (bag === CANON ? floorBagOfTiddlers("canon", floorTiddlers) : null),
+    };
+    const engines = wikiEngines((slug, need) => composeWikiEngineSource(deps, slug, need)); downs.push(() => engines.dropAll());
+    const opts = { composite: null as never, tw5: null as never, wikis: engines };
+    const seen = await makeWikiFilterReactor(opts)({ recipe: SLUG, filter: "[[Road]is[tiddler]] [[Lane]is[tiddler]]" }, ctx());
+    expect(seen.titles, "both read: the floor beneath, the overlay above").toEqual(["Road", "Lane"]);
+    const lane = await makeTiddlerGetReactor(opts)({ recipe: SLUG, title: "Lane", aperture: "arc" }, ctx());
+    expect((lane["tiddler"] as { fields: Record<string, string> }).fields["text"], "the live edit reads over its floor record").toBe("the lane, edited live");
+    const road = await makeTiddlerGetReactor(opts)({ recipe: SLUG, title: "Road", aperture: "arc" }, ctx());
+    expect((road["tiddler"] as { fields: Record<string, string> }).fields["text"], "an untouched record falls through to the floor").toBe("the road, as the floor carries it");
+  }, 60_000);
+
+  test("W6 RED: the engine's floor follows the island's live swap: an untouched record reads the new floor on the swap's event, no clock", async () => {
+    const w = sharedWiki();
+    const entries = (text: string): Record<string, LarTiddlerRecord> => ({ Path: { tiddler: { title: "Path", text } } });
+    let floor = floorBagOfTiddlers("canon", entries("the path, as the floor carries it"));
+    const listeners = new Set<() => void>();
+    const deps: WikiEngineDeps = {
+      ...w.deps,
+      floorCanon: (bag) => (bag === CANON ? floor : null),
+      floorSwapped: (fn) => { listeners.add(fn); return () => { listeners.delete(fn); }; },
+    };
+    const engines = wikiEngines((slug, need) => composeWikiEngineSource(deps, slug, need)); downs.push(() => engines.dropAll());
+    const opts = { composite: null as never, tw5: null as never, wikis: engines };
+    const read = async () => ((await makeTiddlerGetReactor(opts)({ recipe: SLUG, title: "Path", aperture: "arc" }, ctx()))["tiddler"] as { fields: Record<string, string> }).fields["text"];
+    expect(await read()).toBe("the path, as the floor carries it");
+    expect(listeners.size, "the composed engine hears the island's swaps").toBe(1);
+    floor = floorBagOfTiddlers("canon", entries("the path, pulled"));
+    for (const fn of listeners) fn();
+    await expect.poll(read, { timeout: 5_000 }).toBe("the path, pulled");
+    await engines.dropAll();
+    expect(listeners.size, "a closed engine hears no more").toBe(0);
+  }, 60_000);
+
   test("W2 RED: a face with no writer's seat in the working layer lands its put in its own personal layer", async () => {
     const w = sharedWiki({ writeSlot: "personal", standing: ["working", "personal"] });
     const engines = wikiEngines((slug, need) => composeWikiEngineSource(w.deps, slug, need)); downs.push(() => engines.dropAll());
@@ -180,10 +230,10 @@ describe.skipIf(wikiSkip)(`every wiki its engine${skipNote}`, () => {
     expect(await engines.of(SLUG, { write: false }), "a seat that holds keeps its engine").toBe(stand);
   }, 60_000);
 
-  test("W4 RED: a write mints the face's write layer where none stood and recomposes; a cold engine closes and the next ask composes afresh", async () => {
+  test("W4 RED: a write mints the face's write layer where none stood and recomposes; quiet closes no engine and a drop does", async () => {
     const w = sharedWiki({ writeSlot: "personal", standing: ["working"] });
     let composed = 0;
-    const engines = wikiEngines(async (slug, need) => { composed++; return composeWikiEngineSource(w.deps, slug, need); }, { idleMs: 50 });
+    const engines = wikiEngines(async (slug, need) => { composed++; return composeWikiEngineSource(w.deps, slug, need); });
     downs.push(() => engines.dropAll());
     const opts = { composite: null as never, tw5: null as never, wikis: engines };
     await makeTiddlerGetReactor(opts)({ recipe: SLUG, title: "Road" }, ctx());
@@ -195,15 +245,17 @@ describe.skipIf(wikiSkip)(`every wiki its engine${skipNote}`, () => {
     const before = composed;
     const first = await engines.of(SLUG, { write: false });
     await new Promise((resolve) => setTimeout(resolve, 200));
-    const again = await engines.of(SLUG, { write: false });
-    expect(again, "a cold engine closed and the next ask composed afresh").not.toBe(first);
+    expect(await engines.of(SLUG, { write: false }), "no span of quiet closes an engine").toBe(first);
+    expect(composed).toBe(before);
+    await engines.dropAll();
+    expect(await engines.of(SLUG, { write: false }), "a dropped engine composes afresh on the next ask").not.toBe(first);
     expect(composed).toBeGreaterThan(before);
   }, 60_000);
 
   test("the herm's engine answers the wave board at the door, and a landing moves no road of its own thread", async () => {
     const wave = { road: "disk/home", family: "coalesce" as const, depth: 0, reserve: 0, drops: 0, drained: 3 };
     // A road's shore on the real channel: it has already sent its wave, so it answers the engine's ask.
-    const road = islandWaveShore(openWaveChannel(), 1);
+    const road = islandWaveShore(openWaveChannel());
     downs.push(() => road.close());
     road.port.moved(wave.road, () => wave);
     await new Promise((resolve) => setTimeout(resolve, 50));
@@ -231,5 +283,30 @@ describe.skipIf(wikiSkip)(`every wiki its engine${skipNote}`, () => {
     const engines = wikiEngines((slug, need) => composeWikiEngineSource(w.deps, slug, need)); downs.push(() => engines.dropAll());
     const opts = { composite: null as never, tw5: null as never, wikis: engines };
     await expect(makeTiddlerPutReactor(opts)({ recipe: SLUG, title: "Road.rendered", text: "hand" }, ctx())).rejects.toMatchObject({ reason: "rendered-derives" });
+  }, 60_000);
+  /** The house's law as the floor carries it: one `lares` record the live documents never touched. */
+  const laresFloor = () => floorBagOfTiddlers("lares", { "lar:///engine.record.reads": { tiddler: { title: "lar:///engine.record.reads", text: "the get door, off the floor" } } });
+  const readsLaw = async (deps: WikiEngineDeps) => {
+    const engines = wikiEngines((slug, need) => composeWikiEngineSource(deps, slug, need)); downs.push(() => engines.dropAll());
+    const opts = { composite: null as never, tw5: null as never, wikis: engines };
+    const got = await makeTiddlerGetReactor(opts)({ recipe: SLUG, title: "lar:///engine.record.reads", aperture: "arc" }, ctx());
+    return (got["tiddler"] as { fields: Record<string, string> } | null)?.fields["text"] ?? null;
+  };
+
+  test("W7 RED: a household wiki whose island holds the live lares document reads the lares floor beneath it", async () => {
+    const seated = houseCanonSlugsSeated(), household = houseCanonIsHousehold();
+    seatHouseCanon(["lares", ...seated], { household: true }); downs.push(() => { seatHouseCanon(seated, { household }); });
+    const w = sharedWiki();
+    const live = w.repo.create<LarDoc>(emptyLarDoc());
+    const deps: WikiEngineDeps = { ...w.deps, held: (slot) => (slot === LARES_DOC_URI ? live : null), floorCanon: (bag) => (bag === LARES_DOC_URI ? laresFloor() : null) };
+    expect(await readsLaw(deps), "the held live document carries only edits; the floor answers beneath it").toBe("the get door, off the floor");
+  }, 60_000);
+
+  test("W7 RED: a wiki whose stack composes no live lares still reads the lares floor (the canon floor by place)", async () => {
+    const seated = houseCanonSlugsSeated(), household = houseCanonIsHousehold();
+    seatHouseCanon(seated, { household: false }); downs.push(() => { seatHouseCanon(seated, { household }); });
+    const w = sharedWiki();
+    const deps: WikiEngineDeps = { ...w.deps, floorCanon: (bag) => (bag === LARES_DOC_URI ? laresFloor() : null) };
+    expect(await readsLaw(deps)).toBe("the get door, off the floor");
   }, 60_000);
 });

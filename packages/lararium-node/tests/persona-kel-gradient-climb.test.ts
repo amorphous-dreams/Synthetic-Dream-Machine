@@ -2,7 +2,7 @@
  * persona-kel-gradient-climb — the vessel that seats a charter a week after founding BOOTS.
  *
  * ── THE FAULT, MEASURED ON A LIVE VESSEL ──────────────────────────────────────────────────────────
- * `lares vessel found` + `lares persona new 0` seat the persona-KEL inception on the board keyed by the
+ * `lares found` + `lares persona new 0` seat the persona-KEL inception on the board keyed by the
  * island THAT MOMENT resolves — no charter, no dial, so the island is the vessel's OWN key. A live run
  * printed it:
  *

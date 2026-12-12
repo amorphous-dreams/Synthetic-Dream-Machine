@@ -22,8 +22,8 @@ describe("the lōkahi cap on the kahua stage", () => {
     const face = await stand(store, 0x5a), member = await stand(new InMemoryEventStore(), 0x33), stranger = await stand(new InMemoryEventStore(), 0x44);
     await face.receiveContactCard(await member.contactCard());
     const group = await member.vesselIdentifierHex(), strangerId = await stranger.vesselIdentifierHex();
-    const rows = new Map<string, string>();
-    const door = makeFaceBagDoor({ face, groupId: group, ledger: { get: async (b) => rows.get(b) ?? null, put: async (b, d) => { rows.set(b, d); } } });
+    const entries = new Map<string, string>();
+    const door = makeFaceBagDoor({ face, groupId: group, ledger: { get: async (b) => entries.get(b) ?? null, put: async (b, d) => { entries.set(b, d); } } });
     const verify = (args: Parameters<KeyhiveProvider["verify"]>[0]) => face.verify(args);
     expect(await answerKahuaCap({ door: null, verify, presenter: group })).toMatchObject({ held: false });
     expect(await answerKahuaCap({ door, verify, presenter: strangerId, ensure: true })).toMatchObject({ held: false });
@@ -31,7 +31,7 @@ describe("the lōkahi cap on the kahua stage", () => {
     const events = (await store.list()).length;
     expect(await answerKahuaCap({ door, verify, presenter: group, ensure: true })).toEqual({ held: true });
     expect((await store.list()).length).toBe(events);
-    expect(rows.has(KAHUA_BAG)).toBe(true);
+    expect(entries.has(KAHUA_BAG)).toBe(true);
     for (const p of [face, member, stranger]) await p.dispose();
   });
 
@@ -40,13 +40,13 @@ describe("the lōkahi cap on the kahua stage", () => {
     const face = await stand(store, 0x5b), member = await stand(new InMemoryEventStore(), 0x34);
     await face.receiveContactCard(await member.contactCard());
     const group = await member.vesselIdentifierHex();
-    const rows = new Map<string, string>();
-    const door = makeFaceBagDoor({ face, groupId: group, ledger: { get: async (b) => rows.get(b) ?? null, put: async (b, d) => { rows.set(b, d); } } });
+    const entries = new Map<string, string>();
+    const door = makeFaceBagDoor({ face, groupId: group, ledger: { get: async (b) => entries.get(b) ?? null, put: async (b, d) => { entries.set(b, d); } } });
     const verify = (args: Parameters<KeyhiveProvider["verify"]>[0]) => face.verify(args);
     const before = (await store.list()).length;
     expect(await answerKahuaCap({ door, verify, presenter: group })).toMatchObject({ held: false });
     expect((await store.list()).length, "a read wrote a Keyhive event").toBe(before);
-    expect(rows.has(KAHUA_BAG), "a read wrote the ledger row").toBe(false);
+    expect(entries.has(KAHUA_BAG), "a read wrote the ledger entry").toBe(false);
     expect(await answerKahuaCap({ door, verify, presenter: group, ensure: true })).toEqual({ held: true });
     const minted = (await store.list()).length;
     expect(minted).toBeGreaterThan(before);

@@ -9,10 +9,15 @@
  * Meme: lar:///ha.ka.ba/lararium/mesh/island-protocol
  */
 import { describe, expect, test } from "vitest";
-import { readFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
+import type { IslandMsg_Manifest, JoinedFaceAuth } from "../src/island-protocol/manifest.js";
 import { memorySealedStoreRest } from "../src/sealed-store-rest.js";
-import { openVeilArchive, readVeilCard, readVeilRest, restVeilArchive, sealVeilArchive, veilCardName, veilRestName } from "../src/veil-rest.js";
+import { VEIL_REST_MAGIC, openVeilArchive, readVeilCard, readVeilRest, restVeilArchive, sealVeilArchive, veilCardName, veilRestName } from "../src/veil-rest.js";
+
+type DaemonAuth = NonNullable<IslandMsg_Manifest["daemonAuth"]>;
+/** The keys naming a veil archive, in either case of its first letter. */
+type VeilKeys<T> = Extract<keyof T, `${string}${"v" | "V"}eilArchive${string}`>;
+/** The keys whose value carries bytes. */
+type BytesKeys<T> = { [K in keyof T]-?: NonNullable<T[K]> extends Uint8Array ? K : never }[keyof T];
 
 const seedOf = (n: number): Uint8Array => new Uint8Array(32).fill(n);
 const bytesOf = (text: string): Uint8Array => new TextEncoder().encode(text);
@@ -39,6 +44,8 @@ describe("veil-rest", () => {
     expect(await readVeilRest(rest, seedOf(1), "group-a")).toEqual({ state: "absent" });
     await restVeilArchive(rest, seedOf(1), "group-a", ARCHIVE, null);
     const resting = (await rest.get("own", veilRestName("group-a")))!;
+    expect(veilRestName("group-a")).toMatch(/^veil\.[0-9a-f]{32}$/);
+    expect(resting.subarray(0, VEIL_REST_MAGIC.length)).toEqual(VEIL_REST_MAGIC);
     expect(holds(resting, bytesOf("SEARCH-ME"))).toBe(false);
     // CONTROL: the same hunt finds the text in the plain archive.
     expect(holds(ARCHIVE, bytesOf("SEARCH-ME"))).toBe(true);
@@ -60,14 +67,14 @@ describe("veil-rest", () => {
     expect(veilRestName("group-a")).not.toBe(veilRestName("group-c"));
     expect(veilCardName("group-a")).not.toBe(veilRestName("group-a"));
     expect(await readVeilRest(rest, seedOf(1), "group-a")).toEqual({ state: "opens", archive: later });
-    expect((await rest.list("own")).sort()).toEqual([veilCardName("group-a"), veilCardName("group-c"), veilRestName("group-a"), veilRestName("group-c")].sort());
+    expect([...await rest.list("own")].sort()).toEqual([veilCardName("group-a"), veilCardName("group-c"), veilRestName("group-a"), veilRestName("group-c")].sort());
   });
 
+  // V4 reads the manifest's own types, so `typecheck:tests` (tools/typecheck-tests-witness.sh) turns red on a breach.
   test("V4 — no island manifest field carries a veil archive", () => {
-    const manifest = readFileSync(fileURLToPath(new URL("../src/island-protocol/manifest.ts", import.meta.url)), "utf8");
-    const code = manifest.split("\n").filter((line) => !/^\s*(\/\/|\*|\/\*\*)/.test(line)).join("\n");
-    expect(code).not.toMatch(/veilArchive/i);
+    const noVeilKey: VeilKeys<IslandMsg_Manifest> | VeilKeys<DaemonAuth> | VeilKeys<JoinedFaceAuth> extends never ? true : false = true;
     // The daemon's auth carries one byte field, the outbox key, and no other.
-    expect(code.match(/^\s+\w+\??:\s+Uint8Array;/gm)?.map((line) => line.trim().split(/\??:/)[0])).toEqual(["outboxKey"]);
+    const outboxAlone: [BytesKeys<DaemonAuth>] extends ["outboxKey"] ? (["outboxKey"] extends [BytesKeys<DaemonAuth>] ? true : false) : false = true;
+    expect([noVeilKey, outboxAlone]).toEqual([true, true]);
   });
 });

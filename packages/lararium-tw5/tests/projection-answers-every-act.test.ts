@@ -48,7 +48,7 @@ describe.skipIf(wikiSkip)(`the island answers every act${skipNote}`, () => {
     const { ctx, frames, results } = islandCtx(engine, "lar:///test/answer-race");
     const stop = mountProjection(ctx);
     try {
-      await settle(); vi.advanceTimersByTime(100); await settle();
+      await settle(); vi.advanceTimersByTime(100); await new Promise<void>((resolve) => setImmediate(resolve)); await settle();
       const mounted = frames.at(-1)!;
       const cap = hasProjection();
       const stale = mkLarControlEvent({ eventId: "race-stale", cameraId: mounted.cameraId, mountEpoch: mounted.mountEpoch,
@@ -56,7 +56,7 @@ describe.skipIf(wikiSkip)(`the island answers every act${skipNote}`, () => {
       // The race forced: both signals in one turn, nothing awaited between them.
       expect(cap.onSignal?.("lar:resend", mkLarResend(), ctx)).toBe(true);
       expect(cap.onSignal?.("lar:control-event", stale, ctx)).toBe(true);
-      await settle(); vi.advanceTimersByTime(100); await settle();
+      await settle(); vi.advanceTimersByTime(100); await new Promise<void>((resolve) => setImmediate(resolve)); await settle();
       expect(results.find((r) => r.eventId === "race-stale")).toMatchObject({ status: "stale-target", renderId: "race-unknown-rid" });
       // CONTROL: the fresh frame's button, clicked under the fresh epoch, applies.
       const fresh = frames.at(-1)!;
@@ -67,7 +67,7 @@ describe.skipIf(wikiSkip)(`the island answers every act${skipNote}`, () => {
       const known = mkLarControlEvent({ eventId: "race-known", cameraId: fresh.cameraId, mountEpoch: fresh.mountEpoch,
         kind: "lar:act", action: "lar:click", renderId: rid!, seenFrameRev: fresh.keys[0]?.rev ?? 0 });
       expect(cap.onSignal?.("lar:control-event", known, ctx)).toBe(true);
-      await settle(); vi.advanceTimersByTime(100); await settle();
+      await settle(); vi.advanceTimersByTime(100); await new Promise<void>((resolve) => setImmediate(resolve)); await settle();
       expect(results.find((r) => r.eventId === "race-known")).toMatchObject({ status: "applied" });
       expect((engine.$tw as unknown as { wiki: { getTiddlerText(t: string): string | undefined } }).wiki.getTiddlerText("$:/state/race")).toBe("yes");
     } finally { stop(); engine.dispose(); }
@@ -80,7 +80,7 @@ describe.skipIf(wikiSkip)(`the island answers every act${skipNote}`, () => {
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
     const { ctx, frames, results } = islandCtx(engine, "lar:///test/answer-no-camera");
     const stop = mountProjection(ctx);
-    await settle(); vi.advanceTimersByTime(100); await settle();
+    await settle(); vi.advanceTimersByTime(100); await new Promise<void>((resolve) => setImmediate(resolve)); await settle();
     const mounted = frames.at(-1)!;
     const cap = hasProjection();
     const act = (eventId: string) => mkLarControlEvent({ eventId, cameraId: mounted.cameraId, mountEpoch: mounted.mountEpoch,

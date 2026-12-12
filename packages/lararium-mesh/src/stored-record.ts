@@ -2,7 +2,7 @@
  * stored-record — the WRITE door: a record as a document rests it.
  *
  * The door holds the title law too: a record whose title carries a userinfo refuses here by name, so a
- * registry row, a board row and a store write share one refusal (`title-law.ts`).
+ * registry entry, a board entry and a store write share one refusal (`title-law.ts`).
  *
  * Every string becomes an Automerge immutable scalar, one operation per field, never a Text object of
  * one operation per character, save a record's body (`text`) once a write extends or edits it, which then rests as text so each write stores its moved span; an instant (`created`, `modified`) rests as an Automerge timestamp (`field-form.ts`). `stored-value.ts` states the law and holds the read door; this module
@@ -166,7 +166,7 @@ export function writeField(target: Record<string, unknown>, fields: Record<strin
 export function storedRecord(record: LarTiddlerRecord | StoredLarRecord): WrappedLarRecord {
   const raw = record as { tiddler: Record<string, unknown>; meta?: Record<string, unknown> };
   // THE TITLE DOOR. Every record a document rests takes this shape, whichever hand writes it: a store, a
-  // registry row, a board. A session-form URI never stands as its title (`title-law.ts`).
+  // registry entry, a board. A session-form URI never stands as its title (`title-law.ts`).
   const title = raw.tiddler["title"];
   if (typeof title === "string") assertStorableTitle(title);
   else if (isWrappedString(title)) assertStorableTitle(String(title));

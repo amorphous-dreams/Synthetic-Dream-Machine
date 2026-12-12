@@ -40,7 +40,6 @@ const sign = async (bytes: Uint8Array) => hex(await ed.signAsync(bytes, SEED));
 const offerorKey = async () => hex(await ed.getPublicKeyAsync(SEED));
 
 const HIGHLIGHT_SHA = "aa".repeat(32);
-const HIGHLIGHT_BYTES = new TextEncoder().encode("the highlight plugin's tiddler bytes");
 
 async function buildHighlightOffering(): Promise<{ offering: PluginOffering; cid: string }> {
   const blob: OfferedBlob = {

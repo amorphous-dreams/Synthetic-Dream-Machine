@@ -49,14 +49,15 @@ const under = (root: string, at: string): boolean => {
 };
 
 /**
- * The untracked files at `at`, for any checkout outside the projections root. The root reads at each call (a house with
- * none names no pool to spare). `at` may name a path with no file on disk: the read then answers for its directory.
+ * The untracked files at `at`, for any checkout outside the house's own pool roots (`faces/`, `realms/`). The roots read at
+ * each call (a house with none names no pool to spare). `at` may name a path with no file on disk: the read then answers for
+ * its directory.
  */
-export function checkoutTracking(projectionsRoot: () => string | null, git: GitRun = walledGit): CarrierTracking {
+export function checkoutTracking(poolRoots: () => string | readonly string[] | null, git: GitRun = walledGit): CarrierTracking {
   return (at) => {
     const target = resolve(at);
-    const pools = projectionsRoot();
-    if (pools !== null && under(pools, target)) return null;
+    const pools = poolRoots();
+    if (pools !== null && (typeof pools === "string" ? [pools] : pools).some((root) => under(root, target))) return null;
     const cwd = isDir(target) ? target : dirname(target);
     if (!existsSync(cwd) || checkoutAbove(cwd) === null) return null;
     const spec = cwd === target ? "." : basename(target);

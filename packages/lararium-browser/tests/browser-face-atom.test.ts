@@ -1,15 +1,15 @@
 import { placeSeed } from "./browser-place-seed.fixture.js";
 /**
  * K15 step 2c, the browser half's first act — a browser vessel meets each face through that face's atom, and the
- * atom rests in the face's own custody row.
+ * atom rests in the face's own custody record.
  *
  *   A1  the first ask for a face mints an atom seed and seals it in `face-atom/<PersonaGroup>`; the next ask
- *       answers the same key; the row holds 32 bytes and reads under the slot tree only.
+ *       answers the same key; the record holds 32 bytes and reads under the slot tree only.
  *   A2  two faces hold two atoms.
- *   A3  THE ISOLATION RED, mirrored from the mesh row: a thief holding the browser's device seed derives no atom
+ *   A3  THE ISOLATION RED, mirrored from the mesh record: a thief holding the browser's device seed derives no atom
  *       and opens no group secret sealed to one. CONTROL: a secret sealed to the device key opens for the device
  *       seed, so the red bites.
- *   A4  a vessel with no slot mints no atom: a face's secret rows take a slot first.
+ *   A4  a vessel with no slot mints no atom: a face's secret records take a slot first.
  */
 import { describe, expect, test } from "vitest";
 import { FaceAtomConflict, FaceAtomMissing } from "@lararium/mesh/face-atom-custody";
@@ -40,9 +40,9 @@ describe("the browser's face atom", () => {
     const again = await browserFaceAtom(idbName, GROUP_A);
     expect(again.key).toBe(first.key);
     expect(first.personaGroup).toBe(GROUP_A);
-    const row = await readKeystoreRecord(idbName, faceAtomRecord(GROUP_A));
-    expect(row).toBeInstanceOf(Uint8Array);
-    expect((row as Uint8Array).length).toBe(32);
+    const record = await readKeystoreRecord(idbName, faceAtomRecord(GROUP_A));
+    expect(record).toBeInstanceOf(Uint8Array);
+    expect((record as Uint8Array).length).toBe(32);
     expect((await readBrowserFaceAtom(idbName, GROUP_A))?.key).toBe(first.key);
   });
 
@@ -76,10 +76,10 @@ describe("the browser's face atom", () => {
   test("A4 — a face with no tree of its own mints no atom", async () => {
     const idbName = await vessel();
     await expect(browserFaceAtom(idbName, "a-face-never-bound")).rejects.toMatchObject({ reading: "no-custody-slot" });
-    await expect(readKeystoreRecord(idbName, faceAtomRecord("a-face-never-bound")), "the refused call left no row and no tree").rejects.toMatchObject({ reading: "no-custody-slot" });
+    await expect(readKeystoreRecord(idbName, faceAtomRecord("a-face-never-bound")), "the refused call left no record and no tree").rejects.toMatchObject({ reading: "no-custody-slot" });
   });
 
-  test("A5 — requiring a face seed with no row refuses FaceAtomMissing with the same text", async () => {
+  test("A5 — requiring a face seed with no record refuses FaceAtomMissing with the same text", async () => {
     const idbName = await vessel();
     await expect(requireBrowserFaceAtomSeed(idbName, GROUP_A)).rejects.toMatchObject({
       name: "FaceAtomMissing",
@@ -95,7 +95,7 @@ describe("the browser's face atom", () => {
     await keepBrowserFaceAtomSeed(idbName, GROUP_A, first);
     await expect(keepBrowserFaceAtomSeed(idbName, GROUP_A, other)).rejects.toMatchObject({
       name: "FaceAtomConflict",
-      message: `the atom row for ${GROUP_A} holds another seed`,
+      message: `the atom record for ${GROUP_A} holds another seed`,
       personaGroup: GROUP_A,
     } satisfies Pick<FaceAtomConflict, "name" | "message" | "personaGroup">);
   });

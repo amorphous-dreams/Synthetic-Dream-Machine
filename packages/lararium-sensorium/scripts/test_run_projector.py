@@ -142,8 +142,8 @@ class TestJitterNull:
 
 class TestCsv:
     def test_arl0_alpha_lead_and_the_rest_sort(self):
-        rows = [{"arl0": 2.0, "alpha": 0.5, "zeta": 1, "beta": 2}]
-        out = to_csv(rows)
+        entries = [{"arl0": 2.0, "alpha": 0.5, "zeta": 1, "beta": 2}]
+        out = to_csv(entries)
         assert out.splitlines()[0] == "arl0,alpha,beta,zeta"
 
     def test_empty_reads_empty(self):

@@ -1,6 +1,6 @@
 import { placeSignerFromSeed } from "@lararium/mesh/place-signer";
 /**
- * flow-read-face-shore — the read-face serves what its export shore projects and nothing else: the rows the
+ * flow-read-face-shore — the read-face serves what its export shore projects and nothing else: the entries the
  * projection names, at their live values, as ONE change with no history. A vessel's private keys and the values they
  * superseded never reach a proven dialer, and a mount holding no export shore refuses (no raw document serves by
  * omission). The floor of system canon no longer rides this face: the Nexus's release names it by CID.
@@ -66,7 +66,7 @@ async function pullFloor(mount: (args: Parameters<typeof mountFlowReadFace>[0]) 
   const logs: string[] = [];
   const rig = floorGates(["nexus-a.synthetic"], { posture: "open" });
   const face = await mount({
-    httpServer: server, oracleHandle: handle as DocHandle<unknown>, signer: placeSignerFromSeed(SEED), storageDir,
+    httpServer: server, floorHandle: handle as DocHandle<unknown>, signer: placeSignerFromSeed(SEED), storageDir,
     gates: rig.gates, onLog: (l) => logs.push(l),
     exportSnapshot: undefined as never,
   });
@@ -76,7 +76,7 @@ async function pullFloor(mount: (args: Parameters<typeof mountFlowReadFace>[0]) 
   return { pulled, logs };
 }
 
-/** A shore that projects the seeded rows alone, each at its live value, as one pinned change. */
+/** A shore that projects the seeded entries alone, each at its live value, as one pinned change. */
 const projectSeeded = async (doc: LarDoc) => {
   const tiddlers: Record<string, unknown> = {};
   for (const title of Object.keys(GENESIS.tiddlers).sort()) if (doc.tiddlers?.[title] !== undefined) tiddlers[title] = plainRecord(doc.tiddlers[title]!);

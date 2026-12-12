@@ -2,7 +2,7 @@
 # hearths-gate-witness — the cross-hearth gate, driven in a throwaway repo. Red first, then the CONTROLs.
 #
 # A gate only ever shown passing is no gate, so the CROSSING goes first: a commit trailing one hearth's
-# session that stages a file another hearth holds, and the gate must refuse naming the row. Then the
+# session that stages a file another hearth holds, and the gate must refuse naming the entry. Then the
 # CONTROLs: the SAME file under the HOLDING hearth's trailer passes; a commit carrying NO trailer passes
 # (the operator's own commits carry none); a path no hold names passes silently.
 #
@@ -11,12 +11,12 @@
 # chatters on every commit trains the hand to stop reading the one line that matters.
 #
 # The ledger under test is the real one — a witness against a fixture ledger proves the parser and not
-# the rows the tree actually stands on.
+# the entries the tree actually stands on.
 #
 # ONE HEARTH CANNOT PRODUCE A CROSSING, AND THAT MUST NOT READ AS A GREEN GATE. When the ledger's live
-# `holds` fence carries a single row, no path in the tree can cross, so the arming vectors would pass by
+# `holds` fence carries a single entry, no path in the tree can cross, so the arming vectors would pass by
 # having nothing to refuse — a gate wearing a check it never earned. In that case those vectors run
-# against a FIXTURE ledger built from THIS ledger's own rows (every `[[hold]]` block it carries, live and
+# against a FIXTURE ledger built from THIS ledger's own entries (every `[[hold]]` block it carries, live and
 # closed, gathered into one live fence), which is exactly the shape the tree takes the moment a second
 # hearth opens. The script SAYS when it fell back, and the pass-through CONTROLs keep reading the real
 # ledger so the header's law still holds for them.
@@ -25,7 +25,7 @@
 # a path a closed hearth held passes under the very trailer the arming vector refused, in SILENCE, because
 # a closed hearth defends nothing and nothing stands held. A ledger with no `holds` fence at all still
 # speaks its stand-down note: that names the ledger diverging from the gate, never nothing held. A fence
-# whose `[[hold]]` rows parse incomplete names each torn row, so a fence that tore whole never reads as one
+# whose `[[hold]]` entries parse incomplete names each torn entry, so a fence that tore whole never reads as one
 # that holds nothing.
 #
 # Runs under `${TMPDIR:-/tmp}`; touches no repo of the operator's.
@@ -55,20 +55,20 @@ holds_count() {
     console.log(String(parseHolds(readFileSync(process.env.LEDGER_FILE, "utf8")).length));
   '
 }
-# A PROBE IS A LITERAL PATH EXACTLY ONE ROW OF THE GIVEN LEDGER HOLDS, printed with that row's trailer.
-# A hand-picked path goes stale the moment the `#/holds` fence moves, and a path two rows name (a live row
-# beside the closed row it succeeded) reads as a crossing for both — so every probe reads off the ledger it
+# A PROBE IS A LITERAL PATH EXACTLY ONE ENTRY OF THE GIVEN LEDGER HOLDS, printed with that entry's trailer.
+# A hand-picked path goes stale the moment the `#/holds` fence moves, and a path two entries name (a live entry
+# beside the closed entry it succeeded) reads as a crossing for both — so every probe reads off the ledger it
 # runs against, skipping any trailer already in use.
 unique_probe() {
   GATE_URL="file://$GATE" LEDGER_FILE="$1" SKIP_TRAILER="${2:-}" node --input-type=module -e '
     const { parseHolds, hearthsOf } = await import(process.env.GATE_URL);
     const { readFileSync } = await import("node:fs");
-    const rows = parseHolds(readFileSync(process.env.LEDGER_FILE, "utf8"));
-    for (const row of rows) {
-      if (row.trailer === process.env.SKIP_TRAILER) continue;
-      for (const g of row.globs || []) {
+    const entries = parseHolds(readFileSync(process.env.LEDGER_FILE, "utf8"));
+    for (const entry of entries) {
+      if (entry.trailer === process.env.SKIP_TRAILER) continue;
+      for (const g of entry.globs || []) {
         if (g.includes("*")) continue;
-        if (hearthsOf(g, rows).length === 1) { console.log(`${g} ${row.trailer}`); process.exit(0); }
+        if (hearthsOf(g, entries).length === 1) { console.log(`${g} ${entry.trailer}`); process.exit(0); }
       }
     }
   '
@@ -105,7 +105,7 @@ if [ "${LIVE_HOLDS:-0}" -ge 2 ]; then
   ARMED_LEDGER="$WORK/real-ledger.mem"; ARMED_WHY="the live ledger ($LIVE_HOLDS holds)"
 else
   ARMED_LEDGER="$WORK/fixture-ledger.mem"
-  ARMED_WHY="a fixture of this ledger's own rows — the live fence carries $LIVE_HOLDS hold, which can cross nothing"
+  ARMED_WHY="a fixture of this ledger's own entries — the live fence carries $LIVE_HOLDS hold, which can cross nothing"
 fi
 use_ledger() { cp "$1" "$WORK/$LEDGER"; }
 
@@ -140,7 +140,7 @@ stage "$HELD_BY_A"
 printf 'lar:///a.b.c — a crossing\n\nClaude-Session: https://claude.ai/code/%s\n' "$OWNER_B" | attempt
 if [ $? -eq 0 ]; then bad "the gate let the crossing through"
 elif grep -q "REFUSED" "$WORK/out.txt" && grep -q "$HELD_BY_A" "$WORK/out.txt" && grep -q "$OWNER_A" "$WORK/out.txt"; then ok
-else bad "refused without naming the file and the row"; sed 's/^/      /' "$WORK/out.txt" | head -8; fi
+else bad "refused without naming the file and the entry"; sed 's/^/      /' "$WORK/out.txt" | head -8; fi
 
 step "CONTROL: the SAME file under the HOLDING hearth's trailer passes"
 printf 'lar:///a.b.c — the holder writes\n\nClaude-Session: https://claude.ai/code/%s\n' "$OWNER_A" | attempt
@@ -185,9 +185,9 @@ if [ $? -ne 0 ]; then bad "a fenceless ledger blocked the tree"; sed 's/^/      
 elif grep -q "no \`holds\` fence .* the gate stands down" "$WORK/out.txt"; then ok
 else bad "stood down in silence over a fenceless ledger"; sed 's/^/      /' "$WORK/out.txt" | head -4; fi
 
-# A FENCE WHOSE EVERY ROW TORE MUST NOT PASS AS AN EMPTY ONE. Each row below names a hold, yet one lacks a
+# A FENCE WHOSE EVERY ENTRY TORE MUST NOT PASS AS AN EMPTY ONE. Each entry below names a hold, yet one lacks a
 # quoted trailer and the other lacks a glob, so neither parses whole and the gate can defend neither. The
-# commit still passes (a ledger the gate cannot read never blocks a tree), but the gate names both rows.
+# commit still passes (a ledger the gate cannot read never blocks a tree), but the gate names both entries.
 cat > "$WORK/torn-ledger.mem" <<'TORN'
 ```toml holds
 [[hold]]
@@ -201,16 +201,16 @@ trailer = "session_TORNGLOBS"
 ```
 TORN
 use_ledger "$WORK/torn-ledger.mem"
-step "★ SPEAKS: a fence whose every row parses incomplete names each torn row"
+step "★ SPEAKS: a fence whose every entry parses incomplete names each torn entry"
 stage "$UNHELD"
 printf 'lar:///a.b.c — over a torn fence\n\nClaude-Session: https://claude.ai/code/%s\n' "$OWNER_A" | attempt
 if [ $? -ne 0 ]; then bad "a torn fence blocked the tree"; sed 's/^/      /' "$WORK/out.txt" | head -8
-elif grep -q "2 \`\[\[hold\]\]\` row(s) .* parse incomplete" "$WORK/out.txt" \
+elif grep -q "2 \`\[\[hold\]\]\` entry(s) .* parse incomplete" "$WORK/out.txt" \
   && grep -q "Torn Trailer\` (no trailer)" "$WORK/out.txt" && grep -q "Torn Globs\` (no globs)" "$WORK/out.txt"; then ok
-else bad "a torn fence passed without naming its rows"; sed 's/^/      /' "$WORK/out.txt" | head -4; fi
+else bad "a torn fence passed without naming its entries"; sed 's/^/      /' "$WORK/out.txt" | head -4; fi
 use_ledger "$ARMED_LEDGER"
 
-step "CONTROL: a fence whose rows parse whole names no torn row"
+step "CONTROL: a fence whose entries parse whole names no torn entry"
 stage "$UNHELD"
 printf 'lar:///a.b.c — over a whole fence\n\nClaude-Session: https://claude.ai/code/%s\n' "$OWNER_A" | attempt
 if [ $? -ne 0 ]; then bad "unheld ground refused"; sed 's/^/      /' "$WORK/out.txt" | head -8
@@ -229,17 +229,17 @@ if [ $? -eq 0 ]; then bad "a stranger wrote a held file unchallenged"
 elif grep -q "REFUSED" "$WORK/out.txt"; then ok
 else bad "refused for the wrong reason"; sed 's/^/      /' "$WORK/out.txt" | head -6; fi
 
-# THE LEDGER BELONGS TO NO HEARTH — a hold that reached it would refuse the hand owing a crossing row,
-# and the ledger's own law demands that row BEFORE the hand starts. These vectors read a fixture where a
+# THE LEDGER BELONGS TO NO HEARTH — a hold that reached it would refuse the hand owing a crossing entry,
+# and the ledger's own law demands that entry BEFORE the hand starts. These vectors read a fixture where a
 # hearth claims the docs ground (the natural claim to make), because the live fence claims it today by
 # nobody and a vector over that proves only the accident.
 sed 's|^  "packages/lares-cli/src/commands/persona.ts",|  "packages/lares-cli/src/commands/persona.ts",\n  "bags/lares/ha.ka.ba/lares/docs/pono/**",|' \
   "$WORK/fixture-ledger.mem" > "$WORK/claimed-ledger.mem"
 use_ledger "$WORK/claimed-ledger.mem"
 
-step "★ RED-TURNED-GREEN: a FOREIGN hearth writes its own crossing row into the claimed ledger"
+step "★ RED-TURNED-GREEN: a FOREIGN hearth writes its own crossing entry into the claimed ledger"
 stage "$LEDGER"
-printf 'lar:///a.b.c — a crossing row\n\nClaude-Session: https://claude.ai/code/session_SECONDHEARTHWRITES\n' | attempt
+printf 'lar:///a.b.c — a crossing entry\n\nClaude-Session: https://claude.ai/code/session_SECONDHEARTHWRITES\n' | attempt
 if [ $? -eq 0 ]; then ok
 else bad "the ledger refused the hand its own law sends to it — the carve-out in hearthsOf is gone"
      sed 's/^/      /' "$WORK/out.txt" | head -8; fi
@@ -257,7 +257,7 @@ elif grep -q "REFUSED" "$WORK/out.txt"; then ok
 else bad "refused for the wrong reason"; sed 's/^/      /' "$WORK/out.txt" | head -6; fi
 
 # THE PASS-THROUGH CONTROLS READ THE REAL LEDGER. They assert what the gate does to a commit it must NOT
-# refuse, and that answer must come off the rows the tree actually stands on, single hearth or not.
+# refuse, and that answer must come off the entries the tree actually stands on, single hearth or not.
 use_ledger "$WORK/real-ledger.mem"
 
 if [ -n "$LIVE_OWNER" ]; then

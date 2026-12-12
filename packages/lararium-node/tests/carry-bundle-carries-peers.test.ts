@@ -212,7 +212,7 @@ describe("a carry bundle carries the counted carries of the places whose floor p
         const pull = vesselCarriagePull({ placeClass: "lararium", ownPlaceKey: own,
           sign: async () => new Uint8Array(64), readings, ownNexus: () => aid,
           openBoard: (url) => boards.open(url, "board:carriage-contracts"), pins,
-          audience: DAEMON_BAG_ID, deadlines: { draw: () => ({ cancel() {} }) },
+          audience: DAEMON_BAG_ID,
         });
         const pulled = await pull("http://127.0.0.1:9", herm);
         const carriers = await foldCarrierSet([...acts, unrelatedCarry], foundingRoster(readNexusDoc(larSealHome())),
@@ -244,7 +244,7 @@ describe("a carry bundle carries the counted carries of the places whose floor p
         return vesselCarriagePull({ placeClass: "herm", ownPlaceKey: readerKey,
           sign: async () => new Uint8Array(64), readings, ownNexus: () => null,
           openBoard: (url) => boards.open(url, "board:carriage-contracts"), pins: readerPins,
-          audience: DAEMON_BAG_ID, deadlines: { draw: () => ({ cancel() {} }) },
+          audience: DAEMON_BAG_ID,
         })("http://127.0.0.1:9", lastHop!);
       } finally { boards.dispose(); }
     });

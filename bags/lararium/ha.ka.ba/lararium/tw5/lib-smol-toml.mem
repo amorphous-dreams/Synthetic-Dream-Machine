@@ -17,7 +17,7 @@ uri-path  = "ha.ka.ba/lararium/tw5/lib-smol-toml"
 
 `lar:///ha.ka.ba/lararium/tw5/lib/smol-toml` — smol-toml packaged as a TW5 `module-type: library`.
 
-Ships inside the `lar:///plugins/lares/memetic-wikitext` plugin. One copy of the parser
+Ships inside the `lar:///ha.ka.ba/lararium/plugins/lares/memetic-wikitext` plugin. One copy of the parser
 travels in the plugin; all module tiddlers that parse TOML require it by tiddler title:
 
 ```
@@ -63,10 +63,10 @@ component properties, and tick-scoped state in a WYSIWYG-friendly field structur
 
 <<~ loulou uri=`lar:///ha.ka.ba/lararium/tw5/toml-ast`>>
 <<~ loulou uri=`lar:///ha.ka.ba/lararium/tw5/tiddlers/sigil-toml`>>
-<<~ loulou uri=`lar:///plugins/lares/memetic-wikitext`>>
+<<~ loulou uri=`lar:///ha.ka.ba/lararium/plugins/lares/memetic-wikitext`>>
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;NFS4B6_IkH-xQyxwPGPKjUMRpKbfAkl20wktlryG_JY`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;sFKTdZhnq3qIfJfTuEtYEGHU2Y2fQC3uFmq13tQPZtc`>>
 
 <<^ code=`&#x0004;` to=`?`>>

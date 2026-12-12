@@ -1,25 +1,25 @@
 /**
- * swarm-wiki — the swarm's records as ONE sealed custody row on this vessel (`swarm-records.json`), never a document.
+ * swarm-wiki — the swarm's records as ONE sealed custody record on this vessel (`swarm-records.json`), never a document.
  *
- * A swarm record (a lei and its returns, an unstringing, a tessera's halves, the lane board's rows) is custody testimony: it
- * rests where the vessel's custody holder seals it, under the device key, hot. A vessel riding a pūlama asks that row of the
+ * A swarm record (a lei and its returns, an unstringing, a tessera's halves, the lane board's records) is custody testimony: it
+ * rests where the vessel's custody holder seals it, under the device key, hot. A vessel riding a pūlama asks that record of the
  * pūlama's own holder, so the record rests among the pūlama's sealed records; a standing vessel's own holder seals it alike.
- * No Repo announces the row and no fleet syncs it, so no swarm control reaches a peer or a mirror by placement.
+ * No Repo announces the record and no fleet syncs it, so no swarm control reaches a peer or a mirror by placement.
  *
- * `writeNew` claims a title inside ONE read-decide-write under the holder, so two racing writers land exactly one. A row
+ * `writeNew` claims a title inside ONE read-decide-write under the holder, so two racing writers land exactly one. A record
  * that opens and reads malformed refuses by name: no reader folds a refusal to empty, so no writer mints over it.
  * Meme: lar:///ha.ka.ba/lares/docs/pono/seat-harness
  */
 import type { SwarmWikiPort } from "@lararium/mesh/swarm-tiddlers";
 import { readCustodyRecord, updateCustodyRecord } from "./custody-seat.js";
 
-/** The custody row the swarm's records rest in (identity home, hot, sealed under the device key). */
+/** The custody record the swarm's records rest in (identity home, hot, sealed under the device key). */
 export const SWARM_RECORDS_FILE = "swarm-records.json";
 
-/** The row opened and held no map of swarm records. */
+/** The record opened and held no map of swarm records. */
 export class SwarmRecordsMalformed extends Error {
   override readonly name = "SwarmRecordsMalformed";
-  constructor(readonly reason: string) { super(`swarm-records-malformed: the swarm-records row ${reason}; set the row aside by hand to start it afresh`); }
+  constructor(readonly reason: string) { super(`swarm-records-malformed: the swarm-records record ${reason}; set the record aside by hand to start it afresh`); }
 }
 
 const enc = new TextEncoder();
@@ -35,14 +35,14 @@ function parse(bytes: Uint8Array | null): Map<string, string> {
   return new Map(read as Array<[string, string]>);
 }
 
-const encode = (rows: Map<string, string>): Uint8Array => enc.encode(JSON.stringify([...rows].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))));
+const encode = (records: Map<string, string>): Uint8Array => enc.encode(JSON.stringify([...records].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))));
 
-/** The swarm's wiki port over the vessel's sealed custody row. */
+/** The swarm's wiki port over the vessel's sealed custody record. */
 export function custodySwarmWiki(): SwarmWikiPort {
-  const rows = async (): Promise<Map<string, string>> => parse(await readCustodyRecord("identity", SWARM_RECORDS_FILE));
+  const records = async (): Promise<Map<string, string>> => parse(await readCustodyRecord("identity", SWARM_RECORDS_FILE));
   return {
     // A Map keyed by title answers no inherited member, so a prototype-keyed title reads absent.
-    read: async (title) => (await rows()).get(title) ?? null,
+    read: async (title) => (await records()).get(title) ?? null,
     write: async (title, text) => {
       await updateCustodyRecord("identity", SWARM_RECORDS_FILE, (plaintext) => {
         const standing = parse(plaintext);
@@ -57,6 +57,6 @@ export function custodySwarmWiki(): SwarmWikiPort {
       standing.set(title, text);
       return { plaintext: encode(standing), value: true };
     }),
-    list: async (prefix) => [...(await rows()).keys()].filter((title) => title.startsWith(prefix)),
+    list: async (prefix) => [...(await records()).keys()].filter((title) => title.startsWith(prefix)),
   };
 }

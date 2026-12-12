@@ -7,7 +7,7 @@
 cacheable = false
 namespace = "&#x2299;"
 role      = "swarm-harvest — the three largest messages this research spirit wrote, held VERBATIM. Its own opening heading: PART A — WHAT ACTUALLY HAPPENED (dated incidents). Fenced so its sigil-shaped text reads as content, never as grammar."
-tags      = ["api/pono/meme", "docs/pono/swarm-harvest"]
+tags      = ["lar:///ha.ka.ba/lares/api/pono/meme", "lar:///ha.ka.ba/lares/docs/pono/swarm-harvest"]
 title     = "lar:///ha.ka.ba/lares/docs/pono/swarm-harvest/part-a-what-actually-happened-dated-incident-0f4954"
 type      = "text/memetic-wikitext+tiddlywiki"
 uri-path  = "ha.ka.ba/lares/docs/pono/swarm-harvest/part-a-what-actually-happened-dated-incident-0f4954"
@@ -200,6 +200,6 @@ Tooling note: `WebSearch` was exhausted and Brave/DDG returned 429/CAPTCHA to We
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;--aB41NlQKi6K0dUoIHRS_FXFvvAyjRyMJuEdgyarBQ`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;nl8k7WVaTh20G79LSHd3Q-y4RuQCil6DlFhDyFOFfek`>>
 
 <<^ code=`&#x0004;` to=`?`>>

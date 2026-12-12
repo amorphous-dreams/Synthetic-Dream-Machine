@@ -41,7 +41,7 @@ describe("the schema and the shipped profiles", () => {
     expect(SCHEMA["title"]).toBe(MEMORY_SCHEMA);
     expect([...schema.kinds]).toEqual([["holding", "present"], ["working", "progressive"], ["log", "past"]]);
     expect(schema.faults).toEqual([]);
-    expect([...schema.rows]).toContainEqual(["outside", ["name", "field", "filter"]]);
+    expect([...schema.entries]).toContainEqual(["outside", ["name", "field", "filter"]]);
     for (const name of ["memory-profile", "version", "wiki", "kinds", "log-home", "fold-events", "protected-kinds", "scent-mode", "ash-home", "retention-root", "frontier-policy"]) {
       expect(schema.fields.map((rule) => rule.name)).toContain(name);
     }
@@ -129,31 +129,31 @@ describe.skipIf(wikiSkip)(`the profile reads in a booted house wiki${skipNote}`,
   });
 });
 
-describe("native profile rows", () => {
+describe("native profile tiddlers", () => {
   test("ordered tiddlers fold without parsing the profile text, and every field or order change moves the digest", async () => {
-    const { profileOfRows } = await import("../src/memory-profile.js");
-    const root = { title: "row/root", fields: { tags: [FACE_PROFILE], "memory-row": "root", name: "course", filter: "[[a]] [tag[b]]" } };
-    const reach = { title: "row/reach", fields: { tags: [FACE_PROFILE], "memory-row": "reach", prefix: "lar:///" } };
+    const { profileOfEntries } = await import("../src/memory-profile.js");
+    const root = { title: "entry/root", fields: { tags: [FACE_PROFILE], "memory-kind": "root", name: "course", filter: "[[a]] [tag[b]]" } };
+    const reach = { title: "entry/reach", fields: { tags: [FACE_PROFILE], "memory-kind": "reach", prefix: "lar:///" } };
     const fields = { ...FACE, text: "A wikitext view, not a line grammar" };
-    const p = profileOfRows(FACE_PROFILE, fields, schema, [root, reach]);
+    const p = profileOfEntries(FACE_PROFILE, fields, schema, [root, reach]);
     expect(p.faults).toEqual([]);
     expect(p.roots).toEqual([{ cls: "course", filter: "[[a]] [tag[b]]" }]);
     expect(p.reach).toEqual(["lar:///"]);
-    expect(profileOfRows(FACE_PROFILE, fields, schema, [reach, root]).digest).not.toBe(p.digest);
-    expect(profileOfRows(FACE_PROFILE, fields, schema, [{ ...root, fields: { ...root.fields, filter: "[[c]]" } }, reach]).digest).not.toBe(p.digest);
-    expect(profileOfRows(FACE_PROFILE, fields, schema, [{ ...root, fields: undefined }, reach]).faults.map(f => f.code)).toContain("profile-row-invalid");
-    expect(profileOfRows(FACE_PROFILE, fields, schema, [{ ...root, fields: { ...root.fields, tags: [] } }, reach]).faults.map(f => f.code)).toContain("profile-row-invalid");
+    expect(profileOfEntries(FACE_PROFILE, fields, schema, [reach, root]).digest).not.toBe(p.digest);
+    expect(profileOfEntries(FACE_PROFILE, fields, schema, [{ ...root, fields: { ...root.fields, filter: "[[c]]" } }, reach]).digest).not.toBe(p.digest);
+    expect(profileOfEntries(FACE_PROFILE, fields, schema, [{ ...root, fields: undefined }, reach]).faults.map(f => f.code)).toContain("profile-tiddler-invalid");
+    expect(profileOfEntries(FACE_PROFILE, fields, schema, [{ ...root, fields: { ...root.fields, tags: [] } }, reach]).faults.map(f => f.code)).toContain("profile-tiddler-invalid");
   });
 });
 
 
-test("stage reads listed native rows in order and fails closed on a missing row", () => {
-  const root = "row root", reach = "row/reach";
+test("stage reads listed native entries in order and fails closed on a missing entry", () => {
+  const root = "entry root", reach = "entry/reach";
   const records: Record<string, Record<string, unknown>> = {
     [MEMORY_SCHEMA]: SCHEMA,
     [FACE_PROFILE]: { ...FACE, text: "A view, not a grammar", list: `[[${root}]] ${reach}` },
-    [root]: { tags: [FACE_PROFILE], "memory-row": "root", name: "course", filter: "[[a]]" },
-    [reach]: { tags: [FACE_PROFILE], "memory-row": "reach", prefix: "lar:///" },
+    [root]: { tags: [FACE_PROFILE], "memory-kind": "root", name: "course", filter: "[[a]]" },
+    [reach]: { tags: [FACE_PROFILE], "memory-kind": "reach", prefix: "lar:///" },
   };
   const read = () => stageRead(title => records[title], FACE_PROFILE).profile;
   const first = read();
@@ -162,18 +162,18 @@ test("stage reads listed native rows in order and fails closed on a missing row"
   records[root] = { ...records[root], filter: "[[b]]" };
   expect(read().digest).not.toBe(first.digest);
   delete records[root];
-  expect(read().faults.map(f => f.code)).toContain("profile-row-invalid");
+  expect(read().faults.map(f => f.code)).toContain("profile-tiddler-invalid");
 });
 
 describe.skipIf(wikiSkip)(`native profile view in a booted wiki${skipNote}`, () => {
-  test("renders ordered rows, faults and the pin count", async () => {
+  test("renders ordered entries, faults and the pin count", async () => {
     const e = await bootTestWiki();
     const template = tidFields("memory-stage-profile-view.tid");
     e.setTiddler(template);
     const title = "test/profile", root = "test/root", reach = "test/reach";
     e.setTiddler({ ...FACE, title, text: "", list: `${root} ${reach}` });
-    e.setTiddler({ title: root, tags: title, "memory-row": "root", name: "course", filter: "[[test/pin]]" });
-    e.setTiddler({ title: reach, tags: title, "memory-row": "reach", prefix: "test/" });
+    e.setTiddler({ title: root, tags: title, "memory-kind": "root", name: "course", filter: "[[test/pin]]" });
+    e.setTiddler({ title: reach, tags: title, "memory-kind": "reach", prefix: "test/" });
     e.setTiddler({ title: "test/pin", text: "" });
     const render = (): string => e.wiki.renderTiddler("text/html", template["title"]!, { variables: { currentTiddler: title } });
     const html = render();
@@ -181,18 +181,18 @@ describe.skipIf(wikiSkip)(`native profile view in a booted wiki${skipNote}`, () 
     expect(html).toContain("Pins: 1");
     e.wiki.deleteTiddler(root);
     const faulted = render();
-    expect(faulted).toContain("profile-row-invalid");
+    expect(faulted).toContain("profile-tiddler-invalid");
     expect(faulted).not.toContain("Pins:");
   }, 60_000);
 });
 
 
-test("the schema's native row requirements fail closed", async () => {
-  const { profileOfRows } = await import("../src/memory-profile.js");
-  const root = { title: "root", fields: { tags: [FACE_PROFILE], "memory-row": "root", name: "course", filter: "[[x]]" } };
-  const reach = { title: "reach", fields: { tags: [FACE_PROFILE], "memory-row": "reach", prefix: "lar:///" } };
-  const restricted = schemaOf(SCHEMA["text"]!.replace("ROW root name filter", "ROW root name filter reason"));
-  const invalid = profileOfRows(FACE_PROFILE, FACE, restricted, [root, reach]);
-  expect(invalid.faults.map(f => f.code)).toContain("profile-row-invalid");
+test("the schema's native entry requirements fail closed", async () => {
+  const { profileOfEntries } = await import("../src/memory-profile.js");
+  const root = { title: "root", fields: { tags: [FACE_PROFILE], "memory-kind": "root", name: "course", filter: "[[x]]" } };
+  const reach = { title: "reach", fields: { tags: [FACE_PROFILE], "memory-kind": "reach", prefix: "lar:///" } };
+  const restricted = schemaOf(SCHEMA["text"]!.replace("ENTRY root name filter", "ENTRY root name filter reason"));
+  const invalid = profileOfEntries(FACE_PROFILE, FACE, restricted, [root, reach]);
+  expect(invalid.faults.map(f => f.code)).toContain("profile-tiddler-invalid");
   expect(schemaOf(SCHEMA["text"]! + "\nROW root name\n").faults.map(f => f.code)).toContain("schema-line-invalid");
 });

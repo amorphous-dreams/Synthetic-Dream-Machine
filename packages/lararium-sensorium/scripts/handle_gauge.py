@@ -28,7 +28,6 @@ from __future__ import annotations
 
 import os
 import select
-import time
 
 
 def open_handle_count() -> "int | None":
@@ -101,7 +100,7 @@ def _thread_name(tid: int) -> str:
 _PIDFD_THREAD = os.O_EXCL  # Linux 6.9+: a pidfd that names ONE thread and wakes on that thread's exit
 
 
-def join_threads_started_since(before: "frozenset[int]", timeout: float = 60.0) -> "list[str]":
+def join_threads_started_since(before: "frozenset[int]", interrupt: "int | None" = None) -> "list[str]":
     """Block until every thread this process started after the `before` snapshot has exited.
 
     WHY A COUNT NEEDS THIS. A close that hands its release to a worker thread returns before the
@@ -112,49 +111,49 @@ def join_threads_started_since(before: "frozenset[int]", timeout: float = 60.0) 
     happens-before. That covers a release that runs on a thread started after the snapshot; one
     handed to a pooled thread that outlives it stays outside the join.
 
-    Joins through a thread pidfd where the kernel offers one, else watches the thread's own
-    `/proc/self/task` entry go. Returns the names of threads still alive at the deadline (an empty
-    list means every one joined). The deadline only ever turns an answer red: it names a thread the
-    window started and that never exited, which for the palace cycle (as measured) belongs to a
-    client that never closed.
+    Joins each thread on its own exit: through a thread pidfd where the kernel offers one, else through
+    `threading.Thread.join` for a thread the interpreter owns. No deadline ends the join, so a thread
+    never reads as gone because time passed. Returns the names of the threads whose exit stays
+    UNKNOWN (an empty list means every one joined): a thread the host offers no way to join, and,
+    once the `interrupt` descriptor reads ready, every thread still running at that moment.
     """
+    import threading
     now = thread_ids()
     if now is None:
         raise OSError("the thread table stopped answering: nothing can be joined")
-    deadline = time.monotonic() + timeout
-    pending = {}
+    pending, unknown = {}, set()
     for tid in now - before:
         try:
             pending[tid] = os.pidfd_open(tid, _PIDFD_THREAD)
         except ProcessLookupError:
             continue  # exited between the listing and the open
         except (AttributeError, OSError):
-            pending[tid] = None  # no thread pidfd on this kernel: watch the task entry instead
+            owned = next((t for t in threading.enumerate() if t.native_id == tid), None)
+            if owned is None:
+                unknown.add(tid)  # no thread pidfd and no interpreter handle: nothing observes its exit
+            else:
+                owned.join()
     try:
         while pending:
-            remaining = deadline - time.monotonic()
-            if remaining <= 0:
+            watched = {fd: tid for tid, fd in pending.items()}
+            poller = select.poll()
+            for fd in watched:
+                poller.register(fd, select.POLLIN)
+            if interrupt is not None:
+                poller.register(interrupt, select.POLLIN)
+            stop = False
+            for fd, _event in poller.poll():  # no deadline: an exit or the interrupt wakes it
+                if fd == interrupt:
+                    stop = True
+                    continue
+                del pending[watched[fd]]  # readable: that thread has exited
+                os.close(fd)
+            if stop:
                 break
-            watched = {fd: tid for tid, fd in pending.items() if fd is not None}
-            if len(watched) == len(pending):
-                poller = select.poll()
-                for fd in watched:
-                    poller.register(fd, select.POLLIN)
-                for fd, _event in poller.poll(int(remaining * 1000) + 1):
-                    del pending[watched[fd]]  # readable: that thread has exited
-                    os.close(fd)
-            else:
-                for tid in [t for t in pending if not os.path.exists(f"/proc/self/task/{t}")]:
-                    fd = pending.pop(tid)
-                    if fd is not None:
-                        os.close(fd)
-                if pending:
-                    time.sleep(min(0.01, remaining))
-        return sorted(_thread_name(tid) for tid in pending)
+        return sorted(_thread_name(tid) for tid in (*pending, *unknown))
     finally:
         for fd in pending.values():
-            if fd is not None:
-                os.close(fd)
+            os.close(fd)
 
 
 class HandleReading:

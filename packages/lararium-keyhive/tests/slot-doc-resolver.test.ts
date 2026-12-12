@@ -56,7 +56,7 @@ async function rig(opts: { seated: boolean | (() => boolean); faceless?: boolean
   const catalogHandle = repo.create<LarDoc>(emptyLarDoc());
   const wikiHandle = repo.create<LarDoc>(emptyLarDoc());
   catalogHandle.change((d) => {
-    (d.tiddlers as Record<string, LarTiddlerRecord>)[wikiBagUri("garden")] = mutableLarRecord(wikiBagUri("garden"), { text: wikiHandle.url, kind: "oracle" }, "test");
+    (d.tiddlers as Record<string, LarTiddlerRecord>)[wikiBagUri("garden")] = mutableLarRecord(wikiBagUri("garden"), { text: wikiHandle.url, kind: "registry" }, "test");
   });
   const daemon = new CompositeStore();
   daemon.addLayer({ bagId: DAEMON_BAG_ID, store: new MemoryTiddlerStore(DAEMON_BAG_ID), writable: true });
@@ -152,7 +152,7 @@ describe("★ the ONE slot-doc resolver, floor-falling ★", () => {
     const fp = await computeRecipeFingerprint({ wikiDocId: r.wikiUrl, libraryBagDocIds: [] });
     const rec = await r.daemon.get(slotBindingKey(DRAFT_BINDINGS_PREFIX, fp, r.group));
     expect(rec?.tiddler["text"], "the binding record names the doc under the face's own group").toBe(doc.url);
-    expect(await r.daemon.get(slotBindingKey(DRAFT_BINDINGS_PREFIX, fp)), "no row stands at the floor's title").toBeNull();
+    expect(await r.daemon.get(slotBindingKey(DRAFT_BINDINGS_PREFIX, fp)), "no entry stands at the floor's title").toBeNull();
     expect(rec?.tiddler["face-reach"]).toBe("face");
     await r.kh.dispose(); await r.repo.shutdown();
   });
@@ -192,7 +192,7 @@ describe("★ the ONE slot-doc resolver, floor-falling ★", () => {
     // The floor record names its doc, its reach and the device that minted it, and no moment.
     expect(Object.keys(floorRecord).filter((k) => k !== "title").sort()).toEqual(["face-reach", "kind", "minted-by", "text"]);
     expect(floorRecord["minted-by"]).toBe("0x" + "a".repeat(64));
-    expect(floorRecord["kind"]).toBe("oracle");
+    expect(floorRecord["kind"]).toBe("registry");
     // No binding record minted for the draft — the floor is the ONE truth while no seat stands.
     const fp = await computeRecipeFingerprint({ wikiDocId: r.wikiUrl, libraryBagDocIds: [] });
     expect(await r.daemon.get(`${DRAFT_BINDINGS_PREFIX}/${fp}`)).toBeNull();
@@ -224,15 +224,27 @@ describe("★ the ONE slot-doc resolver, floor-falling ★", () => {
     await r.kh.dispose(); await r.repo.shutdown(); await f.kh.dispose(); await f.repo.shutdown();
   });
 
+  test("K1 — a realm a mint founded while no mount stood its working layer (a cold wiki past the hold budget) answers a read with a document that stands", async () => {
+    const order: string[] = [];
+    const r = await rig({ seated: true, order });
+    const realmId = await faceWorkingLayerRealm(r.kh, r.ledger, "garden", r.group, true);
+    expect(realmId, "the mint founds the realm").not.toBeNull();
+    const read = (await r.resolver.slotDoc("garden", "working", { mint: false }))!;
+    expect(read.url).toBe(realmWorkingLayerDocUrl(realmId!, "garden"));
+    expect(order, "the read materializes the realm's working layer document once").toEqual([`announce:garden:${read.url}`, `materialize:${read.url}`]);
+    expect((await r.repo.find<LarDoc>(read.url as never)).doc(), "the document the read names stands in the repo").toBeDefined();
+    await r.kh.dispose(); await r.repo.shutdown();
+  });
+
   test("RED S5 — the one path: a wiki's working slot rests in its realm working layer, founded once on the first stand", async () => {
     const r = await rig({ seated: true });
     expect(await r.resolver.slotDoc("garden", "working", { mint: false }), "a read before the first stand founds nothing").toBeNull();
     const doc = await r.resolver.slotDoc("garden", "working");
-    const rows = ledgerWorkingLayers(r.ledger.doc());
-    expect(rows).toHaveLength(1);
-    expect(doc).toEqual({ url: realmWorkingLayerDocUrl(rows[0]!.realmId, "garden"), reach: "face" });
+    const entries = ledgerWorkingLayers(r.ledger.doc());
+    expect(entries).toHaveLength(1);
+    expect(doc).toEqual({ url: realmWorkingLayerDocUrl(entries[0]!.realmId, "garden"), reach: "face" });
     // The working bag rides this vessel's key Document for the realm: the face's own hive holds its seat there.
-    expect(r.kh.docIdOfBag(wikiSlotUri("garden", "working"))).toBe(`0x${workingLayerKeyDocs(r.ledger.doc(), rows[0]!.realmId, "garden")[0]}`);
+    expect(r.kh.docIdOfBag(wikiSlotUri("garden", "working"))).toBe(`0x${workingLayerKeyDocs(r.ledger.doc(), entries[0]!.realmId, "garden")[0]}`);
     const trace = { wikiDocId: r.wikiUrl, libraryBagDocIds: [] as readonly string[] };
     expect((await r.resolver.bindings(await computeRecipeFingerprint(trace), trace, "garden")).workingUrl).toBe(doc?.url);
     // A replay founds nothing new: the ledger still names one realm, and the slot the same document.

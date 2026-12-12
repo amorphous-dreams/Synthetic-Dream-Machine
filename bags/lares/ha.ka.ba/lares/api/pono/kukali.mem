@@ -7,7 +7,7 @@
 cacheable = true
 namespace = "&#x2299;"
 role      = "reactive wait posture inside a causal island — Verse suspends analogue; execution yields until named papalohe trigger fires"
-tags      = ["api/pono/reaction-graph", "lar:///ha.ka.ba/lararium/tw5/tiddlers/sigil-kukali"]
+tags      = ["lar:///ha.ka.ba/lares/api/pono/reaction-graph", "lar:///ha.ka.ba/lararium/tw5/tiddlers/sigil-kukali"]
 title     = "lar:///ha.ka.ba/lares/api/pono/kukali"
 type      = "text/memetic-wikitext+tiddlywiki"
 uri-path  = "ha.ka.ba/lares/api/pono/kukali"
@@ -143,6 +143,6 @@ sigilName = "kukali"
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;ELuOtyqiGh14kJzwV8Ispq3ZaGGibGb7_kW7S6kl3iw`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;YitAKYGmkcNkY3oBNvdcJ53C9qzYrR3avYGIb4Pvg60`>>
 
 <<^ code=`&#x0004;` to=`?`>>

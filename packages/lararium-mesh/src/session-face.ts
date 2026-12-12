@@ -9,7 +9,7 @@
  *   · THIS VESSEL'S VERIFIED CHAIN, minted by `checkVesselChain` alone: the face key's certificate over the
  *     vessel's face-scoped key, with no learned denial of that key. It holds no session key: a session
  *     opens on the face this supplier answers, and its signer mints the session's key after the open;
- *   · THIS VESSEL'S OWN KEY for that face, as its custody row names it: a chain another vessel presented
+ *   · THIS VESSEL'S OWN KEY for that face, as its custody record names it: a chain another vessel presented
  *     verifies as well as this vessel's own, and only this vessel's chain opens a session here;
  *   · the ADMIT'S VERDICT, as the one held-root door reads it (`readAdmitAtHeldRoot`): the Nexus's quorum
  *     admitted this nym, the relation reads `held`, and the HEAD of the nym's key line names the face key. The
@@ -76,7 +76,7 @@ export interface FaceGrantReading {
 
 export const SESSION_FACE_REFUSALS = [
   "chain-unverified",       // no value `checkVesselChain` minted
-  "chain-other-vessel",     // the chain's vessel key names another key than this vessel's custody row
+  "chain-other-vessel",     // the chain's vessel key names another key than this vessel's custody record
   "admit-malformed",
   "admit-not-held",         // the admit reads denied, unsettled, rejected or at a wrong epoch; `state` names which
   "admit-other-face",       // the head of the admitted nym's key line names another key than the chain's face key
@@ -204,7 +204,7 @@ export function supplyJoinedFace(args: {
  * Open the local session of a vessel that joined its face's fleet, and mint its signer.
  *
  * A JOINED VESSEL CERTIFIES ITS OWN FACE-SCOPED KEY. `certificate` names the certificate the root holder issued
- * over the key THIS vessel minted at its join; `vesselFaceKey` names that key as this vessel's custody row holds
+ * over the key THIS vessel minted at its join; `vesselFaceKey` names that key as this vessel's custody record holds
  * it, read apart from the certificate. A certificate another vessel of the same face carries verifies as well as
  * this one's own, and the supplier refuses it `chain-other-vessel`: a borrowed certificate opens nothing here.
  *
@@ -273,7 +273,7 @@ export type PlaceFaceRefusalName = (typeof PLACE_FACE_REFUSALS)[number];
 
 /**
  * Supply the face a place-anchored session wears: the PersonaGroup, the face's atom key, and the vessel's own place.
- * Pure: no key, no I/O. The caller owes the reads (the atom from its custody row, the place from its verified KEL).
+ * Pure: no key, no I/O. The caller owes the reads (the atom from its custody record, the place from its verified KEL).
  */
 export function supplyPlaceFace(input: { personaGroup: unknown; atomKey: unknown; place: unknown }):
   { readonly face: SessionFace; readonly scope: PlaceScope } | { readonly refusal: PlaceFaceRefusalName } {

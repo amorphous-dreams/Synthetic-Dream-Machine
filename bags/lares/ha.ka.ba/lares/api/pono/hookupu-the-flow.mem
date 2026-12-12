@@ -7,7 +7,7 @@
 cacheable  = false
 role       = "the flow-medium — hookupu, an offering laid down at a place rather than given to a person. A flow refills; a stock accumulates, and pricing an obligation converts a relation into a heritable estate. Carries the concentration findings and what each cost to learn"
 status-why = "PROVISIONAL — the flow-medium: a bounded expiring non-transferable offering laid at a place. The giver-bound hypothesis stands REFUTED; the receiver-side cap is the only lever with measured success"
-tags       = ["api/pono/meme"]
+tags       = ["lar:///ha.ka.ba/lares/api/pono/meme"]
 title      = "lar:///ha.ka.ba/lares/api/pono/hookupu-the-flow"
 type       = "text/memetic-wikitext+tiddlywiki"
 uri-path   = "ha.ka.ba/lares/api/pono/hookupu-the-flow"
@@ -67,7 +67,7 @@ It lacks exactly three: ''no allowance · no expiry · no anonymity''. And the g
 
 ''The anonymity trade, and its resolution. Most reaction systems show who reacted. Anonymous giving kills the //I saw you didn't plug my post// coercion and breaks reciprocal boost-rings at the root (you cannot verify a partner reciprocated) — but it removes the gratitude loop, and gratitude turns one-sided `hoʻokipa` into the mutual kind. The resolution: ''the host FEELS the giving without TRACKING it'' — the count at the place rises, the giver stays unnamed. So mutuality happens ''at the place, never between persons'', federate-at-the-place-layer arriving in the UI, and it keeps `maka` and `hoʻokupu` under one law: //a trace of what happened here, carrying no pointer to who//.
 
-''TWO PLUS ONE, never three of a kind'' (`identity-enacts-relation`, `cap-tier`). A `maka` belongs to no kind of `hoʻokupu` — it rides a different plane and a different scarcity, and flattening them into one row loses the distinction that matters:
+''TWO PLUS ONE, never three of a kind'' (`identity-enacts-relation`, `cap-tier`). A `maka` belongs to no kind of `hoʻokupu` — it rides a different plane and a different scarcity, and flattening them into one table line loses the distinction that matters:
 
 |! |! `maka` |! `hoʻokupu` |
 | plane | ''infra'' — the device's face atom | ''social'' — persona and above |
@@ -111,6 +111,6 @@ Not coincidence: the Handle already reads as ''the only one that ever federates'
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;q43mvjphTYAih2KeT56WHDA91Xdne6zWA7LaTrqfUY0`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;1_r7qnbX0K32-DCH_bwOLQru-5cyqVac_aacU5BNCq8`>>
 
 <<^ code=`&#x0004;` to=`?`>>

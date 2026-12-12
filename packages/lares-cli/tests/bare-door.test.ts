@@ -28,9 +28,9 @@ function rig(opts: { lit?: boolean; face?: string | null; mandatePins?: string; 
     call: async (verb, params) => {
       calls.push({ verb, params });
       if (!lit || opts.wikiAnswers === false) return null;
-      // One filter reads both layers' `#/pins` slots, each row carrying its text.
+      // One filter reads both layers' `#/pins` slots, each entry carrying its text.
       if (params["filter"] === `[[${HOUSE_PINS}#/pins]] [[${FACE_PINS}#/pins]]`) {
-        return { rows: [{ title: `${HOUSE_PINS}#/pins`, fields: { text: PIN_TEXT } }, ...(opts.facePins === undefined ? [] : [{ title: `${FACE_PINS}#/pins`, fields: { text: opts.facePins } }])] };
+        return { entries: [{ title: `${HOUSE_PINS}#/pins`, fields: { text: PIN_TEXT } }, ...(opts.facePins === undefined ? [] : [{ title: `${FACE_PINS}#/pins`, fields: { text: opts.facePins } }])] };
       }
       if (params["title"] === HOUSE_PINS) return { has: "<<~ has name=`pins`>>" };
       if (params["title"] === "lar:///m/mandate") return { tiddler: { fields: { pins: opts.mandatePins ?? "" } } };
@@ -171,7 +171,7 @@ describe("bare `lares` reads mu=00 aperture=beat", () => {
     }
   });
 
-  test("the pins reader takes call sigils alone: never a has row, a slot frame or a kahea", () => {
+  test("the pins reader takes call sigils alone: never a has line, a slot frame or a kahea", () => {
     expect(pinsOf(PIN_TEXT)).toEqual(["<<~ lares get=`lar:///h` aperture=`measure`>>", "<<~ lares act=`lar:///engine.law.indexes`>>"]);
     expect(pinsOf("<<~ lares emote=`sets down the cup`>>\n<<~ lares>>\n<<~ get title=`retired`>>")).toEqual([]);   // prose, the status door and a bare verb head pin nothing
     expect(pinsOf(undefined)).toEqual([]);

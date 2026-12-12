@@ -15,8 +15,8 @@
  *        upgrade either: the relay's WS route is destroyed before the 101.
  *   L4 — a sibling a rotation left stale catches up off the herms' successor drops — a plain request on each herm's
  *        relay port, apart from every proven socket — and stands under the head. The KEL rides no sibling channel.
- *   L5 — a herm that accepts a connection and never answers, pinned FIRST or LAST beside the live herm, costs the
- *        stale leaf its deadline and no more: the leaf catches up off the live herm and names the silent herm as
+ *   L5 — a herm that accepts a connection and never answers, pinned FIRST or LAST beside the live herm, holds only
+ *        its own request: the leaf catches up off the live herm and names the herm still holding its request as
  *        `relay`.
  */
 import { describe, test, expect, beforeAll, afterAll } from "vitest";
@@ -88,7 +88,6 @@ async function standLeaf(
     transports: [() => dialSiblingHerm({ address: relayUrl, deviceKey: key, sign })],
     drops: siblingKelDropsOf(drops.map((a) => httpPersonaKelDropHerm(a))),
     onRefusal: (r) => refusals.push(r),
-    retryInterval: 500,
   });
   const ring = makePersonaGroupIdentityRing({
     governs: (id) => planes.has(id), provenVesselKey: () => null, deviceAside: () => false,
@@ -230,8 +229,9 @@ describe("leaf kind 3 — siblings sync through a herm with no listening vessel"
     // herm before it joins — here the second herm, which carries no sibling channel at all.
     const x = await standLeaf(seed(131), await enrol(ROOT, seed(131)), rotated);
     const atSecond = httpPersonaKelDropHerm(secondUrl);
+    // An empty drop meets the herm's closed door (herm.door.never-describes): the pull rejects until x's deposit lands.
     for (let i = 0; i < 200; i++) {
-      if ((await atSecond.pull(personaKelDropName(inception.eventCid, atSecond.gatePubKey))).length > 0) break;
+      if ((await atSecond.pull(personaKelDropName(inception.eventCid, atSecond.gatePubKey)).catch(() => [])).length > 0) break;
       await new Promise((r) => setTimeout(r, 50));
     }
     const y = await standLeaf(seed(132), await enrol(ROOT, seed(132)), [inception], undefined, [secondUrl]);   // stale
@@ -244,7 +244,7 @@ describe("leaf kind 3 — siblings sync through a herm with no listening vessel"
     }
   });
 
-  test("L5: a herm that never answers, first or last among the pins, costs the stale leaf its deadline and no more", async () => {
+  test("L5: a herm that never answers, first or last among the pins, holds only its own request, and the stale leaf names it", async () => {
     const sockets: net.Socket[] = [];
     const hung = net.createServer((s) => { sockets.push(s); });
     await new Promise<void>((r) => hung.listen(0, "127.0.0.1", r));
@@ -255,13 +255,13 @@ describe("leaf kind 3 — siblings sync through a herm with no listening vessel"
         const x = await standLeaf(seed(131), await enrol(ROOT, seed(131)), chain, undefined, [secondUrl]);
         const atSecond = httpPersonaKelDropHerm(secondUrl);
         for (let i = 0; i < 200; i++) {
-          if ((await atSecond.pull(personaKelDropName(inception.eventCid, atSecond.gatePubKey))).length > 0) break;
+          if ((await atSecond.pull(personaKelDropName(inception.eventCid, atSecond.gatePubKey)).catch(() => [])).length > 0) break;
           await new Promise((r) => setTimeout(r, 50));
         }
         const y = await standLeaf(seed(132), await enrol(ROOT, seed(132)), [inception], undefined, order);   // stale
         try {
           await until(() => y.adapter.kel.length === 2, `the stale leaf caught up (${order[0] === hungUrl ? "hung first" : "hung last"})`);
-          expect(y.refusals.some((r) => r.suspect === "relay" && /c3c3c3c3… answered no drop/.test(r.reason))).toBe(true);
+          expect(y.refusals.some((r) => r.suspect === "relay" && /c3c3c3c3… still holds its drop pull request/.test(r.reason))).toBe(true);
         } finally {
           await x.repo.shutdown(); await y.repo.shutdown();
         }

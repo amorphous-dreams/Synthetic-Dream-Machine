@@ -10,18 +10,19 @@
  *   check <approval> <file> [nexus=<aid>]
  *         the verdict over the file's bytes against this vault's charter head (exit 0 only on ok)
  *
- * The seat rows rest in this vault, so these run on the CLI side like `nexus contract out=`: the door opens
- * the vault's own key session, and the approval file holds public material alone.
+ * The seat lines rest sealed in this vault, so each verb rides the store door (`nexus-approve-open`, `-sign`, `-check`)
+ * like the cabal's act and co-sign: a standing vessel's key session signs, and a bare tree holds the store for the moment
+ * of the act. An open or a confirmed sign runs on a person's hand. The approval file holds public material alone.
  *
  * Meme: lar:///ha.ka.ba/lararium/mesh/kahu#/chartered-classes
  */
 import { readFileSync } from "node:fs";
-import { runPromoteOpen, runPromoteSign, runPromoteCheck, PromoteError } from "@lararium/node";
+import { resolve } from "node:path";
+import { PromoteError, type PromoteOpenResult, type PromoteSignResult } from "@lararium/node";
 import type { PromotionApprovalVerdict } from "@lararium/mesh/promotion-approval";
-import { larSealHome } from "../env.js";
 import { emit, exitFor, refuseUsage } from "../render.js";
 import { helpLines } from "../command-help.js";
-import { storeFailure } from "../store-door.js";
+import { storeVerb, storeFailure } from "../store-door.js";
 import { partialOutOrRefuse, writePartialFile } from "./partial-file.js";
 import type { ParsedArgs } from "../parse-args.js";
 
@@ -40,7 +41,6 @@ export const NEXUS_APPROVE_VERBS = ["open", "sign", "check"] as const;
 export async function cmdPromote(args: ParsedArgs): Promise<number> {
   const sub = args.positional[1];
   if (sub === undefined || !(NEXUS_APPROVE_VERBS as readonly string[]).includes(sub)) return refuseUsage(args, "nexus approve", helpLines("nexus approve"), sub ? `unknown verb "${sub}"` : undefined);
-  const sealHome = larSealHome();
   const aid = args.options["nexus"];
   const nexus = aid !== undefined ? { aid } : {};
   try {
@@ -50,7 +50,7 @@ export async function cmdPromote(args: ParsedArgs): Promise<number> {
       const klass = args.options["class"] ?? "high-impact";
       if (klass !== "ordinary" && klass !== "high-impact") return refuseUsage(args, "nexus approve", helpLines("nexus approve"), "class= takes ordinary or high-impact");
       partialOutOrRefuse(refuse, out);
-      const r = await runPromoteOpen({ file, purpose, surface, actClass: klass, sealHome, ...nexus });
+      const r = (await storeVerb("nexus-approve-open", { file: resolve(file), purpose, surface, actClass: klass, ...nexus }, PromoteError)).output as unknown as PromoteOpenResult;
       const written = writePartialFile(out, r.approval);
       emit(args, { ok: true, data: { ...r, written: written.path },
         human: () => {
@@ -67,7 +67,7 @@ export async function cmdPromote(args: ParsedArgs): Promise<number> {
       if (!path) return refuseUsage(args, "nexus approve", helpLines("nexus approve"), "sign needs <approval.json>");
       if (confirmStatement !== undefined && !out) return refuseUsage(args, "nexus approve", helpLines("nexus approve"), "a confirmed sign needs out=<file>");
       if (out !== undefined) partialOutOrRefuse(refuse, out, path);
-      const r = await runPromoteSign({ approval: readApproval(path), sealHome, ...nexus, ...(confirmHash !== undefined ? { confirmHash } : {}), ...(confirmStatement !== undefined ? { confirmStatement } : {}) });
+      const r = (await storeVerb("nexus-approve-sign", { approval: readApproval(path), ...nexus, ...(confirmHash !== undefined ? { confirmHash } : {}), ...(confirmStatement !== undefined ? { confirmStatement } : {}) }, PromoteError)).output as unknown as PromoteSignResult;
       const written = out !== undefined && r.would === undefined ? writePartialFile(out, r.approval) : null;
       emit(args, { ok: true, data: { ...r, written: written?.path ?? null },
         human: () => {
@@ -82,7 +82,7 @@ export async function cmdPromote(args: ParsedArgs): Promise<number> {
     }
     const path = args.positional[2], file = args.positional[3];
     if (!path || !file) return refuseUsage(args, "nexus approve", helpLines("nexus approve"), "check needs <approval.json> and <file>");
-    const verdict = await runPromoteCheck({ approval: readApproval(path), file, sealHome, ...nexus });
+    const verdict = (await storeVerb("nexus-approve-check", { approval: readApproval(path), file: resolve(file), ...nexus }, PromoteError)).output["verdict"] as PromotionApprovalVerdict;
     emit(args, { ok: verdict.ok, data: { verdict }, human: () => console.log(`nexus approve check — ${verdictLine(verdict)}`) });
     return verdict.ok ? 0 : 1;
   } catch (err) {

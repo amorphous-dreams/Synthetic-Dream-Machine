@@ -6,19 +6,19 @@
  * Layer C (this file): write artifact bytes to disk.
  *
  * TWO BAKES, BY INTENT. Genesis carries CODE (the engine, the memetic-wikitext grammar, the boot shadows, the stock themes and
- * the floor's plugins offering) beside the FOUNDING FLOOR (one history-free snapshot per public house-canon bag, under one
- * manifest the seed names: the static floor every wiki's recipe composes read-only through `@oracle`, the fallback an offline
+ * the floor's plugins offering) beside the FOUNDING FLOOR (one record index per public house-canon bag, every envelope it
+ * names resting in genesis/cas by its CID, under one manifest the seed names: the static floor every wiki's recipe composes read-only through `@floor`, the fallback an offline
  * founding stands on and the vessel pin's starting point). The two move on different clocks:
  *
  *   · THE DEVELOP BAKE (`build:genesis`, the default, and every staged bake `lares vessel bake` runs) re-cuts the code and
- *     CARRIES the floor: `carryGenesisFloor` reads the snapshots the checkout's tracked `genesis/` names, byte for byte, and
+ *     CARRIES the floor: `carryGenesisFloor` reads the indexes and envelopes the checkout's tracked `genesis/` names, byte for byte, and
  *     re-stamps only the manifest's code fields (`engine`, `plugins`). A canon edit on develop moves no genesis byte.
  *   · THE RELEASE BAKE (`build:genesis-release`, a `main` release's cut) re-cuts the floor from canon as well: `cutGenesisFloor`
  *     reads the checkout's tracked carriers (`bags/lares` and `bags/lararium` always; every other holding but the public board
  *     `crossroads`, and only where the bag's own `meta.mem` declares `cap-tier = "public"`).
  *
- * The LIVE house-canon documents stay outside both: they rest in the Kahu realm, a founding mints them, and no seed row or
- * catalog row names one. (lar:///ha.ka.ba/lararium/node/genesis-island#/the-floor-rides-releases)
+ * The LIVE house-canon documents stay outside both: they rest in the Kahu realm, a founding mints them, and no seed entry or
+ * catalog entry names one. (lar:///ha.ka.ba/lararium/node/genesis-island#/the-floor-rides-releases)
  *
  * Determinism invariant:
  *   The KUPONO law (`genesis-actor-seed`): actorSeed folds ONLY what every Lararium shares and boots
@@ -57,6 +57,7 @@ import { writeCasEntriesFs } from "../src/node-cas.js";
 import { genesisSeedFileBytes } from "../src/genesis-artifact.js";
 import { deriveGenesisActorSeed, genesisPackedPluginFiles } from "../src/genesis-actor-seed.js";
 import { carryGenesisFloor, cutGenesisFloor } from "../src/genesis-floor.js";
+import { cutCheckoutFloor } from "../src/checkout-floor.js";
 
 // ---------------------------------------------------------------------------
 // Path constants
@@ -80,6 +81,17 @@ function resolveGenesisDir(): string {
   const index = args.indexOf("--genesis");
   const flagged = index !== -1 ? args[index + 1] : undefined;
   return resolve(flagged ?? process.env["LAR_GENESIS"] ?? DEFAULT_GENESIS_DIR);
+}
+
+/**
+ * THE BUILD'S FLOOR DESTINATION (floor-design §18 G1): `floor-cache=<dir>` names the floor dir a build also cuts the checkout's
+ * floor into, through the same cut the boot runs (`cutCheckoutFloor`). Named explicitly or not at all: a build holds no house
+ * root of its own, so no house path and no environment variable chooses it, and an unnamed build cuts only genesis.
+ */
+function buildFloorCache(): string | null {
+  const named = process.argv.slice(2).find((arg) => arg.startsWith("floor-cache="));
+  const dir = named?.slice("floor-cache=".length) ?? "";
+  return dir.length > 0 ? resolve(dir) : null;
 }
 
 /** The release bake re-cuts the floor from canon; every other bake carries the floor the tracked genesis names. */
@@ -123,7 +135,8 @@ async function collectPlugins(attestations: Map<string, PluginBuildAttestation>)
     const blob = new Uint8Array(readFileSync(path));
     const sha  = sha256HexBytesSync(blob);
     let id      = basename(file, ".json");
-    let version = "unknown";
+    // A version word rides only where an outside tool names its own (a stock TW5 theme); a house blob names none.
+    let version: string | undefined;
     let author: string | undefined;
     let source: string | undefined;
     // No declared plugin envelope until one is READ — a bare tiddler array is base seed, not a plugin.
@@ -163,10 +176,10 @@ async function collectPlugins(attestations: Map<string, PluginBuildAttestation>)
                   : `signed by ${provenance.signer.slice(0, 16)}…`;
       console.log(`[genesis] plugin attestation  ${id}  modules=${att.moduleCount}  manifest=${att.moduleManifestSha256.slice(0, 12)}…  provenance: ${stood}`);
     }
-    console.log(`[genesis] vendored ${kind.padEnd(7)} ${id}  v${version}  sha=${sha.slice(0, 12)}…`);
+    console.log(`[genesis] vendored ${kind.padEnd(7)} ${id}${version ? `  v${version}` : ""}  sha=${sha.slice(0, 12)}…`);
 
     entries.push({
-      id, version, sha256: sha, mimeType: "application/json", blob, license: "MIT", kind,
+      id, ...(version && { version }), sha256: sha, mimeType: "application/json", blob, license: "MIT", kind,
       ...(author      && { author }),
       ...(source      && { source }),
       ...(att         && { attestation: att }),
@@ -261,7 +274,7 @@ async function main(): Promise<void> {
       ...(p.author ? { author: p.author } : {}),
     }),
   });
-  // THE FLOOR RIDES RELEASES: a release bake cuts it from canon; a develop bake carries the snapshots the checkout's tracked
+  // THE FLOOR RIDES RELEASES: a release bake cuts it from canon; a develop bake carries the records the checkout's tracked
   // genesis names (read before any write, so a bake into that same dir reads the floor it replaces) and re-stamps the code fields.
   const release = releaseBake();
   const floorArgs = { engine: computeEngineCid(coreSha256), plugins: offering.cid };
@@ -270,7 +283,13 @@ async function main(): Promise<void> {
     : carryGenesisFloor({ genesisDir: DEFAULT_GENESIS_DIR, ...floorArgs });
   console.log(release
     ? "[genesis] RELEASE BAKE: the floor re-cuts from the checkout's canon carriers"
-    : `[genesis] develop bake: the floor carries forward from ${DEFAULT_GENESIS_DIR} (snapshots byte for byte; a release bake re-cuts them)`);
+    : `[genesis] develop bake: the floor carries forward from ${DEFAULT_GENESIS_DIR} (indexes and envelopes byte for byte; a release bake re-cuts them)`);
+  // THE BUILD CUTS THE CHECKOUT'S FLOOR TOO, where the build names a destination: one cut, one envelope, on build and boot alike.
+  const floorCache = buildFloorCache();
+  if (floorCache) {
+    const house = cutCheckoutFloor({ repoRoot: REPO_ROOT, floorDir: floorCache, ...floorArgs });
+    console.log(`[genesis] checkout floor cut into ${floorCache}: ${house.manifestCid} (${house.written} member(s) written${house.moved ? ", pointer moved" : ""})`);
+  }
   const floor = { ...cut, offering: { bytes: offering.bytes, cid: offering.cid } };
   console.log(`[genesis] floor plugins offering = ${offering.cid}  (${offering.offering.blobs.length} blob(s), offeror ${offering.offering.offeror.slice(0, 16)}…)`);
   const inputs: GenesisInputs = {
@@ -283,13 +302,12 @@ async function main(): Promise<void> {
   };
   const artifact = buildGenesisDoc(inputs);
   console.log(`[genesis] engineCid             = ${artifact.engineCid}`);
-  console.log(`[genesis] grammarCid            = ${artifact.grammarCid}   (required grammar — kāhuli's fast ratchet)`);
   // L5 / Streams retirement — genesis bakes `pluginsCid` over the BOOT SET ALONE now (no optional
   // plugin ever rides the immutable seed again); an operator's own collection travels as a signed
   // offering announced on the Crossroads board and selected per wiki recipe (R3), never baked here.
   console.log(`[genesis] pluginsCid            = ${artifact.pluginsCid}   (boot-set-only fold; operator offerings travel via nexus publish, never baked in)`);
 
-  // Verify integrity before writing (recomputes + matches all three region CIDs).
+  // Verify integrity before writing (recomputes + matches both region CIDs).
   const counts = verifyGenesisArtifact(artifact);
 
   // Layer C: write the production bundle. The deterministic Automerge bytes remain
@@ -297,8 +315,8 @@ async function main(): Promise<void> {
   // seed-derived CAS plane.
   mkdirSync(genesisDir, { recursive: true });
 
-  // The PLAIN-DATA oracle seed — THE boot artifact. The boot materializes the
-  // oracle CRDT fresh from this JSON under the deterministic doc id. These bytes
+  // The PLAIN-DATA floor seed — THE boot artifact. The boot materializes the
+  // floor CRDT fresh from this JSON under the deterministic doc id. These bytes
   // ARE the published seed: its CID (genesisSeedCid) names the bulb a herm serves
   // and the seed a lararium's Pronaos names.
   writeFileSync(join(genesisDir, "seed.json"), genesisSeedFileBytes(artifact.seed));
@@ -312,14 +330,14 @@ async function main(): Promise<void> {
   const unbaked = join(genesisDir, "unbaked.json");
   if (existsSync(unbaked)) { rmSync(unbaked); console.log("[genesis] ✓ genesis/unbaked.json retired: the floor door bakes genesis as a build write"); }
 
-  console.log(`[genesis] ✓ floor (${release ? "cut" : "carried"})  ${floor.manifestCid}  ${Object.keys(floor.snapshots).sort().map((slug) => `${slug}=${floor.snapshots[slug]!.cid} (${floor.rows[slug]} rows)`).join("  ")}`);
+  console.log(`[genesis] ✓ floor (${release ? "cut" : "carried"})  ${floor.manifestCid}  ${Object.keys(floor.bags).sort().map((slug) => `${slug}=${floor.bags[slug]!.index.cid} (${floor.entries[slug]} entries)`).join("  ")}`);
   console.log(`[genesis] ✓ genesis/cas  ${artifact.casEntries.length} blob file(s) by CID (${casWrote} newly written)`);
-  console.log(`[genesis] ✓ seed.json  PLAIN-DATA oracle seed (the boot artifact)  tiddlers=${Object.keys(artifact.seed.tiddlers).length}  blobs=${Object.keys(artifact.seed.blobs).length}`);
+  console.log(`[genesis] ✓ seed.json  PLAIN-DATA floor seed (the boot artifact)  tiddlers=${Object.keys(artifact.seed.tiddlers).length}  blobs=${Object.keys(artifact.seed.blobs).length}`);
   console.log(`[genesis] ✓ blobs(meta)=${counts.blobCount}  tiddlers=${counts.tiddlerCount}`);
   console.log(`[genesis] ✓ sha256=${artifact.sha256}  cid=${artifact.cid}`);
-  console.log(`[genesis] ✓ engineCid=${artifact.engineCid}  grammarCid=${artifact.grammarCid}  pluginsCid=${artifact.pluginsCid}`);
+  console.log(`[genesis] ✓ engineCid=${artifact.engineCid}  pluginsCid=${artifact.pluginsCid}`);
   console.log(`[genesis] wrote ${join(genesisDir, "seed.json")} + genesis/cas/<cid>`);
-  console.log("[genesis] S5 gate A satisfied — blob metadata + three region witness tiddlers injected; bytes shipped to CAS.");
+  console.log("[genesis] S5 gate A satisfied — blob metadata + two region witness tiddlers injected; bytes shipped to CAS.");
 }
 
 main().catch((err: unknown) => {

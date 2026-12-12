@@ -219,7 +219,7 @@ test("$GITHUB_ENV reads plain and heredoc lines, and refuses a line it cannot re
 test("every held-out job installs, renders, builds, stamps, then drives, and uploads its evidence", () => {
   const wf = parseWorkflow(HELD_OUT);
   const drivers = wf.matrix.map(cellOf);
-  assert.deepEqual([...new Set(wf.matrix.map((m) => m.driver))], ["civic", "crossing", "herm-mesh", "herm-mesh-roll", "mesh-scenarios"]);
+  assert.deepEqual([...new Set(wf.matrix.map((m) => m.driver))], ["civic", "crossing", "herm-mesh", "herm-mesh-roll", "mesh-scenarios", "contract-witness"]);
   // The scenario driver unfolds: one cell per scenario its own script lists, and none written in the workflow.
   const listed = spawnSync("bash", [join(ROOT, "tools/mesh-scenarios.sh"), "--list"], { encoding: "utf8" }).stdout.trim().split("\n").map((l) => l.split(" ")[0]);
   assert.ok(listed.length > 1, "CONTROL: the scenario script lists its scenarios");
@@ -301,9 +301,9 @@ test("a matrix read from the plan job arrives from the tool that job runs, and f
   // RED: the wire cut at the output file, at the step's id, and at the job's own output.
   assert.throws(() => parseWorkflow(planned({ planRun: "node tools/held-out-cells.mjs matrix" }), { cells: twoCells }), /plan job never runs/);
   assert.throws(() => parseWorkflow(planned().replace("        id: cells\n", ""), { cells: twoCells }), /hands on no step's `matrix` output/);
-  assert.throws(() => parseWorkflow(planned().replace("steps.cells.outputs.matrix", "steps.cells.outputs.rows"), { cells: twoCells }), /hands on no step's `matrix` output/);
+  assert.throws(() => parseWorkflow(planned().replace("steps.cells.outputs.matrix", "steps.cells.outputs.vectors"), { cells: twoCells }), /hands on no step's `matrix` output/);
   // RED: any other dynamic matrix has no local reading.
-  assert.throws(() => parseWorkflow(planned().replace("needs.plan.outputs.matrix", "needs.other.outputs.rows"), { cells: twoCells }), /no local reading/);
+  assert.throws(() => parseWorkflow(planned().replace("needs.plan.outputs.matrix", "needs.other.outputs.vectors"), { cells: twoCells }), /no local reading/);
   assert.throws(() => parseWorkflow(planned(), { cells: () => [] }), /names no matrix cells/);
 });
 

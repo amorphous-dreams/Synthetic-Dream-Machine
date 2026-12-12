@@ -1,6 +1,6 @@
 /**
  * face-seat-wake-fixture — the joinee island's seat standing through the PRODUCTION composition (`operatorDaemonOptions`'
- * verifierFactory) over a real Repo, a real CompositeStore, a real catalog row and persona plane, and a fleet board founded
+ * verifierFactory) over a real Repo, a real CompositeStore, a real catalog entry and persona plane, and a fleet board founded
  * and signed the way a founding signs it. Two seams stand in for what a face-join would have minted: the Keyhive boot (a
  * recording sink whose membership flips on ingest) and the grant's signature check (it reads the founder's standing alone).
  * Each test file mocks those two modules itself, so the fixture takes the composition it drives as an argument.
@@ -118,7 +118,7 @@ export async function standJoineeSeat(input: {
     /** A daemon-layer change: the wake the composition already carried before the fleet watch. */
     daemonTouch: () => { daemonHandle.change((d) => { d.tiddlers["$:/test/touch"] = storedLarRecord("$:/test/touch", { text: String(Math.random()) }, "test"); }); },
     /** A board move that leaves the founder's standing as it was. */
-    noise: () => { board!.change((d) => { (d.tiddlers as Record<string, unknown>)["a-foreign-row"] = { tiddler: { text: "noise" }, meta: {} }; }); },
+    noise: () => { board!.change((d) => { (d.tiddlers as Record<string, unknown>)["a-foreign-entry"] = { tiddler: { text: "noise" }, meta: {} }; }); },
   };
 }
 

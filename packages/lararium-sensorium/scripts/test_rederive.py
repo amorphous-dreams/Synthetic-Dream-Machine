@@ -41,11 +41,11 @@ def test_bands_only_never_walks_or_wipes_planes(monkeypatch, tmp_path):
     assert out["bands"]["projector"] == "test" and "planes" not in out
 
 
-def _ground(tmp_path, rows):
+def _ground(tmp_path, entries):
     from content_io import ContentStore
 
     store = ContentStore(str(tmp_path / "bed" / "content"))
-    for cid, text, meta in rows:
+    for cid, text, meta in entries:
         store.put(cid, text, [0.1, 0.2], meta)
     return str(tmp_path / "bed")
 

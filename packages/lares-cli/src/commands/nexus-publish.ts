@@ -2,9 +2,8 @@
  * nexus-publish — THE OFFERING DOOR: what THIS operator publishes for others to take.
  *
  * ── WHY IT STANDS APART FROM `kahuli` ────────────────────────────────────────────────────────────
- * `kahuli` overturns what the MESH must agree on: `engineCid` (the engine CID, signed into every
- * device-delegation edge) and `grammarCid` (the required memetic-wikitext grammar alone). Both ratchet,
- * and an operator who advances one moves everybody's reading.
+ * `kahuli` overturns what the MESH must agree on: `engineCid` (the engine CID). It ratchets, and an
+ * operator who advances it moves everybody's reading. The grammar drifts by use and names no ratchet.
  *
  * `pluginsCid` names THIS operator's OWN collection. It layers on the required blobs, overturns nobody
  * else's reading, and moves with no ratchet act at all — so it never stood as a kāhuli tier. The kāhuli
@@ -44,7 +43,7 @@ const PUBLISH_USAGE: readonly string[] = [
   "usage: lares nexus publish plugins source=<dir> [face=N] [apply=true | terms=true | land='<pūlama answer>']",
   "",
   "  THE OFFERING DOOR — what THIS operator publishes for others to take. Held apart from",
-  "  `nexus kahuli`, which overturns what the MESH must agree on (engine · grammar).",
+  "  `nexus kahuli`, which overturns what the MESH must agree on (engine).",
   "",
   "    plugins  a LOCAL offering source (never genesis): <dir>/offering.json plus each blob's",
   "             bytes beside it, either a signed gift (kept exactly as signed) or an unsigned",
@@ -115,10 +114,10 @@ async function publishPlugins(args: ParsedArgs): Promise<number> {
 
   if (args.flags["apply"] || landing !== null) {
     try {
-      const rowArgs = landing !== null
+      const entryArgs = landing !== null
         ? { source, handleIndex: landing.face, signed: landing.offering }
         : { source, ...(named !== undefined ? { handleIndex: named } : {}) };
-      const result = (await storeVerb("nexus-publish", rowArgs, NexusPublishError)).output as unknown as NexusPublishPluginsResult;
+      const result = (await storeVerb("nexus-publish", entryArgs, NexusPublishError)).output as unknown as NexusPublishPluginsResult;
       emit(args, {
         ok: true,
         data: {
@@ -176,12 +175,12 @@ async function publishPlugins(args: ParsedArgs): Promise<number> {
       console.log(`  plugins (pluginsCid): ${pluginsCid}   a region, never a ratchet tier`);
       if (blobs.length > 0) {
         console.log(`  the source holds ${blobs.length}:`);
-        for (const b of blobs) console.log(`    ${b.id}  v${b.version}  ${b.sha256}`);
+        for (const b of blobs) console.log(`    ${b.id}${b.version ? `  v${b.version}` : ""}  ${b.sha256}`);
       }
       console.log("");
       console.log("  a plugin added or dropped moves THIS region and no other — plugin drift never reads as");
       console.log("  grammar drift, and no peer's epoch moves when yours does.");
-      console.log("  the ratchets the MESH shares live at `lares nexus kahuli <engine|grammar>`.");
+      console.log("  the ratchet the MESH shares lives at `lares nexus kahuli engine`.");
     },
   });
   return 0;
@@ -193,12 +192,12 @@ export async function cmdPublish(args: ParsedArgs): Promise<number> {
   switch (what) {
     case "plugins": return await publishPlugins(args);
     default:
-      // A KĀHULI TIER NAMED HERE READS AS A MISROUTE, NEVER AS A TYPO. `engine` and `grammar` are real —
-      // they simply belong to the door that ratchets, so the refusal points rather than shrugs.
+      // A KĀHULI TIER NAMED HERE READS AS A MISROUTE, NEVER AS A TYPO. `engine` stands real — it belongs to
+      // the door that ratchets, so the refusal points rather than shrugs.
       return refuseUsage(args, "nexus publish", PUBLISH_USAGE,
         what === undefined
           ? "name what to publish"
-          : (what === "engine" || what === "grammar")
+          : what === "engine"
             ? `"${what}" names a KĀHULI ratchet tier, never an offering — it rides \`lares nexus kahuli ${what}\``
             : `unknown publishable "${what}"`);
   }

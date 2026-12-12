@@ -5,6 +5,7 @@ import { landPromoteDrops } from "./promote-board-door.js";
 import { kahuaActRecords, readKahuaStage, type KahuaFoldFace } from "./kahua-stage.js";
 import type { PromoteItem, PromotionPorts } from "./promote-door.js";
 import type { LarDoc } from "./base-doc.js";
+import { DAEMON_WIKI_SLUG } from "./wiki-recipe.js";
 
 /** Connect promotion boot to the pinned board and stage through their record readers. */
 export function promoteWiring(opts: {
@@ -31,7 +32,7 @@ export function promoteWiring(opts: {
     return readPromoteBoard(promoteBoardRecords(handle.doc(), opts.group), await opts.boardFace());
   };
   const itemsOf = async (wiki: string) => {
-    if (wiki !== (opts.daemonWiki ?? "daemon")) return opts.wikiItems(wiki);
+    if (wiki !== (opts.daemonWiki ?? DAEMON_WIKI_SLUG)) return opts.wikiItems(wiki);
     if (opts.stageUrl === null) return [];
     const handle = await opts.repo.find<LarDoc>(opts.stageUrl as AutomergeUrl);
     return readKahuaStage(kahuaActRecords(handle.doc(), opts.group), opts.foldFace()).list()
@@ -42,7 +43,7 @@ export function promoteWiring(opts: {
     ...(opts.onReport ? { onReport: opts.onReport } : {}), ...(opts.onFault ? { onFault: opts.onFault } : {}),
     ...(opts.onItemsFault ? { onItemsFault: opts.onItemsFault } : {}), ...(opts.onSwallowed ? { onSwallowed: opts.onSwallowed } : {}), ...(opts.onPromoted ? { onPromoted: opts.onPromoted } : {}), ...(opts.onRestartFailed ? { onRestartFailed: opts.onRestartFailed } : {}),
     board, itemsOf,
-    // A bound row's ward signature reads against the face's CURRENT grant, as the stage and the board read theirs.
+    // A bound record's ward signature reads against the face's CURRENT grant, as the stage and the board read theirs.
     face: { grant: (key: string) => opts.foldFace().grant(key) },
     owner: opts.atom.key,
     landDrops: async (tombstones) => {

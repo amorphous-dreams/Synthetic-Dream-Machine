@@ -1,3 +1,4 @@
+import { slotSourceAnswers, type SlotAsk } from "./island-protocol/slot-wire.js";
 /**
  * VesselIslandPoolCore — the one platform-blind island pool.
  *
@@ -27,6 +28,8 @@
 import { addCallTouches, currentCall, markCallUntracked, readCallTouches } from "./call-touches.js";
 import { attachMessageChannelSync, markWikiIslandPeer } from "./island-repo.js";
 import { awaitIslandMsg } from "./vessel-host.js";
+import { VerbRefusal } from "./verb-refusal.js";
+import type { EndableWait } from "./nalu/waits.js";
 import { SYSTEM_BAGS, expandRecipe, wikiBagUri, wikiSlotUri, type WikiSlotKind } from "./wiki-recipe.js";
 import { isFaceScopedBag } from "./persona-scope.js";
 import type { VesselWorkerHandle, VesselIslandHost } from "./vessel-host.js";
@@ -66,7 +69,7 @@ import {
 } from "./floor-shadow.js";
 import { isCapabilityProfile, type CapabilityProfile, type Hand } from "./session-contract.js";
 import { facetsOfSurfaceRecipe, resolvedSlotsOf, type SurfaceRecipe } from "./surface-recipe.js";
-import { ORACLE_BAG } from "./wiki-recipe.js";
+import { FLOOR_BAG } from "./wiki-recipe.js";
 import { verifyCidBytes } from "./cas-transit.js";
 import { answerReceiptWithHeads } from "./receipt-with-heads.js";
 import { receiptSettlement } from "./capability-record.js";
@@ -207,14 +210,14 @@ type Slot = IslandSlot | ColdSlot;
 export type DiskMirrorGrant = readonly {
   bagId: string; mirrorRoot: string; scope: string; perWikiSlug?: boolean; selfCanon?: boolean; wikiSlot?: WikiSlotKind;
   sourcedRoots?: Readonly<Record<string, string>>; consentSlugs?: readonly string[]; tempLayer?: boolean;
-  /** A wiki's WORKING grant: the operator's workspace dir per slug (`/lar/workspaces/<name>`), where its share row names one. */
+  /** A wiki's WORKING grant: the operator's workspace dir per slug (`/lar/workspaces/<name>`), where its share tiddler names one. */
   workspaceRoots?: Readonly<Record<string, string>>;
   /** A FACE-ROOTED grant (a wiki's personal layer, its drafts, its temp layer): the face root's folder of the face the composition
-   *  wears (its pet-name segment, `faces/<pet name>`), read at each mount, under the grant's `mirrorRoot` (`<projections>/faces`);
+   *  wears (its pet-name segment, `faces/<pet name>`), read at each mount, under the grant's `mirrorRoot` (`<root>/faces`);
    *  none: no mirror. */
   faceFolder?: () => string | null;
   /** A per-wiki grant's REALM BASE (a wiki's working slot, its self canon): the folder a slug's mirror lays under by the realm
-   *  that holds it (`<projections>/realms/<pet name>/wikis` or `/bags`), read at each mount (the node mints a realm's default label
+   *  that holds it (`<root>/realms/<pet name>/wikis` or `/bags`), read at each mount (the node mints a realm's default label
    *  on first read, so every realm names one); null: the host named no folder (a refusal it logs), so no mirror lays. A workspace
    *  and a sourced slug's canon source answer first. */
   realmBase?: (wikiSlug: string) => string | null;
@@ -236,7 +239,7 @@ export type DiskMirrorGrant = readonly {
  *    (`bags/` projects on the Kahu's vessel alone, road `W26`).
  *
  *  A `temp` slot entry projects the wiki's user temp layer and yields only for a slug its `consentSlugs` names (the
- *  operator's consent row, keyed by slug); the resolved entry carries `tempLayer`, so the projector bars the layer's
+ *  operator's consent tiddler, keyed by slug); the resolved entry carries `tempLayer`, so the projector bars the layer's
  *  internal volatile titles by namespace. A temp or draft entry holds one face's hand, so a FACE-ROOTED one (`faceFolder`)
  *  lands in the writing face's root (`faces/<pet name>/temp/{slug}`, `faces/<pet name>/recovery/{slug}`), never under the
  *  shared `wikis/{slug}/`; with no face worn it yields no mirror.
@@ -269,7 +272,7 @@ export function resolveDiskMirrors(
     .filter((g) => {
       const bag = perWikiBag(g);
       if (isFaceScopedBag(bag)) return false;
-      // A consent-keyed grant (the user temp layer) yields only for a slug the operator's consent row names.
+      // A consent-keyed grant (the user temp layer) yields only for a slug the operator's consent tiddler names.
       if (g.consentSlugs !== undefined && !g.consentSlugs.includes(wikiSlug)) return false;
       if (g.faceFolder !== undefined && !g.faceFolder()) return false;
       // A REALM-ROOTED grant lays where its realm base names a folder, or where a workspace or the canon source answers first.
@@ -351,11 +354,12 @@ export interface VesselIslandPoolCoreOptions {
    * outright, exactly like any other mount failure (counted in the same OTP intensity ledger).
    */
   /**
-   * The floor manifest each mount's `@oracle` read-face stands on: the vessel's accepted pin (`floor-pin`
-   * `floorCidToMount`), read afresh at every activation, so the mount after an accept stands on the accepted floor.
-   * Absent, or answering null, the island mounts its genesis floor. Both hosts bind the same pick.
+   * The floor manifest each mount's `@floor` read-face stands on, asked PER RECIPE: the host reads the recipe's slug ->
+   * realm -> Nexus (`floor-pin` `recipeFloorNexusOf`) and that Nexus's accept, afresh at every activation, so the mount after
+   * an accept stands on the accepted floor and one mount's read-face and plugin set read one Nexus. Absent, or answering
+   * null, the island mounts its genesis floor. Both hosts bind the same pick.
    */
-  floorCid?: () => string | null | Promise<string | null>;
+  floorCid?: (recipe: WikiRecipe) => string | null | Promise<string | null>;
   resolvePluginCids: (recipe: WikiRecipe) => Promise<
     | { readonly ok: true; readonly pluginCids: readonly string[] }
     | { readonly ok: false; readonly error: string }
@@ -380,12 +384,12 @@ export interface VesselIslandPoolCoreOptions {
    * the floor it stands on beside the record's own folds. The read never moves serving. Absent, no shadow read runs.
    */
   foundingRecord?: () => LarDoc | null | undefined;
-  /** The blob rows the image's own genesis seed ships: the shadow read checks a floor's plugins against these (a followed
+  /** The blob tiddlers the image's own genesis seed ships: the shadow read checks a floor's plugins against these (a followed
    *  floor offers the image's bytes, which the founding record lacks); absent or null, against the founding record's. */
   imageSeedBlobs?: () => LarDoc["blobs"] | null | undefined;
   /** Where the shadow tally rests between boots; absent, the tally lives for this pool alone. */
   floorShadow?: FloorShadowStore;
-  /** Mount failures tolerated per wiki in a row before the cap trips. */
+  /** Mount failures tolerated per wiki in a tiddler before the cap trips. */
   maxMountFailures?: number;
 }
 
@@ -412,6 +416,7 @@ export class VesselIslandPoolCore {
   /** The core hash and resolved plugin CIDs each wiki island last booted with. */
   private readonly _bootInputs = new Map<string, { coreCid: string; pluginCids: readonly string[] }>();
   private readonly _host:           VesselIslandHost;
+  private readonly _slotGrants = new WeakMap<VesselWorkerHandle, { grants: IslandGrants; view: SessionDocumentView | null }>();
   private readonly _mainRepo:       Repo | null;
   /** The sync peer each wiki island's channel carries, so a receipt request reads a closed channel as a fact. */
   private readonly _islandPeerOf = new Map<string, string>();
@@ -434,6 +439,12 @@ export class VesselIslandPoolCore {
   private readonly _portDoor: ReturnType<typeof makePortDoor>;
   private readonly _onPortMessage: VesselIslandPoolCoreOptions["onPortMessage"];
   private readonly _onPortDrop: VesselIslandPoolCoreOptions["onPortDrop"];
+  /** THE WAITS A PERSON MAY END (sol-deep A11): each island whose mount or teardown stands waiting on its own word, with the
+   *  supervisor's abort for that wait. An island wedged alive gives no word, so only the person's `endIsland` ends these. */
+  private readonly _islandWaits = new Map<string, { readonly waitsOn: string; readonly abort: (why: Error) => void }>();
+  /** Hear each move of the waits above or of the calls parked on an island: the wait board's road re-reads on it. */
+  private readonly _waitsListeners = new Set<() => void>();
+  private _waitsMoved(): void { for (const l of [...this._waitsListeners]) { try { l(); } catch (err) { console.error("[vessel-pool] a waits listener failed", err); } } }
   private readonly _pendingWikiVerbs = new Map<string, {
     /** The island the call went to: a lease that drops rejects every call still parked on it. */
     key:     string;
@@ -613,7 +624,7 @@ export class VesselIslandPoolCore {
     if (existing && existing.temperature === "wela") return key;
     const inFlight = this._activating.get(key);
     if (inFlight) { await inFlight; return key; }
-    const floor = mount.recipe.slots.find((slot) => slot.slot === ORACLE_BAG)?.document;
+    const floor = mount.recipe.slots.find((slot) => slot.slot === FLOOR_BAG)?.document;
     if (!floor) throw new SurfaceMountError("surface-recipe-floor-absent");
     const pluginCids = mount.recipe.pluginCids;
     this._activatingSurfaces.set(key, { parts, view: null });
@@ -803,12 +814,12 @@ export class VesselIslandPoolCore {
   private async _activate(wikiId: string, plan: ActivationPlan, opts: { pinned?: boolean }): Promise<void> {
     const pinned = opts.pinned ?? false;
     // Intensity gate (MaxR/MaxT): a wiki that keeps failing its mount inside
-    // in a row fails FAST and NAMED — never another full silence budget per
+    // in a tiddler fails FAST and NAMED — never another full silence budget per
     // attempt, never a restart storm. Success or the operator's remount clears.
     if (this._failuresOf(wikiId) >= this._maxMountFailures) {
       throw new Error(
         `[vessel-pool] mount intensity cap for ${wikiId} — ` +
-        `${this._failuresOf(wikiId)} failures in a row; ` +
+        `${this._failuresOf(wikiId)} failures in a tiddler; ` +
         `the operator's remount clears it (forgetMountFailures)`,
       );
     }
@@ -834,9 +845,9 @@ export class VesselIslandPoolCore {
     }
     const pluginCids = resolved.pluginCids;
     // THE FLOOR THIS MOUNT STANDS ON: a session's recipe names the floor its view admits (its first floor CID, the manifest's
-    // own); every other island reads the vessel's accepted pin afresh, so the mount after an accept stands on that floor.
+    // own); every other island reads its own recipe's accept afresh, so the mount after an accept stands on that floor.
     const floorCid = plan.surface ? (plan.surface.mount.recipe.floorCids[0] ?? null)
-      : ((await Promise.resolve(this._floorCid?.()).catch((err: unknown) => { warm?.worker.terminate(); throw err; })) ?? null);
+      : ((await Promise.resolve(this._floorCid?.(plan.recipe)).catch((err: unknown) => { warm?.worker.terminate(); throw err; })) ?? null);
     // The mirror of a wiki island reads the plugin list the island booted with, never a second resolution that an offering change could move.
     if (!plan.surface && plan.coreHash) this._bootInputs.set(wikiId, { coreCid: plan.coreHash, pluginCids });
     // THE FLOOR SHADOW READ (backlog-awakens 3a): the floor this wiki stands on, beside the founding record it serves. It
@@ -887,6 +898,7 @@ export class VesselIslandPoolCore {
     // A session's island spawns without the vessel's own doors: its view answers what it may ask. A warm body already
     // stands wired as a wiki island (no view, no session).
     const worker = warm?.worker ?? this._host.spawnWorker(plan.surface ? { session: true } : undefined);
+    this._slotGrants.set(worker, { grants: plan.grants, view });
     if (!warm) this._wireWorkerListeners(wikiId, worker, view, standing, plan.surface?.parts ?? null);
 
     // Disk-mirror = designation ∩ grant: the recipe (synced) DESIGNATES bags;
@@ -918,24 +930,38 @@ export class VesselIslandPoolCore {
         const offExit = worker.onExit?.((why) => h(new Error(why)));
         return () => { offError(); offExit?.(); };
       };
-      // Browser ES-module workers signal "ready" (WASM loaded) before manifest; a warm body heard its own from the spawn.
-      if (warm) await warm.ready;
-      else if (this._host.awaitReady) {
-        await awaitIslandMsg<IslandMsg_Ready>({
-          expectedType: "ready",
-          rejectOnTypes: ["fault"],
+      // A WEDGED MOUNT ENDS BY THE PERSON'S WORD (`endIsland`): the supervisor holds the wait's signal outside the worker.
+      const wake = new AbortController();
+      this._islandWaits.set(wikiId, { waitsOn: "its wake (ready, then ea)", abort: (why) => wake.abort(why) });
+      this._waitsMoved();
+      try {
+        // Browser ES-module workers signal "ready" (WASM loaded) before manifest; a warm body heard its own from the spawn.
+        if (warm) {
+          const ended = new Promise<never>((_, reject) => { wake.signal.addEventListener("abort", () => reject(wake.signal.reason), { once: true }); });
+          ended.catch(() => {});
+          await Promise.race([warm.ready, ended]);
+        } else if (this._host.awaitReady) {
+          await awaitIslandMsg<IslandMsg_Ready>({
+            expectedType: "ready",
+            rejectOnTypes: ["fault"],
+            subscribe:      (h) => worker.listen(h),
+            subscribeError: failed,
+            signal:         wake.signal,
+          });
+        }
+
+        await awaitIslandMsg<IslandMsg_Ea>({
+          expectedType:    "ea",
+          rejectOnTypes:   ["fault"],
           subscribe:      (h) => worker.listen(h),
           subscribeError: failed,
+          send: () => worker.post(manifestMsg, [syncPort]),
+          signal:         wake.signal,
         });
+      } finally {
+        this._islandWaits.delete(wikiId);
+        this._waitsMoved();
       }
-
-      await awaitIslandMsg<IslandMsg_Ea>({
-        expectedType:    "ea",
-        rejectOnTypes:   ["fault"],
-        subscribe:      (h) => worker.listen(h),
-        subscribeError: failed,
-        send: () => worker.post(manifestMsg, [syncPort]),
-      });
     } catch (err) {
       // A failed mount cleans up after itself: the spawned worker dies, the
       // sync port closes, the failure lands in the intensity ledger. Without
@@ -1003,8 +1029,13 @@ export class VesselIslandPoolCore {
       standing.settling = false;                           // and holds no place the teardown's own ask needs
     }
     let acked = true;
+    // A teardown the island never acks ends by the person's word (`endIsland`): unacked, its owed writes read unsaved.
+    const ack = new AbortController();
+    this._islandWaits.set(wikiId, { waitsOn: "its teardown ack", abort: (why) => ack.abort(why) });
+    this._waitsMoved();
     try {
       await awaitIslandMsg<IslandMsg_TeardownAck>({
+        signal: ack.signal,
         expectedType: "teardown:ack",
         // The island answers its teardown either way: an ack, or a fault by name (`teardown-fault: …`) that ends the
         // handshake at once, unacked. Another fault crossing meanwhile (a late slot fault) ends nothing: the flush still runs.
@@ -1016,6 +1047,9 @@ export class VesselIslandPoolCore {
     } catch (err) {
       acked = false;
       console.warn(`[vessel-pool] ${wikiId}: teardown handshake failed — ${err}; terminating anyway`);
+    } finally {
+      this._islandWaits.delete(wikiId);
+      this._waitsMoved();
     }
 
     // The scoped view closes with its island: the leg stands down and every gate refuses from here on.
@@ -1031,6 +1065,7 @@ export class VesselIslandPoolCore {
       this._pendingWikiVerbs.delete(requestId);
       pending.reject(new Error(`[vessel-pool] the island for ${wikiId} went down with this call parked`));
     }
+    this._waitsMoved();
     return workerSlot.surface ? { wikiId, acked, settled: workerSlot.surface.standing.settled } : { wikiId, acked };
   }
 
@@ -1084,8 +1119,64 @@ export class VesselIslandPoolCore {
       // no timer answers for a verb running long on a live island.
       const call = currentCall();
       this._pendingWikiVerbs.set(requestId, { key: wikiId, resolve, reject, ...(call !== undefined ? { call } : {}) });
+      this._waitsMoved();
       worker.post(mkWikiPlaceVerb({ ...opts, requestId }));
     });
+  }
+
+  /**
+   * WHAT EACH ISLAND STANDS WAITING ON, in words (sol-deep A11): its wake, its teardown ack, or the calls parked on it. An island
+   * wedged alive ends none of these on its own; a supervisor shows them and hands the person `endIsland`.
+   */
+  islandWaits(): Array<{ readonly wikiId: string; readonly waitsOn: string }> {
+    const out = new Map<string, string[]>();
+    for (const [wikiId, wait] of this._islandWaits) out.set(wikiId, [wait.waitsOn]);
+    for (const pending of this._pendingWikiVerbs.values()) {
+      const parts = out.get(pending.key) ?? [];
+      const parked = parts.findIndex((p) => p.endsWith("parked on it"));
+      const count = parked >= 0 ? Number(parts[parked]!.split(" ")[0]) + 1 : 1;
+      const words = `${count} call${count === 1 ? "" : "s"} parked on it`;
+      if (parked >= 0) parts[parked] = words; else parts.push(words);
+      out.set(pending.key, parts);
+    }
+    return [...out].map(([wikiId, parts]) => ({ wikiId, waitsOn: parts.join("; ") }));
+  }
+
+  /**
+   * THE PERSON ENDS AN ISLAND'S WAIT (clockless pattern P): a mount waiting on its wake refuses by `why` and its worker dies; a
+   * teardown waiting on its ack ends unacked; a live island holding parked calls goes down through its teardown, which this
+   * end cuts at once, so each parked call rejects by name. An answer the island sends afterward finds no listener. Answers
+   * whether this island stood waiting on anything.
+   */
+  endIsland(wikiId: string, why: string): boolean {
+    const reason = new Error(`[vessel-pool] ${wikiId}: ${why}`);
+    const wait = this._islandWaits.get(wikiId);
+    if (wait) { wait.abort(reason); return true; }
+    const slot = this._slots.get(wikiId);
+    if (slot?.temperature !== "wela" || ![...this._pendingWikiVerbs.values()].some((p) => p.key === wikiId)) return false;
+    void this.unmountWiki(wikiId);
+    this._islandWaits.get(wikiId)?.abort(reason);
+    return true;
+  }
+
+  /**
+   * THE POOL'S ROAD ON THE WAIT BOARD: each island that waits stands as `wiki/<wikiId>`, and the board's end door reaches
+   * `endIsland` by the person's word. `onWaitsMoved` hears each move, so the board re-reads as the waits stand and settle.
+   */
+  waitRoad(): EndableWait[] {
+    return this.islandWaits().map(({ wikiId, waitsOn }) => ({
+      wait: `wiki/${wikiId}`,
+      waitsOn,
+      blocker: null,
+      ends: "its wait ends by name; owed writes rest unsaved (never flushed)",
+      end: (why: string) => ({ stood: this.endIsland(wikiId, why) }),
+    }));
+  }
+
+  /** Hears each move of the islands' waits; answers its unsubscribe. */
+  onWaitsMoved(listener: () => void): () => void {
+    this._waitsListeners.add(listener);
+    return () => { this._waitsListeners.delete(listener); };
   }
 
   /** The island went away on its own (exit or error): every call parked on it rejects by name. */
@@ -1095,6 +1186,7 @@ export class VesselIslandPoolCore {
       this._pendingWikiVerbs.delete(requestId);
       pending.reject(new Error(`[vessel-pool] the island for ${wikiId} exited (${why}) with this call parked`));
     }
+    this._waitsMoved();
   }
 
   /** Place one control event (an act, a sense, a write or a service answer) into the island that renders its
@@ -1283,8 +1375,24 @@ export class VesselIslandPoolCore {
     wikiId: string, worker: VesselWorkerHandle, view: SessionDocumentView | null, standing: SurfaceStanding, surface: IslandKeyParts | null,
   ): void {
     const settlement = receiptSettlement(() => { try { worker.post({ type: "receipt:close" }); } catch { /* the worker already left */ } });
+    const slots = this._mainRepo ? slotSourceAnswers(this._mainRepo, {
+      privateSource: url => {
+        const grants = this._slotGrants.get(worker)?.grants;
+        return !!grants && [grants.catalogUrl].includes(url);
+      },
+      permits: url => {
+        const held = this._slotGrants.get(worker);
+        if (!held) return false;
+        return held.view ? held.view.fetch(url).ok : Object.values(held.grants).includes(url);
+      },
+      post: answer => worker.post(answer),
+    }) : null;
+    worker.onExit?.(() => slots?.close());
+    worker.onError(() => slots?.close());
+
     worker.listen((raw: unknown) => {
       if (!isIslandToVesselMsg(raw)) return;
+      if (raw.type === "slot:ask") { slots?.ask(raw as SlotAsk); return; }
       if (raw.type === "receipt:asks-done") { settlement.asksDone(); return; }
       if (isPortKind(raw.type)) {
         const msg = raw as PortIslandToVesselMsg;
@@ -1369,13 +1477,15 @@ export class VesselIslandPoolCore {
         const pending = this._pendingWikiVerbs.get(result.requestId);
         if (pending) {
           this._pendingWikiVerbs.delete(result.requestId);
+          this._waitsMoved();
           // THE WIKI ISLAND'S REPORT folds into the seat's call; one that reports none marks that call untracked.
           if (pending.call !== undefined) {
             const touched = readCallTouches(result.touched);
             if (touched === null) markCallUntracked(pending.call, "wiki-verb");
             else addCallTouches(pending.call, touched);
           }
-          if (result.error) pending.reject(new Error(result.error));
+          // A REFUSAL BY NAME crosses whole: the outcome reads its reason (`dispatchVerb`), never a bare error's prose.
+          if (result.error) pending.reject(result.refusal !== undefined ? new VerbRefusal(result.refusal, result.error) : new Error(result.error));
           else              pending.resolve(result.result ?? {});
         }
         return;

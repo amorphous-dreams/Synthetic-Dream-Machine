@@ -1,5 +1,5 @@
 /**
- * herm-working — THE HERM'S REALM STANDS ITS WORKING LAYER (lar:///ha.ka.ba/kahua/memory/work/herm-working).
+ * herm-working — THE HERM'S REALM STANDS ITS WORKING LAYER.
  *
  * Operator, 2026-12-02: "The herm has a realm, so it should have a working layer." The daemon wiki's working layer
  * (`wikis/daemon/working`) stands on the vessel's own grant, whatever realm seats the worn face: a device slot the vessel
@@ -15,6 +15,9 @@
  *   H2 — a face that could found a working layer founds none for the herm: the ledger stays empty, one working per place
  *   H3 — a seat's lift leaves the herm's working layer at the place
  *   H4 — a floor whose key stays shut stands no herm working layer, and a mint refuses by name with its cure
+ *   H5 — THE HERM'S WIKI PERSISTS (F4): a herm derives no floor key (`floor-unkeyed`) and still stands the herm wiki's
+ *        working layer, the composition's writable top; it rests clear in the vessel replica (the one clear class sprites
+ *        write); every other floor entry still refuses `floor-unkeyed`
  */
 import { describe, test, expect } from "vitest";
 import { makeIslandRepo } from "@lararium/mesh/island-repo-door";
@@ -27,7 +30,7 @@ import { floorSlotTitle } from "@lararium/mesh/device-daemon-docs";
 import { materializeSharedLarDoc } from "@lararium/mesh/deterministic-doc";
 import { ledgerWorkingLayers } from "@lararium/mesh/working-layer";
 import { VESSEL_LOCKED } from "@lararium/mesh/answer-home";
-import { floorRegistryOf, type FloorKeyRefusal } from "@lararium/mesh/floor-registry";
+import { floorRegistryOf, FLOOR_UNKEYED, type FloorKeyRefusal } from "@lararium/mesh/floor-registry";
 import { type LarTiddlerRecord } from "@lararium/mesh/tiddler-store";
 import { MemoryTiddlerStore, makeCatalogAccessor } from "@lararium/tw5";
 import { KeyhiveProvider } from "../src/keyhive-provider.js";
@@ -48,7 +51,7 @@ async function house(opts: { floorKey?: FloorKeyRefusal | null; realmSeats?: boo
   const repo = makeIslandRepo({ syncPort: new MessageChannel().port1 });
   const catalogHandle = repo.create<LarDoc>(emptyLarDoc());
   const wikiHandle = repo.create<LarDoc>(emptyLarDoc());
-  catalogHandle.change((d) => { (d.tiddlers as Record<string, LarTiddlerRecord>)[wikiBagUri(HERM)] = mutableLarRecord(wikiBagUri(HERM), { text: wikiHandle.url, kind: "oracle" }, "test"); });
+  catalogHandle.change((d) => { (d.tiddlers as Record<string, LarTiddlerRecord>)[wikiBagUri(HERM)] = mutableLarRecord(wikiBagUri(HERM), { text: wikiHandle.url, kind: "registry" }, "test"); });
   const daemon = new CompositeStore();
   daemon.addLayer({ bagId: DAEMON_BAG_ID, store: new MemoryTiddlerStore(DAEMON_BAG_ID), writable: true });
   const floor = floorRegistryOf(daemon, () => opts.floorKey ?? null);
@@ -83,8 +86,8 @@ describe("★ the herm's realm stands its working layer at the place, as the dae
     const out = await h.faced.bindings(h.fingerprint, h.trace, HERM);
     expect(out.workingUrl, "the herm stands its working layer under a face no realm seats").toMatch(/^automerge:/);
     expect(out.writeSlot, "the herm's saves land in its working layer, never a face's personal layer").toBeUndefined();
-    const row = await h.daemon.get(floorSlotTitle(HERM, "working"));
-    expect(tiddlerText(row), "the place's floor registry names the herm's working document").toBe(out.workingUrl);
+    const entry = await h.daemon.get(floorSlotTitle(HERM, "working"));
+    expect(tiddlerText(entry), "the place's floor registry names the herm's working document").toBe(out.workingUrl);
     expect(h.order, "named to the vessel's sealed map as the vessel's own, before its first byte")
       .toContain(`floor:${HERM}:working:${out.workingUrl!.replace(/^automerge:/, "")}`);
     expect(await h.faced.writeSlot(HERM)).toBe("working");
@@ -110,7 +113,7 @@ describe("★ the herm's realm stands its working layer at the place, as the dae
     const at = await h.faceless.bindings(h.fingerprint, h.trace, HERM);
     const lifted = await h.faced.liftFloor();
     expect(lifted.moved).not.toContain(floorSlotTitle(HERM, "working"));
-    expect(tiddlerText(await h.daemon.get(floorSlotTitle(HERM, "working"))), "the floor row stays").toBe(at.workingUrl);
+    expect(tiddlerText(await h.daemon.get(floorSlotTitle(HERM, "working"))), "the floor entry stays").toBe(at.workingUrl);
     expect((await h.faced.bindings(h.fingerprint, h.trace, HERM)).workingUrl).toBe(at.workingUrl);
     expect(ledgerWorkingLayers(h.ledger.doc())).toEqual([]);
     await h.done();
@@ -121,8 +124,22 @@ describe("★ the herm's realm stands its working layer at the place, as the dae
     expect((await h.faced.bindings(h.fingerprint, h.trace, HERM)).workingUrl).toBeNull();
     expect(await h.faced.writeSlot(HERM)).toBeNull();
     await expect(h.faced.slotDoc(HERM, "working")).rejects.toMatchObject({ name: "WorkingSlotRefusal", reason: "herm-floor-shut" });
-    await expect(h.faced.slotDoc(HERM, "working")).rejects.toThrow(/lares vault unlock/);
+    await expect(h.faced.slotDoc(HERM, "working")).rejects.toThrow(/lares wear/);
     expect(ledgerWorkingLayers(h.ledger.doc()), "a shut floor founds no working layer in its stead").toEqual([]);
+    await h.done();
+  });
+
+  test("RED H5 — a herm (floor-unkeyed) stands the herm wiki's working layer and writes it; every other floor entry still refuses", async () => {
+    const h = await house({ floorKey: FLOOR_UNKEYED });
+    const at = await h.faceless.bindings(h.fingerprint, h.trace, HERM);
+    expect(at.workingUrl, "the herm composition's writable top stands").not.toBeNull();
+    expect(await h.faceless.writeSlot(HERM)).toBe("working");
+    expect(tiddlerText(await h.daemon.get(floorSlotTitle(HERM, "working"))), "the entry names the clear document").toBe(at.workingUrl);
+    // a second stand reads the same document: it persists, never re-minted
+    expect((await h.faceless.bindings(h.fingerprint, h.trace, HERM)).workingUrl).toBe(at.workingUrl);
+    // CONTROL: every other wiki's floor slot still refuses on a herm
+    expect((await h.faceless.bindings(h.fingerprint, h.trace, "garden")).workingUrl).toBeNull();
+    expect(await h.daemon.get(floorSlotTitle("garden", "working"))).toBeNull();
     await h.done();
   });
 });

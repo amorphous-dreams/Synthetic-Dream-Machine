@@ -21,10 +21,10 @@
  *               gets planted in the page, reads the planted string.
  *   K2c         NO STORE HOLDS THE ROUTE: after that same walk, every IndexedDB database and store, localStorage,
  *               sessionStorage, Cache Storage and the origin-private file system read no byte of the route, as UTF-8 or as
- *               hex. CONTROL: the walk read rows (a zero count would prove nothing).
+ *               hex. CONTROL: the walk read lines (a zero count would prove nothing).
  *   K2d         NO CONSOLE LINE HOLDS THE ROUTE: the page's and its workers' console output through K2 reads none of it.
  *   K3 RED      THE CONSOLE DOOR AND THE RESET, on two tabs of one origin (browser-vessel-lift#/the-console-door, #/the-reset):
- *               `lares("help")` from the page's console lists the page's and the vessel's rows, and `lares("vessel", "read")`
+ *               `lares("help")` from the page's console lists the page's and the vessel's lines, and `lares("vessel", "read")`
  *               names the veil's standing and its key; `lares("vessel", "reset")` burns nothing by itself and paints the reset
  *               ask; the ceremony's wrong words burn nothing (the key reads unchanged); its typed confirmation returns BOTH
  *               tabs to a fresh anon floor under a NEW key, with no word from either tab. CONTROL: the door refuses a host
@@ -54,7 +54,8 @@
  *               opener), stands its form.
  */
 import assert from "node:assert/strict";
-import { execFileSync, spawn } from "node:child_process";
+import { execFileSync, type ChildProcess } from "node:child_process";
+import { standPreview, vite } from "./preview.js";
 import { createPublicKey, verify } from "node:crypto";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -64,28 +65,18 @@ import { chromium, type Page } from "playwright";
 import { armTestCustody, TEST_PASSPHRASE } from "../../../lararium-node/probes/browser-test-custody.js";
 
 const root = resolve(import.meta.dirname, "../../../..");
-const port = Number(process.env.LAR_WEB_CEREMONY_PORT ?? 5447);
-const baseUrl = `http://127.0.0.1:${port}`;
-const vite = resolve(root, "packages/lararium-web/node_modules/vite/bin/vite.js");
+let baseUrl = "";
 const WAIT = 90_000;
 let walkOut = "";
-let preview: ReturnType<typeof spawn> | undefined;
+let preview: ChildProcess | undefined;
 let browser: Awaited<ReturnType<typeof chromium.launch>>;
 
 beforeAll(async () => {
   walkOut = mkdtempSync(resolve(tmpdir(), "lar-ceremony-walk-"));
   execFileSync(process.execPath, [vite, "build", "--outDir", walkOut, "--emptyOutDir"],
     { cwd: resolve(root, "packages/lararium-web"), env: { ...process.env, LAR_WALK_DOOR: "1" }, stdio: "ignore" });
-  preview = spawn(process.execPath, [vite, "preview", "--host", "127.0.0.1", "--port", String(port), "--strictPort", "--outDir", walkOut],
-    { cwd: resolve(root, "packages/lararium-web"), stdio: "ignore" });
-  let last: unknown;
-  for (let attempt = 0; attempt < 80; attempt++) {
-    try { if ((await fetch(baseUrl)).ok) { last = undefined; break; } } catch (error) { last = error; }
-    await new Promise((r) => setTimeout(r, 125));
-  }
-  assert.equal(last, undefined, `the walk build's preview did not open on ${baseUrl}`);
-  // A port another process holds answers with ITS build: the preview this test spawned must still stand (strictPort exits).
-  assert.equal(preview.exitCode, null, `the walk build's own preview stands on ${baseUrl} (another process holds the port?)`);
+  const stood = await standPreview(walkOut);
+  preview = stood.child; baseUrl = stood.baseUrl;
   browser = await chromium.launch({ headless: true });
 }, 300_000);
 afterAll(async () => { await browser?.close(); preview?.kill("SIGTERM"); if (walkOut) rmSync(walkOut, { recursive: true, force: true }); });
@@ -390,9 +381,9 @@ test("K3 RED — the console door reads the vessel, and the reset ceremony's typ
     second.on("pageerror", (e) => faults.push(`[second] ${e.message}`));
     await second.goto(`${baseUrl}/`);
 
-    // THE DOOR: help lists both holders' rows, and the read names the veil.
+    // THE DOOR: help lists both holders' lines, and the read names the veil.
     const help = await lares(first, "help");
-    assert.deepEqual(help.data?.entries?.map((e) => `${e.holder}:${e.verb}`), ["page:help", "vessel:vault status", "page:vessel read", "page:vessel reset"]);
+    assert.deepEqual(help.data?.entries?.map((e) => `${e.holder}:${e.verb}`), ["vessel:floor accept", "page:help", "page:pulama admit", "page:pulama admit floor", "page:pulama lock", "page:pulama status", "page:pulama unadmit", "page:pulama unadmit floor", "vessel:vault rekey", "vessel:vault status", "page:vessel read", "page:vessel reset"]);
     const before = await keyOf(first);
     assert.equal(await keyOf(second), before, "two tabs of one origin read one vessel's key");
     assert.equal((await lares(first, "vessel", "read")).data?.vessel?.standing, "lit");

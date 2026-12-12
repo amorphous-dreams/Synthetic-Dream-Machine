@@ -82,8 +82,8 @@ import worldline_io as wl
 import lares_uds as uds
 from house_root import HouseRefusal
 # THE MCP SEAT MARKS EVERY CALL AS THE AI SEAT (`"seat": "ai"` on each UDS request line and session opening): the vessel lets
-# each session wear one face inside the lent set, and a call naming a face outside it refuses `face-not-lent`. A designation, not a proof (F7:
-# authority by designation on one machine, for the dogfood).
+# each session wear one face inside the lit set, and a call naming a face outside it refuses `face-dark`. A designation, not a proof (F7:
+# authority by designation on one machine, for the catfood).
 uds.SEAT_KIND = "ai"
 from capture_session import capture_and_observe, worldline_path
 from embed_cap import make_embed_cap
@@ -93,11 +93,11 @@ from plane_query import (crossplane_hit as _crossplane_hit, open_plane_store, pl
 from sensorium import sensorium_paths, read_stream_manifest, sensorium_dir, derived_views
 
 # The sensorium lifecycle acts the seat runs by address (`seat_acts` in `build_mcp`): pour, recall, status, worldline,
-# kapae, un_kapae, analyze and flow, each the handler a carrier's `handler/seat` row names. `pour` carries the bulk pass
+# kapae, un_kapae, analyze and flow, each the handler a carrier's `handler/seat` entry names. `pour` carries the bulk pass
 # (`bulk`, the sweep spine) and `analyze` carries every read instrument as a lens (ANALYZE_LENSES).
 
 # THE LENSES `analyze` READS THROUGH — the CLI's `lares sense analyze --lens <lens>`, one door for every read
-# instrument: five read the poured sensorium, and lead · forecast · mismatch read the `rows` matrix a caller hands in. The lens CHOOSES which instrument runs; nothing merges their computations:
+# instrument: five read the poured sensorium, and lead · forecast · mismatch read the `samples` matrix a caller hands in. The lens CHOOSES which instrument runs; nothing merges their computations:
 # each lens keeps its own coordinator method and its own @daemon wire verb (the value here, in the coordinator's
 # python spelling). Plain-English names spell the lens; a house name answers only where canon pins it
 # (li-ki-integrities names the postures `li` and `ki`). `fixtures/cli-verbs.json` carries the CLI's own table
@@ -108,13 +108,13 @@ ANALYZE_LENSES = {
     "couple": "ki",           # do the sensorium's coupled peers reconcile (the H¹ coupling gate, TS hull)
     "cohere": "li",           # do the sensorium's planes glue (li-radius + the H¹ gate, TS hull)
     "square": "jing",         # do a child-host's lobes round-trip to one self (bare: the mesh)
-    "lead": "couple_r",       # who leads whom across `rows` (the R transfer-entropy reference)
-    "forecast": "forecast",   # does a regime shift approach over `rows` (the R early-warning read)
-    "mismatch": "mismatch",   # do `couple` and `lead` agree over the same `rows`
+    "lead": "couple_r",       # who leads whom across `samples` (the R transfer-entropy reference)
+    "forecast": "forecast",   # does a regime shift approach over `samples` (the R early-warning read)
+    "mismatch": "mismatch",   # do `couple` and `lead` agree over the same `samples`
 }
 ANALYZE_LENS_ALIASES = {"ki": "couple", "li": "cohere"}
 # What each lens READS, spelled as the CLI spells its flags (the fixture carries the CLI's own lists as
-# `analyze_lens_reads`, and the seat's test welds this table to it). The tool's `rows` spells the CLI's `--signal`.
+# `analyze_lens_reads`, and the seat's test welds this table to it). The tool's `samples` spells the CLI's `--signal`.
 # An argument a lens does not read refuses by name, on both skins.
 ANALYZE_LENS_READS = {
     "changes": ("spectral", "halves", "span"),
@@ -161,15 +161,12 @@ ANALYZE_LENS_READS = {
 # that names no date carries `today`, the seat's own local day, and the verb reads no clock.
 
 # THE WATCH (lar:///engine.filter.watches, comms-ux-enacts landing 16) rides `act` by its address like every affordance, with
-# one difference of wire: a watch call holds until the filter moves (`band: changed`) or its `hold` runs out (`unchanged`), and
-# it names the face that bound it, so it rides a session of the seat's face and its wait rises above the hold, for that
-# address alone. A seat that hangs up withdraws the hold.
+# one difference of wire: a watch call holds until the filter moves (`band: changed`), its `until` answers or the watch leaves,
+# and it names the face that bound it, so it rides a session of the seat's face, for that address alone. A cancel or a seat
+# that hangs up closes the socket and withdraws the hold.
 WATCH_ADDRESS = "lar:///engine.filter.watches"
 # THE MSG DOOR (lar:///engine.msg.lands, landings 14, 15 and 17) rides `act` too; a summoned process names its stream by default.
 MSG_ADDRESS = "lar:///engine.msg.lands"
-# The hold a watch call keeps when it names none (the VM's own default, milliseconds), and the slack each wait adds beyond it.
-WATCH_HOLD_MS = 25_000
-WATCH_WAIT_SLACK_S = 15.0
 
 # THE ORACLE CAST (lar:///library.oracle.speaks) — `oracle_cast`, the seat's act for the `oracle-cast` verb every vessel
 # answers: one I Ching cast by three coins a line, written by the vessel as one tiddler under `casts/`. The draw lives in
@@ -182,8 +179,8 @@ WATCH_WAIT_SLACK_S = 15.0
 
 # The KAHUA stage (lar:///face.draft.proposes · reads) — an AI seat's reach onto its face's kahua stage, the fleet's
 # working-memory stage. `kahua_propose` posts ONE batch of proposals on the face's intents plane (titles, daemon
-# revisions, body digests, taint; a proposal grants nothing); a row reaches the face's local canon `bags/daemon-<F>` through
-# the wiki's own put (`put`, local and unsigned: the row a lift later names); `kahua_get` reads the stage's VERIFIED items (the fold,
+# revisions, body digests, taint; a proposal grants nothing); an entry reaches the face's local canon `bags/daemon-<F>` through
+# the wiki's own put (`put`, local and unsigned: the entry a lift later names); `kahua_get` reads the stage's VERIFIED items (the fold,
 # never a raw tiddler). Each rides a local SESSION under the `seat` hand (`lares_uds.session_act`), whose profile the vessel
 # refuses every kahua pin, lift, withdraw and carry. THE SEAT PROPOSES AND STAGES; THE OPERATOR'S HAND LIFTS.
 
@@ -191,14 +188,14 @@ WATCH_WAIT_SLACK_S = 15.0
 # reads the pinned law first (the boot seed, then the Mu family), then every root meme under a bag's `api/` tree, each with
 # its one line (description, else role); `law_pin` / `law_unpin` order the pins. The filters are `@lararium/tw5`'s
 # `daemon-law-tiddlers`: the law by address (every root meme under a bag's `api/` tree), the pin set the worn face's daemon
-# wiki holds (`$:/config/lares/law/pins`), and a canon guard that keeps every row to a record a canon layer answers (the
+# wiki holds (`$:/config/lares/law/pins`), and a canon guard that keeps every entry to a record a canon layer answers (the
 # oracle floor, the system canon bags) under a title that reads as one `lar:` address, so nothing a face writes prints as
 # law. Every read runs the tiddler door's `wiki-filter`, and a pin lands through `tiddler-put` in the face's working layer,
 # never in house canon (the seat's canon fence holds); a pin orders canon law and adds none.
 LAW_PINS_TITLE = "$:/config/lares/law/pins"
 LAW_PINS_FILTER = "[lares.law.pins[]]"
 LAW_INDEX_FILTER = "[lares.law[]]"
-LAW_ROW_FIELDS = ("description", "role")
+LAW_ENTRY_FIELDS = ("description", "role")
 
 # THE HEARTH ROSTER (lar:///face.roster.reads) — who is home, offered beside the law: `vessel_roster` reads the worn face and
 # who holds that slot, the seats in two grains (here by presence on the vessel's socket, far by last signed act on the face
@@ -230,7 +227,7 @@ SEAT_LEAD = (
     "Every answer leads with its has line and names the carrier that answered. Turn what you read through the five tools: "
     "let it spark a move (🜂), weigh how it sits with the mutual frame (🜄), verify its claims whatever their layer (🜁), let "
     "its residency ground its standing without crowning it (🜃), and hold the ladder itself as catma (🜍). A hand act refuses "
-    "every seat by its own code and names the command for the operator to run on their own terminal, since no value a seat "
+    "every seat by its own code and names the act for the person to run at their own terminal or their glass (gated by their password), since no value a seat "
     "fills approves it."
 )
 
@@ -258,8 +255,8 @@ def menu_digest(pack=None) -> str:
     """The menu's own name: twelve hex of the digest over each act's bearing and role, so a seated carrier changes it."""
     import hashlib
     pack = read_affordance_pack() if pack is None else pack
-    rows = [f"{a}\t{str(c.get('role') or '').strip()}" for a, c in sorted((pack.get("carriers") or {}).items())]
-    return hashlib.sha256("\n".join(rows).encode("utf-8")).hexdigest()[:12]
+    entries = [f"{a}\t{str(c.get('role') or '').strip()}" for a, c in sorted((pack.get("carriers") or {}).items())]
+    return hashlib.sha256("\n".join(entries).encode("utf-8")).hexdigest()[:12]
 
 
 def menu_diff(old, new):
@@ -284,7 +281,6 @@ def seat_instructions(pack=None) -> str:
 AFFORDANCE_PACK_PATH = None
 API_TAG = "lar:///ha.ka.ba/lares/api"
 SKIN_MCP = "lar:///ha.ka.ba/lararium/tw5/afford/skin/mcp"
-MENU_REFRESH_S = 60.0
 _SEP = "\x1e"
 _MENU_SPAN = ("\\whitespace trim\n\\function nl() [charcode[10]]\n\\function tab() [charcode[9]]\n"
               f'<$list filter="[all[shadows+tiddlers]tag[{API_TAG}]!is[draft]sort[]]">'
@@ -312,15 +308,11 @@ def _skin_span(addresses):
     return sep.join(parts)
 
 
-def floor_stamp():
-    """When to ask the wiki again: a seated file's mtime, else the menu's refresh pace (a clock paces, never decides)."""
-    if AFFORDANCE_PACK_PATH:
-        try:
-            return ("seated", os.stat(AFFORDANCE_PACK_PATH).st_mtime_ns)
-        except OSError:
-            return ("seated", None)
-    import time
-    return ("paced", int(time.monotonic() // MENU_REFRESH_S))
+def floor_stamp(pack):
+    """The menu's content stamp: a digest over the whole pack as read (each carrier, its role, its skin's lines). Two reads
+    that answer the same content answer the same stamp; no clock and no file time enters."""
+    import hashlib
+    return hashlib.sha256(json.dumps(pack, sort_keys=True, ensure_ascii=False).encode("utf-8")).hexdigest()
 
 
 # The seat's own tools and the carriers whose mcp skins dress them.
@@ -396,7 +388,7 @@ PROJECT_TARGETS = ("md", "html", "tid", "json")
 # THE HAND VERBS hold no tool here (hitl-reads-a-hand): `sense harden`, `retire`, `un-retire`, `purge` and
 # `teardown` run on a person's hand at a real terminal alone. The CLI reads its own branch for that hand and the
 # vessel refuses every asker but a terminal's, so a seat's approval value approves nothing and a tool that always
-# refused would only stand as surface. A seat names the command for the operator to run on their own terminal.
+# refused would only stand as surface. A seat names the command for the person to run at their own terminal or their glass.
 SENSE_HAND_VERBS = ("harden", "retire", "un-retire", "purge", "teardown")
 
 # THE SEAT ACTS THAT WALK A DRY PATH, by address: whether a door can preview is a fact of its code, never a carrier's claim. A
@@ -877,7 +869,7 @@ class LaresCoordinator:
         raise SeatVerbOwed("jing: the coherence verdict is TS-native (the li∘ki square rides @lararium/mesh) — "
                            "reach it via the @daemon (`lares sense analyze --lens square`), not the standalone python coordinator")
 
-    def couple_r(self, *, rows=None, names=None, shuffles: int = 100, nboot: int = 100,
+    def couple_r(self, *, samples=None, names=None, shuffles: int = 100, nboot: int = 100,
                  seed: int = 1, alpha: float = 0.05, **_) -> dict:
         """The R effective-transfer-entropy coupling reference (coupling.R RTransferEntropy::calc_ete) over an
         N-signal matrix — the py/R twin of the TS-hull `ki`. UNLIKE ki/li/jing (TS cohomology, routed to the
@@ -886,17 +878,17 @@ class LaresCoordinator:
         R / RTransferEntropy is absent."""
         import numpy as np
         from bands import couple_streams
-        M = np.asarray(rows or [], dtype=float)
+        M = np.asarray(samples or [], dtype=float)
         return couple_streams(M, names=list(names) if names else None,
                               shuffles=shuffles, nboot=nboot, seed=seed, alpha=alpha)
 
-    def forecast(self, *, rows=None, window: int = 50, nsurr: int = 200, alpha: float = 0.05,
+    def forecast(self, *, samples=None, window: int = 50, nsurr: int = 200, alpha: float = 0.05,
                  minbands: int = 2, seed: int = 1, **_) -> dict:
         """The R early-warning plane (ews.R critical-slowing-down forecast) over an N-signal matrix — like
         couple_r, this COMPUTES py-side (the predictive plane is the R plane). Stateless matrix→verdict."""
         import numpy as np
         from bands import forecast_ews
-        M = np.asarray(rows or [], dtype=float)
+        M = np.asarray(samples or [], dtype=float)
         return forecast_ews(M, window=window, n_surr=nsurr, alpha=alpha, min_bands=minbands, seed=seed)
 
     def mismatch(self, **_) -> dict:
@@ -952,7 +944,7 @@ class LaresCoordinator:
         return {"plane": "structure", "present": True, "kind": res.get("kind"), "matches": res["matches"]}
 
     def recall_form(self, query_or_cid: str, k: int = 8) -> dict:
-        """Interrogate the FORM plane (read-only): a cid fetches its induced-template membership row,
+        """Interrogate the FORM plane (read-only): a cid fetches its induced-template membership entry,
         then rides its OWN stored vector into nearest-by-membership neighbors (self dropped). A text
         query answers an honest null — text→membership needs the induced constructicon, which the
         store keeps only as per-record vectors, never as a queryable grammar."""
@@ -964,13 +956,13 @@ class LaresCoordinator:
             return {"plane": "form", "present": True, "matches": [],
                     "note": "form: text queries need the induced constructicon (not persisted as a "
                             "queryable grammar) — query by cid, or ride recall_structure/plane_record"}
-        row = store.get(query_or_cid)
-        if row is None:
+        entry = store.get(query_or_cid)
+        if entry is None:
             return {"plane": "form", "present": True, "cid": query_or_cid, "record": None, "matches": []}
         got = store._col.get(ids=[query_or_cid], include=["embeddings"])  # noqa: SLF001 — the stored vector drives the neighbor read
         embs = got.get("embeddings")
         vec = [float(x) for x in embs[0]] if embs is not None and len(embs) else []
-        meta = row.get("metadata") or {}
+        meta = entry.get("metadata") or {}
         record = {"dimension": meta.get("dimension"), "count": meta.get("count"),
                   "struct_hash": meta.get("struct_hash", ""),
                   "active_templates": sum(1 for v in vec if v > 0.0)}
@@ -1048,6 +1040,8 @@ def build_mcp(coordinator: LaresCoordinator):
     THE HAND LAW (hitl-reads-a-hand): every tool here seats HOTL. An HITL verb (the sense hand verbs, and the 6b
     control verbs attach/release) holds no tool: a person's hand at a real terminal approves it, and no argument a
     seat fills stands in for that hand."""
+    import anyio
+    import anyio.lowlevel
     from mcp.server.mcpserver import MCPServer
     from mcp.server.mcpserver.exceptions import ToolError, UnexpectedToolError
     from mcp.types import ToolAnnotations
@@ -1060,17 +1054,16 @@ def build_mcp(coordinator: LaresCoordinator):
         stays unnamed."""
 
         def refresh_menu(self):
-            """A carrier seated or edited moves the floor: re-read it when its stamp moved, name the change in `act`'s
-            description (the digest, the bearings gained and burned), and tell a connected client the menu changed."""
-            stamp = floor_stamp()
-            if stamp == getattr(self, "_pack_stamp", None):
+            """A carrier seated or edited moves the floor: each menu read asks the floor again (the wiki's render, or the
+            seated file) and compares the content it answers. Where the content moved, name the change in `act`'s
+            description (the digest, the bearings gained and burned) and tell a connected client the menu changed; the
+            same content re-renders nothing."""
+            new = read_affordance_pack(words=[a for addresses in TOOL_CARRIERS.values() for a in addresses])
+            stamp = floor_stamp(new)
+            if stamp == self._pack_stamp:
                 return False
-            first = not hasattr(self, "_pack_stamp")
-            self._pack_stamp = stamp
-            if first:
-                return False
-            old, new = self._pack, read_affordance_pack(words=[a for addresses in TOOL_CARRIERS.values() for a in addresses])
-            self._pack = new
+            old = self._pack
+            self._pack, self._pack_stamp = new, stamp
             held = self._tool_manager.get_tool("act")
             if held is not None:
                 held.description = act_description(new, menu_diff(old, new))
@@ -1084,14 +1077,40 @@ def build_mcp(coordinator: LaresCoordinator):
             self.refresh_menu()
             return await super().list_tools()
 
+        async def _held_call(self, name, arguments, context):
+            """Run one tool call with its sockets scoped; a cancel of this call closes them (a fault crosses unwrapped)."""
+            outcome: dict = {}
+            with uds.holding() as held:
+                async with anyio.create_task_group() as group:
+                    async def withdraw_on_cancel() -> None:
+                        try:
+                            await anyio.sleep_forever()
+                        finally:
+                            uds.withdraw(held)
+                    group.start_soon(withdraw_on_cancel)
+                    try:
+                        outcome["value"] = await MCPServer.call_tool(self, name, arguments, context)
+                    except Exception as fault:  # noqa: BLE001 — crosses below, outside the group, unwrapped
+                        outcome["fault"] = fault
+                    finally:
+                        group.cancel_scope.cancel()
+            # A cancel that closed the sockets ends the call as cancelled, never as the fault the closed read raised.
+            await anyio.lowlevel.checkpoint()
+            if "fault" in outcome:
+                raise outcome["fault"]
+            return outcome["value"]
+
         async def call_tool(self, name, arguments, context=None):
             if self.refresh_menu() and context is not None:
                 try:
                     await context.request_context.session.send_tool_list_changed()
                 except Exception:  # noqa: BLE001 — a seat with no live session has nobody to tell
                     pass
+            # A CALL HOLDS UNTIMED, AND A CANCEL CLOSES ITS SOCKETS: the tool runs on a worker thread the SDK cannot interrupt, so
+            # a sibling task waits on the call's own cancellation and closes the sockets the call opened (`lares_uds.withdraw`);
+            # the blocked read returns, and the vessel withdraws each held ask on the hang-up.
             try:
-                return await super().call_tool(name, arguments, context)
+                return await self._held_call(name, arguments, context)
             except UnexpectedToolError as crash:
                 if isinstance(crash.__cause__, REFUSALS):
                     raise ToolError(f"Error executing tool {name}: {crash.__cause__}") from crash.__cause__
@@ -1100,7 +1119,7 @@ def build_mcp(coordinator: LaresCoordinator):
     pack = read_affordance_pack(words=[a for addresses in TOOL_CARRIERS.values() for a in addresses])
     mcp = _Seat("lares", instructions=seat_instructions(pack))
     mcp._pack = pack
-    mcp._pack_stamp = floor_stamp()
+    mcp._pack_stamp = floor_stamp(pack)
 
     # The addressed-sensorium shore: an AI names a sensorium; the tool resolves the name to its root and
     # threads it up the @daemon cap-ladder (the routed recall/capture/refresh verbs pick the holder by
@@ -1187,11 +1206,11 @@ def build_mcp(coordinator: LaresCoordinator):
         return _call("un_kapae", sensorium, branch, tick)
 
     def analyze(lens: "str | None" = None, spectral: bool = False, halves: "str | None" = None, span: "int | None" = None,
-                repour: bool = False, channel: "str | None" = None, rows: "list | None" = None,
+                repour: bool = False, channel: "str | None" = None, samples: "list | None" = None,
                 names: "list | None" = None, sensorium: "str | None" = None) -> dict:
         """Run one analysis lens, optionally refreshing the rhythm plane.
         Mirrors `lares sense analyze --lens <lens>`. Five lenses read the poured sensorium;
-        `lead`, `forecast` and `mismatch` read the `rows` matrix the caller hands in and touch no plane. The lens chooses
+        `lead`, `forecast` and `mismatch` read the `samples` matrix the caller hands in and touch no plane. The lens chooses
         the instrument; each keeps its own read path and @daemon verb, and the answer names the lens it applied
         (`lens`). A missing or unknown lens refuses, naming every lens:
         `changes` — where the content changes hands (detect-only change-points; `spectral`, `halves` e.g. `4,8,16`,
@@ -1199,20 +1218,20 @@ def build_mcp(coordinator: LaresCoordinator):
         `couple` — do the sensorium's coupled peers reconcile (the H¹ gate; house name `ki`) · `cohere` — do its
         planes glue into one section (li-radius + H¹; house name `li`; the default cover reads as a nested-cover
         plumbing witness) · `square` — do a child-host's lobes round-trip to one self (bare: the mesh) · `lead` — who
-        leads whom across a `rows` matrix (rows=time, cols=signals; `names` labels them; the R transfer-entropy
-        reference) · `forecast` — does a regime shift approach over `rows` (the R early-warning read) · `mismatch` —
-        do `couple` and `lead` agree over the same `rows`. `sensorium` names the sensorium (absent → memory). An
+        leads whom across a `samples` matrix (samples=time, cols=signals; `names` labels them; the R transfer-entropy
+        reference) · `forecast` — does a regime shift approach over `samples` (the R early-warning read) · `mismatch` —
+        do `couple` and `lead` agree over the same `samples`. `sensorium` names the sensorium (absent → memory). An
         argument the lens does not read refuses by name (ANALYZE_LENS_READS, the CLI's own table)."""
         resolved = lens if lens in ANALYZE_LENSES else ANALYZE_LENS_ALIASES.get(lens or "")
         if resolved is None:
             asked = "name a lens" if not lens else f"no lens named {lens!r}"
             raise SeatArgumentRefused(f"analyze: {asked}; the lenses: {' · '.join(ANALYZE_LENSES)}")
         given = {"spectral": spectral, "halves": halves, "span": span, "repour": repour, "channel": channel,
-                 "signal": rows, "names": names}
+                 "signal": samples, "names": names}
         stray = [n for n, v in given.items() if v not in (None, False) and n not in ANALYZE_LENS_READS[resolved]]
         if stray:
-            spelled = ", ".join("`rows`" if n == "signal" else f"`{n}`" for n in stray)
-            reads = ", ".join("`rows`" if n == "signal" else f"`{n}`" for n in ANALYZE_LENS_READS[resolved]) or "nothing beyond `lens`"
+            spelled = ", ".join("`samples`" if n == "signal" else f"`{n}`" for n in stray)
+            reads = ", ".join("`samples`" if n == "signal" else f"`{n}`" for n in ANALYZE_LENS_READS[resolved]) or "nothing beyond `lens`"
             raise SeatArgumentRefused(f"analyze: lens `{resolved}` reads no {spelled} (it reads {reads})")
         verb = ANALYZE_LENSES[resolved]
         if verb == "analyze":
@@ -1220,9 +1239,9 @@ def build_mcp(coordinator: LaresCoordinator):
         elif verb == "rejim":
             out = _call("rejim", sensorium, repour=repour, channel=channel or "content")
         elif verb in ("couple_r", "mismatch"):
-            out = _call(verb, None, rows=rows, names=names)
+            out = _call(verb, None, samples=samples, names=names)
         elif verb == "forecast":
-            out = _call("forecast", None, rows=rows)
+            out = _call("forecast", None, samples=samples)
         else:
             out = _call(verb, sensorium)
         return {"lens": resolved, **out} if isinstance(out, dict) else {"lens": resolved, "result": out}
@@ -1232,7 +1251,7 @@ def build_mcp(coordinator: LaresCoordinator):
              sensorium: "str | None" = None) -> dict:
         # THE SEAT'S OWN ACT FOR lar:///sense.record.flows: the vessel binds its args against the carrier and answers handler/seat;
         # this function keeps behaviour alone, and the carrier holds its words.
-        return _call("flow", sensorium, petname=petname, targets=target, rows=signal, names=names)
+        return _call("flow", sensorium, petname=petname, targets=target, samples=signal, names=names)
 
     def plane_record(cid: str, sensorium: "str | None" = None) -> dict:
         """Read a record across the sensorium planes.
@@ -1250,7 +1269,7 @@ def build_mcp(coordinator: LaresCoordinator):
             raise SeatArgumentRefused("wiki: slug required")
         return uds.output({"switch": "wiki-switch", "hold": "wiki-hold", "release": "wiki-release"}[verb], {"slug": slug})
 
-    # ── the MEME namespace — the container law and the wire every content tool rides (a family writes through `tiddler_put`) ──
+    # ── the MEME namespace — the container law and the wire every content tool rides (a family writes through `put`) ──
 
     def _meme_container(verb: str, recipe: "str | None", bag: "str | None") -> dict:
         """THE CONTAINER LAW, validated CLIENT-SIDE before anything rides the wire: a content verb names
@@ -1281,12 +1300,12 @@ def build_mcp(coordinator: LaresCoordinator):
 
     def _wiki_container(verb: str, recipe: "str | None") -> dict:
         """THE ENGINE VERBS' CONTAINER: a wiki. These verbs run in a wiki's own engine (a filter, a render, a status, an
-        admitted action), so they name `recipe` alone; a bag names one store and no wiki, and its reads ride `tiddler_get`
-        (one record; `meme=True` a meme, title-less its roots), its writes `tiddler_put(bag=...)` and `tiddler_delete(bag=...)`."""
+        admitted action), so they name `recipe` alone; a bag names one store and no wiki, and its reads ride `get`
+        (one record; `meme=True` a meme, title-less its roots), its writes `put(bag=...)` and `delete(bag=...)`."""
         if recipe is None:
             raise SeatArgumentRefused(f"{verb}: no-container — name the wiki: `recipe` (e.g. \"lares\"; the daemon's own wiki "
-                                      "answers to \"default\"). A bag names no wiki: read one with `tiddler_get(bag=...)`, "
-                                      "`tiddler_get(bag=..., meme=True)` (title-less lists its roots). No default wiki exists.")
+                                      "answers to \"default\"). A bag names no wiki: read one with `get(bag=...)`, "
+                                      "`get(bag=..., meme=True)` (title-less lists its roots). No default wiki exists.")
         if not recipe:
             raise SeatArgumentRefused(f"{verb}: `recipe` names no slug — pass one (`sdm`, `lares`)")
         return {"recipe": recipe}
@@ -1313,14 +1332,14 @@ def build_mcp(coordinator: LaresCoordinator):
         (`recipe="default"` names the @daemon's own wiki); neither, or both, refuses as `no-container`. Slugs ride bare. `tree` nests each root's slot tree
         (`slots: [{slot, uri, slots}]`) beneath it; off, roots + hash alone. THREE ANSWERS: a `bag` lists that
         bag's own records and returns {bag, roots, next}; a named `recipe` lists the roots its whole stack resolves,
-        each row naming the `bag` that answered, and returns {recipe, bags, roots, next} (`bags` names the stack top
+        each entry naming the `bag` that answered, and returns {recipe, bags, roots, next} (`bags` names the stack top
         first; `unreached` rides beside it where a layer stood out of reach); `recipe="default"` lists the @daemon's
         own wiki across its whole stack and returns {bag, roots, next}, where the one `bag` names the layer a write
-        lands in and labels the whole answer: under `recipe="default"` no row names a `bag`, so a root there may
+        lands in and labels the whole answer: under `recipe="default"` no entry names a `bag`, so a root there may
         answer from a floor bag beneath (house canon) and the listing never says which. THE FLOOR WORD: `floor: true`
         marks a read the bag's floor snapshot answered, where this face holds no read on the live house canon
         document: a `bag` listing carries it on the seat, {bag, floor, roots, next}, and a named `recipe` carries it
-        on each row a floor bag answered. A live read carries no `floor`. THE LISTING PAGES: one
+        on each entry a floor bag answered. A live read carries no `floor`. THE LISTING PAGES: one
         answer carries a bounded page of roots in title order and `next` names the cursor of the page behind it;
         hand it back as `after` until `next` reads null. A plain tiddler never lists. A LIT FACE RECEIVES VISITS: `target` names another lit face this read visits, by handle index (`"h1"`, `"1"`) or by its pet name, while the seat keeps the face it wears; the answer names the face it read (`face`) and the face worn (`worn`). A visit reads that face's daemon wiki (`recipe="default"`) through a view of its canon and working layer, never its personal or draft layer (private: a title only there reads absent, a personal or draft bag refuses `cross-face-private`); a shut face refuses `face-not-open`; a visit takes no write. Rides the
         @daemon wire, never a store."""
@@ -1343,7 +1362,7 @@ def build_mcp(coordinator: LaresCoordinator):
         args: dict = {**_meme_container("meme_project", recipe, bag), "uri": uri, "to": to}
         return _meme_wire("meme-project", args)
 
-    # ── THE TIDDLER DOOR — `tiddler_*` over one record, `wiki_*` over the wiki's own engine ──
+    # ── THE TIDDLER DOOR — `get`, `put`, `delete` and `rename` over one record, `wiki_*` over the wiki's own engine ──
 
     # EVERY TOOL STATES ITS ANNOTATIONS. The schema's defaults read worst-case (destructive, open-world, never
     # idempotent, never read-only), so each tool below names all four. They advise a client; the vessel's wards enforce.
@@ -1394,7 +1413,7 @@ def build_mcp(coordinator: LaresCoordinator):
         """Survey wiki residency and layer access.
         Without a recipe, survey the catalog, activation and vessel residency. With a recipe, NAME EACH LAYER THE WIKI COMPOSES AND WHETHER THIS SESSION'S FACE READS AND WRITES IT — mirrors `lares wiki
         status`. Returns {recipe, working, layers: [{bag, mounted, read, write, working?, why?}]}: `working` names the
-        layer every `tiddler_put` with `recipe` lands in (null where none stands attached); each layer reads `mounted`
+        layer every `put` with `recipe` lands in (null where none stands attached); each layer reads `mounted`
         "writable", "read-only" or "promotion-only" (a canon layer: a write reaches it by action verb alone, never by a put),
         the face's own `read` and `write`, and `why` where a mounted-writable layer still refuses this face. Read it before a write to learn where the write lands. CONTAINER: `recipe` names the wiki (a bag names no wiki and takes no engine verb): `recipe="default"` names the worn face's daemon wiki, `recipe=<slug>` any wiki this face reaches (one it hosts or one shared to it), answered in that wiki's own engine; a wiki it reaches none of refuses `wiki-unreached`. A LIT FACE RECEIVES VISITS: `target` names another lit face this read visits, by handle index (`"h1"`, `"1"`) or by its pet name, while the seat keeps the face it wears; the answer names the face it read (`face`) and the face worn (`worn`). A visit reads that face's daemon wiki (`recipe="default"`) through a view of its canon and working layer, never its personal or draft layer (private: a title only there reads absent, a personal or draft bag refuses `cross-face-private`); a shut face refuses `face-not-open`; a visit takes no write."""
         if recipe is None:
@@ -1472,8 +1491,8 @@ def build_mcp(coordinator: LaresCoordinator):
             after = nxt
 
     def _law_line(fields) -> str:
-        """A row's one line: its description, else its role, its whitespace folded."""
-        for name in LAW_ROW_FIELDS:
+        """An entry's one line: its description, else its role, its whitespace folded."""
+        for name in LAW_ENTRY_FIELDS:
             value = " ".join(str((fields or {}).get(name) or "").split())
             if value:
                 return value
@@ -1549,18 +1568,18 @@ def build_mcp(coordinator: LaresCoordinator):
         # this function keeps behaviour alone, and the carrier holds its words.
         pins = _law_titles(LAW_PINS_FILTER)
         pinned = set(pins)
-        rows: list = []
+        entries: list = []
         page: dict = {}
         cursor = after or None
         while True:
-            args: dict = {"recipe": "default", "filter": LAW_INDEX_FILTER, "fields": list(LAW_ROW_FIELDS)}
+            args: dict = {"recipe": "default", "filter": LAW_INDEX_FILTER, "fields": list(LAW_ENTRY_FIELDS)}
             if limit is not None:
                 args["limit"] = limit
             if cursor:
                 args["after"] = cursor
             page = _meme_wire("wiki-filter", args) or {}
-            rows.extend({"title": r.get("title"), "description": _law_line(r.get("fields")), "pinned": r.get("title") in pinned}
-                        for r in (page.get("rows") or []))
+            entries.extend({"title": r.get("title"), "description": _law_line(r.get("fields")), "pinned": r.get("title") in pinned}
+                        for r in (page.get("entries") or []))
             nxt = page.get("next")
             # `all` follows every cursor to the end, as `lares law index --all` does; otherwise one page answers.
             if not all or not nxt or nxt == cursor:
@@ -1568,7 +1587,7 @@ def build_mcp(coordinator: LaresCoordinator):
             cursor = nxt
         total = page.get("total")
         return {"filter": LAW_INDEX_FILTER, "pinsTitle": LAW_PINS_TITLE, "pins": pins,
-                "rows": rows, "total": total if isinstance(total, int) else len(rows), "next": page.get("next") or None}
+                "entries": entries, "total": total if isinstance(total, int) else len(entries), "next": page.get("next") or None}
 
     def law_pin(uri: str) -> dict:
         # THE SEAT'S OWN ACT FOR lar:///engine.law.pins: the vessel binds its args against the carrier and answers handler/seat;
@@ -1586,14 +1605,14 @@ def build_mcp(coordinator: LaresCoordinator):
         """Read WHO IS HOME — mirrors `lares vessel roster json=true`. The vessel answers from what it holds now and places
         nothing. Returns {grain, rotation, seats, asker, lanes, lanesGap, vota, unread, counts, more}: `rotation` names the face
         this vessel wears, the session seats holding that slot (`holders`) and any seat acting under another face
-        (`underOther`); `seats` carries one row shape in two grains: `local` (a session bound on the vessel's socket, standing
+        (`underOther`); `seats` carries one entry shape in two grains: `local` (a session bound on the vessel's socket, standing
         while its process holds the socket; `kind` `ai` for a harness's seat, `hand` for a person's hand, the operator's
         among them as an equal) and `far` (a signer on a worn face's intent plane, read only by `lastHeard`, the acts none of
         its own later acts cite: no global now, so nobody far reads online); `lanes` reads the intent claims standing, and
         `lanesGap` names what the house records no claim for (a leap or a road meme); `vota` lists each intent still waiting
         on an answer, an outcome (`owedBy` the atom that owes it, else unclaimed) or a frontier; `unread` names each face
-        whose plane did not read, by its code; each face keeps eight rows per list, `counts` counts every row and `more` the rows
-        left out. The rows come from the vessel's live reading: a seat here by the kernel's hold
+        whose plane did not read, by its code; each face keeps eight entries per list, `counts` counts every entry and `more` the entries
+        left out. The entries come from the vessel's live reading: a seat here by the kernel's hold
         on its socket, a far seat by its signature; turn them through the five tools."""
         out = _meme_wire(HEARTH_ROSTER_VERB, {})
         if not isinstance(out, dict):
@@ -1617,8 +1636,8 @@ def build_mcp(coordinator: LaresCoordinator):
         def unpaged(island, why):
             return uds.LaresVerbError(f"shore-list-unpaged: the {island} island: {why}")
 
-        # EVERY PAGE OF EACH ISLAND, under readShoreList's guards (lares-cli shore-core): rows where a count stands, a page with no
-        # mark, a cursor that stands still or rows short of the count refuse `shore-list-unpaged`; a mark that moves refuses
+        # EVERY PAGE OF EACH ISLAND, under readShoreList's guards (lares-cli shore-core): entries where a count stands, a page with no
+        # mark, a cursor that stands still or entries short of the count refuse `shore-list-unpaged`; a mark that moves refuses
         # `shore-list-moved`. A list never states a shore nobody measured.
         for island in islands:
             after = None
@@ -1657,7 +1676,7 @@ def build_mcp(coordinator: LaresCoordinator):
     def shore_flush() -> dict:
         # THE SEAT'S OWN ACT FOR lar:///carriage.disk.flushes: the vessel binds its args against the carrier and answers handler/seat;
         # this function keeps behaviour alone, and the carrier holds its words.
-        answer = uds.custody_frame({"op": "shore-flush"}, timeout=60.0)
+        answer = uds.custody_frame({"op": "shore-flush"})
         if answer.get("status") == "error":
             raise uds.LaresVerbError(str((answer.get("refusal") or {}).get("reason") or answer.get("errorMessage") or "shore-flush refused")
                                      + (f": {answer.get('errorMessage')}" if answer.get("errorMessage") else ""))
@@ -1676,7 +1695,7 @@ def build_mcp(coordinator: LaresCoordinator):
         slot = str(slot).strip()
         if not _SLOT_PATH.match(slot):
             raise SeatArgumentRefused(f"slot-malformed: {verb} takes `slot` as a slot path such as \"#/notes\" or \"#/notes/today\" "
-                                      f"(got {slot!r}); `tiddler_get(meme=True, tree=True, recipe=...)` names the slots a family holds")
+                                      f"(got {slot!r}); `get(meme=True, recipe=..., params={{\"tree\": True}})` names the slots a family holds")
         if "#" in title:
             raise SeatArgumentRefused(f"slot-beside-fragment: {title} already names a slot; drop `slot`, or name the root "
                                       f"as `title` with slot={slot!r}")
@@ -1719,7 +1738,7 @@ def build_mcp(coordinator: LaresCoordinator):
         if cid is not None and (bag is not None or all or after is not None or limit is not None):
             raise SeatArgumentRefused("meme_offer_show: a CID refuses list filters bag, all, after and limit")
         if limit is not None and (not isinstance(limit, int) or isinstance(limit, bool) or limit < 1):
-            raise SeatArgumentRefused("meme_offer_show: limit takes a positive whole row count")
+            raise SeatArgumentRefused("meme_offer_show: limit takes a positive whole entry count")
         args: dict = {"cid": cid} if cid is not None else {}
         if bag:
             args["bag"] = _offer_bag("meme_offer_show", bag)
@@ -1761,7 +1780,7 @@ def build_mcp(coordinator: LaresCoordinator):
         if title is not None and (after is not None or limit is not None):
             raise SeatArgumentRefused("kahua_get: a title refuses list pagination")
         if limit is not None and (not isinstance(limit, int) or isinstance(limit, bool) or limit < 1):
-            raise SeatArgumentRefused("kahua_get: limit takes a positive whole row count")
+            raise SeatArgumentRefused("kahua_get: limit takes a positive whole entry count")
         args: dict = {"action": "get", "title": title} if title is not None else {"action": "list"}
         if history:
             args["history"] = True
@@ -1828,7 +1847,7 @@ def build_mcp(coordinator: LaresCoordinator):
         for name, value in (("branch", branch), ("path", path), ("against", against), ("max-bytes", max_bytes)):
             if value is not None and str(value).strip() != "":
                 argv.append(f"{name}={value}")
-        ran = subprocess.run(argv, capture_output=True, text=True, timeout=120, stdin=subprocess.DEVNULL)
+        ran = subprocess.run(argv, capture_output=True, text=True, stdin=subprocess.DEVNULL)   # the house CLI answers by its own exit
         body = None
         for line in reversed((ran.stdout or "").strip().splitlines()):
             try:
@@ -1856,7 +1875,7 @@ def build_mcp(coordinator: LaresCoordinator):
                                    f"Await: run `lares get {' '.join(f'{k}={v}' for k, v in bound.items())}` once the house stands.")
             cli = [found]
         argv = [*cli, "get", *(f"{k}={v}" for k, v in bound.items() if v is not None), "json=true"]
-        ran = subprocess.run(argv, capture_output=True, text=True, timeout=60, stdin=subprocess.DEVNULL)
+        ran = subprocess.run(argv, capture_output=True, text=True, stdin=subprocess.DEVNULL)   # the house CLI answers by its own exit
         for line in reversed((ran.stdout or "").strip().splitlines()):
             try:
                 body = json.loads(line)
@@ -1889,7 +1908,7 @@ def build_mcp(coordinator: LaresCoordinator):
 
     def _run_seat(address: str, bound: dict):
         """Run one seat act with the args the vessel bound: each neutral name in its Python spelling, the handler's own names alone
-        (a shared row's default the handler takes no word for stays at the vessel)."""
+        (a shared entry's default the handler takes no word for stays at the vessel)."""
         import inspect
         handler = seat_acts.get(address)
         if handler is None:
@@ -1953,10 +1972,12 @@ def build_mcp(coordinator: LaresCoordinator):
 
     @mcp.tool(annotations=reads)
     def get(title: "str | None" = None, filter: "str | None" = None, mu: "str | None" = None,  # noqa: A002 — TiddlyWiki's own word
-            aperture: "str | None" = None, recipe: "str | None" = None, bag: "str | None" = None, slot: "str | None" = None,
-            after: "str | None" = None, params: "dict | None" = None) -> dict:
-        bound = _params({"title": title, "filter": filter, "mu": mu, "aperture": aperture, "recipe": recipe, "bag": bag, "slot": slot,
-                         "after": after}, params)
+            aperture: "str | None" = None, meme: "bool | None" = None, collapse: "bool | None" = None, recipe: "str | None" = None,
+            bag: "str | None" = None, slot: "str | None" = None, after: "str | None" = None, params: "dict | None" = None) -> dict:
+        # THE DIALS AND THE LENSES RIDE NAMED (one call shape, every seat): `meme` the carrier lens on a title, `collapse` each
+        # filter entry's bytes; a name the signature lacks never reaches the wire from a client's call.
+        bound = _params({"title": title, "filter": filter, "mu": mu, "aperture": aperture, "meme": meme, "collapse": collapse,
+                         "recipe": recipe, "bag": bag, "slot": slot, "after": after}, params)
         address = record_address("get", bound)
         try:
             first = _door(address, bound, "get")
@@ -2001,10 +2022,7 @@ def build_mcp(coordinator: LaresCoordinator):
             if summoned:
                 params = {"stream": summoned, **params}
         if address == WATCH_ADDRESS:
-            raw = params.get("hold")
-            held = int(raw) if isinstance(raw, (int, float, str)) and str(raw).strip().isdigit() else WATCH_HOLD_MS
-            return _door(address, params, session=True, timeout=held / 1000.0 + WATCH_WAIT_SLACK_S,
-                         vessel_wait_ms=held + int(WATCH_WAIT_SLACK_S * 500))
+            return _door(address, params, session=True)
         return _door(address, params)
 
     # THE WORDS LIVE IN THE CARRIERS: each tool's description renders through the wiki (the carriers' mcp skins), the act's
@@ -2219,31 +2237,31 @@ class DaemonCoordinator:
             args["sensoriumRoot"] = sensorium_root
         return uds.output("jing", args)
 
-    def couple_r(self, *, rows=None, names=None, **kw) -> dict:
+    def couple_r(self, *, samples=None, names=None, **kw) -> dict:
         # Route the R coupling reference to the @daemon `couple-r` verb (registry.register("couple-r") → the
         # capture_session couple_r serve-op → couple_streams → coupling.R). Stateless matrix→verdict.
-        args: dict = {"rows": rows or [], **({"names": list(names)} if names else {})}
+        args: dict = {"samples": samples or [], **({"names": list(names)} if names else {})}
         for k in ("shuffles", "nboot", "seed", "alpha"):
             if k in kw and kw[k] is not None:
                 args[k] = kw[k]
         return uds.output("couple-r", args)
 
-    def forecast(self, *, rows=None, **kw) -> dict:
+    def forecast(self, *, samples=None, **kw) -> dict:
         # Route the R early-warning forecast to the @daemon `forecast` verb (→ capture_session forecast
         # serve-op → forecast_ews → ews.R). Stateless matrix→verdict.
-        args: dict = {"rows": rows or []}
+        args: dict = {"samples": samples or []}
         for k in ("window", "nsurr", "alpha", "minbands", "seed"):
             if k in kw and kw[k] is not None:
                 args[k] = kw[k]
         return uds.output("forecast", args)
 
-    def mismatch(self, *, rows=None, names=None, **_) -> dict:
+    def mismatch(self, *, samples=None, names=None, **_) -> dict:
         # Route the ki↔R comparator to the @daemon `mismatch` verb — the daemon runs the TS-hull coupling
         # (coupleMesh) beside the R couple_r serve-op and diffs. Only the daemon reaches BOTH hulls.
-        args: dict = {"rows": rows or [], **({"names": list(names)} if names else {})}
+        args: dict = {"samples": samples or [], **({"names": list(names)} if names else {})}
         return uds.output("mismatch", args)
 
-    def flow(self, *, petname=None, targets=None, rows=None, names=None,
+    def flow(self, *, petname=None, targets=None, samples=None, names=None,
              sensorium_root: "str | None" = None, **_) -> dict:
         # Route the composed-flow runner to the @daemon `flow` verb — the daemon looks the pet-named cap-stack
         # up (flowSeedByPetname) and runs each step routed by hull. Bare (no petname) lists the flow-set. Only
@@ -2254,8 +2272,8 @@ class DaemonCoordinator:
             args["petname"] = petname
         if targets:
             args["targets"] = list(targets)
-        if rows:
-            args["rows"] = rows
+        if samples:
+            args["samples"] = samples
         if names:
             args["names"] = list(names)
         if sensorium_root:

@@ -146,7 +146,7 @@ export function recipeRecordOf(
   slug: string,
 ): LarTiddlerRecord | null {
   return effectiveRecipe(slug, (plane, title) =>
-    ownEntry((plane === "oracle" ? planes.islandHandle : planes.catalogHandle).doc()?.tiddlers, title),
+    ownEntry((plane === "floor" ? planes.islandHandle : planes.catalogHandle).doc()?.tiddlers, title),
   )?.record ?? null;
 }
 
@@ -207,7 +207,7 @@ export async function buildWikiMountSpec(
   // primaries. The pool's self-canon grant authorizes a minted user wiki to
   // bags/{slug}; for the system wikis (lares/lararium) the slug-bag already
   // sits in PRIMARY via a literal grant, so resolveDiskMirrors skips the dup.
-  // The temp slot rides the designation too; its grant yields only for a slug the operator's consent row names.
+  // The temp slot rides the designation too; its grant yields only for a slug the operator's consent entry names.
   const recipe: WikiRecipe = {
     wikiSlug: inputs.wikiSlug,
     ...(inputs.libraryBags?.length ? { libraryBags: inputs.libraryBags } : {}),

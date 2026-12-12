@@ -9,7 +9,7 @@
  * `create` that runs while a cap builds (`capBuilding`), under that cap's name. A cap that does keep a pointer names
  * the address with `pointMint`, and a document at a derived address (`deterministicDocUrl`) never passes `create` at
  * all. What stays reads `capMintsUnpointed`, and `unboundMints` counts it beside the binding mints, so a leak reads
- * non-zero. A create outside every compose (a verb's mint) answers to its own rows, never to this census.
+ * non-zero. A create outside every compose (a verb's mint) answers to its own entries, never to this census.
  */
 import { capBuilding, type CapId } from "./cap-compose.js";
 

@@ -3,7 +3,7 @@
  * (the-veil-ladder#/the-base-model, in-house rulings 6 and 7; operator ruling 2026-11-09 whole on both hosts).
  *
  * The floor stands before any face, so its documents answer a key no secret home keeps: one helper derives it through each
- * host's own door, the held homes keep it apart from the secret home's random key, and the floor's registry (rows of the
+ * host's own door, the held homes keep it apart from the secret home's random key, and the floor's registry (tiddlers of the
  * place's daemon document) passes only where it stands.
  */
 import { describe, expect, test } from "vitest";
@@ -91,7 +91,7 @@ describe("the floor registry's gate names the floor key", () => {
     return { repo, handle, composite };
   }
 
-  test("RED FR2: a place that derives no floor key (a herm) registers no floor row, and a locked floor refuses by its own name", async () => {
+  test("RED FR2: a place that derives no floor key (a herm) registers no floor tiddler, and a locked floor refuses by its own name", async () => {
     const { repo, handle, composite } = daemonComposite();
     for (const refusal of [FLOOR_UNKEYED, VESSEL_LOCKED] as FloorKeyRefusal[]) {
       const registry = floorRegistryOf(composite, () => refusal);
@@ -102,11 +102,11 @@ describe("the floor registry's gate names the floor key", () => {
     }
     // A grant that names no floor key at all reads as a place that derives none (fail closed).
     await expect(floorRegistryOf(composite, undefined).put(floorDaemonSlotTitle("working"), { text: "automerge:abc" }, "test")).rejects.toMatchObject({ refusal: FLOOR_UNKEYED });
-    expect(Object.keys(handle.doc()?.tiddlers ?? {}), "no floor row landed in the daemon document").toEqual([]);
+    expect(Object.keys(handle.doc()?.tiddlers ?? {}), "no floor tiddler landed in the daemon document").toEqual([]);
     await repo.shutdown();
   });
 
-  test("FR3: a keyed floor names its documents in the daemon document, reads them back, and drops a row whole", async () => {
+  test("FR3: a keyed floor names its documents in the daemon document, reads them back, and drops a tiddler whole", async () => {
     const { repo, handle, composite } = daemonComposite();
     const registry = floorRegistryOf(composite, () => null);
     const title = floorSlotTitle("garden", "working");
@@ -115,13 +115,13 @@ describe("the floor registry's gate names the floor key", () => {
     await registry.put(floorDaemonSlotTitle("working"), { text: "automerge:daemonfloor" }, "test");
     expect(await registry.get(title)).toBe("automerge:gardenfloor");
     expect(Object.keys(handle.doc()?.tiddlers ?? {}).sort()).toEqual([floorDaemonSlotTitle("working"), title].sort());
-    const rows = await registry.entries();
-    expect(rows.map((r) => r.title).sort()).toEqual([floorDaemonSlotTitle("working"), title].sort());
-    expect(rows.find((r) => r.title === title)?.record.tiddler).toMatchObject({ "face-reach": "vessel-only", "minted-by": "placekey" });
+    const tiddlers = await registry.entries();
+    expect(tiddlers.map((r) => r.title).sort()).toEqual([floorDaemonSlotTitle("working"), title].sort());
+    expect(tiddlers.find((r) => r.title === title)?.record.tiddler).toMatchObject({ "face-reach": "vessel-only", "minted-by": "placekey" });
     await registry.remove(title, "test");
     expect(await registry.get(title)).toBeNull();
     expect(Object.keys(handle.doc()?.tiddlers ?? {})).toEqual([floorDaemonSlotTitle("working")]);
-    await expect(registry.put(`${ANSWER_HOME_ID}/floor-slot/garden/working`, { text: "automerge:x" }, "test"), "an answer title names no floor row").rejects.toThrow(/names no floor row/);
+    await expect(registry.put(`${ANSWER_HOME_ID}/floor-slot/garden/working`, { text: "automerge:x" }, "test"), "an answer title names no floor tiddler").rejects.toThrow(/names no floor tiddler/);
     await repo.shutdown();
   });
 });

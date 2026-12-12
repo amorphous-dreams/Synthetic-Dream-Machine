@@ -1,6 +1,6 @@
 /**
  * leaf-identity — present one selected face's atom and ContactCard at a peer gate.
- * The face's atom opens through its custody row; its card is the one its island last rested beside the face's veil archive
+ * The face's atom opens through its custody record; its card is the one its island last rested beside the face's veil archive
  * (`veil-island-rest`), public bytes, so this thread never opens the archive. A faceless carriage uses the public place card
  * and pin without a Keyhive leaf identity.
  */

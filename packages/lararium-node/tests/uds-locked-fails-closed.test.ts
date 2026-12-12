@@ -68,7 +68,7 @@ describe("a locked hearth fails closed at the verb door", () => {
       expect(retry["status"], JSON.stringify(retry)).toBe("done");
       expect(placed).toBe(1);
       expect(await titles(openedStore, OUTCOME_URI_PREFIX)).toEqual([`${OUTCOME_URI_PREFIX}tuesday-1`]);
-      expect(await titles(openedStore, RECEIPT_TITLES), "no receipt rests: the verdict row answers the retry").toEqual([]);
+      expect(await titles(openedStore, RECEIPT_TITLES), "no receipt rests: the verdict entry answers the retry").toEqual([]);
     } finally { await second.close(); }
     await v.repo.shutdown();
   });

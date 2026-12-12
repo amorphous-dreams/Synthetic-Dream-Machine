@@ -24,7 +24,7 @@
  * Meme: lar:///ha.ka.ba/lares/docs/pono/working-memory-stage
  */
 import { stageTitleOf } from "@lararium/mesh/stage-roots";
-import { faultRow, type Fault, type MemoryProfile, type MemorySchema } from "./memory-profile.js";
+import { faultLine, type Fault, type MemoryProfile, type MemorySchema } from "./memory-profile.js";
 import { kindCure, kindOf } from "./memory-kinds.js";
 
 /** The record a host scan writes: the outside pointers no in-wiki read reaches (`tools/memory-outside-pointers.mjs`). */
@@ -273,10 +273,10 @@ export function ownerOf(title: string, fields: Fields | undefined, profile: Memo
 }
 
 /**
- * One row per candidate: `RETAIN <title> · <reason> (cure: …) ; …` where any term retains it, else `REVIEW <title> · kind=<k> ·
+ * One entry per candidate: `RETAIN <title> · <reason> (cure: …) ; …` where any term retains it, else `REVIEW <title> · kind=<k> ·
  * owner=<o>`. A faulted profile retains every candidate on its first fault.
  */
-export function retainRows(
+export function retainEntries(
   read: PinRead, profile: MemoryProfile, schema: MemorySchema, candidates: readonly string[],
   inventory: PinInventory, kinds: ReadonlyMap<string, ReadonlySet<string>>,
 ): string[] {
@@ -313,6 +313,6 @@ export function retainRows(
   });
 }
 
-/** The inventory's gaps as rows; a faulted profile's faults lead. */
-export const gapRows = (profile: MemoryProfile, inventory: PinInventory | null): string[] =>
-  [...profile.faults.map((fault) => faultRow(fault)), ...(inventory?.gaps ?? []).map((fault) => faultRow(fault, "GAP"))];
+/** The inventory's gaps as entries; a faulted profile's faults lead. */
+export const gapEntries = (profile: MemoryProfile, inventory: PinInventory | null): string[] =>
+  [...profile.faults.map((fault) => faultLine(fault)), ...(inventory?.gaps ?? []).map((fault) => faultLine(fault, "GAP"))];

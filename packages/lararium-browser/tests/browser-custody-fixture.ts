@@ -13,12 +13,12 @@ export async function bindSyntheticBrowserCustodySlot(idbName: string, ...groups
   if ((await readBrowserCustody(idbName)).reading === "clear") await sealBrowserKeystore(idbName, ROUTE);
   const face = heldUnnamedFace(idbName) ?? (await standUnnamedFace(idbName, ROUTE)).face;
   wearFaceOfVessel(idbName, face);
-  // Each named PersonaGroup gets its own tree, as a join or a founding binds it before its first row.
+  // Each named PersonaGroup gets its own tree, as a join or a founding binds it before its first record.
   for (const group of groups) await bindSyntheticFace(idbName, group);
   return face;
 }
 
-/** Bind `group`'s own face tree under the fixture route where none stands (a join or an admit binds it before its first row). */
+/** Bind `group`'s own face tree under the fixture route where none stands (a join or an admit binds it before its first record). */
 export async function bindSyntheticFace(idbName: string, group: string): Promise<void> {
   const { readFaceCustody, bindFirstFaceSlot, unlockFaceCustody } = await import("../src/browser-face-custody.js");
   const status = await readFaceCustody(idbName, group);

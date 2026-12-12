@@ -3,9 +3,9 @@
  * mint an invite of its own.
  *
  *   · `runHostState`  — per Nexus this hearth hosts in: the current and previous epochs (act CIDs), the cap, and
- *     how many tokens were redeemed this epoch and the last — counts, never a row.
+ *     how many tokens were redeemed this epoch and the last — counts, never a record.
  *   · `runHostRoll`   — sign the hearth's next hosting act in N with its per-Nexus leaf, keep the current act as the
- *     previous epoch, remove the spend rows of every older epoch, and LAND the act on this hearth's HOSTING DOC in N
+ *     previous epoch, remove the spend records of every older epoch, and LAND the act on this hearth's HOSTING DOC in N
  *     (`hostingDocUrl(N, gate key)`, the one doc its walkers read and N's carriers replicate). Rolling twice
  *     kills every grant and token two epochs back — the hard roll is a roll done twice.
  *   · `runHostInvite` — mint a `host-invite` token at the current epoch, in process (the hearth IS the minter,
@@ -16,7 +16,7 @@
  * face its walks present. A vessel wearing no face hosts no one, and says so. Before its first act in N, a roll
  * reads the hosting doc: an act this face signed there that no local state holds refuses the roll.
  *
- * THE CUSTODY DOOR. The hosting rows rest sealed under the vessel key, so these doors run as acts of the sealed-act
+ * THE CUSTODY DOOR. The hosting records rest sealed under the vessel key, so these doors run as acts of the sealed-act
  * table (`host.state`, `host.roll`, `host.invite`): an invite as a store verb's outcome would rest in the daemon's
  * document in the clear. When the vessel stands unlocked the roll lands on the running Repo — the replica its
  * walkers sync — so a walker's next dial reads the act with no restart. When none stands, the command holds the
@@ -57,7 +57,7 @@ import {
 
 /**
  * LAND what the sealed state holds on the hosting doc: the current act and the previous one, each written only
- * where the doc lacks it. THE STATE ROW COMMITS A ROLL, and the doc re-derives from it: a roll that sealed its
+ * where the doc lacks it. THE STATE RECORD COMMITS A ROLL, and the doc re-derives from it: a roll that sealed its
  * state and stopped before its act reached the doc leaves an epoch no walker can read, and this lands it. The
  * next roll runs it first, and a sovereign composition runs it for every Nexus it hosts in as it stands. Answers
  * how many acts it landed.
@@ -147,7 +147,7 @@ export interface HostRollResult {
   readonly cap:      number;
   /** The hearth's hosting doc in N — the doc the act landed on. */
   readonly docUrl:   string;
-  /** How many spend rows of dead epochs refused their removal (bytes this vessel's key does not open); they stay. */
+  /** How many spend records of dead epochs refused their removal (bytes this vessel's key does not open); they stay. */
   readonly unswept:  number;
 }
 

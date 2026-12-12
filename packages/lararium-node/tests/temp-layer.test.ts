@@ -1,7 +1,7 @@
 /**
- * temp-layer — the USER temp layer on disk: a consented row lands, an unconsented one never does, and the house's internal state never does; read-back restores a carrier before the projector's first pass;
+ * temp-layer — the USER temp layer on disk: a consented tiddler lands, an unconsented one never does, and the house's internal state never does; read-back restores a carrier before the projector's first pass;
  * housekeeping removes an orphan temp and a settled obsolete carrier and spares an edited, a pending and a sole-copy
- * file; opt-in expiry moves to the trash and purges after the window; the audit holds one content-free line per act.
+ * file; a settled carrier leaves by fate alone, never by age; the audit holds one content-free line per act.
  *
  * Meme: lar:///ha.ka.ba/lararium/api/disk-projection
  */
@@ -19,13 +19,14 @@ import { MemoryTiddlerStore } from "../../lararium-tw5/src/memory-store.js";
 import { LarDiskProjector } from "../src/disk-projector.js";
 import { SyncedTree, syncedTreeKey } from "../src/synced-tree.js";
 import { daemonDiskMirrors, isTempLayerInternalTitle } from "../src/bag-paths.js";
-import { parseTidCarrier, readBackTempCarriers, TempLayerHousekeeper, tempAuditPath, TEMP_ORPHAN_SETTLE_MS } from "../src/temp-layer.js";
+import { parseTidCarrier, readBackTempCarriers, TempLayerHousekeeper, tempAuditPath } from "../src/temp-layer.js";
+import { projectorTempPath, projectorTempWriter } from "../src/disk-projector/temp-name.js";
+import { spawnSync } from "node:child_process";
 import type { TempHousekeepingClock, TempHousekeepingPolicy } from "../src/temp-layer.js";
-import { tempConsentedSlugs, tempExpiryDays, tempProjectionConsented } from "../src/lares-config.js";
+import { tempConsentedSlugs, tempProjectionConsented } from "../src/lares-config.js";
 
 const SLUG = "notes";
 const BAG = wikiSlotUri(SLUG, "temp");
-const DAY = 24 * 60 * 60 * 1000;
 const ORIGIN = { kind: "operator-import" as const, sessionId: "test" };
 
 let scratch = "";
@@ -75,10 +76,10 @@ function filesUnder(dir: string): string[] {
   return readdirSync(dir, { recursive: true, withFileTypes: true }).filter((d) => d.isFile()).map((d) => join(d.parentPath, d.name));
 }
 
-/** A clock that never schedules: each test calls `run` by hand. */
+/** The audit's clock: each test calls `run` by hand. */
 function clockAt(ms: number): TempHousekeepingClock & { set(ms: number): void } {
   let now = ms;
-  return { now: () => now, every: () => () => {}, set: (t) => { now = t; } };
+  return { now: () => now, set: (t) => { now = t; } };
 }
 
 function housekeeper(r: Rig, clock: TempHousekeepingClock, policy: () => TempHousekeepingPolicy, open: Set<string> = new Set()): TempLayerHousekeeper {
@@ -116,15 +117,12 @@ describe("the consent grant", () => {
     expect(resolveDiskMirrors(grant, [], SLUG)).toEqual([]);
   });
 
-  test("the consent rows read by slug from the config; a malformed row throws", () => {
-    const cfg = { projection: { temp: { notes: true, other: false }, tempExpiryDays: { notes: 7 } } };
+  test("the consent tiddlers read by slug from the config; a malformed tiddler throws", () => {
+    const cfg = { projection: { temp: { notes: true, other: false } } };
     expect(tempConsentedSlugs(cfg)).toEqual(["notes"]);
     expect(tempProjectionConsented(cfg, "other")).toBe(false);
     expect(tempProjectionConsented({}, "notes")).toBe(false);
-    expect(tempExpiryDays(cfg, "notes")).toBe(7);
-    expect(tempExpiryDays(cfg, "other")).toBeNull();
     expect(() => tempConsentedSlugs({ projection: { temp: { notes: "yes" } } } as never)).toThrow(/projection\.temp\.notes/);
-    expect(() => tempExpiryDays({ projection: { tempExpiryDays: { notes: 0 } } }, "notes")).toThrow(/whole number of days/);
   });
 
   test("the daemon wiki's temp mirror stands beside its working top only under consent", () => {
@@ -138,12 +136,12 @@ describe("the consent grant", () => {
 });
 
 describe("projection", () => {
-  test("a consented temp row lands on disk under wikis/<slug>/temp", async () => {
+  test("a consented temp tiddler lands on disk under wikis/<slug>/temp", async () => {
     const r = rig();
     await r.store.put({ tiddler: { title: "Shopping", text: "eggs" } }, ORIGIN);
     await r.reconcile("Shopping");
     const file = fileOf(r, "Shopping");
-    expect(file, "the row lands").toBeDefined();
+    expect(file, "the tiddler lands").toBeDefined();
     expect(readFileSync(file!, "utf8")).toContain("eggs");
   });
 
@@ -203,7 +201,7 @@ describe("read-back", () => {
 });
 
 describe("housekeeping", () => {
-  test("removes an orphan .lar-tmp and a settled obsolete carrier; spares an edited, a pending and a sole-copy file", async () => {
+  test("removes a temp whose writer left and a settled obsolete carrier; spares a live writer's temp, an edited, a pending and a sole-copy file", async () => {
     const r = rig();
     for (const title of ["Gone", "Edited", "Pending", "Sole", "Kept"]) {
       await r.store.put({ tiddler: { title, text: `${title} words` } }, ORIGIN);
@@ -216,18 +214,26 @@ describe("housekeeping", () => {
     writeFileSync(fileOf(r, "Edited")!, "title: Edited\n\nhand words");
     // Sole: the layer holds no word of it (a restart before read-back).
     await r.store.remove("Sole", ORIGIN);
-    // An orphan atomic temp, settled long ago, and a fresh one a write may still hold.
-    const orphan = join(r.mirrorRoot, "Kept.tid.lar-tmp-999");
-    writeFileSync(orphan, "torn");
-    utimesSync(orphan, new Date(now - TEMP_ORPHAN_SETTLE_MS - 1000), new Date(now - TEMP_ORPHAN_SETTLE_MS - 1000));
-    const fresh = join(r.mirrorRoot, "Kept.tid.lar-tmp-1000");
-    writeFileSync(fresh, "in flight");
-    utimesSync(fresh, new Date(now), new Date(now));
+    // THE WRITER DECIDES, NEVER AN AGE: a temp whose process left, a temp a former life at this very pid left (a
+    // container's vessel takes the same pid each boot), a live writer's own temp, and a name no rule reads. Every mtime
+    // stands old, so no age could tell them apart.
+    const gonePid = spawnSync("true").pid!;
+    const orphan = join(r.mirrorRoot, `Kept.tid.lar-tmp-${gonePid}.123`);
+    const formerLife = join(r.mirrorRoot, `Kept.tid.lar-tmp-${process.pid}.1`);
+    const live = projectorTempPath(join(r.mirrorRoot, "Kept.tid"));
+    const foreign = join(r.mirrorRoot, "Kept.tid.lar-tmp-999");
+    for (const temp of [orphan, formerLife, live, foreign]) {
+      writeFileSync(temp, "torn");
+      utimesSync(temp, new Date(0), new Date(0));
+    }
+    expect(projectorTempWriter(), "the writer mark carries the kernel's start tick").toMatch(new RegExp(`^${process.pid}\\.\\d+$`));
 
-    await housekeeper(r, clockAt(now), () => ({ consent: true, expiryDays: null }), new Set(["Pending"])).run();
+    await housekeeper(r, clockAt(now), () => ({ consent: true }), new Set(["Pending"])).run();
 
-    expect(existsSync(orphan), "the settled orphan goes").toBe(false);
-    expect(existsSync(fresh), "a fresh temp may hold a write in flight").toBe(true);
+    expect(existsSync(orphan), "a temp whose writer left goes").toBe(false);
+    expect(existsSync(formerLife), "a temp a former life at this pid left goes").toBe(false);
+    expect(existsSync(live), "the live writer's temp stays, however old its mtime").toBe(true);
+    expect(existsSync(foreign), "a temp naming no writer stays: busy never reads as dead").toBe(true);
     expect(fileOf(r, "Gone"), "the settled obsolete carrier goes").toBeUndefined();
     expect(r.tree.base(syncedTreeKey(BAG, "Gone")), "its base leaves with it").toBeNull();
     expect(fileOf(r, "Edited"), "an edited file stays").toBeDefined();
@@ -236,7 +242,7 @@ describe("housekeeping", () => {
     expect(fileOf(r, "Kept"), "a live consented carrier stays").toBeDefined();
 
     const lines = auditLines(r, now);
-    expect(lines.map((l) => l["action"]).sort()).toEqual(["obsolete-removed", "orphan-removed"]);
+    expect(lines.map((l) => l["action"]).sort()).toEqual(["obsolete-removed", "orphan-removed", "orphan-removed"]);
     for (const line of lines) {
       expect(Object.keys(line).sort()).toEqual(["action", "bag", "id", "outcome", "ts"]);
       expect(line).toMatchObject({ bag: SLUG, outcome: "ok", ts: new Date(now).toISOString() });
@@ -256,7 +262,7 @@ describe("housekeeping", () => {
     }
     await r.store.remove("Sole", ORIGIN);
     const now = Date.parse("2026-11-08T12:00:00Z");
-    await housekeeper(r, clockAt(now), () => ({ consent: false, expiryDays: null })).run();
+    await housekeeper(r, clockAt(now), () => ({ consent: false })).run();
     expect(fileOf(r, "Live")).toBeUndefined();
     expect(fileOf(r, "Sole")).toBeDefined();
     expect(auditLines(r, now).map((l) => l["action"])).toEqual(["obsolete-removed"]);
@@ -277,74 +283,43 @@ describe("housekeeping", () => {
     expect(fileOf(r, "Live")).toBeDefined();
   });
 
-  test("the schedule runs at start and then once per period, on the injected scheduler", async () => {
+  test("housekeeping runs once, at start: no schedule wakes it again", async () => {
     const r = rig();
-    let tick: (() => void) | null = null;
-    let periods: number[] = [];
     let runs = 0;
-    const clock: TempHousekeepingClock = { now: () => 0, every: (ms, fn) => { periods.push(ms); tick = fn; return () => { tick = null; }; } };
     const h = new TempLayerHousekeeper({
-      bagId: BAG, slug: SLUG, mirrorRoot: r.mirrorRoot, projectionsRoot: r.projections, clock,
-      policy: () => { runs++; return { consent: true, expiryDays: null }; },
+      bagId: BAG, slug: SLUG, mirrorRoot: r.mirrorRoot, projectionsRoot: r.projections, clock: clockAt(0),
+      policy: () => { runs++; return { consent: true }; },
       record: async () => "live", lastWritten: () => null, forget: () => {}, holdsOpen: () => false,
     });
     h.start();
-    await h.stop().then(() => { h.start(); });   // the first run settles; a restart re-arms
-    expect(periods).toEqual([DAY, DAY]);
-    tick!();
+    h.start();
     await h.stop();
-    expect(runs).toBe(3);
-    expect(tick).toBeNull();
-    periods = [];
+    expect(runs).toBe(1);
   });
 });
 
-describe("opt-in expiry", () => {
-  test("an aged settled carrier moves to the trash, then purges after the same window", async () => {
+describe("no age decides", () => {
+  test("a live consented carrier stays however old it stands, and no trash or purge ever runs", async () => {
     const r = rig();
     await r.store.put({ tiddler: { title: "Old", text: "aged words" } }, ORIGIN);
     await r.reconcile("Old");
-    await r.store.put({ tiddler: { title: "New", text: "fresh words" } }, ORIGIN);
-    await r.reconcile("New");
-    const written = Date.parse("2026-11-01T12:00:00Z");
-    utimesSync(fileOf(r, "Old")!, new Date(written), new Date(written));
+    utimesSync(fileOf(r, "Old")!, new Date(0), new Date(0));
     const now = Date.parse("2026-11-08T13:00:00Z");
-    utimesSync(fileOf(r, "New")!, new Date(now), new Date(now));
-    const clock = clockAt(now);
-    const policy = (): TempHousekeepingPolicy => ({ consent: true, expiryDays: 7 });
-
-    const unopted = housekeeper(r, clock, () => ({ consent: true, expiryDays: null }));
-    await unopted.run();
-    expect(fileOf(r, "Old"), "no window named, no expiry").toBeDefined();
-
-    await housekeeper(r, clock, policy).run();
-    expect(fileOf(r, "Old")).toBeUndefined();
-    expect(fileOf(r, "New")).toBeDefined();
-    const trashed = join(r.projections, "trash", "2026-11-08", "wikis", SLUG, "temp");
-    const inTrash = filesUnder(trashed);
-    expect(inTrash).toHaveLength(1);
-    expect(readFileSync(inTrash[0]!, "utf8")).toContain("aged words");
-
-    clock.set(Date.parse("2026-11-14T12:00:00Z"));
-    await housekeeper(r, clock, policy).run();
-    expect(filesUnder(trashed), "inside the window the trash holds").toHaveLength(1);
-
-    clock.set(Date.parse("2026-11-15T12:00:00Z"));
-    await housekeeper(r, clock, policy).run();
-    expect(existsSync(join(r.projections, "trash", "2026-11-08")), "past the window the day purges").toBe(false);
-
-    expect(auditLines(r, now).map((l) => l["action"])).toEqual(["expired-to-trash"]);
-    expect(auditLines(r, Date.parse("2026-11-15T12:00:00Z")).map((l) => l["action"])).toEqual(["trash-purged"]);
+    // Only fate (the record left, consent withdrawn) moves a carrier: an epoch-old mtime under consent moves nothing.
+    await housekeeper(r, clockAt(now), () => ({ consent: true })).run();
+    expect(fileOf(r, "Old"), "an aged live carrier stays").toBeDefined();
+    expect(existsSync(join(r.projections, "run", "temp-layer", "trash")), "no trash stands").toBe(false);
+    expect(auditLines(r, now)).toEqual([]);
   });
 });
 
 describe("the mount", () => {
-  test("a consented temp mirror reads its carriers back before the first pass, projects new user rows, and bars internal state", async () => {
+  test("a consented temp mirror reads its carriers back before the first pass, projects new user tiddlers, and bars internal state", async () => {
     const { CompositeStore } = await import("@lararium/mesh/composite-store");
     const { TW5Engine } = await import("../../lararium-tw5/src/tw5-vm.js");
     const { mountDiskProjection, mountedDiskProjector } = await import("../src/island-behaviors.js");
-    const { larProjectionsHome } = await import("../src/vessel-paths.js");
-    const mirrorRoot = join(larProjectionsHome(), "wikis", SLUG, "temp");
+    const { larHouseRoot } = await import("../src/vessel-paths.js");
+    const mirrorRoot = join(larHouseRoot(), "realms", "temp-test", "wikis", SLUG, "temp");
     rmSync(mirrorRoot, { recursive: true, force: true });
     mkdirSync(mirrorRoot, { recursive: true });
     const { larConfigHome } = await import("../src/vessel-paths.js");
@@ -378,8 +353,8 @@ describe("the mount", () => {
       await stop();
       expect(existsSync(kept), "housekeeping under consent spares a live carrier").toBe(true);
       if (configBefore === null) rmSync(configPath, { force: true }); else writeFileSync(configPath, configBefore);
-      rmSync(join(larProjectionsHome(), "wikis", SLUG), { recursive: true, force: true });
-      rmSync(join(larProjectionsHome(), "audit"), { recursive: true, force: true });
+      rmSync(join(larHouseRoot(), "realms", "temp-test"), { recursive: true, force: true });
+      rmSync(join(larHouseRoot(), "run", "temp-layer", "audit"), { recursive: true, force: true });
     }
   });
 });

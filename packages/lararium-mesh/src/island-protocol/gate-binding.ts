@@ -42,10 +42,10 @@ export interface DaemonMsg_ResolveBindingRequest {
 }
 
 /**
- * Vessel → island: clear one face row before main runs it as a session's face (K20). The keyholder island meets the
- * row with the clearance a routed verb meets before it delegates (`VerbDispatcher.clearRouted`, as a local ask of the
+ * Vessel → island: clear one face record before main runs it as a session's face (K20). The keyholder island meets the
+ * record with the clearance a routed verb meets before it delegates (`VerbDispatcher.clearRouted`, as a local ask of the
  * presenter the session door verified), and answers whether it cleared. Nothing is placed or dispatched, so no
- * outcome follows: the row's answer rides the session's socket alone.
+ * outcome follows: the record's answer rides the session's socket alone.
  */
 export interface DaemonMsg_GateVerbRequest {
   type: "daemon:gate-verb-request";
@@ -55,7 +55,7 @@ export interface DaemonMsg_GateVerbRequest {
   requestedBy: string;
 }
 
-/** Island → vessel: the face row cleared (no `error`), or the clearance's refusal. */
+/** Island → vessel: the face record cleared (no `error`), or the clearance's refusal. */
 export interface DaemonMsg_GateVerbResult {
   type: "daemon:gate-verb-result";
   requestId: string;

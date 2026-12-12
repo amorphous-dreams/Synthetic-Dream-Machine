@@ -1,0 +1,1 @@
+{"tiddler":{"$fragment-parent":"lar:///engine.recipe.adds#/skins","$slot":"#/skins/cli","text":"!!! lares wiki add-bag\n\n```memetic-wikitext\n<<has entity=`skin` name=`cli` params=`handler/host spells/[[lares wiki add-bag]] ~ the terminal`>>\n```","title":"lar:///engine.recipe.adds#/skins/cli","type":"text/memetic-wikitext+tiddlywiki","uri-path":"engine.recipe.adds#/skins/cli"}}

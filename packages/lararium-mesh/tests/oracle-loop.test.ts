@@ -1,5 +1,5 @@
 /**
- * oracle-loop — the cast as an OODA-HA meme whose slots read from canon: the rows of api/pono/oracle-loop#/loop name each
+ * oracle-loop — the cast as an OODA-HA meme whose slots read from canon: the lines of api/pono/oracle-loop#/loop name each
  * slot, its order, its writer, its fill and its owed ask; the ask's pointers and uncertainty fill the first slots; the throw
  * and every reading (each distinct text quoted once, every source's credit beneath it) fill #/decide; the seat's slots stay
  * owed. No slot name lives in the module: these tests read the canon file itself.
@@ -8,7 +8,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { describe, test, expect } from "vitest";
 import { castFromCoins, ORACLE_THROW_STANDS } from "../src/oracle-cast.js";
 import {
-  CAST_MEME_TAGS, ORACLE_AFFORDANCE, ORACLE_CARRIER, castMemeBody, castMeta, fillLoop, kaheaTarget, loopOfRungs, loopSlots, parseHasRows, quotedReadings, readingsText,
+  CAST_MEME_TAGS, ORACLE_AFFORDANCE, ORACLE_CARRIER, castMemeBody, castMeta, fillLoop, kaheaTarget, loopOfRungs, loopSlots, parseHasLines, quotedReadings, readingsText,
   type LoopReading,
 } from "../src/oracle-loop.js";
 
@@ -32,10 +32,10 @@ const READINGS: LoopReading[] = [
   { title: "lar:///ha.ka.ba/lares/library/oracles/e-jing/hexagram-15", caption: "15. Turn Me On", text: `! ䷎ 15\n\n${PROSE}`, attribution: "e-jing", license: "(K)opyLeft" },
   { title: "lar:///ha.ka.ba/lares/library/oracles/doa/hexagram-16", absent: true },
 ];
-const SLOTS = loopSlots(parseHasRows(slotOf(LOOP_LAW, "#/loop")));
+const SLOTS = loopSlots(parseHasLines(slotOf(LOOP_LAW, "#/loop")));
 
 describe("oracle-loop", () => {
-  test("the carrier's #/loop calls the procedure's own slot by kahea, and the canon rows name five slots in loop order", () => {
+  test("the carrier's #/loop calls the procedure's own slot by kahea, and the canon lines name five slots in loop order", () => {
     expect(kaheaTarget(slotOf(CARRIER, "#/loop"))).toEqual({ uri: "lar:///ha.ka.ba/lares/api/pono/oracle-loop", slot: "#/loop" });
     expect(SLOTS.map((s) => [s.name, s.phase, s.writer, s.fills])).toEqual([
       ["#/observe", "✶", "seat-at-the-ask", "observe"],
@@ -47,9 +47,9 @@ describe("oracle-loop", () => {
     expect(SLOTS.every((s) => s.owes !== "")).toBe(true);
   });
 
-  test("a has row reads its bracketed values whole and its tagline after the tilde", () => {
-    const [row] = parseHasRows("<<has entity=`arg` name=`asking` params=`takes/words cure/[[a b c]] ~ the query, named first`>>");
-    expect(row).toEqual({ entity: "arg", name: "asking", params: { takes: "words", cure: "a b c" }, tagline: "the query, named first" });
+  test("a has line reads its bracketed values whole and its tagline after the tilde", () => {
+    const [line] = parseHasLines("<<has entity=`arg` name=`asking` params=`takes/words cure/[[a b c]] ~ the query, named first`>>");
+    expect(line).toEqual({ entity: "arg", name: "asking", params: { takes: "words", cure: "a b c" }, tagline: "the query, named first" });
   });
 
   test("the ask fills observe and orient; the house fills decide and leaves it owed; act and hooko stay owed", () => {
@@ -93,7 +93,7 @@ describe("oracle-loop", () => {
     expect(t).toContain("this wiki holds none of: lar:///ha.ka.ba/lares/library/oracles/doa/hexagram-16");
   });
 
-  test("the meme body carries the cast's facts as meta, tags the address, and opens one slot per canon row", () => {
+  test("the meme body carries the cast's facts as meta, tags the address, and opens one slot per canon line", () => {
     const title = "lar:///ha.ka.ba/lares/oracle/casts/asked-0123456789abcdef";
     const meta = castMeta(CAST, { title, intent: "i".repeat(64), asking: "which lane first?", uncertain: "two leans", observe: ["a", "b"] });
     expect(meta).toMatchObject({ lines: "8 8 9 6 8 8", caster: "lares-alpha#00003", "cast-at": AT, uncertain: "two leans", observe: "a b", asking: "which lane first?" });
@@ -109,7 +109,7 @@ describe("oracle-loop", () => {
     expect(() => castMemeBody({ title: "casts/x", meta, cast: CAST, slots: [] })).toThrow(/lar:\/\/\//);
   });
 
-  test("no unfold axis survives: the module exports no unfold word, and its slots come from canon rows alone", async () => {
+  test("no unfold axis survives: the module exports no unfold word, and its slots come from canon lines alone", async () => {
     const mod = await import("../src/oracle-loop.js") as Record<string, unknown>;
     expect(Object.keys(mod).filter((k) => /unfold|ENVELOPE/i.test(k))).toEqual([]);
     const meta = castMeta(CAST, { title: "lar:///ha.ka.ba/lares/oracle/casts/x", intent: "i".repeat(64), asking: "q", observe: [] });
@@ -129,13 +129,13 @@ describe("oracle-loop", () => {
 });
 
 describe("the loop reads the stack first, the pack the floor (`loopOfRungs`)", () => {
-  const LAW_ROWS = slotOf(LOOP_LAW, "#/loop");
-  const PACKED = LAW_ROWS.split("\n").map((l) => l.trim()).filter((l) => l.startsWith("<<has "));
+  const LAW_LINES = slotOf(LOOP_LAW, "#/loop");
+  const PACKED = LAW_LINES.split("\n").map((l) => l.trim()).filter((l) => l.startsWith("<<has "));
   const FLOOR = { text: PACKED.join("\n"), receipt: { carrier: `${ORACLE_CARRIER}#/loop`, bag: "pack", base: "sha256-floor" } };
   const WITNESS = "<<has entity=`slot` name=`#/witness` params=`phase/↺ writer/seat owes/[[who else reads the move]] ~ the witness the seat names`>>";
 
-  test("RED: a working-layer `#/loop` row changes the act record's slots, and the receipt names the working bag", () => {
-    const stack = { text: `${LAW_ROWS}\n${WITNESS}`, receipt: { carrier: "lar:///library.oracle.speaks#/loop", bag: "daemon-working", base: "sha256-work" } };
+  test("RED: a working-layer `#/loop` line changes the act record's slots, and the receipt names the working bag", () => {
+    const stack = { text: `${LAW_LINES}\n${WITNESS}`, receipt: { carrier: "lar:///library.oracle.speaks#/loop", bag: "daemon-working", base: "sha256-work" } };
     const read = loopOfRungs([stack, FLOOR])!;
     expect(read.slots.map((s) => s.name)).toEqual([...SLOTS.map((s) => s.name), "#/witness"]);
     expect(read.receipt).toEqual(stack.receipt);
@@ -146,7 +146,7 @@ describe("the loop reads the stack first, the pack the floor (`loopOfRungs`)", (
     expect(body).toContain("(owed: who else reads the move)");
   });
 
-  test("RED: a stack whose carrier answers no rows falls to the pack's floor, whose receipt names the pack; nothing answers null", () => {
+  test("RED: a stack whose carrier answers no lines falls to the pack's floor, whose receipt names the pack; nothing answers null", () => {
     const empty = { text: "", receipt: { carrier: "lar:///library.oracle.speaks#/loop", bag: "daemon-working", base: "sha256-work" } };
     const read = loopOfRungs([empty, FLOOR])!;
     expect(read.slots.map((s) => s.name)).toEqual(SLOTS.map((s) => s.name));

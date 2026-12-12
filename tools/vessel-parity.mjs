@@ -119,8 +119,8 @@ const ROSTER = [
   },
 
   /* ── RULED ASYMMETRIC ────────────────────────────────────────────────────────────────────────
-   * Each row names a seat difference canon RULES, not drift. The reason carries the citation.
-   * Guard 5 retires any row whose asymmetry has since closed, so a ruling cannot rot here inertly.
+   * Each entry names a seat difference canon RULES, not drift. The reason carries the citation.
+   * Guard 5 retires any entry whose asymmetry has since closed, so a ruling cannot rot here inertly.
    */
   {
     symbol: "repoRoot",
@@ -132,9 +132,9 @@ const ROSTER = [
   },
 
   /* ── OWED — an UNRULED asymmetry, PINNED ────────────────────────────────────────────────────
-   * Not a ruling and not a failure: a measured difference nobody has ruled either way. The row
+   * Not a ruling and not a failure: a measured difference nobody has ruled either way. The entry
    * pins the holder set EXACTLY as measured, so the gap cannot WIDEN unseen and cannot close
-   * unnoticed — either movement goes red and asks for the row to be re-reasoned or retired.
+   * unnoticed — either movement goes red and asks for the entry to be re-reasoned or retired.
    * This is the open-φ ledger in weld form: a debt carried visibly, never dropped silent.
    */
   {
@@ -158,7 +158,7 @@ const ROSTER = [
 
 /** The roster floor. A gate that stops seeing its subject reports the cleanest run it ever produced. */
 const ROSTER_FLOOR = 16;
-/** And the floor under the LAW's own arm: rows that must actually reach every shore. */
+/** And the floor under the LAW's own arm: entries that must actually reach every shore. */
 const BOTH_SHORES_FLOOR = 12;
 
 /* ── THE READING ────────────────────────────────────────────────────────────────────────────────── */
@@ -251,69 +251,69 @@ if (ROSTER.length < ROSTER_FLOOR) {
   failures.push(`ROSTER BELOW FLOOR — ${ROSTER.length} capabilities, floor ${ROSTER_FLOOR}. Capabilities left the roster without the floor moving.`);
 }
 
-for (const row of ROSTER) {
+for (const entry of ROSTER) {
   // Guard 2 — the subject exists. A renamed capability must go RED, not silently unmeasured.
-  if (!exported.get(row.pkg)?.has(row.symbol)) {
-    failures.push(`SUBJECT VANISHED — \`${row.symbol}\` is on the roster but ${row.pkg} exports no such name. Renamed or deleted; this row has been measuring nothing.`);
+  if (!exported.get(entry.pkg)?.has(entry.symbol)) {
+    failures.push(`SUBJECT VANISHED — \`${entry.symbol}\` is on the roster but ${entry.pkg} exports no such name. Renamed or deleted; this entry has been measuring nothing.`);
     continue;
   }
 
   const all = SHORES.map((s) => s.name);
-  const holders = SHORES.filter((s) => composed.get(s.name).has(row.symbol)).map((s) => s.name);
+  const holders = SHORES.filter((s) => composed.get(s.name).has(entry.symbol)).map((s) => s.name);
   const absent = all.filter((n) => !holders.includes(n));
 
   /* A DECLARED ASYMMETRY — ruled or owed. Both are PINNED: the measured holder set must match the
    * declaration exactly, so the gap can neither widen nor close without this gate saying so. */
-  const decl = row.ruled ?? row.owed;
+  const decl = entry.ruled ?? entry.owed;
   if (decl) {
-    const kind = row.ruled ? "RULED" : "OWED";
+    const kind = entry.ruled ? "RULED" : "OWED";
     // Guard 3 — a declared asymmetry carries its reason. An undeclared reason is not a ruling.
     if (!decl.reason?.trim()) {
-      failures.push(`${kind} UNREASONED — \`${row.symbol}\` declares an asymmetry with no reason. A seat difference states its ruling; an owed gap states what closing it takes.`);
+      failures.push(`${kind} UNREASONED — \`${entry.symbol}\` declares an asymmetry with no reason. A seat difference states its ruling; an owed gap states what closing it takes.`);
       continue;
     }
     // Guard 5 — the declaration retires itself. Inertness cannot preserve a stale hold-out.
     const same = decl.absent.length === absent.length && decl.absent.every((s) => absent.includes(s));
     if (!same) {
       if (absent.length === 0) {
-        failures.push(`${kind} CLOSED — \`${row.symbol}\` declares ${decl.absent.join("+")} absent, yet EVERY shore now composes it. The asymmetry is gone: retire the row.`);
+        failures.push(`${kind} CLOSED — \`${entry.symbol}\` declares ${decl.absent.join("+")} absent, yet EVERY shore now composes it. The asymmetry is gone: retire the entry.`);
       } else {
-        failures.push(`${kind} MOVED — \`${row.symbol}\` declares ${decl.absent.join("+")} absent; measured absent: ${absent.join("+") || "(none)"}. The gap shifted shores — re-reason the row.`);
+        failures.push(`${kind} MOVED — \`${entry.symbol}\` declares ${decl.absent.join("+")} absent; measured absent: ${absent.join("+") || "(none)"}. The gap shifted shores — re-reason the entry.`);
       }
       continue;
     }
-    notes.push(`${kind === "RULED" ? "RULED ASYMMETRIC" : "OWED (unruled)   "}  ${row.symbol}  (${row.pkg})  —  absent on ${decl.absent.join("+")}`);
+    notes.push(`${kind === "RULED" ? "RULED ASYMMETRIC" : "OWED (unruled)   "}  ${entry.symbol}  (${entry.pkg})  —  absent on ${decl.absent.join("+")}`);
     continue;
   }
 
   /* UNWIRED — the symmetric absence must HOLD. One shore wiring it alone is the drift this catches. */
-  if (row.unwired) {
-    if (!row.unwired.reason?.trim()) {
-      failures.push(`UNWIRED UNREASONED — \`${row.symbol}\` declares no shore composes it, with no reason.`);
+  if (entry.unwired) {
+    if (!entry.unwired.reason?.trim()) {
+      failures.push(`UNWIRED UNREASONED — \`${entry.symbol}\` declares no shore composes it, with no reason.`);
       continue;
     }
     if (holders.length === all.length) {
-      failures.push(`UNWIRED CLOSED — \`${row.symbol}\` now reaches EVERY shore. Retire the row onto the parity law proper.`);
+      failures.push(`UNWIRED CLOSED — \`${entry.symbol}\` now reaches EVERY shore. Retire the entry onto the parity law proper.`);
     } else if (holders.length > 0) {
-      failures.push(`THIN SHORE — \`${row.symbol}\` was composed by NO shore; now \`${holders.join("+")}\` composes it and \`${absent.join("+")}\` does not. A shared capability took up on one shore alone.`);
+      failures.push(`THIN SHORE — \`${entry.symbol}\` was composed by NO shore; now \`${holders.join("+")}\` composes it and \`${absent.join("+")}\` does not. A shared capability took up on one shore alone.`);
     } else {
-      notes.push(`UNWIRED (neither)   ${row.symbol}  (${row.pkg})`);
+      notes.push(`UNWIRED (neither)   ${entry.symbol}  (${entry.pkg})`);
     }
     continue;
   }
 
   // Guard 4 — the parity law itself. Named by SHORE and by CAPABILITY.
   if (absent.length === all.length) {
-    failures.push(`SHARED BUT DEAD — \`${row.symbol}\` sits under the parity law and NO shore composes it. Either the law names a capability nothing takes up, or the reading lost it.`);
+    failures.push(`SHARED BUT DEAD — \`${entry.symbol}\` sits under the parity law and NO shore composes it. Either the law names a capability nothing takes up, or the reading lost it.`);
     continue;
   }
   if (absent.length) {
     for (const shore of absent) {
-      failures.push(`THIN SHORE — the \`${shore}\` vessel does NOT compose \`${row.symbol}\` from ${row.pkg}. ${row.why ?? ""}`);
+      failures.push(`THIN SHORE — the \`${shore}\` vessel does NOT compose \`${entry.symbol}\` from ${entry.pkg}. ${entry.why ?? ""}`);
     }
     continue;
   }
-  notes.push(`BOTH SHORES         ${row.symbol}  (${row.pkg})`);
+  notes.push(`BOTH SHORES         ${entry.symbol}  (${entry.pkg})`);
 }
 
 function report() {
@@ -324,18 +324,18 @@ function report() {
   }
 }
 
-/* THE SECOND FLOOR. The roster could hold its count while every row drifted into a declared
+/* THE SECOND FLOOR. The roster could hold its count while every entry drifted into a declared
  * asymmetry — a gate satisfied entirely by exemptions measures nothing. So the LAW's own arm carries
- * its own floor: this many rows must actually reach every shore. */
+ * its own floor: this many entries must actually reach every shore. */
 const bothShores = ROSTER.filter((r) => !r.ruled && !r.owed && !r.unwired).length;
 if (bothShores < BOTH_SHORES_FLOOR) {
-  failures.push(`PARITY ARM BELOW FLOOR — only ${bothShores} rows bind every shore, floor ${BOTH_SHORES_FLOOR}. Capabilities drifted into declared asymmetries faster than the floor moved.`);
+  failures.push(`PARITY ARM BELOW FLOOR — only ${bothShores} entries bind every shore, floor ${BOTH_SHORES_FLOOR}. Capabilities drifted into declared asymmetries faster than the floor moved.`);
 }
 
 report();
 console.log("");
 console.log(`vessel-parity: ${ROSTER.length} capabilities walked over ${SHORES.length} shores ` +
-            `(roster floor ${ROSTER_FLOOR}, parity-arm floor ${BOTH_SHORES_FLOOR}, ${bothShores} rows bind every shore); ` +
+            `(roster floor ${ROSTER_FLOOR}, parity-arm floor ${BOTH_SHORES_FLOOR}, ${bothShores} entries bind every shore); ` +
             SHORES.map((s) => `${s.name} composes ${composed.get(s.name).size} shared symbols`).join(", ") + ".");
 
 if (failures.length) {

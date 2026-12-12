@@ -7,7 +7,7 @@
 cacheable = true
 namespace = "&#x2299;"
 role      = "canon residency-MOVE ceremony; harmony restoration law for the live-session → canon-bag crossing"
-tags      = ["api/pono/meme"]
+tags      = ["lar:///ha.ka.ba/lares/api/pono/meme"]
 title     = "lar:///ha.ka.ba/lares/api/pono/hooponopono"
 type      = "text/memetic-wikitext+tiddlywiki"
 uri-path  = "ha.ka.ba/lares/api/pono/hooponopono"
@@ -108,6 +108,6 @@ Boundary event fields:
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;7-R_WK_OIgHgdPD6uDBYIMpPLlX19YKYsNlXokug_KM`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;n5-7UqWlr7sXzLxENkCXrio7dczGpLx2phrg3p5X4i8`>>
 
 <<^ code=`&#x0004;` to=`?`>>

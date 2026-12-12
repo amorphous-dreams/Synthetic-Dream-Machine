@@ -1,8 +1,8 @@
 /**
- * A cap event's row is named by its own bytes. Keyhive fires its event handler again for every event a restored
- * Archive and a replay carry, so a row named by anything but the bytes (a clock reading and a random suffix)
+ * A cap event's entry is named by its own bytes. Keyhive fires its event handler again for every event a restored
+ * Archive and a replay carry, so an entry named by anything but the bytes (a clock reading and a random suffix)
  * lands the same event again under a new title at every boot: the browser vessel's second boot measured 51 of
- * its 90 new cap rows repeating an earlier row's bytes, and the third boot 90 of 129.
+ * its 90 new cap entries repeating an earlier entry's bytes, and the third boot 90 of 129.
  */
 import { createHash } from "node:crypto";
 import { describe, expect, test } from "vitest";
@@ -13,7 +13,7 @@ const BAG = "lar:///second-boot.cap.bag";
 const sha = (bytes: Uint8Array): string => createHash("sha256").update(bytes).digest("hex");
 
 describe("cap events are named by their bytes", () => {
-  test("RED: every row's hash is the sha256 of its bytes, and a re-stand over the same events lands no event twice", async () => {
+  test("RED: every entry's hash is the sha256 of its bytes, and a re-stand over the same events lands no event twice", async () => {
     const store = new InMemoryEventStore();
     const first = new KeyhiveProvider();
     await first.init({ seed: SEED, eventStore: store });
@@ -33,7 +33,7 @@ describe("cap events are named by their bytes", () => {
     await again.dispose();
     const byBytes = new Map<string, number>();
     for (const rec of after) byBytes.set(sha(rec.bytes), (byBytes.get(sha(rec.bytes)) ?? 0) + 1);
-    expect([...byBytes.values()].filter((n) => n > 1), "no event's bytes stand under two rows").toEqual([]);
+    expect([...byBytes.values()].filter((n) => n > 1), "no event's bytes stand under two entries").toEqual([]);
     for (const rec of after) expect(rec.hash, rec.variant).toBe(sha(rec.bytes));
   }, 60_000);
 });

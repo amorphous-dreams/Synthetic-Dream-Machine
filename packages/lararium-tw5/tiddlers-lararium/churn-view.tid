@@ -8,12 +8,12 @@ This view counts distinct first-parent landings in the Git projection window. Th
 <$list filter="[<head>!is[blank]]" emptyMessage="No churn map has landed yet.">
 Last <$text text=<<landings>>/> first-parent landings at <code><$text text=<<head>>/></code>.
 !! Most moved
-<$list filter="[[lar:///ha.ka.ba/herm/churn]get[text]jsonindexes[rows]]" variable="row">
-<div><$text text=<<row>>/> · <$text text={{{ [[lar:///ha.ka.ba/herm/churn]get[text]jsonget[rows],[<row>]] }}}/> revisions</div>
+<$list filter="[[lar:///ha.ka.ba/herm/churn]get[text]jsonindexes[entries]]" variable="entry">
+<div><$text text=<<entry>>/> · <$text text={{{ [[lar:///ha.ka.ba/herm/churn]get[text]jsonget[entries],[<entry>]] }}}/> revisions</div>
 </$list>
 !! Least moved — publish candidates
-<$list filter="[[lar:///ha.ka.ba/herm/churn]get[text]jsonindexes[rows]]" variable="row">
-<div><$text text=<<row>>/> · <$text text={{{ [[lar:///ha.ka.ba/herm/churn]get[text]jsonget[rows],[<row>]] }}}/> revisions</div>
+<$list filter="[[lar:///ha.ka.ba/herm/churn]get[text]jsonindexes[entries]]" variable="entry">
+<div><$text text=<<entry>>/> · <$text text={{{ [[lar:///ha.ka.ba/herm/churn]get[text]jsonget[entries],[<entry>]] }}}/> revisions</div>
 </$list>
 </$list>
 </$let>

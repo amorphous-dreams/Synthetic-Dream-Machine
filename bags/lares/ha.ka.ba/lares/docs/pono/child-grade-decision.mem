@@ -30,7 +30,7 @@ The operator, handed that fork, answered: "needs more technical context, tiddler
 
 ''Why the fork opened at all.'' Phase 5's planned cure fell at its red (`3dfb06170`): the backstop would widen to re-place a child's ROOT, computing `placeMeme(root, readMeme(root))`. `readMeme` renders records; handing that render back to `placeMeme` computes `render(parse(render(r)))` against `render(r)` — the canonical form's own fixed point, reached by construction. Seven kinds of child edit read `noop · clean · 0 diagnostics`. The commit's own summary: ''the gate works, the INPUT is the lie.''
 
-That refutation names the shape any new proposal must survive. ''A cure that hands the grader bytes the renderer just produced grades the renderer, never the author.'' Re-measured here (#/measured row 3): `noop`, `clean`, zero diagnostics, on the very paste that named the seam.
+That refutation names the shape any new proposal must survive. ''A cure that hands the grader bytes the renderer just produced grades the renderer, never the author.'' Re-measured here (#/measured line 3): `noop`, `clean`, zero diagnostics, on the very paste that named the seam.
 
 <<~/ahu>>
 
@@ -49,7 +49,7 @@ That refutation names the shape any new proposal must survive. ''A cure that han
 | ''carriage part'' | `lar:///t/a#/a/$postamble` | `type` · `$fragment-parent` · `$slot` opening `$` | `deserializer.ts:1006-1015` (`carriageRecord`) |
 | ''path child'' | `lar:///t/a/b` | its own record entirely — a separate carrier under a shared prefix | its own founding |
 
-''The seam's child'' names row two: a ''slot child'', minted by the ahu split, addressed by a single `#` fragment path, carrying `$fragment-parent` one level up and `$slot` naming its own slot.
+''The seam's child'' names line two: a ''slot child'', minted by the ahu split, addressed by a single `#` fragment path, carrying `$fragment-parent` one level up and `$slot` naming its own slot.
 
 !! What rides the child, what rides the parent
 
@@ -61,7 +61,7 @@ That refutation names the shape any new proposal must survive. ''A cure that han
 
 !! Which field the grading reads
 
-''None of them.'' The grading path reads ''`text`'' and nothing else — `memeticIngestOps.deserialize(uri, text, frame)` (`ingest-gate.ts`) takes a URI for addressing, the text for parsing and the frame verdict read over that same text; the diagnostics come off the parse and the shore. Measured (#/measured rows 5-6): the same bytes grade identically under a root URI and under a child URI. ''The grade reads bytes, never records, never parentage, never address.''
+''None of them.'' The grading path reads ''`text`'' and nothing else — `memeticIngestOps.deserialize(uri, text, frame)` (`ingest-gate.ts`) takes a URI for addressing, the text for parsing and the frame verdict read over that same text; the diagnostics come off the parse and the shore. Measured (#/measured lines 5-6): the same bytes grade identically under a root URI and under a child URI. ''The grade reads bytes, never records, never parentage, never address.''
 
 The fields that DO decide things decide ADDRESS, not grade: `isMemeRoot` (`place-meme.ts:234-236`) reads `type` + no `#` in title + no `$fragment-parent`, and `framedRootOf` (`place-meme.ts:123-129`) reads that predicate first and a SOH head second. Those choose a DOOR. The three-way gate chooses a VERDICT. `syncer-seams-roundtable.mem` `#/refusals` already forbids fusing them.
 
@@ -93,9 +93,9 @@ One thing, at one band.
 * ''`error` → the placement REFUSES'' (`ingest-gate.ts:145-151`, `put-meme.ts:67` → HTTP 422). Nothing lands.
 * ''`warning` · `info` · `hint` → the placement PROCEEDS'' and the diagnostics ride out on the receipt. `diagnostics.ts:38-46` states the ladder: `error` names the one fault that costs the operator their bytes; every recovery keeps the text and grades below the line, because refusing a recovery would drop bytes to protect the grammar.
 
-''And exactly two faults reach `error`'' (measured, #/measured row 7): `postamble-content` — content standing between ETX and EOT (`deserializer.ts:1170-1180`) — and `shore-round-trip`, the carrier that stopped round-tripping (`deserializer.ts:1182`, `diagnostics.ts:70-81`). ''No parse failure ever grades error'': `severityOfRung` (`diagnostics.ts:59-67`) maps every recovery rung to `warning` or `info`.
+''And exactly two faults reach `error`'' (measured, #/measured line 7): `postamble-content` — content standing between ETX and EOT (`deserializer.ts:1170-1180`) — and `shore-round-trip`, the carrier that stopped round-tripping (`deserializer.ts:1182`, `diagnostics.ts:70-81`). ''No parse failure ever grades error'': `severityOfRung` (`diagnostics.ts:59-67`) maps every recovery rung to `warning` or `info`.
 
-That fact narrows the whole seam. ''A grade over a headless child body can reach `error` only when the child's bytes carry a whole carrier FRAME'' — because both error legs need an ETX. Measured (#/measured rows 8-10): a child body with a bare stray ETX and stranded text grades `clean`; the same stranded text inside a pasted frame grades `error` under a child URI exactly as under a root URI.
+That fact narrows the whole seam. ''A grade over a headless child body can reach `error` only when the child's bytes carry a whole carrier FRAME'' — because both error legs need an ETX. Measured (#/measured lines 8-10): a child body with a bare stray ETX and stranded text grades `clean`; the same stranded text inside a pasted frame grades `error` under a child URI exactly as under a root URI.
 
 !! What happens today when nothing grades
 
@@ -125,8 +125,8 @@ Traced end to end for a slot child's save from a stock browser:
 
 ''What breaks, and who notices.''
 
-* ''The paste — the case the seam was named for — grades CLEAN.'' Measured (#/measured row 11). A whole framed carrier pasted into a child IS a well-formed carrier; nothing in it is malformed. Fork A, executed literally, catches nothing in the scenario that opened seam (b). ''Whoever builds it will believe the seam closed, and the e2e vector will go green, and the fault will stand.'' That reads as the same class of instrument lie the roundtable named at `#/b-prime`: a vector that cannot tell a cure from a no-op.
-* ''What it DOES catch grades below the refusal line anyway'' — `info:unclosed-frame`, `warning:orphan-close` (#/measured rows 1-2). So Fork A's realised behaviour reduces to REPORTING, in every case but the framed paste.
+* ''The paste — the case the seam was named for — grades CLEAN.'' Measured (#/measured line 11). A whole framed carrier pasted into a child IS a well-formed carrier; nothing in it is malformed. Fork A, executed literally, catches nothing in the scenario that opened seam (b). ''Whoever builds it will believe the seam closed, and the e2e vector will go green, and the fault will stand.'' That reads as the same class of instrument lie the roundtable named at `#/b-prime`: a vector that cannot tell a cure from a no-op.
+* ''What it DOES catch grades below the refusal line anyway'' — `info:unclosed-frame`, `warning:orphan-close` (#/measured lines 1-2). So Fork A's realised behaviour reduces to REPORTING, in every case but the framed paste.
 * ''If the report becomes a refusal, the queue stalls.'' `syncer.js:431-442` + `:26` + `:542-545`: a 4xx on a path the stock syncer drives never updates `tiddlerInfo`, so the same save re-runs every five seconds ahead of every load, poll and delete, for the life of the page. The roundtable's first refusal (`#/refusals`) already rules this out; it is restated here because Fork A's most natural reading walks straight into it.
 * ''Who notices, and when.'' On the report reading: an author, immediately, on their own screen. On the refusal reading: every reader of that wiki, within five seconds, permanently.
 
@@ -140,7 +140,7 @@ Beside it stands the Stranger's sentence, already written into `docs/pono/meme-a
 
 ''What breaks, and who notices.''
 
-* ''The pasted frame stands in the record forever, and the ROOT's served carrier loses its block check.'' Measured (#/measured rows 12-13): with a clean child the root serves `check: "ok"`; with a pasted child the same root serves `check: "unchecked"` and the fault `2 text frames stand where the grammar admits one — only the first verifies`. ''A carrier that no longer verifies is the exact artifact the block check exists to prevent'' (`block-check.ts`: BSC answered a bad block with NAK, never with a quiet drop).
+* ''The pasted frame stands in the record forever, and the ROOT's served carrier loses its block check.'' Measured (#/measured lines 12-13): with a clean child the root serves `check: "ok"`; with a pasted child the same root serves `check: "unchecked"` and the fault `2 text frames stand where the grammar admits one — only the first verifies`. ''A carrier that no longer verifies is the exact artifact the block check exists to prevent'' (`block-check.ts`: BSC answered a bad block with NAK, never with a quiet drop).
 * ''Nobody notices, and there is no time by which they do.'' The wiki renders the section (graceful parsing holds — nothing vanishes). The syncer reports `204`. The listing lists it. The recompose fixed point answers `noop` on every re-read. ''The first reader who learns of it holds a `.mem` file whose check fails, at whatever remove in time and person that happens.'' Contrast the (c′) scar, which the operator ruled acceptable precisely BECAUSE the page marks it: the scar says so and this does not.
 * ''Who bears it.'' The second reader, and the peer the carrier travels to — neither of whom took the action.
 
@@ -162,15 +162,15 @@ Both leave the ROOT's door exactly as it stands, both leave the address law (`is
 
 `meme-face.ts:56-66` binds `$tw.lares.meme.check(text)`, which calls `memeticIngestOps.deserialize` and answers `{ shape, check, bcc, edges, grade, diagnostics }`. Its own comment: //ONE TEXT, ONE GRADE. The grade rides the gate's own deserialize … so `check` and `place` never read one carrier two ways.// `tests/grammar-in-a-wiki.test.ts:142` already calls the ops bundle directly for diagnostics.
 
-''So Fork A needs no new congruence, no new gate, no placement, no hash and no merge base.'' `memeticIngestOps.deserialize(childUri, childText, verdict(childText))` + `grade` reads a fragment body today and answers a band (#/measured rows 1-2, 5-6). What the fixed point refuted was not the possibility of grading a child — it was ''one particular INPUT'', and that input was never necessary.
+''So Fork A needs no new congruence, no new gate, no placement, no hash and no merge base.'' `memeticIngestOps.deserialize(childUri, childText, verdict(childText))` + `grade` reads a fragment body today and answers a band (#/measured lines 1-2, 5-6). What the fixed point refuted was not the possibility of grading a child — it was ''one particular INPUT'', and that input was never necessary.
 
-''One gap to name'': `check` passes `headUriOf(text) ?? ""` as the URI, so a headless child body grades under the empty string. The band comes out identical (#/measured row 5 against row 1); what goes missing is the diagnostic naming ''which record'' carries the fault. A caller passing the child's own title fixes it in one argument.
+''One gap to name'': `check` passes `headUriOf(text) ?? ""` as the URI, so a headless child body grades under the empty string. The band comes out identical (#/measured line 5 against line 1); what goes missing is the diagnostic naming ''which record'' carries the fault. A caller passing the child's own title fixes it in one argument.
 
 !! Third shape (ii) — `readCarrierShape`: the instrument that ALREADY CATCHES the paste, and decides nothing
 
 The finding this floor was worth building for.
 
-`readCarrierShape` (`carrier-shape.ts`) reads a carrier's declared KIND and the marks that kind requires. Over the root's SERVED text with a pasted child it answers (#/measured row 13):
+`readCarrierShape` (`carrier-shape.ts`) reads a carrier's declared KIND and the marks that kind requires. Over the root's SERVED text with a pasted child it answers (#/measured line 13):
 
 ```
 check:  "unchecked"        (a clean child serves "ok")
@@ -181,17 +181,17 @@ faults: ["2 text frames stand where the grammar admits one — only the first ve
 
 !! What (ii) reveals about the question itself
 
-''The paste is a COMPOSITION fault, not a CONTENT fault.'' Measured, in one row each:
+''The paste is a COMPOSITION fault, not a CONTENT fault.'' Measured, in one line each:
 
-* the child's bytes alone: a legal carrier, `grade: clean` (#/measured row 11),
+* the child's bytes alone: a legal carrier, `grade: clean` (#/measured line 11),
 * the root's bytes alone: a legal carrier,
-* the two joined by `expandRefs`: ''two text frames where the grammar admits one'' (#/measured row 13).
+* the two joined by `expandRefs`: ''two text frames where the grammar admits one'' (#/measured line 13).
 
 ''Two legal carriers compose into one illegal one.'' No per-child grade can ever see that, because the fault does not exist in the child — it comes into being at the join. So the operator's fork, as worded, may not reach the thing it was opened for: ''"grade the child's own authored text" and "read a child ungraded" both leave the composition unread'', and the instrument that reads the composition already exists at a third altitude neither names.
 
 !! The fourth thing the code makes available, and its measured cost
 
-`placeMeme` accepts a fragment URI today: `groupOfMeme` filters the child's own subtree correctly (`place-meme.ts:132-134`; #/measured row 14), `readMeme(childUri)` answers a fully framed carrier with its own DOCTYPE, head and check (#/measured row 15), and `placeMeme({uri: child, text})` ingests. ''Named here so no later hand mistakes it for an opening.'' Measured (#/measured row 16), it mints `lar:///t/a#/a#/z` — the double-hash the address grammar forbids (`meme-ast/ahu-scan.ts:148`) and Phase 2 walled at the PUT door (`put-meme.ts:101-105`) — and it ''strips the child's `$fragment-parent`, `$slot` and `uri-path`'', orphaning it from its own parent. ''Grade and placement separate cleanly at a fragment; only the grade survives the trip.''
+`placeMeme` accepts a fragment URI today: `groupOfMeme` filters the child's own subtree correctly (`place-meme.ts:132-134`; #/measured line 14), `readMeme(childUri)` answers a fully framed carrier with its own DOCTYPE, head and check (#/measured line 15), and `placeMeme({uri: child, text})` ingests. ''Named here so no later hand mistakes it for an opening.'' Measured (#/measured line 16), it mints `lar:///t/a#/a#/z` — the double-hash the address grammar forbids (`meme-ast/ahu-scan.ts:148`) and Phase 2 walled at the PUT door (`put-meme.ts:101-105`) — and it ''strips the child's `$fragment-parent`, `$slot` and `uri-path`'', orphaning it from its own parent. ''Grade and placement separate cleanly at a fragment; only the grade survives the trip.''
 
 <<~/ahu>>
 
@@ -219,7 +219,7 @@ faults: ["2 text frames stand where the grammar admits one — only the first ve
 
 !! Fork B makes expensive
 
-* ''A carrier can stop verifying and nothing says so'' (#/measured row 13). Every later instrument that trusts the check inherits that silence.
+* ''A carrier can stop verifying and nothing says so'' (#/measured line 13). Every later instrument that trusts the check inherits that silence.
 * ''The corpus grows under the silence.'' `project_carrier_gradient_kinds` records the precedent exactly: seventeen carriers sat outside all four witnesses at once while each reported itself corpus-wide, because graceful parsing hides files. A rule that grades nothing at a child creates the same class of hiding place, one section at a time.
 
 !! Reversibility — the asymmetry, stated plainly
@@ -229,7 +229,7 @@ faults: ["2 text frames stand where the grammar admits one — only the first ve
 * ''Removing a check later'': the check's outputs are advisory; deleting it removes a reading nobody depended on for correctness. Cost bounded, one commit.
 * ''Adding a check later, after documents rely on ungraded reads'': the check runs over a corpus that grew under no check. Whatever it finds, it finds all at once, in carriers whose authors have moved on — and each finding must be triaged as a repair rather than caught as a typo. The house has walked this once: `project_carrier_gradient_kinds` records thirteen files below their floor, repaired in one sweep, discovered only when the instrument was finally built.
 * ''The door that closes behind Fork B'': not the ability to add a check — that stays open forever — but ''the ability to add one cheaply''. Each day under Fork B raises the price of Fork A by however many child saves landed unread.
-* ''The door that closes behind Fork A'': the claim that a fragment holds no gradeable surface. Once an instrument reads a child's bytes, "a child is not a carrier" stops being available as a clean law, and every later reader must ask which half of carrier-hood a child holds. `readMeme(childUri)` (#/measured row 15) already weakens that claim on its own.
+* ''The door that closes behind Fork A'': the claim that a fragment holds no gradeable surface. Once an instrument reads a child's bytes, "a child is not a carrier" stops being available as a clean law, and every later reader must ask which half of carrier-hood a child holds. `readMeme(childUri)` (#/measured line 15) already weakens that claim on its own.
 
 !! What NEITHER fork makes cheap
 
@@ -256,7 +256,7 @@ Kai keeps the orchard survey: one carrier, eleven terraces, a section each. Terr
 Ichi holds write standing on a bag he does not own and drops a note into a section of someone else's carrier. His editor autocompletes a closer he never opened, so the section's body carries a stray `<<~/ahu>>`.
 
 * ''Under Fork B'': it lands. `warning:orphan-close` exists in nobody's output because nothing computes it. The owner meets it whenever the owner next reads the section.
-* ''Under Fork A'': the band reads `warning:orphan-close` (#/measured row 2). Ichi sees it on his own save, on his own screen, in the one moment he still remembers what he typed.
+* ''Under Fork A'': the band reads `warning:orphan-close` (#/measured line 2). Ichi sees it on his own save, on his own screen, in the one moment he still remembers what he typed.
 * ''The stake Advocate holds'': Ichi is the party best placed to fix it and the least likely to ever hear about it. Fork B routes his mistake to the owner's future. Fork A routes it to Ichi's present. ''That is a distributive choice, not a technical one.''
 
 !! Lady Aki — quoting a parent into a state it never authorized
@@ -326,7 +326,7 @@ In all three, the CONTENT grade and the FRAME shape diverge, and the frame shape
 
 ! The measurements — collided 2026-09-13
 
-''Ink-Clerk (Lorekeeper).'' Every row ran against the working tree through `packages/lararium-tw5`'s own vitest, in scratch probes deleted after reading. ''A lean is not a measurement''; these are the measurements. `t/a` names a root, `t/a#/a` its slot child.
+''Ink-Clerk (Lorekeeper).'' Every line ran against the working tree through `packages/lararium-tw5`'s own vitest, in scratch probes deleted after reading. ''A lean is not a measurement''; these are the measurements. `t/a` names a root, `t/a#/a` its slot child.
 
 | # | what ran | answer |
 |---|---|---|
@@ -334,26 +334,26 @@ In all three, the CONTENT grade and the FRAME shape diverge, and the frame shape
 | 2 | `deserialize(child, "<<~/ahu>>\\nstray closer")` | `grade: warning` · `warning:orphan-close:ahu` |
 | 3 | `placeMeme(root, readMeme(root))` over a pasted child | `noop · clean · 0 diagnostics · 0 landed` — the fixed point, re-confirmed |
 | 4 | `deserialize(child, "plain prose")` — CONTROL | `grade: clean` · 0 diagnostics |
-| 5 | the row-1 bytes under URI `""` | `grade: info`, same diagnostic; the record answers title `""` |
-| 6 | the row-1 and row-2 bytes under a ROOT URI, framed | identical bands — ''the grade reads bytes, not address'' |
+| 5 | the line-1 bytes under URI `""` | `grade: info`, same diagnostic; the record answers title `""` |
+| 6 | the line-1 and line-2 bytes under a ROOT URI, framed | identical bands — ''the grade reads bytes, not address'' |
 | 7 | seven fault shapes, unframed | none reaches `error`; `severityOfRung` maps every rung to `warning`/`info` |
 | 8 | child body with a bare stray ETX + stranded text | `grade: clean` — no frame, no postamble classification |
 | 9 | ROOT framed, one line between ETX and EOT | `grade: error` · `error:postamble-content` |
-| 10 | the row-9 bytes under a CHILD URI | `grade: error`, identical — records answer at the PASTED frame's own uri |
+| 10 | the line-9 bytes under a CHILD URI | `grade: error`, identical — records answer at the PASTED frame's own uri |
 | 11 | a whole well-formed carrier pasted as a child's body | ''`grade: clean` · 0 diagnostics''; records answer at `lar:///t/promoted` |
 | 12 | `readCarrierShape(readMeme(root))`, CLEAN child — CONTROL | `check: "ok"` · `faults: []` |
 | 13 | `readCarrierShape(readMeme(root))`, PASTED child | ''`check: "unchecked"`'' · `2 text frames stand where the grammar admits one — only the first verifies` |
 | 14 | `groupOfMeme(titles, child)` | the child + its subtree + its carriage; the root excluded |
 | 15 | `readMeme(child)` | a WHOLE framed carrier — DOCTYPE, head to `lar:///t/a#/a`, meta, STX, ETX, its own `ni:///sha-256;…`, EOT |
 | 16 | `placeMeme({uri: child, text})` with a sub-block | `ingest`; lands `lar:///t/a#/a#/z`; ''strips `$fragment-parent`, `$slot`, `uri-path` from the child'' |
-| 17 | re-deserialize the served root of row 13 at the root URI | `grade: clean`; ''3 records against the store's 2'' (a `#/$postamble` appears) — and row 3's `noop` keeps it from landing |
+| 17 | re-deserialize the served root of line 13 at the root URI | `grade: clean`; ''3 records against the store's 2'' (a `#/$postamble` appears) — and line 3's `noop` keeps it from landing |
 
-''What row 17 says'': the canonical render reaches its fixed point while the RECORD SET does not. The equivalence noop (`ingest-gate.ts:167-178`) compares hashes of the render and never the records behind it, so a divergence at that grain passes unread. ''Named as a standing observation, not as part of the fork'' — it belongs to whoever next opens the three-way gate.
+''What line 17 says'': the canonical render reaches its fixed point while the RECORD SET does not. The equivalence noop (`ingest-gate.ts:167-178`) compares hashes of the render and never the records behind it, so a divergence at that grain passes unread. ''Named as a standing observation, not as part of the fork'' — it belongs to whoever next opens the three-way gate.
 
 !! What no probe here settled
 
 * ''The parse cost per child save.'' Fork A's throughput price stands unmeasured. The corpus suite over `packages/lararium-tw5` prices it in one run.
-* ''Whether the refutation's CONTROL and these rows agree.'' `3dfb06170` reports the same shapes refusing at the root's door with `grade: error`; rows 6-9 here find `error` reachable only through the two ETX-bearing legs. Both readings hold if the commit's seven shapes each carried a frame. ''Re-running that probe's exact fixtures settles it'' — `packages/lararium-tw5/tests/root-law-one-spelling.test.ts` names the floor it was written against.
+* ''Whether the refutation's CONTROL and these lines agree.'' `3dfb06170` reports the same shapes refusing at the root's door with `grade: error`; lines 6-9 here find `error` reachable only through the two ETX-bearing legs. Both readings hold if the commit's seven shapes each carried a frame. ''Re-running that probe's exact fixtures settles it'' — `packages/lararium-tw5/tests/root-law-one-spelling.test.ts` names the floor it was written against.
 * ''Whether any live reader consumes `data-slot-state`.'' The template publishes four states; nothing in this carrier measured what reads them.
 
 <<~/ahu>>
@@ -366,7 +366,7 @@ In all three, the CONTENT grade and the FRAME shape diverge, and the frame shape
 
 # ''Does an instrument read a child's own bytes at all?'' — Fork A yes, Fork B no. Standing law already fixes that the reading may never refuse (#/standing-law).
 # ''If yes, WHICH instrument'' — the content `grade` (blind to the paste, measured), the frame `shape` (reads the paste, measured), or both. The question as originally worded names only the first.
-# ''At which altitude'' — the child's bytes alone, or the ROOT's composed render where the frame fault comes into being. Row 13 lives only at the second.
+# ''At which altitude'' — the child's bytes alone, or the ROOT's composed render where the frame fault comes into being. Line 13 lives only at the second.
 # ''Where the reading lands'' — the save's receipt, the page (`data-slot-state`, a fifth band), the server log, or the `.mem` served text.
 
 ''Answering (1) alone leaves (2), (3) and (4) open, and a hand enacting a bare yes or no will pick them silently.'' That reads as the same drift the (b′) seam opened through: one law, two spellings, and the second one moved.
@@ -392,6 +392,6 @@ In all three, the CONTENT grade and the FRAME shape diverge, and the frame shape
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;ht--BtmEjv5XwKgT3tXY9LVlsrVOl3JX6YqGufv1aek`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;29zkUCNNkwZSnq_fvJqWKL93zgelTaK_0HXwQi_9oeg`>>
 
 <<^ code=`&#x0004;` to=`?`>>

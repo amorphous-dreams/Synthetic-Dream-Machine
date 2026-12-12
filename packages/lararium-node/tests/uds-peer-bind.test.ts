@@ -31,7 +31,7 @@ import { harnessOnBranch, peerPidsIn, statOf, type PeerKind, type ProcReader } f
 import { STORE_DOOR_HAND_CODES, STORE_DOOR_HAND_ONLY_ACTS } from "../src/store-door-verbs.js";
 import { answersFor, landAnswer } from "./answer-fixture.js";
 
-const HARNESS_MARKS = ["CLAUDECODE", "CODEX_SANDBOX", "CODEX_SANDBOX_NETWORK_DISABLED", "LARES_SEAT"] as const;
+const HARNESS_MARKS = ["CLAUDECODE", "CODEX_SANDBOX", "CODEX_SANDBOX_NETWORK_DISABLED", "LARES_SUMMONED"] as const;
 
 const face = (name: string): SessionFace => ({
   personaGroup: `group-${name}`, proofSubject: `proof-${name}`, admitRef: `admit-${name}`, causalRevision: `revision-${name}`,
@@ -59,7 +59,7 @@ async function stand(opts: { peerKind?: (sock: Socket) => Promise<PeerKind> } = 
     handOnlyActs: STORE_DOOR_HAND_ONLY_ACTS, handOnlyCodes: STORE_DOOR_HAND_CODES, ...(opts.peerKind ? { peerKind: opts.peerKind } : {}),
     switchActs: { write: async () => {} },
     mountOrdinal: () => 0,
-    lentOrdinals: async () => [0],
+    litOrdinals: async () => [0],
     placeVerb: (o) => {
       placed.push(o);
       const outcome = concludeVerb({ requestId: o.requestId, verb: o.verb, status: "done", cause: "test-worker",
@@ -95,7 +95,7 @@ function runClient(socketPath: string, lines: unknown[], harness: boolean): Prom
   const env: NodeJS.ProcessEnv = { ...process.env };
   for (const m of HARNESS_MARKS) delete env[m];
   if (harness) env["CLAUDECODE"] = "1";
-  const script = `env -u CLAUDECODE -u CODEX_SANDBOX -u CODEX_SANDBOX_NETWORK_DISABLED -u LARES_SEAT "$0" -e "$1" "$2" "$3"; true`;
+  const script = `env -u CLAUDECODE -u CODEX_SANDBOX -u CODEX_SANDBOX_NETWORK_DISABLED -u LARES_SUMMONED "$0" -e "$1" "$2" "$3"; true`;
   return new Promise((resolve, reject) => {
     const child = spawn("sh", ["-c", script, process.execPath, CLIENT, socketPath, JSON.stringify(lines)], { env, stdio: ["ignore", "pipe", "pipe"] });
     let out = ""; let err = "";
@@ -186,10 +186,10 @@ test("CONTROL: a session whose peer reads hand places its hand-only call with as
 }, 20_000);
 
 // THE READING ITSELF, over a vector `/proc`: the branch walk, the cut at the vessel's line, and the socket-table read.
-const procOf = (rows: Record<number, { comm: string; ppid: number; env?: string[]; argv?: string[] }>): ProcReader => ({
-  stat:    (pid) => rows[pid] ? `${pid} (${rows[pid]!.comm}) S ${rows[pid]!.ppid} ${pid} ${pid}` : null,
-  environ: (pid) => rows[pid] ? (rows[pid]!.env ?? []).join("\0") : null,
-  cmdline: (pid) => rows[pid] ? (rows[pid]!.argv ?? [rows[pid]!.comm]).join("\0") : null,
+const procOf = (entries: Record<number, { comm: string; ppid: number; env?: string[]; argv?: string[] }>): ProcReader => ({
+  stat:    (pid) => entries[pid] ? `${pid} (${entries[pid]!.comm}) S ${entries[pid]!.ppid} ${pid} ${pid}` : null,
+  environ: (pid) => entries[pid] ? (entries[pid]!.env ?? []).join("\0") : null,
+  cmdline: (pid) => entries[pid] ? (entries[pid]!.argv ?? [entries[pid]!.comm]).join("\0") : null,
 });
 
 test("UNIT: a harness mark on any process of the peer's branch reads harness; a mark only above the vessel's line reads none", () => {
@@ -236,11 +236,11 @@ test("RED: a session opened with hand tab or watcher from a harness-launched cli
   }
 }, 30_000);
 
-test("CONTROL: a tab session from a plain shell keeps its own hand", async () => {
+test("RED (glass-hands): a tab session from a plain shell books no asker on its own word (the glass earns tab by a keeper pass alone)", async () => {
   const v = await stand();
   await runClient(v.socketPath, [
     { op: "session:open", requestId: "open-tab", faceRef: "h0", hand: "tab" },
     { op: "session:call", requestId: "get-tab", verb: "meme-get", args: MEME },
   ], false);
-  expect(v.placed.map(askerOf)).toEqual(["tab"]);
+  expect(v.placed.map(askerOf)).toEqual([undefined]);
 }, 20_000);

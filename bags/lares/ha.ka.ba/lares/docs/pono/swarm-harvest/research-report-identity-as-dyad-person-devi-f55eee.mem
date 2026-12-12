@@ -7,7 +7,7 @@
 cacheable = false
 namespace = "&#x2299;"
 role      = "swarm-harvest — the three largest messages this research spirit wrote, held VERBATIM. Its own opening heading: Research Report: Identity-as-Dyad (Person–Device Relational Edge). Fenced so its sigil-shaped text reads as content, never as grammar."
-tags      = ["api/pono/meme", "docs/pono/swarm-harvest"]
+tags      = ["lar:///ha.ka.ba/lares/api/pono/meme", "lar:///ha.ka.ba/lares/docs/pono/swarm-harvest"]
 title     = "lar:///ha.ka.ba/lares/docs/pono/swarm-harvest/research-report-identity-as-dyad-person-devi-f55eee"
 type      = "text/memetic-wikitext+tiddlywiki"
 uri-path  = "ha.ka.ba/lares/docs/pono/swarm-harvest/research-report-identity-as-dyad-person-devi-f55eee"
@@ -148,6 +148,6 @@ Both of these, if correct, would suggest the **dyad is the wrong unit** — the 
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;yNeZKIbXWsqeGSyTlyvM5DZfvnUjmOnSqvc99caqDPk`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;iesmBPF_2Bh7pIprs4xBpXY9lzJfUf6Eeg2dBpjAaSQ`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -36,7 +36,7 @@ async function crossed(v: LarInstance): Promise<void> {
 /** One call over a fresh `h0` session on `v`'s socket; a refusal answers as data. */
 async function call(v: LarInstance, verb: string, args: Record<string, unknown>): Promise<Record<string, unknown>> {
   const session = await openLocalSession({ faceRef: "h0", dataDir: vesselStorageDir(v) });
-  try { return await session.call(verb, args, { timeoutMs: 90_000 }); }
+  try { return await session.call(verb, args); }
   finally { await session.close(); }
 }
 const refusalOf = (answer: Record<string, unknown>): string | undefined => (answer["refusal"] as { reason?: string } | undefined)?.reason;

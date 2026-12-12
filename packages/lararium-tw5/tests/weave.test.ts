@@ -101,7 +101,7 @@ describe("the submission projection", () => {
     expect(p.markdown).toContain("`lar:///a//b`");
   });
 
-  test("tables shed the header mark and gain the separator row", () => {
+  test("tables shed the header mark and gain the separator entry", () => {
     expect(p.markdown).toContain("| code | mark |");
     expect(p.markdown).toContain("|---|---|");
   });

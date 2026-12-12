@@ -17,7 +17,7 @@ uri-path  = "ha.ka.ba/lares/api/filters"
 \end
 
 \function lares.law()
-[subfilter{$:/config/lares/law/pins}] =[prefix[lar:///ha.ka.ba/]regexp[^lar:///ha\.ka\.ba/(\w|-)+/api/]!regexp[#]sort[title]] +[unique[]] :filter[regexp[^lar:///ha\.ka\.ba/(\w|-)+/api/]!regexp[#]] :filter[get[$origin-bag]regexp[^lar:///ha\.ka\.ba/bags/(oracle|lares|lararium)$]] :filter[regexp[^lar:///\S+$]]
+[subfilter{$:/config/lares/law/pins}] =[prefix[lar:///ha.ka.ba/]regexp[^lar:///ha\.ka\.ba/(\w|-)+/api/]!regexp[#]sort[title]] +[unique[]] :filter[regexp[^lar:///ha\.ka\.ba/(\w|-)+/api/]!regexp[#]] :filter[get[$origin-bag]regexp[^lar:///ha\.ka\.ba/bags/(floor|lares|lararium)$]] :filter[regexp[^lar:///\S+$]]
 \end
 
 \function lares.road(state)
@@ -90,7 +90,7 @@ The compass reads each lar: title's bearing and its three terms from the title a
 
 ! The house's named filters
 
-The house filters stand here as `\function` definitions, defined for every filter the house runs: `[lares.law[]]` (the law index: the pins first, then every canon root meme under a bag's `api/` tree, each row answered from a canon layer), `[lares.law.pins[]]` (the pins that stand as canon law), `[lares.road[state]]` (the road reader until stage road items move; a later change retires it under the canon retirement law), `[lares.course[open]]` (course items whose proof reads blank), `[lares.course[closed]]` (items carrying proof), `[lares.course[ash-ready]]` (proved items without inbound citations), `[lares.waves[]]` (wave titles) and `[lares.stage[state]]` (every title under `lar:///ha.ka.ba/memory/<stage>/`, slots too; `[lares.stage[state]!regexp[#]]` keeps the root memes). Citations count only from other memory-stage titles, excluding the item and its slots; literal text matches case and a whole title, with links also checked through backlinks. `lares get filter='[lares.law[]]'`, the wake and the MCP seat's `act(address="lar:///engine.law.indexes")` all run these same functions.
+The house filters stand here as `\function` definitions, defined for every filter the house runs: `[lares.law[]]` (the law index: the pins first, then every canon root meme under a bag's `api/` tree, each entry answered from a canon layer), `[lares.law.pins[]]` (the pins that stand as canon law), `[lares.road[state]]` (the road reader until stage road items move; a later change retires it under the canon retirement law), `[lares.course[open]]` (course items whose proof reads blank), `[lares.course[closed]]` (items carrying proof), `[lares.course[ash-ready]]` (proved items without inbound citations), `[lares.waves[]]` (wave titles) and `[lares.stage[state]]` (every title under `lar:///ha.ka.ba/memory/<stage>/`, slots too; `[lares.stage[state]!regexp[#]]` keeps the root memes). Citations count only from other memory-stage titles, excluding the item and its slots; literal text matches case and a whole title, with links also checked through backlinks. `lares get filter='[lares.law[]]'`, the wake and the MCP seat's `act(address="lar:///engine.law.indexes")` all run these same functions.
 
 <<~/ahu>>
 
@@ -106,7 +106,7 @@ TiddlyWiki resolves a user function as a filter operator only where its name hol
 
 !! The compass reads from the title
 
-Operator, 2026-12-04 (lar:///ha.ka.ba/kahua/memory/work/affords-surface, TRUED): no stored ha/ka/ba fields, //"maintenance crude even if automated"//. `[lar.bearing[]]` answers a lar: title's root, its three terms (`lar:///engine.record.reads` gives `engine.record.reads`, `lar:///ha.ka.ba/lares/api/pono/weave` the home bearing `ha.ka.ba`, a slot its root's); a title outside lar:, or a root of two or four terms, answers nothing. `[lar.ha[]]`, `[lar.ka[]]` and `[lar.ba[]]` answer the heading, the angle and the dynamic. The API surface facets its acts with them: `[tag[lar:///ha.ka.ba/lares/api]] :filter[lar.ha[]match[engine]]`. This carrier wears `$:/tags/Global`, so a page the engine renders reaches the same functions the door's filters reach.
+Operator, 2026-12-04 (TRUED): no stored ha/ka/ba fields, //"maintenance crude even if automated"//. `[lar.bearing[]]` answers a lar: title's root, its three terms (`lar:///engine.record.reads` gives `engine.record.reads`, `lar:///ha.ka.ba/lares/api/pono/weave` the home bearing `ha.ka.ba`, a slot its root's); a title outside lar:, or a root of two or four terms, answers nothing. `[lar.ha[]]`, `[lar.ka[]]` and `[lar.ba[]]` answer the heading, the angle and the dynamic. The API surface facets its acts with them: `[tag[lar:///ha.ka.ba/lares/api]] :filter[lar.ha[]match[engine]]`. This carrier wears `$:/tags/Global`, so a page the engine renders reaches the same functions the door's filters reach.
 
 <<~/ahu>>
 
@@ -128,6 +128,6 @@ The memory stage's reads stand as operators too, since each folds a profile reco
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;vKy2hNoYUP_F2MyheIe3OyN61HSBjVf70-b94dwagjs`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;jgWOvbJLfU7g_i4InDMX1JqmWNPJ6UJwuxhUhc6XrjM`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -1,5 +1,5 @@
 /*
- * lares-spirit-core — what the familiar's hooks say, apart from how they reach the vessel (lar:///ha.ka.ba/kahua/memory/wave/spirit-om-ah-hum).
+ * lares-spirit-core — what the familiar's hooks say, apart from how they reach the vessel (lar:///ha.ka.ba/memory/rulings/the-breath-om-ah-hum).
  *
  * Five hooks carry a spirit's seasons, each through the checkout's shim and the `lares spirit` door: the wake runs `om`, its
  * group ordered first (Claude Code runs an event's matching hooks in parallel, so the order names the context's order, never a
@@ -61,12 +61,11 @@ export const spiritArgv = (verb, pet, ...rest) => ["spirit", verb, pet, ...rest,
 export const checkoutOf = (hookUrl) => join(dirname(fileURLToPath(hookUrl)), "..", "..", "..", "..");
 
 /**
- * The hooks' runner: `observe` and every door verb ride the checkout's shim; `input` rides the shim's stdin whole, and
- * `budgetMs` (the budget its caller settles the read under) rides as the door's own ask budget (`spawnRead`).
+ * The hooks' runner: `observe` and every door verb ride the checkout's shim; `input` rides the shim's stdin whole.
  */
 export function shimRun(hookUrl) {
   const shim = join(checkoutOf(hookUrl), "tools", "lares-container.sh");
-  return (argv, input = null, budgetMs = null) => spawnRead(shim, argv, input, budgetMs);
+  return (argv, input = null) => spawnRead(shim, argv, input);
 }
 
 /** The JSON answer a door printed: the whole output, else its last line that opens an object; null where none parses. */
@@ -100,7 +99,7 @@ export async function settle(read, budgetMs) {
  */
 export async function vesselReading(run, asks = 2) {
   for (let ask = 0; ask < asks; ask += 1) {
-    const seen = await settle(run(observeArgv(), null, OBSERVE_BUDGET_MS), OBSERVE_BUDGET_MS);
+    const seen = await settle(run(observeArgv()), OBSERVE_BUDGET_MS);
     const read = seen === null ? { up: false, owed: true } : observation(seen);
     if (read.up) return "up";
     if (!read.owed) return "down";
@@ -246,7 +245,7 @@ export const PRECOMPACT_CHARS = 9_800;
 /**
  * The PreCompact text, in the crossing's order: the card's #/open and #/kulana read to the outgoing instance first (the CLI cuts
  * them short enough that the ask still lands), then the carry ask in fixed slots, a manual /compact's own instructions
- * echoed, then the rows in play.
+ * echoed, then the entries in play.
  */
 export function precompactText({ pet, shape = null, inherits = null, card = "", instructions = "", carry = "" }) {
   const parts = [

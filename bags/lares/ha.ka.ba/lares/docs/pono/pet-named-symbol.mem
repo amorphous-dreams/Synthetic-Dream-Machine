@@ -6,7 +6,7 @@
 ```toml meta
 cacheable = false
 role      = "docs companion for pet-named-symbol: the practice of naming by intent"
-tags      = ["api/pono/meme"]
+tags      = ["lar:///ha.ka.ba/lares/api/pono/meme"]
 title     = "lar:///ha.ka.ba/lares/docs/pono/pet-named-symbol"
 type      = "text/memetic-wikitext+tiddlywiki"
 uri-path  = "ha.ka.ba/lares/docs/pono/pet-named-symbol"
@@ -28,6 +28,6 @@ This file binds no invariant law. Law lives at [[pet-named-symbol|lar:///ha.ka.b
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;eGHGkuFdku7Cj7_nLDD1glsd_GDqXZid2xFlwtZvpWk`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;2-Ucg_Dhx30JSqkqcNeazHlZQaWX4Bcv7pdqP0RSyEY`>>
 
 <<^ code=`&#x0004;` to=`?`>>

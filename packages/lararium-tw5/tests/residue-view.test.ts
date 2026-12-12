@@ -6,7 +6,7 @@ import { describe, expect, test } from "vitest";
 import { bootTestWiki, wikiSkip, skipNote, GLOBAL_IMPORT } from "./test-wiki.js";
 
 const ROOT = "lar:///ha.ka.ba/herm/residue";
-const row = (lane: string, crest: string, written: number, standing: number, gems: number) => ({
+const entry = (lane: string, crest: string, written: number, standing: number, gems: number) => ({
   title: `${ROOT}/${lane}/${crest}`, lane, crest, "written-bytes": String(written), "standing-bytes": String(standing),
   ratio: (standing / written).toFixed(4), gems: String(gems), "gem-bytes": String(gems * 40),
 });
@@ -14,7 +14,7 @@ const row = (lane: string, crest: string, written: number, standing: number, gem
 describe.skipIf(!!wikiSkip)(`the herm residue view${skipNote}`, () => {
   test("RED: a list per lane, one line per crest in crest order, each naming its ratio and gems; open tallies list apart", async () => {
     const engine = await bootTestWiki({ tiddlers: [
-      row("ferry", "20261203T2", 1000, 500, 2), row("ferry", "20261203T1", 1000, 250, 1), row("tern", "20261203T1", 400, 40, 0),
+      entry("ferry", "20261203T2", 1000, 500, 2), entry("ferry", "20261203T1", 1000, 250, 1), entry("tern", "20261203T1", 400, 40, 0),
       { title: `${ROOT}/tally/ferry`, lane: "ferry", "written-bytes": "321", writes: "4" },
       { title: `${ROOT}/tally/tern`, lane: "tern", "written-bytes": "0", writes: "0" },
     ] });
@@ -32,10 +32,10 @@ describe.skipIf(!!wikiSkip)(`the herm residue view${skipNote}`, () => {
     expect(html).toContain("321");
     expect(html.match(/<td>tern<\/td>/g) ?? []).toHaveLength(0);
   });
-  test("RED: sha-keyed crest rows order by their at stamp, each bar naming the sha's head", async () => {
+  test("RED: sha-keyed crest entries order by their at stamp, each bar naming the sha's head", async () => {
     const late = "b".repeat(40), early = "c".repeat(40);
     const engine = await bootTestWiki({ tiddlers: [
-      { ...row("ferry", late, 1000, 500, 0), at: "20261205T1" }, { ...row("ferry", early, 1000, 250, 0), at: "20261204T1" },
+      { ...entry("ferry", late, 1000, 500, 0), at: "20261205T1" }, { ...entry("ferry", early, 1000, 250, 0), at: "20261204T1" },
     ] });
     engine.setTiddler({ title: "$:/test/residue-host", type: "text/vnd.tiddlywiki", text: `${GLOBAL_IMPORT}{{${ROOT}}}` });
     const html = engine.wiki.renderTiddler("text/html", "$:/test/residue-host").replace(/\s+/g, " ");

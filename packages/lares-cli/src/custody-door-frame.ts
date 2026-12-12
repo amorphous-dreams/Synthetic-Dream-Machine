@@ -15,7 +15,7 @@ export type CustodyFrame =
   | { readonly op: "prove"; readonly credentials: readonly Credential[] }
   /** Wear face `face`, one already standing open: no route rides it. It names the face, `seat: "ai"` where an AI seat sent it,
    *  and `yes: true` where it turns over records the shore's flush left unwritten (`yes=true`). */
-  | { readonly op: "wear"; readonly face: number; readonly seat?: "ai"; readonly yes?: true }
+  | { readonly op: "wear"; readonly face: number; readonly seat?: "ai"; readonly yes?: true; readonly settle?: true }
   | { readonly op: "custody" }
   /** The census of saves the vessel holds in memory, read before a stop: no credential, answered at once. */
   | { readonly op: "census" }
@@ -27,6 +27,8 @@ export type CustodyFrame =
   | { readonly op: "act"; readonly act: string; readonly args: Readonly<Record<string, unknown>> }
   /** One face's backup cut: the vessel's own route, the face's handle-index and the bundle key (64 lower hex). */
   | { readonly op: "backup"; readonly credentials: readonly Credential[]; readonly face: number; readonly key: string }
+  /** One face's backup cut UNDER A PŪLAMA: no route and no key (the face's route proved at the pūlama, which seals the bundle). */
+  | { readonly op: "backup"; readonly credentials: readonly []; readonly face: number }
   /** Recard one face served here and dark for want of a prekey secret: the vessel's own route and the face's handle-index. */
   | { readonly op: "recard"; readonly credentials: readonly Credential[]; readonly face: number }
   /** The human route the next new face this vessel founds will bind (passphrase pins; one use). */

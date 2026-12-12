@@ -158,14 +158,14 @@ export function composeStreamSensorium<Raw>(opts: ComposeStreamOptions<Raw>): Pa
  * read rides the sensorium run). sensorium-machina.md #the-py-r-web.
  */
 function attachPredictiveRead(comp: PalaceComposition, frames: readonly StreamFrame[]): PalaceComposition {
-  const rows = frames.map((f) => Array.from(f.signal)).filter((r) => r.length > 0);
-  if (rows.length < 3) return comp; // no direct signal (or too short) ⇒ leave the composition as-is
+  const entries = frames.map((f) => Array.from(f.signal)).filter((r) => r.length > 0);
+  if (entries.length < 3) return comp; // no direct signal (or too short) ⇒ leave the composition as-is
   // per-COLUMN planes (each signal channel a plane) → the multi-plane free energy F.
-  const width = rows.reduce((w, r) => Math.max(w, r.length), 0);
+  const width = entries.reduce((w, r) => Math.max(w, r.length), 0);
   const planes: Record<string, number[]> = {};
-  for (let j = 0; j < width; j++) planes[`signal${j}`] = rows.map((r) => r[j] ?? 0);
+  for (let j = 0; j < width; j++) planes[`signal${j}`] = entries.map((r) => r[j] ?? 0);
   const fe = freeEnergy(planes, { model: "ar1" });
-  const fc = forecastEws(rows, {});
+  const fc = forecastEws(entries, {});
   return {
     ...comp,
     freeEnergy: { F: fe.F, accuracy: fe.accuracy, complexity: fe.complexity },

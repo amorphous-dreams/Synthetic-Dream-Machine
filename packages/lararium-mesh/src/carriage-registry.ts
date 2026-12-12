@@ -19,7 +19,7 @@
  * list, NO behavior. A user NEVER lands here — this registry names contracting OPERATORS only; a user
  * soft-attaches and leaves no roster trace (membership-doctrine #the-two-stacks).
  *
- * WAX-SEALS ONLY, NEVER A REGISTRAR GRANT. An admit is not a central registrar writing a row — it is a
+ * WAX-SEALS ONLY, NEVER A REGISTRAR GRANT. An admit is not a central registrar writing a record — it is a
  * quorum of stewards counter-signing an act the operator itself consented to. Two seals ride every admit:
  *   · the OPERATOR's own signature over an act-independent "accepts carriage" token (`contractSig`) — the
  *     contract-in; without it, an admit does NOT count (a Nexus cannot conscript an operator into carriage).

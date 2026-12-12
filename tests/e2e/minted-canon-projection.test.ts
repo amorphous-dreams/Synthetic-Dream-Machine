@@ -8,8 +8,13 @@
  * (designation) now close it: resolveDiskMirrors expands @{slug} → bags/{slug}
  * for a minted wiki, while the system wikis keep their literal roots.
  *
- *   mint a user wiki → set it active → REBOOT (the active marker only loads on
- *   boot) → LOAD a carrier into its working slot → MOVE it to canon → it lands under bags/{slug}.
+ *   mint a user wiki → name it the face's home (`$:/config/lares/home/wiki` in the face's own daemon wiki; e7faf201a burned
+ *   `wiki switch next-boot`) → REBOOT (the home preference reads at light) → LOAD a carrier into its working slot → MOVE it to
+ *   canon → it lands under bags/{slug}.
+ *
+ * THE FED CARRIER IS ONE THE FLOOR NEVER HELD: canon reaches every wiki through the floor, and floor-overlay clears a
+ * write whose record equals its floor record (the floor answers beneath, nothing mirrors), so the checkout's own boot seed
+ * would land cleared. A renamed copy lands live in @{slug} canon and projects.
  *
  * Staged-only (lifecycle-mutating). Rides the reboot harness pattern
  * (vessel-reboot) + the live CLI (LOAD into the minted working slot).
@@ -21,7 +26,7 @@ import { createServer } from "node:net";
 import { existsSync, readdirSync, statSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { stagedTarget, targetInstance, unlockStaged, stopChild, wikiCanonBagDir, type LarInstance } from "../harness/instance.js";
-import { promoteLoadedTitles } from "../harness/promote.js";
+import { freshCarrierOf, promoteLoadedTitles } from "../harness/promote.js";
 import { expectEntry } from "../harness/journal-expect.js";
 
 const REPO_ROOT = new URL("../..", import.meta.url).pathname;
@@ -67,10 +72,11 @@ describe.skipIf(!stagedTarget)("minted-canon projection — a user wiki's @{slug
     // 1) mint a fresh user wiki + 2) set it active for the next boot
     const minted = await lar.cli(["wiki", "init", SLUG, "json=true"]);
     expect(minted.json?.["ok"], `mint failed: ${JSON.stringify(minted.json)}`).toBe(true);
-    const opened = await lar.cli(["wiki", "switch", SLUG, "next-boot=true", "json=true"]);
-    expect(opened.json?.["ok"] ?? true).not.toBe(false);
+    // THE FACE NAMES ITS HOME in its own daemon wiki: a filter whose first title names the slug, read at the face's light.
+    const homed = await lar.cli(["put", "title=$:/config/lares/home/wiki", "recipe=default", `text=[[${SLUG}]]`, "because=e2e-home-preference", "json=true"]);
+    expect(homed.json?.["ok"], `home preference refused: ${homed.stdout.slice(-400)}${homed.stderr.slice(-400)}`).toBe(true);
 
-    // 3) REBOOT — the active-wiki marker only takes on boot (open does not remount)
+    // 3) REBOOT — the home preference reads at the face's light (a standing vessel remounts nothing)
     // `stopDaemonOnly` returns on the old daemon's own `exit` event (`stopChild`): every descriptor it held, the
     // port included, went with the process. The reboot reuses lar.port, so a port still held reads here by name.
     await lar.stopDaemonOnly();
@@ -105,13 +111,12 @@ describe.skipIf(!stagedTarget)("minted-canon projection — a user wiki's @{slug
     await awaitLogLine("phase → live", "the floor's live phase");
     unlockStaged(lar.root);
     await awaitLogLine("[lararium] live — wiki:", "the hearth's live line after the unlock");
-
-    // sanity: the reboot actually activated the minted wiki (not the lares-wiki fallback) —
-    // asserted only once the causal marker above proves the activation line has been written.
+    // The home preference settles after the live line (the boot never waits on it): its own line is the causal marker.
+    await awaitLogLine(`[lararium] home wiki preference:`, "the lit face's home preference");
     expect(secondLog, "reboot did not activate the minted wiki").toContain(`→ ${SLUG}`);
 
     // 4) LOAD into the minted wiki's working slot, then promote its landed family.
-    const r = await lar.cli(["lar:///carriage.bag.loads", `source-uri=${BOOT_MEME}`, `to=${WORKING}`, "yes=true", "json=true"]);
+    const r = await lar.cli(["lar:///carriage.bag.loads", `source-uri=${freshCarrierOf(BOOT_MEME, "noosphere-boot", "minted-canon-probe")}`, `to=${WORKING}`, "yes=true", "json=true"]);
     expect(r.json?.["ok"], `LOAD --to ${WORKING} failed: ${JSON.stringify(r.json)}`).toBe(true);
     await promoteLoadedTitles(lar, r.json, SLUG);
 
@@ -119,7 +124,7 @@ describe.skipIf(!stagedTarget)("minted-canon projection — a user wiki's @{slug
     // `bag-projected` once the first file of the bag stands (it writes the file, then appends the entry), so the
     // entry is the far-side event; the carrier reads present the moment it comes.
     await expectEntry(lar, { kind: "bag-projected", match: (e) => (e.data as Record<string, unknown>)["bagId"] === CANON_BAG }, { budgetMs: 90_000 });
-    const projected = walk(wikiCanonBagDir(lar.root, SLUG)).some((f) => f.endsWith("noosphere-boot.mem"));
+    const projected = walk(wikiCanonBagDir(lar.root, SLUG)).some((f) => f.endsWith("minted-canon-probe.mem"));
     expect(projected, `minted canon never projected to bags/${SLUG}`).toBe(true);
   }, 300_000);
 });

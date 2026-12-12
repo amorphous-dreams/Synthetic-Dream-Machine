@@ -6,7 +6,7 @@ const bytes = new Uint8Array([1, 2, 3]);
 const FACE = "group-of-the-mounted-face";
 
 describe("the face archive floor", () => {
-  it("refuses a faceless or locked write and export; a lit face writes its veil archive into its own named row", async () => {
+  it("refuses a faceless or locked write and export; a lit face writes its veil archive into its own named entry", async () => {
     const persistVeilArchive = vi.fn(async (_bytes: Uint8Array, _face: string) => {});
     const exportVeilArchive = vi.fn(async () => bytes);
     const writers = { persistVeilArchive };
@@ -39,7 +39,7 @@ describe("the face archive floor", () => {
         writers: { persistVeilArchive: refusing, routesVeilArchive: (face) => face === FACE },
         exportVeilArchive: () => p.exportArchiveAfterTheCard() });
       expect(unrouted).toMatchObject({ wrote: [], barred: false, refusals: [], unrouted: true });
-      expect(card, "no card minted for an Archive no row keeps").not.toHaveBeenCalled();
+      expect(card, "no card minted for an Archive no entry keeps").not.toHaveBeenCalled();
       expect(refusing).not.toHaveBeenCalled();
       // CONTROL: the same refusing writer with no routing word exports first, and the card mints for nothing.
       const burnt = await persistArchiveFloor({ archiveOpens: true, face: "a-sibling-group",

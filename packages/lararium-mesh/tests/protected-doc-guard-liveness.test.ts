@@ -1,5 +1,5 @@
 /**
- * protected-doc-guard-liveness — RECOUNT BEFORE SERVE HOLDS UNDER A SUSTAINED WRITER (P26 held row, folded into lane `ralias`).
+ * protected-doc-guard-liveness — RECOUNT BEFORE SERVE HOLDS UNDER A SUSTAINED WRITER (P26 held entry, folded into lane `ralias`).
  *
  * The guard waits, before it classes an ask, until no recount stands queued. Sol measured a 10,001-recount burst draining in
  * 466 ms, but a producer that queues a fresh recount from every recount held an ask past 3 s: the wait had no bound, so a

@@ -37,10 +37,10 @@ const base: FederationGate = { mayFederate: async () => false };
 const membership = (...members: string[]): NexusMembership => ({ holdsCarriagePeer: (p) => members.includes(p) });
 const signerOf = async (seed: Uint8Array) => ({ signer: hex(await ed.getPublicKeyAsync(seed)), sign: (bytes: Uint8Array) => ed.signAsync(bytes, seed).then(hex) });
 
-async function realmWith(rows: ReadonlyArray<{ bagUri: string; docUrl: string; seed: Uint8Array }>): Promise<LarDoc> {
+async function realmWith(entries: ReadonlyArray<{ bagUri: string; docUrl: string; seed: Uint8Array }>): Promise<LarDoc> {
   const doc = { tiddlers: {} } as LarDoc;
-  for (const row of rows) {
-    const rec = await signRealmBagRegistration({ realmId: realm, bagUri: row.bagUri, docUrl: row.docUrl, readTier: "contract" }, [await signerOf(row.seed)]);
+  for (const entry of entries) {
+    const rec = await signRealmBagRegistration({ realmId: realm, bagUri: entry.bagUri, docUrl: entry.docUrl, readTier: "contract" }, [await signerOf(entry.seed)]);
     writeRealmBagRegistration(doc, rec);
   }
   return doc;

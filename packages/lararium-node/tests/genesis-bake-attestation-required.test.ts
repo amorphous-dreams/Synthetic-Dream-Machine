@@ -12,7 +12,7 @@
  */
 import { afterEach, describe, expect, test } from "vitest";
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, renameSync, rmSync } from "node:fs";
+import { copyFileSync, existsSync, linkSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -21,6 +21,21 @@ const HERE = fileURLToPath(new URL(".", import.meta.url));
 const SCRIPT = join(HERE, "..", "scripts", "build-genesis-island.ts");
 const ATTESTATION = join(HERE, "..", "..", "lararium-tw5", "dist-plugin", "lares-memetic-wikitext.attestation.json");
 const BACKUP = `${ATTESTATION}.genesis-attestation-required-test-backup`;
+const TRACKED_CAS = join(HERE, "..", "..", "..", "genesis", "cas");
+
+/**
+ * THE BAKE WRITES ONLY WHAT MOVED. A first write lands each CAS member whole and flushed (a temp file, a flush, a rename, a
+ * flush of the directory), so a bake into an empty dir waits on ~10k flushed writes, and that wait alone outruns the test's
+ * budget. The genesis dir starts as a bake over the checkout's own genesis does: its members stand already (hard links, so no
+ * byte of the tracked tree moves; a copy where the dirs share no filesystem), and the bake verifies each and writes none.
+ */
+function seedCasFromCheckout(genesisDir: string): void {
+  const cas = join(genesisDir, "cas");
+  mkdirSync(cas, { recursive: true });
+  for (const name of readdirSync(TRACKED_CAS)) {
+    try { linkSync(join(TRACKED_CAS, name), join(cas, name)); } catch { copyFileSync(join(TRACKED_CAS, name), join(cas, name)); }
+  }
+}
 
 const made: string[] = [];
 afterEach(() => {
@@ -56,17 +71,18 @@ describe("★ the genesis bake refuses an absent attestation, never bakes an una
   test("CONTROL: the attestation present bakes a seed that folds it", () => {
     const genesisDir = mkdtempSync(join(tmpdir(), "genesis-bake-present-"));
     made.push(genesisDir);
+    seedCasFromCheckout(genesisDir);
     const r = bake(genesisDir);
     expect(r.status).toBe(0);
     const seedPath = join(genesisDir, "seed.json");
     expect(existsSync(seedPath)).toBe(true);
     expect(JSON.parse(readFileSync(seedPath, "utf8"))).toHaveProperty("tiddlers");
-    // THE FLOOR RIDES RELEASES: a develop bake carries the snapshots the tracked genesis names, never a fresh cut of canon.
+    // THE FLOOR RIDES RELEASES: a develop bake carries the record indexes the tracked genesis names, never a fresh cut of canon.
     type Blobs = Record<string, { sha256: string; kind?: string }>;
-    const snapshots = (blobs: Blobs) => Object.fromEntries(Object.entries(blobs).filter(([id, b]) => b.kind === "floor" && id !== "floor-manifest" && id !== "floor-plugin-offering").map(([id, b]) => [id, b.sha256]));
+    const indexes = (blobs: Blobs) => Object.fromEntries(Object.entries(blobs).filter(([id, b]) => b.kind === "floor" && id !== "floor-manifest" && id !== "floor-plugin-offering").map(([id, b]) => [id, b.sha256]));
     const tracked = JSON.parse(readFileSync(join(HERE, "..", "..", "..", "genesis", "seed.json"), "utf8")) as { blobs: Blobs };
     const baked = JSON.parse(readFileSync(seedPath, "utf8")) as { blobs: Blobs };
-    expect(snapshots(baked.blobs)).toEqual(snapshots(tracked.blobs));
+    expect(indexes(baked.blobs)).toEqual(indexes(tracked.blobs));
     expect(r.stdout).toMatch(/develop bake: the floor carries forward/);
   });
 });

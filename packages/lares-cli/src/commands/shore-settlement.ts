@@ -12,17 +12,17 @@ import { readVerbOutcome } from "../verb-result.js";
 import { askIsland, askShore, readShoreList, type ShoreIsland } from "../shore-core.js";
 import { approvable, confirmationWords, runSettlement, type SettlementJournal } from "../shore-saga.js";
 
-export function settlementPreview(rows: readonly Record<string, unknown>[], unobserved: boolean): string[] {
+export function settlementPreview(entries: readonly Record<string, unknown>[], unobserved: boolean): string[] {
   const counts = new Map<string, number>();
   const bags = new Map<string, number>();
   const named: string[] = [];
-  for (const row of rows) {
-    const reason = String((row["settlement"] as { reason?: string } | undefined)?.reason ?? "evidence-unread");
-    const key = `${String(row["island"])} · ${String(row["bagId"])} · ${reason} · ${approvable(row, unobserved) ? "remove" : "pending"}`;
+  for (const entry of entries) {
+    const reason = String((entry["settlement"] as { reason?: string } | undefined)?.reason ?? "evidence-unread");
+    const key = `${String(entry["island"])} · ${String(entry["bagId"])} · ${reason} · ${approvable(entry, unobserved) ? "remove" : "pending"}`;
     counts.set(key, (counts.get(key) ?? 0) + 1);
-    const bag = String(row["bagId"]);
+    const bag = String(entry["bagId"]);
     bags.set(bag, (bags.get(bag) ?? 0) + 1);
-    named.push(`  ${String(row["uri"])} · ${String(row["path"])} · ${key}`);
+    named.push(`  ${String(entry["uri"])} · ${String(entry["path"])} · ${key}`);
   }
   return [...bags].map(([bag, count]) => `${bag} · ${count} pending`).concat(
     [...counts].map(([key, count]) => `${count} · ${key}`), named,
@@ -45,13 +45,13 @@ export async function cmdShoreSettlement(args: ParsedArgs): Promise<number> {
     const state = fields["text"] ? JSON.parse(fields["text"]) as { scope: string; runs: SettlementJournal[] } : { scope, runs: [] };
     if (state.scope !== scope || !Array.isArray(state.runs)) throw new Error("settlement journal scope or shape moved; read the journal before retrying");
     const last = state.runs.at(-1);
-    const prior = last?.rows.some(r => r.status !== "applied") ? last : null;
+    const prior = last?.entries.some(r => r.status !== "applied") ? last : null;
     const unobserved = prior ? prior.testimony === "unobserved" : args.options["settle"] === "unobserved";
     const selected = { op: "list", ...(args.options["bag"] ? { bag: args.options["bag"] } : {}), ...(args.options["face"] !== undefined ? { face: Number(args.options["face"]) } : {}) };
     const listed = await readShoreList(a => askShore(a, did), selected);
     if (!listed.ok) throw new Error(`${listed.refusal}: ${listed.why}`);
     const preview = settlementPreview(listed.pending, unobserved);
-    const approved = prior ? prior.rows.filter(r => r.status !== "applied") : listed.pending.filter(r => approvable(r, unobserved));
+    const approved = prior ? prior.entries.filter(r => r.status !== "applied") : listed.pending.filter(r => approvable(r, unobserved));
     if (!wantsJson(args)) {
       for (const line of preview) console.log(line);
       console.log(`${approved.length} family removal(s) ${prior ? "resume from" : "can enter"} ${title}; ${listed.pending.length} entr(ies) stand pending now`);
@@ -83,27 +83,27 @@ export async function cmdShoreSettlement(args: ParsedArgs): Promise<number> {
         if (latest.fields["text"] !== JSON.stringify({ scope, runs }) || !latest.hash) throw new Error("settlement journal did not read back the approved evidence");
         fields = latest.fields; hash = latest.hash;
       },
-      reconcile: async row => {
+      reconcile: async entry => {
         const now = await readShoreList(a => askShore(a, did), selected);
         if (!now.ok) throw new Error(`settlement resume cannot read the shore: ${now.refusal}: ${now.why}`);
-        return now.pending.some(p => p["bagId"] === row["bagId"] && p["uri"] === row["uri"]) ? "pending" : "removed";
+        return now.pending.some(p => p["bagId"] === entry["bagId"] && p["uri"] === entry["uri"]) ? "pending" : "removed";
       },
-      apply: async row => {
-        if (row["island"] !== "wiki" && row["island"] !== "daemon") return { status: "refused", reason: "journal-island-unread" };
-        const answer = await askIsland(row["island"] as ShoreIsland, {
-          op: "settle-removal", bag: row["bagId"], row, unobserved,
+      apply: async entry => {
+        if (entry["island"] !== "wiki" && entry["island"] !== "daemon") return { status: "refused", reason: "journal-island-unread" };
+        const answer = await askIsland(entry["island"] as ShoreIsland, {
+          op: "settle-removal", bag: entry["bagId"], entry, unobserved,
           ...(args.options["face"] !== undefined ? { face: Number(args.options["face"]) } : {}),
         }, did);
         return answer.ok ? { status: "applied" } : { status: "refused", reason: `${answer.refusal}: ${answer.why}` };
       },
     }, confirmationWords(args.options, args.flags["yes"] === true, typed));
-    const applied = journal.rows.filter(r => r.status === "applied").length;
-    const refused = journal.rows.filter(r => r.status === "refused");
+    const applied = journal.entries.filter(r => r.status === "applied").length;
+    const refused = journal.entries.filter(r => r.status === "refused");
     const after = await readShoreList(a => askShore(a, did), selected);
     if (!after.ok) throw new Error(`settlement journal saved; final shore unread: ${after.refusal}: ${after.why}`);
     emit(args, { ok: refused.length === 0, data: { op: "settle", journal: title, applied, refused, pending: after.pending.length, preview }, human: () => {
       console.log(`applied ${applied} · refused ${refused.length} · pending ${after.pending.length} · journal ${title}`);
-      for (const row of refused) console.log(`${String(row["bagId"])} ${String(row["uri"])}: ${row.reason}`);
+      for (const entry of refused) console.log(`${String(entry["bagId"])} ${String(entry["uri"])}: ${entry.reason}`);
     } });
     return refused.length ? 4 : 0;
   } catch (error) {

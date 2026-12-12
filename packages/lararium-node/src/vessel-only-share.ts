@@ -4,7 +4,7 @@ import { documentIdOfUrl } from "@lararium/mesh/sealed-rest";
 import { tiddlerText, type LarDoc } from "@lararium/mesh/base-doc";
 
 /**
- * A vessel-only document reaches the house's own proven islands alone. ONE DOCUMENT YIELDS (road row `L4f`): the daemon
+ * A vessel-only document reaches the house's own proven islands alone. ONE DOCUMENT YIELDS (road entry `L4f`): the daemon
  * wiki's working slot of the face a wire peer's session proved (`ownFaceWorking`, the caller's reading of the device table
  * against the peer's proven face). For it the verdict answers nothing, so the lanes below decide, and the face's own fleet
  * view lets it through (`faceFleetViews`, `daemonWorkingOf`). A sibling keeps its own lane and reads none of it.
@@ -30,9 +30,9 @@ export function isDevicePrivateBag(bagId: string): boolean {
 
 /**
  * THE VESSEL-ONLY CLASS, BY BAG AS WELL AS BY NAME. The control document's names hydrate only once the vessel reads it, and
- * stay empty while its custody row cannot read; so a share verdict also denies every document a source the vessel holds
+ * stay empty while its custody entry cannot read; so a share verdict also denies every document a source the vessel holds
  * from boot files under a device-private bag: the held homes (secret home, control home, the floor's slots), the device
- * documents the island announced or the canon minted, and every catalog row whose bag classifies device-private.
+ * documents the island announced or the canon minted, and every catalog entry whose bag classifies device-private.
  */
 export function vesselOnlyClass(sources: {
   readonly named: { has(id: string): boolean };
@@ -46,8 +46,8 @@ export function vesselOnlyClass(sources: {
 }
 
 function catalogFilesDevicePrivate(catalog: LarDoc | undefined, documentId: string): boolean {
-  for (const [title, row] of Object.entries(catalog?.tiddlers ?? {})) {
-    if (isDevicePrivateBag(title) && documentIdOfUrl(tiddlerText(row)) === documentId) return true;
+  for (const [title, entry] of Object.entries(catalog?.tiddlers ?? {})) {
+    if (isDevicePrivateBag(title) && documentIdOfUrl(tiddlerText(entry)) === documentId) return true;
   }
   return false;
 }

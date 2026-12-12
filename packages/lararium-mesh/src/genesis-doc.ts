@@ -28,12 +28,13 @@ import {
   type GenesisCasManifest,
 } from "./cas.js";
 import {
-  ORACLE_DOC_URI,
+  FLOOR_DOC_URI,
   LARARIUM_DOC_URI,
   CATALOG_DOC_URI,
   LARES_DOC_URI,
   LARES_MEMETIC_WIKITEXT_PLUGIN_URI,
   LARES_LARARIUM_PLUGIN_URI,
+  HOUSE_PLUGINS_PREFIX,
   bagDescriptorUri,
   recipeUri,
 } from "./lar-uris.js";
@@ -43,8 +44,8 @@ import { ENGINE_CORE_ID, blobDescriptorUri } from "./base-doc.js";
 import { plainField, ownEntry, isPrototypeKey } from "./stored-value.js";
 import type { LarTiddlerRecord } from "./tiddler-store.js";
 import { storedRecord } from "./stored-record.js";
-import type { FloorManifest, FloorSnapshot } from "./floor-manifest.js";
-import { FLOOR_CENSUS_MIME, FLOOR_OFFERING_BLOB_ID, FLOOR_OFFERING_MIME, GENESIS_FLOOR_TIDDLER, floorCensusBlobId, floorManifestBytes, floorManifestCid, floorOfferingSetDiff, floorSlugs } from "./floor-manifest.js";
+import type { FloorBagCut, FloorManifest } from "./floor-manifest.js";
+import { FLOOR_INDEX_MIME, FLOOR_MANIFEST_BLOB_ID, FLOOR_MANIFEST_MIME, FLOOR_OFFERING_BLOB_ID, FLOOR_OFFERING_MIME, GENESIS_FLOOR_TIDDLER, floorIndexBlobId, floorManifestBytes, floorManifestCid, floorOfferingSetDiff, floorSlugs } from "./floor-manifest.js";
 
 // ---------------------------------------------------------------------------
 // Shared attestation contract
@@ -143,12 +144,12 @@ export async function verifyPluginAttestation(a: PluginBuildAttestation): Promis
  * unrelated rhythms. The class travels with the entry so the regions derive from a declaration.
  */
 export type GenesisBlobKind =
-  | "grammar"   // the memetic-wikitext grammar — REQUIRED, and kāhuli's GRAMMAR tier
+  | "grammar"   // the memetic-wikitext grammar — REQUIRED; it lives and drifts by use, and names no epoch
   | "lararium"  // the house plugin (routes, face, engines, widgets) — REQUIRED, its own ratchet beside the grammar
   | "base"      // required base seed (API/shadow tiddlers) — ships, ratchets nothing
   | "plugin"   // an operator's own offering, layered on top of the required base
   | "stock"    // a stock TW5 plugin (the vanilla and snowwhite themes) packed from the core's own TW5 revision — ships, ratchets nothing
-  | "floor";   // history-free corpus snapshots and their manifest
+  | "floor";   // the floor manifest, its record indexes and its plugins offering
 
 /**
  * THE STOCK CLASS READS FROM THE TITLE'S OWN NAMESPACE. TiddlyWiki reserves `$:/themes/tiddlywiki/`, `$:/plugins/tiddlywiki/` and
@@ -162,7 +163,8 @@ export function isStockTw5PluginTitle(title: string): boolean {
 
 export interface GenesisPluginEntry {
   readonly id:          string;
-  readonly version:     string;
+  /** An outside tool's own version word (a stock TW5 theme's); a house plugin carries none. */
+  readonly version?:    string;
   readonly sha256:      string;
   readonly mimeType:    string;
   readonly blob:        Uint8Array;
@@ -200,12 +202,13 @@ export interface GenesisInputs {
   /** Vendored plugin blobs. Must include the Lares memetic-wikitext plugin. */
   readonly plugins:       readonly GenesisPluginEntry[];
   /**
-   * The genesis floor: its manifest, one snapshot per slug the manifest keys (`floor-<slug>` blobs), and the plugins offering
-   * record the manifest's `plugins` names (`genesisFloorOffering`, the `floor-plugin-offering` blob), over the whole boot set.
+   * The genesis floor: its manifest, each bag's cut by the slug the manifest keys (its record index rides a `floor-<slug>.index`
+   * blob entry; every envelope it names rides the CAS plane by CID, no entry of its own), and the plugins offering record the
+   * manifest's `plugins` names (`genesisFloorOffering`, the `floor-plugin-offering` blob), over the whole boot set.
    */
   readonly floor?: {
     readonly manifest:  FloorManifest;
-    readonly snapshots: Readonly<Record<string, FloorSnapshot>>;
+    readonly bags:      Readonly<Record<string, FloorBagCut>>;
     readonly offering:  { readonly bytes: Uint8Array; readonly cid: string };
   };
 }
@@ -221,13 +224,13 @@ export interface GenesisInputs {
  * sha256: hex hash of the final bytes (forward integrity over the finished doc).
  * cid: CIDv1 raw-sha256 of the final bytes (forward integrity).
  * engineCid: content-CID of the engine region (TW5 core digest), the SLOW ratchet. A pure function of inputs, never of doc bytes.
- * grammarCid: content-CID of the grammar region — the REQUIRED memetic-wikitext grammar ALONE.
- *   kāhuli's FAST ratchet: an overturn the mesh takes together, leaving engineCid stable.
- * pluginsCid: content-CID of the plugins region (sorted plugin id/version/sha256) — THIS operator's
- *   own collection. A region, never a kāhuli tier: any operator offers their own on top of the
- *   required blobs, and plugin drift is not grammar drift.
+ * pluginsCid: content-CID of the plugins region (sorted plugin id/sha256). The shared seed bakes no optional plugin, so its pin
+ *   folds the empty region; an operator's own collection folds the same way inside its signed offering. A region, never a
+ *   kāhuli tier.
  *
- * The three region CIDs are INPUTS (content functions), not derived from the saved
+ * The grammar holds no epoch of its own: it lives and drifts by use (epoch-binding-surfaces), so the seed bakes no grammar witness.
+ *
+ * The two region CIDs are INPUTS (content functions), not derived from the saved
  * bytes — so the witness tiddlers carry them in a SINGLE write pass. No self-referential
  * fixpoint: no witness strips itself out to re-hash the rest.
  */
@@ -236,8 +239,6 @@ export interface GenesisArtifact {
   readonly sha256:     string;
   readonly cid:        string;
   readonly engineCid:  string;
-  /** The GRAMMAR region — kāhuli's fast ratchet over the required memetic-wikitext grammar alone. */
-  readonly grammarCid: string;
   /** The PLUGINS region — this operator's OWN collection, layered on the required base. Moves alone. */
   readonly pluginsCid: string;
   /**
@@ -303,7 +304,7 @@ const GENESIS_BLOB_CID = /^[0-9a-f]{64}$/;
  *
  * The inventory serves as an in-memory bulb/public-wire payload, never a
  * second boot file.  This function is deliberately strict: a seed
- * with a malformed blob row, duplicate CID, or missing region witness cannot
+ * with a malformed blob entry, duplicate CID, or missing region witness cannot
  * quietly turn into an empty or widened CAS set.
  */
 export function genesisCasManifestFromSeed(seed: GenesisSeed): GenesisCasManifest {
@@ -314,7 +315,7 @@ export function genesisCasManifestFromSeed(seed: GenesisSeed): GenesisCasManifes
   if (!seed.blobs || typeof seed.blobs !== "object" || Array.isArray(seed.blobs)) {
     throw new Error("[genesis-derive] seed blobs must be an object");
   }
-  const rows = Object.entries(seed.blobs)
+  const entries = Object.entries(seed.blobs)
     .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
     .map(([id, blob]) => {
       if (!blob || typeof blob !== "object") throw new Error(`[genesis-derive] blob ${id} is not an object`);
@@ -327,15 +328,12 @@ export function genesisCasManifestFromSeed(seed: GenesisSeed): GenesisCasManifes
       if (typeof blob.mimeType !== "string" || blob.mimeType.length === 0) {
         throw new Error(`[genesis-derive] blob ${id} has no MIME type`);
       }
-      if (typeof blob.version !== "string" || blob.version.length === 0) {
-        throw new Error(`[genesis-derive] blob ${id} has no version`);
-      }
-      return { cid: blob.sha256, id, mimeType: blob.mimeType, version: blob.version };
+      return { cid: blob.sha256, id, mimeType: blob.mimeType, ...(typeof blob.version === "string" && { version: blob.version }) };
     });
   const cids = new Set<string>();
-  for (const row of rows) {
-    if (cids.has(row.cid)) throw new Error(`[genesis-derive] duplicate blob CID: ${row.cid}`);
-    cids.add(row.cid);
+  for (const entry of entries) {
+    if (cids.has(entry.cid)) throw new Error(`[genesis-derive] duplicate blob CID: ${entry.cid}`);
+    cids.add(entry.cid);
   }
   const regionCid = (name: string, title: string): string => {
     const record = ownEntry(seed.tiddlers, title) as { tiddler?: { cid?: unknown } } | undefined;
@@ -348,9 +346,8 @@ export function genesisCasManifestFromSeed(seed: GenesisSeed): GenesisCasManifes
   return {
     format: GENESIS_CAS_MANIFEST_FORMAT,
     engineCid: regionCid("engine", GENESIS_CID_ENGINE_TIDDLER),
-    grammarCid: regionCid("grammar", GENESIS_CID_GRAMMAR_TIDDLER),
     pluginsCid: regionCid("plugins", GENESIS_CID_PLUGINS_TIDDLER),
-    blobs: rows,
+    blobs: entries,
   };
 }
 
@@ -359,10 +356,8 @@ export function genesisCasManifestFromSeed(seed: GenesisSeed): GenesisCasManifes
 // ---------------------------------------------------------------------------
 
 /** The two genesis witness tiddlers — one per ratchet region, both in the oracle plane. */
-export const GENESIS_CID_ENGINE_TIDDLER  = `${ORACLE_DOC_URI}/genesis-cid-engine`;
-/** The REQUIRED grammar's own epoch — held apart from an operator's plugin collection. */
-export const GENESIS_CID_GRAMMAR_TIDDLER = `${ORACLE_DOC_URI}/genesis-cid-grammar`;
-export const GENESIS_CID_PLUGINS_TIDDLER = `${ORACLE_DOC_URI}/genesis-cid-plugins`;
+export const GENESIS_CID_ENGINE_TIDDLER  = `${FLOOR_DOC_URI}/genesis-cid-engine`;
+export const GENESIS_CID_PLUGINS_TIDDLER = `${FLOOR_DOC_URI}/genesis-cid-plugins`;
 
 /**
  * Validate the structural relationship between the two genesis planes.
@@ -386,7 +381,7 @@ export function validateGenesisBundleCoherence(
     throw new Error(`[genesis-coherence] the CAS manifest names the format ${JSON.stringify(manifest.format)}: it lacks the genesis CAS shape (${JSON.stringify(GENESIS_CAS_MANIFEST_FORMAT)})`);
   }
 
-  const seedRows = Object.entries(seed.blobs)
+  const seedEntries = Object.entries(seed.blobs)
     .map(([mapId, blob]) => ({
       id: mapId,
       declaredId: blob.id,
@@ -395,7 +390,7 @@ export function validateGenesisBundleCoherence(
       version: blob.version,
     }))
     .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
-  const manifestRows = [...manifest.blobs]
+  const manifestEntries = [...manifest.blobs]
     .map((blob) => ({
       id: blob.id,
       declaredId: blob.id,
@@ -405,28 +400,28 @@ export function validateGenesisBundleCoherence(
     }))
     .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
 
-  for (const [index, seedRow] of seedRows.entries()) {
-    if (seedRow.declaredId !== seedRow.id) {
+  for (const [index, seedEntry] of seedEntries.entries()) {
+    if (seedEntry.declaredId !== seedEntry.id) {
       throw new Error(
-        `[genesis-coherence] seed blob map key/id mismatch for ${seedRow.id}: ` +
-        `declared=${seedRow.declaredId}`,
+        `[genesis-coherence] seed blob map key/id mismatch for ${seedEntry.id}: ` +
+        `declared=${seedEntry.declaredId}`,
       );
     }
-    const manifestRow = manifestRows[index];
-    if (!manifestRow) {
-      throw new Error(`[genesis-coherence] manifest is missing seed blob ${seedRow.id}`);
+    const manifestEntry = manifestEntries[index];
+    if (!manifestEntry) {
+      throw new Error(`[genesis-coherence] manifest is missing seed blob ${seedEntry.id}`);
     }
     for (const field of ["id", "cid", "mimeType", "version"] as const) {
-      if (seedRow[field] !== manifestRow[field]) {
+      if (seedEntry[field] !== manifestEntry[field]) {
         throw new Error(
-          `[genesis-coherence] blob identity mismatch for ${seedRow.id}: ` +
-          `${field} seed=${String(seedRow[field])} manifest=${String(manifestRow[field])}`,
+          `[genesis-coherence] blob identity mismatch for ${seedEntry.id}: ` +
+          `${field} seed=${String(seedEntry[field])} manifest=${String(manifestEntry[field])}`,
         );
       }
     }
   }
-  if (manifestRows.length > seedRows.length) {
-    const extra = manifestRows[seedRows.length]!;
+  if (manifestEntries.length > seedEntries.length) {
+    const extra = manifestEntries[seedEntries.length]!;
     throw new Error(`[genesis-coherence] manifest has blob absent from seed: ${extra.id}`);
   }
 
@@ -440,7 +435,6 @@ export function validateGenesisBundleCoherence(
   };
   const regions = [
     ["engine", GENESIS_CID_ENGINE_TIDDLER, manifest.engineCid],
-    ["grammar", GENESIS_CID_GRAMMAR_TIDDLER, manifest.grammarCid],
     ["plugins", GENESIS_CID_PLUGINS_TIDDLER, manifest.pluginsCid],
   ] as const;
   for (const [name, title, manifestCid] of regions) {
@@ -465,10 +459,10 @@ export function validateGenesisBundleCoherence(
  * churn and every peer (churn advances the pointer, never re-genesis). A
  * content-derived id would fork the board on each rebuild — the anti-pattern.
  */
-export const ORACLE_GENESIS_DOC_SEED = `${ORACLE_DOC_URI}#genesis-doc-id` as const;
+export const FLOOR_GENESIS_DOC_SEED = `${FLOOR_DOC_URI}#genesis-doc-id` as const;
 
 /**
- * oracleGenesisDocUrl — the oracle doc's DETERMINISTIC automerge: url.
+ * floorGenesisDocUrl — the oracle doc's DETERMINISTIC automerge: url.
  *
  * Derived from the well-known seed: the first 16 bytes of its sha256 form the
  * BinaryDocumentId. Every vessel (this peer across reboots; future mesh peers)
@@ -480,8 +474,8 @@ export const ORACLE_GENESIS_DOC_SEED = `${ORACLE_DOC_URI}#genesis-doc-id` as con
  * In practice a peer SYNCS an existing board rather than re-materialize; the rare
  * structural shift rides the epoch boundary, far-future.
  */
-export function oracleGenesisDocUrl(): AutomergeUrl {
-  const binId = sha256BytesSync(utf8Bytes(ORACLE_GENESIS_DOC_SEED)).slice(0, 16) as BinaryDocumentId;
+export function floorGenesisDocUrl(): AutomergeUrl {
+  const binId = sha256BytesSync(utf8Bytes(FLOOR_GENESIS_DOC_SEED)).slice(0, 16) as BinaryDocumentId;
   return stringifyAutomergeUrl({ documentId: binId });
 }
 
@@ -497,7 +491,7 @@ export function oracleGenesisDocUrl(): AutomergeUrl {
  * blob DESCRIPTOR for a human to read, where a wrong label misleads nobody's identity.
  */
 export function computeEngineCid(coreSha256: string): string {
-  return cidV1Sha256(utf8Bytes(`lararium-engine\ncore-sha256:${coreSha256}`));
+  return sha256HexBytesSync(utf8Bytes(`lararium-engine\ncore-sha256:${coreSha256}`));
 }
 
 /**
@@ -505,7 +499,7 @@ export function computeEngineCid(coreSha256: string): string {
  * by id so write-order never perturbs it. Versions stay OUT for the same reason they leave the engine
  * preimage — a re-tag must not read as a different composition.
  */
-type RegionEntry = { readonly id: string; readonly version: string; readonly sha256: string; readonly kind?: GenesisBlobKind };
+type RegionEntry = { readonly id: string; readonly version?: string; readonly sha256: string; readonly kind?: GenesisBlobKind };
 
 /** Fold a region: the sorted {id, sha256} PAIRS under a DOMAIN, so two regions holding the same entries
  *  can never mint the same digest. Versions stay out — a re-tag must not read as a different composition. */
@@ -513,11 +507,11 @@ function foldRegion(domain: string, entries: readonly RegionEntry[]): string {
   const pairs = entries
     .map((p) => ({ id: p.id, sha256: p.sha256 }))
     .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
-  return cidV1Sha256(utf8Bytes(`${domain}\n${JSON.stringify(pairs)}`));
+  return sha256HexBytesSync(utf8Bytes(`${domain}\n${JSON.stringify(pairs)}`));
 }
 
 const isGrammar  = (p: RegionEntry): boolean => p.id === LARES_MEMETIC_WIKITEXT_PLUGIN_URI;
-// The house reads by its own URI as the grammar does: an offering's rows carry no declared kind.
+// The house reads by its own URI as the grammar does: an offering's entries carry no declared kind.
 const isLararium = (p: RegionEntry): boolean => p.id === LARES_LARARIUM_PLUGIN_URI;
 const isBaseSeed = (p: RegionEntry): boolean => p.kind === "base";
 
@@ -533,23 +527,12 @@ export function computePluginsCid(plugins: readonly RegionEntry[]): string {
 }
 
 /**
- * THE GRAMMAR REGION — kāhuli's fast ratchet, folded over the memetic-wikitext grammar ALONE.
+ * THE GRAMMAR READING — a fold over the memetic-wikitext grammar ALONE, read where two compositions get compared.
  *
- * kāhuli overturns exactly two tiers: ENGINE (the core CID, the slow ratchet) and GRAMMAR (the
- * parser every carrier is read through). The grammar is REQUIRED — every lararium reads through it — so it
- * earns its own epoch, held apart from whatever plugins an operator happens to offer. Folding the two
- * together let one operator's extra plugin overturn EVERYBODY's grammar: the same false schism the region
- * CIDs were split to prevent, arriving through the composition instead of through a version label.
- *
- * STOCK TW5 PLUGINS SIT IN NEITHER: the vendored themes ride the core's own TW5 revision, so a bump that moves them moves the
- * engine blob (the slow ratchet) beside them, and an operator's plugin epoch never reads them.
- *
- * BASE SEED SITS IN NEITHER. `lararium-boot-shadows` is not a plugin at all — it is the API/shadow tiddler
- * seed that rides beside the lares + lararium bags. It ships as a required blob, attested by its manifest
- * sha; a change to it moves the ISLAND, never an epoch, because it binds no membership and no reading.
- *
- * Each SELECTION lives at one site, because the mint and the verify both reach it — a rule copied to two
- * call sites is a rule that drifts, and a drifted region reads as a corrupt genesis.
+ * The grammar names no epoch: it lives and drifts by use, so neither the seed nor the release record bakes it. The fold stays
+ * only as the comparison's word (`genesis-compare`: `grammar same · moved`), so a parser change reads apart from a house or
+ * plugin change. STOCK TW5 PLUGINS and the BASE SEED sit in no fold: the themes ride the core's own TW5 revision, and
+ * `lararium-boot-shadows` (the API/shadow tiddler seed) binds no membership and no reading.
  */
 export function computeGrammarCid(plugins: readonly RegionEntry[]): string {
   return foldRegion("lararium-grammar", plugins.filter(isGrammar));
@@ -574,7 +557,7 @@ export function computeLarariumCid(plugins: readonly RegionEntry[]): string {
  */
 export function regionEntriesOf(blobs: Readonly<Record<string, LarBlobEntry>> | null | undefined): RegionEntry[] {
   return Object.values(blobs ?? {}).filter((b) => b.id !== ENGINE_CORE_ID)
-    .map((b) => ({ id: b.id, version: b.version, sha256: b.sha256, ...(b.kind ? { kind: b.kind as GenesisBlobKind } : {}) }));
+    .map((b) => ({ id: b.id, sha256: b.sha256, ...(b.kind ? { kind: b.kind as GenesisBlobKind } : {}) }));
 }
 
 // ---------------------------------------------------------------------------
@@ -590,12 +573,12 @@ export function regionEntriesOf(blobs: Readonly<Record<string, LarBlobEntry>> | 
  * where the knowledge lives.
  *
  * `readPolicy` LABELS WHAT GENESIS CARRIES, and no reader gates on it. For `lares` and `lararium` it names the floor every
- * vessel holds (the snapshot the floor manifest keys by CID, public to every DreamNet user), never the live document: that
+ * vessel holds (the record index the floor manifest keys by CID, public to every DreamNet user), never the live document: that
  * rests in the Kahu realm at contract (`landKahuRealm`, cap-tier.mem #/house-canon), and its read-cap rides the realm
  * registration's `readTier`, never this descriptor.
  */
 const ROOT_BAGS = [
-  { bagId: ORACLE_DOC_URI,     label: "ha — runtime system island (Oracle)",       readPolicy: "public",  writePolicy: "private" },
+  { bagId: FLOOR_DOC_URI,     label: "ha — runtime system island (Floor)",       readPolicy: "public",  writePolicy: "private" },
   { bagId: LARARIUM_DOC_URI,   label: "ha — memetic corpus (Lararium)",            readPolicy: "public",  writePolicy: "private" },
   { bagId: CATALOG_DOC_URI,    label: "ka — corpus discovery (Catalog)",            readPolicy: "public",  writePolicy: "private" },
   { bagId: LARES_DOC_URI,      label: "ba — persona & doctrine (Lares)",            readPolicy: "public",  writePolicy: "private" },
@@ -605,29 +588,28 @@ const ROOT_BAGS = [
 // Core builder
 // ---------------------------------------------------------------------------
 
-/** Each slug the manifest keys paired with its snapshot, slugs sorted; a snapshot the manifest names no CID for, or one whose CID differs, refuses the build. */
-function floorSnapshotsInOrder(manifest: FloorManifest, snapshots: Readonly<Record<string, FloorSnapshot>>): Array<readonly [string, FloorSnapshot]> {
+/** Each record index the manifest names, slugs sorted, off its bag's cut; a bag the cut carries none for, a cut the manifest names no index for, or an index whose CID differs, refuses the build. */
+function floorIndexesInOrder(manifest: FloorManifest, bags: Readonly<Record<string, FloorBagCut>>): Array<readonly [string, { readonly cid: string; readonly bytes: Uint8Array }]> {
   const slugs = floorSlugs(manifest);
-  if (Object.keys(snapshots).length !== slugs.length) throw new Error(`[genesis] floor snapshots (${Object.keys(snapshots).sort().join(",")}) differ from the manifest's slugs (${slugs.join(",")})`);
+  if (Object.keys(bags).length !== slugs.length) throw new Error(`[genesis] floor bags (${Object.keys(bags).sort().join(",")}) differ from the manifest's slugs (${slugs.join(",")})`);
   return slugs.map((slug) => {
-    const snap = Object.hasOwn(snapshots, slug) ? snapshots[slug] : undefined;
-    if (!snap || snap.cid !== manifest.snapshots[slug]) throw new Error(`[genesis] floor snapshot ${slug} differs from its manifest CID`);
-    return [slug, snap] as const;
+    const index = Object.hasOwn(bags, slug) ? bags[slug]!.index : undefined;
+    if (!index || index.cid !== manifest.records[slug]) throw new Error(`[genesis] floor index ${slug} absent, or differs from its manifest CID`);
+    return [slug, index] as const;
   });
 }
 
-/** Each census blob the manifest names, slugs sorted, off its snapshot; a census the snapshot carries no bytes for, or whose CID differs, refuses the build. */
-function floorCensusesInOrder(manifest: FloorManifest, snapshots: Readonly<Record<string, FloorSnapshot>>): Array<readonly [string, { readonly cid: string; readonly bytes: Uint8Array }]> {
-  return Object.keys(manifest.census ?? {}).sort().map((slug) => {
-    const census = Object.hasOwn(snapshots, slug) ? snapshots[slug]!.census : undefined;
-    if (!census || census.cid !== manifest.census![slug]!.bodies) throw new Error(`[genesis] floor census ${slug} absent, or differs from its manifest CID`);
-    return [slug, census] as const;
-  });
+/** Every envelope the floor's bags carry, each CID once (slugs sorted, titles sorted): the CAS plane carries them by CID alone. */
+function floorEnvelopesInOrder(bags: Readonly<Record<string, FloorBagCut>>): Array<{ readonly cid: string; readonly bytes: Uint8Array }> {
+  const seen = new Set<string>();
+  const out: Array<{ readonly cid: string; readonly bytes: Uint8Array }> = [];
+  for (const slug of Object.keys(bags).sort()) for (const e of bags[slug]!.envelopes) if (!seen.has(e.cid)) { seen.add(e.cid); out.push(e); }
+  return out;
 }
 
 /**
  * The floor's plugins offering record, checked against the bake: its bytes hash to the CID the manifest's `plugins` names, and
- * it offers exactly the blobs a mount loads beside the core (every `application/json` plugin row). Signature and fold stay the
+ * it offers exactly the blobs a mount loads beside the core (every `application/json` plugin entry). Signature and fold stay the
  * taker's (`verifyPluginOffering`, async); the bake signs what it offers (`genesisFloorOffering`).
  */
 function floorOfferingOf(floor: NonNullable<GenesisInputs["floor"]>, plugins: readonly GenesisPluginEntry[]): { readonly cid: string; readonly bytes: Uint8Array } {
@@ -656,6 +638,7 @@ export function buildGenesisSeed(inputs: GenesisInputs, coreSha256?: string): Ge
 
   // Blob METADATA (core + plugins) — bytes ship as genesis/cas/<cid> files, never here.
   const blobs: Record<string, LarBlobEntry> = {};
+  // The core keeps TW5's own version word: the outside tool names it, and no CID folds it.
   blobs[ENGINE_CORE_ID] = {
     id:       ENGINE_CORE_ID,
     version:  coreVersion,
@@ -668,7 +651,7 @@ export function buildGenesisSeed(inputs: GenesisInputs, coreSha256?: string): Ge
   for (const entry of inputs.plugins) {
     blobs[entry.id] = {
       id:       entry.id,
-      version:  entry.version,
+      ...(entry.version && { version: entry.version }),
       sha256:   entry.sha256,
       mimeType: entry.mimeType,
       // The declared class travels INTO the doc, so the verify classifies exactly as the mint did.
@@ -680,18 +663,17 @@ export function buildGenesisSeed(inputs: GenesisInputs, coreSha256?: string): Ge
   }
 
   if (inputs.floor) {
-    const { manifest, snapshots } = inputs.floor;
+    const { manifest, bags } = inputs.floor;
     const engine = computeEngineCid(coreSha);
     if (manifest.engine !== engine) throw new Error(`[genesis] floor engine CID mismatch: floor=${manifest.engine} artifact=${engine}`);
     const offering = floorOfferingOf(inputs.floor, inputs.plugins);
-    for (const [id, snapshot, mimeType] of [
-      ["floor-manifest", { cid: floorManifestCid(manifest), bytes: floorManifestBytes(manifest) }, "application/vnd.lararium.floor-manifest+json"],
+    for (const [id, member, mimeType] of [
+      [FLOOR_MANIFEST_BLOB_ID, { cid: floorManifestCid(manifest), bytes: floorManifestBytes(manifest) }, FLOOR_MANIFEST_MIME],
       [FLOOR_OFFERING_BLOB_ID, offering, FLOOR_OFFERING_MIME],
-      ...floorSnapshotsInOrder(manifest, snapshots).map(([slug, snap]) => [`floor-${slug}`, snap, "application/vnd.lararium.floor-snapshot"] as const),
-      ...floorCensusesInOrder(manifest, snapshots).map(([slug, census]) => [floorCensusBlobId(slug), census, FLOOR_CENSUS_MIME] as const),
+      ...floorIndexesInOrder(manifest, bags).map(([slug, index]) => [floorIndexBlobId(slug), index, FLOOR_INDEX_MIME] as const),
     ] as const) {
-      // METADATA alone, as every genesis blob row: the bytes ride genesis/cas/<cid> (casEntries below).
-      blobs[id] = { id, version: "1", sha256: snapshot.cid, mimeType, kind: "floor" };
+      // METADATA alone, as every genesis blob entry: the bytes ride genesis/cas/<cid> (casEntries below).
+      blobs[id] = { id, sha256: member.cid, mimeType, kind: "floor" };
     }
   }
 
@@ -700,7 +682,7 @@ export function buildGenesisSeed(inputs: GenesisInputs, coreSha256?: string): Ge
   // Bag descriptor tiddlers.
   for (const { bagId, label, readPolicy, writePolicy } of ROOT_BAGS) {
     tiddlers[bagDescriptorUri(bagId)] = {
-      tiddler: { title: bagDescriptorUri(bagId), label, readPolicy, writePolicy, "$origin-bag": ORACLE_DOC_URI },
+      tiddler: { title: bagDescriptorUri(bagId), label, readPolicy, writePolicy, "$origin-bag": FLOOR_DOC_URI },
       meta: { authority: "genesis" },
     };
   }
@@ -711,7 +693,7 @@ export function buildGenesisSeed(inputs: GenesisInputs, coreSha256?: string): Ge
   // the lares wiki = oracle floor + its own canon; `writable-bag` = working. THE CANON FLOOR BY PLACE (`canonFloorOf`)
   // stacks `lararium` in the herm/hearth wiki alone, so neither quine wiki names the other as a library.
   const systemRecipe = (recipe: WikiRecipe) => {
-    const title = recipeUri("oracle", recipe.wikiSlug);
+    const title = recipeUri("floor", recipe.wikiSlug);
     tiddlers[title] = {
       tiddler: { title, ...recipeRecordFields(recipe) },
       meta: { authority: "genesis" },
@@ -723,14 +705,14 @@ export function buildGenesisSeed(inputs: GenesisInputs, coreSha256?: string): Ge
   // Blob descriptor tiddlers (sorted by blob id — deterministic).
   for (const blobId of Object.keys(blobs).sort()) {
     const entry    = ownEntry(blobs, blobId)!;
-    const isPlugin = blobId.startsWith("$:/plugins/") || blobId.startsWith("lar:///plugins/");
+    const isPlugin = blobId.startsWith("$:/plugins/") || blobId.startsWith(HOUSE_PLUGINS_PREFIX);
     const att      = inputs.plugins.find(p => p.id === blobId)?.attestation;
     tiddlers[blobDescriptorUri(blobId)] = {
       tiddler: {
         title:  blobDescriptorUri(blobId),
         text:   blobId,
         sha256:   entry.sha256,
-        version:  entry.version,
+        ...(entry.version && { version: entry.version }),
         mimeType: entry.mimeType,
         ...(entry.author  && { author:  entry.author }),
         ...(entry.source  && { source:  entry.source }),
@@ -751,45 +733,36 @@ export function buildGenesisSeed(inputs: GenesisInputs, coreSha256?: string): Ge
           pluginJsonSha256:   att.pluginJsonSha256,
         }),
         tags: isPlugin ? "blob-descriptor plugin-descriptor" : "blob-descriptor",
-        "$origin-bag": ORACLE_DOC_URI,
+        "$origin-bag": FLOOR_DOC_URI,
       },
       meta: { authority: "genesis" },
     };
   }
 
-  // Region content-CID witnesses — THREE rhythms, never one bucket: the engine CID (slow), the
-  // required grammar's epoch (kāhuli's fast ratchet), and this operator's own plugin collection.
+  // Region content-CID witnesses — TWO rhythms, never one bucket: the engine CID (slow) and this operator's own plugin
+  // collection. The grammar names no epoch (it drifts by use), so it bakes no witness.
   const engineCid  = computeEngineCid(coreSha);
-  const grammarCid = computeGrammarCid(inputs.plugins);
   const pluginsCid = computePluginsCid(inputs.plugins);
   tiddlers[GENESIS_CID_ENGINE_TIDDLER] = {
     tiddler: {
       title: GENESIS_CID_ENGINE_TIDDLER, text: "", cid: engineCid,
-      note:  "engine content-CID (TW5 core + version) — the hearth true-name; slow ratchet",
-      "$origin-bag": ORACLE_DOC_URI,
-    },
-    meta: { authority: "genesis" },
-  };
-  tiddlers[GENESIS_CID_GRAMMAR_TIDDLER] = {
-    tiddler: {
-      title: GENESIS_CID_GRAMMAR_TIDDLER, text: "", cid: grammarCid,
-      note:  "grammar content-CID (the required memetic-wikitext grammar alone) — kāhuli's fast ratchet",
-      "$origin-bag": ORACLE_DOC_URI,
+      note:  "engine content-CID (the TW5 core blob's sha256 alone) — slow ratchet",
+      "$origin-bag": FLOOR_DOC_URI,
     },
     meta: { authority: "genesis" },
   };
   tiddlers[GENESIS_CID_PLUGINS_TIDDLER] = {
     tiddler: {
       title: GENESIS_CID_PLUGINS_TIDDLER, text: "", cid: pluginsCid,
-      note:  "plugins content-CID — THIS operator's own collection, layered on the required base",
-      "$origin-bag": ORACLE_DOC_URI,
+      note:  "plugins content-CID — the shared seed's optional plugins, folded over none (each operator's own collection travels as a signed offering, never in the seed)",
+      "$origin-bag": FLOOR_DOC_URI,
     },
     meta: { authority: "genesis" },
   };
 
   if (inputs.floor) {
-    const cid = ownEntry(blobs, "floor-manifest")!.sha256;
-    tiddlers[GENESIS_FLOOR_TIDDLER] = { tiddler: { title: GENESIS_FLOOR_TIDDLER, text: "", cid, note: "genesis floor manifest content-CID", "$origin-bag": ORACLE_DOC_URI }, meta: { authority: "genesis" } };
+    const cid = ownEntry(blobs, FLOOR_MANIFEST_BLOB_ID)!.sha256;
+    tiddlers[GENESIS_FLOOR_TIDDLER] = { tiddler: { title: GENESIS_FLOOR_TIDDLER, text: "", cid, note: "genesis floor manifest content-CID", "$origin-bag": FLOOR_DOC_URI }, meta: { authority: "genesis" } };
   }
   return { format: GENESIS_SEED_FORMAT, actorSeed: inputs.actorSeed, blobs, tiddlers };
 }
@@ -838,7 +811,6 @@ export function buildGenesisDoc(inputs: GenesisInputs): GenesisArtifact {
   const cid    = cidV1Sha256(bytes);
 
   const engineCid  = computeEngineCid(coreSha);
-  const grammarCid = computeGrammarCid(inputs.plugins);
   const pluginsCid = computePluginsCid(inputs.plugins);
 
   // The CAS plane: the bytes the CRDT leaves out, keyed by sha256 (the CID). EVERY vendored blob
@@ -851,13 +823,13 @@ export function buildGenesisDoc(inputs: GenesisInputs): GenesisArtifact {
     ...(inputs.floor ? [
       { cid: floorManifestCid(inputs.floor.manifest), bytes: floorManifestBytes(inputs.floor.manifest) },
       floorOfferingOf(inputs.floor, inputs.plugins),
-      ...floorSnapshotsInOrder(inputs.floor.manifest, inputs.floor.snapshots).map(([, snap]) => ({ cid: snap.cid, bytes: snap.bytes })),
-      ...floorCensusesInOrder(inputs.floor.manifest, inputs.floor.snapshots).map(([, census]) => ({ cid: census.cid, bytes: census.bytes })),
+      ...floorIndexesInOrder(inputs.floor.manifest, inputs.floor.bags).map(([, index]) => ({ cid: index.cid, bytes: index.bytes })),
+      ...floorEnvelopesInOrder(inputs.floor.bags),
     ] : []),
   ];
   const casManifest = genesisCasManifestFromSeed(seed);
 
-  return { bytes, sha256, cid, engineCid, grammarCid, pluginsCid, casManifest, casEntries, seed };
+  return { bytes, sha256, cid, engineCid, pluginsCid, casManifest, casEntries, seed };
 }
 
 // ---------------------------------------------------------------------------
@@ -894,7 +866,6 @@ export function verifyGenesisArtifact(
     return cid;
   };
   const storedEngineCid  = readWitness(GENESIS_CID_ENGINE_TIDDLER);
-  const storedGrammarCid = readWitness(GENESIS_CID_GRAMMAR_TIDDLER);
   const storedPluginsCid = readWitness(GENESIS_CID_PLUGINS_TIDDLER);
 
   const recomputedEngineCid = computeEngineCid(core.sha256);
@@ -905,17 +876,9 @@ export function verifyGenesisArtifact(
     );
   }
   // Each region recomputes from the SAME declared classes the mint folded — the blob descriptors carry
-  // `kind`, so a base-seed blob lands outside BOTH FOLDED regions (grammar and plugins) here exactly as
+  // `kind`, so a base-seed blob lands outside the plugins region here exactly as
   // it did at the mint. The engine stands apart from both — its preimage is not a region fold.
   const vendored = regionEntriesOf(doc.blobs);
-
-  const recomputedGrammarCid = computeGrammarCid(vendored);
-  if (recomputedGrammarCid !== storedGrammarCid || recomputedGrammarCid !== artifact.grammarCid) {
-    throw new Error(
-      `[genesis] verify FAILED: grammarCid mismatch — ` +
-      `recomputed=${recomputedGrammarCid} stored=${storedGrammarCid} artifact=${artifact.grammarCid}`,
-    );
-  }
 
   const recomputedPluginsCid = computePluginsCid(vendored);
   if (recomputedPluginsCid !== storedPluginsCid || recomputedPluginsCid !== artifact.pluginsCid) {

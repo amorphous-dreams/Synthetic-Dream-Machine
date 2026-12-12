@@ -98,7 +98,7 @@ class TurnLink:
 def read_chain(path: str) -> list:
     """Read a transcript's user/assistant turns into a `parentUuid` chain (in file order).
 
-    Keeps every row carrying a `uuid` (text-empty tool rows included) so a chain never breaks where a
+    Keeps every entry carrying a `uuid` (text-empty tool entries included) so a chain never breaks where a
     later turn descends from a bodyless predecessor. Reads no timestamp — the edge path stays clock-pure."""
     out: list = []
     try:
@@ -110,15 +110,15 @@ def read_chain(path: str) -> list:
                 if not line:
                     continue
                 try:
-                    row = json.loads(line)
+                    entry = json.loads(line)
                 except json.JSONDecodeError:
                     continue
-                if row.get("type") not in ("user", "assistant"):
+                if entry.get("type") not in ("user", "assistant"):
                     continue
-                uuid = row.get("uuid")
+                uuid = entry.get("uuid")
                 if not uuid:
                     continue
-                parent = row.get("parentUuid")
+                parent = entry.get("parentUuid")
                 out.append(TurnLink(uuid=str(uuid), parent=(str(parent) if parent else None)))
     except OSError:
         return []
@@ -189,16 +189,16 @@ def read_spirit_events(path: str, agents) -> list:
     """Read the REAL launch, handback, end and message events a transcript records for the known `agents`
     (agent ids with a spirit transcript), in file order — PURE, clock-free, deduped.
 
-      {"kind": "launch", "agent": id, "turn": <assistant row holding the Agent tool_use>}
+      {"kind": "launch", "agent": id, "turn": <assistant entry holding the Agent tool_use>}
         · an Agent tool_use whose tool result names `agentId: id` (launched async, or completed inline).
-      {"kind": "handback", "agent": id, "turn": <receiving row uuid>, "status": "completed"}
+      {"kind": "handback", "agent": id, "turn": <receiving entry uuid>, "status": "completed"}
         · a `<task-notification>` reporting `completed` with a `<result>` report (not the "has not
           reported yet" wait, not the "delivered to you as a message" relay), or
         · an `<agent-message from="id">` carrying `[Subagent hand-back]` (a SubagentHandback delivery), or
-        · a user row whose `toolUseResult` reports `status: completed` with `agentId: id`.
-      {"kind": "end", "agent": id, "turn": <row uuid>, "status": "killed" | "failed" | "stopped"}
+        · a user entry whose `toolUseResult` reports `status: completed` with `agentId: id`.
+      {"kind": "end", "agent": id, "turn": <entry uuid>, "status": "killed" | "failed" | "stopped"}
         · a notification reporting that status: the round ends without a report, and no message moves.
-      {"kind": "message", "agent": id, "turn": <sending row uuid>, "delivery": "resumed" | "queued"}
+      {"kind": "message", "agent": id, "turn": <sending entry uuid>, "delivery": "resumed" | "queued"}
         · an assistant SendMessage tool_use whose tool result reports `success: true`; the recipient reads
           from `resumedAgentId` / `pin.id`, else the tool input's `to`. `queued` names a message the harness
           holds for the agent's next tool round: the record places its receive at the send.
@@ -222,16 +222,16 @@ def read_spirit_events(path: str, agents) -> list:
                 if not line:
                     continue
                 try:
-                    row = json.loads(line)
+                    entry = json.loads(line)
                 except json.JSONDecodeError:
                     continue
-                uuid = row.get("uuid")
-                if not uuid or row.get("type") not in ("user", "assistant"):
+                uuid = entry.get("uuid")
+                if not uuid or entry.get("type") not in ("user", "assistant"):
                     continue
                 uuid = str(uuid)
-                msg = row.get("message") if isinstance(row.get("message"), dict) else {}
+                msg = entry.get("message") if isinstance(entry.get("message"), dict) else {}
                 content = msg.get("content")
-                if row.get("type") == "assistant":
+                if entry.get("type") == "assistant":
                     for b in content if isinstance(content, list) else []:
                         if not (isinstance(b, dict) and b.get("type") == "tool_use"):
                             continue
@@ -241,7 +241,7 @@ def read_spirit_events(path: str, agents) -> list:
                         elif b.get("name") in ("Agent", "Task"):
                             launches.setdefault(b.get("id"), uuid)
                     continue
-                result = row.get("toolUseResult") if isinstance(row.get("toolUseResult"), dict) else {}
+                result = entry.get("toolUseResult") if isinstance(entry.get("toolUseResult"), dict) else {}
                 for b in content if isinstance(content, list) else []:
                     if not (isinstance(b, dict) and b.get("type") == "tool_result"):
                         continue

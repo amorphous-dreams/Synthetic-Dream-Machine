@@ -26,7 +26,7 @@ import { GateMeter, breathingGate, type GateMeasure } from "@lararium/mesh/nalu"
 import { takeCrest } from "@lararium/mesh/wave-crest";
 import { chainOf, readStream } from "./stream-entries.js";
 
-/** Where the wiki mirrors each seat card: the memory stage's seat class. */
+/** Where each Spirit's heard cursor rests (`seat/<pet>/<pet>`): the memory stage's seat class. */
 export const SEAT_STAGE = stageTitleOf("seat/");
 
 /** The seat field that holds the reader's cursor. */
@@ -120,7 +120,7 @@ export function familiesOf(entries: readonly HeardEntry[]): HeardEntry[][] {
 }
 
 /**
- * THE READER'S PACE, measured off the stream through the nalu's own meter (`GateMeter`), one entry standing as one unit of time:
+ * THE READER'S PACE, counted off the stream through the nalu's own meter (`GateMeter`), one entry standing as one unit:
  * each gap between two of the reader's beats runs as a flush span, every partner entry after its first beat arrives, and the
  * span runs from that first beat to the stream's end. Null where the reader has beaten fewer than twice, or heard no partner.
  */
@@ -201,21 +201,21 @@ export function heardLedgerOf(raw: string | undefined): Array<{ instance: string
 }
 
 /** The cursor one instance holds in a ledger, or null where it has heard nothing. */
-export const heardCursorOf = (raw: string | undefined, instance: string): string | null => heardLedgerOf(raw).find((row) => row.instance === instance)?.title ?? null;
+export const heardCursorOf = (raw: string | undefined, instance: string): string | null => heardLedgerOf(raw).find((entry) => entry.instance === instance)?.title ?? null;
 
 /**
  * The ledger with `instance` moved to `title`, that instance last (newest-moved). Past the cap the oldest-moved line leaves, but
  * a line whose instance stands awake (`live`) stays: a returning live instance never reads the whole stream new.
  */
 export function heardLedgerMove(raw: string | undefined, instance: string, title: string, live: ReadonlySet<string> = new Set()): string {
-  const rows = [...heardLedgerOf(raw).filter((row) => row.instance !== instance), { instance, title }];
-  let over = rows.length - WEAVE_HEARD_CAP;
-  const kept = rows.filter((row, i) => {
-    if (over <= 0 || i === rows.length - 1 || live.has(row.instance)) return true;
+  const entries = [...heardLedgerOf(raw).filter((entry) => entry.instance !== instance), { instance, title }];
+  let over = entries.length - WEAVE_HEARD_CAP;
+  const kept = entries.filter((entry, i) => {
+    if (over <= 0 || i === entries.length - 1 || live.has(entry.instance)) return true;
     over--;
     return false;
   });
-  return kept.map((row) => `${row.instance} ${row.title}`).join("\n");
+  return kept.map((entry) => `${entry.instance} ${entry.title}`).join("\n");
 }
 
 /** True where moving a cursor from `current` to `proposed` goes forward along `order` (the stream in chain order); a title the order never read counts as newer. */

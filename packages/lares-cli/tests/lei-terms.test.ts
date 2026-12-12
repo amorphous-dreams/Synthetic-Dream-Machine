@@ -28,7 +28,7 @@ vi.mock("../src/store-door.js", () => ({
 vi.mock("../src/sealed-act-door.js", () => ({
   sealedAct: async (act: string, args: Record<string, unknown>) => { seam.calls.push([act, args]); return { face: seam.mount }; },
 }));
-// ONE ROUTE per act: the every-face kui gathers it once and hands it to each face's row.
+// ONE ROUTE per act: the every-face kui gathers it once and hands it to each face's entry.
 vi.mock("../src/ward-door.js", () => ({
   gatherWardRoute: async (what: string) => { seam.calls.push(["route", { what }]); return [{ kind: "passphrase", passphrase: "the-route" }]; },
 }));
@@ -43,7 +43,7 @@ import { parseArgs } from "../src/parse-args.js";
 const TIP = "b".repeat(64), CID = "c".repeat(64), HEAD = "d".repeat(40);
 const lineAt = (after: string | null, extra: Record<string, unknown> = {}) => ({ standing: after !== null, reach: "wide", returnsLeft: 2, after, ...extra });
 
-/** Fake ports over the seam: the swarm-show row by face, the census, the mount. */
+/** Fake ports over the seam: the swarm-show entry by face, the census, the mount. */
 const ports: LeiTermsPorts = {
   show: async (rite, branch, face) => { seam.calls.push(["swarm-show", { rite, branch, face }]); return { ok: true, output: { lei: seam.lines[face] ?? { standing: false, refusal: "absent", after: null } } }; },
   houseFaces: async () => ({ open: seam.open, shut: seam.shut }),
@@ -74,7 +74,7 @@ describe("lares lei terms prints the pūlama's terms, one line", () => {
       .toBe(`{"face":0,"rite":"kukulu","branch":"main","reach":"head","head":"${HEAD}","after":null}`);
   });
 
-  test("RED: restring fills `after` from the line's tip, read through the swarm-show row at the face", async () => {
+  test("RED: restring fills `after` from the line's tip, read through the swarm-show entry at the face", async () => {
     seam.mount = 1;
     seam.lines[1] = lineAt(TIP);
     expect(JSON.stringify(await terms("restring", "rite=push", "branch=feature/x", "returns=2")))
@@ -103,7 +103,7 @@ describe("lares lei terms prints the pūlama's terms, one line", () => {
     expect(await refusal(terms("kui", "rite=push", "branch=b", "returns=1", "face=0", `after=${CID}`))).toBe("no refusal");
   });
 
-  it("RED: `lares lei kui` with no pūlama strings after the line's own tip, and a named non-tip refuses before any route or row", async () => {
+  it("RED: `lares lei kui` with no pūlama strings after the line's own tip, and a named non-tip refuses before any route or entry", async () => {
     vi.spyOn(process.stdout, "write").mockImplementation(() => true);
     seam.lines[0] = { standing: false, refusal: "swarm-lei-returns-spent", after: TIP };
     expect(await cmdLei(parseArgs(["lei", "kui", "rite=keep", "branch=house-backup", "returns=6", "face=0", "json=true"]))).toBe(0);
@@ -183,7 +183,7 @@ describe("lares lei terms prints the pūlama's terms, one line", () => {
     expect(seam.calls).toEqual([]);
   });
 
-  it("RED: the command prints ONE stdout line, the terms alone, through the live ports (the census, the swarm-show row, the mount)", async () => {
+  it("RED: the command prints ONE stdout line, the terms alone, through the live ports (the census, the swarm-show entry, the mount)", async () => {
     const out: string[] = [];
     vi.spyOn(console, "log").mockImplementation((line: unknown) => { out.push(String(line)); });
     vi.spyOn(console, "error").mockImplementation(() => {});

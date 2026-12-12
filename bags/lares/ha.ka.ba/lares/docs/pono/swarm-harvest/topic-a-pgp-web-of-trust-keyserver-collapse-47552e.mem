@@ -7,7 +7,7 @@
 cacheable = false
 namespace = "&#x2299;"
 role      = "swarm-harvest — the three largest messages this research spirit wrote, held VERBATIM. Its own opening heading: TOPIC A — PGP Web of Trust / keyserver collapse. Fenced so its sigil-shaped text reads as content, never as grammar."
-tags      = ["api/pono/meme", "docs/pono/swarm-harvest"]
+tags      = ["lar:///ha.ka.ba/lares/api/pono/meme", "lar:///ha.ka.ba/lares/docs/pono/swarm-harvest"]
 title     = "lar:///ha.ka.ba/lares/docs/pono/swarm-harvest/topic-a-pgp-web-of-trust-keyserver-collapse-47552e"
 type      = "text/memetic-wikitext+tiddlywiki"
 uri-path  = "ha.ka.ba/lares/docs/pono/swarm-harvest/topic-a-pgp-web-of-trust-keyserver-collapse-47552e"
@@ -182,6 +182,6 @@ Brave Search returned HTTP 429 on every attempt across the whole session, and `r
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;bWUH6tkuTPJX15uWnv6Qomf8yDzqOLJcfa0PQrBzV18`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;qYe7v3DvCsHpIxYtt_LY8pM_lW9D6fjFWLnPHHeXd3o`>>
 
 <<^ code=`&#x0004;` to=`?`>>

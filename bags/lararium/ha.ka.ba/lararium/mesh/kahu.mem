@@ -109,8 +109,8 @@ engine — and no act moves it for it. ''Carrying never counts'': a lamplighter 
 contract, carries sealed bytes it cannot read, presents and never condemns, and carrying confers no
 share in any Nexus's cadence.
 
-''The grammar holds no ratchet.'' `grammarCid`, the grammar epoch and `kahuli grammar` stand marked
-to RETIRE in code; a scout's measurement of their consumers gates that cut
+''The grammar holds no ratchet.'' No `grammarCid`, grammar epoch or `kahuli grammar` tier stands
+in code: the seed bakes no grammar witness and the release record names no grammar
 (<<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/epoch-binding-surfaces#/the-five`>>).
 
 ''The cadence never fuses with the kahu quorum.'' The hands that admit, kapae and seal for a
@@ -185,7 +185,7 @@ flows down through their infra's relationships with each other's nodes and leafs
 
 ''The ladder'': a seed → a Nexus of two seats → an enduring Nexus of three or more.
 
-''A SEED FOUNDS IN ONE ACT, AND ITS AID NEVER MOVES.'' The Stable founding act (`lares vessel found hearth=true`)
+''A SEED FOUNDS IN ONE ACT, AND ITS AID NEVER MOVES.'' The Stable founding act (`lares found hearth=true`)
 yields, under one human route, the place, persona zero, and a PRIVATE seed charter of one seat at threshold one:
 the seat's own key, and its cold next key on one card the person reads back before the charter moves. Persona
 zero's face founds after the charter, so its fleet relations bind the seed charter's AID, the hearth's true name:
@@ -335,7 +335,7 @@ Succession rides the roll law at #/seed-and-nexus and #/nexus-scale. A Kahu take
 ''FOUNDING READS AS AN ACT, NEVER A FACE.'' The founding mints the Nexus's name — the genesis AID
 commits the signed inception image, whose seats, rule, successor commitments and joint offer fingerprint name one founding — and seats the first kahu quorum. Every seated key signs that image. The founder then holds a
 ''kahu seat in THAT Nexus'', and nothing more: no founder face and no `found` cap outlives the act.
-`vessel found` stays a rite verb every operator runs (<<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/founding-runbook#/found`>>).
+`found` stays a rite verb every operator runs (<<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/founding-runbook#/found`>>).
 
 ''The quorum holds three acts for its one Nexus'': ''admit'' (counter-signing an operator's or a
 place's contract-in), ''kapae'' (the quorum-signed antigen, <<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/carry-contract#/kapae-the-antigen`>>)
@@ -564,7 +564,7 @@ mirrors under `bags/` and the canon wikis' document urls follow the same naming;
 lands at the steward's next boot. The live documents rest at CONTRACT and their published snapshots read public
 (operator, 2026-11-11: //"veil ⊂ persona-group ⊂ contract ⊂ public -> Those note the 'access posture' for CRDTs, and the
 CRDTs for the canon rest under Kahu cabal contract. The CIDs are public."//). A vessel outside the cabal holds no
-pointer and no layer for any house-canon bag, projects nothing under `bags/`, and reads the floor through `@oracle`. No
+pointer and no layer for any house-canon bag, projects nothing under `bags/`, and reads the floor through `@floor`. No
 catalog entry names a house-canon bag, and no face's sealed map carries one. A browser composes no board reader, so it reads as a stranger and keeps the floor; a
 browser Kahu hand rides Wave C's face context.
 
@@ -708,6 +708,6 @@ keys, never a membership list — and needs no subsequent runtime authority tran
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;Zmy7oDC1n7TfpqTUVNSzN-PZU5oNAAOQXUsq1a3TeFw`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;ryOCFr9LT9omshhDciyAEGxeigcQq-psO5BleqoXSHo`>>
 
 <<^ code=`&#x0004;` to=`?`>>

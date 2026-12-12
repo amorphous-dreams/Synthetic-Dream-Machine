@@ -65,7 +65,7 @@ export async function runFloorReleaseStanding(opts: {
 }): Promise<FloorReleaseStanding & { readonly nexus: string }> {
   const core = await cabalCore(opts.repo, opts.sealHome, opts.aid, opts.vesselKey);
   const board = await publicationBoard(opts.repo, core, opts.vesselKey);
-  const standing = await foldFloorReleases({ rows: floorReleaseEntriesFromBoard(board.doc()), nexus: core.nexus, manifestBytesOf: opts.manifestBytesOf });
+  const standing = await foldFloorReleases({ entries: floorReleaseEntriesFromBoard(board.doc()), nexus: core.nexus, manifestBytesOf: opts.manifestBytesOf });
   return { ...standing, nexus: core.nexus };
 }
 
@@ -102,29 +102,26 @@ export async function runFloorRelease(opts: {
     // The blobs every mount needs, as the genesis this hearth ships declares them: a release may change the plugins, never drop these.
     const required = floorRequiredBlobIds(readGenesisSeed()?.blobs);
     // RESOLVE BEFORE STAGING: the manifest answers from these bytes, everything else from the CAS; the manifest stages only once
-    // the release counts, beside the row. A refused release writes nothing.
+    // the release counts, beside the entry. A refused release writes nothing.
     const whole = await resolveFloorWhole(manifest, async (cid) => (cid === manifest ? manifestBytes : readVerifiedCasBlobFromFs(cid, opts.casDir)), { required });
     if ("refusal" in whole) throw new NexusCabalError(`the floor this manifest names does not stand whole in this hearth's CAS, so no release names it: ${whole.refusal} (${whole.reason}).`);
   }
-  // THE PRIOR is the head of the chain the rows' own bodies spell: the release no other row names as its prior. This
-  // door cannot verify an older release (it holds this manifest's bytes alone), so it reads the structure; every
-  // reader re-verifies every row before it counts one.
-  const parsed = floorReleaseEntriesFromBoard(board.doc())
-    .map((r) => r.record as { body?: { prior?: unknown; manifest?: unknown }; cid?: unknown })
-    .filter((r) => typeof r.cid === "string" && typeof r.body === "object");
-  const cited = new Set(parsed.map((r) => r.body?.prior).filter((p): p is string => typeof p === "string"));
-  const heads = parsed.filter((r) => !cited.has(r.cid as string));
-  if (heads.length > 1) throw new NexusCabalError(`the release chain stands unsettled (${heads.length} heads); the cabal settles the fork before another release builds on it.`);
-  const head = heads[0];
-  if (head !== undefined && head.body?.manifest === manifest) throw new NexusCabalError("this manifest already stands as the chain's head release.");
-  const prior = (head?.cid as string | undefined) ?? null;
+  // The same verified prior chain serves publisher and reader; an unverified entry cannot choose a release's parent.
+  const standing = await foldFloorReleases({ entries: floorReleaseEntriesFromBoard(board.doc()), nexus: core.nexus,
+    manifestBytesOf: (cid) => cid === manifest ? manifestBytes : readVerifiedCasBlobFromFs(cid, opts.casDir) });
+  if (standing.standing === "unsettled") throw new NexusCabalError(`the release chain stands unsettled (${standing.heads.length} heads); the cabal settles the fork before another release builds on it.`);
+  // An unread prior cannot silently turn a continuing chain into a new genesis.
+  if (standing.refused.length) throw new NexusCabalError(`the release chain refuses entries: ${standing.refused.map((r) => `${r.keyCid}: ${r.reason}`).join(", ")}`);
+  const head = standing.standing === "released" ? standing.head : null;
+  if (head?.body.manifest === manifest) throw new NexusCabalError("this manifest already stands as the chain's head release.");
+  const prior = head?.cid ?? null;
 
   const body = openFloorReleaseBody({ nexus: core.nexus, epoch: core.roster.sealEpochCid, prior, manifest });
   const release = await assembleFloorRelease({
     body, lineage, manifestBytes, approvers: [], approval,
     steward: { signer: steward.verifyingKey, sign: steward.sign },
   });
-  const verdict = verifyFloorRelease({ record: release, nexus: core.nexus, manifestBytes });
+  const verdict = verifyFloorRelease({ record: release, nexus: core.nexus, manifestBytes, keySet: core.roster });
   if (!verdict.ok) {
     throw new NexusCabalError(`the release counts nothing here: ${describe(verdict.reason)}`);
   }

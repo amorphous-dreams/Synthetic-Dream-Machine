@@ -105,7 +105,7 @@ describe("bootStage", () => {
     const waits = [
       "[boot] face-catalog: awaits the face's sealed catalog, which hydrates through the daemon island's holder once its keyhive stands",
       "[boot] face-catalog: still awaits the face's sealed catalog, which hydrates through the daemon island's holder once its keyhive stands (2 pacing figure(s) of 10000ms)",
-      "[boot] face-catalog: stood in 15012ms (41 row(s))",
+      "[boot] face-catalog: stood in 15012ms (41 entry(s))",
       "[boot] island-working: failed after 40ms (holder-locked)",
       "[lararium] composition 2 of pid 7: a custody unlock, a lock or a mount's close stood a fresh composition over the same store, so its pid and phase lines print again; catalog, oracle, daemon read as an earlier composition printed them",
     ].map((l) => `${l}\n`).join("");

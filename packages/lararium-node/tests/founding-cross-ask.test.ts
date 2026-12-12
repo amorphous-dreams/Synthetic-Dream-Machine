@@ -12,7 +12,7 @@ const fault = vi.hoisted(() => ({ once: false, group: "" }));
 vi.mock("../src/veil-island-rest.js", async (importActual) => {
   const actual = await importActual<typeof import("../src/veil-island-rest.js")>();
   return { ...actual, landCeremonyVeil: async (...args: Parameters<typeof actual.landCeremonyVeil>) => {
-    if (fault.once) { fault.once = false; fault.group = args[0]; throw new Error("planted after h1 group row"); }
+    if (fault.once) { fault.once = false; fault.group = args[0]; throw new Error("planted after h1 group entry"); }
     return actual.landCeremonyVeil(...args);
   } };
 });
@@ -35,9 +35,9 @@ describe("a founding checkpoint stays with its compartment", () => {
       await foundDirect({ storageDir: larDataDir(), genesisDir }); await seatSeedCharter();
       await foundFace({ storageDir: larDataDir(), genesisDir, handleIndex: 0 });
       fault.once = true;
-      await expect(foundFace({ storageDir: larDataDir(), genesisDir, handleIndex: 1 })).rejects.toThrow("planted after h1 group row");
+      await expect(foundFace({ storageDir: larDataDir(), genesisDir, handleIndex: 1 })).rejects.toThrow("planted after h1 group entry");
       const h1Group = fault.group;
-      expect(h1Group, "the stopped h1 wrote a group row").toBeTruthy();
+      expect(h1Group, "the stopped h1 wrote a group entry").toBeTruthy();
       const h1Seed = await loadFaceAtomOfGroup(h1Group);
       expect(h1Seed).toHaveLength(32);
       const h2 = await foundFace({ storageDir: larDataDir(), genesisDir, handleIndex: 2 });

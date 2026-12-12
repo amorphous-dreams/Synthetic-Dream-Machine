@@ -5,7 +5,7 @@
  * hum folds a lane, so the hum runs on in its own session and its lines land in the state home's log
  * (`$XDG_STATE_HOME/lares/hum-hook.log`, the last run alone). Whatever om opened, this hum closes or names why it held:
  * the hum folds the pet's talk, the over-budget slots' settled lines, and refuses by name where it cannot tell gem from trace.
- * Any fault exits 0: a session's end never stops for the house (lar:///ha.ka.ba/kahua/memory/wave/spirit-om-ah-hum).
+ * Any fault exits 0: a session's end never stops for the house (lar:///ha.ka.ba/memory/rulings/the-breath-om-ah-hum).
  */
 import { spawn } from "node:child_process";
 import { closeSync, existsSync, mkdirSync, openSync, readFileSync, writeSync } from "node:fs";

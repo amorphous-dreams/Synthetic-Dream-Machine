@@ -12,8 +12,8 @@ const context = await browser.newContext();
 await armTestCustody(context, "two-tab-walk");
 const errors = [];
 const pageStatus = () => {
-  const rows = [...document.querySelectorAll("#vessel .row")];
-  return rows.filter((row) => row.querySelector(".k")?.textContent?.trim() === "status")
+  const lines = [...document.querySelectorAll("#vessel .line")];
+  return lines.filter((line) => line.querySelector(".k")?.textContent?.trim() === "status")
     .at(-1)?.querySelector(".v")?.textContent?.trim() ?? "";
 };
 const openPage = async () => {
@@ -28,8 +28,8 @@ const openPage = async () => {
   page.on("requestfailed", (request) => errors.push(`request-failed ${request.url()} ${request.failure()?.errorText ?? ""}`));
   await page.goto(url.href, { waitUntil: "domcontentloaded" });
   await page.waitForFunction(() => {
-    const rows = [...document.querySelectorAll("#vessel .row")];
-    const status = rows.filter((row) => row.querySelector(".k")?.textContent?.trim() === "status")
+    const lines = [...document.querySelectorAll("#vessel .line")];
+    const status = lines.filter((line) => line.querySelector(".k")?.textContent?.trim() === "status")
       .at(-1)?.querySelector(".v")?.textContent ?? "";
     return status.startsWith("live") || status.startsWith("boot failed:");
   }, undefined, { timeout: 60_000 });
@@ -57,8 +57,8 @@ try {
     const refusal = error instanceof Error ? error.message : String(error);
     await first.reload({ waitUntil: "domcontentloaded" });
     await first.waitForFunction(() => {
-      const rows = [...document.querySelectorAll("#vessel .row")];
-      const status = rows.filter((row) => row.querySelector(".k")?.textContent?.trim() === "status")
+      const lines = [...document.querySelectorAll("#vessel .line")];
+      const status = lines.filter((line) => line.querySelector(".k")?.textContent?.trim() === "status")
         .at(-1)?.querySelector(".v")?.textContent ?? "";
       return status.startsWith("live") || status.startsWith("boot failed:");
     }, undefined, { timeout: 60_000 });
@@ -83,8 +83,8 @@ try {
   const akiBeforeReload = (await wikiText(second)).includes("Lady Aki");
   await second.reload({ waitUntil: "domcontentloaded" });
   await second.waitForFunction(() => {
-    const rows = [...document.querySelectorAll("#vessel .row")];
-    const status = rows.filter((row) => row.querySelector(".k")?.textContent?.trim() === "status")
+    const lines = [...document.querySelectorAll("#vessel .line")];
+    const status = lines.filter((line) => line.querySelector(".k")?.textContent?.trim() === "status")
       .at(-1)?.querySelector(".v")?.textContent ?? "";
     return status.startsWith("live") || status.startsWith("boot failed:");
   }, undefined, { timeout: 60_000 });

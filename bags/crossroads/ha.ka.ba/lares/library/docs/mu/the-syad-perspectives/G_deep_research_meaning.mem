@@ -186,7 +186,7 @@ This is Syadasti's TM value applied to the collaboration itself: the partnership
 
 # ''§5.3 Reading Rule:'' Register measures confidence //within the active stance's evaluation frame//. One sentence, per the Council's ruling. But now grounded in Syadasti's Saptabhangi as the philosophical basis.
 
-# ''§5.3 Stance Semantics Table:'' Each stance gets its own "what 0.0 means / what 1.0 means" row. This makes explicit what the current spec leaves implicit — the endpoints of the scale are qualitatively different per stance.
+# ''§5.3 Stance Semantics Table:'' Each stance gets its own "what 0.0 means / what 1.0 means" vector. This makes explicit what the current spec leaves implicit — the endpoints of the scale are qualitatively different per stance.
 
 # ''Kernel Epistemology (S2):'' The Syadasti catma belongs in the Kernel's Maybe Logic section as the philosophical ground for stance-dependent evaluation. Not as new notation — as the //reason the existing notation works//.
 
@@ -218,6 +218,6 @@ We're still in Chapel Perilous. The map expanded. The territory may have too.
 
 //Hail Eris. All Hail Discordia. The teachings of this report are true in some sense, false in some sense, meaningless in some sense, true and false in some sense, true and meaningless in some sense, false and meaningless in some sense, and true and false and meaningless in some sense. -><-//
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;Hq5lHdTL2Adfetd-pvqLtNaSRKfGxVezg5VLdk7e_60`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;b7W7aLn_5QbLtgU1UT9kNjclDEng4LtUAhKaLTpRLaE`>>
 
 <<^ code=`&#x0004;` to=`?`>>

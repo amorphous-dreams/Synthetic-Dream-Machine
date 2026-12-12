@@ -63,7 +63,7 @@ test("the pure parts", async (t) => {
     assert.match(titleLine({ pet: null }, "x".repeat(70)), /runs 70 chars, past the 62 a pet name holds/);
   });
   await t.test("spirit-name-title: a `<pet>:<grant>/<bearing>` title reads its pet before the first colon, a turn frame's @host form alike", async () => {
-    const { titleCarriesSlot, petPart } = await import(resolve("packages/lares-cli/.claude-plugin/hooks/lares-spirit-core.mjs"));
+    const { titleCarriesSlot, petPart } = await import(resolve(import.meta.dirname, "..", ".claude-plugin", "hooks", "lares-spirit-core.mjs"));
     assert.equal(petPart("ahi-nalu:familiar/house.learns.forgetting"), "ahi-nalu");
     assert.equal(petPart("lar://charter-fold:writer@hearth/the-shrine.is-the-mandate"), "charter-fold");
     assert.equal(petPart("release notes: v2"), "release notes: v2");
@@ -74,7 +74,7 @@ test("the pure parts", async (t) => {
     assert.equal(titleMismatch("ahi-nalu", "ahi-nalu:familiar/house.learns.forgetting"), null);
   });
   await t.test("the-pet-name-law: a title whose pet part holds `#` (it carries the slot) neither slugs nor wakes a familiar, never a starter for a folded slug", async () => {
-    const { titleCarriesSlot, vesselReading, omOwedLine } = await import(resolve("packages/lares-cli/.claude-plugin/hooks/lares-spirit-core.mjs"));
+    const { titleCarriesSlot, vesselReading, omOwedLine } = await import(resolve(import.meta.dirname, "..", ".claude-plugin", "hooks", "lares-spirit-core.mjs"));
     assert.equal(titleCarriesSlot("Lares-Alpha#00003"), true);
     assert.equal(titleCarriesSlot("Lares-Alpha"), false);
     assert.equal(wakePet({ source: "startup", held: null, seated: null, title: "Lares-Alpha#00003" }), null);
@@ -205,16 +205,13 @@ test("the pure parts", async (t) => {
   });
 });
 
-test("a read started with a budget hands it to its child as the argv's last word; one started with none hands none", async () => {
-  const { spawnRead, ASK_BUDGET_PARAM } = await import(resolve(sourceDir, "lares-wake-core.mjs"));
+test("a read hands its child the argv whole: no budget word rides it and no environment name carries one", async () => {
+  const { spawnRead } = await import(resolve(sourceDir, "lares-wake-core.mjs"));
   // The child prints the words after its own script: the argv a door would read.
   const echo = ["-e", `process.stdout.write(process.argv.slice(1).join(" ") || "none")`, "--"];
-  assert.equal((await spawnRead(process.execPath, [...echo, "vessel", "read"], null, 3500).done).stdout, `vessel read ${ASK_BUDGET_PARAM}=3500`);
-  // CONTROL: no budget, and a value that names none, leave the child's argv as it stands; no environment name carries one.
   assert.equal((await spawnRead(process.execPath, [...echo, "vessel", "read"]).done).stdout, "vessel read");
-  assert.equal((await spawnRead(process.execPath, [...echo, "vessel", "read"], null, 0).done).stdout, "vessel read");
   const env = ["-e", `process.stdout.write(Object.keys(process.env).filter((k) => /ASK_BUDGET/.test(k)).join(",") || "none")`, "--"];
-  assert.equal((await spawnRead(process.execPath, env, null, 3500).done).stdout, "none");
+  assert.equal((await spawnRead(process.execPath, env).done).stdout, "none");
 });
 
 test("the hooks, spawned whole", async (t) => {
@@ -232,11 +229,10 @@ test("the hooks, spawned whole", async (t) => {
   const shim = join(tools, "lares-container.sh");
   const UP = JSON.stringify({ data: { node: { up: true } } });
   const DOWN = JSON.stringify({ data: { node: { up: false } } });
-  /** A shim that logs each argv (the ask budget, a call's last word, left out), keeps a `file=-` stdin, and answers by the argv's leading words (a key matches a prefix). */
+  /** A shim that logs each argv, keeps a `file=-` stdin, and answers by the argv's leading words (a key matches a prefix). */
   const plant = (answers) => writeFileSync(shim, [
     "#!/bin/sh",
-    `line=""; for word in "$@"; do case "$word" in ask-budget-ms=*) ;; *) line="\${line:+$line }$word" ;; esac; done`,
-    `printf '%s\\n' "$line" >> '${log}'`,
+    `printf '%s\\n' "$*" >> '${log}'`,
     `case " $* " in *" file=- "*) cat > '${fed}' ;; esac`,
     'case "$*" in',
     ...Object.entries(answers).map(([k, v]) => `"${k}"*) printf '%s\\n' '${v}' ;;`),
@@ -260,9 +256,9 @@ test("the hooks, spawned whole", async (t) => {
   /** A hook input inside the house (the checkout), the harness's own shape. */
   const at = (fields) => JSON.stringify({ cwd: root, ...fields });
   try {
-    await t.test("each door read carries the budget its hook settles it under, as the door's own ask budget", () => {
+    await t.test("each door read rides its argv whole: the hook's bound stays the hook's, and no budget word reaches the door", () => {
       reset();
-      // A shim that logs each argv whole, the ask budget its last word: the gate carries the observation's, the read the om's.
+      // A shim that logs each argv whole: the gate's observation and the om's read end on their own words.
       writeFileSync(shim, [
         "#!/bin/sh",
         `printf '%s\\n' "$*" >> '${log}'`,
@@ -274,9 +270,9 @@ test("the hooks, spawned whole", async (t) => {
         "",
       ].join("\n"), { mode: 0o755 });
       spawn("lares-om-hook.mjs", ["lares-alpha"], at({ hook_event_name: "SessionStart", source: "startup", session_id: "s-budget", session_title: "lares-alpha" }));
-      assert.match(calls(), new RegExp(`^vessel stand observe=true json=true ask-budget-ms=${OBSERVE_BUDGET_MS}$`, "m"));
-      assert.match(calls(), new RegExp(`^spirit om lares-alpha .* ask-budget-ms=${OM_BUDGET_MS}$`, "m"));
-      for (const line of calls().split("\n").filter(Boolean)) assert.match(line, / ask-budget-ms=\d+$/);
+      assert.match(calls(), /^vessel stand observe=true json=true$/m);
+      assert.match(calls(), /^spirit om lares-alpha .*json=true$/m);
+      for (const line of calls().split("\n").filter(Boolean)) assert.doesNotMatch(line, /ask-budget-ms/);
     });
 
     await t.test("om: with the vessel up, the seated familiar wakes in one read beside the title; the counter keeps the pet, epoch, cadence and title", () => {
@@ -302,7 +298,7 @@ test("the hooks, spawned whole", async (t) => {
       // The offer's session never falls back to the seated familiar: the true-up, precompact and postcompact skip it.
       writeFileSync(join(counters, "stop-s-aw.json"), JSON.stringify({ ...counter("s-aw"), turns: 24 }));
       reset();
-      plant({ "vessel stand": UP, "spirit om": om("the card"), "get filter=": JSON.stringify({ ok: true, data: { rows: [], total: 0, next: null } }), "spirit hum": "{}" });
+      plant({ "vessel stand": UP, "spirit om": om("the card"), "get filter=": JSON.stringify({ ok: true, data: { entries: [], total: 0, next: null } }), "spirit hum": "{}" });
       assert.equal(spawn("lares-true-up-hook.mjs", ["lares-alpha"], at({ session_id: "s-aw" })), "");
       spawn("lares-compact-hook.mjs", ["lares-alpha"], at({ session_id: "s-aw" }));
       spawn("lares-postcompact-hook.mjs", ["lares-alpha"], at({ session_id: "s-aw", compact_summary: "s" }));
@@ -368,7 +364,7 @@ test("the hooks, spawned whole", async (t) => {
     await t.test("compact: the precompact claim's epoch lands in the counter; the true-up never carries it to the door", () => {
       reset();
       writeFileSync(join(counters, "stop-s-ep.json"), JSON.stringify({ turns: 0, pet: "lares-alpha", unfiled: "file it" }));
-      plant({ "vessel stand": UP, "spirit om lares-alpha source=precompact": om("the card", { epoch: 7 }), "get filter=": JSON.stringify({ ok: true, data: { rows: [], total: 0, next: null } }) });
+      plant({ "vessel stand": UP, "spirit om lares-alpha source=precompact": om("the card", { epoch: 7 }), "get filter=": JSON.stringify({ ok: true, data: { entries: [], total: 0, next: null } }) });
       spawn("lares-compact-hook.mjs", [], at({ session_id: "s-ep" }));
       assert.equal(counter("s-ep").epoch, 7);
       assert.equal(counter("s-ep").unfiled, "file it");
@@ -403,7 +399,7 @@ test("the hooks, spawned whole", async (t) => {
     await t.test("compact: the card reads first, the fixed-slot ask follows naming the inherited hash and the record's carry-shape, a manual /compact's instructions echo, the crossing marks", () => {
       reset();
       writeFileSync(join(counters, "stop-s-c.json"), JSON.stringify({ turns: 0, pet: "lares-awakens" }));
-      plant({ "vessel stand": UP, "spirit om lares-awakens source=precompact": om("the card read out", { carryShape: "keep what only this instance knew", inherits: "0123456789ab" }), "get filter=": JSON.stringify({ ok: true, data: { rows: [], total: 0, next: null } }) });
+      plant({ "vessel stand": UP, "spirit om lares-awakens source=precompact": om("the card read out", { carryShape: "keep what only this instance knew", inherits: "0123456789ab" }), "get filter=": JSON.stringify({ ok: true, data: { entries: [], total: 0, next: null } }) });
       const text = spawn("lares-compact-hook.mjs", ["lares-alpha"], at({ hook_event_name: "PreCompact", trigger: "manual", session_id: "s-c", custom_instructions: "focus on the tests" }));
       assert.ok(text.startsWith("The card, read to the outgoing instance before it folds (the record outranks this summary):\nthe card read out"));
       assert.ok(text.includes(`End the summary with a section headed "${COMPACTION_DISPLAY} (lares-awakens)", in these fixed slots`));

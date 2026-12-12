@@ -1,5 +1,5 @@
 /**
- * `lares persona {new <index> name=<petname> [handle=<Handle>] [seat=true [chair=<label>]] [split-root=true] | list}` — the
+ * `lares persona {new <index> name=<petname> [handle=<Handle>] [seat=true [chair=<label>]] | list}` — the
  * operator's door to the
  * PLURALITY-PONO identity multitude. A vessel HOLDS a set of PersonaGroup-roots — one per persona
  * the operator holds (persona-vault) — and wears none between commands: each command names the face it acts as
@@ -11,7 +11,7 @@
  *              [handle=<Handle>]     declare the public Handle this persona answers to (an intent, not a
  *                                      publish — only an announce binds a persona to a glamour)
  *              [seat=true [chair=<label>]] stand this persona for a Kahu chair on THIS node
- *              [split-root=true]          arm its 2-of-3 recovery split
+ *   (each face's 2-of-3 root split runs at its founding, by default: `lares found`, never here)
  *   list                               the private multitude-view — held indices, labels, Handles, each open face's PersonaGroup
  *
  * The pet-name stays PRIVATE (persona-petname: rests sealed, fleet-syncs among the human's own vessels over a
@@ -25,16 +25,19 @@
  * operator-root this vessel holds — a joining vessel takes its face by `lares fleet join`, never mints a root here.
  */
 
-import { gatherWard, gatherWardRoute } from "../ward-door.js";
+import { gatherWardRoute } from "../ward-door.js";
 import { faceOption } from "../face-option.js";
 import {
-  faceStands, compartmentStands, armRecoveryAtFounding, recoveryContactOffer, listFaceOrdinals, CustodyLocked, type FoundFaceResult,
+  faceStands, compartmentStands, recoveryContactOffer, listFaceOrdinals, CustodyLocked, pourOutcomeOf, pourOwesSeats, pourVerdict, type FoundFaceResult,
+  larHouseRoot, petnameWornElsewhere, petnameCollisionWhy,
 } from "@lararium/node";
 import { renameOwnPersona, ownPersonaPetname } from "@lararium/mesh/persona-petname";
 import { HANDLE_INDEX_CEILING } from "@lararium/mesh/persona-vault";
 import { RECOVERY_CONTACT_THRESHOLD } from "@lararium/mesh/persona-kel";
 import { declarePersonaHandle, standForKahuSeat, defaultChairLabel } from "@lararium/mesh/persona-declare";
 import { refuseSlot, personaSlotCeiling, type VesselClass } from "@lararium/mesh/vessel-standing";
+import { PERSONA_SLOTS_TITLE, configNumber, type ConfigReading } from "@lararium/mesh/config-defaults";
+import { readHouseConfig } from "@lararium/node";
 import { faceLogViewLine, signFaceLogView } from "@lararium/mesh/face-log-view";
 import { coldKeySeedFromCode } from "@lararium/mesh/cold-key-card";
 import { requireTty } from "../custody-prompt.js";
@@ -43,8 +46,8 @@ import { promptSecret } from "../prompt-secret.js";
 import { labelFaceAtNaming, faceRelationOnStage } from "../face-labels.js";
 import { storeVerb, storeFailure, standingRefusal } from "../store-door.js";
 import { sealedAct } from "../sealed-act-door.js";
-import { houseFaces, vesselStanding, type VesselStanding } from "../custody-door.js";
-import { larDataDir } from "../env.js";
+import { houseFaces, sendCustodyFrame, vesselStanding, type VesselStanding } from "../custody-door.js";
+import { LIVE_SHARE_DOORS, landShares } from "../share-doors.js";
 import { readPersonaRoots, type PersonaRoots, personaRootKey, sealedPetnameStore, sealedDeclarationStore } from "../sealed-records.js";
 import {
   makeFleetPetnameStore, makeFleetDeclarationStore, readFleetSelves, carryOwnName,
@@ -66,12 +69,12 @@ function usage(args: ParsedArgs, typed?: string): number {
  * faceless vessel stands CONTRACTED and mints no root through this verb. The class reads off the same dial
  * the daemon boots by (`LAR_RECIPE`, `main.ts`): a hard-coded `"hearth"` here would let the
  * refusal `personaSlotCeiling("herm") === 0` exist in mesh and never fire at the one door that mints a root.
- * `LAR_PERSONA_SLOTS` is the dial — a human holds a multitude, and the code decides no part of how large.
+ * The house's `$:/config/lares/persona/slots` setting carries the dial (`config-persona-slots.tid` in the config home) — a
+ * human holds a multitude, and the code decides no part of how large.
  */
-export function vesselCeiling(env: NodeJS.ProcessEnv = process.env): { cls: VesselClass; declared: number | undefined } {
-  const raw = env["LAR_PERSONA_SLOTS"];
+export function vesselCeiling(env: NodeJS.ProcessEnv = process.env, slots: () => ConfigReading = () => readHouseConfig(PERSONA_SLOTS_TITLE)): { cls: VesselClass; declared: number | undefined } {
   const cls: VesselClass = env["LAR_RECIPE"] === "herm" ? "herm" : "hearth";
-  return { cls, declared: raw === undefined ? undefined : Number(raw) };
+  return { cls, declared: configNumber(slots()) };
 }
 
 /**
@@ -79,13 +82,13 @@ export function vesselCeiling(env: NodeJS.ProcessEnv = process.env): { cls: Vess
  * different things: the derivation's own range (structural — no dial reaches past SLIP-0010's hardened
  * ceiling) and THIS VESSEL's slot ceiling (an operator turn, raisable, and the refusal says so).
  */
-export function parseIndex(raw: string | undefined, env: NodeJS.ProcessEnv = process.env): number {
+export function parseIndex(raw: string | undefined, env: NodeJS.ProcessEnv = process.env, slots?: () => ConfigReading): number {
   if (raw === undefined) throw new UsageError("new needs a handle-index (e.g. `lares persona new 1 name='…'`)");
   const n = Number(raw);
   if (!Number.isSafeInteger(n) || n < 0 || n >= HANDLE_INDEX_CEILING) {
     throw new UsageError(`handle-index out of range: "${raw}" (expected 0 ≤ n < 0x80000000)`);
   }
-  const { cls, declared } = vesselCeiling(env);
+  const { cls, declared } = vesselCeiling(env, slots);
   const refusal = refuseSlot(cls, n, declared);
   if (refusal === "faceless-by-class") {
     throw new UsageError("this vessel holds no human face by class — a crossroads stands contracted, never self-stood.");
@@ -93,7 +96,7 @@ export function parseIndex(raw: string | undefined, env: NodeJS.ProcessEnv = pro
   if (refusal === "past-ceiling") {
     throw new UsageError(
       `handle-index ${n} sits at or past this vessel's slot ceiling (${personaSlotCeiling(cls, declared)}) — ` +
-      "raise it with LAR_PERSONA_SLOTS if this device should carry more faces.",
+      "raise it in $:/config/lares/persona/slots (config-persona-slots.tid in the config home) if this device should carry more faces.",
     );
   }
   return n;
@@ -135,7 +138,7 @@ export async function cmdPersona(args: ParsedArgs): Promise<number> {
 }
 
 /**
- * The two own-persona name stores, FLEET-MIRRORED. Each write lands on the sealed row first (a founding runs
+ * The two own-persona name stores, FLEET-MIRRORED. Each write lands on the sealed record first (a founding runs
  * before any vessel breathes) and gets carried up to the persona plane when a vessel with a lit face answers the
  * custody door; each read prefers the fleet. The `seat` claim stays local by construction: the declaration
  * store splits it out.
@@ -211,7 +214,7 @@ async function personaProvisional(args: ParsedArgs): Promise<number> {
 
 /**
  * `lares persona confirm <index> <lar-log-view:…>` — one party's own view of the face's head confirms a provisional
- * face where the party stands as itself on this vessel's rows and its head agrees with the one the restore read.
+ * face where the party stands as itself on this vessel's entries and its head agrees with the one the restore read.
  */
 async function personaConfirm(args: ParsedArgs): Promise<number> {
   const index = parseIndex(args.positional[1]);
@@ -377,10 +380,21 @@ export function setRecoveryContactCardPrompt(read: () => Promise<string>): void 
 export async function routeForPersonaNew(index: number, standing: VesselStanding): Promise<string | undefined> {
   if (standing.reading !== "vessel") return undefined;
   if (index === 0 && faceStands()) return undefined;
-  if (index !== 0 && listFaceOrdinals().includes(index)) {
+  // THE VESSEL NEVER SEES A NEW FACE'S ROUTE: a face that stands no custody yet founds at the pūlama, from the person's route on
+  // their own terminal (`found face=N`, which the shim's `persona new N` walks first), and this verb then names and pours it.
+  // Persona zero founds WITH the hearth, never after it: a place with no face 0 holds no seed charter for a face to bind, and the
+  // Stable founding act lifts it (lar:///ha.ka.ba/lararium/mesh/founding-runbook: "a face on a place with no seed charter
+  // refuses by name and names the act").
+  if (index === 0 && !listFaceOrdinals().includes(0)) {
+    throw new UsageError("no seed charter stands here, so face h0 has no hearth to bind to; it founds with the hearth: stop the vessel, then `lares found hearth=true name='<label>'` lifts this place; nothing took root");
+  }
+  if (!listFaceOrdinals().includes(index)) {
+    throw new UsageError(`face h${index} founds at the pūlama, never through the vessel: \`tools/lares-container.sh persona new ${index} name=<pet>\` founds it there on your terminal (your route once), lights and admits it, then names and pours it here; nothing took root`);
+  }
+  if (index !== 0) {
     const faces = await houseFaces();
     if (faces.shut.includes(index)) {
-      throw new UsageError(`face h${index} stands here and rests shut: open it (\`lares vault unlock face=${index}\`), then run this again — this verb asked for no route`);
+      throw new UsageError(`face h${index} stands here and rests shut: open it (\`lares pulama light ${index}\`), then run this again — this verb asked for no route`);
     }
     // A ROSTER THAT CANNOT BE READ SETTLES NOTHING: the face's group reads unknown, so the existing route gets asked once (a ward
     // act under the route the face already binds), never a new one bound on an uncertain read.
@@ -397,23 +411,17 @@ async function personaNew(args: ParsedArgs): Promise<number> {
   const index = parseIndex(args.positional[1]);
   const name = typeof args.options["name"] === "string" ? args.options["name"].trim() : "";
   if (name.length === 0) throw new UsageError("`persona new` needs a private label: name='<petname>'");
+  // A PET NAME ANOTHER FACE OF THIS HEARTH WEARS refuses here, before any probe, prompt or mint: two faces never share one disk root.
+  const projections = (() => { try { return larHouseRoot(); } catch { return null; } })();
+  const worn = projections === null ? [] : petnameWornElsewhere(name, index, new Set(listFaceOrdinals()), projections);
+  if (worn.length > 0) throw new UsageError(petnameCollisionWhy(name, index, worn, projections!));
   const handle = typeof args.options["handle"] === "string" ? args.options["handle"].trim() : "";
   const stands = args.flags["seat"] === true;
   const chair = typeof args.options["chair"] === "string" ? args.options["chair"].trim() : "";
-  const splitRoot = args.flags["split-root"] === true;
   // ONE CUSTODY PROBE PER COMMAND, taken before anything is asked or written. A vessel that stands locked, recomposes
   // after an unlock, or answers nothing refuses here by name: no passphrase gets prompted, and no parked pin rests in
   // the vessel's memory for a founding that was never going to run.
   const standing = await vesselStanding();
-  // A ROOT SPLIT NEVER RIDES A STANDING VESSEL. Its two off-device shares rebuild the root, so no door hands them
-  // to a caller: the split runs in a person's own process, under a key session that person opens. Beside a
-  // standing vessel the command refuses here, before anything founds.
-  if (splitRoot && standing.reading !== "none") {
-    throw new UsageError(
-      "split-root=true hands out shares that rebuild this persona's root, so it never rides a standing vessel. " +
-      "Stop the vessel (`lares vessel stop`), run this command again, then stand the vessel.",
-    );
-  }
   // The same reading refuses a vessel that cannot found: locked, recomposing or silent, by name, before anything is asked.
   const refusal = standingRefusal(standing);
   if (refusal !== null) throw refusal;
@@ -424,13 +432,13 @@ async function personaNew(args: ParsedArgs): Promise<number> {
   if (!stands && chair.length > 0) await standForKahuSeat(declarations, index, true, chair);
 
   // ── EACH FACE FOUNDS ITS OWN CRYPTOGRAPHIC INDIVIDUAL ────────────────────────────────────────
-  // `lares vessel found` stands a PLACE — carrying, serving, faceless. A face lands here: h0 founds the
+  // `lares found` stands a PLACE — carrying, serving, faceless. A face lands here: h0 founds the
   // PersonaGroup, its private plane, the social planes, the device-binding edge and the persona-KEL
   // inception, joins that group to the cabal the place already carries, and MOUNTS. Canon rules each
   // PersonaGroup its OWN individual (persona-policy Ruling 2/2b), so `persona new N` (N>0) founds a full
   // SECOND face — its own group, cabal, planes, persona-KEL and veil — as a register-many compartment
   // beside the mounted one; it does not mount (a command acts as it by `face=N`; the composition mounts it at
-  // `lares vault unlock face=N`).
+  // `lares pulama light N`).
   //
   // Every added compartment rides beside the founding face, so a vessel with no group refuses them:
   // persona h1 inside no PersonaGroup would mint a root the Binding Gate could never walk to.
@@ -446,17 +454,6 @@ async function personaNew(args: ParsedArgs): Promise<number> {
   // shell meanwhile refuses by name instead of parking.
   const founded = (await storeVerb("persona-new", { handleIndex: index, ...(faceRouteRef ? { faceRouteRef } : {}) })).output as unknown as FoundFaceResult & { readonly lit?: boolean; readonly lightRefused?: string };
 
-  // THE SPLIT RUNS IN THIS PROCESS ALONE (the guard above refused it beside a standing vessel): its shares
-  // print to the person at this terminal and ride no door. THE PERSON HOLDS BOTH OFF-DEVICE SHARES BEFORE THE
-  // DEVICE SHARE RESTS: a run that stops between the two leaves no device share, and this command splits afresh.
-  const recovery = splitRoot ? await armRecoveryAtFounding(larDataDir(), index, ({ recordedCode, escrowCarrier }) => {
-    console.log(`[lares persona new] 2-of-3 memory split for h${index} — write both carriers down NOW; the device share seals next.`);
-    console.log("  SHARES ARE KEYS: any two of the three rebuild this persona's root.");
-    console.log("  Keep both carriers yourself, apart from this device and apart from each other. Handing one to another person makes that person plus this device able to rebuild the root.");
-    console.log(`  recorded-code   ${recordedCode}`);
-    console.log(`  escrow-carrier  ${escrowCarrier}`);
-  }, await gatherWard(`lares persona new ${index} (the recovery split reads the face root)`, index)) : null;
-
   // The founding act above is the ONE door that mints a persona root; this reads the root it stood (or the one
   // already standing), never mints one. Then set the PRIVATE pet-name; renameOwnPersona keeps its own guard.
   const verifyingKey = await personaRootKey(index);
@@ -470,34 +467,39 @@ async function personaNew(args: ParsedArgs): Promise<number> {
   // under its former pet-name; a new pet-name moves its root (`faces/<pet name>/`) along with it.
   await labelFaceAtNaming({ handleIndex: index, petname: name, relation: founded.faceRelation ?? null, formerPetname }, faceRelationOnStage);
 
+  // THE FOUNDING POURS (reorg, the founding law): a face born on a standing vessel that holds its key wears once for its pool's
+  // catch-up, so every wiki leaf under `faces/<pet name>/` (and each realm wiki its workspaces name) lands through INGEST before
+  // this answers; then the face worn before wears again. The pour runs idempotently: a second one over the same tree lands nothing.
+  const poured = standing.reading === "vessel" && standing.unlocked && founded.lit !== false ? await pourFoundedFace(index) : null;
+
   // The DECLARATION rides its own store, so the private label never becomes a public commitment by matching
   // a string. Each flag lands its own field; neither implies the other.
   if (handle.length > 0) await declarePersonaHandle(declarations, index, handle);
   if (stands) await standForKahuSeat(declarations, index, true, chair);
   const declaration = await declarations.get(index);
-  if (splitRoot && recovery?.minted) {
-    console.log(`[lares persona new] 2-of-3 memory split armed for h${index} — the device share sealed into the identity home.`);
-  } else if (splitRoot) {
-    console.log(`  root split already stands for h${index}: its device share rests here, and no second split runs over it.`);
-  }
   const fleetRead = await readFleetSelves();
 
+  // A POUR THAT DID NOT STAND WHOLE ANSWERS NON-ZERO, by its reasons: the face stands founded either way, and its records wait.
+  const torn = poured !== null && !poured.poured ? poured : null;
   emit(args, {
-    ok: true,
+    ...(torn !== null ? { ok: false as const, error: { code: "pour-torn", message: `the face h${index} stands founded, and its pour did not land whole: ${torn.why}` } } : { ok: true as const }),
     data: {
       handleIndex: index, petname: name, verifyingKey: root.verifyingKey, created: root.created,
       handle: declaration?.handle ?? null, seat: declaration?.seat === true,
       chair: declaration?.seat === true ? declaration.chair?.trim() || defaultChairLabel(index) : null,
-      rootSplit: !splitRoot ? "none" : recovery?.minted ? "armed" : "standing", fleet: fleetRead.reached && fleetRead.rest === "sealed",
+      fleet: fleetRead.reached && fleetRead.rest === "sealed",
       ...(founded.lit !== undefined ? { lit: founded.lit } : {}), ...(founded.lightRefused !== undefined ? { lightRefused: founded.lightRefused } : {}),
+      ...(poured !== null ? { poured } : {}),
     },
     human: () => {
       console.log(`persona h${index} ${root.created ? "minted" : "loaded"} — "${name}"`);
       // A face born on a standing vessel lights at its birth; one that would not stays dark in this composition until it composes again.
-      if (founded.lightRefused !== undefined) console.log(`  stands founded and stays dark in the standing composition (${founded.lightRefused}): its stage reads once the vessel composes again (\`lares vault lock\`, then \`lares vault unlock all=true\`)`);
+      if (founded.lightRefused !== undefined) console.log(`  stands founded and stays dark in the standing composition (${founded.lightRefused}): its stage reads once the vessel composes again (\`lares vault lock\`, then \`lares wear\`)`);
       console.log(`  verifying key: ${root.verifyingKey}`);
-      if (!splitRoot) {
-        console.log("  root split: none (opt in with split-root=true)");
+      if (poured !== null && poured.poured) console.log(`  its records stand: ${poured.leaves} leaf(s) under faces/${name}/ and its realms poured through INGEST, ${poured.landed} carrier(s) landed${poured.outside > 0 ? `, ${poured.outside} realm leaf(s) belong to other faces` : ""}${poured.wornAgain !== undefined ? `; h${poured.wornAgain} wears again` : ""}`);
+      if (poured !== null && !poured.poured) {
+        console.error(`  its pour did not land whole (\`lares wear ${index} pour=true\` pours again and reads it):`);
+        for (const why of poured.reasons ?? [poured.why]) console.error(`    ${why}`);
       }
       console.log(`  the pet-name stays PRIVATE: it rests sealed here, rides to your own vessels only over a persona plane whose rest seals, and never PUBLICLY federates.`);
       if (declaration?.handle) {
@@ -517,7 +519,7 @@ async function personaNew(args: ParsedArgs): Promise<number> {
       }
     },
   });
-  return 0;
+  return torn !== null ? 1 : 0;
 }
 
 async function personaList(args: ParsedArgs): Promise<number> {
@@ -535,7 +537,7 @@ async function personaList(args: ParsedArgs): Promise<number> {
   const orphans = roster.orphans;
   const { petnames, declarations } = fleetStores();
 
-  const rows = await Promise.all(
+  const entries = await Promise.all(
     held.map(async (handleIndex) => ({
       handleIndex,
       group: groupOf.get(handleIndex) ?? null,
@@ -549,20 +551,20 @@ async function personaList(args: ParsedArgs): Promise<number> {
 
   emit(args, {
     ok: true,
-    data: { personas: rows, orphans, locked: lockedFaces },
+    data: { personas: entries, orphans, locked: lockedFaces },
     human: () => {
       for (const index of orphans) {
         console.log(`persona root h${index} stands with no roster line (a founding stopped between its two writes) — nothing reads it as held.`);
         console.log(`  adopt it:  lares persona new ${index} name='<label>'   (the root loads; nothing mints over it)`);
       }
-      for (const index of lockedFaces) console.log(`  h${index}  (locked — open it with \`lares vault unlock face=${index}\`)`);
-      if (rows.length === 0 && lockedFaces.length > 0) return;
-      if (rows.length === 0) {
+      for (const index of lockedFaces) console.log(`  h${index}  (locked — open it with \`lares pulama light ${index}\`)`);
+      if (entries.length === 0 && lockedFaces.length > 0) return;
+      if (entries.length === 0) {
         console.log("no personas held — stand the founder with `lares vessel stand init=true`, then name each persona and add a seat claim with `seat=true` (no handle= needed).");
         return;
       }
       console.log("personas (the private multitude — private label -> declared Handle):");
-      for (const r of rows) {
+      for (const r of entries) {
         const declares = `${r.handle ? `  ->  "${r.handle}"` : ""}${r.seat ? ` [stands for a Kahu seat as "${r.chair}"]` : ""}`;
         console.log(`  h${r.handleIndex}  ${r.petname ?? "(unnamed)"}${declares}${r.group ? `  group ${r.group}` : ""}`);
       }
@@ -574,8 +576,8 @@ async function personaList(args: ParsedArgs): Promise<number> {
 /**
  * personaSync — carry this node's own-persona names UP to the persona plane, so the fleet reads what this device knows.
  *
- * A vessel founds before it breathes, so names set pre-boot rest on the sealed rows alone. This walks those
- * rows and carries each held name through the custody door, onto that face's own plane, WHERE THE PLANE NEVER
+ * A vessel founds before it breathes, so names set pre-boot rest on the sealed records alone. This walks those
+ * entries and carries each held name through the custody door, onto that face's own plane, WHERE THE PLANE NEVER
  * HELD THAT NAME. A name some vessel of the face already wrote there stands, and so does a clear: this device
  * cannot tell an old name of its own from a newer one a fleet-mate set, so a sync never replaces either. A
  * rename on this device replaces it. The `seat` claim never rides — a Kahu chair belongs to the node that holds it.
@@ -585,7 +587,7 @@ async function personaList(args: ParsedArgs): Promise<number> {
 async function personaSync(args: ParsedArgs): Promise<number> {
   const read = await readFleetSelves();
   if (!read.reached) {
-    throw new UsageError(`the fleet did not answer (${read.why}) — stand the vessel (\`lares vessel stand foreground=true\`) and open it (\`lares vault unlock\`) so the persona plane can carry these names`);
+    throw new UsageError(`the fleet did not answer (${read.why}) — stand the vessel (\`lares vessel stand foreground=true\`) and open it (\`lares wear\`) so the persona plane can carry these names`);
   }
   const localPetnames     = sealedPetnameStore();
   const localDeclarations = sealedDeclarationStore();
@@ -598,7 +600,7 @@ async function personaSync(args: ParsedArgs): Promise<number> {
   for (const handleIndex of [...indices].sort((a, b) => a - b)) {
     const petname = await localPetnames.get(handleIndex);
     const handle  = (await localDeclarations.get(handleIndex))?.handle;
-    // A carry names the face and which name; the vessel reads the name off its own sealed row. It FILLS: a name
+    // A carry names the face and which name; the vessel reads the name off its own sealed record. It FILLS: a name
     // the face's plane already holds (or cleared) stands, since this device cannot tell its own older name from a
     // newer one a fleet-mate set.
     const moves = { petname: petname ? await carryOwnName(handleIndex, "petname", { fill: true }) : null, handle: handle ? await carryOwnName(handleIndex, "handle", { fill: true }) : null };
@@ -626,4 +628,75 @@ async function personaSync(args: ParsedArgs): Promise<number> {
     },
   });
   return 0;
+}
+
+/** The household landing a founding's pour replays: every face, every realm wiki no share entry narrows. */
+async function landHouseholdShares(): Promise<unknown> {
+  return landShares(LIVE_SHARE_DOORS, await LIVE_SHARE_DOORS.faces());
+}
+
+/** What the founding's pour did, read off the pour's own outcome: poured whole (its counts, and the face worn again), or why
+ *  it did not (each leaf that failed, stood unheld or refused, by name). */
+export type FoundingPour =
+  | { readonly poured: true; readonly landed: number; readonly leaves: number; readonly outside: number; readonly wornAgain?: number }
+  | { readonly poured: false; readonly why: string; readonly reasons?: readonly string[]; readonly landed?: number; readonly leaves?: number; readonly wornAgain?: number };
+
+/**
+ * Wear face `index` once with `settle: true` (the vessel answers after every leaf's catch-up ran, with what each poured), then
+ * wear again the face the census named worn before. The pour reads WHOLE only where its own outcome says so (`pourVerdict`):
+ * a wear that refuses, a vessel that names no outcome, and a leaf that failed, stood unheld or refused each read as no pour,
+ * by name, never as success off a watch that armed.
+ */
+export async function pourFoundedFace(index: number, send: typeof sendCustodyFrame = sendCustodyFrame, land: () => Promise<unknown> = landHouseholdShares): Promise<FoundingPour> {
+  const census = await send({ op: "census" });
+  const worn = typeof census?.["worn"] === "number" ? census["worn"] as number : null;
+  const first = await send({ op: "wear", face: index, yes: true, settle: true });
+  if (first === null) return { poured: false, why: "the vessel stopped answering" };
+  if (first["status"] === "error") return { poured: false, why: typeof first["errorMessage"] === "string" ? first["errorMessage"] : "the wear refused" };
+  if (typeof first["switchRefused"] === "string") return { poured: false, why: first["switchRefused"] };
+  // HOUSEHOLD SCOPE BY DEFAULT (operator ruling 2026-12-09): a realm leaf a sibling minted reads unheld or outside in the new
+  // face's first pour. The household seats land under the face worn before, which owns the realm and stands lit beside the
+  // new face's grant (a sibling's own realm never lights under the new face's wear), then the new face settles again: its
+  // stand lifts the carried entries and its pour pours each such leaf as it stands now.
+  const firstOutcome = pourOutcomeOf(first["pour"]);
+  let there = first;
+  const failures: string[] = [];
+  const wearBack = async (): Promise<boolean> => {
+    const back = await send({ op: "wear", face: worn!, yes: true });
+    const why = back === null ? "the vessel stopped answering"
+      : back["status"] === "error" ? String(back["errorMessage"] ?? "the wear refused")
+      : typeof back["switchRefused"] === "string" ? back["switchRefused"] : null;
+    if (why !== null) { failures.push(`restore face ${worn}: ${why}`); return false; }
+    return true;
+  };
+  try {
+    if (firstOutcome !== null && pourOwesSeats(firstOutcome)) {
+      if (worn !== null && worn !== index && !await wearBack()) return { poured: false, why: failures.join("; ") };
+      try {
+        if (await land() === null) failures.push("household share landing: share-apply received no vessel answer");
+      }
+      catch (error) { failures.push(`household share landing: ${error instanceof Error ? error.message : String(error)}`); }
+      if (failures.length === 0) {
+        const again = await send({ op: "wear", face: index, yes: true, settle: true });
+        if (again === null) failures.push("settled wear after household share landing: the vessel stopped answering");
+        else if (again["status"] === "error" || typeof again["switchRefused"] === "string") failures.push(`settled wear after household share landing: ${again["switchRefused"] ?? again["errorMessage"] ?? "the wear refused"}`);
+        else there = again;
+      }
+    }
+  } catch (error) {
+    failures.push(`founding pour: ${error instanceof Error ? error.message : String(error)}`);
+  }
+  let wornAgain: number | undefined;
+  if (worn !== null && worn !== index) {
+    try { if (await wearBack()) wornAgain = worn; }
+    catch (error) { failures.push(`restore face ${worn}: ${error instanceof Error ? error.message : String(error)}`); }
+  }
+  if (failures.length > 0) return { poured: false, why: failures.join("; "), reasons: failures, ...(wornAgain !== undefined ? { wornAgain } : {}) };
+  const again = wornAgain !== undefined ? { wornAgain } : {};
+  const outcome = pourOutcomeOf(there["pour"]);
+  if (outcome === null) return { poured: false, why: "the vessel answered the settled wear with no pour outcome, so nothing vouches that the pool poured", ...again };
+  const verdict = pourVerdict(outcome);
+  return verdict.whole
+    ? { poured: true, landed: verdict.landed, leaves: verdict.leaves, outside: verdict.outside, ...again }
+    : { poured: false, why: verdict.why.join("; "), reasons: verdict.why, landed: verdict.landed, leaves: verdict.leaves, ...again };
 }

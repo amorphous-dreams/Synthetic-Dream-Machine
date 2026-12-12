@@ -21,8 +21,8 @@ afterEach(() => { rmSync(root, { recursive: true, force: true }); delete process
 
 describe("a paper read-back joins the keep pair", () => {
   test("KM2 RED: a paper read-back binds a paper slot beside the passphrase; CONTROL: a passphrase bind binds no paper slot", async () => {
-    const { seatKeepAtUnlock, keepSlotAtBind, readKeepSeat, openKeepSeat } = await import("../src/keep-seat.js");
-    await seatKeepAtUnlock({ reading: "opens", opener: [0] }, STEWARD, () => {});
+    const { seatKeepPair, keepSlotAtBind, readKeepSeat, openKeepSeat } = await import("../src/keep-seat.js");
+    await seatKeepPair(STEWARD);
     const before = readKeepSeat()!.slots.slots.length;
     const draft = draftPaperPin();
     const confirmed = confirmPaperPin(draft, draft.sheets);

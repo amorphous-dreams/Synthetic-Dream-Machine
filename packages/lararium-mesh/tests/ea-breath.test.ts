@@ -32,7 +32,6 @@ describe("awaitIslandMsg — the island's own word ends the wake", () => {
     const wire = fakeWire();
     const wait = awaitIslandMsg<IslandMsg_Ea>({
       expectedType:  "ea",
-      resetOnTypes:  ["breath"],
       rejectOnTypes: ["fault"],
       subscribe:     wire.subscribe,
     });
@@ -46,7 +45,6 @@ describe("awaitIslandMsg — the island's own word ends the wake", () => {
     const wire = fakeWire();
     const wait = awaitIslandMsg<IslandMsg_Ea>({
       expectedType: "ea",
-      resetOnTypes: ["breath"],
       subscribe:    wire.subscribe,
     });
 

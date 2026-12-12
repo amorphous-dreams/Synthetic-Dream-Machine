@@ -1,6 +1,6 @@
 /**
  * bag-show-projected — a bag with no canon source rests under the house's projections (`<root>/projections/bags`, or a shared
- * wiki's canon bag under its realm, `<root>/projections/realms/<realm pet name>/bags/<slug>`), and the bag doors find it there
+ * wiki's canon bag under its realm, `<root>/realms/<realm pet name>/bags/<slug>`), and the bag doors find it there
  * when no `--dir` names another survey; the canon source still reads first.
  */
 import { afterEach, expect, test, vi } from "vitest";
@@ -26,7 +26,7 @@ test("a bag resting under projections/bags answers `bag show` with no --dir", as
   process.env["LAR_ROOT"] = root;
   process.env["LAR_BAGS"] = join(root, "canon");
   mkdirSync(join(root, "canon"), { recursive: true });
-  mkdirSync(join(root, "projections", "bags", "book"), { recursive: true });
+  mkdirSync(join(root, "bags", "book"), { recursive: true });
   expect(await show("book")).toBe(0);
 });
 
@@ -78,7 +78,7 @@ test("RED: a shared wiki's canon bag resting under its realm folder answers `bag
   process.env["LAR_ROOT"] = root;
   process.env["LAR_BAGS"] = join(root, "canon");
   mkdirSync(join(root, "canon"), { recursive: true });
-  const dir = join(root, "projections", "realms", "photos", "bags", "book");
+  const dir = join(root, "realms", "photos", "bags", "book");
   mkdirSync(dir, { recursive: true });
   expect(await show("book")).toBe(0);
   expect(await cmdBagDeclare({ command: "bag", positional: ["book"], options: { tier: "public" }, flags: { json: true } } as never)).toBe(0);
@@ -88,7 +88,7 @@ test("RED: a shared wiki's canon bag resting under its realm folder answers `bag
 test("CONTROL: a named --dir reads that survey alone, and a bag absent from it refuses", async () => {
   root = mkdtempSync(join(tmpdir(), "bag-show-projected-"));
   process.env["LAR_ROOT"] = root;
-  mkdirSync(join(root, "projections", "bags", "book"), { recursive: true });
+  mkdirSync(join(root, "bags", "book"), { recursive: true });
   mkdirSync(join(root, "elsewhere"), { recursive: true });
   await expect(show("book", { dir: join(root, "elsewhere") })).rejects.toThrow(/no bag "book" stands under/);
 });

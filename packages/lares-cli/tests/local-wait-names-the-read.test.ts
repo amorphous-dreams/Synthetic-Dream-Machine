@@ -5,11 +5,11 @@
  * carries the verb that was in flight and the whole command, so the next line an operator types sits in the refusal.
  */
 import { describe, test, expect } from "vitest";
-import { LocalWaitExpired } from "../src/local-connector.js";
+import { OutcomeUnknown } from "../src/local-connector.js";
 
-describe("LocalWaitExpired names its read-back door", () => {
+describe("OutcomeUnknown names its read-back door", () => {
   test("RED: the message names the verb in flight and `lares vessel request <id>`", () => {
-    const e = new LocalWaitExpired("LOAD", 5000, "req-abc");
+    const e = new OutcomeUnknown("LOAD", "req-abc");
     expect(e.message).toContain(`"LOAD"`);
     expect(e.message).toContain("`lares vessel request req-abc`");
     expect(e.requestId).toBe("req-abc");

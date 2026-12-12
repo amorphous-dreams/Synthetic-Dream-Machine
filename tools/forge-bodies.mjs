@@ -2,12 +2,12 @@
 // The bodies a forge holds, read by the kernel's word on each pid. Node builtins alone, so the raise pipes this one file from the
 // host checkout into a standing forge (`docker exec -i <forge> node --input-type=module - < tools/forge-bodies.mjs`): the code that
 // asks always matches the code that answers, whatever checkout the running forge carries. forge-reap re-exports it.
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-// Seat evidence from the held logs a bench keeps (`.lares/body-*.log`): a start line with no exit line and a living pid names a live body.
-export function seatEvidence(texts, alive) {
+// Body evidence from the held logs a bench keeps (`.lares/body-*.log`): a start line with no exit line and a living pid names a live body.
+export function bodyEvidence(texts, alive) {
   const evidence = { live: false, closed: false };
   for (const text of texts) {
     const started = new Map();
@@ -37,9 +37,9 @@ const pidLives = pid => processLives(pid);
 export function readBench(bench, alive = pidLives) {
   const dir = resolve(bench, '.lares');
   let names = [];
-  try { names = readdirSync(dir).filter(n => /^body-.*\.log$/.test(n)); } catch { /* no seat ever stood */ }
+  try { names = readdirSync(dir).filter(n => /^body-.*\.log$/.test(n)); } catch { /* no body ever stood */ }
   const texts = names.map(n => { try { return readFileSync(resolve(dir, n), 'utf8'); } catch { return ''; } });
-  const evidence = seatEvidence(texts, alive);
+  const evidence = bodyEvidence(texts, alive);
   let provisioning = false;
   try {
     const raw = readFileSync(resolve(bench, '.forge-owner'), 'utf8');
@@ -47,7 +47,7 @@ export function readBench(bench, alive = pidLives) {
     try { rec = JSON.parse(raw); } catch { /* an unreadable marker holds the bench */ }
     provisioning = typeof rec?.pid === 'number' ? alive(rec.pid, rec.start ?? null) : true;
   } catch { /* no marker */ }
-  return { ...evidence, live: evidence.live || provisioning, carded: names.length > 0 || existsSync(resolve(dir, 'seat')) };
+  return { ...evidence, live: evidence.live || provisioning, logged: names.length > 0 };
 }
 // The benches a live body (or a provisioner) works in now, by name: the raise reads it inside the forge, where the kernel answers
 // for each pid, and holds a forge recreate while any stands (lar:///ha.ka.ba/memory/state/held-out-map/2026-12-08-forge-rebuild-orphans).

@@ -400,7 +400,7 @@ uri-path  = "ha.ka.ba/lararium/mesh/dreamnet-prior-art"
 
 !! 2. Layer Mapping: Prior Art → DreamNet
 
-> ''Frame note (post-split residue).'' This 2026-05-28 mapping reads the prior art onto the then-current ''single five-layer stack''. The architecture later ''split that stack into two orthogonal axes'' — INFRA (FLOW · carriage, relay-floor → lararium → nexusGroup → DreamNet) ⊥ WHO (read · membership, vessel-key → personaGroup → cabalGroup), crossing at the vessel. The component rows below still hold one-for-one; only the //ladder// they sit in dissolved into a 2D coordinate. §4 #divergences carries the correction; the live model stands at <<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/dreamnet-architecture#/two-axis-topology`>>.
+> ''Frame note (post-split residue).'' This 2026-05-28 mapping reads the prior art onto the then-current ''single five-layer stack''. The architecture later ''split that stack into two orthogonal axes'' — INFRA (FLOW · carriage, relay-floor → lararium → nexusGroup → DreamNet) ⊥ WHO (read · membership, vessel-key → personaGroup → cabalGroup), crossing at the vessel. The component lines below still hold one-for-one; only the //ladder// they sit in dissolved into a 2D coordinate. §4 #divergences carries the correction; the live model stands at <<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/dreamnet-architecture#/two-axis-topology`>>.
 
 !!! Layer 1: device-vessel
 
@@ -585,7 +585,7 @@ The UCAN spec explicitly flags the confinement problem: certificate capabilities
 
 ''Prior art'': Braid-HTTP (IETF draft); Matrix Server-Server API; Hyperswarm (topic-based peer discovery); Set reconciliation
 
-''Addressed (discovery / anti-entropy leg):'' The content-resolution design specifies a ''DHT-free'' discovery chain for resolving content across the mesh: hint-named provider (Iroh BlobTicket `hash + NodeAddr`, discovery collapsed into the reference) → connected bag-peers `want-have` (Bitswap) → named bag-scoped tracker/rendezvous (opt-in, signed, replaceable) → declared-unresolved = PENDING (a first-class lawful state, never a thrown error). The one structurally-forced global Kademlia DHT stays BEHIND a causal-island boundary; the per-nexus `@oracle` root/index docId serves as a rendezvous ADDRESS, not a shared present. (The merge-type-negotiation envelope leg stays open.) <<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/content-resolution`>>
+''Addressed (discovery / anti-entropy leg):'' The content-resolution design specifies a ''DHT-free'' discovery chain for resolving content across the mesh: hint-named provider (Iroh BlobTicket `hash + NodeAddr`, discovery collapsed into the reference) → connected bag-peers `want-have` (Bitswap) → named bag-scoped tracker/rendezvous (opt-in, signed, replaceable) → declared-unresolved = PENDING (a first-class lawful state, never a thrown error). The one structurally-forced global Kademlia DHT stays BEHIND a causal-island boundary; the per-nexus `@floor` root/index docId serves as a rendezvous ADDRESS, not a shared present. (The merge-type-negotiation envelope leg stays open.) <<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/content-resolution`>>
 
 ---
 
@@ -664,6 +664,6 @@ The UCAN spec explicitly flags the confinement problem: certificate capabilities
 
 <<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/content-resolution`>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;n4n0QAmBZUMfl3WJc7cVfyUB3RUvFGv_fXKa2TIdKYA`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;ytJ39U63FjHvoXCKsL7vtmmsD8aNfkBl6ZUrDaKB5_o`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -40,7 +40,7 @@ Three other modes ride the verb. `new=true` lands a whole shrine from one source
 
 <<~ ahu slot=`#/takes`>>
 
-!! takes ~ face · pet · slot · file · text · add · base · instance · new · offer · lane · grant · echo · close · bridged · span
+!! takes ~ face · pet · slot · file · text · add · base · instance · new · offer · lane · grant · echo · span
 
 <<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/face`>>
 
@@ -53,12 +53,10 @@ Three other modes ride the verb. `new=true` lands a whole shrine from one source
 <<has entity=`arg` name=`base` params=`takes/digest ~ the slot digest this instance read (16 hex); an AI seat's whole write needs it`>>
 <<has entity=`arg` name=`instance` params=`takes/session-id ~ the writing instance; joins the presence`>>
 <<has entity=`arg` name=`new` params=`kind/switch ~ land a whole shrine from one source`>>
-<<has entity=`arg` name=`close` params=`kind/switch ~ the last ah: writes the closing beat (text), releases the seat and ends the reach; nothing hands back`>>
 <<has entity=`arg` name=`offer` params=`kind/switch ~ land an offering on the spirit's shelf`>>
 <<has entity=`arg` name=`lane` params=`takes/uri ~ beside offer, the lane's memory pointer`>>
 <<has entity=`arg` name=`grant` params=`takes/slice ~ beside offer, the grant's slice`>>
 <<has entity=`arg` name=`echo` params=`takes/hash ~ the mandate hash om handed this instance (64 hex)`>>
-<<has entity=`arg` name=`bridged` params=`takes/word ~ internal host-to-vessel transport carrying the seat a close ends; the host supplies it`>>
 <<has entity=`arg` name=`span` params=`takes/rank ~ the scale this write speaks at (pulse · beat · measure · arc · theme, a level 0..20 or N/rank); it lands as span-<slot> beside the slot's last writer, apart from the aperture a call takes in`>>
 ```
 
@@ -139,6 +137,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;Lv1YnR9cReI0VVXrbOvl8cKNuwXk8kkqevncieMkprs`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;Bb03oYP3h1Gr0tSUxW2RzXInsh5ckKkdq2yAKYNfSOc`>>
 
 <<^ code=`&#x0004;` to=`?`>>

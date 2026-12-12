@@ -3,17 +3,17 @@
  *
  * ── WHO DOES WHAT ───────────────────────────────────────────────────────────────────────────────
  * The command draws the bundle key and binds its routes in its own process. This module runs on the vessel's
- * MAIN THREAD, against the holder a person unlocked: it reads the face's standing section off the sealed rows,
+ * MAIN THREAD, against the holder a person unlocked: it reads the face's standing section off the sealed records,
  * asks the daemon island for the memory section sealed to the pair the bundle key derives, and seals the whole
- * body under that key. Ciphertext leaves; no row's plaintext does.
+ * body under that key. Ciphertext leaves; no record's plaintext does.
  *
- * ── THE TABLE PICKS THE ROWS ────────────────────────────────────────────────────────────────────
- * The carrier table's `bundle` column names every row a bundle carries (`bundleCarriers`). The cut walks that column
- * and runs one extractor per row; a row the column names with no extractor here refuses the cut, and
- * `BUNDLE_EXTRACTOR_CARRIERS` lets a test hold the two sets equal. No hand picks a row.
+ * ── THE TABLE PICKS THE RECORDS ────────────────────────────────────────────────────────────────────
+ * The carrier table's `bundle` column names every record a bundle carries (`bundleCarriers`). The cut walks that column
+ * and runs one extractor per record; a record the column names with no extractor here refuses the cut, and
+ * `BUNDLE_EXTRACTOR_CARRIERS` lets a test hold the two sets equal. No hand picks a record.
  *
  * ── WHAT A CUT REFUSES ──────────────────────────────────────────────────────────────────────────
- * The cut reads its vessel's own edge shadow ONCE, at its entry, and refuses under it before any row opens
+ * The cut reads its vessel's own edge shadow ONCE, at its entry, and refuses under it before any record opens
  * (`own-edge-shadowed`). The island's holder takes that one reading inside the ask the vessel signs and reads none
  * of its own. The cut then refuses, by name: a face this vessel holds no root for (`face-not-held`); a face the
  * standing vessel does not wear, since its island counts keys for the mounted face alone (`face-not-worn`); a board
@@ -88,16 +88,23 @@ type Parts = Partial<Mutable<Omit<FaceBundleBody, "names" | "recoveryContactSet"
   names: { petname?: string; handle?: string };
   /** The face's recovery-contact-set record as this vessel holds it, with the prefix it names; the key history decides whether it rides. */
   recoveryContactRecord?: FaceBundleRecoveryContactSet & { readonly prefix: string };
+  /** The root seals at the pūlama: the `persona-root` extractor writes the placeholder in its place. */
+  rootAtThePulama?: boolean;
 };
 type Extractor = (line: PersonaRosterLine, parts: Parts, ward: WardCredential | undefined) => Promise<void>;
 
+/** The seed a body carries where its root seals AT THE PŪLAMA: the vessel never holds it, so the keeper writes it in. */
+export const ROOT_AT_THE_PULAMA = "0".repeat(64);
+
 const hexOf = (bytes: Uint8Array): string => Buffer.from(bytes).toString("hex");
 
-/** One extractor per row the table's `bundle` column names: what of that row one face's bundle carries. */
+/** One extractor per record the table's `bundle` column names: what of that record one face's bundle carries. */
 const EXTRACTORS: Readonly<Record<string, Extractor>> = {
   // whole: the face's root, the seed its lineage signs with.
   // A cut hands the root off the vessel, so it opens under the face's ward alone (seat-harness#/the-ward).
   "persona-root": async (line, parts, ward) => {
+    // UNDER A PŪLAMA the root rests there alone: the body carries a placeholder, and the keeper writes the seed in as it seals.
+    if (ward === undefined && parts.rootAtThePulama === true) { parts.root = { signingKey: ROOT_AT_THE_PULAMA, verifyingKey: line.verifyingKey }; return; }
     const seed = await loadPersonaGroupRootSeed(line.handleIndex, ward);
     try { parts.root = { signingKey: hexOf(seed), verifyingKey: line.verifyingKey }; } finally { seed.fill(0); }
   },
@@ -128,7 +135,7 @@ const EXTRACTORS: Readonly<Record<string, Extractor>> = {
     const handle = (await (await makeNodePersonaDeclarationStore()).get(line.handleIndex))?.handle;
     if (typeof handle === "string" && handle.length > 0) parts.names.handle = handle;
   },
-  // whole: the records this face recognised, each under this face's own label; the book rests in the face's own row.
+  // whole: the records this face recognised, each under this face's own label; the book rests in the face's own record.
   "handle-book": async (line, parts) => {
     const mine = (await loadNodeHandleBook(line.handleIndex)).snapshot();
     parts.handleBook = { records: JSON.parse(JSON.stringify(mine.records)) as Record<string, unknown>[] };
@@ -151,7 +158,7 @@ const EXTRACTORS: Readonly<Record<string, Extractor>> = {
   },
 };
 
-/** The rows this module extracts, for the test that holds them equal to the table's column. */
+/** The records this module extracts, for the test that holds them equal to the table's column. */
 export const BUNDLE_EXTRACTOR_CARRIERS: readonly string[] = Object.freeze(Object.keys(EXTRACTORS));
 
 /** What a cut answers: the sealed body, what its memory section holds, and the face it carries. Nothing secret. */
@@ -163,13 +170,35 @@ export interface FaceBundleCut {
   readonly carries:    { readonly keyEvents: number; readonly faceProofKeys: number; readonly handleBookRecords: number; readonly petname: boolean; readonly handle: boolean; readonly recoveryContacts: number };
 }
 
+/** A cut's body before it seals: the body itself, what its memory section holds, the face, and what it carries. */
+export interface FaceBundleBodyCut {
+  readonly body:    FaceBundleBody;
+  readonly holds:   FaceBundleCut["holds"];
+  readonly face:    FaceBundleCut["face"];
+  readonly carries: FaceBundleCut["carries"];
+}
+
 /**
  * Cut face `face`'s bundle body and seal it under `bundleKey`. The caller owns the key and zero-fills it.
  * Refuses `BackupRefused` by name; a custody refusal (`CustodyLocked`, `CustodyRecordUnavailable`) passes through.
  */
 export async function cutFaceBundle(args: { readonly face: number; readonly bundleKey: Uint8Array; readonly door: BackupDoor | null; readonly ward?: WardCredential }): Promise<FaceBundleCut> {
+  const pair = bundleMemoryKeypair(args.bundleKey);
+  pair.secret.fill(0);
+  const cut = await cutFaceBundleBody({ face: args.face, door: args.door, memoryTo: pair.public, ...(args.ward ? { ward: args.ward } : {}) });
+  const bytes = faceBundleBodyBytes(cut.body);
+  try { return { sealedBody: sealFaceBundleBody(bytes, args.bundleKey), holds: cut.holds, face: cut.face, carries: cut.carries }; }
+  finally { bytes.fill(0); }
+}
+
+/**
+ * Cut face `face`'s bundle BODY, its memory section sealed to `memoryTo` (the public half of the pair the bundle's key derives).
+ * With no `ward`, the root seals at the pūlama (`rootAtThePulama`): the body carries `ROOT_AT_THE_PULAMA` where the seed would
+ * stand, and the keeper writes the seed in and seals the body under a key this vessel never holds. Refuses as `cutFaceBundle` does.
+ */
+export async function cutFaceBundleBody(args: { readonly face: number; readonly door: BackupDoor | null; readonly memoryTo: Uint8Array; readonly ward?: WardCredential; readonly rootAtThePulama?: boolean }): Promise<FaceBundleBodyCut> {
   const { face, door } = args;
-  // THE SHADOW, READ ONCE, AT THE ENTRY, and judged before any row opens: a vessel under its own shadow performs
+  // THE SHADOW, READ ONCE, AT THE ENTRY, and judged before any record opens: a vessel under its own shadow performs
   // no key act, whatever face the cut names. A raise this vessel counts while the cut runs binds its next act.
   const shadowed = door !== null && door.mountFace() !== null ? await door.ownEdgeShadowed() : false;
   if (shadowed) throw new BackupRefused("own-edge-shadowed", "this vessel reads a shadow over its own edge: a cut hands keys beyond the holder, and a vessel under its own shadow performs no key act");
@@ -179,15 +208,15 @@ export async function cutFaceBundle(args: { readonly face: number; readonly bund
   const worn = door?.mountFace() ?? null;
   if (door === null || worn !== face) {
     throw new BackupRefused("face-not-worn", worn === null
-      ? `this vessel's composition mounts no face, so no island counts keys for h${face}: mount it (\`lares vault unlock face=${face}\`) on a standing vessel, and cut`
-      : `this vessel's composition mounts h${worn}, so its island counts no key for h${face}: mount it (\`lares vault unlock face=${face}\`) on a standing vessel, and cut`);
+      ? `this vessel's composition mounts no face, so no island counts keys for h${face}: mount it (\`lares wear ${face}\`) on a standing vessel, and cut`
+      : `this vessel's composition mounts h${worn}, so its island counts no key for h${face}: mount it (\`lares wear ${face}\`) on a standing vessel, and cut`);
   }
   if (door.cutMemory === null) throw new BackupRefused("memory-unavailable", "no daemon island stands in this vessel, so no content-key holder answers the memory section");
 
-  const parts: Parts = { names: {} };
-  for (const { row } of bundleCarriers()) {
-    const extract = EXTRACTORS[row];
-    if (!extract) throw new Error(`face-bundle-cut: the carrier table's bundle column names "${row}" and no extractor reads it; nothing was cut`);
+  const parts: Parts = { names: {}, ...(args.rootAtThePulama === true && args.ward === undefined ? { rootAtThePulama: true } : {}) };
+  for (const { record } of bundleCarriers()) {
+    const extract = EXTRACTORS[record];
+    if (!extract) throw new Error(`face-bundle-cut: the carrier table's bundle column names "${record}" and no extractor reads it; nothing was cut`);
     await extract(line, parts, args.ward);
   }
 
@@ -199,17 +228,16 @@ export async function cutFaceBundle(args: { readonly face: number; readonly bund
   }
 
   // THE MEMORY SECTION seals inside the island, to the pair this bundle's key alone derives.
-  const pair = bundleMemoryKeypair(args.bundleKey);
   let memory: { section: string; holds: readonly FaceBundleHolding[] };
   try {
-    memory = await door.cutMemory(pair.public);
+    memory = await door.cutMemory(args.memoryTo);
   } catch (err) {
     if (err instanceof IslandVerbRefused) {
       if (err.reason === "own-edge-shadowed") throw new BackupRefused("own-edge-shadowed", "this vessel's content-key holder reads a shadow over its own edge: nothing was cut");
       throw new BackupRefused("memory-unavailable", `this vessel's island answered no memory section (${err.reason ?? err.message}): nothing was cut`);
     }
     throw err;
-  } finally { pair.secret.fill(0); }
+  }
 
   // THE RECOVERY CONTACT SET rides where the history's head commits it, under this face's own prefix.
   const head = kel[kel.length - 1]!;
@@ -224,17 +252,14 @@ export async function cutFaceBundle(args: { readonly face: number; readonly bund
     addressSecret: parts.addressSecret!,
     memory: { section: memory.section, holds: memory.holds.map((h) => ({ bagId: h.bagId, founding: h.founding, keyVersion: h.keyVersion })) },
   };
-  const bytes = faceBundleBodyBytes(body);
-  try {
-    return {
-      sealedBody: sealFaceBundleBody(bytes, args.bundleKey),
-      holds: body.memory.holds,
-      face: { handleIndex: line.handleIndex, verifyingKey: line.verifyingKey },
-      carries: {
-        keyEvents: kel.length, faceProofKeys: body.faceProofKeys.length, handleBookRecords: body.handleBook.records.length,
-        petname: body.names.petname !== undefined, handle: body.names.handle !== undefined,
-        recoveryContacts: body.recoveryContactSet?.recoveryContacts.length ?? 0,
-      },
-    };
-  } finally { bytes.fill(0); }
+  return {
+    body,
+    holds: body.memory.holds,
+    face: { handleIndex: line.handleIndex, verifyingKey: line.verifyingKey },
+    carries: {
+      keyEvents: kel.length, faceProofKeys: body.faceProofKeys.length, handleBookRecords: body.handleBook.records.length,
+      petname: body.names.petname !== undefined, handle: body.names.handle !== undefined,
+      recoveryContacts: body.recoveryContactSet?.recoveryContacts.length ?? 0,
+    },
+  };
 }

@@ -1,11 +1,11 @@
 /**
  * THE NODE'S VEIL-LIFT LINK, twin of the browser's (`browser-veil-lift`): each face a node's veil lands under keeps one private record the
- * vessel's own key signs ({veil, face, atom}, `@lararium/mesh` veil-lift), resting as a face row under that face's custody alone.
+ * vessel's own key signs ({veil, face, atom}, `@lararium/mesh` veil-lift), resting as a face record under that face's custody alone.
  *
  *   NV1  the keep signs with the vessel's key and names the face's atom; the record verifies and reads back.
  *   NV2  a replayed keep for the same veil and atom writes nothing new: the standing record answers.
  *   NV3  each face holds its own record: two faces' records share the veil's key and nothing else.
- *   NV4  the record rests as a face row the carrier table names (`veil-lift`), never a place row.
+ *   NV4  the record rests as a face record the carrier table names (`veil-lift`), never a place record.
  */
 import { seatSuiteWard } from "./support/scratch-custody-setup.js";
 seatSuiteWard();
@@ -51,10 +51,10 @@ describe("the node's veil-lift link", () => {
     expect(JSON.stringify(b)).not.toContain("group-veil-a");
   });
 
-  it("NV4: the record rests as a face row the carrier table names", () => {
-    const row = carrierTable().find((r) => r.row === "veil-lift");
-    expect(row, "the carrier table names the veil-lift row").toBeDefined();
-    expect(row!.custody).toBe("face-hot");
-    expect(row!.faceRecord?.inner.test(veilLiftGroupFile("group-veil-a"))).toBe(true);
+  it("NV4: the record rests as a face record the carrier table names", () => {
+    const record = carrierTable().find((r) => r.record === "veil-lift");
+    expect(record, "the carrier table names the veil-lift record").toBeDefined();
+    expect(record!.custody).toBe("face-hot");
+    expect(record!.faceRecord?.inner.test(veilLiftGroupFile("group-veil-a"))).toBe(true);
   });
 });

@@ -9,7 +9,6 @@ import {
 } from "@lararium/mesh/gate-bundle-door";
 import { utf8Bytes } from "@lararium/mesh/crypto";
 import { INTENT_RELAY_ROUTE, type IntentRelayResult } from "@lararium/mesh/intent-relay-door";
-import { type GateDeadlines } from "@lararium/mesh/face-gate-door";
 import type { FaceGateServer, StoodGate } from "./face-gate-server.js";
 import type { HttpFaceDispatcher } from "./http-face-dispatcher.js";
 import { makeIntentRelayGate } from "./intent-relay-door.js";
@@ -35,7 +34,6 @@ export function intentRelayService(ports: {
   readonly gateServer: FaceGateServer;
   readonly dispatcher?: HttpFaceDispatcher;
   readonly rootDoor: CustodyRootDoor;
-  readonly deadlines: GateDeadlines;
   readonly faces: (group: string) => Promise<IntentRelayFace | null>;
   readonly log: (message: string) => void;
 }): IntentRelayService {
@@ -81,7 +79,7 @@ export function intentRelayService(ports: {
         try { bundle = deriveGateBundle(sovereignGateRoot(ports.rootDoor), utf8Bytes(group), sovereignRoute(INTENT_RELAY_ROUTE)); }
         catch { if (!floorSaid) { floorSaid = true; ports.log("[lar-gate] intent relay rests shut while vessel custody stays locked"); } continue; }
         if (closed) { bundle.drop(); return; }
-        const gate = makeIntentRelayGate({ bundle, group, ring, admit: face.admit, deadlines: ports.deadlines });
+        const gate = makeIntentRelayGate({ bundle, group, ring, admit: face.admit });
         let at: StoodGate | null = null;
         try {
           at = ports.gateServer.stand({ gate, pin: bundle.pin });

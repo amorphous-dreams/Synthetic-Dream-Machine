@@ -56,8 +56,19 @@ describe("hermCasTransit — the Herm's /cas/<cid> as the fetch door's last leg"
     );
     const got = await resolve(cid);
     expect(got && sha256HexBytesSync(got)).toBe(cid);
-    expect(asked, "the fleet is asked FIRST").toEqual(["fleet-peer-a"]);
+    expect(asked, "the fleet holder gets asked beside the Herm").toEqual(["fleet-peer-a"]);
     expect(existsSync(join(casDir, cid))).toBe(true);
+  });
+
+  test("a fleet discovery that never ends holds back no Herm holder: the read lands from the Herm", async () => {
+    const likeness = utf8Bytes("a public likeness behind a silent fleet"); const cid = sha256HexBytesSync(likeness);
+    const herm = await fakeHerm({ [cid]: likeness });
+    const casDir = mkdtempSync(join(tmpdir(), "lr-herm-transit-")); dirs.push(casDir);
+    const silentFleet: CasTransitTransport = { discover: () => new Promise(() => {}), fetchBlock: () => new Promise(() => {}) };
+    const resolve = makeCidResolver((c) => readCasBlobFromFs(c, casDir), composeCasTransits(silentFleet, hermCasTransit(herm)),
+      (c, bytes) => { writeCasEntriesFs([{ cid: c, bytes }], casDir); });
+    const got = await resolve(cid);
+    expect(got && sha256HexBytesSync(got)).toBe(cid);
   });
 
   test("CONTROL: the Herm answers 404 → null, nothing written", async () => {
@@ -81,7 +92,6 @@ describe("hermCasTransit — the Herm's /cas/<cid> as the fetch door's last leg"
   });
 
   test("CONTROL: no Herm named → the fleet leg alone, its holders unchanged", async () => {
-    const composed = composeCasTransits(darkFleet, null);
-    expect(await composed.discover("x".repeat(64))).toEqual(["fleet-peer-a"]);
+    expect(composeCasTransits(darkFleet, null)).toBe(darkFleet);
   });
 });

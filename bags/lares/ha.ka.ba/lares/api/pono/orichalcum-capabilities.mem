@@ -7,7 +7,7 @@
 cacheable = true
 namespace = "&#x2299;"
 role      = "invariant law: Orichalcum capability profile — UCAN-compatible at wire boundary, Lararium-native semantic caveats; authority-gate law for wiki islands, edge islands, and canon MOVE"
-tags      = ["api/pono/meme"]
+tags      = ["lar:///ha.ka.ba/lares/api/pono/meme"]
 title     = "lar:///ha.ka.ba/lares/api/pono/orichalcum-capabilities"
 type      = "text/memetic-wikitext+tiddlywiki"
 uri-path  = "ha.ka.ba/lares/api/pono/orichalcum-capabilities"
@@ -277,6 +277,6 @@ the crypto gate, not instead of it.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;hTahrpBPg4vLSnmgxepoaXnY5jq3nt8iAcPMkx5WRSA`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;MJLpq2bOE8A620KvLl5m5L-qE0VnWr3ia3-AD-bqiK8`>>
 
 <<^ code=`&#x0004;` to=`?`>>

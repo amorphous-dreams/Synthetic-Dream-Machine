@@ -20,14 +20,14 @@ import * as A from "@automerge/automerge";
 import { composeVessel, type CapModule } from "@lararium/mesh/cap-compose";
 import { deterministicDocUrl } from "@lararium/mesh/deterministic-doc";
 import { seatMintCensus } from "@lararium/mesh/mint-census";
-import { type DocCensusRow } from "@lararium/mesh/doc-census";
+import { type DocCensusEntry } from "@lararium/mesh/doc-census";
 import { readDocCensus, ROOT_STORE } from "../src/doc-census-door.js";
 
 const dirs: string[] = [];
 afterEach(() => { for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true }); });
 
 const idOf = (url: string): string => url.replace(/^automerge:/, "");
-const row = (fields: Record<string, unknown>) => ({ tiddler: fields, meta: {} });
+const entry = (fields: Record<string, unknown>) => ({ tiddler: fields, meta: {} });
 
 /** Walk every file under `dir`, for the removes-nothing control. */
 function files(dir: string): string[] {
@@ -44,24 +44,24 @@ async function plantHouse() {
   dirs.push(storageDir);
   const repo = new Repo({ storage: new NodeFSStorageAdapter(storageDir), network: [] });
   const doc = (tiddlers: Record<string, unknown> = {}): AutomergeUrl => repo.create({ tiddlers }).url;
-  const mint = doc({ x: row({ text: "minted" }) });
-  const bound = doc({ x: row({ text: "bound" }) });
-  const bag = doc({ x: row({ text: "a bag" }) });
-  const slot = doc({ x: row({ text: "a slot" }) });
-  const stateRow = doc({ x: row({ text: "a device" }) });
-  const catRow = doc({ x: row({ text: "a bag's doc" }) });
-  const state = doc({ "device/one": row({ text: stateRow }) });
+  const mint = doc({ x: entry({ text: "minted" }) });
+  const bound = doc({ x: entry({ text: "bound" }) });
+  const bag = doc({ x: entry({ text: "a bag" }) });
+  const slot = doc({ x: entry({ text: "a slot" }) });
+  const stateEntry = doc({ x: entry({ text: "a device" }) });
+  const catEntry = doc({ x: entry({ text: "a bag's doc" }) });
+  const state = doc({ "device/one": entry({ text: stateEntry }) });
   const daemon = doc({
-    [`personal-minted/fp1/${idOf(mint)}`]: row({ text: mint, kind: "binding-mint", "binding-kind": "personal-binding" }),
-    "lar:///ha.ka.ba/bindings/fp2": row({ text: bound, kind: "personal-binding", fingerprint: "fp2" }),
-    "lar:///ha.ka.ba/keyhive/bag-doc/vessel/abc": row({ text: "kh-doc", bag }),
-    "lar:///ha.ka.ba/wikis/notes/personal": row({ text: slot }),
+    [`personal-minted/fp1/${idOf(mint)}`]: entry({ text: mint, kind: "binding-mint", "binding-kind": "personal-binding" }),
+    "lar:///ha.ka.ba/bindings/fp2": entry({ text: bound, kind: "personal-binding", fingerprint: "fp2" }),
+    "lar:///ha.ka.ba/keyhive/bag-doc/vessel/abc": entry({ text: "kh-doc", bag }),
+    "lar:///ha.ka.ba/wikis/notes/personal": entry({ text: slot }),
   });
-  const catalog = doc({ "lar:///ha.ka.ba/bags/x": row({ text: catRow }) });
+  const catalog = doc({ "lar:///ha.ka.ba/bags/x": entry({ text: catEntry }) });
   const derivedUrl = deterministicDocUrl("lar:///ha.ka.ba/test/derived#a-key-never-labelled");
   const derived = repo.import(A.save(A.from({ tiddlers: {} })), { docId: idOf(derivedUrl) as never }).url;
-  const second = doc({ y: row({ text: "named by an orphan" }) });
-  const orphan = doc({ z: row({ text: second }) });
+  const second = doc({ y: entry({ text: "named by an orphan" }) });
+  const orphan = doc({ z: entry({ text: second }) });
   await repo.flush();
   await repo.shutdown();
   // A SEALED DOCUMENT: bytes at rest that open as no Automerge chunk, and a key this test never hands the door.
@@ -75,7 +75,7 @@ async function plantHouse() {
   // AN ISLAND STORE holding a copy of the mint document.
   const m = idOf(mint);
   cpSync(join(storageDir, m.slice(0, 2), m.slice(2)), join(storageDir, "notes", m.slice(0, 2), m.slice(2)), { recursive: true });
-  return { storageDir, ids: Object.fromEntries(Object.entries({ mint, bound, bag, slot, stateRow, catRow, state, daemon, catalog, derived, second, orphan }).map(([k, v]) => [k, idOf(v)])), sealedId, shellId };
+  return { storageDir, ids: Object.fromEntries(Object.entries({ mint, bound, bag, slot, stateEntry, catEntry, state, daemon, catalog, derived, second, orphan }).map(([k, v]) => [k, idOf(v)])), sealedId, shellId };
 }
 
 describe("the document census reads every name", () => {
@@ -99,19 +99,19 @@ describe("the document census reads every name", () => {
         { id: ids.state!, kind: "pointer", by: "the vessel state" },
       ],
     });
-    const of = (id: string, store = ROOT_STORE): DocCensusRow => reading.rows.find((r) => r.id === id && r.store === store)!;
+    const of = (id: string, store = ROOT_STORE): DocCensusEntry => reading.entries.find((r) => r.id === id && r.store === store)!;
     const kinds = (id: string): string[] => of(id).names.map((n) => n.kind);
     expect(of(ids.mint!).class).toBe("current");
     expect(kinds(ids.mint!)).toContain("binding-mint");
     expect(kinds(ids.bound!)).toContain("binding");
     expect(kinds(ids.bag!)).toContain("keyhive-bag");
     expect(kinds(ids.slot!)).toContain("slot");
-    expect(kinds(ids.stateRow!)).toContain("doc");
-    expect(kinds(ids.catRow!)).toContain("catalog");
+    expect(kinds(ids.stateEntry!)).toContain("doc");
+    expect(kinds(ids.catEntry!)).toContain("catalog");
     expect(kinds(ids.derived!)).toContain("derived");
     expect(of(ids.derived!).names.find((n) => n.kind === "derived")!.by).not.toContain("a-key-never-labelled");
     expect(kinds(idOf(capMinted))).toContain("cap-mint");
-    for (const k of ["mint", "bound", "bag", "slot", "stateRow", "catRow", "state", "daemon", "catalog", "derived"]) expect(of(ids[k]!).class, k).toBe("current");
+    for (const k of ["mint", "bound", "bag", "slot", "stateEntry", "catEntry", "state", "daemon", "catalog", "derived"]) expect(of(ids[k]!).class, k).toBe("current");
     expect(of(ids.orphan!).class).toBe("orphan");
     expect(of(ids.orphan!).why).toBe("unnamed");
     expect(of(ids.second!).class).toBe("orphan");
@@ -131,7 +131,7 @@ describe("the document census reads every name", () => {
 
   test("CONTROL: a sealed document the door opens counts its own references", async () => {
     const { storageDir, ids, sealedId } = await plantHouse();
-    const opened = A.save(A.from({ tiddlers: { "lar:///ha.ka.ba/sealed/row": row({ text: `automerge:${ids.orphan}` }) } }));
+    const opened = A.save(A.from({ tiddlers: { "lar:///ha.ka.ba/sealed/entry": entry({ text: `automerge:${ids.orphan}` }) } }));
     const reading = await readDocCensus({
       storageDir,
       repo: { handles: {} },
@@ -139,7 +139,7 @@ describe("the document census reads every name", () => {
       pointers: () => [{ id: sealedId, kind: "pointer", by: "a sealed home" }],
       openSealed: async (id) => (id === sealedId ? [opened] : []),
     });
-    const of = (id: string): DocCensusRow => reading.rows.find((r) => r.id === id && r.store === ROOT_STORE)!;
+    const of = (id: string): DocCensusEntry => reading.entries.find((r) => r.id === id && r.store === ROOT_STORE)!;
     expect(of(sealedId).read).toBe("opened");
     expect(of(sealedId).class).toBe("current");
     expect(of(ids.orphan!).class).toBe("current");
@@ -152,6 +152,6 @@ describe("the document census reads every name", () => {
     dirs.push(storageDir);
     const reading = await readDocCensus({ storageDir, repo: { handles: {} }, roles: () => new Map() });
     expect(reading.stores.map((s) => s.name)).toEqual([ROOT_STORE]);
-    expect(reading.rows).toEqual([]);
+    expect(reading.entries).toEqual([]);
   });
 });

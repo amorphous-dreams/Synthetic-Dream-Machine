@@ -27,7 +27,7 @@ import { supplySessionFace } from "@lararium/mesh/session-face";
 import type { PeerClass } from "@lararium/mesh/island-protocol";
 import type { PresentationArm } from "@lararium/mesh/gate-exchange-door";
 import type { CarriageEntry } from "@lararium/mesh/carriage-registry";
-import type { FaceGate, GateDeadlines, GateSessionTable } from "@lararium/mesh/face-gate-door";
+import type { FaceGate, GateSessionTable } from "@lararium/mesh/face-gate-door";
 import type { FaceKey, FaceScope, VesselFaceCertificate, VesselFaceKey } from "@lararium/mesh/face-proof-subjects";
 import type { FederationPosture } from "@lararium/mesh/federation-gate";
 import type { GateBundlePin, GateRootDoor } from "@lararium/mesh/gate-bundle-door";
@@ -61,11 +61,6 @@ export { LarWSClientAdapter } from "@lararium/mesh/lar-ws-client-adapter";
 export { hearthPinIndex } from "@lararium/mesh/admit-gate-pin";
 export { DAEMON_BAG_ID } from "@lararium/mesh/lar-uris";
 
-/** The clock deadlines the gate draws on the process clock. */
-export function clockDeadlines(ms: number): GateDeadlines {
-  return { draw(lapse) { const t = setTimeout(lapse, ms); return { cancel: () => clearTimeout(t) }; } };
-}
-
 export interface CrossingGate {
   readonly nexus: NexusAid;
   readonly gate:  FaceGate;
@@ -79,7 +74,7 @@ export interface CrossingGate {
  */
 export async function standCrossingGate(opts: {
   nexus: string; sessions: GateSessionTable; admitting?: boolean; posture?: FederationPosture; audience?: string; route?: string;
-  hearth?: string; deadlineMs?: number;
+  hearth?: string; onRefuse?: (reason: string) => void;
 }): Promise<CrossingGate> {
   const nexus = opts.nexus as NexusAid;
   const epoch = epochOf(nexus);
@@ -93,7 +88,8 @@ export async function standCrossingGate(opts: {
   const admits = presentedAdmitReader(() => held);
   const posture = opts.posture ?? "private";
   const gate = makeFaceGate({
-    bundle, nexus, audience: opts.audience ?? CROSSING_AUDIENCE, deadlines: clockDeadlines(opts.deadlineMs ?? 10_000), withdrawals: memoryBackedWithdrawals(),
+    ...(opts.onRefuse ? { onRefuse: opts.onRefuse } : {}),
+    bundle, nexus, audience: opts.audience ?? CROSSING_AUDIENCE,  withdrawals: memoryBackedWithdrawals(),
     admits: { read: (arm) => admits.read(arm), readPlace: (arm) => admits.readPlace(arm) },
     shadows: {
       consult: () => ({ aside: false, fleetAside: false }),

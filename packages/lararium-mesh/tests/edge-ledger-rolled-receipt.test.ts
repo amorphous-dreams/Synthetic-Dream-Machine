@@ -2,21 +2,21 @@
  * edge-ledger-rolled-receipt — A ROLL MARK COUNTS ONLY UNDER A RECEIPT THIS VESSEL'S KEY SIGNED (road `T33`).
  *
  * The finding (the train t2 cold read, wave three, N2): `markRaiseRolled` kept `{edgeId, how, seat}` and dropped the
- * roll's receipt, and every reader of the `rolled/<raise>` rows (`raisesSeenThrough`, `rolledRaises`, `keptSeatRolls`)
- * counted any row standing there. A hand that writes the vessel's ledger plants `rolled/<raise>` and the raise reads
+ * roll's receipt, and every reader of the `rolled/<raise>` entries (`raisesSeenThrough`, `rolledRaises`, `keptSeatRolls`)
+ * counted any entry standing there. A hand that writes the vessel's ledger plants `rolled/<raise>` and the raise reads
  * answered: seat-duties skips its roll, and a lifted device's edge reads `returned` while its key roll stays owed.
  *
- *   R1  RED: a planted row (no receipt, or a receipt under another key, or one altered after signing) answers nothing:
+ *   R1  RED: a planted entry (no receipt, or a receipt under another key, or one altered after signing) answers nothing:
  *       the raise stays out of `raisesSeenThrough` and `rolledRaises`, `keptSeatRolls` keeps no roll for it, and the
  *       lifted edge still reads `owing`.
  *   R1c CONTROL: the vessel's own receipt-signed mark answers the raise in every reader, and the edge reads `returned`.
- *   R2  RED: a planted row never blocks the genuine mark; the genuine roll lands over it, receipt and all, and the kept
+ *   R2  RED: a planted entry never blocks the genuine mark; the genuine roll lands over it, receipt and all, and the kept
  *       roll verifies under the vessel's key.
  *   R3  CONTROL: a mark answered with no authority still stays out of `raisesSeenThrough` (the seat may stand), and a
  *       later answer from this vessel's own key steps it up.
  *   R4  RED (train t4's Sol read, MEDIUM, measured): this vessel's own valid receipt replayed from ANOTHER scope or ANOTHER
- *       raise into the target row answers nothing there, and never blocks the genuine target mark: the writer preserves
- *       an existing row only under the readers' own validity (receipt, scope, raise). CONTROL: a valid own row for the
+ *       raise into the target entry answers nothing there, and never blocks the genuine target mark: the writer preserves
+ *       an existing entry only under the readers' own validity (receipt, scope, raise). CONTROL: a valid own entry for the
  *       target stands, and its first answer stays.
  */
 import { describe, expect, it } from "vitest";
@@ -44,7 +44,7 @@ const plant = (doc: LarDoc, text: string): void => {
 const lifted: EdgeReading = { stands: false, raiseCids: [RAISE] } as unknown as EdgeReading;
 
 describe("a roll mark counts only under a receipt this vessel's key signed (T33)", () => {
-  it("R1 — RED: a planted row answers nothing", async () => {
+  it("R1 — RED: a planted entry answers nothing", async () => {
     const key = await ed25519VerifyingKeyFromSeed(OWN);
     const plants: Record<string, string> = {
       "no receipt": JSON.stringify({ edgeId: EDGE, how: "revoked" }),
@@ -71,7 +71,7 @@ describe("a roll mark counts only under a receipt this vessel's key signed (T33)
     expect(edgeStandingOf(lifted, raisesSeenThrough(doc, SCOPE, key)), "R1c").toBe("returned");
   });
 
-  it("R2 — RED: a planted row never blocks the genuine mark, and the kept roll carries its receipt", async () => {
+  it("R2 — RED: a planted entry never blocks the genuine mark, and the kept roll carries its receipt", async () => {
     const key = await ed25519VerifyingKeyFromSeed(OWN);
     const doc = emptyLedger();
     plant(doc, JSON.stringify({ edgeId: EDGE, how: "gone" }));
@@ -91,7 +91,7 @@ describe("a roll mark counts only under a receipt this vessel's key signed (T33)
     expect([...raisesSeenThrough(doc, SCOPE, key)]).toEqual([RAISE]);
   });
 
-  it("R4 — RED: an own receipt replayed from another scope or raise never blocks the genuine target mark; CONTROL: a valid own row stands", async () => {
+  it("R4 — RED: an own receipt replayed from another scope or raise never blocks the genuine target mark; CONTROL: a valid own entry stands", async () => {
     const key = await ed25519VerifyingKeyFromSeed(OWN);
     const OTHER_SCOPE = "9b".repeat(32), OTHER_RAISE = "b2".repeat(32);
     const replays: Record<string, SeatRoll> = {
@@ -105,7 +105,7 @@ describe("a roll mark counts only under a receipt this vessel's key signed (T33)
       markRaiseRolled(doc, SCOPE, RAISE, await signed("revoked"), key);
       expect([...raisesSeenThrough(doc, SCOPE, key)], `R4: the genuine target mark lands over the replay: ${what}`).toEqual([RAISE]);
     }
-    // CONTROL: a valid own row for the target stands; a later answer moves nothing (the first answer stays).
+    // CONTROL: a valid own entry for the target stands; a later answer moves nothing (the first answer stays).
     const doc = emptyLedger();
     markRaiseRolled(doc, SCOPE, RAISE, await signed("revoked"), key);
     markRaiseRolled(doc, SCOPE, RAISE, await signed("gone"), key);

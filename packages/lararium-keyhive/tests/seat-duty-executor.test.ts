@@ -3,7 +3,7 @@ import type { SeatDuty, SeatRoll, SeatRollSink } from "@lararium/mesh/seat-dutie
 import { runSeatDuties, subscribeSeatRolls, announceSeatRoll, type SeatKeyShore } from "../src/seat-duty-executor.js";
 
 const seat = { group: "group", member: "member" };
-const row = (patch: Partial<Extract<SeatDuty, { kind: "revoke" }>> = {}): SeatDuty => ({ kind: "revoke", scope: "scope", edgeId: "edge", seat, raiseCids: ["raise"], then: "leave-out", ...patch });
+const entry = (patch: Partial<Extract<SeatDuty, { kind: "revoke" }>> = {}): SeatDuty => ({ kind: "revoke", scope: "scope", edgeId: "edge", seat, raiseCids: ["raise"], then: "leave-out", ...patch });
 function shore(revoke: "revoked" | "gone" | "no-authority" = "revoked", fresh: "seated" | "unknown-party" = "seated", calls: string[] = []) {
   const value: SeatKeyShore = {
     async revokeSeat() { calls.push("revoke"); return revoke; },
@@ -16,27 +16,27 @@ const sinkOf = (calls: string[], reject = false): SeatRollSink => async () => { 
 describe("runSeatDuties carries each owed act", () => {
   test("a revoke rolls its raises through the sink", async () => {
     const s = shore(), calls: string[] = [];
-    const out = await runSeatDuties(s.value, [row()], sinkOf(calls));
+    const out = await runSeatDuties(s.value, [entry()], sinkOf(calls));
     expect(s.calls).toEqual(["revoke"]); expect(calls).toEqual(["sink"]); expect(out[0]?.marks).toEqual(["raise"]);
   });
   test("a fresh seat follows the delivered roll", async () => {
     const calls: string[] = [], s = shore("revoked", "seated", calls);
-    await runSeatDuties(s.value, [row({ then: "seat-afresh" })], sinkOf(calls));
+    await runSeatDuties(s.value, [entry({ then: "seat-afresh" })], sinkOf(calls));
     expect(calls).toEqual(["revoke", "sink", "seatAfresh"]);
   });
   test("a rejected roll leaves its raise unmarked and skips a fresh seat", async () => {
     const s = shore(), calls: string[] = [];
-    const out = await runSeatDuties(s.value, [row({ then: "seat-afresh" })], sinkOf(calls, true));
+    const out = await runSeatDuties(s.value, [entry({ then: "seat-afresh" })], sinkOf(calls, true));
     expect(out[0]?.did).toBe("undelivered"); expect(out[0]?.marks).toEqual([]); expect(s.calls).toEqual(["revoke"]);
-    const control = await runSeatDuties(s.value, [row()], sinkOf([])); expect(control[0]?.marks).toEqual(["raise"]);
+    const control = await runSeatDuties(s.value, [entry()], sinkOf([])); expect(control[0]?.marks).toEqual(["raise"]);
   });
   test("a seat without revoke authority keeps its seat", async () => {
-    const s = shore("no-authority"), out = await runSeatDuties(s.value, [row({ then: "seat-afresh" })], () => {});
+    const s = shore("no-authority"), out = await runSeatDuties(s.value, [entry({ then: "seat-afresh" })], () => {});
     expect(out[0]?.did).toBe("no-authority"); expect(out[0]?.marks).toEqual(["raise"]); expect(s.calls).toEqual(["revoke"]);
   });
   test("a revoke without raises calls no sink", async () => {
     const s = shore(), calls: string[] = [];
-    await runSeatDuties(s.value, [row({ raiseCids: [] })], sinkOf(calls)); expect(calls).toEqual([]);
+    await runSeatDuties(s.value, [entry({ raiseCids: [] })], sinkOf(calls)); expect(calls).toEqual([]);
   });
   test("a settled raise rolls as gone", async () => {
     const rolls: SeatRoll[] = [];
@@ -44,7 +44,7 @@ describe("runSeatDuties carries each owed act", () => {
     const out = await runSeatDuties(shore().value, [duty], (roll) => { rolls.push(roll); });
     expect(rolls[0]?.how).toBe("gone"); expect(out[0]?.did).toBe("settled"); expect(out[0]?.marks).toEqual(["raise"]);
   });
-  test("a forked row performs no key act", async () => {
+  test("a forked entry performs no key act", async () => {
     const s = shore(), out = await runSeatDuties(s.value, [{ kind: "forked", scope: "scope" }], () => { throw new Error("called"); });
     expect(s.calls).toEqual([]); expect(out[0]?.did).toBe("forked");
   });

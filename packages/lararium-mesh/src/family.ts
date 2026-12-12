@@ -521,10 +521,10 @@ export function consequence(view: FamilyView, act: FamilyAct): Consequence {
   const done = (): Consequence => {
     if (view.readOnly === true && acts.length > 0) refusals.push({ title: act.title, code: "read-only-seat" });
     const named = new Set<string>([act.title]);
-    for (const row of acts) { named.add(row.title); if (row.to !== undefined) named.add(row.to); }
-    for (const row of leaves) named.add(row.title);
+    for (const tiddler of acts) { named.add(tiddler.title); if (tiddler.to !== undefined) named.add(tiddler.to); }
+    for (const tiddler of leaves) named.add(tiddler.title);
     for (const title of orphans) named.add(title);
-    for (const row of refusals) named.add(row.title);
+    for (const tiddler of refusals) named.add(tiddler.title);
     const versions: Record<string, string | null> = {};
     for (const title of [...named].sort()) versions[title] = view.version?.(title) ?? null;
     return { act: act.kind, target: act.title, bare, position: reading.position, family: reading.root, acts, leaves, orphans, refusals, versions };
@@ -665,10 +665,10 @@ export function consequence(view: FamilyView, act: FamilyAct): Consequence {
 
 /** The tombstones a consequence lands, in the order it names them. */
 export function tombstonesOf(c: Consequence): string[] {
-  return c.acts.filter((row) => row.act === "tombstone").map((row) => row.title);
+  return c.acts.filter((tiddler) => tiddler.act === "tombstone").map((tiddler) => tiddler.title);
 }
 
 /** The retracts a consequence lands (a reveal delete, a move's source), in the order it names them. */
 export function retractsOf(c: Consequence): string[] {
-  return c.acts.filter((row) => row.act === "retract").map((row) => row.title);
+  return c.acts.filter((tiddler) => tiddler.act === "retract").map((tiddler) => tiddler.title);
 }

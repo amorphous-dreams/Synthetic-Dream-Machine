@@ -4,7 +4,7 @@
  * A boot re-stands a keyhive identity three ways: from the seed and the replayed cap events alone, from the
  * seed with its prekey secrets imported before the replay, or from its Archive. The seed names the identity
  * in all three. The document's CGKA does not follow the name: it initialises only for a holder of the prekey
- * secret the creator's leaf was keyed to. A probe measures; each row below is a reading with its control.
+ * secret the creator's leaf was keyed to. A probe measures; each entry below is a reading with its control.
  *
  *   EVENTS ALONE              the document is known and its CGKA stands empty: the creator can neither seat
  *                             a member nor seal a chunk ("Cgka is not initialized").

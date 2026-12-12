@@ -28,7 +28,7 @@ export class CredentialTtyRefusal extends Error {
 /** The container recipe a refusal names: the founding runs attached to a pseudo-terminal. */
 export const CONTAINER_FOUND_HOW =
   "In the container run it attached: `tools/lares-container.sh found` from a terminal (the shim runs " +
-  "`docker compose --profile offline run --rm offline vessel found …`); " +
+  "`docker compose --profile offline run --rm offline found …`); " +
   "`-T`, a pipe or a detached `up` has no TTY.";
 
 /** Refuse by name unless a TTY stands on both ends. */
@@ -171,25 +171,10 @@ export async function gatherNewSlot(verb: string, route: Route): Promise<SlotSpe
  * offers the passphrase alone and refuses a sheet before any sheet prints.
  */
 export async function gatherFoundingRoute(opts: { readonly passphraseOnly?: string } = {}): Promise<SlotSpec[]> {
-  requireTty("lares vessel found", CONTAINER_FOUND_HOW);
+  requireTty("lares found", CONTAINER_FOUND_HOW);
   say("A founding seals the vessel's custody from birth and binds a HUMAN ROUTE to it.");
   say("Lose every route and the sealed state opens for no one; keep the passphrase or the paper safe.");
   const routes = await askRoute("bind", true, opts.passphraseOnly);
-  const slots: SlotSpec[] = [];
-  for (const r of routes) slots.push({ t: 1, pins: [await newPin(r)] });
-  return slots;
-}
-
-/**
- * A NEW BUNDLE'S ROUTE, for `vault backup`: one slot per chosen route, each opening the bundle on its own. A new
- * passphrase gets typed twice; a new paper sheet reads back word for word. Refuses by name with no TTY.
- */
-export async function gatherBundleRoute(verb: string): Promise<SlotSpec[]> {
-  requireTty(verb);
-  say();
-  say("The BUNDLE takes a route of its own, apart from this vessel's: whoever holds the file and that route");
-  say("restores this face. Choose a NEW passphrase, a NEW paper sheet, or both.");
-  const routes = await askRoute("seal the bundle under", true);
   const slots: SlotSpec[] = [];
   for (const r of routes) slots.push({ t: 1, pins: [await newPin(r)] });
   return slots;

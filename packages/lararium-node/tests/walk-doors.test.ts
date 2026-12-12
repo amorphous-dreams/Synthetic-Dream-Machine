@@ -75,7 +75,7 @@ describe("lares walk — take, as the named face, at one hearth", () => {
     await generateOrLoadVesselIdentity({ placeFoundingCard: { readBack: async () => {} } });
     await generateOrLoadPersonaGroupRoot(0);
     const [here, there] = [await invite(GATE), await invite(OTHER_GATE)];
-    // The handshake holds the overlap: neither take seals its row until both have read that this vessel walks
+    // The handshake holds the overlap: neither take seals its record until both have read that this vessel walks
     // nowhere. Which take seals first stays the machine's own choice; the vessel keeps that one hearth alone.
     const gate = holdSealsUntilBothArrive(seatedCustody()!, /^walk-h/);
     let outcomes: PromiseSettledResult<Awaited<ReturnType<typeof runWalkTake>>>[];

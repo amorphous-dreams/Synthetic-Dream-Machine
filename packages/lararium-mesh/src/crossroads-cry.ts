@@ -37,6 +37,7 @@
  * to hold in code with its tests than to re-derive when the board arrives.
  *
  * Meme: lar:///ha.ka.ba/lararium/docs/crossroads
+ * Sketch: lar:///ha.ka.ba/lararium/docs/crossroads · awaits nexus
  */
 
 /** One cry on the board. The board holds these and nothing else; the reading is a fold over them. */

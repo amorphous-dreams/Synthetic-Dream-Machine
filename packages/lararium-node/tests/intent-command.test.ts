@@ -76,9 +76,9 @@ describe("intent command guards", () => {
     const first = await buildOutcome({ group: "scratch-face", signer: f.atom, cause: id, result: 1 });
     const second = await buildOutcome({ group: "scratch-face", signer: f.atom, cause: id, result: 2 });
     const known = intentPaneModel(f.fold([issued, first, second]));
-    expect(known.rows[0]!.duplicates).toHaveLength(1);
-    expect(known.rows[0]!.outcomeCount).toBe(1);
-    expect(intentPaneModel(f.fold([issued, first], () => "unknown")).rows[0]!.outcomeCount).toBe("unknown");
+    expect(known.entries[0]!.duplicates).toHaveLength(1);
+    expect(known.entries[0]!.outcomeCount).toBe(1);
+    expect(intentPaneModel(f.fold([issued, first], () => "unknown")).entries[0]!.outcomeCount).toBe("unknown");
   });
 
   test("RED: an ask carries no detail on the old door; CONTROL: --detail round trips from ask to the answerer's reading, and a plain verb shows no cosign", async () => {

@@ -15,13 +15,16 @@
  *       another face refuses `face-not-worn`, and `h<N>` never names a face.
  *   VF6 RED `no-custody-slot`: a face with no slot tree admits nothing until a secret's mint binds one (asked as
  *       `bind-first`, naming the face).
- *   VF7 RED the face switch's fence (row `B8`): the switch freezes the session's calls, admits the target face by the
+ *   VF7 RED the face switch's fence (line `B8`): the switch freezes the session's calls, admits the target face by the
  *       session's OWN unlock, fences the old generation (its bookings retire, its acts end), advances the generation and
  *       moves the face; a refused preflight leaves the old face and generation live.
  *   VF8 RED an admission a lock overtakes while it asks refuses `lock-ended` by name: the lock overwrote what it would seat.
  *       CONTROL: the same face's admission after the lock settles admits and lights anew.
  *   VF9 RED an admission begun while a lock brings the vessel down waits that lock out (`onAdmissionWaits` names the wait)
  *       and lights only once the lock ends, so the lock's end retires nothing of its light. CONTROL: it then admits.
+ *   VF10 RED a session whose face carries a one-shot ask (`relightsFor`: a landed join's admit, reaching a vessel another tab
+ *       lit) stands the lit vessel again wearing its face, the earlier vessel down once and its session still admitted, its
+ *       face's provider lit again. CONTROL: once the ask landed, a later session of that face admits over the vessel as it stands.
  *
  * Faces and secrets stay synthetic, over scratch stores. Each face's tree derives with scrypt, so the cases run slow.
  *
@@ -49,11 +52,11 @@ function providers() {
   return { log, doors: { lit: async (f: string) => { log.push(`lit ${f}`); }, drop: async (f: string, why: string) => { log.push(`drop ${f} ${why}`); } } };
 }
 /** A tab's ceremony: it answers each ask with its route and keeps every ask it heard, face and all. */
-function tab(route: typeof PASS_A | null) {
+function tab(route: typeof PASS_A | typeof PASS_B | null) {
   const asked: HouseAsk[] = [];
   return { asked, ask: (q: HouseAsk) => { asked.push(q); return Promise.resolve(route); } };
 }
-/** A store with faces A and B founded, each under its own tree and a row of its own, both locked as a fresh worker stands. */
+/** A store with faces A and B founded, each under its own tree and a record of its own, both locked as a fresh worker stands. */
 async function twoFaces(tag: string): Promise<{ idbName: string; a: string; b: string }> {
   const idbName = `face-sessions-${tag}-${crypto.randomUUID()}`;
   const a = face("a"), b = face("b");
@@ -133,7 +136,7 @@ describe("the asker's session seals", () => {
     expect(await house.seal(a1.sessionId, a, async (sealer) => sealer.sessionId), "the sibling of the same face seals").toBe(a2.sessionId);
     await house.close(a2.sessionId, "pagehide");
     let ran = false;
-    await expect(house.seal(a1.sessionId, a, async () => { ran = true; }), "B stands, and B never seals A's row").rejects.toMatchObject({ refusal: "seal-awaits-session" });
+    await expect(house.seal(a1.sessionId, a, async () => { ran = true; }), "B stands, and B never seals A's record").rejects.toMatchObject({ refusal: "seal-awaits-session" });
     expect(ran).toBe(false);
   }, SLOW);
 
@@ -184,7 +187,7 @@ describe("the face on every ask, and the clear that names one", () => {
   }, SLOW);
 });
 
-describe("the face switch (row B8)", () => {
+describe("the face switch (record B8)", () => {
   test("VF7 RED the switch admits the target by the session's own unlock, fences the old generation and advances — a refused preflight leaves A live", async () => {
     const { idbName, a, b } = await twoFaces("switch");
     const p = providers();
@@ -272,5 +275,35 @@ describe("an admission and the lock in flight", () => {
     expect(lit, "CONTROL: B lights once the lock ends").toBe(2);
     expect(house.floor()).toBe("lit");
     expect(faceCustodyHeld(idbName, b)).toBe(true);
+  }, SLOW);
+});
+
+describe("a one-shot ask over a vessel another tab lit", () => {
+  test("VF10 RED the session whose face carries the ask stands the vessel again wearing it — CONTROL: a later session of that face lights nothing", async () => {
+    const { idbName, a, b } = await twoFaces("relight");
+    const worn: Array<string | null> = [];
+    let closed = 0;
+    const light = (first: { readonly face?: string | null }): Promise<LitVessel> => { worn.push(first.face ?? null); return Promise.resolve({ face: first.face ?? null, close: async () => { closed++; } }); };
+    let asked = true;
+    const p = providers();
+    const house = await stand(idbName, { light: light as never, providers: p.doors, relightsFor: (f) => asked && f === b });
+    const a1 = house.open({ tabId: "a1", face: a });
+    await house.admit(a1.sessionId, { ask: tab(PASS_A).ask });
+    expect(worn).toEqual([a]);
+
+    const b1 = house.open({ tabId: "b1", face: b });
+    const v = await house.admit(b1.sessionId, { ask: tab(PASS_B).ask });
+    asked = false;
+    expect(worn, "the vessel stood again wearing the face the ask names").toEqual([a, b]);
+    expect(v.face).toBe(b);
+    expect(closed, "the vessel A lit came down once").toBe(1);
+    expect(house.session(a1.sessionId).admission, "A keeps its admission").toBe("admitted");
+    expect(p.log, "A's provider lit again on the new vessel, then B's").toEqual([`lit ${a}`, `lit ${a}`, `lit ${b}`]);
+
+    // CONTROL: the ask landed once; a later session of B admits over the vessel as it stands.
+    const b2 = house.open({ tabId: "b2", face: b });
+    await house.admit(b2.sessionId, { ask: tab(PASS_B).ask });
+    expect(worn).toEqual([a, b]);
+    expect(closed).toBe(1);
   }, SLOW);
 });

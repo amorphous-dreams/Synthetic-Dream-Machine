@@ -6,6 +6,6 @@
  * (`.claude-plugin/hooks/lares-spirit-core.mjs` `COMPACTION_WORD` · `COMPACTION_DISPLAY`), which a test welds to this one.
  *
  * The carry: hoʻoili (ili 3, a responsibility falls upon the next), a compaction's summary handed down under its lineage.
- * Wave: lar:///ha.ka.ba/kahua/memory/wave/spirit-om-ah-hum
+ * Wave: lar:///ha.ka.ba/memory/rulings/the-breath-om-ah-hum
  */
 export { COMPACTION_DISPLAY, COMPACTION_WORD } from "@lararium/mesh/spirit-shrine";

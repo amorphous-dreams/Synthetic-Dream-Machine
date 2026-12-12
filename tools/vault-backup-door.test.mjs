@@ -45,7 +45,7 @@ function stageFounded(tag) {
     assert.equal(r.status, 0, `${script}: ${r.stderr}`);
   }
   cpSync(join(repo, "genesis"), join(root, "genesis"), { recursive: true });
-  for (const args of [["vessel", "found", "hearth=true", "name=the gardener", `root=${root}`, "skip-build=true"]]) {
+  for (const args of [["found", "hearth=true", "name=the gardener", `root=${root}`, "skip-build=true"]]) {
     const r = spawnSync(process.execPath, [cli, ...args], { cwd: repo, encoding: "utf8", env: { ...process.env, LAR_ROOT: root } });
     assert.equal(r.status, 0, `lares ${args.join(" ")}: ${r.stderr}`);
   }
@@ -162,7 +162,7 @@ test("a standing vessel cuts one face's backup bundle through its custody door",
     vessel = null;
     assert.equal(everyByte(root).includes(seed), false, "no file under the root holds the root's seed in the clear");
     assert.equal(everyByte(root).includes(Buffer.from(key.bundleKey).toString("hex")), false, "no file under the root holds the bundle key");
-    // The cut left no private file outside the carrier table, and no row at fault.
+    // The cut left no private file outside the carrier table, and no record at fault.
     assert.deepEqual(custodyBreaches(custodyReading(root)), [], "the vessel that cut holds no private file outside the carrier table");
   } finally {
     await vessel?.stop();

@@ -1,7 +1,6 @@
 /**
  * spirit-stack.test.ts — one spirit record and the stack of what it holds: the caps a record's tags and fields stand, the
  * profiles they sign, the `#/has` slot's lines, the write a body of lines asks, and the stack line in the seed's shape.
- * Design: lar:///ha.ka.ba/kahua/memory/research/alana-reweave
  */
 import { describe, expect, test } from "vitest";
 import * as K from "../src/spirit-stack.js";

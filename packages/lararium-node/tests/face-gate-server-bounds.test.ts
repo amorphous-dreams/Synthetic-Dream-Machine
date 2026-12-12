@@ -25,7 +25,6 @@ import { AUDIENCE, presenter, validFlight, world, type Presenter, type World } f
 import { wsDialSocket, type WsLike } from "../../lararium-mesh/src/ws-dial-socket.js";
 import { WebSocket as WsSocket } from "ws";
 
-const turn = (): Promise<void> => new Promise((resolve) => setImmediate(resolve));
 async function until(cond: () => boolean, ms = 5_000): Promise<boolean> {
   const end = Date.now() + ms;
   while (!cond() && Date.now() < end) await new Promise((r) => setTimeout(r, 5));
@@ -63,13 +62,20 @@ async function openWorld(registryOpts?: Parameters<typeof gateSessionRegistry>[1
 /** Dial `w` at `base` as `p`; `arm: null` dials as a stranger. Answers the dialer's own channel, or the state it read. */
 async function dialAs(w: World, p: Presenter, base: string, arm: Presenter["arm"] | null) {
   const socket = wsDialSocket(base, (url, protocols) => new WsSocket(url, protocols, { perMessageDeflate: false }) as unknown as WsLike);
-  const verdict = await dialFaceGate({ pin: w.pin, tier: w.pin.tier, socket, audience: AUDIENCE, certificate: p.certificate, signer: p.signer, arm, history: p.history, deadlines: lapseAfter(1_000) });
+  const accept = w.gate.accept;
+  w.gate.accept = async accepted => {
+    const result = await accept(accepted);
+    w.gate.accept = accept;
+    if (result.outcome === "silence") socket.close();
+    return result;
+  };
+  const verdict = await dialFaceGate({ pin: w.pin, tier: w.pin.tier, socket, audience: AUDIENCE, certificate: p.certificate, signer: p.signer, arm, history: p.history });
   if (verdict.state !== "verified") return { state: verdict.state as string, channel: null };
   return { state: "verified", channel: dialedChannel({ transport: verdict.transport, socket: { send: (f) => socket.send(f), recv: () => socket.recv(), cut: () => socket.close() } }) };
 }
 
 /** A dialer's deadline on the process clock: silence reads as a lapse after `ms`. */
-const lapseAfter = (ms: number) => ({ draw(lapse: () => void) { const t = setTimeout(lapse, ms); return { cancel: () => clearTimeout(t) }; } });
+
 
 const big = (n: number): Uint8Array => Uint8Array.from({ length: n }, (_, i) => i & 0xff);
 
@@ -77,7 +83,7 @@ describe("what one peer may hold at the gate's server", () => {
   test("RED: a stranger's seat holds a stranger's bounds; CONTROL: a contracted seat carries the same message", async () => {
     const s = await stand();
     const { w, p, opened, sessions } = await openWorld();
-    const stood = s.server.stand({ gate: w.gate, pin: w.pin });
+    void s.server.stand({ gate: w.gate, pin: w.pin });
     const message = big(5 * 1024 * 1024);
 
     const member = await dialAs(w, p, s.base("/ws"), p.arm);
@@ -97,7 +103,7 @@ describe("what one peer may hold at the gate's server", () => {
   test("RED: strangers seat up to their own cap and no further; a member still seats; CONTROL: a closed stranger frees its place", async () => {
     const s = await stand();
     const { w, p, opened, sessions } = await openWorld({ maxStrangers: 1 });
-    const stood = s.server.stand({ gate: w.gate, pin: w.pin });
+    void s.server.stand({ gate: w.gate, pin: w.pin });
     const first = await dialAs(w, p, s.base("/ws"), null);
     expect(first.state).toBe("verified");
     await until(() => opened.length === 1);

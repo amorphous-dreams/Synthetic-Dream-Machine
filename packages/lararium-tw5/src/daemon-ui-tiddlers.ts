@@ -90,7 +90,7 @@ const WORKING_BODY = `\\whitespace trim
 <div class="lares-switcher-list">
 <$list filter="[list[${SWITCHER_STATE_TITLE}]]" variable="wikiSlug" emptyMessage="<p class='lares-empty' data-lares-empty='wikis'>No live wikis yet — summon again to refresh.</p>">
 <$let heldHit={{{ [enlist{${SWITCHER_STATE_TITLE}!!held}] +[match<wikiSlug>] }}} surfaceHit={{{ [{${SWITCHER_STATE_TITLE}!!surface}match<wikiSlug>] }}}>
-<div class="lares-switcher-row">
+<div class="lares-switcher-entry">
 <$button class="lares-switch-btn" data-lares-wiki=<<wikiSlug>>>
 <$action-setfield $tiddler="${VERB_PREFIX}wiki-switch" verb="wiki-switch" ${LARES_DISPATCH_FIELD}="1" ${LARES_VERB_ARG_PREFIX}slug=<<wikiSlug>>/>
 <$text text=<<wikiSlug>>/><$list filter="[<heldHit>minlength[1]]" variable="_"> <span class="lares-pin" data-lares-pin=<<wikiSlug>>>📌</span></$list><$list filter="[<surfaceHit>minlength[1]]" variable="_"> <span class="lares-surface-mark">◀</span></$list>
@@ -104,13 +104,13 @@ const WORKING_BODY = `\\whitespace trim
 <div class="lares-recipe" data-lares-recipe={{${SWITCHER_STATE_TITLE}!!recipeSlug}}>
 <div class="lares-recipe-list">
 <$list filter="[enlist{${SWITCHER_STATE_TITLE}!!recipe}]" variable="bagUri" emptyMessage="<p class='lares-empty' data-lares-empty='recipe'>(recipe empty — add a bag below)</p>">
-<div class="lares-recipe-row"><span class="lares-recipe-bag"><$text text=<<bagUri>>/></span> <$button class="lares-recipe-remove" data-lares-remove=<<bagUri>>><$action-setfield $tiddler="${VERB_PREFIX}remove-bag" verb="remove-bag" ${LARES_DISPATCH_FIELD}="1" ${LARES_VERB_ARG_PREFIX}slug={{${SWITCHER_STATE_TITLE}!!recipeSlug}} ${LARES_VERB_ARG_PREFIX}bagUrl=<<bagUri>>/>remove</$button></div>
+<div class="lares-recipe-entry"><span class="lares-recipe-bag"><$text text=<<bagUri>>/></span> <$button class="lares-recipe-remove" data-lares-remove=<<bagUri>>><$action-setfield $tiddler="${VERB_PREFIX}remove-bag" verb="remove-bag" ${LARES_DISPATCH_FIELD}="1" ${LARES_VERB_ARG_PREFIX}slug={{${SWITCHER_STATE_TITLE}!!recipeSlug}} ${LARES_VERB_ARG_PREFIX}bagUrl=<<bagUri>>/>remove</$button></div>
 </$list>
 </div>
 <div class="lares-recipe-add">
 <p class="lares-recipe-add-label">Add a bag:</p>
 <$list filter="[enlist{${SWITCHER_STATE_TITLE}!!availableBags}]" variable="bagUri" emptyMessage="<p class='lares-empty' data-lares-empty='available'>(no other bags to add)</p>">
-<div class="lares-recipe-row"><span class="lares-recipe-bag"><$text text=<<bagUri>>/></span> <$button class="lares-recipe-add-btn" data-lares-add=<<bagUri>>><$action-setfield $tiddler="${VERB_PREFIX}add-bag" verb="add-bag" ${LARES_DISPATCH_FIELD}="1" ${LARES_VERB_ARG_PREFIX}slug={{${SWITCHER_STATE_TITLE}!!recipeSlug}} ${LARES_VERB_ARG_PREFIX}bagUrl=<<bagUri>>/>add</$button></div>
+<div class="lares-recipe-entry"><span class="lares-recipe-bag"><$text text=<<bagUri>>/></span> <$button class="lares-recipe-add-btn" data-lares-add=<<bagUri>>><$action-setfield $tiddler="${VERB_PREFIX}add-bag" verb="add-bag" ${LARES_DISPATCH_FIELD}="1" ${LARES_VERB_ARG_PREFIX}slug={{${SWITCHER_STATE_TITLE}!!recipeSlug}} ${LARES_VERB_ARG_PREFIX}bagUrl=<<bagUri>>/>add</$button></div>
 </$list>
 </div>
 </div>
@@ -118,7 +118,7 @@ const WORKING_BODY = `\\whitespace trim
 <h2 class="lares-project-title">Project a submission</h2>
 <div class="lares-project" data-lares-project>
 <p class="lares-project-label">Render one carrier the daemon's wiki holds to its markdown + meta pair — the in-VM projection, the same law <code>$tw.lares.meme.project(uri, "md")</code> carries; the pair lands on the projection state tiddler:</p>
-<div class="lares-project-row">uri: <$edit-text tiddler="${PROJECT_STATE_TITLE}" field="uri" tag="input" placeholder="lar:///… carrier address"/></div>
+<div class="lares-project-entry">uri: <$edit-text tiddler="${PROJECT_STATE_TITLE}" field="uri" tag="input" placeholder="lar:///… carrier address"/></div>
 <$button class="lares-project-btn" data-lares-project-btn>
 ${PROJECT_ACTION}
 project

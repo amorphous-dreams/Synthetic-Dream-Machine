@@ -17,7 +17,7 @@ import { world, presenter, AUDIENCE, type World, type Presenter } from "../../la
 import { faceGateServer, gateSessionRegistry } from "../src/face-gate-server.js";
 import { gateSyncServer } from "../src/gate-sync-server.js";
 import { restingRepo, type RestingRepo } from "./resting-repo.js";
-import { dialer, realDeadlines } from "./flow-floor-rig.js";
+import { dialer } from "./flow-floor-rig.js";
 
 /** Node-side readiness override (as `open-node-vessel` stands it): ready from listen, never from a first client. */
 class ReadyWSServerAdapter extends NodeWSServerAdapter {
@@ -74,9 +74,9 @@ export async function standGatedNode(opts: { storageDir: string; nexus?: string;
     const pins = hearthPinIndex();
     pins.put("hearth-far", opts.dialOut.pin ?? far.world.pin);
     const options: LarWSClientOptions = {
-      url: far.url, pins, hearth: "hearth-far", nexus: (opts.dialOut.pin ?? far.world.pin).nexus, audience: AUDIENCE, deadlines: realDeadlines(),
+      url: far.url, pins, hearth: "hearth-far", nexus: (opts.dialOut.pin ?? far.world.pin).nexus, audience: AUDIENCE,
       presentation: { certificate: p.certificate, signer: p.signer, arm: opts.dialOut.arm === null ? null : p.arm, history: p.history },
-      dialSocket: () => dialer(far.url), retryInterval: 100, onAnergy: (reason) => onAnergy(reason),
+      dialSocket: () => dialer(far.url),  onAnergy: (reason) => onAnergy(reason),
     };
     client = new LarWSClientAdapter(options);
     network.push(client);

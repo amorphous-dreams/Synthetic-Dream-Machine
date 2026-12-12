@@ -10,7 +10,7 @@ The rule holds while the ground stands. Re-pour a corpus-on-disk and its ground 
 taken over the old one can never be recomputed: not stale, UNREACHABLE. That case is what the
 persistence plane covers, and it is the only reason a reading writes anything down.
 
-WHAT A ROW MUST CARRY, or it records a number and loses its meaning. A figure detached from its
+WHAT A ENTRY MUST CARRY, or it records a number and loses its meaning. A figure detached from its
 partition names a choice rather than a fact (the grain law: the unit manufactures the finding), so the
 DECLARATION rides beside the value — which sensorium, which plane, which grain, which engine. Three
 artifacts, three owners: the declaration says who counts, the measurement reports, and neither decides.
@@ -47,7 +47,7 @@ def canonical_json(value) -> str:
     """Serialize the way `crypto.ts canonicalJson` does, so both sides hash a claim identically.
 
     Object keys sort; non-finite numbers raise rather than serialize to a token no JSON reader agrees
-    on. A python row and a TS row for the same reading must collide on their id or the plane holds two
+    on. A python entry and a TS entry for the same reading must collide on their id or the plane holds two
     records of one claim.
     """
 
@@ -123,7 +123,7 @@ def record_reading(
     was computed OVER. Returns the store's receipt plus the assertion width the caller landed.
 
     A reading whose payload folds to no numbers raises: an empty assertion would address every other
-    empty reading, so the plane would hold one row for every instrument that ever returned nothing.
+    empty reading, so the plane would hold one entry for every instrument that ever returned nothing.
     """
     assertion = flatten_reading(payload)
     if not assertion:

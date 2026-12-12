@@ -3,9 +3,9 @@
  * alone; the plane document and every byte the vessel rests carry no copy of it.
  *
  *   L1  the selves plane writes the name into the record (the record's own document holds it, opened in memory), reads it
- *       back, and the plane document gains no `persona/selves` row and no byte of the name.
+ *       back, and the plane document gains no `persona/selves` entry and no byte of the name.
  *   L2  every byte the vessel rests, across every document its Repo rests and every shelf of its seat, spells no name.
- *       CONTROL: the plane's public row rests verbatim, so the measure reads a clear rest and finds what one holds.
+ *       CONTROL: the plane's public entry rests verbatim, so the measure reads a clear rest and finds what one holds.
  */
 import { afterEach, describe, expect, test } from "vitest";
 import { PERSONA_SELVES_PREFIX } from "@lararium/mesh/lar-uris";
@@ -33,13 +33,13 @@ describe("W1 — a pet-name lands in the selves record alone", () => {
     const record = await A.repo.find<LarDoc>(RECORD.url as never);
     expect(JSON.stringify(record.doc()).includes(NAME), "the selves record holds the name").toBe(true);
     // THE PLANE HOLDS NO COPY.
-    expect(Object.keys(plane.doc()!.tiddlers).some((t) => t.startsWith(`${PERSONA_SELVES_PREFIX}/`)), "the plane gains no selves row").toBe(false);
+    expect(Object.keys(plane.doc()!.tiddlers).some((t) => t.startsWith(`${PERSONA_SELVES_PREFIX}/`)), "the plane gains no selves entry").toBe(false);
     expect(JSON.stringify(plane.doc()).includes(NAME)).toBe(false);
     await A.settle();
     // NO RESTING BYTE SPELLS IT.
     expect(A.resting.values.size, "the seat sealed the record's values").toBeGreaterThan(0);
     expect(spells(await everyByte(A.resting), NAME), "a byte the vessel rests spells the name").toBe(false);
-    // CONTROL: the plane rests clear, and its public row reads in the same measure.
-    expect(spells(await everyByte(A.resting, plane.documentId), PUBLIC_SIGNER), "the control row reads nowhere").toBe(true);
+    // CONTROL: the plane rests clear, and its public entry reads in the same measure.
+    expect(spells(await everyByte(A.resting, plane.documentId), PUBLIC_SIGNER), "the control entry reads nowhere").toBe(true);
   }, 120_000);
 });

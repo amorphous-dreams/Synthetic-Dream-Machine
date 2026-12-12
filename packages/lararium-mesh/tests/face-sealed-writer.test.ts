@@ -45,7 +45,7 @@ async function found() {
 }
 
 describe("face sealed writer", () => {
-  test("CONTROL: each face replaces and updates its own occupied row under one holder", async () => {
+  test("CONTROL: each face replaces and updates its own occupied record under one holder", async () => {
     const { io, ak } = await found();
     await writeFaceCarrier({ io, key: ak, treePath: "/faces/a/tree", carrier: a, plaintext: text("next") });
     const value = await updateFaceCarrier({ io, key: ak, treePath: "/faces/a/tree", carrier: a,
@@ -54,14 +54,14 @@ describe("face sealed writer", () => {
     expect(await openFaceCarrier({ io, key: ak, carrier: a })).toMatchObject({ reading: "opens", plaintext: text("updated") });
     expect(io.log).toContain(`rename ${a.path}${SEALING_SUFFIX}`);
   });
-  test("CONTROL: a face removes its own row and leaves its sibling occupied", async () => {
+  test("CONTROL: a face removes its own record and leaves its sibling occupied", async () => {
     const { io, ak, bk } = await found(); const bBytes = await io.read(b.path);
     expect(await removeFaceCarrier({ io, key: ak, treePath: "/faces/a/tree", carrier: a })).toBe(true);
     expect(await io.read(a.path)).toBeNull();
     expect(await io.read(b.path)).toEqual(bBytes);
     expect((await openFaceCarrier({ io, key: bk, carrier: b })).reading).toBe("opens");
   });
-  test("RED: copied ciphertext and changed row selectors refuse without mutation", async () => {
+  test("RED: copied ciphertext and changed record selectors refuse without mutation", async () => {
     const { io, ak, bk } = await found();
     const copied = (await io.read(a.path))!;
     io.files.set(b.path, copied);
@@ -105,7 +105,7 @@ describe("face sealed writer", () => {
       .rejects.toMatchObject({ reading: "unopenable" });
     expect(await io.read(a.path)).toEqual(treeKeyBytes);
   });
-  test("RED: read-back mismatch refuses and preserves the occupied row", async () => {
+  test("RED: read-back mismatch refuses and preserves the occupied record", async () => {
     const { io, ak } = await found(); const before = io.snapshot(); io.corrupt = true;
     await expect(writeFaceCarrier({ io, key: ak, treePath: "/faces/a/tree", carrier: a, plaintext: text("x") })).rejects.toThrow(/read back/);
     expect(io.snapshot()).toEqual(before);
@@ -146,7 +146,7 @@ describe("face sealed writer", () => {
     expect(await io.read(b.path)).toEqual(bBytes);
     expect((await openFaceCarrier({ io, key: bk, carrier: b })).reading).toBe("opens");
   });
-  test("RED and CONTROL: a fault before the tree sidecar settles without replacing a standing row", async () => {
+  test("RED and CONTROL: a fault before the tree sidecar settles without replacing a standing record", async () => {
     const { io, ak, bk } = await found(); const before = io.snapshot();
     io.failAt = `write /faces/a/tree${ROTATING_SUFFIX}`;
     await expect(rotateFck({ kdf: nativeKdf, io, treePath: "/faces/a/tree", carriers: [a], oldKey: ak, newKey: mintFck(), slots: [pin] })).rejects.toThrow(/injected/);
@@ -155,7 +155,7 @@ describe("face sealed writer", () => {
     expect(io.snapshot()).toEqual(before);
     expect((await openFaceCarrier({ io, key: bk, carrier: b })).reading).toBe("opens");
   });
-  test("RED: founding refuses a standing face row and names it", async () => {
+  test("RED: founding refuses a standing face record and names it", async () => {
     const io = new MemoryIo(); io.files.set(a.path, sealUnderFck(mintFck(), a, text("x")));
     await expect(assertFaceStoreUnoccupied({ io, treePath: "/faces/a/tree", carriers: [a] })).rejects.toBeInstanceOf(OccupiedStoreRefusal);
     await expect(commitFaceTree({ io, path: "/faces/a/tree", expected: null, key: mintFck(), tree: await bindSlot(null, mintFck(), pin, nativeKdf), carriers: [a] }))

@@ -1,7 +1,7 @@
 /**
- * call-carries-its-key — ONE KEY NAMES ONE INVOCATION (yin-collapse decision 1). The client mints the request id once per call
- * and carries it through the re-send its expired wait makes, so the vessel's ask book answers the first outcome (or joins the
- * running ask) and never runs the call a second time. Read or write, the rule reads the same: no receipt op, no read carve-out.
+ * call-carries-its-key — ONE KEY NAMES ONE INVOCATION, SENT ONCE (yin-collapse decision 1). The client mints the request id once
+ * per call; a socket that goes after the line left reads the receipt under that id once (`{op:"receipt"}`, which dispatches
+ * nothing), so no uncertain call rides a second dispatch. Read or write, the rule reads the same.
  */
 import { createServer, type Socket } from "node:net";
 import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
@@ -43,20 +43,31 @@ async function vessel(answer: (n: number, line: Record<string, unknown>) => Reco
   return { house, lines, close: () => { for (const c of held) c.destroy(); server.close(); } };
 }
 
-describe("a call carries its key through its re-send", () => {
-  test("the vessel's own wait expiry re-sends under the same id too", async () => {
-    const v = await vessel((n, line) => (n === 1 ? { status: "unknown", requestId: line["requestId"] } : { status: "done", requestId: line["requestId"] }));
+describe("a call carries its key, sent once", () => {
+  test("a hang-up after admission reads the receipt under the same id ONCE and never dispatches the call again", async () => {
+    const v = await vessel((n, line) => (n === 1 ? "hang-up" : { requestId: line["requestId"], state: "done", results: { x: 1 } }));
     try {
-      const out = await runVerb("tiddler-put", { title: "x" }, "did:key:z", { dataDir: v.house, timeoutMs: 5_000 });
-      expect(out.status).toBe("done");
-      expect(v.lines.map((l) => l["requestId"])).toEqual([v.lines[0]!["requestId"], v.lines[0]!["requestId"]]);
+      const out = await runVerb("tiddler-put", { title: "x" }, "did:key:z", { dataDir: v.house });
+      expect(out).toMatchObject({ status: "done", results: { x: 1 } });
+      expect(v.lines).toHaveLength(2);
+      expect(v.lines[0]!["verb"]).toBe("tiddler-put");
+      expect(v.lines[1]).toEqual({ op: "receipt", requestId: v.lines[0]!["requestId"] });
+    } finally { v.close(); }
+  });
+
+  test("a receipt still running leaves the outcome unknown under the first id, with one read and one dispatch", async () => {
+    const v = await vessel((n, line) => (n === 1 ? "hang-up" : { requestId: line["requestId"], state: "running" }));
+    try {
+      const err = await runVerb("tiddler-put", { title: "x" }, "did:key:z", { dataDir: v.house }).catch((e: unknown) => e);
+      expect(verbFailure(err)).toMatchObject({ code: "outcome-unknown", requestId: v.lines[0]!["requestId"] });
+      expect(v.lines.filter((l) => l["verb"] !== undefined)).toHaveLength(1);
     } finally { v.close(); }
   });
 
   test("a vessel that dies mid-write answers outcome-unknown under the id the first send carried", async () => {
     const v = await vessel(() => "die");
     try {
-      const err = await runVerb("tiddler-put", { title: "x" }, "did:key:z", { dataDir: v.house, timeoutMs: 5_000 }).catch((e: unknown) => e);
+      const err = await runVerb("tiddler-put", { title: "x" }, "did:key:z", { dataDir: v.house }).catch((e: unknown) => e);
       expect(verbFailure(err)).toMatchObject({ code: "outcome-unknown", requestId: v.lines[0]!["requestId"] });
     } finally { v.close(); }
   });

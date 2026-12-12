@@ -3,7 +3,7 @@
  * (lar:///ha.ka.ba/lares/docs/pono/browser-vessel-lift#/the-confirm-gate).
  *
  * THE CENSUS reads here, in the ceremony document: every database this origin names, opened as it stands (no version, so
- * nothing upgrades), and the row names of each one that holds a keystore. A bare floor therefore needs no worker at all.
+ * nothing upgrades), and the record names of each one that holds a keystore. A bare floor therefore needs no worker at all.
  *
  * THE PROOF runs in a worker of the ceremony's own (`workers/custody-proof.worker.ts`), spawned for one question and ended
  * with its answer: the slot trees' decoding and the KDF live in `@lararium/browser`, and this document's graph stays its own
@@ -15,7 +15,7 @@ import proofWorkerUrl from "../workers/custody-proof.worker.ts?worker&url";
 import type { ProofAnswer, ProofAsk } from "../ceremony-protocol.js";
 import { custodyRecordsOf, GATE_KEYSTORE, GateRefused, type GateEnv } from "./critical-gate.js";
 
-/** One store's keystore row names, or null where the database holds no keystore. The open mints and upgrades nothing. */
+/** One store's keystore record names, or null where the database holds no keystore. The open mints and upgrades nothing. */
 function keystoreRecords(name: string): Promise<readonly string[] | null> {
   return new Promise((resolve, reject) => {
     const request = indexedDB.open(name);
@@ -46,7 +46,7 @@ function askProof(spawn: () => Worker, ask: ProofAsk, transfer: Transferable[] =
   });
 }
 
-/** The census alone, over this document's own IndexedDB: each store that holds a keystore, its custody rows counted. */
+/** The census alone, over this document's own IndexedDB: each store that holds a keystore, its custody records counted. */
 export async function ambientCustodyCensus(names?: readonly string[]): Promise<readonly { readonly store: string; readonly trees: number; readonly sealed: number }[]> {
   if (!names && typeof indexedDB.databases !== "function") throw new GateRefused("gate-census-absent", "this engine names no list of this site's databases, so the gate cannot read what custody stands here; clear this site's data in the browser's own settings");
   const stores = names ?? (await indexedDB.databases()).map((db) => db.name).filter((name): name is string => typeof name === "string");

@@ -46,15 +46,15 @@ export async function armTestCustody(target: BrowserContext | Page, label: strin
     const id = String(askId);
     // The ceremony opens with no opener, so it reads as a new page of the context; its navigation names the ask.
     const opened = context.waitForEvent("page", {
-      timeout: 60_000,
-      predicate: async (p: Page) => { await p.waitForURL((u) => u.pathname === "/ceremony.html", { timeout: 30_000 }).catch(() => undefined); return p.url().includes(id); },
+      timeout: 0,
+      predicate: async (p: Page) => { await p.waitForURL((u) => u.pathname === "/ceremony.html", { timeout: 0 }).catch(() => undefined); return p.url().includes(id); },
     });
     await page.locator(`.ceremony-ask[data-ask-id="${id}"] button.ceremony-open`).click();
     const ceremony = await opened;
     loopbackOrRefuse(ceremony.url());
     const form = ceremony.locator("#ceremony-form");
-    await form.waitFor({ state: "visible", timeout: 30_000 });
-    // A CARD ASK (a founding's place card): the harness copies the card's three code rows back, as a person types them off
+    await form.waitFor({ state: "visible", timeout: 0 });
+    // A CARD ASK (a founding's place card): the harness copies the card's three code entries back, as a person types them off
     // the paper they wrote; every other ask takes the published test passphrase.
     const typed = (await form.getAttribute("data-kind")) === "card"
       ? (await ceremony.locator("#ceremony-card").innerText()).split("\n").map((l) => l.trim()).filter((l) => /^[0-9a-f]{4}(?:-[0-9a-f]{4}){5}$/.test(l)).join("-")

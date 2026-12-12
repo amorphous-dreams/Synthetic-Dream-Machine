@@ -70,15 +70,15 @@ describe("five tries", () => {
     seat = await seatScratchCustody("five-tries-face");
     const { holder } = seat;
     const a = await holder.foundFace({ group: personaGroupDigest("group-five-a"), slots: [{ t: 1, pins: [pin("route-a")] }] });
-    await holder.lockFace(a.fcid);
+    await holder.lockFace(a.custodyId);
     for (let miss = 1; miss <= 4; miss++) {
-      expect(await holder.unlockFace({ fcid: a.fcid }, [pass(`wrong-${miss}`)])).toEqual({ reading: "no-slot-opens", fcid: a.fcid, attemptsLeft: 5 - miss });
+      expect(await holder.unlockFace({ custodyId: a.custodyId }, [pass(`wrong-${miss}`)])).toEqual({ reading: "no-slot-opens", custodyId: a.custodyId, attemptsLeft: 5 - miss });
     }
-    expect((await holder.unlockFace({ fcid: a.fcid }, [pass("route-a")])).reading).toBe("opens");
-    await holder.lockFace(a.fcid);
-    expect(await holder.unlockFace({ fcid: a.fcid }, [pass("wrong-5")])).toEqual({ reading: "no-slot-opens", fcid: a.fcid, attemptsLeft: 0 });
+    expect((await holder.unlockFace({ custodyId: a.custodyId }, [pass("route-a")])).reading).toBe("opens");
+    await holder.lockFace(a.custodyId);
+    expect(await holder.unlockFace({ custodyId: a.custodyId }, [pass("wrong-5")])).toEqual({ reading: "no-slot-opens", custodyId: a.custodyId, attemptsLeft: 0 });
     // The sixth try, the right route among it, meets a spent bound: refused before any derivation, 0 left.
-    expect(await holder.unlockFace({ fcid: a.fcid }, [pass("route-a")])).toEqual({ reading: "attempts-spent", fcid: a.fcid, attemptsLeft: 0 });
+    expect(await holder.unlockFace({ custodyId: a.custodyId }, [pass("route-a")])).toEqual({ reading: "attempts-spent", custodyId: a.custodyId, attemptsLeft: 0 });
     expect(holder.attemptsLeft()).toBe(ATTEMPT_BUDGET);   // the face's count stands apart from the vessel's
   });
 
@@ -88,7 +88,7 @@ describe("five tries", () => {
     const a = await holder.foundFace({ group: personaGroupDigest("group-five-w"), slots: [{ t: 1, pins: [pin("route-w")] }] });
     const refusals: WardRefused[] = [];
     for (let miss = 1; miss <= 5; miss++) {
-      const e = await holder.withWardKey({ fcid: a.fcid }, [pass(`wrong-${miss}`)], async () => "signed").catch((x: unknown) => x);
+      const e = await holder.withWardKey({ custodyId: a.custodyId }, [pass(`wrong-${miss}`)], async () => "signed").catch((x: unknown) => x);
       expect(e).toBeInstanceOf(WardRefused);
       refusals.push(e as WardRefused);
     }

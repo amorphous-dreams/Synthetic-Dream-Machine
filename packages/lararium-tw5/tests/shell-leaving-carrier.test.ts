@@ -2,7 +2,7 @@
  * shell-leaving-carrier — the record of a retired shell's leaving survives its own projection: the carrier the engine exports
  * for it reads back, through the island's deserializer, to the same fields and the same body (every carried record whole).
  *
- * The writer's stamp (`meta.authority`) rides the stored record, never a disk carrier: a row read back off disk carries the
+ * The writer's stamp (`meta.authority`) rides the stored record, never a disk carrier: an entry read back off disk carries the
  * body and fields alone, so a re-ingested copy reads as no retirement record until the house's own writer stamps it again.
  */
 import { beforeAll, describe, expect, test } from "vitest";
@@ -41,7 +41,7 @@ describe.skipIf(wikiSkip)(`the record of leaving round-trips its carrier${skipNo
     expect(String(back["text"]).trim()).toBe(String(record.tiddler.text).trim());
     expect(back["type"]).toBe("text/plain");
     expect(back["retired-wiki"]).toBe(SLUG);
-    // Off disk the row carries no writer's stamp, and reads as no retirement record by itself.
+    // Off disk the entry carries no writer's stamp, and reads as no retirement record by itself.
     expect(parseRetiredShellRecord(SLUG, { tiddler: back as never })).toBeNull();
     expect(parseRetiredShellRecord(SLUG, { tiddler: back as never, meta: record.meta! })?.records).toEqual([REC]);
   });

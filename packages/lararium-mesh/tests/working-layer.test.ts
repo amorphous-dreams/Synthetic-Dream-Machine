@@ -1,12 +1,12 @@
 /**
  * working layer — a shared wiki's working layer, kept by a private cabal of one human's faces (cabal-realm#/the-working-layer).
  *
- * The floor half, no Keyhive: the address, the ledger rows, the refusals, the admit filter, the recipe's order, and the wire
+ * The floor half, no Keyhive: the address, the ledger entries, the refusals, the admit filter, the recipe's order, and the wire
  * guard's decider over two real automerge-repo replicas. The Keyhive half (found, stand, admit, remove) stands in
  * `packages/lararium-keyhive/tests/working-layer-realm.test.ts`.
  *
  * W1 (red 4) the working layer address stays unmoved: the realm id and the slug alone derive it (NFC), no member reads in.
- * W2 (red 5) a daemon slug refuses a share: the shareable gate, the share row's title, and a hand-edited share file.
+ * W2 (red 5) a daemon slug refuses a share: the shareable gate, the share entry's title, and a hand-edited share file.
  * W3 (red 9) one wiki registered under two realms refuses: the note refuses, and a merged ledger holding two reads none.
  * W5 every wiki's recipe reads canon -> working (the realm working layer) -> personal -> draft -> temp; the working slot writes.
  * W6 (red 1) an outsider syncs zero bytes of the working layer; a member face's device syncs it.
@@ -26,7 +26,7 @@ import {
 } from "../src/working-layer.js";
 import { realmVouchBoardDocUrl, materializeSharedLarDoc, deterministicDocUrl } from "../src/deterministic-doc.js";
 import { parseShareFile, shareEntryOf, shareEntryTitle, ShareConfigRefusal, serializeShareFile } from "../src/share-config.js";
-import { defaultWritableSlot, expandRecipe, wikiSlotUri, wikiBagUri, ORACLE_BAG } from "../src/wiki-recipe.js";
+import { defaultWritableSlot, expandRecipe, wikiSlotUri, wikiBagUri, FLOOR_BAG } from "../src/wiki-recipe.js";
 import { protectedDocGuard } from "../src/protected-doc-guard.js";
 import { shareConfigOf } from "../src/federation-gate.js";
 import { storedLarRecord } from "../src/stored-record.js";
@@ -36,7 +36,6 @@ const REALM = "a".repeat(64);
 const OTHER = "b".repeat(64);
 const blank = (): LarDoc => ({ tiddlers: {} }) as LarDoc;
 /** The personal set as the TW5 operator spells it (`isPersonalTitle`): handed in, as the vessel hands it. */
-const isPersonal = (t: string): boolean => t === "$:/lares/story/face" || t === "$:/lares/history/face" || t === "$:/palette" || t.startsWith("$:/state/folded/") || t.startsWith("$:/state/tab-");
 
 describe("W1 — the working layer address never moves", () => {
   test("the realm id and the slug alone derive it, a sibling of the realm's vouch board", () => {
@@ -65,7 +64,7 @@ describe("W2 — the daemon wiki holds one face's memory and never shares", () =
     }
     expect(() => requireWorkingLayerShareable({ slug: "notes" })).not.toThrow();
   });
-  test("the share row refuses at its title, reads as no row, and a hand-edited share file refuses it", () => {
+  test("the share entry refuses at its title, reads as no entry, and a hand-edited share file refuses it", () => {
     try { shareEntryTitle("daemon"); expect.unreachable(); } catch (e) { expect((e as ShareConfigRefusal).reason).toBe("share-face-private"); }
     expect(shareEntryOf({ title: "$:/config/lares/share/daemon", kind: "wiki", read: "*", write: "*" })).toBeNull();
     const file = "title: $:/config/lares/share/daemon\nkind: wiki\nread: *\nwrite: *\ntype: text/vnd.tiddlywiki\n\n";
@@ -75,7 +74,7 @@ describe("W2 — the daemon wiki holds one face's memory and never shares", () =
     expect(() => requireWorkingLayerShareable({ slug: "sdm", checkoutSourced: true }), "one human's faces share a sourced wiki's working layer").not.toThrow();
     try { requireWorkingLayerShareable({ slug: "sdm", checkoutSourced: true, workspace: "field-notes" }); expect.unreachable(); } catch (e) { expect((e as WorkingLayerRefusal).reason).toBe("working-layer-checkout-sourced"); }
     const owned = serializeShareFile([{ slug: "lares", kind: "wiki", read: "referee", write: "engineer", owner: "steward" }]);
-    expect(parseShareFile(owned)[0]!.owner, "the vessel-private row keeps its owner by pet-name").toBe("steward");
+    expect(parseShareFile(owned)[0]!.owner, "the vessel-private entry keeps its owner by pet-name").toBe("steward");
     expect(parseShareFile(serializeShareFile([{ slug: "lares", kind: "wiki", read: "*", write: "" }]))[0]!.owner).toBeUndefined();
     const text = serializeShareFile([{ slug: "notes", kind: "wiki", read: "*", write: "*", workspace: "field-notes" }]);
     expect(parseShareFile(text)[0]!.workspace).toBe("field-notes");
@@ -93,7 +92,7 @@ describe("W3 — the ledger binds a slug once per realm, and names every realm a
     expect(ledgerWorkingLayerRealms(ledger, "notes")).toEqual([OTHER, REALM].sort());
     expect(ledgerWorkingLayerRealms(ledger, "elsewhere")).toEqual([]);
   });
-  test("two replicas that each noted a realm merge to both rows, each at its own address", () => {
+  test("two replicas that each noted a realm merge to both entries, each at its own address", () => {
     const a = blank(), b = blank();
     noteWorkingLayer(a, REALM, "notes");
     noteWorkingLayer(b, OTHER, "notes");
@@ -110,7 +109,7 @@ describe("W5 — one recipe for every wiki: the working slot holds the realm wor
   test("canon -> working -> personal -> draft -> temp, the working slot the one default writable", () => {
     expect(expandRecipe({ wikiSlug: "notes" })).toEqual([
       wikiSlotUri("notes", "temp"), wikiSlotUri("notes", "draft"), wikiSlotUri("notes", "personal"),
-      wikiSlotUri("notes", "working"), wikiBagUri("notes"), ORACLE_BAG,
+      wikiSlotUri("notes", "working"), wikiBagUri("notes"), FLOOR_BAG,
     ]);
     expect(defaultWritableSlot("notes")).toBe(wikiSlotUri("notes", "working"));
   });
@@ -128,7 +127,7 @@ describe("W9 — the vessel's seat notes", () => {
     expect(workingLayerSeatHolds(ledger, REALM, "face-a")).toBe(true);
     dropWorkingLayerSeat(ledger, REALM, "notes", "face-a");
     expect(workingLayerSeatHolds(ledger, REALM, "face-a")).toBe(false);
-    expect(ledgerWorkingLayers(ledger), "the seat rows never read as working layer rows").toHaveLength(1);
+    expect(ledgerWorkingLayers(ledger), "the seat entries never read as working layer entries").toHaveLength(1);
   });
 });
 

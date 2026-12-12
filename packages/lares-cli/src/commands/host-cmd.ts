@@ -5,7 +5,7 @@
  * apart, as the house does wherever a node door and its CLI face share a name.
  *
  *   lares host                                     what this hearth hosts: per Nexus, the live epochs, the cap,
- *                                                  and how many invites were redeemed (counts, never rows)
+ *                                                  and how many invites were redeemed (counts, never entries)
  *   lares host roll   [nexus=<aid>] [cap=<n>]  roll the hosting epoch: a new signed act, landed on this
  *                                                  hearth's hosting doc in the Nexus; rolling twice is the hard roll
  *   lares host invite [nexus=<aid>] [relay=<ws-url>]
@@ -16,7 +16,7 @@
  * only as one face: the face that holds its hosting there, else (at the first roll) `face=N`, else the one face
  * standing open.
  *
- * THE CUSTODY DOOR. The hosting state, its spend rows and its carriage rest sealed under the vessel key, so each
+ * THE CUSTODY DOOR. The hosting state, its spend entries and its carriage rest sealed under the vessel key, so each
  * door here sends one `act` frame (`host.state`, `host.roll`, `host.invite`): an invite as a verb's outcome would
  * rest in the daemon's document in the clear. While the vessel stands unlocked the act runs inside it, so a roll
  * lands on the replica its walkers sync; with no vessel standing it runs here, under this command's own key
@@ -68,12 +68,12 @@ export async function cmdHost(args: ParsedArgs): Promise<number> {
   return refuseUsage(args, "host", helpLines("host"), `unknown sub-verb "${sub}"`);
 }
 
-interface HostedRow { nexusAid: string; epoch: string; previousEpoch: string | null; cap: number; redeemed: number; redeemedPrevious: number }
+interface HostedEntry { nexusAid: string; epoch: string; previousEpoch: string | null; cap: number; redeemed: number; redeemedPrevious: number }
 
 async function hostState(args: ParsedArgs): Promise<number> {
   try {
     const { output, via } = await hostDoor("host.state");
-    const hosted = (output["nexuses"] ?? []) as HostedRow[];
+    const hosted = (output["nexuses"] ?? []) as HostedEntry[];
     emit(args, {
       ok: true,
       data: { nexuses: hosted, via },

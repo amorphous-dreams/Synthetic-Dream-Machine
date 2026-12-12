@@ -1,0 +1,1 @@
+{"tiddler":{"$fragment-parent":"lar:///face.custody.locks#/skins","$slot":"#/skins/cli","text":"!!! lares vault lock\n\n```memetic-wikitext\n<<has entity=`skin` name=`cli` params=`handler/host spells/[[lares vault lock]] ~ the terminal`>>\n```","title":"lar:///face.custody.locks#/skins/cli","type":"text/memetic-wikitext+tiddlywiki","uri-path":"face.custody.locks#/skins/cli"}}

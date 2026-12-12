@@ -16,12 +16,12 @@
 #   in : {"op":"couple","matrix":[[..],[..],..],"lx":1,"ly":1,"shuffles":100,
 #          "nboot":100,"q":0.1,"quantiles":[5,95],"seed":1,"names":["a","b",..],
 #          "whiten":false,"alpha":0.3}
-#          matrix rows = time steps, cols = SIGNALS (mirrors bands_ecp.R's row=observation).
+#          matrix samples = time steps, cols = SIGNALS (mirrors bands_ecp.R, one sample per observation).
 #          whiten:true → Surface-A: each signal reduces to its signed EWMA innovation before
 #          calc_ete (the TE prewhitening); whiten:false (default) → Surface-B: couples RAW.
 #   out: {"ok":true,"engine":"RTransferEntropy-calc_ete","n_signals":K,
 #          "names":[..],"ete":[[KxK]],"te":[[KxK]],"pval":[[KxK]],"nboot":N}
-#          ete/te/pval diagonals are null (-1); ete[i][j] reads i→j (row leads col).
+#          ete/te/pval diagonals are null (-1); ete[i][j] reads i→j (the i-th signal leads the j-th).
 #        {"ok":false,"error":"..."}   (RTransferEntropy absent / a fault)
 #
 # Run:  Rscript --vanilla coupling.R  < request.ndjson

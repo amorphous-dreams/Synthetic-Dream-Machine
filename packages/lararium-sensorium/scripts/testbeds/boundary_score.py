@@ -197,14 +197,14 @@ def report(pred: "list[int]", truth: dict, *, ranked: "list[int] | None" = None,
     """The whole ladder, both floors, and the two tolerance-proof tests. The ONLY reporting surface. The
     tolerance ladder scales into the truth's coordinate by its own grain — one canonical ladder, no magic."""
     tols = tolerances_for(truth)
-    rows = [score(pred, truth, t) for t in tols]
+    entries = [score(pred, truth, t) for t in tols]
     even = equal_partition(truth["n_total"], len(truth["boundaries"]))
     return {
         "bed": truth.get("bed"),
         "coordinate": truth["coordinate"],
         "bed_shape": _shape(truth),
         "tolerances": tols,
-        "tolerance_curve": rows,
+        "tolerance_curve": entries,
         "equal_partition_floor": [score(even, truth, t) for t in tols],
         "hinge": hinge_test(ranked or pred, truth),
         "branch": branch_test(parent_of, truth),
@@ -219,10 +219,10 @@ def render(rep: dict) -> None:
           f"(RATIO {b['length_ratio']:.1f}x — no single window spans this)")
     print(f"\n  {'tol':>6} {'prec':>6} {'recall':>7} {'f1':>6} {'chance':>7} {'LIFT':>7}   "
           f"{'even-partition f1':>18}")
-    for row, even in zip(rep["tolerance_curve"], rep["equal_partition_floor"]):
-        flag = "  ← tolerance did the work" if row["lift"] <= 0 else ""
-        print(f"  {row['tol']:>6} {row['precision']:>6.3f} {row['recall']:>7.3f} {row['f1']:>6.3f} "
-              f"{row['chance_recall']:>7.3f} {row['lift']:>+7.3f}   {even['f1']:>18.3f}{flag}")
+    for entry, even in zip(rep["tolerance_curve"], rep["equal_partition_floor"]):
+        flag = "  ← tolerance did the work" if entry["lift"] <= 0 else ""
+        print(f"  {entry['tol']:>6} {entry['precision']:>6.3f} {entry['recall']:>7.3f} {entry['f1']:>6.3f} "
+              f"{entry['chance_recall']:>7.3f} {entry['lift']:>+7.3f}   {even['f1']:>18.3f}{flag}")
     h = rep["hinge"]
     if h.get("scored"):
         verdict = ("STRONGEST — the instrument called the hinge first" if h["strongest_is_hinge"]

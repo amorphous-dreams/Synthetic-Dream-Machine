@@ -295,13 +295,15 @@ describe("one hand at a time: a site's update decides over the record as it stan
     const { grant, T } = await hearth();
     const s = testStore({ nexusAid: AID, grant, wallet: [{ epoch: grant.epoch, token: T }] });
     const sent = latch();
-    const transport = { onSession: () => () => {}, sendSession: (kind: string) => { if (kind === HOSTING_CARRY_SESSION_KIND) sent.open(); return true; } };
+    let close = () => {};
+    const transport = { onClose: (l: () => void) => { close = l; return () => {}; }, onSession: () => () => {}, sendSession: (kind: string) => { if (kind === HOSTING_CARRY_SESSION_KIND) sent.open(); return true; } };
     const held = s.holdUpdate();
-    const carrying = carryDocument({ transport, store: s.store, gatePubKey: GATE, leaf: LEAF, plaintext: new Uint8Array([1, 2, 3]), withinMs: 0 });
+    const carrying = carryDocument({ transport, store: s.store, gatePubKey: GATE, leaf: LEAF, plaintext: new Uint8Array([1, 2, 3]) });
     await held.arrived;
     const first = await popInvite(s.store, GATE);
     held.release();
     await sent.wait;
+    close();
     await carrying;
     await expectHandedOnce(s, first, T);
     expect(s.now().carried).toHaveLength(1);
@@ -314,9 +316,9 @@ describe("one hand at a time: a site's update decides over the record as it stan
     for (const after of [null, { nexusAid: AID } satisfies WalkRecord]) {       // the record left whole, or lost its grant
       const s = testStore({ nexusAid: AID, grant, wallet: [{ epoch: grant.epoch, token: T }] });
       const sent: string[] = [];
-      const transport = { onSession: () => () => {}, sendSession: (kind: string) => { sent.push(kind); return true; } };
+      const transport = { onClose: (_l: () => void) => () => {}, onSession: () => () => {}, sendSession: (kind: string) => { sent.push(kind); return true; } };
       const held = s.holdUpdate();
-      const carrying = carryDocument({ transport, store: s.store, gatePubKey: GATE, leaf: LEAF, plaintext: new Uint8Array([1, 2, 3]), withinMs: 0 });
+      const carrying = carryDocument({ transport, store: s.store, gatePubKey: GATE, leaf: LEAF, plaintext: new Uint8Array([1, 2, 3]) });
       await held.arrived;
       if (after) s.map.set(GATE, after); else s.map.delete(GATE);
       held.release();
@@ -427,6 +429,7 @@ describe("a store that refuses costs one message and says so", () => {
     const s = testStore({ nexusAid: AID, carried: [{ cid: "blake3:" + "d".repeat(64), ref: "c".repeat(64), key: "e".repeat(64) }] });
     const listeners: Array<(m: LarSessionMsg) => void> = [];
     const transport = {
+      onClose: () => () => {},
       onSession: (l: (m: LarSessionMsg) => void) => { listeners.push(l); return () => {}; },
       sendSession: (kind: string, body: unknown) => {
         if (kind === HOSTING_FETCH_SESSION_KIND) for (const l of listeners) l({ type: "lar:session", kind: HOSTING_FETCHED_SESSION_KIND, body: { cid: (body as { cid: string }).cid, ciphertext: "AAAA" } });
@@ -434,7 +437,7 @@ describe("a store that refuses costs one message and says so", () => {
       },
     };
     s.refuse({ reads: true });
-    await expect(fetchDocument({ transport, store: s.store, gatePubKey: GATE, cid: "blake3:" + "d".repeat(64), withinMs: 60_000 })).rejects.toThrow("the store's key rests unopened");
+    await expect(fetchDocument({ transport, store: s.store, gatePubKey: GATE, cid: "blake3:" + "d".repeat(64) })).rejects.toThrow("the store's key rests unopened");
   });
 
   test("F8: a hand-out whose store refuses rejects, and no token leaves", async () => {

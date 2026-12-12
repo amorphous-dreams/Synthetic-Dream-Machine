@@ -37,6 +37,7 @@
  * `readCasBlobFromFs` answers `casHolds`.
  *
  * Meme: lar:///ha.ka.ba/lararium/docs/crossroads
+ * Sketch: lar:///ha.ka.ba/lararium/docs/crossroads · awaits nexus
  */
 
 import { CROSSROADS_DOC_URI, BAGS_SEGMENT } from "./lar-uris.js";
@@ -74,14 +75,11 @@ function isCrossroads(bagId: string): boolean {
 }
 
 /**
- * THE DOOR THAT PLACES A FILE INTO A BAG: `lares ingest`, which takes a file under the bags mirror tree as `source=` and the
- * bag it lands in as `to=` (its carrier takes no `bag=`), and sends it through the island's INGEST gate under `apply=true`.
- * The reading holds bag-relative paths alone, so the cure names the mirror root as `<mirror>` for the operator to fill.
+ * ONLY THE CROSSROADS DRIFTS. Every other bag leaves no gap to report: a checkout's `bags/` reaches canon by rehash
+ * (the vessel binds its source), and a face or realm home pours idempotently at each founding, so a file held there
+ * already stands in its bag. The crossroads alone separates holding from declaring, since a Nexus learns of an entry
+ * only through the declaring act.
  */
-function ingestCure(bagId: string, path: string): string {
-  return `lares ingest source=<mirror>/${path} to=${bagId} apply=true`;
-}
-
 /**
  * Compare what a vessel holds against what it has declared.
  *
@@ -92,17 +90,14 @@ export function witnessHoldings(reading: HoldingsReading): HoldingFinding[] {
   const out: HoldingFinding[] = [];
 
   for (const bagId of [...reading.onDisk.keys()].sort()) {
+    if (!isCrossroads(bagId)) continue;
     const declaredNames = new Set((reading.declared.get(bagId) ?? []).map((d) => d.name));
     for (const path of [...(reading.onDisk.get(bagId) ?? [])].sort()) {
       if (declaredNames.has(path)) continue;
       out.push({
         bagId, kind: "undeclared", subject: path,
-        reading: isCrossroads(bagId)
-          ? "held on this vessel, declared to no Nexus — a stranger mounting the floor cannot see it"
-          : "held on this vessel, absent from the bag's own index",
-        correction: isCrossroads(bagId)
-          ? "no verb stands for admitting content to a Nexus crossroads yet — the crossing is a declaring act and waits on one"
-          : ingestCure(bagId, path),
+        reading: "held on this vessel, declared to no Nexus — a stranger mounting the floor cannot see it",
+        correction: "no verb stands for admitting content to a Nexus crossroads yet — the crossing is a declaring act and waits on one",
       });
     }
   }
@@ -113,7 +108,7 @@ export function witnessHoldings(reading: HoldingsReading): HoldingFinding[] {
       out.push({
         bagId, kind: "dangling", subject: entry.name,
         reading: "declared here, and its bytes rest in no content store this vessel can reach",
-        correction: `${ingestCure(bagId, entry.name)} — or withdraw the entry; a name that resolves to nothing tells a reader only that something once stood there`,
+        correction: "withdraw the entry, or fetch its body by CID from a peer that holds it; a name that resolves to nothing tells a reader only that something once stood there",
       });
     }
   }

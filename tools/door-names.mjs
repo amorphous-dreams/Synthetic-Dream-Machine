@@ -8,21 +8,21 @@
 //
 // COLLECTED MECHANICALLY, never listed: every backtick-quoted `lares …` span (the house spells a command that way, in a
 // message, a comment, a shell script or a meme) under ROOTS, every string constant whose whole value reads as a `lares …`
-// line (`HAND_ACT`, `CANON_FOLLOW_LINE`).
+// line (`HAND_ACT`).
 //
 // CHECKED AGAINST THE REGISTRY, read off the BUILT CLI (`packages/lares-cli/dist`), never a list here: the first word against
-// the command rows and the host shim's verbs; each word after it against the door's own verb table (the row's `verbs`), as
-// deep as the table runs (`meme offer promote`). A door with no table takes arguments; a pass-through door hands its words
-// to another grammar; a row's `leads` names an argument that may stand before its verb (`sense <sensorium> <verb>`). A verb
+// the command lines and the host shim's verbs; each word after it against the door's own verb table (the line's `verbs`), as
+// deep as the table runs (`meme offer show`). A door with no table takes arguments; a pass-through door hands its words
+// to another grammar; a line's `leads` names an argument that may stand before its verb (`sense <sensorium> <verb>`). A verb
 // not yet built reads in prose without the `lares ` prefix (`a \`kairos\` verb`), so it never poses as a door.
 //
-// THE TABLES EXIST. Every row declares `verbs` (a table, or `null` for a door that takes arguments: the typecheck refuses a
-// row that says neither). The other side reads the source: an argument door whose module compares its first positional to a
-// word, or switches on it, answers a sub-verb its row hides from every law, and reads red here.
+// THE TABLES EXIST. Every line declares `verbs` (a table, or `null` for a door that takes arguments: the typecheck refuses a
+// line that says neither). The other side reads the source: an argument door whose module compares its first positional to a
+// word, or switches on it, answers a sub-verb its line hides from every law, and reads red here.
 //
 // THE DASH SPELLINGS BURNED. Every line takes its params as name=value (packages/lares-cli/src/parse-args.ts), and the parser
 // refuses every `--name`, so a named line spelling one (`lares rite kukulu --dry-run`, `lares wiki status --json`) teaches a
-// line that refuses, and reads red here. The host shim's own verbs keep their own grammar, and a token past a bare `--` rides to
+// line that refuses, and reads red here. The host shim's own verbs carry compose's dashes through (`down`, `logs`, `build`), and a token past a bare `--` rides to
 // another program whole. `lares help <door> …` reads its door words as the line they name.
 //
 // Exit 0 = every named command answers and every argument door branches on no word. The pure readers below carry their own
@@ -75,16 +75,16 @@ export function burnedDash(words) {
 }
 
 /**
- * A reader of command lines over one registry: `{ rows: [{name, verbs, passes, leads}], shim: [verb…] }`. It answers why a
+ * A reader of command lines over one registry: `{ lines: [{name, verbs, passes, leads}], shim: [verb…] }`. It answers why a
  * line names no door, or null where it does. Each word past the door reads against the table at its path until a word reads
  * as an argument, a flag, or a path with no table. An interpolated word (`${…}`) reads as unchecked.
  */
-export function deadDoorOver({ rows, shim }) {
-  const doors = new Set([...rows.map((r) => r.name), ...shim, 'help']);
+export function deadDoorOver({ lines, shim }) {
+  const doors = new Set([...lines.map((r) => r.name), ...shim, 'help']);
   const tables = new Map();
-  for (const r of rows) flatten(r.name, r.verbs, tables);
-  const passes = new Set(rows.filter((r) => r.passes).map((r) => r.name));
-  const leads = new Set(rows.filter((r) => r.leads).map((r) => r.name));
+  for (const r of lines) flatten(r.name, r.verbs, tables);
+  const passes = new Set(lines.filter((r) => r.passes).map((r) => r.name));
+  const leads = new Set(lines.filter((r) => r.leads).map((r) => r.name));
   const read = (line) => {
     const words = line.split(/\s+/).slice(1).map((w) => w.split('${')[0]);
     const door = words[0];
@@ -92,9 +92,9 @@ export function deadDoorOver({ rows, shim }) {
     // A DASH SPELLING: any line but a shim verb's reads red on one; params ride as name=value.
     if (!shim.includes(door)) {
       const dash = burnedDash(words.slice(1));
-      if (dash !== null) return `--${dash}: dash flags burned; params ride as name=value`;
+      if (dash !== null) return `--${dash}: dash flags refused; params ride as name=value`;
     }
-    // THE HELP DOOR reads the door words it names (`lares help vessel found`).
+    // THE HELP DOOR reads the door words it names (`lares help found`).
     if (door === 'help' && words.length > 1 && words[1] !== '' && !words[1].includes('=')) return /^<[^>]+>$/.test(words[1]) ? null : read(`lares ${words.slice(1).join(' ')}`);
     // A KEYWORD LINE (`lares rite=kukulu mu=_0`, `lares get=<title>`, `lares mu=*0`): each word names a keyword; the line
     // answers where some keyword names a door, an act keyword of the call door, or the bare door's own shaping
@@ -111,7 +111,7 @@ export function deadDoorOver({ rows, shim }) {
     if (passes.has(door)) return null;
     let path = door;
     const rest = words.slice(1);
-    // The row's leading argument stands before the verb only where the word after it is a verb the door answers.
+    // The line's leading argument stands before the verb only where the word after it is a verb the door answers.
     if (leads.has(door) && isWord(rest[0]) && !tables.get(door)?.has(rest[0]) && tables.get(door)?.has(rest[1] ?? '')) rest.shift();
     for (const word of rest) {
       const table = tables.get(path);
@@ -168,12 +168,12 @@ async function main() {
     console.log(`[door-names] the built CLI did not load (${err?.code ?? err?.message}) — run \`pnpm -r build\`; the registry is underivable.`);
     return 1;
   }
-  const rows = cli.COMMANDS.map((c) => ({ name: c.name, verbs: c.verbs, passes: c.passesThrough !== undefined, leads: c.leads }));
-  const deadDoor = deadDoorOver({ rows, shim: [...bridge.SHIM_VERBS] });
+  const lines = cli.COMMANDS.map((c) => ({ name: c.name, verbs: c.verbs, passes: c.passesThrough !== undefined, leads: c.leads }));
+  const deadDoor = deadDoorOver({ lines, shim: [...bridge.SHIM_VERBS] });
 
   // THE REGISTRY READS LIVE: a control that flips means the reader, not the house, moved.
   const controls = [
-    ['lares vessel request <id>', true], ['lares meme offer promote <cid>', true], ['lares sense memory pour all=true', true],
+    ['lares vessel request <id>', true], ['lares meme offer show <cid>', true], ['lares sense memory pour all=true', true],
     ['lares sense memory pour --all', false], ['lares vessel request <id> --json', false], ['lares up --capture <dir>', true],
     ['lares help vessel request', true], ['lares help vessel zz-no-such-name', false], ['lares act lar:///carriage.bag.moves', false],
     ['lares vessel zz-no-such-name', false], ['lares zz-no-such-name', false], ['lares meme offer zz-no-such-name', false],
@@ -193,7 +193,7 @@ async function main() {
     return words.length > 0 ? [{ door: c.name, words }] : [];
   });
 
-  console.log(`[door-names] ${named.length} named command(s) across ${ROOTS.length} roots · ${rows.length} doors · ${argumentDoors.length} argument door(s)`);
+  console.log(`[door-names] ${named.length} named command(s) across ${ROOTS.length} roots · ${lines.length} doors · ${argumentDoors.length} argument door(s)`);
   let red = false;
   const fail = (msg) => { red = true; console.log(`  ${msg}`); };
   if (named.length < 600) fail(`the walk found only ${named.length} named command(s): a near-silent walk proves nothing`);
@@ -201,9 +201,9 @@ async function main() {
   for (const [line, live] of flipped) fail(`CONTROL flipped: \`${line}\` should read ${live ? 'live' : 'dead'}`);
   for (const d of dead) fail(`dead   ${d.file}  \`${d.line}\` — ${d.why}`);
   for (const name of unmapped) fail(`argument door \`${name}\`: its handler's module does not resolve from the CLI table's imports`);
-  for (const h of hidden) fail(`argument door \`${h.door}\` branches on ${h.words.map((w) => `"${w}"`).join(', ')}: declare its verbs on the row`);
+  for (const h of hidden) fail(`argument door \`${h.door}\` branches on ${h.words.map((w) => `"${w}"`).join(', ')}: declare its verbs on the line`);
   if (red) {
-    console.log('  pono: name the live door, or write a verb not yet built without the `lares ` prefix; a hidden sub-verb takes a table on its row.');
+    console.log('  pono: name the live door, or write a verb not yet built without the `lares ` prefix; a hidden sub-verb takes a table on its line.');
     return 1;
   }
   console.log('  every named command answers, and every argument door branches on no word');

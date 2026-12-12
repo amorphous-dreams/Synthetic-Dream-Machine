@@ -96,7 +96,7 @@ function outlineSource(sf) {
   const reexports = [];
   let firstStart = text.length;
   const mods = (s) => new Set((s.modifiers ?? []).map((m) => m.kind));
-  const row = (s, kind, name, m) => {
+  const symbol = (s, kind, name, m) => {
     const start = skipTrivia(text, s.pos);
     firstStart = Math.min(firstStart, start);
     const prefix = `${m.has(SyntaxKind.ExportKeyword) ? "export " : ""}${m.has(SyntaxKind.DefaultKeyword) ? "default " : ""}${m.has(SyntaxKind.AsyncKeyword) ? "async " : ""}`;
@@ -140,18 +140,18 @@ function outlineSource(sf) {
       firstStart = Math.min(firstStart, start);
       exportNames.add("default");
       decls.push({ kind: "export default", name: "default", start: lineAt(starts, start), end: lineAt(starts, Math.max(start, s.end - 1)) });
-    } else if (k === SyntaxKind.FunctionDeclaration) row(s, "function", s.name?.text ?? "default", m);
-    else if (k === SyntaxKind.ClassDeclaration) row(s, "class", s.name?.text ?? "default", m);
-    else if (k === SyntaxKind.InterfaceDeclaration) row(s, "interface", s.name.text, m);
-    else if (k === SyntaxKind.TypeAliasDeclaration) row(s, "type", s.name.text, m);
-    else if (k === SyntaxKind.EnumDeclaration) row(s, "enum", s.name.text, m);
-    else if (k === SyntaxKind.ModuleDeclaration) row(s, "namespace", s.name?.text ?? "?", m);
+    } else if (k === SyntaxKind.FunctionDeclaration) symbol(s, "function", s.name?.text ?? "default", m);
+    else if (k === SyntaxKind.ClassDeclaration) symbol(s, "class", s.name?.text ?? "default", m);
+    else if (k === SyntaxKind.InterfaceDeclaration) symbol(s, "interface", s.name.text, m);
+    else if (k === SyntaxKind.TypeAliasDeclaration) symbol(s, "type", s.name.text, m);
+    else if (k === SyntaxKind.EnumDeclaration) symbol(s, "enum", s.name.text, m);
+    else if (k === SyntaxKind.ModuleDeclaration) symbol(s, "namespace", s.name?.text ?? "?", m);
     else if (k === SyntaxKind.VariableStatement) {
       const start = skipTrivia(text, s.pos);
       const kw = /\b(const|let|var|using)\b/.exec(text.slice(start, s.end))?.[1] ?? "var";
       const names = [];
       for (const d of s.declarationList.declarations) bindingNames(d.name, names);
-      for (const n of names.length ? names : ["(pattern)"]) row(s, kw, n, m);
+      for (const n of names.length ? names : ["(pattern)"]) symbol(s, kw, n, m);
     } else firstStart = Math.min(firstStart, skipTrivia(text, s.pos));
   }
   for (const re of text.matchAll(DYNAMIC_RE)) imports.add(re[2]);

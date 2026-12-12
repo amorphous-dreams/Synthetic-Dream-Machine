@@ -128,7 +128,7 @@ describe("face bound session receipts", () => {
       leaver.peer.destroy();
       const sameFaceReader = await open("a");
       const inFlight = await ask(sameFaceReader.peer, sameFaceReader.env, "session:receipt", "held");
-      expect(inFlight).toMatchObject({ receipt: { state: "pending" } });
+      expect(inFlight).toMatchObject({ receipt: { state: "running" } });
       expect((inFlight.receipt as { position: { durable?: unknown } }).position.durable).toBeUndefined();
       const landed = concludeVerb({ requestId: held!.requestId, verb: held!.verb, status: "done",
         ...(held!.face !== undefined && { face: held!.face }),
@@ -145,7 +145,7 @@ describe("face bound session receipts", () => {
       const holder = await open("a");
       void holder.peer.ask({ op: "session:call", ...holder.env, requestId: "unlanded", verb: "hold", args: {} });
       for (let i = 0; i < 500 && !placed.some((p) => p.requestId === faceScopedId("proof-a", "unlanded")); i++) await new Promise((r) => setTimeout(r, 10));
-      expect(await ask(later.peer, later.env, "session:receipt", "unlanded")).toMatchObject({ receipt: { state: "pending", action: "hold" } });
+      expect(await ask(later.peer, later.env, "session:receipt", "unlanded")).toMatchObject({ receipt: { state: "running", action: "hold" } });
       const priorLife = claim.life;
       holder.peer.destroy();
       await front.detach();

@@ -175,10 +175,10 @@ export interface CapEventSink {
  * parses those same bytes back into events and fires this provider's OWN handler, which stamps the real
  * variant and self-attributes the island off the event's subject. So the ingest is not merely a state
  * change here, it is the READING — and because `put` is first-writer-wins by content hash, it has to
- * happen before anything else writes. Persist first and an `UNTYPED` row masks a knowable variant for good.
+ * happen before anything else writes. Persist first and an `UNTYPED` entry masks a knowable variant for good.
  *
  * The trailing loop is the backstop: keyhive accepts a subset of any bundle, and what it did not take must
- * still persist for a boot replay. Those rows carry the sentinel honestly — nothing on this side read them.
+ * still persist for a boot replay. Those entries carry the sentinel honestly — nothing on this side read them.
  */
 /** The guard refused at the boundary: the reading that licensed this absorb differs from the one it was asked under; nothing mutated, nothing persisted. */
 export class IngestOvertaken extends Error {
@@ -207,9 +207,9 @@ export async function absorbCapEvents(
   } catch (err) {
     console.warn(`[cap-events] ingest refused the crossing (${(err as Error)?.message ?? err}) — persisting it untyped for replay`);
   }
-  // The handler persists fire-and-forget, so its typed rows are not yet in the store when ingest returns.
+  // The handler persists fire-and-forget, so its typed entries are not yet in the store when ingest returns.
   await kh.settleEvents();
-  // What the handler already wrote, read by CONTENT: both writers name a row by the sha256 of its bytes, and the
+  // What the handler already wrote, read by CONTENT: both writers name an entry by the sha256 of its bytes, and the
   // bytes are what identify an event across them.
   const taken = new Set<string>();
   for (const rec of await store.list()) taken.add(bytesKey(rec.bytes));

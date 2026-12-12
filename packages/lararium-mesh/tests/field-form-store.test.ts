@@ -9,7 +9,6 @@
  * older base keeps the remote member. A save with no base on a standing field assigns it whole (a register), so a concurrent
  * value surfaces as a parallel draft and the live value proceeds: the gradient, never a silent delete.
  *
- * Research: lar:///ha.ka.ba/kahua/memory/research/tw5-field-forms-crdt-bindings
  */
 import { describe, test, expect } from "vitest";
 import { Repo, type DocHandle } from "@automerge/automerge-repo";

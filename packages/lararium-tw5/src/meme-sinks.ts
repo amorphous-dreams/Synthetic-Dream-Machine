@@ -86,6 +86,6 @@ export function compositeMemeSink(composite: CompositeStore, bag: string, origin
   // A layer beneath the bag this composite could not read (a skipped recipe slot, a stand-in for an unread document) counts
   // as holding the title: a kāpae, never a plain retract that would let its record surface.
   const beneath = async (title: string): Promise<boolean> =>
-    composite.unknownBeneath(bag) || (await composite.resolveAll(title)).some((row) => composite.layerIndexOf(row.bagId) < at);
+    composite.unknownBeneath(bag) || (await composite.resolveAll(title)).some((entry) => composite.layerIndexOf(entry.bagId) < at);
   return storeMemeSink(store, bag, origin, undefined, beneath);
 }
