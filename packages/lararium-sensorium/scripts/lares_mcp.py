@@ -1269,7 +1269,7 @@ def build_mcp(coordinator: LaresCoordinator):
             raise SeatArgumentRefused("wiki: slug required")
         return uds.output({"switch": "wiki-switch", "hold": "wiki-hold", "release": "wiki-release"}[verb], {"slug": slug})
 
-    # ── the MEME namespace — the container law and the wire every content tool rides (a family writes through `tiddler_put`) ──
+    # ── the MEME namespace — the container law and the wire every content tool rides (a family writes through `put`) ──
 
     def _meme_container(verb: str, recipe: "str | None", bag: "str | None") -> dict:
         """THE CONTAINER LAW, validated CLIENT-SIDE before anything rides the wire: a content verb names
@@ -1300,12 +1300,12 @@ def build_mcp(coordinator: LaresCoordinator):
 
     def _wiki_container(verb: str, recipe: "str | None") -> dict:
         """THE ENGINE VERBS' CONTAINER: a wiki. These verbs run in a wiki's own engine (a filter, a render, a status, an
-        admitted action), so they name `recipe` alone; a bag names one store and no wiki, and its reads ride `tiddler_get`
-        (one record; `meme=True` a meme, title-less its roots), its writes `tiddler_put(bag=...)` and `tiddler_delete(bag=...)`."""
+        admitted action), so they name `recipe` alone; a bag names one store and no wiki, and its reads ride `get`
+        (one record; `meme=True` a meme, title-less its roots), its writes `put(bag=...)` and `delete(bag=...)`."""
         if recipe is None:
             raise SeatArgumentRefused(f"{verb}: no-container — name the wiki: `recipe` (e.g. \"lares\"; the daemon's own wiki "
-                                      "answers to \"default\"). A bag names no wiki: read one with `tiddler_get(bag=...)`, "
-                                      "`tiddler_get(bag=..., meme=True)` (title-less lists its roots). No default wiki exists.")
+                                      "answers to \"default\"). A bag names no wiki: read one with `get(bag=...)`, "
+                                      "`get(bag=..., meme=True)` (title-less lists its roots). No default wiki exists.")
         if not recipe:
             raise SeatArgumentRefused(f"{verb}: `recipe` names no slug — pass one (`sdm`, `lares`)")
         return {"recipe": recipe}
@@ -1362,7 +1362,7 @@ def build_mcp(coordinator: LaresCoordinator):
         args: dict = {**_meme_container("meme_project", recipe, bag), "uri": uri, "to": to}
         return _meme_wire("meme-project", args)
 
-    # ── THE TIDDLER DOOR — `tiddler_*` over one record, `wiki_*` over the wiki's own engine ──
+    # ── THE TIDDLER DOOR — `get`, `put`, `delete` and `rename` over one record, `wiki_*` over the wiki's own engine ──
 
     # EVERY TOOL STATES ITS ANNOTATIONS. The schema's defaults read worst-case (destructive, open-world, never
     # idempotent, never read-only), so each tool below names all four. They advise a client; the vessel's wards enforce.
@@ -1413,7 +1413,7 @@ def build_mcp(coordinator: LaresCoordinator):
         """Survey wiki residency and layer access.
         Without a recipe, survey the catalog, activation and vessel residency. With a recipe, NAME EACH LAYER THE WIKI COMPOSES AND WHETHER THIS SESSION'S FACE READS AND WRITES IT — mirrors `lares wiki
         status`. Returns {recipe, working, layers: [{bag, mounted, read, write, working?, why?}]}: `working` names the
-        layer every `tiddler_put` with `recipe` lands in (null where none stands attached); each layer reads `mounted`
+        layer every `put` with `recipe` lands in (null where none stands attached); each layer reads `mounted`
         "writable", "read-only" or "promotion-only" (a canon layer: a write reaches it by action verb alone, never by a put),
         the face's own `read` and `write`, and `why` where a mounted-writable layer still refuses this face. Read it before a write to learn where the write lands. CONTAINER: `recipe` names the wiki (a bag names no wiki and takes no engine verb): `recipe="default"` names the worn face's daemon wiki, `recipe=<slug>` any wiki this face reaches (one it hosts or one shared to it), answered in that wiki's own engine; a wiki it reaches none of refuses `wiki-unreached`. A LIT FACE RECEIVES VISITS: `target` names another lit face this read visits, by handle index (`"h1"`, `"1"`) or by its pet name, while the seat keeps the face it wears; the answer names the face it read (`face`) and the face worn (`worn`). A visit reads that face's daemon wiki (`recipe="default"`) through a view of its canon and working layer, never its personal or draft layer (private: a title only there reads absent, a personal or draft bag refuses `cross-face-private`); a shut face refuses `face-not-open`; a visit takes no write."""
         if recipe is None:
@@ -1695,7 +1695,7 @@ def build_mcp(coordinator: LaresCoordinator):
         slot = str(slot).strip()
         if not _SLOT_PATH.match(slot):
             raise SeatArgumentRefused(f"slot-malformed: {verb} takes `slot` as a slot path such as \"#/notes\" or \"#/notes/today\" "
-                                      f"(got {slot!r}); `tiddler_get(meme=True, tree=True, recipe=...)` names the slots a family holds")
+                                      f"(got {slot!r}); `get(meme=True, recipe=..., params={{\"tree\": True}})` names the slots a family holds")
         if "#" in title:
             raise SeatArgumentRefused(f"slot-beside-fragment: {title} already names a slot; drop `slot`, or name the root "
                                       f"as `title` with slot={slot!r}")
