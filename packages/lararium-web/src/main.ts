@@ -917,7 +917,7 @@ const pageVerbs = standConsoleVerbs(() => [
     } })),
   { path: ["vessel", "read"], summary: "read this browser vessel: its place, standing, faces, relay, floor pin, pending asks, standing waits and custody at rest, beside what this page knows",
     run: () => readVesselBesidePage(pageReading, vesselAtDoor) },
-  { path: ["pulama", "status"], summary: "read this browser's keeper: the place's standing, each face by ordinal and whether it stands lit, each face closing with the sessions still to answer",
+  { path: ["pulama", "status"], summary: "read this browser's keeper: how the place stands, each face by ordinal and whether it stands lit, each face closing with the sessions still to answer",
     waits: () => keeperWorker ? null : ["keeper-absent", "this tab built no keeper: the tab that holds this browser's vessel holds its hand"] as const,
     run: () => keeperHand("status") },
   { path: ["pulama", "lock"], summary: "lock this browser's whole place at its keeper: every session drops, every face's key and the place key zero-fill; the next boot asks its unlock",

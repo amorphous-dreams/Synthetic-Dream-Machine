@@ -36,7 +36,7 @@ export function makeHandStateReactor(tw5: TW5Engine): VerbReactor {
   return async (args) => {
     const act = typeof args["act"] === "string" ? args["act"] : "";
     const state = typeof args["state"] === "string" ? args["state"] : "";
-    if (!act) throw new Error("args.act is required (the hand act the glass asked)");
+    if (!act) throw new Error("args.act names the hand act the glass asked, and none came");
     if (!(HAND_STATES as readonly string[]).includes(state)) throw new Error(`args.state names none of ${HAND_STATES.join(", ")}`);
     const title = `${HAND_STATE_PREFIX}${act}`;
     tw5.setTiddler({
