@@ -189,7 +189,8 @@ export async function cmdWikiInit(args: ParsedArgs, realmDoors: RealmDoors = LIV
     return 4;
   }
   const result = summaryOutput(r) ?? {};
-  // The mint holds the wiki it mints (a cold grain reads `document-unavailable` until held); a wiki that already stood is left as it was.
+  // The mint holds the wiki it mints within the hold budget; past it the wiki stands cold, and a read or a put reaches its layers all the
+  // same (K1). A wiki that already stood is left as it was.
   const hold = result["status"] === "minted" || result["status"] === "completed" ? await holdTheMint(slug, did) : null;
   // The mint bound (or found) the wiki's working layer realm: the label records its canon realm id beside the pet name. EVERY REALM
   // CARRIES A PET NAME: with no `realm=`, the wiki takes its own realm label under its slug (`realms/<slug>/wikis/<slug>/`).

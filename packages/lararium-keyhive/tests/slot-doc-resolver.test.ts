@@ -224,6 +224,18 @@ describe("★ the ONE slot-doc resolver, floor-falling ★", () => {
     await r.kh.dispose(); await r.repo.shutdown(); await f.kh.dispose(); await f.repo.shutdown();
   });
 
+  test("K1 — a realm a mint founded while no mount stood its working layer (a cold wiki past the hold budget) answers a read with a document that stands", async () => {
+    const order: string[] = [];
+    const r = await rig({ seated: true, order });
+    const realmId = await faceWorkingLayerRealm(r.kh, r.ledger, "garden", r.group, true);
+    expect(realmId, "the mint founds the realm").not.toBeNull();
+    const read = (await r.resolver.slotDoc("garden", "working", { mint: false }))!;
+    expect(read.url).toBe(realmWorkingLayerDocUrl(realmId!, "garden"));
+    expect(order, "the read materializes the realm's working layer document once").toEqual([`announce:garden:${read.url}`, `materialize:${read.url}`]);
+    expect((await r.repo.find<LarDoc>(read.url as never)).doc(), "the document the read names stands in the repo").toBeDefined();
+    await r.kh.dispose(); await r.repo.shutdown();
+  });
+
   test("RED S5 — the one path: a wiki's working slot rests in its realm working layer, founded once on the first stand", async () => {
     const r = await rig({ seated: true });
     expect(await r.resolver.slotDoc("garden", "working", { mint: false }), "a read before the first stand founds nothing").toBeNull();

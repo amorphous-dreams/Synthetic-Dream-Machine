@@ -266,8 +266,9 @@ export function makeSlotDocResolver(args: SlotDocResolverArgs): SlotDocResolver 
   const stood = new Set<string>();
   /**
    * THE ONE PATH: a wiki's working layer rests in its realm. A face stands it; a vessel with no face stands none. With
-   * `mint`, a wiki that holds no realm founds its private cabal of one, and the working layer document materializes at its fixed
-   * address and rests before the slot answers.
+   * `mint`, a wiki that holds no realm founds its private cabal of one. Wherever a realm answers, read or mint, the working layer
+   * document materializes at its fixed address and rests before the slot answers: a cold wiki whose realm a mint founded while
+   * no mount stood it (the hold budget full) answers a document its read and its put both find.
    */
   const workingDoc = async (slug: string, mint: boolean): Promise<SlotDoc | null> => {
     if (placeScoped(slug)) return placeWorking(slug, mint);
@@ -285,7 +286,7 @@ export function makeSlotDocResolver(args: SlotDocResolverArgs): SlotDocResolver 
     const url = realmWorkingLayerDocUrl(realmId, slug);
     // THE NAMING LEADS THE FIRST BYTE: the vessel's map names this document under the face's working bag before it materializes.
     args.announceWorking?.(slug, url);
-    if (mint && args.workingLayerDoc && !stood.has(url)) {
+    if (args.workingLayerDoc && !stood.has(url)) {
       const handle = await args.workingLayerDoc(url, slug);
       await args.repo.flush([handle.documentId]);
       stood.add(url);
