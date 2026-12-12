@@ -126,6 +126,9 @@ test("C7 RED: ci.yml carries one matrix vector per cell, and a gate job named Te
   const witnesses = tests.filter((id) => cellIds(WITNESS_CELLS).includes(id)).sort();
   // A hosted witness cell (`host`) rides another job's steps and uploads its log under its own cell name; the gate keys on that name.
   assert.deepEqual(witnesses, WITNESS_CELLS.filter((c) => !c.host).map((c) => c.cell).sort());
+  const mirrorTools = /- name: Install the keep's session mirror tools\n([\s\S]*?)(?=      - name:)/.exec(yml)?.[1] ?? "";
+  assert.match(mirrorTools, /apt-get install .*rsync zstd/, "the self-tests' real keeps need the mirror tools too");
+  assert.doesNotMatch(mirrorTools, /matrix\.cell/, "the self-tests must inherit the fleet's mirror tools");
   const block = (id) => new RegExp(`^  ${id}:\\n((?: {4}.*\\n|\\n| {6}.*\\n)+)`, "m").exec(yml)?.[1] ?? "";
   for (const c of WITNESS_CELLS.filter((x) => x.host)) assert.match(block(c.host), new RegExp(`run-witness ${c.cell}\\b`), `the ${c.host} job never runs hosted cell ${c.cell}`);
   for (const [gate, cells, verb] of [["test", "test-cells", "verify-tests"], ["witnesses", "witness-cells", "verify-witnesses"]]) {

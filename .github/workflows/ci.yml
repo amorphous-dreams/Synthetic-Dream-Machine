@@ -617,12 +617,14 @@ jobs:
       # no browser and no standing app; the glob reads the live set, and each joins without a hand edit.
       # THE KEEP'S SESSION PARITY (KS5) runs here: it reads bin/sync's own mirror half against the keep's port, byte for byte, and
       # needs rsync and zstd, which this bare runner installs (the cli-mesh cell's container cannot).
-      - name: Prove the keep's session mirror byte-equal to bin/sync's (KS5)
-        if: ${{ !cancelled() && steps.build.outcome == 'success' && matrix.cell == 'rest' }}
+      # Both witness cells need these tools: the self-tests also cut real keeps and restore their session mirrors.
+      - name: Install the keep's session mirror tools
         run: |
           sudo apt-get update
           sudo apt-get install --no-install-recommends -y rsync zstd
-          cd packages/lares-cli && npx vitest run tests/keep-sessions.test.ts -t KS5
+      - name: Prove the keep's session mirror byte-equal to bin/sync's (KS5)
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && matrix.cell == 'rest' }}
+        run: cd packages/lares-cli && npx vitest run tests/keep-sessions.test.ts -t KS5
       # THE CLONE STANDS ON ITS TUNNEL FIRST: a fresh checkout carries no merge drivers and no hooks path in .git/config, and
       # repo-tunnel-witness reads that drift as red. The tend sets them as every clone's own tend does; the witness then reads
       # the seat the catalog names, never a runner's bare config.
