@@ -11,7 +11,7 @@
  *
  * Proven, in order:
  *   ① A's roll and invite still run INSIDE A's standing vessel (`via: daemon`) — the hearth's hosting is not the shut route;
- *   ② B takes the invite and stands: its boot says `walker-route-shut` by name, A counts NO redemption, and B's wallet stays
+ *   ② B stands, takes the invite through its standing vessel, and stands again: its boot says `walker-route-shut` by name, A counts NO redemption, and B's wallet stays
  *     empty — no walk arm reached the gate;
  *   ③ C does the same on a second invite: still shut by name, A still counts none.
  *
@@ -71,15 +71,20 @@ async function noRedemptionWithin(windowMs: number): Promise<void> {
 }
 const OPEN_WALK_WINDOW_MS = 10_000;
 
-/** A walker vessel: founds, wears its face, takes the invite, stands. The walk is SHUT, so the boot says so by name. */
+/**
+ * A walker vessel: founds, stands, takes the invite through its standing vessel, and stands again over the same root. The
+ * take rides the vessel's custody door (sealed-act-door: no command opens the vessel key in its own process, so a take
+ * before the stand refuses `no vessel answers at this store's custody door`), and a vessel reads the walks it keeps at its
+ * composition (`walkingAt`), so the boot after the take names the shut by name.
+ */
 async function standWalker(tag: string, name: string, invite: string): Promise<LarInstance> {
   const root = mkdtempSync(join(stageDir(), `lares-staged-${tag}-`));
-  return openStaged({ tag, root, found: async (cli, r) => {
-    await foundStagedHearth(cli, r, name);
-    // A walker walks as the face it names (the refusal for several faces open and none named is pinned in walk-doors).
-    const take = await cli(["walk", "take", invite, "face=0", "json=true"]);
-    if (take.code !== 0) throw new Error(`${tag}: walk take failed (${take.code})\n${said(take).slice(-800)}`);
-  } });
+  const first = await openStaged({ tag, root, found: async (cli, r) => { await foundStagedHearth(cli, r, name); } });
+  // A walker walks as the face it names (the refusal for several faces open and none named is pinned in walk-doors).
+  const take = await first.cli(["walk", "take", invite, "face=0", "json=true"]);
+  if (take.code !== 0) { await first.stop(); throw new Error(`${tag}: walk take failed (${take.code})\n${said(take).slice(-800)}`); }
+  await first.stopDaemonOnly();
+  return openStaged({ tag: `${tag}-walking`, root, port: first.port, found: async () => {} });
 }
 
 describe.skipIf(gaps.length > 0)("★ the walker route ships SHUT by name beside a standing hearth ★", () => {
