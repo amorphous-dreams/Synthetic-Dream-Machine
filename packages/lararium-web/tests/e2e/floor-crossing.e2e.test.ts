@@ -456,6 +456,7 @@ describe("a browser device at the floor, then under a joined face", () => {
       await settle(group);
       expect(await wornOf(), `wear h${ordinal}\n${tail(page)}`).toBe(group);
     }
+    // barrier: each wear's own held answer from the vessel, then settle(group) on the vessel's worn record for the last face
     expect(asks, "a wear asks no ceremony").toBe(0);
     expect(darkFaceLines(page, from), tail(page)).toEqual([]);
 
