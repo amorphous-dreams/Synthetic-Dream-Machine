@@ -40,7 +40,8 @@ import { hearthAid } from "../hearth-aid.js";
 import { readNexusDoc, nexusCharterStands } from "../nexus-doc.js";
 import { admittedJoineeIsland } from "../nexus-standing.js";
 import type { CarriedAdmitPayload } from "@lararium/keyhive";
-import { listPersonaRoots } from "../node-vessel-identity.js";
+import { listPersonaRoots, makeNodePersonaPetnameStore } from "../node-vessel-identity.js";
+import { renameOwnPersona } from "@lararium/mesh/persona-petname";
 import { persistIdentityAnchors, loadIdentityAnchors, listAnchoredPersonas, requireAnchorsLand, type IdentityAnchors } from "../identity-anchors.js";
 import { landCeremonyVeil, openCeremonyVeil } from "../veil-island-rest.js";
 import { faceStandingCustody, openedCustody, seatCustody, unlockedFaceOrdinals } from "../custody-seat.js";
@@ -450,6 +451,9 @@ export interface FoundFaceOptions {
    * from paper) lands none and mints none. The caller owns the bytes.
    */
   readonly addressSecret?: Uint8Array | null;
+  /** THE FACE'S PRIVATE PET-NAME, sealed in its own record once the face stands (a founding names each face so, persona zero's
+   *  road in `runFoundHearth`): a door's `target=` then finds it by name. Absent, the face's sealed name stays as it stood. */
+  readonly petname?: string;
 }
 
 /**
@@ -571,6 +575,13 @@ async function anchoredFoundingResume(ask: FoundingAtomAsk, prior: IdentityAncho
 }
 
 export async function runFoundTheFace(opts: FoundFaceOptions): Promise<FoundFaceResult> {
+  const founded = await foundTheFaceAt(opts);
+  // THE NAME RIDES THE DOOR: the face's sealed pet-name lands on this node side, as persona zero's does, never from a caller's own write.
+  if (opts.petname !== undefined) await renameOwnPersona(await makeNodePersonaPetnameStore(), opts.handleIndex ?? 0, opts.petname);
+  return founded;
+}
+
+async function foundTheFaceAt(opts: FoundFaceOptions): Promise<FoundFaceResult> {
   const defaults    = defaultDirs();
   const genesisDir  = opts.genesisDir ?? defaults.genesisDir;
   const handleIndex = opts.handleIndex ?? 0;

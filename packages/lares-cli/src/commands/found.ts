@@ -49,14 +49,13 @@ import { readFileSync } from "node:fs";
 import { OccupiedStoreRefusal, assertStoreUnoccupied } from "@lararium/mesh/sealed-writer";
 import { openBundleKey, readFaceBundle } from "@lararium/mesh/face-bundle";
 import { seatFingerprint } from "@lararium/mesh/nexus-seal-seed";
-import { renameOwnPersona } from "@lararium/mesh/persona-petname";
 import { type Credential, type SlotSpec } from "@lararium/mesh/keyslot-door";
 import { nativeKdf } from "@lararium/mesh/node";
 import {
   runInit, runFoundHearth, ownedStore, StoreHeld, CustodyFoundingRefused, FsCustodyIo, custodyTreeStands,
   HearthFoundingRefused, NameTooLong, occupantCarriers, sSlotsPath, readOwnHand, handRefusalOf, type HandReading,
   makeCustodyHolder, seatCustodyWhenNeeded, UNLOCK_ATTEMPTS_PER_BOOT, type CustodyHolder, armRecoveryAtFounding, wardCredential,
-  runFoundTheFace, makeNodePersonaPetnameStore, writeFaceLabel, larHouseRoot, askPulamaHand, pulamaHandPath, listFaceOrdinals, petnameWornElsewhere, petnameCollisionWhy,
+  runFoundTheFace, writeFaceLabel, larHouseRoot, askPulamaHand, pulamaHandPath, listFaceOrdinals, petnameWornElsewhere, petnameCollisionWhy,
 } from "@lararium/node";
 import { attemptWarning } from "@lararium/mesh/attempt-budget";
 import { larDataDir, larGenesisDir, larIdentityDir, larSealHome } from "../env.js";
@@ -428,8 +427,7 @@ async function foundHearth(args: ParsedArgs, at: { storageDir: string; genesisDi
     // own key). A face that stood from an earlier run stands as it stood; its label (relation -> pet-name) lands as an aid.
     // EACH FACE ANSWERS BY ITS NAME: its pet-name seals in its own record, as persona zero's does, so a door's `target=` finds it.
     for (const [i, petname] of at.faces.entries()) {
-      const face = await runFoundTheFace({ repo, genesisDir: at.genesisDir, handleIndex: i + 1 });
-      await renameOwnPersona(await makeNodePersonaPetnameStore(), i + 1, petname);
+      const face = await runFoundTheFace({ repo, genesisDir: at.genesisDir, handleIndex: i + 1, petname });
       if (face.faceRelation !== null) { try { writeFaceLabel({ relation: face.faceRelation, petname, handleIndex: i + 1 }, larHouseRoot()); } catch { /* an aid, never a gate */ } }
       beside.push({ handleIndex: i + 1, petname, created: !face.alreadyStood, rootSplit: await splitRootAtFounding(at.storageDir, i + 1, at.slots, args.flags["json"] === true) });
     }
