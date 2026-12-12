@@ -229,8 +229,9 @@ describe("leaf kind 3 — siblings sync through a herm with no listening vessel"
     // herm before it joins — here the second herm, which carries no sibling channel at all.
     const x = await standLeaf(seed(131), await enrol(ROOT, seed(131)), rotated);
     const atSecond = httpPersonaKelDropHerm(secondUrl);
+    // An empty drop meets the herm's closed door (herm.door.never-describes): the pull rejects until x's deposit lands.
     for (let i = 0; i < 200; i++) {
-      if ((await atSecond.pull(personaKelDropName(inception.eventCid, atSecond.gatePubKey))).length > 0) break;
+      if ((await atSecond.pull(personaKelDropName(inception.eventCid, atSecond.gatePubKey)).catch(() => [])).length > 0) break;
       await new Promise((r) => setTimeout(r, 50));
     }
     const y = await standLeaf(seed(132), await enrol(ROOT, seed(132)), [inception], undefined, [secondUrl]);   // stale
@@ -254,7 +255,7 @@ describe("leaf kind 3 — siblings sync through a herm with no listening vessel"
         const x = await standLeaf(seed(131), await enrol(ROOT, seed(131)), chain, undefined, [secondUrl]);
         const atSecond = httpPersonaKelDropHerm(secondUrl);
         for (let i = 0; i < 200; i++) {
-          if ((await atSecond.pull(personaKelDropName(inception.eventCid, atSecond.gatePubKey))).length > 0) break;
+          if ((await atSecond.pull(personaKelDropName(inception.eventCid, atSecond.gatePubKey)).catch(() => [])).length > 0) break;
           await new Promise((r) => setTimeout(r, 50));
         }
         const y = await standLeaf(seed(132), await enrol(ROOT, seed(132)), [inception], undefined, order);   // stale
