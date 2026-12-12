@@ -91,6 +91,18 @@ describe("the container law at the daemon door: naming neither reads the daemon 
     expect(r.fields.size).toBe(1);
   });
 
+  test("A LIT SIBLING'S OWN LANE stands proven: a put naming the lane's bag (the call fills recipe=default beside it) lands on the lane's own store though the mount's composite never stacks it; another bag still refuses wiki-layer-unstacked", async () => {
+    const r = rig();
+    const LANE = "lar:///ha.ka.ba/bags/daemon-sibling-rel";
+    const lane = new MemoryTiddlerStore(LANE);
+    const opts: MemeVerbOptions = { ...r.opts, faceLane: { bag: LANE, store: lane } };
+    await makeTiddlerPutReactor(opts)({ title: URI, text: BODY, recipe: "default", bag: LANE, because: "sibling-lane" }, ctx([]));
+    expect(await lane.get(URI)).not.toBeNull();
+    expect(r.composite.storeForBag(LANE)).toBeFalsy();
+    await expect(makeTiddlerPutReactor(opts)({ title: URI, text: BODY, recipe: "default", bag: "lar:///ha.ka.ba/bags/elsewhere", because: "sibling-lane" }, ctx([])))
+      .rejects.toMatchObject({ reason: "wiki-layer-unstacked" });
+  });
+
   test("a bag beside a recipe that stacks it picks that layer, never one-of-doubled", async () => {
     const r = rig();
     const bags: string[] = [];

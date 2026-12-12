@@ -56,6 +56,17 @@ describe("each hat reached by name: the island's per-face lane", () => {
     expect(r.ran).toEqual(["mounted", "mounted"]);
   });
 
+  it("A BAG RIDES INSIDE ITS RECIPE: the one call fills `recipe: default` beside the bag it names, and the lane takes it as the bare bag, the recipe left behind", async () => {
+    const seen: Array<Record<string, unknown>> = [];
+    const reactor = faceLaneReactor("meme-list", async () => ({}), () => async (args) => { seen.push(args); return { bag: LANE }; }, {
+      mountedKey: () => MOUNT, mountedOrdinal: () => 0, lit: (key: string) => (key === SIB ? { handleIndex: 1 } : null),
+      target: async (face: number, bag: string) => (face === 1 && bag === LANE ? { store: laneStore as never, owner: 1 } : null),
+    });
+    expect(await reactor({ uri: "lar:///t/x", recipe: "default", bag: LANE }, rig().ctx(`0x${SIB}`))).toEqual({ bag: LANE, face: 1 });
+    expect(seen).toEqual([{ uri: "lar:///t/x", bag: LANE }]);
+    await expect(reactor({ uri: "lar:///t/x", recipe: "garden", bag: LANE }, rig().ctx(`0x${SIB}`))).rejects.toMatchObject({ reason: "face-lane-holds-its-own" });
+  });
+
   it("SHUT: a presenter neither mounted nor lit refuses face-not-open, and nothing runs", async () => {
     const r = rig();
     await expect(r.reactor({ uri: "lar:///t/x", bag: LANE, text: "t" }, r.ctx(`0x${SHUT}`))).rejects.toMatchObject({ reason: "face-not-open" });
@@ -111,6 +122,19 @@ describe("each hat reached by name: a lit sibling's own engine answers the tiddl
     expect(r.ran).toEqual([]);
   });
 
+  it("A BAG RIDES INSIDE ITS RECIPE: a sibling's record verb naming `recipe: default` beside its own lane's bag lands on that lane, the recipe left behind; another recipe beside it still refuses", async () => {
+    const seen: Array<Record<string, unknown>> = [];
+    const reactor = faceEngineReactor("tiddler-put", async () => ({}), () => async () => ({ via: "engine" }), {
+      mountedKey: () => MOUNT, mountedOrdinal: () => 0, lit: (key: string) => (key === SIB ? { handleIndex: 1 } : null),
+      engine: async () => null,
+      target: async (face: number, bag: string) => (face === 1 && bag === LANE ? { store: laneStore as never, owner: 1 } : null),
+    }, () => async (args) => { seen.push(args); return { via: "lane" }; });
+    const ctx = ({ presenter: `0x${SIB}`, local: true }) as never;
+    expect(await reactor({ recipe: "default", bag: LANE, title: "T" }, ctx)).toEqual({ via: "lane", face: 1 });
+    expect(seen).toEqual([{ bag: LANE, title: "T" }]);
+    await expect(reactor({ recipe: "garden", bag: LANE, title: "T" }, ctx)).rejects.toMatchObject({ reason: "face-lane-holds-its-own" });
+  });
+
   it("ITS OWN WIKI ALONE: a sibling naming another wiki, a bag or a realm refuses face-lane-holds-its-own before any engine runs", async () => {
     const r = engineRig();
     for (const args of [{ recipe: "garden" }, { bag: "lar:///ha.ka.ba/bags/daemon-rel-b" }, { recipe: "default", realm: "r" }, {}]) {
@@ -155,9 +179,10 @@ describe("the door reaches a lane: a lit sibling's get, put or delete naming its
     expect(r.ran).toEqual([`lane:${LANE}:doc-b`]);
   });
 
-  it("ITS OWN LANE ALONE: a bag no document of its own answers, a bag beside a recipe or realm, or an engine verb naming a bag refuses face-lane-holds-its-own", async () => {
+  it("ITS OWN LANE ALONE: a bag no document of its own answers, a bag beside another recipe or a realm, or an engine verb naming a bag refuses face-lane-holds-its-own", async () => {
     const r = laneReadRig();
-    for (const args of [{ bag: "lar:///ha.ka.ba/bags/daemon-rel-a" }, { bag: LANE, realm: "r" }, { bag: LANE, recipe: "default" }, { bag: LANE, recipe: "garden" }]) {
+    // `recipe: default` beside the lane's bag names that same lane (affordance#/takes/container: a bag rides inside its recipe).
+    for (const args of [{ bag: "lar:///ha.ka.ba/bags/daemon-rel-a" }, { bag: LANE, realm: "r" }, { bag: LANE, recipe: "garden" }]) {
       await expect(r.reactor({ title: "T", ...args }, r.ctx(`0x${SIB}`)), JSON.stringify(args)).rejects.toMatchObject({ reason: "face-lane-holds-its-own" });
     }
     const filter = laneReadRig("wiki-filter");

@@ -319,9 +319,12 @@ export function readContainer(args: Readonly<Record<string, unknown>>, _verb: st
  * recipe, or a layer its engine mounts). A bag the stack lacks refuses `wiki-layer-unstacked`, moves nothing, and names the
  * wikis whose recipes stack it, so the caller names one of them.
  */
-export async function refuseUnstackedLayer(opts: Pick<MemeVerbOptions, "composite" | "recipeOf" | "recipesStacking">, target: { readonly recipe: string | null; readonly bag: string | null }, verb: string): Promise<void> {
+export async function refuseUnstackedLayer(opts: Pick<MemeVerbOptions, "composite" | "recipeOf" | "recipesStacking" | "faceLane">, target: { readonly recipe: string | null; readonly bag: string | null }, verb: string): Promise<void> {
   if (target.recipe === null || target.bag === null) return;
   const bag = bagUriOf(target.bag);
+  // A LIT SIBLING'S OWN LANE stands proven already: the lit set resolved this bag for that face and checked its owner
+  // (`face-lane`), so it belongs to that face's daemon wiki though the mount's composite never stacks it.
+  if (opts.faceLane && bagUriOf(opts.faceLane.bag) === bag) return;
   const slug = target.recipe === "default" ? DAEMON_WIKI_SLUG : target.recipe;
   if (opts.composite.storeForBag(bag)) return;
   const rec = await opts.recipeOf?.(slug);
