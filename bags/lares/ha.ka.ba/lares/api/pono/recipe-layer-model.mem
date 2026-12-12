@@ -293,7 +293,7 @@ The same press with the title in canon alone (case c) lands the kāpae in the la
 
 !!! A family takes one mode, as one change per layer
 
-A meme's root and its component slots leave together (the family law, `packages/lararium-mesh/src/family.ts`, `consequence`): one `mode` covers every member, the consequence reads before anything lands, and each layer takes its members as ONE change (`writeFamily`). The tiddler door refuses a root or slot (`tiddler-delete-in-a-family`, with the consequence) unless the call names the family act (`family: true`, `family=true`), and refuses a slot its parent calls by `kahea` even with the flag (the parent's text moves through the put on the parent). Cross-layer atomicity cannot exist: a family split across two layers lands as ordered writes, one per layer. the delete naming `family=true` on the anchor reads the same consequence, lands one change per member through the daemon wiki's engine (`removeMeme`, `wikiMemeSink`), and takes no mode: the engine's layers decide, plain over nothing beneath and kāpae over a lower layer (the mode word for a reveal over a lower layer stays owed, road `L37`).
+A meme's root and its component slots leave together (the family law, `packages/lararium-mesh/src/family.ts`, `consequence`): one `mode` covers every member, the consequence reads before anything lands, and each layer takes its members as ONE change (`writeFamily`). The tiddler door refuses a root (`tiddler-delete-in-a-family`, with the consequence) unless the call names the family act (`family: true`, `family=true`); a slot's title (`<root>#/x`) leaves as the explicit cut on its parent (`cutSlot`), and the family reseals (lar:///engine.record.removes #/head). Cross-layer atomicity cannot exist: a family split across two layers lands as ordered writes, one per layer. the delete naming `family=true` on the anchor reads the same consequence, lands one change per member through the daemon wiki's engine (`removeMeme`, `wikiMemeSink`), and takes no mode: the engine's layers decide, plain over nothing beneath and kāpae over a lower layer (the mode word for a reveal over a lower layer stays owed, road `L37`).
 
 !!! How each act travels
 
@@ -360,6 +360,6 @@ A meme's root and its component slots leave together (the family law, `packages/
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;cUF1yPwEAgxa1dCNk7LLOBmqeIuS0Xajc1nkmlez7PQ`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;y5BOjhYv3J4-WEXz7PW-vFcAMb_q76CjiHDjgpQV9GY`>>
 
 <<^ code=`&#x0004;` to=`?`>>

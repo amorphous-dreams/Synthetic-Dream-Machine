@@ -16,7 +16,7 @@ uri-path  = "engine.filter.pages"
 
 ! engine.filter.pages ~ a filter over the reader's view, its answer one bounded page
 
-The filter language reads as TiddlyWiki's own: `[tag[memory]sort[title]]`, `[search[cursor]]`, `[prefix[lar:///ha.ka.ba/memory/]]`, `[has[status]!status[done]]`, and the link graph rides it too: `backlinks[]`, `links[]`, `transcludes[]`, `backtranscludes[]`. The filter computes over a reader's view of the wiki that holds only what this face may read, so no operator and no transclusion reads past the fence; `withheld` counts the matches that stay home (temp, state, custody titles) or rest in a bag this face holds no read on. The address stays a candidate until the operator reads the landing's list.
+The filter language reads as TiddlyWiki's own: `[tag[memory]sort[title]]`, `[search[cursor]]`, `[prefix[lar:///ha.ka.ba/memory/]]`, `[has[status]!status[done]]`, and the link graph rides it too: `backlinks[]`, `links[]`, `transcludes[]`, `backtranscludes[]`. The filter computes over a reader's view of the wiki that holds only what this face may read, so no operator and no transclusion reads past the fence; `withheld` counts the matches that stay home (temp and custody titles; live UI state, `$:/state/` and `$:/status/`, reads) or rest in a bag this face holds no read on. The address stays a candidate until the operator reads the landing's list.
 
 The answer reads {recipe, filter, titles, total, next, asOf}; name `fields` and each entry carries them, {…, tiddlers: [{title, fields}]} in place of `titles`. `aperture=measure` reads the upcoming work as cards: each entry answers its has line, the card a get answers, so one filter surveys many memes; unfold the one you need with a slot read. The seat's own tool names `collapse` until it folds into the call: there each entry carries `bytes`, and a meme root its `slots: [{slot, bytes, first}]`.
 
@@ -156,6 +156,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;EpxiOI3fZCZvroyepYWzB4bjmh0J6NnKZUbZX4WD1Z8`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;FIHk1mGyH4Mg-_L7I2Cw1teDxMZWZSxk6gaWXDmUUis`>>
 
 <<^ code=`&#x0004;` to=`?`>>
