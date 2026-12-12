@@ -9,9 +9,11 @@ import * as ident from "../packages/lararium-node/dist/src/node-vessel-identity.
 import * as raise from "../packages/lararium-node/dist/src/vessel-raise.js";
 import * as store from "../packages/lararium-node/dist/src/owned-store.js";
 import * as paths from "../packages/lararium-node/dist/src/vessel-paths.js";
-import { readPins } from "./mesh-pins.mjs";
+import { followLogs, logOf, readPins } from "./mesh-pins.mjs";
 
 const [bundlePath, fromArg] = process.argv.slice(2);
+/** The floor gate's own refusal line for a place arm whose contract the opened seats never hold. */
+const SILENCED = /\[lar-gate\].*fell silent: place-contract-(unheld|refused)/;
 if (!bundlePath || !process.env.LAR_ROOT) throw new Error("the probe needs an opening bundle and its founded reader root");
 // The file holds A's `nexus carry json=true` answer; the bundle rides it as `data.carryBundle`, as carry-take reads it.
 const answer = JSON.parse(readFileSync(bundlePath, "utf8"));
@@ -54,17 +56,25 @@ try {
     mesh.filePlaceFloorPins(index, mesh.placeFloorPinsFromBoard(board), {
       nexusHex: Buffer.from(bundle.aid, "utf8").toString("hex"), route: mesh.FLOW_SOCKET_ROUTE, kelEntries: mesh.placeKelEntriesFromBoard(board), standing: { via: "carrier", carriers },
     });
-    const present = (arm) => mesh.pullAndVerifyFlow(`http://localhost:${process.env.MESH_PORT_RELAY_2 ?? "18093"}`, {
+    const present = (arm, signal) => mesh.pullAndVerifyFlow(`http://localhost:${process.env.MESH_PORT_RELAY_2 ?? "18093"}`, {
       pins: index, hearth: publisher, nexus: Buffer.from(bundle.aid, "utf8").toString("hex"),
       presentation: { kind: "place", placeKey: own, sign: async (bytes) => mesh.hexToBytes(await signOwn.signFloor(mesh.carriageFloorDutyOf(bytes), bytes)), arm },
-      audience: mesh.DAEMON_BAG_ID, verifyingKey: publisher,
+      audience: mesh.DAEMON_BAG_ID, verifyingKey: publisher, ...(signal ? { signal } : {}),
     });
     const twin = await present(armWith(real));
     if (!twin.ok) throw new Error(`the opening carry under A's own roll anchor did not verify at relay-2: ${JSON.stringify(twin)}`);
     console.log(`✓ TWIN: the opening carry under A's roll anchor ${mesh.rollAnchorCid(real).slice(0, 16)}… verified at relay-2's rolled head`);
-    const result = await present(armWith(forged));
-    if (result.ok || result.reason !== "dial failed: the gate said nothing") {
-      throw new Error(`the forged anchor did not produce gate silence: ${JSON.stringify(result)}`);
+    // THE GATE'S SILENCE HOLDS THE SOCKET: a refused socket reads on unheard until its owner closes it (face-gate), so
+    // the dial never reads a close. Relay-2's own log names the refusal; that line, and no clock, ends this read.
+    const named = () => logOf("herm-relay-2").split("\n").filter((l) => SILENCED.test(l)).length;
+    const before = named();
+    const withdraw = new AbortController();
+    const sub = followLogs(["herm-relay-2"])(() => { if (named() > before) withdraw.abort(); });
+    void sub.ended.then(() => withdraw.abort());
+    let result;
+    try { result = await present(armWith(forged), withdraw.signal); } finally { sub.stop(); }
+    if (result.ok || named() <= before) {
+      throw new Error(`the forged anchor did not meet a named gate silence: ${JSON.stringify(result)}`);
     }
     console.log("✓ forged roll anchor met gate silence (the same act, signed outside the opened seats)");
   });

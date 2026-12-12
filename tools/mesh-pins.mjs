@@ -95,6 +95,12 @@ export function followLogs(services, { since = null, run = (args) => spawn("dock
   };
 }
 
+/** One service's whole log as compose prints it now: the fact a follower's chunk owes a read of. */
+export function logOf(service, { run = (args) => spawnSync("docker", args, { encoding: "utf8" }) } = {}) {
+  const r = run([...COMPOSE, "logs", "--no-color", service]);
+  return `${r.stdout ?? ""}${r.stderr ?? ""}`;
+}
+
 /**
  * HOLD A READ ON EVENTS. The follow stands first, then the read runs; each event the follow hears owes one more read
  * (events that land mid-read owe exactly one), and the hold ends when `done(reading)` holds or when the follow ends, with
