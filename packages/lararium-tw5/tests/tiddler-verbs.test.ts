@@ -2498,7 +2498,19 @@ describe.skipIf(wikiSkip)(`who runs the door: handler/host, handler/seat and dry
   });
 });
 
-// ── the machina's voice (comms-ux-enacts landing 21) ─────────────────────────────────────────────────────────────────
+describe.skipIf(wikiSkip)(`the dials reach every seat: one call shape on the mcp surface${skipNote}`, () => {
+  test("RED: the MCP seat's get binds aperture=arc and mu=cup on canon alone, the read answering the whole at the cup and the filter its relation page; CONTROL: the same call on the cli surface binds the same", async () => {
+    const r = await callRig();
+    const reactor = makeCallReactor(r.table, tiddlerCallSource(r.opts));
+    const on = (surface: string, verb: string, params: Record<string, unknown>) => reactor({ verb, params, surface }, ctx());
+    for (const surface of ["mcp", "cli"]) {
+      expect(await on(surface, "get", { title: "Note 04", aperture: "arc", mu: "cup" })).toMatchObject({ aperture: { applied: "arc" }, mu: { carry: "?0" } });
+      expect(await on(surface, "get", { filter: "[[Note 04]]", mu: "relation" })).toMatchObject({ mu: { carry: "*?" } });
+    }
+  });
+});
+
+// ── the machina's voice (comms-ux-enacts landing 21)─────────────────────────────────────────────────────────────────
 
 describe.skipIf(wikiSkip)(`the machina's voice: answers and refusals render through Iris-Sprite's templates${skipNote}`, () => {
   test("RED: with her canon shrine standing, an answer's human line reads its has line and a refusal reads code, detail and cure byte for byte; a working-layer edit of #/refusal/template changes the next refusal's line, and no line prints her name", async () => {

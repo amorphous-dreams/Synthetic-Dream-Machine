@@ -49,7 +49,7 @@ A rendered tiddler (one carrying `rendered-from`) refuses `rendered-derives`: on
 <<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/mu`>>
 
 ```memetic-wikitext
-<<has entity=`arg` name=`mu` params=`takes/carry skins/console,cli default/?0 ~ the lens; this door's default reads ?0 (cup), the receipt's has line`>>
+<<has entity=`arg` name=`mu` params=`takes/carry skins/console,cli,mcp default/?0 ~ the lens; this door's default reads ?0 (cup), the receipt's has line`>>
 <<has entity=`cell` name=`?0` params=`mu/cup ~ the receipt: the delete lands and answers its has line, the default`>>
 <<has entity=`cell` name=`!0` params=`mu/sword ~ the receipt asserted: the delete lands and a terminal prints the machine answer verbatim`>>
 <<has entity=`cell` name=`_0` params=`mu/pentacle ~ a dry run: the delete walks its law to the last step and answers the summary, landing nothing`>>
@@ -152,6 +152,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;QrOfPTC_BYoM2YRgvWycTq4kz9Uwr_qfv3wNzt04NlY`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;CCZz2Evk4XCmzNPZv4173fr9Ru1EBKXJDIeSN01mcI0`>>
 
 <<^ code=`&#x0004;` to=`?`>>

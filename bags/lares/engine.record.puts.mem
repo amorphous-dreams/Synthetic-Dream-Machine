@@ -55,7 +55,7 @@ The fences refuse by name: a family's `type` and carriage fields derive from its
 <<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/mu`>>
 
 ```memetic-wikitext
-<<has entity=`arg` name=`mu` params=`takes/carry skins/console,cli default/?0 ~ the lens; this door's default reads ?0 (cup), the receipt's has line`>>
+<<has entity=`arg` name=`mu` params=`takes/carry skins/console,cli,mcp default/?0 ~ the lens; this door's default reads ?0 (cup), the receipt's has line`>>
 <<has entity=`cell` name=`?0` params=`mu/cup ~ the receipt: the put lands and answers its has line, the default`>>
 <<has entity=`cell` name=`!0` params=`mu/sword ~ the receipt asserted: the put lands and a terminal prints the machine answer verbatim`>>
 <<has entity=`cell` name=`_0` params=`mu/pentacle ~ a dry run: the put walks its law to the last step and answers the summary, landing nothing`>>
@@ -113,7 +113,7 @@ Testimony: the door checks; this slot grants nothing.
 <<has entity=`refusal` name=`family-joins-by-text` params=`~ a new slot joins through its parent's text`>>
 <<has entity=`refusal` name=`family-gate-refused` params=`~ the three-way gate reads the text as no one carrier`>>
 <<has entity=`refusal` name=`stage-path-shape` params=`~ a title under the memory stage reads one or more lowercase, hyphen-joined path segments (no depth cap)`>>
-<<has entity=`refusal` name=`tiddler-withheld` params=`~ the title stays home: temp, state, a control or secret home, cap/**`>>
+<<has entity=`refusal` name=`tiddler-withheld` params=`~ the title stays home: temp, a control or secret home, cap/**; live UI state (`$:/state/`, `$:/status/`) writes as any record`>>
 <<has entity=`refusal` name=`rendered-derives` params=`~ only the renderer writes a rendered tiddler; edit its source records`>>
 <<has entity=`refusal` name=`seat-canon-reach` params=`~ a seat wearing a household face edits an existing canon bag; publishing (the floor or CAS cut, CID signing, the DreamNet relay, an offer's promotion) and shaping (a new or removed bag) stay the Kahu face's, and a shared tier reaches canon through a recipe's copy-up and an offer (lar:///realm.offer.signs)`>>
 <<has entity=`refusal` name=`cross-face-write-refused` params=`~ a put writes the face it wears; target names a face to read`>>
@@ -183,6 +183,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;p6F6zieOud1wYlmUKdR9lRChNqbC0Fsa2i8efDZDcR4`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;9EpSzaaS_9NmTy81JUofntUQhUHRz8PnqFkWdn7vEZc`>>
 
 <<^ code=`&#x0004;` to=`?`>>

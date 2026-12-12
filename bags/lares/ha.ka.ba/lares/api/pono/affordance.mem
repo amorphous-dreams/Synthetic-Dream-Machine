@@ -157,7 +157,7 @@ Each carrier tables the lenses it answers as `cell` lines in its own `#/takes`; 
 ''The dry band rides the Pentacle's hidden feed.'' A carry holding `_` (`_0`, `_?`, `_!`) walks the door's whole law (every fence, the ocap, the base, the family law) to the last step and lands nothing: `_0` and `_?` answer what the real call would land, the bag and layer, and `needs` (the base it takes); `_!` adds `diff`, each record it would move with its fields before and after and its text line by line. A dry answer carries the carrier's seat hints (`hints`: its `#/gate` lines and any `signs` line). A door that walks no dry path refuses a dry carry `mu-cell-empty` and names the plain call, whatever a layer above tables.
 
 ```memetic-wikitext
-<<has entity=`arg` name=`mu` params=`takes/carry skins/console,cli default/00 ~ the lens, a tool-carry: *0 wand · ?0 cup · !0 sword · _0 pentacle · 00 rest · *! detail · *? relation · _! precision · _? overview · *_ signal-jam · ?! dubious-move; the carrier's cell lines table what each reads`>>
+<<has entity=`arg` name=`mu` params=`takes/carry skins/console,cli,mcp default/00 ~ the lens, a tool-carry: *0 wand · ?0 cup · !0 sword · _0 pentacle · 00 rest · *! detail · *? relation · _! precision · _? overview · *_ signal-jam · ?! dubious-move; the carrier's cell lines table what each reads`>>
 ```
 
 <<~/ahu>>
@@ -171,7 +171,7 @@ Each carrier tables the lenses it answers as `cell` lines in its own `#/takes`; 
 The two dials cross: `aperture=pulse mu=!0` one line asserted · `aperture=measure mu=?0` the card read for relations · `aperture=arc mu=!0` the whole record, every claim checked (a cold read) · `aperture=theme mu=_0` the family's hidden residue. Absent, the door's own default stands: a carrier seats one by its own `aperture` line carrying `default/` (the bare door reads `beat`), and a read with none keeps its gradient.
 
 ```memetic-wikitext
-<<has entity=`arg` name=`aperture` params=`takes/range skins/console,cli ~ the range, N/rank: pulse 0–4 · beat 5–8 · measure 9–12 the card · arc 13–16 the whole · theme 17–20 the family`>>
+<<has entity=`arg` name=`aperture` params=`takes/range skins/console,cli,mcp ~ the range, N/rank: pulse 0–4 · beat 5–8 · measure 9–12 the card · arc 13–16 the whole · theme 17–20 the family`>>
 ```
 
 <<~/ahu>>
@@ -201,6 +201,6 @@ A verb that lands an act record MUST read its slot names, their order and their 
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;rL68MXv4szM7ajfzk1Aa6s58RRQKyxqmLcpD-wSdn50`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;CMYI19lcqiMoYuGIgJmmaHrw3XncKq59v1kQArMhDhs`>>
 
 <<^ code=`&#x0004;` to=`?`>>

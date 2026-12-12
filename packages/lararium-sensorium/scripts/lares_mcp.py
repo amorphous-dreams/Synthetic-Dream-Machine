@@ -1972,10 +1972,12 @@ def build_mcp(coordinator: LaresCoordinator):
 
     @mcp.tool(annotations=reads)
     def get(title: "str | None" = None, filter: "str | None" = None, mu: "str | None" = None,  # noqa: A002 — TiddlyWiki's own word
-            aperture: "str | None" = None, recipe: "str | None" = None, bag: "str | None" = None, slot: "str | None" = None,
-            after: "str | None" = None, params: "dict | None" = None) -> dict:
-        bound = _params({"title": title, "filter": filter, "mu": mu, "aperture": aperture, "recipe": recipe, "bag": bag, "slot": slot,
-                         "after": after}, params)
+            aperture: "str | None" = None, meme: "bool | None" = None, collapse: "bool | None" = None, recipe: "str | None" = None,
+            bag: "str | None" = None, slot: "str | None" = None, after: "str | None" = None, params: "dict | None" = None) -> dict:
+        # THE DIALS AND THE LENSES RIDE NAMED (one call shape, every seat): `meme` the carrier lens on a title, `collapse` each
+        # filter entry's bytes; a name the signature lacks never reaches the wire from a client's call.
+        bound = _params({"title": title, "filter": filter, "mu": mu, "aperture": aperture, "meme": meme, "collapse": collapse,
+                         "recipe": recipe, "bag": bag, "slot": slot, "after": after}, params)
         address = record_address("get", bound)
         try:
             first = _door(address, bound, "get")

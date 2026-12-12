@@ -449,3 +449,20 @@ def test_an_unlanded_write_raises_by_the_class_that_answered_through_act_too(dae
     # CONTROL: a landed receipt through `act` returns whole.
     daemon.output = {**daemon.output, "decision": "put", "hash": "sha256-new"}
     assert _tools()["act"](address="lar:///engine.record.puts", args={"title": "T", "text": "x", "recipe": "default"})["decision"] == "put"
+
+
+def test_the_one_get_carries_the_dials_and_its_lenses_first_class_on_the_seat(daemon):
+    """ONE CALL SHAPE, EVERY SEAT: the seat's `get` takes `mu`, `aperture`, `meme` and `collapse` as named params, and a client's
+    call through the MCP door puts each on the wire as given; none drops for want of riding `params`."""
+    sig = inspect.signature(_tools()["get"]).parameters
+    for name in ("mu", "aperture", "meme", "collapse"):
+        assert name in sig, name
+    mcp = _mcp()
+    daemon.output = {"has": "<<~ has name=`lar:///t/x`>>", "title": "lar:///t/x", "recipe": "default", "meme": {"uri": "lar:///t/x", "text": "ab", "canonicalHash": "h1", "bytes": 2}, "next": None}
+    is_error, said = _call(mcp, "get", {"title": "lar:///t/x", "recipe": "default", "meme": True, "aperture": "arc", "mu": "cup"})
+    assert not is_error, said
+    assert daemon.wire() == call_line("get", {"title": "lar:///t/x", "recipe": "default", "meme": True, "aperture": "arc", "mu": "cup"})
+    daemon.output = {"recipe": "default", "filter": "[tag[x]]", "entries": [], "total": 0, "next": None}
+    is_error, said = _call(mcp, "get", {"filter": "[tag[x]]", "recipe": "default", "collapse": True})
+    assert not is_error, said
+    assert daemon.wire() == call_line("get", {"filter": "[tag[x]]", "recipe": "default", "collapse": True})

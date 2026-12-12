@@ -51,7 +51,7 @@ The two dials read as the `set` panel reads them (lar:///ha.ka.ba/lares/api/noos
 <<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/aperture`>>
 
 ```memetic-wikitext
-<<has entity=`arg` name=`aperture` params=`takes/range skins/console,cli default/beat ~ the range; this door's default reads 6/beat: the status line, the pins and the keys`>>
+<<has entity=`arg` name=`aperture` params=`takes/range skins/console,cli,mcp default/beat ~ the range; this door's default reads 6/beat: the status line, the pins and the keys`>>
 <<has entity=`cell` name=`00` params=`mu/rest ~ the ground: the status line, the layered pins, the keys`>>
 <<has entity=`cell` name=`*0` params=`mu/wand via/[[lares wiki status]] ~ every lit wiki and its islands, lit or dark`>>
 <<has entity=`cell` name=`?0` params=`mu/cup via/[[lares vessel roster]] ~ the relation map: who holds each face and seat, and how the worn face reaches each wiki`>>
@@ -130,6 +130,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;bBpobKt6TrgDfUmGwYsNFuXXOofjIjR9mmR8kkQD4-k`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;mCsABvL7ymjpkVlbf5MB5poOgphRXsSK6k9RKuTc8hc`>>
 
 <<^ code=`&#x0004;` to=`?`>>
