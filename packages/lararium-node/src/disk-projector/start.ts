@@ -16,7 +16,7 @@ import type { ProjectorCore } from "./core.js";
 import { rootOf } from "./entries.js";
 import type { OrphanWiki } from "./entries.js";
 import { orphanFolderRoots } from "./orphans.js";
-import { ownRecordMirrors } from "./reconcile.js";
+import { ownRecordMirrors, familyIndexMoved } from "./reconcile.js";
 import { wakeWaiters, reconcileWatched } from "./watches.js";
 
 /**
@@ -66,6 +66,7 @@ export function start(core: ProjectorCore, tw5: TW5Engine): () => Promise<void> 
   // Each title change is one queue mark and a `getTiddler` + one field read — the reconcile is
   // level-triggered and idempotent, so a nudge that resolves to no mirror costs exactly that.
   const handler = (changes: Record<string, unknown>) => {
+    familyIndexMoved(core);
     core.measure.changeEvents++;
     core.measure.lastChangeAt = performance.now();
     core.measure.holdsSinceChange = 0;
