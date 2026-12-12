@@ -21,7 +21,9 @@ export type { VesselHouse, VesselSession, VesselFloorState, VesselLockReport, Ve
 export {
   FaceCustodyRefused, checkFaceName, readFaceCustody, readFaceCustodyPasskeys, bindFirstFaceSlot, unlockFaceCustody, lockFaceCustody,
   writeFaceRecord, readFaceRecord, clearFaceCustody, faceCustodyHeld, faceCustodyKeysHeld, standUnnamedFace, heldUnnamedFace,
+  readFaceIndexEntries, faceGroupDigest,
 } from "./browser-face-custody.js";
+export { readBrowserWornRecord, writeBrowserWornRecord, BROWSER_WORN_HOME_DB, type BrowserWornRecord } from "./browser-worn-home.js";
 export type { FaceCustodyStatus, FaceCustodyUnlock, FaceCustodyClear, FaceCustodyRefusalReading } from "./browser-face-custody.js";
 export { mintEmber, answerEmberAsk, emberAskBytes, EmberRefused } from "./browser-ember.js";
 export type { EmberExchange, EmberAsk } from "./browser-ember.js";

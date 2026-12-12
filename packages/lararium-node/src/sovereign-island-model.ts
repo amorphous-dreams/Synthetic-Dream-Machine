@@ -35,11 +35,9 @@ import {
   type IslandToVesselMsg,
   type IslandMsg_CasWant,
   type IslandMsg_CasBlock,
-  type IslandMsg_ReceiptRequest,
-  type IslandMsg_ReceiptIssued,
 } from "@lararium/mesh/island-protocol";
 import { type EdgeStanding } from "@lararium/mesh/edge-kapae";
-import { islandDyadAsker } from "@lararium/mesh/capability-record";
+import { islandDyadAsker, islandReceiptAsker, type IslandReceiptAsker } from "@lararium/mesh/capability-record";
 import type { IslandBehavior } from "@lararium/tw5";
 import { islandSessionDoor, type IslandSessionProof } from "@lararium/keyhive";
 import { readCasBlobFromFs, type IslandCasData } from "./node-cas.js";
@@ -102,47 +100,11 @@ export function vesselSessionDoor(port: { postMessage(msg: unknown): void; on(ev
 }
 
 /**
- * THE RECEIPT CAPABILITY, worker side. A worker's Repo keeps no store for a document it mints beside its own bag; the
- * vessel's Repo saves it. `receiptFromVessel` posts `receipt:request` and resolves on `receipt:issued` with `issued: true`;
- * an unissued answer rejects, so the caller records no pointer.
+ * THE RECEIPT CAPABILITY, worker side, over this worker's `worker_threads` channel (`islandReceiptAsker`, the one asker a
+ * browser daemon island asks through too).
  */
-export function vesselReceiptAsker(port: { postMessage(msg: unknown): void; on(ev: "message", fn: (m: unknown) => void): void }, gateClear?: Promise<void>): (documentIds: readonly string[], gateForCall?: Promise<void>, heads?: Record<string, string[]>) => Promise<void> {
-  const pending = new Map<string, (answer: IslandMsg_ReceiptIssued) => void>();
-  port.on("message", (raw: unknown) => {
-    const m = raw as Partial<IslandMsg_ReceiptIssued> | null;
-    if (!m || m.type !== "receipt:issued" || typeof m.requestId !== "string") return;
-    const settle = pending.get(m.requestId);
-    if (!settle) return;
-    pending.delete(m.requestId);
-    settle(m as IslandMsg_ReceiptIssued);
-  });
-  let seq = 0;
-  const ask = (documentIds: readonly string[], heads?: Record<string, string[]>) => {
-    let cancel = () => {};
-    const promise = new Promise<void>((resolve, reject) => {
-      const requestId = `receipt-${process.pid}-${++seq}`;
-      const settleWith = (answer: IslandMsg_ReceiptIssued): void => {
-        const proof = answer.proof?.documentIds;
-        if (answer.issued === true && Array.isArray(proof) && proof.length === documentIds.length
-          && documentIds.every((id, index) => proof[index] === id)) resolve();
-        else reject(new Error(`the vessel's store did not acknowledge ${documentIds.join(", ")} at rest (${answer.why ?? "missing storage proof"})`));
-      };
-      pending.set(requestId, settleWith);
-      cancel = () => { pending.delete(requestId); };
-      const message: IslandMsg_ReceiptRequest = { type: "receipt:request", requestId, documentIds: [...documentIds], ...(heads ? { heads } : {}) };
-      port.postMessage(message);
-    });
-    return { promise, cancel };
-  };
-  return async (documentIds, gateForCall, heads) => {
-    const gate = gateForCall ?? gateClear;
-    if (!gate) { await ask(documentIds, heads).promise; return; }
-    // A reply heard during proof remains provisional, including an early refusal.
-    const provisional = ask(documentIds, heads);
-    void provisional.promise.catch(() => undefined);
-    try { await gate; } finally { provisional.cancel(); }
-    await ask(documentIds, heads).promise;
-  };
+export function vesselReceiptAsker(port: { postMessage(msg: unknown): void; on(ev: "message", fn: (m: unknown) => void): void }, gateClear?: Promise<void>): IslandReceiptAsker {
+  return islandReceiptAsker({ post: (msg) => port.postMessage(msg), listen: (cb) => { port.on("message", cb); } }, { idPrefix: `receipt-${process.pid}`, ...(gateClear ? { gateClear } : {}) });
 }
 
 // ── runSovereignWorker — node host shore over the shared kernel ──────────────

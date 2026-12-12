@@ -34,7 +34,9 @@
  *   `face.worn`    the vessel's wear door names the face it now wears, by ordinal and nothing beside it: the pūlama keeps
  *                  that one ordinal in its own memory (never on disk) and hands it back in the standing of every session
  *                  it serves after, so a vessel that restarts wears the face again. An ordinal outside the session's lit set
- *                  refuses `outside-the-lei`. The lock forgets it, as a restart does: a fresh light remembers no wear.
+ *                  refuses `outside-the-lei`. The lock forgets it, as a restart does: a fresh light remembers no wear,
+ *                  unless a worn home stands beside it (`wornHome`: the browser keeper's device-local record), which
+ *                  the wear writes and the standing reads where memory holds none.
  *   `face.recard`  THE VESSEL SPENDS A RECARD GRANT: it names a lit face by ordinal and nothing beside it, and the pūlama
  *                  answers true once, where the hand door's `recard` proved that face's own route (`grantRecard`) and the face
  *                  still stands lit here; the grant spends with the answer. A face outside the lit set refuses `outside-the-lei`;
@@ -182,7 +184,7 @@ export interface KeeperServer {
   /** The faces closing now, each with how many sessions have not answered its close. */
   closing(): ReadonlyArray<{ readonly face: number; readonly unanswered: number; readonly note: string }>;
   sessions(): number;
-  /** The face the vessel's wear door last named here (`face.worn`); none since the last lock. */
+  /** The face the vessel's wear door last named here (`face.worn`), else the face the worn home keeps; none past a lock with no home. */
   worn?(): number | undefined;
   /**
    * REST ONE RECARD GRANT for the face at `ordinal`, once the hand door proved that face's own route: a vessel holding it lit spends
@@ -234,6 +236,10 @@ export function serveKeeper(a: {
   readonly gate: KeeperGate;
   /** The registered domains a session's children derive under. */
   readonly derives: readonly string[];
+  /** THE HOME OF THE FACE LAST WORN beside this keeper's memory (the browser keeper's device-local record; node keeps the same
+   *  in the shim's config file, which the vessel reads itself): `read` names the face it keeps, `write` keeps the face a wear
+   *  door names. Memory outranks it, since memory heard the later wear; the lock clears memory and leaves the home. */
+  readonly wornHome?: { read(): number | undefined; write(ordinal: number): void };
   readonly onLog?: (line: string) => void;
 }): KeeperServer {
   const { holder } = a;
@@ -248,6 +254,7 @@ export function serveKeeper(a: {
   let nextClaim = 1;
   /** The face a vessel's wear door last wore, by ordinal: memory alone, forgotten at the lock. */
   let worn: number | undefined;
+  const wornNow = (): number | undefined => worn ?? a.wornHome?.read();
   /** THE RECARD GRANTS the hand door rested, by custody id: each spends once (`face.recard`); memory alone, forgotten at the lock. */
   const recardGrants = new Set<string>();
   /** THE BACKUP GRANTS the hand door rested, by custody id: each spends once (`face.backup-seal`); memory alone, zero-filled at the lock. */
@@ -316,7 +323,7 @@ export function serveKeeper(a: {
     // A face closing still serves the told sessions' records (each vessel drains under it), and the standing names it closing.
     const closingNow = s.scope.faces.flatMap((f) => { const custodyId = custodyIdAt(f.ordinal); return custodyId !== null && closings.has(custodyId) ? [custodyId] : []; });
     return { slot: holder.openedSlot(), attemptsLeft: holder.attemptsLeft(), faces, openings, waiting: waiting.map((f) => f.ordinal),
-      ...(closingNow.length ? { closing: closingNow } : {}), ...(worn !== undefined ? { worn } : {}) };
+      ...(closingNow.length ? { closing: closingNow } : {}), ...(wornNow() !== undefined ? { worn: wornNow() } : {}) };
   };
   /** The session's children, fresh; `send` encodes them before the copies zero-fill. A shut holder derives nothing: the standing
    *  told after a lock carries no child, so the lock's own listeners never refuse it. */
@@ -552,6 +559,7 @@ export function serveKeeper(a: {
         }
         if (!inLitSet(s.scope.faces, ordinal as number)) throw new PulamaRefused("outside-the-lei", `the pūlama lights this vessel ${renderLitFaces(s.scope.faces)}; h${String(ordinal)} stands outside it`);
         worn = ordinal as number;
+        a.wornHome?.write(worn);
         log(`worn: h${worn}`);
         return null;
       }
@@ -800,7 +808,7 @@ export function serveKeeper(a: {
           ? `face h${c.ordinal}: the vessel has not answered its close; close it again to tell the vessel again, or force it by hand`
           : `face h${c.ordinal}: no session still owes its close; close it again to lock it, or force it by hand` })),
     sessions: () => live.size,
-    worn: () => worn,
+    worn: () => wornNow(),
     grantRecard(ordinal) {
       const custodyId = holder.faceIds()[ordinal] ?? null;
       if (custodyId === null) return null;

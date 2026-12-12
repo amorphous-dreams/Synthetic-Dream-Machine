@@ -9,7 +9,7 @@ import { signPersonaAct } from "@lararium/mesh/persona-act-board";
 import { type DocHandle } from "@lararium/mesh/automerge";
 import { type LarDoc } from "@lararium/mesh/base-doc";
 import { makeFaceIntentDoor } from "@lararium/keyhive";
-import { drainPlans, faceLives, type FaceLifeEffects, type FaceLit } from "../src/face-lifecycle.js";
+import { drainPlans, faceLives, type FaceLifeEffects, type FaceLit } from "@lararium/mesh/face-lifecycle";
 import { taggedAdmission } from "../../lararium-mesh/tests/vessel-tag-fixture.js";
 
 interface Deferred<T> { readonly promise: Promise<T>; resolve(value: T): void; reject(error: unknown): void }

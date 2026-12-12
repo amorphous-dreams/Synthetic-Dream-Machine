@@ -234,11 +234,11 @@ jobs:
               # The shared module still requires the CLI process, marked scratch root and no storage override.
               export NODE_OPTIONS="${NODE_OPTIONS:+$NODE_OPTIONS }--import=$(node --input-type=module -e 'import { pathToFileURL } from "node:url"; import { resolve } from "node:path"; console.log(pathToFileURL(resolve("tools/test-ward-route.mjs")).href)')"
               # A FOUNDING GATHERS ITS ROUTE FROM A TERMINAL, AND A RUNNER HOLDS NONE. The harness stages the
-              # root as scratch and founds its custody through the test door first; the founding then meets a
-              # standing slot tree and asks for no credential. The reader dials with the key file its founding
-              # wrote, which rests outside the sealed custody, so it needs no unlock.
-              if ! run_captured "$ARTIFACT_DIR/reader-stage.log" 2m node tools/test-scratch-marker.mjs "$reader_root" \
-                || ! run_captured "$ARTIFACT_DIR/reader-custody.log" 2m node tools/seed-test-custody.mjs "$reader_root"; then
+              # root as scratch alone: the ward route seated above answers the founding's own route, so custody
+              # seals at birth. A custody seeded first would read as a stopped founding, which a LAR_ROOT host
+              # house refuses (FoundingResumeRefused). The reader dials with the key file its founding wrote,
+              # which rests outside the sealed custody, so it needs no unlock.
+              if ! run_captured "$ARTIFACT_DIR/reader-stage.log" 2m node tools/test-scratch-marker.mjs "$reader_root"; then
                 echo "the witness's reader root did not stage through the test door" | tee -a "$ARTIFACT_DIR/driver.log"
                 status=1
               # AN ISOLATED ROOT FOUNDS FROM THE TRACKED GENESIS. The engine CID that names the hearth rides

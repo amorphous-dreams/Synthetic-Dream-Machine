@@ -32,6 +32,10 @@ export interface KeeperMirror {
   /** THE FLOOR PINS THIS PLACE ADMITS (pulama-browser K5), innermost-first, each its Nexus (null: the anon floor) and manifest
    *  CID; absent until the keeper read them. The vessel's floor pull-swap mounts a Nexus accept only where it stands here. */
   readonly floors?: ReadonlyArray<{ readonly nexus: string | null; readonly manifest: string }>;
+  /** THE FACE LAST WORN on this device, by ordinal (the keeper's memory of the last `face.worn`, else its device-local worn home,
+   *  `browser-worn-home.ts`): public, no key behind it, so it rides the mirror the keeper answers at the vessel's open, ahead of
+   *  any unlock. Absent where no wear ever landed here, or where the face index no longer names that face there. */
+  readonly worn?: number;
 }
 
 /** One session the keeper serves this vessel: one operation, its answer or its refusal raised by class. */

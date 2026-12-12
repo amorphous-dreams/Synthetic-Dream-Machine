@@ -14,7 +14,7 @@ import type { CallTouches } from "@lararium/mesh/call-touches";
 import type { PeerKind } from "../uds-peer.js";
 import type { HearthPlanes } from "../hearth-roster-read.js";
 import type { StoreClaim } from "../owned-store.js";
-import type { FaceLives, VisitTicket, WorkTicket } from "../face-lifecycle.js";
+import type { FaceLives, VisitTicket, WorkTicket } from "@lararium/mesh/face-lifecycle";
 import type { SessionSignBook } from "../session-sign-door.js";
 import type { EngineWatch } from "../engine-watch.js";
 import type { SwitchActLog } from "../switch-act-log.js";

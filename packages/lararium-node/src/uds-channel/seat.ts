@@ -23,7 +23,7 @@ import { faceScopedId } from "@lararium/mesh/face-scoped-id";
 import { switchSession, type SwitchIntent, type SwitchOutcome } from "@lararium/mesh/session-switch";
 import { ingestWaveRefusal } from "@lararium/mesh/ingest-wave-budget";
 import { answersUntracked, inCallScope, ridesAnswerRing, takeCallTouches, takeCallUntracked, READ_VERBS, type CallTouches } from "@lararium/mesh/call-touches";
-import type { VisitTicket, WorkTicket } from "../face-lifecycle.js";
+import type { VisitTicket, WorkTicket } from "@lararium/mesh/face-lifecycle";
 import { ENGINE_TERMINATED, engineTerminatedRefusal } from "../engine-watch.js";
 import { AskBook } from "./ask-book.js";
 import { serveUdsFront } from "./front.js";

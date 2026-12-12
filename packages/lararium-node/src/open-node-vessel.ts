@@ -327,8 +327,8 @@ import { readFacePersonaRecords, proveSiblingFromRest, SIBLING_PLANE_USE } from 
 import { personaGroupDigest } from "./persona-group-file.js";
 import { CustodyLocked, WardNeedsFreshUnlock } from "./custody-holder.js";
 import { servesFaceOfGroup, standingCustody, custodyFloorKeyDoor, unlockedFaceOrdinals, watchCustodyOpened } from "./custody-seat.js";
-import { joinedFaceAuth, type JoinedFaceAuthPorts } from "./joined-face-auth.js";
-import { drainPlans, faceLives, type FaceLives, type FaceLit, type FacesClosed, type LightAnswer } from "./face-lifecycle.js";
+import { joinedFaceAuth, type JoinedFaceAuthPorts } from "@lararium/mesh/joined-face-auth";
+import { drainPlans, faceLives, type FaceLives, type FaceLit, type FacesClosed, type LightAnswer } from "@lararium/mesh/face-lifecycle";
 import { adoptFirstLit, composeRefusalHearing, faceLight, refusedHoldEntries, settleFaceSaves, type ComposedFace } from "./face-light.js";
 import { fleetLineageOf } from "./fleet-lineage.js";
 import { hearthGatePins, hearthNameOf, chooseHearthDial, fileHearthPins, type HearthDialChoice } from "./hearth-gate-pins.js";
@@ -5460,6 +5460,8 @@ async function prepareNodeBootOn(
     waits.stand(() => vmManager?.waitRoad() ?? []);
     waits.stand(mempalaceWaitRoad);
     waits.stand(holderJobWaitRoad);
+    // A face plane no source has synced yet (`plane/<bag>`, open-vessel-core `mountUnsynced`).
+    waits.stand(() => [...assembly.planeWaits()]);
     registry.register("vessel-end", async (args) => {
       const named = typeof args["wait"] === "string" ? args["wait"].trim() : "";
       if (named === "") return { verb: "vessel-end", waits: waits.standing() };

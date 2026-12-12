@@ -46,6 +46,10 @@ function fakeVessel() {
     activeWikiId: "w", wikiDocUrl: "automerge:w", floorDocUrl: "automerge:o",
     faceProviders: { lit: async () => undefined, drop: async () => undefined },
     pool: { waitRoad: () => [], onWaitsMoved: () => () => undefined },   // the wait board hears the lit vessel's island pool
+    // The faces it serves lit (the worn one alone here) and the face planes standing unsynced (none).
+    litFaces: () => (o.face ? [o.face] : []),
+    siblingSeals: () => [],
+    planeWaits: () => [], onPlaneWaitsMoved: () => () => undefined,
     floorStatus: async () => ({ ok: false, refusal: "floor-no-nexus", detail: "no Nexus AID is known for this hearth" }),
     flush: async () => undefined, close: async () => undefined,
   });
@@ -159,9 +163,9 @@ describe("the vessel worker answers the console door over the page's own port", 
     const open = (await tab.verb("vault", "status") as { value: { door: unknown } }).value;
     expect(open.door).toMatchObject({ standing: "lit", unlocked: true, admittedBy: "unlock", face: tab.face });
     expect(JSON.stringify(open)).not.toContain("keeps its own fire");
-    // help names both lines the vessel holds.
+    // help names the lines the vessel holds: the two readings, and the wear of the one face this browser holds (B4).
     const help = (await tab.verb("help") as { value: { entries: readonly { verb: string }[] } }).value;
-    expect(help.entries.map((e) => e.verb)).toEqual(["vault status", "vessel read"]);
+    expect(help.entries.map((e) => e.verb)).toEqual(["vault status", "vessel read", "vessel wear h0", "vessel wear h0 yes=true"]);
   });
 
   test("H5 RED a session that has not unlocked reads custody at rest and nothing the vessel holds open now; CONTROL: admitted, it reads all of it", async () => {

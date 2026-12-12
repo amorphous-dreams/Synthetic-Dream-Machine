@@ -23,7 +23,7 @@ import type { SessionFace } from "@lararium/mesh/session-contract";
 import { makeUdsSeat, serveUdsFront, type UdsSessionDoor, type UdsSessionSigner } from "../src/uds-channel.js";
 import { claimStore } from "../src/owned-store.js";
 import { SessionSignBook, type BookedSession } from "@lararium/mesh/session-sign-book";
-import { faceLives, type FaceLives } from "../src/face-lifecycle.js";
+import { faceLives, type FaceLives } from "@lararium/mesh/face-lifecycle";
 import { answersFor, landAnswer } from "./answer-fixture.js";
 
 const face = (name: string): SessionFace => ({
@@ -498,7 +498,7 @@ test("ONE-SHOT WORK RIDES THE WORK GATE (writes enter during the drain, the main
   }
   expect(v.placed.map((p) => p.requestId)).toEqual(["one-before"]);
   // ONLY A WRITE ENTERS A DRAIN: a one-shot read (a chore-free verb) keeps its path while the mount drains.
-  expect(await v.oneShot({ verb: "tiddler-get", args: { recipe: "default", title: MEME.uri }, requestedBy: "0xop", requestId: "read-during" }))
+  expect(await v.oneShot({ verb: "tiddler-get", args: { recipe: "default", title: MEME.title }, requestedBy: "0xop", requestId: "read-during" }))
     .toMatchObject({ status: "done" });
   expect(v.placed.map((p) => p.requestId)).toEqual(["one-before", "read-during"]);
   // A CHORE-FREE WRITE STILL TAKES THE GATE: realm-feed rolls a lease slot in the daemon layer.

@@ -8,6 +8,8 @@
  *                'none'`, no inline script) and the broker as JavaScript, with no secret held anywhere.
  *   PC2 CONTROL  a receipt naming the document under another file, or bytes that drift from the receipt, refuse by name; a
  *                build that carries no ceremony leaves both routes unowned.
+ *   PC3 RED      the bundle's closure answers too (`/bundle-closure.json`, no-store): the keeper re-hashes the page's code against
+ *                it before it serves any hello, so a hearth that left it unowned left every browser it serves keyless.
  */
 import { createHash } from "node:crypto";
 import type { IncomingMessage, ServerResponse } from "node:http";
@@ -22,6 +24,7 @@ afterEach(() => { for (const root of roots.splice(0)) rmSync(root, { recursive: 
 
 const CEREMONY = '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'"><script type="module" src="/assets/ceremony-abc.js"></script>';
 const BROKER = "self.addEventListener('message', () => {});";
+const CLOSURE = '{"schema":"lararium-bundle-closure","files":[]}';
 
 function fixture(withCeremony = true) {
   const root = mkdtempSync("/tmp/lararium-pronaos-ceremony-"); roots.push(root);
@@ -31,7 +34,7 @@ function fixture(withCeremony = true) {
   writeFileSync(join(web, "assets/index-abc.js"), "index");
   writeFileSync(join(web, "assets/wiki.worker-def.js"), "worker");
   writeFileSync(join(web, "assets/ceremony-abc.js"), "ceremony");
-  if (withCeremony) { writeFileSync(join(web, "ceremony.html"), CEREMONY); writeFileSync(join(web, "ceremony-broker.js"), BROKER); }
+  if (withCeremony) { writeFileSync(join(web, "ceremony.html"), CEREMONY); writeFileSync(join(web, "ceremony-broker.js"), BROKER); writeFileSync(join(web, "bundle-closure.json"), CLOSURE); }
   const cas = Buffer.from("public-cas"); const cid = createHash("sha256").update(cas).digest("hex");
   writeFileSync(join(genesis, "seed.json"), JSON.stringify({
     format: "lararium-genesis-seed", actorSeed: "fixture-actor", blobs: { fixture: { id: "fixture", version: "1", sha256: cid, mimeType: "application/octet-stream" } },
@@ -48,6 +51,7 @@ function fixture(withCeremony = true) {
     ...(withCeremony ? [
       { path: "/ceremony.html", file: "ceremony.html", contentType: "text/html; charset=utf-8", cache: "no-store", sha256: sha("ceremony.html") },
       { path: "/ceremony-broker.js", file: "ceremony-broker.js", contentType: "application/javascript", cache: "no-store", sha256: sha("ceremony-broker.js") },
+      { path: "/bundle-closure.json", file: "bundle-closure.json", contentType: "application/json", cache: "no-store", sha256: sha("bundle-closure.json") },
     ] : []),
   ];
   return { web, genesis, record: { schema: "lararium-pronaos-artifact" as const, routes } };
@@ -95,5 +99,13 @@ describe("the hearth serves the unlock ceremony", () => {
     const bare = fixture(false);
     const handler = pronaosRequestHandler(buildPronaosProjection({ webArtifactRoot: bare.web, genesisBundleRoot: bare.genesis, artifactRecord: bare.record }));
     expect(get(handler, "/ceremony.html")).toMatchObject({ owned: true, status: 404 });
+  });
+
+  test("PC3 RED — the bundle's closure answers from the hearth, no-store, byte for byte", () => {
+    const f = fixture();
+    const handler = pronaosRequestHandler(buildPronaosProjection({ webArtifactRoot: f.web, genesisBundleRoot: f.genesis, artifactRecord: f.record }));
+    const closure = get(handler, "/bundle-closure.json");
+    expect(closure).toMatchObject({ owned: true, status: 200, body: CLOSURE });
+    expect(closure.headers["cache-control"]).toBe("no-store");
   });
 });

@@ -358,6 +358,8 @@ export function kahuaStageDir(root: string): string {
  * face that binds its AID, in one CLI act. Answers the card's code (the stand-in printed it into the JSON answer).
  */
 export async function foundStagedHearth(cli: (args: readonly string[]) => Promise<CliResult>, root: string, name: string, faces: readonly string[] = []): Promise<string> {
+  // THE FACES BESIDE PERSONA ZERO found in this one act (`faces=`): a host house founds no face after its founding, since only
+  // the vessel's own image opens the key a late face needs.
   const found = await cli(["found", "hearth=true", `name=${name}`, ...(faces.length > 0 ? [`faces=${faces.join(",")}`] : []), `root=${root}`, "skip-build=true", "json=true"]);
   if (found.code !== 0) throw new Error(`staged hearth founding failed (${found.code}):\n${found.stdout.slice(-400)}\n${found.stderr.slice(-800)}`);
   const data = (found.json?.["data"] ?? {}) as { cards?: Array<{ code?: string }> };
@@ -882,6 +884,9 @@ export async function openStagedJoinee(opts: JoineeOptions = {}): Promise<Staged
   const [portA, portB] = await Promise.all([freePort(), freePort()]);
   const rootB = mkdtempSync(join(stageDir(), `lares-staged-${tag}B-`));
   stageGenesis(rootB);
+  // B's place founds its custody at birth under the harness route; a custody seeded first would read as a stopped founding,
+  // which a LAR_ROOT host house refuses (FoundingResumeRefused).
+  markTestScratch(rootB);
   const cliB  = cliFor({ LAR_ROOT: rootB, LAR_PORT: String(portB) });
   let admitted: CliResult | null = null;
   let fleet: FleetJoinFiles | null = null;

@@ -48,6 +48,7 @@ import {
   overwriteEveryFaceCustody, readFaceIndexEntries, standUnnamedFace, unlockFaceCustody,
 } from "./browser-face-custody.js";
 import { browserKeeperHolder } from "./browser-keeper-holder.js";
+import { readBrowserWornRecord, writeBrowserWornRecord } from "./browser-worn-home.js";
 import { admitFloor, admitImage, gateRoots, readAdmittedRoots, isFloorManifest, isFloorNexus, isImageDigest, unadmitFloor, unadmitImage, type AdmittedRoots, type FloorRoot, type ServedRoots } from "./browser-keeper-admit.js";
 import { readInviteSeed } from "./browser-invite-seed.js";
 import { floorNexusOf } from "./browser-floor-read.js";
@@ -278,6 +279,7 @@ export function standBrowserKeeper(opts: { readonly readRoute?: RouteReader } = 
   const mirrorOf = (idbName: string, k: StoreKeeper): KeeperMirrorWire => ({
     place: browserCustodyUnlocked(idbName), slot: openedCustodySlot(idbName), faces: heldFaceEntries(idbName), index: k.index,
     ...(k.floors !== null ? { floors: k.floors.map((f) => ({ nexus: f.nexus, manifest: f.manifest })) } : {}),
+    ...(k.server?.worn?.() !== undefined ? { worn: k.server.worn!()! } : {}),
   });
   /** Hold the roots the keeper just read or wrote, and tell every door where the floor pins moved. */
   const holdRoots = (idbName: string, k: StoreKeeper, roots: AdmittedRoots | null): void => {
@@ -294,8 +296,22 @@ export function standBrowserKeeper(opts: { readonly readRoute?: RouteReader } = 
       const keeper: StoreKeeper = { server: null as unknown as KeeperServer, holder: null as unknown as StoreKeeper["holder"], life: null, served: { image: null, floor: null }, floors: null, index: 0, doors: new Set() };
       const holder = await browserKeeperHolder(idbName, { life: () => keeper.life });
       (keeper as { holder: StoreKeeper["holder"] }).holder = holder;
+      // THE FACE LAST WORN ON THIS DEVICE (`browser-worn-home.ts`): read once here, beside the face index it checks against; the
+      // ordinal serves only while the index still names the same face there.
+      let wornKept = await readBrowserWornRecord(idbName).catch(() => null);
+      let entries = await readFaceIndexEntries(idbName);
       const server = serveKeeper({
         holder, derives: [FLOOR_REST_KEY_INFO],
+        wornHome: {
+          read: () => (wornKept !== null && entries[wornKept.ordinal]?.group === wornKept.group ? wornKept.ordinal : undefined),
+          write: (ordinal) => {
+            const group = entries[ordinal]?.group;
+            if (group === undefined) return;
+            wornKept = { ordinal, group };
+            queueMicrotask(() => { const mirror = mirrorOf(idbName, keeper); for (const door of keeper.doors) door.postMessage({ t: "mirror", mirror } satisfies KeeperToVessel); });
+            void writeBrowserWornRecord(idbName, wornKept).catch((e: unknown) => console.warn(`[keeper] the worn face did not rest: ${e instanceof Error ? e.message : String(e)}`));
+          },
+        },
         gate: {
           admit: async (offer) => {
             // THE ROOTS GATE FIRST: only a bundle and a floor this place admits get a session (`browser-keeper-admit.ts`).
@@ -315,7 +331,7 @@ export function standBrowserKeeper(opts: { readonly readRoute?: RouteReader } = 
       onBrowserCustodyUnlock(idbName, push);
       onBrowserCustodyLock(idbName, push);
       onFaceSeat(idbName, push);
-      onFaceIndex(idbName, () => { keeper.index++; push(); });
+      onFaceIndex(idbName, (next) => { entries = next; keeper.index++; push(); });
       return keeper;
     })();
     stores.set(idbName, made);

@@ -9,6 +9,8 @@
  *   HF3 RED a fleet join acts only as the session's own face: an offer naming a face another session holds unlocked on this
  *       thread refuses `face-not-worn` before any ask or write. CONTROL: an offer naming a new face asks its first bind,
  *       naming that face.
+ *   HF5 B3 a session of a lit sibling face reaches the vessel's ports: its placement lands, while its surface act stays the worn
+ *       face's (no surface switch lands); once its face goes dark (the lit set no longer reads it), a placement refuses `face-dark`.
  *   HF4 RED the keys a join seats belong to its session: the new face's key the join bound drops when that session closes,
  *       while a sibling session of the session's own face keeps the vessel up. CONTROL: the sibling's own face stays held.
  *
@@ -57,6 +59,9 @@ function fakeVessel(log: string[]) {
     activeWikiId: "w", wikiDocUrl: "automerge:w", floorDocUrl: "automerge:o",
     faceProviders: { lit: async (f: string) => { log.push(`lit ${f}`); }, drop: async (f: string, why: string) => { log.push(`drop ${f} ${why}`); } },
     pool: { waitRoad: () => [], onWaitsMoved: () => () => undefined },   // the wait board hears the lit vessel's island pool
+    litFaces: () => (o.face ? [o.face] : []),
+    siblingSeals: () => [],
+    planeWaits: () => [], onPlaneWaitsMoved: () => () => undefined,
     flush: async () => undefined, close: async () => { log.push("down"); },
   });
 }
@@ -131,6 +136,103 @@ describe("the host reads each session's face from its hello", () => {
     cb.receive({ t: "page:life", life: "pagehide" });
     await until("the face dropped", () => log.some((l) => l.startsWith(`drop ${face}`)));
     expect(log.indexOf(`drop ${face} pagehide`), "the face's last session drops its provider").toBeGreaterThan(log.indexOf(`lit ${face}`));
+  }, SLOW);
+});
+
+describe("a session of any lit face reaches its ports (B3)", () => {
+  test("HF5 a lit sibling's session places a port, its surface act stays the worn face's, and a dark face's placement refuses face-dark", async () => {
+    const idbName = `host-lit-set-${crypto.randomUUID()}`;
+    const worn = `pg-host-${crypto.randomUUID()}`, sibling = `pg-host-${crypto.randomUUID()}`;
+    for (const face of [worn, sibling]) { await bindFirstFaceSlot(idbName, face, { kind: "passphrase", passphrase: ROUTE }); lockFaceCustody(idbName, face); }
+    const log: string[] = [];
+    const lit = new Set<string>();
+    const base = fakeVessel(log);
+    const openVessel = async (o: { idbName: string; face?: string | null }) => ({
+      ...(await base(o)),
+      litFaces: () => [...(o.face ? [o.face] : []), ...lit],
+      siblingSeals: () => [],
+      faceProviders: { lit: async (f: string) => { log.push(`lit ${f}`); if (f !== o.face) lit.add(f); }, drop: async (f: string) => { lit.delete(f); } },
+      ports: { place: (_surface: string, binding: string) => { log.push(`placed ${binding}`); return { ok: true }; }, close: () => undefined },
+      setActiveSurface: (surface: string) => { log.push(`surface ${surface}`); },
+    });
+    const host = standVesselHost({ locks: navigator.locks, openVessel } as never);
+    const a = tab(ROUTE), b = tab(ROUTE);
+    const ca = host.connect(a.scope), cb = host.connect(b.scope);
+    a.bind(ca.receive); b.bind(cb.receive);
+    ca.receive({ t: "hello", protocol: VESSEL_PROTOCOL, tabSession: "tab-worn", boot: boot(idbName), face: worn } as PageToVessel);
+    await until("the worn face lit", () => log.includes(`lit ${worn}`));
+    cb.receive({ t: "hello", protocol: VESSEL_PROTOCOL, tabSession: "tab-sibling", boot: boot(idbName), face: sibling } as PageToVessel);
+    await until("the sibling lit", () => log.includes(`lit ${sibling}`) && b.heard.some((m) => m.t === "status" && m.status.vessel !== undefined));
+    cb.receive({ t: "port:place", surface: "s", binding: "sibling-port", msg: { type: "port:open", portId: "p1" } } as PageToVessel);
+    await until("the sibling's port placed", () => log.includes("placed sibling-port"));
+    cb.receive({ t: "set-surface", surface: "elsewhere" } as PageToVessel);
+    ca.receive({ t: "set-surface", surface: "worn-switch" } as PageToVessel);
+    // barrier: the worn face's own switch lands, and the sibling's (sent first) never did
+    await until("the worn face's switch", () => log.includes("surface worn-switch"));
+    expect(log.includes("surface elsewhere"), "a sibling's surface act reaches no surface").toBe(false);
+    lit.delete(sibling);
+    cb.receive({ t: "port:place", surface: "s", binding: "dark-port", msg: { type: "port:open", portId: "p2" } } as PageToVessel);
+    await until("the dark face's refusal", () => b.heard.some((m) => m.t === "port:refused" && m.binding === "dark-port"));
+    expect(b.heard.find((m) => m.t === "port:refused" && m.binding === "dark-port")).toMatchObject({ reason: "face-dark" });
+    expect(log.includes("placed dark-port")).toBe(false);
+  }, SLOW);
+});
+
+describe("the wear turns the lit vessel's face (B4)", () => {
+  test("HW1 `vessel wear h1` relights the vessel wearing the lit sibling with no ceremony ask; a dark face refuses face-dark with the lit list; a refused light rolls back to h0", async () => {
+    const idbName = `host-wear-${crypto.randomUUID()}`;
+    const worn = `pg-host-${crypto.randomUUID()}`, sibling = `pg-host-${crypto.randomUUID()}`, dark = `pg-host-${crypto.randomUUID()}`;
+    for (const face of [worn, sibling, dark]) { await bindFirstFaceSlot(idbName, face, { kind: "passphrase", passphrase: ROUTE }); lockFaceCustody(idbName, face); }
+    const log: string[] = [];
+    const lit = new Set<string>();
+    const base = fakeVessel(log);
+    let refuseFace: string | null = null;
+    const openVessel = async (o: { idbName: string; face?: string | null }) => {
+      log.push(`open ${o.face ?? "none"}`);
+      if (o.face && o.face === refuseFace) throw new Error(`composition refused wearing ${o.face}`);
+      return {
+        ...(await base(o)),
+        litFaces: () => [...(o.face ? [o.face] : []), ...[...lit].filter((f) => f !== o.face)],
+        siblingSeals: () => [],
+        faceProviders: { lit: async (f: string) => { log.push(`lit ${f}`); lit.add(f); }, drop: async (f: string) => { lit.delete(f); } },
+      };
+    };
+    const host = standVesselHost({ locks: navigator.locks, openVessel } as never);
+    const a = tab(ROUTE), b = tab(ROUTE);
+    const ca = host.connect(a.scope), cb = host.connect(b.scope);
+    a.bind(ca.receive); b.bind(cb.receive);
+    ca.receive({ t: "hello", protocol: VESSEL_PROTOCOL, tabSession: "tab-worn", boot: boot(idbName), face: worn } as PageToVessel);
+    await until("the worn face lit", () => log.includes(`lit ${worn}`));
+    cb.receive({ t: "hello", protocol: VESSEL_PROTOCOL, tabSession: "tab-sibling", boot: boot(idbName), face: sibling } as PageToVessel);
+    await until("the sibling lit", () => log.includes(`lit ${sibling}`));
+    const asksBefore = a.asks().length + b.asks().length;
+    let calls = 0;
+    const verb = async (t: ReturnType<typeof tab>, c: { receive: (m: PageToVessel) => void }, ...argv: string[]) => {
+      const callId = `wear-${++calls}`;
+      c.receive({ t: "verb", callId, argv, readFace: "http://127.0.0.1:1" } as PageToVessel);
+      await until(`the reply to ${argv.join(" ")}`, () => t.heard.some((m) => m.t === "reply" && m.callId === callId));
+      return t.heard.find((m): m is Extract<VesselToPage, { t: "reply" }> => m.t === "reply" && m.callId === callId)!;
+    };
+
+    // A DARK FACE REFUSES face-dark, naming the lit faces.
+    const refused = await verb(a, ca, "vessel", "wear", "h2");
+    expect(refused.ok, JSON.stringify(refused)).toBe(true);
+    expect((refused as { value?: { refusal?: { reason?: string; lit?: number[] } } }).value?.refusal).toMatchObject({ reason: "face-dark", lit: [0, 1] });
+    expect(log.filter((l) => l.startsWith("open")).length, "a refused wear composes nothing").toBe(1);
+
+    // THE WEAR: the vessel stands again wearing h1, with no ceremony ask, and the worn face before it lights as a sibling.
+    const turned = await verb(a, ca, "vessel", "wear", "h1");
+    expect((turned as { value?: unknown }).value, JSON.stringify(turned)).toMatchObject({ op: "wear", face: 1, held: true });
+    expect(log.slice(log.indexOf("down")), "the old vessel down, then one opened wearing h1").toContain(`open ${sibling}`);
+    expect(a.asks().length + b.asks().length, "a wear asks no ceremony").toBe(asksBefore);
+    await until("h0 lights again beside the worn h1", () => log.filter((l) => l === `lit ${worn}`).length >= 2);
+
+    // A REFUSED LIGHT ROLLS BACK: wearing h0 again refuses, and the vessel stands again wearing h1.
+    refuseFace = worn;
+    const back = await verb(b, cb, "vessel", "wear", "h0");
+    expect((back as { value?: unknown }).value, JSON.stringify(back)).toMatchObject({ op: "wear", face: 0, wornAgain: 1 });
+    expect(String((back as { value?: { switchRefused?: string } }).value?.switchRefused)).toMatch(/composition refused/);
+    expect(log.at(-1) === `open ${sibling}` || log.includes(`lit ${worn}`)).toBe(true);
   }, SLOW);
 });
 

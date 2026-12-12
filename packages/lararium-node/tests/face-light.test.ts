@@ -1,5 +1,5 @@
 import { describe, expect, test, vi } from "vitest";
-import { faceLives, type FaceLifeEffects } from "../src/face-lifecycle.js";
+import { faceLives, type FaceLifeEffects } from "@lararium/mesh/face-lifecycle";
 import { adoptFirstLit, composeRefusalHearing, faceLight, openingNewer, refusedHoldEntries, settleFaceSaves, type FaceLightPorts } from "../src/face-light.js";
 
 const settle = async (): Promise<void> => { for (let i = 0; i < 12; i++) await Promise.resolve(); };

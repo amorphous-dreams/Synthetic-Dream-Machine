@@ -166,6 +166,58 @@ export function islandDyadAsker(
   });
 }
 
+/** The island's half of the receipt capability: resolves once the vessel's store acknowledges every named document at rest. */
+export type IslandReceiptAsker = (documentIds: readonly string[], gateForCall?: Promise<void>, heads?: Record<string, string[]>) => Promise<void>;
+
+/**
+ * THE RECEIPT CAPABILITY, island side, over any port. An island's Repo keeps no store for a document it mints beside its own
+ * bag; the vessel's Repo saves it. The asker posts `receipt:request` and resolves on `receipt:issued` with `issued: true` and
+ * the storage proof naming the same documents; an unissued answer rejects, so the caller records no pointer. The node's
+ * daemon island asks through it over its `worker_threads` channel (`vesselReceiptAsker`), and a browser daemon island over
+ * its worker port: an island that asks through none mints documents no store keeps, and a reload finds its bindings empty.
+ */
+export function islandReceiptAsker(
+  port: { post(msg: unknown): void; listen(cb: (msg: unknown) => void): unknown },
+  opts: { readonly idPrefix: string; readonly gateClear?: Promise<void> },
+): IslandReceiptAsker {
+  const pending = new Map<string, (answer: IslandMsg_ReceiptIssued) => void>();
+  port.listen((raw) => {
+    const m = raw as Partial<IslandMsg_ReceiptIssued> | null;
+    if (!m || m.type !== "receipt:issued" || typeof m.requestId !== "string") return;
+    const settle = pending.get(m.requestId);
+    if (!settle) return;
+    pending.delete(m.requestId);
+    settle(m as IslandMsg_ReceiptIssued);
+  });
+  let seq = 0;
+  const ask = (documentIds: readonly string[], heads?: Record<string, string[]>) => {
+    let cancel = () => {};
+    const promise = new Promise<void>((resolve, reject) => {
+      const requestId = `${opts.idPrefix}-${++seq}`;
+      const settleWith = (answer: IslandMsg_ReceiptIssued): void => {
+        const proof = answer.proof?.documentIds;
+        if (answer.issued === true && Array.isArray(proof) && proof.length === documentIds.length
+          && documentIds.every((id, index) => proof[index] === id)) resolve();
+        else reject(new Error(`the vessel's store did not acknowledge ${documentIds.join(", ")} at rest (${answer.why ?? "missing storage proof"})`));
+      };
+      pending.set(requestId, settleWith);
+      cancel = () => { pending.delete(requestId); };
+      const message: IslandMsg_ReceiptRequest = { type: "receipt:request", requestId, documentIds: [...documentIds], ...(heads ? { heads } : {}) };
+      try { port.post(message); } catch (error) { pending.delete(requestId); reject(error); }
+    });
+    return { promise, cancel };
+  };
+  return async (documentIds, gateForCall, heads) => {
+    const gate = gateForCall ?? opts.gateClear;
+    if (!gate) { await ask(documentIds, heads).promise; return; }
+    // A reply heard during proof remains provisional, including an early refusal.
+    const provisional = ask(documentIds, heads);
+    void provisional.promise.catch(() => undefined);
+    try { await gate; } finally { provisional.cancel(); }
+    await ask(documentIds, heads).promise;
+  };
+}
+
 /** The island-to-vessel kinds the record answers, each by the member of its own name. */
 export const RECORD_ASKS = ["cas:want", "receipt:request", "dyad:ask", "session:sign"] as const;
 

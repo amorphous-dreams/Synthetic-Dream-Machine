@@ -16,7 +16,8 @@
  *            frees nothing of the other's: the survivor still hears frames and its own binding's traffic, and its binding
  *            stays open at the vessel. CONTROL: before the close both sessions hear the frame.
  *   SV6 RED  a session admitted for ANOTHER face acts on nothing of the lit face: its control event, its surface switch, its
- *            place and its mirror read never reach the vessel, and the place and the read refuse `face-not-worn` by name.
+ *            place and its mirror read never reach the vessel: the read refuses `face-not-worn` by name, and the place `face-dark`
+ *            (its face stands neither worn nor lit here; a lit sibling's session places its port, vessel-host-faces HF5).
  *            CONTROL: the same four acts from the lit face's session reach the vessel.
  *   SV7 RED  a control event naming an eventId another session's event still holds pending refuses and never reaches the
  *            vessel; the pending result returns to its own sender alone. CONTROL: the second session's own eventId reaches
@@ -124,6 +125,10 @@ function fakeVessel() {
       activeWikiId: "w", wikiDocUrl: "automerge:w", floorDocUrl: "automerge:o",
       faceProviders: { lit: async () => undefined, drop: async () => undefined },
       pool: { waitRoad: () => [], onWaitsMoved: () => () => undefined },   // the wait board hears the lit vessel's island pool
+      // The faces it serves lit (the worn one alone here) and the face planes standing unsynced (none).
+      litFaces: () => (o.face ? [o.face] : []),
+      siblingSeals: () => [],
+      planeWaits: () => [], onPlaneWaitsMoved: () => () => undefined,
       ports: {
         place: (surface: string, binding: string) => { placed.push({ surface, binding }); return { ok: true as const }; },
         close: (binding: string) => { closed.push(binding); },
@@ -503,7 +508,7 @@ describe("surface traffic reaches each session over its own port", () => {
     expect(v.surfaces, "G's surface switch never moves the lit face's surface").toEqual(["a-surface"]);
     expect(v.placed.map((p) => p.binding), "G's place never reaches a vessel port").toEqual(["bind-a"]);
     expect(v.mirrorReads, "G reads no mirror input of the lit face").toEqual(["a-read"]);
-    expect(refusalOf(g, "bind-g"), "G's place refuses by name").toMatchObject({ reason: "face-not-worn" });
+    expect(refusalOf(g, "bind-g"), "G's place refuses by name: its face stands dark here").toMatchObject({ reason: "face-dark" });
     expect(replyOf(g, "read-g"), "G's mirror read refuses by name").toMatchObject({ ok: false, error: { refusal: "face-not-worn" } });
   }, SLOW);
 
