@@ -1,0 +1,64 @@
+<<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>
+
+<<^ code=`&#x0001;` from=`?` to=`lar:///ha.ka.ba/lararium/docs/ue6-verse-shore`>>
+<<^ code=`&#x0002;`>>
+
+```toml meta
+cacheable = true
+docs      = "lar:///ha.ka.ba/lararium/docs/ue6-verse-shore"
+role      = "design capture: the Verse design intent the house carried from May 2026 (the 20 Hz tick, LarTickCounter, the Verse mesh, the reaction engine, the device model), recovered whole before the clockless truing reframes it"
+status    = "capture — first pass, unrethought"
+tags      = ["lar:///ha.ka.ba/lares/api/pono/meme"]
+title     = "lar:///ha.ka.ba/lararium/docs/ue6-verse-shore"
+type      = "text/memetic-wikitext+tiddlywiki"
+uri-path  = "ha.ka.ba/lararium/docs/ue6-verse-shore"
+```
+
+! UE6 Verse Shore ~ the capture
+
+This pass gathers everything the house said about Verse, in its own words where the words survive, before anyone reframes it. The operator asked for it on 2026-12-12: "recover that design intent into a UE6-Verse meme, capture everything".
+
+!! 1. The 20 Hz tick and LarTickCounter (2026-05-14, `91a6a93905`)
+
+* The node's event bus ran a ''unified tick loop (Verse-style event bus)'': `new LarEventBusImpl(20)`, `setInterval` at `1000 / tickRateHz` = 50 ms. Its doc: "Construct with tickRateHz (default 20) · start() begins the tick interval · stop() clears the interval". Its later comment: "PACING: the interval schedules simulation ticks without deciding readiness or refusal."
+* `LarTickCounter` — "the Lararium node's monotonic sequence number. Distinct from FfzClock: carries NO bounded-cyclic semantics. Serves as the causal join key across event sources: 'TW5 recipe X ran during tick 47291, at session exchange turn 8.'" Records stamped `atTickCounter` and session events `tickCounter`.
+* The nalu canon: "the ''server tick'' (the daemon's 20 Hz `setInterval` lar-event-bus loop — the `LarTickCounter`, server-side where the palace lives) crests, backpressure-gated". Two nalu cadences: the federated in-wiki nalu on TW5's `nextTick`, the local capture nalu on the server tick.
+* ''Why 20, not 30 or 60:'' no commit, meme or memory states it. 20 ticks per second matches Minecraft's fixed rate (https://minecraft.wiki/w/Tick); it matches none of the Verse sources below.
+* ''Retired'' 2026-12-10 (`22c13b6cf9`, `lar:///bus.drains.arrivals/no-pulse`): the bus drains its ingress rings when an event arrives; the twenty-hertz interval and the rate parameter burned with the clock burn.
+
+!! 2. Why it stood (the operator, 2026-12-11)
+
+"that's because we have to adapt to browsers and the UE6 Verse model to interop with them... So we reframe that as causal-island-shore connector deps?" The ruling `lar:///ha.ka.ba/memory/rulings/2026-12-11-clocks-live-at-the-shore` answered yes: a foreign island keeps its own clock; the shore connector carries it as a dependency and turns each foreign tick into a counted edge; step 7 "reframes it, never deletes it". Mischief-Muse, same day: "the 20 Hz `LarTickCounter` carried a game-server heartbeat, a shore wearing the house's clothes".
+
+!! 3. The Verse mesh (2026-05-16, `lar:///ha.ka.ba/lararium/docs/verse-mesh`)
+
+* "The Verse mesh runs N local clocks, one per TW5 VM instance (Signal/INRIA polychronous model, Berry 1991). Rendezvous between clock domains happens only at CRDT merge boundaries." "No global conductor exists. No peer commands another peer's tick rate. Each peer runs at its own rAF cadence (browser) or setInterval cadence (Node/mobile)."
+* Cameras drained at their own rates: story river `tickMs: 0` (rAF ~60 fps), canvas `tickMs: 16` (~60 fps setInterval), map `tickMs: 200` (5 fps background). "Lower tickMs = higher render priority." "The tick source changes; the drain contract does not."
+
+!! 4. The reaction engine and protocol (`lararium/mesh/reaction-engine`, `reaction-protocol`)
+
+* The five-layer pipeline "maps onto the Verse simulation model": CRDT patch arrives = device fires event during frame · flush = end-of-frame accumulation · nalu `refresh(changedTiddlers)` = `OnSimulate(StagedUpdates)<suspends>` · live-query dispatch = per-device `OnSimulate()` · `IslandMsg_Event` = relay device · CRDT convergence = a listenable resolving across the session. "The nalu IS `OnSimulate`. The `changedTiddlers` map IS `StagedUpdates`."
+* `subscribe` = `OutputEvent.Subscribe(handler)` · `subscribeOnce` = `Await(event)<suspends>` · `fireSync` = "synchronous UEFN game-loop tick fidelity". Bindings carry Verse OUTPUT/INPUT pins (`listenable`, `subscribable`).
+* The May dispatcher note (`91a6a93905`): "When the Verse-inspired ReactionEngine lands, the same dispatcher pattern federates across causal-island bounds, and command-tiddlers become one shape of reaction trigger among many."
+
+!! 5. The device model and the event lattice
+
+* `lararium/mesh/kumu-device`: "A kumu device meme stands as a Lararium `creative_device` equivalent"; Verse 5.6+ single-inheritance devices; `listenable(T)` and `event(T)` map to `KumuListenable` with `verseKind`.
+* `lares/api/pono/verse-event-lattice`: the four types (`signalable`, `awaitable`, `subscribable`, `event`, `listenable`), `<suspends>`, `agent`/`player`, `@editable`, `using`; unreleased `sticky_event` and `subscribable_event`.
+* The sigils: `kau` (device placement: "kau is the moment a `creative_device` descends from the class definition into the island map") and `papalohe` (the reaction edge; "Verse `suspends` analogue: the island does not block; it parks and resumes exactly once").
+
+!! 6. Two time bases (`lararium/mesh/ffz-clock#/the-two-time-bases`)
+
+"Automerge runs on wall-clock async I/O time… A simulation tick runs on a configurable fixed-rate clock… 20–60 Hz for an interactive session." "These stand as TWO separate clocks with explicit bridging through ingress adapters, never one unified tick." "A CRDT merge COMMITS ON ARRIVAL, never provisionally… nothing un-merges a merged op." "A simulation tick clock NEVER STANDS AS an FfzClock."
+
+!! 7. What the sources say (research, 2026-12-12)
+
+* Verse `Sleep`: "If Seconds = 0.0 then it waits until next tick/frame/update." (https://dev.epicgames.com/documentation/en-us/uefn/verse-api/versedotorg/simulation/sleep)
+* "Fortnite servers run at 30 frames per second, which gives each frame 33.3 milliseconds." (https://dev.epicgames.com/documentation/fortnite/technical-performance-in-fortnite). A creator reported Verse ticking near 60 in v34.20, logged FORT-879359 "Unconfirmed" (forum). Creators cannot set the rate.
+* "The Road to UE 6": UE5 and UEFN merge into one product; Verse as the foundation of the programming model; a distributed software transactional memory spreading single-threaded Verse across servers (read only in a search summary). Early Access near the end of 2027, no firm date (press).
+* Browsers: rAF follows the display rate and pauses in background tabs (MDN); Chrome's intensive throttling drops chained timers to once a minute in a hidden page (developer.chrome.com, timer-throttling-in-chrome-88).
+* Foundry VTT: hooks-driven (`Hooks.on`), no fixed tick found. Mudlet: unconfirmed; believed event-driven on lines and GMCP with timers.
+
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;KkP0SqiGL9ZWUZu_gH_3K_351JBaKtWi0blnIWUHj9c`>>
+
+<<^ code=`&#x0004;` to=`?`>>
