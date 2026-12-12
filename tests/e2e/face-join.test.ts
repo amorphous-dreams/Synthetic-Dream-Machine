@@ -50,6 +50,7 @@ import type { EdgeStanding } from "../../packages/lararium-mesh/src/edge-kapae.j
 import type { PersonaKelEvent } from "../../packages/lararium-mesh/src/persona-kel.js";
 import type { LarDoc } from "../../packages/lararium-mesh/src/base-doc.js";
 import { readBootTiddlers } from "../../packages/lararium-node/src/vessel-private.js";
+import { docHomePath, vesselHomeDirs } from "../../packages/lararium-node/src/vessel-homes.js";
 import { bootFacePlanes } from "../../packages/lararium-node/src/boot-face-planes.js";
 import { plainField } from "../../packages/lararium-mesh/src/stored-value.js";
 import { faceJoinOutcome, requestFaceJoin } from "../harness/face-join-intent.js";
@@ -88,6 +89,17 @@ async function summon(body: Record<string, unknown>): Promise<Record<string, unk
 type PlaneDoc = { tiddlers?: Record<string, { tiddler?: { text?: string }; meta?: { deleted?: boolean } }> };
 
 /**
+ * THE HOME A DOCUMENT RESTS IN, read through the house's own path helpers: the vessel's store splits by fate (custody holds a
+ * face's persona planes and selves record, replica the clear rest), `docHomePath` names the document's shard and
+ * `vesselHomeDirs` the two durable homes, so a throwaway repo opens the home the law places the document in.
+ */
+function homeOf(url: string): string {
+  const store = vesselStorageDir(lar);
+  const homes = vesselHomeDirs(store);
+  return docHomePath(store, url.replace(/^automerge:/, "")).startsWith(homes.custody + "/") ? homes.custody : homes.replica;
+}
+
+/**
  * Read the record at `title` off the vessel's OWN storage, as of `heads`, through a throwaway repo.
  *
  * The catalog names the PersonaGroup plane's doc; the stored plane is read only once its history holds every one
@@ -102,9 +114,12 @@ async function recordOffPlane(title: string, group: string, heads: UrlHeads): Pr
   if (!bootTiddlers) return { rec: null, why: "the vessel holds no readable social bootstrap" };
   const planeUrl = bootFacePlanes(bootTiddlers, group).personaUrl;
   if (!planeUrl) return { rec: null, why: `the bootstrap names no plane for ${personaBagIdFor(group)}` };
+  // THE PLANE RESTS CLEAR IN THE CUSTODY HOME (persona-selves-plane: "the plane stays clear"; the vessel's store splits by fate,
+  // each face's persona planes in `vessel/custody/`): the read opens the home the law places it in, through the house's own
+  // path helpers (`docHomePath` names the document's shard, `vesselHomeDirs` the two durable homes), never the store's flat root.
   let why = "never attempted";
   for (let attempt = 0; attempt < 60; attempt++) {
-    const repo = new Repo({ storage: new NodeFSStorageAdapter(vesselStorageDir(lar)) });
+    const repo = new Repo({ storage: new NodeFSStorageAdapter(homeOf(planeUrl)) });
     try {
       const plane = await repo.find<PlaneDoc>(planeUrl as AutomergeUrl);
       const missing = heads.filter((h) => plane.metadata(h) === undefined);
@@ -172,7 +187,7 @@ async function recordedGrant(g: Record<string, unknown>): Promise<FaceGrantRecor
 async function founderProof(personaRootDid: string, founderKey: string): Promise<{ personaKel: { prefix: string; chain: PersonaKelEvent[] }; dyad: (key: string) => EdgeStanding }> {
   const vessel = vesselStorageDir(lar);
   const island = nodeNexusIsland({ ownVesselKey: await awaitOwnGateKey(lar), sealHome: join(dirname(vessel), "nexus"), bootstrapPath: join(vessel, "social-bootstrap.json") });
-  const repo = new Repo({ storage: new NodeFSStorageAdapter(vesselStorageDir(lar)) });
+  const repo = new Repo({ storage: new NodeFSStorageAdapter(homeOf(personaKelBoardDocUrl(island))) });
   try {
     const board = await repo.find<LarDoc>(personaKelBoardDocUrl(island));
     const root = personaRootDid.toLowerCase();
