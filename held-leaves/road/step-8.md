@@ -23,7 +23,7 @@ Likeliest first-run breaks (by reading):
 - build-image.sh needs the checkout's mempalace to hold the pinned commit; docker build is the long wait; a dirty/detached bench archives HEAD only.
 - bench worktree currently carries 3 unstaged .mem edits: they do not enter the image (archive), but the bags/wikis status witness compares before/after only.
 
-## B. refound-disk.sh (road/; LARES_HOUSE by the shim's law, env or the surface env file)
+## B. refound-disk.sh — RAN 2026-12-12 and burned (the prior stands at ~/.lares-prior-2026-12-12; the script reads at git history)
 Dry run: /home/joshu/sdm-benches/held-leaves/road/refound-disk.sh      Act: add go=true (halts on first failure; set -e).
 Refuses (exit 1): a lares-surface-* container running; $H/projections absent; ~/.lares-prior-<date> already standing.
 go=true: (1) commit every repo under projections/faces and realms; (2) mkdir prior, cp -a hearth pulama config sensoriums run lock, plus projections-index
