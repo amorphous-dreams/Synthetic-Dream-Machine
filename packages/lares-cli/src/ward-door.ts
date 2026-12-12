@@ -12,7 +12,6 @@
 import type { Credential } from "@lararium/mesh/keyslot-door";
 import { seatWardGatherer, gatherSeatedWardRoute, parkWardTicket, wardBindDigest, wardCredential, wardGathererSeated, storeVerbNeedsWard, type WardCredential } from "@lararium/node";
 import { readWardPassphrase } from "./prompt-secret.js";
-import { RoutedVerbRefused } from "./store-door.js";
 
 /** One ward act's route, as this process asks it: the gatherer the process seated (the binary seats `ttyWardRoute`). */
 export async function gatherWardRoute(verb: string, face?: number): Promise<Credential[]> {
@@ -50,6 +49,9 @@ export async function wardTicketFor(verb: string, args: Readonly<Record<string, 
   const { sendCustodyFrame } = await import("./custody-door.js");
   const answer = await sendCustodyFrame({ op: "ward", credentials: route, verb, argsDigest: wardBindDigest({ verb, args }) });
   const ticket = answer && typeof (answer as { ref?: unknown }).ref === "string" ? (answer as { ref: string }).ref : null;
-  if (ticket === null) throw new RoutedVerbRefused("the standing vessel did not take the ward route over its custody door; nothing acted", "ward-route-unparked");
+  if (ticket === null) {
+    const { RoutedVerbRefused } = await import("./store-door.js");
+    throw new RoutedVerbRefused("the standing vessel did not take the ward route over its custody door; nothing acted", "ward-route-unparked");
+  }
   return { wardRef: ticket };
 }

@@ -21,7 +21,7 @@ import { describe, test, expect, beforeAll, afterAll } from "vitest";
 import { readFileSync, readdirSync, existsSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { stagedTarget, targetInstance, type LarInstance } from "../harness/instance.js";
-import { promoteLoadedTitles } from "../harness/promote.js";
+import { liveEditOf, promoteLoadedTitles } from "../harness/promote.js";
 import { memeticWikitextDeserializer, expandMemeRefs } from "../../packages/lararium-tw5/src/deserializer.js";
 
 const REPO_ROOT = new URL("../..", import.meta.url).pathname;
@@ -37,6 +37,8 @@ function renderOf(text: string, uri: string): string {
 
 let lar: LarInstance;
 let loadOk = false;
+/** The fed carrier: a live edit of the boot seed, so its edited slot stands in the overlay above the floor (the-floor). */
+let fed = "";
 
 function walkFiles(dir: string): string[] {
   if (!existsSync(dir)) return [];
@@ -63,7 +65,8 @@ async function awaitMirrorFiles(root: string, timeoutMs = 30_000): Promise<strin
 beforeAll(async () => {
   lar = await targetInstance();
   if (!stagedTarget) return;   // mutating vectors — staged only
-  const r = await lar.cli(["lar:///carriage.bag.loads", `source-uri=${BOOT_MEME}`, "to=lar:///ha.ka.ba/wikis/lares/working", "yes=true", "json=true"]);
+  fed = liveEditOf(BOOT_MEME);
+  const r = await lar.cli(["lar:///carriage.bag.loads", `source-uri=${fed}`, "to=lar:///ha.ka.ba/wikis/lares/working", "yes=true", "json=true"]);
   loadOk = r.json?.["ok"] === true;
   if (loadOk) await promoteLoadedTitles(lar, ((r.json?.["data"] as { titles?: string[] } | undefined)?.titles ?? []), "lares");
 });
@@ -111,7 +114,7 @@ describe.skipIf(!stagedTarget)("carrier-whole at rest — the kupono vectors", (
     // witness reads render(parse(source)) == projected, and it must hold even
     // while the source file sits mid-edit under the operator's other hand
     // (tests witness laws, never police WIP).
-    const source    = renderOf(readFileSync(BOOT_MEME, "utf8"), BOOT_URI);
+    const source    = renderOf(readFileSync(fed, "utf8"), BOOT_URI);
     const metaFence = /```toml meta\n[\s\S]*?```\n/g;
     const contentView = (s: string) => s.replace(metaFence, "```toml meta\n<normalized>\n```\n");
     expect(contentView(projected)).toBe(contentView(source));

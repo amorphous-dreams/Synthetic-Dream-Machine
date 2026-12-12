@@ -457,17 +457,21 @@ switch (mode) {
 
     // The wire: both ends in this process. A queue per direction; the gate's end is a GateSocket.
     const queue = () => { const held = [], waiting = []; let ended = false;
-      return { push(f) { if (ended) return; if (f === null) ended = true; const w = waiting.shift(); if (w) w(f); else held.push(f);
+      return { get waiting() { return waiting.length > 0; },
+               push(f) { if (ended) return; if (f === null) ended = true; const w = waiting.shift(); if (w) w(f); else held.push(f);
                  if (f === null) for (const r of waiting.splice(0)) r(null); },
                take() { if (held.length) return Promise.resolve(held.shift()); if (ended) return Promise.resolve(null); return new Promise((r) => waiting.push(r)); } }; };
     const toGate = queue(), toDialer = queue();
+    let closeWire;
+    const closed = new Promise((resolve) => { closeWire = resolve; });
     let accept; const accepted = new Promise((r) => { accept = r; });
     const dialSocket = {
-      open(flight) { accept({ flight: { knock: flight.knock, message1: Uint8Array.from(flight.message1) },
+      closed,
+      open(flight) { accept({ closed, flight: { knock: flight.knock, message1: Uint8Array.from(flight.message1) },
         send: (f) => toDialer.push(Uint8Array.from(f)), recv: () => toGate.take(),
-        cut() { toDialer.push(null); toGate.push(null); } }); },
+        cut() { closeWire(); toDialer.push(null); toGate.push(null); } }); },
       send: (f) => toGate.push(Uint8Array.from(f)), recv: () => toDialer.take(),
-      close() { toGate.push(null); toDialer.push(null); } };
+      close() { closeWire(); toGate.push(null); toDialer.push(null); } };
     const hand = () => { const lapses = new Set(); return { draw(l) { lapses.add(l); return { cancel() { lapses.delete(l); } }; },
       fire() { for (const l of [...lapses]) { lapses.delete(l); l(); } } }; };
     const gateHand = hand(), dialHand = hand();
@@ -483,7 +487,20 @@ switch (mode) {
       certificate: cert.certificate, signer: opened.signer,
       arm: variant === "edge" ? { ...arm, edge: { deviceVerifyingKey: hex32() } } : arm,
       history: fold.memory, deadlines: dialHand });
-    const outcome = await (await accepted.then((sock) => gate.accept(sock)).then(async (g) => { gateHand.fire(); dialHand.fire(); await dialing; return g; }));
+    const accepting = accepted.then((sock) => gate.accept(sock));
+    let answered = false;
+    void accepting.then(() => { answered = true; });
+    // A silence waits for its hand-fired deadline. Let the exchange exhaust its frames before firing it;
+    // the honest run answers by itself. A turn of the event loop lets an in-flight frame land first.
+    while (!answered) {
+      if (toGate.waiting && toDialer.waiting) {
+        await new Promise(setImmediate);
+        if (toGate.waiting && toDialer.waiting) { gateHand.fire(); dialHand.fire(); break; }
+      } else await new Promise(setImmediate);
+    }
+    const outcome = await accepting;
+    if (outcome.outcome !== "attached") dialSocket.close();
+    await dialing;
     console.log(outcome.outcome === "attached" ? `attached=${outcome.class}`
       : outcome.outcome === "silence" ? `silence=${outcome.reason}` : `answered=${outcome.state}`);
     leaf.seed.fill(0);
@@ -523,6 +540,11 @@ switch (mode) {
 JSEOF
 s6_a() { ( export LAR_ROOT="$A_ROOT" LAR_PORT="$A_PORT" REPO_ROOT="$REPO_ROOT"; node "$S6" "$@" ); }
 s6_b() { ( export LAR_ROOT="$B_ROOT" LAR_PORT="$B_PORT" REPO_ROOT="$REPO_ROOT"; node "$S6" "$@" ); }
+gate_b() {
+  local reading
+  if reading=$(s6_b gate "$@" 2>&1); then printf '%s\n' "$reading" | tail -1
+  else printf '%s\n' "$reading" >&2; printf 'child-crashed\n'; fi
+}
 PRESENTED="$XFER/presented-admit.json"
 
 # ── ⑤ S6 — B's admit as a PRESENTATION ───────────────────────────────────────────────────────────────
@@ -550,9 +572,9 @@ step "★ (2) a presentation by ANOTHER key refuses — B's own leaf is held ★
 # refusing stranger would measure a gate that refuses everything. The stranger carries the SAME admit under a key the Nexus
 # never admitted; the gate names the refusal `arm-other-key`. Its own dial side refuses `admit-other-face` before a byte
 # leaves, when the stranger leaves the held-root reading as the reader gave it.
-GATE_HONEST=$(s6_b gate "$PRESENTED" "$SNAP" honest 2>&1 | tail -1)
-GATE_STRANGER=$(s6_b gate "$PRESENTED" "$SNAP" stranger 2>&1 | tail -1)
-GATE_STRANGER_HONEST=$(s6_b gate "$PRESENTED" "$SNAP" stranger-honest 2>&1 | tail -1)
+GATE_HONEST=$(gate_b "$PRESENTED" "$SNAP" honest)
+GATE_STRANGER=$(gate_b "$PRESENTED" "$SNAP" stranger)
+GATE_STRANGER_HONEST=$(gate_b "$PRESENTED" "$SNAP" stranger-honest)
 if [ "$GATE_HONEST" = "attached=contracted" ] && [ "$GATE_STRANGER" = "silence=arm-other-key" ] \
    && [ "$GATE_STRANGER_HONEST" = "refused=admit-other-face" ]; then ok
 else bad "honest=$GATE_HONEST stranger=$GATE_STRANGER stranger-honest=$GATE_STRANGER_HONEST"; fi
@@ -561,7 +583,7 @@ step "★ (5) the admit beside a root edge draws the gate's silence ★"
 # One socket, one face, ONE ARM: a presentation reads under exact keys, so an admit arm with a root edge written beside it
 # reads as no presentation (`presentation-none`), and the presentation has no slot for an edge at all. CONTROL: the same
 # admit arm alone (above) attaches.
-GATE_EDGE=$(s6_b gate "$PRESENTED" "$SNAP" edge 2>&1 | tail -1)
+GATE_EDGE=$(gate_b "$PRESENTED" "$SNAP" edge)
 if [ "$GATE_HONEST" = "attached=contracted" ] && [ "$GATE_EDGE" = "silence=presentation-none" ]; then ok
 else bad "alone=$GATE_HONEST beside-edge=$GATE_EDGE"; fi
 

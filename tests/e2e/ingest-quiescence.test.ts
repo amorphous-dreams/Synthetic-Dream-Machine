@@ -18,7 +18,7 @@ import { describe, test, expect, beforeAll, afterAll } from "vitest";
 import { readFileSync, writeFileSync, existsSync } from "node:fs";
 import { join } from "node:path";
 import { stagedTarget, targetInstance, type LarInstance } from "../harness/instance.js";
-import { promoteLoadedTitles } from "../harness/promote.js";
+import { liveEditOf, promoteLoadedTitles } from "../harness/promote.js";
 import { projectionDrained, settleWordOver } from "../harness/settle-word.js";
 
 const REPO_ROOT = new URL("../..", import.meta.url).pathname;
@@ -47,7 +47,8 @@ beforeAll(async () => {
   lar = await targetInstance();
   if (!stagedTarget) return;
   projected = join(lar.root, BOOT_PROJ);
-  const r = await lar.cli(["lar:///carriage.bag.loads", `source-uri=${BOOT_MEME}`, "to=lar:///ha.ka.ba/wikis/lares/working", "yes=true", "json=true"]);
+  // A LIVE EDIT, never the floor's own bytes: a write equal to the floor clears, and the mirror would hold nothing.
+  const r = await lar.cli(["lar:///carriage.bag.loads", `source-uri=${liveEditOf(BOOT_MEME)}`, "to=lar:///ha.ka.ba/wikis/lares/working", "yes=true", "json=true"]);
   if (r.json?.["ok"] !== true) throw new Error(`seed LOAD failed: ${JSON.stringify(r.json)}`);
   await promoteLoadedTitles(lar, ((r.json["data"] as { titles?: string[] }).titles ?? []), "lares");
   await awaitProjection();

@@ -502,7 +502,7 @@ test("sh: RED reset under an AI seat refuses hand-act-only by name before the te
   test("sh: CONTROL hung-vessel-down: a hand's refusal offers the same-image restart first, before any bare stop, and restarts nothing itself", { skip: SUITE_SEAT }, async () => {
     const r = await run(SH, ["down"], { env: { ...MOUNT, FAKE_RUNNING_ID: "cid", FAKE_CENSUS_RC: "2" } });
     assert.equal(r.status, 2, r.stderr);
-    assert.match(r.stderr, /restart lares[^\n]*same image[\s\S]*docker stop <its container>/);
+    assert.match(r.stderr, /same image[^\n]*docker compose restart lares[\s\S]*docker stop <its container>/);
     assert.doesNotMatch(r.calls, / restart lares/);
   });
   test("sh: ai-restand-spends-the-lei: a read verb stays open to an AI seat (vessel stand --observe asks no lei)", async () => {

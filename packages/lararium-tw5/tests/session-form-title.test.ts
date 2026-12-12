@@ -269,3 +269,22 @@ describe.skipIf(wikiSkip)(`ingest and LOAD: the title law through the residency 
     expect((await r.store.get(GOOD))?.tiddler["text"]).toBe(text);
   });
 });
+
+describe.skipIf(wikiSkip)(`the live wiki put${skipNote}`, () => {
+  test("refuses a session-form title before the engine accepts it; a hostful title and userinfo in text cross", async () => {
+    const engine = await bootTestWiki();
+    const composite = new CompositeStore();
+    const daemon = bagUri("daemon");
+    composite.addLayer({ bagId: daemon, store: new MemoryTiddlerStore(daemon), writable: true });
+    engine.wiki.addTiddler({ title: "lar:///ha.ka.ba/lararium/config/current-wiki-bag", text: daemon });
+    const opts: TiddlerVerbOptions = { composite, tw5: engine };
+    const put = makeTiddlerPutReactor(opts);
+    const context = { ...verbCtx(), cap: allowCap };
+    const refusal = await put({ recipe: "default", title: BAD_URI, text: "a body\n" }, context).catch((e: unknown) => e);
+    expect(refusal).toMatchObject({ reason: CODE });
+    expect(engine.wiki.getTiddler(BAD_URI)).toBeUndefined();
+    const body = `speaker: ${BAD_URI}\n`;
+    expect(await put({ recipe: "default", title: OK_URI, text: body }, context)).toMatchObject({ decision: "put" });
+    expect(engine.wiki.getTiddlerText(OK_URI)).toBe(body);
+  });
+});

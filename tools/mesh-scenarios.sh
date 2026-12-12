@@ -1676,17 +1676,21 @@ run_seal() {
      && up_and_answering lararium-a; then ok
   else bad "no lararium answering"; dump_boot_failure lararium-a; clear_all; return; fi
 
-  # ★ THE READING. Each record of the founding's sealed family carries the vessel key's seal frame at rest: the
-  # frame's own magic leads the file. A bare archive would lead with keyhive's bytes. No vessel-wide Keyhive archive stands.
+  # ★ THE READING. Anchors and roster carry the face-custody seal. The veil archive rests in the island's
+  # own sealed shelf under its atom-derived seal, beside its public card; it no longer lives in identity/faces.
   step "★ the anchors, the roster line and the veil archive lead with their face's seal ★"
   local RECORD HEAD BARE="" VEIL_RECORDS
-  VEIL_RECORDS=$($COMPOSE exec -T lararium-a sh -c 'ls -1 /state/hearth/identity/faces/*/ 2>/dev/null' 2>/dev/null | tr -d '\r' | grep -E '^veil-archive-g[0-9a-f]{64}\.bin$' || true)
-  [ -n "$VEIL_RECORDS" ] || BARE=" veil-archive-g<64 lowercase hex>.bin (missing)"
+  VEIL_RECORDS=$($COMPOSE exec -T lararium-a sh -c 'ls -1 /state/hearth/vessel/sealed/own/ 2>/dev/null' 2>/dev/null | tr -d '\r' | grep -E '^veil\.[0-9a-f]{32}$' || true)
+  [ -n "$VEIL_RECORDS" ] || BARE=" veil.<32 lowercase hex> (missing)"
   ROSTER_RECORD=$($COMPOSE exec -T lararium-a sh -c 'ls -1A /state/hearth/identity/faces/*/ 2>/dev/null' 2>/dev/null | tr -d '\r' | grep -E '^\.persona-roster-h0\.json$' | head -1 || true)
   [ -n "$ROSTER_RECORD" ] || BARE="$BARE persona-roster-h0 (missing)"
-  for RECORD in anchors-h0.json $ROSTER_RECORD $VEIL_RECORDS; do
+  for RECORD in anchors-h0.json $ROSTER_RECORD; do
     HEAD=$($COMPOSE exec -T lararium-a sh -c "head -c 14 /state/hearth/identity/faces/*/$RECORD 2>/dev/null" 2>/dev/null | tr -d '\r')
     [ "$HEAD" = "lares-fck-seal" ] || BARE="$BARE $RECORD"
+  done
+  for RECORD in $VEIL_RECORDS; do
+    HEAD=$($COMPOSE exec -T lararium-a sh -c "head -c 15 /state/hearth/vessel/sealed/own/$RECORD 2>/dev/null" 2>/dev/null | tr -d '\r')
+    [ "$HEAD" = "lares-veil-rest" ] || BARE="$BARE $RECORD"
   done
   if [ -z "$BARE" ]; then ok
   else bad "records that do not lead with their key's seal:$BARE"; fi
