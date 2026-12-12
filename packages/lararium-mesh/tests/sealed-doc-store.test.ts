@@ -316,7 +316,10 @@ describe("the browser vessel names its face by one subject", () => {
     expect(src).not.toMatch(/\bwornAt\b/);
     // The face reads by its subject at the session's anchor: a Nexus session's face-proof subject, a place session's place subject.
     expect(src).toMatch(/const face = lift\.subject;/);
-    expect(src).toMatch(/subject: face \}/);
+    // The session carries the lift's booked session, whose subject the caps build from the same face (browser-island-caps.ts).
+    expect(src).toMatch(/const session: BrowserSaveSession = \{ \.\.\.lift\.booked, id: /);
+    const caps = readFileSync(new URL("../../lararium-browser/src/browser-island-caps.ts", import.meta.url), "utf8");
+    expect(caps).toMatch(/const booked: BookedSession = \{ signer, anchor: \{ kind \}, subject \};/);
     // `sealedCells.face` is set once on the lift and cleared on the lock, never from a dial.
     expect([...src.matchAll(/sealedCells\.face = /g)].length).toBe(2);
     expect(src).not.toMatch(/sealedCells\.face = [^;]*dial/i);

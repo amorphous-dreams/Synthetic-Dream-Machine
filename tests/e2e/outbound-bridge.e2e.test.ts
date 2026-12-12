@@ -85,7 +85,7 @@ describe.skipIf(gaps.length > 0)("★ the outbound bridge and the daemon mirror,
       const data = event.data as Record<string, unknown>;
       return data["bagId"] === DAEMON_WORKING && data["path"] === daemonWikiDir(lar.root);
     } }, { budgetMs: 60_000 });
-    const got = await lar.cli(["get", `title=${uriOf(PATH_A)}`, `bag=${DAEMON_WORKING}`, "mu=!0", "json=true"]);
+    const got = await lar.cli(["get", `title=${uriOf(PATH_A)}`, `bag=${DAEMON_WORKING}`, "mu=!0", "meme=true", "json=true"]);
     expect(got.json?.["ok"], `the anchor placement stands in $tw.wiki alone — ${said(got)}`).toBe(true);
     expect(String(((got.json?.["data"] as Record<string, unknown>)["meme"] as Record<string, unknown>)["text"])).toContain(`uri-path = "${PATH_A}"`);
     const at = join(daemonWikiDir(lar.root), REL(PATH_A));
