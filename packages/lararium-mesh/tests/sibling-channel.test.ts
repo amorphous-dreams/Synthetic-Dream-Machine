@@ -842,6 +842,27 @@ describe("sibling channel — leaves of one PersonaGroup sync through a relay th
     }
   });
 
+  test("RED (H2): a herm that holds its drop request forever surfaces as `relay` by name, and the leaf catches up and pairs off the other", async () => {
+    const { inception } = await founded();
+    const chain = await rotatedKeeping([SEEDS.deviceX, SEEDS.deviceY]);
+    const ex = await enrol(SEEDS.opA, SEEDS.deviceX, inception.prefix);
+    const ey = await enrol(SEEDS.opA, SEEDS.deviceY, inception.prefix);
+    const hung = { gatePubKey: "c4".repeat(32), pull: () => new Promise<never>(() => {}), deposit: () => new Promise<never>(() => {}) };
+    for (const order of ["hung-first", "hung-last"] as const) {
+      const relay = memoryRelay();
+      const honest = relay.drops[1]!;
+      await honest.deposit(personaKelDropName(inception.eventCid, honest.gatePubKey), { prev: chain[0]!, event: chain[1]! });
+      const herms = order === "hung-first" ? [hung, honest] : [honest, hung];
+      const x = standLeaf(SEEDS.deviceX, ex, await leafOf(SEEDS.deviceX, ex, chain), relay, { drops: siblingKelDropsOf([honest]) });
+      const y = standLeaf(SEEDS.deviceY, ey, await leafOf(SEEDS.deviceY, ey, [inception]), relay, { drops: siblingKelDropsOf(herms) });
+      try {
+        await until(() => y.adapter.kel.length === 2 && peersOf(y).length === 1, `y caught up and paired (${order})`);
+        const named = y.refusals.filter((r) => r.suspect === "relay" && /c4c4c4c4… still holds its drop pull request/.test(r.reason));
+        expect(named.length, order).toBeGreaterThan(0);
+      } finally { await shutdown(x, y); }
+    }
+  });
+
   test("RED (M1): a KEL that forks at one seat surfaces as `self: fork`, and the leaf keeps the standing it last read", async () => {
     const { inception, recoveryContactKeys, recoveryThreshold } = await founded();
     const chain = await rotatedKeeping([SEEDS.deviceX, SEEDS.deviceY]);

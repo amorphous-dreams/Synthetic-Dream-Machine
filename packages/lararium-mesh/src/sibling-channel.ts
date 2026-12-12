@@ -376,6 +376,8 @@ export class SiblingNetworkAdapter extends NetworkAdapter {
   #forkSeen: string | null = null;
   /** Every drop refusal already said — one refused value surfaces once. */
   readonly #dropRefusalsSeen = new Set<string>();
+  /** The herms a pull reading last named as still holding a request: each says once while it hangs. */
+  #pendingSaid = new Set<string>();
   /** The live transport to each pinned herm, by the herm's index. */
   readonly #transports = new Map<number, SiblingTransport>();
   readonly #unsubs = new Map<number, Array<() => void>>();
@@ -602,11 +604,24 @@ export class SiblingNetworkAdapter extends NetworkAdapter {
     this.#surface({ suspect: "self", cause: "fork", reason: `${said} — this leaf keeps the standing it last read` });
   }
 
-  /** Every herm whose transport failed or still holds a request surfaces as the relay path it is; the leaf goes on. */
+  /** Every herm whose transport failed surfaces as the relay path it is; the leaf goes on. */
   #sayUnanswered(gates: readonly string[], act: string): void {
     for (const gate of gates) {
       this.#surface({ suspect: "relay", session: null, reason: `the herm ${gate.slice(0, 8)}… ended its ${act} transport without an answer — the leaf proceeds on the other herms` });
     }
+  }
+
+  /** A settled pull names every herm whose transport failed or still holds a request: a hanging herm surfaces as the
+   *  relay path it is, once while it hangs, and says again only after it answered and hung anew; the leaf goes on. A
+   *  progress reading mid-walk names no pending herm, since a herm still walking its answers holds a request too. */
+  #sayPulled(pull: PersonaKelPull, act: string): void {
+    this.#sayUnanswered(pull.unanswered, act);
+    const pending = new Set(pull.pending ?? []);
+    for (const gate of pending) {
+      if (this.#pendingSaid.has(gate)) continue;
+      this.#surface({ suspect: "relay", session: null, reason: `the herm ${gate.slice(0, 8)}… still holds its ${act} request unanswered — the leaf proceeds on the other herms` });
+    }
+    this.#pendingSaid = pending;
   }
 
   async #deposit(kel: readonly PersonaKelEvent[]): Promise<void> {
@@ -628,7 +643,7 @@ export class SiblingNetworkAdapter extends NetworkAdapter {
       this.#dropRefusalsSeen.add(reason);
       this.#surface({ suspect: "relay", session: null, reason: `a herm's drop refused: ${reason}` });
     }
-    this.#sayUnanswered(pulled.unanswered, "drop pull");
+    this.#sayPulled(pulled, "drop pull");
     return pulled.fork ? [...pulled.kel, ...pulled.fork.events] : pulled.kel;
   }
 
