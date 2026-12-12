@@ -25,6 +25,7 @@
 import { CompositeStore } from "@lararium/mesh/composite-store";
 import { VerbRefusal } from "@lararium/mesh/verb-refusal";
 import { wikiSlotUri, type WikiRecipe } from "@lararium/mesh/wiki-recipe";
+import { isWardBoundWiki } from "@lararium/mesh/promote";
 import { crossFacePrivateRefusal, crossFaceViewSlots, CROSS_FACE_PRIVATE } from "@lararium/mesh/cross-face-reach";
 import { type FaceActorDoor } from "@lararium/mesh/automerge-doc-store";
 import { layIslandComposition, mountIslandShore, seedDrained, type RecipeReadyBinding } from "./island-recipe.js";
@@ -84,7 +85,7 @@ export async function composeFaceEngine(source: FaceEngineSource): Promise<FaceE
   let seed = null as IslandSeed | null;
   let tw5: TW5Engine;
   try {
-    tw5 = await source.boot(async (bootPreloads) => (seed = await readIslandSeed(composite, bootPreloads)).preloads);
+    tw5 = await source.boot(async (bootPreloads) => (seed = await readIslandSeed(composite, bootPreloads, { warded: isWardBoundWiki(source.recipe.wikiSlug) })).preloads);
   } catch (error) {
     seed?.release();
     throw error;

@@ -56,6 +56,26 @@ describe.skipIf(wikiSkip)(`the island boots a document's code from the seed${ski
     expect($tw.wiki.getTiddler(RAN), "the invoked filter ran").toBeDefined();
   }, 120_000);
 
+  for (const slug of ["daemon", "kahua-q7k2m9x4"]) {
+    test(`W3: on the warded ${slug} island a document module and plugin stand as data and define nothing (the ward holds code until a hand trusts it)`, async () => {
+      const MOD = "lar:///t/ward/mod", PLUGIN = "lar:///t/ward/plugin", SHADOW = "lar:///t/ward/plugin/mod", RAN = "$:/temp/ward-mod-ran";
+      const modText = `exports.name="ward-probe";exports.synchronous=true;exports.startup=function(){ $tw.wiki.addTiddler({title:'${RAN}', text:'ran'}); };`;
+      const records: LarTiddlerRecord[] = [
+        { tiddler: { title: MOD, type: "application/javascript", "module-type": "startup", text: modText } },
+        { tiddler: { title: PLUGIN, "plugin-type": "plugin", type: "application/json", text: JSON.stringify({ tiddlers: { [SHADOW]: { title: SHADOW, type: "application/javascript", "module-type": "library", text: "exports.x = 1;" } } }) } },
+      ];
+      const stood = await standIslandOverSeed({ composite: new CompositeStore(), recipe: { wikiSlug: slug }, ready: [{ slot: wikiSlotUri(slug, "working"), handle: handleOver(records) }] });
+      engine = stood.tw5;
+      await seedDrained(engine);
+      const $tw = engine.$tw as unknown as { wiki: TW5Engine["wiki"]; modules: { titles: Record<string, unknown> } };
+      expect(stood.seed.titles.has(MOD), "the module never preloads").toBe(false);
+      expect($tw.wiki.getTiddler(MOD)?.fields["text"], "the module's source lands as data after boot").toBe(modText);
+      expect($tw.modules.titles[MOD], "the module never defines").toBeUndefined();
+      expect($tw.modules.titles[SHADOW], "the plugin's module never defines").toBeUndefined();
+      expect($tw.wiki.getTiddler(RAN), "the startup module never ran").toBeUndefined();
+    }, 120_000);
+  }
+
   for (const slug of ["startup-user", "daemon"]) {
     test(`W2: a document StartupAction runs once on the ${slug} island; CONTROL a floor-admitted plugin's StartupAction runs once`, async () => {
       const DOC = "$:/temp/doc-startup", FLOOR = "$:/temp/floor-startup";

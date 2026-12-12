@@ -4,6 +4,7 @@
  * never loads the island recipe.
  */
 import { layIslandComposition, mountIslandShore, type LayIslandCompositionInput } from "../src/island-recipe.js";
+import { isWardBoundWiki } from "@lararium/mesh/promote";
 import { readIslandSeed } from "../src/island-seed.js";
 import { bootTestWiki } from "./test-wiki.js";
 
@@ -11,7 +12,7 @@ import { bootTestWiki } from "./test-wiki.js";
 export async function standIslandOverSeed(input: LayIslandCompositionInput & { boot?: Parameters<typeof bootTestWiki>[0] }) {
   const { boot, ...composition } = input;
   const laid = layIslandComposition(composition);
-  const seed = await readIslandSeed(input.composite, []);
+  const seed = await readIslandSeed(input.composite, [], { warded: isWardBoundWiki(input.recipe.wikiSlug) });
   const tw5 = await bootTestWiki({ ...boot, seed: seed.preloads });
   const { adaptor, stores } = mountIslandShore(tw5, laid, seed);
   return { tw5, adaptor, stores, laid, seed };

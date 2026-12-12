@@ -25,6 +25,12 @@
  * temp plane, so it rides the preloads in the form the shore writes it (`kahuaShadowTitle`), and joins `titles` beside the
  * record it marks.
  *
+ * THE WARD HOLDS A WIKI'S OWN CODE BACK (`isWardBoundWiki`: the daemon wiki, the kahua stage). There a composition record a boot
+ * would define as code (a `module-type`, a plugin bundle; `promoteClass`) never preloads: it lands after boot as a wave, data the
+ * engine never defines, so a module staged into the face's canon or lifted to the stage runs only once a hand trusts its digest
+ * and the boot set carries it (lar:///ha.ka.ba/lares/docs/pono/kahua-memory-stage, "the module gate reads genesis and the
+ * promoted set alone"). A user's own wiki keeps full caps: its modules define natively.
+ *
  * PER TITLE, ONE ANSWER: the composition's topmost record (`resolveLayered`, kāpae honoured). A title whose topmost record
  * stands as a tombstone preloads nothing, so a lower live copy never shows.
  *
@@ -36,6 +42,7 @@
  */
 import type { CompositeStore } from "@lararium/mesh/composite-store";
 import type { ChangeOrigin, LarTiddlerChange, LarTiddlerRecord } from "@lararium/mesh/tiddler-store";
+import { promoteClass } from "@lararium/mesh/promote";
 import { KAHUA_BAG } from "@lararium/mesh/wiki-recipe";
 import { bootCensusOf, islandSeedPreloadable } from "./boot-census.js";
 import { kahuaShadowOf, kahuaShadowTitle, type KahuaShadow } from "./kahua-shadow.js";
@@ -69,12 +76,18 @@ function stampFieldsOf(title: string, shadow: KahuaShadow): { title: string } & 
   return { title: kahuaShadowTitle(title), text: shadow.shared, "draft-bag": shadow.draftBag, "shadow-of": title };
 }
 
+/** A record a boot defines as code: its own module, or a plugin bundle whose modules TW5 unpacks and defines. */
+function bootDefinesCode(record: LarTiddlerRecord): boolean {
+  const fields = Object.fromEntries(Object.entries(record.tiddler).filter(([, v]) => v !== undefined).map(([k, v]) => [k, Array.isArray(v) ? v.map(String).join(" ") : String(v)]));
+  return promoteClass({ title: String(record.tiddler.title ?? ""), text: "", fields }).some((c) => c === "module-type" || c === "plugin");
+}
+
 /**
  * Read wave zero off a laid composition. `bootPreloads` names the boot set the engine boots with (the census keeps every record
  * off ground it owns). The read
  * awaits per title where a layer reads only through `get` (the kahua stage); a pre-boot await costs the engine no tick.
  */
-export async function readIslandSeed(composite: CompositeStore, bootPreloads: readonly Record<string, unknown>[]): Promise<IslandSeed> {
+export async function readIslandSeed(composite: CompositeStore, bootPreloads: readonly Record<string, unknown>[], wiki: { readonly warded?: boolean } = {}): Promise<IslandSeed> {
   const heard = new Map<string, LarTiddlerChange>();
   const off = composite.subscribe((change) => { heard.set(change.title, change); });
   const census = bootCensusOf(bootPreloads);
@@ -95,7 +108,7 @@ export async function readIslandSeed(composite: CompositeStore, bootPreloads: re
       if (!top) continue;
       const origin: ChangeOrigin = { kind: "canon-hydrate", receipt: top.bagId };
       const change: LarTiddlerChange = { title, record: top.record, origin, bag: top.bagId, ...(top.heads !== undefined ? { heads: top.heads } : {}) };
-      if (!islandSeedPreloadable(title, census)) { waves.push(change); continue; }
+      if (!islandSeedPreloadable(title, census) || (wiki.warded === true && naluLands(change) && bootDefinesCode(top.record))) { waves.push(change); continue; }
       stands.set(title, { bag: top.bagId, record: top.record, ...(top.heads !== undefined ? { heads: top.heads } : {}) });
       if (naluLands(change)) {
         preloads.push(naluFieldsOf(change));
