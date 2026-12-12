@@ -881,6 +881,9 @@ export type CarrierResolver = (cid: string) => Promise<Uint8Array | null>;
  * resolved bytes reproduces the same string. Faults loud on an absent resolver, an absent
  * blob, or a hash mismatch.
  */
+/** The carrier bodies one INGEST wave reads off the corpus CAS at once: a count, never a clock (lazy-resolver.ts reads 16). */
+const INGEST_BODIES_IN_FLIGHT = 16;
+
 async function resolveCarrierText(
   carrier: { readonly uri?: string; readonly title?: string; readonly text?: string; readonly textCid?: string },
   resolveByCid?: CarrierResolver,
@@ -1426,9 +1429,9 @@ async function executeIngest(action: IngestAction, access: BagAccess, opts: Acti
     }
   };
 
-  const carrierResults = await Promise.all(action.carriers.map(async (item) => {
-    const results: Array<Record<string, unknown>> = [];
-    for (const sent of [item]) {
+  // ONE CARRIER DECIDES AND LANDS, or answers why it stands off, as one entry. `body` carries the text its file resolved
+  // to ahead of the write (the wave's carriers, below); a carrier that answers before it reads any body takes none.
+  const landCarrier = async (sent: IngestAction["carriers"][number], body: string | undefined): Promise<Record<string, unknown>> => {
     // NO RECORD, NO BASE (face-pools A5): a base the gesture read off the pool's HEAD vouches only for a record the house
     // still holds. Where the records hold nothing under the carrier, it drops, and the carrier weighs as one that holds no
     // base: the file lands as an arrival, and no echo of HEAD pins a base for a record that stands nowhere.
@@ -1438,18 +1441,16 @@ async function executeIngest(action: IngestAction, access: BagAccess, opts: Acti
     // A rename's target re-homes from the vanished carrier's records (identity
     // preserved); skip its normal fresh ingest so the re-link is not overwritten.
     if (renameTargets.has(carrier.uri)) {
-      results.push({ uri: carrier.uri, decision: "rename-target", note: "re-linked from a vanished carrier" });
-      continue;
+      return { uri: carrier.uri, decision: "rename-target", note: "re-linked from a vanished carrier" };
     }
     const uri = carrier.uri;
     if (shadowed.has(uri)) {
       const reason = `a kāpae shadow in the same wave sets ${uri} aside, and the shadow holds (remove-wins)`;
-      results.push({ uri, decision: "refuse", code: "kapae-holds", reason, warnings: [reason] });
-      continue;
+      return { uri, decision: "refuse", code: "kapae-holds", reason, warnings: [reason] };
     }
     // The carrier's own address, ahead of every write path below (a skinny handle lands before any parse).
     const sessionFormCarrier = sessionFormRecord(uri, []);
-    if (sessionFormCarrier) { results.push(sessionFormCarrier); continue; }
+    if (sessionFormCarrier) { return sessionFormCarrier; }
     // Scenario B: an OVERSIZED RAW shard rides a skinny handle — the body stays in the cid/
     // tier, never materializing as a CRDT scalar-string (the automerge OOM wall). The gate
     // runs at content-address grain: the handle's cid IS its render, so an unchanged cid
@@ -1458,40 +1459,34 @@ async function executeIngest(action: IngestAction, access: BagAccess, opts: Acti
       const current = await readFromBag(access, action.toBag, uri);
       const currentCid = current && typeof current.tiddler["textCid"] === "string" ? (current.tiddler["textCid"] as string) : undefined;
       if (currentCid === carrier.textCid) {
-        results.push({ uri, decision: "noop", reason: "cid-matches-current" });
-        continue;
+        return { uri, decision: "noop", reason: "cid-matches-current" };
       }
       // RULE 4½ AT THIS GRAIN: a wave no person stands behind never replaces a record that stands where
       // the file holds no base. The handle's cid differs, so the records say something else.
       if (unattended && carrier.syncedHash === null && current !== null && !current.meta?.deleted) {
-        results.push({ uri, decision: "conflict", reason: "no-base", grade: "clean", skinny: true, warnings: [conflictWhy(uri, "no-base")] });
-        continue;
+        return { uri, decision: "conflict", reason: "no-base", grade: "clean", skinny: true, warnings: [conflictWhy(uri, "no-base")] };
       }
       await landSkinnyHandle(access, action.toBag, uri, carrier.textCid, carrier.size ?? 0, carrier.ext, action.changeId, origin(action), tw5, carrier.meta);
-      results.push({ uri, decision: "ingest", grade: "clean", skinny: true });
-      continue;
+      return { uri, decision: "ingest", grade: "clean", skinny: true };
     }
     // The verb rode a reference, never a body: resolve the carrier body from the
     // corpus CAS (or take an inline `text`) BEFORE the three-way gate reads it. This
     // keeps a 16MB body out of the daemon command doc; it lands here, per-carrier, in
     // the TARGET bag doc (each scalar-string field under the automerge capacity wall).
-    const carrierText = await resolveCarrierText(carrier, resolveByCid);
+    const carrierText = body ?? await resolveCarrierText(carrier, resolveByCid);
     // Defense in depth: an un-flagged body that STILL resolves oversized leaves the CRDT
     // (never OOM the doc) rather than land as a giant text field.
     if (carrier.textCid && !CARRIER_SOH.test(carrierText) && isOversizedBody(carrier.size ?? carrierText.length)) {
       const current = await readFromBag(access, action.toBag, uri);
       const currentCid = current && typeof current.tiddler["textCid"] === "string" ? (current.tiddler["textCid"] as string) : undefined;
       if (currentCid === carrier.textCid) {
-        results.push({ uri, decision: "noop", reason: "cid-matches-current" });
-        continue;
+        return { uri, decision: "noop", reason: "cid-matches-current" };
       }
       if (unattended && carrier.syncedHash === null && current !== null && !current.meta?.deleted) {
-        results.push({ uri, decision: "conflict", reason: "no-base", grade: "clean", skinny: true, warnings: [conflictWhy(uri, "no-base")] });
-        continue;
+        return { uri, decision: "conflict", reason: "no-base", grade: "clean", skinny: true, warnings: [conflictWhy(uri, "no-base")] };
       }
       await landSkinnyHandle(access, action.toBag, uri, carrier.textCid, carrier.size ?? carrierText.length, carrier.ext, action.changeId, origin(action), tw5, carrier.meta);
-      results.push({ uri, decision: "ingest", grade: "clean", skinny: true });
-      continue;
+      return { uri, decision: "ingest", grade: "clean", skinny: true };
     }
     // The ungated-large-inline wall (item 5): past the skinny paths, an oversized NON-memetic
     // body would materialize a CRDT scalar-string past the automerge capacity in the TARGET bag.
@@ -1519,14 +1514,13 @@ async function executeIngest(action: IngestAction, access: BagAccess, opts: Acti
     if (memetic) {
       const parsedFields = memeticWikitextDeserializer(carrierText, { title: uri });
       const sessionForm = sessionFormRecord(uri, parsedFields.map((fields) => String(fields["title"] ?? uri)));
-      if (sessionForm) { results.push(sessionForm); continue; }
+      if (sessionForm) { return sessionForm; }
       // WHAT "SAME" MEANS AT INGEST, for a meme's family: the memetic render carries no stamp, so the gate below already reads a
       // stamp-only difference as one render and writes nothing. A family the bag holds none of, whose every record equals the
       // record the floor answers beneath (every field but the stamps) and whose root the floor holds no other slot of, writes
       // nothing either: a re-pour leaves no live entry the floor already answers.
       if (await floorAnswersFamily(uri, parsedFields.map((fields) => ({ ...fields, title: String(fields["title"] ?? uri) })), access, action.toBag, opts.composite, floorTitles)) {
-        results.push({ uri, decision: "noop", reason: "floor-equal" });
-        continue;
+        return { uri, decision: "noop", reason: "floor-equal" };
       }
       // The ONE placement law (place-meme.ts): group · gate · land · tombstone, over a bag sink.
       // The gesture's Synced-tree hash rides as the base the gate merges against.
@@ -1538,15 +1532,14 @@ async function executeIngest(action: IngestAction, access: BagAccess, opts: Acti
       // it laid, which a bag sink has no rail to raise. An `ingest` and a `noop` entry each carry the hash
       // of the render the records hold after the decision: the records side of the base the gesture pins.
       // A HELD FAMILY TURN NEVER PARKS THE WAVE: the carrier answers `owed` (the write stays queued behind the held turn and lands
-      // when it settles) and the loop moves on to the next carrier, whatever family it holds.
-      if (placed.decision === "owed") { results.push({ uri, decision: "owed", reason: placed.reason, root: placed.root, ...(placed.canonicalHash ? { canonicalHash: placed.canonicalHash } : {}) }); continue; }
-      results.push(
+      // when it settles) and the wave moves on to its next carrier, whatever family it holds.
+      if (placed.decision === "owed") { return { uri, decision: "owed", reason: placed.reason, root: placed.root, ...(placed.canonicalHash ? { canonicalHash: placed.canonicalHash } : {}) }; }
+      return (
         placed.decision === "ingest"  ? withWarnings({ uri, decision: "ingest", grade: placed.grade, landed: placed.landed.length, tombstoned: placed.tombstoned, ...recordsSide(placed.canonicalHash), ...(await landedHeads(access, action.toBag)) }, placed.warnings) :
         placed.decision === "noop"    ? { uri, decision: "noop", reason: placed.reason, ...recordsSide(placed.canonicalHash) } :
         placed.decision === "refuse"  ? { uri, decision: "refuse", grade: placed.grade, warnings: [...placed.warnings] } :
-                                        { uri, decision: "conflict", reason: placed.reason, grade: placed.grade, warnings: [...placed.warnings] },
+                                        { uri, decision: "conflict", reason: placed.reason, grade: placed.grade, warnings: [...placed.warnings] }
       );
-      continue;
     } else {
       // Native filetype: the echo gate (disk == last-projected) short-circuits
       // an unchanged carrier BEFORE any deserialize (the "zero deserialize" echo),
@@ -1557,8 +1550,7 @@ async function executeIngest(action: IngestAction, access: BagAccess, opts: Acti
       // `digestsEqual` reads tagged digests only; a bare `carrier.syncedHash` never
       // short-circuits here and meets the gate.
       if (carrier.syncedHash !== null && digestsEqual(carrier.diskHash, carrier.syncedHash)) {
-        results.push({ uri, decision: "noop", reason: "disk-matches-synced" });
-        continue;
+        return { uri, decision: "noop", reason: "disk-matches-synced" };
       }
       // The `.meta` sidecar merges OVER the deserialized record AFTER the deserialize — TW5's own
       // folder-loader law (`loadTiddlersFromFile`: `extend({}, tiddlers[0], metadata)`), so the
@@ -1575,8 +1567,7 @@ async function executeIngest(action: IngestAction, access: BagAccess, opts: Acti
       // has a refuse channel, and the hold would replace the family standing at the carrier's root.
       const tear = tearOf(fieldsList);
       if (tear !== null) {
-        results.push({ uri, decision: "refuse", grade: "error", warnings: [`${uri}: torn frame refused — ${tear}`] });
-        continue;
+        return { uri, decision: "refuse", grade: "error", warnings: [`${uri}: torn frame refused — ${tear}`] };
       }
       if (carrier.meta && fieldsList.length > 0) fieldsList[0] = { ...fieldsList[0], ...metaFields };
       freshRecords = fieldsList.map((fields) => {
@@ -1584,7 +1575,7 @@ async function executeIngest(action: IngestAction, access: BagAccess, opts: Acti
         return { ...fields, title: own || uri };
       });
       const sessionForm = sessionFormRecord(uri, freshRecords.map((record) => String(record["title"] ?? uri)));
-      if (sessionForm) { results.push(sessionForm); continue; }
+      if (sessionForm) { return sessionForm; }
       // Pack detection: any member whose title is NOT the carrier's own `lar:` URI
       // came from a bundle (the file's tiddlers self-title). Record the WHOLE
       // membership → the pack file path, so REPACK can re-collect it and the
@@ -1732,7 +1723,7 @@ async function executeIngest(action: IngestAction, access: BagAccess, opts: Acti
         // The TOP-LEVEL decision names the whole file: a per-member conflict flips it to `conflict`, so the
         // still-conflicted member re-runs next scan while landed members echo-noop at member grain (the two gates nest:
         // outer whole-file, inner per-member); a file whose members all held still, with none dropped, reads `noop`.
-        results.push({
+        return ({
           uri,
           decision: anyConflict ? "conflict" : landedCount === 0 && dropped.length === 0 ? "noop" : "ingest",
           filetype: carrier.ext || "text/plain",
@@ -1741,7 +1732,6 @@ async function executeIngest(action: IngestAction, access: BagAccess, opts: Acti
           tombstoned: dropped,
           members: memberResults,
         });
-        continue;
       }
 
       // A SINGLE native carrier runs the SAME `decideIngest` three-way gate a memetic carrier
@@ -1776,14 +1766,12 @@ async function executeIngest(action: IngestAction, access: BagAccess, opts: Acti
       if (freshRecords.length === 1 && freshRecords[0]!["title"] === uri) {
         const fileForm = stamplessRender(nativeRender, uri, freshRecords[0]!);
         if (currentRec !== null && stamplessRender(nativeRender, uri, currentRec.tiddler as unknown as Record<string, unknown>) === fileForm) {
-          results.push({ uri, decision: "noop", reason: currentRenderHash === renderHash(nativeRender(uri, freshRecords)) ? "canonical-equivalent" : "same-but-stamps", ...recordsSide(currentRenderHash) });
-          continue;
+          return { uri, decision: "noop", reason: currentRenderHash === renderHash(nativeRender(uri, freshRecords)) ? "canonical-equivalent" : "same-but-stamps", ...recordsSide(currentRenderHash) };
         }
         if (held === null) {
           const floor = await opts.composite.getLive(uri);
           if (floor !== null && stamplessRender(nativeRender, uri, floor.tiddler as unknown as Record<string, unknown>) === fileForm) {
-            results.push({ uri, decision: "noop", reason: "floor-equal" });
-            continue;
+            return { uri, decision: "noop", reason: "floor-equal" };
           }
         }
       }
@@ -1802,8 +1790,7 @@ async function executeIngest(action: IngestAction, access: BagAccess, opts: Acti
         // The records already say what the disk says: their standing render names the base's records side. A render's
         // echo reads here, ahead of every rung, and settles the alerts its title raised.
         if (currentRec && renderedFromOf(currentRec.tiddler) !== null) await renderAlerts(String(currentRec.tiddler["title"] ?? uri), null, null);
-        results.push({ uri, decision: "noop", reason: decision.reason, ...(currentRec ? recordsSide(currentRenderHash) : {}) });
-        continue;
+        return { uri, decision: "noop", reason: decision.reason, ...(currentRec ? recordsSide(currentRenderHash) : {}) };
       }
       // ONLY THE RENDERER WRITES A RENDERED TIDDLER: a file over a standing render, or one whose records carry
       // `rendered-from`, lands nothing and answers `derived` on its rung, and the wave goes on.
@@ -1817,18 +1804,15 @@ async function executeIngest(action: IngestAction, access: BagAccess, opts: Acti
         const rung = renderedRungOf(standingRender, await sourceStands(source));
         const warning = renderedRungWarning(rung, title, source);
         await renderAlerts(title, rung, warning);
-        results.push(withWarnings({ uri, decision: "derived", rung, source, reason: `${rung}: the render of "${source}"` }, warning === null ? [] : [warning]));
-        continue;
+        return withWarnings({ uri, decision: "derived", rung, source, reason: `${rung}: the render of "${source}"` }, warning === null ? [] : [warning]);
       }
       if (decision.kind === "refuse") {
         // Dormant for native today (deserialize throws rather than grading); handled so the
         // shared shape stays total should a future native family grade its own faults.
-        results.push({ uri, decision: "refuse", warnings: [...decision.warnings] });
-        continue;
+        return { uri, decision: "refuse", warnings: [...decision.warnings] };
       }
       if (decision.kind === "conflict") {
-        results.push({ uri, decision: "conflict", reason: decision.reason, filetype: carrier.ext || "text/plain", warnings: [conflictWhy(uri, decision.reason)] });
-        continue;
+        return { uri, decision: "conflict", reason: decision.reason, filetype: carrier.ext || "text/plain", warnings: [conflictWhy(uri, decision.reason)] };
       }
       freshRecords = decision.records as Array<Record<string, unknown>>;
       receipt = withWarnings({ uri, decision: "ingest", filetype: carrier.ext || "text/plain", ...recordsSide(renderHash(decision.canonicalText)) }, shoreWarnings(freshRecords));
@@ -1854,11 +1838,37 @@ async function executeIngest(action: IngestAction, access: BagAccess, opts: Acti
     }
     // A PACK never reaches this shared tail — it reconciles per-member and records BOTH
     // aside maps above, then `continue`s. Only memetic + single-native carriers land here.
-    results.push({ ...receipt, landed: freshTitles.size, tombstoned, ...(await landedHeads(access, action.toBag)) });
+    return { ...receipt, landed: freshTitles.size, tombstoned, ...(await landedHeads(access, action.toBag)) };
+  };
+  // Whether a carrier reads its body at all: a re-link target, a kāpae-shadowed address, a session-form address and a
+  // skinny handle each answer before any body resolves.
+  const readsBody = (c: IngestAction["carriers"][number]): boolean =>
+    !renameTargets.has(c.uri) && !shadowed.has(c.uri) && sessionFormRecord(c.uri, []) === null && !(c.skinny && c.textCid);
+  // THE WAVE'S CARRIERS. A body that rides a reference waits on the corpus CAS outside the write, `INGEST_BODIES_IN_FLIGHT`
+  // of them at once (a count, never a clock), so one hung body holds its own carrier and no other. Each carrier then decides
+  // and lands alone, in the order its body arrived: two carriers never interleave over a record they share (a pack's aside
+  // maps, a family's tombstones). A throw admits no further carrier, and the wave answers only after every admitted carrier
+  // settles, so nothing lands after the answer. The entries keep the wave's order.
+  const entries: Array<Record<string, unknown>> = new Array(action.carriers.length);
+  let writing: Promise<unknown> = Promise.resolve();
+  let fault: { readonly error: unknown } | null = null;
+  let next = 0;
+  const lane = async (): Promise<void> => {
+    while (fault === null && next < action.carriers.length) {
+      const i = next++;
+      const sent = action.carriers[i]!;
+      try {
+        const body = readsBody(sent) ? await resolveCarrierText(sent, resolveByCid) : undefined;
+        const landing = writing.then(() => fault === null ? landCarrier(sent, body) : null);
+        writing = landing.catch(() => undefined);
+        const entry = await landing;
+        if (entry !== null) entries[i] = entry;
+      } catch (error) { fault ??= { error }; }
     }
-    return results;
-  }));
-  results.push(...carrierResults.flat());
+  };
+  await Promise.all(Array.from({ length: Math.min(INGEST_BODIES_IN_FLIGHT, action.carriers.length) }, lane));
+  if (fault !== null) throw (fault as { readonly error: unknown }).error;
+  results.push(...entries);
 
   // ── apply the re-links ───────────────────────────────────────────────────
   // A rename re-homes the vanished carrier's whole group to the new URI, PRESERVING each record's

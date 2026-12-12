@@ -1,4 +1,7 @@
 import { expect, test } from "vitest";
+import { carrierHash } from "@lararium/mesh/crypto";
+import { makeTw5Deserializer } from "../src/action-handler.js";
+import { bootTestWiki, wikiSkip } from "./test-wiki.js";
 import { CompositeStore } from "@lararium/mesh/composite-store";
 import type { Verb } from "@lararium/mesh/verb-tiddler";
 import { makeActionReactorFor } from "../src/action-handler.js";
@@ -84,3 +87,23 @@ test("another carrier in the same wave lands while a body waits", async () => {
     { uri: HUNG, decision: "ingest" }, { uri: FREE, decision: "ingest" },
   ]);
 });
+
+test.skipIf(wikiSkip)("two packs in one wave both stand in the aside maps", async () => {
+  const engine = await bootTestWiki();
+  const composite = new CompositeStore();
+  const store = new MemoryTiddlerStore();
+  composite.addLayer({ bagId: BAG, store, writable: true, defaultWritable: true });
+  const pack = (n: string): { uri: string; text: string; ext: string; diskHash: string; syncedHash: null } => {
+    const text = `${JSON.stringify([{ title: `lar:///t.pack/${n}-one`, text: "one" }, { title: `lar:///t.pack/${n}-two`, text: "two" }])}\n`;
+    return { uri: `lar:///t.pack/${n}`, text, ext: ".json", diskHash: carrierHash(text), syncedHash: null };
+  };
+  const invocation = { requestId: "packs", title: "ingest", action: "INGEST", args: {}, targets: [], batchMode: "best-effort", status: "pending", requestedBy: "test", requestedAt: "2026-10-25" } as unknown as Verb;
+  const ctx = { daemon: composite, invocation, cap: async () => ({ ok: true }) } as unknown as VerbContext;
+  await makeActionReactorFor("INGEST", { composite, tw5: makeTw5Deserializer(engine) })(
+    { "source-uri": "file:///staged/packs", "to-bag": BAG, "change-id": "chg-packs", carriers: [pack("a"), pack("b")] }, ctx,
+  );
+  const paths = JSON.parse(String((await store.get("$:/config/OriginalTiddlerPaths"))!.tiddler["text"])) as Record<string, string>;
+  const hashes = JSON.parse(String((await store.get("$:/config/OriginalTiddlerHashes"))!.tiddler["text"])) as Record<string, string>;
+  expect(Object.keys(paths).sort()).toEqual(["lar:///t.pack/a-one", "lar:///t.pack/a-two", "lar:///t.pack/b-one", "lar:///t.pack/b-two"]);
+  expect(Object.keys(hashes).sort()).toEqual(["lar:///t.pack/a-one", "lar:///t.pack/a-two", "lar:///t.pack/b-one", "lar:///t.pack/b-two"]);
+}, 60_000);
