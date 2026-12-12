@@ -67,3 +67,21 @@ export function dialRoad(read: () => { readonly connecting: boolean; readonly re
     }] : [];
   };
 }
+
+/** A wear in flight, as the host's wear seat hands it: the face it turns to, the face it leaves, and its end. */
+export interface WearWait { readonly to: string; readonly from: string | null; readonly end: (why: string) => void }
+
+/** THE WEAR'S ROAD: while a wear's recompose lights the vessel under another face it stands as `wear`; its end rolls the wear
+ *  back to the face it left once the light in flight settles (a light never aborts mid-way). */
+export function wearRoad(read: () => WearWait | null): () => EndableWait[] {
+  return () => {
+    const wear = read();
+    return wear ? [{
+      wait: "wear",
+      waitsOn: `the vessel lighting again wearing ${wear.to}`,
+      blocker: null,
+      ends: `the wear rolls back: once the light in flight settles, the vessel stands again wearing ${wear.from ?? "no face"}`,
+      end: (why: string) => { wear.end(why); return { rollsBackTo: wear.from }; },
+    }] : [];
+  };
+}

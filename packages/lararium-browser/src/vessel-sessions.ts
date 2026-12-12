@@ -621,10 +621,10 @@ export async function standVesselHouse<V extends LitVessel>(opts: VesselHouseOpt
      * again on the new vessel (the worn face rides its manifest). A light that refuses leaves the house at its floor with every
      * key held: the ladder recomposes the prior face next, by this same seam.
      */
-    async recompose(face: string): Promise<V> {
+    async recompose(face: string | null): Promise<V> {
       if (locking) throw new VesselSessionRefused("lock-ended", "a lock runs: the wear recomposes nothing");
       if (lighting) throw new VesselSessionRefused("session-switching", "the vessel lights already");
-      const wearer = [...sessions.values()].find((x) => x.admission === "admitted" && x.face === face)
+      const wearer = [...sessions.values()].find((x) => x.admission === "admitted" && face !== null && x.face === face)
         ?? [...sessions.values()].find((x) => x.admission === "admitted");
       if (!wearer) throw new VesselSessionRefused("session-unadmitted", "no admitted session stands to wear the recomposed vessel");
       const old = lit;

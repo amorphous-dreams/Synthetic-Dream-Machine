@@ -52,7 +52,7 @@ import {
   parseAdmitCarriage, toAdmitCarriage, readBrowserCustodyPasskeys, readFaceCustodyPasskeys, browserWardSign,
   browserFleetRootDoor, openBrowserSecretHome, browserSeatGrant, browserSeatRequest, browserSeatGrantLand, browserJoinedFaces,
   browserFleetJoinRequest, browserFleetJoinLand, browserFleetJoinSettle, browserFleetJoinAbandon, BrowserFleetJoinRefused,
-  standVesselHouse, sessionLifetimeLock, VesselSessionRefused, readBrowserVesselFaces, wardAskWords, dialBrowserKeeper, isKeeperRoute, keeperSeatOf, FLOOR_ACCEPT_ACT, VAULT_REKEY_ACT, type WardRoute, type HandPass, type KeeperSeat, type KeeperRoute,
+  standVesselHouse, sessionLifetimeLock, VesselSessionRefused, readBrowserVesselFaces, readFaceIndexEntries, faceGroupDigest, wardAskWords, dialBrowserKeeper, isKeeperRoute, keeperSeatOf, FLOOR_ACCEPT_ACT, VAULT_REKEY_ACT, type WardRoute, type HandPass, type KeeperSeat, type KeeperRoute,
   type BrowserVesselResult, type ProjectionSurfaceFrame, type CustodyAnswer, type CustodyAsk, type HouseAsk, type PageLife, type VesselHouse, type VesselSession, type LockHost, type WardAskKind,
 } from "@lararium/browser";
 import { didFromVerifyingKey } from "@lararium/mesh/lar-did";
@@ -67,7 +67,8 @@ import { ConsoleRefused, standConsoleVerbs } from "../console-verbs.js";
 import { vesselConsoleLines } from "./console-lines.js";
 import { waitBoard } from "@lararium/mesh/nalu";
 import { handRefusalCodeOf, handStatePainter, runGlassHand, type GlassHandAsk } from "./glass-hand.js";
-import { daemonIslandRoad, dialRoad, seatGrantRoad, teardownRoad, type DaemonIslandWaits, type TeardownWait } from "./vessel-waits.js";
+import { daemonIslandRoad, dialRoad, seatGrantRoad, teardownRoad, wearRoad, type DaemonIslandWaits, type TeardownWait, type WearWait } from "./vessel-waits.js";
+import { faceTurnLadder, type FaceTurnAnswer } from "@lararium/mesh/face-turn";
 
 export interface VesselScope {
   postMessage(msg: VesselToPage, transfer?: Transferable[]): void;
@@ -122,6 +123,9 @@ export function standVesselHost(env: VesselHostEnv = {}) {
   // A face plane no source has synced yet stands as `plane/<bag>` until a peer's sync lands it (`open-vessel-core` `mountUnsynced`).
   waits.stand(() => [...(litVessel?.planeWaits() ?? [])]);
   waits.stand(seatGrantRoad(() => seatGrants));
+  /** THE WEAR IN FLIGHT (B4): the board's `wear` while a wear's recompose lights the vessel under another face. */
+  let wearWait: WearWait | null = null;
+  waits.stand(wearRoad(() => wearWait));
   waits.stand(dialRoad(() => litVessel ? { connecting: litVessel.connectionState.getSnapshot().status === "connecting", redial: () => litVessel?.reconnect() } : null));
   waits.onMoved((standing) => { for (const conn of conns.values()) conn.post({ t: "waits", waits: standing }); });
   /** The lit vessel's pool, heard by the board while it stands. */
@@ -366,6 +370,59 @@ export function standVesselHost(env: VesselHostEnv = {}) {
     // A landed fleet join leaves its pending line once the vessel stands on its admit.
     if (admit) void browserFleetJoinSettle().catch((err: unknown) => console.warn("[vessel] the landed fleet join did not settle:", err));
     return result;
+  };
+
+  /** The faces this browser's index holds, by ordinal (its join order here): each entry's group digest, null for a gap. */
+  const indexDigests = async (): Promise<ReadonlyArray<string | null>> => (await readFaceIndexEntries(idbName)).map((entry) => entry?.group ?? null);
+  /**
+   * THE WEAR (B4): the mesh wear ladder (`@lararium/mesh/face-turn`), seated on this host. A face wears only where the lit set
+   * serves it (the worn face and each lit sibling): a face this browser holds dark refuses `face-dark` with the lit list. The
+   * mount is the lit vessel's face; the recompose is the house's (`recompose`: no lock, every key held, every session admitted),
+   * standing as `wear` on the board while it lights; a person's end rolls it back once the light settles. A wear asks no
+   * ceremony: it opens no key. No shore flush stands in the browser yet, and no saves stay held in memory past a recompose here.
+   */
+  let wearing: Promise<unknown> | null = null;
+  const wearOf = async (ordinal: number, yes: boolean): Promise<FaceTurnAnswer<never>> => {
+    if (wearing) throw new ConsoleRefused("wear-in-flight", "a wear lights the vessel already: end it with `vessel end wear`, or wait for its answer");
+    const h = house ? await house.catch(() => null) : null;
+    const digests = await indexDigests();
+    /** Each lit face by its ordinal here (the worn face and the lit siblings), its PersonaGroup the lit set names. */
+    const litAt = new Map<number, string>();
+    for (const group of litVessel?.litFaces() ?? []) { const at = digests.indexOf(await faceGroupDigest(group)); if (at >= 0) litAt.set(at, group); }
+    let mounted: string | null = litVessel?.face ?? null;
+    let byOpening = false;
+    const ladder = faceTurnLadder<never, string | null>({
+      isUnlocked: () => litVessel !== null && h !== null,
+      faceStanding: async (o) => (o >= 0 && o < digests.length && digests[o] !== null ? { unlocked: litAt.has(o) } : null),
+      litSet: () => [...litAt.keys()],
+      mount: {
+        worn: () => { for (const [o, g] of litAt) if (g === mounted) return o; return undefined; },
+        read: () => mounted,
+        set: (o) => { mounted = litAt.get(o) ?? null; },
+        restore: (m) => { mounted = m; },
+        clear: () => { mounted = null; },
+        byOpening: () => byOpening,
+        setByOpening: (v) => { byOpening = v; },
+      },
+      recompose: async () => {
+        const from = litVessel?.face ?? null;
+        let ended: string | null = null;
+        wearWait = { to: mounted ?? "no face", from, end: (why) => { ended = why; } };
+        waits.moved();
+        try {
+          await h!.recompose(mounted);
+          return ended !== null ? { standing: h!.floor(), refused: `a person ended the wear (${String(ended)})` } : { standing: h!.floor() };
+        } catch (err) {
+          return { standing: h!.floor(), refused: err instanceof Error ? err.message : String(err) };
+        } finally { wearWait = null; waits.moved(); }
+      },
+      heldSaves: () => null,
+      standing: () => h?.floor() ?? "floor",
+      onLog: (line) => console.log(`[vessel] ${line}`),
+    });
+    const turn = ladder(ordinal, yes);
+    wearing = turn;
+    try { return await turn; } finally { wearing = null; }
   };
 
   const houseFor = (b: VesselBoot): Promise<VesselHouse<BrowserVesselResult>> => {
@@ -683,6 +740,7 @@ export function standVesselHost(env: VesselHostEnv = {}) {
               // THE CONSOLE DOOR: the vessel's own table, read as the house stands at this call. It waits on no admission.
               reply(msg.callId, async () => {
                 if (!Array.isArray(msg.argv) || !msg.argv.every((word) => typeof word === "string")) throw new ConsoleRefused("usage", "a verb crosses as its argv path, one word per string");
+                const faceOrdinals = firstBoot ? (await indexDigests()).flatMap((d, i) => (d === null ? [] : [i])) : [];
                 return standConsoleVerbs(() => vesselConsoleLines({
                   idbName: () => firstBoot ? idbName : null,
                   house: async () => house ? house.catch(() => null) : null,
@@ -695,6 +753,8 @@ export function standVesselHost(env: VesselHostEnv = {}) {
                   seedRest: (face) => seedRestOf(idbName, face),
                   readFace: typeof msg.readFace === "string" ? msg.readFace : "",
                   ...(keeperSeatOf(idbName) ? { floorAccept: floorAcceptOf(conn, typeof msg.readFace === "string" ? msg.readFace : ""), rekey: rekeyOf(conn) } : {}),
+                  faceOrdinals,
+                  wear: (ordinal, yes) => (wearsLitFace(conn) || servesLitFace(conn) ? wearOf(ordinal, yes) : Promise.reject(new ConsoleRefused("floor-vessel-unlit", "this tab's session serves no lit face, so it turns none"))),
                 })).run(msg.argv);
               });
               return;

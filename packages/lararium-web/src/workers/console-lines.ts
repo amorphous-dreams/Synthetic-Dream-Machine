@@ -78,6 +78,10 @@ export interface VesselConsoleCtx {
   /** THE GLASS'S REKEY, a hand act: the ceremony takes the current passphrase, then the new one twice, and the keeper moves every
    *  custody tree the current one opens. Absent where this host seats no keeper. */
   readonly rekey?: () => Promise<unknown>;
+  /** The faces this browser's index holds, by ordinal: each stands a `vessel wear h<N>` line. */
+  readonly faceOrdinals?: readonly number[];
+  /** THE WEAR (B4): turn the lit vessel's worn face to `h<ordinal>`; `yes` turns over an unwritten shore. */
+  readonly wear?: (ordinal: number, yes: boolean) => Promise<unknown>;
 }
 
 /** The house this call reads and its store, or the refusal that names why none stands. */
@@ -150,6 +154,12 @@ export function vesselConsoleLines(ctx: VesselConsoleCtx): ConsoleVerbLine[] {
         };
       },
     },
+    // THE WEAR (B4): one line per face this browser holds, plain and `yes=true`; a dark face refuses face-dark with the lit list.
+    ...(ctx.wear ? (ctx.faceOrdinals ?? []).flatMap((ordinal): ConsoleVerbLine[] => [false, true].map((yes) => ({
+      path: ["vessel", "wear", `h${ordinal}`, ...(yes ? ["yes=true"] : [])],
+      summary: `wear h${ordinal}: the lit vessel stands again wearing it, with no ceremony and every key held${yes ? ", over an unwritten shore" : ""}`,
+      run: () => ctx.wear!(ordinal, yes),
+    }))) : []),
     {
       path: ["floor", "accept"],
       summary: "accept the newest floor release this vessel's hearth offers, as a hand act: the ceremony takes your passphrase, the keeper proves it, and admits the floor pin the accept lands",

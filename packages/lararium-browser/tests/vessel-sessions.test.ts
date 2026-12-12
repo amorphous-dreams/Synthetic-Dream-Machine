@@ -194,7 +194,7 @@ describe("the wear recomposes the lit vessel under another face (B4)", () => {
     };
     const house = await stand(idbName, light as never);
     const a = house.open({ tabId: "tab-a" });
-    await house.admit(a.sessionId, { ask: tab().ask });
+    await house.admit(a.sessionId, { ask: tab().ask as never });
     expect(v.lit).toBe(1);
 
     const worn = await house.recompose("group-h1");
@@ -209,7 +209,7 @@ describe("the wear recomposes the lit vessel under another face (B4)", () => {
     // A REFUSED LIGHT leaves the floor with every key held; the next recompose stands again.
     const refusing = await stand(await clearVessel("wear-refused"), (() => { let n = 0; return () => (++n === 2 ? Promise.reject(new Error("composition refused")) : light({})); })() as never);
     const b = refusing.open({ tabId: "tab-b" });
-    await refusing.admit(b.sessionId, { ask: tab().ask });
+    await refusing.admit(b.sessionId, { ask: tab().ask as never });
     await expect(refusing.recompose("group-h1")).rejects.toThrow(/composition refused/);
     expect(refusing.floor()).toBe("floor");
     expect((await refusing.recompose("group-h0")).face).toBeNull();

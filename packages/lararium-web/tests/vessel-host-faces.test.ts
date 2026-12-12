@@ -178,6 +178,64 @@ describe("a session of any lit face reaches its ports (B3)", () => {
   }, SLOW);
 });
 
+describe("the wear turns the lit vessel's face (B4)", () => {
+  test("HW1 `vessel wear h1` relights the vessel wearing the lit sibling with no ceremony ask; a dark face refuses face-dark with the lit list; a refused light rolls back to h0", async () => {
+    const idbName = `host-wear-${crypto.randomUUID()}`;
+    const worn = `pg-host-${crypto.randomUUID()}`, sibling = `pg-host-${crypto.randomUUID()}`, dark = `pg-host-${crypto.randomUUID()}`;
+    for (const face of [worn, sibling, dark]) { await bindFirstFaceSlot(idbName, face, { kind: "passphrase", passphrase: ROUTE }); lockFaceCustody(idbName, face); }
+    const log: string[] = [];
+    const lit = new Set<string>();
+    const base = fakeVessel(log);
+    let refuseFace: string | null = null;
+    const openVessel = async (o: { idbName: string; face?: string | null }) => {
+      log.push(`open ${o.face ?? "none"}`);
+      if (o.face && o.face === refuseFace) throw new Error(`composition refused wearing ${o.face}`);
+      return {
+        ...(await base(o)),
+        litFaces: () => [...(o.face ? [o.face] : []), ...[...lit].filter((f) => f !== o.face)],
+        siblingSeals: () => [],
+        faceProviders: { lit: async (f: string) => { log.push(`lit ${f}`); lit.add(f); }, drop: async (f: string) => { lit.delete(f); } },
+      };
+    };
+    const host = standVesselHost({ locks: navigator.locks, openVessel } as never);
+    const a = tab(ROUTE), b = tab(ROUTE);
+    const ca = host.connect(a.scope), cb = host.connect(b.scope);
+    a.bind(ca.receive); b.bind(cb.receive);
+    ca.receive({ t: "hello", protocol: VESSEL_PROTOCOL, tabSession: "tab-worn", boot: boot(idbName), face: worn } as PageToVessel);
+    await until("the worn face lit", () => log.includes(`lit ${worn}`));
+    cb.receive({ t: "hello", protocol: VESSEL_PROTOCOL, tabSession: "tab-sibling", boot: boot(idbName), face: sibling } as PageToVessel);
+    await until("the sibling lit", () => log.includes(`lit ${sibling}`));
+    const asksBefore = a.asks().length + b.asks().length;
+    let calls = 0;
+    const verb = async (t: ReturnType<typeof tab>, c: { receive: (m: PageToVessel) => void }, ...argv: string[]) => {
+      const callId = `wear-${++calls}`;
+      c.receive({ t: "verb", callId, argv, readFace: "http://127.0.0.1:1" } as PageToVessel);
+      await until(`the reply to ${argv.join(" ")}`, () => t.heard.some((m) => m.t === "reply" && m.callId === callId));
+      return t.heard.find((m): m is Extract<VesselToPage, { t: "reply" }> => m.t === "reply" && m.callId === callId)!;
+    };
+
+    // A DARK FACE REFUSES face-dark, naming the lit faces.
+    const refused = await verb(a, ca, "vessel", "wear", "h2");
+    expect(refused.ok, JSON.stringify(refused)).toBe(true);
+    expect((refused as { value?: { refusal?: { reason?: string; lit?: number[] } } }).value?.refusal).toMatchObject({ reason: "face-dark", lit: [0, 1] });
+    expect(log.filter((l) => l.startsWith("open")).length, "a refused wear composes nothing").toBe(1);
+
+    // THE WEAR: the vessel stands again wearing h1, with no ceremony ask, and the worn face before it lights as a sibling.
+    const turned = await verb(a, ca, "vessel", "wear", "h1");
+    expect((turned as { value?: unknown }).value, JSON.stringify(turned)).toMatchObject({ op: "wear", face: 1, held: true });
+    expect(log.slice(log.indexOf("down")), "the old vessel down, then one opened wearing h1").toContain(`open ${sibling}`);
+    expect(a.asks().length + b.asks().length, "a wear asks no ceremony").toBe(asksBefore);
+    await until("h0 lights again beside the worn h1", () => log.filter((l) => l === `lit ${worn}`).length >= 2);
+
+    // A REFUSED LIGHT ROLLS BACK: wearing h0 again refuses, and the vessel stands again wearing h1.
+    refuseFace = worn;
+    const back = await verb(b, cb, "vessel", "wear", "h0");
+    expect((back as { value?: unknown }).value, JSON.stringify(back)).toMatchObject({ op: "wear", face: 0, wornAgain: 1 });
+    expect(String((back as { value?: { switchRefused?: string } }).value?.switchRefused)).toMatch(/composition refused/);
+    expect(log.at(-1) === `open ${sibling}` || log.includes(`lit ${worn}`)).toBe(true);
+  }, SLOW);
+});
+
 describe("a fleet join acts as the session's own face", () => {
   const offerNaming = (group: string): string => JSON.stringify({ personaGroup: group, not: "a whole offer" });
   const replyOf = (t: ReturnType<typeof tab>, callId: string) => t.heard.find((m): m is Extract<VesselToPage, { t: "reply" }> => m.t === "reply" && m.callId === callId);
