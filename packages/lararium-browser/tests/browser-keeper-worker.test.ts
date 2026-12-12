@@ -29,6 +29,10 @@
  *   KW13 THE GLASS'S REKEY (`hand.rekey`): three routes painted `vault rekey` (the current passphrase, the new one twice) move every
  *       custody tree the current one opens; the old passphrase then opens nothing and the new one opens the place. A mismatched
  *       retype, a wrong current passphrase and a route painted for another act move nothing, and every ticket spends.
+ *   KW14 THE FACE LAST WORN RESTS AT THE KEEPER, ON THIS DEVICE (B4; `browser-worn-home.ts`): a vessel's `face.worn` writes the
+ *       keeper's own worn record (the ordinal and its group digest, no secret), and a fresh keeper worker (the page reloaded, its
+ *       place locked) answers the vessel's open with that face in its mirror, ahead of any unlock. CONTROL: a store no wear ever
+ *       landed on answers none, and a record whose digest the face index no longer names at its ordinal answers none.
  *
  * Meme: lar:///ha.ka.ba/lararium/browser/browser-custody
  */
@@ -48,6 +52,8 @@ import { FLOOR_REST_KEY_INFO } from "@lararium/mesh/domains";
 import { seedFloorDoor } from "@lararium/mesh/held-rest-key";
 import { FLOOR_ACCEPT_ACT, KEYSTORE_HOME, VAULT_REKEY_ACT, type HandPass, type KeeperRoute } from "../src/keeper-seat.js";
 import { proveCustodyRoute } from "../src/browser-custody-proof.js";
+import { readBrowserWornRecord, writeBrowserWornRecord } from "../src/browser-worn-home.js";
+import { faceGroupDigest } from "../src/browser-face-custody.js";
 
 const SLOW = 120_000;
 const ROUTE = { kind: "passphrase", passphrase: "browser fixture custody slot" } as const;
@@ -481,5 +487,33 @@ describe("the browser keeper worker", () => {
     expect((await proveCustodyRoute(idbName, [{ kind: "passphrase", passphrase: ROUTE.passphrase }])).reading, "the old passphrase opens nothing").toBe("no-slot-opens");
     expect((await proveCustodyRoute(idbName, [{ kind: "passphrase", passphrase: NEW }])).reading, "the new one opens").toBe("opens");
   }, SLOW);
-});
 
+  it("KW14: a wear rests the face at the keeper's own worn record; a reloaded keeper answers it at the open, ahead of any unlock", async () => {
+    const { idbName } = await foundedStore();
+    const keeper = await keeperWorker();
+    const first = dial(keeper, idbName);
+    await first.opened;
+    expect(first.mirror().worn, "CONTROL: no wear ever landed on this store").toBeUndefined();
+    expect(await unlockBrowserCustody(idbName, [ROUTE])).toMatchObject({ reading: "opens" });
+    const session = await first.session();
+    expect(session, "the unlocked keeper serves a session").not.toBeNull();
+    await session!.ask("face.worn", { ordinal: 0 });
+    const kept = await readBrowserWornRecord(idbName);
+    expect(kept, "the wear rests in the keeper's own database").toEqual({ ordinal: 0, group: await faceGroupDigest("group-a") });
+    first.dispose();
+
+    // THE PAGE RELOADED: a fresh keeper worker, its place locked, answers the vessel's open with the face last worn.
+    const reloaded = await keeperWorker();
+    const second = dial(reloaded, idbName);
+    await second.opened;
+    expect(browserCustodyUnlocked(idbName), "the reloaded keeper holds the place locked").toBe(false);
+    expect(second.mirror().worn, "the reloaded keeper remembers h0 worn").toBe(0);
+
+    // CONTROL: a record whose digest the index no longer names at its ordinal names no face.
+    const other = await foundedStore();
+    await writeBrowserWornRecord(other.idbName, { ordinal: 0, group: "not-this-face" });
+    const third = dial(await keeperWorker(), other.idbName);
+    await third.opened;
+    expect(third.mirror().worn, "a stale record names no face").toBeUndefined();
+  }, SLOW);
+});

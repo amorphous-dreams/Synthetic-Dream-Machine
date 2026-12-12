@@ -75,8 +75,8 @@ async function writeBrowserIdentityContinuity(idbName: string, value: BrowserIde
   try { await idbPut(db, CONTINUITY_STORE, idbName, value); } finally { db.close(); }
 }
 
-// The keystore holds device and persona secrets; bootstrap holds the founding floor. The worn face is session state of one tab
-// and rests in no store.
+// The keystore holds device and persona secrets; bootstrap holds the founding floor. The worn face rests in no store here: the
+// keeper keeps the face last worn on this device in its own database (`browser-worn-home.ts`).
 // PLATFORM BOUNDARY: IndexedDB's `open(name, version)` requires a whole-number schema argument and fires
 // `upgradeneeded` when it rises; that browser rule names this constant. It orders nothing of ours: no record, store or
 // reader compares it, and no house order rides it (a store that does not match re-founds by name).

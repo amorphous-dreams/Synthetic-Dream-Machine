@@ -98,6 +98,8 @@ type SessionState =
 export interface BrowserKeeperClient extends KeeperSeat {
   /** This vessel's life, as its hellos name it. */
   readonly life: string;
+  /** Settles once the keeper answered this door's open with its first mirror (the face last worn rides it, `KeeperMirror.worn`). */
+  readonly opened: Promise<void>;
   /** Leave the keeper: the session closes, the seat leaves, and the custody doors on this thread run on their own (keyless). */
   dispose(): void;
 }
@@ -130,10 +132,12 @@ export function dialBrowserKeeper(a: { readonly idbName: string; readonly port: 
   };
   const post = (msg: VesselToKeeper, transfer: Transferable[] = []): void => port.postMessage(msg, transfer);
 
+  let answered!: () => void;
+  const opened = new Promise<void>((resolve) => { answered = resolve; });
   port.addEventListener("message", (event: MessageEvent) => {
     const msg = event.data as KeeperToVessel | null;
     if (!msg || typeof msg !== "object") return;
-    if (msg.t === "mirror") { setMirror(msg.mirror); return; }
+    if (msg.t === "mirror") { setMirror(msg.mirror); answered(); return; }
     if (msg.t !== "done") return;
     const held = acts.get(msg.id);
     if (!held) return;
@@ -243,6 +247,7 @@ export function dialBrowserKeeper(a: { readonly idbName: string; readonly port: 
 
   const client: BrowserKeeperClient = {
     life,
+    opened,
     session,
     act,
     actNow: (name, args, next) => {
@@ -271,6 +276,7 @@ export function dialBrowserKeeper(a: { readonly idbName: string; readonly port: 
       closingListeners.clear();
       floorListeners.clear();
       setMirror(EMPTY_MIRROR);
+      answered();
       try { port.close(); } catch { /* already closed */ }
     },
   };
