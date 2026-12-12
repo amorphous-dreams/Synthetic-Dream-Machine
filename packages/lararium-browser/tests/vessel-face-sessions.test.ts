@@ -22,6 +22,9 @@
  *       CONTROL: the same face's admission after the lock settles admits and lights anew.
  *   VF9 RED an admission begun while a lock brings the vessel down waits that lock out (`onAdmissionWaits` names the wait)
  *       and lights only once the lock ends, so the lock's end retires nothing of its light. CONTROL: it then admits.
+ *   VF10 RED a session whose face carries a one-shot ask (`relightsFor`: a landed join's admit, reaching a vessel another tab
+ *       lit) stands the lit vessel again wearing its face, the earlier vessel down once and its session still admitted, its
+ *       face's provider lit again. CONTROL: once the ask landed, a later session of that face admits over the vessel as it stands.
  *
  * Faces and secrets stay synthetic, over scratch stores. Each face's tree derives with scrypt, so the cases run slow.
  *
@@ -272,5 +275,35 @@ describe("an admission and the lock in flight", () => {
     expect(lit, "CONTROL: B lights once the lock ends").toBe(2);
     expect(house.floor()).toBe("lit");
     expect(faceCustodyHeld(idbName, b)).toBe(true);
+  }, SLOW);
+});
+
+describe("a one-shot ask over a vessel another tab lit", () => {
+  test("VF10 RED the session whose face carries the ask stands the vessel again wearing it — CONTROL: a later session of that face lights nothing", async () => {
+    const { idbName, a, b } = await twoFaces("relight");
+    const worn: Array<string | null> = [];
+    let closed = 0;
+    const light = (first: { readonly face?: string | null }): Promise<LitVessel> => { worn.push(first.face ?? null); return Promise.resolve({ face: first.face ?? null, close: async () => { closed++; } }); };
+    let asked = true;
+    const p = providers();
+    const house = await stand(idbName, { light: light as never, providers: p.doors, relightsFor: (f) => asked && f === b });
+    const a1 = house.open({ tabId: "a1", face: a });
+    await house.admit(a1.sessionId, { ask: tab(PASS_A).ask });
+    expect(worn).toEqual([a]);
+
+    const b1 = house.open({ tabId: "b1", face: b });
+    const v = await house.admit(b1.sessionId, { ask: tab(PASS_B).ask });
+    asked = false;
+    expect(worn, "the vessel stood again wearing the face the ask names").toEqual([a, b]);
+    expect(v.face).toBe(b);
+    expect(closed, "the vessel A lit came down once").toBe(1);
+    expect(house.session(a1.sessionId).admission, "A keeps its admission").toBe("admitted");
+    expect(p.log, "A's provider lit again on the new vessel, then B's").toEqual([`lit ${a}`, `lit ${a}`, `lit ${b}`]);
+
+    // CONTROL: the ask landed once; a later session of B admits over the vessel as it stands.
+    const b2 = house.open({ tabId: "b2", face: b });
+    await house.admit(b2.sessionId, { ask: tab(PASS_B).ask });
+    expect(worn).toEqual([a, b]);
+    expect(closed).toBe(1);
   }, SLOW);
 });

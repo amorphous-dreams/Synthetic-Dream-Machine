@@ -181,6 +181,12 @@ export interface VesselHouseOptions<V extends LitVessel> {
   readonly locks?: LockHost | null;
   /** Light the vessel at the face's first admitted session. */
   readonly light: (first: VesselSession) => Promise<V>;
+  /**
+   * A ONE-SHOT ASK NAMES THIS FACE (a landed join's admit, carried by a tab whose hello reached a house another tab already lit):
+   * the session that wears it stands the lit vessel again wearing it, so its light lands the ask. Absent, a lit vessel serves
+   * every later session as it stands.
+   */
+  readonly relightsFor?: (face: string) => boolean;
   /** How many routes one admission tries. A count, never a clock. Default `ATTEMPT_BUDGET` (five, `askRoutes`). */
   readonly attempts?: number;
   readonly mint?: () => string;
@@ -412,6 +418,47 @@ export async function standVesselHouse<V extends LitVessel>(opts: VesselHouseOpt
     }, (e: unknown) => { if (lighting === p) { lighting = null; lighter = null; setFloor("floor"); } throw e; });
   };
 
+  /**
+   * THE LIT VESSEL STANDS AGAIN as `as` (its face, its ceremony door), with no lock: every key stays held, every session keeps
+   * its admission, and the vessel it leaves flushes and comes down before the new one lights. Every other admitted face's
+   * provider lights again on the new vessel (the worn face rides its manifest). A light that refuses leaves the house at its
+   * floor with every key held.
+   */
+  const restand = async (as: VesselSession): Promise<V> => {
+    const old = lit;
+    lit = null;
+    // The providers ride the vessel it leaves: they come down with it, and no face key locks.
+    faceLit.clear();
+    if (old) {
+      await old.flush?.().catch((e: unknown) => console.warn("[vessel-sessions] the flush before the vessel stands again did not land:", e));
+      try { await old.close(); } catch (e) { console.warn("[vessel-sessions] the vessel it leaves did not come down whole:", e); }
+    }
+    setFloor("lighting");
+    lighter = as.sessionId;
+    const p = opts.light(as);
+    lighting = p;
+    let v: V;
+    try { v = await p; } catch (e) { if (lighting === p) { lighting = null; lighter = null; setFloor("floor"); } throw e; }
+    if (lighting !== p) throw new VesselSessionRefused("lock-ended", "a lock took the light");
+    lighting = null;
+    lit = v;
+    setFloor("lit");
+    for (const f of new Set([...sessions.values()].filter((x) => x.admission === "admitted" && typeof x.face === "string").map((x) => x.face as string))) {
+      await lightFace(f, admittedOf(f)[0]!).catch((e: unknown) => console.warn(`[vessel-sessions] face ${f.slice(0, 12)}'s provider did not light again on the vessel that stood again:`, e));
+    }
+    return v;
+  };
+
+  /** Does this admission's own face carry a one-shot ask over a vessel another session lit (or lights) wearing another face. */
+  const relights = (s: VesselSession): boolean => s.face !== null && (lit !== null || lighting !== null) && (opts.relightsFor?.(s.face) ?? false);
+  /** The light in flight settles first; the vessel then stands again wearing the session's face, where it wears another. */
+  const relightFor = async (s: VesselSession): Promise<V> => {
+    if (lighting) await lighting.catch(() => undefined);
+    if (lighting) return lighting;
+    if (!lit) return light(s);
+    return lit.face === s.face ? lit : restand(s);
+  };
+
   const requireLit = (sessionId: string): V => {
     const s = sessionOf(sessionId);
     if (s.admission !== "admitted") throw new VesselSessionRefused("session-unadmitted");
@@ -492,7 +539,7 @@ export async function standVesselHouse<V extends LitVessel>(opts: VesselHouseOpt
         if (locksBegun !== era) throw new VesselSessionRefused("lock-ended", "a lock ran while this session admitted and overwrote the keys it seated");
         const lightsHere = !lit && !lighting;
         const before = lightsHere ? new Set(heldFaceKeys(opts.idbName)) : null;
-        const v = await act(sessionId, light(s));
+        const v = await act(sessionId, relights(s) ? relightFor(s) : light(s));
         if (wear === null && typeof v.face === "string" && v.face.length > 0) {
           // THE FOUNDER WEARS WHAT ITS OWN BIND FOUNDED: the face's key seated during this session's own light. Any other
           // faceless session proves its own unlock of the face first.
@@ -627,28 +674,7 @@ export async function standVesselHouse<V extends LitVessel>(opts: VesselHouseOpt
       const wearer = [...sessions.values()].find((x) => x.admission === "admitted" && face !== null && x.face === face)
         ?? [...sessions.values()].find((x) => x.admission === "admitted");
       if (!wearer) throw new VesselSessionRefused("session-unadmitted", "no admitted session stands to wear the recomposed vessel");
-      const old = lit;
-      lit = null;
-      // The providers ride the vessel the wear leaves: they come down with it, and no face key locks.
-      faceLit.clear();
-      if (old) {
-        await old.flush?.().catch((e: unknown) => console.warn("[vessel-sessions] the flush before the wear did not land:", e));
-        try { await old.close(); } catch (e) { console.warn("[vessel-sessions] the vessel the wear leaves did not come down whole:", e); }
-      }
-      setFloor("lighting");
-      lighter = wearer.sessionId;
-      const p = opts.light({ ...wearer, face });
-      lighting = p;
-      let v: V;
-      try { v = await p; } catch (e) { if (lighting === p) { lighting = null; lighter = null; setFloor("floor"); } throw e; }
-      if (lighting !== p) throw new VesselSessionRefused("lock-ended", "a lock took the wear's light");
-      lighting = null;
-      lit = v;
-      setFloor("lit");
-      for (const f of new Set([...sessions.values()].filter((x) => x.admission === "admitted" && typeof x.face === "string").map((x) => x.face as string))) {
-        await lightFace(f, admittedOf(f)[0]!).catch((e: unknown) => console.warn(`[vessel-sessions] face ${f.slice(0, 12)}'s provider did not light again after the wear:`, e));
-      }
-      return v;
+      return restand({ ...wearer, face });
     },
 
     /**

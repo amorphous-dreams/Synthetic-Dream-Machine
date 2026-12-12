@@ -29,6 +29,12 @@
  *        sibling and asks no ceremony; the keeper keeps the face last worn in its own device-local record. Every tab closes, and
  *        a fresh tab (no selection of its own) wears h1 off that record once its own unlock lights the vessel. CONTROL: with the
  *        record gone, a fresh tab wears the lowest face, h0.
+ *   F9a — ROTATION OVER THE LIT {0,1,2} (faces-plan B4, beside mesh face-turn's ROTATION): the device joins the hearth's third
+ *        face (h2) through the same fleet-join door while F8's second tab stands (so the landing reloads as a follower of the tab
+ *        that now owns the store, and its admit lands there), a tab of its own selects h1 so each face stands a session in the
+ *        lit set, then the landing wears h0, h2 and h1 in turn, each with no ceremony ask, ending on the
+ *        h1 that F9 opens on. CONTROL: a second `vessel wear h1` answers `already` and turns nothing; `vessel wear h3` (a face
+ *        this browser never joined) finds no line at the console's table and turns nothing.
  *
  * The node's own read decides each step through the page's DOM state; a timeout only bounds a wait.
  */
@@ -108,6 +114,35 @@ async function awaitLive(page: Page): Promise<void> {
   expect(item, `phases: ${phases.replace(/\n/g, " · ")}\n${tail(page)}\n--- hearth ---\n${hearth?.bootLog().slice(-3000)}`).toMatch(/^live/);
 }
 
+/**
+ * THE DEVICE JOINS THE HEARTH'S FACE `face` through the fleet-join door, as a person pastes each carriage at the admit panel:
+ * the hearth offers, the page mints its request, the hearth answers, and the page lands the answer and stands live again,
+ * wearing the face it just joined. Answers the offer's file (its `personaGroup` names the face).
+ */
+async function joinFace(page: Page, face: number): Promise<string> {
+  const offerFile = join(scratch, `offer-h${face}.json`), requestFile = join(scratch, `request-h${face}.json`), answerFile = join(scratch, `answer-h${face}.json`);
+  const offered = await hearth!.cli(["fleet", "join", "offer", `face=${face}`, `out=${offerFile}`]);
+  expect(offered.code, `${offered.stderr}\n${offered.stdout}`).toBe(0);
+  await openConsole(page);
+  await page.locator("#admit-paste").fill(readFileSync(offerFile, "utf8"));
+  await page.locator("#admit-apply").click();
+  const minted = await page.waitForFunction(() => {
+    const s = document.querySelector("#admit-status")?.textContent ?? "";
+    if (s.startsWith("✗")) return { refused: s };
+    return s.startsWith("✓ request minted") ? { request: (document.querySelector("#admit-paste") as HTMLTextAreaElement).value } : false;
+  }, undefined, { timeout: WAIT }).then((h) => h.jsonValue() as Promise<{ refused?: string; request?: string }>);
+  expect(minted.refused, tail(page)).toBeUndefined();
+  writeFileSync(requestFile, minted.request!);
+  const answered = await hearth!.cli(["fleet", "join", "answer", requestFile, `face=${face}`, `sync-url=${relayOfBanner()}`, `out=${answerFile}`]);
+  expect(answered.code, `${answered.stderr}\n${answered.stdout}`).toBe(0);
+  await page.evaluate(() => { (globalThis as { __beforeLand?: boolean }).__beforeLand = true; });
+  await page.locator("#admit-paste").fill(readFileSync(answerFile, "utf8"));
+  await page.locator("#admit-apply").click();
+  await page.waitForFunction(() => (globalThis as { __beforeLand?: boolean }).__beforeLand !== true, undefined, { timeout: WAIT, polling: 250 }).catch(() => null);
+  await awaitLive(page);
+  return offerFile;
+}
+
 /** The floor read's outcome as the page paints it: verified, or the named reason it is not. */
 async function floorOutcome(page: Page): Promise<string> {
   return page.waitForFunction(() => {
@@ -166,7 +201,7 @@ beforeAll(async () => {
   hearth = await openStaged({
     tag: "floor-crossing",
     // The face stands at its own hearth's Nexus, so a fleet join certifies the device's face-scoped key there.
-    found: async (cli, root) => { await foundStagedHearth(cli, root, "hearth", ["second-face"]); await mintStagedNexusKey(root); },
+    found: async (cli, root) => { await foundStagedHearth(cli, root, "hearth", ["second-face", "third-face"]); await mintStagedNexusKey(root); },
     daemonEnv: { LAR_PRONAOS_WEB_ROOT: WEB_ROOT, LAR_PRONAOS_ARTIFACT_RECORD: RECORD },
   });
   // The seat signs once the vessel stands unlocked: its key session owns the sealed seat lines, and no host process opens them.
@@ -326,26 +361,7 @@ describe("a browser device at the floor, then under a joined face", () => {
     const page = faceless!;
     // The faceless boots before F5 spoke their own floor readings (a mirror with no face to wear); F8 reads from here on.
     const from = consoles.get(page)?.length ?? 0;
-    const offerFile = join(scratch, "offer-h1.json"), requestFile = join(scratch, "request-h1.json"), answerFile = join(scratch, "answer-h1.json");
-    const offered = await hearth!.cli(["fleet", "join", "offer", "face=1", `out=${offerFile}`]);
-    expect(offered.code, `${offered.stderr}\n${offered.stdout}`).toBe(0);
-    await openConsole(page);
-    await page.locator("#admit-paste").fill(readFileSync(offerFile, "utf8"));
-    await page.locator("#admit-apply").click();
-    const minted = await page.waitForFunction(() => {
-      const s = document.querySelector("#admit-status")?.textContent ?? "";
-      if (s.startsWith("✗")) return { refused: s };
-      return s.startsWith("✓ request minted") ? { request: (document.querySelector("#admit-paste") as HTMLTextAreaElement).value } : false;
-    }, undefined, { timeout: WAIT }).then((h) => h.jsonValue() as Promise<{ refused?: string; request?: string }>);
-    expect(minted.refused, tail(page)).toBeUndefined();
-    writeFileSync(requestFile, minted.request!);
-    const answered = await hearth!.cli(["fleet", "join", "answer", requestFile, "face=1", `sync-url=${relayOfBanner()}`, `out=${answerFile}`]);
-    expect(answered.code, `${answered.stderr}\n${answered.stdout}`).toBe(0);
-    await page.evaluate(() => { (globalThis as { __beforeLand?: boolean }).__beforeLand = true; });
-    await page.locator("#admit-paste").fill(readFileSync(answerFile, "utf8"));
-    await page.locator("#admit-apply").click();
-    await page.waitForFunction(() => (globalThis as { __beforeLand?: boolean }).__beforeLand !== true, undefined, { timeout: WAIT, polling: 250 }).catch(() => null);
-    await awaitLive(page);
+    const offerFile = await joinFace(page, 1);
     // The crossing keeps standing across the second join.
     const at = await awaitStanding(page, "connected");
     expect(at.standing, `${at.text}\n${tail(page)}`).toBe("connected");
@@ -391,6 +407,68 @@ describe("a browser device at the floor, then under a joined face", () => {
     expect(siblings[0]?.session, `h0's place session stands in the book\n${(consoles.get(page) ?? []).slice(from).filter((l) => /sealed-rest/.test(l)).join("\n")}`).toBe(true);
   });
 
+  test("F9a — ROTATION over the lit {0,1,2}: the device joins h2, then wears h0, h2 and h1 in turn with no ceremony ask; neither a second h1 nor an unjoined h3 turns the face", async () => {
+    const page = faceless!;
+    const ctx = page.context();
+    type Answer = { ok: boolean; data?: Record<string, unknown>; error?: { code: string; message: string } };
+    type Read = { ok: boolean; data?: { vessel?: { session?: { admission?: string; face?: string | null } | null; faces?: { worn?: string | null; joined?: ReadonlyArray<{ personaGroup: string }> } } } };
+    const lares = <T = Answer>(p: Page, ...argv: string[]): Promise<T> => p.evaluate((words) => (window as unknown as { lares: (...a: string[]) => Promise<unknown> }).lares(...words), argv) as Promise<T>;
+    const groupOf = (file: string): string => (JSON.parse(readFileSync(file, "utf8")) as { personaGroup?: string }).personaGroup ?? "";
+    const wornOf = async (): Promise<string | null | undefined> => (await lares<Read>(page, "vessel", "read")).data?.vessel?.faces?.worn;
+    const settle = (face: string): Promise<unknown> => page.waitForFunction(async (g) => {
+      const r = await (window as unknown as { lares: (...a: string[]) => Promise<Read> }).lares("vessel", "read");
+      return r.data?.vessel?.faces?.worn === g;
+    }, face, { timeout: WAIT, polling: 500 }).catch(() => null);
+
+    // THE THIRD FACE JOINS: the landing tab wears h2, and the vessel names all three faces joined here.
+    const h2 = groupOf(await joinFace(page, 2));
+    const h0 = groupOf(join(scratch, "offer.json")), h1 = groupOf(join(scratch, "offer-h1.json"));
+    expect(new Set([h0, h1, h2]).size, "the three offers name three face groups").toBe(3);
+    await settle(h2);
+    const joined = await lares<Read>(page, "vessel", "read");
+    expect(joined.data?.vessel?.faces?.worn, JSON.stringify(joined.data?.vessel?.faces)).toBe(h2);
+    expect((joined.data?.vessel?.faces?.joined ?? []).map((f) => f.personaGroup).sort(), JSON.stringify(joined.data?.vessel?.faces)).toEqual([h0, h1, h2].sort());
+
+    // THE LIT SET READS ITS SESSIONS: the landing tab left h1 for h2, so a tab of its own selects h1 (as F8's second tab selects
+    // h0) and admits through its own unlock; h0, h1 and h2 then each stand a session, and the rotation turns over all three.
+    const third = await ctx.newPage();
+    const thirdLines: string[] = [];
+    consoles.set(third, thirdLines);
+    third.on("console", (m) => { thirdLines.push(m.text()); });
+    third.on("pageerror", (e) => { thirdLines.push(`[pageerror] ${e.message}`); });
+    await third.addInitScript((g) => { try { sessionStorage.setItem("lares:tab-face", g); } catch { /* a tab with no storage */ } }, h1);
+    await third.goto(page.url());
+    await awaitLive(third);
+    const thirdSeen = await third.waitForFunction(async () => {
+      const r = await (window as unknown as { lares: (...a: string[]) => Promise<Read> }).lares("vessel", "read");
+      return r.data?.vessel?.session?.admission === "admitted" ? r.data.vessel.session : false;
+    }, undefined, { timeout: WAIT, polling: 500 }).then((h) => h.jsonValue()).catch(() => null);
+    expect(thirdSeen, tail(third)).toMatchObject({ admission: "admitted", face: h1 });
+
+    /** Each ceremony window the context opens from here (the unlock's own document): a wear opens none. */
+    let asks = 0;
+    ctx.on("page", (p) => { void p.waitForURL((u) => u.pathname === "/ceremony.html", { timeout: WAIT }).then(() => { asks++; }, () => {}); });
+    const from = consoles.get(page)?.length ?? 0;
+    for (const [ordinal, group] of [[0, h0], [2, h2], [1, h1]] as const) {
+      const answer = await lares(page, "vessel", "wear", `h${ordinal}`);
+      expect(answer.ok, `${JSON.stringify(answer)}\n${tail(page)}`).toBe(true);
+      expect(answer.data, JSON.stringify(answer)).toMatchObject({ op: "wear", face: ordinal, held: true });
+      await settle(group);
+      expect(await wornOf(), `wear h${ordinal}\n${tail(page)}`).toBe(group);
+    }
+    expect(asks, "a wear asks no ceremony").toBe(0);
+    expect(darkFaceLines(page, from), tail(page)).toEqual([]);
+
+    // CONTROL: a wear of the face already worn names it and turns nothing; the console stands no wear line for a face this
+    // browser's index never joined, so `h3` refuses at the table and turns nothing either.
+    const again = await lares(page, "vessel", "wear", "h1");
+    expect(again.data, JSON.stringify(again)).toMatchObject({ op: "wear", face: 1, held: true, already: true });
+    const unjoined = await lares(page, "vessel", "wear", "h3");
+    expect(unjoined.ok, JSON.stringify(unjoined)).toBe(false);
+    expect(unjoined.error?.code, JSON.stringify(unjoined)).toBe("verb-not-held");
+    expect(await wornOf(), "neither control turns the worn h1").toBe(h1);
+  }, 900_000);
+
   test("F9 — the wear relights a real vessel on the lit sibling with no ceremony ask; a fresh tab wears the face the keeper remembers", async () => {
     const page = faceless!;
     const ctx = page.context();
@@ -412,7 +490,7 @@ describe("a browser device at the floor, then under a joined face", () => {
     const wearLines = (): string => ctx.pages().map((p, i) => `--- tab ${i} (${p === page ? "landing" : p.url().includes("ceremony") ? "ceremony" : "other"}) ---\n` + (consoles.get(p) ?? []).filter((l) => !/is unavailable|storage floor|page instruments|to join a face|this leaf/.test(l)).slice(-70).join("\n")).join("\n");
     /** A step the page answers, bounded so a hang names itself with the vessel's lines. */
     const bounded = <T,>(p: Promise<T>, what: string): Promise<T> => Promise.race([p, new Promise<never>((_, reject) => setTimeout(() => reject(new Error(`${what} hung\n${wearLines()}`)), WAIT))]);
-    expect(await wornOf(page), "F8 left the vessel wearing h1").toBe(h1);
+    expect(await wornOf(page), "F9a left the vessel wearing h1").toBe(h1);
     const toH0 = await bounded(lares(page, "vessel", "wear", "h0"), "wear h0");
     expect(toH0.ok, `${JSON.stringify(toH0)}\n${tail(page)}`).toBe(true);
     expect(toH0.data, JSON.stringify(toH0)).toMatchObject({ op: "wear", face: 0, held: true });

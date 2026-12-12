@@ -532,8 +532,10 @@ async function bootVessel(): Promise<void> {
     },
     pageLife: pageLifeOf(window, document),
     // A FOLLOWER'S ASK WAITS ON THE STAND: the leader builds its vessel only once its keeper read the bundle (`keeperBundle`),
-    // so a port asked meanwhile answers from the vessel that stands then, never a null the follower would hold forever.
-    lead: () => { void lead(boot); return { mintPort: (w, s) => leading ? leading.vessel.mintPort(w, s) : vesselStands.then(() => leading ? leading.vessel.mintPort(w, s) : null) }; },
+    // so a port asked meanwhile answers from the vessel that stands then, never a null the follower would hold forever. A
+    // SURVIVOR THAT FOLLOWED FIRST still holds its port into the owner that left until its own vessel stands: the ask waits
+    // for the vessel this tab owns, never the one it followed.
+    lead: () => { void lead(boot); return { mintPort: (w, s) => vesselStands.then(() => leading ? leading.vessel.mintPort(w, s) : null) }; },
     follow: (port) => { void lead(boot, port); },
   });
 }
@@ -620,7 +622,7 @@ let servedImage: string | null = null;
 /** The floor manifest the origin's seed names, as the keeper read it (admission's second root); null where none read. */
 let servedFloor: string | null = null;
 let keeperBundle: Promise<void> | null = null;
-/** Settles once this tab's lead passed the bundle's read and builds its vessel (a follower's port ask waits on it). */
+/** Settles once this tab, as OWNER, passed the bundle's read and builds its vessel (a follower's port ask waits on it). */
 let vesselStood!: () => void;
 const vesselStands = new Promise<void>((resolve) => { vesselStood = resolve; });
 function keeperBesidePage(): Worker {
@@ -679,8 +681,7 @@ async function lead(boot: { paint: (p: string) => void; relayUrl: string | undef
   admit: string | null; founding: boolean; foundingAsk: FoundingAsk | null; genesisCasBaseUrl: string; genesisSeed: GenesisSeed }, port?: MessagePort): Promise<void> {
   const { paint, relayUrl, floor, floorAnchor, admit, founding, foundingAsk, genesisCasBaseUrl, genesisSeed } = boot;
   // THE CLOSURE VERIFIES BEFORE THE FIRST VESSEL WORKER LOADS a byte of it (`keeperBesidePage`).
-  if (!port) { keeperBesidePage(); await keeperBundle; }
-  vesselStood();
+  if (!port) { keeperBesidePage(); await keeperBundle; vesselStood(); }
   $("mirror").setAttribute("data-lar-tab", port ? "follower" : "owner");
   // The mirror stands once the first frame names the surface the page shows; the vessel's word that it stands comes after its open returns.
   let mirrorTrigger: (() => void) | null = null;

@@ -456,7 +456,9 @@ export function standVesselHost(env: VesselHostEnv = {}) {
   };
 
   const houseFor = (b: VesselBoot): Promise<VesselHouse<BrowserVesselResult>> => {
-    if (house) return house;
+    // A LANDED JOIN'S ADMIT RIDES THE HELLO OF THE TAB THAT LANDED IT, and that tab may come back a follower (another tab led
+    // the store while it reloaded): the admit joins the boot this house lights from, so that session's light lands it.
+    if (house) { if (b.admitCarriage && firstBoot) firstBoot = { ...firstBoot, admitCarriage: b.admitCarriage }; return house; }
     firstBoot = b;
     idbName = b.idbName;
     // THE KEEPER SEATS FIRST: this worker's life mints here, where it stands its house, and the keeper names it as holding the
@@ -465,6 +467,8 @@ export function standVesselHost(env: VesselHostEnv = {}) {
       idbName: b.idbName,
       ...(env.locks !== undefined ? { locks: env.locks } : {}),
       light,
+      // The face a carried admit joins stands the vessel again wearing it, where another face lit it first.
+      relightsFor: (face) => { const carried = firstBoot?.admitCarriage; return carried !== undefined && parseAdmitCarriage(carried)?.personaGroupId === face; },
       // THE PROVIDER DOOR: one Keyhive provider per face, through the lit vessel (K19).
       providers: {
         lit: async (face) => { if (!litVessel) throw new VesselSessionRefused("signer-unavailable"); return litVessel.faceProviders.lit(face); },
