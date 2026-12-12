@@ -9,7 +9,7 @@ heleuma       = "ha"
 module-ref    = "lar:///ha.ka.ba/lararium/mesh/source/answer-home"
 role          = "code-meme: a verb's answers wait in the vessel's memory (the answer store and the answer ring), and the vessel's standing reads off the secret home's custody"
 source-file   = "packages/lararium-mesh/src/answer-home.ts"
-source-sha256 = "sha256:f0c9cf6a5caa48c75476dc0b821c73f0e8fd1e7ea64a20d7bbddde1b5a5780f3"
+source-sha256 = "sha256:4dadea8e49c3de8dd0c08bcae871cc5583e65460ef7394ec932fcffb60f405ff"
 title         = "lar:///ha.ka.ba/lararium/mesh/answer-home"
 type          = "text/memetic-wikitext+tiddlywiki"
 uri-path      = "ha.ka.ba/lararium/mesh/answer-home"
@@ -56,6 +56,6 @@ No control document stands in the vessel. Each family stands in the home that ow
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;txWinHMiFCgdC-wN_A5TXxup445lkysnm5Oi99uqDIs`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;YmqmVLyw2xqp_gBWg_9pHKo2Uzm75qpcyE_fs989Pys`>>
 
 <<^ code=`&#x0004;` to=`?`>>
