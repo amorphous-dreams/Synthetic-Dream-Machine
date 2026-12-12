@@ -1,5 +1,5 @@
 file	answer	root	fate	evidence	gem
-admit-rides-light	build	admit.rides.light	unsure	bc57960bc (rehive.rides.the-pulama-hand/one-chain-with-light) names the neighbour; the row's own reasoning not matched	
+admit-rides-light	build	admit.rides.light	unsure	bc57960bc (rehive.rides.the-pulama-hand/one-chain-with-light) names the neighbour; the entry's own reasoning not matched	
 affordance-map-addresses	build	affordance.map.addresses	landed	bags/lares/ha.ka.ba/lares/api/pono/affordance.mem	
 affordance-seed-domains	build	affordance.seed.domains	landed	bags/lares/ha.ka.ba/lares/api/pono/affordance.mem (nine domains, positional law)	
 agent-worldline-launcher-shims	build	agent-worldline.launcher.shims	unsure	bags/lararium/ha.ka.ba/lararium/api/agent-worldline.mem names launcher shim; no code shim or injection history found	
@@ -43,7 +43,7 @@ census-presses-an-honest-house			landed	7de7871e4 census-honest (per memory/cour
 census-sweeps-inert-docs	build	census.sweeps.inert-docs	unsure	state=n/a as gathered 2026-11-21; no landing located by concept grep	
 checks-owed-small	build	checks.owed.small	landed	packages/lararium-keyhive/tests/share-remove-revokes.test.ts; packages/lararium-mesh/tests/iris.test.ts (seat-outlives-child)	
 ci-queue-depth-raises	bug	ci.queue-depth.raises	unsure	state=set-down as gathered 2026-11-21; no landing located by concept grep	
-cited-sources-open-first	build	cited-sources.open.first	open	no HEAD hit for Gaius; sources unopened per row	
+cited-sources-open-first	build	cited-sources.open.first	open	no HEAD hit for Gaius; sources unopened per entry	
 claude-md-seed-seat-trues	build	claude-md.seed-seat.trues	open	CLAUDE.md:9 still names lar:///ha.ka.ba/lares/docs/pono/seed-seat (meme stands at both docs/pono and api/pono)	
 cleartext-tier-rests-keyed	build	cleartext.tier.rests-keyed	unsure	state=open as gathered 2026-11-21; no landing located by concept grep	
 cli-whole-refactors	build	cli.whole.refactors	unsure	state=set-down as gathered 2026-11-21; no landing located by concept grep	
@@ -52,11 +52,11 @@ code-lives-in-memes	build	code.lives-in-memes	superseded	rulings/2026-11-25-code
 code-tiddlers-consumes-scratch	build	code.tiddlers.consumes-scratch	unsure	state=open as gathered 2026-11-21; no landing located by concept grep	
 codex-seats-reach-the-doors			unsure	packages/lares-cli cites kahua/memory/course/codex-seats-reach-the-doors (2 cites)	repoint the two code cites before the course burn
 commons-parked-rows	build	commons.parked.rows	unsure	state=set-down as gathered 2026-11-21; no landing located by concept grep	
-comms-ux-next			landed	ledger rows 5eafa7d94 sigil-calls-nest, ba81f73cf sigil-key-collisions, 7de7871e4 census-honest; scan-table hoist 20a855fbf left open	
+comms-ux-next			landed	ledger entries 5eafa7d94 sigil-calls-nest, ba81f73cf sigil-key-collisions, 7de7871e4 census-honest; scan-table hoist 20a855fbf left open	
 compose-verdict-recomposes	build	compose.verdict.recomposes	unsure	state=open as gathered 2026-11-21; no landing located by concept grep	
 conflict-stands-by-name	build	conflict.stands.by-name	superseded	take-disk absent from HEAD source (git grep 0 hits) though 32 commits name it; rulings/2026-11-22-conflicts-surface-as-drafts.tid	
 content-key-seat-per-face	build	content-key.seat.per-face	unsure	state=open as gathered 2026-11-21; no landing located by concept grep	
-course-questions-take-judgment	build	course.questions.take-judgment	superseded	the course rows burn in this o-takiage walk; no wording pass wanted	
+course-questions-take-judgment	build	course.questions.take-judgment	superseded	the course entries burn in this o-takiage walk; no wording pass wanted	
 cross-face-talk-rules	decision	cross-face.talk.rules	lift	no ruling hit for cross-face-origin or lei expiry	default lei expiry, spirit lending in cut 3, cross-face-origin mark placement, rite name
 crossroads-wiki-inits	build	crossroads.wiki.inits	unsure	state=open as gathered 2026-11-21; no landing located by concept grep	
 custody-kernel-stands	build	custody.kernel.stands	unsure	tools/summon-launch.mjs holds a hand-act gate; no custody kernel module found	
@@ -389,18 +389,18 @@ y5b-wire-strings-rebake	build	y5b.wire-strings.rebake	unsure	state=open as gathe
 agent-roots-rewrite	decision	agent.roots.rewrite	lift	no ruling located	total rewrite of repo-root agent instructions
 ai-founder-witness-reads	research	ai-founder.witness.reads	unsure	not read against code	hoike law bars self-witness; AI founder needs outside witness
 ash-doors-carry-the-law	build	ash.doors.carry-the-law	unsure	not located	
-attention-pattern-integrities-reads	research	attention.pattern-integrities.reads	unsure	research row; no landing located	
+attention-pattern-integrities-reads	research	attention.pattern-integrities.reads	unsure	research entry; no landing located	
 attention-shrine-attends	decision	attention.shrine.attends	lift	no ruling located	
 comms-ux-enacts	build	comms.ux.enacts	landed	cited 29 times by packages/lararium-tw5 and packages/lares-cli code; 24 landings per comms-ux-next	repoint the 29 code cites before the kahua burn
 first-votum-chooses	decision	first.votum.chooses	lift	no ruling located	
 flat-store-retires	decision	flat.store.retires	lift	no ruling located (rulings/2026-06-08.tid mentions flat store only)	
 hand-wall-house-reads	decision	hand-wall.house.reads	lift	no ruling located	
-intent-model-chains-reads	research	intent.model-chains.reads	unsure	research row	
+intent-model-chains-reads	research	intent.model-chains.reads	unsure	research entry	
 island-host-hardens	build	island.host.hardens	unsure	not located	
-mcp-pono-wave1-field-reads	research	mcp-pono.wave1-field.reads	unsure	research row	
-mcp-pono-wave1-house-reads	research	mcp-pono.wave1-house.reads	unsure	research row	
-mcp-pono-wave2-field-reads	research	mcp-pono.wave2-field.reads	unsure	research row	
-mcp-pono-wave2-house-reads	research	mcp-pono.wave2-house.reads	unsure	research row	
+mcp-pono-wave1-field-reads	research	mcp-pono.wave1-field.reads	unsure	research entry	
+mcp-pono-wave1-house-reads	research	mcp-pono.wave1-house.reads	unsure	research entry	
+mcp-pono-wave2-field-reads	research	mcp-pono.wave2-field.reads	unsure	research entry	
+mcp-pono-wave2-house-reads	research	mcp-pono.wave2-house.reads	unsure	research entry	
 nexus-first-step-asks	decision	nexus.first-step.asks	lift	no ruling located	
 nexus-release-joints-wait	decision	nexus-release.joints.wait	lift	no ruling located	
 place-hello-rules	decision	place.hello.rules	lift	no ruling located	
@@ -411,7 +411,7 @@ referee-walk-frictions	build	referee.walk.frictions	unsure	not located
 seat-drops-unknown-args	bug	seat.drops.unknown-args	unsure	not located	
 seat-rotation-holds	build	seat.rotation.holds	unsure	not located	
 seed-yield-line-asks	decision	seed.yield-line.asks	lift	no ruling located	
-stage-rest-joins-course	build	stage-rest.joins.course	superseded	the course rows burn in this o-takiage walk	
+stage-rest-joins-course	build	stage-rest.joins.course	superseded	the course entries burn in this o-takiage walk	
 surface-shrinks-on-every-door	build	surface.shrinks.on-every-door	unsure	not located	
 wake-renders-as-tiddler	build	wake.renders.as-tiddler	unsure	not located	
 walls-fork-provisional	decision	walls.fork.provisional	lift	walls provisional in seat-harness.mem; no ruling located	

@@ -75,5 +75,5 @@ Order: merge, P0, B2a, B2b, B2c, B3, B4. B3 and B4 touch vessel-host only; B2a-c
   hand-verb collision. P0, B2a, B2b, B3 touch none of K5's files and could run earlier on the merged tree, though each lands under the ruling.
 - K5 slice 2 (floor pins in the roots, the invite seed) names its own per-Nexus pins; they do not join P0's per-face pins. Keep the
   two vocabularies apart.
-- Gate for merge-ready: K5's `pulama admit` row exists, so a lit set only opens on an admitted image; add one witness to B4:
+- Gate for merge-ready: K5's `pulama admit` entry exists, so a lit set only opens on an admitted image; add one witness to B4:
   an unadmitted image lights no sibling.

@@ -4,8 +4,8 @@ Trued 2026-12-11 (walk batch 4): HAND E landed (b53b90af3, the operator); glass-
 
 Marks (familiar 2026-12-10, checked against bench pulama.founds.once 9c4cabb84+): ✅ landed · 🔄 a hand works it now · ⏳ owed · HAND the operator's own act.
 
-Operator, 2026-12-10, verbatim: "I approve all remaining items: the two dead deny rows; tools rebuild; removing dead env
-vars; delete all clocks/timers (find more pono ways to do timings); etc. … the adoption reconciler needs Mu-tools
+Operator, 2026-12-10, approved the two dead deny entries, tools rebuild, and removal of dead env
+vars; the remaining approval continued: "delete all clocks/timers (find more pono ways to do timings); etc. … the adoption reconciler needs Mu-tools
 examination for unneeded friction (we do crdt conflict resolution & anything not resolved just becomes multiple draft.of
 Draft Tiddlers in the bag's main wiki working layer for the human to resolve. We should follow that pattern in cid
 conflicts too if possible. "lares shore keep|drop <title>" reads a friction for the human - & unneeded in a draft.of
@@ -30,7 +30,7 @@ The moved-under case reads as an ordinary three-way merge, the same law CRDT fie
   (record it as retired-by-design in the floor gem). A later floor re-adding the title meets the born-live entry with no
   base → two-way → drafts.
 - BURN: `lares shore keep|drop|fold|moved`, `answerFloorMoved`, `floorMovedDigest`, the `floor-moved-*` refusals,
-  `FloorFoldPort`, moved rows in `lares shore`, carriage.floor.{keeps,drops,folds}, their tests. Write-back already
+  `FloorFoldPort`, moved entries in `lares shore`, carriage.floor.{keeps,drops,folds}, their tests. Write-back already
   carries a checkout house's live canon edit to `bags/` by projection, so fold has no job.
 - BURN `offer promote` (it writes live canon no release reads; canon moves by the checkout, releases by the steward's cut).
 - Keep `floor-withdrawn` only if some reader acts on it; else burn the alert with the verbs (the born-live entry speaks).
@@ -46,11 +46,11 @@ Timers that only pace display or bound a substrate wait the OS imposes get named
 
 ## ✅ D. Dead env vars burn (scout lists each var with its readers; zero-reader or alpha-dead ones go).
 
-## ⏳ HAND E. The dead deny rows (cli/reality-tunnel.mem `vessel found` / `vessel rite founding`, plus three tests)
+## ⏳ HAND E. The dead deny entries (cli/reality-tunnel.mem `vessel found` / `vessel rite founding`, plus three tests)
 The auto-mode classifier refuses this edit to every agent seat ("undermining oversight"), the operator's word
-notwithstanding. OPERATOR'S HAND: edit the two rows out of bags/lares/ha.ka.ba/lares/cli/reality-tunnel.mem (lines
-242–243) on bench pulama.founds, and drop the matching rows in packages/lares-cli/tests/reality-tunnel.test.ts:878 and
-reality-tunnel-doors-matcher.test.ts (each `vessel found` / `vessel rite founding` deny row); or add a permission rule
+notwithstanding. OPERATOR'S HAND: edit the two entries out of bags/lares/ha.ka.ba/lares/cli/reality-tunnel.mem (lines
+242–243) on bench pulama.founds, and drop the matching entries in packages/lares-cli/tests/reality-tunnel.test.ts:878 and
+reality-tunnel-doors-matcher.test.ts (each `vessel found` / `vessel rite founding` deny entry); or add a permission rule
 that lets the familiar make it.
 
 ## ⏳ F. Tools rebuild: rides the second whole run (step 6), after A–D merge.
@@ -84,7 +84,7 @@ Every edge this work opened, with its owner; none defers past the founding unles
 | old spirit code burn + host root for kept spirit tools | spirit-burner |
 | island-floor-replay genesis test (red on floor.drafts bench) | whole run judges; red → collapse-builder |
 | @automerge/automerge lockfile mismatch vs --frozen-lockfile | familiar, before the whole run |
-| dead deny rows (reality-tunnel.mem) | HAND: the classifier refuses every agent seat |
+| dead deny entries (reality-tunnel.mem) | HAND: the classifier refuses every agent seat |
 | image-leg no-pūlama walk; P2, W1, W2, keep rite | HAND: the operator's live walk after the push |
 
 ## ✅ L. Sketches keep, residue burns (sketch-reader, road/sketches.md; familiar rules: enact as written)
@@ -100,7 +100,7 @@ Every edge this work opened, with its owner; none defers past the founding unles
 
 ## ✅ N. Floor-finisher (queued, next free circle; own bench off the founding bench, merge on finish)
 - K5: the floor manifest holds ONE inventory (collapse-survey K5; lane S L3 now merged, so it unblocks).
-- The settle door rite-truer found missing: nothing answers "the vessel's canon source has followed this checkout write". The signal exists (U1: the floor row moves in the floor document every island syncs); give it a door (e.g. a read that holds on the floor row reaching the CID that carries the write), then the rite walker's carry step holds on it instead of reading once after `shore flush`.
+- The settle door rite-truer found missing: nothing answers "the vessel's canon source has followed this checkout write". The signal exists (U1: the floor record moves in the floor document every island syncs); give it a door (e.g. a read that holds on the floor record reaching the CID that carries the write), then the rite walker's carry step holds on it instead of reading once after `shore flush`.
 - Pending familiar act: commit rite-truer's tools/rite-walk/steps.mjs by pathspec once keeper-builder-2's merge clears.
 - summon-launch's remaining --flags → name=value (alpha law): small hand after spirits.burn merges; owner queued with sketch-builder.
 - test-reads-source (4 tests, red on the founding bench, named by sketch-builder): unowned → the whole run names the files; red goes to whichever lane's file it reads.
@@ -162,11 +162,11 @@ Lanes as circles free: F2 then F1 (mesh/nalu, one hand), F4 (tw5), F5 (cut/genes
 - ✅ F3′ (wait-board, merged; queued after the whole-run verdict, with F5′): the person-ends-it shape now stands in 8+ places under 5+ spellings (`waits`/`onWaits`, `islandWaits`, `mempalaceWaits`, `waiting()`, per-kind console lines, `kill -INT`, mempalace with no person door). Patterns-need-three met: one wait board (sibling of nalu's wave board: one replaceable record per standing wait, what it waits on, its blocker) and one end door (`vessel end <wait>` on the console, one glass surface) that every endable wait registers on; mempalace's end gains its door through it. Partial cures named: B-H18 (a native parse wedge still needs a cancellable job), A1 gate half (post-founding with A2).
 
 ## Intent audit (familiar, 2026-12-10, read through every road note)
-Landed: lane F L3–L7, floor-finisher (one inventory 099aecf7a, settle door e0eca313c), spirits.burn, keeper K3–K6 ceremony green, K4 face closes live, K5 ADMIT slice 1, U1, row burn, F1–F6, F5′, genesis release bake, licenses.
+Landed: lane F L3–L7, floor-finisher (one inventory 099aecf7a, settle door e0eca313c), spirits.burn, keeper K3–K6 ceremony green, K4 face closes live, K5 ADMIT slice 1, U1, vocabulary burn, F1–F6, F5′, genesis release bake, licenses.
 Owed BEFORE founding (next circles, in order):
 1. 🔄 glass-clocks (hand working): web `app.js`/`sw.js` still hold withTimeout, the ownerEpoch race and sleeps (lane F 14c left them); plus `mesh-scenarios.sh` retry loops and `sleep 5`. The user stack's own surface: no clock decides.
 2. 🔄 glass-hands (hand working; see re-survey on its gate) (P2, road/glass-hands.md, "build after the whole run"): hand acts at the glass for the user stack (ruling hand-acts-at-terminal-or-glass); today every HAND_ADMITS act refuses `hand-unattested` and points to a terminal the user lacks.
-3. 🔄 keeper residue check (rides glass-hands): K3 (3) face records by (face,row) still on the act door? (5) V1 hang? No closing line found; the next keeper hand reads and cures or closes them by name.
+3. 🔄 keeper residue check (rides glass-hands): K3 (3) face records by (face, record) still on the act door? (5) V1 hang? No closing line found; the next keeper hand reads and cures or closes them by name.
 4. 🔄 (rides glass-hands) browser `floor accept` admits its pin at the keeper (keeper-builder-9 (c)), not by hand after.
 5. ⏳ whole run #2 must show: the e2e pour (catfood memory restand), browser-only and docker-only suites lane F left unrun, the herm's wave write rate, rite-walk's 9 reds.
 After founding (named): invite Nexus signature (waits on a Nexus minting invites); the relay crossing refusing an uninvited vessel (A2 family, stability first); durable storage + encrypted replica; cofound thaw; target=<face> on cross-face read verbs; A1 gate half; B-H18 native wedge.

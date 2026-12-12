@@ -17,7 +17,7 @@ read at 825e20a06.
 | Pin step 6 (bf9822619, BEFORE base) | The seven singleton daemon-doc pins have burned already; each face mounts from its own anchors entry (`readFaceMount`, mesh `persona-vault.ts:261`; browser `open-browser-vessel.ts:1826`). `floor-then-face-weld.test.ts:32-53` W1 asserts no place or face writes one. faces-ready's P0 read stale code. |
 | Wait board (`mesh/nalu/waits.ts`, `vessel end <wait>`) | vessel-host stands one board (`vessel-host.ts:116-121`). B4's re-open stands on it as a `wear` wait (the person ends a hung wear; no clock). |
 | F4 glass through the crest, floor swap as one family | No overlap with the faces files. |
-| Row burn (`refusedHoldRows` → `refusedHoldEntries`, etc.) | Causes the two merge conflicts (§1). faces.lit's moved files carry no "row" word, so `tools/row-blur-witness` should read unchanged. |
+| Vocabulary burn (including `refusedHoldEntries`) | Causes the two merge conflicts (§1). faces.lit's moved files carry no old table vocabulary, so `tools/row-blur-witness` should read unchanged. |
 
 **glass-hands' tree touches** `browser-keeper-host.ts`, `keeper-seat.ts`, `browser-keeper-admit.ts`, `vessel-host.ts`,
 `vessel-protocol.ts` (it rewrites `VESSEL_PROTOCOL`), `ceremony*`, `uds-channel/seat.ts`, `chore-face-not-mounted.test.ts`.
@@ -28,7 +28,7 @@ B2a, B2b, B3 stay out of those files. B2c, B3 and B4 touch some of them (§2); l
 `git merge-tree --write-tree --name-only 825e20a06 bench/ahi-nalu/faces.lit` reports **2 conflicts**, both import lines:
 
 - `lararium-node/src/open-node-vessel.ts:330-332`: faces.lit moved lines 330-331 to `@lararium/mesh/joined-face-auth` and
-  `@lararium/mesh/face-lifecycle`, and the head renamed line 332's `refusedHoldRows` → `refusedHoldEntries`. Resolve: keep faces.lit's 330-331
+  `@lararium/mesh/face-lifecycle`, and the head renamed line 332's refusal counter to `refusedHoldEntries`. Resolve: keep faces.lit's 330-331
   and the head's 332.
 - `lararium-node/tests/face-light.test.ts:2-3`: the same shape. Keep faces.lit's line 2 (mesh import) and the head's line 3.
 

@@ -54,7 +54,7 @@ Totals (files without .meta): HOLD 427, LIFT-CANON 17, BURN 3781, LIFT-STAGE 305
 - work (190): lane work docs of landed lanes (29 cited by tracked code/canon are HOLD).
 - plan (15), wave (20), state (36 ash ledgers and trails): designs and ledgers whose waves landed.
 - research (99): findings landed in code and canon; the six distill-* sheets, rhymes-2026-11-26, cross-house-verbs, hihia-to-kala lift to the stage; 33 HOLD.
-- course set-down rows (100): decided aside 2026-11-21.
+- course set-down entries (100): decided aside 2026-11-21.
 - claude/project BURN (95): designs, handoffs, status and research already in code+canon; claude/feedback BURN (26): crew/model/pool traffic superseded, duplicates; claude/reference BURN (6): stale.
 
 ## LIFT-CANON (17)
@@ -71,7 +71,7 @@ Totals (files without .meta): HOLD 427, LIFT-CANON 17, BURN 3781, LIFT-STAGE 305
 - project/house-laws.mem -> bags/lares/ha.ka.ba/lares/docs/pono/house-laws.mem (canon cites it 6x)
 - reference/discordian-catmas.mem -> bags/lares/ha.ka.ba/lares/api/pono/catmas.mem (source table; canon cites it 4x)
 - reference/mask-spirit.tid -> bags/lares/ha.ka.ba/lares/spirit/mask-spirit.mem
-- reference/pattern-integrities.mem -> MERGE into bags/lares/ha.ka.ba/lares/docs/pattern-integrities.mem (canon holds a 134-line doc; diff rows first)
+- reference/pattern-integrities.mem -> MERGE into bags/lares/ha.ka.ba/lares/docs/pattern-integrities.mem (canon holds a 134-line doc; compare lines first)
 - reference/spirit-brief.mem -> bags/lares/ha.ka.ba/lares/docs/pono/spirit-brief.mem
 - reference/tasked-spirit.tid -> bags/lares/ha.ka.ba/lares/spirit/tasked-spirit.mem (beside iris-sprite.mem; canon cites it 12x)
 - template/mask-spirit.tid -> bags/lares/ha.ka.ba/lares/templates/mask-spirit-card.mem
@@ -392,7 +392,7 @@ Format: old path -> target under lar:///ha.ka.ba/ (claude-memory items keep type
 ### unsigned alias awaits the operator (1)
 - affordance/alias-custody-epoch-fences.tid
 
-### course row state=?: owed intent, landing unverified (86)
+### course entry state=?: owed intent, landing unverified (86)
 - course/abandon-follow-ups.tid
 - course/affordance-map-addresses.tid
 - course/ai-hosts-take-permissions.tid
@@ -480,7 +480,7 @@ Format: old path -> target under lar:///ha.ka.ba/ (claude-memory items keep type
 - course/worldline-tells-truly.tid
 - course/write-shows-its-hand.tid
 
-### course row state=open: owed intent, landing unverified (219)
+### course entry state=open: owed intent, landing unverified (219)
 - course/affordance-seed-domains.tid
 - course/alpha-then-tails-close.tid
 - course/api-owed-rows.tid
@@ -809,7 +809,7 @@ Format: old path -> target under lar:///ha.ka.ba/ (claude-memory items keep type
 - work/work-door.tid
 - work/work-stamp.tid
 
-### course row state=building: owed intent, landing unverified (6)
+### course entry state=building: owed intent, landing unverified (6)
 - course/custody-kernel-stands.tid
 - course/custody-misroute-closes.tid
 - course/floor-release-cuts.tid

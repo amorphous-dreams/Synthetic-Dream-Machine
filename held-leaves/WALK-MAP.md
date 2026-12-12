@@ -64,7 +64,7 @@ Totals: 385 files, 9.5 MB. Strip the 5.1 MB patch, the 127 KB `recs.txt`, ~1 MB 
 | pulama-browser.md | 14.1 | 3.5k | ✅ landed: browser keeper §J built (K1–K6, K5 slice 1) |
 | push-note.md | 2.3 | 0.6k | draft push note; step-7 reads it STALE |
 | refound-disk.sh | 6.8 | 1.7k | the operator's one-time disk sweep (step 8); burns with road/ after it runs |
-| row-blur.md | 20.8 | 5.2k | ✅ landed: the row burn (slices 0–12), witness `tools/row-blur-witness` |
+| row-blur.md | 20.8 | 5.2k | ✅ landed: the vocabulary burn (slices 0–12), witness `tools/row-blur-witness` |
 | sol-deep-read.md | 51.4 | 12.8k | ✅ landed bands F1–F6; after-founding bands named in step-5b §S′ |
 | step-5b.md | 35.6 | 8.9k | operator approvals A–S′ with marks; intent audit; re-survey; the live owed list (⏳ E, F, P; ring two; floor split) |
 | step-6.md | 5.2 | 1.3k | whole-run seed (build order, suites, law) |
@@ -94,7 +94,7 @@ Totals: 385 files, 9.5 MB. Strip the 5.1 MB patch, the 127 KB `recs.txt`, ~1 MB 
 | 2026-12-10-collapse-talk-story | 744 | collapse survey talk-story items decided (cofound frozen, thaws later) |
 | 2026-12-10-config-rides-tiddlers | 1098 | settings live as `$:/config/lares/…` tiddlers, not env vars |
 | 2026-12-10-hand-acts-at-terminal-or-glass | 397 | hand acts at terminal OR glass |
-| 2026-12-10-no-rows | 532 | the house never says "row(s)" |
+| 2026-12-10-no-rows | 532 | the house names tiddlers and entries |
 | 2026-12-10-reach-dirty-myth | 972 | faces govern easy reach; dirty trees build; myth stance |
 | 2026-12-10-sdm-name-granted | 1215 | Luka's SDM grant, verbatim lineage (title lacks the date slug: `memory/rulings/sdm-name-granted`) |
 | 2026-12-10-versions-are-hidden-clocks | 457 | no version numbers; vectors where succession matters |
@@ -216,7 +216,7 @@ Totals: 385 files, 9.5 MB. Strip the 5.1 MB patch, the 127 KB `recs.txt`, ~1 MB 
 - `test-architecture-design.md` + `test-estate-measure.md` ⊂ `wikis/lararium/…/docs/test-architecture.mem` (and `tests/TEST-ARCHITECTURE.md`; tidy.md item 4 already names "the duplicate test-arch").
 - `seers-reads/stable-house.mem` = the old-era `kahua/memory/research/stable-house` in otakiage HOLD/REVIEW; `handoff-scout.mem` = `kahua/memory/research/pulama-hand-off`; `surviving-forks.mem` = `kahua/memory/research/surviving-forks`.
 - Four swarm-* reads answer one question (auth anxiety vs ocap).
-- `2026-12-10-no-rows` ruling vs project memory TIDDLERS, NOT ROWS: row-blur.md says the ruling supersedes the memory's 12-05 carve-out; the memory needs truing at lift.
+- `2026-12-10-no-rows` ruling vs the project memory on tiddler vocabulary: row-blur.md says the ruling supersedes the memory's 12-05 carve-out; the memory needs truing at lift.
 - `2026-12-10-reach-dirty-myth` vs memory HOSPITALITY, NOT PERMISSION ANXIETY, and REFOUND "Landing guides" bullets 2 and 4 (same words three times).
 - `design/clockless` + `2026-12-10-versions-are-hidden-clocks` vs memory NO GLOBAL NOW = ATTACKER OWNS THE CLOCK.
 - `2026-12-10-sdm-name-granted` vs memory NAKAMA INTEROP TARGETS (both name Luka's grant).
@@ -242,7 +242,7 @@ Each batch ≈ ≤15k tokens of source, except where marked coarse (read an aggr
 
 **Ring A ~ rulings first (they decide the rest).**
 1. ✅ **DONE 2026-12-11** (all 15 lifted to `memory/rulings/` + the terra feedback; workspaces-flatten and sensorium-heals-later written from the operator's words; canon homes ride in each tiddler for step 7) · **SLOW** · `gems/INDEX.md`, `gems/rulings/INDEX.md`, all 13 `2026-12-09-*` rulings, `forge-shape`, `claude-feedback-terra…` (~8k). Settle the two missing drafts and the title slugs.
-2. ✅ **DONE 2026-12-11** (8 rulings + catma landed; no-rows keeps "table row" alone; anon floor stays core; heavy-job catma and familiar-alone-runs-tests burned; ten fallback memories lifted) · **SLOW** · the 8 `2026-12-10-*` rulings + `catma/streams-and-benches` (~2.5k) + the overlapping project memories (no-rows, hospitality, no-global-now, nakama, terra, familiar-alone-runs-tests: read their tiddlers) (~6k total). Decide FOLD-into-memory vs LIFT per pair.
+2. ✅ **DONE 2026-12-11** (8 rulings + catma landed; the vocabulary ruling keeps the table sense alone; anon floor stays core; heavy-job catma and familiar-alone-runs-tests burned; ten fallback memories lifted) · **SLOW** · the 8 `2026-12-10-*` rulings + `catma/streams-and-benches` (~2.5k) + the overlapping project memories (no-rows, hospitality, no-global-now, nakama, terra, familiar-alone-runs-tests: read their tiddlers) (~6k total). Decide FOLD-into-memory vs LIFT per pair.
 3. ✅ **DONE 2026-12-11** (four designs landed on memory/forge/design; step 7 recipe trued to --no-ff earlier; w26-floor-lane truing stays with step 7) · **SLOW** · `gems/design/*` (4 files, ~4k) + `REFOUND.md` + `README.md` + `step-7.md` (~4k). Settle ff-only vs merge; name the after-founding FOLD target.
 
 **Ring B ~ the road, whose fate hangs on Ring A.**

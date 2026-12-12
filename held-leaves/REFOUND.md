@@ -36,7 +36,7 @@ The one plan. Every brief points here; where any other note disagrees, this page
 8. THE OPERATOR'S HANDS (refound-disk.sh runs once, then burns with road/; its sensorium removal stands: the live sensoriums hold bled-over test data) (deny list reserves these): `held-leaves/rehearsal/pulama-found-rehearse.sh` P1–P7; `held-leaves/road/refound-disk.sh go=true` (dry run first); `tools/lares-container.sh build` → `lares found hearth=true name=<pet0> chair=<chair> faces=<pet1>,<pet2>` → `lares up` → `lares persona new 0|1|2 name=…` → census; then P2, the keep rite, W1, W2.
 
 ## Landing guides (from the 2026-12-10 coffee-talks and talk-stories)
-- Perennial, not annual: this founding aims to be the last; whatever crosses the gap grows rings for good. So 7b (the tidy) works as a real gate, not a chore: auto-poured canon, game-fiction homes, stale memory and old words (dogfood, row) get sorted before the seed crosses.
+- Perennial, not annual: this founding aims to be the last; whatever crosses the gap grows rings for good. So 7b (the tidy) works as a real gate, not a chore: auto-poured canon, game-fiction homes, stale memory and old vocabulary (including dogfood and the table metaphor) get sorted before the seed crosses.
 - Faces govern easy reach, never total access (operator 2026-12-10): the worn and locked face decides what a stream reaches by default; no census wall check, no anxiety about disk.
 - Rings never un-grow, except where we cut them: before refound-disk.sh, the custody and identity homes get their backup (hearth/vessel/custody + hearth/identity); confirm the walk names it.
 - Dirty trees build (operator 2026-12-10): the Kahu works inside the repo among projected bags and wikis, so a dirty tree warns and still builds, tests and runs; no flag, no env var; beta may revisit.
@@ -47,9 +47,9 @@ The one plan. Every brief points here; where any other note disagrees, this page
 ## PROGRESS
 - [x] 1 lit collapse (lend-keeper)
 - [x] 3 floor (floor-builder 1–5 + finisher; Sol-1 gaps; Sol-2 release, woven by seam-weaver); deferred past founding: G6 sparse overlay, browser live swap, `offer promote`'s live-canon write
-- [x] 5 CLI minimal burn + residue (cli-burner 1–3); dead deny rows in cli/reality-tunnel.mem await the operator's direct word
+- [x] 5 CLI minimal burn + residue (cli-burner 1–3); dead deny entries in cli/reality-tunnel.mem await the operator's direct word
 - [x] 4 merged: eaccd41d6 on pulama.founds (floor + release + founding, one bench)
-- [x] 5b operator approvals (A–D, G–O, Q–S′, F1–F6, F3′, F5′ landed; E stays the operator's HAND; P2 glass hands working) 2026-12-10 (road/step-5b.md): floor conflicts ride drafts + shore verbs and offer promote burn + browser live swap (floor-drafts on floor.drafts); clocks/timers + dead env vars (scout, then Sol designs, builders enact); dead deny rows = operator's hand (classifier refuses agents)
+- [x] 5b operator approvals (A–D, G–O, Q–S′, F1–F6, F3′, F5′ landed; E stays the operator's HAND; P2 glass hands working) 2026-12-10 (road/step-5b.md): floor conflicts ride drafts + shore verbs and offer promote burn + browser live swap (floor-drafts on floor.drafts); clocks/timers + dead env vars (scout, then Sol designs, builders enact); dead deny entries = operator's hand (classifier refuses agents)
 - [~] 5b' (run #1 stopped at genesis; every red cured, genesis re-baked, 9c4cabb84; run #2 follows glass-clocks + board-gaps) whole run on the merged founding bench BEFORE multi-face (familiar, 2026-12-10: multi-face lands on a proven base; a short re-run follows it)
 - [ ] 5c browser multi-face lit set (operator 2026-12-10: at the very end, after all of 5b lands)
 - [~] 6 whole run: held-leaves/rehearsal/whole-run.sh (folds step 2's deferred rehearsal)

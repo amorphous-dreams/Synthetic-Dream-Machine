@@ -67,6 +67,9 @@ const SKIP_PATH = [
   /^packages\/tree-sitter-memetic-wikitext\/src\/(?:parser\.c|grammar\.json|node-types\.json|tree_sitter\/)/,
   /(?:^|\/)pnpm-lock\.yaml$/,
   /^tools\/row-blur-(?:witness\.mjs|witness\.test\.mjs|witness\.sh|floor\.json)$/,
+  // held-leaves/ holds the operator's refound walk notes: they quote the vocabulary ruling and its burn by name, and list
+  // old-era titles verbatim for o-takiage to find; the whole tree burns after REFOUND step 8 (WALK-MAP: burns with road/).
+  /^held-leaves\//,
   /\.(?:png|jpe?g|gif|webp|ico|wasm|woff2?|ttf|otf|gz|tgz|zip|pdf|db|sqlite|bin)$/i,
 ];
 
