@@ -16,7 +16,6 @@ import { fileURLToPath } from "node:url";
 import { LARES_DOC_URI, LARARIUM_DOC_URI, LARES_LARARIUM_PLUGIN_URI, LARES_MEMETIC_WIKITEXT_PLUGIN_URI } from "@lararium/mesh/lar-uris";
 import { sha256HexSync } from "@lararium/mesh/crypto";
 import { rootMetaFields } from "../src/root-meta.js";
-import { deserializeCarrier } from "../src/deserializer.js";
 import { HEARTH_WIKI_SLUG, recipeFloorStack } from "@lararium/mesh/wiki-recipe";
 import { GRAMMAR_MODULES, LARARIUM_MODULES, grammarRequiresHouse } from "../plugin-build/skins.js";
 import type { TW5Engine } from "../src/tw5-vm.js";
@@ -122,11 +121,12 @@ describe.skipIf(wikiSkip)(`a wiki boots with the skins it loads${skipNote}`, () 
     expect(mods.titles[CAST_WIDGET], "no oracle widget loads without the house").toBeUndefined();
   }, 120_000);
 
-  test("a plain wiki renders the lares floor's meme-fold carrier through its skin", async () => {
-    const title = "lar:///ha.ka.ba/lararium/tw5/heleuma/meme-fold";
-    const text = readFileSync(fileURLToPath(new URL("../../../bags/lares/ha.ka.ba/lararium/tw5/heleuma/meme-fold.mem", import.meta.url)), "utf8");
-    const tiddlers = deserializeCarrier(text, { title }).records as Array<Record<string, string | string[]>>;
-    engine = await bootTestWiki({ tiddlers });
-    expect(engine.wiki.renderTiddler("text/html", `${title}#/law`)).toContain("The Fold Runs In The Wiki");
+  test("a plain wiki runs the module the lares floor's meme-fold carrier windows, through its house skin", async () => {
+    const record = "lar:///test/plugin-skins/folded";
+    engine = await bootTestWiki({ tiddlers: [{ title: record, type: "text/vnd.tiddlywiki", text: "a short record rides whole" }] });
+    expect(modules(engine).titles["lar:///ha.ka.ba/lararium/tw5/filters/meme-fold"], "the skin defines the windowed module").toBeDefined();
+    const folded = engine.wiki.filterTiddlers(`[[${record}]meme-fold[]]`).join("\n");
+    expect(folded, "the operator answers a plain record as a carrier").toContain(record);
+    expect(folded).toContain("a short record rides whole");
   });
 });
