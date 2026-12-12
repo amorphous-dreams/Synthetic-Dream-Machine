@@ -567,7 +567,7 @@ jobs:
   # skip that stops announcing itself is the silence these witnesses exist to break.
   #
   # THE JOB RUNS AS TWO CELLS (`WITNESS_CELLS` in tools/ci-cells.mjs): the fleet and the tool self-tests, each on its own
-  # tree, so the whole-recipe census drill no longer shares the fleet's time allowance. The job named `Witnesses` below is the gate over
+  # tree; the whole-recipe census drill holds its own time allowance. The job named `Witnesses` below gates
   # them and fails closed on any missing, red or unexpected cell log.
   witness-cells:
     name: Witness cell ${{ matrix.cell }}
