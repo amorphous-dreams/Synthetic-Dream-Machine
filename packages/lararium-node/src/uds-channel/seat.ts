@@ -148,9 +148,19 @@ export function makeUdsSeat(opts: UdsChannelOptions): UdsSeat {
     }
     return { ok: false, refusal: "face-not-open", message: line !== null ? `face-not-open: ${line}; no ${what} ran` : `face-not-open: face h${face} stands shut on this vessel, and no ${what} ran` };
   };
-  /** The face a call VISITS: a visit verb naming, as its numeric `target`, a face other than the one it wears; else null. */
-  const visitTargetOf = (worn: number | null, verb: string, args: Record<string, unknown> | undefined): number | null =>
-    opts.visitVerbs?.has(verb) && typeof args?.["target"] === "number" && args["target"] !== worn ? args["target"] : null;
+  /**
+   * The face a call VISITS: a visit verb naming, as its resolved `target`, a face other than the one it wears; else null. THE
+   * GATE READS THE INNER VERB, as the door does (`crossFaceTargetAtDoor`): a `call` visits by the verb its word names
+   * (`callInnerVerbOf`) and the target among its params, which the door resolved to its `h<N>` spelling.
+   */
+  const visitTargetOf = (worn: number | null, verb: string, args: Record<string, unknown> | undefined): number | null => {
+    const inner = callInnerVerbOf(verb, args);
+    const params = inner === verb ? args : args?.["params"];
+    if (!opts.visitVerbs?.has(inner) || params === null || typeof params !== "object" || Array.isArray(params)) return null;
+    const raw = (params as Record<string, unknown>)["target"];
+    const target = typeof raw === "number" ? raw : inner !== verb && typeof raw === "string" && /^h(0|[1-9]\d*)$/.test(raw) ? Number(raw.slice(1)) : null;
+    return target !== null && target !== worn ? target : null;
+  };
   /**
    * A LIT FACE RECEIVES VISITS (`crossFaceTargetAtDoor`): a target named by ordinal or pet name resolves to its ordinal, a private
    * bag refuses first, a target naming the worn face leaves the args, and a write naming another face refuses, all before the

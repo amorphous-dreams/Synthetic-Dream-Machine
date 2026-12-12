@@ -547,3 +547,49 @@ test("ONE-SHOT WORK RIDES THE WORK GATE: the operator's hand naming a sibling fa
   drains[0]!();
   await closed;
 });
+
+/**
+ * A VISIT THROUGH `call` ADMITS ON ITS TARGET'S ACTOR (the lane reads the inner verb, `call-inner-verb`): the door resolves a
+ * call's `target` among its params (`h<N>`), and the gate reads that same inner verb and target, so a visit through the one
+ * door meets the target's close exactly as a bare visit does (W6: a face closing takes no new work, and a reply on its way
+ * when it closes answers face-not-open once), never the worn face's work ticket.
+ */
+const CALL_GET = (target: string) => ({ verb: "get", params: { ...READ, target }, surface: "cli" });
+
+test("RED (visit through call, session): a call naming a shut target refuses face-not-open on that target's actor, and nothing places", async () => {
+  const { lives } = actors(0);
+  const v = await stand({ faceLife: lives, visitVerbs: VISITS });
+  const env = await v.open("h0");
+  expect(await v.peer.ask({ op: "session:call", ...env, requestId: "call-shut", verb: "call", args: CALL_GET("2") }))
+    .toMatchObject({ status: "error", refusal: { reason: "face-not-open" } });
+  expect(v.placed).toEqual([]);
+});
+
+test("RED (visit through call, one-shot): a call visiting lit h1 rides h1's actor; h1 closing before the answer leaves delivers face-not-open once, with no body", async () => {
+  const { lives, drains } = actors(0, 1);
+  const v = await stand({ composed: [1], faceLife: lives, visitVerbs: VISITS, hold: new Set(["call"]),
+    output: (o) => ({ visit: true, tiddler: { text: "the visited word" }, params: o.args["params"] }) });
+  const peer = await v.connect();
+  peer.send({ verb: "call", args: CALL_GET("1"), requestedBy: "0xplace", requestId: "call-closing" });
+  await vi.waitFor(() => expect(v.placed.map((p) => p.verb)).toEqual(["call"]));
+  expect(v.placed[0]!.args["params"], "the door carries the resolved target among the call's params").toMatchObject({ target: "h1" });
+  const closed = lives.close(1, "pulama closing");
+  await vi.waitFor(() => expect(peer.heard).toHaveLength(1));
+  expect(peer.heard[0]).toMatchObject({ status: "error", refusal: { reason: "face-not-open" } });
+  v.release();
+  await new Promise((r) => setTimeout(r, 200));
+  expect(peer.heard, "one answer: the close's refusal; the body never leaves").toHaveLength(1);
+  expect(JSON.stringify(peer.heard)).not.toContain("the visited word");
+  drains[0]!(); await closed;
+});
+
+test("CONTROL (visit through call): a call with no target, or targeting the worn face, keeps the worn face's own path and places", async () => {
+  const { lives } = actors(0, 1);
+  const v = await stand({ composed: [1], faceLife: lives, visitVerbs: VISITS });
+  const env = await v.open("h0");
+  expect(await v.peer.ask({ op: "session:call", ...env, requestId: "call-own", verb: "call", args: { verb: "get", params: READ, surface: "cli" } }))
+    .toMatchObject({ status: "done" });
+  expect(await v.peer.ask({ op: "session:call", ...env, requestId: "call-worn", verb: "call", args: CALL_GET("h0") }))
+    .toMatchObject({ status: "done" });
+  expect(v.placed.map((p) => p.requestId).length).toBe(2);
+});
