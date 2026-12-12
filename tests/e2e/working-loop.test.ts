@@ -13,19 +13,24 @@
  *
  * Closes the working/canon spine's live loop: edit (→ working → wikis/) →
  * promote (→ canon → bags/), island-local.
+ *
+ * THE FED CARRIER IS ONE THE FLOOR NEVER HELD (floor-overlay: a write whose record equals its floor record clears the
+ * overlay entry, so the floor answers beneath and no canon byte rests twice). The checkout's own boot seed would land
+ * in bags/lares as a cleared entry and mirror nothing; a renamed copy lands live, so the promotion mirrors.
  */
 
 import { describe, test, expect, beforeAll, afterAll } from "vitest";
 import { existsSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { stagedTarget, targetInstance, wikiWorkspaceDir, type LarInstance } from "../harness/instance.js";
+import { freshCarrierOf } from "../harness/promote.js";
 
 const REPO_ROOT = new URL("../..", import.meta.url).pathname;
 const BOOT_MEME = join(REPO_ROOT, "bags/lares/ha.ka.ba/lares/api/noosphere-boot.mem");
-const BOOT_URI  = "lar:///ha.ka.ba/lares/api/noosphere-boot";
+const BOOT_URI  = "lar:///ha.ka.ba/lares/api/working-loop-probe";
 const WORKING   = "lar:///ha.ka.ba/wikis/lares/working";
 const LARES     = "lar:///ha.ka.ba/bags/lares";
-const REL = "ha.ka.ba/lares/api/noosphere-boot.mem";
+const REL = "ha.ka.ba/lares/api/working-loop-probe.mem";
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 let lar: LarInstance;
@@ -38,11 +43,11 @@ function walk(dir: string): string[] {
   });
 }
 
-/** True once a noosphere-boot carrier appears (want=true) / vanishes (want=false) under dir. */
+/** True once the probe carrier appears (want=true) / vanishes (want=false) under dir. */
 async function awaitCarrier(dir: string, want: boolean, timeoutMs = 45_000): Promise<boolean> {
   const start = Date.now();
   for (;;) {
-    const present = walk(dir).some((f) => f.endsWith("noosphere-boot.mem"));
+    const present = walk(dir).some((f) => f.endsWith("working-loop-probe.mem"));
     if (present === want) return true;
     if (Date.now() - start > timeoutMs) return false;
     await sleep(500);
@@ -54,7 +59,7 @@ afterAll(async () => { await lar.stop(); });
 
 describe.skipIf(!stagedTarget)("working→canon live loop (island-local, --in-wiki)", () => {
   test("W1 — LOAD --to working --in-wiki projects to wikis/ (the live write layer)", async () => {
-    const r = await lar.cli(["lar:///carriage.bag.loads", `source-uri=${BOOT_MEME}`, `to=${WORKING}`, "in-wiki=true", "yes=true", "json=true"]);
+    const r = await lar.cli(["lar:///carriage.bag.loads", `source-uri=${freshCarrierOf(BOOT_MEME, "noosphere-boot", "working-loop-probe")}`, `to=${WORKING}`, "in-wiki=true", "yes=true", "json=true"]);
     expect(r.json?.["ok"], `LOAD --to working --in-wiki failed: ${JSON.stringify(r.json)}`).toBe(true);
     expect(await awaitCarrier(wikiWorkspaceDir(lar.root, "lares"), true), "carrier did not project into the lares working layer").toBe(true);
     // and NOT into canon yet — promotion is a separate, deliberate act.
