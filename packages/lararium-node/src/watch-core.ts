@@ -374,7 +374,13 @@ export interface FacePoolWatch {
    * so a settled wear reads the pour as it stands now. A down that came first answers why nothing ran.
    */
   pourAgain(): Promise<CatchUpOutcome>;
-  /** The final wave, then the commit seam. A second call answers the first's reading and runs nothing again. */
+  /**
+   * THE WATCH STOPS HEARING: the watcher closes and the final wave drains (the whole root once where no event confirmed the
+   * backend); the commit seam waits for `down`. A teardown hushes its producers first and seals the sitting once the shore's
+   * flush wrote what the islands held, so the sitting that made an edit commits it. A second call answers the first's.
+   */
+  hush(): Promise<void>;
+  /** The hush, then the commit seam. A second call answers the first's reading and runs nothing again. */
   down(close: SittingClose): Promise<SeamReading>;
 }
 
@@ -556,6 +562,7 @@ function armSeat(o: SeatOptions): FacePoolWatch {
   const log = o.log;
   let state: WatchState = "arming";
   let watcher: FSWatcher | null = null;
+  let hushing: Promise<void> | null = null;
   let downing: Promise<SeamReading> | null = null;
   /** Whether an event ever echoed the cookie: the proof that this backend names what moves. */
   let echoed = false;
@@ -629,6 +636,20 @@ function armSeat(o: SeatOptions): FacePoolWatch {
     return now();
   })();
 
+  const hush = (): Promise<void> => (hushing ??= (async (): Promise<void> => {
+    const stood = await armed.catch(() => "inotify-dead" as const);
+    state = "down";
+    cookieStop.abort();
+    watcher?.close();
+    watcher = null;
+    seat.close();
+    // THE FINAL WAVE, behind every wave and re-pour ahead of it in the one queue: what stands buffered drains; where no
+    // event could name what moved, the whole pool reads once.
+    // A backend no event ever confirmed names nothing it missed, so its close reads the whole pool as a dead one's does.
+    if (stood === "inotify-dead" || !echoed) { await seat.flush(); try { await seat.exclusive(() => o.ports.catchUp()); } catch (e) { fault("the final catch-up")(e); } }
+    else await seat.flush();
+  })());
+
   return {
     state: () => state,
     armed,
@@ -643,19 +664,10 @@ function armSeat(o: SeatOptions): FacePoolWatch {
       }));
     },
     wake,
+    hush,
     down(close) {
       return (downing ??= (async (): Promise<SeamReading> => {
-        const stood = await armed.catch(() => "inotify-dead" as const);
-        state = "down";
-        cookieStop.abort();
-        watcher?.close();
-        watcher = null;
-        seat.close();
-        // THE FINAL WAVE, behind every wave and re-pour ahead of it in the one queue: what stands buffered drains; where no
-        // event could name what moved, the whole pool reads once.
-        // A backend no event ever confirmed names nothing it missed, so its close reads the whole pool as a dead one's does.
-        if (stood === "inotify-dead" || !echoed) { await seat.flush(); try { await seat.exclusive(() => o.ports.catchUp()); } catch (e) { fault("the final catch-up")(e); } }
-        else await seat.flush();
+        await hush();
         const reading = await o.commit(close).catch((e: unknown): SeamReading =>
           ({ committed: false, why: "commit-refused", detail: e instanceof Error ? e.message : String(e) }));
         log(reading.committed ? `the sitting closes at ${close}: the pool commits ${reading.sha.slice(0, 12)}`

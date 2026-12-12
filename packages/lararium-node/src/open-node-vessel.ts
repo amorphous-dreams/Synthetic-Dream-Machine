@@ -5808,6 +5808,16 @@ async function prepareNodeBootOn(
     void pushPromoteSnapshot?.().catch(console.warn);
     const stopPromoteWatch = promoteWiringRef?.watch();
     if (stopPromoteWatch) stood.push({ what: "the promote watcher", phase: "producers", down: stopPromoteWatch });
+    // THE SITTING SEALS AFTER THE SHORE WROTE IT: pushed ahead of the shore's flush, this entry runs after it (the registry stands
+    // down in reverse), so the face pool's commit seam takes every record the sitting made, the flush's last writes included. The
+    // watch already hushed in the producers phase, so the flush's own writes wake no wave. A seam that ran ahead of the flush
+    // missed its writes and left the sitting's last edit for the next sitting's close to commit.
+    stood.push({ what: "the face pool's sitting seam", phase: "flush", down: async () => {
+      const watch = facePoolWatch;
+      if (watch === null) return;
+      await watch.down("lock");
+      if (facePoolWatch === watch) facePoolWatch = null;
+    } });
     // THE TEARDOWN'S FLUSH PHASE ASKS EVERY SHORE FIRST: pushed after the Repo's own flush entries, it runs ahead of them (the
     // registry stands down in reverse), so what the islands hold reaches the mirrors while the islands still stand. It seals
     // first: the shore's last pins reach each Synced tree's directory only once their heads rest sealed.
@@ -5875,7 +5885,8 @@ async function prepareNodeBootOn(
       }
       const watch = armFacePoolWatch({ pool, owner: wornFaceSegment, ports: pourBehindFloor(poolIngestPorts({ pool, bags, submit, sense, base, did: requestedBy, heads: poolHeads(pool), log }), floorLanded), log });
       facePoolWatch = watch;
-      stood.push({ what: "the face pool's watch", phase: "producers", down: async () => { await watch.down("lock"); if (facePoolWatch === watch) facePoolWatch = null; } });
+      // The producers phase hushes the watch; its commit seam waits for the shore's flush (`the face pool's sitting seam`).
+      stood.push({ what: "the face pool's watch", phase: "producers", down: () => watch.hush() });
       // THE WATCH OVER EACH SHARED WIKI'S WORKSPACE (a workspace serves as a pool): a wiki's one disk copy whichever face wears,
       // `<root>/realms/<realm pet name>/wikis/<slug>` or the workspace its share entry names (`workspaceFolders`, read afresh here). The same seat
       // stands over it, off the boot path: each settle lands as ONE unattended INGEST wave in that wiki's working layer, run in the
