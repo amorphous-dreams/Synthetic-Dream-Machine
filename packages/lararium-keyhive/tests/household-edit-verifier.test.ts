@@ -6,10 +6,10 @@
  * realm holds edit: a presenter this vessel lit clears the admin ask on house canon, and the routed gate's act-named ask clears an
  * edit act for it and refuses a shape act by the Kahu predicate.
  *
- * A read on house canon clears for a lit face only where a share entry of the wiki names it (the share carries the read grant).
+ * A lit face reads house canon too, a contract-tier bag included: every face this vessel lit wears the one human's own hat.
  *
- * CONTROLS: a presenter this vessel never lit still meets the Kahu predicate; a lit face no share names reads by the inner verifier
- * alone; a user bag reaches the inner verifier untouched.
+ * CONTROLS: a presenter this vessel never lit still meets the Kahu predicate; another human's face reads a contract-tier canon by its
+ * contract's grant alone; a user bag reaches the inner verifier untouched.
  */
 import { describe, test, expect, beforeAll, afterAll } from "vitest";
 import { BAG_IDS, bagUri } from "@lararium/mesh/lar-uris";
@@ -30,36 +30,31 @@ describe("the household edit cap stands in the verifier (work/edit-not-publish)"
     }
   });
 
-  // THE SHARE CARRIES THE READ GRANT (founding-runbook#/carry-across-refound, share-grant-reaches-face 2026-12-12): a contract-tier canon
-  // (`elyncia-referee`) carries no floor snapshot and reads "through its realm document and a read grant", so the grantee's read met
-  // the inner verifier's `bag not registered`. A share entry of the wiki that names the face carries that grant; a lit face no share
-  // names reads by the inner verifier alone, as a public-tier canon's floor read always has.
+  // THE ONE HUMAN'S HATS (the operator, 2026-12-12: "Local-faces belong to one human. Other humans contract-in with the first human,
+  // face-to-face, or contract with a Handle"). A contract-tier canon (`elyncia-referee`) carries no floor snapshot, so a lit face's read
+  // met the inner verifier's `bag not registered` while its edit already cleared. Every face this vessel lit reads house canon as the
+  // household realm (road (a)); another human's face reads a contract-tier canon only by its contract's read grant (road (b)).
   const REFEREE = bagUri("elyncia-referee");
-  const NAMED = new Set([`${REFEREE} ${LIT}`, `${BAG_IDS.lares} ${LIT}`]);
-  const shareNames = async (bag: string, presenter: string): Promise<boolean> => NAMED.has(`${bag} ${presenter}`);
-  const OTHER = "did:key:lit-h2";
-  const litTwo = (presenter: string): boolean => presenter === LIT || presenter === OTHER;
   beforeAll(() => { seatHouseCanon(["lares", "lararium", "elyncia-referee"]); });
   afterAll(() => { seatHouseCanon([]); });
 
-  test("RED: a lit face a share names reads house canon as the household realm, past an inner verifier that never registered the bag", async () => {
-    const gate = withKahuReach(inner, await strangerHand("joined-without-admission"), { householdFace: litTwo, shareNames });
-    for (const bag of [REFEREE, BAG_IDS.lares]) {
+  test("RED: a lit face reads every house canon bag, contract-tier included, as the household realm past an inner verifier that never registered it", async () => {
+    const gate = withKahuReach(inner, await strangerHand("joined-without-admission"), { householdFace: lit });
+    for (const bag of [REFEREE, BAG_IDS.lares, BAG_IDS.lararium]) {
       expect(await gate.verify({ presenter: LIT, bagUrl: bag, access: "read" })).toEqual({ ok: true, reason: "household-read" });
     }
   });
 
-  test("CONTROL: a lit household face no share names reads elyncia-referee by the inner verifier alone, and refuses", async () => {
-    const gate = withKahuReach(inner, await strangerHand("joined-without-admission"), { householdFace: litTwo, shareNames });
-    expect(await gate.verify({ presenter: OTHER, bagUrl: REFEREE, access: "read" })).toMatchObject({ ok: false, reason: expect.stringContaining("inner") });
-    expect(await gate.verify({ presenter: LIT, bagUrl: BAG_IDS.lararium, access: "read" })).toMatchObject({ ok: false, reason: expect.stringContaining("inner") });
-    // A gate given no share reading grants no read, whatever face asks.
-    const bare = withKahuReach(inner, undefined, { householdFace: litTwo });
-    expect(await bare.verify({ presenter: LIT, bagUrl: REFEREE, access: "read" })).toMatchObject({ ok: false, reason: expect.stringContaining("inner") });
+  test("CONTROL: another human's face (a presenter this vessel never lit) reads elyncia-referee only by its grant on the inner verifier, and refuses without one", async () => {
+    const gate = withKahuReach(inner, await strangerHand("joined-without-admission"), { householdFace: lit });
+    expect(await gate.verify({ presenter: "did:key:another-human", bagUrl: REFEREE, access: "read" })).toMatchObject({ ok: false, reason: expect.stringContaining("inner") });
+    const granted: CapabilityVerifier = { verify: async (a) => a.presenter === "did:key:contracted" && a.access === "read" ? { ok: true, reason: "inner-grant" } : { ok: false, reason: "inner: no grant" } };
+    const contracted = withKahuReach(granted, undefined, { householdFace: lit });
+    expect(await contracted.verify({ presenter: "did:key:contracted", bagUrl: REFEREE, access: "read" })).toEqual({ ok: true, reason: "inner-grant" });
   });
 
   test("CONTROL: a presenter never lit reads house canon only by the inner verifier's grant; a read asks no Kahu predicate", async () => {
-    const gate = withKahuReach(inner, undefined, { householdFace: lit, shareNames });
+    const gate = withKahuReach(inner, undefined, { householdFace: lit });
     expect(await gate.verify({ presenter: "did:key:far", bagUrl: BAG_IDS.lares, access: "read" })).toMatchObject({ ok: false, reason: expect.stringContaining("inner") });
     expect(await gate.verify({ presenter: LIT, bagUrl: bagUri("garden"), access: "read" })).toMatchObject({ ok: false, reason: expect.stringContaining("inner") });
   });

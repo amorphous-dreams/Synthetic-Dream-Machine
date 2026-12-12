@@ -55,18 +55,14 @@ export function kahuReachSourceOf(input: {
  * THE VERIFY-THEN-DELEGATE GATE. A verb routed into a wiki island (`lares lar:///carriage.* in-wiki=true`) clears the cap at THIS
  * island before main delegates it, and the wiki island answers every later ask by worker trust. So the Kahu
  * predicate stands in the verifier too: an `admin` ask on a house canon bag holds only for a hand the cabal's
- * reach admits or a face of the household realm, and a read asks no Kahu predicate. A read clears here only for a household face
- * that a share entry of that wiki names (the share carries the read grant, founding-runbook#/carry-across-refound: a contract-tier canon reads
- * "through its realm document and a read grant"); every other read reaches the inner verifier, as a public-tier canon's floor read
- * always has. Every other bag falls through to the inner verifier untouched.
+ * reach admits or a face of the household realm, and a read asks no Kahu predicate. A household face reads every house canon bag
+ * here, a contract-tier one included (road (a): every face this vessel lit wears the one human's own hat); a presenter this vessel
+ * never lit (another human's face) reaches the inner verifier, where a contract-tier canon reads only by its contract's read grant
+ * (road (b), founding-runbook#/carry-across-refound). Every other bag falls through to the inner verifier untouched.
  */
 export function withKahuReach(
   inner: CapabilityVerifier, source: KahuReachSource | undefined,
-  opts: {
-    readonly householdFace?: (presenter: string) => boolean;
-    /** Whether a share entry of the wiki `bagUrl` canons names the presenter's face (read or write): the read grant. Absent reads none. */
-    readonly shareNames?: (bagUrl: string, presenter: string) => Promise<boolean>;
-  } = {},
+  opts: { readonly householdFace?: (presenter: string) => boolean } = {},
 ): CapabilityVerifier {
   // THE HOUSEHOLD EDIT CAP (operator ruling 2026-12-03, work/edit-not-publish): a presenter this vessel lit from its own hearth
   // stands in the household realm by founding, and that realm edits every house canon bag. The admin ask clears for it here; an
@@ -76,12 +72,10 @@ export function withKahuReach(
     kahuReach: (bagUrl, act, presenter) =>
       isHouseCanonBag(bagUrl) && editsCanon(act) && household(presenter) ? Promise.resolve() : requireKahuReach(bagUrl, source, act),
     async verify(args) {
-      if (args.access === "admin" && isHouseCanonBag(args.bagUrl) && household(args.presenter)) return { ok: true, reason: "household-edit" };
-      // THE SHARE CARRIES THE READ GRANT (founding-runbook#/carry-across-refound): a contract-tier canon carries no floor snapshot, and the face's
-      // own hive registers no canon bag outside the Kahu cabal's admission, so a household face that a share entry of the wiki names
-      // reads its canon here. A face no share names reads by the inner verifier alone (the floor answers a public-tier canon's read).
-      if (args.access !== "admin" && isHouseCanonBag(args.bagUrl) && household(args.presenter) && opts.shareNames !== undefined
-        && await opts.shareNames(args.bagUrl, args.presenter)) return { ok: true, reason: "household-read" };
+      // THE ONE HUMAN'S HATS (the operator, 2026-12-12: "Local-faces belong to one human"): the household realm that edits house canon
+      // reads it too, a contract-tier canon included, which carries no floor snapshot. Another human reads a contract-tier canon only
+      // through a contract's read grant, which the inner verifier answers.
+      if (isHouseCanonBag(args.bagUrl) && household(args.presenter)) return { ok: true, reason: args.access === "admin" ? "household-edit" : "household-read" };
       if (args.access === "admin" && isHouseCanonBag(args.bagUrl)) {
         const access = await kahuReachAccess(source);
         if (!access.held) return { ok: false, reason: `${KAHU_REACH_REASON}: house canon takes a hand in the Kahu cabal (${access.reason})` };
