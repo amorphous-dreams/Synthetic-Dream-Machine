@@ -38,6 +38,10 @@ function digest(root, tops) {
   return hash.digest("hex").slice(0, 16);
 }
 
+// A RELEASE CARRIES WHAT NODE LOADS, never a tool's cache: vitest and vite keep theirs under node_modules, and a hard link
+// there pins each cache file the tool later replaces, so the release would hold every stale byte (2.7G at 837964641f3ce7ca).
+const MODULE_CACHES = [".vitest-cache", ".vite", ".cache"];
+
 /** Every `node_modules` the workspace holds, relative to the checkout. */
 const moduleDirs = (root) => ["", ...readdirSync(join(root, "packages")).map((p) => `packages/${p}`), "TiddlyWiki5"]
   .map((d) => join(d, "node_modules")).filter((d) => existsSync(join(root, d)));
@@ -93,6 +97,7 @@ export function cutRelease(checkout, house, { check = smoke, keep = KEEP } = {})
       for (const top of copied) cpSync(join(root, top), join(staging, top), { recursive: true, verbatimSymlinks: true, filter: (from) => !SKIP(relative(root, from)) });
       for (const top of engine) { mkdirSync(join(staging, top)); for (const n of readdirSync(join(root, top))) if (!SKIP(`${top}/${n}`)) link(join(root, top, n), join(staging, top, n)); }
       for (const dir of moduleDirs(root)) if (existsSync(join(staging, dir, ".."))) link(join(root, dir), join(staging, dir));
+      for (const dir of moduleDirs(root)) for (const cache of MODULE_CACHES) rmSync(join(staging, dir, cache), { recursive: true, force: true });
       symlinkSync(root, join(staging, ".checkout"));
       check(staging);
       renameSync(staging, release);

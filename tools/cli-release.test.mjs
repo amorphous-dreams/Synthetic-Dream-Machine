@@ -13,6 +13,8 @@ test("a release lands whole, current moves only after a green smoke, and the cou
   const checkout = join(root, "checkout"), house = join(root, "house"), dist = join(checkout, "packages/lares-cli/dist/src");
   mkdirSync(dist, { recursive: true }); mkdirSync(join(checkout, "packages/lares-cli/src")); mkdirSync(join(checkout, "node_modules/dep"), { recursive: true });
   writeFileSync(join(checkout, "node_modules/dep/index.js"), "");
+  mkdirSync(join(checkout, "node_modules/.vitest-cache/v"), { recursive: true }); writeFileSync(join(checkout, "node_modules/.vitest-cache/v/r.json"), "{}");
+  mkdirSync(join(checkout, "node_modules/.vite"), { recursive: true }); writeFileSync(join(checkout, "node_modules/.vite/m.json"), "{}");
   const build = (body) => writeFileSync(join(dist, "a.js"), body);
   const cut = (opts) => cutRelease(checkout, house, { check: () => {}, ...opts });
   const current = () => readlinkSync(join(house, "cli/current"));
@@ -22,6 +24,9 @@ test("a release lands whole, current moves only after a green smoke, and the cou
   equal(current(), one);
   equal(existsSync(join(house, "cli/current/node_modules/dep/index.js")), true);
   equal(existsSync(join(house, "cli/current/packages/lares-cli/src")), false);
+  equal(existsSync(join(house, "cli/current/node_modules/.vitest-cache")), false); // a tool's cache never rides a release
+  equal(existsSync(join(house, "cli/current/node_modules/.vite")), false);
+  equal(existsSync(join(checkout, "node_modules/.vitest-cache/v/r.json")), true); // the checkout keeps its own
 
   build("half");
   equal(read(), "one");
