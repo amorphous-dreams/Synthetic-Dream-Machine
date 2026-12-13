@@ -32,6 +32,18 @@ test("the slim forge image carries the boot seed the summon reads, at the path t
   const copies = dockerfile.split("\n").filter((line) => /^COPY\b/.test(line) && !line.includes("--from="));
   ok(copies.some((line) => line.includes(`${seat} `) && line.trimEnd().endsWith(`/app/${seat}`)), "Dockerfile.forge copies the seed to /app/" + seat);
 });
+test("the slim forge image carries every tool its copied tools import (a missing one crash-loops the forge at boot)", () => {
+  const dockerfile = readFileSync(new URL("../Dockerfile.forge", import.meta.url), "utf8");
+  const copied = new Set(dockerfile.split("\n").filter((line) => /^COPY\b/.test(line) && !line.includes("--from=") && line.trimEnd().endsWith(" /app/tools/"))
+    .flatMap((line) => line.split(/\s+/).filter((w) => /^tools\/[^/]+\.mjs$/.test(w)).map((w) => w.slice("tools/".length))));
+  ok(copied.has("forge-launch.mjs"), "Dockerfile.forge copies the forge's entry");
+  for (const tool of copied) {
+    const src = readFileSync(new URL(`./${tool}`, import.meta.url), "utf8");
+    for (const [, dep] of src.matchAll(/\bfrom\s+["']\.\/([^"']+\.mjs)["']/g)) {
+      ok(copied.has(dep), `Dockerfile.forge copies ${tool}, which imports ./${dep}; the COPY line must carry tools/${dep} too`);
+    }
+  }
+});
 test("the forge carries every launch field as an argument, and returns the cap receipt", async () => {
   const result = await answer(ask, async (args, deps) => {
     deepStrictEqual(args, ["cap=claude-cli", "prompt=wake line", "cwd=/forge/benches/a", "model=model"]);
