@@ -5818,6 +5818,16 @@ async function prepareNodeBootOn(
       await watch.down("lock");
       if (facePoolWatch === watch) facePoolWatch = null;
     } });
+    // EACH SHARED WIKI'S WORKSPACE SEALS THE SAME WAY: a wiki island's flush writes that wiki's working layer into its workspace
+    // folder, so each workspace's commit seam runs here, after the flush, its watch hushed in the producers phase. A watch armed
+    // after the teardown took its registry seals here too. The last seam marks the quiet point: a rename or regroup the operator
+    // made while the watches held the folders moves now.
+    stood.push({ what: "the workspaces' sitting seams", phase: "flush", down: async () => {
+      const watches = [...workspaceWatches];
+      if (watches.length === 0) return;
+      await Promise.all(watches.map(async (w) => { await w.down("lock"); workspaceWatches.delete(w); }));
+      if (workspaceWatches.size === 0) settleRealmFolders();
+    } });
     // THE TEARDOWN'S FLUSH PHASE ASKS EVERY SHORE FIRST: pushed after the Repo's own flush entries, it runs ahead of them (the
     // registry stands down in reverse), so what the islands hold reaches the mirrors while the islands still stand. It seals
     // first: the shore's last pins reach each Synced tree's directory only once their heads rest sealed.
@@ -5895,7 +5905,7 @@ async function prepareNodeBootOn(
       // alone) into the one tree of the entity root holding it (a realm wiki folder's realm root, founded at the lay and the
       // re-stand's heal; a bound workspace's own top, by `lares surface init`; the seat founds none, and a folder whose root holds
       // none serves as a plain mirror); the
-      // stand-down runs the same as a down. A face that holds no writer's seat in the working layer lands nothing: the island refuses
+      // stand-down hushes it first and seals it after the shore's flush (`the workspaces' sitting seams`). A face that holds no writer's seat in the working layer lands nothing: the island refuses
       // the wave by name and the shore weighs its carriers.
       const inWiki = async (slug: string, verb: string, args: Record<string, unknown>): Promise<Record<string, unknown>> => {
         // The same gate as the socket and `askIslandVerb`: a fallen engine or an overweight wave places nothing.
@@ -5916,8 +5926,8 @@ async function prepareNodeBootOn(
         const wsBase = (synced: ReturnType<typeof openSyncedTree>) => islandBaseDoor((bag) => [(args) => inWiki(slug, "shore", args), daemonRoad, ...wikiRoads(bag, slug)], synced);
         const wsWatch = armWorkspaceWatch({ workspace: dir, tree, name, ports: pourBehindFloor(workspaceIngestPorts({ workspace: dir, slug, submit: wsSubmit, sense: wsSense, base: wsBase, did: requestedBy, heads: poolHeads(tree), log: wsLog }), floorLanded), log: wsLog });
         workspaceWatches.add(wsWatch);
-        // The last workspace watch's down marks a quiet point: a rename or regroup the operator made while it held the folder moves now.
-        stood.push({ what: `the workspace ${name}'s watch`, phase: "producers", down: async () => { await wsWatch.down("lock"); workspaceWatches.delete(wsWatch); if (workspaceWatches.size === 0) settleRealmFolders(); } });
+        // The producers phase hushes the watch; its commit seam waits for the shore's flush (`the workspaces' sitting seams`).
+        stood.push({ what: `the workspace ${name}'s watch`, phase: "producers", down: () => wsWatch.hush() });
         return wsWatch;
       };
       // EVERY WIKI LEAF POURS (reorg §0, "Sub-roots own many"): the disk names the leaves, never a label a fresh house has yet to
