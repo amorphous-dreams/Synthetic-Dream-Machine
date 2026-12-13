@@ -22,7 +22,7 @@
  * comes by hand; nothing runs out of wasm memory.
  */
 import { afterEach, describe, expect, test } from "vitest";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
 import { Repo, type AutomergeUrl, type DocHandle } from "@automerge/automerge-repo";
@@ -31,7 +31,7 @@ import { assembleVessel } from "@lararium/mesh/open-vessel-core";
 import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
 import { personaScopedBagIds } from "@lararium/mesh/persona-scope";
 import { DAEMON_BAG_ID } from "@lararium/mesh/lar-uris";
-import { makeChildProcessDocLoadProbe, quarantineDoc, readQuarantineManifests, recoverCleanTail, releaseQuarantinedDoc, resolveChildPath } from "../src/doc-load-probe.js";
+import { makeChildProcessDocLoadProbe, quarantineDoc, quarantineHoldOf, quarantineHolds, readQuarantineManifests, recoverCleanTail, releaseQuarantinedDoc, resolveChildPath } from "../src/doc-load-probe.js";
 import { docStorePath } from "../src/store-integrity.js";
 
 let dir = "";
@@ -225,6 +225,35 @@ d("a quarantined document stays held across boots until a hand act releases it",
     const restored = await boot(storageDir, daemonUrl);
     expect(restored.entry?.status).toBe("mounted");
     expect(restored.writable).toBe(true);
+  }, 120_000);
+
+  test("Q9 — bytes that reappear under a held id move aside under a second hold that names the first; the chain orders them, never the stamps", async () => {
+    const storageDir = (dir = mkdtempSync(join(tmpdir(), "lar-quarantine-held-")));
+    const daemonUrl = await storeWithDaemonDoc(storageDir);
+    const daemonId = daemonUrl.replace(/^automerge:/, "");
+    const live = docStorePath(storageDir, daemonId);
+
+    const firstDest = quarantineDoc(storageDir, { documentId: daemonId, status: "aborted", reason: "first" })!;
+    // A sibling's sync lays bytes under the held id, and a later boot moves them aside again.
+    cpSync(firstDest, live, { recursive: true });
+    const secondDest = quarantineDoc(storageDir, { documentId: daemonId, status: "aborted", reason: "second" })!;
+    expect(secondDest).not.toBe(firstDest);
+
+    const byDest = new Map(readQuarantineManifests(storageDir).map((h) => [h.manifest.movedTo, h] as const));
+    expect(byDest.get(firstDest)?.manifest.supersedes).toBeUndefined();
+    expect(byDest.get(secondDest)?.manifest.supersedes).toBe(firstDest);
+    expect(quarantineHoldOf(storageDir, daemonId)?.manifest.movedTo).toBe(secondDest);
+
+    // Skew every stamp so the first hold reads newest by the wall: the chain still names the second as the head.
+    const first = byDest.get(firstDest)!;
+    writeFileSync(first.manifestPath, JSON.stringify({ ...first.manifest, quarantinedAt: "2999-01-01T00:00:00.000Z" }));
+    expect(quarantineHolds(storageDir).map((h) => h.manifest.movedTo)).toEqual([secondDest]);
+
+    const release = releaseQuarantinedDoc(storageDir, daemonId, "restored");
+    expect(release).toMatchObject({ ok: true, released: 2 });
+    expect(release.ok && release.from).toBe(secondDest);
+    expect(existsSync(live)).toBe(true);
+    expect(quarantineHolds(storageDir)).toEqual([]);
   }, 120_000);
 
   test("Q8 — keep refuses where nothing stands under the id; each refusal names only an act that can land", async () => {

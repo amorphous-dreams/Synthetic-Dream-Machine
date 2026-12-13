@@ -113,6 +113,10 @@ export interface QuarantineManifest {
   readonly movedTo: string;
   /** The plane the document mounted as, where the mount named it: a release reads it to tell a plane a sibling carries. */
   readonly bagId?: string;
+  /** The `movedTo` of the unreleased hold this one stands over: bytes that reappear under a held id (a sibling's sync) and
+   *  move aside again name the hold they follow, so the holds of one id order by this edge and never by `quarantinedAt`,
+   *  a stamp for the reader that decides nothing. Absent where no unreleased hold preceded it. */
+  readonly supersedes?: string;
   /** The hand act that ended the hold: `restored` moved the bytes back into the store, `fresh` let the id start empty
    *  while the bytes stay aside, `kept` left whatever stands under the id. Absent, the id stays held on every boot. */
   readonly released?: { readonly act: "restored" | "fresh" | "kept" };

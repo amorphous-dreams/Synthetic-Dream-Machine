@@ -311,7 +311,7 @@ export function moveTornTailAside(storageDir: string, documentId: string, tornPa
  * Quarantine a condemned doc — MOVE (never delete) its store dir into a dated quarantine
  * folder beside the store, with a manifest recording the verdict. The moved-aside bytes
  * stay for forensics (git fsck --lost-found discipline) and for L4 regenesis to reconcile
- * against. A second call for the same doc/day suffixes the destination.
+ * against. A second call for the same doc/day suffixes the destination, and a doc already held names the hold it follows (`supersedes`).
  */
 export function quarantineDoc(
   storageDir: string,
@@ -331,11 +331,15 @@ export function quarantineDoc(
   let n = 1;
   while (existsSync(dest)) dest = join(qroot, `${flat}.${n++}`);
 
+  // BYTES THAT REAPPEAR UNDER A HELD ID (a sibling's sync, a crash beside a hold) move aside under a second unreleased
+  // hold. It names the newest hold it follows, so the holds of one id stand in a chain and a release reads the chain, never a clock.
+  const preceding = unreleasedChain(readQuarantineManifests(storageDir), probe.documentId).at(-1);
   const manifest: QuarantineManifest = {
     documentId: probe.documentId,
     status: probe.status,
     quarantinedAt: new Date().toISOString(),
     movedTo: dest,
+    ...(preceding !== undefined ? { supersedes: preceding.manifest.movedTo } : {}),
     ...(opts.bagId !== undefined ? { bagId: opts.bagId } : {}),
     ...(probe.reason !== undefined ? { reason: probe.reason } : {}),
     ...(probe.chunks !== undefined ? { chunks: probe.chunks } : {}),
@@ -369,7 +373,8 @@ const isManifest = (v: unknown): v is QuarantineManifest => {
 };
 
 /**
- * Every quarantine manifest resting beside the store, held or released, oldest first. A manifest that does not parse
+ * Every quarantine manifest resting beside the store, held or released, in directory then file order (a listing; the
+ * causal order of one id's holds rides `unreleasedChain`). A manifest that does not parse
  * names nothing and drops out (its bytes still sit aside, for the hand to read).
  */
 export function readQuarantineManifests(storageDir: string): QuarantineHold[] {
@@ -387,17 +392,33 @@ export function readQuarantineManifests(storageDir: string): QuarantineHold[] {
       } catch { /* unreadable: names nothing */ }
     }
   }
-  return out.sort((a, b) => a.manifest.quarantinedAt.localeCompare(b.manifest.quarantinedAt));
+  return out;
 }
 
-/** The ids the store holds in quarantine with no hand act yet released, each with its newest manifest. */
+/**
+ * One id's unreleased holds in causal order, oldest first: a hold follows the one it `supersedes`. A hold whose
+ * predecessor stands released or gone roots a chain, and holds with no edge between them (two roots) read in manifest path
+ * order, never by the stamp each carries.
+ */
+export function unreleasedChain(holds: readonly QuarantineHold[], documentId: string): QuarantineHold[] {
+  const mine = holds.filter((h) => h.manifest.documentId === documentId && !h.manifest.released);
+  const follows = (of: QuarantineHold): QuarantineHold[] => mine.filter((h) => h.manifest.supersedes === of.manifest.movedTo);
+  const ordered: QuarantineHold[] = [];
+  const walk = (hold: QuarantineHold): void => {
+    if (ordered.includes(hold)) return;
+    ordered.push(hold);
+    for (const next of follows(hold)) walk(next);
+  };
+  const roots = mine.filter((h) => h.manifest.supersedes === undefined || !mine.some((p) => p.manifest.movedTo === h.manifest.supersedes));
+  for (const root of roots) walk(root);
+  return ordered;
+}
+
+/** The ids the store holds in quarantine with no hand act yet released, each with its newest hold in the causal chain. */
 export function quarantineHolds(storageDir: string): QuarantineHold[] {
-  const newest = new Map<string, QuarantineHold>();
-  for (const hold of readQuarantineManifests(storageDir)) {
-    if (hold.manifest.released) continue;
-    newest.set(hold.manifest.documentId, hold);
-  }
-  return [...newest.values()];
+  const all = readQuarantineManifests(storageDir);
+  const ids = [...new Set(all.filter((h) => !h.manifest.released).map((h) => h.manifest.documentId))];
+  return ids.map((id) => unreleasedChain(all, id).at(-1)!);
 }
 
 /** The hold on one id, or null where no unreleased manifest names it. */
@@ -450,7 +471,7 @@ function movedBytesOf(hold: QuarantineHold): string {
  * that can land from the state it finds.
  */
 export function releaseQuarantinedDoc(storageDir: string, documentId: string, act: QuarantineReleaseAct): QuarantineRelease {
-  const held = readQuarantineManifests(storageDir).filter((h) => h.manifest.documentId === documentId && !h.manifest.released);
+  const held = unreleasedChain(readQuarantineManifests(storageDir), documentId);
   if (held.length === 0) return { ok: false, documentId, why: "no quarantine hold names this id" };
   const live = docStorePath(storageDir, documentId);
   let from: string | null = null;
