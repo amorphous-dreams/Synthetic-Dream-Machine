@@ -53,6 +53,9 @@ function rig(over: { lei?: Record<string, unknown>; leiOn?: Record<number, Recor
   return { calls, ports, treesRead: () => treesRead };
 }
 
+/** The thrown refusal itself, or an Error naming that the keep went through. */
+const thrown = async <E extends Error>(run: Promise<unknown>): Promise<E> =>
+  run.then(() => new Error("the keep went through") as E, (e: unknown) => e as E);
 const refusal = async (run: Promise<unknown>): Promise<string> => run.then(() => "no refusal", (e: unknown) => (e instanceof KeepRefused ? e.code : `threw ${String(e)}`));
 
 let steward: ReturnType<typeof ownerTree>, herm: ReturnType<typeof ownerTree>, wanderer: ReturnType<typeof ownerTree>;
@@ -152,14 +155,14 @@ describe("the keep rite, vessel half", () => {
 
   test("K9 keep-names-a-lei-it-cannot-see, and the chore gate names whose act the keep is", async () => {
     const shut = rig({ leiOn: {} });
-    const a = await riteKeep({ ...shut.ports, houseFaces: async () => ({ open: [0], shut: [2] }) }, { workspace: "backup" }).catch((e: unknown) => e as Error);
+    const a = await thrown<Error>(riteKeep({ ...shut.ports, houseFaces: async () => ({ open: [0], shut: [2] }) }, { workspace: "backup" }));
     expect(a.message).toMatch(/a keep lei may stand on a face not open \(h2\)/);
     expect(a.message).toMatch(/lares rite keep face=N/);
     const gated = rig({ leiOn: {} });
-    const b = await riteKeep({ ...gated.ports, houseFaces: async () => ({ open: [0, 1], shut: [] }) }, { workspace: "backup" }).catch((e: unknown) => e as Error);
+    const b = await thrown<Error>(riteKeep({ ...gated.ports, houseFaces: async () => ({ open: [0, 1], shut: [] }) }, { workspace: "backup" }));
     expect(b.message).toMatch(/a keep lei may stand on a face not read \(h1\)/);
     const seat = rig({ mount: 0 });
-    const c = await riteKeep({ ...seat.ports, houseFaces: async () => ({ open: [0, 1], shut: [] }) }, { workspace: "backup", face: 1 }).catch((e: unknown) => e as KeepRefused);
+    const c = await thrown<KeepRefused>(riteKeep({ ...seat.ports, houseFaces: async () => ({ open: [0, 1], shut: [] }) }, { workspace: "backup", face: 1 }));
     expect(c).toMatchObject({ code: "chore-face-not-mounted" });
     expect(c.message).toMatch(/the keep belongs to the operator's hand/);
     const none = rig({ leiOn: {} });
@@ -179,7 +182,7 @@ describe("the keep rite, vessel half", () => {
 
   test("K11 keep-names-its-code-once", async () => {
     const seat = rig({ mount: 0 });
-    const c = await riteKeep({ ...seat.ports, houseFaces: async () => ({ open: [0, 1], shut: [] }) }, { workspace: "backup", face: 1 }).catch((e: unknown) => e as KeepRefused);
+    const c = await thrown<KeepRefused>(riteKeep({ ...seat.ports, houseFaces: async () => ({ open: [0, 1], shut: [] }) }, { workspace: "backup", face: 1 }));
     expect(c.message).toMatch(/^chore-face-not-mounted: asked as h1/);
     expect(c.message).not.toMatch(/chore-face-not-mounted: chore-face-not-mounted/);
     expect(new KeepRefused("keep-workspace-malformed", "a name").message).toBe("keep-workspace-malformed: a name");
