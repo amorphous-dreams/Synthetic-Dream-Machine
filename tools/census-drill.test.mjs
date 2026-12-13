@@ -244,11 +244,13 @@ const freePort = () => new Promise((resolve) => {
 });
 
 /**
- * One scratch house: a marked root, founded under `name` (its custody sealed at birth by the harness route), standing and
- * unlocked. `lateFace(n, pet)` walks the late-face road a pūlama's shim walks: the vessel stands down, `found face=N` seals
- * and founds the face under the one route, the vessel stands again, and `persona new N` names and pours it there.
+ * One scratch house: a marked root, founded under `name` and each pet-name `faces` lists beside it (every face's custody sealed
+ * at birth by the harness route), standing and unlocked; with `faces`, the stand walks the shim's `up` after it (`wear
+ * pour=true`: each lit face wears settled once, names itself and pours its trees). `lateFace(n, pet)` walks the late-face road
+ * a pūlama's shim walks: the vessel stands down, `found face=N` seals and founds the face under the one route, the vessel
+ * stands again, and `persona new N` names and pours it there.
  */
-async function standHouse(tag, name, seed = () => {}) {
+async function standHouse(tag, name, seed = () => {}, faces = []) {
   const root = mkdtempSync(join(tmpdir(), `lares-census-drill-${tag}-`));
   for (const script of ["test-scratch-marker.mjs"]) {
     const r = spawnSync(process.execPath, [join(repo, "tools", script), root], { encoding: "utf8", env: { ...process.env, LAR_ROOT: root } });
@@ -259,7 +261,7 @@ async function standHouse(tag, name, seed = () => {}) {
   const port = await freePort();
   const env = { ...process.env, LAR_ROOT: root, LAR_PORT: String(port), LAR_SAME_ORIGIN: "true" };
   const lares = (args) => spawnSync(process.execPath, [cli, ...args], { cwd: repo, encoding: "utf8", env });
-  const found = lares(["found", "hearth=true", `name=${name}`, `root=${root}`, "skip-build=true"]);
+  const found = lares(["found", "hearth=true", `name=${name}`, ...(faces.length > 0 ? [`faces=${faces.join(",")}`] : []), `root=${root}`, "skip-build=true"]);
   assert.equal(found.status, 0, `found ${tag}: ${found.stdout}${found.stderr}`);
   let child = null;
   let log = "";
@@ -284,6 +286,10 @@ async function standHouse(tag, name, seed = () => {}) {
     assert.ok((a?.faceReadings ?? []).every((f) => f.reading === "opened"), `${tag} every face opens: ${JSON.stringify(a)}`);
   };
   await unlock();
+  if (faces.length > 0) {
+    const up = lares(["wear", "pour=true"]);
+    assert.equal(up.status, 0, `${tag}: lares wear pour=true (the up's pour)\n${up.stdout}\n${up.stderr}`);
+  }
   const stop = () => new Promise((resolve) => {
     if (child === null || child.exitCode !== null) return resolve();
     child.once("exit", () => resolve());
@@ -314,6 +320,7 @@ const POND = "lar:///ha.ka.ba/memory/reference/pond";
 const KITE = "lar:///ha.ka.ba/memory/feedback/kite";
 const PLAIN = "lar:///ha.ka.ba/notes/plain-record";
 const PAGE = "lar:///ha.ka.ba/notes/shared-page";
+const QUIET_PAGE = "lar:///ha.ka.ba/quiet/second-page";
 const FREE = "plain note";
 
 /** Run the instrument over the kept house's snapshot and the standing new house; answers its exit and its receipt. */
@@ -349,23 +356,26 @@ test("P2 two real houses: copy the owner trees into a fresh root, found, par; th
   const houses = [];
   try {
     // ── the kept house: a steward and an engineer, memory in the steward's daemon wiki, one shared wiki ──────────
-    const old = await standHouse("old", "steward");
+    const old = await standHouse("old", "steward", () => {}, ["engineer"]);
     houses.push(old);
-    await old.lateFace(1, "engineer");
     // A share to a working layer that rests sealed needs a lit holder of its key to hand the new seat its lockbox: light first.
     await old.unlock();
     old.must(["wiki", "init", "notes", "json=true"]);
     old.must(["wiki", "share", "notes", "read=engineer"]);
-    // A wiki that holds no page carries by its catalog entry, beside its share entry.
+    // A second shared wiki, under its own realm. Each carries a page: the trees road carries a wiki by its leaf on disk
+    // (`realms/<pet>/wikis/<slug>/`), and a wiki that holds no page writes no leaf, so it crosses nothing.
     old.must(["wiki", "init", "quiet", "json=true"]);
     old.must(["wiki", "share", "quiet", "read=engineer"]);
     // The rite holds each working layer before the down (a cold wiki reads `document-unavailable`), and the wiki carries a page,
-    // so its working layer rests on disk and the new founding's pour re-stands it (an empty wiki carries its share entry alone).
+    // so its working layer rests on disk and the new founding's pour re-stands it, minting the wiki its realm folder declares.
     old.must(["wiki", "hold", "notes"]);
     old.must(["wiki", "hold", "quiet"]);
     const page = join(scratch, "page.mem");
     writeFileSync(page, memeText(PAGE, "a page on the shared wiki", ""));
     old.must(["put", `title=${PAGE}`, "recipe=notes", `file=${page}`, "json=true"]);
+    const quietPage = join(scratch, "quiet-page.mem");
+    writeFileSync(quietPage, memeText(QUIET_PAGE, "a page on the quiet wiki", ""));
+    old.must(["put", `title=${QUIET_PAGE}`, "recipe=quiet", `file=${quietPage}`, "json=true"]);
     for (const [uri, body, meta] of [[HERON, "remember the heron", `tags = "stage/index"\ndescription = "the heron"\n`], [POND, "the pond at dusk", ""], [KITE, "fly the kite low", ""]]) {
       const file = join(scratch, `${uri.split("/").pop()}.mem`);
       writeFileSync(file, memeText(uri, body, meta));
@@ -388,9 +398,8 @@ test("P2 two real houses: copy the owner trees into a fresh root, found, par; th
       // THE IDENTITY-BOUND CONFIG leaves before the founding (founding runbook #/fresh-state); the share file and the consent stay.
       for (const rel of ["last-worn-face", "kukulu-permanent.json", "face-labels", "kahua-index.toml"]) rmSync(join(root, "config", rel), { recursive: true, force: true });
       for (const f of existsSync(join(root, "config")) ? readdirSync(join(root, "config")) : []) if (f.startsWith("standing-report.")) rmSync(join(root, "config", f), { force: true });
-    });
+    }, ["engineer"]);
     houses.push(fresh);
-    await fresh.lateFace(1, "engineer");
     fresh.must(["wiki", "hold", "notes"]);
     fresh.must(["wiki", "hold", "quiet"]);
 
