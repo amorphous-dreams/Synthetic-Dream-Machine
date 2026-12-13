@@ -6,7 +6,7 @@
 ```toml meta
 cacheable  = true
 namespace  = "&#x2299;"
-role       = "The vessel door carries four primitives and one read inside LAR_ROOT, the rotate and rite sub-doors, the founding · refresh · rebuild rites, one spelling per motion with every unknown name refusing, and the witnesses that verify the surface."
+role       = "The vessel door carries two primitives and one read inside LAR_ROOT, the rotate and rite sub-doors, the founding · refresh · rebuild rites, one spelling per motion with every unknown name refusing, and the witnesses that verify the surface."
 status-why = "the door stands, the compositions ride it as rites, every caller names the door and every unknown name refuses as an unknown command; walked by the founding and contract witnesses and the founding rehearsal harness"
 tags       = ["lar:///ha.ka.ba/lares/api/pono/meme", "lararium/api/lares-lararium-binding", "lifecycle/standing"]
 title      = "lar:///ha.ka.ba/lares/cli/vessel-door"
@@ -74,13 +74,12 @@ One invocation writes one radius, and a rite composes its own door's radius alon
 
 <<~ ahu slot=`#/the-primitives`>>
 
-!! What the door answers — three primitives and one read
+!! What the door answers — two primitives and one read
 
 Every substrate motion in this CLI composes from these, and no composition earns a primitive's seat. The founding answers at the root (`lares found`, <<~ loulou uri=`lar:///engine.vessel.founds`>>): the operator types it through the shim, and the shim's exec inside the keeper names the same word, so one spelling answers at every seat.
 
 <<~ has entity=`Primitive` name=`stand` params=`brings the daemon up, foreground or detached, and reports what it found ~ attach when one already answers`>>
 <<~ has entity=`Primitive` name=`stop` params=`ends a running daemon by port, signals gracefully and waits for its exit ~ never a restart in disguise`>>
-<<~ has entity=`Primitive` name=`lay` params=`lays every bags holding back into its doc, kind-routed, diff-gated ~ idempotent; a converged tree no-ops`>>
 
 ''The read beside them'': `read` — the pure inspection that starts nothing (bootstrap
 presence, storage size, port, seal state, personas, quorum).
@@ -123,7 +122,6 @@ moving the old homes aside (<<~ loulou uri=`lar:///ha.ka.ba/lares/docs/stable-fo
 | build · stop · stand | `vessel rite refresh` |
 | re-derive · stand | `vessel rite rebuild` |
 | the internal re-derive, or the mesh overturn | internal step: `vessel rite rebuild` · `nexus kahuli` |
-| lay | `vessel lay` |
 | read | `vessel read` |
 | a wipe, in any composition | no door — a fresh start runs by hand |
 
@@ -141,7 +139,7 @@ and cannot be expressed as a sequence of the others. Everything else composes.
 
 `lares found` seals the hearth under one human route before `lares up` stands the vessel.
 The boot cuts checkout canon into the floor; face and realm wiki leaves pour as live records.
-No founding composition or canon lay follows it.
+No founding composition follows it: each stand pours what the disk declares.
 
 ''A RITE THAT NEVER RESTARTS NEVER RETURNS TO THE FLOOR.'' Every boot rests at the floor until a lit pūlama's
 dial answers (`lares wear`), and nothing stored lifts it. A movement that RESTARTS the daemon drops the key the
@@ -169,8 +167,8 @@ moved.
 # ''THE FOUNDING RUNBOOK.'' It instructs substrate verbs directly, and as the operator-instruction source a
   stale command there fails at the worst moment a command can fail. `tools/rite-commands-witness.sh` reads
   each instructed command against its door's verb table, as the built binary's `help json=true` projects the entries.
-# ''THE REHEARSAL HARNESS.'' `tools/rehearse-founding.sh` walks the rite by name; its preflight, its founding
-  step and its lay step all name the door.
+# ''THE REHEARSAL HARNESS.'' `tools/rehearse-founding.sh` walks the rite by name; its preflight and its founding
+  step both name the door.
 # ''THE CONTAINER BOOT + THE WITNESS SCRIPTS.'' They found and stand vessels by verb name.
 # ''THE SESSION-START HOOK.'' It calls the entry point with the observe capability. The capability must
   survive the rename intact — a hook that gains the standing capability by accident turns looking into
@@ -273,6 +271,6 @@ because a verification an operator has to remember to run is a verification that
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;4aT17Bw3TCzNDXlEjcIk6rzKQZULjTAaVtr32QkXAck`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;tbDCfI0z8F1cgKhkQB_1aoXAxLfaEvhZ9ExlhcE_fqE`>>
 
 <<^ code=`&#x0004;` to=`?`>>

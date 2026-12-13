@@ -127,7 +127,7 @@ describe("lares surface check, from a realm pool", () => {
     expect(await run(["check"], { realm: "Garden" })).toBe(0);
   });
 
-  test.each(["kahua-index.toml", "share.tid", "kahua-pending.json", "face-labels/abc.json"])("★ a realm pool top holding the pet-name map %s passes ★", async (name) => {
+  test.each(["kahua-index.toml", "share.tid", "face-labels/abc.json"])("★ a realm pool top holding the pet-name map %s passes ★", async (name) => {
     plant(join(notes, name), "x\n");
     expect(await run(["check"])).toBe(0);
   });

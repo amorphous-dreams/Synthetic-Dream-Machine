@@ -48,7 +48,7 @@
  *                   and at par it writes the permanent mark (head, image, branch) the next run's supersede reads
  *   9. seed         after a raise that stood, the rite names a newer seed offer (the seed's floor) the release carries than the
  *                   vessel serves, by its card. Canon follows no raise: the vessel cuts the checkout's canon into its floor at each
- *                   boot and on each hint, so the house reads the head's canon with no lay (floor-design §1)
+ *                   boot and on each hint, so the house reads the head's canon by itself (floor-design §1)
  *
  * A QUIET DAY spends nothing: a vessel that already runs the image under a lit pūlama begins no rite; the raise only tops
  * up the unlock and the face worn.

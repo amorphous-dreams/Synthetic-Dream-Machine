@@ -149,6 +149,6 @@ export function ingestWaveRefusal(verb: string, args: unknown, limits: WaveLimit
     reason: INGEST_WAVE_OVER_BUDGET, weight, limits,
     message: `${INGEST_WAVE_OVER_BUDGET}: this INGEST wave weighs ${tiddlers.carriers} carriers${extra} · ${mib(weight.bytes)} · ~${weight.ops} objects, `
       + `past one document's wave budget of ${limits.count} tiddlers · ${mib(limits.bytes)} · ${limits.ops} objects; nothing ran. `
-      + "Send it in pages (`lares ingest` and `lares vessel lay` page by themselves).",
+      + "Send it in pages (`lares ingest` and the vessel's pour page by themselves).",
   };
 }

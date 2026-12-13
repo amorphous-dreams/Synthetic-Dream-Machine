@@ -6,7 +6,7 @@ import { branchWords, deadDoorOver, handlerModules, namedCommands } from './door
 // A stand-in registry: a flat table, a tree, an argument door, a pass-through door, and a door with a leading argument.
 const deadDoor = deadDoorOver({
   lines: [
-    { name: 'vessel', verbs: ['request', 'lay'] },
+    { name: 'vessel', verbs: ['request', 'stand'] },
     { name: 'meme', verbs: { check: null, offer: ['show'] } },
     { name: 'wear', verbs: null },
     { name: 'mempalace', verbs: ['setup'], passes: true },

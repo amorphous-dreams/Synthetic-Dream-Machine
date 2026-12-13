@@ -24,7 +24,7 @@ These ranges name the source at `e262312f1`; each later cut must reread its boun
 | checkout-capture | `packages/lararium-node/src/disk-capture.ts:1-275`; `packages/lararium-node/src/disk-projector/capture.ts:1-189` | Compares and lands checkout words using field-aware agreement. |
 | shore-flush | `packages/lararium-node/src/shore-verb.ts:140-320`; `packages/lararium-node/src/disk-projector/start.ts:121-129` | Drains or reports owed projection work across a bounded shutdown. |
 | projection-siting | `packages/lararium-node/src/disk-projector/siting.ts:1-109`; `packages/lararium-node/src/bag-paths.ts:398-509,600-709` | Sites carriers and recovery drafts under confinement and ownership checks. |
-| founding-lay | `packages/lares-cli/src/commands/found.ts:1-222`; `packages/lares-cli/src/commands/lay.ts:1-459`; `packages/lararium-node/src/ingest-scan.ts:167-205` | Routes founding and restored holdings through the ingest gate. |
+| founding-pour | `packages/lares-cli/src/commands/found.ts:1-222`; `packages/lararium-node/src/founding-pour.ts:1-138`; `packages/lararium-node/src/wiki-leaves.ts:1-100` | Pours each leaf the disk declares through the ingest gate. |
 | lei-strings | `packages/lares-cli/src/commands/lei.ts:1-369`; `packages/lares-cli/src/commands/rite.ts:1-747` | Strings and reports the keep after the vessel can answer. |
 | house-shim | `tools/lares-container.sh:1-2845` | Resolves house-bound configuration and dispatches lifecycle acts. |
 
@@ -39,7 +39,7 @@ heleuma="ha" module-ref="lar:///ha.ka.ba/lararium/node/source/face-turn" role="c
 heleuma="ha" module-ref="lar:///ha.ka.ba/lararium/node/source/checkout-capture" role="code-meme: captures checkout words" source-file="packages/lararium-node/src/checkout-capture.ts"
 heleuma="ha" module-ref="lar:///ha.ka.ba/lararium/node/source/shore-flush" role="code-meme: flushes and reports shore debt" source-file="packages/lararium-node/src/shore-flush.ts"
 heleuma="ha" module-ref="lar:///ha.ka.ba/lararium/node/source/projection-siting" role="code-meme: sites projected carriers" source-file="packages/lararium-node/src/projection-siting.ts"
-heleuma="ha" module-ref="lar:///ha.ka.ba/lararium/node/source/founding-lay" role="code-meme: lays founding holdings" source-file="packages/lararium-node/src/founding-lay.ts"
+heleuma="ha" module-ref="lar:///ha.ka.ba/lararium/node/source/founding-pour" role="code-meme: pours the leaves the disk declares" source-file="packages/lararium-node/src/founding-pour.ts"
 heleuma="ha" module-ref="lar:///ha.ka.ba/lares/cli/source/lei-strings" role="code-meme: strings and reports keep lei" source-file="packages/lares-cli/src/lei-strings.ts"
 heleuma="ha" module-ref="lar:///ha.ka.ba/lares/tools/source/house-shim" role="code-meme: resolves and routes the house" source-file="tools/house-shim.sh"
 ```
@@ -66,6 +66,6 @@ The custody transport lands first. Next, inspect face-turn, face-unlock and shor
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;XRk7U9t7hCkOUbuJlA5WDRqH4pZorF1WUlZUuaYUidQ`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;kEaiT0uDRPdmwF_V4OAVW9sA9GqfMRHdJqBgnRvTrzI`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -39,7 +39,7 @@ describe("lares surface check", () => {
   });
 
   // A PET NAME BINDS NOTHING: the map files that name a face's pet name may rest anywhere, with or without a remote.
-  test.each(["kahua-index.toml", "share.tid", "kahua-pending.json", "face-labels/abc.json"])("★ a pool top holding the pet-name map %s passes, remote or none ★", async (name) => {
+  test.each(["kahua-index.toml", "share.tid", "face-labels/abc.json"])("★ a pool top holding the pet-name map %s passes, remote or none ★", async (name) => {
     plant(join(heron, name), "x\n");
     expect(await check()).toBe(0);
     git(heron, "remote", "add", "origin", "git@example.invalid:heron.git");

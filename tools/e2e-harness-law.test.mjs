@@ -258,7 +258,7 @@ test("CONTROL: the port scanner also reads the lowercase, compound, templated an
 test("CONTROL: the gated set is derived from the CLI's own tables, and names the founding and booting doors", () => {
   const gated = gatedVesselSubs();
   assert.deepEqual(gatedRoots(), ["found"]);
-  for (const door of ["stand", "lay"]) assert.ok(gated.includes(door), `${door} missing from ${gated}`);
+  for (const door of ["stand", "floor"]) assert.ok(gated.includes(door), `${door} missing from ${gated}`);
   for (const free of ["read", "stop"]) assert.ok(!gated.includes(free), `${free} is the gate's own exception`);
 });
 

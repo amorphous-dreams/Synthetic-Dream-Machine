@@ -5,9 +5,8 @@
  * working tiddler (`My Notes.tid`, `Room 4.tid`, `Time_ dusk.tid`, `$__config_Foo.tid`) in a face's daemon mirror never
  * read back, and after a re-found every plain-title working tiddler dropped, with no line said. These vectors hold:
  *
- *   S1  the mirror lay reads plain-title files back under their in-band titles (`Time: dusk`, not `Time_ dusk`)
+ *   S1  a mirror wave reads plain-title files back under their in-band titles (`Time: dusk`, not `Time_ dusk`)
  *   S2  every skip carries its file and its reason, and `skipped + entries == files` holds over a scan
- *   S3  the lay's lines print each skip, file and reason
  *   S4  a personal-layer file under `lares ingest watch=true` (`fileToUriForSource`) derives its title: a loci `.mem` and a plain one
  *   S5  `lares ingest watch=true` prints its skips even when no candidate rides the wave
  *   S6  the mirror walk honours HOUSE_IGNORED: no `.git/`, `.vscode/`, `.shore/`, atomic temp, `.orphans/` or view-state file rides
@@ -16,8 +15,7 @@ import { describe, test, expect, beforeEach, afterEach } from "vitest";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { SyncedTree } from "@lararium/node";
-import { liveLay, mirrorFiles, mirrorLines, type MirrorSeedResult, type MirrorWave } from "../src/seed-mirrors.js";
+import { SyncedTree, liveLay, mirrorFiles, type MirrorWave } from "@lararium/node";
 import { scanFiles, fileToUriForSource, skipLines } from "../src/ingest-core.js";
 
 const WORKING = "lar:///ha.ka.ba/wikis/daemon/working";
@@ -49,7 +47,7 @@ const probe = (asked: string[]) => async (o: { candidates: readonly { uri: strin
 };
 
 describe("no silent skips", () => {
-  test("S1 — the mirror lay reads every plain-title working tiddler back under its in-band title", async () => {
+  test("S1 — a mirror wave reads every plain-title working tiddler back under its in-band title", async () => {
     daemonMirror();
     const asked: string[] = [];
     const wave: MirrorWave = { source: P(`faces/hearth-one/wikis/daemon`), uriDir: P("faces/hearth-one/wikis"), toBag: WORKING, skipTop: ["temp"] };
@@ -71,17 +69,6 @@ describe("no silent skips", () => {
     expect(scan.skipped.map((s) => s.file).sort()).toEqual([join(source, "$__state_fold.tid"), join(source, "README")]);
     for (const s of scan.skipped) expect(s.why.length).toBeGreaterThan(0);
     expect(skipLines(scan.skipped)).toEqual(scan.skipped.map((s) => expect.stringContaining(s.file)));
-  });
-
-  test("S3 — the lay's lines print each skip, file and reason", () => {
-    const r: MirrorSeedResult = {
-      applied: true, minted: [], any: true, benchWaiting: [],
-      kahua: { preview: [], lifted: [], pending: [], waiting: [], refused: [] }, waiting: [], refusals: [],
-      layers: [{ mirror: "working hearth-one", toBag: WORKING, planned: 0, landed: 0, kapae: 0, stoodOff: [], refused: [], skipped: [{ file: "/m/README", why: "carries no filetype extension" }] }],
-    };
-    const { out, err } = mirrorLines(r);
-    expect(out.join("\n")).toMatch(/skipped 1/);
-    expect(err).toContain("    skips: /m/README (carries no filetype extension)");
   });
 
   test("S4 — a personal-layer file under `lares ingest watch=true` derives its title", () => {

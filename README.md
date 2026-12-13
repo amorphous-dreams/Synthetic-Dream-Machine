@@ -153,11 +153,7 @@ These directories contain source material from the When Time Fades ecosystem by 
 
 #### Workspaces take the house's projection
 
-A Lararium house lays its canon (`bags/`, `wikis/`) from the workspace `LARES_WORKSPACE` names and projects bags, wikis and rendered artifacts back into it. The operator names each workspace; for the Kahu cabal the repo checkout stands as the working surface, so canon edits land in the tracked tree as source-control write-back. Read-back follows descent: a fast-forward of the workspace's commit flows in, a fork (a branch switch, a rebase, a reset) holds the house's canon and asks which side stands. What notices the commit moving stands owed; until then the operator reads moved canon in by hand:
-
-```sh
-lares vessel lay                            # the standing house reads the workspace's canon
-```
+A Lararium house lays its canon (`bags/`, `wikis/`) from the workspace `LARES_WORKSPACE` names and projects bags, wikis and rendered artifacts back into it. The operator names each workspace; for the Kahu cabal the repo checkout stands as the working surface, so canon edits land in the tracked tree as source-control write-back. Read-back follows descent: a fast-forward of the workspace's commit flows in, a fork (a branch switch, a rebase, a reset) holds the house's canon and asks which side stands. The vessel cuts the workspace's canon into its floor at each boot and on each hint its checkout watch reads, so moved canon reads in with no hand act.
 
 `tools/house-canon.mjs` stays as a tool where a separate pinned clone serves a house (`stand`, `move`, `read`). The [founding runbook](bags/lararium/ha.ka.ba/lararium/mesh/founding-runbook.mem) (`#/prepare`) carries the whole walk.
 

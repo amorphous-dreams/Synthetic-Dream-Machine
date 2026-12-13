@@ -51,7 +51,7 @@ The operator split the hearth in two (2026-11-07: //"Pono, approve the dogfood/k
 Two different boundaries answer to "the hearth stands":
 
 # ''The offline hearth act.'' `lares found hearth=true name='<label>'` (`lares-cli/src/commands/found.ts`, then `lararium-node/src/commands/found-hearth.ts`) initializes the place, seats the one-chair seed charter, founds persona zero, admits its group and lands the Kahu realm. It prints "the hearth stands" before any daemon starts.
-# ''The live, sovereign, seeded household under the operator's hand.'' The founding runbook (<<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/founding-runbook`>>) runs `found hearth=true`, `up` (a TTY unlock), then `vessel lay apply=true yes=true`. No call inside the rite demands household HTTPS, a phone, the joined gate or `M6`; the road demands them before the operator's `M4`.
+# ''The live, sovereign, seeded household under the operator's hand.'' The founding runbook (<<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/founding-runbook`>>) runs `found hearth=true`, `up` (a TTY unlock), then `wear`, whose pour lands each face root and each realm leaf. No call inside the rite demands household HTTPS, a phone, the joined gate or `M6`; the road demands them before the operator's `M4`.
 
 ''The shortest mechanical route'' reuses the separate primitives the runbook already names. ''The shortest authorized route'' finishes the road's pre-rite qualifications, proves the final candidate in a scratch household, then hands the operator those same primitives on a TTY. The code enforces only part of the road's admission rule.
 
@@ -92,7 +92,7 @@ The walk reversed into slices. Sizes and order carry INFER; the road's four-lane
 # ''L · Browser slices 6 and 7, then `X0b`'' (links 3 and 4), after `P27` in the road's order.
 # ''M · Bake and build the final candidate'' (link 11).
 # ''M/L · Prove `M3` from that candidate'' (link 2): joined node and browser founding, `X0b`'s crash controls, `G55`, `G56`, drain checks, the real phone over household HTTPS, durability before binding, green CI and held-out on the exact SHA.
-# ''S · Pre-rite and `M4` by hand'' (links 1, 9 to 11): confirm projection, rename old homes, then on the TTY `found hearth=true`, `up` with its live unlock, `vessel lay apply=true yes=true`, and the read-backs (`vessel read`, `persona list`, `nexus seal show`, `get meme=true`); then the browser slot and the join acts.
+# ''S · Pre-rite and `M4` by hand'' (links 1, 9 to 11): confirm projection, rename old homes, then on the TTY `found hearth=true`, `up` with its live unlock, each `wear` and its pour, and the read-backs (`vessel read`, `persona list`, `nexus seal show`, `get meme=true`); then the browser slot and the join acts.
 
 <<~/ahu>>
 
@@ -127,6 +127,6 @@ Each needs a run, never another read: exact-candidate green (CI and held-out on 
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;ZldeuSH_NnBr3C_2mNZvvpUtfVB5uQHnikG86CfYcJU`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;IHRjwqDmDIoDYyTDhEcqxzofQYjopXhuQjWecsk7Jtg`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -188,7 +188,7 @@ export function namedBagMirror(
  * A face root holds ONLY the face's private planes: a shared wiki's workspace and every domain bag rest in their realm pool
  * (`realms/<realm pet name>/wikis/<slug>/` and `/bags/<slug>/`, or the workspace a share entry names), one disk copy whichever
  * face wears. No index file that maps one face to another
- * (`face-labels/`, `kahua-index.toml`, `share.tid`, `kahua-pending.json`) ever rests under `faces/`, so a face pool that syncs
+ * (`face-labels/`, `kahua-index.toml`, `share.tid`) ever rests under `faces/`, so a face pool that syncs
  * or pushes carries its own planes alone.
  */
 export const FACES_PROJECTION_DIR = "faces";

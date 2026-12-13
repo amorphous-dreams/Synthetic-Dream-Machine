@@ -1,5 +1,5 @@
 /**
- * ingest-core — the disk→records gesture as the CLI runs it: the one-shot `lares ingest`, the watcher, the lay. The pure
+ * ingest-core — the disk→records gesture as the CLI runs it: the one-shot `lares ingest` and the watcher. The pure
  * machinery (the scan, the candidates, the deletions, the standing helpers, the settle, the siting call) stands in
  * `@lararium/node` (`ingest-scan`), so the vessel's own watch over a face's pool runs the SAME path; this module re-exports it
  * and fills its submit port with the verb socket (`submitIngest`), staging pointer bodies to the corpus CAS on the way.

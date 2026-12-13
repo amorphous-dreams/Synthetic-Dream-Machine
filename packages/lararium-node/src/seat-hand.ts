@@ -71,7 +71,7 @@ export function seatFaceRefusal(input: { readonly seat: SeatKind | null; readonl
     return wear.ok ? null : wear.message;
   }
   if (input.worn !== null && input.named === input.worn) return null;
-  return `face-hand-refused: the AI seat acts as the worn face${input.worn !== null ? ` (h${input.worn})` : ""} alone, and this call names h${input.named}; only the operator's own hand (\`lares vessel lay\`, \`lares import\`, \`lares bag share\`) names another face. To READ another lit face, name it as the call's \`target\``;
+  return `face-hand-refused: the AI seat acts as the worn face${input.worn !== null ? ` (h${input.worn})` : ""} alone, and this call names h${input.named}; only the operator's own hand (\`lares import\`, \`lares bag share\`) names another face. To READ another lit face, name it as the call's \`target\``;
 }
 
 /** The class a seat refusal names (`face-dark`, `lit-faces-empty`, `face-hand-refused`): the text before its first colon. */

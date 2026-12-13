@@ -154,9 +154,9 @@ export const FACE_LAYER_WAITS = /\bface-unresolved\b|\bdocument-unavailable\b/;
  */
 export { foldWaveRefusal };
 
-/** The words a SHUT face reads: unlock it, then lay (or import) again. A named expected state, never a conflict, and it
- *  never blocks the faces that stand open (THE LIT SET: one lay lays every open face, each in its own layer). */
-export function unlockItLine(face: { readonly handleIndex: number; readonly petname: string | null }, verb: "lay" | "import"): string {
+/** The words a SHUT face reads: unlock it, then import again. A named expected state, never a conflict, and it never blocks
+ *  the faces that stand open (THE LIT SET: one import carries every open face, each in its own layer). */
+export function unlockItLine(face: { readonly handleIndex: number; readonly petname: string | null }, verb: "import"): string {
   return `${face.petname ?? `h${face.handleIndex}`} stays shut: \`lares pulama light ${face.handleIndex}\`, then ${verb} again`;
 }
 

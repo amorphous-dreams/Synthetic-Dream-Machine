@@ -9,14 +9,13 @@
  * this door. A door absorbs new capability; a plane with no door has nowhere to put it but the top,
  * and that is how a top-level verb count grows back.
  *
- * ── THREE PRIMITIVES + ONE READ ────────────────────────────────────────────────────────────────
+ * ── TWO PRIMITIVES + ONE READ ─────────────────────────────────────────────────────────────────
  * A primitive names ONE motion and cannot be expressed as a sequence of the others. Everything else
  * composes, and a composition earns a pet-name rather than a top-level name. The founding stands at the
  * root (`lares found`, commands/found.ts): one spelling at the shim and inside the keeper alike.
  *
  *   stop   ends a running daemon by port, graceful then forced — never a restart in disguise
  *   stand  brings the daemon up, foreground or detached, and reports what it found
- *   lay    lays every disk mirror (faces, realms, other wikis' working) back into its one layer, diff-gated — idempotent
  *   read   the pure inspection that starts nothing
  *
  * `release` ends one quarantine hold (`<documentId> [keep=true|fresh=true]`): a hand's write over the stopped store, so it holds a
@@ -42,7 +41,6 @@ import type { ParsedArgs } from "../parse-args.js";
 import { helpLines } from "../command-help.js";
 import { cmdStand }     from "./stand.js";
 import { posturePlan, posturePlanNotice } from "./posture-plan.js";
-import { cmdLay }     from "./lay.js";
 import { cmdRead, cmdStop } from "./read.js";
 import { cmdRelease } from "./vessel-release.js";
 import { cmdRotatePlace } from "./rotate-place.js";
@@ -66,7 +64,7 @@ type Sub = (args: ParsedArgs) => Promise<number>;
 /**
  * Hand the sub-door's own args down, with the sub-door NAME consumed.
  *
- * The handlers beneath read `positional[0]` as their first real argument, so leaving "lay" or "read"
+ * The handlers beneath read `positional[0]` as their first real argument, so leaving "stop" or "read"
  * sitting there would silently feed each handler its own name — the kind of defect that reads as a
  * mysterious argument rather than as a dispatch bug.
  */
@@ -145,7 +143,6 @@ const SUBS: Readonly<Record<string, { readonly run: Sub }>> = {
   rotate: { run: (a) => cmdRotatePlace(under(a)) },
   stand: { run: standVessel },
   stop:  { run: (a) => cmdStop(under(a)) },
-  lay:   { run: (a) => cmdLay(under(a)) },
   breath: { run: async (a) => {
     // THE BREATH THE ISLANDS WRITE (`island-breath`): this process reads the records beside the vessel and asks the vessel nothing.
     const breath = readIslandBreath(breathDirFromEnv());

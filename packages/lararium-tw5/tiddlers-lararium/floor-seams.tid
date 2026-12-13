@@ -38,7 +38,7 @@ SEAM projector-base-pin trunk
 MOVES projector-base-pin n disk-projector* disk-projector/* disk-capture* heads-rest* synced-tree* projection-gate* carrier-render* native-landing* partial-landing* temp-layer*
 MOVES projector-base-pin m projection-* mirror-paths* pinned-doc* override-base*
 MOVES projector-base-pin t tw5-projection* landed-ledger* wave-landing* override-bases*
-MOVES projector-base-pin c seed-mirrors* commands/refresh*
+MOVES projector-base-pin c commands/refresh*
 GUARDS projector-base-pin e2e carrier-roundtrip corpus-feed nonmeme-parity minted-canon-projection meme-orphan-walk promotion-publish-diff wikis-ingest-back ingest-quiescence catfood-memory-restand
 GUARDS projector-base-pin path packages/lares-cli/tests/ingest-settles-every-entry.test.ts packages/lares-cli/tests/shore-*.test.ts
 
@@ -361,7 +361,7 @@ MOVES residency-hold-cap c commands/act* commands/share-cmd*
 MOVES disk-shore t drain* modules/draft-compare*
 MOVES disk-shore c commands/draft*
 
-MOVES projector-base-pin c commands/partial-file* seed-mirror-leg*
+MOVES projector-base-pin c commands/partial-file*
 MOVES ingest-gate m executable-class*
 MOVES ingest-gate c tag-blobs*
 MOVES glass-record-port m record-port* lar-camera*

@@ -16,7 +16,7 @@ uri-path  = "engine.vessel.composes"
 
 ! engine.vessel.composes ~ the pet-named compositions over the vessel primitives
 
-`lares vessel rite <petname>` runs one composition: `founding` (found · stand · lay, halting at the first step that refuses, each idempotent), `refresh` (build · stop · stand) or `rebuild` (re-derive · stand). Bare it lists the rites; an unknown name refuses with exit 2.
+`lares vessel rite <petname>` runs one composition: `founding` (found · stand, halting at the first step that refuses, each idempotent), `refresh` (build · stop · stand) or `rebuild` (re-derive · stand). Bare it lists the rites; an unknown name refuses with exit 2.
 
 <<~/ahu>>
 
@@ -26,7 +26,7 @@ uri-path  = "engine.vessel.composes"
 
 ```memetic-wikitext
 <<has entity=`example` name=`list` params=`~ list the rites`>>
-<<has entity=`example` name=`founding` params=`petname/founding ~ found, stand and lay`>>
+<<has entity=`example` name=`founding` params=`petname/founding ~ found and stand`>>
 ```
 
 <<~/ahu>>
@@ -99,6 +99,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;dxt9ZJkNsbWpL8zFUhdVRVRAOTG0fMkmqn5l6UuNE7k`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;-9P5a6ker0BRoVZ8VXAa430379PPJccTSSLovKCvQXo`>>
 
 <<^ code=`&#x0004;` to=`?`>>

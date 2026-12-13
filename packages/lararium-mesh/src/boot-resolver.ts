@@ -47,7 +47,7 @@ export interface BootFaultVerdict { readonly reason: "doc-unavailable"; readonly
 
 export function bootFaultVerdict(obs: { reason: "terminal"; label: string; url: string }): BootFaultVerdict {
   return { reason: "doc-unavailable", message: `[boot] ${obs.label} (${obs.url}) — no reachable copy: no peer carries it. `
-    + "Read the store first with `lares vessel read vessel`; if absent, restore a known-good carrier and run `lares vessel lay apply=true yes=true`. "
+    + "Read the store first with `lares vessel read vessel`; if absent, restore a known-good carrier to its disk mirror and stand the vessel (`lares vessel stand`): its pour lands it. "
     + "If the store reads damaged, found a fresh root with `lares found root=<fresh-root>`, restore its known-good carriers, and seed it." };
 }
 

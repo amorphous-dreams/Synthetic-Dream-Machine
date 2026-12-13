@@ -4,7 +4,6 @@
  *   lares shore [list] [face=N]                         what pends for a hand (a lit sibling's shore by its face)
  *   lares shore restore (<uri>… | all=true count=<n>) [bag=<bagUri>] [yes=true]
  *   lares shore remove  (<uri>… | all=true count=<n>) [bag=<bagUri>] [yes=true]
- *   lares shore lift-kahua count=<n>
  *   lares shore flush
  *   lares shore log [kind=<k>] [held=true] [boot=<id>]
  *
@@ -20,7 +19,7 @@
  *     the vessel's socket refuses a seat's `restore` or `remove` (`shoreHandCode`, `@lararium/node`).
  *
  * THE SHORE NAMES WHAT IT LETS GO. Where a commit took a pending removal's file from its checkout, `list`, the `remove`
- * answer and the lay's closing lines name that commit beside the entry: short sha, subject, PR, and the ashes git keeps
+ * answer name that commit beside the entry: short sha, subject, PR, and the ashes git keeps
  * (`<sha>^:<path>`); `remove` adds where the commit says the substance went. JSON carries it as `retiredBy`. A receipt,
  * never a gate: no checkout, no git, or a spent bound leaves every line as it stands (`shore-retirement.ts`).
  *
@@ -33,10 +32,6 @@
  * daemon island (the `shore` verb itself), each answering for the mirrors it holds (`askShore`). The list
  * reads both as one shore and names each entry's island; an answer goes to the island that holds its state.
  *
- * `lift-kahua count=<n>` lifts the kahua items a lay previewed and left pending (`seed-mirrors.ts`): it runs the lay's
- * mirror leg again, and lifts only where n equals the count the preview reads now; a wrong count refuses and lifts nothing.
- * `list` names each pending item (face, title, body digest) beside the shore's own entries.
- *
  * `flush` asks the vessel to flush EVERY island that mounts a disk shore (the daemon's with each lit sibling's projector, and
  * every resident wiki's: the same flush the teardown runs, through the custody door's `shore-flush` frame), and names what each
  * wrote, what it could not and why (`askShoreFlush`). It takes nothing and asks no confirmation. Exit: 0 every island wrote what
@@ -44,8 +39,7 @@
  *
  * `face=N` names a LIT SIBLING's shore: every lit face projects under its own root through its own projector in the daemon
  * island, so `list`, `restore` and `remove` read and answer that face's pending removals without wearing it. A face that
- * stands no projection refuses `face-unprojected`. `settle`, `flush` and `lift-kahua` read no face, so each refuses `face=`
- * as usage.
+ * stands no projection refuses `face-unprojected`. `settle` and `flush` read no face, so each refuses `face=` as usage.
  */
 
 import { createInterface } from "readline/promises";
@@ -58,12 +52,10 @@ import { vesselDid } from "../env.js";
 import { askShore, askShoreFlush, readShoreList, shoreFlushExit, type ShoreAnswer, type ShoreFlushReading } from "../shore-core.js";
 import { cmdShoreLog } from "./shore-log.js";
 import { cmdShoreSettlement } from "./shore-settlement.js";
-import { readKahuaPending, LIVE_MIRROR_DOORS } from "../seed-mirrors.js";
-import { runMirrors } from "../seed-mirror-leg.js";
 import { otakiageLine, pendingReceipts, retirementLine, withRetiredBy, type Retirement } from "../shore-retirement.js";
 
 /** The acts this door carries. */
-export const SHORE_ACTS = ["list", "restore", "remove", "settle", "lift-kahua", "flush", "log"] as const;
+export const SHORE_ACTS = ["list", "restore", "remove", "settle", "flush", "log"] as const;
 export type ShoreAct = (typeof SHORE_ACTS)[number];
 /** The acts a lit sibling's shore answers by its face (`face=N`); the rest read the worn face, or no face at all. */
 const FACE_ACTS: ReadonlySet<ShoreAct> = new Set(["list", "restore", "remove"]);
@@ -85,11 +77,6 @@ export function shoreArgs(act: ShoreAct, args: ParsedArgs): { readonly args: Rec
   if (act === "list") return { args: { op: "list", ...withBag } };
   if (act === "flush") return { args: { op: "flush" } };
   if (act === "log") return { args: { op: "log" } };
-  if (act === "lift-kahua") {
-    const countText = args.options["count"];
-    if (countText === undefined || !/^(?:0|[1-9][0-9]*)$/.test(countText)) return { usage: "lift-kahua names the count of pending kahua items `lares shore` lists: lares shore lift-kahua count=<n>" };
-    return { args: { op: "lift-kahua", count: Number(countText) } };
-  }
   if (act === "settle") {
     if (args.options["settle"] !== undefined && args.options["settle"] !== "unobserved") return { usage: "settle= accepts unobserved, the keeper's testimony for unwatched deletions" };
     return { args: { op: "settle", ...withBag } };
@@ -159,11 +146,6 @@ export async function cmdShore(args: ParsedArgs): Promise<number> {
 
   // LOG reads the vessel's log records (`shore-log`); it writes nothing and asks no hand.
   if (act === "log") return cmdShoreLog(args);
-
-  // LIFT-KAHUA: the count IS the confirmation, so it asks nothing more; the mirror leg refuses a count that moved.
-  if (act === "lift-kahua") {
-    return runMirrors({ apply: true, liftKahua: String(shaped.args["count"]), json: wantsJson(args) }, LIVE_MIRROR_DOORS);
-  }
 
   // An act that writes asks first (a person at a TTY), or carries `yes=true`.
   if (act !== "list" && act !== "settle" && act !== "flush" && !args.flags["yes"]) {
@@ -245,21 +227,11 @@ export async function cmdShore(args: ParsedArgs): Promise<number> {
     const { pending } = listed;
     // THE RECEIPT: each pending removal whose file a commit took from the checkout names that commit (`shore-retirement.ts`).
     const receipts = pendingReceipts(pending);
-    const kahua = readKahuaPending();
     emit(args, {
       ok: true, ...(listed.requestId !== undefined ? { requestId: listed.requestId } : {}),
-      data: { op: "list", pending: withRetiredBy(pending, receipts), pendingCount: pending.length, kahuaPending: kahua, kahuaPendingCount: kahua.length },
+      data: { op: "list", pending: withRetiredBy(pending, receipts), pendingCount: pending.length },
       human: () => {
-        if (kahua.length > 0) {
-          console.log(`${kahua.length} kahua item(s) wait for a hand: a lay previewed them and nothing lifted on yes=true alone`);
-          for (const k of kahua) console.log(`  h${k.handleIndex}${k.petname ? ` ("${k.petname}")` : ""}  ${k.title}  sha256:${k.digest.slice(0, 16)}  ${k.state === "differs" ? "differs from the standing head" : "new"}`);
-          // A lift rides its own face's wear: the count names what the daemon MOUNT's items come to, face by face.
-          for (const handleIndex of [...new Set(kahua.map((k) => k.handleIndex))].sort((a, b) => a - b)) {
-            const n = kahua.filter((k) => k.handleIndex === handleIndex).length;
-            console.log(`  lift h${handleIndex}'s under its own grant, wearing it (\`lares wear ${handleIndex}\`): \`lares shore lift-kahua count=${n}\``);
-          }
-        }
-        if (pending.length === 0) { if (kahua.length === 0) console.log("the disk shore holds nothing for a hand"); return; }
+        if (pending.length === 0) { console.log("the disk shore holds nothing for a hand"); return; }
         for (const line of shorePendingLines(pending, receipts)) console.log(line);
       },
     });

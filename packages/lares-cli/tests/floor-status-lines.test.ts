@@ -82,7 +82,7 @@ describe("the four drifts, each by its own word, and the one card", () => {
     const s = await readFloorStatus({}, doorsOver(() => driftedStatus(), puts));
     expect(s.drifts!.map((r) => r.word)).toEqual(["disk lag", "working ahead", "seed offer", "shadow tally"]);
     expect(s.drifts!.find((r) => r.word === "seed offer")).toMatchObject({ state: "drifts", carriers: ["the seed's floor"], next: "lares vessel floor seed" });
-    expect(s.drifts!.find((r) => r.word === "disk lag")).toMatchObject({ state: "drifts", count: 1, carriers: ["lar:///ha.ka.ba/notes/x"], next: "lares vessel lay", act: "cure" });
+    expect(s.drifts!.find((r) => r.word === "disk lag")).toMatchObject({ state: "drifts", count: 1, carriers: ["lar:///ha.ka.ba/notes/x"], next: "lares wear <N>", act: "cure" });
     const text = floorStatusLines(s).join("\n");
     expect(text).not.toMatch(/(?<!seed's )floor moved/);
     expect(text).toContain("the seed's floor moved");
@@ -169,7 +169,7 @@ describe("the four drifts, each by its own word, and the one card", () => {
     expect(again.card!.decision).toBe("noop");
     expect(puts[0]).toEqual(puts[1]);
     expect(puts[0]!.text).not.toContain("/co/wikis");
-    expect(puts[0]!.text).toContain("cure with `lares vessel lay`");
+    expect(puts[0]!.text).toContain("cure with `lares wear <N>`");
     expect(puts[0]!.text).not.toContain("--yes");
     const lines = floorStatusLines(await readFloorStatus({}, doors)).join("\n");
     expect(lines).toContain("read with: lares vessel read");

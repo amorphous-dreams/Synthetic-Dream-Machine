@@ -4,7 +4,7 @@
  * Four readings the house already computes share one word ("floor moved") in the speech; they move different layers and
  * carry different cures. This module names each by its own word and reads each into one tiddler:
  *
- *   · disk lag          — the checkout's `wikis/<slug>` files ahead of their wiki's working layer (the lay's lag);
+ *   · disk lag          — the checkout's `wikis/<slug>` files ahead of their wiki's working layer (the checkout watch's lag);
  *   · working ahead     — edits resting in a wiki's working layer, short of canon (no door counts it yet: it reads `unread`, by name);
  *   · seed offer        — the genesis bake ahead of the founding record, ratchet by ratchet (the seed's floor reads "the seed's floor");
  *   · shadow tally      — whether mounts read the floor's offering clean, boot by boot (`floor-shadow`).
@@ -50,7 +50,7 @@ export interface FloorDriftEntry {
   readonly notCounted?: true;
 }
 
-/** The disk lag as the lay reads it (the CLI's `HouseLag`, narrowed to what the tiddler weighs). */
+/** The disk lag as the CLI reads it (its `HouseLag`, narrowed to what the tiddler weighs). */
 export interface FloorLagInput {
   /** The checkout's `wikis/` dir the workspaces stand under; null where none stands. */
   readonly wikis:    string | null;
@@ -65,7 +65,7 @@ export interface FloorDriftInputs {
   readonly shadow: FloorShadowTally | null;
   /** Why the shadow tally reads nowhere where it stands corrupt (a missing file reads null with no reason). */
   readonly shadowWhy?: string | undefined;
-  /** The lay's lag; `null` where it did not read, `undefined` where this reading holds no lay (the vessel's own answer). */
+  /** The disk lag; `null` where it did not read, `undefined` where this reading holds none (the vessel's own answer). */
   readonly lag:    FloorLagInput | null | undefined;
   readonly lagWhy?: string | undefined;
 }
@@ -77,9 +77,9 @@ const named = (items: readonly string[], cap = 6): string => `${items.slice(0, c
 
 export const SEED_NEXT = "lares vessel floor seed";
 export const SHADOW_NEXT = "lares vessel read";
-export const LAG_NEXT = "lares vessel lay lag=true";
-/** The mirror preview first: `lay apply=true yes=true` relays the operator's approval, so a seat or an AI reads the card and runs only the preview. */
-export const LAG_PREVIEW = "lares vessel lay";
+export const LAG_NEXT = "lares vessel floor status grain=lag";
+/** The cure: a worn face holding a writer's seat arms the checkout watch, whose pour lands each trailing carrier. */
+export const LAG_CURE = "lares wear <N>";
 export const WORKING_NEXT = "lares vessel floor status grain=lag";
 
 /** Read the four drifts into their four tiddlers, in the house's fixed order. */
@@ -89,14 +89,14 @@ export function readFloorDrifts(input: FloorDriftInputs): FloorDriftEntry[] {
   // disk lag
   if (input.lag === undefined || input.lag === null) {
     tiddlers.push({ word: "disk lag", grain: "lag", state: "unread", count: null, carriers: [], heads: [],
-      detail: input.lag === null ? `unread (${input.lagWhy ?? "the lay's lag read nowhere"})` : "unread (the lay reads the disk lag; `lares vessel floor status` carries it)", next: LAG_NEXT, act: "read" });
+      detail: input.lag === null ? `unread (${input.lagWhy ?? "the disk lag read nowhere"})` : "unread (`lares vessel floor status` carries the disk lag)", next: LAG_NEXT, act: "read" });
   } else {
     const l = input.lag;
     const carriers = [...new Set(l.benches.flatMap((b) => b.planned))].sort();
     const count = l.benchLag;
     tiddlers.push({ word: "disk lag", grain: "lag", state: count > 0 ? "drifts" : "level", count, carriers, heads: ["checkout workspaces"],
-      detail: count > 0 ? `${count} working layer carrier(s) trail the checkout's workspaces; the preview names them, and the operator's approval lands them` : l.wikis === null ? "no checkout workspace stands" : `the working layers stand level with ${l.wikis}`,
-      next: count > 0 ? LAG_PREVIEW : LAG_NEXT, act: count > 0 ? "cure" : "read" });
+      detail: count > 0 ? `${count} working layer carrier(s) trail the checkout's workspaces; the checkout watch pours them under a worn face that holds a writer's seat there` : l.wikis === null ? "no checkout workspace stands" : `the working layers stand level with ${l.wikis}`,
+      next: count > 0 ? LAG_CURE : LAG_NEXT, act: count > 0 ? "cure" : "read" });
   }
 
   // working ahead

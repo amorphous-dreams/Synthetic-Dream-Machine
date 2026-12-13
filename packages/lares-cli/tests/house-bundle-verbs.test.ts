@@ -122,7 +122,7 @@ function seedHouse(): void {
 const oldVessel = (): FakeVessel => new FakeVessel([{ handleIndex: 0, petname: "hearth-one", relation: F1, handle: "Heron", seat: true, chair: "east", kahua: [head(MEMORY, "remember the heron", sha("old-cid-1"))] }], "old-grant");
 /** A re-founding: the hearth cleared, persona zero founded fresh under the same pet-name, a new relation and grant. The face root
  *  leaves too, as a tear-out with no surviving projections leaves it: the bundle alone carries the face's memory back (a root
- *  that survives lays through the lay, `seed-mirrors.test.ts`). */
+ *  that survives pours at the wear, `wiki-leaves-pour.test.ts`). */
 function refound(over: Partial<BundleVesselFace> = {}): FakeVessel {
   rmSync(join(root, "hearth"), { recursive: true, force: true });
   rmSync(join(root, FACE), { recursive: true, force: true });

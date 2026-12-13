@@ -5,8 +5,8 @@
  * An image carries its genesis at `/app/genesis` (LAR_GENESIS), copied from the clean checkout it built from, so a genesis
  * dir names what an image offers. `lares vessel floor seed` prints this read (`json=true` carries the line the shim hands the
  * pūlama as `image '{"digest":…,"seed":…}'`), and the kūkulu's `seedOffer` port reads through the same one
- * (`hostSeedOfferPort`). It reads and moves nothing: the founding record keeps serving, and lay moves canon, never the
- * founding record.
+ * (`hostSeedOfferPort`). It reads and moves nothing: the founding record keeps serving, and the floor cut moves canon, never
+ * the founding record.
  *
  * The seed reads as the boot reads it (`genesis-artifact`): JSON in the genesis seed's shape, its CID the sha256 over the
  * seed.json bytes (`genesisSeedCid`), its digests recomputed from its own blobs (`foundingRecordDigests`).

@@ -296,38 +296,17 @@ const wear = (face, all = false) => async (ctx) => {
   const lit = (a?.faceReadings ?? []).filter((f) => f.reading === "opened").length;
   return { ok: a?.held !== false && a?.switchRefused === undefined && a?.wears === face && (!all || lit === 3), answer: JSON.stringify(a) };
 };
-const lay = async (ctx) => {
-  const r = await ctx.cli(["vessel", "lay", "apply=true", "yes=true", "json=false"]);
-  const text = `${r.stdout}\n${r.stderr}`;
-  // The count the WORN face's lay previewed; an item waiting on another face's wear names no count here.
-  const preview = /kahua: (\d+) item\(s\) stand pending/.exec(text);
-  ctx.vars.liftKahua = preview ? Number(preview[1]) : 0;
-  ctx.vars.layText = text;
-  // Every wait the mirror leg names and every entry it refused rides the answer beside the holdings line, so a folder that laid
-  // nowhere reads in the receipt by name.
-  const waits = text.split("\n").filter((l) => /^mirrors: |^\s+refused: /.test(l)).map((l) => l.trim());
-  return r.code === 0 ? { ok: true, answer: [lineOf(text, "lay:"), preview ? lineOf(text, "stand pending") : "", ...waits].filter(Boolean).join(" · ") } : { ok: false, answer: refusalOf(r) };
-};
-const liftKahua = async (ctx) => {
-  const n = ctx.vars.liftKahua ?? 0;
-  if (n === 0) return { ok: true, answer: "the worn face's lay previewed no kahua item; nothing to lift" };
-  return await cli(["vessel", "lay", "apply=true", `lift-kahua=${String(n)}`, "json=false"])(ctx);
-};
 /** Whether the engineer's kahua stage reads the walk's pre-export item. */
 const engineerReads = async (ctx) => {
   const list = await ctx.cli(["kahua", "get", "face=1", "json=true"]);
   return list.code === 0 && `${list.stdout}`.includes(STAGED);
 };
-/** The engineer's lift knows the item the walk staged before the export: its lay previews it (and the lift lands it), or the stage already reads it. Zero previews with no item standing fails by name. */
-const liftKahuaEngineer = async (ctx) => {
-  const n = ctx.vars.liftKahua ?? 0;
-  if (n > 0 && (ctx.vars.layText ?? "").includes(STAGED)) {
-    const lifted = await liftKahua(ctx);
-    if (!lifted.ok) return lifted;
-    return (await engineerReads(ctx)) ? { ok: true, answer: `previewed ${STAGED}, lifted ${n}; the engineer's stage reads it` } : { ok: false, answer: `the lift of ${n} landed, yet the engineer's stage never reads ${STAGED}` };
-  }
-  if (await engineerReads(ctx)) return { ok: true, answer: `the engineer's stage already reads ${STAGED}` };
-  return { ok: false, answer: `the engineer's pre-export kahua item ${STAGED} neither previewed at the engineer's lay (${n} pending) nor stands on its stage` };
+/** The engineer's wear pours its kahua stage with no count to type: the settled wear's stage reads the item the walk staged before the export, or fails by name. */
+const pourEngineer = async (ctx) => {
+  const worn = await wear(1)(ctx);
+  if (!worn.ok) return worn;
+  return (await engineerReads(ctx)) ? { ok: true, answer: `the engineer's wear poured its stage, which reads ${STAGED}` }
+    : { ok: false, answer: `the engineer's pre-export kahua item ${STAGED} never reached its stage at the engineer's wear` };
 };
 const found = cli((ctx) => ["found", "hearth=true", `name=${FACES.steward}`, "chair=dreamnet-kahu-0", `faces=${FACES.engineer},${FACES.referee}`, `root=${ctx.root}`, "skip-build=true", "json=false"], "the hearth stands");
 /** THE STAND, as the shim's `up` walks it: the vessel stands, then `lares wear pour=true` pours every lit face once, names each off
@@ -346,8 +325,6 @@ const hold = cli(["wiki", "hold", "notes", "json=false"]);
 const FOUND = "lares found hearth=true name='joshua-fontany' chair='dreamnet-kahu-0' faces='joshua-fontany-engineer,joshua-fontany-referee'";
 // The rite's first stand walks #/found by its pointer line; each stand step binds that prose and runs the walk's own act.
 const STAND = "''Stand.'' Walk #/found with";
-const LAY = "lares vessel lay apply=true yes=true";
-const LIFT = "lares vessel lay apply=true lift-kahua=<N>";
 const SC = "staged-custody";
 const MEMORY_LINE = "the rite walk wrote this stage meme through the seat";
 
@@ -471,18 +448,12 @@ export const STEPS = Object.freeze([
   { id: "reset", fence: "lares reset", unreached: "host-shim", standIn: true, needs: ["down-to-refound"] },
   { id: "refound", fence: FOUND, via: SC, needs: ["reset"], expect: "the hearth stands", run: found },
   { id: "up-refounded", fence: "lares up", nth: 1, via: SC, needs: ["refound"], expect: "phase → live, then the unlock", run: up },
-  { id: "unlock-all-again", fence: "lares wear 1", via: SC, needs: ["up-refounded"], expect: "wears 1", run: wear(1, true) },
-  { id: "lay-wear-steward", fence: "lares wear 0", nth: 1, via: SC, needs: ["unlock-all-again"], expect: "wears 0", run: wear(0) },
-  { id: "lay-steward", fence: LAY, needs: ["lay-wear-steward"], run: lay },
-  { id: "lift-kahua-steward", fence: LIFT, via: SC, needs: ["lay-steward"], run: liftKahua },
-  { id: "lay-wear-engineer", fence: "lares wear 1", nth: 1, via: SC, needs: ["unlock-all-again"], expect: "wears 1", run: wear(1) },
-  { id: "lay-engineer", fence: LAY, nth: 1, needs: ["lay-wear-engineer"], run: lay },
-  { id: "lift-kahua-engineer", fence: LIFT, nth: 1, via: SC, needs: ["lay-engineer"], run: liftKahuaEngineer },
-  { id: "lay-wear-referee", fence: "lares wear 2", nth: 1, via: SC, needs: ["unlock-all-again"], expect: "wears 2", run: wear(2) },
-  { id: "lay-referee", fence: LAY, nth: 2, needs: ["lay-wear-referee"], run: lay },
+  { id: "pour-wear-steward", fence: "lares wear 0", nth: 1, via: SC, needs: ["up-refounded"], expect: "wears 0", run: wear(0) },
+  { id: "pour-wear-engineer", fence: "lares wear 1", via: SC, needs: ["up-refounded"], run: pourEngineer },
+  { id: "pour-wear-referee", fence: "lares wear 2", nth: 1, via: SC, needs: ["up-refounded"], expect: "wears 2", run: wear(2) },
 
   // The read-backs.
-  { id: "read-back", prose: "Read back per face", via: SC, needs: ["lay-referee", "two-face-put"], expect: "each face reads its own personal layer of the shared wiki",
+  { id: "read-back", prose: "Read back per face", via: SC, needs: ["pour-wear-referee", "two-face-put"], expect: "each face reads its own personal layer of the shared wiki",
     run: async (ctx) => {
       const said = [];
       for (const [face, name] of [[1, "engineer"], [2, "referee"]]) {
@@ -495,7 +466,7 @@ export const STEPS = Object.freeze([
       }
       return { ok: true, answer: said.join(" · ") };
     } },
-  { id: "import", prose: "Then `lares import ~/.lares/config/carry-2 apply=true`", needs: ["export", "lay-referee"], expect: "lands nothing and counts every record as `already` or `waiting`",
+  { id: "import", prose: "Then `lares import ~/.lares/config/carry-2 apply=true`", needs: ["export", "pour-wear-referee"], expect: "lands nothing and counts every record as `already` or `waiting`",
     quoted: ["lands nothing and counts every record as `already`"],
     run: async (ctx) => {
       // The engineer's kahua head re-lifts at its own wear: import worn as the engineer first, and its stage must read the item.

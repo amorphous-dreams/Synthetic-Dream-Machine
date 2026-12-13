@@ -79,6 +79,6 @@ describe("the door stands in the command table", () => {
   test("`shore` names its handler, and the verb it sends reads `shore`", () => {
     expect(COMMANDS.find((c) => c.name === "shore")).toBeDefined();
     expect(SHORE_VERB).toBe("shore");
-    expect(SHORE_ACTS).toEqual(["list", "restore", "remove", "settle", "lift-kahua", "flush", "log"]);
+    expect(SHORE_ACTS).toEqual(["list", "restore", "remove", "settle", "flush", "log"]);
   });
 });

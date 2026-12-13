@@ -616,7 +616,7 @@ function hostPorts(shim: string, say: (line: string) => void): RitePorts {
     permanent: async () => readPermanentMark(),
     // THE KEEP AFTER THE LANDING: the raise defers the keep a down left owed (`keep-after-landing=true`), and the rite runs it here.
     keepOwed: () => runShim(shim, ["keep-owed"]),
-    // THE LAG AFTER THE RAISE: read in the vessel that stands; a household's canon follows the head through the vessel's lay, diff-gated.
+    // THE LAG AFTER THE RAISE: read in the vessel that stands; a household's canon follows the head through the vessel's floor cut.
     floorCard: async () => { const read = await cliVerb(["vessel", "floor", "status"]); const card = read.ok ? read.output["card"] as { title?: unknown } | undefined : undefined; return typeof card?.title === "string" ? { title: card.title } : null; },
     // THE READ-BACK: a get of one known title; the answer names the tiddler, or null where the face holds none.
     say,

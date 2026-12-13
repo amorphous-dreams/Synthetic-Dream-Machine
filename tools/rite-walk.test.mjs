@@ -142,7 +142,7 @@ const switchRefusedAnswer = (wears) => ({ op: "unlock", reading: "already-unlock
 const runStep = (id, answer) => STEPS.find((s) => s.id === id).run({ vars: {}, wear: async () => answer });
 
 test("rite-walk-wears-what-stood: a wear whose switch refused fails the step, whatever face the frame names", async () => {
-  for (const id of ["wear-referee", "hold-wear-referee", "lay-wear-referee"]) {
+  for (const id of ["wear-referee", "hold-wear-referee", "pour-wear-referee"]) {
     for (const wears of [2, 1]) assert.equal((await runStep(id, switchRefusedAnswer(wears))).ok, false, `${id} passed over a refused switch (wears ${wears})`);
   }
 });
@@ -150,31 +150,20 @@ test("rite-walk-wears-what-stood: a wear whose switch refused fails the step, wh
 // ── walk-holds-the-kahua-item ───────────────────────────────────────────────────────────────────────────────────────
 
 const KAHUA_ITEM = "lar:///ha.ka.ba/kahua/law/rite-walk";
-const kahuaCtx = (vars, { list = "", lifts = [] } = {}) => ({
-  vars, cli: async (args) => {
-    if (args[0] === "kahua") return { code: 0, stdout: list, stderr: "" };
-    lifts.push(args.join(" "));
-    return { code: 0, stdout: "", stderr: "" };
-  },
+const kahuaCtx = ({ list = "" } = {}) => ({
+  vars: {}, wear: async (f) => ({ op: "unlock", reading: "already-unlocked", wears: f, standing: "hearth", held: true }),
+  cli: async (args) => (args[0] === "kahua" ? { code: 0, stdout: list, stderr: "" } : { code: 0, stdout: "", stderr: "" }),
 });
-const liftEngineer = STEPS.find((s) => s.id === "lift-kahua-engineer");
+const pourEngineer = STEPS.find((s) => s.id === "pour-wear-engineer");
 
-test("walk-holds-the-kahua-item: the engineer's lift fails by name when nothing previewed and the stage reads nothing", async () => {
-  const r = await liftEngineer.run(kahuaCtx({ liftKahua: 0, layText: "lay: ok" }));
+test("walk-holds-the-kahua-item: the engineer's wear fails by name where its stage never reads the item", async () => {
+  const r = await pourEngineer.run(kahuaCtx());
   assert.equal(r.ok, false);
   assert.ok(r.answer.includes(KAHUA_ITEM));
 });
 
-test("CONTROL walk-holds-the-kahua-item: a preview naming the item lifts it, and a stage that already reads it passes", async () => {
-  const lifts = [];
-  const lifted = await liftEngineer.run(kahuaCtx({ liftKahua: 1, layText: `kahua: 1 item(s) stand pending\n${KAHUA_ITEM}` }, { list: KAHUA_ITEM, lifts }));
-  assert.equal(lifted.ok, true);
-  assert.ok(lifts[0].includes("lift-kahua=1"));
-  assert.equal((await liftEngineer.run(kahuaCtx({ liftKahua: 0 }, { list: KAHUA_ITEM }))).ok, true);
-});
-
-test("walk-holds-the-kahua-item: a lift that lands yet leaves the stage without the item fails", async () => {
-  assert.equal((await liftEngineer.run(kahuaCtx({ liftKahua: 1, layText: KAHUA_ITEM }))).ok, false);
+test("CONTROL walk-holds-the-kahua-item: a wear whose pour lands the item on its stage passes, with no count typed", async () => {
+  assert.equal((await pourEngineer.run(kahuaCtx({ list: KAHUA_ITEM }))).ok, true);
 });
 
 test("walk-holds-the-kahua-item: the import wears the engineer first and fails where its stage never reads the item", async () => {
@@ -189,11 +178,11 @@ test("walk-holds-the-kahua-item: the import wears the engineer first and fails w
 });
 
 test("CONTROL rite-walk-wears-what-stood: a wear that stood the asked face passes", async () => {
-  assert.equal((await runStep("lay-wear-referee", { op: "unlock", reading: "already-unlocked", wears: 2, standing: "hearth", held: true })).ok, true);
+  assert.equal((await runStep("pour-wear-referee", { op: "unlock", reading: "already-unlocked", wears: 2, standing: "hearth", held: true })).ok, true);
 });
 
 test("rite-walk-wears-what-stood: a refused switch's cause rides the entry whole, past the answer's cut", async () => {
-  const step = STEPS.find((s) => s.id === "lay-wear-referee");
+  const step = STEPS.find((s) => s.id === "pour-wear-referee");
   const [r] = await walk([{ ...step, needs: [], line: 1 }], { run: (s) => s.run({ vars: {}, wear: async () => switchRefusedAnswer(1) }), now: () => 0 });
   assert.equal(r.outcome, "fail");
   assert.ok(Buffer.byteLength(r.answer) <= 400, "the answer keeps its cut");
@@ -300,7 +289,7 @@ test("rite-walk-scratch-only: the walker refuses a root in the checkout or a hom
 test("rite-walk-scratch-only: the walker's arguments refuse by name", () => {
   refuses(() => parseArgs(["--out"]), /--out names nothing/);
   refuses(() => parseArgs(["--live"]), /unknown argument --live/);
-  assert.deepEqual(parseArgs(["--out", "o", "--to", "lay", "--keep"]), { keep: true, bind: false, out: "o", to: "lay" });
+  assert.deepEqual(parseArgs(["--out", "o", "--to", "import", "--keep"]), { keep: true, bind: false, out: "o", to: "import" });
 });
 
 // ── the image leg ───────────────────────────────────────────────────────────────────────────────────────────────────

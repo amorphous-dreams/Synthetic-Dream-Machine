@@ -44,7 +44,7 @@ import { storeVerb, storeFailure } from "../store-door.js";
 import { runVerb } from "../verb-call.js";
 import { readVerbOutcome } from "../verb-result.js";
 import { vesselDid } from "../env.js";
-import { readHouseLag } from "./lay.js";
+import { readHouseLag } from "../floor-lag.js";
 import type { ParsedArgs } from "../parse-args.js";
 import { HouseRootUnnamed, resolveGenesis } from "@lararium/node";
 import { repoRoot } from "@lararium/mesh/node";
@@ -182,7 +182,7 @@ async function cmdFloorSeed(args: ParsedArgs): Promise<number> {
   return 0;
 }
 
-/** The doors `floor status` reads and writes through: the vessel's status, the lay's lag, the card's landing. */
+/** The doors `floor status` reads and writes through: the vessel's status, the disk lag, the card's landing. */
 export interface FloorDoors {
   status(common: Record<string, unknown>): Promise<Record<string, unknown>>;
   lag(): Promise<{ readonly lag: FloorLagInput | null; readonly why?: string }>;
@@ -208,7 +208,7 @@ export const LIVE_FLOOR_DOORS: FloorDoors = {
   status: async (common) => (await storeVerb("floor-status", common)).output,
   lag: async () => {
     try { return { lag: await readHouseLag() }; }
-    catch (e) { return { lag: null, why: `the lay's lag faulted: ${(e instanceof Error ? e.message : String(e)).replace(/[\r\n]+/g, " ").trim()}` }; }
+    catch (e) { return { lag: null, why: `the disk lag faulted: ${(e instanceof Error ? e.message : String(e)).replace(/[\r\n]+/g, " ").trim()}` }; }
   },
   vessel: () => vesselDid(),
   putCard: putCardLive,
@@ -216,7 +216,7 @@ export const LIVE_FLOOR_DOORS: FloorDoors = {
 
 /**
  * THE ONE READING: the four drifts into their four entries, and the one card they refresh. The vessel answers seed and shadow;
- * this door adds the lay's lag (the disk lives here). The card write never fails the read: a door that refuses leaves `unwritten`
+ * this door adds the disk lag (the disk lives here). The card write never fails the read: a door that refuses leaves `unwritten`
  * with its reason, and the entries still print.
  */
 export async function readFloorStatus(common: Record<string, unknown>, doors: FloorDoors): Promise<FloorStatusOutput> {

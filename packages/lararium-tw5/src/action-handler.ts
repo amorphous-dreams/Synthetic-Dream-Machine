@@ -804,9 +804,9 @@ async function faceWaveTarget(action: IngestAction, resolve: FaceTargetResolver 
   const face = action.face;
   // THE OPERATOR'S HAND ALONE NAMES ANOTHER FACE (store-door-verbs, the entries that act as a face): a call that rides a session
   // wears that session's face, so an AI seat (or any session) naming a face other than the one it wears refuses by name. The
-  // operator's own gestures (the CLI seed and import, a ward credential) ride no session and may name any open face.
+  // operator's own gestures (the CLI import, a ward credential) ride no session and may name any open face.
   if (face !== undefined && hand !== undefined && hand.ordinal !== face) {
-    throw new VerbRefusal("face-hand-refused", `face-hand-refused: this call wears face h${hand.ordinal}, and only the operator's own hand (\`lares vessel lay\`, \`lares import\`) names another face (h${face}); no seat lands one face's memory in another`);
+    throw new VerbRefusal("face-hand-refused", `face-hand-refused: this call wears face h${hand.ordinal}, and only the operator's own hand (\`lares import\`) names another face (h${face}); no seat lands one face's memory in another`);
   }
   if (face === undefined) {
     if (!resolve || !isFaceOwnedLayer(action.toBag)) return null;
