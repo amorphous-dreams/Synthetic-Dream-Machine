@@ -12,8 +12,8 @@
 import { checkHouseTeardown } from "./support/check-house-teardown.js";
 import { plantKeptSeat } from "./support/kept-seat.js";
 import { closeScratch, openScratch, type Scratch } from "../../lararium-node/tests/support/scratch-fixture.js";
-import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, relative } from "node:path";
 import { repoRoot } from "@lararium/mesh/node";
@@ -29,11 +29,17 @@ let house: Scratch;
 let root: string, out: string;
 const put = (rel: string, text: string): void => { const p = join(root, ...rel.split("/")); mkdirSync(dirname(p), { recursive: true }); writeFileSync(p, text); };
 
-/** The checkout's own `wikis/` dir and the first sourced working layer standing there, read only. A working layer holds at least one
- *  file: an empty folder a clone left behind carries nothing an export could show, so it never stands as the fixture. */
+/** A sourced working layer resting in the checkout's `wikis/` dir: the suite plants its own (a clean clone holds none, since
+ *  every canon carrier rests in `bags/`) under a slug no other run names, and takes it away after. It holds one file, so an
+ *  export has something to show. */
 const checkoutWikis = join(repoRoot, "wikis");
-const holdsAFile = (slug: string): boolean => readdirSync(join(checkoutWikis, slug), { withFileTypes: true, recursive: true }).some((e) => e.isFile());
-const SOURCED = readdirSync(checkoutWikis, { withFileTypes: true }).filter((e) => e.isDirectory() && holdsAFile(e.name)).map((e) => e.name).sort()[0]!;
+const SOURCED = `keep-house-only-${process.pid}`;
+beforeAll(() => {
+  const at = join(checkoutWikis, SOURCED, "ha.ka.ba", SOURCED);
+  mkdirSync(at, { recursive: true });
+  writeFileSync(join(at, "page.tid"), `title: lar:///ha.ka.ba/${SOURCED}/page\ntype: text/vnd.tiddlywiki\n\na page the checkout holds\n`);
+});
+afterAll(() => { rmSync(join(checkoutWikis, SOURCED), { recursive: true, force: true }); });
 
 function doors(canonWikis: string): BundleDoors {
   const no = async (): Promise<never> => { throw new Error("no import here"); };

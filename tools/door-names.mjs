@@ -37,7 +37,6 @@ export const ROOTS = [
   { dir: 'packages/lararium-node/src', ext: '.ts' },
   { dir: 'tools', ext: '.sh' },
   { dir: 'bags', ext: '.mem' },
-  { dir: 'wikis', ext: '.mem' },
 ];
 
 /** Every `lares …` command line `text` names: backtick-quoted spans, and whole-string constants. */
