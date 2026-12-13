@@ -6,7 +6,7 @@ import { PROJECTION_FILTER_TEXT } from "../packages/lararium-mesh/dist/projectio
 
 const root = new URL("../", import.meta.url);
 const read = (path) => readFileSync(new URL(path, root), "utf8");
-const forbiddenFilter = /bags\/|daemon|nexus-handles|swarm|dreamnet|realm-bag|ledger\/|local\.vm/i;
+const forbiddenFilter = /bags\/|daemon|nexus-handles|swarm|hand-store|dreamnet|realm-bag|ledger\/|local\.vm/i;
 for (const [name, text] of Object.entries(PROJECTION_FILTER_TEXT)) {
   if (forbiddenFilter.test(text)) throw new Error(`ProjectionFilter ${name} still names residency by title`);
 }

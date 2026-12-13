@@ -42,7 +42,7 @@ export function actingFaceOf(ask: ChoreAsk, set: LitFaces, carried: readonly num
     message: `chore-face-not-mounted: "${ask.chore}" acts for h${face}, and this vessel carries ${held} (the daemon mount); the chore refuses rather than run as another face` };
 }
 
-/** The acting face on an existing receipt (a verb's answer, a swarm receipt, an effect record): house-local, never a key, id or signature. */
+/** The acting face on an existing receipt (a verb's answer, a hand-store receipt, an effect record): house-local, never a key, id or signature. */
 export interface ChoreReceiptMark { readonly acting: number; readonly asker: Hand; readonly session: string | null }
 
 const HANDS: ReadonlySet<string> = new Set<Hand>(["tab", "cli", "watcher", "seat"]);

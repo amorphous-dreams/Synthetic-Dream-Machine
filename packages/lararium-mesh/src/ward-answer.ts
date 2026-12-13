@@ -1,5 +1,5 @@
 /**
- * ward-answer — THE CO-SIGNER'S WARD ON THE WIRE (seat-harness#/the-swarm-slices).
+ * ward-answer — THE CO-SIGNER'S WARD ON THE WIRE (seat-harness#/the-hand-store-slices).
  *
  * Each device holds a WARD KEY per face: a signing key that opens only inside a fresh unlock of that face's ward on that device,
  * its public half riding the device's signed admission into the face (`wardKey`, beside the blinded vessel tag). A node derives it

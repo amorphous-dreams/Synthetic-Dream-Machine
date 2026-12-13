@@ -1675,7 +1675,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
   let vmManager!: BrowserVesselIslandPool;   // set in makePool
   let portFaceId: string | null = null;
   let promoteHandlers: ReturnType<typeof promoteMainVerbs> | null = null;
-  /** The worn face's answer door (`ward-answer`): this browser answers a ward ask through its own ward (seat-harness#/the-swarm-slices). */
+  /** The worn face's answer door (`ward-answer`): this browser answers a ward ask through its own ward (seat-harness#/the-hand-store-slices). */
   let wardAnswerHandler: ((args: Record<string, unknown>) => Promise<Record<string, unknown>>) | null = null;
   let pushPromoteSnapshot: (() => Promise<void>) | null = null;
   let promoteWiringRef: ReturnType<typeof promoteWiring> | null = null;
@@ -2106,7 +2106,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
             repo, group: wornGroup, boardUrl: provenPromoteUrl, stageUrl: provenKahuaUrl,
             foldFace: () => { const f = promoteFace.read(); return { group: wornGroup, grant: f ? f.grant : () => false }; },
             // THE BOARD READS UNDER THE CO-SIGN WITNESS: on a face of two devices, a lower stands only beside its spent co-sign; a fold
-            // that does not prove stands no lower, so the brake holds (seat-harness#/the-swarm-slices).
+            // that does not prove stands no lower, so the brake holds (seat-harness#/the-hand-store-slices).
             boardFace: async () => {
               const f = promoteFace.read();
               let ward = WARD_WITNESS_CLOSED;
@@ -2141,7 +2141,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
               rootSigner: () => wardRootSignerOf("a kāpae-lower"),
               board: { records: async () => promoteBoardRecords(handle.doc(), wornGroup), land: async act => { handle.change(doc => writePromoteAct(doc, act)); await repo.flush(); } },
               projection: () => proof.projection,
-              // THE CO-SIGN GATE: where the face holds two devices, a lower waits on a second one's answer (seat-harness#/the-swarm-slices).
+              // THE CO-SIGN GATE: where the face holds two devices, a lower waits on a second one's answer (seat-harness#/the-hand-store-slices).
               cosign: browserCosignPortOf,
             });
             // A local process can name its own hand; this device's click carries the operator's gesture.

@@ -2,7 +2,7 @@
  * ward-cosign-gate — line 7's S3b over the mesh's own composition (`intentPlaneCosignPort`), and the witness that the gate decides
  * through the judge alone. The node and browser vessels run the same table under their own ports
  * (`lararium-node/tests/ward-cosign-gate-node.test.ts`, `lararium-browser/tests/ward-cosign-gate-browser.test.ts`).
- * Meme: lar:///ha.ka.ba/lares/docs/pono/seat-harness#/the-swarm-slices
+ * Meme: lar:///ha.ka.ba/lares/docs/pono/seat-harness#/the-hand-store-slices
  */
 import { readFileSync } from "node:fs";
 import { expect, test } from "vitest";
@@ -31,13 +31,13 @@ test("WITNESS: the gate decides through `judgeCosign` and never calls `mayAct`; 
 });
 
 test("WITNESS: each co-signed ward act's door runs the gate: the kāpae lower and the push lei", () => {
-  const board = code(src("../src/promote-board-door.ts")), swarm = code(src("../src/hand-store-door.ts"));
+  const board = code(src("../src/promote-board-door.ts")), handStore = code(src("../src/hand-store-door.ts"));
   expect(board).toMatch(/const port = await ports\.cosign\(\);/);
   expect(board).toMatch(/wardCosignGate\(port, \{ verb: "ward-kapae-lower"/);
   // a go asks the gate under its own rite's verb (`ward-<rite>-lei`), never a fixed one
-  expect(swarm).toMatch(/const verb = wardLeiVerb\(rite\), leiHead = handStoreLeiHead\(\{ rite, branch, after, \.\.\.terms \}\);/);
-  expect(swarm).toMatch(/return cosigns \? gated\(deps, \{ verb, wiki: "daemon", head: leiHead \}, string\) : string\(\);/);
-  expect(swarm).not.toMatch(/"ward-(push|kukulu)-lei"/);
+  expect(handStore).toMatch(/const verb = wardLeiVerb\(rite\), leiHead = handStoreLeiHead\(\{ rite, branch, after, \.\.\.terms \}\);/);
+  expect(handStore).toMatch(/return cosigns \? gated\(deps, \{ verb, wiki: "daemon", head: leiHead \}, string\) : string\(\);/);
+  expect(handStore).not.toMatch(/"ward-(push|kukulu)-lei"/);
   // each vessel composition hands its door the port
   expect(code(src("../../lararium-node/src/commands/promote.ts"))).toMatch(/cosign: \(\) => nodeWardCosignPortOf\(/);
   expect(code(src("../../lararium-node/src/commands/hand-store.ts"))).toMatch(/cosign: \(\) => nodeWardCosignPortOf\(/);

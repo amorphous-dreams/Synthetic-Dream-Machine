@@ -87,7 +87,7 @@ test("RED: a kūkulu checks every lit face before it begins any, each spending t
 
 /**
  * THE SEAM, measured live on a three-face house: the kukulu lei the hand signed stands as the operator's consent, so each lent
- * face's begin spends one return of its own lei and rests its guest half with no receipt on the shared swarm wiki. The restand's
+ * face's begin spends one return of its own lei and rests its guest half with no receipt on the shared hand store wiki. The restand's
  * tessera par stays the after-the-fact verdict.
  */
 test("RED: three lit faces each hold a kukulu lei and no receipt stands for the tree: the kūkulu begin spends one return per face and rests three guest halves; CONTROL: an exhausted lei still refuses", async () => {

@@ -61,7 +61,7 @@ async function stand() {
   const face = await fx.kept.foundFace({ group: personaGroupDigest(GROUP), ordinal: 0, slots: fixtureSlots });
   expect((await fx.local.unlockFace({ ordinal: 0 }, fixtureRoute)).reading).toBe("opens");
   const root = await generateOrLoadPersonaGroupRoot(0, fixtureWard());
-  const hand: HandStoreSignerPort = { key: root.verifyingKey, sign: async (bytes) => (await wardRootSigner(0, fixtureWard(), "a swarm control")).sign(bytes) };
+  const hand: HandStoreSignerPort = { key: root.verifyingKey, sign: async (bytes) => (await wardRootSigner(0, fixtureWard(), "a hand store control")).sign(bytes) };
   const lei: SignedHandStoreAct = await signHandStoreAct({ act: "lei", group: GROUP, rite: "kukulu", branch: BRANCH, after: null, reach: "wide", returns: 2 }, hand);
   const vouch = async (img = IMAGE) => signKukuluVouch({ group: GROUP, branch: BRANCH, head: HEAD, tree: TREE, image: img }, await vouchSignerOf(fx!.local));
   const hello = async (offer: unknown): Promise<string> => {

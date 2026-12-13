@@ -185,7 +185,7 @@ export interface StoreDoorDeps {
   /** The fleet the standing vessel WEARS (its device edge's root, its own atom), lent by the composer so the operator's
    *  road settles a joinee's own fleet as the fold does (road `T34`). Absent on a direct act and at the floor. */
   readonly wornFleet?: () => WornFleet | undefined;
-  /** The daemon wiki the swarm's controls rest in, where a daemon stands; absent on a direct act, which refuses every swarm entry by name. */
+  /** The daemon wiki the hand store's controls rest in, where a daemon stands; absent on a direct act, which refuses every hand-store entry by name. */
   readonly handStoreWiki?: HandStoreWikiPort;
   /**
    * The face the standing composition MOUNTS in its daemon island (lit and proved), by handle index; null where none stands
@@ -296,7 +296,7 @@ const storeEntries = (map: ReadonlyMap<string, string>): ReadonlyMap<string, str
 /** The promote and kapae store entries a hand alone settles (a stage's commit, drop or orphan; a kapae's raise or lower). */
 export const PROMOTE_HAND_CODES: ReadonlyMap<string, string> = storeEntries(handCodesOf("promote", "kapae"));
 
-/** The swarm entries only a hand runs (a lei); `lei-show` stays open to a seat. */
+/** The lei entries only a hand runs (a lei); `lei-show` stays open to a seat. */
 export const HAND_STORE_HAND_CODES: ReadonlyMap<string, string> = new Map(Object.entries(HAND_STORE_VERB_HAND_CODES));
 
 /** The floor's accept moves the vessel's floor: a person's act alone (w26-floor-lane#/the-vessel-pin); a seat reads the status. */
@@ -330,7 +330,7 @@ export const DISK_WRITE_HAND_CODES: ReadonlyMap<string, string> = handCodesOf("r
  */
 export const RITE_HAND_CODES: ReadonlyMap<string, string> = new Map([["rite-abandon", "hand-act-only"]]);
 
-/** The socket's one hand-only table: every code a seat session refuses, promote, swarm, floor, wiki, sense, disk writes and the rite's abandon together. */
+/** The socket's one hand-only table: every code a seat session refuses, promote, lei, floor, wiki, sense, disk writes and the rite's abandon together. */
 export const STORE_DOOR_HAND_CODES: ReadonlyMap<string, string> = new Map([...PROMOTE_HAND_CODES, ...HAND_STORE_HAND_CODES, ...FLOOR_HAND_CODES, ...WIKI_HAND_CODES, ...SENSE_HAND_DOOR_CODES, ...DISK_WRITE_HAND_CODES, ...RITE_HAND_CODES]);
 /** The acts a seat session refuses at the socket: the kahua operator entries (`beyond-profile`) and every entry of the code table. */
 export const STORE_DOOR_HAND_ONLY_ACTS: ReadonlySet<string> = new Set([...KAHUA_OPERATOR_VERBS, ...STORE_DOOR_HAND_CODES.keys()]);
@@ -390,7 +390,7 @@ function relayFace(args: Readonly<Record<string, unknown>>): { face?: number } {
 export const storeRefusalName = (verb: string): string => `${verb}-refused`;
 
 /**
- * The name an entry's swarm refusal answers under: a rite entry carries the refusal's own code (`rite-begun-stands`,
+ * The name an entry's hand-store refusal answers under: a rite entry carries the refusal's own code (`rite-begun-stands`,
  * `rite-tree-unreadable`), so the CLI's JSON names what refused; a store with no daemon, and every other entry,
  * answers under the entry's own name.
  */

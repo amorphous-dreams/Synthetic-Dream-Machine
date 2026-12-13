@@ -1,5 +1,5 @@
 /**
- * ward-key-pop: an admission proves its device holds the ward key it names (seat-harness#/the-swarm-slices, S3b).
+ * ward-key-pop: an admission proves its device holds the ward key it names (seat-harness#/the-hand-store-slices, S3b).
  *
  * The admission names a per-face ward key (`wardKey`) under the tag key's signature, and beside it carries `wardPop`: that ward
  * key's own signature over (group, device atom, ward key) under `ward-key-pop`. A device that copies another device's public ward

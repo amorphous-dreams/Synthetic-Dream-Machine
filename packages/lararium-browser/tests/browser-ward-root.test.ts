@@ -1,5 +1,5 @@
 /**
- * browser-ward-root — line 7's S2b (seat-harness#/the-swarm-slices): the browser's face root rests under a per-face WARD tree, the
+ * browser-ward-root — line 7's S2b (seat-harness#/the-hand-store-slices): the browser's face root rests under a per-face WARD tree, the
  * browser twin of the node's `ward-slots.bin`, and no door of unlocked custody reaches it. Every red pairs with a CONTROL.
  *
  *   r1  an unlocked custody reader, writer or remover refuses the root `ward-needs-fresh-unlock`; CONTROL: the records that are not

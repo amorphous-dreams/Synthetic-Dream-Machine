@@ -3802,7 +3802,7 @@ async function prepareNodeBootOn(
             repo, group: personaGroupId, boardUrl: wornPromote, stageUrl: wornKahua?.url ?? null,
             foldFace: () => { const f = promoteFace.read(); return { group: personaGroupId, grant: f ? f.grant : () => false }; },
             // THE BOARD READS UNDER THE CO-SIGN WITNESS: on a face of two devices, a lower stands only beside its spent co-sign; a fold
-            // that cannot be read stands no lower, so the brake holds (seat-harness#/the-swarm-slices).
+            // that cannot be read stands no lower, so the brake holds (seat-harness#/the-hand-store-slices).
             boardFace: async () => {
               const f = promoteFace.read();
               let ward = WARD_WITNESS_CLOSED;
@@ -3843,7 +3843,7 @@ async function prepareNodeBootOn(
             projection: () => proof.projection,
             // THE CO-SIGN GATE: a summoned lower reads the daemon mount's signed admission fold and its intent plane at the act and, where
             // the face holds two devices, waits on a second one's answer; a one-device face lowers even where its intents plane cannot
-            // load, and a fold that cannot be read refuses by name (seat-harness#/the-swarm-slices).
+            // load, and a fold that cannot be read refuses by name (seat-harness#/the-hand-store-slices).
             cosign: () => loadNodeWardCosignPort(repo, catalogHandle.url, { group: personaGroupId }),
           });
           const who = { kind: "hand" as const, id: atom.key };

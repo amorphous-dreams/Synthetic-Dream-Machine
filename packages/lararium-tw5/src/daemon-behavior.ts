@@ -247,7 +247,7 @@ export function makeDaemonBehavior(opts: DaemonBehaviorOptions = {}): IslandBeha
       // preserving old behavior for non-operator callers). Idempotent (each seed setTiddler-overwrites).
       if (opts.runnableHulls) seedDaemonProtocol(tw5, opts.runnableHulls, opts.faceIntents === true);
       const registry = new VerbTable();
-      // The panel's six verbs, the store door's `promote-orphan` entry and the swarm's hand-only entries answer an ask that arrived on the surface path alone; every other
+      // The panel's six verbs, the store door's `promote-orphan` entry and the hand store's hand-only entries answer an ask that arrived on the surface path alone; every other
       // origin (a session call, a bag put, a synced ask) refuses by the verb's own code before anything routes to main.
       registry.handOnly(DAEMON_HAND_ONLY_CODES);
       // Sovereign-worker: the data-plane reactors register HERE, in-worker, over the
@@ -462,7 +462,7 @@ export interface LocalAsk {
  */
 /**
  * The verbs the daemon island answers to a hand's surface gesture alone, each with the code it refuses under elsewhere: the promote panel's
- * six, the store door's `promote-orphan`, and the swarm's three that set or issue (`lei-show` stays open). A session-cleared face entry
+ * six, the store door's `promote-orphan`, and the hand store's three that set or issue (`lei-show` stays open). A session-cleared face entry
  * passes (the socket already refused a seat); a channel ask, a bag put and a synced ask refuse by code.
  */
 export const DAEMON_HAND_ONLY_CODES: Readonly<Record<string, string>> = { ...PROMOTE_PANEL_HAND_CODES, "promote-orphan": handCodeOf("promote-orphan")!, ...HAND_STORE_VERB_HAND_CODES,

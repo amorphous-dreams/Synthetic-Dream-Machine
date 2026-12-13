@@ -34,7 +34,7 @@ export interface SignedPromoteAct { readonly body: PromoteActBody; readonly sign
 type Signer = { readonly key: string; readonly sign: (bytes: Uint8Array) => Promise<string> };
 /**
  * The face a board reads under. `ward` holds every reader to the co-sign: a lower releases a brake, so on a face of two devices it
- * stands only beside its spent co-sign (seat-harness#/the-swarm-slices), and one the root signed outside the door refuses
+ * stands only beside its spent co-sign (seat-harness#/the-hand-store-slices), and one the root signed outside the door refuses
  * `ward-act-uncosigned`.
  */
 export interface PromoteFace { readonly group: string; readonly grant: (key: string) => boolean; readonly device: (key: string) => boolean; readonly ward: WardActWitness }

@@ -1,5 +1,5 @@
 /**
- * browser-ward-retype — A WARD BINDS ONLY OVER A ROUTE TYPED TWICE ALIKE (line 7, S3b; seat-harness#/the-swarm-slices), in chromium.
+ * browser-ward-retype — A WARD BINDS ONLY OVER A ROUTE TYPED TWICE ALIKE (line 7, S3b; seat-harness#/the-hand-store-slices), in chromium.
  *
  * A ward MINT binds a fresh ward over the route the person types, and nothing reopens a ward bound over a typo: a mint asks its
  * route twice (`bind`, then `retype`) and binds only where both match; a mismatch refuses `ward-route-mismatch` and binds nothing.
@@ -9,7 +9,7 @@
  *
  * Reds: a typo'd retype binds; a caller's spawn runs the act; a group holding "/" raises the mesh class.
  * Controls: a matching retype binds and its key opens under that route; an open asks once.
- * Meme: lar:///ha.ka.ba/lares/docs/pono/seat-harness#/the-swarm-slices
+ * Meme: lar:///ha.ka.ba/lares/docs/pono/seat-harness#/the-hand-store-slices
  */
 import { bindFirstFaceSlot } from "../src/browser-face-custody.js";
 import { expect, test } from "vitest";

@@ -14,8 +14,8 @@ import { LeiUsage, leiLandPlans, leiPlan } from "../src/commands/lei.js";
 const CID = "c".repeat(64);
 const plan = (...line: string[]) => leiPlan(parseArgs(["lei", ...line]));
 const land = (...line: string[]) => leiLandPlans(parseArgs(["lei", "land", ...line]));
-const lei = { body: { act: "lei", group: "g", rite: "kukulu", branch: "main", after: null, reach: "wide", returns: 2, kind: "lar.swarm.act" }, signer: "a".repeat(64), sig: "s" };
-const unstrung = { body: { act: "lei-unstrung", group: "g", rite: "kukulu", branch: "main", lei: CID, kind: "lar.swarm.act" }, signer: "a".repeat(64), sig: "s" };
+const lei = { body: { act: "lei", group: "g", rite: "kukulu", branch: "main", after: null, reach: "wide", returns: 2, kind: "hand-store-act" }, signer: "a".repeat(64), sig: "s" };
+const unstrung = { body: { act: "lei-unstrung", group: "g", rite: "kukulu", branch: "main", lei: CID, kind: "hand-store-act" }, signer: "a".repeat(64), sig: "s" };
 
 describe("lares lei land plans the entries that land hand records", () => {
   it("RED: the pūlama's answer lands by the kui entry with its face, an unstring by the unstring entry, and a bare record with --face; CONTROL: kui plans as it stood", () => {

@@ -157,7 +157,7 @@ test("RED: a seat session's promote commit, drop and orphan refuse `promote-need
   }
 });
 
-test("RED: a seat session's swarm lei entries refuse `lei-needs-hand` and run nothing; CONTROL: the seat reads lei-show, and the cli hand runs all four", async () => {
+test("RED: a seat session's hand store lei entries refuse `lei-needs-hand` and run nothing; CONTROL: the seat reads lei-show, and the cli hand runs all four", async () => {
   const v = await stand();
   const seat = await v.open("hint-a", "seat");
   for (const act of ["lei-kui", "lei-unstring", "lei-restring"]) {

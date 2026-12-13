@@ -26,7 +26,7 @@ export async function runHandStoreVerb(opts: {
   /** The face's ward route for this act: a lei of either rite signs under it alone (seat-harness#/the-ward). */
   ward?: WardCredential;
 }): Promise<Record<string, unknown>> {
-  if (!opts.wiki) throw new HandStoreRefused("hand-store-no-daemon", "no standing daemon: swarm controls need the founded wiki");
+  if (!opts.wiki) throw new HandStoreRefused("hand-store-no-daemon", "no standing daemon: the hand's store needs the founded wiki");
   let loaded: FaceFold;
   try { loaded = await loadFaceFold(opts.repo, opts.catalogUrl, { index: opts.face }); }
   catch (e) { if (e instanceof IntentRefused) throw new HandStoreRefused("face-log-unreadable", e.message); throw e; }
@@ -76,7 +76,7 @@ export async function runHandStoreVerb(opts: {
     // A local process names its own hand; the session gate refuses declared seat hands before custody reads. That `who` is
     // advisory for `show` alone: every signing record now signs under the ward, which no unlocked custody opens.
     who: { kind: "hand", id: signer.key },
-    // THE CO-SIGN GATE: a lei waits on a second device of the face where it holds two (seat-harness#/the-swarm-slices).
+    // THE CO-SIGN GATE: a lei waits on a second device of the face where it holds two (seat-harness#/the-hand-store-slices).
     cosign: () => nodeWardCosignPortOf(opts.repo, loaded),
   });
 }

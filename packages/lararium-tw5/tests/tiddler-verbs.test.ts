@@ -341,17 +341,17 @@ describe.skipIf(wikiSkip)(`the tiddler door on the anchor${skipNote}`, () => {
     await expect(makeWikiRenderReactor(r.opts)({ ...A, title: "$:/temp/lares/secret" }, ctx())).rejects.toMatchObject({ reason: "tiddler-withheld" });
   });
 
-  // swarm-titles-stay-unreachable (offer-binder kāpae read, b9969f391): the kāpae read of unstring entries trusts that no seat writes
-  // under `$:/lares/hand/` (the control document's swarm wiki). The door holds that law by name, not by a header comment: a put,
-  // a delete and a get at a swarm title refuse `tiddler-withheld`, so no wiki layer carries an entry a swarm reader could mistake.
-  test("RED: a swarm title takes no put, no delete and answers no get through the tiddler door; CONTROL: another $:/lares/ title lands", async () => {
+  // hand-store-titles-stay-unreachable (offer-binder kāpae read, b9969f391): the kāpae read of unstring entries trusts that no seat writes
+  // under `$:/lares/hand/` (the control document's hand store wiki). The door holds that law by name, not by a header comment: a put,
+  // a delete and a get at a hand store title refuse `tiddler-withheld`, so no wiki layer carries an entry a hand store reader could mistake.
+  test("RED: a hand store title takes no put, no delete and answers no get through the tiddler door; CONTROL: another $:/lares/ title lands", async () => {
     const r = await rig();
-    const SWARM = "$:/lares/hand/lei-unstrung/" + "c".repeat(64);
-    await expect(makeTiddlerPutReactor(r.opts)({ ...A, title: SWARM, text: "{}" }, ctx())).rejects.toMatchObject({ reason: "tiddler-withheld" });
-    await expect(makeTiddlerDeleteReactor(r.opts)({ ...A, title: SWARM }, ctx())).rejects.toMatchObject({ reason: "tiddler-withheld" });
-    await expect(makeTiddlerGetReactor(r.opts)({ ...A, title: SWARM }, ctx())).rejects.toMatchObject({ reason: "tiddler-withheld" });
-    expect(r.engine.wiki.tiddlerExists(SWARM)).toBe(false);
-    expect(await makeTiddlerPutReactor(r.opts)({ ...A, title: "$:/lares/swarm-notes", text: "a note beside, not under" }, ctx())).toMatchObject({ decision: "put" });
+    const HAND_STORE = "$:/lares/hand/lei-unstrung/" + "c".repeat(64);
+    await expect(makeTiddlerPutReactor(r.opts)({ ...A, title: HAND_STORE, text: "{}" }, ctx())).rejects.toMatchObject({ reason: "tiddler-withheld" });
+    await expect(makeTiddlerDeleteReactor(r.opts)({ ...A, title: HAND_STORE }, ctx())).rejects.toMatchObject({ reason: "tiddler-withheld" });
+    await expect(makeTiddlerGetReactor(r.opts)({ ...A, title: HAND_STORE }, ctx())).rejects.toMatchObject({ reason: "tiddler-withheld" });
+    expect(r.engine.wiki.tiddlerExists(HAND_STORE)).toBe(false);
+    expect(await makeTiddlerPutReactor(r.opts)({ ...A, title: "$:/lares/hand-store-notes", text: "a note beside, not under" }, ctx())).toMatchObject({ decision: "put" });
   });
 
   test("RED: an alert the house raises (`$:/temp/lares/alert/…`) reads through the one door, a get, a filter and a render alike, and takes no write; CONTROL: every other temp title still stays home", async () => {

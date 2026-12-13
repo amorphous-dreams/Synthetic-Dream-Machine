@@ -104,7 +104,7 @@ The kit's `#/cutover` list misses six of these: `nexus-client-dial.ts`, `oracle-
   - `tests/e2e/hosted-walk.test.ts`
   - `lararium-node/tests/e2e/persona-ring-cross-operator-admit.test.ts`
 - **E2E shard sets** (`tools/e2e-shards.mjs:66-69`): `tests`, with 4 shards over `tests/e2e/*.test.ts`, and `node`, with 1 shard.
-- **Held-out drivers** (`tools/held-out-cells.mjs:44-48`): `crossing` and `herm-mesh`. The probes `probes/crossing-client.ts:66`, `crossing-daemon.ts:101` and `swarm-present.ts` speak the old wire too, so they move in the same commit.
+- **Held-out drivers** (`tools/held-out-cells.mjs:44-48`): `crossing` and `herm-mesh`. The probes `probes/crossing-client.ts:66`, `crossing-daemon.ts:101` and `hand-store-present.ts` speak the old wire too, so they move in the same commit.
 - **Mesh-scenario cells** (`tools/mesh-scenarios.sh:50-69`): quorum, relation, leaf, open, crossing, nexus, realm-crossing and meme.
 
 ### Two more surprises

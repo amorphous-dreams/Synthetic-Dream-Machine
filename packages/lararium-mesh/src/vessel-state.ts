@@ -7,7 +7,7 @@
  * the vessel's key, opened only through the vessel's custody, reached by the daemon island over its own sync), so the tiddlers
  * rest there, beside the Keyhive cap events, under titles each family fixes. A tiddler is REWRITTEN IN PLACE (a pin per Nexus, a
  * slot per writer, a pointer per kind and group, a share tiddler per slug): the set of titles stays bounded by what the vessel
- * holds, never by how often it acts. No request, outcome, receipt, mailbox or swarm record rests here.
+ * holds, never by how often it acts. No request, outcome, receipt, mailbox or hand-store record rests here.
  *
  * A LOCKED VESSEL FAILS CLOSED. Where the secret home does not open (custody locked, or a place that holds no face), no
  * fixed-title read answers and no write lands: each reader names its refusal (`secret-home-unavailable`), and a floor read

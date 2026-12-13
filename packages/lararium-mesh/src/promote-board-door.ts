@@ -12,7 +12,7 @@ export type PromoteBoardDoorPorts = {
   group: string; face: Omit<PromoteFace, "ward">; atom: Signer; epoch(): number; rootSigner(ward?: unknown): Promise<Signer>;
   board: { records(): Promise<readonly unknown[]>; land(act: SignedPromoteAct): Promise<void> };
   projection(): { planes: Readonly<Record<string, string | undefined>> };
-  /** The face's intent plane, where a lower's co-sign rides (seat-harness#/the-swarm-slices): every composition hands one, read at the act. */
+  /** The face's intent plane, where a lower's co-sign rides (seat-harness#/the-hand-store-slices): every composition hands one, read at the act. */
   cosign(): WardCosignPort | Promise<WardCosignPort>;
 };
 /**
@@ -59,7 +59,7 @@ export function promoteBoardDoor(ports: PromoteBoardDoorPorts) {
         const parents = readPromoteBoard(await ports.board.records(), { ...ports.face, ward }).kapaeHeads(input.wiki, input.digest);
         return land(await signPromoteKapae({ group: ports.group, epoch: ports.epoch(), wiki: input.wiki, digest: input.digest, raised: true, parents }, signer));
       }
-      // THE CO-SIGN GATE (seat-harness#/the-swarm-slices): a lower names the edge's standing heads, and where the face holds two
+      // THE CO-SIGN GATE (seat-harness#/the-hand-store-slices): a lower names the edge's standing heads, and where the face holds two
       // devices it waits on a second one's answer to that exact act before the ward opens.
       try {
         const port = await ports.cosign();

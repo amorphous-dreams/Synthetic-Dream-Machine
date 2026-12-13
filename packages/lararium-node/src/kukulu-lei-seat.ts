@@ -1,5 +1,5 @@
 /**
- * kukulu-lei-seat — the swarm's lei family and its tessera, seated behind the kūkulu gate's port over the pūlama's own records.
+ * kukulu-lei-seat — the hand store's lei family and its tessera, seated behind the kūkulu gate's port over the pūlama's own records.
  *
  * The gate asks the family two things (`KukuluRitePort`): begin a `kukulu` rite over what the vessel offered, and land it.
  * The family owns both (`@lararium/mesh`: `readLei`, `returnLei`, `beginRite`, `landRite`); this module holds the thin adapter.

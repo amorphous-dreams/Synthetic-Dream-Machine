@@ -1,5 +1,5 @@
 /**
- * browser-ward-key — THE FACE'S WARD KEY RESTS UNDER A WARD OF ITS OWN (line 7, S3b; seat-harness#/the-swarm-slices), in chromium.
+ * browser-ward-key — THE FACE'S WARD KEY RESTS UNDER A WARD OF ITS OWN (line 7, S3b; seat-harness#/the-hand-store-slices), in chromium.
  *
  * A browser's per-face ward key (the co-sign signer, whose public half the browser's admission into the face carries) signs an approve
  * and the admission's pop only inside the per-act ward worker, opened fresh from the route typed for that act and zeroed after. Its
@@ -11,7 +11,7 @@
  * Reds: an unlocked page reads the ward seed through the custody doors and signs a valid `wardAnswerImage` and `wardKeyPopImage`;
  * a tag door with no route mints and signs the pop on the page; a re-read opens the seed on the page beside the worker's act.
  * Controls: the ward worker signs a valid pop and approve under a fresh route; a passkey refuses; S2b's root records stay as they stood.
- * Meme: lar:///ha.ka.ba/lares/docs/pono/seat-harness#/the-swarm-slices
+ * Meme: lar:///ha.ka.ba/lares/docs/pono/seat-harness#/the-hand-store-slices
  */
 import { bindFirstFaceSlot, faceTreeIdOf } from "../src/browser-face-custody.js";
 import { afterEach, expect, test } from "vitest";

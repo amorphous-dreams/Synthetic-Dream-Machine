@@ -1,5 +1,5 @@
 /**
- * cosign-answer-ward — THE CO-SIGNER OPENS ITS WARD (record 7, S3b; seat-harness#/the-swarm-slices).
+ * cosign-answer-ward — THE CO-SIGNER OPENS ITS WARD (record 7, S3b; seat-harness#/the-hand-store-slices).
  *
  * A ward act on a face of two devices runs only beside a second device's approve. That approve signs as the co-signing device's
  * atom, and it signs only inside a fresh unlock of that device's OWN ward for the face (its ward-slots tree, opened from its own

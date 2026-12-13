@@ -5,13 +5,13 @@
  * writes it, so a vessel never forges or drops the record of what the pūlama served it. Every tiddler holds a signed record
  * or a public digest; a key never rests here.
  *
- *   records/<sha256(title)>.json   one tiddler per title: `{ title, text }`, under the swarm family's own titles (the offered
+ *   records/<sha256(title)>.json   one tiddler per title: `{ title, text }`, under the hand-store family's own titles (the offered
  *                                   lei, its returns, the receipt the pūlama rests for a vouch, the tessera's halves).
  *                                   `writeNew` lands a tiddler only where none stands (an exclusive create), which gives a
  *                                   lei's return and a tessera half their one claim.
  *   image                           the digest of the image the host raises, as the host shim reported it at the hand door.
  *
- * The record store answers the wiki port the swarm's lei family reads and writes through (`read`, `write`, `writeNew`,
+ * The record store answers the wiki port the hand store's lei family reads and writes through (`read`, `write`, `writeNew`,
  * `list`), so that family's own reader and return seat over it unchanged.
  * Meme: lar:///ha.ka.ba/lares/docs/pono/the-worn-house#/the-pulama
  */

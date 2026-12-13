@@ -5,7 +5,7 @@
  *
  * Reds: a second admission landed after the port stood holds the lower at `ward-awaiting-cosign`; a fold that stops proving
  * refuses `ward-cosign-fold-unread`. Control: the true one-device face lowers on the unlock alone, and the plane takes no entry.
- * Meme: lar:///ha.ka.ba/lares/docs/pono/seat-harness#/the-swarm-slices
+ * Meme: lar:///ha.ka.ba/lares/docs/pono/seat-harness#/the-hand-store-slices
  */
 import { expect, test } from "vitest";
 import * as ed from "@noble/ed25519";

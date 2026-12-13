@@ -159,7 +159,7 @@ describe("hand, grant and the standing daemon", () => {
     const { wiki: _wiki, ...bare } = (await stand()).deps;
     const noWiki = bare as HandStoreDoorDeps;
     for (const req of [{ action: "show" }, { action: "lei-kui", rite: "push", reach: "head", branch: "b", head: HEAD, after: null }] as const) {
-      await expect(handStoreCommand(req, noWiki), req.action).rejects.toMatchObject({ code: "hand-store-no-daemon", message: expect.stringContaining("no standing daemon: swarm controls need the founded wiki") });
+      await expect(handStoreCommand(req, noWiki), req.action).rejects.toMatchObject({ code: "hand-store-no-daemon", message: expect.stringContaining("no standing daemon: the hand's store needs the founded wiki") });
     }
     await expect(handStoreCommand({ action: "lei-kui", rite: "push", reach: "head", branch: "b", head: HEAD, after: null }, (await stand()).deps)).resolves.toMatchObject({ branch: "b" });
   });

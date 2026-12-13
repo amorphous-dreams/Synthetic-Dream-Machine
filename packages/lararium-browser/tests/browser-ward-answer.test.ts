@@ -1,5 +1,5 @@
 /**
- * browser-ward-answer — THE BROWSER'S ANSWER DOOR (line 7, S3b; seat-harness#/the-swarm-slices), in chromium.
+ * browser-ward-answer — THE BROWSER'S ANSWER DOOR (line 7, S3b; seat-harness#/the-hand-store-slices), in chromium.
  *
  * A browser device of a face answers a ward ask through its own ward: an approve signs only inside a fresh unlock of this face's
  * ward on this browser (the per-act ward worker, opened from the passphrase typed for this one act and zeroed after), and carries
@@ -9,7 +9,7 @@
  * Reds: the browser holds no answer door, so its approve cannot land; a passkey route on the answer refuses `ward-passkey-refused`;
  * two faces of one browser present one ward key. Controls: a deny asks no route and carries no ward; an ask this browser cannot see
  * refuses `ward-ask-unseen`; a wrong passphrase opens nothing.
- * Meme: lar:///ha.ka.ba/lares/docs/pono/seat-harness#/the-swarm-slices
+ * Meme: lar:///ha.ka.ba/lares/docs/pono/seat-harness#/the-hand-store-slices
  */
 import { bindFirstFaceSlot } from "../src/browser-face-custody.js";
 import { expect, test } from "vitest";

@@ -12,7 +12,7 @@
  * refuse `ward-cosign-fold-unread`; a bootstrap whose persona entry names a doc with no signed log refuses the same and runs
  * nothing. Controls: the whole catalog lowers one device on the unlock alone, and its plane takes no entry; a catalog with no
  * persona entry lowers through the bootstrap's entry.
- * Meme: lar:///ha.ka.ba/lares/docs/pono/seat-harness#/the-swarm-slices
+ * Meme: lar:///ha.ka.ba/lares/docs/pono/seat-harness#/the-hand-store-slices
  */
 import { seatSuiteWard } from "./support/scratch-custody-setup.js";
 seatSuiteWard();

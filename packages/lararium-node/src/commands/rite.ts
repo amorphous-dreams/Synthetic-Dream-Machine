@@ -22,7 +22,7 @@
  * landing that records par over an image the vessel never ran.
  *
  * THE VESSEL SIGNS AS THIS DEVICE'S ATOM IN THE FACE. A return and each tessera half rest as the vessel's
- * witness, and a swarm record stays device-local, so the trust names this device's own atom as the vessel and no other key.
+ * witness, and a hand-store record stays device-local, so the trust names this device's own atom as the vessel and no other key.
  *
  * With no standing daemon wiki every entry refuses by name before a face loads.
  * Meme: lar:///ha.ka.ba/lares/docs/pono/seat-harness

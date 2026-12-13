@@ -26,7 +26,7 @@
  * after the outcome reads `spent`. The gate reads the plane through the judge alone; the effect door's own read (`mayAct`)
  * never decides a ward act here.
  *
- * Meme: lar:///ha.ka.ba/lares/docs/pono/seat-harness#/the-swarm-slices
+ * Meme: lar:///ha.ka.ba/lares/docs/pono/seat-harness#/the-hand-store-slices
  */
 import { buildAsks, buildIntent, buildOutcome, type IntentSigner } from "./intent-issue.js";
 import { intentEntryCid, intentEntryRecordsOfGroup, intentId, writeIntentEntry, type SignedIntentEntry } from "./intent-entry.js";

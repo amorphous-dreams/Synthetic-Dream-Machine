@@ -484,9 +484,9 @@ export function pulamaHandDoor(a: {
         if (group === null) return { op: "lei", act, reading: "face-group-unread", face, detail: `face h${face} names no PersonaGroup in its anchors, so no lei signs for it` };
         const terms = leiPartsOf(act, group, f);
         if ("reading" in terms) return { op: "lei", act, ...terms };
-        // THE SHAPE READS BEFORE THE ROUTE: a body no swarm control forms signs nothing, so a probe that signs nothing judges it.
+        // THE SHAPE READS BEFORE THE ROUTE: a body no hand-store control forms signs nothing, so a probe that signs nothing judges it.
         try { await signHandStoreAct(terms.parts, { key: "", sign: async () => "" }); }
-        catch { return { op: "lei", act, reading: "lei-malformed", detail: "the lei's terms form no swarm record (its branch reads as no name)" }; }
+        catch { return { op: "lei", act, reading: "lei-malformed", detail: "the lei's terms form no hand-store record (its branch reads as no name)" }; }
         // EVERY CHECK SHORT OF THE ROUTE has run: `check: true` answers `ready` here and reads no route (the verb asks it before a
         // person types one, as `sign` and `publish` do).
         if (f["check"] === true) return { op: "lei", act, reading: "ready", face };

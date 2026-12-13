@@ -93,7 +93,7 @@ export { askShown, answerRefusal };
 /**
  * Sign one answer to an ask. The door signs no ward answer the plane would count as nothing: it refuses before it signs.
  *
- * THE CO-SIGNER OPENS ITS WARD (seat-harness#/the-swarm-slices): an approve of a ward act signs only inside a fresh unlock of this
+ * THE CO-SIGNER OPENS ITS WARD (seat-harness#/the-hand-store-slices): an approve of a ward act signs only inside a fresh unlock of this
  * device's OWN ward for the face, opened from its own human route for this one act and zeroed when the act settles; a passkey never
  * opens it. A joinee holds no face root, yet its ward stands: the join request founds the face's custody, and that founding binds
  * the ward beside it. A deny releases nothing and an answer to any other ask is no ward act, so neither asks a route.
@@ -262,7 +262,7 @@ export async function loadIntentFace(repo: Repo, catalogUrl: string | undefined,
 }
 
 /**
- * The face's intent plane as a ward act's co-sign gate reads it (seat-harness#/the-swarm-slices): the loaded face's own plane (or
+ * The face's intent plane as a ward act's co-sign gate reads it (seat-harness#/the-hand-store-slices): the loaded face's own plane (or
  * none, where it did not load), roster, fleet standing and frontier, read fresh at each call, and its atom as the act's issuer.
  */
 export function nodeWardCosignPort(repo: Repo, loaded: Pick<FaceFold, "group" | "projection" | "face" | "standing" | "heldFrontiers" | "frontier" | "stoodAt" | "verbs" | "signer"> & { readonly plane: Awaited<ReturnType<typeof loadFacePlane>> | null }): WardCosignPort {

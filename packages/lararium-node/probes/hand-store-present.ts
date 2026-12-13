@@ -14,7 +14,7 @@
  * The bytes signed are this probe's own (`proofBytes`, under its own domain, not a gate's): the challenge as its
  * nonce, the founder's key as the verifier's key, the member id as the presenting key, and the digest of the
  * kind-tagged admit as the presentation's CID. A presenter proves possession of what it presents, bound to one
- * verifier's challenge. No clock rides it: the single-use challenge is the freshness. It rides the swarm's own
+ * verifier's challenge. No clock rides it: the single-use challenge is the freshness. It rides the hand store's own
  * membership channel, never a gate.
  *
  * Meme: lar:///ha.ka.ba/lares/api/pono/cabal-realm

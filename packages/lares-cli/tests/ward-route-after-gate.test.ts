@@ -6,7 +6,7 @@
  *
  * Reds: a two-device lower with no answer asks no route, on a standing vessel and with none standing. Controls: a one-device lower
  * asks the route once and lands under the ticket; a ward act the gate never holds (a lane share) still asks its route first.
- * Meme: lar:///ha.ka.ba/lares/docs/pono/seat-harness#/the-swarm-slices
+ * Meme: lar:///ha.ka.ba/lares/docs/pono/seat-harness#/the-hand-store-slices
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -111,7 +111,7 @@ describe("a co-signed ward act on a standing vessel", () => {
   it("CONTROL: a go rides the same order; an unstring, which no gate holds, asks its route first", async () => {
     vi.mocked(udsAlive).mockResolvedValue(true);
     for (const [verb, args] of [["lei-kui", { branch: "b", head: "a".repeat(40), face: 0 }]] as const) {
-      asked = 0; acted.length = 0; answers = [{ refused: "ward-awaiting-cosign: " + "c".repeat(64), refusal: "swarm-refused" }];
+      asked = 0; acted.length = 0; answers = [{ refused: "ward-awaiting-cosign: " + "c".repeat(64), refusal: "lei-kui-refused" }];
       await expect(storeVerb(verb, { ...args })).rejects.toThrow(/ward-awaiting-cosign/);
       expect(asked).toBe(0);
     }

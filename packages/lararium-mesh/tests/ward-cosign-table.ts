@@ -1,5 +1,5 @@
 /**
- * ward-cosign-table — line 7's S3b reds and controls, one table every vessel composition runs (seat-harness#/the-swarm-slices).
+ * ward-cosign-table — line 7's S3b reds and controls, one table every vessel composition runs (seat-harness#/the-hand-store-slices).
  *
  * Each entry drives a ward act through its real door (`promoteBoardDoor` for a kāpae lower, `handStoreCommand` for the house cap and a
  * push lei) over a real intent document, with the gate port the vessel composes. A second device's answer lands as that device
@@ -108,7 +108,7 @@ async function stand(vessel: CosignVessel, kind: "lower" | "lei", devicesN: 1 | 
   const readFace = { ...face, ward: witness };
   const board = promoteBoardDoor({ group: GROUP, face, atom: a, epoch: () => 0, rootSigner: () => held.signer(),
     board: { records: async () => acts, land: async (x) => { if (x.body.act === "kapae" && !x.body.raised) effects.n++; acts.push(x); } }, projection: () => ({ planes: {} }), cosign: () => doorPort });
-  // the swarm wiki
+  // the hand store wiki
   const handStoreTiddlers = new Map<string, string>();
   const leiEffect = (t: string): void => { if (t.startsWith(handStoreLeiTitle("push", BRANCH))) effects.n++; };
   const wiki: HandStoreWikiPort = { read: async (t) => handStoreTiddlers.get(t) ?? null, write: async (t, x) => { leiEffect(t); handStoreTiddlers.set(t, x); },

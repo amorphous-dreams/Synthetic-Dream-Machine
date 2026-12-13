@@ -64,11 +64,11 @@ export interface HandStoreDoorDeps {
   /** The daemon wiki, where one stands; absent before the wiki stands. */
   readonly wiki?: HandStoreWikiPort;
   readonly who: { readonly kind: "hand" | "seat"; readonly id: string };
-  /** The face's intent plane, where a lei's co-sign rides (seat-harness#/the-swarm-slices). */
+  /** The face's intent plane, where a lei's co-sign rides (seat-harness#/the-hand-store-slices). */
   readonly cosign: () => WardCosignPort | Promise<WardCosignPort>;
 }
 
-/** Run a co-signed swarm act through the gate, its refusals named as the swarm's own. */
+/** Run a co-signed hand-store act through the gate, its refusals named as the hand store's own. */
 async function gated<T>(deps: HandStoreDoorDeps, act: WardCosignAct, effect: () => Promise<T>): Promise<T> {
   try { return await wardCosignGate(await deps.cosign(), act, effect); }
   catch (e) { if (e instanceof WardRefused) throw new HandStoreRefused(e.reading, e.message.slice(e.reading.length + 2)); throw e; }
@@ -114,7 +114,7 @@ const sameBytes = (a: Uint8Array, b: Uint8Array): boolean => a.length === b.leng
 
 export async function handStoreCommand(req: HandStoreRequest, deps: HandStoreDoorDeps): Promise<Record<string, unknown>> {
   const wiki = deps.wiki;
-  if (!wiki) throw new HandStoreRefused("hand-store-no-daemon", "no standing daemon: swarm controls need the founded wiki");
+  if (!wiki) throw new HandStoreRefused("hand-store-no-daemon", "no standing daemon: the hand's store needs the founded wiki");
   // Every read of the lei names the co-sign witness over the face's plane, read at this act.
   const witness = async () => {
     try { return cosignPortWitness(await deps.cosign()); }

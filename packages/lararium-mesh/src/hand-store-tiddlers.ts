@@ -44,7 +44,7 @@ export { HAND_STORE_URI_PREFIX } from "./lar-uris.js";
 /** The signing seat: a key and its signature over canonical bytes. The face's root signer fills it now; the ward's fills it at S2. */
 export interface HandStoreSignerPort { readonly key: string; readonly sign: (bytes: Uint8Array) => Promise<string> }
 
-/** The wiki a swarm record rests in. `writeNew` lands a tiddler only where none stands and answers whether it landed (an atomic claim). */
+/** The wiki a hand-store record rests in. `writeNew` lands a tiddler only where none stands and answers whether it landed (an atomic claim). */
 export interface HandStoreWikiPort {
   read(title: string): Promise<string | null>;
   write(title: string, text: string): Promise<void>;
@@ -79,10 +79,10 @@ function spellings(name: string): string[] {
  * the one family whose name spans segments (a branch); every other name rides one segment and refuses a `/` in either spelling.
  */
 function segment(name: unknown, slashes = false): string {
-  if (typeof name !== "string" || name.length === 0 || name.length > 200 || /[\u0000-\u001f\u007f]/.test(name)) malformed("a swarm name is a non-empty name of at most 200 characters, with no control character");
+  if (typeof name !== "string" || name.length === 0 || name.length > 200 || /[\u0000-\u001f\u007f]/.test(name)) malformed("a hand-store name carries 1 to 200 characters, with no control character");
   for (const spelling of spellings(name as string)) {
-    if (!slashes && spelling.includes("/")) malformed("this swarm name rides one title segment and holds no slash, in any spelling");
-    if (spelling.split("/").some((s) => s === "" || s === "." || s === "..")) malformed("a swarm name holds no empty, `.` or `..` segment, in any spelling");
+    if (!slashes && spelling.includes("/")) malformed("this hand-store name rides one title segment and holds no slash, in any spelling");
+    if (spelling.split("/").some((s) => s === "" || s === "." || s === "..")) malformed("a hand-store name holds no empty, `.` or `..` segment, in any spelling");
   }
   return encodeURIComponent(name as string);
 }
@@ -206,7 +206,7 @@ export const handStoreActCid = (act: { readonly body: HandStoreBody; readonly si
 
 export async function signHandStoreAct(parts: HandStoreBodyParts, signer: HandStoreSignerPort): Promise<SignedHandStoreAct> {
   const body = { ...parts, kind: HAND_STORE_ACT_DOMAIN } as HandStoreBody;
-  if (!shape(body as unknown as Record<string, unknown>) || titleOf(body) === null) throw new HandStoreRefused("hand-store-shape", "the record's body does not form a swarm control");
+  if (!shape(body as unknown as Record<string, unknown>) || titleOf(body) === null) throw new HandStoreRefused("hand-store-shape", "the record's body does not form a hand-store control");
   return { body, signer: signer.key.toLowerCase(), sig: await signer.sign(canonicalJsonBytes(body)) };
 }
 

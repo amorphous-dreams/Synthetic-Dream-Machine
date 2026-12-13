@@ -2,7 +2,7 @@
  * hand-store-lei-land-record — the vessel's lei records land a hand record (road 4b, backlog-awakens Wave 4b lane B).
  *
  * A `lei-kui` or `lei-unstring` record that carries `signed` (a record the hand signed at the pūlama's hand door) opens
- * no ward: the record's own signature stands in for the root, and the record lands it through the swarm door's `lei-land`. So the
+ * no ward: the record's own signature stands in for the root, and the record lands it through the hand store door's `lei-land`. So the
  * CLI parks no route for it and asks none. Every red pairs with a CONTROL. Meme: lar:///ha.ka.ba/lares/docs/pono/seat-harness
  */
 import { expect, test } from "vitest";
@@ -23,5 +23,5 @@ test("RED: a kui or an unstring record carrying a hand record asks no ward route
 test("CONTROL: with no standing daemon wiki a record carrying a hand record still refuses by name before it loads a face", async () => {
   const records = storeDoorReactors({ storageDir: "/tmp/unused", sealHome: "/tmp/unused-seal", repo: {} as StoreDoorDeps["repo"] });
   const out = await records["lei-kui"]({ signed: SIGNED }, { worn: { ordinal: 0 } } as never);
-  expect(out["refused"]).toContain("no standing daemon: swarm controls need the founded wiki");
+  expect(out["refused"]).toContain("no standing daemon: the hand's store needs the founded wiki");
 });

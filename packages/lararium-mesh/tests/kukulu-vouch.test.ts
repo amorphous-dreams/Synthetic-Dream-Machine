@@ -26,8 +26,8 @@ describe("a vouch", () => {
     expect(verifyKukuluVouch(await signKukuluVouch(PARTS, other), signer.key)).toEqual({ ok: false, refusal: "signer" });
     expect(verifyKukuluVouch({ ...vouch, body: { ...vouch.body, image: "sha256:" + "cd".repeat(32) } }, signer.key)).toEqual({ ok: false, refusal: "signature" });
     expect(verifyKukuluVouch({ ...vouch, body: { ...vouch.body, head: "b".repeat(40) } }, signer.key)).toEqual({ ok: false, refusal: "signature" });
-    const swarm = { ...vouch.body, kind: HAND_STORE_ACT_DOMAIN };
-    expect(verifyKukuluVouch({ body: swarm, signer: signer.key, sig: await signer.sign(new TextEncoder().encode(JSON.stringify(swarm))) }, signer.key)).toEqual({ ok: false, refusal: "domain" });
+    const handStore = { ...vouch.body, kind: HAND_STORE_ACT_DOMAIN };
+    expect(verifyKukuluVouch({ body: handStore, signer: signer.key, sig: await signer.sign(new TextEncoder().encode(JSON.stringify(handStore))) }, signer.key)).toEqual({ ok: false, refusal: "domain" });
     for (const raw of [null, "vouch", { ...vouch, extra: 1 }, { ...vouch, body: { ...vouch.body, extra: 1 } }, { ...vouch, body: { ...vouch.body, verdict: "pass" } }, { ...vouch, signer: "zz" }]) {
       expect(verifyKukuluVouch(raw, signer.key), JSON.stringify(raw)).toEqual({ ok: false, refusal: "shape" });
     }

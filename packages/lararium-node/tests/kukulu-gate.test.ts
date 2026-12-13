@@ -1,5 +1,5 @@
 /**
- * kukulu-gate — the pūlama serves a kūkulu only beside a strung lei and a vouch, over the swarm's own lei family: the lei the
+ * kukulu-gate — the pūlama serves a kūkulu only beside a strung lei and a vouch, over the hand store's own lei family: the lei the
  * face's hand strung under its ward, the family's reader and return in the pūlama's record store, and the tessera's two halves.
  */
 import { mkdtempSync, rmSync } from "node:fs";
@@ -61,8 +61,8 @@ async function stand(more: { halfRests?: (records: HandStoreWikiPort, kept: Cust
   // The vessel's own holder opens the face and founds its root under the ward, as a founding does.
   expect((await fx.local.unlockFace({ ordinal: 0 }, fixtureRoute)).reading).toBe("opens");
   const root = await generateOrLoadPersonaGroupRoot(0, fixtureWard());
-  // THE HAND strings a lei as the swarm door does: the root signs once, opened fresh under the ward's route.
-  const hand: HandStoreSignerPort = { key: root.verifyingKey, sign: async (bytes) => (await wardRootSigner(0, fixtureWard(), "a swarm control")).sign(bytes) };
+  // THE HAND strings a lei as the hand store door does: the root signs once, opened fresh under the ward's route.
+  const hand: HandStoreSignerPort = { key: root.verifyingKey, sign: async (bytes) => (await wardRootSigner(0, fixtureWard(), "a hand store control")).sign(bytes) };
   const string = (terms: HandStoreLeiTerms, more: { after?: string | null; branch?: string; signer?: HandStoreSignerPort } = {}): Promise<SignedHandStoreAct> =>
     signHandStoreAct({ act: "lei", group: GROUP, rite: "kukulu", branch: more.branch ?? BRANCH, after: more.after ?? null, ...terms }, more.signer ?? hand);
   // THE STANDING VESSEL vouches under the custody root's vouch child, which its in-process holder derives as the pūlama does.
@@ -267,7 +267,7 @@ async function standLend(admissions?: PulamaAdmissions) {
     faces.push(await fx.kept.foundFace({ group: personaGroupDigest(group), ordinal: i, slots: fixtureSlots }));
     expect((await fx.local.unlockFace({ ordinal: i }, fixtureRoute)).reading).toBe("opens");
     const root = await generateOrLoadPersonaGroupRoot(i, fixtureWard());
-    hands.push({ key: root.verifyingKey, sign: async (bytes) => (await wardRootSigner(i, fixtureWard(), "a swarm control")).sign(bytes) });
+    hands.push({ key: root.verifyingKey, sign: async (bytes) => (await wardRootSigner(i, fixtureWard(), "a hand store control")).sign(bytes) });
     await fx.kept.writeRecord("identity", faceAtomGroupFile(group), Uint8Array.from([i]));
   }
   /** A kukulu lei for the face at `ordinal`, strung by `by`'s hand (its own, unless a test names another). */

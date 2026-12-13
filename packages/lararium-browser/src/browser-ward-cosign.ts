@@ -1,5 +1,5 @@
 /**
- * browser-ward-cosign — the browser vessel's composition of a ward act's co-sign gate (seat-harness#/the-swarm-slices).
+ * browser-ward-cosign — the browser vessel's composition of a ward act's co-sign gate (seat-harness#/the-hand-store-slices).
  *
  * The worn face's intent plane, its proven admission roster and this leaf's fleet board reading make the port the gate reads:
  * the device count rides the persona plane's signed admission fold, FOLDED AGAIN AT EACH ACT (`browserFaceFold`), so a tab that
