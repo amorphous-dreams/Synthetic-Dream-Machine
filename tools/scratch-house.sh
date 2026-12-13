@@ -53,7 +53,7 @@ PULAMA_CLOSURE_FORMAT='{{ index .Config.Labels "lares.pulama.closure" }}'
 
 [ "$#" -gt 0 ] || die "usage: scratch-house.sh guard|seat|check|build|up|read|stage|found|witness|down|prove home=<dir> [...]"
 verb=$1; shift
-home=""; house=""; port=4391; project=lares-scratch; build=""; pet=rehearsal; phase=after
+home=""; house=""; port=4391; project=lares-scratch; build=""; pet=rehearsal; phase=after; workspace=$ROOT
 for a in "$@"; do
   case "$a" in
     home=*) home=${a#home=} ;;
@@ -63,7 +63,8 @@ for a in "$@"; do
     build=*) build=${a#build=} ;;
     pet=*) pet=${a#pet=} ;;
     phase=*) phase=${a#phase=} ;;
-    *) die "$verb takes home=, house=, port=, project=, build=, pet= and phase=, and \"$a\" names none of them" ;;
+    workspace=*) workspace=${a#workspace=} ;;
+    *) die "$verb takes home=, house=, port=, project=, build=, pet=, phase= and workspace=, and \"$a\" names none of them" ;;
   esac
 done
 [ -n "$home" ] || die "$verb wants home=<dir>: the scratch HOME"
@@ -133,7 +134,7 @@ LARES_HOUSE=$house
 LARES_PORT=$port
 LARES_IMAGE=$project:local
 LARES_FORGE_IMAGE=$project-forge:local
-LARES_WORKSPACE=$ROOT
+LARES_WORKSPACE=$workspace
 EOF
   stage_file_text "$env_file" > "$stage_file"
   stage_over_text "$house" > "$stage_over"
@@ -230,6 +231,10 @@ stage_dirs() {
 
 stage_keeper() {
   scratch_gate
+  # The vessel reads its checkout through the workspace bind, and git inside it must find the repository there: a linked
+  # worktree's `.git` names a gitdir outside the bind, so the census reads "unanswered". A plain clone holds its own `.git`.
+  s_ws=$(env_value LARES_WORKSPACE "$env_file")
+  [ -d "$s_ws/.git" ] || die "the workspace $s_ws holds no .git directory (a linked worktree reads no checkout inside the vessel); clone one (git clone --branch <branch> <repo> <dir>) and seat workspace=<dir>"
   stage_dirs
   (cd "$ROOT" && node tools/test-scratch-marker.mjs "$s_house") || die "the scratch marker refused $s_house"
   [ -f "$s_house/.lar-test-scratch" ] || die "the marker stands missing at $s_house/.lar-test-scratch"
@@ -347,6 +352,9 @@ case "$verb" in
     (phase=before; stage_keeper && witness_scene) || rc_stage=$?
     [ "$rc_stage" -ne 0 ] || (found_staged) || rc_found=$?
     [ "$rc_stage" -ne 0 ] || [ "$rc_found" -ne 0 ] || up || rc_up=$?
+    # A founding lights face 0 and wears none; the census reads an open, unworn face as unsettled, so the walk wears it first,
+    # as the operator does after a founding.
+    [ "$rc_stage" -ne 0 ] || [ "$rc_found" -ne 0 ] || [ "$rc_up" -ne 0 ] || (cd "$ROOT" && bash tools/lares-container.sh wear 0 </dev/null) || rc_up=$?
     [ "$rc_stage" -ne 0 ] || [ "$rc_found" -ne 0 ] || [ "$rc_up" -ne 0 ] || read_vessel || rc_read=$?
     [ "$rc_stage" -ne 0 ] || [ "$rc_found" -ne 0 ] || [ "$rc_up" -ne 0 ] || [ "$rc_read" -ne 0 ] || (phase=after; scratch_gate running; witness_scene) || rc_after=$?
     down || rc_down=$?
