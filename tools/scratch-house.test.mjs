@@ -71,3 +71,11 @@ test('the tool runs no founding, reset or light: those wait on a hand', () => {
     assert.doesNotMatch(line, /lares-container\.sh\s+(found|reset|persona)|\blares\s+(found|reset|pulama light)|home\s+undo/, line);
   }
 });
+
+test('every service the scratch build names stands in the surface compose', () => {
+  const services = new Set([...readFileSync('docker-compose.surface.yml', 'utf8').matchAll(/^  ([a-z][a-z0-9-]*):\s*$/gm)].map((m) => m[1]));
+  const line = readFileSync(tool, 'utf8').split('\n').find((l) => /docker compose .* build /.test(l) && !l.trim().startsWith('#'));
+  assert.ok(line, 'the build line stands');
+  const named = line.split(/ build /)[1].trim().split(/\s+/);
+  for (const svc of named) assert.ok(services.has(svc), `the scratch build names ${svc}, which docker-compose.surface.yml never defines`);
+});

@@ -118,7 +118,7 @@ resolved_project() {
 build_images() {
   export GIT_REV; GIT_REV=$(git -C "$ROOT" rev-parse HEAD)
   printf 'scratch-house: building %s and its forge from %s under %s\n' "$(env_value LARES_IMAGE "$env_file")" "$GIT_REV" "$HEAVY_LOCK"
-  flock "$HEAVY_LOCK" docker compose --env-file "$env_file" -f "$ROOT/docker-compose.surface.yml" build lares forge
+  flock "$HEAVY_LOCK" docker compose --env-file "$env_file" -f "$ROOT/docker-compose.surface.yml" build lares forge-node
 }
 
 up() { (cd "$ROOT" && bash tools/lares-container.sh up </dev/null); }
