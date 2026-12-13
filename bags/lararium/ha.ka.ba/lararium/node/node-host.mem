@@ -5,7 +5,7 @@
 
 ```toml meta
 cacheable   = true
-role        = "self-documentation: TODO describe node-host.ts"
+role        = "code-meme: names the repo root and the daemon's bags root, and types the corpus source"
 source-file = "packages/lararium-node/src/node-host.ts"
 title       = "lar:///ha.ka.ba/lararium/node/node-host"
 type        = "text/memetic-wikitext+tiddlywiki"
@@ -18,6 +18,6 @@ TODO: describe the load-bearing surface this file owns.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;_xBusEIKfLjfkPLdLUkdTvSlz-_L40Nl4Kn3cSLVgxU`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;5yLbejURbO44PxOAlJrTZUksXqRNKwyVewhv30mzyiY`>>
 
 <<^ code=`&#x0004;` to=`?`>>

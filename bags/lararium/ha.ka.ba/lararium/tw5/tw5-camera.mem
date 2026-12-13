@@ -5,7 +5,7 @@
 
 ```toml meta
 cacheable   = true
-role        = "self-documentation: TODO describe tw5-camera.ts"
+role        = "code-meme: mounts and tears down a camera's widget tree on a TW5 engine and names the core root template and page stylesheet it transcludes"
 source-file = "packages/lararium-tw5/src/tw5-camera.ts"
 title       = "lar:///ha.ka.ba/lararium/tw5/tw5-camera"
 type        = "text/memetic-wikitext+tiddlywiki"
@@ -18,6 +18,6 @@ TODO: describe the load-bearing surface this file owns.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;CSJtOPuRb424AJZqjeQB6tepTQju5EeS12RSOuBTiH8`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;sO1Bp1QzKxzm6-PAwN7P5AUXayK2hVewiqZE0VXuXpw`>>
 
 <<^ code=`&#x0004;` to=`?`>>

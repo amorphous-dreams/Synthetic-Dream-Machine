@@ -5,7 +5,7 @@
 
 ```toml meta
 cacheable     = true
-role          = "self-documentation: TODO describe lar-event-bus.ts"
+role          = "code-meme: types the Verse-shaped event bus contract (subscribe, listenOnce, race, branch, nextTick, emit, ingress rings) and names the well-known event types"
 source-file   = "packages/lararium-mesh/src/lar-event-bus.ts"
 source-sha256 = "sha256:3f74073768174f36dcba8bab4e25103806af5e4164596b7b3975e4d38e402f25"
 title         = "lar:///ha.ka.ba/lararium/mesh/lar-event-bus"
@@ -19,6 +19,6 @@ TODO: describe the load-bearing surface this file owns.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;l3GS3GFBMvFhavir0AzvEJsbI-OJIN1eJIsYlc3otxA`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;7fOckfa0qeK1zW-JWjmP1EZ6uizSUsiOB0mYAnDnrs0`>>
 
 <<^ code=`&#x0004;` to=`?`>>

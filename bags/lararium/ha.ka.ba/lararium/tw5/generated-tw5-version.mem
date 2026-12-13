@@ -5,7 +5,7 @@
 
 ```toml meta
 cacheable   = true
-role        = "self-documentation: TODO describe generated-tw5-version.ts"
+role        = "code-meme: carries the baked TW5 version, core blob filename, sha256 pin and tw5-core directory the vendor build generates"
 source-file = "packages/lararium-tw5/src/generated-tw5-version.ts"
 title       = "lar:///ha.ka.ba/lararium/tw5/generated-tw5-version"
 type        = "text/memetic-wikitext+tiddlywiki"
@@ -18,6 +18,6 @@ TODO: describe the load-bearing surface this file owns.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;WrQE1MLGXbV7sXA7vSeYTrkL39jRaqH8xpU_cCYtwT0`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;VjxRPBZrbj3DL1RpHkEk3IriaqAOEskJJiqXFIktzk8`>>
 
 <<^ code=`&#x0004;` to=`?`>>

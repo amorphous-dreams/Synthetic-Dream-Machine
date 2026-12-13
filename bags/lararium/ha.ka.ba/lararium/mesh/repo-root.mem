@@ -5,7 +5,7 @@
 
 ```toml meta
 cacheable     = true
-role          = "self-documentation: TODO describe repo-root.ts"
+role          = "code-meme: walks up from the running module to the pnpm workspace root and names the built root and the checkout every data read reaches"
 source-file   = "packages/lararium-mesh/src/repo-root.ts"
 source-sha256 = "sha256:c87c53b02fa87c50ee96e61ac03e2a446bb548c0104c5fc8e06bbbaaf364f4ad"
 title         = "lar:///ha.ka.ba/lararium/mesh/repo-root"
@@ -19,6 +19,6 @@ TODO: describe the load-bearing surface this file owns.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;NYX9fPYA7fl3Nya3VI1g_M3BMIT-hMivsEjShsZNgiE`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;zDss530tmu1PGVEyksHcXvX7ghZ-0VCsZDqPhtHmwhc`>>
 
 <<^ code=`&#x0004;` to=`?`>>

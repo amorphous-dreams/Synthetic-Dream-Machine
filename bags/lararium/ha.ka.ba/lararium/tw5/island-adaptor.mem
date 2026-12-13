@@ -5,7 +5,7 @@
 
 ```toml meta
 cacheable   = true
-role        = "self-documentation: TODO describe island-adaptor.ts"
+role        = "code-meme: shores the composite store to the TW5 wiki, landing waves inbound and draining each owed title outbound with the draft book and receipts"
 source-file = "packages/lararium-tw5/src/island-adaptor.ts"
 title       = "lar:///ha.ka.ba/lararium/tw5/island-adaptor"
 type        = "text/memetic-wikitext+tiddlywiki"
@@ -18,6 +18,6 @@ TODO: describe the load-bearing surface this file owns.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;XMXZuLYbYBuM64-WpfmDpFGtd3c88OD4_NPMzpBkJS8`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;ozyUtHpZuRTPaERXOlxPzmqsAa6W1SFQLnkK4dDaRio`>>
 
 <<^ code=`&#x0004;` to=`?`>>
