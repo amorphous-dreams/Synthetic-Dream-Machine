@@ -61,6 +61,22 @@ describe("a stream's titles", () => {
 });
 
 describe("the log graph", () => {
+  test("cross-pet replies clear only the recipient's inbox and preserve both heads", () => {
+    const sent = entryOf("alpha-entry", { stream: "alpha", bearing: "a.b.c", note: "hello", to: "beta" })!;
+    const before = [sent];
+    expect(inboxOf(before, before, "beta")).toEqual([sent.title]);
+    expect(inboxOf(before, before, "alpha")).toEqual([]);
+    expect(inboxOf(before, before, "gamma")).toEqual([]);
+    const reply = entryOf("beta-entry", { stream: "beta", bearing: "d.e.f", note: "heard", re: sent.title })!;
+    const after = [sent, reply];
+    expect(inboxOf(after, after, "beta")).toEqual([]);
+    expect(inboxOf(after, after, "alpha")).toEqual([]);
+    expect(inboxOf(after, after, "gamma")).toEqual([]);
+    expect(headsOf(after, after, "alpha")).toEqual([sent.title]);
+    expect(headsOf(after, after, "beta")).toEqual([reply.title]);
+    expect(reply.re).toEqual([sent.title]);
+  });
+
   test("an entry carries a stream and a note; a stream's root carries no note and reads as no entry", () => {
     expect(entryOf("t", { stream: "skein", note: "n", prev: "p", re: "a [[b c]]", to: "lares-alpha" })).toEqual({ title: "t", stream: "skein", prev: "p", re: ["a", "b c"], to: "lares-alpha" });
     expect(entryOf("root", { stream: "skein", seat: "claude-code" })).toBeNull();

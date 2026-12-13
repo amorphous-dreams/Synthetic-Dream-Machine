@@ -3383,6 +3383,24 @@ describe.skipIf(wikiSkip)(`msg lands an entry; a stream takes a root${skipNote}`
 });
 
 describe.skipIf(wikiSkip)(`lares.heads[] and lares.inbox[]: the log graph's two reads${skipNote}`, () => {
+  test("cross-pet messages reach only their recipient and braid without joining heads", async () => {
+    const r = await msgRig();
+    const sent = String((await r.msg({ stream: "alpha", bearing: "a.b.c", to: "beta", note: "hello beta" }))["title"]);
+    expect(r.fieldsOf(sent)).toMatchObject({ stream: "alpha", bearing: "a.b.c", to: "beta" });
+    expect(await r.inbox("beta")).toEqual([sent]);
+    expect(await r.titles("[lares.inbox[beta]]")).toEqual([sent]);
+    expect(await r.inbox("alpha")).toEqual([]);
+    expect(await r.inbox("gamma")).toEqual([]);
+    const reply = String((await r.msg({ stream: "beta", bearing: "d.e.f", re: sent, note: "heard alpha" }))["title"]);
+    expect(r.fieldsOf(reply)).toMatchObject({ stream: "beta", bearing: "d.e.f", re: sent });
+    expect(await r.inbox("beta")).toEqual([]);
+    expect(await r.titles("[lares.inbox[beta]]")).toEqual([]);
+    expect(await r.inbox("alpha")).toEqual([]);
+    expect(await r.inbox("gamma")).toEqual([]);
+    expect(await r.titles("[lares.heads[alpha]]")).toEqual([sent]);
+    expect(await r.titles("[lares.heads[beta]]")).toEqual([reply]);
+  });
+
   test("RED: a door-shaped house wiki answers lares.heads from the registered module; a wiki whose skin lacks it refuses by name", async () => {
     const r = await msgRig();
     const a = String((await r.msg({ stream: "skein", note: "the one head" }))["title"]);
