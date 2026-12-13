@@ -94,8 +94,8 @@ by its own release road (`lares nexus release cut=true` from the checkout, the a
 ''The seed follows the image.'' A node vessel adopts the seed its image offers at the boot that image stands, before any mount
 reads the pin (`packages/lararium-node/src/seed-follow.ts`, `followSeedFloor` in `@lararium/mesh/floor-pin`): a local floor over
 the pin's base, an earlier staged one committed first, the engine held, the founding record unmoved. It follows each seed once
-(`seed-followed.json` beside the store), so whatever the operator moved by hand since (`lares vessel floor adopt revert=true`, an
-accept) stands until a newer image offers a newer seed.
+per Nexus (its follow record rests beside that Nexus's accept in the daemon document), so whatever moved since (a par revert, an
+accept) stands until a newer image offers a newer seed. No hand verb adopts or settles a local floor; the boot that mounts it does.
 
 <<~/ahu>>
 
@@ -174,6 +174,6 @@ than none, because every vessel downstream would carry the lie by hash.
 <<~ loulou uri=`lar:///ha.ka.ba/lararium/api/residency-model`>>
 <<~ loulou uri=`lar:///ha.ka.ba/lararium/keyhive/capability-provider`>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;ECTBYqaNm49KLhhSwgQ9Bf6PDtHHfSUw4rsv-W8lRdo`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;0Whcax6hToOfGf_Jh3ybenvNfXC9xcu483ErldPuXCI`>>
 
 <<^ code=`&#x0004;` to=`?`>>

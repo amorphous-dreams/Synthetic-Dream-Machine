@@ -48,6 +48,17 @@ function rig(h: ReturnType<typeof house>, opts: { accepted?: string[]; refuse?: 
   return { args, follows, lines, followed };
 }
 
+describe("the seed a genesis dir offers", () => {
+  test("RED: the seed's CID and its floor witness read off seed.json; a seed naming no floor says why", () => {
+    const h = house();
+    const seed = seedFloorOf(h.genesisDir);
+    expect(seed).toMatchObject({ seedFloor: "a".repeat(64), seedCid: expect.stringMatching(/^[0-9a-f]{64}$/) });
+    writeFileSync(join(h.genesisDir, "seed.json"), JSON.stringify({ tiddlers: {} }));
+    expect(seedFloorOf(h.genesisDir)).toMatchObject({ why: expect.stringContaining("names no floor") });
+    expect(seedFloorOf(join(h.root, "nonexistent-genesis"))).toMatchObject({ why: expect.stringContaining("no seed.json") });
+  });
+});
+
 describe("the raise follows the image's seed with no hand", () => {
   test("RED: a boot adopts the unfollowed seed at the home charter and each accepted Nexus, and says so; no side file rests", async () => {
     const h = house();
@@ -57,7 +68,8 @@ describe("the raise follows the image's seed with no hand", () => {
     if ("why" in seed) throw new Error(seed.why);
     expect(r.follows).toEqual([[HOME, seed.seedCid], ["nexus-b", seed.seedCid]]);
     expect(r.lines.join("\n")).toMatch(/\[seed follow\] the image's seed .* adopted over the accept's base: local floor .* staged/);
-    expect(r.lines.join("\n")).toContain("lares vessel floor adopt revert=true");
+    expect(r.lines.join("\n")).toContain("the boot that mounts it settles it: par confirms it, else the prior lands back");
+    expect(r.lines.join("\n")).not.toContain("floor adopt");
     expect(existsSync(join(h.root, "seed-followed.json"))).toBe(false);
   });
 

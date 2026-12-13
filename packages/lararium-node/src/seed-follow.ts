@@ -21,7 +21,7 @@ import { type GenesisSeed } from "@lararium/mesh/genesis-doc";
 import { ownEntry } from "@lararium/mesh/stored-value";
 import { genesisSeedCid } from "./genesis-artifact.js";
 
-/** The seed a genesis dir offers, as the adopt asks for it: its CID (the receipt) and its floor manifest (the genesis witness). */
+/** The seed a genesis dir offers, as the follow asks for it: its CID (the receipt) and its floor manifest (the genesis witness). */
 export function seedFloorOf(genesisDir: string): { readonly seedCid: string; readonly seedFloor: string } | { readonly why: string } {
   let bytes: Buffer;
   try { bytes = readFileSync(join(genesisDir, "seed.json")); } catch { return { why: `no seed.json reads at ${genesisDir}` }; }
@@ -43,7 +43,7 @@ export function seedFollowLine(seedCid: string, out: Exclude<FloorFollowOutcome,
   const first = out.confirmed ? "the earlier staged local floor confirmed first; " : "";
   if (!a.ok) return `${head} holds: ${a.refusal}: ${a.detail}${out.confirmed ? " (the earlier staged local floor confirmed)" : ""}`;
   if (!a.moved) return `${head}: ${a.why}; nothing moves`;
-  return `${head} adopted over the accept's base: local floor ${short(a.pin.manifest)} staged, and every mount from here serves it (${first}the founding record never moves; your hand: \`lares vessel floor adopt revert=true\` lands the prior back, \`confirm=true\` settles it)`;
+  return `${head} adopted over the accept's base: local floor ${short(a.pin.manifest)} staged, and every mount from here serves it (${first}the founding record never moves; the boot that mounts it settles it: par confirms it, else the prior lands back)`;
 }
 
 export interface SeedFollowArgs {

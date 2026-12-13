@@ -14,7 +14,7 @@ import { signFloorOffering } from "../src/floor-offering.js";
 import { LARES_MEMETIC_WIKITEXT_PLUGIN_URI } from "../src/lar-uris.js";
 import {
   FLOOR_PIN_KIND, adoptFloorSeed, confirmLocalFloor, followSeedFloor, decideFloorAccept, decideFloorAdopt, floorCidToMount, floorPinBase, floorPinOf,
-  readFloorPin, readFloorFollowed, revertLocalFloor, settleLocalFloor, writeFloorPin, type FloorPin, type FloorPinPorts,
+  readFloorPin, readFloorFollowed, revertLocalFloor, writeFloorPin, type FloorPin, type FloorPinPorts,
   claimStagedFloor, settleStagedFloor, readFloorAttempt, readFloorSettlement, vesselFloorCid, STAGED_FLOOR_FAULTED_AT_BOOT,
 } from "../src/floor-pin.js";
 import type { FloorReleaseStanding } from "../src/floor-release.js";
@@ -122,15 +122,11 @@ describe("the adopt decision", () => {
   });
 });
 
-describe("the adopt door: previews, then applies by hand", () => {
-  test("RED: the preview writes nothing; the apply stages the local manifest, moves the pin and raises the reboot alert", async () => {
+describe("the seed adopt the boot's follow runs: stages, moves the pin, raises the reboot alert", () => {
+  test("RED: the adopt stages the local manifest, moves the pin and raises the reboot alert", async () => {
     const home = memoryHome();
     const { ports, staged, alerts, cas } = portsOver(home);
-    const preview = await adoptFloorSeed(ports, { seedCid: RECEIPT, seedFloor: SEED.cid, apply: false });
-    expect(preview).toMatchObject({ ok: true, moved: true, applied: false });
-    expect(home.changes).toBe(0);
-    expect(staged).toEqual([]);
-    const applied = await adoptFloorSeed(ports, { seedCid: RECEIPT, seedFloor: SEED.cid, apply: true });
+    const applied = await adoptFloorSeed(ports, { seedCid: RECEIPT, seedFloor: SEED.cid });
     expect(applied).toMatchObject({ ok: true, moved: true, applied: true });
     if (!applied.ok || !applied.moved) return;
     expect(staged).toContain(applied.pin.manifest);
@@ -142,7 +138,7 @@ describe("the adopt door: previews, then applies by hand", () => {
   test("CONTROL: a seed floor whose bytes the vessel lacks refuses by name and lands nothing", async () => {
     const home = memoryHome();
     const { ports } = portsOver(home);
-    const out = await adoptFloorSeed(ports, { seedCid: RECEIPT, seedFloor: "0".repeat(64), apply: true });
+    const out = await adoptFloorSeed(ports, { seedCid: RECEIPT, seedFloor: "0".repeat(64) });
     expect(out).toMatchObject({ ok: false, refusal: "floor-bytes-absent" });
     expect(home.changes).toBe(0);
   });
@@ -168,7 +164,7 @@ describe("the cold read's answers (#577, S2)", () => {
     const other = { kind: FLOOR_PIN_KIND, nexus: "other-nexus", release: "2".repeat(64), manifest: BASE.cid, took: [] } as const;
     writeFloorPin(home.doc(), other);
     const { ports } = portsOver(home);
-    expect(await adoptFloorSeed(ports, { seedCid: RECEIPT, seedFloor: SEED.cid, apply: true })).toMatchObject({ ok: true, moved: true, applied: true });
+    expect(await adoptFloorSeed(ports, { seedCid: RECEIPT, seedFloor: SEED.cid })).toMatchObject({ ok: true, moved: true, applied: true });
     expect(floorPinOf(home.doc(), "other-nexus", BASE.cid).pin).toEqual(other);
     expect(floorPinOf(home.doc(), NEXUS, BASE.cid).pin.local).toMatchObject({ receipt: RECEIPT, state: "staged" });
   });
@@ -177,7 +173,7 @@ describe("the cold read's answers (#577, S2)", () => {
     const home = memoryHome();
     const { ports, cas } = portsOver(home);
     cas.delete(BASE_CUT.bags["lararium"]!.envelopes[0]!.cid);
-    const out = await adoptFloorSeed(ports, { seedCid: RECEIPT, seedFloor: SEED.cid, apply: true });
+    const out = await adoptFloorSeed(ports, { seedCid: RECEIPT, seedFloor: SEED.cid });
     expect(out).toMatchObject({ ok: false, refusal: "floor-bytes-absent" });
     expect(home.changes).toBe(0);
   });
@@ -216,11 +212,13 @@ describe("the seed follows the image (genesis-follows#1): a raise adopts with no
     expect(home.changes).toBe(before);
   });
 
-  test("RED: the hand's revert stands: the same seed never re-adopts once its follow record rests", async () => {
+  test("RED: a revert stands: the same seed never re-adopts once its follow record rests", async () => {
     const home = memoryHome();
     const { ports } = portsOver(home);
     await followSeedFloor(ports, { seedCid: RECEIPT, seedFloor: SEED.cid });
-    expect(await settleLocalFloor(ports, "revert")).toMatchObject({ ok: true, moved: true });
+    const back = revertLocalFloor(floorPinOf(home.doc(), NEXUS, BASE.cid).pin);
+    if (!back.ok) throw new Error("revert");
+    writeFloorPin(home.doc(), back.pin);
     const reverted = floorPinOf(home.doc(), NEXUS, BASE.cid).pin;
     expect(reverted.local).toBeUndefined();
     expect(await followSeedFloor(ports, { seedCid: RECEIPT, seedFloor: SEED.cid })).toEqual({ already: true });

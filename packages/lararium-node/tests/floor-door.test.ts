@@ -73,15 +73,12 @@ describe("the floor tiddlers on the node's store door", () => {
     expect(STORE_DOOR_HAND_ONLY_ACTS.has("floor-status")).toBe(false);
   });
 
-  test("RED: the local floor's preview stays open to a seat; its apply, commit and revert ride the hand (follow-lei S2)", () => {
-    expect(STORE_DOOR_VERBS).toEqual(expect.arrayContaining(["floor-adopt", "floor-adopt-apply"]));
-    expect(STORE_DOOR_FACE_VERBS.has("floor-adopt-apply")).toBe(false);
-    expect(STORE_DOOR_HAND_CODES.get("floor-adopt-apply")).toBe("floor-needs-hand");
-    expect(STORE_DOOR_HAND_ONLY_ACTS.has("floor-adopt-apply")).toBe(true);
-    expect(STORE_DOOR_HAND_ONLY_ACTS.has("floor-adopt")).toBe(false);
+  test("RED: no door moves a local floor by hand; the image's boot follows its seed and the boot's par settles it", () => {
+    expect(STORE_DOOR_VERBS).not.toContain("floor-adopt");
+    expect(STORE_DOOR_VERBS).not.toContain("floor-adopt-apply");
+    expect(STORE_DOOR_HAND_CODES.has("floor-adopt-apply")).toBe(false);
     const source = readFileSync(new URL("../src/commands/floor.ts", import.meta.url), "utf8");
-    expect(source).toMatch(/adoptFloorSeed\(ports, /);
-    expect(source).not.toMatch(/decideFloorAdopt/);                              // no second copy of the decision
+    expect(source).not.toMatch(/adoptFloorSeed|settleLocalFloor|decideFloorAdopt/);
     const cut = readFileSync(new URL("../src/commands/floor-cut.ts", import.meta.url), "utf8");
     expect(cut).toMatch(/floorPinBase\(floorPinOf\(/);                         // a cut builds on the base, never a local manifest
   });

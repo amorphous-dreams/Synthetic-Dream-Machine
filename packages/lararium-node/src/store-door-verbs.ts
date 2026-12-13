@@ -116,7 +116,7 @@ import { runCabalAct, runCabalCosign, runCabalStanding, NexusCabalError } from "
 import { runFloorRelease } from "./commands/nexus-release.js";
 import { runPromoteOpen, runPromoteSign, runPromoteCheck, PromoteError } from "./commands/nexus-promote.js";
 import { runFloorCut } from "./commands/floor-cut.js";
-import { runFloorAccept, runFloorAdopt, runFloorSettle, runFloorStatus, FloorRefused, type CanonAsk } from "./commands/floor.js";
+import { runFloorAccept, runFloorStatus, FloorRefused, type CanonAsk } from "./commands/floor.js";
 import { casDirForStorage } from "./node-cas.js";
 import { runNexusKapae, runNexusKapaeList, runNexusKapaeOpen, runNexusKapaePartial, NexusKapaeError } from "./commands/nexus-kapae.js";
 import { runNexusContract, runNexusContractOpen, runNexusContractPartial, runNexusRollAnchor, runNexusRollAnchorOpen, runNexusRollAnchorPartial, runEdgeRollAnchorOpen, runEdgeRollAnchorPartial, runEdgeRollAnchorStanding, runNexusRollPriorAnchorCheck, runNexusMembersList, NexusContractError } from "./commands/nexus-contract.js";
@@ -242,7 +242,7 @@ export async function awaitOnRolled(call: boolean | void | Promise<boolean | voi
 /** The door's entries, by name — each command's routed call names exactly one of these. */
 export const STORE_DOOR_VERBS = [
   "nexus-kapae", "nexus-kapae-list", "nexus-kapae-open", "nexus-kapae-partial", "nexus-contract", "nexus-contract-open", "nexus-contract-partial", "nexus-roll-anchor", "nexus-roll-anchor-open", "nexus-roll-anchor-partial", "nexus-roll-prior-anchor", "nexus-members-list",
-  "nexus-cabal-act", "nexus-cabal-cosign", "nexus-cabal-standing", "nexus-approve-open", "nexus-approve-sign", "nexus-approve-check", "nexus-release", "floor-cut", "floor-status", "floor-settle", "floor-accept", "floor-adopt", "floor-adopt-apply",
+  "nexus-cabal-act", "nexus-cabal-cosign", "nexus-cabal-standing", "nexus-approve-open", "nexus-approve-sign", "nexus-approve-check", "nexus-release", "floor-cut", "floor-status", "floor-settle", "floor-accept",
   "nexus-posture", "nexus-admit-take", "nexus-carry-take", "seal-home-refold",
   "edge-kapae", "edge-seat-facts", "edge-seat-duties", "edge-seat-marks", "edge-partial", "edge-cosign", "cabal-vouch", "cabal-join", "cabal-face", "cabal-feed",
   "fleet-join-offer", "fleet-join-answer", "fleet-join-request", "fleet-join-land", "fleet-join-abandon",
@@ -721,23 +721,6 @@ function storeDoorVerbsBare(deps: StoreDoorDeps): Record<StoreDoorVerb, Entry> {
         ...opt("target", str(args["release"])), ...opt("floorSwap", deps.floorSwap),
       })),
     })),
-
-    // THE LOCAL FLOOR (3d, follow-lei S2): `floor-adopt` previews the seed's plugins over the pin's base and writes nothing;
-    // `floor-adopt-apply` (the hand's) applies it, or confirms or reverts a staged local floor (`act`).
-    "floor-adopt": (args) => answer("floor-adopt", async () => ({
-      ...(await runFloorAdopt({
-        repo, sealHome, casDir: deps.casDir ?? casDirForStorage(storageDir), ...opt("aid", str(args["aid"])),
-        seedCid: need("floor-adopt", args, "seedCid"), seedFloor: need("floor-adopt", args, "seedFloor"), apply: false,
-      })),
-    })),
-    "floor-adopt-apply": (args) => answer("floor-adopt-apply", async () => {
-      const common = { repo, sealHome, casDir: deps.casDir ?? casDirForStorage(storageDir), ...opt("aid", str(args["aid"])), ...opt("floorKey", deps.floorKey) };
-      const act = str(args["act"]) ?? "apply";
-      if (act === "confirm" || act === "revert") return { ...(await runFloorSettle({ ...common, act })) };
-      if (act !== "apply") throw new Error(`floor-adopt-apply REFUSED: act names apply, confirm or revert (got "${act}")`);
-      return { ...(await runFloorAdopt({ ...common, ...opt("floorSwap", deps.floorSwap),
-        seedCid: need("floor-adopt-apply", args, "seedCid"), seedFloor: need("floor-adopt-apply", args, "seedFloor"), apply: true })) };
-    }),
 
     "nexus-posture": (args) => answer("nexus-posture", async () => {
       const doc = readNexusDoc(sealHome);

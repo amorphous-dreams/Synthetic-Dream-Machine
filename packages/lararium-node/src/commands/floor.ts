@@ -64,7 +64,6 @@ import { daemonGenesisDir } from "../lares-config.js";
 import { foundingRecordLine, readFoundingRecordTruths, type FoundingRecordTruths } from "../genesis-truths.js";
 import { readFloorDrifts, type FloorDriftEntry } from "../floor-card.js";
 import { readFloorShadowFileTold } from "../floor-shadow-file.js";
-import { adoptFloorSeed, settleLocalFloor, type FloorAdoptOutcome, type FloorLocalAct, type FloorPin } from "@lararium/mesh/floor-pin";
 
 /** A floor door refused by name. */
 export class FloorRefused extends Error {
@@ -224,21 +223,4 @@ export async function runFloorAccept(opts: NodeFloorOptions & { readonly target?
   const ports = await nodeFloorPorts(opts);
   const out = await acceptFloorRelease(ports, opts.target);
   return { ...out, swapped: ports.swapped };
-}
-
-/**
- * `lares vessel floor adopt [apply=true | confirm=true | revert=true]` (3d, follow-lei S2): the seed the genesis dir offers, adopted over the
- * pin's base as a local floor. `seedFloor` names the seed's floor manifest (its genesis witness) and `seedCid` the receipt; the
- * vessel reads both floors from its own CAS (the boot mirrors a newer seed's blobs there). Bare it previews; `apply` lands it.
- */
-export async function runFloorAdopt(opts: NodeFloorOptions & { readonly seedCid: string; readonly seedFloor: string; readonly apply: boolean }): Promise<FloorAdoptOutcome & { readonly swapped: readonly FloorMountMove[] }> {
-  const ports = await nodeFloorPorts(opts);
-  const out = await adoptFloorSeed(ports, { seedCid: opts.seedCid, seedFloor: opts.seedFloor, apply: opts.apply });
-  return { ...out, swapped: ports.swapped };
-}
-
-/** `floor adopt confirm=true | revert=true`: the local floor settles by the hand's act, a forward record either way. */
-export async function runFloorSettle(opts: NodeFloorOptions & { readonly act: "confirm" | "revert" }): Promise<FloorLocalAct & { readonly prior?: FloorPin }> {
-  const ports = await nodeFloorPorts(opts);
-  return settleLocalFloor(ports, opts.act);
 }

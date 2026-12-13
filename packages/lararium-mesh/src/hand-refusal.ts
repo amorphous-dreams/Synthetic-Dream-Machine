@@ -114,7 +114,7 @@ export const HAND_ADMITS: Readonly<Record<string, HandAdmitEntry>> = Object.free
   "shore restore": SHORE, "shore remove": SHORE, "shore settle-removal": SHORE,
   "retire-wiki": entry("retire", "retire-needs-hand"),
   "share-set": SHARE, "share-apply": SHARE,
-  "floor-accept": entry("floor", "floor-needs-hand"), "floor-adopt-apply": entry("floor", "floor-needs-hand"),
+  "floor-accept": entry("floor", "floor-needs-hand"),
   "wiki-render-out": entry("render-output", "render-output-needs-hand"),
 });
 

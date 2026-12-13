@@ -332,7 +332,7 @@ export function decideFloorAccept(args: { readonly pin: FloorPin; readonly stand
 
 export const FLOOR_ADOPT_REFUSALS = [
   "adopt-engine-held",   // the seed's floor names another engine: the engine stays behind its own cadence threshold, never adopted here
-  "adopt-unconfirmed",   // a staged adoption stands unconfirmed: no second adoption stacks on it (confirm at par, or revert)
+  "adopt-unconfirmed",   // a staged adoption stands unconfirmed: no second adoption stacks on it (the boot's par confirms or reverts it)
   "adopt-none-local",    // confirm or revert asked of a pin that stands on no local floor
   "adopt-no-prior",      // a revert asked of a local floor that kept no prior pin
 ] as const;
@@ -359,7 +359,7 @@ export function decideFloorAdopt(args: { readonly pin: FloorPin; readonly base: 
     return { ok: false, refusal: "adopt-engine-held", detail: `the seed's floor names engine ${seed.manifest.engine}, the base ${base.engine}; the engine stays behind its own cadence threshold, so a re-found takes it today` };
   }
   if (pin.local?.state === "staged") {
-    return { ok: false, refusal: "adopt-unconfirmed", detail: `the adoption of seed ${pin.local.receipt} stands staged; confirm it at par (\`lares vessel floor adopt confirm=true\`) or revert it (\`lares vessel floor adopt revert=true\`) first` };
+    return { ok: false, refusal: "adopt-unconfirmed", detail: `the adoption of seed ${pin.local.receipt} stands staged; the boot that mounts it settles it first (confirmed at par, else reverted)` };
   }
   const manifest: FloorManifest = {
     format: base.format, engine: base.engine, plugins: seed.manifest.plugins, records: base.records,
@@ -383,7 +383,7 @@ export function confirmLocalFloor(pin: FloorPin): FloorLocalAct {
   return { ok: true, moved: true, pin: Object.freeze({ ...pin, local: Object.freeze({ ...pin.local, state: "confirmed" as const }) }) };
 }
 
-/** Revert a local floor to the pin it kept (red, or the hand's word): a forward entry that writes the prior back, never a deletion. Pure. */
+/** Revert a local floor to the pin it kept (a boot that never reached par): a forward entry that writes the prior back, never a deletion. Pure. */
 export function revertLocalFloor(pin: FloorPin): FloorLocalAct {
   if (!pin.local) return { ok: false, refusal: "adopt-none-local", detail: "this pin stands on no local floor, so nothing reverts" };
   const p = pin.local.prior;
@@ -545,12 +545,12 @@ export type FloorAdoptOutcome =
   | { readonly ok: false; readonly refusal: "floor-bytes-absent" | "floor-offering-refused" | "floor-offering-incomplete"; readonly detail: string };
 
 /**
- * `floor adopt`: the seed's floor (`seedFloor`, the manifest CID its genesis witness names; `seedCid`, the receipt) over the
- * accept's base, read from this vessel's CAS. Each Nexus adopts alone. Bare (`apply: false`) it previews and writes nothing;
- * applied, it stages the local manifest, moves the accept, and remounts by capability (a local floor moves the plugin offering,
- * so each node island refuses the live swap and carries the reboot alert).
+ * The seed adopt the boot's follow runs (`followSeedFloor`): the seed's floor (`seedFloor`, the manifest CID its genesis witness
+ * names; `seedCid`, the receipt) over the accept's base, read from this vessel's CAS. Each Nexus adopts alone. It stages the local
+ * manifest, moves the accept, and remounts by capability (a local floor moves the plugin offering, so each node island refuses the
+ * live swap and carries the reboot alert). No hand verb reaches it; the boot's par settlement confirms or reverts what it stages.
  */
-export async function adoptFloorSeed(ports: FloorPinPorts, args: { readonly seedCid: string; readonly seedFloor: string; readonly apply: boolean }): Promise<FloorAdoptOutcome> {
+export async function adoptFloorSeed(ports: FloorPinPorts, args: { readonly seedCid: string; readonly seedFloor: string }): Promise<FloorAdoptOutcome> {
   const { pin } = floorPinOf(ports.home.doc(), ports.nexus, ports.genesisManifest);
   const readManifest = async (cid: string): Promise<FloorManifest | string> => {
     const bytes = await ports.fetchCas(cid).catch(() => null);
@@ -571,7 +571,6 @@ export async function adoptFloorSeed(ports: FloorPinPorts, args: { readonly seed
   if (!decision.ok) return decision;
   if (!decision.moved) return { ...decision, applied: false };
   const staged = [decision.pin.manifest, seed.plugins, ...floorOfferingBlobsOf(offered.offering).map((b) => b.sha256)];
-  if (!args.apply) return { ...decision, applied: false, staged, remount: null };
   await ports.stage([{ cid: decision.pin.manifest, bytes: decision.manifestBytes }]);
   // The local manifest resolves whole (its base's indexes and envelopes, the offering and every blob) before the accept moves, as an accept's does.
   const whole = await resolveFloorWhole(decision.pin.manifest, async (cid) => ports.fetchCas(cid).catch(() => null), { required: ports.requiredBlobIds });
@@ -607,14 +606,14 @@ export function writeFloorFollowed(draft: LarDoc, nexus: string, seedCid: string
 }
 
 /** What following a seed answers: whether a staged adoption of an earlier seed confirmed first, and the adopt's own outcome;
- *  `already` where the place followed this seed at this Nexus before (whatever the hand did since stands). */
+ *  `already` where the place followed this seed at this Nexus before (whatever moved since stands: a par revert, a named accept). */
 export type FloorFollowOutcome = { readonly already: true } | { readonly already?: false; readonly confirmed: boolean; readonly adopt: FloorAdoptOutcome };
 
 /**
  * THE SEED FOLLOWS THE IMAGE (genesis-follows#1, operator 2026-11-28: "seamless automation, the operator may step in at any time").
  * A boot whose image offers a newer seed adopts it with no hand at each Nexus, before any mount reads the accept, so the raise
  * that stood the image also serves its skins. A staged adoption of an EARLIER seed confirms first. The place follows each seed
- * ONCE per Nexus: the follow record rests beside the accept (`floor/followed/<Nexus>`), so a hand's revert never re-adopts.
+ * ONCE per Nexus: the follow record rests beside the accept (`floor/followed/<Nexus>`), so a revert never re-adopts.
  * Every write passes the floor key's gate: a refusal throws by name and the next boot asks again.
  */
 export async function followSeedFloor(ports: FloorPinPorts, seed: { readonly seedCid: string; readonly seedFloor: string }): Promise<FloorFollowOutcome> {
@@ -631,18 +630,10 @@ export async function followSeedFloor(ports: FloorPinPorts, seed: { readonly see
       const out = confirmLocalFloor(pin);
       if (out.ok && out.moved) { landOnFloor(ports, (draft) => { writeFloorPin(draft, out.pin); }); confirmed = true; }
     }
-    adopt = await adoptFloorSeed(ports, { ...seed, apply: true });
+    adopt = await adoptFloorSeed(ports, seed);
   }
   landOnFloor(ports, (draft) => { writeFloorFollowed(draft, ports.nexus, seed.seedCid); });
   return { confirmed, adopt };
-}
-
-/** `floor adopt confirm=true | revert=true`: move the local floor by its own act, a forward record either way. A refusal lands nothing. */
-export async function settleLocalFloor(ports: Pick<FloorPinPorts, "home" | "nexus" | "genesisManifest" | "floorKey">, act: "confirm" | "revert"): Promise<FloorLocalAct & { readonly prior?: FloorPin }> {
-  const { pin } = floorPinOf(ports.home.doc(), ports.nexus, ports.genesisManifest);
-  const out = act === "confirm" ? confirmLocalFloor(pin) : revertLocalFloor(pin);
-  if (out.ok && out.moved) landOnFloor(ports, (draft) => { writeFloorPin(draft, out.pin); });
-  return out.ok ? { ...out, prior: pin } : out;
 }
 
 // ── one attempt per boot, and the boot's par settlement (events only) ─────────────────────────────
