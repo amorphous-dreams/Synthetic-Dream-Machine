@@ -117,19 +117,19 @@ test("rite-walk-names-unreached: a receipt that turns an unreached step into a p
   assert.match(receiptFaults(forged("image", { cause: undefined })).join("\n"), /image: unreached and names no cause/);
   assert.match(receiptFaults(forged("found", { via: undefined })).join("\n"), /found: a bare pass over a staged-custody stand-in/);
   assert.match(receiptFaults(entries.filter((r) => r.step !== "export")).join("\n"), /export: the receipt carries no entry/);
-  assert.match(receiptFaults(forged("lay", { runbook: "founding-runbook.mem" })).join("\n"), /lay: names no runbook line/);
+  assert.match(receiptFaults(forged("floor-status", { runbook: "founding-runbook.mem" })).join("\n"), /floor-status: names no runbook line/);
 });
 
 test("rite-walk-names-unreached: a step whose ground never stood reads `unreached: blocked:<step>`; hands that cannot reach answer their own cause", async () => {
   const failed = await stubWalk(async (step) => (step.id === "found" ? { ok: false, answer: "the founding refused" } : { ok: true, answer: "ok" }));
   assert.equal(entry(failed.entries, "found").outcome, "fail");
   assert.deepEqual([entry(failed.entries, "up").outcome, entry(failed.entries, "up").cause], ["unreached", "blocked:found"]);
-  assert.deepEqual([entry(failed.entries, "lay").outcome, entry(failed.entries, "lay").cause], ["unreached", "blocked:up"]);
+  assert.deepEqual([entry(failed.entries, "floor-status").outcome, entry(failed.entries, "floor-status").cause], ["unreached", "blocked:up"]);
   assert.deepEqual(failed.entries.filter((r) => r.outcome === "pass").map((r) => r.step), []);
   assert.deepEqual(failed.stood, [], "no stand-in clears a hearth the walk never reached");
   assert.equal(entry(failed.entries, "reset").cause, "host-shim");
-  const thrown = await stubWalk(async (step) => { if (step.id === "lay") throw new Error("the lay threw"); return { ok: true, answer: "ok" }; });
-  assert.deepEqual([entry(thrown.entries, "lay").outcome, entry(thrown.entries, "lay").answer], ["fail", "the lay threw"]);
+  const thrown = await stubWalk(async (step) => { if (step.id === "floor-status") throw new Error("the floor status threw"); return { ok: true, answer: "ok" }; });
+  assert.deepEqual([entry(thrown.entries, "floor-status").outcome, entry(thrown.entries, "floor-status").answer], ["fail", "the floor status threw"]);
   const seatless = await stubWalk(async (step) => (step.id === "memory" ? { unreached: "seat-interpreter" } : { ok: true, answer: "ok" }));
   assert.deepEqual([entry(seatless.entries, "memory").outcome, entry(seatless.entries, "memory").cause], ["unreached", "seat-interpreter"]);
   assert.deepEqual(receiptFaults(seatless.entries), []);
@@ -221,10 +221,10 @@ test("CONTROL rite-walk-names-unreached: the receipt names the head and the carr
   assert.deepEqual([a.tally.unreached, a.tally.fail, a.tally.firstFail], [3, 0, null]);
   const b = receipt({ ...inputs, entries: entries.map((r) => ({ ...r, answer: "another founding minted other ids", ms: 99 })) });
   assert.equal(b.outcomes, a.outcomes);
-  const c = receipt({ ...inputs, entries: entries.map((r) => (r.step === "lay" ? { ...r, outcome: "fail" } : r)) });
+  const c = receipt({ ...inputs, entries: entries.map((r) => (r.step === "floor-status" ? { ...r, outcome: "fail" } : r)) });
   assert.notEqual(c.outcomes, a.outcomes);
-  assert.equal(c.tally.firstFail, "lay");
-  assert.ok(Buffer.byteLength(entry((await stubWalk(async () => ({ ok: true, answer: "é".repeat(900) }))).entries, "lay").answer) <= 400);
+  assert.equal(c.tally.firstFail, "floor-status");
+  assert.ok(Buffer.byteLength(entry((await stubWalk(async () => ({ ok: true, answer: "é".repeat(900) }))).entries, "floor-status").answer) <= 400);
 });
 
 // ── rite-walk-scratch-only ──────────────────────────────────────────────────────────────────────────────────────────

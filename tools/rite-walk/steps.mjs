@@ -329,13 +329,16 @@ const liftKahuaEngineer = async (ctx) => {
   if (await engineerReads(ctx)) return { ok: true, answer: `the engineer's stage already reads ${STAGED}` };
   return { ok: false, answer: `the engineer's pre-export kahua item ${STAGED} neither previewed at the engineer's lay (${n} pending) nor stands on its stage` };
 };
-const found = cli((ctx) => ["found", "hearth=true", `name=${FACES.steward}`, "chair=dreamnet-kahu-0", `root=${ctx.root}`, "skip-build=true", "json=false"], "the hearth stands");
+const found = cli((ctx) => ["found", "hearth=true", `name=${FACES.steward}`, "chair=dreamnet-kahu-0", `faces=${FACES.engineer},${FACES.referee}`, `root=${ctx.root}`, "skip-build=true", "json=false"], "the hearth stands");
 const up = async (ctx) => ({ ok: true, answer: await ctx.up() });
 const down = async (ctx) => ({ ok: true, answer: await ctx.down() });
-const persona = (n, name) => cli(["persona", "new", String(n), `name=${name}`, "json=false"], `persona h${n} minted`);
+// Each face the founding sealed (`faces=`) answers `loaded`: `persona new` names and pours it, no route asked.
+const persona = (n, name) => cli(["persona", "new", String(n), `name=${name}`, "json=false"], `persona h${n} loaded`);
 const hold = cli(["wiki", "hold", "notes", "json=false"]);
 
-const FOUND = "lares found hearth=true name='joshua-fontany' chair='dreamnet-kahu-0'";
+const FOUND = "lares found hearth=true name='joshua-fontany' chair='dreamnet-kahu-0' faces='joshua-fontany-engineer,joshua-fontany-referee'";
+// The rite's first stand walks #/found by its pointer line; each stand step binds that prose and runs the walk's own act.
+const STAND = "''Stand.'' Walk #/found with";
 const LAY = "lares vessel lay apply=true yes=true";
 const LIFT = "lares vessel lay apply=true lift-kahua=<N>";
 const P1 = "lares persona new 1 name='joshua-fontany-engineer'";
@@ -347,14 +350,13 @@ export const STEPS = Object.freeze([
   { id: "image", prose: "stamps the image at that head", unreached: "image" },
 
   // Stand.
-  { id: "found", fence: FOUND, via: SC, expect: "the hearth stands", run: found },
-  { id: "up", fence: "lares up", via: SC, needs: ["found"], expect: "phase → live, then the unlock", run: up },
-  { id: "lay", fence: LAY, needs: ["up"], run: lay },
+  { id: "found", prose: STAND, via: SC, expect: "the hearth stands", run: found },
+  { id: "up", prose: STAND, via: SC, needs: ["found"], expect: "phase → live, then the unlock", run: up },
   { id: "floor-status", fence: "lares vessel floor status", needs: ["up"], expect: "genesis floor", quoted: ["the pin reads the genesis floor"], run: cli(["vessel", "floor", "status", "json=false"], "genesis floor") },
-  { id: "persona-engineer", fence: P1, via: SC, needs: ["up"], expect: "persona h1 minted", run: persona(1, FACES.engineer) },
-  { id: "persona-referee", fence: P2, via: SC, needs: ["up"], expect: "persona h2 minted", run: persona(2, FACES.referee) },
-  { id: "unlock-all", fence: "lares wear 1", via: SC, needs: ["persona-engineer", "persona-referee"], expect: "wears 1", run: wear(1, true) },
-  { id: "wear-steward", fence: "lares wear 0", via: SC, needs: ["unlock-all"], expect: "wears 0", run: wear(0) },
+  { id: "persona-engineer", prose: STAND, via: SC, needs: ["up"], expect: "persona h1 loaded", run: persona(1, FACES.engineer) },
+  { id: "persona-referee", prose: STAND, via: SC, needs: ["up"], expect: "persona h2 loaded", run: persona(2, FACES.referee) },
+  { id: "unlock-all", prose: STAND, via: SC, needs: ["persona-engineer", "persona-referee"], expect: "wears 1", run: wear(1, true) },
+  { id: "wear-steward", prose: "wearing the steward (`lares wear 0`)", via: SC, needs: ["unlock-all"], expect: "wears 0", run: wear(0) },
   { id: "share-lares", fence: "lares wiki share lares write=joshua-fontany-engineer read=joshua-fontany-referee", needs: ["wear-steward"],
     expect: "working layer: wiki lares rides realm … (2 member face(s))", quoted: ["working layer: wiki lares rides realm … (2 member face(s))"],
     run: cli(["wiki", "share", "lares", `write=${FACES.engineer}`, `read=${FACES.referee}`, "json=false"], ["working layer: wiki lares rides realm", "(2 member face(s))"]) },
@@ -442,13 +444,13 @@ export const STEPS = Object.freeze([
         ? { ok: true, answer: `offer ${cid.slice(0, 16)}… reads carried; canon holds the offered text on floor ${(/"floor"\s*:\s*"([^"]+)"/.exec(settled.stdout)?.[1] ?? "?").slice(0, 16)}…` }
         : { ok: false, answer: `after the carry the offer reads ${carried ? "carried" : "open"}; canon ${holds ? "holds" : "lacks"} the offered text` };
     } },
-  { id: "release-cut", fence: "lares nexus release floor.json cut=true", needs: ["lay", "wear-steward"], expect: "the manifest cuts from the checkout",
+  { id: "release-cut", fence: "lares nexus release floor.json cut=true", needs: ["wear-steward"], expect: "the manifest cuts from the checkout",
     run: cli((ctx) => ["nexus", "release", ctx.path("floor.json"), "cut=true", "json=false"]) },
   { id: "down-to-sign", fence: "lares down", needs: ["up"], expect: "the vessel stops", run: down },
   { id: "promote-open", fence: "lares nexus approve open floor.json purpose=floor-release surface=floor-release class=high-impact out=approval.json", via: SC, needs: ["release-cut", "down-to-sign"],
     expect: "ok — 1 of 1 seats", quoted: ["ok — 1 of 1 seats"],
     run: cli((ctx) => ["nexus", "approve", "open", ctx.path("floor.json"), "purpose=floor-release", "surface=floor-release", "class=high-impact", `out=${ctx.path("approval.json")}`, "json=false"], "1 of 1 seats") },
-  { id: "up-to-release", fence: "lares up", nth: 1, via: SC, needs: ["down-to-sign"], expect: "phase → live, then the unlock", run: up },
+  { id: "up-to-release", fence: "lares up", via: SC, needs: ["down-to-sign"], expect: "phase → live, then the unlock", run: up },
   { id: "release-land", fence: "lares nexus release floor.json approval=approval.json", needs: ["promote-open", "up-to-release"], expect: "the release lands on the publication board",
     run: cli((ctx) => ["nexus", "release", ctx.path("floor.json"), `approval=${ctx.path("approval.json")}`, "json=false"]) },
   { id: "floor-accept", prose: "Then `lares vessel floor accept`", needs: ["release-land"], expect: "the pin walks to the release", run: cli(["vessel", "floor", "accept", "yes=true", "json=false"]) },
@@ -458,25 +460,25 @@ export const STEPS = Object.freeze([
   // Carry across a re-founding.
   { id: "hold-wear-referee", fence: "lares wear 2", via: SC, needs: ["up-to-release"], expect: "wears 2", run: wear(2) },
   { id: "hold-referee", fence: "lares wiki hold notes", needs: ["hold-wear-referee", "notes-share"], run: hold },
-  { id: "hold-wear-steward", fence: "lares wear 0", nth: 1, via: SC, needs: ["up-to-release"], expect: "wears 0", run: wear(0) },
+  { id: "hold-wear-steward", fence: "lares wear 0", via: SC, needs: ["up-to-release"], expect: "wears 0", run: wear(0) },
   { id: "hold-steward", fence: "lares wiki hold notes", nth: 1, needs: ["hold-wear-steward", "notes-share"], run: hold },
   { id: "export", fence: "lares export ~/.lares/config/carry-2", needs: ["hold-wear-steward"], expect: "the bundle reads back against its manifest",
     run: cli((ctx) => ["export", ctx.carry(), "json=false"]) },
   { id: "down-to-refound", fence: "lares down", nth: 1, needs: ["up-to-release"], expect: "the vessel stops", run: down },
   { id: "reset", fence: "lares reset", unreached: "host-shim", standIn: true, needs: ["down-to-refound"] },
-  { id: "refound", fence: FOUND, nth: 1, via: SC, needs: ["reset"], expect: "the hearth stands", run: found },
-  { id: "up-refounded", fence: "lares up", nth: 2, via: SC, needs: ["refound"], expect: "phase → live, then the unlock", run: up },
-  { id: "persona-engineer-again", fence: P1, nth: 1, via: SC, needs: ["up-refounded"], expect: "persona h1 minted", run: persona(1, FACES.engineer) },
-  { id: "persona-referee-again", fence: P2, nth: 1, via: SC, needs: ["up-refounded"], expect: "persona h2 minted", run: persona(2, FACES.referee) },
-  { id: "unlock-all-again", fence: "lares wear 1", nth: 1, via: SC, needs: ["persona-engineer-again", "persona-referee-again"], expect: "wears 1", run: wear(1, true) },
-  { id: "lay-wear-steward", fence: "lares wear 0", nth: 2, via: SC, needs: ["unlock-all-again"], expect: "wears 0", run: wear(0) },
-  { id: "lay-steward", fence: LAY, nth: 1, needs: ["lay-wear-steward"], run: lay },
+  { id: "refound", fence: FOUND, via: SC, needs: ["reset"], expect: "the hearth stands", run: found },
+  { id: "up-refounded", fence: "lares up", nth: 1, via: SC, needs: ["refound"], expect: "phase → live, then the unlock", run: up },
+  { id: "persona-engineer-again", fence: P1, via: SC, needs: ["up-refounded"], expect: "persona h1 loaded", run: persona(1, FACES.engineer) },
+  { id: "persona-referee-again", fence: P2, via: SC, needs: ["up-refounded"], expect: "persona h2 loaded", run: persona(2, FACES.referee) },
+  { id: "unlock-all-again", fence: "lares wear 1", via: SC, needs: ["persona-engineer-again", "persona-referee-again"], expect: "wears 1", run: wear(1, true) },
+  { id: "lay-wear-steward", fence: "lares wear 0", nth: 1, via: SC, needs: ["unlock-all-again"], expect: "wears 0", run: wear(0) },
+  { id: "lay-steward", fence: LAY, needs: ["lay-wear-steward"], run: lay },
   { id: "lift-kahua-steward", fence: LIFT, via: SC, needs: ["lay-steward"], run: liftKahua },
-  { id: "lay-wear-engineer", fence: "lares wear 1", nth: 2, via: SC, needs: ["unlock-all-again"], expect: "wears 1", run: wear(1) },
-  { id: "lay-engineer", fence: LAY, nth: 2, needs: ["lay-wear-engineer"], run: lay },
+  { id: "lay-wear-engineer", fence: "lares wear 1", nth: 1, via: SC, needs: ["unlock-all-again"], expect: "wears 1", run: wear(1) },
+  { id: "lay-engineer", fence: LAY, nth: 1, needs: ["lay-wear-engineer"], run: lay },
   { id: "lift-kahua-engineer", fence: LIFT, nth: 1, via: SC, needs: ["lay-engineer"], run: liftKahuaEngineer },
   { id: "lay-wear-referee", fence: "lares wear 2", nth: 1, via: SC, needs: ["unlock-all-again"], expect: "wears 2", run: wear(2) },
-  { id: "lay-referee", fence: LAY, nth: 3, needs: ["lay-wear-referee"], run: lay },
+  { id: "lay-referee", fence: LAY, nth: 2, needs: ["lay-wear-referee"], run: lay },
 
   // The read-backs.
   { id: "read-back", prose: "Read back per face", via: SC, needs: ["lay-referee", "two-face-put"], expect: "each face reads its own personal layer of the shared wiki",
