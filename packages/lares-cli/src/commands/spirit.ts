@@ -80,11 +80,10 @@ import { FORGE_BRANCH, STAGE_ROOT } from "@lararium/mesh/stage-roots";
 import { SPIRIT_BEARING, pinLine, recordRefOf } from "@lararium/mesh/spirit-summons";
 import { ahTallyOf } from "@lararium/tw5/residue-math";
 import { liveResidueHouse, tallyWrite } from "../residue-gauge.js";
-import { readFileSync } from "node:fs";
-import { stdin } from "node:process";
 import { faceRoot, readOwnHand, type HandReading } from "@lararium/node";
 import { liveSurfaceDoors } from "./surface.js";
 import { transcriptWitness } from "./spirit/transcript-witness.js";
+import { residueWords, sourceText } from "./spirit/words.js";
 import { CARRIER_TYPE, isCarrierType } from "@lararium/mesh/carrier-type";
 import {
   SHRINE_SLOTS, ASH_ROUNDS, INSTANCE_ID, CAS_ROUNDS, DISTILL_SLOT, LINEAGE_FIELDS, MEMORY_PREFIX, PET_NAME, PET_NAME_LAW, PRECOMPACT_CARD_CHARS,
@@ -92,7 +91,7 @@ import {
   advisoryLine, ashLedgerOf, attentionLines, attentionTitles, instancesLine, bytesOf, carryFields, carryFilter,
   carryDepth, carryInstanceOf, carryParent, carryParents, carryTiddlers, compactionTitle, crossingRefusal, crossingWrite, digestOf, distillHold, landedOf,
   fieldsAndHashOf, foldAshLine, foldOut, settledSlotLines, guardWords, handRefusal, isCarry, leaseClaim, ledgerDescription, measure, namesTitleIn,
-  omText, pickLine, presenceJoin, presenceLine, presenceRead, presenceSeenLine, rawSlug, redactedText, residueCut,
+  omText, pickLine, presenceJoin, presenceLine, presenceRead, presenceSeenLine, rawSlug, redactedText,
   residueFields, residueFilter, residueHash, residueOf, residueTitle, tiddlersOf, secretCount, shq, shrineSource, sideOf, slotBody,
   slotDigest, slotMissing, slotWriteBody, spiritHash, spiritIdOf, spiritRecordOf, spiritUnknown, starterText,
   testimonyLines, titleSlug, titlesOf, wakingCap, writerField,
@@ -977,14 +976,6 @@ async function om(args: ParsedArgs, ctx: Ctx): Promise<number> {
 
 // ── ah ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-async function sourceText(flag: "file", source: string): Promise<string> {
-  if (source !== "-") {
-    try { return readFileSync(source, "utf8"); } catch { throw new DoorUsage(`cannot read --${flag} ${source}`); }
-  }
-  const chunks: Buffer[] = [];
-  for await (const chunk of stdin) chunks.push(typeof chunk === "string" ? Buffer.from(chunk) : chunk);
-  return Buffer.concat(chunks).toString("utf8");
-}
 /**
  * A SIBLING'S WORDS SURVIVE. `add=` appends one line over the slot as it stands, re-reading past a conflict, so additions from
  * many instances commute. A whole-slot replace compares at SLOT grain: it names the digest of the slot it read (`base=`, as om or
@@ -1512,20 +1503,6 @@ async function hum(args: ParsedArgs, ctx: Ctx): Promise<number> {
 }
 
 // ── the carry · residue ────────────────────────────────────────────────────────────────────────────────────────────
-
-/** A hum's words, read whole (`line` names the hum that lands them, for the cure): the strict guard reads the UNCUT text, and only then the text cuts at the cap. */
-async function residueWords(args: ParsedArgs, line: string): Promise<{ text: string; cut: boolean }> {
-  const file = wordOf(args.options["file"]);
-  const inline = typeof args.options["text"] === "string" ? args.options["text"] : null;
-  if (Number(file !== null) + Number(inline !== null) !== 1) throw new DoorUsage("name exactly one source: file=<path|-> (stdin carries a long text) or text=<words>");
-  const raw = file !== null ? await sourceText("file", file) : inline!;
-  if (raw.trim() === "") throw new DoorUsage("the residue holds no words; nothing lands");
-  const shapes = secretCount(raw);
-  if (shapes > 0) {
-    throw new SpiritRefusal("spirit-secret-shaped", `spirit-secret-shaped: the words hold ${shapes} secret-shaped string(s), so nothing landed; clear them at the source, then land them by hand: \`lares spirit ${line} file=<scrubbed path>\``, 4);
-  }
-  return residueCut(raw);
-}
 
 /** Land one residue record, already guarded; a record already standing at the address lands nothing. */
 async function landResidue(args: ParsedArgs, label: string, title: string, text: string, fields: Record<string, string>): Promise<"put" | "exists"> {
