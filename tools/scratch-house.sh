@@ -121,7 +121,7 @@ build_images() {
   flock "$HEAVY_LOCK" docker compose --env-file "$env_file" -f "$ROOT/docker-compose.surface.yml" build lares forge
 }
 
-up() { (cd "$ROOT" && timeout 1200 bash tools/lares-container.sh up </dev/null); }
+up() { (cd "$ROOT" && bash tools/lares-container.sh up </dev/null); }
 
 read_vessel() {
   p=$(resolved_project)
@@ -131,9 +131,9 @@ read_vessel() {
   printf 'scratch-house: vessel %s health=%s\n' "$id" "$health"
   [ "$health" = healthy ] || die "the vessel reads $health"
   rc=0
-  (cd "$ROOT" && timeout 120 bash tools/lares-container.sh census </dev/null) || rc=$?
+  (cd "$ROOT" && bash tools/lares-container.sh census </dev/null) || rc=$?
   printf 'scratch-house: census exit=%s\n' "$rc"
-  (cd "$ROOT" && timeout 120 bash tools/lares-container.sh pulama status </dev/null) || printf 'scratch-house: pulama status exit=%s\n' "$?"
+  (cd "$ROOT" && bash tools/lares-container.sh pulama status </dev/null) || printf 'scratch-house: pulama status exit=%s\n' "$?"
   return "$rc"
 }
 

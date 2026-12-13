@@ -28,7 +28,7 @@ PS_EXE=/mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe
 # The host read is bounded: a wedged interop must not hang a pre-session hook.
 if [[ -x "$PWSH_EXE" ]]; then line ok "PowerShell 7 (pwsh) on the host" "$PWSH_EXE"
 else line drift "PowerShell 7 (pwsh) on the host" "absent — winget install --id Microsoft.PowerShell; stand-windows.ps1 runs degraded under 5.1"; fi
-host_kb=$(timeout 30 "$PS_EXE" -NoProfile -Command '[int64]((Get-CimInstance Win32_ComputerSystem).TotalPhysicalMemory/1KB)' 2>/dev/null | tr -d '\r' | cut -d. -f1)
+host_kb=$("$PS_EXE" -NoProfile -Command '[int64]((Get-CimInstance Win32_ComputerSystem).TotalPhysicalMemory/1KB)' 2>/dev/null | tr -d '\r' | cut -d. -f1)
 if [[ "$host_kb" =~ ^[0-9]+$ ]]; then
   # intent: VM holds at most ~5/8 of the host (Windows keeps a quarter-plus) AND is not sitting at the default half.
   # MemTotal runs 1-3% under the configured ceiling, so "the default half" is a band of ±5% around host/2, never an equality.
@@ -82,7 +82,7 @@ cg=$(stat -fc %T /sys/fs/cgroup 2>/dev/null)
 if [[ "$cg" == cgroup2fs ]]; then line ok "cgroup v2" "$cg"
 else line drift "cgroup v2" "${cg:-unreadable} — rootful dockerd needs the unified hierarchy"; fi
 if command -v docker >/dev/null 2>&1; then
-  if cv=$(timeout 15 docker compose version 2>/dev/null); then line ok "docker compose plugin" "$cv"
+  if cv=$(docker compose version 2>/dev/null); then line ok "docker compose plugin" "$cv"
   else line drift "docker compose plugin" "docker present, compose absent — sudo apt install docker-compose-v2 (archive docker.io) or docker-compose-plugin (Docker's repo docker-ce)"; fi
 else line drift "docker compose plugin" "docker absent — see stand-linux.sh step 5b"; fi
 
