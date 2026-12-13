@@ -76,15 +76,16 @@ say()  { printf "%s\n" "$*"; }
 rule() { say "═══════════════════════════════════════════════════════════════"; }
 die()  { printf 'rehearse-founding: %s\n' "$*" >&2; exit 2; }
 
-which=surface; home=""; house=""; port=4391; plan=no
+which=surface; home=""; house=""; port=4391; plan=no; workspace=""
 for a in "$@"; do
   case "$a" in
     surface|mesh|all) which=$a ;;
     home=*) home=${a#home=} ;;
     house=*) house=${a#house=} ;;
     port=*) port=${a#port=} ;;
+    workspace=*) workspace=${a#workspace=} ;;
     --plan) plan=yes ;;
-    *) die "takes surface|mesh|all, home=, house=, port= and --plan, and \"$a\" names none of them" ;;
+    *) die "takes surface|mesh|all, home=, house=, port=, workspace= and --plan, and \"$a\" names none of them" ;;
   esac
 done
 case "$CYCLES" in ''|*[!0-9]*|0) die "CYCLES wants a whole number above zero" ;; esac
@@ -205,7 +206,7 @@ show_witness() { # $1 = log name: the witness lines the walk printed
 }
 
 surface_prepare() {
-  step "surface seat" "surface-seat" bash tools/scratch-house.sh seat home="$home" house="$house" port="$port" project="$SURFACE_PROJECT" || return 1
+  step "surface seat" "surface-seat" bash tools/scratch-house.sh seat home="$home" house="$house" port="$port" project="$SURFACE_PROJECT" ${workspace:+workspace="$workspace"} || return 1
   SURFACE_SEATED=yes
   step "surface build (heavy lock)" "surface-build" bash tools/scratch-house.sh build home="$home" || return 1
 }
