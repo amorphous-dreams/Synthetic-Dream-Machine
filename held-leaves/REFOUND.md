@@ -45,15 +45,13 @@ The one plan. Every brief points here; where any other note disagrees, this page
 - Cold read before the walk: road/cold-read.md (Sol, no briefing) names the joints most likely to break; each top joint gets its cheapest check folded into the whole run or the census.
 
 ## PROGRESS
-- [x] 1 lit collapse (lend-keeper)
-- [x] 3 floor (floor-builder 1–5 + finisher; Sol-1 gaps; Sol-2 release, woven by seam-weaver); deferred past founding: G6 sparse overlay, browser live swap, `offer promote`'s live-canon write
-- [x] 5 CLI minimal burn + residue (cli-burner 1–3); dead deny entries in cli/reality-tunnel.mem await the operator's direct word
-- [x] 4 merged: eaccd41d6 on pulama.founds (floor + release + founding, one bench)
-- [x] 5b operator approvals (A–D, G–O, Q–S′, F1–F6, F3′, F5′ landed; E stays the operator's HAND; P2 glass hands working) 2026-12-10 (road/step-5b.md): floor conflicts ride drafts + shore verbs and offer promote burn + browser live swap (floor-drafts on floor.drafts); clocks/timers + dead env vars (scout, then Sol designs, builders enact); dead deny entries = operator's hand (classifier refuses agents)
-- [~] 5b' (run #1 stopped at genesis; every red cured, genesis re-baked, 9c4cabb84; run #2 follows glass-clocks + board-gaps) whole run on the merged founding bench BEFORE multi-face (familiar, 2026-12-10: multi-face lands on a proven base; a short re-run follows it)
-- [ ] 5c browser multi-face lit set (operator 2026-12-10: at the very end, after all of 5b lands)
-- [~] 6 whole run: held-leaves/rehearsal/whole-run.sh (folds step 2's deferred rehearsal)
-- [ ] 7 · [ ] 8
+- [x] 1 lit collapse; 3 floor; 4 floor and founding merge; 5 CLI minimal burn.
+- [x] 5b approvals land; E's carry and P2's share await the operator's hands. The dead deny entries have cleared.
+- [x] 7 push: `pulama.founds.once` joins develop at `22cb695057`; the same road carries step 4's merge.
+- [x] 5c code: B2b, B3, B4 and B2c land; F8 lands in code. The live two-face read and P2's terminal share await the founding walk.
+- [~] 2, 5b' and 6: CI's green whole supplies the whole-run ground. Whole run #2's must-shows fold into the founding walk (§G of `road/step-8.md`): `held-leaves/rehearsal/` has no tracked scripts, and the remaining live witnesses need the founded house.
+- [x] The forge image carries `tools/host-house.mjs` on develop (`9c23964c3e`), curing its import crash. Rung 3 stands a scratch pūlama and forge and stops at founding; `lares-container.sh found` stays with the operator.
+- [~] 8: `refound-disk.sh` ran 2026-12-12; the prior rests at `~/.lares-prior-2026-12-12`. The operator's carry, founding, light, share and any needed lei await §G. G6 sparse overlay, browser live swap and `offer promote`'s live-canon write wait beyond the founding.
 
 ## After the founding
 Sensorium heal · o-takiage (deferred; `held-leaves/refound/otakiage/`) · export/import and release signing at DreamNet scope · ARI cert renewal before 2027-02-10.

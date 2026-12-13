@@ -70,3 +70,15 @@ What each flow does, and what already keeps it reversible:
 | 6 workspaces flatten | 8 mirror roots under workspaces/library | rename | no |
 | 7 cache sweep | cache/build*, cache/bench | rebuilt | no |
 Verdict: the automation holds; the hand walks three gates around it: (1) backup-to-e.sh set=now and read its tar list; (2) the dry run (`refound-disk.sh`), read once; (3) after go=true, read the `stands:` line and open one memory carrier at faces/<pet>/… (§E check 3).
+
+## G. Walk card (2026-12-12)
+
+1. If the E: carry still waits, run `backup-to-e.sh set=now` with your gpg and read the tar list; carry the prior at `~/.lares-prior-2026-12-12`.
+2. Build along the founding road, then found from the operator's terminal with `tools/lares-container.sh found`, following the prompts and recording the recovery shares; raise the house.
+3. Run `lares pulama light admit=true` at the terminal and supply the route; keep the keeper's light/admit output.
+4. Walk P2's two-house carriage and run `lares wiki share notes read=engineer` from the operator's terminal.
+5. String any kūkulu lei the walk needs at the terminal: `lares lei kui rite=kukulu branch=<branch> returns=<n> all=true`.
+
+Watch §E throughout: compare keeper output and runtime house-canon holdings with the checkout; read checkout status, image revision and engine/plugin witnesses separately; read every census category and shore reason, then compare a known memory carrier with its `faces/<pet>/…` location before burning any prior copy.
+
+The walk also owes whole run #2's live witnesses: e2e pour and catfood memory restand, browser-only and docker-only suites, herm wave write rate, rite-walk's nine reds, `vessel end` on a live vessel, and refusal of wear on a dark face. Read F8/F9 with two lit faces in the browser and wear a real second face. Record each result against CI's green whole.
