@@ -326,16 +326,21 @@ export const headPointer = (line: string): Transform => (cur) => {
  * A text that keeps `line` as one whole line of its own: held already, it stands byte for byte; missing, it lands at the
  * end, every other line standing. An absent text takes the line alone.
  */
-export const keepsLine = (line: string) => (text: string | null): string =>
-  (text === null ? `${line}\n` : text.split("\n").includes(line) ? text : `${text.replace(/\n*$/, "")}${text.trim() === "" ? "" : "\n"}${line}\n`);
+export const keepsLine = (line: string, lead: string) => (text: string | null): string => {
+  if (text === null) return `${line}\n`;
+  const lines = text.split("\n");
+  const first = lines.findIndex((entry) => entry.startsWith(lead));
+  if (first < 0) return `${text.replace(/\n*$/, "")}${text.trim() === "" ? "" : "\n"}${line}\n`;
+  return lines.flatMap((entry, index) => entry.startsWith(lead) ? (index === first ? [line] : []) : [entry]).join("\n");
+};
 
 /**
  * A file carrying no pointer line. A file left holding nothing past its frontmatter takes `render`,
  * or goes whole when none is given; an absent file takes `render` the same way. An entry that names a
  * `line` keeps it too: the one line a host that reads this file needs beside the seed it reads elsewhere.
  */
-export const seedless = (render?: string, line?: string): Transform => (cur) => {
-  const keep = (text: string | null): string | null => (line === undefined ? text : keepsLine(line)(text));
+export const seedless = (render?: string, line?: string, lead?: string): Transform => (cur) => {
+  const keep = (text: string | null): string | null => (line === undefined ? text : keepsLine(line, lead!)(text));
   if (cur === null) return keep(render ?? null);
   if (!cur.split("\n").some(namesSeed)) return keep(cur);
   const kept = cur.split("\n").filter((l) => !namesSeed(l)).join("\n");

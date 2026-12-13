@@ -88,6 +88,7 @@ id = "copilot.github-seedless"
 host = "copilot"
 kind = "seedless"
 file = ".github/copilot-instructions.md"
+lead = "- A tasked spirit "
 line = "- A tasked spirit hums its return with `lares spirit hum <pet> file=-` (the report on stdin; `bearing=<ha.ka.ba>` names one stream)."
 render = "## Copilot Adapter Surface\n\n- Keep this file thin.\n- CLAUDE.md's import seats the boot seed for Copilot, so this file stays seedless.\n- A tasked spirit hums its return with `lares spirit hum <pet> file=-` (the report on stdin; `bearing=<ha.ka.ba>` names one stream).\n"
 what = "Copilot's repository instructions carry no seed, and keep the one line that names the return door a spirit hands back through"
@@ -473,6 +474,7 @@ id = "codex.home-seedless"
 host = "codex"
 kind = "seedless"
 file = ".codex/AGENTS.md"
+lead = "Inside a Lares house ("
 line = "Inside a Lares house (a checkout whose `AGENTS.override.md` seats the boot seed), a tasked spirit hums its return with `lares spirit hum <pet> file=-` (the report on stdin; `bearing=<ha.ka.ba>` names one stream)."
 what = "Codex's home carries no seed: inside the clone the repo seats it, and a home seed would load twice. It keeps the one line that names the return door, since inside the clone Codex reads the seed alone and no hook returns for it"
 
@@ -585,6 +587,6 @@ A fire that wakes into the house ends through `lares spirit hum <pet> file=-`: t
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;TIDMiJe5YwIxWZV1_etrtqDfyMdGjJ1TQqelxtlHZJg`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;Y5ToNWi-IvaSk4Ss5iCxWV8Xg2fPpFQgOim56pQzoGI`>>
 
 <<^ code=`&#x0004;` to=`?`>>

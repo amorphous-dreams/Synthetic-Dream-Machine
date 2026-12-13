@@ -128,24 +128,25 @@ describe("the memory pointer heads its files", () => {
 
 describe("a seedless file keeps the one line its entry names", () => {
   const LINE = "- hand back with `lares spirit hum <pet> file=-`";
+  const LEAD = "- hand back with ";
   it("an absent file takes the render, or the line alone where the entry renders none", () => {
-    expect(seedless("## Surface\n\n" + LINE + "\n", LINE)(null)).toBe("## Surface\n\n" + LINE + "\n");
-    expect(seedless("## Surface\n", LINE)(null)).toBe("## Surface\n" + LINE + "\n");
-    expect(seedless(undefined, LINE)(null)).toBe(LINE + "\n");
+    expect(seedless("## Surface\n\n" + LINE + "\n", LINE, LEAD)(null)).toBe("## Surface\n\n" + LINE + "\n");
+    expect(seedless("## Surface\n", LINE, LEAD)(null)).toBe("## Surface\n" + LINE + "\n");
+    expect(seedless(undefined, LINE, LEAD)(null)).toBe(LINE + "\n");
   });
   it("a file another hand wrote gains the line at its end, every other line standing, and a second pass moves no byte", () => {
     const mine = "## Mine\n\n- my own rule\n";
-    const kept = seedless(undefined, LINE)(mine)!;
+    const kept = seedless(undefined, LINE, LEAD)(mine)!;
     expect(kept).toBe(mine + LINE + "\n");
-    expect(seedless(undefined, LINE)(kept)).toBe(kept);
+    expect(seedless(undefined, LINE, LEAD)(kept)).toBe(kept);
   });
   it("the line counts only whole: prose that quotes it mid-sentence still takes it", () => {
     const quoted = "note: " + LINE + " (quoted)\n";
-    expect(seedless(undefined, LINE)(quoted)).toBe(quoted + LINE + "\n");
+    expect(seedless(undefined, LINE, LEAD)(quoted)).toBe(quoted + LINE + "\n");
   });
   it("a pointer lifts and the line lands in one pass; an entry naming no line reads as before", () => {
-    expect(seedless(undefined, LINE)("-> [noosphere-boot.mem](x)\n")).toBe(LINE + "\n");
-    expect(seedless(undefined, LINE)("## Mine\n-> [noosphere-boot.mem](x)\n")).toBe("## Mine\n" + LINE + "\n");
+    expect(seedless(undefined, LINE, LEAD)("-> [noosphere-boot.mem](x)\n")).toBe(LINE + "\n");
+    expect(seedless(undefined, LINE, LEAD)("## Mine\n-> [noosphere-boot.mem](x)\n")).toBe("## Mine\n" + LINE + "\n");
     expect(seedless()("## Mine\n")).toBe("## Mine\n");
     expect(seedless()(null)).toBeNull();
   });
@@ -180,6 +181,24 @@ describe("every fire reads the one return door (lar:///ha.ka.ba/lares/cli/realit
     await tend(repoItems(root), l);
     expect(readFileSync(at, "utf8")).toBe(`## Copilot\n\n- my own rule\n${String(entry("copilot.github-seedless")["line"])}\n`);
     expect((await tend(repoItems(root), l)).wrote).toEqual([]);
+  });
+
+  it("replaces older house wording in a scratch home and checkout while keeping foreign lines", async () => {
+    const root = clone();
+    const native = mkdtempSync(join(dir, "home-"));
+    mkdirSync(join(native, ".codex"));
+    const homeFile = join(native, ".codex/AGENTS.md");
+    const repoFile = join(root, ".github/copilot-instructions.md");
+    mkdirSync(dirname(repoFile), { recursive: true });
+    const foreign = "A foreign instruction stays untouched.";
+    const oldHome = "Inside a Lares house (a checkout whose `AGENTS.override.md` seats the boot seed), a tasked spirit hands back with `lares spirit handback <pet> --file -` (the report on stdin; `<pet>#<n>` names one instance).";
+    const oldRepo = "- A tasked spirit hands back with `lares spirit handback <pet> --file -` (the report on stdin; `<pet>#<n>` names one instance).";
+    writeFileSync(homeFile, `${foreign}\n${oldHome}\n`);
+    writeFileSync(repoFile, `${foreign}\n${oldRepo}\n`);
+    await tend(homeItems({ repo: root, homes: { native, windows: null }, mcp: MCP, claudeCli: false }).filter((item) => item.id === "codex.home-seedless"), ledger());
+    await tend(repoItems(root).filter((item) => item.id === "copilot.github-seedless"), ledger());
+    expect(readFileSync(homeFile, "utf8")).toBe(`${foreign}\n${String(entry("codex.home-seedless")["line"])}\n`);
+    expect(readFileSync(repoFile, "utf8")).toBe(`${foreign}\n${String(entry("copilot.github-seedless")["line"])}\n`);
   });
 
   it("the home: Codex's own file takes the line beside whatever the operator keeps there, and a home with no Codex takes nothing", async () => {
