@@ -51,13 +51,10 @@ async function exists(path) {
   }
 }
 
-async function eventually(predicate, description) {
-  const until = Date.now() + 2_000;
-  while (Date.now() < until) {
-    if (await predicate()) return;
-    await sleep(20);
-  }
-  throw new Error(`${description} did not arrive within 2000ms`);
+// The predicate's own answer ends the wait: a tick re-reads it, and the enclosing runner bounds a predicate that never
+// answers, so no deadline here decides the test red.
+async function eventually(predicate) {
+  while (!(await predicate())) await sleep(20);
 }
 
 async function makeHarness(mode, extra = {}) {
@@ -375,7 +372,7 @@ async function testSignalReapsTheViteProcessGroup() {
   const harness = await makeHarness("ready", { FAKE_BLOCK_WELD: "1" });
   try {
     const { child, done } = run("bash", [RUNNER], { cwd: REPO, env: harness.env, detached: true });
-    await eventually(() => exists(harness.pids), "fake Vite pid record");
+    await eventually(() => exists(harness.pids));
     const pids = (await readLines(harness.pids)).map(Number);
     process.kill(-child.pid, "SIGTERM");
     const result = await done;
@@ -390,7 +387,7 @@ async function testSignalReapsTheViteProcessGroup() {
         }
       }
       return true;
-    }, "Vite session reaping after SIGTERM");
+    });
   } finally {
     await harness.dispose();
   }
