@@ -9,7 +9,7 @@ heleuma       = "ha"
 module-ref    = "lar:///ha.ka.ba/lararium/tw5/filters/meme-fold"
 role          = "code-meme: the meme-fold and spirit-fold filter operators answer any record as a folded carrier, inside the wiki that holds it"
 source-file   = "packages/lararium-tw5/src/filters/meme-fold.ts"
-source-sha256 = "sha256:5a1915b0960c95f067e04cb7a2f45580e52d6588938e468c79a4255dcf28b0e0"
+source-sha256 = "sha256:75b981ab4e7b36d21d4af65c9723ae114ecde468f1702a6e41d67db121954691"
 title         = "lar:///ha.ka.ba/lararium/tw5/heleuma/meme-fold"
 type          = "text/memetic-wikitext+tiddlywiki"
 uri-path      = "ha.ka.ba/lararium/tw5/heleuma/meme-fold"
@@ -67,6 +67,6 @@ The operators read through the wiki they run in, so a reader's view decides what
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;Ml0Ky7qNjJbTqPexy5oz4Ebeb9xAQjvJ-WkGIwSUKv4`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;sviTF8qeyAEG-h4dfT9JSm2P8yP5Rxy1usrx38Pfn0E`>>
 
 <<^ code=`&#x0004;` to=`?`>>
