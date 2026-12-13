@@ -387,7 +387,7 @@ services:
   # (operator, 2026-12-09); the vessel's hearth bind reaches that directory too. Profiled: the shim names
   # the profile on every keeper act, since the house always stands under its pūlama.
   #
-  # TWO KEEPER SERVICES, ONE FIRE (the keeper tally, lar:///ha.ka.ba/kahua/memory/research/keeper-tessera#/vesting): `pulama` and
+  # TWO KEEPER SERVICES, ONE FIRE (the keeper tally, lar:///ha.ka.ba/lares/docs/pono/the-worn-house#/the-keeper-tally): `pulama` and
   # `pulama-b` share one stanza, so a successor stands beside the lit keeper over the same socket volume and state dir. Exactly
   # one holds the vessel socket (an exclusive claim); the other stands as its successor on its own hand door until a vest lights
   # it and `take-fire` claims the socket the fire-holder let go. Outside a handoff one alone runs.
