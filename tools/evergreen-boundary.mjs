@@ -6,9 +6,12 @@
 //   version    — an authored version field or numbered format: `schemaVersion`, a `<name>/v<N>` format or preimage
 //                string, a minted `<name>/<N>` tag, a `version`/`<word>Version` key held as a number, a
 //                `<NAME>_VERSION = <N>` constant;
-//   clock      — `Date.now()` or `new Date()` flowing on its statement into an id (a template, a concat, a radix
-//                string, an id/nonce/epoch name), a durable record field (a time-named key, quoted or bare, or an
-//                ISO-stamped now), or a validity gate (a comparison or subtraction against the reading);
+//   clock-decides — `Date.now()` or `new Date()` flowing on its statement into an id (a template, a concat, a radix
+//                string, an id/nonce/epoch name), a validity gate (a comparison or subtraction against the reading)
+//                or a clock handed to a keyed reader. The ceiling only falls, toward the sites that truly decide.
+//   clock-witness — the same clock written as a stamp into a durable record field (a time-named key, quoted or bare,
+//                or an ISO-stamped now) or held as a seam the caller reads once. A witness stamp testifies and the report
+//                counts it, uncapped; a reader that starts deciding by it reads `clock-decides` and goes red.
 //   narration  — a comment that narrates history (used to, previously, legacy, the old, back-compat, …) or names the
 //                lane, wave or slice that built its line (`Wave C`, `slice 2`, `this lane`); the `#` comments of the
 //                workflows, the Dockerfile and the root compose files join this corpus.
@@ -46,28 +49,20 @@
 // ceiling fails and names every open finding of that rule; a rule under it passes and asks for the ceiling to come
 // down; a corpus that reads no file fails, since a zero from no reading proves nothing.
 //
-// Usage: node tools/evergreen-boundary.mjs [--list] [--root <dir> --ceilings version=N,clock=N,narration=N,old-shape=N,retired-test=N,upgrade-delete=N,canon-history=N,canon-dated-history=N,canon-dated-meta=N --no-exceptions]
+// Usage: node tools/evergreen-boundary.mjs [--list] [--root <dir> --ceilings version=N,clock-decides=N,narration=N,old-shape=N,retired-test=N,upgrade-delete=N,canon-history=N,canon-dated-history=N,canon-dated-meta=N --no-exceptions]
 import { execFileSync } from "node:child_process";
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-export const RULES = ["version", "clock", "narration", "old-shape", "retired-test", "upgrade-delete", "canon-history", "canon-dated-history", "canon-dated-meta"];
+export const RULES = ["version", "clock-decides", "clock-witness", "narration", "old-shape", "retired-test", "upgrade-delete", "canon-history", "canon-dated-history", "canon-dated-meta"];
 /** Today's measured open debt, per rule. RATCHET: each number may only ever come DOWN. */
-export const CEILINGS = { version: 0, clock: 33, narration: 0, "old-shape": 0, "retired-test": 0, "upgrade-delete": 0, "canon-history": 0, "canon-dated-history": 0, "canon-dated-meta": 0 };
+/** Rules the report counts and never caps: a stamp that testifies stays allowed. */
+export const COUNTED_ONLY = new Set(["clock-witness"]);
+export const CEILINGS = { version: 0, "clock-decides": 5, narration: 0, "old-shape": 0, "retired-test": 0, "upgrade-delete": 0, "canon-history": 0, "canon-dated-history": 0, "canon-dated-meta": 0 };
 export const EXCEPTIONS = [
   { rule: "version", file: "packages/lararium-browser/src/browser-vessel-identity.ts", match: "const IDB_VERSION", reason: "IndexedDB's open call takes a numeric version argument; the browser API names it." },
   { rule: "version", file: "tools/domain-registry-witness.test.mjs", match: "const names = ['lar-planted-versioned/v1'", reason: "The domain witness's self-test plants versioned domain literals in a scratch fixture to prove the witness refuses each by name." },
-  { rule: "clock", file: "packages/lararium-tw5/src/wiki-draft-handlers.ts", match: "const cutoffMs =", reason: "The prune-stale report lists idle drafts for a person to read; the clock picks what the report shows, never what leaves, since nothing here prunes (operator ruling 2026-10-18)." },
-  { rule: "clock", file: "packages/lararium-tw5/src/wiki-draft-handlers.ts", match: "const daysIdle =", reason: "The prune-stale report shows each draft's idle days to a person; the reading decides nothing (operator ruling 2026-10-18)." },
-  { rule: "clock", file: "packages/lararium-tw5/src/verb-dispatcher.ts", match: "export const callHostNow = (): string => new Date().toISOString();", reason: "The call host's one clock seam: a carrier's `takes/time needs/always` arg left unnamed reads it once as testimony of when the act happened (the oracle's `at`), handed to the core through CallSource.now; the core reads no clock and the time decides nothing." },
-  { rule: "clock", file: "packages/lares-cli/src/commands/oracle-cmd.ts", match: "const plan = oraclePlan(args, new Date().toISOString());", reason: "The oracle cast's clock seam at the CLI edge: the command reads the time of the cast once and hands it to the verb, whose core reads no clock (operator ruling 2026-11-20, the oracle designs); the time records when the act happened and decides nothing." },
-  { rule: "clock", file: "packages/lararium-tw5/src/widgets/action-oracle-cast.ts", match: "oracleCastFor(this.castCoins, this.castCaster, new Date().toISOString())", reason: "The oracle cast's clock seam at the widget edge: the action reads the time of the cast once when it fires and hands it to the core, which reads no clock (operator ruling 2026-11-20, the oracle designs); the time records when the act happened and decides nothing." },
-  { rule: "clock", file: "packages/lararium-mesh/src/boot-wait.ts", match: "const now = ports.now ?? (() => Date.now());", reason: "The boot wait's one clock seam: a step's measured span annotates its landing line and decides nothing; the pacing figures ride the pace seam, and a step lands when its own work answers." },
-  { rule: "clock", file: "packages/lararium-node/src/temp-layer.ts", match: "now: () => Date.now()", reason: "The temp layer's one clock seam: age expiry and the orphan settle window measure a file's age against wall time, the clock decides only when a settled file moves to the trash, and every housekeeping run reads it here alone." },
-  { rule: "clock", file: "tools/browser-weld-witness.test.mjs", match: "Date.now() < until", reason: "The test bounds only its own wait for a predicate." },
-  { rule: "clock", file: "tools/held-out-steps.mjs", match: "const left = deadline - Date.now()", reason: "The runner computes only its own child process timeout." },
-  { rule: "clock", file: "packages/lararium-tw5/src/wiki-mint-handlers.ts", match: "const updatedAt = new Date().toISOString();", reason: "The minted catalog record annotates its own `updated-at` for a reader; no reader orders or expires by it, and the record's identity rides its title." },
   { rule: "retired-test", file: "packages/lararium-memetic-frame/tests/verdict.test.ts", match: "const retired: Record<string, string> = {", reason: "The frame verdict suite feeds malformed heads that a reader meets as foreign bytes; the record names input bytes." },
   { rule: "canon-history", file: "bags/lararium/ha.ka.ba/lararium/api/action-handler.mem", match: "retired", count: 5, reason: "DROP leaves a bag retired: the bag-retired disposition at <bag>/ledger/residency/retired (effect-record.ts RETIRED_EVENT_ID) names a present state the code reads, never history." },
   { rule: "canon-history", file: "bags/lares/ha.ka.ba/lares/api/pono/wild-bytes.mem", match: "rules no back-compat and no shims", reason: "This law line states the alpha-line ruling and names the compatibility readings it bans." },
@@ -112,14 +107,16 @@ const OLDER_PEER = /\bolder (?:(?:daemon|vessel|node|pūlama|pulama|peer) )?(?:b
 // `statement` has its string literals blanked, so a clock named inside a string reads nothing; `keyed` keeps them,
 // so a quoted record key (`"requested-at":`) still names its field.
 function clockSink(statement, keyed = statement) {
-  if (/\b(?:now|clock)\s*=\s*Date\.now\b(?!\s*\()/.test(statement)) return true; // a Date.now default parameter hands the clock to a decision
-  if (!CLOCK.test(statement)) return false;
-  if (FIELD.test(keyed) || /\bDate\.now\s*\(\s*\)\s*\.toString\s*\(\s*\d+\s*\)/.test(statement)) return true;
-  if (/\bnew\s+Date\s*\(\s*\)\s*\.toISOString\s*\(/.test(statement)) return true;
-  if (/\bDate\.now\s*\(\s*\)\s*(?:[<>]=?|[-])|(?:[<>]=?|[-])\s*\bDate\.now\s*\(\s*\)/.test(statement)) return true;
-  if (/\bnew\s+Date\s*\([^)]*\)\s*(?:[<>]=?|[-])/.test(statement)) return true;
-  if (ID_NAME.test(statement) || /[`][^`]*\$\{[^}]*\bDate\.now\s*\(/s.test(keyed)) return true;
-  return false;
+  if (/\b(?:now|clock)\s*=\s*Date\.now\b(?!\s*\()/.test(statement)) return "clock-decides"; // a Date.now default parameter hands the clock to a decision
+  if (!CLOCK.test(statement)) return null;
+  if (/\bnow\s*:\s*\(\s*\)\s*=>\s*Date\.now\s*\(/.test(statement)) return "clock-decides"; // a clock handed to a keyed reader
+  if (/\bDate\.now\s*\(\s*\)\s*(?:[<>]=?|[-])|(?<![=\w])(?:[<>]=?|[-])\s*\bDate\.now\s*\(\s*\)/.test(statement)) return "clock-decides";
+  if (/\bnew\s+Date\s*\([^)]*\)\s*(?:[<>]=?|[-])/.test(statement)) return "clock-decides";
+  if (/\bDate\.now\s*\(\s*\)\s*\.toString\s*\(\s*\d+\s*\)/.test(statement)) return "clock-decides";
+  if (ID_NAME.test(statement) || /[`][^`]*\$\{[^}]*\bDate\.now\s*\(/s.test(keyed)) return "clock-decides";
+  if (/=>\s*Date\.now\s*\(/.test(statement)) return "clock-witness"; // a clock seam the caller reads once
+  if (FIELD.test(keyed) || /\bnew\s+Date\s*\(\s*\)\s*\.toISOString\s*\(/.test(statement)) return "clock-witness";
+  return null;
 }
 
 export function scanText(rel, text) {
@@ -151,13 +148,14 @@ export function scanText(rel, text) {
     }
     const finding = (rule) => ({ rule, file: rel, line: index + 1, text: raw.trim() });
     if (NARRATION.test(comments) || LANE_NARRATION.test(comments)) add(finding("narration"));
-    if (/\.(?:sh|py)$/.test(rel)) { if (clockSink(code)) add(finding("clock")); continue; }
+    if (/\.(?:sh|py)$/.test(rel)) { const kind = clockSink(code); if (kind) add(finding(kind)); continue; }
     const literals = code.match(/"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`/g) ?? [];
     const names = code.replace(/"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`/g, "\"\"");
     if (OLD_SHAPE_NAME.test(names) || literals.some(literal => OLD_SHAPE_LITERAL.test(literal) || OLDER_PEER.test(literal) || EARLIER_SHAPE.test(literal) || CARRIED_FORWARD.test(literal)) || OLD_SHAPE_COMMENT.test(comments) || OLDER_PEER.test(comments) || EARLIER_SHAPE.test(comments) || CARRIED_FORWARD.test(comments)) add(finding("old-shape"));
     if (/\bschemaVersion\b/.test(names) || /["']schemaVersion["']\s*:/.test(code) || /\[\s*["']schemaVersion["']\s*\]/.test(code) || /\b(?:version|[A-Za-z_$][\w$]*Version)\s*\??\s*:\s*(?:\d[\d_]*\b|number\b)/.test(names) || VERSION_CONST.test(names) || literals.some(literal => FORMAT.test(literal.slice(1, -1)) || NUMBERED_TAG.test(literal.slice(1, -1)))) add(finding("version"));
     const clockCode = code.replace(/"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'/g, "\"\"");
-    if (clockSink(`${carry.clock} ${clockCode}`, `${carry.keyed} ${code}`)) add(finding("clock"));
+    const kind = clockSink(`${carry.clock} ${clockCode}`, `${carry.keyed} ${code}`);
+    if (kind) add(finding(kind));
     carry = /(?:[=:(]|\?\?|\|\|)\s*$/.test(code) ? { clock: clockCode, keyed: code } : { clock: "", keyed: "" };
   }
   return findings.sort((a, b) => a.line - b.line || RULES.indexOf(a.rule) - RULES.indexOf(b.rule));
@@ -343,16 +341,18 @@ function main(args) {
   const { open, excepted, stale } = classify(findings, exceptions);
   const count = (items, rule) => items.filter(f => f.rule === rule).length;
   const files = new Set([...sourceFiles, ...Object.values(classFiles).flat()]);
-  console.log(`[evergreen-boundary] ${files.size} file(s) read · ${RULES.map(rule => `${rule} ${count(open, rule)}/${cap(rule)} · ${rule}-excepted ${count(excepted, rule)}`).join(" · ")}`);
+  const part = (rule) => COUNTED_ONLY.has(rule) ? `${rule} ${count(open, rule) + count(excepted, rule)}` : `${rule} ${count(open, rule)}/${cap(rule)} · ${rule}-excepted ${count(excepted, rule)}`;
+  console.log(`[evergreen-boundary] ${files.size} file(s) read · ${RULES.map(part).join(" · ")}`);
   if (!files.size) { console.error("the corpus read nothing"); return 1; }
   // A zero from no reading proves nothing: in the real tree every class reads its own corpus.
   const blind = fixture ? [] : blindClasses(all);
   if (blind.length) { console.error(`the corpus of ${blind.join(", ")} read nothing`); return 1; }
   if (stale.length) { for (const e of stale) console.error(`stale or invalid exception: ${e.rule} ${e.file} ${e.match}`); return 1; }
-  const over = RULES.filter(rule => count(open, rule) > cap(rule));
+  const capped = RULES.filter(rule => !COUNTED_ONLY.has(rule));
+  const over = capped.filter(rule => count(open, rule) > cap(rule));
   if (list || over.length) for (const f of open) if (list || over.includes(f.rule)) console.log(`${f.rule.padEnd(14)} ${f.file}:${f.line}  ${f.text}`);
   if (over.length) return 1;
-  const under = RULES.filter(rule => count(open, rule) < cap(rule));
+  const under = capped.filter(rule => count(open, rule) < cap(rule));
   if (under.length) console.log(`Lower CEILINGS in tools/evergreen-boundary.mjs: ${under.join(", ")}`);
   return 0;
 }

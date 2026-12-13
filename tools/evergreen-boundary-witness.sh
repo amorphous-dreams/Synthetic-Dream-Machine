@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# evergreen-boundary-witness — authored version fields, clock readings that flow into ids, gates and durable
-# fields, comments that narrate history, and readings that recognize an old shape or name an older peer's build, each
+# evergreen-boundary-witness — authored version fields, clock readings that flow into ids, gates and readers
+# (`clock-decides`, a ceiling that only falls), stamps written into durable fields (`clock-witness`, counted and
+# allowed), comments that narrate history, and readings that recognize an old shape or name an older peer's build, each
 # counted in `packages/*/src` and `tools/` against a ceiling that
 # only comes down. More classes count the places a past shape lingers: tests that name the house's earlier
 # shape, `onupgradeneeded` bodies that delete, history words and dated history lines in live canon, and authored dates in a live canon meta. Named exceptions carry their reasons

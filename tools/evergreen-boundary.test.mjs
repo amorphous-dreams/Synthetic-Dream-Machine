@@ -16,7 +16,7 @@ function fixture(files, extra = []) {
       mkdirSync(join(root, rel, ".."), { recursive: true });
       writeFileSync(join(root, rel), body);
     }
-    return spawnSync(process.execPath, [cli, "--root", root, "--ceilings", "version=0,clock=0,narration=0,old-shape=0,retired-test=0,upgrade-delete=0,canon-history=0,canon-dated-history=0,canon-dated-meta=0", "--no-exceptions", ...extra], { encoding: "utf8" });
+    return spawnSync(process.execPath, [cli, "--root", root, "--ceilings", "version=0,clock-decides=0,narration=0,old-shape=0,retired-test=0,upgrade-delete=0,canon-history=0,canon-dated-history=0,canon-dated-meta=0", "--no-exceptions", ...extra], { encoding: "utf8" });
   } finally { rmSync(root, { recursive: true, force: true }); }
 }
 const one = (body) => fixture({ "packages/example/src/a.ts": body });
@@ -108,23 +108,36 @@ test("E2 schema field is a version finding", () => {
   assert.equal(scanText("a.ts", body).filter(f => f.rule === "version").length, 1);
   const r = one(body); assert.equal(r.status, 1); assert.match(r.stdout, /a\.ts:1/);
 });
-test("E3 clock identity is a clock finding", () => {
+test("E3 clock identity is a clock-decides finding", () => {
   const body = "const id = `req-${Date.now()}`;";
-  assert.equal(scanText("a.ts", body).filter(f => f.rule === "clock").length, 1);
-  for (const shape of ["const id = String(Date.now());", "const id =\n  `req-${Date.now()}`;", "const record = {\n  createdAt:\n    new Date().toISOString(),\n};"]) {
-    assert.equal(scanText("a.ts", shape).filter(f => f.rule === "clock").length, 1, shape);
+  assert.equal(scanText("a.ts", body).filter(f => f.rule === "clock-decides").length, 1);
+  for (const shape of ["const id = String(Date.now());", "const id =\n  `req-${Date.now()}`;"]) {
+    assert.equal(scanText("a.ts", shape).filter(f => f.rule === "clock-decides").length, 1, shape);
   }
   const r = one(body); assert.equal(r.status, 1); assert.match(r.stdout, /a\.ts:1/);
+});
+test("E3b a stamp written into a record field is clock-witness, counted and never red", () => {
+  const shape = "const record = {\n  createdAt:\n    new Date().toISOString(),\n};";
+  assert.deepEqual(scanText("a.ts", shape).map(f => f.rule), ["clock-witness"]);
+  const r = one(shape);
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  assert.match(r.stdout, /clock-decides 0\/0 · clock-decides-excepted 0 · clock-witness 1 /);
+});
+test("E3c a stamp the record names turns red once a reader compares by it", () => {
+  const body = "const stale = Date.now() - record.createdAt > limit;";
+  assert.deepEqual(scanText("a.ts", body).map(f => f.rule), ["clock-decides"]);
 });
 test("E4 a historical comment is narration", () => {
   const body = "// this used to read the old shape";
   assert.equal(scanText("a.ts", body).filter(f => f.rule === "narration").length, 1);
   const r = one(body); assert.equal(r.status, 1); assert.match(r.stdout, /a\.ts:1/);
 });
-test("E5 durable field, comparison, and radix identity are clock sinks", () => {
-  for (const body of ["retiredAt: new Date().toISOString()", "if (Date.now() > expiresAt) return;", "const suffix = Date.now().toString(36);",
-    '"requested-at": new Date().toISOString(),', "emit({ ts: Date.now() });", "const ms = Date.now().toString(32);", "const now = new Date().toISOString();"]) {
-    assert.equal(scanText("a.ts", body).filter(f => f.rule === "clock").length, 1, body);
+test("E5 comparison and radix identity decide; a durable field testifies", () => {
+  for (const body of ["if (Date.now() > expiresAt) return;", "const suffix = Date.now().toString(36);", "const ms = Date.now().toString(32);"]) {
+    assert.deepEqual(scanText("a.ts", body).map(f => f.rule), ["clock-decides"], body);
+  }
+  for (const body of ["retiredAt: new Date().toISOString()", '"requested-at": new Date().toISOString(),', "emit({ ts: Date.now() });", "const now = new Date().toISOString();"]) {
+    assert.deepEqual(scanText("a.ts", body).map(f => f.rule), ["clock-witness"], body);
   }
 });
 test("E6 numbered formats and numeric version fields read; string version does not", () => {
@@ -164,7 +177,7 @@ test("E8 ceiling over, under, and at", () => {
   const root = mkdtempSync(join(tmpdir(), "evergreen-ceiling-"));
   try {
     mkdirSync(join(root, "tools")); writeFileSync(join(root, "tools/a.mjs"), files["tools/a.mjs"]);
-    const run = (n) => spawnSync(process.execPath, [cli, "--root", root, "--ceilings", `version=${n},clock=0,narration=0`, "--no-exceptions"], { encoding: "utf8" });
+    const run = (n) => spawnSync(process.execPath, [cli, "--root", root, "--ceilings", `version=${n},clock-decides=0,narration=0`, "--no-exceptions"], { encoding: "utf8" });
     const under = run(2); assert.equal(under.status, 0); assert.match(under.stdout, /Lower CEILINGS in tools\/evergreen-boundary\.mjs.*version/);
     const at = run(1); assert.equal(at.status, 0); assert.doesNotMatch(at.stdout, /Lower CEILINGS/);
   } finally { rmSync(root, { recursive: true, force: true }); }
@@ -175,12 +188,13 @@ test("E9 real corpus holds under its ceilings, each rule reads a known positive,
   // A SHRINK PASSES here as it does in the witness: another hand's cleanup never reddens this test. The planted reds
   // above prove each rule reads; here the whole tree must still read SOME debt while any ceiling stands above zero.
   let total = 0;
-  for (const rule of RULES) {
+  for (const rule of RULES.filter(rule => rule !== "clock-witness")) {
     const [, open, cap] = r.stdout.match(new RegExp(`${rule} (\\d+)/(\\d+)`)) ?? [];
     assert.equal(Number(cap), CEILINGS[rule]);
     assert.ok(Number(open) <= CEILINGS[rule], `${rule} ${open} over ${CEILINGS[rule]}`);
     total += Number(open);
   }
+  assert.match(r.stdout, /clock-witness \d+ /);
   assert.ok(total > 0 || RULES.every(rule => CEILINGS[rule] === 0), "the tree read no debt under standing ceilings");
   // Each new class reads a known positive in the real tree too, while its ceiling stands above zero.
   for (const rule of ["retired-test", "upgrade-delete", "canon-history", "canon-dated-history", "canon-dated-meta"]) {
