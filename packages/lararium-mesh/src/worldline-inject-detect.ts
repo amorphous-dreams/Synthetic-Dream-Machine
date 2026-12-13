@@ -7,7 +7,7 @@
  *
  * The current Claude-Code subagent model is mostly ONE-HANDOFF / run-to-completion: a spirit's
  * transcript carries one initial task prompt then its own assistant turns + tool-result echoes, and
- * worldline-observe (lararium-mempalace) reads only spawn→handback from it. A `SendMessage`-continue
+ * worldline-observe (lararium-mempalace) reads only spawn→return from it. A `SendMessage`-continue
  * — re-entering a spawned agent with its context intact — appends a SECOND top-level USER prompt
  * AFTER the spirit had produced output. THAT is the one distinguishable mid-flight signal.
  *
@@ -98,7 +98,7 @@ export function detectInjectionTurns(turns: readonly TranscriptTurn[]): Transcri
 
 /**
  * Derive the `prov:Communication` edges for one spirit handle from its transcript turns — the
- * inject twin of deriveSubagentEdges' spawn/handback. `injector` is the handle that reached the
+ * inject twin of deriveSubagentEdges' spawn/return. `injector` is the handle that reached the
  * spirit (the parent/root — the spirit transcript can't name the sender, so the caller supplies it,
  * the parent being the safe default). One edge per detected injection point, turnKey = the injected
  * turn's uuid, parentKey = the first prompt's uuid, valid_from = its display timestamp. PURE.

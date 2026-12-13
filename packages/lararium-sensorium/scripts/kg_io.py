@@ -2,7 +2,7 @@
 """kg_io — the WORLDLINE edge-DAG side of the mempalace knowledge graph.
 
 The durable projection of the agent worldline's happened-before (agent-worldline
-#attribution): spawn → a prov:Delegation triple, a message or a round-closing handback →
+#attribution): spawn → a prov:Delegation triple, a message or a round-closing return →
 a prov:Communication triple, retirement → the spawn edge's valid-interval closed, kapae (rewind) → every
 edge of a retracted turn closed (valid_to set, never deleted — history kept).
 

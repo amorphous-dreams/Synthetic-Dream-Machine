@@ -202,7 +202,7 @@ describe.skipIf(skipReason)(
       expect(deleg[2]).toBeNull(); // valid_to open
       expect(comm[3]).toBe("inject-turn"); // turnKey rode source_drawer_id
 
-      // HANDBACK — close the Delegation interval by S/P/O
+      // RETURN — close the Delegation interval by S/P/O
       const closed = closeWorldlineEdges([retireClose("run", "run.child", "2026-06-29T02:00:00Z")], opts);
       expect(closed.invalidated).toBe(1);
       entries = dump(palace);

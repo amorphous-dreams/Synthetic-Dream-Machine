@@ -15,7 +15,7 @@ observer reads the transcript PROVENANCE and feeds worldline_io the edges that r
     a `<task-notification>` reporting `completed` with a `<result>` report, an `<agent-message>`
     carrying `[Subagent hand-back]`, or an Agent tool result reporting `completed`. A notification
     whose result says the agent has not reported yet (or relays to the agent-message) closes nothing,
-    and a readable spirit transcript proves no handback.
+    and a readable spirit transcript proves no return.
   · the END             — a notification reporting killed, failed or stopped ends a round without a
     report: the summary names it, and no edge moves history.
   · the MESSAGE         — a SendMessage whose tool result reports success rides an `inform` edge from
@@ -182,16 +182,16 @@ def _notification_event(text: str, known: set, turn: str) -> "dict | None":
     res = _TASK_RESULT.search(text)
     if status != "completed" or not res or res.group(1).lstrip().startswith(_NO_REPORT):
         return None
-    return {"kind": "handback", "agent": m.group(1), "turn": turn, "status": "completed"}
+    return {"kind": "return", "agent": m.group(1), "turn": turn, "status": "completed"}
 
 
 def read_spirit_events(path: str, agents) -> list:
-    """Read the REAL launch, handback, end and message events a transcript records for the known `agents`
+    """Read the REAL launch, return, end and message events a transcript records for the known `agents`
     (agent ids with a spirit transcript), in file order — PURE, clock-free, deduped.
 
       {"kind": "launch", "agent": id, "turn": <assistant entry holding the Agent tool_use>}
         · an Agent tool_use whose tool result names `agentId: id` (launched async, or completed inline).
-      {"kind": "handback", "agent": id, "turn": <receiving entry uuid>, "status": "completed"}
+      {"kind": "return", "agent": id, "turn": <receiving entry uuid>, "status": "completed"}
         · a `<task-notification>` reporting `completed` with a `<result>` report (not the "has not
           reported yet" wait, not the "delivered to you as a message" relay), or
         · an `<agent-message from="id">` carrying `[Subagent hand-back]` (a SubagentHandback delivery), or
@@ -256,8 +256,8 @@ def read_spirit_events(path: str, agents) -> list:
                             emit(("message", tid), {"kind": "message", "agent": agent, "turn": turn,
                                                     "delivery": "queued" if queued else "resumed"})
                 if result.get("status") == "completed" and result.get("agentId") in known:
-                    emit(("handback", result["agentId"], uuid),
-                         {"kind": "handback", "agent": result["agentId"], "turn": uuid, "status": "completed"})
+                    emit(("return", result["agentId"], uuid),
+                         {"kind": "return", "agent": result["agentId"], "turn": uuid, "status": "completed"})
                 for text in _texts(content):
                     if "<task-notification>" in text:
                         ev = _notification_event(text, known, uuid)
@@ -265,8 +265,8 @@ def read_spirit_events(path: str, agents) -> list:
                             emit((ev["kind"], ev["agent"], uuid), ev)
                     for m in _AGENT_MESSAGE.finditer(text):
                         if m.group(1) in known:
-                            emit(("handback", m.group(1), uuid),
-                                 {"kind": "handback", "agent": m.group(1), "turn": uuid, "status": "completed"})
+                            emit(("return", m.group(1), uuid),
+                                 {"kind": "return", "agent": m.group(1), "turn": uuid, "status": "completed"})
     except OSError:
         return []
     return out
@@ -304,7 +304,7 @@ def observe_worldline(store, transcript: str, *, tick0: int = 1, veil_secret: "b
     local secret (a witness passes an explicit test salt; None resolves the on-disk persona/worldline-salt).
 
     Order: the main linear chain (rooted at the RUN node) · per spirit — the SPAWN fork (`run -> handle`)
-    and the spirit's own chain (rooted at the HANDLE) · then the main transcript's real handback and
+    and the spirit's own chain (rooted at the HANDLE) · then the main transcript's real return and
     message events · then each spirit's messages to its siblings. Every edge
     takes a caller LOGICAL ORDINAL tick (monotonic in read-order), so a re-run mints the identical
     (frm, to, relation, tick) tuples and worldline_io's sink-idempotence dedups them — no duplicate edges.
@@ -332,8 +332,8 @@ def observe_worldline(store, transcript: str, *, tick0: int = 1, veil_secret: "b
     ends: list = []
     for ev in read_spirit_events(transcript, handles):
         handle = handles[ev["agent"]]
-        if ev["kind"] == "handback":
-            store.handback(run, handle, next(tick), receipt=ev["turn"])
+        if ev["kind"] == "return":
+            store.return_round(run, handle, next(tick), receipt=ev["turn"])
             rounds.append({"handle": handle, "receipt": ev["turn"], "status": ev["status"]})
         elif ev["kind"] == "message":
             store.inform(ev["turn"], handle, next(tick))

@@ -1,7 +1,7 @@
 /**
  * worldline-kg — the NODE shore that projects worldline edges onto the mempalace
  * knowledge graph. The durable twin of the in-memory ITC registry (mesh/worldline-clock):
- * spawns, messages and round-closing handbacks persist as prov triples, retirement closes the spawn
+ * spawns, messages and round-closing returns persist as prov triples, retirement closes the spawn
  * interval, kapae closes a
  * retracted turn's edges (rewind = set-aside, never erase).
  *
@@ -111,9 +111,9 @@ function runWithNdjson(r: Resolved, sub: string, records: readonly unknown[]): u
 }
 
 /**
- * PERSIST spawn / message / handback edges → `kg_add` a prov:Delegation / prov:Communication triple
- * each. The KG entry carries S/P/O, valid_from and the turn key; a handback's `round` mark and an
- * edge's `parentKey` stay off the entry, so the KG reads a handback as a message (the one durable event
+ * PERSIST spawn / message / return edges → `kg_add` a prov:Delegation / prov:Communication triple
+ * each. The KG entry carries S/P/O, valid_from and the turn key; a return's `round` mark and an
+ * edge's `parentKey` stay off the entry, so the KG reads a return as a message (the one durable event
  * contract, a named course entry, carries them). Idempotent at the KG (an identical still-open triple
  * returns the existing id). No-op on [].
  */

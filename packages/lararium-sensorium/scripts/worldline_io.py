@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """worldline_io — the WORLDLINE RHIZOME (a fork-DAG over turns) + FULL kapae.
 
-The agent worldline READS as a rhizome: a turn SPAWNS a fork, a HANDBACK closes a round with a join
+The agent worldline READS as a rhizome: a turn SPAWNS a fork, a RETURN closes a round with a join
 into the parent's receiving turn (the spirit persists), a message rides an `inform` edge, RETIREMENT
 closes the fork interval, and concurrent siblings of one spawn run ∥. This holder persists that
 fork-DAG durably and drives the FULL kapae — branch-mute that CASCADES across the sensoria's
@@ -13,7 +13,7 @@ structurepalace already ride):
   worldline_edges  — the rhizome STRUCTURE + the bitemporal spawn-interval.
       The spawn tree points CAUSE -> EFFECT (happened-before): a `fork` runs parent->child, a
       `linear` runs prev->next. Two evidence tiddlers ride beside it: a `join` records a round's
-      handback (the spirit's handle -> the main turn that received it) and an `inform` records a
+      return (the spirit's handle -> the main turn that received it) and an `inform` records a
       message (the sending turn -> the recipient's handle). One handle node stands for a spirit's
       whole worldline across every round, so a join and an inform read as evidence of an exchange,
       never as a happened-before order: across rounds they can close a loop through the handle.
@@ -43,7 +43,7 @@ Protocol — NDJSON over stdin/stdout, one JSON object per line (only JSON to st
     <- {"id":1,"ok":true,"result":{"ready":true}}
 
     -> {"id":2,"op":"add_edge","parent":P,"child":C,"relation":"fork","tick":N}
-    -> {"id":2,"op":"handback","parent":P,"child":C,"tick":N,"receipt":R?}  # round close: join, fork stays open
+    -> {"id":2,"op":"return","parent":P,"child":C,"tick":N,"receipt":R?}  # round close: join, fork stays open
     -> {"id":2,"op":"retire","parent":P,"child":C,"tick":N}        # close the fork interval
     -> {"id":2,"op":"inform","frm":S,"to":R,"tick":N}              # a message sender -> recipient
     -> {"id":3,"op":"dag","as_of":N?}                              # the rhizome (bitemporal read)
@@ -76,7 +76,7 @@ from holder_caps import (
 # them alone; join and inform record exchanges against a spirit's one handle node and carry no order.
 REL_FORK = "fork"      # spawn: parent -> child
 REL_LINEAR = "linear"  # sequential: prev -> next
-REL_JOIN = "join"      # handback evidence: spirit handle -> the main turn that received the round's report
+REL_JOIN = "join"      # return evidence: spirit handle -> the main turn that received the round's report
 REL_INFORM = "inform"  # message evidence: sending turn -> the recipient's handle
 REL_CONTAINS = "contains"  # declared static topology; never temporal or branch lineage
 
@@ -145,7 +145,7 @@ def _db_path(palace_path: str) -> str:
 
 
 class WorldlineStore:
-    """One rhizome fork-DAG over a palace dir: add the structure edges, join a round's handback, record
+    """One rhizome fork-DAG over a palace dir: add the structure edges, join a round's return, record
     messages, close a spawn-interval at retirement, walk the branch subtree, read the ∥ verdict, and drive the move-not-delete kapae
     polarity-log. Pure sqlite BESIDE the chroma palaces — no LLM, no vectors, no host clock."""
 
@@ -292,8 +292,8 @@ class WorldlineStore:
         """A linear turn->turn step (prev happened-before next)."""
         return self.add_edge(prev, nxt, REL_LINEAR, tick, basis=basis)
 
-    def handback(self, parent: str, child: str, tick, *, receipt: "str | None" = None) -> dict:
-        """HANDBACK — a ROUND closes: add the JOIN evidence tiddler child -> `receipt` (the parent's receiving
+    def return_round(self, parent: str, child: str, tick, *, receipt: "str | None" = None) -> dict:
+        """RETURN — a ROUND closes: add the JOIN evidence tiddler child -> `receipt` (the parent's receiving
         turn; the parent node itself when no receipt turn stands). The fork stays OPEN: the spirit persists and a later round resumes it. Retirement takes its own act
         (`retire`). Idempotent per (child, receipt, tick)."""
         join = self.add_edge(child, receipt or parent, REL_JOIN, tick)
@@ -557,7 +557,7 @@ def _build_ops(store: WorldlineStore) -> dict:
         "add_edge": lambda req: store.add_edge(req["frm"], req["to"], req["relation"], req.get("tick")),
         "fork": lambda req: store.fork(req["parent"], req["child"], req.get("tick")),
         "linear": lambda req: store.linear(req["prev"], req["next"], req.get("tick")),
-        "handback": lambda req: store.handback(req["parent"], req["child"], req.get("tick"), receipt=req.get("receipt")),
+        "return": lambda req: store.return_round(req["parent"], req["child"], req.get("tick"), receipt=req.get("receipt")),
         "retire": lambda req: store.retire(req["parent"], req["child"], req.get("tick")),
         "inform": lambda req: store.inform(req["frm"], req["to"], req.get("tick")),
         "dag": lambda req: store.dag(req.get("as_of")),

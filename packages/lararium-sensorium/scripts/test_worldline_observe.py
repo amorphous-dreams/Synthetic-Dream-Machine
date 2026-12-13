@@ -2,7 +2,7 @@
 
 Proves, over a SYNTHETIC session (a main transcript chained by parentUuid + a `subagents/agent-<id>.jsonl`):
   · the wire builds  — the main linear-chain + a SPAWN fork (run -> `<run>.<agentId>`); a session with no
-                       handback event records no round close, and the fork stays open.
+                       return event records no round close, and the fork stays open.
   · worldline_of     — a spirit turn AND a main turn both climb to the SESSION root (the run braid-anchor).
   · roots()          — the session root stands alone (one braid).
   · idempotent       — a re-run mints no duplicate edges (worldline_io add_edge is sink-idempotent).
@@ -75,7 +75,7 @@ def test_wire_builds_fork_and_chain_with_no_invented_handback(tmp_path):
     # the spirit chain hangs off the HANDLE
     assert edges[(handle, "s1")]["relation"] == "linear"
     assert edges[("s1", "s2")]["relation"] == "linear"
-    # no handback event in the session: no join, and the fork stays open (the spirit persists)
+    # no return event in the session: no join, and the fork stays open (the spirit persists)
     assert not [e for e in edges.values() if e["relation"] == "join"]
     assert edges[(run, handle)]["valid_to"] is None
 

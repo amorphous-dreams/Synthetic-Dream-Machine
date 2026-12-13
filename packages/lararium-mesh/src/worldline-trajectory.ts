@@ -20,7 +20,7 @@
  * the shuffle primitive), NEVER the null TEST itself (that is the flow-lens instrument, deferred).
  *
  * Also here: {@link replayWorldlineEdges} orders durable edges by parent links and handle
- * dependencies, and applies spawns, messages, round-closing handbacks and retirements. Valid-time
+ * dependencies, and applies spawns, messages, round-closing returns and retirements. Valid-time
  * rides as display provenance; it never orders replay.
  *
  * Meme: lar:///ha.ka.ba/lararium/api/agent-worldline#/time
@@ -166,7 +166,7 @@ export function shuffleTrajectory(
 
 /** One edge-DAG event, normalized for causal replay. */
 interface CausalEvent {
-  readonly op: "spawn" | "message" | "handback" | "retire";
+  readonly op: "spawn" | "message" | "return" | "retire";
   readonly subject: string;
   readonly object: string;
   readonly turnKey?: string;
@@ -175,7 +175,7 @@ interface CausalEvent {
 
 /**
  * A replay gap announces the event and the failed causal condition. `order-unlinked` names an event the
- * links leave unordered against another event on a worldline it shares (a message, handback or retirement
+ * links leave unordered against another event on a worldline it shares (a message, return or retirement
  * that ticks the same handle, or a spawn that reads it): the replay never takes that order from content,
  * so it applies the first and names the second.
  */
@@ -199,12 +199,12 @@ export interface WorldlineReplay {
   readonly unjoined: readonly WorldlineReplayUnjoined[];
   /**
    * Handles whose stamps rest on an incomplete record: a skipped event touched them, or they took a
-   * message, handback, spawn or retirement from such a handle. A verdict on one reads partial.
+   * message, return, spawn or retirement from such a handle. A verdict on one reads partial.
    */
   readonly uncertain: readonly string[];
 }
 
-const opRank = { spawn: 0, message: 1, handback: 2, retire: 3 } as const;
+const opRank = { spawn: 0, message: 1, return: 2, retire: 3 } as const;
 
 /** Content order picks among READY events whose order no shared worldline can tell; it never orders a shared one. */
 function compareEvent(a: CausalEvent, b: CausalEvent): number {
@@ -243,7 +243,7 @@ export function replayWorldlineEdges(
     ...(parentKey !== undefined ? { parentKey } : {}),
   });
   for (const e of opens) {
-    const op = e.predicate === PRED_DELEGATION ? "spawn" : e.round === ROUND_CLOSE ? "handback" : "message";
+    const op = e.predicate === PRED_DELEGATION ? "spawn" : e.round === ROUND_CLOSE ? "return" : "message";
     const event = eventOf(op, e.subject, e.object, e.turnKey, e.parentKey);
     if (e.predicate === PRED_DELEGATION || e.predicate === PRED_COMMUNICATION) events.push(event);
     else skipped.push({ ...event, reason: "malformed" });
@@ -459,13 +459,13 @@ export function replayWorldlineEdges(
           record(ev, alone);
           continue;
         }
-      } else if (ev.op === "handback") {
+      } else if (ev.op === "return") {
         // The edge runs child → parent; the spawn pair reads parent → child.
         if (!activePairs.has(JSON.stringify([ev.object, ev.subject])) || !draft.stampFor(ev.subject) || !draft.stampFor(ev.object)) {
           refuse(ev, "pair-unknown"); continue;
         }
         if (!linkedAfterShared(ev)) { refuse(ev, "order-unlinked"); continue; }
-        draft.handback(ev.object, ev.subject);
+        draft.returnRound(ev.object, ev.subject);
       } else {
         const pair = JSON.stringify([ev.subject, ev.object]);
         if (!draft.stampFor(ev.object) && spawned.has(ev.object)) { refuse(ev, "target-unspawned"); continue; }

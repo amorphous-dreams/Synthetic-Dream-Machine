@@ -120,13 +120,13 @@ export interface FormPalaceProvider {
 
 /**
  * A spirit's worldline edges derived from a transcript (the worldline-compare edge-DAG source): its spawn,
- * one round-closing handback edge per real report, every delivered message it received or sent to a
+ * one round-closing return edge per real report, every delivered message it received or sent to a
  * sibling, and each killed/failed/stopped end (no edge). The run's own events share one parentKey chain;
  * a sibling message rides unlinked. No retirement rides the feed; a transcript records none.
  */
 export interface SpiritEdges {
   readonly spawn: WorldlineEdgeTriple;
-  readonly handbacks: readonly WorldlineEdgeTriple[];
+  readonly returns: readonly WorldlineEdgeTriple[];
   readonly messages: readonly WorldlineEdgeTriple[];
   readonly ends: readonly { readonly turn: string; readonly status: string }[];
 }
@@ -671,7 +671,7 @@ export function worldlineVerbCap(): CapModule {
               throw new Error(`worldline-compare: ${handle} stands unplaced — its spirit transcript exists, but the main transcript holds no launch entry for agent ${agent}, so the feed carries no edges for it (compare a placed spirit, or capture the session that launched it)`);
             }
           }
-          const opens = (feed?.spirits ?? []).flatMap((s) => [s.spawn, ...s.handbacks, ...s.messages]);
+          const opens = (feed?.spirits ?? []).flatMap((s) => [s.spawn, ...s.returns, ...s.messages]);
           // The feed names the run its spawns fork from; the registry seeds there.
           const root = feed?.run;
           try {

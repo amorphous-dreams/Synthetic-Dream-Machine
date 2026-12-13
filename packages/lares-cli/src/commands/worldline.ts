@@ -6,7 +6,7 @@
  * `mode=ro` — never a write, never through the python shore): the `lares-worldline`
  * adapter entries worldline-kg.ts projects — `prov:Delegation` (spawn → retirement interval,
  * `source_drawer_id` = the spawn turn key) and `prov:Communication` (messages and round-closing
- * handbacks; a spirit persists past each handback until its retirement closes the interval).
+ * returns; a spirit persists past each return until its retirement closes the interval).
  *
  * Sub-forms:
  *   lares sense worldline <run|handle>        the braid (tree, default) — spawn=fork ·
@@ -83,7 +83,7 @@ export interface WorldlineNode {
   readonly open: boolean;
   /** Edge-DAG replay verdict vs the sibling before it — the ∥ mark (see module doc). */
   readonly concurrentWithPreviousSibling: boolean;
-  /** prov:Communication edges landing on this worldline (messages and handbacks it received). */
+  /** prov:Communication edges landing on this worldline (messages and returns it received). */
   readonly injects: number;
   readonly children: WorldlineNode[];
 }

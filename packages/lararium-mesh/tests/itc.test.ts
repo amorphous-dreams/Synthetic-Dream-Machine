@@ -1,6 +1,6 @@
 /**
  * itc — Interval Tree Clocks (Almeida/Baquero/Fonte 2008): fork = spawn · event = inject ·
- * join = handback. The worldline's CONCURRENT-CAPABLE causal carrier (the PATH-B cut: causal
+ * join = return. The worldline's CONCURRENT-CAPABLE causal carrier (the PATH-B cut: causal
  * rides ITC, the FfzClock stays rhythmic). Concurrency is first-class — siblings with no join
  * between them read "concurrent".
  *
@@ -57,8 +57,8 @@ describe("itcEvent — inject advances history (FULL ticks, the D-cut)", () => {
   });
 });
 
-describe("itcJoin — handback merges history (the twin-reunion)", () => {
-  test("join is causally AFTER both pre-handback histories", () => {
+describe("itcJoin — return merges history (the twin-reunion)", () => {
+  test("join is causally AFTER both pre-return histories", () => {
     const [p0, c0] = itcFork(itcSeed());
     const child = itcEvent(itcEvent(c0)); // the spirit did work
     const parent = itcEvent(p0);          // the parent moved meanwhile (concurrent)

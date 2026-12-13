@@ -9,7 +9,7 @@ heleuma       = "ha"
 module-ref    = "lar:///ha.ka.ba/lararium/mesh/source/island-protocol-worldline"
 role          = "code-meme: names the worldline compare and trajectory reads the daemon VM answers"
 source-file   = "packages/lararium-mesh/src/island-protocol/worldline.ts"
-source-sha256 = "sha256:6f810671efc07197e8be0e00e8a60d693e15b28e69c7522750100ea057400798"
+source-sha256 = "sha256:b37a5807564fdadd53e43becd2c310cff32721e9267a493616020766d0dc4957"
 title         = "lar:///ha.ka.ba/lararium/mesh/island-protocol-worldline"
 type          = "text/memetic-wikitext+tiddlywiki"
 uri-path      = "ha.ka.ba/lararium/mesh/island-protocol-worldline"
@@ -29,6 +29,6 @@ Two request and result pairs the daemon VM answers: the ITC causal verdict betwe
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;2gQsrQje691q9m-6A6WvgcMzSCNDfCCzBpNwnpzPVtA`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;ihqrFJFeY_TA9QkwYPk-SU1mT01eCL_GplOP16omGno`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -7,7 +7,7 @@ sources already ride, and compaction rotates only after the commit watermark con
 the real store holds everything. The py capture law (re-run the pass from a durable
 source) extends to live streams without changing shape.
 
-The pattern-integrities, each one earned from the literature (Log-Keeper handback):
+The pattern-integrities, each one earned from the literature (Log-Keeper return):
 
   · FRAME + CRC, never bare NDJSON. A torn append can persist size before bytes and
     leave parseable garbage (ALICE, OSDI'14; Kafka names the same case) — parse-failure

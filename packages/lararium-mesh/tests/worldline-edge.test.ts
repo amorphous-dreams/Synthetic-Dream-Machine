@@ -1,12 +1,12 @@
 /**
  * worldline-edge — the pure prov-triple builders (spawn → Delegation, message → Communication,
- * handback → a round-closing Communication, retire → close). Descriptors only; the node shore (lararium-mempalace/worldline-kg) writes them.
+ * return → a round-closing Communication, retire → close). Descriptors only; the node shore (lararium-mempalace/worldline-kg) writes them.
  */
 import { describe, test, expect } from "vitest";
 import {
   delegationEdge,
   communicationEdge,
-  handbackEdge,
+  returnEdge,
   retireClose,
   PRED_DELEGATION,
   PRED_COMMUNICATION,
@@ -52,15 +52,15 @@ describe("communicationEdge — the MESSAGE prov:Communication triple (sender �
   });
 });
 
-describe("handbackEdge — the round-closing Communication (child → parent)", () => {
+describe("returnEdge — the round-closing Communication (child → parent)", () => {
   test("rides the Communication predicate with the round mark, child as sender", () => {
-    expect(handbackEdge("run.child", "run", { turnKey: "h1", parentKey: "s0" })).toEqual({
+    expect(returnEdge("run.child", "run", { turnKey: "h1", parentKey: "s0" })).toEqual({
       subject: "run.child", predicate: PRED_COMMUNICATION, object: "run", turnKey: "h1", parentKey: "s0", round: ROUND_CLOSE,
     });
   });
 
   test("rejects empty handles", () => {
-    expect(() => handbackEdge("", "run")).toThrow();
+    expect(() => returnEdge("", "run")).toThrow();
   });
 });
 

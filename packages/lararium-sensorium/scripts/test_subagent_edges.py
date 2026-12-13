@@ -2,14 +2,14 @@
 worldline-COMPARE consumer (the TS VM worker) reads, beside the transcript data in python.
 
 Proves, over a SYNTHETIC session (a main transcript + `subagents/agent-<id>.jsonl` spirits):
-  · the spirit shape — each entry carries {spawn, handbacks, messages} matching the TS SpiritEdges
+  · the spirit shape — each entry carries {spawn, returns, messages} matching the TS SpiritEdges
                        (subject=PLAIN run, predicate="prov:Delegation", object=<run>.<agentId>, turnKey).
-  · real events only — a handback edge stands only where the main transcript records a real report (a
-                       finished notification's <result>, a hand-back agent-message, a completed Agent
+  · real events only — a return edge stands only where the main transcript records a real report (a
+                       finished notification's <result>, a `[Subagent hand-back]` agent-message, a completed Agent
                        result); a readable spirit alone yields none. A delivered SendMessage yields a
                        message edge.
   · one main chain   — every main-transcript event (each spawn placed at its Agent launch tiddler, each
-                       handback, each message) links by parentKey to the run's previous event, so the
+                       return, each message) links by parentKey to the run's previous event, so the
                        replay orders the run's own events by its transcript and never by content.
   · unplaced spirits — a spirit whose launch tiddler the main transcript lacks rides no edge; the feed names it.
   · sibling messages — a spirit's message to its sibling rides unlinked, and the replay names it a gap.
@@ -103,7 +103,7 @@ def test_subagent_edges_derives_spawn_rounds_and_messages(tmp_path):
     assert a["spawn"] == {"subject": run, "predicate": "prov:Delegation", "object": f"{run}.aaa", "turnKey": "s00"}
     assert b["spawn"] == {"subject": run, "predicate": "prov:Delegation", "object": f"{run}.bbb", "turnKey": "s10",
                           "parentKey": "s00"}
-    assert a["handbacks"] == [
+    assert a["returns"] == [
         {"subject": f"{run}.aaa", "predicate": "prov:Communication", "object": run, "turnKey": "n1",
          "parentKey": "s10", "round": "close"},
         {"subject": f"{run}.aaa", "predicate": "prov:Communication", "object": run, "turnKey": "n2",
@@ -112,8 +112,8 @@ def test_subagent_edges_derives_spawn_rounds_and_messages(tmp_path):
     assert a["messages"] == [
         {"subject": run, "predicate": "prov:Communication", "object": f"{run}.aaa", "turnKey": "a2", "parentKey": "n1"},
     ]
-    assert b["handbacks"] == [] and b["messages"] == [] and a["ends"] == []
-    assert all("valid_from" not in e for e in [a["spawn"], *a["handbacks"], *a["messages"]])
+    assert b["returns"] == [] and b["messages"] == [] and a["ends"] == []
+    assert all("valid_from" not in e for e in [a["spawn"], *a["returns"], *a["messages"]])
 
 
 def test_subagent_edges_empty_when_no_spirits(tmp_path):

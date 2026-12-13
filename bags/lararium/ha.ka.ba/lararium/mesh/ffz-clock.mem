@@ -69,7 +69,7 @@ So the rhythmic distance between two drawers measures ''how far up the tree they
 ''they share a band'' — the same turn? only the same session? only the same project? —
 ''ORDER-FREE, no timeline crossed''. The geometry resolves clean:
 
-<<~ scale name=`geometry` ranks=`address ~ the node -> distance ~ the shared-band height -> coarsen ~ prefix-truncate -> handback ~ the lattice JOIN -> local-first ~ presheaf locality, each island reading its own section, WITHOUT the sheaf's global reassembly`>>
+<<~ scale name=`geometry` ranks=`address ~ the node -> distance ~ the shared-band height -> coarsen ~ prefix-truncate -> return ~ the lattice JOIN -> local-first ~ presheaf locality, each island reading its own section, WITHOUT the sheaf's global reassembly`>>
 
 !!! The per-band membership schema ~ five grains, each island local
 
@@ -215,11 +215,11 @@ aliases into a slow band's. ''φ² carries the MAGNITUDE'' relation (band-size s
 same intent in integer radices — shared factors collide in hash-merge paths).
 
 ''Entrainment DROPS.'' The bands never read as ''coupled oscillators'' pulling one another toward
-phase-lock. The bands do not couple. A worldline ''handback'' reads as a directed ''one-shot DAG-JOIN'' — the happened-before
+phase-lock. The bands do not couple. A worldline ''return'' reads as a directed ''one-shot DAG-JOIN'' — the happened-before
 merge, the twin-reunion (lar:///ha.ka.ba/lararium/api/agent-worldline#/attribution) — NEVER oscillator
 coupling. One join, one direction, once.
 
-''The rhizome generalizes the join'' (2026-06-29). Handback holds no monopoly on the DAG-join — a mid-flight
+''The rhizome generalizes the join'' (2026-06-29). Return holds no monopoly on the DAG-join — a mid-flight
 ''injection'' (`prov:Communication`, operator or parent reaching a running spirit) //also// makes a directed
 one-shot join, landing ''where the message lands'' (the vector-clock law), not only at reunion. Each join
 stays one-shot-directed (φ non-interference holds per-edge); ''many'' join-points stand, not
@@ -472,6 +472,6 @@ targeted revocation MUST ride Keyhive's convergent removal, never the counter
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;ZpLE3uZ80jck5qJC4CFMpvvQ-isQc8ToLAQb6-b62CE`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;FK1iRDwevzLN7R5wjg5Uck1qMig1OVHiq1c2S0h2ZOg`>>
 
 <<^ code=`&#x0004;` to=`?`>>

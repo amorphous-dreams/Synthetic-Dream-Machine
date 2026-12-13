@@ -1,12 +1,12 @@
 /**
  * The worldline-compare verb ships every spirit edge the transcript feed carries: each spawn, each
- * round-closing handback and each delivered message ride as opens, and no retirement rides, since a
+ * round-closing return and each delivered message ride as opens, and no retirement rides, since a
  * transcript records none. A spirit that handed back stays live for the compare.
  *
  * Meme: lar:///ha.ka.ba/lararium/api/agent-worldline#/time
  */
 import { describe, expect, test } from "vitest";
-import { delegationEdge, communicationEdge, handbackEdge } from "@lararium/mesh/worldline-edge";
+import { delegationEdge, communicationEdge, returnEdge } from "@lararium/mesh/worldline-edge";
 import { worldlineVerbCap, VERB_PROVIDER, type DaemonVerbProvider, type SpiritEdges } from "../src/verb-caps.js";
 import type { VerbTable } from "../src/verb-dispatcher.js";
 
@@ -16,7 +16,7 @@ describe("worldline-compare carries the spirit feed whole", () => {
   test("spawns, round closes and messages ride as opens, with no closes, seeded at the run the spawns name", async () => {
     const spirit: SpiritEdges = {
       spawn: delegationEdge("run", "run.a", { turnKey: "s0" }),
-      handbacks: [handbackEdge("run.a", "run", { turnKey: "n1", parentKey: "s0" })],
+      returns: [returnEdge("run.a", "run", { turnKey: "n1", parentKey: "s0" })],
       messages: [communicationEdge("run", "run.a", { turnKey: "m1", parentKey: "n1" })],
       ends: [],
     };
@@ -33,7 +33,7 @@ describe("worldline-compare carries the spirit feed whole", () => {
     (worldlineVerbCap().build(<T,>(id: string) => providers[id] as T) as (r: VerbTable) => void)(registry);
 
     await handlers.get("worldline-compare")!({ a: "run", b: "run.a", transcript: "/s.jsonl" });
-    expect(seen).toEqual([{ a: "run", b: "run.a", opens: [spirit.spawn, ...spirit.handbacks, ...spirit.messages], root: "run" }]);
+    expect(seen).toEqual([{ a: "run", b: "run.a", opens: [spirit.spawn, ...spirit.returns, ...spirit.messages], root: "run" }]);
   });
 });
 

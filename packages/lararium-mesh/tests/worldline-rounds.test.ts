@@ -1,5 +1,5 @@
 /**
- * worldline rounds + messages — a handback closes a ROUND and the spirit stays addressable; retirement
+ * worldline rounds + messages — a return closes a ROUND and the spirit stays addressable; retirement
  * takes its own act; a message joins the sender's history into the recipient, so the receive event
  * happens-after the send.
  *
@@ -7,9 +7,9 @@
  */
 import { describe, expect, test } from "vitest";
 import {
-  worldlineCausalSeed, worldlineSpawn, worldlineTick, worldlineInject, worldlineHandback,
+  worldlineCausalSeed, worldlineSpawn, worldlineTick, worldlineInject, worldlineReturn,
   worldlineResume, worldlineRetire, worldlineCompare, worldlineStampFor, worldlineFrontiersFor,
-  itcCompare, delegationEdge, communicationEdge, handbackEdge, retireClose, replayWorldlineEdges,
+  itcCompare, delegationEdge, communicationEdge, returnEdge, retireClose, replayWorldlineEdges,
 } from "../src/index.js";
 
 const root = "run";
@@ -21,9 +21,9 @@ function spawned() {
   return worldlineTick(c, child); // the child works its first round
 }
 
-describe("a handback closes a round; the spirit persists", () => {
-  test("the child stays addressable after its handback, and the parent's receipt reads after the child's return", () => {
-    const { causal, receipt } = worldlineHandback(spawned(), root, child);
+describe("a return closes a round; the spirit persists", () => {
+  test("the child stays addressable after its return, and the parent's receipt reads after the child's return", () => {
+    const { causal, receipt } = worldlineReturn(spawned(), root, child);
     expect(worldlineStampFor(causal, child)).toBeDefined();
     expect(worldlineCompare(causal, child, root)).toBe("before");
     expect(receipt.parent).toBe(root);
@@ -35,7 +35,7 @@ describe("a handback closes a round; the spirit persists", () => {
   test("a resumed round continues the child's own stamp: the same ownership, a later history, one frontier", () => {
     const before = spawned();
     const owned = worldlineStampFor(before, child)!.id;
-    const { causal: returned } = worldlineHandback(before, root, child);
+    const { causal: returned } = worldlineReturn(before, root, child);
     const atReturn = worldlineStampFor(returned, child)!;
     const resumed = worldlineResume(returned, root, child);
     const now = worldlineStampFor(resumed, child)!;
@@ -46,7 +46,7 @@ describe("a handback closes a round; the spirit persists", () => {
   });
 
   test("retirement takes its own act: the child leaves and its ownership returns to the parent", () => {
-    const { causal } = worldlineHandback(spawned(), root, child);
+    const { causal } = worldlineReturn(spawned(), root, child);
     const retired = worldlineRetire(causal, root, child);
     expect(worldlineStampFor(retired, child)).toBeUndefined();
     expect(worldlineStampFor(retired, root)!.id).toBe(1);
@@ -56,14 +56,14 @@ describe("a handback closes a round; the spirit persists", () => {
   test("replay carries round, resume, round, then retirement from durable edges", () => {
     const opens = [
       delegationEdge(root, child, { turnKey: "s0" }),
-      handbackEdge(child, root, { turnKey: "h1", parentKey: "s0" }),
+      returnEdge(child, root, { turnKey: "h1", parentKey: "s0" }),
       communicationEdge(root, child, { turnKey: "m1", parentKey: "h1" }),
-      handbackEdge(child, root, { turnKey: "h2", parentKey: "m1" }),
+      returnEdge(child, root, { turnKey: "h2", parentKey: "m1" }),
     ];
     let expected = worldlineSpawn(worldlineCausalSeed(root), root, child);
-    expected = worldlineHandback(expected, root, child).causal;
+    expected = worldlineReturn(expected, root, child).causal;
     expected = worldlineResume(expected, root, child);
-    expected = worldlineHandback(expected, root, child).causal;
+    expected = worldlineReturn(expected, root, child).causal;
     const live = replayWorldlineEdges(root, opens);
     expect(live.skipped).toEqual([]);
     expect(live.causal).toEqual(expected);
@@ -77,7 +77,7 @@ describe("a handback closes a round; the spirit persists", () => {
   test("replay refuses a second spawn of a live spirit: a later round resumes, it never forks anew", () => {
     const replay = replayWorldlineEdges(root, [
       delegationEdge(root, child, { turnKey: "s0" }),
-      handbackEdge(child, root, { turnKey: "h1", parentKey: "s0" }),
+      returnEdge(child, root, { turnKey: "h1", parentKey: "s0" }),
       delegationEdge(root, child, { turnKey: "s1", parentKey: "h1" }),
     ]);
     expect(replay.skipped.map((s) => s.reason)).toEqual(["child-already-spawned"]);
@@ -144,8 +144,8 @@ describe("replay orders only what the links order", () => {
     let c = worldlineCausalSeed(root);
     c = worldlineSpawn(c, root, "run.A");
     c = worldlineSpawn(c, root, "run.B");
-    c = worldlineHandback(c, root, "run.A").causal;
-    c = worldlineHandback(c, root, "run.B").causal;
+    c = worldlineReturn(c, root, "run.A").causal;
+    c = worldlineReturn(c, root, "run.B").causal;
     c = worldlineResume(c, root, "run.A");
     return worldlineInject(c, "run.A", "run.B");
   }
@@ -154,8 +154,8 @@ describe("replay orders only what the links order", () => {
     const replay = replayWorldlineEdges(root, [
       delegationEdge(root, "run.A", { turnKey: "a0" }),
       delegationEdge(root, "run.B", { turnKey: "b0", parentKey: "a0" }),
-      handbackEdge("run.A", root, { turnKey: "hA1", parentKey: "b0" }),
-      handbackEdge("run.B", root, { turnKey: "hB1", parentKey: "hA1" }),
+      returnEdge("run.A", root, { turnKey: "hA1", parentKey: "b0" }),
+      returnEdge("run.B", root, { turnKey: "hB1", parentKey: "hA1" }),
       communicationEdge(root, "run.A", { turnKey: "mA2", parentKey: "hB1" }),
       communicationEdge("run.A", "run.B", { turnKey: "xA" }),
     ]);
@@ -168,8 +168,8 @@ describe("replay orders only what the links order", () => {
     const replay = replayWorldlineEdges(root, [
       delegationEdge(root, "run.A", { turnKey: "a0" }),
       delegationEdge(root, "run.B", { turnKey: "b0", parentKey: "a0" }),
-      handbackEdge("run.A", root, { turnKey: "hA1", parentKey: "b0" }),
-      handbackEdge("run.B", root, { turnKey: "hB1", parentKey: "hA1" }),
+      returnEdge("run.A", root, { turnKey: "hA1", parentKey: "b0" }),
+      returnEdge("run.B", root, { turnKey: "hB1", parentKey: "hA1" }),
       communicationEdge(root, "run.A", { turnKey: "mA2", parentKey: "hB1" }),
       communicationEdge("run.A", "run.B", { turnKey: "xA", parentKey: "mA2" }),
     ]);
@@ -206,14 +206,14 @@ describe("replay orders only what the links order", () => {
 });
 
 describe("replay refuses the unlinked event and scales with the feed", () => {
-  test("an unlinked sibling message gives way to a linked handback, and the main chain stands whole", () => {
+  test("an unlinked sibling message gives way to a linked return, and the main chain stands whole", () => {
     const replay = replayWorldlineEdges(root, [
       delegationEdge(root, "run.A", { turnKey: "sA" }),
       delegationEdge(root, "run.B", { turnKey: "sB", parentKey: "sA" }),
-      handbackEdge("run.A", root, { turnKey: "hA", parentKey: "sB" }),
+      returnEdge("run.A", root, { turnKey: "hA", parentKey: "sB" }),
       delegationEdge(root, "run.C", { turnKey: "sC", parentKey: "hA" }),
       delegationEdge(root, "run.D", { turnKey: "sD", parentKey: "sC" }),
-      handbackEdge("run.D", root, { turnKey: "hD", parentKey: "sD" }),
+      returnEdge("run.D", root, { turnKey: "hD", parentKey: "sD" }),
       communicationEdge("run.A", "run.B", { turnKey: "m1" }),
     ]);
     expect(replay.skipped.map((s) => [s.turnKey, s.reason])).toEqual([["m1", "order-unlinked"]]);
@@ -231,7 +231,7 @@ describe("replay refuses the unlinked event and scales with the feed", () => {
       const h = `run.s${i}`;
       for (const make of [
         (p?: string) => delegationEdge(root, h, { turnKey: `k${++k}`, ...(p ? { parentKey: p } : {}) }),
-        (p?: string) => handbackEdge(h, root, { turnKey: `k${++k}`, ...(p ? { parentKey: p } : {}) }),
+        (p?: string) => returnEdge(h, root, { turnKey: `k${++k}`, ...(p ? { parentKey: p } : {}) }),
         (p?: string) => communicationEdge(root, h, { turnKey: `k${++k}`, ...(p ? { parentKey: p } : {}) }),
       ]) { const e = make(prev); opens.push(e); prev = e.turnKey; }
     }

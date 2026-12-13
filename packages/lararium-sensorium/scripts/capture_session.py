@@ -453,12 +453,12 @@ class CaptureSessionServer:
         worldline handle. The compare feed uses the plain session basename as its run-root; the storage
         path carries its own veiled root. Each placed spirit carries these edge shapes:
           spawn     = {subject: run, predicate: "prov:Delegation", object: handle, turnKey: <first turn uuid>}
-          handbacks = [{subject: handle, predicate: "prov:Communication", object: run, turnKey: <receipt
+          returns = [{subject: handle, predicate: "prov:Communication", object: run, turnKey: <receipt
                         turn>, round: "close"}] — one per REAL report
           messages  = [{subject: sender, predicate: "prov:Communication", object: handle, turnKey: <sending
                         turn>}] — one per delivered SendMessage
           ends      = [{turn, status}] — a killed/failed/stopped notification; no edge
-        ONE main chain: every main-transcript event (a spawn placed at its Agent launch tiddler, a handback, a
+        ONE main chain: every main-transcript event (a spawn placed at its Agent launch tiddler, a return, a
         message) carries `parentKey` = the run's previous event, so replay orders the run's events by its
         own transcript. A spirit with no launch tiddler in the main transcript rides no edge and lands in
         `unplaced`. A spirit's message to its sibling rides with no parentKey: its place on either spirit's
@@ -473,7 +473,7 @@ class CaptureSessionServer:
         handles = {s.agent_id: s.handle for s in spirits}
         events = read_spirit_events(transcript, handles)
         placed = {ev["agent"] for ev in events if ev["kind"] == "launch"}
-        entries: dict = {s.agent_id: {"spawn": None, "handbacks": [], "messages": [], "ends": []}
+        entries: dict = {s.agent_id: {"spawn": None, "returns": [], "messages": [], "ends": []}
                          for s in spirits if s.agent_id in placed}
         first_turn = {s.agent_id: s.chain[0].uuid for s in spirits if s.chain}
         used: set = set()
@@ -495,9 +495,9 @@ class CaptureSessionServer:
             if ev["kind"] == "launch":
                 spawn = {"subject": run, "predicate": _PRED_DELEGATION, "object": handle}
                 entries[agent]["spawn"] = chained(spawn, first_turn.get(agent, ev["turn"]), agent)
-            elif ev["kind"] == "handback":
+            elif ev["kind"] == "return":
                 edge = {"subject": handle, "predicate": _PRED_COMMUNICATION, "object": run}
-                entries[agent]["handbacks"].append({**chained(edge, ev["turn"], agent), "round": _ROUND_CLOSE})
+                entries[agent]["returns"].append({**chained(edge, ev["turn"], agent), "round": _ROUND_CLOSE})
             elif ev["kind"] == "message":
                 edge = {"subject": run, "predicate": _PRED_COMMUNICATION, "object": handle}
                 entries[agent]["messages"].append(chained(edge, ev["turn"], agent))

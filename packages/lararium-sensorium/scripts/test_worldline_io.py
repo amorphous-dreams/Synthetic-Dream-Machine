@@ -1,7 +1,7 @@
 """Phase-4 witness — the WORLDLINE RHIZOME (fork-DAG) + FULL kapae across the pinned sensoria.
 
 Proves, over REAL content_io palaces + the two PINNED sensoria (Memory=immutable-ground ⊥ Dream):
-  · fork-DAG      — spawn->fork, handback->join (a round closes, the fork stays open), retire->the
+  · fork-DAG      — spawn->fork, return->join (a round closes, the fork stays open), retire->the
                     fork interval closes, concurrent siblings->∥;
                     a real multi-turn shape replays correctly.
   · kapae-cascade — kapae a BRANCH (root + subtree) EXCLUDES its entries from recall across BOTH
@@ -30,7 +30,7 @@ def _build_rhizome(store):
     store.fork("t-root", "t-A", tick=1)
     store.fork("t-root", "t-B", tick=2)      # B forked while A still runs -> A ∥ B
     store.fork("t-B", "t-B1", tick=3)        # B1 rides B's subtree
-    store.handback("t-root", "t-A", tick=4)  # child A hands back to parent root: a join closes the round
+    store.return_round("t-root", "t-A", tick=4)  # child A hands back to parent root: a join closes the round
     store.retire("t-root", "t-A", tick=5)    # A retires: its fork interval closes
 
 
@@ -127,7 +127,7 @@ def test_fork_dag_spawn_handback_concurrent_replays(tmp_path):
     assert rels[("t-root", "t-A")]["relation"] == "fork"
     assert rels[("t-root", "t-B")]["relation"] == "fork"
     assert rels[("t-B", "t-B1")]["relation"] == "fork"
-    # handback -> a join edge (child->parent); retirement closes the fork interval (bitemporal valid_to)
+    # return -> a join edge (child->parent); retirement closes the fork interval (bitemporal valid_to)
     assert rels[("t-A", "t-root")]["relation"] == "join"
     assert rels[("t-A", "t-root")]["valid_from"] == 4
     assert rels[("t-root", "t-A")]["valid_to"] == 5          # closed at retirement

@@ -30,7 +30,7 @@ THE TWO MOODS, AND WHY ONE TREE READS BOTH.
 
   RHIZOME (a live operator-AI chat) — the harness HANDS OVER the Beat: it ticks on the operator's
   grounding act, never on response delivery. Forks are sidechains, injections land where the message
-  lands, handbacks are DAG-joins. Order lives on the edge-DAG.
+  lands, returns are DAG-joins. Order lives on the edge-DAG.
 
   GEOLOGY (a curated artifact — a chant, a codebase) — NOBODY ever grounded it. There are no turns.
   So the Beat reads NULL, and the tree STILL STANDS: a Measure holds a Beat-less span exactly the way an

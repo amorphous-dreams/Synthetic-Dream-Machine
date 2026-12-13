@@ -49,7 +49,7 @@ export interface DaemonMsg_WorldlineCompareRequest {
   requestId: string;
   a: string;
   b: string;
-  /** The durable edge-DAG opens (prov:Delegation spawn / prov:Communication message or round-closing handback), plain objects. */
+  /** The durable edge-DAG opens (prov:Delegation spawn / prov:Communication message or round-closing return), plain objects. */
   opens: readonly WorldlineEdgeTriple[];
   /** The edge-DAG closes (prov:Delegation retirement) — absent when no retirement edges stand. */
   closes?: readonly WorldlineEdgeClose[];

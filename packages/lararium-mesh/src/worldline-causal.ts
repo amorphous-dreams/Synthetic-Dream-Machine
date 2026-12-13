@@ -3,7 +3,7 @@
  * (handle × FRONTIER). SEPARATE from the rhythmic clocks (worldline-clock.ts) by the PATH-B cut:
  * causal rides ITC / the edge-DAG, the FfzClock stays purely rhythmic.
  *
- * Happened-before projects from the spawn/message/handback/retire structure, so the order is
+ * Happened-before projects from the spawn/message/return/retire structure, so the order is
  * concurrent-capable: siblings of one spawn with no message between them read "concurrent"
  * (agent-worldline #time, #attribution). Keyed turn-DAG (the operator's C-cut) — handles
  * survive rewind/fork because the turn-DAG node does.
@@ -20,8 +20,8 @@
  * the stamp — never authoritative state, so the composite key holds only because causal-order rides
  * a re-derivable projection (else the global-now sneaks back in).
  *
- * NOTE — the edge-DAG home: spawns persist as prov:Delegation triples, messages and handbacks
- * as prov:Communication triples (a handback marks `round: "close"`), and retirement closes the
+ * NOTE — the edge-DAG home: spawns persist as prov:Delegation triples, messages and returns
+ * as prov:Communication triples (a return marks `round: "close"`), and retirement closes the
  * Delegation interval (kg_add / kg_invalidate via `kg_io.py`); kapae (rewind) closes a turn's
  * triples (valid_to set, never deleted). This in-memory
  * ITC registry stays the live causal READ; the persisted edge-DAG is the durable home, and the
@@ -230,7 +230,7 @@ export interface WorldlineDraft {
   spawn(parent: string, child: string): void;
   tick(handle: string): void;
   inject(sender: string, target: string): void;
-  handback(parent: string, child: string): void;
+  returnRound(parent: string, child: string): void;
   retire(parent: string, child: string): void;
   stampFor(handle: string): ItcStamp | undefined;
   freeze(): WorldlineCausal;
@@ -243,7 +243,7 @@ export function worldlineDraft(c: WorldlineCausal): WorldlineDraft {
     spawn: (parent, child) => d.spawn(parent, child),
     tick: (handle) => d.tick(handle),
     inject: (sender, target) => { d.deliver(sender, target, "worldlineInject", false); },
-    handback: (parent, child) => { d.deliver(child, parent, "worldlineHandback", false); },
+    returnRound: (parent, child) => { d.deliver(child, parent, "worldlineReturn", false); },
     retire: (parent, child) => d.retire(parent, child),
     stampFor: (handle) => d.entry(handle)?.stamp,
     freeze: () => d.freeze(),
@@ -298,7 +298,7 @@ export function worldlineInject(c: WorldlineCausal, sender: string, target: stri
   return d.freeze();
 }
 
-/** The receipt a handback leaves: who returned to whom, at which send and receive frontiers. */
+/** The receipt a return leaves: who returned to whom, at which send and receive frontiers. */
 export interface WorldlineReceipt {
   readonly parent: string;
   readonly child: string;
@@ -308,20 +308,20 @@ export interface WorldlineReceipt {
   readonly received: string;
 }
 
-/** A closed round — the registry after the handback plus its receipt. */
+/** A closed round — the registry after the return plus its receipt. */
 export interface WorldlineRound {
   readonly causal: WorldlineCausal;
   readonly receipt: WorldlineReceipt;
 }
 
 /**
- * HANDBACK (round close) — the child returns its result to the parent as a message: the parent's
+ * RETURN (round close) — the child returns its result to the parent as a message: the parent's
  * receipt reads after the child's return, and the child stays live, owning its interval, so a later
  * round resumes on its own stamp. Retirement takes its own act ({@link worldlineRetire}).
  */
-export function worldlineHandback(c: WorldlineCausal, parent: string, child: string): WorldlineRound {
+export function worldlineReturn(c: WorldlineCausal, parent: string, child: string): WorldlineRound {
   const d = new Draft(c.stamps);
-  const keys = d.deliver(child, parent, "worldlineHandback", true);
+  const keys = d.deliver(child, parent, "worldlineReturn", true);
   return { causal: d.freeze(), receipt: { parent, child, ...keys } };
 }
 

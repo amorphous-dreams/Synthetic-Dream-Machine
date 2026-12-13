@@ -1,7 +1,7 @@
-"""Rounds + messages witness — the observer records a round-close only where a real handback event
+"""Rounds + messages witness — the observer records a round-close only where a real return event
 appears, records every delivered message, and never invents either.
 
-A spirit persists past its handback: a round-close joins the spirit into the parent's receiving turn
+A spirit persists past its return: a round-close joins the spirit into the parent's receiving turn
 and leaves the fork open; retirement takes its own act (`WorldlineStore.retire`). A message rides an
 `inform` edge (sender turn -> recipient handle) that no spawn-tree walk follows, so kapae and the ∥
 verdict keep their branch reach.
@@ -244,7 +244,7 @@ def test_store_handback_keeps_the_fork_open_and_retire_closes_it(tmp_path):
     store = wl.WorldlineStore(str(tmp_path / "worldline"))
     store.fork("run", "run.a", tick=1)
     store.linear("run.a", "a1", tick=2)
-    store.handback("run", "run.a", tick=3, receipt="m1")
+    store.return_round("run", "run.a", tick=3, receipt="m1")
     entries = {(e["frm"], e["to"], e["relation"]): e for e in store.dag()["edges"]}
     assert entries[("run.a", "m1", "join")]["valid_from"] == 3
     assert entries[("run", "run.a", "fork")]["valid_to"] is None

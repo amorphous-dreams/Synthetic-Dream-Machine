@@ -6,7 +6,7 @@
  * The edge-DAG carries the worldline's happened-before (agent-worldline #attribution): a
  * `prov:Delegation` edge (parent → child) records the SPAWN; a `prov:Communication` edge
  * (sender → recipient) records a MESSAGE (the rhizome leg, merge-where-messages-land); a
- * HANDBACK rides a Communication edge (child → parent) marked `round: "close"`, so the round
+ * RETURN rides a Communication edge (child → parent) marked `round: "close"`, so the round
  * closes while the spirit persists; RETIREMENT closes the spawn edge's valid-interval. Each triple
  * carries the TURN-DAG key (the C-cut: handoffs key to the turn-DAG node, so the edge
  * survives rewind/fork), a causal parent turn when known, and display valid_from.
@@ -25,7 +25,7 @@ export const PRED_DELEGATION = "prov:Delegation";
 /** The mid-flight injection edge — `wasInformedBy` ⇄ prov:Communication (the rhizome leg). */
 export const PRED_COMMUNICATION = "prov:Communication";
 
-/** The round mark a handback's Communication edge carries — the child closed a round, and persists. */
+/** The round mark a return's Communication edge carries — the child closed a round, and persists. */
 export const ROUND_CLOSE = "close";
 
 /** The adapter identity stamped on every worldline edge (declared, not smuggled). */
@@ -49,7 +49,7 @@ export interface WorldlineEdgeTriple {
   readonly turnKey?: string;
   /** The turnKey of the event this edge causally follows. */
   readonly parentKey?: string;
-  /** `"close"` on a handback's Communication edge: the sender closed a round and persists. */
+  /** `"close"` on a return's Communication edge: the sender closed a round and persists. */
   readonly round?: typeof ROUND_CLOSE;
 }
 
@@ -101,9 +101,9 @@ export function communicationEdge(sender: string, recipient: string, opts: EdgeO
   };
 }
 
-/** HANDBACK → the round-close Communication triple (child → parent); the spawn edge stays open. */
-export function handbackEdge(child: string, parent: string, opts: EdgeOpts = {}): WorldlineEdgeTriple {
-  if (!child || !parent) throw new Error("handbackEdge: child and parent handles required");
+/** RETURN → the round-close Communication triple (child → parent); the spawn edge stays open. */
+export function returnEdge(child: string, parent: string, opts: EdgeOpts = {}): WorldlineEdgeTriple {
+  if (!child || !parent) throw new Error("returnEdge: child and parent handles required");
   return { ...communicationEdge(child, parent, opts), round: ROUND_CLOSE };
 }
 
