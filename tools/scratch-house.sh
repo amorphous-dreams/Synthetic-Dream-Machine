@@ -221,7 +221,9 @@ scratch_gate() { # $1 = running: the act reads a standing vessel, so none-standi
 # The class directories the shim's `ensure_house` makes, made here so the keeper's binds find them as the operator.
 stage_dirs() {
   for c in hearth sensoriums faces realms library config forge; do mkdir -p -- "$s_house/$c" || die "cannot make $s_house/$c"; done
-  mkdir -p -- "$s_house/forge/benches" "$s_house/hearth/pulama" "$s_house/lock" || die "cannot make the keeper's state directory under $s_house"
+  mkdir -p -- "$s_house/forge/benches" "$s_house/hearth/pulama" "$s_house/lock" "$s_house/realms/forge/wikis/forge" || die "cannot make the keeper's state directory under $s_house"
+  # The forge reads its own realm's shore as ground (tools/forge-launch.mjs ground: readdir of realms/forge/wikis/forge); an
+  # operator's house keeps that root on disk across a founding, and a fresh scratch house seeds it empty here.
 }
 
 stage_keeper() {
