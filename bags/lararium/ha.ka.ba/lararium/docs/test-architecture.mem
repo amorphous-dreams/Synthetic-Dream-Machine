@@ -218,12 +218,12 @@ for the `tests` e2e set, and about 18 min for witnesses and self-tests on an idl
 | 1 | `ward-cosign-gate` in three files (mesh, node, browser) | about 12 identical test titles in each of the three | browser copy alone 83 s |
 | 2 | Web files under three engines | 46 files x 3, 7 files x 2 | 760 s, about two thirds of it repeat runs |
 | 3 | Founding walked at six tiers | `founding-witness.sh` 23 s, cli `founding-three-personas` 65 s, node `found-*` 90 s, `tests/e2e` smoke and `kahua-founding-stage`, web `ceremony.e2e`, held-out `civic` 169 s | each tier pays a full founding |
-| 4 | Bundle and restore | node `face-bundle-restore` 253 s, `face-card-restore` 69 s, `found-hearth-restore` 60 s, `carry-bundle-carries-peers` 44 s; cli `house-bundle-verbs` 48 s; tool self-tests 271 + 206 + 147 s | about 1,100 s across three runners |
+| 4 | Bundle and restore | node `face-bundle-restore` 253 s, `face-card-restore` 69 s, `found-hearth-restore` 60 s, `carry-bundle-carries-peers` 44 s; tool self-tests 271 + 206 + 147 s | about 1,100 s across three runners |
 | 5 | Nexus at four tiers | node `nexus-*` 20 files 522 s; cli `nexus-*` 15 files 85 s; `tests/e2e` `nexus-*` 264 s; held-out `mesh-scenarios-nexus` 284 s | about 1,150 s |
 | 6 | Reboot and reopen across web e2e and `tests/e2e` | `daemon-island-reopen` exists in both (82 s and 38 s); `second-boot.e2e` 139 s beside `vessel-reboot` 541 s and `sealed-wiki-restart` 33 s | about 830 s |
 | 7 | Node `face-*` instance files | 35 files, 201 tests, 2.87 s per test; keyhive holds 20 `face-*` files and mesh 18 at 0.1 s per test | 578 s in node |
 | 8 | Browser `browser-*` instance files | 51 files, 248 tests, 2.06 s per test | 512 s |
-| 9 | Keep-seat | cli `keep-*` 11 files 131 s; mesh `keep-seat-kdf` runs the real KDF at 4.5 to 7.2 s per test | about 150 s |
+| 9 | Keep | burned with the house bundle (2026-12-13); the keep's trees suites (cli `rite-keep`, `rite-keep-host`, node `keep-trees`) run on scratch git remotes | unmeasured |
 | 10 | tw5 `wiki-*` and `meme-*` | 58 files, 541 tests | 76 s, so pruning here returns little |
 
 Only 52 test titles repeat across files (138 file-title pairs of 19,058), so literal duplication stays rare. The
@@ -683,6 +683,6 @@ Repo files read: `.github/workflows/ci.yml`, `e2e-shards.yml`, `held-out.yml` (h
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;vAF2XWkVQfUg1aamrKJLQjZZ1U5icvEV3Q_YvZ1SzYc`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;Gk_z93WAdBAJ9YkVKnM_DnqO0CtEAXgRtmOeuMGDdBg`>>
 
 <<^ code=`&#x0004;` to=`?`>>

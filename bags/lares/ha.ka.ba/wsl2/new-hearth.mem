@@ -53,7 +53,7 @@ The custody passphrase follows the same law: you type it on your own terminal, a
 
 * ''A Windows account'' that owns the distro, firmware virtualization on, and the Administrator prompt for `wsl --install` (host runbook section 1).
 * ''GitHub'': an account, and either an SSH key added to it from inside WSL or the HTTPS rewrite in step 2. Reading the repository needs no grant: it and the submodules the house builds from stand public. Pushing work back to the shared repository takes a collaborator grant from its owner.
-* ''Your own PRIVATE keep repo'' on your own account (step 4). It holds your house's memory in cleartext (only the roster of your faces rides sealed, opening under your passphrase or paper sheet), so it stays private and yours.
+* ''Your own PRIVATE keep repos'' on your own account (steps 4 and 9): one backup repo for this device's sessions, and one repo per face and realm tree. Each tree holds its memory in cleartext, so each stays private and yours.
 * ''Docker'': the in-distro engine (`docker.io`) the host runbook installs needs no licence and no Windows program. Docker Desktop also works; its licence terms stay yours to read, and running both engines at once makes two daemons answer one `docker`, so choose one (<<~ loulou uri=`lar:///ha.ka.ba/wsl2/containers`>>).
 * ''The names and the custody'': your pet-name, your chair label, where the paper rests, and the passphrase.
 
@@ -112,17 +112,14 @@ node packages/lares-cli/bin/lares.mjs home tend   # asks first, then puts `lares
 
 <<~ ahu slot=`#/keep-repo`>>
 
-!! 4 · Your keep repo
+!! 4 · Your keep repos
 
-The keep backs your house up into your own private repo; the restore (founding runbook 11a) reads it back. Make it now, so the first unlock can grant it.
+The keep backs your house up into your own private repos; the restore (founding runbook 11a) clones them back. Each face and realm tree under the house root (`faces/<pet>/`, `realms/<pet>/`) stands as its own git repo and pushes to its own `origin`; those trees stand only after the founding, so step 9 names their origins. The backup repo you make now carries this device's sessions (`devices/<name>-<id8>/`) and nothing else; make it now, so the first unlock can grant it.
 
 ```sh
 gh repo create <your-github>/house-backup --private
 git clone https://github.com/<your-github>/house-backup.git ~/house-backup
-cd ~/house-backup
-printf 'house/** -text\n' > .gitattributes
-git add .gitattributes && git commit -m 'keep: house bytes travel unconverted'
-git push -u origin HEAD
+cd ~/house-backup && git commit --allow-empty -m 'keep: the sessions ride here' && git push -u origin HEAD
 cd ~/Synthetic-Dream-Machine
 ```
 
@@ -196,11 +193,13 @@ Add `faces='<pet>,<pet>'` to seal further faces under the same route. The act re
 ```sh
 tools/lares-container.sh nexus seal cold rehearse  # type each card back from paper: it reads them and moves nothing
 tools/lares-container.sh pulama backup 0           # face 0's own route, typed once at the pūlama
-tools/lares-container.sh pulama keep-seat          # seats the keep pair in config/keep-seat.json
+for t in ~/.lares/faces/* ~/.lares/realms/*; do k=$(basename "$(dirname "$t")"); k=${k%s}; n=$(basename "$t"); gh repo create "<your-github>/lares-$k-$n" --private && git -C "$t" remote add origin "git@github.com:<your-github>/lares-$k-$n.git"; done   # one private repo per tree
 tools/lares-container.sh lei kui rite=keep branch=house-backup returns=12 face=0   # the pūlama signs the keep lei; the vessel lands it
-lares rite keep workspace=house-backup face=0
+lares rite keep workspace=house-backup face=0   # pushes each tree to its origin and the sessions to the backup clone; names any tree with no origin
 lares rite receipts face=0                 # conferre reads the keep par
 ```
+
+A tree the keep names unbacked takes its origin the same way (`git -C <tree> remote add origin <url>`), and the next keep pushes it; a face or realm added later takes its repo at its birth.
 
 The bundle lands at `~/.lares/config/face-0.bundle` on the host; move it off the machine (the founding runbook's step 6 carries what it holds). A face added later founds at the pūlama under your route (the runbook's "A face after the founding").
 
@@ -255,6 +254,6 @@ In the session, `/mcp` lists `lares` connected, and the session opens on the boo
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;04NnI0RkqLWiuLWgkQMELZ2mojmMoSLq4A4UTwfN6tU`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;3O3FvfBYXDAKkOPkERMh2wIhce2x1wTeT0rtC2GTOYY`>>
 
 <<^ code=`&#x0004;` to=`?`>>

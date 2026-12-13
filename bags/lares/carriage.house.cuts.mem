@@ -5,7 +5,7 @@
 
 ```toml meta
 cacheable = true
-role      = "cut the house's authored memory as a bundle into a bound workspace"
+role      = "cut across the owner trees under the keep lei"
 tags      = ["lar:///ha.ka.ba/lares/api", "candidate"]
 title     = "lar:///carriage.house.cuts"
 type      = "text/memetic-wikitext+tiddlywiki"
@@ -16,7 +16,7 @@ uri-path  = "carriage.house.cuts"
 
 ! carriage.house.cuts ~ keep-cut ~ the keep's vessel half
 
-`lares rite keep-cut workspace=<name>` runs in the vessel: it lays the house's authored memory, cut as a cleartext house bundle, into the bound workspace (`into=<path>` inside it), spending a return of the keep lei strung for that workspace and resting the guest half of the tessera. It holds each cold wiki the house lists in turn before the cut, then hands the pins back. A destination that already holds the bundle spends nothing and moves nothing. The bundle rests unencrypted; the host half commits, pushes and lands it.
+`lares rite keep-cut workspace=<name>` runs in the vessel: it reads each owner tree under the house root (`faces/<pet>/`, `realms/<pet>/`, each its own git repo), names the trees whose `.git` carries no `origin` as unbacked, and derives the ''cut'' ~ one sha-256 over each backed tree's `<tree> <commit>` line, sorted. Where every backed tree's `origin` tracking ref already holds its head, the keep stands and spends nothing. Otherwise it spends a return of the keep lei strung for that workspace and rests the guest half of the tessera at the cut. The vessel reads `.git` as files and runs no git; the host half pushes each tree and lands the tessera.
 
 <<~/ahu>>
 
@@ -25,19 +25,17 @@ uri-path  = "carriage.house.cuts"
 !! shows ~ cut
 
 ```memetic-wikitext
-<<has entity=`example` name=`cut` params=`workspace/keep ~ cut the bundle into the workspace`>>
+<<has entity=`example` name=`cut` params=`workspace/keep ~ cut across the backed trees under the keep lei`>>
 ```
 
 <<~/ahu>>
 
 <<~ ahu slot=`#/takes`>>
 
-!! takes ~ workspace · into · accept-omissions · face
+!! takes ~ workspace · face
 
 ```memetic-wikitext
-<<has entity=`arg` name=`workspace` params=`takes/name needs/required ~ the bound workspace the bundle lays into`>>
-<<has entity=`arg` name=`into` params=`takes/path ~ the path inside the workspace`>>
-<<has entity=`arg` name=`accept-omissions` params=`kind/switch ~ cut though some memory stays behind`>>
+<<has entity=`arg` name=`workspace` params=`takes/name needs/required ~ the workspace the keep lei strings for`>>
 <<has entity=`arg` name=`face` params=`takes/index ~ the keep's face, a whole persona index from 0`>>
 ```
 
@@ -57,15 +55,11 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~ ahu slot=`#/refuses`>>
 
-!! refuses ~ usage · keep-workspace-malformed · keep-workspace-unbound · keep-workspace-refused · keep-into-unsafe · keep-dest-foreign · keep-lei-unseen
+!! refuses ~ usage · keep-workspace-malformed · keep-lei-unseen
 
 ```memetic-wikitext
 <<has entity=`refusal` name=`usage` params=`cure/[[carriage.house.cuts workspace/keep]] ~ no workspace named`>>
 <<has entity=`refusal` name=`keep-workspace-malformed` params=`~ the workspace name reads malformed`>>
-<<has entity=`refusal` name=`keep-workspace-unbound` params=`~ the workspace binds no directory`>>
-<<has entity=`refusal` name=`keep-workspace-refused` params=`~ the workspace refused the lay`>>
-<<has entity=`refusal` name=`keep-into-unsafe` params=`~ into= leaves the workspace`>>
-<<has entity=`refusal` name=`keep-dest-foreign` params=`~ the destination holds a foreign tree`>>
 <<has entity=`refusal` name=`keep-lei-unseen` params=`~ no keep lei stands strung for the workspace`>>
 ```
 
@@ -76,8 +70,8 @@ Testimony: the door checks; this slot grants nothing.
 !! answers ~ cut · standing
 
 ```memetic-wikitext
-<<has entity=`band` name=`cut` params=`exit/0 fields/[[kept dest bundleId faces n tessera omissions face]] ~ the bundle rests and a return spent; the land line names the tessera`>>
-<<has entity=`band` name=`standing` params=`exit/0 ~ the destination already holds the bundle; nothing spent`>>
+<<has entity=`band` name=`cut` params=`exit/0 fields/[[kept workspace cut trees unbacked n tessera lei face]] ~ a return spent and the tessera rests at the cut; the land line names it`>>
+<<has entity=`band` name=`standing` params=`exit/0 fields/[[kept standing workspace cut trees unbacked]] ~ every backed tree already stands pushed; nothing spent`>>
 ```
 
 <<~/ahu>>
@@ -107,6 +101,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;au4OaylkXx4d8nmmNiN0NcjgFI0VeOa8EEwC4vvefYc`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;Yl7BRTWjzCoQN5jK8XE_gRVr_ugC8dP1lx_fp1ugrHg`>>
 
 <<^ code=`&#x0004;` to=`?`>>

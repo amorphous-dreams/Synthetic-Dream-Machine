@@ -5,7 +5,7 @@
 
 ```toml meta
 cacheable = true
-role      = "keep the house in the operator's repo: cut, commit, push, land"
+role      = "keep the house in the operator's private repos: cut, push each tree, land"
 tags      = ["lar:///ha.ka.ba/lares/api", "candidate"]
 title     = "lar:///carriage.house.keeps"
 type      = "text/memetic-wikitext+tiddlywiki"
@@ -16,7 +16,7 @@ uri-path  = "carriage.house.keeps"
 
 ! carriage.house.keeps ~ keep ~ the host half of the keep rite
 
-`lares rite keep workspace=<name>` runs on the host and carries the house as a bundle sealed under the house's keep key: it guards the bound workspace, flushes the shore, runs `keep-cut` in the vessel, then commits `<into>`, rebases, pushes, and lands the tessera at the bundle id the pushed tree holds. `if-due=true` keeps only where the house moved since the bundle its remote-tracking branch holds (or a keep still waits for its push or landing), and with no `workspace=` reads the configured keep workspace: the one call `down` makes. `sessions=true` / `sessions=false` keeps the sensoriums or leaves them; with neither, LARES_KEEP_SESSIONS decides. A keep run by hand offers a spent lei's refill.
+`lares rite keep workspace=<name>` runs on the host and keeps the house in the operator's private repos: it guards the bound workspace, mirrors this device's sessions into `devices/<name>-<id8>/` there, flushes the shore, runs `keep-cut` in the vessel, commits and pushes the sessions, then pushes each owner tree (`faces/<pet>/`, `realms/<pet>/`) to that tree's own `origin` and lands the tessera at the cut. The workspace carries `devices/` alone; nothing lands under `house/`. A tree with no `origin` stays unbacked: the answer names it, with its cure (`git -C <tree> remote add origin <url>`), and the other trees push on. `if-due=true` keeps only where a backed tree's head moved past its tracking ref, the sessions moved, or a keep still waits for its landing, and with no `workspace=` reads the configured keep workspace: the one call `down` makes. `sessions=true` / `sessions=false` keeps the sensoriums or leaves them; with neither, LARES_KEEP_SESSIONS decides. A keep run by hand offers a spent lei's refill.
 
 <<~/ahu>>
 
@@ -25,7 +25,7 @@ uri-path  = "carriage.house.keeps"
 !! shows ~ keep · if-due
 
 ```memetic-wikitext
-<<has entity=`example` name=`keep` params=`workspace/keep ~ keep into the bound workspace`>>
+<<has entity=`example` name=`keep` params=`workspace/keep ~ push the trees and the sessions under the keep lei`>>
 <<has entity=`example` name=`if-due` params=`if-due/true ~ keep only where the house moved`>>
 ```
 
@@ -33,14 +33,12 @@ uri-path  = "carriage.house.keeps"
 
 <<~ ahu slot=`#/takes`>>
 
-!! takes ~ workspace · into · accept-omissions · face · if-due · sessions
+!! takes ~ workspace · face · if-due · sessions
 
 ```memetic-wikitext
-<<has entity=`arg` name=`workspace` params=`takes/name ~ the bound workspace the bundle lays into`>>
-<<has entity=`arg` name=`into` params=`takes/path ~ the path inside the workspace`>>
-<<has entity=`arg` name=`accept-omissions` params=`kind/switch ~ land the bundle though some memory stays behind`>>
+<<has entity=`arg` name=`workspace` params=`takes/name ~ the bound workspace the sessions commit into`>>
 <<has entity=`arg` name=`face` params=`takes/index ~ the keep's face, a whole persona index from 0`>>
-<<has entity=`arg` name=`if-due` params=`kind/switch ~ keep only where the house moved since the last kept bundle`>>
+<<has entity=`arg` name=`if-due` params=`kind/switch ~ keep only where a tree, the sessions or a landing moved`>>
 <<has entity=`arg` name=`sessions` params=`kind/switch ~ keep the sensoriums too; sessions=false leaves them`>>
 ```
 
@@ -60,21 +58,22 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~ ahu slot=`#/refuses`>>
 
-!! refuses ~ usage · keep-host-half-in-vessel · keep-workspace-unbound · keep-workspace-not-a-repo · keep-workspace-detached · keep-tree-unclean · keep-remote-absent · keep-secret-shaped · keep-commit-refused · keep-rebase-refused · keep-push-refused · keep-pushed-differs · keep-lei-unseen
+!! refuses ~ usage · keep-host-half-in-vessel · keep-workspace-unnamed-on-host · keep-workspace-unbound · keep-workspace-refused · keep-workspace-not-a-repo · keep-workspace-detached · keep-status-unread · keep-tree-unclean · keep-remote-absent · keep-commit-refused · keep-rebase-refused · keep-push-refused · keep-lei-unseen
 
 ```memetic-wikitext
 <<has entity=`refusal` name=`usage` params=`cure/[[carriage.house.keeps workspace/keep]] ~ no workspace and no if-due, or a malformed face`>>
 <<has entity=`refusal` name=`keep-host-half-in-vessel` params=`~ the host half runs on the host, never inside the vessel`>>
+<<has entity=`refusal` name=`keep-workspace-unnamed-on-host` params=`~ LARES_WORKSPACES names no directory for the workspace on this host`>>
 <<has entity=`refusal` name=`keep-workspace-unbound` params=`~ the workspace binds no directory`>>
+<<has entity=`refusal` name=`keep-workspace-refused` params=`~ the workspace rests inside the hearth or the checkout`>>
 <<has entity=`refusal` name=`keep-workspace-not-a-repo` params=`~ the workspace holds no git repo`>>
 <<has entity=`refusal` name=`keep-workspace-detached` params=`~ the workspace stands on a detached head`>>
-<<has entity=`refusal` name=`keep-tree-unclean` params=`~ the workspace tree holds unkept changes`>>
+<<has entity=`refusal` name=`keep-status-unread` params=`~ git status would not read the workspace`>>
+<<has entity=`refusal` name=`keep-tree-unclean` params=`~ the workspace holds changes outside devices/`>>
 <<has entity=`refusal` name=`keep-remote-absent` params=`~ the workspace names no remote`>>
-<<has entity=`refusal` name=`keep-secret-shaped` params=`~ the bundle holds secret-shaped strings`>>
-<<has entity=`refusal` name=`keep-commit-refused` params=`~ git refused the commit`>>
+<<has entity=`refusal` name=`keep-commit-refused` params=`~ git refused the sessions commit`>>
 <<has entity=`refusal` name=`keep-rebase-refused` params=`~ git refused the rebase`>>
-<<has entity=`refusal` name=`keep-push-refused` params=`~ git refused the push`>>
-<<has entity=`refusal` name=`keep-pushed-differs` params=`~ the pushed tree holds another bundle`>>
+<<has entity=`refusal` name=`keep-push-refused` params=`~ git refused a push; every other tree pushed, and the answer names each refusal`>>
 <<has entity=`refusal` name=`keep-lei-unseen` params=`~ no keep lei stands strung for the workspace`>>
 ```
 
@@ -85,7 +84,7 @@ Testimony: the door checks; this slot grants nothing.
 !! answers ~ kept · not-due · stopped
 
 ```memetic-wikitext
-<<has entity=`band` name=`kept` params=`exit/0 ~ the bundle stands pushed and the rite landed`>>
+<<has entity=`band` name=`kept` params=`exit/0 fields/[[workspace cut unbacked trees committed landed par]] ~ every backed tree stands pushed and the rite landed`>>
 <<has entity=`band` name=`not-due` params=`exit/0 fields/[[rite due workspace why]] ~ nothing moved, or no keep workspace named`>>
 <<has entity=`band` name=`stopped` params=`exit/1 fields/[[refusal message]] ~ the keep stopped where the refusal names`>>
 ```
@@ -117,6 +116,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;m2n3p1MvhAGz6SRdcS8A-y_2PweqL-u03jRDspm01xw`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;bVSaVg1bvkfPr2a4Qx0sMsIbWWjL6FzdDAhrVXLPvc0`>>
 
 <<^ code=`&#x0004;` to=`?`>>
