@@ -71,6 +71,12 @@ async function standHouse(tag, name, seed = () => {}) {
   writeFileSync(join(root, "machine-id"), `${tag}0123456789abcdef0123456789ab`.slice(0, 32) + "\n");
   const env = { ...process.env, LAR_ROOT: root, LAR_PORT: String(port), LAR_SAME_ORIGIN: "true", CLAUDE_HOME: claudeHome, CLAUDE_JSON: join(root, "claude.json"), XDG_CONFIG_HOME: join(root, "xdg-config"), LARES_MACHINE_ID_FILE: join(root, "machine-id") };
   delete env.LARES_KEEP_SESSIONS;
+  // THE TREES' PRE-COMMIT HOOK CALLS `lares surface check` off PATH, as an operator's shell carries it; a runner with no
+  // `lares` installed (CI) gets this checkout's CLI there, so the commit seams commit as they do on a seated host.
+  const bin = join(root, "bin");
+  mkdirSync(bin, { recursive: true });
+  writeFileSync(join(bin, "lares"), `#!/bin/sh\nexec '${process.execPath}' '${cli}' "$@"\n`, { mode: 0o755 });
+  env.PATH = `${bin}:${process.env.PATH ?? ""}`;
   const lares = (args) => spawnSync(process.execPath, [cli, ...args], { cwd: repo, encoding: "utf8", env });
   const found = lares(["found", "hearth=true", `name=${name}`, `root=${root}`, "skip-build=true"]);
   assert.equal(found.status, 0, `found ${tag}: ${found.stdout}${found.stderr}`);
