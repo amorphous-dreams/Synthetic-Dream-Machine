@@ -80,11 +80,11 @@ import { FORGE_BRANCH, STAGE_ROOT } from "@lararium/mesh/stage-roots";
 import { SPIRIT_BEARING, pinLine, recordRefOf } from "@lararium/mesh/spirit-summons";
 import { ahTallyOf } from "@lararium/tw5/residue-math";
 import { liveResidueHouse, tallyWrite } from "../residue-gauge.js";
-import { readFileSync, readdirSync, statSync } from "node:fs";
-import { basename, join } from "node:path";
+import { readFileSync } from "node:fs";
 import { stdin } from "node:process";
 import { faceRoot, readOwnHand, type HandReading } from "@lararium/node";
 import { liveSurfaceDoors } from "./surface.js";
+import { transcriptWitness } from "./spirit/transcript-witness.js";
 import { CARRIER_TYPE, isCarrierType } from "@lararium/mesh/carrier-type";
 import {
   SHRINE_SLOTS, ASH_ROUNDS, INSTANCE_ID, CAS_ROUNDS, DISTILL_SLOT, LINEAGE_FIELDS, MEMORY_PREFIX, PET_NAME, PET_NAME_LAW, PRECOMPACT_CARD_CHARS,
@@ -99,7 +99,7 @@ import {
   ALANA_DISPLAY, MANDATE_HASH, cardField, cardRecordOf, cardSlotHeld, echoJoin, echoReceipt, echoStands, echoTurned, mandateLines, offerHeld, offererOf, offeringDamaged, offeringOf, offeringRead, offeringWrite,
   type SpiritOffering, type SideWrite, type SlotWrite, type SpiritAwake, type SpiritCarry, type SpiritRecord, type SpiritTiddler, type SpiritSource,
 } from "@lararium/mesh/spirit-shrine";
-import { transcriptHandbacks, unreadWitness, witnessLine, witnessOf, witnessTally, type Witnessed } from "@lararium/mesh/spirit-witness";
+import { unreadWitness, witnessLine, witnessOf, witnessTally, type Witnessed } from "@lararium/mesh/spirit-witness";
 import { STACK_SLOT, type SpiritHold, capHolder, capLine, profilesOf, sealedOf, spiritOf, stackBody, stackLine, stackOf, stackWrite } from "@lararium/mesh/spirit-stack";
 import { FOLD_OPERATOR, UNFOLD_RANKS, WAKING_CARD_URI, WEAVE_URI, faceBound, narrowerRank, unfoldCall, unfoldRank, wakingCardCall, weaveCall, type UnfoldRank, type WakingRead } from "@lararium/mesh/spirit-unfold";
 import { normalizeMemeSource } from "@lararium/tw5/meme-normalize";
@@ -1568,35 +1568,6 @@ async function landCarry(args: ParsedArgs, ctx: Ctx): Promise<number> {
     },
   });
   return 0;
-}
-
-/**
- * The transcripts `transcripts=` names, read from disk: a file reads alone, a directory reads its `*.jsonl` files sorted by
- * name (never by mtime). Each agent's hand-back witnesses as one reading; whatever reads no hand-back answers a named unread
- * line with the read that cures it.
- */
-function transcriptWitness(path: string, pet: string): Witnessed[] {
-  let files: string[];
-  try {
-    files = statSync(path).isDirectory() ? readdirSync(path).filter((n) => n.endsWith(".jsonl")).sort().map((n) => join(path, n)) : [path];
-  } catch (e) {
-    return [unreadWitness(path, `the path reads nothing (${(e as NodeJS.ErrnoException).code ?? "unreadable"})`, `ls -l ${shq(path)}`)];
-  }
-  if (files.length === 0) return [unreadWitness(path, "the directory holds no *.jsonl transcript", `ls ${shq(path)}`)];
-  return files.flatMap((file): Witnessed[] => {
-    let jsonl: string;
-    try { jsonl = readFileSync(file, "utf8"); } catch (e) {
-      return [unreadWitness(basename(file), `the transcript reads nothing (${(e as NodeJS.ErrnoException).code ?? "unreadable"})`, `ls -l ${shq(file)}`)];
-    }
-    const handbacks = transcriptHandbacks(jsonl);
-    if (handbacks.length === 0) return [unreadWitness(basename(file), "the transcript holds no JSON event", `head -n 1 ${shq(file)}`)];
-    return handbacks.map(({ agent, text }) => {
-      const source = handbacks.length === 1 ? basename(file) : `${basename(file)}#${agent}`;
-      return text === null || text.trim() === ""
-        ? unreadWitness(source, "the agent's stream ends with no hand-back text", `tail -n 2 ${shq(file)}`)
-        : witnessOf(source, text, pet);
-    });
-  });
 }
 
 /**
