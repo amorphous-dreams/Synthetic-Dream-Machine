@@ -2,7 +2,7 @@ import { expect, test } from "vitest";
 import { aftermathOwns } from "../src/memory-aftermath-scope.js";
 const root = "lar:///ha.ka.ba/memory/";
 test("scope follows exact work and stream boundaries, including lane-about entries", () => {
-  expect(aftermathOwns(root + "spirit/ferry-handback-deadbeefabcd", "ferry")).toBe(true);
+  expect(aftermathOwns(root + "spirit/ferry-return-deadbeefabcd", "ferry")).toBe(true);
   expect(aftermathOwns(root + "forge/ferry#/entry", "ferry")).toBe(true);
   expect(aftermathOwns(root + "stream/ferry-deadbeef-note", "ferry", { stream: "ferry" })).toBe(true);
   expect(aftermathOwns(root + "stream/wave-deadbeef-note", "ferry", { stream: "wave", note: "landed", about: `spirit/ferry@${"a".repeat(40)}` })).toBe(true);

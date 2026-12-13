@@ -65,15 +65,15 @@ describe("aftermath trigger", () => {
     expect(triggerPass(h.wiki)).toEqual({ "Bad_Lane": "waiting", ok: "waiting" });
   });
 
-  const ARRAY = [{ title: "lar:///ha.ka.ba/kahua/memory/seat/ferry/1", action: "ash", reason: "the seat stands revoked", sources: ["lar:///ha.ka.ba/kahua/memory/spirit/ferry-handback-182cefd80c10"] }];
-  const BACK = "lar:///ha.ka.ba/kahua/memory/spirit/ferry-handback-182cefd80c10";
+  const ARRAY = [{ title: "lar:///ha.ka.ba/kahua/memory/seat/ferry/1", action: "ash", reason: "the seat stands revoked", sources: ["lar:///ha.ka.ba/kahua/memory/spirit/ferry-return-182cefd80c10"] }];
+  const BACK = "lar:///ha.ka.ba/kahua/memory/spirit/ferry-return-182cefd80c10";
   const landed = (h: ReturnType<typeof house>, text: string, mirror: Record<string, string> = {}) => {
     h.stand();
     h.store.set(`${SEAT}ferry/1`, { title: `${SEAT}ferry/1`, status: "revoked", returned: BACK, ...mirror });
     h.store.set(BACK, { title: BACK, text });
   };
   const REQUEST = "lar:///ha.ka.ba/memory/aftermath/ferry";
-  test("the hand-back's candidate array writes the lane's request when the trigger invites, once", () => {
+  test("the return's candidate array writes the lane's request when the trigger invites, once", () => {
     const h = house(); landed(h, `Shas and tests.\n\nAftermath candidates:\n\n\`\`\`json\n${JSON.stringify(ARRAY, null, 1)}\n\`\`\`\n`);
     expect(triggerPass(h.wiki)).toEqual({ ferry: "invited" });
     expect(h.store.get(REQUEST)).toMatchObject({ lane: "ferry", "memory-kind": "working", text: JSON.stringify(ARRAY) });
@@ -90,7 +90,7 @@ describe("aftermath trigger", () => {
     triggerPass(k.wiki);
     expect(k.store.get(REQUEST)!["text"]).toBe("[]-by-the-familiar");
   });
-  test("a hand-back with no array, or a malformed one, writes no request", () => {
+  test("a return with no array, or a malformed one, writes no request", () => {
     const a = house(); landed(a, "no candidates here");
     expect(triggerPass(a.wiki)).toEqual({ ferry: "invited" });
     expect(a.store.has(REQUEST)).toBe(false);

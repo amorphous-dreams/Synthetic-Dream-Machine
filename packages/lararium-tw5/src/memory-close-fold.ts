@@ -10,7 +10,7 @@
  *   finding-answered  a `finding:` entry another writer answered: its own line, with its answer, lands in the lane's
  *                     `finding/<lane>#/findings`, then the entry takes `ash-ready`.
  *   finding-open      a finding nobody answered: it stays.
- *   ruling · hand-back · operator-words   stay.
+ *   ruling · return · operator-words      stay.
  *   lane-record       the work record and its slots: they stay through the live fold; the lane's final fold (`final: true`) marks
  *                     them once its findings lifted to `finding/<lane>`, so the whole lane sheds its bookkeeping.
  * An entry that reads plain yet carries a protection mark (`memory-protection=human`, a protected kind in its tags or class) waits
@@ -32,7 +32,7 @@ export const ASK = `${ROOT}aftermath-ask/`;
 const SEAT = `${ROOT}seat/`;
 const LANE = /^[a-z0-9][a-z0-9.-]{0,79}$/;
 
-export type FoldClass = "plain" | "finding-answered" | "finding-open" | "ruling" | "hand-back" | "operator-words" | "lane-record";
+export type FoldClass = "plain" | "finding-answered" | "finding-open" | "ruling" | "return" | "operator-words" | "lane-record";
 /** The classes the fold proposes for ash; every other class stays. */
 export const ASHES: ReadonlySet<FoldClass> = new Set(["plain", "finding-answered"]);
 
@@ -60,13 +60,13 @@ function operatorWords(f: Fields): boolean {
 }
 
 /**
- * A STREAM ENTRY'S CLASS off its own fields (no world read): a ruling, a hand-back, the operator's words, a finding, else plain.
+ * A STREAM ENTRY'S CLASS off its own fields (no world read): a ruling, a return, the operator's words, a finding, else plain.
  * The ladder reads the same law: a stream entry asks the named human unless it reads plain (or a finding already folded).
  */
-export function entryClassOf(f: Fields): "plain" | "finding" | "ruling" | "hand-back" | "operator-words" {
+export function entryClassOf(f: Fields): "plain" | "finding" | "ruling" | "return" | "operator-words" {
   const note = text(f["note"]);
   if (/^\s*rul(?:ing|ed)\b/i.test(note) || /\bruling\b/.test(text(f["tags"]))) return "ruling";
-  if (/^\s*hand[- ]?back\b/i.test(note)) return "hand-back";
+  if (/^\s*return\b/i.test(note)) return "return";
   if (operatorWords(f)) return "operator-words";
   return isFinding(note) ? "finding" : "plain";
 }
@@ -128,7 +128,7 @@ export function laneBytes(world: FoldWorld, lane: string): number {
 }
 
 /** The kinds a protection mark names (the ladder's own list, `memory-aftermath.ts` protectedRecord). */
-const PROTECTED = new Set(["ruling", "rulings", "story", "stories", "hand-back", "handback", "player", "referee"]);
+const PROTECTED = new Set(["ruling", "rulings", "story", "stories", "return", "returns", "player", "referee"]);
 const marked = (f: Fields): boolean => text(f["memory-protection"]) === "human" ||
   [...text(f["tags"]).split(/\s+/), text(f["memory-class"]), text(f["memory-kind"])].some((m) => PROTECTED.has(m) || PROTECTED.has(m.split("/").pop()!));
 const tagged = (f: Fields | undefined): boolean => text(f?.["tags"]).split(/\s+/).includes(ASH_READY);
@@ -238,7 +238,7 @@ export interface Lift { readonly title: string; readonly id: string; readonly ki
  * THE GEMS A LANE HOLDS (the final hum's lift proposal). A ruling, the operator's words and a finding nobody answered land in the lane's
  * `finding/<lane>#/findings`; a `catma:` entry in the catma store; a `lesson:` entry in the lane's lessons record. Each line carries the
  * entry's id and its note whole (a gem keeps its words at every span) and never links its entry, so the burn that follows finds
- * no link holding it. Operator words lift whole beside the rulings; hand-backs lift nowhere and stay. A home that already holds the id lifts no line twice.
+ * no link holding it. Operator words lift whole beside the rulings; returns lift nowhere and stay. A home that already holds the id lifts no line twice.
  */
 export function liftsOf(world: FoldWorld, lane: string, homes: (home: string) => string = () => ""): Lift[] {
   const out: Lift[] = [];

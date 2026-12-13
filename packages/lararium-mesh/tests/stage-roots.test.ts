@@ -39,10 +39,10 @@ describe("the shrine's records", () => {
 
   test("the residue readers scan the one root", () => {
     const fresh = compactionTitle("lares-alpha", "a".repeat(64));
-    const handback = residueTitle("lares-alpha", "b".repeat(64));
+    const returned = residueTitle("lares-alpha", "b".repeat(64));
     const stream = `${STAGE_ROOT}stream/lares-alpha-00001-0a0a0a0a-x`;
-    const all = [fresh, handback, stream, `${STAGE_ROOT}stream/other-00001-0a0a0a0a-x`, "lar:///ha.ka.ba/kahua/memory/stream/lares-alpha-00001-0a0a0a0a-x"];
-    expect(residueOf("lares-alpha", all).sort()).toEqual([fresh, handback, stream].sort());
+    const all = [fresh, returned, stream, `${STAGE_ROOT}stream/other-00001-0a0a0a0a-x`, "lar:///ha.ka.ba/kahua/memory/stream/lares-alpha-00001-0a0a0a0a-x"];
+    expect(residueOf("lares-alpha", all).sort()).toEqual([fresh, returned, stream].sort());
     expect(isCarry(fresh)).toBe(true);
     expect(residueFilter(["lares-alpha"])).toContain(`[prefix[${STAGE_ROOT}stream/lares-alpha-]]`);
     expect(carryFilter(["lares-alpha"])).toContain(STAGE_ROOT);

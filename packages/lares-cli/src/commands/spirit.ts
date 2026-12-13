@@ -658,9 +658,9 @@ const summonCtx = (args: ParsedArgs, ctx: Ctx): SummonCtx => ({
 /** Which summons edge a stream's hum closes (who returns, and the record that stands): the pet's, on the bearing where the line names one. */
 export interface EdgeAsk { readonly pet: string; readonly bearing: string | null; readonly record: string }
 /** What a closed edge answers: its address, who offered it, and whether this call named the record on it. */
-export interface EdgeClosed { readonly edge: string; readonly offerer: string; readonly decision: "put" | "standing"; /** The hand-back's msg on the summoner's stream (landing 17); absent where the edge door names none. */ readonly join?: StreamLanding }
+export interface EdgeClosed { readonly edge: string; readonly offerer: string; readonly decision: "put" | "standing"; /** The return's msg on the summoner's stream (landing 17); absent where the edge door names none. */ readonly join?: StreamLanding }
 /**
- * THE SUMMONS EDGE RIDES OPTIONAL. A hand-back's record stands on its own; an edge adds one more record that names it. The door
+ * THE SUMMONS EDGE RIDES OPTIONAL. A return's record stands on its own; an edge adds one more record that names it. The door
  * that keeps summons edges answers here: the edge it closed, or null where none names the instance. It refuses by its own codes.
  * The summons door's `closeEdge` (`./spirit-summon.ts`) stands behind it, borrowing this door's call through `summonCtx`.
  */
@@ -1298,7 +1298,7 @@ interface HumFold { readonly data: Record<string, unknown>; readonly lines: stri
  * folds always; the lane's other traces (heard cursor, touch, invitation, aftermath request) fold only where hum's own lane-head
  * gate reads the lane landed. Plain talk folds to one line per stream in `slot=` (default `#/open`), each
  * answered finding lands its own line, with its answer, in the lane's `finding/<lane>#/findings`, an entry carrying a protection mark joins
- * the day's one ask record, and rulings, hand-backs, operator words and open findings stay. Only once the lines land does each
+ * the day's one ask record, and rulings, returns, operator words and open findings stay. Only once the lines land does each
  * folded entry take `ash-ready` and a `folded` field: o-takiage stays the burn, and nothing here deletes.
  */
 async function humFold(args: ParsedArgs, pet: string, ctx: Ctx, rec: SpiritRecord): Promise<HumFold> {
@@ -1740,8 +1740,8 @@ async function answersAll(args: ParsedArgs, pet: string): Promise<void> {
 // ── otakiage ───────────────────────────────────────────────────────────────────────────────────────────────────────
 
 /**
- * WORDS NO HOME HOLDS: a stream entry the class law reads as a ruling, a hand-back, the operator's words or an open finding, and a
- * hand-back record, burn only once a hum lifted them (the `ash-ready` mark); a distill mark alone never unlocks them.
+ * WORDS NO HOME HOLDS: a stream entry the class law reads as a ruling, a return, the operator's words or an open finding, and a
+ * return record, burn only once a hum lifted them (the `ash-ready` mark); a distill mark alone never unlocks them.
  */
 function unliftedWords(title: string, fields: Readonly<Record<string, string>>): string | null {
   if ((fields["tags"] ?? "").split(/\s+/).includes(ASH_READY)) return null;
@@ -1749,7 +1749,7 @@ function unliftedWords(title: string, fields: Readonly<Record<string, string>>):
     const cls = entryClassOf(fields);
     return cls === "plain" ? null : `it carries ${cls === "finding" ? "an open finding" : cls === "operator-words" ? "the operator's words" : `a ${cls}`}; hum lifts it first (\`lares spirit hum <pet>\`)`;
   }
-  return /-handback-/.test(title) ? "a hand-back record holds words no home keeps yet; hum lifts it first" : null;
+  return /\/spirit\/[^/]+-return-[0-9a-f]{12}$/.test(title) ? "a return record holds words no home keeps yet; hum lifts it first" : null;
 }
 
 async function otakiage(args: ParsedArgs, ctx: Ctx): Promise<number> {

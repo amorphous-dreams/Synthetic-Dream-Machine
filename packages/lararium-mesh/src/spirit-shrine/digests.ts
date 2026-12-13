@@ -10,11 +10,11 @@ import { COMPACTION_WORD, MEMORY_PREFIX } from "./words.js";
 
 /** A carry's address: two segments under the stage, the spirit's key and the summary's hash. */
 export const compactionTitle = (key: string, hash: string): string => `${MEMORY_PREFIX}${COMPACTION_WORD}/${key}-${hash.slice(0, 12)}`;
-/** A handback's address. */
-export const residueTitle = (key: string, hash: string): string => `${MEMORY_PREFIX}spirit/${key}-handback-${hash.slice(0, 12)}`;
+/** A return's address: the report a stream's hum lands under the pet. */
+export const residueTitle = (key: string, hash: string): string => `${MEMORY_PREFIX}spirit/${key}-return-${hash.slice(0, 12)}`;
 /** One shell word, single-quoted: what every suggested command wraps a title or a line in. */
 export const shq = (word: string): string => `'${word.replace(/'/g, `'\\''`)}'`;
-/** The full sha256 hex of a text's UTF-8 bytes: a carry's and a handback's hash. */
+/** The full sha256 hex of a text's UTF-8 bytes: a carry's and a return's hash. */
 export const spiritHash = (text: string): string => sha256HexSync(text);
 /** A slot's digest: the first 16 hex of the sha256 of its body, the grain a whole-slot write names as `base=`. */
 export const slotDigest = (body: string): string => sha256HexSync(body).slice(0, 16);
@@ -26,7 +26,7 @@ export function residueOf(keys: string | readonly string[], titles: readonly str
   const all = typeof keys === "string" ? [keys] : keys;
   const res = all.flatMap((key) => [
     new RegExp(`^${escapeRe(`${MEMORY_PREFIX}${COMPACTION_WORD}/${key}-`)}[0-9a-f]{12}$`),
-    new RegExp(`^${escapeRe(`${MEMORY_PREFIX}spirit/${key}-handback-`)}[0-9a-f]{12}$`),
+    new RegExp(`^${escapeRe(`${MEMORY_PREFIX}spirit/${key}-return-`)}[0-9a-f]{12}$`),
     // THE SPIRIT'S OWN TALK AND TRAIL: its stream entries (the instance form `<key>-00001-<hash>`), its ear-seen cursor, its lane stubs.
     new RegExp(`^${escapeRe(`${MEMORY_PREFIX}stream/${key}-`)}[0-9]+-.+$`),
     new RegExp(`^${escapeRe(`${MEMORY_PREFIX}state/ear-seen-${key}`)}$`),
@@ -34,7 +34,7 @@ export function residueOf(keys: string | readonly string[], titles: readonly str
   ]);
   return [...new Set(titles.filter((t) => res.some((re) => re.test(t))))];
 }
-/** Does a title name a carry (and not a handback)? */
+/** Does a title name a carry (and not a return)? */
 export const isCarry = (t: string): boolean => t.startsWith(`${MEMORY_PREFIX}${COMPACTION_WORD}/`);
 /** THE STRICT READING (as the alert door reads, `stay-home.ts`): no fixture stands, bare minted hex and every private-key block go. */
 const STRICT = { allow: [], mintedHex: true, everyKeyBlock: true } as const;

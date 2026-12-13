@@ -14,11 +14,11 @@ import { SpiritRefusal } from "./refusal.js";
 /** The filter listing every residue under a spirit's keys. */
 export const residueFilter = (keys: readonly string[]): string =>
   keys.flatMap((k) => [
-    `[prefix[${MEMORY_PREFIX}${COMPACTION_WORD}/${k}-]]`, `[prefix[${MEMORY_PREFIX}spirit/${k}-handback-]]`,
+    `[prefix[${MEMORY_PREFIX}${COMPACTION_WORD}/${k}-]]`, `[prefix[${MEMORY_PREFIX}spirit/${k}-return-]]`,
     `[prefix[${MEMORY_PREFIX}stream/${k}-]]`, `[[${MEMORY_PREFIX}state/ear-seen-${k}]]`, `[prefix[${MEMORY_PREFIX}lanes/${k}/]]`,
   ]).join(" ");
 /**
- * When a residue landed: its own `landed` stamp (a carry or handback), else the wiki's `created` then `modified` stamp (a stream entry,
+ * When a residue landed: its own `landed` stamp (a carry or a return), else the wiki's `created` then `modified` stamp (a stream entry,
  * a cursor, a stub), the wiki's 14-17 digit form read as the ISO instant it names. "" where no stamp stands.
  */
 export function landedOf(fields: Readonly<Record<string, string>>): string {

@@ -382,7 +382,7 @@ describe("the final hum lifts the gems, then hands the residue to o-takiage (ota
     put(`${S}55555555-catma`, { stream: "ferry", note: "catma: the burn keeps its restore" });
     put(`${S}66666666-lesson`, { stream: "ferry", note: "lesson: commit the pool before a live delete" });
     put(`${S}77777777-operator`, { stream: "ferry", writer: "operator", note: "operator said \"keep this\"" });
-    put(`${S}88888888-handback`, { stream: "ferry", writer: "ferry:writer", note: "hand-back: shas and tests" });
+    put(`${S}88888888-return`, { stream: "ferry", writer: "ferry:writer", note: "return: shas and tests" });
     put(`${M}reference/discordian-catmas#/entry`, { text: "* //An old catma.//" });
     const out = await finalHum(door, { lane, world: world(), recipe: "default", pool, facePool: undefined, span: "measure" });
     // THE LIFTS: each gem lands one line at its home, its id leading; no line links the entry it burns.
@@ -399,7 +399,7 @@ describe("the final hum lifts the gems, then hands the residue to o-takiage (ota
     // THE RITE: the lifted entries and the earlier residue burn in the same scope; the ash tag roots them.
     expect(out.otakiage).not.toBeNull();
     expect([...out.otakiage!.burned].sort()).toEqual([`${M}seat/ferry/1`, `${S}11111111-claim`, `${S}33333333-ruling`, `${S}55555555-catma`, `${S}66666666-lesson`, `${S}77777777-operator`].sort());
-    expect(h.store.has(`${S}88888888-handback`)).toBe(true);
+    expect(h.store.has(`${S}88888888-return`)).toBe(true);
     expect(h.store.has(`${S}77777777-operator`)).toBe(false);
     expect(String(h.store.get(`${N}finding/ferry#/findings`)?.["text"])).toContain("77777777 · operator said");
     expect(execFileSync("git", ["-C", pool, "tag", "--list", `ash/${out.otakiage!.slug}`], { encoding: "utf8" }).trim()).toBe(`ash/${out.otakiage!.slug}`);
@@ -413,7 +413,7 @@ describe("the final hum lifts the gems, then hands the residue to o-takiage (ota
     const { finalHum } = await import("../src/commands/spirit-otakiage.js");
     const { RESIDUE_ROOT, tallyTitleOf } = await import("@lararium/tw5/residue-math");
     put(`${S}55555555-catma`, { stream: "ferry", note: "catma: the burn keeps its restore" });
-    put(`${S}77777777-operator`, { stream: "ferry", writer: "ferry:writer", note: "hand-back: keep this" });
+    put(`${S}77777777-operator`, { stream: "ferry", writer: "ferry:writer", note: "return: keep this" });
     put(tallyTitleOf("ferry"), { lane: "ferry", "written-bytes": "1000", writes: "5" });
     put(`${M}touch/ferry`, { text: [`${S}11111111-claim`, `${S}33333333-ruling`, `${S}55555555-catma`, `${S}77777777-operator`].map((t) => `[[${t}]]`).join("\n") });
     const out = await finalHum(door, { lane, world: world(), recipe: "default", pool, facePool: undefined, span: "measure" });

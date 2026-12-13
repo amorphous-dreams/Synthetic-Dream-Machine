@@ -152,13 +152,13 @@ describe.skipIf(wikiSkip)(`a spirit folds as a carrier by aperture${skipNote}`, 
     expect(commandsIn(e.wiki.filterTiddlers(`[[${SHRINE}]meme-fold[*]]`)[0]!)).toEqual([]);
     expect(commandsIn(e.wiki.filterTiddlers(`[[${SHRINE}#/open]meme-fold[]]`)[0]!)).toEqual(SLOTS.map((slot) => slotCommand(SHRINE, slot)));
 
-    const HANDBACK = `${MEM}spirit/verb-wright-handback-0123456789ab`;
+    const HANDBACK = `${MEM}spirit/verb-wright-return-0123456789ab`;
     const report = ["Verb-Wright (Lares Spirit)", "", ...Array.from({ length: 40 }, (_, i) => `* line ${i} of a long report`)].join("\n");
-    e.setTiddler({ title: HANDBACK, instance: "s-1", description: "the handback of instance s-1", text: report });
+    e.setTiddler({ title: HANDBACK, instance: "s-1", description: "the return of instance s-1", text: report });
     const [message] = e.wiki.filterTiddlers(`[[${HANDBACK}]meme-fold[],[1]]`);
     canonical(message!);
     expect(message).toMatch(/^instance\s+= "s-1"$/m);
-    expect(message).toContain(`<<~ has name=\`${HANDBACK}\` params=\`bytes/${new TextEncoder().encode(report).length} ~ the handback of instance s-1\`>>\n\n\`${recordCommand(HANDBACK, "1")}\``);
+    expect(message).toContain(`<<~ has name=\`${HANDBACK}\` params=\`bytes/${new TextEncoder().encode(report).length} ~ the return of instance s-1\`>>\n\n\`${recordCommand(HANDBACK, "1")}\``);
     expect(message).not.toContain("line 7 of a long report");
     expect(e.wiki.filterTiddlers("[[lar:///nobody.stands.here]meme-fold[]]")).toEqual([]);
   });

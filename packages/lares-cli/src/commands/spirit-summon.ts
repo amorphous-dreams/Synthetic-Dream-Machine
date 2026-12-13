@@ -11,7 +11,7 @@
  *             A wake whose body breathes or hummed answers `standing` and starts nothing; a launch that started nothing
  *             closes the wake as `refused` (naming why) and leaves the entry standing, so the same line re-arms it with no second entry.
  *   the hum   a stream's return lands through the hum door in `./spirit.ts` (the record lands or reads first); `closeEdge` here
- *             names the record on the stream's open wake (`returned`) and joins the offerer's stream with one `hand-back` msg, once per
+ *             names the record on the stream's open wake (`returned`) and joins the offerer's stream with one `return` msg, once per
  *             wake (`joined`). A stream write the msg door refuses never stops the wake or the return: the answer names why.
  *
  * The pure core (pin, launch envelope, refusals) stands in `@lararium/mesh/spirit-summons`; the host process gate stands in
@@ -176,7 +176,7 @@ export async function shrineVerified(ctx: Pick<SummonCtx, "door">, label: string
   return held!;
 }
 
-// ── the log graph: summon forks a stream, a hand-back joins it (comms-ux-enacts landing 17) ─────────────────────────
+// ── the log graph: summon forks a stream, a return joins it (comms-ux-enacts landing 17) ─────────────────────────
 
 /** A note cut to the msg door's one line. */
 const noteOf = (words: string): string => [...words.replace(/\s+/g, " ").trim()].slice(0, NOTE_MAX).join("").trim();
@@ -213,7 +213,7 @@ async function landMsg(ctx: Pick<SummonCtx, "soft">, stream: string, re: string[
 
 /**
  * THE INSTANCE'S STREAM'S FIRST ENTRY: `re` the summoner's head, `about` the pinned shrine, and the whole launch (`launchFields`)
- * on the entry itself, so the wake and the hand-back read the launch the summons started. Its note names the launch hash, so
+ * on the entry itself, so the wake and the return read the launch the summons started. Its note names the launch hash, so
  * another param lands another entry. Lands once per wake (its `entry`).
  */
 export async function forkStream(ctx: SummonCtx, launch: SummonLaunch, launchHash: string, summoner: string | null, entry: string | null): Promise<StreamLanding> {
@@ -367,7 +367,7 @@ async function joinStream(ctx: SummonCtx, wake: Readonly<Record<string, string>>
   const heads = readStream(own) === null ? [] : await headsIn(ctx, own);
   if (!Array.isArray(heads)) return { stream: summoner, title: null, decision: "refused", re: [], why: heads.why };
   const re = [...(wake["shrine"] ? [wake["shrine"]] : []), ...heads];
-  return await landMsg(ctx, summoner, re, { stream: summoner, to: summoner, about: returned, slug: "hand-back", note: noteOf(`hand-back from ${wake["address"] || ask.pet}`) });
+  return await landMsg(ctx, summoner, re, { stream: summoner, to: summoner, about: returned, slug: "return", note: noteOf(`return from ${wake["address"] || ask.pet}`) });
 }
 
 /**

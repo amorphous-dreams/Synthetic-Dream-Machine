@@ -24,7 +24,7 @@ const slots = [
   { slot: "#/instances", bytes: 4000, first: "instances" },
 ];
 const round = `${M}${S.COMPACTION_WORD}/lares-alpha-0123456789ab`;
-const hand = `${M}spirit/${ID}-handback-ba9876543210`;
+const hand = `${M}spirit/${ID}-return-ba9876543210`;
 const other = `${M}${S.COMPACTION_WORD}/lares-alpha-two-0123456789ab`;
 const hex = "ab".repeat(32);
 const carry = { title: `${M}${S.COMPACTION_WORD}/${ID}-0123456789ab`, fields: { depth: "5", instance: "sess-1", parent: "aaaaaaaaaaaa", "record-base": "sha256:" + "11".repeat(32) }, text: "" };
@@ -171,7 +171,7 @@ describe("the merges the host loops ran inline", () => {
     expect(S.pickLine(lines, "1", S.slotDigest("c"))).toBe(2);
     expect(S.pickLine(lines, "1", S.slotDigest("z"))).toBe(-1);
   });
-  test("a carry lands with its lineage; a handback's hash keys on its salt", () => {
+  test("a carry lands with its lineage; a return's hash keys on its salt", () => {
     const parent = { title: `${M}${S.COMPACTION_WORD}/${ID}-0123456789ab`, fields: { depth: "2", instance: "me" } };
     expect(S.carryParent([{ title: "t-other", fields: { instance: "sib" } }, parent], "me")).toBe(parent);
     expect(S.carryParent([], "")).toBeNull();

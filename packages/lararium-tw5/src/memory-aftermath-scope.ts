@@ -6,7 +6,7 @@ export function aftermathOwns(title: string, lane: string, fields: Readonly<Reco
   // The profile's OWNS prefixes: the lane segment after a prefix names the owner, and only that lane's segment.
   if (owns.some(prefix => title.startsWith(prefix) && title.slice(prefix.length).split(/[/#]/, 1)[0] === lane)) return true;
   if (["forge", "touch", "residue"].some(n => title === `${root}${n}/${lane}` || title.startsWith(`${root}${n}/${lane}/`) || title.startsWith(`${root}${n}/${lane}#`))) return true;
-  if (new RegExp(`^${root.replace(/\./g, "\\.")}spirit/${lane.replace(/\./g, "\\.")}-handback-[a-f0-9]{12}$`).test(title)) return true;
+  if (new RegExp(`^${root.replace(/\./g, "\\.")}spirit/${lane.replace(/\./g, "\\.")}-return-[a-f0-9]{12}$`).test(title)) return true;
   if (!title.startsWith(`${root}stream/`)) return false;
   // A stream names its Spirit's pet (`stream/<pet>`, its entries `-<h8>-<slug>`); the record's `stream` field names the same pet.
   const stream = String(fields["stream"] ?? "");

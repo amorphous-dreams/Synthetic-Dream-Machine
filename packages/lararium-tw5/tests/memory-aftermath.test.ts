@@ -9,7 +9,7 @@ const root = "lar:///ha.ka.ba/memory/";
 const title = root + "residue/ferry/old";
 const copy = root + "reference/kept";
 const landing = root + "lane-head/ferry";
-const base: MemoryProfile = { title: "profile", values: { "landing-stream": "wave#1", "deterministic-families": "duplicate-log", "fold-events": "lane-landing", "protected-kinds": "ruling story hand-back" }, roots: [], reach: [], outside: [], scans: [], kindOf: [], owns: [], holds: [], readers: [], digest: "profile-v1", faults: [] };
+const base: MemoryProfile = { title: "profile", values: { "landing-stream": "wave#1", "deterministic-families": "duplicate-log", "fold-events": "lane-landing", "protected-kinds": "ruling story return" }, roots: [], reach: [], outside: [], scans: [], kindOf: [], owns: [], holds: [], readers: [], digest: "profile-v1", faults: [] };
 const fields = { text: "same log", "memory-kind": "log", source: "original" };
 function fixture(action = "ash", deterministic = true) {
   const candidate = { title, action, reason: "duplicate preserved whole", sources: [copy], ...(deterministic ? { duplicateOf: copy } : {}) };
@@ -125,17 +125,17 @@ describe("scoped Aftermath ladder", () => {
     f.yes("mara");
     expect(f.preview().entries[0]!.decision).toBe("burn");
   });
-  test("protected hand-back waits for its appointed human, never a familiar or deterministic family", () => {
+  test("protected return waits for its appointed human, never a familiar or deterministic family", () => {
     const f = fixture("ash", false);
-    f.store.get(title)!["memory-class"] = "hand-back";
+    f.store.get(title)!["memory-class"] = "return";
     f.yes("ferry");
     expect(f.preview().entries[0]!.decision).toBe("review");
     f.yes("mara");
     expect(f.preview().entries[0]!.decision).toBe("burn");
   });
-  test("embedded hand-backs and stream entries require the human", () => {
+  test("embedded returns and stream entries require the human", () => {
     for (const [candidate, fields] of [
-      [root + "forge/ferry", { text: "! Work\n!!! Hand-back (ferry)\n* Whole report", "memory-kind": "working" }],
+      [root + "forge/ferry", { text: "! Work\n!!! Return (ferry)\n* Whole report", "memory-kind": "working" }],
       [root + "stream/operator-12345678-note", { stream: "operator", note: "instruction", about: `spirit/ferry@${"a".repeat(40)}`, text: "operator words" }],
       [root + "stream/ferry-12345678-note", { stream: "ferry", note: "instruction", text: "operator words on a lane stream" }],
     ] as const) {
@@ -147,8 +147,8 @@ describe("scoped Aftermath ladder", () => {
       expect(f.preview().entries[0]!.reasons.join(" ")).toContain("named human yes required: mara");
     }
   });
-  test("a profile cannot strip built-in protection, including canonical old hand-backs", () => {
-    for (const kind of ["hand-back", "ruling", "story", "player", "referee"]) {
+  test("a profile cannot strip built-in protection, including canonical old returns", () => {
+    for (const kind of ["return", "ruling", "story", "player", "referee"]) {
       const f = fixture("ash", false);
       f.store.get(title)!["memory-class"] = kind;
       const profile = { ...base, values: { ...base.values, "protected-kinds": "" } };
@@ -156,7 +156,7 @@ describe("scoped Aftermath ladder", () => {
       expect(f.preview(profile).entries[0]!.decision).toBe("review");
     }
     const f = fixture("ash", false);
-    const old = root + "spirit/ferry-handback-012345abcdef";
+    const old = root + "spirit/ferry-return-012345abcdef";
     f.store.set(old, { title: old, text: "whole old report", "memory-kind": "log" });
     f.store.get(request)!.text = JSON.stringify([{ title: old, action: "ash", sources: [copy], reason: "settled report" }]);
     expect(f.preview().entries[0]!.reasons.join(" ")).toContain("named human yes required: mara");

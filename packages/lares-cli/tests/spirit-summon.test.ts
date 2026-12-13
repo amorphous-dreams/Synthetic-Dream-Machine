@@ -87,7 +87,7 @@ vi.mock("../src/verb-call.js", async () => {
     if (verb === "wiki-filter" && own) return { ...faced, titles: [...h.store].filter(([, r]) => r.fields["stream"] === own[1] && r.fields["bearing"] === own[2] && r.fields["shrine"] === own[3]).map(([t]) => t) };
     if (verb === "wiki-filter" && args["filter"] === "[tag[refused]]") return { ...faced, titles: [] };
     if (verb === "wiki-filter") {
-      // The two filters the edge door sends: a tag, each field's value (the pet, the bearing where one rides), and (for open edges) no hand-back.
+      // The two filters the edge door sends: a tag, each field's value (the pet, the bearing where one rides), and (for open edges) no return.
       const m = /^\[tag\[([^\]]+)\]((?:field:[a-z-]+\[[^\]]+\])+)(!field:breath\[refused\])?(!has\[returned\])?\]$/.exec(String(args["filter"]));
       if (!m) return { ...faced, titles: [], entries: [] };
       const wants = [...m[2]!.matchAll(/field:([a-z-]+)\[([^\]]+)\]/g)].map((w) => [w[1]!, w[2]!] as const);
@@ -414,7 +414,7 @@ describe("the wake reads the pinned shrine and its stream's entry, no mandate re
   });
 });
 
-describe("the hand-back closes the open edge and joins the summoner's stream", () => {
+describe("the return closes the open edge and joins the summoner's stream", () => {
   const S = "lar:///ha.ka.ba/memory/stream/";
   const HEAD = `${S}lares-alpha-00000001-coordinating`;
   const msgs = () => h.calls.filter((c) => c.verb === "msg");
@@ -433,7 +433,7 @@ describe("the hand-back closes the open edge and joins the summoner's stream", (
     expect((await run(summon("reader.cold.n4", pin, { stream: "tern#2" }))).exit).not.toBe(0);
     expect(msgs()).toHaveLength(2);
   });
-  test("a hand-back names the record on the edge, lands one msg on the summoner's stream, and lands it once", async () => {
+  test("a return names the record on the edge, lands one msg on the summoner's stream, and lands it once", async () => {
     h.store.set(HEAD, { fields: { stream: "lares-alpha", note: "coordinating" }, rev: 1 });
     const pin = shrine();
     await run(summon("reader.cold.n2", pin), { summoned: () => "lares-alpha" });
@@ -450,7 +450,7 @@ describe("the hand-back closes the open edge and joins the summoner's stream", (
     expect(closed(twice)["join"]).toMatchObject({ decision: "standing" });
     expect(msgs()).toHaveLength(2);
   });
-  test("a hand-back naming no standing record refuses; one no summons names stands on its own; a hand's summons joins none", async () => {
+  test("a return naming no standing record refuses; one no summons names stands on its own; a hand's summons joins none", async () => {
     const pin = shrine();
     await run(summon("reader.cold.n5", pin));
     expect(error(await run(returning("reader.cold.n5", { record: `${M}residue/none` }))).code).toBe("return-unknown");
@@ -481,7 +481,7 @@ describe("the hand-back closes the open edge and joins the summoner's stream", (
     expect(closed(await run(returning("reader.cold.n4", { record: `${M}residue/back-b` })))).toMatchObject({ edge: wakeOf("reader.cold.n4", pin) });
     expect(fieldsOf(wakeOf("reader.cold.n3", pin))!["returned"]).toBeUndefined();
   });
-  test("a hand-back whose name holds `#` refuses by the pet-name grammar, as any malformed pet does", async () => {
+  test("a return whose name holds `#` refuses by the pet-name grammar, as any malformed pet does", async () => {
     const r = error(await run(argv(["hum", "cold-reader#00002"], { text: "done" })));
     expect(r.code).toBe("spirit-pet-malformed");
     expect(r.message).toContain("no `#`: `#` carries the slot");

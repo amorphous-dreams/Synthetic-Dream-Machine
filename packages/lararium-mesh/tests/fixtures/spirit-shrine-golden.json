@@ -2,7 +2,7 @@
  "sideOf": "lar:///ha.ka.ba/memory/presence/lares-alpha",
  "ashLedgerOf": "lar:///ha.ka.ba/memory/state/ashes-2026-12",
  "compactionTitle": "lar:///ha.ka.ba/memory/hooili/abcdef012345-0123456789ab",
- "residueTitle": "lar:///ha.ka.ba/memory/spirit/om-wright-handback-fedcba987654",
+ "residueTitle": "lar:///ha.ka.ba/memory/spirit/om-wright-return-fedcba987654",
  "shq": "'it'\\''s a '\\''quote'\\'''",
  "slotDigest": [
   "ee0c1781fd2256f7",
@@ -17,7 +17,7 @@
  "residueOf": [
   [
    "lar:///ha.ka.ba/memory/hooili/lares-alpha-0123456789ab",
-   "lar:///ha.ka.ba/memory/spirit/abcdef012345-handback-ba9876543210"
+   "lar:///ha.ka.ba/memory/spirit/abcdef012345-return-ba9876543210"
   ],
   [
    "lar:///ha.ka.ba/memory/hooili/lares-alpha-0123456789ab"

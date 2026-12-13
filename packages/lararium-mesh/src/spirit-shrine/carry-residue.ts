@@ -27,11 +27,11 @@ export function carryFields(o: { pet: string; key: string; instance: string; bas
 }
 /** How deep a carry over this parent stands. */
 export const carryDepth = (parent: SpiritTiddler | null): number => (parent === null ? 1 : countField(parent.fields["depth"], 1) + 1);
-/** A handback's hash: idempotent under its key (`<session:agent>`), so the same handback lands once. */
+/** A return's hash: idempotent under its key (`<session:agent>`), so the same return lands once. */
 export const residueHash = (text: string, salt: string | null): string => sha256HexSync(salt === null ? text : `${salt}\n${text}`);
-/** The fields a handback lands with. */
+/** The fields a return lands with. */
 export const residueFields = (pet: string, now: Date): Record<string, string> =>
-  ({ description: `a handback of the spirit ${pet}, ${now.toISOString().slice(0, 10)}`, landed: now.toISOString(), pet });
+  ({ description: `a return of the spirit ${pet}, ${now.toISOString().slice(0, 10)}`, landed: now.toISOString(), pet });
 /** A residue cut at the cap, after the guard read it whole. */
 export const residueCut = (raw: string): { text: string; cut: boolean } =>
   (raw.length > RESIDUE_CAP_CHARS ? { text: raw.slice(0, RESIDUE_CAP_CHARS), cut: true } : { text: raw, cut: false });

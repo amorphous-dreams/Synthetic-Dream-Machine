@@ -64,13 +64,13 @@ const slug = /^[a-z0-9][a-z0-9.-]{0,79}$/;
 const recordVersion = (read: AftermathRead, title: string): string => { const f = read.fields(title); return f ? memoryVersion(f) : "absent"; };
 function protectedRecord(title: string, f: Fields, profile: MemoryProfile): boolean {
   // A profile may add protection, never silently strip the house's protected kinds.
-  const protectedKinds = new Set(["ruling", "rulings", "story", "stories", "hand-back", "handback", "player", "referee", ...words(profile.values["protected-kinds"] ?? "")]);
+  const protectedKinds = new Set(["ruling", "rulings", "story", "stories", "return", "returns", "player", "referee", ...words(profile.values["protected-kinds"] ?? "")]);
   const markers = [...words(text(f, "tags")), text(f, "memory-class"), text(f, "memory-kind"), text(f, "memory-protection")];
-  // Hand-backs can live inside a work record; a stream lane does not establish the author of each entry.
-  const handback = title.startsWith(FORGE_BRANCH) && /^!{1,6}\s+hand[ -]?back\b/im.test(text(f, "text"));
+  // Returns can live inside a work record; a stream lane does not establish the author of each entry.
+  const returned = title.startsWith(FORGE_BRANCH) && /^!{1,6}\s+return\b/im.test(text(f, "text"));
   const streamEntry = title.startsWith(stageTitleOf("stream/")) && !!text(f, "note");
-  return handback || streamEntry || markers.some(m => protectedKinds.has(m) || protectedKinds.has(m.split("/").pop()!)) ||
-    [...protectedKinds].some(k => title.includes(`/${k}/`)) || /\/spirit\/[^/]+-handback-[a-f0-9]{12}$/.test(title) || text(f, "memory-protection") === "human";
+  return returned || streamEntry || markers.some(m => protectedKinds.has(m) || protectedKinds.has(m.split("/").pop()!)) ||
+    [...protectedKinds].some(k => title.includes(`/${k}/`)) || /\/spirit\/[^/]+-return-[a-f0-9]{12}$/.test(title) || text(f, "memory-protection") === "human";
 }
 export function parseCandidates(raw: string): AftermathCandidate[] {
   const value: unknown = JSON.parse(raw);
@@ -129,7 +129,7 @@ export function aftermathPreview(read: AftermathRead, profile: MemoryProfile, re
         anchors = JSON.parse(text(pending, "sources") || "[]");
         if (!Array.isArray(anchors) || anchors.some(a => !a || typeof a.title !== "string" || typeof a.version !== "string")) reasons.push(`unreadable pending sources: ${t}`);
       } catch { reasons.push(`unreadable pending sources: ${t}`); }
-      if (text(pending, "handback") === c.title || text(pending, "offer-of") === c.title ||
+      if (text(pending, "return") === c.title || text(pending, "offer-of") === c.title ||
           (Array.isArray(anchors) && anchors.some(a => a?.title === c.title))) reasons.push(`source held by pending lift: ${t}`);
     }
     // Meme family deletions need a family-aware approval/transaction. This first family deliberately handles plain leaves only.

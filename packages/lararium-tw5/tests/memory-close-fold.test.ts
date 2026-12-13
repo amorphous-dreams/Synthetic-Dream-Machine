@@ -18,14 +18,14 @@ function house() {
   put(s("44444444", "finding-open"), { stream: "ferry", writer: "ferry:reader", note: "finding: the cure names no command" });
   put(s("55555555", "ruling"), { stream: "ferry", writer: "ferry:writer", note: "ruling: the fold rides hum" });
   put(s("66666666", "operator"), { stream: "ferry", note: "operator said \"fold it\"" });
-  put(s("77777777", "hand-back"), { stream: "ferry", writer: "ferry:writer", note: "hand-back: shas and tests" });
+  put(s("77777777", "return"), { stream: "ferry", writer: "ferry:writer", note: "return: shas and tests" });
   put(`${root}touch/ferry`, { text: "touched" });
   put(`${root}aftermath-invitation/ferry`, { "aftermath-status": "landed" });
   put(`${root}aftermath/ferry`, { lane: "ferry", text: "[]" });
   put(`${root}forge/ferry`, { text: "! Ferry" });
   return { store, world, put };
 }
-const ALL = new Set([s("11111111", "claim"), s("22222222", "finding-the-test"), s("33333333", "answer"), s("44444444", "finding-open"), s("55555555", "ruling"), s("66666666", "operator"), s("77777777", "hand-back")]);
+const ALL = new Set([s("11111111", "claim"), s("22222222", "finding-the-test"), s("33333333", "answer"), s("44444444", "finding-open"), s("55555555", "ruling"), s("66666666", "operator"), s("77777777", "return")]);
 const fold = (h: ReturnType<typeof house>, settled: ReadonlySet<string> = ALL) => laneFold(h.world, "ferry", { day: DAY, settled });
 const apply = (h: ReturnType<typeof house>, f: ReturnType<typeof laneFold>) => {
   for (const t of f.ashReady) h.store.get(t)!["tags"] = "ash-ready";
@@ -33,11 +33,11 @@ const apply = (h: ReturnType<typeof house>, f: ReturnType<typeof laneFold>) => {
 };
 
 describe("a bare hum folds the lane by class", () => {
-  test("RED: plain talk and the other traces take ash-ready; rulings, hand-backs, operator words and open findings stay", () => {
+  test("RED: plain talk and the other traces take ash-ready; rulings, returns, operator words and open findings stay", () => {
     const f = fold(house());
-    expect(f.classes).toMatchObject({ plain: 8, "finding-answered": 1, "finding-open": 1, ruling: 1, "operator-words": 1, "hand-back": 1, "lane-record": 1 });
+    expect(f.classes).toMatchObject({ plain: 8, "finding-answered": 1, "finding-open": 1, ruling: 1, "operator-words": 1, return: 1, "lane-record": 1 });
     expect(f.ashReady).toEqual(expect.arrayContaining([s("11111111", "claim"), s("33333333", "answer"), s("22222222", "finding-the-test"), `${root}seat/ferry/ferry`, `${root}touch/ferry`, `${root}stream/ferry`, `${root}aftermath-invitation/ferry`, `${root}aftermath/ferry`]));
-    for (const kept of [s("44444444", "finding-open"), s("55555555", "ruling"), s("66666666", "operator"), s("77777777", "hand-back"), `${root}forge/ferry`]) expect(f.ashReady).not.toContain(kept);
+    for (const kept of [s("44444444", "finding-open"), s("55555555", "ruling"), s("66666666", "operator"), s("77777777", "return"), `${root}forge/ferry`]) expect(f.ashReady).not.toContain(kept);
     expect(f.lines).toContain(`* ferry · 3 folded through [[${s("33333333", "answer")}]] · answer: the test runs now`);
     expect(f.lines.find((l) => l.startsWith("* ferry traces"))).toContain("seat/1");
   });
@@ -62,7 +62,7 @@ describe("own talk folds always; the other traces fold only for a landed lane", 
       expect(f.landed).toBe(false);
       expect(f.ashReady).toEqual(expect.arrayContaining([s("11111111", "claim"), s("33333333", "answer"), s("22222222", "finding-the-test")]));
       for (const trace of [`${root}seat/ferry/ferry`, `${root}touch/ferry`, `${root}stream/ferry`, `${root}aftermath-invitation/ferry`, `${root}aftermath/ferry`]) expect(f.ashReady).not.toContain(trace);
-      for (const kept of [s("44444444", "finding-open"), s("55555555", "ruling"), s("66666666", "operator"), s("77777777", "hand-back")]) expect(f.ashReady).not.toContain(kept);
+      for (const kept of [s("44444444", "finding-open"), s("55555555", "ruling"), s("66666666", "operator"), s("77777777", "return")]) expect(f.ashReady).not.toContain(kept);
       expect(f.lines.some((l) => l.startsWith("* ferry traces"))).toBe(false);
     }
   });

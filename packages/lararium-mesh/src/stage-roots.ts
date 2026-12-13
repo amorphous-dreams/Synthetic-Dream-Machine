@@ -16,7 +16,7 @@
 
 /** Where every stage record stands: the memory stage's root. */
 export const STAGE_ROOT = "lar:///ha.ka.ba/memory/";
-/** The branch forge work's memories land under (a hand-back among them); a Spirit's open acts rest in its shrine. */
+/** The branch forge work's memories land under (a return among them); a Spirit's open acts rest in its shrine. */
 export const FORGE_BRANCH = `${STAGE_ROOT}forge/`;
 
 /** True where a title stands in the stage. */

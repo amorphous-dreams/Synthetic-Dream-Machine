@@ -115,7 +115,7 @@ export function entryOf(title: string, fields: Readonly<Record<string, unknown>>
   return { title, stream, prev: prev === "" ? null : prev, re, to: to === "" ? null : to };
 }
 
-/** The titles a record names in `re`, entry or not: a hand-back's `re` may name a shrine pin. */
+/** The titles a record names in `re`, entry or not: a return's `re` may name a shrine pin. */
 export const reOf = (fields: Readonly<Record<string, unknown>> | undefined): readonly string[] =>
   fields === undefined ? [] : Array.isArray(fields["re"]) ? (fields["re"] as unknown[]).map(String) : [...(parseTitleList(fieldText(fields["re"])) ?? [])];
 

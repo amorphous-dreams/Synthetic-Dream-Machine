@@ -32,7 +32,7 @@ export interface TriggerWiki {
 export type TriggerAnswer = "invited" | "standing" | "waiting";
 
 
-/** The candidate array a hand-back's report carries: a fenced block or the bare `[{ … }]` span, the first that parses whole. */
+/** The candidate array a return's report carries: a fenced block or the bare `[{ … }]` span, the first that parses whole. */
 export function candidateArrayOf(report: string): string | null {
   const spans = [...report.matchAll(/```[a-z]*\n([\s\S]*?)```/g)].map((m) => m[1]!);
   const open = report.indexOf("[{"), close = report.lastIndexOf("}]");
@@ -51,7 +51,7 @@ function stampOf(wiki: TriggerWiki, lane: string): Record<string, string> {
 }
 
 /**
- * THE HAND-BACK PROPOSES, THE REQUEST FOLLOWS: the invited lane's own hand-back (the record its revoked seat mirror names) that
+ * THE RETURN PROPOSES, THE REQUEST FOLLOWS: the invited lane's own return (the record its revoked seat mirror names) that
  * carries a valid candidate array writes `aftermath/<lane>`; a request already standing stays, so no later stir rewrites a decision.
  */
 function requestFollows(wiki: TriggerWiki, lane: string): void {
