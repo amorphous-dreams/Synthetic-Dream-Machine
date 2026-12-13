@@ -310,6 +310,7 @@ function runShell(shell, file, { cwd, env, bounds }) {
       if (bound !== null) return;
       bound = name;
       try { process.kill(-child.pid, "SIGTERM"); } catch { /* gone */ }
+      // clockless: S — the runner's own grace between SIGTERM and SIGKILL bounds a hung step; the step names itself hung.
       killer = setTimeout(() => { try { process.kill(-child.pid, "SIGKILL"); } catch { /* gone */ } }, 10_000);
       killer.unref();
     };
@@ -413,6 +414,7 @@ export async function runJob(wf, driver, { cwd = ROOT, env = process.env, log = 
   if (!runnerTemp) throw new Error("held-out-steps: RUNNER_TEMP must name a scratch directory");
   const ctx = jobContext(wf, driver, { cwd, env });
   const minutes = Number(expand(wf.timeout ?? "360", ctx));
+  // clockless: S — the CI runner's job cap bounds a hung job at the shore; later steps still run and the report names the hung one.
   const jobSignal = AbortSignal.timeout(minutes * 60_000);
   const evidence = env.HELD_OUT_EVIDENCE ?? join(runnerTemp, "uploaded");
   const stepDir = mkdtempSync(join(runnerTemp, "steps-"));
@@ -434,10 +436,12 @@ export async function runJob(wf, driver, { cwd = ROOT, env = process.env, log = 
       writeFileSync(envFile, "");
       writeFileSync(outFile, "");
       // After a cancel, an always() step runs inside its own grant, as the runner gives it.
+      // clockless: S — the runner's grant to an always() step after a cancel bounds that step alone.
       const jobBound = state === "cancelled" ? AbortSignal.timeout(10 * 60_000) : jobSignal;
       // A step's own cap bounds it inside the job's; the runner fails a step that outlives its own cap.
       const stepMinutes = step["timeout-minutes"] === undefined ? null : Number(expand(step["timeout-minutes"], { ...ctx, env: { ...ctx.env, ...jobEnv } }));
       if (stepMinutes !== null && !(stepMinutes > 0)) throw new Error(`held-out-steps: step "${label}" timeout-minutes "${step["timeout-minutes"]}" has no local reading`);
+      // clockless: S — the step's own timeout-minutes cap bounds a hung step the way the runner does.
       const ownBound = stepMinutes === null ? null : AbortSignal.timeout(stepMinutes * 60_000);
       const r = await runShell(step.shell, file, { cwd, env: { ...jobEnv, GITHUB_ENV: envFile, GITHUB_OUTPUT: outFile }, bounds: { own: ownBound, job: jobBound } });
       jobEnv = { ...jobEnv, ...readEnvFile(readFileSync(envFile, "utf8")) };

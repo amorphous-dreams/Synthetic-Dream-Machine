@@ -12,6 +12,11 @@
 //   clock-witness — the same clock written as a stamp into a durable record field (a time-named key, quoted or bare,
 //                or an ISO-stamped now) or held as a seam the caller reads once. A witness stamp testifies and the report
 //                counts it, uncapped; a reader that starts deciding by it reads `clock-decides` and goes red.
+//   clock-timer — a timer site (`setTimeout(`, `setInterval(`, `AbortSignal.timeout(`, `scheduler.wait(`, a `.timeout(` call) in
+//                `packages/*/src` or `tools/` source, never a test: a timer can end, gate or pace work as a clock read does.
+//                Each site names its pattern (H E D C P S T of design/clockless) in a `clockless: <letter> — <reason>` comment
+//                on its own line or the line before; a marked site counts under `clock-timer-marked` and an unmarked one
+//                reads under the ceiling, which only falls toward zero;
 //   narration  — a comment that narrates history (used to, previously, legacy, the old, back-compat, …) or names the
 //                lane, wave or slice that built its line (`Wave C`, `slice 2`, `this lane`); the `#` comments of the
 //                workflows, the Dockerfile and the root compose files join this corpus.
@@ -49,17 +54,17 @@
 // ceiling fails and names every open finding of that rule; a rule under it passes and asks for the ceiling to come
 // down; a corpus that reads no file fails, since a zero from no reading proves nothing.
 //
-// Usage: node tools/evergreen-boundary.mjs [--list] [--root <dir> --ceilings version=N,clock-decides=N,narration=N,old-shape=N,retired-test=N,upgrade-delete=N,canon-history=N,canon-dated-history=N,canon-dated-meta=N --no-exceptions]
+// Usage: node tools/evergreen-boundary.mjs [--list] [--root <dir> --ceilings version=N,clock-decides=N,narration=N,old-shape=N,retired-test=N,upgrade-delete=N,canon-history=N,canon-dated-history=N,canon-dated-meta=N,clock-timer=N --no-exceptions]
 import { execFileSync } from "node:child_process";
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-export const RULES = ["version", "clock-decides", "clock-witness", "narration", "old-shape", "retired-test", "upgrade-delete", "canon-history", "canon-dated-history", "canon-dated-meta"];
+export const RULES = ["version", "clock-decides", "clock-witness", "clock-timer", "clock-timer-marked", "narration", "old-shape", "retired-test", "upgrade-delete", "canon-history", "canon-dated-history", "canon-dated-meta"];
 /** Today's measured open debt, per rule. RATCHET: each number may only ever come DOWN. */
 /** Rules the report counts and never caps: a stamp that testifies stays allowed. */
-export const COUNTED_ONLY = new Set(["clock-witness"]);
-export const CEILINGS = { version: 0, "clock-decides": 0, narration: 0, "old-shape": 0, "retired-test": 0, "upgrade-delete": 0, "canon-history": 0, "canon-dated-history": 0, "canon-dated-meta": 0 };
+export const COUNTED_ONLY = new Set(["clock-witness", "clock-timer-marked"]);
+export const CEILINGS = { version: 0, "clock-decides": 0, "clock-timer": 13, narration: 0, "old-shape": 0, "retired-test": 0, "upgrade-delete": 0, "canon-history": 0, "canon-dated-history": 0, "canon-dated-meta": 0 };
 export const EXCEPTIONS = [
   { rule: "version", file: "packages/lararium-browser/src/browser-vessel-identity.ts", match: "const IDB_VERSION", reason: "IndexedDB's open call takes a numeric version argument; the browser API names it." },
   { rule: "version", file: "tools/domain-registry-witness.test.mjs", match: "const names = ['lar-planted-versioned/v1'", reason: "The domain witness's self-test plants versioned domain literals in a scratch fixture to prove the witness refuses each by name." },
@@ -119,6 +124,14 @@ function clockSink(statement, keyed = statement) {
   return null;
 }
 
+// A timer call: the names a source calls, never a type, a property read or a string.
+const TIMER_CALL = /\b(?:setTimeout|setInterval)\s*\(|\bAbortSignal\.timeout\s*\(|\bscheduler\.wait\s*\(|\.timeout\s*\(/;
+const TIMER_MARK = /\bclockless:\s*[HEDCPST]\b/;
+/** Whether a file reads for timers: package source and tool scripts, never a test or a generated bundle. */
+function timerCorpus(rel) {
+  return /\.(?:ts|mts|cts|js|mjs|cjs)$/.test(rel) && !/\.(?:test|generated)\.[a-z]+$/.test(rel);
+}
+
 export function scanText(rel, text) {
   const findings = [];
   const seen = new Set();
@@ -128,6 +141,7 @@ export function scanText(rel, text) {
   // A statement that breaks after `=`, `:`, `(`, `??` or `||` carries its head into the next line's clock read, so
   // `const id =` over a clock on the line below still names its sink.
   let carry = { clock: "", keyed: "" };
+  let priorComments = "";
   for (let index = 0; index < lines.length; index++) {
     const raw = lines[index];
     let code = "", comments = "", quote = "", escaped = false;
@@ -149,6 +163,9 @@ export function scanText(rel, text) {
     const finding = (rule) => ({ rule, file: rel, line: index + 1, text: raw.trim() });
     if (NARRATION.test(comments) || LANE_NARRATION.test(comments)) add(finding("narration"));
     if (/\.(?:sh|py)$/.test(rel)) { const kind = clockSink(code); if (kind) add(finding(kind)); continue; }
+    const before = priorComments; priorComments = comments;
+    const blanked = code.replace(/"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`/g, "\"\"");
+    if (timerCorpus(rel) && TIMER_CALL.test(blanked)) add(finding(TIMER_MARK.test(comments) || TIMER_MARK.test(before) ? "clock-timer-marked" : "clock-timer"));
     const literals = code.match(/"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`/g) ?? [];
     const names = code.replace(/"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`/g, "\"\"");
     if (OLD_SHAPE_NAME.test(names) || literals.some(literal => OLD_SHAPE_LITERAL.test(literal) || OLDER_PEER.test(literal) || EARLIER_SHAPE.test(literal) || CARRIED_FORWARD.test(literal)) || OLD_SHAPE_COMMENT.test(comments) || OLDER_PEER.test(comments) || EARLIER_SHAPE.test(comments) || CARRIED_FORWARD.test(comments)) add(finding("old-shape"));
@@ -341,7 +358,7 @@ function main(args) {
   const { open, excepted, stale } = classify(findings, exceptions);
   const count = (items, rule) => items.filter(f => f.rule === rule).length;
   const files = new Set([...sourceFiles, ...Object.values(classFiles).flat()]);
-  const part = (rule) => COUNTED_ONLY.has(rule) ? `${rule} ${count(open, rule) + count(excepted, rule)}` : `${rule} ${count(open, rule)}/${cap(rule)} · ${rule}-excepted ${count(excepted, rule)}`;
+  const part = (rule) => rule === "clock-timer-marked" ? `${rule} ${count(open, rule) + count(excepted, rule)}` : COUNTED_ONLY.has(rule) ? `${rule} ${count(open, rule) + count(excepted, rule)}` : `${rule} ${count(open, rule)}/${cap(rule)} · ${rule}-excepted ${count(excepted, rule)}`;
   console.log(`[evergreen-boundary] ${files.size} file(s) read · ${RULES.map(part).join(" · ")}`);
   if (!files.size) { console.error("the corpus read nothing"); return 1; }
   // A zero from no reading proves nothing: in the real tree every class reads its own corpus.

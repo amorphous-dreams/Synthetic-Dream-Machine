@@ -14,6 +14,7 @@ importScripts("worker-common.js");
 const instanceId = PCHex(crypto.getRandomValues(new Uint8Array(8)));
 let ticks = 0, connects = 0, open = 0, seq = 0;
 const events = [];
+// clockless: T — the worker's own tick counts as testimony a person reads; it ends and gates nothing.
 setInterval(() => { ticks++; }, 1000);
 let lastBroadcast = null;
 const broadcastWaiters = new Map();

@@ -95,6 +95,7 @@ function lockMoves(lock, { paceMs, watchDir }) {
     let watcher = null;
     let pace = null;
     const moved = () => { if (pace === null && watcher === null) return; clearTimeout(pace); pace = null; try { watcher?.close(); } catch { /* closed */ } watcher = null; resolve(); };
+    // clockless: E — the file event or the lock's release wakes the waiter; the pace only re-reads the lock and the kernel.
     pace = setTimeout(moved, paceMs);
     try {
       // Only the lock's own name wakes the waiter: a peer's `.made-` scratch dir names no move, so two waiters never wake each other.

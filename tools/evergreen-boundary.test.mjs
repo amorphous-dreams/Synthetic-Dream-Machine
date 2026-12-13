@@ -22,7 +22,7 @@ function fixture(files, extra = []) {
 const one = (body) => fixture({ "packages/example/src/a.ts": body });
 
 test("E1 CONTROL: lawful source reads files and no findings", () => {
-  const r = one('// This holder waits for its own tick.\nsetTimeout(tick, 500);\nconst started = Date.now();\nconst protocolVersion = "2025-11-25";\nconst cid = "bafybeigd";\n');
+  const r = one('// This holder waits for its own tick.\nconst started = Date.now();\nconst protocolVersion = "2025-11-25";\nconst cid = "bafybeigd";\n');
   assert.equal(r.status, 0, r.stdout + r.stderr);
   assert.match(r.stdout, /\[evergreen-boundary\] [1-9]\d* file\(s\) read/);
   assert.deepEqual(scanText("a.ts", "// This holder waits.\nconst started = Date.now();"), []);
@@ -188,14 +188,15 @@ test("E9 real corpus holds under its ceilings, each rule reads a known positive,
   // A SHRINK PASSES here as it does in the witness: another hand's cleanup never reddens this test. The planted reds
   // above prove each rule reads; here the whole tree must still read SOME debt while any ceiling stands above zero.
   let total = 0;
-  for (const rule of RULES.filter(rule => rule !== "clock-witness")) {
+  for (const rule of RULES.filter(rule => rule !== "clock-witness" && rule !== "clock-timer-marked")) {
     const [, open, cap] = r.stdout.match(new RegExp(`${rule} (\\d+)/(\\d+)`)) ?? [];
     assert.equal(Number(cap), CEILINGS[rule]);
     assert.ok(Number(open) <= CEILINGS[rule], `${rule} ${open} over ${CEILINGS[rule]}`);
     total += Number(open);
   }
   assert.match(r.stdout, /clock-witness \d+ /);
-  assert.ok(total > 0 || RULES.filter(rule => rule !== "clock-witness").every(rule => CEILINGS[rule] === 0), "the tree read no debt under standing ceilings");
+  assert.match(r.stdout, /clock-timer-marked [1-9]\d*/);
+  assert.ok(total > 0 || RULES.filter(rule => rule !== "clock-witness" && rule !== "clock-timer-marked").every(rule => CEILINGS[rule] === 0), "the tree read no debt under standing ceilings");
   // Each new class reads a known positive in the real tree too, while its ceiling stands above zero.
   for (const rule of ["retired-test", "upgrade-delete", "canon-history", "canon-dated-history", "canon-dated-meta"]) {
     const [, open] = r.stdout.match(new RegExp(`${rule} (\\d+)/`)) ?? [];
@@ -311,4 +312,32 @@ test("E19 canon corpus reads the cli surface: a history word in a cli meme reads
   const r = fixture({ "bags/lares/ha.ka.ba/lares/cli/door.mem": "A door.\nThe old name was renamed to the new one.\n" });
   assert.equal(r.status, 1); assert.match(r.stdout, /canon-history +bags\/lares\/ha\.ka\.ba\/lares\/cli\/door\.mem:2/);
   const c = fixture({ "bags/lares/ha.ka.ba/lares/cli/door.mem": "A door answers its own name.\n" }); assert.equal(c.status, 0, c.stdout + c.stderr);
+});
+
+test("E12 clock-timer: an unmarked timer reds, a marked one counts, the ceiling only falls", () => {
+  const sites = ["setTimeout(tick, 500);", "const id = setInterval(tick, 5);", "const s = AbortSignal.timeout(9);", "await scheduler.wait(5);", "runner.timeout(40);"];
+  for (const site of sites) {
+    assert.equal(scanText("a.ts", site).filter(f => f.rule === "clock-timer").length, 1, site);
+    const red = one(site); assert.equal(red.status, 1); assert.match(red.stdout, /clock-timer +packages\/example\/src\/a\.ts:1/);
+    const same = scanText("a.ts", `${site} // clockless: S — the substrate bounds this call.`);
+    assert.deepEqual(same.map(f => f.rule), ["clock-timer-marked"], site);
+    const prior = scanText("a.ts", `// clockless: E — the owner speaks first.\n${site}`);
+    assert.deepEqual(prior.map(f => f.rule), ["clock-timer-marked"], site);
+    const green = one(`// clockless: S — the substrate bounds this call.\n${site}`);
+    assert.equal(green.status, 0, green.stdout + green.stderr); assert.match(green.stdout, /clock-timer 0\/0 .*clock-timer-marked 1/);
+  }
+  // A marker two lines up, an unknown letter, a type, a string and a test file read nothing marked.
+  assert.deepEqual(scanText("a.ts", "// clockless: S — far.\n\nsetTimeout(tick, 5);").map(f => f.rule), ["clock-timer"]);
+  assert.deepEqual(scanText("a.ts", "// clockless: Z — unknown.\nsetTimeout(tick, 5);").map(f => f.rule), ["clock-timer"]);
+  assert.deepEqual(scanText("a.ts", 'type T = ReturnType<typeof setTimeout>; const w = "setTimeout(x)"; // setInterval(y)'), []);
+  assert.deepEqual(scanAll("packages/example/tests/a.test.ts", "setTimeout(tick, 5);"), []);
+  // The ceiling holds: one unmarked site passes at 1, reds at 0, and asks for a lower ceiling at 2.
+  const root = mkdtempSync(join(tmpdir(), "evergreen-timer-"));
+  try {
+    mkdirSync(join(root, "tools")); writeFileSync(join(root, "tools/a.mjs"), "setTimeout(tick, 5);");
+    const run = (n) => spawnSync(process.execPath, [cli, "--root", root, "--ceilings", `clock-timer=${n}`, "--no-exceptions"], { encoding: "utf8" });
+    assert.equal(run(0).status, 1);
+    const at = run(1); assert.equal(at.status, 0); assert.doesNotMatch(at.stdout, /Lower CEILINGS/);
+    const under = run(2); assert.equal(under.status, 0); assert.match(under.stdout, /Lower CEILINGS in tools\/evergreen-boundary\.mjs.*clock-timer/);
+  } finally { rmSync(root, { recursive: true, force: true }); }
 });
