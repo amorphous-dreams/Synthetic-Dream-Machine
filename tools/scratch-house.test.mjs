@@ -184,3 +184,40 @@ test('the staged founding seals faces beside persona zero, and the witness reads
   const prove = body.slice(body.indexOf('  prove)'), body.indexOf('  *) die "no verb'));
   assert.doesNotMatch(prove.split('\n').filter((l) => !l.trim().startsWith('#')).join('\n'), /lares-container\.sh wear\b/, 'up alone settles the house: no wear walked by hand');
 });
+
+// THE SEEDS: the stage lays one leaf of each kind a real house carries beyond the forge's realm wiki, and the witness reads each
+// record back by name. The test runs the script's own seed functions over a scratch root (no docker).
+const seedFns = () => {
+  const body = readFileSync(tool, 'utf8');
+  return body.slice(body.indexOf('seed_leaves() {'), body.indexOf('stage_keeper() {'));
+};
+const seedRun = (root, call) => spawnSync('bash', ['-c', `set -euo pipefail; die() { printf '%s\\n' "$*" >&2; exit 2; }\n${seedFns()}\n${call}`],
+  { encoding: 'utf8', env: { ...process.env, s_house: root, pet: 'rehearsal' } });
+
+test('the stage seeds a realm wiki leaf, a realm bag leaf and the h0 face\'s personal leaf, each one tiddler in the house\'s own form', () => scratch((dir) => {
+  const r = seedRun(dir, 'stage_seeds');
+  assert.equal(r.status, 0, r.stderr);
+  const leaves = [['realms/notes/wikis/notes', 'scratch-seed-realm-wiki'], ['realms/notes/bags/notes', 'scratch-seed-realm-bag'],
+    ['faces/rehearsal/personal/notes', 'scratch-seed-h0-personal']];
+  for (const [leaf, title] of leaves) {
+    assert.deepEqual(readdirSync(join(dir, leaf)), [`${title}.tid`], `${leaf} holds one tiddler`);
+    const tid = readFileSync(join(dir, leaf, `${title}.tid`), 'utf8');
+    assert.match(tid, new RegExp(`^title: ${title}\\n\\n\\S`), `${leaf} carries the title field, a blank line, then its text`);
+  }
+  assert.equal(seedRun(dir, 'stage_seeds').status, 0, 'a second stage lays the same bytes again');
+  const body = readFileSync(tool, 'utf8');
+  const stage = body.slice(body.indexOf('stage_keeper() {'), body.indexOf('found_staged() {'));
+  assert.ok(stage.indexOf('stage_dirs') < stage.indexOf('stage_seeds') && stage.indexOf('stage_seeds') < stage.indexOf('dc up'), 'the seeds land before the keeper stands');
+}));
+
+test('the witness table names the three readings, and the scene reads each seed back through the vessel by name', () => {
+  const r = seedRun('/nowhere', 'seed_leaves');
+  assert.equal(r.status, 0, r.stderr);
+  const names = r.stdout.trim().split('\n').map((l) => l.split(' ').slice(3).join(' '));
+  assert.deepEqual(names, ['realm wiki notes poured', 'realm bag notes poured', 'h0 personal notes poured']);
+  const body = readFileSync(tool, 'utf8');
+  const scene = body.slice(body.indexOf('witness_scene() {'), body.indexOf('\ndown() {'));
+  assert.match(scene, /done < <\(seed_leaves\)/, 'the scene walks the seed table');
+  assert.match(scene, /node "\$CLI" get title="\$s_title" recipe="\$s_slug" json=true/, 'each seed reads back through the vessel\'s get door');
+  assert.ok(scene.indexOf('"$phase" = before') < scene.indexOf('seed_leaves'), 'the control reads first');
+});

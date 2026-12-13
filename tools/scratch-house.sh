@@ -13,7 +13,8 @@
 #   tools/scratch-house.sh read  home=<dir>     proves the vessel answers: its health, then the shim's census and status reads
 #   tools/scratch-house.sh stage home=<dir>
 #        readies the keeper's staged founding: marks the house scratch (tools/test-scratch-marker.mjs, which refuses a root
-#        holding custody), makes the house's class directories, stands the pūlama dark over the stage compose and reports the
+#        holding custody), makes the house's class directories, lays the seeds (a realm wiki leaf, that realm's bag leaf and
+#        the h0 face's personal leaf, one tiddler each, beside the forge's realm wiki), stands the pūlama dark over the stage compose and reports the
 #        image digest, seed frame and closure to it, as the shim's own `stand_pulama` does (the frame line stands pinned to the
 #        shim's by tools/scratch-house.test.mjs). Refuses unless the scratch gate holds and no vessel runs.
 #   tools/scratch-house.sh found home=<dir> [pet=<name>] [faces=<pet1>,<pet2>]
@@ -24,10 +25,11 @@
 #        runs. `up` then stands the vessel over the lit keeper and pours every face, and nothing else walks them.
 #   tools/scratch-house.sh witness home=<dir> [phase=before|after] [pet=<name>]
 #        reads the staged scene, each read by exit code. phase=before (after stage, before found) is the negative control: the
-#        keeper reads dark and no admission record rests, so the reads below can fail. phase=after (default, over the standing
+#        keeper reads dark and no admission record rests, so the reads below can fail, and the seeds rest on disk. phase=after (default, over the standing
 #        vessel): the keeper lit with the fire, an admission record under hearth/pulama/records, `pulama status` rc 0, the
 #        vessel and forge-node healthy, census rc 0, no `[vessel-identity] no key file` in the vessel's log, a wiki put read
-#        back by get, and `spirit om` then `spirit hum` for the rehearsal pet, each rc 0. THE ROAD: every face the founding
+#        back by get, each seed the stage laid read back by get on its wiki's recipe (`realm wiki notes poured`, `realm bag
+#        notes poured`, `h0 personal notes poured`), and `spirit om` then `spirit hum` for the rehearsal pet, each rc 0. THE ROAD: every face the founding
 #        sealed (pet= at h0, each faces= name at h1 onward) stands labelled in config/face-labels with its pet-name at its
 #        ordinal, and the last `up`'s own lines (<home>/.lares/scratch-up.log) name each face poured whole and the vessel
 #        resting on h0, so found -> up stands the house with no `persona new` and no `wear 0`.
@@ -236,6 +238,26 @@ stage_dirs() {
   # operator's house keeps that root on disk across a founding, and a fresh scratch house seeds it empty here.
 }
 
+# THE SEEDS: one leaf of each kind an operator's house carries beyond the forge's realm wiki, so the founding's pours meet the
+# real house's shape: a second realm's wiki leaf (wikiLeavesOf), that realm's bag leaf, the canon its wiki rides over
+# (bagLeavesOf), and the h0 face's personal leaf (the face pool's `personal/<slug>/` pour). Each line names the wiki slug, the
+# leaf under the house root, the one tiddler's title, then the witness's reading for it.
+seed_leaves() {
+  printf '%s\n' \
+    "notes realms/notes/wikis/notes scratch-seed-realm-wiki realm wiki notes poured" \
+    "notes realms/notes/bags/notes scratch-seed-realm-bag realm bag notes poured" \
+    "notes faces/$pet/personal/notes scratch-seed-h0-personal h0 personal notes poured"
+}
+# A seed's text names its own title, so a read that echoes back only the asked-for title never matches it.
+seed_text() { printf 'the %s seed rests poured' "$1"; }
+# Each leaf holds one `.tid` in the form the house's own mirrors write: the title field, a blank line, then the text.
+stage_seeds() {
+  while read -r s_slug s_dir s_title _; do
+    mkdir -p -- "$s_house/$s_dir" || die "cannot make the seed leaf $s_house/$s_dir"
+    printf 'title: %s\n\n%s\n' "$s_title" "$(seed_text "$s_title")" > "$s_house/$s_dir/$s_title.tid" || die "cannot lay the seed $s_title for $s_slug"
+  done < <(seed_leaves)
+}
+
 stage_keeper() {
   scratch_gate
   # The vessel reads its checkout through the workspace bind, and git inside it must find the repository there: a linked
@@ -243,6 +265,7 @@ stage_keeper() {
   s_ws=$(env_value LARES_WORKSPACE "$env_file")
   [ -d "$s_ws/.git" ] || die "the workspace $s_ws holds no .git directory (a linked worktree reads no checkout inside the vessel); clone one (git clone --branch <branch> <repo> <dir>) and seat workspace=<dir>"
   stage_dirs
+  stage_seeds
   (cd "$ROOT" && node tools/test-scratch-marker.mjs "$s_house") || die "the scratch marker refused $s_house"
   [ -f "$s_house/.lar-test-scratch" ] || die "the marker stands missing at $s_house/.lar-test-scratch"
   dc up -d --no-recreate pulama </dev/null || die "the pūlama did not stand"
@@ -293,6 +316,10 @@ witness_scene() {
     case "$flat" in *'"lit":true'*) die "witness before: the keeper reads lit ahead of any founding, so the lit read cannot fail" ;; esac
     if admitted_record_stands; then die "witness before: an admission record rests ahead of any founding, so the record read cannot fail"; fi
     wit "keeper dark, no admission (control)" ok
+    while read -r s_slug s_dir s_title _; do
+      [ -f "$s_house/$s_dir/$s_title.tid" ] || die "witness before: the stage laid no seed $s_title under $s_house/$s_dir"
+    done < <(seed_leaves)
+    wit "seeds rest on disk (realm wiki, bag, personal)" ok
     return 0
   fi
   [ "$phase" = after ] || die "phase= wants before or after"
@@ -328,6 +355,13 @@ witness_scene() {
   dc exec -T lares node "$CLI" put title="$wtitle" text="$wtext" json=true </dev/null >/dev/null || die "witness: put refused"
   dc exec -T lares node "$CLI" get title="$wtitle" json=true </dev/null | grep -qF "$wtext" || die "witness: get read back no $wtext"
   wit "wiki put then get" ok
+  # THE SEEDS POURED: each record the stage laid reads back through the vessel's get door on its wiki's recipe, by its title; a
+  # leaf the founding's pour never minted or never poured reads red here by its own name.
+  while read -r s_slug s_dir s_title s_name; do
+    s_text=$(seed_text "$s_title")
+    dc exec -T lares node "$CLI" get title="$s_title" recipe="$s_slug" json=true </dev/null | grep -qF "$s_text" || die "witness: $s_name fails: get title=$s_title recipe=$s_slug reads no \"$s_text\" (leaf $s_dir)"
+    wit "$s_name" ok
+  done < <(seed_leaves)
   # THE BREATH: a stream wakes (om) and ends (hum) for the rehearsal pet, each exit 0.
   dc exec -T lares node "$CLI" spirit om "$pet" </dev/null >/dev/null || die "witness: spirit om refused for $pet"
   dc exec -T lares node "$CLI" spirit hum "$pet" </dev/null >/dev/null || die "witness: spirit hum refused for $pet"
