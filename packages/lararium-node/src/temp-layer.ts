@@ -31,13 +31,10 @@ import { carrierHash } from "@lararium/mesh/crypto";
 import { isAtomicTemp, isTempLayerInternalTitle } from "./bag-paths.js";
 import { tempWriterGone } from "./disk-projector/temp-name.js";
 
-/** The clock the audit stamps read: injected, so no suite reads the wall clock. No removal reads it. */
+/** The clock the audit stamps read: the shore names it, so no suite reads the wall clock. It witnesses; no removal reads it. */
 export interface TempHousekeepingClock {
   now(): number;
 }
-
-/** The node clock, the temp layer's ONE wall read: each audit line stamps it (a suite injects its own). */
-export const systemHousekeepingClock: TempHousekeepingClock = { now: () => Date.now() };
 
 /** What the config says for one temp layer at the moment a run reads it. */
 export interface TempHousekeepingPolicy {
@@ -155,11 +152,11 @@ export class TempLayerHousekeeper {
     readonly forget: (title: string, path: string) => void;
     /** True while the projector holds the carrier open: a pending removal, a write in flight. */
     readonly holdsOpen: (title: string) => boolean;
-    readonly clock?: TempHousekeepingClock;
+    readonly clock: TempHousekeepingClock;
     readonly onError?: (err: unknown) => void;
   }) {}
 
-  private get clock(): TempHousekeepingClock { return this.opts.clock ?? systemHousekeepingClock; }
+  private get clock(): TempHousekeepingClock { return this.opts.clock; }
 
   /** Run once, at start; no schedule wakes it again. */
   start(): void {

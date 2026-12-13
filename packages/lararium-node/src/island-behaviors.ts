@@ -320,6 +320,8 @@ export function mountDiskProjection(
     const store = ctx.composite.storeForBag(def.bagId)!;
     return new TempLayerHousekeeper({
       bagId: def.bagId, slug: tempSlug, mirrorRoot: def.mirrorRoot, projectionsRoot: larHouseRoot(),
+      // The shore hands the audit its wall stamp: it witnesses each line and decides no removal.
+      clock: { now: () => new Date().getTime() },
       policy: () => { const cfg = loadLaresConfig(); return { consent: tempProjectionConsented(cfg, tempSlug) }; },
       record: async (title) => {
         const record = await store.get(title);
