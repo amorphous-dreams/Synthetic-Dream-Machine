@@ -1,5 +1,5 @@
 /**
- * hand-store-wiki — the hand's store records as ONE sealed custody record on this vessel (`swarm-records.json`), never a document.
+ * hand-store-wiki — the hand's store records as ONE sealed custody record on this vessel (`hand-records.json`), never a document.
  *
  * A swarm record (a lei and its returns, an unstringing, a tessera's halves, the lane board's records) is custody testimony: it
  * rests where the vessel's custody holder seals it, under the device key, hot. A vessel riding a pūlama asks that record of the
@@ -14,12 +14,12 @@ import type { HandStoreWikiPort } from "@lararium/mesh/hand-store-tiddlers";
 import { readCustodyRecord, updateCustodyRecord } from "./custody-seat.js";
 
 /** The custody record the swarm's records rest in (identity home, hot, sealed under the device key). */
-export const HAND_STORE_RECORDS_FILE = "swarm-records.json";
+export const HAND_STORE_RECORDS_FILE = "hand-records.json";
 
 /** The record opened and held no map of swarm records. */
 export class HandStoreRecordsMalformed extends Error {
   override readonly name = "HandStoreRecordsMalformed";
-  constructor(readonly reason: string) { super(`swarm-records-malformed: the swarm-records record ${reason}; set the record aside by hand to start it afresh`); }
+  constructor(readonly reason: string) { super(`swarm-records-malformed: the hand-store-records record ${reason}; set the record aside by hand to start it afresh`); }
 }
 
 const enc = new TextEncoder();

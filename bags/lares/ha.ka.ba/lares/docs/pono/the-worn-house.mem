@@ -291,7 +291,7 @@ The rite itself writes a `rite-begun` receipt before the vessel goes down and th
 
 Three different things answer to the word "record" in the design's talk-out; this carrier names each by what it holds:
 
-* a ''signed record'' (`SignedSwarmAct` in code): a JSON `{body, signer, sig}` resting under its `$:/lares/swarm/…` title in the vessel's sealed custody record (`swarm-records`, the pūlama's own holder serving it where the vessel rides one): a lei, its return, a tessera half, a receipt, a roster reading, a vouch. The token family and its receipts live here.
+* a ''signed record'' (`SignedHandStoreAct` in code): a JSON `{body, signer, sig}` resting under its `$:/lares/hand/…` title in the vessel's sealed custody record (`hand-store-records`, the pūlama's own holder serving it where the vessel rides one): a lei, its return, a tessera half, a receipt, a roster reading, a vouch. The token family and its receipts live here.
 * a ''stage meme'': a whole memetic carrier under the memory stage, `lar:///ha.ka.ba/memory/<class>/<slug>`; the code keys it by its title's path beneath the stage, and a path that reads otherwise refuses `stage-path-shape`.
 * a ''road item'': one line of the roadmap carrier's table, named by what it holds: a lane, a ruling, a stride's work.
 
@@ -310,6 +310,6 @@ Three different things answer to the word "record" in the design's talk-out; thi
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;6SyG1Zwmjx8SyHm_X8RN2SR2sSdmpA4n8flJE42Q4Dk`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;FHixFV5lnfeLQ_G4rx5Vz3N5rsDib3p8IjFNXJ5M8Mo`>>
 
 <<^ code=`&#x0004;` to=`?`>>

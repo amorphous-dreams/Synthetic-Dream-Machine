@@ -97,7 +97,7 @@ describe("the offer", () => {
   });
 
   test("RED: withheld and cap/** titles refuse to be offered; a forged entry carrying one is set aside", async () => {
-    for (const title of ["lar:///ha.ka.ba/bags/daemon/cap/abc", "lar:///ha.ka.ba/bags/secret/cap/face/x", "$:/temp/scratch", "lar:///ha.ka.ba/vessel/answers/outcomes/x", "lar:///ha.ka.ba/bags/lares/../daemon/cap/y"]) {
+    for (const title of ["$:/lares/hand/lei/kukulu/main/cid", "$:/lares/else/../hand/lei/x", "$:/temp/lares/hand/lei-kui", "lar:///ha.ka.ba/bags/daemon/cap/abc", "lar:///ha.ka.ba/bags/secret/cap/face/x", "$:/temp/scratch", "lar:///ha.ka.ba/vessel/answers/outcomes/x", "lar:///ha.ka.ba/bags/lares/../daemon/cap/y"]) {
       expect(offerWithheldTitle(title)).toBe(true);
       const working = memoryStore({ [title]: rec(title, "secret") });
       const board = memoryBoard();
@@ -252,4 +252,15 @@ describe("both hosts", () => {
 // carrierHash stays the one digest a record carries (a guard that this suite reads the house's identity, not a fresh hash).
 test("the offered digest is the carrier identity", () => {
   expect(carrierHashOf({ title: "t", text: "x" })).toBe(carrierHash("title: t\n\nx"));
+});
+
+
+test("spirit swarm functions reach canon offerings after the custody prefix moves", async () => {
+  const title = "$:/lares/swarm/functions";
+  expect(offerWithheldTitle(title)).toBe(false);
+  const canon = memoryStore(), board = memoryBoard();
+  const source = memoryStore({ [title]: rec(title, "\\function swarm.ready() [tag[work/ready]]") });
+  const out = await offerCanonRecords({ ...ports(board, canon), source, signer: await signer(11) }, { bag: "lares", titles: [title] });
+  expect(out.landed).toBe(true);
+  expect(out.offer.body.records.map((r) => r.title)).toEqual([title]);
 });

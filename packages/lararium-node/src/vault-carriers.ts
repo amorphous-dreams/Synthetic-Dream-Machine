@@ -425,10 +425,10 @@ function buildTable(): readonly CarrierSpec[] {
     // this vessel alone; a delivered verb leaves the entry.
     id({ record: "mailbox", target: tgt(["D"]), match: file(MAILBOX_FILE), custody: "hot", keyClass: null,
          writer: "vessel-mailbox (verbs parked for a cold island)" }),
-    // The swarm's records (a lei and its returns, an unstringing, a tessera's halves, the lane board): custody testimony, on
+    // The hand's store records (a lei and its returns, an unstringing, a tessera's halves): custody testimony, on
     // this vessel alone, served by the pūlama's holder where the vessel rides one.
-    id({ record: "swarm-records", target: tgt(["D"]), match: file(HAND_STORE_RECORDS_FILE), custody: "hot", keyClass: null,
-         writer: "swarm-wiki (the swarm door's records)" }),
+    id({ record: "hand-store-records", target: tgt(["D"]), match: file(HAND_STORE_RECORDS_FILE), custody: "hot", keyClass: null,
+         writer: "hand-store-wiki (the hand store door's records)" }),
     // These reserved entries have no writer; a vessel holding one still recognises its carrier at unlock.
     id({ record: "enroll-pending", target: tgt(["D"], LEAD), match: file(".persona-enroll-pending.json"), custody: "hot", keyClass: "relation",
          writer: "none (reserved carrier)" }),

@@ -1,9 +1,9 @@
 /**
- * hand-store-tiddlers — the hand's store controls as signed records under `$:/lares/swarm/`, resting in the vessel's sealed custody tiddler.
+ * hand-store-tiddlers — the hand's store controls as signed records under `$:/lares/hand/`, resting in the vessel's sealed custody tiddler.
  *
  * Placement keeps them off disk: a custody tiddler has no mirror and no Repo announces it (the node's `hand-store-wiki`, the pūlama's
  * `pulama-state` records); this module holds the records. Each record rests as the JSON of
- * `{ body, signer, sig }` in a tiddler's text, the body naming the `swarm-act` domain, and a READ verifies it before it trusts a byte:
+ * `{ body, signer, sig }` in a tiddler's text, the body naming the `hand-store-act` domain, and a READ verifies it before it trusts a byte:
  * shape, domain, face group, signature, the title the body belongs at, and the role of the signer. Any failure reads as refused, and the
  * caller treats a refused record as absent, so a read fails closed.
  *

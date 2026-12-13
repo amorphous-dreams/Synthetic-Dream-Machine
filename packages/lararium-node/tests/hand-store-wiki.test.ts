@@ -46,8 +46,8 @@ test("RED: a prototype-keyed title reads as absent, never an inherited member; C
   const { wiki } = stand();
   expect(await wiki.read("constructor")).toBeNull();
   expect(await wiki.read("__proto__")).toBeNull();
-  await wiki.write("$:/lares/swarm/lei/constructor", "x");
-  expect(await wiki.read("$:/lares/swarm/lei/constructor")).toBe("x");
+  await wiki.write("$:/lares/hand/lei/constructor", "x");
+  expect(await wiki.read("$:/lares/hand/lei/constructor")).toBe("x");
 });
 
 test("RED: a branch's go tiddlers list under its family title, and only its own (a go reader walks them all); CONTROL: another branch's tiddler stays out", async () => {
@@ -58,4 +58,20 @@ test("RED: a branch's go tiddlers list under its family title, and only its own 
   await wiki.writeNew(handStoreLeiRecordTitle("push", "feature/x/y", "c".repeat(64)), "c");
   expect([...await wiki.list(`${handStoreLeiTitle("push", "feature/x")}/`)].sort()).toEqual([tiddlerA, tiddlerB].sort());
   expect(await wiki.list(`${handStoreLeiTitle("push", "feature/z")}/`)).toEqual([]);
+});
+
+
+test("a freshly minted hand-store-act rests FOUND and VERIFIED through the record port", async () => {
+  const { ed25519SignerFromSeed, ed25519VerifyingKeyFromSeed } = await import("@lararium/mesh/ed25519-door");
+  const { signHandStoreAct, handStoreActCid, handStoreLeiRecordTitle, readHandStoreRecord } = await import("@lararium/mesh/hand-store-tiddlers");
+  const { HAND_STORE_ACT_DOMAIN } = await import("@lararium/mesh/domains");
+  const seed = new Uint8Array(32).fill(84);
+  const signer = { key: await ed25519VerifyingKeyFromSeed(seed), sign: ed25519SignerFromSeed(seed) };
+  const act = await signHandStoreAct({ act: "lei", group: "wire-witness", rite: "kukulu", branch: "main", after: null, reach: "wide", returns: 2 }, signer);
+  const title = handStoreLeiRecordTitle("kukulu", "main", handStoreActCid(act));
+  const records = custodyHandStoreWiki();
+  await records.write(title, JSON.stringify(act));
+  expect(await records.read(title)).not.toBeNull();
+  expect(await readHandStoreRecord(records, title, { hand: (key) => key === signer.key, vessel: () => false }, "wire-witness")).toMatchObject({ ok: true, act: { body: { kind: HAND_STORE_ACT_DOMAIN } } });
+  expect(HAND_STORE_ACT_DOMAIN).toMatch(/\/hand-store-act$/);
 });

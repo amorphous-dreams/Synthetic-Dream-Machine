@@ -262,14 +262,14 @@ export const INTENT_ADMISSION_DOMAIN = mint("intent-admission");
 export const KAHUA_ACT_DOMAIN = mint("kahua-act");
 export const PROMOTE_ACT_DOMAIN = mint("promote-act");
 /** A herm promotion's ward signature: the face root over (wiki, digest, seq), made under a fresh ward unlock
- *  (seat-harness#/the-ward). Its own name, so no promote act, kahua act or swarm act verifies as one. */
+ *  (seat-harness#/the-ward). Its own name, so no promote act, kahua act or hand store act verifies as one. */
 export const PROMOTE_WARD_DOMAIN = mint("promote-ward");
-/** One signed swarm control: a lei, its return, narrowing or unstringing, a rite's begin or land, a lane's state or a roster record.
- *  Its own name, so no swarm record verifies as a promote or kahua act and none of those as a swarm control. */
-export const HAND_STORE_ACT_DOMAIN = mint("swarm-act");
+/** One signed hand store record: a lei, its return or unstringing, a rite's begin, land or abandonment.
+ *  Its own name keeps hand store records apart from promote and kahua acts during verification. */
+export const HAND_STORE_ACT_DOMAIN = mint("hand-store-act");
 /** A kūkulu vouch (apart from the cabal vouch edge below): the standing vessel's signature over the candidate image it walked before a kūkulu (the-worn-house#/the-pulama).
  *  The name serves twice: the custody root's CHILD the vouch key derives from, and the `kind` its signed body carries, so no
- *  swarm control verifies as a vouch and a vouch signs only under a key the custody root yields. */
+ *  hand store record verifies as a vouch and a vouch signs only under a key the custody root yields. */
 export const KUKULU_VOUCH_DOMAIN = mint("kukulu-vouch");
 /** The pūlama's tessera half (a kūkulu it served, a lei's return it claimed): the custody root's CHILD the pūlama signs under,
  *  and the `kind` that record carries. Apart from the vouch's key, so a vessel that vouches never signs as the pūlama. */

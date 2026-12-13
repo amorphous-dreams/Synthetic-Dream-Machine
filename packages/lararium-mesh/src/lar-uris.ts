@@ -365,8 +365,9 @@ export const SECRET_HOME_ID = bagUri("secret");
 /** Where a verb's answers title (`answer-home`): the vessel's memory, no bag, no document, no recipe and no mirror. */
 export const ANSWER_HOME_ID = "lar:///ha.ka.ba/vessel/answers";
 
-/** The swarm's live controls (lei, go, lane state, roster, receipts) title under this prefix (their records rest in the vessel's sealed custody tiddler, `swarm-records.json`). */
-export const HAND_STORE_URI_PREFIX = "$:/lares/swarm/";
+/** The hand's store titles its lei, returns and tessera halves here, resting in sealed custody (`hand-records.json`).
+ *  The volatile hand alerts title separately under `$:/temp/lares/hand/`; they carry no custody records. */
+export const HAND_STORE_URI_PREFIX = "$:/lares/hand/";
 
 /** True for a title that starts with `HAND_STORE_URI_PREFIX` as spelled, or resolves under it through a dot segment. */
 export function isHandStoreUri(title: string): boolean {

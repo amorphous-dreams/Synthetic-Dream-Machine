@@ -1,7 +1,7 @@
 /**
  * hand-store — the store holder runs the lei's hand-only records against the daemon wiki: the lei's home until leis get one of their own.
  *
- * A lei lands in the daemon wiki under `$:/lares/swarm/`. The signer is the face's root seed, loaded only for the records that sign;
+ * A lei lands in the daemon wiki under `$:/lares/hand/`. The signer is the face's root seed, loaded only for the records that sign;
  * `show` reads and never touches the seed. The wiki is checked first: with no standing daemon every record refuses by name before a
  * face loads.
  *

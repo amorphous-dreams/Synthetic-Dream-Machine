@@ -9,7 +9,7 @@ describe("answer and secret homes", () => {
   });
 
   test("control-shaped addresses remain eligible when a mirrored store holds them", () => {
-    for (const title of [`${DAEMON_BAG_ID}/outcomes/r1`, `${DAEMON_BAG_ID}/summons/r1`, "$:/lares/swarm/house-cap"]) {
+    for (const title of [`${DAEMON_BAG_ID}/outcomes/r1`, `${DAEMON_BAG_ID}/summons/r1`, "$:/lares/hand/house-cap"]) {
       expect(projectionWithheld(title)).toBe(false);
     }
   });

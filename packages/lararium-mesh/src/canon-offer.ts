@@ -41,7 +41,7 @@ import { digestsEqual } from "./agile-digest.js";
 import { overrideBaseOf } from "./override-base.js";
 import { isHouseCanonBag } from "./kahu-canon-reach.js";
 import { projectionWithheld, resolvedTitlePath } from "./projection-filter.js";
-import { bagUri, ANSWER_HOME_ID, SECRET_HOME_ID, HAND_STORE_URI_PREFIX } from "./lar-uris.js";
+import { bagUri, ANSWER_HOME_ID, SECRET_HOME_ID, isHandStoreUri } from "./lar-uris.js";
 import type { LarTiddlerRecord } from "./tiddler-store.js";
 import type { FloorIndex, FloorIndexEntry } from "./floor-manifest.js";
 import { ownEntry } from "./stored-value.js";
@@ -139,14 +139,14 @@ const CAP_PATH = /^lar:\/\/\/ha\.ka\.ba\/bags\/[^/]+\/cap(?:\/|$)/;
 
 /**
  * Whether a title stays home: the projection filter's base (TW5's volatile namespaces: temp, state, status, story, history), the
- * answer and secret homes, the swarm's records (`$:/lares/swarm/`, which rest in the vessel's sealed custody entry alone), and every `cap/**`
- * entry under a bag home (`bags/<home>/cap/…`), read on the title's resolved path so no spelling slips past. The swarm prefix holds
+ * answer and secret homes, the hand's store records (`$:/lares/hand/`, which rest in the vessel's sealed custody entry alone), and every `cap/**`
+ * entry under a bag home (`bags/<home>/cap/…`), read on the title's resolved path so no spelling slips past. The hand store prefix holds
  * by name, never by a header comment: the kāpae read of an unstring entry trusts that no door writes one, so no wiki layer may carry
- * an entry a swarm reader could mistake for the custody entry's.
+ * an entry a hand store reader could mistake for the custody entry's.
  */
 export function offerWithheldTitle(title: string): boolean {
   if (projectionWithheld(title)) return true;
-  if (title.startsWith(HAND_STORE_URI_PREFIX)) return true;
+  if (isHandStoreUri(title)) return true;
   const path = resolvedTitlePath(title);
   for (const home of HOME_PREFIXES) if (path.startsWith(home) && (path.length === home.length || path[home.length] === "/")) return true;
   return CAP_PATH.test(path);

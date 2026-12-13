@@ -3,7 +3,7 @@ import { PROJECTION_FILTER_TEXT, projectionWithheld } from "../src/projection-fi
 
 describe("swarm title placement", () => {
   test("a swarm title follows its resting layer into the projection", () => {
-    const title = "$:/lares/swarm/house-cap";
+    const title = "$:/lares/hand/house-cap";
     expect(projectionWithheld(title)).toBe(false);
     expect(PROJECTION_FILTER_TEXT.base).not.toContain("swarm");
   });

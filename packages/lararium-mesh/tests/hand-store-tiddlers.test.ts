@@ -1,5 +1,5 @@
 /**
- * hand-store-tiddlers — the hand's store controls as signed records in the daemon wiki: the titles, the `swarm-act` signing domain, the
+ * hand-store-tiddlers — the hand's store controls as signed records in the daemon wiki: the titles, the `hand-store-act` signing domain, the
  * share sum law, a lei that binds branch and head and is spent once, and a verify-on-read that fails closed.
  *
  * Each record names who may sign it: the face's hand (lei), the vessel as witness (a lei's spend). A record that fails any check reads as ABSENT for the caller's purpose, never as a softer grant.
@@ -35,11 +35,11 @@ async function fixture() {
 }
 
 describe("the titles and the signing domain", () => {
-  test("RED: every title rests under the swarm prefix, a name escapes as one segment, and the signing domain is its own minted name; CONTROL: a dot name refuses", () => {
+  test("RED: every title rests under the hand store prefix, a name escapes as one segment, and the signing domain is its own minted name; CONTROL: a dot name refuses", () => {
     for (const t of [handStoreLeiTitle("push", "feature/x"), handStoreLeiReturnedTitle("c".repeat(64), 1)]) expect(t.startsWith(HAND_STORE_URI_PREFIX), t).toBe(true);
-    expect(handStoreLeiTitle("push", "feature/x")).toBe("$:/lares/swarm/lei/push/feature%2Fx");
+    expect(handStoreLeiTitle("push", "feature/x")).toBe("$:/lares/hand/lei/push/feature%2Fx");
     expect(HAND_STORE_ACT_DOMAIN).not.toBe(PROMOTE_ACT_DOMAIN);
-    expect(HAND_STORE_ACT_DOMAIN.endsWith("/swarm-act")).toBe(true);
+    expect(HAND_STORE_ACT_DOMAIN.endsWith("/hand-store-act")).toBe(true);
     for (const bad of ["", ".", "..", "a\u0000b"]) expect(() => handStoreLeiTitle("push", bad), JSON.stringify(bad)).toThrow(HandStoreRefused);
   });
 });
@@ -51,7 +51,7 @@ describe("verify-on-read fails closed", () => {
     const spend = await signHandStoreAct({ act: "lei-returned", group: GROUP, branch: "feature/x", head: HEAD, tree: TREE, lei: handStoreActCid(lei), n: 1 }, f.vessel);
     for (const [title, act] of [[handStoreLeiRecordTitle("push", "feature/x", handStoreActCid(lei)), lei], [handStoreLeiReturnedTitle(handStoreActCid(lei), 1), spend]] as const) {
       await putHandStoreAct(f.wiki, title, act);
-      expect(await readHandStoreRecord(f.wiki, title, f.trust, GROUP), title).toMatchObject({ ok: true });
+      expect(await readHandStoreRecord(f.wiki, title, f.trust, GROUP), title).toMatchObject({ ok: true, act: { body: { kind: HAND_STORE_ACT_DOMAIN } } });
     }
   });
 
@@ -65,7 +65,7 @@ describe("verify-on-read fails closed", () => {
     ] as const;
     for (const [title, act] of cases) { await putHandStoreAct(f.wiki, title, act); expect(await readHandStoreRecord(f.wiki, title, f.trust, GROUP), title).toEqual({ ok: false, refusal: "role" }); }
     await putHandStoreAct(f.wiki, handStoreLeiReturnedTitle("c".repeat(64), 1), await signHandStoreAct(spend, f.vessel));
-    expect(await readHandStoreRecord(f.wiki, handStoreLeiReturnedTitle("c".repeat(64), 1), f.trust, GROUP)).toMatchObject({ ok: true });
+    expect(await readHandStoreRecord(f.wiki, handStoreLeiReturnedTitle("c".repeat(64), 1), f.trust, GROUP)).toMatchObject({ ok: true, act: { body: { kind: HAND_STORE_ACT_DOMAIN } } });
   });
 
   test("RED: a tampered body, a torn text, an absent title, another face's record and a record at another act's title each refuse by name; CONTROL: the untouched record reads", async () => {
@@ -73,7 +73,7 @@ describe("verify-on-read fails closed", () => {
     const good = await signHandStoreAct({ act: "lei", ...f.leiBody() }, f.hand);
     const title = handStoreLeiRecordTitle("push", "feature/x", handStoreActCid(good));
     await putHandStoreAct(f.wiki, title, good);
-    expect(await readHandStoreRecord(f.wiki, title, f.trust, GROUP)).toMatchObject({ ok: true });
+    expect(await readHandStoreRecord(f.wiki, title, f.trust, GROUP)).toMatchObject({ ok: true, act: { body: { kind: HAND_STORE_ACT_DOMAIN } } });
     f.wiki.tiddlers.set(title, JSON.stringify({ ...good, body: { ...good.body, head: "c".repeat(40) } }));
     expect(await readHandStoreRecord(f.wiki, title, f.trust, GROUP)).toEqual({ ok: false, refusal: "signature" });
     f.wiki.tiddlers.set(title, "{not json");
@@ -91,12 +91,16 @@ describe("verify-on-read fails closed", () => {
     expect(await readHandStoreRecord(f.wiki, title, f.trust, GROUP)).toEqual({ ok: false, refusal: "domain" });
   });
 
-  test("RED: a signature over the body without the swarm domain refuses; CONTROL: signing through signHandStoreAct reads", async () => {
+  test("RED: a signature over the body without the hand store domain refuses; CONTROL: signing through signHandStoreAct reads", async () => {
     const f = await fixture();
     const body = { kind: HAND_STORE_ACT_DOMAIN, act: "lei", ...f.leiBody() };
     const act = { body, signer: f.hand.key, sig: await f.hand.sign(canonicalJsonBytes({ ...body, kind: "other" })) };
     f.wiki.tiddlers.set(handStoreLeiTitle("push", "feature/x"), JSON.stringify(act));
     expect(await readHandStoreRecord(f.wiki, handStoreLeiTitle("push", "feature/x"), f.trust, GROUP)).toEqual({ ok: false, refusal: "signature" });
+    const good = await signHandStoreAct({ act: "lei", ...f.leiBody() }, f.hand);
+    const title = handStoreLeiRecordTitle("push", "feature/x", handStoreActCid(good));
+    await putHandStoreAct(f.wiki, title, good);
+    expect(await readHandStoreRecord(f.wiki, title, f.trust, GROUP)).toMatchObject({ ok: true, act: { body: { kind: HAND_STORE_ACT_DOMAIN } } });
   });
 });
 
@@ -113,14 +117,14 @@ describe("a lei binds branch and head and is spent once", () => {
     await issue(f);
     expect(await readLei(f.wiki, { rite: "push", branch: "feature/x", head: "c".repeat(40) }, f.trust, GROUP, ONE_DEVICE)).toEqual({ ok: false, refusal: "head-mismatch" });
     expect(await readLei(f.wiki, { rite: "push", branch: "feature/y", head: HEAD }, f.trust, GROUP, ONE_DEVICE)).toEqual({ ok: false, refusal: "absent" });
-    expect(await readLei(f.wiki, { rite: "push", branch: "feature/x", head: HEAD }, f.trust, GROUP, ONE_DEVICE)).toMatchObject({ ok: true });
+    expect(await readLei(f.wiki, { rite: "push", branch: "feature/x", head: HEAD }, f.trust, GROUP, ONE_DEVICE)).toMatchObject({ ok: true, act: { body: { kind: HAND_STORE_ACT_DOMAIN } } });
   });
 
   test("RED: the second spend of one lei refuses `swarm-lei-returned`, and the spent lei no longer reads; CONTROL: the first spend lands a vessel-signed record", async () => {
     const f = await fixture();
     await issue(f);
     const spent = await returnLei(f.wiki, { rite: "push", branch: "feature/x", head: HEAD, tree: TREE }, f.trust, GROUP, f.vessel, ONE_DEVICE);
-    expect(await readHandStoreRecord(f.wiki, handStoreLeiReturnedTitle(spent.lei, 1), f.trust, GROUP)).toMatchObject({ ok: true });
+    expect(await readHandStoreRecord(f.wiki, handStoreLeiReturnedTitle(spent.lei, 1), f.trust, GROUP)).toMatchObject({ ok: true, act: { body: { kind: HAND_STORE_ACT_DOMAIN } } });
     await expect(returnLei(f.wiki, { rite: "push", branch: "feature/x", head: HEAD, tree: TREE }, f.trust, GROUP, f.vessel, ONE_DEVICE)).rejects.toMatchObject({ code: "swarm-lei-returned" });
     expect(await readLei(f.wiki, { rite: "push", branch: "feature/x", head: HEAD }, f.trust, GROUP, ONE_DEVICE)).toEqual({ ok: false, refusal: "returned" });
   });

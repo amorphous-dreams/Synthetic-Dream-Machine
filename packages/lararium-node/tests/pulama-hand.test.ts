@@ -33,11 +33,11 @@ describe("the pūlama's state holds signed records and a public digest", () => {
     expect(await records.writeNew(guest, "half-1")).toBe(true);
     expect(await records.writeNew(guest, "half-other")).toBe(false);
     expect(await records.read(guest)).toBe("half-1");
-    await records.write("$:/lares/swarm/other", "x");
-    expect(await records.list("$:/lares/swarm/tessera/")).toEqual([guest]);
-    await records.write("$:/lares/swarm/other", "y");
-    expect(await records.read("$:/lares/swarm/other")).toBe("y");
-    expect(await records.read("$:/lares/swarm/absent")).toBeNull();
+    await records.write("$:/lares/hand/other", "x");
+    expect(await records.list("$:/lares/hand/tessera/")).toEqual([guest]);
+    await records.write("$:/lares/hand/other", "y");
+    expect(await records.read("$:/lares/hand/other")).toBe("y");
+    expect(await records.read("$:/lares/hand/absent")).toBeNull();
     expect(image.raised()).toBeNull();
     expect(() => image.report("not a digest")).toThrow(RangeError);
     image.report("sha256:" + "ab".repeat(32));
@@ -170,4 +170,20 @@ describe("a vessel finds its pūlama by one name and stands by it", () => {
     expect(composed).toEqual([true, false]);
     expect(lines.some((l) => l.includes("kukulu-unvouched"))).toBe(true);
   });
+});
+
+
+test("a freshly minted hand-store-act rests FOUND and VERIFIED through the record port", async () => {
+  const { ed25519SignerFromSeed, ed25519VerifyingKeyFromSeed } = await import("@lararium/mesh/ed25519-door");
+  const { signHandStoreAct, handStoreActCid, handStoreLeiRecordTitle, readHandStoreRecord } = await import("@lararium/mesh/hand-store-tiddlers");
+  const { HAND_STORE_ACT_DOMAIN } = await import("@lararium/mesh/domains");
+  const seed = new Uint8Array(32).fill(84);
+  const signer = { key: await ed25519VerifyingKeyFromSeed(seed), sign: ed25519SignerFromSeed(seed) };
+  const act = await signHandStoreAct({ act: "lei", group: "wire-witness", rite: "kukulu", branch: "main", after: null, reach: "wide", returns: 2 }, signer);
+  const title = handStoreLeiRecordTitle("kukulu", "main", handStoreActCid(act));
+  const records = pulamaRecords(scratch());
+  await records.write(title, JSON.stringify(act));
+  expect(await records.read(title)).not.toBeNull();
+  expect(await readHandStoreRecord(records, title, { hand: (key) => key === signer.key, vessel: () => false }, "wire-witness")).toMatchObject({ ok: true, act: { body: { kind: HAND_STORE_ACT_DOMAIN } } });
+  expect(HAND_STORE_ACT_DOMAIN).toMatch(/\/hand-store-act$/);
 });

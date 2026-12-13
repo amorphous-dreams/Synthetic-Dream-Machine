@@ -303,3 +303,11 @@ describe("a slot fragment's RECORD FORM percent-encodes its Hawaiian letters (RF
     expect(encodeURIComponent(seg)).toBe(seg);
   });
 });
+
+
+describe("the hand store title boundary", () => {
+  test("custody titles resolve under hand while spirit functions and volatile alerts keep their own homes", () => {
+    for (const title of ["$:/lares/hand/lei/kukulu/main/cid", "$:/lares/other/../hand/lei/x", "$:/lares/hand/../hand/tessera/x"]) expect(uris.isHandStoreUri(title), title).toBe(true);
+    for (const title of ["$:/lares/swarm/functions", "$:/config/lares/swarm/hold", "$:/temp/lares/hand/lei-kui"]) expect(uris.isHandStoreUri(title), title).toBe(false);
+  });
+});

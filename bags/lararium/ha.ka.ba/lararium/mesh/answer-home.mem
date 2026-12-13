@@ -30,7 +30,7 @@ No control document stands in the vessel. Each family stands in the home that ow
 |!family |!its home now |!moved by |!pono? (seen) |
 | summons (remote verb transport) | burned | control-rest (`e1ec2786e`) | Nothing in the runtime wrote one: early alpha holds no remote peer. |
 | durable mailbox | one sealed custody record, `mailbox.json` | control-rest (`ee14facb9`) | A park lands by read-decide-write under the holder. |
-| the swarm's records (lei, returns, tessera halves, the lane board) | one sealed custody record, `swarm-records.json` | control-rest (`5d05bf0cc`) | Racing claims land one, under the holder. |
+| the swarm's records (lei, returns, tessera halves, the lane board) | one sealed custody record, `hand-records.json` | control-rest (`5d05bf0cc`) | Racing claims land one, under the holder. |
 | floor pin, lease slots, device daemon pointers, share entries | the vessel's fixed-title state, its secret home (`vessel-state`) | control-rest (`62ac4ab92`, `2b7d243e5`) | Records rewritten in place: bounded by what the vessel holds. The raise door's lease epoch (`main.ts`) still read the old document after that move; it reads the secret home now. |
 | ward audits, realm-feed receipts | burned | control-rest (`c78815cfd`) | The face-wiki alert keys the dedup by its conflict. |
 | outcomes (verdict records) and the effect index | the answer store, memory alone (this module) | control-burn#1 | A restart forgets them: a retry across a restart runs fresh, and a caller whose wait ended reads `unknown`. The verdict-record bound burned with them: the store's own count holds. |
@@ -56,6 +56,6 @@ No control document stands in the vessel. Each family stands in the home that ow
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;YmqmVLyw2xqp_gBWg_9pHKo2Uzm75qpcyE_fs989Pys`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;rru8UT7jJyviYek7OYBVTd6I6_oMxQ6wjKZb7-Vy-jU`>>
 
 <<^ code=`&#x0004;` to=`?`>>

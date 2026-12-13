@@ -10,7 +10,7 @@ import {
 import type { TW5Engine } from "../src/tw5-vm.js";
 import { bootTestWiki, wikiSkip, skipNote } from "./test-wiki.js";
 
-const TITLES = ["$:/temp/x", "$:/state/tab", "$:/StoryList", "lar:///ha.ka.ba/lararium/config/x", "lar:///ha.ka.ba/bags/daemon/receipts/r1", "$:/lares/swarm/house-cap", "A Plain Note"];
+const TITLES = ["$:/temp/x", "$:/state/tab", "$:/StoryList", "lar:///ha.ka.ba/lararium/config/x", "lar:///ha.ka.ba/bags/daemon/receipts/r1", "$:/lares/hand/house-cap", "A Plain Note"];
 const CLASSES: Array<"base" | ProjectionClass> = ["base", "temp"];
 const titleOf = (c: "base" | ProjectionClass) => c === "base" ? PROJECTION_FILTER : projectionFilterTitle(c);
 

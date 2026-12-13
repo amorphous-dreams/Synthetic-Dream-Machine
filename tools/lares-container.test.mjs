@@ -437,28 +437,49 @@ test("sh: RED reset under an AI seat refuses hand-act-only by name before the te
   });
   // A LEI READS WHERE IT RESTS WHEN THE VESSEL ANSWERS NOTHING (a hung vessel blocks the build that would cure it): the pūlama's
   // own records on disk (hearth/pulama/records) hold the lei, its returns and its unstringing, and tools/pulama-lei-read.mjs reads them.
-  const leiEntry = (branch, cid, body) => [`hearth/pulama/records/${cid}-${branch}.json`, JSON.stringify({ title: `$:/lares/swarm/lei/kukulu/${encodeURIComponent(branch)}/${cid}`, text: JSON.stringify({ body: { act: "lei", rite: "kukulu", branch, after: null, reach: "wide", returns: 3, ...body }, signer: "s", sig: "g" }) })];
-  const spentEntry = (cid, n) => [`hearth/pulama/records/${cid}-ret${n}.json`, JSON.stringify({ title: `$:/lares/swarm/lei-returned/${cid}/${n}`, text: "{}" })];
-  const onDisk = (cid, body, spent = 0) => ({ ...Object.fromEntries(["main", "master"].map((b) => leiEntry(b, cid, { branch: b, ...body }))), ...Object.fromEntries(Array.from({ length: spent }, (_, i) => spentEntry(cid, i + 1))) });
-  const CID = "a".repeat(64);
+  const { signHandStoreAct, handStoreActCid, handStoreLeiRecordTitle, handStoreLeiReturnedTitle, handStoreLeiUnstrungTitle, verifyHandStoreRecord } = await import("../packages/lararium-mesh/dist/hand-store-tiddlers.js");
+  const { ed25519SignerFromSeed, ed25519VerifyingKeyFromSeed } = await import("../packages/lararium-mesh/dist/ed25519-door.js");
+  const { HAND_STORE_ACT_DOMAIN } = await import("../packages/lararium-mesh/dist/domains.js");
+  const seed = new Uint8Array(32).fill(83);
+  const signer = { key: await ed25519VerifyingKeyFromSeed(seed), sign: ed25519SignerFromSeed(seed) };
+  const group = "shim-lei-fixture", trust = { hand: (key) => key === signer.key, vessel: (key) => key === signer.key };
+  const onDisk = async (body, spent = 0, unstrung = false) => {
+    const files = {};
+    const rest = (title, act) => {
+      const text = JSON.stringify(act);
+      // FOUND and VERIFIED before the shim's signature-free fallback reads these same bytes.
+      assert.deepEqual(verifyHandStoreRecord(text, title, trust, group), { ok: true, act, cid: handStoreActCid(act) });
+      assert.equal(act.body.kind, HAND_STORE_ACT_DOMAIN);
+      assert.match(act.body.kind, /\/hand-store-act$/);
+      files[`hearth/pulama/records/${createHash("sha256").update(title).digest("hex")}.json`] = JSON.stringify({ title, text });
+    };
+    for (const branch of ["main", "master"]) {
+      const lei = await signHandStoreAct({ act: "lei", group, rite: "kukulu", branch, after: null, reach: "wide", returns: 3, ...body }, signer);
+      const cid = handStoreActCid(lei);
+      rest(handStoreLeiRecordTitle("kukulu", branch, cid), lei);
+      for (let n = 1; n <= spent; n++) rest(handStoreLeiReturnedTitle(cid, n), await signHandStoreAct({ act: "lei-returned", group, branch, head: "a".repeat(40), tree: "b".repeat(40), lei: cid, n }, signer));
+      if (unstrung) rest(handStoreLeiUnstrungTitle(cid), await signHandStoreAct({ act: "lei-unstrung", group, rite: "kukulu", branch, lei: cid }, signer));
+    }
+    return files;
+  };
   test("sh: RED lei-reads-where-it-rests: a hung vessel's silent lei read falls to the pūlama's records, and a lei with returns left licenses build", async () => {
-    const r = await run(SH, ["build"], { checkout: "clean", env: { ...AI, FAKE_RUNNING_ID: "cid" }, houseFiles: onDisk(CID, {}, 1), rawSeat: true });
+    const r = await run(SH, ["build"], { checkout: "clean", env: { ...AI, FAKE_RUNNING_ID: "cid" }, houseFiles: await onDisk({}, 1), rawSeat: true });
     assert.doesNotMatch(r.stderr, /refused to an AI seat/, r.stderr);
   });
   test("sh: RED lei-reads-where-it-rests: with no vessel standing the lei on disk licenses an AI seat's build", async () => {
-    const r = await run(SH, ["build"], { checkout: "clean", env: { ...AI }, houseFiles: onDisk(CID, {}, 1), rawSeat: true });
+    const r = await run(SH, ["build"], { checkout: "clean", env: { ...AI }, houseFiles: await onDisk({}, 1), rawSeat: true });
     assert.doesNotMatch(r.stderr, /refused to an AI seat/, r.stderr);
   });
   test("sh: lei-reads-where-it-rests: a spent, unstrung or absent lei on disk refuses by its cause, and runs nothing", async () => {
-    const spent = await run(SH, ["build"], { checkout: "clean", env: { ...AI, FAKE_RUNNING_ID: "cid" }, houseFiles: onDisk(CID, {}, 3), rawSeat: true });
+    const spent = await run(SH, ["build"], { checkout: "clean", env: { ...AI, FAKE_RUNNING_ID: "cid" }, houseFiles: await onDisk({}, 3), rawSeat: true });
     assert.equal(spent.status, 2, spent.stderr);
     assert.match(spent.stderr, /build refused to an AI seat: the kukulu lei on \S+ stands with no return left/);
-    const unstrung = await run(SH, ["build"], { checkout: "clean", env: { ...AI, FAKE_RUNNING_ID: "cid" }, houseFiles: { ...onDisk(CID, {}, 0), [`hearth/pulama/records/u.json`]: JSON.stringify({ title: `$:/lares/swarm/lei-unstrung/${CID}`, text: "{}" }) }, rawSeat: true });
+    const unstrung = await run(SH, ["build"], { checkout: "clean", env: { ...AI, FAKE_RUNNING_ID: "cid" }, houseFiles: await onDisk({}, 0, true), rawSeat: true });
     assert.match(unstrung.stderr, /no standing kukulu lei on \S+ \(unstrung\)/);
     assert.equal(acted(spent.calls) || acted(unstrung.calls), false);
   });
   test("sh: lei-reads-where-it-rests: the vessel's own reading wins over the disk (a spent reading refuses though an entry stands)", async () => {
-    const r = await run(SH, ["build"], { checkout: "clean", env: { ...AI, FAKE_RUNNING_ID: "cid", FAKE_LEI_SHOW: leiOf({ standing: true, returnsLeft: 0 }) }, houseFiles: onDisk(CID, {}, 0), rawSeat: true });
+    const r = await run(SH, ["build"], { checkout: "clean", env: { ...AI, FAKE_RUNNING_ID: "cid", FAKE_LEI_SHOW: leiOf({ standing: true, returnsLeft: 0 }) }, houseFiles: await onDisk({}), rawSeat: true });
     assert.match(r.stderr, /no return left/);
   });
   // A HUNG VESSEL IN DOWN: a census that cannot answer offers a same-image restart; an AI seat the lei licenses takes it and

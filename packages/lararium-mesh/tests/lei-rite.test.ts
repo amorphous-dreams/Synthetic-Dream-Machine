@@ -67,8 +67,8 @@ describe("lei-rite-separates-powers", () => {
   test("RED: a push lei's bytes moved to the kukulu title read as misplaced; CONTROL: at its own title the lei reads", async () => {
     const f = await fixture();
     const { lei, cid } = await f.issue("push");
-    expect(handStoreLeiTitle("push", BRANCH)).toBe("$:/lares/swarm/lei/push/feature%2Fx");
-    expect(handStoreLeiTitle("kukulu", BRANCH)).toBe("$:/lares/swarm/lei/kukulu/feature%2Fx");
+    expect(handStoreLeiTitle("push", BRANCH)).toBe("$:/lares/hand/lei/push/feature%2Fx");
+    expect(handStoreLeiTitle("kukulu", BRANCH)).toBe("$:/lares/hand/lei/kukulu/feature%2Fx");
     const moved = handStoreLeiRecordTitle("kukulu", BRANCH, cid);
     f.wiki.tiddlers.set(moved, JSON.stringify(lei));
     expect(await readHandStoreRecord(f.wiki, moved, f.trust, GROUP)).toEqual({ ok: false, refusal: "title" });
@@ -109,7 +109,7 @@ describe("keep-lei-keeps-its-own-power", () => {
     // A push lei at the workspace's line grants no keep: the house's memory leaves under its own lei alone.
     await expect(returnLei(f.wiki, { rite: "keep" as never, branch: BRANCH, head: HEAD, tree: TREE }, f.trust, GROUP, f.vessel, ONE_DEVICE)).rejects.toMatchObject({ code: "swarm-lei-absent" });
     const keep = await f.issue("keep");
-    expect(handStoreLeiTitle("keep" as never, BRANCH)).toBe("$:/lares/swarm/lei/keep/feature%2Fx");
+    expect(handStoreLeiTitle("keep" as never, BRANCH)).toBe("$:/lares/hand/lei/keep/feature%2Fx");
     // The operator's own unlock strings it and no second device answers: the keep's cut rests on this device (`leiRiteCosigns`).
     expect(leiRiteCosigns("keep" as never)).toBe(false);
     const asked: WardCosignAct[] = [];

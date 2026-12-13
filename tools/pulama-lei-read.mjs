@@ -5,15 +5,15 @@
  *   node tools/pulama-lei-read.mjs <records-dir> <rite> <branch>     prints one word on stdout
  *
  * The pūlama's record store (`<house>/hearth/pulama/records/<sha256(title)>.json`, tiddlers of `{ title, text }`) holds each lei the
- * hand strung through its door, each return spent against it and each unstringing. The store lands only tiddlers the swarm family
+ * hand strung through its door, each return spent against it and each unstringing. The store lands only tiddlers the hand store family
  * verified, and counts a lei's returns here alone, so the shim reads the lei off these tiddlers when the vessel answers no reading
  * (a hung main thread, a vessel that stands nowhere). This reader checks no signature; the keeper's own rite checks them again
  * at the spend, and this word licenses nothing past the shim's gate.
  *
  * The word: `yes` (a wide lei ends a chain with a return left) · `returns-spent` · `unstrung` · `head-reach` (only a head lei
  * stands, which pins one head) · `absent` (the store holds no lei at that branch); nothing where the store reads nowhere.
- * Titles read as `$:/lares/swarm/lei/<rite>/<branch>/<cid>`, `$:/lares/swarm/lei-returned/<cid>/<n>`, `$:/lares/swarm/lei-unstrung/<cid>`
- * (packages/lararium-mesh/src/swarm-tiddlers.ts).
+ * Titles read as `$:/lares/hand/lei/<rite>/<branch>/<cid>`, `$:/lares/hand/lei-returned/<cid>/<n>`, `$:/lares/hand/lei-unstrung/<cid>`
+ * (packages/lararium-mesh/src/hand-store-tiddlers.ts).
  */
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
@@ -21,7 +21,7 @@ import { join } from "node:path";
 const [dir, rite, branch] = process.argv.slice(2);
 if (!dir || !rite || !branch || !existsSync(dir)) process.exit(0);
 
-const PREFIX = "$:/lares/swarm/";
+const PREFIX = "$:/lares/hand/";
 const tiddlers = [];
 for (const file of readdirSync(dir)) {
   if (!file.endsWith(".json")) continue;
