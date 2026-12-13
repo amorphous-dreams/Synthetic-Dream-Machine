@@ -33,13 +33,15 @@ const put = (rel: string, text: string): void => { const p = join(root, ...rel.s
  *  every canon carrier rests in `bags/`) under a slug no other run names, and takes it away after. It holds one file, so an
  *  export has something to show. */
 const checkoutWikis = join(repoRoot, "wikis");
+// A clean clone holds no wikis/; the fixture leaves the checkout as it found it.
+const wikisStood = existsSync(checkoutWikis);
 const SOURCED = `keep-house-only-${process.pid}`;
 beforeAll(() => {
   const at = join(checkoutWikis, SOURCED, "ha.ka.ba", SOURCED);
   mkdirSync(at, { recursive: true });
   writeFileSync(join(at, "page.tid"), `title: lar:///ha.ka.ba/${SOURCED}/page\ntype: text/vnd.tiddlywiki\n\na page the checkout holds\n`);
 });
-afterAll(() => { rmSync(join(checkoutWikis, SOURCED), { recursive: true, force: true }); });
+afterAll(() => { rmSync(wikisStood ? join(checkoutWikis, SOURCED) : checkoutWikis, { recursive: true, force: true }); });
 
 function doors(canonWikis: string): BundleDoors {
   const no = async (): Promise<never> => { throw new Error("no import here"); };
