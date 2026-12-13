@@ -292,8 +292,15 @@ witness_scene() {
     cid=$(dc ps -q --status running "$svc" | head -n 1)
     [ -n "$cid" ] || die "witness: no $svc runs"
     health=$(docker inspect --format '{{.State.Health.Status}}' "$cid" 2>/dev/null || printf 'none')
-    [ "$health" = healthy ] || die "witness: $svc reads $health"
-    wit "$svc healthy" ok
+    if [ "$health" = healthy ]; then wit "$svc healthy" ok; continue; fi
+    # The scratch forge stands with no hands by law (its stand-ins answer no body), so its probe reads one relation
+    # broken: the launch caps. Ground, trust and door must still answer; any other broken relation reads red.
+    [ "$svc" = forge-node ] || die "witness: $svc reads $health"
+    # The last probe alone speaks for now: earlier probes may name a door still standing up.
+    said=$(docker inspect --format '{{json .State.Health.Log}}' "$cid" 2>/dev/null | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const l=JSON.parse(s||"[]");process.stdout.write(String((l[l.length-1]||{}).Output||""))})') || said=""
+    case "$said" in *'"relation":"launch caps"'*) ;; *) die "witness: forge-node reads $health, and not for its absent hands: $said" ;; esac
+    case "$said" in *'"relation":"ground"'*|*'"relation":"trust"'*|*'"relation":"door"'*) die "witness: forge-node reads a broken relation beside its hands: $said" ;; esac
+    wit "forge-node stands handless (ground, trust, door answer)" ok
   done
   (cd "$ROOT" && bash tools/lares-container.sh census </dev/null >/dev/null) || die "witness: census exits nonzero"
   wit "census" ok
