@@ -20,7 +20,7 @@ uri-path  = "ha.ka.ba/lares/api/pono/affordance"
 
 An ''affordance carrier'' describes one thing the house affords: its arguments, its examples, its gate, its refusals with their cures, its answers, and every door that reaches it. A CLI verb, an MCP tool, a TW5 action widget and a console call each stand as a ''skin'' of one carrier and hold no words of their own; each renders the carrier. One filter on the address gathers the carrier, its code, its tests, its canon law and its act records, so two doors for one power show as two skins under one address, in plain sight.
 
-''A carrier describes; it never grants'' (Domain Affordances law 1). No slot, field or tag of a carrier feeds an admission check. `#/gate` carries testimony of the gate; the door checks the ocap. A drift law compares the testimony to the handler, never the reverse.
+''A carrier describes; it never grants'' (Domain Affordances law 1, <<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/domain-affordances#/four-laws`>>). No slot, field or tag of a carrier feeds an admission check. `#/gate` carries testimony of the gate; the door checks the ocap. A drift law compares the testimony to the handler, never the reverse.
 
 The API root gathers every carrier by tag (operator, 2026-12-04, RULED): each carrier wears `lar:///ha.ka.ba/lares/api`, written fully qualified, so `[tag[lar:///ha.ka.ba/lares/api]]` derives the Affordance Map, and no table lists it. The API root holds two TiddlyWiki-native memberships: the law BY PATH (titles under `lar:///ha.ka.ba/lares/api/…`, this meme among them) and the acts BY TAG. The act kind reads from the bare-bearing title, and the compass functions (`lar.bearing`, `lar.ha`, `lar.ka`, `lar.ba`, lar:///ha.ka.ba/lares/api/filters#/compass) facet the acts with no stored field.
 
@@ -46,7 +46,7 @@ No older seat answers: no forwarder stands at the former `afford` titles, and ev
 
 ''Routes, loops, cures and words read the live stack.'' Spelling to address, per surface, derives from the `#/skins` of the carrier that answers each address over the caller's view (`routesOf`, `lararium-tw5/src/affordance-read.ts`), so a working-layer skin line moves a route and a reveal returns canon's. A call resolves its bearing through the API surface's own filter, `[tag[lar:///ha.ka.ba/lares/api]] :filter[lar.bearing[]match<bearing>]`, so what the surface shows equals what the door does: a carrier a layer seats without the tag routes nowhere and the call refuses `act-unlisted`, naming the listing as its cure; a record that skins no surface (an alias) routes nothing. A verb that lands an act record reads its `#/loop` lines from the same carrier first. The terminal and the seat ask a standing wiki for every word they show: `lares help` renders the house skin's `afford/skin/cli` and `afford/index` through `lares wiki render` (lar:///engine.wiki.renders), the seat renders `afford/skin/mcp` and the menu through the same verb, and a line's params bind at the vessel's `call` against the carrier its stack resolves. No copy of a carrier's words stands beside the wiki; a house standing down renders none. Every answer names the carrier that answered, `carrier/<title> bag/<bag> base/<hash>` on its has line.
 
-''A renamed address (early alpha).'' A rename moves the carrier whole to its new seat and sweeps every reference; no alias record stands at the old address, which answers nothing (the operator's word 2026-11-27: alpha burns aliases, never flags them off). The signed alias record of Domain Affordances law 4 waits on the pono guards' return.
+''A renamed address (early alpha).'' A rename moves the carrier whole to its new seat and sweeps every reference; no alias record stands at the old address, which answers nothing (the operator's word 2026-11-27: alpha burns aliases, never flags them off). The signed alias record of Domain Affordances law 4 (<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/domain-affordances#/four-laws`>>) waits on the pono guards' return.
 
 ''The bag'' follows the package that owns the handler: `lares` for the house's own, `lararium` for mesh affordances. Placement chooses residency; the title never does.
 
@@ -201,6 +201,6 @@ A verb that lands an act record MUST read its slot names, their order and their 
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;CMYI19lcqiMoYuGIgJmmaHrw3XncKq59v1kQArMhDhs`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;T0nmpI6FHUrjkDk68Ht7dEVhgNh9HHF2U5mIVhNzHsY`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -1,0 +1,75 @@
+<<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>
+
+<<^ code=`&#x0001;` from=`?` to=`lar:///ha.ka.ba/lares/api/pono/domain-affordances`>>
+<<^ code=`&#x0002;`>>
+
+```toml meta
+cacheable = true
+role      = "the Domain Affordances Model: every thing the house can do takes a three-term lar: address (an affordance), every grant rides an ocap that points at one, any tiddler may carry those addresses as tags, and four laws keep a name from ever acting as a grant"
+status    = "draft"
+title     = "lar:///ha.ka.ba/lares/api/pono/domain-affordances"
+type      = "text/memetic-wikitext+tiddlywiki"
+uri-path  = "ha.ka.ba/lares/api/pono/domain-affordances"
+```
+
+<<~ kanawai uri=`lar:///ha.ka.ba/lares/ref/RFC-2119`>>
+
+<<~ ahu slot=`#/head`>>
+
+! Domain affordances ~ a name for each thing the house can do
+
+Three lanes built three doors for one power, and nobody saw the duplication until review. The cure names each thing the house can do with an address shaped like a `lar:` root, and tags the code, tests and canon for it with that address, so duplicate doors show up as several tiddlers under one name.
+
+The name reads ha.ka.ba on itself: //domain// the heading, //affordances// the angle, //model// the dynamic. The word "capability" stays out of the name on purpose, since it meant both the feature (what the house can do) and the grant (what a holder may do); this meme gives each sense its own word.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/affordance`>>
+
+!! Affordance ~ what the house affords, written from its verb
+
+An ''affordance'' names something the house affords, addressed `lar:///domain.facet.does` under the root law of <<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/lar-uri`>>: t1 the heading (a noun, the territory faced, drifting slowest) · t2 the angle (a cross-cutting facet) · t3 the dynamic (the verb, drifting fastest). The set never forms a tree. Examples: `custody.archive.seals` · `custody.hand.acts` · `rite.restand.resumes` · `face.visit.reads` · `oracle.cast.throws` · `render.road.projects`. The whole set reads as the ''Affordance Map''.
+
+''Tags on any tiddler.'' Code-wrapping tiddlers, tests, spec memes, prose, drafts and rulings MAY all carry affordance addresses as tags, so one filter on an address gathers code, tests, canon, rulings and live drafts together. A private draft keeps its draft mark: it surfaces under an affordance only in its own face's view, and a shared view never counts what it may not read.
+
+''Domains.'' The seed headings stand as catma: custody · rite · face · realm · carriage · engine · render · oracle · lei. Further headings derive by use; renaming one takes a talk story, since a heading drifts slowest and every address under it follows.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/ocap`>>
+
+!! Ocap ~ the grant, by genus and species
+
+A grant takes the name ''ocap'' (the genus): it carries its affordance's address and its authority together, travels with each request, and binds to a key (<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/orichalcum-capabilities`>>). Each species keeps its own life: a ''lei'' (counted, signed consent per face per rite, spent by use, returned by landing) · a ''rusuban'' (a cross-face write bound to the target face's opening) · a ''share'' (standing read or write on a bag or wiki) · a ''cabal ocap'' (membership standing) · a ''keyhive delegation'' (document reach).
+
+The name sets a law the code MUST meet: a grant checked by table lookup, the access-control-list shape, fails the name, and a review reads it that way.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/four-laws`>>
+
+!! The four laws ~ each cures a wound prior art paid for
+
+# ''Tags gather, ocaps authorize.'' An address alone grants nothing; a tag reads as a pet name. A system where naming a thing reaches it grows ambient authority, and the confused deputy follows.
+# ''Wildcards ride grants and filters only, in t2 and t3, never t1, and expand when the grant gets written.'' Verbs drift fastest, so a floating `custody.hand.*` would capture hand acts invented after the giver consented. The grant records the addresses the wildcard named at that moment, and a later verb takes a new grant.
+# ''t2 reads as a cross-cutting facet, never a sub-resource.'' The test: the value means something under more than one heading. A t2 that only makes sense under one t1 marks a tree growing where the law forbids one.
+# ''Each ocap species carries its revocation story, and every rename carries a signed alias record.'' Revoke wins. A meaning-bearing address drifts as the house learns, and the alias keeps an old grant pointing at what its giver meant. In early alpha a rename sweeps every reference and leaves no alias, and the signed alias record waits on the pono guards' return (<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/residency`>>).
+
+''Tell:'' a door that admits a caller because a record carries the right tag; a grant whose wildcard grew after signing; a facet that nests; a species nobody can revoke. ''Recover:'' move the check to the ocap, re-cut the grant over named addresses, flatten the facet, write the revocation before the species ships.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/edges`>>
+
+!! Edges
+
+* <<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/lar-uri`>> ~ the three-term root law the address rides.
+* <<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/orichalcum-capabilities`>> ~ the capability substrate an ocap binds to.
+* <<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/has-stack`>> ~ the nameless entity holding a stack: every face, realm and workspace holds its ocaps the same way.
+* <<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/catmas`>> #/two-joints ~ where the house places a gate, and where a receipt suffices.
+
+<<~/ahu>>
+
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;LBxVxsU1l-sCnBVm2KlhZoEKuQdO-A0C4Bm6l0o6TW8`>>
+
+<<^ code=`&#x0004;` to=`?`>>
