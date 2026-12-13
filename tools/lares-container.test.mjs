@@ -91,7 +91,7 @@ process.exit(code);
 `);
 }
 
-async function run(shim, argv, { env = {}, envFile, envAt = "hearth", tty, checkout, wornFace, keepSeat, houseFiles = {}, viaHarnessShell = false, rawSeat = false, hostInput, input, refuseInput = false, hostName = "host.mem", hostSibling, fifo = false, hostCwd = false, origin = false, sync, readFiles = [] } = {}) {
+async function run(shim, argv, { env = {}, envFile, envAt = "hearth", tty, checkout, wornFace, houseFiles = {}, viaHarnessShell = false, rawSeat = false, hostInput, input, refuseInput = false, hostName = "host.mem", hostSibling, fifo = false, hostCwd = false, origin = false, sync, readFiles = [] } = {}) {
   const dir = await mkdtemp(join(tmpdir(), "lares-container-"));
   try {
     const log = join(dir, "calls.log");
@@ -140,7 +140,6 @@ async function run(shim, argv, { env = {}, envFile, envAt = "hearth", tty, check
       `case " $* " in *"inspect --format {{.Image}} "*) if [ -n "\${FAKE_PULAMA_ID:-}" ] && [ "$last" = "\${FAKE_PULAMA_ID}" ]; then printf '%s\\n' "\${FAKE_PULAMA_IMAGE:-}"; exit "\${FAKE_PULAMA_INSPECT_RC:-0}"; fi; [ "\${FAKE_VESSEL_INSPECT_RC:-0}" = 0 ] || exit "\${FAKE_VESSEL_INSPECT_RC}"; printf '%s\\n' "\${FAKE_VESSEL_IMAGE:-}"; exit 0;; esac\n` +
       // A keep seat reads its route on a pty alone: the fake answers the pūlama's refusal unless the exec forces one, and
       // under one writes as a pty does, the prompt with no newline, then CRLF lines.
-      `case " $* " in *"pulama-main.js keep-seat"*) case " $* " in *" exec --no-TTY=false pulama "*) ;; *) printf '%s\\n' '{"op":"keep-seat","reading":"refused","code":"route-needs-a-terminal","message":"a keep seat reads its route from a real terminal alone"}'; exit 1;; esac; printf '%s' 'pūlama route, to seat the house'"'"'s keep pair: '; printf '\\r\\n'; [ -z "\${FAKE_KEEP_SEAT_LINE:-}" ] || printf '%s\\r\\n' "\${FAKE_KEEP_SEAT_LINE}"; exit "\${FAKE_KEEP_SEAT_RC:-0}";; esac\n` +
       `case " $* " in *" pulama node -e "*) code=''; take=''; for a in "$@"; do if [ -n "$take" ]; then code=$a; take=''; elif [ "$a" = -e ]; then take=1; fi; done; exec node -e "$code";; esac\n` +
       // THE PŪLAMA'S STATUS (lit, the admitted set): lit and admitting nothing unless a test scripts another answer; a light
       // marks the run, and a status after it answers FAKE_PULAMA_STATUS_AFTER where a test names one.
@@ -224,7 +223,6 @@ async function run(shim, argv, { env = {}, envFile, envAt = "hearth", tty, check
     const house = join(dir, "house");
     // `wornFace` plants the face the shim last saw worn (`config/last-worn-face`), as a prior `wear N` left it.
     if (wornFace !== undefined) { await mkdir(join(house, "config"), { recursive: true }); await writeFile(join(house, "config", "last-worn-face"), `${wornFace}\n`); }
-    // `keepSeat` plants a keep seat already resting (`config/keep-seat.json`), as an earlier seating left it.
     // `houseFiles` plants files under the house root by relative path (a pūlama's state entries, a pending rebuild).
     // A key or text naming `@HEAD@` / `@TREE@` waits for the scratch checkout (planted below, once its revision reads).
     const afterCheckout = (rel, text) => rel.includes("@HEAD@") || rel.includes("@TREE@") || text.includes("@HEAD@") || text.includes("@TREE@");
@@ -233,7 +231,6 @@ async function run(shim, argv, { env = {}, envFile, envAt = "hearth", tty, check
     await mkdir(join(house, "hearth", "identity"), { recursive: true });
     await writeFile(join(house, "hearth", "identity", "face-index.json"), JSON.stringify({ faces: [{ custodyId: "f0" }, { custodyId: "f1" }, { custodyId: "f2" }] }) + "\n");
     for (const [rel, text] of Object.entries(houseFiles)) { if (afterCheckout(rel, text)) continue; await mkdir(join(house, rel, ".."), { recursive: true }); await writeFile(join(house, rel), text); }
-    if (keepSeat !== undefined) { await mkdir(join(house, "config"), { recursive: true }); await writeFile(join(house, "config", "keep-seat.json"), JSON.stringify(keepSeat) + "\n", { mode: 0o600 }); }
     const fill = (v) => typeof v === "string" ? v.replaceAll("@HOUSE@", house) : v;
     const home = env.HOME ? fill(env.HOME) : join(dir, "home");
     await mkdir(join(home, ".lares"), { recursive: true });
@@ -320,7 +317,6 @@ async function run(shim, argv, { env = {}, envFile, envAt = "hearth", tty, check
     let received = null; try { received = await readFile(`${log}.stdin`); } catch {}
     if (SUITE_SEAT && !rawSeat && filled.CLAUDECODE === undefined && !viaHarnessShell) calls = calls.replaceAll(" -e CLAUDECODE", "");
     let worn = null; try { worn = (await readFile(join(house, "config", "last-worn-face"), "utf8")).trim(); } catch {}
-    let seat = null; let seatMode = null; try { seat = JSON.parse(await readFile(join(house, "config", "keep-seat.json"), "utf8")); seatMode = (await stat(join(house, "config", "keep-seat.json"))).mode & 0o777; } catch {}
     const made = {};
     for (const c of ["hearth", "sensoriums", "faces", "realms", "library", "config", "forge", "pulama/socket"]) { try { await readdir(join(house, c)); made[c] = true; } catch { made[c] = false; } }
     let cacheLeft = null; try { cacheLeft = await readdir(join(house, "cache")); } catch {}
@@ -329,7 +325,7 @@ async function run(shim, argv, { env = {}, envFile, envAt = "hearth", tty, check
     let keepOwed = false; try { await stat(join(house, "run", "keep-owed")); keepOwed = true; } catch {}
     // A standing report outlives no call: the shim reads and removes the one its route asked about, and drops every other.
     let reportsLeft = []; try { reportsLeft = (await readdir(join(house, "config"))).filter((f) => f.startsWith("standing-report.")); } catch {}
-    return { ...r, read, calls, received, dir, made, worn, seat, seatMode, cacheLeft, vesselLog, keepOwed, reportsLeft, house };
+    return { ...r, read, calls, received, dir, made, worn, cacheLeft, vesselLog, keepOwed, reportsLeft, house };
   } finally { await rm(dir, { recursive: true, force: true }); }
 }
 
@@ -582,9 +578,9 @@ test("sh: reset clears the hearth alone, after its refusals; sensoriums, faces, 
     assert.match(done.stdout, /sensoriums, faces, realms, library, config, the env file and the image stay/);
     // THE PROMPT SAYS PLAINLY that faces and realms stay, private cleartext memory among them, and that the founding ingests them again.
     assert.match(done.stdout, /faces and realms stay, and with them the private memory of every face in cleartext/);
-    assert.match(done.stdout, /the next export names those folders/);
-    // A bundle under config stays across the reset, and so does its import journal, keyed by the faces it landed on.
-    assert.match(done.stdout, /a bundle exported under .*\/config stays, and so does its import journal \(keyed by the faces it landed on, so the re-founded faces import it afresh\)/);
+    // The keep carries that memory off the machine: each tree pushes to its own origin, and a clone carries it to another.
+    assert.match(done.stdout, /Each face and realm tree pushes to its own origin at the keep/);
+    assert.doesNotMatch(done.stdout, /lares export|import journal/);
     assert.deepEqual(await readdir(hearth), []);
     for (const k of kept) assert.equal(await readFile(join(k, "keep"), "utf8"), "stays");
     assert.equal(await readFile(join(dir, ".lares", "lares-surface.env"), "utf8"), "# stays\n");
@@ -2290,30 +2286,6 @@ test(`${name}: kahua-sign-hand-chain: under a pūlama, kahua lift reads the term
   const staged = await run(shim, ["kahua", "get", "T"], { envFile: PULAMA_ENV, env: { FAKE_RUNNING_ID: "cid" } });
   assert.match(staged.calls, /lares node \S+ kahua get T/);
   assert.doesNotMatch(staged.calls, /pulama-main\.js sign/);
-});
-test(`${name}: pulama-keep-seat-writes-the-seat: the pūlama's seat line lands verbatim as config/keep-seat.json (0600), the signer never shown; an existing seat refuses without --reseat; a refusal writes nothing`, { skip }, async () => {
-  const seat = { publicKey: "ab".repeat(32), stretchSalt: "11".repeat(16), tree: { slots: [{ kind: "passphrase", salt: "s1" }] }, verifyKey: "cd".repeat(32) };
-  const signer = "ef".repeat(32);
-  const line = JSON.stringify({ op: "keep-seat", reading: "seated", seat, signer });
-  const env = { FAKE_KEEP_SEAT_LINE: line };
-  const r = await run(shim, ["pulama", "keep-seat"], { envFile: PULAMA_ENV, tty: "", env });
-  assert.equal(r.status, 0, r.stdout);
-  assert.doesNotMatch(r.stdout + (r.stderr ?? ""), new RegExp(signer), "the signer never shows");
-  // A captured stdout makes compose drop the pty, so the exec forces one: the route reads on the operator's terminal.
-  assert.match(r.calls, /--profile pulama exec --no-TTY=false pulama node packages\/lararium-node\/dist\/src\/pulama-main\.js keep-seat/);
-  assert.match(r.stdout, /type it, then Enter/, "the shim's own line stands as the prompt the capture swallows");
-  assert.deepEqual(r.seat, JSON.parse(line), "the line lands verbatim: the house CLI reads it whole");
-  assert.equal(r.seatMode, 0o600);
-  const again = await run(shim, ["pulama", "keep-seat"], { envFile: PULAMA_ENV, tty: "", env, keepSeat: r.seat });
-  assert.notEqual(again.status, 0);
-  assert.match(again.stdout, /a keep seat already rests/);
-  assert.doesNotMatch(again.calls, /keep-seat/);
-  const refused = await run(shim, ["pulama", "keep-seat"], { envFile: PULAMA_ENV, tty: "", env: { FAKE_KEEP_SEAT_LINE: JSON.stringify({ op: "keep-seat", reading: "refused", code: "pulama-unlit", message: "light it first" }), FAKE_KEEP_SEAT_RC: "1" } });
-  assert.notEqual(refused.status, 0);
-  assert.match(refused.stdout, /pulama-unlit/);
-  const noTty = await run(shim, ["pulama", "keep-seat"], { envFile: PULAMA_ENV, env: { FAKE_KEEP_SEAT_LINE: line } });
-  assert.notEqual(noTty.status, 0);
-  assert.match(noTty.stderr, /reads its route on a terminal/);
 });
 // RE-WEAR AFTER A STAND: the worn face lives in the vessel's process memory, so a re-stand under a pūlama can hold the key
 // with faces lit and none worn. The shim reads the mount (the census frame's `worn`), not the key alone, and wears the

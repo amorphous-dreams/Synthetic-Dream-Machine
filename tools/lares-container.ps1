@@ -570,8 +570,8 @@ function KeepBeforeDown {
   if ($hostCli) { $cmd = $hostCli; $pre = @() }
   elseif (Get-Command node -ErrorAction SilentlyContinue) { $cmd = 'node'; $pre = @((Join-Path $Root 'packages/lares-cli/bin/lares.mjs')) }
   else { $script:KeepSaid = 'no host node answered, so nothing kept'; [Console]::Error.WriteLine('lares-container: no host node answers, so down keeps nothing; `lares rite keep` keeps by hand'); return }
-  # SAID UP FRONT: a house that moved cuts and pushes a keep inside the stop, which can take minutes.
-  [Console]::Error.WriteLine('lares-container: keeping first (rite keep if-due=true): a house that moved cuts and pushes its keep before the stop')
+  # SAID UP FRONT: a house that moved pushes its trees inside the stop, which can take minutes.
+  [Console]::Error.WriteLine('lares-container: keeping first (rite keep if-due=true): a house that moved pushes its trees before the stop')
   # THE MARK CLEARS ON A REAL KEEP: an answer naming no workspace (`"workspace":null`) kept nothing, and the keep stays owed.
   # THE KEEP'S WORDS OUTLIVE THE PASTE: its stderr rests at the house's run/keep-last.log (overwritten each keep), then reaches the terminal.
   $kbLog = Join-Path (Join-Path $House 'run') 'keep-last.log'
@@ -1867,38 +1867,7 @@ switch ($verb) {
         if ($rest.Count -ne 2 -or $rest[1] -cnotmatch '^sha256:[0-9a-f]{64}$') { Die 'pulama unadmit takes one image digest (sha256:<64 hex>)' }
         Compose (@('--profile', 'pulama', 'exec') + $NoTty + @((PulamaSvc), 'node', $PulamaMain, 'unadmit', $rest[1]))
       }
-      'keep-seat' {
-        # The keep seat on a pūlama house: the pūlama proves the steward's route on this terminal and answers the wrapped seat
-        # plus the local signing seed on one stdout line; the shim writes that line verbatim as config/keep-seat.json (owner
-        # read-write, temp file then move), since the house CLI reads it whole. The signer never reaches the screen or a log.
-        $reseat = ($rest.Count -ge 2 -and $rest[1] -eq '--reseat')
-        if ($rest.Count -gt 2 -or ($rest.Count -eq 2 -and -not $reseat)) { Die 'pulama keep-seat takes only --reseat' }
-        if (-not $script:Tty) { Die 'pulama keep-seat reads its route on a terminal; run it on one (nothing seated)' }
-        $seatFile = Join-Path (Join-Path $House 'config') 'keep-seat.json'
-        if ((Test-Path $seatFile) -and -not $reseat) { Die "a keep seat already rests at $seatFile; pass --reseat to replace it" }
-        # The route rides a forced terminal, the answer a capture: a captured stdout makes compose drop the pseudo-terminal
-        # (--no-TTY defaults to "stdout reads no terminal") and the pūlama refuses route-needs-a-terminal, so the exec forces
-        # one (--no-TTY=false): keystrokes reach the pūlama's pty in raw mode (no echo), and every byte it writes, its own
-        # prompt and the seat line, folds into the capture, never the screen. The line below stands as the prompt.
-        [Console]::Error.WriteLine("lares-container: the pūlama now reads the steward's route to seat the keep: type it, then Enter (typed, unseen)")
-        $line = ''
-        & docker compose @Base --profile pulama exec --no-TTY=false (PulamaSvc) node $PulamaMain keep-seat | ForEach-Object {
-          $l = "$_".Trim("`r")
-          if ($l.StartsWith('{"op":"keep-seat"')) { $line = $l }
-        }
-        if (-not $line) { Die 'the pūlama answered no seat; nothing written' }
-        $answer = $line | ConvertFrom-Json
-        if ($answer.reading -eq 'refused') { Die "the pūlama seated nothing: $($answer.code) ($($answer.message))" }
-        if ($answer.reading -ne 'seated' -or -not $answer.seat -or -not ($answer.signer -is [string]) -or -not ($answer.seat.publicKey -is [string])) { Die "the pūlama's seat line read malformed; nothing written" }
-        $json = $line
-        New-Item -ItemType Directory -Force -Path (Join-Path $House 'config') | Out-Null
-        $tmp = "$seatFile.$PID.tmp"
-        [System.IO.File]::WriteAllText($tmp, $json + "`n")
-        if (-not $IsWindows) { & chmod 600 $tmp }
-        Move-Item -Force -LiteralPath $tmp -Destination $seatFile
-        [Console]::Error.WriteLine("lares-container: the keep seat rests at $seatFile (0600); a keep now seals under it")
-      }
-      default { Die 'pulama takes down, restand, light [<N>…] [admit=true], lock [<N>…], admit, unadmit <digest>, recard <N>, backup <N>, rekey vessel|<N>, keep-seat, name-successor [<rev>], take-fire, status or tessera' }
+      default { Die 'pulama takes down, restand, light [<N>…] [admit=true], lock [<N>…], admit, unadmit <digest>, recard <N>, backup <N>, rekey vessel|<N>, name-successor [<rev>], take-fire, status or tessera' }
     }
   }
   'logs'  { Compose (@('logs') + $rest + @('lares')) }

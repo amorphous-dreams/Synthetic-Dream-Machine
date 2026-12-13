@@ -286,7 +286,7 @@ test("wake-names-unmatched-half: a begun half without its landed, and a landed w
 
 // The keep rite: the wake reads the keep line at the workspace the house config names, and names a red keep tessera with its cure.
 const { keepArgv, keepWorkspaceOf } = core;
-const BUNDLE = "f".repeat(64);
+const CUT = "f".repeat(64);
 const TESSERA = "9".repeat(64);
 
 test("wake-names-the-keep-line: the wake reads the keep lei at the configured keep workspace and names it", async () => {
@@ -313,14 +313,14 @@ test("wake-names-the-keep-line: the wake reads the keep lei at the configured ke
   assert.equal(keepWorkspaceOf({}, null), null);
 });
 
-test("wake-names-a-red-keep-tessera-and-its-cure: a keep cut and never landed names its workspace, its bundle and the rite that lands it", async () => {
+test("wake-names-a-red-keep-tessera-and-its-cure: a keep cut and never landed names its workspace, its cut and the rite that lands it", async () => {
   const receipts = [{ act: "rite-begun", rite: "keep", tessera: TESSERA }];
-  const conferre = { par: [], red: [{ tessera: TESSERA, rite: "keep", red: "landed-absent", branch: "backup", head: BUNDLE }] };
+  const conferre = { par: [], red: [{ tessera: TESSERA, rite: "keep", red: "landed-absent", branch: "backup", head: CUT }] };
   const context = await wake({ run: runner({
     observe: answered(UP), homes: answered("h"), index: answered(page([])), halves: answered(JSON.stringify({ ok: true, data: { receipts, conferre } })),
   }) });
   assert.match(context, /Lares tessera conferre: 0 par, 1 red/);
-  assert.match(context, new RegExp(`Lares keep red: tessera ${"9".repeat(12)} \\(workspace "backup", bundle ${"f".repeat(16)}\\) reads landed-absent: cut and never landed; cure: lares rite keep workspace=backup \\(it pushes what waits and lands it\\)`));
+  assert.match(context, new RegExp(`Lares keep red: tessera ${"9".repeat(12)} \\(workspace "backup", cut ${"f".repeat(16)}\\) reads landed-absent: cut and never landed; cure: lares rite keep workspace=backup \\(it pushes what waits and lands it\\)`));
   // CONTROL: a red half of another rite names no keep cure.
   const other = await wake({ run: runner({
     observe: answered(UP), homes: answered("h"), index: answered(page([])),

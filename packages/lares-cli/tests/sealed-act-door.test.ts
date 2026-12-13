@@ -69,8 +69,8 @@ import { wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import type { SessionFace } from "@lararium/mesh/session-contract";
 import { Repo } from "../../lararium-node/node_modules/@automerge/automerge-repo/dist/index.js";
 import { dispatch } from "../src/bin/lares.js";
-import { TEST_ROUTE_PASSPHRASE } from "../src/keep-seat.js";
 import { sealedActVia } from "../src/sealed-act-door.js";
+import { TEST_PASSPHRASE } from "./support/found-route.js";
 import { sendCustodyFrame } from "../src/custody-door.js";
 import { carryOwnName, clearOwnName, makeFleetDeclarationStore, makeFleetPetnameStore, readFleetSelves } from "../src/daemon-persona-store.js";
 import { loadHandleBook, saveHandleBook, sealedDeclarationStore, sealedPetnameStore } from "../src/sealed-records.js";
@@ -92,7 +92,7 @@ async function stage(): Promise<string> {
   const homes = vesselCustodyHomes();
   mkdirSync(homes.identity, { recursive: true, mode: 0o700 });
   const io = new FsCustodyIo(homes);
-  const founded = await foundCustody({ io, homes, slots: [{ t: 1, pins: [{ kind: "passphrase", passphrase: TEST_ROUTE_PASSPHRASE }] }] });
+  const founded = await foundCustody({ io, homes, slots: [{ t: 1, pins: [{ kind: "passphrase", passphrase: TEST_PASSPHRASE }] }] });
   const holder = makeCustodyHolder({ io, homes });
   await holder.adopt(founded.treeKey);
   seatCustody(holder);

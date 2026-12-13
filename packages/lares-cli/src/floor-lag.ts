@@ -11,7 +11,7 @@ import { dirname, join, resolve } from "node:path";
 import { wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { parseShareFile, type ShareEntry } from "@lararium/mesh/share-config";
 import { daemonBagsDir, liveLay, mirrorFiles, TEMP_LAYER_DIR, type MirrorLaid, type MirrorWave } from "@lararium/node";
-import { LIVE_BUNDLE_DOORS, mountFaceOf, type BundleDoors } from "./commands/house-bundle.js";
+import { liveFaces, mountFaceOf, type VesselFace } from "./vessel-faces.js";
 import { LIVE_SHARE_DOORS } from "./share-doors.js";
 import { runVerb } from "./verb-call.js";
 import { submitIngest } from "./ingest-core.js";
@@ -29,7 +29,7 @@ export interface HouseLag { readonly wikis: string | null; readonly benches: rea
 
 /** The doors the lag reads through, injectable so a test drives them with no vessel standing. */
 export interface LagDoors {
-  readonly faces: BundleDoors["faces"];
+  readonly faces: () => Promise<readonly VesselFace[]>;
   /** Whether a slug's canon stands under the canon source (the floor carries it). */
   readonly sourced: (slug: string) => boolean;
   /** The `wikis` dir beside the canon source, where a sourced wiki's one workspace folder rests; null: none stands. */
@@ -43,7 +43,7 @@ export interface LagDoors {
 }
 
 export const LIVE_LAG_DOORS: LagDoors = {
-  faces: LIVE_BUNDLE_DOORS.faces,
+  faces: liveFaces,
   sourced: (slug) => { try { return canonIsDisk({ holding: slug, source: join(daemonBagsDir(), slug) }); } catch { return false; } },
   canonWikis: () => { try { return join(dirname(resolve(daemonBagsDir())), "wikis"); } catch { return null; } },
   scan: (wave) => liveLay(wave, false, { did: vesselDid, submit: submitIngest }),

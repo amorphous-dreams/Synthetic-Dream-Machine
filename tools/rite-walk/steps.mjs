@@ -306,7 +306,7 @@ const pourEngineer = async (ctx) => {
   const worn = await wear(1)(ctx);
   if (!worn.ok) return worn;
   return (await engineerReads(ctx)) ? { ok: true, answer: `the engineer's wear poured its stage, which reads ${STAGED}` }
-    : { ok: false, answer: `the engineer's pre-export kahua item ${STAGED} never reached its stage at the engineer's wear` };
+    : { ok: false, answer: `the engineer's kahua item ${STAGED}, staged before the re-found, never reached its stage at the engineer's wear` };
 };
 const found = cli((ctx) => ["found", "hearth=true", `name=${FACES.steward}`, "chair=dreamnet-kahu-0", `faces=${FACES.engineer},${FACES.referee}`, `root=${ctx.root}`, "skip-build=true", "json=false"], "the hearth stands");
 /** THE STAND, as the shim's `up` walks it: the vessel stands, then `lares wear pour=true` pours every lit face once, names each off
@@ -442,8 +442,6 @@ export const STEPS = Object.freeze([
   { id: "hold-referee", fence: "lares wiki hold notes", needs: ["hold-wear-referee", "notes-share"], run: hold },
   { id: "hold-wear-steward", fence: "lares wear 0", via: SC, needs: ["up-to-release"], expect: "wears 0", run: wear(0) },
   { id: "hold-steward", fence: "lares wiki hold notes", nth: 1, needs: ["hold-wear-steward", "notes-share"], run: hold },
-  { id: "export", fence: "lares export ~/.lares/config/carry-2", needs: ["hold-wear-steward"], expect: "the bundle reads back against its manifest",
-    run: cli((ctx) => ["export", ctx.carry(), "json=false"]) },
   { id: "down-to-refound", fence: "lares down", nth: 1, needs: ["up-to-release"], expect: "the vessel stops", run: down },
   { id: "reset", fence: "lares reset", unreached: "host-shim", standIn: true, needs: ["down-to-refound"] },
   { id: "refound", fence: FOUND, via: SC, needs: ["reset"], expect: "the hearth stands", run: found },
@@ -466,21 +464,14 @@ export const STEPS = Object.freeze([
       }
       return { ok: true, answer: said.join(" · ") };
     } },
-  { id: "import", prose: "Then `lares import ~/.lares/config/carry-2 apply=true`", needs: ["export", "pour-wear-referee"], expect: "lands nothing and counts every record as `already` or `waiting`",
-    quoted: ["lands nothing and counts every record as `already`"],
+  { id: "pour-again", prose: "A final wear pours nothing.", needs: ["pour-wear-referee"], expect: "the engineer's stage still reads its item, and the referee wears again",
     run: async (ctx) => {
-      // The engineer's kahua head re-lifts at its own wear: import worn as the engineer first, and its stage must read the item.
+      // The engineer's kahua head rode its tree across the re-founding: worn again, its stage must still read the item.
       const worn = await ctx.wear(1);
       if (worn?.wears !== 1) return { ok: false, answer: `the engineer never stood worn: ${JSON.stringify(worn)}` };
-      const own = await ctx.cli(["import", ctx.carry(), "apply=true", "json=false"]);
-      if (own.code !== 0) return { ok: false, answer: `engineer's import: ${refusalOf(own)}` };
-      if (!(await engineerReads(ctx))) return { ok: false, answer: `after the engineer's import its kahua stage never reads ${STAGED}` };
+      if (!(await engineerReads(ctx))) return { ok: false, answer: `at the engineer's wear again its kahua stage never reads ${STAGED}` };
       const back = await ctx.wear(2);
-      if (back?.wears !== 2) return { ok: false, answer: `the referee never stood worn: ${JSON.stringify(back)}` };
-      const r = await ctx.cli(["import", ctx.carry(), "apply=true", "json=false"]);
-      if (r.code !== 0) return { ok: false, answer: refusalOf(r) };
-      const counts = r.stdout.split("\n").map((l) => l.trim()).filter((l) => /\blanded \d+/.test(l));
-      return { ok: counts.length > 0 && counts.every((l) => /\blanded 0\b/.test(l)), answer: counts.join(" · ") || lineOf(r.stdout) };
+      return back?.wears === 2 ? { ok: true, answer: `the engineer's stage reads ${STAGED}; the referee wears again` } : { ok: false, answer: `the referee never stood worn: ${JSON.stringify(back)}` };
     } },
   { id: "pin-at-genesis", prose: "''The floor pin starts again at genesis.''", needs: ["up-refounded"], expect: "pinSource: genesis · board: absent",
     quoted: ["`pinSource: genesis`, `board: absent`"],

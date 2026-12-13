@@ -556,7 +556,7 @@ export function keepLines(workspace, result) {
 
 /** The cure for one red keep tessera in conferre's reading. */
 function keepRedLine(t) {
-  const at = `tessera ${String(t.tessera).slice(0, 12)} (workspace "${t.branch ?? "?"}", bundle ${String(t.head ?? "?").slice(0, 16)})`;
+  const at = `tessera ${String(t.tessera).slice(0, 12)} (workspace "${t.branch ?? "?"}", cut ${String(t.head ?? "?").slice(0, 16)})`;
   return t.red === "landed-absent"
     ? `Lares keep red: ${at} reads landed-absent: cut and never landed; cure: lares rite keep workspace=${t.branch ?? "<workspace>"} (it pushes what waits and lands it)`
     : `Lares keep red: ${at} reads ${t.red ?? "red"}; read it with lares rite receipts json=true before any keep lands it`;

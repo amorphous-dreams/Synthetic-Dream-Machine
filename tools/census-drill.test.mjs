@@ -5,10 +5,10 @@
 //       class and key; the classes a restore re-mints by design (face relations, kahua cids, CRDT heads, the Nexus AID, the
 //       floor pin) never decide the verdict; a new-base reading takes the new house's own founding entries out of `extra`.
 //   P2  TWO REAL HOUSES: found a scratch house, write memory into its steward's daemon wiki (a free-titled record among it),
-//       found a second face after the stand, share one wiki with a page and one with none, `lares export`, take its census
-//       into a file and take it down (the rite's order: the two houses never stand at once), found a brand-new scratch house
-//       under the same pet-names, `lares import apply=true`, and the witness reads par of the snapshot against the new house's
-//       real read doors. Then on the new house delete one meme, change another and drop one share: the witness reads red,
+//       found a second face after the stand, share one wiki with a page and one with none, take its census into a file and
+//       take it down (the rite's order: the two houses never stand at once), copy its `faces/`, `realms/`, `config/` and
+//       `library/` into a brand-new scratch root (founding runbook 11a), found there under the same pet-names, and the witness
+//       reads par of the snapshot against the new house's real read doors. Then on the new house delete one meme, change another and drop one share: the witness reads red,
 //       exits non-zero, and names all three and nothing else (the meme rests in the working layer alone, so its delete leaves
 //       plainly and raises no kāpae shadow).
 //
@@ -16,7 +16,7 @@
 import "./test-ward-env.mjs";   // the CLI processes this test spawns take the harness's explicit routes
 import assert from "node:assert/strict";
 import { spawn, spawnSync } from "node:child_process";
-import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -104,7 +104,7 @@ test("P1 a missing, a changed and an extra entry each read red under their class
   assert.equal(changed.new, "sha256:a2");
 });
 
-test("P1 a face the exporting house wore and the new census never read reads red by name, never as par", () => {
+test("P1 a face the kept house wore and the new census never read reads red by name, never as par", () => {
   const fresh = reading();
   fresh.face = { engineer: fresh.face.steward };
   const r = compareCensus([reading()], [fresh]);
@@ -248,13 +248,14 @@ const freePort = () => new Promise((resolve) => {
  * unlocked. `lateFace(n, pet)` walks the late-face road a pūlama's shim walks: the vessel stands down, `found face=N` seals
  * and founds the face under the one route, the vessel stands again, and `persona new N` names and pours it there.
  */
-async function standHouse(tag, name) {
+async function standHouse(tag, name, seed = () => {}) {
   const root = mkdtempSync(join(tmpdir(), `lares-census-drill-${tag}-`));
   for (const script of ["test-scratch-marker.mjs"]) {
     const r = spawnSync(process.execPath, [join(repo, "tools", script), root], { encoding: "utf8", env: { ...process.env, LAR_ROOT: root } });
     assert.equal(r.status, 0, `${script}: ${r.stderr}`);
   }
   cpSync(join(repo, "genesis"), join(root, "genesis"), { recursive: true });
+  seed(root);
   const port = await freePort();
   const env = { ...process.env, LAR_ROOT: root, LAR_PORT: String(port), LAR_SAME_ORIGIN: "true" };
   const lares = (args) => spawnSync(process.execPath, [cli, ...args], { cwd: repo, encoding: "utf8", env });
@@ -315,7 +316,7 @@ const PLAIN = "lar:///ha.ka.ba/notes/plain-record";
 const PAGE = "lar:///ha.ka.ba/notes/shared-page";
 const FREE = "plain note";
 
-/** Run the instrument over the exporting house's snapshot and the standing new house; answers its exit and its receipt. */
+/** Run the instrument over the kept house's snapshot and the standing new house; answers its exit and its receipt. */
 const witness = (snapshot, fresh) => {
   const r = spawnSync(process.execPath, [tool, "--old", snapshot, "--new", fresh.root, "--new-port", String(fresh.port), "--json"], {
     cwd: repo, encoding: "utf8", env: process.env, maxBuffer: 256 * 1024 * 1024,
@@ -325,7 +326,7 @@ const witness = (snapshot, fresh) => {
   return { status: r.status, answer, stdout: r.stdout };
 };
 
-test("a-face-born-after-the-stand-exports: a face `persona new` founds on a standing vessel composes at its birth, so its stage reads and the export carries it", { timeout: 600_000 }, async () => {
+test("a-face-born-after-the-stand-keeps: a face `persona new` founds on a standing vessel composes at its birth, so its stage reads and its owner tree stands for the keep", { timeout: 600_000 }, async () => {
   const scratch = mkdtempSync(join(tmpdir(), "lares-census-drill-late-"));
   let house = null;
   try {
@@ -333,9 +334,9 @@ test("a-face-born-after-the-stand-exports: a face `persona new` founds on a stan
     await house.lateFace(1, "engineer");
     const stage = house.lares(["kahua", "get", "face=1"]);
     assert.equal(stage.status, 0, `the late face's stage reads: ${stage.stdout}${stage.stderr}`);
-    const exported = JSON.parse(house.must(["export", join(scratch, "bundle"), "json=true"]).stdout.trim().split("\n").pop());
-    assert.deepEqual(exported.data.faces, ["steward", "engineer"]);
-    assert.ok(!exported.data.omissions.some((o) => o.kind === "face-unread"), JSON.stringify(exported.data.omissions));
+    const { keepTreesOf } = await import(pathToFileURL(join(repo, "packages/lararium-node/dist/src/index.js")).href);
+    const rels = keepTreesOf(house.root).map((t) => t.rel);
+    assert.ok(rels.includes("faces/steward") && rels.includes("faces/engineer"), rels.join(" "));
   } finally {
     await house?.stop();
     if (house) rmSync(house.root, { recursive: true, force: true, maxRetries: 8, retryDelay: 250 });
@@ -343,11 +344,11 @@ test("a-face-born-after-the-stand-exports: a face `persona new` founds on a stan
   }
 });
 
-test("P2 two real houses: export, import, par; then a deleted meme, a changed meme and a dropped share each read red by name", { timeout: 900_000 }, async () => {
+test("P2 two real houses: copy the owner trees into a fresh root, found, par; then a deleted meme, a changed meme and a dropped share each read red by name", { timeout: 900_000 }, async () => {
   const scratch = mkdtempSync(join(tmpdir(), "lares-census-drill-files-"));
   const houses = [];
   try {
-    // ── the exporting house: a steward and an engineer, memory in the steward's daemon wiki, one shared wiki ──────────
+    // ── the kept house: a steward and an engineer, memory in the steward's daemon wiki, one shared wiki ──────────
     const old = await standHouse("old", "steward");
     houses.push(old);
     await old.lateFace(1, "engineer");
@@ -358,8 +359,8 @@ test("P2 two real houses: export, import, par; then a deleted meme, a changed me
     // A wiki that holds no page carries by its catalog entry, beside its share entry.
     old.must(["wiki", "init", "quiet", "json=true"]);
     old.must(["wiki", "share", "quiet", "read=engineer"]);
-    // The rite holds each working layer before the export (a cold wiki reads `document-unavailable`), and the wiki carries a page,
-    // so its working layer travels and the import re-stands it (an empty wiki carries its share entry alone).
+    // The rite holds each working layer before the down (a cold wiki reads `document-unavailable`), and the wiki carries a page,
+    // so its working layer rests on disk and the new founding's pour re-stands it (an empty wiki carries its share entry alone).
     old.must(["wiki", "hold", "notes"]);
     old.must(["wiki", "hold", "quiet"]);
     const page = join(scratch, "page.mem");
@@ -374,29 +375,29 @@ test("P2 two real houses: export, import, par; then a deleted meme, a changed me
     // default (`plain note.tid`) and the restore names by the title its own file states.
     old.must(["put", `title=${PLAIN}`, "text=a plain record", "json=true"]);
     old.must(["put", `title=${FREE}`, "text=a free-titled note", "json=true"]);
-    const bundle = join(scratch, "bundle");
-    old.must(["export", bundle, "json=true"]);
-    // THE SNAPSHOT BEFORE DOWN: the rite takes the exporting house down before the new one stands (one image tag, one port),
-    // so its census rests in a file and every comparison below reads it with the exporting house stopped.
+    // THE SNAPSHOT BEFORE DOWN: the rite takes the kept house down before the new one stands (one image tag, one port),
+    // so its census rests in a file and every comparison below reads it with the kept house stopped.
     const snapshot = join(scratch, "census-old.json");
     const taken = spawnSync(process.execPath, [tool, "census", "--root", old.root, "--port", String(old.port), "--label", "old", "--out", snapshot], { cwd: repo, encoding: "utf8", env: process.env });
     assert.equal(taken.status, 0, taken.stderr);
     await old.stop();
 
-    // ── the brand-new house: the same pet-names, its own keys, then the import ──────────────────────────────────
-    const fresh = await standHouse("new", "steward");
+    // ── the brand-new house: the kept root's owner trees and config copied in, the same pet-names, its own keys ─────
+    const fresh = await standHouse("new", "steward", (root) => {
+      for (const dir of ["faces", "realms", "config", "library"]) if (existsSync(join(old.root, dir))) cpSync(join(old.root, dir), join(root, dir), { recursive: true });
+      // THE IDENTITY-BOUND CONFIG leaves before the founding (founding runbook #/fresh-state); the share file and the consent stay.
+      for (const rel of ["last-worn-face", "kukulu-permanent.json", "face-labels", "kahua-index.toml"]) rmSync(join(root, "config", rel), { recursive: true, force: true });
+      for (const f of existsSync(join(root, "config")) ? readdirSync(join(root, "config")) : []) if (f.startsWith("standing-report.")) rmSync(join(root, "config", f), { force: true });
+    });
     houses.push(fresh);
     await fresh.lateFace(1, "engineer");
-    // The bundle carries the keep seat beside its roster: the staged root's route opens it at the import, and no file crosses.
-    const imported = fresh.lares(["import", bundle, "apply=true", "json=true"]);
-    assert.equal(JSON.parse(imported.stdout.trim().split("\n").pop()).data?.applied, true, `import: ${imported.stdout}\n${imported.stderr}`);
     fresh.must(["wiki", "hold", "notes"]);
     fresh.must(["wiki", "hold", "quiet"]);
 
     // ── PAR over the real read doors ────────────────────────────────────────────────────────────────────────────
     const par = witness(snapshot, fresh);
     const parAnswer = par.answer;
-    assert.equal(parAnswer.verdict, "par", `${JSON.stringify(parAnswer.differences, null, 1)}\nimport: ${imported.stdout.slice(0, 4000)}`);
+    assert.equal(parAnswer.verdict, "par", JSON.stringify(parAnswer.differences, null, 1));
     assert.ok(parAnswer.counts.plain >= 2, `the reading saw both plain records: ${JSON.stringify(parAnswer.counts)}`);
     assert.ok(parAnswer.counts.wikis >= 2, `the reading saw both shared wikis: ${JSON.stringify(parAnswer.counts)}`);
     assert.equal(par.status, 0);
@@ -413,7 +414,7 @@ test("P2 two real houses: export, import, par; then a deleted meme, a changed me
     const mesh = await import(pathToFileURL(join(repo, "packages/lararium-mesh/dist/index.js")).href);
     const shareFile = join(fresh.root, "config", mesh.SHARE_CONFIG_FILE);
     const entries = mesh.parseShareFile(readFileSync(shareFile, "utf8"));
-    assert.ok(entries.some((r) => r.slug === "notes"), "the import wrote the notes share entry");
+    assert.ok(entries.some((r) => r.slug === "notes"), "the copied config carried the notes share entry");
     writeFileSync(shareFile, mesh.serializeShareFile(entries.filter((r) => r.slug !== "notes")));
 
     const red = witness(snapshot, fresh);

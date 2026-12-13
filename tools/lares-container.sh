@@ -203,16 +203,16 @@ keep_before_down() {
     kb_bin="$HOUSE/cli/current/packages/lares-cli/bin/lares.mjs"; [ -f "$kb_bin" ] || kb_bin="$ROOT/packages/lares-cli/bin/lares.mjs"
     set -- node "$kb_bin"
   else KEEP_SAID="no host node answered, so nothing kept"; printf '%s\n' 'lares-container: no host node answers, so down keeps nothing; `lares rite keep` keeps by hand' >&2; return 0; fi
-  # A LOCKED VESSEL CUTS NO KEEP, AND SAYS SO: the keep reads the house through the vessel's key, so over a shut key it would
+  # A LOCKED VESSEL KEEPS NOTHING, AND SAYS SO: the keep flushes the house and strings its lei through the vessel's key, so over a shut key it would
   # only refuse (`vessel-locked`, `flush-unavailable`). The down names the skip in one line and goes on to its census, which reads
   # what a stop would drop; the next keep (`rite keep if-due=true`, at the next down or by hand) keeps a house that moved.
   if key_shut; then
-    KEEP_SAID="skipped: the vessel stands locked, and a locked vessel cuts no keep"
-    printf '%s\n' 'lares-container: the keep skips a locked vessel (it reads the house through the vessel'"'"'s key); the census below names what a stop would drop, and `lares rite keep` keeps a house that moved once it stands unlocked' >&2
+    KEEP_SAID="skipped: the vessel stands locked, and a locked vessel keeps nothing"
+    printf '%s\n' 'lares-container: the keep skips a locked vessel (it flushes the house through the vessel'"'"'s key); the census below names what a stop would drop, and `lares rite keep` keeps a house that moved once it stands unlocked' >&2
     return 0
   fi
-  # SAID UP FRONT: a house that moved cuts and pushes a keep inside the stop, which can take minutes.
-  printf '%s\n' 'lares-container: keeping first (rite keep if-due=true): a house that moved cuts and pushes its keep before the stop' >&2
+  # SAID UP FRONT: a house that moved pushes its trees inside the stop, which can take minutes.
+  printf '%s\n' 'lares-container: keeping first (rite keep if-due=true): a house that moved pushes its trees before the stop' >&2
   # THE MARK CLEARS ON A REAL KEEP alone: a successful envelope (`"ok":true`) naming its workspace (`data.workspace`, non-empty).
   # An answer naming no workspace kept nothing; an empty or malformed one reads as nothing kept. Either way the keep stays owed.
   if kb_out=$(keep_run "$@"); then
@@ -2700,38 +2700,7 @@ case "$verb" in
         [ "${#hex}" -eq 64 ] || die "pulama unadmit takes one image digest (sha256:<64 hex>)"
         # shellcheck disable=SC2046
         compose --profile pulama exec $(tty_flag) "$(pulama_svc)" node "$PULAMA_MAIN" unadmit "$2" ;;
-      keep-seat)
-        # THE KEEP SEAT ON A PŪLAMA HOUSE: the pūlama proves the steward's route on this terminal and answers the WRAPPED
-        # seat plus the local signing seed on one stdout line; the shim writes that line VERBATIM as config/keep-seat.json
-        # (0600, temp file then rename), since the house CLI reads it whole. The pūlama reads config read-only (its label shelf) and writes nothing there. The signer is
-        # secret: it never reaches the screen, a log or argv, only the file.
-        reseat=""; [ "${2:-}" = --reseat ] && reseat=yes
-        [ "$#" -le 2 ] || die "pulama keep-seat takes only --reseat"
-        [ -n "$HAVE_TTY" ] || die "pulama keep-seat reads its route on a terminal; run it on one (nothing seated)"
-        seat_file="$HOUSE/config/keep-seat.json"
-        if [ -e "$seat_file" ] && [ -z "$reseat" ]; then die "a keep seat already rests at $seat_file; pass --reseat to replace it"; fi
-        # THE ROUTE RIDES A FORCED TERMINAL, THE ANSWER A CAPTURE: a captured stdout makes compose drop the pseudo-terminal
-        # (`--no-TTY` defaults to "stdout reads no terminal"), and the pūlama then refuses route-needs-a-terminal, so the
-        # exec forces one (`--no-TTY=false`): the operator's keystrokes reach the pūlama's pty in raw mode (no echo), while
-        # every byte it writes, its own prompt and the seat line, folds into the capture and never reaches the screen. The
-        # shim's line below stands as the prompt; the CRLF the pty writes strips before the one seat line is read, and the
-        # capture clears at once (a key typed before the pūlama lifts echo lands there, never on screen or in a log).
-        printf '%s\n' 'lares-container: the pūlama now reads the steward'"'"'s route to seat the keep: type it, then Enter (typed, unseen)' >&2
-        out=$(compose --profile pulama exec --no-TTY=false "$(pulama_svc)" node "$PULAMA_MAIN" keep-seat) || true
-        line=$(printf '%s\n' "$out" | tr -d '\r' | grep '^{"op":"keep-seat"' | tail -n 1)
-        out=""
-        case "$line" in
-          *'"reading":"seated"'*) ;;
-          *'"reading":"refused"'*) die "the pūlama seated nothing: $(printf '%s' "$line" | sed -e 's/.*"code":"\([^"]*\)".*"message":"\([^"]*\)".*/\1 (\2)/')" ;;
-          *) die "the pūlama answered no seat; nothing written" ;;
-        esac
-        case "$line" in *'"signer":"'*'"seat":{'*|*'"seat":{'*'"signer":"'*) ;; *) die "the pūlama's seat line read malformed; nothing written" ;; esac
-        file=$line
-        mkdir -p -- "$HOUSE/config" || die "cannot make $HOUSE/config; nothing written"
-        tmp="$seat_file.$$.tmp"
-        ( umask 077; printf '%s\n' "$file" > "$tmp" ) && chmod 600 "$tmp" && mv -f -- "$tmp" "$seat_file" || { rm -f -- "$tmp"; die "the seat could not be written to $seat_file"; }
-        printf 'lares-container: the keep seat rests at %s (0600); a keep now seals under it\n' "$seat_file" >&2 ;;
-      *) die "pulama takes down, restand, light [<N>…] [admit=true], lock [<N>…], admit, unadmit <digest>, recard <N>, backup <N>, rekey vessel|<N>, keep-seat, name-successor [<rev>], take-fire, status or tessera" ;;
+      *) die "pulama takes down, restand, light [<N>…] [admit=true], lock [<N>…], admit, unadmit <digest>, recard <N>, backup <N>, rekey vessel|<N>, name-successor [<rev>], take-fire, status or tessera" ;;
     esac ;;
   reset)
     [ "$#" -eq 0 ] || die "reset takes no arguments"
@@ -2759,7 +2728,7 @@ case "$verb" in
     # Any running container that binds the hearth holds the store: a founding run, a harness, a hand-started one.
     holders=$(docker ps -q --filter "volume=$hearth") || die "cannot read running containers (docker ps failed); nothing removed"
     [ -z "$holders" ] || die "reset refuses while a running container binds $hearth: $holders"
-    printf 'LARES_HOUSE: %s\nReset removes every entry inside %s (the pūlama'"'"'s hearth/pulama with it); the hearth directory itself, sensoriums, faces, realms, library, config, the env file and the image stay.\nThe faces and realms stay, and with them the private memory of every face in cleartext (%s/faces/<pet>/wikis/*, bags/*, and each realm under %s/realms/<pet>/): a re-founding never clears them, and the next founding and each persona new under the same pet-name ingest them again, idempotently. An export (lares export <dest>) carries that memory to another machine; a bundle exported under %s/config stays, and so does its import journal (keyed by the faces it landed on, so the re-founded faces import it afresh); the next export names those folders and the step that clears them.\nType re-found to proceed: ' "$house" "$hearth" "$house" "$house" "$house"
+    printf 'LARES_HOUSE: %s\nReset removes every entry inside %s (the pūlama'"'"'s hearth/pulama with it); the hearth directory itself, sensoriums, faces, realms, library, config, the env file and the image stay.\nThe faces and realms stay, and with them the private memory of every face in cleartext (%s/faces/<pet>/wikis/*, bags/*, and each realm under %s/realms/<pet>/): a re-founding never clears them, and the next founding and each persona new under the same pet-name ingest them again, idempotently. Each face and realm tree pushes to its own origin at the keep (lares rite keep), and a clone of each carries that memory to another machine.\nType re-found to proceed: ' "$house" "$hearth" "$house" "$house"
     IFS= read -r answer || die "reset confirmation not read; nothing removed"
     [ "$answer" = re-found ] || die "reset confirmation did not match; nothing removed"
     failed=""

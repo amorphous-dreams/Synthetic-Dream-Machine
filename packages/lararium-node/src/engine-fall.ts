@@ -66,9 +66,9 @@ export const ENGINE_DOWN_HAND_ACT =
   + "once more, and each document a fall named in flight mounts writable. A hearth past repair restores from its keep onto a "
   + "brand-new house, the damaged one kept aside and never reset: walk founding runbook 11a "
   + "(lar:///ha.ka.ba/lararium/mesh/founding-runbook#/carry-across-refound) whole, its census step with it; on the new "
-  + "house it opens with `LARES_HOUSE=<new root> lares found hearth=true name=<pet> chair=<chair>`, binds the keep by "
-  + "`lares up --workspace house-backup=<keep checkout>`, and imports each worn face by "
-  + "`lares import /lar/workspaces/house-backup/house apply=true`";
+  + "root it clones each face and realm tree out of its private repo into `faces/` and `realms/` (beside `config/` and "
+  + "`library/`), opens with `LARES_HOUSE=<new root> lares found hearth=true name=<pet> faces=<pets>`, and `lares up` pours "
+  + "every leaf";
 
 const FALLS_FILE = ".engine-falls";
 

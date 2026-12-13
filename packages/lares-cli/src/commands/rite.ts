@@ -6,16 +6,17 @@
  *              each face's kukulu lei where one stands (no prompt), then the shim's restand (the pūlama's light and admit on
  *              this terminal only where the day owes them), then lands the rite (`../rite-kukulu.ts`). `rollback= [<rev>]`
  *              stands the image that ran before, or an older revision's, with no checkout move
- *   keep       on the HOST: keep the house in the operator's repo. Guards the bound workspace, runs `keep-cut` in the vessel,
- *              then commits `<into>`, rebases, pushes, and lands the tessera at the bundle id the pushed tree holds
- *              (`workspace=<name> [into=<path>]`, `../rite-keep-host.ts`); `if-due=true` keeps only where the house moved since
- *              the bundle its remote-tracking branch holds (or a keep still waits for its push or landing), and with no
- *              `workspace=` reads the configured keep workspace (`../keep-config.ts`): the one call `down` makes
+ *   keep       on the HOST: carry the house off the machine. Guards the bound workspace (the operator's backup repo, which holds
+ *              this device's sessions), runs `keep-cut` in the vessel, pushes the sessions, pushes each owner tree to its own
+ *              `origin` (a tree with none reads unbacked), and lands the tessera at the cut (`workspace=<name>`,
+ *              `../rite-keep-host.ts`); `if-due=true` keeps only where a backed tree or the sessions moved (or a keep still
+ *              waits for its push or landing), and with no `workspace=` reads the configured keep workspace
+ *              (`../keep-config.ts`): the one call `down` makes
  *   tend       on the HOST: align every harness seat in one dry-by-default pass over `home tend` and `repo tend` (`./rite-tend.ts`);
  *              `yes=true` writes, `json=true` answers one envelope
- *   keep-cut   IN THE VESSEL: the keep's vessel half: lay the house's authored memory, cut as a cleartext house bundle, into the
- *              bound workspace, spending a return of the keep lei strung for that workspace (`../rite-keep.ts`); it holds each
- *              cold wiki the house lists in turn before the cut, then hands the pins back
+ *   keep-cut   IN THE VESSEL: the keep's vessel half: read the cut across the owner trees each `origin` backs and spend a return
+ *              of the keep lei strung for that workspace at it (`../rite-keep.ts`); every backed tree standing pushed spends
+ *              nothing
  *   begin      `rite-begin` in the vessel: derive the head's tree, return the rite's lei (a kūkulu: each lit face's own),
  *              rest the guest half of the tessera
  *   land       `rite-land` in the vessel that stands after: rest the host half, naming the begun half and the head.
@@ -46,18 +47,14 @@ import { liveBoardReaders, readBoard } from "../rite-board.js";
 import { foundingRecordFromStatus, hostSeedOfferPort } from "../seed-offered.js";
 import { storeFailure, storeVerb } from "../store-door.js";
 import { breathOf } from "../vessel-readiness-wait.js";
-import { KeepRefused, keepWorkspaceDir, keepFaceLine, riteKeep, type KeepPorts } from "../rite-keep.js";
+import { KeepRefused, keepFaceLine, riteKeep, type KeepPorts } from "../rite-keep.js";
 import { houseFaces } from "../custody-door.js";
-import { riteKeepHost, workspaceFromPairs, type GitAnswer, type KeepHostPorts } from "../rite-keep-host.js";
+import { keepWorkspaceDir, riteKeepHost, workspaceFromPairs, type GitAnswer, type KeepHostPorts } from "../rite-keep-host.js";
 import type { ShoreFlushReading } from "../shore-core.js";
 import { envValue, VESSEL_IMAGE_ENV, surfaceEnvPath } from "../surface-env.js";
 import { configuredKeepWorkspace } from "../keep-config.js";
 import { riteTend } from "./rite-tend.js";
-import { houseExport, bundleRefusal, LIVE_BUNDLE_DOORS } from "./house-bundle.js";
-import { runVerb } from "../verb-call.js";
-import { summaryOutput } from "../verb-result.js";
-import { vesselDid } from "../env.js";
-import { handRefusalOf, readOwnHand, type HandReading, type HandRefusal } from "@lararium/node";
+import { handRefusalOf, keepTreesOf, larHouseRoot, readOwnHand, type HandReading, type HandRefusal } from "@lararium/node";
 
 export class RiteUsage extends Error {}
 
@@ -92,7 +89,7 @@ export function ritePlan(args: ParsedArgs): RitePlan {
   }
   if (act === "begin") {
     const rite = word(args.options["rite"]), branch = word(args.options["branch"]);
-    if (rite === undefined || branch === undefined || head === undefined) throw new RiteUsage("begin names its rite, its branch and its head: rite=kukulu branch=<name> head=<commit> (a keep adds staging=<path>, the bundle it staged inside its workspace)");
+    if (rite === undefined || branch === undefined || head === undefined) throw new RiteUsage("begin names its rite, its branch and its head: rite=kukulu branch=<name> head=<commit> (a keep's head names the cut across its backed trees)");
     const staged = word(args.options["staging"]);
     // THE HALVES A KŪKULU SUPERSEDES (comma-joined tesserae): the vessel sets each down as its own face before it begins.
     const supersedes = word(args.options["supersedes"]);
@@ -127,19 +124,19 @@ export function ritePlan(args: ParsedArgs): RitePlan {
 }
 
 /** What a `rite keep` line names, or a `RiteUsage` naming what it lacks. */
-export function keepPlan(args: ParsedArgs): { readonly workspace?: string; readonly into?: string; readonly acceptOmissions: boolean; readonly face?: number; readonly ifDue?: true; readonly sessions?: boolean } {
+export function keepPlan(args: ParsedArgs): { readonly workspace?: string; readonly face?: number; readonly ifDue?: true; readonly sessions?: boolean } {
   const word = (raw: string | undefined): string | undefined => (typeof raw === "string" && raw.trim() !== "" ? raw.trim() : undefined);
-  const workspace = word(args.options["workspace"]), into = word(args.options["into"]), faceWord = word(args.options["face"]);
+  const workspace = word(args.options["workspace"]), faceWord = word(args.options["face"]);
   // `if-due=true` (keep alone) may leave the workspace to the house config (`../keep-config.ts`); every other line names it.
   const ifDue = args.positional[0] === "keep" && args.flags["if-due"] === true;
-  if (workspace === undefined && !ifDue) throw new RiteUsage("keep names the workspace it lays the bundle into: workspace=<name> [into=<path>] (or `keep if-due=true`, which reads LARES_KEEP_WORKSPACE)");
+  if (workspace === undefined && !ifDue) throw new RiteUsage("keep names the workspace its lei strings for and its sessions rest in: workspace=<name> (or `keep if-due=true`, which reads LARES_KEEP_WORKSPACE)");
   if (faceWord !== undefined && !/^(?:0|[1-9][0-9]*)$/.test(faceWord)) throw new RiteUsage("face= takes a whole persona index from 0");
   // `sessions=true` / `sessions=false` (keep alone); with neither, the host half reads LARES_KEEP_SESSIONS and keeps them.
   const sessions = args.positional[0] === "keep" && typeof args.flags["sessions"] === "boolean" ? args.flags["sessions"] : undefined;
-  return { ...(workspace !== undefined ? { workspace } : {}), ...(into !== undefined ? { into } : {}), acceptOmissions: args.flags["accept-omissions"] === true, ...(faceWord !== undefined ? { face: Number(faceWord) } : {}), ...(ifDue ? { ifDue: true as const } : {}), ...(sessions !== undefined ? { sessions } : {}) };
+  return { ...(workspace !== undefined ? { workspace } : {}), ...(faceWord !== undefined ? { face: Number(faceWord) } : {}), ...(ifDue ? { ifDue: true as const } : {}), ...(sessions !== undefined ? { sessions } : {}) };
 }
 
-/** The keep's live ports: the vessel's entries through the store door, and the cut through the house export. */
+/** The keep's live ports: the vessel's entries through the store door, and the owner trees under the vessel's house root. */
 const KEEP_PORTS: KeepPorts = {
   entry: async (verb, entryArgs) => {
     try { return { ok: true, output: (await storeVerb(verb, entryArgs)).output }; }
@@ -147,37 +144,16 @@ const KEEP_PORTS: KeepPorts = {
   },
   // A KEEP NAMING NO FACE ACTS AS THE KEEP'S FACE, read over the faces the house holds (the custody door's census, open and shut).
   houseFaces: async () => houseFaces(),
-  cut: async (dest, opts) => {
-    const r = await houseExport(dest, { acceptOmissions: opts.acceptOmissions, doors: LIVE_BUNDLE_DOORS, workspace: opts.workspace, houseOnly: true, ...(opts.woken !== undefined ? { woken: opts.woken } : {}) });
-    return { ...r.manifest, unreadFaces: r.unreadFaces };
-  },
-  // THE WIKI SWITCHER the wake walks: the catalog (`list-wikis`), the live state (`wiki-active`), and a bare activation (`wiki-switch`).
-  wikis: {
-    read: async () => {
-      const did = await vesselDid();
-      const listed = await runVerb("list-wikis", {}, did), active = await runVerb("wiki-active", {}, did);
-      if (listed.status === "error" || active.status === "error") throw new Error(listed.errorMessage ?? active.errorMessage ?? "the wiki switcher would not read");
-      const strings = (x: unknown): string[] => (Array.isArray(x) ? x.map(String) : []);
-      const live = (summaryOutput(active) ?? {}) as { active?: unknown };
-      return {
-        listed: (((summaryOutput(listed) ?? {}) as { wikis?: Array<{ slug?: unknown }> }).wikis ?? []).map((w) => String(w.slug)),
-        active: strings(live.active),
-      };
-    },
-    wake: async (slug) => {
-      const r = await runVerb("wiki-switch", { slug }, await vesselDid());
-      return r.status !== "error" && (summaryOutput(r) as { active?: unknown } | null)?.active === true;
-    },
-  },
+  trees: () => keepTreesOf(larHouseRoot()),
 };
 
-/** The vessel half alone (`rite keep-cut`): the cut, the return and the guest half, with no git. */
+/** The vessel half alone (`rite keep-cut`): the cut across the backed trees, the return and the guest half, with no git. */
 async function runKeepCut(args: ParsedArgs): Promise<number> {
   let plan: ReturnType<typeof keepPlan> & { readonly workspace: string };
   try {
     const read = keepPlan(args);
     // keep-cut takes no `if-due=true`, so its line always names the workspace.
-    if (read.workspace === undefined) throw new RiteUsage("keep-cut names the workspace it lays the bundle into: workspace=<name> [into=<path>]");
+    if (read.workspace === undefined) throw new RiteUsage("keep-cut names the workspace its lei strings for: workspace=<name>");
     plan = { ...read, workspace: read.workspace };
   }
   catch (err) {
@@ -186,21 +162,19 @@ async function runKeepCut(args: ParsedArgs): Promise<number> {
   }
   try {
     const out = await riteKeep(KEEP_PORTS, plan);
+    const landLine = out.kept ? `lares rite land tessera=${out.tessera} head=${out.cut}${out.face !== undefined ? ` face=${out.face}` : ""}` : "";
     emitAnswer(args, { ok: true, data: out, human: () => {
       if (out.faceBy === "keep" && out.face !== undefined) console.log(`keep: ${keepFaceLine(out.face)}`);
-      if (!out.kept) { console.log(`keep: ${out.dest} already holds bundle ${out.bundleId.slice(0, 16)}; nothing spent and nothing moved`); return; }
-      console.log(`keep: bundle ${out.bundleId.slice(0, 16)} rests at ${out.dest} (faces: ${out.faces.join(", ") || "(none)"}), return ${out.n} of the keep lei spent`);
-      for (const o of out.omissions) console.log(`  left behind: ${o.kind}${o.count !== undefined ? ` (${o.count})` : ""} — ${o.detail}`);
-      if ((out.unreadFaces?.length ?? 0) > 0) console.log(`    standing heads left behind for ${out.unreadFaces!.map((i) => `h${i}`).join(", ")} (this terminal alone names them)`);
-      console.log(`keep: the bundle rests unencrypted (private memory as plain files); the host half commits and pushes it, then lands the rite: lares rite land tessera=${out.tessera} head=${out.bundleId}${out.face !== undefined ? ` face=${out.face}` : ""}`);
-    } }, out.kept ? `keep: bundle ${out.bundleId.slice(0, 16)} rests at ${out.dest}, return ${out.n} of the keep lei spent; land it: lares rite land tessera=${out.tessera} head=${out.bundleId}${out.face !== undefined ? ` face=${out.face}` : ""}` : `keep: ${out.dest} already holds bundle ${out.bundleId.slice(0, 16)}; nothing spent and nothing moved`);
+      for (const rel of out.unbacked) console.log(`keep: ${rel} names no origin, so it stays unbacked`);
+      if (!out.kept) { console.log(out.standing ? `keep: every backed tree stands pushed at cut ${out.cut.slice(0, 16)}; nothing spent` : `keep: tessera ${out.owed} already spent a return at cut ${out.cut.slice(0, 16)}; the host half pushes and lands it, and nothing new spends`); return; }
+      console.log(`keep: cut ${out.cut.slice(0, 16)} over ${out.trees.join(", ") || "(no backed tree)"}, return ${out.n} of the keep lei spent`);
+      console.log(`keep: the host half pushes each backed tree, then lands the rite: ${landLine}`);
+    } }, out.kept ? `keep: cut ${out.cut.slice(0, 16)}, return ${out.n} of the keep lei spent; land it: ${landLine}` : out.standing ? `keep: every backed tree stands pushed at cut ${out.cut.slice(0, 16)}; nothing spent` : `keep: tessera ${out.owed} rides again at cut ${out.cut.slice(0, 16)}; nothing spent`);
     return 0;
   } catch (err) {
-    if (err instanceof KeepRefused) {
-      emitAnswer(args, { ok: false, error: { code: err.code, message: err.message }, human: () => console.error(`lares rite keep-cut: ${err.message}`) }, `lares rite keep-cut: ${err.message}`);
-      return exitFor(err.code);
-    }
-    return bundleRefusal(args, "rite keep-cut", err);
+    if (!(err instanceof KeepRefused)) throw err;
+    emitAnswer(args, { ok: false, error: { code: err.code, message: err.message }, human: () => console.error(`lares rite keep-cut: ${err.message}`) }, `lares rite keep-cut: ${err.message}`);
+    return exitFor(err.code);
   }
 }
 
@@ -646,7 +620,19 @@ function hostWorkspaceDir(name: string): string {
   return workspaceFromPairs(name, envValue("LARES_WORKSPACES", process.env, text));
 }
 
-/** The whole keep rite on the host (`rite keep`): the guard, the vessel half as an entry, then git, then the landing. */
+/**
+ * The house root as the host reads it: under a named house root, that root; beside the container house, the LARES_HOUSE the
+ * shim binds (the environment, else the operator's surface env file).
+ */
+function hostHouseRoot(): string {
+  if ((process.env["LAR_ROOT"] ?? "").trim() !== "") return larHouseRoot();
+  const envFile = surfaceEnvPath(process.env);
+  let text: string | null = null;
+  try { text = envFile === null ? null : readFileSync(envFile, "utf8"); } catch { text = null; }
+  return envValue("LARES_HOUSE", process.env, text);
+}
+
+/** The whole keep rite on the host (`rite keep`): the guard, the vessel half as an entry, the sessions' push, each tree's push, then the landing. */
 async function runKeepHost(args: ParsedArgs): Promise<number> {
   let plan: ReturnType<typeof keepPlan>;
   try { plan = keepPlan(args); }
@@ -655,7 +641,7 @@ async function runKeepHost(args: ParsedArgs): Promise<number> {
     throw err;
   }
   if ((process.env[VESSEL_IMAGE_ENV] ?? "").trim() !== "") {
-    const message = "keep-host-half-in-vessel: the keep's host half commits and pushes the workspace with the host's git; run `lares rite keep` on the host, where the bridge reaches the vessel half (`lares rite keep-cut`) as an entry";
+    const message = "keep-host-half-in-vessel: the keep's host half commits and pushes the workspace and the owner trees with the host's git; run `lares rite keep` on the host, where the bridge reaches the vessel half (`lares rite keep-cut`) as an entry";
     emitAnswer(args, { ok: false, error: { code: "keep-host-half-in-vessel", message }, human: () => console.error(`lares rite: ${message}`) }, `lares rite: ${message}`);
     return 2;
   }
@@ -670,6 +656,8 @@ async function runKeepHost(args: ParsedArgs): Promise<number> {
     workspaceDir: hostWorkspaceDir,
     entry: (verb, entryArgs) => cliVerb(["rite", verb, ...flagsOf(entryArgs)]),
     leiShow: (branch, face) => cliVerb(["lei", "show", "rite=keep", `branch=${branch}`, ...(face !== undefined ? [`face=${face}`] : [])]),
+    // THE TREES as the host's disk holds them; a house root the host reads nowhere holds none, and the keep names none unbacked.
+    trees: () => { const root = hostHouseRoot(); return root === "" ? [] : keepTreesOf(root); },
     git: gitIn,
     say: (line) => console.error(line),
     // THE SHORE'S FLUSH BEFORE THE CUT rides the hand door that stands (daemon and active wiki alone); no reach widens for it.

@@ -45,8 +45,6 @@ import { BARE_ADDRESS, cmdBare, liveReaders, statusHostDoor } from "../commands/
 import { POOL_COMMITS, seatHostDoor, surfaceCommitHostDoor } from "../commands/act.js";
 import { HOUSE_ANSWERS, houseAnswersHostDoor } from "../commands/house-answers.js";
 import { cmdIngest }                  from "../commands/ingest.js";
-import { cmdExport }                  from "../commands/export.js";
-import { cmdImport }                  from "../commands/import.js";
 import { cmdShore }                                 from "../commands/shore.js";
 import { cmdSurface }                 from "../commands/surface.js";
 import { cmdRealm } from "../commands/realm.js";
@@ -235,8 +233,6 @@ export const COMMANDS: readonly Command[] = [
   { name: "host",          summary: "", handler: cmdHost, verbs: HOST_VERBS, signs: true },
   { name: "walk",          summary: "", handler: cmdWalk, verbs: WALK_VERBS },
   { name: "ingest",        summary: "", handler: cmdIngest, verbs: null },
-  { name: "export",        summary: "", handler: cmdExport, verbs: null },
-  { name: "import",        summary: "", handler: cmdImport, verbs: null, signs: true /* re-lifts sign kahua acts under the face's grant */ },
   { name: "shore",         summary: "", handler: cmdShore, verbs: SHORE_ACTS },
   { name: "surface",       summary: "", handler: (args) => cmdSurface(args), verbs: SURFACE_VERBS },
   { name: "meme", summary: "", handler: cmdMeme, verbs: MEME_VERBS },

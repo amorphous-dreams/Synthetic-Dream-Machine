@@ -90,7 +90,7 @@
  *                  vouches name this move, and the vest begins the rite, claiming one lei return) and only where the successor's
  *                  reported closure equals the committed `next`. One attempt spends the commit, vested or lapsed. The answer
  *                  carries the slot for the host's pipe; it never rests. From then this keeper is PASSING THE FIRE: every hand
- *                  act that writes (admit, unadmit, lei, publish, sign, keep-seat, close, name-successor, name-successor-lei, keeper-vest,
+ *                  act that writes (admit, unadmit, lei, publish, sign, close, name-successor, name-successor-lei, keeper-vest,
  *                  keeper-land) refuses
  *                  `fire-passing`. The vessel's sessions keep serving through it until the shim locks it, so the down's keep and
  *                  census ride the keeper that still holds the fire; the successor holds no socket and serves nothing meanwhile.
@@ -137,7 +137,6 @@
  * Meme: lar:///ha.ka.ba/lares/docs/pono/the-worn-house#/the-pulama
  */
 import { LEI_RETURNS_ASK_ABOVE } from "@lararium/mesh/hand-store-door";
-import { encodeKeepSeat, mintKeepSeatUnder } from "@lararium/mesh/keep-seat-door";
 import { isHandStoreLeiRite } from "@lararium/mesh/hand-store-lei-rite";
 import {
   signHandStoreAct,
@@ -150,7 +149,6 @@ import {
 } from "@lararium/mesh/hand-store-tiddlers";
 import { REKEY_ROTATION_OFFER, type Credential } from "@lararium/mesh/keyslot-door";
 import { PULAMA_SIGN_KINDS, pulamaSignKind, type PulamaSignContext } from "./pulama-sign.js";
-import { nativeKdf } from "@lararium/mesh/node";
 import { UNLOCK_ATTEMPTS_PER_BOOT, type CustodyHolder } from "./custody-holder.js";
 import { FsCustodyIo } from "./custody-io.js";
 import { bindCustodySlot, openCustodyNodeKey, unbindCustodySlot } from "./custody-session.js";
@@ -521,27 +519,6 @@ export function pulamaHandDoor(a: {
         if (passing) return passingRefusal("sign");
         if (!a.sign) return { op: "sign", reading: "sign-unavailable" };
         return signOne("sign", f["kind"], f["face"], f["record"], f, a.sign);
-      }
-      case "keep-seat": {
-        if (passing) return passingRefusal("keep-seat");
-        // THE KEEP SEAT AT THE PŪLAMA: a house the pūlama keeps reads its route here alone. The route PROVES against the lit
-        // holder's key (it opens nothing new; a miss spends an attempt), and the pair mints under the credentials that proof names:
-        // the seat (public half, the slot tree wrapping its secret) and the signing seed answer over this hand socket alone, to the
-        // verb in this same pūlama, which writes the house's seat file and prints neither.
-        if (!holder.isUnlocked()) return { op: "keep-seat", reading: "pulama-locked", ...status() };
-        const credentials = credentialsOf(f["credentials"]);
-        if (credentials === null) return { op: "keep-seat", reading: "malformed" };
-        const proof = await holder.proves(credentials);
-        if (proof.reading !== "proves") { log(`keep-seat: ${proof.reading}`); return { op: "keep-seat", ...proof, ...status() }; }
-        const opener = proof.opener.map((i) => credentials[i]).filter((c): c is Credential => c !== undefined);
-        let mint: Awaited<ReturnType<typeof mintKeepSeatUnder>>;
-        try { mint = await mintKeepSeatUnder(opener, nativeKdf); }
-        catch (e) { return { op: "keep-seat", reading: "keep-seat-unchecked", detail: e instanceof Error ? e.message : String(e) }; }
-        if (mint === null) return { op: "keep-seat", reading: "keep-seat-unseatable", detail: "the proved route holds no human route the keep binds (a passkey alone)" };
-        const signingSeed = Buffer.from(mint.signingSeed).toString("hex");
-        mint.signingSeed.fill(0);
-        log("keep-seat: a fresh keep pair seated under the proved route; the verb writes the house's seat");
-        return { op: "keep-seat", reading: "seated", seat: encodeKeepSeat(mint.seat), signingSeed, publicKey: Buffer.from(mint.seat.publicKey).toString("hex") };
       }
       case "rekey": {
         // ONE SLOT TAKES A NEW ROUTE, AND NO OTHER MOVES (operator ruling 2026-12-09): the vessel's tree (`slot: "vessel"`) or one

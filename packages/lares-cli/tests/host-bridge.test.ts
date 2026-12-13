@@ -193,8 +193,7 @@ describe("translatePaths — a host path in a forwarded argv reads as the vessel
   });
 
   it("translation table: positional and option paths, both option spellings", () => {
-    expect(ok(["export", `${H}/config/carry/b1`])).toEqual(["export", "/lar/config/carry/b1"]);
-    expect(ok(["import", `${H}/config/carry/b1`, "apply=true"])).toEqual(["import", "/lar/config/carry/b1", "apply=true"]);
+    expect(ok(["nexus", "admit-take", `${H}/config/carry/b1`])).toEqual(["nexus", "admit-take", "/lar/config/carry/b1"]);
     expect(ok(["vault", "backup", "face=0", `out=${H}/config/f.bundle`])).toEqual(["vault", "backup", "face=0", "out=/lar/config/f.bundle"]);
     expect(ok(["ingest", `source=${W}/notes`, "to=b"])).toEqual(["ingest", "source=/workspace/notes", "to=b"]);
     // o-takiage's ash pins in the face's projection git: the pool a host names reads as the vessel's mount.
@@ -207,22 +206,22 @@ describe("translatePaths — a host path in a forwarded argv reads as the vessel
   });
 
   it("a relative path reads from the cwd: inside the checkout it lands under /workspace", () => {
-    expect(ok(["export", "./carry/b1"], `${H}/config`)).toEqual(["export", "/lar/config/carry/b1"]);
+    expect(ok(["nexus", "admit-take", "./carry/b1"], `${H}/config`)).toEqual(["nexus", "admit-take", "/lar/config/carry/b1"]);
     expect(ok(["meme", "project", "bags/x.mem", "to=html", "bag=b"], W)).toEqual(["meme", "project", "/workspace/bags/x.mem", "to=html", "bag=b"]);
   });
 
   it("~ expands to HOME", () => {
-    expect(ok(["export", "~/lares-house/config/b1"])).toEqual(["export", "/lar/config/b1"]);
+    expect(ok(["nexus", "admit-take", "~/lares-house/config/b1"])).toEqual(["nexus", "admit-take", "/lar/config/b1"]);
   });
 
   it("realpath where the path exists: a symlinked spelling lands where it resolves", () => {
-    const linked = translatePaths({ argv: ["export", "/home/op/link/b1"], cwd: "/", home: "/home/op", mounts,
+    const linked = translatePaths({ argv: ["nexus", "admit-take", "/home/op/link/b1"], cwd: "/", home: "/home/op", mounts,
       fs: { exists: () => true, realpath: (p: string) => p.replace("/home/op/link", `${H}/config`) } });
-    expect(linked).toEqual({ argv: ["export", "/lar/config/b1"] });
+    expect(linked).toEqual({ argv: ["nexus", "admit-take", "/lar/config/b1"] });
   });
 
   it("a container spelling passes unchanged", () => {
-    expect(ok(["export", "/lar/config/carry/b1"])).toEqual(["export", "/lar/config/carry/b1"]);
+    expect(ok(["nexus", "admit-take", "/lar/config/carry/b1"])).toEqual(["nexus", "admit-take", "/lar/config/carry/b1"]);
     expect(ok(["nexus", "seal", "import", "carry=/workspace/founding-roster.mem"])).toEqual(["nexus", "seal", "import", "carry=/workspace/founding-roster.mem"]);
   });
 
@@ -233,7 +232,7 @@ describe("translatePaths — a host path in a forwarded argv reads as the vessel
     // A vessel spelling climbs out of its root no further: `/lar/../app/x` normalizes to /app/x and reads as a host path.
     const climbed = tr(["lar:///carriage.bundle.repacks", "source=/lar/config/b.json", "out=/lar/../app/x.json", "from=b"]);
     expect("error" in climbed && climbed.error.code).toBe(PATH_OUTSIDE_EXIT);
-    expect("error" in tr(["export", "/larx/b1"])).toBe(true);           // a prefix that only shares letters with /lar
+    expect("error" in tr(["nexus", "admit-take", "/larx/b1"])).toBe(true);           // a prefix that only shares letters with /lar
   });
 
   it("an argument that only looks like a path stays untouched", () => {
@@ -254,7 +253,7 @@ describe("translatePaths — a host path in a forwarded argv reads as the vessel
   });
 
   it("a host path outside every mount refuses by name, in three lines, with the distinct code", () => {
-    const r = tr(["export", "/tmp/carry"]);
+    const r = tr(["nexus", "admit-take", "/tmp/carry"]);
     expect("error" in r).toBe(true);
     if (!("error" in r)) return;
     expect(r.error.code).toBe(PATH_OUTSIDE_EXIT);
@@ -267,8 +266,8 @@ describe("translatePaths — a host path in a forwarded argv reads as the vessel
   });
 
   it("a prefix that only shares letters with a mount stays outside it", () => {
-    expect("error" in tr(["export", `${H}/configs/b1`])).toBe(true);
-    expect("error" in tr(["export", `${W}-old/b1`])).toBe(true);
+    expect("error" in tr(["nexus", "admit-take", `${H}/configs/b1`])).toBe(true);
+    expect("error" in tr(["nexus", "admit-take", `${W}-old/b1`])).toBe(true);
   });
 });
 
@@ -453,12 +452,12 @@ describe.skipIf(!builtExists)("the built `lares` forwards through the real shim"
     try {
       const house = join(b.dir, "house");
       mkdirSync(join(house, "config"), { recursive: true });
-      const r = spawnSync(process.execPath, [BIN, "export", "carry/b1"], { env: b.env, cwd: join(house, "config"), encoding: "utf8" });
+      const r = spawnSync(process.execPath, [BIN, "nexus", "admit-take", "carry/b1"], { env: b.env, cwd: join(house, "config"), encoding: "utf8" });
       expect(r.status, r.stderr).toBe(0);
-      expect(execCall(b)!.slice(-2)).toEqual(["export", "/lar/config/carry/b1"]);
+      expect(execCall(b)!.slice(-3)).toEqual(["nexus", "admit-take", "/lar/config/carry/b1"]);
       const b2 = bench();
       try {
-        const out = spawnSync(process.execPath, [BIN, "export", join(b2.dir, "elsewhere")], { env: b2.env, encoding: "utf8" });
+        const out = spawnSync(process.execPath, [BIN, "nexus", "admit-take", join(b2.dir, "elsewhere")], { env: b2.env, encoding: "utf8" });
         expect(out.status).toBe(PATH_OUTSIDE_EXIT);
         expect(out.stderr.trim().split("\n").length).toBeLessThanOrEqual(3);
         expect(out.stderr).toContain(join(b2.dir, "elsewhere"));

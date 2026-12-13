@@ -1,47 +1,32 @@
 /**
- * rite-keep — the keep rite's vessel half: the house lays its authored memory into one of the operator's bound workspaces.
+ * rite-keep — the keep rite's vessel half: the house reads the cut across its owner trees and spends a return of the keep lei
+ * at that cut.
  *
- * A workspace stands as a directory the operator bound by hand (`<root>/workspaces/<name>`; the host shim binds it at
- * `/lar/workspaces/<name>`), here a clone of the operator's own private repo. The keep cuts a `lar-house-bundle` bundle (the same
- * cut `lares export` makes: content in clear, its roster of faces sealed to the keep pair, whose secret opens under the steward's passphrase or paper sheet, the one tree a new house imports) and rests it at `<workspace>/<into>`,
- * replacing the bundle an earlier keep left there, so the repo's history diffs file by file.
+ * Each owner root `faces/<pet>/` and `realms/<pet>/` holds its own git history, and each names its own off-machine copy by
+ * its `origin` remote (`@lararium/node` `keep-trees.ts`). The keep carries those trees; the host half pushes them. A tree that
+ * names no `origin` stands UNBACKED: the keep names it and carries the rest.
  *
  * THE LEI CARRIES THE GRANT. The operator strings a keep lei for the workspace by hand, under the ward
- * (`lares lei kui rite=keep branch=<workspace> returns=<n>`); each keep spends one return, and no seat keeps without one.
+ * (`lares lei kui rite=keep branch=<workspace> returns=<n>`); each keep that moves spends one return, and no seat keeps
+ * without one. The workspace names the lei's line and holds the device sessions the host half mirrors (`./keep-sessions.ts`).
  * The rite runs behind two ports, in one order:
  *
- *   1. the dest     the workspace's name, its binding and the place inside it, each judged before anything reads
- *   2. lei-show   IN THE VESSEL: the keep line for this workspace; a line with no standing lei refuses here, before any cut
- *   3. the wake     each wiki the house lists that no island runs (the daemon aside) holds in turn, so the pages a face put
- *                   into a cold wiki project before the cut reads disk; the cut hears which woke, and once it stands the pins
- *                   the walk added release and the pins that stood before hold again, in their own order
- *   4. the cut      a bundle written beside the dest and read back whole (`verifyBundle`); its id names this keep's head
- *   5. the standing a dest that already holds this very bundle ends the rite: nothing spends and nothing moves
- *   6. rite-begin   IN THE VESSEL: name the staged bundle by its place inside the workspace; the vessel reads it back itself,
- *                   derives the bundle id, refuses a head the tree never derived, returns the keep lei at that head and rests
- *                   the guest half of a tessera (`rite-begun`)
- *   7. the move     the cut takes the dest's name; the bundle it replaces leaves whole
+ *   1. the name     the workspace's name, judged by its grammar before anything reads
+ *   2. lei-show     IN THE VESSEL: the keep line for this workspace; a line with no standing lei refuses here, before any cut
+ *   3. the cut      the owner trees read off disk (`keepTreesOf`), and the sha-256 over each backed tree's `<rel> <commit>`
+ *   4. the standing every backed tree's tracking ref already holds its commit: the keep owes no push, and nothing spends
+ *   5. rite-begin   IN THE VESSEL: the begin names the cut; the vessel derives the cut from the trees itself, refuses a cut
+ *                   the trees never derived, returns the keep lei at that cut and rests the guest half of a tessera
  *
- * THE RETURN COMES BEFORE THE MOVE, as every rite's does: a begin the vessel refuses leaves the workspace as it stood. A keep
- * that dies after its return leaves the begun half alone, and conferre reads it red until the host half lands it.
- *
- * THE HOST HALF lands the tessera: git runs on the host, so the commit and the push into the operator's repo belong there, and
- * the landing names the bundle id the pushed tree holds (`lares rite land tessera=<id> head=<bundle id>`).
+ * THE HOST HALF pushes each backed tree and lands the tessera at the cut (`lares rite land tessera=<id> head=<cut>`).
  *
  * Meme: lar:///ha.ka.ba/lares/docs/pono/seat-harness
  */
-import { existsSync, lstatSync, mkdirSync, readFileSync, realpathSync, renameSync, rmSync } from "node:fs";
-import { randomBytes } from "node:crypto";
-import { basename, dirname, join, relative, sep } from "node:path";
-import { repoRoot } from "@lararium/mesh/node";
 import { WORKSPACE_NAME_RE } from "@lararium/mesh/working-layer";
-import { larHearthHome, larWorkspacesHome } from "@lararium/node";
-import { BUNDLE_SCHEMA, MANIFEST_FILE, unsafeRelPath, verifyBundle, type BundleManifest } from "./bundle-manifest.js";
+import { backedTrees, keepCutOf, treesStandPushed, unbackedTrees, type KeepTree } from "@lararium/node";
 import type { RiteVerbAnswer } from "./rite-kukulu.js";
 
 export const RITE_KEEP = "keep";
-/** Where a keep rests inside its workspace where the line names no other place. */
-export const KEEP_INTO = "house";
 
 /**
  * A refusal's message, led by its code ONCE: a message handed on from an entry or a nested line already leads with the code it
@@ -55,23 +40,11 @@ export class KeepRefused extends Error {
   constructor(readonly code: string, message: string) { super(codedMessage(code, message)); }
 }
 
-/**
- * The vessel's wiki switcher, as the wake reads it: what the catalog lists and which wikis run now. `wake` activates one wiki
- * for the bounded read of the cut and answers whether it stands live; it occupies no face's hold list and no hold budget.
- */
-export interface KeepWikiPorts {
-  read(): Promise<{ readonly listed: readonly string[]; readonly active: readonly string[] }>;
-  wake(slug: string): Promise<boolean>;
-}
-
 export interface KeepPorts {
   /** One store entry, answered by the vessel that stands. */
-  entry(verb: "lei-show" | "rite-begin", args: Record<string, unknown>): Promise<RiteVerbAnswer>;
-  /** Cut a bundle at `dest`, a fresh path inside `workspace`, and answer its manifest (`houseExport`). `woken` names the cold
-   *  wikis the wake held before the cut: each projected its pages, so the cut names none of them cold. */
-  cut(dest: string, opts: { readonly workspace: string; readonly acceptOmissions: boolean; readonly woken?: readonly string[] }): Promise<KeepCut>;
-  /** The wiki switcher the wake walks. Absent: no wiki wakes, and the cut names every cold one. */
-  readonly wikis?: KeepWikiPorts;
+  entry(verb: "lei-show" | "rite-begin" | "rite-receipts", args: Record<string, unknown>): Promise<RiteVerbAnswer>;
+  /** The owner trees as the disk holds them now (`keepTreesOf` over the house root). */
+  trees(): readonly KeepTree[];
   /**
    * The faces the house holds (the custody door's census): those standing open, whose keep line the keep's face reads beside h0,
    * and those standing shut, where a keep lei may stand unseen. Absent: h0 alone, and none shut.
@@ -145,79 +118,29 @@ function keepEntryRefused(r: { readonly code: string; readonly message: string }
     : r.message);
 }
 
-/** The cut's opened view, and beside it (in memory alone, never written) the faces whose standing heads stayed behind. */
-export type KeepCut = BundleManifest & { readonly unreadFaces?: readonly number[] };
-
-export interface KeepOptions { readonly workspace: string; readonly into?: string; readonly acceptOmissions?: boolean; readonly face?: number }
+export interface KeepOptions { readonly workspace: string; readonly face?: number }
 
 /** The face a keep acted as, where it named one or the mount answered one. */
 export type KeepFace = { readonly face?: number; readonly faceBy?: KeepFaceBy };
 
-export type KeepResult = KeepFace & (
-  | { readonly kept: true; readonly workspace: string; readonly into: string; readonly dest: string; readonly bundleId: string; readonly tessera: string; readonly lei: string; readonly n: number;
-      readonly faces: readonly string[]; readonly counts: BundleManifest["counts"]; readonly omissions: BundleManifest["omissions"];
-      /** The faces (by handle index) whose standing heads stayed behind, for the house's own terminal. */
-      readonly unreadFaces?: readonly number[] }
-  | { readonly kept: false; readonly standing: true; readonly workspace: string; readonly into: string; readonly dest: string; readonly bundleId: string });
+/** What every keep answers: its workspace, its cut, the trees it carries and the trees that name no `origin`. */
+type KeepReading = { readonly workspace: string; readonly cut: string; readonly trees: readonly string[]; readonly unbacked: readonly string[] };
 
-const within = (child: string, parent: string): boolean => child === parent || child.startsWith(parent.endsWith(sep) ? parent : parent + sep);
-const real = (p: string): string | null => { try { return realpathSync(p); } catch { return null; } };
+export type KeepResult = KeepFace & KeepReading & (
+  | { readonly kept: true; readonly tessera: string; readonly lei: string; readonly n: number }
+  | { readonly kept: false; readonly standing: true }
+  | { readonly kept: false; readonly standing: false; readonly owed: string });
 
-/** The bound directory a workspace name resolves to, or a refusal by name: the grammar, the binding, then where it resolves. */
-export function keepWorkspaceDir(name: string): string {
+/** The workspace a name spells, or a refusal by name: the lei's line and the sessions' home both read it. */
+export function keepLineName(name: string): string {
   if (typeof name !== "string" || !WORKSPACE_NAME_RE.test(name) || name === "." || name === "..") throw new KeepRefused("keep-workspace-malformed", `${JSON.stringify(name)} names no workspace (lower-case letters, digits, '.', '_' and '-')`);
-  const bound = join(larWorkspacesHome(), name);
-  const dir = real(bound);
-  if (dir === null || !lstatSync(dir).isDirectory()) throw new KeepRefused("keep-workspace-unbound", `the workspace "${name}" stands unbound (no directory at ${bound}); bind it at \`up\` (\`workspace=${name}=<dir>\`, or LARES_WORKSPACES)`);
-  const hearth = real(larHearthHome()) ?? larHearthHome(), checkout = real(repoRoot) ?? repoRoot;
-  if (within(dir, hearth)) throw new KeepRefused("keep-workspace-refused", `the workspace "${name}" resolves inside the hearth (${dir})`);
-  if (within(dir, checkout)) throw new KeepRefused("keep-workspace-refused", `the workspace "${name}" resolves inside the checkout (${dir}); a bundle holds private memory and never rests in a tracked tree`);
-  return dir;
-}
-
-/** The daemon wiki always stands and never needs a wake. */
-const DAEMON_WIKI = "daemon";
-
-/**
- * THE WAKE: activate each listed wiki no island runs, in slug order, and answer the slugs that woke. An activation never takes a
- * hold, so no face's hold list moves and nothing hands back. A wake that never lands leaves its wiki cold, and the cut names it
- * so; a switcher that will not read wakes nothing.
- */
-async function wakeColdWikis(wikis: KeepWikiPorts | undefined): Promise<readonly string[]> {
-  if (wikis === undefined) return [];
-  let stood: Awaited<ReturnType<KeepWikiPorts["read"]>>;
-  try { stood = await wikis.read(); } catch { return []; }
-  const live = new Set(stood.active);
-  const cold = [...new Set(stood.listed)].filter((slug) => slug !== DAEMON_WIKI && !live.has(slug)).sort();
-  const woken: string[] = [];
-  for (const slug of cold) {
-    let up = false;
-    try { up = await wikis.wake(slug); } catch { up = false; }
-    if (up) woken.push(slug);
-  }
-  return woken;
-}
-
-/** The bundle id a standing directory holds whole, or null where it holds none that verifies. */
-function standingBundle(dir: string): string | null {
-  try { return verifyBundle(dir).manifest.bundleId; } catch { return null; }
+  return name;
 }
 
 export async function riteKeep(ports: KeepPorts, opts: KeepOptions): Promise<KeepResult> {
-  const name = opts.workspace, into = opts.into ?? KEEP_INTO;
-  const wsDir = keepWorkspaceDir(name);
-  const unsafe = unsafeRelPath(into);
-  // No dotted segment: the workspace's own `.git` and every hidden place beside it stay the operator's.
-  if (unsafe !== null || into.split("/").some((s) => s.startsWith("."))) throw new KeepRefused("keep-into-unsafe", `into=${JSON.stringify(into)} names ${unsafe ?? "a dotted segment"}; it names a plain relative place inside the workspace`);
-  const target = join(wsDir, ...into.split("/"));
-  if (existsSync(target)) {
-    // A KEEP REPLACES A KEEP ALONE: a directory that holds no bundle manifest belongs to the operator, and so does a file.
-    let schema: unknown = null;
-    try { schema = lstatSync(target).isDirectory() ? (JSON.parse(readFileSync(join(target, MANIFEST_FILE), "utf8")) as { schema?: unknown }).schema : null; } catch { schema = null; }
-    if (schema !== BUNDLE_SCHEMA) throw new KeepRefused("keep-dest-foreign", `${target} stands and holds no ${BUNDLE_SCHEMA} bundle; a keep replaces only the bundle an earlier keep left, so name another place with into=`);
-  }
+  const name = keepLineName(opts.workspace);
   // THE FACE THE KEEP ACTS AS: the one the line names, else the keep's face, one per house (the face whose keep lei stands,
-  // else h0), whoever wears. THE LINE FIRST: with no lei standing, no byte of memory leaves its mirror.
+  // else h0), whoever wears. THE LINE FIRST: with no lei standing, nothing reads the trees.
   const show = (at: number): Promise<RiteVerbAnswer> => ports.entry("lei-show", { rite: RITE_KEEP, branch: name, face: at });
   let acting: KeepFace;
   let line: RiteVerbAnswer;
@@ -233,7 +156,6 @@ export async function riteKeep(ports: KeepPorts, opts: KeepOptions): Promise<Kee
     line = keep.line ?? await show(keep.face);
     if (!lineHeld(keep.line)) unseen = { shut: house.shut, unread: keep.unread.filter((f) => f !== keep.face) };
   }
-  const face = { face: acting.face! };
   // A LEI THE KEEP CANNOT SEE: none read standing while a face stands shut, or its line went unread; name it, string nothing.
   if (unseen.shut.length > 0 || unseen.unread.length > 0) {
     const where = [
@@ -244,46 +166,22 @@ export async function riteKeep(ports: KeepPorts, opts: KeepOptions): Promise<Kee
   }
   if (!line.ok) throw keepEntryRefused(line, acting.face!);
   const lei = line.output["lei"] as { standing?: boolean; refusal?: string } | undefined;
-  if (lei?.standing !== true) {
-    // A SPENT LINE NAMES ITS OWN REFILL: the same returns as the lei that ran out, the same face, and no cid (a kui follows the tip itself).
-    throw keepLeiRefused(name, lei, acting.face!);
-  }
+  // A SPENT LINE NAMES ITS OWN REFILL: the same returns as the lei that ran out, the same face, and no cid (a kui follows the tip itself).
+  if (lei?.standing !== true) throw keepLeiRefused(name, lei, acting.face!);
 
-  const parent = dirname(target);
-  mkdirSync(parent, { recursive: true });
-  if (!within(real(parent) ?? parent, wsDir)) throw new KeepRefused("keep-into-unsafe", `into=${JSON.stringify(into)} resolves outside the workspace (${real(parent) ?? parent})`);
-  const tag = randomBytes(6).toString("hex");
-  const staging = join(parent, `.${basename(target)}.keep-${tag}`);
-  try {
-    // THE WAKE BEFORE THE CUT: the cut reads disk, and a cold wiki's pages reach disk only at a wake.
-    const woken = await wakeColdWikis(ports.wikis);
-    // The cut answers the opened view (its faces by pet-name, read before the seal); the bundle on disk names each by key alone.
-    const cut: KeepCut = await ports.cut(staging, { workspace: wsDir, acceptOmissions: opts.acceptOmissions === true, woken });
-    // The keep's own reading of what it cut: every byte against the manifest, and the id over the file list.
-    const manifest = verifyBundle(staging).manifest;
-    const bundleId = manifest.bundleId;
-    if (existsSync(target) && standingBundle(target) === bundleId) {
-      rmSync(staging, { recursive: true, force: true });
-      return { kept: false, standing: true, workspace: name, into, dest: target, bundleId, ...acting };
-    }
-    // THE VESSEL READS THE TREE ITSELF: the begin names where the cut stands, never only the id this seat heard.
-    const staged = relative(wsDir, staging).split(sep).join("/");
-    const begun = await ports.entry("rite-begin", { rite: RITE_KEEP, branch: name, head: bundleId, staged, ...face });
-    if (!begun.ok) throw keepEntryRefused(begun, acting.face!);
-    // THE MOVE: the earlier bundle steps aside, the cut takes the name, and the earlier one leaves whole.
-    const aside = join(parent, `.${basename(target)}.kept-${tag}`);
-    const stood = existsSync(target);
-    if (stood) renameSync(target, aside);
-    renameSync(staging, target);
-    if (stood) rmSync(aside, { recursive: true, force: true });
-    return {
-      kept: true, workspace: name, into, dest: target, bundleId,
-      tessera: String(begun.output["tessera"]), lei: String(begun.output["lei"]), n: Number(begun.output["n"]),
-      faces: cut.faces.map((f) => f.petname), counts: manifest.counts, omissions: manifest.omissions,
-      ...((cut.unreadFaces?.length ?? 0) > 0 ? { unreadFaces: cut.unreadFaces } : {}), ...acting,
-    };
-  } catch (e) {
-    rmSync(staging, { recursive: true, force: true });
-    throw e;
-  }
+  // THE CUT across the backed trees, read off disk; a standing cut (every backed tree pushed) spends nothing.
+  const trees = ports.trees();
+  const reading: KeepReading = { workspace: name, cut: keepCutOf(trees), trees: backedTrees(trees).map((t) => t.rel), unbacked: unbackedTrees(trees).map((t) => t.rel) };
+  if (treesStandPushed(trees)) return { kept: false, standing: true, ...reading, ...acting };
+  // A RETURN ALREADY SPENT AT THIS CUT rides again: a keep whose push refused left its tessera red at this workspace and cut, so
+  // the keep that follows pushes and lands that tessera, and spends nothing new.
+  const receipts = await ports.entry("rite-receipts", { rite: RITE_KEEP, branch: name, face: acting.face! });
+  if (!receipts.ok) throw keepEntryRefused(receipts, acting.face!);
+  const red = (receipts.output["conferre"] as { red?: readonly { tessera?: unknown; rite?: unknown; red?: unknown; branch?: unknown; head?: unknown }[] } | undefined)?.red ?? [];
+  const owed = red.find((t) => t.rite === RITE_KEEP && t.red === "landed-absent" && t.branch === name && t.head === reading.cut);
+  if (owed !== undefined) return { kept: false, standing: false, owed: String(owed.tessera), ...reading, ...acting };
+  // THE VESSEL DERIVES THE CUT ITSELF at the begin, so a return never rests on a cut this seat alone heard.
+  const begun = await ports.entry("rite-begin", { rite: RITE_KEEP, branch: name, head: reading.cut, face: acting.face! });
+  if (!begun.ok) throw keepEntryRefused(begun, acting.face!);
+  return { kept: true, ...reading, tessera: String(begun.output["tessera"]), lei: String(begun.output["lei"]), n: Number(begun.output["n"]), ...acting };
 }

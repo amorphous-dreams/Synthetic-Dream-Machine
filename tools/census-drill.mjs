@@ -1,8 +1,8 @@
 #!/usr/bin/env node
-// census-drill — road 13b's census drill, the QA proof of a restore at one revision: read two houses (`--old`, the house an export or a keep read, and
-// `--new`, the brand-new house an import filled) and answer `par`, or name every difference, per class, as missing (the
-// exporting house holds it, the new one does not), changed (both hold it, the bytes differ) or extra (the new house holds it,
-// and neither the exporting house nor the new house's own founding does).
+// census-drill — road 13b's census drill, the QA proof of a restore at one revision: read two houses (`--old`, the house a keep read, and
+// `--new`, the brand-new house its cloned trees founded) and answer `par`, or name every difference, per class, as missing (the
+// kept house holds it, the new one does not), changed (both hold it, the bytes differ) or extra (the new house holds it,
+// and neither the kept house nor the new house's own founding does).
 //
 // WHERE IT READS FROM: THE HOUSE'S OWN READ DOORS. Every meme, index entry, plain record and kahua head comes back through the
 // `lares` CLI (`persona list`, `kahua get`, `wiki status`, `meme list`, `get filter=…`, and `get title=…` for a record too large
@@ -42,9 +42,9 @@
 //       the built CLI's pager: every page of a listing through the CLI's own door client, in one process, joined.
 // `--lares <cmd>` names the CLI to call (a host shim, e.g. `lares`); by default the built CLI under this checkout, with
 // LAR_ROOT (and LAR_PORT where named) set to the house read. `--base` is a census of the new house taken after its founding
-// and seed and before the import: its entries leave `extra`, so a red never hides behind the new house's own genesis. Both houses
+// and seed and before the pour: its entries leave `extra`, so a red never hides behind the new house's own genesis. Both houses
 // stand at one revision, so every `changed` and `missing` entry reads red: a working copy that lands as plain canon is a loss.
-// THE RITE'S ORDER: the exporting house goes down before the new one stands (one image tag, one port), so take its census
+// THE RITE'S ORDER: the kept house goes down before the new one stands (one image tag, one port), so take its census
 // with `census --out` while it stands and hand that file to `--old` afterwards.
 // Exit: 0 par · 1 red · 2 a usage error or a door that would not read.
 import { spawnSync } from "node:child_process";
@@ -59,7 +59,7 @@ export const RECEIPT_SCHEMA = "lar-census-compare";
  * The plain records a census reads: non-system, no `uri-path` (a meme reads in `memes`, its slot records `<uri>#/…` under its
  * root's hash), and outside the records each house mints for itself: bag plumbing under `lar:///ha.ka.ba/bags/` (descriptors,
  * persona bindings, floor blobs, genesis cids), keyhive bag-docs, the vessel's current-wiki config, the working layer's
- * residency ledger (an import's own landing writes entries there), and the verb trail
+ * residency ledger (a pour's own landing writes entries there), and the verb trail
  * `lar:///lararium.local.vm/verbs/<request>`, the volatile VM plane each house mints per call; the filter door keeps that
  * plane home, and the prefix here keeps the census naming the same set whichever door answers.
  */
@@ -73,13 +73,13 @@ export const HOUSE_CLASSES = ["shares", "wikis"];
 
 /** What a founding re-mints and a restore never carries: named, recorded where a door reads it, never compared. */
 export const MAY_DIFFER = [
-  { name: "face relations", why: "a new founding mints each face's relation F; the import maps faces by pet-name, and a face's layers rest under its pet name (`faces/<pet name>/`), so any relation a path still names reads by pet-name here" },
+  { name: "face relations", why: "a new founding mints each face's relation F; the founding maps faces by pet-name, and a face's layers rest under its pet name (`faces/<pet name>/`), so any relation a path still names reads by pet-name here" },
   { name: "actors", why: "every landed entry is a new act under the new face's authority, so change actors and signers differ" },
-  { name: "CRDT heads", why: "no CRDT history rides a bundle; the import writes new changes, so every document's heads differ" },
+  { name: "CRDT heads", why: "no CRDT history rides a tree; the pour writes new changes, so every document's heads differ" },
   { name: "kahua cids", why: "each head re-lifts under the new face's grant, so its signature and cid are new; heads compare by title and body digest" },
   { name: "Nexus AID", why: "the new house founds a new Nexus; the AID, the charter, the KELs and the seed card are re-minted" },
   { name: "floor pin", why: "signed control records never travel; the floor pin starts again at genesis" },
-  { name: "house plumbing records", why: "bag descriptors, persona bindings, floor blobs and genesis cids (`lar:///ha.ka.ba/bags/…`), keyhive bag-docs, the current-wiki config, the working layer's residency ledger (`…/wikis/daemon/working/ledger/…`, which an import's landing writes) and the verb trail (`lar:///lararium.local.vm/verbs/…`) each house mints for itself; the plain class reads around them (`PLAIN_FILTER`)" },
+  { name: "house plumbing records", why: "bag descriptors, persona bindings, floor blobs and genesis cids (`lar:///ha.ka.ba/bags/…`), keyhive bag-docs, the current-wiki config, the working layer's residency ledger (`…/wikis/daemon/working/ledger/…`, which a pour's landing writes) and the verb trail (`lar:///lararium.local.vm/verbs/…`) each house mints for itself; the plain class reads around them (`PLAIN_FILTER`)" },
 ];
 
 const sha256 = (s) => createHash("sha256").update(s).digest("hex");

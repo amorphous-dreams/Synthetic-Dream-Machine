@@ -1,7 +1,7 @@
 /**
  * rite — the store holder runs a rite's entries against the daemon wiki: `begin`, `land`, `abandon`, `receipts`.
  *
- * A rite that takes the vessel down keeps a tessera (a kūkulu keeps one per lit face and begins every face or none, `beginLitFaces`): `begin` derives the head's tree (out of the checkout's object store, `gitTreeOf`, no git binary; a `keep` derives its bundle id from the staged bundle itself, `riteTreeOf`), returns the
+ * A rite that takes the vessel down keeps a tessera (a kūkulu keeps one per lit face and begins every face or none, `beginLitFaces`): `begin` derives the head's tree (out of the checkout's object store, `gitTreeOf`, no git binary; a `keep` derives its cut from the owner trees on disk itself, `riteTreeOf`), returns the
  * rite's lei at that head (the count and the reach judged in the mesh core; the signed lei, with a `push` lei's ward co-sign, stands as the consent) and rests the guest half BEFORE the caller takes the vessel down; `land` rests the
  * host half once a vessel stands again; `receipts` lists every half and runs conferre over them (`rite=kukulu` reads each
  * lit face's begun half resting unlanded on the line instead, `standingKukuluBegins`, and a kūkulu begin refuses
@@ -28,9 +28,7 @@
  * Meme: lar:///ha.ka.ba/lares/docs/pono/seat-harness
  */
 import type { Repo } from "@automerge/automerge-repo";
-import { lstatSync, readFileSync, realpathSync } from "node:fs";
-import { join, sep } from "node:path";
-import { WORKSPACE_NAME_RE } from "@lararium/mesh/working-layer";
+import { readFileSync } from "node:fs";
 import { HandStoreRefused, checkReturn, handStoreTesseraTitle, type HandStoreSignerPort, type HandStoreTrust, type HandStoreWikiPort } from "@lararium/mesh/hand-store-tiddlers";
 import {
   abandonRite,
@@ -48,8 +46,8 @@ import { loadFaceFold, nodeWardCosignPortOf, IntentRefused, type FaceFold } from
 import { treeOfHead } from "../git-tree-reader.js";
 import { openedCustody, unlockedFaceOrdinals } from "../custody-seat.js";
 import { kukuluOfferBase, kukuluOfferPath, spendKukuluOffer, writeKukuluOffer, type KukuluOfferFace } from "../kukulu-offer.js";
-import { larWorkspacesHome } from "../vessel-paths.js";
-import { BundleVerifyRefused, unsafeRelPath, verifyBundle } from "../bundle-manifest.js";
+import { larHouseRoot } from "../vessel-paths.js";
+import { keepCutOf, keepTreesOf } from "../keep-trees.js";
 
 export type RiteAction = "begin" | "land" | "abandon" | "receipts" | "offer";
 
@@ -66,37 +64,24 @@ export const RITE_CHECKOUTS: readonly string[] = [process.cwd(), "/workspace"];
 export const gitTreeOf = (head: string, checkouts: readonly string[] = RITE_CHECKOUTS): Promise<string> => treeOfHead(head, checkouts);
 
 /**
- * THE STAGED BUNDLE A KEEP BEGINS OVER, read by this vessel: the keep cuts its bundle beside its dest inside the bound
- * workspace (`<workspaces>/<branch>/<staged>`), and the vessel reads every byte of it back against its manifest and derives the
- * bundle id over the file list (`verifyBundle`). A workspace name the grammar refuses, a staged path that escapes the
- * workspace, and a tree that reads as no whole bundle each refuse `rite-tree-unreadable`.
+ * THE CUT A KEEP BEGINS OVER, read by this vessel: the owner trees under the house root (`faces/<pet>/`, `realms/<pet>/`), each
+ * read off its own `.git` as files, and the sha-256 over each tree's `<rel> <commit>` line where it names an `origin`
+ * (`../keep-trees.ts`).
  */
-export function keepStagedTree(branch: string, staged: string, home: string = larWorkspacesHome()): string {
-  if (!WORKSPACE_NAME_RE.test(branch) || branch === "." || branch === "..") throw new HandStoreRefused("rite-tree-unreadable", `a keep's branch names its workspace, and ${JSON.stringify(branch.slice(0, 80))} names none`);
-  const unsafe = unsafeRelPath(staged);
-  if (staged === "" || unsafe !== null) throw new HandStoreRefused("rite-tree-unreadable", `a keep names its staged bundle by a plain path inside the workspace, and ${JSON.stringify(staged.slice(0, 80))} names ${unsafe ?? "none"}`);
-  let ws: string, dir: string;
-  try { ws = realpathSync(join(home, branch)); dir = realpathSync(join(ws, ...staged.split("/"))); }
-  catch { throw new HandStoreRefused("rite-tree-unreadable", `no staged bundle stands at ${staged} in the workspace "${branch}"`); }
-  if (!dir.startsWith(ws + sep) || !lstatSync(dir).isDirectory()) throw new HandStoreRefused("rite-tree-unreadable", `the staged path ${staged} resolves outside the workspace "${branch}" or to no directory`);
-  try { return verifyBundle(dir).manifest.bundleId; }
-  catch (e) { if (e instanceof BundleVerifyRefused) throw new HandStoreRefused("rite-tree-unreadable", `the staged bundle reads unwhole: ${e.message}`); throw e; }
-}
+export const keepCutAt = (root: string = larHouseRoot()): string => keepCutOf(keepTreesOf(root));
 
 /**
  * THE TREE A RITE'S RETURN RESTS ON. A rite over the checkout (`push`, `kukulu`) reads its tree off the head through git. A
- * `keep` runs over no checkout: its head names a house bundle by its id (the sha-256 over the bundle's sorted file list), and
- * a content name already names its tree. THE VESSEL DERIVES THAT ID ITSELF from the staged bundle (`keepTree`), so a keep
- * never rests on an id its spender chose: a head that spells no bundle id, or a keep that names no staged bundle, refuses
- * `rite-tree-unreadable`; a staged tree that derives another id than the head refuses `rite-tree-differs`. The return
- * then names the id this vessel derived.
+ * `keep` runs over no checkout: its head names the cut across the owner trees its `origin`s back, and a content name already
+ * names its tree. THE VESSEL DERIVES THAT CUT ITSELF off the trees on disk (`keepCut`), so a keep never rests on a cut its
+ * spender chose: a head that spells no cut refuses `rite-tree-unreadable`; trees that derive another cut than the head refuse
+ * `rite-tree-differs`. The return then names the cut this vessel derived.
  */
-export async function riteTreeOf(rite: HandStoreLeiRite, head: string, gitTree: (head: string) => Promise<string> = gitTreeOf, keepTree?: () => string): Promise<string> {
+export async function riteTreeOf(rite: HandStoreLeiRite, head: string, gitTree: (head: string) => Promise<string> = gitTreeOf, keepCut: () => string = keepCutAt): Promise<string> {
   if (rite !== "keep") return gitTree(head);
-  if (!/^[0-9a-f]{64}$/.test(head)) throw new HandStoreRefused("rite-tree-unreadable", `a keep's head names a house bundle by its id (64 hex), and ${JSON.stringify(head.slice(0, 80))} spells none`);
-  if (keepTree === undefined) throw new HandStoreRefused("rite-tree-unreadable", "a keep names the bundle it staged (`staged`, a path inside its workspace), so the vessel derives the id itself");
-  const derived = keepTree();
-  if (derived !== head) throw new HandStoreRefused("rite-tree-differs", `the staged bundle derives ${derived}, and the keep names ${head}; the vessel begins no keep over an id the tree never derived`);
+  if (!/^[0-9a-f]{64}$/.test(head)) throw new HandStoreRefused("rite-tree-unreadable", `a keep's head names the cut across its backed trees (64 hex), and ${JSON.stringify(head.slice(0, 80))} spells none`);
+  const derived = keepCut();
+  if (derived !== head) throw new HandStoreRefused("rite-tree-differs", `the owner trees derive cut ${derived}, and the keep names ${head}; the vessel begins no keep over a cut the trees never derived`);
   return derived;
 }
 
@@ -307,8 +292,8 @@ export async function runRiteVerb(opts: {
   treeOf?: (head: string) => Promise<string>;
   /** Where an `offer` rests; the house's config home where the caller seats none. */
   offerPath?: string;
-  /** Where a keep's workspaces stand; the house's workspaces home where the caller seats none. */
-  workspacesHome?: string;
+  /** The house root a keep's owner trees stand under; the vessel's own where the caller seats none. */
+  houseRoot?: string;
   /** The faces this vessel serves, by ordinal; the custody seat's unlocked faces where the caller seats none. */
   litOrdinals?: () => Promise<readonly number[]>;
 }): Promise<Record<string, unknown>> {
@@ -401,8 +386,7 @@ export async function runRiteVerb(opts: {
   const rite = opts.args["rite"];
   if (!isHandStoreLeiRite(rite) || !str("branch") || !str("head")) throw new HandStoreRefused("rite-malformed", "a rite names its rite, its branch and the head it runs at");
   // The caller names the head; this vessel derives the tree, so a return never rests on a tree its spender chose.
-  const keepTree = str("staged") === "" ? undefined : (): string => keepStagedTree(str("branch"), str("staged"), opts.workspacesHome);
-  const tree = await riteTreeOf(rite, str("head"), opts.treeOf ?? gitTreeOf, keepTree);
+  const tree = await riteTreeOf(rite, str("head"), opts.treeOf ?? gitTreeOf, () => keepCutAt(opts.houseRoot));
   let ward;
   try { ward = cosignPortWitness(await nodeWardCosignPortOf(opts.repo, loaded)); }
   catch (e) { if (e instanceof IntentRefused) throw new HandStoreRefused("face-log-unreadable", e.message); throw e; }

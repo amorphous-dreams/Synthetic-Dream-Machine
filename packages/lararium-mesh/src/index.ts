@@ -662,9 +662,6 @@ export type {
 export { bindSlot, unbindSlot, openTreeKey, slotsOpenedBy, nobleKdf, REKEY_ROTATION_OFFER, ROTATION_OFFER, encodeSlotTree, decodeSlotTree, draftPaperPin, confirmPaperPin, confirmHeldPaper, mintPasskeySalt, openPasskeyPin, PIN_KINDS } from "./keyslot.js";
 export type { ProvedSlot, KdfPort, ScryptCost, PaperDraft, ConfirmedPaperPin, SlotTree, SlotSpec, PinSpec, PinKind, PinRecord, PasskeyPinRecord, Credential, TreeKeyUnlock, SlotTreeReading } from "./keyslot.js";
 export { mintTreeKey, treeKeyEquals } from "./tree-key.js";
-// The keep pair: a keep bundle's roster seals to its public half; its secret rests wrapped under the human's routes — see `keep-seat`.
-export { mintKeepSeat, mintKeepSeatUnder, openKeepSecret, bindKeepSlot, sealToKeep, openFromKeep, encodeKeepSeat, decodeKeepSeat, signKeepCut, verifyKeepCut, keepVerifyKeyOf } from "./keep-seat.js";
-export type { KeepSeat, KeepMint, KeepSecretOpening, KeepSlotBinding, KeepSeatReading } from "./keep-seat.js";
 // The serving key and the serving tree that wraps it under the tree key's entry — see `serving-key`.
 export { mintServingKey, SK_LENGTH } from "./serving-key.js";
 export type { ServingKey } from "./serving-key.js";

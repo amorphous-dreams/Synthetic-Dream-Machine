@@ -104,7 +104,6 @@ async function hands(root, state, boxHome) {
     cli: (args) => (vessel ? vessel.cli(args) : harness.cliFor(env())(args)),
     path: (name) => join(work, name),
     file: (name, text) => { writeFileSync(join(work, name), text); return join(work, name); },
-    carry: () => join(root, "config", "carry-2"),
     wear: (face) => unlockTestCustody(root, "unlock", face),
     async up() {
       vessel = await harness.openStaged({ root, tag: "rite-walk", found: async () => {} });

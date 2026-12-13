@@ -47,14 +47,16 @@ describe("fewer front doors", () => {
   // (landing 16): a call verb whose line holds its calls in a loop, one has line per change. 50 with `floor`, which seats
   // resource-governed commands through the house's floor door. 51 with `memory` (the Aftermath cast); 50 again once o-takiage
   // burns by scope and `memory` burns. 51 with `found` at the root (REFOUND step 5): it arrives as `vessel found` and
-  // `vessel rite founding` leave, one spelling at the shim and inside the keeper; 50 again once the floor burns `ingest`.
-  test("the front door holds 51 top-level verbs: `spirit`, `floor` and `found` named past the fold, the call verbs in `tiddler`'s place", () => {
+  // `vessel rite founding` leave, one spelling at the shim and inside the keeper; 49 with `export` and `import` burned (the keep pushes each owner tree, and a restore clones it); 48 once the floor burns `ingest`.
+  test("the front door holds 49 top-level verbs: `spirit`, `floor` and `found` named past the fold, the call verbs in `tiddler`'s place", () => {
     const names = COMMANDS.map((c) => c.name);
     expect(names).toContain("spirit");
     expect(names).toEqual(expect.arrayContaining(["get", "put", "delete", "rename", "msg", "watch", "floor", "found"]));
     expect(names).not.toContain("tiddler");
     expect(names).not.toContain("memory");
-    expect(COMMANDS.length).toBe(51);
+    expect(names).not.toEqual(expect.arrayContaining(["export"]));
+    expect(names).not.toEqual(expect.arrayContaining(["import"]));
+    expect(COMMANDS.length).toBe(49);
   });
 
   test("★ the signing seats stay: vessel and persona sign, and ingest keeps its own seat ★", () => {

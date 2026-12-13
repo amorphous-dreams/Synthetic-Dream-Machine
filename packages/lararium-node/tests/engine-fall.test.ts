@@ -179,12 +179,13 @@ describe("an engine that falls flushes, stops and rises once", () => {
     expect(ENGINE_DOWN_HAND_ACT).not.toMatch(/stays held/);
     expect(ENGINE_DOWN_HAND_ACT).toMatch(/mounts writable/);
     expect(ENGINE_DOWN_HAND_ACT).not.toMatch(/repair or restore from a keep bundle;/);
-    // The restore names runbook 11a, the road the keep drill walks (house-keep.test.mjs H4), in the form the host bridge runs:
-    // the keep binds as a workspace and the import reads it at its /lar path (a host path outside LARES_HOUSE refuses). A
-    // face's backup bundle (`found hearth=true restore=`) restores one face, never a house, and a reset clears the damaged hearth.
+    // The restore names runbook 11a, the road the keep drill walks (house-keep.test.mjs H4): each face and realm tree clones out
+    // of its private repo into the new root, the founding names the faces, and the stand's pour lands every leaf. A face's
+    // backup bundle (`found hearth=true restore=`) restores one face, never a house, and a reset clears the damaged hearth.
     expect(ENGINE_DOWN_HAND_ACT).toContain("founding runbook 11a");
-    expect(ENGINE_DOWN_HAND_ACT).toContain("`lares up --workspace house-backup=<keep checkout>`");
-    expect(ENGINE_DOWN_HAND_ACT).toContain("`lares import /lar/workspaces/house-backup/house apply=true`");
+    expect(ENGINE_DOWN_HAND_ACT).toContain("clones each face and realm tree");
+    expect(ENGINE_DOWN_HAND_ACT).toContain("`LARES_HOUSE=<new root> lares found hearth=true name=<pet> faces=<pets>`");
+    expect(ENGINE_DOWN_HAND_ACT).not.toMatch(/lares import/);
     expect(ENGINE_DOWN_HAND_ACT).not.toMatch(/--restore|`lares reset`/);
 
     // The code: a vessel that stays down, holding a document in flight, takes the hand's stop; the count and the hold clear.

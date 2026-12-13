@@ -2,7 +2,7 @@
  * THE DAEMON DOCUMENT TAKES NOTHING FROM DISK, at the island, whatever its caller scanned: placement decides.
  *
  * Every disk-to-store road rides one INGEST wave: `lares ingest`, a canon mirror's ingest-back,
- * `lares import`. The island admits a wave only where the vessel grants a mirror for that destination and the source
+ * a founding's pour. The island admits a wave only where the vessel grants a mirror for that destination and the source
  * rests under it. The daemon document (`bags/daemon`) carries no mirror and no canon role, so every wave into it refuses
  * by placement (`disk-wave-placement`); the face's daemon canon (`bags/daemon-<F>`) carries its own mirror and takes any
  * title as ordinary content, a cap-shaped or seal-shaped title included.

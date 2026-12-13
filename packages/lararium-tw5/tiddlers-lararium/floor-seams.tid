@@ -28,7 +28,7 @@ CONFIG tests/package.json tests/tsconfig.json tests/vitest*.ts
 CONFIG packages/*/src/index.ts packages/lararium-node/src/testing.ts packages/lararium-tw5/src/node.ts
 
 # ── the vessel tier and the dark lamps ──────────────────────────────────────────────────────────────────────────────
-VESSEL tools/census-drill.test.mjs tools/house-keep.test.mjs tools/keep-cold.test.mjs tools/vault-restore-door.test.mjs
+VESSEL tools/census-drill.test.mjs tools/house-keep.test.mjs tools/vault-restore-door.test.mjs
 VESSEL tools/custody-door.test.mjs tools/floor-unlock-door.test.mjs tools/vault-backup-door.test.mjs tools/two-phase-boot.test.mjs
 DARK packages/lararium-web/tests/e2e/**
 DARK packages/lararium-tw5/tests/filter-cts-chromium.e2e.test.ts packages/lararium-tw5/tests/standalone-single-file.e2e.test.ts packages/lararium-tw5/tests/syncer-back-parity.e2e.test.ts
@@ -45,7 +45,7 @@ GUARDS projector-base-pin path packages/lares-cli/tests/ingest-settles-every-ent
 SEAM ingest-gate
 MOVES ingest-gate n ingest-scan* guest-import*
 MOVES ingest-gate t ingest-gate* deserializer* load-corpora*
-MOVES ingest-gate c ingest-core* commands/ingest* commands/import* seal-import*
+MOVES ingest-gate c ingest-core* commands/ingest* seal-import*
 MOVES ingest-gate m ingest-wave-budget*
 MOVES ingest-gate k ingest-tolerant*
 GUARDS ingest-gate e2e ingest-quiescence wikis-ingest-back watcher-cut-c corpus-feed carrier-roundtrip smoke load-tw5-filetypes
@@ -139,7 +139,7 @@ GUARDS verb-dispatch node-e2e composer-mounts-working-first seat-settle-before-m
 
 SEAM tiddler-meme-doors
 MOVES tiddler-meme-doors t routes/** meme-write* meme-project* delete-gate* read-gradient* modules/meme-* filters/meme-pin* house-filters*
-MOVES tiddler-meme-doors c commands/call* commands/meme* commands/read* commands/export*
+MOVES tiddler-meme-doors c commands/call* commands/meme* commands/read*
 MOVES tiddler-meme-doors m meme-provider*
 GUARDS tiddler-meme-doors e2e tiddler-door mcp-seat-binds-the-hearth recipe-parity meme-realm-bag meme-two-vessel-bag book-put-then-promote
 
@@ -197,11 +197,11 @@ GUARDS floor-fleet-hearth node-e2e floor-user-wiki-refuses fleet-join-dial
 GUARDS floor-fleet-hearth tool floor-unlock-door census-drill
 
 SEAM recovery-keep-backup
-MOVES recovery-keep-backup m recovery-* slip39* shamir-gf256* cold-key-card* keep-seat* custodian-card*
-MOVES recovery-keep-backup n recovery-* recard-arms* face-bundle-cut* face-bundle-restore*
+MOVES recovery-keep-backup m recovery-* slip39* shamir-gf256* cold-key-card* custodian-card*
+MOVES recovery-keep-backup n recovery-* recard-arms* face-bundle-cut* face-bundle-restore* keep-trees*
 MOVES recovery-keep-backup c keep-* rite-keep* rite-keep-host* rite-kukulu* cold-card-readback* commands/rite*
 GUARDS recovery-keep-backup e2e leaf-sibling-sync catfood-memory-restand
-GUARDS recovery-keep-backup tool house-keep keep-cold vault-backup-door vault-restore-door
+GUARDS recovery-keep-backup tool house-keep vault-backup-door vault-restore-door
 
 SEAM ward-cosign
 MOVES ward-cosign m ward-* keeper-cosign*
@@ -298,8 +298,8 @@ MOVES uds-seat-gates n commands/raise-sign*
 MOVES uds-seat-gates c commands/raise*
 
 MOVES face-lifecycle m cofound* introduction* join-face-documents* lit-faces* me-circle* kumu-device* holdings-witness* cross-face-reach* lar-did* admission-price* admit-gate-pin*
-MOVES face-lifecycle n admit-bundle* carry-bundle* bundle-manifest* founder-self-certificate* identity-anchors* identity-home-closure* leaf-identity* self-slot-share* node-face-presentation* dial-presentation* dial-relation*
-MOVES face-lifecycle c ashes* face-labels* face-route-prompt* bundle-manifest*
+MOVES face-lifecycle n admit-bundle* carry-bundle* founder-self-certificate* identity-anchors* identity-home-closure* leaf-identity* self-slot-share* node-face-presentation* dial-presentation* dial-relation*
+MOVES face-lifecycle c ashes* face-labels* face-route-prompt* vessel-faces*
 
 MOVES persona-kel-ring m place-founding-card* roll-circle* hand-lineage* charter-hand-lineage* lineage-rank*
 MOVES persona-kel-ring n after-roll-chain* place-rotation* place-session-cell* held-quorum* reserve-transition*
@@ -322,7 +322,6 @@ MOVES floor-fleet-hearth m ahi-ka* hearth-roster*
 MOVES floor-fleet-hearth c commands/census* commands/hearth-roster* roster-standing*
 
 MOVES recovery-keep-backup n commands/rite*
-MOVES recovery-keep-backup c commands/house-bundle*
 
 MOVES immune-edge-veil m immune-read*
 MOVES immune-edge-veil c commands/edge*

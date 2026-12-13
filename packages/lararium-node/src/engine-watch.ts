@@ -94,7 +94,7 @@ export const ENGINE_HAND_ACT =
   "restart the vessel once (`lares vessel stop`, then `lares vessel stand`); if its load traps again, stop: `lares vessel read` "
   + "names the resting falls and held ids with the engine down; preserve the hearth (copy it aside), then repair "
   + "(`lares vessel read vessel` probes, and the next stand's pour lands a torn document again from its disk mirror) or restore from the keep onto a new house (founding runbook 11a: "
-  + "`lares up --workspace house-backup=<keep checkout>`, then `lares import /lar/workspaces/house-backup/house apply=true` per face)";
+  + "clone each face and realm tree into the new root's `faces/` and `realms/`, `lares found hearth=true name=<pet> faces=<pets>`, then `lares up`, whose pour lands every leaf)";
 
 const MODULE_TERMINATED = /\bModule terminated\b/;
 const UNSAFE_ALIASING = /recursive use of an object detected which would lead to unsafe aliasing/;

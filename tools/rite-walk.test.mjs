@@ -33,7 +33,7 @@ test("rite-walk-binds-every-line: every `lares` command of the rite's fences bin
   const joined = bindSteps(LIVE);
   assert.deepEqual({ unmapped: joined.unmapped, orphans: joined.orphans, unquoted: joined.unquoted }, { unmapped: [], orphans: [], unquoted: [] });
   const commands = riteCommands(LIVE);
-  assert.ok(commands.length >= 22, `the probe read ${commands.length} fence commands; the rite carries more`);
+  assert.ok(commands.length >= 21, `the probe read ${commands.length} fence commands; the rite carries more`);
   assert.equal(joined.bound.filter((s) => s.fence !== undefined).length, commands.length);
   const slot = riteSlot(LIVE);
   for (const s of joined.bound) assert.ok(s.line >= slot[0].line && s.line <= slot.at(-1).line, `${s.id} binds line ${s.line}, outside the slot`);
@@ -116,7 +116,7 @@ test("rite-walk-names-unreached: a receipt that turns an unreached step into a p
   assert.match(receiptFaults(forged("reset", { outcome: "pass", cause: undefined })).join("\n"), /reset: the table marks it unreached \(host-shim\) and the receipt reads pass/);
   assert.match(receiptFaults(forged("image", { cause: undefined })).join("\n"), /image: unreached and names no cause/);
   assert.match(receiptFaults(forged("found", { via: undefined })).join("\n"), /found: a bare pass over a staged-custody stand-in/);
-  assert.match(receiptFaults(entries.filter((r) => r.step !== "export")).join("\n"), /export: the receipt carries no entry/);
+  assert.match(receiptFaults(entries.filter((r) => r.step !== "down-to-refound")).join("\n"), /down-to-refound: the receipt carries no entry/);
   assert.match(receiptFaults(forged("floor-status", { runbook: "founding-runbook.mem" })).join("\n"), /floor-status: names no runbook line/);
 });
 
@@ -166,10 +166,10 @@ test("CONTROL walk-holds-the-kahua-item: a wear whose pour lands the item on its
   assert.equal((await pourEngineer.run(kahuaCtx({ list: KAHUA_ITEM }))).ok, true);
 });
 
-test("walk-holds-the-kahua-item: the import wears the engineer first and fails where its stage never reads the item", async () => {
-  const imp = STEPS.find((s) => s.id === "import");
+test("walk-holds-the-kahua-item: the final wear wears the engineer first and fails where its stage never reads the item", async () => {
+  const imp = STEPS.find((s) => s.id === "pour-again");
   const wears = [];
-  const mk = (list) => ({ carry: () => "carry", wear: async (f) => (wears.push(f), { wears: f }),
+  const mk = (list) => ({ wear: async (f) => (wears.push(f), { wears: f }),
     cli: async (args) => (args[0] === "kahua" ? { code: 0, stdout: list, stderr: "" } : { code: 0, stdout: "landed 0 already 1", stderr: "" }) });
   assert.equal((await imp.run(mk(""))).ok, false);
   const ok = await imp.run(mk(KAHUA_ITEM));

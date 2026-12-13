@@ -186,7 +186,7 @@ export function decideRoute(input: RouteInput): Route {
     if (HOST_COMMANDS.has(name)) return "local";
     if (name === "meme" && memeLocal(args)) return "local";
     // kūkulu calls the shim, so it runs where the shim stands; its entries forward into the vessel. keep's host half runs git in
-    // the operator's workspace clone the same way, and reaches its vessel half (`rite keep-cut`) as an entry.
+    // the owner trees and the operator's backup clone the same way, and reaches its vessel half (`rite keep-cut`) as an entry.
     if (name === "rite" && (args.positional[0] === "kukulu" || args.positional[0] === "kūkulu" || args.positional[0] === "keep" || args.positional[0] === "tend")) return "local";
   }
 
@@ -257,7 +257,6 @@ const PATH_OR_TEXT_OPTIONS: Readonly<Record<string, readonly string[]>> = { caba
 function pathPositions(args: ParsedArgs): { paths: number[]; atFiles: number[] } {
   const [p0, p1, p2] = args.positional;
   switch (args.command) {
-    case "export": case "import": return { paths: [0], atFiles: [] };
     case "vault":     return { paths: p0 === "restore" ? [1] : [], atFiles: [] };
     case "library":   return { paths: p0 === "acquire" ? [1] : [], atFiles: [] };
     case "sensorium": return { paths: p0 === "run" || p0 === "open" ? [1] : [], atFiles: [] };

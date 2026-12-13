@@ -1524,10 +1524,6 @@
       "import": "./dist/island-repo-door.js",
       "types": "./dist/island-repo-door.d.ts"
     },
-    "./keep-seat-door": {
-      "import": "./dist/keep-seat-door.js",
-      "types": "./dist/keep-seat-door.d.ts"
-    },
     "./noise-ik-door": {
       "import": "./dist/noise-ik-door.js",
       "types": "./dist/noise-ik-door.d.ts"

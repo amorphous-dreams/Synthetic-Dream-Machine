@@ -923,7 +923,7 @@ export function custodyFrameHandler(deps: CustodyFrameDeps): CustodyDoor {
       act = () => unlock(credentials, { ...(named !== undefined ? { face: named as number } : {}), ...(all === true ? { all: true } : {}) });
     } else if (op === "prove") {
       // A PROOF THAT A PERSON HOLDS A ROUTE OF THIS VESSEL, over a held key: it opens nothing new and names its opener (by index),
-      // so a CLI act that seats something under the route (`lares vault reseat`) seats under the proved credentials alone. A miss
+      // so a CLI act that seats something under the route seats under the proved credentials alone. A miss
       // spends an unlock attempt, as an unlock's does. A pūlama's lit holder proves nothing here: its route rides the pūlama.
       const credentials = credentialsOf((parsed as { credentials?: unknown }).credentials);
       if (!credentials) {

@@ -12,10 +12,6 @@
  *                                                   terminal, proves it against the lit holder, opens nothing, names no face
  *   node dist/src/pulama-main.js unadmit <digest>   the operator ends an image's admission: reads the route on a real terminal,
  *                                                   proves it, and rests a signed tombstone naming the admission's tessera
- *   node dist/src/pulama-main.js keep-seat          the operator seats the house's keep pair: reads the route on a real terminal,
- *                                                   proves it against the lit holder, and prints exactly ONE stdout line (the seat
- *                                                   and its signer) the host's shim writes to the house's keep-seat.json at 0600, or
- *                                                   one refusal line and exit 1; it writes no file (the container stands read-only)
  *   node dist/src/pulama-main.js recard <N>         the operator proves a stale face's OWN route (its light on the vessel refused
  *                                                   FaceHoldsNoPrekeySecret) on a real terminal: one recard grant rests for the
  *                                                   vessel that holds it lit, whose `lares vault recard face=N` arms its next light
@@ -87,7 +83,7 @@ import { pulamaAdmissions } from "./pulama-admit.js";
 import { pulamaHandDoor, type PulamaHandAnswer } from "./pulama-hand.js";
 import { askPulamaHand } from "./pulama-hand-client.js";
 import { readHand } from "./hand-act-gate.js";
-import { PulamaVerbUsage, statusLines, handVerbExit, keepSeatLine, readRoute, runHandVerb } from "./pulama-verbs.js";
+import { PulamaVerbUsage, statusLines, handVerbExit, readRoute, runHandVerb } from "./pulama-verbs.js";
 import { servePulama } from "./pulama-server.js";
 import { listenPulama, pulamaAnswers, socketPathFits } from "./pulama-socket.js";
 import { pulamaImage, pulamaRecords } from "./pulama-state.js";
@@ -228,12 +224,6 @@ const askHand = (frame: Readonly<Record<string, unknown>>): Promise<PulamaHandAn
 async function main(): Promise<void> {
   const [verb = "serve", ...args] = process.argv.slice(2);
   if (verb === "serve") return serve();
-  if (verb === "keep-seat" && args.length === 0) {
-    // ONE LINE ON STDOUT, NOTHING ELSE: the shim writes it to keep-seat.json; the route prompt rides stderr.
-    const { line, code } = await keepSeatLine({ ask: askHand, route: (label, what) => readRoute(label, what) });
-    process.stdout.write(`${line}\n`);
-    process.exit(code);
-  }
   try {
     const answer = await runHandVerb(verb, verb === "admit" || verb === "light" || verb === "lock" || verb === "lei" || verb === "hoala-string" || (verb === "name-successor" && args.length > 1) ? args : args.length === 1 ? args[0] : args.length === 0 ? undefined : args, { ask: askHand, route: (label, what) => readRoute(label, what)});
     console.log(JSON.stringify(answer, null, 2));

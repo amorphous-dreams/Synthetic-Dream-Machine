@@ -45,7 +45,7 @@ describe("the floor's disk lag", () => {
     const base = await doors({ writeSlot: null, bound: false });
     const owned: LagDoors = {
       ...base,
-      faces: async () => [{ handleIndex: 1, petname: "me", relation: "f".repeat(64), handle: null, seat: false, chair: null, kahua: [], mounted: true }],
+      faces: async () => [{ handleIndex: 1, petname: "me", relation: "f".repeat(64), mounted: true }],
       shareEntries: () => [{ kind: "wiki", slug: "notes", owner: "someone-else" } as never],
     };
     const lag = await readHouseLag(owned);
