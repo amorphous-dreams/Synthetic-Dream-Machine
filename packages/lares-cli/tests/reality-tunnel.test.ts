@@ -1275,3 +1275,34 @@ describe("the lock holds on any path length", () => {
     await again.release();
   });
 });
+
+describe("home item selection", () => {
+  it("tends and reads only named items, and refuses unknown ids before writing", async () => {
+    const home = join(dir, "home");
+    mkdirSync(join(home, ".codex"), { recursive: true });
+    mkdirSync(join(home, ".claude"), { recursive: true });
+    const codex = join(home, ".codex", "AGENTS.md");
+    const claude = join(home, ".claude", "settings.json");
+    writeFileSync(codex, "my instructions\n");
+    writeFileSync(claude, '{"mine":true}\n');
+    vi.stubEnv("HOME", home);
+    vi.stubEnv("XDG_STATE_HOME", join(home, "state"));
+    const log = vi.spyOn(console, "log").mockImplementation(() => {});
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      expect(await cmdTunnelDoor("home", parseArgs(["home", "tend", "item=codex.home-seedless,missing.item", "yes=true"]))).toBe(EXIT.usage);
+      expect(error.mock.calls.flat().join(" ")).toContain('"missing.item"');
+      expect(error.mock.calls.flat().join(" ")).toContain("claude.handback-hook");
+      expect(readFileSync(codex, "utf8")).toBe("my instructions\n");
+      expect(await cmdTunnelDoor("home", parseArgs(["home", "tend", "item=codex.home-seedless", "yes=true"]))).toBe(EXIT.aligned);
+      expect(readFileSync(codex, "utf8")).toContain("lares spirit hum");
+      expect(readFileSync(claude, "utf8")).toBe('{"mine":true}\n');
+      log.mockClear();
+      expect(await cmdTunnelDoor("home", parseArgs(["home", "read", "item=codex.home-seedless"]))).toBe(EXIT.aligned);
+      expect(log.mock.calls.flat().join(" ")).toContain("codex.home-seedless");
+      expect(log.mock.calls.flat().join(" ")).not.toContain("claude.handback-hook");
+    } finally {
+      log.mockRestore(); error.mockRestore(); vi.unstubAllEnvs();
+    }
+  });
+});

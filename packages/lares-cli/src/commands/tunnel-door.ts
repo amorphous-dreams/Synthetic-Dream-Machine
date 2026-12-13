@@ -173,7 +173,26 @@ export async function cmdTunnelDoor(door: Door, args: ParsedArgs, hand: () => Ha
   }
   const repo = rootOpt ?? repoRoot;
   if (door === "home" && verb === "undo" && !(await undoConsent(args, hand))) return EXIT.usage;
-  const { items, ledger, root } = itemsFor(door, args.flags["staged"] === true, verb === "tend" || verb === "undo", familiar, repo);
+  const selector = args.options["item"] ?? (args.flags["item"] === undefined ? undefined : String(args.flags["item"]));
+  let selected: Set<string> | undefined;
+  if (selector !== undefined) {
+    if (door !== "home" || (verb !== "read" && verb !== "tend")) {
+      console.error(`lares ${door} ${verb}: item= belongs to lares home read and lares home tend`);
+      return EXIT.usage;
+    }
+    const known = declared(repoRoot).home.map((item) => item.id);
+    const names = selector.split(",").map((name) => name.trim());
+    const unknown = names.filter((name) => !known.includes(name));
+    if (unknown.length) {
+      console.error(`lares home ${verb}: unknown item ${unknown.map((name) => JSON.stringify(name)).join(", ")}; known ids: ${known.join(", ")}`);
+      return EXIT.usage;
+    }
+    selected = new Set(names);
+  }
+  const resolved = itemsFor(door, args.flags["staged"] === true, (verb === "tend" && selected === undefined) || verb === "undo", familiar, repo);
+  const { ledger, root } = resolved;
+  const items = selected === undefined ? resolved.items : resolved.items.filter((item) =>
+    [...selected].some((id) => item.id === id || item.id.startsWith(`${id}@`) || item.id.startsWith(`${id}:`)));
 
   if (verb === "read") {
     const reader = args.flags["staged"] === true ? indexReader(repo) : undefined;
