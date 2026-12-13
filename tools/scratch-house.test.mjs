@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, lstatSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { spawnSync } from 'node:child_process';
 
 const tool = 'tools/scratch-house.sh';
@@ -79,3 +79,35 @@ test('every service the scratch build names stands in the surface compose', () =
   const named = line.split(/ build /)[1].trim().split(/\s+/);
   for (const svc of named) assert.ok(services.has(svc), `the scratch build names ${svc}, which docker-compose.surface.yml never defines`);
 });
+
+test('seat writes the stage compose: the surface compose included by this checkout, the keeper seat in the override alone', () => scratch((dir) => {
+  const home = join(dir, 'home'); const house = join(dir, 'house');
+  assert.equal(run('seat', `home=${home}`, `house=${house}`, 'project=lares-scratch-t').status, 0);
+  const stage = readFileSync(join(home, '.lares/surface-stage.yml'), 'utf8');
+  const over = readFileSync(join(home, '.lares/surface-stage.override.yml'), 'utf8');
+  assert.ok(stage.includes(`- ${resolve('docker-compose.surface.yml')}`), 'the stage file includes this checkout\'s surface compose');
+  assert.ok(stage.includes(`- ${join(home, '.lares/surface-stage.override.yml')}`));
+  assert.ok(stage.includes(`env_file: ${join(home, '.lares/lares-surface.env')}`));
+  assert.match(over, /LAR_STAGE_DIR: \/lar\n/);
+  assert.match(over, /LARES_TEST_FOUNDING: "1"/);
+  assert.match(over, /--import=file:\/\/\/app\/tools\/test-ward-route\.mjs/);
+  assert.match(over, new RegExp(`source: ${resolve('tools')}\\n      target: /app/tools\\n      read_only: true`), 'the tools bind reads only');
+  assert.match(over, new RegExp(`source: ${house}/\\.lar-test-scratch\\n      target: /lar/\\.lar-test-scratch\\n      read_only: true`));
+  assert.match(over, /pulama: \*stage-seat\n  pulama-b: \*stage-seat/);
+  assert.doesNotMatch(readFileSync('docker-compose.surface.yml', 'utf8'), /LAR_STAGE_DIR|LARES_TEST_FOUNDING|test-ward-route/);
+  assert.equal(run('check', `home=${home}`).status, 0);
+}));
+
+test('check refuses a stage file that names another checkout, another house or goes missing', () => scratch((dir) => {
+  const home = join(dir, 'home'); const house = join(dir, 'house');
+  assert.equal(run('seat', `home=${home}`, `house=${house}`).status, 0);
+  const stage = join(home, '.lares/surface-stage.yml'); const over = join(home, '.lares/surface-stage.override.yml');
+  const good = readFileSync(stage, 'utf8'); const goodOver = readFileSync(over, 'utf8');
+  writeFileSync(stage, good.replace(resolve('docker-compose.surface.yml'), '/elsewhere/docker-compose.surface.yml'));
+  assert.match(run('check', `home=${home}`).stderr, /stage file names more or other/);
+  writeFileSync(stage, good);
+  writeFileSync(over, goodOver.replace(`${house}/.lar-test-scratch`, '/home/other/.lar-test-scratch'));
+  assert.match(run('check', `home=${home}`).stderr, /stage override names more or other/);
+  rmSync(over);
+  assert.match(run('check', `home=${home}`).stderr, /stage files stand missing/);
+}));

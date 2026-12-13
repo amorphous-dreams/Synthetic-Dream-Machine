@@ -5,7 +5,7 @@
 #        writes <home>/.lares/lares-surface.env (its own compose project, house root, port and images) and an EMPTY stand-in
 #        for every forge bind under HOME (docker-compose.surface.yml's forge volumes): an exiting `claude` stub, empty codex and
 #        copilot package dirs, empty ~/.claude ~/.codex ~/.copilot ~/.ssh, an empty ~/.gitconfig, and an empty agent-socket
-#        stand-in. The scratch forge stands with no hands: nothing here copies, links or binds the account's own credentials.
+#        stand-in, and the stage compose (surface-stage.yml with its override) the keeper's staged founding stands on. The scratch forge stands with no hands: nothing here copies, links or binds the account's own credentials.
 #   tools/scratch-house.sh check home=<dir>     the static refusals alone (no docker): prints the plan, or refuses by name
 #   tools/scratch-house.sh build home=<dir>     builds both scratch images from this checkout under the heavy lock
 #   tools/scratch-house.sh up    home=<dir>     the shim's own `up` under the scratch HOME
@@ -51,9 +51,48 @@ inside() { case "$(realpath -m -- "$1")/" in "$(realpath -m -- "$2")/"*) return 
 if inside "$home" "$account_home"; then die "home= $home rests inside the account's home; a scratch home stands apart from it"; fi
 
 env_file=$home/.lares/lares-surface.env
+stage_file=$home/.lares/surface-stage.yml
+stage_over=$home/.lares/surface-stage.override.yml
 op_env=$account_home/.lares/lares-surface.env
 same_path "$env_file" "$op_env" && die "the scratch env file would be the operator's own"
 env_value() { [ -f "$2" ] || return 0; sed -n "s/^[[:space:]]*$1=//p" "$2" | tail -n 1; } # an absent env file names nothing (a host with no house of its own, like a CI runner)
+
+# THE STAGE FILES (the surface rehearsal's own compose, beside the env file under the scratch HOME). The stage file includes the
+# surface compose by this checkout's absolute path plus the override, so docker-compose.surface.yml stays byte-identical and
+# carries neither LAR_STAGE_DIR nor LARES_TEST_FOUNDING. The override seats the harness route on the two keeper services alone
+# (the founding runs inside the keeper): the test-ward-route import, this checkout's tools read-only (the product image never
+# copies it), and the house's scratch marker as a one-file read-only bind. The shim and `dc` both read the stage file through
+# LARES_COMPOSE_FILE. Seat and check write and compare the same text, so a stage file that names another checkout or house refuses.
+stage_file_text() { # $1 = env file path
+  cat <<EOF
+include:
+  - path:
+      - $ROOT/docker-compose.surface.yml
+      - $stage_over
+    env_file: $1
+EOF
+}
+stage_over_text() { # $1 = the scratch house root
+  cat <<EOF
+x-stage-seat: &stage-seat
+  environment:
+    LAR_STAGE_DIR: /lar
+    LARES_TEST_FOUNDING: "1"
+    NODE_OPTIONS: "--import=file:///app/tools/test-ward-route.mjs"
+  volumes:
+    - type: bind
+      source: $ROOT/tools
+      target: /app/tools
+      read_only: true
+    - type: bind
+      source: $1/.lar-test-scratch
+      target: /lar/.lar-test-scratch
+      read_only: true
+services:
+  pulama: *stage-seat
+  pulama-b: *stage-seat
+EOF
+}
 
 seat() {
   [ -n "$house" ] || die "seat wants house=<dir>: the scratch house root"
@@ -71,6 +110,8 @@ LARES_IMAGE=$project:local
 LARES_FORGE_IMAGE=$project-forge:local
 LARES_WORKSPACE=$ROOT
 EOF
+  stage_file_text "$env_file" > "$stage_file"
+  stage_over_text "$house" > "$stage_over"
   mods=$home/.nvm/versions/node/v24.15.0/lib/node_modules
   mkdir -p "$home/.local/bin" "$mods/@openai/codex" "$mods/@github/copilot" \
     "$home/.claude" "$home/.codex" "$home/.copilot" "$home/.ssh"
@@ -100,15 +141,20 @@ check() {
   done
   [ ! -s "$home/.gitconfig" ] || die "stand-in .gitconfig holds content"
   [ ! -L "$mods" ] || die "stand-in node_modules reads as a link"
+  [ -f "$stage_file" ] && [ -f "$stage_over" ] || die "the stage files stand missing under $home/.lares; run seat"
+  stage_file_text "$env_file" | cmp -s - "$stage_file" || die "the stage file names more or other than this checkout's surface compose and the scratch override; run seat"
+  stage_over_text "$s_house" | cmp -s - "$stage_over" || die "the stage override names more or other than this checkout's tools and the scratch house's marker; run seat"
   printf 'scratch-house: home %s · project %s · house %s\n' "$home" "$s_project" "$s_house"
 }
 
 scratch_env() {
   export HOME="$home" SSH_AUTH_SOCK="$home/.ssh-agent-stand-in"
   export DOCKER_CONFIG=${DOCKER_CONFIG:-$account_home/.docker}
+  # The shim and `dc` read the stage compose (the surface compose plus the keeper's test seat) through the shim's own compose-file name.
+  export LARES_COMPOSE_FILE="$stage_file"
   unset LAR_ROOT LARES_HOST_CLAUDE_BIN LARES_HOST_CODEX_DIR LARES_HOST_COPILOT_DIR LARES_FORGE_CHECKOUT
 }
-dc() { docker compose --env-file "$env_file" -f "$ROOT/docker-compose.surface.yml" --profile pulama "$@"; }
+dc() { docker compose --env-file "$env_file" -f "$stage_file" --profile pulama "$@"; }
 resolved_project() {
   r=$(dc config 2>/dev/null | sed -n 's/^name:[[:space:]]*//p' | head -n 1)
   [ -n "$r" ] && [ "$r" != lares-surface ] || die "compose resolves project \"$r\" under $env_file; refusing"
