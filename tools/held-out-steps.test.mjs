@@ -436,3 +436,18 @@ test("every action every workflow uses is pinned by a full commit SHA, with its 
     }
   }
 });
+
+test("a step's own cap fails that step and the job's cap cancels it, each bound timed by the substrate", async () => {
+  const sleepy = (stepCap, minutes) => fixture(`      - name: sleeps
+        ${stepCap}run: sleep 30
+      - name: after
+        if: always()
+        run: echo after`, { minutes });
+  const own = await run(sleepy("timeout-minutes: 0.01\n        ", "5"), "green");
+  assert.equal(own.verdict, "RED");
+  assert.ok(own.lines.some((l) => /the step timeout \(0\.01m\)/.test(l)), own.lines.join("\n"));
+  const job = await run(sleepy("", "0.01"), "green");
+  assert.equal(job.verdict, "CANCELLED");
+  assert.ok(job.lines.some((l) => /the job timeout \(0\.01m\) cancelled it/.test(l)), job.lines.join("\n"));
+  assert.ok(job.lines.some((l) => /✓ after/.test(l)), "an always() step still runs after the cancel");
+});

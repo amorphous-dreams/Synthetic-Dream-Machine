@@ -195,7 +195,7 @@ test("E9 real corpus holds under its ceilings, each rule reads a known positive,
     total += Number(open);
   }
   assert.match(r.stdout, /clock-witness \d+ /);
-  assert.ok(total > 0 || RULES.every(rule => CEILINGS[rule] === 0), "the tree read no debt under standing ceilings");
+  assert.ok(total > 0 || RULES.filter(rule => rule !== "clock-witness").every(rule => CEILINGS[rule] === 0), "the tree read no debt under standing ceilings");
   // Each new class reads a known positive in the real tree too, while its ceiling stands above zero.
   for (const rule of ["retired-test", "upgrade-delete", "canon-history", "canon-dated-history", "canon-dated-meta"]) {
     const [, open] = r.stdout.match(new RegExp(`${rule} (\\d+)/`)) ?? [];

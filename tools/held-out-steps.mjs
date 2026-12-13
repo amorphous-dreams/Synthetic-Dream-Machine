@@ -298,19 +298,26 @@ const SHELLS = {
   bash: ["bash", ["--noprofile", "--norc", "-eo", "pipefail"]],
 };
 
-/** Run one shell file in its own process group; the deadline signals the whole group. */
-function runShell(shell, file, { cwd, env, deadline }) {
+/** Run one shell file in its own process group. Each bound is an AbortSignal the substrate times itself, so no clock
+ *  reading decides here: the first bound to fire signals the whole group and names itself in `bound` ("own" or "job"). */
+function runShell(shell, file, { cwd, env, bounds }) {
   const [bin, flags] = SHELLS[shell ?? "default"] ?? (() => { throw new Error(`held-out-steps: shell "${shell}" has no local reading`); })();
   return new Promise((done) => {
     const child = spawn(bin, [...flags, file], { cwd, env, stdio: "inherit", detached: true });
-    let timedOut = false;
-    const left = deadline - Date.now();
-    const timer = setTimeout(() => {
-      timedOut = true;
+    let bound = null;
+    let killer = null;
+    const fire = (name) => {
+      if (bound !== null) return;
+      bound = name;
       try { process.kill(-child.pid, "SIGTERM"); } catch { /* gone */ }
-      setTimeout(() => { try { process.kill(-child.pid, "SIGKILL"); } catch { /* gone */ } }, 10_000).unref();
-    }, Math.max(left, 0));
-    child.on("exit", (code, signal) => { clearTimeout(timer); done({ code: code ?? (signal ? 128 : 1), timedOut }); });
+      killer = setTimeout(() => { try { process.kill(-child.pid, "SIGKILL"); } catch { /* gone */ } }, 10_000);
+      killer.unref();
+    };
+    for (const [name, signal] of Object.entries(bounds)) {
+      if (!signal) continue;
+      if (signal.aborted) fire(name); else signal.addEventListener("abort", () => fire(name), { once: true });
+    }
+    child.on("exit", (code, signal) => { if (killer) clearTimeout(killer); done({ code: code ?? (signal ? 128 : 1), timedOut: bound !== null, bound }); });
   });
 }
 
@@ -406,7 +413,7 @@ export async function runJob(wf, driver, { cwd = ROOT, env = process.env, log = 
   if (!runnerTemp) throw new Error("held-out-steps: RUNNER_TEMP must name a scratch directory");
   const ctx = jobContext(wf, driver, { cwd, env });
   const minutes = Number(expand(wf.timeout ?? "360", ctx));
-  const deadline = Date.now() + minutes * 60_000;
+  const jobSignal = AbortSignal.timeout(minutes * 60_000);
   const evidence = env.HELD_OUT_EVIDENCE ?? join(runnerTemp, "uploaded");
   const stepDir = mkdtempSync(join(runnerTemp, "steps-"));
   let jobEnv = { ...env, ...githubEnv(ctx.github), ...ctx.env, RUNNER_TEMP: runnerTemp, GITHUB_ACTIONS: "true", CI: "true" };
@@ -426,16 +433,15 @@ export async function runJob(wf, driver, { cwd = ROOT, env = process.env, log = 
       writeFileSync(file, expand(step.run, { ...ctx, env: { ...ctx.env, ...jobEnv } }));
       writeFileSync(envFile, "");
       writeFileSync(outFile, "");
-      // After a cancel, an always() step runs on its own bounded clock, as the runner grants it.
-      const jobBound = state === "cancelled" ? Date.now() + 10 * 60_000 : deadline;
+      // After a cancel, an always() step runs inside its own grant, as the runner gives it.
+      const jobBound = state === "cancelled" ? AbortSignal.timeout(10 * 60_000) : jobSignal;
       // A step's own cap bounds it inside the job's; the runner fails a step that outlives its own cap.
       const stepMinutes = step["timeout-minutes"] === undefined ? null : Number(expand(step["timeout-minutes"], { ...ctx, env: { ...ctx.env, ...jobEnv } }));
       if (stepMinutes !== null && !(stepMinutes > 0)) throw new Error(`held-out-steps: step "${label}" timeout-minutes "${step["timeout-minutes"]}" has no local reading`);
-      const ownBound = stepMinutes === null ? Infinity : Date.now() + stepMinutes * 60_000;
-      const stepDeadline = Math.min(jobBound, ownBound);
-      const r = await runShell(step.shell, file, { cwd, env: { ...jobEnv, GITHUB_ENV: envFile, GITHUB_OUTPUT: outFile }, deadline: stepDeadline });
+      const ownBound = stepMinutes === null ? null : AbortSignal.timeout(stepMinutes * 60_000);
+      const r = await runShell(step.shell, file, { cwd, env: { ...jobEnv, GITHUB_ENV: envFile, GITHUB_OUTPUT: outFile }, bounds: { own: ownBound, job: jobBound } });
       jobEnv = { ...jobEnv, ...readEnvFile(readFileSync(envFile, "utf8")) };
-      if (r.timedOut && ownBound < jobBound) fault = `the step timeout (${stepMinutes}m)`;
+      if (r.bound === "own") fault = `the step timeout (${stepMinutes}m)`;
       else if (r.timedOut && state === "success") { state = "cancelled"; failed ??= label; log(`[held-out] ✗ ${label} — the job timeout (${minutes}m) cancelled it`); continue; }
       else if (r.code !== 0) fault = `exit ${r.code}`;
     }
