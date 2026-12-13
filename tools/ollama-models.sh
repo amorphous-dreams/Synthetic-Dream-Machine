@@ -11,7 +11,7 @@ fi
 log() { printf '[ollama-models] %s\n' "$*"; }
 
 if ! command -v ollama >/dev/null 2>&1; then
-  log "ERROR: ollama not found. Run scripts/ollama-wsl-setup.sh first."
+  log "ERROR: ollama not found. Run tools/ollama-wsl-setup.sh first."
   exit 1
 fi
 

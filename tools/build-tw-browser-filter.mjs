@@ -24,12 +24,12 @@
  * ───────────────────────────
  * When TW5 ships updates:
  *   1. pnpm update tiddlywiki --filter @lararium/mesh
- *   2. node scripts/build-tw-browser-filter.mjs
+ *   2. node tools/build-tw-browser-filter.mjs
  *   3. Run tests — any operator behavior changes surface as failures
  *   4. Commit the regenerated bundle + updated devDependency
  *
  * USAGE
- *   node scripts/build-tw-browser-filter.mjs
+ *   node tools/build-tw-browser-filter.mjs
  *   # or via package.json script:
  *   pnpm tw:build-browser
  */
@@ -122,7 +122,7 @@ const bootprefixSrc  = (await import('fs')).readFileSync(bootprefixPath, 'utf8')
 // ---------------------------------------------------------------------------
 
 const VERSION_COMMENT = `// AUTO-GENERATED from tiddlywiki@${$tw.packageInfo.version}
-// Regenerate: node scripts/build-tw-browser-filter.mjs
+// Regenerate: node tools/build-tw-browser-filter.mjs
 // DO NOT EDIT — changes will be overwritten on next regeneration.
 // Source: ${neededTitles.length} modules extracted from TW5 core`;
 

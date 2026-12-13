@@ -260,7 +260,7 @@ ollama list
 ### 4. Configure Ollama under WSL/systemd
 
 ```bash
-./scripts/ollama-wsl-setup.sh
+./tools/ollama-wsl-setup.sh
 ```
 
 The first run may enable systemd in `/etc/wsl.conf` and stop with instructions.
@@ -275,7 +275,7 @@ Then, inside WSL:
 
 ```bash
 cd ~/Synthetic-Dream-Machine
-./scripts/ollama-wsl-setup.sh
+./tools/ollama-wsl-setup.sh
 ```
 
 By default this configures Ollama models under:
@@ -287,7 +287,7 @@ By default this configures Ollama models under:
 Override that path when needed:
 
 ```bash
-OLLAMA_MODEL_DIR="$HOME/.ollama/models" ./scripts/ollama-wsl-setup.sh
+OLLAMA_MODEL_DIR="$HOME/.ollama/models" ./tools/ollama-wsl-setup.sh
 ```
 
 ### 5. Pull local models
@@ -295,13 +295,13 @@ OLLAMA_MODEL_DIR="$HOME/.ollama/models" ./scripts/ollama-wsl-setup.sh
 Default model pull:
 
 ```bash
-./scripts/ollama-models.sh
+./tools/ollama-models.sh
 ```
 
 Custom model pull:
 
 ```bash
-./scripts/ollama-models.sh qwen3.6:27b qwen3-coder-next qwen2.5-coder:7b
+./tools/ollama-models.sh qwen3.6:27b qwen3-coder-next qwen2.5-coder:7b
 ```
 
 The script skips models that are already present.
