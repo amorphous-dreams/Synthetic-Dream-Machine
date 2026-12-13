@@ -287,7 +287,7 @@ async function standHouse(tag, name, seed = () => {}, faces = []) {
   };
   await unlock();
   if (faces.length > 0) {
-    const up = lares(["wear", "pour=true"]);
+    const up = lares(["wear", "pour=true", "json=false"]);
     assert.equal(up.status, 0, `${tag}: lares wear pour=true (the up's pour)\n${up.stdout}\n${up.stderr}`);
   }
   const stop = () => new Promise((resolve) => {
