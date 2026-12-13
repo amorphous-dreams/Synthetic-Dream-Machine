@@ -1,8 +1,10 @@
 /**
  * HOUSEHOLD SCOPE BY DEFAULT (operator ruling 2026-12-09): every face of the one human seats in every household realm, so a
  * realm leaf h0 minted pours under h1 too; an entry of `config/share.tid` stands only as an exception that narrows a realm, and a
- * face it names nowhere reads that leaf OUTSIDE (counted apart, never torn). The pour mints a declared leaf's wiki only inside
- * the household: a realm another human holds (a label recording a realm id this vessel's ledger never bound) mints no shadow.
+ * face it names nowhere reads that leaf OUTSIDE (counted apart, never torn). The pour mints a declared leaf's wiki where no
+ * wiki stands for its slug and no other realm's label holds it: a label's recorded realm id this vessel's ledger never bound names
+ * a binding a prior hearth made (the restore copies `config/` across a re-founding), so the leaf mints and the mint records the
+ * realm id this ledger binds.
  */
 import { describe, expect, test } from "vitest";
 import type { ShareEntry } from "@lararium/mesh/share-config";
@@ -40,8 +42,8 @@ describe("the disk declares: which leaves the pour mints, under the worn face's 
     expect(mintsAtPour(leaf({ bound: ["realm-h0"] }))).toBe(false);
     expect(mintsAtPour(leaf({ owner: "face", listed: true }))).toBe(false);
   });
-  test("RED: a realm another human holds (its label records a realm id this ledger never bound) mints no shadow", () => {
-    expect(mintsAtPour(leaf({ label: { petName: "kahu", id: "a".repeat(64) } }))).toBe(false);
+  test("RED: a restored realm (its label records a realm id a prior hearth's ledger bound, this one never) mints", () => {
+    expect(mintsAtPour(leaf({ label: { petName: "kahu", id: "a".repeat(64) } }))).toBe(true);
   });
   test("a leaf whose slug another realm's label holds mints nothing in this one", () => {
     expect(mintsAtPour(leaf({ pet: "forge", label: { petName: "kahu", id: null } }))).toBe(false);

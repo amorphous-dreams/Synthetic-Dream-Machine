@@ -77,17 +77,17 @@ export interface DeclaredLeaf {
 }
 
 /**
- * WHETHER THE POUR MINTS A LEAF'S WIKI (the disk declares, operator ruling 2026-12-09), under the worn face's own authority
- * and only inside the one human's household: a leaf whose slug the worn face's catalog already names, or whose working layer
- * the ledger binds anywhere, mints nothing (the wiki stands; a sibling face's seat comes by the household landing). A realm
- * leaf whose label records a realm id this vessel's ledger never bound names a realm another human holds: the pour mints no
- * shadow of it, and its leaf reads outside by the island's cap. A realm leaf another realm's label holds mints nothing here.
+ * WHETHER THE POUR MINTS A LEAF'S WIKI (the disk declares, operator ruling 2026-12-09), under the worn face's own authority:
+ * a leaf whose slug the worn face's catalog already names, or whose working layer the ledger binds anywhere, mints nothing (the
+ * wiki stands; a sibling face's seat comes by the household landing). A realm leaf another realm's label holds mints nothing
+ * here. The realm id a label records reads as a cache of a ledger binding, never as a claim: where this vessel's ledger binds
+ * none for the slug, the id names a binding a prior hearth made (the restore copies `config/` across a re-founding, and the new
+ * hearth's ledger starts empty), so the leaf mints and the mint records the realm id this ledger binds.
  */
 export function mintsAtPour(leaf: DeclaredLeaf): boolean {
   if (leaf.listed || leaf.bound.length > 0) return false;
   if (leaf.owner === "face") return true;
-  if (leaf.label === null) return true;
-  return leaf.label.petName === leaf.pet && leaf.label.id === null;
+  return leaf.label === null || leaf.label.petName === leaf.pet;
 }
 
 /** What the CLI answers from an outcome: whether the pour stands whole, what it landed, and each reason it does not. */
