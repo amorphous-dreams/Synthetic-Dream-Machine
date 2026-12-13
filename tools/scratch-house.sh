@@ -140,7 +140,9 @@ EOF
   mods=$home/.nvm/versions/node/v24.15.0/lib/node_modules
   mkdir -p "$home/.local/bin" "$mods/@openai/codex" "$mods/@github/copilot" \
     "$home/.claude" "$home/.codex" "$home/.copilot" "$home/.ssh"
-  printf '#!/bin/sh\necho "scratch stand-in: no claude in a scratch forge" >&2\nexit 1\n' > "$home/.local/bin/claude"
+  # The stub answers its name and refuses all work: the forge's launch-caps probe reads one body present (`--version`),
+  # so forge-node stands healthy, and any launch the stub meets exits 1 having run nothing.
+  printf '#!/bin/sh\n[ "$1" = --version ] && { echo "0.0.0 (scratch stand-in)"; exit 0; }\necho "scratch stand-in: no claude in a scratch forge" >&2\nexit 1\n' > "$home/.local/bin/claude"
   chmod 755 "$home/.local/bin/claude"
   [ -e "$home/.gitconfig" ] || : > "$home/.gitconfig"
   [ -e "$home/.ssh-agent-stand-in" ] || : > "$home/.ssh-agent-stand-in"
