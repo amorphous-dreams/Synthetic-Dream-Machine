@@ -53,7 +53,7 @@ if inside "$home" "$account_home"; then die "home= $home rests inside the accoun
 env_file=$home/.lares/lares-surface.env
 op_env=$account_home/.lares/lares-surface.env
 same_path "$env_file" "$op_env" && die "the scratch env file would be the operator's own"
-env_value() { sed -n "s/^[[:space:]]*$1=//p" "$2" 2>/dev/null | tail -n 1; }
+env_value() { [ -f "$2" ] || return 0; sed -n "s/^[[:space:]]*$1=//p" "$2" | tail -n 1; } # an absent env file names nothing (a host with no house of its own, like a CI runner)
 
 seat() {
   [ -n "$house" ] || die "seat wants house=<dir>: the scratch house root"
