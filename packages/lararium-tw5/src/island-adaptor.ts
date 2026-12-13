@@ -707,12 +707,16 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader {
    * A PUT'S REST (ruling 2026-12-09, "acknowledge only after durable"): resolves once each title the put landed has settled in
    * the drain on a DURABLE receipt (the vessel's storage-backed Repo flushed it, no hold resting in memory), or names why
    * not. The wiki's pending `change` dispatch runs first, so the put's own edit has marked its title. The wait rides the
-   * drain's settle event and holds no timer. A title no layer routes, and a shore with no receipt capability (the island's
-   * own Repo carries no storage), answer `rested: false` by name: the record stands in memory alone.
+   * drain's settle event and holds no timer. A title no layer routes answers `rested: false` by name: the engine holds it alone.
+   *
+   * A SHORE WITH NO RECEIPT CAPABILITY STILL WAITS ITS DRAIN (a named wiki's engine on the daemon island: its documents ride the
+   * island's Repo, and no vessel receipt answers for them). The put answers once each title's write stands in its layer's
+   * document, then `rested: false` by name, since no store answered for the rest. A put that answered ahead of its write let a
+   * sitting's close read the documents' heads before the write reached them, so the close committed without the sitting's last
+   * edits (lar:///sitting.close.awaits-its-puts).
    */
   async titlesRested(titles: readonly string[]): Promise<TitlesRested> {
     await this.awaitWikiDispatch();
-    if (!this.caps.receipt) return { rested: false, why: "no receipt capability stands over this shore: the record stands in island memory, and no vessel store answered for it" };
     for (const title of new Set(titles)) {
       if (!this.drain.owes(title)) {
         if (this.tw5.$tw.wiki.getTiddler(title) !== undefined && (neverPersists(title) || !this.routesSave(title))) return { rested: false, why: `"${title}" routes to no layer that rests: the engine holds it alone` };
@@ -729,6 +733,7 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader {
         if (outcome.kind === "abandoned") return { rested: false, why: `"${title}": the shore closed before the write rested` };
       } finally { this._firing--; }
     }
+    if (!this.caps.receipt) return { rested: false, why: "no receipt capability stands over this shore: the record stands in its layer's document, and no vessel store answered for its rest" };
     return { rested: true };
   }
 

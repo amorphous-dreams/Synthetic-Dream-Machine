@@ -13,6 +13,8 @@
  *   W5  RED: a rendered record keeps `rendered-derives` on a write through a named wiki's engine
  *   W7  RED: the house floor reaches every named wiki: `lares` lays beneath a live canon document the island holds, and
  *       beneath a wiki whose stack composes no live `lares` at all
+ *   W8  RED: a put through a named wiki's engine answers once its record stands in the working document, though no receipt
+ *       capability stands over that engine's shore: a sitting's close that reads the heads after its puts answered holds them all
  *   the TW5 docs library (`tw5-docs`) answers every face read-only: a card led by its has line, the operator vocabulary by
  *   tag, every write door refusing it by name
  *
@@ -308,5 +310,23 @@ describe.skipIf(wikiSkip)(`every wiki its engine${skipNote}`, () => {
     const w = sharedWiki();
     const deps: WikiEngineDeps = { ...w.deps, floorCanon: (bag) => (bag === LARES_DOC_URI ? laresFloor() : null) };
     expect(await readsLaw(deps)).toBe("the get door, off the floor");
+  }, 60_000);
+
+  test("W8 RED: a batch of puts through a named wiki's engine answers only once each record stands in the working document", async () => {
+    const w = sharedWiki();
+    const engines = wikiEngines((slug, need) => composeWikiEngineSource(w.deps, slug, need)); downs.push(() => engines.dropAll());
+    const opts = { composite: null as never, tw5: null as never, wikis: engines };
+    const put = makeTiddlerPutReactor(opts);
+    const BATCH = 30;
+    const working = w.slots.get("working")!;
+    // Each put reads the working document the moment it answers: no turn passes between its answer and the read.
+    const standing = await Promise.all(Array.from({ length: BATCH }, async (_, i) => {
+      const answer = await put({ recipe: SLUG, title: `Sitting Edit ${i}`, text: `sitting one made this, ${i}` }, ctx());
+      return { decision: answer["decision"], rested: answer["rested"], holds: holds(working, `Sitting Edit ${i}`) };
+    }));
+    expect(standing.map((s) => s.decision)).toEqual(Array.from({ length: BATCH }, () => "put"));
+    expect(standing.filter((s) => !s.holds).length, "every put answers once its record stands in the working document").toBe(0);
+    // No receipt capability stands over a named wiki's engine here, so the answer claims no durable rest; it names why.
+    expect(standing.every((s) => s.rested === false)).toBe(true);
   }, 60_000);
 });
