@@ -82,3 +82,27 @@ step "must fail" t sh -c 'exit 4' || echo "step returned $?"
   assert.match(r.stdout, /the detector detects/);
   assert.match(r.stdout, /step returned 4/);
 });
+
+test('image= reuses a standing pair: the plan names it, and a bad name refuses', () => {
+  const r = run(['surface', `home=${scratchHome}`, 'image=lares-rehearse-1234', '--plan']);
+  assert.equal(r.status, 0, r.stderr);
+  assert.match(r.stdout, /reuse image pair of project lares-rehearse-1234 \(tag as this run's own, no build\)/);
+  assert.doesNotMatch(r.stdout, /→ build \(heavy lock\)/);
+  assert.match(run(['surface', `home=${scratchHome}`, '--plan']).stdout, /→ build \(heavy lock\)/);
+  assert.match(run(['surface', `home=${scratchHome}`, 'image=Bad/Name', '--plan']).stderr, /image= wants a compose project name/);
+  assert.match(run(['surface', `home=${scratchHome}`, 'image=-x', '--plan']).stderr, /opens on a letter or digit/);
+});
+
+test('a run leaves no image of its own: the plan names the end removal, the text removes two exact tags and never prunes', () => {
+  const r = run(['surface', `home=${scratchHome}`, '--plan']);
+  assert.match(r.stdout, /end\s+remove this run's own image tags \(lares-rehearse-\d+:local, lares-rehearse-\d+-forge:local\), by exact tag/);
+  const body = readFileSync(tool, 'utf8');
+  const live = body.split('\n').filter((l) => !l.trim().startsWith('#')).join('\n');
+  assert.match(live, /docker rmi "\$tag"/);
+  assert.match(live, /for tag in "\$SURFACE_PROJECT:local" "\$SURFACE_PROJECT-forge:local"/);
+  assert.match(live, /docker tag "\$image:local" "\$SURFACE_PROJECT:local" && docker tag "\$image-forge:local" "\$SURFACE_PROJECT-forge:local"/);
+  assert.doesNotMatch(live, /image prune|docker rmi[^\n]*-f|rmi \$\(/, 'never a prune, a force or a listing');
+  // cleanup (the EXIT trap) carries the removal, so a failed or interrupted run leaves none either.
+  const cleanup = live.slice(live.indexOf('cleanup() {'), live.indexOf('trap cleanup EXIT'));
+  assert.match(cleanup, /SURFACE_IMAGES_OWNED" = yes \]; then surface_images_remove/);
+});

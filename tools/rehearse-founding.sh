@@ -6,7 +6,7 @@
 # containers, disposably, as many times as it takes. This script stands the rehearsal branch and the burn IS its clear. The
 # operator's founding stays the operator's own: no stage here touches the operator's house, home or project.
 #
-#   tools/rehearse-founding.sh [surface|mesh|all] home=<dir> [house=<dir>] [port=<n>] [--plan]
+#   tools/rehearse-founding.sh [surface|mesh|all] home=<dir> [house=<dir>] [port=<n>] [workspace=<dir>] [image=<project>] [--plan]
 #
 #   surface (default)   the shipped surface stack, founded under its pūlama: BURN → FOUND → WITNESS → BURN, × CYCLES. It runs
 #                       tools/scratch-house.sh over a scratch HOME and house (home= names the scratch HOME, apart from the
@@ -16,8 +16,14 @@
 #   all                 both, surface first.
 #   --plan              prints the cycle plan, runs no docker, and refuses an unguarded home.
 #
-# TWO IMAGE ROADS. The surface stack builds `<project>:local` and its forge through `scratch-house.sh build` under the heavy lock.
-# The mesh runs the digest `tools/harness-image.sh --resolve` names. Each road builds for its own stage alone.
+# TWO IMAGE ROADS. The surface stack builds `<project>:local` and its forge through `scratch-house.sh build` under the heavy lock,
+# or, given image=<project>, reuses the pair a standing project built (`<project>:local` and `<project>-forge:local`): the run
+# tags that pair as its own and builds nothing. The mesh runs the digest `tools/harness-image.sh --resolve` names. Each road
+# builds for its own stage alone.
+#
+# A RUN LEAVES NO IMAGE OF ITS OWN. Whether the run built its pair or tagged a standing one, the two tags it made
+# (`lares-rehearse-<pid>:local` and `lares-rehearse-<pid>-forge:local`) go at the end, by exact tag through `docker rmi`, never an
+# image prune. A reused pair keeps its own tags and layers, since removing the run's alias drops one name only.
 #
 # PER-RUN PROJECTS. Each run names its own compose projects (lares-rehearse-<pid> for the surface, rehearse-mesh-<pid> for the
 # mesh), so a cycle never takes down another run's stack, the operator's lares-surface included. The compose project name outranks
@@ -76,7 +82,7 @@ say()  { printf "%s\n" "$*"; }
 rule() { say "═══════════════════════════════════════════════════════════════"; }
 die()  { printf 'rehearse-founding: %s\n' "$*" >&2; exit 2; }
 
-which=surface; home=""; house=""; port=4391; plan=no; workspace=""
+which=surface; home=""; house=""; port=4391; plan=no; workspace=""; image=""
 for a in "$@"; do
   case "$a" in
     surface|mesh|all) which=$a ;;
@@ -84,12 +90,17 @@ for a in "$@"; do
     house=*) house=${a#house=} ;;
     port=*) port=${a#port=} ;;
     workspace=*) workspace=${a#workspace=} ;;
+    image=*) image=${a#image=} ;;
     --plan) plan=yes ;;
-    *) die "takes surface|mesh|all, home=, house=, port=, workspace= and --plan, and \"$a\" names none of them" ;;
+    *) die "takes surface|mesh|all, home=, house=, port=, workspace=, image= and --plan, and \"$a\" names none of them" ;;
   esac
 done
 case "$CYCLES" in ''|*[!0-9]*|0) die "CYCLES wants a whole number above zero" ;; esac
 case "$port" in ''|*[!0-9]*) die "port= wants a number" ;; esac
+case "$image" in
+  *[!a-z0-9_.-]*) die "image= wants a compose project name (lowercase letters, digits, - _ .)" ;;
+  -*|.*|_*) die "image= wants a compose project name that opens on a letter or digit" ;;
+esac
 
 RUN=$$
 SURFACE_PROJECT="lares-rehearse-$RUN"
@@ -112,10 +123,15 @@ print_plan() {
   rule; say "  REHEARSAL PLAN — $which, ${CYCLES} cycle(s) (nothing runs)"; rule
   if wants_surface; then
     say "  surface   project $SURFACE_PROJECT · home $home · house $house · port $port"
-    say "     once     seat (scratch HOME, stand-ins, stage compose) → build (heavy lock)"
+    if [ -n "$image" ]; then
+      say "     once     seat (scratch HOME, stand-ins, stage compose) → reuse image pair of project $image (tag as this run's own, no build)"
+    else
+      say "     once     seat (scratch HOME, stand-ins, stage compose) → build (heavy lock)"
+    fi
     say "     cycle    burn → stage (marker, keeper dark, image report) → witness before (control)"
     say "              → found inside the keeper (no terminal) → up over the lit keeper → read"
     say "              → witness after (keeper, vessel, forge, wiki, om/hum) → down -v → read 0 containers, 0 volumes"
+    say "     end      remove this run's own image tags ($SURFACE_PROJECT:local, $SURFACE_PROJECT-forge:local), by exact tag"
   fi
   if wants_mesh; then
     say "  mesh      project $MESH_PROJECT · $COMPOSE_FILE · image by tools/harness-image.sh --resolve"
@@ -128,7 +144,7 @@ if [ "$plan" = yes ]; then print_plan; exit 0; fi
 
 LOGDIR="$(mktemp -d)"
 green=0; red=0; FAILED_CYCLES=""
-MESH_READY=no; SURFACE_SEATED=no
+MESH_READY=no; SURFACE_SEATED=no; SURFACE_IMAGES_OWNED=no
 
 step() {  # step <label> <log> <command...> — run, capture, report, return the command's exit code
   #
@@ -208,7 +224,30 @@ show_witness() { # $1 = log name: the witness lines the walk printed
 surface_prepare() {
   step "surface seat" "surface-seat" bash tools/scratch-house.sh seat home="$home" house="$house" port="$port" project="$SURFACE_PROJECT" ${workspace:+workspace="$workspace"} || return 1
   SURFACE_SEATED=yes
-  step "surface build (heavy lock)" "surface-build" bash tools/scratch-house.sh build home="$home" || return 1
+  # From here the run owns two tags, and the end of the run removes them.
+  SURFACE_IMAGES_OWNED=yes
+  if [ -n "$image" ]; then
+    step "surface image reuse ($image)" "surface-image" surface_reuse_images || return 1
+  else
+    step "surface build (heavy lock)" "surface-build" bash tools/scratch-house.sh build home="$home" || return 1
+  fi
+}
+
+# The standing project's pair gets this run's two tags; the layers stay shared, and no build runs.
+surface_reuse_images() {
+  local src
+  for src in "$image:local" "$image-forge:local"; do
+    docker image inspect "$src" >/dev/null 2>&1 || { echo "the standing image $src stands missing; build it first" >&2; return 1; }
+  done
+  docker tag "$image:local" "$SURFACE_PROJECT:local" && docker tag "$image-forge:local" "$SURFACE_PROJECT-forge:local"
+}
+
+# The run's own two tags go, by exact tag (never an image prune); a tag that stands absent needs no removal.
+surface_images_remove() {
+  local tag
+  for tag in "$SURFACE_PROJECT:local" "$SURFACE_PROJECT-forge:local"; do
+    if docker image inspect "$tag" >/dev/null 2>&1; then docker rmi "$tag" >/dev/null 2>&1 || true; fi
+  done
 }
 
 surface_cycle() { # $1 = cycle number
@@ -294,6 +333,7 @@ mesh_cycle() { # $1 = cycle number; $2 = yes when this cycle leaves the mesh sta
 cleanup() {
   if [ "$MESH_READY" = yes ] && [ "$KEEP" != "1" ]; then mesh_compose down -v >/dev/null 2>&1 || true; fi
   if wants_surface && [ "$SURFACE_SEATED" = yes ]; then bash tools/scratch-house.sh down home="$home" >/dev/null 2>&1 || true; fi
+  if [ "$SURFACE_IMAGES_OWNED" = yes ]; then surface_images_remove; fi
 }
 trap cleanup EXIT
 
