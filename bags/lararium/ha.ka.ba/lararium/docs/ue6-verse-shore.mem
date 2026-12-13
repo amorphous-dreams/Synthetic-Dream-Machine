@@ -71,8 +71,8 @@ The operator, 2026-12-11: "that's because we have to adapt to browsers and the U
 
 !! Edges
 
-[[clockless|lar:///ha.ka.ba/memory/forge/design/clockless]] · [[clocks live at the shore|lar:///ha.ka.ba/memory/rulings/2026-12-11-clocks-live-at-the-shore]] · [[verse-mesh|lar:///ha.ka.ba/lararium/docs/verse-mesh]] · [[reaction-engine|lar:///ha.ka.ba/lararium/mesh/reaction-engine]] · [[reaction-protocol|lar:///ha.ka.ba/lararium/mesh/reaction-protocol]] · [[kumu-device|lar:///ha.ka.ba/lararium/mesh/kumu-device]] · [[verse-event-lattice|lar:///ha.ka.ba/lares/api/pono/verse-event-lattice]] · [[ffz-clock|lar:///ha.ka.ba/lararium/mesh/ffz-clock]] · [[nalu|lar:///ha.ka.ba/lares/api/pono/nalu]] · [[agent-worldline|lar:///ha.ka.ba/lararium/api/agent-worldline]]
+the clockless design note on the memory stage (`memory/forge/design/clockless`) · [[clocks live at the shore|lar:///ha.ka.ba/memory/rulings/2026-12-11-clocks-live-at-the-shore]] · [[verse-mesh|lar:///ha.ka.ba/lararium/docs/verse-mesh]] · [[reaction-engine|lar:///ha.ka.ba/lararium/mesh/reaction-engine]] · [[reaction-protocol|lar:///ha.ka.ba/lararium/mesh/reaction-protocol]] · [[kumu-device|lar:///ha.ka.ba/lararium/mesh/kumu-device]] · [[verse-event-lattice|lar:///ha.ka.ba/lares/api/pono/verse-event-lattice]] · [[ffz-clock|lar:///ha.ka.ba/lararium/mesh/ffz-clock]] · [[nalu|lar:///ha.ka.ba/lares/api/pono/nalu]] · [[agent-worldline|lar:///ha.ka.ba/lararium/api/agent-worldline]]
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;pP2srJ2r99fD1cyZtcW8NaYZV8gbTRlrNbmY95RW1Tc`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;LK56s9WJ7Nj7qRr6DJ6-vxh374CDy8PvqIxuOfCvzy4`>>
 
 <<^ code=`&#x0004;` to=`?`>>
