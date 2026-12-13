@@ -130,7 +130,7 @@ describe("hand-only verbs", () => {
 });
 
 describe("the daemon island's hand-only table carries the swarm verbs", () => {
-  const SWARM = ["swarm-lei-kui", "swarm-lei-unstring", "swarm-lei-restring"] as const;
+  const SWARM = ["lei-kui", "lei-unstring", "lei-restring"] as const;
   async function standIsland() {
     const daemon = makeDaemon();
     const control = memoryAnswerStore();
@@ -150,16 +150,16 @@ describe("the daemon island's hand-only table carries the swarm verbs", () => {
     return { place, routed, dispatcher, stop: () => dispatcher.stop() };
   }
 
-  test("RED: a seat's channel ask and a put or synced verb tiddler of each hand-only swarm verb refuse `swarm-needs-hand` and route nothing; CONTROL: swarm-show routes for the same origins", async () => {
+  test("RED: a seat's channel ask and a put or synced verb tiddler of each hand-only swarm verb refuse `lei-needs-hand` and route nothing; CONTROL: lei-show routes for the same origins", async () => {
     const s = await standIsland();
     for (const verb of SWARM) for (const origin of ["channel", "content"] as const) {
       const out = await s.place(`${verb}-${origin}`, verb, origin);
       expect(out?.fields.status, `${verb} ${origin}`).toBe("error");
-      expect(JSON.stringify(out?.results ?? {}), `${verb} ${origin}`).toContain("swarm-needs-hand");
+      expect(JSON.stringify(out?.results ?? {}), `${verb} ${origin}`).toContain("lei-needs-hand");
     }
     expect(s.routed).toEqual([]);
-    for (const origin of ["channel", "content"] as const) expect((await s.place(`show-${origin}`, "swarm-show", origin))?.fields.status).toBe("done");
-    expect(s.routed).toEqual(["swarm-show", "swarm-show"]);
+    for (const origin of ["channel", "content"] as const) expect((await s.place(`show-${origin}`, "lei-show", origin))?.fields.status).toBe("done");
+    expect(s.routed).toEqual(["lei-show", "lei-show"]);
     s.stop();
   });
 
@@ -167,9 +167,9 @@ describe("the daemon island's hand-only table carries the swarm verbs", () => {
     const s = await standIsland();
     for (const verb of SWARM) expect((await s.place(`${verb}-surface`, verb, "surface"))?.fields.status, verb).toBe("done");
     expect(s.routed).toEqual([...SWARM]);
-    const inv = { requestId: "s1", action: "swarm-lei-kui", args: { value: 1 }, requestedBy: "me" } as never;
+    const inv = { requestId: "s1", action: "lei-kui", args: { value: 1 }, requestedBy: "me" } as never;
     await expect(s.dispatcher.clearRouted(inv, { local: true, presenter: "me" })).resolves.toBeUndefined();
-    await expect(s.dispatcher.clearRouted(inv)).rejects.toMatchObject({ reason: "swarm-needs-hand" });
+    await expect(s.dispatcher.clearRouted(inv)).rejects.toMatchObject({ reason: "lei-needs-hand" });
     expect((await s.place("p1", "promote-commit", "channel"))?.fields.status).toBe("error");
     expect(DAEMON_HAND_ONLY_CODES["promote-orphan"]).toBe("promote-needs-hand");
     s.stop();

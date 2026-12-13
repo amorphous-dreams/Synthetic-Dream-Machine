@@ -69,8 +69,8 @@ test("RED: the offer gathers every lit face's line, one face each in the lit set
 test("RED: a kūkulu checks every lit face before it begins any, each spending that face's own lei; a face whose lei is missing waits by name; CONTROL: every face waiting refuses by the lei's reading, another reading refuses the whole begin naming that face with nothing begun, and no lit face refuses", async () => {
   let began: number[] = [];
   const check = (missing: readonly number[], other: number | null = null) => async (ordinal: number) => {
-    if (ordinal === other) throw new HandStoreRefused("swarm-lei-returned", "spent");
-    if (missing.includes(ordinal)) throw new HandStoreRefused("swarm-lei-absent", `no lei of h${ordinal}`);
+    if (ordinal === other) throw new HandStoreRefused("lei-returned", "spent");
+    if (missing.includes(ordinal)) throw new HandStoreRefused("lei-absent", `no lei of h${ordinal}`);
     return ordinal;
   };
   const begin = async (ordinal: number) => { began.push(ordinal); return { tessera: String(ordinal).repeat(64), lei: "l", n: 1, begun: "b" }; };
@@ -79,8 +79,8 @@ test("RED: a kūkulu checks every lit face before it begins any, each spending t
   });
   expect(began).toEqual([0, 2]);
   began = [];
-  await expect(beginLitFaces([0, 1], check([0, 1]), begin)).rejects.toMatchObject({ code: "swarm-lei-absent", message: expect.stringContaining("h0, h1") });
-  await expect(beginLitFaces([0, 1, 2], check([], 1), begin)).rejects.toMatchObject({ code: "swarm-lei-returned", message: expect.stringContaining("h1") });
+  await expect(beginLitFaces([0, 1], check([0, 1]), begin)).rejects.toMatchObject({ code: "lei-absent", message: expect.stringContaining("h0, h1") });
+  await expect(beginLitFaces([0, 1, 2], check([], 1), begin)).rejects.toMatchObject({ code: "lei-returned", message: expect.stringContaining("h1") });
   await expect(beginLitFaces([], check([]), begin)).rejects.toMatchObject({ code: "lit-faces-empty" });
   expect(began).toEqual([]);
 });
@@ -119,7 +119,7 @@ test("RED: three lit faces each hold a kukulu lei and no receipt stands for the 
   // RED: h2's returns ran out, so the begin refuses naming h2 and claims no face's return nor rests any guest half.
   const spent = await house();
   for (const n of [1, 2]) spent.entries.set(handStoreLeiReturnedTitle(spent.faces[2]!.lei, n), "{}");
-  await expect(spent.kukulu()).rejects.toMatchObject({ code: "swarm-lei-returns-spent", message: expect.stringContaining("h2") });
+  await expect(spent.kukulu()).rejects.toMatchObject({ code: "lei-returns-spent", message: expect.stringContaining("h2") });
   expect([spent.claimed(), spent.guests()]).toEqual([[0, 0, 2], 0]);
   // CONTROL: a face with no lei of its own waits by name, and the others claim.
   const absent = await house();
@@ -342,6 +342,6 @@ test("RED (the seventh read): a rite entry's refusal answers under its own code 
   expect(entryRefusalName("rite-land", new HandStoreRefused("rite-begun-absent", "absent"))).toBe("rite-begun-absent");
   expect(entryRefusalName("rite-begin", new HandStoreRefused("rite-tree-unreadable", "unreadable"))).toBe("rite-tree-unreadable");
   expect(entryRefusalName("rite-begin", new HandStoreRefused("rite-begun-stands", "stands"))).toBe("rite-begun-stands");
-  expect(entryRefusalName("rite-begin", new HandStoreRefused("swarm-no-daemon", "no daemon"))).toBe("rite-begin-refused");
-  expect(entryRefusalName("swarm-show", new HandStoreRefused("swarm-lei-absent", "absent"))).toBe("swarm-show-refused");
+  expect(entryRefusalName("rite-begin", new HandStoreRefused("hand-store-no-daemon", "no daemon"))).toBe("rite-begin-refused");
+  expect(entryRefusalName("lei-show", new HandStoreRefused("lei-absent", "absent"))).toBe("lei-show-refused");
 });

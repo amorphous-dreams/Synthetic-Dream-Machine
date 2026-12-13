@@ -110,13 +110,13 @@ describe("a co-signed ward act on a standing vessel", () => {
 
   it("CONTROL: a go rides the same order; an unstring, which no gate holds, asks its route first", async () => {
     vi.mocked(udsAlive).mockResolvedValue(true);
-    for (const [verb, args] of [["swarm-lei-kui", { branch: "b", head: "a".repeat(40), face: 0 }]] as const) {
+    for (const [verb, args] of [["lei-kui", { branch: "b", head: "a".repeat(40), face: 0 }]] as const) {
       asked = 0; acted.length = 0; answers = [{ refused: "ward-awaiting-cosign: " + "c".repeat(64), refusal: "swarm-refused" }];
       await expect(storeVerb(verb, { ...args })).rejects.toThrow(/ward-awaiting-cosign/);
       expect(asked).toBe(0);
     }
     asked = 0; acted.length = 0; answers = [{ landed: true }];
-    await storeVerb("swarm-lei-unstring", { branch: "b", lei: "d".repeat(64), face: 0 });
+    await storeVerb("lei-unstring", { branch: "b", lei: "d".repeat(64), face: 0 });
     expect(asked).toBe(1);
     expect(acted[0]).toMatchObject({ wardRef: "ward-ticket-1" });
   });

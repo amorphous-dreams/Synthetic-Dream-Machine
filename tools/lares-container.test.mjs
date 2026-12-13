@@ -1335,12 +1335,12 @@ for (const [name, shim] of shims) {
   test(`${name}: keep-leaves-its-words: a refused keep's stderr rests at run/keep-last.log, and still reaches the terminal`, async () => {
     const d = await mkdtemp(join(tmpdir(), "lares-keep-cli-"));
     const cli = join(d, "lares");
-    await writeFile(cli, `#!/bin/sh\nprintf 'HOSTCLI %s\\n' "$*" >> "$CALL_LOG"\nprintf '%s\\n' 'keep: swarm-lei-returns-spent: the hand strings one' >&2\nexit 1\n`);
+    await writeFile(cli, `#!/bin/sh\nprintf 'HOSTCLI %s\\n' "$*" >> "$CALL_LOG"\nprintf '%s\\n' 'keep: lei-returns-spent: the hand strings one' >&2\nexit 1\n`);
     await chmod(cli, 0o755);
     const r = await run(shim, ["down"], { env: { ...STANDING, FAKE_CENSUS_OUTPUT: CLEAN, LARES_KEEP_WORKSPACE: "house-backup", LARES_HOST_CLI: cli }, readFiles: ["run/keep-last.log"] });
     assert.equal(r.status, 0, r.stderr);
-    assert.match(r.stderr, /swarm-lei-returns-spent: the hand strings one/);
-    assert.match(r.read?.["run/keep-last.log"] ?? "", /swarm-lei-returns-spent: the hand strings one/);
+    assert.match(r.stderr, /lei-returns-spent: the hand strings one/);
+    assert.match(r.read?.["run/keep-last.log"] ?? "", /lei-returns-spent: the hand strings one/);
     if (name === "sh") { const m = (r.read["run/keep-last.log:mode"] ?? 0o777) & 0o077; assert.equal(m, 0, "the log carries no group or world access"); }
   });
   test(`${name}: CONTROL down with no keep workspace named runs no keep`, async () => {

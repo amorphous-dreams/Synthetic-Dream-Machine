@@ -60,7 +60,7 @@ const BEGIN = `rite-begin ${JSON.stringify({ rite: "kukulu", branch: "main", hea
 const OFFER = `rite-offer ${JSON.stringify({ branch: "main", head: HEAD, image: IMAGE })}`;
 const LAND = `rite-land ${JSON.stringify({ tessera: TESSERA, head: HEAD, image: IMAGE, face: 0 })}`;
 const STAGE = `stage ${JSON.stringify({ at: HEAD })}`;
-const ABSENT: RiteVerbAnswer = { ok: false, code: "swarm-lei-absent", message: "swarm-lei-absent: the kukulu lei for \"main\" does not stand (absent)" };
+const ABSENT: RiteVerbAnswer = { ok: false, code: "lei-absent", message: "lei-absent: the kukulu lei for \"main\" does not stand (absent)" };
 
 describe("kukulu-walks-the-whole-restand", () => {
   it("RED: the image comes first, then the rite begins in the standing vessel, the offer rests over the image the host made, the shim's restand raises the house, and the landing reads par", async () => {
@@ -361,7 +361,7 @@ describe("the closure speaks: a pre-rite reading names whether the kūkulu needs
     const to = "c".repeat(64), closure = "sha256:" + "9".repeat(64);
     for (const entry of HAND_TABLE.entries) {
       const facts = handFacts(entry.facts);
-      const begin: RiteVerbAnswer | undefined = facts.lei === true ? undefined : facts.lei === "returns-spent" ? { ok: false, code: "swarm-lei-returns-spent", message: "spent" } : ABSENT;
+      const begin: RiteVerbAnswer | undefined = facts.lei === true ? undefined : facts.lei === "returns-spent" ? { ok: false, code: "lei-returns-spent", message: "spent" } : ABSENT;
       const f = fakes({
         tty: false, keeper: { to, closure }, leiSpend: true, ...(begin === undefined ? {} : { begin }), leiStands: facts.lei,
         reading: { pulama: facts.pulama === "level" ? "closure-level" : facts.pulama, lit: facts.lit, keeper: (facts.keeper ?? null) as NonNullable<StandReading["keeper"]> | null, vessel: facts.vessel, current: facts.current, admitted: facts.admitted, offer: facts.offer },
@@ -539,7 +539,7 @@ describe("kukulu-rolls-back", () => {
 });
 
 describe("a spent lei offers its refill inline", () => {
-  const spent: RiteVerbAnswer = { ok: false, code: "swarm-lei-returns-spent", message: "this lei's returns ran out; a fresh lei restrings it" };
+  const spent: RiteVerbAnswer = { ok: false, code: "lei-returns-spent", message: "this lei's returns ran out; a fresh lei restrings it" };
   it("RED: a begin stopped on a spent kukulu lei strings the refill the port offers and begins again; unstrung, it keeps the refusal and names the plain line (no cid)", async () => {
     const f = fakes();
     let begins = 0;
@@ -550,7 +550,7 @@ describe("a spent lei offers its refill inline", () => {
     expect(refilled).toEqual([{ rite: "kukulu", branch: "main", face: 0 }]);
     const g = fakes({ begin: spent });
     const out = await riteKukulu({ ...g.ports, refill: async () => ({ strung: false, remedy: "lares lei kui rite=kukulu branch=main returns=3 all=true" }) }, {});
-    expect(out).toMatchObject({ code: 1, data: { begun: false, refusal: "swarm-lei-returns-spent" } });
+    expect(out).toMatchObject({ code: 1, data: { begun: false, refusal: "lei-returns-spent" } });
     expect(g.said.join("\n")).toContain("string more by hand: lares lei kui rite=kukulu branch=main returns=3 all=true");
     expect(g.said.join("\n")).not.toMatch(/[0-9a-f]{64}/);
   });
@@ -734,10 +734,10 @@ describe("kukulu-offer-reaches-the-new-vessel (the host's step)", () => {
   it("RED: a standing vessel that writes no offer stays standing: no raise, and the answer names the offer; a reading that names no digest goes on and says so", async () => {
     const f = fakes();
     const entry = f.ports.entry;
-    f.ports.entry = async (verb, args) => verb === "rite-offer" ? { ok: false, code: "swarm-lei-absent", message: "no kukulu lei rests" } : entry(verb, args);
+    f.ports.entry = async (verb, args) => verb === "rite-offer" ? { ok: false, code: "lei-absent", message: "no kukulu lei rests" } : entry(verb, args);
     const out = await riteKukulu(f.ports, {});
     expect(f.calls.some((c) => c.startsWith("raise"))).toBe(false);
-    expect(out).toMatchObject({ code: 1, data: { begun: true, landed: false, stopped: "offer", refusal: "swarm-lei-absent" } });
+    expect(out).toMatchObject({ code: 1, data: { begun: true, landed: false, stopped: "offer", refusal: "lei-absent" } });
     const none = fakes({ reading: { image: "" } });
     const went = await riteKukulu(none.ports, {});
     expect(went.code).toBe(0);

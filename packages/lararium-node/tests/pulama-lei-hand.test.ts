@@ -99,7 +99,7 @@ describe("the hand strings, restrings and unstrings a lei at the pūlama's hand 
       [{ ...kui, rite: "merge" }, "lei-malformed"],
       [{ ...kui, returns: 0 }, "lei-malformed"],
       [{ ...kui, after: "not-a-cid" }, "lei-malformed"],
-      [{ ...kui, returns: 40 }, "swarm-lei-returns-unconfirmed"],
+      [{ ...kui, returns: 40 }, "lei-returns-unconfirmed"],
       [{ ...kui, act: "restring" }, "lei-restring-names-the-tip"],
       [{ ...kui, act: "unstring", lei: "nope" }, "lei-malformed"],
       [{ ...kui, credentials: undefined }, "malformed"],

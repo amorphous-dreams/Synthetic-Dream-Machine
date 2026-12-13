@@ -52,7 +52,7 @@ describe("the vessel lands a lei the hand signed at the pūlama", () => {
     expect(JSON.parse(s.tiddlers.get(handStoreLeiUnstrungTitle(handStoreActCid(newer)))!)).toEqual(unstrung);
   });
 
-  test("RED: a record signed by no grant, one of another group, one whose terms moved after the signature, and a body no lei forms each refuse `swarm-hand-record-unverified` and land nothing; CONTROL: the same record unaltered lands", async () => {
+  test("RED: a record signed by no grant, one of another group, one whose terms moved after the signature, and a body no lei forms each refuse `hand-store-hand-record-unverified` and land nothing; CONTROL: the same record unaltered lands", async () => {
     const s = await stand();
     const stranger = await keyed(9);
     const good = await signHandStoreAct({ act: "lei", group: GROUP, rite: "kukulu", branch: BRANCH, after: null, reach: "wide", returns: 2 }, s.root);
@@ -61,32 +61,32 @@ describe("the vessel lands a lei the hand signed at the pūlama", () => {
     const moved = { ...good, body: { ...good.body, returns: 12 } } as SignedHandStoreAct;
     const receipt = await signHandStoreAct({ act: "lei-returned", group: GROUP, branch: BRANCH, head: "a".repeat(40), tree: "b".repeat(40), lei: "c".repeat(64), n: 1 }, s.root);
     for (const [name, bad] of [["no grant", foreign], ["another group", elsewhere], ["moved terms", moved], ["no lei", receipt], ["no record", { body: 1 }], ["no JSON", "{"]] as const) {
-      await expect(land(bad, s.deps), name).rejects.toMatchObject({ code: "swarm-hand-record-unverified" });
+      await expect(land(bad, s.deps), name).rejects.toMatchObject({ code: "hand-store-hand-record-unverified" });
     }
     expect(s.tiddlers.size).toBe(0);
     expect(await land(good, s.deps)).toMatchObject({ landed: handStoreActCid(good) });
   });
 
-  test("RED: a record after a tip that moved refuses `swarm-lei-after-moved`, and a push record asks the face's co-sign port at landing, its refusal landing nothing; CONTROL: a kukulu record asks no co-sign", async () => {
+  test("RED: a record after a tip that moved refuses `lei-after-moved`, and a push record asks the face's co-sign port at landing, its refusal landing nothing; CONTROL: a kukulu record asks no co-sign", async () => {
     const asked: string[] = [];
     const s = await stand({ cosign: () => { asked.push("cosign"); throw new WardRefused("ward-awaiting-cosign", "f".repeat(64)); } });
     const first = await signHandStoreAct({ act: "lei", group: GROUP, rite: "kukulu", branch: BRANCH, after: null, reach: "wide", returns: 1 }, s.root);
     await land(first, s.deps);
     expect(asked).toEqual([]);
     const stale = await signHandStoreAct({ act: "lei", group: GROUP, rite: "kukulu", branch: BRANCH, after: null, reach: "wide", returns: 3 }, s.root);
-    await expect(land(stale, s.deps)).rejects.toMatchObject({ code: "swarm-lei-forked" });
+    await expect(land(stale, s.deps)).rejects.toMatchObject({ code: "lei-forked" });
     const lost = await signHandStoreAct({ act: "lei", group: GROUP, rite: "kukulu", branch: BRANCH, after: "9".repeat(64), reach: "wide", returns: 3 }, s.root);
-    await expect(land(lost, s.deps)).rejects.toMatchObject({ code: "swarm-lei-after-moved" });
+    await expect(land(lost, s.deps)).rejects.toMatchObject({ code: "lei-after-moved" });
     const push = await signHandStoreAct({ act: "lei", group: GROUP, rite: "push", branch: BRANCH, after: null, reach: "wide", returns: 1 }, s.root);
     await expect(land(push, s.deps)).rejects.toMatchObject({ code: "ward-awaiting-cosign" });
     expect(asked.length).toBeGreaterThan(0);
     expect([...s.tiddlers.keys()].some((t) => t.startsWith(handStoreLeiTitle("push", BRANCH)))).toBe(false);
   });
 
-  test("RED: a seat lands no hand record (`swarm-needs-hand`); CONTROL: the hand lands it", async () => {
+  test("RED: a seat lands no hand record (`lei-needs-hand`); CONTROL: the hand lands it", async () => {
     const s = await stand();
     const good = await signHandStoreAct({ act: "lei", group: GROUP, rite: "kukulu", branch: BRANCH, after: null, reach: "wide", returns: 2 }, s.root);
-    await expect(land(good, { ...s.deps, who: { kind: "seat", id: "a-seat" } })).rejects.toMatchObject({ code: "swarm-needs-hand" });
+    await expect(land(good, { ...s.deps, who: { kind: "seat", id: "a-seat" } })).rejects.toMatchObject({ code: "lei-needs-hand" });
     expect(s.tiddlers.size).toBe(0);
     await expect(land(good, s.deps)).resolves.toMatchObject({ landed: handStoreActCid(good) });
   });

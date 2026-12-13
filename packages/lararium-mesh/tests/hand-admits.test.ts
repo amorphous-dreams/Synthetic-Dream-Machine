@@ -16,23 +16,23 @@ describe("one table holds every hand code", () => {
     const codes = new Map<string, Set<string>>();
     for (const entry of Object.values(HAND_ADMITS)) codes.set(entry.wing, (codes.get(entry.wing) ?? new Set()).add(entry.code));
     expect(Object.fromEntries([...codes].map(([wing, set]) => [wing, [...set]]))).toEqual({
-      promote: ["promote-needs-hand"], kapae: ["kapae-needs-hand"], swarm: ["swarm-needs-hand"], sense: ["sense-needs-hand"],
+      promote: ["promote-needs-hand"], kapae: ["kapae-needs-hand"], lei: ["lei-needs-hand"], sense: ["sense-needs-hand"],
       shore: ["hand-act-only"], retire: ["retire-needs-hand"],
       share: ["share-needs-hand"], floor: ["floor-needs-hand"], "render-output": ["render-output-needs-hand"],
     });
   });
 
   test("a verb reads its code; a verb outside the table reads none", () => {
-    expect(handCodeOf("swarm-lei-kui")).toBe("swarm-needs-hand");
+    expect(handCodeOf("lei-kui")).toBe("lei-needs-hand");
     expect(handCodeOf("wiki-render-out")).toBe("render-output-needs-hand");
     expect(handCodeOf("shore remove")).toBe("hand-act-only");
     // NO WORD DROPS A HELD SAVE: the table seats no loss act.
     expect(handCodeOf("wear accept-loss")).toBeUndefined();
-    for (const open of ["swarm-show", "promote-prepare", "kapae-flag", "floor-status", "rite-begin", "toString", "constructor"]) expect(handCodeOf(open), open).toBeUndefined();
+    for (const open of ["lei-show", "promote-prepare", "kapae-flag", "floor-status", "rite-begin", "toString", "constructor"]) expect(handCodeOf(open), open).toBeUndefined();
   });
 
   test("the mesh wings read as views of the one table", () => {
-    expect(HAND_STORE_VERB_HAND_CODES).toEqual(Object.fromEntries(handCodesOf("swarm")));
+    expect(HAND_STORE_VERB_HAND_CODES).toEqual({ "lei-kui": "lei-needs-hand", "lei-unstring": "lei-needs-hand", "lei-restring": "lei-needs-hand" });
     expect(SENSE_HAND_CODES).toEqual(Object.fromEntries(handCodesOf("sense")));
     expect(PROMOTE_PANEL_HAND_CODES).toEqual(Object.fromEntries(PROMOTE_PANEL_VERBS.map((v) => [v, handCodeOf(v)])));
   });

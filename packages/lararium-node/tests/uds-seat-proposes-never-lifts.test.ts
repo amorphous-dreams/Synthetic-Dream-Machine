@@ -28,7 +28,7 @@ import { answersFor, landAnswer } from "./answer-fixture.js";
 
 const KAHUA_ENTRIES = ["kahua-propose", "kahua-lift", "kahua-withdraw", "kahua-carry", "kahua-read",
   "promote-prepare", "promote-commit", "promote-drop", "promote-orphan", "promote-list", "kapae-raise", "kapae-lower", "kapae-flag",
-  "swarm-show", "swarm-lei-kui", "swarm-lei-unstring", "swarm-lei-restring",
+  "lei-show", "lei-kui", "lei-unstring", "lei-restring",
   "rite-land", "rite-abandon"] as const;
 
 const face = (name: string): SessionFace => ({
@@ -157,19 +157,19 @@ test("RED: a seat session's promote commit, drop and orphan refuse `promote-need
   }
 });
 
-test("RED: a seat session's swarm lei entries refuse `swarm-needs-hand` and run nothing; CONTROL: the seat reads swarm-show, and the cli hand runs all four", async () => {
+test("RED: a seat session's swarm lei entries refuse `lei-needs-hand` and run nothing; CONTROL: the seat reads lei-show, and the cli hand runs all four", async () => {
   const v = await stand();
   const seat = await v.open("hint-a", "seat");
-  for (const act of ["swarm-lei-kui", "swarm-lei-unstring", "swarm-lei-restring"]) {
+  for (const act of ["lei-kui", "lei-unstring", "lei-restring"]) {
     expect(await v.peer.ask({ op: "session:act", ...seat, requestId: `seat-${act}`, act, args: { value: 1 } }), act)
-      .toMatchObject({ kind: "session:refused", refusal: "swarm-needs-hand" });
+      .toMatchObject({ kind: "session:refused", refusal: "lei-needs-hand" });
   }
   expect(v.ran).toEqual([]);
-  expect(await v.peer.ask({ op: "session:act", ...seat, requestId: "seat-swarm-show", act: "swarm-show", args: {} }))
-    .toMatchObject({ kind: "session:act-result", answer: { verb: "swarm-show", ran: true } });
+  expect(await v.peer.ask({ op: "session:act", ...seat, requestId: "seat-lei-show", act: "lei-show", args: {} }))
+    .toMatchObject({ kind: "session:act-result", answer: { verb: "lei-show", ran: true } });
   const w = await stand();
   const cli = await w.open("hint-a", "cli");
-  for (const act of ["swarm-lei-kui", "swarm-lei-unstring", "swarm-lei-restring", "swarm-show"]) {
+  for (const act of ["lei-kui", "lei-unstring", "lei-restring", "lei-show"]) {
     expect(await w.peer.ask({ op: "session:act", ...cli, requestId: `cli-${act}`, act, args: { value: 1 } }), act)
       .toMatchObject({ kind: "session:act-result", answer: { verb: act, ran: true } });
   }

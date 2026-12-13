@@ -134,7 +134,7 @@ export function dropWardTickets(): void { tickets.clear(); }
  * act that changes who belongs to the face or what it trusts, and the herm's bound acts (seat-harness#/the-ward).
  */
 const WARD_VERBS: ReadonlySet<string> = new Set([
-  "kapae-lower", "swarm-lei-kui", "swarm-lei-unstring", "swarm-lei-restring",
+  "kapae-lower", "lei-kui", "lei-unstring", "lei-restring",
   "kahua-lift", "kahua-withdraw", "kahua-carry", "intent-root",
   "handle-publish", "handle-burn", "handle-rotate", "handle-attest",
   "persona-lease", "nexus-publish", "fleet-join-answer",
@@ -148,7 +148,7 @@ export function storeVerbNeedsWard(verb: string, args: Readonly<Record<string, u
   // A realm hand signs as its leaf at that realm; only the holder's own act signs with the face root.
   if (verb === "edge-kapae") return typeof args["realm"] !== "string";
   // A HAND RECORD carries its own root signature (the hand signed it at the pūlama's hand door), so landing it opens no ward.
-  if ((verb === "swarm-lei-kui" || verb === "swarm-lei-unstring") && args["signed"] !== undefined) return false;
+  if ((verb === "lei-kui" || verb === "lei-unstring") && args["signed"] !== undefined) return false;
   // A PUBLISH'S TERMS read the descriptor and sign nothing, and its land carries the root signature the hand made at the pūlama.
   if (verb === "nexus-publish" && (args["terms"] === true || args["signed"] !== undefined)) return false;
   // A KAHUA HAND ACT: its terms read the one body the pūlama's root signs, and its land carries the root signature made there.
@@ -162,7 +162,7 @@ export function storeVerbNeedsWard(verb: string, args: Readonly<Record<string, u
  * two devices with no answer, nobody types a passphrase only to read `ward-awaiting-cosign`. An answer runs first too: only an
  * approve of a ward act opens the co-signing device's ward, so an answer to any other ask asks no route.
  */
-const GATED_WARD_VERBS: ReadonlySet<string> = new Set(["kapae-lower", "swarm-lei-kui", "swarm-lei-restring", "intent-answer"]);
+const GATED_WARD_VERBS: ReadonlySet<string> = new Set(["kapae-lower", "lei-kui", "lei-restring", "intent-answer"]);
 export function storeVerbGatesFirst(verb: string): boolean { return GATED_WARD_VERBS.has(verb); }
 
 // ── the seated gatherer: a person at this process's terminal ─────────────────────────────────────────────────────────────

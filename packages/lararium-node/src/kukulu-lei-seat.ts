@@ -27,7 +27,7 @@
  * answers the half it rests, never a second return.
  *
  * ONE LEI PER LIT FACE: the gate begins one rite per face it lights, each under that face's group and hand. Every face's lei
- * rests on the branch's one line here, and a face that finds only other faces' tiddlers there reads `swarm-lei-absent`.
+ * rests on the branch's one line here, and a face that finds only other faces' tiddlers there reads `lei-absent`.
  *
  * A `kukulu` lei waits on no co-sign (`leiRiteCosigns`), so the ward witness the family's reader takes decides nothing here.
  * Meme: lar:///ha.ka.ba/lares/docs/pono/the-worn-house#/the-pulama
@@ -87,7 +87,7 @@ export function kukuluRiteOver(records: HandStoreWikiPort): KukuluRitePort {
       } catch (err) {
         // ONE LINE, EVERY LIT FACE'S LEI: the pūlama's store rests each face's kukulu lei under the branch's one line, so a
         // face whose hand strung none there reads the other faces' tiddlers as another group's. That face has no lei here.
-        if (err instanceof HandStoreRefused) return { ok: false as const, refusal: err.code === "swarm-lei-group" ? "swarm-lei-absent" : err.code };
+        if (err instanceof HandStoreRefused) return { ok: false as const, refusal: err.code === "lei-group" ? "lei-absent" : err.code };
         throw err;
       }
     }),

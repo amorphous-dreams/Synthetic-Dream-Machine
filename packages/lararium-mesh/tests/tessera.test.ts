@@ -38,9 +38,9 @@ async function fixture() {
 describe("rite-refuses-without-lei", () => {
   test("RED: with no kukulu lei standing a rite begins nothing: no return, no half; a push lei at the same branch grants no kukulu; CONTROL: a kukulu lei alone begins the rite, no receipt standing", async () => {
     const f = await fixture();
-    await expect(f.begin()).rejects.toMatchObject({ code: "swarm-lei-absent" });
+    await expect(f.begin()).rejects.toMatchObject({ code: "lei-absent" });
     await f.kui("push", { reach: "wide", returns: 3 });
-    await expect(f.begin()).rejects.toMatchObject({ code: "swarm-lei-absent" });
+    await expect(f.begin()).rejects.toMatchObject({ code: "lei-absent" });
     expect(f.halves()).toEqual([]);
     const cid = await f.kui("kukulu", { reach: "wide", returns: 2 });
     const begun = await f.begin();
@@ -51,8 +51,8 @@ describe("rite-refuses-without-lei", () => {
   test("RED: a lei pinned to another head, and a spender that holds no vessel role each begin nothing; CONTROL: no half rests after any of them", async () => {
     const f = await fixture();
     await f.kui("kukulu", { reach: "head", head: HEAD });
-    await expect(f.begin(HEAD2)).rejects.toMatchObject({ code: "swarm-lei-head-mismatch" });
-    await expect(f.begin(HEAD, f.outsider)).rejects.toMatchObject({ code: "swarm-return-role" });
+    await expect(f.begin(HEAD2)).rejects.toMatchObject({ code: "lei-head-mismatch" });
+    await expect(f.begin(HEAD, f.outsider)).rejects.toMatchObject({ code: "hand-store-return-role" });
     expect(f.halves()).toEqual([]);
   });
 
@@ -63,7 +63,7 @@ describe("rite-refuses-without-lei", () => {
     expect(one.tessera).not.toBe(two.tessera);
     const guest = await readHandStoreRecord(f.wiki, handStoreTesseraTitle(one.tessera, "guest"), f.trust, GROUP);
     expect(guest).toMatchObject({ ok: true, cid: one.begun, act: { signer: f.vessel.key, body: { act: "rite-begun", rite: "kukulu", branch: BRANCH, head: HEAD, tree: TREE, lei: cid, n: 1, tessera: one.tessera } } });
-    await expect(f.begin()).rejects.toMatchObject({ code: "swarm-lei-returns-spent" });
+    await expect(f.begin()).rejects.toMatchObject({ code: "lei-returns-spent" });
   });
 });
 
@@ -199,10 +199,10 @@ describe("kukulu-reuses-its-own-return", () => {
     const at = { rite: "kukulu" as const, branch: BRANCH, head: HEAD, tree: TREE, image: D1 };
     await claimReturn(f.wiki, await checkReturn(f.wiki, at, f.trust, GROUP, f.vessel, ONE_DEVICE));
     expect(JSON.parse(f.tiddlers.get(handStoreLeiReturnedTitle(cid, 1))!)).toMatchObject({ body: { act: "lei-returned", image: D1 } });
-    await expect(beginRite(f.wiki, { ...at, image: D2 }, f.trust, GROUP, f.vessel, ONE_DEVICE)).rejects.toMatchObject({ code: "swarm-lei-returns-spent" });
+    await expect(beginRite(f.wiki, { ...at, image: D2 }, f.trust, GROUP, f.vessel, ONE_DEVICE)).rejects.toMatchObject({ code: "lei-returns-spent" });
     const begun = await beginRite(f.wiki, at, f.trust, GROUP, f.vessel, ONE_DEVICE);
     expect([begun.n, begun.tessera]).toEqual([1, tesseraOf({ lei: cid, n: 1 })]);
-    await expect(beginRite(f.wiki, at, f.trust, GROUP, f.vessel, ONE_DEVICE)).rejects.toMatchObject({ code: "swarm-lei-returns-spent" });
+    await expect(beginRite(f.wiki, at, f.trust, GROUP, f.vessel, ONE_DEVICE)).rejects.toMatchObject({ code: "lei-returns-spent" });
   });
 
 });
@@ -324,7 +324,7 @@ describe("a-begun-rite-sets-down", () => {
     await expect(f.land(stale.tessera)).rejects.toMatchObject({ code: "rite-abandoned" });
     await expect(abandonRite(f.wiki, { tessera: landed.tessera }, f.trust, GROUP, f.vessel, { kukulu: HEAD })).rejects.toMatchObject({ code: "rite-already-landed" });
     const bare = { act: "rite-abandoned", group: GROUP, rite: "kukulu", branch: BRANCH, tessera: stale.tessera, begun: stale.begun };
-    await expect(signHandStoreAct({ ...bare, by: "kukulu" } as unknown as HandStoreBodyParts, f.vessel)).rejects.toMatchObject({ code: "swarm-shape" });
-    await expect(signHandStoreAct({ ...bare, by: "hand", supersededBy: HEAD2 } as unknown as HandStoreBodyParts, f.vessel)).rejects.toMatchObject({ code: "swarm-shape" });
+    await expect(signHandStoreAct({ ...bare, by: "kukulu" } as unknown as HandStoreBodyParts, f.vessel)).rejects.toMatchObject({ code: "hand-store-shape" });
+    await expect(signHandStoreAct({ ...bare, by: "hand", supersededBy: HEAD2 } as unknown as HandStoreBodyParts, f.vessel)).rejects.toMatchObject({ code: "hand-store-shape" });
   });
 });

@@ -64,7 +64,7 @@ export class HandStoreRefused extends Error {
   constructor(public code: string, detail: string) { super(`${code}: ${detail}`); }
 }
 
-const malformed = (detail: string): never => { throw new HandStoreRefused("swarm-name-malformed", detail); };
+const malformed = (detail: string): never => { throw new HandStoreRefused("hand-store-name-malformed", detail); };
 
 /** The name, and the name as a reader decodes it (a percent escape it spells), each split on `/`. */
 function spellings(name: string): string[] {
@@ -206,7 +206,7 @@ export const handStoreActCid = (act: { readonly body: HandStoreBody; readonly si
 
 export async function signHandStoreAct(parts: HandStoreBodyParts, signer: HandStoreSignerPort): Promise<SignedHandStoreAct> {
   const body = { ...parts, kind: HAND_STORE_ACT_DOMAIN } as HandStoreBody;
-  if (!shape(body as unknown as Record<string, unknown>) || titleOf(body) === null) throw new HandStoreRefused("swarm-shape", "the record's body does not form a swarm control");
+  if (!shape(body as unknown as Record<string, unknown>) || titleOf(body) === null) throw new HandStoreRefused("hand-store-shape", "the record's body does not form a swarm control");
   return { body, signer: signer.key.toLowerCase(), sig: await signer.sign(canonicalJsonBytes(body)) };
 }
 
@@ -323,7 +323,7 @@ export async function readLei(wiki: HandStoreWikiPort, at: HandStoreLeiLine & { 
  *
  * THE COUNT: a wide lei spends `returns` times and a head lei once. Each spend claims the lowest free tiddler under
  * `lei-returned/<lei cid>/` atomically, so racing spends land no more than the count; past it a wide lei refuses
- * `swarm-lei-returns-spent` and a head lei `swarm-lei-returned`. No clock reads anywhere: the lei ends by count, by unstringing or by a
+ * `lei-returns-spent` and a head lei `lei-returned`. No clock reads anywhere: the lei ends by count, by unstringing or by a
  * newer lei.
  */
 export async function returnLei(wiki: HandStoreWikiPort, at: HandStoreLeiLine & { readonly head: string; readonly tree: string }, trust: HandStoreTrust, group: string, spender: HandStoreSignerPort, ward: WardActWitness): Promise<{ lei: string; reach: HandStoreLeiReach; n: number }> {
@@ -372,13 +372,13 @@ export async function checkReturn(wiki: HandStoreWikiPort, at: HandStoreLeiLine 
   /** `orphan`: a BEGIN's check (one that rests a guest half per return), which reuses the orphan return its spender left. */
   opts: { readonly orphan?: true } = {}): Promise<HandStoreReturnable> {
   const lei = await readLei(wiki, at, trust, group, ward, { spent: true });
-  if (!lei.ok) throw new HandStoreRefused(`swarm-lei-${lei.refusal}`, `the ${at.rite} lei for "${at.branch}" at ${at.head} does not stand (${lei.refusal})`);
-  if (!trust.vessel(spender.key.toLowerCase())) throw new HandStoreRefused("swarm-return-role", "the vessel alone spends a lei");
+  if (!lei.ok) throw new HandStoreRefused(`lei-${lei.refusal}`, `the ${at.rite} lei for "${at.branch}" at ${at.head} does not stand (${lei.refusal})`);
+  if (!trust.vessel(spender.key.toLowerCase())) throw new HandStoreRefused("hand-store-return-role", "the vessel alone spends a lei");
   const checked = { at, lei: { act: lei.act, cid: lei.cid, reach: lei.reach, returnsLeft: lei.returnsLeft }, group, spender };
   const orphan = opts.orphan === true ? await orphanReturn(wiki, checked) : null;
   if (lei.returnsLeft === 0 && orphan === null) {
     const refusal = lei.reach === "wide" ? "returns-spent" : "returned";
-    throw new HandStoreRefused(`swarm-lei-${refusal}`, `the ${at.rite} lei for "${at.branch}" at ${at.head} does not stand (${refusal})`);
+    throw new HandStoreRefused(`lei-${refusal}`, `the ${at.rite} lei for "${at.branch}" at ${at.head} does not stand (${refusal})`);
   }
   return { ...checked, ...(orphan === null ? {} : { orphan }) };
 }
@@ -391,6 +391,6 @@ export async function claimReturn(wiki: HandStoreWikiPort, { at, lei, group, spe
     if (await wiki.writeNew(handStoreLeiReturnedTitle(lei.cid, n), JSON.stringify(spent))) return { lei: lei.cid, reach: lei.reach, n };
   }
   throw lei.reach === "wide"
-    ? new HandStoreRefused("swarm-lei-returns-spent", "this lei's returns ran out; a fresh lei restrings it")
-    : new HandStoreRefused("swarm-lei-returned", "this lei was already returned");
+    ? new HandStoreRefused("lei-returns-spent", "this lei's returns ran out; a fresh lei restrings it")
+    : new HandStoreRefused("lei-returned", "this lei was already returned");
 }

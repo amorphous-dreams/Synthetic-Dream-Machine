@@ -24,8 +24,8 @@ import { WARD_GATE_DECIDED } from "./ward-door-decided.js";
 import { WardRefused } from "./ward-slots.js";
 import { handCodesOf } from "./hand-refusal.js";
 
-/** The verbs only a hand runs, by the code each refuses under: the swarm wing's view of the one hand table. `swarm-show` stays open to a seat. */
-export const HAND_STORE_VERB_HAND_CODES: Readonly<Record<string, string>> = Object.freeze(Object.fromEntries(handCodesOf("swarm")));
+/** The verbs only a hand runs, by the code each refuses under: the lei wing's view of the one hand table. `lei-show` stays open to a seat. */
+export const HAND_STORE_VERB_HAND_CODES: Readonly<Record<string, string>> = Object.freeze(Object.fromEntries(handCodesOf("lei")));
 
 /** A wide lei's returns hold no hard cap; a kui of more than this many asks an explicit confirm. */
 export const LEI_RETURNS_ASK_ABOVE = 12;
@@ -76,15 +76,15 @@ async function gated<T>(deps: HandStoreDoorDeps, act: WardCosignAct, effect: () 
 
 /**
  * Where a fresh lei may follow on its branch: a lei naming an `after` a co-signed lei already follows forks the chain and refuses
- * `swarm-lei-forked`; one naming neither a tip of the longest co-signed chain (nor null on a branch with none) refuses
- * `swarm-lei-after-moved`. This very lei resting already (a replay) passes on to the gate, which names it spent or already run.
+ * `lei-forked`; one naming neither a tip of the longest co-signed chain (nor null on a branch with none) refuses
+ * `lei-after-moved`. This very lei resting already (a replay) passes on to the gate, which names it spent or already run.
  */
 function leiFollowRefusal(chain: Awaited<ReturnType<typeof readLeiChain>>, branch: string, leiHead: string, after: string | null): HandStoreRefused | null {
   if (chain.resting.some((g) => handStoreLeiHead(g.body) === leiHead)) return null;
-  if (chain.cosigned.some((g) => g.body.after === after)) return new HandStoreRefused("swarm-lei-forked", `a lei at "${branch}" already follows ${after ?? "the branch's start"}; name the chain's tip`);
+  if (chain.cosigned.some((g) => g.body.after === after)) return new HandStoreRefused("lei-forked", `a lei at "${branch}" already follows ${after ?? "the branch's start"}; name the chain's tip`);
   const tips = chain.tips.map((g) => g.cid);
   if (tips.length === 0 ? after !== null : after === null || !tips.includes(after)) {
-    return new HandStoreRefused("swarm-lei-after-moved", `the lei at "${branch}" moved since this issue named the one it follows; name ${tips.join(" or ") || "null"}`);
+    return new HandStoreRefused("lei-after-moved", `the lei at "${branch}" moved since this issue named the one it follows; name ${tips.join(" or ") || "null"}`);
   }
   return null;
 }
@@ -92,10 +92,10 @@ function leiFollowRefusal(chain: Awaited<ReturnType<typeof readLeiChain>>, branc
 /**
  * The hand record a landing names, verified against the face: its body a lei or an unstring, its group the face's, its signature
  * over its own body by a key the face trusts as its hand, at the tiddler its body names. Anything else refuses
- * `swarm-hand-record-unverified` by the reading it failed.
+ * `hand-store-hand-record-unverified` by the reading it failed.
  */
 function verifiedHandRecord(raw: unknown, deps: HandStoreDoorDeps): SignedHandStoreAct {
-  const unverified = (why: string): HandStoreRefused => new HandStoreRefused("swarm-hand-record-unverified", `the hand record ${why}; nothing landed`);
+  const unverified = (why: string): HandStoreRefused => new HandStoreRefused("hand-store-hand-record-unverified", `the hand record ${why}; nothing landed`);
   let text = "";
   try { text = typeof raw === "string" ? raw : JSON.stringify(raw) ?? ""; } catch { /* a record that forms no JSON reads as no record */ }
   const parsed = ((): unknown => { try { return JSON.parse(text); } catch { return null; } })();
@@ -114,7 +114,7 @@ const sameBytes = (a: Uint8Array, b: Uint8Array): boolean => a.length === b.leng
 
 export async function handStoreCommand(req: HandStoreRequest, deps: HandStoreDoorDeps): Promise<Record<string, unknown>> {
   const wiki = deps.wiki;
-  if (!wiki) throw new HandStoreRefused("swarm-no-daemon", "no standing daemon: swarm controls need the founded wiki");
+  if (!wiki) throw new HandStoreRefused("hand-store-no-daemon", "no standing daemon: swarm controls need the founded wiki");
   // Every read of the lei names the co-sign witness over the face's plane, read at this act.
   const witness = async () => {
     try { return cosignPortWitness(await deps.cosign()); }
@@ -142,7 +142,7 @@ export async function handStoreCommand(req: HandStoreRequest, deps: HandStoreDoo
       }
       return { leis };
     }
-    if (!isHandStoreLeiRite(req.rite)) throw new HandStoreRefused("swarm-lei-malformed", "a lei names its rite (push, kukulu or keep): show reads one rite's lei");
+    if (!isHandStoreLeiRite(req.rite)) throw new HandStoreRefused("lei-malformed", "a lei names its rite (push, kukulu or keep): show reads one rite's lei");
     // A line reads by rite and branch; a head rides along only to ask after one head (a wide lei names none).
     const at = { rite: req.rite, branch: req.branch, ...(req.head !== undefined ? { head: req.head } : {}) };
     const lei = await readLei(wiki, at, deps.trust, deps.group, await lineWitness(at.rite));
@@ -155,72 +155,72 @@ export async function handStoreCommand(req: HandStoreRequest, deps: HandStoreDoo
     const tipReturns = tipBody && tipBody.reach === "wide" ? tipBody.returns : undefined;
     return { lei: { ...(lei.ok ? { standing: true, reach: lei.reach, returnsLeft: lei.returnsLeft, ...(lei.head !== undefined ? { head: lei.head } : {}) } : { standing: false, refusal: lei.refusal }), after: follows, ...(tipReturns !== undefined ? { returns: tipReturns } : {}), ...(forks ? { forks } : {}) } };
   }
-  if (deps.who.kind !== "hand") throw new HandStoreRefused("swarm-needs-hand", "a hand must decide");
+  if (deps.who.kind !== "hand") throw new HandStoreRefused("lei-needs-hand", "a hand must decide");
   if (req.action === "lei-land") {
     const record = verifiedHandRecord(req.record, deps), body = record.body, cid = handStoreActCid(record);
     // THE RECORD'S OWN SIGNATURE SIGNS: the act this door composes must spell the very bytes the hand signed, or nothing lands.
     const hand: HandStoreSignerPort = { key: record.signer, sign: async (bytes) => {
-      if (!sameBytes(bytes, canonicalJsonBytes(body))) throw new HandStoreRefused("swarm-hand-record-mismatch", "the act this door would land differs from the one the hand signed");
+      if (!sameBytes(bytes, canonicalJsonBytes(body))) throw new HandStoreRefused("hand-store-hand-record-mismatch", "the act this door would land differs from the one the hand signed");
       return record.sig;
     } };
     const landing: HandStoreDoorDeps = { ...deps, signer: hand };
     if (body.act === "lei-unstrung") return { ...await handStoreCommand({ action: "lei-unstring", rite: body.rite, branch: body.branch, lei: body.lei }, landing), landed: cid };
-    if (body.act !== "lei") throw new HandStoreRefused("swarm-hand-record-unverified", "the hand record names no lei and no unstring; nothing landed");
+    if (body.act !== "lei") throw new HandStoreRefused("hand-store-hand-record-unverified", "the hand record names no lei and no unstring; nothing landed");
     const terms = body.reach === "wide" ? { reach: "wide" as const, returns: body.returns } : { reach: "head" as const, head: body.head };
     // The hand wrote the count into the record it signed, so a large one stands confirmed by that signature (the hand door asks it).
     return { ...await handStoreCommand({ action: "lei-kui", rite: body.rite, branch: body.branch, after: body.after, ...terms, confirm: true }, landing), landed: cid };
   }
-  if (!deps.face.grant(deps.signer.key.toLowerCase())) throw new HandStoreRefused("swarm-signer-not-grant", "the signer holds no grant of this face");
+  if (!deps.face.grant(deps.signer.key.toLowerCase())) throw new HandStoreRefused("hand-store-signer-not-grant", "the signer holds no grant of this face");
   if (req.action === "lei-unstring") {
-    if (!isHandStoreLeiRite(req.rite)) throw new HandStoreRefused("swarm-lei-malformed", "a lei names its rite (push, kukulu or keep)");
-    if (typeof req.branch !== "string" || req.branch.length === 0) throw new HandStoreRefused("swarm-lei-malformed", "a lei names a branch");
-    if (typeof req.lei !== "string" || !/^[0-9a-f]{64}$/.test(req.lei)) throw new HandStoreRefused("swarm-lei-malformed", "an unstring names its lei by cid");
+    if (!isHandStoreLeiRite(req.rite)) throw new HandStoreRefused("lei-malformed", "a lei names its rite (push, kukulu or keep)");
+    if (typeof req.branch !== "string" || req.branch.length === 0) throw new HandStoreRefused("lei-malformed", "a lei names a branch");
+    if (typeof req.lei !== "string" || !/^[0-9a-f]{64}$/.test(req.lei)) throw new HandStoreRefused("lei-malformed", "an unstring names its lei by cid");
     const { rite, branch } = req, cid = req.lei;
     const tiddler = (await readLeiChain(wiki, { rite, branch }, deps.trust, deps.group, await lineWitness(rite))).resting.find((g) => g.cid === cid);
-    if (!tiddler) throw new HandStoreRefused("swarm-lei-absent", `no lei ${cid} rests on the ${rite} line at "${branch}"`);
+    if (!tiddler) throw new HandStoreRefused("lei-absent", `no lei ${cid} rests on the ${rite} line at "${branch}"`);
     // An unstring undoes a kui for the returns still held: a lei with none left holds nothing to revoke.
     const returns = tiddler.body.reach === "wide" ? tiddler.body.returns : 1;
     if ((await wiki.list(handStoreLeiReturnedPrefix(cid))).length >= returns) {
-      throw tiddler.body.reach === "wide" ? new HandStoreRefused("swarm-lei-returns-spent", "this lei's returns ran out; nothing stays to unstring") : new HandStoreRefused("swarm-lei-returned", "this lei was already returned; nothing stays to unstring");
+      throw tiddler.body.reach === "wide" ? new HandStoreRefused("lei-returns-spent", "this lei's returns ran out; nothing stays to unstring") : new HandStoreRefused("lei-returned", "this lei was already returned; nothing stays to unstring");
     }
     const act = await signHandStoreAct({ act: "lei-unstrung", group: deps.group, rite, branch, lei: cid }, deps.signer);
-    if (!(await wiki.writeNew(handStoreLeiUnstrungTitle(cid), JSON.stringify(act)))) throw new HandStoreRefused("swarm-lei-unstrung", "this lei already reads unstrung");
+    if (!(await wiki.writeNew(handStoreLeiUnstrungTitle(cid), JSON.stringify(act)))) throw new HandStoreRefused("lei-unstrung", "this lei already reads unstrung");
     return { rite, branch, lei: cid, unstrung: true };
   }
   if (req.action === "lei-restring") {
-    if (!isHandStoreLeiRite(req.rite)) throw new HandStoreRefused("swarm-lei-malformed", "a lei names its rite (push, kukulu or keep)");
-    if (typeof req.branch !== "string" || req.branch.length === 0) throw new HandStoreRefused("swarm-lei-malformed", "a lei names a branch");
+    if (!isHandStoreLeiRite(req.rite)) throw new HandStoreRefused("lei-malformed", "a lei names its rite (push, kukulu or keep)");
+    if (typeof req.branch !== "string" || req.branch.length === 0) throw new HandStoreRefused("lei-malformed", "a lei names a branch");
     const chain = await readLeiChain(wiki, { rite: req.rite, branch: req.branch }, deps.trust, deps.group, await lineWitness(req.rite));
-    if (chain.tips.length > 1) throw new HandStoreRefused("swarm-lei-forked", `the ${req.rite} line at "${req.branch}" forks; name one tip with a kui`);
+    if (chain.tips.length > 1) throw new HandStoreRefused("lei-forked", `the ${req.rite} line at "${req.branch}" forks; name one tip with a kui`);
     const tip = chain.tips[0];
-    if (!tip) throw new HandStoreRefused("swarm-lei-nothing-to-restring", `no lei stands on the ${req.rite} line at "${req.branch}"; a kui strings its first`);
+    if (!tip) throw new HandStoreRefused("lei-nothing-to-restring", `no lei stands on the ${req.rite} line at "${req.branch}"; a kui strings its first`);
     const { action: _restring, ...terms } = req;
     return { ...await handStoreCommand({ action: "lei-kui", ...terms, after: tip.cid }, deps), restrung: tip.cid };
   }
   {
-    if (!isHandStoreLeiRite(req.rite)) throw new HandStoreRefused("swarm-lei-malformed", "a lei names its rite (push, kukulu or keep)");
-    if (typeof req.branch !== "string" || req.branch.length === 0) throw new HandStoreRefused("swarm-lei-malformed", "a lei names a branch");
+    if (!isHandStoreLeiRite(req.rite)) throw new HandStoreRefused("lei-malformed", "a lei names its rite (push, kukulu or keep)");
+    if (typeof req.branch !== "string" || req.branch.length === 0) throw new HandStoreRefused("lei-malformed", "a lei names a branch");
     // THE REACH: wide stands as the default, and each reach holds its own terms whole.
     const reach = req.reach ?? "wide";
-    if (reach !== "wide" && reach !== "head") throw new HandStoreRefused("swarm-lei-malformed", "a lei's reach reads wide or head");
+    if (reach !== "wide" && reach !== "head") throw new HandStoreRefused("lei-malformed", "a lei's reach reads wide or head");
     let terms: HandStoreLeiTerms;
     if (reach === "wide") {
-      if (req.head !== undefined) throw new HandStoreRefused("swarm-lei-malformed", "a wide lei names no head; name the head reach to pin one");
-      if (typeof req.returns !== "number" || !Number.isSafeInteger(req.returns) || req.returns < 1) throw new HandStoreRefused("swarm-lei-malformed", "a wide lei names its returns, a count of at least one");
+      if (req.head !== undefined) throw new HandStoreRefused("lei-malformed", "a wide lei names no head; name the head reach to pin one");
+      if (typeof req.returns !== "number" || !Number.isSafeInteger(req.returns) || req.returns < 1) throw new HandStoreRefused("lei-malformed", "a wide lei names its returns, a count of at least one");
       // No hard cap holds the count; a large one asks the hand to say it twice.
-      if (req.returns > LEI_RETURNS_ASK_ABOVE && req.confirm !== true) throw new HandStoreRefused("swarm-lei-returns-unconfirmed", `this lei would carry ${req.returns} returns, more than ${LEI_RETURNS_ASK_ABOVE}; confirm the count to string it`);
+      if (req.returns > LEI_RETURNS_ASK_ABOVE && req.confirm !== true) throw new HandStoreRefused("lei-returns-unconfirmed", `this lei would carry ${req.returns} returns, more than ${LEI_RETURNS_ASK_ABOVE}; confirm the count to string it`);
       terms = { reach, returns: req.returns };
     } else {
-      if (req.returns !== undefined) throw new HandStoreRefused("swarm-lei-malformed", "a head lei spends once and names no returns");
-      if (typeof req.head !== "string" || req.head.length === 0) throw new HandStoreRefused("swarm-lei-malformed", "a head lei names its head");
+      if (req.returns !== undefined) throw new HandStoreRefused("lei-malformed", "a head lei spends once and names no returns");
+      if (typeof req.head !== "string" || req.head.length === 0) throw new HandStoreRefused("lei-malformed", "a head lei names its head");
       terms = { reach, head: req.head };
     }
-    if (req.after !== null && !(typeof req.after === "string" && /^[0-9a-f]{64}$/.test(req.after))) throw new HandStoreRefused("swarm-lei-malformed", "a lei names the lei it follows at its branch (`after`, a cid), or null for the branch's first");
+    if (req.after !== null && !(typeof req.after === "string" && /^[0-9a-f]{64}$/.test(req.after))) throw new HandStoreRefused("lei-malformed", "a lei names the lei it follows at its branch (`after`, a cid), or null for the branch's first");
     const rite = req.rite, branch = req.branch, after = req.after;
     const verb = wardLeiVerb(rite), leiHead = handStoreLeiHead({ rite, branch, after, ...terms });
     // A fork or a moved chain refuses before the gate asks, so no second device answers an act that cannot land.
     const cosigns = leiRiteCosigns(rite);
-    const replay = (): Error => (cosigns ? new WardActAlreadyRun(verb, leiHead) : new HandStoreRefused("swarm-lei-already-strung", "this very lei already rests on the line; nothing more lands"));
+    const replay = (): Error => (cosigns ? new WardActAlreadyRun(verb, leiHead) : new HandStoreRefused("lei-already-strung", "this very lei already rests on the line; nothing more lands"));
     const early = leiFollowRefusal(await readLeiChain(wiki, { rite, branch }, deps.trust, deps.group, await lineWitness(rite)), branch, leiHead, after);
     if (early) throw early;
     const string = async () => {

@@ -14,7 +14,7 @@ uri-path  = "face.lei.strings"
 
 <<~ ahu slot=`#/head`>>
 
-! face.lei.strings ~ kui ~ swarm-lei-kui
+! face.lei.strings ~ kui ~ lei-kui
 
 `lares lei kui rite=<rite> branch=<name>` strings a lei: wide by default (`returns=<n>`), or `reach=head head=<h>` to pin one head. With no `after=` it follows the line's own tip (the first on an empty line); a named `after=` that is no tip refuses as forked, before any route or signature. More than twelve returns asks `yes=true`. `all=true` (push, kukulu) strings one lei for every open face under one route, each face's own record by its own hand at its own line's tip; a keep lei names one face and never rides `all=true`.
 
@@ -63,11 +63,11 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~ ahu slot=`#/refuses`>>
 
-!! refuses ~ usage · swarm-lei-forked · face-none-open · hand-act-only
+!! refuses ~ usage · lei-forked · face-none-open · hand-act-only
 
 ```memetic-wikitext
 <<has entity=`refusal` name=`usage` params=`~ a missing rite, branch or lei, a stray flag, or a malformed count`>>
-<<has entity=`refusal` name=`swarm-lei-forked` params=`~ the named after= names no tip; name the chain's tip`>>
+<<has entity=`refusal` name=`lei-forked` params=`~ the named after= names no tip; name the chain's tip`>>
 <<has entity=`refusal` name=`face-none-open` params=`~ no face stands open to string for`>>
 <<has entity=`refusal` name=`hand-act-only` params=`~ an AI seat strung a lei; a person runs the line`>>
 ```
@@ -110,6 +110,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;vEMhVzRXGYt_hFqdj8tZIryhF7BgGisPFdsgHJNhJmk`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;Ia5BxIZb1HbGQlb-0FehY8rX9CPRgf6q7wabelG6HiU`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -47,9 +47,9 @@
  *   per face, waiting where another face begins:
  *   `kukulu-face-absent` · `kukulu-face-locked`   the vouch's group names no face standing open at this pūlama
  *   `kukulu-hand-absent`        the pūlama's own custody names no hand's key for that face, so no lei reads
- *   the lei family's own readings (`KukuluRitePort.begin`): `swarm-lei-absent` (no lei of this face's hand stands for the
- *   vouch's branch), `swarm-lei-head-mismatch` (a lei that pins a head pins another than the vouch's), `swarm-lei-returned` ·
- *   `swarm-lei-returns-spent`, `swarm-lei-unstrung`, `swarm-lei-forked`, `rite-begun-stands`
+ *   the lei family's own readings (`KukuluRitePort.begin`): `lei-absent` (no lei of this face's hand stands for the
+ *   vouch's branch), `lei-head-mismatch` (a lei that pins a head pins another than the vouch's), `lei-returned` ·
+ *   `lei-returns-spent`, `lei-unstrung`, `lei-forked`, `rite-begun-stands`
  *
  * ── THE RETURN CLAIMS BEFORE ANYTHING SERVES ────────────────────────────────────────────────────
  * The rite begins once every other reading passed: the return lands atomically, then the guest half. A fault after the
@@ -251,7 +251,7 @@ export function kukuluGate(a: {
         const rite = await a.rite.begin({ lei, unstrung }, at);
         if (rite.ok) { begun.push({ face: { custodyId: face.custodyId, ordinal: face.ordinal }, at, tessera: rite.tessera }); continue; }
         // A face no lei of its own hand lights waits; any other reading of the family refuses the whole kūkulu.
-        if (rite.refusal !== "swarm-lei-absent") return refuse(rite.refusal);
+        if (rite.refusal !== "lei-absent") return refuse(rite.refusal);
         wait(rite.refusal);
       }
       if (begun.length === 0) return refuse(first?.reading ?? "kukulu-face-absent");
@@ -340,7 +340,7 @@ export function keeperRiteOver(a: {
         // THE RETURN CLAIMS HERE: the vest is this rite's begin, and the next vessel's hello lands the half it rests.
         const begun = await a.rite.begin({ lei, unstrung }, at);
         if (begun.ok) { tesserae.push(begun.tessera); leis.push({ lei: begun.lei, n: begun.n }); }
-        else if (begun.refusal === "swarm-lei-absent") none ??= begun.refusal;
+        else if (begun.refusal === "lei-absent") none ??= begun.refusal;
         // A BEGIN THAT FAILS PART WAY NAMES WHAT IT BEGAN (blind read L1): the halves earlier faces rested stay resting, named here and
         // in the lapse the vest rests, so the hand reads them rather than finding them.
         else if (tesserae.length > 0) return { ...no(begun.refusal, `the rite began ${tesserae.length} half(s) (${tesserae.join(", ")}) before a later face refused; they rest unlanded: read them with \`lares rite receipts rite=kukulu\``), begun: [...tesserae] };

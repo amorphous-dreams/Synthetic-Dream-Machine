@@ -55,33 +55,33 @@ describe("lei-unstring-ends-the-lei", () => {
     expect(s.tiddlers.has(handStoreLeiRecordTitle("push", BRANCH, cid!))).toBe(true);
     expect(await readHandStoreRecord(s.wiki, handStoreLeiUnstrungTitle(cid!), s.trust, GROUP)).toMatchObject({ ok: true, act: { signer: s.root.key, body: { act: "lei-unstrung", lei: cid, rite: "push", branch: BRANCH } } });
     expect(await s.read()).toEqual({ ok: false, refusal: "unstrung" });
-    await expect(s.giveBack()).rejects.toMatchObject({ code: "swarm-lei-unstrung" });
+    await expect(s.giveBack()).rejects.toMatchObject({ code: "lei-unstrung" });
   });
 
   test("RED: a second unstring, an unstring of a lei that rests nowhere on the line, and one of a lei with no return left each refuse by name and write nothing; CONTROL: a fresh kui after the unstrung lei strings the line again", async () => {
     const s = await stand();
     await handStoreCommand({ action: "lei-kui", rite: "push", branch: BRANCH, returns: 2, after: null }, s.deps);
     const [cid] = s.line();
-    await expect(handStoreCommand({ action: "lei-unstring", rite: "push", branch: BRANCH, lei: "9".repeat(64) }, s.deps)).rejects.toMatchObject({ code: "swarm-lei-absent" });
-    await expect(handStoreCommand({ action: "lei-unstring", rite: "kukulu", branch: BRANCH, lei: cid! }, s.deps)).rejects.toMatchObject({ code: "swarm-lei-absent" });
+    await expect(handStoreCommand({ action: "lei-unstring", rite: "push", branch: BRANCH, lei: "9".repeat(64) }, s.deps)).rejects.toMatchObject({ code: "lei-absent" });
+    await expect(handStoreCommand({ action: "lei-unstring", rite: "kukulu", branch: BRANCH, lei: cid! }, s.deps)).rejects.toMatchObject({ code: "lei-absent" });
     for (const bad of [{}, { lei: "not-a-cid" }, { lei: cid, rite: "merge" }]) {
-      await expect(handStoreCommand({ action: "lei-unstring", rite: "push", branch: BRANCH, ...bad } as never, s.deps), JSON.stringify(bad)).rejects.toMatchObject({ code: "swarm-lei-malformed" });
+      await expect(handStoreCommand({ action: "lei-unstring", rite: "push", branch: BRANCH, ...bad } as never, s.deps), JSON.stringify(bad)).rejects.toMatchObject({ code: "lei-malformed" });
     }
     await unstringLei({ rite: "push", branch: BRANCH, lei: cid! }, s.deps);
     const tiddlers = s.tiddlers.size;
-    await expect(unstringLei({ rite: "push", branch: BRANCH, lei: cid! }, s.deps)).rejects.toMatchObject({ code: "swarm-lei-unstrung" });
+    await expect(unstringLei({ rite: "push", branch: BRANCH, lei: cid! }, s.deps)).rejects.toMatchObject({ code: "lei-unstrung" });
     expect(s.tiddlers.size).toBe(tiddlers);
     await handStoreCommand({ action: "lei-kui", rite: "push", branch: BRANCH, reach: "head", head: HEAD, after: cid! }, s.deps);
     const pin = s.line()[1]!;
     await expect(s.giveBack()).resolves.toMatchObject({ lei: pin, reach: "head", n: 1 });
-    await expect(unstringLei({ rite: "push", branch: BRANCH, lei: pin }, s.deps)).rejects.toMatchObject({ code: "swarm-lei-returned" });
+    await expect(unstringLei({ rite: "push", branch: BRANCH, lei: pin }, s.deps)).rejects.toMatchObject({ code: "lei-returned" });
   });
 
-  test("RED: a seat unstrings nothing (`swarm-needs-hand`), and any tiddler at the unstrung title ends the lei, signed or not; CONTROL: the hand-only table names both acts", async () => {
+  test("RED: a seat unstrings nothing (`lei-needs-hand`), and any tiddler at the unstrung title ends the lei, signed or not; CONTROL: the hand-only table names both acts", async () => {
     const seat = await stand("seat");
-    await expect(handStoreCommand({ action: "lei-unstring", rite: "push", branch: BRANCH, lei: "9".repeat(64) }, seat.deps)).rejects.toMatchObject({ code: "swarm-needs-hand" });
-    await expect(handStoreCommand({ action: "lei-restring", rite: "push", branch: BRANCH, returns: 2 }, seat.deps)).rejects.toMatchObject({ code: "swarm-needs-hand" });
-    expect(HAND_STORE_VERB_HAND_CODES).toMatchObject({ "swarm-lei-unstring": "swarm-needs-hand", "swarm-lei-restring": "swarm-needs-hand" });
+    await expect(handStoreCommand({ action: "lei-unstring", rite: "push", branch: BRANCH, lei: "9".repeat(64) }, seat.deps)).rejects.toMatchObject({ code: "lei-needs-hand" });
+    await expect(handStoreCommand({ action: "lei-restring", rite: "push", branch: BRANCH, returns: 2 }, seat.deps)).rejects.toMatchObject({ code: "lei-needs-hand" });
+    expect(HAND_STORE_VERB_HAND_CODES).toMatchObject({ "lei-unstring": "lei-needs-hand", "lei-restring": "lei-needs-hand" });
     const s = await stand();
     await handStoreCommand({ action: "lei-kui", rite: "push", branch: BRANCH, returns: 2, after: null }, s.deps);
     s.tiddlers.set(handStoreLeiUnstrungTitle(s.line()[0]!), "forged");
@@ -92,7 +92,7 @@ describe("lei-unstring-ends-the-lei", () => {
 describe("lei-restring-supersedes", () => {
   test("RED: a restring strings a newer lei after the standing one, which then reads no more, and its tiddler still rests; CONTROL: with no lei on the line a restring refuses and writes nothing", async () => {
     const s = await stand();
-    await expect(handStoreCommand({ action: "lei-restring", rite: "push", branch: BRANCH, returns: 2 }, s.deps)).rejects.toMatchObject({ code: "swarm-lei-nothing-to-restring" });
+    await expect(handStoreCommand({ action: "lei-restring", rite: "push", branch: BRANCH, returns: 2 }, s.deps)).rejects.toMatchObject({ code: "lei-nothing-to-restring" });
     expect(s.line()).toEqual([]);
     await handStoreCommand({ action: "lei-kui", rite: "push", branch: BRANCH, returns: 5, after: null }, s.deps);
     const [old] = s.line();
@@ -110,7 +110,7 @@ describe("lei-restring-supersedes", () => {
     await handStoreCommand({ action: "lei-kui", rite: "push", branch: BRANCH, returns: 5, after: null }, s.deps);
     const [old] = s.line();
     await unstringLei({ rite: "push", branch: BRANCH, lei: old! }, s.deps);
-    await expect(restringLei({ rite: "push", branch: BRANCH, returns: 2, head: HEAD } as never, s.deps)).rejects.toMatchObject({ code: "swarm-lei-malformed" });
+    await expect(restringLei({ rite: "push", branch: BRANCH, returns: 2, head: HEAD } as never, s.deps)).rejects.toMatchObject({ code: "lei-malformed" });
     await expect(restringLei({ rite: "push", branch: BRANCH, returns: 2 }, s.deps)).resolves.toMatchObject({ reach: "wide", returns: 2, restrung: old });
     expect(await s.read()).toMatchObject({ ok: true, reach: "wide", returnsLeft: 2 });
   });

@@ -1,7 +1,7 @@
 /**
  * hand-store-door — the lei's verbs: show a line, string, restring and unstring a lei.
  *
- * Only a hand issues (a seat refuses `swarm-needs-hand`), only the face's grant key signs (through `HandStoreSignerPort`),
+ * Only a hand issues (a seat refuses `lei-needs-hand`), only the face's grant key signs (through `HandStoreSignerPort`),
  * and with no standing daemon wiki every act refuses by name and writes nothing. Show reads and
  * is open to a seat. Every red pairs with a CONTROL. Meme: lar:///ha.ka.ba/lares/docs/pono/seat-harness
  */
@@ -65,13 +65,13 @@ describe("the hand issues a lei", () => {
     expect(await handStoreCommand({ action: "show", rite: "push", branch: "feature/x", head: HEAD }, s.deps)).toMatchObject({ lei: { standing: true } });
   });
 
-  test("RED: a second lei naming an `after` a lei already follows refuses `swarm-lei-forked` and writes nothing, and one naming no lei of the chain refuses `swarm-lei-after-moved`; CONTROL: naming the tip lands", async () => {
+  test("RED: a second lei naming an `after` a lei already follows refuses `lei-forked` and writes nothing, and one naming no lei of the chain refuses `lei-after-moved`; CONTROL: naming the tip lands", async () => {
     const s = await stand();
     await handStoreCommand({ action: "lei-kui", rite: "push", reach: "head", branch: "feature/x", head: HEAD, after: null }, s.deps);
     const first = latestLei(s.tiddlers);
     const before = s.tiddlers.size;
-    await expect(handStoreCommand({ action: "lei-kui", rite: "push", reach: "head", branch: "feature/x", head: "b".repeat(40), after: null }, s.deps)).rejects.toMatchObject({ code: "swarm-lei-forked" });
-    await expect(handStoreCommand({ action: "lei-kui", rite: "push", reach: "head", branch: "feature/x", head: "b".repeat(40), after: "9".repeat(64) }, s.deps)).rejects.toMatchObject({ code: "swarm-lei-after-moved" });
+    await expect(handStoreCommand({ action: "lei-kui", rite: "push", reach: "head", branch: "feature/x", head: "b".repeat(40), after: null }, s.deps)).rejects.toMatchObject({ code: "lei-forked" });
+    await expect(handStoreCommand({ action: "lei-kui", rite: "push", reach: "head", branch: "feature/x", head: "b".repeat(40), after: "9".repeat(64) }, s.deps)).rejects.toMatchObject({ code: "lei-after-moved" });
     expect(s.tiddlers.size).toBe(before);
     await handStoreCommand({ action: "lei-kui", rite: "push", reach: "head", branch: "feature/x", head: "b".repeat(40), after: handStoreActCid(first!) }, s.deps);
     expect(await readLei(s.wiki, { rite: "push", branch: "feature/x", head: "b".repeat(40) }, s.trust, GROUP, cosignPortWitness(soloCosign(GROUP, s.root)))).toMatchObject({ ok: true });
@@ -129,29 +129,29 @@ describe("the hand issues a lei", () => {
 
   test("RED: a lei with no head, an empty branch, or no `after` (or one that names no cid) refuses; CONTROL: show of an unissued branch reads not standing", async () => {
     const s = await stand();
-    await expect(handStoreCommand({ action: "lei-kui", rite: "push", reach: "head", branch: "feature/x", after: null } as never, s.deps)).rejects.toMatchObject({ code: "swarm-lei-malformed" });
-    await expect(handStoreCommand({ action: "lei-kui", rite: "push", reach: "head", branch: "", head: HEAD, after: null }, s.deps)).rejects.toMatchObject({ code: "swarm-lei-malformed" });
-    await expect(handStoreCommand({ action: "lei-kui", rite: "push", reach: "head", branch: "feature/x", head: HEAD } as never, s.deps)).rejects.toMatchObject({ code: "swarm-lei-malformed" });
-    await expect(handStoreCommand({ action: "lei-kui", rite: "push", reach: "head", branch: "feature/x", head: HEAD, after: "not-a-cid" }, s.deps)).rejects.toMatchObject({ code: "swarm-lei-malformed" });
+    await expect(handStoreCommand({ action: "lei-kui", rite: "push", reach: "head", branch: "feature/x", after: null } as never, s.deps)).rejects.toMatchObject({ code: "lei-malformed" });
+    await expect(handStoreCommand({ action: "lei-kui", rite: "push", reach: "head", branch: "", head: HEAD, after: null }, s.deps)).rejects.toMatchObject({ code: "lei-malformed" });
+    await expect(handStoreCommand({ action: "lei-kui", rite: "push", reach: "head", branch: "feature/x", head: HEAD } as never, s.deps)).rejects.toMatchObject({ code: "lei-malformed" });
+    await expect(handStoreCommand({ action: "lei-kui", rite: "push", reach: "head", branch: "feature/x", head: HEAD, after: "not-a-cid" }, s.deps)).rejects.toMatchObject({ code: "lei-malformed" });
     expect(s.tiddlers.size).toBe(0);
     expect(await handStoreCommand({ action: "show", rite: "push", branch: "nope", head: HEAD }, s.deps)).toMatchObject({ lei: { standing: false, refusal: "absent", after: null } });
   });
 });
 
 describe("hand, grant and the standing daemon", () => {
-  test("RED: a seat issues nothing: each mutating action refuses `swarm-needs-hand` and writes nothing; CONTROL: a seat reads show", async () => {
+  test("RED: a seat issues nothing: each mutating action refuses `lei-needs-hand` and writes nothing; CONTROL: a seat reads show", async () => {
     const s = await stand({ who: { kind: "seat", id: "lead-a" } });
     for (const req of [{ action: "lei-kui", rite: "push", reach: "head", branch: "b", head: HEAD, after: null }] as const) {
-      await expect(handStoreCommand(req, s.deps), req.action).rejects.toMatchObject({ code: "swarm-needs-hand" });
+      await expect(handStoreCommand(req, s.deps), req.action).rejects.toMatchObject({ code: "lei-needs-hand" });
     }
     expect(s.tiddlers.size).toBe(0);
     expect(await handStoreCommand({ action: "show" }, s.deps)).toEqual({ leis: [] });
   });
 
-  test("RED: a signer the face never granted refuses `swarm-signer-not-grant`; CONTROL: the granted signer lands", async () => {
+  test("RED: a signer the face never granted refuses `hand-store-signer-not-grant`; CONTROL: the granted signer lands", async () => {
     const s = await stand();
     const bad = await stand({});
-    await expect(handStoreCommand({ action: "lei-kui", rite: "push", reach: "head", branch: "b", head: HEAD, after: null }, { ...bad.deps, signer: s.outsider })).rejects.toMatchObject({ code: "swarm-signer-not-grant" });
+    await expect(handStoreCommand({ action: "lei-kui", rite: "push", reach: "head", branch: "b", head: HEAD, after: null }, { ...bad.deps, signer: s.outsider })).rejects.toMatchObject({ code: "hand-store-signer-not-grant" });
     await expect(handStoreCommand({ action: "lei-kui", rite: "push", reach: "head", branch: "b", head: HEAD, after: null }, s.deps)).resolves.toMatchObject({ branch: "b" });
   });
 
@@ -159,13 +159,13 @@ describe("hand, grant and the standing daemon", () => {
     const { wiki: _wiki, ...bare } = (await stand()).deps;
     const noWiki = bare as HandStoreDoorDeps;
     for (const req of [{ action: "show" }, { action: "lei-kui", rite: "push", reach: "head", branch: "b", head: HEAD, after: null }] as const) {
-      await expect(handStoreCommand(req, noWiki), req.action).rejects.toMatchObject({ code: "swarm-no-daemon", message: expect.stringContaining("no standing daemon: swarm controls need the founded wiki") });
+      await expect(handStoreCommand(req, noWiki), req.action).rejects.toMatchObject({ code: "hand-store-no-daemon", message: expect.stringContaining("no standing daemon: swarm controls need the founded wiki") });
     }
     await expect(handStoreCommand({ action: "lei-kui", rite: "push", reach: "head", branch: "b", head: HEAD, after: null }, (await stand()).deps)).resolves.toMatchObject({ branch: "b" });
   });
 
-  test("RED: the hand codes name the three mutating verbs and leave show open; CONTROL: every code reads swarm-needs-hand", () => {
-    expect(HAND_STORE_VERB_HAND_CODES).toEqual({ "swarm-lei-kui": "swarm-needs-hand", "swarm-lei-unstring": "swarm-needs-hand", "swarm-lei-restring": "swarm-needs-hand" });
-    expect(Object.hasOwn(HAND_STORE_VERB_HAND_CODES, "swarm-show")).toBe(false);
+  test("RED: the hand codes name the three mutating verbs and leave show open; CONTROL: every code reads lei-needs-hand", () => {
+    expect(HAND_STORE_VERB_HAND_CODES).toEqual({ "lei-kui": "lei-needs-hand", "lei-unstring": "lei-needs-hand", "lei-restring": "lei-needs-hand" });
+    expect(Object.hasOwn(HAND_STORE_VERB_HAND_CODES, "lei-show")).toBe(false);
   });
 });

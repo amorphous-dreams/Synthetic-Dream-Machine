@@ -120,12 +120,12 @@ describe("a lei binds branch and head and is spent once", () => {
     expect(await readLei(f.wiki, { rite: "push", branch: "feature/x", head: HEAD }, f.trust, GROUP, ONE_DEVICE)).toMatchObject({ ok: true, act: { body: { kind: HAND_STORE_ACT_DOMAIN } } });
   });
 
-  test("RED: the second spend of one lei refuses `swarm-lei-returned`, and the spent lei no longer reads; CONTROL: the first spend lands a vessel-signed record", async () => {
+  test("RED: the second spend of one lei refuses `lei-returned`, and the spent lei no longer reads; CONTROL: the first spend lands a vessel-signed record", async () => {
     const f = await fixture();
     await issue(f);
     const spent = await returnLei(f.wiki, { rite: "push", branch: "feature/x", head: HEAD, tree: TREE }, f.trust, GROUP, f.vessel, ONE_DEVICE);
     expect(await readHandStoreRecord(f.wiki, handStoreLeiReturnedTitle(spent.lei, 1), f.trust, GROUP)).toMatchObject({ ok: true, act: { body: { kind: HAND_STORE_ACT_DOMAIN } } });
-    await expect(returnLei(f.wiki, { rite: "push", branch: "feature/x", head: HEAD, tree: TREE }, f.trust, GROUP, f.vessel, ONE_DEVICE)).rejects.toMatchObject({ code: "swarm-lei-returned" });
+    await expect(returnLei(f.wiki, { rite: "push", branch: "feature/x", head: HEAD, tree: TREE }, f.trust, GROUP, f.vessel, ONE_DEVICE)).rejects.toMatchObject({ code: "lei-returned" });
     expect(await readLei(f.wiki, { rite: "push", branch: "feature/x", head: HEAD }, f.trust, GROUP, ONE_DEVICE)).toEqual({ ok: false, refusal: "returned" });
   });
 
@@ -140,11 +140,11 @@ describe("a lei binds branch and head and is spent once", () => {
 
   test("RED: a spend refuses an unsigned, mis-signed or absent lei and the spender must be the vessel; CONTROL: the failed spends wrote nothing", async () => {
     const f = await fixture();
-    await expect(returnLei(f.wiki, { rite: "push", branch: "feature/x", head: HEAD, tree: TREE }, f.trust, GROUP, f.vessel, ONE_DEVICE)).rejects.toMatchObject({ code: "swarm-lei-absent" });
+    await expect(returnLei(f.wiki, { rite: "push", branch: "feature/x", head: HEAD, tree: TREE }, f.trust, GROUP, f.vessel, ONE_DEVICE)).rejects.toMatchObject({ code: "lei-absent" });
     await issue(f, {}, f.outsider);
-    await expect(returnLei(f.wiki, { rite: "push", branch: "feature/x", head: HEAD, tree: TREE }, f.trust, GROUP, f.vessel, ONE_DEVICE)).rejects.toMatchObject({ code: "swarm-lei-role" });
+    await expect(returnLei(f.wiki, { rite: "push", branch: "feature/x", head: HEAD, tree: TREE }, f.trust, GROUP, f.vessel, ONE_DEVICE)).rejects.toMatchObject({ code: "lei-role" });
     await issue(f);
-    await expect(returnLei(f.wiki, { rite: "push", branch: "feature/x", head: HEAD, tree: TREE }, f.trust, GROUP, f.outsider, ONE_DEVICE)).rejects.toMatchObject({ code: "swarm-return-role" });
+    await expect(returnLei(f.wiki, { rite: "push", branch: "feature/x", head: HEAD, tree: TREE }, f.trust, GROUP, f.outsider, ONE_DEVICE)).rejects.toMatchObject({ code: "hand-store-return-role" });
     expect([...f.wiki.tiddlers.keys()].filter((k) => k.includes("lei-returned"))).toEqual([]);
   });
 });

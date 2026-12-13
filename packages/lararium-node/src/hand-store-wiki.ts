@@ -19,7 +19,7 @@ export const HAND_STORE_RECORDS_FILE = "hand-records.json";
 /** The record opened and held no map of swarm records. */
 export class HandStoreRecordsMalformed extends Error {
   override readonly name = "HandStoreRecordsMalformed";
-  constructor(readonly reason: string) { super(`swarm-records-malformed: the hand-store-records record ${reason}; set the record aside by hand to start it afresh`); }
+  constructor(readonly reason: string) { super(`hand-store-records-malformed: the hand-store-records record ${reason}; set the record aside by hand to start it afresh`); }
 }
 
 const enc = new TextEncoder();

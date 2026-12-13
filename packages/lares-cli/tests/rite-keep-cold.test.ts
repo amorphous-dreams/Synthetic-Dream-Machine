@@ -43,7 +43,7 @@ function rig(over: { listed?: string[]; active?: string[]; kept?: string[]; refu
   const ports: KeepPorts = {
     entry: async (verb) => {
       calls.push(verb);
-      if (verb === "swarm-show") return { ok: true, output: { lei: over.lei === false ? { standing: false, refusal: "absent" } : { standing: true } } };
+      if (verb === "lei-show") return { ok: true, output: { lei: over.lei === false ? { standing: false, refusal: "absent" } : { standing: true } } };
       return { ok: true, output: { tessera: "e".repeat(64), lei: "d".repeat(64), n: 1 } };
     },
     cut: async (dest, opts) => {
@@ -79,7 +79,7 @@ describe("the keep wakes cold wikis", () => {
     const r = rig({ active: ["bravo"], kept: ["bravo"] });
     const out = await riteKeep(r.ports, { workspace: "backup" });
     expect(out.kept).toBe(true);
-    expect(r.calls.slice(0, 6)).toEqual(["swarm-show", "read", "wake alpha", "wake charlie", "wake delta", "cut woken=alpha,charlie,delta"]);
+    expect(r.calls.slice(0, 6)).toEqual(["lei-show", "read", "wake alpha", "wake charlie", "wake delta", "cut woken=alpha,charlie,delta"]);
     expect(r.calls).not.toContain("wake daemon");
     expect(r.calls.slice(6)).toEqual(["rite-begin"]);
     expect(r.state.kept).toEqual(["bravo"]);
@@ -100,6 +100,6 @@ describe("the keep wakes cold wikis", () => {
   test("C4 RED: with no lei standing no wiki wakes and no wiki list reads", async () => {
     const r = rig({ lei: false });
     await expect(riteKeep(r.ports, { workspace: "backup" })).rejects.toBeInstanceOf(KeepRefused);
-    expect(r.calls).toEqual(["swarm-show"]);
+    expect(r.calls).toEqual(["lei-show"]);
   });
 });

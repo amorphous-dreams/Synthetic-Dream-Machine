@@ -79,23 +79,23 @@ describe("lei-rite-separates-powers", () => {
   test("RED: a push lei never spends as a kukulu, and spending it leaves the kukulu lei of the same head unspent; CONTROL: each spends once under its own rite", async () => {
     const f = await fixture();
     const push = await f.issue("push");
-    await expect(returnLei(f.wiki, { rite: "kukulu", branch: BRANCH, head: HEAD, tree: TREE }, f.trust, GROUP, f.vessel, ONE_DEVICE)).rejects.toMatchObject({ code: "swarm-lei-absent" });
+    await expect(returnLei(f.wiki, { rite: "kukulu", branch: BRANCH, head: HEAD, tree: TREE }, f.trust, GROUP, f.vessel, ONE_DEVICE)).rejects.toMatchObject({ code: "lei-absent" });
     const kukulu = await f.issue("kukulu");
     expect(kukulu.cid).not.toBe(push.cid);
     await expect(returnLei(f.wiki, { rite: "push", branch: BRANCH, head: HEAD, tree: TREE }, f.trust, GROUP, f.vessel, ONE_DEVICE)).resolves.toEqual({ lei: push.cid, reach: "head", n: 1 });
     expect(await readLei(f.wiki, { rite: "push", branch: BRANCH, head: HEAD }, f.trust, GROUP, ONE_DEVICE)).toEqual({ ok: false, refusal: "returned" });
     expect(await readLei(f.wiki, { rite: "kukulu", branch: BRANCH, head: HEAD }, f.trust, GROUP, ONE_DEVICE)).toMatchObject({ ok: true, cid: kukulu.cid });
     await expect(returnLei(f.wiki, { rite: "kukulu", branch: BRANCH, head: HEAD, tree: TREE }, f.trust, GROUP, f.vessel, ONE_DEVICE)).resolves.toEqual({ lei: kukulu.cid, reach: "head", n: 1 });
-    await expect(returnLei(f.wiki, { rite: "kukulu", branch: BRANCH, head: HEAD, tree: TREE }, f.trust, GROUP, f.vessel, ONE_DEVICE)).rejects.toMatchObject({ code: "swarm-lei-returned" });
+    await expect(returnLei(f.wiki, { rite: "kukulu", branch: BRANCH, head: HEAD, tree: TREE }, f.trust, GROUP, f.vessel, ONE_DEVICE)).rejects.toMatchObject({ code: "lei-returned" });
   });
 
   test("RED: the rite list holds three names (the restart and keep rites; the exec rite left with the seat fence), and a lei of any other rite forms no record, no title and no ward verb; CONTROL: the push rite registers its co-signed ward verb", async () => {
     const f = await fixture();
     expect([...HAND_STORE_LEI_RITES]).toEqual(["push", "kukulu", "keep"]);
     for (const rite of ["merge", "", "PUSH", "push/x", undefined]) {
-      await expect(signHandStoreAct({ act: "lei", group: GROUP, rite, reach: "head", branch: BRANCH, head: HEAD, after: null } as unknown as HandStoreBodyParts, f.hand), String(rite)).rejects.toMatchObject({ code: "swarm-shape" });
+      await expect(signHandStoreAct({ act: "lei", group: GROUP, rite, reach: "head", branch: BRANCH, head: HEAD, after: null } as unknown as HandStoreBodyParts, f.hand), String(rite)).rejects.toMatchObject({ code: "hand-store-shape" });
       expect(() => handStoreLeiTitle(rite as never, BRANCH), String(rite)).toThrow(HandStoreRefused);
-      await expect(readLei(f.wiki, { rite: rite as never, branch: BRANCH, head: HEAD }, f.trust, GROUP, ONE_DEVICE), String(rite)).rejects.toMatchObject({ code: "swarm-name-malformed" });
+      await expect(readLei(f.wiki, { rite: rite as never, branch: BRANCH, head: HEAD }, f.trust, GROUP, ONE_DEVICE), String(rite)).rejects.toMatchObject({ code: "hand-store-name-malformed" });
     }
     expect(WARD_COSIGN_VERBS).toEqual(["ward-kapae-lower", "ward-push-lei", "ward-keeper-vest"]);
     expect(faceIntentVerbs().classOfVerb(wardLeiVerb("push"))).toEqual({ class: "single-effect", cosign: true });
@@ -107,7 +107,7 @@ describe("keep-lei-keeps-its-own-power", () => {
     const f = await fixture();
     await f.issue("push");
     // A push lei at the workspace's line grants no keep: the house's memory leaves under its own lei alone.
-    await expect(returnLei(f.wiki, { rite: "keep" as never, branch: BRANCH, head: HEAD, tree: TREE }, f.trust, GROUP, f.vessel, ONE_DEVICE)).rejects.toMatchObject({ code: "swarm-lei-absent" });
+    await expect(returnLei(f.wiki, { rite: "keep" as never, branch: BRANCH, head: HEAD, tree: TREE }, f.trust, GROUP, f.vessel, ONE_DEVICE)).rejects.toMatchObject({ code: "lei-absent" });
     const keep = await f.issue("keep");
     expect(handStoreLeiTitle("keep" as never, BRANCH)).toBe("$:/lares/hand/lei/keep/feature%2Fx");
     // The operator's own unlock strings it and no second device answers: the keep's cut rests on this device (`leiRiteCosigns`).
@@ -116,7 +116,7 @@ describe("keep-lei-keeps-its-own-power", () => {
     const none = { accepts: (act: WardCosignAct) => { asked.push(act); return false; } };
     expect(await readLei(f.wiki, { rite: "keep" as never, branch: BRANCH, head: HEAD }, f.trust, GROUP, none)).toMatchObject({ ok: true, cid: keep.cid });
     expect(asked).toEqual([]);
-    await expect(returnLei(f.wiki, { rite: "kukulu", branch: BRANCH, head: HEAD, tree: TREE }, f.trust, GROUP, f.vessel, ONE_DEVICE)).rejects.toMatchObject({ code: "swarm-lei-absent" });
+    await expect(returnLei(f.wiki, { rite: "kukulu", branch: BRANCH, head: HEAD, tree: TREE }, f.trust, GROUP, f.vessel, ONE_DEVICE)).rejects.toMatchObject({ code: "lei-absent" });
     await expect(returnLei(f.wiki, { rite: "keep" as never, branch: BRANCH, head: HEAD, tree: TREE }, f.trust, GROUP, f.vessel, ONE_DEVICE)).resolves.toEqual({ lei: keep.cid, reach: "head", n: 1 });
     // The push lei beside it still stands unspent.
     expect(await readLei(f.wiki, { rite: "push", branch: BRANCH, head: HEAD }, f.trust, GROUP, ONE_DEVICE)).toMatchObject({ ok: true });
@@ -135,10 +135,10 @@ describe("the door issues a lei under its rite", () => {
     return { deps, wiki };
   }
 
-  test("RED: a lei-kui that names no rite, or one outside the list, refuses `swarm-lei-malformed` and writes nothing; CONTROL: a named rite lands under its own title", async () => {
+  test("RED: a lei-kui that names no rite, or one outside the list, refuses `lei-malformed` and writes nothing; CONTROL: a named rite lands under its own title", async () => {
     const s = await stand();
     for (const rite of [undefined, "merge", ""]) {
-      await expect(handStoreCommand({ action: "lei-kui", rite, branch: BRANCH, head: HEAD, after: null } as never, s.deps), String(rite)).rejects.toMatchObject({ code: "swarm-lei-malformed" });
+      await expect(handStoreCommand({ action: "lei-kui", rite, branch: BRANCH, head: HEAD, after: null } as never, s.deps), String(rite)).rejects.toMatchObject({ code: "lei-malformed" });
     }
     expect([...s.wiki.tiddlers.keys()]).toEqual([]);
     expect(await handStoreCommand({ action: "lei-kui", rite: "kukulu", reach: "head", branch: BRANCH, head: HEAD, after: null }, s.deps)).toEqual({ rite: "kukulu", branch: BRANCH, reach: "head", head: HEAD, lei: expect.stringMatching(/^[0-9a-f]{64}$/) });
@@ -150,7 +150,7 @@ describe("the door issues a lei under its rite", () => {
     await handStoreCommand({ action: "lei-kui", rite: "kukulu", reach: "head", branch: BRANCH, head: HEAD, after: null }, s.deps);
     expect(await handStoreCommand({ action: "show", rite: "kukulu", branch: BRANCH, head: HEAD }, s.deps)).toMatchObject({ lei: { standing: true } });
     expect(await handStoreCommand({ action: "show", rite: "push", branch: BRANCH, head: HEAD }, s.deps)).toMatchObject({ lei: { standing: false, refusal: "absent", after: null } });
-    await expect(handStoreCommand({ action: "show", branch: BRANCH, head: HEAD } as never, s.deps)).rejects.toMatchObject({ code: "swarm-lei-malformed" });
+    await expect(handStoreCommand({ action: "show", branch: BRANCH, head: HEAD } as never, s.deps)).rejects.toMatchObject({ code: "lei-malformed" });
     // The push chain holds no lei, so its first names no predecessor: the kukulu lei never counts as the one it follows.
     await expect(handStoreCommand({ action: "lei-kui", rite: "push", reach: "head", branch: BRANCH, head: HEAD, after: null }, s.deps)).resolves.toEqual({ rite: "push", branch: BRANCH, reach: "head", head: HEAD, lei: expect.stringMatching(/^[0-9a-f]{64}$/) });
     expect(await handStoreCommand({ action: "show", rite: "push", branch: BRANCH, head: HEAD }, s.deps)).toMatchObject({ lei: { standing: true } });

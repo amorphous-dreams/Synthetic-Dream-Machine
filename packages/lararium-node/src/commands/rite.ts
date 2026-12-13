@@ -125,9 +125,9 @@ export interface BegunFace { readonly face: string; readonly ordinal: number; re
  * ordinal, in the lit set's order, each spending that face's own lei under that face's own hand. It CHECKS every face first
  * (`check`: the lei stands with a return left) and claims nothing; only once every
  * face answers does it claim each face's return and rest its guest half (`begin`). A face whose lei is missing
- * (`swarm-lei-absent`, or `swarm-lei-group` where only other faces' leis rest on the line) waits by name, as at the offer
+ * (`lei-absent`, or `lei-group` where only other faces' leis rest on the line) waits by name, as at the offer
  * and the pūlama; with every face waiting the begin refuses
- * `swarm-lei-absent` naming them. Any other reading refuses the whole begin, naming that face, before any face's return is
+ * `lei-absent` naming them. Any other reading refuses the whole begin, naming that face, before any face's return is
  * claimed. No lit face refuses
  * `lit-faces-empty`.
  */
@@ -144,11 +144,11 @@ export async function beginLitFaces<C>(
       if (!(e instanceof HandStoreRefused)) throw e;
       // ONE LINE, EVERY LIT FACE'S LEI: each face's kukulu lei rests under the branch's one line on the shared wiki, so a face
       // whose hand strung none there reads the other faces' entries as another group's. That face has no lei here, and waits.
-      if (e.code === "swarm-lei-absent" || e.code === "swarm-lei-group") { waits.push(`h${ordinal}`); continue; }
+      if (e.code === "lei-absent" || e.code === "lei-group") { waits.push(`h${ordinal}`); continue; }
       throw new HandStoreRefused(e.code, `the lit face h${ordinal} refuses, so no face's return is claimed: ${e.message}`);
     }
   }
-  if (checked.length === 0) throw new HandStoreRefused("swarm-lei-absent", `no kukulu lei of its own hand stands for any lit face (${waits.join(", ")}), so this kūkulu begins nothing`);
+  if (checked.length === 0) throw new HandStoreRefused("lei-absent", `no kukulu lei of its own hand stands for any lit face (${waits.join(", ")}), so this kūkulu begins nothing`);
   const faces: BegunFace[] = [];
   for (const { ordinal, checked: c } of checked) {
     const b = await begin(c);
@@ -312,7 +312,7 @@ export async function runRiteVerb(opts: {
   /** The faces this vessel serves, by ordinal; the custody seat's unlocked faces where the caller seats none. */
   litOrdinals?: () => Promise<readonly number[]>;
 }): Promise<Record<string, unknown>> {
-  if (!opts.wiki) throw new HandStoreRefused("swarm-no-daemon", "no standing daemon: a rite's records need the founded wiki");
+  if (!opts.wiki) throw new HandStoreRefused("hand-store-no-daemon", "no standing daemon: a rite's records need the founded wiki");
   const str = (key: string): string => (typeof opts.args[key] === "string" ? opts.args[key] as string : "");
   if (opts.action === "offer") {
     // THE OFFER A KŪKULU CARRIES TO THE PŪLAMA: this vessel, still standing, gathers every lit face's line and signs one vouch

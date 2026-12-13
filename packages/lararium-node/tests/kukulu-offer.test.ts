@@ -185,7 +185,7 @@ describe("RED kukulu-offer-reaches-the-new-vessel", () => {
 
   test("an offer with no lei or no image digest writes nothing; with a lei and no receipt standing the offer writes and the pūlama serves it", async () => {
     const s = await stand();
-    await expect(s.offer()).rejects.toMatchObject({ code: "swarm-lei-absent" });
+    await expect(s.offer()).rejects.toMatchObject({ code: "lei-absent" });
     await s.string({ reach: "wide", returns: 2 });
     await expect(s.offer("lares-surface:local")).rejects.toMatchObject({ code: "rite-offer-malformed" });
     expect(existsSync(s.path)).toBe(false);
@@ -207,26 +207,26 @@ describe("RED kukulu-offer-reaches-the-new-vessel", () => {
  * picks, and refuses by the gate's own names before it writes; an overwrite of a resting offer names the base it read.
  */
 describe("RED rite-offer-binds-its-vouch-to-the-lei", () => {
-  test("RED an offer whose lei the hand unstrung refuses swarm-lei-unstrung and writes nothing; a forked line refuses swarm-lei-forked", async () => {
+  test("RED an offer whose lei the hand unstrung refuses lei-unstrung and writes nothing; a forked line refuses lei-forked", async () => {
     const s = await stand();
     const lei = await s.string({ reach: "wide", returns: 2 });
     await s.begin();
     const unstrung = await signHandStoreAct({ act: "lei-unstrung", group: GROUP, rite: "kukulu", branch: BRANCH, lei: handStoreActCid(lei) }, s.hand);
     await s.wiki.write(handStoreLeiUnstrungTitle(handStoreActCid(lei)), JSON.stringify(unstrung));
-    await expect(s.offer()).rejects.toMatchObject({ code: "swarm-lei-unstrung", message: expect.stringMatching(/lares lei kui rite=kukulu branch=main/) });
+    await expect(s.offer()).rejects.toMatchObject({ code: "lei-unstrung", message: expect.stringMatching(/lares lei kui rite=kukulu branch=main/) });
     expect(existsSync(s.path)).toBe(false);
     const t = await stand();
     await t.string({ reach: "wide", returns: 2 });
     await t.string({ reach: "wide", returns: 3 });
-    await expect(t.offer()).rejects.toMatchObject({ code: "swarm-lei-forked" });
+    await expect(t.offer()).rejects.toMatchObject({ code: "lei-forked" });
     expect(existsSync(t.path)).toBe(false);
   });
 
-  test("RED an offer naming a head the lei pins otherwise refuses swarm-lei-head-mismatch; a head the begun half never named refuses rite-offer-differs; an image it never named refuses kukulu-image-mismatch", async () => {
+  test("RED an offer naming a head the lei pins otherwise refuses lei-head-mismatch; a head the begun half never named refuses rite-offer-differs; an image it never named refuses kukulu-image-mismatch", async () => {
     const s = await stand();
     await s.string({ reach: "head", head: HEAD });
     await s.begin();
-    await expect(s.offer(IMAGE, { head: HEAD2 })).rejects.toMatchObject({ code: "swarm-lei-head-mismatch" });
+    await expect(s.offer(IMAGE, { head: HEAD2 })).rejects.toMatchObject({ code: "lei-head-mismatch" });
     expect(existsSync(s.path)).toBe(false);
     const t = await stand();
     await t.string({ reach: "wide", returns: 2 });

@@ -253,7 +253,7 @@ export const STORE_DOOR_VERBS = [
   "intent-relay-enable", "intent-relay-disable", "intent-relay-status", "intent-relay-rotate",
   "kahua-propose", "kahua-lift", "kahua-withdraw", "kahua-carry", "kahua-read",
   "promote-prepare", "promote-commit", "promote-drop", "promote-orphan", "promote-list", "kapae-raise", "kapae-lower", "kapae-flag",
-  "swarm-show", "swarm-lei-kui", "swarm-lei-unstring", "swarm-lei-restring",
+  "lei-show", "lei-kui", "lei-unstring", "lei-restring",
   "rite-begin", "rite-land", "rite-abandon", "rite-receipts", "rite-offer",
 ] as const;
 export type StoreDoorVerb = (typeof STORE_DOOR_VERBS)[number];
@@ -275,7 +275,7 @@ export const STORE_DOOR_FACE_VERBS: ReadonlySet<StoreDoorVerb> = new Set<StoreDo
   "intent-relay-enable", "intent-relay-disable", "intent-relay-status",
   "kahua-propose", "kahua-lift", "kahua-withdraw", "kahua-carry", "kahua-read",
   "promote-prepare", "promote-commit", "promote-drop", "promote-orphan", "promote-list", "kapae-raise", "kapae-lower", "kapae-flag",
-  "swarm-show", "swarm-lei-kui", "swarm-lei-unstring", "swarm-lei-restring",
+  "lei-show", "lei-kui", "lei-unstring", "lei-restring",
   "rite-begin", "rite-land", "rite-abandon", "rite-receipts", "rite-offer",
 ]);
 
@@ -296,7 +296,7 @@ const storeEntries = (map: ReadonlyMap<string, string>): ReadonlyMap<string, str
 /** The promote and kapae store entries a hand alone settles (a stage's commit, drop or orphan; a kapae's raise or lower). */
 export const PROMOTE_HAND_CODES: ReadonlyMap<string, string> = storeEntries(handCodesOf("promote", "kapae"));
 
-/** The swarm entries only a hand runs (a lei); `swarm-show` stays open to a seat. */
+/** The swarm entries only a hand runs (a lei); `lei-show` stays open to a seat. */
 export const HAND_STORE_HAND_CODES: ReadonlyMap<string, string> = new Map(Object.entries(HAND_STORE_VERB_HAND_CODES));
 
 /** The floor's accept moves the vessel's floor: a person's act alone (w26-floor-lane#/the-vessel-pin); a seat reads the status. */
@@ -395,7 +395,7 @@ export const storeRefusalName = (verb: string): string => `${verb}-refused`;
  * answers under the entry's own name.
  */
 export const entryRefusalName = (verb: string, err: HandStoreRefused): string =>
-  verb.startsWith("rite-") && err.code !== "swarm-no-daemon" ? err.code : storeRefusalName(verb);
+  verb.startsWith("rite-") && err.code !== "hand-store-no-daemon" ? err.code : storeRefusalName(verb);
 
 /** Run an entry, answering a refusal as `{ refused, refusal }`: the door's words, and the name it refuses under. */
 async function answer(verb: string, run: () => Promise<Record<string, unknown>>): Promise<Record<string, unknown>> {
@@ -478,10 +478,10 @@ function storeDoorVerbsBare(deps: StoreDoorDeps): Record<StoreDoorVerb, Entry> {
     "rite-abandon": (args) => answer("rite-abandon", () => riteVerb("abandon", args)),
     "rite-receipts": (args) => answer("rite-receipts", () => riteVerb("receipts", args)),
     "rite-offer": (args) => answer("rite-offer", () => riteVerb("offer", args)),
-    "swarm-show": (args) => answer("swarm-show", () => handStoreVerb("show", args)),
-    "swarm-lei-kui": (args) => answer("swarm-lei-kui", () => handStoreVerb("lei-kui", args)),
-    "swarm-lei-unstring": (args) => answer("swarm-lei-unstring", () => handStoreVerb("lei-unstring", args)),
-    "swarm-lei-restring": (args) => answer("swarm-lei-restring", () => handStoreVerb("lei-restring", args)),
+    "lei-show": (args) => answer("lei-show", () => handStoreVerb("show", args)),
+    "lei-kui": (args) => answer("lei-kui", () => handStoreVerb("lei-kui", args)),
+    "lei-unstring": (args) => answer("lei-unstring", () => handStoreVerb("lei-unstring", args)),
+    "lei-restring": (args) => answer("lei-restring", () => handStoreVerb("lei-restring", args)),
     "promote-prepare": (args) => answer("promote-prepare", () => promoteVerb("prepare", args)),
     "promote-commit": (args) => answer("promote-commit", () => promoteVerb("commit", args)),
     "promote-drop": (args) => answer("promote-drop", () => promoteVerb("drop", args)),

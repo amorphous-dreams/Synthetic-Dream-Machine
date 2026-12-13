@@ -26,7 +26,7 @@ export async function runHandStoreVerb(opts: {
   /** The face's ward route for this act: a lei of either rite signs under it alone (seat-harness#/the-ward). */
   ward?: WardCredential;
 }): Promise<Record<string, unknown>> {
-  if (!opts.wiki) throw new HandStoreRefused("swarm-no-daemon", "no standing daemon: swarm controls need the founded wiki");
+  if (!opts.wiki) throw new HandStoreRefused("hand-store-no-daemon", "no standing daemon: swarm controls need the founded wiki");
   let loaded: FaceFold;
   try { loaded = await loadFaceFold(opts.repo, opts.catalogUrl, { index: opts.face }); }
   catch (e) { if (e instanceof IntentRefused) throw new HandStoreRefused("face-log-unreadable", e.message); throw e; }
@@ -38,7 +38,7 @@ export async function runHandStoreVerb(opts: {
   // `show` signs nothing, so it never opens the ward; a signing record signs through the ward signer (S1's HandStoreSignerPort), the root
   // seed opening fresh under this act's ward route at its signature and zeroing after it. The route is asked at the signature, so
   // a co-signed act the gate holds asks no route at all.
-  let signing: HandStoreSignerPort = { key: "", sign: async () => { throw new HandStoreRefused("swarm-show-signs-nothing", "show holds no signer"); } };
+  let signing: HandStoreSignerPort = { key: "", sign: async () => { throw new HandStoreRefused("hand-store-show-signs-nothing", "show holds no signer"); } };
   const wardRefusal = (e: unknown): unknown => (e instanceof Error && /^ward-/.test(e.message) ? new HandStoreRefused(e.message.split(":")[0]!, e.message) : e);
   const handRecord = (opts.action === "lei-kui" || opts.action === "lei-unstring") && opts.args["signed"] !== undefined;
   if (opts.action !== "show" && !handRecord) {

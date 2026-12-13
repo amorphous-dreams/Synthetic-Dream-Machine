@@ -19,7 +19,7 @@ const seam = vi.hoisted(() => ({
 vi.mock("../src/store-door.js", () => ({
   storeVerb: async (verb: string, args: Record<string, unknown>, _refusal?: unknown, _standing?: unknown, route?: unknown) => {
     seam.calls.push([verb, route === undefined ? args : { ...args, route }]);
-    if (verb === "swarm-lei-kui") return { output: { rite: args["rite"], branch: args["branch"], lei: `cid-h${String(args["face"])}` }, via: "vessel" };
+    if (verb === "lei-kui") return { output: { rite: args["rite"], branch: args["branch"], lei: `cid-h${String(args["face"])}` }, via: "vessel" };
     return { output: { lei: seam.lines[Number(args["face"])] ?? { standing: false, refusal: "absent", after: null } }, via: "vessel" };
   },
   storeFailure: (err: unknown) => ({ code: "error", message: err instanceof Error ? err.message : String(err) }),
@@ -43,9 +43,9 @@ import { parseArgs } from "../src/parse-args.js";
 const TIP = "b".repeat(64), CID = "c".repeat(64), HEAD = "d".repeat(40);
 const lineAt = (after: string | null, extra: Record<string, unknown> = {}) => ({ standing: after !== null, reach: "wide", returnsLeft: 2, after, ...extra });
 
-/** Fake ports over the seam: the swarm-show entry by face, the census, the mount. */
+/** Fake ports over the seam: the lei-show entry by face, the census, the mount. */
 const ports: LeiTermsPorts = {
-  show: async (rite, branch, face) => { seam.calls.push(["swarm-show", { rite, branch, face }]); return { ok: true, output: { lei: seam.lines[face] ?? { standing: false, refusal: "absent", after: null } } }; },
+  show: async (rite, branch, face) => { seam.calls.push(["lei-show", { rite, branch, face }]); return { ok: true, output: { lei: seam.lines[face] ?? { standing: false, refusal: "absent", after: null } } }; },
   houseFaces: async () => ({ open: seam.open, shut: seam.shut }),
   mountFace: async () => { seam.calls.push(["mount", {}]); return seam.mount; },
 };
@@ -61,12 +61,12 @@ describe("lares lei terms prints the pūlama's terms, one line", () => {
     seam.mount = 2;
     expect(JSON.stringify(await terms("kui", "rite=push", "branch=feature/x", "returns=3")))
       .toBe(`{"face":2,"rite":"push","branch":"feature/x","returns":3,"after":null}`);
-    expect(seam.calls).toEqual([["mount", {}], ["swarm-show", { rite: "push", branch: "feature/x", face: 2 }]]);
+    expect(seam.calls).toEqual([["mount", {}], ["lei-show", { rite: "push", branch: "feature/x", face: 2 }]]);
     // A named `after` that IS the line's tip passes; a named face asks no mount.
     seam.lines[1] = lineAt(CID); seam.calls = [];
     expect(JSON.stringify(await terms("kui", "rite=push", "branch=feature/x", "returns=40", "yes=true", `after=${CID}`, "face=1")))
       .toBe(`{"face":1,"rite":"push","branch":"feature/x","returns":40,"after":"${CID}","confirm":true}`);
-    expect(seam.calls).toEqual([["swarm-show", { rite: "push", branch: "feature/x", face: 1 }]]);
+    expect(seam.calls).toEqual([["lei-show", { rite: "push", branch: "feature/x", face: 1 }]]);
   });
 
   test("RED: kui head pins one head and carries its reach", async () => {
@@ -74,43 +74,43 @@ describe("lares lei terms prints the pūlama's terms, one line", () => {
       .toBe(`{"face":0,"rite":"kukulu","branch":"main","reach":"head","head":"${HEAD}","after":null}`);
   });
 
-  test("RED: restring fills `after` from the line's tip, read through the swarm-show entry at the face", async () => {
+  test("RED: restring fills `after` from the line's tip, read through the lei-show entry at the face", async () => {
     seam.mount = 1;
     seam.lines[1] = lineAt(TIP);
     expect(JSON.stringify(await terms("restring", "rite=push", "branch=feature/x", "returns=2")))
       .toBe(`{"face":1,"rite":"push","branch":"feature/x","returns":2,"after":"${TIP}"}`);
-    expect(seam.calls).toEqual([["mount", {}], ["swarm-show", { rite: "push", branch: "feature/x", face: 1 }]]);
+    expect(seam.calls).toEqual([["mount", {}], ["lei-show", { rite: "push", branch: "feature/x", face: 1 }]]);
     // A spent lei still holds the line's tip, and a restring follows it.
-    seam.lines[1] = { standing: false, refusal: "swarm-lei-spent", after: TIP };
+    seam.lines[1] = { standing: false, refusal: "returns-spent", after: TIP };
     expect((await terms("restring", "rite=push", "branch=feature/x", "reach=head", `head=${HEAD}`))["after"]).toBe(TIP);
   });
 
   test("RED: a kui with no --after takes the line's own tip, a spent line's tip too, so a spent line restrings by the same plain command", async () => {
-    seam.lines[0] = { standing: false, refusal: "swarm-lei-returns-spent", after: TIP };
+    seam.lines[0] = { standing: false, refusal: "lei-returns-spent", after: TIP };
     expect(JSON.stringify(await terms("kui", "rite=keep", "branch=house-backup", "returns=6", "face=0")))
       .toBe(`{"face":0,"rite":"keep","branch":"house-backup","returns":6,"after":"${TIP}"}`);
   });
 
   test("RED: a named --after that is no tip refuses as the door would, BEFORE the pūlama asks a signature: forked on a standing line, after-moved where the line holds none, forked on a fork unless it names one of its tips", async () => {
     seam.lines[0] = lineAt(TIP);
-    expect(await refusal(terms("kui", "rite=push", "branch=b", "returns=1", "face=0", `after=${CID}`))).toBe("swarm-lei-forked");
+    expect(await refusal(terms("kui", "rite=push", "branch=b", "returns=1", "face=0", `after=${CID}`))).toBe("lei-forked");
     expect(await refusal(terms("kui", "rite=push", "branch=b", "returns=1", "face=0", `after=${TIP}`))).toBe("no refusal");
     seam.lines[0] = lineAt(null);
-    expect(await refusal(terms("kui", "rite=push", "branch=b", "returns=1", "face=0", `after=${CID}`))).toBe("swarm-lei-after-moved");
+    expect(await refusal(terms("kui", "rite=push", "branch=b", "returns=1", "face=0", `after=${CID}`))).toBe("lei-after-moved");
     seam.lines[0] = lineAt(null, { forks: [TIP, CID] });
-    expect(await refusal(terms("kui", "rite=push", "branch=b", "returns=1", "face=0"))).toBe("swarm-lei-forked");
-    expect(await refusal(terms("kui", "rite=push", "branch=b", "returns=1", "face=0", `after=${"e".repeat(64)}`))).toBe("swarm-lei-forked");
+    expect(await refusal(terms("kui", "rite=push", "branch=b", "returns=1", "face=0"))).toBe("lei-forked");
+    expect(await refusal(terms("kui", "rite=push", "branch=b", "returns=1", "face=0", `after=${"e".repeat(64)}`))).toBe("lei-forked");
     expect(await refusal(terms("kui", "rite=push", "branch=b", "returns=1", "face=0", `after=${CID}`))).toBe("no refusal");
   });
 
   it("RED: `lares lei kui` with no pūlama strings after the line's own tip, and a named non-tip refuses before any route or entry", async () => {
     vi.spyOn(process.stdout, "write").mockImplementation(() => true);
-    seam.lines[0] = { standing: false, refusal: "swarm-lei-returns-spent", after: TIP };
+    seam.lines[0] = { standing: false, refusal: "lei-returns-spent", after: TIP };
     expect(await cmdLei(parseArgs(["lei", "kui", "rite=keep", "branch=house-backup", "returns=6", "face=0", "json=true"]))).toBe(0);
-    expect(seam.calls.filter(([v]) => v === "swarm-lei-kui")).toEqual([["swarm-lei-kui", { rite: "keep", branch: "house-backup", returns: 6, after: TIP, face: 0 }]]);
+    expect(seam.calls.filter(([v]) => v === "lei-kui")).toEqual([["lei-kui", { rite: "keep", branch: "house-backup", returns: 6, after: TIP, face: 0 }]]);
     seam.calls = [];
     expect(await cmdLei(parseArgs(["lei", "kui", "rite=keep", "branch=house-backup", "returns=6", "face=0", `after=${CID}`, "json=true"]))).not.toBe(0);
-    expect(seam.calls.filter(([v]) => v === "swarm-lei-kui" || v === "route")).toEqual([]);
+    expect(seam.calls.filter(([v]) => v === "lei-kui" || v === "route")).toEqual([]);
   });
 
   it("RED: ONE ANSWER SHAPE: a terminal and a pipe both read the one-line envelope on stdout (a terminal adds one line of prose on stderr); json=false asks the prose", async () => {
@@ -133,7 +133,7 @@ describe("lares lei terms prints the pūlama's terms, one line", () => {
         written.length = 0; said.length = 0;
         expect(await cmdLei(parseArgs(["lei", "kui", "rite=push", "branch=b", "returns=1", "face=0", `after=${CID}`]))).not.toBe(0);
         expect(written).toHaveLength(1);
-        expect(JSON.parse(written[0]!)).toMatchObject({ ok: false, error: { code: "swarm-lei-forked" } });
+        expect(JSON.parse(written[0]!)).toMatchObject({ ok: false, error: { code: "lei-forked" } });
         vi.restoreAllMocks();
       }
     } finally { Object.defineProperty(process.stdout, "isTTY", { value: was, configurable: true }); }
@@ -150,7 +150,7 @@ describe("lares lei terms prints the pūlama's terms, one line", () => {
     seam.lines[1] = lineAt(TIP);
     expect(JSON.stringify(await terms("kui", "rite=keep", "branch=house-backup", "returns=6")))
       .toBe(`{"face":1,"rite":"keep","branch":"house-backup","returns":6,"after":"${TIP}"}`);
-    expect(seam.calls.map(([v, a]) => `${v} ${String(a["face"] ?? "")}`)).toEqual(["swarm-show 0", "swarm-show 1"]);
+    expect(seam.calls.map(([v, a]) => `${v} ${String(a["face"] ?? "")}`)).toEqual(["lei-show 0", "lei-show 1"]);
     // No keep line anywhere: h0, where a house strings its first.
     seam.lines = {}; seam.calls = [];
     expect((await terms("kui", "rite=keep", "branch=house-backup", "returns=6"))["face"]).toBe(0);
@@ -158,13 +158,13 @@ describe("lares lei terms prints the pūlama's terms, one line", () => {
     seam.lines[1] = lineAt(TIP); seam.calls = [];
     expect(JSON.stringify(await terms("restring", "rite=keep", "branch=house-backup", "returns=4")))
       .toBe(`{"face":1,"rite":"keep","branch":"house-backup","returns":4,"after":"${TIP}"}`);
-    expect(seam.calls.filter(([v]) => v === "swarm-show")).toHaveLength(2);
+    expect(seam.calls.filter(([v]) => v === "lei-show")).toHaveLength(2);
   });
 
   test("RED: refusals by name: a restring with no lei on the line, a forked line, a keep lei that may stand on a shut face", async () => {
-    expect(await refusal(terms("restring", "rite=push", "branch=b", "returns=1"))).toBe("swarm-lei-nothing-to-restring");
+    expect(await refusal(terms("restring", "rite=push", "branch=b", "returns=1"))).toBe("lei-nothing-to-restring");
     seam.lines[0] = lineAt(null, { forks: [TIP, CID] });
-    expect(await refusal(terms("restring", "rite=push", "branch=b", "returns=1"))).toBe("swarm-lei-forked");
+    expect(await refusal(terms("restring", "rite=push", "branch=b", "returns=1"))).toBe("lei-forked");
     seam.lines = {}; seam.shut = [3];
     expect(await refusal(terms("kui", "rite=keep", "branch=w", "returns=1"))).toBe("keep-lei-unseen");
     // CONTROL: a named face reads past the shut one.
@@ -183,14 +183,14 @@ describe("lares lei terms prints the pūlama's terms, one line", () => {
     expect(seam.calls).toEqual([]);
   });
 
-  it("RED: the command prints ONE stdout line, the terms alone, through the live ports (the census, the swarm-show entry, the mount)", async () => {
+  it("RED: the command prints ONE stdout line, the terms alone, through the live ports (the census, the lei-show entry, the mount)", async () => {
     const out: string[] = [];
     vi.spyOn(console, "log").mockImplementation((line: unknown) => { out.push(String(line)); });
     vi.spyOn(console, "error").mockImplementation(() => {});
     seam.mount = 1; seam.lines[1] = lineAt(TIP);
     expect(await cmdLei(parseArgs(["lei", "terms", "restring", "rite=push", "branch=feature/x", "returns=2"]))).toBe(0);
     expect(out).toEqual([`{"face":1,"rite":"push","branch":"feature/x","returns":2,"after":"${TIP}"}`]);
-    expect(seam.calls).toEqual([["face.resolve", { worn: true }], ["swarm-show", { rite: "push", branch: "feature/x", face: 1 }]]);
+    expect(seam.calls).toEqual([["face.resolve", { worn: true }], ["lei-show", { rite: "push", branch: "feature/x", face: 1 }]]);
     out.length = 0; seam.calls = []; seam.open = [0, 1]; seam.lines = { 1: lineAt(TIP) };
     expect(await cmdLei(parseArgs(["lei", "terms", "kui", "rite=keep", "branch=w", "returns=6"]))).toBe(0);
     expect(out).toEqual([`{"face":1,"rite":"keep","branch":"w","returns":6,"after":"${TIP}"}`]);
@@ -211,9 +211,9 @@ describe("lares lei terms prints the pūlama's terms, one line", () => {
     seam.open = [0, 2, 1]; seam.lines[1] = lineAt(TIP);
     expect(JSON.stringify(await terms("kui", "rite=kukulu", "branch=main", "returns=3", "all=true")))
       .toBe(`{"faces":[{"face":0,"rite":"kukulu","branch":"main","returns":3,"after":null},{"face":1,"rite":"kukulu","branch":"main","returns":3,"after":"${TIP}"},{"face":2,"rite":"kukulu","branch":"main","returns":3,"after":null}]}`);
-    expect(seam.calls.map(([v, a]) => `${v} ${String(a["face"] ?? "")}`)).toEqual(["swarm-show 0", "swarm-show 1", "swarm-show 2"]);
+    expect(seam.calls.map(([v, a]) => `${v} ${String(a["face"] ?? "")}`)).toEqual(["lei-show 0", "lei-show 1", "lei-show 2"]);
     seam.lines[2] = lineAt(null, { forks: [TIP, CID] });
-    expect(await refusal(terms("kui", "rite=kukulu", "branch=main", "returns=3", "all=true"))).toBe("swarm-lei-forked");
+    expect(await refusal(terms("kui", "rite=kukulu", "branch=main", "returns=3", "all=true"))).toBe("lei-forked");
     seam.open = [];
     expect(await refusal(terms("kui", "rite=kukulu", "branch=main", "returns=3", "all=true"))).toBe("face-none-open");
   });
@@ -233,9 +233,9 @@ describe("lares lei terms prints the pūlama's terms, one line", () => {
     expect(await cmdLei(parseArgs(["lei", "kui", "rite=kukulu", "branch=main", "returns=2", "all=true", "json=true"]))).toBe(0);
     const route = [{ kind: "passphrase", passphrase: "the-route" }];
     expect(seam.calls.filter(([v]) => v === "route")).toHaveLength(1);
-    expect(seam.calls.filter(([v]) => v === "swarm-lei-kui")).toEqual([
-      ["swarm-lei-kui", { rite: "kukulu", branch: "main", returns: 2, after: null, face: 0, route }],
-      ["swarm-lei-kui", { rite: "kukulu", branch: "main", returns: 2, after: TIP, face: 1, route }],
+    expect(seam.calls.filter(([v]) => v === "lei-kui")).toEqual([
+      ["lei-kui", { rite: "kukulu", branch: "main", returns: 2, after: null, face: 0, route }],
+      ["lei-kui", { rite: "kukulu", branch: "main", returns: 2, after: TIP, face: 1, route }],
     ]);
     expect(JSON.parse(out.join("")).data).toEqual({ rite: "kukulu", branch: "main", faces: [{ face: 0, rite: "kukulu", branch: "main", lei: "cid-h0" }, { face: 1, rite: "kukulu", branch: "main", lei: "cid-h1" }] });
   });
@@ -249,10 +249,10 @@ describe("lares lei terms prints the pūlama's terms, one line", () => {
       { face: 0, lei: { standing: false, refusal: "absent", after: null } }, { face: 1, lei: lineAt(TIP) }] });
     out.length = 0; seam.open = [0]; seam.calls = [];
     expect(await cmdLei(parseArgs(["lei", "show", "rite=kukulu", "branch=main", "json=true"]))).toBe(0);
-    expect(seam.calls.filter(([v]) => v === "swarm-show")).toEqual([["swarm-show", { rite: "kukulu", branch: "main" }]]);
+    expect(seam.calls.filter(([v]) => v === "lei-show")).toEqual([["lei-show", { rite: "kukulu", branch: "main" }]]);
     out.length = 0; seam.open = [0, 1]; seam.calls = [];
     expect(await cmdLei(parseArgs(["lei", "show", "rite=kukulu", "branch=main", "face=1", "json=true"]))).toBe(0);
-    expect(seam.calls).toEqual([["swarm-show", { rite: "kukulu", branch: "main", face: 1 }]]);
+    expect(seam.calls).toEqual([["lei-show", { rite: "kukulu", branch: "main", face: 1 }]]);
   });
 
 });

@@ -13,7 +13,7 @@
  *   unstrung   each unstringing that rests for one of those lei, so a lei the hand ended reaches the pūlama ended
  *   vouch      one vouch per face: this vessel's signature, under the custody root's vouch child, over that face's group,
  *              the branch, the head and the tree it derived, and the image digest the host named. A face with no lei
- *              on its line still rides its vouch, and waits at the pūlama by name (`swarm-lei-absent`) while the other faces stand lit.
+ *              on its line still rides its vouch, and waits at the pūlama by name (`lei-absent`) while the other faces stand lit.
  *
  * ── NOTHING SECRET RESTS IN THE FILE ────────────────────────────────────────────────────────────
  * Each part holds a signed record or a public digest. The file lands whole (a sibling temp, then a rename), owner-only.
@@ -23,7 +23,7 @@
  * spent return allowed: the begin just spent it for this very rite) and the unlanded begun half that lei's return paid for, and
  * the vouch names that half's head, tree and image (a lei restrung after an interrupted begin moves the tip past the lei that
  * paid: the half that lei's return rested still binds; an UNSTRUNG lei's half stays tombstoned, kāpae, and binds nothing). A line with no chain from its root waits by name, as the begin waits it. Each refuses by the pūlama gate's own name before anything rests:
- * `swarm-lei-unstrung`, `swarm-lei-forked`, `swarm-lei-head-mismatch` (a lei that pins another head), `rite-begun-absent` (no
+ * `lei-unstrung`, `lei-forked`, `lei-head-mismatch` (a lei that pins another head), `rite-begun-absent` (no
  * begin spent the lei), `rite-offer-differs` (a caller's head or tree the begun half never named), `kukulu-image-mismatch` (an
  * image the begun half never named). Earlier lei on the line whose unstringing rests still ride whole, so the pūlama reads them
  * ended. THE KEEPER MOVE rides as the host names it: no vessel record names one, and the pūlama's vest holds it to the
@@ -94,7 +94,7 @@ async function begunOf(wiki: HandStoreWikiPort, face: KukuluOfferFace, lei: { re
 
 /**
  * Gather the offer for one line and rest it at `path`. Refuses by name, writing nothing: `rite-offer-malformed` (an image
- * that reads as no digest), `swarm-lei-absent` (no kukulu lei rests on any face's line), each binding refusal the head of this
+ * that reads as no digest), `lei-absent` (no kukulu lei rests on any face's line), each binding refusal the head of this
  * file names, and `conflict` (a resting offer the base does not name).
  */
 export async function writeKukuluOffer(a: {
@@ -136,7 +136,7 @@ export async function writeKukuluOffer(a: {
         : live.refusal === "forked" ? `${nameOf(face)}'s line reads two lei at one link, and neither stands; a fresh lei names one tip: ${kui}`
         : live.refusal === "head-mismatch" ? `${nameOf(face)}'s lei pins another head than ${a.head}; run \`lares rite kukulu\` at the head it pins, or string a lei for this one: ${kui}`
         : `${nameOf(face)}'s lei does not stand (${live.refusal}); string a fresh one: ${kui}`;
-      throw new HandStoreRefused(`swarm-lei-${live.refusal}`, why);
+      throw new HandStoreRefused(`lei-${live.refusal}`, why);
     }
     // THE HALF THE RITE BEGAN: the tip's own where it paid, else the half any lei on this chain paid for (a lei restrung after an
     // interrupted begin moves the tip past the lei whose return paid; the half that return rested still binds the vouch).
@@ -162,7 +162,7 @@ export async function writeKukuluOffer(a: {
       try { unstrung.push(JSON.parse(text)); } catch { /* an entry that forms no record ends nothing at the pūlama */ }
     }
   }
-  if (lei.length === 0) throw new HandStoreRefused("swarm-lei-absent", `no kukulu lei rests for "${a.branch}" on any face's line, so this kūkulu wears none; string one: ${kui}`);
+  if (lei.length === 0) throw new HandStoreRefused("lei-absent", `no kukulu lei rests for "${a.branch}" on any face's line, so this kūkulu wears none; string one: ${kui}`);
   const signer = await vouchSignerOf(a.holder);
   const vouch: SignedKukuluVouch[] = [];
   for (const face of a.faces) vouch.push(await signKukuluVouch({ group: face.group, branch: a.branch, head: a.head, tree: a.tree, image: a.image,

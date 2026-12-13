@@ -60,7 +60,7 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~ ahu slot=`#/refuses`>>
 
-!! refuses ~ usage · rite-malformed · rite-begun-stands · rite-tree-unreadable · lit-faces-empty · swarm-lei-absent · face-log-unreadable
+!! refuses ~ usage · rite-malformed · rite-begun-stands · rite-tree-unreadable · lit-faces-empty · lei-absent · face-log-unreadable
 
 ```memetic-wikitext
 <<has entity=`refusal` name=`usage` params=`cure/[[face.rite.begins rite/kukulu branch/main head/<commit>]] ~ the rite, branch or head missing, or a malformed face`>>
@@ -68,7 +68,7 @@ Testimony: the door checks; this slot grants nothing.
 <<has entity=`refusal` name=`rite-begun-stands` params=`~ a begun half already stands; land or abandon it`>>
 <<has entity=`refusal` name=`rite-tree-unreadable` params=`~ the head's tree reads nowhere`>>
 <<has entity=`refusal` name=`lit-faces-empty` params=`~ no face lit a line to the rite`>>
-<<has entity=`refusal` name=`swarm-lei-absent` params=`~ no lei stands strung for the line`>>
+<<has entity=`refusal` name=`lei-absent` params=`~ no lei stands strung for the line`>>
 <<has entity=`refusal` name=`face-log-unreadable` params=`~ a face's log reads nowhere`>>
 ```
 
@@ -109,6 +109,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;XcqtsYQxSWSZyXp1oqZvXTQcfI_jASc786SogSVEdKY`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;mPIGjGQ6-68v2Mpi_D4lzi4gB27Se8pYf8fODHQPKTE`>>
 
 <<^ code=`&#x0004;` to=`?`>>

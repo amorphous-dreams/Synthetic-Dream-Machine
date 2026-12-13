@@ -31,9 +31,9 @@ describe("hand-verb answers read one shape", () => {
   });
 
   it("RED: a refusal reads the same envelope shape on both, and json=false asks the prose route", async () => {
-    const e = { ok: false, error: { code: "swarm-lei-forked", message: "name the tip" }, human: () => console.error("prose") };
+    const e = { ok: false, error: { code: "lei-forked", message: "name the tip" }, human: () => console.error("prose") };
     const tty = await withTty(true, () => emitAnswer(parseArgs(["lei", "kui"]), e, "lares lei: name the tip"));
-    expect(tty.out).toEqual([`{"ok":false,"error":{"code":"swarm-lei-forked","message":"name the tip"}}\n`]);
+    expect(tty.out).toEqual([`{"ok":false,"error":{"code":"lei-forked","message":"name the tip"}}\n`]);
     expect(tty.err).toEqual(["lares lei: name the tip"]);
     const prose = await withTty(true, () => emitAnswer(parseArgs(["lei", "kui", "json=false"]), e, "unused"));
     expect(prose.out).toEqual([]);

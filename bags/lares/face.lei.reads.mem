@@ -14,7 +14,7 @@ uri-path  = "face.lei.reads"
 
 <<~ ahu slot=`#/head`>>
 
-! face.lei.reads ~ show ~ swarm-show
+! face.lei.reads ~ show ~ lei-show
 
 `lares lei show` reads the lei lines (`data.leis`), including their returns and tips. `rite=<rite> branch=<name>` together select one line (`data.lei`), and `head=` asks after one head. Naming no face with several faces open, it reads every open face's lines (`data.faces`).
 
@@ -101,6 +101,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;_Q_fe13dOgYzyo1qvgp5Qmu_RM9C0pU1Ac5Nq2GjWu4`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;gOIMXrNfY7mVroM8q02tWksD42aocSWPaVchVmMf3Pk`>>
 
 <<^ code=`&#x0004;` to=`?`>>

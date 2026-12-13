@@ -72,11 +72,11 @@ export type RiteVerbAnswer =
   | { readonly ok: false; readonly code: string; readonly message: string };
 
 /** The refusal a rite stops on where its lei spent every return. */
-export const RETURNS_SPENT = "swarm-lei-returns-spent";
+export const RETURNS_SPENT = "lei-returns-spent";
 /** The refusal a begin answers where no kukulu lei stands on the line: the restand goes on with no rite. */
 /** The refusal `lei show` reads of a lei whose returns all lie spent (the begin's refill prompt owns it). */
 const RETURNS_SPENT_REFUSAL = "returns-spent";
-export const LEI_ABSENT = "swarm-lei-absent";
+export const LEI_ABSENT = "lei-absent";
 /** The refusal a rite stops on, before its raise, where the kukulu lei's keeper half admitted nothing for a new vessel's image. */
 export const ADMIT_REFUSED = "kukulu-admit-refused";
 

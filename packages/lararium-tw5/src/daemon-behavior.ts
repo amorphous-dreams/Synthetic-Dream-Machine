@@ -462,7 +462,7 @@ export interface LocalAsk {
  */
 /**
  * The verbs the daemon island answers to a hand's surface gesture alone, each with the code it refuses under elsewhere: the promote panel's
- * six, the store door's `promote-orphan`, and the swarm's three that set or issue (`swarm-show` stays open). A session-cleared face entry
+ * six, the store door's `promote-orphan`, and the swarm's three that set or issue (`lei-show` stays open). A session-cleared face entry
  * passes (the socket already refused a seat); a channel ask, a bag put and a synced ask refuse by code.
  */
 export const DAEMON_HAND_ONLY_CODES: Readonly<Record<string, string>> = { ...PROMOTE_PANEL_HAND_CODES, "promote-orphan": handCodeOf("promote-orphan")!, ...HAND_STORE_VERB_HAND_CODES,

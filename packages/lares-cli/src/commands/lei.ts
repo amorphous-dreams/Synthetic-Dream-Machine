@@ -4,17 +4,17 @@
  * A lei grants one rite (`push` · `kukulu` · `keep`) at one branch under one reach. Each sub-verb plans one entry of the store door and the
  * args it carries (`leiPlan`); the entry runs in the vessel, where the hand-only gate, the ward and the co-sign stand:
  *
- *   show       `swarm-show`          reads lei lines; `rite= branch= [head=]` selects one line (`data.lei`);
+ *   show       `lei-show`          reads lei lines; `rite= branch= [head=]` selects one line (`data.lei`);
  *                                    naming no face with several faces open, it reads every open face's line (`data.faces`)
- *   kui        `swarm-lei-kui`       strings a lei: wide by default (`returns=<n>`), or `reach=head head=<h>` to pin one head;
+ *   kui        `lei-kui`       strings a lei: wide by default (`returns=<n>`), or `reach=head head=<h>` to pin one head;
  *                                    with no `after=` it follows the line's own tip (the first on an empty line);
  *                                    a named `after=` that is no tip refuses as forked, before any route or signature; more than
  *                                    twelve returns asks `yes=true`. `all=true` (push, kukulu) strings one lei for EVERY open face under
  *                                    ONE route: each face's own record by its own hand, at its own line's tip; `data.faces` names
  *                                    each face's cid (`lei`). A lei stays one face's record; only the act gathers them
- *   unstring   `swarm-lei-unstring`  revokes a lei that still holds returns (`lei=<cid>`): a signed record, nothing deleted
- *   restring   `swarm-lei-restring`  supersedes the standing lei with a newer one; the door fills `after` from the line's tip
- *   land       `swarm-lei-kui` · `swarm-lei-unstring` with `signed`: lands a record the hand signed at the pūlama's hand door
+ *   unstring   `lei-unstring`  revokes a lei that still holds returns (`lei=<cid>`): a signed record, nothing deleted
+ *   restring   `lei-restring`  supersedes the standing lei with a newer one; the door fills `after` from the line's tip
+ *   land       `lei-kui` · `lei-unstring` with `signed`: lands a record the hand signed at the pūlama's hand door
  *                                    (`pulama-main.js lei …`), where a vessel under a pūlama sends its lei acts: the line names the
  *                                    pūlama's printed answer (its record and face) or a bare record with `face=`. A lei (a kui,
  *                                    or a restring after the tip it names) rides the kui entry, an unstring the unstring entry; the
@@ -23,7 +23,7 @@
  *   terms      no entry written:       prints ONE stdout line, the terms JSON the pūlama's `lei kui|restring|unstring` takes (the
  *                                    pūlama opens no document, so the host hands it what the vessel knows): `face` from
  *                                    `face=`, else for a keep the keep's face (the face whose keep lei stands, else h0), else
- *                                    the daemon mount; a restring's `after` from the line's tip (`swarm-show`'s `data.lei`).
+ *                                    the daemon mount; a restring's `after` from the line's tip (`lei-show`'s `data.lei`).
  *                                    `kui all=true` prints `{ "faces": [ … ] }`, one terms object per open face at its own tip.
  *                                    It writes nothing and asks no route
  *
@@ -43,10 +43,10 @@ export class LeiUsage extends Error {}
 /** A terms line the vessel's own reading refuses, by name: no lei to restring, a forked line, a keep lei standing unseen. */
 export class LeiTermsRefused extends Error { constructor(readonly code: string, message: string) { super(message); } }
 
-export type LeiVerb = "swarm-show" | "swarm-lei-kui" | "swarm-lei-unstring" | "swarm-lei-restring";
+export type LeiVerb = "lei-show" | "lei-kui" | "lei-unstring" | "lei-restring";
 export interface LeiPlan { readonly verb: LeiVerb; readonly args: Record<string, unknown> }
 
-const ACTS: Readonly<Record<string, LeiVerb>> = { show: "swarm-show", kui: "swarm-lei-kui", unstring: "swarm-lei-unstring", restring: "swarm-lei-restring" };
+const ACTS: Readonly<Record<string, LeiVerb>> = { show: "lei-show", kui: "lei-kui", unstring: "lei-unstring", restring: "lei-restring" };
 
 /** One pūlama answer's (or a bare record's) entry: the record as `signed`, and the face the answer or the line names. */
 function landEntry(r: Record<string, unknown>, named: number | undefined): LeiPlan {
@@ -54,7 +54,7 @@ function landEntry(r: Record<string, unknown>, named: number | undefined): LeiPl
   const answer = r["op"] === "lei";
   const record = (answer ? r["record"] : r) as Record<string, unknown> | undefined;
   const act = (record?.["body"] as { act?: unknown } | undefined)?.act;
-  const verb: LeiVerb | null = act === "lei" ? "swarm-lei-kui" : act === "lei-unstrung" ? "swarm-lei-unstring" : null;
+  const verb: LeiVerb | null = act === "lei" ? "lei-kui" : act === "lei-unstrung" ? "lei-unstring" : null;
   if (verb === null) throw new LeiUsage("land's record names no lei and no unstring");
   const carried = answer && typeof r["face"] === "number" ? r["face"] as number : undefined;
   if (named !== undefined && carried !== undefined && named !== carried) throw new LeiUsage(`the pūlama signed for h${carried}, and the line names h${named}`);
@@ -178,7 +178,7 @@ function termsAt(act: string, a: Readonly<Record<string, unknown>>, face: number
 
 /**
  * EVERY OPEN FACE'S TERMS (`kui all=true`): one object per face the house holds open, ascending, each following its own line's tip
- * (`swarm-show`'s `data.lei.after`, null where the line holds none). A forked line on any face refuses by name before anything signs.
+ * (`lei-show`'s `data.lei.after`, null where the line holds none). A forked line on any face refuses by name before anything signs.
  */
 async function everyFaceTerms(a: Readonly<Record<string, unknown>>, ports: LeiTermsPorts): Promise<Record<string, unknown>[]> {
   const open = [...(await ports.houseFaces()).open].sort((x, y) => x - y);
@@ -189,16 +189,16 @@ async function everyFaceTerms(a: Readonly<Record<string, unknown>>, ports: LeiTe
     const line = await ports.show(rite, branch, face);
     if (!line.ok) throw new LeiTermsRefused(line.code, `h${face}: ${line.message}`);
     const lei = (line.output["lei"] ?? {}) as { after?: unknown; forks?: unknown };
-    if (Array.isArray(lei.forks) && lei.forks.length > 1) throw new LeiTermsRefused("swarm-lei-forked", `the ${rite} line at "${branch}" forks for h${face} (${lei.forks.join(", ")}); name one tip with a kui after= face=${face}`);
+    if (Array.isArray(lei.forks) && lei.forks.length > 1) throw new LeiTermsRefused("lei-forked", `the ${rite} line at "${branch}" forks for h${face} (${lei.forks.join(", ")}); name one tip with a kui after= face=${face}`);
     out.push(termsAt("kui", a, face, typeof lei.after === "string" && lei.after !== "" ? lei.after : null));
   }
   return out;
 }
 
 /**
- * The `after` a kui follows, read off the line (`swarm-show`'s `data.lei`): the line's one tip when none is named (null where the line
- * holds none); a named `after` that is no tip of the line refuses by the door's own names (`swarm-lei-forked`, or
- * `swarm-lei-after-moved` where the line holds no lei), so the vessel predicts what its door would refuse.
+ * The `after` a kui follows, read off the line (`lei-show`'s `data.lei`): the line's one tip when none is named (null where the line
+ * holds none); a named `after` that is no tip of the line refuses by the door's own names (`lei-forked`, or
+ * `lei-after-moved` where the line holds no lei), so the vessel predicts what its door would refuse.
  */
 export function kuiAfter(line: RiteVerbAnswer, rite: string, branch: string, face: number, named: string | undefined): string | null {
   if (!line.ok) throw new LeiTermsRefused(line.code, line.message);
@@ -207,12 +207,12 @@ export function kuiAfter(line: RiteVerbAnswer, rite: string, branch: string, fac
   const tip = typeof lei.after === "string" && lei.after !== "" ? lei.after : null;
   if (forks.length > 0) {
     if (named !== undefined && forks.includes(named)) return named;
-    throw new LeiTermsRefused("swarm-lei-forked", `the ${rite} line at "${branch}" forks for h${face} (${forks.join(", ")}); name one tip with after=`);
+    throw new LeiTermsRefused("lei-forked", `the ${rite} line at "${branch}" forks for h${face} (${forks.join(", ")}); name one tip with after=`);
   }
   if (named === undefined) return tip;
   if (named === tip) return tip;
-  if (tip === null) throw new LeiTermsRefused("swarm-lei-after-moved", `no lei stands on the ${rite} line at "${branch}" for h${face}; a kui strings its first with no after=`);
-  throw new LeiTermsRefused("swarm-lei-forked", `a lei at "${branch}" already follows ${named}; name the chain's tip ${tip}`);
+  if (tip === null) throw new LeiTermsRefused("lei-after-moved", `no lei stands on the ${rite} line at "${branch}" for h${face}; a kui strings its first with no after=`);
+  throw new LeiTermsRefused("lei-forked", `a lei at "${branch}" already follows ${named}; name the chain's tip ${tip}`);
 }
 
 /**
@@ -258,17 +258,17 @@ export async function leiTerms(args: ParsedArgs, ports: LeiTermsPorts): Promise<
     line ??= await ports.show(String(a["rite"]), String(a["branch"]), face);
     if (!line.ok) throw new LeiTermsRefused(line.code, line.message);
     const lei = (line.output["lei"] ?? {}) as { after?: unknown; forks?: unknown };
-    if (Array.isArray(lei.forks) && lei.forks.length > 1) throw new LeiTermsRefused("swarm-lei-forked", `the ${String(a["rite"])} line at "${String(a["branch"])}" forks (${lei.forks.join(", ")}); name one tip with a kui after=`);
-    if (typeof lei.after !== "string" || lei.after === "") throw new LeiTermsRefused("swarm-lei-nothing-to-restring", `no lei stands on the ${String(a["rite"])} line at "${String(a["branch"])}" for h${face}; a kui strings its first`);
+    if (Array.isArray(lei.forks) && lei.forks.length > 1) throw new LeiTermsRefused("lei-forked", `the ${String(a["rite"])} line at "${String(a["branch"])}" forks (${lei.forks.join(", ")}); name one tip with a kui after=`);
+    if (typeof lei.after !== "string" || lei.after === "") throw new LeiTermsRefused("lei-nothing-to-restring", `no lei stands on the ${String(a["rite"])} line at "${String(a["branch"])}" for h${face}; a kui strings its first`);
     after = lei.after;
   }
   return termsAt(act, a, face, after);
 }
 
-/** The terms' live ports: the swarm-show entry through the store door, the custody door's census, the face the vessel wears. */
+/** The terms' live ports: the lei-show entry through the store door, the custody door's census, the face the vessel wears. */
 const TERMS_PORTS: LeiTermsPorts = {
   show: async (rite, branch, face) => {
-    try { return { ok: true, output: (await storeVerb("swarm-show", { rite, branch, face })).output }; }
+    try { return { ok: true, output: (await storeVerb("lei-show", { rite, branch, face })).output }; }
     catch (err) { const failure = storeFailure(err); return { ok: false, code: failure.code, message: failure.message }; }
   },
   houseFaces: async () => houseFaces(),
@@ -344,17 +344,17 @@ export async function cmdLei(args: ParsedArgs): Promise<number> {
     if (all === true) {
       const every = await everyFaceTerms(entryArgs, TERMS_PORTS);
       const route = await gatherWardRoute(`lares lei kui all=true (${every.map((t) => `h${String(t["face"])}`).join(", ")})`);
-      return await perFace(args, line, every.map((t) => ({ face: t["face"] as number, run: run({ verb: "swarm-lei-kui", args: t }, route) })));
+      return await perFace(args, line, every.map((t) => ({ face: t["face"] as number, run: run({ verb: "lei-kui", args: t }, route) })));
     }
     // ONE LINE NAMING NO FACE with several faces open reads every open face's line.
-    if (plan.verb === "swarm-show" && plan.args["face"] === undefined) {
+    if (plan.verb === "lei-show" && plan.args["face"] === undefined) {
       const open = [...(await houseFaces()).open].sort((x, y) => x - y);
-      if (open.length > 1) return await perFace(args, line, open.map((face) => ({ face, run: run({ verb: "swarm-show", args: { ...plan.args, face } }) })));
+      if (open.length > 1) return await perFace(args, line, open.map((face) => ({ face, run: run({ verb: "lei-show", args: { ...plan.args, face } }) })));
     }
     // A KUI WITH NO PŪLAMA NAMES THE LINE'S TIP ITSELF, as `terms` does: one read of the line (and a refusal the vessel predicts, before
     // any route is asked), then the entry at that face and tip.
     let entry = plan;
-    if (landing === null && plan.verb === "swarm-lei-kui") {
+    if (landing === null && plan.verb === "lei-kui") {
       const read = await leiTerms({ ...args, positional: ["terms", "kui"] }, TERMS_PORTS);
       entry = { verb: plan.verb, args: { ...entryArgs, face: read["face"], after: read["after"] } };
     }

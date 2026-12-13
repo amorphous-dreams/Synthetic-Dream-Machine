@@ -67,7 +67,7 @@ function rig(over: { lei?: Record<string, unknown>; leiOn?: Record<number, Recor
       // no face (`mount: null`) stands no gate (`choreAtDoor` answers null), as a pūlama's lit set with none worn leaves it.
       const mount = over.mount === undefined ? 0 : over.mount;
       if (mount !== null && typeof args["face"] === "number" && args["face"] !== mount) return { ok: false, code: "chore-face-not-mounted", message: `chore-face-not-mounted: asked as h${String(args["face"])}, the daemon mount runs h${mount}` };
-      if (verb === "swarm-show") return { ok: true, output: { lei: over.leiOn !== undefined ? (over.leiOn[Number(args["face"])] ?? { standing: false, refusal: "absent", after: null }) : state.lei } };
+      if (verb === "lei-show") return { ok: true, output: { lei: over.leiOn !== undefined ? (over.leiOn[Number(args["face"])] ?? { standing: false, refusal: "absent", after: null }) : state.lei } };
       if (typeof args["staged"] === "string") stagedAtBegin.push(verifyBundle(join(workspace(), ...String(args["staged"]).split("/"))).manifest.bundleId);
       return state.begin ?? { ok: true, output: { tessera: TESSERA, rite: "keep", lei: LEI, n: 1, begun: "b".repeat(64) } };
     },
@@ -103,8 +103,8 @@ describe("the keep rite, vessel half", () => {
 
   test("K1 RED: with no keep lei standing the rite refuses by the lei's own refusal, cuts nothing and writes nothing; CONTROL: the line it read names the keep rite at this workspace", async () => {
     const r = rig({ lei: { standing: false, refusal: "absent", after: null } });
-    expect(await refusal(riteKeep(r.ports, { workspace: "backup" }))).toBe("swarm-lei-absent");
-    expect(r.calls).toEqual([`swarm-show ${JSON.stringify({ rite: "keep", branch: "backup", face: 0 })}`]);
+    expect(await refusal(riteKeep(r.ports, { workspace: "backup" }))).toBe("lei-absent");
+    expect(r.calls).toEqual([`lei-show ${JSON.stringify({ rite: "keep", branch: "backup", face: 0 })}`]);
     expect(readdirSync(workspace()).sort()).toEqual([".git", "README.md"]);
     const spent = rig({ lei: { standing: false, refusal: "returns-spent", after: LEI, returns: 6 } });
     // THE PLAIN REMEDY: the spent lei's own returns and its face, and no cid (a kui follows the tip itself).
@@ -112,7 +112,7 @@ describe("the keep rite, vessel half", () => {
     expect(said).toContain("`lares lei kui rite=keep branch=backup returns=6 face=0`");
     expect(said).not.toMatch(/[0-9a-f]{64}/);
     expect(spent.calls.length).toBe(1);
-    expect(await refusal(riteKeep(spent.ports, { workspace: "backup" }))).toBe("swarm-lei-returns-spent");
+    expect(await refusal(riteKeep(spent.ports, { workspace: "backup" }))).toBe("lei-returns-spent");
   });
 
   test("K2 RED: with a lei standing the keep cuts, begins the rite and then moves the bundle into place; CONTROL: the bundle verifies whole and the workspace keeps what else it held", async () => {
@@ -123,7 +123,7 @@ describe("the keep rite, vessel half", () => {
     const id = verified.manifest.bundleId;
     expect(out).toMatchObject({ kept: true, workspace: "backup", into: "house", dest, bundleId: id, tessera: TESSERA, lei: LEI, n: 1 });
     expect(r.calls).toEqual([
-      `swarm-show ${JSON.stringify({ rite: "keep", branch: "backup", face: 0 })}`,
+      `lei-show ${JSON.stringify({ rite: "keep", branch: "backup", face: 0 })}`,
       `cut ${workspace()} accept=false`,
       expect.stringMatching(new RegExp(`^rite-begin \\{"rite":"keep","branch":"backup","head":"${id}","staged":"\\.house\\.keep-[0-9a-f]{12}","face":0\\}$`)),
     ]);
@@ -136,7 +136,7 @@ describe("the keep rite, vessel half", () => {
     const deep = rig({ mount: 1 });
     const there = await riteKeep(deep.ports, { workspace: "backup", into: "devices/one/house", face: 1, acceptOmissions: true });
     expect(there.dest).toBe(join(workspace(), "devices", "one", "house"));
-    expect(deep.calls[0]).toBe(`swarm-show ${JSON.stringify({ rite: "keep", branch: "backup", face: 1 })}`);
+    expect(deep.calls[0]).toBe(`lei-show ${JSON.stringify({ rite: "keep", branch: "backup", face: 1 })}`);
     expect(deep.calls[1]).toBe(`cut ${workspace()} accept=true`);
     expect(deep.calls[2]).toMatch(new RegExp(`^rite-begin \\{"rite":"keep","branch":"backup","head":"${there.bundleId}","staged":"devices/one/\\.house\\.keep-[0-9a-f]{12}","face":1\\}$`));
   });
@@ -154,8 +154,8 @@ describe("the keep rite, vessel half", () => {
   test("K3 RED: a begin the vessel refuses leaves the workspace as it stood; CONTROL: the earlier bundle still verifies, byte for byte", async () => {
     const first = rig();
     const kept = await riteKeep(first.ports, { workspace: "backup" });
-    const second = rig({ notes: { heron: "remember the heron\n", pond: "the pond at dusk\n" }, begin: { ok: false, code: "swarm-lei-returns-spent", message: "swarm-lei-returns-spent: this lei's returns ran out" } });
-    expect(await refusal(riteKeep(second.ports, { workspace: "backup" }))).toBe("swarm-lei-returns-spent");
+    const second = rig({ notes: { heron: "remember the heron\n", pond: "the pond at dusk\n" }, begin: { ok: false, code: "lei-returns-spent", message: "lei-returns-spent: this lei's returns ran out" } });
+    expect(await refusal(riteKeep(second.ports, { workspace: "backup" }))).toBe("lei-returns-spent");
     expect(verifyBundle(kept.dest).manifest.bundleId).toBe(kept.bundleId);
     expect(existsSync(join(kept.dest, "faces/f0/working/pond.tid"))).toBe(false);
     expect(readdirSync(workspace()).sort()).toEqual([".git", "README.md", "house"]);
@@ -167,7 +167,7 @@ describe("the keep rite, vessel half", () => {
     const again = rig();
     const out = await riteKeep(again.ports, { workspace: "backup" });
     expect(out).toEqual({ kept: false, standing: true, workspace: "backup", into: "house", dest: kept.dest, bundleId: kept.bundleId, face: 0, faceBy: "keep" });
-    expect(again.calls.map((c) => c.split(" ")[0])).toEqual(["swarm-show", "cut"]);
+    expect(again.calls.map((c) => c.split(" ")[0])).toEqual(["lei-show", "cut"]);
     expect(readdirSync(workspace()).sort()).toEqual([".git", "README.md", "house"]);
   });
 
@@ -236,19 +236,19 @@ describe("the keep rite, vessel half", () => {
     const out = await riteKeep({ ...r.ports, houseFaces: async () => ({ open: [0, 1], shut: [] }) }, { workspace: "backup" });
     expect(out).toMatchObject({ kept: true, face: 1, faceBy: "keep" });
     const entries = r.calls.filter((c) => !c.startsWith("cut"));
-    expect(entries[0]).toBe(`swarm-show ${JSON.stringify({ rite: "keep", branch: "backup", face: 0 })}`);
-    expect(entries.slice(1).map((c) => c.split(" ")[0])).toEqual(["swarm-show", "rite-begin"]);
+    expect(entries[0]).toBe(`lei-show ${JSON.stringify({ rite: "keep", branch: "backup", face: 0 })}`);
+    expect(entries.slice(1).map((c) => c.split(" ")[0])).toEqual(["lei-show", "rite-begin"]);
     // Every entry after the first names the keep's face.
     expect(entries.slice(1).every((c) => c.includes('"face":1'))).toBe(true);
     // The lei stands on h0: the keep acts as h0 and reads no other face.
     const zero = rig({ leiOn: { 0: STANDING } });
     expect(await riteKeep({ ...zero.ports, houseFaces: async () => ({ open: [1, 0], shut: [] }) }, { workspace: "backup" })).toMatchObject({ face: 0, faceBy: "keep" });
-    expect(zero.calls.filter((c) => c.startsWith("swarm-show"))).toHaveLength(1);
+    expect(zero.calls.filter((c) => c.startsWith("lei-show"))).toHaveLength(1);
     // A named face rides as named.
     const named = rig({ mount: 2 });
     const two = await riteKeep({ ...named.ports, houseFaces: async () => ({ open: [0, 1, 2], shut: [] }) }, { workspace: "backup", into: "elsewhere", face: 2 });
     expect(two).toMatchObject({ face: 2, faceBy: "named" });
-    expect(named.calls[0]).toBe(`swarm-show ${JSON.stringify({ rite: "keep", branch: "backup", face: 2 })}`);
+    expect(named.calls[0]).toBe(`lei-show ${JSON.stringify({ rite: "keep", branch: "backup", face: 2 })}`);
   });
 
   test("K10 keep-acts-as-the-keep-face-with-none-worn: faces lit h0, h1, h2 and none worn: the face whose lei stands acts on every entry, else h0, and the answer says which", async () => {
@@ -259,13 +259,13 @@ describe("the keep rite, vessel half", () => {
     const out = await riteKeep({ ...r.ports, houseFaces: lit }, { workspace: "backup" });
     expect(out).toMatchObject({ kept: true, face: 2, faceBy: "keep" });
     const entries = r.calls.filter((c) => !c.startsWith("cut"));
-    expect(entries.slice(0, 3)).toEqual([0, 1, 2].map((f) => `swarm-show ${JSON.stringify({ rite: "keep", branch: "backup", face: f })}`));
+    expect(entries.slice(0, 3)).toEqual([0, 1, 2].map((f) => `lei-show ${JSON.stringify({ rite: "keep", branch: "backup", face: f })}`));
     expect(entries.slice(3).map((c) => c.split(" ")[0])).toEqual(["rite-begin"]);
     expect(entries.slice(3).every((c) => c.includes('"face":2'))).toBe(true);
     // The lei stands on h0: h0, and no other face read (the bundle the first keep laid stands, so this one spends nothing).
     const zero = rig({ leiOn: { 0: STANDING }, mount: null });
     expect(await riteKeep({ ...zero.ports, houseFaces: lit }, { workspace: "backup" })).toMatchObject({ face: 0, faceBy: "keep" });
-    expect(zero.calls.filter((c) => c.startsWith("swarm-show"))).toHaveLength(1);
+    expect(zero.calls.filter((c) => c.startsWith("lei-show"))).toHaveLength(1);
     // No lei stands on any lit face: the keep's face reads h0, and the cure strings the lei there.
     const none = rig({ leiOn: {}, mount: null });
     await expect(riteKeep({ ...none.ports, houseFaces: lit }, { workspace: "backup" })).rejects.toThrow(/lares lei kui rite=keep branch=backup returns=<n> face=0/);

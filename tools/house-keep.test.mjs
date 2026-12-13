@@ -136,7 +136,7 @@ test("the keep rite lays a bundle into a bound workspace under a lei, and a bran
     // ── H1: no lei, no keep ─────────────────────────────────────────────────────────────────────────────────────
     const bare = old.lares(["rite", "keep-cut", "workspace=backup", "json=true"]);
     assert.notEqual(bare.status, 0, bare.stdout);
-    assert.equal(old.answer(bare).error?.code, "swarm-lei-absent", bare.stdout);
+    assert.equal(old.answer(bare).error?.code, "lei-absent", bare.stdout);
     assert.deepEqual(held(), [".git"], "a refused keep leaves the workspace as it stood");
     const line = (rite) => old.answer(old.must(["lei", "show", `rite=${rite}`, "branch=backup", "json=true"])).data.lei;
 
@@ -215,14 +215,14 @@ test("the keep rite lays a bundle into a bound workspace under a lei, and a bran
     writeFileSync(join(old.claudeHome, "projects", "-scratch-proj", "memory", "pond.md"), "the pond at dusk\n");
     const dry = keep();
     assert.notEqual(dry.status, 0, dry.stdout);
-    assert.equal(old.answer(dry).error?.code, "swarm-lei-returns-spent", dry.stdout);
+    assert.equal(old.answer(dry).error?.code, "lei-returns-spent", dry.stdout);
     assert.equal(git(workspace, "rev-list", "--count", "HEAD"), git(remote, "rev-list", "--count", "main"), "nothing committed without a return");
     // THE SPENT LEI REFUSES FIRST: the keep reads its lei before the mirror, so a refused keep mirrors nothing (the sessions that
     // moved wait at their source for the keep a refilled lei licenses), and a --no-sessions keep refuses on the empty lei alone.
     assert.doesNotMatch(git(workspace, "status", "--porcelain", "--untracked-files=all"), /devices\/.*pond\.md/, "a keep refused on its spent lei mirrors nothing");
     const noSessions = old.lares(["rite", "keep", "workspace=backup", "sessions=false", "json=true"]);
     assert.notEqual(noSessions.status, 0, noSessions.stdout);
-    assert.equal(old.answer(noSessions).error?.code, "swarm-lei-returns-spent", noSessions.stdout);
+    assert.equal(old.answer(noSessions).error?.code, "lei-returns-spent", noSessions.stdout);
     rmSync(join(old.claudeHome, "projects", "-scratch-proj", "memory", "pond.md"));
 
     // ── the census before the down ──────────────────────────────────────────────────────────────────────────────

@@ -11,7 +11,7 @@
  * The rite runs behind two ports, in one order:
  *
  *   1. the dest     the workspace's name, its binding and the place inside it, each judged before anything reads
- *   2. swarm-show   IN THE VESSEL: the keep line for this workspace; a line with no standing lei refuses here, before any cut
+ *   2. lei-show   IN THE VESSEL: the keep line for this workspace; a line with no standing lei refuses here, before any cut
  *   3. the wake     each wiki the house lists that no island runs (the daemon aside) holds in turn, so the pages a face put
  *                   into a cold wiki project before the cut reads disk; the cut hears which woke, and once it stands the pins
  *                   the walk added release and the pins that stood before hold again, in their own order
@@ -66,7 +66,7 @@ export interface KeepWikiPorts {
 
 export interface KeepPorts {
   /** One store entry, answered by the vessel that stands. */
-  entry(verb: "swarm-show" | "rite-begin", args: Record<string, unknown>): Promise<RiteVerbAnswer>;
+  entry(verb: "lei-show" | "rite-begin", args: Record<string, unknown>): Promise<RiteVerbAnswer>;
   /** Cut a bundle at `dest`, a fresh path inside `workspace`, and answer its manifest (`houseExport`). `woken` names the cold
    *  wikis the wake held before the cut: each projected its pages, so the cut names none of them cold. */
   cut(dest: string, opts: { readonly workspace: string; readonly acceptOmissions: boolean; readonly woken?: readonly string[] }): Promise<KeepCut>;
@@ -118,7 +118,7 @@ export async function keepFaceOf(show: (face: number) => Promise<RiteVerbAnswer>
 
 /** The refusal a keep line that stands no lei throws: its own code, and the hand's cure (the same returns, the same face, no cid). */
 export function keepLeiRefused(name: string, lei: { readonly refusal?: string; readonly returns?: unknown } | undefined, face: number): KeepRefused {
-  return new KeepRefused(`swarm-lei-${lei?.refusal ?? "absent"}`, `no keep lei stands for the workspace "${name}" (${lei?.refusal ?? "absent"}); the hand strings one: \`lares lei kui rite=keep branch=${name} returns=${typeof lei?.returns === "number" ? lei.returns : "<n>"} face=${face}\``);
+  return new KeepRefused(`lei-${lei?.refusal ?? "absent"}`, `no keep lei stands for the workspace "${name}" (${lei?.refusal ?? "absent"}); the hand strings one: \`lares lei kui rite=keep branch=${name} returns=${typeof lei?.returns === "number" ? lei.returns : "<n>"} face=${face}\``);
 }
 
 /**
@@ -218,7 +218,7 @@ export async function riteKeep(ports: KeepPorts, opts: KeepOptions): Promise<Kee
   }
   // THE FACE THE KEEP ACTS AS: the one the line names, else the keep's face, one per house (the face whose keep lei stands,
   // else h0), whoever wears. THE LINE FIRST: with no lei standing, no byte of memory leaves its mirror.
-  const show = (at: number): Promise<RiteVerbAnswer> => ports.entry("swarm-show", { rite: RITE_KEEP, branch: name, face: at });
+  const show = (at: number): Promise<RiteVerbAnswer> => ports.entry("lei-show", { rite: RITE_KEEP, branch: name, face: at });
   let acting: KeepFace;
   let line: RiteVerbAnswer;
   /** Faces where a keep lei may stand unseen: shut ones, and open ones whose line the door would not read. */

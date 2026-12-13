@@ -57,7 +57,7 @@ async function house(label: string, opts: { readonly realRite?: true } = {}) {
   /** THE REAL RITE (`keeperRiteOver` over this keeper's own holder): its vouches verify for real; its begin, faked at the rite port,
    *  counts each lei return it would claim, so a refusal that spends none reads `begins` unmoved. */
   const begins: string[] = [];
-  const ritePort = { begin: async (_o: unknown, at: { group: string }) => { if (at.group === live.failGroup) return { ok: false as const, refusal: "kukulu-lei-spent" }; if (at.group === live.absentGroup) return { ok: false as const, refusal: "swarm-lei-absent" }; begins.push(at.group); return { ok: true as const, tessera: sha(`begun-${at.group}-${begins.length}`), lei: "11".repeat(32), n: 1 }; }, land: async () => ({ par: true }) };
+  const ritePort = { begin: async (_o: unknown, at: { group: string }) => { if (at.group === live.failGroup) return { ok: false as const, refusal: "kukulu-lei-spent" }; if (at.group === live.absentGroup) return { ok: false as const, refusal: "lei-absent" }; begins.push(at.group); return { ok: true as const, tessera: sha(`begun-${at.group}-${begins.length}`), lei: "11".repeat(32), n: 1 }; }, land: async () => ({ par: true }) };
   const keeperRite = opts.realRite ? keeperRiteOver({ holder: fx.kept, hand: async () => "aa".repeat(32), rite: ritePort as never, image: () => image.raised() }) : fakeRite;
   const watch = (door: (f: unknown) => Promise<PulamaHandAnswer>) => async (frame: unknown) => { const a = await door(frame); answers.push(a); return a; };
   const old = watch(pulamaHandDoor({ holder: fx.kept, server: fx.server, image, records, admissions: pulamaAdmissions(records), keeperRite, worn: () => 0, onLog: (l) => lines.push(l) }));

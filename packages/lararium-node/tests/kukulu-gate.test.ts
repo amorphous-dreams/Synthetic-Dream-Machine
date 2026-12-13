@@ -122,7 +122,7 @@ describe("RED pulama-serves-a-strung-vouched-kukulu", () => {
     // THE COUNT: the wide lei holds two returns. A second kūkulu spends the last; a third finds none.
     expect(await s.helloLanded({ lei: [lei], vouch: [v] })).toBe("opens");
     expect(await s.returns(lei)).toBe(2);
-    expect(await s.hello({ lei: [lei], vouch: [v] })).toBe("swarm-lei-returns-spent");
+    expect(await s.hello({ lei: [lei], vouch: [v] })).toBe("lei-returns-spent");
     expect(await s.returns(lei)).toBe(2);
     expect(s.fx.server.sessions()).toBe(2);
   });
@@ -134,7 +134,7 @@ describe("RED pulama-serves-a-strung-vouched-kukulu", () => {
     expect(await s.returns(lei)).toBe(1);
     // CONTROL: the lei pins its head. A vouch walked at another head never spends it.
     const other = await s.string({ reach: "head", head: "c".repeat(40) }, { after: handStoreActCid(lei) });
-    expect(await s.hello({ lei: [lei, other], vouch: [await s.vouch()] })).toBe("swarm-lei-head-mismatch");
+    expect(await s.hello({ lei: [lei, other], vouch: [await s.vouch()] })).toBe("lei-head-mismatch");
     expect(await s.returns(other)).toBe(0);
   });
 });
@@ -194,11 +194,11 @@ describe("RED pulama-refuses-an-unvouched-kukulu", () => {
     const stranger: HandStoreSignerPort = { key: await ed25519VerifyingKeyFromSeed(seed), sign: ed25519SignerFromSeed(seed) };
     expect(await s.hello({ lei: [lei], vouch: [await signKukuluVouch(v.body, stranger)] })).toBe("kukulu-vouch-signer");
     // A vouched hello with no lei, a lei a stranger strung, a lei for another branch, a push lei: none reads as this face's kukulu lei.
-    expect(await s.hello({ vouch: [v] })).toBe("swarm-lei-absent");
-    expect(await s.hello({ lei: [await s.string({ reach: "wide", returns: 3 }, { signer: stranger })], vouch: [v] })).toBe("swarm-lei-absent");
-    expect(await s.hello({ lei: [await s.string({ reach: "wide", returns: 3 }, { branch: "main" })], vouch: [v] })).toBe("swarm-lei-absent");
-    expect(await s.hello({ lei: [await signHandStoreAct({ act: "lei", group: GROUP, rite: "push", branch: BRANCH, after: null, reach: "wide", returns: 3 }, s.hand)], vouch: [v] })).toBe("swarm-lei-absent");
-    expect(await s.hello({ lei: [{ body: "junk" }], vouch: [v] })).toBe("swarm-lei-absent");
+    expect(await s.hello({ vouch: [v] })).toBe("lei-absent");
+    expect(await s.hello({ lei: [await s.string({ reach: "wide", returns: 3 }, { signer: stranger })], vouch: [v] })).toBe("lei-absent");
+    expect(await s.hello({ lei: [await s.string({ reach: "wide", returns: 3 }, { branch: "main" })], vouch: [v] })).toBe("lei-absent");
+    expect(await s.hello({ lei: [await signHandStoreAct({ act: "lei", group: GROUP, rite: "push", branch: BRANCH, after: null, reach: "wide", returns: 3 }, s.hand)], vouch: [v] })).toBe("lei-absent");
+    expect(await s.hello({ lei: [{ body: "junk" }], vouch: [v] })).toBe("lei-absent");
     // THE HOST REPORTS THE IMAGE: none reported refuses before the lei reads; another than the vouch walked reads as no offer,
     // so the vessel enters by its image, which no admission names here.
     s.raise(null);
@@ -230,19 +230,19 @@ describe("RED pulama-refuses-a-returned-lei", () => {
     const lei = await s.string({ reach: "head", head: HEAD });
     const v = await s.vouch();
     expect(await s.helloLanded({ lei: [lei], vouch: [v] })).toBe("opens");
-    expect(await s.hello({ lei: [lei], vouch: [v] })).toBe("swarm-lei-returned");
-    expect(await s.hello({ lei: [lei], vouch: [await s.vouch({ tree: "d".repeat(40) })] })).toBe("swarm-lei-returned");
+    expect(await s.hello({ lei: [lei], vouch: [v] })).toBe("lei-returned");
+    expect(await s.hello({ lei: [lei], vouch: [await s.vouch({ tree: "d".repeat(40) })] })).toBe("lei-returned");
     expect(await s.returns(lei)).toBe(1);
     expect(s.fx.server.sessions()).toBe(1);
     // A vessel that offers nothing still meets the return the pūlama's own records hold.
-    expect(await s.hello({ vouch: [v] })).toBe("swarm-lei-returned");
+    expect(await s.hello({ vouch: [v] })).toBe("lei-returned");
 
     // THE HAND UNSTRINGS a lei that still holds returns: the offered unstringing lands, and the lei serves nothing after.
     const wide = await s.string({ reach: "wide", returns: 5 }, { after: handStoreActCid(lei) });
     expect(await s.hello({ lei: [wide], vouch: [v] })).toBe("opens");
     const unstrung = await signHandStoreAct({ act: "lei-unstrung", group: GROUP, rite: "kukulu", branch: BRANCH, lei: handStoreActCid(wide) }, s.hand);
-    expect(await s.hello({ lei: [wide], unstrung: [unstrung], vouch: [v] })).toBe("swarm-lei-unstrung");
-    expect(await s.hello({ lei: [wide], vouch: [v] })).toBe("swarm-lei-unstrung");
+    expect(await s.hello({ lei: [wide], unstrung: [unstrung], vouch: [v] })).toBe("lei-unstrung");
+    expect(await s.hello({ lei: [wide], vouch: [v] })).toBe("lei-unstrung");
     expect(await s.returns(wide)).toBe(1);
     // An unstringing a stranger signed lands nowhere: only the hand ends its own lei.
     const next = await s.string({ reach: "wide", returns: 2 }, { after: handStoreActCid(wide) });
@@ -336,7 +336,7 @@ describe("RED the lit set draws one kūkulu lei per lit face", () => {
     const vessel = s.fx.vessel({ lei: [l0], vouch: [await s.vouch(0), await s.vouch(2)] });
     expect((await vessel.unlock([])).reading).toBe("opens");
     expect(vessel.litSet()).toEqual([0]);
-    expect(s.sessionScope()).toMatchObject({ faces: [{ ordinal: 0 }], unlit: [{ ordinal: 2, reading: "swarm-lei-absent" }] });
+    expect(s.sessionScope()).toMatchObject({ faces: [{ ordinal: 0 }], unlit: [{ ordinal: 2, reading: "lei-absent" }] });
     await vessel.lock();
     // NO FACE LENDS ANOTHER: face 0's hand strings a lei naming face 2's group; it verifies as no hand of face 2, so face 2 waits.
     const forged = await s.string(2, 0);
@@ -346,7 +346,7 @@ describe("RED the lit set draws one kūkulu lei per lit face", () => {
     expect(again.litSet()).toEqual([0]);
     expect(await s.returns(forged)).toBe(0);
     // Every vouched face waiting refuses the hello by the first face's reading.
-    expect(await s.hello({ lei: [], vouch: [await s.vouch(1), await s.vouch(2)] })).toBe("swarm-lei-absent");
+    expect(await s.hello({ lei: [], vouch: [await s.vouch(1), await s.vouch(2)] })).toBe("lei-absent");
   });
 
   test("a dark face waits and its lei spends nothing; a vouch set naming one face twice refuses", async () => {

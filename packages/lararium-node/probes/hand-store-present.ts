@@ -44,13 +44,13 @@ export function memberKey(id: unknown): string | null {
 
 /** The digest of the kind-tagged admit: the presentation CID the proof binds. */
 export function handStoreAdmitCid(admit: Pick<HandStoreAdmit, "realmDocIdHex" | "memberIdHex">): string {
-  const content = JSON.stringify({ kind: "swarm-admit", memberKey: memberKey(admit.memberIdHex), realmDocIdHex: admit.realmDocIdHex.toLowerCase() });
+  const content = JSON.stringify({ kind: "hand-store-admit", memberKey: memberKey(admit.memberIdHex), realmDocIdHex: admit.realmDocIdHex.toLowerCase() });
   return createHash("sha256").update(content).digest("hex");
 }
 
 function proofBytes(admit: HandStoreAdmit, founderKeyHex: string): Uint8Array {
   return canonicalJsonBytes({
-    domain:       "swarm-present",
+    domain:       "hand-store-present",
     nonce:        admit.challenge,
     founderKey:   memberKey(founderKeyHex) ?? "",
     memberKey:    memberKey(admit.memberIdHex) ?? "",
@@ -72,13 +72,13 @@ export class PresentVerifier {
   readonly #issued = new Map<string, HandStoreAdmit>();
 
   constructor(private readonly founderKeyHex: string) {
-    if (memberKey(founderKeyHex) === null) throw new Error(`swarm-present: the founder key "${founderKeyHex}" names no Ed25519 key`);
+    if (memberKey(founderKeyHex) === null) throw new Error(`hand-store-present: the founder key "${founderKeyHex}" names no Ed25519 key`);
   }
 
   /** The admit for one member, carrying a fresh challenge. A re-issue replaces the member's prior challenge. */
   admit(realmDocIdHex: string, memberIdHex: string): HandStoreAdmit {
     const key = memberKey(memberIdHex);
-    if (key === null) throw new Error(`swarm-present: the member id "${memberIdHex}" names no Ed25519 key`);
+    if (key === null) throw new Error(`hand-store-present: the member id "${memberIdHex}" names no Ed25519 key`);
     const admit = { realmDocIdHex, memberIdHex, challenge: randomBytes(32).toString("hex") };
     this.#issued.set(key, admit);
     return admit;

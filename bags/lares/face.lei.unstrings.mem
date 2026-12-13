@@ -14,7 +14,7 @@ uri-path  = "face.lei.unstrings"
 
 <<~ ahu slot=`#/head`>>
 
-! face.lei.unstrings ~ unstring ~ swarm-lei-unstring
+! face.lei.unstrings ~ unstring ~ lei-unstring
 
 `lares lei unstring rite=<rite> branch=<name> lei=<cid>` revokes a lei that still holds returns: a signed record, nothing deleted.
 
@@ -102,6 +102,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;E8wLG3ptBueBBrd2PHhkEsof_OWM4nikxvZ14M0EW5k`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;Jju_2gTeG_tzJsKd-LhS372cz6ECF_OetReCLSSMAEc`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -60,7 +60,7 @@ describe("the co-sign weighs reach: a kukulu lei stays home", () => {
     await expect(handStoreCommand({ action: "lei-kui", rite: "kukulu", branch: BRANCH, returns: 2, after: null }, s.deps)).resolves.toEqual({ rite: "kukulu", branch: BRANCH, reach: "wide", returns: 2, lei: expect.stringMatching(/^[0-9a-f]{64}$/) });
     expect(asks).toBe(0);
     const tiddlers = s.tiddlers.size;
-    await expect(handStoreCommand({ action: "lei-kui", rite: "kukulu", branch: BRANCH, returns: 2, after: null }, s.deps)).rejects.toMatchObject({ code: "swarm-lei-already-strung" });
+    await expect(handStoreCommand({ action: "lei-kui", rite: "kukulu", branch: BRANCH, returns: 2, after: null }, s.deps)).rejects.toMatchObject({ code: "lei-already-strung" });
     expect(s.tiddlers.size).toBe(tiddlers);
     await expect(handStoreCommand({ action: "lei-kui", rite: "push", branch: BRANCH, returns: 2, after: null }, s.deps)).rejects.toThrow(/unreachable/);
     expect(asks).toBeGreaterThan(0);
@@ -68,13 +68,13 @@ describe("the co-sign weighs reach: a kukulu lei stays home", () => {
 });
 
 describe("returns hold no hard cap, and a large count asks a confirm", () => {
-  test("RED: a kui or a restring of more than twelve returns refuses `swarm-lei-returns-unconfirmed`, naming the count, and writes nothing; CONTROL: twelve passes, and the confirm passes the larger count", async () => {
+  test("RED: a kui or a restring of more than twelve returns refuses `lei-returns-unconfirmed`, naming the count, and writes nothing; CONTROL: twelve passes, and the confirm passes the larger count", async () => {
     const s = await stand();
     expect(LEI_RETURNS_ASK_ABOVE).toBe(12);
-    await expect(handStoreCommand({ action: "lei-kui", rite: "kukulu", branch: BRANCH, returns: 13, after: null }, s.deps)).rejects.toMatchObject({ code: "swarm-lei-returns-unconfirmed", message: expect.stringContaining("13") });
+    await expect(handStoreCommand({ action: "lei-kui", rite: "kukulu", branch: BRANCH, returns: 13, after: null }, s.deps)).rejects.toMatchObject({ code: "lei-returns-unconfirmed", message: expect.stringContaining("13") });
     expect(s.tiddlers.size).toBe(0);
     await expect(handStoreCommand({ action: "lei-kui", rite: "kukulu", branch: BRANCH, returns: 12, after: null }, s.deps)).resolves.toMatchObject({ returns: 12 });
-    await expect(handStoreCommand({ action: "lei-restring", rite: "kukulu", branch: BRANCH, returns: 400 }, s.deps)).rejects.toMatchObject({ code: "swarm-lei-returns-unconfirmed" });
+    await expect(handStoreCommand({ action: "lei-restring", rite: "kukulu", branch: BRANCH, returns: 400 }, s.deps)).rejects.toMatchObject({ code: "lei-returns-unconfirmed" });
     await expect(handStoreCommand({ action: "lei-restring", rite: "kukulu", branch: BRANCH, returns: 400, confirm: true }, s.deps)).resolves.toMatchObject({ returns: 400 });
   });
 });
@@ -88,6 +88,6 @@ describe("show needs no head for a wide line", () => {
     await handStoreCommand({ action: "lei-restring", rite: "kukulu", branch: BRANCH, reach: "head", head: HEAD }, s.deps);
     expect(await handStoreCommand({ action: "show", rite: "kukulu", branch: BRANCH }, s.deps)).toMatchObject({ lei: { standing: true, reach: "head", head: HEAD, returnsLeft: 1 } });
     expect(await handStoreCommand({ action: "show", rite: "kukulu", branch: BRANCH, head: "b".repeat(40) }, s.deps)).toMatchObject({ lei: { standing: false, refusal: "head-mismatch" } });
-    await expect(handStoreCommand({ action: "show", branch: BRANCH } as never, s.deps)).rejects.toMatchObject({ code: "swarm-lei-malformed" });
+    await expect(handStoreCommand({ action: "show", branch: BRANCH } as never, s.deps)).rejects.toMatchObject({ code: "lei-malformed" });
   });
 });

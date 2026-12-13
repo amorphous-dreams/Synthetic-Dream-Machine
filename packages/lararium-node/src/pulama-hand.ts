@@ -234,7 +234,7 @@ function leiPartsOf(act: LeiAct, group: string, f: Readonly<Record<string, unkno
     const returns = f["returns"];
     if (f["head"] !== undefined) return malformed("a wide lei names no head");
     if (typeof returns !== "number" || !Number.isSafeInteger(returns) || returns < 1) return malformed("a wide lei names its returns, a count of at least one");
-    if (returns > LEI_RETURNS_ASK_ABOVE && f["confirm"] !== true) return { reading: "swarm-lei-returns-unconfirmed", detail: `this lei would carry ${returns} returns, more than ${LEI_RETURNS_ASK_ABOVE}; confirm the count to string it` };
+    if (returns > LEI_RETURNS_ASK_ABOVE && f["confirm"] !== true) return { reading: "lei-returns-unconfirmed", detail: `this lei would carry ${returns} returns, more than ${LEI_RETURNS_ASK_ABOVE}; confirm the count to string it` };
     return { parts: { act: "lei", group, rite, branch, after, reach, returns }, ...(after !== null ? { after } : {}) };
   }
   if (reach === "head") {

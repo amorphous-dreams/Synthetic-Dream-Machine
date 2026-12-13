@@ -73,7 +73,7 @@ export function askerRefusal(asker: string | undefined, _opts: { readonly termin
 }
 
 /** The wing a hand act rides: the door family that answers it, each refusing by its own code. */
-export type HandWing = "promote" | "kapae" | "swarm" | "sense" | "shore" | "retire" | "share" | "floor" | "render-output";
+export type HandWing = "promote" | "kapae" | "lei" | "sense" | "shore" | "retire" | "share" | "floor" | "render-output";
 
 /** One hand act's entry: the code every door answers a refused asker with, and the wing that act rides. */
 export interface HandAdmitEntry { readonly code: string; readonly wing: HandWing }
@@ -81,7 +81,7 @@ export interface HandAdmitEntry { readonly code: string; readonly wing: HandWing
 const entry = (wing: HandWing, code: string): HandAdmitEntry => ({ code, wing });
 const PROMOTE = entry("promote", "promote-needs-hand");
 const KAPAE = entry("kapae", "kapae-needs-hand");
-const SWARM = entry("swarm", "swarm-needs-hand");
+const LEI = entry("lei", "lei-needs-hand");
 const SENSE = entry("sense", "sense-needs-hand");
 const SHORE = entry("shore", "hand-act-only");
 const SHARE = entry("share", "share-needs-hand");
@@ -97,7 +97,7 @@ const SHARE = entry("share", "share-needs-hand");
  *
  *   promote / kapae   the promote panel and the store door's settling entries (a stage's commit, drop or orphan; a kapae's raise, lower),
  *                     and a seat's signature on a promotion approval (`nexus approve open`, `sign`)
- *   swarm             a lei (`swarm-show` stays open to a seat)
+ *   lei               a lei (`lei-show` stays open to a seat)
  *   sense             the sense lifecycle verbs that move what the house keeps
  *   shore             the shore's answers to a pending removal (restore, remove); a seat lists, senses and flushes
  *   retire            the daemon island's unmint of a face's wiki shell
@@ -109,7 +109,7 @@ export const HAND_ADMITS: Readonly<Record<string, HandAdmitEntry>> = Object.free
   "promote-commit": PROMOTE, "promote-drop": PROMOTE, "promote-orphan": PROMOTE, "promote-keep": PROMOTE, "promote-orphan-drop": PROMOTE,
   "nexus-approve-open": PROMOTE, "nexus-approve-sign": PROMOTE,
   "kapae-raise": KAPAE, "kapae-lower": KAPAE,
-  "swarm-lei-kui": SWARM, "swarm-lei-unstring": SWARM, "swarm-lei-restring": SWARM,
+  "lei-kui": LEI, "lei-unstring": LEI, "lei-restring": LEI,
   promote: SENSE, retire: SENSE, "un-retire": SENSE, purge: SENSE,
   "shore restore": SHORE, "shore remove": SHORE, "shore settle-removal": SHORE,
   "retire-wiki": entry("retire", "retire-needs-hand"),
