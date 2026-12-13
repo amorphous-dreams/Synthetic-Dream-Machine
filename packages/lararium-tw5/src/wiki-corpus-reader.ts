@@ -40,6 +40,7 @@ export const FOLD_SLICE_TITLES = 16;
  */
 export function yieldToHost(): Promise<void> {
   return new Promise<void>((resolve) => {
+    // clockless: D — the zero timer hands the loop back once, where no MessageChannel stands.
     if (typeof MessageChannel !== "function") { setTimeout(resolve, 0); return; }
     const { port1, port2 } = new MessageChannel();
     port1.onmessage = () => { port1.close(); port2.close(); resolve(); };

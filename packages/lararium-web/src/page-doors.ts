@@ -15,6 +15,7 @@ export const PAGE_DOORS: Partial<Record<LarServiceKind, LarHostDoor>> = {
     a.download = String(args["filename"] ?? "download.txt");
     a.click();
     // PACING: defer URL cleanup to the next task so the download can start.
+    // clockless: D — the zero timer drains the URL cleanup to the next task.
     setTimeout(() => URL.revokeObjectURL(url), 0);
   },
   print: () => { window.print(); },

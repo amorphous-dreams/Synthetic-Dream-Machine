@@ -728,6 +728,7 @@ export function createProjectionSink(host: HTMLElement, opts: ProjectionSinkOpti
     compositionEndValue.set(src, (src as LiveControl).value);
     holdKeysAfterComposition = true;
     // PACING: the next task releases the temporary key hold after composition ends.
+    // clockless: D — the zero timer drains the key hold to the next task after composition ends.
     setTimeout(() => { holdKeysAfterComposition = false; }, 0);
     relayWholeValue(event, "sense", true);
   });

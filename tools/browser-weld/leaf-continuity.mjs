@@ -25,7 +25,6 @@ const BOOT_TRACE = process.env.LEAF_BOOT_TRACE === "1";
 const pageDiagnostics = new WeakMap();
 const pageBootTrace = new WeakMap();
 
-const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const say = (kind, text) => console.log(`  ${kind.padEnd(8)} ${text}`);
 
 function webUrl() {
@@ -404,6 +403,7 @@ async function observeKelRead(context, page) {
     for (let attempt = 1; !response; attempt++) {
       try { response = await route.fetch(); } catch (error) {
         if (attempt >= 6) return route.abort("connectionreset").catch(() => {});
+        // clockless: S — the dev server's optimizer drops requests; the backoff spaces re-fetches and the attempt count, never a clock, bounds them.
         await new Promise((resolve) => setTimeout(resolve, 500 * attempt));
       }
     }

@@ -244,6 +244,7 @@ async function main(): Promise<void> {
   setLoggerFactory(tapRepoLogs(engineWatch));
   engineMeter = createEngineMeter({ isolate: "main", processWasm: readProcessWasm, log: (line) => console.warn(`[lararium] ${line}`) }).arm();
   // The islands answer on the meter's own tick, so a read finds a recent heap, never the boot's.
+  // clockless: T — the island heap read rides the meter's tick across the shore; it decides no house state.
   setInterval(islandHeaps, ENGINE_METER_TICK_MS).unref();
   const { port, storageDir, genesisDir, genesis, wikiId, rootDir, catalogUrl, askedStanding, origins } = parseArgs();
   // A FALLEN ENGINE FLUSHES, STOPS AND RISES ONCE (`engine-fall`), armed before anything loads a document: every island that

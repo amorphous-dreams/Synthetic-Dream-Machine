@@ -632,6 +632,7 @@ function inFamilyTurn<T>(uri: string, act: () => Promise<T>, wait: Pick<PlaceMem
       if (signal.aborted) onAbort(); else signal.addEventListener("abort", onAbort, { once: true });
     });
     // The pacing timer prints the owed note; it never settles the wait.
+    // clockless: P — the owed note reaches the person after a pause; the turn's own readiness settles the wait.
     if (wait.onHeld || onPace) timer = setTimeout(() => { wait.onHeld?.(FAMILY_TURN_HELD_NOTE); onPace?.(); }, wait.heldNoticeMs ?? FAMILY_TURN_NOTICE_MS);
     let ready: boolean;
     try { ready = await Promise.race([before.then(() => true as const), interrupted]); }

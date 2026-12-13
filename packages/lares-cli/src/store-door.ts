@@ -316,6 +316,7 @@ export async function throughStoreDoor(opts: {
     // verb's settling): the verb's answer, a named cause or a person's interrupt ends the wait, never a clock.
     // THE DISPLAY CADENCE: a "still waiting" line repeats while the real wait rides the events above. It decides nothing.
     let lastPhase: "unbound" | "parked" | "serving" = "unbound";
+    // clockless: P — the ticker repeats a still-waiting line for the person; the verb's answer ends the wait.
     const ticker = setInterval(() => {
       if (settled) return;
       if (lastPhase === "serving") progress(servingLine(opts.verb, requestId, lastMet, interactive, opts.face));

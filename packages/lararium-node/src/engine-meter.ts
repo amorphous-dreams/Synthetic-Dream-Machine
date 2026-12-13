@@ -301,6 +301,7 @@ export function createEngineMeter(opts: EngineMeterOptions): EngineMeter {
   };
   const usage = opts.usage ?? (() => process.memoryUsage());
   const maxRssBytes = opts.maxRssBytes ?? (() => process.resourceUsage().maxRSS * 1024);
+  // clockless: T — the heap check rides a tick that crosses the shore; the meter reads memory and decides no house state.
   const tick = opts.tick ?? ((fn) => { const t = setInterval(fn, ENGINE_METER_TICK_MS); t.unref(); return () => clearInterval(t); });
   let highWater = 0;
   let crossed = 0;

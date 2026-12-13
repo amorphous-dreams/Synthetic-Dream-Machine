@@ -44,6 +44,7 @@ export interface BootWaitPorts {
 export type BootWait = <T>(step: string, on: string, run: (() => Promise<T> | T) | Promise<T>, counted?: (value: T) => string | null | undefined) => Promise<T>;
 
 const timerPace = (fn: () => void, ms: number): (() => void) => {
+  // clockless: P — the pacing figure repeats a still-waiting line for the person; the step's own answer ends the wait.
   const handle = setInterval(fn, ms);
   // The pacing timer never holds a process open.
   (handle as { unref?: () => void }).unref?.();
