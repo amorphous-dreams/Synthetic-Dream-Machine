@@ -1,0 +1,73 @@
+// scratch-house's static self-test: the seat, the check and the refusals, with no docker. The live up -> read -> down runs
+// only by hand of the AI seat (`tools/scratch-house.sh prove home=<dir>`), never here.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { existsSync, lstatSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { homedir, tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { spawnSync } from 'node:child_process';
+
+const tool = 'tools/scratch-house.sh';
+const run = (...args) => spawnSync('bash', [tool, ...args], { encoding: 'utf8', timeout: 30_000 });
+const scratch = (fn) => {
+  const dir = mkdtempSync(join(tmpdir(), 'scratch-house-'));
+  try { fn(dir); } finally { rmSync(dir, { recursive: true, force: true }); }
+};
+const standIns = ['.claude', '.codex', '.copilot', '.ssh', '.gitconfig', '.ssh-agent-stand-in', '.local/bin/claude',
+  '.nvm/versions/node/v24.15.0/lib/node_modules/@openai/codex', '.nvm/versions/node/v24.15.0/lib/node_modules/@github/copilot'];
+
+test('the tool parses', () => {
+  const r = spawnSync('bash', ['-n', tool], { encoding: 'utf8' });
+  assert.equal(r.status, 0, r.stderr);
+});
+
+test('seat writes its own project, house and images, and an empty stand-in for every forge bind', () => scratch((dir) => {
+  const home = join(dir, 'home'); const house = join(dir, 'house');
+  const r = run('seat', `home=${home}`, `house=${house}`, 'port=4999', 'project=lares-scratch-t');
+  assert.equal(r.status, 0, r.stderr);
+  const env = readFileSync(join(home, '.lares/lares-surface.env'), 'utf8');
+  assert.match(env, /^COMPOSE_PROJECT_NAME=lares-scratch-t$/m);
+  assert.match(env, new RegExp(`^LARES_HOUSE=${house}$`, 'm'));
+  assert.match(env, /^LARES_PORT=4999$/m);
+  assert.match(env, /^LARES_IMAGE=lares-scratch-t:local$/m);
+  assert.match(env, /^LARES_FORGE_IMAGE=lares-scratch-t-forge:local$/m);
+  for (const p of standIns) {
+    const at = join(home, p);
+    assert.ok(existsSync(at), p);
+    assert.ok(!lstatSync(at).isSymbolicLink(), `${p} stands as a stand-in, never a link`);
+    if (statSync(at).isDirectory()) assert.deepEqual(readdirSync(at), [], `${p} stands empty`);
+  }
+  assert.equal(readFileSync(join(home, '.gitconfig'), 'utf8'), '');
+  assert.match(readFileSync(join(home, '.local/bin/claude'), 'utf8'), /exit 1/, 'the claude stub exits: no hands in a scratch forge');
+  const c = run('check', `home=${home}`);
+  assert.equal(c.status, 0, c.stderr);
+  assert.match(c.stdout, /project lares-scratch-t/);
+}));
+
+test('check refuses a stand-in that holds a credential or reads as a link', () => scratch((dir) => {
+  const home = join(dir, 'home');
+  assert.equal(run('seat', `home=${home}`, `house=${join(dir, 'house')}`).status, 0);
+  writeFileSync(join(home, '.ssh/id_ed25519'), 'not a key');
+  const r = run('check', `home=${home}`);
+  assert.equal(r.status, 2);
+  assert.match(r.stderr, /\.ssh holds files/);
+}));
+
+test('the guards refuse the account home, the operator project and a relative home', () => scratch((dir) => {
+  assert.match(run('check', `home=${homedir()}`).stderr, /inside the account's home/);
+  assert.match(run('check', `home=${join(homedir(), 'x')}`).stderr, /inside the account's home/);
+  assert.match(run('seat', `home=${join(dir, 'h')}`, `house=${join(dir, 'house')}`, 'project=lares-surface').stderr, /operator's project/);
+  assert.match(run('check', 'home=rel/home').stderr, /absolute/);
+  assert.match(run('check').stderr, /wants home=/);
+  const home = join(dir, 'h2');
+  assert.equal(run('seat', `home=${home}`, `house=${join(dir, 'house')}`).status, 0);
+  writeFileSync(join(home, '.lares/lares-surface.env'), 'COMPOSE_PROJECT_NAME=lares-surface\nLARES_HOUSE=/x\n');
+  assert.match(run('check', `home=${home}`).stderr, /names project "lares-surface"/);
+}));
+
+test('the tool runs no founding, reset or light: those wait on a hand', () => {
+  const live = readFileSync(tool, 'utf8').split('\n').filter((l) => !l.trim().startsWith('#'));
+  for (const line of live) {
+    assert.doesNotMatch(line, /lares-container\.sh\s+(found|reset|persona)|\blares\s+(found|reset|pulama light)|home\s+undo/, line);
+  }
+});
