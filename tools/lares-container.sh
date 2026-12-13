@@ -2559,7 +2559,7 @@ case "$verb" in
           printf 'lares-container: name-successor: the lit faces hold at most %s device(s)\n' "$kc_most" >&2
           kc_dev="devices=$kc_most"
         fi
-        # THE CARRIED CO-SIGN (keeper-tessera#/vesting): past one device the vessel asks `ward-keeper-vest` over (D′, the chain head,
+        # THE CARRIED CO-SIGN (lar:///ha.ka.ba/lares/docs/pono/the-worn-house#/the-keeper-tally): past one device the vessel asks `ward-keeper-vest` over (D′, the chain head,
         # the commit's nonce, the roster) on each lit face, another device of that roster approves it in its own ward dialog, and the
         # commit carries the spends. It proves the vessel's own roster approving, not consent past what that roster holds.
         # The nonce rests in the house cache while the ask waits, so the re-run after the approve asks over the same commit.

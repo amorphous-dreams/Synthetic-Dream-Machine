@@ -1746,7 +1746,7 @@ switch ($verb) {
           [Console]::Error.WriteLine("lares-container: name-successor: the lit faces hold at most $most device(s)")
           $devArgs = @("devices=$most")
         }
-        # THE CARRIED CO-SIGN (keeper-tessera#/vesting), as the sh twin carries it: past one device each lit face asks
+        # THE CARRIED CO-SIGN (lar:///ha.ka.ba/lares/docs/pono/the-worn-house#/the-keeper-tally), as the sh twin carries it: past one device each lit face asks
         # `ward-keeper-vest` over (D′, the chain head, the commit's nonce), and the commit carries the spends. The nonce rests in the
         # house cache while the ask waits, so the re-run after the approve asks over the same commit.
         $cosignArgs = @(); $held = $null

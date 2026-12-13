@@ -1,5 +1,5 @@
 /**
- * keeper-cosign — the keeper vest's co-sign, read offline (keeper-tessera#/vesting). The vessel runs `ward-keeper-vest` through the
+ * keeper-cosign — the keeper vest's co-sign, read offline (lar:///ha.ka.ba/lares/docs/pono/the-worn-house#/the-keeper-tally). The vessel runs `ward-keeper-vest` through the
  * real gate over (D′, the chain head, the commit's nonce); the proof it hands the commit verifies with no plane at hand, and every
  * proof that does not answer THIS commit from ANOTHER device of the face refuses by name. A spent co-sign never re-spends: a second
  * reach reads the same spend back.
