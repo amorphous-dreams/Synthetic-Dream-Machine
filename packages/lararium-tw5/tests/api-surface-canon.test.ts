@@ -31,9 +31,9 @@ describe("the API root gathers its acts by tag", () => {
     expect(AFFORDANCE_TAG).toBe(API);
   });
 
-  // The floor lowers only by a deliberate burn: 288 once the lay burn took its carriage acts (2026-12-13).
+  // The floor lowers only by a deliberate burn: 285 once the bundle burn took export, import and the keep-seat reseat (2026-12-13).
   test("every act rests at its bearing, at its bag's top, titled and sited by the bearing alone", () => {
-    expect(acts.length).toBeGreaterThanOrEqual(288);
+    expect(acts.length).toBeGreaterThanOrEqual(285);
     for (const file of acts) {
       const meta = metaOf(readFileSync(file, "utf8"));
       const bearing = bareAddressOf(meta.title ?? "");
