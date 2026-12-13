@@ -5,7 +5,7 @@ import type { ChangeOrigin, LarTiddlerRecord } from "@lararium/mesh/tiddler-stor
 import { type LarDoc } from "@lararium/mesh/base-doc";
 import { wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import type { VerbReactor } from "./verb-dispatcher.js";
-import { numberArg, stringArg } from "./handler-args.js";
+import { stringArg } from "./handler-args.js";
 import type { DraftHandlerOptions, PruneStaleOptions } from "./wiki-handler-options.js";
 
 export function makeDraftReactor(opts: DraftHandlerOptions): VerbReactor {
@@ -66,18 +66,20 @@ export function makeDraftReactor(opts: DraftHandlerOptions): VerbReactor {
 }
 
 /**
- * `prune-stale` — SURFACES candidate drafts for an OPERATOR'S own residency-action-or-prune call; it
- * never deletes, demotes, or otherwise ACTS on a tiddler itself. `daysIdle`/`lastUpdate` below are
- * LOCAL ADVISORY DISPLAY ONLY (the house's no-global-now law): the wall-clock reading that produces
- * them decides nothing here — no verdict in this reactor, or any caller of it, reads `stale` to drive
- * an automatic action. A set-back/set-forward clock can only change what a HUMAN sees on the report,
- * never which tiddler gets pruned, because nothing here prunes anything.
+ * `prune-stale` surfaces candidate drafts for the operator's own residency-action-or-prune call; it
+ * removes, demotes and acts on nothing. No clock decides here (the house's no-global-now law): the stale
+ * list orders the drafts by their own last-update stamps, oldest first, and a cut enters only as
+ * `before=<iso>`, which the PERSON names. A draft with no stamp leads the list. A draft stays when its
+ * stamp reads at or after the person's cut; with no cut named, every draft rides the list for the person
+ * to read in that order.
  */
 export function makePruneStaleReactor(opts: PruneStaleOptions): VerbReactor {
   return async (args) => {
     const slug = stringArg(args, "slug");
     if (!slug) throw new Error("args.slug is required");
-    const daysThreshold = numberArg(args, "daysThreshold", 7);
+    const before = stringArg(args, "before");
+    const cutMs = before ? Date.parse(before) : null;
+    if (before && !Number.isFinite(cutMs)) throw new Error("args.before must read as an ISO time");
 
     const draftBagId = wikiSlotUri(slug, "draft");
     // The draft doc through THE ONE resolver — the same doc the mounts and `lares put bag=<a wiki slot>` reach.
@@ -87,8 +89,7 @@ export function makePruneStaleReactor(opts: PruneStaleOptions): VerbReactor {
     await handle.whenReady();
     const docState = handle.doc();
 
-    const cutoffMs = Date.now() - daysThreshold * 86_400_000;
-    const stale: Array<{ title: string; lastUpdate: string | null; daysIdle: number }> = [];
+    const stale: Array<{ title: string; lastUpdate: string | null }> = [];
     let scanned = 0;
     for (const [title, rec] of plainEntries(docState?.tiddlers)) {
       if (rec.meta?.deleted) continue;
@@ -97,22 +98,21 @@ export function makePruneStaleReactor(opts: PruneStaleOptions): VerbReactor {
         ?? (typeof rec.tiddler["updated-at"] === "string" ? rec.tiddler["updated-at"] : undefined)
         ?? null;
       if (!lastUpdate) {
-        stale.push({ title, lastUpdate: null, daysIdle: -1 });
+        stale.push({ title, lastUpdate: null });
         continue;
       }
       const ts = Date.parse(lastUpdate);
-      if (Number.isFinite(ts) && ts < cutoffMs) {
-        const daysIdle = Math.floor((Date.now() - ts) / 86_400_000);
-        stale.push({ title, lastUpdate, daysIdle });
-      }
+      if (Number.isFinite(ts) && (cutMs === null || ts < cutMs)) stale.push({ title, lastUpdate });
     }
+    // The stamps' own order: unstamped first, then oldest to newest.
+    stale.sort((x, y) => (x.lastUpdate === null ? -1 : y.lastUpdate === null ? 1 : Date.parse(x.lastUpdate) - Date.parse(y.lastUpdate)));
 
     return {
       slug,
       draftBagId,
       draftDocUrl: draft.url,
       draftReach: draft.reach,
-      daysThreshold,
+      before: before || null,
       scanned,
       stale,
     };
