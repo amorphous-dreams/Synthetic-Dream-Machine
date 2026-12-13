@@ -164,3 +164,10 @@ test('prove walks stage -> before -> found -> up -> read -> after -> down, and t
   assert.doesNotMatch(live, /docker volume|docker (stop|kill|rm)\b|docker system|docker compose[^\n]*\b(stop|kill|rm)\b/, 'the burn rides compose down -v alone');
   assert.match(live, /dc down -v/);
 });
+
+test('guard answers the home guards alone, with no env file read', () => scratch((dir) => {
+  const ok = run('guard', `home=${join(dir, 'h')}`);
+  assert.equal(ok.status, 0, ok.stderr);
+  assert.match(ok.stdout, /guards hold/);
+  assert.match(run('guard', `home=${homedir()}`).stderr, /inside the account's home/);
+}));

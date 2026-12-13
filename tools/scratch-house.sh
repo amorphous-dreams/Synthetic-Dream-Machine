@@ -6,6 +6,7 @@
 #        for every forge bind under HOME (docker-compose.surface.yml's forge volumes): an exiting `claude` stub, empty codex and
 #        copilot package dirs, empty ~/.claude ~/.codex ~/.copilot ~/.ssh, an empty ~/.gitconfig, and an empty agent-socket
 #        stand-in, and the stage compose (surface-stage.yml with its override) the keeper's staged founding stands on. The scratch forge stands with no hands: nothing here copies, links or binds the account's own credentials.
+#   tools/scratch-house.sh guard home=<dir>     the home guards alone (no env file read): the caller's static refusal of an unguarded home
 #   tools/scratch-house.sh check home=<dir>     the static refusals alone (no docker): prints the plan, or refuses by name
 #   tools/scratch-house.sh build home=<dir>     builds both scratch images from this checkout under the heavy lock
 #   tools/scratch-house.sh up    home=<dir>     the shim's own `up` under the scratch HOME
@@ -50,7 +51,7 @@ CLI="packages/lares-cli/bin/lares.mjs"
 PULAMA_MAIN="packages/lararium-node/dist/src/pulama-main.js"
 PULAMA_CLOSURE_FORMAT='{{ index .Config.Labels "lares.pulama.closure" }}'
 
-[ "$#" -gt 0 ] || die "usage: scratch-house.sh seat|check|build|up|read|stage|found|witness|down|prove home=<dir> [...]"
+[ "$#" -gt 0 ] || die "usage: scratch-house.sh guard|seat|check|build|up|read|stage|found|witness|down|prove home=<dir> [...]"
 verb=$1; shift
 home=""; house=""; port=4391; project=lares-scratch; build=""; pet=rehearsal; phase=after
 for a in "$@"; do
@@ -318,6 +319,7 @@ down() {
 }
 
 case "$verb" in
+  guard) printf 'scratch-house: the guards hold for home %s\n' "$home" ;;
   seat) seat ;;
   check) check ;;
   build) check; scratch_env; resolved_project >/dev/null; build_images ;;
@@ -341,5 +343,5 @@ case "$verb" in
     [ "$rc_stage" = 0 ] && [ "$rc_found" = 0 ] && [ "$rc_up" = 0 ] && [ "$rc_read" = 0 ] && [ "$rc_after" = 0 ] && [ "$rc_down" = 0 ] ;;
   stage) scratch_env; stage_keeper ;;
   found) scratch_env; found_staged ;;
-  *) die "no verb \"$verb\"; seat|check|build|up|read|stage|found|witness|down|prove" ;;
+  *) die "no verb \"$verb\"; guard|seat|check|build|up|read|stage|found|witness|down|prove" ;;
 esac
