@@ -111,7 +111,7 @@ export function readFloorDrifts(input: FloorDriftInputs): FloorDriftEntry[] {
     const moved = input.seed.ratchets.filter((r) => r.reading !== "same");
     // Each moved ratchet reads its stance (follow-lei S0): a skin waits as an offer, the engine stays held behind its own cadence.
     const stances = seedRatchetStances(input.seed.ratchets);
-    // The pin's own reading: a pin whose offering carries the seed's skins holds the offer already, so the status names no adopt.
+    // The pin's own reading: a pin whose offering carries the seed's skins holds the offer already, so the status names no offer.
     const onPin = input.seed.onPin === true && moved.every((r) => r.ratchet !== "engine");
     tiddlers.push({ word: "seed offer", grain: "seed", state: !onPin && ratchetsDiffer(input.seed.ratchets) ? "drifts" : "level", count: moved.length,
       carriers: moved.map((r) => r.ratchet === "floor" ? "the seed's floor" : r.ratchet), heads: [`seed ${input.seed.cid}`],

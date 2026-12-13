@@ -81,7 +81,7 @@ describe("the four drifts, each by its own word, and the one card", () => {
     const puts: Array<{ title: string; text: string; fields: Record<string, string> }> = [];
     const s = await readFloorStatus({}, doorsOver(() => driftedStatus(), puts));
     expect(s.drifts!.map((r) => r.word)).toEqual(["disk lag", "working ahead", "seed offer", "shadow tally"]);
-    expect(s.drifts!.find((r) => r.word === "seed offer")).toMatchObject({ state: "drifts", carriers: ["the seed's floor"], next: "lares vessel floor adopt" });
+    expect(s.drifts!.find((r) => r.word === "seed offer")).toMatchObject({ state: "drifts", carriers: ["the seed's floor"], next: "lares vessel floor seed" });
     expect(s.drifts!.find((r) => r.word === "disk lag")).toMatchObject({ state: "drifts", count: 1, carriers: ["lar:///ha.ka.ba/notes/x"], next: "lares vessel lay", act: "cure" });
     const text = floorStatusLines(s).join("\n");
     expect(text).not.toMatch(/(?<!seed's )floor moved/);
@@ -109,7 +109,7 @@ describe("the four drifts, each by its own word, and the one card", () => {
     expect(puts[0]).toEqual(puts[1]);
     expect(puts[0]!.title).toMatch(/^lar:\/\/\/ha\.ka\.ba\/memory\/state\/floor-[0-9a-f]{12}$/);
     expect(puts[0]!.text).toContain("seed offer");
-    expect(puts[0]!.text).toContain("read with `lares vessel floor adopt`");
+    expect(puts[0]!.text).toContain("read with `lares vessel floor seed`");
     const seedOf = (ratchets: RatchetDifference[]) => ({ genesis: { record, seed: { cid: "c".repeat(64), ratchets }, floorPin: null, line: "" } });
     status = driftedStatus(seedOf((["engine", "plugins"] as const).map(same).concat([{ ratchet: "grammar", record: "a", other: "b", reading: "moved" }, { ratchet: "floor", record: "a", other: "b", reading: "moved" }])));
     await readFloorStatus({}, doors);
@@ -190,11 +190,11 @@ describe("the seed offer entry names each moved ratchet's stance (follow-lei S0)
 
   test("RED: skins read offer and the engine reads held (engine), each with its line; the entry no longer says only a re-found takes it", () => {
     const entry = seedEntry([moved("engine"), moved("grammar"), moved("lararium"), same("plugins"), moved("floor")]);
-    expect(entry.detail).toContain("offer: grammar, lararium, the seed's floor adopt over a local floor");
+    expect(entry.detail).toContain("offer: grammar, lararium, the seed's floor follow at the next boot by themselves");
     expect(entry.detail).toContain("held (engine): the engine stays behind its own cadence threshold");
     expect(entry.detail).not.toContain("only a re-found takes it");
     expect(entry.detail).not.toContain("floor adopt stays held");
-    expect(entry.next).toBe("lares vessel floor adopt");
+    expect(entry.next).toBe("lares vessel floor seed");
   });
 
   test("CONTROL: an engine-only move reads held, and its next line reads the seed entry", () => {

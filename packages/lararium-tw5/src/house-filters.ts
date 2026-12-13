@@ -195,7 +195,7 @@ export function refuseUnknownHouseOperators(filter: string, known: readonly stri
     const name = match[1]!;
     if (known.includes(name)) continue;
     if (HOUSE_OPERATOR_NAMES.includes(name)) {
-      throw new VerbRefusal("house-filter-unknown", `house-filter-unknown: "${name}" names a house operator module (${HOUSE_OPERATOR_MODULE}) this wiki never registered: it boots a house skin cut before that module, so the filter refuses before it can read as a field name; cure: ${HOUSE_SKIN_CURE} (it names whether a seed carrying the module waits; \`lares vessel floor adopt\` takes one, and a seed baked before the module carries none)`);
+      throw new VerbRefusal("house-filter-unknown", `house-filter-unknown: "${name}" names a house operator module (${HOUSE_OPERATOR_MODULE}) this wiki never registered: it boots a house skin cut before that module, so the filter refuses before it can read as a field name; cure: ${HOUSE_SKIN_CURE} (it names whether a seed carrying the module waits; the image's next boot follows one by itself, and a seed baked before the module carries none)`);
     }
     throw new VerbRefusal("house-filter-unknown", `house-filter-unknown: "${name}" names no house function or registered operator (${known.join(", ")}); the filter refuses before it can read as a field name; cure: lares get title=${HOUSE_FILTERS_TITLE} (the carrier's \\function blocks name what resolves)`);
   }

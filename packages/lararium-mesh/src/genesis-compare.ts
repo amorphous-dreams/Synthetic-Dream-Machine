@@ -155,8 +155,9 @@ export function ratchetsDiffer(differences: readonly RatchetDifference[]): boole
  * THE SEED'S STANCES (the follow lei, S0; operator ruling 2026-11-25 follow-lei-lands). Each ratchet a newer seed moves reads one
  * of two stances, each with the one runnable line that acts on it:
  *
- *   · `offer` ~ a skin (grammar, lararium, plugins, and the seed's floor that names them): the vessel adopts it over a local
- *     floor (`lares vessel floor adopt`), forward only, at a boot; the founding record never moves.
+ *   · `offer` ~ a skin (grammar, lararium, plugins, and the seed's floor that names them): the next boot of the image that
+ *     carries it follows it by itself as a local floor over the accept's base (`@lararium/node` seed-follow), once per seed,
+ *     forward only; the founding record never moves, and `lares vessel floor seed` reads what the image offers.
  *   · `held (engine)` ~ the engine stays behind its own cadence threshold, never the kahu quorum (kahu.mem #/engine-cadence);
  *     each device takes it only by its own reboot onto it, so a re-found takes it today.
  *
@@ -165,8 +166,8 @@ export function ratchetsDiffer(differences: readonly RatchetDifference[]): boole
 export type SeedStance = "offer" | "held (engine)";
 export interface SeedRatchetStance { readonly ratchet: GenesisRatchet; readonly stance: SeedStance; readonly next: string }
 
-/** The line that acts on an offered skin: the adopt's preview over the pin's base (S2); `--apply` lands it by hand. */
-export const SEED_OFFER_NEXT = "lares vessel floor adopt";
+/** The line that reads an offered skin: the seed the image offers beside the founding record; the image's next boot follows it. */
+export const SEED_OFFER_NEXT = "lares vessel floor seed";
 /** The line that reads the held engine: the seed entry of the floor status. */
 export const SEED_HELD_NEXT = "lares vessel floor status grain=seed";
 
@@ -183,7 +184,7 @@ export function seedStanceWords(stances: readonly SeedRatchetStance[]): string {
   const offers = stances.filter((s) => s.stance === "offer");
   const held = stances.filter((s) => s.stance === "held (engine)");
   return [
-    ...(offers.length > 0 ? [`offer: ${offers.map((s) => name(s.ratchet)).join(", ")} adopt over a local floor, forward only, and the founding record never moves (\`${SEED_OFFER_NEXT}\`)`] : []),
+    ...(offers.length > 0 ? [`offer: ${offers.map((s) => name(s.ratchet)).join(", ")} follow at the next boot by themselves, a local floor over the accept's base, forward only, and the founding record never moves (\`${SEED_OFFER_NEXT}\` reads them)`] : []),
     ...(held.length > 0 ? [`held (engine): the engine stays behind its own cadence threshold, never the kahu quorum, and a re-found takes it today (\`${SEED_HELD_NEXT}\`)`] : []),
   ].join(" · ");
 }
@@ -197,7 +198,7 @@ export interface SeedToFoundingRecord {
   readonly floorPin: readonly RatchetDifference[] | null;
   /**
    * Whether the pin's plugins offering already carries the seed's skins (grammar, lararium, plugins), read against the SEED's own
-   * bytes: true where `lares vessel floor adopt` would answer unmoved; null where no seed, no pin or no offering read.
+   * bytes: true where the boot's seed follow would answer unmoved; null where no seed, no pin or no offering read.
    */
   readonly seedOnPin: boolean | null;
 }

@@ -1,6 +1,6 @@
 /**
  * floor-card-seed-pin — the seed entry reads the pin: a pin whose offering already carries the seed's skins reads level and names
- * no adopt, while a seed the pin lacks still reads as an offer with its adopt line.
+ * no offer, while a seed the pin lacks still reads as an offer the image's next boot follows.
  */
 import { describe, expect, test } from "vitest";
 import { readFloorDrifts } from "../src/floor-card.js";
@@ -13,17 +13,18 @@ const entryOf = (onPin: boolean | undefined, engine: "same" | "moved" = "same") 
 }).find((r) => r.word === "seed offer")!;
 
 describe("the seed entry reads the pin", () => {
-  test("a pin that carries the seed reads level and names no adopt", () => {
+  test("a pin that carries the seed reads level and names no offer", () => {
     const entry = entryOf(true);
     expect(entry.state).toBe("level");
     expect(entry.detail).toContain("the pin already carries this seed; serving stands on the founding record because");
-    expect(entry.next).not.toContain("adopt");
+    expect(entry.detail).not.toContain("follow at the next boot");
   });
-  test("CONTROL: a seed the pin lacks still waits as an offer with its adopt line", () => {
+  test("CONTROL: a seed the pin lacks still waits as an offer the next boot follows", () => {
     const entry = entryOf(undefined);
     expect(entry.state).toBe("drifts");
     expect(entry.detail).toContain("a newer seed waits");
-    expect(entry.next).toContain("adopt");
+    expect(entry.detail).toContain("follow at the next boot by themselves");
+    expect(entry.next).toBe("lares vessel floor seed");
   });
   test("a moved engine keeps the offer held even where the skins stand on the pin", () => {
     expect(entryOf(true, "moved").detail).toContain("a newer seed waits");
