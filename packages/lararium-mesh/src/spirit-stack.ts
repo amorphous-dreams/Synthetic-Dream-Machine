@@ -190,7 +190,7 @@ export function stackWrite(fields: Readonly<Record<string, string>>, body: strin
 /** The fields a stack line never carries as metadata: the record's envelope, the door's bookkeeping, and every cap's own field. */
 const ENVELOPE: ReadonlySet<string> = new Set([
   "title", "text", "tags", "type", "pet", "description", "role", "created", "modified", "creator", "modifier", "revision", "bag",
-  "cacheable", "namespace", "status", "uri-path", "spirit-id", "slot-budget", "record-budget", "true-up-every", "distilled", "aliases", "sealed", "offer-seq", "offered-by",
+  "cacheable", "namespace", "status", "uri-path", "spirit-id", "slot-budget", "record-budget", "true-up-every", "distilled", "aliases", "sealed",
   ...SPIRIT_CAPS.map((k) => k.field),
 ]);
 /** A metadata value past this many characters cuts in the stack line; the record keeps it whole. */

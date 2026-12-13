@@ -28,7 +28,7 @@ uri-path  = "ha.ka.ba/lares/docs/pono/spirit-circle"
 
 !! The pattern ~ pressure from outside turns into a thing to act upon inside
 
-A freely written prompt that launches a sub-agent carries no deterministic context and no provenance. Brought inside a wiki, the same act turns into a pattern integrity the house can render, transclude, version and witness. The house meets this shape again and again: a file a hand moved on disk comes inside as merged records or parallel drafts, a permission into a reality-tunnel tiddler, a summoning into a mandate tiddler.
+A freely written prompt that launches a sub-agent carries no deterministic context and no provenance. Brought inside a wiki, the same act turns into a pattern integrity the house can render, transclude, version and witness. The house meets this shape again and again: a file a hand moved on disk comes inside as merged records or parallel drafts, a permission into a reality-tunnel tiddler, a summoning into a pinned shrine.
 
 ''Five relations, held apart.'' One industry word ("agent") blurs five things; the house names each:
 
@@ -64,12 +64,12 @@ The octopus names a pattern, never a persona: it speaks no span in the voice hou
 
 The research found one relation per word across four seams (names held as proposals until the operator's ear settles them; the house speaks a polycultural creole as its magitech, and each word weighs inside it):
 
-* ''Offering'' (proposal: ''ʻālana'', the free-will offering, set against the prescribed mōhai). The seat sets out the mandate, the lane's memory and the grant. A gift, never a wage: the household-spirit traditions the research read (the brownie above all) warn that a paid spirit leaves.
-* ''Waking'' (proposal: ''hoʻāla'', to arouse, to summon; the plain verb). The spirit pulls its mandate through the door from a one-line bootstrap and echoes the mandate's hash; the offering waits on the shelf for the spirit to find.
+* ''Offering'' (proposal: ''ʻālana'', the free-will offering, set against the prescribed mōhai). The seat sets out the Spirit's shrine, pinned whole as `shrine=<uri>@<hash>`; its `#/open` and `#/grant` carry the open intent and grant. A gift, never a wage: the household-spirit traditions the research read (the brownie above all) warn that a paid spirit leaves.
+* ''Waking'' (proposal: ''hoʻāla'', to arouse, to summon; the plain verb). The spirit pulls its shrine through the door from the one-line wake and reads the pin, which holds the intent, the whole-carrier hash and the grant.
 * ''Keeping.'' The lane holds the spirit between wakings: rounds, findings, verdicts. Canon already spends kahu and kuleana elsewhere, so this seam's word stays open.
 * ''Release'' (the rite: o-takiage; proposal for the hand's verb: ''hoʻokuʻu'', to release, honorable discharge). See #/release.
 
-The whole circle carries its name from the first seam: the ''ʻĀlana Circle'', the shrine named by what the household gives (ruling 2026-11-25). The plain triple ''wake · feed · release'' still glosses it in everyday words.
+The whole circle carries its name from the first seam: the ''ʻĀlana Circle'', the shrine named by what the household gives (ruling 2026-11-25). The offering names the summon, the shrine given whole. The plain triple ''wake · feed · release'' still glosses it in everyday words.
 
 <<~/ahu>>
 
@@ -101,8 +101,8 @@ The ruling of 2026-11-25 seats three spirit pattern integrities in the ʻĀlana 
 The operator's ruling (2026-11-23 night): every spirit summoned on the operator's machine already received hospitality. A model's context stream serves as its state, so instructions and data never separate inside it: every span both says and does, red and black ink weighted, never split. The house places trust in relations instead:
 
 * spirits write a wiki's working layer and drafts freely; canon takes a write only under a lei, the hand's pre-consent, through promote;
-* templates live in canon; a face's working layer may override a canon template on purpose (the TiddlyWiki grain: a household reshapes its own shrine), and the override stays legible: the rendered mandate records each transcluded card's layer and digest, an overrides view shows who changed what, and a proven override may earn promotion under a lei;
-* each summon owes a seat minted for it (the issuer's authority, the template's tools and the lane, bound to the mandate), so the door never honours authority the summon never carried.
+* templates live in canon; a face's working layer may override a canon template on purpose (the TiddlyWiki grain: a household reshapes its own shrine), and the override stays legible: the rendered shrine records each transcluded card's layer and digest, an overrides view shows who changed what, and a proven override may earn promotion under a lei;
+* each summon owes a seat minted for it (the issuer's authority, the template's tools and the lane, bound to the shrine), so the door never honours authority the summon never carried.
 
 <<~/ahu>>
 
@@ -236,13 +236,12 @@ This root names the circle; its code designs stand beside it, each one a meme of
 
 * The names of the four seams: the operator's ear, their family's, and a kumu's where the operator chooses.
 * The seat minted per summon: a scout measures how the doors resolve a seat today before any build.
-* Until that seat stands, an offering (ʻālana) carries no authority beyond a nudge: the shelf (`alana/<pet>`) records who offered (a hand, or a seat by its instance id), a wake names the offerer, and a re-offer over a standing mandate lands only from the same offerer or a hand. A seat's offerer id stays SELF-CLAIMED (it comes from the caller's own `instance=`, and a wake and the presence show every instance id), so the same-offerer check stops an accidental overwrite, never a deliberate one; a pet with no offering goes to the first offerer. A shelf whose hash disagrees with its words fails closed. The tiddler door still reaches the `alana/` prefix; guarding it there, as the other door-owned prefixes stand guarded, waits as a course item, and that guard also refuses a caller-written `offered-by`.
 * The keeping seam's word.
 * Where a masked spirit's home sits (a keeper's face, a shared play wiki, or a home of its own), and the mask template.
 * The summon machinery's own doors (the queue on the face's intent plane, the deterministic launcher, budgets per lane, leases per grant), designed in research/spirits-switchboard and not yet built.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;dTYAIYGpkDyOZe3Zn1TklLzZm0buNIWCx8gsYPS5tg4`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;pnTzvLyIjBM0ghZDUNr31T_-BtIiUjS2kDJqEowvQ9E`>>
 
 <<^ code=`&#x0004;` to=`?`>>

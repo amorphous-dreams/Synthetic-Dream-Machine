@@ -48,7 +48,7 @@ export const CARD_HELD_FIELDS: ReadonlySet<string> = new Set([
   // A MASK'S FRAME: its keepers hold the pen, so a wearer's slot verbs true the instances and the story, never the character.
   "canon", "keepers", "stage", "look", "voice", "handle", "goals", "sealed", "template",
   // THE STACK'S OWN FIELDS: each cap's value lands through `#/has` (or the door's own act), never as a loose field write.
-  ...SPIRIT_CAPS.map((k) => k.field), "offer-seq", "offered-by",
+  ...SPIRIT_CAPS.map((k) => k.field),
 ]);
 /** The card field a slot names (`#/open` -> `open`), or null where the slot names no writable field. */
 export function cardField(slot: string): string | null {
