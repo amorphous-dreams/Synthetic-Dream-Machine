@@ -20,9 +20,16 @@
 #        the harness route there), seals the vessel and its face, and lights the keeper by that same route. Asserts the keeper
 #        read `opens` or `already-unlocked` and the image stands admitted. Refuses unless the scratch gate holds, the marker
 #        stands and no vessel runs. `up` then stands the vessel over the lit keeper.
+#   tools/scratch-house.sh witness home=<dir> [phase=before|after] [pet=<name>]
+#        reads the staged scene, each read by exit code. phase=before (after stage, before found) is the negative control: the
+#        keeper reads dark and no admission record rests, so the reads below can fail. phase=after (default, over the standing
+#        vessel): the keeper lit with the fire, an admission record under hearth/pulama/records, `pulama status` rc 0, the
+#        vessel and forge-node healthy, census rc 0, no `[vessel-identity] no key file` in the vessel's log, a wiki put read
+#        back by get, and `spirit om` then `spirit hum` for the rehearsal pet, each rc 0.
 #   tools/scratch-house.sh down  home=<dir>     takes the scratch project down (pūlama profile too) and reads zero containers
-#   tools/scratch-house.sh prove home=<dir> [build=true]
-#        up -> read -> down end to end; the down runs whatever the up or read answered
+#   tools/scratch-house.sh prove home=<dir> [house=<dir>] [build=true]
+#        [seat (when house= names one)] -> [build] -> stage -> witness before -> found -> up -> read -> witness after -> down
+#        end to end; the down runs whatever any step answered, and takes the project's volumes with it
 #
 # WHAT THE RUNG REACHES: `up` stands the keeper DARK and the vessel at the locked floor, where it serves its public shelf and
 # answers reads. `stage` then `found` light the keeper by the staged founding over a scratch house alone: the stage override
@@ -43,9 +50,9 @@ CLI="packages/lares-cli/bin/lares.mjs"
 PULAMA_MAIN="packages/lararium-node/dist/src/pulama-main.js"
 PULAMA_CLOSURE_FORMAT='{{ index .Config.Labels "lares.pulama.closure" }}'
 
-[ "$#" -gt 0 ] || die "usage: scratch-house.sh seat|check|build|up|read|stage|found|down|prove home=<dir> [...]"
+[ "$#" -gt 0 ] || die "usage: scratch-house.sh seat|check|build|up|read|stage|found|witness|down|prove home=<dir> [...]"
 verb=$1; shift
-home=""; house=""; port=4391; project=lares-scratch; build=""; pet=rehearsal
+home=""; house=""; port=4391; project=lares-scratch; build=""; pet=rehearsal; phase=after
 for a in "$@"; do
   case "$a" in
     home=*) home=${a#home=} ;;
@@ -54,7 +61,8 @@ for a in "$@"; do
     project=*) project=${a#project=} ;;
     build=*) build=${a#build=} ;;
     pet=*) pet=${a#pet=} ;;
-    *) die "$verb takes home=, house=, port=, project=, build= and pet=, and \"$a\" names none of them" ;;
+    phase=*) phase=${a#phase=} ;;
+    *) die "$verb takes home=, house=, port=, project=, build=, pet= and phase=, and \"$a\" names none of them" ;;
   esac
 done
 [ -n "$home" ] || die "$verb wants home=<dir>: the scratch HOME"
@@ -202,17 +210,17 @@ read_vessel() {
 # THE SCRATCH GATE: every stage or found act passes it first. The top-level guards (HOME apart from the account, an env file that
 # is not the operator's) already held; here the static refusals of `check` hold, the compose resolves a project other than
 # lares-surface, and the scratch house stands apart from the operator's.
-scratch_gate() {
+scratch_gate() { # $1 = running: the act reads a standing vessel, so none-standing is no part of its gate
   check >/dev/null
   resolved_project >/dev/null
   [ -n "$s_house" ] && [ "$(realpath -m -- "$s_house")" != "$(realpath -m -- "$account_home")" ] || die "the scratch house names the account's home"
-  if [ -n "$(dc ps -q --status running lares)" ]; then die "a vessel runs in the scratch project; the staged founding runs with none standing (down first)"; fi
+  if [ "${1:-}" != running ] && [ -n "$(dc ps -q --status running lares)" ]; then die "a vessel runs in the scratch project; the staged founding runs with none standing (down first)"; fi
 }
 
 # The class directories the shim's `ensure_house` makes, made here so the keeper's binds find them as the operator.
 stage_dirs() {
-  for c in hearth sensoriums faces realms library config forge; do mkdir -p -- "$s_house/$c"; done
-  mkdir -p -- "$s_house/forge/benches" "$s_house/hearth/pulama" "$s_house/lock"
+  for c in hearth sensoriums faces realms library config forge; do mkdir -p -- "$s_house/$c" || die "cannot make $s_house/$c"; done
+  mkdir -p -- "$s_house/forge/benches" "$s_house/hearth/pulama" "$s_house/lock" || die "cannot make the keeper's state directory under $s_house"
 }
 
 stage_keeper() {
@@ -227,7 +235,7 @@ stage_keeper() {
   frame=$(docker run --rm -e LAR_ROOT=/lar "$image" node "$CLI" vessel floor seed genesis=/app/genesis image="$digest" 2>/dev/null | tail -n 1) || frame=""
   case "$frame" in '{'*) report=$frame ;; *) report=$digest ;; esac
   dc exec -T pulama node "$PULAMA_MAIN" image "$report" </dev/null || die "the pūlama refused the image report for $digest"
-  id=$(dc ps -q --status running pulama)
+  id=$(dc ps -q --status running pulama) || die "the pūlama's container reads no id"
   closure=$(docker inspect --format "$PULAMA_CLOSURE_FORMAT" "$id" 2>/dev/null | tr -d '\r') || closure=""
   if printf '%s' "$closure" | grep -Eq '^sha256:[0-9a-f]{64}$'; then
     dc exec -T pulama node "$PULAMA_MAIN" closure "$closure" </dev/null >/dev/null || die "the pūlama refused its closure report"
@@ -250,9 +258,60 @@ found_staged() {
   printf 'scratch-house: founded %s; the keeper stands lit and the image admitted\n' "$pet"
 }
 
+# The keeper's status, flattened as the shim's own reads flatten it.
+keeper_flat() { dc exec -T pulama node "$PULAMA_MAIN" status </dev/null 2>/dev/null | tr -d ' \t\r\n'; }
+# Whether an admission record rests under the keeper's state (the shim's own `pulama_admitted_last` read of the same directory).
+admitted_record_stands() {
+  a_dir="$s_house/hearth/pulama/records"
+  [ -d "$a_dir" ] || return 1
+  grep -l 'lares/pulama/admitted/' "$a_dir"/*.json >/dev/null 2>&1
+}
+wit() { printf 'scratch-house: witness %-34s %s\n' "$1" "$2"; }
+
+witness_scene() {
+  flat=$(keeper_flat) || flat=""
+  if [ "$phase" = before ]; then
+    # THE NEGATIVE CONTROL: before the founding the same reads must come back dark and absent, else the reads below prove nothing.
+    case "$flat" in *'"lit":true'*) die "witness before: the keeper reads lit ahead of any founding, so the lit read cannot fail" ;; esac
+    if admitted_record_stands; then die "witness before: an admission record rests ahead of any founding, so the record read cannot fail"; fi
+    wit "keeper dark, no admission (control)" ok
+    return 0
+  fi
+  [ "$phase" = after ] || die "phase= wants before or after"
+  case "$flat" in *'"lit":true'*) ;; *) die "witness: the keeper reads no lit (status: $flat)" ;; esac
+  case "$flat" in *'"fire":true'*) ;; *) die "witness: the keeper holds no fire (status: $flat)" ;; esac
+  wit "keeper lit, fire held" ok
+  (cd "$ROOT" && bash tools/lares-container.sh pulama status </dev/null >/dev/null) || die "witness: the shim's pulama status exits nonzero"
+  wit "shim pulama status" ok
+  admitted_record_stands || die "witness: no lares/pulama/admitted record rests under $s_house/hearth/pulama/records"
+  wit "admission record rests" ok
+  for svc in lares forge-node; do
+    cid=$(dc ps -q --status running "$svc" | head -n 1)
+    [ -n "$cid" ] || die "witness: no $svc runs"
+    health=$(docker inspect --format '{{.State.Health.Status}}' "$cid" 2>/dev/null || printf 'none')
+    [ "$health" = healthy ] || die "witness: $svc reads $health"
+    wit "$svc healthy" ok
+  done
+  (cd "$ROOT" && bash tools/lares-container.sh census </dev/null >/dev/null) || die "witness: census exits nonzero"
+  wit "census" ok
+  vid=$(dc ps -q --status running lares | head -n 1)
+  if docker logs "$vid" 2>&1 | grep -qF '[vessel-identity] no key file'; then die "witness: the vessel's log names a missing identity key file"; fi
+  wit "vessel log names no missing key" ok
+  # THE WIKI: a put by the staged face reads back by get (the recipe a bare put lands in stands unread here; a red names it).
+  wtitle="lar:///rehearsal.surface.stands/$(env_value COMPOSE_PROJECT_NAME "$env_file")"
+  wtext="rehearsal-$(env_value COMPOSE_PROJECT_NAME "$env_file")"
+  dc exec -T lares node "$CLI" put title="$wtitle" text="$wtext" json=true </dev/null >/dev/null || die "witness: put refused"
+  dc exec -T lares node "$CLI" get title="$wtitle" json=true </dev/null | grep -qF "$wtext" || die "witness: get read back no $wtext"
+  wit "wiki put then get" ok
+  # THE BREATH: a stream wakes (om) and ends (hum) for the rehearsal pet, each exit 0.
+  dc exec -T lares node "$CLI" spirit om "$pet" </dev/null >/dev/null || die "witness: spirit om refused for $pet"
+  dc exec -T lares node "$CLI" spirit hum "$pet" </dev/null >/dev/null || die "witness: spirit hum refused for $pet"
+  wit "spirit om then hum" ok
+}
+
 down() {
   p=$(resolved_project)
-  dc down
+  dc down -v
   left=$(docker ps -aq --filter "label=com.docker.compose.project=$p" | wc -l | tr -d ' ')
   printf 'scratch-house: %s containers remain in project %s\n' "$left" "$p"
   [ "$left" = 0 ]
@@ -265,16 +324,22 @@ case "$verb" in
   up) check; scratch_env; resolved_project >/dev/null; up ;;
   read) check; scratch_env; read_vessel ;;
   down) check; scratch_env; down ;;
+  witness) scratch_env; scratch_gate running; witness_scene ;;
   prove)
+    [ -z "$house" ] || seat
     check; scratch_env; resolved_project >/dev/null
     [ "$build" != true ] || build_images
-    up_rc=0; read_rc=0; down_rc=0
-    up || up_rc=$?
-    [ "$up_rc" -ne 0 ] || read_vessel || read_rc=$?
-    down || down_rc=$?
-    printf 'scratch-house: prove up=%s read=%s down=%s\n' "$up_rc" "$read_rc" "$down_rc"
-    [ "$up_rc" = 0 ] && [ "$read_rc" = 0 ] && [ "$down_rc" = 0 ] ;;
-  stage) stage_keeper ;;
-  found) found_staged ;;
-  *) die "no verb \"$verb\"; seat|check|build|up|read|stage|found|down|prove" ;;
+    # Each step runs only while every step before it answered 0; the down runs whatever came before.
+    rc_stage=0; rc_before=0; rc_found=0; rc_up=0; rc_read=0; rc_after=0; rc_down=0
+    (phase=before; stage_keeper && witness_scene) || rc_stage=$?
+    [ "$rc_stage" -ne 0 ] || (found_staged) || rc_found=$?
+    [ "$rc_stage" -ne 0 ] || [ "$rc_found" -ne 0 ] || up || rc_up=$?
+    [ "$rc_stage" -ne 0 ] || [ "$rc_found" -ne 0 ] || [ "$rc_up" -ne 0 ] || read_vessel || rc_read=$?
+    [ "$rc_stage" -ne 0 ] || [ "$rc_found" -ne 0 ] || [ "$rc_up" -ne 0 ] || [ "$rc_read" -ne 0 ] || (phase=after; scratch_gate running; witness_scene) || rc_after=$?
+    down || rc_down=$?
+    printf 'scratch-house: prove stage+before=%s found=%s up=%s read=%s after=%s down=%s\n' "$rc_stage" "$rc_found" "$rc_up" "$rc_read" "$rc_after" "$rc_down"
+    [ "$rc_stage" = 0 ] && [ "$rc_found" = 0 ] && [ "$rc_up" = 0 ] && [ "$rc_read" = 0 ] && [ "$rc_after" = 0 ] && [ "$rc_down" = 0 ] ;;
+  stage) scratch_env; stage_keeper ;;
+  found) scratch_env; found_staged ;;
+  *) die "no verb \"$verb\"; seat|check|build|up|read|stage|found|witness|down|prove" ;;
 esac

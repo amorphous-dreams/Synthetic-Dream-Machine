@@ -141,3 +141,26 @@ test('check refuses a stage file that names another checkout, another house or g
   rmSync(over);
   assert.match(run('check', `home=${home}`).stderr, /stage files stand missing/);
 }));
+
+test('witness refuses an unseated home, and the scene reads its negative control before any founding', () => scratch((dir) => {
+  assert.match(run('witness', `home=${join(dir, 'home')}`).stderr, /no env file .*run seat first/);
+  const body = readFileSync(tool, 'utf8');
+  const scene = body.slice(body.indexOf('witness_scene() {'), body.indexOf('\ndown() {'));
+  assert.ok(scene.indexOf('"$phase" = before') > 0 && scene.indexOf('"$phase" = before') < scene.indexOf('"lit":true\'*) ;;'), 'the dark control reads first');
+  for (const read of ['"fire":true', 'pulama status', 'lares/pulama/admitted', 'forge-node', 'census', '[vessel-identity] no key file', ' put title=', ' get title=', 'spirit om', 'spirit hum']) {
+    assert.ok(scene.includes(read), `the scene reads ${read}`);
+  }
+}));
+
+test('prove walks stage -> before -> found -> up -> read -> after -> down, and the down runs whatever answered', () => {
+  const body = readFileSync(tool, 'utf8');
+  const prove = body.slice(body.indexOf('  prove)'), body.indexOf('  *) die "no verb'));
+  const order = ['stage_keeper && witness_scene', 'found_staged', ' up ||', 'read_vessel ||', 'witness_scene) || rc_after', 'down || rc_down'];
+  let at = -1;
+  for (const step of order) { const i = prove.indexOf(step); assert.ok(i > at, `${step} follows its predecessor`); at = i; }
+  assert.match(prove, /phase=before; stage_keeper/);
+  assert.match(prove, /\[ "\$build" != true \] \|\| build_images/);
+  const live = body.split('\n').filter((l) => !l.trim().startsWith('#')).join('\n');
+  assert.doesNotMatch(live, /docker volume|docker (stop|kill|rm)\b|docker system|docker compose[^\n]*\b(stop|kill|rm)\b/, 'the burn rides compose down -v alone');
+  assert.match(live, /dc down -v/);
+});
