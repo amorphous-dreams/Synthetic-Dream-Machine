@@ -113,3 +113,31 @@ if (process.argv.includes('found')) console.log('{"data":{"cards":[]}}');
     });
   }
 }
+
+test('the surface rehearsal seats the harness route in its stage override alone, never in the surface compose, and binds tools read-only', () => {
+  const temp = mkdtempSync(join(tmpdir(), 'surface-stage-seat-'));
+  try {
+    const home = join(temp, 'home');
+    const seated = spawnSync('bash', ['tools/scratch-house.sh', 'seat', `home=${home}`, `house=${join(temp, 'house')}`], { encoding: 'utf8' });
+    assert.equal(seated.status, 0, seated.stderr);
+    const over = readFileSync(join(home, '.lares/surface-stage.override.yml'), 'utf8');
+    const stage = readFileSync(join(home, '.lares/surface-stage.yml'), 'utf8');
+    // The override carries the same three seat lines the mesh anchor carries, on both keeper services.
+    assert.match(over, /LAR_STAGE_DIR: \/lar\n/);
+    assert.match(over, /LARES_TEST_FOUNDING: "1"\n/);
+    assert.match(over, /NODE_OPTIONS: "--import=file:\/\/\/app\/tools\/test-ward-route.mjs"/);
+    assert.match(over, /services:\n  pulama: \*stage-seat\n  pulama-b: \*stage-seat\n$/);
+    assert.equal((over.match(/NODE_OPTIONS:/g) ?? []).length, 1, 'one anchor seats every keeper');
+    assert.doesNotMatch(over, /^  lares:|^  forge-node:|^  offline:/m, 'no vessel, forge or offline service takes the seat');
+    // The tools bind and the marker bind both read only.
+    assert.match(over, /target: \/app\/tools\n      read_only: true/);
+    assert.match(over, /target: \/lar\/\.lar-test-scratch\n      read_only: true/);
+    assert.doesNotMatch(over, /read_only: false/);
+    // The stage file reaches the surface compose by include and holds no seat of its own.
+    assert.match(stage, /^include:\n  - path:\n      - .*\/docker-compose\.surface\.yml\n/);
+    assert.doesNotMatch(stage, /LAR_STAGE_DIR|LARES_TEST_FOUNDING|test-ward-route/);
+    for (const file of ['docker-compose.surface.yml', 'tools/lares-container.sh']) {
+      assert.doesNotMatch(read(file), /LARES_TEST_FOUNDING|test-container-route|test-ward-route/, file);
+    }
+  } finally { rmSync(temp, { recursive: true, force: true }); }
+});
