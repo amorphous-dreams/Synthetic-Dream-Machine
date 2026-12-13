@@ -204,7 +204,7 @@ read_vessel() {
   printf 'scratch-house: vessel %s health=%s\n' "$id" "$health"
   [ "$health" = healthy ] || die "the vessel reads $health"
   rc=0
-  (cd "$ROOT" && bash tools/lares-container.sh census </dev/null) || rc=$?
+  (cd "$ROOT" && bash tools/lares-container.sh vessel census </dev/null) || rc=$?
   printf 'scratch-house: census exit=%s\n' "$rc"
   (cd "$ROOT" && bash tools/lares-container.sh pulama status </dev/null) || printf 'scratch-house: pulama status exit=%s\n' "$?"
   return "$rc"
@@ -304,7 +304,7 @@ witness_scene() {
     case "$said" in *'"relation":"ground"'*|*'"relation":"trust"'*|*'"relation":"door"'*) die "witness: forge-node reads a broken relation beside its hands: $said" ;; esac
     wit "forge-node stands handless (ground, trust, door answer)" ok
   done
-  (cd "$ROOT" && bash tools/lares-container.sh census </dev/null >/dev/null) || die "witness: census exits nonzero"
+  (cd "$ROOT" && bash tools/lares-container.sh vessel census </dev/null >/dev/null) || die "witness: census exits nonzero"
   wit "census" ok
   vid=$(dc ps -q --status running lares | head -n 1)
   if docker logs "$vid" 2>&1 | grep -qF '[vessel-identity] no key file'; then die "witness: the vessel's log names a missing identity key file"; fi
