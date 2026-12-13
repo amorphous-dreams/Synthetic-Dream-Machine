@@ -137,7 +137,7 @@ export interface PersonaSelvesPlane {
   /**
    * Write one name of the face at `handleIndex` into that face's own record; an empty value clears it. `plane`
    * false where this vessel carries no record for that face; `written` false where the record keeps what it holds
-   * (a newer write, or, under `fill`, any write at all). A name throws on any rest but sealed; a clear runs on a
+   * (under `fill`, any write at all). A name throws on any rest but sealed; a clear runs on a
    * clear rest and throws on a shut one.
    */
   write(handleIndex: number, name: PersonaSelfNameKind, value: string, opts?: { readonly fill?: boolean }):

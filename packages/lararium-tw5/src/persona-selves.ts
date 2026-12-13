@@ -14,12 +14,12 @@
  * THE PER-FIELD STAMP (no whole-record clobber). Each name carries its own value+stamp pair — `petname` beside
  * `petname@`, `handle` beside `handle@`. A rename on one vessel writes only that field's pair, so a concurrent
  * rename of a DIFFERENT persona, or of the OTHER name on the same persona, touches different keys entirely and
- * the Automerge field-merge keeps both. Where two devices renamed the SAME field concurrently, the later stamp
- * reads — a last-writer-wins the human can see and correct, never a silently dropped edit.
+ * the Automerge field-merge keeps both. Where two devices renamed the SAME field concurrently, Automerge's own
+ * merge of that field settles the pair, and the human can see and correct the outcome by renaming again.
  *
- * NO CLOCK AUTHORITY. The stamp orders concurrent edits and settles nothing else: two vessels of one human
- * carry no shared now (causal-islands), so a stamp reads as an ordering hint the human may overrule by
- * renaming again. Nothing gates on it, and no reader treats it as a time.
+ * NO CLOCK AUTHORITY. The stamp witnesses a write and decides nothing: two vessels of one human carry no
+ * shared now (causal-islands), so a vessel whose clock reads behind still renames, and a clock set ahead locks
+ * no name. Nothing gates on the stamp, and no reader treats it as a time.
  *
  * Meme: lar:///ha.ka.ba/lares/api/pono/persona-policy
  */
@@ -55,7 +55,7 @@ export function foldPersonaSelf(fields: PersonaSelfFields): PersonaSelf {
 /**
  * Write ONE name onto a self tiddler's fields, stamping only that name's pair. Every other field rides through
  * untouched, so a fleet-mate's concurrent edit to the other name — or to another persona — never gets dropped
- * by a whole-record merge. `stamp` orders concurrent writes to THIS field and nothing else.
+ * by a whole-record merge. `stamp` rides beside the value as a witness and gates nothing.
  */
 export function withPersonaSelfName(
   fields: PersonaSelfFields,
@@ -64,10 +64,8 @@ export function withPersonaSelfName(
   value: string,
   stamp: string,
 ): PersonaSelfFields {
-  const held = fields[stampField(name)];
-  // A stamp that does not advance loses to what the doc already holds — an out-of-order arrival from a
-  // fleet-mate never overwrites a newer name with an older one.
-  if (typeof held === "string" && held >= stamp && typeof fields[name] === "string") return fields;
+  // The write always lands its value. The stamp rides beside it as a witness; no comparison against a held
+  // stamp decides whether the write lands.
   return {
     ...fields,
     title: personaSelfTiddlerUri(handleIndex),
@@ -76,7 +74,7 @@ export function withPersonaSelfName(
   };
 }
 
-/** Drop ONE name from a self tiddler's fields, advancing its stamp so the clear outranks a stale rename. */
+/** Drop ONE name from a self tiddler's fields, writing its stamp as a witness; the clear lands like any write. */
 export function withoutPersonaSelfName(
   fields: PersonaSelfFields,
   handleIndex: number,

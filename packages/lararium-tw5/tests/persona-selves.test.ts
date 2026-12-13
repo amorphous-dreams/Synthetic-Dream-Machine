@@ -3,7 +3,7 @@
  *
  * The property that earns this module its existence reads as a REFUSAL TO CLOBBER: two vessels of one human
  * rename different things concurrently and BOTH edits survive, because each name carries its own value+stamp
- * pair and a write touches nothing else. These pin that, pin the stale-arrival rule, and pin what the fold
+ * pair and a write touches nothing else. These pin that, pin that no stamp gates a write, and pin what the fold
  * refuses to read (every non-selves tiddler the persona bag carries beside these labels).
  *
  * Canon: lar:///ha.ka.ba/lares/api/pono/persona-policy
@@ -36,11 +36,12 @@ describe("one self tiddler — two names, two stamps, no shared field", () => {
     expect(f["handle@"]).toBe(T1);
   });
 
-  test("★ a STALE arrival never overwrites a newer name — the older stamp loses ★", () => {
+  test("★ a write stamped EARLIER than the held stamp still lands; the stamp rides as witness ★", () => {
     const fresh = withPersonaSelfName({}, 1, "petname", "current", T2);
-    const stale = withPersonaSelfName(fresh, 1, "petname", "old", T0);
-    expect(stale).toBe(fresh);                       // returned unchanged — the caller can see it wrote nothing
-    expect(foldPersonaSelf(stale).petname).toBe("current");
+    const behind = withPersonaSelfName(fresh, 1, "petname", "renamed", T0);
+    expect(behind).not.toBe(fresh);
+    expect(foldPersonaSelf(behind).petname).toBe("renamed");
+    expect(behind["petname@"]).toBe(T0);             // the stamp witnesses the write and decides nothing
   });
 
   test("a LATER stamp does advance the name — a real rename lands", () => {
@@ -49,12 +50,12 @@ describe("one self tiddler — two names, two stamps, no shared field", () => {
     expect(foldPersonaSelf(next).petname).toBe("current");
   });
 
-  test("clearing a name stamps the clear, so it outranks a stale rename still in flight", () => {
+  test("clearing a name writes its stamp as witness, and a later write lands whatever its stamp", () => {
     const named   = withPersonaSelfName({}, 3, "handle", "Kahu Gamma", T0);
     const cleared = withoutPersonaSelfName(named, 3, "handle", T1);
     expect(foldPersonaSelf(cleared).handle).toBeUndefined();
-    // A rename stamped BEFORE the clear cannot resurrect the name.
-    expect(foldPersonaSelf(withPersonaSelfName(cleared, 3, "handle", "resurrected", T0)).handle).toBeUndefined();
+    // A rename stamped BEFORE the clear lands too; the stamp gates nothing.
+    expect(foldPersonaSelf(withPersonaSelfName(cleared, 3, "handle", "renamed-again", T0)).handle).toBe("renamed-again");
   });
 
   test("a whitespace-only value folds ABSENT — a blank never reads as a name", () => {
@@ -106,10 +107,10 @@ describe("the concurrent-fleet case, played out", () => {
     expect(foldPersonaSelf(merged)).toEqual({ petname: "new-label", handle: "Kahu Alpha" });
   });
 
-  test("two vessels rename the SAME name — the later stamp reads, and the human can rename again", () => {
+  test("two vessels rename the SAME name — each write lands its value, and the human can rename again", () => {
     const base  = withPersonaSelfName({}, 0, "petname", "old", T0);
     const later = withPersonaSelfName(base, 0, "petname", "b-wins", T2);
-    // An earlier write arriving afterwards loses, so the outcome never depends on delivery order.
-    expect(foldPersonaSelf(withPersonaSelfName(later, 0, "petname", "a-late", T1)).petname).toBe("b-wins");
+    // An earlier-stamped write arriving afterwards lands; concurrent writes settle by Automerge's field merge.
+    expect(foldPersonaSelf(withPersonaSelfName(later, 0, "petname", "a-late", T1)).petname).toBe("a-late");
   });
 });

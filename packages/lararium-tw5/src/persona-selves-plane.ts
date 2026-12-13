@@ -44,8 +44,9 @@ export async function readPersonaSelves(store: LarTiddlerStore): Promise<readonl
 /**
  * Write ONE name onto a persona's self tiddler; an empty `value` clears it. Only that name's value+stamp pair
  * moves, so a fleet-mate's concurrent rename of the other name, or of another persona, survives the merge.
- * `stamp` orders concurrent writes of this one field and settles nothing else. Answers `written: false` where a
- * stamp the plane already holds outranks this one, so the plane keeps the newer name.
+ * `stamp` rides beside the value as a witness and decides nothing: every write lands its value, and concurrent
+ * writes from two vessels settle by Automerge's merge of the field. Answers `written: false` only under `fill`
+ * where a name already stood.
  *
  * `fill` writes only where the plane never held this name (no stamp stands for it): a vessel that carries up a
  * name it set long ago never replaces a name, or a clear, some other vessel of the face wrote since.
@@ -64,7 +65,6 @@ export async function writePersonaSelfName(
   const fields = trimmed.length > 0
     ? withPersonaSelfName(prev, handleIndex, name, trimmed, stamp)
     : withoutPersonaSelfName(prev, handleIndex, name, stamp);
-  if (fields === prev) return { written: false };
   const next: LarTiddlerRecord = {
     tiddler: { ...fields, title } as LarTiddlerRecord["tiddler"],
     meta: { authority: "lares-verb" },

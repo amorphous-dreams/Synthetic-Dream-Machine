@@ -7,7 +7,7 @@
  *       alone: face 0's record holds nothing of face 1, and the read answers each record for its own face only,
  *       even where a record's document holds a stray tiddler for another index.
  *   R3  a face this vessel carries no record for writes nothing and says so (`plane: false`).
- *   R4  the later rename reads; a stamp the record outranks writes nothing.   R5  `fill` never replaces.
+ *   R4  every rename lands whatever its stamp.   R5  `fill` never replaces.
  *   R6  a record whose document this Repo cannot open refuses by throwing.
  *   R7  the Repo's own records: each face's record derives off its group (`selvesRecordOf`), stands on first ask with
  *       no url carried, and a face whose plane no proof vouched for carries none. (W1-W5 stand in `selves-record-*`.)
@@ -67,15 +67,15 @@ describe("each face's persona plane off the main thread's Repo", () => {
     expect([...Object.keys(p0.doc()!.tiddlers), ...Object.keys(p1.doc()!.tiddlers)]).toEqual([]);
   });
 
-  test("R4 — the later rename reads; a stamp the plane outranks writes nothing", async () => {
+  test("R4 — every rename lands whatever its stamp", async () => {
     const repo = new Repo({});
     const persona = repo.create<LarDoc>(emptyLarDoc());
     const stamps = ["t2", "t3", "t1"];
     const plane = personaSelvesPlaneOver(async () => [{ handleIndex: 0, store: async () => new AutomergeDocStore(persona as never, selvesRecordOf(G0).bagId), rest: sealed }], { stamp: () => stamps.shift()! });
     await plane.write(0, "petname", "first");
     expect(await plane.write(0, "petname", "second")).toEqual({ written: true, plane: true });
-    expect(await plane.write(0, "petname", "a-stale-arrival")).toEqual({ written: false, plane: true });   // control
-    expect(await plane.read()).toEqual([{ handleIndex: 0, petname: "second" }]);
+    expect(await plane.write(0, "petname", "a-behind-clock")).toEqual({ written: true, plane: true });   // stamp t1 behind t3 still lands
+    expect(await plane.read()).toEqual([{ handleIndex: 0, petname: "a-behind-clock" }]);
   });
 
   test("R5 — fill lands over nothing and never over a name the plane holds", async () => {

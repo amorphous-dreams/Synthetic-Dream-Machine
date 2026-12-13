@@ -6,8 +6,7 @@
  *   P2  the two names carry separate stamps: a Handle write never re-stamps the pet-name.
  *   P3  the fold answers ascending by handle-index.
  *   P4  an empty value clears one name and leaves the other standing.
- *   P5  a stamp the plane already outranks writes nothing and says so.
- *       CONTROL: the same write under a later stamp lands.
+ *   P5  a write stamped earlier than the held stamp still lands; the stamp rides as witness.
  *   P6  only the persona's own self tiddler moves; the identity machinery beside it stays untouched and unread.
  *   P7  a handle-index that names no face refuses; nothing lands.
  *   P8  no move takes a seat claim: the written tiddler carries the two names, their stamps and its title alone.
@@ -56,12 +55,12 @@ describe("the two names on the persona plane", () => {
     expect(await readPersonaSelves(s)).toEqual([{ handleIndex: 3, handle: "Kahu Gamma" }]);
   });
 
-  test("P5 — a stamp the plane outranks writes nothing; a later stamp lands", async () => {
+  test("P5 — a write stamped earlier than the held stamp still lands", async () => {
     const s = store();
     await writePersonaSelfName(s, 0, "petname", "the-newer-name", "t5");
-    expect(await writePersonaSelfName(s, 0, "petname", "a-stale-name", "t4")).toEqual({ written: false });
-    expect(await readPersonaSelves(s)).toEqual([{ handleIndex: 0, petname: "the-newer-name" }]);
-    expect(await writePersonaSelfName(s, 0, "petname", "the-newest-name", "t6")).toEqual({ written: true });   // control
+    expect(await writePersonaSelfName(s, 0, "petname", "a-behind-clock-name", "t4")).toEqual({ written: true });
+    expect(await readPersonaSelves(s)).toEqual([{ handleIndex: 0, petname: "a-behind-clock-name" }]);
+    expect(await writePersonaSelfName(s, 0, "petname", "the-newest-name", "t6")).toEqual({ written: true });
     expect(await readPersonaSelves(s)).toEqual([{ handleIndex: 0, petname: "the-newest-name" }]);
   });
 

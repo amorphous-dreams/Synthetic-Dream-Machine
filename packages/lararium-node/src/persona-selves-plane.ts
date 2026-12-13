@@ -18,8 +18,8 @@
  * WHAT CROSSES A PORT. The record's own document syncs between this Repo and the face's other vessels by the fleet sync
  * the plane rides, resting sealed on each under that vessel's own session. No message beside that document carries a name.
  *
- * The stamp beside each name orders two concurrent renames of that one field on a face's own vessels, and it decides
- * nothing else: no act runs or waits on it.
+ * The stamp beside each name witnesses a rename and decides nothing: every write lands its value, concurrent renames of
+ * one field settle by Automerge's merge, and no act runs or waits on the stamp.
  *
  * A NAME RIDES ONLY ONTO A REST THAT SEALS. Cleartext rests in the live wiki and the operator's projected files alone
  * (lar:///ha.ka.ba/lararium/mesh/sealed-store). Each record names its rest by the bag the vessel's map files it under
