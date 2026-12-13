@@ -2331,6 +2331,19 @@ test(`${name}: rewear-after-up: under a pūlama, a held key with faces lit and n
   assert.equal(worn.status, 0, worn.stderr);
   assert.doesNotMatch(worn.calls, / wear 2(?: yes=true)?$/m);
 });
+test(`${name}: up-pours-every-face: under a pūlama, a held key draws the stand's pour (\`wear pour=true\`) after the wear of the face last worn; a bare wear draws none`, { skip }, async () => {
+  const r = await run(shim, ["up"], { envFile: PULAMA_ENV, wornFace: 2, env: { FAKE_RUNNING_ID: "cid", FAKE_CUSTODY_OUTPUT: KEY_HELD, FAKE_CENSUS_JSON: NONE_WORN_JSON } });
+  assert.equal(r.status, 0, r.stderr);
+  assert.match(r.calls, /-T lares node \S+ wear 2 yes=true\n[\s\S]*-T lares node \S+ wear pour=true$/m);
+  const bare = await run(shim, ["wear"], { envFile: PULAMA_ENV, wornFace: 1, env: { FAKE_RUNNING_ID: "cid", FAKE_CENSUS_JSON: NONE_WORN_JSON } });
+  assert.equal(bare.status, 0, bare.stderr);
+  assert.doesNotMatch(bare.calls, / wear pour=true$/m);
+});
+test(`${name}: up-pours-every-face: a torn pour names the re-pour and the stand still answers 0`, { skip }, async () => {
+  const r = await run(shim, ["up"], { envFile: PULAMA_ENV, env: { FAKE_RUNNING_ID: "cid", FAKE_CUSTODY_OUTPUT: KEY_HELD, FAKE_CENSUS_JSON: WORN_JSON, FAKE_WEAR_OUT: "pour: h1 did not land whole", FAKE_WEAR_RC: "1" } });
+  assert.equal(r.status, 0, r.stderr);
+  assert.match(r.stderr, /the stand's pour did not land whole \(the lines above name each face\); `lares wear N pour=true` pours one again/);
+});
 test(`${name}: rewear-after-a-bare-wear: under a pūlama, a dial that names no face and leaves none worn wears the face last worn`, { skip }, async () => {
   const r = await run(shim, ["wear"], { envFile: PULAMA_ENV, wornFace: 1, env: { FAKE_RUNNING_ID: "cid", FAKE_CENSUS_JSON: NONE_WORN_JSON } });
   assert.equal(r.status, 0, r.stderr);

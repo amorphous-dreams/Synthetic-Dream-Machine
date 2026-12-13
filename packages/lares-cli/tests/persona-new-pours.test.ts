@@ -5,7 +5,7 @@
  * catch-up over the same tree lands nothing and adds no heads.
  */
 import { describe, test, expect } from "vitest";
-import { pourFoundedFace } from "../src/commands/persona.js";
+import { pourFoundedFace } from "../src/face-pours.js";
 
 const WHOLE = { leaves: [{ leaf: "faces/heron/", reading: { landed: 3, refused: [], standsOff: [], unanswered: 0 } }, { leaf: "realms/other/wikis/other", outside: "no seat" }] };
 

@@ -1199,6 +1199,18 @@ function UpVerb([string[]]$upArgs) {
   WarnPulamaSkew
   if ($script:Rebuilding) { return }
   DialOrName
+  PourLitFaces
+}
+
+# THE STAND'S POUR (operator ruling 2026-12-13, lay-and-bundle-burn): once the vessel holds its key, `lares wear pour=true` wears
+# each lit face settled once, writes its label off the pet-name its founding sealed, and rests on the face worn (else face 0), so
+# the founding road reads found -> up -> census and no `persona new` walks a face the founding sealed. The pour runs idempotently;
+# a pour that did not land whole names its face, and the vessel stands either way.
+function PourLitFaces {
+  if (-not (KeyHeld)) { return }
+  if ((DetachedWear @('pour=true')) -ne 0) {
+    [Console]::Error.WriteLine("lares-container: the stand's pour did not land whole (the lines above name each face); ``lares wear N pour=true`` pours one again, and the vessel stands")
+  }
 }
 
 # THE KEEPER LIGHTS AT `up` (the sh twin's boot order, step 2): a keeper that stands dark stays dark here, and the line names the one

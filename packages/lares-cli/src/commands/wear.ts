@@ -21,6 +21,10 @@
  * roots runs its catch-up, and the answer reads that pour's own outcome (`pourVerdict`), so a pour that failed or refused
  * answers non-zero with each leaf's reason, never success off a watch that armed.
  *
+ * A BARE `wear pour=true` POURS EVERY LIT FACE ONCE (`pourLitFaces`): the step the shim's `up` runs once the vessel holds its
+ * key, so the founding road reads found -> cards -> up -> census. Each lit face wears settled once and writes its label off
+ * its sealed pet-name, and the vessel rests on the face worn before, else face 0. A second run lands nothing new.
+ *
  * Meme: lar:///ha.ka.ba/lares/docs/pono/the-worn-house
  */
 import { sendCustodyFrame, type CustodyDoorAnswer } from "../custody-door.js";
@@ -30,6 +34,7 @@ import { emit, refuseUsage, wantsJson } from "../render.js";
 import type { ParsedArgs } from "../parse-args.js";
 import { LIVE_SHARE_DOORS, landShares, unhandedLine } from "../share-doors.js";
 import { pourOutcomeOf, pourOwesSeats, pourVerdict, readOwnHand, type HandReading } from "@lararium/node";
+import { pourLitFaces, type LitFacesPour } from "../face-pours.js";
 
 /**
  * HOW THIS COMMAND READS THE HAND THAT RUNS IT: the house hand gate (`readOwnHand`), off its own branch, never a harness mark
@@ -142,10 +147,13 @@ export async function cmdWear(given: ParsedArgs): Promise<number> {
     const dial = await dialPulama();
     if (!dial.ok) return refuse(dial.code, dial.message, dial.data);
     standing = dial.standing;
+    if (face === null && args.flags["pour"] === true) return await pourEveryLitFace(args);
     if (face === null) {
       emit(args, { ok: true, data: dial.data, human: () => console.log(`this vessel stands by its pūlama, which holds its custody open: it stands as ${standing}. This verb asked for no route.`) });
       return 0;
     }
+  } else if (face === null && args.flags["pour"] === true) {
+    return await pourEveryLitFace(args);
   } else if (face === null) {
     emit(args, { ok: true, data: { reading: "already-unlocked", standing }, human: () => console.log(`the vessel holds its key and stands as ${standing}; name a lit face to wear another (\`lares wear N\`).`) });
     return 0;
@@ -216,6 +224,32 @@ export async function wearOpenFace(args: ParsedArgs, face: number, verb: string)
     },
   });
   return tornWhy !== null ? 1 : 0;
+}
+
+/** One line per lit face of the stand's pour: what it poured and the name its label carries, or why it did not land whole. */
+export function litPourLines(read: LitFacesPour): { readonly out: string[]; readonly err: string[] } {
+  const out: string[] = [], err: string[] = [];
+  for (const f of read.faces) {
+    const named = f.petname !== null ? `"${f.petname}"` : "(no sealed pet-name answered)";
+    const label = f.relation !== null ? `labelled ${f.relation}` : "no label written (its stage answered no relation)";
+    if (f.pour.poured) out.push(`pour: h${f.handleIndex} ${named} poured whole: ${f.pour.leaves} leaf(s), ${f.pour.landed} carrier(s) landed${f.pour.outside > 0 ? `, ${f.pour.outside} realm leaf(s) belong to other faces` : ""}; ${label}`);
+    else { err.push(`pour: h${f.handleIndex} ${named} did not land whole (\`lares wear ${f.handleIndex} pour=true\` pours it again and reads it); ${label}:`); for (const why of f.pour.reasons ?? [f.pour.why]) err.push(`  ${why}`); }
+  }
+  if (read.why !== undefined) err.push(`pour: ${read.why}`);
+  if (read.rest !== null) out.push(`pour: the vessel rests on h${read.rest}`);
+  return { out, err };
+}
+
+/** The stand's pour over every lit face, answered: non-zero where any face's pour did not land whole. */
+async function pourEveryLitFace(args: ParsedArgs): Promise<number> {
+  const read = await pourLitFaces();
+  const torn = read.faces.filter((f) => !f.pour.poured).map((f) => `h${f.handleIndex}`);
+  emit(args, {
+    ...(read.whole ? { ok: true as const } : { ok: false as const, error: { code: "pour-torn", message: read.why ?? `the stand's pour did not land whole for ${torn.join(", ")}` } }),
+    data: { rest: read.rest, faces: read.faces },
+    human: () => { const lines = litPourLines(read); for (const l of lines.out) console.log(l); for (const l of lines.err) console.error(l); },
+  });
+  return read.whole ? 0 : 1;
 }
 
 /** What a share landing moved, as the wear names it: nothing where it moved nothing. */

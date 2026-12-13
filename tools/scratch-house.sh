@@ -16,20 +16,24 @@
 #        holding custody), makes the house's class directories, stands the pūlama dark over the stage compose and reports the
 #        image digest, seed frame and closure to it, as the shim's own `stand_pulama` does (the frame line stands pinned to the
 #        shim's by tools/scratch-house.test.mjs). Refuses unless the scratch gate holds and no vessel runs.
-#   tools/scratch-house.sh found home=<dir> [pet=<name>]
-#        the staged founding: `found hearth=true` runs inside the keeper's container with no terminal (the stage override seats
-#        the harness route there), seals the vessel and its face, and lights the keeper by that same route. Asserts the keeper
-#        read `opens` or `already-unlocked` and the image stands admitted. Refuses unless the scratch gate holds, the marker
-#        stands and no vessel runs. `up` then stands the vessel over the lit keeper.
+#   tools/scratch-house.sh found home=<dir> [pet=<name>] [faces=<pet1>,<pet2>]
+#        the staged founding: `found hearth=true faces=…` runs inside the keeper's container with no terminal (the stage override
+#        seats the harness route there), seals the vessel, persona zero and each face `faces=` names (default
+#        rehearsal-heron,rehearsal-egret), and lights the keeper by that same route. Asserts the keeper read `opens` or
+#        `already-unlocked` and the image stands admitted. Refuses unless the scratch gate holds, the marker stands and no vessel
+#        runs. `up` then stands the vessel over the lit keeper and pours every face, and nothing else walks them.
 #   tools/scratch-house.sh witness home=<dir> [phase=before|after] [pet=<name>]
 #        reads the staged scene, each read by exit code. phase=before (after stage, before found) is the negative control: the
 #        keeper reads dark and no admission record rests, so the reads below can fail. phase=after (default, over the standing
 #        vessel): the keeper lit with the fire, an admission record under hearth/pulama/records, `pulama status` rc 0, the
 #        vessel and forge-node healthy, census rc 0, no `[vessel-identity] no key file` in the vessel's log, a wiki put read
-#        back by get, and `spirit om` then `spirit hum` for the rehearsal pet, each rc 0.
+#        back by get, and `spirit om` then `spirit hum` for the rehearsal pet, each rc 0. THE ROAD: every face the founding
+#        sealed (pet= at h0, each faces= name at h1 onward) stands labelled in config/face-labels with its pet-name at its
+#        ordinal, and the last `up`'s own lines (<home>/.lares/scratch-up.log) name each face poured whole and the vessel
+#        resting on h0, so found -> up stands the house with no `persona new` and no `wear 0`.
 #   tools/scratch-house.sh down  home=<dir>     takes the scratch project down (pūlama profile too) and reads zero containers
 #   tools/scratch-house.sh prove home=<dir> [house=<dir>] [build=true]
-#        [seat (when house= names one)] -> [build] -> stage -> witness before -> found -> up -> read -> witness after -> down
+#        [seat (when house= names one)] -> [build] -> stage -> witness before -> found (faces=) -> up -> read -> witness after -> down
 #        end to end; the down runs whatever any step answered, and takes the project's volumes with it
 #
 # WHAT THE RUNG REACHES: `up` stands the keeper DARK and the vessel at the locked floor, where it serves its public shelf and
@@ -53,7 +57,7 @@ PULAMA_CLOSURE_FORMAT='{{ index .Config.Labels "lares.pulama.closure" }}'
 
 [ "$#" -gt 0 ] || die "usage: scratch-house.sh guard|seat|check|build|up|read|stage|found|witness|down|prove home=<dir> [...]"
 verb=$1; shift
-home=""; house=""; port=4391; project=lares-scratch; build=""; pet=rehearsal; phase=after; workspace=$ROOT
+home=""; house=""; port=4391; project=lares-scratch; build=""; pet=rehearsal; faces=rehearsal-heron,rehearsal-egret; phase=after; workspace=$ROOT
 for a in "$@"; do
   case "$a" in
     home=*) home=${a#home=} ;;
@@ -62,9 +66,10 @@ for a in "$@"; do
     project=*) project=${a#project=} ;;
     build=*) build=${a#build=} ;;
     pet=*) pet=${a#pet=} ;;
+    faces=*) faces=${a#faces=} ;;
     phase=*) phase=${a#phase=} ;;
     workspace=*) workspace=${a#workspace=} ;;
-    *) die "$verb takes home=, house=, port=, project=, build=, pet=, phase= and workspace=, and \"$a\" names none of them" ;;
+    *) die "$verb takes home=, house=, port=, project=, build=, pet=, faces=, phase= and workspace=, and \"$a\" names none of them" ;;
   esac
 done
 [ -n "$home" ] || die "$verb wants home=<dir>: the scratch HOME"
@@ -195,7 +200,9 @@ build_images() {
   flock "$HEAVY_LOCK" docker compose --env-file "$env_file" -f "$ROOT/docker-compose.surface.yml" build lares forge-node
 }
 
-up() { (cd "$ROOT" && bash tools/lares-container.sh up </dev/null); }
+# THE STAND'S OWN LINES rest beside the env file, so the witness reads what this `up` poured (its `pour:` lines) and nothing older.
+up_log=$home/.lares/scratch-up.log
+up() { (cd "$ROOT" && bash tools/lares-container.sh up </dev/null) 2>&1 | tee "$up_log"; }
 
 read_vessel() {
   p=$(resolved_project)
@@ -258,14 +265,15 @@ found_staged() {
   [ -f "$s_house/.lar-test-scratch" ] || die "no scratch marker at $s_house; run stage first (nothing founded)"
   [ -n "$(dc ps -q --status running pulama)" ] || die "no pūlama runs in the scratch project; run stage first (nothing founded)"
   case "$pet" in ''|*[!a-z0-9-]*) die "pet= wants a lowercase name of letters, digits and hyphens" ;; esac
+  case "$faces" in ''|*[!a-z0-9,-]*|,*|*,|*,,*) die "faces= wants comma-joined lowercase names of letters, digits and hyphens" ;; esac
   rc=0
-  out=$(dc exec -T pulama node "$CLI" found hearth=true name="$pet" skip-build=true root=/lar genesis=/app/genesis json=true </dev/null) || rc=$?
+  out=$(dc exec -T pulama node "$CLI" found hearth=true name="$pet" faces="$faces" skip-build=true root=/lar genesis=/app/genesis json=true </dev/null) || rc=$?
   printf '%s\n' "$out"
   [ "$rc" = 0 ] || die "the staged founding exited $rc (nothing further stands on it)"
   flat=$(printf '%s' "$out" | tr -d ' \t\r\n')
   case "$flat" in *'"reading":"opens"'*|*'"reading":"already-unlocked"'*) ;; *) die "the keeper read no opening route (above)" ;; esac
   case "$flat" in *'"admit":"admitted"'*|*'"admit":"already-admitted"'*) ;; *) die "the keeper admitted no image (above)" ;; esac
-  printf 'scratch-house: founded %s; the keeper stands lit and the image admitted\n' "$pet"
+  printf 'scratch-house: founded %s with faces %s; the keeper stands lit and the image admitted\n' "$pet" "$faces"
 }
 
 # The keeper's status, flattened as the shim's own reads flatten it.
@@ -324,6 +332,17 @@ witness_scene() {
   dc exec -T lares node "$CLI" spirit om "$pet" </dev/null >/dev/null || die "witness: spirit om refused for $pet"
   dc exec -T lares node "$CLI" spirit hum "$pet" </dev/null >/dev/null || die "witness: spirit hum refused for $pet"
   wit "spirit om then hum" ok
+  # THE ROAD: found -> up alone names and pours every face the founding sealed. Each label reads inside the vessel (the shelf
+  # rests owner-only), and each pour line comes off the last `up`'s own log.
+  h=0
+  for p in "$pet" $(printf '%s' "$faces" | tr ',' ' '); do
+    dc exec -T lares node -e 'const fs=require("fs"),d="/lar/config/face-labels";const[p,h]=process.argv.slice(1);const hit=fs.readdirSync(d).filter(n=>n.endsWith(".json")&&!n.endsWith(".bases.json")).map(n=>JSON.parse(fs.readFileSync(d+"/"+n,"utf8"))).some(l=>l.petname===p&&l.handleIndex===Number(h));process.exit(hit?0:1)' "$p" "$h" </dev/null || die "witness: no face label names $p at h$h under config/face-labels"
+    grep -qF "pour: h$h \"$p\" poured whole" "$up_log" || die "witness: the last up never names h$h \"$p\" poured whole ($up_log)"
+    wit "h$h $p labelled and poured" ok
+    h=$((h + 1))
+  done
+  grep -qF 'pour: the vessel rests on h0' "$up_log" || die "witness: the last up never names the vessel resting on h0 ($up_log)"
+  wit "the vessel rests on h0" ok
 }
 
 down() {
@@ -352,9 +371,7 @@ case "$verb" in
     (phase=before; stage_keeper && witness_scene) || rc_stage=$?
     [ "$rc_stage" -ne 0 ] || (found_staged) || rc_found=$?
     [ "$rc_stage" -ne 0 ] || [ "$rc_found" -ne 0 ] || up || rc_up=$?
-    # A founding lights face 0 and wears none; the census reads an open, unworn face as unsettled, so the walk wears it first,
-    # as the operator does after a founding.
-    [ "$rc_stage" -ne 0 ] || [ "$rc_found" -ne 0 ] || [ "$rc_up" -ne 0 ] || (cd "$ROOT" && bash tools/lares-container.sh wear 0 </dev/null) || rc_up=$?
+    # `up` alone pours every face and rests on face 0, so the census reads a worn face with no `wear 0` walked by hand.
     [ "$rc_stage" -ne 0 ] || [ "$rc_found" -ne 0 ] || [ "$rc_up" -ne 0 ] || read_vessel || rc_read=$?
     [ "$rc_stage" -ne 0 ] || [ "$rc_found" -ne 0 ] || [ "$rc_up" -ne 0 ] || [ "$rc_read" -ne 0 ] || (phase=after; scratch_gate running; witness_scene) || rc_after=$?
     down || rc_down=$?

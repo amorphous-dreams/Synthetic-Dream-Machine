@@ -11,7 +11,8 @@
 #   surface (default)   the shipped surface stack, founded under its pūlama: BURN → FOUND → WITNESS → BURN, × CYCLES. It runs
 #                       tools/scratch-house.sh over a scratch HOME and house (home= names the scratch HOME, apart from the
 #                       account's own; house= defaults to <home>/house): seat, stage the keeper dark with the harness route,
-#                       found inside the keeper with no terminal, stand the vessel over the lit keeper, then read the scene.
+#                       found inside the keeper with no terminal (persona zero and two faces, `faces=`), stand the vessel over
+#                       the lit keeper (that `up` alone names and pours every face), then read the scene.
 #   mesh                the disposable DreamNet mesh: BURN → FOUND → WITNESS carry → WITNESS partition → BURN, × CYCLES.
 #   all                 both, surface first.
 #   --plan              prints the cycle plan, runs no docker, and refuses an unguarded home.
@@ -39,10 +40,13 @@
 #
 # WHAT A SURFACE CYCLE WITNESSES (each by exit code, no metaphysics):
 #   · CONTROL    before the founding the keeper reads dark and no admission record rests, so the reads below can fail.
-#   · FOUND      the staged founding inside the keeper lights it and admits the image (`opens` or `already-unlocked`, `admitted`).
+#   · FOUND      the staged founding inside the keeper, with two faces beside persona zero (`faces=`), lights it and admits the
+#                image (`opens` or `already-unlocked`, `admitted`).
 #   · KEEPER     lit with the fire, `pulama status` answering, an admission record resting under hearth/pulama/records.
 #   · VESSEL     lares and forge-node healthy, census answering, no missing identity key file in the vessel's log.
 #   · WIKI       a put read back by get; a stream wakes (om) and ends (hum) for the rehearsal pet.
+#   · ROAD       found -> up alone: every face the founding sealed stands labelled (config/face-labels, its pet-name at its
+#                ordinal), the `up`'s own lines name each face poured whole, and the vessel rests on h0; no `persona new`.
 #   · BURN       compose down -v takes the project's containers and volumes (read 0 of each); the house clears under its marker.
 #   · OPERATOR   the operator's lares-surface containers read identical before and after the run.
 #
@@ -129,8 +133,8 @@ print_plan() {
       say "     once     seat (scratch HOME, stand-ins, stage compose) → build (heavy lock)"
     fi
     say "     cycle    burn → stage (marker, keeper dark, image report) → witness before (control)"
-    say "              → found inside the keeper (no terminal) → up over the lit keeper → read"
-    say "              → witness after (keeper, vessel, forge, wiki, om/hum) → down -v → read 0 containers, 0 volumes"
+    say "              → found inside the keeper (no terminal, faces=) → up over the lit keeper (pours every face) → read"
+    say "              → witness after (keeper, vessel, forge, wiki, om/hum, each face labelled and poured) → down -v → read 0 containers, 0 volumes"
     say "     end      remove this run's own image tags ($SURFACE_PROJECT:local, $SURFACE_PROJECT-forge:local), by exact tag"
   fi
   if wants_mesh; then

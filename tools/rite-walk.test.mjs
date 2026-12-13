@@ -33,7 +33,7 @@ test("rite-walk-binds-every-line: every `lares` command of the rite's fences bin
   const joined = bindSteps(LIVE);
   assert.deepEqual({ unmapped: joined.unmapped, orphans: joined.orphans, unquoted: joined.unquoted }, { unmapped: [], orphans: [], unquoted: [] });
   const commands = riteCommands(LIVE);
-  assert.ok(commands.length >= 30, `the probe read ${commands.length} fence commands; the rite carries more`);
+  assert.ok(commands.length >= 28, `the probe read ${commands.length} fence commands; the rite carries more`);
   assert.equal(joined.bound.filter((s) => s.fence !== undefined).length, commands.length);
   const slot = riteSlot(LIVE);
   for (const s of joined.bound) assert.ok(s.line >= slot[0].line && s.line <= slot.at(-1).line, `${s.id} binds line ${s.line}, outside the slot`);
@@ -103,7 +103,7 @@ test("rite-walk-names-unreached: a passphrase ward the staged custody answered r
   const { entries } = await stubWalk();
   const wards = STEPS.filter((s) => s.via === "staged-custody").map((s) => s.id);
   assert.ok(wards.length >= 20, `only ${wards.length} steps name the staged custody`);
-  for (const id of ["found", "up", "persona-engineer", "unlock-all", "wear-steward", "lift", "promote-open", "refound"]) assert.ok(wards.includes(id), `${id} names no staged custody`);
+  for (const id of ["found", "up", "unlock-all", "wear-steward", "lift", "promote-open", "refound"]) assert.ok(wards.includes(id), `${id} names no staged custody`);
   for (const id of wards) assert.equal(verdict(entry(entries, id)), "pass (staged-custody)");
   assert.equal(verdict(entry(entries, "memory")), "pass (seat-stdio)");
   // Every `wear` and `persona new` of the fences rides the ward.

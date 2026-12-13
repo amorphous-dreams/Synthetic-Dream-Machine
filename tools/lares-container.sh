@@ -1436,6 +1436,18 @@ up_verb() {
   warn_pulama_skew
   if [ -n "$REBUILDING" ]; then return 0; fi
   dial_or_name
+  pour_lit_faces
+}
+
+# THE STAND'S POUR (operator ruling 2026-12-13, lay-and-bundle-burn): once the vessel holds its key, `lares wear pour=true` wears
+# each lit face settled once, writes its label off the pet-name its founding sealed, and rests on the face worn (else face 0), so
+# the founding road reads found -> up -> census and no `persona new` walks a face the founding sealed. The pour runs idempotently;
+# a pour that did not land whole names its face, and the vessel stands either way.
+pour_lit_faces() {
+  key_held || return 0
+  # shellcheck disable=SC2046
+  if waited_exec $(pass_env) -T lares node "$CLI" wear pour=true </dev/null; then return 0; fi
+  printf '%s\n' 'lares-container: the stand'"'"'s pour did not land whole (the lines above name each face); `lares wear N pour=true` pours one again, and the vessel stands' >&2
 }
 
 pulama_restand() {

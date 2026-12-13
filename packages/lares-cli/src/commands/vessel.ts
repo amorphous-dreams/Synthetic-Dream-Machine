@@ -202,8 +202,8 @@ function printVesselHelp(): void {
   // as a fault.
   console.log("\n  A fresh founding, end to end (founding-runbook#/found):");
   console.log("    lares found hearth=true name=<pet0> chair=<chair> faces=<pet1>,<pet2>   the one human route seals and lights every face");
-  console.log("    lares up                              stand the keeper and the vessel; the vessel dials its pūlama");
-  console.log("    lares wear 0 pour=true                wear a lit face and read its pour");
+  console.log("    lares up                              stand the keeper and the vessel; every lit face pours once and names itself");
+  console.log("    lares vessel census                   read what stands lit, worn and owed");
   console.log("    lares home tend                       keep this device's homes on intent (another door, another radius)");
 }
 

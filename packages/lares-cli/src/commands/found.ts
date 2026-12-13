@@ -19,7 +19,8 @@
  *                    charter's Nexus AID. Needs name='<label>' (persona zero's private label); chair='<label>'
  *                    names the chair privately.
  *   faces=P1,P2     (with hearth=true) THE FACES BESIDE PERSONA ZERO, by pet-name: each founds in this same act at the next
- *                    ordinal (h1, h2, …) under the one route this founding read, each face tree its own wrapped key.
+ *                    ordinal (h1, h2, …) under the one route this founding read, each face tree its own wrapped key. The
+ *                    first `up` names and pours each one (`lares wear pour=true`); no `persona new` walks them.
  *   face=N name=P   A FACE AFTER THE FOUNDING, on a founded hearth with no vessel standing: the route reads ONCE (it opens the
  *                    vessel's tree, so a person stands here) and seals face N's own tree and ward under that same route, then
  *                    the face founds whole (its root, group and planes) and, under a pūlama, the keeper lights it and admits the
@@ -173,16 +174,15 @@ function foundingRefusal(err: unknown): { name: string; advice: string } | null 
 
 /**
  * THE ONE FOUNDING ROAD after `found hearth=true` (faces=…), in order (lar:///ha.ka.ba/lararium/mesh/founding-runbook#/found, the
- * reorg's §5 step 8 and refound-disk.sh's NEXT carry the same words). The founding read the one route and, under a pūlama, lit
+ * §5 steps 8 and 9 carry the same words). The founding read the one route and, under a pūlama, lit
  * the keeper by it; every step here asks no route, so an AI peer may walk each one. Each runs as a host `lares` line, which the
- * host hands to `tools/lares-container.sh` with the same argv. `up` stands the vessel over the lit keeper and mounts face 0, the
- * lowest face it holds lit, so face 0 holds the mount for the mints; a realm's wiki stands only once face 0 mints it, and
- * face 0's realm leaves pour at its next mount, which each `persona new` makes when it wears face 0 again.
+ * host hands to `tools/lares-container.sh` with the same argv. `up` stands the vessel over the lit keeper, mounts face 0, then
+ * runs `lares wear pour=true`: every lit face wears settled once (its pool and its realms' leaves pour through INGEST) and
+ * writes its label off the pet-name this founding sealed, and the vessel rests on face 0. No `persona new` walks a face the
+ * founding sealed; `persona new` founds a face made later (operator ruling 2026-12-13, lay-and-bundle-burn).
  */
 export const FOUNDING_ROAD: readonly string[] = [
   "lares up",
-  "lares persona new <N> name=<pet>",
-  "lares wear 0 pour=true",
   "lares vessel census",
 ];
 
@@ -440,11 +440,11 @@ async function foundHearth(args: ParsedArgs, at: { storageDir: string; genesisDi
       nexusAid: founded.nexusAid, seatKey: founded.seatKey, seatFingerprint: founded.seatKey ? seatFingerprint(founded.seatKey) : null,
       nextDigest: founded.nextDigest, charterSeated: founded.charterSeated, posture: "private", cards: printed,
       personaGroupId: founded.face.personaGroupId, faceStood: founded.face.alreadyStood, rootSplit,
-      // A FOUNDING RUNS WITH NO VESSEL, so it pours nothing itself: face zero's leaves pour at its first wear, and the settled
-      // wear reads that pour's own outcome (`lares wear 0 pour=true`), answering non-zero where it did not land whole.
+      // A FOUNDING RUNS WITH NO VESSEL, so it pours nothing itself: every lit face pours at the first `up`, whose step
+      // (`lares wear pour=true`) reads each pour's own outcome and answers non-zero where one did not land whole.
       // A FRESH HOUSE READS ITS CANON OFF ITS OWN FLOOR (floor-design §1): the vessel cuts the checkout's canon at each boot, so a
       // carrier binds its newest params at the first `up` with no lay, and the live canon documents hold only later edits.
-      pour: { poured: false, at: "first-wear", reads: "lares wear 0 pour=true" },
+      pour: { poured: false, at: "up", reads: "lares wear pour=true" },
       faces: beside,
       road: FOUNDING_ROAD,
       ...(restored ? { restored } : {}),
@@ -461,11 +461,11 @@ async function foundHearth(args: ParsedArgs, at: { storageDir: string; genesisDi
       console.log(`  persona zero  "${name}"${founded.face.alreadyStood ? " (it stood from an earlier run)" : ""}; its edge binds this hearth`);
       console.log(`  root split    ${rootSplit === "armed" ? "2-of-3 armed: the device share sealed into the identity home" : "its device share stood already; no second split ran"}`);
       for (const f of beside) console.log(`  face h${f.handleIndex}       "${f.petname}"${f.created ? "" : " (it stood from an earlier run)"}; sealed under this same route, in a tree of its own`);
-      console.log("  stand it:     `lares up` stands the vessel: under a pūlama it composes over the keeper this founding lit and asks no route, else it unlocks on this terminal; face 0 mounts, and its pool pours: the disk declares each realm and each wiki leaf, so a leaf whose wiki stands nowhere yet mints at that pour (no `wiki init` by hand)");
+      console.log("  stand it:     `lares up` stands the vessel: under a pūlama it composes over the keeper this founding lit and asks no route, else it unlocks on this terminal; face 0 mounts, then every lit face pours once and names itself, and the vessel rests on face 0");
       console.log("  its canon:    the vessel cuts the checkout's canon into its floor at each boot, so every carrier binds at the first `up` with no lay; live edits rest above it");
-      console.log("  its realms:   each `realms/<pet>/wikis/<slug>/` leaf names its realm by its folder and mints its wiki at face 0's pour; every face of the one human seats in each by default, and `config/share.tid` carries only the entries that narrow it");
-      console.log("  its faces:    `lares persona new <N> name=<pet>` names and pours each face (one this founding sealed asks no route), then wears face 0 again, and that mount pours face 0's realm leaves; inside the pūlama, whose container reads config read-only and writes the founding's face labels nowhere, it names face 0 too");
-      console.log(`  its pour:     \`lares wear 0 pour=true\` reads face 0's pour (faces/${name}/ and its realms' wiki leaves) and exits non-zero where a leaf did not land; then \`lares vessel census\``);
+      console.log("  its realms:   each `realms/<pet>/wikis/<slug>/` leaf names its realm by its folder and mints its wiki at face 0's pour as it mounts; every face of the one human seats in each by default, and `config/share.tid` carries only the entries that narrow it");
+      console.log(`  its faces:    \`up\` runs \`lares wear pour=true\`: each lit face wears settled once (faces/<pet>/ and its realms' wiki leaves pour through INGEST) and writes its label off the pet-name this act sealed, where the keeper's read-only config kept the founding's own label writes off the shelf; a face torn there names itself, and \`lares wear N pour=true\` pours it again`);
+      console.log("  its read:     `lares vessel census` names what stands lit, worn and owed; a face made later founds by `persona new N name=<pet>`");
     },
   });
   return 0;

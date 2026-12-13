@@ -20,7 +20,7 @@ test('--plan prints the surface cycle with no docker and names a per-run project
   assert.equal(r.status, 0, r.stderr);
   assert.match(r.stdout, /REHEARSAL PLAN — surface, 3 cycle\(s\)/);
   assert.match(r.stdout, /project lares-rehearse-\d+/);
-  for (const step of ['stage', 'witness before (control)', 'found inside the keeper (no terminal)', 'up over the lit keeper', 'down -v']) {
+  for (const step of ['stage', 'witness before (control)', 'found inside the keeper (no terminal, faces=)', 'up over the lit keeper (pours every face)', 'each face labelled and poured', 'down -v']) {
     assert.ok(r.stdout.includes(step), step);
   }
   assert.doesNotMatch(r.stdout, /mesh-pins/, 'the surface plan names no mesh step');

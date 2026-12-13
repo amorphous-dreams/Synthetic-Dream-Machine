@@ -28,7 +28,7 @@
 import { gatherWardRoute } from "../ward-door.js";
 import { faceOption } from "../face-option.js";
 import {
-  faceStands, compartmentStands, recoveryContactOffer, listFaceOrdinals, CustodyLocked, pourOutcomeOf, pourOwesSeats, pourVerdict, type FoundFaceResult,
+  faceStands, compartmentStands, recoveryContactOffer, listFaceOrdinals, CustodyLocked, type FoundFaceResult,
   larHouseRoot, petnameWornElsewhere, petnameCollisionWhy,
 } from "@lararium/node";
 import { renameOwnPersona, ownPersonaPetname } from "@lararium/mesh/persona-petname";
@@ -46,8 +46,8 @@ import { promptSecret } from "../prompt-secret.js";
 import { labelFaceAtNaming, faceRelationOnStage } from "../face-labels.js";
 import { storeVerb, storeFailure, standingRefusal } from "../store-door.js";
 import { sealedAct } from "../sealed-act-door.js";
-import { houseFaces, sendCustodyFrame, vesselStanding, type VesselStanding } from "../custody-door.js";
-import { LIVE_SHARE_DOORS, landShares } from "../share-doors.js";
+import { houseFaces, vesselStanding, type VesselStanding } from "../custody-door.js";
+import { pourFoundedFace } from "../face-pours.js";
 import { readPersonaRoots, type PersonaRoots, personaRootKey, sealedPetnameStore, sealedDeclarationStore } from "../sealed-records.js";
 import {
   makeFleetPetnameStore, makeFleetDeclarationStore, readFleetSelves, carryOwnName,
@@ -628,75 +628,4 @@ async function personaSync(args: ParsedArgs): Promise<number> {
     },
   });
   return 0;
-}
-
-/** The household landing a founding's pour replays: every face, every realm wiki no share entry narrows. */
-async function landHouseholdShares(): Promise<unknown> {
-  return landShares(LIVE_SHARE_DOORS, await LIVE_SHARE_DOORS.faces());
-}
-
-/** What the founding's pour did, read off the pour's own outcome: poured whole (its counts, and the face worn again), or why
- *  it did not (each leaf that failed, stood unheld or refused, by name). */
-export type FoundingPour =
-  | { readonly poured: true; readonly landed: number; readonly leaves: number; readonly outside: number; readonly wornAgain?: number }
-  | { readonly poured: false; readonly why: string; readonly reasons?: readonly string[]; readonly landed?: number; readonly leaves?: number; readonly wornAgain?: number };
-
-/**
- * Wear face `index` once with `settle: true` (the vessel answers after every leaf's catch-up ran, with what each poured), then
- * wear again the face the census named worn before. The pour reads WHOLE only where its own outcome says so (`pourVerdict`):
- * a wear that refuses, a vessel that names no outcome, and a leaf that failed, stood unheld or refused each read as no pour,
- * by name, never as success off a watch that armed.
- */
-export async function pourFoundedFace(index: number, send: typeof sendCustodyFrame = sendCustodyFrame, land: () => Promise<unknown> = landHouseholdShares): Promise<FoundingPour> {
-  const census = await send({ op: "census" });
-  const worn = typeof census?.["worn"] === "number" ? census["worn"] as number : null;
-  const first = await send({ op: "wear", face: index, yes: true, settle: true });
-  if (first === null) return { poured: false, why: "the vessel stopped answering" };
-  if (first["status"] === "error") return { poured: false, why: typeof first["errorMessage"] === "string" ? first["errorMessage"] : "the wear refused" };
-  if (typeof first["switchRefused"] === "string") return { poured: false, why: first["switchRefused"] };
-  // HOUSEHOLD SCOPE BY DEFAULT (operator ruling 2026-12-09): a realm leaf a sibling minted reads unheld or outside in the new
-  // face's first pour. The household seats land under the face worn before, which owns the realm and stands lit beside the
-  // new face's grant (a sibling's own realm never lights under the new face's wear), then the new face settles again: its
-  // stand lifts the carried entries and its pour pours each such leaf as it stands now.
-  const firstOutcome = pourOutcomeOf(first["pour"]);
-  let there = first;
-  const failures: string[] = [];
-  const wearBack = async (): Promise<boolean> => {
-    const back = await send({ op: "wear", face: worn!, yes: true });
-    const why = back === null ? "the vessel stopped answering"
-      : back["status"] === "error" ? String(back["errorMessage"] ?? "the wear refused")
-      : typeof back["switchRefused"] === "string" ? back["switchRefused"] : null;
-    if (why !== null) { failures.push(`restore face ${worn}: ${why}`); return false; }
-    return true;
-  };
-  try {
-    if (firstOutcome !== null && pourOwesSeats(firstOutcome)) {
-      if (worn !== null && worn !== index && !await wearBack()) return { poured: false, why: failures.join("; ") };
-      try {
-        if (await land() === null) failures.push("household share landing: share-apply received no vessel answer");
-      }
-      catch (error) { failures.push(`household share landing: ${error instanceof Error ? error.message : String(error)}`); }
-      if (failures.length === 0) {
-        const again = await send({ op: "wear", face: index, yes: true, settle: true });
-        if (again === null) failures.push("settled wear after household share landing: the vessel stopped answering");
-        else if (again["status"] === "error" || typeof again["switchRefused"] === "string") failures.push(`settled wear after household share landing: ${again["switchRefused"] ?? again["errorMessage"] ?? "the wear refused"}`);
-        else there = again;
-      }
-    }
-  } catch (error) {
-    failures.push(`founding pour: ${error instanceof Error ? error.message : String(error)}`);
-  }
-  let wornAgain: number | undefined;
-  if (worn !== null && worn !== index) {
-    try { if (await wearBack()) wornAgain = worn; }
-    catch (error) { failures.push(`restore face ${worn}: ${error instanceof Error ? error.message : String(error)}`); }
-  }
-  if (failures.length > 0) return { poured: false, why: failures.join("; "), reasons: failures, ...(wornAgain !== undefined ? { wornAgain } : {}) };
-  const again = wornAgain !== undefined ? { wornAgain } : {};
-  const outcome = pourOutcomeOf(there["pour"]);
-  if (outcome === null) return { poured: false, why: "the vessel answered the settled wear with no pour outcome, so nothing vouches that the pool poured", ...again };
-  const verdict = pourVerdict(outcome);
-  return verdict.whole
-    ? { poured: true, landed: verdict.landed, leaves: verdict.leaves, outside: verdict.outside, ...again }
-    : { poured: false, why: verdict.why.join("; "), reasons: verdict.why, landed: verdict.landed, leaves: verdict.leaves, ...again };
 }
