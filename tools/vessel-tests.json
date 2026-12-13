@@ -3,7 +3,6 @@
  "vessel": [
   { "file": "census-drill.test.mjs", "why": "P2 two real houses 272 s, a face born after the stand 54 s" },
   { "file": "house-keep.test.mjs", "why": "the keep rite 229 s" },
-  { "file": "keep-cold.test.mjs", "why": "W2 170 s, W1 134 s" },
   { "file": "vault-restore-door.test.mjs", "why": "a face cut restores onto a fresh vessel 153 s" },
   { "file": "custody-door.test.mjs", "why": "the custody door opens the vessel key 137 s" },
   { "file": "floor-unlock-door.test.mjs", "why": "the floor stands over the marker's user wiki 82 s" },
