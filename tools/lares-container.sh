@@ -1652,8 +1652,21 @@ kukulu_lei_word_at_rest() { # $1 = the branch
 # where it answers; where it answers nothing (no vessel stands, or its main thread spins) the lei reads where it rests, off the
 # pūlama's records (`kukulu_lei_word_at_rest`), so a hung vessel never blocks the build that cures it. Where neither reads, the
 # refusal says so and names the read to take again.
+# A SCRATCH HOUSE STANDS AS FORGE GROUND (operator ruling 2026-12-12): the lei licenses re-standing the operator's own house. A
+# house the AI seat names by its own home (HOME away from the account's home), under its own root and its own compose project,
+# shares nothing with that house, so the seat raises and lowers it freely. Any doubt reads as the operator's house.
+scratch_house() {
+  sh_home=$(getent passwd "$(id -u)" 2>/dev/null | cut -d: -f6) || return 1
+  [ -n "$sh_home" ] && [ "$ENV_FILE" != "$sh_home/.lares/lares-surface.env" ] || return 1
+  sh_house=$(sed -n 's/^[[:space:]]*LARES_HOUSE=//p' "$sh_home/.lares/lares-surface.env" 2>/dev/null | tail -n 1)
+  [ -n "$sh_house" ] || return 1
+  [ "$(realpath -m -- "$HOUSE")" != "$(realpath -m -- "$sh_house")" ] || return 1
+  sh_project=$(compose config 2>/dev/null | sed -n 's/^name:[[:space:]]*//p' | head -n 1)
+  [ -n "$sh_project" ] && [ "$sh_project" != lares-surface ]
+}
 ai_restand_gate() { # $1 = the verb as typed
   [ "$HOST_CHAIN" = ai ] || return 0
+  scratch_house && return 0
   ag_top=$(git -C "$SHIM_DIR" rev-parse --show-toplevel 2>/dev/null) || ag_top=""
   ag_branch=""
   if [ -n "$ag_top" ]; then ag_branch=$(git -C "$ag_top" rev-parse --abbrev-ref HEAD 2>/dev/null) || ag_branch=""; fi
