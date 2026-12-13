@@ -78,12 +78,11 @@
  */
 import { FORGE_BRANCH, STAGE_ROOT } from "@lararium/mesh/stage-roots";
 import { SPIRIT_BEARING, pinLine, recordRefOf } from "@lararium/mesh/spirit-summons";
-import { ahTallyOf } from "@lararium/tw5/residue-math";
-import { liveResidueHouse, tallyWrite } from "../residue-gauge.js";
 import { faceRoot, readOwnHand, type HandReading } from "@lararium/node";
 import { liveSurfaceDoors } from "./surface.js";
 import { foldAsk, spanOf, foldSpirit, foldData, unfoldedLine, weaveOf, weaveData, cardOfWake, holderEntries, CARD_RESERVE_CHARS, STARTER_RESERVE_CHARS, spanRendered, heardOfWake, workOfWake, foldedWake, type FoldAsk, type Weave } from "./spirit/wake.js";
 import { slots } from "./spirit/slots.js";
+import { door, Printed, faceAnswered, forgetFace, openOwed, closeOwed } from "./spirit/door.js";
 import { summons, shrineCarrier } from "./spirit/summon.js";
 export { shrineCarrier } from "./spirit/summon.js";
 import { transcriptWitness } from "./spirit/transcript-witness.js";
@@ -113,9 +112,8 @@ import { askLaunch, closeEdge, shrineWake, summonInstance, summonedStream, type 
 import { emit, refuseUsage } from "../render.js";
 import { helpLines } from "../command-help.js";
 import { LANE_FIELDS, defaultHeads, defaultLandedRead, finalHum, otakiageScoped, shedLanded, type LandedRead } from "./spirit-otakiage.js";
-import { DoorUsage, guardDoor, runDoor, tryDoor, wordOf } from "./door-call.js";
+import { DoorUsage, guardDoor, tryDoor, wordOf } from "./door-call.js";
 import { authorOf, seatOf, unansweredFilter,  } from "../wake-reads.js";
-import { owedLine } from "../verb-result.js";
 import { tableCovers } from "../verb-table.js";
 import type { ParsedArgs } from "../parse-args.js";
 
@@ -169,37 +167,6 @@ function petOf(args: ParsedArgs, verb: string): string {
  */
 const switchOf = (args: ParsedArgs, name: string): boolean => args.flags[name] === true || wordOf(args.options[name]) === "true";
 
-/** One door call; a refusal the door already printed rides out as its exit. */
-async function door(args: ParsedArgs, label: string, verb: string, verbArgs: Record<string, unknown>): Promise<Record<string, unknown>> {
-  const ran = await runDoor(args, `spirit ${label}`, { verb, args: verbArgs }, { carryOwed: owedCarry !== null });
-  if (!ran.ok) throw new Printed(ran.exit);
-  if (typeof ran.output["face"] === "number") answeredFace = ran.output["face"];
-  // THE RESIDUE TALLY (work/residue-gauge act 1): an `ah` write by a summoned stream lands its bytes on its lane's tally; the
-  // operator's own hand holds no summons and tallies none. A failed tally never refuses the write.
-  if (label === "ah") {
-    try {
-      const tally = ahTallyOf(label, verb, verbArgs, summonedStream(process.env));
-      if (tally !== null) await tallyWrite(liveResidueHouse(), tally);
-    } catch { /* the gauge never refuses a write */ }
-  }
-  const owed = owedCarry !== null ? owedLine(ran.output) : null;
-  if (owed !== null) owedCarry!.push(owed);
-  return ran.output;
-}
-/**
- * THE WAKE NEVER LOSES THE SHRINE TO ITS OWN BOOKKEEPING: while `om` stamps its key, lease and presence, an owed answer
- * rides here instead of refusing before the card, and the wake names each in its testimony (sealed-store#/owed). Null
- * outside that span: every other write refuses `owed` as any door does.
- */
-let owedCarry: string[] | null = null;
-/**
- * THE FACE THAT ANSWERED: the island names the face each door call answered from (the mount's, or the face `face=N` named), and
- * the door keeps the latest word for this command. An echo records it; a slot write from an instance whose echo names another
- * face refuses `spirit-face-turned` (plan/companion-context #/4). Null where no answer named a face.
- */
-let answeredFace: number | null = null;
-class Printed extends Error { constructor(readonly exit: number) { super("printed"); } }
-
 /** A record's fields and its live hash (the base a put names), read on the record lens. */
 async function recordOf(args: ParsedArgs, label: string, title: string): Promise<{ fields: Record<string, string>; hash: string | null }> {
   return fieldsAndHashOf(await door(args, label, "tiddler-get", { recipe: RECIPE, title }));
@@ -242,7 +209,7 @@ async function foundedRecord(args: ParsedArgs, ctx: Ctx, label: string, pet: str
 }
 
 const { casFields, writeSide, keyOf, readSlot, patchSlot, mergeSlot } = slots(door, recordOf);
-const { offeringFor, handHolds, capHolds, echoHolds, summon, echo, crossingHolds, markCrossing, newShrine } = summons<Ctx>({ door, recordOf, resolveRecord, foundedRecord, casFields, joinPresence, face: () => answeredFace });
+const { offeringFor, handHolds, capHolds, echoHolds, summon, echo, crossingHolds, markCrossing, newShrine } = summons<Ctx>({ door, recordOf, resolveRecord, foundedRecord, casFields, joinPresence, face: faceAnswered });
 
 // ── the ʻĀlana Circle: the offering and the echo ─────────────────────────────────────────────────────────────────────
 
@@ -261,7 +228,7 @@ const hostFacePool: FacePool = async (face) => {
 };
 /** What the summons door borrows from this one: its door call (the answering face kept), the hand read, the clock, the launch cap. */
 const summonCtx = (args: ParsedArgs, ctx: Ctx): SummonCtx => ({
-  door: (label, verb, verbArgs) => door(args, label, verb, verbArgs), face: () => answeredFace, hand: () => handHolds(ctx), now: ctx.now, launch: ctx.launch,
+  door: (label, verb, verbArgs) => door(args, label, verb, verbArgs), face: faceAnswered, hand: () => handHolds(ctx), now: ctx.now, launch: ctx.launch,
   soft: (verb, verbArgs) => tryDoor(args, { verb, args: verbArgs }), summoned: ctx.summoned,
 });
 
@@ -385,9 +352,9 @@ async function om(args: ParsedArgs, ctx: Ctx): Promise<number> {
   const seated = await resolveRecord(args, "om", given, true);
   // THE WAKE BINDS TO THE FACE THAT ANSWERED IT: the fold and every command om hands back name it (`face=N`), so after the
   // operator turns the mount this instance's next call still lands under the face it woke under (plan/companion-context #/4).
-  const bind = (text: string): string => faceBound(text, answeredFace);
-  const bound: FoldAsk = { ...ask, face: ask.face ?? (answeredFace === null ? null : String(answeredFace)) };
-  const faced = answeredFace === null ? {} : { face: answeredFace };
+  const bind = (text: string): string => faceBound(text, faceAnswered());
+  const bound: FoldAsk = { ...ask, face: ask.face ?? (faceAnswered() === null ? null : String(faceAnswered())) };
+  const faced = faceAnswered() === null ? {} : { face: faceAnswered() };
   // The session's own counter decides held (`held=true`); the card's lease orders instances and decides nothing here.
   const held = args.flags["held"] === true ? "held" : instance === null ? null : "fresh";
   const turn = source === "precompact" ? { to: null, starter: null, line: null } : await readTitle(args, seated, given, title, held, source);
@@ -409,13 +376,13 @@ async function om(args: ParsedArgs, ctx: Ctx): Promise<number> {
     return 0;
   }
   const rec = found;
-  owedCarry = [];
+  openOwed();
   let key: string, epoch: number | null, awake: ReturnType<typeof presenceRead>, owedStamps: string[];
   try {
     key = await keyOf(args, "om", rec);
     epoch = instance !== null ? await claimLease(args, rec, instance, ctx) : rec.lease?.epoch ?? null;
     awake = instance !== null ? await joinPresence(args, rec, instance, ctx) : presenceRead(rec.sideFields);
-  } finally { owedStamps = owedCarry; owedCarry = null; }
+  } finally { owedStamps = closeOwed(); }
   const owedTestimony = owedStamps.map((line) => `This wake's own stamp waits unsealed (the card below reads whole): ${line}`);
   const leaseLine = epoch === null ? null : `Lares spirit wake epoch ${epoch}: an ordering stamp; no write needs it, and no instance locks another out.`;
   const presence = instance !== null ? presenceLine(pet, awake) : presenceSeenLine(pet, awake);
@@ -466,7 +433,7 @@ async function om(args: ParsedArgs, ctx: Ctx): Promise<number> {
   const echoed = offering !== null && !offering.damaged && instance !== null && echoStands(rec.sideFields, instance, offering.hash);
   const unechoedLine = offering === null || offering.damaged || echoed || instance === null ? null : `unechoed: ${pet}:${instance} has not read mandate ${offering.hash}`;
   const mandate = offering === null ? null : [mandateLines(pet, offering, instance, echoed), unechoedLine].filter((l): l is string => l !== null).join("\n");
-  const worn = answeredFace === null ? null : `worn: h${answeredFace} · every command below names face=${answeredFace}, so a turn of the mount leaves this instance under the face it woke under`;
+  const worn = faceAnswered() === null ? null : `worn: h${faceAnswered()} · every command below names face=${faceAnswered()}, so a turn of the mount leaves this instance under the face it woke under`;
   const leadText = [worn, summoned?.lead ?? null, mandate, lead].filter((l): l is string => l !== null).join("\n\n") || null;
   const open = await readSlot(args, "om", rec, "#/open");
   const attention = await attentionUnfold(args, rec);
@@ -504,7 +471,7 @@ async function om(args: ParsedArgs, ctx: Ctx): Promise<number> {
   const heard = card !== null ? null : await heardOfWake(args, pet, seatOf(stream), bound.rank);
   const below = [work?.line, heard?.line].filter((l): l is string => typeof l === "string");
   const weave = below.length === 0 ? woven : { ...woven, text: [woven.text, ...below].join("\n\n") };
-  const fixed = (leadText?.length ?? 0) + testimony.join("\n").length + weave.text.length + 600 + (answeredFace === null ? 0 : 240);
+  const fixed = (leadText?.length ?? 0) + testimony.join("\n").length + weave.text.length + 600 + (faceAnswered() === null ? 0 : 240);
   const fold = await foldSpirit(args, pet, bound, ask.named ? null : Math.max(0, OM_CAP_CHARS - fixed));
   // The wake closes on the span it speaks at: the named span, else the aperture a hand names, else the rank the wake bound.
   // Unnamed, it echoes the grain the wake rendered: the narrowest of the shrine's fold and the weave's fold, never the rank only asked.
@@ -862,7 +829,7 @@ async function humFinal(args: ParsedArgs, ctx: Ctx, pet: string, fold: HumFold):
   const named = wordOf(args.options["face"]);
   const out = await finalHum((verb, verbArgs) => door(args, "hum", verb, verbArgs), {
     lane: pet, world: fold.world, recipe: RECIPE, pool: wordOf(args.options["pool"]), span: fold.span,
-    facePool: async () => ctx.facePool(named !== null && /^\d+$/.test(named) ? Number(named) : answeredFace),
+    facePool: async () => ctx.facePool(named !== null && /^\d+$/.test(named) ? Number(named) : faceAnswered()),
   });
   const lines = [`  final: ${out.lifts.length} gem(s) lifted${out.homes.length === 0 ? "" : ` into ${out.homes.join(", ")}`}`];
   for (const l of out.lifts) lines.push(`    ${l.id} · ${l.kind} -> ${l.home}`);
@@ -1263,7 +1230,7 @@ async function otakiage(args: ParsedArgs, ctx: Ctx): Promise<number> {
     const named = wordOf(args.options["face"]);
     const out = await otakiageScoped((verb, verbArgs) => door(args, "otakiage", verb, verbArgs), {
       scope: `pet:${pet}`, since: null, pool: wordOf(args.options["pool"]), day, dry: false, recipe: RECIPE, titles: burnable,
-      facePool: async () => ctx.facePool(named !== null && /^\d+$/.test(named) ? Number(named) : answeredFace),
+      facePool: async () => ctx.facePool(named !== null && /^\d+$/.test(named) ? Number(named) : faceAnswered()),
     });
     burned = out.burned; ledger = out.ash === null ? null : `ash ${out.slug} at ${out.ash.slice(0, 12)}; restore one: ${out.restore}`;
     for (const h of out.held) held.push(h);
@@ -1286,7 +1253,7 @@ async function otakiage(args: ParsedArgs, ctx: Ctx): Promise<number> {
 async function otakiageByScope(args: ParsedArgs, ctx: Ctx, scope: string): Promise<number> {
   // THE POOL DERIVES FROM THE FACE unless named: the face `face=` names, else the face the burn's doors answered under.
   const named = wordOf(args.options["face"]);
-  const facePool = async (): Promise<string> => ctx.facePool(named !== null && /^\d+$/.test(named) ? Number(named) : answeredFace);
+  const facePool = async (): Promise<string> => ctx.facePool(named !== null && /^\d+$/.test(named) ? Number(named) : faceAnswered());
   if (scope === "landed") return await shedByLanded(args, ctx, facePool);
   const out = await otakiageScoped((verb, verbArgs) => door(args, "otakiage", verb, verbArgs), {
     scope, since: wordOf(args.options["since"]), pool: wordOf(args.options["pool"]), day: wordOf(args.options["day"]), dry: switchOf(args, "dry"), recipe: RECIPE, facePool,
@@ -1372,7 +1339,7 @@ function ctxOf(args: ParsedArgs, seams: SpiritSeams): Ctx {
  */
 export async function cmdMsgWake(args: ParsedArgs, seams: SpiritSeams = {}): Promise<number> {
   const ctx = ctxOf(args, seams);
-  answeredFace = null;
+  forgetFace();
   return guardDoor(args, "msg", async () => {
     try {
       return await summonInstance(args, summonCtx(args, ctx));
@@ -1393,7 +1360,7 @@ export async function cmdSpirit(args: ParsedArgs, seams: SpiritSeams = {}): Prom
     return refuseUsage(args, "spirit", helpLines("spirit"), verb === undefined || verb === "help" ? undefined : `unknown verb "${verb}"`);
   }
   const ctx = ctxOf(args, seams);
-  answeredFace = null;
+  forgetFace();
   return guardDoor(args, `spirit ${verb}`, async () => {
     try {
       const v = verb as Exclude<Verb, "help">;
