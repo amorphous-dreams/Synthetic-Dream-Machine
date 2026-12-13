@@ -5,7 +5,8 @@
  * reading comes from the disk itself, never from a label that a fresh house has yet to write.
  *
  * The face's daemon wiki (`faces/<pet>/wikis/daemon/`) rides the face pool's own watch, so it reads here as no extra leaf.
- * Other kinds (`repos/<r>.git`, …) stand for their own readers and never read as wiki leaves. A retired wiki's folder
+ * A realm's `bags/<slug>/` leaves read apart (`bagLeavesOf`), each the canon its wiki leaf rides over. Other kinds
+ * (`repos/<r>.git`, …) stand for their own readers and never read as wiki leaves. A retired wiki's folder
  * (`<slug>.retired-<hex>`, `setAsideRetiredWiki`) steps aside and reads as none.
  */
 import { readdirSync, statSync } from "node:fs";
@@ -36,8 +37,8 @@ const names = (dir: string): string[] => { try { return readdirSync(dir).sort();
  * The wiki leaves on one owner root's `wikis/` shelf, sorted by slug. A hidden folder (`.git`) and a retired one step aside; a
  * folder whose name the slug grammar refuses still reads, marked `malformed`, so the pour names it rather than passing it by.
  */
-function leavesOf(owner: WikiLeaf["owner"], pet: string, root: string): WikiLeaf[] {
-  const shelf = join(root, ENTITY_SHELVES.wikis);
+function leavesOf(owner: WikiLeaf["owner"], pet: string, root: string, kind: "wikis" | "bags" = "wikis"): WikiLeaf[] {
+  const shelf = join(root, ENTITY_SHELVES[kind]);
   return names(shelf)
     .filter((slug) => !slug.startsWith(".") && !RETIRED.test(slug) && isDir(join(shelf, slug)))
     .map((slug) => ({ owner, pet, slug, dir: resolve(shelf, slug), ...(SLUG.test(slug) ? {} : { malformed: true as const }) }));
@@ -75,6 +76,22 @@ export function wikiLeavesOf(root: string, face: string | null): WikiLeaf[] {
   for (const pet of names(realms)) {
     if (faceSegmentRefusal(pet) !== null || !isDir(join(realms, pet))) continue;
     out.push(...leavesOf("realm", pet, join(realms, pet)));
+  }
+  return out;
+}
+
+/**
+ * THE BAG LEAVES A POUR READS under the house root `root`: each `realms/<pet>/bags/<slug>/`, a realm wiki's canon as the realm
+ * holds it on disk, realm by realm. Each pours into its wiki's canon bag where the vessel grants that realm's `bags/` shelf the
+ * slug's mirror (the placement the realm labels name). A face's own `bags/` shelf (its daemon canon, its kahua stage) rides the
+ * face pool's watch, so it reads here as no leaf. This reads the disk alone.
+ */
+export function bagLeavesOf(root: string): WikiLeaf[] {
+  const out: WikiLeaf[] = [];
+  const realms = join(root, REALMS_PROJECTION_DIR);
+  for (const pet of names(realms)) {
+    if (faceSegmentRefusal(pet) !== null || !isDir(join(realms, pet))) continue;
+    out.push(...leavesOf("realm", pet, join(realms, pet), "bags"));
   }
   return out;
 }

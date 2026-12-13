@@ -6,7 +6,7 @@
  *   scan    walk source for carriers, derive each uri by the address siting rule, NFC-assert at the shore, hash, diff the
  *           disk hash against the base's disk side
  *   submit  pack NEW+CHANGED carriers (hashes riding with the text) into one INGEST verb (`ingestWaveArgs`); the CLI submits
- *           it over the verb socket (`lares ingest`, `lares ingest watch=true`, `lares vessel lay`'s mirrors), the vessel to its own daemon island
+ *           it over the verb socket (`lares ingest`, `lares ingest watch=true`), the vessel to its own daemon island
  *           (`islandIngestSubmit`)
  *
  * The gesture holds the disk grant and the Synced tree; the island holds neither (readiness reads local on both sides of
@@ -1661,7 +1661,20 @@ export interface PoolIngestOptions {
   readonly base?: (tree: SyncedTree) => BaseDoor;
   /** HEAD's words for a pool file with no synced base (`poolHeads(pool)` in the vessel): absent, no history stands in. */
   readonly heads?: BaseFromGit;
+  /**
+   * THE WORN FACE'S PERSONAL LAYERS (`personal/<slug>/`): the ports of the wiki island that takes each slug's wave into that
+   * wiki's personal layer (`wikis/<slug>/personal`), where the vessel grants the worn face's root that mirror. Absent: a
+   * personal-layer file takes the shore's look.
+   */
+  readonly personal?: (slug: string) => PersonalPorts;
   readonly log?: (line: string) => void;
+}
+
+/** One wiki island's ports for a personal layer's wave: its submit, its shore's look, and where the wave's bases land. */
+export interface PersonalPorts {
+  readonly submit: IngestSubmit;
+  readonly sense: (uris?: readonly string[]) => Promise<unknown>;
+  readonly base?: (tree: SyncedTree) => BaseDoor;
 }
 
 const POOL_WAVE_PLANES = ["wiki", "canon", "stage"] as const satisfies readonly FacePlane[];
@@ -1817,8 +1830,23 @@ export function poolIngestPorts(o: PoolIngestOptions): Pick<FacePoolPorts, "catc
     vanished.get(plane)!, touched, { submit: o.submit, did: o.did, ...(o.tree ? { tree: o.tree } : {}), ...(o.base ? { base: o.base } : {}), ...(o.heads ? { heads: o.heads } : {}), log },
   );
 
+  // EACH PERSONAL LAYER POURS IN ITS OWN WIKI'S ISLAND: `personal/<slug>/` lands in `wikis/<slug>/personal`, its vanished
+  // carriers kept per slug, and what it owes goes to that wiki's own shore.
+  const personalGone = new Map<string, Map<string, { syncedHash: string; file: string }>>();
+  const personalDir = join(o.pool, FACE_PLANES.personal);
+  const personalWave = (slug: string, touched: readonly string[]): Promise<FolderWaveReading> => {
+    const ports = o.personal!(slug);
+    const gone = personalGone.get(slug) ?? new Map<string, { syncedHash: string; file: string }>();
+    personalGone.set(slug, gone);
+    return folderWave(
+      { dir: join(personalDir, slug), bag: wikiSlotUri(slug, "personal"), wiki: slug, site: (file, tree) => siteFaceFile(o.pool, file, tree), label: `${FACE_PLANES.personal}/${slug}/` },
+      gone, touched, { submit: ports.submit, did: o.did, ...(o.tree ? { tree: o.tree } : {}), ...(ports.base ? { base: ports.base } : {}), ...(o.heads ? { heads: o.heads } : {}), log },
+    );
+  };
+
   const waveOver = async (files: readonly string[], whole: boolean): Promise<PourReading> => {
     const byPlane = new Map<PoolWavePlane, string[]>();
+    const bySlug = new Map<string, string[]>();
     const shoreTitles = new Set<string>();
     let look = whole;
     for (const file of files) {
@@ -1827,6 +1855,8 @@ export function poolIngestPorts(o: PoolIngestOptions): Pick<FacePoolPorts, "catc
       const wave = plane !== null && (POOL_WAVE_PLANES as readonly FacePlane[]).includes(plane) ? plane as PoolWavePlane : null;
       const bag = wave !== null ? o.bags[wave] : undefined;
       if (wave !== null && bag !== undefined) { const list = byPlane.get(wave) ?? []; list.push(file); byPlane.set(wave, list); continue; }
+      const slug = plane === "personal" && rel.length > 2 ? rel[1]! : null;
+      if (slug !== null && o.personal !== undefined) { const list = bySlug.get(slug) ?? []; list.push(file); bySlug.set(slug, list); continue; }
       // No daemon layer takes this plane: the shore's look, as a title, or whole where the file left (it states no title).
       if (!existsSync(file)) { look = true; continue; }
       // A draft or temp file reads with its slug as part of its name, as it always read (the face root its plane dir).
@@ -1837,11 +1867,19 @@ export function poolIngestPorts(o: PoolIngestOptions): Pick<FacePoolPorts, "catc
     }
     // A plane with a vanished carrier re-stats it at each wave, touched or not.
     for (const plane of POOL_WAVE_PLANES) if (o.bags[plane] !== undefined && vanished.get(plane)!.size > 0 && !byPlane.has(plane)) byPlane.set(plane, []);
+    for (const [slug, gone] of personalGone) if (gone.size > 0 && !bySlug.has(slug)) bySlug.set(slug, []);
     let pour = QUIET_POUR;
     for (const [plane, list] of byPlane) {
       const r = await planeWave(plane, o.bags[plane]!, list);
       for (const uri of r.sense) shoreTitles.add(uri);
       if (r.vanishedNow) look = true;
+      pour = joinPours(pour, r.pour);
+    }
+    for (const [slug, list] of bySlug) {
+      const r = await personalWave(slug, list);
+      const wikiSense = o.personal!(slug).sense;
+      if (whole || r.vanishedNow) await wikiSense();
+      else if (r.sense.length > 0) await wikiSense([...new Set(r.sense)]);
       pour = joinPours(pour, r.pour);
     }
     if (look) await o.sense();
@@ -1857,6 +1895,9 @@ export function poolIngestPorts(o: PoolIngestOptions): Pick<FacePoolPorts, "catc
         const dir = join(o.pool, FACE_PLANES[plane]);
         for (const rel of mirrorFiles(dir, plane === "wiki" ? [TEMP_LAYER_DIR] : [])) if (!rel.endsWith(".meta")) files.push(join(dir, ...rel.split("/")));
       }
+      if (o.personal !== undefined) {
+        for (const rel of mirrorFiles(personalDir)) if (rel.includes("/") && !rel.endsWith(".meta")) files.push(join(personalDir, ...rel.split("/")));
+      }
       return waveOver(files, true);
     }),
     wave: (files) => serial(async () => { await waveOver(files, false); }),
@@ -1868,8 +1909,10 @@ export function poolIngestPorts(o: PoolIngestOptions): Pick<FacePoolPorts, "catc
 export interface WorkspaceIngestOptions {
   /** The workspace folder (`<root>/workspaces/<name>`): the shared wiki's workspace mirror rests at its top. */
   readonly workspace: string;
-  /** The wiki whose working layer the workspace holds: its waves land in `wikis/<slug>/working`, run in that wiki's island. */
+  /** The wiki whose layer the folder holds: its waves land in `wikis/<slug>/working` (or `bag`), run in that wiki's island. */
   readonly slug: string;
+  /** The layer the folder mirrors, where it holds no working layer: a realm bag leaf (`realms/<pet>/bags/<slug>`) names the wiki's canon bag. */
+  readonly bag?: string;
   /** The submit port: in the vessel, the wiki's own island (`wiki-act` carrying the INGEST). */
   readonly submit: IngestSubmit;
   /** A5: where the synced tree holds no base (after a re-found), the base read from the workspace's git HEAD (`poolHeads`). */
@@ -1926,7 +1969,7 @@ export function workspaceIngestPorts(o: WorkspaceIngestOptions): Pick<FacePoolPo
   const gone = new Map<string, { syncedHash: string; file: string }>();
   const serial = serialChain();
   const folder: WaveFolder = {
-    dir: o.workspace, bag: wikiSlotUri(o.slug, "working"), wiki: o.slug,
+    dir: o.workspace, bag: o.bag ?? wikiSlotUri(o.slug, "working"), wiki: o.slug,
     site: (file, tree) => siteMirrorFile(dirname(o.workspace), file, tree, false), label: `the workspace of ${o.slug}`,
   };
   const skipped = (file: string): boolean => {

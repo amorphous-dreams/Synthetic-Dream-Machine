@@ -9,9 +9,9 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { carrierHash } from "@lararium/mesh/crypto";
 import { VERB_RESULT_KEY } from "@lararium/mesh/verb-tiddler";
-import { wikiSlotUri } from "@lararium/mesh/wiki-recipe";
+import { wikiBagUri, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { SyncedTree, syncedTreeKey } from "../src/synced-tree.js";
-import { faceLeafShelf, wikiLeavesOf } from "../src/wiki-leaves.js";
+import { bagLeavesOf, faceLeafShelf, wikiLeavesOf } from "../src/wiki-leaves.js";
 import { leafPourOf, pourVerdict } from "../src/founding-pour.js";
 import { resolveDiskMirrors } from "@lararium/mesh/vessel-island-pool-core-door";
 import { workspaceIngestPorts } from "../src/ingest-scan.js";
@@ -144,5 +144,31 @@ describe("each leaf's pour reads one of four ways, and the verdict reads whole o
     expect(torn.whole).toBe(false);
     expect(torn.why).toHaveLength(4);
     expect(torn.why.join("\n")).toMatch(/T: non-NFC[\s\S]*after the pour's mint[\s\S]*ENOSPC[\s\S]*stand off/);
+  });
+});
+
+describe("a realm's bag leaves pour into their wiki's canon (lay folds into the pour)", () => {
+  const tid = (title: string, body: string): string => `title: ${title}\ntype: text/vnd.tiddlywiki\n\n${body}\n`;
+  test("RED: each realms/<pet>/bags/<slug>/ reads as a bag leaf; a face's own bags/ shelf and a retired folder read as none", () => {
+    for (const rel of ["realms/forge/bags/forge", "realms/forge/bags/benches", "realms/herm/bags/herm", "realms/herm/bags/herm.retired-0a1b", "faces/ahi/bags/daemon", "faces/ahi/bags/kahua"]) dir(rel);
+    expect(bagLeavesOf(house).map((l) => [l.owner, l.pet, l.slug, l.dir])).toEqual([
+      ["realm", "forge", "benches", resolve(house, "realms/forge/bags/benches")],
+      ["realm", "forge", "forge", resolve(house, "realms/forge/bags/forge")],
+      ["realm", "herm", "herm", resolve(house, "realms/herm/bags/herm")],
+    ]);
+  });
+  test("RED: a bag leaf edited on disk lands in its wiki's canon bag, in that wiki's island, through the pour and through the live wave", async () => {
+    const tree = new SyncedTree(join(house, "tree"));
+    const CANON = wikiBagUri("notes");
+    const file = put("realms/notes/bags/notes/A.tid", tid("A", "a"));
+    const waves: Array<{ toBag: string; wiki?: string; candidates: ReadonlyArray<{ uri: string; status: string; diskHash: string }> }> = [];
+    const submit = async (o: (typeof waves)[number]) => { waves.push(o); return { status: "done", requestId: "r1", results: { [VERB_RESULT_KEY]: { ok: true, output: { carriers: o.candidates.map((c) => ({ uri: c.uri, decision: "ingest", canonicalHash: c.diskHash })) } } } }; };
+    const ports = workspaceIngestPorts({ workspace: join(house, "realms/notes/bags/notes"), slug: "notes", bag: CANON, submit: submit as never, sense: async () => ({}), did: "0xface", tree: () => tree, log: () => {} });
+    expect(await ports.catchUp()).toMatchObject({ landed: 1 });
+    expect(waves.map((w) => [w.toBag, w.wiki])).toEqual([[CANON, "notes"]]);
+    writeFileSync(file, tid("A", "moved on disk"));
+    await ports.wave([file]);
+    expect(waves.map((w) => w.toBag)).toEqual([CANON, CANON]);
+    expect(waves[1]!.candidates.map((c) => [c.uri, c.status])).toEqual([["A", "changed"]]);
   });
 });

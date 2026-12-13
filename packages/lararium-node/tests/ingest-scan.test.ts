@@ -140,13 +140,57 @@ describe("I3 — a vanished file tombstones nothing", () => {
 });
 
 describe("I4 — a personal layer rides no daemon wave", () => {
-  test("a personal-layer file's title goes to the shore's sense", async () => {
+  test("with no wiki ports lent, a personal-layer file's title goes to the shore's sense", async () => {
     const aside = put("personal/elyncia/Aside.tid", tid("Aside"));
     const { waves, submit } = island();
     const { looks, sense } = shore();
     await is.poolIngestPorts({ pool, bags: { wiki: WORKING }, submit, sense, did: "did:vessel", tree: () => tree, log: () => {} }).wave([aside]);
     expect(waves).toEqual([]);
     expect(looks).toEqual([["Aside"]]);
+  });
+});
+
+describe("I11 — the worn face's personal layer pours in its own wiki's island (lay folds into the pour)", () => {
+  const PERSONAL = "lar:///ha.ka.ba/wikis/elyncia/personal";
+  test("RED: the catch-up (the pour) and a live wave each land `personal/<slug>/` in that wiki's personal layer, never the daemon's", async () => {
+    const aside = put("personal/elyncia/Aside.tid", tid("Aside"));
+    const daemon = island();
+    const wiki = island();
+    const { looks, sense } = shore();
+    const wikiLooks: Array<readonly string[] | undefined> = [];
+    const asked: string[] = [];
+    const personal = (slug: string) => { asked.push(slug); return { submit: wiki.submit, sense: async (uris?: readonly string[]) => { wikiLooks.push(uris); return {}; } }; };
+    const ports = is.poolIngestPorts({ pool, bags: { wiki: WORKING }, submit: daemon.submit, sense, did: "did:vessel", tree: () => tree, personal, log: () => {} });
+
+    await ports.catchUp();
+    expect(daemon.waves).toEqual([]);
+    expect(wiki.waves.map((w) => [w.toBag, w.wiki, w.inWiki, w.candidates.map((c) => c.uri)])).toEqual([[PERSONAL, "elyncia", true, ["Aside"]]]);
+    expect(wiki.waves[0]!.source).toBe(join(pool, "personal", "elyncia"));
+    expect(asked).toContain("elyncia");
+    expect(tree.baseAt(syncedTreeKey(PERSONAL, "Aside"), aside)?.disk).toBe(carrierHash(readFileSync(aside, "utf8")));
+
+    writeFileSync(aside, tid("Aside", "moved on disk"));
+    await ports.wave([aside]);
+    expect(wiki.waves).toHaveLength(2);
+    expect(wiki.waves[1]!.candidates.map((c) => [c.uri, c.status])).toEqual([["Aside", "changed"]]);
+    expect(daemon.waves).toEqual([]);
+    expect(looks.filter((l) => l !== undefined)).toEqual([]);
+  });
+});
+
+describe("I12 — the kahua stage pours with no hand gate", () => {
+  test("the catch-up (the pour) and a live wave each land `bags/kahua/` in the stage bag the pool grants", async () => {
+    const STAGE = "lar:///ha.ka.ba/bags/kahua";
+    const item = put("bags/kahua/memory/heron.tid", tid("memory/heron", "a staged memory"));
+    const { waves, submit } = island();
+    const { sense } = shore();
+    const ports = is.poolIngestPorts({ pool, bags: { wiki: WORKING, stage: STAGE }, submit, sense, did: "did:vessel", tree: () => tree, log: () => {} });
+    await ports.catchUp();
+    expect(waves.map((w) => [w.toBag, w.candidates.length])).toEqual([[STAGE, 1]]);
+    writeFileSync(item, tid("memory/heron", "the memory moved"));
+    await ports.wave([item]);
+    expect(waves.map((w) => w.toBag)).toEqual([STAGE, STAGE]);
+    expect(waves[1]!.candidates.map((c) => c.status)).toEqual(["changed"]);
   });
 });
 
@@ -250,6 +294,14 @@ describe("I8 — no cycle, and the vessel wires the port", () => {
     expect(afterLive).toMatch(/poolIngestPorts\(/);
     expect(afterLive).toMatch(/islandIngestSubmit\(/);
     expect(afterLive).not.toMatch(/shoreLookPorts\(/);
+  });
+
+  test("RED: after-live lends the pool its personal-layer ports, and arms each realm bag leaf's watch into its wiki's canon bag", () => {
+    const vessel = readFileSync(new URL("../src/open-node-vessel.ts", import.meta.url), "utf8");
+    const afterLive = vessel.slice(vessel.indexOf("const afterLive:"), vessel.indexOf("const orchestration:"));
+    expect(afterLive).toMatch(/poolIngestPorts\(\{[^}]*\bpersonal\b/);
+    expect(afterLive).toMatch(/bagLeavesOf\(houseRoot\)/);
+    expect(afterLive).toMatch(/bag: wikiBagUri\(leaf\.slug\)/);
   });
 });
 

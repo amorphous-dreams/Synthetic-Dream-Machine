@@ -112,7 +112,7 @@ import {
   BAG_IDS,
   islandEventAsk,
 } from "@lararium/mesh/lar-uris";
-import { recipeHostFacets, slugFromUri, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
+import { recipeHostFacets, slugFromUri, wikiBagUri, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { registerCrossroadsPointer } from "@lararium/mesh/who-face";
 import { whoFaceCap } from "@lararium/mesh/who-face-cap";
 import { materializeSharedLarDoc, crossroadsDocUrl, realmAnnounceDocUrl, publicationDocUrl } from "@lararium/mesh/deterministic-doc";
@@ -245,7 +245,7 @@ import { daemonGenesisDir, daemonBagsDir, loadLaresConfig, tempConsentedSlugs } 
 import type { VesselLogSink } from "./vessel-log-sink.js";
 import { projectionRoots, workspaceRootsOf, workspaceFolders, litFaceDiskMirrors, isPrivateProjectionSlug, FACES_PROJECTION_DIR, REALMS_PROJECTION_DIR, faceRoot, type WorkspaceFolder } from "./bag-paths.js";
 import { ensureRealmLabel, nameRealm, placeInRealm, readRealmLabels, realmPlacement, settleRealmMoves } from "./realm-labels.js";
-import { faceLeafShelf, wikiLeavesOf, type WikiLeaf } from "./wiki-leaves.js";
+import { bagLeavesOf, faceLeafShelf, wikiLeavesOf, type WikiLeaf } from "./wiki-leaves.js";
 import { leafPourOf, mintsAtPour, realmLeafOutside, type LeafPour, type PourOutcome } from "./founding-pour.js";
 import { ledgerWorkingLayers, ledgerWorkingLayerRealms, privateCabalRealmId, workingLayerSeats } from "@lararium/mesh/working-layer";
 import { wikiSlotOf } from "@lararium/mesh/wiki-island-reach";
@@ -5897,7 +5897,22 @@ async function prepareNodeBootOn(
         stood.push({ what: "the checkout floor's hints", phase: "producers", down: async () => { await floorWatch.down("lock"); } });
         floorLanded = floorWatch.caughtUp;
       }
-      const watch = armFacePoolWatch({ pool, owner: wornFaceSegment, ports: pourBehindFloor(poolIngestPorts({ pool, bags, submit, sense, base, did: requestedBy, heads: poolHeads(pool), log }), floorLanded), log });
+      const inWiki = async (slug: string, verb: string, args: Record<string, unknown>): Promise<Record<string, unknown>> => {
+        // The same gate as the socket and `askIslandVerb`: a fallen engine or an overweight wave places nothing.
+        const gated = islandAskRefusal(verb, args);
+        if (gated !== null) throw new IslandVerbRefused(verb, gated.message, gated.refusal);
+        const activation = await wikiActivation.ensureActive(slug);
+        if (!activation.ok) throw new Error(`wiki-act: ${activation.cause}: ${activation.detail}`);
+        return vmManager.placeWikiVerb(slug, { verb, args, requestedBy });
+      };
+      // THE WORN FACE'S PERSONAL LAYERS ride its pool's watch: `personal/<slug>/` pours into that wiki's personal layer, in the
+      // wiki's own island, where the vessel grants the worn face's root that mirror (the `personal` grant names it alone).
+      const personal = (slug: string) => ({
+        submit: islandIngestSubmit((_verb, args) => inWiki(slug, routingString(args, "verb", "wiki-act"), routingObject(args, "args", "wiki-act"))),
+        sense: (uris?: readonly string[]): Promise<unknown> => inWiki(slug, "shore", { op: "sense", ...(uris !== undefined ? { uris: [...uris] } : {}) }),
+        base: (synced: ReturnType<typeof openSyncedTree>) => islandBaseDoor((bag) => [(args) => inWiki(slug, "shore", args), daemonRoad, ...wikiRoads(bag, slug)], synced),
+      });
+      const watch = armFacePoolWatch({ pool, owner: wornFaceSegment, ports: pourBehindFloor(poolIngestPorts({ pool, bags, submit, sense, base, did: requestedBy, heads: poolHeads(pool), personal, log }), floorLanded), log });
       facePoolWatch = watch;
       // The producers phase hushes the watch; its commit seam waits for the shore's flush (`the face pool's sitting seam`).
       stood.push({ what: "the face pool's watch", phase: "producers", down: () => watch.hush() });
@@ -5911,24 +5926,17 @@ async function prepareNodeBootOn(
       // none serves as a plain mirror); the
       // stand-down hushes it first and seals it after the shore's flush (`the workspaces' sitting seams`). A face that holds no writer's seat in the working layer lands nothing: the island refuses
       // the wave by name and the shore weighs its carriers.
-      const inWiki = async (slug: string, verb: string, args: Record<string, unknown>): Promise<Record<string, unknown>> => {
-        // The same gate as the socket and `askIslandVerb`: a fallen engine or an overweight wave places nothing.
-        const gated = islandAskRefusal(verb, args);
-        if (gated !== null) throw new IslandVerbRefused(verb, gated.message, gated.refusal);
-        const activation = await wikiActivation.ensureActive(slug);
-        if (!activation.ok) throw new Error(`wiki-act: ${activation.cause}: ${activation.detail}`);
-        return vmManager.placeWikiVerb(slug, { verb, args, requestedBy });
-      };
       const houseRoot = larHouseRoot();
       const leafOf = (dir: string): string => relative(houseRoot, dir).split(sep).join("/");
-      const armWorkspace = (slug: string, dir: string, name: string, tree: string): FacePoolWatch => {
+      const armWorkspace = (slug: string, dir: string, name: string, tree: string, layer: { readonly bag?: string; readonly behind?: Promise<unknown> } = {}): FacePoolWatch => {
         const wsLog = (line: string): void => console.log(`[workspaces] ${line}`);
         // The submit port's `wiki-act` carries the INGEST and names this wiki: it places in that wiki's island alone.
         const wsSubmit = islandIngestSubmit((_verb, args) => inWiki(slug, routingString(args, "verb", "wiki-act"), routingObject(args, "args", "wiki-act")));
         const wsSense = (uris?: readonly string[]): Promise<unknown> => inWiki(slug, "shore", { op: "sense", ...(uris !== undefined ? { uris: [...uris] } : {}) });
         // The workspace's bases land in that wiki island's own tree, through its shore, as the pool's do in the daemon island's.
         const wsBase = (synced: ReturnType<typeof openSyncedTree>) => islandBaseDoor((bag) => [(args) => inWiki(slug, "shore", args), daemonRoad, ...wikiRoads(bag, slug)], synced);
-        const wsWatch = armWorkspaceWatch({ workspace: dir, tree, name, ports: pourBehindFloor(workspaceIngestPorts({ workspace: dir, slug, submit: wsSubmit, sense: wsSense, base: wsBase, did: requestedBy, heads: poolHeads(tree), log: wsLog }), floorLanded), log: wsLog });
+        const behind = layer.behind === undefined ? floorLanded : Promise.all([floorLanded, layer.behind.catch(() => undefined)]);
+        const wsWatch = armWorkspaceWatch({ workspace: dir, tree, name, ports: pourBehindFloor(workspaceIngestPorts({ workspace: dir, slug, submit: wsSubmit, sense: wsSense, base: wsBase, did: requestedBy, heads: poolHeads(tree), ...(layer.bag !== undefined ? { bag: layer.bag } : {}), log: wsLog }), behind), log: wsLog });
         workspaceWatches.add(wsWatch);
         // The producers phase hushes the watch; its commit seam waits for the shore's flush (`the workspaces' sitting seams`).
         stood.push({ what: `the workspace ${name}'s watch`, phase: "producers", down: () => wsWatch.hush() });
@@ -5941,10 +5949,15 @@ async function prepareNodeBootOn(
       // root's one tree. A leaf no road reaches (another realm holds its slug, its slug's working layer rests elsewhere, its folder
       // names no slug) names itself in the pour's outcome and takes no watch.
       const leaves = wikiLeavesOf(houseRoot, wornFaceSegment);
+      // EVERY REALM BAG LEAF POURS TOO (`realms/<pet>/bags/<slug>/`): a wiki's canon as its realm holds it on disk, into the wiki's
+      // canon bag, before that wiki's working layer pours (a working copy forks its override base off the canon beneath it).
+      const bagLeaves = bagLeavesOf(houseRoot);
       const sourcedSlugs = new Set(projectionRoots({ projectionRoot: houseRoot, canonBags: daemonBagsDir() }).sourcedSlugs());
       const named: LeafPour[] = [];
       const placement = realmPlacement(houseRoot);
-      for (const leaf of leaves) {
+      // A realm bag leaf with no wiki leaf beside it declares its wiki too: its realm takes it as it takes a wiki leaf.
+      const bagOnly = bagLeaves.filter((b) => b.malformed !== true && !leaves.some((l) => l.slug === b.slug));
+      for (const leaf of [...leaves, ...bagOnly]) {
         if (leaf.malformed === true) { named.push({ leaf: leafOf(leaf.dir), slug: leaf.slug, failed: `its folder name "${leaf.slug}" names no wiki slug (lower-case letters, digits, '.', '_' and '-'), so no wiki mints for it` }); continue; }
         if (leaf.owner !== "realm" || sourcedSlugs.has(leaf.slug) || isPrivateProjectionSlug(leaf.slug) || placement.petNameOf(leaf.slug) !== null) continue;
         try {
@@ -5975,7 +5988,7 @@ async function prepareNodeBootOn(
           const listed = new Set<string>(await askDaemon("list-wikis", {}).then(
             (a) => { const w = (a as { wikis?: unknown } | null)?.wikis; return Array.isArray(w) ? w.flatMap((x) => (typeof (x as { slug?: unknown })?.slug === "string" ? [(x as { slug: string }).slug] : [])) : []; },
             (e: unknown) => { console.warn(`[faces] the catalog read before the mints answered no list (${e instanceof Error ? e.message : String(e)}); each leaf's mint reads its own answer`); return []; }));
-          for (const leaf of leaves) {
+          for (const leaf of [...leaves, ...bagOnly]) {
             if (downed) return;
             if (isNamed(leaf) || sourcedSlugs.has(leaf.slug) || isPrivateProjectionSlug(leaf.slug)) continue;
             const label = readRealmLabels(houseRoot).flatMap((l) => l.realms.filter((r) => r.slug === leaf.slug).map((r) => ({ petName: l.petName, id: r.id })))[0] ?? null;
@@ -6006,12 +6019,32 @@ async function prepareNodeBootOn(
           const outsideOf = (leaf: WikiLeaf): LeafPour | null => leaf.owner !== "realm" || isHermWiki(leaf.slug) ? null
             : realmLeafOutside(leafOf(leaf.dir), leaf.slug, exceptions.find((r) => r.slug === leaf.slug), { handleIndex, petname },
               wornDeviceGroup !== null && ledgerWorkingLayerRealms(ledger, leaf.slug).includes(privateCabalRealmId(wornDeviceGroup, leaf.slug)));
+          // EACH REALM BAG LEAF POURS where the vessel grants its realm's `bags/` shelf the slug's canon mirror (the realm label
+          // that holds the slug, `placement.bagsBase`); a leaf no grant reaches names itself and takes no watch.
+          const canonPoured = new Map<string, Promise<unknown>>();
+          const bagPlacement = realmPlacement(houseRoot);
+          for (const leaf of bagLeaves) {
+            const at = leafOf(leaf.dir);
+            if (leaf.malformed === true) { named.push({ leaf: at, slug: leaf.slug, failed: `its folder name "${leaf.slug}" names no wiki slug (lower-case letters, digits, '.', '_' and '-'), so no canon pours from it` }); continue; }
+            const granted = bagPlacement.bagsBase(leaf.slug);
+            const elsewhere = sourcedSlugs.has(leaf.slug) ? "its canon rests in the checkout, which the floor carries"
+              : isPrivateProjectionSlug(leaf.slug) ? "that slug holds one face's memory, which rests in the face's own root"
+              : faceLeafShelf(houseRoot, leaf.slug, "bags") !== null ? "a face leaf declares that wiki, so its canon rests on that face's own shelf"
+              : granted === null || resolvePath(granted) !== resolvePath(dirname(leaf.dir)) ? `the realm ${bagPlacement.petNameOf(leaf.slug) ?? "(none)"} holds that slug's canon, not ${leaf.pet}` : null;
+            if (elsewhere !== null) { named.push({ leaf: at, slug: leaf.slug, failed: `no road pours it: ${elsewhere}` }); console.warn(`[workspaces] ${at}: no road pours it: ${elsewhere}`); continue; }
+            const outside = outsideOf(leaf);
+            if (outside !== null) { named.push(outside); console.log(`[workspaces] ${at}: ${outside.outside}`); continue; }
+            const canonWatch = armWorkspace(leaf.slug, leaf.dir, at, join(houseRoot, REALMS_PROJECTION_DIR, leaf.pet), { bag: wikiBagUri(leaf.slug) });
+            canonPoured.set(leaf.slug, canonWatch.caughtUp);
+            pouring.push({ leaf: at, slug: leaf.slug, watch: canonWatch });
+          }
           for (const { slug, dir, name, tree } of folders) {
             const leaf = leaves.find((l) => l.dir === resolvePath(dir));
             if (leaf !== undefined && isNamed(leaf)) continue;
             const outside = leaf !== undefined ? outsideOf(leaf) : null;
             if (outside !== null) { named.push(outside); console.log(`[workspaces] ${outside.leaf}: ${outside.outside}`); continue; }
-            pouring.push({ leaf: leafOf(dir), slug, watch: armWorkspace(slug, dir, name, tree) });
+            const canon = canonPoured.get(slug);
+            pouring.push({ leaf: leafOf(dir), slug, watch: armWorkspace(slug, dir, name, tree, canon !== undefined ? { behind: canon } : {}) });
           }
           const slugsCovered = new Set(folders.map((f) => f.slug));
           for (const leaf of leaves) {
@@ -6024,7 +6057,8 @@ async function prepareNodeBootOn(
             if (elsewhere !== null) { named.push({ leaf: at, slug: leaf.slug, failed: `no road pours it: ${elsewhere}` }); console.warn(`[workspaces] ${at}: no road pours it: ${elsewhere}`); continue; }
             const outside = outsideOf(leaf);
             if (outside !== null) { named.push(outside); console.log(`[workspaces] ${at}: ${outside.outside}`); continue; }
-            pouring.push({ leaf: at, slug: leaf.slug, watch: armWorkspace(leaf.slug, leaf.dir, at, pool) });
+            const canon = canonPoured.get(leaf.slug);
+            pouring.push({ leaf: at, slug: leaf.slug, watch: armWorkspace(leaf.slug, leaf.dir, at, pool, canon !== undefined ? { behind: canon } : {}) });
           }
         } catch (e) {
           named.push({ leaf: `${leafOf(pool)}/`, failed: `the leaves took no arm (${e instanceof Error ? e.message : String(e)})` });

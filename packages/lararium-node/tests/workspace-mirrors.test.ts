@@ -15,9 +15,9 @@
  * M2 one shared resolution, two host grants: the disk-holding host (a node pool's grant) roots the workspace in its workspace
  *    and the personal layer per face; a host that holds no disk grant (a browser leaf's empty grant) mirrors nothing and
  *    reads the same recipe. No face worn: no personal mirror.
- * M3 (personal survives export -> reset -> seed, the disk half) a reset clears the hearth alone, and the personal folder the
- *    projector wrote stands where the seed reads it back (`<root>/faces/<pet name>/personal/<slug>`). The seed's landing into the
- *    face's own personal layer rides the CLI seed wave (`seed-mirrors.ts`), CI-proved.
+ * M3 (personal survives export -> reset -> pour, the disk half) a reset clears the hearth alone, and the personal folder the
+ *    projector wrote stands where the pour reads it back (`<root>/faces/<pet name>/personal/<slug>`). The pour's landing into the
+ *    face's own personal layer rides the face pool's pour (`poolIngestPorts`, ingest-scan I11).
  */
 import { describe, test, expect, afterEach } from "vitest";
 import { mkdirSync, mkdtempSync, readdirSync, rmSync, symlinkSync, writeFileSync, existsSync, readFileSync, realpathSync } from "node:fs";
