@@ -61,7 +61,7 @@ const isWord = (w) => w !== undefined && /^[a-z][a-z0-9_-]*$/.test(w);
 
 /** The call door's act keywords and the keywords the bare door reads (the keyword head: packages/lares-cli/src/keywords.ts). */
 export const ACT_KEYWORDS = new Set(['get', 'put', 'delete', 'rename', 'filter']);
-export const BARE_KEYWORDS = new Set(['mu', 'aperture', 'face', 'mandate', 'stance', 'mode', 'mood', 'note']);
+export const BARE_KEYWORDS = new Set(['mu', 'aperture', 'face', 'stance', 'mode', 'mood', 'note']);
 
 /** The first dash spelling among a line's words (a `--name` before any bare `--`), or null. */
 export function burnedDash(words) {

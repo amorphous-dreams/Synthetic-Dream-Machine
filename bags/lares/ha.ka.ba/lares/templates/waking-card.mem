@@ -37,7 +37,7 @@ wave      = "github.com/amorphous-dreams/Synthetic-Dream-Machine@develop"
 <$list filter="[waking-card.rank[]match[pulse]]" emptyMessage="""You stream as <$text text=<<pet>>/> (the summons' `LARES_SUMMONED`; your bench rides <$text text=<<waking-card.branch>>/>) · heard cursor <$text text=<<waking-card.seat>>/>""">You stream as <$text text=<<pet>>/> · heard cursor <$text text=<<waking-card.seat>>/></$list>
 \end
 
-\function waking-card.cap-pairs() [enlist[face=face.serves lane=lane.holds canon=canon.transcludes mandate-hash=mandate.offers grant=grant.attenuates inbox=message.receives outbox=message.sends]]
+\function waking-card.cap-pairs() [enlist[face=face.serves lane=lane.holds canon=canon.transcludes grant=grant.attenuates inbox=message.receives outbox=message.sends]]
 
 \procedure waking-card.holder-lines()
 <!-- the lines om read off the record ride in whole; where it read none, the wiki's own record answers: each cap that stands set (by its tag or its field), with its holder; the card prints no value -->
@@ -48,7 +48,7 @@ wave      = "github.com/amorphous-dreams/Synthetic-Dream-Machine@develop"
 
 \procedure waking-card.holder-lines-wiki()
 <$let spirit={{{ [<pet>addprefix[lar:///ha.ka.ba/shrine/spirit/]] }}} capre="""^lar:///[^/.]+\.[^/.]+\.[^/.]+$""">
-<$list filter="[<spirit>is[tiddler]]" variable="held"><$list filter="[waking-card.cap-pairs[]]" variable="pair"><$let field={{{ [<pair>split[=]first[]] }}} name={{{ [<pair>split[=]last[]] }}} cap={{{ [<name>addprefix[lar:///spirit.]] }}} value={{{ [<spirit>get<field>] }}}><$list filter="[<spirit>tags[]match<cap>] [<value>!is[blank]] +[limit[1]]" variable="standing">* <$text text=<<name>>/> (<$text text={{{ [<field>match[mandate-hash]then[door]] ~[[instance]] }}}/>) set
+<$list filter="[<spirit>is[tiddler]]" variable="held"><$list filter="[waking-card.cap-pairs[]]" variable="pair"><$let field={{{ [<pair>split[=]first[]] }}} name={{{ [<pair>split[=]last[]] }}} cap={{{ [<name>addprefix[lar:///spirit.]] }}} value={{{ [<spirit>get<field>] }}}><$list filter="[<spirit>tags[]match<cap>] [<value>!is[blank]] +[limit[1]]" variable="standing">* <$text text=<<name>>/> (instance) set
 </$list></$let></$list><$list filter="[<spirit>tags[]regexp<capre>!prefix[lar:///spirit.]]" variable="bare">* <$text text={{{ [<bare>removeprefix[lar:///]] }}}/> (instance) set
 </$list></$list>
 </$let>
@@ -141,6 +141,6 @@ Close answers all: answer each partner finding with a beat first (weave #/close,
 
 <$transclude $variable="waking-card.close" stream=<<waking-card.comms>>/>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;7NLivt7wtBcFzZJXpnJ5m3jDy7AH9sLLcARbREIKZOw`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;c3pwc7DW6ybkfHw9_ACF7MvjLOBPAqmpDBebLgyg2Sw`>>
 
 <<^ code=`&#x0004;` to=`?`>>

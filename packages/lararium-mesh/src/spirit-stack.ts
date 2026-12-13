@@ -41,8 +41,8 @@ export const workSlotOf = (pet: string): string => `${spiritOf(pet)}${WORK_SLOT}
 
 export const SPIRIT_PROFILES = ["familiar", "tasked", "masked"] as const;
 export type SpiritProfile = (typeof SPIRIT_PROFILES)[number];
-/** Who strings a cap: any instance, or the door's own act alone (the mandate lands by `--offer`, never by a slot verb). */
-export type CapHolder = "door" | "instance";
+/** Any instance strings a cap: a cap names what the spirit holds and grants nothing. */
+export type CapHolder = "instance";
 
 export interface SpiritCapKind {
   /** The cap's address: the tag a filter gathers by. */
@@ -59,7 +59,6 @@ export const SPIRIT_CAPS: readonly SpiritCapKind[] = Object.freeze([
   { cap: "lar:///spirit.face.serves", field: "face", profile: "familiar", held: "instance" },
   { cap: "lar:///spirit.lane.holds", field: "lane", profile: "tasked", held: "instance" },
   { cap: "lar:///spirit.canon.transcludes", field: "canon", profile: "masked", held: "instance" },
-  { cap: "lar:///spirit.mandate.offers", field: "mandate-hash", profile: null, held: "door" },
   { cap: "lar:///spirit.grant.attenuates", field: "grant", profile: null, held: "instance" },
   { cap: "lar:///spirit.message.receives", field: "inbox", profile: null, held: "instance" },
   { cap: "lar:///spirit.message.sends", field: "outbox", profile: null, held: "instance" },
@@ -69,10 +68,8 @@ const TERM = "[a-z0-9]+(?:-[a-z0-9]+)*";
 /** A cap's address: a three-term root and no path (the root segment law). */
 export const CAP_ADDRESS = new RegExp(`^lar:///${TERM}\\.${TERM}\\.${TERM}$`);
 const kindOf = (cap: string): SpiritCapKind | undefined => SPIRIT_CAPS.find((k) => k.cap === cap);
-/** Who strings this cap: the table's holder, and any instance for a bare tag. */
 /** The fields a record seals (`sealed` names them, as a title list). */
 export const sealedOf = (fields: Readonly<Record<string, unknown>>): Set<string> => new Set(tagsOf(typeof fields["sealed"] === "string" ? fields["sealed"] : ""));
-export const capHolder = (cap: string): CapHolder => kindOf(cap)?.held ?? "instance";
 
 // ── the tags ───────────────────────────────────────────────────────────────────────────────────────────────────────
 

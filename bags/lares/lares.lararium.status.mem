@@ -5,7 +5,7 @@
 
 ```toml meta
 cacheable = true
-role      = "the house's one status line, then its pins layered house to face to mandate, then the act keywords a call may name"
+role      = "the house's one status line, then its pins layered house to face, then the act keywords a call may name"
 tags      = ["lar:///ha.ka.ba/lares/api", "candidate"]
 title     = "lar:///lares.lararium.status"
 type      = "text/memetic-wikitext+tiddlywiki"
@@ -20,7 +20,7 @@ The bare `lares` reads `lares mu=00 aperture=beat`, this carrier's terminal spel
 
 The status line stands the same for every caller: the revision the checkout stands at against develop's head (N behind) · lit or dark, with the standing the vessel published · lit by · faces · canon lag and the pending removals · keep due · a begun half waiting. A field the door cannot read in one cheap step names the door that reads it, never a guess. A dark house answers as a report ("the house stands dark"), never a refusal.
 
-The pins layer as TiddlyWiki stacks layers, so the asker's context picks: the house list (canon, lar:///ha.ka.ba/lares/lararium/pins), then the worn face's own (its daemon wiki, lar:///ha.ka.ba/kahua/lararium/pins), then a mandate's (the mandate record's `pins` field; a spirit's summons names its mandate). A person sees house and face; a summoned spirit sees house, face and mandate. Every pin rides as a runnable call sigil, one per line: a person reads it, a spirit copies and runs it as written. Any hand re-pins by writing the list record in its own layer.
+The pins layer as TiddlyWiki stacks layers, so the asker's context picks: the house list (canon, lar:///ha.ka.ba/lares/lararium/pins), then the worn face's own (its daemon wiki, lar:///ha.ka.ba/kahua/lararium/pins). Every pin rides as a runnable call sigil, one per line: a person reads it, a spirit copies and runs it as written. Any hand re-pins by writing the list record in its own layer.
 
 The keys line names the act keywords a call may name (`keys: get= put= delete= rename= filter= act= rite= bag= …`); the full door list moved behind `lares help`.
 
@@ -45,7 +45,7 @@ The two dials read as the `set` panel reads them (lar:///ha.ka.ba/lares/api/noos
 
 <<~ ahu slot=`#/takes`>>
 
-!! takes ~ mu · aperture · face · mandate
+!! takes ~ mu · aperture · face
 
 <<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/mu`>>
 <<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/aperture`>>
@@ -64,7 +64,6 @@ The two dials read as the `set` panel reads them (lar:///ha.ka.ba/lares/api/noos
 <<has entity=`cell` name=`*_` params=`mu/signal-jam ~ an explicit debug dump: every lit wiki and the residue, every door at once`>>
 <<has entity=`cell` name=`?!` params=`mu/dubious-move ~ the relation map answered with a warning: relations read on trust, the verdict named as the next call`>>
 <<has entity=`arg` name=`face` params=`takes/handle ~ the lit face the read rides; the verdict reads that face's own standing`>>
-<<has entity=`arg` name=`mandate` params=`takes/title ~ the mandate record whose pins field layers above the face's; absent, LARES_MANDATE names it`>>
 ```
 
 <<~/ahu>>
@@ -130,6 +129,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;mCsABvL7ymjpkVlbf5MB5poOgphRXsSK6k9RKuTc8hc`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;Fp7v7Dmx4YhPSFywGrytNyw_8avNIAXm_pWj6OVyYpA`>>
 
 <<^ code=`&#x0004;` to=`?`>>

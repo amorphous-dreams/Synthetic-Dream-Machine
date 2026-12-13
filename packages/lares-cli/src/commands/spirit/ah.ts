@@ -51,8 +51,8 @@ export function ahOf<C extends { hand: () => HandReading; now: () => Date }>(dep
  switchOf: (args: ParsedArgs, name: string) => boolean;
  foundedRecord: (args: ParsedArgs, ctx: C, label: string, pet: string) => Promise<Record_>;
  joinPresence: (args: ParsedArgs, rec: Record_, instance: string, ctx: C) => Promise<SpiritAwake[]>;
-} & Pick<ReturnType<typeof slots>, "casFields" | "readSlot" | "patchSlot" | "mergeSlot" | "writeSide"> & Pick<ReturnType<typeof summons<C>>, "newShrine" | "capHolds" | "crossingHolds">) {
-const { petOf, switchOf, foundedRecord, joinPresence, casFields, readSlot, patchSlot, mergeSlot, writeSide, newShrine, capHolds, crossingHolds } = deps;
+} & Pick<ReturnType<typeof slots>, "casFields" | "readSlot" | "patchSlot" | "mergeSlot" | "writeSide"> & Pick<ReturnType<typeof summons<C>>, "newShrine" | "crossingHolds">) {
+const { petOf, switchOf, foundedRecord, joinPresence, casFields, readSlot, patchSlot, mergeSlot, writeSide, newShrine, crossingHolds } = deps;
 /** Fold one line out of a slot at slot grain: re-read past a conflict and find the line by its content; a line a sibling already folded refuses by name. */
 async function foldLine(args: ParsedArgs, rec: Record_, slot: string, line: string): Promise<Record<string, unknown>> {
   for (let round = 0; round < CAS_ROUNDS; round++) {
@@ -105,7 +105,6 @@ async function ah(args: ParsedArgs, ctx: C): Promise<number> {
     if (add === null) throw new DoorUsage(`the stack takes one cap per line: \`lares spirit ah ${pet} slot='${STACK_SLOT}' add='<a.b.c> <value>'\` strings one, and \`lares spirit hum ${pet} fold='${STACK_SLOT}'\` lists them to unstring one`);
     const named = capLine(add);
     if (named === null) throw new SpiritRefusal("spirit-cap-malformed", `spirit-cap-malformed: "${redactedText(add.replace(/\s+/g, " ").trim()).slice(0, 80)}" names no cap; nothing landed. A line reads a three-term address then its value: \`lares spirit ah ${pet} slot='${STACK_SLOT}' add='spirit.lane.holds <the lane>'\``, 2);
-    capHolds(pet, named.cap);
   }
   const rec = await foundedRecord(args, ctx, "ah", pet);
   if (slot !== STACK_SLOT && rec.kind === "card" && cardField(slot) === null) throw cardSlotHeld(rec, slot);

@@ -1,6 +1,6 @@
 /**
  * bare-door.test.ts — THE BARE `lares` SPEAKS THE HOUSE (the keyword head; carrier lar:///lares.lararium.status): bare `lares`
- * reads `lares mu=00 aperture=beat`, the status line, the pins layered house → face → mandate, the keys; read-only; a dark
+ * reads `lares mu=00 aperture=beat`, the status line, the pins layered house → face, the keys; read-only; a dark
  * house answers as a report; each lens names the doors its view runs, and the Sword's verdict rides the exit code.
  *
  * The door reads the world through `HouseReaders`; each test seats its own, so nothing here reaches a vessel or git.
@@ -15,8 +15,8 @@ const PIN_TEXT = "!! pins\n\n```memetic-wikitext\n<<~ lares get=`lar:///h` apert
 
 interface Rig { readonly readers: HouseReaders; readonly said: string[]; readonly ran: string[][]; readonly calls: Array<{ verb: string; params: Readonly<Record<string, string>> }> }
 
-/** A house: lit or dark, the pin records it holds, and a mandate record. */
-function rig(opts: { lit?: boolean; face?: string | null; mandatePins?: string; facePins?: string; wikiAnswers?: boolean } = {}): Rig {
+/** A house: lit or dark, the pin records it holds. */
+function rig(opts: { lit?: boolean; face?: string | null; facePins?: string; wikiAnswers?: boolean } = {}): Rig {
   const said: string[] = [];
   const ran: string[][] = [];
   const calls: Array<{ verb: string; params: Readonly<Record<string, string>> }> = [];
@@ -33,10 +33,8 @@ function rig(opts: { lit?: boolean; face?: string | null; mandatePins?: string; 
         return { entries: [{ title: `${HOUSE_PINS}#/pins`, fields: { text: PIN_TEXT } }, ...(opts.facePins === undefined ? [] : [{ title: `${FACE_PINS}#/pins`, fields: { text: opts.facePins } }])] };
       }
       if (params["title"] === HOUSE_PINS) return { has: "<<~ has name=`pins`>>" };
-      if (params["title"] === "lar:///m/mandate") return { tiddler: { fields: { pins: opts.mandatePins ?? "" } } };
       return null;
     },
-    env: {},
     run: async (argv) => { ran.push([...argv]); return 0; },
     say: (line) => { said.push(line); },
   };
@@ -57,22 +55,21 @@ test("status host emits its readings in one JSON envelope", async () => {
 
 describe("bare `lares` reads mu=00 aperture=beat", () => {
   test("RED: the dials default to Rest and beat, and read every seed carry and every rank", () => {
-    expect(bareAsk({})).toEqual({ carry: "00", rank: "beat", n: 6, face: null, mandate: null });
+    expect(bareAsk({})).toEqual({ carry: "00", rank: "beat", n: 6, face: null });
     for (const carry of MU_CARRY_ORDER) for (const rank of APERTURE_RANKS) expect(bareAsk({ mu: carry, aperture: rank }), `${carry} ${rank}`).toMatchObject({ carry, rank });
     expect(bareAsk({ mu: "*" })).toMatchObject({ carry: "*0" });
     expect(bareAsk({ mu: "relate" })).toMatchObject({ fault: expect.stringContaining("lares mu=cup") });
     expect(bareAsk({ aperture: "3/measure" })).toMatchObject({ fault: expect.stringContaining("lares aperture=3/pulse") });
   });
 
-  test("RED: the ground answers its has line, the one status line, the pins house → face → mandate as runnable sigils, then the keys", async () => {
-    const r = rig({ facePins: "<<~ lares get=`lar:///face/own`>>", mandatePins: "<<~ lares get=`lar:///mandate/one`>>" });
-    expect(await cmdBare({ mandate: "lar:///m/mandate" }, r.readers, DOORS)).toBe(0);
+  test("RED: the ground answers its has line, the one status line, the pins house → face as runnable sigils, then the keys", async () => {
+    const r = rig({ facePins: "<<~ lares get=`lar:///face/own`>>" });
+    expect(await cmdBare({}, r.readers, DOORS)).toBe(0);
     expect(r.said[0]).toBe(`<<~ has name=\`${BARE_ADDRESS}\` params=\`mu/00 aperture/6/beat ~ rest at beat\`>>`);
     expect(r.said[1]).toMatch(/^the house stands lit \(attach\) · checkout abc1234 · 3 behind develop · lit by: unread · faces: /);
     expect(r.said.slice(2)).toEqual([
       "pins (house):", "  <<~ lares get=`lar:///h` aperture=`measure`>>", "  <<~ lares act=`lar:///engine.law.indexes`>>",
       "pins (face):", "  <<~ lares get=`lar:///face/own`>>",
-      "pins (mandate lar:///m/mandate):", "  <<~ lares get=`lar:///mandate/one`>>",
       keysLine(DOORS),
     ]);
     expect(r.ran, "the ground runs no other door").toEqual([]);
@@ -189,9 +186,9 @@ describe("status, one call road: a call reaching the status address runs the bar
     const asked: Array<Readonly<Record<string, string>>> = [];
     const door = statusHostDoor(async (params) => { asked.push(params); return 0; });
     expect(door.dry).toBe(true);
-    expect(await door.run(line(), { mu: "pentacle", aperture: "arc", mandate: "lar:///m/mandate" }, "_0")).toBe(0);
+    expect(await door.run(line(), { mu: "pentacle", aperture: "arc" }, "_0")).toBe(0);
     expect(await door.run(line({ face: "2" }), { aperture: "beat" }, null)).toBe(0);
-    expect(asked).toEqual([{ aperture: "arc", mandate: "lar:///m/mandate", mu: "_0" }, { aperture: "beat", face: "2" }]);
+    expect(asked).toEqual([{ aperture: "arc", mu: "_0" }, { aperture: "beat", face: "2" }]);
   });
 
   test("the bare door's exit rides back as the call's exit (the Sword's dark verdict answers 1)", async () => {

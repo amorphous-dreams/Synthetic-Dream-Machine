@@ -1545,10 +1545,10 @@ describe("om and hum answer the spirit as a folded carrier the wiki renders", ()
   });
 
   test("RED: a seated pet's holders ride to the card as entries, names and holders only, never a value", async () => {
-    stage({ kind: "none", one: { pet: "lares-alpha", tags: "stage/spirit lar:///spirit.lane.holds lar:///spirit.mandate.offers", lane: "read a PR cold", "mandate-hash": "abc123", text: "{{||lar:///ha.ka.ba/memory/template/tasked-spirit}}" }, carrier: "<<c>>", weave: "<<w>>", wakingCard: "! Waking card" });
+    stage({ kind: "none", one: { pet: "lares-alpha", tags: "stage/spirit lar:///spirit.lane.holds", lane: "read a PR cold", text: "{{||lar:///ha.ka.ba/memory/template/tasked-spirit}}" }, carrier: "<<c>>", weave: "<<w>>", wakingCard: "! Waking card" });
     await run(argv(["om", "lares-alpha"]));
     const call = String(h.calls.find((c) => c.verb === "wiki-render" && String(c.args["text"]).includes(WAKING_CARD_URI))!.args["text"]);
-    expect(call).toContain('holders="""* lane.holds (instance) set\n* mandate.offers (door) set\n"""');
+    expect(call).toContain('holders="""* lane.holds (instance) set\n"""');
     expect(call).not.toContain("read a PR cold");
     expect(call).not.toContain("abc123");
   });
@@ -2029,7 +2029,7 @@ describe("one spirit record: a pet name answers at shrine/spirit/<pet>, holding 
     expect(slotPuts()).toEqual([]);
   });
 
-  test("any instance strings a profile's cap, the familiar's included (a cap asks for attention and grants nothing); the mandate's cap lands by the door's own act alone", async () => {
+  test("any instance strings a profile's cap, the familiar's included (a cap asks for attention and grants nothing)", async () => {
     const rec = one();
     stage({ kind: "none", one: rec });
     const face = await run(argv(["ah", "lares-alpha"], { slot: "#/has", add: "spirit.face.serves 1", instance: "s-1" }), { hand: AI, seat: () => true });
@@ -2038,11 +2038,6 @@ describe("one spirit record: a pet name answers at shrine/spirit/<pet>, holding 
     const feed = await run(argv(["ah", "lares-alpha"], { slot: "#/has", add: "lar:///custody.hand.admits", instance: "s-1" }), { hand: AI, seat: () => true });
     expect(feed.exit, JSON.stringify(feed.printed)).toBe(0);
     expect(rec["tags"]).toBe(`stage/spirit ${LANE} ${FACE} lar:///custody.hand.admits`);
-    const before = puts(ONE).length;
-    const doors = await run(argv(["ah", "lares-alpha"], { slot: "#/has", add: `spirit.mandate.offers ${"ab".repeat(32)}` }));
-    expect(error(doors).code).toBe("spirit-cap-held");
-    expect(error(doors).message).toContain("door's own act");
-    expect(puts(ONE).length).toBe(before);
   });
 
   test("the stack takes one cap per --add: a whole-slot write, a malformed line and a secret-shaped value each refuse", async () => {

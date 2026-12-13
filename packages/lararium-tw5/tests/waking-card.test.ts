@@ -52,7 +52,7 @@ describe.skipIf(wikiSkip)(`the waking card assembles itself${skipNote}`, () => {
       ...canon("ha.ka.ba/lares/api/pono/weave.mem", "lar:///ha.ka.ba/lares/api/pono/weave"),
       ...canon("ha.ka.ba/lares/api/pono/working-procedures.mem", "lar:///ha.ka.ba/lares/api/pono/working-procedures"),
       ...carrier(SHRINE, [["#/entry", `! ${PET} ~ a seated spirit's record`], ["#/grant", "!! The grant\n\nThe grant covers edits, commits and pushes on spirit/card-fixture."], ["#/work-drives", "# compose the card from transclusions\n# ✓ name the integrities\n# read a carrier with `lar:///face.pool.lays`, then land it."]])
-        .map((t) => ({ ...t, tags: "lar:///spirit.lane.holds lar:///spirit.mandate.offers lar:///feed.mail.moves", lane: "read a PR cold", "mandate-hash": "abc123", inbox: "secret-box", sealed: "inbox" })),
+        .map((t) => ({ ...t, tags: "lar:///spirit.lane.holds lar:///feed.mail.moves", lane: "read a PR cold", inbox: "secret-box", sealed: "inbox" })),
       { title: "lar:///face.pool.lays", tags: `${AFFORDANCE}`, text: "" },
       { title: "lar:///realm.cabal.opens", tags: `${AFFORDANCE}`, text: "" },
       { title: "lar:///face.never.named", text: "" },
@@ -144,7 +144,7 @@ describe.skipIf(wikiSkip)(`the waking card assembles itself${skipNote}`, () => {
 
   test("RED: the card speaks the cap and stack holders: each cap with its holder and that it stands set, never a value", () => {
     const card = render("measure");
-    expect(card).toContain("The stack it holds:\n* lane.holds (instance) set\n* mandate.offers (door) set\n* message.receives (instance) set\n* feed.mail.moves (instance) set");
+    expect(card).toContain("The stack it holds:\n* lane.holds (instance) set\n* message.receives (instance) set\n* feed.mail.moves (instance) set");
     for (const value of ["secret-box", "abc123", "read a PR cold"]) expect(card).not.toContain(value);
     expect(card.indexOf("The stack it holds")).toBeLessThan(card.indexOf("The work drives"));
     expect(render("pulse")).toContain("The stack it holds:\n* lane.holds (instance) set");

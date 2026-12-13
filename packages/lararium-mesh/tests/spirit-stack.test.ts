@@ -38,12 +38,6 @@ describe("the stack reads off the record", () => {
     for (const gone of ["CARD_SEATS", "seatedCap", "maskCardOf"]) expect(Object.keys(K)).not.toContain(gone);
     for (const gone of ["SPIRIT_CARD_PREFIX", "spiritCardOf", "spiritCardsOf"]) expect(Object.keys(U)).not.toContain(gone);
   });
-  test("who strings a cap: any instance, a profile's cap included; the mandate's cap lands by the door's own act", () => {
-    expect(K.capHolder(LANE)).toBe("instance");
-    expect(K.capHolder(FACE)).toBe("instance");
-    expect(K.capHolder("lar:///spirit.mandate.offers")).toBe("door");
-    expect(K.capHolder("lar:///custody.hand.admits")).toBe("instance");
-  });
 });
 
 describe("the #/has slot", () => {
@@ -104,12 +98,5 @@ describe("the stack line", () => {
     expect(line).toContain("hoard/sealed");
     expect(line).toContain(`look/${"x".repeat(K.STACK_VALUE_CHARS - 1)}…`);
     expect(line).toContain("kind/masked canon.transcludes/lar:///ha.ka.ba/elyncia/lindwyrm");
-  });
-});
-
-describe("any instance strings a cap (ruling 2026-11-25-body-becomes-instance)", () => {
-  test("a bare tag's holder reads instance", async () => {
-    const { capHolder } = await import("../src/spirit-stack.js");
-    expect(capHolder("lar:///a.bare.tag")).toBe("instance");
   });
 });

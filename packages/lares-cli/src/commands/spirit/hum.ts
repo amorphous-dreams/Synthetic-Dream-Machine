@@ -14,7 +14,7 @@ import { residueWords } from "./words.js";
 
 import { ASH_ROUNDS, INSTANCE_ID, PET_NAME, PET_NAME_LAW, RESIDUE_CAP_CHARS, SLOT_DIGEST, SPIRIT_RECIPE, SpiritRefusal, advisoryLine, instancesLine, bytesOf, carryFields, carryDepth, carryParent, compactionTitle, foldAshLine, settledSlotLines, isCarry, measure, pickLine, redactedText, residueFields, residueFilter, residueHash, residueOf, residueTitle, tiddlersOf, shq, slotDigest, slotMissing, spiritHash, titlesOf, type SpiritRecord } from "@lararium/mesh/spirit-shrine";
 import { unreadWitness, witnessLine, witnessOf, witnessTally, type Witnessed } from "@lararium/mesh/spirit-witness";
-import { STACK_SLOT, capLine, profilesOf, stackLine, stackOf } from "@lararium/mesh/spirit-stack";
+import { STACK_SLOT, profilesOf, stackLine, stackOf } from "@lararium/mesh/spirit-stack";
 import { unfoldRank } from "@lararium/mesh/spirit-unfold";
 import { ASH_READY, STREAM_STAGE, entryOf, settledOf, type StreamEntry } from "@lararium/tw5/stream-entries";
 
@@ -42,8 +42,8 @@ export function humOf<C extends HumCtx>(deps: {
  recordOf: (args: ParsedArgs, label: string, title: string) => Promise<{ fields: Record<string, string>; hash: string | null }>;
  resolveRecord: (args: ParsedArgs, label: string, pet: string, soft?: boolean) => Promise<Record_ | null>;
  foundedRecord: (args: ParsedArgs, ctx: C, label: string, pet: string) => Promise<Record_>;
-} & Pick<ReturnType<typeof slots>, "readSlot" | "mergeSlot" | "writeSide"> & Pick<ReturnType<typeof summons<C>>, "capHolds" | "crossingHolds"> & Pick<ReturnType<typeof omOf<C>>, "joinPresence" | "latestCarry"> & Pick<ReturnType<typeof ahOf<C>>, "foldLine" | "burnToAshes" | "streamEntries" | "foldPut" | "streamFamilyStands" | "STREAM_FOLD_SLOT">) {
-const { petOf, switchOf, fieldsOf, recordOf, resolveRecord, foundedRecord, readSlot, mergeSlot, writeSide, capHolds, crossingHolds, joinPresence, latestCarry, foldLine, burnToAshes, streamEntries, foldPut, streamFamilyStands, STREAM_FOLD_SLOT } = deps;
+} & Pick<ReturnType<typeof slots>, "readSlot" | "mergeSlot" | "writeSide"> & Pick<ReturnType<typeof summons<C>>, "crossingHolds"> & Pick<ReturnType<typeof omOf<C>>, "joinPresence" | "latestCarry"> & Pick<ReturnType<typeof ahOf<C>>, "foldLine" | "burnToAshes" | "streamEntries" | "foldPut" | "streamFamilyStands" | "STREAM_FOLD_SLOT">) {
+const { petOf, switchOf, fieldsOf, recordOf, resolveRecord, foundedRecord, readSlot, mergeSlot, writeSide, crossingHolds, joinPresence, latestCarry, foldLine, burnToAshes, streamEntries, foldPut, streamFamilyStands, STREAM_FOLD_SLOT } = deps;
 /** What a fold of the lane answers: its data for the answer, and its human lines for the terminal. */
 interface HumFold { readonly data: Record<string, unknown>; readonly lines: string[]; /** The lane as the fold read it, for the final hum's lifts. */ readonly world: FoldWorld; /** True on the lane's final hum: its crest landed, the whole lane read. */ readonly final: boolean; readonly span: string }
 
@@ -233,11 +233,6 @@ async function hum(args: ParsedArgs, ctx: C): Promise<number> {
   const picked = lines[at]!;
   if (picked.trim() === "") {
     throw new DoorUsage(`line=${lineWord} names no line holding words in ${fold} (it holds ${lines.length}); \`lares spirit hum ${pet} fold='${fold}'\` numbers them`);
-  }
-  // The mandate's cap leaves as it lands, by the door's own act; every other cap unstrings by any instance.
-  if (fold === STACK_SLOT) {
-    const named = capLine(picked);
-    if (named !== null) capHolds(pet, named.cap);
   }
   // The fold lands first, at slot grain: past a sibling's write it re-reads and finds its line by content, so a shifted slot folds
   // the line this instance chose and never another. Only once the patch lands does the line burn to the ledger.

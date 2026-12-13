@@ -177,7 +177,7 @@ async function foundedRecord(args: ParsedArgs, ctx: Ctx, label: string, pet: str
 }
 
 const { casFields, writeSide, keyOf, readSlot, patchSlot, mergeSlot } = slots(door, recordOf);
-const { handHolds, capHolds, crossingHolds, markCrossing, newShrine } = summons<Ctx>({ door, recordOf, resolveRecord, casFields });
+const { handHolds, crossingHolds, markCrossing, newShrine } = summons<Ctx>({ door, recordOf, resolveRecord, casFields });
 
 // ── the crossing ──────────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -215,9 +215,9 @@ const { latestCarry, joinPresence, om } = omOf<Ctx>({ fieldsOf, petOf, resolveRe
 
 // ── ah ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-const { ah, foldLine, weaveHears, weaveMove, burnToAshes, openCluesLine, streamEntries, foldPut, streamFamilyStands, STREAM_FOLD_SLOT } = ahOf<Ctx>({ petOf, switchOf, foundedRecord, joinPresence, casFields, readSlot, patchSlot, mergeSlot, writeSide, newShrine, capHolds, crossingHolds });
+const { ah, foldLine, weaveHears, weaveMove, burnToAshes, openCluesLine, streamEntries, foldPut, streamFamilyStands, STREAM_FOLD_SLOT } = ahOf<Ctx>({ petOf, switchOf, foundedRecord, joinPresence, casFields, readSlot, patchSlot, mergeSlot, writeSide, newShrine, crossingHolds });
 
-const { humDoor } = humOf<Ctx>({ petOf, switchOf, fieldsOf, recordOf, resolveRecord, foundedRecord, readSlot, mergeSlot, writeSide, capHolds, crossingHolds, joinPresence, latestCarry, foldLine, burnToAshes, streamEntries, foldPut, streamFamilyStands, STREAM_FOLD_SLOT });
+const { humDoor } = humOf<Ctx>({ petOf, switchOf, fieldsOf, recordOf, resolveRecord, foundedRecord, readSlot, mergeSlot, writeSide, crossingHolds, joinPresence, latestCarry, foldLine, burnToAshes, streamEntries, foldPut, streamFamilyStands, STREAM_FOLD_SLOT });
 
 // ── otakiage ───────────────────────────────────────────────────────────────────────────────────────────────────────
 

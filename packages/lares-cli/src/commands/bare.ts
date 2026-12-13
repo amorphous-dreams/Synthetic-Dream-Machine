@@ -8,8 +8,7 @@
  *   half. A field this door cannot read in one cheap step names the door that reads it, never a guess.
  *
  *   THE PINS, layered as TiddlyWiki stacks layers: the house list (canon, lar:///ha.ka.ba/lares/lararium/pins) → the worn
- *   face's own (its daemon wiki, lar:///ha.ka.ba/kahua/lararium/pins) → a mandate's (`mandate=<title>` or LARES_MANDATE: the
- *   mandate record's `pins` field). Every pin a runnable call sigil, one per line: a person reads it, a spirit runs it.
+ *   face's own (its daemon wiki, lar:///ha.ka.ba/kahua/lararium/pins). Every pin a runnable call sigil, one per line: a person reads it, a spirit runs it.
  *
  *   THE KEYS: one line naming the act keywords a call may name (`keys: get= put= … rite= bag= …`). The full door list moved
  *   behind `lares help`.
@@ -60,8 +59,6 @@ export interface HouseReaders {
   readonly marker: () => string | null;
   /** One silent call through the call door (`{verb, params}`), its output, or null where it refused or nothing answered. */
   readonly call: (verb: string, params: Readonly<Record<string, string>>) => Promise<Record<string, unknown> | null>;
-  /** The environment (the mandate a summons names). */
-  readonly env: Readonly<Record<string, string | undefined>>;
   /** Runs another door's line (a view's door), answering its exit. */
   readonly run: (argv: readonly string[]) => Promise<number>;
   /** Writes one line of the answer. */
@@ -91,19 +88,17 @@ export function liveReaders(run: (argv: readonly string[]) => Promise<number>): 
         return answer.ok ? answer.output : null;
       } catch { return null; }
     },
-    env: process.env,
     run,
     say: (line) => console.log(line),
   };
 }
 
-/** One bare-door line read: its lens, its range, the face it rides, the mandate it names. */
+/** One bare-door line read: its lens, its range, the face it rides. */
 export interface BareAsk {
   readonly carry: string;
   readonly rank: ApertureRank;
   readonly n: number;
   readonly face: string | null;
-  readonly mandate: string | null;
 }
 
 /** The bare door's dials read from its params; a fault answers its message (exit 2). */
@@ -112,23 +107,13 @@ export function bareAsk(params: Readonly<Record<string, string>>): BareAsk | { r
   if (isMuFault(mu)) return { fault: `${mu.reason}: ${mu.message}${mu.cure === null ? "" : `; run: lares mu=${mu.cure}`}` };
   const aperture = readAperture(params["aperture"] ?? "beat");
   if (isApertureFault(aperture)) return { fault: `${aperture.reason}: ${aperture.message}${aperture.cure === null ? "" : `; run: lares aperture=${aperture.cure}`}` };
-  return { carry: mu.carry, rank: aperture.rank, n: aperture.n, face: params["face"] ?? null, mandate: params["mandate"] ?? null };
+  return { carry: mu.carry, rank: aperture.rank, n: aperture.n, face: params["face"] ?? null };
 }
 
 /** The call sigils a record's text carries, one per line: the one act sigil with an act key (`<<~ lares get=`…`>>`, `<<~ lares act=`lar:///…`>>`). */
 export function pinsOf(text: string | undefined): string[] {
   if (typeof text !== "string") return [];
   return text.split("\n").map((l) => l.trim()).filter((l) => /^<<~ ?lares\s+(?:[^\n]*\s)?(?:get|put|delete|rename|filter|act)=[^\n]*>>$/.test(l));
-}
-
-/** The text a get answered: a carrier's whole text, a record's text, or a named field. */
-function textOf(output: Record<string, unknown> | null, field = "text"): string | undefined {
-  if (output === null) return undefined;
-  const meme = output["meme"] as { text?: unknown } | undefined;
-  if (field === "text" && typeof meme?.text === "string") return meme.text;
-  const tiddler = output["tiddler"] as { fields?: Record<string, unknown> } | null | undefined;
-  const value = tiddler?.fields?.[field];
-  return typeof value === "string" ? value : undefined;
 }
 
 /** The act keywords a call may name: the call door's, then every door word. */
@@ -178,7 +163,7 @@ function statusLines(s: StatusFields, rank: ApertureRank): string[] {
   return [head, `  ${s.litBy}`, `  ${s.faces}`, `  ${s.canon}`, `  ${s.keep}`, `  ${s.begun}`];
 }
 
-/** THE PINS, LAYERED: house → face → mandate, each line a runnable call sigil under its layer's name. */
+/** THE PINS, LAYERED: house → face, each line a runnable call sigil under its layer's name. */
 export interface PinLayers {
   readonly layers: ReadonlyArray<{ readonly layer: string; readonly pins: readonly string[] }>;
   /** True where the daemon wiki answered the pins read (the sword's verdict reuses it). */
@@ -187,9 +172,9 @@ export interface PinLayers {
 
 /**
  * ONE CALL READS THE HOUSE AND FACE LAYERS: a filter over both lists' `#/pins` slots, each entry carrying its text (a house
- * that stands wedged costs one call's wait, never two); a named mandate costs one more.
+ * that stands wedged costs one call's wait, never two).
  */
-export async function readPins(readers: HouseReaders, face: string | null, mandate: string | null): Promise<PinLayers> {
+export async function readPins(readers: HouseReaders, face: string | null): Promise<PinLayers> {
   const where: Record<string, string> = face === null ? { recipe: "default" } : { recipe: "default", face };
   const page = await readers.call("get", { filter: `[[${HOUSE_PINS}#/pins]] [[${FACE_PINS}#/pins]]`, ...where, aperture: "arc" });
   const entries = (page?.["entries"] as Array<{ title?: unknown; fields?: Record<string, unknown> }> | undefined) ?? [];
@@ -198,11 +183,6 @@ export async function readPins(readers: HouseReaders, face: string | null, manda
     return typeof text === "string" ? text : undefined;
   };
   const layers: Array<{ layer: string; pins: readonly string[] }> = [{ layer: "house", pins: pinsOf(entryText(HOUSE_PINS)) }, { layer: "face", pins: pinsOf(entryText(FACE_PINS)) }];
-  const named = mandate ?? readers.env["LARES_MANDATE"] ?? null;
-  if (named !== null && named !== "") {
-    const record = await readers.call("get", { title: named, ...where });
-    layers.push({ layer: `mandate ${named}`, pins: pinsOf(textOf(record, "pins")) });
-  }
   return { layers, answered: page !== null };
 }
 
@@ -250,7 +230,7 @@ export function statusHostDoor(run: (params: Readonly<Record<string, string>>, a
     dry: true,
     run: async (args, params, carry) => {
       const asked: Record<string, string> = {};
-      for (const key of ["aperture", "mandate", "face"]) {
+      for (const key of ["aperture", "face"]) {
         const value = params[key];
         if (typeof value === "string" && value !== "") asked[key] = value;
       }
@@ -267,7 +247,7 @@ export function statusHostDoor(run: (params: Readonly<Record<string, string>>, a
 export async function cmdBare(params: Readonly<Record<string, string>>, readers: HouseReaders, doors: readonly string[], helpRun?: () => Promise<number>, args?: ParsedArgs): Promise<number> {
   const ask = bareAsk(params);
   if ("fault" in ask) { console.error(`lares: ${ask.fault}`); return 2; }
-  const { carry, rank, face, mandate } = ask;
+  const { carry, rank, face } = ask;
   const status = await readStatus(readers, face);
   const lines: string[] = [];
   const json = args?.flags["json"] === true;
@@ -278,7 +258,7 @@ export async function cmdBare(params: Readonly<Record<string, string>>, readers:
   if (rank !== "pulse") {
     if (status.dark) say("pins: unread while the house stands dark (`lares rite kukulu` raises it)");
     else {
-      const read = await readPins(readers, face, mandate);
+      const read = await readPins(readers, face);
       pinsAnswered = read.answered;
       for (const { layer, pins } of read.layers) {
         if (pins.length === 0) continue;

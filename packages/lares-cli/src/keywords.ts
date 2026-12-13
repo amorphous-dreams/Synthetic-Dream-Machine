@@ -127,7 +127,7 @@ export function readKeywords(tokens: readonly string[], doors: KeywordDoors): Ke
     const params: Record<string, string> = {};
     for (const [k, v] of pairs) {
       if (SET_KEYS.includes(k)) set[k] = v;
-      else if (DIAL_KEYS.includes(k) || k === "face" || k === "mandate") params[k] = v;
+      else if (DIAL_KEYS.includes(k) || k === "face") params[k] = v;
       else {
         throw new KeywordUsage("act-keyword-unnamed", `"${k}" names no act keyword and shapes no house read; an act keyword names the act (get= put= delete= rename= filter= rite= bag= …)`, `lares help mu=?0`);
       }

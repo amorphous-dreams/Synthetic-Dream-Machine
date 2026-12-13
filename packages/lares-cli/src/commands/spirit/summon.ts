@@ -3,7 +3,7 @@ import { CARRIER_TYPE } from "@lararium/mesh/carrier-type";
 import { normalizeMemeSource } from "@lararium/tw5/meme-normalize";
 import { stampCarrier } from "@lararium/memetic-frame";
 import { INSTANCE_ID, SPIRIT_RECIPE, SpiritRefusal, crossingRefusal, crossingWrite, secretCount, shq, shrineSource, type SpiritRecord, type SideWrite } from "@lararium/mesh/spirit-shrine";
-import { capHolder, spiritOf } from "@lararium/mesh/spirit-stack";
+import { spiritOf } from "@lararium/mesh/spirit-stack";
 import type { HandReading } from "@lararium/node";
 import { DoorUsage, wordOf } from "../door-call.js";
 import { emit } from "../../render.js";
@@ -31,15 +31,6 @@ const { door, recordOf, resolveRecord, casFields } = deps;
 function handHolds(ctx: C): boolean {
   const read = ctx.hand();
   return "admit" in read && read.admit === "hand";
-}
-
-/**
- * WHO STRINGS A CAP. Any instance: a cap names what the spirit holds and grants nothing, so a seat strings a profile's cap, the
- * familiar's included (it asks for the operator's attention; operator, 2026-11-25). The door-owned cap alone lands by the door's
- * own act.
- */
-function capHolds(_pet: string, cap: string): void {
-  if (capHolder(cap) === "door") throw new SpiritRefusal("spirit-cap-held", `spirit-cap-held: ${cap} lands by the door's own act and never by a slot verb; nothing landed.`, 4);
 }
 
 /**
@@ -96,5 +87,5 @@ async function newShrine(args: ParsedArgs, pet: string): Promise<number> {
 }
 
 
-return { handHolds, capHolds, crossingHolds, markCrossing, newShrine };
+return { handHolds, crossingHolds, markCrossing, newShrine };
 }

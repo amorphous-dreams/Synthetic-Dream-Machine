@@ -70,13 +70,12 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~ ahu slot=`#/refuses`>>
 
-!! refuses ~ usage · spirit-pet-malformed · spirit-cap-malformed · spirit-cap-held · spirit-base-needed · spirit-slot-held · spirit-slot-over-budget · spirit-crossing · spirit-exists · spirit-secret-shaped · spirit-write-refused
+!! refuses ~ usage · spirit-pet-malformed · spirit-cap-malformed · spirit-base-needed · spirit-slot-held · spirit-slot-over-budget · spirit-crossing · spirit-exists · spirit-secret-shaped · spirit-write-refused
 
 ```memetic-wikitext
 <<has entity=`refusal` name=`usage` params=`cure/[[face.spirit.trues pet/lares-alpha slot/#/open add/<line>]] ~ no source, two sources, a malformed slot, base or instance`>>
 <<has entity=`refusal` name=`spirit-pet-malformed` params=`cure/[[face.spirit.trues pet/lares-alpha slot/#/open add/<line>]] ~ the word reads as no pet name`>>
 <<has entity=`refusal` name=`spirit-cap-malformed` params=`cure/[[face.spirit.trues pet/lares-alpha slot/#/has add/<cap>]] ~ a #/has line names no three-term cap`>>
-<<has entity=`refusal` name=`spirit-cap-held` params=`~ the door-owned cap lands by the door's own act alone`>>
 <<has entity=`refusal` name=`spirit-base-needed` params=`cure/[[face.spirit.trues pet/lares-alpha slot/#/open file/<path> base/<digest>]] ~ an AI seat's whole-slot write names the digest it read`>>
 <<has entity=`refusal` name=`spirit-slot-held` params=`~ a card answers through its fields; the slot names no card field`>>
 <<has entity=`refusal` name=`spirit-slot-over-budget` params=`~ the waking slot would grow past its cap; fold first`>>
@@ -124,6 +123,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;YEn-92iAOIzlGz1yonvEgFvvF8Y-2GxVo9DGHZoPGtE`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;TK1K4OcQ-jg5KtN1cIlwe4QGhOhM4k6lVWWJXxs3DFo`>>
 
 <<^ code=`&#x0004;` to=`?`>>
