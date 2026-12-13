@@ -8,7 +8,7 @@ import { Session } from "node:inspector/promises";
 const samplesOf = (profile: object): readonly { readonly size: number }[] => (profile as { readonly samples: readonly { readonly size: number }[] }).samples;
 import { describe, expect, it } from "vitest";
 import { offerWithheldTitle } from "../src/canon-offer.js";
-import { ANSWER_HOME_ID, SECRET_HOME_ID, SWARM_URI_PREFIX } from "../src/lar-uris.js";
+import { ANSWER_HOME_ID, SECRET_HOME_ID, HAND_STORE_URI_PREFIX } from "../src/lar-uris.js";
 import { projectionWithheld, resolvedTitlePath } from "../src/projection-filter.js";
 
 function oldResolved(title: string): string {
@@ -29,7 +29,7 @@ function oldResolved(title: string): string {
 
 const volatile = ["$:/temp/", "$:/state/", "$:/status/", "$:/StoryList", "$:/HistoryList"];
 function oldWithheld(title: string): boolean {
-  if (volatile.some((p) => title.startsWith(p)) || title.startsWith(SWARM_URI_PREFIX)) return true;
+  if (volatile.some((p) => title.startsWith(p)) || title.startsWith(HAND_STORE_URI_PREFIX)) return true;
   const path = oldResolved(title);
   if ([ANSWER_HOME_ID, SECRET_HOME_ID].some((home) => path === home || path.startsWith(`${home}/`))) return true;
   return /^lar:\/\/\/ha\.ka\.ba\/bags\/[^/]+\/cap(?:\/|$)/.test(path);
@@ -47,7 +47,7 @@ function spellings(): string[] {
   return [...all];
 }
 
-const homes = [ANSWER_HOME_ID, SECRET_HOME_ID, "lar:///ha.ka.ba/bags/daemon/cap", SWARM_URI_PREFIX, ...volatile];
+const homes = [ANSWER_HOME_ID, SECRET_HOME_ID, "lar:///ha.ka.ba/bags/daemon/cap", HAND_STORE_URI_PREFIX, ...volatile];
 const nearHome = homes.flatMap((h) => [
   h, `${h}/`, `${h}/x`, `${h}x`, `${h}/../x`, `x/${h}`, h.replace("lar:", "LAR:"), h.replace("ha.ka.ba", "ha.ka.ba/."),
   h.replace("ha.ka.ba", "ha.ka.ba//"), h.replace("ha.ka.ba", "x/../ha.ka.ba"), h.replace("bags", "b%61gs"), `${h}%2Fx`,

@@ -73,8 +73,8 @@ import { FLOOR_REST_KEY_INFO, GATE_BUNDLE_INFO, KUKULU_VOUCH_DOMAIN, PULAMA_TESS
 import { ed25519SignerFromSeed, ed25519VerifyingKeyFromSeed } from "@lararium/mesh/ed25519-door";
 import { litFacesOf, litFacesWire, renderLitFaces, type LitFaces } from "@lararium/mesh/lit-faces";
 import { verifyKukuluVouch } from "@lararium/mesh/kukulu-vouch";
-import { pendingBegins } from "@lararium/mesh/swarm-tessera";
-import type { SwarmWikiPort } from "@lararium/mesh/swarm-tiddlers";
+import { pendingBegins } from "@lararium/mesh/hand-store-tessera";
+import type { HandStoreWikiPort } from "@lararium/mesh/hand-store-tiddlers";
 import type { CustodyHolder } from "./custody-holder.js";
 import { personaGroupDigest } from "./persona-group-file.js";
 import { readFaceIndexSync } from "./face-index.js";
@@ -280,7 +280,7 @@ export function kukuluGate(a: {
  * own records rest unlanded for that face, line, head and image reads true; anything else reads null (the vessel's own halves
  * rest in a document the pūlama never opens), and the offer serves as it rides.
  */
-export function halfRestsAtPulama(a: { readonly holder: Pick<CustodyHolder, "faceStanding">; readonly records: SwarmWikiPort }): (half: KukuluHalfAt) => Promise<boolean | null> {
+export function halfRestsAtPulama(a: { readonly holder: Pick<CustodyHolder, "faceStanding">; readonly records: HandStoreWikiPort }): (half: KukuluHalfAt) => Promise<boolean | null> {
   return async (half) => {
     if ((await a.holder.faceStanding({ group: personaGroupDigest(half.group) })) === null) return false;
     const pending = await pendingBegins(a.records, "kukulu", half.branch);

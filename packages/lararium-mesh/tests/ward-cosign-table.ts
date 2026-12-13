@@ -1,7 +1,7 @@
 /**
  * ward-cosign-table — line 7's S3b reds and controls, one table every vessel composition runs (seat-harness#/the-swarm-slices).
  *
- * Each entry drives a ward act through its real door (`promoteBoardDoor` for a kāpae lower, `swarmCommand` for the house cap and a
+ * Each entry drives a ward act through its real door (`promoteBoardDoor` for a kāpae lower, `handStoreCommand` for the house cap and a
  * push lei) over a real intent document, with the gate port the vessel composes. A second device's answer lands as that device
  * signs it. No clock rides anywhere: the thousand retries loop over the gate itself.
  *
@@ -41,8 +41,8 @@ import { intentEntryCid, intentEntryRecordsOfGroup, signIntentEntry, writeIntent
 import { wardAnswerImage } from "../src/ward-answer.js";
 import { kapaeLowerHead, promoteBoardDoor } from "../src/promote-board-door.js";
 import { readPromoteBoard, signPromoteKapae, type SignedPromoteAct } from "../src/promote-board.js";
-import { swarmCommand } from "../src/swarm-door.js";
-import { putSwarmAct, readLei, signSwarmAct, swarmActCid, swarmLeiHead, swarmLeiTitle, type SwarmWikiPort } from "../src/swarm-tiddlers.js";
+import { handStoreCommand } from "../src/hand-store-door.js";
+import { putHandStoreAct, readLei, signHandStoreAct, handStoreActCid, handStoreLeiHead, handStoreLeiTitle, type HandStoreWikiPort } from "../src/hand-store-tiddlers.js";
 import { cosignPortWitness, intentPlaneCosignPort, wardCosignGate, wardCosignIntentId, type WardCosignAct, type WardCosignPort } from "../src/ward-cosign-gate.js";
 import { canonicalJsonBytes, sha256HexBytesSync } from "../src/crypto.js";
 
@@ -109,17 +109,17 @@ async function stand(vessel: CosignVessel, kind: "lower" | "lei", devicesN: 1 | 
   const board = promoteBoardDoor({ group: GROUP, face, atom: a, epoch: () => 0, rootSigner: () => held.signer(),
     board: { records: async () => acts, land: async (x) => { if (x.body.act === "kapae" && !x.body.raised) effects.n++; acts.push(x); } }, projection: () => ({ planes: {} }), cosign: () => doorPort });
   // the swarm wiki
-  const swarmTiddlers = new Map<string, string>();
-  const leiEffect = (t: string): void => { if (t.startsWith(swarmLeiTitle("push", BRANCH))) effects.n++; };
-  const wiki: SwarmWikiPort = { read: async (t) => swarmTiddlers.get(t) ?? null, write: async (t, x) => { leiEffect(t); swarmTiddlers.set(t, x); },
-    writeNew: async (t, x) => (swarmTiddlers.has(t) ? false : (leiEffect(t), swarmTiddlers.set(t, x), true)), list: async (prefix) => [...swarmTiddlers.keys()].filter((t) => t.startsWith(prefix)) };
-  const swarmFace = { group: GROUP, grant: (k: string) => k === root.key };
+  const handStoreTiddlers = new Map<string, string>();
+  const leiEffect = (t: string): void => { if (t.startsWith(handStoreLeiTitle("push", BRANCH))) effects.n++; };
+  const wiki: HandStoreWikiPort = { read: async (t) => handStoreTiddlers.get(t) ?? null, write: async (t, x) => { leiEffect(t); handStoreTiddlers.set(t, x); },
+    writeNew: async (t, x) => (handStoreTiddlers.has(t) ? false : (leiEffect(t), handStoreTiddlers.set(t, x), true)), list: async (prefix) => [...handStoreTiddlers.keys()].filter((t) => t.startsWith(prefix)) };
+  const handStoreFace = { group: GROUP, grant: (k: string) => k === root.key };
   const trust = { hand: (k: string) => k === root.key, vessel: () => false, place: () => false };
-  const swarmDeps = { group: GROUP, face: swarmFace, signer: root, trust, epoch: () => 0, wiki,
+  const handStoreDeps = { group: GROUP, face: handStoreFace, signer: root, trust, epoch: () => 0, wiki,
     who: { kind: "hand" as const, id: root.key }, cosign: () => doorPort };
   if (kind === "lower") await board.kapae({ action: "raise", wiki: "daemon", digest: D, who: hand });
   /** A lei names the lei it follows at its branch (`after`): null for the branch's first. */
-  const issue = (after: string | null): Promise<unknown> => swarmCommand({ action: "lei-kui", rite: "push", reach: "head", branch: BRANCH, head: HEAD, after }, swarmDeps);
+  const issue = (after: string | null): Promise<unknown> => handStoreCommand({ action: "lei-kui", rite: "push", reach: "head", branch: BRANCH, head: HEAD, after }, handStoreDeps);
   const run = (): Promise<unknown> => kind === "lower" ? board.kapae({ action: "lower", wiki: "daemon", digest: D, who: hand })
     : issue(null);
   /** Whether the act stands as its READERS read it: the board's fold, the lei's reader, each under the witness. */
@@ -133,17 +133,17 @@ async function stand(vessel: CosignVessel, kind: "lower" | "lei", devicesN: 1 | 
     if (kind === "lower") acts.push(await signPromoteKapae({ group: GROUP, epoch: 0, wiki: "daemon", digest: D, raised: false, parents: readPromoteBoard(acts, readFace).kapaeHeads("daemon", D) }, await held.signer()));
     else {
       // a lei rests at its own entry under the branch's family title: the forge lands it there, and at the family title itself
-      const lei = await signSwarmAct({ act: "lei", group: GROUP, rite: "push", reach: "head", branch: BRANCH, head: HEAD, after: null }, root);
-      await putSwarmAct(wiki, `${swarmLeiTitle("push", BRANCH)}/${swarmActCid(lei)}`, lei);
-      await putSwarmAct(wiki, swarmLeiTitle("push", BRANCH), lei);
+      const lei = await signHandStoreAct({ act: "lei", group: GROUP, rite: "push", reach: "head", branch: BRANCH, head: HEAD, after: null }, root);
+      await putHandStoreAct(wiki, `${handStoreLeiTitle("push", BRANCH)}/${handStoreActCid(lei)}`, lei);
+      await putHandStoreAct(wiki, handStoreLeiTitle("push", BRANCH), lei);
     }
   };
   /** The cid of the lei the door wrote last under the branch, as its bytes read. */
-  const leiCid = (): string | null => { const text = [...swarmTiddlers].filter(([t]) => t.startsWith(swarmLeiTitle("push", BRANCH))).at(-1)?.[1]; return text ? swarmActCid(JSON.parse(text)) : null; };
+  const leiCid = (): string | null => { const text = [...handStoreTiddlers].filter(([t]) => t.startsWith(handStoreLeiTitle("push", BRANCH))).at(-1)?.[1]; return text ? handStoreActCid(JSON.parse(text)) : null; };
   /** The act the door gates, as the gate names it. */
   const act = (): WardCosignAct => kind === "lower"
     ? { verb: "ward-kapae-lower", wiki: "daemon", head: kapaeLowerHead(D, readPromoteBoard(acts, readFace).kapaeHeads("daemon", D)) }
-    : { verb: "ward-push-lei", wiki: "daemon", head: swarmLeiHead({ rite: "push", reach: "head", branch: BRANCH, head: HEAD, after: null }) };
+    : { verb: "ward-push-lei", wiki: "daemon", head: handStoreLeiHead({ rite: "push", reach: "head", branch: BRANCH, head: HEAD, after: null }) };
   /** One device's answer to an ask, as it signs it; hands back the answer's cid. An approve carries the ward signature of `ward`
    *  (the answering device's own ward key, unless named; null signs with the atom alone) over the frontier it read (the head, unless
    *  named); a deny carries no ward. */
@@ -166,7 +166,7 @@ async function stand(vessel: CosignVessel, kind: "lower" | "lei", devicesN: 1 | 
     expect(err?.code).toBe("ward-awaiting-cosign");
     return /ward-awaiting-cosign: ([0-9a-f]{64})/.exec(err!.message)![1]!;
   };
-  return { a, b, c, wa, wb, wc, root, port, entries, write, run, issue, landed, refusal, forge, leiCid, act, answer, firstAsk, aside, unknown, frontier, advance, devices, swarmTiddlers, crash, effects };
+  return { a, b, c, wa, wb, wc, root, port, entries, write, run, issue, landed, refusal, forge, leiCid, act, answer, firstAsk, aside, unknown, frontier, advance, devices, handStoreTiddlers, crash, effects };
 }
 
 const codeOf = async (p: Promise<unknown>): Promise<string | undefined> => p.then(() => undefined, (e: { code?: string; reading?: string }) => e.code ?? e.reading ?? String(e));

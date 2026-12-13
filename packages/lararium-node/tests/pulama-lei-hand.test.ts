@@ -14,12 +14,12 @@ import { join } from "node:path";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { ed25519SignerFromSeed, ed25519VerifyingKeyFromSeed } from "@lararium/mesh/ed25519-door";
 import {
-  swarmActCid,
-  swarmLeiRecordTitle,
-  swarmLeiUnstrungTitle,
-  verifySwarmRecord,
-  type SwarmSignerPort,
-} from "@lararium/mesh/swarm-tiddlers";
+  handStoreActCid,
+  handStoreLeiRecordTitle,
+  handStoreLeiUnstrungTitle,
+  verifyHandStoreRecord,
+  type HandStoreSignerPort,
+} from "@lararium/mesh/hand-store-tiddlers";
 import { WardRefused } from "@lararium/mesh/ward-slots";
 import { type Credential } from "@lararium/mesh/keyslot-door";
 import { FsCustodyIo } from "../src/custody-io.js";
@@ -46,12 +46,12 @@ async function stand(opts: { readonly lei?: boolean; readonly unanchored?: boole
   const server = servePulama({ holder, gate: openGate({ faces: litSet(0), coldReads: [] }), derives: SESSION_DERIVES });
   const dir = mkdtempSync(join(tmpdir(), "lar-pulama-lei-")); dirs.push(dir);
   const records = pulamaRecords(dir);
-  const root: SwarmSignerPort = { key: await ed25519VerifyingKeyFromSeed(new Uint8Array(32).fill(7)), sign: ed25519SignerFromSeed(new Uint8Array(32).fill(7)) };
+  const root: HandStoreSignerPort = { key: await ed25519VerifyingKeyFromSeed(new Uint8Array(32).fill(7)), sign: ed25519SignerFromSeed(new Uint8Array(32).fill(7)) };
   // THE FACE ROOT, as a ward act opens it: only the face's own route opens it, and each opening signs one act.
   const opened: number[] = [];
   const lei = {
     group: async (ordinal: number) => (ordinal === 0 && opts.unanchored !== true ? GROUP : null),
-    signer: async (ordinal: number, credentials: readonly Credential[]): Promise<SwarmSignerPort> => {
+    signer: async (ordinal: number, credentials: readonly Credential[]): Promise<HandStoreSignerPort> => {
       opened.push(ordinal);
       if (credentials.some((c) => c.kind !== "passphrase" || c.passphrase !== FIXTURE_PASSPHRASE)) throw new WardRefused("ward-no-slot-opens", "the route opens no slot of this face's ward (2 attempt(s) left)");
       return root;
@@ -60,7 +60,7 @@ async function stand(opts: { readonly lei?: boolean; readonly unanchored?: boole
   const lines: string[] = [];
   const door = pulamaHandDoor({ holder, server, image: pulamaImage(dir), records, onLog: (l) => lines.push(l), ...(opts.lei === false ? {} : { lei }) } as Parameters<typeof pulamaHandDoor>[0]);
   const light = () => door({ op: "light", credentials: route });
-  const verify = (record: unknown, title: string) => verifySwarmRecord(JSON.stringify(record), title, { hand: (k) => k === root.key, vessel: () => false }, GROUP);
+  const verify = (record: unknown, title: string) => verifyHandStoreRecord(JSON.stringify(record), title, { hand: (k) => k === root.key, vessel: () => false }, GROUP);
   return { door, light, records, root, opened, lines, verify };
 }
 
@@ -71,18 +71,18 @@ describe("the hand strings, restrings and unstrings a lei at the pūlama's hand 
     expect(await s.door({ op: "status" })).toMatchObject({ op: "status", lit: true, faces: 1 });
     const kui = await s.door({ op: "lei", act: "kui", face: 0, rite: "kukulu", branch: BRANCH, returns: 2, credentials: route });
     expect(kui).toMatchObject({ op: "lei", act: "kui", reading: "signed", face: 0 });
-    const record = kui["record"] as Parameters<typeof swarmActCid>[0];
-    const cid = swarmActCid(record);
+    const record = kui["record"] as Parameters<typeof handStoreActCid>[0];
+    const cid = handStoreActCid(record);
     expect(kui["cid"]).toBe(cid);
-    expect(s.verify(record, swarmLeiRecordTitle("kukulu", BRANCH, cid))).toMatchObject({ ok: true, act: { body: { act: "lei", group: GROUP, rite: "kukulu", branch: BRANCH, after: null, reach: "wide", returns: 2 } } });
+    expect(s.verify(record, handStoreLeiRecordTitle("kukulu", BRANCH, cid))).toMatchObject({ ok: true, act: { body: { act: "lei", group: GROUP, rite: "kukulu", branch: BRANCH, after: null, reach: "wide", returns: 2 } } });
     // A RESTRING RIDES KUI: it names the tip it follows, and the record it signs reads as a lei after that tip.
     const restring = await s.door({ op: "lei", act: "restring", face: 0, rite: "kukulu", branch: BRANCH, after: cid, reach: "head", head: "a".repeat(40), credentials: route });
     expect(restring).toMatchObject({ reading: "signed", restrung: cid, record: { body: { act: "lei", after: cid, reach: "head", head: "a".repeat(40) } } });
     const unstring = await s.door({ op: "lei", act: "unstring", face: 0, rite: "kukulu", branch: BRANCH, lei: cid, credentials: route });
-    expect(s.verify(unstring["record"], swarmLeiUnstrungTitle(cid))).toMatchObject({ ok: true, act: { body: { act: "lei-unstrung", lei: cid } } });
+    expect(s.verify(unstring["record"], handStoreLeiUnstrungTitle(cid))).toMatchObject({ ok: true, act: { body: { act: "lei-unstrung", lei: cid } } });
     // SIGN-ONLY for a lei: the vessel lands each record. AN UNSTRING the pūlama signed also rests in its own records, so its own
     // reuse of a begun half sees the revocation whatever offer a vessel carries.
-    expect(await s.records.list("$:/")).toEqual([swarmLeiUnstrungTitle(cid)]);
+    expect(await s.records.list("$:/")).toEqual([handStoreLeiUnstrungTitle(cid)]);
     expect(JSON.stringify([kui, restring, unstring, s.lines])).not.toContain(FIXTURE_PASSPHRASE);
     expect(s.opened).toEqual([0, 0, 0]);
   });

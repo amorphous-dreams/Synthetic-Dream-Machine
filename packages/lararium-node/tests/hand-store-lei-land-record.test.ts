@@ -1,5 +1,5 @@
 /**
- * swarm-lei-land-record — the vessel's lei records land a hand record (road 4b, backlog-awakens Wave 4b lane B).
+ * hand-store-lei-land-record — the vessel's lei records land a hand record (road 4b, backlog-awakens Wave 4b lane B).
  *
  * A `swarm-lei-kui` or `swarm-lei-unstring` record that carries `signed` (a record the hand signed at the pūlama's hand door) opens
  * no ward: the record's own signature stands in for the root, and the record lands it through the swarm door's `lei-land`. So the

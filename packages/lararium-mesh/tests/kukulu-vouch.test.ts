@@ -2,7 +2,7 @@
  * vouch — a vouch reads only under the key its reader derived, and its digest moves with every field a kūkulu lei binds.
  */
 import { describe, expect, test } from "vitest";
-import { ALL_DOMAINS, PULAMA_TESSERA_DOMAIN, SWARM_ACT_DOMAIN, KUKULU_VOUCH_DOMAIN } from "../src/domains.js";
+import { ALL_DOMAINS, PULAMA_TESSERA_DOMAIN, HAND_STORE_ACT_DOMAIN, KUKULU_VOUCH_DOMAIN } from "../src/domains.js";
 import { ed25519SignerFromSeed, ed25519VerifyingKeyFromSeed } from "../src/ed25519-door.js";
 import { signKukuluVouch, verifyKukuluVouch, kukuluVouchDigest, type KukuluVouchParts } from "../src/kukulu-vouch.js";
 
@@ -17,7 +17,7 @@ describe("a vouch", () => {
     expect(vouch.body.kind).toBe(KUKULU_VOUCH_DOMAIN);
     expect(ALL_DOMAINS).toContain(KUKULU_VOUCH_DOMAIN);
     expect(ALL_DOMAINS).toContain(PULAMA_TESSERA_DOMAIN);
-    expect(new Set([KUKULU_VOUCH_DOMAIN, PULAMA_TESSERA_DOMAIN, SWARM_ACT_DOMAIN]).size).toBe(3);
+    expect(new Set([KUKULU_VOUCH_DOMAIN, PULAMA_TESSERA_DOMAIN, HAND_STORE_ACT_DOMAIN]).size).toBe(3);
   });
 
   test("RED: another signer, a moved field, another domain, an extra field and a malformed body each refuse by name", async () => {
@@ -26,7 +26,7 @@ describe("a vouch", () => {
     expect(verifyKukuluVouch(await signKukuluVouch(PARTS, other), signer.key)).toEqual({ ok: false, refusal: "signer" });
     expect(verifyKukuluVouch({ ...vouch, body: { ...vouch.body, image: "sha256:" + "cd".repeat(32) } }, signer.key)).toEqual({ ok: false, refusal: "signature" });
     expect(verifyKukuluVouch({ ...vouch, body: { ...vouch.body, head: "b".repeat(40) } }, signer.key)).toEqual({ ok: false, refusal: "signature" });
-    const swarm = { ...vouch.body, kind: SWARM_ACT_DOMAIN };
+    const swarm = { ...vouch.body, kind: HAND_STORE_ACT_DOMAIN };
     expect(verifyKukuluVouch({ body: swarm, signer: signer.key, sig: await signer.sign(new TextEncoder().encode(JSON.stringify(swarm))) }, signer.key)).toEqual({ ok: false, refusal: "domain" });
     for (const raw of [null, "vouch", { ...vouch, extra: 1 }, { ...vouch, body: { ...vouch.body, extra: 1 } }, { ...vouch, body: { ...vouch.body, verdict: "pass" } }, { ...vouch, signer: "zz" }]) {
       expect(verifyKukuluVouch(raw, signer.key), JSON.stringify(raw)).toEqual({ ok: false, refusal: "shape" });

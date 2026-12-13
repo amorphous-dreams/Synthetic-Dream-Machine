@@ -41,7 +41,7 @@ import { digestsEqual } from "./agile-digest.js";
 import { overrideBaseOf } from "./override-base.js";
 import { isHouseCanonBag } from "./kahu-canon-reach.js";
 import { projectionWithheld, resolvedTitlePath } from "./projection-filter.js";
-import { bagUri, ANSWER_HOME_ID, SECRET_HOME_ID, SWARM_URI_PREFIX } from "./lar-uris.js";
+import { bagUri, ANSWER_HOME_ID, SECRET_HOME_ID, HAND_STORE_URI_PREFIX } from "./lar-uris.js";
 import type { LarTiddlerRecord } from "./tiddler-store.js";
 import type { FloorIndex, FloorIndexEntry } from "./floor-manifest.js";
 import { ownEntry } from "./stored-value.js";
@@ -146,7 +146,7 @@ const CAP_PATH = /^lar:\/\/\/ha\.ka\.ba\/bags\/[^/]+\/cap(?:\/|$)/;
  */
 export function offerWithheldTitle(title: string): boolean {
   if (projectionWithheld(title)) return true;
-  if (title.startsWith(SWARM_URI_PREFIX)) return true;
+  if (title.startsWith(HAND_STORE_URI_PREFIX)) return true;
   const path = resolvedTitlePath(title);
   for (const home of HOME_PREFIXES) if (path.startsWith(home) && (path.length === home.length || path[home.length] === "/")) return true;
   return CAP_PATH.test(path);

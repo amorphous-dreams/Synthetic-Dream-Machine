@@ -44,10 +44,10 @@ import { createHash } from "node:crypto";
 import { closeSync, fsyncSync, mkdirSync, openSync, readFileSync, renameSync, rmSync, writeSync } from "node:fs";
 import { dirname, join } from "node:path";
 import {
-  SwarmRefused, readLei, readLeiChain, swarmLeiUnstrungTitle, swarmTesseraTitle, verifySwarmRecord,
-  type SignedSwarmAct, type SwarmRiteBegunBody, type SwarmTrust, type SwarmWikiPort,
-} from "@lararium/mesh/swarm-tiddlers";
-import { tesseraOf } from "@lararium/mesh/swarm-tessera";
+  HandStoreRefused, readLei, readLeiChain, handStoreLeiUnstrungTitle, handStoreTesseraTitle, verifyHandStoreRecord,
+  type SignedHandStoreAct, type HandStoreRiteBegunBody, type HandStoreTrust, type HandStoreWikiPort,
+} from "@lararium/mesh/hand-store-tiddlers";
+import { tesseraOf } from "@lararium/mesh/hand-store-tessera";
 import { kukuluVouchDigest, signKukuluVouch, type SignedKukuluVouch } from "@lararium/mesh/kukulu-vouch";
 import { type WardActWitness } from "@lararium/mesh/ward-cosign";
 import type { CustodyHolder } from "./custody-holder.js";
@@ -58,13 +58,13 @@ export const KUKULU_OFFER_FILE = "kukulu-offer.json";
 /** Where the offer rests: the house's config home, which the standing vessel and the next one both reach. */
 export const kukuluOfferPath = (): string => join(larConfigHome(), KUKULU_OFFER_FILE);
 
-export interface KukuluOffer { readonly lei: readonly SignedSwarmAct[]; readonly unstrung: readonly unknown[]; readonly vouch: readonly SignedKukuluVouch[] }
+export interface KukuluOffer { readonly lei: readonly SignedHandStoreAct[]; readonly unstrung: readonly unknown[]; readonly vouch: readonly SignedKukuluVouch[] }
 
 /**
  * One face the offer asks lit: its group, the trust its own hand's records verify under, its ward witness, and the name the
  * answer gives it (`h<ordinal>`; its group where the caller names none).
  */
-export interface KukuluOfferFace { readonly group: string; readonly trust: SwarmTrust; readonly ward: WardActWitness; readonly name?: string;
+export interface KukuluOfferFace { readonly group: string; readonly trust: HandStoreTrust; readonly ward: WardActWitness; readonly name?: string;
   /** The devices this face holds, as this vessel read its signed admission fold; absent where it read none. */
   readonly devices?: number }
 
@@ -78,15 +78,15 @@ export function kukuluOfferBase(path: string): string | null {
 }
 
 /** The unlanded begun half the face's live lei paid for: its highest return whose guest half verifies and rests with no host half. */
-async function begunOf(wiki: SwarmWikiPort, face: KukuluOfferFace, lei: { readonly cid: string; readonly returns: number }, branch: string): Promise<SwarmRiteBegunBody | null> {
+async function begunOf(wiki: HandStoreWikiPort, face: KukuluOfferFace, lei: { readonly cid: string; readonly returns: number }, branch: string): Promise<HandStoreRiteBegunBody | null> {
   for (let n = lei.returns; n >= 1; n--) {
     const tessera = tesseraOf({ lei: lei.cid, n });
-    const title = swarmTesseraTitle(tessera, "guest");
-    const read = verifySwarmRecord(await wiki.read(title), title, face.trust, face.group);
+    const title = handStoreTesseraTitle(tessera, "guest");
+    const read = verifyHandStoreRecord(await wiki.read(title), title, face.trust, face.group);
     if (!read.ok || read.act.body.act !== "rite-begun") continue;
     const body = read.act.body;
     if (body.rite !== "kukulu" || body.branch !== branch || body.lei !== lei.cid) continue;
-    if ((await wiki.read(swarmTesseraTitle(tessera, "host"))) !== null) continue;
+    if ((await wiki.read(handStoreTesseraTitle(tessera, "host"))) !== null) continue;
     return body;
   }
   return null;
@@ -98,7 +98,7 @@ async function begunOf(wiki: SwarmWikiPort, face: KukuluOfferFace, lei: { readon
  * file names, and `conflict` (a resting offer the base does not name).
  */
 export async function writeKukuluOffer(a: {
-  readonly wiki: SwarmWikiPort;
+  readonly wiki: HandStoreWikiPort;
   /** The faces the kūkulu asks lit, one vouch each. */
   readonly faces: readonly KukuluOfferFace[];
   readonly branch: string; readonly head: string; readonly tree: string;
@@ -119,8 +119,8 @@ export async function writeKukuluOffer(a: {
   /** The faces whose line carries no lei: each rides its vouch and waits at the pūlama by name. */
   readonly waits: readonly string[];
 }> {
-  if (!IMAGE_DIGEST.test(a.image)) throw new SwarmRefused("rite-offer-malformed", "an offer names the image by its digest, `<algorithm>:<hex>`");
-  const lei: SignedSwarmAct[] = [], unstrung: unknown[] = [], waits: string[] = [];
+  if (!IMAGE_DIGEST.test(a.image)) throw new HandStoreRefused("rite-offer-malformed", "an offer names the image by its digest, `<algorithm>:<hex>`");
+  const lei: SignedHandStoreAct[] = [], unstrung: unknown[] = [], waits: string[] = [];
   const nameOf = (face: KukuluOfferFace): string => face.name ?? face.group;
   const kui = `lares lei kui rite=kukulu branch=${a.branch} returns=<n> all=true`;
   for (const face of a.faces) {
@@ -136,33 +136,33 @@ export async function writeKukuluOffer(a: {
         : live.refusal === "forked" ? `${nameOf(face)}'s line reads two lei at one link, and neither stands; a fresh lei names one tip: ${kui}`
         : live.refusal === "head-mismatch" ? `${nameOf(face)}'s lei pins another head than ${a.head}; run \`lares rite kukulu\` at the head it pins, or string a lei for this one: ${kui}`
         : `${nameOf(face)}'s lei does not stand (${live.refusal}); string a fresh one: ${kui}`;
-      throw new SwarmRefused(`swarm-lei-${live.refusal}`, why);
+      throw new HandStoreRefused(`swarm-lei-${live.refusal}`, why);
     }
     // THE HALF THE RITE BEGAN: the tip's own where it paid, else the half any lei on this chain paid for (a lei restrung after an
     // interrupted begin moves the tip past the lei whose return paid; the half that return rested still binds the vouch).
-    let begun: SwarmRiteBegunBody | null = null;
+    let begun: HandStoreRiteBegunBody | null = null;
     for (const entry of [...chain.cosigned].sort((x, y) => Number(y.cid === live.cid) - Number(x.cid === live.cid))) {
       // KĀPAE (operator ruling 2026-11-25): an unstring tombstones the rite its lei paid for, so a fresh lei never resurrects
       // that half; only a restring (the lei left unstrung, a newer one after it) leaves it bound.
-      if ((await a.wiki.read(swarmLeiUnstrungTitle(entry.cid))) !== null) continue;
+      if ((await a.wiki.read(handStoreLeiUnstrungTitle(entry.cid))) !== null) continue;
       begun = await begunOf(a.wiki, face, { cid: entry.cid, returns: entry.body.reach === "wide" ? entry.body.returns : 1 }, a.branch);
       if (begun !== null) break;
     }
-    if (begun === null) throw new SwarmRefused("rite-begun-absent", `no begun half of any lei on ${nameOf(face)}'s line rests unlanded on "${a.branch}", so no head binds its vouch; begin the rite first: lares rite kukulu`);
+    if (begun === null) throw new HandStoreRefused("rite-begun-absent", `no begun half of any lei on ${nameOf(face)}'s line rests unlanded on "${a.branch}", so no head binds its vouch; begin the rite first: lares rite kukulu`);
     if (begun.head !== a.head || begun.tree !== a.tree) {
-      throw new SwarmRefused("rite-offer-differs", `${nameOf(face)}'s begun half names head ${begun.head} (tree ${begun.tree}), and the offer names ${a.head} (tree ${a.tree}); the vessel vouches only for what the rite began: run \`lares rite kukulu\`, which offers over the head it began at`);
+      throw new HandStoreRefused("rite-offer-differs", `${nameOf(face)}'s begun half names head ${begun.head} (tree ${begun.tree}), and the offer names ${a.head} (tree ${a.tree}); the vessel vouches only for what the rite began: run \`lares rite kukulu\`, which offers over the head it began at`);
     }
     if (begun.image !== a.image) {
-      throw new SwarmRefused("kukulu-image-mismatch", `${nameOf(face)}'s begun half names ${begun.image === undefined ? "no image" : `image ${begun.image}`}, and the offer names ${a.image}; run \`lares rite kukulu\`, which offers over the image it began with`);
+      throw new HandStoreRefused("kukulu-image-mismatch", `${nameOf(face)}'s begun half names ${begun.image === undefined ? "no image" : `image ${begun.image}`}, and the offer names ${a.image}; run \`lares rite kukulu\`, which offers over the image it began with`);
     }
     for (const entry of chain.cosigned) {
       lei.push(entry.act);
-      const text = await a.wiki.read(swarmLeiUnstrungTitle(entry.cid));
+      const text = await a.wiki.read(handStoreLeiUnstrungTitle(entry.cid));
       if (text === null) continue;
       try { unstrung.push(JSON.parse(text)); } catch { /* an entry that forms no record ends nothing at the pūlama */ }
     }
   }
-  if (lei.length === 0) throw new SwarmRefused("swarm-lei-absent", `no kukulu lei rests for "${a.branch}" on any face's line, so this kūkulu wears none; string one: ${kui}`);
+  if (lei.length === 0) throw new HandStoreRefused("swarm-lei-absent", `no kukulu lei rests for "${a.branch}" on any face's line, so this kūkulu wears none; string one: ${kui}`);
   const signer = await vouchSignerOf(a.holder);
   const vouch: SignedKukuluVouch[] = [];
   for (const face of a.faces) vouch.push(await signKukuluVouch({ group: face.group, branch: a.branch, head: a.head, tree: a.tree, image: a.image,
@@ -171,7 +171,7 @@ export async function writeKukuluOffer(a: {
   // THE BASE, COMPARED AND SWAPPED: read after every await, so from this read to the rename nothing else in this process runs.
   const resting = kukuluOfferBase(a.path);
   if (resting !== null && resting !== (a.base ?? null)) {
-    throw new SwarmRefused("conflict", `an offer rests at ${a.path} as ${resting}, and this offer names ${a.base ? `base ${a.base}` : "no base"}; read it again (\`lares rite receipts rite=kukulu branch=${a.branch}\` answers its offerBase) and offer over that base, or run \`lares rite kukulu\`, which reads it first`);
+    throw new HandStoreRefused("conflict", `an offer rests at ${a.path} as ${resting}, and this offer names ${a.base ? `base ${a.base}` : "no base"}; read it again (\`lares rite receipts rite=kukulu branch=${a.branch}\` answers its offerBase) and offer over that base, or run \`lares rite kukulu\`, which reads it first`);
   }
   mkdirSync(dirname(a.path), { recursive: true });
   const tmp = `${a.path}.${process.pid}.tmp`;

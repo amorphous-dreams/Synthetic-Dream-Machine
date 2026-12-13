@@ -41,7 +41,7 @@ import { randomUUID } from "node:crypto";
 import { PULAMA_TESSERA_DOMAIN } from "@lararium/mesh/domains";
 import { canonicalJsonBytes, sha256HexBytesSync } from "@lararium/mesh/crypto";
 import { verifyEd25519 } from "@lararium/mesh/ed25519-door";
-import { type SwarmWikiPort } from "@lararium/mesh/swarm-tiddlers";
+import { type HandStoreWikiPort } from "@lararium/mesh/hand-store-tiddlers";
 import { litFacesOf, litFacesWire, type LitFacesRefusal } from "@lararium/mesh/lit-faces";
 import type { KukuluSigner } from "./kukulu-gate.js";
 
@@ -251,7 +251,7 @@ function tesseraeOf(raw: unknown, faces: readonly AdmittedFace[], how: "rite" | 
 }
 
 /** The admitted set over the pūlama's record store. */
-export function pulamaAdmissions(records: SwarmWikiPort): PulamaAdmissions {
+export function pulamaAdmissions(records: HandStoreWikiPort): PulamaAdmissions {
   /** Whether a tombstone the pūlama's key signed ends the admission of `image` resting on `tessera`. */
   const tombstoned = async (image: string, tessera: string, by: KukuluSigner): Promise<boolean> => {
     const tomb = verified(await records.read(pulamaUnadmittedTitle(image, tessera)), by.key);

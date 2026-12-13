@@ -6,22 +6,22 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, test, vi } from "vitest";
-import { conferre } from "@lararium/mesh/swarm-tessera";
+import { conferre } from "@lararium/mesh/hand-store-tessera";
 import { ed25519SignerFromSeed, ed25519VerifyingKeyFromSeed } from "@lararium/mesh/ed25519-door";
 import { signKukuluVouch, type KukuluVouchParts, type SignedKukuluVouch } from "@lararium/mesh/kukulu-vouch";
 import {
-  signSwarmAct,
-  swarmActCid,
-  swarmLeiReturnedPrefix,
-  swarmLeiRecordTitle,
-  swarmTesseraPrefix,
-  verifySwarmRecord,
-  type SignedSwarmAct,
-  type SwarmLeiTerms,
-  type SwarmSignerPort,
-  type SwarmTrust,
-  type SwarmWikiPort,
-} from "@lararium/mesh/swarm-tiddlers";
+  signHandStoreAct,
+  handStoreActCid,
+  handStoreLeiReturnedPrefix,
+  handStoreLeiRecordTitle,
+  handStoreTesseraPrefix,
+  verifyHandStoreRecord,
+  type SignedHandStoreAct,
+  type HandStoreLeiTerms,
+  type HandStoreSignerPort,
+  type HandStoreTrust,
+  type HandStoreWikiPort,
+} from "@lararium/mesh/hand-store-tiddlers";
 import type { CustodyHolder } from "../src/custody-holder.js";
 import { KUKULU_COLD_READS, halfRestsAtPulama, kukuluGate, pulamaSignerOf, vouchSignerOf, type KukuluHalfAt } from "../src/kukulu-gate.js";
 import { kukuluRiteOver } from "../src/kukulu-lei-seat.js";
@@ -47,10 +47,10 @@ let fx: PulamaFixture | null = null;
 const dirs: string[] = [];
 afterEach(async () => { await fx?.drop(); fx = null; for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true }); });
 
-async function stand(more: { halfRests?: (records: SwarmWikiPort, kept: CustodyHolder) => (half: KukuluHalfAt) => Promise<boolean | null> } = {}) {
+async function stand(more: { halfRests?: (records: HandStoreWikiPort, kept: CustodyHolder) => (half: KukuluHalfAt) => Promise<boolean | null> } = {}) {
   const dir = mkdtempSync(join(tmpdir(), "lar-kukulu-records-"));
   dirs.push(dir);
-  const records: SwarmWikiPort = pulamaRecords(dir);
+  const records: HandStoreWikiPort = pulamaRecords(dir);
   let raised: string | null = IMAGE;
   fx = await standPulama("kukulu-gate", (kept: CustodyHolder) => kukuluGate({
     // The product's own reading of the hand: the face's root key, off its roster record, through the seated holder.
@@ -62,9 +62,9 @@ async function stand(more: { halfRests?: (records: SwarmWikiPort, kept: CustodyH
   expect((await fx.local.unlockFace({ ordinal: 0 }, fixtureRoute)).reading).toBe("opens");
   const root = await generateOrLoadPersonaGroupRoot(0, fixtureWard());
   // THE HAND strings a lei as the swarm door does: the root signs once, opened fresh under the ward's route.
-  const hand: SwarmSignerPort = { key: root.verifyingKey, sign: async (bytes) => (await wardRootSigner(0, fixtureWard(), "a swarm control")).sign(bytes) };
-  const string = (terms: SwarmLeiTerms, more: { after?: string | null; branch?: string; signer?: SwarmSignerPort } = {}): Promise<SignedSwarmAct> =>
-    signSwarmAct({ act: "lei", group: GROUP, rite: "kukulu", branch: more.branch ?? BRANCH, after: more.after ?? null, ...terms }, more.signer ?? hand);
+  const hand: HandStoreSignerPort = { key: root.verifyingKey, sign: async (bytes) => (await wardRootSigner(0, fixtureWard(), "a swarm control")).sign(bytes) };
+  const string = (terms: HandStoreLeiTerms, more: { after?: string | null; branch?: string; signer?: HandStoreSignerPort } = {}): Promise<SignedHandStoreAct> =>
+    signHandStoreAct({ act: "lei", group: GROUP, rite: "kukulu", branch: more.branch ?? BRANCH, after: more.after ?? null, ...terms }, more.signer ?? hand);
   // THE STANDING VESSEL vouches under the custody root's vouch child, which its in-process holder derives as the pūlama does.
   const vouch = async (parts: Partial<KukuluVouchParts> = {}): Promise<SignedKukuluVouch> =>
     signKukuluVouch({ group: GROUP, branch: BRANCH, head: HEAD, tree: TREE, image: IMAGE, ...parts }, await vouchSignerOf(fx!.local));
@@ -82,8 +82,8 @@ async function stand(more: { halfRests?: (records: SwarmWikiPort, kept: CustodyH
     return reading;
   };
   const pulamaKey = (await pulamaSignerOf(fx.kept)).key;
-  const trust: SwarmTrust = { hand: (k) => k === root.verifyingKey, vessel: (k) => k === pulamaKey };
-  const returns = async (lei: SignedSwarmAct): Promise<number> => (await records.list(swarmLeiReturnedPrefix(swarmActCid(lei)))).length;
+  const trust: HandStoreTrust = { hand: (k) => k === root.verifyingKey, vessel: (k) => k === pulamaKey };
+  const returns = async (lei: SignedHandStoreAct): Promise<number> => (await records.list(handStoreLeiReturnedPrefix(handStoreActCid(lei)))).length;
   return { fx, face, records, string, vouch, hello, helloLanded, hand, trust, pulamaKey, returns, raise: (digest: string | null) => { raised = digest; } };
 }
 
@@ -92,7 +92,7 @@ describe("RED pulama-serves-a-strung-vouched-kukulu", () => {
     const s = await stand();
     const lei = await s.string({ reach: "wide", returns: 2 });
     const v = await s.vouch();
-    const cid = swarmActCid(lei);
+    const cid = handStoreActCid(lei);
     const vessel = s.fx.vessel({ lei: [lei], vouch: [v] });
     expect((await vessel.unlock([])).reading).toBe("opens");
     expect(vessel.litSet()).toEqual([0]);
@@ -102,10 +102,10 @@ describe("RED pulama-serves-a-strung-vouched-kukulu", () => {
     await expect(vessel.updateColdRecord("identity", "intent-relay-key.bin", () => ({ plaintext: new Uint8Array(32), value: null }))).rejects.toMatchObject({ reading: "needs-the-human" });
 
     // The offered lei landed at the family's own title and reads there as the hand's.
-    const leiTitle = swarmLeiRecordTitle("kukulu", BRANCH, cid);
-    expect(verifySwarmRecord(await s.records.read(leiTitle), leiTitle, s.trust, GROUP)).toMatchObject({ ok: true, cid });
+    const leiTitle = handStoreLeiRecordTitle("kukulu", BRANCH, cid);
+    expect(verifyHandStoreRecord(await s.records.read(leiTitle), leiTitle, s.trust, GROUP)).toMatchObject({ ok: true, cid });
     // THE RETURN and the guest half each carry the pūlama's own key: no key a vessel holds signed them.
-    const returned = JSON.parse((await s.records.read(`${swarmLeiReturnedPrefix(cid)}1`))!) as SignedSwarmAct;
+    const returned = JSON.parse((await s.records.read(`${handStoreLeiReturnedPrefix(cid)}1`))!) as SignedHandStoreAct;
     expect(returned.signer).toBe(s.pulamaKey);
     expect(returned.body).toMatchObject({ act: "lei-returned", lei: cid, n: 1, head: HEAD, tree: TREE, branch: BRANCH });
     // The lei the hand strung stands as the consent, and the tessera par reads the verdict after.
@@ -117,7 +117,7 @@ describe("RED pulama-serves-a-strung-vouched-kukulu", () => {
     const matched = await conferre(s.records, s.trust, GROUP);
     expect(matched.red).toEqual([]);
     expect(matched.par).toHaveLength(1);
-    expect((await s.records.list(swarmTesseraPrefix())).map((t) => t.split("/").pop()).sort()).toEqual(["guest", "host"]);
+    expect((await s.records.list(handStoreTesseraPrefix())).map((t) => t.split("/").pop()).sort()).toEqual(["guest", "host"]);
 
     // THE COUNT: the wide lei holds two returns. A second kūkulu spends the last; a third finds none.
     expect(await s.helloLanded({ lei: [lei], vouch: [v] })).toBe("opens");
@@ -133,7 +133,7 @@ describe("RED pulama-serves-a-strung-vouched-kukulu", () => {
     expect(await s.helloLanded({ lei: [lei], vouch: [await s.vouch()] })).toBe("opens");
     expect(await s.returns(lei)).toBe(1);
     // CONTROL: the lei pins its head. A vouch walked at another head never spends it.
-    const other = await s.string({ reach: "head", head: "c".repeat(40) }, { after: swarmActCid(lei) });
+    const other = await s.string({ reach: "head", head: "c".repeat(40) }, { after: handStoreActCid(lei) });
     expect(await s.hello({ lei: [lei, other], vouch: [await s.vouch()] })).toBe("swarm-lei-head-mismatch");
     expect(await s.returns(other)).toBe(0);
   });
@@ -150,7 +150,7 @@ describe("RED the orphan offer reads as no offer (Kubernetes ownerReferences)", 
     expect(await s.hello({ lei: [lei], vouch: [v] })).toBe("pulama-image-unadmitted");
     expect(asked).toEqual([{ group: GROUP, branch: BRANCH, head: HEAD, image: IMAGE }]);
     expect(await s.returns(lei)).toBe(0);
-    expect(await s.records.list(swarmTesseraPrefix())).toEqual([]);
+    expect(await s.records.list(handStoreTesseraPrefix())).toEqual([]);
     // A forged vouch still refuses by its own reading before any half reads.
     expect(await s.hello({ lei: [lei], vouch: [{ ...v, body: { ...v.body, head: "c".repeat(40) } }] })).toBe("kukulu-vouch-signature");
     for (const rests of [true, null]) {
@@ -191,13 +191,13 @@ describe("RED pulama-refuses-an-unvouched-kukulu", () => {
     expect(await s.hello({ vouch: null })).toBe("kukulu-vouch-shape");
     // A key the custody root never yielded signs a well-formed vouch: the pūlama derives the vouch key itself and refuses it.
     const seed = new Uint8Array(32).fill(7);
-    const stranger: SwarmSignerPort = { key: await ed25519VerifyingKeyFromSeed(seed), sign: ed25519SignerFromSeed(seed) };
+    const stranger: HandStoreSignerPort = { key: await ed25519VerifyingKeyFromSeed(seed), sign: ed25519SignerFromSeed(seed) };
     expect(await s.hello({ lei: [lei], vouch: [await signKukuluVouch(v.body, stranger)] })).toBe("kukulu-vouch-signer");
     // A vouched hello with no lei, a lei a stranger strung, a lei for another branch, a push lei: none reads as this face's kukulu lei.
     expect(await s.hello({ vouch: [v] })).toBe("swarm-lei-absent");
     expect(await s.hello({ lei: [await s.string({ reach: "wide", returns: 3 }, { signer: stranger })], vouch: [v] })).toBe("swarm-lei-absent");
     expect(await s.hello({ lei: [await s.string({ reach: "wide", returns: 3 }, { branch: "main" })], vouch: [v] })).toBe("swarm-lei-absent");
-    expect(await s.hello({ lei: [await signSwarmAct({ act: "lei", group: GROUP, rite: "push", branch: BRANCH, after: null, reach: "wide", returns: 3 }, s.hand)], vouch: [v] })).toBe("swarm-lei-absent");
+    expect(await s.hello({ lei: [await signHandStoreAct({ act: "lei", group: GROUP, rite: "push", branch: BRANCH, after: null, reach: "wide", returns: 3 }, s.hand)], vouch: [v] })).toBe("swarm-lei-absent");
     expect(await s.hello({ lei: [{ body: "junk" }], vouch: [v] })).toBe("swarm-lei-absent");
     // THE HOST REPORTS THE IMAGE: none reported refuses before the lei reads; another than the vouch walked reads as no offer,
     // so the vessel enters by its image, which no admission names here.
@@ -210,7 +210,7 @@ describe("RED pulama-refuses-an-unvouched-kukulu", () => {
     await s.fx.kept.lockFace(s.face.custodyId);
     expect(await s.hello({ lei: [lei], vouch: [v] })).toBe("kukulu-face-locked");
     expect(await s.returns(lei)).toBe(0);
-    expect(await s.records.list(swarmTesseraPrefix())).toEqual([]);
+    expect(await s.records.list(handStoreTesseraPrefix())).toEqual([]);
     expect(s.fx.server.sessions()).toBe(0);
     // An unlit pūlama holds the hello open and answers `pending` at once (no gate reads); the dial ends when its vessel leaves.
     await s.fx.server.lock();
@@ -238,16 +238,16 @@ describe("RED pulama-refuses-a-returned-lei", () => {
     expect(await s.hello({ vouch: [v] })).toBe("swarm-lei-returned");
 
     // THE HAND UNSTRINGS a lei that still holds returns: the offered unstringing lands, and the lei serves nothing after.
-    const wide = await s.string({ reach: "wide", returns: 5 }, { after: swarmActCid(lei) });
+    const wide = await s.string({ reach: "wide", returns: 5 }, { after: handStoreActCid(lei) });
     expect(await s.hello({ lei: [wide], vouch: [v] })).toBe("opens");
-    const unstrung = await signSwarmAct({ act: "lei-unstrung", group: GROUP, rite: "kukulu", branch: BRANCH, lei: swarmActCid(wide) }, s.hand);
+    const unstrung = await signHandStoreAct({ act: "lei-unstrung", group: GROUP, rite: "kukulu", branch: BRANCH, lei: handStoreActCid(wide) }, s.hand);
     expect(await s.hello({ lei: [wide], unstrung: [unstrung], vouch: [v] })).toBe("swarm-lei-unstrung");
     expect(await s.hello({ lei: [wide], vouch: [v] })).toBe("swarm-lei-unstrung");
     expect(await s.returns(wide)).toBe(1);
     // An unstringing a stranger signed lands nowhere: only the hand ends its own lei.
-    const next = await s.string({ reach: "wide", returns: 2 }, { after: swarmActCid(wide) });
+    const next = await s.string({ reach: "wide", returns: 2 }, { after: handStoreActCid(wide) });
     const seed = new Uint8Array(32).fill(9);
-    const forged = await signSwarmAct({ act: "lei-unstrung", group: GROUP, rite: "kukulu", branch: BRANCH, lei: swarmActCid(next) }, { key: await ed25519VerifyingKeyFromSeed(seed), sign: ed25519SignerFromSeed(seed) });
+    const forged = await signHandStoreAct({ act: "lei-unstrung", group: GROUP, rite: "kukulu", branch: BRANCH, lei: handStoreActCid(next) }, { key: await ed25519VerifyingKeyFromSeed(seed), sign: ed25519SignerFromSeed(seed) });
     expect(await s.hello({ lei: [next], unstrung: [forged], vouch: [v] })).toBe("opens");
   });
 });
@@ -258,11 +258,11 @@ const GROUPS = ["group-lend-steward", "group-lend-engineer", "group-lend-referee
 async function standLend(admissions?: PulamaAdmissions) {
   const dir = mkdtempSync(join(tmpdir(), "lar-kukulu-lend-"));
   dirs.push(dir);
-  const records: SwarmWikiPort = pulamaRecords(dir);
+  const records: HandStoreWikiPort = pulamaRecords(dir);
   fx = await standPulama("kukulu-lend", (kept: CustodyHolder) => kukuluGate({
     holder: kept, hand: (ordinal) => loadPersonaGroupRootVerifyingKey(ordinal), rite: kukuluRiteOver(records), image: () => IMAGE, ...(admissions ? { admissions } : {}),
   }));
-  const faces = [], hands: SwarmSignerPort[] = [];
+  const faces = [], hands: HandStoreSignerPort[] = [];
   for (const [i, group] of GROUPS.entries()) {
     faces.push(await fx.kept.foundFace({ group: personaGroupDigest(group), ordinal: i, slots: fixtureSlots }));
     expect((await fx.local.unlockFace({ ordinal: i }, fixtureRoute)).reading).toBe("opens");
@@ -271,11 +271,11 @@ async function standLend(admissions?: PulamaAdmissions) {
     await fx.kept.writeRecord("identity", faceAtomGroupFile(group), Uint8Array.from([i]));
   }
   /** A kukulu lei for the face at `ordinal`, strung by `by`'s hand (its own, unless a test names another). */
-  const string = (ordinal: number, by = ordinal): Promise<SignedSwarmAct> =>
-    signSwarmAct({ act: "lei", group: GROUPS[ordinal]!, rite: "kukulu", branch: BRANCH, after: null, reach: "wide", returns: 2 }, hands[by]!);
+  const string = (ordinal: number, by = ordinal): Promise<SignedHandStoreAct> =>
+    signHandStoreAct({ act: "lei", group: GROUPS[ordinal]!, rite: "kukulu", branch: BRANCH, after: null, reach: "wide", returns: 2 }, hands[by]!);
   const vouch = async (ordinal: number): Promise<SignedKukuluVouch> =>
     signKukuluVouch({ group: GROUPS[ordinal]!, branch: BRANCH, head: HEAD, tree: TREE, image: IMAGE }, await vouchSignerOf(fx!.local));
-  const returns = async (lei: SignedSwarmAct): Promise<number> => (await records.list(swarmLeiReturnedPrefix(swarmActCid(lei)))).length;
+  const returns = async (lei: SignedHandStoreAct): Promise<number> => (await records.list(handStoreLeiReturnedPrefix(handStoreActCid(lei)))).length;
   const sessionScope = (): unknown => fx!.lines.fromPulama.map((l) => JSON.parse(l) as Record<string, unknown>).filter((f) => f["t"] === "session").at(-1)?.["scope"];
   const hello = async (offer: unknown): Promise<string> => {
     try { return (await fx!.vessel(offer).unlock([])).reading; }
@@ -298,11 +298,11 @@ describe("RED the lit set draws one kūkulu lei per lit face", () => {
     await expect(vessel.readRecord("identity", faceAtomGroupFile(GROUPS[1]))).rejects.toMatchObject({ reading: "outside-the-lei", message: expect.stringContaining("h0, h2") });
     expect(s.sessionScope()).toMatchObject({ faces: [{ custodyId: s.faces[0]!.custodyId, ordinal: 0 }, { custodyId: s.faces[2]!.custodyId, ordinal: 2 }] });
     expect(await vessel.landRite()).toEqual({ par: true });
-    expect((await s.records.list(swarmTesseraPrefix())).length).toBe(4);
+    expect((await s.records.list(handStoreTesseraPrefix())).length).toBe(4);
   });
 
   test("RED a par kūkulu over two faces admits the image on every lit face's tessera pair, each face naming its own rite's tessera; CONTROL: the admitted image serves every face founded again, the lit ones", async () => {
-    let records: SwarmWikiPort | null = null;
+    let records: HandStoreWikiPort | null = null;
     const admissions: PulamaAdmissions = {
       admitted: (image, by) => pulamaAdmissions(records!).admitted(image, by), admitByRite: (image, rites, by) => pulamaAdmissions(records!).admitByRite(image, rites, by),
       admitByHand: (image, faces, by) => pulamaAdmissions(records!).admitByHand(image, faces, by), reserved: (image, faces, by) => pulamaAdmissions(records!).reserved(image, faces, by),
@@ -314,8 +314,8 @@ describe("RED the lit set draws one kūkulu lei per lit face", () => {
     const vessel = s.fx.vessel({ lei: [await s.string(0), await s.string(2)], vouch: [await s.vouch(0), await s.vouch(2)] });
     expect((await vessel.unlock([])).reading).toBe("opens");
     expect(await vessel.landRite()).toEqual({ par: true });
-    const halves = await s.records.list(swarmTesseraPrefix());
-    const tesserae = [...new Set(halves.map((t) => t.slice(swarmTesseraPrefix().length).split("/")[0]!))].sort();
+    const halves = await s.records.list(handStoreTesseraPrefix());
+    const tesserae = [...new Set(halves.map((t) => t.slice(handStoreTesseraPrefix().length).split("/")[0]!))].sort();
     expect(tesserae).toHaveLength(2);
     const record = JSON.parse((await s.records.read(pulamaAdmittedTitle(IMAGE)))!) as SignedPulamaAdmit;
     expect(record.body).toMatchObject({ act: "image-admitted", by: "rite", faces: [{ ordinal: 0 }, { ordinal: 2 }] });
@@ -411,7 +411,7 @@ describe("RED the admitted image serves every face founded, the lit ones (L4)", 
     expect(vessel.litSet()).toEqual([0, 1, 2]);
     expect(reserved).toHaveLength(1);
     expect(await s.returns(lei)).toBe(0);
-    expect(await s.records.list(swarmTesseraPrefix())).toEqual([]);
+    expect(await s.records.list(handStoreTesseraPrefix())).toEqual([]);
     await vessel.lock();
     await s.fx.drop(); fx = null;
     // CONTROL: the gate with no admitted set still refuses the image itself.

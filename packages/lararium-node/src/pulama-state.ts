@@ -18,7 +18,7 @@
 import { createHash } from "node:crypto";
 import { closeSync, fsyncSync, mkdirSync, openSync, readFileSync, readdirSync, renameSync, writeSync } from "node:fs";
 import { join } from "node:path";
-import type { SwarmWikiPort } from "@lararium/mesh/swarm-tiddlers";
+import type { HandStoreWikiPort } from "@lararium/mesh/hand-store-tiddlers";
 
 const tiddlerName = (title: string): string => `${createHash("sha256").update(title).digest("hex")}.json`;
 
@@ -28,7 +28,7 @@ function writeWhole(path: string, text: string, flag: "wx" | "w"): void {
 }
 
 /** The pūlama's record store over `dir`. */
-export function pulamaRecords(dir: string): SwarmWikiPort {
+export function pulamaRecords(dir: string): HandStoreWikiPort {
   const tiddlers = join(dir, "records");
   mkdirSync(tiddlers, { recursive: true, mode: 0o700 });
   const readTiddler = (file: string): { title: string; text: string } | null => {

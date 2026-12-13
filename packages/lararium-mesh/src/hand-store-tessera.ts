@@ -1,5 +1,5 @@
 /**
- * swarm-tessera — the two halves of one rite across a restart, and the wake's read of them.
+ * hand-store-tessera — the two halves of one rite across a restart, and the wake's read of them.
  *
  * A rite that takes the vessel down leaves a record on each side of the gap, as the two halves of a tessera hospitalis:
  *
@@ -8,7 +8,7 @@
  *   tessera/<tessera>/host     `rite-landed`: the vessel that stands after rests this half, naming the begun half by its cid
  *                              and the head it stands at.
  *
- * Both rest as the vessel's signed records in its sealed custody record (`swarm-tiddlers.ts`). `<tessera>` names one return of one
+ * Both rest as the vessel's signed records in its sealed custody record (`hand-store-tiddlers.ts`). `<tessera>` names one return of one
  * lei (`tesseraOf`), so each rite takes its own.
  *
  * THE RETURN COMES FIRST. `beginRite` returns the lei before it rests the guest half, and the caller takes the vessel down only
@@ -36,11 +36,11 @@
  * Meme: lar:///ha.ka.ba/lares/docs/pono/seat-harness
  */
 import { canonicalJsonBytes, sha256HexBytesSync } from "./crypto.js";
-import type { SwarmLeiRite } from "./swarm-lei-rite.js";
+import type { HandStoreLeiRite } from "./hand-store-lei-rite.js";
 import {
-  SwarmRefused, checkReturn, claimReturn, signSwarmAct, swarmActCid, swarmLeiUnstrungTitle, swarmTesseraPrefix, swarmTesseraTitle, verifySwarmRecord,
-  type SignedSwarmAct, type SwarmLeiLine, type SwarmReturnable, type SwarmRiteAbandonedBody, type SwarmRiteBegunBody, type SwarmRiteLandedBody, type SwarmSignerPort, type SwarmTrust, type SwarmWikiPort,
-} from "./swarm-tiddlers.js";
+  HandStoreRefused, checkReturn, claimReturn, signHandStoreAct, handStoreActCid, handStoreLeiUnstrungTitle, handStoreTesseraPrefix, handStoreTesseraTitle, verifyHandStoreRecord,
+  type SignedHandStoreAct, type HandStoreLeiLine, type HandStoreReturnable, type HandStoreRiteAbandonedBody, type HandStoreRiteBegunBody, type HandStoreRiteLandedBody, type HandStoreSignerPort, type HandStoreTrust, type HandStoreWikiPort,
+} from "./hand-store-tiddlers.js";
 import type { WardActWitness } from "./ward-cosign.js";
 
 /** The tessera one return of one lei takes. */
@@ -53,7 +53,7 @@ export type TesseraRed = "landed-absent" | "head-differs" | "image-differs" | "r
  * A half the hand set down names its mark's cid (`abandoned`).
  */
 export interface TesseraReading {
-  readonly tessera: string; readonly rite: SwarmLeiRite | null; readonly begun: string | null; readonly landed: string | null; readonly abandoned?: string;
+  readonly tessera: string; readonly rite: HandStoreLeiRite | null; readonly begun: string | null; readonly landed: string | null; readonly abandoned?: string;
   readonly branch?: string; readonly head?: string; readonly image?: string;
   readonly par: boolean; readonly red?: TesseraRed;
 }
@@ -62,8 +62,8 @@ export interface TesseraReading {
  * Begin a rite: return its lei at this head (the count and the reach all judged there, `returnLei`), then rest
  * the guest half. The answer names the tessera; the caller takes the vessel down only after it.
  */
-export async function beginRite(wiki: SwarmWikiPort, at: SwarmLeiLine & { readonly head: string; readonly tree: string; readonly image?: string }, trust: SwarmTrust, group: string, vessel: SwarmSignerPort, ward: WardActWitness):
-  Promise<{ tessera: string; rite: SwarmLeiRite; lei: string; n: number; begun: string }> {
+export async function beginRite(wiki: HandStoreWikiPort, at: HandStoreLeiLine & { readonly head: string; readonly tree: string; readonly image?: string }, trust: HandStoreTrust, group: string, vessel: HandStoreSignerPort, ward: WardActWitness):
+  Promise<{ tessera: string; rite: HandStoreLeiRite; lei: string; n: number; begun: string }> {
   return beginChecked(wiki, await checkReturn(wiki, at, trust, group, vessel, ward, { orphan: true }));
 }
 
@@ -71,16 +71,16 @@ export async function beginRite(wiki: SwarmWikiPort, at: SwarmLeiLine & { readon
  * Begin a rite whose return `checkReturn` already judged: claim that return, then rest the guest half under the vessel the check
  * named. A kūkulu checks every lit face first and begins each only once all of them answer.
  */
-export async function beginChecked(wiki: SwarmWikiPort, checked: SwarmReturnable): Promise<{ tessera: string; rite: SwarmLeiRite; lei: string; n: number; begun: string }> {
+export async function beginChecked(wiki: HandStoreWikiPort, checked: HandStoreReturnable): Promise<{ tessera: string; rite: HandStoreLeiRite; lei: string; n: number; begun: string }> {
   const { at, group, spender: vessel } = checked;
   // ONE RETURN PER BEGIN: a return this vessel claimed at this branch, head, tree and image whose guest half never rested (a
   // crash between the two writes; `checkReturn` found it, even past the lei's count) pays for this begin, never a second claim.
   const ret = checked.orphan === undefined ? await claimReturn(wiki, checked) : { lei: checked.lei.cid, n: checked.orphan };
   const tessera = tesseraOf(ret);
-  const act = await signSwarmAct({ act: "rite-begun", group, rite: at.rite, branch: at.branch, head: at.head, tree: at.tree, lei: ret.lei, n: ret.n, tessera, ...(at.image === undefined ? {} : { image: at.image }) }, vessel);
+  const act = await signHandStoreAct({ act: "rite-begun", group, rite: at.rite, branch: at.branch, head: at.head, tree: at.tree, lei: ret.lei, n: ret.n, tessera, ...(at.image === undefined ? {} : { image: at.image }) }, vessel);
   // One return claims one record, so one tessera: a guest half already resting names a return this vessel never made.
-  if (!(await wiki.writeNew(swarmTesseraTitle(tessera, "guest"), JSON.stringify(act)))) throw new SwarmRefused("rite-begun-stands", `a guest half already rests for tessera ${tessera}`);
-  return { tessera, rite: at.rite, lei: ret.lei, n: ret.n, begun: swarmActCid(act) };
+  if (!(await wiki.writeNew(handStoreTesseraTitle(tessera, "guest"), JSON.stringify(act)))) throw new HandStoreRefused("rite-begun-stands", `a guest half already rests for tessera ${tessera}`);
+  return { tessera, rite: at.rite, lei: ret.lei, n: ret.n, begun: handStoreActCid(act) };
 }
 
 /**
@@ -89,44 +89,44 @@ export async function beginChecked(wiki: SwarmWikiPort, checked: SwarmReturnable
  * names one, refuses `rite-land-differs` and rests nothing, so no seat lands a wrong head first and blocks the true landing. The
  * answer reads `par`; conferre reads any off-par host half red. A matching repeat returns the verified host receipt.
  */
-export async function landRite(wiki: SwarmWikiPort, at: { readonly tessera: string; readonly head?: string; readonly image?: string }, trust: SwarmTrust, group: string, vessel: SwarmSignerPort):
-  Promise<{ tessera: string; rite: SwarmLeiRite; begun: string; landed: string; par: boolean }> {
-  const guestTitle = swarmTesseraTitle(at.tessera, "guest");
-  const guest = verifySwarmRecord(await wiki.read(guestTitle), guestTitle, trust, group);
-  if (!guest.ok || guest.act.body.act !== "rite-begun") throw new SwarmRefused("rite-begun-absent", `no begun half stands for tessera ${at.tessera}${guest.ok ? "" : ` (${guest.refusal})`}`);
-  if (!trust.vessel(vessel.key.toLowerCase())) throw new SwarmRefused("rite-land-role", "the vessel alone lands a rite");
+export async function landRite(wiki: HandStoreWikiPort, at: { readonly tessera: string; readonly head?: string; readonly image?: string }, trust: HandStoreTrust, group: string, vessel: HandStoreSignerPort):
+  Promise<{ tessera: string; rite: HandStoreLeiRite; begun: string; landed: string; par: boolean }> {
+  const guestTitle = handStoreTesseraTitle(at.tessera, "guest");
+  const guest = verifyHandStoreRecord(await wiki.read(guestTitle), guestTitle, trust, group);
+  if (!guest.ok || guest.act.body.act !== "rite-begun") throw new HandStoreRefused("rite-begun-absent", `no begun half stands for tessera ${at.tessera}${guest.ok ? "" : ` (${guest.refusal})`}`);
+  if (!trust.vessel(vessel.key.toLowerCase())) throw new HandStoreRefused("rite-land-role", "the vessel alone lands a rite");
   // NO PAR OVER A HALF SET DOWN: the hand's abandon ended it, so no landing records a match over it.
-  if (await markOf(wiki, at.tessera, guest.cid, (key) => trust.vessel(key), group) !== null) throw new SwarmRefused("rite-abandoned", `the hand set tessera ${at.tessera} down, so no landing takes it; a fresh begin raises the rite again`);
+  if (await markOf(wiki, at.tessera, guest.cid, (key) => trust.vessel(key), group) !== null) throw new HandStoreRefused("rite-abandoned", `the hand set tessera ${at.tessera} down, so no landing takes it; a fresh begin raises the rite again`);
   const begun = guest.act.body;
   // THE BEGUN HALF NAMES WHAT LANDS: a caller's head or image that reads otherwise refuses, and the host half never rests.
   const differs = [
     ...(at.head !== undefined && at.head !== begun.head ? [`head ${at.head} (the half began at ${begun.head})`] : []),
     ...(at.image !== undefined && begun.image !== undefined && at.image !== begun.image ? [`image ${at.image} (the half began over ${begun.image})`] : []),
   ];
-  if (differs.length > 0) throw new SwarmRefused("rite-land-differs", `the landing of tessera ${at.tessera} names ${differs.join(" and ")}; a landing rests what its begun half names, so name none: lares rite land tessera=${at.tessera}`);
-  const act = await signSwarmAct({ act: "rite-landed", group, rite: begun.rite, tessera: at.tessera, begun: guest.cid, head: begun.head, ...(begun.image === undefined ? {} : { image: begun.image }) }, vessel);
-  const hostTitle = swarmTesseraTitle(at.tessera, "host");
+  if (differs.length > 0) throw new HandStoreRefused("rite-land-differs", `the landing of tessera ${at.tessera} names ${differs.join(" and ")}; a landing rests what its begun half names, so name none: lares rite land tessera=${at.tessera}`);
+  const act = await signHandStoreAct({ act: "rite-landed", group, rite: begun.rite, tessera: at.tessera, begun: guest.cid, head: begun.head, ...(begun.image === undefined ? {} : { image: begun.image }) }, vessel);
+  const hostTitle = handStoreTesseraTitle(at.tessera, "host");
   if (!(await wiki.writeNew(hostTitle, JSON.stringify(act)))) {
-    const host = verifySwarmRecord(await wiki.read(hostTitle), hostTitle, trust, group);
+    const host = verifyHandStoreRecord(await wiki.read(hostTitle), hostTitle, trust, group);
     if (host.ok && host.act.body.act === "rite-landed" && host.act.body.tessera === at.tessera &&
         host.act.body.begun === guest.cid && host.act.body.rite === begun.rite && host.act.body.head === begun.head &&
         host.act.body.image === begun.image) {
       return { tessera: at.tessera, rite: begun.rite, begun: guest.cid, landed: host.cid, par: true };
     }
-    throw new SwarmRefused("rite-already-landed", `a host half already rests for tessera ${at.tessera}`);
+    throw new HandStoreRefused("rite-already-landed", `a host half already rests for tessera ${at.tessera}`);
   }
-  return { tessera: at.tessera, rite: begun.rite, begun: guest.cid, landed: swarmActCid(act), par: true };
+  return { tessera: at.tessera, rite: begun.rite, begun: guest.cid, landed: handStoreActCid(act), par: true };
 }
 
 /**
  * THE MARK THAT ENDS A HALF: the `abandoned` record verifies as a `rite-abandoned` record of a key `vessel` admits, under `group`,
  * over this tessera and binding `begun` (the guest half's own cid). Answers its cid; null where none rests or it verifies as none.
  */
-async function markOf(wiki: SwarmWikiPort, tessera: string, begun: string, vessel: (key: string) => boolean, group: string): Promise<string | null> {
-  const title = swarmTesseraTitle(tessera, "abandoned");
+async function markOf(wiki: HandStoreWikiPort, tessera: string, begun: string, vessel: (key: string) => boolean, group: string): Promise<string | null> {
+  const title = handStoreTesseraTitle(tessera, "abandoned");
   const text = await wiki.read(title);
   if (text === null) return null;
-  const read = verifySwarmRecord(text, title, { hand: () => false, vessel: (key) => vessel(key.toLowerCase()) }, group);
+  const read = verifyHandStoreRecord(text, title, { hand: () => false, vessel: (key) => vessel(key.toLowerCase()) }, group);
   return read.ok && read.act.body.act === "rite-abandoned" && read.act.body.tessera === tessera && read.act.body.begun === begun ? read.cid : null;
 }
 
@@ -139,30 +139,30 @@ async function markOf(wiki: SwarmWikiPort, tessera: string, begun: string, vesse
  * landing as never started (the vessel stood on the image the begin left), so the mark names `by: "kukulu"` and the head whose
  * fresh begin supersedes it; it spends, rests and refuses exactly as the hand's.
  */
-export async function abandonRite(wiki: SwarmWikiPort, at: { readonly tessera: string }, trust: SwarmTrust, group: string, vessel: SwarmSignerPort, superseded?: { readonly kukulu: string }):
-  Promise<{ tessera: string; rite: SwarmLeiRite; branch: string; head: string; image?: string; begun: string; abandoned: string; by: "hand" | "kukulu"; supersededBy?: string }> {
-  const guestTitle = swarmTesseraTitle(at.tessera, "guest");
-  const guest = verifySwarmRecord(await wiki.read(guestTitle), guestTitle, trust, group);
-  if (!guest.ok || guest.act.body.act !== "rite-begun") throw new SwarmRefused("rite-begun-absent", `no begun half stands for tessera ${at.tessera}${guest.ok ? "" : ` (${guest.refusal})`}`);
-  if (!trust.vessel(vessel.key.toLowerCase())) throw new SwarmRefused("rite-abandon-role", "the vessel alone witnesses the hand's abandon");
+export async function abandonRite(wiki: HandStoreWikiPort, at: { readonly tessera: string }, trust: HandStoreTrust, group: string, vessel: HandStoreSignerPort, superseded?: { readonly kukulu: string }):
+  Promise<{ tessera: string; rite: HandStoreLeiRite; branch: string; head: string; image?: string; begun: string; abandoned: string; by: "hand" | "kukulu"; supersededBy?: string }> {
+  const guestTitle = handStoreTesseraTitle(at.tessera, "guest");
+  const guest = verifyHandStoreRecord(await wiki.read(guestTitle), guestTitle, trust, group);
+  if (!guest.ok || guest.act.body.act !== "rite-begun") throw new HandStoreRefused("rite-begun-absent", `no begun half stands for tessera ${at.tessera}${guest.ok ? "" : ` (${guest.refusal})`}`);
+  if (!trust.vessel(vessel.key.toLowerCase())) throw new HandStoreRefused("rite-abandon-role", "the vessel alone witnesses the hand's abandon");
   // A RECORD AT THE HOST HALF ends every abandon (no landing writes past it either), and the refusal reads that record as it verifies:
   // a true landing reads landed; a record that verifies as none names its own reading, the red conferre already shows.
-  const hostTitle = swarmTesseraTitle(at.tessera, "host");
+  const hostTitle = handStoreTesseraTitle(at.tessera, "host");
   const hostText = await wiki.read(hostTitle);
   if (hostText !== null) {
-    const host = verifySwarmRecord(hostText, hostTitle, trust, group);
-    if (host.ok && host.act.body.act === "rite-landed") throw new SwarmRefused("rite-already-landed", `a host half already rests for tessera ${at.tessera}; a landed rite sets nothing down`);
-    throw new SwarmRefused("rite-host-refused", `a record at tessera ${at.tessera}'s host half verifies as no landing (${host.ok ? host.act.body.act : host.refusal}), so conferre reads the tessera red landed-refused and no abandon or landing writes past it; read it: lares rite receipts`);
+    const host = verifyHandStoreRecord(hostText, hostTitle, trust, group);
+    if (host.ok && host.act.body.act === "rite-landed") throw new HandStoreRefused("rite-already-landed", `a host half already rests for tessera ${at.tessera}; a landed rite sets nothing down`);
+    throw new HandStoreRefused("rite-host-refused", `a record at tessera ${at.tessera}'s host half verifies as no landing (${host.ok ? host.act.body.act : host.refusal}), so conferre reads the tessera red landed-refused and no abandon or landing writes past it; read it: lares rite receipts`);
   }
-  const title = swarmTesseraTitle(at.tessera, "abandoned");
-  if (await markOf(wiki, at.tessera, guest.cid, (key) => trust.vessel(key), group) !== null) throw new SwarmRefused("rite-already-abandoned", `the hand already set tessera ${at.tessera} down`);
+  const title = handStoreTesseraTitle(at.tessera, "abandoned");
+  if (await markOf(wiki, at.tessera, guest.cid, (key) => trust.vessel(key), group) !== null) throw new HandStoreRefused("rite-already-abandoned", `the hand already set tessera ${at.tessera} down`);
   const begun = guest.act.body;
   const by = superseded === undefined ? { by: "hand" as const } : { by: "kukulu" as const, supersededBy: superseded.kukulu };
-  const body: SwarmRiteAbandonedBody = { act: "rite-abandoned", group, rite: begun.rite, branch: begun.branch, tessera: at.tessera, begun: guest.cid, ...by };
-  const act: SignedSwarmAct = await signSwarmAct(body, vessel);
+  const body: HandStoreRiteAbandonedBody = { act: "rite-abandoned", group, rite: begun.rite, branch: begun.branch, tessera: at.tessera, begun: guest.cid, ...by };
+  const act: SignedHandStoreAct = await signHandStoreAct(body, vessel);
   // A RECORD THAT VERIFIES AS NO MARK (a forged one) holds no slot: the hand's own mark takes it.
   if (!(await wiki.writeNew(title, JSON.stringify(act)))) await wiki.write(title, JSON.stringify(act));
-  return { tessera: at.tessera, rite: begun.rite, branch: begun.branch, head: begun.head, ...(begun.image === undefined ? {} : { image: begun.image }), begun: guest.cid, abandoned: swarmActCid(act), ...by };
+  return { tessera: at.tessera, rite: begun.rite, branch: begun.branch, head: begun.head, ...(begun.image === undefined ? {} : { image: begun.image }), begun: guest.cid, abandoned: handStoreActCid(act), ...by };
 }
 
 /**
@@ -177,8 +177,8 @@ export interface PendingBegin { readonly tessera: string; readonly group: string
  * reads the records themselves, not under a face's trust, so a half whose face stands shut, or was rehived under a new
  * group since, still counts; it names debt, and lands nothing (a landing verifies under the face's own trust).
  */
-export async function pendingBegins(wiki: SwarmWikiPort, rite: SwarmLeiRite, branch?: string): Promise<PendingBegin[]> {
-  const prefix = swarmTesseraPrefix();
+export async function pendingBegins(wiki: HandStoreWikiPort, rite: HandStoreLeiRite, branch?: string): Promise<PendingBegin[]> {
+  const prefix = handStoreTesseraPrefix();
   const halves = new Map<string, Set<string>>();
   for (const title of await wiki.list(prefix)) {
     const [tessera, half, ...rest] = title.slice(prefix.length).split("/");
@@ -189,15 +189,15 @@ export async function pendingBegins(wiki: SwarmWikiPort, rite: SwarmLeiRite, bra
   for (const [tessera, set] of [...halves].sort(([a], [b]) => a.localeCompare(b))) {
     if (!set.has("guest") || set.has("host")) continue;
     let guest: { body: Record<string, unknown>; signer: string };
-    try { guest = JSON.parse((await wiki.read(swarmTesseraTitle(tessera, "guest"))) ?? "null") as { body: Record<string, unknown>; signer: string }; } catch { continue; }
+    try { guest = JSON.parse((await wiki.read(handStoreTesseraTitle(tessera, "guest"))) ?? "null") as { body: Record<string, unknown>; signer: string }; } catch { continue; }
     const body = guest?.body;
     if (body?.["act"] !== "rite-begun" || body["rite"] !== rite || body["tessera"] !== tessera) continue;
     if (typeof body["group"] !== "string" || typeof body["branch"] !== "string" || typeof body["head"] !== "string" || typeof body["lei"] !== "string" || typeof body["n"] !== "number") continue;
     if (branch !== undefined && body["branch"] !== branch) continue;
     // KĀPAE (operator ruling 2026-11-25): a half whose paying lei the hand unstrung reads tombstoned, so it stands as no debt and
     // the face begins afresh under a fresh lei. Any record at the unstrung title counts, as `readLei` counts it.
-    if ((await wiki.read(swarmLeiUnstrungTitle(body["lei"]))) !== null) continue;
-    const begun = swarmActCid(guest as unknown as Parameters<typeof swarmActCid>[0]);
+    if ((await wiki.read(handStoreLeiUnstrungTitle(body["lei"]))) !== null) continue;
+    const begun = handStoreActCid(guest as unknown as Parameters<typeof handStoreActCid>[0]);
     // A HALF THE HAND SET DOWN owes nothing: its mark verifies as the very key that signed the guest half, over its own cid.
     if (set.has("abandoned") && typeof guest.signer === "string" && await markOf(wiki, tessera, begun, (key) => key === guest.signer.toLowerCase(), body["group"]) !== null) continue;
     out.push({ tessera, group: body["group"], branch: body["branch"], head: body["head"], ...(typeof body["image"] === "string" ? { image: body["image"] } : {}), lei: body["lei"], n: body["n"], begun });
@@ -207,16 +207,16 @@ export async function pendingBegins(wiki: SwarmWikiPort, rite: SwarmLeiRite, bra
 
 type Half<B> = { readonly state: "absent" } | { readonly state: "refused" } | { readonly state: "ok"; readonly cid: string; readonly body: B };
 
-type Halves = { guest: Half<SwarmRiteBegunBody>; host: Half<SwarmRiteLandedBody>; abandoned?: string };
+type Halves = { guest: Half<HandStoreRiteBegunBody>; host: Half<HandStoreRiteLandedBody>; abandoned?: string };
 
-async function halvesOf(wiki: SwarmWikiPort, trust: SwarmTrust, group: string): Promise<Map<string, Halves>> {
-  const prefix = swarmTesseraPrefix();
+async function halvesOf(wiki: HandStoreWikiPort, trust: HandStoreTrust, group: string): Promise<Map<string, Halves>> {
+  const prefix = handStoreTesseraPrefix();
   const out = new Map<string, Halves>();
   for (const title of [...await wiki.list(prefix)].sort()) {
     const [tessera, half, ...rest] = title.slice(prefix.length).split("/");
     if (!tessera || rest.length > 0 || (half !== "guest" && half !== "host")) continue;
     const entry = out.get(tessera) ?? { guest: { state: "absent" as const }, host: { state: "absent" as const } };
-    const read = verifySwarmRecord(await wiki.read(title), title, trust, group);
+    const read = verifyHandStoreRecord(await wiki.read(title), title, trust, group);
     if (half === "guest") entry.guest = read.ok && read.act.body.act === "rite-begun" ? { state: "ok", cid: read.cid, body: read.act.body } : { state: "refused" };
     else entry.host = read.ok && read.act.body.act === "rite-landed" ? { state: "ok", cid: read.cid, body: read.act.body } : { state: "refused" };
     out.set(tessera, entry);
@@ -234,7 +234,7 @@ async function halvesOf(wiki: SwarmWikiPort, trust: SwarmTrust, group: string): 
  * Conferre: match every tessera's halves. `par` holds the matched pairs; `red` holds every tessera that reads unmatched, by name;
  * `abandoned` holds every begun half the hand set down (no match owed, none recorded).
  */
-export async function conferre(wiki: SwarmWikiPort, trust: SwarmTrust, group: string): Promise<{ par: TesseraReading[]; red: TesseraReading[]; abandoned: TesseraReading[] }> {
+export async function conferre(wiki: HandStoreWikiPort, trust: HandStoreTrust, group: string): Promise<{ par: TesseraReading[]; red: TesseraReading[]; abandoned: TesseraReading[] }> {
   const par: TesseraReading[] = [], red: TesseraReading[] = [], abandoned: TesseraReading[] = [];
   for (const [tessera, { guest, host, abandoned: mark }] of await halvesOf(wiki, trust, group)) {
     const begun = guest.state === "ok" ? guest.cid : null, landed = host.state === "ok" ? host.cid : null;
@@ -261,8 +261,8 @@ export async function conferre(wiki: SwarmWikiPort, trust: SwarmTrust, group: st
 }
 
 /** Every half that verifies, as the wake lists it: its act, its rite and its tessera; a half the hand set down adds its mark. */
-export async function riteReceipts(wiki: SwarmWikiPort, trust: SwarmTrust, group: string): Promise<{ act: "rite-begun" | "rite-landed" | "rite-abandoned"; rite: SwarmLeiRite; tessera: string }[]> {
-  const out: { act: "rite-begun" | "rite-landed" | "rite-abandoned"; rite: SwarmLeiRite; tessera: string }[] = [];
+export async function riteReceipts(wiki: HandStoreWikiPort, trust: HandStoreTrust, group: string): Promise<{ act: "rite-begun" | "rite-landed" | "rite-abandoned"; rite: HandStoreLeiRite; tessera: string }[]> {
+  const out: { act: "rite-begun" | "rite-landed" | "rite-abandoned"; rite: HandStoreLeiRite; tessera: string }[] = [];
   for (const [tessera, { guest, host, abandoned }] of await halvesOf(wiki, trust, group)) {
     if (guest.state === "ok") out.push({ act: "rite-begun", rite: guest.body.rite, tessera });
     if (host.state === "ok") out.push({ act: "rite-landed", rite: host.body.rite, tessera });

@@ -95,9 +95,9 @@ if (/SUMMONS_URI_PREFIX|heedSummons/.test(read("packages/lararium-tw5/src/verb-d
 const familyWriters = [
   ["packages/lararium-tw5/src/verb-vm.ts", /await answers\.put\(entry, origin\)/, /daemon\.put\(/],
   ["packages/lararium-node/src/vessel-mailbox.ts", /updateCustodyRecord\("identity", MAILBOX_FILE/, /ANSWER_HOME_ID|DAEMON_BAG_ID/],
-  // The swarm's records rest in the vessel's sealed custody record, and the node composition hands the swarm door that record.
-  ["packages/lararium-node/src/swarm-wiki.ts", /updateCustodyRecord\("identity", SWARM_RECORDS_FILE/, /DAEMON_BAG_ID|ANSWER_HOME_ID|DocHandle/],
-  ["packages/lararium-node/src/open-node-vessel.ts", /swarmWiki: custodySwarmWiki\(\)/, /controlSwarmWiki/],
+  // The hand's store records rest in the vessel's sealed custody record, and the node composition hands the hand store door that record.
+  ["packages/lararium-node/src/hand-store-wiki.ts", /updateCustodyRecord\("identity", HAND_STORE_RECORDS_FILE/, /DAEMON_BAG_ID|ANSWER_HOME_ID|DocHandle/],
+  ["packages/lararium-node/src/open-node-vessel.ts", /handStoreWiki: custodyHandStoreWiki\(\)/, /controlHandStoreWiki/],
   ["packages/lararium-keyhive/src/lease-frontier.ts", /storeForBag\(VESSEL_STATE_HOME\)/, /DAEMON_BAG_ID|ANSWER_HOME_ID/],
   // The verb door reads the vessel's answer store alone, never a wiki layer.
   ["packages/lararium-node/src/uds-channel/seat.ts", /const composite = opts\.answers;/, /wikiSlotUri\("daemon", "working"\)/],

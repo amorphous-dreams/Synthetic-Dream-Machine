@@ -23,7 +23,7 @@ import { WARD_COSIGN_DIGEST_DOMAIN } from "./domains.js";
 import { intentId } from "./intent-entry.js";
 import { mayAct, type IntentState, type IntentView } from "./intent-read.js";
 import { WARD_COSIGN_VERBS } from "./intent-verbs.js";
-import type { WardLeiVerb } from "./swarm-lei-rite.js";
+import type { WardLeiVerb } from "./hand-store-lei-rite.js";
 import { wardAnswerHolds } from "./ward-answer.js";
 import type { PersonaProjection } from "./persona-act.js";
 

@@ -12,7 +12,7 @@ import { pulamaHandDoor } from "../src/pulama-hand.js";
 import { handVerbExit, runHandVerb } from "../src/pulama-verbs.js";
 import { KUKULU_OFFER_ENV, PULAMA_SOCKET_ENV, pulamaStandBy, readKukuluOffer, standByPulama, vesselPulamaHolder } from "../src/pulama-seat.js";
 import { servePulama } from "../src/pulama-server.js";
-import { swarmTesseraTitle } from "@lararium/mesh/swarm-tiddlers";
+import { handStoreTesseraTitle } from "@lararium/mesh/hand-store-tiddlers";
 import { pulamaImage, pulamaRecords } from "../src/pulama-state.js";
 import { personaGroupDigest } from "../src/persona-group-file.js";
 import { FIXTURE_PASSPHRASE } from "./custody-seat-fixture.js";
@@ -29,7 +29,7 @@ afterEach(async () => { await fx?.drop(); fx = null; for (const d of dirs.splice
 describe("the pūlama's state holds signed records and a public digest", () => {
   test("a record claims once, lists under its prefix, and the image report reads back only as a digest", async () => {
     const dir = scratch();
-    const records = pulamaRecords(dir), image = pulamaImage(dir), guest = swarmTesseraTitle("ab".repeat(32), "guest");
+    const records = pulamaRecords(dir), image = pulamaImage(dir), guest = handStoreTesseraTitle("ab".repeat(32), "guest");
     expect(await records.writeNew(guest, "half-1")).toBe(true);
     expect(await records.writeNew(guest, "half-other")).toBe(false);
     expect(await records.read(guest)).toBe("half-1");
@@ -63,7 +63,7 @@ describe("only the hand door lights the pūlama", () => {
     expect(lit).toMatchObject({ op: "light", reading: "opens", faceReadings: ["opens"], lit: true, faces: 1 });
     expect(await door({ op: "image", digest: "sha256:" + "cd".repeat(32) })).toEqual({ op: "image", reading: "reported", image: "sha256:" + "cd".repeat(32) });
     expect(await door({ op: "image", digest: "../../etc" })).toEqual({ op: "image", reading: "malformed" });
-    await records.writeNew(swarmTesseraTitle("cd".repeat(32), "guest"), JSON.stringify({ body: { act: "rite-begun" } }));
+    await records.writeNew(handStoreTesseraTitle("cd".repeat(32), "guest"), JSON.stringify({ body: { act: "rite-begun" } }));
     expect(await door({ op: "tessera" })).toEqual({ op: "tessera", halves: [{ body: { act: "rite-begun" } }], admitted: [] });
     expect(await door({ op: "unlock-everything" })).toEqual({ op: "unlock-everything", reading: "unknown-act" });
     expect(await door({ op: "lock" })).toMatchObject({ op: "lock", lit: false, faces: 0 });

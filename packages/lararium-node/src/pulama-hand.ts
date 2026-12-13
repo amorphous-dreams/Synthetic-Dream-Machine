@@ -136,18 +136,18 @@
  * only sealed to one successor's key.
  * Meme: lar:///ha.ka.ba/lares/docs/pono/the-worn-house#/the-pulama
  */
-import { LEI_RETURNS_ASK_ABOVE } from "@lararium/mesh/swarm-door";
+import { LEI_RETURNS_ASK_ABOVE } from "@lararium/mesh/hand-store-door";
 import { encodeKeepSeat, mintKeepSeatUnder } from "@lararium/mesh/keep-seat-door";
-import { isSwarmLeiRite } from "@lararium/mesh/swarm-lei-rite";
+import { isHandStoreLeiRite } from "@lararium/mesh/hand-store-lei-rite";
 import {
-  signSwarmAct,
-  swarmActCid,
-  swarmLeiUnstrungTitle,
-  swarmTesseraPrefix,
-  type SwarmBodyParts,
-  type SwarmSignerPort,
-  type SwarmWikiPort,
-} from "@lararium/mesh/swarm-tiddlers";
+  signHandStoreAct,
+  handStoreActCid,
+  handStoreLeiUnstrungTitle,
+  handStoreTesseraPrefix,
+  type HandStoreBodyParts,
+  type HandStoreSignerPort,
+  type HandStoreWikiPort,
+} from "@lararium/mesh/hand-store-tiddlers";
 import { REKEY_ROTATION_OFFER, type Credential } from "@lararium/mesh/keyslot-door";
 import { PULAMA_SIGN_KINDS, pulamaSignKind, type PulamaSignContext } from "./pulama-sign.js";
 import { nativeKdf } from "@lararium/mesh/node";
@@ -188,7 +188,7 @@ export interface PulamaLeiHand {
   group(ordinal: number): Promise<string | null>;
   /** The face root's signer for ONE act, opened fresh under the operator's route (a ward act); a route that opens no slot of the
    *  face's ward throws the ward's refusal by its reading. */
-  signer(ordinal: number, credentials: readonly Credential[]): Promise<SwarmSignerPort>;
+  signer(ordinal: number, credentials: readonly Credential[]): Promise<HandStoreSignerPort>;
 }
 
 /** The face root the hand's `publish` act signs one offering under, read in the pūlama, where the root rests. */
@@ -215,11 +215,11 @@ export interface PulamaSignHand {
 type LeiAct = "kui" | "restring" | "unstring";
 const CID = /^[0-9a-f]{64}$/;
 
-/** The record a lei frame asks the hand to sign, or the refusal its terms read; the shape check runs after (`signSwarmAct`'s own). */
-function leiPartsOf(act: LeiAct, group: string, f: Readonly<Record<string, unknown>>): { readonly parts: SwarmBodyParts; readonly after?: string } | { readonly reading: string; readonly detail: string } {
+/** The record a lei frame asks the hand to sign, or the refusal its terms read; the shape check runs after (`signHandStoreAct`'s own). */
+function leiPartsOf(act: LeiAct, group: string, f: Readonly<Record<string, unknown>>): { readonly parts: HandStoreBodyParts; readonly after?: string } | { readonly reading: string; readonly detail: string } {
   const malformed = (detail: string) => ({ reading: "lei-malformed", detail });
   const rite = f["rite"], branch = f["branch"];
-  if (!isSwarmLeiRite(rite)) return malformed("a lei names its rite: push, kukulu or keep");
+  if (!isHandStoreLeiRite(rite)) return malformed("a lei names its rite: push, kukulu or keep");
   if (typeof branch !== "string" || branch === "") return malformed("a lei names its branch");
   if (act === "unstring") {
     const lei = f["lei"];
@@ -260,7 +260,7 @@ export function pulamaHandDoor(a: {
   readonly holder: CustodyHolder;
   readonly server: PulamaServer;
   readonly image: { report(digest: string): void; raised(): string | null };
-  readonly records: SwarmWikiPort;
+  readonly records: HandStoreWikiPort;
   /** The admitted set the `admit` act rests into. Absent, `admit` refuses `admit-unavailable`. */
   readonly admissions?: PulamaAdmissions;
   /** The face root the `lei` act signs under. Absent, `lei` refuses `lei-unavailable`. */
@@ -485,7 +485,7 @@ export function pulamaHandDoor(a: {
         const terms = leiPartsOf(act, group, f);
         if ("reading" in terms) return { op: "lei", act, ...terms };
         // THE SHAPE READS BEFORE THE ROUTE: a body no swarm control forms signs nothing, so a probe that signs nothing judges it.
-        try { await signSwarmAct(terms.parts, { key: "", sign: async () => "" }); }
+        try { await signHandStoreAct(terms.parts, { key: "", sign: async () => "" }); }
         catch { return { op: "lei", act, reading: "lei-malformed", detail: "the lei's terms form no swarm record (its branch reads as no name)" }; }
         // EVERY CHECK SHORT OF THE ROUTE has run: `check: true` answers `ready` here and reads no route (the verb asks it before a
         // person types one, as `sign` and `publish` do).
@@ -493,8 +493,8 @@ export function pulamaHandDoor(a: {
         const credentials = credentialsOf(f["credentials"]);
         if (credentials === null) return { op: "lei", act, reading: "malformed" };
         // THE ROUTE OPENS THE FACE ROOT FOR THIS ONE SIGNATURE, here in the pūlama; the record leaves, the root never does.
-        let record: Awaited<ReturnType<typeof signSwarmAct>>;
-        try { record = await signSwarmAct(terms.parts, await a.lei.signer(face, credentials)); }
+        let record: Awaited<ReturnType<typeof signHandStoreAct>>;
+        try { record = await signHandStoreAct(terms.parts, await a.lei.signer(face, credentials)); }
         catch (err) {
           const e = err as { reading?: unknown; code?: unknown; message?: unknown };
           const reading = typeof e.reading === "string" ? e.reading : typeof e.code === "string" ? e.code : "lei-sign-refused";
@@ -502,9 +502,9 @@ export function pulamaHandDoor(a: {
           return { op: "lei", act, reading, face, ...(typeof e.message === "string" ? { detail: e.message } : {}) };
         }
         // AN UNSTRING RESTS HERE TOO: the pūlama's own reuse of a begun half reads its records, never an offer that may omit it.
-        if (terms.parts.act === "lei-unstrung") await a.records.writeNew(swarmLeiUnstrungTitle(terms.parts.lei), JSON.stringify(record));
+        if (terms.parts.act === "lei-unstrung") await a.records.writeNew(handStoreLeiUnstrungTitle(terms.parts.lei), JSON.stringify(record));
         log(`signed by hand: a ${terms.parts.act === "lei-unstrung" ? "lei's unstring" : "lei"} for h${face}; the vessel lands it`);
-        return { op: "lei", act, reading: "signed", face, record, cid: swarmActCid(record), ...(act === "restring" ? { restrung: terms.after } : {}) };
+        return { op: "lei", act, reading: "signed", face, record, cid: handStoreActCid(record), ...(act === "restring" ? { restrung: terms.after } : {}) };
       }
       case "publish": {
         // THE OFFERING'S OWN ACT rides the one `sign` path under kind `plugin-offering`; its answer keeps its own words.
@@ -889,7 +889,7 @@ export function pulamaHandDoor(a: {
       }
       case "tessera": {
         const halves: unknown[] = [];
-        for (const title of await a.records.list(swarmTesseraPrefix())) { const text = await a.records.read(title); if (text !== null) { try { halves.push(JSON.parse(text)); } catch { /* a record that forms no record lists as nothing */ } } }
+        for (const title of await a.records.list(handStoreTesseraPrefix())) { const text = await a.records.read(title); if (text !== null) { try { halves.push(JSON.parse(text)); } catch { /* a record that forms no record lists as nothing */ } } }
         // The admitted set reads only under the pūlama's key, so an unlit pūlama lists none.
         const admitted = a.admissions && holder.isUnlocked() ? await a.admissions.list(await pulamaSignerOf(holder)) : [];
         return { op: "tessera", halves, admitted };

@@ -1360,21 +1360,21 @@
       "import": "./dist/stream-adapter.js",
       "types": "./dist/stream-adapter.d.ts"
     },
-    "./swarm-door": {
-      "import": "./dist/swarm-door.js",
-      "types": "./dist/swarm-door.d.ts"
+    "./hand-store-door": {
+      "import": "./dist/hand-store-door.js",
+      "types": "./dist/hand-store-door.d.ts"
     },
-    "./swarm-lei-rite": {
-      "import": "./dist/swarm-lei-rite.js",
-      "types": "./dist/swarm-lei-rite.d.ts"
+    "./hand-store-lei-rite": {
+      "import": "./dist/hand-store-lei-rite.js",
+      "types": "./dist/hand-store-lei-rite.d.ts"
     },
-    "./swarm-tessera": {
-      "import": "./dist/swarm-tessera.js",
-      "types": "./dist/swarm-tessera.d.ts"
+    "./hand-store-tessera": {
+      "import": "./dist/hand-store-tessera.js",
+      "types": "./dist/hand-store-tessera.d.ts"
     },
-    "./swarm-tiddlers": {
-      "import": "./dist/swarm-tiddlers.js",
-      "types": "./dist/swarm-tiddlers.d.ts"
+    "./hand-store-tiddlers": {
+      "import": "./dist/hand-store-tiddlers.js",
+      "types": "./dist/hand-store-tiddlers.d.ts"
     },
     "./text-stream-adapter": {
       "import": "./dist/text-stream-adapter.js",

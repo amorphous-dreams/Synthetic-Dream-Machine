@@ -24,7 +24,7 @@ import { type DaemonMsg_WearActorResult } from "@lararium/mesh/island-protocol";
 import { handCodeOf } from "@lararium/mesh/hand-refusal";
 import type { SessionWorn } from "./verb-dispatcher.js";
 import { PROMOTE_PANEL_HAND_CODES } from "@lararium/mesh/promote-main-verbs";
-import { SWARM_VERB_HAND_CODES } from "@lararium/mesh/swarm-door";
+import { HAND_STORE_VERB_HAND_CODES } from "@lararium/mesh/hand-store-door";
 import {
   mkDaemonResolveBindingResult,
   mkDaemonGateVerbResult,
@@ -465,7 +465,7 @@ export interface LocalAsk {
  * six, the store door's `promote-orphan`, and the swarm's three that set or issue (`swarm-show` stays open). A session-cleared face entry
  * passes (the socket already refused a seat); a channel ask, a bag put and a synced ask refuse by code.
  */
-export const DAEMON_HAND_ONLY_CODES: Readonly<Record<string, string>> = { ...PROMOTE_PANEL_HAND_CODES, "promote-orphan": handCodeOf("promote-orphan")!, ...SWARM_VERB_HAND_CODES,
+export const DAEMON_HAND_ONLY_CODES: Readonly<Record<string, string>> = { ...PROMOTE_PANEL_HAND_CODES, "promote-orphan": handCodeOf("promote-orphan")!, ...HAND_STORE_VERB_HAND_CODES,
 };
 
 export function makeLocalAskBook(bound = 4096): {

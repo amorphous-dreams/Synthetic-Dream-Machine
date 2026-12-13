@@ -1,5 +1,5 @@
 /**
- * swarm-tiddlers — the swarm's live controls as signed records in the daemon wiki: the titles, the `swarm-act` signing domain, the
+ * hand-store-tiddlers — the hand's store controls as signed records in the daemon wiki: the titles, the `swarm-act` signing domain, the
  * share sum law, a lei that binds branch and head and is spent once, and a verify-on-read that fails closed.
  *
  * Each record names who may sign it: the face's hand (lei), the vessel as witness (a lei's spend). A record that fails any check reads as ABSENT for the caller's purpose, never as a softer grant.
@@ -7,18 +7,18 @@
  */
 import { describe, expect, test } from "vitest";
 import { ed25519SignerFromSeed, ed25519VerifyingKeyFromSeed } from "../src/ed25519-door.js";
-import { PROMOTE_ACT_DOMAIN, SWARM_ACT_DOMAIN } from "../src/domains.js";
+import { PROMOTE_ACT_DOMAIN, HAND_STORE_ACT_DOMAIN } from "../src/domains.js";
 import { canonicalJsonBytes } from "../src/crypto.js";
 import {
-  SwarmRefused, putSwarmAct, readLei, readSwarmRecord, signSwarmAct, returnLei, swarmActCid, swarmLeiRecordTitle, swarmLeiReturnedTitle, swarmLeiTitle,
-  SWARM_URI_PREFIX,
-  type SwarmWikiPort,
-} from "../src/swarm-tiddlers.js";
+  HandStoreRefused, putHandStoreAct, readLei, readHandStoreRecord, signHandStoreAct, returnLei, handStoreActCid, handStoreLeiRecordTitle, handStoreLeiReturnedTitle, handStoreLeiTitle,
+  HAND_STORE_URI_PREFIX,
+  type HandStoreWikiPort,
+} from "../src/hand-store-tiddlers.js";
 
 const GROUP = "face-group", HEAD = "a".repeat(40), TREE = "b".repeat(40);
 const keyed = async (n: number) => ({ key: await ed25519VerifyingKeyFromSeed(new Uint8Array(32).fill(n)), sign: ed25519SignerFromSeed(new Uint8Array(32).fill(n)) });
 
-function wikiPort(): SwarmWikiPort & { tiddlers: Map<string, string> } {
+function wikiPort(): HandStoreWikiPort & { tiddlers: Map<string, string> } {
   const tiddlers = new Map<string, string>();
   return { tiddlers, read: async (t) => tiddlers.get(t) ?? null, write: async (t, text) => { tiddlers.set(t, text); }, writeNew: async (t, text) => { if (tiddlers.has(t)) return false; tiddlers.set(t, text); return true; },
     list: async (prefix) => [...tiddlers.keys()].filter((t) => t.startsWith(prefix)) };
@@ -36,76 +36,76 @@ async function fixture() {
 
 describe("the titles and the signing domain", () => {
   test("RED: every title rests under the swarm prefix, a name escapes as one segment, and the signing domain is its own minted name; CONTROL: a dot name refuses", () => {
-    for (const t of [swarmLeiTitle("push", "feature/x"), swarmLeiReturnedTitle("c".repeat(64), 1)]) expect(t.startsWith(SWARM_URI_PREFIX), t).toBe(true);
-    expect(swarmLeiTitle("push", "feature/x")).toBe("$:/lares/swarm/lei/push/feature%2Fx");
-    expect(SWARM_ACT_DOMAIN).not.toBe(PROMOTE_ACT_DOMAIN);
-    expect(SWARM_ACT_DOMAIN.endsWith("/swarm-act")).toBe(true);
-    for (const bad of ["", ".", "..", "a\u0000b"]) expect(() => swarmLeiTitle("push", bad), JSON.stringify(bad)).toThrow(SwarmRefused);
+    for (const t of [handStoreLeiTitle("push", "feature/x"), handStoreLeiReturnedTitle("c".repeat(64), 1)]) expect(t.startsWith(HAND_STORE_URI_PREFIX), t).toBe(true);
+    expect(handStoreLeiTitle("push", "feature/x")).toBe("$:/lares/swarm/lei/push/feature%2Fx");
+    expect(HAND_STORE_ACT_DOMAIN).not.toBe(PROMOTE_ACT_DOMAIN);
+    expect(HAND_STORE_ACT_DOMAIN.endsWith("/swarm-act")).toBe(true);
+    for (const bad of ["", ".", "..", "a\u0000b"]) expect(() => handStoreLeiTitle("push", bad), JSON.stringify(bad)).toThrow(HandStoreRefused);
   });
 });
 
 describe("verify-on-read fails closed", () => {
   test("CONTROL: a hand-signed lei and a vessel-signed spend each read", async () => {
     const f = await fixture();
-    const lei = await signSwarmAct({ act: "lei", ...f.leiBody() }, f.hand);
-    const spend = await signSwarmAct({ act: "lei-returned", group: GROUP, branch: "feature/x", head: HEAD, tree: TREE, lei: swarmActCid(lei), n: 1 }, f.vessel);
-    for (const [title, act] of [[swarmLeiRecordTitle("push", "feature/x", swarmActCid(lei)), lei], [swarmLeiReturnedTitle(swarmActCid(lei), 1), spend]] as const) {
-      await putSwarmAct(f.wiki, title, act);
-      expect(await readSwarmRecord(f.wiki, title, f.trust, GROUP), title).toMatchObject({ ok: true });
+    const lei = await signHandStoreAct({ act: "lei", ...f.leiBody() }, f.hand);
+    const spend = await signHandStoreAct({ act: "lei-returned", group: GROUP, branch: "feature/x", head: HEAD, tree: TREE, lei: handStoreActCid(lei), n: 1 }, f.vessel);
+    for (const [title, act] of [[handStoreLeiRecordTitle("push", "feature/x", handStoreActCid(lei)), lei], [handStoreLeiReturnedTitle(handStoreActCid(lei), 1), spend]] as const) {
+      await putHandStoreAct(f.wiki, title, act);
+      expect(await readHandStoreRecord(f.wiki, title, f.trust, GROUP), title).toMatchObject({ ok: true });
     }
   });
 
   test("RED: a lei the vessel signed and a spend the hand signed each read as refused `role`; CONTROL: the right signer reads", async () => {
     const f = await fixture();
-    const vesselGo = await signSwarmAct({ act: "lei", ...f.leiBody() }, f.vessel);
+    const vesselGo = await signHandStoreAct({ act: "lei", ...f.leiBody() }, f.vessel);
     const spend = { act: "lei-returned", group: GROUP, branch: "feature/x", head: HEAD, tree: TREE, lei: "c".repeat(64), n: 1 } as const;
     const cases = [
-      [swarmLeiRecordTitle("push", "feature/x", swarmActCid(vesselGo)), vesselGo],
-      [swarmLeiReturnedTitle("c".repeat(64), 1), await signSwarmAct(spend, f.hand)],
+      [handStoreLeiRecordTitle("push", "feature/x", handStoreActCid(vesselGo)), vesselGo],
+      [handStoreLeiReturnedTitle("c".repeat(64), 1), await signHandStoreAct(spend, f.hand)],
     ] as const;
-    for (const [title, act] of cases) { await putSwarmAct(f.wiki, title, act); expect(await readSwarmRecord(f.wiki, title, f.trust, GROUP), title).toEqual({ ok: false, refusal: "role" }); }
-    await putSwarmAct(f.wiki, swarmLeiReturnedTitle("c".repeat(64), 1), await signSwarmAct(spend, f.vessel));
-    expect(await readSwarmRecord(f.wiki, swarmLeiReturnedTitle("c".repeat(64), 1), f.trust, GROUP)).toMatchObject({ ok: true });
+    for (const [title, act] of cases) { await putHandStoreAct(f.wiki, title, act); expect(await readHandStoreRecord(f.wiki, title, f.trust, GROUP), title).toEqual({ ok: false, refusal: "role" }); }
+    await putHandStoreAct(f.wiki, handStoreLeiReturnedTitle("c".repeat(64), 1), await signHandStoreAct(spend, f.vessel));
+    expect(await readHandStoreRecord(f.wiki, handStoreLeiReturnedTitle("c".repeat(64), 1), f.trust, GROUP)).toMatchObject({ ok: true });
   });
 
   test("RED: a tampered body, a torn text, an absent title, another face's record and a record at another act's title each refuse by name; CONTROL: the untouched record reads", async () => {
     const f = await fixture();
-    const good = await signSwarmAct({ act: "lei", ...f.leiBody() }, f.hand);
-    const title = swarmLeiRecordTitle("push", "feature/x", swarmActCid(good));
-    await putSwarmAct(f.wiki, title, good);
-    expect(await readSwarmRecord(f.wiki, title, f.trust, GROUP)).toMatchObject({ ok: true });
+    const good = await signHandStoreAct({ act: "lei", ...f.leiBody() }, f.hand);
+    const title = handStoreLeiRecordTitle("push", "feature/x", handStoreActCid(good));
+    await putHandStoreAct(f.wiki, title, good);
+    expect(await readHandStoreRecord(f.wiki, title, f.trust, GROUP)).toMatchObject({ ok: true });
     f.wiki.tiddlers.set(title, JSON.stringify({ ...good, body: { ...good.body, head: "c".repeat(40) } }));
-    expect(await readSwarmRecord(f.wiki, title, f.trust, GROUP)).toEqual({ ok: false, refusal: "signature" });
+    expect(await readHandStoreRecord(f.wiki, title, f.trust, GROUP)).toEqual({ ok: false, refusal: "signature" });
     f.wiki.tiddlers.set(title, "{not json");
-    expect(await readSwarmRecord(f.wiki, title, f.trust, GROUP)).toEqual({ ok: false, refusal: "shape" });
-    expect(await readSwarmRecord(f.wiki, swarmLeiTitle("push", "absent"), f.trust, GROUP)).toEqual({ ok: false, refusal: "absent" });
-    await putSwarmAct(f.wiki, title, good);
-    expect(await readSwarmRecord(f.wiki, title, f.trust, "other-group")).toEqual({ ok: false, refusal: "group" });
-    f.wiki.tiddlers.set(swarmLeiRecordTitle("push", "other", swarmActCid(good)), JSON.stringify(good));
-    expect(await readSwarmRecord(f.wiki, swarmLeiRecordTitle("push", "other", swarmActCid(good)), f.trust, GROUP)).toEqual({ ok: false, refusal: "title" });
+    expect(await readHandStoreRecord(f.wiki, title, f.trust, GROUP)).toEqual({ ok: false, refusal: "shape" });
+    expect(await readHandStoreRecord(f.wiki, handStoreLeiTitle("push", "absent"), f.trust, GROUP)).toEqual({ ok: false, refusal: "absent" });
+    await putHandStoreAct(f.wiki, title, good);
+    expect(await readHandStoreRecord(f.wiki, title, f.trust, "other-group")).toEqual({ ok: false, refusal: "group" });
+    f.wiki.tiddlers.set(handStoreLeiRecordTitle("push", "other", handStoreActCid(good)), JSON.stringify(good));
+    expect(await readHandStoreRecord(f.wiki, handStoreLeiRecordTitle("push", "other", handStoreActCid(good)), f.trust, GROUP)).toEqual({ ok: false, refusal: "title" });
     // a lei at its branch's family title, never its own tiddler, reads as misplaced
-    f.wiki.tiddlers.set(swarmLeiTitle("push", "feature/x"), JSON.stringify(good));
-    expect(await readSwarmRecord(f.wiki, swarmLeiTitle("push", "feature/x"), f.trust, GROUP)).toEqual({ ok: false, refusal: "title" });
+    f.wiki.tiddlers.set(handStoreLeiTitle("push", "feature/x"), JSON.stringify(good));
+    expect(await readHandStoreRecord(f.wiki, handStoreLeiTitle("push", "feature/x"), f.trust, GROUP)).toEqual({ ok: false, refusal: "title" });
     const foreign = { ...good, body: { ...good.body, kind: PROMOTE_ACT_DOMAIN } };
     f.wiki.tiddlers.set(title, JSON.stringify(foreign));
-    expect(await readSwarmRecord(f.wiki, title, f.trust, GROUP)).toEqual({ ok: false, refusal: "domain" });
+    expect(await readHandStoreRecord(f.wiki, title, f.trust, GROUP)).toEqual({ ok: false, refusal: "domain" });
   });
 
-  test("RED: a signature over the body without the swarm domain refuses; CONTROL: signing through signSwarmAct reads", async () => {
+  test("RED: a signature over the body without the swarm domain refuses; CONTROL: signing through signHandStoreAct reads", async () => {
     const f = await fixture();
-    const body = { kind: SWARM_ACT_DOMAIN, act: "lei", ...f.leiBody() };
+    const body = { kind: HAND_STORE_ACT_DOMAIN, act: "lei", ...f.leiBody() };
     const act = { body, signer: f.hand.key, sig: await f.hand.sign(canonicalJsonBytes({ ...body, kind: "other" })) };
-    f.wiki.tiddlers.set(swarmLeiTitle("push", "feature/x"), JSON.stringify(act));
-    expect(await readSwarmRecord(f.wiki, swarmLeiTitle("push", "feature/x"), f.trust, GROUP)).toEqual({ ok: false, refusal: "signature" });
+    f.wiki.tiddlers.set(handStoreLeiTitle("push", "feature/x"), JSON.stringify(act));
+    expect(await readHandStoreRecord(f.wiki, handStoreLeiTitle("push", "feature/x"), f.trust, GROUP)).toEqual({ ok: false, refusal: "signature" });
   });
 });
 
 describe("a lei binds branch and head and is spent once", () => {
   /** A hand-signed lei at its own tiddler under the branch; hands back its cid. */
   const issue = async (f: Awaited<ReturnType<typeof fixture>>, over: Record<string, unknown> = {}, signer = f.hand): Promise<string> => {
-    const lei = await signSwarmAct({ act: "lei", ...f.leiBody(over) }, signer);
-    await putSwarmAct(f.wiki, swarmLeiRecordTitle("push", "feature/x", swarmActCid(lei)), lei);
-    return swarmActCid(lei);
+    const lei = await signHandStoreAct({ act: "lei", ...f.leiBody(over) }, signer);
+    await putHandStoreAct(f.wiki, handStoreLeiRecordTitle("push", "feature/x", handStoreActCid(lei)), lei);
+    return handStoreActCid(lei);
   };
 
   test("RED: a lei reads for its branch and head only; CONTROL: the named head reads", async () => {
@@ -120,7 +120,7 @@ describe("a lei binds branch and head and is spent once", () => {
     const f = await fixture();
     await issue(f);
     const spent = await returnLei(f.wiki, { rite: "push", branch: "feature/x", head: HEAD, tree: TREE }, f.trust, GROUP, f.vessel, ONE_DEVICE);
-    expect(await readSwarmRecord(f.wiki, swarmLeiReturnedTitle(spent.lei, 1), f.trust, GROUP)).toMatchObject({ ok: true });
+    expect(await readHandStoreRecord(f.wiki, handStoreLeiReturnedTitle(spent.lei, 1), f.trust, GROUP)).toMatchObject({ ok: true });
     await expect(returnLei(f.wiki, { rite: "push", branch: "feature/x", head: HEAD, tree: TREE }, f.trust, GROUP, f.vessel, ONE_DEVICE)).rejects.toMatchObject({ code: "swarm-lei-returned" });
     expect(await readLei(f.wiki, { rite: "push", branch: "feature/x", head: HEAD }, f.trust, GROUP, ONE_DEVICE)).toEqual({ ok: false, refusal: "returned" });
   });
@@ -148,15 +148,15 @@ describe("a lei binds branch and head and is spent once", () => {
 describe("a name escapes no segment (S1 cold read, P2-1)", () => {
   test("RED: a branch that decodes to a dot, empty or dot-dot segment refuses, and so does one git refuses as a ref; CONTROL: an honest branch with slashes stands under the prefix", () => {
     for (const bad of ["a/../../../x", "../x", "a/./b", "a//b", "/a", "a/", "%2e%2e", "a/%2e%2e/b", "feature..x", ".hidden", "a/.b", "x.lock", "a.lock/b", "x.", "a@{b", "@", "a b", "a~b", "a^b", "a:b", "a?b", "a*b", "a[b", "a\\b"]) {
-      expect(() => swarmLeiTitle("push", bad), JSON.stringify(bad)).toThrow(SwarmRefused);
+      expect(() => handStoreLeiTitle("push", bad), JSON.stringify(bad)).toThrow(HandStoreRefused);
     }
-    for (const good of ["feature/x", "feature/green-jello-dinosaur-5--tiddler7-s2", "main", "v1.2"]) expect(swarmLeiTitle("push", good).startsWith(SWARM_URI_PREFIX), good).toBe(true);
+    for (const good of ["feature/x", "feature/green-jello-dinosaur-5--tiddler7-s2", "main", "v1.2"]) expect(handStoreLeiTitle("push", good).startsWith(HAND_STORE_URI_PREFIX), good).toBe(true);
   });
 
   test("RED: a one-segment name (a spend cid) refuses a slash and every dot spelling; CONTROL: a plain name stands", () => {
-    for (const make of [(cid: string) => swarmLeiReturnedTitle(cid, 1)]) {
-      for (const bad of ["a/b", "..", "%2e%2e", "a%2Fb", "%2F"]) expect(() => make(bad), `${make.name} ${bad}`).toThrow(SwarmRefused);
-      expect(make("lane-a").startsWith(SWARM_URI_PREFIX)).toBe(true);
+    for (const make of [(cid: string) => handStoreLeiReturnedTitle(cid, 1)]) {
+      for (const bad of ["a/b", "..", "%2e%2e", "a%2Fb", "%2F"]) expect(() => make(bad), `${make.name} ${bad}`).toThrow(HandStoreRefused);
+      expect(make("lane-a").startsWith(HAND_STORE_URI_PREFIX)).toBe(true);
     }
   });
 });

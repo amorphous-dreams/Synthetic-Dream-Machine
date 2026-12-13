@@ -10,10 +10,10 @@ import { afterEach, describe, expect, test, vi } from "vitest";
 import { ed25519SignerFromSeed, ed25519VerifyingKeyFromSeed } from "@lararium/mesh/ed25519-door";
 import { kukuluVouchDigest, verifyKukuluVouch } from "@lararium/mesh/kukulu-vouch";
 import {
-  signSwarmAct, swarmActCid, swarmLeiRecordTitle, swarmLeiUnstrungTitle,
-  type SignedSwarmAct, type SwarmLeiTerms, type SwarmSignerPort, type SwarmTrust, type SwarmWikiPort,
-} from "@lararium/mesh/swarm-tiddlers";
-import { beginRite, pendingBegins } from "@lararium/mesh/swarm-tessera";
+  signHandStoreAct, handStoreActCid, handStoreLeiRecordTitle, handStoreLeiUnstrungTitle,
+  type SignedHandStoreAct, type HandStoreLeiTerms, type HandStoreSignerPort, type HandStoreTrust, type HandStoreWikiPort,
+} from "@lararium/mesh/hand-store-tiddlers";
+import { beginRite, pendingBegins } from "@lararium/mesh/hand-store-tessera";
 import type { CustodyHolder } from "../src/custody-holder.js";
 import { kukuluGate, pulamaSignerOf, vouchKeyOf } from "../src/kukulu-gate.js";
 import { pulamaAdmissions } from "../src/pulama-admit.js";
@@ -44,7 +44,7 @@ const dirs: string[] = [];
 afterEach(async () => { await fx?.drop(); fx = null; for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true }); });
 
 /** The standing vessel's control records, in memory: where its lei and its unstringings rest. */
-function controlWiki(): SwarmWikiPort {
+function controlWiki(): HandStoreWikiPort {
   const entries = new Map<string, string>();
   return {
     read: async (t) => entries.get(t) ?? null, write: async (t, text) => { entries.set(t, text); },
@@ -68,15 +68,15 @@ async function stand(o: { readonly admissions?: boolean } = {}) {
   const founded = await fx.kept.foundFace({ group: personaGroupDigest(GROUP), ordinal: 0, slots: fixtureSlots });
   expect((await fx.local.unlockFace({ ordinal: 0 }, fixtureRoute)).reading).toBe("opens");
   const root = await generateOrLoadPersonaGroupRoot(0, fixtureWard());
-  const hand: SwarmSignerPort = { key: root.verifyingKey, sign: async (bytes) => (await wardRootSigner(0, fixtureWard(), "a swarm control")).sign(bytes) };
+  const hand: HandStoreSignerPort = { key: root.verifyingKey, sign: async (bytes) => (await wardRootSigner(0, fixtureWard(), "a swarm control")).sign(bytes) };
   // THE STANDING VESSEL'S OWN WITNESS: its device atom signs the returns and halves in its control records.
   const seed = new Uint8Array(32).fill(4);
-  const atom: SwarmSignerPort = { key: await ed25519VerifyingKeyFromSeed(seed), sign: ed25519SignerFromSeed(seed) };
-  const trust: SwarmTrust = { hand: (k) => k === root.verifyingKey, vessel: (k) => k === atom.key };
+  const atom: HandStoreSignerPort = { key: await ed25519VerifyingKeyFromSeed(seed), sign: ed25519SignerFromSeed(seed) };
+  const trust: HandStoreTrust = { hand: (k) => k === root.verifyingKey, vessel: (k) => k === atom.key };
   const wiki = controlWiki();
-  const string = async (terms: SwarmLeiTerms, after: string | null = null): Promise<SignedSwarmAct> => {
-    const lei = await signSwarmAct({ act: "lei", group: GROUP, rite: "kukulu", branch: BRANCH, after, ...terms }, hand);
-    await wiki.write(swarmLeiRecordTitle("kukulu", BRANCH, swarmActCid(lei)), JSON.stringify(lei));
+  const string = async (terms: HandStoreLeiTerms, after: string | null = null): Promise<SignedHandStoreAct> => {
+    const lei = await signHandStoreAct({ act: "lei", group: GROUP, rite: "kukulu", branch: BRANCH, after, ...terms }, hand);
+    await wiki.write(handStoreLeiRecordTitle("kukulu", BRANCH, handStoreActCid(lei)), JSON.stringify(lei));
     return lei;
   };
   // THE RITE'S BEGIN, as the standing vessel rests it: the lei's return and the guest half, naming the head and the image.
@@ -97,7 +97,7 @@ describe("RED kukulu-offer-reaches-the-new-vessel", () => {
   test("the standing vessel's offer file carries the line's lei and its vouch; the next vessel reads it, the pūlama serves it, and the file goes after that one session", async () => {
     const s = await stand();
     const first = await s.string({ reach: "wide", returns: 1 });
-    const lei = await s.string({ reach: "wide", returns: 3 }, swarmActCid(first));
+    const lei = await s.string({ reach: "wide", returns: 3 }, handStoreActCid(first));
     await s.begin();
     const wrote = await s.offer();
     expect(wrote).toMatchObject({ path: s.path, lei: 2 });
@@ -105,7 +105,7 @@ describe("RED kukulu-offer-reaches-the-new-vessel", () => {
 
     // THE FILE: the whole line, and a vouch this vessel's custody root signed over the image the host named.
     const file = JSON.parse(readFileSync(s.path, "utf8")) as KukuluOffer;
-    expect(file.lei.map((l) => swarmActCid(l)).sort()).toEqual([swarmActCid(first), swarmActCid(lei)].sort());
+    expect(file.lei.map((l) => handStoreActCid(l)).sort()).toEqual([handStoreActCid(first), handStoreActCid(lei)].sort());
     expect(file.unstrung).toEqual([]);
     // ONE VOUCH PER LIT FACE, each naming its own face's group.
     expect(file.vouch).toHaveLength(1);
@@ -157,9 +157,9 @@ describe("RED kukulu-offer-reaches-the-new-vessel", () => {
     expect(existsSync(s.path)).toBe(false);
 
     // THE HAND UNSTRINGS the lei and strings a fresh one after it: the next offer carries the unstringing beside the fresh lei.
-    const unstrung = await signSwarmAct({ act: "lei-unstrung", group: GROUP, rite: "kukulu", branch: BRANCH, lei: swarmActCid(lei) }, s.hand);
-    await s.wiki.write(swarmLeiUnstrungTitle(swarmActCid(lei)), JSON.stringify(unstrung));
-    await s.string({ reach: "wide", returns: 2 }, swarmActCid(lei));
+    const unstrung = await signHandStoreAct({ act: "lei-unstrung", group: GROUP, rite: "kukulu", branch: BRANCH, lei: handStoreActCid(lei) }, s.hand);
+    await s.wiki.write(handStoreLeiUnstrungTitle(handStoreActCid(lei)), JSON.stringify(unstrung));
+    await s.string({ reach: "wide", returns: 2 }, handStoreActCid(lei));
     await s.begin(IMAGE2);
     await s.offer("sha256:" + "cd".repeat(32));
     const carried = JSON.parse(readFileSync(s.path, "utf8")) as KukuluOffer;
@@ -171,7 +171,7 @@ describe("RED kukulu-offer-reaches-the-new-vessel", () => {
     const s = await stand();
     await s.string({ reach: "wide", returns: 2 });
     await s.begin();
-    const trust: SwarmTrust = { hand: () => false, vessel: () => false };
+    const trust: HandStoreTrust = { hand: () => false, vessel: () => false };
     const wrote = await writeKukuluOffer({
       wiki: s.wiki, faces: [{ group: GROUP, trust: { hand: () => true, vessel: () => true }, ward: NO_COSIGN, name: "h0" }, { group: "group-two", trust, ward: NO_COSIGN, name: "h1" }],
       branch: BRANCH, head: HEAD, tree: TREE, image: IMAGE, holder: s.fx.local, path: s.path, base: null,
@@ -211,8 +211,8 @@ describe("RED rite-offer-binds-its-vouch-to-the-lei", () => {
     const s = await stand();
     const lei = await s.string({ reach: "wide", returns: 2 });
     await s.begin();
-    const unstrung = await signSwarmAct({ act: "lei-unstrung", group: GROUP, rite: "kukulu", branch: BRANCH, lei: swarmActCid(lei) }, s.hand);
-    await s.wiki.write(swarmLeiUnstrungTitle(swarmActCid(lei)), JSON.stringify(unstrung));
+    const unstrung = await signHandStoreAct({ act: "lei-unstrung", group: GROUP, rite: "kukulu", branch: BRANCH, lei: handStoreActCid(lei) }, s.hand);
+    await s.wiki.write(handStoreLeiUnstrungTitle(handStoreActCid(lei)), JSON.stringify(unstrung));
     await expect(s.offer()).rejects.toMatchObject({ code: "swarm-lei-unstrung", message: expect.stringMatching(/lares lei kui rite=kukulu branch=main/) });
     expect(existsSync(s.path)).toBe(false);
     const t = await stand();
@@ -264,7 +264,7 @@ describe("RED rite-offer-keeps-the-honest-paths", () => {
     const s = await stand();
     const paid = await s.string({ reach: "wide", returns: 2 });
     await s.begin();
-    await s.string({ reach: "wide", returns: 2 }, swarmActCid(paid));
+    await s.string({ reach: "wide", returns: 2 }, handStoreActCid(paid));
     expect((await s.offer()).lei).toBe(2);
   });
 
@@ -272,8 +272,8 @@ describe("RED rite-offer-keeps-the-honest-paths", () => {
     const t = await stand();
     const ended = await t.string({ reach: "wide", returns: 2 });
     await t.begin();
-    await t.wiki.write(swarmLeiUnstrungTitle(swarmActCid(ended)), JSON.stringify(await signSwarmAct({ act: "lei-unstrung", group: GROUP, rite: "kukulu", branch: BRANCH, lei: swarmActCid(ended) }, t.hand)));
-    await t.string({ reach: "wide", returns: 2 }, swarmActCid(ended));
+    await t.wiki.write(handStoreLeiUnstrungTitle(handStoreActCid(ended)), JSON.stringify(await signHandStoreAct({ act: "lei-unstrung", group: GROUP, rite: "kukulu", branch: BRANCH, lei: handStoreActCid(ended) }, t.hand)));
+    await t.string({ reach: "wide", returns: 2 }, handStoreActCid(ended));
     await expect(t.offer()).rejects.toMatchObject({ code: "rite-begun-absent" });
     expect(existsSync(t.path)).toBe(false);
     expect(await pendingBegins(t.wiki, "kukulu", BRANCH)).toEqual([]);
@@ -287,9 +287,9 @@ describe("RED rite-offer-keeps-the-honest-paths", () => {
     const s = await stand();
     await s.string({ reach: "wide", returns: 2 });
     await s.begin();
-    const orphan = await signSwarmAct({ act: "lei", group: "group-two", rite: "kukulu", branch: BRANCH, after: "f".repeat(64), reach: "wide", returns: 2 }, s.hand);
-    await s.wiki.write(swarmLeiRecordTitle("kukulu", BRANCH, swarmActCid(orphan)), JSON.stringify(orphan));
-    const all: SwarmTrust = { hand: () => true, vessel: () => true };
+    const orphan = await signHandStoreAct({ act: "lei", group: "group-two", rite: "kukulu", branch: BRANCH, after: "f".repeat(64), reach: "wide", returns: 2 }, s.hand);
+    await s.wiki.write(handStoreLeiRecordTitle("kukulu", BRANCH, handStoreActCid(orphan)), JSON.stringify(orphan));
+    const all: HandStoreTrust = { hand: () => true, vessel: () => true };
     const wrote = await writeKukuluOffer({ wiki: s.wiki, faces: [{ group: GROUP, trust: all, ward: NO_COSIGN, name: "h0" }, { group: "group-two", trust: all, ward: NO_COSIGN, name: "h1" }],
       branch: BRANCH, head: HEAD, tree: TREE, image: IMAGE, holder: s.fx.local, path: s.path, base: null });
     expect(wrote).toMatchObject({ lei: 1, faces: ["h0", "h1"], waits: ["h1"] });

@@ -1,5 +1,5 @@
 import type { IntentAudience } from "./intent-entry.js";
-import { SWARM_LEI_COSIGNED_RITES, wardLeiVerb } from "./swarm-lei-rite.js";
+import { HAND_STORE_LEI_COSIGNED_RITES, wardLeiVerb } from "./hand-store-lei-rite.js";
 
 export type IntentVerbClass = "idempotent" | "per-device" | "single-effect";
 /**
@@ -15,7 +15,7 @@ export interface IntentVerbDeclaration {
 }
 /** The ward verbs a second device of the face co-signs: a kapae lowered, a lei of each rite whose effect leaves the device
  *  (`ward-push-lei`; a kukulu lei stays home), and the keeper's vest (`ward-keeper-vest`: the house's end of the bond leaves this keeper). */
-export const WARD_COSIGN_VERBS: readonly string[] = Object.freeze(["ward-kapae-lower", ...SWARM_LEI_COSIGNED_RITES.map(wardLeiVerb), "ward-keeper-vest"]);
+export const WARD_COSIGN_VERBS: readonly string[] = Object.freeze(["ward-kapae-lower", ...HAND_STORE_LEI_COSIGNED_RITES.map(wardLeiVerb), "ward-keeper-vest"]);
 export interface IntentVerbRegistry {
   declareIntentVerb(verb: string, classification: IntentVerbClass | IntentVerbDeclaration): void;
   classOfVerb(verb: string): IntentVerbDeclaration | null;

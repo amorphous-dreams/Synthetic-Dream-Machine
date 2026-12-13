@@ -445,7 +445,7 @@ import { landEveryHostingAct }                    from "./commands/host.js";
 import { loadNodeWardCosignPort }                  from "./commands/intent.js";
 import { listWalkRecords }        from "./node-walk-store.js";
 import { storeDoorReactors, awaitOnRolled }       from "./store-door-verbs.js";
-import { custodySwarmWiki }                       from "./swarm-wiki.js";
+import { custodyHandStoreWiki }                       from "./hand-store-wiki.js";
 import { carriedSet, contractedInto, readCarriedCharters }       from "./carried-set.js";
 import { composeLararium, composeHerm, carriageStack, type MeshSelf } from "./node-caps.js";
 import { PLANE_LABELS } from "@lararium/mesh/plane-labels";
@@ -5284,8 +5284,8 @@ async function prepareNodeBootOn(
       }),
       // Every accept write passes this composition's floor key: a locked hearth reads its accepts and writes none; a herm writes none.
       floorKey: floorKeyRefusal,
-      // The swarm's records rest in the vessel's sealed custody entry (`swarm-wiki`), never in a document.
-      swarmWiki: custodySwarmWiki(),
+      // The hand's store records rest in the vessel's sealed custody entry (`hand-store-wiki`), never in a document.
+      handStoreWiki: custodyHandStoreWiki(),
       // The key side of a removal answers a SOVEREIGN vessel alone: the facts read the sealed roster, and a
       // floor's island holds no veil.
       ...(sovereign ? { seatDuties: (facts) => askSeatDutiesAsVessel(facts).answer } : {}),

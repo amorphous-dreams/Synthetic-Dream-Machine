@@ -266,7 +266,7 @@ export const PROMOTE_ACT_DOMAIN = mint("promote-act");
 export const PROMOTE_WARD_DOMAIN = mint("promote-ward");
 /** One signed swarm control: a lei, its return, narrowing or unstringing, a rite's begin or land, a lane's state or a roster record.
  *  Its own name, so no swarm record verifies as a promote or kahua act and none of those as a swarm control. */
-export const SWARM_ACT_DOMAIN = mint("swarm-act");
+export const HAND_STORE_ACT_DOMAIN = mint("swarm-act");
 /** A kūkulu vouch (apart from the cabal vouch edge below): the standing vessel's signature over the candidate image it walked before a kūkulu (the-worn-house#/the-pulama).
  *  The name serves twice: the custody root's CHILD the vouch key derives from, and the `kind` its signed body carries, so no
  *  swarm control verifies as a vouch and a vouch signs only under a key the custody root yields. */

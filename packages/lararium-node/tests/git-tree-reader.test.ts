@@ -11,7 +11,7 @@ import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { SwarmRefused } from "@lararium/mesh/swarm-tiddlers";
+import { HandStoreRefused } from "@lararium/mesh/hand-store-tiddlers";
 import { readGitObject, treeOfHead } from "../src/git-tree-reader.js";
 import { gitTreeOf } from "../src/commands/rite.js";
 
@@ -63,7 +63,7 @@ describe("vessel-reads-the-tree-without-git", () => {
     try {
       expect(await treeOfHead(head!, [linked])).toBe(git("rev-parse", `${head}^{tree}`));
     } finally { rmSync(linked, { recursive: true, force: true }); }
-    const refuses = (p: Promise<unknown>) => expect(p).rejects.toSatisfy((e: unknown) => e instanceof SwarmRefused && e.code === "rite-tree-unreadable");
+    const refuses = (p: Promise<unknown>) => expect(p).rejects.toSatisfy((e: unknown) => e instanceof HandStoreRefused && e.code === "rite-tree-unreadable");
     await refuses(treeOfHead("f".repeat(40), [dir]));
     await refuses(treeOfHead("HEAD", [dir]));
     await refuses(treeOfHead(head!, [join(dir, "absent")]));

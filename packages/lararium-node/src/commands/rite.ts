@@ -31,7 +31,7 @@ import type { Repo } from "@automerge/automerge-repo";
 import { lstatSync, readFileSync, realpathSync } from "node:fs";
 import { join, sep } from "node:path";
 import { WORKSPACE_NAME_RE } from "@lararium/mesh/working-layer";
-import { SwarmRefused, checkReturn, swarmTesseraTitle, type SwarmSignerPort, type SwarmTrust, type SwarmWikiPort } from "@lararium/mesh/swarm-tiddlers";
+import { HandStoreRefused, checkReturn, handStoreTesseraTitle, type HandStoreSignerPort, type HandStoreTrust, type HandStoreWikiPort } from "@lararium/mesh/hand-store-tiddlers";
 import {
   abandonRite,
   beginChecked,
@@ -41,9 +41,9 @@ import {
   pendingBegins,
   riteReceipts,
   type TesseraReading,
-} from "@lararium/mesh/swarm-tessera";
+} from "@lararium/mesh/hand-store-tessera";
 import { cosignPortWitness } from "@lararium/mesh/ward-cosign-gate";
-import { isSwarmLeiRite, type SwarmLeiRite } from "@lararium/mesh/swarm-lei-rite";
+import { isHandStoreLeiRite, type HandStoreLeiRite } from "@lararium/mesh/hand-store-lei-rite";
 import { loadFaceFold, nodeWardCosignPortOf, IntentRefused, type FaceFold } from "./intent.js";
 import { treeOfHead } from "../git-tree-reader.js";
 import { openedCustody, unlockedFaceOrdinals } from "../custody-seat.js";
@@ -72,15 +72,15 @@ export const gitTreeOf = (head: string, checkouts: readonly string[] = RITE_CHEC
  * workspace, and a tree that reads as no whole bundle each refuse `rite-tree-unreadable`.
  */
 export function keepStagedTree(branch: string, staged: string, home: string = larWorkspacesHome()): string {
-  if (!WORKSPACE_NAME_RE.test(branch) || branch === "." || branch === "..") throw new SwarmRefused("rite-tree-unreadable", `a keep's branch names its workspace, and ${JSON.stringify(branch.slice(0, 80))} names none`);
+  if (!WORKSPACE_NAME_RE.test(branch) || branch === "." || branch === "..") throw new HandStoreRefused("rite-tree-unreadable", `a keep's branch names its workspace, and ${JSON.stringify(branch.slice(0, 80))} names none`);
   const unsafe = unsafeRelPath(staged);
-  if (staged === "" || unsafe !== null) throw new SwarmRefused("rite-tree-unreadable", `a keep names its staged bundle by a plain path inside the workspace, and ${JSON.stringify(staged.slice(0, 80))} names ${unsafe ?? "none"}`);
+  if (staged === "" || unsafe !== null) throw new HandStoreRefused("rite-tree-unreadable", `a keep names its staged bundle by a plain path inside the workspace, and ${JSON.stringify(staged.slice(0, 80))} names ${unsafe ?? "none"}`);
   let ws: string, dir: string;
   try { ws = realpathSync(join(home, branch)); dir = realpathSync(join(ws, ...staged.split("/"))); }
-  catch { throw new SwarmRefused("rite-tree-unreadable", `no staged bundle stands at ${staged} in the workspace "${branch}"`); }
-  if (!dir.startsWith(ws + sep) || !lstatSync(dir).isDirectory()) throw new SwarmRefused("rite-tree-unreadable", `the staged path ${staged} resolves outside the workspace "${branch}" or to no directory`);
+  catch { throw new HandStoreRefused("rite-tree-unreadable", `no staged bundle stands at ${staged} in the workspace "${branch}"`); }
+  if (!dir.startsWith(ws + sep) || !lstatSync(dir).isDirectory()) throw new HandStoreRefused("rite-tree-unreadable", `the staged path ${staged} resolves outside the workspace "${branch}" or to no directory`);
   try { return verifyBundle(dir).manifest.bundleId; }
-  catch (e) { if (e instanceof BundleVerifyRefused) throw new SwarmRefused("rite-tree-unreadable", `the staged bundle reads unwhole: ${e.message}`); throw e; }
+  catch (e) { if (e instanceof BundleVerifyRefused) throw new HandStoreRefused("rite-tree-unreadable", `the staged bundle reads unwhole: ${e.message}`); throw e; }
 }
 
 /**
@@ -91,12 +91,12 @@ export function keepStagedTree(branch: string, staged: string, home: string = la
  * `rite-tree-unreadable`; a staged tree that derives another id than the head refuses `rite-tree-differs`. The return
  * then names the id this vessel derived.
  */
-export async function riteTreeOf(rite: SwarmLeiRite, head: string, gitTree: (head: string) => Promise<string> = gitTreeOf, keepTree?: () => string): Promise<string> {
+export async function riteTreeOf(rite: HandStoreLeiRite, head: string, gitTree: (head: string) => Promise<string> = gitTreeOf, keepTree?: () => string): Promise<string> {
   if (rite !== "keep") return gitTree(head);
-  if (!/^[0-9a-f]{64}$/.test(head)) throw new SwarmRefused("rite-tree-unreadable", `a keep's head names a house bundle by its id (64 hex), and ${JSON.stringify(head.slice(0, 80))} spells none`);
-  if (keepTree === undefined) throw new SwarmRefused("rite-tree-unreadable", "a keep names the bundle it staged (`staged`, a path inside its workspace), so the vessel derives the id itself");
+  if (!/^[0-9a-f]{64}$/.test(head)) throw new HandStoreRefused("rite-tree-unreadable", `a keep's head names a house bundle by its id (64 hex), and ${JSON.stringify(head.slice(0, 80))} spells none`);
+  if (keepTree === undefined) throw new HandStoreRefused("rite-tree-unreadable", "a keep names the bundle it staged (`staged`, a path inside its workspace), so the vessel derives the id itself");
   const derived = keepTree();
-  if (derived !== head) throw new SwarmRefused("rite-tree-differs", `the staged bundle derives ${derived}, and the keep names ${head}; the vessel begins no keep over an id the tree never derived`);
+  if (derived !== head) throw new HandStoreRefused("rite-tree-differs", `the staged bundle derives ${derived}, and the keep names ${head}; the vessel begins no keep over an id the tree never derived`);
   return derived;
 }
 
@@ -106,12 +106,12 @@ export async function riteTreeOf(rite: SwarmLeiRite, head: string, gitTree: (hea
  * `lit-faces-empty`; a lit face whose log reads unloadable refuses `face-log-unreadable`, naming it, and the offer rests nothing.
  */
 export async function litOfferFaces(lit: readonly number[], face: (ordinal: number) => Promise<KukuluOfferFace>): Promise<KukuluOfferFace[]> {
-  if (lit.length === 0) throw new SwarmRefused("lit-faces-empty", "the offer gathers the lit faces' lines, and this vessel serves no face");
+  if (lit.length === 0) throw new HandStoreRefused("lit-faces-empty", "the offer gathers the lit faces' lines, and this vessel serves no face");
   const out: KukuluOfferFace[] = [];
   for (const ordinal of lit) {
     let loaded: KukuluOfferFace;
     try { loaded = await face(ordinal); }
-    catch (e) { if (e instanceof SwarmRefused) throw e; throw new SwarmRefused("face-log-unreadable", `the lit face h${ordinal} loads no log: ${e instanceof Error ? e.message : String(e)}`); }
+    catch (e) { if (e instanceof HandStoreRefused) throw e; throw new HandStoreRefused("face-log-unreadable", `the lit face h${ordinal} loads no log: ${e instanceof Error ? e.message : String(e)}`); }
     out.push({ ...loaded, name: `h${ordinal}` });
   }
   return out;
@@ -136,19 +136,19 @@ export async function beginLitFaces<C>(
   check: (ordinal: number) => Promise<C>,
   begin: (checked: C) => Promise<{ readonly tessera: string; readonly lei: string; readonly n: number; readonly begun: string }>,
 ): Promise<{ readonly rite: "kukulu"; readonly faces: readonly BegunFace[]; readonly waits: readonly string[] }> {
-  if (lit.length === 0) throw new SwarmRefused("lit-faces-empty", "a kūkulu begins over the lit faces, and this vessel serves no face");
+  if (lit.length === 0) throw new HandStoreRefused("lit-faces-empty", "a kūkulu begins over the lit faces, and this vessel serves no face");
   const checked: { ordinal: number; checked: C }[] = [], waits: string[] = [];
   for (const ordinal of lit) {
     try { checked.push({ ordinal, checked: await check(ordinal) }); }
     catch (e) {
-      if (!(e instanceof SwarmRefused)) throw e;
+      if (!(e instanceof HandStoreRefused)) throw e;
       // ONE LINE, EVERY LIT FACE'S LEI: each face's kukulu lei rests under the branch's one line on the shared wiki, so a face
       // whose hand strung none there reads the other faces' entries as another group's. That face has no lei here, and waits.
       if (e.code === "swarm-lei-absent" || e.code === "swarm-lei-group") { waits.push(`h${ordinal}`); continue; }
-      throw new SwarmRefused(e.code, `the lit face h${ordinal} refuses, so no face's return is claimed: ${e.message}`);
+      throw new HandStoreRefused(e.code, `the lit face h${ordinal} refuses, so no face's return is claimed: ${e.message}`);
     }
   }
-  if (checked.length === 0) throw new SwarmRefused("swarm-lei-absent", `no kukulu lei of its own hand stands for any lit face (${waits.join(", ")}), so this kūkulu begins nothing`);
+  if (checked.length === 0) throw new HandStoreRefused("swarm-lei-absent", `no kukulu lei of its own hand stands for any lit face (${waits.join(", ")}), so this kūkulu begins nothing`);
   const faces: BegunFace[] = [];
   for (const { ordinal, checked: c } of checked) {
     const b = await begin(c);
@@ -193,7 +193,7 @@ export function refuseStandingBegin(standing: ReadonlyArray<{ readonly tessera: 
   const setDown = standing.map((s) => /^h\d+$/.test(s.face ?? "")
     ? `\`lares rite land abandon=true tessera=${s.tessera} face=${s.face!.slice(1)}\``
     : `tessera ${s.tessera} rests under group ${s.group ?? "(unnamed)"}, which no lit face carries: \`lares wear\` the face that carries it, then \`lares rite land abandon=true tessera=${s.tessera} face=<that face>\``).join("; ");
-  throw new SwarmRefused("rite-begun-stands", `a kūkulu begun at ${heads} on "${branch}" stands unlanded (${standing.map((s) => `${s.face ?? s.group ?? "a face"} tessera ${s.tessera}`).join(", ")}); \`lares rite kukulu\` resumes it and spends no second return, land it by hand where the vessel stands (\`lares rite land tessera=<tessera>\`, which rests the head and image the half began at), or set a stale half down by hand (${setDown}; it spends nothing, records no par, and conferre reads it abandoned)`);
+  throw new HandStoreRefused("rite-begun-stands", `a kūkulu begun at ${heads} on "${branch}" stands unlanded (${standing.map((s) => `${s.face ?? s.group ?? "a face"} tessera ${s.tessera}`).join(", ")}); \`lares rite kukulu\` resumes it and spends no second return, land it by hand where the vessel stands (\`lares rite land tessera=<tessera>\`, which rests the head and image the half began at), or set a stale half down by hand (${setDown}; it spends nothing, records no par, and conferre reads it abandoned)`);
 }
 
 /**
@@ -206,8 +206,8 @@ export function refuseStandingBegin(standing: ReadonlyArray<{ readonly tessera: 
  * `offerSpent` where setting it down spent the resting offer its vouch named (`setHalfDown`).
  */
 export async function supersedeBegins(
-  wiki: SwarmWikiPort, named: readonly string[], head: string, branch: string, faceOf: ReadonlyMap<string, string>,
-  faceAt: (ordinal: number) => Promise<{ readonly trust: SwarmTrust; readonly group: string; readonly vessel: SwarmSignerPort }>,
+  wiki: HandStoreWikiPort, named: readonly string[], head: string, branch: string, faceOf: ReadonlyMap<string, string>,
+  faceAt: (ordinal: number) => Promise<{ readonly trust: HandStoreTrust; readonly group: string; readonly vessel: HandStoreSignerPort }>,
   offerPath?: string,
 ): Promise<Array<{ face: string; tessera: string; head: string; offerSpent?: true }>> {
   if (named.length === 0) return [];
@@ -231,7 +231,7 @@ export async function supersedeBegins(
  * `offerPath` the offer stays as it rests.
  */
 export async function setHalfDown(
-  wiki: SwarmWikiPort, at: { readonly tessera: string }, trust: SwarmTrust, group: string, vessel: SwarmSignerPort,
+  wiki: HandStoreWikiPort, at: { readonly tessera: string }, trust: HandStoreTrust, group: string, vessel: HandStoreSignerPort,
   offerPath: string | undefined, superseded?: { readonly kukulu: string },
 ): Promise<Awaited<ReturnType<typeof abandonRite>> & { offerSpent?: true }> {
   const down = await abandonRite(wiki, at, trust, group, vessel, superseded);
@@ -245,16 +245,16 @@ export async function setHalfDown(
  * raw guest entry's group and names the face that carries it with the `face=` cure, or, where no lit face carries it (shut or
  * rehived), its group and the wear that lights it. Any other refusal, or a half that stands nowhere, passes as it came.
  */
-export async function tesseraFaceRefusal(e: unknown, wiki: SwarmWikiPort, tessera: string, faceOf: ReadonlyMap<string, string>, act: "land" | "abandon"): Promise<unknown> {
-  if (!(e instanceof SwarmRefused) || e.code !== "rite-begun-absent" || !e.message.endsWith("(group)")) return e;
+export async function tesseraFaceRefusal(e: unknown, wiki: HandStoreWikiPort, tessera: string, faceOf: ReadonlyMap<string, string>, act: "land" | "abandon"): Promise<unknown> {
+  if (!(e instanceof HandStoreRefused) || e.code !== "rite-begun-absent" || !e.message.endsWith("(group)")) return e;
   let group: unknown;
-  try { group = (JSON.parse((await wiki.read(swarmTesseraTitle(tessera, "guest"))) ?? "null") as { body?: { group?: unknown } } | null)?.body?.group; } catch { return e; }
+  try { group = (JSON.parse((await wiki.read(handStoreTesseraTitle(tessera, "guest"))) ?? "null") as { body?: { group?: unknown } } | null)?.body?.group; } catch { return e; }
   if (typeof group !== "string") return e;
   const face = faceOf.get(group);
   const line = (at: string): string => `lares rite land${act === "abandon" ? " abandon=true" : ""} tessera=${tessera} face=${at}`;
   return face !== undefined && /^h\d+$/.test(face)
-    ? new SwarmRefused("rite-begun-absent", `${e.message}: the begun half rests under ${face}, and this call acts as another face; ${act} it as ${face}: ${line(face.slice(1))}`)
-    : new SwarmRefused("rite-begun-absent", `${e.message}: the begun half rests under group ${group}, which no lit face carries (shut or rehived); unlock that face (\`lares wear\`), then ${act} it as that face: ${line("<that face>")}`);
+    ? new HandStoreRefused("rite-begun-absent", `${e.message}: the begun half rests under ${face}, and this call acts as another face; ${act} it as ${face}: ${line(face.slice(1))}`)
+    : new HandStoreRefused("rite-begun-absent", `${e.message}: the begun half rests under group ${group}, which no lit face carries (shut or rehived); unlock that face (\`lares wear\`), then ${act} it as that face: ${line("<that face>")}`);
 }
 
 /** One vouch the resting offer carries: the face whose group it names (where a lit face carries it), and its line, head and image. */
@@ -282,7 +282,7 @@ export function offerVouchesOf(text: string | null, faceOfGroup: ReadonlyMap<str
 }
 
 /** One lit face as a kūkulu entry reads it: the offer's parts beside the device atom that signs its rite's halves. */
-type RiteFace = KukuluOfferFace & { readonly vessel: SwarmSignerPort };
+type RiteFace = KukuluOfferFace & { readonly vessel: HandStoreSignerPort };
 
 /**
  * One loaded face: its group, the trust its hand and this device's atom verify under, its ward witness, and that atom. Its group
@@ -292,17 +292,17 @@ type RiteFace = KukuluOfferFace & { readonly vessel: SwarmSignerPort };
 export async function riteFaceOf(repo: Repo, catalogUrl: string | undefined, ordinal: number): Promise<RiteFace> {
   let fold: FaceFold;
   try { fold = await loadFaceFold(repo, catalogUrl, { index: ordinal }); }
-  catch (e) { if (e instanceof IntentRefused) throw new SwarmRefused("face-log-unreadable", `h${ordinal}: ${e.message}`); throw e; }
+  catch (e) { if (e instanceof IntentRefused) throw new HandStoreRefused("face-log-unreadable", `h${ordinal}: ${e.message}`); throw e; }
   const vesselKey = fold.signer.key.toLowerCase();
-  const trust: SwarmTrust = { hand: (key) => fold.face.currentSigner(key), vessel: (key) => key === vesselKey };
-  const vessel: SwarmSignerPort = { key: fold.signer.key, sign: (bytes) => fold.signer.sign(bytes) };
+  const trust: HandStoreTrust = { hand: (key) => fold.face.currentSigner(key), vessel: (key) => key === vesselKey };
+  const vessel: HandStoreSignerPort = { key: fold.signer.key, sign: (bytes) => fold.signer.sign(bytes) };
   try { return { group: fold.group, trust, vessel, ward: cosignPortWitness(await nodeWardCosignPortOf(repo, fold)), devices: fold.projection.devices.length }; }
-  catch (e) { if (e instanceof IntentRefused) throw new SwarmRefused("face-log-unreadable", `h${ordinal}: ${e.message}`); throw e; }
+  catch (e) { if (e instanceof IntentRefused) throw new HandStoreRefused("face-log-unreadable", `h${ordinal}: ${e.message}`); throw e; }
 }
 
 export async function runRiteVerb(opts: {
   repo: Repo; catalogUrl?: string; face?: number; action: RiteAction;
-  args: Readonly<Record<string, unknown>>; wiki?: SwarmWikiPort;
+  args: Readonly<Record<string, unknown>>; wiki?: HandStoreWikiPort;
   /** The head's tree, as this vessel derives it; `gitTreeOf` where the caller seats none. */
   treeOf?: (head: string) => Promise<string>;
   /** Where an `offer` rests; the house's config home where the caller seats none. */
@@ -312,19 +312,19 @@ export async function runRiteVerb(opts: {
   /** The faces this vessel serves, by ordinal; the custody seat's unlocked faces where the caller seats none. */
   litOrdinals?: () => Promise<readonly number[]>;
 }): Promise<Record<string, unknown>> {
-  if (!opts.wiki) throw new SwarmRefused("swarm-no-daemon", "no standing daemon: a rite's records need the founded wiki");
+  if (!opts.wiki) throw new HandStoreRefused("swarm-no-daemon", "no standing daemon: a rite's records need the founded wiki");
   const str = (key: string): string => (typeof opts.args[key] === "string" ? opts.args[key] as string : "");
   if (opts.action === "offer") {
     // THE OFFER A KŪKULU CARRIES TO THE PŪLAMA: this vessel, still standing, gathers every lit face's line and signs one vouch
     // per face over the image the host named, then rests them where the next vessel reads them (`kukulu-offer`). It loads each
     // lit face itself, so no one face loads first.
-    if (!str("branch") || !str("head") || !str("image")) throw new SwarmRefused("rite-offer-malformed", "an offer names its branch, its head and the image the host built");
+    if (!str("branch") || !str("head") || !str("image")) throw new HandStoreRefused("rite-offer-malformed", "an offer names its branch, its head and the image the host built");
     const offerTree = await (opts.treeOf ?? gitTreeOf)(str("head"));
     const faces = await litOfferFaces(await (opts.litOrdinals ?? unlockedFaceOrdinals)(), (ordinal) => riteFaceOf(opts.repo, opts.catalogUrl, ordinal));
     // THE KEEPER MOVE rides the vouches where the host names one (`keeperTo`, `keeperNext`): the pūlama vests only inside it.
     const keeperTo = str("keeperTo"), keeperNext = str("keeperNext");
     if ((keeperTo === "") !== (keeperNext === "") || (keeperTo !== "" && (!/^[0-9a-f]{64}$/.test(keeperTo) || !/^sha256:[0-9a-f]{64}$/.test(keeperNext)))) {
-      throw new SwarmRefused("rite-offer-malformed", "a keeper move names the successor's key (64 hex) and the committed closure (sha256:<64 hex>) together");
+      throw new HandStoreRefused("rite-offer-malformed", "a keeper move names the successor's key (64 hex) and the committed closure (sha256:<64 hex>) together");
     }
     return { ...await writeKukuluOffer({
       wiki: opts.wiki, faces, branch: str("branch"), head: str("head"), tree: offerTree, image: str("image"),
@@ -360,7 +360,7 @@ export async function runRiteVerb(opts: {
   }
   if (opts.action === "begin" && opts.args["rite"] === "kukulu") {
     // A KŪKULU BEGINS FOR EVERY LIT FACE OR FOR NONE: every face's return checks first, then each claims and rests its guest half.
-    if (!str("branch") || !str("head")) throw new SwarmRefused("rite-malformed", "a rite names its rite, its branch and the head it runs at");
+    if (!str("branch") || !str("head")) throw new HandStoreRefused("rite-malformed", "a rite names its rite, its branch and the head it runs at");
     const at = { rite: "kukulu" as const, branch: str("branch"), head: str("head"), tree: await (opts.treeOf ?? gitTreeOf)(str("head")), ...(str("image") === "" ? {} : { image: str("image") }) };
     const lit = await (opts.litOrdinals ?? unlockedFaceOrdinals)();
     // A BEGIN ALREADY STANDING ON THE LINE spends nothing more: it refuses by name over the raw debt before any face's return is
@@ -374,37 +374,37 @@ export async function runRiteVerb(opts: {
     return { ...await beginLitFaces(lit, async (ordinal) => {
       let face: RiteFace;
       try { face = await riteFaceOf(opts.repo, opts.catalogUrl, ordinal); }
-      catch (e) { if (e instanceof SwarmRefused) throw e; throw new SwarmRefused("face-log-unreadable", `the lit face h${ordinal} loads no log: ${e instanceof Error ? e.message : String(e)}`); }
+      catch (e) { if (e instanceof HandStoreRefused) throw e; throw new HandStoreRefused("face-log-unreadable", `the lit face h${ordinal} loads no log: ${e instanceof Error ? e.message : String(e)}`); }
       return checkReturn(wiki, at, face.trust, face.group, face.vessel, face.ward, { orphan: true });
     }, (checked) => beginChecked(wiki, checked)), ...(superseded.length > 0 ? { superseded } : {}) };
   }
   let loaded: FaceFold;
   try { loaded = await loadFaceFold(opts.repo, opts.catalogUrl, { index: opts.face }); }
-  catch (e) { if (e instanceof IntentRefused) throw new SwarmRefused("face-log-unreadable", e.message); throw e; }
+  catch (e) { if (e instanceof IntentRefused) throw new HandStoreRefused("face-log-unreadable", e.message); throw e; }
   const { group, face, signer } = loaded;
   const vesselKey = signer.key.toLowerCase();
-  const vessel: SwarmSignerPort = { key: signer.key, sign: (bytes) => signer.sign(bytes) };
-  const trust: SwarmTrust = { hand: (key) => face.currentSigner(key), vessel: (key) => key === vesselKey };
+  const vessel: HandStoreSignerPort = { key: signer.key, sign: (bytes) => signer.sign(bytes) };
+  const trust: HandStoreTrust = { hand: (key) => face.currentSigner(key), vessel: (key) => key === vesselKey };
   if (opts.action === "receipts") return { receipts: await riteReceipts(opts.wiki, trust, group), conferre: await conferre(opts.wiki, trust, group) };
   if (opts.action === "land") {
     // THE BEGUN HALF NAMES WHAT LANDS: a head or image the caller names must match it (`rite-land-differs`), and may be left out.
-    if (!/^[0-9a-f]{64}$/.test(str("tessera"))) throw new SwarmRefused("rite-malformed", "a landing names its tessera: lares rite land tessera=<64 hex>");
+    if (!/^[0-9a-f]{64}$/.test(str("tessera"))) throw new HandStoreRefused("rite-malformed", "a landing names its tessera: lares rite land tessera=<64 hex>");
     try { return { ...await landRite(opts.wiki, { tessera: str("tessera"), ...(str("head") === "" ? {} : { head: str("head") }), ...(str("image") === "" ? {} : { image: str("image") }) }, trust, group, vessel) }; }
     catch (e) { throw await tesseraFaceRefusal(e, opts.wiki, str("tessera"), await facesOfGroups(await (opts.litOrdinals ?? unlockedFaceOrdinals)()).catch(() => new Map<string, string>()), "land"); }
   }
   if (opts.action === "abandon") {
     // THE HAND SETS A BEGUN HALF DOWN: the socket's hand gate admitted the act; the vessel witnesses the mark and spends nothing.
-    if (!/^[0-9a-f]{64}$/.test(str("tessera"))) throw new SwarmRefused("rite-malformed", "an abandon names the tessera it sets down");
+    if (!/^[0-9a-f]{64}$/.test(str("tessera"))) throw new HandStoreRefused("rite-malformed", "an abandon names the tessera it sets down");
     try { return { ...await setHalfDown(opts.wiki, { tessera: str("tessera") }, trust, group, vessel, opts.offerPath ?? kukuluOfferPath()) }; }
     catch (e) { throw await tesseraFaceRefusal(e, opts.wiki, str("tessera"), await facesOfGroups(await (opts.litOrdinals ?? unlockedFaceOrdinals)()).catch(() => new Map<string, string>()), "abandon"); }
   }
   const rite = opts.args["rite"];
-  if (!isSwarmLeiRite(rite) || !str("branch") || !str("head")) throw new SwarmRefused("rite-malformed", "a rite names its rite, its branch and the head it runs at");
+  if (!isHandStoreLeiRite(rite) || !str("branch") || !str("head")) throw new HandStoreRefused("rite-malformed", "a rite names its rite, its branch and the head it runs at");
   // The caller names the head; this vessel derives the tree, so a return never rests on a tree its spender chose.
   const keepTree = str("staged") === "" ? undefined : (): string => keepStagedTree(str("branch"), str("staged"), opts.workspacesHome);
   const tree = await riteTreeOf(rite, str("head"), opts.treeOf ?? gitTreeOf, keepTree);
   let ward;
   try { ward = cosignPortWitness(await nodeWardCosignPortOf(opts.repo, loaded)); }
-  catch (e) { if (e instanceof IntentRefused) throw new SwarmRefused("face-log-unreadable", e.message); throw e; }
+  catch (e) { if (e instanceof IntentRefused) throw new HandStoreRefused("face-log-unreadable", e.message); throw e; }
   return { ...await beginRite(opts.wiki, { rite, branch: str("branch"), head: str("head"), tree }, trust, group, vessel, ward) };
 }

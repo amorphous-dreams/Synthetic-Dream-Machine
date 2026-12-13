@@ -1,5 +1,5 @@
 /**
- * swarm-present — a swarm joiner's PRESENT binds to its presenter: proof of possession over the founder's challenge.
+ * hand-store-present — a hand store joiner's PRESENT binds to its presenter: proof of possession over the founder's challenge.
  *
  * The founder's admit names the joiner's member id (its Keyhive Individual id, which IS its Ed25519 verifying
  * key) and carries a fresh challenge the founder issued for that one admit. To present, the joiner signs the
@@ -25,14 +25,14 @@ import { canonicalJsonBytes } from "@lararium/mesh/crypto";
 import { ed25519SignerFromSeed, ed25519VerifyHex } from "@lararium/mesh/ed25519-door";
 
 /** What the founder's admit carries to one joiner. */
-export interface SwarmAdmit {
+export interface HandStoreAdmit {
   readonly realmDocIdHex: string;
   readonly memberIdHex:   string;
   readonly challenge:     string;
 }
 
 /** What a joiner presents: its admit, and its signature over the founder's challenge. */
-export interface SwarmPresent extends SwarmAdmit {
+export interface HandStorePresent extends HandStoreAdmit {
   readonly proof: string;
 }
 
@@ -43,23 +43,23 @@ export function memberKey(id: unknown): string | null {
 }
 
 /** The digest of the kind-tagged admit: the presentation CID the proof binds. */
-export function swarmAdmitCid(admit: Pick<SwarmAdmit, "realmDocIdHex" | "memberIdHex">): string {
+export function handStoreAdmitCid(admit: Pick<HandStoreAdmit, "realmDocIdHex" | "memberIdHex">): string {
   const content = JSON.stringify({ kind: "swarm-admit", memberKey: memberKey(admit.memberIdHex), realmDocIdHex: admit.realmDocIdHex.toLowerCase() });
   return createHash("sha256").update(content).digest("hex");
 }
 
-function proofBytes(admit: SwarmAdmit, founderKeyHex: string): Uint8Array {
+function proofBytes(admit: HandStoreAdmit, founderKeyHex: string): Uint8Array {
   return canonicalJsonBytes({
     domain:       "swarm-present",
     nonce:        admit.challenge,
     founderKey:   memberKey(founderKeyHex) ?? "",
     memberKey:    memberKey(admit.memberIdHex) ?? "",
-    admitCid:     swarmAdmitCid(admit),
+    admitCid:     handStoreAdmitCid(admit),
   });
 }
 
 /** The joiner's half: sign the founder's challenge with the seed behind the member id the admit names. */
-export async function signPresent(admit: SwarmAdmit, founderKeyHex: string, seed: Uint8Array): Promise<SwarmPresent> {
+export async function signPresent(admit: HandStoreAdmit, founderKeyHex: string, seed: Uint8Array): Promise<HandStorePresent> {
   return { ...admit, proof: await ed25519SignerFromSeed(seed)(proofBytes(admit, founderKeyHex)) };
 }
 
@@ -69,14 +69,14 @@ export async function signPresent(admit: SwarmAdmit, founderKeyHex: string, seed
  * holds. A verified present spends its challenge.
  */
 export class PresentVerifier {
-  readonly #issued = new Map<string, SwarmAdmit>();
+  readonly #issued = new Map<string, HandStoreAdmit>();
 
   constructor(private readonly founderKeyHex: string) {
     if (memberKey(founderKeyHex) === null) throw new Error(`swarm-present: the founder key "${founderKeyHex}" names no Ed25519 key`);
   }
 
   /** The admit for one member, carrying a fresh challenge. A re-issue replaces the member's prior challenge. */
-  admit(realmDocIdHex: string, memberIdHex: string): SwarmAdmit {
+  admit(realmDocIdHex: string, memberIdHex: string): HandStoreAdmit {
     const key = memberKey(memberIdHex);
     if (key === null) throw new Error(`swarm-present: the member id "${memberIdHex}" names no Ed25519 key`);
     const admit = { realmDocIdHex, memberIdHex, challenge: randomBytes(32).toString("hex") };
@@ -86,7 +86,7 @@ export class PresentVerifier {
 
   /** Does this present hold? Malformed input reads false, never throws. */
   async verify(present: unknown, holds: (memberIdHex: string) => Promise<boolean>): Promise<{ holds: boolean; memberIdHex: string; why?: string }> {
-    const p = (present ?? {}) as Partial<SwarmPresent>;
+    const p = (present ?? {}) as Partial<HandStorePresent>;
     const key = memberKey(p.memberIdHex);
     const member = typeof p.memberIdHex === "string" ? p.memberIdHex : "";
     if (key === null) return { holds: false, memberIdHex: member, why: "names no member key" };

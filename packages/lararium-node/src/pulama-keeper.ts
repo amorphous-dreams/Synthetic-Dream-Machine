@@ -77,7 +77,7 @@ import { randomUUID } from "node:crypto";
 import { KEEPER_NONCE, keeperCosignRefusal, type KeeperCosign } from "@lararium/mesh/keeper-cosign";
 import { canonicalJsonBytes, sha256HexBytesSync } from "@lararium/mesh/crypto";
 import { mintSealedBoxRecipient, openFromSender, sealToRecipient } from "@lararium/mesh/sealed-box";
-import { type SwarmWikiPort } from "@lararium/mesh/swarm-tiddlers";
+import { type HandStoreWikiPort } from "@lararium/mesh/hand-store-tiddlers";
 import type { KukuluSigner } from "./kukulu-gate.js";
 import {
   pulamaRecordCid, signPulamaRecord, verifiedPulamaRecord,
@@ -148,7 +148,7 @@ type Begun = { readonly cid: string; readonly body: KeeperBegunBody };
 type Landed = { readonly cid: string; readonly body: KeeperLandedBody };
 interface Recs { begun: Map<string, Begun | "refused">; landed: Map<string, Landed | "refused">; vested: Map<string, KeeperVestedBody>; marked: Set<string> }
 
-async function recordsOf(records: SwarmWikiPort, by: KukuluSigner): Promise<Recs> {
+async function recordsOf(records: HandStoreWikiPort, by: KukuluSigner): Promise<Recs> {
   const out: Recs = { begun: new Map(), landed: new Map(), vested: new Map(), marked: new Set() };
   for (const title of await records.list(PREFIX)) {
     const [tessera, half, ...rest] = title.slice(PREFIX.length).split("/");
@@ -167,7 +167,7 @@ async function recordsOf(records: SwarmWikiPort, by: KukuluSigner): Promise<Recs
 }
 
 /** THE STATUS FOLD: walk the chain's par links from the founding keeper to the tip, and read each pair par or red by name. */
-export async function keeperFold(records: SwarmWikiPort, by: KukuluSigner): Promise<KeeperFold> {
+export async function keeperFold(records: HandStoreWikiPort, by: KukuluSigner): Promise<KeeperFold> {
   const recs = await recordsOf(records, by);
   const landedAt = new Map<number, Landed[]>();
   for (const l of recs.landed.values()) if (l !== "refused") landedAt.set(l.body.v, [...(landedAt.get(l.body.v) ?? []), l]);
@@ -236,7 +236,7 @@ export interface KeeperStanding { readonly closure: string | null; readonly imag
  * NAME-SUCCESSOR (the caller proved the operator's route first): rest the guest half naming `next` at the chain's next link. A live
  * commit there is superseded by this one. The keeper's own closure must stand reported, and `next` must read as a closure.
  */
-export async function keeperNameSuccessor(records: SwarmWikiPort, by: KukuluSigner, at: KeeperStanding & { readonly next: string; readonly devices: number | null; readonly cosign?: unknown; readonly licensed?: KeeperLicense; readonly noSupersede?: boolean }): Promise<{ readonly tessera: string; readonly v: number; readonly next: string; readonly supersedes: string | null } | KeeperRefusal> {
+export async function keeperNameSuccessor(records: HandStoreWikiPort, by: KukuluSigner, at: KeeperStanding & { readonly next: string; readonly devices: number | null; readonly cosign?: unknown; readonly licensed?: KeeperLicense; readonly noSupersede?: boolean }): Promise<{ readonly tessera: string; readonly v: number; readonly next: string; readonly supersedes: string | null } | KeeperRefusal> {
   if (!CLOSURE.test(at.next)) return refuse("next-malformed", "the successor's closure reads `sha256:<64 hex>`, as tools/pulama-closure.mjs prints it");
   if (at.closure === null) return refuse("closure-unreported", "the host reported no closure for this keeper, so the chain cannot name what it hands from");
   const fold = await keeperFold(records, by);
@@ -380,7 +380,7 @@ const coSignRefusal = (devices: number | null, where: string, body: KeeperBegunB
  * `keeper-vested` there, so the commit spends either way and no stale commit waits for a later frame. A crash after the mark leaves
  * the lit fire burning; the next try refuses `vest-spent`, and the hand relights struck (`lares rite kukulu` on a terminal).
  */
-export async function keeperVest(records: SwarmWikiPort, by: KukuluSigner, at: {
+export async function keeperVest(records: HandStoreWikiPort, by: KukuluSigner, at: {
   readonly to: string; readonly closure: string;
   readonly rite: (keeper: { readonly to: string; readonly next: string }) => Promise<KeeperRiteReading>;
   readonly keys: () => KeeperKeys | null;
@@ -478,7 +478,7 @@ export function keeperSlotOf(raw: unknown): SignedPulamaAdmit & { readonly body:
  * KEEPER-LAND: rest the host half over the live successor and read the pair. The successor's own reported closure, image, lit faces and
  * worn ordinal ride it, and `vest` names what a vest handed (null where the hand's light lit it). A landing writes once.
  */
-export async function keeperLand(records: SwarmWikiPort, by: KukuluSigner, at: KeeperStanding & { readonly vest: KeeperVest | null; readonly tessera?: string }): Promise<{ readonly pair: KeeperPair; readonly fold: KeeperFold } | KeeperRefusal> {
+export async function keeperLand(records: HandStoreWikiPort, by: KukuluSigner, at: KeeperStanding & { readonly vest: KeeperVest | null; readonly tessera?: string }): Promise<{ readonly pair: KeeperPair; readonly fold: KeeperFold } | KeeperRefusal> {
   let before = await keeperFold(records, by);
   if (at.closure === null) return refuse("closure-unreported", "the host reported no closure for this keeper, so it cannot say what it stands on");
   // THE STRUCK FIRE LANDS ITS OWN LINK WHERE THE RUN IS DUE: no lei commits past the count, so where no live successor names the
@@ -503,7 +503,7 @@ export async function keeperLand(records: SwarmWikiPort, by: KukuluSigner, at: K
 }
 
 /** The slot's binding, read once the node key the vest carried opens the pūlama's key: who signed, to whom, over which commit. */
-export async function keeperSlotBinds(records: SwarmWikiPort, by: KukuluSigner, slot: SignedPulamaAdmit & { readonly body: KeeperSlotBody }, at: { readonly to: string; readonly closure: string | null }): Promise<KeeperRefusal | null> {
+export async function keeperSlotBinds(records: HandStoreWikiPort, by: KukuluSigner, slot: SignedPulamaAdmit & { readonly body: KeeperSlotBody }, at: { readonly to: string; readonly closure: string | null }): Promise<KeeperRefusal | null> {
   // THE SLOT VERIFIES UNDER THE KEY THE VEST'S OWN NODE KEY DERIVES: only a holder of this house's custody root signed it.
   if (verifiedPulamaRecord(JSON.stringify(slot), by.key) === null) return refuse("slot-refused", "the slot verifies under no key this house's custody root derives");
   if (slot.body.to !== at.to) return refuse("slot-names-another", "the slot names another successor key than this keeper's offer");
@@ -553,7 +553,7 @@ export interface KeeperLicensedCommit {
 }
 
 /** Every successor the kukulu lei licensed, by link (status reads it; a routed commit names none). */
-export async function keeperLicensed(records: SwarmWikiPort, by: KukuluSigner): Promise<readonly KeeperLicensedCommit[]> {
+export async function keeperLicensed(records: HandStoreWikiPort, by: KukuluSigner): Promise<readonly KeeperLicensedCommit[]> {
   const recs = await recordsOf(records, by);
   const out: KeeperLicensedCommit[] = [];
   for (const [tessera, b] of recs.begun) {
@@ -571,7 +571,7 @@ export async function keeperLicensed(records: SwarmWikiPort, by: KukuluSigner): 
  * commit (a lei never supersedes a commit), a vested commit not yet landed, a red last pair, or the struck fire due. The kukulu lei's
  * return binds at the vest: the vest rides a live rite whose begin claims that lei's return, and with none the commit lapses.
  */
-export async function keeperNameSuccessorByLei(records: SwarmWikiPort, by: KukuluSigner, at: KeeperStanding & KeeperLeiTestimony & { readonly next: string; readonly devices: number | null; readonly floor?: boolean }): Promise<{ readonly tessera: string; readonly v: number; readonly next: string; readonly branch: string } | KeeperRefusal> {
+export async function keeperNameSuccessorByLei(records: HandStoreWikiPort, by: KukuluSigner, at: KeeperStanding & KeeperLeiTestimony & { readonly next: string; readonly devices: number | null; readonly floor?: boolean }): Promise<{ readonly tessera: string; readonly v: number; readonly next: string; readonly branch: string } | KeeperRefusal> {
   const routed = "name the successor by hand: lares pulama name-successor on a terminal";
   if (!(at.floor ?? KEEPER_LEI_STANDS)) return refuse("keeper-lei-floor-off", `the keeper lei's floor stands off in this keeper's code (KEEPER_LEI_STANDS), so no kukulu lei licenses a commit; ${routed}`);
   if (!CLOSURE.test(at.next)) return refuse("next-malformed", "the successor's closure reads `sha256:<64 hex>`, as tools/pulama-closure.mjs prints it");

@@ -8,7 +8,7 @@ import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { SwarmRefused } from "@lararium/mesh/swarm-tiddlers";
+import { HandStoreRefused } from "@lararium/mesh/hand-store-tiddlers";
 import { gitTreeOf, keepStagedTree, riteTreeOf } from "../src/commands/rite.js";
 import { BUNDLE_SCHEMA, MANIFEST_FILE, REDECLARE_FILE, bundleIdOf, sealRedeclare, sha256Hex, zeroCounts } from "../src/bundle-manifest.js";
 
@@ -32,7 +32,7 @@ test("RED: the tree comes off the head through git, in the checkout the vessel n
 
 test("RED: a head git holds no commit for, a head that reads as no object name, and a place that holds no checkout each refuse `rite-tree-unreadable`; none reaches git as an option", async () => {
   for (const [head, dirs] of [["f".repeat(40), [dir]], ["--help", [dir]], ["HEAD", [dir]], [git("rev-parse", "HEAD"), [join(dir, "absent")]], [git("rev-parse", "HEAD"), []]] as const) {
-    await expect(gitTreeOf(head, [...dirs]), head).rejects.toSatisfy((e: unknown) => e instanceof SwarmRefused && e.code === "rite-tree-unreadable");
+    await expect(gitTreeOf(head, [...dirs]), head).rejects.toSatisfy((e: unknown) => e instanceof HandStoreRefused && e.code === "rite-tree-unreadable");
   }
 });
 
@@ -43,15 +43,15 @@ test("RED: a keep's head names a house bundle by its id, and the id the vessel d
   expect(await riteTreeOf("keep", bundle, git0, () => bundle)).toBe(bundle);
   expect(asked).toEqual([]);
   for (const head of [git("rev-parse", "HEAD"), "C".repeat(64), `${bundle}0`, "", "--help"]) {
-    await expect(riteTreeOf("keep", head, git0, () => bundle), head).rejects.toSatisfy((e: unknown) => e instanceof SwarmRefused && e.code === "rite-tree-unreadable");
+    await expect(riteTreeOf("keep", head, git0, () => bundle), head).rejects.toSatisfy((e: unknown) => e instanceof HandStoreRefused && e.code === "rite-tree-unreadable");
   }
-  await expect(riteTreeOf("keep", bundle, git0)).rejects.toSatisfy((e: unknown) => e instanceof SwarmRefused && e.code === "rite-tree-unreadable");
+  await expect(riteTreeOf("keep", bundle, git0)).rejects.toSatisfy((e: unknown) => e instanceof HandStoreRefused && e.code === "rite-tree-unreadable");
   expect(asked).toEqual([]);
   const head = git("rev-parse", "HEAD");
   expect(await riteTreeOf("kukulu", head, git0)).toBe(git("rev-parse", "HEAD^{tree}"));
   expect(await riteTreeOf("push", head, git0)).toBe(git("rev-parse", "HEAD^{tree}"));
   // A bundle id handed to a git rite names no commit.
-  await expect(riteTreeOf("kukulu", bundle, git0)).rejects.toSatisfy((e: unknown) => e instanceof SwarmRefused && e.code === "rite-tree-unreadable");
+  await expect(riteTreeOf("kukulu", bundle, git0)).rejects.toSatisfy((e: unknown) => e instanceof HandStoreRefused && e.code === "rite-tree-unreadable");
 });
 
 /** One roster seal for the whole suite, as a house keeps its last seal: an unmoved tree names the same id. */
@@ -75,11 +75,11 @@ test("RED: a keep whose handed-in receipt names a bundle id the staged tree does
   const staged = ".house.keep-0a1b2c";
   const derived = stageBundle(join(home, "backup", staged), "remember the heron\n");
   const heard = "d".repeat(64);   // the id a seat handed in as the receipt's tree and the begin's head
-  await expect(riteTreeOf("keep", heard, gitTreeOf, () => keepStagedTree("backup", staged, home))).rejects.toSatisfy((e: unknown) => e instanceof SwarmRefused && e.code === "rite-tree-differs");
+  await expect(riteTreeOf("keep", heard, gitTreeOf, () => keepStagedTree("backup", staged, home))).rejects.toSatisfy((e: unknown) => e instanceof HandStoreRefused && e.code === "rite-tree-differs");
   expect(await riteTreeOf("keep", derived, gitTreeOf, () => keepStagedTree("backup", staged, home))).toBe(derived);
   // A byte flipped after the cut: the tree reads unwhole, and nothing begins.
   writeFileSync(join(home, "backup", staged, "faces", "f0", "working", "heron.tid"), "remember the herons\n");
-  await expect(riteTreeOf("keep", derived, gitTreeOf, () => keepStagedTree("backup", staged, home))).rejects.toSatisfy((e: unknown) => e instanceof SwarmRefused && e.code === "rite-tree-unreadable");
+  await expect(riteTreeOf("keep", derived, gitTreeOf, () => keepStagedTree("backup", staged, home))).rejects.toSatisfy((e: unknown) => e instanceof HandStoreRefused && e.code === "rite-tree-unreadable");
 });
 
 test("RED: a staged path that escapes its workspace, a workspace the grammar refuses, and a place with no bundle each refuse `rite-tree-unreadable`", () => {

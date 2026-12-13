@@ -90,12 +90,12 @@ function withWard(verb: string, entry: Entry): Entry {
 }
 import { unlockedFaceOrdinals } from "./custody-seat.js";
 import { runPromoteVerb } from "./commands/promote.js";
-import { runSwarmVerb } from "./commands/swarm.js";
+import { runHandStoreVerb } from "./commands/hand-store.js";
 import { runRiteVerb, type RiteAction } from "./commands/rite.js";
 import { PromoteRefused } from "@lararium/mesh/promote";
 import { KapaeRefused } from "@lararium/mesh/promote-kapae";
-import { SwarmRefused, type SwarmWikiPort } from "@lararium/mesh/swarm-tiddlers";
-import { SWARM_VERB_HAND_CODES } from "@lararium/mesh/swarm-door";
+import { HandStoreRefused, type HandStoreWikiPort } from "@lararium/mesh/hand-store-tiddlers";
+import { HAND_STORE_VERB_HAND_CODES } from "@lararium/mesh/hand-store-door";
 import { SENSE_HAND_CODES } from "@lararium/mesh/sensorium-lifecycle";
 import { type PromoteCommandRequest } from "@lararium/mesh/promote-command";
 import { handCodesOf } from "@lararium/mesh/hand-refusal";
@@ -186,7 +186,7 @@ export interface StoreDoorDeps {
    *  road settles a joinee's own fleet as the fold does (road `T34`). Absent on a direct act and at the floor. */
   readonly wornFleet?: () => WornFleet | undefined;
   /** The daemon wiki the swarm's controls rest in, where a daemon stands; absent on a direct act, which refuses every swarm entry by name. */
-  readonly swarmWiki?: SwarmWikiPort;
+  readonly handStoreWiki?: HandStoreWikiPort;
   /**
    * The face the standing composition MOUNTS in its daemon island (lit and proved), by handle index; null where none stands
    * lit. A face's stage read (`kahua-read`) answers `mount` and `mounted` off it, so the seed and the import lay a face's private mirrors only into the one face whose
@@ -297,7 +297,7 @@ const storeEntries = (map: ReadonlyMap<string, string>): ReadonlyMap<string, str
 export const PROMOTE_HAND_CODES: ReadonlyMap<string, string> = storeEntries(handCodesOf("promote", "kapae"));
 
 /** The swarm entries only a hand runs (a lei); `swarm-show` stays open to a seat. */
-export const SWARM_HAND_CODES: ReadonlyMap<string, string> = new Map(Object.entries(SWARM_VERB_HAND_CODES));
+export const HAND_STORE_HAND_CODES: ReadonlyMap<string, string> = new Map(Object.entries(HAND_STORE_VERB_HAND_CODES));
 
 /** The floor's accept moves the vessel's floor: a person's act alone (w26-floor-lane#/the-vessel-pin); a seat reads the status. */
 export const FLOOR_HAND_CODES: ReadonlyMap<string, string> = handCodesOf("floor");
@@ -331,7 +331,7 @@ export const DISK_WRITE_HAND_CODES: ReadonlyMap<string, string> = handCodesOf("r
 export const RITE_HAND_CODES: ReadonlyMap<string, string> = new Map([["rite-abandon", "hand-act-only"]]);
 
 /** The socket's one hand-only table: every code a seat session refuses, promote, swarm, floor, wiki, sense, disk writes and the rite's abandon together. */
-export const STORE_DOOR_HAND_CODES: ReadonlyMap<string, string> = new Map([...PROMOTE_HAND_CODES, ...SWARM_HAND_CODES, ...FLOOR_HAND_CODES, ...WIKI_HAND_CODES, ...SENSE_HAND_DOOR_CODES, ...DISK_WRITE_HAND_CODES, ...RITE_HAND_CODES]);
+export const STORE_DOOR_HAND_CODES: ReadonlyMap<string, string> = new Map([...PROMOTE_HAND_CODES, ...HAND_STORE_HAND_CODES, ...FLOOR_HAND_CODES, ...WIKI_HAND_CODES, ...SENSE_HAND_DOOR_CODES, ...DISK_WRITE_HAND_CODES, ...RITE_HAND_CODES]);
 /** The acts a seat session refuses at the socket: the kahua operator entries (`beyond-profile`) and every entry of the code table. */
 export const STORE_DOOR_HAND_ONLY_ACTS: ReadonlySet<string> = new Set([...KAHUA_OPERATOR_VERBS, ...STORE_DOOR_HAND_CODES.keys()]);
 
@@ -360,7 +360,7 @@ const REFUSALS = [
   NexusPublishError, NexusOfferingInspectError, RaiseSignError, AdmitBundleError, FleetJoinRefused, NexusCabalError,
   CarryBundleError, PromoteError,
   IntentRefused,
-  KahuaRefused, PromoteRefused, KapaeRefused, SwarmRefused,
+  KahuaRefused, PromoteRefused, KapaeRefused, HandStoreRefused,
   FaceVerbRefused, FloorRefused, CanonOfferRefused,
 ] as const;
 
@@ -394,7 +394,7 @@ export const storeRefusalName = (verb: string): string => `${verb}-refused`;
  * `rite-tree-unreadable`), so the CLI's JSON names what refused; a store with no daemon, and every other entry,
  * answers under the entry's own name.
  */
-export const entryRefusalName = (verb: string, err: SwarmRefused): string =>
+export const entryRefusalName = (verb: string, err: HandStoreRefused): string =>
   verb.startsWith("rite-") && err.code !== "swarm-no-daemon" ? err.code : storeRefusalName(verb);
 
 /** Run an entry, answering a refusal as `{ refused, refusal }`: the door's words, and the name it refuses under. */
@@ -404,7 +404,7 @@ async function answer(verb: string, run: () => Promise<Record<string, unknown>>)
     if (err instanceof FaceRouteRefused) return { verb, refused: err.message, refusal: "face-route-refused" };
     // A floor door's refusal carries its own name (`floor-no-charter`, `floor-engine-unoffered`): the entry answers under it, never the verb's.
     if (err instanceof FloorRefused) return { verb, refused: err.message, refusal: err.refusal };
-    if (err instanceof SwarmRefused) return { verb, refused: err.message, refusal: entryRefusalName(verb, err) };
+    if (err instanceof HandStoreRefused) return { verb, refused: err.message, refusal: entryRefusalName(verb, err) };
     if (REFUSALS.some((R) => err instanceof R)) return { verb, refused: (err as Error).message, refusal: storeRefusalName(verb) };
     throw err;
   }
@@ -468,20 +468,20 @@ function storeDoorVerbsBare(deps: StoreDoorDeps): Record<StoreDoorVerb, Entry> {
   };
   const promoteVerb = (action: PromoteCommandRequest["action"], args: Readonly<Record<string, unknown>>) =>
     runPromoteVerb({ repo, ...opt("catalogUrl", deps.catalogUrl), ...opt("face", int(args["face"])), action, args, casDir: deps.casDir ?? casDirForStorage(storageDir), ...opt("restartWiki", deps.restartWiki), ...opt("ward", wardOf(args)) });
-  const swarmVerb = (action: "show" | "lei-kui" | "lei-unstring" | "lei-restring", args: Readonly<Record<string, unknown>>) =>
-    runSwarmVerb({ repo, ...opt("catalogUrl", deps.catalogUrl), ...opt("face", int(args["face"])), action, args, ...opt("wiki", deps.swarmWiki), ...opt("ward", wardOf(args)) });
+  const handStoreVerb = (action: "show" | "lei-kui" | "lei-unstring" | "lei-restring", args: Readonly<Record<string, unknown>>) =>
+    runHandStoreVerb({ repo, ...opt("catalogUrl", deps.catalogUrl), ...opt("face", int(args["face"])), action, args, ...opt("wiki", deps.handStoreWiki), ...opt("ward", wardOf(args)) });
   const riteVerb = (action: RiteAction, args: Readonly<Record<string, unknown>>) =>
-    runRiteVerb({ repo, ...opt("catalogUrl", deps.catalogUrl), ...opt("face", int(args["face"])), action, args, ...opt("wiki", deps.swarmWiki) });
+    runRiteVerb({ repo, ...opt("catalogUrl", deps.catalogUrl), ...opt("face", int(args["face"])), action, args, ...opt("wiki", deps.handStoreWiki) });
   return {
     "rite-begin": (args) => answer("rite-begin", () => riteVerb("begin", args)),
     "rite-land": (args) => answer("rite-land", () => riteVerb("land", args)),
     "rite-abandon": (args) => answer("rite-abandon", () => riteVerb("abandon", args)),
     "rite-receipts": (args) => answer("rite-receipts", () => riteVerb("receipts", args)),
     "rite-offer": (args) => answer("rite-offer", () => riteVerb("offer", args)),
-    "swarm-show": (args) => answer("swarm-show", () => swarmVerb("show", args)),
-    "swarm-lei-kui": (args) => answer("swarm-lei-kui", () => swarmVerb("lei-kui", args)),
-    "swarm-lei-unstring": (args) => answer("swarm-lei-unstring", () => swarmVerb("lei-unstring", args)),
-    "swarm-lei-restring": (args) => answer("swarm-lei-restring", () => swarmVerb("lei-restring", args)),
+    "swarm-show": (args) => answer("swarm-show", () => handStoreVerb("show", args)),
+    "swarm-lei-kui": (args) => answer("swarm-lei-kui", () => handStoreVerb("lei-kui", args)),
+    "swarm-lei-unstring": (args) => answer("swarm-lei-unstring", () => handStoreVerb("lei-unstring", args)),
+    "swarm-lei-restring": (args) => answer("swarm-lei-restring", () => handStoreVerb("lei-restring", args)),
     "promote-prepare": (args) => answer("promote-prepare", () => promoteVerb("prepare", args)),
     "promote-commit": (args) => answer("promote-commit", () => promoteVerb("commit", args)),
     "promote-drop": (args) => answer("promote-drop", () => promoteVerb("drop", args)),

@@ -8,12 +8,12 @@
 import { describe, expect, test } from "vitest";
 import { ed25519SignerFromSeed, ed25519VerifyingKeyFromSeed } from "../src/ed25519-door.js";
 import { WARD_COSIGN_VERBS, faceIntentVerbs } from "../src/intent-verbs.js";
-import { swarmCommand, type SwarmDoorDeps } from "../src/swarm-door.js";
-import { SWARM_LEI_RITES, leiRiteCosigns, wardLeiVerb } from "../src/swarm-lei-rite.js";
+import { handStoreCommand, type HandStoreDoorDeps } from "../src/hand-store-door.js";
+import { HAND_STORE_LEI_RITES, leiRiteCosigns, wardLeiVerb } from "../src/hand-store-lei-rite.js";
 import {
-  SwarmRefused, putSwarmAct, readLei, readSwarmRecord, signSwarmAct, returnLei, swarmActCid, swarmLeiHead, swarmLeiRecordTitle, swarmLeiTitle,
-  type SwarmBodyParts, type SwarmWikiPort,
-} from "../src/swarm-tiddlers.js";
+  HandStoreRefused, putHandStoreAct, readLei, readHandStoreRecord, signHandStoreAct, returnLei, handStoreActCid, handStoreLeiHead, handStoreLeiRecordTitle, handStoreLeiTitle,
+  type HandStoreBodyParts, type HandStoreWikiPort,
+} from "../src/hand-store-tiddlers.js";
 import type { WardCosignAct } from "../src/ward-cosign.js";
 import { soloCosign } from "./ward-cosign-table.js";
 
@@ -21,7 +21,7 @@ const GROUP = "face-group", HEAD = "a".repeat(40), TREE = "b".repeat(40), BRANCH
 const keyed = async (n: number) => ({ key: await ed25519VerifyingKeyFromSeed(new Uint8Array(32).fill(n)), sign: ed25519SignerFromSeed(new Uint8Array(32).fill(n)) });
 const ONE_DEVICE = { accepts: () => true };
 
-function wikiPort(): SwarmWikiPort & { tiddlers: Map<string, string> } {
+function wikiPort(): HandStoreWikiPort & { tiddlers: Map<string, string> } {
   const tiddlers = new Map<string, string>();
   return { tiddlers, read: async (t) => tiddlers.get(t) ?? null, write: async (t, text) => { tiddlers.set(t, text); }, writeNew: async (t, text) => { if (tiddlers.has(t)) return false; tiddlers.set(t, text); return true; },
     list: async (prefix) => [...tiddlers.keys()].filter((t) => t.startsWith(prefix)) };
@@ -33,9 +33,9 @@ async function fixture() {
   const wiki = wikiPort();
   /** A hand-signed lei of one rite, at its own tiddler; hands back the record and its cid. */
   const issue = async (rite: "push" | "kukulu" | "keep") => {
-    const lei = await signSwarmAct({ act: "lei", group: GROUP, rite, reach: "head", branch: BRANCH, head: HEAD, after: null }, hand);
-    await putSwarmAct(wiki, swarmLeiRecordTitle(rite, BRANCH, swarmActCid(lei)), lei);
-    return { lei, cid: swarmActCid(lei) };
+    const lei = await signHandStoreAct({ act: "lei", group: GROUP, rite, reach: "head", branch: BRANCH, head: HEAD, after: null }, hand);
+    await putHandStoreAct(wiki, handStoreLeiRecordTitle(rite, BRANCH, handStoreActCid(lei)), lei);
+    return { lei, cid: handStoreActCid(lei) };
   };
   return { hand, vessel, trust, wiki, issue };
 }
@@ -60,20 +60,20 @@ describe("lei-rite-separates-powers", () => {
     expect(await readLei(f.wiki, { rite: "kukulu", branch: BRANCH, head: HEAD }, f.trust, GROUP, pushOnly)).toMatchObject({ ok: true });
     expect(asked.map((a) => a.verb)).toEqual(["ward-push-lei"]);
     // The head a lei names folds the rite in, so one rite's lei never carries the other's identity.
-    expect(asked[0]!.head).toBe(swarmLeiHead({ rite: "push", reach: "head", branch: BRANCH, head: HEAD, after: null }));
-    expect(swarmLeiHead({ rite: "push", reach: "head", branch: BRANCH, head: HEAD, after: null })).not.toBe(swarmLeiHead({ rite: "kukulu", reach: "head", branch: BRANCH, head: HEAD, after: null }));
+    expect(asked[0]!.head).toBe(handStoreLeiHead({ rite: "push", reach: "head", branch: BRANCH, head: HEAD, after: null }));
+    expect(handStoreLeiHead({ rite: "push", reach: "head", branch: BRANCH, head: HEAD, after: null })).not.toBe(handStoreLeiHead({ rite: "kukulu", reach: "head", branch: BRANCH, head: HEAD, after: null }));
   });
 
   test("RED: a push lei's bytes moved to the kukulu title read as misplaced; CONTROL: at its own title the lei reads", async () => {
     const f = await fixture();
     const { lei, cid } = await f.issue("push");
-    expect(swarmLeiTitle("push", BRANCH)).toBe("$:/lares/swarm/lei/push/feature%2Fx");
-    expect(swarmLeiTitle("kukulu", BRANCH)).toBe("$:/lares/swarm/lei/kukulu/feature%2Fx");
-    const moved = swarmLeiRecordTitle("kukulu", BRANCH, cid);
+    expect(handStoreLeiTitle("push", BRANCH)).toBe("$:/lares/swarm/lei/push/feature%2Fx");
+    expect(handStoreLeiTitle("kukulu", BRANCH)).toBe("$:/lares/swarm/lei/kukulu/feature%2Fx");
+    const moved = handStoreLeiRecordTitle("kukulu", BRANCH, cid);
     f.wiki.tiddlers.set(moved, JSON.stringify(lei));
-    expect(await readSwarmRecord(f.wiki, moved, f.trust, GROUP)).toEqual({ ok: false, refusal: "title" });
+    expect(await readHandStoreRecord(f.wiki, moved, f.trust, GROUP)).toEqual({ ok: false, refusal: "title" });
     expect(await readLei(f.wiki, { rite: "kukulu", branch: BRANCH, head: HEAD }, f.trust, GROUP, ONE_DEVICE)).toEqual({ ok: false, refusal: "title" });
-    expect(await readSwarmRecord(f.wiki, swarmLeiRecordTitle("push", BRANCH, cid), f.trust, GROUP)).toMatchObject({ ok: true });
+    expect(await readHandStoreRecord(f.wiki, handStoreLeiRecordTitle("push", BRANCH, cid), f.trust, GROUP)).toMatchObject({ ok: true });
   });
 
   test("RED: a push lei never spends as a kukulu, and spending it leaves the kukulu lei of the same head unspent; CONTROL: each spends once under its own rite", async () => {
@@ -91,10 +91,10 @@ describe("lei-rite-separates-powers", () => {
 
   test("RED: the rite list holds three names (the restart and keep rites; the exec rite left with the seat fence), and a lei of any other rite forms no record, no title and no ward verb; CONTROL: the push rite registers its co-signed ward verb", async () => {
     const f = await fixture();
-    expect([...SWARM_LEI_RITES]).toEqual(["push", "kukulu", "keep"]);
+    expect([...HAND_STORE_LEI_RITES]).toEqual(["push", "kukulu", "keep"]);
     for (const rite of ["merge", "", "PUSH", "push/x", undefined]) {
-      await expect(signSwarmAct({ act: "lei", group: GROUP, rite, reach: "head", branch: BRANCH, head: HEAD, after: null } as unknown as SwarmBodyParts, f.hand), String(rite)).rejects.toMatchObject({ code: "swarm-shape" });
-      expect(() => swarmLeiTitle(rite as never, BRANCH), String(rite)).toThrow(SwarmRefused);
+      await expect(signHandStoreAct({ act: "lei", group: GROUP, rite, reach: "head", branch: BRANCH, head: HEAD, after: null } as unknown as HandStoreBodyParts, f.hand), String(rite)).rejects.toMatchObject({ code: "swarm-shape" });
+      expect(() => handStoreLeiTitle(rite as never, BRANCH), String(rite)).toThrow(HandStoreRefused);
       await expect(readLei(f.wiki, { rite: rite as never, branch: BRANCH, head: HEAD }, f.trust, GROUP, ONE_DEVICE), String(rite)).rejects.toMatchObject({ code: "swarm-name-malformed" });
     }
     expect(WARD_COSIGN_VERBS).toEqual(["ward-kapae-lower", "ward-push-lei", "ward-keeper-vest"]);
@@ -109,7 +109,7 @@ describe("keep-lei-keeps-its-own-power", () => {
     // A push lei at the workspace's line grants no keep: the house's memory leaves under its own lei alone.
     await expect(returnLei(f.wiki, { rite: "keep" as never, branch: BRANCH, head: HEAD, tree: TREE }, f.trust, GROUP, f.vessel, ONE_DEVICE)).rejects.toMatchObject({ code: "swarm-lei-absent" });
     const keep = await f.issue("keep");
-    expect(swarmLeiTitle("keep" as never, BRANCH)).toBe("$:/lares/swarm/lei/keep/feature%2Fx");
+    expect(handStoreLeiTitle("keep" as never, BRANCH)).toBe("$:/lares/swarm/lei/keep/feature%2Fx");
     // The operator's own unlock strings it and no second device answers: the keep's cut rests on this device (`leiRiteCosigns`).
     expect(leiRiteCosigns("keep" as never)).toBe(false);
     const asked: WardCosignAct[] = [];
@@ -128,7 +128,7 @@ describe("the door issues a lei under its rite", () => {
     const root = await keyed(1);
     const wiki = wikiPort();
     const trust = { hand: (k: string) => k === root.key, vessel: () => false };
-    const deps: SwarmDoorDeps = {
+    const deps: HandStoreDoorDeps = {
       group: GROUP, face: { group: GROUP, grant: (k) => k === root.key }, signer: root, trust, epoch: () => 0, wiki,
       who: { kind: "hand", id: root.key }, cosign: () => soloCosign(GROUP, root),
     };
@@ -138,21 +138,21 @@ describe("the door issues a lei under its rite", () => {
   test("RED: a lei-kui that names no rite, or one outside the list, refuses `swarm-lei-malformed` and writes nothing; CONTROL: a named rite lands under its own title", async () => {
     const s = await stand();
     for (const rite of [undefined, "merge", ""]) {
-      await expect(swarmCommand({ action: "lei-kui", rite, branch: BRANCH, head: HEAD, after: null } as never, s.deps), String(rite)).rejects.toMatchObject({ code: "swarm-lei-malformed" });
+      await expect(handStoreCommand({ action: "lei-kui", rite, branch: BRANCH, head: HEAD, after: null } as never, s.deps), String(rite)).rejects.toMatchObject({ code: "swarm-lei-malformed" });
     }
     expect([...s.wiki.tiddlers.keys()]).toEqual([]);
-    expect(await swarmCommand({ action: "lei-kui", rite: "kukulu", reach: "head", branch: BRANCH, head: HEAD, after: null }, s.deps)).toEqual({ rite: "kukulu", branch: BRANCH, reach: "head", head: HEAD, lei: expect.stringMatching(/^[0-9a-f]{64}$/) });
-    expect([...s.wiki.tiddlers.keys()].every((t) => t.startsWith(`${swarmLeiTitle("kukulu", BRANCH)}/`))).toBe(true);
+    expect(await handStoreCommand({ action: "lei-kui", rite: "kukulu", reach: "head", branch: BRANCH, head: HEAD, after: null }, s.deps)).toEqual({ rite: "kukulu", branch: BRANCH, reach: "head", head: HEAD, lei: expect.stringMatching(/^[0-9a-f]{64}$/) });
+    expect([...s.wiki.tiddlers.keys()].every((t) => t.startsWith(`${handStoreLeiTitle("kukulu", BRANCH)}/`))).toBe(true);
   });
 
   test("RED: a kukulu lei the door issued shows standing for kukulu and absent for push, and each rite keeps its own chain; CONTROL: a push lei issued beside it starts at null", async () => {
     const s = await stand();
-    await swarmCommand({ action: "lei-kui", rite: "kukulu", reach: "head", branch: BRANCH, head: HEAD, after: null }, s.deps);
-    expect(await swarmCommand({ action: "show", rite: "kukulu", branch: BRANCH, head: HEAD }, s.deps)).toMatchObject({ lei: { standing: true } });
-    expect(await swarmCommand({ action: "show", rite: "push", branch: BRANCH, head: HEAD }, s.deps)).toMatchObject({ lei: { standing: false, refusal: "absent", after: null } });
-    await expect(swarmCommand({ action: "show", branch: BRANCH, head: HEAD } as never, s.deps)).rejects.toMatchObject({ code: "swarm-lei-malformed" });
+    await handStoreCommand({ action: "lei-kui", rite: "kukulu", reach: "head", branch: BRANCH, head: HEAD, after: null }, s.deps);
+    expect(await handStoreCommand({ action: "show", rite: "kukulu", branch: BRANCH, head: HEAD }, s.deps)).toMatchObject({ lei: { standing: true } });
+    expect(await handStoreCommand({ action: "show", rite: "push", branch: BRANCH, head: HEAD }, s.deps)).toMatchObject({ lei: { standing: false, refusal: "absent", after: null } });
+    await expect(handStoreCommand({ action: "show", branch: BRANCH, head: HEAD } as never, s.deps)).rejects.toMatchObject({ code: "swarm-lei-malformed" });
     // The push chain holds no lei, so its first names no predecessor: the kukulu lei never counts as the one it follows.
-    await expect(swarmCommand({ action: "lei-kui", rite: "push", reach: "head", branch: BRANCH, head: HEAD, after: null }, s.deps)).resolves.toEqual({ rite: "push", branch: BRANCH, reach: "head", head: HEAD, lei: expect.stringMatching(/^[0-9a-f]{64}$/) });
-    expect(await swarmCommand({ action: "show", rite: "push", branch: BRANCH, head: HEAD }, s.deps)).toMatchObject({ lei: { standing: true } });
+    await expect(handStoreCommand({ action: "lei-kui", rite: "push", reach: "head", branch: BRANCH, head: HEAD, after: null }, s.deps)).resolves.toEqual({ rite: "push", branch: BRANCH, reach: "head", head: HEAD, lei: expect.stringMatching(/^[0-9a-f]{64}$/) });
+    expect(await handStoreCommand({ action: "show", rite: "push", branch: BRANCH, head: HEAD }, s.deps)).toMatchObject({ lei: { standing: true } });
   });
 });

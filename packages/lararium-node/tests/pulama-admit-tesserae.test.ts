@@ -6,14 +6,14 @@
 import { describe, expect, test } from "vitest";
 import { canonicalJsonBytes, sha256HexBytesSync } from "@lararium/mesh/crypto";
 import { ed25519SignerFromSeed, ed25519VerifyingKeyFromSeed } from "@lararium/mesh/ed25519-door";
-import { type SwarmWikiPort } from "@lararium/mesh/swarm-tiddlers";
+import { type HandStoreWikiPort } from "@lararium/mesh/hand-store-tiddlers";
 import { pulamaAdmissions, pulamaAdmittedTitle, type SignedPulamaAdmit } from "../src/pulama-admit.js";
 
 const T0 = "0a".repeat(32), T2 = "2b".repeat(32);
 
 async function stand() {
   const recs = new Map<string, string>();
-  const records: SwarmWikiPort = {
+  const records: HandStoreWikiPort = {
     read: async (k) => recs.get(k) ?? null, write: async (k, v) => { recs.set(k, v); },
     writeNew: async (k, v) => { if (recs.has(k)) return false; recs.set(k, v); return true; }, list: async (p) => [...recs.keys()].filter((k) => k.startsWith(p)),
   };

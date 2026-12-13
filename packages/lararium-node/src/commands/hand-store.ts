@@ -1,12 +1,12 @@
 /**
- * swarm — the store holder runs the lei's hand-only records against the daemon wiki: the lei's home until leis get one of their own.
+ * hand-store — the store holder runs the lei's hand-only records against the daemon wiki: the lei's home until leis get one of their own.
  *
  * A lei lands in the daemon wiki under `$:/lares/swarm/`. The signer is the face's root seed, loaded only for the records that sign;
  * `show` reads and never touches the seed. The wiki is checked first: with no standing daemon every record refuses by name before a
  * face loads.
  *
  * A kui or an unstring record that carries `signed` lands a HAND RECORD: the hand signed it at the pūlama's hand door, where the
- * face root rests, so this record opens no ward and loads no seed; the swarm door's `lei-land` verifies the record against the face
+ * face root rests, so this record opens no ward and loads no seed; the hand store door's `lei-land` verifies the record against the face
  * and runs the act it names over the record's own signature (a restring lands as the kui after the tip it names).
  * Meme: lar:///ha.ka.ba/lares/docs/pono/seat-harness
  */
@@ -14,32 +14,32 @@ import { wardRootSigner } from "../ward-signer.js";
 import { loadPersonaGroupRootVerifyingKey } from "../node-vessel-identity.js";
 import type { WardCredential } from "../ward-credential.js";
 import type { Repo } from "@automerge/automerge-repo";
-import { SwarmRefused, type SwarmLeiReach, type SwarmSignerPort, type SwarmWikiPort } from "@lararium/mesh/swarm-tiddlers";
+import { HandStoreRefused, type HandStoreLeiReach, type HandStoreSignerPort, type HandStoreWikiPort } from "@lararium/mesh/hand-store-tiddlers";
 import { faceRecordsOf } from "@lararium/mesh/face-reading";
-import { swarmCommand, type SwarmRequest } from "@lararium/mesh/swarm-door";
-import { type SwarmLeiRite } from "@lararium/mesh/swarm-lei-rite";
+import { handStoreCommand, type HandStoreRequest } from "@lararium/mesh/hand-store-door";
+import { type HandStoreLeiRite } from "@lararium/mesh/hand-store-lei-rite";
 import { loadFaceFold, nodeWardCosignPortOf, IntentRefused, type FaceFold } from "./intent.js";
 
-export async function runSwarmVerb(opts: {
-  repo: Repo; catalogUrl?: string; face?: number; action: SwarmRequest["action"];
-  args: Readonly<Record<string, unknown>>; wiki?: SwarmWikiPort;
+export async function runHandStoreVerb(opts: {
+  repo: Repo; catalogUrl?: string; face?: number; action: HandStoreRequest["action"];
+  args: Readonly<Record<string, unknown>>; wiki?: HandStoreWikiPort;
   /** The face's ward route for this act: a lei of either rite signs under it alone (seat-harness#/the-ward). */
   ward?: WardCredential;
 }): Promise<Record<string, unknown>> {
-  if (!opts.wiki) throw new SwarmRefused("swarm-no-daemon", "no standing daemon: swarm controls need the founded wiki");
+  if (!opts.wiki) throw new HandStoreRefused("swarm-no-daemon", "no standing daemon: swarm controls need the founded wiki");
   let loaded: FaceFold;
   try { loaded = await loadFaceFold(opts.repo, opts.catalogUrl, { index: opts.face }); }
-  catch (e) { if (e instanceof IntentRefused) throw new SwarmRefused("face-log-unreadable", e.message); throw e; }
+  catch (e) { if (e instanceof IntentRefused) throw new HandStoreRefused("face-log-unreadable", e.message); throw e; }
   const { group, index, face, personaPlane, signer } = loaded;
-  if (!personaPlane) throw new SwarmRefused("face-log-unreadable", "the catalog names no persona plane for the face");
+  if (!personaPlane) throw new HandStoreRefused("face-log-unreadable", "the catalog names no persona plane for the face");
   const projection = face.project(faceRecordsOf([personaPlane.doc()], group), group);
-  if (!projection.founded || projection.fork) throw new SwarmRefused("face-log-unreadable", "the face's signed log does not fold");
+  if (!projection.founded || projection.fork) throw new HandStoreRefused("face-log-unreadable", "the face's signed log does not fold");
   const grant = (key: string) => face.currentSigner(key);
-  // `show` signs nothing, so it never opens the ward; a signing record signs through the ward signer (S1's SwarmSignerPort), the root
+  // `show` signs nothing, so it never opens the ward; a signing record signs through the ward signer (S1's HandStoreSignerPort), the root
   // seed opening fresh under this act's ward route at its signature and zeroing after it. The route is asked at the signature, so
   // a co-signed act the gate holds asks no route at all.
-  let signing: SwarmSignerPort = { key: "", sign: async () => { throw new SwarmRefused("swarm-show-signs-nothing", "show holds no signer"); } };
-  const wardRefusal = (e: unknown): unknown => (e instanceof Error && /^ward-/.test(e.message) ? new SwarmRefused(e.message.split(":")[0]!, e.message) : e);
+  let signing: HandStoreSignerPort = { key: "", sign: async () => { throw new HandStoreRefused("swarm-show-signs-nothing", "show holds no signer"); } };
+  const wardRefusal = (e: unknown): unknown => (e instanceof Error && /^ward-/.test(e.message) ? new HandStoreRefused(e.message.split(":")[0]!, e.message) : e);
   const handRecord = (opts.action === "lei-kui" || opts.action === "lei-unstring") && opts.args["signed"] !== undefined;
   if (opts.action !== "show" && !handRecord) {
     const key = await loadPersonaGroupRootVerifyingKey(index);
@@ -50,13 +50,13 @@ export async function runSwarmVerb(opts: {
     } };
   }
   const str = (key: string): string => (typeof opts.args[key] === "string" ? opts.args[key] as string : "");
-  const request: SwarmRequest = handRecord ? { action: "lei-land", record: opts.args["signed"] }
-    : opts.action === "show" ? { action: "show", ...(str("branch") ? { rite: opts.args["rite"] as SwarmLeiRite, branch: str("branch"), ...(str("head") ? { head: str("head") } : {}) } : {}) }
+  const request: HandStoreRequest = handRecord ? { action: "lei-land", record: opts.args["signed"] }
+    : opts.action === "show" ? { action: "show", ...(str("branch") ? { rite: opts.args["rite"] as HandStoreLeiRite, branch: str("branch"), ...(str("head") ? { head: str("head") } : {}) } : {}) }
     // An unstring names its lei by cid; the hand signs the record and no co-sign waits.
-    : opts.action === "lei-unstring" ? { action: "lei-unstring", rite: opts.args["rite"] as SwarmLeiRite, branch: str("branch"), lei: str("lei") }
+    : opts.action === "lei-unstring" ? { action: "lei-unstring", rite: opts.args["rite"] as HandStoreLeiRite, branch: str("branch"), lei: str("lei") }
     // A restring names the newer lei's terms; the door fills `after` from the line's tip.
-    : opts.action === "lei-restring" ? { action: "lei-restring", rite: opts.args["rite"] as SwarmLeiRite, branch: str("branch"),
-        ...(opts.args["reach"] !== undefined ? { reach: opts.args["reach"] as SwarmLeiReach } : {}),
+    : opts.action === "lei-restring" ? { action: "lei-restring", rite: opts.args["rite"] as HandStoreLeiRite, branch: str("branch"),
+        ...(opts.args["reach"] !== undefined ? { reach: opts.args["reach"] as HandStoreLeiReach } : {}),
         ...(opts.args["returns"] !== undefined ? { returns: opts.args["returns"] as number } : {}),
         ...(opts.args["head"] !== undefined ? { head: opts.args["head"] as string } : {}),
         ...(opts.args["confirm"] === true ? { confirm: true } : {}) }
@@ -64,12 +64,12 @@ export async function runSwarmVerb(opts: {
     // follows on its rite's line at the branch (`show` reads it), null for the first there; an absent one refuses.
     // The reach: absent reads wide (the lei names its `returns` and no head); `reach: "head"` pins the `head` it names. The door
     // refuses a lei that mixes the two, so a head handed in beside the wide default never passes as a pin.
-    : { action: "lei-kui", rite: opts.args["rite"] as SwarmLeiRite, branch: str("branch"), after: opts.args["after"] as string | null,
-        ...(opts.args["reach"] !== undefined ? { reach: opts.args["reach"] as SwarmLeiReach } : {}),
+    : { action: "lei-kui", rite: opts.args["rite"] as HandStoreLeiRite, branch: str("branch"), after: opts.args["after"] as string | null,
+        ...(opts.args["reach"] !== undefined ? { reach: opts.args["reach"] as HandStoreLeiReach } : {}),
         ...(opts.args["returns"] !== undefined ? { returns: opts.args["returns"] as number } : {}),
         ...(opts.args["head"] !== undefined ? { head: opts.args["head"] as string } : {}),
         ...(opts.args["confirm"] === true ? { confirm: true } : {}) };
-  return await swarmCommand(request, {
+  return await handStoreCommand(request, {
     group, face: { group, grant }, signer: signing, epoch: () => face.lineage[face.lineage.length - 1]!.epoch, wiki: opts.wiki,
     // The vessel and lead trust join at the slices that sign roster and lane state; at S1 the hand alone signs.
     trust: { hand: grant, vessel: () => false },

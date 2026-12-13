@@ -366,11 +366,11 @@ export const SECRET_HOME_ID = bagUri("secret");
 export const ANSWER_HOME_ID = "lar:///ha.ka.ba/vessel/answers";
 
 /** The swarm's live controls (lei, go, lane state, roster, receipts) title under this prefix (their records rest in the vessel's sealed custody tiddler, `swarm-records.json`). */
-export const SWARM_URI_PREFIX = "$:/lares/swarm/";
+export const HAND_STORE_URI_PREFIX = "$:/lares/swarm/";
 
-/** True for a title that starts with `SWARM_URI_PREFIX` as spelled, or resolves under it through a dot segment. */
-export function isSwarmUri(title: string): boolean {
-  return title.startsWith(SWARM_URI_PREFIX) || resolvedTitlePath(title).startsWith(SWARM_URI_PREFIX);
+/** True for a title that starts with `HAND_STORE_URI_PREFIX` as spelled, or resolves under it through a dot segment. */
+export function isHandStoreUri(title: string): boolean {
+  return title.startsWith(HAND_STORE_URI_PREFIX) || resolvedTitlePath(title).startsWith(HAND_STORE_URI_PREFIX);
 }
 
 export { resolvedTitlePath };

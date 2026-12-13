@@ -33,41 +33,41 @@
  * Meme: lar:///ha.ka.ba/lares/docs/pono/the-worn-house#/the-pulama
  */
 import {
-  SwarmRefused,
-  swarmActCid,
-  swarmLeiRecordTitle,
-  swarmLeiUnstrungTitle,
-  verifySwarmRecord,
-  type SignedSwarmAct,
-  type SwarmTrust,
-  type SwarmWikiPort,
-} from "@lararium/mesh/swarm-tiddlers";
-import { beginRite, landRite, pendingBegins } from "@lararium/mesh/swarm-tessera";
+  HandStoreRefused,
+  handStoreActCid,
+  handStoreLeiRecordTitle,
+  handStoreLeiUnstrungTitle,
+  verifyHandStoreRecord,
+  type SignedHandStoreAct,
+  type HandStoreTrust,
+  type HandStoreWikiPort,
+} from "@lararium/mesh/hand-store-tiddlers";
+import { beginRite, landRite, pendingBegins } from "@lararium/mesh/hand-store-tessera";
 import { type WardActWitness } from "@lararium/mesh/ward-cosign";
 import type { KukuluRiteAt, KukuluRitePort } from "./kukulu-gate.js";
 
 const NO_COSIGN: WardActWitness = { accepts: () => true };
-const trustOf = (at: KukuluRiteAt): SwarmTrust => {
+const trustOf = (at: KukuluRiteAt): HandStoreTrust => {
   const pulama = at.by.key.toLowerCase();
   return { hand: (key) => at.hand(key), vessel: (key) => key.toLowerCase() === pulama };
 };
 
 /** Land one offered tiddler at the title its own body belongs at, where the family's reader verifies it there. */
-async function landOffered(records: SwarmWikiPort, raw: unknown, trust: SwarmTrust, at: KukuluRiteAt): Promise<void> {
+async function landOffered(records: HandStoreWikiPort, raw: unknown, trust: HandStoreTrust, at: KukuluRiteAt): Promise<void> {
   let title: string;
   try {
-    const act = raw as SignedSwarmAct;
-    if (act.body.act === "lei") title = swarmLeiRecordTitle(act.body.rite, act.body.branch, swarmActCid(act));
-    else if (act.body.act === "lei-unstrung") title = swarmLeiUnstrungTitle(act.body.lei);
+    const act = raw as SignedHandStoreAct;
+    if (act.body.act === "lei") title = handStoreLeiRecordTitle(act.body.rite, act.body.branch, handStoreActCid(act));
+    else if (act.body.act === "lei-unstrung") title = handStoreLeiUnstrungTitle(act.body.lei);
     else return;
     if (act.body.act === "lei" && (act.body.rite !== "kukulu" || act.body.branch !== at.branch)) return;
   } catch { return; }
   const text = JSON.stringify(raw);
-  if (verifySwarmRecord(text, title, trust, at.group).ok) await records.writeNew(title, text);
+  if (verifyHandStoreRecord(text, title, trust, at.group).ok) await records.writeNew(title, text);
 }
 
 /** The kūkulu rite's port over the pūlama's record store. */
-export function kukuluRiteOver(records: SwarmWikiPort): KukuluRitePort {
+export function kukuluRiteOver(records: HandStoreWikiPort): KukuluRitePort {
   // ONE RITE BEGINS AT A TIME: two hellos for one tree never interleave their writes.
   let turn: Promise<unknown> = Promise.resolve();
   const inTurn = <T>(act: () => Promise<T>): Promise<T> => { const run = turn.then(act, act); turn = run.catch(() => undefined); return run; };
@@ -80,14 +80,14 @@ export function kukuluRiteOver(records: SwarmWikiPort): KukuluRitePort {
       // retry over another image begins its own. A lei the hand unstrung since (the pūlama's own records hold every unstring its
       // hand door signs, whatever offer a vessel carries) serves no retry: the begin below refuses by the lei's own reading.
       const standing = (await pendingBegins(records, "kukulu", at.branch)).find((p) => p.group === at.group && p.head === at.head && p.image === at.image);
-      if (standing !== undefined && (await records.read(swarmLeiUnstrungTitle(standing.lei))) === null) return { ok: true as const, tessera: standing.tessera, lei: standing.lei, n: standing.n };
+      if (standing !== undefined && (await records.read(handStoreLeiUnstrungTitle(standing.lei))) === null) return { ok: true as const, tessera: standing.tessera, lei: standing.lei, n: standing.n };
       try {
         const begun = await beginRite(records, { rite: "kukulu", branch: at.branch, head: at.head, tree: at.tree, ...(at.image === undefined ? {} : { image: at.image }) }, trust, at.group, at.by, NO_COSIGN);
         return { ok: true as const, tessera: begun.tessera, lei: begun.lei, n: begun.n };
       } catch (err) {
         // ONE LINE, EVERY LIT FACE'S LEI: the pūlama's store rests each face's kukulu lei under the branch's one line, so a
         // face whose hand strung none there reads the other faces' tiddlers as another group's. That face has no lei here.
-        if (err instanceof SwarmRefused) return { ok: false as const, refusal: err.code === "swarm-lei-group" ? "swarm-lei-absent" : err.code };
+        if (err instanceof HandStoreRefused) return { ok: false as const, refusal: err.code === "swarm-lei-group" ? "swarm-lei-absent" : err.code };
         throw err;
       }
     }),

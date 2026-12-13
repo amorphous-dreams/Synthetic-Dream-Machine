@@ -11,7 +11,7 @@
  */
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join, sep } from "node:path";
-import { ANSWER_HOME_ID, DAEMON_BAG_ID, SECRET_HOME_ID, SWARM_URI_PREFIX } from "../../packages/lararium-mesh/src/lar-uris.js";
+import { ANSWER_HOME_ID, DAEMON_BAG_ID, SECRET_HOME_ID, HAND_STORE_URI_PREFIX } from "../../packages/lararium-mesh/src/lar-uris.js";
 import { FACE_PLANES } from "../../packages/lararium-node/src/bag-paths.js";
 import { stagedFaceRoot } from "./instance.js";
 
@@ -44,7 +44,7 @@ const PRIVATE_HOMES = [ANSWER_HOME_ID, SECRET_HOME_ID, DAEMON_BAG_ID];
 
 /** True for a title of a private home's families: a verb's answers, the secret home's, the daemon document's, the swarm's. */
 export function namesPrivateHome(title: string): boolean {
-  if (title.startsWith(SWARM_URI_PREFIX)) return true;
+  if (title.startsWith(HAND_STORE_URI_PREFIX)) return true;
   return PRIVATE_HOMES.some((home) => title === home || title.startsWith(`${home}/`));
 }
 

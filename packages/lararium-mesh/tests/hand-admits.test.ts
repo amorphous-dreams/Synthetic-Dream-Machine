@@ -7,7 +7,7 @@
  */
 import { describe, expect, test } from "vitest";
 import { HAND_ADMITS, handActOf, handCodeOf, handCodesOf, askerRefusal } from "../src/hand-refusal.js";
-import { SWARM_VERB_HAND_CODES } from "../src/swarm-door.js";
+import { HAND_STORE_VERB_HAND_CODES } from "../src/hand-store-door.js";
 import { PROMOTE_PANEL_HAND_CODES, PROMOTE_PANEL_VERBS } from "../src/promote-main-verbs.js";
 import { SENSE_HAND_CODES } from "../src/sensorium-lifecycle.js";
 
@@ -32,7 +32,7 @@ describe("one table holds every hand code", () => {
   });
 
   test("the mesh wings read as views of the one table", () => {
-    expect(SWARM_VERB_HAND_CODES).toEqual(Object.fromEntries(handCodesOf("swarm")));
+    expect(HAND_STORE_VERB_HAND_CODES).toEqual(Object.fromEntries(handCodesOf("swarm")));
     expect(SENSE_HAND_CODES).toEqual(Object.fromEntries(handCodesOf("sense")));
     expect(PROMOTE_PANEL_HAND_CODES).toEqual(Object.fromEntries(PROMOTE_PANEL_VERBS.map((v) => [v, handCodeOf(v)])));
   });

@@ -1,12 +1,12 @@
 /**
- * swarm-verbs — the store door names the swarm tiddlers: each acts as a face, the hand-only set carries `swarm-needs-hand` for the three
+ * hand-store-verbs — the store door names the hand store tiddlers: each acts as a face, the hand-only set carries `swarm-needs-hand` for the three
  * that set or issue, `swarm-show` stays open to a seat, the socket's hand-only table merges the promote and swarm codes, and with no
  * standing daemon wiki every tiddler refuses by name before it loads a face.
  * Every red pairs with a CONTROL. Meme: lar:///ha.ka.ba/lares/docs/pono/seat-harness
  */
 import { expect, test } from "vitest";
 import {
-  KAHUA_OPERATOR_VERBS, PROMOTE_HAND_CODES, STORE_DOOR_FACE_VERBS, STORE_DOOR_HAND_CODES, STORE_DOOR_HAND_ONLY_ACTS, STORE_DOOR_VERBS, SWARM_HAND_CODES,
+  KAHUA_OPERATOR_VERBS, PROMOTE_HAND_CODES, STORE_DOOR_FACE_VERBS, STORE_DOOR_HAND_CODES, STORE_DOOR_HAND_ONLY_ACTS, STORE_DOOR_VERBS, HAND_STORE_HAND_CODES,
   storeDoorReactors, type StoreDoorDeps,
 } from "../src/store-door-verbs.js";
 
@@ -25,13 +25,13 @@ test("RED: every swarm tiddler is a store-door verb that acts as a face; CONTROL
 });
 
 test("RED: the hand-only swarm tiddlers carry `swarm-needs-hand`; CONTROL: swarm-show is not hand-only", () => {
-  expect(Object.fromEntries(SWARM_HAND_CODES)).toEqual({ "swarm-lei-kui": "swarm-needs-hand", "swarm-lei-unstring": "swarm-needs-hand", "swarm-lei-restring": "swarm-needs-hand" });
-  expect(SWARM_HAND_CODES.has("swarm-show")).toBe(false);
+  expect(Object.fromEntries(HAND_STORE_HAND_CODES)).toEqual({ "swarm-lei-kui": "swarm-needs-hand", "swarm-lei-unstring": "swarm-needs-hand", "swarm-lei-restring": "swarm-needs-hand" });
+  expect(HAND_STORE_HAND_CODES.has("swarm-show")).toBe(false);
 });
 
 test("RED: the socket's hand-only table holds the kahua, promote and swarm tiddlers together; CONTROL: the promote codes stand unchanged and the open tiddlers join none", () => {
-  for (const tiddler of [...KAHUA_OPERATOR_VERBS, ...PROMOTE_HAND_CODES.keys(), ...SWARM_HAND_CODES.keys()]) expect(STORE_DOOR_HAND_ONLY_ACTS.has(tiddler), tiddler).toBe(true);
-  for (const [tiddler, code] of [...PROMOTE_HAND_CODES, ...SWARM_HAND_CODES]) expect(STORE_DOOR_HAND_CODES.get(tiddler), tiddler).toBe(code);
+  for (const tiddler of [...KAHUA_OPERATOR_VERBS, ...PROMOTE_HAND_CODES.keys(), ...HAND_STORE_HAND_CODES.keys()]) expect(STORE_DOOR_HAND_ONLY_ACTS.has(tiddler), tiddler).toBe(true);
+  for (const [tiddler, code] of [...PROMOTE_HAND_CODES, ...HAND_STORE_HAND_CODES]) expect(STORE_DOOR_HAND_CODES.get(tiddler), tiddler).toBe(code);
   for (const open of ["swarm-show", "promote-prepare", "kapae-flag", "promote-list", "kahua-propose"]) expect(STORE_DOOR_HAND_ONLY_ACTS.has(open), open).toBe(false);
 });
 

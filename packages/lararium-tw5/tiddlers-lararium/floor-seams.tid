@@ -224,8 +224,8 @@ GUARDS intent-handle-social e2e herm-floor
 GUARDS intent-handle-social node-e2e fleet-join-dial
 
 SEAM swarm-spirit-floor-queue
-MOVES swarm-spirit-floor-queue m swarm-* spirit-* spirit-shrine/* shrine-pin* oracle-cast* ddate* oracle-loop*
-MOVES swarm-spirit-floor-queue n swarm-wiki*
+MOVES swarm-spirit-floor-queue m swarm-* hand-store-* spirit-* spirit-shrine/* shrine-pin* oracle-cast* ddate* oracle-loop*
+MOVES swarm-spirit-floor-queue n hand-store-wiki*
 MOVES swarm-spirit-floor-queue t floor-owes* floor-core* floor-ledger* flowstate-* floor-judge-cap* modules/floor oracle-cast-verb*
 MOVES swarm-spirit-floor-queue c commands/spirit* commands/lei* spirit-words* floor-gate* commands/work-floor commands/work work-door*
 GUARDS swarm-spirit-floor-queue path packages/lararium-tw5/tests/floor-owes.test.ts packages/lararium-tw5/tests/floor-core.test.ts packages/lararium-tw5/tests/floor-ledger.test.ts packages/lararium-tw5/tests/flowstate-dials.test.ts packages/lararium-tw5/tests/flowstate-gauges.test.ts packages/lararium-tw5/tests/floor-judge-grant.test.ts packages/lares-cli/tests/floor-gate.test.ts
@@ -331,7 +331,7 @@ MOVES intent-handle-social m chore-ask*
 MOVES intent-handle-social n chore-face* flow-read-face*
 MOVES intent-handle-social c commands/flow-run* commands/handle* commands/intent* handle-carriage*
 
-MOVES swarm-spirit-floor-queue n commands/swarm* discordian-*
+MOVES swarm-spirit-floor-queue n commands/hand-store* discordian-*
 MOVES swarm-spirit-floor-queue t ddate-verb* macros/ddate* macros/spirit-unfold* widgets/action-oracle-cast* filters/security-class* seat-wake* modules/seat-wake*
 MOVES swarm-spirit-floor-queue c commands/oracle-cmd* commands/ddate-cmd*
 

@@ -12,13 +12,13 @@ import { canonicalJsonBytes } from "@lararium/mesh/crypto";
 import { ed25519SignerFromSeed, ed25519VerifyingKeyFromSeed, verifyEd25519 } from "@lararium/mesh/ed25519-door";
 import { signKukuluVouch } from "@lararium/mesh/kukulu-vouch";
 import {
-  signSwarmAct,
-  swarmActCid,
-  swarmLeiReturnedPrefix,
-  type SignedSwarmAct,
-  type SwarmSignerPort,
-  type SwarmWikiPort,
-} from "@lararium/mesh/swarm-tiddlers";
+  signHandStoreAct,
+  handStoreActCid,
+  handStoreLeiReturnedPrefix,
+  type SignedHandStoreAct,
+  type HandStoreSignerPort,
+  type HandStoreWikiPort,
+} from "@lararium/mesh/hand-store-tiddlers";
 import { PULAMA_TESSERA_DOMAIN } from "@lararium/mesh/domains";
 import type { CustodyHolder } from "../src/custody-holder.js";
 import { kukuluGate, pulamaSignerOf, vouchSignerOf } from "../src/kukulu-gate.js";
@@ -54,15 +54,15 @@ afterEach(async () => { await fx?.drop(); fx = null; for (const d of dirs.splice
 async function stand() {
   const dir = mkdtempSync(join(tmpdir(), "lar-pulama-admit-"));
   dirs.push(dir);
-  const records: SwarmWikiPort = pulamaRecords(dir), image = pulamaImage(dir), admissions = pulamaAdmissions(records);
+  const records: HandStoreWikiPort = pulamaRecords(dir), image = pulamaImage(dir), admissions = pulamaAdmissions(records);
   fx = await standPulama("pulama-admit", (kept: CustodyHolder) => kukuluGate({
     holder: kept, hand: (ordinal) => loadPersonaGroupRootVerifyingKey(ordinal), rite: kukuluRiteOver(records), image: () => image.raised(), admissions,
   }));
   const face = await fx.kept.foundFace({ group: personaGroupDigest(GROUP), ordinal: 0, slots: fixtureSlots });
   expect((await fx.local.unlockFace({ ordinal: 0 }, fixtureRoute)).reading).toBe("opens");
   const root = await generateOrLoadPersonaGroupRoot(0, fixtureWard());
-  const hand: SwarmSignerPort = { key: root.verifyingKey, sign: async (bytes) => (await wardRootSigner(0, fixtureWard(), "a swarm control")).sign(bytes) };
-  const lei: SignedSwarmAct = await signSwarmAct({ act: "lei", group: GROUP, rite: "kukulu", branch: BRANCH, after: null, reach: "wide", returns: 2 }, hand);
+  const hand: HandStoreSignerPort = { key: root.verifyingKey, sign: async (bytes) => (await wardRootSigner(0, fixtureWard(), "a swarm control")).sign(bytes) };
+  const lei: SignedHandStoreAct = await signHandStoreAct({ act: "lei", group: GROUP, rite: "kukulu", branch: BRANCH, after: null, reach: "wide", returns: 2 }, hand);
   const vouch = async (img = IMAGE) => signKukuluVouch({ group: GROUP, branch: BRANCH, head: HEAD, tree: TREE, image: img }, await vouchSignerOf(fx!.local));
   const hello = async (offer: unknown): Promise<string> => {
     try { return (await fx!.vessel(offer).unlock([])).reading; }
@@ -71,7 +71,7 @@ async function stand() {
   const lines: string[] = [];
   const door = pulamaHandDoor({ holder: fx.kept, server: fx.server, image, records, admissions, onLog: (l) => lines.push(l) });
   const pulamaKey = (await pulamaSignerOf(fx.kept)).key;
-  const returns = async (): Promise<number> => (await records.list(swarmLeiReturnedPrefix(swarmActCid(lei)))).length;
+  const returns = async (): Promise<number> => (await records.list(handStoreLeiReturnedPrefix(handStoreActCid(lei)))).length;
   const reserved = async (img: string): Promise<number> => (await records.list(pulamaReservedPrefix(img))).length;
   return { fx, face, records, image, admissions, lei, vouch, hello, door, lines, pulamaKey, returns, reserved };
 }

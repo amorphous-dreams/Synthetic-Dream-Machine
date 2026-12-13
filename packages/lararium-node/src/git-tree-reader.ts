@@ -18,7 +18,7 @@ import { createHash } from "node:crypto";
 import { closeSync, existsSync, openSync, readFileSync, readSync, readdirSync, statSync } from "node:fs";
 import { isAbsolute, join, resolve } from "node:path";
 import { constants, inflateSync } from "node:zlib";
-import { SwarmRefused } from "@lararium/mesh/swarm-tiddlers";
+import { HandStoreRefused } from "@lararium/mesh/hand-store-tiddlers";
 
 export interface GitObject { readonly type: string; readonly data: Buffer; /** How many deltas the read crossed to reach these bytes. */ readonly deltas: number }
 
@@ -178,6 +178,7 @@ export async function readGitObject(gitDir: string, name: string): Promise<GitOb
 /**
  * The tree a head names, read out of the first checkout whose store holds that commit. A head that reads as no object name,
  * a checkout with no store, a head no store holds, and bytes that hash to another name each refuse `rite-tree-unreadable`.
+ * Rite callers share HandStoreRefused with the signed store that carries their lei and tessera records.
  */
 export async function treeOfHead(head: string, checkouts: readonly string[]): Promise<string> {
   let why = "no checkout named";
@@ -195,5 +196,5 @@ export async function treeOfHead(head: string, checkouts: readonly string[]): Pr
       why = err instanceof Error ? err.message : String(err);
     }
   }
-  throw new SwarmRefused("rite-tree-unreadable", `no checkout this vessel reaches yields a tree for the head ${head.slice(0, 64)} (${why})`);
+  throw new HandStoreRefused("rite-tree-unreadable", `no checkout this vessel reaches yields a tree for the head ${head.slice(0, 64)} (${why})`);
 }
