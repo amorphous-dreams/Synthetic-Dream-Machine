@@ -217,6 +217,14 @@ export class MemeProvider {
     }
   }
 
+  /**
+   * Resolve once every change fed so far has reached the projections: both seats bring each owed key due now and drain, as
+   * the sync barrier does, never waiting on a host pace. A flush that waits for named heads reads its island's delivery here.
+   */
+  async quiet(): Promise<void> {
+    await Promise.all([this._titleGate.flush(), this._changesetGate.flush()]);
+  }
+
   // ---------------------------------------------------------------------------
   // Internal
   // ---------------------------------------------------------------------------

@@ -69,7 +69,7 @@ import { TOMBSTONE_NEEDS_HAND, deletedOnDevelop } from "./shore-tombstone.js";
 export const SHORE_VERB = "shore";
 
 /** The acts the verb carries. */
-export const SHORE_OPS = ["list", "sense", "settle", "settle-removal", "restore", "remove", "tombstone", "census", "flush", "base"] as const;
+export const SHORE_OPS = ["list", "sense", "settle", "settle-removal", "restore", "remove", "tombstone", "census", "flush", "base", "heads"] as const;
 export type ShoreOp = (typeof SHORE_OPS)[number];
 
 /**
@@ -224,13 +224,8 @@ export interface ShoreFlush {
  * each still owed reads `unwritten`, with why. Entries ride at most a page each (the outcome's entry cap), and the counts name
  * every entry.
  */
-export async function shoreFlush(projector: LarDiskProjector, opts: { readonly signal?: AbortSignal } = {}): Promise<ShoreFlush> {
+export async function shoreFlush(projector: LarDiskProjector, opts: { readonly signal?: AbortSignal; readonly holds?: ShoreHolds } = {}): Promise<ShoreFlush> {
   const { signal } = opts;
-  const owedBefore = projector.unsettled();
-  const writesBefore = projector.fileWrites();
-  projector.retryFailed();
-  let isIdle = false;
-  const idle = projector.idle().then(() => { isIdle = true; return "idle" as const; });
   let told = signal?.aborted === true;
   let cancel: (() => void) | undefined;
   const aborted = new Promise<"told">((resolve) => {
@@ -238,6 +233,15 @@ export async function shoreFlush(projector: LarDiskProjector, opts: { readonly s
     cancel = () => { told = true; resolve("told"); };
     signal.addEventListener("abort", cancel, { once: true });
   });
+  // THE HEADS COME FIRST: what a writing island held when the flush began reaches this island by sync, so the drain waits
+  // until the view landed it (`headsArrived`); a drain that ran at once read an empty queue while those records still
+  // crossed. The caller's abort ends this wait too.
+  if (opts.holds !== undefined && opts.holds.size > 0 && !told) await Promise.race([projector.headsArrived(opts.holds), aborted]);
+  const owedBefore = projector.unsettled();
+  const writesBefore = projector.fileWrites();
+  projector.retryFailed();
+  let isIdle = false;
+  const idle = projector.idle().then(() => { isIdle = true; return "idle" as const; });
   try {
     // The wait ends on the queue draining or the caller's abort; each reconcile that ends wakes the loop to look again.
     while (!isIdle && !told) {
@@ -268,8 +272,44 @@ export async function shoreFlush(projector: LarDiskProjector, opts: { readonly s
   };
 }
 
-/** One island a vessel asks to flush: its name, and the ask that reaches its shore. */
-export interface ShoreIslandAsk { readonly island: string; readonly ask: () => Promise<unknown> }
+/** The heads a flush waits for, by document id: each head set some writing island's replica held when the flush began. */
+export type ShoreHolds = ReadonlyMap<string, ReadonlyArray<readonly string[]>>;
+
+/** Read a flush's `holds` (`{ <document id>: [[head, ...], ...] }`); null where it names another shape. */
+export function shoreHoldsOf(raw: unknown): ShoreHolds | null {
+  if (raw === undefined) return new Map();
+  if (raw === null || typeof raw !== "object" || Array.isArray(raw)) return null;
+  const holds = new Map<string, string[][]>();
+  for (const [document, sets] of Object.entries(raw as Record<string, unknown>)) {
+    if (!Array.isArray(sets) || !sets.every((h) => Array.isArray(h) && h.every((x) => typeof x === "string" && x !== ""))) return null;
+    holds.set(document, sets as string[][]);
+  }
+  return holds;
+}
+
+/** Fold each island's `heads` answer (`{ documents: { <id>: [head, ...] } }`) into the holds a flush waits for. */
+export function foldShoreHeads(answers: readonly unknown[]): Record<string, string[][]> {
+  const holds: Record<string, string[][]> = {};
+  for (const answer of answers) {
+    const documents = (answer as { documents?: unknown } | null)?.documents;
+    if (documents === null || typeof documents !== "object") continue;
+    for (const [document, heads] of Object.entries(documents as Record<string, unknown>)) {
+      if (!Array.isArray(heads) || heads.length === 0 || !heads.every((h) => typeof h === "string")) continue;
+      (holds[document] ??= []).push(heads as string[]);
+    }
+  }
+  return holds;
+}
+
+/**
+ * One island a vessel asks to flush: its name, the ask that reaches its shore (carrying the heads every writing island held),
+ * and, where the island writes, the ask that reads the heads its replica holds.
+ */
+export interface ShoreIslandAsk {
+  readonly island: string;
+  readonly ask: (holds: Readonly<Record<string, string[][]>>) => Promise<unknown>;
+  readonly heads?: () => Promise<unknown>;
+}
 
 /** One island's part of a vessel-wide flush: its own answer, or why it gave none. */
 export type ShoreFlushIsland =
@@ -291,9 +331,14 @@ export interface ShoreFlushReading {
  * waiting. Nothing here throws.
  */
 export async function flushEveryShore(asks: readonly ShoreIslandAsk[]): Promise<ShoreFlushReading> {
+  // THE HEADS EVERY WRITING ISLAND HOLDS NOW, read before any island drains: a record one island's engine landed reaches the
+  // island that projects it only by sync, so each flush waits until its view landed these. An island whose read refuses or
+  // throws names no heads, and its own flush part names it.
+  const heads = await Promise.all(asks.map(({ heads: read }) => (read ? read().catch(() => null) : Promise.resolve(null))));
+  const holds = foldShoreHeads(heads);
   const one = async ({ island, ask }: ShoreIslandAsk): Promise<ShoreFlushIsland | null> => {
     try {
-      const answer = await ask();
+      const answer = await ask(holds);
       const o = (answer ?? {}) as Record<string, unknown>;
       if (o["ok"] === false) {
         if (o["refusal"] === "no-disk-shore") return null;
@@ -466,7 +511,9 @@ export async function answerShoreSeats(seats: ShoreSeats, args: Readonly<Record<
     const projector = face === seats.worn ? null : seats.lit(face);
     if (projector !== null) asked.push({ face, projector });
   }
-  const parts = await Promise.all(asked.map(async ({ face, projector }) => ({ face, flushed: await shoreFlush(projector) })));
+  const holds = shoreHoldsOf(args["holds"]);
+  if (holds === null) return { ok: false, op, refusal: "shore-answer-incomplete", why: "flush names the heads it waits for by document (`holds`: `{ <document id>: [[head, ...], ...] }`), or none" };
+  const parts = await Promise.all(asked.map(async ({ face, projector }) => ({ face, flushed: await shoreFlush(projector, { holds }) })));
   if (parts.length === 0) return noShore;
   const tagged = <T extends object>(face: number | null, entries: readonly T[]): T[] => face === null || face === seats.worn ? [...entries] : entries.map((r) => ({ ...r, face }));
   const written = parts.flatMap((p) => tagged(p.face, p.flushed.written));
@@ -626,7 +673,15 @@ export async function answerShore(projector: LarDiskProjector, args: Readonly<Re
     if (args["after"] !== undefined && after === null) return { ok: false, op, refusal: "shore-answer-incomplete", why: "census names the page behind by the cursor the page before answered (`after`), or none for the first page" };
     return { ok: true, op, ...(await shoreCensus(projector, after, signal)) };
   }
-  if (op === "flush") return { ok: true, op, ...(await shoreFlush(projector, signal ? { signal } : {})) };
+  if (op === "flush") {
+    const holds = shoreHoldsOf(args["holds"]);
+    if (holds === null) return { ok: false, op, refusal: "shore-answer-incomplete", why: "flush names the heads it waits for by document (`holds`: `{ <document id>: [[head, ...], ...] }`), or none" };
+    return { ok: true, op, ...(await shoreFlush(projector, { ...(signal ? { signal } : {}), holds })) };
+  }
+  if (op === "heads") {
+    // THE HEADS THIS ISLAND'S REPLICA HOLDS, by document: a vessel's flush reads them from each island before any drains.
+    return { ok: true, op, documents: Object.fromEntries(projector.documentHeads()) };
+  }
   if (op === "base") {
     // THE ISLAND PINS ONLY WHAT IT READS ITSELF (`pinAgreement`): the wave names carriers and files, and every hash, the
     // document and the heads come from this projector. The rest gets asked once before the answer leaves, so a pin whose

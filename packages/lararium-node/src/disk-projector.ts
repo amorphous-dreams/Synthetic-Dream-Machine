@@ -107,6 +107,7 @@ import * as pending from "./disk-projector/pending.js";
 import * as removals from "./disk-projector/removals.js";
 import * as settlement from "./disk-projector/settlement.js";
 import * as settleWord from "./disk-projector/settle-word.js";
+import * as headsArrive from "./disk-projector/heads-arrive.js";
 import * as watches from "./disk-projector/watches.js";
 import * as untracked from "./disk-projector/untracked.js";
 import * as writes from "./disk-projector/write.js";
@@ -161,6 +162,9 @@ export class LarDiskProjector {
   protected readonly viewHolds: ProjectorCore["viewHolds"];
   protected readonly farSideClosed: ProjectorCore["farSideClosed"];
   protected readonly docHolds: ProjectorCore["docHolds"];
+  protected readonly replicaHeads: ProjectorCore["replicaHeads"];
+  protected readonly docMoved: ProjectorCore["docMoved"];
+  protected readonly pipelineQuiet: ProjectorCore["pipelineQuiet"];
   protected readonly onRefusal: ProjectorCore["onRefusal"];
   protected readonly capture: ProjectorCore["capture"];
   /** Every carrier whose file vanished from the path its base names, by (bag, carrier). Memory only: a boot's mount scan finds each anew. */
@@ -227,6 +231,9 @@ export class LarDiskProjector {
     this.viewHolds = opts.viewHolds;
     this.farSideClosed = opts.farSideClosed;
     this.docHolds = opts.docHolds;
+    this.replicaHeads = opts.replicaHeads;
+    this.docMoved = opts.docMoved;
+    this.pipelineQuiet = opts.pipelineQuiet;
     this.onRefusal    = opts.onRefusal;
     this.capture      = opts.capture;
     this.onPendingRemoval = opts.onPendingRemoval;
@@ -355,6 +362,16 @@ export class LarDiskProjector {
       }
   > {
     return settleWord.settled(core(this), bagId, carriers);
+  }
+
+  /** The heads this island's replica holds now, by document id: a vessel's flush reads them from every writing island. */
+  documentHeads(): ReadonlyMap<string, readonly string[]> {
+    return headsArrive.documentHeadsNow(core(this));
+  }
+
+  /** WAIT UNTIL THE VIEW HOLDS THE NAMED HEADS, ahead of a flush's drain (`heads-arrive.ts`): no clock, the landing's own note. */
+  headsArrived(holds: ReadonlyMap<string, ReadonlyArray<readonly string[]>>): Promise<headsArrive.HeadsArrival> {
+    return headsArrive.headsArrived(core(this), holds);
   }
 
   /** THE FILES EACH MIRROR'S CHECKOUT NEVER TRACKED, read and never moved (`untracked.ts`). */

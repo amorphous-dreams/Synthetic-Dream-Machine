@@ -103,6 +103,22 @@ export interface LarDiskProjectorOptions {
    * reads every named head as absent.
    */
   readonly docHolds?: (bagId: string, heads: readonly string[]) => boolean;
+  /**
+   * THE HEADS THIS ISLAND'S REPLICA HOLDS, by document id: every document its Repo holds ready. A vessel's flush reads them
+   * from each island that writes, and every island that projects waits for them before it drains (`headsArrived`). Absent,
+   * the island names none.
+   */
+  readonly replicaHeads?: () => ReadonlyMap<string, readonly string[]>;
+  /**
+   * Hear each change the bag's document takes in this replica, a sync merge included: a wait over `docHolds` looks again on
+   * each. Returns the unsubscribe. Absent, such a wait hears only the wiki's change events.
+   */
+  readonly docMoved?: (bagId: string, wake: () => void) => () => void;
+  /**
+   * Resolves once every change the bag's document took so far has crossed this island's pipeline: the store delivered it to
+   * its projections, the wiki's landing drained, and the wiki's change dispatch ran. Absent, a flush waits on the doc alone.
+   */
+  readonly pipelineQuiet?: (bagId: string) => Promise<void>;
   /** Fired on every disk-ward refusal — the island routes it to the daemon VM. */
   readonly onRefusal?: (info: { bagId: string; uri: string; reason: string }) => void;
   /**

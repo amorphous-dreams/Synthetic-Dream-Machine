@@ -46,6 +46,9 @@ export interface ProjectorCore {
   readonly viewHolds: ((bagId: string, uri: string, heads: readonly string[]) => boolean) | undefined;
   readonly farSideClosed: ((bagId: string) => { readonly promise: Promise<void>; readonly cancel: () => void }) | undefined;
   readonly docHolds: ((bagId: string, heads: readonly string[]) => boolean) | undefined;
+  readonly replicaHeads: LarDiskProjectorOptions["replicaHeads"];
+  readonly docMoved: LarDiskProjectorOptions["docMoved"];
+  readonly pipelineQuiet: LarDiskProjectorOptions["pipelineQuiet"];
   readonly onRefusal: ((info: { bagId: string; uri: string; reason: string }) => void) | undefined;
   readonly capture: ((moved: MovedFile) => Promise<CaptureOutcome>) | undefined;
   readonly onPendingRemoval: LarDiskProjectorOptions["onPendingRemoval"];

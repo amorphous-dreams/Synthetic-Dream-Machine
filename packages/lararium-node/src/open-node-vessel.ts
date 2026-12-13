@@ -5789,12 +5789,16 @@ async function prepareNodeBootOn(
   const flushShores = (): Promise<ShoreFlushReading> => {
     const requestedBy = `0x${activeAtom?.key ?? ""}`;
     const asks: ShoreIslandAsk[] = [];
+    // EACH ISLAND NAMES THE HEADS IT HOLDS FIRST (`heads`), and each flush waits until its view landed every writer's: a put
+    // lands through the daemon island's engine and reaches a wiki island's projector only by sync.
     if (daemonHolder) {
-      asks.push({ island: "daemon", ask: () => islandAsk(daemonHolder)((ports) => askIslandVerb({ ...ports, verb: "shore", args: { op: "flush" }, requestedBy, requestId: newRequestId() })).answer });
+      const daemonShore = (args: Record<string, unknown>) => islandAsk(daemonHolder)((ports) => askIslandVerb({ ...ports, verb: "shore", args, requestedBy, requestId: newRequestId() })).answer;
+      asks.push({ island: "daemon", heads: () => daemonShore({ op: "heads" }), ask: (holds) => daemonShore({ op: "flush", holds }) });
     }
     for (const { wikiId } of vmManager?.inspect() ?? []) {
       if ((vmManager.mirrorBagsOf(wikiId) ?? []).length === 0) continue;
-      asks.push({ island: `wiki:${wikiId}`, ask: () => vmManager.placeWikiVerb(wikiId, { verb: "shore", args: { op: "flush" }, requestedBy }) });
+      const wikiShore = (args: Record<string, unknown>) => vmManager.placeWikiVerb(wikiId, { verb: "shore", args, requestedBy });
+      asks.push({ island: `wiki:${wikiId}`, heads: () => wikiShore({ op: "heads" }), ask: (holds) => wikiShore({ op: "flush", holds }) });
     }
     return flushEveryShore(asks);
   };

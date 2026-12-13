@@ -126,9 +126,30 @@ describe("the shore's flush", () => {
     expect((await flushEveryShore([{ island: "daemon", ask: async () => answered }])).whole).toBe(true);
   });
 
+  test("S3b — every island names the heads it holds before any drains, and each flush carries them all", async () => {
+    const carried: Array<Readonly<Record<string, string[][]>>> = [];
+    const answered = { ok: true, op: "flush", written: [], writtenCount: 0, unwritten: [], unwrittenCount: 0, fileWrites: 0, drained: true };
+    const reading = await flushEveryShore([
+      { island: "daemon", heads: async () => ({ ok: true, op: "heads", documents: { docA: ["a1"], docB: ["b1", "b2"] } }), ask: async (holds) => { carried.push(holds); return answered; } },
+      { island: "wiki:notes", heads: async () => ({ ok: true, op: "heads", documents: { docA: ["a0"] } }), ask: async (holds) => { carried.push(holds); return answered; } },
+      { island: "wiki:gone", heads: async () => { throw new Error("the island went away"); }, ask: async (holds) => { carried.push(holds); return answered; } },
+    ]);
+    expect(reading.whole).toBe(true);
+    expect(carried).toEqual(Array.from({ length: 3 }, () => ({ docA: [["a1"], ["a0"]], docB: [["b1", "b2"]] })));
+  });
+
+  test("S3c — a flush that names heads its replica already holds drains as before; a malformed holds refuses by name", async () => {
+    const projector = stand([LANDS], renders);
+    await projector.idle();
+    expect(await answerShore(projector, { op: "flush", holds: { someDoc: [["h1"]] } })).toMatchObject({ ok: true, op: "flush", drained: true });
+    expect(await answerShore(projector, { op: "flush", holds: { someDoc: ["h1"] } })).toMatchObject({ ok: false, op: "flush", refusal: "shore-answer-incomplete" });
+    expect(await answerShore(projector, { op: "heads" })).toEqual({ ok: true, op: "heads", documents: {} });
+    await projector.stop();
+  });
+
   test("RED S4 — the op keeps its verb, and the MCP seat reaches the shore through act", () => {
     expect(SHORE_VERB).toBe("shore");
-    expect(SHORE_OPS).toEqual(["list", "sense", "settle", "settle-removal", "restore", "remove", "tombstone", "census", "flush", "base"]);
+    expect(SHORE_OPS).toEqual(["list", "sense", "settle", "settle-removal", "restore", "remove", "tombstone", "census", "flush", "base", "heads"]);
     const here = dirname(fileURLToPath(import.meta.url));
     const fixture = JSON.parse(readFileSync(join(here, "../../lararium-sensorium/scripts/fixtures/cli-verbs.json"), "utf8")) as { mirrored: string[]; cli_forms: Record<string, string> };
     expect(fixture.mirrored).toContain("act");

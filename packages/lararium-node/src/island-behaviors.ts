@@ -11,6 +11,7 @@
  */
 
 import { inCallScope, takeCallTouches } from "@lararium/mesh/call-touches";
+import { decodeHeads } from "@automerge/automerge-repo";
 import { islandHeadsAsker } from "./heads-rest.js";
 import { storeIsRetired } from "@lararium/mesh/effect-record";
 import { existsSync, realpathSync } from "node:fs";
@@ -232,6 +233,23 @@ export function mountDiskProjection(
   viewHolds: (bagId, _uri, heads) => wikiLandedCovers(ctx.tw5, bagId, heads),
   farSideClosed: () => farSideClosedOf(ctx.repo),
   docHolds: (bagId, heads) => ctx.composite.storeForBag(bagId)?.holdsHeads?.(heads) === true,
+  // A FLUSH WAITS FOR THE HEADS EVERY WRITING ISLAND HELD (`headsArrived`): this island names what its replica holds, every
+  // document its Repo holds ready, hears each change a document takes, and reads its own pipeline settle.
+  replicaHeads: () => {
+    const held = new Map<string, readonly string[]>();
+    for (const [documentId, handle] of Object.entries(ctx.repo.handles)) {
+      if (!handle.isReady()) continue;
+      try { held.set(documentId, [...decodeHeads(handle.heads())]); } catch { /* a handle that reads no heads names none */ }
+    }
+    return held;
+  },
+  docMoved: (bagId, wake) => ctx.composite.storeForBag(bagId)?.onDocumentMoved?.(wake) ?? (() => {}),
+  pipelineQuiet: async (bagId) => {
+    await ctx.composite.storeForBag(bagId)?.deliveriesQuiet?.();
+    await (ctx.landingIdle?.() ?? Promise.resolve());
+    // The landing wrote the wiki; its change dispatch rides the wiki's own tick, and one tick queued now runs after it.
+    await new Promise<void>((resolve) => ctx.tw5.$tw.utils.nextTick(resolve));
+  },
   // Disk-ward refusal → the daemon VM (the generic worker.event → placeVerb
   // bridge routes any event whose payload carries `verb`). The daemon audits
   // it durably and injects a $:/tags/Alert into the operator's pinned VM.

@@ -270,6 +270,12 @@ export interface LarTiddlerStore {
   /** Optional: true where the document holds every head in `named` (those changes reached this replica). */
   holdsHeads?(named: readonly string[]): boolean;
 
+  /** Optional: hear each change the document takes, a sync merge included (a wait over `holdsHeads` looks again on each). Returns the unsubscribe. */
+  onDocumentMoved?(listener: () => void): () => void;
+
+  /** Optional: resolves once every change the document took so far has reached this store's projections (no delivery stays owed). */
+  deliveriesQuiet?(): Promise<void>;
+
   /**
    * Write a record to live wiki state.
    * Must NOT write to lares/ (canon path). Future canon promotion must use a

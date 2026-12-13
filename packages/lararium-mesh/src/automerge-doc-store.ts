@@ -408,6 +408,17 @@ export class AutomergeDocStore implements LarTiddlerStore {
     } catch { return false; }
   }
 
+  /** Hear each change the document takes, a sync merge included: a wait over `holdsHeads` looks again on each. */
+  onDocumentMoved(listener: () => void): () => void {
+    this.handle.on("change", listener);
+    return () => { this.handle.off("change", listener as never); };
+  }
+
+  /** Resolves once every change this document took so far has reached the store's projections (`MemeProvider.quiet`). */
+  deliveriesQuiet(): Promise<void> {
+    return this.provider.quiet();
+  }
+
   /** Attach the handle's causal snapshot to its state envelope when its API exposes heads. */
   private _headsForEnvelope(): readonly string[] | undefined {
     if (!this.handle.doc()) return undefined;
