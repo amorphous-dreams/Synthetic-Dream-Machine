@@ -42,8 +42,8 @@ export function humOf<C extends HumCtx>(deps: {
  recordOf: (args: ParsedArgs, label: string, title: string) => Promise<{ fields: Record<string, string>; hash: string | null }>;
  resolveRecord: (args: ParsedArgs, label: string, pet: string, soft?: boolean) => Promise<Record_ | null>;
  foundedRecord: (args: ParsedArgs, ctx: C, label: string, pet: string) => Promise<Record_>;
-} & Pick<ReturnType<typeof slots>, "readSlot" | "mergeSlot" | "writeSide"> & Pick<ReturnType<typeof summons<C>>, "capHolds" | "crossingHolds" | "echoHolds"> & Pick<ReturnType<typeof omOf<C>>, "joinPresence" | "latestCarry"> & Pick<ReturnType<typeof ahOf<C>>, "foldLine" | "burnToAshes" | "streamEntries" | "foldPut" | "streamFamilyStands" | "STREAM_FOLD_SLOT">) {
-const { petOf, switchOf, fieldsOf, recordOf, resolveRecord, foundedRecord, readSlot, mergeSlot, writeSide, capHolds, crossingHolds, echoHolds, joinPresence, latestCarry, foldLine, burnToAshes, streamEntries, foldPut, streamFamilyStands, STREAM_FOLD_SLOT } = deps;
+} & Pick<ReturnType<typeof slots>, "readSlot" | "mergeSlot" | "writeSide"> & Pick<ReturnType<typeof summons<C>>, "capHolds" | "crossingHolds"> & Pick<ReturnType<typeof omOf<C>>, "joinPresence" | "latestCarry"> & Pick<ReturnType<typeof ahOf<C>>, "foldLine" | "burnToAshes" | "streamEntries" | "foldPut" | "streamFamilyStands" | "STREAM_FOLD_SLOT">) {
+const { petOf, switchOf, fieldsOf, recordOf, resolveRecord, foundedRecord, readSlot, mergeSlot, writeSide, capHolds, crossingHolds, joinPresence, latestCarry, foldLine, burnToAshes, streamEntries, foldPut, streamFamilyStands, STREAM_FOLD_SLOT } = deps;
 /** What a fold of the lane answers: its data for the answer, and its human lines for the terminal. */
 interface HumFold { readonly data: Record<string, unknown>; readonly lines: string[]; /** The lane as the fold read it, for the final hum's lifts. */ readonly world: FoldWorld; /** True on the lane's final hum: its crest landed, the whole lane read. */ readonly final: boolean; readonly span: string }
 
@@ -221,7 +221,6 @@ async function hum(args: ParsedArgs, ctx: C): Promise<number> {
     return 0;
   }
   crossingHolds(rec, wordOf(args.options["instance"]));
-  const unechoed = await echoHolds(args, "hum", rec, wordOf(args.options["instance"]), ctx);
   // THE LISTED LINE, BY ITS DIGEST. The number reads the listing this instance saw; `expect=` names that line's digest, so a sibling's
   // write between the listing and the fold folds the line this instance chose (wherever it moved), or nothing.
   const expect = wordOf(args.options["expect"]);
@@ -260,8 +259,8 @@ async function hum(args: ParsedArgs, ctx: C): Promise<number> {
   const foldSelf = wordOf(args.options["instance"]);
   if (foldSelf !== null) await joinPresence(args, rec, foldSelf, ctx);
   emit(args, {
-    ok: true, data: { pet, uri: rec.uri, slot: fold, folded: picked.trim(), ledger, ...receipt, ...(unechoed === null ? {} : { unechoed }) },
-    human: () => console.log(`${unechoed === null ? "" : `${unechoed}\n`}folded line ${n} of ${rec.uri}${fold} into ${ledger}\n  ${picked.trim()}\n  base: ${String(receipt["canonicalHash"] ?? "")}`),
+    ok: true, data: { pet, uri: rec.uri, slot: fold, folded: picked.trim(), ledger, ...receipt },
+    human: () => console.log(`folded line ${n} of ${rec.uri}${fold} into ${ledger}\n  ${picked.trim()}\n  base: ${String(receipt["canonicalHash"] ?? "")}`),
   });
   return 0;
 }

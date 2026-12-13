@@ -41,16 +41,6 @@
  *                                   stream files through `ah`. `witness=true` reads every landed return (and
  *                                   `transcripts=<dir|file>`) for the frame and the Personas (`@lararium/mesh/spirit-witness`):
  *                                   one receipt line each, one tally, exit 0. A harness hook and a hand type the same line
- *   ah offer=true (ʻālana, the offering)  a summon sets the mandate (`file=<path|->` · `text=<words>`, else the card's own
- *                                   `lane`), its lane's memory pointer (`lane=`), the grant's slice (`grant=`) and its
- *                                   offerer (`hand`, or `seat:<instance>`: a seat names `instance=`) on the spirit's shelf,
- *                                   `alana/<pet>`, BEFORE any instance wakes; each offering mints the next seq. A nudge, no
- *                                   authority: a re-offer over a standing mandate lands only from its offerer or a hand
- *   ah echo= (hoʻāla, the waking)  an instance echoes the mandate's hash om handed it (`echo=<hash> instance=<id>`): the echo lands
- *                                   as `<session> <hash> <seq> h<N>` on the sibling record, as lineage, `h<N>` the face
- *                                   that answered; under an offering, a slot write from an instance that has not echoed lands
- *                                   and carries an `unechoed:` notice, and one whose echo names another face than the one
- *                                   answering refuses `spirit-face-turned`, naming its cure (`face=N`)
  *   otakiage  (Aftermath ↺)         by a person's hand: write the ash lines ahead, then burn the residue the last distill mark
  *                                   covers and no link still reaches; the card stays
  *
@@ -92,7 +82,7 @@ export { shrineCarrier } from "./spirit/summon.js";
 
 
 import { isCarrierType } from "@lararium/mesh/carrier-type";
-import { SHRINE_SLOTS, MEMORY_PREFIX, PET_NAME, SPIRIT_RECIPE, SpiritRefusal, fieldsAndHashOf, shq, sideOf, spiritRecordOf, spiritUnknown, cardRecordOf, type SpiritAwake, type SpiritRecord } from "@lararium/mesh/spirit-shrine";
+import { SHRINE_SLOTS, MEMORY_PREFIX, PET_NAME, SPIRIT_RECIPE, SpiritRefusal, fieldsAndHashOf, shq, sideOf, spiritRecordOf, spiritUnknown, cardRecordOf, type SpiritRecord } from "@lararium/mesh/spirit-shrine";
 
 import { spiritOf } from "@lararium/mesh/spirit-stack";
 
@@ -187,9 +177,7 @@ async function foundedRecord(args: ParsedArgs, ctx: Ctx, label: string, pet: str
 }
 
 const { casFields, writeSide, keyOf, readSlot, patchSlot, mergeSlot } = slots(door, recordOf);
-const { offeringFor, handHolds, capHolds, echoHolds, summon, echo, crossingHolds, markCrossing, newShrine } = summons<Ctx>({ door, recordOf, resolveRecord, foundedRecord, casFields, joinPresence: (args: ParsedArgs, rec: Record_, instance: string, ctx: Ctx): Promise<SpiritAwake[]> => joinPresence(args, rec, instance, ctx), face: faceAnswered });
-
-// ── the ʻĀlana Circle: the offering and the echo ─────────────────────────────────────────────────────────────────────
+const { handHolds, capHolds, crossingHolds, markCrossing, newShrine } = summons<Ctx>({ door, recordOf, resolveRecord, casFields });
 
 // ── the crossing ──────────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -223,13 +211,13 @@ export type EdgeClose = (ask: EdgeAsk) => Promise<EdgeClosed | null>;
 
 // ── om ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-const { latestCarry, joinPresence, om } = omOf<Ctx>({ fieldsOf, petOf, resolveRecord, foundedRecord, summonCtx, openCluesLine: (args: ParsedArgs, stream: string): Promise<string | null> => openCluesLine(args, stream), weaveHears: (args: ParsedArgs, rec: Record_, pet: string, instance: string | null): Promise<Hearing | null> => weaveHears(args, rec, pet, instance), weaveMove: (args: ParsedArgs, label: string, rec: Record_, instance: string, title: string, order: readonly string[]): Promise<void> => weaveMove(args, label, rec, instance, title, order), casFields, readSlot, keyOf, offeringFor, markCrossing });
+const { latestCarry, joinPresence, om } = omOf<Ctx>({ fieldsOf, petOf, resolveRecord, foundedRecord, summonCtx, openCluesLine: (args: ParsedArgs, stream: string): Promise<string | null> => openCluesLine(args, stream), weaveHears: (args: ParsedArgs, rec: Record_, pet: string, instance: string | null): Promise<Hearing | null> => weaveHears(args, rec, pet, instance), weaveMove: (args: ParsedArgs, label: string, rec: Record_, instance: string, title: string, order: readonly string[]): Promise<void> => weaveMove(args, label, rec, instance, title, order), casFields, readSlot, keyOf, markCrossing });
 
 // ── ah ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-const { ah, foldLine, weaveHears, weaveMove, burnToAshes, openCluesLine, streamEntries, foldPut, streamFamilyStands, STREAM_FOLD_SLOT } = ahOf<Ctx>({ petOf, switchOf, foundedRecord, joinPresence, casFields, readSlot, patchSlot, mergeSlot, writeSide, newShrine, summon, echo, capHolds, crossingHolds, echoHolds });
+const { ah, foldLine, weaveHears, weaveMove, burnToAshes, openCluesLine, streamEntries, foldPut, streamFamilyStands, STREAM_FOLD_SLOT } = ahOf<Ctx>({ petOf, switchOf, foundedRecord, joinPresence, casFields, readSlot, patchSlot, mergeSlot, writeSide, newShrine, capHolds, crossingHolds });
 
-const { humDoor } = humOf<Ctx>({ petOf, switchOf, fieldsOf, recordOf, resolveRecord, foundedRecord, readSlot, mergeSlot, writeSide, capHolds, crossingHolds, echoHolds, joinPresence, latestCarry, foldLine, burnToAshes, streamEntries, foldPut, streamFamilyStands, STREAM_FOLD_SLOT });
+const { humDoor } = humOf<Ctx>({ petOf, switchOf, fieldsOf, recordOf, resolveRecord, foundedRecord, readSlot, mergeSlot, writeSide, capHolds, crossingHolds, joinPresence, latestCarry, foldLine, burnToAshes, streamEntries, foldPut, streamFamilyStands, STREAM_FOLD_SLOT });
 
 // ── otakiage ───────────────────────────────────────────────────────────────────────────────────────────────────────
 

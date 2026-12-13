@@ -10,7 +10,7 @@ import { summons } from "./summon.js";
 
 
 
-import { INSTANCE_ID, LINEAGE_FIELDS, PRECOMPACT_CARD_CHARS, SLUG_CHARS, SPIRIT_RECIPE, SPIRIT_SOURCES, SpiritRefusal, TRUE_UP_EVERY, OM_CAP_CHARS, advisoryLine, attentionLines, attentionTitles, carryFilter, carryInstanceOf, carryTiddlers, digestOf, leaseClaim, namesTitleIn, omText, presenceJoin, presenceLine, presenceRead, presenceSeenLine, rawSlug, shq, slotDigest, starterText, testimonyLines, titleSlug, cardField, echoStands, mandateLines, type SpiritAwake, type SpiritCarry, type SpiritRecord, type SpiritTiddler, type SpiritSource } from "@lararium/mesh/spirit-shrine";
+import { INSTANCE_ID, LINEAGE_FIELDS, PRECOMPACT_CARD_CHARS, SLUG_CHARS, SPIRIT_RECIPE, SPIRIT_SOURCES, SpiritRefusal, TRUE_UP_EVERY, OM_CAP_CHARS, advisoryLine, attentionLines, attentionTitles, carryFilter, carryInstanceOf, carryTiddlers, digestOf, leaseClaim, namesTitleIn, omText, presenceJoin, presenceLine, presenceRead, presenceSeenLine, rawSlug, shq, slotDigest, starterText, testimonyLines, titleSlug, cardField, type SpiritAwake, type SpiritCarry, type SpiritRecord, type SpiritTiddler, type SpiritSource } from "@lararium/mesh/spirit-shrine";
 
 import { STACK_SLOT, profilesOf, spiritOf, stackBody, stackLine, stackOf } from "@lararium/mesh/spirit-stack";
 import { WAKING_CARD_URI, faceBound } from "@lararium/mesh/spirit-unfold";
@@ -46,8 +46,8 @@ export function omOf<C extends { hand: () => HandReading; now: () => Date }>(dep
   openCluesLine: (args: ParsedArgs, stream: string) => Promise<string | null>;
   weaveHears: (args: ParsedArgs, rec: Record_, pet: string, instance: string | null) => Promise<Hearing | null>;
   weaveMove: (args: ParsedArgs, label: string, rec: Record_, instance: string, title: string, order: readonly string[]) => Promise<void>;
-} & Pick<ReturnType<typeof slots>, "casFields" | "readSlot" | "keyOf"> & Pick<ReturnType<typeof summons<C>>, "offeringFor" | "markCrossing">) {
-const { fieldsOf, petOf, resolveRecord, foundedRecord, summonCtx, openCluesLine, weaveHears, weaveMove, casFields, readSlot, keyOf, offeringFor, markCrossing } = deps;
+} & Pick<ReturnType<typeof slots>, "casFields" | "readSlot" | "keyOf"> & Pick<ReturnType<typeof summons<C>>, "markCrossing">) {
+const { fieldsOf, petOf, resolveRecord, foundedRecord, summonCtx, openCluesLine, weaveHears, weaveMove, casFields, readSlot, keyOf, markCrossing } = deps;
 /** Every carry under a spirit's keys with its lineage, newest first (one filter read); the carry named reads the instance's own last one where an instance asks, and its words where asked. */
 async function latestCarry(args: ParsedArgs, label: string, keys: readonly string[], words = false, instance: string | null = null): Promise<{ carry: Carry | null; entries: Entry[] }> {
   const listed = await door(args, label, "wiki-filter", { recipe: RECIPE, filter: carryFilter(keys), fields: [...LINEAGE_FIELDS] });
@@ -230,14 +230,8 @@ async function om(args: ParsedArgs, ctx: C): Promise<number> {
       ? `You wake as a fork: another instance may still wear ${pet}, and both write the one card${epoch !== null ? ` (wake epoch ${epoch})` : ""}: additions merge, and a whole-slot clash lands both versions for hum to settle.`
       : null,
   ].flatMap((l) => (l === null ? [] : [l])).join("\n") || null;
-  // HOʻĀLA: where a hand offered, the wake hands the mandate and its hash ahead of the carrier, and the echo it asks. A wake under
-  // a pinned shrine skips it: the pin already names the intent and its hash, so an offering line would only repeat it.
-  const offering = summoned !== null ? null : await offeringFor(args, "om", pet);
-  const echoed = offering !== null && !offering.damaged && instance !== null && echoStands(rec.sideFields, instance, offering.hash);
-  const unechoedLine = offering === null || offering.damaged || echoed || instance === null ? null : `unechoed: ${pet}:${instance} has not read mandate ${offering.hash}`;
-  const mandate = offering === null ? null : [mandateLines(pet, offering, instance, echoed), unechoedLine].filter((l): l is string => l !== null).join("\n");
   const worn = faceAnswered() === null ? null : `worn: h${faceAnswered()} · every command below names face=${faceAnswered()}, so a turn of the mount leaves this instance under the face it woke under`;
-  const leadText = [worn, summoned?.lead ?? null, mandate, lead].filter((l): l is string => l !== null).join("\n\n") || null;
+  const leadText = [worn, summoned?.lead ?? null, lead].filter((l): l is string => l !== null).join("\n\n") || null;
   const open = await readSlot(args, "om", rec, "#/open");
   const attention = await attentionUnfold(args, rec);
   // Each slot's digest, the view this instance woke on: a whole-slot write names its slot's as base=, so a sibling's write since reads.
@@ -288,9 +282,8 @@ async function om(args: ParsedArgs, ctx: C): Promise<number> {
   if (hears !== null && instance !== null && hears.reached !== null) await weaveMove(args, "om", rec, instance, hears.reached, hears.order);
   // The span line closes the wake, after the weave's hearing.
   const text = `${hears === null ? wakeText : `${wakeText}\n\n${hears.lines.join("\n")}`}\nspan: ${span}`;
-  const offered = offering === null ? {} : { mandate: { uri: offering.uri, hash: offering.hash, seq: offering.seq, lane: offering.lane, grant: offering.grant, offeredBy: offering.offeredBy, damaged: offering.damaged, echoed } };
   emit(args, {
-    ok: true, data: { ...data, ...offered, ...(summoned === null ? {} : { summons: { shrine: pinLine(summoned.shrine), bearing: summoned.tag.bearing, address: summoned.launch?.address ?? null, offerer: summoned.launch?.offerer ?? null, launch: summoned.launch?.params ?? null } }), ...foldData(fold), ...weaveData(weave), span, ...(card === null ? {} : { card: { uri: WAKING_CARD_URI, aperture: bound.rank } }), ...(work === null ? {} : { work: { uri: work.uri, open: work.open } }), ...(heard === null ? {} : { heard: { stream: heard.stream, unread: heard.unread } }), ...(hears === null ? {} : { hears: { stream: hears.stream, fresh: hears.fresh.length, inbox: hears.inbox.length } }), latest: carry?.title ?? null, digests, chars: text.length, cap: OM_CAP_CHARS, text },
+    ok: true, data: { ...data, ...(summoned === null ? {} : { summons: { shrine: pinLine(summoned.shrine), bearing: summoned.tag.bearing, address: summoned.launch?.address ?? null, offerer: summoned.launch?.offerer ?? null, launch: summoned.launch?.params ?? null } }), ...foldData(fold), ...weaveData(weave), span, ...(card === null ? {} : { card: { uri: WAKING_CARD_URI, aperture: bound.rank } }), ...(work === null ? {} : { work: { uri: work.uri, open: work.open } }), ...(heard === null ? {} : { heard: { stream: heard.stream, unread: heard.unread } }), ...(hears === null ? {} : { hears: { stream: hears.stream, fresh: hears.fresh.length, inbox: hears.inbox.length } }), latest: carry?.title ?? null, digests, chars: text.length, cap: OM_CAP_CHARS, text },
     human: () => console.log(text),
   });
   return 0;

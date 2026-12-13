@@ -31,8 +31,8 @@ export async function door(args: ParsedArgs, label: string, verb: string, verbAr
 let owedCarry: string[] | null = null;
 /**
  * THE FACE THAT ANSWERED: the island names the face each door call answered from (the mount's, or the face `face=N` named), and
- * the door keeps the latest word for this command. An echo records it; a slot write from an instance whose echo names another
- * face refuses `spirit-face-turned` (plan/companion-context #/4). Null where no answer named a face.
+ * the door keeps the latest word for this command. The wake names it in `worn:` and binds its handed commands through
+ * `faceBound`. Null where no answer named a face.
  */
 let answeredFace: number | null = null;
 export class Printed extends Error { constructor(readonly exit: number) { super("printed"); } }

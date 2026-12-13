@@ -51,8 +51,8 @@ export function ahOf<C extends { hand: () => HandReading; now: () => Date }>(dep
  switchOf: (args: ParsedArgs, name: string) => boolean;
  foundedRecord: (args: ParsedArgs, ctx: C, label: string, pet: string) => Promise<Record_>;
  joinPresence: (args: ParsedArgs, rec: Record_, instance: string, ctx: C) => Promise<SpiritAwake[]>;
-} & Pick<ReturnType<typeof slots>, "casFields" | "readSlot" | "patchSlot" | "mergeSlot" | "writeSide"> & Pick<ReturnType<typeof summons<C>>, "newShrine" | "summon" | "echo" | "capHolds" | "crossingHolds" | "echoHolds">) {
-const { petOf, switchOf, foundedRecord, joinPresence, casFields, readSlot, patchSlot, mergeSlot, writeSide, newShrine, summon, echo, capHolds, crossingHolds, echoHolds } = deps;
+} & Pick<ReturnType<typeof slots>, "casFields" | "readSlot" | "patchSlot" | "mergeSlot" | "writeSide"> & Pick<ReturnType<typeof summons<C>>, "newShrine" | "capHolds" | "crossingHolds">) {
+const { petOf, switchOf, foundedRecord, joinPresence, casFields, readSlot, patchSlot, mergeSlot, writeSide, newShrine, capHolds, crossingHolds } = deps;
 /** Fold one line out of a slot at slot grain: re-read past a conflict and find the line by its content; a line a sibling already folded refuses by name. */
 async function foldLine(args: ParsedArgs, rec: Record_, slot: string, line: string): Promise<Record<string, unknown>> {
   for (let round = 0; round < CAS_ROUNDS; round++) {
@@ -87,9 +87,6 @@ async function distillMark(args: ParsedArgs, ctx: C, pet: string): Promise<numbe
 async function ah(args: ParsedArgs, ctx: C): Promise<number> {
   const pet = petOf(args, "ah");
   if (args.flags["new"] === true) return await newShrine(args, pet);
-  if (args.flags["offer"] === true) return await summon(args, ctx, pet);
-  const echoWord = wordOf(args.options["echo"]);
-  if (echoWord !== null) return await echo(args, ctx, pet, echoWord);
   // SPAN: the scale this utterance speaks at, validated before any door opens; the aperture a hand names never stands in for it.
   const spoke = wordOf(args.options["span"]) === null ? null : spanOf(args, null);
   if (switchOf(args, "distill")) return await distillMark(args, ctx, pet);
@@ -113,7 +110,6 @@ async function ah(args: ParsedArgs, ctx: C): Promise<number> {
   const rec = await foundedRecord(args, ctx, "ah", pet);
   if (slot !== STACK_SLOT && rec.kind === "card" && cardField(slot) === null) throw cardSlotHeld(rec, slot);
   crossingHolds(rec, wordOf(args.options["instance"]));
-  const unechoed = await echoHolds(args, "ah", rec, wordOf(args.options["instance"]), ctx);
   const words = file !== null ? await sourceText("file", file) : text;
   const line = add?.replace(/\s+/g, " ").trim() ?? null;
   if (line === "") throw new DoorUsage("add= names one non-empty line");
@@ -133,8 +129,8 @@ async function ah(args: ParsedArgs, ctx: C): Promise<number> {
   }
   if (self !== null) await joinPresence(args, rec, self, ctx);
   emit(args, {
-    ok: true, data: { pet, uri: rec.uri, slot, ...(spoke === null ? {} : { span: spoke }), ...receipt, ...(unechoed === null ? {} : { unechoed }) },
-    human: () => console.log(`${unechoed === null ? "" : `${unechoed}\n`}${String(receipt["decision"])}: ${rec.uri}${slot} (${String(receipt["bytes"])} bytes${wakingCap(rec.budgets, slot) === null ? "" : ` of ${wakingCap(rec.budgets, slot)}`})\n  base: ${String(receipt["canonicalHash"] ?? "")}`),
+    ok: true, data: { pet, uri: rec.uri, slot, ...(spoke === null ? {} : { span: spoke }), ...receipt },
+    human: () => console.log(`${String(receipt["decision"])}: ${rec.uri}${slot} (${String(receipt["bytes"])} bytes${wakingCap(rec.budgets, slot) === null ? "" : ` of ${wakingCap(rec.budgets, slot)}`})\n  base: ${String(receipt["canonicalHash"] ?? "")}`),
   });
   return 0;
 }

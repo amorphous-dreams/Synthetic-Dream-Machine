@@ -24,7 +24,6 @@ export * from "./spirit-shrine/carry-residue.js";
 export * from "./spirit-shrine/crossings.js";
 export * from "./spirit-shrine/digests.js";
 export * from "./spirit-shrine/ledger-slot.js";
-export * from "./spirit-shrine/offers-echoes-mandate.js";
 export * from "./spirit-shrine/om-card.js";
 export * from "./spirit-shrine/presence-lease.js";
 export * from "./spirit-shrine/record.js";
