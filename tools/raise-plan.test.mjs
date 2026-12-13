@@ -16,9 +16,9 @@ const A = `sha256:${'a'.repeat(64)}`, B = `sha256:${'b'.repeat(64)}`;
 test('a vessel-only raise recreates the vessel and leaves the forge standing', () => {
   const plan = planRaise([
     { service: 'lares', running: { image: A, hash: 'h1' }, target: { image: B, hash: 'h1' } },
-    { service: 'forge', running: { image: A, hash: 'f1' }, target: { image: A, hash: 'f1' } },
+    { service: 'forge-node', running: { image: A, hash: 'f1' }, target: { image: A, hash: 'f1' } },
   ]);
-  assert.deepEqual(plan.map((p) => [p.service, p.act]), [['lares', 'recreate'], ['forge', 'keep']]);
+  assert.deepEqual(plan.map((p) => [p.service, p.act]), [['lares', 'recreate'], ['forge-node', 'keep']]);
   assert.match(plan[0].why, /its image moved/);
   assert.match(plan[1].why, /image and service definition stand unmoved/);
 });
@@ -26,7 +26,7 @@ test('a vessel-only raise recreates the vessel and leaves the forge standing', (
 test('a moved service definition recreates that service alone, and names why', () => {
   const plan = planRaise([
     { service: 'lares', running: { image: A, hash: 'h1' }, target: { image: A, hash: 'h1' } },
-    { service: 'forge', running: { image: A, hash: 'f1' }, target: { image: A, hash: 'f2' } },
+    { service: 'forge-node', running: { image: A, hash: 'f1' }, target: { image: A, hash: 'f2' } },
   ]);
   assert.deepEqual(plan.map((p) => p.act), ['keep', 'recreate']);
   assert.match(plan[1].why, /service definition moved/);
@@ -34,21 +34,21 @@ test('a moved service definition recreates that service alone, and names why', (
 
 test('a service with no container standing gets created; a reading that failed hands the call to compose', () => {
   const plan = planRaise([
-    { service: 'forge', running: null, target: { image: A, hash: 'f1' } },
+    { service: 'forge-node', running: null, target: { image: A, hash: 'f1' } },
     { service: 'lares', running: { image: A, hash: '' }, target: { image: A, hash: 'h1' } },
   ]);
   assert.deepEqual(plan.map((p) => p.act), ['create', 'unread']);
 });
 
 test('the CLI prints the services to raise on stdout and one line per service on stderr', () => {
-  const r = spawnSync(process.execPath, [TOOL, 'plan', 'lares', A, 'h1', B, 'h1', 'forge', A, 'f1', A, 'f1'], { encoding: 'utf8' });
+  const r = spawnSync(process.execPath, [TOOL, 'plan', 'lares', A, 'h1', B, 'h1', 'forge-node', A, 'f1', A, 'f1'], { encoding: 'utf8' });
   assert.equal(r.status, 0, r.stderr);
   assert.equal(r.stdout.trim(), 'lares');
   assert.match(r.stderr, /recreates lares: its image moved/);
-  assert.match(r.stderr, /forge stays standing/);
-  const none = spawnSync(process.execPath, [TOOL, 'plan', 'forge', '-', '-', A, 'f1'], { encoding: 'utf8' });
-  assert.equal(none.stdout.trim(), 'forge');
-  assert.match(none.stderr, /creates forge: no forge container stands/);
+  assert.match(r.stderr, /forge-node stays standing/);
+  const none = spawnSync(process.execPath, [TOOL, 'plan', 'forge-node', '-', '-', A, 'f1'], { encoding: 'utf8' });
+  assert.equal(none.stdout.trim(), 'forge-node');
+  assert.match(none.stderr, /creates forge-node: no forge-node container stands/);
 });
 
 // THE RAISE NEVER ORPHANS A BODY (lar:///ha.ka.ba/memory/state/held-out-map/2026-12-08-forge-rebuild-orphans): a forge whose
@@ -57,7 +57,7 @@ test('the CLI prints the services to raise on stdout and one line per service on
 test('a forge that would recreate holds while a live body works in it, and while its bodies read unknown', () => {
   const moved = [
     { service: 'lares', running: { image: A, hash: 'h1' }, target: { image: B, hash: 'h1' } },
-    { service: 'forge', running: { image: A, hash: 'f1' }, target: { image: B, hash: 'f1' } },
+    { service: 'forge-node', running: { image: A, hash: 'f1' }, target: { image: B, hash: 'f1' } },
   ];
   const held = planRaise(moved, { bodies: ['bench-aaa', 'bench-bbb'] });
   assert.deepEqual(held.map((p) => p.act), ['recreate', 'hold']);
@@ -66,16 +66,16 @@ test('a forge that would recreate holds while a live body works in it, and while
   assert.match(planRaise(moved, { bodies: null })[1].why, /its bodies read unknown/);
   assert.deepEqual(planRaise(moved, { bodies: [] }).map((p) => p.act), ['recreate', 'recreate'], 'no body works there, so it recreates');
   assert.deepEqual(planRaise(moved).map((p) => p.act), ['recreate', 'recreate'], 'no reading offered keeps the old plan');
-  const r = spawnSync(process.execPath, [TOOL, 'plan', 'bodies=bench-aaa', 'lares', A, 'h1', B, 'h1', 'forge', A, 'f1', B, 'f1'], { encoding: 'utf8' });
+  const r = spawnSync(process.execPath, [TOOL, 'plan', 'bodies=bench-aaa', 'lares', A, 'h1', B, 'h1', 'forge-node', A, 'f1', B, 'f1'], { encoding: 'utf8' });
   assert.equal(r.status, 0, r.stderr);
   assert.equal(r.stdout.trim(), 'lares');
-  assert.match(r.stderr, /raise: holds forge: its image moved .*1 live body works in it \(bench-aaa\)/);
+  assert.match(r.stderr, /raise: holds forge-node: its image moved .*1 live body works in it \(bench-aaa\)/);
   // KUKULU TAKES ONE CYCLE (vulcan-benches#13): the held line names the forge-alone finish, never a whole raise again.
   assert.match(r.stderr, /once they hum the forge finishes alone, no rite again: lares up forge$/m);
   assert.doesNotMatch(r.stderr, /on the raise after/);
-  const none = spawnSync(process.execPath, [TOOL, 'plan', 'bodies=-', 'forge', A, 'f1', B, 'f1'], { encoding: 'utf8' });
-  assert.equal(none.stdout.trim(), 'forge');
-  const unknown = spawnSync(process.execPath, [TOOL, 'plan', 'bodies=?', 'forge', A, 'f1', B, 'f1'], { encoding: 'utf8' });
+  const none = spawnSync(process.execPath, [TOOL, 'plan', 'bodies=-', 'forge-node', A, 'f1', B, 'f1'], { encoding: 'utf8' });
+  assert.equal(none.stdout.trim(), 'forge-node');
+  const unknown = spawnSync(process.execPath, [TOOL, 'plan', 'bodies=?', 'forge-node', A, 'f1', B, 'f1'], { encoding: 'utf8' });
   assert.equal(unknown.stdout.trim(), '');
 });
 

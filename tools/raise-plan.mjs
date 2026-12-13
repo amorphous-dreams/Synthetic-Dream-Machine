@@ -41,7 +41,7 @@ export function planRaise(services, { bodies } = {}) {
   if (bodies === undefined || (Array.isArray(bodies) && bodies.length === 0)) return entries;
   const working = bodies === null ? 'its bodies read unknown, so none is killed'
     : `${bodies.length} live ${bodies.length === 1 ? 'body works' : 'bodies work'} in it (${bodies.join(', ')})`;
-  return entries.map((p) => (p.service === 'forge' && (p.act === 'recreate' || p.act === 'unread')
+  return entries.map((p) => (p.service === 'forge-node' && (p.act === 'recreate' || p.act === 'unread')
     ? { service: p.service, act: 'hold', why: `${p.why}, and ${working}; the rest of the raise stands without it, and once they hum the forge finishes alone, no rite again: lares up forge` } : p));
 }
 

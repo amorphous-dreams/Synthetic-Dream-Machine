@@ -50,7 +50,7 @@ describe("the docker law rides home tend into every body", () => {
     const perms = JSON.parse(readFileSync(join(native, ".claude/settings.json"), "utf8")).permissions as { allow: string[]; deny: string[] };
     for (const r of ["Bash(docker ps:*)", "Bash(docker logs:*)", "Bash(docker inspect:*)", "Bash(docker stats:*)", "Bash(docker builder prune:*)", "Bash(docker image prune:*)"]) expect(perms.allow).toContain(r);
     // the house project's tending rides its project name and compose file, never a bare wildcard
-    for (const r of ["Bash(docker compose -p lares-surface restart:*)", "Bash(docker compose -f docker-compose.surface.yml up:*)", `Bash(docker compose --env-file ${native}/.lares/lares-surface.env -f ${realpathSync(root)}/docker-compose.surface.yml build:*)`, "Bash(docker restart lares-surface-lares-1:*)", "Bash(docker stop lares-surface-forge-1:*)"]) expect(perms.allow).toContain(r);
+    for (const r of ["Bash(docker compose -p lares-surface restart:*)", "Bash(docker compose -f docker-compose.surface.yml up:*)", `Bash(docker compose --env-file ${native}/.lares/lares-surface.env -f ${realpathSync(root)}/docker-compose.surface.yml build:*)`, "Bash(docker restart lares-surface-lares-1:*)", "Bash(docker stop lares-surface-forge-node-1:*)"]) expect(perms.allow).toContain(r);
     expect(perms.allow).not.toContain("Bash(docker:*)");
     expect(perms.allow.filter((r) => /^Bash\(docker compose (?!-p lares-surface|-f|--env-file)/.test(r))).toEqual([]);
     for (const r of ["Bash(docker system prune:*)", "Bash(docker volume prune:*)", "Bash(docker volume rm:*)", "Bash(docker image prune -a:*)", "Bash(docker image prune --all:*)", "Bash(docker compose -p lares-surface down:*)", "Bash(docker compose -p lares-surface stop:*)", "Bash(docker stop lares-surface-lares-1:*)", "Bash(docker rm -f lares-surface-pulama-1:*)"]) expect(perms.deny).toContain(r);
@@ -104,19 +104,19 @@ describe("the argv the shim and the tools build meets the law, in both bodies", 
   type V = "allow" | "deny" | "none";
   // One table: both bodies must give the same decision (parity).
   const cases: Array<[string, V]> = [
-    [`docker compose ${E} up -d --wait lares forge`, "allow"],
+    [`docker compose ${E} up -d --wait lares forge-node`, "allow"],
     [`docker compose ${E} --profile pulama up -d --no-recreate pulama`, "allow"],
     [`docker compose ${E} ps -q --status running lares`, "allow"],
     [`docker compose ${N} restart lares`, "allow"],
-    [`docker compose ${N} up -d --force-recreate forge`, "allow"],
+    [`docker compose ${N} up -d --force-recreate forge-node`, "allow"],
     [`docker compose ${N} build lares`, "allow"],
-    [`docker compose -f docker-compose.surface.yml config --hash lares,forge`, "allow"],
+    [`docker compose -f docker-compose.surface.yml config --hash lares,forge-node`, "allow"],
     [`docker compose -p lares-surface logs lares`, "allow"],
     // the vessel's custody: no compose stop, kill, rm or down, whole
     [`docker compose ${E} down`, "deny"],
     [`docker compose -p lares-surface down -v`, "deny"],
     [`docker compose ${N} stop lares`, "deny"],
-    [`docker compose ${N} stop forge`, "deny"],
+    [`docker compose ${N} stop forge-node`, "deny"],
     [`docker compose ${E} --profile pulama rm -f pulama`, "deny"],
     [`docker compose -p lares-surface kill herm`, "deny"],
     [`docker compose ${E} stop`, "deny"],
@@ -140,12 +140,13 @@ describe("the argv the shim and the tools build meets the law, in both bodies", 
     [`docker builder prune -af`, "allow"],
     [`docker image prune`, "allow"],
     [`docker image prune -f`, "allow"],
-    [`docker stop lares-surface-forge-1`, "allow"],
+    [`docker stop lares-surface-forge-node-1`, "allow"],
     [`docker stop -t 10 lares-surface-herm-1`, "allow"],
-    [`docker rm -f lares-surface-forge-1`, "allow"],
+    [`docker rm -f lares-surface-forge-node-1`, "allow"],
     [`docker rm lares-surface-zone-owner-1`, "allow"],
     [`docker restart lares-surface-lares-1`, "allow"],
-    [`docker restart lares-surface-forge-1`, "allow"],
+    [`docker restart lares-surface-forge-node-1`, "allow"],
+    [`docker stop lares-surface-forge-1`, "none"],
     [`docker ps -a`, "allow"],
     [`docker logs --tail 50 lares-surface-lares-1`, "allow"],
     [`docker inspect lares-surface-lares-1`, "allow"],

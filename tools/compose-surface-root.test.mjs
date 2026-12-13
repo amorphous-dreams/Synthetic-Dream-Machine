@@ -300,7 +300,7 @@ test("CONTROL: an image that leaves the mount point to the engine reads red", ()
 test("the forge shares the vessel door and carries its benches, checkout and household mounts", () => {
   const text = readFileSync(COMPOSE, "utf8");
   const service = (name) => text.split(`\n  ${name}:\n`)[1].split(/\n  [a-z][a-z-]*:\s*(?:&[^\n]*)?\n/)[0];
-  const vessel = service("lares"), forge = service("forge");
+  const vessel = service("lares"), forge = service("forge-node");
   for (const block of [vessel, forge]) assert.match(block, /source: lares-door\s+target: \/tmp/);
   assert.match(forge, /\/forge\/benches\s+target: \/forge\/benches/);
   assert.match(forge, /target: \/checkout\s+read_only: true/);
@@ -310,7 +310,7 @@ test("the forge shares the vessel door and carries its benches, checkout and hou
 
 test("the forge borrows the house's lares CLI tree from the read-only checkout bind, so its build reads no vessel image", () => {
   const text = readFileSync(COMPOSE, "utf8");
-  const forge = text.split("\n  forge:\n")[1].split(/\n  [a-z][a-z-]*:\s*(?:&[^\n]*)?\n/)[0];
+  const forge = text.split("\n  forge-node:\n")[1].split(/\n  [a-z][a-z-]*:\s*(?:&[^\n]*)?\n/)[0];
   assert.doesNotMatch(forge, /additional_contexts|service:lares/, "the forge build holds no vessel context");
   assert.match(forge, /source: \$\{LARES_FORGE_CHECKOUT:-\.\}\s+target: \/checkout\s+read_only: true/);
   assert.doesNotMatch(readFileSync(COMPOSE, "utf8"), /LARES_FORGE_REBUILD/);
@@ -318,7 +318,7 @@ test("the forge borrows the house's lares CLI tree from the read-only checkout b
 
 test("the forge borrows the host's claude-code and codex: read-only binds, compose variables with probed defaults, no installs", () => {
   const text = readFileSync(COMPOSE, "utf8");
-  const forge = text.split("\n  forge:\n")[1].split(/\n  [a-z][a-z-]*:\s*(?:&[^\n]*)?\n/)[0];
+  const forge = text.split("\n  forge-node:\n")[1].split(/\n  [a-z][a-z-]*:\s*(?:&[^\n]*)?\n/)[0];
   assert.match(forge, /source: \$\{LARES_HOST_CLAUDE_BIN:-\$\{HOME\}\/\.local\/bin\/claude\}\s+target: \/opt\/host-claude\/bin\/claude\s+read_only: true\s+bind: \{ create_host_path: false \}/);
   assert.match(forge, /source: \$\{LARES_HOST_CODEX_DIR:-\$\{HOME\}\/\.nvm\/versions\/node\/v[\d.]+\/lib\/node_modules\/@openai\/codex\}\s+target: \/opt\/host-codex\s+read_only: true\s+bind: \{ create_host_path: false \}/);
   assert.match(forge, /PATH: \/opt\/host-claude\/bin:/);
@@ -329,7 +329,7 @@ test("the forge borrows the host's claude-code and codex: read-only binds, compo
 
 test("the forge borrows the host's copilot CLI read-only, and its chatter home binds writable so its sessions rest on the host", () => {
   const text = readFileSync(COMPOSE, "utf8");
-  const forge = text.split("\n  forge:\n")[1].split(/\n  [a-z][a-z-]*:\s*(?:&[^\n]*)?\n/)[0];
+  const forge = text.split("\n  forge-node:\n")[1].split(/\n  [a-z][a-z-]*:\s*(?:&[^\n]*)?\n/)[0];
   assert.match(forge, /source: \$\{LARES_HOST_COPILOT_DIR:-\$\{HOME\}\/\.nvm\/versions\/node\/v[\d.]+\/lib\/node_modules\/@github\/copilot\}\s+target: \/opt\/host-copilot\s+read_only: true\s+bind: \{ create_host_path: false \}/);
   assert.match(forge, /source: \$\{HOME\}\/\.copilot\s+target: \/home\/forge\/\.copilot\n/);
   const dockerfile = readFileSync(DOCKERFILE.replace(/Dockerfile$/, "Dockerfile.forge"), "utf8");
@@ -339,7 +339,7 @@ test("the forge borrows the host's copilot CLI read-only, and its chatter home b
 
 test("the forge user's home and its .cache stand in the image, owned by the uid:gid compose runs the forge as, so a borrowed CLI unpacks into ~/.cache", () => {
   const text = readFileSync(COMPOSE, "utf8");
-  const forge = text.split("\n  forge:\n")[1].split(/\n  [a-z][a-z-]*:\s*(?:&[^\n]*)?\n/)[0];
+  const forge = text.split("\n  forge-node:\n")[1].split(/\n  [a-z][a-z-]*:\s*(?:&[^\n]*)?\n/)[0];
   assert.match(forge, /user: "\$\{LARES_UID:-1000\}:\$\{LARES_GID:-1000\}"/, "compose runs the forge as the default 1000:1000");
   assert.match(forge, /HOME: \/home\/forge/, "compose names /home/forge the forge's home");
   const dockerfile = readFileSync(DOCKERFILE.replace(/Dockerfile$/, "Dockerfile.forge"), "utf8");
@@ -367,7 +367,7 @@ test("the forge's final stage stands on Ubuntu 24.04 by digest: the host's glibc
 
 test("the forge binds the host's $LARES_HOUSE/lock writable at /lar/lock, so a forge gate and a host hand lock one file", () => {
   const text = readFileSync(COMPOSE, "utf8");
-  const forge = text.slice(text.indexOf("\n  forge:\n"));
+  const forge = text.slice(text.indexOf("\n  forge-node:\n"));
   const bind = /source: \$\{LARES_HOUSE:\?[^}]*\}\/lock\s*\n\s*target: \/lar\/lock\s*\n/.exec(forge);
   assert.ok(bind, "the forge service binds LARES_HOUSE/lock at /lar/lock");
   assert.doesNotMatch(bind[0], /read_only/, "the lock bind stays writable for the forge user");

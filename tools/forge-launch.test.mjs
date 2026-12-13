@@ -533,7 +533,7 @@ test("while the door stands absent the forge waits silent: one line, no ground p
 test("a ground broken under an answering door names itself once with its cure and waits for the next door event; no exit", async () => {
   const { doorKeeper } = await import("./forge-launch.mjs");
   const said = []; let wakes = 0;
-  const readings = [{ ok: false, relation: "ground", cure: "up -d --force-recreate forge" }, { ok: false, relation: "ground", cure: "up -d --force-recreate forge" }, { ok: true }];
+  const readings = [{ ok: false, relation: "ground", cure: "up -d --force-recreate forge-node" }, { ok: false, relation: "ground", cure: "up -d --force-recreate forge-node" }, { ok: true }];
   const door = doorKeeper({ alive: async () => true, ground: async () => readings.shift(), wake: async () => { wakes++; }, say: (line) => said.push(line) });
   await door.read(); await door.read({ stood: true });
   equal(said.length, 1); ok(said[0].includes("ground stands broken") && said[0].includes("force-recreate"));
@@ -585,7 +585,7 @@ test("the forge holds no clock of its own: no ground hold, no timed rest, no sel
 // benches and ONE projection, the forge realm whole; no hearth, no sensoriums, no config, no other projection, and no port.
 test("the compose forge binds no hearth, no sensoriums, no config, no library, no face and no realm but realms/forge, and opens no port", () => {
   const compose = readFileSync(new URL("../docker-compose.surface.yml", import.meta.url), "utf8");
-  const forge = compose.split("\n  forge:\n")[1].split(/\n  [a-z][a-z-]*:\s*(?:&[^\n]*)?\n/)[0];
+  const forge = compose.split("\n  forge-node:\n")[1].split(/\n  [a-z][a-z-]*:\s*(?:&[^\n]*)?\n/)[0];
   for (const anchor of ["*house-hearth", "*house-sensoriums", "*house-config", "*house-faces", "*house-realms", "*house-library"]) ok(!forge.includes(anchor), `the forge binds ${anchor}`);
   ok(!/target: \/lar\/(hearth|sensoriums|config|library)\b/.test(forge), "the forge names a house target by hand");
   const owners = [...forge.matchAll(/target: (\/lar\/(?:faces|realms)\S*)/g)].map((m) => m[1]);

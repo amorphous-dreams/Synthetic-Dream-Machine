@@ -278,10 +278,10 @@ async function cutBench(branch, { checkout = "/checkout", repos = "/lar/realms/f
 }
 
 const cures = {
-  trust: "docker compose -f docker-compose.surface.yml up -d --build forge",
-  ground: "docker compose -f docker-compose.surface.yml up -d --force-recreate forge",
+  trust: "docker compose -f docker-compose.surface.yml up -d --build forge-node",
+  ground: "docker compose -f docker-compose.surface.yml up -d --force-recreate forge-node",
   door: "docker compose -f docker-compose.surface.yml start lares",
-  "launch caps": "docker compose -f docker-compose.surface.yml up -d --build forge",
+  "launch caps": "docker compose -f docker-compose.surface.yml up -d --build forge-node",
 };
 const broken = (relation) => ({ ok: false, code: "forge-relation-broken", relation, cure: cures[relation], message: `forge-relation-broken: ${relation} did not answer; nothing started. After checking the house configuration, repair with: ${cures[relation]}` });
 

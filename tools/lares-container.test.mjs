@@ -112,14 +112,14 @@ async function run(shim, argv, { env = {}, envFile, envAt = "hearth", tty, check
       `last=''; for a in "$@"; do last=$a; done\n` +
       // THE FORGE (the raise plan): whether one runs (FAKE_FORGE_ID), its image's own closure label, the config hash each container
       // carries and the hash its definition reads now (FAKE_<LARES|FORGE>_HASH, FAKE_<LARES|FORGE>_TARGET_HASH).
-      `case " $* " in *" ps -q --status running forge "*) printf '%s' "\${FAKE_FORGE_ID:-}"; exit 0;; esac\n` +
+      `case " $* " in *" ps -q --status running forge-node "*) printf '%s' "\${FAKE_FORGE_ID:-}"; exit 0;; esac\n` +
       // THE BODIES THE FORGE HOLDS (forge-bodies' liveBodies, piped in on stdin and read inside the forge): the log names the reader
       // the stdin carried; FAKE_FORGE_BODIES answers, or a reader that ran and failed names FAKE_FORGE_BODIES_FAIL as its cause.
       `case " $* " in *" exec -i "*" node --input-type=module - "*) grep -q '^export function liveBodies' && printf 'stdin carried forge-bodies\\n' >> "$CALL_LOG"; ` +
       `if [ -n "\${FAKE_FORGE_BODIES_FAIL:-}" ]; then printf 'forge-bodies: %s\\n' "$FAKE_FORGE_BODIES_FAIL" >&2; exit 1; fi; printf '%s\\n' "\${FAKE_FORGE_BODIES:-}"; exit 0;; esac\n` +
       `case " $* " in *"lares.forge.closure"*) printf '%s\\n' "\${FAKE_FORGE_CLOSURE:-}"; exit 0;; esac\n` +
       `case " $* " in *"com.docker.compose.config-hash"*) if [ -n "\${FAKE_FORGE_ID:-}" ] && [ "$last" = "\${FAKE_FORGE_ID}" ]; then printf '%s\\n' "\${FAKE_FORGE_HASH:-}"; else printf '%s\\n' "\${FAKE_LARES_HASH:-}"; fi; exit 0;; esac\n` +
-      `case " $* " in *" config --hash "*) printf 'lares %s\\nforge %s\\n' "\${FAKE_LARES_TARGET_HASH:-}" "\${FAKE_FORGE_TARGET_HASH:-}"; exit 0;; esac\n` +
+      `case " $* " in *" config --hash "*) printf 'lares %s\\nforge-node %s\\n' "\${FAKE_LARES_TARGET_HASH:-}" "\${FAKE_FORGE_TARGET_HASH:-}"; exit 0;; esac\n` +
       `case " $* " in *"inspect --format {{.Image}} "*) if [ -n "\${FAKE_FORGE_ID:-}" ] && [ "$last" = "\${FAKE_FORGE_ID}" ]; then printf '%s\\n' "\${FAKE_FORGE_IMAGE:-}"; exit 0; fi;; esac\n` +
       // THE OUTGOING IMAGE (L4): its id and its revision label, one line, before a build moves the tag.
       `case " $* " in *"image inspect --format {{.Id}}|"*) [ -n "\${FAKE_NO_OUTGOING:-}" ] && exit 1; printf '%s|%s\\n' "\${FAKE_IMAGE_ID:-sha256:feedface}" "\${FAKE_OUTGOING_REV:-}"; exit 0;; esac\n` +
@@ -1487,7 +1487,7 @@ for (const [name, shim] of shims) {
     try {
       const r = await run(shim, ["up", `capture=${dir}`, `workspace=notes=${dir}`], { env: MOUNTS });
       assert.equal(r.status, 0, r.stderr);
-      const [vessel, forge] = r.calls.slice(r.calls.lastIndexOf("up -d --wait lares")).split("  forge:\n    volumes:");
+      const [vessel, forge] = r.calls.slice(r.calls.lastIndexOf("up -d --wait lares")).split("  forge-node:\n    volumes:");
       assert.match(vessel, /target: \/capture\/1/);
       assert.match(vessel, /target: \/lar\/workspaces\/notes/);
       assert.match(forge, /target: \/lar\/workspaces\/notes/);
@@ -1504,7 +1504,7 @@ for (const [name, shim] of shims) {
       assert.equal(r.status, 0, r.stderr);
       assert.match(r.calls, /restart lares[\s\S]*up -d --wait lares/);
       assert.match(r.calls, /target: \/lar\/workspaces\/field-notes/);
-      if (name === "sh") assert.match(r.calls, /  forge:\n    volumes:[\s\S]*target: \/lar\/workspaces\/field-notes/);
+      if (name === "sh") assert.match(r.calls, /  forge-node:\n    volumes:[\s\S]*target: \/lar\/workspaces\/field-notes/);
     } finally { await rm(dir, { recursive: true, force: true }); }
   });
 
@@ -1566,7 +1566,7 @@ for (const [name, shim] of shims) {
   test(`${name}: build runs compose build through the env file, from the commit's archive in the house's cache, baking that revision`, async () => {
     const r = await run(shim, ["build", "--no-cache"], { envFile: "LARES_HOUSE=@HOUSE@\nLARES_WORKSPACE=/w\n", checkout: "clean" });
     assert.equal(r.status, 0, r.stderr);
-    assert.match(r.calls, /compose --env-file \S*\/home\/\.lares\/lares-surface\.env -f \S+ -f \S*\/house\/cache\/build-override\.\S+ build --no-cache lares forge/);
+    assert.match(r.calls, /compose --env-file \S*\/home\/\.lares\/lares-surface\.env -f \S+ -f \S*\/house\/cache\/build-override\.\S+ build --no-cache lares forge-node/);
     assert.match(r.calls, /^GIT_REV=[0-9a-f]{40}$/m, r.calls);
     const stamped = r.calls.match(/^GIT_REV=([0-9a-f]{40})$/m)[1];
     // The override names the scratch context under the house's cache and carries the revision as a build arg.
@@ -1621,15 +1621,15 @@ for (const [name, shim] of shims) {
     const kept = await run(shim, ["build"], { env: { ...MOUNTS, FAKE_FORGE_CLOSURE: closure }, checkout: "forge" });
     assert.equal(kept.status, 0, kept.stderr);
     assert.match(kept.calls, / build lares$/m, kept.calls);
-    assert.doesNotMatch(kept.calls, / build lares forge$/m);
+    assert.doesNotMatch(kept.calls, / build lares forge-node$/m);
     assert.match(kept.stderr, /the forge's own closure stands unmoved \(sha256:[0-9a-f]{12}\); its image keeps/);
     const moved = await run(shim, ["build"], { env: { ...MOUNTS, FAKE_FORGE_CLOSURE: `sha256:${"0".repeat(64)}` }, checkout: "forge" });
     assert.equal(moved.status, 0, moved.stderr);
-    assert.match(moved.calls, / build lares forge$/m);
+    assert.match(moved.calls, / build lares forge-node$/m);
     assert.ok(moved.calls.includes(`FORGE_CLOSURE: '${closure}'`), moved.calls);
     assert.match(moved.stderr, /the forge's own closure moved \(sha256:0{12} -> sha256:[0-9a-f]{12}\); the forge builds too/);
     const unread = await run(shim, ["build"], { env: MOUNTS, checkout: "clean" });
-    assert.match(unread.calls, / build lares forge$/m, "no closure reads, so the forge builds as before");
+    assert.match(unread.calls, / build lares forge-node$/m, "no closure reads, so the forge builds as before");
   });
 
   test(`${name}: forge-survives-raise: up raises the vessel and leaves a forge on its own image and definition standing, naming each container and why`, { skip: name !== "sh" }, async () => {
@@ -1637,14 +1637,14 @@ for (const [name, shim] of shims) {
     const kept = await run(shim, ["up"], { env: { ...MOUNTS, ...same } });
     assert.equal(kept.status, 0, kept.stderr);
     assert.match(kept.calls, /up -d --wait lares$/m, kept.calls);
-    assert.match(kept.stderr, /raise: forge stays standing: its image and service definition stand unmoved/);
+    assert.match(kept.stderr, /raise: forge-node stays standing: its image and service definition stand unmoved/);
     assert.match(kept.stderr, /raise: lares stays standing/);
     const moved = await run(shim, ["up"], { env: { ...MOUNTS, ...same, FAKE_FORGE_TARGET_HASH: "f2" } });
-    assert.match(moved.calls, /up -d --wait lares forge$/m);
-    assert.match(moved.stderr, /raise: recreates forge: its service definition moved/);
+    assert.match(moved.calls, /up -d --wait lares forge-node$/m);
+    assert.match(moved.stderr, /raise: recreates forge-node: its service definition moved/);
     const absent = await run(shim, ["up"], { env: { ...MOUNTS, ...same, FAKE_FORGE_ID: "" } });
-    assert.match(absent.calls, /up -d --wait lares forge$/m);
-    assert.match(absent.stderr, /raise: creates forge: no forge container stands/);
+    assert.match(absent.calls, /up -d --wait lares forge-node$/m);
+    assert.match(absent.stderr, /raise: creates forge-node: no forge-node container stands/);
   });
 
   // THE RAISE NEVER ORPHANS A BODY (lar:///ha.ka.ba/memory/state/held-out-map/2026-12-08-forge-rebuild-orphans): the forge's own
@@ -1660,14 +1660,14 @@ for (const [name, shim] of shims) {
     assert.match(held.calls, /^stdin carried forge-bodies$/m, held.calls);
     assert.doesNotMatch(held.calls, /\/checkout\/tools/, "the raise never asks the running forge's own tree");
     assert.match(held.calls, /up -d --wait lares$/m, held.calls);
-    assert.match(held.stderr, /raise: holds forge: its service definition moved .*1 live body works in it \(bench-aaa\)/);
+    assert.match(held.stderr, /raise: holds forge-node: its service definition moved .*1 live body works in it \(bench-aaa\)/);
     const unread = await run(shim, ["up"], { env: { ...MOUNTS, ...moved, FAKE_FORGE_BODIES_FAIL: "benches unreadable at /forge/benches: EACCES" } });
     assert.notEqual(unread.status, 0, unread.stderr);
     assert.doesNotMatch(unread.calls, / up -d --wait /, unread.calls);
     assert.match(unread.stderr, /raise stops: the live bodies inside the forge \(fid\) read unknown: forge-bodies: benches unreadable at \/forge\/benches: EACCES; nothing raised/);
     const idle = await run(shim, ["up"], { env: { ...MOUNTS, ...moved, FAKE_FORGE_BODIES: "" } });
-    assert.match(idle.calls, /up -d --wait lares forge$/m, idle.calls);
-    assert.match(idle.stderr, /raise: recreates forge: its service definition moved/);
+    assert.match(idle.calls, /up -d --wait lares forge-node$/m, idle.calls);
+    assert.match(idle.stderr, /raise: recreates forge-node: its service definition moved/);
   });
 
   // KUKULU TAKES ONE CYCLE (vulcan-benches#13): a raise that held the forge names `lares up forge`, which raises the forge alone by
@@ -1681,7 +1681,7 @@ for (const [name, shim] of shims) {
     assert.match(held.stderr, /up forge: the plan above names no forge to raise; nothing raised/);
     const done = await run(shim, ["up", "forge"], { env: { ...MOUNTS, ...moved, FAKE_FORGE_BODIES: "" } });
     assert.equal(done.status, 0, done.stderr);
-    assert.match(done.calls, /up -d --wait --no-deps forge$/m, done.calls);
+    assert.match(done.calls, /up -d --wait --no-deps forge-node$/m, done.calls);
     assert.doesNotMatch(done.calls, /up -d --wait (--no-deps )?lares/m, "the vessel never raises under up forge");
     assert.doesNotMatch(done.calls, / stop lares| rm -f lares/, "no down path runs");
     assert.match(done.stderr, /up forge: the forge raises alone; the vessel stands untouched/);
@@ -1697,14 +1697,14 @@ for (const [name, shim] of shims) {
     const asked = await run(shim, ["build"], { env: { ...MOUNTS, LARES_BIN: "@HOUSE@/floor-stub.mjs" }, houseFiles: { "floor-stub.mjs": stub }, checkout: "clean" });
     assert.equal(asked.status, 0, asked.stderr);
     assert.match(asked.stderr, /the image build asks the floor/);
-    assert.match(asked.calls, /^lares floor run holder=image-build -- docker compose .*build lares forge$/m);
+    assert.match(asked.calls, /^lares floor run holder=image-build -- docker compose .*build lares forge-node$/m);
     assert.match(asked.calls, /builder prune --all --force/);
     assert.doesNotMatch(asked.calls, /(^|\s)(rmi|image prune|system prune)(\s|$)/m);
     const cold = await run(shim, ["build"], { env: MOUNTS, checkout: "clean" });
     assert.equal(cold.status, 0, cold.stderr);
     assert.match(cold.stderr, /the host CLI stands unbuilt.*the image builds unpaced/);
     assert.doesNotMatch(cold.calls, /^lares floor run/m);
-    assert.match(cold.calls, /GIT_REV=|build lares forge/);
+    assert.match(cold.calls, /GIT_REV=|build lares forge-node/);
   });
 
   // L4 (RD3): THE OUTGOING IMAGE KEEPS A REVISION TAG, and the newest three revision tags stand; the rest prune.

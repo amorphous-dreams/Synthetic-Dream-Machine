@@ -884,13 +884,13 @@ workspace_bind() { # $1 = name=dir; appends one bind to $workspace_files
 # body still works in holds until the raise after that body exits (`bodies=`, read inside the forge). One line per
 # container names what the raise does to it and why. Where no node or no tool answers, both raise as compose reads them.
 raise_services() { # $1 = an override file, or nothing; prints the services the up names, the vessel first
-  if [ ! -f "$HERE/raise-plan.mjs" ] || ! command -v node >/dev/null 2>&1; then printf 'lares forge'; return 0; fi
-  if [ -n "$1" ]; then rp_hashes=$(compose -f "$1" config --hash lares,forge 2>/dev/null) || rp_hashes=""
-  else rp_hashes=$(compose config --hash lares,forge 2>/dev/null) || rp_hashes=""; fi
+  if [ ! -f "$HERE/raise-plan.mjs" ] || ! command -v node >/dev/null 2>&1; then printf 'lares forge-node'; return 0; fi
+  if [ -n "$1" ]; then rp_hashes=$(compose -f "$1" config --hash lares,forge-node 2>/dev/null) || rp_hashes=""
+  else rp_hashes=$(compose config --hash lares,forge-node 2>/dev/null) || rp_hashes=""; fi
   rp_hashes=$(printf '%s\n' "$rp_hashes" | tr -d '\r')
   unset rp_bodies
   set --
-  for rp_svc in lares forge; do
+  for rp_svc in lares forge-node; do
     case $rp_svc in lares) rp_ref=$IMAGE_REF ;; *) rp_ref=$FORGE_REF ;; esac
     rp_ti=$(docker image inspect --format '{{.Id}}' "$rp_ref" 2>/dev/null | tr -d '\r') || rp_ti=""
     rp_th=$(printf '%s\n' "$rp_hashes" | awk -v s="$rp_svc" '$1 == s { print $2; exit }')
@@ -905,7 +905,7 @@ raise_services() { # $1 = an override file, or nothing; prints the services the 
     # body works in, read inside it (its pids answer only there). THE READER TRAVELS WITH THE RAISE: this checkout's
     # forge-bodies.mjs pipes in on stdin, so the code that asks matches the code that answers, whatever tree the forge carries.
     # An unknown never licenses a kill and never holds silent: the raise stops, naming the reader's cause.
-    if [ "$rp_svc" = forge ] && [ -n "$rp_id" ]; then
+    if [ "$rp_svc" = forge-node ] && [ -n "$rp_id" ]; then
       rp_err=$(mktemp)
       if ! rp_bodies=$(docker exec -i "$rp_id" node --input-type=module - < "$HERE/forge-bodies.mjs" 2>"$rp_err"); then
         rp_why=$(tr -d '\r' < "$rp_err" | awk 'NF { l = $0 } END { print l }'); rm -f "$rp_err"
@@ -917,7 +917,7 @@ raise_services() { # $1 = an override file, or nothing; prints the services the 
     fi
   done
   [ -z "${rp_bodies+x}" ] || set -- "bodies=${rp_bodies:--}" "$@"
-  rp_up=$(node "$HERE/raise-plan.mjs" plan "$@") || { printf 'lares forge'; return 0; }
+  rp_up=$(node "$HERE/raise-plan.mjs" plan "$@") || { printf 'lares forge-node'; return 0; }
   rp_list=lares
   for rp_s in $rp_up; do [ "$rp_s" = lares ] || rp_list="$rp_list $rp_s"; done
   printf '%s' "$rp_list"
@@ -936,7 +936,7 @@ up_with_workspaces() {
   # shellcheck disable=SC2086
   if [ -z "$workspace_files" ]; then ws_svcs=$(raise_services "") || return 2; compose up -d --wait $ws_svcs; return $?; fi
   ws_override=$(mktemp)
-  printf 'services:\n  lares:\n    volumes:%s\n  forge:\n    volumes:%s\n' "$workspace_files" "$workspace_files" > "$ws_override"
+  printf 'services:\n  lares:\n    volumes:%s\n  forge-node:\n    volumes:%s\n' "$workspace_files" "$workspace_files" > "$ws_override"
   ws_svcs=$(raise_services "$ws_override") || { rm -f "$ws_override"; return 2; }
   # shellcheck disable=SC2086
   if [ -n "$ENV_ARGS" ]; then docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE_PATH" -f "$ws_override" up -d --wait $ws_svcs; ws_rc=$?
@@ -1289,7 +1289,7 @@ EOF
   # read-only checkout bind (as it borrows the host's claude, codex and copilot), so a CLI change goes live there with no build and
   # no restart. The forge builds where its own closure moved, where its image carries none, or where no closure reads (no host
   # node, no tool), and otherwise its image keeps and its container stands through the raise.
-  b_forge=forge; b_fclosure=""
+  b_forge=forge-node; b_fclosure=""
   if command -v node >/dev/null 2>&1 && [ -f "$HERE/raise-plan.mjs" ]; then b_fclosure=$(node "$HERE/raise-plan.mjs" closure "$b_ctx" 2>/dev/null | tr -d '\r') || b_fclosure=""; fi
   if printf '%s' "$b_fclosure" | grep -Eq '^sha256:[0-9a-f]{64}$'; then
     b_fwas=$(docker image inspect --format '{{ index .Config.Labels "lares.forge.closure" }}' "$FORGE_REF" 2>/dev/null | tr -d '\r') || b_fwas=""
@@ -1303,7 +1303,7 @@ EOF
     b_fclosure=""
     printf '%s\n' "lares-container: no forge closure reads from this tree (no host node, or no Dockerfile.forge input), so the forge builds beside the vessel" >&2
   fi
-  printf "services:\n  lares:\n    build:\n      context: '%s'\n      args:\n        GIT_REV: '%s'\n        PULAMA_CLOSURE: '%s'\n  forge:\n    build:\n      context: '%s'\n      args:\n        FORGE_CLOSURE: '%s'\n" "$b_ctx" "$b_rev" "$b_closure" "$b_ctx" "$b_fclosure" > "$b_ov"
+  printf "services:\n  lares:\n    build:\n      context: '%s'\n      args:\n        GIT_REV: '%s'\n        PULAMA_CLOSURE: '%s'\n  forge-node:\n    build:\n      context: '%s'\n      args:\n        FORGE_CLOSURE: '%s'\n" "$b_ctx" "$b_rev" "$b_closure" "$b_ctx" "$b_fclosure" > "$b_ov"
   GIT_REV=$b_rev; export GIT_REV
   tag_outgoing
   printf 'lares-container: building the vessel image (every package) from commit %s\n' "$b_short" >&2
@@ -1338,21 +1338,21 @@ REBUILDING=""
 up_forge_alone() { # reads up_verb's workspace_files; the forge's binds match the full up's, so its config hash reads the same
   if [ -n "$workspace_files" ]; then
     override=$(mktemp)
-    printf 'services:\n  forge:\n    volumes:%s\n' "$workspace_files" > "$override"
+    printf 'services:\n  forge-node:\n    volumes:%s\n' "$workspace_files" > "$override"
     fa_svcs=$(raise_services "$override") || return 2
   else
     fa_svcs=$(raise_services "") || return 2
   fi
   case " $fa_svcs " in
-    *" forge "*) ;;
+    *" forge-node "*) ;;
     *) printf '%s\n' 'lares-container: up forge: the plan above names no forge to raise; nothing raised, and the vessel stands untouched' >&2; return 0 ;;
   esac
   printf '%s\n' 'lares-container: up forge: the forge raises alone; the vessel stands untouched' >&2
   if [ -n "$override" ]; then
-    if [ -n "$ENV_ARGS" ]; then docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE_PATH" -f "$override" up -d --wait --no-deps forge
-    else docker compose --env-file /dev/null -f "$COMPOSE_FILE_PATH" -f "$override" up -d --wait --no-deps forge; fi
+    if [ -n "$ENV_ARGS" ]; then docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE_PATH" -f "$override" up -d --wait --no-deps forge-node
+    else docker compose --env-file /dev/null -f "$COMPOSE_FILE_PATH" -f "$override" up -d --wait --no-deps forge-node; fi
   else
-    compose up -d --wait --no-deps forge
+    compose up -d --wait --no-deps forge-node
   fi
 }
 # THE FORGE FINISHES ALONE (vulcan-benches#13, KUKULU TAKES THREE CYCLES): `up forge` raises the forge by the same plan and binds
@@ -1417,7 +1417,7 @@ up_verb() {
   if [ -n "$files$workspace_files" ]; then
     override=$(mktemp)
     printf 'services:\n  lares:\n    volumes:%s%s\n' "$files" "$workspace_files" > "$override"
-    if [ -n "$workspace_files" ]; then printf '  forge:\n    volumes:%s\n' "$workspace_files" >> "$override"; fi
+    if [ -n "$workspace_files" ]; then printf '  forge-node:\n    volumes:%s\n' "$workspace_files" >> "$override"; fi
     up_svcs=$(raise_services "$override") || { rm -f "$override"; exit 2; }
     # shellcheck disable=SC2086
     if [ -n "$ENV_ARGS" ]; then

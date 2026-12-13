@@ -20,7 +20,7 @@ function serviceBlock(text: string, name: string): string {
 }
 
 describe("the forge service's chatter binds", () => {
-  const forge = serviceBlock(compose, "forge");
+  const forge = serviceBlock(compose, "forge-node");
   test("FC1 the forge service stands in the compose file", () => { expect(forge).toContain("Dockerfile.forge"); });
   for (const home of [".claude", ".codex"]) {
     test(`FC2 the forge binds \${HOME}/${home} to /home/forge/${home}, writable`, () => {

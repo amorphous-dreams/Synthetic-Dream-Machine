@@ -277,7 +277,7 @@ services:
       start_period: 120s
 
   # One forge holds the benches and, in the next landing, the hand and its arms.
-  forge:
+  forge-node:
     image: ${LARES_FORGE_IMAGE:-lares-forge:local}
     build:
       context: .

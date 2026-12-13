@@ -47,7 +47,7 @@ const containerOf = (svc: string): string => `${HOUSE_PROJECT}-${svc}-1`;
 /** The services that hold the shore or the custody: the vessel and the two pūlama keepers. */
 const VESSEL = ["lares", "pulama", "pulama-b"].map(containerOf);
 /** The services that hold no shore and restand from the image. */
-const STATELESS = ["forge", "herm", "terminator", "resolver", "records", "issuer", "zone-owner", "offline"].map(containerOf);
+const STATELESS = ["forge-node", "herm", "terminator", "resolver", "records", "issuer", "zone-owner", "offline"].map(containerOf);
 
 /** Flag runs a stop, kill or rm may carry before its container: none, or one named form. Any other spelling stands unruled in both bodies. */
 const FLAGS: Record<string, string[][]> = {
