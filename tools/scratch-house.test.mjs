@@ -65,11 +65,41 @@ test('the guards refuse the account home, the operator project and a relative ho
   assert.match(run('check', `home=${home}`).stderr, /names project "lares-surface"/);
 }));
 
-test('the tool runs no founding, reset or light: those wait on a hand', () => {
+test('the one staged founding stands behind the scratch gate, and nothing here resets, lights or founds through the shim', () => {
   const live = readFileSync(tool, 'utf8').split('\n').filter((l) => !l.trim().startsWith('#'));
   for (const line of live) {
     assert.doesNotMatch(line, /lares-container\.sh\s+(found|reset|persona)|\blares\s+(found|reset|pulama light)|home\s+undo/, line);
   }
+  const founding = live.filter((l) => /\sfound hearth=true\b/.test(l));
+  assert.equal(founding.length, 1, 'one founding line');
+  assert.match(founding[0], /dc exec -T pulama node "\$CLI" found .*json=true <\/dev\/null/, 'the founding runs inside the keeper with no terminal');
+  const body = readFileSync(tool, 'utf8');
+  const fn = body.slice(body.indexOf('found_staged() {'), body.indexOf('\ndown() {'));
+  assert.ok(fn.indexOf('scratch_gate') > 0 && fn.indexOf('scratch_gate') < fn.indexOf('found hearth=true'), 'the gate runs before the founding');
+  const stage = body.slice(body.indexOf('stage_keeper() {'), body.indexOf('found_staged() {'));
+  assert.ok(stage.indexOf('scratch_gate') > 0 && stage.indexOf('scratch_gate') < stage.indexOf('test-scratch-marker'), 'the gate runs before the marker');
+});
+
+test('stage and found refuse an unseated home by name, before any docker act', () => scratch((dir) => {
+  const home = join(dir, 'home');
+  for (const verb of ['stage', 'found']) assert.match(run(verb, `home=${home}`).stderr, /no env file .*run seat first/, verb);
+  assert.match(run('found', `home=${homedir()}`).stderr, /inside the account's home/);
+  assert.match(run('stage').stderr, /wants home=/);
+}));
+
+test('the stage report frame and closure read stand pinned to the shim\'s own stand_pulama', () => {
+  const shim = readFileSync('tools/lares-container.sh', 'utf8');
+  const mine = readFileSync(tool, 'utf8');
+  const frame = (t) => t.split('\n').find((l) => l.includes('vessel floor seed genesis=/app/genesis image="$digest"'))?.trim();
+  assert.ok(frame(shim), 'the shim carries the frame line');
+  assert.equal(frame(mine), frame(shim), 'the same frame line');
+  for (const needle of ['PULAMA_MAIN="packages/lararium-node/dist/src/pulama-main.js"', 'CLI="packages/lares-cli/bin/lares.mjs"',
+    `PULAMA_CLOSURE_FORMAT='{{ index .Config.Labels "lares.pulama.closure" }}'`,
+    'node "$PULAMA_MAIN" image "$report"', 'node "$PULAMA_MAIN" closure "$closure"']) {
+    assert.ok(mine.includes(needle) || shim.includes(needle.replace('$closure', '$sp_closure')), needle);
+  }
+  assert.ok(shim.includes('PULAMA_MAIN="packages/lararium-node/dist/src/pulama-main.js"') && shim.includes('CLI="packages/lares-cli/bin/lares.mjs"'));
+  assert.ok(shim.includes(`PULAMA_CLOSURE_FORMAT='{{ index .Config.Labels "lares.pulama.closure" }}'`));
 });
 
 test('every service the scratch build names stands in the surface compose', () => {

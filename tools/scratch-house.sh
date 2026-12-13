@@ -10,13 +10,25 @@
 #   tools/scratch-house.sh build home=<dir>     builds both scratch images from this checkout under the heavy lock
 #   tools/scratch-house.sh up    home=<dir>     the shim's own `up` under the scratch HOME
 #   tools/scratch-house.sh read  home=<dir>     proves the vessel answers: its health, then the shim's census and status reads
+#   tools/scratch-house.sh stage home=<dir>
+#        readies the keeper's staged founding: marks the house scratch (tools/test-scratch-marker.mjs, which refuses a root
+#        holding custody), makes the house's class directories, stands the pūlama dark over the stage compose and reports the
+#        image digest, seed frame and closure to it, as the shim's own `stand_pulama` does (the frame line stands pinned to the
+#        shim's by tools/scratch-house.test.mjs). Refuses unless the scratch gate holds and no vessel runs.
+#   tools/scratch-house.sh found home=<dir> [pet=<name>]
+#        the staged founding: `found hearth=true` runs inside the keeper's container with no terminal (the stage override seats
+#        the harness route there), seals the vessel and its face, and lights the keeper by that same route. Asserts the keeper
+#        read `opens` or `already-unlocked` and the image stands admitted. Refuses unless the scratch gate holds, the marker
+#        stands and no vessel runs. `up` then stands the vessel over the lit keeper.
 #   tools/scratch-house.sh down  home=<dir>     takes the scratch project down (pūlama profile too) and reads zero containers
 #   tools/scratch-house.sh prove home=<dir> [build=true]
 #        up -> read -> down end to end; the down runs whatever the up or read answered
 #
-# WHAT THE RUNG REACHES (2026-12-12): `up` stands the keeper DARK (it lights only by a founding or `lares pulama light`, each
-# gathering the route on a terminal) and the vessel at the locked floor, where it serves its public shelf and answers reads.
-# This tool never founds, resets or lights: a founded scratch house waits on the operator's ruling about the founding verb.
+# WHAT THE RUNG REACHES: `up` stands the keeper DARK and the vessel at the locked floor, where it serves its public shelf and
+# answers reads. `stage` then `found` light the keeper by the staged founding over a scratch house alone: the stage override
+# seats the harness route inside the keeper, and the scratch gate (guards above, the stage files, the marker) holds before either
+# act. This tool never resets and never founds or lights an operator's house: the operator's founding stays the operator's own,
+# under the shim on a terminal.
 #
 # THE GUARDS (any doubt refuses): HOME must name a directory away from the account's home; its env file must name a project
 # other than lares-surface and a house root other than the account's own house; the operator's env file is never read as the
@@ -27,10 +39,13 @@ set -euo pipefail
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 HEAVY_LOCK=${SCRATCH_HEAVY_LOCK:-$(dirname "$ROOT")/.heavy.lock}
 die() { printf 'scratch-house: %s\n' "$*" >&2; exit 2; }
+CLI="packages/lares-cli/bin/lares.mjs"
+PULAMA_MAIN="packages/lararium-node/dist/src/pulama-main.js"
+PULAMA_CLOSURE_FORMAT='{{ index .Config.Labels "lares.pulama.closure" }}'
 
-[ "$#" -gt 0 ] || die "usage: scratch-house.sh seat|check|build|up|read|down|prove home=<dir> [...]"
+[ "$#" -gt 0 ] || die "usage: scratch-house.sh seat|check|build|up|read|stage|found|down|prove home=<dir> [...]"
 verb=$1; shift
-home=""; house=""; port=4391; project=lares-scratch; build=""
+home=""; house=""; port=4391; project=lares-scratch; build=""; pet=rehearsal
 for a in "$@"; do
   case "$a" in
     home=*) home=${a#home=} ;;
@@ -38,7 +53,8 @@ for a in "$@"; do
     port=*) port=${a#port=} ;;
     project=*) project=${a#project=} ;;
     build=*) build=${a#build=} ;;
-    *) die "$verb takes home=, house=, port=, project= and build=, and \"$a\" names none of them" ;;
+    pet=*) pet=${a#pet=} ;;
+    *) die "$verb takes home=, house=, port=, project=, build= and pet=, and \"$a\" names none of them" ;;
   esac
 done
 [ -n "$home" ] || die "$verb wants home=<dir>: the scratch HOME"
@@ -183,6 +199,57 @@ read_vessel() {
   return "$rc"
 }
 
+# THE SCRATCH GATE: every stage or found act passes it first. The top-level guards (HOME apart from the account, an env file that
+# is not the operator's) already held; here the static refusals of `check` hold, the compose resolves a project other than
+# lares-surface, and the scratch house stands apart from the operator's.
+scratch_gate() {
+  check >/dev/null
+  resolved_project >/dev/null
+  [ -n "$s_house" ] && [ "$(realpath -m -- "$s_house")" != "$(realpath -m -- "$account_home")" ] || die "the scratch house names the account's home"
+  if [ -n "$(dc ps -q --status running lares)" ]; then die "a vessel runs in the scratch project; the staged founding runs with none standing (down first)"; fi
+}
+
+# The class directories the shim's `ensure_house` makes, made here so the keeper's binds find them as the operator.
+stage_dirs() {
+  for c in hearth sensoriums faces realms library config forge; do mkdir -p -- "$s_house/$c"; done
+  mkdir -p -- "$s_house/forge/benches" "$s_house/hearth/pulama" "$s_house/lock"
+}
+
+stage_keeper() {
+  scratch_gate
+  stage_dirs
+  (cd "$ROOT" && node tools/test-scratch-marker.mjs "$s_house") || die "the scratch marker refused $s_house"
+  [ -f "$s_house/.lar-test-scratch" ] || die "the marker stands missing at $s_house/.lar-test-scratch"
+  dc up -d --no-recreate pulama </dev/null || die "the pūlama did not stand"
+  image=$(env_value LARES_IMAGE "$env_file")
+  digest=$(docker image inspect --format '{{.Id}}' "$image" | tr -d '\r') || die "the scratch image $image stands missing; run build first"
+  # The seed frame stays word for word the shim's stand_pulama line (a pin test reads both files).
+  frame=$(docker run --rm -e LAR_ROOT=/lar "$image" node "$CLI" vessel floor seed genesis=/app/genesis image="$digest" 2>/dev/null | tail -n 1) || frame=""
+  case "$frame" in '{'*) report=$frame ;; *) report=$digest ;; esac
+  dc exec -T pulama node "$PULAMA_MAIN" image "$report" </dev/null || die "the pūlama refused the image report for $digest"
+  id=$(dc ps -q --status running pulama)
+  closure=$(docker inspect --format "$PULAMA_CLOSURE_FORMAT" "$id" 2>/dev/null | tr -d '\r') || closure=""
+  if printf '%s' "$closure" | grep -Eq '^sha256:[0-9a-f]{64}$'; then
+    dc exec -T pulama node "$PULAMA_MAIN" closure "$closure" </dev/null >/dev/null || die "the pūlama refused its closure report"
+  fi
+  printf 'scratch-house: keeper staged dark over %s (image %s)\n' "$s_house" "$digest"
+}
+
+found_staged() {
+  scratch_gate
+  [ -f "$s_house/.lar-test-scratch" ] || die "no scratch marker at $s_house; run stage first (nothing founded)"
+  [ -n "$(dc ps -q --status running pulama)" ] || die "no pūlama runs in the scratch project; run stage first (nothing founded)"
+  case "$pet" in ''|*[!a-z0-9-]*) die "pet= wants a lowercase name of letters, digits and hyphens" ;; esac
+  rc=0
+  out=$(dc exec -T pulama node "$CLI" found hearth=true name="$pet" skip-build=true root=/lar genesis=/app/genesis json=true </dev/null) || rc=$?
+  printf '%s\n' "$out"
+  [ "$rc" = 0 ] || die "the staged founding exited $rc (nothing further stands on it)"
+  flat=$(printf '%s' "$out" | tr -d ' \t\r\n')
+  case "$flat" in *'"reading":"opens"'*|*'"reading":"already-unlocked"'*) ;; *) die "the keeper read no opening route (above)" ;; esac
+  case "$flat" in *'"admit":"admitted"'*|*'"admit":"already-admitted"'*) ;; *) die "the keeper admitted no image (above)" ;; esac
+  printf 'scratch-house: founded %s; the keeper stands lit and the image admitted\n' "$pet"
+}
+
 down() {
   p=$(resolved_project)
   dc down
@@ -207,5 +274,7 @@ case "$verb" in
     down || down_rc=$?
     printf 'scratch-house: prove up=%s read=%s down=%s\n' "$up_rc" "$read_rc" "$down_rc"
     [ "$up_rc" = 0 ] && [ "$read_rc" = 0 ] && [ "$down_rc" = 0 ] ;;
-  *) die "no verb \"$verb\"; seat|check|build|up|read|down|prove" ;;
+  stage) stage_keeper ;;
+  found) found_staged ;;
+  *) die "no verb \"$verb\"; seat|check|build|up|read|stage|found|down|prove" ;;
 esac
