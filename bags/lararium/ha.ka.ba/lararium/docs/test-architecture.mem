@@ -465,7 +465,7 @@ Rule: a changed path matching no ring and no table entry selects its whole packa
 
 The repo's own instrument law already says it: "A fixed sleep is not a wait." Evidence from outside: async-wait leads the root causes of flaky tests in the classic study, and waiting on the condition fixes most of them ([Luo et al., FSE 2014](https://mir.cs.illinois.edu/marinov/publications/LuoETAL14FlakyTestsAnalysis.pdf)) [search summary: 54% of async-wait fixes use a `waitFor`].
 
-- **Law and contract layers take a virtual clock.** `vi.useFakeTimers` with explicit advances; `vi.waitFor` and `expect.poll` advance fake time themselves ([vitest timers](https://vitest.dev/guide/mocking/timers)) [fetched]. Where the product takes a clock port, the suite hands it one; no test at these layers reads wall time.
+- **Law and contract layers take no clock.** They follow the clockless patterns (`lar:///ha.ka.ba/memory/forge/design/clockless`: H hold the handshake or receipt, E let the owner speak, D drain on arrival, C compare heads, P let the person end it, S let the substrate bound it, T a tick crosses the shore). A test subscribes first, then rereads the authoritative state, and settles on the event, the correlated answer or the counted edge. Where a product takes a clock port, the suite hands it a counted-edge stand-in, with no wall time and no fake timer advanced to prove a timer. A test that fakes a clock to prove a timer reads as a tell, and a surviving `vi.useFakeTimers` site stands in the clock census until its owner moves it to an event wait (the migration walks the census ceilings down).
 - **Composition and journey layers end waits on events.** A receipt file, a `phase → live` line, a settle word, a freed port. `tests/harness/settle-word.ts` already models this.
 - **A timeout bounds liveness; it never decides.** Set mesh, tw5 and cli test timeouts to the 30 s node already holds. A 5 s default measures the box. Since events end the waits, a generous bound costs nothing on green.
 - **The ratchet.** The clock rule of `tools/evergreen-boundary.mjs` classifies each site. Add `tools/clock-census-baseline.json`: per-package ceilings for `TEST-WAIT REVIEW` (901 today) and `HARNESS REVIEW` (1,188). A ceiling only lowers. A new sleep reads red at the Quick gates.
@@ -683,6 +683,6 @@ Repo files read: `.github/workflows/ci.yml`, `e2e-shards.yml`, `held-out.yml` (h
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;G-UeWjfLimjaUC1zR6xwjYeN5roJ8G_VofS3br90pJQ`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;2VmhqqcdCZ7VFe6gJYf401SzyZ9pK0Y3Xf2AKYY7ez8`>>
 
 <<^ code=`&#x0004;` to=`?`>>
