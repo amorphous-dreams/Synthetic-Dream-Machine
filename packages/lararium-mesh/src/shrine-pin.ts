@@ -1,6 +1,6 @@
 /**
  * shrine-pin — a record named with the hash its reader holds, a Spirit's shrine pinned so, and the one line a summons speaks
- * and a wake reads. The summons core (`spirit-summons.ts`), the CLI's summon, seat and hand-back, and the msg door each
+ * and a wake reads. The summons core (`spirit-summons.ts`), the CLI's summon, seat and hum, and the msg door each
  * read a pin through this module alone. Anchor: lar:///ha.ka.ba/lararium/mesh/shrine-pin
  */
 import { PET_NAME, SpiritRefusal, shq } from "./spirit-shrine.js";

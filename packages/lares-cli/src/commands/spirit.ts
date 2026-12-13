@@ -655,8 +655,7 @@ const summonCtx = (args: ParsedArgs, ctx: Ctx): SummonCtx => ({
   soft: (verb, verbArgs) => tryDoor(args, { verb, args: verbArgs }), summoned: ctx.summoned,
 });
 
-/** One hand-back as the edge door reads it: who hands back, and the record that stands. */
-/** Which summons edge a hand-back closes: the pet's, on the bearing where the line names one. */
+/** Which summons edge a stream's hum closes (who returns, and the record that stands): the pet's, on the bearing where the line names one. */
 export interface EdgeAsk { readonly pet: string; readonly bearing: string | null; readonly record: string }
 /** What a closed edge answers: its address, who offered it, and whether this call named the record on it. */
 export interface EdgeClosed { readonly edge: string; readonly offerer: string; readonly decision: "put" | "standing"; /** The hand-back's msg on the summoner's stream (landing 17); absent where the edge door names none. */ readonly join?: StreamLanding }

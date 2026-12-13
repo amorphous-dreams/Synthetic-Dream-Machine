@@ -1,5 +1,5 @@
 /**
- * spirit-summon.test.ts — a wake crossing as msg (`lares msg to=<pet> shrine=<uri>@<hash> bearing=<ha.ka.ba>`), the edge the one return door (`handback`) closes,
+ * spirit-summon.test.ts — a wake crossing as msg (`lares msg to=<pet> shrine=<uri>@<hash> bearing=<ha.ka.ba>`), the edge a stream's hum closes,
  * and `om shrine=`: the house reads the offering Spirit's shrine whole, holds its canonical hash to the pin, lands the edge and
  * the instance's first stream entry carrying the launch, and starts the instance through the launch cap with the one wake line.
  * The launch cap rides a stub in every case: no test starts a model. No mandate record and no lane ledger stand anywhere.

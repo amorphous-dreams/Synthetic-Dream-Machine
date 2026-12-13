@@ -9,7 +9,7 @@ heleuma       = "ha"
 module-ref    = "lar:///ha.ka.ba/lararium/mesh/source/shrine-pin"
 role          = "code-meme: reads a record named with its hash, pins a Spirit's shrine so, and writes the one summon, om and wake line"
 source-file   = "packages/lararium-mesh/src/shrine-pin.ts"
-source-sha256 = "sha256:588c9925629f79c0a5622087f90fcb5ff728e9f5de66f992704066176a788fc6"
+source-sha256 = "sha256:48084204bed452153d93473bb2cf37e3b1ff778097bebaf49b219e3951b8d62d"
 title         = "lar:///ha.ka.ba/lararium/mesh/shrine-pin"
 type          = "text/memetic-wikitext+tiddlywiki"
 uri-path      = "ha.ka.ba/lararium/mesh/shrine-pin"
@@ -17,7 +17,7 @@ uri-path      = "ha.ka.ba/lararium/mesh/shrine-pin"
 
 <<~ ahu slot=`#/purpose`>>
 
-`shrine-pin.ts` reads `<uri>[@<hash>]` on one split rule (the last `@` whose tail holds no `/`), pins a Spirit's shrine by the canonical hash the whole-meme door answers, refuses a pin whose shrine moved, and writes the summon, om and wake lines every surface speaks. The summons core (<<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/the-forge`>>), the CLI's summon, seat and hand-back, the stream pointer and the tiddler door's pinned title read a pin through it alone; the host launch tool carries `WAKE_LINE` as a welded copy.
+`shrine-pin.ts` reads `<uri>[@<hash>]` on one split rule (the last `@` whose tail holds no `/`), pins a Spirit's shrine by the canonical hash the whole-meme door answers, refuses a pin whose shrine moved, and writes the summon, om and wake lines every surface speaks. The summons core (<<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/the-forge`>>), the CLI's summon, seat and hum, the stream pointer and the tiddler door's pinned title read a pin through it alone; the host launch tool carries `WAKE_LINE` as a welded copy.
 
 It stays compiled-in for this season: the CLI's summon, seat and hand-back and the tw5 msg door import it as a node module through `@lararium/mesh/spirit-summons`; it moves into the wiki VM beside those doors when they move.
 
@@ -31,6 +31,6 @@ It stays compiled-in for this season: the CLI's summon, seat and hand-back and t
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;Jxw61NFYQSbMVcK1PxinVq0Y0e_pIe1MeQa64Q_j4LY`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;RtSlJQtLzOuon75vQSklVaGChugY0s_OKbn4AGrU1vA`>>
 
 <<^ code=`&#x0004;` to=`?`>>
