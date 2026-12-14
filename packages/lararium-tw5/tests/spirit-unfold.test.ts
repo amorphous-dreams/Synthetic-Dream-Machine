@@ -91,7 +91,7 @@ describe.skipIf(wikiSkip)(`a spirit folds as a carrier by aperture${skipNote}`, 
     expect(text.startsWith("<<!DOCTYPE type=`memetic-wikitext+tiddlywiki`")).toBe(true);
     expect(text).toContain(`title     = "${SHRINE}"`);
     expect(commandsIn(text)).toEqual(SLOTS.map((slot) => slotCommand(SHRINE, slot)));
-    for (const slot of SLOTS) expect(text).toMatch(new RegExp(`<<~ ahu slot=\`${slot}\`>>\\n\\n<<~ has name=\`${slot}\` params=\`bytes/\\d+ ~ [^\`]+\`>>\\n\\n\`lares`));
+    for (const slot of SLOTS) expect(text).toMatch(new RegExp(`<<~ ahu slot=\`${slot}\`>>\\n\\n<<~ has name=\`${slot}\` params=(\`\`\`|\`)bytes/\\d+ first/\\d+ ~ .+?\\1>>\\n\\n\`lares`));
     expect(text).toContain(commandLine(wholeCommand(SHRINE)));
     expect(text).not.toContain("Quote them as given");
   });

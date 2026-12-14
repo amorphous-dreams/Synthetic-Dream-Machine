@@ -82,7 +82,9 @@ describe.skipIf(wikiSkip)(`a waking stream arrives whole${skipNote}`, () => {
     const whole = render(PET, "measure", READ);
     const folded = render(PET, "measure", { ...READ, weave: "pulse" });
     expect(folded.length).toBeLessThan(whole.length);
-    expect(folded).not.toContain("The work drives, never a stream.");
+    // a folded weave slot carries its heading and first line; its body stays folded
+    expect(folded).toContain("The Weave ~ how streams move through one Spirit · ");
+    expect(folded).not.toContain("A Spirit's shrine holds its intent");
     expect(folded).toContain("(1) read lar:///engine.record.reads, then land it");
     expect(folded).toContain("The stack it holds:");
   });

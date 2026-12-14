@@ -103,7 +103,9 @@ describe.skipIf(wikiSkip)(`the waking card assembles itself${skipNote}`, () => {
   test("RED: pulse folds every integrity to its line and its read; theme opens the weave whole", () => {
     const pulse = render("pulse");
     expect(pulse).toContain(`You stream as ${PET} · heard cursor ${SEAT}`);
-    expect(pulse).not.toContain("The work drives, never a stream.");
+    // a folded weave slot carries its heading and first line; its body stays folded
+    expect(pulse).toContain("The Weave ~ how streams move through one Spirit · ");
+    expect(pulse).not.toContain("A Spirit's shrine holds its intent");
     expect(pulse).not.toContain("# compose the card");
     expect(pulse).toContain(`lares get title=${SHRINE} slot='#/work-drives' recipe=default aperture=arc`);
     expect(pulse).not.toContain("⚠ luna:");
