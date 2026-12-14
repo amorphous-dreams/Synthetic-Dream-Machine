@@ -1472,9 +1472,9 @@ pour_lit_faces() {
 land_forge_shards() {
   key_held || return 0
   [ -f "$HERE/forge-shards.mjs" ] || return 0
-  command -v node >/dev/null 2>&1 && command -v lares >/dev/null 2>&1 || { printf "%s\n" "lares-container: the forge shards stay unlanded (no host node or lares on PATH); run `node tools/forge-shards.mjs land` from the checkout" >&2; return 0; }
+  command -v node >/dev/null 2>&1 && command -v lares >/dev/null 2>&1 || { printf "%s\n" "lares-container: the forge shards stay unlanded (no host node or lares on PATH); run \`node tools/forge-shards.mjs land\` from the checkout" >&2; return 0; }
   if node "$HERE/forge-shards.mjs" land </dev/null >/dev/null; then return 0; fi
-  printf "%s\n" "lares-container: the forge shards did not land (the lines above name why); `node tools/forge-shards.mjs land` lands them again, and the vessel stands" >&2
+  printf "%s\n" "lares-container: the forge shards did not land (the lines above name why); \`node tools/forge-shards.mjs land\` lands them again, and the vessel stands" >&2
 }
 
 pulama_restand() {

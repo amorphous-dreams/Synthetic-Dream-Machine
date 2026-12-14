@@ -1213,6 +1213,7 @@ function UpVerb([string[]]$upArgs) {
   if ($script:Rebuilding) { return }
   DialOrName
   PourLitFaces
+  LandForgeShards
 }
 
 # THE STAND'S POUR (operator ruling 2026-12-13, lay-and-bundle-burn): once the vessel holds its key, `lares wear pour=true` wears
@@ -1224,6 +1225,22 @@ function PourLitFaces {
   if ((DetachedWear @('pour=true')) -ne 0) {
     [Console]::Error.WriteLine("lares-container: the stand's pour did not land whole (the lines above name each face); ``lares wear N pour=true`` pours one again, and the vessel stands")
   }
+}
+
+# THE STAND LANDS THE FORGE SHARDS (the sh twin's land_forge_shards): a founding clears the hearth and the shard records rest in no
+# mirror, so once the vessel holds its key the host lands them from this checkout through its own `lares`. Idempotent; a land that
+# failed names its cure, and the vessel stands either way.
+function LandForgeShards {
+  if (-not (KeyHeld)) { return }
+  $tool = Join-Path $Here 'forge-shards.mjs'
+  if (-not (Test-Path $tool)) { return }
+  if (-not (Get-Command node -ErrorAction SilentlyContinue) -or -not (Get-Command lares -ErrorAction SilentlyContinue)) {
+    [Console]::Error.WriteLine('lares-container: the forge shards stay unlanded (no host node or lares on PATH); run `node tools/forge-shards.mjs land` from the checkout once both stand')
+    return
+  }
+  & node $tool land *> $null
+  if ($LASTEXITCODE -eq 0) { return }
+  [Console]::Error.WriteLine('lares-container: the forge shards did not land (the lines above name why); `node tools/forge-shards.mjs land` lands them again, and the vessel stands')
 }
 
 # THE KEEPER LIGHTS AT `up` (the sh twin's boot order, step 2): a keeper that stands dark stays dark here, and the line names the one
