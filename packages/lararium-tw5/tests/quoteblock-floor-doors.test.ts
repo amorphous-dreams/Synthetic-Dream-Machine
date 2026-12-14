@@ -24,6 +24,7 @@ import {
   memeticWikitextDeserializer, quoteblockFence, QUOTEBLOCKED_FIELD, TORN_FIELD, BARE_DATA_TYPE,
 } from "../src/deserializer.js";
 import { registerActionReactors, type Tw5Deserializer } from "../src/action-handler.js";
+import { memeticIngestOps } from "../src/ingest-gate.js";
 import { tw5 as engineTw5 } from "./test-tw5.js";
 import { MemoryTiddlerStore } from "../src/memory-store.js";
 import { VerbTable } from "../src/verb-dispatcher.js";
@@ -115,6 +116,7 @@ function memeticRegistry(): Tw5Deserializer {
     parseFields: () => ({}),
     renderCarrier: (_uri, fields) => ({ body: String(fields["text"] ?? "") }),
     serializeBundle: () => { throw new Error("unused"); },
+    memeticOps: () => engineTw5.memeticOps(),
     contentTypeFromExt: () => CARRIER,
   };
 }
@@ -203,6 +205,28 @@ describe("★ every bag door fences, and its receipt names the fence ★", () =>
     });
     const receipt = (result["carriers"] as Array<Record<string, unknown>>)[0]!;
     expect(receipt["decision"]).toBe("ingest");
+    expect((receipt["warnings"] as string[]).join(" ")).toContain("ahu-orphan-close");
+  });
+
+  test("★ the memetic INGEST gate parses inside the engine: its congruence comes from the VM, and lays the fence there ★", async () => {
+    const composite = makeComposite();
+    const text = carrier(ORPHAN);
+    const vmOps = engineTw5.memeticOps();
+    // The engine's ops are the VM library's own, never this host module graph's copy.
+    expect(vmOps).not.toBe(memeticIngestOps);
+    const read: string[] = [];
+    const engine: Tw5Deserializer = {
+      ...engineTw5,
+      memeticOps: () => ({ ...vmOps, deserialize: (uri, t, frame) => { read.push(uri); return vmOps.deserialize(uri, t, frame); } }),
+    };
+    const result = await run(composite, "INGEST", {
+      "source-uri": "file:///staged/floor.mem", "to-bag": BAG, "change-id": "c-vm-gate",
+      carriers: [{ uri: URI, text, diskHash: sha(text), syncedHash: null }],
+    }, engine);
+    expect(read).toEqual([URI]);
+    const receipt = (result["carriers"] as Array<Record<string, unknown>>)[0]!;
+    expect(receipt["decision"]).toBe("ingest");
+    expect((await composite.get(URI))!.tiddler.text).toBe(quoteblockFence(ORPHAN));
     expect((receipt["warnings"] as string[]).join(" ")).toContain("ahu-orphan-close");
   });
 

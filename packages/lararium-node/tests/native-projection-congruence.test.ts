@@ -55,6 +55,7 @@ function jsonDeserializer(): Tw5Deserializer {
       return { body: JSON.stringify(sorted, null, 2) };
     },
     serializeBundle: () => { throw new Error("not used"); },
+    memeticOps: () => { throw new Error("not used"); },
     contentTypeFromExt: () => undefined,
   };
 }

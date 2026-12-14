@@ -67,6 +67,7 @@ function fakeDeserializer(): Tw5Deserializer {
       return { body: `${block}\n\n${text}` };
     },
     serializeBundle: () => { throw new Error("not used by this fake"); },
+    memeticOps: () => { throw new Error("not used by this fake"); },
     contentTypeFromExt: () => undefined,
   };
 }

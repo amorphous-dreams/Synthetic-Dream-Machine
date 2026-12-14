@@ -268,19 +268,23 @@ describe.skipIf(wikiSkip)(`the house's functions resolve through the stack${skip
     expect(await r.render("{{{ [lares.law[]count[]] }}}")).toBe(String(answer.length));
   });
 
-  test("H1: a carrier that stands but drops, renames or mis-spells a house function reads that name from the floor, never the field fallback", async () => {
-    const all = (await rig()).engine.wiki.filterTiddlers("[all[tiddlers]]").length;
+  // ONE BOOT PER VARIANT. These once ran in one test body, seven wiki boots in series under vitest's per-test timer, and the sum
+  // crossed it once under a whole-suite load (5167ms). Each variant now stands as its own test over its own one boot, so no
+  // timer reads a sum of boots; the carrier rides the floor store, so the wiki's whole count reads the same in each.
+  test.each([
+    ["drops lares.law", () => CARRIER_TEXT.replace(/\\function lares\.law\(\)[\s\S]*?\\end/, "")],
+    ["renames lares.stage", () => CARRIER_TEXT.replace("\\function lares.stage(name)", "\\function lares.stages(name)")],
+    ["spells lares.stage on one line", () => CARRIER_TEXT.replace(/\\function lares\.stage\(name\)\n(.*)\n\\end/, "\\function lares.stage(name) $1")],
+    ["spells lares.stage as a sigil", () => CARRIER_TEXT.replace(/\\function lares\.stage\(name\)\n(.*)\n\\end/, "<<~ function name=`lares.stage(name)`>>$1<<~/function>>")],
+    ["rides CRLF", () => CARRIER_TEXT.replace(/\n/g, "\r\n")],
+    ["holds garbage", () => "garbage"],
+  ])("H1: a carrier that stands but %s reads each house name from the floor, never the field fallback", async (_, variant) => {
     const answer = [...PINS, ...CANON_LAW.filter((t) => !PINS.includes(t))];
-    const dropped = CARRIER_TEXT.replace(/\\function lares\.law\(\)[\s\S]*?\\end/, "");
-    const renamed = CARRIER_TEXT.replace("\\function lares.stage(name)", "\\function lares.stages(name)");
-    const oneLine = CARRIER_TEXT.replace(/\\function lares\.stage\(name\)\n(.*)\n\\end/, "\\function lares.stage(name) $1");
-    const sigil = CARRIER_TEXT.replace(/\\function lares\.stage\(name\)\n(.*)\n\\end/, "<<~ function name=`lares.stage(name)`>>$1<<~/function>>");
-    for (const text of [dropped, renamed, oneLine, sigil, CARRIER_TEXT.replace(/\n/g, "\r\n"), "garbage"]) {
-      const r = await rig(true, text);
-      expect(await r.filter("[lares.law[]]")).toEqual(answer);
-      expect((await r.filter("[lares.law[]]")).length).toBeLessThan(all);
-      expect(await r.filter("[lares.stage[state]!regexp[#]]")).toEqual(await r.filter("[prefix[lar:///ha.ka.ba/memory/state/]!regexp[#]]"));
-    }
+    const r = await rig(true, variant());
+    const all = r.engine.wiki.filterTiddlers("[all[tiddlers]]").length;
+    expect(await r.filter("[lares.law[]]")).toEqual(answer);
+    expect((await r.filter("[lares.law[]]")).length).toBeLessThan(all);
+    expect(await r.filter("[lares.stage[state]!regexp[#]]")).toEqual(await r.filter("[prefix[lar:///ha.ka.ba/memory/state/]!regexp[#]]"));
   });
 
   test("H1b: a lares. operator the house leaves unresolved refuses by name and never answers the store", async () => {

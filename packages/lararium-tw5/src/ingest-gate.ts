@@ -186,6 +186,11 @@ export { QUOTEBLOCKED_CODE, quoteblockFence } from "./deserializer.js";
  * when a caller passes no `ops`, so the memetic callers (and their vectors) run
  * unchanged: deserialize through the parser + shore on the shared diagnostics
  * channel, render through `expandMemeRefs`, guard fidelity on the ahu slot-set.
+ *
+ * WHERE THESE OPS PARSE. Inside the engine this module rides the place-meme library, so the copy a VM skin reads
+ * parses through the VM's deserializer and grades under the wiki's grammar. A host door takes the engine's copy
+ * (`Tw5Deserializer.memeticOps`) and hands it to the gate as `ops`, as INGEST does; a host caller that names none
+ * reads this module graph's copy, a host parse.
  */
 export const memeticIngestOps: IngestOps<TiddlerFields> = {
   deserialize(uri, text, frame) {
