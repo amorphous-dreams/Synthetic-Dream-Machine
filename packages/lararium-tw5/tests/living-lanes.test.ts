@@ -6,7 +6,7 @@
  * Meme: lar:///ha.ka.ba/lares/docs/pono/working-memory-stage
  */
 import { describe, expect, test, beforeAll } from "vitest";
-import { laneLives, livingLanesOf } from "../src/living-lanes.js";
+import { laneHeadsNamed, laneLanded, laneLives, livingLanesOf } from "../src/living-lanes.js";
 import { FACE_PROFILE } from "../src/memory-profile.js";
 import { bootTestWiki, wikiSkip, skipNote } from "./test-wiki.js";
 import type { TW5Engine } from "../src/tw5-vm.js";
@@ -26,6 +26,15 @@ describe("the pure law", () => {
   test("RED 1: no lane-head fact keeps the lane living; an ahead head too", () => {
     expect(laneLives(world([seat("a", 1, "revoked")]), "a")).toBe(true);
     expect(laneLives(world([head("a", "ahead"), seat("a", 1, "revoked")]), "a")).toBe(true);
+  });
+  test("an arm's bench crest reads landed for its own lane alone, and its arms ride beside the about", () => {
+    const crest = { ancestry: "in-develop", about: `bench/a/a.crosses.east@${SHA}`, arms: `bench/a/a.crosses.east@${SHA} bench/a/a.holds.west@${SHA.replace("0", "f")}` };
+    expect(laneLanded(crest, "a")).toBe(true);
+    expect(laneLanded(crest, "b")).toBe(false);
+    expect(laneLanded({ ...crest, ancestry: "ahead" }, "a")).toBe(false);
+    expect(laneLanded({ ...crest, about: `bench/a@${SHA}` }, "a")).toBe(false);
+    expect(laneHeadsNamed(crest)).toHaveLength(3);
+    expect(laneHeadsNamed(undefined)).toEqual([]);
   });
   test("RED 2: a landed head with an open seat keeps the lane living", () => {
     expect(laneLives(world([head("a"), seat("a", 1, "revoked"), seat("a", 2, "live")]), "a")).toBe(true);

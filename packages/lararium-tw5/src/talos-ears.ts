@@ -14,9 +14,16 @@ export const FORGE_SLUG = "forge";
 
 /**
  * A run fact's fields: `rev` and `tree` name what the run read, `staged` the tree the bench stages now, `build` the build's
- * exit code, `tests` one `<exit>:<name>` per test file or gate step that ran past the build (empty where none did).
+ * exit code, `tests` one `<exit>:<name>` per test file or gate step that ran past the build (empty where none did), `branch`
+ * the arm's bench branch the run read (`bench/<pet>/<bearing>`: the ref the forge cut and the arm pushes).
  */
-export const RUN_FIELDS = ["rev", "tree", "staged", "build", "tests"] as const;
+export const RUN_FIELDS = ["rev", "tree", "staged", "build", "tests", "branch"] as const;
+
+/** The arm's bench branch a heard record names for its pet, or null where it names none (a blank, or another ref). */
+export function benchBranchOf(pet: string, branch: string | undefined): string | null {
+  if (typeof branch !== "string" || !branch.startsWith(`bench/${pet}/`)) return null;
+  return /^bench\/[a-z0-9][a-z0-9-]{0,79}\/[a-z0-9][a-z0-9.-]{0,159}$/.test(branch) ? branch : null;
+}
 
 type Fields = Readonly<Record<string, string>>;
 
@@ -38,12 +45,16 @@ export function unreadyWhy(fact: Fields | undefined): string {
   return red ? `test ${red}` : "";
 }
 
-/** Each heard yes queues its head with the gates, and each heard no withdraws it. Nothing ticks them: no hand answers a votum yet. */
+/**
+ * Each heard yes queues its head with the gates, and each heard no withdraws it. Nothing ticks them: no hand answers a votum yet.
+ * A head rides the arm's own bench branch (`bench/<pet>/<bearing>`, the run fact's `branch`); a heard record naming none queues nothing.
+ */
 export function talosFeed(wiki: TalosWiki, gates: Pick<GitNalu, "ingest" | "withdraw">): void {
   for (const title of wiki.titles(HEARD)) {
     const pet = title.slice(HEARD.length);
     const heard = wiki.get(title);
-    const branch = `spirit/${pet}`;
+    const branch = benchBranchOf(pet, heard?.["branch"]);
+    if (branch === null) continue;
     if (heard?.["ready"] !== "yes") gates.withdraw(branch);
     else gates.ingest([{ title: `${title}@${heard["rev"]}`, owner: pet, about: `${branch}@${heard["rev"]}` }]);
   }
@@ -58,7 +69,7 @@ export function talosPass(wiki: TalosWiki): void {
     const why = unreadyWhy(fact);
     // a missing result keeps the rev and tree last judged, and reads no
     const judged = fact ?? was;
-    const heard: Record<string, string> = { title, ready: why === "" ? "yes" : "no", why, rev: judged?.["rev"] ?? "", tree: judged?.["tree"] ?? "" };
+    const heard: Record<string, string> = { title, ready: why === "" ? "yes" : "no", why, rev: judged?.["rev"] ?? "", tree: judged?.["tree"] ?? "", branch: judged?.["branch"] ?? "" };
     if (was && Object.entries(heard).every(([key, value]) => was[key] === value)) continue;
     wiki.put(heard);
   }

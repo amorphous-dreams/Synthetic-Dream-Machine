@@ -48,8 +48,8 @@ function call(cmd, args, cwd) {
   return r.stdout;
 }
 // The wake msgs rest in the forge wiki (lar:///ha.ka.ba/memory/forge/forge-reads-one-shore): the reaper reads them there.
-function house(args, cwd) {
-  const answer = JSON.parse(call('lares', ['get', ...args, 'recipe=forge', 'json=true'], cwd));
+function house(args, cwd, recipe = 'forge') {
+  const answer = JSON.parse(call('lares', ['get', ...args, `recipe=${recipe}`, 'json=true'], cwd));
   if (!answer.ok) throw new Error('house refused record');
   return answer.data;
 }
@@ -62,7 +62,7 @@ function readEdges(cwd) {
     const dir = fields.bench;
     // An unlocated open wake could hold any bench; never guess it away.
     if (!dir && !fields.returned) throw new Error(`open wake has no bench: ${title}`);
-    return { dir, returned: fields.returned };
+    return { title, dir, returned: fields.returned, breath: fields.breath };
   });
 }
 // Mirrors the forge cuts from: every bare repo under `repos` (the forge realm's mirrors, /lar/realms/forge/repos in the container).
@@ -82,11 +82,51 @@ export function defaultSources({ cwd = process.cwd(), env = process.env, home = 
   sources.push({ repo: cwd, roots: [resolve(home, '.lares-scratch')] });
   return sources;
 }
-export async function reap({ cwd = process.cwd(), sources = defaultSources({ cwd }), git = (args, where) => call('git', args, where), edges = () => readEdges(cwd), bench = readBench, lock = (_repo, work) => work(), held = () => false, out = console.log } = {}) {
+// THE CREST CLOSES THE CIRCLE (the ʻĀlana Circle, #/spirit-ontology): an arm's bench head that reads inside develop, merged in off
+// develop's first-parent chain (a bench still at its cut base sits on that chain and carries no crest), lands the lane's landing
+// half: `lane-head/<pet>` names the arm's head (hum's fold, o-takiage `scope=landed` and herm-eyes read it), and each wake the
+// bench answered breathes `cut`, the one breath that frees the circle the pet holds.
+export const LANE_HEAD = stageTitleOf("lane-head/");
+const ARM = /^(?:refs\/heads\/)?bench\/([a-z0-9][a-z0-9-]{0,79})\/([a-z0-9][a-z0-9.-]{0,159})$/;
+/** The pet and bearing an arm's bench branch names, or null for any other ref. Pure. */
+export function armOf(branch) {
+  const m = typeof branch === "string" ? ARM.exec(branch) : null;
+  return m ? { pet: m[1], bearing: m[2], branch: `bench/${m[1]}/${m[2]}` } : null;
+}
+/** The lane-head fact a landed arm writes: `about` its own head, `arms` every landed arm of the pet (one per bearing, the latest head). Pure. */
+export function laneHeadOf({ pet, branch, sha }, was = {}) {
+  const head = `${branch}@${sha}`;
+  const arms = new Map(String(was?.arms ?? "").split(/\s+/).filter(Boolean).map((a) => [a.slice(0, a.lastIndexOf("@")), a]));
+  arms.set(branch, head);
+  return { title: `${LANE_HEAD}${pet}`, fields: { ancestry: "in-develop", about: head, arms: [...arms.values()].sort().join(" "), lane: pet } };
+}
+/** The wakes a crest cuts: each that this bench answered, not yet breathing `cut`. Pure. */
+export function wakesCut(records, worktree) {
+  return records.filter((edge) => edge.title && edge.dir && edge.breath !== "cut" && (resolve(edge.dir) === resolve(worktree) || inside(worktree, edge.dir))).map((edge) => edge.title);
+}
+/** The recipe the lane-head fact rests in: hum, o-takiage and the stage readers read the memory stage through it. */
+export const LANE_HEAD_RECIPE = "default";
+function put(title, fields, recipe, cwd) { call("lares", ["put", `title=${title}`, `recipe=${recipe}`, `fields=${JSON.stringify(fields)}`], cwd); }
+/** Land one crest: the lane-head (merged over the arms already landed) and `cut` on each wake. Best effort per write; each refusal names itself. */
+export function landCrest(crest, cwd = process.cwd(), { read = (title) => house([`title=${title}`, "aperture=arc"], cwd, LANE_HEAD_RECIPE).tiddler?.fields, write = (title, fields, recipe) => put(title, fields, recipe, cwd) } = {}) {
+  const said = [];
+  let was = {};
+  try { was = read(`${LANE_HEAD}${crest.pet}`) ?? {}; } catch { /* no fact yet: this arm opens it */ }
+  const fact = laneHeadOf(crest, was);
+  try { write(fact.title, fact.fields, LANE_HEAD_RECIPE); said.push(`crest ${fact.fields.about}`); } catch (e) { said.push(`crest ${fact.fields.about} unlanded (${e.message.replace(/\s+/g, " ")})`); }
+  for (const wake of crest.wakes) {
+    try { write(wake, { breath: "cut", crest: fact.fields.about }, "forge"); said.push(`${wake} cut`); } catch (e) { said.push(`${wake} uncut (${e.message.replace(/\s+/g, " ")})`); }
+  }
+  return said;
+}
+export async function reap({ cwd = process.cwd(), sources = defaultSources({ cwd }), git = (args, where) => call('git', args, where), edges = () => readEdges(cwd), bench = readBench, lock = (_repo, work) => work(), held = () => false, crest = (c) => landCrest(c, cwd), out = console.log } = {}) {
   let records = [], edgeError = null;
   try { records = edges(); } catch (e) { edgeError = e.message; }
   let count = 0;
   for (const { repo, roots } of sources) {
+    // develop's first-parent chain, read once per mirror: a head on it came in by no merge (a bench at its cut base), so it crests nothing.
+    let chain = null;
+    const onTrunkChain = (sha) => { try { chain ??= new Set(git(['rev-list', '--first-parent', 'origin/develop'], repo).split('\n').filter(Boolean)); } catch { return true; } return chain.has(sha); };
     let trees;
     try { trees = parseWorktrees(git(['worktree', 'list', '--porcelain', '-z'], repo)).filter(tree => tree.worktree && roots.some(root => inside(root, tree.worktree))); }
     catch (e) { out(`${repo} · kept · ${e.message.replace(/\s+/g, ' ')}`); continue; }
@@ -99,13 +139,16 @@ export async function reap({ cwd = process.cwd(), sources = defaultSources({ cwd
         const body = bench(tree.worktree);
         const open = records.some(edge => !edge.returned && edge.dir && (resolve(edge.dir) === resolve(tree.worktree) || inside(tree.worktree, edge.dir) || inside(edge.dir, tree.worktree)));
         const handed = records.some(edge => edge.returned && edge.dir && (resolve(edge.dir) === resolve(tree.worktree) || inside(tree.worktree, edge.dir)));
-        let landed = false;
+        let landed = false, intoTrunk = false;
         if (!dirty && !open && !body.live && tree.HEAD) {
           const name = typeof tree.branch === 'string' ? tree.branch.replace(/^refs\/heads\//, '') : null;
-          for (const target of [...landingTargets(tree.branch), ...(name ? [`origin/${name}`] : [])]) {
-            try { git(['merge-base', '--is-ancestor', tree.HEAD, target], repo); landed = true; break; } catch { /* unmerged or unreadable: keep */ }
+          const trunk = landingTargets(tree.branch);
+          for (const target of [...trunk, ...(name ? [`origin/${name}`] : [])]) {
+            try { git(['merge-base', '--is-ancestor', tree.HEAD, target], repo); landed = true; intoTrunk = trunk.includes(target); break; } catch { /* unmerged or unreadable: keep */ }
           }
         }
+        const arm = intoTrunk ? armOf(tree.branch) : null;
+        if (arm && !onTrunkChain(tree.HEAD)) for (const line of crest({ ...arm, sha: tree.HEAD, wakes: wakesCut(records, tree.worktree) }) ?? []) out(`${tree.worktree} · ${line}`);
         result = decide({ dirty, live: open || body.live, held: held(tree.worktree, body), closed: body.closed || handed, landed });
         if (result[0] === 'reap') {
           // The mirror's own lock (the forge's cut takes it too) covers each remove and prune.

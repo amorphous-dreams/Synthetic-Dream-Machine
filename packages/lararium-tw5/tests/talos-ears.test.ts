@@ -5,7 +5,7 @@ import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
 import { HERM_WIKI_SLUG, wikiBagUri } from "@lararium/mesh/wiki-recipe";
 import { type Repo as RepoType } from "@lararium/mesh/automerge";
 import { type LarTiddlerRecord } from "@lararium/mesh/tiddler-store";
-import { FORGE_SLUG, HEARD, RUN, talosPass, unreadyWhy, type TalosWiki } from "../src/talos-ears.js";
+import { FORGE_SLUG, HEARD, RUN, benchBranchOf, talosFeed, talosPass, unreadyWhy, type TalosWiki } from "../src/talos-ears.js";
 import { GitNalu } from "../src/talos-gates.js";
 import { hearRuns, landWaves, RUN_ASK, type RunWiki, type WaveChannel } from "../src/wave-shore.js";
 import { composeWikiEngineSource, wikiEngines, type WikiEngineDeps } from "../src/wiki-engine.js";
@@ -13,7 +13,7 @@ import { makeTiddlerGetReactor, makeTiddlerPutReactor } from "../src/tiddler-ver
 import type { VerbContext } from "../src/verb-dispatcher.js";
 import { bootTestWiki, skipNote, wikiSkip } from "./test-wiki.js";
 
-const green = { rev: "r1", tree: "t1", staged: "t1", build: "0", tests: "0:a.test.ts 0:b.test.ts" };
+const green = { rev: "r1", tree: "t1", staged: "t1", build: "0", tests: "0:a.test.ts 0:b.test.ts", branch: "bench/ahi/ahi.crosses.east" };
 
 describe("ready reads over the run fact", () => {
   it("reads ready only where the build and every named test read 0 over the staged tree", () => {
@@ -43,6 +43,38 @@ describe("ready reads over the run fact", () => {
     held.delete(`${RUN}ahi`);
     talosPass(wiki);
     expect(held.get(`${HEARD}ahi`)).toMatchObject({ ready: "no", why: "no run", rev: "r1", tree: "t1" });
+  });
+});
+
+describe("Talos's ears read the arm's bench branch", () => {
+  it("names a bench branch of the pet's own and refuses another pet's, the burned spirit ref, and a blank", () => {
+    expect(benchBranchOf("ahi", "bench/ahi/ahi.crosses.east")).toBe("bench/ahi/ahi.crosses.east");
+    expect(benchBranchOf("ahi", "bench/kai/kai.crosses.east")).toBeNull();
+    expect(benchBranchOf("ahi", "spirit/ahi")).toBeNull();
+    expect(benchBranchOf("ahi", "")).toBeNull();
+    expect(benchBranchOf("ahi", undefined)).toBeNull();
+  });
+
+  it("queues the head on bench/<pet>/<bearing>, withdraws that ref on a no, and queues nothing for a fact naming no branch", () => {
+    const held = new Map<string, Record<string, string>>([[`${HEARD}ahi`, { title: `${HEARD}ahi`, ready: "yes", rev: "r1", branch: "bench/ahi/ahi.crosses.east" }], [`${HEARD}kai`, { title: `${HEARD}kai`, ready: "yes", rev: "r2", branch: "" }]]);
+    const wiki: TalosWiki = { get: (t) => held.get(t), put: () => {}, remove: () => {}, titles: (p) => [...held.keys()].filter((t) => t.startsWith(p)) };
+    const ingested: string[] = [], withdrawn: string[] = [];
+    const gates = { ingest: (entries: readonly { about: string }[]) => { for (const e of entries) ingested.push(e.about); }, withdraw: (b: string) => { withdrawn.push(b); } };
+    talosFeed(wiki, gates);
+    expect(ingested).toEqual(["bench/ahi/ahi.crosses.east@r1"]);
+    held.set(`${HEARD}ahi`, { ...held.get(`${HEARD}ahi`)!, ready: "no" });
+    talosFeed(wiki, gates);
+    expect(withdrawn).toEqual(["bench/ahi/ahi.crosses.east"]);
+  });
+
+  it("keeps the branch the run named on the heard record, through a run that left", () => {
+    const held = new Map<string, Record<string, string>>([[`${RUN}ahi`, { title: `${RUN}ahi`, ...green }]]);
+    const wiki: TalosWiki = { get: (t) => held.get(t), put: (f) => { held.set(f["title"]!, { ...f }); }, remove: (t) => { held.delete(t); }, titles: (p) => [...held.keys()].filter((t) => t.startsWith(p)) };
+    talosPass(wiki);
+    expect(held.get(`${HEARD}ahi`)).toMatchObject({ ready: "yes", branch: "bench/ahi/ahi.crosses.east" });
+    held.delete(`${RUN}ahi`);
+    talosPass(wiki);
+    expect(held.get(`${HEARD}ahi`)).toMatchObject({ ready: "no", branch: "bench/ahi/ahi.crosses.east" });
   });
 });
 

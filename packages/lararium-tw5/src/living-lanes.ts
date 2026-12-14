@@ -25,12 +25,19 @@ const text = (v: unknown): string => (typeof v === "string" ? v : Array.isArray(
 
 /**
  * THE ONE LANDING-FACT READER. A lane's `lane-head/<lane>` fact reads landed where its `ancestry` holds `in-develop` and its
- * `about` names the lane's own branch head (`spirit/<lane>@<sha>`) or, once the branch has gone, develop's landing merge
- * (`develop@<sha>`); every reader of the fact asks here, so the shape and the check never part.
+ * `about` names a head of the lane's own: an arm's bench branch (`bench/<lane>/<bearing>@<sha>`, the crest the forge writes once
+ * the arm's head reads inside develop), the lane's old branch (`spirit/<lane>@<sha>`) or, once the branch has gone, develop's
+ * landing merge (`develop@<sha>`); every reader of the fact asks here, so the shape and the check never part.
  */
 export function laneLanded(head: Readonly<Record<string, unknown>> | undefined, lane: string): boolean {
   if (!LANE.test(lane) || text(head?.["ancestry"]) !== "in-develop") return false;
-  return new RegExp(`^(spirit/${lane.replace(/\./g, "\\.")}|develop)@[a-f0-9]{40,64}$`).test(text(head?.["about"]));
+  const own = lane.replace(/\./g, "\\.");
+  return new RegExp(`^(bench/${own}/[a-z0-9][a-z0-9.-]{0,159}|spirit/${own}|develop)@[a-f0-9]{40,64}$`).test(text(head?.["about"]));
+}
+
+/** The arm heads a landed fact names: its `about`, and each `arms` entry (one `bench/<lane>/<bearing>@<sha>` per landed arm). */
+export function laneHeadsNamed(head: Readonly<Record<string, unknown>> | undefined): string[] {
+  return [text(head?.["about"]), ...text(head?.["arms"]).split(/\s+/)].filter((h) => h !== "");
 }
 
 /** True while the lane lives: an open seat, or no landed head. */

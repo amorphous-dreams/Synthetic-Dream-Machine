@@ -228,3 +228,16 @@ describe("the wake names its act (the-wake.names.its-act)", () => {
     expect(S.shrineWakeLines(TAG, PIN, launch(), 1)).not.toContain("landed=<head sha>");
   });
 });
+
+describe("one pet holds one circle until its wave crest lands", () => {
+  test("a wake short of cut holds its pet's one circle; hum frees nothing, refused holds none, and cut alone frees it", () => {
+    const w = (pet: string, breath: S.WakeBreath | null) => ({ pet, breath });
+    expect(S.circlesHeld([w("ahi", "om"), w("ahi", "hum"), w("kai", "ask")])).toEqual(["ahi", "kai"]);
+    expect(S.circlesHeld([w("ahi", "hum")])).toEqual(["ahi"]);
+    expect(S.circlesHeld([w("ahi", null)])).toEqual(["ahi"]);
+    expect(S.circlesHeld([w("ahi", "refused")])).toEqual([]);
+    expect(S.circlesHeld([w("ahi", "cut"), w("ahi", "cut")])).toEqual([]);
+    expect(S.circlesHeld([w("ahi", "cut"), w("ahi", "om")])).toEqual(["ahi"]);
+    expect(S.circlesHeld([w("", "om")])).toEqual([]);
+  });
+});

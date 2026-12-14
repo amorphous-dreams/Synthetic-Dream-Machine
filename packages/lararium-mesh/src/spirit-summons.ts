@@ -210,9 +210,20 @@ export function wakeWrite(launch: SummonLaunch): { uri: string; hash: string; fi
 
 /**
  * HOW A BODY BREATHES ON ITS WAKE RECORD: `ask` (the msg landed, the forge has not answered), `om` (a body breathes), `hum` (it
- * ended), `refused` (the forge started nothing; `refused` names why). A bench cut answers `cut`. The forge acts on `ask` alone.
+ * ended), `refused` (the forge started nothing; `refused` names why), `cut` (its crest landed: the forge's reap read the arm's bench
+ * head inside develop, merged off develop's first-parent chain, and wrote `cut` with the `crest` it read). The forge acts on `ask` alone.
  */
 export const WAKE_BREATHS = ["ask", "om", "hum", "refused", "cut"] as const;
+
+/**
+ * ONE PET HOLDS ONE CIRCLE UNTIL ITS WAVE CREST LANDS. A pet holds its circle from its first stream: any wake of its that breathes
+ * short of `cut` (an `ask`, a body breathing or ended, a breath unread) holds it; a `refused` wake started no stream and holds
+ * none. A body's `hum` frees nothing: the circle frees on `cut` alone. Re-summoning under the same pet opens no second circle,
+ * so the answer names each pet once, sorted. Pure.
+ */
+export function circlesHeld(wakes: readonly Pick<WakeRecord, "pet" | "breath">[]): string[] {
+  return [...new Set(wakes.filter((w) => w.pet !== "" && w.breath !== "cut" && w.breath !== "refused").map((w) => w.pet))].sort();
+}
 export type WakeBreath = (typeof WAKE_BREATHS)[number];
 export interface WakeRecord { readonly uri: string; readonly shrine: string; readonly offerer: string; readonly pet: string; readonly bearing: string; readonly address: string; readonly breath: WakeBreath | null; readonly returned: string | null }
 /** The wake read off its record; null where none stands (no `to`, no shrine). */

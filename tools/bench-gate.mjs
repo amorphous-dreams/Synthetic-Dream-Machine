@@ -351,10 +351,11 @@ export function verdictOf(r, { rev, tree }) {
 const git = (args) => spawnSync("git", args, { cwd: ROOT, encoding: "utf8" });
 
 /** THE RUN FACT Talos hears (`talos-ears.ts` RUN_FIELDS): the build's exit and one `<exit>:<step>` per other step that ran.
- *  `tree` names what the run read ("" where unstaged edits rode in it), `staged` what the bench stages as it ends. */
-export function runFact(r, { rev, tree, staged }) {
+ *  `tree` names what the run read ("" where unstaged edits rode in it), `staged` what the bench stages as it ends, `branch` the
+ *  arm's bench branch (Talos queues that ref's head). */
+export function runFact(r, { rev, tree, staged, branch }) {
   const build = String(r.steps.find((s) => s.name === "build")?.code ?? "unrun");
-  return { rev, tree, staged, build, tests: r.steps.filter((s) => s.name !== "build").map((s) => `${s.code}:${s.name}`).join(" ") };
+  return { rev, tree, staged, build, tests: r.steps.filter((s) => s.name !== "build").map((s) => `${s.code}:${s.name}`).join(" "), ...(branch ? { branch } : {}) };
 }
 
 /** A bench on `bench/<pet>/<bearing>` puts its one run fact in the herm; a put that fails says so and never moves the gate's exit. */
@@ -459,10 +460,11 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   // it through `lares floor run -- node tools/bench-gate.mjs`, and a tasked spirit hands that line back.
   enterFloor("bench-gate.mjs", args);
   const head = git(["rev-parse", "--short", "HEAD"]).stdout.trim();
-  const pet = /^bench\/([^/]+)\/[^/]+$/.exec(git(["branch", "--show-current"]).stdout.trim())?.[1];
+  const branch = git(["branch", "--show-current"]).stdout.trim();
+  const pet = /^bench\/([^/]+)\/[^/]+$/.exec(branch)?.[1];
   const staged = () => git(["write-tree"]).stdout.trim();
   const rev = git(["rev-parse", "HEAD"]).stdout.trim(), tree = git(["diff", "--quiet"]).status === 0 ? staged() : "";
   const r = runGate(steps, (s) => (s.check === "owes" ? checkOwes(owed) : s.check ? checkDevelop(base) : exec(s)), console.log, { head, base: git(["rev-parse", "--short", base]).stdout.trim(), owes: owed.digest.slice(0, 16), wrote: wroteOf });
-  if (pet) putRun(pet, runFact(r, { rev, tree, staged: staged() }));
+  if (pet) putRun(pet, runFact(r, { rev, tree, staged: staged(), branch }));
   process.exit(r.code);
 }
