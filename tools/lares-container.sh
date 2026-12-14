@@ -962,7 +962,7 @@ clear_stopped_keepers() {
     [ -n "$csk_any" ] || continue
     [ -z "$(svc_running "$csk_svc")" ] || continue
     printf 'lares-container: the %s keeper stands stopped; removing it so the stand creates it from the current image and mounts\n' "$csk_svc" >&2
-    compose --profile pulama rm -f "$csk_svc" >/dev/null || die "the stopped $csk_svc keeper did not leave; `docker rm -f` its container (docker ps -a names it), then run the stand again (nothing raised)"
+    compose --profile pulama rm -f "$csk_svc" >/dev/null || die "the stopped $csk_svc keeper did not leave; \`docker rm -f\` its container (docker ps -a names it), then run the stand again (nothing raised)"
   done
 }
 stand_pulama() {

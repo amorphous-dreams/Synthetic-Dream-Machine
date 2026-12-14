@@ -286,7 +286,7 @@ function LastWornFace {
   try { $w = (Get-Content -Raw -Path $WornFaceFile -ErrorAction Stop).Trim() } catch { $w = '' }
   if ($w -match '^[0-9]+$') { return $w } else { return '' }
 }
-$NoFaceRemembered = "no face rests remembered (config/last-worn-face reads empty), so the shim wears none itself; `up`'s pour wears every lit face and rests on h0, and elsewhere the vessel's own mount stands (another face: wear N)"
+$NoFaceRemembered = "no face rests remembered (config/last-worn-face reads empty), so the shim wears none itself; ``up``'s pour wears every lit face and rests on h0, and elsewhere the vessel's own mount stands (another face: wear N)"
 # The face a wear's argv names (`face=N`), '' where it names none or no ordinal.
 function NamedFace([string[]]$argv) {
   $face = ''
@@ -822,7 +822,7 @@ function ClearStoppedKeepers {
     if (SvcRunning $csk) { continue }
     [Console]::Error.WriteLine("lares-container: the $csk keeper stands stopped; removing it so the stand creates it from the current image and mounts")
     & docker compose @Base --profile pulama rm -f $csk | Out-Null
-    if ($LASTEXITCODE -ne 0) { Die "the stopped $csk keeper did not leave; `docker rm -f` its container (docker ps -a names it), then run the stand again (nothing raised)" }
+    if ($LASTEXITCODE -ne 0) { Die "the stopped $csk keeper did not leave; ``docker rm -f`` its container (docker ps -a names it), then run the stand again (nothing raised)" }
   }
 }
 function StandPulama {
