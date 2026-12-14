@@ -4,7 +4,7 @@
  * wiki renders it for a Spirit's stream, folding each integrity by the wake's aperture.
  *
  * The suite boots a test wiki holding the canon template, the weave and working-procedures as they rest in bags/lares, plus a
- * fixture Spirit: its shrine (with a #/grant and its #/work-drives open acts), its heard cursor, and a stream whose partner
+ * fixture Spirit: its shrine (its #/entry, #/kulana and #/work-drives open acts), its heard cursor, and a stream whose partner
  * beats carry one finding the stream has not answered. It reads the render `wiki-render` gives the call om sends.
  *
  * Meme: lar:///ha.ka.ba/lares/templates/waking-card
@@ -51,7 +51,7 @@ describe.skipIf(wikiSkip)(`the waking card assembles itself${skipNote}`, () => {
       ...canon("ha.ka.ba/lares/templates/waking-card.mem", WAKING_CARD_URI),
       ...canon("ha.ka.ba/lares/api/pono/weave.mem", "lar:///ha.ka.ba/lares/api/pono/weave"),
       ...canon("ha.ka.ba/lares/api/pono/working-procedures.mem", "lar:///ha.ka.ba/lares/api/pono/working-procedures"),
-      ...carrier(SHRINE, [["#/entry", `! ${PET} ~ a seated spirit's record`], ["#/grant", "!! The grant\n\nThe grant covers edits, commits and pushes on spirit/card-fixture."], ["#/work-drives", "# compose the card from transclusions\n# ✓ name the integrities\n# read a carrier with `lar:///face.pool.lays`, then land it."]])
+      ...carrier(SHRINE, [["#/entry", `! ${PET} ~ a seated spirit's record`], ["#/kulana", "A structure stands in for every count · wobble: a byte budget that slips back in."], ["#/work-drives", "# compose the card from transclusions\n# ✓ name the integrities\n# read a carrier with `lar:///face.pool.lays`, then land it."]])
         .map((t) => ({ ...t, tags: "lar:///spirit.lane.holds lar:///feed.mail.moves", lane: "read a PR cold", inbox: "secret-box", sealed: "inbox" })),
       { title: "lar:///face.pool.lays", tags: `${AFFORDANCE}`, text: "" },
       { title: "lar:///realm.cabal.opens", tags: `${AFFORDANCE}`, text: "" },
@@ -68,7 +68,7 @@ describe.skipIf(wikiSkip)(`the waking card assembles itself${skipNote}`, () => {
     expect(e.wiki.getTiddler(WAKING_CARD_URI)?.fields["wave"]).toBe(WAVE);
   });
 
-  test("RED: the card names its identity, open acts, comms, landing line, holder, grant and close at measure", () => {
+  test("RED: the card names its identity, open acts, comms, landing line, holder, kuleana and close at measure", () => {
     const card = render("measure");
     expect(card).toContain(`Waking card ~ ${PET} at measure`);
     // CardSpeaks
@@ -88,9 +88,13 @@ describe.skipIf(wikiSkip)(`the waking card assembles itself${skipNote}`, () => {
     // FloorRunsTests: working-procedures#/the-floor with the holder filled
     expect(card).toContain(`lares floor run holder=${PET} -- <command>`);
     expect(card).toContain("A spirit checks its own work with the light runs");
-    // HandActsStayHuman
-    expect(card).toContain("The grant covers edits, commits and pushes on spirit/card-fixture.");
-    expect(card).toContain("The hand acts stay the human's: the passphrase, the keeper's fire and a named yes");
+    // The hand acts ride the weave's #/two-hands as its first line: each hand's kuleana
+    expect(card).toContain("Each hand holds its kuleana.");
+    expect(card).toContain("The operator's kuleana: the passphrase, the keeper's struck fire, and a named yes");
+    // The commit title names its bearing; the stream works until tired, its siblings carrying what it leaves
+    expect(card).toContain("Each commit title names its bearing:");
+    expect(card).toContain("lar:///<heading.angle.dynamic>/<slug> — what it does");
+    expect(card).toContain("Work in OODA-HA loops until you feel tired, then hum.");
     // CloseAnswersAll
     expect(card).toContain(`lares spirit hum ${PET} file=- <<< '<template; shas; tests>'`);
     expect(card).toContain(`[lares.unanswered[${PET}]]`);
@@ -103,7 +107,7 @@ describe.skipIf(wikiSkip)(`the waking card assembles itself${skipNote}`, () => {
     expect(pulse).not.toContain("# compose the card");
     expect(pulse).toContain(`lares get title=${SHRINE} slot='#/work-drives' recipe=default aperture=arc`);
     expect(pulse).not.toContain("⚠ luna:");
-    expect(pulse).toContain(`lares get title=${SHRINE} slot='#/grant' recipe=default aperture=arc`);
+    expect(pulse).toContain("Work in OODA-HA loops until you feel tired, then hum.");
     expect(pulse).toContain(`lares floor run holder=${PET} -- <command>`);
     expect(pulse.length).toBeLessThan(render("measure").length);
     expect(render("theme")).toContain("!! Layers stay free");
