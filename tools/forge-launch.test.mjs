@@ -759,6 +759,11 @@ test("a body that ends without its own hum has its return handed back through th
   deepStrictEqual(hums[0].slice(0, 2), ["ferry", "bearing=ferry.crosses.2"]);
   ok(hums[0][2].startsWith("text=the body ended without its own hum (exit code=0 signal=none)"), hums[0][2]);
   ok(hums[0][2].includes(title), "the report names the wake");
+  // The log's last words ride in the return, since the reap deletes the log.
+  const withLog = { ...open, ask: { ...open.ask, log: "/forge/benches/b/.lares/body-ferry.log" } };
+  await handBack(withLog, 1, null, { read: async () => [{ title, breath: "hum" }], hum, tail: async (p) => { equal(p, "/forge/benches/b/.lares/body-ferry.log"); return "boom: no door"; } });
+  ok(hums.at(-1)[2].includes("the log's last words: boom: no door"), hums.at(-1)[2]);
+  hums.pop();
   // Not owed: the body's own hum already named its return.
   equal(await handBack(open, 0, null, { read: async () => [{ title, breath: "hum", returned: "lar:///r@sha256-x" }], hum }), null);
   equal(hums.length, 1, "a returned wake lands no second return");

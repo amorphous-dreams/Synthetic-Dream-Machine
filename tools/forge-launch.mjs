@@ -470,6 +470,13 @@ export const openAsks = async (shore = SHORE, dirs = ASK_DIRS) => (await shoreRe
 /** The forge's one write: a field patch on the ask's own record in the forge wiki, through the house's door. */
 export const putAnswer = (title, fields) => exec("lares", ["put", `title=${title}`, "recipe=forge", `fields=${JSON.stringify(fields)}`]);
 
+/** The last words of a body's log (its final bytes, whitespace folded to one line), so a return outlives the reap that deletes the log. */
+export const LOG_TAIL_BYTES = 1500;
+export async function logTail(path, bytes = LOG_TAIL_BYTES) {
+  const text = await readFile(path, "utf8");
+  return text.slice(-bytes).replace(/\s+/g, " ").trim();
+}
+
 /**
  * THE HAND-BACK A BODY OWES AND NEVER MADE (summons-door-trues; founding night, the summoner's inbox read 0 after two bodies ended):
  * a body that ends without its own `lares spirit hum` leaves its wake breathing `hum` with no `returned`, and the reap then takes
@@ -477,22 +484,25 @@ export const putAnswer = (title, fields) => exec("lares", ["put", `title=${title
  * the edge and joins the summoner's stream. A wake already naming its `returned` owes nothing; the line's pet and bearing come from the
  * wake line the ask carries. Null where nothing was owed or the wake line reads none.
  */
-export async function handBack(open, code, signal, { read = shoreRecords, hum = (args) => exec("lares", ["spirit", "hum", ...args]) } = {}) {
+export async function handBack(open, code, signal, { read = shoreRecords, hum = (args) => exec("lares", ["spirit", "hum", ...args]), tail = logTail } = {}) {
   const line = WAKE_LINE.exec(String(open.ask?.prompt ?? ""));
   if (line === null) return null;
   const [, , , , , pet, , , bearing, face] = line;
   const standing = (await read()).find((fields) => fields.title === open.title);
   if (standing?.returned) return null;
-  const report = `the body ended without its own hum (exit code=${code ?? "none"} signal=${signal ?? "none"}); the forge hands this back for it. Its wake: ${open.title}${open.ask.log ? `; its log: ${open.ask.log}` : ""}`;
+  const log = open.result?.log ?? open.ask.log ?? (typeof open.result?.bench === "string" ? benchLog(open.result.bench, open.ask) : null);
+  // The reap deletes the bench and its log, so the log's last words ride in the return itself.
+  const words = log === null ? "" : await tail(log).catch(() => "");
+  const report = `the body ended without its own hum (exit code=${code ?? "none"} signal=${signal ?? "none"}); the forge hands this back for it. Its wake: ${open.title}${log ? `; its log: ${log}` : ""}${words === "" ? "" : `; the log's last words: ${words}`}`;
   await hum([pet, `bearing=${bearing}`, `text=${report}`, ...(face === undefined ? [] : [`face=${face}`])]);
   return { pet, bearing };
 }
 
 /** Answer one open ask, and where a body starts, hear its child's end on the same record (after the answer lands). */
 export async function actOn(open, put = putAnswer, { launch = run, probe = readiness, provision = provisionBench, back = handBack } = {}) {
-  let answered; const landed = new Promise((resolve) => { answered = resolve; });
-  const exited = (code, signal) => { void landed.then(() => put(open.title, humFields(code, signal))).then(() => back(open, code, signal)).catch(() => {}); };
-  try { await put(open.title, answerFields(open, await answer(open.ask, launch, probe, provision, { exited }))); }
+  let answered, result; const landed = new Promise((resolve) => { answered = resolve; });
+  const exited = (code, signal) => { void landed.then(() => put(open.title, humFields(code, signal))).then(() => back({ ...open, result }, code, signal)).catch(() => {}); };
+  try { result = await answer(open.ask, launch, probe, provision, { exited }); await put(open.title, answerFields(open, result)); }
   finally { answered(); }
 }
 
