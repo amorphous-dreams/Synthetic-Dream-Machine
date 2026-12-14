@@ -23,8 +23,8 @@
  */
 
 import { VerbRefusal } from "@lararium/mesh/verb-refusal";
-import { findTopLevelAhuBlocks, type AhuBlock } from "./meme-ast/ahu-scan.js";
-import { byteLength, carrierSlots, hasLine, param, blockSpan, type CarrierSlot } from "./has-line.js";
+import { findTopLevelAhuBlocks, scanAhu, type AhuBlock } from "./meme-ast/ahu-scan.js";
+import { byteLength, carrierSlots, allCarrierSlots, hasLine, param, blockSpan, type CarrierSlot } from "./has-line.js";
 import { isApertureFault, reachesWhole, readAperture, type ApertureRank } from "./modules/aperture.js";
 
 // THE `has` LINE AND THE SLOT MEASURES stand in `has-line.ts` (a fold bundles them without this module's refusals); they ride on from here.
@@ -187,7 +187,7 @@ export function carrierSegments(text: string): { readonly segments: string[]; re
 /** One slot's own span of the carrier (its opening line through its close), or null where the carrier holds no such slot. */
 export function carrierSlotText(text: string, slot: string): string | null {
   const name = slot.startsWith("#") ? slot : `#/${slot.replace(/^\/+/, "")}`;
-  const block = findTopLevelAhuBlocks(text).find((b) => b.slot === name);
+  const block = scanAhu(text).allBlocks.find((b) => b.slot === name);
   return block ? blockSpan(text, block) : null;
 }
 
@@ -260,14 +260,14 @@ export function memeGradient(
 ): MemeGradient {
   const pageBytes = ask.pageBytes ?? READ_PAGE_BYTES;
   const bytes = byteLength(meme.text);
-  const slots = carrierSlots(meme.text);
+  const slots = allCarrierSlots(meme.text);
   const asked = ask.aperture;
   const whole = asked === null ? null : reachesWhole(asked);
   const card = (why: string): MemeGradient => ({ aperture: { asked, applied: "measure", why }, bytes, slots, next: { aperture: "arc" } });
   if (whole === false) return card("asked: the meme's has-stack, the carrier left home");
   if (ask.slot) {
     const text = carrierSlotText(meme.text, ask.slot);
-    if (text === null) throw new VerbRefusal("slot-missing", `slot-missing: the carrier holds no top-level slot ${ask.slot}; its slots: ${slots.map((s) => s.slot).join(" · ") || "none"}.`);
+    if (text === null) throw new VerbRefusal("slot-missing", `slot-missing: the carrier holds no slot ${ask.slot}; its slots: ${slots.map((s) => s.slot).join(" · ") || "none"}.`);
     return { aperture: { asked, applied: "arc", why: `the slot ${ask.slot} as carrier text` }, bytes, slots, text, next: null };
   }
   if (whole || ask.after) {
@@ -281,5 +281,5 @@ export function memeGradient(
 
 /** The slot lines a meme's has-stack carries: one `has` line per top-level slot, its bytes and first line. */
 export function slotHasLines(slots: readonly CarrierSlot[]): string[] {
-  return slots.map((s) => hasLine(s.slot, [param("bytes", s.bytes), param("first", s.lines)], s.first));
+  return slots.map((s) => "  ".repeat(s.depth ?? 0) + hasLine(s.slot, [param("bytes", s.bytes), param("first", s.lines)], s.first));
 }

@@ -128,6 +128,7 @@ export interface AhuBalanceFault {
 export interface AhuScan {
   readonly blocks: readonly AhuBlock[];
   readonly faults: readonly AhuBalanceFault[];
+  readonly allBlocks: readonly (AhuBlock & { readonly depth: number })[];
 }
 
 /**
@@ -179,6 +180,7 @@ export function scanAhu(text: string): AhuScan {
 
   const blocks: AhuBlock[] = [];
   const faults: AhuBalanceFault[] = [];
+  const allBlocks: (AhuBlock & { depth: number })[] = [];
   const stack: Array<{ openStart: number; bodyStart: number; slot: string }> = [];
   for (const ev of events) {
     if (ev.kind === "open") {
@@ -188,12 +190,14 @@ export function scanAhu(text: string): AhuScan {
     const opener = stack.pop();
     if (!opener) {
       faults.push({ code: "ahu-orphan-close", slot: "", pos: ev.pos });
-    } else if (stack.length === 0) {
-      blocks.push({ openStart: opener.openStart, bodyStart: opener.bodyStart, bodyEnd: ev.pos, closeEnd: ev.end, slot: opener.slot });
+    } else {
+      const block = { openStart: opener.openStart, bodyStart: opener.bodyStart, bodyEnd: ev.pos, closeEnd: ev.end, slot: opener.slot };
+      allBlocks.push({ ...block, depth: stack.length });
+      if (stack.length === 0) blocks.push(block);
     }
   }
   for (const opener of stack) faults.push({ code: "ahu-unbalanced-open", slot: opener.slot, pos: opener.openStart });
-  return { blocks, faults };
+  return { blocks, faults, allBlocks: allBlocks.sort((a, b) => a.openStart - b.openStart) };
 }
 
 /**

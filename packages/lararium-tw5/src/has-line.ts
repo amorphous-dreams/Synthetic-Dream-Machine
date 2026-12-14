@@ -10,7 +10,7 @@
  * Meme: lar:///ha.ka.ba/lararium/tw5/read-gradient
  */
 
-import { findTopLevelAhuBlocks, type AhuBlock } from "./meme-ast/ahu-scan.js";
+import { findTopLevelAhuBlocks, scanAhu, type AhuBlock } from "./meme-ast/ahu-scan.js";
 
 /**
  * A text's length in UTF-8 bytes, counted by code point: a module tiddler's sandbox lends no `TextEncoder`, and the count reads
@@ -61,6 +61,7 @@ export interface CarrierSlot {
   readonly bytes: number;
   readonly first: string | null;
   readonly lines: number;
+  readonly depth?: number;
 }
 
 /** The slot's first content line with the nearest heading as its context (`heading · line`), or the heading alone. */
@@ -90,4 +91,13 @@ export function carrierSlots(text: string): CarrierSlot[] {
     slot: block.slot, bytes: byteLength(blockSpan(text, block)), first: firstLineOf(text.slice(block.bodyStart, block.bodyEnd)),
     lines: text.slice(block.bodyStart, block.bodyEnd).trim() ? text.slice(block.bodyStart, block.bodyEnd).trim().split(/\r?\n/).length : 0,
   }));
+}
+
+/** Each paired slot in source order, including its nesting depth. */
+export function allCarrierSlots(text: string): CarrierSlot[] {
+  return scanAhu(text).allBlocks.map((block) => {
+    const body = text.slice(block.bodyStart, block.bodyEnd);
+    return { slot: block.slot, depth: block.depth, bytes: byteLength(blockSpan(text, block)),
+      first: firstLineOf(body), lines: body.trim() ? body.trim().split(/\r?\n/).length : 0 };
+  });
 }

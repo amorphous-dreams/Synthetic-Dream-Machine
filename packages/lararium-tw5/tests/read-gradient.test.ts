@@ -96,3 +96,13 @@ test("slot cards carry the first content line whole and count body lines", async
   expect(slotHasLines(slots)[0]).toContain(`first/4 ~ Heading · ${long}`);
   expect(slots[1]?.first).toBe("Only heading");
 });
+
+test("nested slots appear indented on the card and read by their full path", async () => {
+  const { memeGradient, slotHasLines } = await import("../src/read-gradient.js");
+  const text = '<<~ ahu slot=`#/a`>>\nParent\n<<~ ahu slot=`#/a/b`>>\nChild\n<<~ ahu slot=`#/a/b/c`>>\nGrandchild\n<<~/ahu>>\n<<~/ahu>>\n<<~/ahu>>\n';
+  const meme = { text, canonicalHash: "hash" };
+  const card = memeGradient(meme, { aperture: "measure" });
+  expect(card.slots.map((s) => s.slot)).toEqual(["#/a", "#/a/b", "#/a/b/c"]);
+  expect(slotHasLines(card.slots).map((s) => s.match(/^ */)?.[0].length)).toEqual([0, 2, 4]);
+  expect(memeGradient(meme, { aperture: "arc", slot: "#/a/b/c" }).text).toBe('<<~ ahu slot=`#/a/b/c`>>\nGrandchild\n<<~/ahu>>\n');
+});
