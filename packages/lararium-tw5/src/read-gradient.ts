@@ -6,7 +6,7 @@
  * larger than a page rides its own page whole. The range reads on the seed's own dial (`modules/aperture.ts`,
  * lar:///ha.ka.ba/lares/api/noosphere-boot #/aperture):
  *
- *   pulse · beat · measure   the card: the fields or the has-stack, the text left home; a pointer answers its handle
+ *   pulse · beat · measure   the card: the root, top-level slots, or the full has-stack; a pointer answers its handle
  *   arc · theme              the whole: the record with its text, a pointer's body from the local CAS by CID, a meme's carrier
  *                            paged on slot boundaries; beside a slot, that one span
  *   none named               the gradient: whole within a page, the card past it
@@ -250,7 +250,7 @@ export interface MemeGradient {
 }
 
 /**
- * A MEME ON THE GRADIENT. Pulse to measure answer the slots alone; arc and theme page the carrier on slot boundaries, and beside a
+ * A MEME ON THE GRADIENT. Pulse to measure gather the card's slots for the caller's band projection; arc and theme page the carrier on slot boundaries, and beside a
  * named slot answer that one span. No range named: the span a slot names, the page a cursor names, else the whole carrier where it
  * fits one page and the has-stack past it. A slot the carrier does not hold refuses `slot-missing`.
  */

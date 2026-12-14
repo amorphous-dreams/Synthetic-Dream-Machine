@@ -1125,7 +1125,12 @@ async function memeAnswer(
   const base = memeBase(meme.canonicalHash, read, slot);
   const measures = [param("type", CARRIER_TYPE), param("position", "root"), param("slots", read.slots.length), param("bytes", read.bytes), param("base", base)];
   const rootLine = hasLine(root, [...provenanceParams(from), ...tagTokens(rootFields["tags"]), ...measures], rootFields["description"] ?? rootFields["role"]);
-  const lines = read.aperture.applied === "measure" ? [rootLine, ...slotHasLines(read.slots)] : [rootLine];
+  // Each narrow band carries only the structure it promises; JSON and the has-stack share that projection.
+  const slots = read.aperture.applied !== "measure" ? read.slots
+    : asked === "pulse" ? []
+    : asked === "beat" ? read.slots.filter((s) => (s.depth ?? 0) === 0).map((s) => ({ ...s, first: null }))
+    : read.slots;
+  const lines = read.aperture.applied === "measure" ? [rootLine, ...slotHasLines(slots)] : [rootLine];
   // THE COMPOSITION READING rides a whole carrier answered in one: the join of a root and its slots is where a two-headed carrier
   // comes into being, so the read names its faults (report, never refuse; `child-grade-decision.mem` #/measured entries 11, 13).
   const shape = read.text !== undefined && !read.page && !slot ? readCarrierShape(read.text) : null;
@@ -1136,7 +1141,7 @@ async function memeAnswer(
     ...from.answered, title: root, lens: "meme",
     meme: {
       uri: root, ...carried, canonicalHash: base, bytes: read.bytes,
-      slots: read.slots, ...(slot ? { slot } : {}), ...(read.page ? { page: read.page } : {}),
+      slots, ...(slot ? { slot } : {}), ...(read.page ? { page: read.page } : {}),
     },
     aperture: read.aperture, next: read.next,
     ...(shape && shape.faults.length > 0 ? { shape: { check: shape.marks.check, faults: shape.faults } } : {}),

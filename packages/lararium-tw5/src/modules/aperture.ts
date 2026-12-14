@@ -4,7 +4,7 @@
  * looks; `aperture=` names how much it answers, in the set panel's own `N/rank` spelling:
  *
  *   pulse    0–4    one has line
- *   beat     5–8    the tagline
+ *   beat     5–8    top-level slot lines without their first content lines
  *   measure  9–12   the card: each slot's first line, a record's text left home
  *   arc      13–16  the whole record (a meme's carrier paged on slot boundaries and joined)
  *   theme    17–20  the record and its family (transclusions, citers, its course entry)
@@ -27,7 +27,7 @@ export type ApertureRank = typeof APERTURE_RANKS[number];
 /** Each rank's band on the 0–20 scale and the number a rank word alone seats. */
 export const APERTURE_BANDS: Readonly<Record<ApertureRank, { readonly low: number; readonly high: number; readonly seat: number; readonly reads: string }>> = Object.freeze({
   pulse: { low: 0, high: 4, seat: 2, reads: "one has line" },
-  beat: { low: 5, high: 8, seat: 6, reads: "the tagline" },
+  beat: { low: 5, high: 8, seat: 6, reads: "top-level slot lines without their first content lines" },
   measure: { low: 9, high: 12, seat: 10, reads: "the card: each slot's first line" },
   arc: { low: 13, high: 16, seat: 16, reads: "the whole record" },
   theme: { low: 17, high: 20, seat: 18, reads: "the record and its family" },

@@ -2812,7 +2812,10 @@ describe.skipIf(wikiSkip)(`the two dials: mu reads the seed's carries against th
       const card = await r.call("get", { title: MEME, aperture });
       expect(card, aperture).toMatchObject({ lens: "meme", aperture: { asked: aperture, applied: "measure" } });
       expect((card["meme"] as { text?: string }).text, `${aperture}: the card leaves the text home`).toBeUndefined();
-      expect(hasLines(card), `${aperture}: the root's line and one per slot`).toBe(3);
+      expect(hasLines(card), `${aperture}: the lines its band carries`).toBe(aperture === "pulse" ? 1 : 3);
+      const slots = (card["meme"] as { slots: Array<{ first: string | null }> }).slots;
+      if (aperture === "pulse") expect(slots).toEqual([]);
+      if (aperture === "beat") expect(slots.map((s) => s.first)).toEqual([null, null]);
     }
     expect(await r.call("get", { title: MEME, aperture: "measure" })).toMatchObject({ aperture: { n: 10, rank: "measure", words: "10/measure" } });
     for (const aperture of ["arc", "16/arc", "theme", "18"]) {
