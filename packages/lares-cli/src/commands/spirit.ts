@@ -201,7 +201,7 @@ const summonCtx = (args: ParsedArgs, ctx: Ctx): SummonCtx => ({
 /** Which summons edge a stream's hum closes (who returns, and the record that stands): the pet's, on the bearing where the line names one. */
 export interface EdgeAsk { readonly pet: string; readonly bearing: string | null; readonly record: string }
 /** What a closed edge answers: its address, who offered it, and whether this call named the record on it. */
-export interface EdgeClosed { readonly edge: string; readonly offerer: string; readonly decision: "put" | "standing"; /** The return's msg on the summoner's stream (landing 17); absent where the edge door names none. */ readonly join?: StreamLanding }
+export interface EdgeClosed { readonly edge: string; readonly offerer: string; readonly decision: "put" | "standing"; /** The return's msg on the summoner's stream (landing 17); absent where the edge door names none. */ readonly join?: StreamLanding; /** The act the edge's summons served (its heading slug), where it named one. */ readonly act?: string | null; /** The shrine pin the edge's summons carried (`<uri>@<hash>`), whose #/work-drives holds the act. */ readonly shrine?: string }
 /**
  * THE SUMMONS EDGE RIDES OPTIONAL. A return's record stands on its own; an edge adds one more record that names it. The door
  * that keeps summons edges answers here: the edge it closed, or null where none names the instance. It refuses by its own codes.

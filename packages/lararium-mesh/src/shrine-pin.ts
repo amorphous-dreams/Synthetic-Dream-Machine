@@ -13,9 +13,9 @@ export const SPIRIT_BEARING = /^[a-z0-9]+(?:-[a-z0-9]+)*\.[a-z0-9]+(?:-[a-z0-9]+
 /**
  * THE ONE LINE, as a pattern: `wakeLineOf` writes it; the launch cap (`tools/summon-launch.mjs`) refuses any prompt outside it,
  * carrying a welded copy: `wake as <pet> (<pet>:<grant>/<bearing>): lares spirit om <pet> shrine=<uri>@<hash> bearing=<bearing>
- * [face=<N>]`. A pet name holds no `#`, which carries the slot (lar:///ha.ka.ba/memory/rulings/one-meaning-per-symbol); the bearing tells streams apart.
+ * [face=<N>] [act=<slug>]`. A pet name holds no `#`, which carries the slot (lar:///ha.ka.ba/memory/rulings/one-meaning-per-symbol); the bearing tells streams apart.
  */
-export const WAKE_LINE = /^wake as ([a-z0-9][a-z0-9-]{0,62}) \(([a-z0-9][a-z0-9-]{0,62}):(writer|reader|surveyor)\/([a-z0-9]+(?:-[a-z0-9]+)*\.[a-z0-9]+(?:-[a-z0-9]+)*\.[a-z0-9]+(?:-[a-z0-9]+)*)\): lares spirit om ([a-z0-9][a-z0-9-]{0,62}) shrine=(lar:\/\/\/[^\s@]+)@([0-9a-f]{64}) bearing=([a-z0-9]+(?:-[a-z0-9]+)*\.[a-z0-9]+(?:-[a-z0-9]+)*\.[a-z0-9]+(?:-[a-z0-9]+)*)(?: face=(0|[1-9][0-9]{0,5}))?$/;
+export const WAKE_LINE = /^wake as ([a-z0-9][a-z0-9-]{0,62}) \(([a-z0-9][a-z0-9-]{0,62}):(writer|reader|surveyor)\/([a-z0-9]+(?:-[a-z0-9]+)*\.[a-z0-9]+(?:-[a-z0-9]+)*\.[a-z0-9]+(?:-[a-z0-9]+)*)\): lares spirit om ([a-z0-9][a-z0-9-]{0,62}) shrine=(lar:\/\/\/[^\s@]+)@([0-9a-f]{64}) bearing=([a-z0-9]+(?:-[a-z0-9]+)*\.[a-z0-9]+(?:-[a-z0-9]+)*\.[a-z0-9]+(?:-[a-z0-9]+)*)(?: face=(0|[1-9][0-9]{0,5}))?(?: act=([a-z0-9]+(?:-[a-z0-9]+){0,15}))?$/;
 
 /** `<head>@<hash>` split on the last `@` whose tail holds no `/` (a session form's authority keeps its own `@`); a bare head pins nothing. */
 export function refSplit(raw: string): { readonly head: string; readonly hash: string | null } {
@@ -72,10 +72,10 @@ export interface PinnedStream { readonly pet: string; readonly bearing: string }
 export const summonCall = (tag: PinnedStream, pin: string, params: Readonly<Record<string, string>> = {}): string =>
   `lares msg to=${tag.pet} shrine=${pin} bearing=${tag.bearing}${Object.entries(params).map(([k, v]) => ` ${k}=${shq(v)}`).join("")}`;
 /** The om a summoned stream wakes by: the pinned shrine, the bearing it takes, the face where one rides. */
-export const omLine = (tag: PinnedStream, pin: string, face: number | null = null): string =>
-  `lares spirit om ${tag.pet} shrine=${pin} bearing=${tag.bearing}${face === null ? "" : ` face=${face}`}`;
+export const omLine = (tag: PinnedStream, pin: string, face: number | null = null, act: string | null = null): string =>
+  `lares spirit om ${tag.pet} shrine=${pin} bearing=${tag.bearing}${face === null ? "" : ` face=${face}`}${act === null ? "" : ` act=${act}`}`;
 /** A stream's address: `<pet>:<grant>/<bearing>`, the grant its kind carries (worker → writer, thought → reader). */
 export const streamAddress = (tag: PinnedStream & { readonly grant: string }): string => `${tag.pet}:${tag.grant}/${tag.bearing}`;
 /** The one line a launch cap carries: who wakes and the address it takes, then the om that unfolds everything else from the house. */
-export const wakeLineOf = (tag: PinnedStream & { readonly grant: string }, pin: string, face: number | null = null): string =>
-  `wake as ${tag.pet} (${streamAddress(tag)}): ${omLine(tag, pin, face)}`;
+export const wakeLineOf = (tag: PinnedStream & { readonly grant: string }, pin: string, face: number | null = null, act: string | null = null): string =>
+  `wake as ${tag.pet} (${streamAddress(tag)}): ${omLine(tag, pin, face, act)}`;

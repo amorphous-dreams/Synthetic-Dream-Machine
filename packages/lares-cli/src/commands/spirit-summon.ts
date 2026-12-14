@@ -21,8 +21,9 @@ import { PET_NAME_LAW, SpiritRefusal, fieldsAndHashOf, shq, titlesOf } from "@la
 import {
   FORGE_CRAFT, LAUNCH_KEYS, SPIRIT_BEARING, WAKE_TAG, canonicalHex, wakeRead, wakeWrite, launchDoorsOnly, launchFields, launchKind, launchHolds, launchModel, launchOf, launchRead,
   omLine, paramOf, refLine, pinLine, shrineHolds, shrinePinOf, shrineWakeLines, streamTagOf, summonCall, wakeLine,
-  type ShrinePin, type StreamTag, type SummonLaunch,
+  type ServedAct, type ShrinePin, type StreamTag, type SummonLaunch,
 } from "@lararium/mesh/spirit-summons";
+import { findWorkAct, workSlotActs } from "@lararium/mesh/spirit-stack";
 import { NOTE_MAX, readStream } from "@lararium/tw5/stream-entries";
 import { summonedStream } from "../summoned-stream.js";
 import { emit } from "../render.js";
@@ -238,6 +239,8 @@ const putLanded = (receipt: Record<string, unknown>, uri: string, cure: string):
   if (decision !== "put" && decision !== "noop") throw new SpiritRefusal("spirit-write-refused", `spirit-write-refused: the tiddler door answered ${decision || "nothing"} for ${uri}${cure.startsWith(";") ? "" : ", "}${cure}`, 4);
 };
 
+const wakeNotesOn = (ctx: Pick<SummonCtx, "door">, uri: string, fields: Record<string, string>): Promise<void> => wakeNotes(ctx as SummonCtx, "summon", uri, fields);
+
 /** A base-checked field patch on the wake record (it rests in the forge wiki); a conflict re-reads, a count of rounds, never a wait. */
 async function wakeNotes(ctx: SummonCtx, label: string, uri: string, fields: Record<string, string>): Promise<void> {
   for (let round = 0; round < 8; round++) {
@@ -286,8 +289,20 @@ async function selectForge(ctx: SummonCtx, launch: SummonLaunch): Promise<string
  * an open act beyond its heading. Neither refuses `summons-no-task`, naming `lares spirit found` as the cure.
  */
 async function taskHeld(ctx: SummonCtx, launch: SummonLaunch): Promise<void> {
-  if (paramOf(launch, "note") !== null || paramOf(launch, "about") !== null) return;
+  const named = paramOf(launch, "act");
   const slot = await fieldsAt(ctx, "summon", `${launch.shrine.uri}#/work-drives`);
+  // THE WAKE NAMES ITS ACT (the-wake.names.its-act): an act the summons names must stand open in the slot, or nothing starts.
+  if (named !== null) {
+    const text = slot.fields["text"] ?? "";
+    const act = findWorkAct(text, named);
+    if (act === null) {
+      const heads = workSlotActs(text).filter((a) => !a.landed).map((a) => a.slug);
+      throw new SpiritRefusal("summons-act-unknown", `summons-act-unknown: ${launch.shrine.uri}#/work-drives names no act "${named}"; nothing started. ${heads.length === 0 ? "No act stands open there" : `Open acts: ${heads.join(", ")}`}; summon again naming one: \`${summonLine(launch).replace(` act=${shq(named)}`, "")} act=<heading-slug>\``, 4);
+    }
+    if (act.landed) throw new SpiritRefusal("summons-act-landed", `summons-act-landed: the act "${act.heading}" reads landed in ${launch.shrine.uri}#/work-drives, so ${launch.pet} would wake to finished work; nothing started. Name an open act, or found a new one: \`lares spirit found work=${launch.pet} lead=<words>\``, 4);
+    return;
+  }
+  if (paramOf(launch, "note") !== null || paramOf(launch, "about") !== null) return;
   const acts = (slot.fields["text"] ?? "").split("\n").filter((line) => line.trim() !== "" && !/^\s*!/.test(line));
   if (acts.length > 0) return;
   throw new SpiritRefusal("summons-no-task", `summons-no-task: ${launch.shrine.uri} holds no open act in #/work-drives and the summons carries no note= or about=, so ${launch.pet} would wake to no task; nothing started. Set the task into the shrine: \`lares spirit found work=${launch.pet} lead=<words>\` and summon again, or ride the errand on the line: \`${summonLine(launch)} note=<one line>\``, 4);
@@ -295,6 +310,17 @@ async function taskHeld(ctx: SummonCtx, launch: SummonLaunch): Promise<void> {
 
 /** The line that summons this launch again, as a cure names it. */
 const summonLine = (launch: SummonLaunch): string => summonCall(launch, pinLine(launch.shrine), launch.params);
+
+/**
+ * THE BEARING HOLDS ONE OPEN EDGE: each other wake on the pet's bearing that no refusal, return or supersession closed takes
+ * `superseded=<this wake>`. A body of the earlier wake still running ends by its record; its hum finds this edge, never three.
+ */
+export async function supersedeOpen(ctx: Pick<SummonCtx, "door">, launch: Pick<SummonLaunch, "pet" | "bearing">, current: string): Promise<string[]> {
+  const open = titlesOf(await ctx.door("summon", "wiki-filter", { recipe: FORGE_RECIPE, filter: `[tag[${WAKE_TAG}]field:to[${launch.pet}]field:bearing[${launch.bearing}]!field:breath[refused]!has[superseded]!has[returned]]` }));
+  const prior = open.filter((title) => title !== current);
+  for (const title of prior) await wakeNotesOn(ctx, title, { superseded: current });
+  return prior;
+}
 
 /** `lares msg to=<pet> shrine=<uri>@<hash> bearing=<ha.ka.ba> …`: read and hold the pin, land the edge and the entry, start the stream. */
 export async function summonInstance(args: ParsedArgs, ctx: SummonCtx): Promise<number> {
@@ -343,6 +369,8 @@ export async function summonInstance(args: ParsedArgs, ctx: SummonCtx): Promise<
     await wakeNotes(ctx, "summon", wake.uri, { breath: "refused", refused: started.code, why: started.message });
     throw new SpiritRefusal(started.code, `${started.message.startsWith(`${started.code}:`) ? started.message : `${started.code}: ${started.message}`} The wake ${wake.uri} reads refused, so the same line asks again: \`${line}\``, 4);
   }
+  // A RE-SUMMONS SUPERSEDES (the-wake.names.its-act): once the launch stood, every earlier open wake on this pet's bearing closes as superseded by this one, so the hum names one edge.
+  const superseded = await supersedeOpen(ctx, launch, wake.uri);
   const asked = started.state === "asked";
   const cwd = started.bench ?? FORGE_HOME;
   const breath = started.state === "ended" ? "hum" : "om";
@@ -351,7 +379,7 @@ export async function summonInstance(args: ParsedArgs, ctx: SummonCtx): Promise<
   const read = `lares get title=${shq(wake.uri)} recipe=${FORGE_RECIPE}`;
   const said = asked ? `asked: the forge answers the breath on the wake (read it: ${read})${started.prior === undefined ? "" : `; it refused the last ask: ${started.prior}`}` : `breath ${breath}: ${launch.launchCap}${launchModel(launch) === null ? "" : ` ${launchModel(launch)}`}${started.pid === null ? "" : ` (pid ${started.pid})`} in ${cwd}`;
   emit(args, {
-    ok: true, data: { pet: launch.pet, bearing: launch.bearing, address: launch.address, shrine: pinLine(pin), wake: wake.uri, decision: asked ? "asked" : "launched", breath: asked ? "ask" : breath, pid: started.pid, ...(started.prior === undefined ? {} : { prior: started.prior }), prompt, offerer: launch.offerer, face: launch.face, cwd, branch, log, params: launch.params, stream: fork.stream, summoner, fork },
+    ok: true, data: { pet: launch.pet, bearing: launch.bearing, address: launch.address, shrine: pinLine(pin), wake: wake.uri, decision: asked ? "asked" : "launched", breath: asked ? "ask" : breath, pid: started.pid, ...(started.prior === undefined ? {} : { prior: started.prior }), prompt, offerer: launch.offerer, face: launch.face, cwd, branch, log, params: launch.params, stream: fork.stream, summoner, fork, superseded },
     human: () => console.log(`woke: ${launch.address} under ${pinLine(pin)}\n  ${said}\n  ${branch === null ? "a stream of thought: no bench" : `bench branch: ${started.branch ?? branch}`}\n  ${log === null ? "its log lands nowhere (wake with log=/absolute/file to keep one)" : `its log: ${log}`}\n  ${streamLine(fork, summoner)}\n  wake: ${wake.uri}\n  it hums by: lares spirit hum ${launch.pet} bearing=${launch.bearing} file=-`),
   });
   return 0;
@@ -393,8 +421,8 @@ async function joinStream(ctx: SummonCtx, wake: Readonly<Record<string, string>>
 export async function closeEdge(ctx: SummonCtx, ask: EdgeAsk): Promise<EdgeClosed | null> {
   const who = ask.bearing === null ? ask.pet : `${ask.pet} bearing=${ask.bearing}`;
   const again = `lares spirit hum ${who} record=${shq(ask.record)}`;
-  // A refused wake started no body, so it names no edge a return closes.
-  const names = `[tag[${WAKE_TAG}]field:to[${ask.pet}]${ask.bearing === null ? "" : `field:bearing[${ask.bearing}]`}!field:breath[refused]`;
+  // A refused wake started no body, and a superseded one a later summons on its bearing replaced, so neither names an edge a return closes.
+  const names = `[tag[${WAKE_TAG}]field:to[${ask.pet}]${ask.bearing === null ? "" : `field:bearing[${ask.bearing}]`}!field:breath[refused]!has[superseded]`;
   const all = titlesOf(await ctx.door("hum", "wiki-filter", { recipe: FORGE_RECIPE, filter: `${names}]` }));
   if (all.length === 0) return null;
   const open = all.length === 1 ? all : titlesOf(await ctx.door("hum", "wiki-filter", { recipe: FORGE_RECIPE, filter: `${names}!has[returned]]` }));
@@ -415,7 +443,7 @@ export async function closeEdge(ctx: SummonCtx, ask: EdgeAsk): Promise<EdgeClose
   // THE RETURN RIDES AS A MSG on the summoner's stream, after the edge names the record; the edge records the entry.
   const join = await joinStream(ctx, edge.fields, ask, returned);
   if (join.decision === "landed") await wakeNotes(ctx, "hum", uri, { joined: join.title! });
-  return { edge: uri, offerer: standing.offerer, decision: standing.returned === returned ? "standing" : "put", join };
+  return { edge: uri, offerer: standing.offerer, decision: standing.returned === returned ? "standing" : "put", join, act: edge.fields["act"] || null, shrine: standing.shrine };
 }
 
 /**
@@ -443,5 +471,14 @@ export async function shrineWake(args: ParsedArgs, ctx: Pick<SummonCtx, "door" |
   const pin = pinOf(args, `lares spirit om ${pet}`);
   await shrineVerified(ctx, "om", pin.uri, pin, omLine(tag, pinLine(pin)));
   const launch = await summonedEntry(ctx, tag, pin);
-  return { tag, shrine: pin, launch, lead: shrineWakeLines(tag, pin, launch, ctx.face()) };
+  return { tag, shrine: pin, launch, lead: shrineWakeLines(tag, pin, launch, ctx.face(), await servedActOf(ctx, pin, launch)) };
+}
+
+/** The act a wake's summons names, as the shrine's work slot reads it now; null where it names none or the slot answers none. */
+async function servedActOf(ctx: Pick<SummonCtx, "door">, pin: ShrinePin, launch: SummonLaunch | null): Promise<ServedAct | null> {
+  const named = launch === null ? null : paramOf(launch, "act");
+  if (named === null) return null;
+  const slot = await fieldsAt(ctx, "om", `${pin.uri}#/work-drives`);
+  const act = findWorkAct(slot.fields["text"] ?? "", named);
+  return act === null ? null : { slug: act.slug, heading: act.heading, text: act.text, landed: act.landed };
 }

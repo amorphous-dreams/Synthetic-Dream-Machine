@@ -32,6 +32,11 @@ vi.mock("../src/verb-call.js", async () => {
     const faced = h.face === null ? {} : { face: h.face };
     const title = String(args["title"] ?? "");
     if (verb === "tiddler-get") {
+      if (args["meme"] === true && typeof args["slot"] === "string") {
+        // A SLOT'S MEME READ: the slot's own record text, under the hash a put at its title names as its base.
+        const held = h.store.get(`${title}${args["slot"]}`);
+        return held === undefined ? { ...faced, title, meme: null } : { ...faced, title, lens: "meme", meme: { slotText: held.fields["text"], canonicalHash: `sha256-${`${title}${args["slot"]}`.slice(-6)}-${held.rev}` } };
+      }
       if (args["meme"] === true) {
         const carrier = h.carriers.get(title);
         return carrier === undefined ? { ...faced, title, tiddler: null } : { ...faced, title, lens: "meme", meme: { uri: title, text: carrier, canonicalHash: canonical(carrier), bytes: carrier.length, slots: [] }, next: null };
@@ -88,10 +93,10 @@ vi.mock("../src/verb-call.js", async () => {
     if (verb === "wiki-filter" && args["filter"] === "[tag[refused]]") return { ...faced, titles: [] };
     if (verb === "wiki-filter") {
       // The two filters the edge door sends: a tag, each field's value (the pet, the bearing where one rides), and (for open edges) no return.
-      const m = /^\[tag\[([^\]]+)\]((?:field:[a-z-]+\[[^\]]+\])+)(!field:breath\[refused\])?(!has\[returned\])?\]$/.exec(String(args["filter"]));
+      const m = /^\[tag\[([^\]]+)\]((?:field:[a-z-]+\[[^\]]+\])+)(!field:breath\[refused\])?(!has\[superseded\])?(!has\[returned\])?\]$/.exec(String(args["filter"]));
       if (!m) return { ...faced, titles: [], entries: [] };
       const wants = [...m[2]!.matchAll(/field:([a-z-]+)\[([^\]]+)\]/g)].map((w) => [w[1]!, w[2]!] as const);
-      const titles = [...h.store].filter(([, r]) => r.fields["tags"] === m[1] && wants.every(([k, v]) => r.fields[k] === v) && (m[3] === undefined || r.fields["breath"] !== "refused") && (m[4] === undefined || !r.fields["returned"])).map(([t]) => t);
+      const titles = [...h.store].filter(([, r]) => r.fields["tags"] === m[1] && wants.every(([k, v]) => r.fields[k] === v) && (m[3] === undefined || r.fields["breath"] !== "refused") && (m[4] === undefined || !r.fields["superseded"]) && (m[5] === undefined || !r.fields["returned"])).map(([t]) => t);
       return { ...faced, titles };
     }
     if (verb === "wiki-render") return { ...faced, text: "", truncated: false };
@@ -506,12 +511,28 @@ describe("the return closes the open edge and joins the summoner's stream", () =
     const back = await run(returning("reader.cold.n5", { record: `${M}residue/back-5` }));
     expect(closed(back)["join"]).toMatchObject({ decision: "skipped", title: null });
   });
-  test("two open edges of one stream refuse summons-ambiguous", async () => {
+  test("a re-summons on one bearing supersedes the earlier open edge, so the hum names one edge (the-wake.names.its-act)", async () => {
     const pin = shrine();
     await run(summon("reader.cold.n2", pin, { model: "a1" }));
-    await run(summon("reader.cold.n2", pin, { model: "a2" }));
+    const second = await run(summon("reader.cold.n2", pin, { model: "a2" }));
+    expect(data(second)["superseded"]).toEqual([wakeOf("reader.cold.n2", pin, { model: "a1" })]);
+    expect(fieldsOf(wakeOf("reader.cold.n2", pin, { model: "a1" }))).toMatchObject({ superseded: wakeOf("reader.cold.n2", pin, { model: "a2" }) });
+    expect(fieldsOf(wakeOf("reader.cold.n2", pin, { model: "a2" }))!["superseded"]).toBeUndefined();
     h.store.set(`${M}residue/back-2`, { fields: { text: "done" }, rev: 1 });
-    expect(error(await run(returning("reader.cold.n2", { record: `${M}residue/back-2` }))).code).toBe("summons-ambiguous");
+    expect(closed(await run(returning("reader.cold.n2", { record: `${M}residue/back-2` })))).toMatchObject({ edge: wakeOf("reader.cold.n2", pin, { model: "a2" }), decision: "put" });
+  });
+  test("a re-summons on another bearing leaves the first bearing's edge open", async () => {
+    const pin = shrine();
+    await run(summon("reader.cold.n2", pin));
+    expect(data(await run(summon("reader.cold.n3", pin)))["superseded"]).toEqual([]);
+    expect(fieldsOf(wakeOf("reader.cold.n2", pin))!["superseded"]).toBeUndefined();
+  });
+  test("a refused launch supersedes nothing", async () => {
+    const pin = shrine();
+    await run(summon("reader.cold.n2", pin, { model: "a1" }));
+    const bad = await run(summon("reader.cold.n2", pin, { model: "a2" }), { launch: stub({ ok: false, code: "launch-cap-failed", message: "launch-cap-failed: no" }).launch });
+    expect(error(bad).code).toBe("launch-cap-failed");
+    expect(fieldsOf(wakeOf("reader.cold.n2", pin, { model: "a1" }))!["superseded"]).toBeUndefined();
   });
   test("a bare pet closes its one open edge; two streams' open edges refuse summons-ambiguous naming their bearings, and a bearing picks one", async () => {
     const pin = shrine();
@@ -533,5 +554,75 @@ describe("the return closes the open edge and joins the summoner's stream", () =
     expect(r.code).toBe("spirit-pet-malformed");
     expect(r.message).toContain("no `#`: `#` carries the slot");
     expect(r.message).not.toContain("handback cold-reader bearing");
+  });
+});
+
+describe("the wake names its act (the-wake.names.its-act)", () => {
+  const DRIVES = "!! The course entries this Spirit carries\n\n# ''Founding night frictions.'' The first car of the founded house. · forge-boot\n\n# ''The wake names its act.'' The narrow first cut of S7. · forge-boot\n\n# landed 0123abc · ''Shims quote by gate.'' Three cars landed. · forge-boot";
+  const ACT = "the-wake-names-its-act";
+  test("a summons names the act it serves: the wake line, the wake record and the entry carry its slug, and om leads with it", async () => {
+    const pin = shrine(ORDERS, DRIVES);
+    const cap = stub();
+    const r = await run(summon("reader.cold.n2", pin, { act: "The wake names its act" }), { launch: cap.launch });
+    expect(r.exit).toBe(0);
+    expect(cap.asks[0]!.prompt).toBe(`wake as ${PET} (${PET}:writer/reader.cold.n2): lares spirit om ${PET} shrine=${pin} bearing=reader.cold.n2 act=${ACT}`);
+    expect(fieldsOf(wakeOf("reader.cold.n2", pin, { act: ACT }))).toMatchObject({ act: ACT });
+    const om = await run(argv(["om", PET], { shrine: pin, bearing: "reader.cold.n2", act: ACT }));
+    const text = String(data(om)["text"]);
+    expect(text).toContain("your act: The wake names its act · this #/work-drives act is your task");
+    expect(text).toContain("a #/orders or #/open line that names another stands stale here");
+    expect(text.indexOf("your act:")).toBeLessThan(text.indexOf("shrine: "));
+  });
+  test("the act's slug or its heading names the same wake", async () => {
+    const pin = shrine(ORDERS, DRIVES);
+    const cap = stub();
+    await run(summon("reader.cold.n2", pin, { act: "The wake names its act." }), { launch: cap.launch });
+    const again = await run(summon("reader.cold.n2", pin, { act: ACT }), { launch: cap.launch });
+    // One wake: the slug and the heading hash to the same launch, so the second line finds the wake breathing.
+    expect(cap.asks.map((a) => a.on)).toEqual([wakeOf("reader.cold.n2", pin, { act: ACT })]);
+    expect(data(again)["decision"]).toBe("standing");
+  });
+  test("an act the slot does not name refuses summons-act-unknown, listing the open acts, and starts nothing", async () => {
+    const pin = shrine(ORDERS, DRIVES);
+    const cap = stub();
+    const r = error(await run(summon("reader.cold.n2", pin, { act: "no such act" }), { launch: cap.launch }));
+    expect(r.code).toBe("summons-act-unknown");
+    expect(r.message).toContain("founding-night-frictions");
+    expect(r.message).toContain(ACT);
+    expect(cap.asks).toHaveLength(0);
+  });
+  test("an act the slot reads landed refuses summons-act-landed", async () => {
+    const pin = shrine(ORDERS, DRIVES);
+    const cap = stub();
+    expect(error(await run(summon("reader.cold.n2", pin, { act: "shims-quote-by-gate" }), { launch: cap.launch })).code).toBe("summons-act-landed");
+    expect(cap.asks).toHaveLength(0);
+  });
+  test("a malformed act refuses before anything lands", async () => {
+    const pin = shrine(ORDERS, DRIVES);
+    expect(error(await run(summon("reader.cold.n2", pin, { act: "!!!" }))).code).toBe("launch-act-malformed");
+    expect(fieldsOf(wakeOf("reader.cold.n2", pin, { act: "!!!" }))).toBeNull();
+  });
+  test("a returning hum naming landed=<sha> marks the summons's act landed in the shrine's work slot", async () => {
+    const pin = shrine(ORDERS, DRIVES);
+    await run(summon("reader.cold.n2", pin, { act: ACT }));
+    h.store.set(`${M}residue/back-act`, { fields: { text: "done" }, rev: 1 });
+    const back = await run(returning("reader.cold.n2", { record: `${M}residue/back-act`, landed: "2061ada51" }));
+    expect(back.exit).toBe(0);
+    expect(data(back)["actLanded"]).toMatchObject({ marked: true, act: ACT, head: "2061ada51" });
+    const slot = h.store.get(`${SHRINE}#/work-drives`)!.fields["text"]!;
+    expect(slot).toContain("# landed 2061ada51 · ''The wake names its act.''");
+    expect(slot).toContain("# ''Founding night frictions.''");
+    // A second hum finds it landed and marks nothing more.
+    const again = await run(returning("reader.cold.n2", { record: `${M}residue/back-act`, landed: "2061ada51" }));
+    expect(data(again)["actLanded"]).toMatchObject({ marked: false });
+  });
+  test("a hum naming no act marks nothing and says why; a malformed head refuses before the return lands", async () => {
+    const pin = shrine(ORDERS, DRIVES);
+    await run(summon("reader.cold.n2", pin, { note: "an errand" }));
+    h.store.set(`${M}residue/back-act`, { fields: { text: "done" }, rev: 1 });
+    const back = await run(returning("reader.cold.n2", { record: `${M}residue/back-act`, landed: "2061ada51" }));
+    expect(data(back)["actLanded"]).toMatchObject({ marked: false, why: expect.stringContaining("act=<heading-slug>") });
+    expect(h.store.get(`${SHRINE}#/work-drives`)!.fields["text"]).toBe(DRIVES);
+    expect(error(await run(returning("reader.cold.n2", { record: `${M}residue/back-act`, landed: "not-a-sha" }))).code).toBe("usage");
   });
 });

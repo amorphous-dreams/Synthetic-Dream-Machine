@@ -15,7 +15,7 @@
  *
  */
 import { FRAME_MARKS } from "@lararium/memetic-frame";
-import { spiritOf, WORK_SLOT } from "@lararium/mesh/spirit-stack";
+import { ACT_CLOSED, actHeadingOf, actSlugOf, spiritOf, workSlotActs, WORK_SLOT } from "@lararium/mesh/spirit-stack";
 import { stageTitleOf } from "@lararium/mesh/stage-roots";
 import { VerbRefusal } from "@lararium/mesh/verb-refusal";
 import { selectCourseEntry } from "./lane-course-entry.js";
@@ -86,6 +86,34 @@ export function shrineTextWith(text: string, entry: string): { readonly text: st
   return { text: `${before}\n\n<<~ ahu slot=\`${WORK_SLOT}\`>>\n\n!! ${SECTION}\n\n${body}\n<<~/ahu>>\n\n${text.slice(at)}`, created: true };
 }
 
+/** The work slot's own text inside a shrine carrier (its nested slots' opens and closes counted past); empty where none stands. */
+export function workSlotTextOf(text: string): string {
+  const open = OPEN.exec(text);
+  if (open === null) return "";
+  const from = open.index + open[0].length;
+  const tags = /<<~ ahu slot=|<<~\/ahu>>/g;
+  tags.lastIndex = from;
+  for (let depth = 1, m = tags.exec(text); m !== null; m = tags.exec(text)) {
+    depth += m[0] === "<<~/ahu>>" ? -1 : 1;
+    if (depth <= 0) return text.slice(from, m.index);
+  }
+  return "";
+}
+
+/**
+ * THE WAKE NAMES ITS ACT (the-wake.names.its-act): an act already landed founds no second time. The entry refuses `act-landed` where
+ * it opens closed itself, or where the shrine's work slot already holds an act of its heading marked landed (and none of it open).
+ */
+function landedRefusal(slug: string, entry: string, shrine: string): VerbRefusal | null {
+  const first = entry.split("\n").find((line) => /^#\s+\S/.test(line))?.replace(/^#\s+/, "") ?? entry.trim().split("\n")[0] ?? "";
+  const heading = actHeadingOf(first);
+  const key = actSlugOf(heading);
+  if (key === "") return null;
+  const standing = workSlotActs(workSlotTextOf(shrine)).filter((a) => a.slug === key);
+  const closed = ACT_CLOSED.test(first.replace(/\s+/g, " ").trim()) || (standing.length > 0 && standing.every((a) => a.landed));
+  return closed ? new VerbRefusal("act-landed", `act-landed: the act "${heading}" already reads landed (${slug}'s #/work-drives), so founding it again would wake a body to finished work. Nothing moved. Name an act still open, or true the slot if the landing stands wrong: \`lares get title=${spiritOf(slug)}${WORK_SLOT}\``) : null;
+}
+
 export async function foundLane(ground: FoundingGround, ask: FoundingAsk): Promise<FoundingAnswer> {
   const { slug, lead } = ask;
   if (!SLUG.test(slug)) throw new VerbRefusal("slug-malformed", `slug-malformed: "${slug}" must read as lowercase words joined by hyphens (a pet such as \`lane-found\`). Nothing moved.`);
@@ -99,6 +127,8 @@ export async function foundLane(ground: FoundingGround, ask: FoundingAsk): Promi
   if ("refused" in picked) {
     throw new VerbRefusal(picked.refused, `${picked.refused}: the lead "${lead}" selects ${picked.count} top-level course items. ${picked.cure} Nothing moved.`);
   }
+  const landed = landedRefusal(slug, picked.entry, shrine.text);
+  if (landed !== null) throw landed;
   const next = shrineTextWith(shrine.text, picked.entry);
   if (next === null) throw new VerbRefusal("shrine-unframed", `shrine-unframed: ${uri} reads as no framed carrier, so its work slot has nowhere to stand; read it whole (\`lares get title=${uri} aperture=arc\`) and true its frame. Nothing moved.`);
   const answer = { work, shrine: uri, course: COURSE, entry: picked.entry, created: next.created } as const;
