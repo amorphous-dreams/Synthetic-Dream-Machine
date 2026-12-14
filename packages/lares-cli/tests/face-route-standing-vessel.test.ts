@@ -1,6 +1,6 @@
 /**
- * A new face's route over a standing vessel's door: the door takes a passphrase route alone, so the bind prompt offers the
- * passphrase alone and refuses a sheet BEFORE any sheet prints, never after its read-back. With no vessel standing, the
+ * A new face's route over a standing vessel's door: the door takes a passphrase route alone, so the bind asks no menu
+ * (one route returns unasked) and no sheet ever prints. With no vessel standing, the
  * same gatherer still offers the sheet.
  */
 import { beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
@@ -34,19 +34,13 @@ beforeEach(() => {
   face.seatNewFaceRoute();
 });
 
-describe("RED a standing vessel's new face asks a passphrase before any sheet prints", () => {
-  test("[b]oth and [s]heet refuse at the bind prompt, naming the stopped vessel, and the operator picks the passphrase", async () => {
-    lines.push("b", "s", "p");
+describe("RED a standing vessel's new face binds a passphrase with no menu and no sheet", () => {
+  test("a standing vessel's door offers one route, so the bind asks no menu, says the route, and the passphrase binds", async () => {
     expect(await face.handFaceRouteToVessel("h2", "persona-new", { handleIndex: 2 })).toBe("route-ref");
-    // NO SHEET PRINTED and no read-back asked: the refusal came at the prompt.
+    // NO SHEET PRINTED, no read-back asked, and no bind menu: the one route returns unasked.
     expect(said.join("")).not.toMatch(/PAPER PIN|sheet 1:/);
-    expect(asked.filter((a) => /read sheet/.test(a))).toEqual([]);
-    // The bind prompt offered the passphrase alone, and each refused sheet said why and what to do.
-    const binds = asked.filter((a) => /bind/.test(a));
-    expect(binds).toHaveLength(3);
-    for (const b of binds) expect(b).not.toMatch(/\[s\]heet|\[b\]oth/);
-    expect(said.join("")).toMatch(/stop the vessel to bind a paper sheet/);
-    // The door took the passphrase route alone.
+    expect(asked.filter((a) => /read sheet|bind/.test(a))).toEqual([]);
+    expect(said.join("")).toMatch(/the route binds a passphrase \(.*stop the vessel to bind a paper sheet/s);
     const slots = sent[0]?.["slots"] as Array<{ pins: Array<{ kind: string }> }>;
     expect(slots.flatMap((s) => s.pins.map((p) => p.kind))).toEqual(["passphrase"]);
   });

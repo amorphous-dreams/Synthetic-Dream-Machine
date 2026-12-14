@@ -91,7 +91,7 @@ process.exit(code);
 `);
 }
 
-async function run(shim, argv, { env = {}, envFile, envAt = "hearth", tty, checkout, wornFace, houseFiles = {}, viaHarnessShell = false, rawSeat = false, hostInput, input, refuseInput = false, hostName = "host.mem", hostSibling, fifo = false, hostCwd = false, origin = false, sync, readFiles = [] } = {}) {
+async function run(shim, argv, { env = {}, envFile, envAt = "hearth", tty, checkout, wornFace, houseFiles = {}, viaHarnessShell = false, rawSeat = false, unfounded = false, hostInput, input, refuseInput = false, hostName = "host.mem", hostSibling, fifo = false, hostCwd = false, origin = false, sync, readFiles = [] } = {}) {
   const dir = await mkdtemp(join(tmpdir(), "lares-container-"));
   try {
     const log = join(dir, "calls.log");
@@ -103,6 +103,9 @@ async function run(shim, argv, { env = {}, envFile, envAt = "hearth", tty, check
       `case " $* " in *" ps -q --status running lares "*) printf '%s' "\${FAKE_RUNNING_ID:-}"; exit "\${FAKE_PS_RC:-0}";; esac\n` +
       `case " $* " in *" ps -q --status paused lares "*) printf '%s' "\${FAKE_PAUSED_ID:-}"; exit "\${FAKE_PS_RC:-0}";; esac\n` +
       `case " $* " in *" ps -q --status restarting lares "*) printf '%s' "\${FAKE_RESTARTING_ID:-}"; exit "\${FAKE_PS_RC:-0}";; esac\n` +
+      // A STOPPED KEEPER (any state): `ps -aq <keeper>` answers FAKE_PULAMA_STOPPED_ID / FAKE_PULAMA_B_STOPPED_ID, else nothing.
+      `case " $* " in *" ps -aq pulama "*) printf '%s' "\${FAKE_PULAMA_STOPPED_ID:-}"; exit 0;; esac\n` +
+      `case " $* " in *" ps -aq pulama-b "*) printf '%s' "\${FAKE_PULAMA_B_STOPPED_ID:-}"; exit 0;; esac\n` +
       `case " $* " in *" ps -q --status running pulama "*) printf '%s' "\${FAKE_PULAMA_ID:-}"; exit "\${FAKE_PULAMA_PS_RC:-0}";; esac\n` +
       // THE SUCCESSOR KEEPER (the keeper tally): the second keeper service, and its container's closure label.
       `case " $* " in *" ps -q --status running pulama-b "*) if [ -e "$CALL_LOG.b" ] || [ -n "\${FAKE_PULAMA_B_RUNNING:-}" ]; then [ -e "$CALL_LOG.stopb" ] || printf '%s' "\${FAKE_PULAMA_B_ID:-}"; fi; exit 0;; esac\n` +
@@ -230,6 +233,8 @@ async function run(shim, argv, { env = {}, envFile, envAt = "hearth", tty, check
     // founded and routes to the vessel (a test that plants its own index overrides this one).
     await mkdir(join(house, "hearth", "identity"), { recursive: true });
     await writeFile(join(house, "hearth", "identity", "face-index.json"), JSON.stringify({ faces: [{ custodyId: "f0" }, { custodyId: "f1" }, { custodyId: "f2" }] }) + "\n");
+    // `unfounded` clears the default identity: a hearth that holds nothing founded (only what houseFiles plants stays).
+    if (unfounded) await rm(join(house, "hearth", "identity"), { recursive: true, force: true });
     for (const [rel, text] of Object.entries(houseFiles)) { if (afterCheckout(rel, text)) continue; await mkdir(join(house, rel, ".."), { recursive: true }); await writeFile(join(house, rel), text); }
     const fill = (v) => typeof v === "string" ? v.replaceAll("@HOUSE@", house) : v;
     const home = env.HOME ? fill(env.HOME) : join(dir, "home");
@@ -409,11 +414,30 @@ test("sh: RED reset under an AI seat refuses hand-act-only by name before the te
       }
     });
     test(`sh: RED ai-restand-spends-the-lei: ${label} under an AI seat with no vessel standing names that the lei reads nowhere`, async () => {
-      const r = await run(SH, argv, { checkout: "clean", env: { ...AI }, rawSeat: true });
+      const r = await run(SH, argv, { checkout: "clean", env: { ...AI }, houseFiles: { "hearth/identity/face-index.json": "{}" }, rawSeat: true });
       assert.equal(r.status, 2, r.stderr);
       assert.match(r.stderr, new RegExp(`${label} refused to an AI seat`));
       assert.match(r.stderr, /the lei reads nowhere while no vessel stands and the pūlama's records at rest hold none; a hand runs/);
       assert.equal(acted(r.calls), false, r.calls);
+    });
+  }
+  // AN UNFOUNDED HOUSE LICENSES A BUILD, AND ONLY A BUILD: no identity, no nexus, no custody and no keeper record means no house to re-stand;
+  // any one of them reads as founded.
+  test("sh: unfounded-house-licenses-ai-build: an AI seat builds where the hearth holds nothing founded, and every other verb still refuses", async () => {
+    const built = await run(SH, ["build"], { checkout: "clean", env: { ...AI }, unfounded: true, rawSeat: true });
+    assert.doesNotMatch(built.stderr, /refused to an AI seat/, built.stderr);
+    assert.match(built.stderr, /the hearth holds no founded identity, custody or keeper record/);
+    for (const argv of [["up"], ["down"], ["vessel", "stop"], ["vessel", "stand"]]) {
+      const r = await run(SH, argv, { checkout: "clean", env: { ...AI }, unfounded: true, rawSeat: true });
+      assert.equal(r.status, 2, r.stderr);
+      assert.match(r.stderr, new RegExp(`${argv.join(" ")} refused to an AI seat`));
+    }
+  });
+  for (const [what, files] of [["an identity", { "hearth/identity/face-index.json": "{}" }], ["a nexus", { "hearth/nexus/n.json": "{}" }], ["a vessel's custody", { "hearth/vessel/custody/k": "x" }], ["a keeper record", { "hearth/pulama/records/r": "x" }]]) {
+    test(`sh: unfounded-house-licenses-ai-build: ${what} in the hearth reads as founded, so an AI build still asks its lei`, async () => {
+      const r = await run(SH, ["build"], { checkout: "clean", env: { ...AI }, houseFiles: files, unfounded: true, rawSeat: true });
+      assert.equal(r.status, 2, r.stderr);
+      assert.match(r.stderr, /build refused to an AI seat/);
     });
   }
   test("sh: ai-restand-spends-the-lei: one standing lei among the vessel's faces licenses an AI seat's vessel stop; the lei is read on the checkout's branch", async () => {
@@ -2334,7 +2358,7 @@ test(`${name}: empty-worn-face-tells-the-pulama-nothing: a held key over none wo
   assert.equal(shut.status, 0, shut.stderr);
   assert.match(shut.calls, /-T lares node \S+ wear$/m);
   assert.doesNotMatch(shut.calls, / wear \d+(?: yes=true)?$/m);
-  assert.match(shut.stderr, /no face rests remembered \(config\/last-worn-face reads empty\), so the shim wears none and the vessel's own mount stands/);
+  assert.match(shut.stderr, /no face rests remembered \(config\/last-worn-face reads empty\), so the shim wears none itself; `up`\'s pour wears every lit face and rests on h0, and elsewhere the vessel\'s own mount stands/);
   const bare = await run(shim, ["wear"], { envFile: PULAMA_ENV, env: { FAKE_RUNNING_ID: "cid", FAKE_CENSUS_JSON: NONE_WORN_JSON } });
   assert.equal(bare.status, 0, bare.stderr);
   assert.doesNotMatch(bare.calls, / wear \d+(?: yes=true)?$/m);
@@ -2868,6 +2892,18 @@ test(`${name}: pulama-restand-refuses-beside-a-vessel: a standing vessel, an unk
     assert.doesNotMatch(r.calls, /pulama-main\.js (light|admit)/);
   }
 });
+// A STOPPED KEEPER NEVER REVIVES: `--no-recreate` restarts a stopped container as it stood, old image and old mounts, so the stand
+// removes a stopped keeper before it stands one; a lit keeper stays lit, and `pulama down` removes what it stops.
+const LEI_STANDS = { FAKE_RUNNING_ID: "cid", FAKE_LEI_SHOW: JSON.stringify({ ok: true, data: { faces: [{ lei: { standing: true, returnsLeft: 2 } }] } }) };
+test(`${name}: stopped-keeper-never-revives: the stand removes a stopped keeper before it stands one, and a lit keeper stays untouched`, { skip }, async () => {
+  const stopped = await run(shim, ["up"], { envFile: PULAMA_ENV, env: { ...LEI_STANDS, FAKE_PULAMA_STOPPED_ID: "old" } });
+  assert.match(stopped.stderr, /the pulama keeper stands stopped; removing it/);
+  assert.match(stopped.calls, /--profile pulama rm -f pulama\n[\s\S]*--profile pulama up -d --no-recreate/);
+  const lit = await run(shim, ["up"], { envFile: PULAMA_ENV, env: { ...LEI_STANDS, ...KEEPER, FAKE_PULAMA_STOPPED_ID: "p1" } });
+  assert.doesNotMatch(lit.calls, /--profile pulama rm /);
+  const none = await run(shim, ["up"], { envFile: PULAMA_ENV, env: LEI_STANDS });
+  assert.doesNotMatch(none.calls, /--profile pulama rm /);
+});
 test(`${name}: pulama down stops every keeper, and the burnt verbs (up, keeper-land) answer the usage: up stands and lights the keeper`, { skip }, async () => {
   for (const burnt of [["up"], ["keeper-land"]]) {
     const r = await run(shim, ["pulama", ...burnt], { envFile: PULAMA_ENV });
@@ -2878,6 +2914,7 @@ test(`${name}: pulama down stops every keeper, and the burnt verbs (up, keeper-l
   const down = await run(shim, ["pulama", "down"], { envFile: PULAMA_ENV });
   assert.equal(down.status, 0, down.stderr);
   assert.match(down.calls, /--profile pulama stop pulama/);
+  assert.match(down.calls, /--profile pulama rm -f pulama pulama-b/, "down removes the keepers it stops, so no stopped one waits to revive");
   const bad = await run(shim, ["pulama", "burn"], { envFile: PULAMA_ENV });
   assert.equal(bad.status, 2);
   assert.match(bad.stderr, /pulama takes/);

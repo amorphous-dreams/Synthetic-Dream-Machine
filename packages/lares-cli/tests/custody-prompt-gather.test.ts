@@ -28,3 +28,16 @@ test("paper pin warns against digital copies before asking the sheet back", asyn
   });
   expect((await custodyPrompt.gatherNewSlot("test", "paper")).pins).toHaveLength(1);
 });
+
+test("a passphrase-only founding route asks no menu: it says the route and reads the passphrase alone", async () => {
+  vi.spyOn(secretPrompt, "canPromptSecret").mockReturnValue(true);
+  let printed = "";
+  vi.spyOn(process.stdout, "write").mockImplementation((chunk) => { printed += String(chunk); return true; });
+  const lines = vi.spyOn(secretPrompt, "promptLine");
+  vi.spyOn(secretPrompt, "promptSecretConfirmed").mockResolvedValue("one phrase");
+  const slots = await custodyPrompt.gatherFoundingRoute({ passphraseOnly: "the keeper's light takes a passphrase" });
+  expect(lines).not.toHaveBeenCalled();
+  expect(printed).toContain("the route binds a passphrase (the keeper's light takes a passphrase)");
+  expect(slots).toHaveLength(1);
+  expect(slots[0]?.pins[0]).toMatchObject({ kind: "passphrase" });
+});
