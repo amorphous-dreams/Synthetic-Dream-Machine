@@ -9,6 +9,7 @@ test("the run fact names the build's exit and each other step's; a gate stopped 
   const at = { rev: "r", tree: "t", staged: "t" };
   assert.deepEqual(runFact({ steps: [{ name: "build", code: 0 }, { name: "witnesses-fast", code: 1 }] }, at), { ...at, build: "0", tests: "1:witnesses-fast" });
   assert.equal(runFact({ steps: [{ name: "merge-develop", code: 1 }] }, at).build, "unrun");
+  assert.equal(runFact({ steps: [] }, { ...at, branch: "bench/p/p.crosses.east" }).branch, "bench/p/p.crosses.east", "the arm's bench branch rides the fact, so Talos queues that ref");
 });
 
 test("RED: a red step refuses by name and the later steps still run; CONTROL: all ok reads one green verdict line", () => {

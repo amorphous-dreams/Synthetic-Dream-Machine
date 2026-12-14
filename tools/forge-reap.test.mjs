@@ -178,3 +178,39 @@ test('forge-bodies answers piped on stdin with builtins alone: the live benches 
   assert.equal(bad.status, 1);
   assert.match(bad.stderr, /^forge-bodies: benches unreadable at .*a-file: ENOTDIR$/m);
 });
+
+// THE CREST CLOSES THE CIRCLE: the reap's own landed test writes the lane's landing half.
+test('an arm whose head merged into develop crests: the lane-head names its head and each wake the bench answered breathes cut', async () => {
+  const { armOf, laneHeadOf, wakesCut, landCrest, LANE_HEAD } = await import('./forge-reap.mjs');
+  assert.deepEqual(armOf('refs/heads/bench/ahi/ahi.crosses.east'), { pet: 'ahi', bearing: 'ahi.crosses.east', branch: 'bench/ahi/ahi.crosses.east' });
+  assert.equal(armOf('refs/heads/spirit/ahi'), null);
+  assert.equal(armOf(undefined), null);
+  const sha = 'a'.repeat(40), other = 'b'.repeat(40);
+  const fact = laneHeadOf({ pet: 'ahi', branch: 'bench/ahi/ahi.crosses.east', sha }, { arms: `bench/ahi/ahi.holds.west@${other} bench/ahi/ahi.crosses.east@${'c'.repeat(40)}` });
+  assert.equal(fact.title, `${LANE_HEAD}ahi`);
+  assert.deepEqual(fact.fields, { ancestry: 'in-develop', about: `bench/ahi/ahi.crosses.east@${sha}`, arms: `bench/ahi/ahi.crosses.east@${sha} bench/ahi/ahi.holds.west@${other}`, lane: 'ahi' });
+  const records = [{ title: 'w1', dir: '/b/s', breath: 'hum', returned: 'r' }, { title: 'w2', dir: '/b/s', breath: 'cut', returned: 'r' }, { title: 'w3', dir: '/b/t', breath: 'hum', returned: 'r' }];
+  assert.deepEqual(wakesCut(records, '/b/s'), ['w1']);
+  const wrote = [];
+  const said = landCrest({ pet: 'ahi', branch: 'bench/ahi/ahi.crosses.east', sha, wakes: ['w1'] }, '/e', { read: () => undefined, write: (t, f, r) => wrote.push([t, f, r]) });
+  assert.deepEqual(wrote.map(([t, f, r]) => [t, f.breath ?? f.about, r]), [[`${LANE_HEAD}ahi`, `bench/ahi/ahi.crosses.east@${sha}`, 'default'], ['w1', 'cut', 'forge']]);
+  assert.match(said.join('\n'), /w1 cut/);
+  const refused = landCrest({ pet: 'ahi', branch: 'bench/ahi/ahi.crosses.east', sha, wakes: ['w1'] }, '/e', { read: () => { throw Error('offline'); }, write: () => { throw Error('door shut'); } });
+  assert.match(refused.join('\n'), /unlanded \(door shut\)[\s\S]*w1 uncut \(door shut\)/);
+});
+
+test('the reap crests a bench merged into develop, never one at its cut base, one only pushed, or a non-arm ref', async () => {
+  const sha = 'a'.repeat(40);
+  const list = `worktree /b/merged\0HEAD ${sha}\0branch refs/heads/bench/ahi/ahi.crosses.east\0\0worktree /b/base\0HEAD base1\0branch refs/heads/bench/kai/kai.crosses.east\0\0worktree /b/pushed\0HEAD p1\0branch refs/heads/bench/lua/lua.crosses.east\0\0worktree /b/old\0HEAD o1\0branch refs/heads/spirit/old\0\0`;
+  const git = (args) => {
+    if (args[1] === 'list') return list;
+    if (args[0] === 'rev-list') return 'tip\nbase1\nroot\n';
+    if (args[0] === 'merge-base') { if (args[2] === 'p1' && args[3] === 'origin/develop') throw Error('no'); return ''; }
+    return '';
+  };
+  const crested = [], lines = [];
+  await reap({ cwd: '/e', sources: [{ repo: '/m', roots: ['/b'] }], git, bench: () => ({ live: false, closed: true }), edges: () => [{ title: 'w1', dir: '/b/merged', breath: 'hum', returned: 'r' }], crest: (c) => { crested.push(c); return ['crest said']; }, out: x => lines.push(x) });
+  assert.deepEqual(crested, [{ pet: 'ahi', bearing: 'ahi.crosses.east', branch: 'bench/ahi/ahi.crosses.east', sha, wakes: ['w1'] }]);
+  assert.match(lines.join('\n'), /\/b\/merged · crest said/);
+  assert.match(lines.join('\n'), /\/b\/pushed · reaped/);
+});
