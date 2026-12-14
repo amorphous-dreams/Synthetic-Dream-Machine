@@ -249,6 +249,12 @@ async function run(shim, argv, { env = {}, envFile, envAt = "hearth", tty, check
       await mkdir(join(repo, "tools"), { recursive: true });
       script = join(repo, "tools", shim === SH ? "lares-container.sh" : "lares-container.ps1");
       await writeFile(script, await readFile(shim, "utf8"));
+      if (shim === SH) {
+        const shards = join(repo, "tools", "lares-container.d");
+        await mkdir(shards, { recursive: true });
+        for (const file of await readdir(join(ROOT, "tools", "lares-container.d")))
+          await writeFile(join(shards, file), await readFile(join(ROOT, "tools", "lares-container.d", file)));
+      }
       // The closure reader rides beside the shim, as it does in the checkout.
       await writeFile(join(repo, "tools", "pulama-closure.mjs"), await readFile(join(ROOT, "tools", "pulama-closure.mjs"), "utf8"));
       // THE FLOOR's reader rides beside the shim too (mandate/floor-gate-1): an image build reads whether a `lares floor run`
