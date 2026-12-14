@@ -75,7 +75,7 @@ Each forge SHALL build `FROM` its craft's base plus the house's agent layer (lar
 
 !! The route ~ requirements, consent, authority
 
-* ''Route requirements, not repositories.'' A mandate names `repo=` and its stream's `kind=` (`craft=` folded into `kind=`, 2026-12-08: one intent, one key; every forge a summons reaches offers `node` until a craft beyond it returns). The craft binds hard; locality and warm caches weigh as preferences; ''an unmatched craft stays visibly unmatched'', never quietly placed. A craft MAY split into ''on'' (where the work runs) and ''for'' (what it produces for), so a Linux forge can build for Windows; `for` defaults to `on`, and the split surfaces only where a mandate names it.
+* ''Route requirements, not repositories.'' A summons names `repo=` and its stream's `kind=` (`craft=` folded into `kind=`, 2026-12-08: one intent, one key; every forge a summons reaches offers `node` until a craft beyond it returns). The craft binds hard; locality and warm caches weigh as preferences; ''an unmatched craft stays visibly unmatched'', never quietly placed. A craft MAY split into ''on'' (where the work runs) and ''for'' (what it produces for), so a Linux forge can build for Windows; `for` defaults to `on`, and the split surfaces only where a summons names it.
 * ''The registry keys by capability set.'' A forge record lists the capabilities it holds (node 24, pnpm, git; Qt 6, CMake, Lua…); "the node craft" rides as a friendly name over that set, so two forges with overlapping sets can both answer.
 * ''Two-sided welcome.'' A forge states its own ''terms'' (what it welcomes, prefers, declines); a match needs both yeses. ''The terms record answers, never a model:'' the match runs as plain code over needs and terms, so no token-burning gatekeeper stands at any door.
 * ''A craft label grants nothing.'' The forge registry (`$:/config/lares/forge/<craft>`: capabilities, image, bench volume, launch caps, place, terms) advertises; authority to use a place and its door rides apart, and credential hospitality SHALL be granted again, on purpose, for every new place.
@@ -167,7 +167,7 @@ The Agathos Daimon, the Greek household's good serpent, kept the threshold and t
 
 !! The craft book ~ the horizon (Wanderjahr)
 
-A summoned spirit travels like a guild journeyman: it presents its mandate and its craft book; the host answers with terms; on an accepted hand-back the host signs a `craft-stamp` (this craft, this mandate, accepted) into the spirit's shrine, deathless across bodies. A moʻokūʻauhau of craft: masters emerge from journeys, not configuration.
+A summoned spirit travels like a guild journeyman: it presents its pinned shrine and its craft book; the host answers with terms; on an accepted hand-back the host signs a `craft-stamp` (this craft, this act, accepted) into the spirit's shrine, deathless across bodies. A moʻokūʻauhau of craft: masters emerge from journeys, not configuration.
 * A stamp names an accepted hand-back only: no reputation score, no vanity stamp.
 * The host's lineage key signs; stamps order causally, never by clock.
 * The first cross-house act may look like this: Freyja's Lararium offering a guest forge on her terms.
@@ -203,6 +203,6 @@ A summoned spirit travels like a guild journeyman: it presents its mandate and i
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;m59qZ7ZW5BRNBKj4UxhRRaA4qgpJi72ogSn9G2Kw59E`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;8zcMU2HYSlB_4FAtuXQMDHNvZhQ_bYcsGSG8ytg4nak`>>
 
 <<^ code=`&#x0004;` to=`?`>>
