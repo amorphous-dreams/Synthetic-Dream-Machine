@@ -41,12 +41,13 @@ const say = (line = ""): void => { stdout.write(`${line}\n`); };
 type Route = "passphrase" | "paper";
 
 async function askRoute(question: string, allowBoth: boolean, passphraseOnly?: string): Promise<readonly Route[]> {
-  // A PASSPHRASE-ONLY ROUTE offers the passphrase alone and refuses a sheet here, before any sheet prints.
-  const menu = passphraseOnly !== undefined ? "[p]assphrase" : allowBoth ? "[p]assphrase, [s]heet (paper pin), [b]oth" : "[p]assphrase or [s]heet (paper pin)";
+  // A ONE-ROUTE MENU ASKS NOTHING: a passphrase-only route offers the passphrase alone, so the route returns unasked and said in
+  // one line; no sheet can print here (the paper road rides the cold-key cards).
+  if (passphraseOnly !== undefined) { say(`  the route binds a passphrase (${passphraseOnly})`); return ["passphrase"]; }
+  const menu = allowBoth ? "[p]assphrase, [s]heet (paper pin), [b]oth" : "[p]assphrase or [s]heet (paper pin)";
   for (let i = 0; i < ATTEMPT_BUDGET; i++) {
     const a = (await promptLine(`${question} ${menu} (p): `)).trim().toLowerCase();
     if (a === "" || a.startsWith("p")) return ["passphrase"];
-    if (passphraseOnly !== undefined && (a.startsWith("s") || a.startsWith("b"))) { say(`  ${passphraseOnly}; choose p`); continue; }
     if (a.startsWith("s")) return ["paper"];
     if (allowBoth && a.startsWith("b")) return ["passphrase", "paper"];
     say("  (choose one of the letters shown)");
