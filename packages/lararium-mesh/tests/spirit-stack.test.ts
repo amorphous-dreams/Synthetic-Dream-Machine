@@ -100,3 +100,47 @@ describe("the stack line", () => {
     expect(line).toContain("kind/masked canon.transcludes/lar:///ha.ka.ba/elyncia/lindwyrm");
   });
 });
+
+describe("the work slot's acts (the-wake.names.its-act)", () => {
+  const SLOT = [
+    "!! The course entries this Spirit carries", "",
+    "# ''Founding night frictions.'' The first car. · forge-boot", "",
+    "# ''The wake names its act.'' The narrow cut of S7. · forge-boot", "",
+    "# landed 0123abc · ''Shims quote by gate.'' Three cars. · forge-boot", "",
+    "# A bare line. With a second sentence.",
+  ].join("\n");
+  test("an act's heading reads from its bold words, else its first sentence; the landed mark never rides in it", () => {
+    expect(K.actHeadingOf("''The wake names its act.'' The narrow cut")).toBe("The wake names its act");
+    expect(K.actHeadingOf("landed 0123abc · ''Shims quote by gate.'' Three cars.")).toBe("Shims quote by gate");
+    expect(K.actHeadingOf("A bare line. With a second sentence.")).toBe("A bare line");
+    expect(K.actSlugOf("The wake names its act")).toBe("the-wake-names-its-act");
+    expect(K.actSlugOf("!!!")).toBe("");
+  });
+  test("the slot's `# ` lines are its acts, the landed one read closed", () => {
+    expect(K.workSlotActs(SLOT).map((a) => [a.n, a.slug, a.landed])).toEqual([
+      [1, "founding-night-frictions", false], [2, "the-wake-names-its-act", false], [3, "shims-quote-by-gate", true], [4, "a-bare-line", false],
+    ]);
+  });
+  test("a word names an act by slug, by heading, or by a unique slug prefix; none or several name nothing", () => {
+    expect(K.findWorkAct(SLOT, "the-wake-names-its-act")?.n).toBe(2);
+    expect(K.findWorkAct(SLOT, "The wake names its act.")?.n).toBe(2);
+    expect(K.findWorkAct(SLOT, "founding")?.n).toBe(1);
+    expect(K.findWorkAct(SLOT, "the")?.n).toBe(2);
+    expect(K.findWorkAct(SLOT, "zzz")).toBeNull();
+    expect(K.findWorkAct(SLOT, "")).toBeNull();
+    expect(K.findWorkAct(`${SLOT}\n# ''The other.'' x`, "the")).toBeNull();
+  });
+  test("a landing marks the one open act's line and leaves every other byte; a landed, absent or ill-headed act marks nothing", () => {
+    const next = K.landWorkAct(SLOT, "the-wake-names-its-act", "2061ada51ffe")!;
+    expect(next).toBe(SLOT.replace("# ''The wake names its act.''", "# landed 2061ada51ffe · ''The wake names its act.''"));
+    expect(K.workSlotActs(next).find((a) => a.n === 2)).toMatchObject({ landed: true, slug: "the-wake-names-its-act" });
+    expect(K.landWorkAct(next, "the-wake-names-its-act", "2061ada51")).toBeNull();
+    expect(K.landWorkAct(SLOT, "shims-quote-by-gate", "2061ada51")).toBeNull();
+    expect(K.landWorkAct(SLOT, "nothing-here", "2061ada51")).toBeNull();
+    expect(K.landWorkAct(SLOT, "the-wake-names-its-act", "not-a-sha")).toBeNull();
+  });
+  test("a wake-line slug holds the one-word law", () => {
+    expect(K.ACT_SLUG.test("the-wake-names-its-act")).toBe(true);
+    for (const bad of ["The-Wake", "two words", "-lead", "trail-", ""]) expect(K.ACT_SLUG.test(bad), bad).toBe(false);
+  });
+});

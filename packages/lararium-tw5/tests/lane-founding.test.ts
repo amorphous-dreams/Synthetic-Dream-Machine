@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { spiritOf, WORK_SLOT } from '@lararium/mesh/spirit-stack';
-import { COURSE, SECTION, foundLane, shrineTextWith, type FoundingGround, type FoundingRecord } from '../src/lane-founding.js';
+import { COURSE, SECTION, foundLane, shrineTextWith, workSlotTextOf, type FoundingGround, type FoundingRecord } from '../src/lane-founding.js';
 
 /** A carrier as a shrine stands: the frame, the meta, its slots. */
 const carrier = (uri: string, slots: ReadonlyArray<[string, string]>): string =>
@@ -95,5 +95,34 @@ describe('the founding act sets the course entry into the shrine (weave#/work-dr
   });
   it('reads a text with no carrier frame as nowhere to stand', () => {
     expect(shrineTextWith('plain words', '# a\n')).toBeNull();
+  });
+});
+
+describe('a landed act founds no second time (the-wake.names.its-act)', () => {
+  const slot = "!! Acts\n\n# landed 2061ada51 · ''First lane.'' Done before.\n\n# ''Other.'' Open.";
+  it("refuses act-landed where the shrine's work slot already holds the heading landed, and moves nothing", async () => {
+    const g = groundOf({ [COURSE]: { title: COURSE, text: course } }, { [FIRST]: carrier(FIRST, [['#/work-drives', slot]]) });
+    await expect(foundLane(g.ground, { slug: 'first-lane', lead: 'First lane' })).rejects.toMatchObject({ reason: 'act-landed' });
+    expect(g.log).toEqual([]);
+    expect(g.held.get(COURSE)!['text']).toBe(course);
+    expect(g.memes.get(FIRST)).toContain('landed 2061ada51');
+  });
+  it("founds where the same heading stands open beside a landed twin, or where the slot holds it nowhere", async () => {
+    const twin = `${slot}\n\n# ''First lane.'' Again, open.`;
+    const g = groundOf({ [COURSE]: { title: COURSE, text: course } }, { [FIRST]: carrier(FIRST, [['#/work-drives', twin]]) });
+    expect((await foundLane(g.ground, { slug: 'first-lane', lead: 'First lane' })).decision).toBe('founded');
+    const h = groundOf({ [COURSE]: { title: COURSE, text: course } }, { [SECOND]: carrier(SECOND, [['#/work-drives', slot]]) });
+    expect((await foundLane(h.ground, { slug: 'second-lane', lead: 'Second lane' })).decision).toBe('founded');
+  });
+  it("a course entry that opens closed refuses, and a preview refuses the same", async () => {
+    const closedCourse = "!! Rank\n\n# landed abc1234 · ''First lane.'' Done.\n";
+    const g = groundOf({ [COURSE]: { title: COURSE, text: closedCourse } }, { [FIRST]: carrier(FIRST, [['#/orders', 'x']]) });
+    await expect(foundLane(g.ground, { slug: 'first-lane', lead: 'landed abc1234', preview: true })).rejects.toMatchObject({ reason: 'act-landed' });
+  });
+  it('workSlotTextOf reads the slot past a nested slot, and answers empty where none stands', () => {
+    const text = carrier(FIRST, [['#/work-drives', "!! A\n\n# one\n\n<<~ ahu slot=`#/work-drives/note`>>\n\n# inner\n\n<<~/ahu>>\n\n# two"], ['#/open', '# other']]);
+    expect(workSlotTextOf(text)).toContain('# two');
+    expect(workSlotTextOf(text)).not.toContain('# other');
+    expect(workSlotTextOf(carrier(FIRST, [['#/open', 'x']]))).toBe('');
   });
 });

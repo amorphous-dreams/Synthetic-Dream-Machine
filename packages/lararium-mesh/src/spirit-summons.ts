@@ -26,6 +26,7 @@
 import { sha256HexSync } from "./crypto.js";
 import { SPIRIT_BEARING, pinLine, recordRefOf, shrinePinOf, streamAddress, summonCall, wakeLineOf, type ShrinePin } from "./shrine-pin.js";
 import { MEMORY_PREFIX, PET_NAME, SpiritRefusal, shq } from "./spirit-shrine.js";
+import { ACT_SLUG, actSlugOf } from "./spirit-stack.js";
 export * from "./shrine-pin.js";
 
 /** The tag every wake record gathers under, and the stage word its titles take. */
@@ -46,7 +47,7 @@ export const HOST_PATH = /^\/[^\s\0]{0,1023}$/;
  * act (a route, a lei's stringing, a promote, a kāpae's y, the vault sit outside every seat).
  */
 /** The launch params a summons takes, each one word, in the order its hash reads them. */
-export const LAUNCH_KEYS = ["cap", "model", "workdir", "branch", "log", "repo", "for", "body", "current", "depth", "bench", "kind", "doors-only", "note", "about"] as const;
+export const LAUNCH_KEYS = ["cap", "model", "workdir", "branch", "log", "repo", "for", "body", "current", "depth", "bench", "kind", "doors-only", "note", "about", "act"] as const;
 export type LaunchKey = (typeof LAUNCH_KEYS)[number];
 /**
  * THE ERRAND RIDES THE ENTRY (summons-door-trues): a summons's `note` (one line) and `about` (a `lar:` pointer) reach the woken body
@@ -115,7 +116,12 @@ export const grantOfKind = (kind: string): "writer" | "reader" => (kind === "tho
  */
 export function launchOf(tag: StreamTag, shrine: ShrinePin, words: Readonly<Record<string, string | null | undefined>>, offerer: string, face: number | null): SummonLaunch {
   const params: Partial<Record<LaunchKey, string>> = {};
-  for (const key of LAUNCH_KEYS) { const value = String(words[key] ?? "").trim(); if (value !== "") params[key] = value; }
+  for (const key of LAUNCH_KEYS) {
+    const raw = String(words[key] ?? "").trim();
+    // THE ACT RIDES AS ITS HEADING'S SLUG (the-wake.names.its-act): a heading or a slug names the same act, and a word with no letter keeps its raw form so launchHolds refuses it.
+    const value = key === "act" && raw !== "" ? actSlugOf(raw) || raw : raw;
+    if (value !== "") params[key] = value;
+  }
   const launchCap = params["cap"] ?? DEFAULT_LAUNCH_CAP;
   params["cap"] = launchCap;
   const grant = grantOfKind(params["kind"] ?? "worker");
@@ -174,6 +180,10 @@ export function launchHolds(launch: SummonLaunch): SpiritRefusal | null {
   if (about !== null && recordRefOf(about) === null) {
     return new SpiritRefusal("launch-about-malformed", `launch-about-malformed: the summons names an about that reads no lar: record; nothing started. Name one: \`${again} about=lar:///<record>\``, 4);
   }
+  const act = paramOf(launch, "act");
+  if (act !== null && !ACT_SLUG.test(act)) {
+    return new SpiritRefusal("launch-act-malformed", `launch-act-malformed: the summons names an act that reads no heading slug (lowercase words joined by hyphens, as its #/work-drives heading slugs); nothing started. Name one: \`${again} act=<heading-slug>\``, 4);
+  }
   for (const key of ["workdir", "log"] as const) {
     const path = paramOf(launch, key);
     if (path !== null && !HOST_PATH.test(path)) {
@@ -184,7 +194,7 @@ export function launchHolds(launch: SummonLaunch): SpiritRefusal | null {
 }
 
 /** The one line a launch cap carries for this launch. */
-export const wakeLine = (launch: SummonLaunch): string => wakeLineOf(launch, pinLine(launch.shrine), launch.face);
+export const wakeLine = (launch: SummonLaunch): string => wakeLineOf(launch, pinLine(launch.shrine), launch.face, paramOf(launch, "act"));
 
 /** The wake record a msg lands before the launch: which stream (to, bearing, address), and the launch its entry carries (pin, offerer, face, params). */
 export function wakeWrite(launch: SummonLaunch): { uri: string; hash: string; fields: Record<string, string> } {
@@ -218,19 +228,29 @@ export function wakeRead(uri: string, fields: Readonly<Record<string, string>>):
  * intent slots as the one command that opens each, the launch it rides (from its own `summoned` entry, where one stands), and
  * the close and the hum it owes.
  */
-export function shrineWakeLines(tag: StreamTag, shrine: ShrinePin, launch: SummonLaunch | null, face: number | null): string {
+/** The act a wake serves as the work slot reads it: its slug and heading, and its whole text; `landed` where the slot marks it closed. */
+export interface ServedAct { readonly slug: string; readonly heading: string; readonly text: string; readonly landed: boolean }
+export function shrineWakeLines(tag: StreamTag, shrine: ShrinePin, launch: SummonLaunch | null, face: number | null, served: ServedAct | null = null): string {
   const faceArg = face === null ? "" : ` face=${face}`;
   const slot = (name: string): string => `lares get title=${shq(shrine.uri)} recipe=default${faceArg} slot='${name}' aperture=arc`;
   const who = launch === null ? `${tag.pet} on ${tag.bearing}` : `${tag.pet} (${launch.address})`;
+  // THE ACT LEADS (the-wake.names.its-act): the summons names the one #/work-drives act it serves, so it reads ahead of every other line, stale #/orders and #/open included.
+  const actSlug = launch === null ? null : paramOf(launch, "act");
+  const actLine = actSlug === null ? null : served === null || served.slug !== actSlug
+    ? `your act: ${actSlug} (the summons names it; no #/work-drives line answers that heading now, so read the slot: ${slot("#/work-drives")})`
+    : served.landed
+      ? `your act: ${served.heading} · it reads LANDED in #/work-drives, so nothing stands to do; read the slot (${slot("#/work-drives")}) and hum that it stands landed`
+      : `your act: ${served.heading} · this #/work-drives act is your task; a #/orders or #/open line that names another stands stale here: ${served.text}`;
   return [
+    ...(actLine === null ? [] : [actLine]),
     `shrine: ${pinLine(shrine)} · you wake as ${who}${launch === null ? "" : `, offered by ${launch.offerer}`}${face === null ? "" : ` · face h${face}`}${launch === null || launchModel(launch) === null ? "" : ` · model ${launchModel(launch)}`}`,
     `om (the seed, then the card below): lares get title=lar:///ha.ka.ba/lares/api/noosphere-boot recipe=default${faceArg} aperture=arc`,
     `environment: lares get title=${MEMORY_PREFIX}state/operator-environment recipe=default${faceArg}`,
     ...["#/orders", "#/open", "#/attention", "#/grant", "#/carry-shape"].map((name) => `${name.slice(2)}: ${slot(name)}`),
     ...(launch === null ? [`launch: no summoned entry stands on ${tag.pet} for this pin on ${tag.bearing}`] : [
-      ...Object.entries(launch.params).map(([key, value]) => `${key === "note" || key === "about" ? `errand ${key} (the summoner's task for you)` : key}: ${value}`),
+      ...Object.entries(launch.params).filter(([key]) => key !== "act").map(([key, value]) => `${key === "note" || key === "about" ? `errand ${key} (the summoner's task for you)` : key}: ${value}`),
     ]),
     `close: before you end, write the shrine's #/open slot (what you touched, what tested green, what stays open): lares spirit ah ${tag.pet} slot='#/open' add=<line>${faceArg}`,
-    `hum (the stream's end): lares spirit hum ${tag.pet} bearing=${tag.bearing} file=-${faceArg} (the report on stdin; record=<uri> names one already landed)`,
+    `hum (the stream's end): lares spirit hum ${tag.pet} bearing=${tag.bearing} file=-${faceArg} (the report on stdin; record=<uri> names one already landed${actSlug === null ? "" : "; landed=<head sha> once your act's head stands in develop, so the act marks landed"})`,
   ].join("\n");
 }

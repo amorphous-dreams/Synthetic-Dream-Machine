@@ -187,3 +187,44 @@ describe("the summons door trues: the pin's hash forms and the errand a summons 
     expect(S.launchHolds(launch({ about: "no-record" }))?.code).toBe("launch-about-malformed");
   });
 });
+
+describe("the wake names its act (the-wake.names.its-act)", () => {
+  const SERVED = { slug: "the-wake-names-its-act", heading: "The wake names its act", text: "''The wake names its act.'' The narrow cut of S7.", landed: false };
+  test("act rides the launch as a slug (a heading names the same act), and the one wake line carries it after the face", () => {
+    const byHeading = launch({ act: "The wake names its act." });
+    expect(S.paramOf(byHeading, "act")).toBe("the-wake-names-its-act");
+    expect(S.launchHashOf(byHeading)).toBe(S.launchHashOf(launch({ act: "the-wake-names-its-act" })));
+    expect(S.launchHashOf(byHeading)).not.toBe(S.launchHashOf(launch()));
+    const line = S.wakeLine(byHeading);
+    expect(line).toBe(`wake as cold-reader (cold-reader:writer/reader.cold.reads): lares spirit om cold-reader shrine=${S.pinLine(PIN)} bearing=reader.cold.reads face=1 act=the-wake-names-its-act`);
+    const hit = S.WAKE_LINE.exec(line)!;
+    expect(hit[9]).toBe("1");
+    expect(hit[10]).toBe("the-wake-names-its-act");
+    expect(S.WAKE_LINE.exec(S.wakeLine(launch({ act: "x" }, null)))?.[10]).toBe("x");
+    expect(S.WAKE_LINE.test(`${S.wakeLine(launch())} act=Two Words`)).toBe(false);
+  });
+  test("the launch reads back off its entry's fields with the act, and a malformed act refuses by name", () => {
+    const l = launch({ act: "the-wake-names-its-act" });
+    const read = S.launchRead(TAG, S.launchFields(l))!;
+    expect(S.paramOf(read, "act")).toBe("the-wake-names-its-act");
+    const bad = S.launchHolds(launch({ act: "!!!" }));
+    expect(bad?.code).toBe("launch-act-malformed");
+    expect(bad?.message).not.toMatch(/\b(is|are|was|were|be|been|being|am)\b/);
+    expect(S.launchHolds(l)).toBeNull();
+  });
+  test("the act leads the wake lines, ahead of the shrine line and every stale slot", () => {
+    const l = launch({ act: "the-wake-names-its-act" });
+    const lines = S.shrineWakeLines(TAG, PIN, l, 1, SERVED).split("\n");
+    expect(lines[0]).toBe(`your act: The wake names its act · this #/work-drives act is your task; a #/orders or #/open line that names another stands stale here: ${SERVED.text}`);
+    expect(lines[1]).toContain(`shrine: ${SHRINE}@${H}`);
+    expect(lines.join("\n")).not.toMatch(/^act: /m);
+    expect(lines.join("\n")).toContain("landed=<head sha>");
+  });
+  test("a landed act says so, an act the slot lost names the slot, and no act adds no line", () => {
+    const l = launch({ act: "the-wake-names-its-act" });
+    expect(S.shrineWakeLines(TAG, PIN, l, 1, { ...SERVED, landed: true })).toMatch(/^your act: The wake names its act · it reads LANDED/);
+    expect(S.shrineWakeLines(TAG, PIN, l, 1, null)).toMatch(/^your act: the-wake-names-its-act \(the summons names it; no #\/work-drives line answers/);
+    expect(S.shrineWakeLines(TAG, PIN, launch(), 1)).not.toContain("your act:");
+    expect(S.shrineWakeLines(TAG, PIN, launch(), 1)).not.toContain("landed=<head sha>");
+  });
+});

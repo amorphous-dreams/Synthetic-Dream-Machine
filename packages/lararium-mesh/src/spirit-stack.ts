@@ -39,6 +39,66 @@ export const WORK_SLOT = "#/work-drives";
 /** The title of a pet's work slot: `shrine/spirit/<pet>#/work-drives`. */
 export const workSlotOf = (pet: string): string => `${spiritOf(pet)}${WORK_SLOT}`;
 
+/**
+ * THE WAKE NAMES ITS ACT (the-wake.names.its-act): each `# ` line of a `#/work-drives` slot is one act, headed by its bold words
+ * (`''Heading.''`) or, bare, its first sentence. A summons names the act it serves by the heading's slug (`act=`, one word, so the
+ * welded wake line carries it), and a crest that lands marks its line `landed <head> · …`, which every reader takes as closed.
+ */
+export const ACT_SLUG = /^[a-z0-9]+(?:-[a-z0-9]+){0,15}$/;
+/** An act's text that reads closed: struck, checked, `done` or `landed` (the reader `wake-reads` holds the same law). */
+export const ACT_CLOSED = /^(?:~~|✓|✔|\[x\]|done\b|landed\b)/i;
+/** The mark a landed act's line carries ahead of its text. */
+const LANDED_MARK = /^landed\s+\S+\s+·\s+/i;
+/** The head a landing names: a git sha, abbreviated or whole. */
+export const LANDED_HEAD = /^[0-9a-f]{7,40}$/;
+
+/** An act's heading: its bold words, else its first sentence, cut short; the landed mark and closed marks never ride in it. */
+export function actHeadingOf(text: string): string {
+  const body = text.replace(/\s+/g, " ").trim().replace(LANDED_MARK, "").replace(/^(?:~~|✓|✔|\[x\])\s*/i, "");
+  const bold = /^''(.+?)''/.exec(body);
+  const raw = bold !== null ? bold[1]! : body.split(/\.\s|\s[~·]\s/)[0]!;
+  return raw.replace(/[.\s]+$/, "").slice(0, 120).trim();
+}
+/** A heading as one hyphen-joined word (what the wake line carries); empty where it holds no letter or digit. */
+export const actSlugOf = (heading: string): string => heading.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").split("-").slice(0, 16).join("-").slice(0, 80).replace(/-+$/, "");
+
+/** One act as the slot names it: its line, its heading and slug, its whole text, and whether it reads closed. */
+export interface WorkSlotAct { readonly n: number; readonly line: number; readonly heading: string; readonly slug: string; readonly text: string; readonly landed: boolean }
+/** The acts a work slot's `# ` lines name, in order. */
+export function workSlotActs(slot: string): WorkSlotAct[] {
+  const acts: WorkSlotAct[] = [];
+  slot.split("\n").forEach((raw, line) => {
+    const m = /^#\s+(.+)$/.exec(raw);
+    if (m === null) return;
+    const text = m[1]!.replace(/\s+/g, " ").trim();
+    const heading = actHeadingOf(text);
+    acts.push({ n: acts.length + 1, line, heading, slug: actSlugOf(heading), text, landed: ACT_CLOSED.test(text) });
+  });
+  return acts;
+}
+/** The act a word names (its slug, or its heading): the exact slug first (an open one before a landed twin), else the one act whose slug begins with it; null where none or several answer. */
+export function findWorkAct(slot: string, word: string): WorkSlotAct | null {
+  const slug = actSlugOf(word);
+  if (slug === "") return null;
+  const acts = workSlotActs(slot);
+  const exact = acts.filter((a) => a.slug === slug);
+  if (exact.length > 0) return exact.find((a) => !a.landed) ?? exact[0]!;
+  const near = acts.filter((a) => a.slug.startsWith(slug));
+  return near.length === 1 ? near[0]! : null;
+}
+/** The slot text with the named open act's line marked landed at `head`; null where no open act answers the word or the head reads no sha. */
+export function landWorkAct(slot: string, word: string, head: string): string | null {
+  const slug = actSlugOf(word);
+  if (slug === "" || !LANDED_HEAD.test(head)) return null;
+  const open = workSlotActs(slot).filter((a) => !a.landed);
+  const near = open.filter((a) => a.slug.startsWith(slug));
+  const hit = open.find((a) => a.slug === slug) ?? (near.length === 1 ? near[0] : undefined);
+  if (hit === undefined) return null;
+  const lines = slot.split("\n");
+  lines[hit.line] = lines[hit.line]!.replace(/^(#\s+)/, `$1landed ${head.slice(0, 12)} · `);
+  return lines.join("\n");
+}
+
 export const SPIRIT_PROFILES = ["familiar", "tasked", "masked"] as const;
 export type SpiritProfile = (typeof SPIRIT_PROFILES)[number];
 /** Any instance strings a cap: a cap names what the spirit holds and grants nothing. */
