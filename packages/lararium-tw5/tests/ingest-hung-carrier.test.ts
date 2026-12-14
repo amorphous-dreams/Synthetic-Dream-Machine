@@ -144,3 +144,58 @@ test.skipIf(wikiSkip)("two packs in one wave both stand in the aside maps", asyn
   expect(Object.keys(hashes).sort()).toEqual(["lar:///t.pack/a-one", "lar:///t.pack/a-two", "lar:///t.pack/b-one", "lar:///t.pack/b-two"]);
 }, 60_000);
 
+/**
+ * A FLOOR READ THAT HANGS UNDER ONE CARRIER, at each native grain: the lane reads the floor beneath every title the carrier's parse
+ * yields before the carrier enters the write chain, so the wave's other carrier lands while it waits. A pack's floor stands under
+ * its members' titles, a single native carrier's under its own address.
+ */
+async function hungFloorWave(hungTitle: string, hung: { uri: string; text: string; ext: string }): Promise<{ wave: Record<string, unknown>; store: MemoryTiddlerStore }> {
+  let release!: () => void;
+  let entered!: () => void;
+  let landed!: () => void;
+  const held = new Promise<void>((resolve) => { release = resolve; });
+  const inFloor = new Promise<void>((resolve) => { entered = resolve; });
+  const freeLanded = new Promise<void>((resolve) => { landed = resolve; });
+  const composite = new CompositeStore();
+  const getLive = composite.getLive.bind(composite);
+  composite.getLive = async (title) => {
+    if (title === hungTitle) { entered(); await held; }
+    return getLive(title);
+  };
+  const store = new MemoryTiddlerStore();
+  store.subscribe((change) => { if (change.title === FREE && change.record) landed(); });
+  composite.addLayer({ bagId: BAG, store, writable: true, defaultWritable: true });
+  const invocation = { requestId: "native-floor", title: "ingest", action: "INGEST", args: {}, targets: [], batchMode: "best-effort", status: "pending", requestedBy: "test", requestedAt: "2026-12-14" } as unknown as Verb;
+  const ctx = { daemon: composite, invocation, cap: async () => ({ ok: true }) } as unknown as VerbContext;
+  const wave = makeActionReactorFor("INGEST", { tw5, composite })(
+    { "source-uri": "file:///staged/native-floor", "to-bag": BAG, "change-id": "chg-native-floor", carriers: [
+      { ...hung, diskHash: carrierHash(hung.text), syncedHash: null },
+      { uri: FREE, text: meme(FREE), diskHash: "sha256:02", syncedHash: null },
+    ] }, ctx,
+  );
+  try {
+    await inFloor;
+    await freeLanded;
+    expect(await store.get(FREE)).toBeTruthy();
+    expect(await store.get(hungTitle)).toBeNull();
+  } finally {
+    release();
+  }
+  return { wave: await wave as Record<string, unknown>, store };
+}
+
+test.skipIf(wikiSkip)("another carrier in the same wave lands while a pack member's floor read waits", async () => {
+  const PACK = "lar:///t.pack/hung";
+  const text = `${JSON.stringify([{ title: `${PACK}-one`, text: "one" }, { title: `${PACK}-two`, text: "two" }])}\n`;
+  const { wave, store } = await hungFloorWave(`${PACK}-one`, { uri: PACK, text, ext: ".json" });
+  expect((wave["carriers"] as Array<Record<string, unknown>>)[1]).toMatchObject({ uri: FREE, decision: "ingest" });
+  expect((await store.get(`${PACK}-one`))?.tiddler["text"]).toBe("one");
+  expect((await store.get(`${PACK}-two`))?.tiddler["text"]).toBe("two");
+}, 60_000);
+
+test.skipIf(wikiSkip)("another carrier in the same wave lands while a single native carrier's floor read waits", async () => {
+  const NATIVE = "lar:///t.native/hung";
+  const { wave, store } = await hungFloorWave(NATIVE, { uri: NATIVE, text: "plain words\n", ext: ".txt" });
+  expect(wave["carriers"]).toMatchObject([{ uri: NATIVE, decision: "ingest" }, { uri: FREE, decision: "ingest" }]);
+  expect((await store.get(NATIVE))?.tiddler["text"]).toBe("plain words\n");
+}, 60_000);
