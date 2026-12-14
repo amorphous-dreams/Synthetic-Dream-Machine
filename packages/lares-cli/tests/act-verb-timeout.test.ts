@@ -7,8 +7,35 @@
  * clock names a verdict on the act (`verb-timeout` never returns).
  */
 import { describe, test, expect, vi, afterEach } from "vitest";
-import { readFileSync } from "node:fs";
+import { readFileSync, mkdtempSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
+
+const wire = vi.hoisted(() => ({ requestId: "", receiptId: "", root: "" }));
+vi.mock("../src/verb-call.js", async (orig) => ({
+  ...(await orig<typeof import("../src/verb-call.js")>()),
+  runVerb: async (verb: string, _args: unknown, _did: string, opts: { requestId: string }) => {
+    wire.requestId = opts.requestId;
+    const { OutcomeUnknown } = await import("../src/local-connector.js");
+    throw new OutcomeUnknown(verb, opts.requestId);
+  },
+}));
+vi.mock("../src/local-connector.js", async (orig) => ({
+  ...(await orig<typeof import("../src/local-connector.js")>()),
+  queryReceipt: async (requestId: string) => {
+    wire.receiptId = requestId;
+    return { requestId, state: "unknown" };
+  },
+}));
+vi.mock("../src/env.js", async (orig) => ({
+  ...(await orig<typeof import("../src/env.js")>()),
+  vesselDid: async () => "did:key:ztest",
+  larRoot: () => wire.root,
+  larBagsDir: () => join(wire.root, "bags"),
+  larWikisDir: () => join(wire.root, "wikis"),
+}));
+import { cmdAct } from "../src/commands/act.js";
+import type { ParsedArgs } from "../src/parse-args.js";
 
 const SRC = (f: string): string => readFileSync(join(import.meta.dirname, "..", "src", f), "utf8");
 
@@ -29,10 +56,29 @@ describe("what the residency act door says when its own local wait ends", () => 
     expect(abandoned.length, "the abandoned read-back lost its own code").toBe(2);
   });
 
-  test("RED (retired): `verb-timeout` and bare `/timed out after/` wording never return", () => {
-    const src = SRC("commands/act.ts");
-    expect(src, "a retired code crept back in").not.toMatch(/"verb-timeout"/);
-    expect(src, "a retired wall-clock verdict wording crept back in").not.toMatch(/timed out after \d/);
+  test.each(["CLEAR", "REPACK"])("%s reports an unknown outcome with its receipt read-back", async (verb) => {
+    const root = mkdtempSync(join(tmpdir(), "lares-outcome-"));
+    wire.root = root;
+    wire.requestId = "";
+    wire.receiptId = "";
+    try {
+      const dir = join(root, "bags", "sdm", "ha.ka.ba", "packs");
+      mkdirSync(dir, { recursive: true });
+      const source = join(dir, "bundle.json");
+      writeFileSync(source, "[]");
+      const options = verb === "REPACK" ? { source, from: "lar:///sdm" } : { bag: "lar:///sdm" };
+      const output: string[] = [];
+      vi.spyOn(process.stdout, "write").mockImplementation((chunk: unknown) => { output.push(String(chunk)); return true; });
+      const code = await cmdAct({ command: "act", positional: [verb], options, flags: { json: true, yes: true } } as ParsedArgs);
+      const payload = JSON.parse(output.join(""));
+      expect(code).not.toBe(0);
+      expect(payload.error.code).toBe("outcome-unknown");
+      expect(payload.requestId).toBe(wire.requestId);
+      expect(wire.receiptId).toBe(wire.requestId);
+      expect(payload.error.hint).toContain("lares vessel request " + wire.requestId);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
   });
 
   test("★ both arms branch on OutcomeUnknown, never a message-sniffing regex ★", () => {
