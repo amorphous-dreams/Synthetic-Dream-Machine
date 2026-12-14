@@ -39,6 +39,7 @@ The purpose of a system reads in what it does. Today the forge does about half o
 * ''It opens no port; the shore is the door'' (`lar:///ha.ka.ba/memory/forge/forge-reads-one-shore`): a wake msg lands in the forge wiki breathing `ask` (`memory/wake/<id16>`, the one ask shore; the seat's launch and bench-cut asks burned with the seat card, 2026-12-10); the forge hears the forge wiki's projection by the kernel's file events, reads every record breathing `ask`, and answers each by `lares put` on the same record: `om` (a body breathes), `cut` (a bench stands) or `refused`, then `hum` when the body ends. The `asked` moment keys it, so no ask acts twice and an asker re-arms a refusal by asking again.
 * ''The summon road reaches it:'' a wake crosses as msg, `lares msg to=<pet> shrine=<uri>@<hash> bearing=<ha.ka.ba>` (the shrine carries the body, pinned by its hash) → the wake asks → the forge cuts the bench and execs an agent with one wake line → `lares spirit om` → the shrine pin held again → `lares spirit hum`. Proved end to end by `first-summon#3`, before the shore road.
 * ''It cuts benches and reaps them:'' linked worktrees off the library mirror, provisioned before the wake; the reaper keeps a bench while its body, its open wake, its unlanded head or its unsaved work holds it. Liveness reads the kernel's word (a pid under its start tick, the child the forge spawned), never a clock or a harness's private folder. Disk care and the compaction hand act still fall to the familiar.
+* It counts the operator's attention (2026-12-14): a relation that breaks under an answering door, or refuses a wake `forge-relation-broken`, asks a hand act (its cure), and that ask lands as one record per relation at `lar:///ha.ka.ba/memory/forge/hand-acts/<relation>` (`handActOf`, `recordHandAct` in `tools/forge-launch.mjs`), best effort since the door may be the broken relation. Disk by kind and the compaction hand act stay held by ruling (operator, 2026-12-01).
 
 <<~/ahu>>
 
@@ -202,6 +203,6 @@ A summoned spirit travels like a guild journeyman: it presents its mandate and i
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;D2RG8owxs7XIs0mtf5pDJfdBrqWDn541wNj-0wMwG68`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;m59qZ7ZW5BRNBKj4UxhRRaA4qgpJi72ogSn9G2Kw59E`>>
 
 <<^ code=`&#x0004;` to=`?`>>

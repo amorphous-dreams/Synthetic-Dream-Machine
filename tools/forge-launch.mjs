@@ -502,8 +502,26 @@ export async function handBack(open, code, signal, { read = shoreRecords, hum = 
 export async function actOn(open, put = putAnswer, { launch = run, probe = readiness, provision = provisionBench, back = handBack } = {}) {
   let answered, result; const landed = new Promise((resolve) => { answered = resolve; });
   const exited = (code, signal) => { void landed.then(() => put(open.title, humFields(code, signal))).then(() => back({ ...open, result }, code, signal)).catch(() => {}); };
-  try { result = await answer(open.ask, launch, probe, provision, { exited }); await put(open.title, answerFields(open, result)); }
+  try { result = await answer(open.ask, launch, probe, provision, { exited }); await put(open.title, answerFields(open, result)); if (result?.code === "forge-relation-broken") await recordHandAct(result, put); }
   finally { answered(); }
+}
+
+/**
+ * THE OPERATOR'S ATTENTION AS A COST (the-forge #/vulcan-sprite): every hand act the forge asks for lands as ONE named record, so the
+ * price of hospitality stays visible. A broken relation asks the operator's hand for its cure; the record's title names the relation
+ * (one per relation, so a repeated ask rewrites the same record, never a second), its fields name the act and who asked. Pure.
+ */
+export const HAND_ACT_DIR = "lar:///ha.ka.ba/memory/forge/hand-acts";
+export function handActOf(ready) {
+  if (ready?.ok !== false || typeof ready.relation !== "string" || typeof ready.cure !== "string") return null;
+  return { title: `${HAND_ACT_DIR}/${ready.relation.replace(/[^a-z0-9]+/gi, "-").toLowerCase()}`, fields: { kind: "hand-act", asker: "vulcan-sprite", relation: ready.relation, cure: ready.cure, state: "asked" } };
+}
+/** Land the hand act a broken reading asks; best effort, since the door that carries the put may be the very relation that broke. */
+export async function recordHandAct(ready, put = putAnswer, say = () => {}) {
+  const act = handActOf(ready);
+  if (act === null) return false;
+  try { await put(act.title, act.fields); return true; }
+  catch (error) { say(`the hand act ${act.title} did not land (${putCause(error)})`); return false; }
 }
 
 /** Why a put refused, in one line: the CLI's own last word on stderr where it said one, else the error. Pure. */
@@ -568,15 +586,18 @@ export const asksMoved = (filename) => typeof filename === "string" && ASK_DIRS.
 // reads down, never an error); only then it reads its ground once (ONE PROBE IN FLIGHT, `readiness`) and reconciles. A ground
 // broken under an answering door (the house moved under the forge's mounts) names itself ONCE with its cure and waits for the
 // next door event. No clock decides, and the forge never ends itself to be stood anew.
-export function doorKeeper({ alive, wake, ground = readiness, say = (line) => console.log(`forge: ${line}`) }) {
+export function doorKeeper({ alive, wake, ground = readiness, record = recordHandAct, say = (line) => console.log(`forge: ${line}`) }) {
   let up = false, said = null, running = null, again = false, moved = false;
-  const tell = (key, line) => { if (said !== key) { said = key; say(line); } };
+  const tell = (key, line) => { if (said === key) return false; said = key; say(line); return true; };
   const pass = async () => {
     if (moved) { moved = false; up = false; } // the socket name moved: the door stood anew, so its return reconciles even where no refusal came between
     if (!await alive()) { up = false; tell("down", "the door stands absent; the forge waits silent for its socket to answer"); return; }
     if (up) return;
     const ready = await ground();
-    if (!ready.ok) { tell(`broken:${ready.relation}`, `the ${ready.relation} stands broken under an answering door; the forge waits for the next door event (cure: ${ready.cure})`); return; }
+    if (!ready.ok) {
+      if (tell(`broken:${ready.relation}`, `the ${ready.relation} stands broken under an answering door; the forge waits for the next door event (cure: ${ready.cure})`)) await record(ready, undefined, say);
+      return;
+    }
     up = true; said = null;
     say("the door answers; the forge reconciles");
     await wake();
