@@ -36,11 +36,18 @@ export const refLine = (uri: string, hash: string): string => `${uri}@${hash}`;
 
 /** A shrine pinned by its canonical hash: a Spirit's shrine address, then `@` and 64 hex. */
 export interface ShrinePin { readonly uri: string; readonly hash: string; readonly pet: string }
+/**
+ * The 64 hex a pin's hash word names: bare hex, or a form the get door hands (`canonicalHash: sha256:<hex>`, and
+ * `card:sha256:<hex>` at beat), so one door's output feeds the next door's input as written. Null where the word names none.
+ */
+export const pinHexOf = (word: string): string | null => /^(?:card:)?(?:sha256:)?([0-9a-f]{64})$/.exec(word)?.[1] ?? null;
 export function shrinePinOf(word: string | null | undefined): ShrinePin | null {
   const ref = recordRefOf(word);
-  if (ref === null || ref.hash === null || !PIN_HASH.test(ref.hash) || !ref.uri.startsWith(SPIRIT_PREFIX)) return null;
+  if (ref === null || ref.hash === null || !ref.uri.startsWith(SPIRIT_PREFIX)) return null;
+  const hash = pinHexOf(ref.hash);
+  if (hash === null) return null;
   const pet = ref.uri.slice(SPIRIT_PREFIX.length);
-  return PET_NAME.test(pet) ? { uri: ref.uri, hash: ref.hash, pet } : null;
+  return PET_NAME.test(pet) ? { uri: ref.uri, hash, pet } : null;
 }
 export const pinLine = (pin: Pick<ShrinePin, "uri" | "hash">): string => refLine(pin.uri, pin.hash);
 /** The 64 hex of a canonical hash (`sha256:<hex>`, `sha256-<hex>`, or a partial base that ends in one); empty where it names none. */

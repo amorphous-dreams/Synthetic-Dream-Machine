@@ -280,6 +280,19 @@ async function selectForge(ctx: SummonCtx, launch: SummonLaunch): Promise<string
   throw new SpiritRefusal("forge-craft-unmatched", `forge-craft-unmatched: no forge welcomes craft ${craft} and launch cap ${launch.launchCap} for ${launch.shrine.uri}; standing forges: ${titles.length ? titles.join(", ") : "none"}. Read their capabilities and terms, then summon with a craft one offers.`, 4);
 }
 
+/**
+ * A BODY WAKES TO A TASK OR NOT AT ALL (summons-door-trues; founding night, two bodies woke, found no task naming their bearing and
+ * hummed): the summons carries an errand (`note=` or `about=`, which ride into the body's om), or the shrine's `#/work-drives` holds
+ * an open act beyond its heading. Neither refuses `summons-no-task`, naming `lares spirit found` as the cure.
+ */
+async function taskHeld(ctx: SummonCtx, launch: SummonLaunch): Promise<void> {
+  if (paramOf(launch, "note") !== null || paramOf(launch, "about") !== null) return;
+  const slot = await fieldsAt(ctx, "summon", `${launch.shrine.uri}#/work-drives`);
+  const acts = (slot.fields["text"] ?? "").split("\n").filter((line) => line.trim() !== "" && !/^\s*!/.test(line));
+  if (acts.length > 0) return;
+  throw new SpiritRefusal("summons-no-task", `summons-no-task: ${launch.shrine.uri} holds no open act in #/work-drives and the summons carries no note= or about=, so ${launch.pet} would wake to no task; nothing started. Set the task into the shrine: \`lares spirit found work=${launch.pet} lead=<words>\` and summon again, or ride the errand on the line: \`${summonLine(launch)} note=<one line>\``, 4);
+}
+
 /** The line that summons this launch again, as a cure names it. */
 const summonLine = (launch: SummonLaunch): string => summonCall(launch, pinLine(launch.shrine), launch.params);
 
@@ -298,6 +311,7 @@ export async function summonInstance(args: ParsedArgs, ctx: SummonCtx): Promise<
   if (malformed !== null) throw malformed;
   // NO SPIRIT WORKS IN A SHARED CHECKOUT: the forge cuts each one its own bench, so a summons names no directory.
   if (paramOf(launch, "workdir") !== null) throw new SpiritRefusal("launch-workdir-refused", `launch-workdir-refused: every summoned Spirit works in its own bench, so a summons names no workdir; nothing started. Leave it out: \`${summonCall(launch, pinLine(pin))}\``, 4);
+  await taskHeld(ctx, launch);
   const wake = wakeWrite(launch);
   const stands = await fieldsAt(ctx, "summon", wake.uri, FORGE_RECIPE);
   const standing = wakeRead(wake.uri, stands.fields);
