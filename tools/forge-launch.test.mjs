@@ -816,3 +816,25 @@ test("a body in a forge-cut bench streams into its bench log, which closes on it
   const lines = (await readFile(join(bench, ".lares", "body-ember-ember_crosses_north.log"), "utf8")).trim().split("\n");
   deepStrictEqual(lines, ["== body start ember:writer/ember.crosses.north cap=claude-cli pid=77", "== body exit ember:writer/ember.crosses.north code=0 signal=none"]);
 });
+
+test("a hand act the forge asks lands as one named record per relation: the door keeper puts it once, a refused wake puts it beside its refusal", async () => {
+  const { doorKeeper, handActOf, recordHandAct, actOn } = await import("./forge-launch.mjs");
+  const broken = { ok: false, code: "forge-relation-broken", relation: "launch caps", cure: "docker compose up -d --build forge-node" };
+  equal(handActOf({ ok: true }), null);
+  const act = handActOf(broken);
+  equal(act.title, "lar:///ha.ka.ba/memory/forge/hand-acts/launch-caps");
+  deepStrictEqual(act.fields, { kind: "hand-act", asker: "vulcan-sprite", relation: "launch caps", cure: broken.cure, state: "asked" });
+
+  const puts = []; const readings = [broken, broken, { ok: true }];
+  const door = doorKeeper({ alive: async () => true, ground: async () => readings.shift(), wake: async () => {}, record: (r) => { puts.push(r.relation); return Promise.resolve(); }, say: () => {} });
+  await door.read(); await door.read({ stood: true });
+  deepStrictEqual(puts, ["launch caps"], "the same broken reading names its hand act once");
+
+  const said = [];
+  equal(await recordHandAct(broken, async () => { throw new Error("door down"); }, (l) => said.push(l)), false);
+  ok(said[0].includes("did not land") && said[0].includes("door down"));
+
+  const landed = [];
+  await actOn({ title: "t", ask: ask }, async (title, fields) => { landed.push([title, fields.kind ?? fields.breath]); }, { probe: async () => broken });
+  deepStrictEqual(landed, [["t", "refused"], [act.title, "hand-act"]]);
+});
