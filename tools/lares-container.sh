@@ -1437,6 +1437,7 @@ up_verb() {
   if [ -n "$REBUILDING" ]; then return 0; fi
   dial_or_name
   pour_lit_faces
+  land_forge_shards
 }
 
 # THE STAND'S POUR (operator ruling 2026-12-13, lay-and-bundle-burn): once the vessel holds its key, `lares wear pour=true` wears
@@ -1448,6 +1449,18 @@ pour_lit_faces() {
   # shellcheck disable=SC2046
   if waited_exec $(pass_env) -T lares node "$CLI" wear pour=true </dev/null; then return 0; fi
   printf '%s\n' 'lares-container: the stand'"'"'s pour did not land whole (the lines above name each face); `lares wear N pour=true` pours one again, and the vessel stands' >&2
+}
+
+# THE STAND LANDS THE FORGE SHARDS (forge.shards.land): a founding clears the hearth, and the shard records rest in no mirror, so
+# nothing but a hand ever carried them back and `lares lar:///forge.law.ash-list` refused `forge-shards-absent`. Once the vessel holds
+# its key, the host lands them from this checkout through its own `lares` (the vessel image carries no tools/). The land is
+# idempotent (it writes what differs); a land that failed names its cure, and the vessel stands either way.
+land_forge_shards() {
+  key_held || return 0
+  [ -f "$HERE/forge-shards.mjs" ] || return 0
+  command -v node >/dev/null 2>&1 && command -v lares >/dev/null 2>&1 || { printf "%s\n" "lares-container: the forge shards stay unlanded (no host node or lares on PATH); run `node tools/forge-shards.mjs land` from the checkout" >&2; return 0; }
+  if node "$HERE/forge-shards.mjs" land </dev/null >/dev/null; then return 0; fi
+  printf "%s\n" "lares-container: the forge shards did not land (the lines above name why); `node tools/forge-shards.mjs land` lands them again, and the vessel stands" >&2
 }
 
 pulama_restand() {
