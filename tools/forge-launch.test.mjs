@@ -534,7 +534,7 @@ test("a ground broken under an answering door names itself once with its cure an
   const { doorKeeper } = await import("./forge-launch.mjs");
   const said = []; let wakes = 0;
   const readings = [{ ok: false, relation: "ground", cure: "up -d --force-recreate forge-node" }, { ok: false, relation: "ground", cure: "up -d --force-recreate forge-node" }, { ok: true }];
-  const door = doorKeeper({ alive: async () => true, ground: async () => readings.shift(), wake: async () => { wakes++; }, say: (line) => said.push(line) });
+  const door = doorKeeper({ alive: async () => true, ground: async () => readings.shift(), wake: async () => { wakes++; }, record: async () => {}, say: (line) => said.push(line) });
   await door.read(); await door.read({ stood: true });
   equal(said.length, 1); ok(said[0].includes("ground stands broken") && said[0].includes("force-recreate"));
   equal(wakes, 0);

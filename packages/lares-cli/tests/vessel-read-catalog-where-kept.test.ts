@@ -15,11 +15,11 @@ import { CARRIER } from "../src/reality-tunnel/catalog.js";
 const { dispatch } = await import("../src/bin/lares.js");
 
 const roots: string[] = [];
-const saved = { root: process.env["LAR_ROOT"], bags: process.env["LAR_BAGS"] };
+const saved = { root: process.env["LAR_ROOT"], bags: process.env["LAR_BAGS"], home: process.env["HOME"] };
 afterEach(() => {
   vi.restoreAllMocks();
   for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true });
-  for (const [k, v] of [["LAR_ROOT", saved.root], ["LAR_BAGS", saved.bags]] as const) {
+  for (const [k, v] of [["LAR_ROOT", saved.root], ["LAR_BAGS", saved.bags], ["HOME", saved.home]] as const) {
     if (v === undefined) delete process.env[k];
     else process.env[k] = v;
   }
@@ -53,6 +53,10 @@ describe("vessel read finds the catalog where the house keeps it", () => {
     writeFileSync(join(checkout, CARRIER), CATALOG);
     process.env["LAR_ROOT"] = root;
     process.env["LAR_BAGS"] = join(checkout, "bags");
+    // The guard reads a home that carries `.claude`; the runner's own home may carry none (a CI runner), so the test seats one.
+    const home = join(root, "home");
+    mkdirSync(join(home, ".claude"), { recursive: true });
+    process.env["HOME"] = home;
     vi.spyOn(console, "error").mockImplementation(() => {});
     vi.spyOn(console, "log").mockImplementation(() => {});
     let output = "";
