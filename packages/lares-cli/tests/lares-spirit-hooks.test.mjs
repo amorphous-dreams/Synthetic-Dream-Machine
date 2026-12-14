@@ -109,15 +109,16 @@ test("the pure parts", async (t) => {
     assert.doesNotMatch(trueUpText("p", { fire: "turns", state: { turns: 25, epoch: 4 } }), /epoch=/);
     const nudge = trueUpText("p", { fire: "turns", state: { turns: 25, digests: { "#/open": "0123456789abcdef" } } }, "s-1");
     assert.match(nudge, /lares spirit ah p slot='#\/open' file=<path> base=0123456789abcdef instance=s-1/);
-    assert.match(nudge, /add='<line>' on #\/instances, #\/open or #\/kulana instance=s-1/);
+    assert.match(nudge, /add='<line>' on #\/open instance=s-1/);
+    assert.ok(!/#\/instances|#\/kulana/.test(nudge));
   });
   await t.test("the PreCompact text runs the crossing in order: the card first, the fixed-slot ask, the operator's instructions, then the carry, under the cap", () => {
-    const text = precompactText({ pet: "p", shape: "keep what only this instance knew", inherits: "0123456789ab", card: "the card's open loops", instructions: "focus on the tests", carry: "x".repeat(20_000) });
+    const text = precompactText({ pet: "p", inherits: "0123456789ab", card: "the card's open loops", instructions: "focus on the tests", carry: "x".repeat(20_000) });
     assert.ok(text.startsWith("The card, read to the outgoing instance before it folds"));
     const ask = text.indexOf(`End the summary with a section headed "${COMPACTION_DISPLAY} (p)", in these fixed slots`);
     assert.ok(ask > text.indexOf("the card's open loops"));
     for (const slot of ["\npet: p\n", "\ninherits: 0123456789ab", "\nopen: ", "\ntells: ", "\ninstance: "]) assert.ok(text.includes(slot), slot);
-    assert.ok(text.includes("The familiar's own carry-shape:\nkeep what only this instance knew"));
+    assert.ok(!text.includes("carry-shape") && !text.includes("#/instances"));
     assert.ok(text.indexOf("The operator's own instructions for this compaction: focus on the tests") > ask);
     assert.ok(text.length <= PRECOMPACT_CHARS);
     assert.ok(!precompactText({ pet: null, carry: "c" }).includes(COMPACTION_DISPLAY));
@@ -396,7 +397,7 @@ test("the hooks, spawned whole", async (t) => {
       spawn("lares-om-hook.mjs", ["lares-alpha"], at({ source: "startup" }));
       assert.equal(readFileSync(marker, "utf8"), "term");
     });
-    await t.test("compact: the card reads first, the fixed-slot ask follows naming the inherited hash and the record's carry-shape, a manual /compact's instructions echo, the crossing marks", () => {
+    await t.test("compact: the card reads first, the fixed-slot ask follows naming the inherited hash (no carry-shape: era A sunset), a manual /compact's instructions echo, the crossing marks", () => {
       reset();
       writeFileSync(join(counters, "stop-s-c.json"), JSON.stringify({ turns: 0, pet: "lares-awakens" }));
       plant({ "vessel stand": UP, "spirit om lares-awakens source=precompact": om("the card read out", { carryShape: "keep what only this instance knew", inherits: "0123456789ab" }), "get filter=": JSON.stringify({ ok: true, data: { entries: [], total: 0, next: null } }) });
@@ -404,21 +405,21 @@ test("the hooks, spawned whole", async (t) => {
       assert.ok(text.startsWith("The card, read to the outgoing instance before it folds (the record outranks this summary):\nthe card read out"));
       assert.ok(text.includes(`End the summary with a section headed "${COMPACTION_DISPLAY} (lares-awakens)", in these fixed slots`));
       assert.ok(text.includes("inherits: 0123456789ab"));
-      assert.ok(text.includes("The familiar's own carry-shape:\nkeep what only this instance knew"));
+      assert.ok(!text.includes("keep what only this instance knew"));
       assert.ok(text.includes("The operator's own instructions for this compaction: focus on the tests"));
       assert.ok(text.indexOf("focus on the tests") < text.indexOf("Lares compaction carry"));
       assert.ok(calls().includes("spirit om lares-awakens source=precompact instance=s-c json=true"));
       assert.throws(() => JSON.parse(text));
     });
-    await t.test("postcompact: the summary rides whole on stdin bearing the instance alone; the line the card awaits marks the counter unfiled", () => {
+    await t.test("postcompact: the summary rides whole on stdin bearing the instance alone; a landed carry leaves the counter unmarked", () => {
       reset();
       writeFileSync(join(counters, "stop-s-1.json"), JSON.stringify({ turns: 0, pet: "lares-alpha", epoch: 4 }));
-      plant({ "vessel stand": UP, "spirit hum": JSON.stringify({ ok: true, data: { filed: false, unfiled: "file the #/instances line: lares spirit ah lares-alpha slot=#/instances add=x" } }) });
+      plant({ "vessel stand": UP, "spirit hum": JSON.stringify({ ok: true, data: { title: "t", landed: "put" } }) });
       const summary = `the summary\n${"x".repeat(70_000)}\nclosing (lares-alpha)`;
       spawn("lares-postcompact-hook.mjs", [], at({ hook_event_name: "PostCompact", session_id: "s-1", compact_summary: summary }));
       assert.ok(calls().split("\n").includes("spirit hum lares-alpha end=compaction file=- instance=s-1 json=true"));
       assert.equal(readFileSync(fed, "utf8"), summary);
-      assert.match(counter("s-1").unfiled, /lares spirit ah lares-alpha slot=#\/instances add=x/);
+      assert.equal(counter("s-1").unfiled ?? null, null);
     });
     await t.test("postcompact: with the vessel down nothing lands, nothing runs offline, and the counter names the hand landing", () => {
       reset();

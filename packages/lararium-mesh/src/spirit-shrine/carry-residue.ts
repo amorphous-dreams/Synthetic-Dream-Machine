@@ -1,5 +1,5 @@
 /**
- * spirit-shrine/carry-residue — The carry and residue shapes: the instances line, the carry fields, the hash and the cut.
+ * spirit-shrine/carry-residue — The carry and residue shapes: the carry fields, the hash and the cut.
  *
  * A module of the spirit door's pure core (`../spirit-shrine.ts` re-exports every name). Platform-blind and pure.
  */
@@ -10,9 +10,6 @@ import type { SpiritTiddler } from "./om-card.js";
 import { digestOf } from "./digests.js";
 import { countField } from "./record.js";
 
-/** The #/instances line a carry asks the next instance to file: the date, the carry's name and hash, the instance fragment, its address. */
-export const instancesLine = (day: string, hash: string, pet: string, instance: string, title: string): string =>
-  `* ''${day} (${COMPACTION_DISPLAY} ${hash.slice(0, 12)}) ${instance ? `${pet}:${instance.slice(0, 8)}` : pet}:'' ${title}`;
 /** The carry's parent: the instance's own last carry in its chain, else the newest any instance landed; null for a first carry. */
 export const carryParent = (chain: readonly SpiritTiddler[], instance: string): SpiritTiddler | null =>
   ((instance === "" ? undefined : chain.find((r) => carryInstanceOf(r.fields) === instance)) ?? chain[0]) ?? null;

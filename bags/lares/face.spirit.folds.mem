@@ -112,7 +112,7 @@ Testimony: the door checks; this slot grants nothing.
 
 ```memetic-wikitext
 <<has entity=`band` name=`returned` params=`exit/0 fields/[[pet bearing record title hash landed cut edge]] ~ the return stands; edge names the wake it closed`>>
-<<has entity=`band` name=`carried` params=`exit/0 ~ the carry's title, its lineage and the #/instances line`>>
+<<has entity=`band` name=`carried` params=`exit/0 ~ the carry's title and its lineage`>>
 <<has entity=`band` name=`witnessed` params=`exit/0 ~ one receipt line per return and one tally`>>
 <<has entity=`band` name=`measured` params=`exit/0 fields/[[pet uri kind]] ~ each slot's size and budget, or the folded carrier`>>
 <<has entity=`band` name=`folded` params=`exit/0 ~ the line rests in the ash ledger; what stays reads as the card`>>
@@ -146,6 +146,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;QvuILtiLus_cg4yloCplf-qu0ZiEDnRslTiso78mIxM`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;e1cHcU-NYrE7dbAGL2ZbEFKzw0-U-1U9GtBgp-Qmwpk`>>
 
 <<^ code=`&#x0004;` to=`?`>>

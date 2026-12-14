@@ -24,7 +24,7 @@ The forge starts and releases instance arms for the ʻĀlana Circle. The herm wi
 
 !! Stateless arms
 
-An instance runs one train of thought in its own process group. Its shrine (the work slot, its open intent, its save points), its stream entries, its return and its pushed branch carry durable work outside that process. A lost arm can lose unpushed edits and the span since its last save point; the spirit and its mandate persist in the house. The herm records the arm and its process group so peers can read its state after the hand restarts.
+An instance runs one train of thought in its own process group. Its shrine (the work slot, its open intent, its save points), its stream entries, its return and its pushed branch carry durable work outside that process. A lost arm can lose unpushed edits and the span since its last save point; the spirit and its work persist in the house. The herm records the arm and its process group so peers can read its state after the hand restarts.
 
 <<~/ahu>>
 
@@ -61,6 +61,6 @@ Containers may replace process groups as the supervisor when disk-I/O pressure o
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;N8CuuseFtgRvlGxEX2WDpEVhM6SsA33cEeg2XdiJYvs`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;3HtRSjOq71g9A-8PP5kFkVAAl23epsWOGGhliH_X0ak`>>
 
 <<^ code=`&#x0004;` to=`?`>>

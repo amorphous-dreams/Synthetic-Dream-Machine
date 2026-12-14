@@ -17,7 +17,7 @@
  *                                   testimony (a record moved since it read, a deep chain, a fork), under the wake cap. By
  *                                   `source=`: a resume reads one line, a fork wakes framed as a fork, a compaction names
  *                                   the carry it inherits by hash and first words, a precompact marks the crossing and
- *                                   hands back the record's #/carry-shape. `instance=<id>` names the waking instance: it joins the
+ *                                   reads the card's #/open to the outgoing instance. `instance=<id>` names the waking instance: it joins the
  *                                   presence on the card's sibling record, stamps a wake epoch (an ordering stamp, never a
  *                                   fence), and hands back each slot's digest.
  *   ah        (true, Discord ⏿)     replace one slot (`file=<path|->` · `text=<words>`) or add one line (`add=<line>`),
@@ -37,8 +37,8 @@
  *                                   first. A line naming no pet returns as the Spirit its summons names (`LARES_SUMMONED`).
  *                                   The record stands first; then the pet's open wake edge (on the bearing) names it. `end=compaction` hums a compaction: the summary lands
  *                                   as `hooili/<spirit-id>-<hash12>` with its lineage (`parent`, `record-base`, `depth`,
- *                                   `instance`), writes nothing to the card, and hands back the #/instances line the next
- *                                   stream files through `ah`. `witness=true` reads every landed return (and
+ *                                   `instance`) and writes nothing to the card: the carry's own lineage holds the path across
+ *                                   instances. `witness=true` reads every landed return (and
  *                                   `transcripts=<dir|file>`) for the frame and the Personas (`@lararium/mesh/spirit-witness`):
  *                                   one receipt line each, one tally, exit 0. A harness hook and a hand type the same line
  *   otakiage  (Aftermath ↺)         by a person's hand: write the ash lines ahead, then burn the residue the last distill mark
@@ -106,7 +106,7 @@ import type { ParsedArgs } from "../parse-args.js";
 export {
   ATTENTION_TITLES, DEEP_CARRY, MEMORY_PREFIX, OM_CAP_CHARS, PRECOMPACT_CARD_CHARS, PRESENCE_CAP,
   RECORD_BUDGET_BYTES, RESIDUE_CAP_CHARS, SHRINE_SLOTS, TRUE_UP_EVERY, WAKING_SLOT_BUDGETS,
-  advisoryLine, ashLedgerOf, instancesLine, budgetRefusal, compactionTitle, conflictStanza, crossingsOf, leaseOf, measure, omText,
+  advisoryLine, ashLedgerOf, budgetRefusal, compactionTitle, conflictStanza, crossingsOf, leaseOf, measure, omText,
   presenceLine, presenceOf, residueOf, residueTitle, secretCount, shq, sideOf, slotBody, slotDigest, stanzaVersions, starterText,
   testimonyLines, wakingCap,
 } from "@lararium/mesh/spirit-shrine";

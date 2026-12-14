@@ -175,7 +175,7 @@ async function om(args: ParsedArgs, ctx: C): Promise<number> {
     const weave: Weave | null = startCard !== null ? { rank: startCard.weave, text: startCard.text, folded: true } : source === "precompact" ? null : await weaveOf(args, bound.rank, bound.face);
     const foundedLine = foundedNow ? `Lares spirit om · ${pet}: this wake founded the starter shrine at ${spiritOf(pet)}; its slots hold their prompts, and \`lares spirit ah ${pet} slot=<slot> text=<words>\` answers each.` : null;
     const text = source === "precompact" ? "" : bind([summoned?.lead ?? null, turn.line, weave!.text, foundedLine, starterText(pet)].flatMap((l) => (l === null ? [] : [l])).join("\n\n"));
-    emit(args, { ok: true, data: { pet, starter: true, ...(foundedNow ? { founded: true } : {}), ...(weave === null ? {} : weaveData(weave)), ...(startCard === null ? {} : { card: { uri: WAKING_CARD_URI, aperture: bound.rank } }), ...(turn.starter !== null ? { offer: true } : {}), source, every: TRUE_UP_EVERY, carryShape: null, chars: text.length, text }, human: () => console.log(text) });
+    emit(args, { ok: true, data: { pet, starter: true, ...(foundedNow ? { founded: true } : {}), ...(weave === null ? {} : weaveData(weave)), ...(startCard === null ? {} : { card: { uri: WAKING_CARD_URI, aperture: bound.rank } }), ...(turn.starter !== null ? { offer: true } : {}), source, every: TRUE_UP_EVERY, chars: text.length, text }, human: () => console.log(text) });
     return 0;
   }
   const rec = found;
@@ -200,14 +200,13 @@ async function om(args: ParsedArgs, ctx: C): Promise<number> {
     return 0;
   }
   if (source === "precompact") {
-    // The crossing: the card's #/open and #/kulana, read to the outgoing instance, and the mark that holds slot writes until an instance wakes.
+    // The crossing: the card's #/open, read to the outgoing instance, and the mark that holds slot writes until an instance wakes.
+    // Era A sunset (2026-12-14): the mandate era's #/kulana and #/carry-shape burned; the carry ask stands fixed in the hook.
     if (instance !== null) await markCrossing(args, rec, instance, ctx, true);
-    const shape = await readSlot(args, "om", rec, "#/carry-shape");
     const open = await readSlot(args, "om", rec, "#/open");
-    const kulana = await readSlot(args, "om", rec, "#/kulana");
     const { carry } = await latestCarry(args, "om", [key, pet], false, instance);
-    const text = [open?.body, kulana?.body].filter(Boolean).join("\n\n").slice(0, PRECOMPACT_CARD_CHARS);
-    emit(args, { ok: true, data: { ...data, carryShape: shape?.body ?? null, inherits: carry === null ? null : carry.title.slice(-12), chars: text.length, text }, human: () => console.log(text) });
+    const text = (open?.body ?? "").slice(0, PRECOMPACT_CARD_CHARS);
+    emit(args, { ok: true, data: { ...data, inherits: carry === null ? null : carry.title.slice(-12), chars: text.length, text }, human: () => console.log(text) });
     return 0;
   }
   // A waking instance ends its own crossing: the compaction it marked has turned; a sibling's mark stands.

@@ -1,10 +1,10 @@
 /**
  * spirit-summons — the pure core of a summons: the house starts its own arms under a Spirit's shrine, pinned by hash.
  *
- * THE SHRINE CARRIES THE MANDATE (charter collapse, operator 2026-12-06). A Spirit holds intent in its shrine (`#/orders`,
- * `#/open`, `#/attention`, `#/grant`, `#/carry-shape`); its streams share that intent. A summons names the offering Spirit's
+ * THE SHRINE CARRIES THE WORK (operator 2026-12-06; era A sunset 2026-12-14). A Spirit holds intent in its shrine
+ * (`#/work-drives`, `#/open`, `#/attention`, `#/grant`); its streams share that intent. A summons names the offering Spirit's
  * shrine as `shrine=<uri>@<hash>`, the hash the meme door's canonical hash over the whole carrier, and the launch choices ride
- * as params. No per-instance mandate record stands, and no lane ledger: open intent rests in the shrine's `#/open`.
+ * as params. No per-instance record stands, and no lane ledger: open intent rests in the shrine's `#/open`.
  *
  * A SPIRIT NAMES ITS PET ALONE, AND A PET NAME HOLDS NO `#` (`#` carries the slot; operator, 2026-12-06: "each stream sits inside the spirit, acts as the spirit, takes a
  * different ha.ka.ba bearing, if needed"). A summons names the pet and the bearing the stream takes; the stream's kind carries its
@@ -245,19 +245,20 @@ export function shrineWakeLines(tag: StreamTag, shrine: ShrinePin, launch: Summo
   const faceArg = face === null ? "" : ` face=${face}`;
   const slot = (name: string): string => `lares get title=${shq(shrine.uri)} recipe=default${faceArg} slot='${name}' aperture=arc`;
   const who = launch === null ? `${tag.pet} on ${tag.bearing}` : `${tag.pet} (${launch.address})`;
-  // THE ACT LEADS (the-wake.names.its-act): the summons names the one #/work-drives act it serves, so it reads ahead of every other line, stale #/orders and #/open included.
+  // THE ACT LEADS (the-wake.names.its-act): the summons names the one #/work-drives act it serves, so it reads ahead of every other line, a stale #/open line included.
   const actSlug = launch === null ? null : paramOf(launch, "act");
   const actLine = actSlug === null ? null : served === null || served.slug !== actSlug
     ? `your act: ${actSlug} (the summons names it; no #/work-drives line answers that heading now, so read the slot: ${slot("#/work-drives")})`
     : served.landed
       ? `your act: ${served.heading} · it reads LANDED in #/work-drives, so nothing stands to do; read the slot (${slot("#/work-drives")}) and hum that it stands landed`
-      : `your act: ${served.heading} · this #/work-drives act is your task; a #/orders or #/open line that names another stands stale here: ${served.text}`;
+      : `your act: ${served.heading} · this #/work-drives act is your task; an #/open line that names another stands stale here: ${served.text}`;
   return [
     ...(actLine === null ? [] : [actLine]),
     `shrine: ${pinLine(shrine)} · you wake as ${who}${launch === null ? "" : `, offered by ${launch.offerer}`}${face === null ? "" : ` · face h${face}`}${launch === null || launchModel(launch) === null ? "" : ` · model ${launchModel(launch)}`}`,
     `om (the seed, then the card below): lares get title=lar:///ha.ka.ba/lares/api/noosphere-boot recipe=default${faceArg} aperture=arc`,
     `environment: lares get title=${MEMORY_PREFIX}state/operator-environment recipe=default${faceArg}`,
-    ...["#/orders", "#/open", "#/attention", "#/grant", "#/carry-shape"].map((name) => `${name.slice(2)}: ${slot(name)}`),
+    // ERA A SUNSET (2026-12-14): the work drives, so #/work-drives reads first; the mandate era's #/orders and #/carry-shape stand burned.
+    ...["#/work-drives", "#/open", "#/attention", "#/grant"].map((name) => `${name.slice(2)}: ${slot(name)}`),
     ...(launch === null ? [`launch: no summoned entry stands on ${tag.pet} for this pin on ${tag.bearing}`] : [
       ...Object.entries(launch.params).filter(([key]) => key !== "act").map(([key, value]) => `${key === "note" || key === "about" ? `errand ${key} (the summoner's task for you)` : key}: ${value}`),
     ]),

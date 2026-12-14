@@ -105,7 +105,11 @@ describe("the launch envelope", () => {
   test("the wake lines read the shrine's slots and the launch, never a mandate record", () => {
     const text = S.shrineWakeLines(TAG, PIN, launch({ workdir: "/srv/bench" }), 1);
     expect(text).toContain(`shrine: ${SHRINE}@${H}`);
-    expect(text).toContain(`lares get title='${SHRINE}' recipe=default face=1 slot='#/orders' aperture=arc`);
+    // Era A sunset: #/work-drives reads first among the slots; #/orders and #/carry-shape stand burned.
+    const slots = text.split("\n").filter((l) => l.includes("slot='#/")).map((l) => /slot='(#\/[a-z-]+)'/.exec(l)![1]);
+    expect(slots.slice(0, 4)).toEqual(["#/work-drives", "#/open", "#/attention", "#/grant"]);
+    expect(text).not.toContain("#/orders");
+    expect(text).not.toContain("#/carry-shape");
     expect(text).toContain("workdir: /srv/bench");
     expect(text).not.toContain("mandate");
     expect(text).toContain(`lares spirit ah ${TAG.pet} slot='#/open' add=<line> face=1`);
@@ -215,7 +219,7 @@ describe("the wake names its act (the-wake.names.its-act)", () => {
   test("the act leads the wake lines, ahead of the shrine line and every stale slot", () => {
     const l = launch({ act: "the-wake-names-its-act" });
     const lines = S.shrineWakeLines(TAG, PIN, l, 1, SERVED).split("\n");
-    expect(lines[0]).toBe(`your act: The wake names its act · this #/work-drives act is your task; a #/orders or #/open line that names another stands stale here: ${SERVED.text}`);
+    expect(lines[0]).toBe(`your act: The wake names its act · this #/work-drives act is your task; an #/open line that names another stands stale here: ${SERVED.text}`);
     expect(lines[1]).toContain(`shrine: ${SHRINE}@${H}`);
     expect(lines.join("\n")).not.toMatch(/^act: /m);
     expect(lines.join("\n")).toContain("landed=<head sha>");

@@ -110,11 +110,11 @@ describe.skipIf(wikiSkip)(`a spirit folds as a carrier by aperture${skipNote}`, 
     expect(commandsIn(text)).toEqual(SLOTS.filter((slot) => !["#/entry", "#/attention", "#/open"].includes(slot)).map((slot) => slotCommand(SHRINE, slot)));
   });
 
-  test("arc unfolds measure plus #/instances, the path across turns, so a reader sees the spirit's lineage (ruling 2026-11-25-the-open-items-decided)", () => {
+  test("arc unfolds measure plus #/work-drives, the path across turns, so a reader sees the acts the spirit carries (era A sunset, 2026-12-14)", () => {
     const text = unfold("verb-wright", "arc");
     canonical(text);
-    for (const slot of ["#/entry", "#/attention", "#/open", "#/instances"]) expect(text).toContain(carrierSlotText(CARRIER, slot)!);
-    expect(commandsIn(text)).toEqual(SLOTS.filter((slot) => !["#/entry", "#/attention", "#/open", "#/instances"].includes(slot)).map((slot) => slotCommand(SHRINE, slot)));
+    for (const slot of ["#/entry", "#/attention", "#/open", "#/work-drives"]) expect(text).toContain(carrierSlotText(CARRIER, slot)!);
+    expect(commandsIn(text)).toEqual(SLOTS.filter((slot) => !["#/entry", "#/attention", "#/open", "#/work-drives"].includes(slot)).map((slot) => slotCommand(SHRINE, slot)));
   });
 
   test("theme unfolds every slot: each slot's span rides byte for byte and no slot command stands", () => {
@@ -145,10 +145,10 @@ describe.skipIf(wikiSkip)(`a spirit folds as a carrier by aperture${skipNote}`, 
   });
 
   test("meme-fold folds any carrier by the slots its operand opens, and any plain record as a carrier", () => {
-    const [folded] = e.wiki.filterTiddlers(`[[${SHRINE}]meme-fold[#/open #/instances],[1]]`);
+    const [folded] = e.wiki.filterTiddlers(`[[${SHRINE}]meme-fold[#/open #/work-drives],[1]]`);
     canonical(folded!);
     expect(folded).toContain(carrierSlotText(CARRIER, "#/open")!);
-    expect(commandsIn(folded!)).toEqual(SLOTS.filter((slot) => !["#/open", "#/instances"].includes(slot)).map((slot) => slotCommand(SHRINE, slot, "1")));
+    expect(commandsIn(folded!)).toEqual(SLOTS.filter((slot) => !["#/open", "#/work-drives"].includes(slot)).map((slot) => slotCommand(SHRINE, slot, "1")));
     expect(commandsIn(e.wiki.filterTiddlers(`[[${SHRINE}]meme-fold[*]]`)[0]!)).toEqual([]);
     expect(commandsIn(e.wiki.filterTiddlers(`[[${SHRINE}#/open]meme-fold[]]`)[0]!)).toEqual(SLOTS.map((slot) => slotCommand(SHRINE, slot)));
 
@@ -184,7 +184,7 @@ describe("the fold's pure core", () => {
   });
 
   test("each rank names the slots it unfolds, and each rank narrows one grain at a time", () => {
-    expect(UNFOLD_OPEN).toEqual({ pulse: [], beat: ["#/entry"], measure: ["#/entry", "#/attention", "#/open"], arc: ["#/entry", "#/attention", "#/open", "#/instances"], theme: null });
+    expect(UNFOLD_OPEN).toEqual({ pulse: [], beat: ["#/entry"], measure: ["#/entry", "#/attention", "#/open"], arc: ["#/entry", "#/attention", "#/open", "#/work-drives"], theme: null });
     expect(UNFOLD_RANKS.map((rank) => narrowerRank(rank))).toEqual([null, "pulse", "beat", "measure", "arc"]);
   });
 
@@ -213,7 +213,7 @@ describe("the fold's pure core", () => {
     canonical(folded);
     expect(folded).toContain(carrierSlotText(CARRIER, "#/open")!);
     expect(folded.slice(0, folded.indexOf("<<~ ahu"))).toBe(CARRIER.slice(0, CARRIER.indexOf("<<~ ahu")));
-    expect(folded).toContain("`unfold #/instances`");
+    expect(folded).toContain("`unfold #/work-drives`");
     expect(foldCarrier(CARRIER, { open: () => true, buttons: () => [] })).toBe(CARRIER);
     expect(foldCarrier("plain words", { open: () => false, buttons: () => [] })).toBe("plain words");
   });

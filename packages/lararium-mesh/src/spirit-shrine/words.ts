@@ -8,7 +8,7 @@ import { STAGE_ROOT } from "../stage-roots.js";
 /**
  * THE WORDS A SPIRIT'S CARRY TAKES, IN ONE PLACE: each name rides as a pair, its command spelling (ASCII: the stage address
  * `<word>/<pet>-<hash12>`, which a compaction's hum lands, `lares spirit hum <pet> end=compaction`) and its display spelling (the full grammar people read: the heading the
- * compaction asks the summary to end on, the #/instances line, om's context, the help). A rename lands here, in the hooks'
+ * compaction asks the summary to end on, om's context, the help). A rename lands here, in the hooks'
  * twin (lares-cli `.claude-plugin/hooks/lares-spirit-core.mjs` `COMPACTION_WORD` · `COMPACTION_DISPLAY`), which a test welds
  * to this one. lares-cli's `spirit-words.ts` carries this pair to the door.
  *
@@ -45,7 +45,7 @@ export const RESIDUE_CAP_CHARS = 60_000;
 export const DEEP_CARRY = 3;
 /** At most this many instances stand in a card's presence, a cap by count and never by age: a clock only sorts siblings, it drops none. */
 export const PRESENCE_CAP = 16;
-/** The card's #/open and #/kulana, read to the outgoing instance at PreCompact, cut here so the carry ask still lands inside 10,000 chars. */
+/** The card's #/open, read to the outgoing instance at PreCompact, cut here so the carry ask still lands inside 10,000 chars. */
 export const PRECOMPACT_CARD_CHARS = 4000;
 /** How many titles #/attention names the wake unfolds. */
 export const ATTENTION_TITLES = 12;
@@ -62,8 +62,6 @@ export const PET_NAME = /^[a-z0-9][a-z0-9-]{0,62}$/;
 export const PET_NAME_LAW = "a pet name holds lowercase letters, digits and hyphens (no `#`: `#` carries the slot)";
 /** An instance names itself by its session id. */
 export const INSTANCE_ID = /^[A-Za-z0-9_-]{1,128}$/;
-/** The lineage slot: one line per instance that wore the spirit. */
-export const INSTANCES_SLOT = "#/instances";
 /** The instance a carry names: its `instance` field. */
 export const carryInstanceOf = (fields: Readonly<Record<string, string>>): string => fields["instance"] ?? "";
 /** A slot digest: 16 hex. */
@@ -71,5 +69,8 @@ export const SLOT_DIGEST = /^[0-9a-f]{16}$/;
 /** The wake sources `om` reads. */
 export const SPIRIT_SOURCES = ["startup", "resume", "clear", "compact", "fork", "precompact"] as const;
 export type SpiritSource = (typeof SPIRIT_SOURCES)[number];
-/** The slot a distilled tell lands in: a write there sets the distill mark otakiage burns behind. */
-export const DISTILL_SLOT = "#/kulana";
+/**
+ * The slot a distilled lesson lands in: a write there sets the distill mark otakiage burns behind. Era A sunset (2026-12-14): the
+ * mandate era's #/kulana burned, so the lesson lands where the close already writes, the shrine's #/open.
+ */
+export const DISTILL_SLOT = "#/open";

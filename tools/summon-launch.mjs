@@ -39,9 +39,9 @@ import { fileURLToPath } from "node:url";
 const CODEX_DOC_BYTES = 65536;
 /** The operator's environment sheet, read through the door: the forge binds no herm projection. */
 export const ENVIRONMENT_LINE = "lares get title=lar:///ha.ka.ba/herm/operator-environment recipe=herm";
-// Orders address the Spirit, never a number or a stream: the body works the shrine's newest block (spirit-names#3, addendum); its
-// orders name its task, never the environment sheet read just before (three Opus wakes took that sheet for their task, 2026-12-08).
-const ORDERS_LINE = "Then read your shrine's #/orders and work the newest block on it: the orders, never the environment sheet above, name your task.";
+// The work drives (era A sunset, 2026-12-14: the mandate era's #/orders burned): the body works the act its wake names in the shrine's
+// #/work-drives, never the environment sheet read just before (three Opus wakes took that sheet for their task, 2026-12-08).
+const ORDERS_LINE = "Then read your shrine's #/work-drives and work the act your wake names there (else the newest open one): the work drives, never the environment sheet above, name your task.";
 /** The one line a launch carries (the mesh core's `wakeLine` writes it). */
 export const WAKE_LINE = /^wake as ([a-z0-9][a-z0-9-]{0,62}) \(([a-z0-9][a-z0-9-]{0,62}):(writer|reader|surveyor)\/([a-z0-9]+(?:-[a-z0-9]+)*\.[a-z0-9]+(?:-[a-z0-9]+)*\.[a-z0-9]+(?:-[a-z0-9]+)*)\): lares spirit om ([a-z0-9][a-z0-9-]{0,62}) shrine=(lar:\/\/\/[^\s@]+)@([0-9a-f]{64}) bearing=([a-z0-9]+(?:-[a-z0-9]+)*\.[a-z0-9]+(?:-[a-z0-9]+)*\.[a-z0-9]+(?:-[a-z0-9]+)*)(?: face=(0|[1-9][0-9]{0,5}))?(?: act=([a-z0-9]+(?:-[a-z0-9]+){0,15}))?$/;
 /** A model's slug: it leads with a letter or digit, so it never reads as a flag. */

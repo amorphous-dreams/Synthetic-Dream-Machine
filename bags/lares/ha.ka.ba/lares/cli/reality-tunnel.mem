@@ -328,7 +328,7 @@ timeout = 33
 familiar = "optional"
 async = true
 status = "the hoʻoili lands"
-what = "a compaction hums: its summary lands as the carry, hoʻoili, under the familiar's pet name (`lares spirit hum <pet> end=compaction`), one #/instances line filed"
+what = "a compaction hums: its summary lands as the carry, hoʻoili, under the familiar's pet name (`lares spirit hum <pet> end=compaction`), its lineage the path"
 
 [[home]]
 id = "claude.true-up-hook"
@@ -587,6 +587,6 @@ A fire that wakes into the house ends through `lares spirit hum <pet> file=-`: t
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;Y5ToNWi-IvaSk4Ss5iCxWV8Xg2fPpFQgOim56pQzoGI`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;br6VUKJpLFj_b7qFJkqk3sJefk_-I_uKawLoqosqbJs`>>
 
 <<^ code=`&#x0004;` to=`?`>>

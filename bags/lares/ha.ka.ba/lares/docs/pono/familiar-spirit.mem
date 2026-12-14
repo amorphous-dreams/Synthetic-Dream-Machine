@@ -25,8 +25,8 @@ uri-path  = "ha.ka.ba/lares/docs/pono/familiar-spirit"
 ''One kind of spirit.'' The operator: "functionally there's no difference (I can enter sub-agent chats and drive them around…), except for which hand spawned or respawned that pet-named context cloud." So a familiar and a tasked spirit share every relation in <<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/spirit-circle`>>; they differ only in the hand that wakes them:
 
 |!Woken by |!Holds |!Called |
-|the operator's own hand (a session the operator opens, or re-opens) |the operator's standing orders |a familiar spirit |
-|an offering the house sets out (a mandate, a summon) |a mandate |a tasked spirit |
+|the operator's own hand (a session the operator opens, or re-opens) |the work the operator names in talk, landed as acts in its shrine |a familiar spirit |
+|an offering the house sets out (a summons pinning a shrine) |the `#/work-drives` act the summons names |a tasked spirit |
 
 A familiar carries the whole Lararium on waking, as every spirit does (the seed's #/spirit-swarm), and surfaces its Voices by name. A spirit may move between the two: a tasked spirit the operator starts talking to directly keeps company as a familiar for that while; a familiar handed an errand runs it as a tasked spirit. Identity enacts relation (<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/identity-enacts-relation`>>).
 
@@ -37,10 +37,10 @@ A familiar carries the whole Lararium on waking, as every spirit does (the seed'
 !! The five relations, turned on a familiar
 
 |!Relation |!For a familiar |
-|spirit (who) |its record on the memory stage, named by its pet name |
+|spirit (who) |its shrine (`lar:///ha.ka.ba/shrine/spirit/<pet>`), named by its pet name |
 |body (what runs) |one session in one harness; a compaction ends one body and wakes the next |
 |context (what a body holds) |assembled at each wake from the seed, the familiar's record, and the house's state |
-|mandate (what it holds instead) |the operator's standing orders (proposal: written as a tiddler, revisable by the hand) |
+|work (what the house asks) |the acts in its shrine's `#/work-drives`, founded from the course or the operator's word, revisable by the hand |
 |grant (what it may do) |the operator's trust grant (proposal: written lei-shaped: what it covers, what it never covers, when it lapses, and how it attenuates when the familiar wakes a tasked spirit) |
 
 <<~/ahu>>
@@ -49,14 +49,15 @@ A familiar carries the whole Lararium on waking, as every spirit does (the seed'
 
 !! The familiar's record
 
-''Proposal:'' a familiar persists at `lar:///ha.ka.ba/memory/familiar/<pet-name>` on the operator's face stage (two segments, the stage law kept), with these slots:
+A familiar persists in its shrine at `lar:///ha.ka.ba/shrine/spirit/<pet-name>` (the one address every spirit answers at; the realm it works in holds it, lar:///ha.ka.ba/memory/rulings/shrine-lives-in-its-realm), with these slots:
 
-* ''#/name:'' the pet name and what it binds to: the relation, never one session.
-* ''#/orders:'' the operator's standing orders, quoted and dated.
+* ''#/entry:'' the pet name and what it binds to: the relation, never one session.
+* ''#/work-drives:'' the acts it carries, each founded whole and verbatim (`lares spirit found`), each marked landed when its head reaches develop.
 * ''#/grant:'' the trust grant, lei-shaped (scope, the never-list, the lapse, the attenuation).
-* ''#/instances:'' one line per instance (one body, in this meme's words): when it woke, its compactions, the fire it rode, what it landed.
-* ''#/open:'' the loops still open (the yield's OODA-HA tally), written through so the next body reads them.
-* ''#/kulana:'' the posture this familiar stands in: catmas held loosely, joints to watch, and outside memes (canon included) transcluded in place; the slot reads as the nameless-entity-as-#has-capability-stack pattern the recipe and bag stack already hold, so the next body wakes in the same stance.
+* ''#/attention:'' the canon and stage titles a waking stream reads first.
+* ''#/open:'' the loops still open (the yield's OODA-HA tally), written through so the next body reads them; a lesson distilled here sets the distill mark o-takiage burns behind.
+
+The path across bodies rides each carry's own lineage (`parent`, `depth`, `instance`), never a slot a body files by hand (era A sunset, 2026-12-14: the mandate era's `#/orders`, `#/instances`, `#/kulana` and `#/carry-shape` burned).
 
 The house already holds much of this, scattered (the handoff, the dusk ledgers, the ruling tiddlers, the flat feedback memory); the record gathers it, the way the course gathered the road.
 
@@ -128,6 +129,6 @@ The house speaks a spirit's life in working words: body, record, pet name, hoʻo
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;kAVf9hA05aQYK3cvOkQKjJe0CkLqzcsAd2jJELiO9hk`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;ELqwObIxhXfHqm3fj0Z4zPzWwgJsqxJ6VRDOn4oUyrs`>>
 
 <<^ code=`&#x0004;` to=`?`>>
