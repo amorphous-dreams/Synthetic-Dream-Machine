@@ -20,13 +20,18 @@ export function benchPrefix(branch, root = "/forge/benches") {
   return join(root, `bench-${createHash("sha256").update(branch).digest("hex").slice(0, 16)}-`);
 }
 
-// The checkout supplies only the remote's address. The address also distinguishes repositories
-// with the same basename; neither objects nor refs ever come from the checkout itself.
+// The checkout supplies only the remote's address; neither objects nor refs ever come from the checkout itself. The mirror
+// takes its name from what the address MEANS, its owner and its repo (`<owner>-<repo>.git`), so ownership and origin read
+// clear and every spelling of one repo (ssh, https, with or without `.git`) names one mirror; two owners of one repo name
+// keep two. The work door (packages/lares-cli/src/work-door.ts `mirrorNameOf`) spells it the same way.
+export function mirrorNameOf(origin) {
+  const parts = String(origin).trim().replace(/\/+$/, "").replace(/\.git$/, "").split(/[/:]/).filter(Boolean).map((p) => p.replace(/[^a-zA-Z0-9._-]/g, "-"));
+  const named = parts.slice(-2).join("-") || "repo";
+  return `${named}.git`;
+}
 export async function mirrorPath(checkout = "/checkout", repos = "/lar/realms/forge/repos") {
   const origin = (await exec("git", ["-C", checkout, "remote", "get-url", "origin"])).stdout.trim();
-  const name = basename(origin.replace(/\/+$/, "")).replace(/\.git$/, "").replace(/[^a-zA-Z0-9._-]/g, "-") || "repo";
-  const id = createHash("sha256").update(origin).digest("hex").slice(0, 12);
-  return { origin, mirror: join(repos, `${name}-${id}.git`) };
+  return { origin, mirror: join(repos, mirrorNameOf(origin)) };
 }
 
 // An owner record names the process that holds an act by the kernel's own words: its pid, the start tick the kernel gave that

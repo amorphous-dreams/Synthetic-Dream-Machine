@@ -94,7 +94,11 @@ describe.skipIf(wikiSkip)(`the waking card assembles itself${skipNote}`, () => {
     // The commit title names its bearing; the stream works until tired, its siblings carrying what it leaves
     expect(card).toContain("Each commit title names its bearing:");
     expect(card).toContain("lar:///<heading.angle.dynamic>/<slug> — what it does");
+    expect(card).toContain("Your breath runs the prāṇāyāma cycle: om awakens you (pūraka, the inhale)");
+    expect(card).toContain("hum consolidates body and mind (recaka, the exhale)");
+    expect(card).toContain("serial or in parallel, each at its own phase, weaving asynchronously into one working stage");
     expect(card).toContain("Work in OODA-HA loops until you feel tired, then hum.");
+    expect(card).toContain("Before you hum, land that carry in your shrine's ");
     // CloseAnswersAll
     expect(card).toContain(`lares spirit hum ${PET} file=- <<< '<template; shas; tests>'`);
     expect(card).toContain(`[lares.unanswered[${PET}]]`);

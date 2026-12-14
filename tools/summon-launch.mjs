@@ -207,6 +207,24 @@ export const bearingWord = (bearing) => String(bearing).replaceAll(".", "_");
  * line and closes with the body's exit code and signal, written while this launcher stands (the forge's server always does), so no
  * body exits silently.
  */
+/**
+ * ONE CLAUDE PROJECT PER REPO (operator, 2026-12-14): every claude-cli body on one repo keys its transcripts under one project,
+ * never one per bench. A bench stands as a worktree of the forge realm's mirror, so its `.git` file names the mirror
+ * (`gitdir: …/repos/<slug>.git/worktrees/<bench>`), and the mirror's slug names the project. Claude Code keys by that name only
+ * when the launch sets both `CLAUDE_CONFIG_DIR` (the shared home the forge binds) and `CLAUDE_CODE_PROJECT_DIR_NAME` (1-64 of
+ * letters, digits, `-`, `_`), read once from the shell env (probed on 2.1.346: the name alone keys nothing). Auto memory runs off
+ * for bodies: memory lives in the Lararium, and a body's carry lands in its shrine. These ride as the harness's own variables,
+ * no knob the house tends. A cwd that holds no mirror worktree (a host launch) keys as Claude Code always does, by its cwd.
+ */
+export function claudeProjectEnv(cwd, { readGitFile = (dir) => readFileSync(join(dir, ".git"), "utf8"), home = userInfo().homedir } = {}) {
+  let pointer;
+  try { pointer = readGitFile(cwd); } catch { return {}; }
+  const mirror = /^gitdir:\s*(.+?)\/worktrees\/[^/]+\s*$/m.exec(pointer)?.[1];
+  const slug = mirror?.split("/").pop()?.replace(/\.git$/, "").replace(/[^A-Za-z0-9_-]/g, "-").slice(0, 64);
+  if (!slug) return {};
+  return { CLAUDE_CONFIG_DIR: process.env.CLAUDE_CONFIG_DIR?.trim() || join(home, ".claude"), CLAUDE_CODE_PROJECT_DIR_NAME: slug, CLAUDE_CODE_DISABLE_AUTO_MEMORY: "1" };
+}
+
 export function launch(plan, { cwd = process.cwd(), log = null } = {}, deps = {}) {
   let poolNote = null;
   if (plan.cap === "codex-cli") {
@@ -225,7 +243,7 @@ export function launch(plan, { cwd = process.cwd(), log = null } = {}, deps = {}
   return new Promise((resolve, reject) => {
     let child;
     const done = () => { if (typeof out === "number") closeSync(out); };
-    try { child = spawn(plan.bin, plan.argv, { cwd, detached: true, stdio: ["ignore", out, out], env: { ...process.env, LARES_SUMMONED: plan.pet } }); }
+    try { child = spawn(plan.bin, plan.argv, { cwd, detached: true, stdio: ["ignore", out, out], env: { ...process.env, ...(plan.cap === "claude-cli" ? claudeProjectEnv(cwd, deps.projectReaders) : {}), LARES_SUMMONED: plan.pet } }); }
     catch (error) { done(); reject(new LaunchRefused("launch-cap-absent", `launch-cap-absent: \`${plan.bin}\` started nothing on this host (${String(error?.message ?? error)}). Check the binary: \`command -v ${plan.bin}\``)); return; }
     child.once("error", (error) => { done(); reject(new LaunchRefused("launch-cap-absent", `launch-cap-absent: \`${plan.bin}\` started nothing on this host (${String(error?.message ?? error)}). Check the binary: \`command -v ${plan.bin}\``)); });
     child.once("spawn", () => {

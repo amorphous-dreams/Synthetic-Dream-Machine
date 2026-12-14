@@ -10,7 +10,7 @@ import { join } from "node:path";
 import { createHash } from "node:crypto";
 import assert from "node:assert/strict";
 import { EventEmitter } from "node:events";
-import { LAUNCH_CAPS, LaunchRefused, WAKE_LINE, codexPreflight, launchPlan, run } from "./summon-launch.mjs";
+import { LAUNCH_CAPS, LaunchRefused, WAKE_LINE, claudeProjectEnv, codexPreflight, launchPlan, run } from "./summon-launch.mjs";
 import * as core from "../packages/lararium-mesh/dist/spirit-summons.js";
 
 const HASH = "ab".repeat(32);
@@ -323,4 +323,25 @@ test("codex preflight reads the pool once; a null reading refuses with no second
   let reads = 0;
   assert.throws(() => codexPreflight(null, { modelsCache: () => "{}", rolloutLines: () => { reads++; return null; } }), (e) => e.code === "codex-pool-unavailable");
   assert.equal(reads, 1);
+});
+
+test("a claude-cli body on a bench keys one Claude project per repo, the mirror's slug, with auto memory off", () => {
+  const bench = { readGitFile: () => "gitdir: /lar/realms/forge/repos/amorphous-dreams-Synthetic-Dream-Machine.git/worktrees/bench-4dcb-HSHxph\n", home: "/home/forge" };
+  const env = claudeProjectEnv("/forge/benches/bench-4dcb-HSHxph", bench);
+  assert.equal(env.CLAUDE_CODE_PROJECT_DIR_NAME, "amorphous-dreams-Synthetic-Dream-Machine");
+  assert.equal(env.CLAUDE_CODE_DISABLE_AUTO_MEMORY, "1");
+  assert.ok(env.CLAUDE_CONFIG_DIR);
+  // two benches on one mirror share the name; a cwd with no mirror worktree keys by its cwd, as Claude Code always does
+  assert.equal(claudeProjectEnv("/forge/benches/bench-other", bench).CLAUDE_CODE_PROJECT_DIR_NAME, env.CLAUDE_CODE_PROJECT_DIR_NAME);
+  assert.deepEqual(claudeProjectEnv("/tmp", { readGitFile: () => { throw new Error("ENOENT"); } }), {});
+  assert.deepEqual(claudeProjectEnv("/repo", { readGitFile: () => "gitdir: /repo/.git\n" }), {});
+});
+
+test("the forge and the work door spell one mirror name: owner and repo, every spelling of one origin naming one mirror", async () => {
+  const { mirrorNameOf } = await import("./forge-launch.mjs");
+  const door = readFileSync(new URL("../packages/lares-cli/src/work-door.ts", import.meta.url), "utf8");
+  assert.match(door, /parts\.slice\(-2\)\.join\("-"\)/);
+  for (const spelling of ["git@github.com:amorphous-dreams/Synthetic-Dream-Machine.git", "https://github.com/amorphous-dreams/Synthetic-Dream-Machine", "ssh://git@github.com/amorphous-dreams/Synthetic-Dream-Machine/"])
+    assert.equal(mirrorNameOf(spelling), "amorphous-dreams-Synthetic-Dream-Machine.git");
+  assert.equal(mirrorNameOf("git@github.com:another-owner/Synthetic-Dream-Machine.git"), "another-owner-Synthetic-Dream-Machine.git");
 });

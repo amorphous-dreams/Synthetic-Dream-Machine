@@ -11,8 +11,6 @@
  * and no external diff or textconv program; a ref or a path that could carry a git option or climb out of the tree refuses
  * malformed. The git runner and the mirror ride ports a suite seams.
  */
-import { createHash } from "node:crypto";
-import { basename } from "node:path";
 
 /** The args a read takes; every other name refuses. */
 export const WORK_ARGS = ["branch", "path", "against", "max-bytes"] as const;
@@ -103,10 +101,10 @@ export function askOf(params: Readonly<Record<string, unknown>>): WorkAsk {
   };
 }
 
-/** The mirror directory's name for an origin, as the forge spells it: `<name>-<first 12 hex of sha256(origin)>.git`. */
+/** The mirror directory's name for an origin, as the forge spells it (tools/forge-launch.mjs `mirrorNameOf`): `<owner>-<repo>.git`, every spelling of one repo naming one mirror. */
 export function mirrorNameOf(origin: string): string {
-  const name = basename(origin.replace(/\/+$/, "")).replace(/\.git$/, "").replace(/[^a-zA-Z0-9._-]/g, "-") || "repo";
-  return `${name}-${createHash("sha256").update(origin).digest("hex").slice(0, 12)}.git`;
+  const parts = origin.trim().replace(/\/+$/, "").replace(/\.git$/, "").split(/[/:]/).filter(Boolean).map((p) => p.replace(/[^a-zA-Z0-9._-]/g, "-"));
+  return `${parts.slice(-2).join("-") || "repo"}.git`;
 }
 
 async function git(ports: WorkPorts, cwd: string, args: readonly string[]): Promise<WorkGit> {

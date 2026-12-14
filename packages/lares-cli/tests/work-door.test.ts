@@ -91,7 +91,11 @@ describe("the door writes nothing", () => {
 });
 
 describe("the mirror's name follows the forge's own rule", () => {
-  test("name and the first 12 hex of the origin's sha256, as tools/forge-launch.mjs mirrorPath spells it", () => {
-    expect(mirrorNameOf("https://github.com/amorphous-dreams/Synthetic-Dream-Machine.git")).toMatch(/^Synthetic-Dream-Machine-[0-9a-f]{12}\.git$/);
+  test("owner and repo, as tools/forge-launch.mjs mirrorNameOf spells it", () => {
+    expect(mirrorNameOf("https://github.com/amorphous-dreams/Synthetic-Dream-Machine.git")).toBe("amorphous-dreams-Synthetic-Dream-Machine.git");
+    // every spelling of one repo names one mirror; another owner of the same repo name keeps its own
+    for (const spelling of ["git@github.com:amorphous-dreams/Synthetic-Dream-Machine.git", "ssh://git@github.com/amorphous-dreams/Synthetic-Dream-Machine", "https://github.com/amorphous-dreams/Synthetic-Dream-Machine/"])
+      expect(mirrorNameOf(spelling)).toBe("amorphous-dreams-Synthetic-Dream-Machine.git");
+    expect(mirrorNameOf("git@github.com:another-owner/Synthetic-Dream-Machine.git")).toBe("another-owner-Synthetic-Dream-Machine.git");
   });
 });
