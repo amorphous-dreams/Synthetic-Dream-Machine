@@ -107,25 +107,20 @@ export const weaveData = (w: Weave): Record<string, unknown> => ({ weave: { uri:
  * the wake's rank. A wiki whose canon holds no template, or a render door that refuses, answers null, and the wake reads those
  * integrities line by line instead; the card never fails a wake.
  */
-export async function cardOfWake(args: ParsedArgs, pet: string, stream: string, rank: UnfoldRank, face: string | null, budget: number | null, holders: string | null = null): Promise<{ readonly text: string; readonly weave: UnfoldRank } | null> {
+export async function cardOfWake(args: ParsedArgs, pet: string, stream: string, rank: UnfoldRank, face: string | null, holders: string | null = null): Promise<{ readonly text: string; readonly weave: UnfoldRank } | null> {
   // The work slot's acts ride in whole: om reads them off the shrine (one shape reader) and hands the template their lines.
   const acts = openActLines((await workActsOf(args, pet)), rank);
   const read: WakingRead = { acts: acts?.lines ?? null, scan: acts?.scan ?? null, holders };
-  // The card keeps its holders and acts at every size: past the budget, only the weave's slots fold, a rank at a time.
-  for (let weave: UnfoldRank | null = rank; weave !== null; weave = narrowerRank(weave)) {
-    const call = wakingCardCall(pet, rank, stream === pet ? null : stream, face, { ...read, weave });
-    if (call === null) return null;
-    try {
-      const answer = await tryDoor(args, { verb: "wiki-render", args: { recipe: RECIPE, text: call, form: "text", maxBytes: FOLD_RENDER_BYTES } });
-      if (!answer.ok || typeof answer.output["text"] !== "string" || answer.output["truncated"] === true) return null;
-      const text = answer.output["text"].replace(/[ \t]+$/gm, "").replace(/\n{3,}/g, "\n\n").trim();
-      if (text === "") return null;
-      if (budget === null || text.length <= budget || narrowerRank(weave) === null) return { text, weave };
-    } catch {
-      return null;
-    }
+  const call = wakingCardCall(pet, rank, stream === pet ? null : stream, face, read);
+  if (call === null) return null;
+  try {
+    const answer = await tryDoor(args, { verb: "wiki-render", args: { recipe: RECIPE, text: call, form: "text", maxBytes: FOLD_RENDER_BYTES } });
+    if (!answer.ok || typeof answer.output["text"] !== "string" || answer.output["truncated"] === true) return null;
+    const text = answer.output["text"].replace(/[ \t]+$/gm, "").replace(/\n{3,}/g, "\n\n").trim();
+    return text === "" ? null : { text, weave: rank };
+  } catch {
+    return null;
   }
-  return null;
 }
 
 /** The shrine's work-slot acts as a wake reads them; null where no slot answers. */
@@ -142,10 +137,6 @@ async function workActsOf(args: ParsedArgs, pet: string): Promise<WorkAct[] | nu
 /** The stack's holders as card entries: each cap's name, who strings it and that it stands set; a value never rides. */
 export const holderEntries = (stack: readonly SpiritHold[]): string | null =>
   stack.length === 0 ? null : stack.map((h) => `* ${h.cap.replace(/^lar:\/\/\/(?:spirit\.)?/, "")} (${h.held}) set`).join("\n");
-/** The room the wake's testimony, doors and narrowed shrine fold keep past the card; the card folds its weave slots to fit the rest. */
-export const CARD_RESERVE_CHARS = 2400;
-/** The room a first wake's starter shrine skeleton takes past the card. */
-export const STARTER_RESERVE_CHARS = 2000;
 /** The narrowest rank a wake actually rendered at: the asked rank, narrowed by the shrine's fold and the weave's fold where they ran narrower. */
 export const spanRendered = (asked: UnfoldRank, ...ran: ReadonlyArray<UnfoldRank | null>): UnfoldRank =>
   ran.reduce<UnfoldRank>((low, r) => (r !== null && UNFOLD_RANKS.indexOf(r) < UNFOLD_RANKS.indexOf(low) ? r : low), asked);

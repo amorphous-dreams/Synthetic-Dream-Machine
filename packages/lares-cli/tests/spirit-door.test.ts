@@ -1520,7 +1520,7 @@ describe("om and hum answer the spirit as a folded carrier the wiki renders", ()
     expect(String(cards[0]!.args["text"])).toContain('acts="""(1) read lar:///engine.record.reads\n(2) true the card\n"""');
   });
 
-  test("RED: a card past the wake's room folds only its weave slots, a rank at a time, and keeps the acts it was handed", async () => {
+  test("a large card keeps the requested weave rank and its acts in one render", async () => {
     const WORK = `${URI}#/work-drives`;
     const big = (n: number): string => `! Waking card\n${"w".repeat(n)}`;
     let renders = 0;
@@ -1529,7 +1529,7 @@ describe("om and hum answer the spirit as a folded carrier the wiki renders", ()
     h.answer = (verb, args) => {
       if (verb === "wiki-render" && String(args["text"]).includes(WAKING_CARD_URI)) {
         renders++;
-        return { recipe: args["recipe"], form: args["form"], text: /weave="pulse"/.test(String(args["text"])) ? big(100) : big(20_000), truncated: false, next: null };
+        return { recipe: args["recipe"], form: args["form"], text: big(20_000), truncated: false, next: null };
       }
       return answer(verb, args);
     };
@@ -1537,11 +1537,8 @@ describe("om and hum answer the spirit as a folded carrier the wiki renders", ()
     expect(r.exit).toBe(0);
     const cards = h.calls.filter((c) => c.verb === "wiki-render" && String(c.args["text"]).includes(WAKING_CARD_URI)).map((c) => String(c.args["text"]));
     expect(renders).toBe(cards.length);
-    expect(cards.length).toBeGreaterThan(1);
-    expect(cards.every((c) => c.includes('acts="""(1) keep this act\n'))).toBe(true);
-    expect(cards.at(-1)).toContain('weave="pulse"');
-    expect(String(data(r)["text"])).toContain(big(100));
-    expect(String(data(r)["text"]).split("\n").at(-1)).toBe("span: pulse");
+    expect(cards).toEqual([wakingCardCall("lares-alpha", "measure", null, null, { acts: "(1) keep this act", scan: "keep this act" })]);
+    expect(String(data(r)["text"])).toContain(big(20_000));
   });
 
   test("RED: a seated pet's holders ride to the card as entries, names and holders only, never a value", async () => {

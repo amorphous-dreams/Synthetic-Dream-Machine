@@ -3,7 +3,7 @@
 import { pinLine } from "@lararium/mesh/spirit-summons";
 import { type HandReading } from "@lararium/node";
 
-import { foldAsk, spanOf, foldSpirit, foldData, unfoldedLine, weaveOf, weaveData, cardOfWake, holderEntries, CARD_RESERVE_CHARS, STARTER_RESERVE_CHARS, spanRendered, heardOfWake, workOfWake, foldedWake, type FoldAsk, type Weave } from "./wake.js";
+import { foldAsk, spanOf, foldSpirit, foldData, unfoldedLine, weaveOf, weaveData, cardOfWake, holderEntries, spanRendered, heardOfWake, workOfWake, foldedWake, type FoldAsk, type Weave } from "./wake.js";
 import { slots } from "./slots.js";
 import { door, faceAnswered, openOwed, closeOwed } from "./door.js";
 import { summons } from "./summon.js";
@@ -171,7 +171,7 @@ async function om(args: ParsedArgs, ctx: C): Promise<number> {
     if (foundedNow) await foundedRecord(args, ctx, "om", pet);
     // THE SAME CARD A SEATED PET READS: the template renders for a pet with no record too, its empty states naming each next move;
     // only a wiki holding no template reads the weave alone.
-    const startCard = source === "precompact" ? null : await cardOfWake(args, pet, pet, bound.rank, bound.face, ask.named ? null : OM_CAP_CHARS - CARD_RESERVE_CHARS - STARTER_RESERVE_CHARS);
+    const startCard = source === "precompact" ? null : await cardOfWake(args, pet, pet, bound.rank, bound.face);
     const weave: Weave | null = startCard !== null ? { rank: startCard.weave, text: startCard.text, folded: true } : source === "precompact" ? null : await weaveOf(args, bound.rank, bound.face);
     const foundedLine = foundedNow ? `Lares spirit om · ${pet}: this wake founded the starter shrine at ${spiritOf(pet)}; its slots hold their prompts, and \`lares spirit ah ${pet} slot=<slot> text=<words>\` answers each.` : null;
     const text = source === "precompact" ? "" : bind([summoned?.lead ?? null, turn.line, weave!.text, foundedLine, starterText(pet)].flatMap((l) => (l === null ? [] : [l])).join("\n\n"));
@@ -256,7 +256,7 @@ async function om(args: ParsedArgs, ctx: C): Promise<number> {
   // The weave folds at the rank the wake asked, and its bytes come out of the room the card's fold may take.
   // THE CARD FIRST: where the canon template stands, one render carries the weave, identity, acts, comms, landing, floor, grant
   // and close, so the line-by-line reads below stay unread.
-  const card = await cardOfWake(args, pet, stream, bound.rank, bound.face, ask.named ? null : OM_CAP_CHARS - CARD_RESERVE_CHARS, holderEntries(stack));
+  const card = await cardOfWake(args, pet, stream, bound.rank, bound.face, holderEntries(stack));
   // The card speaks the cap and stack holders itself (its holders procedure); a wake with no card carries the stack as the has line.
   if (card === null) testimony.splice(stackAt, 0, `The stack (${STACK_SLOT}: \`lares spirit hum ${pet} fold='${STACK_SLOT}'\` lists it cap by cap): ${stackLine(pet, rec.fields)}`);
   const woven: Weave = card !== null ? { rank: card.weave, text: card.text, folded: true } : await weaveOf(args, bound.rank, bound.face);
