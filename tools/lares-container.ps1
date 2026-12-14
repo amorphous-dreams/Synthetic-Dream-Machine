@@ -286,7 +286,7 @@ function LastWornFace {
   try { $w = (Get-Content -Raw -Path $WornFaceFile -ErrorAction Stop).Trim() } catch { $w = '' }
   if ($w -match '^[0-9]+$') { return $w } else { return '' }
 }
-$NoFaceRemembered = "no face rests remembered (config/last-worn-face reads empty), so the shim wears none and the vessel's own mount stands; another face: wear N"
+$NoFaceRemembered = "no face rests remembered (config/last-worn-face reads empty), so the shim wears none itself; `up`'s pour wears every lit face and rests on h0, and elsewhere the vessel's own mount stands (another face: wear N)"
 # The face a wear's argv names (`face=N`), '' where it names none or no ordinal.
 function NamedFace([string[]]$argv) {
   $face = ''
@@ -640,7 +640,7 @@ function WearLastFace {
   $wear = LastWornFace
   if (-not $wear) {
     $script:Wore = ''
-    [Console]::Error.WriteLine('lares-container: faces stand lit and none worn, and no face rests remembered (config/last-worn-face reads empty); the shim wears none: wear one with `lares-container.ps1 wear N`')
+    [Console]::Error.WriteLine('lares-container: faces stand lit and none worn, and no face rests remembered (config/last-worn-face reads empty); the shim wears none itself: `up`''s pour wears every lit face and rests on h0, and elsewhere wear one with `lares-container.ps1 wear N`')
     return
   }
   [Console]::Error.WriteLine("lares-container: faces stand lit and none worn; wearing h$wear, the face last worn")
@@ -813,8 +813,21 @@ function PulamaSvc {
   return 'pulama'
 }
 function OtherSvc([string]$svc) { if ($svc -eq 'pulama') { return 'pulama-b' } else { return 'pulama' } }
+# A stopped keeper never revives: --no-recreate restarts a stopped container as it stood (old image, old mounts). It holds no fire and
+# no key (both live in memory alone), so the stand removes it and `up` creates it afresh from the compose file that stands now.
+function ClearStoppedKeepers {
+  foreach ($csk in @('pulama', 'pulama-b')) {
+    $any = ((& docker compose @Base --profile pulama ps -aq $csk 2>$null) -join '').Trim()
+    if (-not $any) { continue }
+    if (SvcRunning $csk) { continue }
+    [Console]::Error.WriteLine("lares-container: the $csk keeper stands stopped; removing it so the stand creates it from the current image and mounts")
+    & docker compose @Base --profile pulama rm -f $csk | Out-Null
+    if ($LASTEXITCODE -ne 0) { Die "the stopped $csk keeper did not leave; `docker rm -f` its container (docker ps -a names it), then run the stand again (nothing raised)" }
+  }
+}
 function StandPulama {
   KeeperSettle
+  ClearStoppedKeepers
   $svc = PulamaSvc
   & docker compose @Base --profile pulama up -d --no-recreate $svc
   if ($LASTEXITCODE -ne 0) { Die 'the pūlama did not stand; nothing raised' }
@@ -1697,7 +1710,7 @@ switch ($verb) {
   'pulama' {
     $sub = if ($rest.Count -gt 0) { $rest[0] } else { '' }
     switch ($sub) {
-      'down' { Compose @('--profile', 'pulama', 'stop', 'pulama', 'pulama-b') }
+      'down' { Compose @('--profile', 'pulama', 'stop', 'pulama', 'pulama-b'); Compose @('--profile', 'pulama', 'rm', '-f', 'pulama', 'pulama-b') }
       'restand' {
         if ($rest.Count -ne 1) { Die 'pulama restand takes no arguments' }
         PulamaRestand

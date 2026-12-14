@@ -110,7 +110,7 @@ One walk founds the household and stands it: the pre-rite, the founding, the sta
 
 ```sh
 tools/lares-container.sh build                           # 1  the image at the landed head (#/pre-rite)
-tools/lares-container.sh pulama down                     # 2  the keeper stands down
+tools/lares-container.sh pulama down                     # 2  the keeper stops and its container is removed
 tools/lares-container.sh down                            # 3  the census, then the whole project down
 for t in "$LARES_HOUSE"/faces/*/ "$LARES_HOUSE"/realms/*/; do git -C "$t" status --short; done   # 4  each authored tree reads clean
 tools/lares-container.sh reset                            # 5  only where a founded hearth still stands; type re-found
@@ -568,6 +568,6 @@ A seat in a Nexus records a Kahu relation, held by a seat key apart from the per
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;jEr6k75G9r-YdTaHpYSsl7aPJOuyk-_m6M5cXw28Jl4`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;WiHkxsL9uluIxX2tzTDvxC1_hzqUK1o8OLCLTXnboYc`>>
 
 <<^ code=`&#x0004;` to=`?`>>

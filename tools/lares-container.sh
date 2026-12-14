@@ -316,7 +316,7 @@ last_worn_face() {
   case "$worn" in ''|*[!0-9]*) worn="" ;; esac
   printf '%s' "$worn"
 }
-NO_FACE_REMEMBERED='no face rests remembered (config/last-worn-face reads empty), so the shim wears none and the vessel'"'"'s own mount stands; another face: wear N'
+NO_FACE_REMEMBERED='no face rests remembered (config/last-worn-face reads empty), so the shim wears none itself; `up`'"'"'s pour wears every lit face and rests on h0, and elsewhere the vessel'"'"'s own mount stands (another face: wear N)'
 # THE SHIM'S OWN WEAR TURNS OVER THE SHORE'S FLUSH. A wear that turns the face flushes every shore first, and refuses
 # `shore-unwritten` where records stay unwritten. The shim wears only a face just opened, which no hand has touched since, so it
 # carries `yes=true`; the wear's own lines (the flush's reading among them) ride stderr. A refusal reads as itself: a
@@ -363,7 +363,7 @@ wear_last_face() {
   wear=$(last_worn_face)
   if [ -z "$wear" ]; then
     WORE=""
-    printf '%s\n' 'lares-container: faces stand lit and none worn, and no face rests remembered (config/last-worn-face reads empty); the shim wears none: wear one with `lares-container.sh wear N`' >&2
+    printf '%s\n' 'lares-container: faces stand lit and none worn, and no face rests remembered (config/last-worn-face reads empty); the shim wears none itself: `up`'"'"'s pour wears every lit face and rests on h0, and elsewhere wear one with `lares-container.sh wear N`' >&2
     return 0
   fi
   printf 'lares-container: faces stand lit and none worn; wearing h%s, the face last worn\n' "$wear" >&2
@@ -952,8 +952,22 @@ image_digest() {
   image=$(value_of LARES_IMAGE); [ -n "$image" ] || image=lares-surface:local
   digest=$(docker image inspect --format '{{.Id}}' "$image") || die "cannot read the vessel image's digest ($image); nothing raised"
 }
+# A STOPPED KEEPER NEVER REVIVES (course founding-friction). `up -d --no-recreate` keeps a LIT keeper lit, but it also restarts a stopped
+# container as it stood: its old image and its old mounts, which a layout since changed (a stopped Dec-9 keeper restarted on a bind
+# Docker made as root, EACCES, `the pūlama refused the image report`). A stopped keeper holds no fire and no key (both live in memory
+# alone; its records rest in the hearth bind), so the stand removes it and `up` creates it afresh from the compose file that stands now.
+clear_stopped_keepers() {
+  for csk_svc in pulama pulama-b; do
+    csk_any=$(compose --profile pulama ps -aq "$csk_svc" 2>/dev/null) || csk_any=""
+    [ -n "$csk_any" ] || continue
+    [ -z "$(svc_running "$csk_svc")" ] || continue
+    printf 'lares-container: the %s keeper stands stopped; removing it so the stand creates it from the current image and mounts\n' "$csk_svc" >&2
+    compose --profile pulama rm -f "$csk_svc" >/dev/null || die "the stopped $csk_svc keeper did not leave; `docker rm -f` its container (docker ps -a names it), then run the stand again (nothing raised)"
+  done
+}
 stand_pulama() {
   keeper_settle
+  clear_stopped_keepers
   compose --profile pulama up -d --no-recreate "$(pulama_svc)" || die "the pūlama did not stand; nothing raised"
   image_digest
   # THE IMAGE OFFERS ITS SEED BESIDE ITS DIGEST. A one-shot of the image itself reads the seed it carries (no house
@@ -1676,6 +1690,17 @@ scratch_house() {
   sh_project=$(compose config 2>/dev/null | sed -n 's/^name:[[:space:]]*//p' | head -n 1)
   [ -n "$sh_project" ] && [ "$sh_project" != lares-surface ]
 }
+# AN UNFOUNDED HOUSE HOLDS NOTHING A BUILD COULD RE-STAND. The founding's own first step is a pure image build, and the kūkulu lei
+# comes FROM a founded house, so on founding night no lei can read. The hearth reads unfounded only where it holds no identity, no
+# nexus, no custody (the vessel's secret home) and no pūlama record; any one of them, or any doubt, reads as founded.
+house_unfounded() {
+  hu_hearth="$HOUSE/hearth"
+  for hu_p in identity nexus vessel/custody; do
+    [ ! -e "$hu_hearth/$hu_p" ] || return 1
+  done
+  [ -z "$(ls -A -- "$hu_hearth/pulama/records" 2>/dev/null)" ] || return 1
+  return 0
+}
 ai_restand_gate() { # $1 = the verb as typed
   [ "$HOST_CHAIN" = ai ] || return 0
   scratch_house && return 0
@@ -1700,6 +1725,11 @@ ai_restand_gate() { # $1 = the verb as typed
   case "$ag_lei" in
     # NO VESSEL AND NO LINE AT REST: the lei reads nowhere.
     '') if [ -z "$ag_id" ]; then
+          # AN UNFOUNDED HOUSE LICENSES `build` ALONE: up, down, vessel stand and vessel stop stay a hand's.
+          if [ "$1" = build ] && house_unfounded; then
+            printf '%s\n' 'lares-container: the hearth holds no founded identity, custody or keeper record, so the image build has no house to re-stand and the AI seat builds with no lei' >&2
+            return 0
+          fi
           # shellcheck disable=SC2016
           die "$1 refused to an AI seat: no kukulu lei licenses it, because the lei reads nowhere while no vessel stands and the pūlama's records at rest hold none; a hand runs \`$1\` at their own terminal (nothing ran)"
         fi
@@ -2511,7 +2541,7 @@ case "$verb" in
   down) ai_restand_gate down; down_vessel "$@" ;;
   pulama)
     case "${1:-}" in
-      down) compose --profile pulama stop pulama pulama-b ;;
+      down) compose --profile pulama stop pulama pulama-b && compose --profile pulama rm -f pulama pulama-b ;;
       restand)
         [ "$#" -eq 1 ] || die "pulama restand takes no arguments"
         pulama_restand ;;
