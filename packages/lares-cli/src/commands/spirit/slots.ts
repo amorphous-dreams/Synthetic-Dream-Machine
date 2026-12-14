@@ -117,7 +117,7 @@ async function mergeSlot(args: ParsedArgs, rec: Record_, slot: string, write: Sl
     const clash = seen !== null && slotDigest(read.body) !== seen;
     const last = clash ? (await fieldsOf(args, "ah", rec.side))[writerField(slot)] || `the words standing at ${slotDigest(read.body)}` : "";
     const body = slotWriteBody(slot, read.body, write, clash, last);
-    guardWords(rec, slot, read.body, body, true, clash ? 2 : 1);
+    guardWords(rec, slot, read.body, body);
     const receipt = await patchSlot(args, "ah", rec, slot, body, read.base);
     const decision = String(receipt["decision"] ?? "");
     if (decision === "put" || decision === "noop") return { ...receipt, bytes: bytesOf(body), was: bytesOf(first.body), digest: slotDigest(body), ...(clash ? { conflict: true } : {}) };

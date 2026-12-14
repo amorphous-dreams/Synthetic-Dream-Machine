@@ -78,21 +78,6 @@
   },
   "lead\nLares spirit om · p (lar:///ha.ka.ba/memory/familiar/lares-alpha): the card a waking instance reads first, before any summary.\nhas\nt1\nt2\n\nopen\natt\nRead a slot whole: lares get title=lar:///ha.ka.ba/memory/familiar/lares-alpha recipe=default slot='#/<name>' aperture=arc · true one: lares spirit ah p slot='#/<name>' file=<path> (or add=<line>) · fold: lares spirit hum p"
  ],
- "wakingCap": [
-  2048,
-  500,
-  null
- ],
- "budgetRefusal": [
-  {
-   "code": "spirit-slot-over-budget",
-   "message": "spirit-slot-over-budget: #/open would hold 3000 bytes, past its 2048-byte waking cap (om prints it into the wake; it holds 1); nothing landed. Fold first: `lares spirit hum lares-alpha fold='#/open'` lists its lines with their digests; `line=<n> expect=<digest>` moves one to the ash ledger, then true it again",
-   "exit": 4
-  },
-  null,
-  null,
-  null
- ],
  "advisoryLine": [
   "advisory: the record holds 7600 bytes, past 6144; heaviest #/instances 4000, #/open 2400, #/entry 900",
   null,
@@ -111,14 +96,14 @@
     "slot": "#/open",
     "bytes": 2400,
     "first": "open",
-    "budget": 2048,
-    "over": true
+    "budget": null,
+    "over": false
    },
    {
     "slot": "#/attention",
     "bytes": 300,
     "first": "attention",
-    "budget": 1024,
+    "budget": null,
     "over": false
    },
    {
@@ -175,10 +160,6 @@
  ],
  "constants": {
   "OM_CAP_CHARS": 9000,
-  "WAKING_SLOT_BUDGETS": {
-   "#/open": 2048,
-   "#/attention": 1024
-  },
   "RECORD_BUDGET_BYTES": 6144,
   "TRUE_UP_EVERY": 25,
   "RESIDUE_CAP_CHARS": 60000,

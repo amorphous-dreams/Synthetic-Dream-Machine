@@ -29,12 +29,6 @@ export const SPIRIT_RECIPE = "default";
 export const sideOf = (pet: string): string => `${MEMORY_PREFIX}presence/${pet}`;
 /** The wake's hard cap: SessionStart shows the model a preview past 10,000 chars, so `om` stays under this. */
 export const OM_CAP_CHARS = 9000;
-/**
- * THE WAKING SLOTS' BODY CAPS, in bytes: the only refusals the door keeps. `om` prints #/open whole and unfolds the titles
- * #/attention names, so their growth costs the wake's 9000 chars; every other slot rests in the store and reads whole by
- * its door, so it never refuses. A record's `slot-budget` field, where it names one, replaces both caps.
- */
-export const WAKING_SLOT_BUDGETS: Readonly<Record<string, number>> = { "#/open": 2048, "#/attention": 1024 };
 /** The record's advisory weight, in bytes, where the record names none (`record-budget`): `hum` and `om` name a record past it; nothing refuses. */
 export const RECORD_BUDGET_BYTES = 6144;
 /** Stops between two true-up nudges, where the record names none (`true-up-every`). */

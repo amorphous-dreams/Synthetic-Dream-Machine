@@ -28,7 +28,6 @@ const hand = `${M}spirit/${ID}-return-ba9876543210`;
 const other = `${M}${S.COMPACTION_WORD}/lares-alpha-two-0123456789ab`;
 const hex = "ab".repeat(32);
 const carry = { title: `${M}${S.COMPACTION_WORD}/${ID}-0123456789ab`, fields: { depth: "5", instance: "sess-1", parent: "aaaaaaaaaaaa", "record-base": "sha256:" + "11".repeat(32) }, text: "" };
-const err = (e: S.SpiritRefusal | null) => (e === null ? null : { code: e.code, message: e.message, exit: e.exit });
 /** A text past 600 chars rides as its sha256 and length, as the golden holds it. */
 const squash = (v: unknown): unknown =>
   typeof v === "string" && v.length > 600 ? { sha256: createHash("sha256").update(v, "utf8").digest("hex"), length: v.length }
@@ -53,26 +52,24 @@ describe("the lifted core answers as spirit.ts answered", () => {
     presenceLine: S.presenceLine("lares-alpha", S.presenceOf("sess-1aaaaaaaa 2026-11-24T12:00:00Z\nsess-2bbbbbbbb 2026-11-24T11:30:00Z")),
     testimonyLines: [S.testimonyLines({ base: "sha256:" + "22".repeat(32) }, carry, 2), S.testimonyLines({ base: "x" }, null, 0)],
     omText: [S.omText({ pet: "p", uri: URI, has: "has" }, { open: "x".repeat(20_000) }), S.omText({ pet: "p", uri: URI, has: "has" }, { open: "open", testimony: ["t1", "t2"], attention: "att", lead: "lead" }, 400)],
-    wakingCap: [S.wakingCap(undefined, "#/open"), S.wakingCap({ slot: 500, record: 1 }, "#/attention"), S.wakingCap(undefined, "#/instances")],
-    budgetRefusal: [
-      err(S.budgetRefusal({ pet: "lares-alpha", uri: URI, slots }, "#/open", "a", "x".repeat(3000))),
-      err(S.budgetRefusal({ pet: "lares-alpha", uri: URI, slots }, "#/open", "a", "x".repeat(3000), 2)),
-      err(S.budgetRefusal({ pet: "lares-alpha", uri: URI, slots }, "#/instances", "a", "x".repeat(30000))),
-      err(S.budgetRefusal({ pet: "lares-alpha", uri: URI, slots }, "#/open", "x".repeat(3000), "x".repeat(2999))),
-    ],
     advisoryLine: [S.advisoryLine({ slots }), S.advisoryLine({ slots: slots.slice(0, 1) }), S.advisoryLine({ slots: slots.slice(0, 1) }, true)],
     measure: S.measure({ slots, budgets: { slot: null, record: 7000 } }),
     stanzaVersions: [S.stanzaVersions("plain"), S.stanzaVersions(S.conflictStanza("#/open", [{ who: "a#1", words: "one" }, { who: "b", words: "two" }]))],
     conflictStanza: S.conflictStanza("#/open", [{ who: "c#3", words: "three" }, { who: "older", words: S.conflictStanza("#/open", [{ who: "a#1", words: "one" }, { who: "b", words: "two" }]) }, { who: "dup", words: "one" }]),
     starterText: S.starterText("om-wright"),
     shrineSlots: S.SHRINE_SLOTS,
-    constants: { OM_CAP_CHARS: S.OM_CAP_CHARS, WAKING_SLOT_BUDGETS: S.WAKING_SLOT_BUDGETS, RECORD_BUDGET_BYTES: S.RECORD_BUDGET_BYTES, TRUE_UP_EVERY: S.TRUE_UP_EVERY, RESIDUE_CAP_CHARS: S.RESIDUE_CAP_CHARS, DEEP_CARRY: S.DEEP_CARRY, PRESENCE_CAP: S.PRESENCE_CAP, PRECOMPACT_CARD_CHARS: S.PRECOMPACT_CARD_CHARS, ATTENTION_TITLES: S.ATTENTION_TITLES, MEMORY_PREFIX: S.MEMORY_PREFIX },
+    constants: { OM_CAP_CHARS: S.OM_CAP_CHARS, RECORD_BUDGET_BYTES: S.RECORD_BUDGET_BYTES, TRUE_UP_EVERY: S.TRUE_UP_EVERY, RESIDUE_CAP_CHARS: S.RESIDUE_CAP_CHARS, DEEP_CARRY: S.DEEP_CARRY, PRESENCE_CAP: S.PRESENCE_CAP, PRECOMPACT_CARD_CHARS: S.PRECOMPACT_CARD_CHARS, ATTENTION_TITLES: S.ATTENTION_TITLES, MEMORY_PREFIX: S.MEMORY_PREFIX },
   };
   for (const key of Object.keys(GOLDEN)) {
     test(`${key} answers the golden`, () => {
       expect(squash(JSON.parse(JSON.stringify(now[key])))).toEqual(GOLDEN[key]);
     });
   }
+  test("large waking slot writes pass while secret-shaped additions refuse", () => {
+    const rec = { pet: "lares-alpha", uri: URI, slots, budgets: { slot: 1, record: 7000 } };
+    expect(() => S.guardWords(rec, "#/open", "", "x".repeat(30000))).not.toThrow();
+    expect(() => S.guardWords(rec, "#/attention", "", `ticket ${hex}`)).toThrow(/spirit-secret-shaped/);
+  });
   test("every golden case stands in the run", () => {
     expect(Object.keys(now).sort()).toEqual(Object.keys(GOLDEN).sort());
   });

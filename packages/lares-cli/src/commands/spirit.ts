@@ -105,10 +105,10 @@ import type { ParsedArgs } from "../parse-args.js";
 // stdin reads, the clock and the hand gate, and carries the core's names on for its suites.
 export {
   ATTENTION_TITLES, DEEP_CARRY, MEMORY_PREFIX, OM_CAP_CHARS, PRECOMPACT_CARD_CHARS, PRESENCE_CAP,
-  RECORD_BUDGET_BYTES, RESIDUE_CAP_CHARS, SHRINE_SLOTS, TRUE_UP_EVERY, WAKING_SLOT_BUDGETS,
-  advisoryLine, ashLedgerOf, budgetRefusal, compactionTitle, conflictStanza, crossingsOf, leaseOf, measure, omText,
+  RECORD_BUDGET_BYTES, RESIDUE_CAP_CHARS, SHRINE_SLOTS, TRUE_UP_EVERY,
+  advisoryLine, ashLedgerOf, compactionTitle, conflictStanza, crossingsOf, leaseOf, measure, omText,
   presenceLine, presenceOf, residueOf, residueTitle, secretCount, shq, sideOf, slotBody, slotDigest, stanzaVersions, starterText,
-  testimonyLines, wakingCap,
+  testimonyLines,
 } from "@lararium/mesh/spirit-shrine";
 
 /** Every verb the spirit door answers. */

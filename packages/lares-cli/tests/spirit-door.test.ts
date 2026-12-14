@@ -47,7 +47,7 @@ vi.mock("../src/env.js", async (orig) => ({
   vesselDid: async () => "0x" + "ab".repeat(32),
 }));
 
-import { cmdSpirit, shrineCarrier, SHRINE_SLOTS, omText, residueOf, slotBody, ashLedgerOf, OM_CAP_CHARS, WAKING_SLOT_BUDGETS, RECORD_BUDGET_BYTES, MEMORY_PREFIX, RESIDUE_CAP_CHARS } from "../src/commands/spirit.js";
+import { cmdSpirit, shrineCarrier, SHRINE_SLOTS, omText, residueOf, slotBody, ashLedgerOf, OM_CAP_CHARS, RECORD_BUDGET_BYTES, MEMORY_PREFIX, RESIDUE_CAP_CHARS } from "../src/commands/spirit.js";
 import { residueFilter } from "@lararium/mesh/spirit-shrine";
 import { COMPACTION_DISPLAY, COMPACTION_WORD } from "../src/spirit-words.js";
 import { COMMANDS } from "../src/bin/lares.js";
@@ -67,7 +67,7 @@ const SIDE = `${MEMORY_PREFIX}presence/lares-alpha`;
 const ONE = URI;
 /** A slot's digest as the door hands it back: the first 16 hex of the sha256 of its body. */
 const digest = (body: string): string => createHash("sha256").update(body).digest("hex").slice(0, 16);
-const OPEN_CAP = WAKING_SLOT_BUDGETS["#/open"]!;
+const LONG_SLOT = 5000;
 const OPEN = "!! Open\n\n* a loop";
 const LEDGER_TITLE = `${MEMORY_PREFIX}state/ashes-2026-11`;
 const FULL = "sha256:" + "f5".repeat(32);
@@ -473,20 +473,12 @@ describe("ah trues one slot through the tiddler door's put on the slot's own tit
     expect(error(r).message).toContain("kept moving");
   });
 
-  test("a waking slot past its cap refuses by name and names hum --fold", async () => {
-    stage();
-    const r = await run(argv(["ah", "lares-alpha"], { slot: "#/open", text: "z".repeat(OPEN_CAP + 1) }));
-    expect(error(r).code).toBe("spirit-slot-over-budget");
-    expect(error(r).message).toContain("lares spirit hum lares-alpha fold='#/open'");
-    expect(slotPuts().length > 0).toBe(false);
-  });
-
-  test("#/attention refuses past 1024 bytes; a write to #/open at its cap lands", async () => {
+  test("large waking slot writes land", async () => {
     stage({ slotTexts: { "#/attention": "!! Where" } });
-    const r = await run(argv(["ah", "lares-alpha"], { slot: "#/attention", text: "z".repeat(1025) }));
-    expect(error(r).code).toBe("spirit-slot-over-budget");
-    const ok = await run(argv(["ah", "lares-alpha"], { slot: "#/open", text: "z".repeat(OPEN_CAP) }));
-    expect(ok.exit).toBe(0);
+    for (const slot of ["#/open", "#/attention"]) {
+      const r = await run(argv(["ah", "lares-alpha"], { slot, text: "z".repeat(LONG_SLOT) }));
+      expect(r.exit, JSON.stringify(r.printed)).toBe(0);
+    }
   });
 
   test("a #/grant write past 1024 bytes lands: only the waking slots refuse", async () => {
@@ -546,10 +538,10 @@ describe("ah trues one slot through the tiddler door's put on the slot's own tit
 });
 
 describe("hum measures and folds", () => {
-  test("a waking slot against its cap, the oversize named", async () => {
+  test("a large waking slot carries its measured size without a cap", async () => {
     stage({ slotBytes: { "#/open": 2100 } });
     const r = await run(argv(["hum", "lares-alpha"]));
-    expect(data(r)["oversize"]).toEqual(["#/open"]);
+    expect(data(r)["oversize"]).toEqual([]);
     expect(data(r)["total"]).toBe(3300);
   });
 
@@ -1343,11 +1335,14 @@ describe("bunrei: many instances wear one pet, and none locks another out", () =
     for (const w of ["* a", "* b", "* c"]) expect(landed).toContain(w);
   });
 
-  test("a stanza past twice the slot's budget refuses by name with the hum cure", async () => {
-    stage({ open: `!! Open\n\n${"o".repeat(OPEN_CAP - 20)}` });
-    const r = await run(argv(["ah", "lares-alpha"], { slot: "#/open", text: "m".repeat(OPEN_CAP * 2 + 200), base: "0000000000000000" }));
-    expect(error(r).code).toBe("spirit-slot-over-budget");
-    expect(error(r).message).toContain("lares spirit hum lares-alpha fold='#/open'");
+  test("a large conflict stanza preserves both writes", async () => {
+    stage({ open: "!! Open\n\nstanding" });
+    const words = "m".repeat(LONG_SLOT);
+    const r = await run(argv(["ah", "lares-alpha"], { slot: "#/open", text: words, base: "0000000000000000" }));
+    expect(r.exit, JSON.stringify(r.printed)).toBe(0);
+    const landed = String(slotPuts().at(-1)!.args["text"]);
+    expect(landed).toContain("standing");
+    expect(landed).toContain(words);
   });
 
   test("hum's fold retries at slot grain past a sibling's write, finds its line by content, and burns only after the patch lands", async () => {
@@ -1664,45 +1659,10 @@ describe("om and hum answer the spirit as a folded carrier the wiki renders", ()
     expect(data(r)["starter"]).toBe(true);
   });
 
-  test("a bare hum folds an over-budget slot's settled dated lines to the ash ledger, holding gems and unsettled lines", async () => {
-    const old = "* ''Old loop (2026-11-20):'' settled thing";
-    const ruling = "* ''Rulings of the night (2026-11-21):'' the operator ruled \"reach 4\"";
-    const undated = "* ''The raise:'' owed";
-    const today = "* ''Today (2026-11-24):'' still moving";
-    stage({ open: `!! Open\n\n${old}\n${ruling}\n${undated}\n${today}`, slotBytes: { "#/open": OPEN_CAP + 10 } });
+  test("a bare hum leaves slot text intact regardless of size", async () => {
+    stage({ open: "!! Open\n\n* ''Old (2020-01-01):'' x", slotBytes: { "#/open": LONG_SLOT } });
     const r = await run(argv(["hum", "lares-alpha"]));
     expect(r.exit).toBe(0);
-    expect(String(puts(LEDGER)[0]!.args["append"])).toContain("Old loop");
-    expect(String(puts(LEDGER)[0]!.args["append"])).not.toContain("Rulings");
-    expect(slotPuts().at(-1)!.args["text"]).toBe(`!! Open\n\n${ruling}\n${undated}\n${today}`);
-    const entries = data(r)["slotFold"] as Array<{ slot: string; folded: number; held: Array<{ why: string }> }>;
-    expect(entries).toHaveLength(1);
-    expect(entries[0]).toMatchObject({ slot: "#/open", folded: 1 });
-    expect(entries[0]!.held.map((x) => x.why).sort()).toEqual(["current", "gem", "undated"]);
-  });
-
-  test("a bare hum holds every dated line that names the operator in any form, a approval, an ask, or any quote mark; only a plain dated trace folds", async () => {
-    const plain = "* ''Old loop (2026-11-20):'' settled thing";
-    const shapes = [
-      "* (2026-11-20) the operator asked for the wider read",
-      "* (2026-11-20) Telarus wants the door shut by noon",
-      "* (2026-11-20) approved: the plan stands",
-      "* (2026-11-20) the human asked for a pause",
-      "* (2026-11-20) it wants a retry",
-      "* (2026-11-20) the word \"keep\" rides here",
-    ];
-    stage({ open: `!! Open\n\n${plain}\n${shapes.join("\n")}`, slotBytes: { "#/open": OPEN_CAP + 10 } });
-    const r = await run(argv(["hum", "lares-alpha"]));
-    const entries = data(r)["slotFold"] as Array<{ folded: number; held: Array<{ why: string }> }>;
-    expect(String(puts(LEDGER)[0]!.args["append"])).toContain("Old loop");
-    for (const line of shapes) expect(String(puts(LEDGER)[0]!.args["append"])).not.toContain(line.slice(2, 30));
-    expect(entries[0]!.folded).toBe(1);
-    expect(entries[0]!.held.filter((x) => x.why === "gem")).toHaveLength(shapes.length);
-  });
-
-  test("a bare hum leaves a slot inside its budget alone", async () => {
-    stage({ open: "!! Open\n\n* ''Old (2020-01-01):'' x" });
-    await run(argv(["hum", "lares-alpha"]));
     expect(puts(LEDGER)).toEqual([]);
     expect(slotPuts()).toEqual([]);
   });

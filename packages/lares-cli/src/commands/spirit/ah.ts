@@ -11,7 +11,7 @@ import { summons } from "./summon.js";
 
 import { sourceText } from "./words.js";
 
-import { INSTANCE_ID, CAS_ROUNDS, DISTILL_SLOT, SLOT_DIGEST, SPIRIT_RECIPE, SpiritRefusal, ashLedgerOf, bytesOf, foldOut, ledgerDescription, presenceRead, redactedText, tiddlersOf, shq, slotDigest, slotMissing, wakingCap, writerField, cardField, cardSlotHeld, type SpiritAwake, type SpiritRecord, type SpiritTiddler } from "@lararium/mesh/spirit-shrine";
+import { INSTANCE_ID, CAS_ROUNDS, DISTILL_SLOT, SLOT_DIGEST, SPIRIT_RECIPE, SpiritRefusal, ashLedgerOf, bytesOf, foldOut, ledgerDescription, presenceRead, redactedText, tiddlersOf, shq, slotDigest, slotMissing, writerField, cardField, cardSlotHeld, type SpiritAwake, type SpiritRecord, type SpiritTiddler } from "@lararium/mesh/spirit-shrine";
 
 import { STACK_SLOT, capLine } from "@lararium/mesh/spirit-stack";
 
@@ -129,7 +129,7 @@ async function ah(args: ParsedArgs, ctx: C): Promise<number> {
   if (self !== null) await joinPresence(args, rec, self, ctx);
   emit(args, {
     ok: true, data: { pet, uri: rec.uri, slot, ...(spoke === null ? {} : { span: spoke }), ...receipt },
-    human: () => console.log(`${String(receipt["decision"])}: ${rec.uri}${slot} (${String(receipt["bytes"])} bytes${wakingCap(rec.budgets, slot) === null ? "" : ` of ${wakingCap(rec.budgets, slot)}`})\n  base: ${String(receipt["canonicalHash"] ?? "")}`),
+    human: () => console.log(`${String(receipt["decision"])}: ${rec.uri}${slot} (${String(receipt["bytes"])} bytes)\n  base: ${String(receipt["canonicalHash"] ?? "")}`),
   });
   return 0;
 }
