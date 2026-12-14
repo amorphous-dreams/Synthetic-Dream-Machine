@@ -2340,6 +2340,11 @@ test(`${name}: up-pours-every-face: a torn pour names the re-pour and the stand 
   assert.equal(r.status, 0, r.stderr);
   assert.match(r.stderr, /the stand's pour did not land whole \(the lines above name each face\); `lares wear N pour=true` pours one again/);
 });
+test(`${name}: up-lands-the-forge-shards: a held key draws the shard land after the pour, and with no host lares on PATH the stand names the hand cure and still answers 0`, { skip }, async () => {
+  const r = await run(shim, ["up"], { envFile: PULAMA_ENV, env: { FAKE_RUNNING_ID: "cid", FAKE_CUSTODY_OUTPUT: KEY_HELD, FAKE_CENSUS_JSON: WORN_JSON } });
+  assert.equal(r.status, 0, r.stderr);
+  assert.match(r.stderr, /the forge shards (?:stay unlanded \(no host node or lares on PATH\)|did not land)[^\n]*node tools\/forge-shards\.mjs land/);
+});
 test(`${name}: rewear-after-a-bare-wear: under a pūlama, a dial that names no face and leaves none worn wears the face last worn`, { skip }, async () => {
   const r = await run(shim, ["wear"], { envFile: PULAMA_ENV, wornFace: 1, env: { FAKE_RUNNING_ID: "cid", FAKE_CENSUS_JSON: NONE_WORN_JSON } });
   assert.equal(r.status, 0, r.stderr);
