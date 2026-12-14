@@ -33,7 +33,7 @@ export const commandLine = (command: string): string => (command.includes("`") ?
 
 /** The lines one fold writes: the slot's `has` line, then its buttons, a blank line between each. */
 function foldBody(slot: CarrierSlot, buttons: readonly string[]): string {
-  return `\n\n${[hasLine(slot.slot, [param("bytes", slot.bytes)], slot.first), ...buttons].join("\n\n")}\n\n`;
+  return `\n\n${[hasLine(slot.slot, [param("bytes", slot.bytes), param("first", slot.lines)], slot.first), ...buttons].join("\n\n")}\n\n`;
 }
 
 /**

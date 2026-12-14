@@ -85,3 +85,14 @@ test("a byte-zero oversized slot and its sibling follow the splitter's pages", (
   expect(pageOfSlot(text, "#/a", 50)).toBe(1);
   expect(pageOfSlot(text, "#/b/nested", 50)).toBe(2);
 });
+
+test("slot cards carry the first content line whole and count body lines", async () => {
+  const { slotHasLines } = await import("../src/read-gradient.js");
+  const long = "long ".repeat(60).trim();
+  const text = `<<~ ahu slot=\`#/a\`>>\n\n! Heading\n\n${long}\nsecond\n\n<<~/ahu>>\n<<~ ahu slot=\`#/b\`>>\n!! Only heading\n<<~/ahu>>\n`;
+  const slots = carrierSlots(text);
+  expect(slots[0]?.first).toBe(`Heading · ${long}`);
+  expect(slots[0]?.lines).toBe(4);
+  expect(slotHasLines(slots)[0]).toContain(`first/4 ~ Heading · ${long}`);
+  expect(slots[1]?.first).toBe("Only heading");
+});

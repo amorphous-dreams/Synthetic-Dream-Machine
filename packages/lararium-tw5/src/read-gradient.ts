@@ -281,5 +281,5 @@ export function memeGradient(
 
 /** The slot lines a meme's has-stack carries: one `has` line per top-level slot, its bytes and first line. */
 export function slotHasLines(slots: readonly CarrierSlot[]): string[] {
-  return slots.map((s) => hasLine(s.slot, [param("bytes", s.bytes)], s.first));
+  return slots.map((s) => hasLine(s.slot, [param("bytes", s.bytes), param("first", s.lines)], s.first));
 }

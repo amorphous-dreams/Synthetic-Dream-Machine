@@ -38,12 +38,12 @@ export function param(key: string, value: string | number | boolean): string {
   return `${key}/${/\s/.test(text) ? `[[${text}]]` : text}`;
 }
 
-/** A tagline, one line and short: the description or role a reader meets first. */
+/** A tagline carries the whole line the reader meets first. */
 function taglineOf(raw: string | null | undefined): string | null {
   if (typeof raw !== "string") return null;
   const line = raw.replace(/\s+/g, " ").trim();
   if (line === "") return null;
-  return line.length > 160 ? `${line.slice(0, 157)}...` : line;
+  return line;
 }
 
 /** THE `has` LINE: `<<~ has name=`…` params=`… ~ tagline`>>`. */
@@ -60,16 +60,22 @@ export interface CarrierSlot {
   readonly slot: string;
   readonly bytes: number;
   readonly first: string | null;
+  readonly lines: number;
 }
 
-/** The first prose line of a slot's body: its heading, the `!` marks dropped. */
+/** The slot's first content line with the nearest heading as its context (`heading · line`), or the heading alone. */
 function firstLineOf(body: string): string | null {
+  let heading: string | null = null;
   for (const line of body.split("\n")) {
     const bare = line.trim();
     if (bare === "" || bare.startsWith("<<~") || bare.startsWith("<<^")) continue;
-    return bare.replace(/^!+\s*/, "");
+    if (bare.startsWith("!")) {
+      heading = bare.replace(/^!+\s*/, "");
+      continue;
+    }
+    return heading === null ? bare : `${heading} · ${bare}`;
   }
-  return null;
+  return heading;
 }
 
 /** The span a block owns: its opener through its closer, and the line end that follows. */
@@ -82,5 +88,6 @@ export function blockSpan(text: string, block: AhuBlock): string {
 export function carrierSlots(text: string): CarrierSlot[] {
   return findTopLevelAhuBlocks(text).map((block) => ({
     slot: block.slot, bytes: byteLength(blockSpan(text, block)), first: firstLineOf(text.slice(block.bodyStart, block.bodyEnd)),
+    lines: text.slice(block.bodyStart, block.bodyEnd).trim() ? text.slice(block.bodyStart, block.bodyEnd).trim().split(/\r?\n/).length : 0,
   }));
 }
