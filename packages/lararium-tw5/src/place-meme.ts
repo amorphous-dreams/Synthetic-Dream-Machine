@@ -37,6 +37,7 @@ module-type: library
 
 import { STAGE_ROOT } from "@lararium/mesh/stage-roots";
 import { conflictWhy, decideIngest, QUOTEBLOCKED_CODE } from "./ingest-gate.js";
+import type { IngestOps } from "./ingest-gate.js";
 import { KAHEA_REF_RE } from "./meme-ast/ahu-scan.js";
 import { readCarrierEdges } from "./carrier-edges.js";
 import type { MemeDiagnostic } from "./meme-ast/diagnostics.js";
@@ -53,6 +54,10 @@ import {
   type Consequence, type FamilyFields, type FamilyReading, type FamilyReference, type FamilyView,
 } from "@lararium/mesh/family";
 import { carrierHash } from "@lararium/mesh/crypto";
+
+/** The memetic congruence this library carries inside the engine — the one a host door asks the engine for
+ *  (`Tw5Deserializer.memeticOps`), so the gate it runs parses through the VM's deserializer and grammar. */
+export { memeticIngestOps } from "./ingest-gate.js";
 
 type MaybePromise<T> = T | Promise<T>;
 
@@ -215,6 +220,10 @@ export interface PlaceMemeInput {
   readonly baseRecordsHash?: string | null;
   /** The digest the gate compares by; defaults to the tagged sha256 every other shore uses. */
   readonly hash?: (text: string) => string;
+  /** THE CONGRUENCE THE GATE READS THROUGH, from the engine. A host door hands over the VM's own memetic ops
+   *  (`Tw5Deserializer.memeticOps`), so the carrier parses, fences and grades inside the engine under the wiki's
+   *  grammar. A skin already inside the VM leaves it unset: the library's own ops ARE the engine's there. */
+  readonly ops?: IngestOps<TiddlerFields>;
   /** True where no person stands behind the placement (a watcher's wave): with no base it never adopts
    *  over records that say something else, and answers `conflict`, `no-base` (`ingest-gate`, rule 4½). */
   readonly unattended?: boolean;
@@ -551,7 +560,7 @@ async function evaluate(
     hash,
     ...(input.unattended === true ? { unattended: true } : {}),
     recordsAbsent: !group.includes(uri),
-  });
+  }, input.ops);
   if (decision.kind === "ingest") {
     const wall = stageMemeRefusal(uri);
     if (wall !== null) return { group, view, decision: { kind: "refuse", warnings: [wall.message], diagnostics: [wall] }, currentRenderHash };

@@ -176,7 +176,15 @@ export interface Tw5Deserializer {
    *  stamps the result in its `type` field so a rehydrated body renders native (the operator
    *  correction: TW5's `type`, never a `_lar_type` shadow). Undefined for an unknown extension. */
   contentTypeFromExt(ext: string): string | undefined;
+  /** THE MEMETIC CONGRUENCE AS THE ENGINE CARRIES IT: the three-way gate's ops from the VM's own place-meme library,
+   *  so INGEST's gate reads a carrier where LOAD does — the VM's deserializer lays the floor and splits the records,
+   *  and the wiki's grammar grades the parse. A host copy of the ops would read the host's deserializer and a grammar
+   *  cache that holds no wiki. */
+  memeticOps(): IngestOps<TiddlerFields>;
 }
+
+/** The library tiddler that carries the placement, and with it the gate's memetic ops, inside the engine. */
+const PLACE_MEME_MODULE = "lar:///ha.ka.ba/lararium/tw5/modules/place-meme";
 
 /**
  * The standard `Tw5Deserializer`, closing over an island's live engine. Both the
@@ -242,6 +250,7 @@ export function makeTw5Deserializer(engine: { readonly $tw: TW5Instance }): Tw5D
       const info = cfg.fileExtensionInfo?.[ext.charAt(0) === "." ? ext : "." + ext];
       return info?.type;
     },
+    memeticOps: () => (engine.$tw.modules.execute(PLACE_MEME_MODULE) as { memeticIngestOps: IngestOps<TiddlerFields> }).memeticIngestOps,
   };
 }
 
@@ -1555,7 +1564,7 @@ async function executeIngest(action: IngestAction, access: BagAccess, opts: Acti
       // The ONE placement law (place-meme.ts): group · gate · land · tombstone, over a bag sink.
       // The gesture's Synced-tree hash rides as the base the gate merges against.
       const placed = await placeMeme(
-        { uri, text: carrierText, baseHash: carrier.syncedHash, baseRecordsHash: carrier.syncedRecordsHash ?? null, hash: renderHash, ...(unattended ? { unattended } : {}) },
+        { uri, text: carrierText, baseHash: carrier.syncedHash, baseRecordsHash: carrier.syncedRecordsHash ?? null, hash: renderHash, ops: tw5.memeticOps(), ...(unattended ? { unattended } : {}) },
         bagMemeSink(access, action.toBag, action.changeId, o, { uri, floor: opts.floorCanon?.(action.toBag) ?? null }),
       );
       // An `ingest` receipt carries the placement's warnings — the quoteblock floor's account of a fence

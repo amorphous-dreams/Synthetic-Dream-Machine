@@ -3,13 +3,13 @@
   "canonicalTitle": "lar:///ha.ka.ba/lararium/plugins/lares/lararium",
   "compatibilityTitle": "$:/plugins/lares/lararium",
   "moduleManifestPath": "dist-plugin/lararium/module-manifest.json",
-  "moduleManifestSha256": "875da489ffea8e1ca404eb0f1856923e89de64ba114339808e7202a500717ef4",
+  "moduleManifestSha256": "12c44a2fb157e3aa80bec44854ced0c58d662a7c1521ad89184a59cb16d8ec8a",
   "sourceManifestPath": "dist-plugin/lararium/plugin-source-manifest.json",
-  "sourceManifestSha256": "ee4ce3d166887e6788202e0ed7b2e71b72260da2c710a72995a5fcf472af4a8a",
+  "sourceManifestSha256": "3475214a6ac6fdcd58f2edbb9c8c3d2638fda43c6004bf3d5c92c5dfe5ee96f2",
   "packTranscriptPath": "dist-plugin/lararium/pack-transcript.json",
-  "packTranscriptSha256": "7e0e1cd7c3ddf6dddda2d0f9e6303e1a015c00d192104006529aa136e77a9020",
+  "packTranscriptSha256": "09a55eb8804a5a092f73ab5e6b1d33ba5df9bbc1ff2025a94fefd0d780b2131e",
   "moduleCount": 49,
   "packedTiddlerCount": 97,
-  "pluginJsonSha256": "24ce68a4f07fa6827b5c84a288bea2e93c1478faa49312884966dc7603080857",
-  "pluginTw5Sha256": "dfa6d1dc9425957214b47ae581d674a9696d59cb8e61c4f87b265ca8b1dfc143"
+  "pluginJsonSha256": "ca4d73105d544762796cd5cf462c2d68ed9d9abe6fb7e116351c3216a8fbb8bf",
+  "pluginTw5Sha256": "147943634de1faeee415ee905630dbadf1bfd02e8095ec900310c23740e1e186"
 }

@@ -14,7 +14,7 @@ import { bootTestWiki, wikiSkip } from "./test-wiki.js";
 
 function absent(reason: string): Tw5Deserializer {
   const refuse = (): never => { throw new Error(`test-tw5: no engine — ${reason}`); };
-  return { deserialize: refuse, configText: refuse, parseFields: refuse, renderCarrier: refuse, serializeBundle: refuse, contentTypeFromExt: refuse };
+  return { deserialize: refuse, configText: refuse, parseFields: refuse, renderCarrier: refuse, serializeBundle: refuse, contentTypeFromExt: refuse, memeticOps: refuse };
 }
 
 /** The file's booted house wiki as a deserializer registry. */
