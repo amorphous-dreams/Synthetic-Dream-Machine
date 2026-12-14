@@ -21,6 +21,7 @@ import { AutomergeDocStore } from "@lararium/mesh/automerge-doc-store";
 import { seatHouseCanon } from "@lararium/mesh/kahu-canon-reach";
 import { type Verb } from "@lararium/mesh/verb-tiddler";
 import { makeActionReactorFor, HOUSE_CANON_READS_FLOOR } from "../src/action-handler.js";
+import { tw5 } from "./test-tw5.js";
 import { kahuHand, strangerHand } from "../../lararium-mesh/tests/kahu-reach-fixture.js";
 import { makeCatalogAccessor, libraryDocUrl } from "../src/catalog-accessor.js";
 import type { VerbContext } from "../src/verb-dispatcher.js";
@@ -43,7 +44,7 @@ describe("a register act lands its entry on its half", () => {
   test("C1 — CREATE under a lit face's reach writes the face's catalog, never the floor", async () => {
     const { repo, floor, face } = await stand();
     const bag = "lar:///ha.ka.ba/bags/split-ledger";
-    const reactor = makeActionReactorFor("CREATE", {
+    const reactor = makeActionReactorFor("CREATE", { tw5,
       composite: new CompositeStore(),
       reach: { repo, catalogUrl: floor.url, faceCatalogUrl: face.url, floorUrl: null },
     });
@@ -70,7 +71,7 @@ describe("a register act lands its entry on its half", () => {
   test("CONTROL — CREATE with no face catalog writes the floor", async () => {
     const { repo, floor } = await stand();
     const bag = "lar:///ha.ka.ba/bags/anon-floor";
-    const reactor = makeActionReactorFor("CREATE", { composite: new CompositeStore(), reach: { repo, catalogUrl: floor.url, floorUrl: null } });
+    const reactor = makeActionReactorFor("CREATE", { tw5, composite: new CompositeStore(), reach: { repo, catalogUrl: floor.url, floorUrl: null } });
     const out = await reactor({ bag }, ctx());
     expect(tiddlerText(ownEntry(floor.doc()?.tiddlers, bag))).toBe(out.docUrl);
   });
@@ -111,7 +112,7 @@ describe("house canon: one realm document, no catalog entry", () => {
     const floor = repo.create<LarDoc>(emptyLarDoc());
     const faces = await Promise.all([0, 1, 2].map((n) => openFaceCatalog(repo, faceCatalogDocUrl(secretOf(n)), secretOf(n))));
     const steward = await kahuHand(), stranger = await strangerHand("joined-without-admission");
-    const createAs = (n: number) => makeActionReactorFor("CREATE", {
+    const createAs = (n: number) => makeActionReactorFor("CREATE", { tw5,
       composite: new CompositeStore(),
       kahuReach: n === 0 ? steward : stranger,
       reach: { repo, catalogUrl: floor.url, faceCatalogUrl: faces[n]!.url, floorUrl: null, systemCanonUrl: async (bag: string) => realm[bag] ?? null },
@@ -146,7 +147,7 @@ describe("house canon: one realm document, no catalog entry", () => {
     expect(out).toMatchObject({ resolvedElsewhere: true, readsFloor: true, houseCanon: HOUSE_CANON_READS_FLOOR });
     expect(out.docUrl).toBeUndefined();
     expect(entriesNaming(bag)).toBe(0);
-    const clear = makeActionReactorFor("CLEAR", { composite: new CompositeStore(), kahuReach: await strangerHand("removed"), reach: { repo, catalogUrl: floor.url, floorUrl: null } });
+    const clear = makeActionReactorFor("CLEAR", { tw5, composite: new CompositeStore(), kahuReach: await strangerHand("removed"), reach: { repo, catalogUrl: floor.url, floorUrl: null } });
     await expect(clear({ bag }, ctx())).rejects.toMatchObject({ reason: "kahu-reach" });
     await repo.shutdown();
   }));

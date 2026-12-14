@@ -31,6 +31,7 @@ import { type VerbContext } from "../src/verb-dispatcher.js";
 import { carrierHash } from "@lararium/mesh/crypto";
 import { Repo } from "./wiki-shore-rig.js";
 import { registerActionReactors, makeFresherCanonReactor } from "../src/action-handler.js";
+import { tw5 } from "./test-tw5.js";
 import { VerbTable } from "../src/verb-dispatcher.js";
 
 const CANON = "lar:///ha.ka.ba/bags/probe";
@@ -57,7 +58,7 @@ async function rig() {
   composite.addLayer({ bagId: CANON, store: canon, writable: true, defaultWritable: false });
   composite.addLayer({ bagId: WORKING, store: working, writable: true, defaultWritable: true });
   const table = new VerbTable();
-  registerActionReactors(table, { composite });
+  registerActionReactors(table, { tw5, composite });
   let synced: string | null = null;
   let records: string | undefined;
   /** One seed wave of the carrier's bytes into canon, the gesture's synced base riding along. */
@@ -68,7 +69,7 @@ async function rig() {
     if (entry["decision"] === "ingest" || entry["decision"] === "noop") { synced = carrierHash(text); records = entry["canonicalHash"] as string | undefined; }
     return out;
   };
-  const fresher = makeFresherCanonReactor({ composite });
+  const fresher = makeFresherCanonReactor({ tw5, composite });
   const ask = async (args: Record<string, unknown> = {}) => fresher({ bag: CANON, ...args }, ctxOf(composite, "fresher-canon", args)) as Promise<Record<string, unknown>>;
   const canonTitles = async () => (await canon.listVisible()).filter((t) => t.startsWith(URI));
   return { canon, working, composite, seed, ask, canonTitles };
@@ -116,7 +117,7 @@ describe("a seed's INGEST warns of fresher canon under a working copy, and write
     await r.canon.put({ tiddler: { title: gone, text: "canon holds it" } }, hand);
     const args = { "source-uri": "file:///scratch/bags/probe", "to-bag": CANON, "change-id": "chg-del", carriers: [], deletions: [{ uri: gone, syncedHash: carrierHash("x") }] };
     const table = new VerbTable();
-    registerActionReactors(table, { composite: r.composite });
+    registerActionReactors(table, { tw5, composite: r.composite });
     const out = await table.get("INGEST")!(args, ctxOf(r.composite, "INGEST", args)) as Record<string, unknown>;
     expect((out["deletions"] as { declined: string[] }).declined).toEqual([gone]);
     expect((await r.canon.get(gone))?.tiddler["text"]).toBe("canon holds it");

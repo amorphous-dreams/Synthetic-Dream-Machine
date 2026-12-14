@@ -18,6 +18,7 @@ import { type Verb } from "@lararium/mesh/verb-tiddler";
 import { carrierHash } from "@lararium/mesh/crypto";
 import { Repo } from "./wiki-shore-rig.js";
 import { registerActionReactors } from "../src/action-handler.js";
+import { tw5 } from "./test-tw5.js";
 import { VerbTable, type VerbContext } from "../src/verb-dispatcher.js";
 
 const CANON = "lar:///ha.ka.ba/bags/probe";
@@ -46,7 +47,7 @@ async function rig() {
   composite.addLayer({ bagId: WORKING, store: working, writable: true, defaultWritable: true });
   composite.addLayer({ bagId: DRAFT, store: draft, writable: true, defaultWritable: false });
   const table = new VerbTable();
-  registerActionReactors(table, { composite });
+  registerActionReactors(table, { tw5, composite });
   const ingestCanon = async (text: string) => {
     const args = { "source-uri": "file:///scratch/projections/bags/probe", "to-bag": CANON, "change-id": `chg-${Math.random()}`, carriers: [{ uri: URI, text, diskHash: carrierHash(text), syncedHash: null, ext: ".mem" }], unattended: true };
     return await table.get("INGEST")!(args, ctxOf(composite, "INGEST", args));

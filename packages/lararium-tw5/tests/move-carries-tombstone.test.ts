@@ -11,6 +11,7 @@ import { CompositeStore } from "@lararium/mesh/composite-store";
 import { emptyLarDoc } from "@lararium/mesh/base-doc";
 import { type Verb } from "@lararium/mesh/verb-tiddler";
 import { makeActionReactorFor, TombstoneTargetHoldsNothingRefusal } from "../src/action-handler.js";
+import { tw5 } from "./test-tw5.js";
 import { makeResolveReactor } from "../src/worker-data-verbs.js";
 import type { VerbContext } from "../src/verb-dispatcher.js";
 
@@ -29,7 +30,7 @@ async function rig() {
     stores.set(bag, store);
     composite.addLayer({ bagId: bag, store, writable: true, defaultWritable: bag === workingBag });
   }
-  const reactor = makeActionReactorFor("MOVE", { composite });
+  const reactor = makeActionReactorFor("MOVE", { tw5, composite });
   const run = async (from: string, to: string, title = "T", shadow = false, dryRun = false) => {
     const invocation = { requestId: "move-request", title: "move", action: "MOVE", args: {}, targets: [], batchMode: "best-effort", status: "pending", requestedBy: "test", requestedAt: "2026-10-12" } as unknown as Verb;
     const ctx = { daemon: composite, invocation, cap: async () => ({ ok: true }) } as unknown as VerbContext;

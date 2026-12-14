@@ -21,6 +21,7 @@ import { type MemeVerbOptions } from "../src/meme-verbs.js";
 import { makeTiddlerPutReactor, makeTiddlerDeleteReactor } from "../src/tiddler-verbs.js";
 import { makeDraftReactor } from "../src/wiki-draft-handlers.js";
 import { makeActionReactorFor } from "../src/action-handler.js";
+import { tw5 } from "./test-tw5.js";
 import { VerbDispatcher, VerbTable } from "../src/verb-dispatcher.js";
 import type { VerbContext } from "../src/verb-dispatcher.js";
 import { kahuHand } from "../../lararium-mesh/tests/kahu-reach-fixture.js";
@@ -107,7 +108,7 @@ describe("seat-canon-reach — the AI seat never writes house canon live", () =>
     const r = await rig();
     try {
       const run = async (verb: "ADD" | "COPY", args: Record<string, unknown>) =>
-        makeActionReactorFor(verb, { composite: r.composite, kahuReach: await kahuHand() })(args, ctxOf(r.composite, verb, "seat"));
+        makeActionReactorFor(verb, { tw5, composite: r.composite, kahuReach: await kahuHand() })(args, ctxOf(r.composite, verb, "seat"));
       await r.stores.get(WORKING)!.put({ tiddler: { title: "W", text: "W" }, meta: { changeId: "change:W" } }, hand);
       const before = r.heads();
       expect(await reasonOf(() => run("ADD", { title: "W", "from-bag": WORKING, "to-bag": LARES, "change-id": "c1" }))).toBe("seat-canon-reach");

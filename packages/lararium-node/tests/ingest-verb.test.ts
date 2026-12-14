@@ -26,6 +26,7 @@ import { VerbTable } from "../../lararium-tw5/src/verb-dispatcher.js";
 import { registerActionReactors } from "../../lararium-tw5/src/action-handler.js";
 import { kahuHand } from "../../lararium-mesh/tests/kahu-reach-fixture.js";
 import { memeticWikitextDeserializer, expandMemeRefs } from "../../lararium-tw5/src/deserializer.js";
+import { tw5 } from "../../lararium-tw5/tests/test-tw5.js";
 
 /** `bags/lares` is system canon: the suite stands as a Kahu hand (a counted admission AND a sentinel membership). */
 const KAHU = await kahuHand();
@@ -114,7 +115,7 @@ describe("INGEST — the gate composed with replace-by-group", () => {
     expect(edited).toContain("(ingested)"); // guard: heading drift must fail loud, not collapse to noop
 
     const table = new VerbTable();
-    registerActionReactors(table, { kahuReach: KAHU, composite });
+    registerActionReactors(table, { tw5, kahuReach: KAHU, composite });
     const handler = table.get("INGEST")!;
     const args = ingestArgs(edited, sha(canonical));
     const result = await handler(args, ctx(composite, args)) as Record<string, unknown>;
@@ -138,7 +139,7 @@ describe("INGEST — the gate composed with replace-by-group", () => {
     const before = await liveGroup(composite);
 
     const table = new VerbTable();
-    registerActionReactors(table, { kahuReach: KAHU, composite });
+    registerActionReactors(table, { tw5, kahuReach: KAHU, composite });
     const args = ingestArgs(source, sha(source));
     const result = await table.get("INGEST")!(args, ctx(composite, args)) as Record<string, unknown>;
 
@@ -156,7 +157,7 @@ describe("INGEST — the gate composed with replace-by-group", () => {
     const edited = source.replace(ENTRY_H1, "# Entry - DISK EDIT");
     expect(edited).not.toBe(source);
     const table = new VerbTable();
-    registerActionReactors(table, { kahuReach: KAHU, composite });
+    registerActionReactors(table, { tw5, kahuReach: KAHU, composite });
     // syncedHash names a THIRD state: disk moved AND the merge seat moved.
     const args = ingestArgs(edited, sha("some-older-projection"));
     const result = await table.get("INGEST")!(args, ctx(composite, args)) as Record<string, unknown>;
@@ -175,7 +176,7 @@ describe("INGEST — the gate composed with replace-by-group", () => {
     // (the shore's degraded-carrier surfacing, found live 2026-06-11).
     const broken = source.replace("<<^ code=`&#x0003;`", "```js\nunclosed fence\n<<^ code=`&#x0003;`");
     const table = new VerbTable();
-    registerActionReactors(table, { kahuReach: KAHU, composite });
+    registerActionReactors(table, { tw5, kahuReach: KAHU, composite });
     const args = ingestArgs(broken, sha(canonical));
     const result = await table.get("INGEST")!(args, ctx(composite, args)) as Record<string, unknown>;
 

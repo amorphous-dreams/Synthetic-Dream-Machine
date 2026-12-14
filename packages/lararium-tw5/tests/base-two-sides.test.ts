@@ -18,6 +18,7 @@ import { carrierHash } from "@lararium/mesh/crypto";
 import { decideIngest } from "../src/ingest-gate.js";
 import { MemoryTiddlerStore } from "../src/memory-store.js";
 import { registerActionReactors } from "../src/action-handler.js";
+import { tw5 } from "./test-tw5.js";
 import { VerbTable } from "../src/verb-dispatcher.js";
 import { placeMeme, readMeme, type MemeSink } from "../src/place-meme.js";
 import type { TiddlerFields } from "../src/deserializer.js";
@@ -113,7 +114,7 @@ function ctx(composite: CompositeStore, args: Record<string, unknown>): VerbCont
 
 async function ingest(composite: CompositeStore, carrier: Record<string, unknown>): Promise<Record<string, unknown>> {
   const table = new VerbTable();
-  registerActionReactors(table, { composite });
+  registerActionReactors(table, { tw5, composite });
   const args = { "source-uri": "file:///scratch", "to-bag": BAG, "change-id": "chg-two-sides", carriers: [carrier] };
   const result = await table.get("INGEST")!(args, ctx(composite, args)) as Record<string, unknown>;
   return (result["carriers"] as Array<Record<string, unknown>>)[0]!;

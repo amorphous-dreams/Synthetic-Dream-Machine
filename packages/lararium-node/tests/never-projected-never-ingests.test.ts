@@ -8,6 +8,7 @@ import type { VerbContext } from "@lararium/tw5";
 import { MemoryTiddlerStore } from "../../lararium-tw5/src/memory-store.js";
 import { VerbTable } from "../../lararium-tw5/src/verb-dispatcher.js";
 import { registerActionReactors } from "../../lararium-tw5/src/action-handler.js";
+import { tw5 } from "../../lararium-tw5/tests/test-tw5.js";
 
 const BAG = "lar:///ha.ka.ba/wikis/daemon/working";
 const allowCap = async (_a: CapabilityAccess, _b: string): Promise<CapabilityVerifyResult> => ({ ok: true });
@@ -18,7 +19,7 @@ function rig() {
   const composite = new CompositeStore();
   composite.addLayer({ bagId: BAG, store, writable: true, defaultWritable: true });
   const table = new VerbTable();
-  registerActionReactors(table, { composite });
+  registerActionReactors(table, { tw5, composite });
   return { store, ingest: async (uri: string) => {
     const text = carrierText(uri);
     const args = { "source-uri": "/mirror", "to-bag": BAG, "change-id": "chg-placement", carriers: [{ uri, file: `/mirror/${uri.slice(7)}.mem`, diskHash: "sha256:x", syncedHash: null, text }] };

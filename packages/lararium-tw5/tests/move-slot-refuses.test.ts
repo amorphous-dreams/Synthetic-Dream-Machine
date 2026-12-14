@@ -17,6 +17,7 @@ import { type Verb } from "@lararium/mesh/verb-tiddler";
 import { carrierHash } from "@lararium/mesh/crypto";
 import { MemoryTiddlerStore } from "../src/memory-store.js";
 import { makeActionReactorFor, registerActionReactors } from "../src/action-handler.js";
+import { tw5 } from "./test-tw5.js";
 import { VerbTable, type VerbContext } from "../src/verb-dispatcher.js";
 
 const CARRIER = "text/memetic-wikitext+tiddlywiki";
@@ -45,7 +46,7 @@ async function rig(verb: "MOVE" | "COPY") {
     composite.addLayer({ bagId: bag, store, writable: true, defaultWritable: bag === workingBag });
   }
   for (const record of RECORDS) await stores.get(workingBag)!.put(record, hand);
-  const reactor = makeActionReactorFor(verb, { composite });
+  const reactor = makeActionReactorFor(verb, { tw5, composite });
   const run = async (args: Record<string, unknown>) => {
     const invocation = { requestId: "move-request", title: "move", action: verb, args: {}, targets: [], batchMode: "best-effort", status: "pending", requestedBy: "test", requestedAt: "2026-11-14" } as unknown as Verb;
     const ctx = { daemon: composite, invocation, cap: async () => ({ ok: true }) } as unknown as VerbContext;
@@ -106,7 +107,7 @@ describe("a re-link re-homes a family whole", () => {
     await composite.put({ tiddler: { title: `${FROM}/path`, type: CARRIER, text: "its own meme" }, meta: { changeId: "c-path" } }, seed, { bag: BAG });
 
     const table = new VerbTable();
-    registerActionReactors(table, { composite });
+    registerActionReactors(table, { tw5, composite });
     const args = {
       "source-uri": "file:///scratch", "to-bag": BAG, "change-id": "chg-rename",
       carriers: [{ uri: URI, text: framed, diskHash: carrierHash(framed), syncedHash: null, ext: ".mem" }],

@@ -22,6 +22,7 @@ import type { KahuReachSource } from "@lararium/mesh/kahu-canon-reach";
 import type { OfferSigner } from "@lararium/mesh/canon-offer";
 import { seatedCharter } from "../../lararium-mesh/tests/charter-fixture.js";
 import { makeOfferMakeReactor, makeOfferListReactor, makeOfferShowReactor, type CanonOfferVerbOptions } from "../src/canon-offer-verbs.js";
+import { tw5 } from "./test-tw5.js";
 import type { VerbContext } from "../src/verb-dispatcher.js";
 import { strangerHand } from "../../lararium-mesh/tests/kahu-reach-fixture.js";
 import { pagePlaneEntries } from "../src/read-gradient.js";
@@ -68,7 +69,7 @@ async function rig() {
   await working.put({ tiddler: { title: "lar:///ha.ka.ba/bags/daemon/cap/x", text: "k" } }, hand);
   const boardHandle = repo.create<LarDoc>(emptyLarDoc());
   const opts = (reach: KahuReachSource | undefined, face: OfferSigner | null, shore: string | null = NEXUS): CanonOfferVerbOptions => ({
-    composite, ...(reach ? { kahuReach: reach } : {}),
+    composite, tw5, ...(reach ? { kahuReach: reach } : {}),
     nexus: async () => shore,
     board: async () => ({ doc: () => boardHandle.doc(), change: (fn) => { boardHandle.change(fn); } }),
     signer: () => (face ? () => face : null),

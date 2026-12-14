@@ -19,6 +19,7 @@ import { CompositeStore } from "@lararium/mesh/composite-store";
 import { emptyLarDoc } from "@lararium/mesh/base-doc";
 import { type Verb } from "@lararium/mesh/verb-tiddler";
 import { makeActionReactorFor } from "../src/action-handler.js";
+import { tw5 } from "./test-tw5.js";
 import { MemoryTiddlerStore } from "../src/memory-store.js";
 import type { VerbContext } from "../src/verb-dispatcher.js";
 import { Repo, shoreRig, turns, workingBag, personalBag, remote } from "./wiki-shore-rig.js";
@@ -33,7 +34,7 @@ const meme = (prose: string, title = URI): string =>
 async function ingest(composite: CompositeStore, text: string): Promise<Array<Record<string, unknown>>> {
   const invocation = { requestId: "ingest-heads", title: "ingest", action: "INGEST", args: {}, targets: [], batchMode: "best-effort", status: "pending", requestedBy: "test", requestedAt: "2026-10-25" } as unknown as Verb;
   const ctx = { daemon: composite, invocation, cap: async () => ({ ok: true }) } as unknown as VerbContext;
-  const result = await makeActionReactorFor("INGEST", { composite })(
+  const result = await makeActionReactorFor("INGEST", { tw5, composite })(
     { "source-uri": "file:///staged/one.mem", "to-bag": BAG, "change-id": "chg-heads-1", carriers: [{ uri: URI, text, diskHash: "sha256:00", syncedHash: null }] }, ctx,
   ) as Record<string, unknown>;
   return result["carriers"] as Array<Record<string, unknown>>;
@@ -42,7 +43,7 @@ async function ingest(composite: CompositeStore, text: string): Promise<Array<Re
 async function ingestWithGrant(composite: CompositeStore, input: { title: string; bag: string; source: string; mirrors: readonly { bagId: string; mirrorRoot: string; scope: string }[] }): Promise<Array<Record<string, unknown>>> {
   const invocation = { requestId: "ingest-placement", title: "ingest", action: "INGEST", args: {}, targets: [], batchMode: "best-effort", status: "pending", requestedBy: "test", requestedAt: "2026-10-25" } as unknown as Verb;
   const ctx = { daemon: composite, invocation, cap: async () => ({ ok: true }) } as unknown as VerbContext;
-  const result = await makeActionReactorFor("INGEST", { composite, diskMirrors: input.mirrors })(
+  const result = await makeActionReactorFor("INGEST", { tw5, composite, diskMirrors: input.mirrors })(
     { "source-uri": input.source, "to-bag": input.bag, "change-id": "chg-placement", carriers: [{ uri: input.title, text: meme("receipt-shaped content", input.title), diskHash: "sha256:01", syncedHash: null, file: `${input.source}/receipt.mem` }] }, ctx,
   ) as Record<string, unknown>;
   return result["carriers"] as Array<Record<string, unknown>>;

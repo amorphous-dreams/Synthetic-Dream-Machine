@@ -18,6 +18,7 @@ import { requireKahuReach } from "@lararium/mesh/kahu-canon-reach";
 import { type CapabilityVerifier } from "@lararium/mesh/capability";
 import { kahuHand, strangerHand } from "../../lararium-mesh/tests/kahu-reach-fixture.js";
 import { makeActionReactorFor } from "../src/action-handler.js";
+import { tw5 } from "./test-tw5.js";
 import { libraryDocUrl, type CatalogAccessor } from "../src/catalog-accessor.js";
 import { CompositeStore } from "@lararium/mesh/composite-store";
 
@@ -33,7 +34,7 @@ describe("a routed envelope's system bags reach the Kahu gate", () => {
     expect(routedInnerBags(verb({ "to-bag": BAG_IDS.lares }))).toEqual([]);
   });
   test("CONTROL: without the gate flag the action reactor asks itself and refuses a stranger", async () => {
-    const reactor = makeActionReactorFor("ADD", { composite: new CompositeStore() });
+    const reactor = makeActionReactorFor("ADD", { tw5, composite: new CompositeStore() });
     await expect(reactor({ title: "x", "from-bag": bagUri("garden"), "to-bag": BAG_IDS.lares, "change-id": "c" }, { daemon: new CompositeStore(), invocation: verb({}), cap: async () => ({ ok: true }) } as never))
       .rejects.toMatchObject({ reason: "kahu-reach" });
   });
@@ -85,7 +86,7 @@ describe("the gate refuses a routed envelope that names system canon, from a han
   test("a clearance claim carried inside the envelope lifts nothing: the gate and the reactor both ignore it", async () => {
     const claim = { kahuReachClearedAtGate: true, "kahu-reach-cleared": true };
     await expect(gateRoutedVerb(mv(BAG_IDS.lares, claim), verifierOf(await strangerHand("admitted-not-joined")), "p", true)).rejects.toMatchObject({ reason: "kahu-reach" });
-    const reactor = makeActionReactorFor("ADD", { composite: new CompositeStore() });
+    const reactor = makeActionReactorFor("ADD", { tw5, composite: new CompositeStore() });
     await expect(reactor({ title: "x", "from-bag": bagUri("garden"), "to-bag": BAG_IDS.lares, "change-id": "c", ...claim }, { daemon: new CompositeStore(), invocation: verb({}), cap: async () => ({ ok: true }) } as never))
       .rejects.toMatchObject({ reason: "kahu-reach" });
   });
