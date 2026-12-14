@@ -247,22 +247,8 @@ elif isinstance(w, str) and w.strip():
   else KEEP_SAID="the keep did not complete"; mkdir -p -- "$HOUSE/run" && : > "$(keep_owed_mark)"; printf '%s\n' 'lares-container: the keep did not complete (above, and in $HOUSE/run/keep-last.log); down goes on, and `lares rite keep` keeps by hand' >&2; fi
 }
 
-# Make every bound class as the operator, so the engine never makes one owned by root.
-ensure_house() {
-  for class in $HOUSE_CLASSES; do
-    mkdir -p -- "$HOUSE/$class" || die "cannot make $HOUSE/$class — make it as the operator, then run again"
-  done
-  mkdir -p -- "$HOUSE/forge/benches" || die "cannot make $HOUSE/forge/benches"
-  # The pūlama's state rests inside the hearth (a founding clears it); the keeper binds it at /pulama/state.
-  mkdir -p -- "$HOUSE/hearth/pulama" || die "cannot make $HOUSE/hearth/pulama"
-  # The one lock directory: the host's hands lock here and the forge binds it at /lar/lock (floor.lock).
-  mkdir -p -- "$HOUSE/lock" || die "cannot make $HOUSE/lock"
-  # A host directory at pulama/socket mounts nowhere (the socket rides a named volume); the shim names it and never removes it.
-  if [ -e "$HOUSE/pulama/socket" ]; then
-    printf 'lares-container: %s mounts nowhere (the pūlama'"'"'s socket rides a named volume); remove it by hand: rm -r -- %s\n' "$HOUSE/pulama/socket" "$HOUSE/pulama/socket" >&2
-  fi
-}
-
+# shellcheck source=tools/lares-container.d/house-binds.sh
+. "$HERE/lares-container.d/house-binds.sh"
 ENV_ARGS=""
 if [ -f "$ENV_FILE" ]; then ENV_ARGS=yes; fi
 
