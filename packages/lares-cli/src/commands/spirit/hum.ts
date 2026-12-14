@@ -12,7 +12,7 @@ import { summons } from "./summon.js";
 import { transcriptWitness } from "./transcript-witness.js";
 import { residueWords } from "./words.js";
 
-import { ASH_ROUNDS, CAS_ROUNDS, INSTANCE_ID, PET_NAME, PET_NAME_LAW, RESIDUE_CAP_CHARS, SLOT_DIGEST, SPIRIT_RECIPE, SpiritRefusal, advisoryLine, bytesOf, carryFields, carryDepth, carryParent, compactionTitle, foldAshLine, settledSlotLines, isCarry, measure, pickLine, redactedText, residueFields, residueFilter, residueHash, residueOf, residueTitle, tiddlersOf, shq, slotBody, slotDigest, slotMissing, spiritHash, titlesOf, type SpiritRecord } from "@lararium/mesh/spirit-shrine";
+import { ASH_ROUNDS, CAS_ROUNDS, INSTANCE_ID, PET_NAME, PET_NAME_LAW, RESIDUE_CAP_CHARS, SLOT_DIGEST, SPIRIT_RECIPE, SpiritRefusal, advisoryLine, carryFields, carryDepth, carryParent, compactionTitle, foldAshLine, settledSlotLines, isCarry, measure, pickLine, redactedText, residueFields, residueFilter, residueHash, residueOf, residueTitle, tiddlersOf, shq, slotBody, slotDigest, slotMissing, spiritHash, titlesOf, type SpiritRecord } from "@lararium/mesh/spirit-shrine";
 import { unreadWitness, witnessLine, witnessOf, witnessTally, type Witnessed } from "@lararium/mesh/spirit-witness";
 import { ACT_SLUG, LANDED_HEAD, STACK_SLOT, WORK_SLOT, actSlugOf, landWorkAct, profilesOf, spiritOf, stackLine, stackOf, workSlotActs } from "@lararium/mesh/spirit-stack";
 import { unfoldRank } from "@lararium/mesh/spirit-unfold";
@@ -114,23 +114,18 @@ async function humFinal(args: ParsedArgs, ctx: C, pet: string, fold: HumFold): P
   return { data: { lifts: out.lifts, homes: out.homes, otakiage: out.otakiage, refused: out.refused, residue: out.residue }, lines };
 }
 
-/**
- * A BARE HUM FOLDS AN OVER-BUDGET SLOT'S SETTLED LINES. The lane fold reads stream entries; the record's own slots grow by the
- * instances' hands and past their budget nothing trimmed them. Each over-budget slot folds its dated-before-today lines oldest
- * first, only as far as the excess runs, each through the manual fold's path (out of the slot, then burned to the month's ash
- * ledger). A ruling or an operator's quoted words stand gems and an undated or current line stands unsettled: both hold, named, never burned.
+/** A bare hum folds every slot's settled dated lines oldest first, except the stack.
+ * Operator words, rulings, quoted words, undated lines and current lines stay held.
  */
 async function humSlots(args: ParsedArgs, ctx: C, rec: Record_, pet: string): Promise<{ data: Array<Record<string, unknown>>; lines: string[] }> {
   const day = ctx.now().toISOString().slice(0, 10);
   const data: Array<Record<string, unknown>> = [];
   const out: string[] = [];
-  for (const s of measure(rec).slots.filter((x) => x.over && x.slot !== STACK_SLOT && x.budget !== null)) {
+  for (const s of measure(rec).slots.filter((x) => x.slot !== STACK_SLOT)) {
     const read = await readSlot(args, "hum", rec, s.slot);
     if (read === null) continue;
     const { fold, held } = settledSlotLines(read.body, day);
-    let excess = s.bytes - s.budget!;
-    const picked: string[] = [];
-    for (const line of fold) { if (excess <= 0) break; picked.push(line); excess -= bytesOf(line) + 1; }
+    const picked = fold;
     const gems = held.filter((h) => h.why === "gem").length;
     const burned: string[] = [];
     if (picked.length > 0) {
@@ -155,7 +150,7 @@ async function humSlots(args: ParsedArgs, ctx: C, rec: Record_, pet: string): Pr
       await writeSide(args, "hum", rec, { distilled: stamp.toISOString() });
     }
     data.push({ slot: s.slot, bytes: s.bytes, budget: s.budget, folded: burned.length, held: held.map((h) => ({ why: h.why, line: redactedText(h.line.trim()).slice(0, 120) })) });
-    out.push(`  ${s.slot} ${s.bytes} / ${s.budget}: ${burned.length} settled line(s) folded to the ash ledger${gems > 0 ? `; ${gems} gem line(s) held for a lift` : ""}${held.length - gems > 0 ? `; ${held.length - gems} unsettled held` : ""}`);
+    out.push(`  ${s.slot} ${s.bytes} bytes: ${burned.length} settled line(s) folded to the ash ledger${gems > 0 ? `; ${gems} gem line(s) held for a lift` : ""}${held.length - gems > 0 ? `; ${held.length - gems} unsettled held` : ""}`);
   }
   return { data, lines: out };
 }

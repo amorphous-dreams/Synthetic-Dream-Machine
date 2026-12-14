@@ -1659,12 +1659,41 @@ describe("om and hum answer the spirit as a folded carrier the wiki renders", ()
     expect(data(r)["starter"]).toBe(true);
   });
 
-  test("a bare hum leaves slot text intact regardless of size", async () => {
-    stage({ open: "!! Open\n\n* ''Old (2020-01-01):'' x", slotBytes: { "#/open": LONG_SLOT } });
+  test("a bare hum folds a slot's settled dated lines to the ash ledger, holding gems and unsettled lines", async () => {
+    const old = "* ''Old loop (2026-11-20):'' settled thing";
+    const ruling = "* ''Rulings of the night (2026-11-21):'' the operator ruled \"reach 4\"";
+    const undated = "* ''The raise:'' owed";
+    const today = "* ''Today (2026-11-24):'' still moving";
+    stage({ open: `!! Open\n\n${old}\n${ruling}\n${undated}\n${today}` });
     const r = await run(argv(["hum", "lares-alpha"]));
     expect(r.exit).toBe(0);
-    expect(puts(LEDGER)).toEqual([]);
-    expect(slotPuts()).toEqual([]);
+    expect(String(puts(LEDGER)[0]!.args["append"])).toContain("Old loop");
+    expect(String(puts(LEDGER)[0]!.args["append"])).not.toContain("Rulings");
+    expect(slotPuts().at(-1)!.args["text"]).toBe(`!! Open\n\n${ruling}\n${undated}\n${today}`);
+    const entries = data(r)["slotFold"] as Array<{ slot: string; folded: number; held: Array<{ why: string }> }>;
+    const open = entries.find((entry) => entry.slot === "#/open")!;
+    expect(open).toMatchObject({ slot: "#/open", folded: 1 });
+    expect(open.held.map((x) => x.why).sort()).toEqual(["current", "gem", "undated"]);
+  });
+
+  test("a bare hum holds every dated line that names the operator in any form, a approval, an ask, or any quote mark; only a plain dated trace folds", async () => {
+    const plain = "* ''Old loop (2026-11-20):'' settled thing";
+    const shapes = [
+      "* (2026-11-20) the operator asked for the wider read",
+      "* (2026-11-20) Telarus wants the door shut by noon",
+      "* (2026-11-20) approved: the plan stands",
+      "* (2026-11-20) the human asked for a pause",
+      "* (2026-11-20) it wants a retry",
+      "* (2026-11-20) the word \"keep\" rides here",
+    ];
+    stage({ open: `!! Open\n\n${plain}\n${shapes.join("\n")}` });
+    const r = await run(argv(["hum", "lares-alpha"]));
+    const entries = data(r)["slotFold"] as Array<{ slot: string; folded: number; held: Array<{ why: string }> }>;
+    expect(String(puts(LEDGER)[0]!.args["append"])).toContain("Old loop");
+    for (const line of shapes) expect(String(puts(LEDGER)[0]!.args["append"])).not.toContain(line.slice(2, 30));
+    const open = entries.find((entry) => entry.slot === "#/open")!;
+    expect(open.folded).toBe(1);
+    expect(open.held.filter((x) => x.why === "gem")).toHaveLength(shapes.length);
   });
 
   test("hum answers the carrier folded at pulse beside the slot measures", async () => {
