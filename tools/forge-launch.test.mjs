@@ -740,11 +740,38 @@ test("an act answers on the record's own breath, and the child's end hums after 
   let exited;
   const launch = async (_args, deps) => { exited = deps.exited; deps.out(JSON.stringify({ ok: true, pid: 7 })); };
   const open = { title: "lar:///ha.ka.ba/memory/wake/x", asked: "m", kind: "launch", ask: { cap: "claude-cli", prompt: wakeOf("ferry", 2), cwd: "/home/forge", model: null, log: null, branch: null } };
-  await actOn(open, async (title, fields) => { puts.push([title, fields]); }, { launch, probe: async () => ({ ok: true }) });
+  await actOn(open, async (title, fields) => { puts.push([title, fields]); }, { launch, probe: async () => ({ ok: true }), back: async () => null });
   exited(0, null);
   await new Promise((r) => setImmediate(r)); await new Promise((r) => setImmediate(r));
   deepStrictEqual(puts.map(([, f]) => f.breath), ["om", "hum"]);
   equal(puts[1][1].exit, "code=0 signal=none");
+});
+
+test("a body that ends without its own hum has its return handed back through the one hum door, and one that already returned owes nothing", async () => {
+  const { handBack, actOn } = await import("./forge-launch.mjs");
+  const title = "lar:///ha.ka.ba/memory/wake/x";
+  const open = { title, asked: "m", kind: "launch", ask: { cap: "claude-cli", prompt: wakeOf("ferry", 2), cwd: "/home/forge", model: null, log: null, branch: null } };
+  const hums = [];
+  const hum = async (args) => { hums.push(args); };
+  // Owed: the wake names no `returned`.
+  deepStrictEqual(await handBack(open, 0, null, { read: async () => [{ title, breath: "hum" }], hum }), { pet: "ferry", bearing: "ferry.crosses.2" });
+  equal(hums.length, 1);
+  deepStrictEqual(hums[0].slice(0, 2), ["ferry", "bearing=ferry.crosses.2"]);
+  ok(hums[0][2].startsWith("text=the body ended without its own hum (exit code=0 signal=none)"), hums[0][2]);
+  ok(hums[0][2].includes(title), "the report names the wake");
+  // Not owed: the body's own hum already named its return.
+  equal(await handBack(open, 0, null, { read: async () => [{ title, breath: "hum", returned: "lar:///r@sha256-x" }], hum }), null);
+  equal(hums.length, 1, "a returned wake lands no second return");
+  // A prompt outside the wake line reads no stream to hand back for.
+  equal(await handBack({ ...open, ask: { ...open.ask, prompt: "hello" } }, 0, null, { read: async () => [], hum }), null);
+  // Wired into the child's end: the hum breath lands first, then the hand-back.
+  const order = [];
+  let exited;
+  const launch = async (_args, deps) => { exited = deps.exited; deps.out(JSON.stringify({ ok: true, pid: 7 })); };
+  await actOn(open, async (_t, fields) => { order.push(fields.breath); }, { launch, probe: async () => ({ ok: true }), back: async (o, code) => { order.push(`back:${o.title === title}:${code}`); } });
+  exited(1, null);
+  await new Promise((r) => setImmediate(r)); await new Promise((r) => setImmediate(r));
+  deepStrictEqual(order, ["om", "hum", `back:true:1`]);
 });
 
 test("a shore of many asks dials the ground once: concurrent readiness shares one probe in flight, and the next pass probes anew", async () => {
