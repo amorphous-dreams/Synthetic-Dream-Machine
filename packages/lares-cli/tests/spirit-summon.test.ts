@@ -125,7 +125,8 @@ const SEAT = () => ({ refusal: "hand-act-only" }) as never;
 const SHRINE = "lar:///ha.ka.ba/shrine/spirit/lares-alpha";
 const ORDERS = "<<~ ahu slot=`#/orders`>>\n\nRead PR 412 cold and hand back three findings.\n\n<<~/ahu>>";
 /** The offering Spirit's shrine standing whole, its pin the canonical hash the meme lens answers. */
-function shrine(orders = ORDERS): string {
+function shrine(orders = ORDERS, drives: string | null = "!! The course entries this Spirit carries\n\n# Read PR 412 cold."): string {
+  if (drives !== null) h.store.set(`${SHRINE}#/work-drives`, { fields: { text: drives }, rev: 1 });
   h.carriers.set(SHRINE, `${orders}\n<<~ ahu slot=\`#/open\`>>\n<<~/ahu>>\n<<~ ahu slot=\`#/attention\`>>\n<<~/ahu>>\n<<~ ahu slot=\`#/grant\`>>\n<<~/ahu>>`);
   return `${SHRINE}@${createHash("sha256").update(h.carriers.get(SHRINE)!).digest("hex")}`;
 }
@@ -185,6 +186,52 @@ describe("a wake crosses as msg", () => {
       .toEqual({ to: PET, shrine: `${SHRINE}@${"a".repeat(64)}`, bearing: "reader.cold.n2", cap: "claude-cli" });
     expect(msgWakeOf(line([`to=${PET}`, "note=hello"]))).toBeNull();
     expect(msgWakeOf({ ...line([`shrine=${SHRINE}`]), command: "put" })).toBeNull();
+  });
+});
+
+describe("the summons door trues (founding night)", () => {
+  const HEX = "ab".repeat(32);
+  test("a shrine pin reads the hash forms the get door hands: bare hex, sha256:<hex>, card:sha256:<hex>", () => {
+    for (const hash of [HEX, `sha256:${HEX}`, `card:sha256:${HEX}`]) expect(shrinePinOf(`${SHRINE}@${hash}`), hash).toEqual({ uri: SHRINE, hash: HEX, pet: "lares-alpha" });
+    for (const bad of [`sha256:${HEX.slice(1)}`, `card:${HEX}x`, `md5:${HEX}`]) expect(shrinePinOf(`${SHRINE}@${bad}`), bad).toBeNull();
+  });
+  test("a msg summons pinned by the prefixed hash wakes the same wake as the bare hex", async () => {
+    const pin = shrine();
+    const hex = pin.split("@")[1]!;
+    const cap = stub();
+    expect((await run(summon("reader.cold.n2", `${SHRINE}@sha256:${hex}`), { launch: cap.launch })).exit).toBe(0);
+    expect(cap.asks[0]).toMatchObject({ on: wakeOf("reader.cold.n2", pin), prompt: expect.stringContaining(`shrine=${pin} `) });
+  });
+  test("a note and an about ride the summoned entry and the wake, under errand fields beside the entry's own", async () => {
+    const pin = shrine(ORDERS, null);
+    const r = await run(summon("reader.cold.n2", pin, { note: "read PR 412 cold", about: `${M}state/course` }));
+    expect(r.exit).toBe(0);
+    const entry = [...h.store.values()].map((v) => v.fields).find((f) => f["stream"] === PET && f["bearing"] === "reader.cold.n2")!;
+    expect(entry).toMatchObject({ "errand-note": "read PR 412 cold", "errand-about": `${M}state/course`, about: pin });
+    expect(fieldsOf(wakeOf("reader.cold.n2", pin, { note: "read PR 412 cold", about: `${M}state/course` }))).toMatchObject({ "errand-note": "read PR 412 cold" });
+  });
+  test("the om hands the body its errand: the note and the about stand in its lead", async () => {
+    const pin = shrine(ORDERS, null);
+    await run(summon("reader.cold.n2", pin, { note: "read PR 412 cold", about: `${M}state/course` }));
+    const om = await run(argv(["om", PET], { shrine: pin, bearing: "reader.cold.n2" }));
+    expect(JSON.stringify(om.printed)).toContain("read PR 412 cold");
+    expect(JSON.stringify(om.printed)).toContain(`${M}state/course`);
+  });
+  test("a shrine holding no open act and a summons carrying no errand refuse summons-no-task, naming the cure, and start nothing", async () => {
+    const pin = shrine(ORDERS, null);
+    const cap = stub();
+    const r = await run(summon("reader.cold.n2", pin), { launch: cap.launch });
+    expect(error(r).code).toBe("summons-no-task");
+    expect(error(r).message).toContain("lares spirit found work=cold-reader");
+    expect(cap.asks).toHaveLength(0);
+    expect(fieldsOf(wakeOf("reader.cold.n2", pin))).toBeNull();
+    // A heading alone holds no act.
+    expect(error(await run(summon("reader.cold.n3", shrine(ORDERS, "!! The course entries this Spirit carries\n"))) ).code).toBe("summons-no-task");
+  });
+  test("a malformed note or about refuses before anything lands", async () => {
+    const pin = shrine();
+    expect(error(await run(summon("reader.cold.n2", pin, { note: "x".repeat(301) }))).code).toBe("launch-note-malformed");
+    expect(error(await run(summon("reader.cold.n2", pin, { about: "not-a-record" }))).code).toBe("launch-about-malformed");
   });
 });
 

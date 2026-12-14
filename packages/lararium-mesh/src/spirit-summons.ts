@@ -24,7 +24,7 @@
  * The pin, its refusals and the one wake line stand in `shrine-pin.ts`, re-exported here.
  */
 import { sha256HexSync } from "./crypto.js";
-import { SPIRIT_BEARING, pinLine, shrinePinOf, streamAddress, summonCall, wakeLineOf, type ShrinePin } from "./shrine-pin.js";
+import { SPIRIT_BEARING, pinLine, recordRefOf, shrinePinOf, streamAddress, summonCall, wakeLineOf, type ShrinePin } from "./shrine-pin.js";
 import { MEMORY_PREFIX, PET_NAME, SpiritRefusal, shq } from "./spirit-shrine.js";
 export * from "./shrine-pin.js";
 
@@ -46,10 +46,19 @@ export const HOST_PATH = /^\/[^\s\0]{0,1023}$/;
  * act (a route, a lei's stringing, a promote, a kāpae's y, the vault sit outside every seat).
  */
 /** The launch params a summons takes, each one word, in the order its hash reads them. */
-export const LAUNCH_KEYS = ["cap", "model", "workdir", "branch", "log", "repo", "for", "body", "current", "depth", "bench", "kind", "doors-only"] as const;
+export const LAUNCH_KEYS = ["cap", "model", "workdir", "branch", "log", "repo", "for", "body", "current", "depth", "bench", "kind", "doors-only", "note", "about"] as const;
 export type LaunchKey = (typeof LAUNCH_KEYS)[number];
+/**
+ * THE ERRAND RIDES THE ENTRY (summons-door-trues): a summons's `note` (one line) and `about` (a `lar:` pointer) reach the woken body
+ * through its `summoned` entry, where the om reads them back. The entry already holds its own `note` and `about`, so these two
+ * params rest under `errand-*` fields.
+ */
+const ERRAND_FIELD: Readonly<Partial<Record<LaunchKey, string>>> = { note: "errand-note", about: "errand-about" };
+const fieldOfKey = (key: LaunchKey): string => ERRAND_FIELD[key] ?? key;
+/** The longest one-line errand note a summons carries (the msg door's own note law). */
+export const ERRAND_NOTE_MAX = 300;
 /** Every field the first `summoned` entry carries beside the stream's own: the pin, the offerer, the face, then the params. */
-export const LAUNCH_FIELDS = ["shrine", "offerer", "face", ...LAUNCH_KEYS] as const;
+export const LAUNCH_FIELDS = ["shrine", "offerer", "face", ...LAUNCH_KEYS.map(fieldOfKey)] as const;
 /**
  * THE ONE CRAFT A FORGE OFFERS A SUMMONS: `craft=` folded into `kind=` (one intent, one key; held-out-map
  * 2026-12-08-craft-kind-fork), so the summons names its stream's kind and every forge it reaches offers `node`.
@@ -118,7 +127,7 @@ export function launchOf(tag: StreamTag, shrine: ShrinePin, words: Readonly<Reco
 export function launchFields(launch: SummonLaunch): Record<string, string> {
   const out: Record<string, string> = { shrine: pinLine(launch.shrine), offerer: launch.offerer };
   if (launch.face !== null) out["face"] = String(launch.face);
-  for (const key of LAUNCH_KEYS) { const value = launch.params[key]; if (value !== undefined) out[key] = value; }
+  for (const key of LAUNCH_KEYS) { const value = launch.params[key]; if (value !== undefined) out[fieldOfKey(key)] = value; }
   return out;
 }
 
@@ -126,7 +135,8 @@ export function launchFields(launch: SummonLaunch): Record<string, string> {
 export function launchRead(tag: StreamTag, fields: Readonly<Record<string, string | undefined>>): SummonLaunch | null {
   const shrine = shrinePinOf(fields["shrine"]);
   if (shrine === null) return null;
-  return launchOf(tag, shrine, fields, fields["offerer"] ?? "", FACE_INDEX.test(fields["face"] ?? "") ? Number(fields["face"]) : null);
+  const words = { ...fields, note: fields["errand-note"], about: fields["errand-about"] };
+  return launchOf(tag, shrine, words, fields["offerer"] ?? "", FACE_INDEX.test(fields["face"] ?? "") ? Number(fields["face"]) : null);
 }
 
 /** The launch hash: the sha256 over the stream (pet, bearing) and its entry's fields, so the same pin, bearing and params name the same wake. */
@@ -155,6 +165,14 @@ export function launchHolds(launch: SummonLaunch): SpiritRefusal | null {
   // A Copilot body starts only on the lanai (tools/summon-launch.mjs holds no other Copilot shape).
   if (launch.launchCap === "copilot-cli" && doors !== "true") {
     return new SpiritRefusal("launch-copilot-doors-only", `launch-copilot-doors-only: a Copilot body starts only doors-only, the lares door alone; nothing started. Name it: \`${again} cap=copilot-cli doors-only=true\``, 4);
+  }
+  const note = paramOf(launch, "note");
+  if (note !== null && (/[\r\n]/.test(note) || [...note].length > ERRAND_NOTE_MAX)) {
+    return new SpiritRefusal("launch-note-malformed", `launch-note-malformed: the summons names a note of more than one line or over ${ERRAND_NOTE_MAX} characters; nothing started. Cut it to one line, and let a longer brief ride about=<lar: record>: \`${again} note=<one line>\``, 4);
+  }
+  const about = paramOf(launch, "about");
+  if (about !== null && recordRefOf(about) === null) {
+    return new SpiritRefusal("launch-about-malformed", `launch-about-malformed: the summons names an about that reads no lar: record; nothing started. Name one: \`${again} about=lar:///<record>\``, 4);
   }
   for (const key of ["workdir", "log"] as const) {
     const path = paramOf(launch, key);
@@ -210,7 +228,7 @@ export function shrineWakeLines(tag: StreamTag, shrine: ShrinePin, launch: Summo
     `environment: lares get title=${MEMORY_PREFIX}state/operator-environment recipe=default${faceArg}`,
     ...["#/orders", "#/open", "#/attention", "#/grant", "#/carry-shape"].map((name) => `${name.slice(2)}: ${slot(name)}`),
     ...(launch === null ? [`launch: no summoned entry stands on ${tag.pet} for this pin on ${tag.bearing}`] : [
-      ...Object.entries(launch.params).map(([key, value]) => `${key}: ${value}`),
+      ...Object.entries(launch.params).map(([key, value]) => `${key === "note" || key === "about" ? `errand ${key} (the summoner's task for you)` : key}: ${value}`),
     ]),
     `close: before you end, write the shrine's #/open slot (what you touched, what tested green, what stays open): lares spirit ah ${tag.pet} slot='#/open' add=<line>${faceArg}`,
     `hum (the stream's end): lares spirit hum ${tag.pet} bearing=${tag.bearing} file=-${faceArg} (the report on stdin; record=<uri> names one already landed)`,

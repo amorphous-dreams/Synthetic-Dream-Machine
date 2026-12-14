@@ -158,3 +158,32 @@ describe("one wake line: the core writes it and the host launch tool takes it", 
     expect(plan.argv[plan.argv.indexOf("-p") + 1]).toContain(`lares spirit om ${l.pet} shrine=${S.pinLine(PIN)} bearing=${l.bearing} face=1`);
   });
 });
+
+describe("the summons door trues: the pin's hash forms and the errand a summons carries", () => {
+  test("a pin takes the hash forms the get door hands, and stores bare hex", () => {
+    for (const word of [H, `sha256:${H}`, `card:sha256:${H}`]) expect(S.shrinePinOf(`${SHRINE}@${word}`)?.hash, word).toBe(H);
+    expect(S.pinHexOf(`card:${H}`)).toBe(H);
+    expect(S.pinHexOf(`sha256:${H.slice(1)}`)).toBeNull();
+  });
+  test("a note and an about ride the entry under errand fields, round-trip through launchRead, and change the launch hash", () => {
+    const plain = launch();
+    const errand = launch({ note: "read PR 412 cold", about: "lar:///ha.ka.ba/memory/state/course" });
+    const fields = S.launchFields(errand);
+    expect(fields).toMatchObject({ "errand-note": "read PR 412 cold", "errand-about": "lar:///ha.ka.ba/memory/state/course" });
+    expect(fields).not.toHaveProperty("note");
+    expect(fields).not.toHaveProperty("about");
+    expect(S.LAUNCH_FIELDS).toEqual(expect.arrayContaining(["errand-note", "errand-about"]));
+    expect(S.launchRead(TAG, fields)?.params).toMatchObject({ note: "read PR 412 cold", about: "lar:///ha.ka.ba/memory/state/course" });
+    expect(S.launchHashOf(errand)).not.toBe(S.launchHashOf(plain));
+  });
+  test("the wake's lead hands the body its errand, and a malformed note or about refuses", () => {
+    const errand = launch({ note: "read PR 412 cold", about: "lar:///ha.ka.ba/memory/state/course" });
+    const lead = S.shrineWakeLines(TAG, PIN, errand, 1);
+    expect(lead).toContain("read PR 412 cold");
+    expect(lead).toContain("lar:///ha.ka.ba/memory/state/course");
+    expect(S.launchHolds(errand)).toBeNull();
+    expect(S.launchHolds(launch({ note: "x".repeat(301) }))?.code).toBe("launch-note-malformed");
+    expect(S.launchHolds(launch({ note: "two\nlines" }))?.code).toBe("launch-note-malformed");
+    expect(S.launchHolds(launch({ about: "no-record" }))?.code).toBe("launch-about-malformed");
+  });
+});
