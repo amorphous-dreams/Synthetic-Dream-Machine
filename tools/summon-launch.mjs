@@ -177,7 +177,7 @@ export function realReaders(home = userInfo().homedir) {
   };
 }
 
-/** Read the existing Codex pool and model cache immediately before launch. */
+/** Read the existing Codex pool and model cache immediately before launch; returns the stale-signal note where one let the launch pass, else null. */
 export function codexPreflight(model, readers) {
   if (model !== null) {
     let cache;
@@ -188,6 +188,10 @@ export function codexPreflight(model, readers) {
   try { pool = readPool(readers.rolloutLines()); } catch { pool = null; }
   if (!pool) throw new LaunchRefused("codex-pool-unavailable", "codex-pool-unavailable: no readable pool record answered; nothing started. Wait for a recorded Codex pool reading.");
   const low = pool.windows.find((window) => window.left <= window.floor);
+  // A signal with no live window (both windows absent) reads a past depletion: it refuses nothing alone, since a refused launch writes
+  // no fresh rollout and the past reading would refuse forever. The launch proceeds, the summary names the stale signal, and Codex's own
+  // answer writes the rollout the next check reads (a pool still depleted then refuses on that new reading).
+  if (pool.signal && pool.windows.length === 0) return `stale pool signal, no live window: ${pool.summary}`;
   if (pool.signal || low) throw new LaunchRefused("codex-pool-floor", `codex-pool-floor: ${pool.summary}; nothing started. Wait for the affected window to reset.`);
 }
 
@@ -204,8 +208,9 @@ export const bearingWord = (bearing) => String(bearing).replaceAll(".", "_");
  * body exits silently.
  */
 export function launch(plan, { cwd = process.cwd(), log = null } = {}, deps = {}) {
+  let poolNote = null;
   if (plan.cap === "codex-cli") {
-    try { codexPreflight(plan.model, deps.codexReaders ?? realReaders(process.env.LARES_FORGE_HOME || undefined)); }
+    try { poolNote = codexPreflight(plan.model, deps.codexReaders ?? realReaders(process.env.LARES_FORGE_HOME || undefined)); }
     catch (error) { return Promise.reject(error); }
   }
   const spawn = deps.spawn ?? nodeSpawn;
@@ -230,7 +235,7 @@ export function launch(plan, { cwd = process.cwd(), log = null } = {}, deps = {}
       // THE FORGE WAITS ON ITS OWN CHILDREN: the launcher standing (the forge always does) hears the body end, and says so.
       if (typeof deps.exited === "function") child.once("exit", (code, signal) => deps.exited(code, signal));
       child.unref?.();
-      resolve({ pid: child.pid ?? null, log });
+      resolve({ pid: child.pid ?? null, log, poolNote });
     });
   });
 }
@@ -262,7 +267,7 @@ export async function run(argv, deps = {}) {
     const plan = launchPlan(o);
     if (o.dryRun) { say(JSON.stringify({ ok: true, dryRun: true, cap: plan.cap, argv: [plan.bin, ...plan.argv] })); return 0; }
     const started = await launch(plan, { cwd: o.cwd ?? process.cwd(), log: o.log }, deps);
-    say(JSON.stringify({ ok: true, cap: plan.cap, pid: started.pid, ...(started.log == null ? {} : { log: started.log }), argv: [plan.bin, ...plan.argv] }));
+    say(JSON.stringify({ ok: true, cap: plan.cap, pid: started.pid, ...(started.log == null ? {} : { log: started.log }), ...(started.poolNote ? { pool: started.poolNote } : {}), argv: [plan.bin, ...plan.argv] }));
     return 0;
   } catch (error) {
     if (!(error instanceof LaunchRefused)) throw error;

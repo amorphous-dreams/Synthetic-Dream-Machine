@@ -211,6 +211,22 @@ test("codex preflight checks the model and each reported pool window before spaw
   assert.equal(fake.calls.length, 1);
 });
 
+test("a pool signal with no live window starts and names the stale signal; a window at the floor still refuses", async () => {
+  const depleted = JSON.stringify({ payload: { rate_limits: { rate_limit_reached_type: "workspace_owner_credits_depleted" } } });
+  const atFloor = JSON.stringify({ payload: { rate_limits: { primary: { used_percent: 95, window_minutes: 300 }, secondary: { used_percent: 20, window_minutes: 10080 }, rate_limit_reached_type: "x" } } });
+  const readers = (line) => ({ modelsCache: () => "{}", rolloutLines: () => [line] });
+  const fake = fakeSpawn();
+  const stale = await answer(["cap=codex-cli", `prompt=${LINE}`], { ...fake, codexReaders: readers(depleted) });
+  assert.equal(stale.exit, 0);
+  assert.match(stale.out.pool, /stale pool signal.*workspace_owner_credits_depleted/);
+  assert.equal(fake.calls.length, 1);
+  const shut = fakeSpawn();
+  const refused = await answer(["cap=codex-cli", `prompt=${LINE}`], { ...shut, codexReaders: readers(atFloor) });
+  assert.equal(refused.exit, 2);
+  assert.equal(refused.out.code, "codex-pool-floor");
+  assert.equal(shut.calls.length, 0);
+});
+
 // ---- the lanai launch: doors-only per harness (a reader or surveyor wakes at place=lanai with no bench) ----
 const LARES_ONLY = { mcpServers: { lares: { command: "lares", args: ["mcp", "aho"] } } };
 
