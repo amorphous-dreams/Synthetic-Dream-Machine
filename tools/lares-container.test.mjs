@@ -3495,3 +3495,119 @@ test("the hand verbs the shims send to the pūlama stay the names it dispatches 
     assert.match(silent.stderr, /the census could not answer \(the census exec ended with status 1\), so what a stop would drop reads unknown/);
   });
 }
+
+// ── THE QUOTING GATE ─────────────────────────────────────────────────────────────────────────────────────────────────
+// Two shipped breaks slipped past every bench run: a backtick inside a double-quoted sh string runs as command
+// substitution (a die message that ran `docker rm -f`, a failure line that re-ran the forge-shards land), and a backtick
+// inside a PowerShell double-quoted string reads as an escape (a lone `u broke the whole ps1 parse). Review never caught
+// either; these cases do, each red naming the file, line and text. The sh gate reads the file with a house scanner (so it
+// holds where shellcheck stands absent) and, where shellcheck stands, runs its backtick-substitution and quote rules as well.
+// CI's shim cell (e2e-shards.yml, "Catfood surface controls") runs on ubuntu-latest, whose image carries both shellcheck
+// and pwsh, so there the ps1 parse check and shellcheck run for real; a host without either skips that half only.
+
+/** Lines where the shell would read a backtick as command substitution: outside single quotes, comments and `\`` escapes. */
+function shBackticks(src) {
+  const hits = new Set(); const lines = src.split("\n"); let line = 1; const stack = ["top"]; let heredoc = null;
+  const hit = (at) => hits.add(at);
+  for (let i = 0; i < src.length; i++) {
+    const c = src[i];
+    if (heredoc && c === "\n") {
+      let j = i + 1; let at = line + 1; let closed = false;
+      while (j <= src.length) {
+        const e = src.indexOf("\n", j); const ln = src.slice(j, e < 0 ? src.length : e);
+        if ((heredoc.dash ? ln.replace(/^\t+/, "") : ln) === heredoc.tag) { closed = true; break; }
+        if (!heredoc.quoted && /(^|[^\\])`/.test(ln)) hit(at);
+        if (e < 0) break;
+        j = e + 1; at += 1;
+      }
+      line = at; i = closed ? j - 1 : src.length; heredoc = null;
+      continue;
+    }
+    if (c === "\n") line += 1;
+    const x = stack[stack.length - 1];
+    if (x === "dq") {
+      if (c === "\\") { i += 1; if (src[i] === "\n") line += 1; } else if (c === '"') stack.pop();
+      else if (c === "`") hit(line);
+      else if (c === "$" && src[i + 1] === "(") { stack.push("cmd"); i += 1; }
+      continue;
+    }
+    if (c === "\\") { i += 1; if (src[i] === "\n") line += 1; } else if (c === "'") {
+      const e = src.indexOf("'", i + 1); if (e < 0) break;
+      line += src.slice(i + 1, e).split("\n").length - 1; i = e;
+    } else if (c === '"') stack.push("dq");
+    else if (c === "#" && (i === 0 || /[\s;|&(]/.test(src[i - 1]))) { const e = src.indexOf("\n", i); i = e < 0 ? src.length : e - 1; }
+    else if (c === "`") hit(line);
+    else if (c === "$" && src[i + 1] === "(") { stack.push("cmd"); i += 1; }
+    else if (c === ")" && x === "cmd") stack.pop();
+    else if (c === "<" && src[i + 1] === "<" && src[i + 2] !== "<") {
+      const m = /^<<(-?)\s*(['"]?)([A-Za-z_][A-Za-z0-9_]*)\2/.exec(src.slice(i, i + 80));
+      if (m) { heredoc = { dash: m[1] === "-", quoted: m[2] !== "", tag: m[3] }; i += m[0].length - 1; }
+    }
+  }
+  return [...hits].sort((a, b) => a - b).map((n) => `${n}: ${lines[n - 1]?.trim()}`);
+}
+
+/** Lines where a PowerShell double-quoted string holds a backtick escape that fails the parse: `u not followed by `{`. */
+function ps1BadEscapes(src) {
+  const hits = new Set(); const lines = src.split("\n"); let line = 1; const stack = ["top"];
+  for (let i = 0; i < src.length; i++) {
+    const c = src[i];
+    if (c === "\n") line += 1;
+    const x = stack[stack.length - 1];
+    if (x === "dq") {
+      if (c === "`") { if (src[i + 1] === "u" && src[i + 2] !== "{") hits.add(line); if (src[i + 1] === "\n") line += 1; i += 1; }
+      else if (c === '"') { if (src[i + 1] === '"') i += 1; else stack.pop(); }
+      else if (c === "$" && src[i + 1] === "(") { stack.push("cmd"); i += 1; }
+      continue;
+    }
+    if (c === "`") { i += 1; if (src[i] === "\n") line += 1; }
+    else if (c === "@" && (src[i + 1] === "'" || src[i + 1] === '"') && src[i + 2] === "\n") {
+      const close = src[i + 1] + "@"; const e = src.indexOf("\n" + close, i + 3);
+      if (e < 0) break;
+      const body = src.slice(i, e + 1); line += body.split("\n").length - 1; i = e + close.length;
+    } else if (c === "'") {
+      for (i += 1; i < src.length; i += 1) { if (src[i] === "\n") line += 1; if (src[i] === "'") { if (src[i + 1] === "'") i += 1; else break; } }
+    } else if (c === '"') stack.push("dq");
+    else if (c === "<" && src[i + 1] === "#") { const e = src.indexOf("#>", i + 2); if (e < 0) break; line += src.slice(i, e).split("\n").length - 1; i = e + 1; }
+    else if (c === "#") { const e = src.indexOf("\n", i); i = e < 0 ? src.length : e - 1; }
+    else if (c === ")" && x === "cmd") stack.pop();
+  }
+  return [...hits].sort((a, b) => a - b).map((n) => `${n}: ${lines[n - 1]?.trim()}`);
+}
+
+test("quoting gate: the scanners read the shipped breaks red and the escaped forms clean", () => {
+  assert.equal(shBackticks('die "run `docker rm -f x`"\n').length, 1, "a backtick in a double-quoted die runs as command substitution");
+  assert.equal(shBackticks('printf "%s\\n" "retry `node tools/forge-shards.mjs land`"\n').length, 1);
+  assert.equal(shBackticks('x=$(echo "a `b`")\n').length, 1, "inside $( ), a double-quoted backtick still runs");
+  assert.equal(shBackticks("cat <<EOF\nrun `x`\nEOF\n").length, 1, "an unquoted heredoc expands its backticks");
+  assert.deepEqual(shBackticks("die 'run `x`'\n"), [], "single quotes hold a backtick whole");
+  assert.deepEqual(shBackticks('die "run \\`x\\`"\n'), [], "an escaped backtick prints");
+  assert.deepEqual(shBackticks("cat <<'EOF'\nrun `x`\nEOF\n# a `comment`\necho ok\n"), [], "a quoted heredoc and a comment hold backticks whole");
+  assert.equal(shBackticks("cat <<'EOF'\n`x`\nEOF\necho `y`\n")[0].startsWith("4:"), true, "the line number survives a heredoc");
+  assert.equal(ps1BadEscapes('Die "the `u break"\n').length, 1, "`u without a brace fails the ps1 parse");
+  assert.equal(ps1BadEscapes('$a = "x`n$($b -join "`n")"\n').length, 0);
+  assert.equal(ps1BadEscapes("$a = 'a `u b'\n# \"`u\"\n").length, 0, "a single-quoted string and a comment hold it whole");
+  assert.equal(ps1BadEscapes('Add-Type @\'\n"`u"\n\'@\n$x = "`u{1F600}"\n').length, 0, "a here-string body and a braced `u{..} stay clean");
+});
+
+test("quoting gate: no backtick in lares-container.sh runs as command substitution", () => {
+  const hits = shBackticks(readFileSync(SH, "utf8"));
+  assert.deepEqual(hits, [], `tools/lares-container.sh holds a backtick the shell runs (escape it as \\\` or single-quote the span):\n${hits.map((h) => `  line ${h}`).join("\n")}`);
+});
+
+const haveShellcheck = spawnSync("shellcheck", ["--version"]).status === 0;
+test("quoting gate: shellcheck's backtick-substitution and quote rules read lares-container.sh clean", { skip: !haveShellcheck && "shellcheck stands absent here; the house scanner above holds the same reach" }, () => {
+  const r = spawnSync("shellcheck", ["--format=gcc", "--include=SC2006,SC1078,SC1079", SH], { encoding: "utf8" });
+  assert.equal(r.status, 0, `shellcheck names the quoting break:\n${r.stdout}${r.stderr}`);
+});
+
+test("quoting gate: no PowerShell double-quoted string in lares-container.ps1 holds an escape that breaks the parse", () => {
+  const hits = ps1BadEscapes(readFileSync(PS1, "utf8"));
+  assert.deepEqual(hits, [], `tools/lares-container.ps1 holds a \`u the parser rejects (double the backtick, or single-quote the span):\n${hits.map((h) => `  line ${h}`).join("\n")}`);
+});
+
+test("quoting gate: pwsh parses lares-container.ps1 with no error", { skip: !havePwsh && "pwsh stands absent here; CI's ubuntu-latest runner carries it" }, () => {
+  const script = "$e = $null; $t = $null; [void][System.Management.Automation.Language.Parser]::ParseFile($args[0], [ref]$t, [ref]$e); foreach ($x in $e) { '{0}:{1}: {2}' -f $x.Extent.File, $x.Extent.StartLineNumber, $x.Message }; if ($e.Count -gt 0) { exit 1 }";
+  const r = spawnSync("pwsh", ["-NoProfile", "-Command", script, PS1], { encoding: "utf8" });
+  assert.equal(r.status, 0, `the ps1 parse fails at:\n${r.stdout}${r.stderr}`);
+});
