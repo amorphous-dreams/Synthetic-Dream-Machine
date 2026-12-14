@@ -108,10 +108,10 @@ import type { HostTaskYield } from "@lararium/mesh/host-task";
 import type { SessionWorn, VerbReactor, VerbTable } from "./verb-dispatcher.js";
 import type { TW5Instance } from "./types/tiddlywiki.js";
 import { findOrThrow, makeCatalogAccessor } from "./catalog-accessor.js";
-import { memeticWikitextDeserializer, QUOTEBLOCKED_FIELD, TORN_FIELD } from "./deserializer.js";
+import { QUOTEBLOCKED_FIELD, TORN_FIELD } from "./deserializer.js";
 import type { TiddlerFields } from "./deserializer.js";
 import { frameAlt, maskedExec } from "@lararium/memetic-frame";
-import { isCarrierType } from "@lararium/mesh/carrier-type";
+import { CARRIER_TYPE, isCarrierType } from "@lararium/mesh/carrier-type";
 import { SESSION_FORM_TITLE_CODE, assertStorableTitle, storableTitleFault } from "@lararium/mesh/lar-uris";
 import { makeTw5FileInfo } from "./tw5-file-info.js";
 import { conflictWhy, decideIngest } from "./ingest-gate.js";
@@ -283,8 +283,12 @@ export interface ActionHandlerOptions {
   readonly diskMirrors?: readonly { readonly bagId: string; readonly mirrorRoot: string; readonly scope: string; readonly mirrorClass?: "recovery" }[];
   /** The host-task yield a LOAD takes between landing slices; `yieldToHost` when absent. */
   readonly yieldHostTask?: HostTaskYield;
-  /** Native TW5 filetype deserialization (LOAD), closing over the island's $tw. */
-  readonly tw5?: Tw5Deserializer;
+  /**
+   * The island's engine, as its deserializer registry: every carrier LOAD and INGEST read parses here, the memetic one
+   * through the VM module keyed `text/memetic-wikitext+tiddlywiki` and a native one by its extension (`parseCarrier`).
+   * A reactor stands only beside an engine.
+   */
+  readonly tw5: Tw5Deserializer;
   /**
    * Registry reach for **access-based** writes (the edit/action split,
    * `wiki-layer-ontology#write-law`): a residency action whose
@@ -579,8 +583,7 @@ export function registerActionReactors(table: VerbTable, opts: ActionHandlerOpti
  * missing member (tombstoned since its record vanished) surfaces in `missing`,
  * never silently dropped.
  */
-async function executeRepack(access: BagAccess, bag: string, packPath: string, tw5?: Tw5Deserializer): Promise<Record<string, unknown>> {
-  if (!tw5) throw new Error("REPACK: no native serializer (no booted $tw)");
+async function executeRepack(access: BagAccess, bag: string, packPath: string, tw5: Tw5Deserializer): Promise<Record<string, unknown>> {
   const provRec = await readFromBag(access, bag, ORIGINAL_TIDDLER_PATHS);
   const prov    = parseProvenance(typeof provRec?.tiddler["text"] === "string" ? (provRec.tiddler["text"] as string) : undefined);
   const members = membersOfPack(prov, packPath);
@@ -1002,7 +1005,7 @@ async function executeCREATE(action: CreateAction, access: BagAccess, opts: Acti
  * the parse yields. The chain's floor compares read this map, never a second floor read.
  */
 type CarrierAhead = {
-  readonly parsed: { readonly memetic: boolean; readonly fields: Array<Record<string, unknown>> };
+  readonly parsed: ParsedCarrier;
   readonly floor: ReadonlyMap<string, LarTiddlerRecord | null>;
 };
 
@@ -1039,10 +1042,9 @@ async function createHouseCanon(action: CreateAction, opts: ActionHandlerOptions
  */
 /**
  * A memetic-wikitext carrier opens with the SOH classifier (&#x0001; / &#x0011;).
- * NOTE: TW5 filetype registration does NOT reproduce the direct memetic decomposition
- * in this integration (routing a memetic carrier through the filetype registry
- * drops the heading-titled records) — so SOH carriers MUST take the direct
- * memetic path, never the registry. A de-dup toward the import path is un-pono here.
+ * The sniff names the FAMILY, never the parser: a memetic carrier parses through the VM's
+ * deserializer module by its type key (`CARRIER_TYPE`), never by an extension the registry
+ * would resolve (`parseCarrier`).
  */
 // THE CARRIER FRAME RIDES THE CONTROL HEAD. When the sigil sets split into capability domains, the frame
 // took `<<^` and the speaking head `<<~` kept every word sigil — so the head now CARRIES the distinction
@@ -1066,14 +1068,33 @@ const CARRIER_SOH = new RegExp(`<<\\^[^&\\n]*${frameAlt("SOH")}`);
  *     whatever its body holds. A staged memory tiddler rests so, its body a whole framed meme (`bags/daemon-<F>/…/<slug>.tid`):
  *     read as memetic, the re-pour landed the entry with its `title:` line inside the text.
  *
- * A host with no native bridge reads every carrier as memetic. The routing never reads the path.
+ * The routing never reads the path.
  */
-function readsAsMemetic(text: string, meta: string | undefined, tw5: Tw5Deserializer | undefined, ext?: string): boolean {
-  if (!tw5) return true;
+function readsAsMemetic(text: string, meta: string | undefined, tw5: Tw5Deserializer, ext?: string): boolean {
   const declared = meta ? tw5.parseFields(meta)["type"] : undefined;
   if (typeof declared === "string" && declared) return isCarrierType(declared);
   if (tidFramed(text, ext)) return false;
   return maskedExec(text, CARRIER_SOH) !== null;
+}
+
+/** A carrier as `parseCarrier` read it: the family its declaration named, and the records its text yields. */
+type ParsedCarrier = { readonly memetic: boolean; readonly fields: Array<Record<string, unknown>> };
+
+/**
+ * THE ONE CARRIER PARSE, inside the VM. The declaration names the family (`readsAsMemetic`), and the engine's registry parses
+ * either one: a memetic carrier through the deserializer module its type keys, titled by `uri`; a native one by its extension,
+ * over `nativeFields`. A native carrier whose declared type rides a POINTER refuses before any parse (the blob law). LOAD and
+ * INGEST each read a carrier here, so a carrier yields the same records through either door.
+ */
+function parseCarrier(
+  text: string, carrier: { readonly uri: string; readonly ext?: string | undefined; readonly meta?: string | undefined },
+  tw5: Tw5Deserializer, nativeFields: Record<string, unknown> = {},
+): ParsedCarrier {
+  if (readsAsMemetic(text, carrier.meta, tw5, carrier.ext)) {
+    return { memetic: true, fields: tw5.deserialize(CARRIER_TYPE, text, { title: carrier.uri }) };
+  }
+  refuseInlinePointerKind(carrier.uri || "(carrier)", carrier.ext, carrier.meta, tw5);
+  return { memetic: false, fields: tw5.deserialize(carrier.ext || "text/plain", text, nativeFields) };
 }
 
 /** Whether a `.tid` file frames itself: every line ahead of its first blank line reads `field: value`, and one names the title. */
@@ -1113,13 +1134,13 @@ function refuseInlinePointerKind(label: string, ext: string | undefined, meta: s
  */
 function skinnyHandleRecord(
   toBag: string, title: string, cid: string, size: number,
-  ext: string | undefined, changeId: string, tw5?: Tw5Deserializer, meta?: string,
+  ext: string | undefined, changeId: string, tw5: Tw5Deserializer, meta?: string,
 ): LarTiddlerRecord {
-  const metaFields: Record<string, unknown> = meta && tw5 ? { ...tw5.parseFields(meta) } : {};
+  const metaFields: Record<string, unknown> = meta ? { ...tw5.parseFields(meta) } : {};
   delete metaFields["title"];
   delete metaFields["text"];
   const declared = typeof metaFields["type"] === "string" && metaFields["type"] ? (metaFields["type"] as string) : undefined;
-  const mediaType = declared ?? tw5?.contentTypeFromExt(ext ?? "");
+  const mediaType = declared ?? tw5.contentTypeFromExt(ext ?? "");
   const handle = skinnyHandleTiddler(title, cid, size, ext, mediaType);
   // A sidecar's `_canonical_uri` never survives onto a base64-family pointer (the handle omits it by law).
   if (!("_canonical_uri" in handle)) delete metaFields["_canonical_uri"];
@@ -1129,7 +1150,7 @@ function skinnyHandleRecord(
 
 async function landSkinnyHandle(
   access: BagAccess, toBag: string, title: string, cid: string, size: number,
-  ext: string | undefined, changeId: string, o: ChangeOrigin, tw5?: Tw5Deserializer, meta?: string,
+  ext: string | undefined, changeId: string, o: ChangeOrigin, tw5: Tw5Deserializer, meta?: string,
 ): Promise<void> {
   await writeIn(access, toBag, skinnyHandleRecord(toBag, title, cid, size, ext, changeId, tw5, meta), o);
 }
@@ -1166,7 +1187,7 @@ function withWarnings(receipt: Record<string, unknown>, warnings: readonly strin
   return warnings.length === 0 ? receipt : { ...receipt, warnings: [...warnings] };
 }
 
-async function executeLoad(action: LoadAction, access: BagAccess, tw5?: Tw5Deserializer, resolveByCid?: CarrierResolver, yieldHostTask: HostTaskYield = yieldToHost): Promise<Record<string, unknown>> {
+async function executeLoad(action: LoadAction, access: BagAccess, tw5: Tw5Deserializer, resolveByCid?: CarrierResolver, yieldHostTask: HostTaskYield = yieldToHost): Promise<Record<string, unknown>> {
   const carriers = action.carriers ?? [];
   if (carriers.length === 0) {
     throw new Error(
@@ -1207,22 +1228,15 @@ async function executeLoad(action: LoadAction, access: BagAccess, tw5?: Tw5Deser
     if (!CARRIER_SOH.test(carrierText) && isOversizedBody(carrier.size ?? carrierText.length)) {
       throw new Error(`carrier ${carrier.title ?? "(carrier)"}: body ${carrier.size ?? carrierText.length}B would inline oversized — a verb rides a reference, never a body (flag _lar_cas or stage the body to CAS)`);
     }
-    // Route by content: a memetic-wikitext carrier (SOH heading) decomposes at the
-    // shore via the direct memetic deserializer; any other legal TW5 filetype
-    // lands through TW5's OWN deserializer registry, resolved from its extension.
-    // Absent a native resolver (no booted $tw), every carrier falls back to memetic.
-    let fieldsList: Array<Record<string, unknown>>;
-    if (!tw5 || readsAsMemetic(carrierText, carrier.meta, tw5, carrier.ext)) {
-      fieldsList = memeticWikitextDeserializer(carrierText, { title: carrier.title ?? "" });
-    } else {
-      // The extension routes to TW5's registry — it resolves the content-type + the right
-      // deserializer, or falls back to text/plain; the carrier title (when named) holds authority.
-      // The `.meta` sidecar merges OVER the first record AFTER the deserialize — TW5's own
-      // folder-loader law (`loadTiddlersFromFile`) — so the sidecar's `type` wins over the
-      // extension's and a content carrier keeps its type/tags/custom fields.
-      refuseInlinePointerKind(carrier.title ?? "(carrier)", carrier.ext, carrier.meta, tw5);
-      const baseFields: Record<string, unknown> = carrier.title ? { title: carrier.title } : {};
-      fieldsList = tw5.deserialize(carrier.ext || "text/plain", carrierText, baseFields);
+    // Route by content, inside the VM (`parseCarrier`): a memetic-wikitext carrier decomposes through the
+    // engine's memetic deserializer module; any other legal TW5 filetype lands through TW5's OWN registry,
+    // resolved from its extension, the carrier title (when named) holding authority.
+    // The `.meta` sidecar merges OVER a native carrier's first record AFTER the deserialize — TW5's own
+    // folder-loader law (`loadTiddlersFromFile`) — so the sidecar's `type` wins over the
+    // extension's and a content carrier keeps its type/tags/custom fields.
+    const parsed = parseCarrier(carrierText, { uri: carrier.title ?? "", ext: carrier.ext, meta: carrier.meta }, tw5, carrier.title ? { title: carrier.title } : {});
+    const fieldsList = parsed.fields;
+    if (!parsed.memetic) {
       if (carrier.meta && fieldsList.length > 0) {
         const metaFields = { ...tw5.parseFields(carrier.meta) };
         if (carrier.title) delete metaFields["title"];
@@ -1421,7 +1435,7 @@ async function executeIngest(action: IngestAction, access: BagAccess, opts: Acti
   const waveNames = new Set<string>();
   for (const c of action.carriers) {
     waveNames.add(c.uri);
-    const named = c.meta && tw5 ? tw5.parseFields(c.meta)["title"] : undefined;
+    const named = c.meta ? tw5.parseFields(c.meta)["title"] : undefined;
     if (typeof named === "string" && named !== "") waveNames.add(named);
   }
   const sourceStands = async (source: string): Promise<boolean> =>
@@ -1511,12 +1525,13 @@ async function executeIngest(action: IngestAction, access: BagAccess, opts: Acti
       throw new Error(`carrier ${uri}: body ${carrier.size ?? carrierText.length}B would inline oversized — a verb rides a reference, never a body (flag _lar_cas or stage the body to CAS)`);
     }
 
-    // Route by content, mirroring LOAD: a memetic carrier (SOH heading / no
-    // native bridge) decomposes at the shore through the three-way gate; ANY other
-    // legal TW5 filetype rides TW5's OWN deserializer registry, keyed by its
-    // extension. The registry — not a CLI-side reimplementation — owns the
-    // filetype routing; the island hands the bytes to it.
+    // Route by content, mirroring LOAD: a memetic carrier (SOH heading) decomposes at the
+    // shore through the three-way gate; ANY other legal TW5 filetype rides TW5's OWN
+    // deserializer registry, keyed by its extension. Both parse inside the VM, through ONE
+    // read (`parseCarrier`) the lane may already have taken ahead; a native carrier parses
+    // only past its echo, so an unchanged one reads no deserialize here.
     const memetic = readsAsMemetic(carrierText, carrier.meta, tw5, carrier.ext);
+    const parse = (): ParsedCarrier => ahead?.parsed ?? parseCarrier(carrierText, { uri, ext: carrier.ext, meta: carrier.meta }, tw5);
 
     // Records to land + the receipt this carrier rides. The memetic path grades
     // the recover; the native path leans on the registry + the echo gate.
@@ -1527,7 +1542,7 @@ async function executeIngest(action: IngestAction, access: BagAccess, opts: Acti
     // rides ASIDE in `$:/config/OriginalTiddlerPaths`, never on the tiddlers.
     let packInfo: { packPath: string; members: string[] } | null = null;
     if (memetic) {
-      const parsedFields = ahead?.parsed?.memetic === true ? ahead.parsed.fields : memeticWikitextDeserializer(carrierText, { title: uri });
+      const parsedFields = parse().fields;
       const sessionForm = sessionFormRecord(uri, parsedFields.map((fields) => String(fields["title"] ?? uri)));
       if (sessionForm) { return sessionForm; }
       // WHAT "SAME" MEANS AT INGEST, for a meme's family: the memetic render carries no stamp, so the gate below already reads a
@@ -1574,10 +1589,9 @@ async function executeIngest(action: IngestAction, access: BagAccess, opts: Acti
       // deserialize: a DICTIONARY bundle (`.multids`) takes the base title as a member-title PREFIX
       // (boot.js:1719), which would corrupt every member. Titles come from the content; a title-less
       // SINGLE carrier falls back to the `lar:` URI below.
-      refuseInlinePointerKind(uri, carrier.ext, carrier.meta, tw5!);
-      const metaFields: Record<string, unknown> = carrier.meta ? { ...tw5!.parseFields(carrier.meta) } : {};
+      const fieldsList = parse().fields;
+      const metaFields: Record<string, unknown> = carrier.meta ? { ...tw5.parseFields(carrier.meta) } : {};
       delete metaFields["title"];
-      const fieldsList = ahead?.parsed?.memetic === false ? ahead.parsed.fields : tw5!.deserialize(carrier.ext || "text/plain", carrierText, {});
       // A torn frame the registry held verbatim REFUSES here, before any record lands or tombstones: this door
       // has a refuse channel, and the hold would replace the family standing at the carrier's root.
       const tear = tearOf(fieldsList);
@@ -1609,7 +1623,7 @@ async function executeIngest(action: IngestAction, access: BagAccess, opts: Acti
       // selects the record to render (the carrier root, or a lone member); it steers only
       // the disk path, never the hashed body/meta.
       const nativeRender = (u: string, records: readonly Record<string, unknown>[]): string => {
-        const c = tw5!.renderCarrier(u, records.find((r) => r["title"] === u) ?? records[0]!);
+        const c = tw5.renderCarrier(u, records.find((r) => r["title"] === u) ?? records[0]!);
         return c.metaBody === undefined ? c.body : `${c.metaBody}\n\n${c.body}`;
       };
 
@@ -1862,17 +1876,11 @@ async function executeIngest(action: IngestAction, access: BagAccess, opts: Acti
   // A CARRIER'S PARSE AND FLOOR, read in its own lane beside its body: the parse reads the text alone, and the floor beneath
   // answers each title it yields, so one hung floor read holds its own carrier and no other. A body the lane cannot parse,
   // or one the chain refuses before any parse (an oversized inline body, a pointer kind), reads nothing ahead: the chain
-  // meets it in place, as before.
+  // meets it in its own place, where `landCarrier` takes the same parse and its refusal answers there.
   const readAhead = async (c: IngestAction["carriers"][number], text: string): Promise<CarrierAhead | undefined> => {
     if (!CARRIER_SOH.test(text) && isOversizedBody(c.size ?? text.length)) return undefined;
-    let parsed: CarrierAhead["parsed"];
-    try {
-      if (readsAsMemetic(text, c.meta, tw5, c.ext)) parsed = { memetic: true, fields: memeticWikitextDeserializer(text, { title: c.uri }) };
-      else {
-        refuseInlinePointerKind(c.uri, c.ext, c.meta, tw5!);
-        parsed = { memetic: false, fields: tw5!.deserialize(c.ext || "text/plain", text, {}) };
-      }
-    } catch { return undefined; }
+    let parsed: ParsedCarrier;
+    try { parsed = parseCarrier(text, c, tw5); } catch { return undefined; }
     const titles = new Set([c.uri, ...parsed.fields.map((fields) => typeof fields["title"] === "string" && fields["title"] !== "" ? fields["title"] as string : c.uri)]);
     const floor = new Map(await Promise.all([...titles].map(async (title) => [title, await opts.composite.getLive(title)] as const)));
     return { parsed, floor };

@@ -9,6 +9,7 @@
 import { describe, test, expect, beforeAll } from "vitest";
 import { CompositeStore } from "@lararium/mesh/composite-store";
 import { registerActionReactors } from "../src/action-handler.js";
+import { tw5 } from "./test-tw5.js";
 import { VerbTable } from "../src/verb-dispatcher.js";
 import { DAEMON_UI_TIDDLERS, PROJECT_ACTION, PROJECT_STATE_TITLE } from "../src/daemon-ui-tiddlers.js";
 import { bootTestWiki, wikiSkip, skipNote } from "./test-wiki.js";
@@ -24,7 +25,7 @@ const meme = (slots: readonly string[]): string =>
 describe("★ the submission projection carries ONE verb ★", () => {
   test("the island's action table registers no PROJECT-MD; the residency verbs and REPACK stand (CONTROL)", () => {
     const table = new VerbTable();
-    registerActionReactors(table, { composite: new CompositeStore() });
+    registerActionReactors(table, { tw5, composite: new CompositeStore() });
     expect(table.has("PROJECT-MD")).toBe(false);
     expect(table.has("REPACK")).toBe(true);
     expect(table.has("MOVE")).toBe(true);

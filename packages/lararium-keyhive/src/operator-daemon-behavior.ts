@@ -1490,18 +1490,19 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
           slotDocUrl: async (slug, kind, opts) => (await slotDocsOf(ctx).slotDoc(slug, kind, opts))?.url ?? null,
           systemCanonUrl: realmCanonUrlOf(ctx),
         };
+        // The daemon island's engine as its deserializer registry, read lazily through its live $tw at action time: every
+        // reactor below stands beside it, and LOAD and INGEST parse each carrier inside it.
+        const tw5 = makeTw5Deserializer(ctx.tw5);
         // THE FRESHER-CANON READ: the working copies that shadow a canon record fresher than the one they forked from
         // (`override-bases.ts`), reached by the same access the action verbs reach a deep bag by. It reads alone.
-        registry.register("fresher-canon", makeFresherCanonReactor({ composite: ctx.composite, reach }), { summary: "Read the working copies of one wiki that shadow a canon record fresher than the one each forked from; nothing writes.", surfaces: [VERB_SURFACE.cli, VERB_SURFACE.agent] });
-        registry.register("override-bases", makeOverrideBasesReactor({ composite: ctx.composite, reach }), { summary: "Read the override base each working copy of one layer names, by title, so an export carries it; nothing writes.", surfaces: [VERB_SURFACE.cli] });
+        registry.register("fresher-canon", makeFresherCanonReactor({ composite: ctx.composite, reach, tw5 }), { summary: "Read the working copies of one wiki that shadow a canon record fresher than the one each forked from; nothing writes.", surfaces: [VERB_SURFACE.cli, VERB_SURFACE.agent] });
+        registry.register("override-bases", makeOverrideBasesReactor({ composite: ctx.composite, reach, tw5 }), { summary: "Read the override base each working copy of one layer names, by title, so an export carries it; nothing writes.", surfaces: [VERB_SURFACE.cli] });
         registerActionReactors(registry, {
           composite: ctx.composite,
           ...(ctx.floorCanon ? { floorCanon: ctx.floorCanon } : {}),
           reach,
           registerBag: registerBagCap,
-          // LOAD lands every legal TW5 filetype via TW5's own deserializer registry,
-          // resolved lazily through the daemon island's live $tw at action time.
-          tw5: makeTw5Deserializer(ctx.tw5),
+          tw5,
           // Resolve a carrier body a LOAD/INGEST verb rode BY REFERENCE (never inline) —
           // the fs-less worker pulls it from the corpus CAS by content-address.
           ...(ctx.resolveByCid ? { resolveByCid: ctx.resolveByCid } : {}),
@@ -1518,7 +1519,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
         // browser; the Nexus reads off the shore's cabal board, and the signer derives the lit face's offer key at that Nexus from
         // its atom seed (the offer names no PersonaGroup and no atom key).
         registerCanonOfferVerbs(registry, {
-          composite: ctx.composite, reach,
+          composite: ctx.composite, reach, tw5,
           ...(kahuReach ? { kahuReach } : {}),
           nexus: async () => { try { return (await kahuCabal?.(ctx)?.())?.nexus ?? null; } catch { return null; } },
           board: async (nexus) => {

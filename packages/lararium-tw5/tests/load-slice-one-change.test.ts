@@ -19,6 +19,7 @@ import { type Repo as RepoType } from "@lararium/mesh/automerge";
 import { type Verb } from "@lararium/mesh/verb-tiddler";
 import { type VerbContext } from "../src/verb-dispatcher.js";
 import { LOAD_YIELD_QUANTUM, registerActionReactors } from "../src/action-handler.js";
+import { tw5 } from "./test-tw5.js";
 import { MemoryTiddlerStore } from "../src/memory-store.js";
 import { VerbTable } from "../src/verb-dispatcher.js";
 
@@ -63,7 +64,7 @@ async function load(store: AutomergeDocStore | MemoryTiddlerStore, yieldHostTask
   const composite = new CompositeStore();
   composite.addLayer({ bagId: BAG, store, writable: true });
   const table = new VerbTable();
-  registerActionReactors(table, { composite, yieldHostTask });
+  registerActionReactors(table, { tw5, composite, yieldHostTask });
   return table.get("LOAD")!({ "to-bag": BAG, "source-uri": "file:///load", "change-id": "load-slice", carriers: CARRIERS }, context(composite));
 }
 

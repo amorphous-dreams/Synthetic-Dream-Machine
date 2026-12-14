@@ -10,6 +10,7 @@ import type { Repo, DocHandle } from "@lararium/mesh/automerge";
 import type { LarDoc } from "@lararium/mesh/base-doc";
 import type { Verb } from "@lararium/mesh/verb-tiddler";
 import { makeActionReactorFor } from "../src/action-handler.js";
+import { tw5 } from "./test-tw5.js";
 import type { VerbContext } from "../src/verb-dispatcher.js";
 
 const CATALOG_URL = "automerge:catalog-doc";
@@ -34,7 +35,7 @@ function ctx(): VerbContext {
 }
 
 async function refusalOf(repo: Repo, to = TO, slotDocUrl?: () => Promise<string | null>): Promise<string> {
-  const reactor = makeActionReactorFor("COPY", { composite: new CompositeStore(), reach: { repo, catalogUrl: CATALOG_URL, floorUrl: FLOOR_URL, ...(slotDocUrl ? { slotDocUrl } : {}) } });
+  const reactor = makeActionReactorFor("COPY", { tw5, composite: new CompositeStore(), reach: { repo, catalogUrl: CATALOG_URL, floorUrl: FLOOR_URL, ...(slotDocUrl ? { slotDocUrl } : {}) } });
   try {
     await reactor({ title: "T", "from-bag": FROM, "to-bag": to, "change-id": "c1" }, ctx());
   } catch (err) {

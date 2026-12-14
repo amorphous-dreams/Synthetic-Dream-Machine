@@ -26,6 +26,7 @@ import { MemoryTiddlerStore } from "../../lararium-tw5/src/memory-store.js";
 import { VerbTable } from "../../lararium-tw5/src/verb-dispatcher.js";
 import { registerActionReactors } from "../../lararium-tw5/src/action-handler.js";
 import { runLocalVerb } from "../../lararium-tw5/src/verb-local-dispatch.js";
+import { tw5 } from "../../lararium-tw5/tests/test-tw5.js";
 
 // ---------------------------------------------------------------------------
 // Fixtures
@@ -92,7 +93,7 @@ describe("registerActionReactors", () => {
   test("registers all six ACTION verbs on the table", () => {
     const composite = makeComposite();
     const table = new VerbTable();
-    registerActionReactors(table, { composite });
+    registerActionReactors(table, { tw5, composite });
     for (const verb of ACTION_VERBS) {
       expect(table.has(verb)).toBe(true);
     }
@@ -101,7 +102,7 @@ describe("registerActionReactors", () => {
   test("does not register non-ACTION verbs", () => {
     const composite = makeComposite();
     const table = new VerbTable();
-    registerActionReactors(table, { composite });
+    registerActionReactors(table, { tw5, composite });
     expect(table.has("echo")).toBe(false);
     expect(table.has("frobnicate")).toBe(false);
   });
@@ -115,7 +116,7 @@ describe("ADD handler", () => {
   test("copies tiddler from fromBag to toBag preserving change-id", async () => {
     const composite = makeComposite();
     const table = new VerbTable();
-    registerActionReactors(table, { composite });
+    registerActionReactors(table, { tw5, composite });
     const cid = newChangeId();
     await seedTiddler(composite, BAG_LOW, "T", "low-text", cid);
 
@@ -145,7 +146,7 @@ describe("ADD handler", () => {
   test("rejects when source bag does not hold the title", async () => {
     const composite = makeComposite();
     const table = new VerbTable();
-    registerActionReactors(table, { composite });
+    registerActionReactors(table, { tw5, composite });
     const handler = table.get("ADD")!;
     const args = { title: "missing", "from-bag": BAG_LOW, "to-bag": BAG_HIGH, "change-id": "c" };
     await expect(handler(args, makeContext(composite, "ADD", args))).rejects.toThrow(/does not hold/);
@@ -154,7 +155,7 @@ describe("ADD handler", () => {
   test("fails loud on an unmounted destination — no silent fall-through, no auto-mount", async () => {
     const composite = makeComposite();
     const table = new VerbTable();
-    registerActionReactors(table, { composite });
+    registerActionReactors(table, { tw5, composite });
     const cid = newChangeId();
     await seedTiddler(composite, BAG_LOW, "T", "low-text", cid);
 
@@ -181,7 +182,7 @@ describe("MOVE handler", () => {
   test("lands in toBag and tombstones in fromBag (transfer pair)", async () => {
     const composite = makeComposite();
     const table = new VerbTable();
-    registerActionReactors(table, { composite });
+    registerActionReactors(table, { tw5, composite });
     const cid = newChangeId();
     await seedTiddler(composite, BAG_LOW, "T", "low-text", cid);
 
@@ -204,7 +205,7 @@ describe("MOVE handler", () => {
   test("requires admin on both source AND destination bag", async () => {
     const composite = makeComposite();
     const table = new VerbTable();
-    registerActionReactors(table, { composite });
+    registerActionReactors(table, { tw5, composite });
     await seedTiddler(composite, BAG_LOW, "T", "x", "c-1");
 
     const handler = table.get("MOVE")!;
@@ -240,7 +241,7 @@ describe("COPY handler", () => {
   test("★ COPY refuses when the caller holds nothing on the SOURCE ★", async () => {
     const composite = makeComposite();
     const table = new VerbTable();
-    registerActionReactors(table, { composite });
+    registerActionReactors(table, { tw5, composite });
     await seedTiddler(composite, BAG_LOW, "T", "x", "c-1");
 
     const handler = table.get("COPY")!;
@@ -255,7 +256,7 @@ describe("COPY handler", () => {
   test("★ ADD refuses when the caller holds nothing on the SOURCE ★", async () => {
     const composite = makeComposite();
     const table = new VerbTable();
-    registerActionReactors(table, { composite });
+    registerActionReactors(table, { tw5, composite });
     await seedTiddler(composite, BAG_LOW, "T", "x", "c-1");
 
     const handler = table.get("ADD")!;
@@ -270,7 +271,7 @@ describe("COPY handler", () => {
   test("overwrites destination preserving change-id", async () => {
     const composite = makeComposite();
     const table = new VerbTable();
-    registerActionReactors(table, { composite });
+    registerActionReactors(table, { tw5, composite });
     await seedTiddler(composite, BAG_LOW,  "T", "low-text",  "c-source");
     await seedTiddler(composite, BAG_HIGH, "T", "high-text", "c-old");
 
@@ -293,7 +294,7 @@ describe("CLEAR handler", () => {
   test("tombstones every live title in bag + writes bag-level disposition record", async () => {
     const composite = makeComposite();
     const table = new VerbTable();
-    registerActionReactors(table, { composite });
+    registerActionReactors(table, { tw5, composite });
     await seedTiddler(composite, BAG_MID, "A", "a");
     await seedTiddler(composite, BAG_MID, "B", "b");
     await seedTiddler(composite, BAG_MID, "C", "c");
@@ -319,7 +320,7 @@ describe("CLEAR handler", () => {
   test("★ a second CLEAR answers clearedCount:0 — the first CLEAR's disposition record survives ★", async () => {
     const composite = makeComposite();
     const table = new VerbTable();
-    registerActionReactors(table, { composite });
+    registerActionReactors(table, { tw5, composite });
     await seedTiddler(composite, BAG_MID, "A", "a");
     await seedTiddler(composite, BAG_MID, "B", "b");
 
@@ -346,7 +347,7 @@ describe("DROP handler", () => {
   test("tombstones every live title + writes bag-retired disposition", async () => {
     const composite = makeComposite();
     const table = new VerbTable();
-    registerActionReactors(table, { composite });
+    registerActionReactors(table, { tw5, composite });
     await seedTiddler(composite, BAG_MID, "A", "a");
     await seedTiddler(composite, BAG_MID, "B", "b");
 
@@ -366,7 +367,7 @@ describe("DROP handler", () => {
   test("★ a second DROP answers retiredCount:0 — the bag-retired record survives ★", async () => {
     const composite = makeComposite();
     const table = new VerbTable();
-    registerActionReactors(table, { composite });
+    registerActionReactors(table, { tw5, composite });
     await seedTiddler(composite, BAG_MID, "A", "a");
 
     const handler = table.get("DROP")!;
@@ -389,7 +390,7 @@ describe("DROP handler", () => {
   test("M13: every bag-writing verb into a DROPped bag refuses by name and points at CREATE", async () => {
     const composite = makeComposite();
     const table = new VerbTable();
-    registerActionReactors(table, { composite });
+    registerActionReactors(table, { tw5, composite });
     await seedTiddler(composite, BAG_LOW, "A", "a", "c-1");
     const drop = { bag: BAG_MID };
     await table.get("DROP")!(drop, makeContext(composite, "DROP", drop));
@@ -416,7 +417,7 @@ describe("DROP handler", () => {
   test("a CLEAR of a DROPped bag writes nothing into the retired doc and refuses with the reason bag-retired", async () => {
     const composite = makeComposite();
     const table = new VerbTable();
-    registerActionReactors(table, { composite });
+    registerActionReactors(table, { tw5, composite });
     await seedTiddler(composite, BAG_MID, "A", "a");
     const drop = { bag: BAG_MID };
     await table.get("DROP")!(drop, makeContext(composite, "DROP", drop));
@@ -435,7 +436,7 @@ describe("DROP handler", () => {
   test("a watcher's unattended INGEST into a DROPped bag refuses bag-retired and lands nothing — CONTROL: a standing bag takes it", async () => {
     const composite = makeComposite();
     const table = new VerbTable();
-    registerActionReactors(table, { composite });
+    registerActionReactors(table, { tw5, composite });
     await table.get("DROP")!({ bag: BAG_MID }, makeContext(composite, "DROP", { bag: BAG_MID }));
     const uri = "lar:///ha.ka.ba/x/watched";
     const wave = (bag: string): Record<string, unknown> => ({
@@ -453,7 +454,7 @@ describe("DROP handler", () => {
   test("a refused ADD into a DROPped bag is a VerbRefusal named bag-retired", async () => {
     const composite = makeComposite();
     const table = new VerbTable();
-    registerActionReactors(table, { composite });
+    registerActionReactors(table, { tw5, composite });
     await seedTiddler(composite, BAG_LOW, "A", "a", "c-1");
     await table.get("DROP")!({ bag: BAG_MID }, makeContext(composite, "DROP", { bag: BAG_MID }));
     const args = { title: "A", "from-bag": BAG_LOW, "to-bag": BAG_MID, "change-id": "c-1" };
@@ -465,7 +466,7 @@ describe("DROP handler", () => {
   test("a denied destination cap refuses by name: cap-denied", async () => {
     const composite = makeComposite();
     const table = new VerbTable();
-    registerActionReactors(table, { composite });
+    registerActionReactors(table, { tw5, composite });
     const args = { bag: BAG_MID };
     const ctx = { ...makeContext(composite, "CLEAR", args), cap: denyCap(BAG_MID) };
     const err = await table.get("CLEAR")!(args, ctx).then(() => null, (e: unknown) => e);
@@ -477,7 +478,7 @@ describe("DROP handler", () => {
   test("CONTROL: a second DROP still answers retiredCount:0 (DROP writes no content)", async () => {
     const composite = makeComposite();
     const table = new VerbTable();
-    registerActionReactors(table, { composite });
+    registerActionReactors(table, { tw5, composite });
     const drop = { bag: BAG_MID };
     await table.get("DROP")!(drop, makeContext(composite, "DROP", drop));
     const again = await table.get("DROP")!(drop, makeContext(composite, "DROP", drop));
@@ -493,7 +494,7 @@ describe("LOAD handler", () => {
   test("refuses loudly when no carriers ride the verb (islands never fetch)", async () => {
     const composite = makeComposite();
     const table = new VerbTable();
-    registerActionReactors(table, { composite });
+    registerActionReactors(table, { tw5, composite });
     const handler = table.get("LOAD")!;
     const args = { "source-uri": "https://example.org/seed.json", "to-bag": WORKING_HIGH, "change-id": "c" };
     await expect(handler(args, makeContext(composite, "LOAD", args))).rejects.toThrow(/no carriers/);
@@ -502,7 +503,7 @@ describe("LOAD handler", () => {
   test("lands a titled carrier into toBag under the action's changeId", async () => {
     const composite = makeComposite();
     const table = new VerbTable();
-    registerActionReactors(table, { composite });
+    registerActionReactors(table, { tw5, composite });
     const handler = table.get("LOAD")!;
     const args = {
       "source-uri": "bags/lares/api/example.md",
@@ -527,7 +528,7 @@ describe("cap-verify gates", () => {
   test("ADD rejects when destination cap denied", async () => {
     const composite = makeComposite();
     const table = new VerbTable();
-    registerActionReactors(table, { composite });
+    registerActionReactors(table, { tw5, composite });
     await seedTiddler(composite, BAG_LOW, "T", "x", "c");
     const handler = table.get("ADD")!;
     const args = { title: "T", "from-bag": BAG_LOW, "to-bag": BAG_HIGH, "change-id": "c" };
@@ -541,7 +542,7 @@ describe("cap-verify gates", () => {
   test("CLEAR rejects when bag cap denied", async () => {
     const composite = makeComposite();
     const table = new VerbTable();
-    registerActionReactors(table, { composite });
+    registerActionReactors(table, { tw5, composite });
     const handler = table.get("CLEAR")!;
     const args = { bag: BAG_MID };
     const ctx: VerbContext = {
@@ -560,7 +561,7 @@ describe("malformed args", () => {
   test("ADD without title rejects", async () => {
     const composite = makeComposite();
     const table = new VerbTable();
-    registerActionReactors(table, { composite });
+    registerActionReactors(table, { tw5, composite });
     const handler = table.get("ADD")!;
     const args = { "from-bag": BAG_LOW, "to-bag": BAG_HIGH, "change-id": "c" };
     await expect(handler(args, makeContext(composite, "ADD", args))).rejects.toThrow(/malformed/);
@@ -569,7 +570,7 @@ describe("malformed args", () => {
   test("CLEAR without bag rejects", async () => {
     const composite = makeComposite();
     const table = new VerbTable();
-    registerActionReactors(table, { composite });
+    registerActionReactors(table, { tw5, composite });
     const handler = table.get("CLEAR")!;
     await expect(handler({}, makeContext(composite, "CLEAR", {}))).rejects.toThrow(/malformed/);
   });
@@ -614,7 +615,7 @@ describe("S5.7 — verb-tiddler → runLocalVerb → handler integration", () =>
   test("ADD dispatches through registry + verifier → mutation + effect record", async () => {
     const composite = makeComposite();
     const registry  = new VerbTable();
-    registerActionReactors(registry, { composite });
+    registerActionReactors(registry, { tw5, composite });
     const cid = newChangeId();
     await seedTiddler(composite, BAG_LOW, "T", "low-text", cid);
 
@@ -630,7 +631,7 @@ describe("S5.7 — verb-tiddler → runLocalVerb → handler integration", () =>
   test("MOVE dispatches → transfer pair (accession + deaccession) through the shore", async () => {
     const composite = makeComposite();
     const registry  = new VerbTable();
-    registerActionReactors(registry, { composite });
+    registerActionReactors(registry, { tw5, composite });
     const cid = newChangeId();
     await seedTiddler(composite, BAG_LOW, "T", "low-text", cid);
 
@@ -645,7 +646,7 @@ describe("S5.7 — verb-tiddler → runLocalVerb → handler integration", () =>
   test("verifier denial gates the dispatched verb (verifier.verify drives cap)", async () => {
     const composite = makeComposite();
     const registry  = new VerbTable();
-    registerActionReactors(registry, { composite });
+    registerActionReactors(registry, { tw5, composite });
     await seedTiddler(composite, BAG_LOW, "T", "x", "c");
 
     const args = { title: "T", "from-bag": BAG_LOW, "to-bag": BAG_HIGH, "change-id": "c" };
@@ -658,7 +659,7 @@ describe("S5.7 — verb-tiddler → runLocalVerb → handler integration", () =>
   test("no verifier → makeCapVerify defaults to allow (open alpha path)", async () => {
     const composite = makeComposite();
     const registry  = new VerbTable();
-    registerActionReactors(registry, { composite });
+    registerActionReactors(registry, { tw5, composite });
     const cid = newChangeId();
     await seedTiddler(composite, BAG_LOW, "T", "x", cid);
 
@@ -685,7 +686,7 @@ describe("the act verbs leave the TW5 docs library's name reserved", () => {
   const reactorOf = (verb: string) => {
     const composite = makeComposite();
     const table = new VerbTable();
-    registerActionReactors(table, { composite });
+    registerActionReactors(table, { tw5, composite });
     return async (args: Record<string, unknown>) => table.get(verb)!(args, makeContext(composite, verb as ActionVerb, args));
   };
 

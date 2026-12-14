@@ -21,6 +21,7 @@ import { CompositeStore } from "@lararium/mesh/composite-store";
 import { parseResidencyAction } from "@lararium/mesh/residency-actions";
 import { type Verb } from "@lararium/mesh/verb-tiddler";
 import { makeActionReactorFor, isFaceOwnedLayer, type FaceTargetResolver } from "../src/action-handler.js";
+import { tw5 } from "./test-tw5.js";
 import { MemoryTiddlerStore } from "../src/memory-store.js";
 import type { VerbContext } from "../src/verb-dispatcher.js";
 
@@ -53,7 +54,7 @@ function litPair(opts: { owners?: Record<number, number | null>; worn?: number }
     const store = own[f];
     return store ? { store, owner: owners[f] ?? null, worn } : null;
   };
-  const wave = (face?: number, worn?: { ordinal: number; presenter: string }) => makeActionReactorFor("INGEST", { composite, faceTarget, diskMirrors: [{ bagId: WORKING, mirrorRoot: SOURCE, scope: "daemon" }] })({
+  const wave = (face?: number, worn?: { ordinal: number; presenter: string }) => makeActionReactorFor("INGEST", { tw5, composite, faceTarget, diskMirrors: [{ bagId: WORKING, mirrorRoot: SOURCE, scope: "daemon" }] })({
     "source-uri": SOURCE, "to-bag": WORKING, "change-id": `chg-face-${face ?? "none"}`,
     carriers: [{ uri: URI, text: meme(`landed for ${face ?? "the worn face"}`), diskHash: "sha256:0f", syncedHash: null, file: `${SOURCE}/one.mem` }],
     ...(face !== undefined ? { face } : {}),
@@ -93,7 +94,7 @@ describe("the face-named wave lands in its own face alone", () => {
     const composite = new CompositeStore();
     const worn = new MemoryTiddlerStore();
     composite.addLayer({ bagId: WORKING, store: worn, writable: true, defaultWritable: true });
-    const call = (faceTarget?: FaceTargetResolver) => makeActionReactorFor("INGEST", { composite, ...(faceTarget ? { faceTarget } : {}), diskMirrors: [{ bagId: WORKING, mirrorRoot: SOURCE, scope: "daemon" }] })({
+    const call = (faceTarget?: FaceTargetResolver) => makeActionReactorFor("INGEST", { tw5, composite, ...(faceTarget ? { faceTarget } : {}), diskMirrors: [{ bagId: WORKING, mirrorRoot: SOURCE, scope: "daemon" }] })({
       "source-uri": SOURCE, "to-bag": WORKING, "change-id": "chg-face-shut", face: 2,
       carriers: [{ uri: URI, text: meme("for a shut face"), diskHash: "sha256:0e", syncedHash: null, file: `${SOURCE}/one.mem` }],
     }, ctxOf(composite));
@@ -108,7 +109,7 @@ describe("the face-named wave lands in its own face alone", () => {
     expect(isFaceOwnedLayer("lar:///ha.ka.ba/bags/sdm")).toBe(false);
     const composite = new CompositeStore();
     composite.addLayer({ bagId: "lar:///ha.ka.ba/bags/sdm", store: new MemoryTiddlerStore(), writable: true, defaultWritable: true });
-    await expect(makeActionReactorFor("INGEST", { composite, faceTarget: async () => null, diskMirrors: [{ bagId: "lar:///ha.ka.ba/bags/sdm", mirrorRoot: "/lar/bags/sdm", scope: "sdm" }] })({
+    await expect(makeActionReactorFor("INGEST", { tw5, composite, faceTarget: async () => null, diskMirrors: [{ bagId: "lar:///ha.ka.ba/bags/sdm", mirrorRoot: "/lar/bags/sdm", scope: "sdm" }] })({
       "source-uri": "/lar/bags/sdm", "to-bag": "lar:///ha.ka.ba/bags/sdm", "change-id": "chg-face-canon", face: 1,
       carriers: [{ uri: URI, text: meme("canon"), diskHash: "sha256:0d", syncedHash: null, file: "/lar/bags/sdm/one.mem" }],
     }, ctxOf(composite))).rejects.toMatchObject({ reason: "face-layer-unowned" });

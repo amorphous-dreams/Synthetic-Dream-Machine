@@ -15,6 +15,7 @@ import { emptyLarDoc } from "@lararium/mesh/base-doc";
 import { isEffectRecordUri } from "@lararium/mesh/effect-record";
 import { type Verb } from "@lararium/mesh/verb-tiddler";
 import { makeActionReactorFor } from "../src/action-handler.js";
+import { tw5 } from "./test-tw5.js";
 import type { VerbContext } from "../src/verb-dispatcher.js";
 
 const A = "lar:///test/change-id/a";
@@ -33,7 +34,7 @@ async function rig() {
   const run = async (verb: "ADD" | "COPY" | "MOVE", title: string, gesture: string) => {
     const invocation = { requestId: `req-${gesture}`, title: verb, action: verb, args: {}, targets: [], batchMode: "best-effort", status: "pending", requestedBy: "test", requestedAt: "2026-10-12" } as unknown as Verb;
     const ctx = { daemon: composite, invocation, cap: async () => ({ ok: true }) } as unknown as VerbContext;
-    return makeActionReactorFor(verb, { composite })({ title, "from-bag": A, "to-bag": B, "change-id": gesture }, ctx);
+    return makeActionReactorFor(verb, { tw5, composite })({ title, "from-bag": A, "to-bag": B, "change-id": gesture }, ctx);
   };
   const effects = async (bag: string): Promise<Array<Record<string, unknown>>> => {
     const store = stores.get(bag)!;

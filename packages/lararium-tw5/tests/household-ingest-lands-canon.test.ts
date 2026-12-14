@@ -17,6 +17,7 @@ import { isVerbRefusal } from "@lararium/mesh/verb-refusal";
 import { isHouseCanonBag, seatHouseCanon, houseCanonSlugsSeated } from "@lararium/mesh/kahu-canon-reach";
 import { type Verb } from "@lararium/mesh/verb-tiddler";
 import { makeActionReactorFor } from "../src/action-handler.js";
+import { tw5 } from "./test-tw5.js";
 import { MemoryTiddlerStore } from "../src/memory-store.js";
 import type { VerbContext } from "../src/verb-dispatcher.js";
 import { householdHand, strangerHand } from "../../lararium-mesh/tests/kahu-reach-fixture.js";
@@ -44,7 +45,7 @@ async function wave(verb: "INGEST" | "LOAD", diskMirrors?: { bagId: string; mirr
   const args = verb === "INGEST"
     ? { "source-uri": sourceUri, "to-bag": LARES, "change-id": "c1", writer: "disk", carriers: [{ uri: URI, text: meme, diskHash: "sha256:00", syncedHash: null }] }
     : { title: URI, "to-bag": LARES, "change-id": "c1" };
-  const run = makeActionReactorFor(verb, { composite, kahuReach: household ? await householdHand() : await strangerHand("joined-without-admission"), ...(diskMirrors ? { diskMirrors } : {}) });
+  const run = makeActionReactorFor(verb, { tw5, composite, kahuReach: household ? await householdHand() : await strangerHand("joined-without-admission"), ...(diskMirrors ? { diskMirrors } : {}) });
   try { await run(args, ctx); return { store, refusal: null as string | null }; }
   catch (e) { return { store, refusal: isVerbRefusal(e) ? e.reason : `(${e instanceof Error ? e.message : String(e)})` }; }
 }

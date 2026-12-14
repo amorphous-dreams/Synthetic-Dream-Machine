@@ -3,6 +3,7 @@ import { CompositeStore } from "@lararium/mesh/composite-store";
 import { type Verb } from "@lararium/mesh/verb-tiddler";
 import { type VerbContext } from "../src/verb-dispatcher.js";
 import { makeActionReactorFor } from "../src/action-handler.js";
+import { tw5 } from "./test-tw5.js";
 import { MemoryTiddlerStore } from "../src/memory-store.js";
 
 const CANON = "lar:///ha.ka.ba/bags/probe-book";
@@ -15,7 +16,7 @@ function reactor(working = true) {
   if (working) composite.addLayer({ bagId: WORKING, store: new MemoryTiddlerStore(), writable: true });
   const invocation: Verb = { requestId: "req", title: "lar:///lararium.local.vm/verbs/req", action: "LOAD", args: {}, targets: [], batchMode: "best-effort", status: "pending", requestedBy: "test", requestedAt: "2026-10-19T00:00:00Z" } as Verb;
   const context: VerbContext = { daemon: composite, invocation, cap: allow };
-  return { load: makeActionReactorFor("LOAD", { composite, reach: undefined }) as (args: Record<string, unknown>, ctx: VerbContext) => Promise<Record<string, unknown>>, context };
+  return { load: makeActionReactorFor("LOAD", { tw5, composite }) as (args: Record<string, unknown>, ctx: VerbContext) => Promise<Record<string, unknown>>, context };
 }
 
 const args = (to: string, extra: Record<string, unknown> = {}) => ({ "to-bag": to, "source-uri": "file:///load", "change-id": "load-working", carriers: [{ title: "lar:///t/probe-book/one", text: "one" }], ...extra });

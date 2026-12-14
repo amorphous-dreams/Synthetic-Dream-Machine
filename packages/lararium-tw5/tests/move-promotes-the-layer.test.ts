@@ -25,6 +25,7 @@ import { CompositeStore } from "@lararium/mesh/composite-store";
 import { emptyLarDoc } from "@lararium/mesh/base-doc";
 import { type Verb } from "@lararium/mesh/verb-tiddler";
 import { makeActionReactorFor } from "../src/action-handler.js";
+import { tw5 } from "./test-tw5.js";
 import type { VerbContext } from "../src/verb-dispatcher.js";
 
 const canonBag = "lar:///ha.ka.ba/bags/probe";
@@ -48,7 +49,7 @@ async function rig(titles: readonly string[] = FAMILIES) {
     composite.addLayer({ bagId: bag, store, writable: true, defaultWritable: bag === workingBag });
   }
   for (const t of titles) await stores.get(workingBag)!.put(live(t), hand);
-  const reactor = makeActionReactorFor("MOVE", { composite });
+  const reactor = makeActionReactorFor("MOVE", { tw5, composite });
   const run = async (args: Record<string, unknown>) => {
     const invocation = { requestId: "move-request", title: "move", action: "MOVE", args: {}, targets: [], batchMode: "best-effort", status: "pending", requestedBy: "test", requestedAt: "2026-10-29" } as unknown as Verb;
     const ctx = { daemon: composite, invocation, cap: async () => ({ ok: true }) } as unknown as VerbContext;

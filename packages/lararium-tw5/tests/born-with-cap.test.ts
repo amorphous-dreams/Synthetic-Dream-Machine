@@ -20,6 +20,7 @@ import type { Repo, DocHandle } from "@lararium/mesh/automerge";
 import type { LarDoc } from "@lararium/mesh/base-doc";
 import type { Verb } from "@lararium/mesh/verb-tiddler";
 import { makeActionReactorFor } from "../src/action-handler.js";
+import { tw5 } from "./test-tw5.js";
 import type { VerbContext } from "../src/verb-dispatcher.js";
 import { kahuHand } from "../../lararium-mesh/tests/kahu-reach-fixture.js";
 import { plainEntries, plainRecord } from "@lararium/mesh/stored-value";
@@ -76,7 +77,7 @@ describe("CREATE — born with its cap", () => {
   test("registers the new bag under the lar: BAG URL, never the minted doc url", async () => {
     const { repo, mintedUrls } = makeFakeRepo();
     const registered: string[] = [];
-    const reactor = makeActionReactorFor("CREATE", {
+    const reactor = makeActionReactorFor("CREATE", { tw5,
       composite: new CompositeStore(),
       reach: { repo, catalogUrl: CATALOG_URL, floorUrl: null },
       registerBag: async (bagUrl) => { registered.push(bagUrl); },
@@ -96,7 +97,7 @@ describe("CREATE — born with its cap", () => {
 
   test("a mint with no registerBag hook still writes the catalog entry (no-reach/test)", async () => {
     const { repo } = makeFakeRepo();
-    const reactor = makeActionReactorFor("CREATE", {
+    const reactor = makeActionReactorFor("CREATE", { tw5,
       composite: new CompositeStore(),
       reach: { repo, catalogUrl: CATALOG_URL, floorUrl: null },
       // registerBag absent — the mint proceeds, cap registration simply no-ops.
@@ -114,7 +115,7 @@ describe("CREATE — designates only after the cap stands", () => {
 
   test("a registerBag that throws leaves no registry entry, and the caller reads the cap's own error", async () => {
     const { repo } = makeFakeRepo();
-    const reactor = makeActionReactorFor("CREATE", {
+    const reactor = makeActionReactorFor("CREATE", { tw5,
       composite: new CompositeStore(),
       reach: { repo, catalogUrl: CATALOG_URL, floorUrl: null },
       registerBag: async () => { throw new Error("cap-register-refused"); },
@@ -126,7 +127,7 @@ describe("CREATE — designates only after the cap stands", () => {
   test("a re-run after the refusal mints again and stands one entry, not alreadyStood", async () => {
     const { repo } = makeFakeRepo();
     let calls = 0;
-    const reactor = makeActionReactorFor("CREATE", {
+    const reactor = makeActionReactorFor("CREATE", { tw5,
       composite: new CompositeStore(),
       reach: { repo, catalogUrl: CATALOG_URL, floorUrl: null },
       registerBag: async () => { if (++calls === 1) throw new Error("cap-register-refused"); },
@@ -140,7 +141,7 @@ describe("CREATE — designates only after the cap stands", () => {
   test("registerBag runs before the registry entry stands", async () => {
     const { repo } = makeFakeRepo();
     const seen: unknown[] = [];
-    const reactor = makeActionReactorFor("CREATE", {
+    const reactor = makeActionReactorFor("CREATE", { tw5,
       composite: new CompositeStore(),
       reach: { repo, catalogUrl: CATALOG_URL, floorUrl: null },
       registerBag: async () => { seen.push(await registryEntry(repo)); },
@@ -152,7 +153,7 @@ describe("CREATE — designates only after the cap stands", () => {
 
   test("a fresh bag counts zero, live and dry-run", async () => {
     const { repo } = makeFakeRepo();
-    const reactor = makeActionReactorFor("CREATE", {
+    const reactor = makeActionReactorFor("CREATE", { tw5,
       composite: new CompositeStore(),
       reach: { repo, catalogUrl: CATALOG_URL, floorUrl: null },
     });
@@ -166,7 +167,7 @@ describe("CREATE — designates only after the cap stands", () => {
 
   test("a CREATE cap denial is a VerbRefusal named cap-denied", async () => {
     const { repo } = makeFakeRepo();
-    const reactor = makeActionReactorFor("CREATE", {
+    const reactor = makeActionReactorFor("CREATE", { tw5,
       composite: new CompositeStore(),
       reach: { repo, catalogUrl: CATALOG_URL, floorUrl: null },
     });
@@ -181,7 +182,7 @@ describe("CREATE — declarative idempotency (bag state, never a request key)", 
   test("re-CREATE the same bag answers success with the SAME doc — never a double-mint", async () => {
     const { repo, mintedUrls } = makeFakeRepo();
     const registered: string[] = [];
-    const reactor = makeActionReactorFor("CREATE", {
+    const reactor = makeActionReactorFor("CREATE", { tw5,
       composite: new CompositeStore(),
       reach: { repo, catalogUrl: CATALOG_URL, floorUrl: null },
       registerBag: async (bagUrl) => { registered.push(bagUrl); },
@@ -212,6 +213,7 @@ describe("CREATE — declarative idempotency (bag state, never a request key)", 
   test("CREATE → DROP (absent again) → CREATE mints a FRESH doc", async () => {
     const { repo, mintedUrls } = makeFakeRepo();
     const opts = {
+      tw5,
       composite: new CompositeStore(),
       reach: { repo, catalogUrl: CATALOG_URL, floorUrl: null },
     };
@@ -256,7 +258,7 @@ describe("M13 — a retired bag refuses writes by name and CREATE strands nothin
 
   async function stage() {
     const { repo, mintedUrls } = makeFakeRepo();
-    const opts = { composite: new CompositeStore(), reach: { repo, catalogUrl: CATALOG_URL, floorUrl: null } };
+    const opts = { tw5, composite: new CompositeStore(), reach: { repo, catalogUrl: CATALOG_URL, floorUrl: null } };
     const r = (v: "CREATE" | "DROP" | "COPY" | "CLEAR") => makeActionReactorFor(v, opts);
     const src = "lar:///ha.ka.ba/bags/m13-src";
     const dst = "lar:///ha.ka.ba/bags/m13-dst";
@@ -324,7 +326,7 @@ describe("CREATE — a bag that resolves elsewhere stands already", () => {
     const realmDoc = repo.create({ tiddlers: { "lar:///ha.ka.ba/lares/x": { tiddler: { title: "lar:///ha.ka.ba/lares/x", text: "x" } } } } as unknown as LarDoc);
     mintedUrls.length = 0;
     const registered: string[] = [];
-    const reactor = makeActionReactorFor("CREATE", {
+    const reactor = makeActionReactorFor("CREATE", { tw5,
       composite: new CompositeStore(),
       reach: { repo, catalogUrl: CATALOG_URL, floorUrl: null, systemCanonUrl: async () => String(realmDoc.url) },
       // The Kahu steward's own hand: a CREATE over house canon reads the source itself (a top-level CREATE names no inner

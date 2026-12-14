@@ -24,6 +24,7 @@ import {
   memeticWikitextDeserializer, quoteblockFence, QUOTEBLOCKED_FIELD, TORN_FIELD, BARE_DATA_TYPE,
 } from "../src/deserializer.js";
 import { registerActionReactors, type Tw5Deserializer } from "../src/action-handler.js";
+import { tw5 as engineTw5 } from "./test-tw5.js";
 import { MemoryTiddlerStore } from "../src/memory-store.js";
 import { VerbTable } from "../src/verb-dispatcher.js";
 import { upgrade } from "../src/modules/import-floor-upgrader.js";
@@ -118,9 +119,9 @@ function memeticRegistry(): Tw5Deserializer {
   };
 }
 
-async function run(composite: CompositeStore, action: "LOAD" | "INGEST", args: Record<string, unknown>, tw5?: Tw5Deserializer) {
+async function run(composite: CompositeStore, action: "LOAD" | "INGEST", args: Record<string, unknown>, tw5: Tw5Deserializer = engineTw5) {
   const table = new VerbTable();
-  registerActionReactors(table, { composite, ...(tw5 ? { tw5 } : {}) });
+  registerActionReactors(table, { composite, tw5 });
   return await table.get(action)!(args, ctx(composite, action, args)) as Record<string, unknown>;
 }
 

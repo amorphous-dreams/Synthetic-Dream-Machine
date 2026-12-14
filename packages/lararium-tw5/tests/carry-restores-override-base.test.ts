@@ -26,6 +26,7 @@ import { type VerbContext } from "../src/verb-dispatcher.js";
 import { carrierHash } from "@lararium/mesh/crypto";
 import { Repo } from "./wiki-shore-rig.js";
 import { registerActionReactors, makeOverrideBasesReactor, makeFresherCanonReactor } from "../src/action-handler.js";
+import { tw5 } from "./test-tw5.js";
 import { VerbTable } from "../src/verb-dispatcher.js";
 
 const CANON = "lar:///ha.ka.ba/bags/probe";
@@ -59,14 +60,14 @@ async function rig() {
   composite.addLayer({ bagId: CANON, store: canon, writable: true, defaultWritable: false });
   composite.addLayer({ bagId: WORKING, store: working, writable: true, defaultWritable: true });
   const table = new VerbTable();
-  registerActionReactors(table, { composite });
+  registerActionReactors(table, { tw5, composite });
   const wave = async (toBag: string, text: string, extra: Record<string, unknown> = {}) => {
     const args = { "source-uri": "file:///scratch/projections/wikis/probe", "to-bag": toBag, "change-id": `chg-${Math.random()}`, carriers: [{ uri: URI, text, diskHash: carrierHash(text), syncedHash: null, ext: ".mem", ...extra }], unattended: true };
     return await table.get("INGEST")!(args, ctxOf(composite, "INGEST", args)) as Record<string, unknown>;
   };
-  const bases = makeOverrideBasesReactor({ composite });
+  const bases = makeOverrideBasesReactor({ tw5, composite });
   const read = async (args: Record<string, unknown> = {}) => bases({ bag: WORKING, ...args }, ctxOf(composite, "override-bases", args)) as Promise<Record<string, unknown>>;
-  const fresher = makeFresherCanonReactor({ composite });
+  const fresher = makeFresherCanonReactor({ tw5, composite });
   const ask = async (args: Record<string, unknown> = {}) => fresher({ bag: CANON, ...args }, ctxOf(composite, "fresher-canon", args)) as Promise<Record<string, unknown>>;
   return { canon, working, composite, wave, read, ask };
 }
@@ -91,7 +92,7 @@ describe("an import's working carrier restores the override base it carries", ()
     expect((page["bases"] as Array<{ title: string; base: string }>).find((b) => b.title === URI)?.base).toBe(BASE);
     expect(page["count"]).toBe((page["bases"] as unknown[]).length);
     expect(JSON.stringify(await r.working.get(URI))).toBe(before);
-    const refused = await (makeOverrideBasesReactor({ composite: r.composite }))({ bag: CANON }, ctxOf(r.composite, "override-bases", { bag: CANON })) as Record<string, unknown>;
+    const refused = await (makeOverrideBasesReactor({ tw5, composite: r.composite }))({ bag: CANON }, ctxOf(r.composite, "override-bases", { bag: CANON })) as Record<string, unknown>;
     expect(refused["refusal"]).toBe("override-bases-incomplete");
   });
 

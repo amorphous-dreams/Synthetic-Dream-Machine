@@ -25,6 +25,7 @@ import type { CapTier } from "@lararium/mesh/cap-tier";
 import { MemoryTiddlerStore } from "../../lararium-tw5/src/memory-store.js";
 import { VerbTable } from "../../lararium-tw5/src/verb-dispatcher.js";
 import { registerActionReactors } from "../../lararium-tw5/src/action-handler.js";
+import { tw5 } from "../../lararium-tw5/tests/test-tw5.js";
 
 // ---------------------------------------------------------------------------
 // Fixtures — two bags at declared tiers, a reader over them, an allow-all cap
@@ -79,7 +80,7 @@ function seedTiddler(composite: CompositeStore, bag: string, title: string, text
 
 function makeTable(composite: CompositeStore): VerbTable {
   const table = new VerbTable();
-  registerActionReactors(table, { composite, bagTier });
+  registerActionReactors(table, { tw5, composite, bagTier });
   return table;
 }
 
@@ -131,7 +132,7 @@ describe("crossing direction pricing", () => {
     // read-priced, no quorum — byte-for-byte the gate's standing behavior before this wire.
     const composite = makeComposite();
     const table = new VerbTable();
-    registerActionReactors(table, { composite });
+    registerActionReactors(table, { tw5, composite });
     await seedTiddler(composite, BAG_VEIL, "Plain", "x", "c-3");
 
     const handler = table.get("COPY")!;

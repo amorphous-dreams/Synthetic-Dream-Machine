@@ -26,6 +26,7 @@ import { type Verb } from "@lararium/mesh/verb-tiddler";
 import type { KahuReachSource } from "@lararium/mesh/kahu-canon-reach";
 import { storedLarRecord } from "@lararium/mesh/stored-record";
 import { makeActionReactorFor } from "../src/action-handler.js";
+import { tw5 } from "./test-tw5.js";
 import { makeMemeGetReactor, makeMemeListReactor, memeVerbOptions, type MemeVerbOptions } from "../src/meme-verbs.js";
 import { makeTiddlerPutReactor, makeTiddlerDeleteReactor } from "../src/tiddler-verbs.js";
 import { makeDraftReactor } from "../src/wiki-draft-handlers.js";
@@ -69,7 +70,7 @@ async function rig() {
 }
 
 const run = (composite: CompositeStore, verb: Parameters<typeof makeActionReactorFor>[0], reach: KahuReachSource | undefined, args: Record<string, unknown>) =>
-  makeActionReactorFor(verb, { composite, ...(reach ? { kahuReach: reach } : {}) })(args, ctxOf(composite, verb));
+  makeActionReactorFor(verb, { tw5, composite, ...(reach ? { kahuReach: reach } : {}) })(args, ctxOf(composite, verb));
 
 const reasonOf = async (go: () => Promise<unknown>): Promise<string | null> => {
   try { await go(); return null; } catch (e) { return isVerbRefusal(e) ? e.reason : `(${e instanceof Error ? e.message : String(e)})`; }
@@ -270,11 +271,11 @@ describe("house canon resolves the Kahu realm's standing document at the action 
   test("RED: a COPY into bags/lares lands in the realm's document while a catalog entry names another (the seed's INGEST rides the same access)", async () => {
     const s = await split(true);
     try {
-      await makeActionReactorFor("COPY", { composite: s.island, reach: s.reach, kahuReach: await kahuHand() })(into(LARES), ctxOf(s.island, "COPY"));
+      await makeActionReactorFor("COPY", { tw5, composite: s.island, reach: s.reach, kahuReach: await kahuHand() })(into(LARES), ctxOf(s.island, "COPY"));
       expect(await s.textIn(s.realm, LARES, "T")).toBe("T");
       expect(await s.textIn(s.stray, LARES, "T")).toBeNull();                 // the stand-in takes no byte
       // CONTROL: a user bag still lands in the document its catalog entry names.
-      await makeActionReactorFor("COPY", { composite: s.island, reach: s.reach })(into(GARDEN), ctxOf(s.island, "COPY"));
+      await makeActionReactorFor("COPY", { tw5, composite: s.island, reach: s.reach })(into(GARDEN), ctxOf(s.island, "COPY"));
       expect(await s.textIn(s.garden, GARDEN, "T")).toBe("T");
     } finally { await s.repo.shutdown(); }
   });
@@ -282,7 +283,7 @@ describe("house canon resolves the Kahu realm's standing document at the action 
   test("CONTROL: where the realm names no document (a rig, a vessel outside every realm), the action door reaches the bag by its registry entry", async () => {
     const s = await split(false);
     try {
-      await makeActionReactorFor("COPY", { composite: s.island, reach: s.reach, kahuReach: await kahuHand() })(into(LARES), ctxOf(s.island, "COPY"));
+      await makeActionReactorFor("COPY", { tw5, composite: s.island, reach: s.reach, kahuReach: await kahuHand() })(into(LARES), ctxOf(s.island, "COPY"));
       expect(await s.textIn(s.stray, LARES, "T")).toBe("T");
     } finally { await s.repo.shutdown(); }
   });

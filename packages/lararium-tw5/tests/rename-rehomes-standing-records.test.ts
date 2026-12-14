@@ -15,6 +15,7 @@ import { type VerbContext } from "../src/verb-dispatcher.js";
 import { carrierHash } from "@lararium/mesh/crypto";
 import { MemoryTiddlerStore } from "../src/memory-store.js";
 import { registerActionReactors } from "../src/action-handler.js";
+import { tw5 } from "./test-tw5.js";
 import { VerbTable } from "../src/verb-dispatcher.js";
 
 const URI = "lar:///t.rename.rehomes/arrived";
@@ -45,7 +46,7 @@ describe("a rename re-homes records that stand", () => {
   const FROM = "lar:///t.rename.rehomes/gone";
   const wave = async (composite: CompositeStore): Promise<Record<string, unknown>> => {
     const table = new VerbTable();
-    registerActionReactors(table, { composite });
+    registerActionReactors(table, { tw5, composite });
     const args = {
       "source-uri": "file:///scratch", "to-bag": BAG, "change-id": "chg-rename",
       carriers: [{ uri: URI, text: D, diskHash: carrierHash(D), syncedHash: null, ext: ".mem" }],

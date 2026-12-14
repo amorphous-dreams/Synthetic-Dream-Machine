@@ -6,6 +6,7 @@ import { type CapabilityAccess, type CapabilityVerifyResult } from "@lararium/me
 import { type Verb } from "@lararium/mesh/verb-tiddler";
 import { type VerbContext } from "../src/verb-dispatcher.js";
 import { LOAD_YIELD_QUANTUM, registerActionReactors } from "../src/action-handler.js";
+import { tw5 } from "./test-tw5.js";
 import { MemoryTiddlerStore } from "../src/memory-store.js";
 import { VerbDispatcher, VerbTable } from "../src/verb-dispatcher.js";
 
@@ -39,7 +40,7 @@ function setup(store = new CountingStore(), yieldHostTask?: () => Promise<void>)
   const composite = new CompositeStore();
   composite.addLayer({ bagId: BAG, store, writable: true });
   const table = new VerbTable();
-  registerActionReactors(table, {
+  registerActionReactors(table, { tw5,
     composite,
     ...(yieldHostTask ? { yieldHostTask } : {}),
   });
@@ -118,7 +119,7 @@ describe("LOAD yields a host task by landing quantum", () => {
       resolveStarted();
       return { startedAt: invocationStartedAt };
     });
-    registerActionReactors(table, { composite });
+    registerActionReactors(table, { tw5, composite });
     const dispatcher = new VerbDispatcher({ daemon: composite, answers: memoryAnswerStore(), registry: table });
     dispatcher.start();
     store.onLanding = (count) => {

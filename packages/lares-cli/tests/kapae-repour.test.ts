@@ -17,6 +17,7 @@ import { type VerbContext } from "@lararium/tw5";
 import { LarDiskProjector, SyncedTree } from "@lararium/node";
 import { MemoryTiddlerStore, registerActionReactors, VerbTable } from "@lararium/tw5";
 import { scanSource, candidatesOf } from "../src/ingest-core.js";
+import { tw5 } from "../../lararium-tw5/tests/test-tw5.js";
 
 const bag = wikiSlotUri("daemon", "working");
 const burned = "lar:///ha.ka.ba/t/repour/burned";
@@ -77,7 +78,7 @@ async function pourIntoFreshRoot(exported: { root: string; mirrorRoot: string },
   };
   const ctx: VerbContext = { daemon: composite, invocation, cap: allowCap };
   const table = new VerbTable();
-  registerActionReactors(table, { composite });
+  registerActionReactors(table, { tw5, composite });
   const result = await table.get("INGEST")!(args, ctx) as Record<string, unknown>;
   if (withShadows) expect((result["kapae"] as { raised: string[] }).raised).toEqual([burned]);
   return composite;

@@ -19,6 +19,7 @@ import type { VerbContext } from "../src/verb-dispatcher.js";
 import { carrierHash } from "@lararium/mesh/crypto";
 import { Repo } from "./wiki-shore-rig.js";
 import { registerActionReactors } from "../src/action-handler.js";
+import { tw5 } from "./test-tw5.js";
 import { VerbTable } from "../src/verb-dispatcher.js";
 
 const WORKING = "lar:///ha.ka.ba/wikis/probe/working";
@@ -35,7 +36,7 @@ async function rig() {
   const composite = new CompositeStore();
   composite.addLayer({ bagId: WORKING, store: working, writable: true, defaultWritable: true });
   const table = new VerbTable();
-  registerActionReactors(table, { composite });
+  registerActionReactors(table, { tw5, composite });
   const wave = async (text: string, asker: "cli" | "seat" | null, extra: Record<string, unknown> = {}) => {
     const args = { "source-uri": "file:///scratch/projections/wikis/probe", "to-bag": WORKING, "change-id": `chg-${Math.random()}`, carriers: [{ uri: URI, text, diskHash: carrierHash(text), syncedHash: null, ext: ".mem" }], ...extra };
     const ctx: VerbContext = { daemon: composite, cap: allowCap, ...(asker !== null ? { asker } : {}),

@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
 import { carrierHash } from "@lararium/mesh/crypto";
-import { makeTw5Deserializer } from "../src/action-handler.js";
-import { bootTestWiki, wikiSkip } from "./test-wiki.js";
+import { tw5 } from "./test-tw5.js";
+import { wikiSkip } from "./test-wiki.js";
 import { CompositeStore } from "@lararium/mesh/composite-store";
 import type { Verb } from "@lararium/mesh/verb-tiddler";
 import { makeActionReactorFor } from "../src/action-handler.js";
@@ -38,7 +38,7 @@ test("a hung carrier lets another family land before it settles", async () => {
     composite.addLayer({ bagId: BAG, store, writable: true, defaultWritable: true });
     const invocation = { requestId: "hung", title: "ingest", action: "INGEST", args: {}, targets: [], batchMode: "best-effort", status: "pending", requestedBy: "test", requestedAt: "2026-10-25" } as unknown as Verb;
     const ctx = { daemon: composite, invocation, cap: async () => ({ ok: true }) } as unknown as VerbContext;
-    const wave = await makeActionReactorFor("INGEST", { composite })(
+    const wave = await makeActionReactorFor("INGEST", { tw5, composite })(
       { "source-uri": "file:///staged/free.mem", "to-bag": BAG, "change-id": "chg-free", carriers: [
         { uri: FREE, text: meme(FREE), diskHash: "sha256:01", syncedHash: null },
       ] }, ctx,
@@ -69,7 +69,7 @@ test("another carrier in the same wave lands while a body waits", async () => {
   composite.addLayer({ bagId: BAG, store, writable: true, defaultWritable: true });
   const invocation = { requestId: "same-wave", title: "ingest", action: "INGEST", args: {}, targets: [], batchMode: "best-effort", status: "pending", requestedBy: "test", requestedAt: "2026-10-25" } as unknown as Verb;
   const ctx = { daemon: composite, invocation, cap: async () => ({ ok: true }) } as unknown as VerbContext;
-  const wave = makeActionReactorFor("INGEST", { composite, resolveByCid: async () => { entered(); await held; return bytes; } })(
+  const wave = makeActionReactorFor("INGEST", { tw5, composite, resolveByCid: async () => { entered(); await held; return bytes; } })(
     { "source-uri": "file:///staged/wave.mem", "to-bag": BAG, "change-id": "chg-wave", carriers: [
       { uri: HUNG, textCid: cid, diskHash: "sha256:01", syncedHash: null },
       { uri: FREE, text: meme(FREE), diskHash: "sha256:02", syncedHash: null },
@@ -106,7 +106,7 @@ test("another carrier in the same wave lands while a floor read waits", async ()
   composite.addLayer({ bagId: BAG, store, writable: true, defaultWritable: true });
   const invocation = { requestId: "floor-wave", title: "ingest", action: "INGEST", args: {}, targets: [], batchMode: "best-effort", status: "pending", requestedBy: "test", requestedAt: "2026-10-25" } as unknown as Verb;
   const ctx = { daemon: composite, invocation, cap: async () => ({ ok: true }) } as unknown as VerbContext;
-  const wave = makeActionReactorFor("INGEST", { composite })(
+  const wave = makeActionReactorFor("INGEST", { tw5, composite })(
     { "source-uri": "file:///staged/wave.mem", "to-bag": BAG, "change-id": "chg-floor", carriers: [
       { uri: HUNG, text: meme(HUNG), diskHash: "sha256:01", syncedHash: null },
       { uri: FREE, text: meme(FREE), diskHash: "sha256:02", syncedHash: null },
@@ -126,7 +126,6 @@ test("another carrier in the same wave lands while a floor read waits", async ()
 });
 
 test.skipIf(wikiSkip)("two packs in one wave both stand in the aside maps", async () => {
-  const engine = await bootTestWiki();
   const composite = new CompositeStore();
   const store = new MemoryTiddlerStore();
   composite.addLayer({ bagId: BAG, store, writable: true, defaultWritable: true });
@@ -136,7 +135,7 @@ test.skipIf(wikiSkip)("two packs in one wave both stand in the aside maps", asyn
   };
   const invocation = { requestId: "packs", title: "ingest", action: "INGEST", args: {}, targets: [], batchMode: "best-effort", status: "pending", requestedBy: "test", requestedAt: "2026-10-25" } as unknown as Verb;
   const ctx = { daemon: composite, invocation, cap: async () => ({ ok: true }) } as unknown as VerbContext;
-  await makeActionReactorFor("INGEST", { composite, tw5: makeTw5Deserializer(engine) })(
+  await makeActionReactorFor("INGEST", { tw5, composite })(
     { "source-uri": "file:///staged/packs", "to-bag": BAG, "change-id": "chg-packs", carriers: [pack("a"), pack("b")] }, ctx,
   );
   const paths = JSON.parse(String((await store.get("$:/config/OriginalTiddlerPaths"))!.tiddler["text"])) as Record<string, string>;
@@ -144,3 +143,4 @@ test.skipIf(wikiSkip)("two packs in one wave both stand in the aside maps", asyn
   expect(Object.keys(paths).sort()).toEqual(["lar:///t.pack/a-one", "lar:///t.pack/a-two", "lar:///t.pack/b-one", "lar:///t.pack/b-two"]);
   expect(Object.keys(hashes).sort()).toEqual(["lar:///t.pack/a-one", "lar:///t.pack/a-two", "lar:///t.pack/b-one", "lar:///t.pack/b-two"]);
 }, 60_000);
+

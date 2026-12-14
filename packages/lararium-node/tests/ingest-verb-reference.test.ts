@@ -23,6 +23,7 @@ import type { CapabilityAccess, CapabilityVerifyResult } from "@lararium/mesh/ca
 import { MemoryTiddlerStore } from "../../lararium-tw5/src/memory-store.js";
 import { VerbTable } from "../../lararium-tw5/src/verb-dispatcher.js";
 import { registerActionReactors } from "../../lararium-tw5/src/action-handler.js";
+import { tw5 } from "../../lararium-tw5/tests/test-tw5.js";
 
 const BAG = "lar:///ha.ka.ba/bags/crossroads";
 const URI = "lar:///ha.ka.ba/bags/crossroads/library/big-book";
@@ -88,7 +89,7 @@ describe("INGEST by reference — summons lean, body resolved + landed", () => {
     const blobs = new Map<string, Uint8Array>([[cid, new TextEncoder().encode(body)]]);
     const composite = makeComposite();
     const table = new VerbTable();
-    registerActionReactors(table, { composite, resolveByCid: casResolver(blobs) });
+    registerActionReactors(table, { tw5, composite, resolveByCid: casResolver(blobs) });
 
     const result = await table.get("INGEST")!(args, ctx(composite, args)) as Record<string, unknown>;
     const carriers = result["carriers"] as Array<Record<string, unknown>>;
@@ -111,7 +112,7 @@ describe("INGEST by reference — summons lean, body resolved + landed", () => {
 
     const composite = makeComposite();
     const table = new VerbTable();
-    registerActionReactors(table, { composite, resolveByCid: casResolver(blobs) });
+    registerActionReactors(table, { tw5, composite, resolveByCid: casResolver(blobs) });
     const args = ingestArgsByRef(cid, body);
 
     await expect(table.get("INGEST")!(args, ctx(composite, args)))
@@ -123,7 +124,7 @@ describe("INGEST by reference — summons lean, body resolved + landed", () => {
     const args = ingestArgsByRef(cidOf(body), body);
     const composite = makeComposite();
     const table = new VerbTable();
-    registerActionReactors(table, { composite }); // no resolveByCid
+    registerActionReactors(table, { tw5, composite }); // no resolveByCid
 
     await expect(table.get("INGEST")!(args, ctx(composite, args)))
       .rejects.toThrow(/no resolveByCid/);
@@ -142,7 +143,7 @@ describe("a pointer carrier meets the unattended rule at its own grain", () => {
   test("★ a wave no person stands behind never replaces a standing handle where the file holds no base ★", async () => {
     const composite = makeComposite();
     const table = new VerbTable();
-    registerActionReactors(table, { composite });
+    registerActionReactors(table, { tw5, composite });
     const first = wave(cidOf("the bytes the records name"), false);
     await table.get("INGEST")!(first, ctx(composite, first));
     const other = cidOf("other bytes a watcher heard");
@@ -157,7 +158,7 @@ describe("a pointer carrier meets the unattended rule at its own grain", () => {
   test("CONTROL: a person's wave over the same states lands the handle, and an unattended wave lands one where no record stands", async () => {
     const composite = makeComposite();
     const table = new VerbTable();
-    registerActionReactors(table, { composite });
+    registerActionReactors(table, { tw5, composite });
     const arrives = wave(cidOf("first bytes"), true);
     const landed = await table.get("INGEST")!(arrives, ctx(composite, arrives)) as Record<string, unknown>;
     expect((landed["carriers"] as Array<Record<string, unknown>>)[0]!["decision"]).toBe("ingest");
@@ -182,7 +183,7 @@ describe("oversized carrier → SKINNY HANDLE (body leaves the CRDT)", () => {
 
     const composite = makeComposite();
     const table = new VerbTable();
-    registerActionReactors(table, { composite, resolveByCid: exploding });
+    registerActionReactors(table, { tw5, composite, resolveByCid: exploding });
     const args = {
       "source-uri": "file:///corpus/crossroads/library/big-book.txt",
       "to-bag":     BAG,
@@ -216,7 +217,7 @@ describe("oversized carrier → SKINNY HANDLE (body leaves the CRDT)", () => {
     const blobs = new Map<string, Uint8Array>([[cid, new TextEncoder().encode(body)]]);
     const composite = makeComposite();
     const table = new VerbTable();
-    registerActionReactors(table, { composite, resolveByCid: casResolver(blobs) });
+    registerActionReactors(table, { tw5, composite, resolveByCid: casResolver(blobs) });
     const args = {
       "source-uri": "file:///corpus/small.txt", "to-bag": BAG, "change-id": "chg-small-1",
       carriers: [{ uri: URI, textCid: cid, size: body.length, diskHash: sha(body), syncedHash: null }],
