@@ -492,6 +492,11 @@ async function forwardCall(argv: readonly string[], shim: string | null): Promis
  * person's hand (`ai`, or `unknown`: an unread chain never reads as a person) sends the forwarded child the seat mark
  * (`CLAUDECODE=1`), which the shim hands into the vessel by name. Every hand verb inside then refuses as it refuses a seat.
  */
+/** This process's environment as the bridge hands it on, its own hand read once here (the gate's one reader on the host side). */
+export function bridgeEnv(env: NodeJS.ProcessEnv = process.env): NodeJS.ProcessEnv {
+  return forwardEnvFor(env, ownPeerKind(env));
+}
+
 export function forwardEnvFor(env: NodeJS.ProcessEnv, kind: PeerKind): NodeJS.ProcessEnv {
   return kind === "hand" ? env : { ...env, CLAUDECODE: "1" };
 }

@@ -53,8 +53,7 @@ import { keepWorkspaceDir, riteKeepHost, workspaceFromPairs, type GitAnswer, typ
 import type { ShoreFlushReading } from "../shore-core.js";
 import { envValue, VESSEL_IMAGE_ENV, surfaceEnvPath } from "../surface-env.js";
 import { seatHouseDoor } from "../house-door.js";
-import { forwardEnvFor } from "../host-bridge.js";
-import { ownPeerKind } from "@lararium/node/door";
+import { bridgeEnv } from "../host-bridge.js";
 import { configuredKeepWorkspace } from "../keep-config.js";
 import { riteTend } from "./rite-tend.js";
 import { handRefusalOf, keepTreesOf, larHouseRoot, readOwnHand, type HandReading, type HandRefusal } from "@lararium/node";
@@ -577,7 +576,7 @@ function hostPorts(shim: string, say: (line: string) => void): RitePorts {
         argv: ["rite", "kukulu"],
         composeFile: process.env["LARES_COMPOSE_FILE"]?.trim() || join(CHECKOUT, "docker-compose.surface.yml"),
         house: hostHouseRoot(),
-        env: forwardEnvFor(process.env, ownPeerKind(process.env)),
+        env: bridgeEnv(),
       });
       if (!("refused" in seated)) await sendCustodyFrame({ op: "custody" });
       const read = await cliVerb(standingEntryLine(branch, face));
