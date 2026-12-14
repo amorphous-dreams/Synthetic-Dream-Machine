@@ -1,10 +1,9 @@
 /**
- * THE KUPONO ENDS — the frame's ends speak the cut grammar (Train Q, Cut 1 + Cut 3).
+ * THE KUPONO ENDS — the frame's ends speak the named-field grammar.
  *
  * Every value names itself and rides a backtick run; the bearing pair `from=` / `to=` carries the
  * relation, and no arrow stands between them. The writer emits `from` before `to`; a reader accepts
- * either order (operator ruling, 2026-10-31). Nothing reads the quoted-arrow spelling back: no
- * back-compat, so an old end reads as a tear.
+ * either order. A malformed end reads as a tear.
  *
  * Meme: lar:///ha.ka.ba/lares/api/pono/memetic-wikitext-framing
  */
@@ -35,14 +34,15 @@ describe("★ the writer speaks the cut ★", () => {
     expect(releaseSigil()).toBe("<<^ code=`&#x0004;` to=`?`>>");
   });
 
-  test("a framed carrier carries no quote and no arrow in its ends, and its check verifies", () => {
+  test("a framed carrier carries the canonical ends and its check verifies", () => {
     const c = frameCarrier({ head: { uri: URI }, body: BODY });
     const ends = c.split("\n").filter((l) => l.startsWith("<<^") || l.startsWith("<<!"));
-    expect(ends.length).toBe(5);
-    for (const l of ends) {
-      expect(l, l).not.toContain('"');
-      expect(l, l).not.toContain("->");
-    }
+    expect(ends).toHaveLength(5);
+    expect(ends[0]).toBe(CARRIER_DECLARATION);
+    expect(ends[1]).toBe(headSigil({ uri: URI }));
+    expect(ends[2]).toBe(markSigil("STX"));
+    expect(ends[3]).toContain(markSigil("ETX").slice(0, -2));
+    expect(ends[4]).toBe(releaseSigil());
     expect(verifyBcc(c)).toBe("ok");
     expect(verdict(c).kind).toBe("match");
   });
@@ -74,22 +74,22 @@ describe("★ the reader reads the cut, either order ★", () => {
     expect(carrierReleasePattern().test("<<^ code=`&#x0004;` to=`lar:///x`>>")).toBe(false);
   });
 
-  test("the retired quoted-arrow head reads as no head; the carrier built on it reads torn", () => {
-    expect(matchCarrierHead('<<^ code="&#x0001;" from="?" -> to="lar:///a/b">>')).toBeNull();
+  test("a head missing its destination reads torn", () => {
     const c = frameCarrier({ head: { uri: URI }, body: BODY });
-    const old = c.replace(headSigil({ uri: URI }), `<<^ code="&#x0001;" from="?" -> to="${URI}">>`);
-    expect(old).not.toBe(c);
-    const v = verdict(old);
+    const malformed = c.replace(headSigil({ uri: URI }), "<<^ code=`&#x0001;` from=`?`>>");
+    expect(matchCarrierHead(malformed)).toBeNull();
+    expect(malformed).not.toBe(c);
+    const v = verdict(malformed);
     expect(v.kind === "torn" && v.faults.map((f) => f.kind)).toEqual(["torn-spelling"]);
   });
 
-  test("the release reads strict: the retired arrow, or any junk before `to=`, reads as no release and the carrier reads torn", () => {
-    expect(carrierReleasePattern().test("<<^ code=`&#x0004;` -> to=`?`>>")).toBe(false);
-    expect(carrierReleasePattern().test("<<^ code=`&#x0004;` junk to=`?`>>")).toBe(false);
+  test("a release with an extra field reads torn", () => {
+    expect(carrierReleasePattern().test("<<^ code=`&#x0004;` extra=`x` to=`?`>>")).toBe(false);
+    expect(carrierReleasePattern().test("<<^ code=`&#x0004;` to=`lar:///x`>>")).toBe(false);
     const c = frameCarrier({ head: { uri: URI }, body: BODY });
-    const old = c.replace(releaseSigil(), "<<^ code=`&#x0004;` -> to=`?`>>");
-    expect(old).not.toBe(c);
-    const v = verdict(old);
+    const malformed = c.replace(releaseSigil(), "<<^ code=`&#x0004;` extra=`x` to=`?`>>");
+    expect(malformed).not.toBe(c);
+    const v = verdict(malformed);
     expect(v.kind === "torn" && v.faults.map((f) => f.kind)).toEqual(["torn-spelling"]);
   });
 
@@ -99,12 +99,11 @@ describe("★ the reader reads the cut, either order ★", () => {
     expect(verdict(frameCarrier({ head: { uri: URI }, body: BODY })).kind).toBe("match");
   });
 
-  test("the retired declaration reads torn", () => {
+  test("a declaration missing its spec reads torn", () => {
     const c = frameCarrier({ head: { uri: URI }, body: BODY });
-    const old = c.replace(CARRIER_DECLARATION,
-      '<<!DOCTYPE "memetic-wikitext+tiddlywiki" "lar:///ha.ka.ba/lares/api/pono/memetic-wikitext">>');
-    expect(old).not.toBe(c);
-    const v = verdict(old);
+    const malformed = c.replace(CARRIER_DECLARATION, "<<!DOCTYPE type=`memetic-wikitext+tiddlywiki`>>");
+    expect(malformed).not.toBe(c);
+    const v = verdict(malformed);
     expect(v.kind === "torn" && v.faults.map((f) => f.kind)).toEqual(["torn-spelling"]);
   });
 });

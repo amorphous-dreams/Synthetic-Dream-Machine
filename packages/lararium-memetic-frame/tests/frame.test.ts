@@ -39,7 +39,7 @@ describe("the writer", () => {
     expect(st.faults).toEqual([]);
   });
 
-  test("namespace, Kapu head, prologue and postamble all land in their positions — no ETB, no attestation slot stands", () => {
+  test("namespace, Kapu head, prologue and postamble all land in their positions", () => {
     const full = frameCarrier({
       head: { uri: URI, namespace: "⊙", kapu: true },
       // The sealed meta names what the head names, so the seal binds it (head-bind.ts) and the check reads ok.
@@ -49,7 +49,7 @@ describe("the writer", () => {
     expect(full.startsWith(`above\n\n${CARRIER_DECLARATION}`)).toBe(true);
     expect(full).toContain(headSigil({ uri: URI, namespace: "⊙", kapu: true }));
     expect(full).toContain('<<^ code=`&#x0011;` namespace=`⊙` from=`?` to=`lar:///t/frame`>>');
-    expect(full).not.toContain("&#x0017;");
+    expect(full).toContain("bcc=`" + bccOf(full) + "`");
     expect(full.endsWith(`<<^ code=\`&#x0004;\` to=\`?\`>>\nbelow\n`)).toBe(true);
     expect(verifyBcc(full)).toBe("ok");
   });
