@@ -997,6 +997,15 @@ async function executeCREATE(action: CreateAction, access: BagAccess, opts: Acti
   });
 }
 
+/**
+ * What a carrier's lane reads ahead of the write chain: its parse (the text alone decides it) and the floor beneath each title
+ * the parse yields. The chain's floor compares read this map, never a second floor read.
+ */
+type CarrierAhead = {
+  readonly parsed: { readonly memetic: boolean; readonly fields: Array<Record<string, unknown>> };
+  readonly floor: ReadonlyMap<string, LarTiddlerRecord | null>;
+};
+
 /** The named state a face outside the Kahu cabal reads for a house canon bag: no write, the floor snapshot. */
 export const HOUSE_CANON_READS_FLOOR = "house canon, written by the Kahu steward (h0); this face reads the floor" as const;
 
@@ -1430,8 +1439,14 @@ async function executeIngest(action: IngestAction, access: BagAccess, opts: Acti
   };
 
   // ONE CARRIER DECIDES AND LANDS, or answers why it stands off, as one entry. `body` carries the text its file resolved
-  // to ahead of the write (the wave's carriers, below); a carrier that answers before it reads any body takes none.
-  const landCarrier = async (sent: IngestAction["carriers"][number], body: string | undefined): Promise<Record<string, unknown>> => {
+  // to ahead of the write, and `ahead` the parse and floor its lane read beside it (the wave's carriers, below); a carrier
+  // that answers before it reads any body takes neither.
+  const landCarrier = async (sent: IngestAction["carriers"][number], body: string | undefined, ahead?: CarrierAhead): Promise<Record<string, unknown>> => {
+    // THE FLOOR BENEATH, as the lane read it: every floor compare below serves a title the bag holds none of, so a same-wave
+    // write that lands the title first turns the bag read non-null and the early floor never answers. A title the lane never
+    // read reads here.
+    const floorOf = (title: string): Promise<LarTiddlerRecord | null> =>
+      ahead?.floor.has(title) ? Promise.resolve(ahead.floor.get(title)!) : opts.composite.getLive(title);
     // NO RECORD, NO BASE (face-pools A5): a base the gesture read off the pool's HEAD vouches only for a record the house
     // still holds. Where the records hold nothing under the carrier, it drops, and the carrier weighs as one that holds no
     // base: the file lands as an arrival, and no echo of HEAD pins a base for a record that stands nowhere.
@@ -1512,14 +1527,14 @@ async function executeIngest(action: IngestAction, access: BagAccess, opts: Acti
     // rides ASIDE in `$:/config/OriginalTiddlerPaths`, never on the tiddlers.
     let packInfo: { packPath: string; members: string[] } | null = null;
     if (memetic) {
-      const parsedFields = memeticWikitextDeserializer(carrierText, { title: uri });
+      const parsedFields = ahead?.parsed?.memetic === true ? ahead.parsed.fields : memeticWikitextDeserializer(carrierText, { title: uri });
       const sessionForm = sessionFormRecord(uri, parsedFields.map((fields) => String(fields["title"] ?? uri)));
       if (sessionForm) { return sessionForm; }
       // WHAT "SAME" MEANS AT INGEST, for a meme's family: the memetic render carries no stamp, so the gate below already reads a
       // stamp-only difference as one render and writes nothing. A family the bag holds none of, whose every record equals the
       // record the floor answers beneath (every field but the stamps) and whose root the floor holds no other slot of, writes
       // nothing either: a re-pour leaves no live entry the floor already answers.
-      if (await floorAnswersFamily(uri, parsedFields.map((fields) => ({ ...fields, title: String(fields["title"] ?? uri) })), access, action.toBag, opts.composite, floorTitles)) {
+      if (await floorAnswersFamily(uri, parsedFields.map((fields) => ({ ...fields, title: String(fields["title"] ?? uri) })), access, action.toBag, floorOf, floorTitles)) {
         return { uri, decision: "noop", reason: "floor-equal" };
       }
       // The ONE placement law (place-meme.ts): group · gate · land · tombstone, over a bag sink.
@@ -1562,7 +1577,7 @@ async function executeIngest(action: IngestAction, access: BagAccess, opts: Acti
       refuseInlinePointerKind(uri, carrier.ext, carrier.meta, tw5!);
       const metaFields: Record<string, unknown> = carrier.meta ? { ...tw5!.parseFields(carrier.meta) } : {};
       delete metaFields["title"];
-      const fieldsList = tw5!.deserialize(carrier.ext || "text/plain", carrierText, {});
+      const fieldsList = ahead?.parsed?.memetic === false ? ahead.parsed.fields : tw5!.deserialize(carrier.ext || "text/plain", carrierText, {});
       // A torn frame the registry held verbatim REFUSES here, before any record lands or tombstones: this door
       // has a refuse channel, and the hold would replace the family standing at the carrier's root.
       const tear = tearOf(fieldsList);
@@ -1647,7 +1662,7 @@ async function executeIngest(action: IngestAction, access: BagAccess, opts: Acti
             continue;
           }
           if (currentRec === null) {
-            const floor = await opts.composite.getLive(title);
+            const floor = await floorOf(title);
             if (floor !== null && sameButStamps(member, floor.tiddler as unknown as Record<string, unknown>)) {
               memberResults.push({ title, decision: "noop", reason: "floor-equal" });
               floorEqual++;
@@ -1769,7 +1784,7 @@ async function executeIngest(action: IngestAction, access: BagAccess, opts: Acti
           return { uri, decision: "noop", reason: currentRenderHash === renderHash(nativeRender(uri, freshRecords)) ? "canonical-equivalent" : "same-but-stamps", ...recordsSide(currentRenderHash) };
         }
         if (held === null) {
-          const floor = await opts.composite.getLive(uri);
+          const floor = await floorOf(uri);
           if (floor !== null && stamplessRender(nativeRender, uri, floor.tiddler as unknown as Record<string, unknown>) === fileForm) {
             return { uri, decision: "noop", reason: "floor-equal" };
           }
@@ -1844,8 +1859,27 @@ async function executeIngest(action: IngestAction, access: BagAccess, opts: Acti
   // skinny handle each answer before any body resolves.
   const readsBody = (c: IngestAction["carriers"][number]): boolean =>
     !renameTargets.has(c.uri) && !shadowed.has(c.uri) && sessionFormRecord(c.uri, []) === null && !(c.skinny && c.textCid);
+  // A CARRIER'S PARSE AND FLOOR, read in its own lane beside its body: the parse reads the text alone, and the floor beneath
+  // answers each title it yields, so one hung floor read holds its own carrier and no other. A body the lane cannot parse,
+  // or one the chain refuses before any parse (an oversized inline body, a pointer kind), reads nothing ahead: the chain
+  // meets it in place, as before.
+  const readAhead = async (c: IngestAction["carriers"][number], text: string): Promise<CarrierAhead | undefined> => {
+    if (!CARRIER_SOH.test(text) && isOversizedBody(c.size ?? text.length)) return undefined;
+    let parsed: CarrierAhead["parsed"];
+    try {
+      if (readsAsMemetic(text, c.meta, tw5, c.ext)) parsed = { memetic: true, fields: memeticWikitextDeserializer(text, { title: c.uri }) };
+      else {
+        refuseInlinePointerKind(c.uri, c.ext, c.meta, tw5!);
+        parsed = { memetic: false, fields: tw5!.deserialize(c.ext || "text/plain", text, {}) };
+      }
+    } catch { return undefined; }
+    const titles = new Set([c.uri, ...parsed.fields.map((fields) => typeof fields["title"] === "string" && fields["title"] !== "" ? fields["title"] as string : c.uri)]);
+    const floor = new Map(await Promise.all([...titles].map(async (title) => [title, await opts.composite.getLive(title)] as const)));
+    return { parsed, floor };
+  };
   // THE WAVE'S CARRIERS. A body that rides a reference waits on the corpus CAS outside the write, `INGEST_BODIES_IN_FLIGHT`
-  // of them at once (a count, never a clock), so one hung body holds its own carrier and no other. Each carrier then decides
+  // of them at once (a count, never a clock), and reads its parse and floor ahead in the same lane, so one hung body or floor
+  // read holds its own carrier and no other. Each carrier then decides
   // and lands alone, in the order its body arrived: two carriers never interleave over a record they share (a pack's aside
   // maps, a family's tombstones). A throw admits no further carrier, and the wave answers only after every admitted carrier
   // settles, so nothing lands after the answer. The entries keep the wave's order.
@@ -1859,7 +1893,8 @@ async function executeIngest(action: IngestAction, access: BagAccess, opts: Acti
       const sent = action.carriers[i]!;
       try {
         const body = readsBody(sent) ? await resolveCarrierText(sent, resolveByCid) : undefined;
-        const landing = writing.then(() => fault === null ? landCarrier(sent, body) : null);
+        const ahead = body === undefined ? undefined : await readAhead(sent, body);
+        const landing = writing.then(() => fault === null ? landCarrier(sent, body, ahead) : null);
         writing = landing.catch(() => undefined);
         const entry = await landing;
         if (entry !== null) entries[i] = entry;
@@ -2193,12 +2228,12 @@ function lazyOnce<T>(read: () => Promise<T>): () => Promise<T> {
  */
 async function floorAnswersFamily(
   uri: string, family: ReadonlyArray<Record<string, unknown>>, access: BagAccess, bag: string,
-  composite: ActionHandlerOptions["composite"], visible: () => Promise<string[]>,
+  floorOf: (title: string) => Promise<LarTiddlerRecord | null>, visible: () => Promise<string[]>,
 ): Promise<boolean> {
   if (family.length === 0) return false;
   for (const record of family) if (await readFromBag(access, bag, String(record["title"])) !== null) return false;
   for (const record of family) {
-    const floor = await composite.getLive(String(record["title"]));
+    const floor = await floorOf(String(record["title"]));
     if (floor === null || !sameButStamps(record, floor.tiddler as unknown as Record<string, unknown>)) return false;
   }
   const root = rootAddressOf(uri);

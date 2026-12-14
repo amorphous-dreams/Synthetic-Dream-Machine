@@ -88,6 +88,43 @@ test("another carrier in the same wave lands while a body waits", async () => {
   ]);
 });
 
+test("another carrier in the same wave lands while a floor read waits", async () => {
+  let release!: () => void;
+  let entered!: () => void;
+  let landed!: () => void;
+  const held = new Promise<void>((resolve) => { release = resolve; });
+  const inFloor = new Promise<void>((resolve) => { entered = resolve; });
+  const freeLanded = new Promise<void>((resolve) => { landed = resolve; });
+  const composite = new CompositeStore();
+  const getLive = composite.getLive.bind(composite);
+  composite.getLive = async (title) => {
+    if (title === HUNG) { entered(); await held; }
+    return getLive(title);
+  };
+  const store = new MemoryTiddlerStore();
+  store.subscribe((change) => { if (change.title === FREE && change.record) landed(); });
+  composite.addLayer({ bagId: BAG, store, writable: true, defaultWritable: true });
+  const invocation = { requestId: "floor-wave", title: "ingest", action: "INGEST", args: {}, targets: [], batchMode: "best-effort", status: "pending", requestedBy: "test", requestedAt: "2026-10-25" } as unknown as Verb;
+  const ctx = { daemon: composite, invocation, cap: async () => ({ ok: true }) } as unknown as VerbContext;
+  const wave = makeActionReactorFor("INGEST", { composite })(
+    { "source-uri": "file:///staged/wave.mem", "to-bag": BAG, "change-id": "chg-floor", carriers: [
+      { uri: HUNG, text: meme(HUNG), diskHash: "sha256:01", syncedHash: null },
+      { uri: FREE, text: meme(FREE), diskHash: "sha256:02", syncedHash: null },
+    ] }, ctx,
+  );
+  try {
+    await inFloor;
+    await freeLanded;
+    expect(await store.get(FREE)).toBeTruthy();
+    expect(await store.get(HUNG)).toBeNull();
+  } finally {
+    release();
+  }
+  expect((await wave as Record<string, unknown>)["carriers"]).toMatchObject([
+    { uri: HUNG, decision: "ingest" }, { uri: FREE, decision: "ingest" },
+  ]);
+});
+
 test.skipIf(wikiSkip)("two packs in one wave both stand in the aside maps", async () => {
   const engine = await bootTestWiki();
   const composite = new CompositeStore();
