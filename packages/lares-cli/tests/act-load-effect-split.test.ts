@@ -1,22 +1,7 @@
 /**
- * act-load-effect-split.test.ts — D1, P2.5 iter 4 commit 4/4 (LOAD-only), WIDENED by E1 commit 4′
- * (P2.5 iter 5) to EVERY action verb: the residency act door's split request-id / effect-key, closing H4's
- * livelock live over the REAL rendezvous socket (never a mock of `runVerb`/`invokeLocal` — the
- * same stub-listener discipline `receipt-cmd.test.ts` already uses for this package's wire shape,
- * so the whole path — `taskContentId`, `newRequestId`, the JSON line `local-connector.ts` writes,
- * `verb-call.ts`'s `refusalCode` mapping — runs for real).
- *
- * H4 (episkopos-3, re-proven live, then generalized): a frozen vessel's first LOAD timed out as
- * `outcome-unknown`; the identical re-run then read `verb-error` TWICE, never actually
- * re-attempting the load — the content-addressed requestId this surface minted for EVERY action
- * verb collapsed a genuine retry onto the SAME id the vessel had already recorded abandoned, so no
- * re-run could ever again win a "run" verdict under that id. The SAME livelock shape applies to a
- * deliberately-reused `--change-id`/`--bag` on any OTHER action verb, not just LOAD — operator
- * ruling (early alpha, no legacy/back-compat): EVERY action verb (REPACK included) now splits
- * `requestId` (a fresh nonce per attempt) from `effectKey` (content-addressed, stable across
- * retries) — a retry always gets to try again, while the daemon's own effect index (proven at the
- * tw5/node layers, D1 commits 1-3) still prevents a SECOND land if the first attempt actually
- * completed meanwhile.
+ * Exercise the residency act door over a rendezvous socket. Each attempt carries
+ * a fresh requestId and retries of the same effect carry a stable effectKey;
+ * the daemon uses that key to recognize an already-landed effect.
  */
 import { afterEach, describe, test, expect, vi } from "vitest";
 import { createServer, type Server, type Socket } from "node:net";
@@ -141,7 +126,7 @@ describe("directory LOAD respects catalog ownership", () => {
   });
 });
 
-describe("the residency act door — the split requestId/effectKey, every action verb (H4, widened E1 commit 4′)", () => {
+describe("the residency act door splits requestId from effectKey", () => {
   test("★ every LOAD mints a FRESH requestId per attempt, but the SAME effectKey across identical args ★", async () => {
     const { received } = await standScripted([doneReply(1), doneReply(1)]);
     const codeA = await cmdAct(loadArgs());
@@ -154,7 +139,7 @@ describe("the residency act door — the split requestId/effectKey, every action
     expect(received[0]!.effectKey).toBe(received[1]!.effectKey);
   });
 
-  test("★ H4 CLOSED: an abandoned first attempt, then the identical re-run, RUNS and exits 0 — never livelocked on the same id ★", async () => {
+  test("an abandoned attempt can retry with a fresh requestId and the same effectKey", async () => {
     const { received } = await standScripted([abandonedReply(), doneReply(1)]);
     const codeFirst = await cmdAct(loadArgs());
     expect(codeFirst).toBe(6); // request-abandoned

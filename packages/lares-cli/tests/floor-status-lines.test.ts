@@ -188,12 +188,12 @@ describe("the seed offer entry names each moved ratchet's stance (follow-lei S0)
   const seedEntry = (ratchets: RatchetDifference[]) => readFloorDrifts({ seed: { cid: "c".repeat(64), ratchets }, shadow: null, lag: undefined })
     .find((r) => r.word === "seed offer")!;
 
-  test("RED: skins read offer and the engine reads held (engine), each with its line; the entry no longer says only a re-found takes it", () => {
+  test("skins read offer and the engine reads held, each with its own next action", () => {
     const entry = seedEntry([moved("engine"), moved("grammar"), moved("lararium"), same("plugins"), moved("floor")]);
     expect(entry.detail).toContain("offer: grammar, lararium, the seed's floor follow at the next boot by themselves");
     expect(entry.detail).toContain("held (engine): the engine stays behind its own cadence threshold");
-    expect(entry.detail).not.toContain("only a re-found takes it");
-    expect(entry.detail).not.toContain("floor adopt stays held");
+    expect(entry.detail).toContain("lares vessel floor seed");
+    expect(entry.detail).toContain("lares vessel floor status grain=seed");
     expect(entry.next).toBe("lares vessel floor seed");
   });
 
