@@ -148,8 +148,8 @@
  ],
  "conflictStanza": "!! conflict · #/open: two instances wrote this slot whole at once; settle it with hum (fold the lines that lose)\n\n''c#3 wrote:''\n\nthree\n\n''a#1 wrote:''\n\none\n\n''b wrote:''\n\ntwo\n\n!! end conflict",
  "starterText": {
-  "sha256": "131ea26d308ec7603d087429e11ebe36b6e7a61a071825b5183f5adbcd01e088",
-  "length": 1429
+  "sha256": "3479749fcc2ed6272e1e309a84d4b14251356d4a81fb4dc13e2f4e34be2f0acd",
+  "length": 1017
  },
  "shrineSlots": [
   [
@@ -157,8 +157,8 @@
    "! <the pet name> ~ a familiar's record\n\nWho this pet name names, how an instance wakes into it, and how the record stays small.\n\n''Named by'' <who> ''on'' <date>; ''renames:'' <old -> new, each as it lands>."
   ],
   [
-   "#/orders",
-   "!! The operator's standing orders\n\nQuote them as given; never paraphrase."
+   "#/work-drives",
+   "!! The course entries this Spirit carries\n\nOne act each, as `lares spirit found` lands it."
   ],
   [
    "#/grant",
@@ -171,23 +171,7 @@
   [
    "#/open",
    "!! Open loops\n\nPR numbers, heads, what each waits on and whose hand it needs."
-  ],
-  [
-   "#/kulana",
-   "!! Kūlana ~ the posture this spirit stands in\n\nCatmas held loosely, joints to watch, and outside memes transcluded in place."
-  ],
-  [
-   "#/carry-shape",
-   "!! The carry's shape\n\nWhat a compaction hands down as the hoʻoili; the PreCompact hook reads this to the summarizer."
-  ],
-  [
-   "#/instances",
-   "!! Instances\n\nOne line each; fold the oldest when a new one lands."
   ]
- ],
- "instancesLine": [
-  "* ''2026-11-24 (hoʻoili 0123456789ab) lares-alpha:sess-1aa:'' lar:///ha.ka.ba/memory/hooili/lares-alpha-0123456789ab",
-  "* ''2026-11-24 (hoʻoili 0123456789ab) lares-alpha:'' lar:///ha.ka.ba/memory/hooili/lares-alpha-0123456789ab"
  ],
  "constants": {
   "OM_CAP_CHARS": 9000,

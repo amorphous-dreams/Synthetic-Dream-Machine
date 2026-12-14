@@ -66,7 +66,6 @@ describe("the lifted core answers as spirit.ts answered", () => {
     conflictStanza: S.conflictStanza("#/open", [{ who: "c#3", words: "three" }, { who: "older", words: S.conflictStanza("#/open", [{ who: "a#1", words: "one" }, { who: "b", words: "two" }]) }, { who: "dup", words: "one" }]),
     starterText: S.starterText("om-wright"),
     shrineSlots: S.SHRINE_SLOTS,
-    instancesLine: [S.instancesLine("2026-11-24", "0123456789abcdef", "lares-alpha", "sess-1aaaaaaaa", round), S.instancesLine("2026-11-24", "0123456789abcdef", "lares-alpha", "", round)],
     constants: { OM_CAP_CHARS: S.OM_CAP_CHARS, WAKING_SLOT_BUDGETS: S.WAKING_SLOT_BUDGETS, RECORD_BUDGET_BYTES: S.RECORD_BUDGET_BYTES, TRUE_UP_EVERY: S.TRUE_UP_EVERY, RESIDUE_CAP_CHARS: S.RESIDUE_CAP_CHARS, DEEP_CARRY: S.DEEP_CARRY, PRESENCE_CAP: S.PRESENCE_CAP, PRECOMPACT_CARD_CHARS: S.PRECOMPACT_CARD_CHARS, ATTENTION_TITLES: S.ATTENTION_TITLES, MEMORY_PREFIX: S.MEMORY_PREFIX },
   };
   for (const key of Object.keys(GOLDEN)) {
@@ -202,10 +201,13 @@ describe("the merges the host loops ran inline", () => {
 describe("the instance names a spirit's model stream (ruling 2026-11-25-body-becomes-instance)", () => {
   const NOW = new Date("2026-11-25T12:00:00Z");
   const C = S as unknown as Record<string, any>;
-  test("the shrine's lineage slot reads #/instances, and the carry hands back an instances line naming <pet>:<session>", () => {
-    expect(S.SHRINE_SLOTS.map(([slot]) => slot)).toContain("#/instances");
-    expect(S.SHRINE_SLOTS.map(([slot]) => slot)).not.toContain("#/bodies");
-    expect(C["instancesLine"]("2026-11-25", "0123456789abcdef", "p", "sess-1aaaaaaaa", "t")).toContain("p:sess-1aa");
+  test("era A sunset: the shrine founds no mandate-era slot, the work drives, and no carry hands back a lineage line", () => {
+    const founded = S.SHRINE_SLOTS.map(([slot]) => slot);
+    expect(founded).toEqual(["#/entry", "#/work-drives", "#/grant", "#/attention", "#/open"]);
+    for (const burned of ["#/orders", "#/kulana", "#/carry-shape", "#/instances", "#/bodies"]) expect(founded).not.toContain(burned);
+    expect(S.DISTILL_SLOT).toBe("#/open");
+    expect(C["instancesLine"]).toBeUndefined();
+    expect(C["INSTANCES_SLOT"]).toBeUndefined();
     expect(C["bodiesLine"]).toBeUndefined();
   });
   test("presence reads and writes instances-awake alone: a record under any other key reads as nobody awake", () => {

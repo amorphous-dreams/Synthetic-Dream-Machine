@@ -71,7 +71,7 @@ async function foldLine(args: ParsedArgs, rec: Record_, slot: string, line: stri
 /**
  * `lares spirit ah <pet> distill=true` ~ THE DISTILL MARK BY ITSELF: the hand names that the residue's lesson already stands in the
  * record (any slot the card holds), and the mark lands on the sibling record whatever shape the card takes, so otakiage burns what
- * landed before it. A card with no #/kulana takes this where the slot write refuses `spirit-slot-missing`.
+ * landed before it. A card with no #/open takes this where the slot write refuses `spirit-slot-missing`.
  */
 async function distillMark(args: ParsedArgs, ctx: C, pet: string): Promise<number> {
   const rec = await foundedRecord(args, ctx, "ah", pet);
@@ -122,7 +122,7 @@ async function ah(args: ParsedArgs, ctx: C): Promise<number> {
   const who = self !== null ? `${pet}:${self}` : "a hand at the terminal";
   const receipt = await mergeSlot(args, rec, slot, line !== null ? { add: line } : { words: words!, base, who });
   if (receipt["decision"] === "put") {
-    // The slot's last writer names a later clash's other side; a tell distilled into #/kulana sets the distill mark (otakiage burns
+    // The slot's last writer names a later clash's other side; a lesson distilled into #/open sets the distill mark (otakiage burns
     // only residue that landed before it). Both ride the sibling record, so the card's base holds.
     await writeSide(args, "ah", rec, { [writerField(slot)]: who, ...(spoke === null ? {} : { [`span-${slot.slice(2)}`]: spoke }), ...(slot === DISTILL_SLOT ? { distilled: ctx.now().toISOString() } : {}) });
   }

@@ -222,9 +222,9 @@ export const omOwedLine = (pet) => `Lares spirit om · ${pet}: the hearth did no
 
 /**
  * What the compaction asks of its summary where a familiar stands: the carry in fixed slots, so a filter (or a chanter) sees
- * what dropped. The record's own #/carry-shape, where it holds one, tunes the words beneath the slots.
+ * what dropped (era A sunset, 2026-12-14: the record's own #/carry-shape burned, so the slots stand fixed).
  */
-export function compactionAsk(pet, shape = null, inherits = null) {
+export function compactionAsk(pet, inherits = null) {
   const heading = `${COMPACTION_DISPLAY} (${pet})`;
   return [
     `End the summary with a section headed "${heading}", in these fixed slots, one line each where it fits:`,
@@ -233,9 +233,8 @@ export function compactionAsk(pet, shape = null, inherits = null) {
     "open: the open loops by name (PR numbers, heads, what each waits on, whose hand it needs)",
     "tells: any new tells (a joint to watch, never a debt)",
     "instance: one line on what this instance did",
-    ...(typeof shape === "string" && shape.trim() !== "" ? [`The familiar's own carry-shape:\n${shape.trim()}`] : []),
     `The PostCompact hook lands the whole summary as the ${COMPACTION_DISPLAY} under lar:///ha.ka.ba/memory/${COMPACTION_WORD}/, and writes nothing to the card; ` +
-      `the next instance files its #/instances line, and the card (lares spirit om ${pet}) outranks the summary on that wake.`,
+      `its lineage holds the path, and the card (lares spirit om ${pet}) outranks the summary on the next wake.`,
   ].join("\n");
 }
 
@@ -243,14 +242,14 @@ export function compactionAsk(pet, shape = null, inherits = null) {
 export const PRECOMPACT_CHARS = 9_800;
 
 /**
- * The PreCompact text, in the crossing's order: the card's #/open and #/kulana read to the outgoing instance first (the CLI cuts
- * them short enough that the ask still lands), then the carry ask in fixed slots, a manual /compact's own instructions
+ * The PreCompact text, in the crossing's order: the card's #/open read to the outgoing instance first (the CLI cuts
+ * it short enough that the ask still lands), then the carry ask in fixed slots, a manual /compact's own instructions
  * echoed, then the entries in play.
  */
-export function precompactText({ pet, shape = null, inherits = null, card = "", instructions = "", carry = "" }) {
+export function precompactText({ pet, inherits = null, card = "", instructions = "", carry = "" }) {
   const parts = [
     pet === null || !card ? null : `The card, read to the outgoing instance before it folds (the record outranks this summary):\n${card}`,
-    pet === null ? null : compactionAsk(pet, shape, inherits),
+    pet === null ? null : compactionAsk(pet, inherits),
     typeof instructions === "string" && instructions.trim() !== "" ? `The operator's own instructions for this compaction: ${instructions.trim()}` : null,
     carry || null,
   ].filter((p) => p !== null);
@@ -360,7 +359,7 @@ export function trueUpText(pet, step, instance = null) {
   const open = digestsOf(step?.state?.digests)["#/open"];
   return [
     `Lares spirit true-up · ${pet}: ${why}.`,
-    `True the record before the next move: add a line with lares spirit ah ${pet} slot='<slot>' add='<line>' on #/instances, #/open or #/kulana${self}; ` +
+    `True the record before the next move: add a line with lares spirit ah ${pet} slot='<slot>' add='<line>' on #/open${self}; ` +
       `rewrite a slot whole with lares spirit ah ${pet} slot='#/open' file=<path> base=${open ?? "<the slot digest your last om or ah handed back>"}${self}` +
       `${open ? " (the digest as of this session's wake; a later ah hands back the newer one)" : ""}; ` +
       `measure and fold: lares spirit hum ${pet} (then fold='<slot>' lists each line's digest; line=<n> expect=<digest>${self}). The budget refuses growth; you choose what folds.`,

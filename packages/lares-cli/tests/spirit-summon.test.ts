@@ -128,7 +128,7 @@ const HAND = () => ({ admit: "hand" }) as never;
 const SEAT = () => ({ refusal: "hand-act-only" }) as never;
 
 const SHRINE = "lar:///ha.ka.ba/shrine/spirit/lares-alpha";
-const ORDERS = "<<~ ahu slot=`#/orders`>>\n\nRead PR 412 cold and hand back three findings.\n\n<<~/ahu>>";
+const ORDERS = "<<~ ahu slot=`#/work-drives`>>\n\nRead PR 412 cold and hand back three findings.\n\n<<~/ahu>>";
 /** The offering Spirit's shrine standing whole, its pin the canonical hash the meme lens answers. */
 function shrine(orders = ORDERS, drives: string | null = "!! The course entries this Spirit carries\n\n# Read PR 412 cold."): string {
   if (drives !== null) h.store.set(`${SHRINE}#/work-drives`, { fields: { text: drives }, rev: 1 });
@@ -324,7 +324,7 @@ describe("summon reads the pinned shrine whole and starts", () => {
     const cap = stub();
     expect(error(await run(summon("reader.cold.n2", `${SHRINE}@${"0".repeat(64)}`), { launch: cap.launch })).code).toBe("shrine-unknown");
     const pin = shrine();
-    shrine("<<~ ahu slot=`#/orders`>>\n\nother orders\n\n<<~/ahu>>");
+    shrine("<<~ ahu slot=`#/work-drives`>>\n\nother orders\n\n<<~/ahu>>");
     const moved = error(await run(summon("reader.cold.n2", pin), { launch: cap.launch }));
     expect(moved.code).toBe("shrine-moved");
     expect(error(await run(summon("reader.cold.n2", `lar:///ha.ka.ba/memory/forge/x@${"0".repeat(64)}`), { launch: cap.launch })).code).toBe("usage");
@@ -454,13 +454,13 @@ describe("the wake reads the pinned shrine and its stream's entry, no mandate re
     expect(text).toContain(`shrine: ${pin} · you wake as cold-reader (cold-reader:writer/reader.cold.n2), offered by hand`);
     expect(text).toContain("lares spirit hum cold-reader bearing=reader.cold.n2 file=-");
     expect(text).not.toContain("cold-reader#");
-    expect(text).toContain(`slot='#/orders' aperture=arc`);
+    expect(text).toContain(`slot='#/work-drives' aperture=arc`);
     expect(text).toContain("branch: bench/example/reader.cold.n2");
     expect(text).toContain("model: claude-fable-5-2");
   });
   test("a changed shrine stops the wake and refuses another launch", async () => {
     const pin = shrine();
-    shrine("<<~ ahu slot=`#/orders`>>\n\nnew orders\n\n<<~/ahu>>");
+    shrine("<<~ ahu slot=`#/work-drives`>>\n\nnew orders\n\n<<~/ahu>>");
     expect(error(await run(argv(["om", "cold-reader"], { shrine: pin, bearing: "reader.cold.n2" }))).code).toBe("shrine-moved");
     expect(error(await run(summon("reader.cold.n2", pin))).code).toBe("shrine-moved");
   });
@@ -570,7 +570,7 @@ describe("the wake names its act (the-wake.names.its-act)", () => {
     const om = await run(argv(["om", PET], { shrine: pin, bearing: "reader.cold.n2", act: ACT }));
     const text = String(data(om)["text"]);
     expect(text).toContain("your act: The wake names its act · this #/work-drives act is your task");
-    expect(text).toContain("a #/orders or #/open line that names another stands stale here");
+    expect(text).toContain("an #/open line that names another stands stale here");
     expect(text.indexOf("your act:")).toBeLessThan(text.indexOf("shrine: "));
   });
   test("the act's slug or its heading names the same wake", async () => {

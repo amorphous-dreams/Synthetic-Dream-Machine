@@ -35,8 +35,7 @@ export const distillHold = (distilled: string | null, landed: string): string | 
 /**
  * A FIELD-SHAPED RECORD AT THE ONE ADDRESS (metadata as fields, a text that transcludes its template) answers the slot verbs
  * through its FIELDS: `#/<name>` reads and writes the field `<name>` (the ʻĀlana Circle names such a card "fields only",
- * lar:///ha.ka.ba/lares/docs/pono/spirit-circle#/three-spirits, and bids each instance true its `#/instances` and `#/open` before
- * it ends), and the template renders each truing where it
+ * lar:///ha.ka.ba/lares/docs/pono/spirit-circle#/three-spirits, and bids each instance true its `#/open` before it ends), and the template renders each truing where it
  * already reads. These fields hold the card's identity and its frame (the
  * lane a bare `--offer` takes as its mandate, and the fields the template renders as wikitext), so no slot verb writes them.
  */

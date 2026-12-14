@@ -12,14 +12,13 @@ import { summons } from "./summon.js";
 import { transcriptWitness } from "./transcript-witness.js";
 import { residueWords } from "./words.js";
 
-import { ASH_ROUNDS, CAS_ROUNDS, INSTANCE_ID, PET_NAME, PET_NAME_LAW, RESIDUE_CAP_CHARS, SLOT_DIGEST, SPIRIT_RECIPE, SpiritRefusal, advisoryLine, instancesLine, bytesOf, carryFields, carryDepth, carryParent, compactionTitle, foldAshLine, settledSlotLines, isCarry, measure, pickLine, redactedText, residueFields, residueFilter, residueHash, residueOf, residueTitle, tiddlersOf, shq, slotBody, slotDigest, slotMissing, spiritHash, titlesOf, type SpiritRecord } from "@lararium/mesh/spirit-shrine";
+import { ASH_ROUNDS, CAS_ROUNDS, INSTANCE_ID, PET_NAME, PET_NAME_LAW, RESIDUE_CAP_CHARS, SLOT_DIGEST, SPIRIT_RECIPE, SpiritRefusal, advisoryLine, bytesOf, carryFields, carryDepth, carryParent, compactionTitle, foldAshLine, settledSlotLines, isCarry, measure, pickLine, redactedText, residueFields, residueFilter, residueHash, residueOf, residueTitle, tiddlersOf, shq, slotBody, slotDigest, slotMissing, spiritHash, titlesOf, type SpiritRecord } from "@lararium/mesh/spirit-shrine";
 import { unreadWitness, witnessLine, witnessOf, witnessTally, type Witnessed } from "@lararium/mesh/spirit-witness";
 import { ACT_SLUG, LANDED_HEAD, STACK_SLOT, WORK_SLOT, actSlugOf, landWorkAct, profilesOf, spiritOf, stackLine, stackOf, workSlotActs } from "@lararium/mesh/spirit-stack";
 import { unfoldRank } from "@lararium/mesh/spirit-unfold";
 import { ASH_READY, STREAM_STAGE, entryOf, settledOf, type StreamEntry } from "@lararium/tw5/stream-entries";
 
 import { ASK, laneFold, type FoldWorld } from "@lararium/tw5/memory-close-fold";
-import { COMPACTION_DISPLAY } from "../../spirit-words.js";
 import { HUM_ENDS, humEndOf, humReturns } from "../../hum-end.js";
 import { type StreamLanding } from "../spirit-summon.js";
 import { emit } from "../../render.js";
@@ -175,7 +174,7 @@ async function hum(args: ParsedArgs, ctx: C): Promise<number> {
   spanOf(args, null);
   const fold = wordOf(args.options["fold"]);
   const lineWord = wordOf(args.options["line"]);
-  if (lineWord !== null && fold === null) throw new DoorUsage(`line=<n> rides beside fold='#/<slot>' (\`lares spirit hum ${pet} fold='#/instances' line=3\`)`);
+  if (lineWord !== null && fold === null) throw new DoorUsage(`line=<n> rides beside fold='#/<slot>' (\`lares spirit hum ${pet} fold='#/open' line=3\`)`);
   // Hum reads the pet's one record. A bare hum (the lane fold) also marks, so a lane whose writers beat through `lares msg` and never
   // woke as a spirit answers too: its stream family stands as the warrant and the starter shrine founds. Everything else refuses by name.
   const rec = fold === null && (await resolveRecord(args, "hum", pet, true)) === null && await streamFamilyStands(args, pet)
@@ -273,8 +272,8 @@ async function landResidue(args: ParsedArgs, label: string, title: string, text:
 
 /**
  * HOOKS NEVER WRITE THE CARD'S SLOTS. The carry lands as its own record, with its lineage, and touches the card not at all: no
- * #/instances line, no field. The answer hands back the line for the next instance to file through `ah` (the true-up names it). (A
- * hook's `om` does write the card's fields that order instances: the wake epoch, the presence, the crossing, the spirit-id; never a slot.)
+ * slot line, no field; its lineage (`parent`, `depth`, `instance`) holds the path across instances (era A sunset, 2026-12-14: the
+ * #/instances line a next instance filed burned). (A hook's `om` does write the card's fields that order instances: the wake epoch, the presence, the crossing, the spirit-id; never a slot.)
  */
 async function landCarry(args: ParsedArgs, ctx: C): Promise<number> {
   const pet = petOf(args, "hum");
@@ -290,16 +289,13 @@ async function landCarry(args: ParsedArgs, ctx: C): Promise<number> {
   const hash = spiritHash(text);
   const title = compactionTitle(key, hash);
   const stamp = ctx.now();
-  const day = stamp.toISOString().slice(0, 10);
   const depth = carryDepth(parent);
   const landed = await landResidue(args, "hum", title, text, carryFields({ pet, key, instance, base: rec.base, parent, now: stamp }));
-  const line = instancesLine(day, hash, pet, instance, title);
-  const fileIt = `lares spirit ah ${pet} slot='#/instances' add=${shq(line)}${instance !== "" ? ` instance=${instance}` : ""}`;
   emit(args, {
-    ok: true, data: { pet, uri: rec.uri, spiritId: key, title, hash, depth, parent: parent?.title ?? null, landed, cut, filed: false, instancesLine: line, unfiled: `file the ${COMPACTION_DISPLAY}'s #/instances line: ${fileIt}` },
+    ok: true, data: { pet, uri: rec.uri, spiritId: key, title, hash, depth, parent: parent?.title ?? null, landed, cut },
     human: () => {
       console.log(`${landed === "put" ? "landed" : "already stands"}: ${title} (depth ${depth})${cut ? ` (cut at ${RESIDUE_CAP_CHARS} chars)` : ""}`);
-      console.log(`  the card stays untouched; file its line by your own act: ${fileIt}`);
+      console.log("  the card stays untouched; the carry's lineage holds the path");
     },
   });
   return 0;

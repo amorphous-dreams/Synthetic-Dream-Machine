@@ -489,9 +489,9 @@ describe("ah trues one slot through the tiddler door's put on the slot's own tit
     expect(ok.exit).toBe(0);
   });
 
-  test("a #/kulana write past 1024 bytes lands: only the waking slots refuse", async () => {
-    stage({ slotTexts: { "#/kulana": "!! Kūlana" } });
-    const r = await run(argv(["ah", "lares-alpha"], { slot: "#/kulana", text: "v".repeat(3000) }));
+  test("a #/grant write past 1024 bytes lands: only the waking slots refuse", async () => {
+    stage({ slotTexts: { "#/grant": "!! The grant" } });
+    const r = await run(argv(["ah", "lares-alpha"], { slot: "#/grant", text: "v".repeat(3000) }));
     expect(r.exit, JSON.stringify(r.printed)).toBe(0);
     expect(slotPuts().length > 0).toBe(true);
   });
@@ -623,7 +623,7 @@ describe("hum measures and folds", () => {
 });
 
 describe("the compaction verb and residue land after the strict secret-shape guard", () => {
-  test("a carry lands at <word>/<spirit-id>-<hash12> with its lineage, writes nothing to the card, and hands back the #/instances line", async () => {
+  test("a carry lands at <word>/<spirit-id>-<hash12> with its lineage, writes nothing to the card, and hands back no lineage line (era A sunset)", async () => {
     stage();
     const r = await run(argv(["hum", "lares-alpha"], { end: "compaction", text: "the summary\nclosing\n* a loop" }));
     expect(r.exit).toBe(0);
@@ -632,9 +632,7 @@ describe("the compaction verb and residue land after the strict secret-shape gua
     expect(puts(title)[0]!.args).toMatchObject({ create: true, text: "the summary\nclosing\n* a loop", fields: { landed: "2026-11-24T12:00:00.000Z", "spirit-id": ID, parent: "", depth: "1", "record-base": FULL } });
     expect(slotPuts().length > 0).toBe(false);
     expect(puts(URI)).toHaveLength(0);
-    expect(data(r)["filed"]).toBe(false);
-    expect(data(r)["instancesLine"]).toBe(`* ''2026-11-24 (${COMPACTION_DISPLAY} ${title.slice(-12)}) lares-alpha:'' ${title}`);
-    expect(String(data(r)["unfiled"])).toContain("lares spirit ah lares-alpha slot='#/instances' add=");
+    for (const burned of ["filed", "instancesLine", "unfiled"]) expect(data(r)).not.toHaveProperty(burned);
   });
 
   test("a secret-shaped summary lands nothing", async () => {
@@ -877,12 +875,12 @@ describe("otakiage burns the residue and keeps the card", () => {
     expect((data(r)["held"] as Array<{ title: string }>).map((x) => x.title)).toEqual([after]);
   });
 
-  test("ah distill=true sets the distill mark on a card that holds no #/kulana, and the otakiage cure names that call", async () => {
+  test("ah distill=true sets the distill mark by itself, writing no slot, and the otakiage cure names that call", async () => {
     stage({ titles: [], slotTexts: { "#/open": "!! Open" } });
     const r = await run(argv(["ah", "lares-alpha"], { distill: "true" }));
     expect(r.exit).toBe(0);
     expect(puts(SIDE).some((c) => Boolean((c.args["fields"] as Record<string, string> | undefined)?.["distilled"]))).toBe(true);
-    expect(h.calls.some((c) => c.verb === "tiddler-put" && String(c.args["title"]).includes("#/kulana"))).toBe(false);
+    expect(h.calls.some((c) => c.verb === "tiddler-put" && String(c.args["title"]).includes("#/"))).toBe(false);
     stage({ titles: [] });
     const out = await run(argv(["otakiage", "lares-alpha"]));
     expect(out.exit).toBe(0);
@@ -1003,17 +1001,19 @@ describe("om reads by source and reads the carry as testimony", () => {
     expect(String(data(r)["text"])).toContain(`This instance inherits ${carry} (hash 0123456789ab): "the instance line of the last carry"`);
   });
 
-  test("a precompact marks the crossing and hands back the record's carry-shape", async () => {
+  test("a precompact marks the crossing and hands back no carry-shape (era A sunset)", async () => {
     stage({ slotTexts: { "#/carry-shape": "!! The carry's shape\n\nkeep what only this instance knew" } });
     const r = await run(argv(["om", "lares-alpha"], { source: "precompact", instance: "inst-p00" }));
-    expect(data(r)["carryShape"]).toBe("!! The carry's shape\n\nkeep what only this instance knew");
+    expect(data(r)).not.toHaveProperty("carryShape");
+    expect(String(data(r)["text"])).not.toContain("keep what only this instance knew");
     expect((puts(SIDE).find((c) => (c.args["fields"] as Record<string, string> | undefined)?.["crossing"])!.args["fields"] as Record<string, string>)["crossing"]).toBe("inst-p00 2026-11-24T12:00:00.000Z 1");
   });
 
-  test("a precompact crossing reads #/kulana beside #/open", async () => {
+  test("a precompact crossing reads #/open alone: a standing #/kulana reads no more", async () => {
     stage({ slotTexts: { "#/open": "!! Open\n\nloop-one", "#/kulana": "!! Kūlana\n\nposture-one" } });
     const r = await run(argv(["om", "lares-alpha"], { source: "precompact", instance: "inst-p00" }));
-    expect(String(data(r)["text"])).toContain("posture-one");
+    expect(String(data(r)["text"])).toContain("loop-one");
+    expect(String(data(r)["text"])).not.toContain("posture-one");
   });
 
   test("the testimony flags a record moved since the carry read it, a deep chain, and a fork", async () => {
@@ -1042,7 +1042,8 @@ describe("a first wake writes its own shrine", () => {
     expect(r.exit).toBe(0);
     expect(data(r)["starter"]).toBe(true);
     const text = String(data(r)["text"]);
-    for (const slot of ["#/entry", "#/orders", "#/grant", "#/attention", "#/open", "#/kulana", "#/carry-shape", "#/instances"]) expect(text).toContain(`slot=\`${slot}\``);
+    for (const slot of ["#/entry", "#/work-drives", "#/grant", "#/attention", "#/open"]) expect(text).toContain(`slot=\`${slot}\``);
+    for (const slot of ["#/orders", "#/kulana", "#/carry-shape", "#/instances"]) expect(text).not.toContain(`slot=\`${slot}\``);
     expect(text).toContain("lares spirit ah lares-awakens new=true file=-");
     expect(text).not.toContain("#/voice");
   });
@@ -1069,12 +1070,11 @@ describe("a first wake writes its own shrine", () => {
 
 describe("the carry lands with its lineage", () => {
   const parent = `${MEMORY_PREFIX}${COMPACTION_WORD}/${ID}-0123456789ab`;
-  test("parent, depth, record-base and instance ride the carry, and the instances line it hands back names pet#body8", async () => {
+  test("parent, depth, record-base and instance ride the carry: its lineage holds the path", async () => {
     stage({ titles: [parent], residue: { [parent]: { depth: "2", instance: "0123456789abcdef" } } });
     const r = await run(argv(["hum", "lares-alpha"], { end: "compaction", text: "the summary", instance: "0123456789abcdef" }));
     const title = String(data(r)["title"]);
     expect(puts(title)[0]!.args["fields"]).toMatchObject({ parent: "0123456789ab", depth: "3", instance: "0123456789abcdef", "record-base": FULL });
-    expect(String(data(r)["instancesLine"])).toContain(`lares-alpha:01234567:'' ${title}`);
   });
 
   test("a waking instance ends the crossing the compaction marked", async () => {
@@ -1244,10 +1244,10 @@ describe("bunrei: many instances wear one pet, and none locks another out", () =
     expect(left).toBe("inst-a00 2026-11-24T11:58:00.000Z 0");
   });
 
-  test("the carry's handed-back line names the instance, so its own crossing reaches its own writes", async () => {
+  test("the carry names the instance in its own lineage, so its own chain reaches its own carries", async () => {
     stage();
     const r = await run(argv(["hum", "lares-alpha"], { end: "compaction", text: "the summary", instance: "inst-b00" }));
-    expect(String(data(r)["unfiled"])).toContain(" instance=inst-b00");
+    expect(puts(String(data(r)["title"]))[0]!.args["fields"]).toMatchObject({ instance: "inst-b00" });
   });
 
   test("a waking instance adds itself to instances-awake, drops none by age, and om names each sibling awake", async () => {
@@ -1822,10 +1822,19 @@ describe("the cold read's cures", () => {
     expect(String(data(await run(argv(["om", "lares-alpha"])))["text"])).toContain("wake epoch 3");
   });
 
-  test("a #/kulana write the door answers noop sets no distill mark", async () => {
+  test("a #/open write the door answers noop sets no distill mark", async () => {
     stage({ patch: "noop" });
+    await run(argv(["ah", "lares-alpha"], { slot: "#/open", add: "* y" }));
+    expect(puts(SIDE).some((c) => (c.args["fields"] as Record<string, string> | undefined)?.["distilled"])).toBe(false);
+  });
+
+  test("era A sunset: a landed #/open write sets the distill mark, and a #/kulana write sets none", async () => {
+    stage({ slotTexts: { "#/kulana": "!! Kūlana" } });
     await run(argv(["ah", "lares-alpha"], { slot: "#/kulana", text: "y" }));
     expect(puts(SIDE).some((c) => (c.args["fields"] as Record<string, string> | undefined)?.["distilled"])).toBe(false);
+    stage();
+    await run(argv(["ah", "lares-alpha"], { slot: "#/open", add: "* a lesson" }));
+    expect(puts(SIDE).some((c) => (c.args["fields"] as Record<string, string> | undefined)?.["distilled"])).toBe(true);
   });
 
   test("om reads the carries' lineage in one filter, no read per carry", async () => {
@@ -1855,14 +1864,12 @@ describe("the cold read's cures", () => {
     expect(h.calls.some((c) => c.args["title"] === URI)).toBe(false);
   });
 
-  test("the carry refuses a malformed --instance, lands for a fenced AI seat, and single-quotes the line it hands back", async () => {
+  test("the carry refuses a malformed --instance, and lands for a fenced AI seat", async () => {
     stage({ side: { lease: "inst-a 3 2026-11-24T11:00:00.000Z" } });
     expect((await run(argv(["hum", "lares-alpha"], { end: "compaction", text: "s", instance: "bad instance!" }))).exit).toBe(2);
     const r = await run(argv(["hum", "lares-alpha"], { end: "compaction", text: "the summary", epoch: "1" }), { hand: AI });
     expect(r.exit).toBe(0);
-    const unfiled = String(data(r)["unfiled"]);
-    expect(unfiled).toContain(`add='* '\\'''\\''2026-11-24`);
-    expect(unfiled).not.toContain("epoch=");
+    expect(data(r)).not.toHaveProperty("unfiled");
   });
 });
 
