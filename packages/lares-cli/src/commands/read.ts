@@ -24,7 +24,8 @@ import { palaceOrgans, organHealthy, guestMempalaceOrgan, readMemeticWikitextCou
 import { sendCustodyFrame } from "../custody-door.js";
 import { floorShadowLine } from "@lararium/mesh/floor-shadow";
 import { read as readIntent, Ledger } from "../reality-tunnel/engine.js";
-import { homeItems } from "../reality-tunnel/catalog.js";
+import { CARRIER, homeItems } from "../reality-tunnel/catalog.js";
+import { houseRoots } from "../shore-retirement.js";
 import { resolveHomes } from "../reality-tunnel/homes.js";
 import { homeLedgerDir } from "../reality-tunnel/places.js";
 import { emit } from "../render.js";
@@ -255,15 +256,18 @@ async function cmdReadNode(args: ParsedArgs): Promise<number> {
   // lowered one (a hand, a host update) stays visible here as well as at the wake.
   // A TREE WITHOUT THE CATALOG (an older image against a newer checkout, or the reverse) names the skew and reads on: the
   // read never throws over the guards it cannot find.
+  // THE CATALOG STANDS WHERE THE HOUSE KEEPS CANON: inside the vessel this CLI runs from `/app` (the image, no bags), while the
+  // checkout rests at `/workspace` (or beside `LAR_BAGS`); the first house root that carries the carrier answers, else the repo this CLI runs from.
+  const catalogRoot = houseRoots().find((r) => existsSync(join(r, CARRIER))) ?? repoRoot;
   let guards: ReturnType<typeof readIntent> | null = null;
   let guardsUnread: string | null = null;
   try {
     guards = readIntent(
-      homeItems({ repo: repoRoot, homes: resolveHomes(), mcp: null, claudeCli: false }).filter((i) => /\.retain/.test(i.id)),
+      homeItems({ repo: catalogRoot, homes: resolveHomes(), mcp: null, claudeCli: false }).filter((i) => /\.retain/.test(i.id)),
       new Ledger(homeLedgerDir()),
     ).filter((r) => r.state !== "absent");
   } catch (e) {
-    guardsUnread = `${e instanceof Error ? e.message : String(e)} under ${repoRoot}: this CLI and the tree it reads stand at different revisions; rebuild the image (or update the checkout) so both carry one catalog`;
+    guardsUnread = `${e instanceof Error ? e.message : String(e)} under ${catalogRoot}: this CLI and the tree it reads stand at different revisions; rebuild the image (or update the checkout) so both carry one catalog`;
   }
   const guardsHeld = guards === null ? null : guards.every((r) => r.state === "aligned");
 
