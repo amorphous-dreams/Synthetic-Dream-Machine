@@ -94,6 +94,23 @@ describe("L7 · live tables name the verbs this law tabulates", () => {
   });
 });
 
+describe("L7 · each effect-bearing action retries", () => {
+  const fields: Record<string, Fields> = {
+    ADD: { title: "lar:///test/item", from: "lar:///test/source", to: "lar:///test/dest", "change-id": "cid-add" },
+    COPY: { title: "lar:///test/item", from: "lar:///test/source", to: "lar:///test/dest", "change-id": "cid-copy" },
+    MOVE: { title: "lar:///test/item", from: "lar:///test/source", to: "lar:///test/dest", "change-id": "cid-move" },
+    CLEAR: { bag: "lar:///test/catalog", "change-id": "cid-clear" },
+    DROP: { bag: "lar:///test/catalog", "change-id": "cid-drop" },
+    CREATE: { bag: "lar:///test/catalog", plane: "catalog", "change-id": "cid-create" },
+    LOAD: { "source-uri": "/nonexistent-law-source", to: "lar:///test/catalog", "change-id": "cid-load" },
+  };
+  plain.each(verbs)("%s keeps its effect key across fresh attempts", async (verb) => {
+    const a = await attempt(verb, fields[verb]!);
+    const b = await attempt(verb, fields[verb]!);
+    expect(retryHolds(a, b)).toBe(true);
+  });
+});
+
 describe("L7 · seeds", () => {
   plain("CLEAR: the same --change-id keeps one key across attempts; a fresh one mints another", async () => {
     const f = { bag: "lar:///test/catalog", "change-id": "cid-fixed" };

@@ -135,6 +135,21 @@ describe("H7/M10 — CLEAR/DROP/CREATE fold --change-id into the effectKey nonce
 });
 
 describe("H7 — REPACK carries NO effectKey at all", () => {
+  test("repeated REPACK reads mint distinct request ids without effect keys", async () => {
+    const bundle = bundleUnderBags();
+    h.reply = { status: "done", requestId: "r", results: { summary: { ok: true, output: { text: "[]", count: 0 } } } };
+    expect(await cmdAct(act("REPACK", `source=${bundle}`, "from=lar:///sdm"))).toBe(0);
+    expect(await cmdAct(act("REPACK", `source=${bundle}`, "from=lar:///sdm"))).toBe(0);
+    expect(h.calls).toHaveLength(2);
+    expect(h.calls[0]!.opts["requestId"]).toBeTruthy();
+    expect(h.calls[1]!.opts["requestId"]).toBeTruthy();
+    expect(h.calls[0]!.opts["requestId"]).not.toBe(h.calls[1]!.opts["requestId"]);
+    for (const call of h.calls) {
+      expect(call.verb).toBe("REPACK");
+      expect(Object.prototype.hasOwnProperty.call(call.opts, "effectKey")).toBe(false);
+    }
+  });
+
   test("★ the options passed to runVerb for REPACK hold a requestId and no effectKey property ★", async () => {
     const bundle = bundleUnderBags();
     h.reply = { status: "done", requestId: "r", results: { summary: { ok: true, output: { text: "[]", count: 0 } } } };
