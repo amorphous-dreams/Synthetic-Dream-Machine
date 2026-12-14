@@ -3607,7 +3607,8 @@ test("quoting gate: no PowerShell double-quoted string in lares-container.ps1 ho
 });
 
 test("quoting gate: pwsh parses lares-container.ps1 with no error", { skip: !havePwsh && "pwsh stands absent here; CI's ubuntu-latest runner carries it" }, () => {
-  const script = "$e = $null; $t = $null; [void][System.Management.Automation.Language.Parser]::ParseFile($args[0], [ref]$t, [ref]$e); foreach ($x in $e) { '{0}:{1}: {2}' -f $x.Extent.File, $x.Extent.StartLineNumber, $x.Message }; if ($e.Count -gt 0) { exit 1 }";
-  const r = spawnSync("pwsh", ["-NoProfile", "-Command", script, PS1], { encoding: "utf8" });
+  const script = "$e = $null; $t = $null; [void][System.Management.Automation.Language.Parser]::ParseFile('" + PS1.replaceAll("'", "''") + "', [ref]$t, [ref]$e); foreach ($x in $e) { '{0}:{1}: {2}' -f $x.Extent.File, $x.Extent.StartLineNumber, $x.Message }; if ($e.Count -gt 0) { exit 1 }";
+  // `-Command` binds no trailing argument to $args, so the path rides inside the script, single-quoted.
+  const r = spawnSync("pwsh", ["-NoProfile", "-Command", script], { encoding: "utf8" });
   assert.equal(r.status, 0, `the ps1 parse fails at:\n${r.stdout}${r.stderr}`);
 });
