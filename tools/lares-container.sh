@@ -249,17 +249,8 @@ elif isinstance(w, str) and w.strip():
 
 # shellcheck source=tools/lares-container.d/house-binds.sh
 . "$HERE/lares-container.d/house-binds.sh"
-ENV_ARGS=""
-if [ -f "$ENV_FILE" ]; then ENV_ARGS=yes; fi
-
-compose() {
-  if [ -n "$ENV_ARGS" ]; then
-    docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE_PATH" "$@"
-  else
-    docker compose --env-file /dev/null -f "$COMPOSE_FILE_PATH" "$@"
-  fi
-}
-
+# shellcheck source=tools/lares-container.d/compose.sh
+. "$HERE/lares-container.d/compose.sh"
 # Whether a vessel stands. A `ps` that fails reads as UNKNOWN, never as "none stands": the offline door opens only
 # on a reading, so a broken engine never routes an act beside a live holder.
 running_vessel() {
