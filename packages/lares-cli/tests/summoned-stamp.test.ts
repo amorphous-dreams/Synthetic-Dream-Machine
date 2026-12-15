@@ -49,3 +49,27 @@ describe("a spirit verb forwards whole", () => {
     expect(decideRoute({ ...base, argv: ["spirit", "om", "ferry"] })).toBe("forward");
   });
 });
+
+describe("a summoned breath carries its wake", () => {
+  test("two wakes preserve the same pet but carry distinct provenance; legacy names still work", async () => {
+    const { summonedStream, summonedBreath } = await import("../src/summoned-stream.js");
+    const a = "lar:///ha.ka.ba/memory/wake/0123456789abcdef";
+    const b = "lar:///ha.ka.ba/memory/wake/fedcba9876543210";
+    expect(summonedStream({ LARES_SUMMONED: `ferry@${a}` })).toBe("ferry");
+    expect(summonedStream({ LARES_SUMMONED: `ferry@${b}` })).toBe("ferry");
+    expect(summonedBreath({ LARES_SUMMONED: `ferry@${a}` })).toBe(a);
+    expect(summonedBreath({ LARES_SUMMONED: `ferry@${b}` })).toBe(b);
+    expect(summonedStream({ LARES_SUMMONED: "ferry" })).toBe("ferry");
+    expect(summonedBreath({ LARES_SUMMONED: "ferry" })).toBeNull();
+    expect(summonedBreath({ LARES_SUMMONED: "ferry@bad" })).toBeNull();
+  });
+});
+
+test("a body message carries its wake without overriding an explicit breath", async () => {
+  const wake = "lar:///ha.ka.ba/memory/wake/0123456789abcdef";
+  const src: CallSources = { ...sources("ferry"), breath: () => wake };
+  expect((await callPlan(parseArgs(["msg", "note=n"]), src)).plan).toEqual(call("msg", { note: "n", stream: "ferry", work: "ferry", writer: "ferry", heard: "ferry", breath: wake }));
+  const named = "lar:///ha.ka.ba/memory/wake/fedcba9876543210";
+  expect((await callPlan(parseArgs(["msg", `breath=${named}`, "note=n"]), src)).plan).toEqual(call("msg", { note: "n", breath: named, stream: "ferry", work: "ferry", writer: "ferry", heard: "ferry" }));
+  expect((await callPlan(parseArgs(["get", "title=T"]), src)).plan).toEqual(call("get", { title: "T" }));
+});

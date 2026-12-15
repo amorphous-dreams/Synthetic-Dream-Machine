@@ -9,5 +9,15 @@ import { readStream } from "@lararium/tw5/stream-entries";
 
 export function summonedStream(env: Readonly<Record<string, string | undefined>>): string | null {
   const word = (env["LARES_SUMMONED"] ?? "").trim();
-  return word !== "" && readStream(word) !== null ? word : null;
+  const [pet, wake, ...extra] = word.split("@");
+  if (!pet || readStream(pet) === null || extra.length || (wake !== undefined && !WAKE.test(wake))) return null;
+  return pet;
+}
+
+const WAKE = /^lar:\/\/\/ha\.ka\.ba\/memory\/wake\/[0-9a-f]{16}$/;
+
+/** The unique wake carried alongside the pet, or null for legacy and malformed values. */
+export function summonedBreath(env: Readonly<Record<string, string | undefined>>): string | null {
+  if (summonedStream(env) === null) return null;
+  return (env["LARES_SUMMONED"] ?? "").trim().split("@")[1] ?? null;
 }
