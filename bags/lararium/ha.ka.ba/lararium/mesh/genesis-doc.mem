@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable     = true
-hydrate       = true
 role          = "Genesis & the two planes: immutable seed-derived CAS inventory + a living floor pointer-doc. The floor is soft-coupled to, and never authorizes, the immutable CID plane."
 source-file   = "packages/lararium-mesh/src/genesis-doc.ts"
 source-sha256 = "sha256:d18f3c45dc22b004c459115a43c5e0ce7439c73e3c1465fb761365ff106a906c"
@@ -206,6 +205,6 @@ Worse for a shelter brief: an implementation hash ''mandates a monoculture'', an
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;4YJgDspAQmfr_nqwflHORuACEJMevZWs9OdQkD9BM7M`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;_aflpFnzT4D58f4O0rT-hrfis--maAoGHRVQL0kmBfo`>>
 
 <<^ code=`&#x0004;` to=`?`>>
