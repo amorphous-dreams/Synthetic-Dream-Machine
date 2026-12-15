@@ -1,0 +1,86 @@
+<<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>
+
+<<^ code=`&#x0001;` from=`?` to=`lar:///ha.ka.ba/lares/api/pono/kina`>>
+<<^ code=`&#x0002;`>>
+
+```toml meta
+cacheable = true
+role      = "canon law of the kīnā: a flaw kept as testimony of what the house does against what it should; it reads held by witness and never closes by say-so"
+status    = "draft"
+title     = "lar:///ha.ka.ba/lares/api/pono/kina"
+type      = "text/memetic-wikitext+tiddlywiki"
+uri-path  = "ha.ka.ba/lares/api/pono/kina"
+```
+
+<<~ kanawai uri=`lar:///ha.ka.ba/lares/ref/RFC-2119`>>
+
+<<~ ahu slot=`#/entry`>>
+
+! Kīnā ~ the flaw kept as testimony
+
+//Kīnā//: blemish, flaw, defect. A kīnā keeps what the house does against what it should, in words a stranger can test. It stands apart from an intent and from an owed entry: an intent pulls toward doing, an owed entry toward paying down, and a ticket toward closing. Closing a ticket sits deep in the habits a coding agent carries, and it rewards a declared fix over a witnessed one. A kīnā pulls toward witness instead.
+
+''A kīnā never closes.'' It reads ''held'' once its witness holds against the live house, after the mend reaches that house. A mend nobody witnessed stays a claim. A later red test or a fresh sighting reopens the reading.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/shape`>>
+
+!! The shape
+
+A kīnā lives at `lar:///ha.ka.ba/memory/kina/<slug>`, tagged `kina`, in the memory stage of the face that met it. Its sections, in plain words:
+
+# ''What shows'' ~ the sighting, verbatim where it can: the output, the order, the refusal.
+# ''How to see it again'' ~ the reproduction a stranger can run.
+# ''What it touches'' ~ every seat, body or road the flaw reaches, and any earlier success it explains.
+# ''The cause as read'' ~ marked as testimony, with the reader named and the file cited.
+# ''The mend'' ~ the commit, named as a claim, with where it stands (pushed, released, raised).
+# ''What holds it'' ~ the witnesses: each a contact with the live house that would fail while the flaw stands.
+# ''Witness log'' ~ each witness as it holds or fails, dated, with the release or raise it read.
+# ''Open'' ~ the paths a researcher still reads.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/laws`>>
+
+!! The laws
+
+# ''Witness, never say-so.'' No seat, hand or arm marks a kīnā held by declaring it; the witness log alone reads it held.
+# ''The live house decides.'' A witness reads the house as it runs (the released CLI, the raised vessel, a live body), never a test suite alone; a suite proves the mend, the live house proves the flaw gone.
+# ''Testimony keeps its reader.'' The cause section names who read it; a second reader who reads it otherwise appends, and both readings stand.
+# ''Reopening costs one red.'' A red test or a fresh sighting appended to the log reopens the reading with no ceremony.
+# ''A kīnā outlives its mend.'' The record stays in the memory stage after it reads held, so the next sighting of the same shape finds its kin.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/off-true`>>
+
+!! Off true
+
+* ''Ticket Closure'' ~ a kīnā marked done on a commit, a passing suite, or an arm's report. Recover: read the witness log; append the live witness or leave it open.
+* ''Race Won, Read as Door'' ~ a success that a race happened to grant, read as the fix. Recover: name the race in "What it touches"; witness again under the mend.
+* ''Cause as Canon'' ~ the cause section read as settled fact. Recover: re-mark it as testimony, name its reader.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/lineage`>>
+
+!! Lineage
+
+The first kīnā: <<~ loulou uri=`lar:///ha.ka.ba/memory/kina/iris-first-list-rush`>> (2026-12-15), where iris answered a headless body's first tool list empty and a lanai body woke without its door; it read held on two live witnesses after a release. The operator approved the kind the same day: "Approve kina for bug/flaw ticket-tiddlers/memes."
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/edges`>>
+
+!! Edges
+
+* <<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/hoike`>> keeps contested rulings with their witnesses; a kīnā keeps contested behavior.
+* <<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/puka`>> names the rush, the shape the first kīnā took: the first answer settles and wins.
+* <<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/spirit-circle`>> holds the spirits that research a kīnā and the arms that mend it.
+
+<<~/ahu>>
+
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;zaZwZO5mVca2shA6fGPnYUJJGKVKdH6U8uAqSzGj7wc`>>
+
+<<^ code=`&#x0004;` to=`?`>>
