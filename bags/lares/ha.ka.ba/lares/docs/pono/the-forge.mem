@@ -22,7 +22,9 @@ uri-path  = "ha.ka.ba/lares/docs/pono/the-forge"
 
 ''Status: draft.'' The operator approved the forge as a pattern integrity and the full Docker forge (2026-11-30, "we run the house on kuleana and hospitality"), Mu'd the axis to craft (2026-12-01), and asked for this meme after the five-aperture talk. The design records (forge-spaces and its prior-art moʻolelo, swarm-forge-design, and wanderjahr as the horizon) lived in the old memory era; the forge rulings under `lar:///ha.ka.ba/memory/rulings/` carry the shape now.
 
-''In one sentence.'' A spirit (a pet-named multitude of arms) asks for a craft; a forge that holds it says yes on its own terms; the spirit works at a bench cut from a shared mirror while wearing its home house's door, hands back into a book the host stamps, and leaves the bench clean.
+''In one sentence.'' A spirit (a pet-named multitude of arms) asks for a craft; a forge that holds it says yes on its own terms; the spirit's arms work at benches cut from a shared mirror while wearing its home house's door, talk to each other only by what they leave in their shrine, talk to other spirits only by msg, hand back into a book the host stamps, and leave the benches clean.
+
+''The intent the forge serves'' (operator, 2026-12-15): ''stigmergy carries async talk between the arms of one spirit, and msg carries it between whole spirit-clusters.'' No arm calls another arm; no spirit reaches into another spirit's shrine. Every sprite below trues to that (#/stigmergy).
 
 ''The words at the door.'' ''Craft'': an advertised ability (and, by happy rhyme, a vessel: the smithy builds the vessels spirits sail in). ''Forge'': a craft's place and toolchain. ''Bench'': a checkout one worker arm owns and writes, on its bearing's branch, which any arm may read. ''Spirit'': one pet-named, multi-armed cluster of intent-streams, parallelism-capable. ''Arm'': one stream of a spirit, on its own bearing, reaching into its bench (a worker) or none (a thought). ''Current'': the model an agent draws from any ley-line for one step. The wider industry's "forge" (SourceForge, ForgeFed) names a project-hosting service, a different thing; this meme never means that one.
 
@@ -30,15 +32,17 @@ uri-path  = "ha.ka.ba/lares/docs/pono/the-forge"
 
 <<~ ahu slot=`#/as-it-stands`>>
 
-!! As it stands (POSIWID, 2026-12-08)
+!! As it stands (POSIWID, 2026-12-15)
 
-The purpose of a system reads in what it does. Today the forge does about half of this meme:
+The purpose of a system reads in what it does. Today the forge does about half of this meme. A day of breathing (2026-12-14/15: ~40 breaths across four spirits, three at once, one spirit with two arms on one shrine) left the frictions in `lar:///ha.ka.ba/memory/forge/research/spirit-ontology-frictions-2026-12-15`; this meme trues to them.
 * ''One container,'' `lares-surface-forge-node-1` (a forge takes its name per craft instance: the compose service `forge-node` derives it, and a later craft joins as `forge-<craft>`), built `FROM` the vessel image plus git, ssh, pnpm, Codex, Claude Code and CA roots.
 * ''It wears only its own room'' (operator, 2026-12-08): the door volume (the UDS in `/tmp`), `/lar/lock`, the library mirrors, its bench volume and ONE projection, the forge realm whole (`realms/forge`). No hearth, sensoriums, config or other projection: its `lares` reaches the house through the door alone.
 * ''Every stream meets the house through Iris-Sprite's surfaces'' (operator, 2026-12-09; <<~ loulou uri=`lar:///ha.ka.ba/lares/spirit/iris-sprite`>>): the door's UDS carries, Iris speaks. A body in the forge reaches the house through her CLI skin over that socket and her MCP seat, every answer in her one shape (has line, depth, calls), never a private connector of its own.
 * ''It opens no port; the shore is the door'' (`lar:///ha.ka.ba/memory/forge/forge-reads-one-shore`): a wake msg lands in the forge wiki breathing `ask` (`memory/wake/<id16>`, the one ask shore; the seat's launch and bench-cut asks burned with the seat card, 2026-12-10); the forge hears the forge wiki's projection by the kernel's file events, reads every record breathing `ask`, and answers each by `lares put` on the same record: `om` (a body breathes), `cut` (a bench stands) or `refused`, then `hum` when the body ends. The `asked` moment keys it, so no ask acts twice and an asker re-arms a refusal by asking again.
 * ''The summon road reaches it:'' a wake crosses as msg, `lares msg to=<pet> shrine=<uri>@<hash> bearing=<ha.ka.ba>` (the shrine carries the body, pinned by its hash) → the wake asks → the forge cuts the bench and execs an agent with one wake line → `lares spirit om` → the shrine pin held again → `lares spirit hum`. Proved end to end by `first-summon#3`, before the shore road.
 * ''It cuts benches and reaps them:'' linked worktrees off the library mirror, provisioned before the wake; the reaper keeps a bench while its body, its open wake, its unlanded head or its unsaved work holds it. Liveness reads the kernel's word (a pid under its start tick, the child the forge spawned), never a clock or a harness's private folder. Disk care and the compaction hand act still fall to the familiar.
+* ''Arms of one spirit breathe at once'' (2026-12-15): two bodies of uluwehi, a Luna reader on `fold.reads.ahead` and a Terra builder on `fold.sends.a-double`, woke on one shrine pin, each on its own bench by its bearing, and read each other's lines in `#/work-drives` mid-breath for four rounds: the builder changed its design from the reader's map, and the reader reviewed each builder commit against a checklist it wrote itself.
+* ''Only the familiar lands.'' Every carry waits on the familiar's hand: read the bench, pick, run the suites and witnesses, push. A breath runs two to five minutes; a gate runs ten and more; the landing hand sets the pace of the whole forge. Talos stands designed and unbuilt (#/talos-sprite).
 * It counts the operator's attention (2026-12-14): a relation that breaks under an answering door, or refuses a wake `forge-relation-broken`, asks a hand act (its cure), and that ask lands as one record per relation at `lar:///ha.ka.ba/memory/forge/hand-acts/<relation>` (`handActOf`, `recordHandAct` in `tools/forge-launch.mjs`), best effort since the door may be the broken relation. Disk by kind and the compaction hand act stay held by ruling (operator, 2026-12-01).
 
 <<~/ahu>>
@@ -68,6 +72,31 @@ Each forge SHALL build `FROM` its craft's base plus the house's agent layer (lar
 * ''Ready before wake:'' the launcher provisions and builds a bench before the spirit wakes (`tools/forge-launch.mjs` cuts and readies it), and a code change to a `.ts` with a code-meme commits its restamped stamps.
 * ''A fresh mirror cuts a fresh bench:'' Vulcan-Sprite fetches a repo's mirror when a landing moves its trunk (a kairos trigger), never on a timer, and a new bench always cuts from the freshly fetched head; a bench born behind its trunk meets its merge conflict at the gate.
 * ''Leave the bench clean:'' a hand-back releases the bench; the reaper removes it and frees its branch.
+* ''A bench keeps up with its trunk:'' a carry landed by pick never reads as an ancestor of its bench branch, so a bench kept across breaths merges the trunk at each wake, or it keeps tools the trunk already cured (2026-12-14: a bench kept the hardlinking build cache after its cure landed).
+* ''Shared forge state copies, never links:'' the build cache, the package store and every other place two benches share hand each bench its own copy. A hardlinked cache hit let one bench's in-place compiler write through an entry and poison every bench after it (2026-12-14, cured `be2f410894`).
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/stigmergy`>>
+
+!! Stigmergy ~ arms talk through the shrine, spirits talk by msg
+
+Termites build a mound without a foreman: each leaves a mark, and the next one's work answers the mark (Grassé named it //stigmergy//, 1959). The forge holds its spirits the same way. The PNW Tree Octopus's arms each think, and the mantle holds what they leave.
+
+''Inside one spirit: the shrine carries the talk.''
+* Each arm re-reads its shrine's working slot before each step and lands each finding there the moment it holds it, one line per finding, opening with the arm's name and the time it wrote (`date -u`, never its wake time). No arm calls, signals or waits on another arm.
+* ''Append order proves sequence; a stamp only labels.'' Two arms share no now (#/causal-islands of the seed); a line answers another line only when it stands after it in the slot. A contact claim (one arm changed course from another's line) cites the earlier line's stamp.
+* ''Pair a reader with a builder for risky work.'' A `kind=thought` arm maps the road ahead of a worker arm, then reviews each of the worker's commits against the risks it named, one line per commit. The reader's checklist travels with the crest to Talos (#/talos-sprite).
+* ''Each breath carries its own token:'' the wake record's id (`memory/wake/<id>`) names one breath; every envelope a breath lays (summoned, claims, crest, return) carries it, so a hum can tell two arms of one pet on one bearing apart. Pet plus bearing names an arm, never a breath.
+* ''The shrine keeps its shape:'' code that writes a named slot reads the record's own slots first; a shrine founded by hand gets its slots from the template (`lar:///ha.ka.ba/lares/docs/pono/tasked-spirit-template`), never from memory (2026-12-14: hand-founded shrines lacked `#/open`, and every hum refused).
+* ''The slot breathes:'' a hum folds settled dated lines to the ash ledger, so the shrine stays the size of its live work.
+
+''Between spirits: msg carries the talk.''
+* A spirit never writes into another spirit's shrine. One cluster speaks to another by `lares msg to=<pet>`: the msg lands as an entry in the receiving spirit's stream, its next breath reads it on om (owed: no breath reads its unanswered msgs yet, #/seams), and a reply rides back the same road.
+* A msg that carries `shrine=<uri>@<hash>` asks a wake (the forge's one ask shore, #/as-it-stands); a msg without one only speaks, and waits for the receiver's next breath.
+* ''The familiar relays today'' (2026-12-15): it reads one spirit's carry and writes the next ask into another spirit's working slot by hand. That relay rides msg as soon as a spirit's breath reads its stream's unanswered msgs on om (#/seams).
+
+''What the familiar keeps:'' the operator's words, the course, and the rulings. It reads every spirit's slots, writes briefs that carry decisions (a brief that hands an open fork to a short breath gets a trace back, never a commit), and moves off the landing road as Talos stands.
 
 <<~/ahu>>
 
@@ -114,6 +143,10 @@ The Forge-Tender's hands SHALL live in code, never in a model's attention:
 * ''Names the hand act:'' when host slack grows past a threshold, one record for the operator: compact the VHD at a quiet moment.
 * ''Stands a craft's forge only while its work runs;'' the image stays.
 * ''Counts the operator's attention as a cost:'' every hand act the forge asks for (a compaction, an unlock, a credential grant) lands as one named record, so the price of hospitality stays visible; the familiar's spent hours on benches, stamps and sweeps read as the Forge-Tender's to-do list.
+* ''Answers on the shore, never in a process table:'' a wake's breath (ask, om, cut, refused, hum) on its record carries the truth of a body; a door's printed `woke:` or a `ps` read a minute later carries none (2026-12-14: a re-ask on a used pin printed `woke:` and landed nothing). A refusal re-arms with a fresh pin.
+* ''Mints the breath token at wake:'' the wake record's id rides into the body inside the launch value it already passes, and stamps every envelope the breath lays (#/stigmergy).
+* ''Burns a breath's envelopes at its hum,'' by its token, keeping the stream's root, its newest entry and every entry holding operator words or an unanswered finding; never by pet, never by age (the lane: kahakaha, `envelopes.burn.at-hum`).
+* ''Keeps shared state by copy'' and ''merges the trunk into a kept bench at wake'' (#/the-bench).
 
 <<~/ahu>>
 
@@ -122,13 +155,15 @@ The Forge-Tender's hands SHALL live in code, never in a model's attention:
 !! Talos-Sprite guards the shore, with no tokens
 
 Vulcan forged Talos, the bronze automaton who walked Crete's shore, letting true ships land and turning the rest away (named by the operator, 2026-12-06; the record: `lar:///ha.ka.ba/forge/talos-sprite`, in the forge wiki). Vulcan-Sprite makes; Talos-Sprite sets the made work on a project's chosen branch:
-* ''Hears each intent's crest:'' a Spirit's shrine reads ready and offers its whole work (lar:///ha.ka.ba/memory/rulings/streams-on-one-intent); no stream enqueues a chunk.
+* ''Hears each intent's crest by stigmergy:'' a spirit's shrine reads ready when a worker arm lands a line naming its pushed head (`landed=<branch>@<sha>`) and, for paired work, the reader arm's checklist line on that head stands after it; Talos's filter sees the line, and no stream enqueues a chunk (lar:///ha.ka.ba/memory/rulings/streams-on-one-intent).
 * ''Gates under the project's own law:'' wave, crest and bisect stay the judgment `packages/lararium-tw5/src/talos-gates.ts` already holds; overlap decides which crests ride together.
-* ''Lands the green, turns away the red and the un-pono,'' naming the gap on the shrine it came from.
+* ''Lands the green, turns away the red and the un-pono,'' naming the gap as a line in the shrine it came from, so the next breath reads the verdict where it reads everything else: stigmergy runs both ways.
+* ''Runs every gate the change touches:'' the package suites, the witnesses, and every `tools/*.test.mjs` when the change touches `tools/`. A gate no body can run (a suite that refuses an AI seat) lands as one hand-act record for the familiar's host seat, never a silent skip.
+* ''Burns the crest's traces at landing:'' once a head lands, its breath envelopes and its bench go (goalpost 2: only gems outlive the crest).
 * ''Two arms:'' the house arm, the decider as wiki code with its memory as slots of its record, so a restart loses nothing; the domain arm, a thin host hand (git itself in the checkout: merge, the floor run of the plan, commit, push), never a new shim verb (<<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/house-laws#/one-call-shape`>>).
 * ''Hands the aftermath back:'' each project's record (`lar:///ha.ka.ba/forge/<project>`) names its landing aftermath; for Synthetic-Dream-Machine the hearth's kūkulu and the contact walk stay Lares (Hearth)'s acts, never Talos's.
 
-''Today.'' The wave loop and its bench hand burned (2026-12-06, the forge phase): a landing runs by a visible hand in the checkout on develop until the house arm moves into the forge wiki.
+''Today.'' The wave loop and its bench hand burned (2026-12-06, the forge phase): a landing runs by a visible hand in the checkout on develop until the house arm moves into the forge wiki. ''That hand sets the forge's pace'' (2026-12-15: three spirits and four arms waited on one familiar's pick-gate-push for every carry), so Talos stands as the forge's next build: the gate runs inside the forge, and the familiar reads verdicts instead of running gates.
 
 <<~/ahu>>
 
@@ -188,6 +223,9 @@ A summoned spirit travels like a guild journeyman: it presents its pinned shrine
 # The forge registry record per craft, with its terms.
 # Vulcan-Sprite's tending in code: reaping, disk by kind, the compaction hand act.
 # `forge-qt` when Mudlet arrives, validated on Mudlet's real build hosts; `forge-ue` placement after beta, validated on Unreal's supported hosts.
+# The breath token on every envelope, then the burn at hum (#/stigmergy, kahakaha's lane).
+# Talos's first landing from forge hands: hears a `landed=` line in a shrine, runs the gates in the forge, writes its verdict line back to that shrine, pushes the green (#/talos-sprite).
+# Msg between spirits: a breath reads its stream's unanswered msgs on om, and the familiar's hand relay retires (#/stigmergy).
 # The craft book: one record kind, `craft-stamp`.
 # The dials and gauges: reach, depth and pace as daemon-face config tiddlers with a glass card; the herm's gauges read live (#/dials-and-gauges).
 
@@ -200,9 +238,11 @@ A summoned spirit travels like a guild journeyman: it presents its pinned shrine
 * How credentials travel to a remote place (a gaming rig, Freyja's laptop) under kuleana and hospitality.
 * How a remote forge's door import survives the house's raises (re-bind on the boot nonce, as the reef does).
 * Whether Unreal's Windows editor work can ever ride a forge, or stays a hand at the operator's own desk.
+* How many arms one shrine's working slot carries before their lines crowd each other (two held for four rounds; the slot folds daily, never per breath).
+* Whether a reader arm's checklist line should gate Talos's landing, or only travel with the crest as a review the gate reports.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;8zcMU2HYSlB_4FAtuXQMDHNvZhQ_bYcsGSG8ytg4nak`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;jeN7DjxrnXMSpspdTHh-TLSJbiM66bKk4C0xTKQjjjU`>>
 
 <<^ code=`&#x0004;` to=`?`>>
