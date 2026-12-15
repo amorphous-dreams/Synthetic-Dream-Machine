@@ -5,7 +5,7 @@
 
 ```toml meta
 cacheable = false
-role      = "docs companion for pranala: examples, sugar long-forms, and reciprocal-edge guidance"
+role      = "docs companion for pranala: examples, the block form, sugar long-forms, and reciprocal-pointer guidance"
 tags      = ["lar:///ha.ka.ba/lares/api/pono/meme"]
 title     = "lar:///ha.ka.ba/lares/docs/pono/pranala"
 type      = "text/memetic-wikitext+tiddlywiki"
@@ -17,21 +17,51 @@ uri-path  = "ha.ka.ba/lares/docs/pono/pranala"
 This file does not bind invariant law.
 Law lives at [[pranala|lar:///ha.ka.ba/lares/api/pono/pranala]].
 
-This file holds examples, sigil-sugar long-forms, and reciprocal-edge guidance.
+This file holds examples, the block form, sigil-sugar long-forms, and reciprocal-pointer guidance.
 
 <<~ ahu slot=`#/examples`>>
 
 !! Examples
 
-Minimal inline edges:
+One anchored pointer, inline:
 
 ```text
-<<~ pranala from=`?` to=`lar:///ha.ka.ba/lares/api/mu#/entry` family=`relation`>>
+<<~ pranala slot=`#entry` from=`?` to=`lar:///ha.ka.ba/lares/api/mu#/entry`>>
 ```
 
+The same pointer with both ends named:
+
 ```text
-<<~ pranala from=`lar:///A#/out` to=`lar:///B#/in` family=`relation`>>
+<<~ pranala slot=`#in` from=`lar:///A#/out` to=`lar:///B#/in`>>
 ```
+
+The one attributed form the law keeps at rest, the code source-pointer:
+
+```text
+<<~ pranala slot=`#source` from=`?` to=`packages/<path>` family=`code` role=`has`>>
+```
+
+No other `family=` or `role=` value mints (`api/pono/pranala#/law`).
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/block-form`>>
+
+!! Block Form
+
+The block form stands: the parser claims a `<<~/pranala>>` closer, and the body between opener and closer folds into a `<details>` note under the pointer. The body carries prose or a transclusion, never a payload:
+
+````text
+<<~ pranala slot=`#ground` from=`?` to=`lar:///ha.ka.ba/lares/api/pono/wire`>>
+The wire plane carries what this pointer only names: direction, propagation, lifecycle.
+<<~/pranala>>
+````
+
+````text
+<<~ pranala slot=`#ground` from=`?` to=`lar:///ha.ka.ba/lares/api/pono/wire`>>
+<<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/wire#/head`>>
+<<~/pranala>>
+````
 
 <<~/ahu>>
 
@@ -39,44 +69,16 @@ Minimal inline edges:
 
 !! Sigil Sugar Long-Forms
 
-`loulou` — outgoing relation link:
+Each sugar names one pointer; its long form drops the sugar for an anchored pranala and keeps the target. The sugar's own name carries the kind of pointing, so the long form needs no attribute for it.
 
-````text
+`loulou` — adjacency:
+
+```text
+<<~ loulou uri=`URI`>>
 <<~ pranala slot=`#link` from=`?` to=`URI`>>
-```toml
-family = "relation"
-lifecycle = "instance"
-label = "outgoing link"
-alias = "loulou"
 ```
-<<~/pranala>>
-````
 
-`aka` — likeness/frozen-image transclusion:
-
-````text
-<<~ pranala slot=`#likeness` from=`?` to=`URI`>>
-```toml
-family = "observe"
-lifecycle = "instance"
-label = "likeness/frozen-image transclusion"
-alias = "aka"
-```
-<<~/pranala>>
-````
-
-`kahea` — live transclusion:
-
-````text
-<<~ pranala slot=`#live` from=`?` to=`URI`>>
-```toml
-family = "dataflow"
-lifecycle = "instance"
-label = "live transclusion"
-alias = "kahea"
-```
-<<~/pranala>>
-````
+`aka` — likeness/frozen-image transclusion, and `kahea` — live transclusion: both embed rather than point, so the sugar stays the lawful form (`api/pono/aka`, `api/pono/kahea`). A pranala reaches the same target only as a pointer; an embed inside a block pranala's body rides as the sugar itself (`#/block-form`).
 
 <<~/ahu>>
 
@@ -84,16 +86,14 @@ alias = "kahea"
 
 !! Reciprocal Edges
 
-Reciprocal pressure uses two parallel edges, not one bidirectional arc.
-Each edge remains individually directed and acyclic.
+Two carriers that point at each other write two pointers, one in each carrier, never one bidirectional arc:
 
 ```text
-<<~ pranala from=`lar:///A#/entity` to=`lar:///B#/entity` family=`control` role=`owns` traversal=`source-to-target` propagation=`push-back`>>
-<<~ pranala from=`lar:///B#/entity` to=`lar:///A#/entity` family=`message` role=`references` propagation=`push-back`>>
+<<~ pranala slot=`#peer` from=`lar:///A#/entity` to=`lar:///B#/entity`>>
+<<~ pranala slot=`#peer` from=`lar:///B#/entity` to=`lar:///A#/entity`>>
 ```
 
-The two edges carry different families (`control` vs `message`) and different roles (`owns` vs `references`).
-This is the correct pattern for genuinely symmetric semantics — model it explicitly, not with `traversal: both`.
+When the relation //does// something — one side owns, pushes back, or propagates — the pointers stop short: that direction, propagation and role reify as a wire entity (`api/pono/wire`), and each pranala at most names the wire.
 
 <<~/ahu>>
 
@@ -102,9 +102,10 @@ This is the correct pattern for genuinely symmetric semantics — model it expli
 !! Edges
 
 * `lar:///ha.ka.ba/lares/api/pono/pranala`
+* `lar:///ha.ka.ba/lares/api/pono/wire`
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;t1KUBkGK2WUjmK8bCH46mkEbHYDRik5l-rAw9Ga5mSg`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;dvGMS8maYptZpCvCCT3REsu6vfhUEFwIo8CGZ4svK6s`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -20,7 +20,7 @@ uri-path    = "ha.ka.ba/lares/docs/graph/pranala-parser"
 <<~ ahu slot=`#/ooda-ha`>>
 
 ✶ observe: carrier files carry pranala edges in block and inline forms; `loulou`, `aka`, `kahea` sugar collapses to edges too.
-⏿ orient: the parser must handle four surface forms, field normalization across two vocabularies, and one unresolved design gate.
+⏿ orient: the parser must handle five surface forms, field defaults for a payload-less pointer, and one design gate.
 ◇ decide: implement block and sugar forms; `? ->` gate closed — fragment-level (Option A) confirmed by canonical pranala law.
 ▶ act: specify regex patterns, extraction order, field mapping table, and the confirmed `? ->` resolution algorithm.
 ↺ verify: parser produces correct `PranalaEdge` records from actual AGENTS.md source blocks; the `? ->` gate stands closed; the implementation file should implement Option A, not a stub.
@@ -36,8 +36,8 @@ that the parser must handle.
 
 | Form | Sigil pattern | Edge type |
 |---|---|---|
-| Block pranala | ``<<~ pranala slot=`#frag` from=`?` to=`URI`>> ... <<~/pranala>>`` | any family, full TOML payload |
-| Inline pranala | ``<<~ pranala from=`?` to=`URI` family=`F` role=`R`>>`` | abbreviated; family + optional role |
+| Block pranala | ``<<~ pranala slot=`#frag` from=`?` to=`URI`>> ... <<~/pranala>>`` | anchored pointer; body carries prose or a transclusion |
+| Inline pranala | ``<<~ pranala slot=`#frag` from=`?` to=`URI`>>`` | anchored pointer; only the code source-pointer adds ``family=`code` role=`has` `` |
 | Loulou sugar | ``<<~ loulou uri=`URI`>>`` | `relation`, `instance` |
 | Aka sugar | ``<<~ aka uri=`URI`>>`` | `transclusion`, `instance` |
 | Kahea sugar | ``<<~ kahea uri=`URI`>>`` | `transclusion`, `instance` |
@@ -57,27 +57,20 @@ BLOCK_RE = re.compile(
     r'<<~\s*pranala\s+'          # opening sigil
     r'(#[\w-]+\s+)?'            # optional #fragment-id
     r'(\S+)\s*->\s*(\S+)\s*>>'  # FROM -> TO (one may be ?)
-    r'(.*?)'                     # body (TOML fence + other content)
+    r'(.*?)'                     # body (prose or a transclusion)
     r'<<~/pranala\s*>>',         # closing sigil
     re.DOTALL,
 )
 ```
 
 ''Extraction sequence:''
-# Match the opening sigil and capture fragment-id, FROM socket, TO expression.
-# Scan the body for a TOML fence (one labelled `toml`).
-# Parse the TOML; extract `family`, `lifecycle`, `role`, `traversal`, `propagation`, `label`, `payload`, `dir`.
+# Match the opening sigil and capture slot, FROM socket, TO expression.
+# Keep the body as text: prose or a transclusion that renders as the pointer's note. The body carries no payload; the parser reads no field from it.
 # Resolve the TO expression to a full `lar:///` URI.
 # Resolve FROM via the `? ->` rule (see `#/question-mark-resolution`).
-# Build `PranalaEdge` with normalized fields.
+# Build `PranalaEdge` with the defaults from `#/field-normalization`.
 
-''TOML fence extraction:''
-
-````python
-TOML_RE = re.compile(r'```toml\s*(.*?)```', re.DOTALL)
-````
-
-Same regex the carrier ingress already uses. The result gets parsed with `tomllib.loads()`.
+Direction, propagation, lifecycle and payload belong to a wire entity (`lar:///ha.ka.ba/lares/api/pono/wire`), never to a pranala body.
 
 <<~/ahu>>
 
@@ -106,7 +99,7 @@ Inline pranala does not carry a `payload`; `payload` defaults to `{}`.
 
 !! Sugar Form Expansion
 
-The three sugar sigils expand into `PranalaEdge` records without a TOML body.
+The three sugar sigils expand into `PranalaEdge` records without a body.
 
 ```python
 LOULOU_RE = re.compile(r'<<~\s*loulou\s+(\S+)\s*>>')
@@ -144,7 +137,7 @@ When it exits `<<~/ahu>>`, it pops the stack.
 
 ```
 <<~ ahu slot=`#/edges`>>
-  <<~ pranala slot=`#preload-l-prime` from=`?` to=`lar:///ha.ka.ba/lares/api/mu/l-prime` family=`control` role=`owns`>>
+  <<~ pranala slot=`#preload-l-prime` from=`?` to=`lar:///ha.ka.ba/lares/api/mu/l-prime`>>
 ```
 
 Resolves to:
@@ -160,30 +153,20 @@ When `?` appears outside any named `ahu`, `from_socket = from_uri` (carrier root
 
 !! Field Normalization Table
 
-The source carrier TOML vocabulary and the compiler's `PranalaEdge` vocabulary diverge in two places.
-This table records every mapping.
+A pranala carries a pointer, not a payload (`api/pono/pranala#/law`). Every `PranalaEdge` field outside the pointer takes its default; the one attributed form at rest, the code source-pointer, sets two.
 
-| Source TOML field | Source values | `PranalaEdge` field | Mapped value |
-|---|---|---|---|
-| `family` | any | `family` | passthrough |
-| `lifecycle` | any | `lifecycle` | passthrough; default `"instance"` if absent |
-| `role` | any | `role` | passthrough; default `None` if absent. `implements` role implies `traversal: target-to-source` (concrete→abstract direction) unless overridden |
-| `traversal` | any | `traversal` | passthrough; default `"source-to-target"` if absent |
-| `propagation` | any | `propagation` | passthrough; default `"none"` if absent |
-| `dir` | `"both"` | `traversal` | → `"source-to-target"` |
-| `dir` | `"both"` | `payload["dir_hint"]` | → `"both"` (recorded for audit) |
-| `dir` | `"forward"` | `traversal` | → `"source-to-target"` |
-| `dir` | `"back"` | `traversal` | → `"target-to-source"` |
-| `label` | any | `label` | passthrough; default `""` |
-| `cardinality` | any | `cardinality` | passthrough; default `None` |
-| `polarity` | any | `polarity` | passthrough; default `None` |
-| `status` | any | `status` | passthrough; default `"declared"` |
-| `confidence` | float | `confidence` | passthrough; default `None` |
-| `render-mode` | any | `render_mode` | passthrough; default `None` |
-| `payload` | TOML table | `payload` | passthrough dict; `dir_hint` appended if `dir` present |
+| `PranalaEdge` field | Source | Value |
+|---|---|---|
+| `family` | ``family=`code` `` on the code source-pointer | `code`; otherwise the form's default (`relation` for pranala and `loulou`, `transclusion` for `aka` and `kahea`) |
+| `role` | ``role=`has` `` on the code source-pointer | `has`; otherwise `None` |
+| `lifecycle` | — | `"instance"` |
+| `traversal` | — | `"source-to-target"` |
+| `propagation` | — | `"none"` (`kahea`: `"push-forward"`) |
+| `label` | — | `""` |
+| `status` | — | `"declared"` |
+| `payload` | — | `{}` |
 
-Fields absent from the TOML block get their defaults.
-Unknown fields not in this table get stored in `payload` under their original key name.
+The `role=` vocabulary and `family=` as an inline edge type stay reserved: no other value mints. A relation that needs direction, propagation, lifecycle or payload reifies as a wire entity (`lar:///ha.ka.ba/lares/api/pono/wire`).
 
 <<~/ahu>>
 
@@ -213,9 +196,10 @@ Unresolvable TO expressions produce a `DeclaredUnresolved` record rather than an
 <<~ loulou uri=`lar:///ha.ka.ba/lares/docs/graph/nodes`>>
 <<~ loulou uri=`lar:///ha.ka.ba/lares/docs/graph/traversal`>>
 <<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/pranala`>>
+<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/wire`>>
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;TfaESTK0s2o5xAEZUGqo_zdFBrp9eA2IsnZVQ2IOWh4`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;9BnKMJ_IMYjO-AVOxQb7LE0yuGxEentAHUBX2Au7l24`>>
 
 <<^ code=`&#x0004;` to=`?`>>
