@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { hermPass, PROPOSAL, WAVE, type HermWiki } from "../src/herm-eyes.js";
+import { proposePass, PROPOSAL, WAVE, type KiloWiki } from "../src/kilo.js";
 import { islandTap } from "@lararium/mesh/nalu";
 import { hasWaveShore, islandWaveShore, landWave,WAVE_ASK, WAVE_CHANNEL, type WaveChannel } from "../src/wave-shore.js";
 import { CompositeStore } from "@lararium/mesh/composite-store";
@@ -14,7 +14,7 @@ const wave = (over: Record<string, unknown> = {}) => ({ road: "disk/home", famil
 function store() {
   const held = new Map<string, Record<string, string>>();
   let writes = 0;
-  const wiki: HermWiki = {
+  const wiki: KiloWiki = {
     get: (t) => held.get(t),
     put: (f) => { held.set(f["title"]!, { ...f }); },
     remove: (t) => { held.delete(t); },
@@ -117,22 +117,22 @@ describe.skipIf(wikiSkip)(`the daemon island stands a port${skipNote}`, () => {
   }, 60_000);
 });
 
-describe("herm-eyes hears a wave out of band", () => {
+describe("kilo hears a wave out of band", () => {
   const proposal = `${PROPOSAL}wave/git`;
   it("proposes for an accumulate road that drops, and withdraws when it returns", () => {
     const s = store();
     landWave(s.tw, wave({ road: "git", family: "accumulate", drops: 1 }));
-    hermPass(s.wiki);
+    proposePass(s.wiki);
     expect(s.held.get(proposal)).toMatchObject({ kind: "wave", status: "proposed" });
     landWave(s.tw, wave({ road: "git", family: "accumulate", drops: 0 }));
-    hermPass(s.wiki);
+    proposePass(s.wiki);
     expect(s.held.has(proposal)).toBe(false);
   });
 
   it("leaves a coalesce road's folds alone", () => {
     const s = store();
     landWave(s.tw, wave({ drops: 900 }));
-    hermPass(s.wiki);
+    proposePass(s.wiki);
     expect(s.wiki.titles(`${PROPOSAL}wave/`)).toEqual([]);
   });
 });
