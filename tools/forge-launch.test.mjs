@@ -876,13 +876,15 @@ test("the forge passes the exact wake title to the launch cap", async () => {
   ok(passed.includes(`breath=${title}`));
 });
 
-test("the keeper's open-ask read and Talos's land tag stand as one: Vulcan's pass names the tag Talos lands by", async () => {
-  const { LAND_TAG } = await import("./talos-land.mjs");
+test("the keeper's open-ask read and Talos's crest tag stand as one: Vulcan's pass names the tag and the place the land hand reads", async () => {
+  const { CREST_TAG } = await import("./talos-land.mjs");
   const pass = await import("../packages/lararium-tw5/src/vulcan-pass.ts");
-  const { askOf } = await import("./forge-launch.mjs");
-  equal(pass.LAND_TAG, LAND_TAG);
-  // The keeper reads every ask through the pass; a land ask passes through whole, and a record asking nothing reads null in both.
-  const land = { title: "lar:///ha.ka.ba/memory/land/kahakaha-x", breath: "ask", asked: "1", tags: LAND_TAG, about: "bench/kahakaha/x@abc" };
-  deepStrictEqual(askOf(land), pass.askOf(land));
+  const { askOf, ASK_DIRS } = await import("./forge-launch.mjs");
+  equal(pass.CREST_TAG, CREST_TAG);
+  // the talos pass writes at the same CREST (packages/lararium-tw5/tests/talos-ears.test.ts holds the two equal)
+  ok(ASK_DIRS.some((dir) => pass.CREST.endsWith(`${dir}/`)), "the shore reads where the pass writes");
+  // The keeper reads every ask through the pass; a crest passes through whole, and a record asking nothing reads null in both.
+  const crest = { title: `${pass.CREST}x`, breath: "ask", asked: "1", tags: CREST_TAG, subscribable: "land", "caused-by": "bench/kahakaha/x@abc1234" };
+  deepStrictEqual(askOf(crest), pass.askOf(crest));
   equal(askOf({ title: "lar:///ha.ka.ba/memory/wake/x", breath: "hum", tags: "wake" }), null);
 });

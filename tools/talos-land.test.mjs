@@ -5,7 +5,7 @@ import { mkdtemp, mkdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-import { land, gatesOf, headOf, verdictLine, talosWalk, forgeHands } from "./talos-land.mjs";
+import { land, gatesOf, petOf, verdictLine, talosWalk, forgeHands } from "./talos-land.mjs";
 import { askOf } from "./forge-launch.mjs";
 
 const g = (cwd, ...args) => execFileSync("git", args, { cwd, encoding: "utf8", env: { ...process.env, GIT_AUTHOR_NAME: "t", GIT_AUTHOR_EMAIL: "t@t", GIT_COMMITTER_NAME: "t", GIT_COMMITTER_EMAIL: "t@t" } }).trim();
@@ -46,11 +46,16 @@ function hands(w, { red = null } = {}) {
     now: () => new Date("2026-12-15T06:30:00Z"),
   };
 }
-const ask = (about, shrine = "lar:///ha.ka.ba/shrine/spirit/uluwehi") => ({ title: "lar:///ha.ka.ba/memory/land/uluwehi-fold", asked: "x", kind: "land", ask: { about, shrine } });
+/** A crest the talos pass would write, as the forge's open-ask read hands it to the walk: the heads in order. */
+const ask = (...abouts) => ({ title: "lar:///ha.ka.ba/memory/crest/0123456789abcdef", asked: "x", kind: "land", ask: {
+  heads: abouts.flatMap((about) => { const m = /^(\S+)@([0-9a-f]{7,40})$/.exec(about); return m ? [{ branch: m[1], sha: m[2] }] : []; }), target: "develop", repo: null } });
 
-test("a land ask reads off its record's tag, and a wake still reads as a launch", () => {
-  assert.deepEqual(askOf({ title: "t", breath: "ask", asked: "m", tags: "land", about: "bench/p/a.b.c@abc1234", shrine: "s" }), { title: "t", asked: "m", kind: "land", ask: { about: "bench/p/a.b.c@abc1234", shrine: "s" } });
-  assert.equal(askOf({ title: "t", breath: "landed", tags: "land" }), null);
+test("a crest msg reads off its record's tag, its heads off caused-by in order; a wake still reads as a launch", () => {
+  const crest = { title: "t", breath: "ask", asked: "m", tags: "crest", subscribable: "land", "caused-by": "bench/p/a.b.c@abc1234 bench/q/d.e.f@def5678 nonsense", target: "develop", repo: "r" };
+  assert.deepEqual(askOf(crest), { title: "t", asked: "m", kind: "land", ask: { heads: [{ branch: "bench/p/a.b.c", sha: "abc1234" }, { branch: "bench/q/d.e.f", sha: "def5678" }], target: "develop", repo: "r" } });
+  assert.equal(askOf({ ...crest, breath: "landed" }), null);
+  assert.equal(askOf({ ...crest, subscribable: "sweep" }), null, "a crest asking another subscribable asks no land");
+  assert.equal(askOf({ title: "t", breath: "ask", tags: "land", about: "bench/p/a.b.c@abc1234" }), null, "the burned land ask reads nothing");
   assert.equal(askOf({ title: "t", breath: "ask", tags: "wake", place: "forge-node", cap: "c", prompt: "p", cwd: "/" }).kind, "launch");
 });
 
@@ -58,8 +63,8 @@ test("gates follow the paths: touched packages run their suites, witnesses alway
   assert.deepEqual(gatesOf(["packages/b/x.ts", "packages/a/y.ts", "packages/a/z.ts", "bags/m.mem"]).packages, ["a", "b"]);
   assert.deepEqual(gatesOf(["bags/m.mem"]).host, []);
   assert.deepEqual(gatesOf(["tools/x.mjs"]).host, ["tools/*.test.mjs"]);
-  assert.equal(headOf("bench/p/a.b.c@0123abc").sha, "0123abc");
-  assert.equal(headOf("no-sha"), null);
+  assert.equal(petOf("bench/p/a.b.c"), "p");
+  assert.equal(petOf("spirit/p"), null);
 });
 
 test("a green head lands on the trunk, and the verdict lands on the record and in the shrine's talos stream", async () => {
@@ -122,7 +127,35 @@ test("a head already on the trunk refuses as nothing to land, and a malformed as
     w.fetch();
     const h = hands(w);
     assert.match((await land(ask(`bench/p/n.o.ne@${g(w.origin, "rev-parse", "develop")}`), h)).why, /nothing to land/);
-    assert.match((await land(ask("nonsense"), h)).why, /land-ask-malformed/);
+    assert.match((await land(ask("nonsense"), h)).why, /crest-malformed/);
+  } finally { await rm(w.root, { recursive: true, force: true }); }
+});
+
+test("a crest of two heads picks both in order and lands them as one push, a verdict line in each arm's shrine", async () => {
+  const w = await world();
+  try {
+    const a = await w.arm("bench/ahi/a.lands.first", { "packages/alpha/src/a.ts": "export const a = 4;\n" }, "first");
+    const b = await w.arm("bench/kai/b.lands.second", { "packages/beta/src/b.ts": "export const b = 1;\n" }, "second");
+    const h = hands(w);
+    const v = await land(ask(`bench/ahi/a.lands.first@${a}`, `bench/kai/b.lands.second@${b}`), h);
+    assert.equal(v.outcome, "landed");
+    assert.deepEqual(g(w.origin, "log", "-2", "--format=%s", "develop").split("\n"), ["second", "first"]);
+    assert.deepEqual(h.puts.map((p) => p.fields), [{ breath: "landed", landed: v.landed }], "one answer, on the crest's own record");
+    assert.deepEqual(h.appends.map((x) => x.title), ["lar:///ha.ka.ba/shrine/spirit/ahi/talos", "lar:///ha.ka.ba/shrine/spirit/kai/talos"]);
+  } finally { await rm(w.root, { recursive: true, force: true }); }
+});
+
+test("a crest whose second head conflicts names that head red, so the gates bounce it alone; a red crest of many speaks to no arm", async () => {
+  const w = await world();
+  try {
+    const a = await w.arm("bench/ahi/a.ok", { "packages/alpha/src/a.ts": "export const a = 5;\n" });
+    const b = await w.arm("bench/kai/b.clash", { README: "arm\n" });
+    g(w.work, "checkout", "develop"); await writeFile(join(w.work, "README"), "trunk\n"); g(w.work, "commit", "-am", "trunk moves"); g(w.work, "push", "origin", "develop");
+    const h = hands(w);
+    const v = await land(ask(`bench/ahi/a.ok@${a}`, `bench/kai/b.clash@${b}`), h);
+    assert.equal(v.outcome, "refused");
+    assert.equal(h.puts[0].fields.red, "bench/kai/b.clash");
+    assert.equal(h.appends.length, 0);
   } finally { await rm(w.root, { recursive: true, force: true }); }
 });
 

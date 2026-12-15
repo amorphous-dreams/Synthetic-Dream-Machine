@@ -7,7 +7,7 @@
 import { describe, expect, test } from "vitest";
 import {
   askOf, benchDecision, wakeHoldOf, benchFactTitle, decide, digestOf, inside, memoryWiki, openAsksOf, plainPath, proposalTitle, vulcanPass,
-  BENCH_FACT, PROPOSAL, VULCAN_FROM, WAKE, type Fields,
+  BENCH_FACT, CREST, PROPOSAL, VULCAN_FROM, WAKE, type Fields,
 } from "../src/vulcan-pass.js";
 
 const fact = (bench: string, extra: Record<string, string> = {}): Fields => ({
@@ -106,9 +106,10 @@ describe("the open ask", () => {
     expect(askOf({ ...ask, place: "herm-lanai" })).toBeNull();
     expect(askOf({ ...ask, tags: "[[wake]] x", "doors-only": "true" })!.ask).toMatchObject({ doorsOnly: true });
   });
-  test("a land msg asks Talos; the pass names every open ask its records hold", () => {
-    const land = { title: "lar:///ha.ka.ba/memory/land/l1", tags: "land", breath: "ask", about: "bench/p/x@abc", shrine: "" };
-    expect(askOf(land)).toEqual({ title: land.title, asked: "", kind: "land", ask: { about: "bench/p/x@abc", shrine: null } });
+  test("a crest msg asks the land hand; the pass names every open ask its records hold", () => {
+    const land = { title: `${CREST}c1`, tags: "crest", breath: "ask", subscribable: "land", "caused-by": "bench/p/x@abc1234", target: "develop" };
+    expect(askOf(land)).toEqual({ title: land.title, asked: "", kind: "land", ask: { heads: [{ branch: "bench/p/x", sha: "abc1234" }], target: "develop", repo: null } });
+    expect(askOf({ title: "lar:///ha.ka.ba/memory/land/l1", tags: "land", breath: "ask", about: "bench/p/x@abc1234" })).toBeNull();
     expect(openAsksOf([ask, { ...ask, breath: "om" }, land, undefined]).map((a) => a.kind)).toEqual(["launch", "land"]);
     expect(vulcanPass(memoryWiki([ask, land])).asks.map((a) => a.title)).toEqual([ask.title, land.title]);
   });
