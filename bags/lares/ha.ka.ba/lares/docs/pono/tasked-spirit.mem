@@ -1,0 +1,53 @@
+<<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>
+
+<<^ code=`&#x0001;` from=`?` to=`lar:///ha.ka.ba/lares/docs/pono/tasked-spirit`>>
+<<^ code=`&#x0002;`>>
+
+```toml meta
+cacheable = false
+role      = "the tasked spirit design: a named work lane, its streams and their durable carry"
+status    = "draft"
+title     = "lar:///ha.ka.ba/lares/docs/pono/tasked-spirit"
+type      = "text/memetic-wikitext+tiddlywiki"
+uri-path  = "ha.ka.ba/lares/docs/pono/tasked-spirit"
+```
+
+<<~ ahu slot=`#/entry`>>
+
+! Tasked spirits ~ a lane and its streams
+
+The house gives a tasked spirit a pet name and a lane of work. Its shrine keeps the work and its carry; streams of thought wake into the spirit, work on bearings, and hum their returns. The spirit persists between streams and may reach through more than one model. The ʻĀlana Circle holds the current summon and return road: <<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/spirit-circle`>>.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/parts`>>
+
+!! Holdings and movement
+
+* The shrine at `lar:///ha.ka.ba/shrine/spirit/<pet>` carries the work in `#/work-drives`, alongside attention, grant and open questions. `lares spirit om` reads it; `lares spirit ah` lands a save point; `lares spirit hum` carries a return.
+* A template may present the shrine and point to shared guidance, without replacing the work its shrine names. Feeds, filters and transclusions inform a lane; they do not define its task.
+* The forge cuts a stream's bench from the mirror. A stream commits its work, pushes its branch and hands the exact head to the wave; an outside read and the wave's door judge the landing. The circle and its forge record carry the current bench and landing road.
+* The house weighs the model and resource budget against the work, keeping reserve where the work calls for it. A budget guides a choice, never grants authority.
+* Streams reach one another through the house's records and messages. Names stay open to renaming; a pet name does not stand for a key.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/offerings`>>
+
+!! Outside offerings
+
+The design accepts an outside TiddlyWiki plugin as an optional offering, not a skin: pin its upstream commit, carry its licence and provenance in a vendor record and code-meme, address and attest the artifact, and let the operator sign and select it per recipe. An update arrives as another offering rather than silently ratcheting the floor. This describes the proposed boundary, not proof that a particular deployment enforces it.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/open`>>
+
+!! Open questions
+
+The operator's direct conversation with a spirit awaits suitable browser caps. The merge turn as a lei remains a matter for talk-story. Consult the circle for the current seat, summon and release questions rather than treating this design as their resolution.
+
+<<~/ahu>>
+
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;z9b5QYmb2oTVfd2B3mvCQ2IQK0iq1rjBJw3y4VfoKqA`>>
+
+<<^ code=`&#x0004;` to=`?`>>
