@@ -1,0 +1,55 @@
+<<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>
+
+<<^ code=`&#x0001;` from=`?` to=`lar:///ha.ka.ba/lares/docs/pono/mask-spirit`>>
+<<^ code=`&#x0002;`>>
+
+```toml meta
+cacheable = false
+role      = "the mask spirit design: character, keepers, story memory and shared presentation"
+status    = "draft"
+title     = "lar:///ha.ka.ba/lares/docs/pono/mask-spirit"
+type      = "text/memetic-wikitext+tiddlywiki"
+uri-path  = "ha.ka.ba/lares/docs/pono/mask-spirit"
+```
+
+<<~ ahu slot=`#/entry`>>
+
+! Mask spirits ~ play across sessions
+
+A mask spirit serves play, story and relationship across sessions and campaigns, sustained by care for a character rather than by a work lane. The ʻĀlana Circle places it beside familiar and tasked spirits: <<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/spirit-circle#/three-spirits`>>. Each holds a pet name and a stack, lives local-first, and can reach through multiple streams and voices. The Lindwyrm gives the first shared mask; wake her from her canon, never an improvised sketch.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/parts`>>
+
+!! The character's holdings
+
+* The shrine's `#/mask-layer` holds look, voice, stage, goals, handle, canon and keepers; `#/instances` holds the instances. A mask template may render the card.
+* The character sheet stays in canon. The shrine points to it and a renderer transcludes it, never copies it.
+* Story memory carries each session's moʻolelo into later wakes. Any spirit may wear the mask; its wearers wake into the same character.
+* Sealed shrine slots hold secrets in the fiction. SECRET values must never transclude into a public card, margin or wiki; a template alone cannot establish that protection.
+* Stage weights surfacing, never gates it: green-room 1–4, offstage 5–8, upstage 9–12 (default 10), center-stage 13–16, downstage 17–20. Fourth-wall breaks open at 18; masks stack and share the stage.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/handles-and-keepers`>>
+
+!! Presentation and stewardship
+
+The design offers a self-certifying, burnable k-of-n Handle card for public speech: one Handle can carry many wearers, with look, colours and crest as heraldry. The design names no person record behind the Handle; faces present it. ShadowTalk margins offer a stage with open writing and certified reading, where readers choose whom they hear. These describe the design, not proof that a deployment enforces it.
+
+The keepers hold the pen: a wearer plays a character without rewriting its canon unasked. Masks play openly, and everyone at the table knows when a stream wears one. A long scene may draw a Fable stream from the pool.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/open`>>
+
+!! Open design
+
+Choose the mask's home where its story breathes: a keeper's face, a shared play wiki, or a dedicated home. The template, its canon transclusion and story-memory list need implementation and verification; test sealed-slot boundaries before exposing a render. A first scene still needs its wearers and keepers.
+
+<<~/ahu>>
+
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;a9qstWev6lRzpPNqSvhlg-EQ7CNczjhU-iZii73PUEo`>>
+
+<<^ code=`&#x0004;` to=`?`>>
