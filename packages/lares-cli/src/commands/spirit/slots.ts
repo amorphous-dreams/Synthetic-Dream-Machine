@@ -2,11 +2,23 @@
 import { CAS_ROUNDS, SPIRIT_RECIPE, SpiritRefusal, bytesOf, cardField, guardWords, shq, slotBody, slotDigest, slotMissing, slotWriteBody, spiritIdOf, writerField, type SideWrite, type SlotWrite, type SpiritRecord } from "@lararium/mesh/spirit-shrine";
 import { STACK_SLOT, spiritOf, stackBody, stackOf, stackWrite } from "@lararium/mesh/spirit-stack";
 import type { ParsedArgs } from "../../parse-args.js";
+import { SPIRIT_BEARING } from "@lararium/mesh/spirit-summons";
+import { summonedBreath, summonedStream } from "../../summoned-stream.js";
 
 type Record_ = SpiritRecord;
 const RECIPE = SPIRIT_RECIPE;
 type Door = (args: ParsedArgs, label: string, verb: string, verbArgs: Record<string, unknown>) => Promise<Record<string, unknown>>;
 type RecordRead = (args: ParsedArgs, label: string, title: string) => Promise<{ fields: Record<string, string>; hash: string | null }>;
+
+/** Read the stream from this body's wake; never infer ownership from the pet alone. */
+export async function streamFromWake(recordOf: RecordRead, args: ParsedArgs, pet: string, env: Readonly<Record<string, string | undefined>>): Promise<string> {
+  const wake = summonedBreath(env);
+  if (wake === null || summonedStream(env) !== pet) throw new SpiritRefusal("spirit-stream-unidentified", "spirit-stream-unidentified: this write needs the matching summoned wake", 2);
+  const { fields } = await recordOf(args, "ah", wake);
+  const bearing = fields["bearing"] ?? "";
+  if (fields["to"] !== pet || !SPIRIT_BEARING.test(bearing)) throw new SpiritRefusal("spirit-stream-unidentified", "spirit-stream-unidentified: the wake does not name this pet and a valid bearing", 2);
+  return bearing;
+}
 
 /** Append plain words to the tiddler belonging to the explicitly named stream. */
 export async function appendToStream(door: Door, args: ParsedArgs, shrine: string, stream: string, words: string): Promise<Record<string, unknown>> {

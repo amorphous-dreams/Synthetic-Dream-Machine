@@ -1,9 +1,24 @@
 import { describe, expect, test } from "vitest";
 import { laneFoldSlot } from "../src/commands/spirit/hum.js";
-import { appendToStream } from "../src/commands/spirit/slots.js";
+import { appendToStream, streamFromWake } from "../src/commands/spirit/slots.js";
 import { parseArgs } from "../src/parse-args.js";
 
 describe("a stream appends to its own shrine tiddler", () => {
+  test("reads its bearing from the matching summoned wake", async () => {
+    const wake = "lar:///ha.ka.ba/memory/wake/0123456789abcdef";
+    const env = { LARES_SUMMONED: `kahakaha@${wake}` };
+    const read = async (_args: ReturnType<typeof parseArgs>, label: string, title: string) => {
+      expect([label, title]).toEqual(["ah", wake]);
+      return { fields: { to: "kahakaha", bearing: "streams.wire.the-verbs" }, hash: null };
+    };
+    expect(await streamFromWake(read, parseArgs([]), "kahakaha", env)).toBe("streams.wire.the-verbs");
+    await expect(streamFromWake(read, parseArgs([]), "another", env)).rejects.toThrow("spirit-stream-unidentified");
+    await expect(streamFromWake(read, parseArgs([]), "kahakaha", { LARES_SUMMONED: "kahakaha" })).rejects.toThrow("spirit-stream-unidentified");
+    const wrongWake = async () => ({ fields: { to: "another", bearing: "streams.wire.the-verbs" }, hash: null });
+    await expect(streamFromWake(wrongWake, parseArgs([]), "kahakaha", env)).rejects.toThrow("spirit-stream-unidentified");
+    const badBearing = async () => ({ fields: { to: "kahakaha", bearing: "../another" }, hash: null });
+    await expect(streamFromWake(badBearing, parseArgs([]), "kahakaha", env)).rejects.toThrow("spirit-stream-unidentified");
+  });
   test("creates and appends plain words through the tiddler door", async () => {
     const calls: Record<string, unknown>[] = [];
     const door = async (_args: ReturnType<typeof parseArgs>, _label: string, verb: string, args: Record<string, unknown>) => {
