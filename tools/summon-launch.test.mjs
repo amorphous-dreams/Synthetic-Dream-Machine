@@ -250,6 +250,9 @@ test("doors-only codex turns the shell tool off, mounts the lares server and sta
   assert.ok(!argv.includes("danger-full-access"));
   assert.equal(argv[argv.indexOf("-s") + 1], "read-only");
   assert.equal(argv.at(-1).startsWith("<<~ set lares=`aim`"), true);
+  // A lanai reader holds a window onto the sea: Codex takes `--search` only before `exec`, and refuses it after.
+  assert.ok(argv.indexOf("--search") >= 0 && argv.indexOf("--search") < argv.indexOf("exec"), "live web search rides before exec");
+  assert.ok(!launchPlan({ cap: "codex-cli", prompt: LINE }).argv.includes("--search"), "the forge launch shape stays as it stood");
 });
 
 test("doors-only copilot-cli limits the tool list to the lares server and mounts it by --additional-mcp-config", () => {

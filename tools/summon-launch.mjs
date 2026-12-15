@@ -65,13 +65,14 @@ export const LARES_ONLY = { mcpServers: { lares: { command: "lares", args: ["mcp
 /**
  * THE LANAI LAUNCH (a reader or surveyor wakes at place=lanai with no bench): each harness starts with the lares door and no shell or file tool.
  *   claude-cli   `--strict-mcp-config --mcp-config <lares only> --tools ""`, the door's tools allowed as `mcp__lares`
- *   codex-cli    `-c features.shell_tool=false` plus the lares server by `-c mcp_servers.lares.*`, sandbox `read-only`
+ *   codex-cli    `--search` (live web search, a window onto the sea; Codex takes it before `exec` alone), `-c features.shell_tool=false`
+ *                plus the lares server by `-c mcp_servers.lares.*`, sandbox `read-only`
  *   copilot-cli  `--available-tools lares --additional-mcp-config <lares only>`, no built-in MCP server, no ask
  * Each takes the seed in its system slot (Copilot has none, so the seed leads its prompt).
  */
 const DOORS_ONLY = {
   "claude-cli": (prompt, model) => ["-p", prompt, "--setting-sources", "project,local", "--strict-mcp-config", "--mcp-config", JSON.stringify(LARES_ONLY), "--tools", "", "--allowedTools", "mcp__lares", ...(model ? ["--model", model] : [])],
-  "codex-cli": (prompt, model) => ["exec", ...(model ? ["-m", model] : []), "-c", 'approval_policy="never"', "-c", "features.shell_tool=false", "-c", 'mcp_servers.lares.command="lares"', "-c", 'mcp_servers.lares.args=["mcp","aho"]', "--skip-git-repo-check", "-s", "read-only", prompt],
+  "codex-cli": (prompt, model) => ["--search", "exec", ...(model ? ["-m", model] : []), "-c", 'approval_policy="never"', "-c", "features.shell_tool=false", "-c", 'mcp_servers.lares.command="lares"', "-c", 'mcp_servers.lares.args=["mcp","aho"]', "--skip-git-repo-check", "-s", "read-only", prompt],
   "copilot-cli": (prompt, model) => ["-p", prompt, ...(model ? ["--model", model] : []), "--no-ask-user", "--no-auto-update", "--disable-builtin-mcps", "--additional-mcp-config", JSON.stringify(LARES_ONLY), "--available-tools", "lares", "--allow-tool", "lares"],
 };
 
