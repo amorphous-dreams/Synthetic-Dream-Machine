@@ -346,6 +346,17 @@ test("a claude-cli body on a bench keys one Claude project per repo, the mirror'
   assert.deepEqual(claudeProjectEnv("/repo", { readGitFile: () => "gitdir: /repo/.git\n" }), {});
 });
 
+test("a claude-cli body's Claude home follows the process HOME, never the passwd home (a forge body woke logged out)", () => {
+  const saved = { HOME: process.env.HOME, CLAUDE_CONFIG_DIR: process.env.CLAUDE_CONFIG_DIR };
+  try {
+    process.env.HOME = "/home/forge"; delete process.env.CLAUDE_CONFIG_DIR;
+    const env = claudeProjectEnv("/forge/benches/bench-4dcb-HSHxph", { readGitFile: () => "gitdir: /lar/realms/forge/repos/sdm.git/worktrees/bench-4dcb-HSHxph\n" });
+    assert.equal(env.CLAUDE_CONFIG_DIR, "/home/forge/.claude");
+  } finally {
+    for (const [k, v] of Object.entries(saved)) { if (v === undefined) delete process.env[k]; else process.env[k] = v; }
+  }
+});
+
 test("the forge and the work door spell one mirror name: owner and repo, every spelling of one origin naming one mirror", async () => {
   const { mirrorNameOf } = await import("./forge-launch.mjs");
   const door = readFileSync(new URL("../packages/lares-cli/src/work-door.ts", import.meta.url), "utf8");

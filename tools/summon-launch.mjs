@@ -221,7 +221,9 @@ export const bearingWord = (bearing) => String(bearing).replaceAll(".", "_");
  * for bodies: memory lives in the Lararium, and a body's carry lands in its shrine. These ride as the harness's own variables,
  * no knob the house tends. A cwd that holds no mirror worktree (a host launch) keys as Claude Code always does, by its cwd.
  */
-export function claudeProjectEnv(cwd, { readGitFile = (dir) => readFileSync(join(dir, ".git"), "utf8"), home = userInfo().homedir } = {}) {
+// The body's Claude home follows the process's own HOME (the forge sets /home/forge, where its login rests); the passwd entry
+// names the image user's empty home (/home/node), and a body launched there wakes logged out.
+export function claudeProjectEnv(cwd, { readGitFile = (dir) => readFileSync(join(dir, ".git"), "utf8"), home = process.env.HOME?.trim() || userInfo().homedir } = {}) {
   let pointer;
   try { pointer = readGitFile(cwd); } catch { return {}; }
   const mirror = /^gitdir:\s*(.+?)\/worktrees\/[^/]+\s*$/m.exec(pointer)?.[1];
