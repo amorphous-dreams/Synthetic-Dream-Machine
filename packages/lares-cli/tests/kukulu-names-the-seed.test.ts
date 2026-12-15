@@ -1,9 +1,9 @@
 /**
  * kukulu-names-the-seed — after a raise that stood, the kūkulu names a newer seed offer (the seed's floor) the release carries
- * than the vessel serves, by its own word, the floor card's title and the runnable line. Canon follows no raise (floor-design §1):
- * the vessel cuts its checkout's canon into its floor at each boot, so the rite asks no lag and no lay.
+ * than the vessel serves, by its own word, the floor card's title and the runnable line.
+ * The vessel cuts its checkout's canon into its floor at each boot (floor-design §1).
  */
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { riteKukulu, stepInPhase, type RitePorts, type StandReading } from "../src/rite-kukulu.js";
 
 const HEAD = "a".repeat(40), IMAGE = "sha256:" + "ab".repeat(32);
@@ -35,13 +35,14 @@ describe("kukulu: the seed line after the raise", () => {
     expect(text).toContain("`lares vessel floor status grain=seed`");
     expect(out).toMatchObject({ data: { floor: { moved: true, card: CARD } } });
     expect(stepInPhase(out.data)).toBe("9-seed");
-    expect(text).not.toMatch(/vessel lay|canon follows|lags the canon source/);
   });
 
-  it("CONTROL: a seed that stands the same names nothing and adds no floor field; a raise that fails reads no seed", async () => {
+  it("a matching seed names its ratchets without reading a floor card; a failed raise carries no floor result", async () => {
     const same = fakes();
-    const out = await riteKukulu({ ...same.ports, seedOffer: offer("f1"), floorCard: async () => ({ title: CARD }) }, {});
-    expect(same.said.join("\n")).not.toMatch(/follows it at its boot/);
+    const floorCard = vi.fn(async () => ({ title: CARD }));
+    const out = await riteKukulu({ ...same.ports, seedOffer: offer("f1"), floorCard }, {});
+    expect(same.said).toContain(`kūkulu: the image at ${HEAD} offers seed bafyseed: same on every ratchet as the founding record`);
+    expect(floorCard).not.toHaveBeenCalled();
     expect(out.data).not.toHaveProperty("floor");
     const failed = fakes({ raise: 1 });
     const down = await riteKukulu({ ...failed.ports, seedOffer: offer("f2") }, {});
