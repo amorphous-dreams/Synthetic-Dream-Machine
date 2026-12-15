@@ -12,7 +12,7 @@ import { summons } from "./summon.js";
 
 import { INSTANCE_ID, LINEAGE_FIELDS, PRECOMPACT_CARD_CHARS, SLUG_CHARS, SPIRIT_RECIPE, SPIRIT_SOURCES, SpiritRefusal, TRUE_UP_EVERY, OM_CAP_CHARS, advisoryLine, attentionLines, attentionTitles, carryFilter, carryInstanceOf, carryTiddlers, digestOf, leaseClaim, namesTitleIn, omText, presenceJoin, presenceLine, presenceRead, presenceSeenLine, rawSlug, shq, slotDigest, starterText, testimonyLines, titleSlug, cardField, type SpiritAwake, type SpiritCarry, type SpiritRecord, type SpiritTiddler, type SpiritSource } from "@lararium/mesh/spirit-shrine";
 
-import { STACK_SLOT, profilesOf, spiritOf, stackBody, stackLine, stackOf } from "@lararium/mesh/spirit-stack";
+import { INTENT_SLOT, KULANA_SLOT, STACK_SLOT, profilesOf, spiritOf, stackBody, stackLine, stackOf } from "@lararium/mesh/spirit-stack";
 import { WAKING_CARD_URI, faceBound } from "@lararium/mesh/spirit-unfold";
 
 import { type HeardEntry } from "@lararium/tw5/stream-hearing";
@@ -57,9 +57,9 @@ async function latestCarry(args: ParsedArgs, label: string, keys: readonly strin
   return { carry: { title: top.title, fields: top.fields, text }, entries };
 }
 
-/** The titles a record's #/attention names, unfolded with their descriptions in one filter read. */
+/** The titles a record's #/intent names (the grounds to read first), unfolded with their descriptions in one filter read. */
 async function attentionUnfold(args: ParsedArgs, rec: Record_): Promise<string | null> {
-  const slot = await readSlot(args, "om", rec, "#/attention");
+  const slot = await readSlot(args, "om", rec, INTENT_SLOT);
   if (slot === null) return null;
   const titles = attentionTitles(slot.body);
   if (titles.length === 0) return null;
@@ -97,10 +97,10 @@ async function claimLease(args: ParsedArgs, rec: Record_, instance: string, ctx:
   return epoch;
 }
 
-/** Does a record name this title as its own: its `aliases` field, or a recognition line in its #/entry (`named by`, `renames`, `alias`)? */
+/** Does a record name this title as its own: its `aliases` field, or a recognition line in its #/intent (`named by`, `renames`, `alias`)? */
 async function namesTitle(args: ParsedArgs, rec: Record_, title: string): Promise<boolean> {
   if (namesTitleIn(rec.fields, "", title)) return true;
-  const entry = await readSlot(args, "om", rec, "#/entry");
+  const entry = await readSlot(args, "om", rec, INTENT_SLOT);
   return namesTitleIn({}, entry?.body ?? "", title);
 }
 
@@ -133,9 +133,9 @@ async function readTitle(args: ParsedArgs, rec: Record_ | null, pet: string, tit
     return { to: other, starter: null, line: `This session's title "${named}" names ${other.uri} as its own; this wake turns to ${slug}.` };
   }
   if (other !== null) {
-    return { to: null, starter: null, line: `This session's title "${named}" names ${other.uri}, whose record stands; a title only proposes, so this wake stays ${pet}. To wear ${slug} under this title, ${slug}'s own act records the alias: lares spirit ah ${slug} slot='#/entry' add=${shq(`''renames:'' -> ${named}`)}` };
+    return { to: null, starter: null, line: `This session's title "${named}" names ${other.uri}, whose record stands; a title only proposes, so this wake stays ${pet}. To wear ${slug} under this title, ${slug}'s own act records the alias: lares spirit ah ${slug} slot='#/intent' add=${shq(`''renames:'' -> ${named}`)}` };
   }
-  return { to: null, starter: null, line: rec === null ? null : `This session's title reads "${named}"; the seated familiar reads "${pet}". A rename renames, never retargets: this instance stays ${pet}. To keep the title as an alias, record it: lares spirit ah ${pet} slot='#/entry' add=${shq(`''renames:'' ${pet} -> ${named}`)}` };
+  return { to: null, starter: null, line: rec === null ? null : `This session's title reads "${named}"; the seated familiar reads "${pet}". A rename renames, never retargets: this instance stays ${pet}. To keep the title as an alias, record it: lares spirit ah ${pet} slot='#/intent' add=${shq(`''renames:'' ${pet} -> ${named}`)}` };
 }
 
 async function om(args: ParsedArgs, ctx: C): Promise<number> {
@@ -200,10 +200,10 @@ async function om(args: ParsedArgs, ctx: C): Promise<number> {
     return 0;
   }
   if (source === "precompact") {
-    // The crossing: the card's #/open, read to the outgoing instance, and the mark that holds slot writes until an instance wakes.
-    // Era A sunset (2026-12-14): the mandate era's #/kulana and #/carry-shape burned; the carry ask stands fixed in the hook.
+    // The crossing: the card's #/kulana (where the spirit stands now), read to the outgoing instance, and the mark that holds slot
+    // writes until an instance wakes; the carry ask stands fixed in the hook.
     if (instance !== null) await markCrossing(args, rec, instance, ctx, true);
-    const open = await readSlot(args, "om", rec, "#/open");
+    const open = await readSlot(args, "om", rec, KULANA_SLOT);
     const { carry } = await latestCarry(args, "om", [key, pet], false, instance);
     const text = (open?.body ?? "").slice(0, PRECOMPACT_CARD_CHARS);
     emit(args, { ok: true, data: { ...data, inherits: carry === null ? null : carry.title.slice(-12), chars: text.length, text }, human: () => console.log(text) });
@@ -231,13 +231,13 @@ async function om(args: ParsedArgs, ctx: C): Promise<number> {
   ].flatMap((l) => (l === null ? [] : [l])).join("\n") || null;
   const worn = faceAnswered() === null ? null : `worn: h${faceAnswered()} · every command below names face=${faceAnswered()}, so a turn of the mount leaves this instance under the face it woke under`;
   const leadText = [worn, summoned?.lead ?? null, lead].filter((l): l is string => l !== null).join("\n\n") || null;
-  const open = await readSlot(args, "om", rec, "#/open");
+  const open = await readSlot(args, "om", rec, KULANA_SLOT);
   const attention = await attentionUnfold(args, rec);
   // Each slot's digest, the view this instance woke on: a whole-slot write names its slot's as base=, so a sibling's write since reads.
   const digests: Record<string, string> = {};
   for (const s of rec.slots) {
     const field = rec.kind === "card" ? cardField(s.slot) : null;
-    const read = field !== null ? { body: rec.fields[field] ?? "" } : s.slot === "#/open" ? open : await readSlot(args, "om", rec, s.slot);
+    const read = field !== null ? { body: rec.fields[field] ?? "" } : s.slot === KULANA_SLOT ? open : await readSlot(args, "om", rec, s.slot);
     if (read !== null) digests[s.slot] = slotDigest(read.body);
   }
   digests[STACK_SLOT] = slotDigest(stackBody(stack));

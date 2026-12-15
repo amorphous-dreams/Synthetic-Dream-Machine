@@ -62,7 +62,7 @@ test("gates follow the paths: touched packages run their suites, witnesses alway
   assert.equal(headOf("no-sha"), null);
 });
 
-test("a green head lands on the trunk, and the verdict lands on the record and in the shrine's working slot", async () => {
+test("a green head lands on the trunk, and the verdict lands on the record and in the shrine's talos stream", async () => {
   const w = await world();
   try {
     const sha = await w.arm("bench/uluwehi/fold.sends.a-double", { "packages/alpha/src/a.ts": "export const a = 2;\n" }, "fold");
@@ -71,7 +71,7 @@ test("a green head lands on the trunk, and the verdict lands on the record and i
     assert.equal(v.outcome, "landed");
     assert.equal(g(w.origin, "log", "-1", "--format=%s", "develop"), "fold", "the arm's commit stands on the trunk");
     assert.deepEqual(h.puts[0].fields, { breath: "landed", landed: v.landed });
-    assert.equal(h.appends[0].title, "lar:///ha.ka.ba/shrine/spirit/uluwehi#/work-drives");
+    assert.equal(h.appends[0].title, "lar:///ha.ka.ba/shrine/spirit/uluwehi/talos", "the verdict lands in a stream tiddler, never the #/streams view");
     assert.match(h.appends[0].text, /\[06:30\] Talos: landed bench\/uluwehi\/fold\.sends\.a-double@[0-9a-f]+ on develop as [0-9a-f]+ \(gates: alpha suite, witnesses\)/);
     assert.ok(h.ran.includes("npx vitest run") && h.ran.includes("bash tools/witness-all.sh --except-apart"));
     assert.equal(g(w.mirror, "worktree", "list").split("\n").length, 1, "the land bench leaves");

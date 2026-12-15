@@ -39,9 +39,9 @@ export const RESIDUE_CAP_CHARS = 60_000;
 export const DEEP_CARRY = 3;
 /** At most this many instances stand in a card's presence, a cap by count and never by age: a clock only sorts siblings, it drops none. */
 export const PRESENCE_CAP = 16;
-/** The card's #/open, read to the outgoing instance at PreCompact, cut here so the carry ask still lands inside 10,000 chars. */
+/** The card's #/kulana, read to the outgoing instance at PreCompact, cut here so the carry ask still lands inside 10,000 chars. */
 export const PRECOMPACT_CARD_CHARS = 4000;
-/** How many titles #/attention names the wake unfolds. */
+/** How many titles #/intent names the wake unfolds. */
 export const ATTENTION_TITLES = 12;
 /** How many times a fold's ash write tries before the line returns to its slot. */
 export const ASH_ROUNDS = 3;
@@ -64,7 +64,7 @@ export const SLOT_DIGEST = /^[0-9a-f]{16}$/;
 export const SPIRIT_SOURCES = ["startup", "resume", "clear", "compact", "fork", "precompact"] as const;
 export type SpiritSource = (typeof SPIRIT_SOURCES)[number];
 /**
- * The slot a distilled lesson lands in: a write there sets the distill mark otakiage burns behind. Era A sunset (2026-12-14): the
- * mandate era's #/kulana burned, so the lesson lands where the close already writes, the shrine's #/open.
+ * The slot a distilled lesson lands in: a write there sets the distill mark otakiage burns behind. Every distill lands in
+ * `#/kulana`, where the spirit stands now (lar:///ha.ka.ba/memory/rulings/shrine-streams-as-tiddlers).
  */
-export const DISTILL_SLOT = "#/open";
+export const DISTILL_SLOT = "#/kulana";

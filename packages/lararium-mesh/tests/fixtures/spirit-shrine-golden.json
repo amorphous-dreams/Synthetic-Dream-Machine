@@ -73,7 +73,7 @@
  ],
  "omText": [
   {
-   "sha256": "dc13041e732895bdc66bc465e470e8e0be14988875f082059faba47267f71cc8",
+   "sha256": "e197da72de08ca8b0f24aacebc68beb126388f58db1a9bd66b4b0130fcc59b2e",
    "length": 8999
   },
   "lead\nLares spirit om · p (lar:///ha.ka.ba/memory/familiar/lares-alpha): the card a waking instance reads first, before any summary.\nhas\nt1\nt2\n\nopen\natt\nRead a slot whole: lares get title=lar:///ha.ka.ba/memory/familiar/lares-alpha recipe=default slot='#/<name>' aperture=arc · true one: lares spirit ah p slot='#/<name>' file=<path> (or add=<line>) · fold: lares spirit hum p"
@@ -133,29 +133,21 @@
  ],
  "conflictStanza": "!! conflict · #/open: two instances wrote this slot whole at once; settle it with hum (fold the lines that lose)\n\n''c#3 wrote:''\n\nthree\n\n''a#1 wrote:''\n\none\n\n''b wrote:''\n\ntwo\n\n!! end conflict",
  "starterText": {
-  "sha256": "3479749fcc2ed6272e1e309a84d4b14251356d4a81fb4dc13e2f4e34be2f0acd",
-  "length": 1017
+  "sha256": "72085429e47fdd4b0e5abd9519245bc670a997c80314d77196544c584f494449",
+  "length": 864
  },
  "shrineSlots": [
   [
-   "#/entry",
-   "! <the pet name> ~ a familiar's record\n\nWho this pet name names, how an instance wakes into it, and how the record stays small.\n\n''Named by'' <who> ''on'' <date>; ''renames:'' <old -> new, each as it lands>."
+   "#/intent",
+   "! <the pet name> ~ <what this spirit wants>\n\nIts bearing, and the grounds to read first, by lar:/// address.\n\n''Founded by'' <who> ''on'' <date> · realm: <realm>."
   ],
   [
-   "#/work-drives",
-   "!! The course entries this Spirit carries\n\nOne act each, as `lares spirit found` lands it."
+   "#/kulana",
+   "Where this spirit stands now: the open threads, the next step, in plain words. Every distill lands here."
   ],
   [
-   "#/grant",
-   "!! The grant\n\nWhat it covers; what it never covers (the hand acts stay the operator's)."
-  ],
-  [
-   "#/attention",
-   "!! Where attention starts\n\nThe canon and stage titles to read first, by lar:/// address."
-  ],
-  [
-   "#/open",
-   "!! Open loops\n\nPR numbers, heads, what each waits on and whose hand it needs."
+   "#/streams",
+   ""
   ]
  ],
  "constants": {

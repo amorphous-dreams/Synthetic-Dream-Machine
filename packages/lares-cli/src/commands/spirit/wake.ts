@@ -1,9 +1,9 @@
 /** DAM: imports wiki door reads, wake laws and spirit render helpers; holds no state. */
 import { SPIRIT_RECIPE, redactedText, shq, tiddlersOf } from "@lararium/mesh/spirit-shrine";
-import { type SpiritHold } from "@lararium/mesh/spirit-stack";
+import { streamsFilterOf, streamsViewText, type SpiritHold } from "@lararium/mesh/spirit-stack";
 import { FOLD_OPERATOR, UNFOLD_RANKS, WEAVE_URI, narrowerRank, unfoldCall, unfoldRank, wakingCardCall, weaveCall, type UnfoldRank, type WakingRead } from "@lararium/mesh/spirit-unfold";
 import { DoorUsage, tryDoor, wordOf } from "../door-call.js";
-import { actsOf, heardFilter, heardLine, openActLines, openActsLine, workOf, type WorkAct } from "../../wake-reads.js";
+import { actsOf, heardFilter, heardLine, openActLines, openActsLine, streamsOf, streamsReadOf, type WorkAct } from "../../wake-reads.js";
 import type { ParsedArgs } from "../../parse-args.js";
 const RECIPE = SPIRIT_RECIPE;
 
@@ -123,15 +123,25 @@ export async function cardOfWake(args: ParsedArgs, pet: string, stream: string, 
   }
 }
 
-/** The shrine's work-slot acts as a wake reads them; null where no slot answers. */
-async function workActsOf(args: ParsedArgs, pet: string): Promise<WorkAct[] | null> {
+/**
+ * THE STREAMS VIEW'S WORDS (lar:///ha.ka.ba/memory/rulings/shrine-streams-as-tiddlers): every stream tiddler under the shrine
+ * (`[prefix[<shrine>/]]`), each after the last by title; null where the door refuses or no stream stands.
+ */
+export async function streamsTextOf(args: ParsedArgs, pet: string): Promise<string | null> {
   try {
-    const answer = await tryDoor(args, { verb: "tiddler-get", args: { recipe: RECIPE, title: workOf(pet) } });
-    const text = answer.ok ? (answer.output["tiddler"] as { fields?: Record<string, unknown> } | null | undefined)?.fields?.["text"] : undefined;
-    return typeof text === "string" ? actsOf(text) : null;
+    const answer = await tryDoor(args, { verb: "wiki-filter", args: { recipe: RECIPE, filter: streamsFilterOf(pet), fields: ["title", "text"] } });
+    if (!answer.ok) return null;
+    const streams = tiddlersOf(answer.output).map((t) => ({ title: t.title, text: String(t.fields["text"] ?? "") }));
+    return streams.length === 0 ? null : streamsViewText(streams);
   } catch {
     return null;
   }
+}
+
+/** The shrine's streams' acts as a wake reads them; null where no stream answers. */
+async function workActsOf(args: ParsedArgs, pet: string): Promise<WorkAct[] | null> {
+  const text = await streamsTextOf(args, pet);
+  return text === null ? null : actsOf(text);
 }
 
 /** The stack's holders as card entries: each cap's name, who strings it and that it stands set; a value never rides. */
@@ -160,25 +170,20 @@ export async function heardOfWake(args: ParsedArgs, stream: string, seat: string
   }
 }
 
-/** The work slot's open acts as a wake read them: the slot, how many acts stand open, and the line; null where none answers. */
+/** The streams' open acts as a wake read them: the view, how many acts stand open, and the line; null where none answers. */
 interface WorkRead { readonly uri: string; readonly open: number; readonly line: string }
 /**
- * OM NAMES THE WORK'S OPEN ACTS (lar:///ha.ka.ba/lares/api/pono/weave#/work-drives): the work drives, so a waking body reads the acts
- * its Spirit's shrine holds open in its `#/work-drives` slot, compact at the wake's rank (`wake-reads`). Like the weave, it never
- * fails a wake: a slot that stands nowhere, or a door that refuses, leaves the line out.
+ * OM NAMES THE STREAMS' OPEN ACTS (lar:///ha.ka.ba/lares/api/pono/weave#/the-intent-drives): the intent drives, so a waking body reads
+ * the acts its Spirit's streams hold open (the `#/streams` view over `<shrine>/<stream>`), compact at the wake's rank (`wake-reads`).
+ * Like the weave, it never fails a wake: streams that stand nowhere, or a door that refuses, leave the line out.
  */
 export async function workOfWake(args: ParsedArgs, pet: string, rank: UnfoldRank): Promise<WorkRead | null> {
-  const uri = workOf(pet);
-  try {
-    const answer = await tryDoor(args, { verb: "tiddler-get", args: { recipe: RECIPE, title: uri } });
-    const text = answer.ok ? (answer.output["tiddler"] as { fields?: Record<string, unknown> } | null | undefined)?.fields?.["text"] : undefined;
-    if (typeof text !== "string") return null;
-    const acts = actsOf(text);
-    const line = openActsLine(uri, acts, rank);
-    return line === null ? null : { uri, open: acts.filter((a) => a.open).length, line };
-  } catch {
-    return null;
-  }
+  const uri = streamsOf(pet);
+  const text = await streamsTextOf(args, pet);
+  if (text === null) return null;
+  const acts = actsOf(text);
+  const line = openActsLine(uri, acts, rank, streamsReadOf(pet));
+  return line === null ? null : { uri, open: acts.filter((a) => a.open).length, line };
 }
 
 /** A wake around a folded carrier: the lead above the declaration, the carrier whole, the testimony, the weave and the doors past its release. */

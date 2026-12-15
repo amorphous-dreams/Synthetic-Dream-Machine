@@ -198,11 +198,14 @@ describe("the merges the host loops ran inline", () => {
 describe("the instance names a spirit's model stream (ruling 2026-11-25-body-becomes-instance)", () => {
   const NOW = new Date("2026-11-25T12:00:00Z");
   const C = S as unknown as Record<string, any>;
-  test("era A sunset: the shrine founds no mandate-era slot, the work drives, and no carry hands back a lineage line", () => {
+  test("the shrine reads as one sentence: intent, kulana, the streams view; every distill lands in kulana", () => {
     const founded = S.SHRINE_SLOTS.map(([slot]) => slot);
-    expect(founded).toEqual(["#/entry", "#/work-drives", "#/grant", "#/attention", "#/open"]);
-    for (const burned of ["#/orders", "#/kulana", "#/carry-shape", "#/instances", "#/bodies"]) expect(founded).not.toContain(burned);
-    expect(S.DISTILL_SLOT).toBe("#/open");
+    expect(founded).toEqual(["#/intent", "#/kulana", "#/streams"]);
+    for (const burned of ["#/entry", "#/work-drives", "#/open", "#/attention", "#/grant", "#/orders", "#/carry-shape", "#/instances", "#/bodies"]) expect(founded).not.toContain(burned);
+    expect(S.DISTILL_SLOT).toBe("#/kulana");
+    const starter = S.starterText("ferry");
+    expect(starter).toContain("<<~ ahu slot=`#/streams`>>\n\n<$list filter=\"[prefix[lar:///ha.ka.ba/shrine/spirit/ferry/]sort[title]]\">");
+    expect(starter).not.toContain("work-drives");
     expect(C["instancesLine"]).toBeUndefined();
     expect(C["INSTANCES_SLOT"]).toBeUndefined();
     expect(C["bodiesLine"]).toBeUndefined();

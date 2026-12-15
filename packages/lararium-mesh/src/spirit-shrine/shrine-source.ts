@@ -4,19 +4,20 @@
  * A module of the spirit door's pure core (`../spirit-shrine.ts` re-exports every name). Platform-blind and pure.
  */
 
-import { spiritOf } from "../spirit-stack.js";
+import { INTENT_SLOT, KULANA_SLOT, STREAMS_SLOT, spiritOf, streamsViewBody } from "../spirit-stack.js";
 
 /**
- * The slots a shrine holds, each with the one-line prompt a first instance answers. The work drives (era A sunset, 2026-12-14): the
- * mandate era's #/orders, #/kulana, #/carry-shape and #/instances burned; #/work-drives holds the acts `spirit found` lands.
+ * The slots a shrine holds, each with the one-line prompt a first instance answers. The shrine reads as one sentence
+ * (lar:///ha.ka.ba/memory/rulings/shrine-streams-as-tiddlers): a spirit holds an intent, stands somewhere, and breathes through
+ * streams. `#/streams` takes no prompt: its body stands as the view over `<shrine>/<stream>` (`streamsViewBody`), no words of its own.
  */
 export const SHRINE_SLOTS: ReadonlyArray<readonly [string, string]> = [
-  ["#/entry", "! <the pet name> ~ a familiar's record\n\nWho this pet name names, how an instance wakes into it, and how the record stays small.\n\n''Named by'' <who> ''on'' <date>; ''renames:'' <old -> new, each as it lands>."],
-  ["#/work-drives", "!! The course entries this Spirit carries\n\nOne act each, as `lares spirit found` lands it."],
-  ["#/grant", "!! The grant\n\nWhat it covers; what it never covers (the hand acts stay the operator's)."],
-  ["#/attention", "!! Where attention starts\n\nThe canon and stage titles to read first, by lar:/// address."],
-  ["#/open", "!! Open loops\n\nPR numbers, heads, what each waits on and whose hand it needs."],
+  [INTENT_SLOT, "! <the pet name> ~ <what this spirit wants>\n\nIts bearing, and the grounds to read first, by lar:/// address.\n\n''Founded by'' <who> ''on'' <date> · realm: <realm>."],
+  [KULANA_SLOT, "Where this spirit stands now: the open threads, the next step, in plain words. Every distill lands here."],
+  [STREAMS_SLOT, ""],
 ];
+/** A slot's founding body for a pet: the streams view for `#/streams`, else the slot's prompt. */
+export const shrineSlotBody = (pet: string, slot: string, prompt: string): string => (slot === STREAMS_SLOT ? streamsViewBody(pet) : prompt);
 const slotBlock = (slot: string, body: string): string => `<<~ ahu slot=\`${slot}\`>>\n\n${body}\n\n<<~/ahu>>`;
 /** What a first wake reads where no record answers the pet name: the slot skeleton, and the one command that lands it. */
 export function starterText(pet: string): string {
@@ -24,7 +25,7 @@ export function starterText(pet: string): string {
     `Lares spirit om · ${pet}: no record answers this pet name yet, so this instance names and writes its own shrine.`,
     `Answer each slot's prompt below, then land the shrine once: lares spirit ah ${pet} new=true file=- (it refuses where a record already stands).`,
     "",
-    ...SHRINE_SLOTS.map(([slot, prompt]) => slotBlock(slot, prompt)),
+    ...SHRINE_SLOTS.map(([slot, prompt]) => slotBlock(slot, shrineSlotBody(pet, slot, prompt))),
   ].join("\n\n");
 }
 /**

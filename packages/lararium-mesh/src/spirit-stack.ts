@@ -32,15 +32,37 @@ export const spiritOf = (pet: string): string => `${SPIRIT_PREFIX}${pet}`;
 /** The slot the stack reads and writes as. */
 export const STACK_SLOT = "#/has";
 /**
- * THE WORK DRIVES FROM THE SHRINE (lar:///ha.ka.ba/lares/api/pono/weave#/work-drives): a Spirit's open acts rest in its shrine's
- * `#/work-drives` slot, which `spirit found work=<pet>` fills from the course and om reads at each wake; no record apart holds them.
+ * THE SHRINE READS AS ONE SENTENCE (lar:///ha.ka.ba/memory/rulings/shrine-streams-as-tiddlers): a spirit holds an intent
+ * (`#/intent`), stands somewhere (`#/kulana`), and breathes through streams (`#/streams`). The streams slot holds no text of its
+ * own: it reads as a view over the shrine's stream tiddlers, `<shrine>/<stream>`, each written only by its own stream. Every
+ * write lands in a stream tiddler, never in the view.
  */
-export const WORK_SLOT = "#/work-drives";
-/** The title of a pet's work slot: `shrine/spirit/<pet>#/work-drives`. */
-export const workSlotOf = (pet: string): string => `${spiritOf(pet)}${WORK_SLOT}`;
+export const INTENT_SLOT = "#/intent";
+export const KULANA_SLOT = "#/kulana";
+export const STREAMS_SLOT = "#/streams";
+/** The slots a shrine holds, in the order the sentence reads them. */
+export const SHRINE_SLOT_NAMES = [INTENT_SLOT, KULANA_SLOT, STREAMS_SLOT] as const;
+/** The streams view's address: `shrine/spirit/<pet>#/streams`. */
+export const streamsSlotOf = (pet: string): string => `${spiritOf(pet)}${STREAMS_SLOT}`;
+/** One stream's own tiddler: `shrine/spirit/<pet>/<stream>`. */
+export const streamTitleOf = (pet: string, stream: string): string => `${spiritOf(pet)}/${stream}`;
+/** A stream's name: one title segment. */
+export const STREAM_NAME = /^[a-zA-Z0-9][a-zA-Z0-9._-]*$/;
+/** The filter the streams view reads at a shrine's address: every stream tiddler under it, by title. */
+export const streamsFilterAt = (shrine: string): string => `[prefix[${shrine}/]sort[title]]`;
+/** The filter the streams view reads for a pet. */
+export const streamsFilterOf = (pet: string): string => streamsFilterAt(spiritOf(pet));
+/** The streams slot's body: the view itself, a list over the shrine's stream tiddlers, holding no words of its own. */
+export const streamsViewBody = (pet: string): string =>
+  `<$list filter="${streamsFilterOf(pet)}">\n\n!!! <$text text={{{ [all[current]removeprefix[${spiritOf(pet)}/]] }}}/>\n\n<$transclude mode="block"/>\n\n</$list>`;
+/** One stream as the view reads it: its title and its plain words. */
+export interface StreamWords { readonly title: string; readonly text: string }
+/** The view's words, each stream after the last (by title): what an act reader reads over. */
+export const streamsViewText = (streams: readonly StreamWords[]): string =>
+  [...streams].sort((a, b) => (a.title < b.title ? -1 : a.title > b.title ? 1 : 0)).map((s) => s.text.replace(/\s+$/, "")).filter((t) => t !== "").join("\n\n");
 
 /**
- * THE WAKE NAMES ITS ACT (the-wake.names.its-act): each `# ` line of a `#/work-drives` slot is one act, headed by its bold words
+ * THE WAKE NAMES ITS ACT (the-wake.names.its-act): each `# ` line in a shrine's streams is one act, headed by its bold words
  * (`''Heading.''`) or, bare, its first sentence. A summons names the act it serves by the heading's slug (`act=`, one word, so the
  * welded wake line carries it), and a crest that lands marks its line `landed <head> · …`, which every reader takes as closed.
  */

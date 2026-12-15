@@ -17,13 +17,13 @@
  * The pure core (pin, launch envelope, refusals) stands in `@lararium/mesh/spirit-summons`; the host process gate stands in
  * `tools/summon-launch.mjs`. This door keeps the door calls and the launch seam.
  */
-import { PET_NAME_LAW, SpiritRefusal, fieldsAndHashOf, shq, titlesOf } from "@lararium/mesh/spirit-shrine";
+import { PET_NAME_LAW, SpiritRefusal, fieldsAndHashOf, shq, tiddlersOf, titlesOf } from "@lararium/mesh/spirit-shrine";
 import {
   FORGE_CRAFT, LAUNCH_KEYS, SPIRIT_BEARING, WAKE_TAG, canonicalHex, wakeRead, wakeWrite, launchDoorsOnly, launchFields, launchKind, launchHolds, launchModel, launchOf, launchRead,
   omLine, paramOf, refLine, pinLine, shrineHolds, shrinePinOf, shrineWakeLines, streamTagOf, summonCall, wakeLine,
   type ServedAct, type ShrinePin, type StreamTag, type SummonLaunch,
 } from "@lararium/mesh/spirit-summons";
-import { findWorkAct, workSlotActs } from "@lararium/mesh/spirit-stack";
+import { findWorkAct, streamsFilterAt, streamsViewText, workSlotActs } from "@lararium/mesh/spirit-stack";
 import { NOTE_MAX, readStream } from "@lararium/tw5/stream-entries";
 import { summonedStream } from "../summoned-stream.js";
 import { emit } from "../render.js";
@@ -151,6 +151,10 @@ function tagOf(args: ParsedArgs): StreamTag {
 
 const fieldsAt = async (ctx: Pick<SummonCtx, "door">, label: string, title: string, recipe: string = RECIPE): Promise<{ fields: Record<string, string>; hash: string | null }> =>
   fieldsAndHashOf(await ctx.door(label, "tiddler-get", { recipe, title }));
+
+/** The words of a shrine's streams view: every stream tiddler under it (`[prefix[<shrine>/]]`), each after the last by title. */
+const streamsAt = async (ctx: Pick<SummonCtx, "door">, label: string, shrine: string): Promise<string> =>
+  streamsViewText(tiddlersOf(await ctx.door(label, "wiki-filter", { recipe: RECIPE, filter: streamsFilterAt(shrine), fields: ["title", "text"] })).map((t) => ({ title: t.title, text: String(t.fields["text"] ?? "") })));
 
 /** The `shrine=<uri>@<hash>` a line names, or the usage it owes. */
 function pinOf(args: ParsedArgs, line: string): ShrinePin {
@@ -285,27 +289,27 @@ async function selectForge(ctx: SummonCtx, launch: SummonLaunch): Promise<string
 
 /**
  * A BODY WAKES TO A TASK OR NOT AT ALL (summons-door-trues; founding night, two bodies woke, found no task naming their bearing and
- * hummed): the summons carries an errand (`note=` or `about=`, which ride into the body's om), or the shrine's `#/work-drives` holds
- * an open act beyond its heading. Neither refuses `summons-no-task`, naming `lares spirit found` as the cure.
+ * hummed): the summons carries an errand (`note=` or `about=`, which ride into the body's om), or the shrine's streams hold an open
+ * act beyond a heading. Neither refuses `summons-no-task`, naming `lares spirit found` as the cure.
  */
 async function taskHeld(ctx: SummonCtx, launch: SummonLaunch): Promise<void> {
   const named = paramOf(launch, "act");
-  const slot = await fieldsAt(ctx, "summon", `${launch.shrine.uri}#/work-drives`);
-  // THE WAKE NAMES ITS ACT (the-wake.names.its-act): an act the summons names must stand open in the slot, or nothing starts.
+  const text = await streamsAt(ctx, "summon", launch.shrine.uri);
+  const where = `${launch.shrine.uri}'s streams`;
+  // THE WAKE NAMES ITS ACT (the-wake.names.its-act): an act the summons names must stand open in a stream, or nothing starts.
   if (named !== null) {
-    const text = slot.fields["text"] ?? "";
     const act = findWorkAct(text, named);
     if (act === null) {
       const heads = workSlotActs(text).filter((a) => !a.landed).map((a) => a.slug);
-      throw new SpiritRefusal("summons-act-unknown", `summons-act-unknown: ${launch.shrine.uri}#/work-drives names no act "${named}"; nothing started. ${heads.length === 0 ? "No act stands open there" : `Open acts: ${heads.join(", ")}`}; summon again naming one: \`${summonLine(launch).replace(` act=${shq(named)}`, "")} act=<heading-slug>\``, 4);
+      throw new SpiritRefusal("summons-act-unknown", `summons-act-unknown: ${where} name no act "${named}"; nothing started. ${heads.length === 0 ? "No act stands open there" : `Open acts: ${heads.join(", ")}`}; summon again naming one: \`${summonLine(launch).replace(` act=${shq(named)}`, "")} act=<heading-slug>\``, 4);
     }
-    if (act.landed) throw new SpiritRefusal("summons-act-landed", `summons-act-landed: the act "${act.heading}" reads landed in ${launch.shrine.uri}#/work-drives, so ${launch.pet} would wake to finished work; nothing started. Name an open act, or found a new one: \`lares spirit found work=${launch.pet} lead=<words>\``, 4);
+    if (act.landed) throw new SpiritRefusal("summons-act-landed", `summons-act-landed: the act "${act.heading}" reads landed in ${where}, so ${launch.pet} would wake to finished work; nothing started. Name an open act, or found a new one: \`lares spirit found work=${launch.pet} lead=<words>\``, 4);
     return;
   }
   if (paramOf(launch, "note") !== null || paramOf(launch, "about") !== null) return;
-  const acts = (slot.fields["text"] ?? "").split("\n").filter((line) => line.trim() !== "" && !/^\s*!/.test(line));
+  const acts = text.split("\n").filter((line) => line.trim() !== "" && !/^\s*!/.test(line));
   if (acts.length > 0) return;
-  throw new SpiritRefusal("summons-no-task", `summons-no-task: ${launch.shrine.uri} holds no open act in #/work-drives and the summons carries no note= or about=, so ${launch.pet} would wake to no task; nothing started. Set the task into the shrine: \`lares spirit found work=${launch.pet} lead=<words>\` and summon again, or ride the errand on the line: \`${summonLine(launch)} note=<one line>\``, 4);
+  throw new SpiritRefusal("summons-no-task", `summons-no-task: ${launch.shrine.uri} holds no open act in its streams and the summons carries no note= or about=, so ${launch.pet} would wake to no task; nothing started. Set the task into the shrine: \`lares spirit found work=${launch.pet} lead=<words>\` and summon again, or ride the errand on the line: \`${summonLine(launch)} note=<one line>\``, 4);
 }
 
 /** The line that summons this launch again, as a cure names it. */
@@ -474,11 +478,10 @@ export async function shrineWake(args: ParsedArgs, ctx: Pick<SummonCtx, "door" |
   return { tag, shrine: pin, launch, lead: shrineWakeLines(tag, pin, launch, ctx.face(), await servedActOf(ctx, pin, launch)) };
 }
 
-/** The act a wake's summons names, as the shrine's work slot reads it now; null where it names none or the slot answers none. */
+/** The act a wake's summons names, as the shrine's streams read it now; null where it names none or no stream answers it. */
 async function servedActOf(ctx: Pick<SummonCtx, "door">, pin: ShrinePin, launch: SummonLaunch | null): Promise<ServedAct | null> {
   const named = launch === null ? null : paramOf(launch, "act");
   if (named === null) return null;
-  const slot = await fieldsAt(ctx, "om", `${pin.uri}#/work-drives`);
-  const act = findWorkAct(slot.fields["text"] ?? "", named);
+  const act = findWorkAct(await streamsAt(ctx, "om", pin.uri), named);
   return act === null ? null : { slug: act.slug, heading: act.heading, text: act.text, landed: act.landed };
 }

@@ -16,7 +16,7 @@ uri-path  = "ha.ka.ba/lares/docs/pono/tasked-spirit-template"
 
 ! Tasked-spirit card ~ a template draft
 
-A card can present a spirit's shrine and point to shared guidance while the shrine's `#/work-drives` carries the actual work. The design lives at <<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/tasked-spirit`>>; the circle carries the current wake and return road at <<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/spirit-circle`>>.
+A card can present a spirit's shrine and point to shared guidance while the shrine's streams (`<shrine>/<stream>`, which `#/streams` views) carry the actual work. The design lives at <<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/tasked-spirit`>>; the circle carries the current wake and return road at <<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/spirit-circle`>>.
 
 <<~/ahu>>
 
@@ -24,9 +24,13 @@ A card can present a spirit's shrine and point to shared guidance while the shri
 
 !! <$text text={{{ [<currentTiddler>removeprefix[lar:///ha.ka.ba/shrine/spirit/]] }}}/> ~ a tasked spirit
 
-<$transclude $tiddler={{{ [<currentTiddler>addsuffix[#/entry]] }}}/>
+<$transclude $tiddler={{{ [<currentTiddler>addsuffix[#/intent]] }}}/>
 
-<$transclude $tiddler={{{ [<currentTiddler>addsuffix[#/work-drives]] }}}/>
+<$transclude $tiddler={{{ [<currentTiddler>addsuffix[#/kulana]] }}}/>
+
+<$let streams={{{ [<currentTiddler>addsuffix[/]] }}}><$list filter="[prefix<streams>sort[title]]"><$transclude $tiddler=<<currentTiddler>>/>
+
+</$list></$let>
 
 ''The design:'' <$link to="lar:///ha.ka.ba/lares/docs/pono/tasked-spirit"/>
 
@@ -36,10 +40,10 @@ A card can present a spirit's shrine and point to shared guidance while the shri
 
 !! Rendering boundary
 
-The card transcludes entry and work-drives. A focused fixture checks those transclusions and omits an unrelated sealed slot; the template neither grants access nor enforces a seal on an allowed slot. Check real shrines and enforce access at the read boundary before exposing sealed content. Metadata and links may help a reader navigate, but they never replace the pinned shrine or authorize a task.
+The card transcludes the intent, the kulana and each stream tiddler under `<shrine>/`. A focused fixture checks those transclusions and omits an unrelated sealed slot; the template neither grants access nor enforces a seal on an allowed slot. Check real shrines and enforce access at the read boundary before exposing sealed content. Metadata and links may help a reader navigate, but they never replace the pinned shrine or authorize a task.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;aEm3EwtGnx8pqiOMd3vcxyUJv_pPcvtlSpLCwTzI4xs`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;1iZpHhpH1YMlvUjfSV_kM4O8zHdge6MygCn3a9y7VcQ`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -26,15 +26,16 @@ test("each cap carries the checkout seed byte-for-byte in system instructions", 
   }
 });
 
-test("each wake closes on its work, after the environment sheet: the sheet never reads as the task (era A sunset: no #/orders)", () => {
+test("each wake closes on its intent and streams, after the environment sheet: the sheet never reads as the task", () => {
   for (const cap of ["claude-cli", "codex-cli"]) {
     const argv = launchPlan({ cap, prompt: LINE }).argv;
     const prompt = cap === "claude-cli" ? argv[argv.indexOf("-p") + 1] : argv.at(-1);
-    assert.match(prompt, /#\/work-drives and work the act your wake names there .*: the work drives/);
+    assert.match(prompt, /#\/intent, #\/kulana and its streams \(lares get filter='\[prefix\[<shrine>\/\]sort\[title\]\]'.*\) and work the act your wake names there .*: the intent drives/);
+    assert.doesNotMatch(prompt, /#\/work-drives/);
     assert.doesNotMatch(prompt, /#\/orders/);
     assert.doesNotMatch(prompt, /addressed to your/);
-    assert.ok(prompt.trimEnd().endsWith("name your task."));
-    assert.ok(prompt.indexOf("operator-environment") < prompt.indexOf("#/work-drives"));
+    assert.ok(prompt.trimEnd().endsWith("names your task."));
+    assert.ok(prompt.indexOf("operator-environment") < prompt.indexOf("#/intent"));
     assert.doesNotMatch(prompt, /commit on the bench branch/);
   }
 });

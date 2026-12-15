@@ -1,10 +1,10 @@
 /**
  * spirit-summons — the pure core of a summons: the house starts its own arms under a Spirit's shrine, pinned by hash.
  *
- * THE SHRINE CARRIES THE WORK (operator 2026-12-06; era A sunset 2026-12-14). A Spirit holds intent in its shrine
- * (`#/work-drives`, `#/open`, `#/attention`, `#/grant`); its streams share that intent. A summons names the offering Spirit's
+ * THE SHRINE CARRIES THE WORK (operator 2026-12-06; lar:///ha.ka.ba/memory/rulings/shrine-streams-as-tiddlers). A Spirit holds an
+ * intent (`#/intent`), stands somewhere (`#/kulana`) and breathes through streams (`#/streams`, a view over `<shrine>/<stream>`). A summons names the offering Spirit's
  * shrine as `shrine=<uri>@<hash>`, the hash the meme door's canonical hash over the whole carrier, and the launch choices ride
- * as params. No per-instance record stands, and no lane ledger: open intent rests in the shrine's `#/open`.
+ * as params. No per-instance record stands, and no lane ledger: open work rests in the shrine's stream tiddlers.
  *
  * A SPIRIT NAMES ITS PET ALONE, AND A PET NAME HOLDS NO `#` (`#` carries the slot; operator, 2026-12-06: "each stream sits inside the spirit, acts as the spirit, takes a
  * different ha.ka.ba bearing, if needed"). A summons names the pet and the bearing the stream takes; the stream's kind carries its
@@ -26,7 +26,7 @@
 import { sha256HexSync } from "./crypto.js";
 import { SPIRIT_BEARING, pinLine, recordRefOf, shrinePinOf, streamAddress, summonCall, wakeLineOf, type ShrinePin } from "./shrine-pin.js";
 import { MEMORY_PREFIX, PET_NAME, SpiritRefusal, shq } from "./spirit-shrine.js";
-import { ACT_SLUG, actSlugOf } from "./spirit-stack.js";
+import { ACT_SLUG, INTENT_SLOT, KULANA_SLOT, actSlugOf, streamsFilterAt } from "./spirit-stack.js";
 export * from "./shrine-pin.js";
 
 /** The tag every wake record gathers under, and the stage word its titles take. */
@@ -182,7 +182,7 @@ export function launchHolds(launch: SummonLaunch): SpiritRefusal | null {
   }
   const act = paramOf(launch, "act");
   if (act !== null && !ACT_SLUG.test(act)) {
-    return new SpiritRefusal("launch-act-malformed", `launch-act-malformed: the summons names an act that reads no heading slug (lowercase words joined by hyphens, as its #/work-drives heading slugs); nothing started. Name one: \`${again} act=<heading-slug>\``, 4);
+    return new SpiritRefusal("launch-act-malformed", `launch-act-malformed: the summons names an act that reads no heading slug (lowercase words joined by hyphens, as its streams' act heading slugs); nothing started. Name one: \`${again} act=<heading-slug>\``, 4);
   }
   for (const key of ["workdir", "log"] as const) {
     const path = paramOf(launch, key);
@@ -245,24 +245,26 @@ export function shrineWakeLines(tag: StreamTag, shrine: ShrinePin, launch: Summo
   const faceArg = face === null ? "" : ` face=${face}`;
   const slot = (name: string): string => `lares get title=${shq(shrine.uri)} recipe=default${faceArg} slot='${name}' aperture=arc`;
   const who = launch === null ? `${tag.pet} on ${tag.bearing}` : `${tag.pet} (${launch.address})`;
-  // THE ACT LEADS (the-wake.names.its-act): the summons names the one #/work-drives act it serves, so it reads ahead of every other line, a stale #/open line included.
+  const streams = `lares get filter=${shq(streamsFilterAt(shrine.uri))} recipe=default${faceArg}`;
+  // THE ACT LEADS (the-wake.names.its-act): the summons names the one act in the shrine's streams it serves, so it reads ahead of every other line.
   const actSlug = launch === null ? null : paramOf(launch, "act");
   const actLine = actSlug === null ? null : served === null || served.slug !== actSlug
-    ? `your act: ${actSlug} (the summons names it; no #/work-drives line answers that heading now, so read the slot: ${slot("#/work-drives")})`
+    ? `your act: ${actSlug} (the summons names it; no act in the streams answers that heading now, so read them: ${streams})`
     : served.landed
-      ? `your act: ${served.heading} · it reads LANDED in #/work-drives, so nothing stands to do; read the slot (${slot("#/work-drives")}) and hum that it stands landed`
-      : `your act: ${served.heading} · this #/work-drives act is your task; an #/open line that names another stands stale here: ${served.text}`;
+      ? `your act: ${served.heading} · it reads LANDED in the streams, so nothing stands to do; read them (${streams}) and hum that it stands landed`
+      : `your act: ${served.heading} · this act in the streams is your task: ${served.text}`;
   return [
     ...(actLine === null ? [] : [actLine]),
     `shrine: ${pinLine(shrine)} · you wake as ${who}${launch === null ? "" : `, offered by ${launch.offerer}`}${face === null ? "" : ` · face h${face}`}${launch === null || launchModel(launch) === null ? "" : ` · model ${launchModel(launch)}`}`,
     `om (the seed, then the card below): lares get title=lar:///ha.ka.ba/lares/api/noosphere-boot recipe=default${faceArg} aperture=arc`,
     `environment: lares get title=${MEMORY_PREFIX}state/operator-environment recipe=default${faceArg}`,
-    // ERA A SUNSET (2026-12-14): the work drives, so #/work-drives reads first; the mandate era's #/orders and #/carry-shape stand burned.
-    ...["#/work-drives", "#/open", "#/attention", "#/grant"].map((name) => `${name.slice(2)}: ${slot(name)}`),
+    // THE SHRINE READS AS ONE SENTENCE: the intent, where it stands, then the streams view (each stream its own tiddler).
+    ...[INTENT_SLOT, KULANA_SLOT].map((name) => `${name.slice(2)}: ${slot(name)}`),
+    `streams: ${streams}`,
     ...(launch === null ? [`launch: no summoned entry stands on ${tag.pet} for this pin on ${tag.bearing}`] : [
       ...Object.entries(launch.params).filter(([key]) => key !== "act").map(([key, value]) => `${key === "note" || key === "about" ? `errand ${key} (the summoner's task for you)` : key}: ${value}`),
     ]),
-    `close: before you end, write the shrine's #/open slot (what you touched, what tested green, what stays open): lares spirit ah ${tag.pet} slot='#/open' add=<line>${faceArg}`,
+    `close: before you end, write your own stream (what you touched, what tested green, what stays open): lares spirit ah ${tag.pet} add=<words>${faceArg} (it lands in ${shrine.uri}/${tag.bearing}, never in the view)`,
     `hum (the stream's end): lares spirit hum ${tag.pet} bearing=${tag.bearing} file=-${faceArg} (the report on stdin; record=<uri> names one already landed${actSlug === null ? "" : "; landed=<head sha> once your act's head stands in develop, so the act marks landed"})`,
   ].join("\n");
 }

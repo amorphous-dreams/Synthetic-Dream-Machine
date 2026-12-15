@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// List and clear sealed shrine work through the public Lares doors.
+// List each shrine's streams (`<shrine>/<stream>`) and clear the sealed sidecars through the public Lares doors.
 import { spawnSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
 
@@ -23,15 +23,11 @@ function titles(prefix, call) {
   } while (after);
   return result;
 }
-function body(slot) {
-  const match = /^<<~ ahu slot=`#\/work-drives`>>\r?\n([\s\S]*?)<<~\/ahu>>\s*$/.exec(slot);
-  if (!match) throw new Error('work-drives slot has unexpected framing; refusing to split');
-  return match[1].replace(/^\r?\n/, '').replace(/\r?\n$/, '');
-}
+const textOf = (record) => String(record?.text ?? record?.fields?.text ?? '');
+// The shrine's #/streams slot holds no words of its own: it views the stream tiddlers `<shrine>/<stream>`.
 export function plan(root, call = door) {
   const pet = root.slice(ROOT.length);
-  const slot = call(['get', `title=${root}`, 'slot=#/work-drives', 'aperture=arc']);
-  const text = body(slot.meme.slotText);
+  const streams = titles(`${root}/`, call).sort().map((title) => ({ title, text: textOf(call(['get', `title=${title}`, 'aperture=arc']).tiddler) }));
   const sidecars = [];
   for (const prefix of [`${MEMORY}stream/${pet}-`, `${MEMORY}spirit/${pet}-return-`]) {
     for (const title of titles(prefix, call)) {
@@ -40,7 +36,7 @@ export function plan(root, call = door) {
       sidecars.push({ title, hash: record.hash });
     }
   }
-  return { root, base: slot.meme.canonicalHash, text, sidecars };
+  return { root, streams, sidecars };
 }
 export function run({ clear = false, call = door, log = console.log } = {}) {
   const roots = titles(ROOT, call).filter(t => valid.test(t.slice(ROOT.length)) && !t.slice(ROOT.length).includes('/'));
@@ -48,10 +44,11 @@ export function run({ clear = false, call = door, log = console.log } = {}) {
   for (const root of roots) {
     const p = plan(root, call);
     sidecars += p.sidecars.length;
-    log(`${root}: ${Buffer.byteLength(p.text, 'utf8')} bytes, ${p.sidecars.length} sidecars`);
-    for (const line of (p.text ? p.text.split('\n').slice(-10) : [])) log(`  ${line}`);
+    const words = p.streams.map((s) => s.text.replace(/\s+$/, '')).filter(Boolean).join('\n');
+    log(`${root}: ${p.streams.length} streams, ${Buffer.byteLength(words, 'utf8')} bytes, ${p.sidecars.length} sidecars`);
+    for (const line of (words ? words.split('\n').slice(-10) : [])) log(`  ${line}`);
     if (!clear) continue;
-    call(['put', `title=${root}`, 'slot=#/work-drives', `base=${p.base}`, 'text=']);
+    // The streams view holds no text to empty; clear deletes the sidecars alone, each under the hash it read.
     for (const s of p.sidecars) call(['delete', `title=${s.title}`, `base=${s.hash}`]);
   }
   log(`total: ${roots.length} shrines, ${sidecars} sidecars`);

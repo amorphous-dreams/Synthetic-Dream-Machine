@@ -157,7 +157,7 @@ async function shedByLanded(args: ParsedArgs, ctx: C, facePool: () => Promise<st
 
 /**
  * `lares spirit found work=<pet> lead=<words> [dry=true]` — a course item lands in the Spirit's shrine as the work that drives it,
- * in the vessel's own engine, as one change: the item leaves `state/course` and lands whole in `shrine/spirit/<pet>#/work-drives`
+ * in the vessel's own engine, as one change: the item leaves `state/course` and lands whole in the course stream `shrine/spirit/<pet>/course`
  * (`lane-found-verb.ts`), its numbered lines the open acts om reads. The CLI forwards the words and prints the answer; no host
  * script reads or writes either record.
  */
