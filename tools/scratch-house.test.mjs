@@ -88,7 +88,9 @@ test('stage and found refuse an unseated home by name, before any docker act', (
 }));
 
 test('the stage report frame and closure read stand pinned to the shim\'s own stand_pulama', () => {
-  const shim = readFileSync('tools/lares-container.sh', 'utf8');
+  // the shim sources its concerns from lares-container.d/, so its whole text reads the shim and every sourced file
+  const shim = ['tools/lares-container.sh', ...readdirSync('tools/lares-container.d').sort().map((f) => join('tools/lares-container.d', f))]
+    .map((f) => readFileSync(f, 'utf8')).join('\n');
   const mine = readFileSync(tool, 'utf8');
   const frame = (t) => t.split('\n').find((l) => l.includes('vessel floor seed genesis=/app/genesis image="$digest"'))?.trim();
   assert.ok(frame(shim), 'the shim carries the frame line');
