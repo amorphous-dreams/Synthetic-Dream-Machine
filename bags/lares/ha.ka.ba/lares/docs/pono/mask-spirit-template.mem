@@ -22,21 +22,15 @@ A mask card gathers a shrine's public presentation and points readers toward its
 
 <<~ ahu slot=`#/card`>>
 
-!! Card sketch
-
-The stage record offered this TiddlyWiki sketch. It names the mask-layer and instances slots and lists story-memory records tagged with the current shrine. The filter expressions produce slot addresses; they do not themselves demonstrate slot transclusion or canon rendering.
-
-```text
 !! <$text text={{{ [<currentTiddler>removeprefix[lar:///ha.ka.ba/shrine/spirit/]] }}}/> ~ a mask spirit
 
-{{{ [<currentTiddler>addsuffix[#/mask-layer]] }}}
+<$transclude $tiddler={{{ [<currentTiddler>addsuffix[#/entry]] }}}/>
 
-''Instances:'' {{{ [<currentTiddler>addsuffix[#/instances]] }}}
+<$transclude $tiddler={{{ [<currentTiddler>addsuffix[#/mask-layer]] }}}/>
 
-''Story memory:'' <$list filter="[all[tiddlers]tag<currentTiddler>sort[title]]"><$link/> · </$list>
+<$transclude $tiddler={{{ [<currentTiddler>addsuffix[#/instances]] }}}/>
 
 ''The design:'' <$link to="lar:///ha.ka.ba/lares/docs/pono/mask-spirit"/>
-```
 
 <<~/ahu>>
 
@@ -44,10 +38,10 @@ The stage record offered this TiddlyWiki sketch. It names the mask-layer and ins
 
 !! Before a card renders
 
-The shrine names sealed slots; a public card must not expose their contents. This sketch supplies no access control, and neither its omission of a secret nor a template alone proves a security boundary. Implement and test the renderer and sealed-slot enforcement before using it with secrets. Verify the canon transclusion and story-memory selection against the actual shrine and wiki; a tag list can expose titles that the keeper did not intend to publish.
+The card transcludes only the entry, mask-layer and instances slots; it leaves the story-memory list unimplemented. The shrine names sealed slots; a public card must not expose their contents. This allowlist supplies no access control: a sealed slot under an allowed name can still leak. Enforce access at the read boundary before using the card with secrets, and verify canon and story-memory selection against the actual shrine and wiki.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;w6l3dcZYVjHTEHEk0U--Is58vQaAlSWWRCAMdf8jK6E`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;-3IdLMRRdQkuwtj13d8shF3ipPEsuqyjwAhnPuLjz5w`>>
 
 <<^ code=`&#x0004;` to=`?`>>

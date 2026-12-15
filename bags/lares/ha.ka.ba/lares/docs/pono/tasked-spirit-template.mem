@@ -22,20 +22,13 @@ A card can present a spirit's shrine and point to shared guidance while the shri
 
 <<~ ahu slot=`#/card`>>
 
-!! Card sketch
-
-The stage template named a shrine and produced addresses for its slots. This sketch substitutes the current work slot and links to canon; the expressions produce addresses, not demonstrated slot transclusions. A renderer must read the shrine's actual slots rather than assume optional slots exist.
-
-```text
 !! <$text text={{{ [<currentTiddler>removeprefix[lar:///ha.ka.ba/shrine/spirit/]] }}}/> ~ a tasked spirit
 
-{{{ [<currentTiddler>addsuffix[#/entry]] }}}
+<$transclude $tiddler={{{ [<currentTiddler>addsuffix[#/entry]] }}}/>
 
-''Work:'' {{{ [<currentTiddler>addsuffix[#/work-drives]] }}}
+<$transclude $tiddler={{{ [<currentTiddler>addsuffix[#/work-drives]] }}}/>
 
 ''The design:'' <$link to="lar:///ha.ka.ba/lares/docs/pono/tasked-spirit"/>
-''The circle:'' <$link to="lar:///ha.ka.ba/lares/docs/pono/spirit-circle"/>
-```
 
 <<~/ahu>>
 
@@ -43,10 +36,10 @@ The stage template named a shrine and produced addresses for its slots. This ske
 
 !! Rendering boundary
 
-The template neither grants access nor proves a transclusion works. Test the renderer against real shrines and their access rules before relying on it; do not expose sealed content. Metadata and links may help a reader navigate, but they never replace the pinned shrine or authorize a task.
+The card transcludes entry and work-drives. A focused fixture checks those transclusions and omits an unrelated sealed slot; the template neither grants access nor enforces a seal on an allowed slot. Check real shrines and enforce access at the read boundary before exposing sealed content. Metadata and links may help a reader navigate, but they never replace the pinned shrine or authorize a task.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;A8-Nc4gtDcKt_9psRpGJjA1Xta_2fAB-VH9Umv5GLWs`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;aEm3EwtGnx8pqiOMd3vcxyUJv_pPcvtlSpLCwTzI4xs`>>
 
 <<^ code=`&#x0004;` to=`?`>>
