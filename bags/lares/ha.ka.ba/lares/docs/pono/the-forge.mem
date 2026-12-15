@@ -37,7 +37,7 @@ uri-path  = "ha.ka.ba/lares/docs/pono/the-forge"
 * ''A forge wears only its own room:'' the door volume (the UDS), the lock, its bench volume and ONE projection, its realm whole (`realms/forge`: its wiki, its bare mirrors). No hearth, sensoriums, config or other projection; its `lares` reaches the house through the door alone.
 * ''Every stream meets the house through Iris-Sprite's surfaces'' (<<~ loulou uri=`lar:///ha.ka.ba/lares/spirit/iris-sprite`>>): her CLI skin over the socket and her MCP seat, every answer in her one shape, never a private connector.
 * ''The forge opens no port; the shore carries every ask.'' An ask lands as a record in the forge wiki breathing `ask`; the forge hears its projection by the kernel's file events, reads every record breathing `ask`, and answers each by `lares put` on the same record. The `asked` moment keys an ask, so none acts twice, and an asker re-arms a refusal by asking again at a new moment, never on a used pin.
-* ''Two asks reach a forge:'' a ''craft wake'' (`memory/wake/<id>`, tag `wake`, placed here by Agathodaemon: a bench `cut`, a body breathes `om`, or `refused`, then `hum` when the body ends) and a ''land'' (`memory/land/<pet>-<bearing>`, tag `land`: Talos answers `landed`, `refused` or `held`).
+* ''Two asks reach a forge:'' a ''craft wake'' (`memory/wake/<id>`, tag `wake`, placed here by Agathodaemon: a bench `cut`, a body breathes `om`, or `refused`, then `hum` when the body ends) and a ''land'' (`memory/land/<pet>-<bearing-word>`, the bearing's dots turned to hyphens as the stage's segments ask, tag `land`: Talos answers `landed`, `refused` or `held`).
 * ''The record carries the truth of a body.'' A breath on its wake record tells what stands; a door's printed line or a process table read a minute later tells nothing.
 * ''The summon road:'' `lares msg to=<pet> shrine=<uri>@<hash> bearing=<ha.ka.ba>` (the shrine carries the body, pinned by its hash) → the wake asks → Agathodaemon places it (craft → a forge; house act → the lanai) → the forge cuts the bench and execs an agent with one wake line → `lares spirit om` → the shrine pin held again → work → `lares spirit hum`.
 
@@ -143,7 +143,7 @@ The forge-master makes: benches, mirrors, worktrees, disk. What the spirits make
 !! Talos-Sprite guards the shore, with no tokens
 
 Vulcan forged Talos, the bronze automaton who walked Crete's shore, letting true ships land and turning the rest away (the forge wiki keeps his record: `lar:///ha.ka.ba/forge/talos-sprite`). Vulcan-Sprite makes; Talos-Sprite sets the made work on a project's chosen branch:
-* ''Hears an arm's msg:'' an arm that pushed its head asks a landing by a land record on the forge's shore (`lar:///ha.ka.ba/memory/land/<pet>-<bearing>`, tag `land`, breathing `ask`, `about=<branch>@<sha>`, `shrine=<uri>`). For paired work the arm asks once the reader's checklist line on that head stands in the shrine.
+* ''Hears an arm's msg:'' an arm that pushed its head asks a landing by a land record on the forge's shore (`lar:///ha.ka.ba/memory/land/<pet>-<bearing-word>`, tag `land`, breathing `ask`, `about=<branch>@<sha>`, `shrine=<uri>`). For paired work the arm asks once the reader's checklist line on that head stands in the shrine.
 * ''Walks one ship at a time:'' cuts a land bench at the trunk's freshly fetched head, picks the head's own commits onto it (a conflict refuses and names its files), builds, and runs every gate the change touches: each touched package's suite and the house's witnesses.
 * ''Lands the green, turns away the red, holds the unrunnable:'' a green pick pushes to the trunk; a red gate refuses and names the gate; a gate the forge cannot run holds the landing for a host seat, never a silent skip. A trunk that moved under the gate refuses the push, and the arm asks again.
 * ''Answers by stigmergy:'' the verdict lands on the land record and as one line in the asking spirit's working slot, so its next breath reads it.
@@ -213,10 +213,11 @@ A summoned spirit travels like a guild journeyman: it presents its pinned shrine
 What stands between the forge as built and this design, nearest first:
 # The breath token on every envelope, then the burn at hum (#/stigmergy).
 # Talos's land walk runs in the forge (`tools/talos-land.mjs`); arms learn to ask it, and the familiar stops landing by hand.
+# Talos's two arms meet: `talosFeed` ingests the land asks into GitNalu (`talos-gates.ts`, built on the Nalu seats and `wave-crest`, seated in the forge wiki by `talos-ears`); the decider writes each crest as a request record (these heads, in this order), the domain arm answers it with a run record (green, or red naming the gate), and a red crest bisects by asking smaller crests. The domain arm stops reading land asks itself.
 # The circle moves to Agathodaemon: the forge's shore keeper answers every wake today, a thought arm's included; the breath's house arm moves into wiki code the herm hosts, placing craft acts at a forge and house acts in the lanai, and the forge keeps only its craft hands.
 # Host-seat gates come home to the forge: a drill on a scratch house seats a test hand through the door its command already takes, and the forge image carries what the shim suite needs, so a change under `tools/` lands without holding.
 # Msg between spirits: a breath reads its stream's unanswered msgs on om, and the familiar's hand relay retires.
-# Talos's decider moves into the forge wiki as wiki code, folding many heads into waves and crests; Vulcan's decisions follow.
+# Talos's coalesced sweep crosses the GitHub shore: the decider asks the CI cells by pushing a crest's head to a `talos/*` ref and reads the verdict back by its sha (lar:///ha.ka.ba/memory/forge/plans/talos-across-the-gh-shore); Vulcan's decisions follow Talos's into wiki code.
 # The forge readiness probe names each relation's cure; the forge registry record per craft, with its terms.
 # Vulcan's disk by kind and its compaction hand act.
 # `forge-qt` validated on Mudlet's real build hosts; `forge-ue` placement validated on Unreal's supported hosts.
@@ -237,6 +238,6 @@ What stands between the forge as built and this design, nearest first:
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;WooU2soRZX1f_-oEKfJDYNTdeMGEW3I1aMBapsImcyk`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;WvupmyL-2k2iCrS3UiGy6TGAKxfboOoO0SDXjDB5Y78`>>
 
 <<^ code=`&#x0004;` to=`?`>>

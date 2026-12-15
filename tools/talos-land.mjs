@@ -14,8 +14,8 @@ const exec = promisify(execFile);
 
 /** The trunk every landing targets in this first cut. */
 export const TRUNK = "develop";
-/** The witnesses every landing runs, whatever it touched. */
-export const WITNESSES = ["genesis-parity", "bcc", "doctype", "evergreen-boundary", "row-blur", "frame-parity", "ahu-pair-parity"];
+/** The witness fleet every landing runs, whatever it touched: CI's own roster (ci-cells.mjs, the `rest` cell), where a witness enrols by existing. */
+export const WITNESS_RUN = ["tools/witness-all.sh", "--except-apart"];
 /** The tag a land ask carries. */
 export const LAND_TAG = "land";
 
@@ -36,7 +36,7 @@ export function headOf(about) {
 export function gatesOf(paths) {
   const packages = [...new Set(paths.map((p) => /^packages\/([^/]+)\//.exec(p)?.[1]).filter(Boolean))].sort();
   const host = paths.some((p) => p.startsWith("tools/")) ? ["tools/*.test.mjs"] : [];
-  return { packages, witnesses: WITNESSES, host };
+  return { packages, witnesses: WITNESS_RUN, host };
 }
 
 /** The verdict line Talos lands in the asking spirit's working slot. Pure. */
@@ -96,10 +96,8 @@ export async function land(open, hands) {
       try { await run("npx", ["vitest", "run"], { cwd: join(bench, "packages", pkg), env: { ...process.env, LAR_ROOT: await scratch() } }); }
       catch (error) { return await answerBoth({ outcome: "refused", why: `the ${pkg} suite reads red: ${lastLine(error)}`, gates }); }
     }
-    for (const w of gates.witnesses) {
-      try { await run("bash", [`tools/${w}-witness.sh`], { cwd: bench }); }
-      catch (error) { return await answerBoth({ outcome: "refused", why: `the ${w} witness reads red: ${lastLine(error)}`, gates }); }
-    }
+    try { await run("bash", gates.witnesses, { cwd: bench }); }
+    catch (error) { return await answerBoth({ outcome: "refused", why: `the witness fleet reads red: ${lastLine(error)}`, gates }); }
     if (gates.host.length) return await answerBoth({ outcome: "held", why: `the change touches tools/, and ${gates.host.join(", ")} runs only at a host seat`, gates });
     try { await git(["-C", bench, "push", "origin", `HEAD:refs/heads/${TRUNK}`]); }
     catch (error) { return await answerBoth({ outcome: "refused", why: `the push refused (${lastLine(error)}); the trunk moved under the gate, so ask again`, gates }); }

@@ -71,7 +71,7 @@ test("a green head lands on the trunk, and the verdict lands on the record and i
     assert.deepEqual(h.puts[0].fields, { breath: "landed", landed: v.landed });
     assert.equal(h.appends[0].title, "lar:///ha.ka.ba/shrine/spirit/uluwehi#/work-drives");
     assert.match(h.appends[0].text, /\[06:30\] Talos: landed bench\/uluwehi\/fold\.sends\.a-double@[0-9a-f]+ on develop as [0-9a-f]+ \(gates: alpha suite, witnesses\)/);
-    assert.ok(h.ran.includes("npx vitest run") && h.ran.some((r) => r.includes("row-blur-witness")));
+    assert.ok(h.ran.includes("npx vitest run") && h.ran.includes("bash tools/witness-all.sh --except-apart"));
     assert.equal(g(w.mirror, "worktree", "list").split("\n").length, 1, "the land bench leaves");
   } finally { await rm(w.root, { recursive: true, force: true }); }
 });
