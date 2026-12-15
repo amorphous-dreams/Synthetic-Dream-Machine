@@ -12,7 +12,7 @@ import { notHeldLine } from "../src/commands/vault.js";
 describe("RED the not-held line", () => {
   test("a dark keeper after a host restart: no try count, no spend claimed, the waking named", () => {
     const line = notHeldLine({ op: "custody", unlocked: false, standing: "herm", attemptsLeft: 0, pulama: { session: false, waits: "pulama-locked" } });
-    expect(line).not.toMatch(/of 5 unlock tries left/);
+    expect(line).toBe(notHeldLine({ op: "custody", unlocked: false, standing: "herm", attemptsLeft: 5, pulama: { session: false, waits: "pulama-locked" } }));
     expect(line).not.toMatch(/no route opens it here/);
     expect(line).toMatch(/the pūlama serves it no session \(pulama-locked\)/);
     expect(line).toMatch(/No unlock try was spent here: the try budget rides the pūlama and counts only routes presented at its hand door/);
@@ -25,7 +25,7 @@ describe("RED the not-held line", () => {
     expect(unadmitted).toMatch(/`lares rite hoala` steps the tag back to an admitted image kept here/);
     expect(unadmitted).toMatch(/pulama admit/);
     expect(unadmitted).toMatch(/lares rite kukulu/);
-    expect(unadmitted).not.toMatch(/unlock tries left/);
+    expect(unadmitted).toBe(notHeldLine({ standing: "herm", attemptsLeft: 0, pulama: { session: false, waits: "pulama-image-unadmitted" } }));
   });
   test("CONTROL a vessel holding its own custody reads its own count, and the line names what spends a try", () => {
     const line = notHeldLine({ standing: "herm", attemptsLeft: 3 });
