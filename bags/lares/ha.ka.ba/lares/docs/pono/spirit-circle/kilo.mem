@@ -43,7 +43,7 @@ A kilo hears an owed intent, matches it to a place that can run it, and writes t
 !! The sprite's duty
 
 # An owed intent states what it asks and the needs it carries (harness, grant, the house door, a bench, the sea).
-# The kilo hears it change and reads the place records the wiki holds (<<~ loulou uri=`lar:///ha.ka.ba/lararium/place/herm-lanai`>>, <<~ loulou uri=`lar:///ha.ka.ba/lararium/place/forge-node`>>).
+# The kilo hears it change and reads the place records the wiki holds (the plugin records `lar:///ha.ka.ba/lararium/place/herm-lanai` and `lar:///ha.ka.ba/lararium/place/forge-node`).
 # Placement runs in two steps: a hard filter on declared needs, then a soft preference for the nearest place.
 # A match writes the wake with its `place`; a wake that names no place stands on the herm lanai, the default summon place, as the worn daemon face stands as the default recipe. `place=forge-<target>` names the craft forge that takes it, `forge-node` alone today.
 # No match leaves the owed intent visibly unmatched, naming the need no place meets.
@@ -82,6 +82,6 @@ A spirit keeps its streams as tiddlers, `<shrine>/<stream>`, each holding plain 
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;15w08LVOpT0JEwDIDSJoMcJwgzgzjktWQKmmj8hjEC0`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;a0oZf7wuYXageHyoyWCOsCRSMenEF_6_CugL1FAJ9Dg`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -51,7 +51,7 @@ const ask = (about, shrine = "lar:///ha.ka.ba/shrine/spirit/uluwehi") => ({ titl
 test("a land ask reads off its record's tag, and a wake still reads as a launch", () => {
   assert.deepEqual(askOf({ title: "t", breath: "ask", asked: "m", tags: "land", about: "bench/p/a.b.c@abc1234", shrine: "s" }), { title: "t", asked: "m", kind: "land", ask: { about: "bench/p/a.b.c@abc1234", shrine: "s" } });
   assert.equal(askOf({ title: "t", breath: "landed", tags: "land" }), null);
-  assert.equal(askOf({ title: "t", breath: "ask", tags: "wake", cap: "c", prompt: "p", cwd: "/" }).kind, "launch");
+  assert.equal(askOf({ title: "t", breath: "ask", tags: "wake", place: "forge-node", cap: "c", prompt: "p", cwd: "/" }).kind, "launch");
 });
 
 test("gates follow the paths: touched packages run their suites, witnesses always, tools/ owes a host gate", () => {
