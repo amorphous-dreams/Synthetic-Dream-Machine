@@ -22,6 +22,8 @@ async function world() {
   await writeFile(join(work, "README"), "one\n");
   g(work, "add", "-A"); g(work, "commit", "-m", "base"); g(work, "push", "origin", "develop");
   g(root, "init", "--bare", mirror); g(mirror, "remote", "add", "origin", origin);
+  // The forge's mirror carries the forge's committer; a runner with no git identity of its own (CI) would refuse the pick.
+  g(mirror, "config", "user.name", "talos"); g(mirror, "config", "user.email", "talos@forge");
   const arm = async (branch, files, message = "work") => {
     g(work, "checkout", "-B", branch, "origin/develop");
     for (const [path, text] of Object.entries(files)) { await mkdir(join(work, path, ".."), { recursive: true }); await writeFile(join(work, path), text); }
