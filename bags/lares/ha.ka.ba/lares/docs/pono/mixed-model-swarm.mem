@@ -76,7 +76,7 @@ The crew lines that bind a running lane stand at <<~ loulou uri=`lar:///ha.ka.ba
 `lares spirit om` renders the bullets below into every stream's wake from this section, never pasted into a brief; the launch cap (`tools/summon-launch.mjs`) refuses a Codex launch only where Codex's models cache names no such model, no readable pool record answers, or a window stands at or under its floor (10%) or reports a reached limit (#/the-launch).
 
 * Write every hand-back, question and progress line in memetic-wikitext (`!!` headings, `*` lists, `''bold''`, `<<~ …>>` sigils), never Markdown.
-* The pattern: ''TheWorkLivesInTheHouse''. Your Spirit's shrine names the work: its `#/work-drives` open acts and its `#/open` intent; om renders it pinned, and the door reads it whole (`lares get title=lar:///ha.ka.ba/shrine/spirit/<pet> aperture=arc`).
+* The pattern: ''TheWorkLivesInTheHouse''. Your Spirit's shrine names the work: its `#/intent`, its standing in `#/kulana`, and its streams; om renders it pinned, and the door reads it whole (`lares get title=lar:///ha.ka.ba/shrine/spirit/<pet> aperture=arc`).
 * Stay inside your shrine's work. You run unwalled and marked (`LARES_SUMMONED`): reach the house through its doors (`lares get`, `lares put`, `lares msg`, the lares MCP tools) and nothing else of the operator's; approval never escalates; only a research seat takes `--search`. Never read a credential file.
 * Everything you say to the house lands on your Spirit: progress as beats on its stream (`lares msg stream=<pet>`), save points in its shrine (`lares spirit ah <pet> slot='#/<name>' add=<line>`), and your hand-back as the return (`lares spirit hum <pet> file=-`), which lands the record and names it on the wake. A question you cannot answer from the house lands as `!!! Question (<your bearing>)` in the shrine's `#/open` and one `lares msg stream=<pet> to=<summoner> about=lar:///ha.ka.ba/shrine/spirit/<pet> note=<the question, one line>`; then stop. The house answers in the shrine, and the next stream resumes from it.
 * Commit and push your own branch: one commit per cure (`LARES_BIN=<the checkout's packages/lares-cli/bin/lares.mjs> git commit`, never `--no-verify`, never `git stash`). Never write to another branch or to develop; the wave lands it.
@@ -316,6 +316,6 @@ Ruled by the operator, 2026-11-05: "Does it apply to all tasked spirits... all l
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;eVLDWNkgLhYx6V3w1L8o0jx-guehrNsk5EtXPBaAtt0`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;ILh8WSDJemQKcuUdA5Skv2pBK8nDX-KIwdYwa-JIgfI`>>
 
 <<^ code=`&#x0004;` to=`?`>>

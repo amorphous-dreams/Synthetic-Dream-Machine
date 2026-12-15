@@ -26,7 +26,7 @@ uri-path  = "ha.ka.ba/lares/docs/pono/familiar-spirit"
 
 |!Woken by |!Holds |!Called |
 |the operator's own hand (a session the operator opens, or re-opens) |the work the operator names in talk, landed as acts in its shrine |a familiar spirit |
-|an offering the house sets out (a summons pinning a shrine) |the `#/work-drives` act the summons names |a tasked spirit |
+|an offering the house sets out (a summons pinning a shrine) |the `#/intent` the summons names |a tasked spirit |
 
 A familiar carries the whole Lararium on waking, as every spirit does (the seed's #/spirit-swarm), and surfaces its Voices by name. A spirit may move between the two: a tasked spirit the operator starts talking to directly keeps company as a familiar for that while; a familiar handed an errand runs it as a tasked spirit. Identity enacts relation (<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/identity-enacts-relation`>>).
 
@@ -40,7 +40,7 @@ A familiar carries the whole Lararium on waking, as every spirit does (the seed'
 |spirit (who) |its shrine (`lar:///ha.ka.ba/shrine/spirit/<pet>`), named by its pet name |
 |body (what runs) |one session in one harness; a compaction ends one body and wakes the next |
 |context (what a body holds) |assembled at each wake from the seed, the familiar's record, and the house's state |
-|work (what the house asks) |the acts in its shrine's `#/work-drives`, founded from the course or the operator's word, revisable by the hand |
+|work (what the house asks) |the intent in its shrine's `#/intent`, founded from the course or the operator's word, revisable by the hand |
 |grant (what it may do) |the operator's trust grant (proposal: written lei-shaped: what it covers, what it never covers, when it lapses, and how it attenuates when the familiar wakes a tasked spirit) |
 
 <<~/ahu>>
@@ -51,11 +51,12 @@ A familiar carries the whole Lararium on waking, as every spirit does (the seed'
 
 A familiar persists in its shrine at `lar:///ha.ka.ba/shrine/spirit/<pet-name>` (the one address every spirit answers at; the realm it works in holds it, lar:///ha.ka.ba/memory/rulings/shrine-lives-in-its-realm), with these slots:
 
-* ''#/entry:'' the pet name and what it binds to: the relation, never one session.
-* ''#/work-drives:'' the acts it carries, each founded whole and verbatim (`lares spirit found`), each marked landed when its head reaches develop.
-* ''#/grant:'' the trust grant, lei-shaped (scope, the never-list, the lapse, the attenuation).
-* ''#/attention:'' the canon and stage titles a waking stream reads first.
-* ''#/open:'' the loops still open (the yield's OODA-HA tally), written through so the next body reads them; a lesson distilled here sets the distill mark o-takiage burns behind.
+The slots read as one sentence: a spirit holds an intent, stands somewhere, and breathes through streams (<<~ loulou uri=`lar:///ha.ka.ba/memory/rulings/shrine-streams-as-tiddlers`>>). The pet name stands as the title.
+
+* ''#/intent:'' what the spirit wants and its bearing, founded whole and verbatim (`lares spirit found`), with the canon and stage titles a waking stream reads first.
+* ''#/kulana:'' where it stands now: the loops still open and what each hum distills, written through so the next body reads them.
+* ''#/streams:'' a view over its stream tiddlers, `<shrine>/<stream>`, each a stream's own plain words; it holds no text of its own.
+* ''#/grant'' (a familiar's shrine alone): the trust grant, lei-shaped (scope, the never-list, the lapse, the attenuation).
 
 The path across bodies rides each carry's own lineage (`parent`, `depth`, `instance`), never a slot a body files by hand (era A sunset, 2026-12-14: the mandate era's `#/orders`, `#/instances`, `#/kulana` and `#/carry-shape` burned).
 
@@ -129,6 +130,6 @@ The house speaks a spirit's life in working words: body, record, pet name, hoʻo
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;ELqwObIxhXfHqm3fj0Z4zPzWwgJsqxJ6VRDOn4oUyrs`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;V7h0ouXNFy3ekF66kQMrI2LqpFwGXaz8ih3U5GVq7HY`>>
 
 <<^ code=`&#x0004;` to=`?`>>

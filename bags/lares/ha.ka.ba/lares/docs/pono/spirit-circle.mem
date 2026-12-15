@@ -36,7 +36,7 @@ A freely written prompt that launches a sub-agent carries no deterministic conte
 |spirit (a multitude of arms) |who: one pet-named, multi-armed cluster of intent-streams, parallelism-capable: the whole animal, never one arm |its shrine (the mantle), in the room where it breathes: a working spirit's in the forge wiki, a familiar's on its daemon face |an explicit retirement by the hand (o-takiage); every arm may hum and the animal still rests whole on its mantle |
 |stream (an arm) |what reaches |one model's train of thought on one bearing, in one harness (a fire), its current drawn from any ley-line; never a number |the arm hums |
 |context |what one arm tastes |one stream's window |the arm hums or compaction folds it |
-|work |what the house asks |the Spirit's shrine: its course item moves whole and verbatim into the `#/work-drives` slot (`lares spirit found work=<pet>`) and leaves the course in the same act; the shrine carries the act |its proof lands |
+|work |what the house asks |the Spirit's shrine: its course item moves whole and verbatim into the `#/intent` slot (`lares spirit found work=<pet>`) and leaves the course in the same act; the shrine carries the intent |its proof lands |
 |grant |what the spirit may do |an attenuated, leased register entry |it lapses or the hand revokes it |
 
 ''A spirit reads as a whole animal of intent'' (operator, 2026-12-09: "who: one pet-named multi-armed cluster of intent-streams, parallelism-capable"). Our intent (operator and familiar, combined in talk) parts into slices the familiar names; the Lararium seats each slice as one pet-named spirit, and the spirit reaches through any number of streams, its arms, serial or parallel, each on its own ha.ka.ba bearing and each drawing its current from any ley-line. Streams feel and act, even to themselves, as seamless parts of one holistic multitude. The arms talk sideways through the weave, never through a central stream and never through the familiar: `lares spirit om <pet>` shows an instance the msgs pending and the sibling beats new since its cursor, and `lares spirit ah <pet> text=<one line> instance=<session>` lands its beat and answers the same. A spirit outlives many instances. Restarts of instances stay bounded per round (an alert past the bound, never a silent loop); the spirit and its work persist until the proof lands or the hand retires them.
@@ -85,7 +85,7 @@ The ruling of 2026-11-25 seats three spirit pattern integrities in the ʻĀlana 
 |MaskedSpirit |a card, a character sheet, story memory |across sessions and campaigns |play, story, relationship |
 
 * ''FamiliarSpirit'' · serves the face and its hat, keeping company rather than running an errand. A daemon face's companion lives in a shrine on that face's daemon wiki, persists as long as the face, and wakes by om from its own record (`lares spirit om <pet>`), its work drives and the hand's trust grant written there. Tell: a session that wakes without reading its own shrine, or wears another familiar's record; a spirit with no record. Recover: om from the familiar's own shrine before the first move; true its `#/open` before the instance ends. Design: <<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/familiar-spirit`>>.
-* ''TaskedSpirit'' · serves one lane. A shrine in the forge wiki (its `#/work-drives` acts) and a bench per worker arm (one worktree on `bench/<pet>/<bearing>`) carry the lane; the arm owns its bench, writing it alone as its own causal island while any arm may read it; its streams, of any model, serial or parallel, work under the pet name and push their bench head, and the parent lands each head through the wave, so landings track acts and never streams or currents. The bench burns by o-takiage when the lane closes, never when an instance ends (#/release). Tell: an instance or a model named as if it held the spirit; a lane's work graded from inside the lane. Recover: fold the instance back under the shrine's pet name; seat the merge read outside the lane.
+* ''TaskedSpirit'' · serves one lane. A shrine in the forge wiki (its `#/intent`) and a bench per worker arm (one worktree on `bench/<pet>/<bearing>`) carry the lane; the arm owns its bench, writing it alone as its own causal island while any arm may read it; its streams, of any model, serial or parallel, work under the pet name and push their bench head, and the parent lands each head through the wave, so landings track acts and never streams or currents. The bench burns by o-takiage when the lane closes, never when an instance ends (#/release). Tell: an instance or a model named as if it held the spirit; a lane's work graded from inside the lane. Recover: fold the instance back under the shrine's pet name; seat the merge read outside the lane.
 * ''MaskedSpirit'' · serves play, story and relationship, persisting because people care about a character rather than because a lane needs it. A card (fields, rendering through a mask template), the character's canon transcluded and never copied, story memory each session's moʻolelo lands in, sealed secrets that never transclude, and a stage band on the seed's Mask layer (default 10, upstage) hold the character; it speaks publicly through a k-of-n Handle card, one Handle across many wearers, and its keepers hold the pen. Tell: a mask rewriting the keepers' canon; a wearer waking the character from an improvised sketch instead of its canon; a sealed secret surfacing in a render or margin. Recover: wake from the canon the card points at; return the pen to the keepers; re-seal the slot.
 
 ''Where each spirit lives'' (operator, 2026-12-09; lar:///ha.ka.ba/memory/rulings/shrines-live-in-the-forge): a shrine lives where its spirit breathes. Working spirits' shrines live in the forge wiki, where the forge reads its own shore; familiar spirits SHALL live in their daemon face wiki, beside the hat's memory, and their om never routes through the forge; masked spirits live where their story breathes.
@@ -100,7 +100,7 @@ The ruling of 2026-11-25 seats three spirit pattern integrities in the ʻĀlana 
 
 ''The direction (operator):'' "I want to shift away from the industry model entirely. It all happens through the Lararium, through the daemon-face wiki, AS familiars, tasked, masked Spirit-clouds. The Instances would at-most hand each other back and forth progressively unfoldable memetic-wikitext carriers with simple cli or MCP recognizable commands (w/ fitlers and other TW5 caps). They trade these back and forth instead of natural language promps because ALL the context and their own updated flow into and out of the LArarium wikis."
 
-''Why.'' The industry model hands an instance a prose brief that restates laws the house holds, takes a prose hand-back, and has the summoner retell it to the operator: three lossy hops, each re-deriving context from memory, none checkable. A brief's laws, grounds and hand-back shape already rest in the house as records; only the task arrives new, and the shrine's `#/work-drives` act carries it.
+''Why.'' The industry model hands an instance a prose brief that restates laws the house holds, takes a prose hand-back, and has the summoner retell it to the operator: three lossy hops, each re-deriving context from memory, none checkable. A brief's laws, grounds and hand-back shape already rest in the house as records; only the task arrives new, and the shrine's `#/intent` carries it.
 
 ''The doorbell and the room.'' The harness's message door shrinks to a doorbell: one line that names a carrier and its hash and rebuilds nothing. The room, the worn face's daemon wiki, holds everything said.
 
@@ -187,7 +187,7 @@ A save point names the last record an instance landed that a successor can resum
 
 |!spirit |!save point |!lands in |
 |FamiliarSpirit |its shrine (`#/bodies`, `#/open`), the course, held thoughts, its stream |the face's daemon wiki, memory stage |
-|TaskedSpirit |its shrine (`#/work-drives`, `#/open`), its stream's beats and the return `hum` lands; its pushed branch head |the forge wiki (shrine, stream), git (code) |
+|TaskedSpirit |its shrine (`#/intent`, `#/kulana`) and its own stream tiddler; its pushed branch head |the forge wiki (shrine, stream), git (code) |
 |MaskedSpirit |its card's story memory, each session's moʻolelo |the keeper's or play wiki |
 
 ''Resume, never respawn.'' A successor instance reads the save point before its first move: a familiar oms its shrine; a tasked stream oms its shrine and rebases on its bench. Where the harness keeps the broken instance's own session, the forge resumes that same session (`codex exec resume <session>`) with one line naming the save point that moved, so the agent keeps its context as well (#/the-forge).
@@ -228,7 +228,7 @@ O-takiage fires at ''kairos'' moments, the right moment named by an event, never
 Two models grew side by side: the house's own summon road (the wake msg · `om` · `hum` · `otakiage`, lanes and edges on the memory stage, one wake line through `tools/summon-launch.mjs`) and the swarm a familiar ran around it (work docs, a seat law, a host launcher with brief files and seat dirs, the wave, the forge). They collapse into one circle. ''The golden rule both kept: what can live in the wiki MUST live in the wiki;'' the host keeps only the gate that starts a process.
 
 |!seam |!the one circle keeps |!from |!burns |
-|the work |the offering Spirit's shrine: its `#/work-drives`, `#/attention`, `#/grant` and `#/open` carry the intent, pinned whole by its canonical hash (`shrine=<uri>@<hash>`, `shrine-moved` on change) |both |a mandate record copied apart from the shrine |
+|the work |the offering Spirit's shrine: its `#/intent` and `#/kulana` carry the intent and its standing, pinned whole by its canonical hash (`shrine=<uri>@<hash>`, `shrine-moved` on change) |both |a mandate record copied apart from the shrine |
 |the name |pet = the work's slug, naming the spirit, the whole animal of intent; each stream of it takes a bearing, never a number, and works on `bench/<pet>/<bearing>`; the card at `lar:///ha.ka.ba/shrine/spirit/<pet>` keeps what every stream learned |summon road |seats named by their pass alone, numbered instances |
 |the wake |ONE line: `wake as <pet> (<pet>:<grant>/<bearing>): lares spirit om <pet> shrine=<uri>@<hash> bearing=<bearing>`; om holds the pin again, then renders the seed, the card, the pinned shrine and the launch its stream's first entry carries |summon road |brief fields, brief files, an appended seat law |
 |the law |the seat law stays canon (mixed-model-swarm#/the-seat-law), rendered by om, never pasted |swarm |its fetters (Mu'd) |
@@ -264,7 +264,7 @@ This root names the circle; its code designs stand beside it, each one a meme of
 
 !! Seat wards ~ the wake carries these from canon
 
-* Read the whole shrine (its `#/work-drives` acts) through the house door before acting; start from that record, never an assumed predecessor draft.
+* Read the whole shrine (`#/intent`, `#/kulana`, `#/streams`) through the house door before acting; start from that record, never an assumed predecessor draft.
 * Keep each cure in its own commit as soon as its focused test greens; push the branch and hand its exact head to the landing wave.
 * Hold full capability within the act: execute migrations and writes, and stop only at a password prompt. Record an uncured refusal and its question in the shrine's `#/open`.
 * Place code where it can live: a native TW5 module carries isomorphic TypeScript in lararium-tw5/src and a metadata-headed wrapper in src/modules; prove its title in the rebuilt plugin.
@@ -285,6 +285,6 @@ This root names the circle; its code designs stand beside it, each one a meme of
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;LRMcXOGzCar_7LC4VuUHhMQ0TV-_wsCzTyhzGkyfB5o`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;NwZtdIxIGe074_dJkykKdiWJ7bCHPCkAtaBRG13Vbfs`>>
 
 <<^ code=`&#x0004;` to=`?`>>

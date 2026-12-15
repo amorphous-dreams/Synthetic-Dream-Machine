@@ -58,7 +58,7 @@ Each takes the boot seed in its system slot; Copilot holds none, so the seed lea
 !! What the porch holds, and what it never holds
 
 * ''It holds the doors.'' Every read, put, msg and act a body makes crosses `lares mcp aho`; the house's own refusals answer it by name, as they answer any seat.
-* ''It holds the shrine.'' A lanai arm reads `#/entry`, `#/kulana` and `#/work-drives` before each step and lands its carry as one timestamped line per finding in the working slot. Append order proves sequence; the stamp only labels.
+* ''It holds the shrine.'' A lanai arm reads `#/intent`, `#/kulana` and `#/streams` before each step and writes what it finds in its own stream tiddler, `<shrine>/<stream>`.
 * ''It holds the sea, where the harness carries it.'' A finding from the sea lands with its URL, and marks what it read whole apart from what it read off a summary. The sea answers as testimony, never as canon.
 * ''It never holds a bench.'' No worktree, no branch, no commit, no toolchain. A lanai arm that finds a craft act owed names it in the shrine for a forge arm to take, and never reaches for a hand.
 * ''It never holds the host.'' No file, no process, no environment beyond the door. The porch keeps hospitality toward the mind on it; the seat itself carries the shape, never a guard against the guest.
@@ -101,6 +101,6 @@ The porch stands; the target reads the lanai as an affordance each realm declare
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;xDMupL5pjSu313Ptdr5_zEK-PisWv5uq0mx8pf9JQ3U`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;AHgnfvBFSwSOmTCQYhErsPVuvko4D5wR3_m5Hj4nJ5I`>>
 
 <<^ code=`&#x0004;` to=`?`>>

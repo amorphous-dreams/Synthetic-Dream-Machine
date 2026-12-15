@@ -16,7 +16,7 @@ uri-path  = "ha.ka.ba/lares/docs/pono/spirit-brief"
 
 ! Spirit brief ~ the work lives in the house
 
-A summons carries sigil lines and a pinned shrine address; the shrine's `#/work-drives` names the work. Read the shrine and its grounds through the house doors before acting. The ʻĀlana Circle carries the current wake, bench, wave and return road: <<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/spirit-circle`>>. This brief points beside that road rather than replacing it with a separate work document.
+A summons carries sigil lines and a pinned shrine address; the shrine's `#/intent` names the work. Read the shrine and its grounds through the house doors before acting. The ʻĀlana Circle carries the current wake, bench, wave and return road: <<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/spirit-circle`>>. This brief points beside that road rather than replacing it with a separate work document.
 
 <<~/ahu>>
 
@@ -46,6 +46,6 @@ Streams reach each other through house records and messages under their spirit's
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;VmPQ197B7SKIlvl-S835Pprw1HDYDw2kmbp3ybVDZUg`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;_MlbBjFYyliN1ftRgMpDyIAlLlsc9gNbL3Oavbj1Y0s`>>
 
 <<^ code=`&#x0004;` to=`?`>>

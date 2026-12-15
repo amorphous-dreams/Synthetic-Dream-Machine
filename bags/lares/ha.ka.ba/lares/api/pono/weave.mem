@@ -19,9 +19,9 @@ uri-path  = "ha.ka.ba/lares/api/pono/weave"
 
 ! The Weave ~ how streams move through one Spirit
 
-''The work drives, never a stream.'' Operator, 2026-12-03: //"The streams dint drive each other, the work (the wiki entity) does."//
+''The intent drives, never a stream.'' Operator, 2026-12-03: //"The streams dint drive each other, the work (the wiki entity) does."//
 
-A Spirit's shrine holds its intent, and its `#/work-drives` slot its OPEN ACTS (`lares spirit found work=<pet>` sets a course item there whole). Each stream wakes from that slot, claims one act it can carry with a beat (`claims: <act>`), carries it, beats what happened, and leaves. A stream MUST NOT direct another stream or "drive" a harness: a stream runs as a current in a body, and bodies follow the acts the shrine holds open.
+A Spirit's shrine reads as one sentence: it holds an intent (`#/intent`; `lares spirit found work=<pet>` sets a course item there whole), stands somewhere (`#/kulana`), and breathes through streams (`#/streams`, a view over its stream tiddlers `<shrine>/<stream>`). Each stream wakes from that intent, takes the part it can carry, writes what happened in its own stream, and leaves. A stream MUST NOT direct another stream or "drive" a harness: a stream runs as a current in a body, and bodies follow the intent the shrine holds.
 
 The catmas this weave rests on stand in the boot seed (<<~ loulou uri=`lar:///ha.ka.ba/lares/api/noosphere-boot#/working-agreement`>>).
 
@@ -125,6 +125,6 @@ Operator, 2026-12-03, after a night of quiet lies (a canon follow that reported 
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;2lZvzg0jHWYETRBV_OVIC7HTxPuXof879SspbOnGYro`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;kZuj9bjtScGVnGauOWpZO5u5tz_F2X4lemIVsAKqCuQ`>>
 
 <<^ code=`&#x0004;` to=`?`>>
