@@ -2,7 +2,7 @@
  * check — the block check a carrier carries, computed rather than stored.
  *
  * ── WHY IT DERIVES AND NEVER SITS IN A FIELD ────────────────────────────────────────────────────
- * A check held as a record field is a stored derivation, and a stored derivation goes stale the moment
+ * A check held as a record field stores a derivation, and a stored derivation goes stale the moment
  * the thing it derives from moves. This tree has met that five times over: a genesis manifest naming a
  * plugin two edits back, a router arm matching a shape no carrier writes, a harvester scanning for a
  * sigil that stopped rendering. Each one stayed internally consistent and described something that had
