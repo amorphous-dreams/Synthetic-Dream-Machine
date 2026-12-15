@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// THE HAND RUNS A RELEASE, NOT THE TREE. `pnpm run build:host` ends here: the built tree lands whole under
+// `pnpm run build:host` ends here, and any seat runs it: the built tree lands whole under
 // $LARES_HOUSE/cli/<content hash>, answers a smoke, and `cli/current` moves to it by one rename. The release carries
 // the code Node loads; its `.checkout` link keeps every data read (bags, tools, git, the shim) on the tree.
 // ROLLBACK, in $LARES_HOUSE/cli: ln -sfn "$(readlink previous)" next && mv -T next current
