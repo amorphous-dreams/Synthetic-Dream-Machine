@@ -88,6 +88,25 @@ describe("seat-outlives-child", () => {
     expect(stood[0]).toMatchObject({ id: 1, result: { serverInfo: { name: "fixture-surface" }, instructions: "read the house" } });
   });
 
+  test("RED: a tools/list that arrives before the first child stands waits for that child's own list; CONTROL: a headless body reading the list once reads the tools", () => {
+    const f = fixture();
+    f.step({ type: "start" });
+    // A headless body writes initialize, initialized and tools/list at once, and reads the list a single time.
+    f.client({ jsonrpc: "2.0", id: 1, method: "initialize", params: INIT_PARAMS });
+    f.client({ jsonrpc: "2.0", method: "notifications/initialized" });
+    expect(toClient(f.client({ jsonrpc: "2.0", id: 2, method: "tools/list" }))).toEqual([]);
+    const stood = toClient(f.up());
+    expect(stood.find((x) => x["id"] === 2)).toMatchObject({ id: 2, result: { tools: [{ name: "status" }, { name: "recall" }] } });
+    expect(stood.filter((x) => x["method"] === "notifications/tools/list_changed")).toEqual([]);
+  });
+
+  test("RED: a first child that falls with a tools/list unanswered leaves the client an empty list, never silence", () => {
+    const f = fixture();
+    f.step({ type: "start" });
+    f.client({ jsonrpc: "2.0", id: 2, method: "tools/list" });
+    expect(toClient(f.down())).toContainEqual({ jsonrpc: "2.0", id: 2, result: { tools: [] } });
+  });
+
   test("RED: a first child that falls with the initialize unanswered leaves the client a plain answer, never silence", () => {
     const f = fixture();
     f.step({ type: "start" });

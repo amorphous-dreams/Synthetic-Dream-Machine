@@ -26,8 +26,8 @@
  *
  * WITH NO CHILD AND NO CACHE the seat still answers: `initialize` reads a plain answer naming the seat itself, and the tool
  * list reads empty. The first real list then hashes differently and draws the one `list_changed`. One wait stands: an
- * `initialize` that arrives while the FIRST spawn has neither stood nor fallen waits for that child, so a client that
- * writes at once reads the child's own answer; the child's fall ends the wait with the plain answer.
+ * `initialize` or a `tools/list` that arrives while the FIRST spawn has neither stood nor fallen waits for that child, so a
+ * client that writes at once reads the child's own answers; the child's fall ends the wait with the plain ones.
  */
 import { canonicalJsonBytes, sha256HexBytesSync } from "./crypto.js";
 
@@ -198,8 +198,11 @@ export function iris(): Iris {
       return;
     }
     if (method === "tools/list") {
-      if (tools !== null || !handshaking) { answerList(id); return; }
+      // A list asked while the FIRST spawn has neither stood nor fallen waits for that child, as `initialize` waits: a
+      // client that reads the list once (a headless body) would otherwise keep the empty list and never hear the change.
+      if (tools !== null || (child === "none" && fell)) { answerList(id); return; }
       listWaiters.push(id);
+      if (child !== "none" && !handshaking) handshake();
       return;
     }
     if (child !== "standing") {
