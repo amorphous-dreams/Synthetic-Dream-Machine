@@ -1,0 +1,52 @@
+<<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>
+
+<<^ code=`&#x0001;` from=`?` to=`lar:///ha.ka.ba/lares/docs/pono/tasked-spirit-template`>>
+<<^ code=`&#x0002;`>>
+
+```toml meta
+cacheable = false
+role      = "a tasked-spirit card template sketch and its rendering boundaries"
+status    = "draft"
+title     = "lar:///ha.ka.ba/lares/docs/pono/tasked-spirit-template"
+type      = "text/memetic-wikitext+tiddlywiki"
+uri-path  = "ha.ka.ba/lares/docs/pono/tasked-spirit-template"
+```
+
+<<~ ahu slot=`#/entry`>>
+
+! Tasked-spirit card ~ a template draft
+
+A card can present a spirit's shrine and point to shared guidance while the shrine's `#/work-drives` carries the actual work. The design lives at <<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/tasked-spirit`>>; the circle carries the current wake and return road at <<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/spirit-circle`>>.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/card`>>
+
+!! Card sketch
+
+The stage template named a shrine and produced addresses for its slots. This sketch substitutes the current work slot and links to canon; the expressions produce addresses, not demonstrated slot transclusions. A renderer must read the shrine's actual slots rather than assume optional slots exist.
+
+```text
+!! <$text text={{{ [<currentTiddler>removeprefix[lar:///ha.ka.ba/shrine/spirit/]] }}}/> ~ a tasked spirit
+
+{{{ [<currentTiddler>addsuffix[#/entry]] }}}
+
+''Work:'' {{{ [<currentTiddler>addsuffix[#/work-drives]] }}}
+
+''The design:'' <$link to="lar:///ha.ka.ba/lares/docs/pono/tasked-spirit"/>
+''The circle:'' <$link to="lar:///ha.ka.ba/lares/docs/pono/spirit-circle"/>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/boundary`>>
+
+!! Rendering boundary
+
+The template neither grants access nor proves a transclusion works. Test the renderer against real shrines and their access rules before relying on it; do not expose sealed content. Metadata and links may help a reader navigate, but they never replace the pinned shrine or authorize a task.
+
+<<~/ahu>>
+
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;A8-Nc4gtDcKt_9psRpGJjA1Xta_2fAB-VH9Umv5GLWs`>>
+
+<<^ code=`&#x0004;` to=`?`>>
