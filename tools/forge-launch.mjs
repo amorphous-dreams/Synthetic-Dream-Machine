@@ -391,13 +391,16 @@ export async function answer(ask, launch = run, probe = readiness, provision = p
   if (refused) return refused;
   // ONE BENCH BINDS ONE WORKER ARM: its branch names the arm's own bearing (`bench/<pet>/<t1.t2.t3>`), so a bench another body
   // still works refuses `bench-branch-held` and nothing starts; a second wake on the same pin and bearing answers `standing` upstream.
+  // A DOORS-ONLY BODY TAKES NO BENCH: it holds no shell and no file tool, and its harness reads a bench as an untrusted project
+  // whose MCP servers it never loads, so a lanai body in a bench holds no door at all. It starts at the forge's home instead,
+  // where the house's doors stand in its own config; its log lands there under `.lares/`.
   let cwd = ask.cwd, receipt;
-  const branch = ask.branch ?? null;
+  const branch = ask.doorsOnly === true ? null : (ask.branch ?? null);
   if (branch !== null) {
     try { cwd = claimBench(await provision(branch, {})); }
     catch (error) { return { ok: false, code: "launch-bench-refused", message: `launch-bench-refused: ${error.message}; nothing started.` }; }
   }
-  const log = ask.log ?? (branch === null ? null : benchLog(cwd, ask));
+  const log = ask.log ?? (branch === null && ask.doorsOnly !== true ? null : benchLog(cwd, ask));
   const args = [`cap=${ask.cap}`, `prompt=${ask.prompt}`, `cwd=${cwd}`, ...(ask.model === null ? [] : [`model=${ask.model}`]), ...(log === null ? [] : [`log=${log}`]), ...(ask.doorsOnly === true ? ["doors-only=true"] : []), ...(ask.breath ? [`breath=${ask.breath}`] : [])];
   await launch(args, { out: (line) => { receipt = JSON.parse(line); }, ...(exited ? { exited } : {}) });
   if (receipt?.ok === true && branch !== null) {

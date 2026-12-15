@@ -117,6 +117,16 @@ test("a branch provisions before launch and uses the resulting cwd; refusal star
   equal(called, false);
 });
 
+test("a doors-only wake takes no bench: it starts at the forge's home with its log there, and a branch it names cuts nothing", async () => {
+  let cut = false, seen = null;
+  const home = { ...ask, cwd: "/home/forge", prompt: `wake as kukui (kukui:writer/lines.sail.owed): lares spirit om kukui shrine=lar:///ha.ka.ba/shrine/spirit/kukui@${"a".repeat(64)} bearing=lines.sail.owed`, branch: "bench/kukui/lines.sail.owed", doorsOnly: true };
+  const result = await answer(home, async (args, deps) => { seen = args; deps.out(JSON.stringify({ ok: true, pid: 9 })); }, async () => ({ ok: true }), async () => { cut = true; return "/forge/benches/x"; }, quiet);
+  equal(result.ok, true);
+  equal(cut, false, "no bench cut");
+  equal(seen.find((a) => a.startsWith("cwd=")), "cwd=/home/forge");
+  equal(seen.find((a) => a.startsWith("log=")), "log=/home/forge/.lares/body-kukui-lines_sail_owed.log");
+});
+
 test("library mirror cuts exclusive linked benches and fetches without moving held branches", async (t) => {
   const { provisionBench, refreshMirror } = await import("./forge-launch.mjs");
   const { rejects, match, notEqual } = await import("node:assert/strict");
