@@ -12,7 +12,7 @@ function fake(fail) {
     const f = args.find(x => x.startsWith('filter='));
     if (f) return {titles: f.includes('/shrine/spirit/') ? [root, root + '/existing'] : f.includes('/stream/') ? [side] : [], next: null};
     if (args.includes('slot=#/work-drives')) return {meme:{slotText:'<<~ ahu slot=`#/work-drives`>>\n\n[work] alice · hello\nplain\n<<~/ahu>>\n', canonicalHash:'partial:base'}};
-    return {tiddler:{hash:'sha256-side', fields:{title:side, stream:'alice', note:'hello'}}};
+    return {tiddler:{hash:'sha256-side', fields:{title:side, stream:'alice', note:'hello', text:'a sidecar line'}}};
   };
   return {call,calls};
 }
@@ -27,7 +27,7 @@ test('apply creates copies before base-guarded empty and delete', () => {
   const writes = f.calls.filter(c=>c.args[0] !== 'get');
   assert.equal(writes.length,4);
   assert.ok(writes[0].args.includes('create=true'));
-  assert.match(writes[0].input, /"note":"hello"/);
+  assert.ok(writes[0].args.some(a => a.startsWith('append=') && a.includes('a sidecar line')), 'a sidecar folds in as its own plain words');
   assert.ok(writes[2].args.includes('base=partial:base'));
   assert.ok(writes[3].args.includes('base=sha256-side'));
 });

@@ -64,11 +64,10 @@ export function run({ apply = false, call = door, log = console.log } = {}) {
       log(`  ${name}: ${g.lines.length} lines, ${g.sidecars.length} sidecars`);
     }
     if (!apply) continue;
-    // Create-only protects existing stream writers. Copy complete sidecar fields before
-    // deleting their source; JSON lines preserve provenance and otherwise-hidden fields.
     for (const [name, g] of p.groups) {
-      const content = [...g.lines, ...g.sidecars.map(s => JSON.stringify(s.fields))].join('\n');
-      call(['put', `title=${root}/${name}`, 'create=true', 'file=-'], content);
+      // A sidecar folds in as its own plain words; a stream tiddler that already stands takes the lines appended.
+      const content = [...g.lines, ...g.sidecars.map(s => String(s.fields.text ?? '').trim()).filter(Boolean)].join('\n');
+      if (content) call(['put', `title=${root}/${name}`, 'create=true', `append=${content}`]);
     }
     call(['put', `title=${root}`, 'slot=#/work-drives', `base=${p.base}`, 'text=']);
     for (const g of p.groups.values()) for (const s of g.sidecars) call(['delete', `title=${s.title}`, `base=${s.hash}`]);

@@ -12,7 +12,8 @@ import { answerFields, humFields } from './forge-launch.mjs';
 /** Start exactly one body; return its receipt and an awaitable end. */
 export async function launchPorch(ask, { house, authFile, spawn = spawnProcess, put = async () => {} } = {}) {
   const refuse = (code, message) => ({ok:false,code,message});
-  if (ask?.place !== 'herm-porch' || ask.doorsOnly !== true || ask.realm !== 'herm') return refuse('porch-place-refused','Name place=herm-porch, realm=herm and doors-only=true.');
+  // No place names the herm lanai, the default summon place (as the worn daemon face stands as the default recipe).
+  if ((ask?.place ?? 'herm-lanai') !== 'herm-lanai' || ask.doorsOnly !== true || ask.realm !== 'herm') return refuse('porch-place-refused','Name place=herm-lanai or no place, realm=herm and doors-only=true.');
   if (!['codex-cli','claude-cli'].includes(ask.cap)) return refuse('porch-cap-refused','The porch supports codex-cli and claude-cli.');
   let plan;
   try { plan = launchPlan({cap:ask.cap,prompt:ask.prompt,model:ask.model ?? null,breath:ask.breath ?? null,doorsOnly:true}); }
