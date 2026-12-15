@@ -570,7 +570,7 @@ export const putCause = (error) => {
  * names its cause, and each pass puts the whole owed answer again (one put in flight per title) until a put lands or the shore
  * shows every owed field. Events pace the retry; the shore's state clears it; no clock decides.
  */
-export function shoreKeeper({ shore = SHORE, records = shoreRecords, act = actOn, put = putAnswer, sweep = () => sweepBenches(), say = (line) => console.log(`forge: ${line}`) } = {}) {
+export function shoreKeeper({ shore = SHORE, records = shoreRecords, select = askOf, act = actOn, put = putAnswer, sweep = () => sweepBenches(), say = (line) => console.log(`forge: ${line}`) } = {}) {
   const taken = new Map(), owed = new Map(), flying = new Set();
   const flush = async (title) => {
     if (flying.has(title) || !owed.has(title)) return;
@@ -591,7 +591,7 @@ export function shoreKeeper({ shore = SHORE, records = shoreRecords, act = actOn
       if (has && Object.entries(fields).every(([k, v]) => has[k] === v)) owed.delete(title);
       else void flush(title);
     }
-    const asks = shown.map(askOf).filter((a) => a !== null);
+    const asks = shown.map(select).filter((a) => a !== null);
     const open = new Set(asks.map((a) => a.title));
     for (const title of [...taken.keys()]) if (!open.has(title)) taken.delete(title);
     for (const ask of asks) {
