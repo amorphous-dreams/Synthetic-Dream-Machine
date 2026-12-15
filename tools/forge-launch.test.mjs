@@ -871,3 +871,11 @@ test("the forge passes the exact wake title to the launch cap", async () => {
   });
   ok(passed.includes(`breath=${title}`));
 });
+
+test("the keeper's open-ask read and Talos's land tag stand as one: Vulcan's pass names the tag Talos lands by", async () => {
+  const { LAND_TAG } = await import("./talos-land.mjs");
+  const pass = await import("../packages/lararium-tw5/src/vulcan-pass.ts");
+  const { askOf } = await import("./forge-launch.mjs");
+  equal(pass.LAND_TAG, LAND_TAG);
+  equal(askOf, pass.askOf);
+});

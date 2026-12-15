@@ -10,7 +10,8 @@ import { existsSync, watch } from "node:fs";
 import { hostname } from "node:os";
 import { run, LAUNCH_CAPS, WAKE_LINE, bearingWord } from "./summon-launch.mjs";
 import { reap, readBench, processLives, startOf } from "./forge-reap.mjs";
-import { LAND_TAG, talosWalk, forgeHands } from "./talos-land.mjs";
+import { talosWalk, forgeHands } from "./talos-land.mjs";
+import { askOf, openAsksOf, WAKE_TAG } from "../packages/lararium-tw5/src/vulcan-pass.ts";
 
 const exec = promisify(execFile);
 const HERE = fileURLToPath(new URL(".", import.meta.url));
@@ -422,7 +423,7 @@ export const SHORE = "/lar/realms/forge/wikis/forge";
 /** Where asks rest on the shore: the wake msgs, and the land msgs an arm sends Talos (the-forge #/talos-sprite). */
 export const ASK_DIRS = ["ha.ka.ba/memory/wake", "ha.ka.ba/memory/land"];
 /** The tag a body's wake carries. */
-export const WAKE_TAG = "wake";
+export { WAKE_TAG };
 
 /** A projected record's fields: the header lines of a `.tid`, up to its first blank line. */
 export function tidFields(text) {
@@ -434,25 +435,8 @@ export function tidFields(text) {
   }
   return fields;
 }
-const tagsOf = (value = "") => [...String(value).matchAll(/\[\[([^\]]*)\]\]|(\S+)/g)].map((m) => m[1] ?? m[2]);
-
-/**
- * The open ask a record carries, or null. IDEMPOTENT BY INTENT: a record asks while it breathes `ask`, and the forge acts once per
- * `asked` moment; an asker re-arms a refused or hummed record by landing `ask` at a new moment, never by a clock. A body whose
- * child already ended breathes `hum`, answered or not, so a lost answer put never re-spawns a body that ran. Pure.
- */
-export function askOf(fields) {
-  if (typeof fields?.title !== "string" || fields.breath !== "ask") return null;
-  const tags = tagsOf(fields.tags);
-  const asked = fields.asked || "";
-  const opt = (key) => (fields[key] ?? "") === "" ? null : fields[key];
-  if (tags.includes(LAND_TAG)) return { title: fields.title, asked, kind: "land", ask: { about: opt("about"), shrine: opt("shrine") } };
-  if (!tags.includes(WAKE_TAG) || fields.place !== "forge-node") return null;
-  return { title: fields.title, asked, kind: "launch", ask: {
-    cap: opt("cap"), prompt: opt("prompt"), cwd: opt("cwd"), model: opt("model"), log: opt("log"), branch: opt("branch"),
-    ...(fields["doors-only"] === "true" ? { doorsOnly: true } : {}),
-  } };
-}
+// The open-ask read stands in Vulcan's pass (packages/lararium-tw5/src/vulcan-pass.ts): the keeper acts on what it reads open.
+export { askOf };
 
 /** The fields that answer one ask: the breath, then the body's receipt, or the refusal and why. Pure. */
 export function answerFields(open, result) {
@@ -480,7 +464,7 @@ export async function shoreRecords(shore = SHORE, dirs = ASK_DIRS) {
   return records;
 }
 /** Every open ask the shore holds. */
-export const openAsks = async (shore = SHORE, dirs = ASK_DIRS) => (await shoreRecords(shore, dirs)).map(askOf).filter((open) => open !== null);
+export const openAsks = async (shore = SHORE, dirs = ASK_DIRS) => openAsksOf(await shoreRecords(shore, dirs));
 
 /** The forge's one write: a field patch on the ask's own record in the forge wiki, through the house's door. */
 export const putAnswer = (title, fields) => exec("lares", ["put", `title=${title}`, "recipe=forge", `fields=${JSON.stringify(fields)}`]);
