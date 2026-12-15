@@ -13,19 +13,19 @@
  * verbs (`tiddler-get`, `tiddler-put`, `tiddler-delete`, `wiki-filter`), so the doors' gates stand over each act; a shrine's slot
  * writes as the plain put of its own title (`<uri>#/x`), and a whole shrine as the root's text.
  *
- *   om        (wake, Chaos ✶)       the card: the skinny, #/open, the titles #/attention names, and the latest carry read as
+ *   om        (wake, Chaos ✶)       the card: the skinny, #/kulana, the titles #/intent names, and the latest carry read as
  *                                   testimony (a record moved since it read, a deep chain, a fork), under the wake cap. By
  *                                   `source=`: a resume reads one line, a fork wakes framed as a fork, a compaction names
  *                                   the carry it inherits by hash and first words, a precompact marks the crossing and
- *                                   reads the card's #/open to the outgoing instance. `instance=<id>` names the waking instance: it joins the
+ *                                   reads the card's #/kulana to the outgoing instance. `instance=<id>` names the waking instance: it joins the
  *                                   presence on the card's sibling record, stamps a wake epoch (an ordering stamp, never a
  *                                   fence), and hands back each slot's digest.
  *   ah        (true, Discord ⏿)     replace one slot (`file=<path|->` · `text=<words>`) or add one line (`add=<line>`),
- *                                   base-checked; only the waking slots (#/open, #/attention) hold a cap; `span=` names the scale the write speaks at and lands as `span-<slot>` beside the last writer
+ *                                   base-checked; only the waking slots (#/intent, #/kulana) hold a cap; `span=` names the scale the write speaks at and lands as `span-<slot>` beside the last writer
  *   hum       (what remains after the fold, Confusion ◇)   measure each slot; `fold=<slot> line=<n>` moves one line to
  *                                   the ash ledger, and what stays reads as the card; a bare `hum <pet>` does the whole rest:
  *                                   it folds the pet's own talk by class (settled plain entries, one line per stream in `slot=`,
- *                                   default `#/open`; answered findings to the lane's `finding/<lane>#/findings`; protected entries to the
+ *                                   default `#/kulana`; answered findings to the lane's `finding/<lane>#/findings`; protected entries to the
  *                                   day's ask) and, where hum's own lane-head gate reads the lane landed, the lane's other traces
  *                                   too (`@lararium/tw5/memory-close-fold`); each folded entry takes `ash-ready` for o-takiage, and
  *                                   none deletes. `aperture=` bounds an unlanded or open lane's read (beat or narrower: its own talk alone); a closed, landed lane folds fully at every reach. `span=` scales the lines it writes (pulse the count, beat a cut note, measure and wider the note whole; unnamed, it follows the aperture). `streams=` and `lane=` retired: a
@@ -82,9 +82,9 @@ export { shrineCarrier } from "./spirit/summon.js";
 
 
 import { isCarrierType } from "@lararium/mesh/carrier-type";
-import { SHRINE_SLOTS, MEMORY_PREFIX, PET_NAME, SPIRIT_RECIPE, SpiritRefusal, fieldsAndHashOf, shq, sideOf, spiritRecordOf, spiritUnknown, cardRecordOf, type SpiritRecord } from "@lararium/mesh/spirit-shrine";
+import { SHRINE_SLOTS, shrineSlotBody, MEMORY_PREFIX, PET_NAME, SPIRIT_RECIPE, SpiritRefusal, fieldsAndHashOf, shq, sideOf, spiritRecordOf, spiritUnknown, cardRecordOf, type SpiritRecord } from "@lararium/mesh/spirit-shrine";
 
-import { spiritOf } from "@lararium/mesh/spirit-stack";
+import { INTENT_SLOT, spiritOf } from "@lararium/mesh/spirit-stack";
 
 
 
@@ -167,7 +167,7 @@ async function foundedRecord(args: ParsedArgs, ctx: Ctx, label: string, pet: str
   if (standing !== null) return standing;
   const at = ctx.now().toISOString().slice(0, 10);
   const words = SHRINE_SLOTS.map(([slot, prompt]) => {
-    const body = slot === "#/entry" ? `! ${pet} ~ a spirit's record\n\nFounded by \`lares spirit ${label}\` on ${at}; each instance reads it at om, speaks at ah, folds at hum.` : prompt;
+    const body = slot === INTENT_SLOT ? `! ${pet} ~ a spirit's intent\n\nFounded by \`lares spirit ${label}\` on ${at}; each instance reads it at om, speaks into its own stream at ah, distills into #/kulana at hum.` : shrineSlotBody(pet, slot, prompt);
     return `<<~ ahu slot=\`${slot}\`>>\n\n${body}\n\n<<~/ahu>>`;
   }).join("\n\n");
   const receipt = await door(args, label, "tiddler-put", { recipe: RECIPE, title: spiritOf(pet), text: shrineCarrier(pet, words), create: true });
@@ -201,7 +201,7 @@ const summonCtx = (args: ParsedArgs, ctx: Ctx): SummonCtx => ({
 /** Which summons edge a stream's hum closes (who returns, and the record that stands): the pet's, on the bearing where the line names one. */
 export interface EdgeAsk { readonly pet: string; readonly bearing: string | null; readonly record: string }
 /** What a closed edge answers: its address, who offered it, and whether this call named the record on it. */
-export interface EdgeClosed { readonly edge: string; readonly offerer: string; readonly decision: "put" | "standing"; /** The return's msg on the summoner's stream (landing 17); absent where the edge door names none. */ readonly join?: StreamLanding; /** The act the edge's summons served (its heading slug), where it named one. */ readonly act?: string | null; /** The shrine pin the edge's summons carried (`<uri>@<hash>`), whose #/work-drives holds the act. */ readonly shrine?: string }
+export interface EdgeClosed { readonly edge: string; readonly offerer: string; readonly decision: "put" | "standing"; /** The return's msg on the summoner's stream (landing 17); absent where the edge door names none. */ readonly join?: StreamLanding; /** The act the edge's summons served (its heading slug), where it named one. */ readonly act?: string | null; /** The shrine pin the edge's summons carried (`<uri>@<hash>`), whose streams hold the act. */ readonly shrine?: string }
 /**
  * THE SUMMONS EDGE RIDES OPTIONAL. A return's record stands on its own; an edge adds one more record that names it. The door
  * that keeps summons edges answers here: the edge it closed, or null where none names the instance. It refuses by its own codes.

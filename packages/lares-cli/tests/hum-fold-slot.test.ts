@@ -45,16 +45,16 @@ describe("a stream appends to its own shrine tiddler", () => {
   });
 });
 
-describe("the lane fold lands talk where the record holds a slot", () => {
-  test("a record holding #/open folds its talk there", () => {
-    expect(laneFoldSlot(["#/entry", "#/open", "#/work-drives"], null)).toBe("#/open");
+describe("the lane fold lands talk where every distill lands, never in the streams view", () => {
+  test("a shrine folds its talk into #/kulana", () => {
+    expect(laneFoldSlot(["#/intent", "#/kulana", "#/streams"], null)).toBe("#/kulana");
   });
 
-  test("a shrine founded without #/open folds its talk into #/work-drives, never refusing on the slot it never had", () => {
-    expect(laneFoldSlot(["#/entry", "#/kulana", "#/work-drives"], null)).toBe("#/work-drives");
+  test("a named fold slot the record lacks falls back to #/kulana, never to the #/streams view", () => {
+    expect(laneFoldSlot(["#/intent", "#/kulana", "#/streams"], null, "#/open")).toBe("#/kulana");
   });
 
   test("an asked slot rides as asked", () => {
-    expect(laneFoldSlot(["#/entry", "#/kulana", "#/work-drives"], "#/kulana")).toBe("#/kulana");
+    expect(laneFoldSlot(["#/intent", "#/kulana", "#/streams"], "#/intent")).toBe("#/intent");
   });
 });

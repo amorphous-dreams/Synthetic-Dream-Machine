@@ -21,8 +21,8 @@ describe.skipIf(wikiSkip)(`spirit cards transclude their public slots${skipNote}
     test(`${kind}: missing optional slots stay empty and extra sealed content stays out`, () => {
       const shrine = `lar:///ha.ka.ba/shrine/spirit/${kind}-fixture`;
       e.setTiddler({ title: shrine, text: "" });
-      e.setTiddler({ title: `${shrine}#/entry`, text: "PUBLIC ENTRY" });
-      e.setTiddler({ title: `${shrine}#/work-drives`, text: "PUBLIC WORK" });
+      e.setTiddler({ title: `${shrine}#/intent`, text: "PUBLIC ENTRY" });
+      e.setTiddler({ title: `${shrine}/course`, text: "PUBLIC WORK" });
       const render = () => e.wiki.renderTiddler("text/plain", `${base}${kind}-template#/card`, { variables: { currentTiddler: shrine } });
       const minimal = render();
       expect(minimal).toContain("PUBLIC ENTRY");

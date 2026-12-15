@@ -1,18 +1,21 @@
 /**
  * wake-reads — what om reads beside the card, each compact at the wake's own aperture.
  *
- * THE WORK DRIVES (lar:///ha.ka.ba/lares/api/pono/weave#/work-drives): a Spirit's shrine holds its intent, and its `#/work-drives`
- * slot its OPEN ACTS; each stream wakes from that slot to claim one. The slot names its acts in either of two shapes a hand already writes:
+ * THE INTENT DRIVES (lar:///ha.ka.ba/lares/api/pono/weave#/the-intent-drives): a Spirit's shrine holds its intent, and its
+ * streams (`#/streams`, a view over the stream tiddlers `<shrine>/<stream>`) hold its OPEN ACTS; each stream wakes from that view
+ * to claim one. The slot names its acts in either of two shapes a hand already writes:
  * inline, `(1) … (2) … (3) …` (each act ending at its line and its sentence), or as TiddlyWiki numbered lines (`# …`). An act whose text opens on `✓`, `✔`, `[x]`, `~~` (struck),
  * `done` or `landed` reads closed. The reader takes no clock and writes nothing; the line it gives back names the read that shows
- * the slot whole.
+ * the streams whole.
  */
 import { stageTitleOf } from "@lararium/mesh/stage-roots";
-import { workSlotOf } from "@lararium/mesh/spirit-stack";
+import { streamsFilterOf, streamsSlotOf } from "@lararium/mesh/spirit-stack";
 import type { UnfoldRank } from "@lararium/mesh/spirit-unfold";
 
-/** Where a Spirit's open acts stand: its shrine's work slot, `shrine/spirit/<pet>#/work-drives`. */
-export const workOf = workSlotOf;
+/** Where a Spirit's open acts show: its shrine's streams view, `shrine/spirit/<pet>#/streams`. */
+export const streamsOf = streamsSlotOf;
+/** The read that shows a Spirit's streams whole: the view's filter over `<shrine>/<stream>`. */
+export const streamsReadOf = (pet: string): string => `lares get filter='${streamsFilterOf(pet)}' recipe=default`;
 
 export interface WorkAct { readonly n: number; readonly text: string; readonly open: boolean }
 
@@ -22,7 +25,7 @@ const actOf = (n: number, raw: string): WorkAct => {
   return { n, text, open: !CLOSED.test(text) };
 };
 
-/** The acts a work slot's text names: its numbered lines where it carries any, else its inline `(n)` run. */
+/** The acts the streams' words name: its numbered lines where it carries any, else its inline `(n)` run. */
 export function actsOf(text: string): WorkAct[] {
   const listed = text.split("\n").flatMap((line) => { const m = /^#\s+(.+)$/.exec(line); return m ? [m[1]!] : []; });
   if (listed.length > 0) return listed.map((line, i) => actOf(i + 1, line));
@@ -49,13 +52,12 @@ const ACT_GRAIN: Readonly<Record<UnfoldRank, { readonly acts: number; readonly c
 const cut = (text: string, chars: number): string => (text.length <= chars ? text : `${text.slice(0, Math.max(0, chars - 1)).trimEnd()}…`);
 
 /**
- * The wake's one line for the work slot: its open acts, compact at the rank, and the read that shows it whole. A slot that
- * names no act, or holds every act closed, says so; no slot (`null`) gives no line.
+ * The wake's one line for the streams: their open acts, compact at the rank, and the read that shows them whole. Streams that
+ * name no act, or hold every act closed, say so; no streams (`null`) give no line.
  */
-export function openActsLine(uri: string, acts: readonly WorkAct[] | null, rank: UnfoldRank): string | null {
+export function openActsLine(uri: string, acts: readonly WorkAct[] | null, rank: UnfoldRank, read: string = `lares get title=${uri} recipe=default aperture=arc`): string | null {
   if (acts === null) return null;
-  const read = `lares get title=${uri} recipe=default aperture=arc`;
-  if (acts.length === 0) return `The work slot ${uri} names no numbered act ((1) … or # lines); read its intent: ${read}`;
+  if (acts.length === 0) return `The streams ${uri} name no numbered act ((1) … or # lines); read them: ${read}`;
   const open = acts.filter((a) => a.open);
   if (open.length === 0) return `In ${uri} every act (${acts.length}) reads closed; read what remains: ${read}`;
   const grain = ACT_GRAIN[rank];
@@ -74,7 +76,7 @@ export function openActLines(acts: readonly WorkAct[] | null, rank: UnfoldRank):
   const grain = ACT_GRAIN[rank];
   if (open.length === 0 || grain.acts === 0) return null;
   const shown = open.slice(0, grain.acts).map((a) => `(${a.n}) ${cut(a.text, grain.chars)}`);
-  const more = open.length > shown.length ? [`… ${open.length - shown.length} more open: read the slot whole`] : [];
+  const more = open.length > shown.length ? [`… ${open.length - shown.length} more open: read the streams whole`] : [];
   return { lines: [...shown, ...more].join("\n"), scan: open.map((a) => a.text).join("\n") };
 }
 

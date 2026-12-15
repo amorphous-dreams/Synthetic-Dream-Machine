@@ -17,7 +17,7 @@ import { bootTestWiki, GLOBAL_IMPORT, REPO, wikiSkip, skipNote } from "./test-wi
 type Rec = Record<string, string | string[]>;
 const PET = "whole-fixture";
 const BARE = "bare-fixture";
-const WORK = `lar:///ha.ka.ba/shrine/spirit/${PET}#/work-drives`;
+const WORK = `lar:///ha.ka.ba/shrine/spirit/${PET}/course`;
 const SHRINE = `lar:///ha.ka.ba/shrine/spirit/${PET}`;
 const API = "lar:///ha.ka.ba/lares/api";
 const canon = (path: string, title: string): Rec[] => memeticWikitextDeserializer(readFileSync(`${REPO}bags/lares/${path}`, "utf8"), { title }) as Rec[];
@@ -46,8 +46,8 @@ describe.skipIf(wikiSkip)(`a waking stream arrives whole${skipNote}`, () => {
 
   test("RED: the open acts om read inline in the card, each as its own line", () => {
     const card = render(PET, "measure", READ);
-    expect(card).toContain(`its open acts (claim one with a beat, claims: <act>) in ${WORK}:\n(1) read lar:///engine.record.reads, then land it\n(2) true the card`);
-    expect(card).not.toContain("The work drives: read its open acts");
+    expect(card).toContain(`its open acts (claim one with a beat, claims: <act>) in the streams under lar:///ha.ka.ba/shrine/spirit/${PET}/:\n(1) read lar:///engine.record.reads, then land it\n(2) true the card`);
+    expect(card).not.toContain("The intent drives: read its streams");
   });
 
   test("RED: the affordances the inlined acts call for reach the card, and a carrier no act names stays out", () => {
@@ -72,7 +72,7 @@ describe.skipIf(wikiSkip)(`a waking stream arrives whole${skipNote}`, () => {
   test("RED: a pet with no record reads the same card, its work, stack and comms each naming the next move", () => {
     const card = render(BARE, "measure");
     expect(card).toContain(`Waking card ~ ${BARE} at measure`);
-    expect(card).toContain(`No work stands in ${BARE}'s shrine yet; its next move: lares spirit found work=${BARE} lead='<course item words>' sets a course item into its #/work-drives slot`);
+    expect(card).toContain(`No stream stands in ${BARE}'s shrine yet; its next move: lares spirit found work=${BARE} lead='<course item words>' sets a course item into its course stream (lar:///ha.ka.ba/shrine/spirit/${BARE}/course)`);
     expect(card).toContain("The stack it holds:\n* nothing set yet");
     expect(card).toContain(`You stream as ${BARE}`);
     expect(card).toContain(`lares spirit hum ${BARE} file=-`);

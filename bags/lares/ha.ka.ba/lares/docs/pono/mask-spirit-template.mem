@@ -24,7 +24,7 @@ A mask card gathers a shrine's public presentation and points readers toward its
 
 !! <$text text={{{ [<currentTiddler>removeprefix[lar:///ha.ka.ba/shrine/spirit/]] }}}/> ~ a mask spirit
 
-<$transclude $tiddler={{{ [<currentTiddler>addsuffix[#/entry]] }}}/>
+<$transclude $tiddler={{{ [<currentTiddler>addsuffix[#/intent]] }}}/>
 
 <$transclude $tiddler={{{ [<currentTiddler>addsuffix[#/mask-layer]] }}}/>
 
@@ -42,6 +42,6 @@ The card transcludes only the entry, mask-layer and instances slots; it leaves t
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;-3IdLMRRdQkuwtj13d8shF3ipPEsuqyjwAhnPuLjz5w`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;7OD5bR5yuE0QO1RmkDcKIZ6T7Clsam-ECYQqZAFeyBM`>>
 
 <<^ code=`&#x0004;` to=`?`>>

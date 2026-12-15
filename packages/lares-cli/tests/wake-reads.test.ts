@@ -1,11 +1,11 @@
 /**
- * wake-reads — what om reads beside the card: the shrine work slot's open acts (the work drives, weave#/work-drives), compact at the
+ * wake-reads — what om reads beside the card: the open acts in the shrine's streams (the intent drives, weave#/the-intent-drives), compact at the
  * wake's own aperture.
  *
- * Meme: lar:///ha.ka.ba/lares/api/pono/weave#/work-drives
+ * Meme: lar:///ha.ka.ba/lares/api/pono/weave#/the-intent-drives
  */
 import { describe, expect, test } from "vitest";
-import { actsOf, authorOf, heardLine, openActLines, openActsLine, SEAT_PREFIX, seatOf, workOf } from "../src/wake-reads.js";
+import { actsOf, authorOf, heardLine, openActLines, openActsLine, SEAT_PREFIX, seatOf, streamsOf, streamsReadOf } from "../src/wake-reads.js";
 
 const INLINE = "! Weave lives\n\nFound 2026-12-03. Acts: (1) find why the meme never entered the live wiki and cure it; (2) om shows the stream's work record's OPEN ACTS; (3) om shows the stream's unread entries by crest (`lares.since`, S6). Red tests first.";
 const LISTED = "! Develop reads green\n\n!! Lane one\n# The RecordingStore test double overrides writeFamily.\n# ✓ Every bag= put lands.\n!! Lane two\n# ~~The ward reads green~~\n# The witness reads the head.";
@@ -33,13 +33,15 @@ describe("the work slot's acts", () => {
   });
 
   test("RED: the line names the open acts compact at the rank: pulse counts, beat cuts short, theme reads whole", () => {
-    const uri = workOf("weave-lives");
-    expect(uri).toBe("lar:///ha.ka.ba/shrine/spirit/weave-lives#/work-drives");
+    const uri = streamsOf("weave-lives");
+    expect(uri).toBe("lar:///ha.ka.ba/shrine/spirit/weave-lives#/streams");
+    const read = streamsReadOf("weave-lives");
+    expect(read).toBe("lares get filter='[prefix[lar:///ha.ka.ba/shrine/spirit/weave-lives/]sort[title]]' recipe=default");
     const acts = actsOf(INLINE);
-    const pulse = openActsLine(uri, acts, "pulse")!;
+    const pulse = openActsLine(uri, acts, "pulse", read)!;
     expect(pulse).toContain("3 open acts");
     expect(pulse).not.toContain("find why");
-    expect(pulse).toContain(`lares get title=${uri} recipe=default aperture=arc`);
+    expect(pulse).toContain(read);
     const beat = openActsLine(uri, acts, "beat")!;
     expect(beat).toContain("(1) find why the meme never entered");
     expect(beat).toContain("…");
@@ -48,9 +50,9 @@ describe("the work slot's acts", () => {
   });
 
   test("RED: a record that names no act, or holds every act closed, says so in one line; no record answers null", () => {
-    expect(openActsLine(workOf("x"), [], "measure")).toMatch(/names no numbered act/);
-    expect(openActsLine(workOf("x"), [{ n: 1, text: "done", open: false }], "measure")).toMatch(/every act .* reads closed/);
-    expect(openActsLine(workOf("x"), null, "measure")).toBeNull();
+    expect(openActsLine(streamsOf("x"), [], "measure")).toMatch(/name no numbered act/);
+    expect(openActsLine(streamsOf("x"), [{ n: 1, text: "done", open: false }], "measure")).toMatch(/every act .* reads closed/);
+    expect(openActsLine(streamsOf("x"), null, "measure")).toBeNull();
   });
 });
 
@@ -96,7 +98,7 @@ describe("the card inlines the acts and names each author (goalpost 3)", () => {
     expect(measure.lines).toBe("(1) find the cause of `lar:///engine.record.reads`\n(3) land it");
     expect(measure.scan).toContain("lar:///engine.record.reads");
     const many = actsOf(Array.from({ length: 6 }, (_, i) => `(${i + 1}) act number ${i + 1}`).join("; "));
-    expect(openActLines(many, "beat")!.lines).toBe("(1) act number 1\n(2) act number 2\n(3) act number 3\n… 3 more open: read the slot whole");
+    expect(openActLines(many, "beat")!.lines).toBe("(1) act number 1\n(2) act number 2\n(3) act number 3\n… 3 more open: read the streams whole");
     expect(openActLines(acts, "pulse")).toBeNull();
     expect(openActLines([{ n: 1, text: "done", open: false }], "measure")).toBeNull();
     expect(openActLines(null, "measure")).toBeNull();

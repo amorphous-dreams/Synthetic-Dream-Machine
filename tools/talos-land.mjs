@@ -65,7 +65,7 @@ export async function land(open, hands) {
   const about = open.ask.about, head = headOf(about);
   const answerBoth = async (verdict) => {
     await put(open.title, landFields(verdict));
-    if (open.ask.shrine) await append(`${open.ask.shrine}#/work-drives`, `\n${verdictLine({ at: hhmm(now()), about, ...verdict })}\n`).catch(() => {});
+    if (open.ask.shrine) await append(`${open.ask.shrine}/talos`, `\n${verdictLine({ at: hhmm(now()), about, ...verdict })}\n`).catch(() => {});
     return verdict;
   };
   if (head === null) return answerBoth({ outcome: "refused", why: `land-ask-malformed: about=${about ?? ""} names no <branch>@<sha>` });

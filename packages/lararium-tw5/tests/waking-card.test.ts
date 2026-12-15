@@ -4,7 +4,7 @@
  * wiki renders it for a Spirit's stream, folding each integrity by the wake's aperture.
  *
  * The suite boots a test wiki holding the canon template, the weave and working-procedures as they rest in bags/lares, plus a
- * fixture Spirit: its shrine (its #/entry, #/kulana and #/work-drives open acts), its heard cursor, and a stream whose partner
+ * fixture Spirit: its shrine (its #/intent and #/kulana, and the open acts in its course stream `<shrine>/course`), its heard cursor, and a stream whose partner
  * beats carry one finding the stream has not answered. It reads the render `wiki-render` gives the call om sends.
  *
  * Meme: lar:///ha.ka.ba/lares/templates/waking-card
@@ -51,8 +51,9 @@ describe.skipIf(wikiSkip)(`the waking card assembles itself${skipNote}`, () => {
       ...canon("ha.ka.ba/lares/templates/waking-card.mem", WAKING_CARD_URI),
       ...canon("ha.ka.ba/lares/api/pono/weave.mem", "lar:///ha.ka.ba/lares/api/pono/weave"),
       ...canon("ha.ka.ba/lares/api/pono/working-procedures.mem", "lar:///ha.ka.ba/lares/api/pono/working-procedures"),
-      ...carrier(SHRINE, [["#/entry", `! ${PET} ~ a seated spirit's record`], ["#/kulana", "A structure stands in for every count · wobble: a byte budget that slips back in."], ["#/work-drives", "# compose the card from transclusions\n# ✓ name the integrities\n# read a carrier with `lar:///face.pool.lays`, then land it."]])
+      ...carrier(SHRINE, [["#/intent", `! ${PET} ~ a seated spirit's intent`], ["#/kulana", "A structure stands in for every count · wobble: a byte budget that slips back in."], ["#/streams", "<$list/>"]])
         .map((t) => ({ ...t, tags: "lar:///spirit.lane.holds lar:///feed.mail.moves", lane: "read a PR cold", inbox: "secret-box", sealed: "inbox" })),
+      { title: `${SHRINE}/course`, text: "# compose the card from transclusions\n# ✓ name the integrities\n# read a carrier with `lar:///face.pool.lays`, then land it." },
       { title: "lar:///face.pool.lays", tags: `${AFFORDANCE}`, text: "" },
       { title: "lar:///realm.cabal.opens", tags: `${AFFORDANCE}`, text: "" },
       { title: "lar:///face.never.named", text: "" },
@@ -75,7 +76,7 @@ describe.skipIf(wikiSkip)(`the waking card assembles itself${skipNote}`, () => {
     expect(card).toContain(`You stream as ${PET} (the summons' LARES_SUMMONED; your bench rides bench/${PET}/<bearing>) · heard cursor ${SEAT}`);
     // StandTheHouse: the weave folded at measure
     expect(card).toContain("<<~ has name=`#/slots`");
-    expect(card).toContain("The work drives, never a stream.");
+    expect(card).toContain("The intent drives, never a stream.");
     // WorkDrives
     expect(card).toContain("# compose the card from transclusions");
     // CommsViaTiddlywiki: two partner beats unread, the finding marked
@@ -98,7 +99,7 @@ describe.skipIf(wikiSkip)(`the waking card assembles itself${skipNote}`, () => {
     expect(card).toContain("hum consolidates body and mind (laya, settling back into the source)");
     expect(card).toContain("serial or in parallel, each in its own time, weaving asynchronously into one working stage");
     expect(card).toContain("Work in OODA-HA loops until you feel tired, then hum.");
-    expect(card).toContain("Before you hum, land that carry in your shrine's ");
+    expect(card).toContain("Before you hum, land that carry in your own stream (");
     // CloseAnswersAll
     expect(card).toContain(`lares spirit hum ${PET} file=- <<< '<template; shas; tests>'`);
     expect(card).toContain(`[lares.unanswered[${PET}]]`);
@@ -111,7 +112,7 @@ describe.skipIf(wikiSkip)(`the waking card assembles itself${skipNote}`, () => {
     expect(pulse).toContain("The Weave ~ how streams move through one Spirit · ");
     expect(pulse).not.toContain("A Spirit's shrine holds its intent");
     expect(pulse).not.toContain("# compose the card");
-    expect(pulse).toContain(`lares get title=${SHRINE} slot='#/work-drives' recipe=default aperture=arc`);
+    expect(pulse).toContain(`lares get filter='[prefix[${SHRINE}/]sort[title]]' recipe=default`);
     expect(pulse).not.toContain("⚠ luna:");
     expect(pulse).toContain("Work in OODA-HA loops until you feel tired, then hum.");
     expect(pulse).toContain(`lares floor run holder=${PET} -- <command>`);
@@ -156,7 +157,7 @@ describe.skipIf(wikiSkip)(`the waking card assembles itself${skipNote}`, () => {
     const card = render("measure");
     expect(card).toContain("The stack it holds:\n* lane.holds (instance) set\n* message.receives (instance) set\n* feed.mail.moves (instance) set");
     for (const value of ["secret-box", "abc123", "read a PR cold"]) expect(card).not.toContain(value);
-    expect(card.indexOf("The stack it holds")).toBeLessThan(card.indexOf("The work drives"));
+    expect(card.indexOf("The stack it holds")).toBeLessThan(card.indexOf("The intent drives;"));
     expect(render("pulse")).toContain("The stack it holds:\n* lane.holds (instance) set");
   });
 

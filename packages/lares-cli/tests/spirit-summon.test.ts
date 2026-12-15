@@ -85,6 +85,12 @@ vi.mock("../src/verb-call.js", async () => {
     if (verb === "wiki-filter" && args["filter"] === "[all[shadows+tiddlers]prefix[$:/config/lares/forge/]]") {
       return { ...faced, titles: [...h.store.keys()].filter((t) => t.startsWith("$:/config/lares/forge/")) };
     }
+    const streams = /^\[prefix\[(lar:\/\/\/ha\.ka\.ba\/shrine\/spirit\/[^\]]+\/)\]sort\[title\]\]$/.exec(String(args["filter"] ?? ""));
+    if (verb === "wiki-filter" && streams) {
+      // THE STREAMS VIEW: every stream tiddler under the shrine, each with its words.
+      const under = [...h.store].filter(([t]) => t.startsWith(streams[1]!)).sort(([a], [b]) => (a < b ? -1 : 1));
+      return { ...faced, titles: under.map(([t]) => t), entries: under.map(([t, r]) => ({ title: t, fields: { title: t, ...r.fields } })) };
+    }
     if (verb === "wiki-filter" && args["filter"] === "[prefix[lar:///ha.ka.ba/shrine/spirit/]]") {
       return { ...faced, titles: [...h.carriers.keys()].filter((t) => t.startsWith("lar:///ha.ka.ba/shrine/spirit/")) };
     }
@@ -128,11 +134,13 @@ const HAND = () => ({ admit: "hand" }) as never;
 const SEAT = () => ({ refusal: "hand-act-only" }) as never;
 
 const SHRINE = "lar:///ha.ka.ba/shrine/spirit/lares-alpha";
-const ORDERS = "<<~ ahu slot=`#/work-drives`>>\n\nRead PR 412 cold and hand back three findings.\n\n<<~/ahu>>";
+const ORDERS = "<<~ ahu slot=`#/intent`>>\n\nRead PR 412 cold and hand back three findings.\n\n<<~/ahu>>";
+/** The course stream a founding writes: the stream tiddler the `#/streams` view shows. */
+const COURSE_STREAM = `${SHRINE}/course`;
 /** The offering Spirit's shrine standing whole, its pin the canonical hash the meme lens answers. */
-function shrine(orders = ORDERS, drives: string | null = "!! The course entries this Spirit carries\n\n# Read PR 412 cold."): string {
-  if (drives !== null) h.store.set(`${SHRINE}#/work-drives`, { fields: { text: drives }, rev: 1 });
-  h.carriers.set(SHRINE, `${orders}\n<<~ ahu slot=\`#/open\`>>\n<<~/ahu>>\n<<~ ahu slot=\`#/attention\`>>\n<<~/ahu>>\n<<~ ahu slot=\`#/grant\`>>\n<<~/ahu>>`);
+function shrine(orders = ORDERS, drives: string | null = "# Read PR 412 cold."): string {
+  if (drives !== null) h.store.set(COURSE_STREAM, { fields: { text: drives }, rev: 1 });
+  h.carriers.set(SHRINE, `${orders}\n<<~ ahu slot=\`#/kulana\`>>\n<<~/ahu>>\n<<~ ahu slot=\`#/streams\`>>\n<<~/ahu>>`);
   return `${SHRINE}@${createHash("sha256").update(h.carriers.get(SHRINE)!).digest("hex")}`;
 }
 /** The pet every summons here names; each stream of it takes its own bearing (never `#<n>`). */
@@ -334,7 +342,7 @@ describe("summon reads the pinned shrine whole and starts", () => {
     const cap = stub();
     expect(error(await run(summon("reader.cold.n2", `${SHRINE}@${"0".repeat(64)}`), { launch: cap.launch })).code).toBe("shrine-unknown");
     const pin = shrine();
-    shrine("<<~ ahu slot=`#/work-drives`>>\n\nother orders\n\n<<~/ahu>>");
+    shrine("<<~ ahu slot=`#/intent`>>\n\nother orders\n\n<<~/ahu>>");
     const moved = error(await run(summon("reader.cold.n2", pin), { launch: cap.launch }));
     expect(moved.code).toBe("shrine-moved");
     expect(error(await run(summon("reader.cold.n2", `lar:///ha.ka.ba/memory/forge/x@${"0".repeat(64)}`), { launch: cap.launch })).code).toBe("usage");
@@ -464,13 +472,14 @@ describe("the wake reads the pinned shrine and its stream's entry, no mandate re
     expect(text).toContain(`shrine: ${pin} · you wake as cold-reader (cold-reader:writer/reader.cold.n2), offered by hand`);
     expect(text).toContain("lares spirit hum cold-reader bearing=reader.cold.n2 file=-");
     expect(text).not.toContain("cold-reader#");
-    expect(text).toContain(`slot='#/work-drives' aperture=arc`);
+    expect(text).toContain(`slot='#/intent' aperture=arc`);
+    expect(text).toContain(`streams: lares get filter='[prefix[${SHRINE}/]sort[title]]' recipe=default`);
     expect(text).toContain("branch: bench/example/reader.cold.n2");
     expect(text).toContain("model: claude-fable-5-2");
   });
   test("a changed shrine stops the wake and refuses another launch", async () => {
     const pin = shrine();
-    shrine("<<~ ahu slot=`#/work-drives`>>\n\nnew orders\n\n<<~/ahu>>");
+    shrine("<<~ ahu slot=`#/intent`>>\n\nnew orders\n\n<<~/ahu>>");
     expect(error(await run(argv(["om", "cold-reader"], { shrine: pin, bearing: "reader.cold.n2" }))).code).toBe("shrine-moved");
     expect(error(await run(summon("reader.cold.n2", pin))).code).toBe("shrine-moved");
   });
@@ -579,8 +588,7 @@ describe("the wake names its act (the-wake.names.its-act)", () => {
     expect(fieldsOf(wakeOf("reader.cold.n2", pin, { act: ACT }))).toMatchObject({ act: ACT });
     const om = await run(argv(["om", PET], { shrine: pin, bearing: "reader.cold.n2", act: ACT }));
     const text = String(data(om)["text"]);
-    expect(text).toContain("your act: The wake names its act · this #/work-drives act is your task");
-    expect(text).toContain("an #/open line that names another stands stale here");
+    expect(text).toContain("your act: The wake names its act · this act in the streams is your task");
     expect(text.indexOf("your act:")).toBeLessThan(text.indexOf("shrine: "));
   });
   test("the act's slug or its heading names the same wake", async () => {
@@ -612,14 +620,15 @@ describe("the wake names its act (the-wake.names.its-act)", () => {
     expect(error(await run(summon("reader.cold.n2", pin, { act: "!!!" }))).code).toBe("launch-act-malformed");
     expect(fieldsOf(wakeOf("reader.cold.n2", pin, { act: "!!!" }))).toBeNull();
   });
-  test("a returning hum naming landed=<sha> marks the summons's act landed in the shrine's work slot", async () => {
+  test("a returning hum naming landed=<sha> marks the summons's act landed in the stream tiddler that holds it", async () => {
     const pin = shrine(ORDERS, DRIVES);
     await run(summon("reader.cold.n2", pin, { act: ACT }));
     h.store.set(`${M}residue/back-act`, { fields: { text: "done" }, rev: 1 });
     const back = await run(returning("reader.cold.n2", { record: `${M}residue/back-act`, landed: "2061ada51" }));
     expect(back.exit).toBe(0);
     expect(data(back)["actLanded"]).toMatchObject({ marked: true, act: ACT, head: "2061ada51" });
-    const slot = h.store.get(`${SHRINE}#/work-drives`)!.fields["text"]!;
+    expect(data(back)["actLanded"]).toMatchObject({ slot: COURSE_STREAM });
+    const slot = h.store.get(COURSE_STREAM)!.fields["text"]!;
     expect(slot).toContain("# landed 2061ada51 · ''The wake names its act.''");
     expect(slot).toContain("# ''Founding night frictions.''");
     // A second hum finds it landed and marks nothing more.
@@ -632,7 +641,7 @@ describe("the wake names its act (the-wake.names.its-act)", () => {
     h.store.set(`${M}residue/back-act`, { fields: { text: "done" }, rev: 1 });
     const back = await run(returning("reader.cold.n2", { record: `${M}residue/back-act`, landed: "2061ada51" }));
     expect(data(back)["actLanded"]).toMatchObject({ marked: false, why: expect.stringContaining("act=<heading-slug>") });
-    expect(h.store.get(`${SHRINE}#/work-drives`)!.fields["text"]).toBe(DRIVES);
+    expect(h.store.get(COURSE_STREAM)!.fields["text"]).toBe(DRIVES);
     expect(error(await run(returning("reader.cold.n2", { record: `${M}residue/back-act`, landed: "not-a-sha" }))).code).toBe("usage");
   });
 });

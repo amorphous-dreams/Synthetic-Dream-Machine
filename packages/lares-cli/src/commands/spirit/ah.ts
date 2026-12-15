@@ -4,16 +4,16 @@
 import { type HandReading } from "@lararium/node";
 
 import { spanOf } from "./wake.js";
-import { slots } from "./slots.js";
+import { appendToStream, slots, streamFromWake } from "./slots.js";
 
 import { door } from "./door.js";
 import { summons } from "./summon.js";
 
 import { sourceText } from "./words.js";
 
-import { INSTANCE_ID, CAS_ROUNDS, DISTILL_SLOT, SLOT_DIGEST, SPIRIT_RECIPE, SpiritRefusal, ashLedgerOf, bytesOf, foldOut, ledgerDescription, presenceRead, redactedText, tiddlersOf, shq, slotDigest, slotMissing, writerField, cardField, cardSlotHeld, type SpiritAwake, type SpiritRecord, type SpiritTiddler } from "@lararium/mesh/spirit-shrine";
+import { INSTANCE_ID, CAS_ROUNDS, DISTILL_SLOT, fieldsAndHashOf, SLOT_DIGEST, SPIRIT_RECIPE, SpiritRefusal, ashLedgerOf, bytesOf, foldOut, ledgerDescription, presenceRead, redactedText, tiddlersOf, shq, slotDigest, slotMissing, writerField, cardField, cardSlotHeld, type SpiritAwake, type SpiritRecord, type SpiritTiddler } from "@lararium/mesh/spirit-shrine";
 
-import { STACK_SLOT, capLine } from "@lararium/mesh/spirit-stack";
+import { STACK_SLOT, STREAMS_SLOT, capLine, spiritOf } from "@lararium/mesh/spirit-stack";
 
 import { STREAM_STAGE, noteFault, streamRootOf } from "@lararium/tw5/stream-entries";
 import { WEAVE_HEARD_FIELD, freshOf, heardCursorOf, heardEntryOf, heardLedgerMove, movesForward, sessionWriterOf, streamOrderOf, type HeardEntry } from "@lararium/tw5/stream-hearing";
@@ -84,6 +84,19 @@ async function distillMark(args: ParsedArgs, ctx: C, pet: string): Promise<numbe
   return 0;
 }
 
+/** Land words in this body's own stream tiddler, `<shrine>/<bearing>`; the bearing reads off the summoned wake, never off a guess. */
+async function streamAdd(args: ParsedArgs, pet: string, words: string): Promise<number> {
+  const recordRead = async (a: ParsedArgs, label: string, title: string) => fieldsAndHashOf(await door(a, label, "tiddler-get", { recipe: SPIRIT_RECIPE, title }));
+  const stream = await streamFromWake(recordRead, args, pet, process.env);
+  const receipt = await appendToStream(door, args, spiritOf(pet), stream, words.endsWith("\n") ? words : `${words}\n`);
+  const title = `${spiritOf(pet)}/${stream}`;
+  emit(args, {
+    ok: true, data: { pet, stream: title, ...receipt },
+    human: () => console.log(`${String(receipt["decision"])}: ${title}`),
+  });
+  return 0;
+}
+
 async function ah(args: ParsedArgs, ctx: C): Promise<number> {
   const pet = petOf(args, "ah");
   if (args.flags["new"] === true) return await newShrine(args, pet);
@@ -93,6 +106,10 @@ async function ah(args: ParsedArgs, ctx: C): Promise<number> {
   const slot = wordOf(args.options["slot"]);
   // NO SLOT, WORDS GIVEN: a beat on the Spirit's stream, answered with what its siblings wrote since this instance's cursor.
   if (slot === null && args.options["add"] === undefined && (wordOf(args.options["file"]) !== null || typeof args.options["text"] === "string")) return await weaveBeat(args, ctx, pet);
+  // NO SLOT, add= GIVEN (or the view named): the words land in this stream's own tiddler, `<shrine>/<bearing>`, never in the
+  // `#/streams` view, which holds no words of its own (lar:///ha.ka.ba/memory/rulings/shrine-streams-as-tiddlers).
+  if ((slot === null || slot === STREAMS_SLOT) && typeof args.options["add"] === "string") return await streamAdd(args, pet, args.options["add"]);
+  if (slot === STREAMS_SLOT) throw new DoorUsage(`${STREAMS_SLOT} reads as a view over the shrine's stream tiddlers and holds no words; land words in your own stream: \`lares spirit ah ${pet} add=<words>\``);
   if (!slot || !/^#\/[^\s$]+$/.test(slot)) throw new DoorUsage(`slot='#/<name>' names the slot to true (\`lares spirit hum ${pet}\` lists them), or text=<one line> lands a beat on the stream`);
   const file = wordOf(args.options["file"]);
   const text = typeof args.options["text"] === "string" ? args.options["text"] : null;
@@ -279,8 +296,8 @@ async function openCluesLine(args: ParsedArgs, stream: string): Promise<string |
 const STREAM_FIELDS = ["title", "stream", "prev", "re", "to", "note", "tags"] as const;
 /** The most pages a stream listing walks; a graph past it reads partial, and a partial graph folds nothing. */
 const STREAM_PAGES = 256;
-/** The slot settled entries fold into where `slot=` names none: the shrine's open loops, which they close. */
-const STREAM_FOLD_SLOT = "#/open";
+/** The slot settled entries fold into where `slot=` names none: the shrine's `#/kulana`, where every distill lands. */
+const STREAM_FOLD_SLOT = "#/kulana";
 
 /** Every stream entry the view holds, page by page; a listing that never ends refuses, since a partial graph misreads heads and seen. */
 async function streamEntries(args: ParsedArgs): Promise<Entry[]> {
