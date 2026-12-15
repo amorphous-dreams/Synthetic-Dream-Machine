@@ -26,7 +26,9 @@ describe("the launch seam lands a breathing record in the forge wiki (the shore 
     const title = (first as { ask: string }).ask;
     expect(title).toBe(WAKE);
     expect(w.calls.every((c) => c.args["recipe"] === "forge")).toBe(true);
-    expect(w.records.get(title)).toMatchObject({ tags: "wake", breath: "ask", cap: "claude-cli", prompt: "wake line", cwd: "/home/forge" });
+    expect(w.records.get(title)).toMatchObject({ tags: "wake", breath: "ask", cap: "claude-cli", cwd: "/home/forge" });
+    // No prompt rides the record: the forge speaks the one line from the wake's nouns (wake.speaks.the-nouns).
+    expect(w.records.get(title)).not.toHaveProperty("prompt");
     expect(w.records.get(title)!["asked"]).toMatch(/^\d{4}-\d\d-\d\dT/);
     // THE YANG RESIDUE BURNS: no ask-*, round, launched-* field rides the record.
     expect(Object.keys(w.records.get(title)!).filter((k) => /^(ask-|launched|answered-|refused-)/.test(k))).toEqual([]);

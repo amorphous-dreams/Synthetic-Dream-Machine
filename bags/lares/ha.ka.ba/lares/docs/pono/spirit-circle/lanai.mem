@@ -35,7 +35,7 @@ The lanai stands on the host, in a realm's porch: `<house>/realms/herm/lanai/<pe
 
 `tools/porch-launch.mjs` stands the room, takes its argv from the one launch plan (`tools/summon-launch.mjs`, doors-only), opens the logs and starts the body; the wake record takes `om` at start and `hum` at the end. Both harnesses ran there live on 2026-12-15: each read its shrine through the door with no shell, and a Codex body landed a line after a live search of upstream.
 
-''The forge holds no lanai.'' Inside the forge, `lares mcp aho` answers as `iris` and loops `child-unresolved`: `resolveLaresSurface` (`packages/lares-cli/src/mcp-resolve.ts`) needs the host's surface or a native seat, and the forge holds neither. `lar:///ha.ka.ba/lararium/place/forge-lanai` keeps that as evidence (`lares-door: no`), and `tools/place-match.mjs` places a door-needing reader on the herm porch alone. The forge keeps its benches.
+''The forge holds no lanai.'' Inside the forge, `lares mcp aho` answers as `iris` and loops `child-unresolved`: `resolveLaresSurface` (`packages/lares-cli/src/mcp-resolve.ts`) needs the host's surface or a native seat, and the forge holds neither. `lar:///ha.ka.ba/lararium/place/forge-lanai` keeps that as evidence (`lares-door: no`), and kilo's placement (`placeOwed` in `packages/lararium-tw5/src/kilo-place.ts`) places a door-needing reader on the herm porch alone. The forge keeps its benches.
 
 <<~/ahu>>
 
@@ -82,7 +82,7 @@ The porch stands; the target reads the lanai as an affordance each realm declare
 
 !! Open
 
-* Who hears a porch wake: a host keeper that hears wake records naming `place=herm-porch` (answered by `place-match`) and calls `launchPorch`, no familiar hand between.
+* Who hears a porch wake: a host keeper that hears wake records naming `place=herm-porch` (placed by kilo's `placeOwed`) and calls `launchPorch`, no familiar hand between.
 * Whether a token refresh writes through the credentials link or replaces it with a file.
 * The circle's journal for a dark house: a sprite inside the vessel cannot run while the house sleeps, so the ask must wait in a record the next light reads.
 * A lanai arm and a forge arm on one shrine: the parallel-streams test (two arms of one spirit, 2026-12-15) held two-way contact through the working slot; more arms and a crowding bound stay untested.
@@ -101,6 +101,6 @@ The porch stands; the target reads the lanai as an affordance each realm declare
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;AHgnfvBFSwSOmTCQYhErsPVuvko4D5wR3_m5Hj4nJ5I`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;m3cWGABnEfhEaPu9p4gjqC8yXuZS__5llsOWXxYYSzc`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -19,6 +19,16 @@ describe("a stream appends to its own shrine tiddler", () => {
     const badBearing = async () => ({ fields: { to: "kahakaha", bearing: "../another" }, hash: null });
     await expect(streamFromWake(badBearing, parseArgs([]), "kahakaha", env)).rejects.toThrow("spirit-stream-unidentified");
   });
+  test("reads the stream a kilo wake speaks (wake.speaks.the-nouns): its stream's name, or the act an #/intent wake names", async () => {
+    const wake = "lar:///ha.ka.ba/memory/wake/owed-0123456789abcdef";
+    const env = { LARES_SUMMONED: `kahakaha@${wake}` };
+    const shrine = "lar:///ha.ka.ba/shrine/spirit/kahakaha";
+    const of = (fields: Record<string, string>) => async () => ({ fields, hash: null });
+    expect(await streamFromWake(of({ to: "kahakaha", stream: `${shrine}/streams.wire.the-verbs` }), parseArgs([]), "kahakaha", env)).toBe("streams.wire.the-verbs");
+    expect(await streamFromWake(of({ to: "kahakaha", stream: `${shrine}#/intent`, act: "ship-crates" }), parseArgs([]), "kahakaha", env)).toBe("ship-crates");
+    await expect(streamFromWake(of({ to: "kahakaha", stream: `${shrine}#/intent` }), parseArgs([]), "kahakaha", env)).rejects.toThrow("spirit-stream-unidentified");
+    await expect(streamFromWake(of({ to: "kahakaha", stream: "lar:///ha.ka.ba/shrine/spirit/another/x.y.z" }), parseArgs([]), "kahakaha", env)).rejects.toThrow("spirit-stream-unidentified");
+  });
   test("creates and appends plain words through the tiddler door", async () => {
     const calls: Record<string, unknown>[] = [];
     const door = async (_args: ReturnType<typeof parseArgs>, _label: string, verb: string, args: Record<string, unknown>) => {

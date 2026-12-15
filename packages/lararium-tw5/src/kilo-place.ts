@@ -16,9 +16,11 @@
  * Records:
  *   `lar:///ha.ka.ba/shrine/spirit/<pet>#/intent` and `lar:///ha.ka.ba/shrine/spirit/<pet>/<stream>` the sources kilo reads.
  *   `lar:///ha.ka.ba/lararium/place/<slug>` a place's declared affordances (the porch's and the forge's own records).
- *   `lar:///ha.ka.ba/memory/wake/owed-<key>` the wake kilo writes: `tags: wake`, `breath: ask`, `place`, `owed` (the source
- *       title), `to` (the pet), `shrine`, `act` (the heading's slug), `prompt`; `<key>` hashes the source and the act's slug, so a
- *       re-read names the same wake.
+ *   `lar:///ha.ka.ba/memory/wake/owed-<key>` the wake kilo writes, speaking its nouns (wake.speaks.the-nouns): `tags: wake`,
+ *       `breath: ask`, `to` (the pet), `stream` (the source's whole title, `<shrine>#/intent` or `<shrine>/<stream>`), `place`,
+ *       `shrine`, then `owed` (the source title), `act` (the heading's slug) and `text` (the words a reader sees). It carries no
+ *       prompt: the keeper speaks the one line from the nouns (`lares spirit om <pet> stream=<stream>`), and the body reads its
+ *       shrine live. `<key>` hashes the source and the act's slug, so a re-read names the same wake.
  *   `lar:///ha.ka.ba/lararium/kilo/unmatched/<key>` stands while no place meets an owed act, naming the clause; it leaves when a
  *       place answers or the act closes.
  *   `lar:///ha.ka.ba/lararium/kau/kilo` the wiki's pointer: kilo wakes only where it stands; its `bound` names the crowding count.
@@ -170,9 +172,9 @@ export function placeOwed(owed: Fields, places: ReadonlyMap<string, Fields>): Pl
   return { placed, place: places.get(placed)! };
 }
 
-/** The words a woken body reads first: who it wakes as, where its shrine stands, and the act it owes. */
-export const wakePromptOf = (act: OwedAct): string =>
-  `Wake as ${act.pet}: read your shrine ${act.shrine} (#/intent, #/kulana and its streams) and work the act it owes in ${act.stream}, "${act.heading}" (act=${act.slug}): ${act.words}`;
+/** The words the wake shows a reader: who it wakes, where its shrine stands, and the act it owes (the body reads them live). */
+export const wakeTextOf = (act: OwedAct): string =>
+  `Wake ${act.pet}: the act it owes in ${act.source}, "${act.heading}" (act=${act.slug}): ${act.words}`;
 
 /** The wake a placed owed act asks: who, where, which act, then what the place declares the keeper reads. */
 export function wakeFieldsOf(act: OwedAct, placed: string, place: Fields): Record<string, string> {
@@ -180,8 +182,8 @@ export function wakeFieldsOf(act: OwedAct, placed: string, place: Fields): Recor
     ...(act.fields["cap"] ? { cap: act.fields["cap"] } : {}),
     ...(act.fields["model"] ? { model: act.fields["model"] } : {}),
     title: `${WAKE}owed-${act.key}`,
-    tags: "wake", breath: "ask", place: placed, owed: act.source,
-    to: act.pet, shrine: act.shrine, stream: act.stream, act: act.slug, prompt: wakePromptOf(act),
+    tags: "wake", breath: "ask", to: act.pet, stream: act.source, place: placed, shrine: act.shrine,
+    owed: act.source, act: act.slug, text: wakeTextOf(act),
     // The porch starts only a doors-only body; a place that declares doors-only hands the keeper that word.
     ...(place["doors-only"] === "yes" ? { "doors-only": "true" } : {}),
   };

@@ -202,6 +202,28 @@ describe("a wake crosses as msg", () => {
   });
 });
 
+describe("the wake speaks the nouns (wake.speaks.the-nouns): om on a stream reads its shrine live", () => {
+  const OWN = `lar:///ha.ka.ba/shrine/spirit/${PET}`;
+  const STREAM = `${OWN}/reader.cold.n2`;
+  const KILO_WAKE = `${M}wake/owed-0123456789abcdef`;
+  afterEach(() => { vi.unstubAllEnvs(); });
+  test("om stream=<shrine>/<stream> leads with the stream, no pin held; the wake this process woke under hands its act", async () => {
+    h.carriers.set(OWN, `${ORDERS}\n<<~ ahu slot=\`#/kulana\`>>\n<<~/ahu>>`);
+    h.store.set(KILO_WAKE, { fields: { tags: "wake", to: PET, stream: STREAM, place: "forge-node", act: "read-the-far-bank", breath: "om" }, rev: 1 });
+    vi.stubEnv("LARES_SUMMONED", `${PET}@${KILO_WAKE}`);
+    const om = await run(argv(["om", PET], { stream: STREAM }));
+    expect(om.exit).toBe(0);
+    const text = String(data(om)["text"]);
+    expect(text).toContain(`stream: ${STREAM} · you wake as ${PET}, serving the stream your wake names; its shrine reads live, never pinned`);
+    expect(text).toContain("your act: read-the-far-bank");
+    expect(text).toContain(`(it lands in ${STREAM}, never in the view)`);
+  });
+  test("a stream of another pet's shrine refuses as usage, and a shrine no carrier answers refuses shrine-unknown", async () => {
+    expect(error(await run(argv(["om", PET], { stream: `${SHRINE}/reader.cold.n2` }))).code).toBe("usage");
+    expect(error(await run(argv(["om", PET], { stream: STREAM }))).code).toBe("shrine-unknown");
+  });
+});
+
 describe("the summons door trues (founding night)", () => {
   const HEX = "ab".repeat(32);
   test("two wakes on one bearing stamp their own summoned entries", async () => {
@@ -223,7 +245,7 @@ describe("the summons door trues (founding night)", () => {
     const hex = pin.split("@")[1]!;
     const cap = stub();
     expect((await run(summon("reader.cold.n2", `${SHRINE}@sha256:${hex}`), { launch: cap.launch })).exit).toBe(0);
-    expect(cap.asks[0]).toMatchObject({ on: wakeOf("reader.cold.n2", pin), prompt: expect.stringContaining(`shrine=${pin} `) });
+    expect(cap.asks[0]).toMatchObject({ on: wakeOf("reader.cold.n2", pin), prompt: `lares spirit om ${PET} stream=lar:///ha.ka.ba/shrine/spirit/${PET}/reader.cold.n2` });
   });
   test("a note and an about ride the summoned entry and the wake, under errand fields beside the entry's own", async () => {
     const pin = shrine(ORDERS, null);
@@ -314,7 +336,7 @@ describe("summon reads the pinned shrine whole and starts", () => {
     const r = await run(summon("reader.cold.n2", pin, { model: "claude-fable-5-2", branch: "bench/example/reader.cold.n2" }), { launch: cap.launch });
     expect(r.exit).toBe(0);
     expect(cap.asks).toHaveLength(1);
-    expect(cap.asks[0]).toMatchObject({ cap: "claude-cli", model: "claude-fable-5-2", branch: "bench/example/reader.cold.n2", prompt: `wake as cold-reader (cold-reader:writer/reader.cold.n2): lares spirit om cold-reader shrine=${pin} bearing=reader.cold.n2` });
+    expect(cap.asks[0]).toMatchObject({ cap: "claude-cli", model: "claude-fable-5-2", branch: "bench/example/reader.cold.n2", prompt: "lares spirit om cold-reader stream=lar:///ha.ka.ba/shrine/spirit/cold-reader/reader.cold.n2" });
     expect(data(r)).toMatchObject({ decision: "launched", pet: PET, bearing: "reader.cold.n2", address: "cold-reader:writer/reader.cold.n2", shrine: pin, pid: 4242, offerer: "hand" });
     expect(cap.asks[0]).not.toHaveProperty("allowedTools");
     expect(data(r)).not.toHaveProperty("reach");
@@ -380,8 +402,8 @@ describe("one bench binds worker bodies only", () => {
     expect(asks[0]).toMatchObject({ branch: null, cwd: "/home/forge" });
     expect(fieldsOf(wakeOf("reader.cold.n13", pin, { kind: "thought" }))).toMatchObject({ breath: "om", bench: "/home/forge" });
     expect(fieldsOf(wakeOf("reader.cold.n13", pin, { kind: "thought" }))).not.toHaveProperty("branch");
-    // The kind alone carries the grant: a thought reads.
-    expect(asks[0]!.prompt).toContain("wake as cold-reader (cold-reader:reader/reader.cold.n13)");
+    // The kind alone carries the grant, on the record's address: a thought reads; the line speaks the stream alone.
+    expect(asks[0]!.prompt).toBe("lares spirit om cold-reader stream=lar:///ha.ka.ba/shrine/spirit/cold-reader/reader.cold.n13");
     expect(fieldsOf(wakeOf("reader.cold.n13", pin, { kind: "thought" }))).toMatchObject({ address: "cold-reader:reader/reader.cold.n13" });
   });
   test("the stream's kind names worker or thought alone", async () => {
@@ -405,11 +427,11 @@ describe("the edge keys on the launch, the entry carries it", () => {
     const pin = shrine();
     await run(summon("reader.cold.n2", pin, { model: "claude-fable-5-2" }));
     expect(fieldsOf(wakeOf("reader.cold.n2", pin, { model: "claude-fable-5-2" }, "hand", 1))).toMatchObject({
-      tags: "wake", offerer: "hand", to: PET, bearing: "reader.cold.n2", address: "cold-reader:writer/reader.cold.n2", shrine: pin, face: "1", cap: "claude-cli", model: "claude-fable-5-2", breath: "om", pid: "4242", "offered-as": "hand",
+      tags: "wake", offerer: "hand", to: PET, stream: "lar:///ha.ka.ba/shrine/spirit/cold-reader/reader.cold.n2", bearing: "reader.cold.n2", address: "cold-reader:writer/reader.cold.n2", shrine: pin, face: "1", cap: "claude-cli", model: "claude-fable-5-2", breath: "om", pid: "4242", "offered-as": "hand",
     });
     // THE SUMMONS RECORD'S YANG RESIDUE BURNS: the wake msg carries no number, launch hash, entry pointer under the old name, or launched-* receipt.
     const wake = fieldsOf(wakeOf("reader.cold.n2", pin, { model: "claude-fable-5-2" }, "hand", 1))!;
-    expect(Object.keys(wake).filter((k) => /^(instance|pet|launch-hash|launch-cap|forked|stream|summoner-stream|launched.*|ask-.*|answered-round|refused-round)$/.test(k))).toEqual([]);
+    expect(Object.keys(wake).filter((k) => /^(instance|pet|launch-hash|launch-cap|forked|prompt|summoner-stream|launched.*|ask-.*|answered-round|refused-round)$/.test(k))).toEqual([]);
   });
   test("twice with differing params: each first entry captures its own flags and the pin, and the shrine hash stays fixed", async () => {
     const pin = shrine();
@@ -584,7 +606,8 @@ describe("the wake names its act (the-wake.names.its-act)", () => {
     const cap = stub();
     const r = await run(summon("reader.cold.n2", pin, { act: "The wake names its act" }), { launch: cap.launch });
     expect(r.exit).toBe(0);
-    expect(cap.asks[0]!.prompt).toBe(`wake as ${PET} (${PET}:writer/reader.cold.n2): lares spirit om ${PET} shrine=${pin} bearing=reader.cold.n2 act=${ACT}`);
+    // The act rides the wake record, never the line (wake.speaks.the-nouns).
+    expect(cap.asks[0]!.prompt).toBe(`lares spirit om ${PET} stream=lar:///ha.ka.ba/shrine/spirit/${PET}/reader.cold.n2`);
     expect(fieldsOf(wakeOf("reader.cold.n2", pin, { act: ACT }))).toMatchObject({ act: ACT });
     const om = await run(argv(["om", PET], { shrine: pin, bearing: "reader.cold.n2", act: ACT }));
     const text = String(data(om)["text"]);

@@ -20,12 +20,12 @@
 import { PET_NAME_LAW, SpiritRefusal, fieldsAndHashOf, shq, tiddlersOf, titlesOf } from "@lararium/mesh/spirit-shrine";
 import {
   FORGE_CRAFT, LAUNCH_KEYS, SPIRIT_BEARING, WAKE_TAG, canonicalHex, wakeRead, wakeWrite, launchDoorsOnly, launchFields, launchKind, launchHolds, launchModel, launchOf, launchRead,
-  omLine, paramOf, refLine, pinLine, shrineHolds, shrinePinOf, shrineWakeLines, streamTagOf, summonCall, wakeLine,
+  omLine, paramOf, refLine, pinLine, shrineHolds, shrinePinOf, shrineWakeLines, streamInstanceOf, streamPartsOf, streamTagOf, streamWakeLines, summonCall, wakeLine, wakeStreamOf,
   type ServedAct, type ShrinePin, type StreamTag, type SummonLaunch,
 } from "@lararium/mesh/spirit-summons";
 import { findWorkAct, streamsFilterAt, streamsViewText, workSlotActs } from "@lararium/mesh/spirit-stack";
 import { NOTE_MAX, readStream } from "@lararium/tw5/stream-entries";
-import { summonedStream } from "../summoned-stream.js";
+import { summonedBreath, summonedStream } from "../summoned-stream.js";
 import { emit } from "../render.js";
 import { DoorUsage, wordOf, type DoorAnswer } from "./door-call.js";
 import type { ParsedArgs } from "../parse-args.js";
@@ -84,7 +84,8 @@ const tagged = (tags: string | undefined, tag: string): string => (tags ?? "").s
 /** The fields a body's wake carries for the forge to read off its shore: the breath, the moment asked, then the launch. Pure. */
 export function askFields(ask: Omit<LaunchAsk, "on">, asked: string): Record<string, string> {
   return {
-    breath: "ask", asked, cap: ask.cap, prompt: ask.prompt, cwd: ask.cwd,
+    // No prompt rides the record: the forge speaks the one line from the wake's nouns (to, stream, face; wake.speaks.the-nouns).
+    breath: "ask", asked, cap: ask.cap, cwd: ask.cwd,
     ...(ask.model === null ? {} : { model: ask.model }),
     ...(ask.log === null ? {} : { log: ask.log }), ...(ask.branch == null ? {} : { branch: ask.branch }),
     ...(ask.doorsOnly === true ? { "doors-only": "true" } : {}),
@@ -468,7 +469,9 @@ async function summonedEntry(ctx: Pick<SummonCtx, "door">, tag: StreamTag, pin: 
  * held to its pin a second time, then the stream's own `summoned` entry (its pet, its bearing) read for the launch, and the lines
  * the wake leads with. The tag's `instance` names the session key the wake's presence takes. Null where the line names no shrine.
  */
-export async function shrineWake(args: ParsedArgs, ctx: Pick<SummonCtx, "door" | "face">, pet: string): Promise<{ tag: StreamTag; shrine: ShrinePin; launch: SummonLaunch | null; lead: string } | null> {
+export async function shrineWake(args: ParsedArgs, ctx: Pick<SummonCtx, "door" | "face">, pet: string, env: Readonly<Record<string, string | undefined>> = process.env): Promise<{ tag: StreamTag; shrine: ShrinePin; launch: SummonLaunch | null; lead: string } | null> {
+  const streamWord = wordOf(args.options["stream"]);
+  if (streamWord !== null && wordOf(args.options["shrine"]) === null) return await streamWake(ctx, pet, streamWord, env);
   if (wordOf(args.options["shrine"]) === null) return null;
   const tag = streamTagOf(pet, wordOf(args.options["bearing"]));
   if (tag === null) throw new DoorUsage(`a wake under a shrine names the bearing its stream takes, a three-term ha.ka.ba root: \`lares spirit om ${pet} shrine=<uri>@<hash> bearing=<ha.ka.ba>\``);
@@ -484,4 +487,22 @@ async function servedActOf(ctx: Pick<SummonCtx, "door">, pin: ShrinePin, launch:
   if (named === null) return null;
   const act = findWorkAct(await streamsAt(ctx, "om", pin.uri), named);
   return act === null ? null : { slug: act.slug, heading: act.heading, text: act.text, landed: act.landed };
+}
+
+/**
+ * THE WAKE ON A STREAM (wake.speaks.the-nouns: `lares spirit om <pet> stream=<shrine>/<stream>`, the one line every keeper speaks
+ * from a wake record's nouns): the stream names its own shrine, which reads LIVE, never held to a pin; the wake record this
+ * process woke under (`LARES_SUMMONED`), where it names this pet and this stream, hands its act and its errand. The session key
+ * derives from the pet and the stream's title.
+ */
+async function streamWake(ctx: Pick<SummonCtx, "door" | "face">, pet: string, word: string, env: Readonly<Record<string, string | undefined>>): Promise<{ tag: StreamTag; shrine: ShrinePin; launch: null; lead: string }> {
+  const stream = streamPartsOf(word);
+  if (stream === null || stream.pet !== pet) throw new DoorUsage(`stream= names a stream of ${pet}'s own shrine, its #/intent slot or a stream tiddler: \`lares spirit om ${pet} stream=lar:///ha.ka.ba/shrine/spirit/${pet}/<stream>\` (got "${word}")`);
+  const live = await shrineHashAt(ctx, "om", stream.shrine);
+  if (live === null) throw new SpiritRefusal("shrine-unknown", `shrine-unknown: no whole carrier answers ${stream.shrine} under the face that answered; nothing woke. Read it: \`lares get title=${shq(stream.shrine)} aperture=measure\``, 4);
+  const breath = summonedStream(env) === pet ? summonedBreath(env) : null;
+  const read = breath === null ? null : (await fieldsAt(ctx, "om", breath, FORGE_RECIPE)).fields;
+  const wake = read !== null && wakeStreamOf(read)?.title === stream.title ? read : null;
+  const tag: StreamTag = { pet, bearing: stream.name, instance: streamInstanceOf(pet, stream.title) };
+  return { tag, shrine: { uri: stream.shrine, hash: live, pet }, launch: null, lead: streamWakeLines(stream, ctx.face(), wake) };
 }

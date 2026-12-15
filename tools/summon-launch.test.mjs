@@ -10,12 +10,14 @@ import { join } from "node:path";
 import { createHash } from "node:crypto";
 import assert from "node:assert/strict";
 import { EventEmitter } from "node:events";
-import { LAUNCH_CAPS, LaunchRefused, WAKE_LINE, claudeProjectEnv, codexPreflight, launchPlan, run } from "./summon-launch.mjs";
+import { LAUNCH_CAPS, LaunchRefused, WAKE_LINE, claudeProjectEnv, codexPreflight, launchPlan, run, wakeLineOfRecord } from "./summon-launch.mjs";
 import * as core from "../packages/lararium-mesh/dist/spirit-summons.js";
 
 const HASH = "ab".repeat(32);
 const SHRINE = "lar:///ha.ka.ba/shrine/spirit/lares-alpha";
-const LINE = `wake as cold-reader (cold-reader:writer/reader.cold.reads): lares spirit om cold-reader shrine=${SHRINE}@${HASH} bearing=reader.cold.reads`;
+const OWN = "lar:///ha.ka.ba/shrine/spirit/cold-reader";
+const STREAM = `${OWN}/reader.cold.reads`;
+const LINE = `lares spirit om cold-reader stream=${STREAM}`;
 
 test("each cap carries the checkout seed byte-for-byte in system instructions", () => {
   const seed = readFileSync(new URL("../bags/lares/ha.ka.ba/lares/api/noosphere-boot.mem", import.meta.url), "utf8");
@@ -47,20 +49,24 @@ test("a Codex seat reads the whole project copy of the seed: the doc budget outg
   assert.ok(Number(flag.split("=")[1]) > Buffer.byteLength(seed));
 });
 
-test("each cap hands the shrine pin and its bearing ahead of the environment read, and refuses a work= or mandate= line", () => {
+test("each cap hands the stream and its shrine ahead of the environment read, and refuses a pin, a grant, an address or a work= line", () => {
   for (const cap of ["claude-cli", "codex-cli"]) {
     const plan = launchPlan({ cap, prompt: LINE });
     const prompt = cap === "claude-cli" ? plan.argv[plan.argv.indexOf("-p") + 1] : plan.argv.at(-1);
-    assert.ok(prompt.includes(`from=\x60${SHRINE}@${HASH}\x60`));
-    assert.ok(prompt.includes(`to=\x60${SHRINE}\x60`));
-    assert.ok(prompt.includes(`lares spirit om cold-reader shrine=${SHRINE}@${HASH} bearing=reader.cold.reads`));
+    assert.ok(prompt.includes(`from=\x60${STREAM}\x60`));
+    assert.ok(prompt.includes(`to=\x60${OWN}\x60`));
+    assert.ok(prompt.includes(`\n${LINE}\n`));
     assert.ok(prompt.indexOf("lares spirit om") < prompt.indexOf("lares get title=lar:///ha.ka.ba/herm/operator-environment recipe=herm"));
-    assert.equal(plan.shrine, `${SHRINE}@${HASH}`);
+    assert.deepEqual([plan.pet, plan.stream, plan.shrine, plan.bearing, plan.address], ["cold-reader", STREAM, OWN, "reader.cold.reads", "cold-reader/reader.cold.reads"]);
     assert.throws(() => launchPlan({ cap, prompt: `${LINE} work=lar:///w/x` }), /launch-prompt-malformed/);
-    assert.throws(() => launchPlan({ cap, prompt: LINE.replace("shrine=", "mandate=") }), /launch-prompt-malformed/);
-    assert.throws(() => launchPlan({ cap, prompt: LINE.replace("bearing=reader.cold.reads", "bearing=reader.warm.reads") }), /launch-prompt-malformed/);
-    assert.throws(() => launchPlan({ cap, prompt: `wake as cold-reader#00002: lares spirit om cold-reader shrine=${SHRINE}@${HASH} instance=00002` }), /launch-prompt-malformed/);
+    assert.throws(() => launchPlan({ cap, prompt: `${LINE} act=read-it` }), /launch-prompt-malformed/, "the act rides the record, never the line");
+    assert.throws(() => launchPlan({ cap, prompt: `wake as cold-reader (cold-reader:writer/reader.cold.reads): lares spirit om cold-reader shrine=${SHRINE}@${HASH} bearing=reader.cold.reads` }), /launch-prompt-malformed/, "the pinned line burned");
+    assert.throws(() => launchPlan({ cap, prompt: LINE.replace("stream=", "mandate=") }), /launch-prompt-malformed/);
+    assert.throws(() => launchPlan({ cap, prompt: `lares spirit om cold-reader stream=${SHRINE}/reader.cold.reads` }), /launch-prompt-malformed/, "a stream of another pet's shrine");
   }
+  // An #/intent stream wakes the same way; its file and branch word reads `intent`.
+  const intent = launchPlan({ cap: "claude-cli", prompt: `lares spirit om cold-reader stream=${OWN}#/intent face=2` });
+  assert.deepEqual([intent.stream, intent.bearing, intent.face, intent.address], [`${OWN}#/intent`, "intent", "2", "cold-reader/#/intent"]);
 });
 
 /** A spawn that records its call and stands (or fails) on the next tick. */
@@ -127,6 +133,26 @@ test("the wake line welds to the mesh core: one pattern, imported from the built
   assert.equal(core.WAKE_LINE.flags, "");
 });
 
+test("the line from the record welds to the mesh core: the tool and the core speak one line from the same nouns", () => {
+  const records = [
+    { to: "cold-reader", stream: STREAM },
+    { to: "cold-reader", stream: "reader.cold.reads", face: "1" },
+    { to: "cold-reader", stream: "#/intent" },
+    { to: "cold-reader", stream: `${OWN}#/intent`, face: "0" },
+    { to: "cold-reader", stream: `${SHRINE}/reader.cold.reads` },
+    { to: "cold-reader" }, { stream: STREAM }, { to: "Cold", stream: "x" }, { to: "cold-reader", stream: STREAM, face: "-1" },
+  ];
+  for (const fields of records) assert.equal(wakeLineOfRecord(fields), core.wakeLineOfRecord(fields), JSON.stringify(fields));
+  assert.equal(wakeLineOfRecord(records[1]), `${LINE} face=1`);
+  assert.equal(wakeLineOfRecord(records[4]), null, "a stream of another pet speaks no line");
+  // The core's own summons speaks the same line through launchPlan.
+  const pin = core.shrinePinOf(`${OWN}@${HASH}`);
+  const launch = core.launchOf(core.streamTagOf("cold-reader", "reader.cold.reads"), pin, {}, "hand", 1);
+  assert.equal(core.wakeLine(launch), `${LINE} face=1`);
+  assert.equal(wakeLineOfRecord(core.wakeWrite(launch).fields), core.wakeLine(launch));
+  assert.equal(launchPlan({ cap: "claude-cli", prompt: core.wakeLine(launch) }).stream, STREAM);
+});
+
 test("a workdir the host holds none of refuses launch-workdir-absent, and nothing starts", async () => {
   const { calls, spawn } = fakeSpawn();
   const { exit, out } = await answer(["cap=claude-cli", `prompt=${LINE}`, "cwd=/srv/none"], { spawn, holdsDir: () => false });
@@ -152,12 +178,12 @@ test("the instance's stream appends to the log the launch names; a log that take
 });
 
 test("any prompt past the one line refuses, and nothing starts", async () => {
-  for (const prompt of [`${LINE}\nand also read this brief`, "do the task", `${LINE} --dangerously-skip-permissions`, LINE.replace("om cold-reader", "om other-pet"), LINE.replace(HASH, "abc")]) {
+  for (const prompt of [`${LINE}\nand also read this brief`, "do the task", `${LINE} --dangerously-skip-permissions`, LINE.replace("om cold-reader", "om other-pet"), LINE.replace("/cold-reader/", "/other-pet/"), LINE.replace("stream=lar:///", "stream=lar://x@y/")]) {
     const { calls, spawn } = fakeSpawn();
     const { exit, out } = await answer(["cap=claude-cli", `prompt=${prompt}`], { spawn });
     assert.equal(exit, 2, prompt);
     assert.equal(out.code, "launch-prompt-malformed");
-    assert.match(out.message, /lares msg to=<pet> shrine=/, "the refusal names its cure");
+    assert.match(out.message, /lares msg to=<pet> bearing=/, "the refusal names its cure");
     assert.equal(calls.length, 0);
   }
 });
@@ -307,9 +333,9 @@ test("a named log holds the body's stdout, stderr and exit code, and the answer 
   assert.equal(out.log, held);
   assert.equal(typeof calls[0].opts.stdio[1], "number");
   assert.equal(calls[0].opts.stdio[1], calls[0].opts.stdio[2]);
-  assert.match(readFileSync(held, "utf8"), /== body start cold-reader:writer\/reader.cold.reads cap=claude-cli pid=4242/);
+  assert.match(readFileSync(held, "utf8"), /== body start cold-reader\/reader.cold.reads cap=claude-cli pid=4242/);
   calls[0].child.emit("exit", 3, null);
-  assert.match(readFileSync(held, "utf8"), /== body exit cold-reader:writer\/reader.cold.reads code=3 signal=none/);
+  assert.match(readFileSync(held, "utf8"), /== body exit cold-reader\/reader.cold.reads code=3 signal=none/);
 });
 
 test("a launch with no named log holds nothing and names no log", async () => {

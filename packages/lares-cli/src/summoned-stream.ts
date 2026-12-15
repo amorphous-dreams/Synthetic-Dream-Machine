@@ -14,7 +14,8 @@ export function summonedStream(env: Readonly<Record<string, string | undefined>>
   return pet;
 }
 
-const WAKE = /^lar:\/\/\/ha\.ka\.ba\/memory\/wake\/[0-9a-f]{16}$/;
+/** A wake record by any slug: a summons's launch hash, kilo's `owed-<key>` (wake.speaks.the-nouns). */
+const WAKE = /^lar:\/\/\/ha\.ka\.ba\/memory\/wake\/[a-z0-9][a-z0-9-]{0,63}$/;
 
 /** The wake carried alongside the pet; null where the body names its pet alone (no forge wake started it) or the value reads malformed. */
 export function summonedBreath(env: Readonly<Record<string, string | undefined>>): string | null {

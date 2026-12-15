@@ -11,11 +11,51 @@ export const PIN_HASH = /^[0-9a-f]{64}$/;
 /** A stream's bearing: the seed's root law, exactly three terms, each a word or a hyphen-joined compound. */
 export const SPIRIT_BEARING = /^[a-z0-9]+(?:-[a-z0-9]+)*\.[a-z0-9]+(?:-[a-z0-9]+)*\.[a-z0-9]+(?:-[a-z0-9]+)*$/;
 /**
- * THE ONE LINE, as a pattern: `wakeLineOf` writes it; the launch cap (`tools/summon-launch.mjs`) refuses any prompt outside it,
- * carrying a welded copy: `wake as <pet> (<pet>:<grant>/<bearing>): lares spirit om <pet> shrine=<uri>@<hash> bearing=<bearing>
- * [face=<N>] [act=<slug>]`. A pet name holds no `#`, which carries the slot (lar:///ha.ka.ba/memory/rulings/one-meaning-per-symbol); the bearing tells streams apart.
+ * THE ONE LINE, as a pattern (wake.speaks.the-nouns): `wakeLineOf` writes it FROM THE WAKE RECORD's nouns, and the launch caps
+ * (`tools/summon-launch.mjs`, the forge and the porch) refuse any prompt outside it, carrying a welded copy:
+ * `lares spirit om <pet> stream=<shrine>/<stream> [face=<N>]`. The stream names its shrine (`<shrine>#/intent`, or a stream
+ * tiddler `<shrine>/<name>`), and the body reads that shrine LIVE: no pin rides the line, no grant, no address. A pet name holds
+ * no `#`, which carries the slot (lar:///ha.ka.ba/memory/rulings/one-meaning-per-symbol). Groups: 1 pet, 2 stream, 3 its shrine's
+ * pet, 4 face.
  */
-export const WAKE_LINE = /^wake as ([a-z0-9][a-z0-9-]{0,62}) \(([a-z0-9][a-z0-9-]{0,62}):(writer|reader|surveyor)\/([a-z0-9]+(?:-[a-z0-9]+)*\.[a-z0-9]+(?:-[a-z0-9]+)*\.[a-z0-9]+(?:-[a-z0-9]+)*)\): lares spirit om ([a-z0-9][a-z0-9-]{0,62}) shrine=(lar:\/\/\/[^\s@]+)@([0-9a-f]{64}) bearing=([a-z0-9]+(?:-[a-z0-9]+)*\.[a-z0-9]+(?:-[a-z0-9]+)*\.[a-z0-9]+(?:-[a-z0-9]+)*)(?: face=(0|[1-9][0-9]{0,5}))?(?: act=([a-z0-9]+(?:-[a-z0-9]+){0,15}))?$/;
+export const WAKE_LINE = /^lares spirit om ([a-z0-9][a-z0-9-]{0,62}) stream=(lar:\/\/\/ha\.ka\.ba\/shrine\/spirit\/([a-z0-9][a-z0-9-]{0,62})(?:#\/intent|(?:\/[a-z0-9][a-z0-9._-]*)+))(?: face=(0|[1-9][0-9]{0,5}))?$/;
+/** A stream's title: a shrine's `#/intent` slot or one of its stream tiddlers. Groups: 1 pet, 2 `#/intent` or `/<name>`. */
+export const STREAM_TITLE = /^lar:\/\/\/ha\.ka\.ba\/shrine\/spirit\/([a-z0-9][a-z0-9-]{0,62})(#\/intent|(?:\/[a-z0-9][a-z0-9._-]*)+)$/;
+
+/** A stream title read apart: its Spirit's pet, its shrine, and the stream's name (`#/intent`, or the path past the shrine). */
+export interface StreamParts { readonly pet: string; readonly shrine: string; readonly name: string; readonly title: string }
+export function streamPartsOf(title: string | null | undefined): StreamParts | null {
+  const m = STREAM_TITLE.exec(String(title ?? ""));
+  if (m === null) return null;
+  const shrine = `${SPIRIT_PREFIX}${m[1]}`;
+  return { pet: m[1]!, shrine, name: m[2] === "#/intent" ? m[2] : m[2]!.slice(1), title: m[0] };
+}
+/** The stream title a shrine and a stream name make (`#/intent` joins as the slot, any other name as a tiddler). */
+export const streamAt = (shrine: string, name: string): string => (name.startsWith("#/") ? `${shrine}${name}` : `${shrine}/${name}`);
+
+/** THE FOUR NOUNS a wake speaks: who wakes (`to`), the stream it serves (its shrine read off it), where (`place`), the face. */
+export interface WakeNouns { readonly to: string; readonly stream: string; readonly face?: number | null }
+/** The one line from a wake's nouns. */
+export const wakeLineOf = (nouns: WakeNouns): string =>
+  `lares spirit om ${nouns.to} stream=${nouns.stream}${nouns.face === null || nouns.face === undefined ? "" : ` face=${nouns.face}`}`;
+/**
+ * The stream a wake record names: its `stream` field, a whole stream title (a summons and kilo both write it so), or a stream's
+ * name joined to the shrine of `to`. Null where the record names none, or a stream of another pet.
+ */
+export function wakeStreamOf(fields: Readonly<Record<string, string | undefined>>): StreamParts | null {
+  const to = String(fields["to"] ?? "").trim(), word = String(fields["stream"] ?? "").trim();
+  if (to === "" || word === "") return null;
+  const parts = streamPartsOf(word.startsWith("lar:///") ? word : streamAt(`${SPIRIT_PREFIX}${to}`, word));
+  return parts !== null && parts.pet === to ? parts : null;
+}
+/** The one line a wake record speaks, built from the record alone; null where its nouns read none. */
+export function wakeLineOfRecord(fields: Readonly<Record<string, string | undefined>>): string | null {
+  const stream = wakeStreamOf(fields);
+  if (stream === null) return null;
+  const face = /^(0|[1-9][0-9]{0,5})$/.test(String(fields["face"] ?? "")) ? Number(fields["face"]) : null;
+  const line = wakeLineOf({ to: stream.pet, stream: stream.title, face });
+  return WAKE_LINE.test(line) ? line : null;
+}
 
 /** `<head>@<hash>` split on the last `@` whose tail holds no `/` (a session form's authority keeps its own `@`); a bare head pins nothing. */
 export function refSplit(raw: string): { readonly head: string; readonly hash: string | null } {
@@ -76,6 +116,3 @@ export const omLine = (tag: PinnedStream, pin: string, face: number | null = nul
   `lares spirit om ${tag.pet} shrine=${pin} bearing=${tag.bearing}${face === null ? "" : ` face=${face}`}${act === null ? "" : ` act=${act}`}`;
 /** A stream's address: `<pet>:<grant>/<bearing>`, the grant its kind carries (worker → writer, thought → reader). */
 export const streamAddress = (tag: PinnedStream & { readonly grant: string }): string => `${tag.pet}:${tag.grant}/${tag.bearing}`;
-/** The one line a launch cap carries: who wakes and the address it takes, then the om that unfolds everything else from the house. */
-export const wakeLineOf = (tag: PinnedStream & { readonly grant: string }, pin: string, face: number | null = null, act: string | null = null): string =>
-  `wake as ${tag.pet} (${streamAddress(tag)}): ${omLine(tag, pin, face, act)}`;

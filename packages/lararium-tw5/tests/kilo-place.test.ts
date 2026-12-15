@@ -97,21 +97,22 @@ describe("placeOwed: a hard filter on declared needs, then the soft preference",
 });
 
 describe("placePass: writes only what lacks, acts nowhere, never into a stream", () => {
-  test("an owed act writes one wake the porch keeper reads: tag wake, breath ask, place, doors-only, who, which act, the prompt", () => {
+  test("an owed act writes one wake the porch keeper reads, speaking its nouns: to, the stream's whole title, place; no prompt", () => {
     const line = owed("cap=claude-cli");
     const h = house([stream([line])]);
     expect(placePass(h.wiki).woke).toEqual([wakeOf(line)]);
     expect(h.store.get(wakeOf(line))).toMatchObject({
       title: wakeOf(line), tags: "wake", breath: "ask", place: "herm-lanai", owed: STREAM, "doors-only": "true",
-      to: "ferry", shrine: SHRINE, stream: "bridge.reads.far-bank", act: "read-the-far-bank", cap: "claude-cli",
+      to: "ferry", shrine: SHRINE, stream: STREAM, act: "read-the-far-bank", cap: "claude-cli",
     });
-    expect(h.store.get(wakeOf(line))!["prompt"]).toMatch(/^Wake as ferry: read your shrine lar:\/\/\/ha\.ka\.ba\/shrine\/spirit\/ferry .*act=read-the-far-bank/);
+    expect(h.store.get(wakeOf(line))!["prompt"]).toBeUndefined();
+    expect(h.store.get(wakeOf(line))!["text"]).toMatch(/^Wake ferry: the act it owes in lar:\/\/\/ha\.ka\.ba\/shrine\/spirit\/ferry\/bridge\.reads\.far-bank, .*act=read-the-far-bank/);
   });
   test("an owed act in the #/intent slot wakes the same way", () => {
     const line = owed(""), title = `${SHRINE}#/intent`;
     const h = house([{ title, text: line }]);
     placePass(h.wiki);
-    expect(h.store.get(wakeOf(line, title))).toMatchObject({ owed: title, stream: "#/intent" });
+    expect(h.store.get(wakeOf(line, title))).toMatchObject({ owed: title, stream: title });
   });
   test("a stream holding only unmarked open acts writes nothing", () => {
     const h = house([stream(["# ''Read the near bank.'' a course item", "# ''Cross.'' another"])]);
