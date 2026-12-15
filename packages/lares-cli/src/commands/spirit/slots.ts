@@ -9,11 +9,11 @@ type Door = (args: ParsedArgs, label: string, verb: string, verbArgs: Record<str
 type RecordRead = (args: ParsedArgs, label: string, title: string) => Promise<{ fields: Record<string, string>; hash: string | null }>;
 
 /** Append plain words to the tiddler belonging to the explicitly named stream. */
-export async function appendStreamLine(door: Door, args: ParsedArgs, shrine: string, stream: string, line: string): Promise<Record<string, unknown>> {
+export async function appendToStream(door: Door, args: ParsedArgs, shrine: string, stream: string, words: string): Promise<Record<string, unknown>> {
   if (!/^[a-zA-Z0-9][a-zA-Z0-9._-]*$/.test(stream)) throw new Error("stream must name one title segment");
-  if (!line.trim() || /[\r\n]/.test(line)) throw new Error("a stream append takes one non-empty line");
+  if (!words.trim()) throw new Error("a stream append takes non-empty words");
   const title = `${shrine}/${stream}`;
-  const receipt = await door(args, "ah", "tiddler-put", { recipe: RECIPE, title, append: line, create: true });
+  const receipt = await door(args, "ah", "tiddler-put", { recipe: RECIPE, title, append: words, create: true });
   if (!["put", "noop"].includes(String(receipt["decision"] ?? ""))) {
     throw new SpiritRefusal("spirit-write-refused", `spirit-write-refused: the tiddler door refused the stream append to ${title}`, 4);
   }
