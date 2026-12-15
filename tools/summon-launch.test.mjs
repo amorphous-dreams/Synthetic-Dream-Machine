@@ -231,14 +231,16 @@ test("a pool signal with no live window starts and names the stale signal; a win
 // ---- the lanai launch: doors-only per harness (a reader or surveyor wakes at place=lanai with no bench) ----
 const LARES_ONLY = { mcpServers: { lares: { command: "lares", args: ["mcp", "aho"] } } };
 
-test("doors-only claude-cli mounts the lares server alone and drops every built-in tool", () => {
+test("doors-only claude-cli mounts the lares server alone, keeps only the two web tools, and refuses every other call", () => {
   const argv = launchPlan({ cap: "claude-cli", prompt: LINE, model: "haiku", doorsOnly: true }).argv;
   assert.ok(argv.includes("--strict-mcp-config"));
   assert.deepEqual(JSON.parse(argv[argv.indexOf("--mcp-config") + 1]), LARES_ONLY);
-  assert.equal(argv[argv.indexOf("--tools") + 1], "");
-  assert.equal(argv[argv.indexOf("--allowedTools") + 1], "mcp__lares");
+  assert.equal(argv[argv.indexOf("--tools") + 1], "WebSearch,WebFetch");
+  const allowed = argv.slice(argv.indexOf("--allowedTools") + 1, argv.indexOf("--permission-mode"));
+  assert.deepEqual(allowed, ["mcp__lares", "WebSearch", "WebFetch"]);
+  assert.equal(argv[argv.indexOf("--permission-mode") + 1], "dontAsk");
   assert.equal(argv[argv.indexOf("--model") + 1], "haiku");
-  assert.ok(!argv.some((a) => /^--(?:dangerously|permission-mode)/.test(a)));
+  assert.ok(!argv.some((a) => /^--dangerously/.test(a)));
 });
 
 test("doors-only codex turns the shell tool off, mounts the lares server and stays out of danger-full-access", () => {
@@ -247,6 +249,10 @@ test("doors-only codex turns the shell tool off, mounts the lares server and sta
   assert.ok(confs.includes("features.shell_tool=false"));
   assert.ok(confs.includes('mcp_servers.lares.command="lares"'));
   assert.ok(confs.includes('mcp_servers.lares.args=["mcp","aho"]'));
+  assert.ok(confs.includes('mcp_servers.lares.default_tools_approval_mode="approve"'), "the door's writes run under approval never");
+  const disabled = argv.flatMap((a, i) => (argv[i - 1] === "--disable" ? [a] : []));
+  assert.deepEqual(disabled, ["unified_exec", "apps", "plugins", "hooks"], "no exec tool, no connector, plugin or hook tool rides a porch body");
+  assert.ok(argv.includes("--ephemeral"), "no rollout file a shared home could read stale");
   assert.ok(!argv.includes("danger-full-access"));
   assert.equal(argv[argv.indexOf("-s") + 1], "read-only");
   assert.equal(argv.at(-1).startsWith("<<~ set lares=`aim`"), true);

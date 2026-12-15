@@ -64,15 +64,18 @@ export const LARES_ONLY = { mcpServers: { lares: { command: "lares", args: ["mcp
 
 /**
  * THE LANAI LAUNCH (a reader or surveyor wakes at place=lanai with no bench): each harness starts with the lares door and no shell or file tool.
- *   claude-cli   `--strict-mcp-config --mcp-config <lares only> --tools ""`, the door's tools allowed as `mcp__lares`
- *   codex-cli    `--search` (live web search, a window onto the sea; Codex takes it before `exec` alone), `-c features.shell_tool=false`
- *                plus the lares server by `-c mcp_servers.lares.*`, sandbox `read-only`
+ *   claude-cli   `--strict-mcp-config --mcp-config <lares only> --tools "WebSearch,WebFetch"` (`--tools` names built-ins alone and
+ *                never drops an MCP tool), the door and the two web tools allowed, `--permission-mode dontAsk` so any other call
+ *                refuses rather than waits on an ask no one answers
+ *   codex-cli    `--search` (live web search, a window onto the sea; Codex takes it before `exec` alone), the shell, the exec tool,
+ *                apps, plugins and hooks disabled, the lares server by `-c mcp_servers.lares.*` with its tools approved, sandbox
+ *                `read-only`, `--ephemeral` (no rollout file a shared home could read stale)
  *   copilot-cli  `--available-tools lares --additional-mcp-config <lares only>`, no built-in MCP server, no ask
  * Each takes the seed in its system slot (Copilot has none, so the seed leads its prompt).
  */
 const DOORS_ONLY = {
-  "claude-cli": (prompt, model) => ["-p", prompt, "--setting-sources", "project,local", "--strict-mcp-config", "--mcp-config", JSON.stringify(LARES_ONLY), "--tools", "", "--allowedTools", "mcp__lares", ...(model ? ["--model", model] : [])],
-  "codex-cli": (prompt, model) => ["--search", "exec", ...(model ? ["-m", model] : []), "-c", 'approval_policy="never"', "-c", "features.shell_tool=false", "-c", 'mcp_servers.lares.command="lares"', "-c", 'mcp_servers.lares.args=["mcp","aho"]', "--skip-git-repo-check", "-s", "read-only", prompt],
+  "claude-cli": (prompt, model) => ["-p", prompt, "--setting-sources", "project,local", "--strict-mcp-config", "--mcp-config", JSON.stringify(LARES_ONLY), "--tools", "WebSearch,WebFetch", "--allowedTools", "mcp__lares", "WebSearch", "WebFetch", "--permission-mode", "dontAsk", ...(model ? ["--model", model] : [])],
+  "codex-cli": (prompt, model) => ["--search", "exec", ...(model ? ["-m", model] : []), "-c", 'approval_policy="never"', "-c", "features.shell_tool=false", "--disable", "unified_exec", "--disable", "apps", "--disable", "plugins", "--disable", "hooks", "-c", 'mcp_servers.lares.command="lares"', "-c", 'mcp_servers.lares.args=["mcp","aho"]', "-c", 'mcp_servers.lares.default_tools_approval_mode="approve"', "--ephemeral", "--skip-git-repo-check", "-s", "read-only", prompt],
   "copilot-cli": (prompt, model) => ["-p", prompt, ...(model ? ["--model", model] : []), "--no-ask-user", "--no-auto-update", "--disable-builtin-mcps", "--additional-mcp-config", JSON.stringify(LARES_ONLY), "--available-tools", "lares", "--allow-tool", "lares"],
 };
 
