@@ -5,7 +5,6 @@
 
 ```toml meta
 cacheable     = true
-hydrate       = true
 role          = "Causal-island ontological law: the four-tier boundary model, the ACCESS axis (a MODEL, never a checked tier — the live gate is binary), and the share-substrate-not-sovereignty law that governs co-located vessels"
 source-file   = "packages/lararium-mesh/src/island-protocol.ts"
 source-sha256 = "sha256:e748a3074fc08e64755a6288adf9ce8fa9ebd503b560b5f0cd4f513be37fdaf3"
@@ -172,6 +171,6 @@ Related (project tiddlers): [[project_no_vm_on_main_thread]], [[feedback_isomorp
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;UPHV1CvLDzLpM3u0GzCFXJCUK5ZdJViaVAm9RoFHtYo`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;1110Is2pzeN_4KX_ehzLyIeHAbKtDBMtg21yvphXFt0`>>
 
 <<^ code=`&#x0004;` to=`?`>>
