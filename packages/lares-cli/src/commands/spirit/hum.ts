@@ -1,6 +1,6 @@
 /** DAM: imports fold, residue and door laws and injected spirit helpers; holds no state. */
 import { FORGE_BRANCH, STAGE_ROOT } from "@lararium/mesh/stage-roots";
-import { SPIRIT_BEARING, recordRefOf, shrinePinOf } from "@lararium/mesh/spirit-summons";
+import { SPIRIT_BEARING, recordRefOf, shrineRefOf } from "@lararium/mesh/spirit-summons";
 import { type HandReading } from "@lararium/node";
 
 import { foldAsk, spanOf, foldSpirit, foldData, unfoldedLine } from "./wake.js";
@@ -345,7 +345,7 @@ async function humReturn(given: ParsedArgs, ctx: C): Promise<number> {
   }
   // THE EDGE RIDES AFTER THE RECORD: the pet's summons edge (on the bearing the line names) names it, where one stands.
   const closed = await ctx.edge({ pet: who.pet, bearing: who.bearing, record });
-  const marked = landedHead === null ? null : await markActLanded(args, shrinePinOf(closed?.shrine)?.pet ?? who.pet, wordOf(args.options["act"]) ?? closed?.act ?? null, landedHead);
+  const marked = landedHead === null ? null : await markActLanded(args, shrineRefOf(closed?.shrine)?.pet ?? who.pet, wordOf(args.options["act"]) ?? closed?.act ?? null, landedHead);
   emit(args, {
     ok: true,
     data: { pet: who.pet, bearing: who.bearing, record, title: record, hash, landed, cut, edge: closed, ...(marked === null ? {} : { actLanded: marked }) },

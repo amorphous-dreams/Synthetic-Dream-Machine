@@ -81,7 +81,7 @@ export const LAUNCH_CAPS = {
   // A Codex body wakes from the same one line: it runs unwalled (operator ruling 2026-11-29, no sandbox) and answers no
   // approval ask, so a headless run never stalls; its reach rides the house's doors, never a tool list (Codex reads none).
   // Copilot starts only doors-only (the lanai launch); its plan refuses a bare launch by name.
-  "copilot-cli": { bin: "copilot", argv: () => { throw new LaunchRefused("launch-copilot-doors-only", "launch-copilot-doors-only: a Copilot launch runs doors-only; nothing started. Name it: doors-only=true (the summons carries it: `lares msg to=<pet> bearing=<ha.ka.ba> cap=copilot-cli doors-only=true`)"); } },
+  "copilot-cli": { bin: "copilot", argv: () => { throw new LaunchRefused("launch-copilot-doors-only", "launch-copilot-doors-only: a Copilot launch runs doors-only; nothing started. Name it: doors-only=true (the summons carries it: `lares msg to=<pet> shrine=<uri> bearing=<ha.ka.ba> cap=copilot-cli doors-only=true`)"); } },
   "codex-cli": { bin: "codex", argv: (prompt, model) => ["exec", ...(model ? ["-m", model] : []), "-c", 'approval_policy="never"', "--skip-git-repo-check", "-s", "danger-full-access", "-c", `project_doc_max_bytes=${CODEX_DOC_BYTES}`, prompt] },
 };
 
@@ -115,7 +115,7 @@ export function launchPlan({ cap, prompt, model = null, doorsOnly = false, breat
   const held = Object.hasOwn(LAUNCH_CAPS, cap ?? "") ? LAUNCH_CAPS[cap] : null;
   if (held === null) throw new LaunchRefused("launch-cap-unknown", `launch-cap-unknown: this host holds ${Object.keys(LAUNCH_CAPS).join(", ")}, and the launch names "${cap ?? ""}"; nothing started. Name one: cap=${Object.keys(LAUNCH_CAPS)[0]}`);
   const line = wakeOfLine(prompt);
-  if (line === null) throw new LaunchRefused("launch-prompt-malformed", "launch-prompt-malformed: a launch carries the one wake line alone (`lares spirit om <pet> stream=<shrine>/<stream>`, spoken from the wake record's to and stream); nothing started. Wake the stream through its record: `lares msg to=<pet> bearing=<ha.ka.ba>`, or an owed act kilo places");
+  if (line === null) throw new LaunchRefused("launch-prompt-malformed", "launch-prompt-malformed: a launch carries the one wake line alone (`lares spirit om <pet> stream=<shrine>/<stream>`, spoken from the wake record's to and stream); nothing started. Wake the stream through its record: `lares msg to=<pet> shrine=<uri> bearing=<ha.ka.ba>`, or an owed act kilo places");
   if (model !== null && !MODEL_SLUG.test(model)) throw new LaunchRefused("launch-model-malformed", "launch-model-malformed: model= names a slug (letters, digits, `.`, `_`, `:`, `-`); nothing started. Name the model as the summons does: model=<slug>");
   const seed = readFileSync(new URL("../bags/lares/ha.ka.ba/lares/api/noosphere-boot.mem", import.meta.url), "utf8");
   const aim = `<<~ set lares=` + "`aim`" + ` from=` + "`" + line.stream + "`" + ` to=` + "`" + line.shrine + "`" + ` ooda-ha=` + "`5/declare-glyphs`" + ` drift-ward=` + "`the shrine's orders name the work to read`" + `>>`;
@@ -266,11 +266,11 @@ export function launch(plan, { cwd = process.cwd(), log = null } = {}, deps = {}
   const spawn = deps.spawn ?? nodeSpawn;
   const holdsDir = deps.holdsDir ?? ((dir) => { try { return statSync(dir).isDirectory(); } catch { return false; } });
   const openLog = deps.openLog ?? ((file) => { mkdirSync(dirname(file), { recursive: true }); return openSync(file, "a"); });
-  if (!holdsDir(cwd)) return Promise.reject(new LaunchRefused("launch-workdir-absent", `launch-workdir-absent: this host holds no directory at ${cwd}, so nothing started. Make it, or wake it again so the forge cuts a bench: \`lares msg to=<pet> shrine=<uri>@<hash> bearing=<ha.ka.ba>\``));
+  if (!holdsDir(cwd)) return Promise.reject(new LaunchRefused("launch-workdir-absent", `launch-workdir-absent: this host holds no directory at ${cwd}, so nothing started. Make it, or wake it again so the forge cuts a bench: \`lares msg to=<pet> shrine=<uri> bearing=<ha.ka.ba>\``));
   let out = "ignore";
   if (log !== null) {
     try { out = openLog(log); }
-    catch (error) { return Promise.reject(new LaunchRefused("launch-log-unwritable", `launch-log-unwritable: the log ${log} took no append (${String(error?.message ?? error)}), so nothing started. Wake it again naming a file this host writes: \`lares msg to=<pet> shrine=<uri>@<hash> bearing=<ha.ka.ba> log=/absolute/file\``)); }
+    catch (error) { return Promise.reject(new LaunchRefused("launch-log-unwritable", `launch-log-unwritable: the log ${log} took no append (${String(error?.message ?? error)}), so nothing started. Wake it again naming a file this host writes: \`lares msg to=<pet> shrine=<uri> bearing=<ha.ka.ba> log=/absolute/file\``)); }
   }
   return new Promise((resolve, reject) => {
     let child;

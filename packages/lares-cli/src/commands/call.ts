@@ -215,7 +215,7 @@ export async function cmdCall(given: ParsedArgs, sources: CallSources = LIVE_SOU
   // where git lives; the vessel's `call` never sees the line (commands/work.ts).
   const head = given.command === "get" ? (() => { try { return callLineOf(given); } catch { return null; } })() : null;
   if (head !== null && head.words.length === 1 && head.params["work"] !== undefined) return await (await import("./work.js")).cmdWorkRead(given, head.params, sources.work);
-  // A WAKE CROSSES AS MSG (spirit-names, 2026-12-08): a msg naming the pin of a pet's shrine (`shrine=<uri>@<hash>`) wakes a body for
+  // A WAKE CROSSES AS MSG (spirit-names, 2026-12-08): a msg naming the pin of a pet's shrine (`shrine=<uri>`) wakes a body for
   // that pet against it; the spirit door's summons machinery holds the pin and asks the forge. Every other msg rides the engine.
   const wake = msgWakeOf(given);
   if (wake !== null) return await (await import("./spirit.js")).cmdMsgWake(wake);

@@ -1,6 +1,6 @@
 /**
  * `lares spirit <om | ah | hum | otakiage> <pet-name>` — A SPIRIT'S RECORD, BY ITS PET NAME; and
- * `lares msg to=<pet> shrine=<uri>@<hash> bearing=<ha.ka.ba>` — a wake crosses as msg, and the house starts its own arms
+ * `lares msg to=<pet> shrine=<uri> bearing=<ha.ka.ba>` — a wake crosses as msg, and the house starts its own arms
  * (`cmdMsgWake`, `./spirit-summon.ts`). The carry's
  * record word and name stand in one table (`spirit-words.ts`: `hooili` to type, hoʻoili to read); hum lands it.
  *
@@ -202,7 +202,7 @@ const summonCtx = (args: ParsedArgs, ctx: Ctx): SummonCtx => ({
 /** Which summons edge a stream's hum closes (who returns, and the record that stands): the pet's, on the bearing where the line names one. */
 export interface EdgeAsk { readonly pet: string; readonly bearing: string | null; readonly record: string }
 /** What a closed edge answers: its address, who offered it, and whether this call named the record on it. */
-export interface EdgeClosed { readonly edge: string; readonly offerer: string; readonly decision: "put" | "standing"; /** The return's msg on the summoner's stream (landing 17); absent where the edge door names none. */ readonly join?: StreamLanding; /** The act the edge's summons served (its heading slug), where it named one. */ readonly act?: string | null; /** The shrine pin the edge's summons carried (`<uri>@<hash>`), whose streams hold the act. */ readonly shrine?: string }
+export interface EdgeClosed { readonly edge: string; readonly offerer: string; readonly decision: "put" | "standing"; /** The return's msg on the summoner's stream (landing 17); absent where the edge door names none. */ readonly join?: StreamLanding; /** The act the edge's summons served (its heading slug), where it named one. */ readonly act?: string | null; /** The shrine the edge's summons named (`<uri>`; an older wake's `<uri>@<hash>`), whose streams hold the act. */ readonly shrine?: string }
 /**
  * THE SUMMONS EDGE RIDES OPTIONAL. A return's record stands on its own; an edge adds one more record that names it. The door
  * that keeps summons edges answers here: the edge it closed, or null where none names the instance. It refuses by its own codes.
@@ -243,7 +243,7 @@ function ctxOf(args: ParsedArgs, seams: SpiritSeams): Ctx {
 }
 
 /**
- * `lares msg to=<pet> shrine=<uri>@<hash> bearing=<ha.ka.ba> [launch keys]` — A WAKE CROSSES AS MSG. One stream wakes another by a
+ * `lares msg to=<pet> shrine=<uri> bearing=<ha.ka.ba> [launch keys]` — A WAKE CROSSES AS MSG. One stream wakes another by a
  * msg to that pet carrying the pin of its shrine's head: the summons machinery (`./spirit-summon.ts`) holds the pin, lands the
  * edge and the `summoned` entry on the pet's stream, and asks the forge for a body there. om reads its own pet's record alone and
  * never launches. The call door hands a msg naming `shrine=` here; every other msg rides the engine.

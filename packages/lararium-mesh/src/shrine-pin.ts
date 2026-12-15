@@ -3,7 +3,7 @@
  * and a wake reads. The summons core (`spirit-summons.ts`), the CLI's summon, seat and hum, and the msg door each
  * read a pin through this module alone. Anchor: lar:///ha.ka.ba/lararium/mesh/shrine-pin
  */
-import { PET_NAME, SpiritRefusal, shq } from "./spirit-shrine.js";
+import { PET_NAME, shq } from "./spirit-shrine.js";
 import { SPIRIT_PREFIX } from "./spirit-stack.js";
 
 /** The 64 hex a shrine pin carries. */
@@ -89,30 +89,24 @@ export function shrinePinOf(word: string | null | undefined): ShrinePin | null {
   const pet = ref.uri.slice(SPIRIT_PREFIX.length);
   return PET_NAME.test(pet) ? { uri: ref.uri, hash, pet } : null;
 }
+/**
+ * A SHRINE NAMED, NEVER PINNED (wake.speaks.the-nouns): `shrine=<uri>`, a Spirit's shrine address; a hash it still carries rides
+ * ignored, since the house reads the shrine live (the `shrine-moved` guard burned). `hash` holds the hex the word named, or "".
+ */
+export function shrineRefOf(word: string | null | undefined): ShrinePin | null {
+  const ref = recordRefOf(word);
+  if (ref === null || !ref.uri.startsWith(SPIRIT_PREFIX)) return null;
+  const pet = ref.uri.slice(SPIRIT_PREFIX.length);
+  return PET_NAME.test(pet) ? { uri: ref.uri, hash: ref.hash === null ? "" : pinHexOf(ref.hash) ?? "", pet } : null;
+}
 export const pinLine = (pin: Pick<ShrinePin, "uri" | "hash">): string => refLine(pin.uri, pin.hash);
 /** The 64 hex of a canonical hash (`sha256:<hex>`, `sha256-<hex>`, or a partial base that ends in one); empty where it names none. */
 export const canonicalHex = (base: string): string => /sha256[:-]([0-9a-f]{64})$/.exec(base)?.[1] ?? "";
 
-/**
- * THE PIN HOLDS OR REFUSES. `live` carries the canonical hash the whole-meme door answered for the pin's address (null: no
- * carrier answered). A missing shrine refuses `shrine-unknown`; a shrine whose hash moved since the pin refuses `shrine-moved`,
- * so a summons and a wake never act on intent the offerer never pinned.
- */
-export function shrineHolds(pin: ShrinePin, live: string | null, line: string): SpiritRefusal | null {
-  if (live === null || !PIN_HASH.test(live)) {
-    return new SpiritRefusal("shrine-unknown", `shrine-unknown: no whole carrier answers ${pin.uri} under the face that answered; nothing started. Read it: \`lares get title=${shq(pin.uri)} aperture=measure\``, 4);
-  }
-  if (live === pin.hash) return null;
-  return new SpiritRefusal("shrine-moved", `shrine-moved: ${pin.uri} reads ${live.slice(0, 12)} now, and the line pins ${pin.hash.slice(0, 12)}; nothing started. Read the shrine again, then pin what it holds: \`${line.replace(pin.hash, live)}\``, 4);
-}
-
 /** A stream as a line names it: its Spirit's pet and the bearing it takes. */
 export interface PinnedStream { readonly pet: string; readonly bearing: string }
-/** The msg that wakes a stream under a pin (a wake crosses as msg), each param after it; a cure names it whole. */
-export const summonCall = (tag: PinnedStream, pin: string, params: Readonly<Record<string, string>> = {}): string =>
-  `lares msg to=${tag.pet} shrine=${pin} bearing=${tag.bearing}${Object.entries(params).map(([k, v]) => ` ${k}=${shq(v)}`).join("")}`;
-/** The om a summoned stream wakes by: the pinned shrine, the bearing it takes, the face where one rides. */
-export const omLine = (tag: PinnedStream, pin: string, face: number | null = null, act: string | null = null): string =>
-  `lares spirit om ${tag.pet} shrine=${pin} bearing=${tag.bearing}${face === null ? "" : ` face=${face}`}${act === null ? "" : ` act=${act}`}`;
+/** The msg that wakes a stream (a wake crosses as msg), naming the shrine it reads live, each param after it; a cure names it whole. */
+export const summonCall = (tag: PinnedStream, shrine: string, params: Readonly<Record<string, string>> = {}): string =>
+  `lares msg to=${tag.pet} shrine=${shrine} bearing=${tag.bearing}${Object.entries(params).map(([k, v]) => ` ${k}=${shq(v)}`).join("")}`;
 /** A stream's address: `<pet>:<grant>/<bearing>`, the grant its kind carries (worker → writer, thought → reader). */
 export const streamAddress = (tag: PinnedStream & { readonly grant: string }): string => `${tag.pet}:${tag.grant}/${tag.bearing}`;
