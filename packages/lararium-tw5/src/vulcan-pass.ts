@@ -23,12 +23,13 @@ export const STAGE = "lar:///ha.ka.ba/memory/";
 export const BENCH_FACT = `${STAGE}forge/bench/`;
 export const PROPOSAL = `${STAGE}forge/vulcan/`;
 export const WAKE = `${STAGE}wake/`;
-export const LAND = `${STAGE}land/`;
+/** Where the talos pass lands its crest msgs (talos-ears.ts `CREST`); the land hand reads them here. */
+export const CREST = `${STAGE}crest/`;
 /** The pass's own address: every proposal names it `from`. */
 export const VULCAN_FROM = "lar:///ha.ka.ba/lararium/kilo/vulcan";
-/** The tags an ask carries: a wake a body answers, a land msg an arm sends Talos. */
+/** The tags an ask carries: a wake a body answers, a crest msg the talos pass sends the land hand. */
 export const WAKE_TAG = "wake";
-export const LAND_TAG = "land";
+export const CREST_TAG = "crest";
 
 export type Fields = Readonly<Record<string, string>>;
 
@@ -164,7 +165,7 @@ export function vulcanPass(wiki: VulcanWiki): VulcanAnswer {
     if (was === undefined || Object.keys({ ...was, ...want }).some((k) => k !== "text" && was[k] !== want[k])) { wiki.put(want); wrote.push(want["title"]!); }
   }
   for (const title of wiki.titles(PROPOSAL)) if (!standing.has(title)) { wiki.remove(title); removed.push(title); }
-  const asks = openAsksOf([...wiki.titles(WAKE), ...wiki.titles(LAND)].map((t) => wiki.get(t)).filter((f): f is Fields => f !== undefined));
+  const asks = openAsksOf([...wiki.titles(WAKE), ...wiki.titles(CREST)].map((t) => wiki.get(t)).filter((f): f is Fields => f !== undefined));
   return { proposals, wrote, removed, asks };
 }
 
@@ -173,8 +174,12 @@ export function vulcanPass(wiki: VulcanWiki): VulcanAnswer {
 const tagsOf = (value = ""): string[] => [...String(value).matchAll(/\[\[([^\]]*)\]\]|(\S+)/g)].map((m) => (m[1] ?? m[2])!);
 
 export interface LaunchAsk { cap: string | null; prompt: string | null; cwd: string | null; model: string | null; log: string | null; branch: string | null; doorsOnly?: true }
+/** One head a crest asks to land: its bench branch and the sha it lands. */
+export interface CrestHead { readonly branch: string; readonly sha: string }
+/** What a crest msg asks the land hand: its heads in order, the target branch, the repo. */
+export interface CrestAsk { readonly heads: readonly CrestHead[]; readonly target: string; readonly repo: string | null }
 export type OpenAsk =
-  | { readonly title: string; readonly asked: string; readonly kind: "land"; readonly ask: { about: string | null; shrine: string | null } }
+  | { readonly title: string; readonly asked: string; readonly kind: "land"; readonly ask: CrestAsk }
   | { readonly title: string; readonly asked: string; readonly kind: "launch"; readonly ask: LaunchAsk };
 
 /**
@@ -187,13 +192,24 @@ export function askOf(fields: Fields | null | undefined): OpenAsk | null {
   const tags = tagsOf(fields["tags"]);
   const asked = fields["asked"] || "";
   const opt = (key: string): string | null => ((fields[key] ?? "") === "" ? null : fields[key]!);
-  if (tags.includes(LAND_TAG)) return { title: fields["title"], asked, kind: "land", ask: { about: opt("about"), shrine: opt("shrine") } };
+  if (tags.includes(CREST_TAG)) {
+    if (fields["subscribable"] !== "land") return null;
+    return { title: fields["title"], asked, kind: "land", ask: { heads: crestHeadsOf(fields["caused-by"]), target: opt("target") ?? "develop", repo: opt("repo") } };
+  }
   if (!tags.includes(WAKE_TAG) || fields["place"] !== "forge-node") return null;
   return { title: fields["title"], asked, kind: "launch", ask: {
     cap: opt("cap"), prompt: opt("prompt"), cwd: opt("cwd"), model: opt("model"), log: opt("log"), branch: opt("branch"),
     ...(fields["doors-only"] === "true" ? { doorsOnly: true as const } : {}),
   } };
 }
+/** A crest msg's heads, from its `caused-by` (`<branch>@<sha>` each, space-joined, in order); a word naming no full head drops. Pure. */
+export function crestHeadsOf(cause: string | undefined): CrestHead[] {
+  return String(cause ?? "").split(/\s+/).flatMap((word) => {
+    const m = /^(\S+)@([0-9a-f]{7,40})$/.exec(word);
+    return m ? [{ branch: m[1]!, sha: m[2]! }] : [];
+  });
+}
+
 /** Every open ask the records hold, in their order. Pure. */
 export const openAsksOf = (records: readonly (Fields | null | undefined)[]): OpenAsk[] => records.map(askOf).filter((a): a is OpenAsk => a !== null);
 

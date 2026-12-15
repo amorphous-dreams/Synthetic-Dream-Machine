@@ -11,7 +11,7 @@ import { standIslandPort, underRoad, waveBoard, type Wave, type WavePort } from 
 import { WAVE } from "./kilo.js";
 import type { IslandCap } from "./island-caps.js";
 import { KILO_POINTER } from "./kilo-place.js";
-import { RUN, RUN_FIELDS, talosFeed, talosPass, talosWakes, talosWikiOf, type TalosTw5Wiki } from "./talos-ears.js";
+import { CREST, RUN, RUN_FIELDS, crestDoors, talosFeed, talosPass, talosWakes, talosWikiOf, type CrestDoors, type TalosTw5Wiki } from "./talos-ears.js";
 import { GitNalu } from "./talos-gates.js";
 
 export const WAVE_CHANNEL = "lares:nalu-wave";
@@ -112,11 +112,14 @@ export function landWaves(wiki: RunWiki, channel: WaveChannel): () => void {
   return () => { open = false; wiki.removeEventListener("change", hear); channel.onmessage = null; channel.close(); };
 }
 
-/** No hand answers a votum or a raise yet, so both doors refuse by name. */
+/** No hand answers a raise yet, so its door refuses by name. */
 const unhanded = (): Promise<never> => Promise.reject(new Error("talos: no hand answers yet"));
-// The gates here read no clock: every door refuses, so each head rests held on its ref until a hand answers.
-export const talosGates = (repo: string): GitNalu => new GitNalu({
-  repo, branch: "develop", doors: { offer: unhanded, raise: unhanded, verdict: () => {} },
+/**
+ * The gates read no clock. With crest doors, each ready crest lands as one msg the land hand answers (talos-ears.ts, the crest
+ * road); without them, the offer refuses by name and each head rests held on its ref.
+ */
+export const talosGates = (repo: string, crests?: Pick<CrestDoors, "offer">): GitNalu => new GitNalu({
+  repo, branch: "develop", doors: { offer: crests ? (votum) => crests.offer(votum) : unhanded, raise: unhanded, verdict: () => {} },
   yieldPort: yieldToHost,
 });
 
@@ -125,10 +128,13 @@ export const talosGates = (repo: string): GitNalu => new GitNalu({
  * this channel's opening proves nothing, so it drops and every heard record reads again; the herm's answer restores what stands.
  * Talos's gates stand here, on the host side (the wiki VM holds no AbortController), and queue each ready head.
  */
-export function hearRuns(wiki: RunWiki, channel: WaveChannel, gates: GitNalu): () => void {
+export function hearRuns(wiki: RunWiki, channel: WaveChannel, gates: GitNalu, crests?: Pick<CrestDoors, "hear">): () => void {
   const held = (): string[] => wiki.filterTiddlers(`[prefix[${RUN}]]`);
   const view = talosWikiOf(wiki as unknown as TalosTw5Wiki);
   const judge = (): void => { talosPass(view); talosFeed(view, gates); };
+  // The land hand's answer moves its crest record; the flight waiting on it reads the answer.
+  const answered = (changes: Record<string, unknown>): void => { crests?.hear(Object.keys(changes).filter((t) => t.startsWith(CREST))); };
+  if (crests) wiki.addEventListener("change", answered);
   for (const title of held()) wiki.deleteTiddler(title);
   judge();
   channel.onmessage = ({ data }) => {
@@ -143,20 +149,23 @@ export function hearRuns(wiki: RunWiki, channel: WaveChannel, gates: GitNalu): (
   };
   channel.unref?.();
   channel.postMessage(RUN_ASK);
-  return () => { channel.onmessage = null; channel.close(); gates.dispose(); };
+  return () => { if (crests) wiki.removeEventListener("change", answered); channel.onmessage = null; channel.close(); gates.dispose(); };
 }
 
 /**
  * The ears wake by the wiki's own kilo pointer, never its slug (lar:///ha.ka.ba/memory/rulings/talos-ears-folds-into-kilo):
  * while the pointer names the `talos` pass the wiki hears runs over its own channel, fed to gates under `repo`; the pointer
- * dropping the pass closes them. Answers the leave.
+ * dropping the pass closes them. Each ready crest lands as a msg the land hand answers (the crest road). Answers the leave.
  */
 export function hearRunsWhileNamed(wiki: RunWiki, open: () => WaveChannel, repo: string): () => void {
   const view = talosWikiOf(wiki as unknown as TalosTw5Wiki);
   let deaf: (() => void) | null = null;
   const check = (): void => {
     const wakes = talosWakes(view);
-    if (wakes && deaf === null) deaf = hearRuns(wiki, open(), talosGates(repo));
+    if (wakes && deaf === null) {
+      const crests = crestDoors(view);
+      deaf = hearRuns(wiki, open(), talosGates(repo, crests), crests);
+    }
     else if (!wakes && deaf !== null) { deaf(); deaf = null; }
   };
   const hear = (changes: Record<string, unknown>): void => { if (KILO_POINTER in changes) check(); };

@@ -421,8 +421,8 @@ export async function answer(ask, launch = run, probe = readiness, provision = p
 
 /** The forge wiki's projection, as the forge binds it. */
 export const SHORE = "/lar/realms/forge/wikis/forge";
-/** Where asks rest on the shore: the wake msgs, and the land msgs an arm sends Talos (the-forge #/talos-sprite). */
-export const ASK_DIRS = ["ha.ka.ba/memory/wake", "ha.ka.ba/memory/land"];
+/** Where asks rest on the shore: the wake msgs, and the crest msgs the talos pass sends the land hand (the-forge #/talos-sprite). */
+export const ASK_DIRS = ["ha.ka.ba/memory/wake", "ha.ka.ba/memory/crest"];
 /** The tag a body's wake carries. */
 export { WAKE_TAG };
 /** The forge's own home: a wake that names no cwd (kilo's knows no host) starts here, or in the bench the forge cuts. */

@@ -2,12 +2,14 @@
  * talos-ears: TALOS HEARS EACH BENCH'S RUN (lar:///ha.ka.ba/forge/talos-sprite), one of kilo's ports
  * (lar:///ha.ka.ba/memory/rulings/talos-ears-folds-into-kilo). The host hand lands ONE run fact per bench, replaced whole;
  * ready reads over that fact and nothing writes it. A pass keeps one heard record per bench in the wiki whose kilo pointer
- * names the `talos` pass (the forge wiki's), writes nothing where nothing moved, and acts nowhere. A leaf over any wiki that
- * gets, puts, removes and lists titles; no wiki slug picks it.
+ * names the `talos` pass (the forge wiki's), writes nothing where nothing moved, and acts nowhere: each ready crest goes out as
+ * one msg record to the land hand (the crest road, below), and the hand's answer on that record comes back as what the pass
+ * hears. A leaf over any wiki that gets, puts, removes and lists titles; no wiki slug picks it.
  */
 
+import { sha256HexSync } from "@lararium/mesh/crypto";
 import { KILO_POINTER, passesOf } from "./kilo-place.js";
-import type { GitNalu } from "./talos-gates.js";
+import type { BenchAnswer, BenchVotum, GitNalu } from "./talos-gates.js";
 
 /** The run fact's title root, in the herm: `<root><pet>`. */
 export const RUN = "$:/state/lares/ready/";
@@ -73,7 +75,7 @@ export function unreadyWhy(fact: Fields | undefined): string {
 }
 
 /**
- * Each heard yes queues its head with the gates, and each heard no withdraws it. Nothing ticks them: no hand answers a votum yet.
+ * Each heard yes queues its head with the gates, and each heard no withdraws it. The gates' offer rides the crest road below.
  * A head rides the arm's own bench branch (`bench/<pet>/<bearing>`, the run fact's `branch`); a heard record naming none queues nothing.
  */
 export function talosFeed(wiki: TalosWiki, gates: Pick<GitNalu, "ingest" | "withdraw">): void {
@@ -100,4 +102,84 @@ export function talosPass(wiki: TalosWiki): void {
     if (was && Object.entries(heard).every(([key, value]) => was[key] === value)) continue;
     wiki.put(heard);
   }
+}
+
+// ── THE CREST ROAD (lar:///ha.ka.ba/memory/rulings/one-msg-shape; the-forge #/seams, Talos's two arms meet) ──────────────────
+// The gates' offer door writes each ready crest as ONE msg record at the land hand's address, in the forge wiki's memory stage,
+// and waits on that record: the hand (tools/talos-land.mjs, through the forge's shore) answers on it, and the pass hears the
+// answer as the record moving. A red crest bisects through the same road: each smaller crest the gates ask is its own msg.
+// A crest already answered answers again from its record, so a restart re-offering the same heads re-reads, never re-runs.
+
+/** Where crest msgs rest: `<root><key>`, the key hashing from, caused-by and to. */
+export const CREST = "lar:///ha.ka.ba/memory/crest/";
+/** The tag a crest msg carries; the forge's open-ask read keys on it. */
+export const CREST_TAG = "crest";
+/** Who fires a crest: kilo's talos pass. */
+export const TALOS_FROM = "lar:///ha.ka.ba/lararium/kilo/talos";
+/** The hand a crest asks: the forge's land walk. */
+export const LAND_HAND = "lar:///ha.ka.ba/lararium/hand/talos-land";
+/** Where the land hand stands: across the place boundary from the wiki, so the msg names it. */
+export const LAND_PLACE = "forge-node";
+
+/** A crest's heads as its msg carries them, in order: `<branch>@<sha>` each, space-joined (the msg's `caused-by`). Pure. */
+export const crestCause = (votum: Pick<BenchVotum, "heads">): string => votum.heads.map((h) => `${h.branch}@${h.sha}`).join(" ");
+
+/** The one msg a small-tier crest writes. One per (from, caused-by, to): the title hashes all three. Pure. */
+export function crestMsgOf(votum: BenchVotum): Record<string, string> {
+  const cause = crestCause(votum);
+  const key = sha256HexSync(`${TALOS_FROM}\n${cause}\n${LAND_HAND}`).slice(0, 16);
+  const n = votum.heads.length;
+  return {
+    title: `${CREST}${key}`, tags: CREST_TAG, breath: "ask", asked: key,
+    to: LAND_HAND, from: TALOS_FROM, "caused-by": cause, listenable: "crest-ready", subscribable: "land", place: LAND_PLACE,
+    repo: votum.repo, target: votum.branch, owners: votum.heads.map((h) => h.owner).join(" "),
+    text: `Talos asks the land hand to land ${n} head${n === 1 ? "" : "s"} on ${votum.branch}, in this order: ${cause}`,
+  };
+}
+
+/**
+ * The answer a crest record carries, or null while it waits (`ask`, `om`, or `held` for a host seat). The hand answers `landed`
+ * (with `landed=<sha>`) or `refused` (with `why`, and `red=<branch …>` where it names the culprits; none names every head). Pure.
+ */
+export function crestAnswerOf(fields: Readonly<Record<string, string>> | undefined): BenchAnswer | null {
+  const breath = fields?.["breath"];
+  if (breath === "landed") return { green: true, ...(fields!["landed"] ? { sha: fields!["landed"] } : {}), ...(fields!["why"] ? { note: fields!["why"] } : {}) };
+  if (breath !== "refused") return null;
+  const red = (fields!["red"] ?? "").split(/\s+/).filter(Boolean);
+  return { green: false, ...(red.length ? { red } : {}), note: fields!["why"] || "the land hand refused the crest" };
+}
+
+/** The gates' offer door over a wiki, and the ear that hears the hand's answers. */
+export interface CrestDoors {
+  offer(votum: BenchVotum): Promise<BenchAnswer>;
+  /** Hear titles that moved: each answered crest a flight waits on resolves. */
+  hear(titles: readonly string[]): void;
+}
+
+export function crestDoors(wiki: TalosWiki): CrestDoors {
+  const waiting = new Map<string, Array<(answer: BenchAnswer) => void>>();
+  return {
+    offer(votum) {
+      // The whole-tier sweep names no heads; no hand answers it yet, so it refuses by name.
+      if (votum.tier !== "small" || votum.heads.length === 0) return Promise.reject(new Error("talos: no hand answers the whole-tier sweep yet"));
+      const msg = crestMsgOf(votum);
+      const title = msg["title"]!;
+      const was = wiki.get(title);
+      const answered = crestAnswerOf(was);
+      if (answered) return Promise.resolve(answered);
+      const asked = new Promise<BenchAnswer>((resolve) => waiting.set(title, [...(waiting.get(title) ?? []), resolve]));
+      if (was === undefined) wiki.put(msg);
+      return asked;
+    },
+    hear(titles) {
+      for (const title of titles) {
+        const resolvers = waiting.get(title);
+        if (!resolvers) continue;
+        const answer = crestAnswerOf(wiki.get(title));
+        if (!answer) continue;
+        waiting.delete(title);
+        for (const resolve of resolvers) resolve(answer);
+      }
+    },
+  };
 }

@@ -1,10 +1,15 @@
-// TALOS-SPRITE, FIRST CUT (lar:///ha.ka.ba/lares/docs/pono/the-forge#/talos-sprite): the forge-guard lands one arm's pushed head.
+// TALOS-SPRITE, THE DOMAIN ARM (lar:///ha.ka.ba/lares/docs/pono/the-forge#/talos-sprite): the forge-guard lands one crest.
 //
-// An arm asks by msg to the Talos cluster: a record on the forge's ask shore (`lar:///ha.ka.ba/memory/land/<pet>-<bearing>`,
-// tag `land`, breathing `ask`, `about=<branch>@<sha>`, `shrine=<uri>`). Talos cuts a land bench at the trunk's fresh head, picks the
-// head's own commits onto it, builds, runs the gates the change touches, and pushes the green to the trunk. It answers twice:
-// on the ask's record (breath `landed`, `refused` or `held`) and by stigmergy, one verdict line appended to the asking spirit's
-// working slot, so the arm's next breath reads it where it reads everything else. One landing walks at a time; no clock decides.
+// The house arm asks by msg (lar:///ha.ka.ba/memory/rulings/one-msg-shape): kilo's talos pass judges each arm's run fact, its
+// gates gather the ready heads into a crest, and the crest lands as ONE record on the forge's ask shore
+// (`lar:///ha.ka.ba/memory/crest/<key>`, tag `crest`, breathing `ask`, `to` the land hand, `from` the talos pass,
+// `caused-by=<branch>@<sha> …` the heads in order, `listenable=crest-ready`, `subscribable=land`, `place=forge-node`). The arm
+// never asks by hand: the `memory/land/<pet>-<bearing>` ask burned, since the crest road covers every head a run fact readies.
+// Talos cuts a land bench at the trunk's fresh head, picks each head's own commits onto it in order, builds, runs the gates the
+// change touches, and pushes the green to the trunk. It answers on the crest's record (breath `landed`, `refused` naming the
+// `red` heads where it can, or `held`), which the pass hears; a red crest naming no culprit bisects through smaller crests. A
+// lone head's verdict, and a landed crest's, also lands by stigmergy as one line in each arm's shrine (`<shrine>/talos`), so
+// the arm's next breath reads it. One landing walks at a time; no clock decides.
 import { execFile } from "node:child_process";
 import { mkdtemp, rm } from "node:fs/promises";
 import { join } from "node:path";
@@ -16,14 +21,13 @@ const exec = promisify(execFile);
 export const TRUNK = "develop";
 /** The witness fleet every landing runs, whatever it touched: CI's own roster (ci-cells.mjs, the `rest` cell), where a witness enrols by existing. */
 export const WITNESS_RUN = ["tools/witness-all.sh", "--except-apart"];
-/** The tag a land ask carries. */
-export const LAND_TAG = "land";
+/** The tag a crest msg carries (talos-ears.ts `CREST_TAG`). */
+export const CREST_TAG = "crest";
+/** Every spirit's shrine root: a head's verdict line lands in `<root><pet>/talos`. */
+export const SHRINE = "lar:///ha.ka.ba/shrine/spirit/";
 
-/** `<branch>@<sha>` split, or null where the ask names no full head. Pure. */
-export function headOf(about) {
-  const m = /^(\S+)@([0-9a-f]{7,40})$/.exec(String(about ?? "").trim());
-  return m ? { branch: m[1], sha: m[2] } : null;
-}
+/** The pet a bench branch names (`bench/<pet>/<bearing>`), or null. Pure. */
+export const petOf = (branch) => /^bench\/([a-z0-9][a-z0-9-]*)\//.exec(String(branch ?? ""))?.[1] ?? null;
 
 /**
  * The gates a change asks, from the paths it touches. Pure.
@@ -47,9 +51,9 @@ export function verdictLine({ at, about, outcome, landed, why, gates }) {
   return `[${at}] Talos: refused ${about}: ${why}${ran}. Cure it on your bench, push, and ask again.`;
 }
 
-/** The fields that answer a land ask on its record. Pure. */
-export function landFields({ outcome, landed, why }) {
-  return { breath: outcome, ...(landed ? { landed } : {}), ...(why ? { why: String(why).replace(/\s+/g, " ") } : {}) };
+/** The fields that answer a crest on its record; `red` names the culprit heads' branches where the walk read them. Pure. */
+export function landFields({ outcome, landed, why, red }) {
+  return { breath: outcome, ...(landed ? { landed } : {}), ...(why ? { why: String(why).replace(/\s+/g, " ") } : {}), ...(red?.length ? { red: red.join(" ") } : {}) };
 }
 
 const hhmm = (now = new Date()) => now.toISOString().slice(11, 16);
@@ -62,15 +66,22 @@ const lastLine = (error) => String(error?.stderr || error?.stdout || error?.mess
  */
 export async function land(open, hands) {
   const { git, run, put, append, provision, refresh, mirror, benches, claim, release, scratch, now = () => new Date() } = hands;
-  const about = open.ask.about, head = headOf(about);
+  const heads = open.ask?.heads ?? [];
+  const about = heads.map((h) => `${h.branch}@${h.sha}`).join(" ");
   const answerBoth = async (verdict) => {
     await put(open.title, landFields(verdict));
-    if (open.ask.shrine) await append(`${open.ask.shrine}/talos`, `\n${verdictLine({ at: hhmm(now()), about, ...verdict })}\n`).catch(() => {});
+    // A lone head's verdict is its own; a landed crest lands every head. A red crest of many bisects, so it speaks to no arm yet.
+    if (heads.length === 1 || verdict.outcome === "landed") {
+      for (const h of heads) {
+        const pet = petOf(h.branch);
+        if (pet) await append(`${SHRINE}${pet}/talos`, `\n${verdictLine({ at: hhmm(now()), about: `${h.branch}@${h.sha}`, ...verdict })}\n`).catch(() => {});
+      }
+    }
     return verdict;
   };
-  if (head === null) return answerBoth({ outcome: "refused", why: `land-ask-malformed: about=${about ?? ""} names no <branch>@<sha>` });
+  if (heads.length === 0) return answerBoth({ outcome: "refused", why: `crest-malformed: caused-by names no <branch>@<sha>` });
 
-  await refresh(head.branch);
+  for (const h of heads) await refresh(h.branch);
   const bench = await mkdtemp(join(benches, "talos-"));
   await rm(bench, { recursive: true, force: true });
   claim(bench);
@@ -78,16 +89,24 @@ export async function land(open, hands) {
   try {
     await git(["-C", mirror, "worktree", "add", "--detach", bench, `refs/remotes/origin/${TRUNK}`]);
     const base = (await git(["-C", bench, "rev-parse", "HEAD"])).trim();
-    try { await git(["-C", bench, "cat-file", "-e", `${head.sha}^{commit}`]); }
-    catch { return await answerBoth({ outcome: "refused", why: `${head.sha} stands nowhere on origin/${head.branch}; push it first` }); }
-    const picks = (await git(["-C", bench, "rev-list", "--reverse", "--no-merges", `${base}..${head.sha}`])).split("\n").filter(Boolean);
-    if (picks.length === 0) return await answerBoth({ outcome: "refused", why: `nothing to land: every commit of ${about} already stands on ${TRUNK}` });
-    try { await git(["-C", bench, "cherry-pick", ...picks]); }
-    catch (error) {
-      const conflicted = (await git(["-C", bench, "diff", "--name-only", "--diff-filter=U"]).catch(() => "")).split("\n").filter(Boolean);
-      await git(["-C", bench, "cherry-pick", "--abort"]).catch(() => {});
-      return await answerBoth({ outcome: "refused", why: `the pick onto ${TRUNK} conflicts${conflicted.length ? ` in ${conflicted.join(", ")}` : ""} (${lastLine(error)}); merge ${TRUNK} into your branch` });
+    // Each head's own commits pick in the crest's order; a head whose commits all stand on the trunk brings none.
+    const picked = new Set();
+    let brought = 0;
+    for (const h of heads) {
+      try { await git(["-C", bench, "cat-file", "-e", `${h.sha}^{commit}`]); }
+      catch { return await answerBoth({ outcome: "refused", red: [h.branch], why: `${h.sha} stands nowhere on origin/${h.branch}; push it first` }); }
+      const picks = (await git(["-C", bench, "rev-list", "--reverse", "--no-merges", `${base}..${h.sha}`])).split("\n").filter((c) => c && !picked.has(c));
+      if (picks.length === 0) continue;
+      try { await git(["-C", bench, "cherry-pick", ...picks]); }
+      catch (error) {
+        const conflicted = (await git(["-C", bench, "diff", "--name-only", "--diff-filter=U"]).catch(() => "")).split("\n").filter(Boolean);
+        await git(["-C", bench, "cherry-pick", "--abort"]).catch(() => {});
+        return await answerBoth({ outcome: "refused", red: [h.branch], why: `the pick of ${h.branch}@${h.sha} onto ${TRUNK} conflicts${conflicted.length ? ` in ${conflicted.join(", ")}` : ""} (${lastLine(error)}); merge ${TRUNK} into your branch` });
+      }
+      for (const c of picks) picked.add(c);
+      brought++;
     }
+    if (brought === 0) return await answerBoth({ outcome: "refused", why: `nothing to land: every commit of ${about} already stands on ${TRUNK}` });
     const paths = (await git(["-C", bench, "diff", "--name-only", `${base}..HEAD`])).split("\n").filter(Boolean);
     gates = gatesOf(paths);
     try { await provision(bench); }
@@ -100,7 +119,11 @@ export async function land(open, hands) {
     catch (error) { return await answerBoth({ outcome: "refused", why: `the witness fleet reads red: ${lastLine(error)}`, gates }); }
     if (gates.host.length) return await answerBoth({ outcome: "held", why: `the change touches tools/, and ${gates.host.join(", ")} runs only at a host seat`, gates });
     try { await git(["-C", bench, "push", "origin", `HEAD:refs/heads/${TRUNK}`]); }
-    catch (error) { return await answerBoth({ outcome: "refused", why: `the push refused (${lastLine(error)}); the trunk moved under the gate, so ask again`, gates }); }
+    catch (error) {
+      // The gates retry a moved target on the head's own ref, so the line names the move in their words.
+      const now = (await git(["-C", mirror, "ls-remote", "origin", `refs/heads/${TRUNK}`]).catch(() => "")).split(/\s+/)[0] || "unknown";
+      return await answerBoth({ outcome: "refused", why: `${TRUNK} moved from ${base.slice(0, 10)} to ${now.slice(0, 10)} under the gate (${lastLine(error)})`, gates });
+    }
     const landed = (await git(["-C", bench, "rev-parse", "--short=10", "HEAD"])).trim();
     return await answerBoth({ outcome: "landed", landed, gates });
   } catch (error) {
