@@ -397,7 +397,7 @@ function streamLine(fork: StreamLanding, summoner: string | null): string {
  * entry (its stream's heads), `about` the return record at its hash. Lands once per edge (`joined`). A summons that named no
  * summoner's stream joins none.
  */
-async function joinStream(ctx: SummonCtx, wake: Readonly<Record<string, string>>, ask: EdgeAsk, returned: string): Promise<StreamLanding> {
+async function joinStream(ctx: SummonCtx, wakeUri: string, wake: Readonly<Record<string, string>>, ask: EdgeAsk, returned: string): Promise<StreamLanding> {
   const joined = wake["joined"] || null;
   // The summoner reads off the msg's own offerer: a pet's stream, never `hand`.
   const offerer = wake["offerer"] ?? "";
@@ -409,7 +409,7 @@ async function joinStream(ctx: SummonCtx, wake: Readonly<Record<string, string>>
   const heads = readStream(own) === null ? [] : await headsIn(ctx, own);
   if (!Array.isArray(heads)) return { stream: summoner, title: null, decision: "refused", re: [], why: heads.why };
   const re = [...(wake["shrine"] ? [wake["shrine"]] : []), ...heads];
-  return await landMsg(ctx, summoner, re, { stream: summoner, to: summoner, about: returned, slug: "return", note: noteOf(`return from ${wake["address"] || ask.pet}`) });
+  return await landMsg(ctx, summoner, re, { stream: summoner, to: summoner, breath: wakeUri, about: returned, slug: "return", note: noteOf(`return from ${wake["address"] || ask.pet}`) });
 }
 
 /**
@@ -441,7 +441,7 @@ export async function closeEdge(ctx: SummonCtx, ask: EdgeAsk): Promise<EdgeClose
     putLanded(await ctx.door("hum", "tiddler-put", { recipe: FORGE_RECIPE, title: uri, ...(edge.hash !== null ? { base: edge.hash } : {}), fields: { returned, "returned-at": ctx.now().toISOString() } }), uri, `; the return itself stands at ${ask.record}. Run the line again once the edge settles: \`${again}\``);
   }
   // THE RETURN RIDES AS A MSG on the summoner's stream, after the edge names the record; the edge records the entry.
-  const join = await joinStream(ctx, edge.fields, ask, returned);
+  const join = await joinStream(ctx, uri, edge.fields, ask, returned);
   if (join.decision === "landed") await wakeNotes(ctx, "hum", uri, { joined: join.title! });
   return { edge: uri, offerer: standing.offerer, decision: standing.returned === returned ? "standing" : "put", join, act: edge.fields["act"] || null, shrine: standing.shrine };
 }

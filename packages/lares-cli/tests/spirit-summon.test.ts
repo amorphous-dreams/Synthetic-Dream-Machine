@@ -506,7 +506,7 @@ describe("the return closes the open edge and joins the summoner's stream", () =
     expect(back.exit).toBe(0);
     expect(fieldsOf(edge)!["returned"]).toBe(`${record}@sha256-back-1-1`);
     expect(closed(back)).toMatchObject({ edge, offerer: "lares-alpha", decision: "put" });
-    expect(msgs()[1]!.args).toMatchObject({ stream: "lares-alpha", to: "lares-alpha", about: `${record}@sha256-back-1-1` });
+    expect(msgs()[1]!.args).toMatchObject({ stream: "lares-alpha", to: "lares-alpha", breath: edge, about: `${record}@sha256-back-1-1` });
     expect((msgs()[1]!.args["re"] as string[])[0]).toBe(pin);
     const twice = await run(returning("reader.cold.n2", { record }), { hand: SEAT });
     expect(closed(twice)["join"]).toMatchObject({ decision: "standing" });
