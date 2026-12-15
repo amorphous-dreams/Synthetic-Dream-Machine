@@ -7,9 +7,12 @@
  *   MemoryTiddlerStore      — in-memory LarTiddlerStore (tests / fixtures)
  *
  * Widget tree ownership:
- *   Messaging (papalohe/kukali/lele) and kumu device instances are native
- *   TW5 widgets registered via createLarariumWidgets(). The active TW5Engine
- *   builds the widgetTree and fakeDOM on each render call.
+ *   The active TW5Engine builds the widgetTree and fakeDOM on each render call; the
+ *   tree keeps TW5's own upward bubbling (dispatchEvent climbs parentWidget to the root).
+ *   No messaging widget stands. A papalohe wire travels branch to branch as record +
+ *   nalu: the reaction router (modules/reaction-router) hears a source's change, writes
+ *   one msg record under the target instance's address, and fires tm-verse-event at
+ *   wiki scope, outside the tree; the target's branch redraws on its msg's change.
  */
 
 export {

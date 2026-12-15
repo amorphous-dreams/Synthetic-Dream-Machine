@@ -392,7 +392,8 @@ export interface TW5Wiki {
   getSizeOfTiddlerEventQueue(): number;
 
   // ── Lararium projection bus ───────────────────────────────────────────────
-  // KukaliWidget fires "tm-verse-event"; consumers wire via onVerseEvent().
+  // The reaction router (modules/reaction-router) fires "tm-verse-event" at wiki scope,
+  // never inside the widget tree; consumers wire via onVerseEvent().
 }
 
 // ---------------------------------------------------------------------------

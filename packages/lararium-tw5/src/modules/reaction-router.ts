@@ -14,9 +14,15 @@ module-type: startup
  *   wiki.nextTick()              ← TW5 batch coalesces
  *   wiki.addEventListener("change") fires  ← nalu arrives on shore
  *   → update ReactionGraph bindings for changed lar: URIs
- *   → wiki.dispatchEvent("tm-verse-event", {uri, listenable})
- *   → onVerseEvent consumer forwards to vessel (Worker)
- *      or wiki widget tree handles directly (browser)
+ *   → for each papalohe wire whose source changed: write ONE msg record under the
+ *      TARGET instance (`<toUri>/msg/<subscribable>/<wire-slug>`), never call a handler
+ *   → wiki.dispatchEvent("tm-verse-event", {uri, listenable})  (wiki scope, outside the
+ *      widget tree; no messaging widget stands)
+ *   → onVerseEvent consumer forwards to vessel (Worker), or a wiki-level hand acts (browser)
+ *
+ * Branch to branch rides record + nalu: the msg write raises its own change, so the target
+ * kau's branch redraws through TW5's refresh(changedTiddlers) one wave later, and the widget
+ * tree keeps TW5's upward bubbling only (ruling lar:///ha.ka.ba/memory/rulings/2026-12-15-papalohe-wire-lands).
  *
  * Runs on both platforms so the island's TW5 instance and the browser's
  * TW5 instance both carry nalu-driven reaction routing.
@@ -66,6 +72,16 @@ declare const $tw: { wiki?: TW5Wiki } | undefined;
  * once (~7800 envelope reads in flight per island) and read nothing back, since the lazy answer arrives later. Its wires register
  * when its body lands, on that landing's `change`.
  */
+/**
+ * A wire end's address: the kau INSTANCE where the end names one. The edge parser splits a `carrier#frag` end into its uri
+ * (the carrier) and its socket (`carrier#frag`, the address kau hands that instance); a wire between two kau on one carrier
+ * read by uri alone joins the carrier to itself. A socket under its own uri's fragment names the instance; any other end
+ * reads as its uri.
+ */
+function instanceEnd(uri: string, socket: string | undefined): string {
+  return socket && socket.startsWith(`${uri}#`) ? socket : uri;
+}
+
 function bindingsFromUri(wiki: TW5Wiki, uri: string): ReactionBinding[] {
   if (typeof wiki.getTiddler(uri)?.fields?.["text"] !== "string") return [];
   const text = wiki.getTiddlerText(uri);
@@ -73,8 +89,8 @@ function bindingsFromUri(wiki: TW5Wiki, uri: string): ReactionBinding[] {
   try {
     return extractReactionBindings(
       parseMemeEdges(uri, text).map((e) => ({
-        fromUri: e.fromUri,
-        toUri:   e.toUri,
+        fromUri: instanceEnd(e.fromUri, e.fromSocket),
+        toUri:   instanceEnd(e.toUri, e.toSocket),
         family:  e.family,
         role:    e.role,
         payload: e.payload,
@@ -83,6 +99,76 @@ function bindingsFromUri(wiki: TW5Wiki, uri: string): ReactionBinding[] {
   } catch {
     return [];
   }
+}
+
+// ---------------------------------------------------------------------------
+// The wire's target end: one msg record per wire, under the target's address
+// ---------------------------------------------------------------------------
+
+/** The segment that seats a wire's msgs under its target instance's address. */
+export const PAPALOHE_MSG_SEGMENT = "/msg/";
+
+/** cyrb53: a small synchronous 53-bit string hash, the same on every island, so peers name the same head the same way. */
+function hash53(text: string): string {
+  let h1 = 0xdeadbeef, h2 = 0x41c6ce57;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text.charCodeAt(i);
+    h1 = Math.imul(h1 ^ ch, 2654435761);
+    h2 = Math.imul(h2 ^ ch, 1597334677);
+  }
+  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+  return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(16).padStart(14, "0");
+}
+
+/**
+ * The msg title one wire writes: under the target instance, keyed by the target's INPUT pin and a slug of the source end, so
+ * two sources wired into one pin keep two msgs and one wire keeps exactly one (its next head overwrites the read one).
+ */
+export function papaloheMsgTitle(b: Pick<ReactionBinding, "fromUri" | "toUri" | "listenable" | "subscribable">): string {
+  return `${b.toUri}${PAPALOHE_MSG_SEGMENT}${b.subscribable}/${hash53(`${b.fromUri}\0${b.listenable}`)}`;
+}
+
+/**
+ * A source record's head: a hash over its fields as they stand (sorted, `modified` and `created` left out, since a clock
+ * stamp names no new content). The same content gives the same head on every peer; a rewrite of identical content
+ * gives no new head, so it delivers nothing.
+ */
+export function sourceHead(fields: Readonly<Record<string, unknown>>): string {
+  const keys = Object.keys(fields).filter((k) => k !== "modified" && k !== "created").sort();
+  const flat = keys.map((k) => {
+    const v = fields[k];
+    return `${k}\0${Array.isArray(v) ? v.join("\u0001") : v instanceof Date ? v.toISOString() : String(v)}`;
+  });
+  return hash53(flat.join("\0\0"));
+}
+
+/**
+ * Deliver each wire whose source end changed: ONE msg record under the target instance, written only where it lacks (a msg
+ * already carrying this source head stands; nothing rewrites it). The msg carries no `verb` and no dispatch marker, so the
+ * router reads it inert (no loop), and no text, so it declares no wire. Returns the titles it wrote.
+ */
+export function deliverWires(wiki: TW5Wiki, graph: ReactionGraph, uri: string): string[] {
+  const source = wiki.getTiddler(uri);
+  if (!source) return [];
+  const head = sourceHead(source.fields as Record<string, unknown>);
+  const written: string[] = [];
+  for (const b of graph.bindings) {
+    if (b.fromUri !== uri || b.toUri === uri) continue;
+    const title = papaloheMsgTitle(b);
+    if (title === uri) continue;
+    if (wiki.getTiddler(title)?.fields["caused-by"] === head) continue;
+    wiki.addTiddler({
+      title,
+      "msg-from":     b.fromUri,
+      "msg-to":       b.toUri,
+      listenable:     b.listenable,
+      subscribable:   b.subscribable,
+      "caused-by":    head,
+    });
+    written.push(title);
+  }
+  return written;
 }
 
 /** One fired reaction: a papalohe observation (verb absent) or a verb dispatch (verb +
@@ -181,6 +267,7 @@ export function startup(): void {
         else graph.removeUri(uri);
       }
 
+      deliverWires(wiki, graph, uri);
       fireReactionsForUri(wiki, graph, uri);
     }
   });

@@ -23,6 +23,7 @@ function fakeWiki(tiddlers: Map<string, Record<string, unknown>>) {
       if (fields && typeof fields["text"] !== "string" && fields["_is_skinny"] !== undefined) { lazyAsked.push(t); return undefined; }
       return fields?.["text"] as string | undefined;
     },
+    addTiddler: (fields: Record<string, unknown>) => { tiddlers.set(fields["title"] as string, { ...fields }); },
     addEventListener: (name: string, fn: (changed: Record<string, unknown>) => void) => { if (name === "change") onChange = fn; },
     dispatchEvent: (_name: string, event: Record<string, unknown>) => { fired.push(event); },
   };

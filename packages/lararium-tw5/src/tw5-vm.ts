@@ -175,7 +175,7 @@ export class TW5Engine {
 
   /**
    * Wire a VerseEventConsumer to this VM's wiki event bus.
-   * KukaliWidget fires "tm-verse-event"; the consumer handles it.
+   * The reaction router fires "tm-verse-event" at wiki scope (no widget fires it); the consumer handles it.
    * Returns a teardown function (Verse cancelable equivalent).
    */
   onVerseEvent(consumer: {
