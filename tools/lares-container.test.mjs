@@ -17,6 +17,15 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { test } from "node:test";
 
+/** The sh shim's whole text: the shim and every concern it sources from lares-container.d/, so a read pins the code wherever it moved. */
+async function shimText(shim) {
+  const text = await readFile(shim, "utf8");
+  if (!shim.endsWith(".sh")) return text;
+  const dir = join(resolve(shim, ".."), "lares-container.d");
+  const parts = (await readdir(dir).catch(() => [])).filter((f) => f.endsWith(".sh")).sort();
+  return [text, ...(await Promise.all(parts.map((f) => readFile(join(dir, f), "utf8"))))].join("\n");
+}
+
 const ROOT = resolve(import.meta.dirname, "..");
 const SH = join(ROOT, "tools/lares-container.sh");
 const PS1 = join(ROOT, "tools/lares-container.ps1");
@@ -904,7 +913,7 @@ for (const [name, shim] of shims) {
         assert.equal(r.status, 0, r.stderr);
         assert.doesNotMatch(r.stderr, /names a working checkout|canon clone|house-canon|dev install/, `${ws} stands with no canon-clone warning`);
       }
-      const source = await readFile(shim, "utf8");
+      const source = await shimText(shim);
       assert.doesNotMatch(source, /lares\.canonPin|warn_workspace_canon|WarnWorkspaceCanon|HOUSE CANON CLONE/, "the shim carries no canon-clone warning and no dev-install switch");
     } finally { await rm(places, { recursive: true, force: true }); }
   });
@@ -1225,7 +1234,7 @@ for (const [name, shim] of shims) {
 
   // THE CENSUS AWAITS ITS OWN EXEC: no count of seconds stands over it, so no clock decides what a stop would drop.
   test(`${name}: the census waits on its exec's exit, with no bound, no watch loop and no timed-out reading`, async () => {
-    const text = await readFile(shim, "utf8");
+    const text = await shimText(shim);
     assert.doesNotMatch(text, /CENSUS_WAIT_SECONDS|CensusWaitSeconds|census_timed_out|TimedOut|no answer within/);
     const at = text.search(/run_census\(\)|function RunCensus/);
     const body = text.slice(at, at + 1600);
