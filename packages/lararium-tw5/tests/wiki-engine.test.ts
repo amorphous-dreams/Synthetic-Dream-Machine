@@ -26,7 +26,7 @@ import { AutomergeDocStore } from "@lararium/mesh/automerge-doc-store";
 import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
 import { HERM_WIKI_SLUG, wikiBagUri, wikiSlotUri, type WikiSlotKind } from "@lararium/mesh/wiki-recipe";
 import { standIslandPort } from "@lararium/mesh/nalu";
-import { WAVE } from "../src/herm-eyes.js";
+import { WAVE } from "../src/kilo.js";
 import { islandWaveShore, openWaveChannel } from "../src/wave-shore.js";
 import { type DocHandle, type Repo as RepoType } from "@lararium/mesh/automerge";
 import { type LarTiddlerRecord } from "@lararium/mesh/tiddler-store";

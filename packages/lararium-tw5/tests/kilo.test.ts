@@ -1,12 +1,13 @@
 /**
- * herm-eyes: THE HERM WATCHES SEAT MIRRORS AND SPIRIT STREAMS AND PROPOSES (lar:///ha.ka.ba/memory/forge/herm-eyes). Each
+ * kilo (proposals): THE WATCHER READS SEAT MIRRORS AND SPIRIT STREAMS AND PROPOSES (lar:///ha.ka.ba/memory/forge/herm-eyes). Each
  * proposal lands on the story river and no pass acts. Move 1: a free circle proposes the next Spirit from the held-out map.
  * Driven over a Map for the law and over a booted wiki for the module's hearer and the river.
  */
 import { describe, expect, test } from "vitest";
 import { bootTestWiki, wikiSkip, skipNote } from "./test-wiki.js";
-import { hermPass, PROPOSAL, SEAT, LANE_HEAD, HELD_OUT_MAP, type HermWiki } from "../src/herm-eyes.js";
-import { standHerm, type HermTw5Wiki } from "../src/modules/herm-eyes.js";
+import { proposePass, PROPOSAL, SEAT, LANE_HEAD, HELD_OUT_MAP, type KiloWiki } from "../src/kilo.js";
+import { standKilo, type KiloTw5Wiki } from "../src/modules/kilo.js";
+import { KILO_POINTER } from "../src/kilo-place.js";
 import { gaugeTitle } from "../src/flowstate-gauges.js";
 import { dialTitle } from "../src/flowstate-dials.js";
 
@@ -23,7 +24,7 @@ const MAP = [
 export function house() {
   const store = new Map<string, Record<string, string>>();
   const river: string[] = [];
-  const wiki: HermWiki = {
+  const wiki: KiloWiki = {
     get: (t) => store.get(t),
     put: (f) => { store.set(f["title"]!, { ...f }); },
     remove: (t) => { store.delete(t); },
@@ -38,41 +39,41 @@ export function house() {
 }
 const proposals = (h: ReturnType<typeof house>, kind: string) => [...h.store.keys()].filter((t) => t.startsWith(`${PROPOSAL}${kind}/`));
 
-describe("herm-eyes move 1: a free circle proposes the next Spirit", () => {
+describe("kilo move 1: a free circle proposes the next Spirit", () => {
   test("fewer seated Spirits than the reach dial proposes the first map entry that stands unseated", () => {
     const h = house(); h.seat("weave");
-    hermPass(h.wiki);
+    proposePass(h.wiki);
     expect(proposals(h, "summon")).toEqual([`${PROPOSAL}summon/herm-eyes`]);
     expect(h.store.get(`${PROPOSAL}summon/herm-eyes`)).toMatchObject({ kind: "summon", spirit: "herm-eyes", status: "proposed" });
     expect(h.river).toEqual([`${PROPOSAL}summon/herm-eyes`]);
   });
   test("a full circle proposes nothing, and a filled slot withdraws a standing proposal", () => {
-    const h = house(); h.seat("weave"); hermPass(h.wiki);
-    h.seat("herm-eyes"); hermPass(h.wiki);
+    const h = house(); h.seat("weave"); proposePass(h.wiki);
+    h.seat("herm-eyes"); proposePass(h.wiki);
     expect(proposals(h, "summon")).toEqual([]);
   });
   test("the reach dial widens the circle; a landed lane never re-proposes; a second pass writes nothing", () => {
     const h = house(); h.rec(dialTitle("reach"), { value: "3" });
     h.seat("weave"); h.head("herm-eyes", "in-develop"); h.seat("herm-eyes", "revoked");
-    hermPass(h.wiki);
+    proposePass(h.wiki);
     expect(proposals(h, "summon")).toEqual([`${PROPOSAL}summon/kukulu-seed`]);
     const seen = JSON.stringify([...h.store]);
-    hermPass(h.wiki);
+    proposePass(h.wiki);
     expect(JSON.stringify([...h.store])).toBe(seen);
   });
   test("an answered proposal stays as the mind left it", () => {
-    const h = house(); hermPass(h.wiki);
+    const h = house(); proposePass(h.wiki);
     const t = `${PROPOSAL}summon/weave`;
     h.store.set(t, { ...h.store.get(t)!, status: "accepted" });
-    h.seat("weave"); hermPass(h.wiki);
+    h.seat("weave"); proposePass(h.wiki);
     expect(h.store.get(t)!["status"]).toBe("accepted");
   });
 });
 
-describe("herm-eyes move 2: a closed reach with no pushed commit reads as a stall", () => {
+describe("kilo move 2: a closed reach with no pushed commit reads as a stall", () => {
   test("a revoked seat and no lane-head proposes a re-summon naming the fresh start", () => {
     const h = house(); h.seat("ferry", "revoked");
-    hermPass(h.wiki);
+    proposePass(h.wiki);
     expect(proposals(h, "resummon")).toEqual([`${PROPOSAL}resummon/ferry`]);
     expect(h.store.get(`${PROPOSAL}resummon/ferry`)).toMatchObject({ kind: "resummon", spirit: "ferry", status: "proposed" });
     expect(h.store.get(`${PROPOSAL}resummon/ferry`)!["text"]).toMatch(/fresh start/);
@@ -80,27 +81,27 @@ describe("herm-eyes move 2: a closed reach with no pushed commit reads as a stal
   });
   test("a pushed head, an open seat beside the closed one, or a landed lane reads as no stall", () => {
     const a = house(); a.seat("ferry", "revoked"); a.head("ferry");
-    hermPass(a.wiki); expect(proposals(a, "resummon")).toEqual([]);
+    proposePass(a.wiki); expect(proposals(a, "resummon")).toEqual([]);
     const b = house(); b.seat("ferry", "revoked", 1); b.seat("ferry", "live", 2);
-    hermPass(b.wiki); expect(proposals(b, "resummon")).toEqual([]);
+    proposePass(b.wiki); expect(proposals(b, "resummon")).toEqual([]);
   });
   test("the head arriving withdraws the proposal; a second pass writes nothing", () => {
-    const h = house(); h.seat("ferry", "revoked"); hermPass(h.wiki);
+    const h = house(); h.seat("ferry", "revoked"); proposePass(h.wiki);
     const seen = JSON.stringify([...h.store]);
-    hermPass(h.wiki); expect(JSON.stringify([...h.store])).toBe(seen);
-    h.head("ferry"); hermPass(h.wiki);
+    proposePass(h.wiki); expect(JSON.stringify([...h.store])).toBe(seen);
+    h.head("ferry"); proposePass(h.wiki);
     expect(proposals(h, "resummon")).toEqual([]);
   });
 });
 
 const STREAMS = "lar:///ha.ka.ba/memory/stream/";
-describe("herm-eyes move 3: a beat marked question proposes an answer read from the Spirit's own record", () => {
+describe("kilo move 3: a beat marked question proposes an answer read from the Spirit's own record", () => {
   const ask = (h: ReturnType<typeof house>, tail = "ferry-aaaa1111-where-does-the-bridge-stand", over: Record<string, string> = {}) =>
     h.rec(`${STREAMS}${tail}`, { stream: "ferry", mode: "question", note: "where does the bridge stand on the far bank?", ...over });
   test("the question proposes the record's lines that share its words, citing the beat and the record", () => {
     const h = house(); ask(h);
     h.rec("lar:///ha.ka.ba/memory/forge/ferry", { text: "! Ferry\nThe bridge stands on the far bank, north of the ford.\nThe ferryman rests at dusk.\n!! Other\nNothing else." });
-    hermPass(h.wiki);
+    proposePass(h.wiki);
     const t = `${PROPOSAL}answer/ferry-aaaa1111-where-does-the-bridge-stand`;
     expect(proposals(h, "answer")).toEqual([t]);
     expect(h.store.get(t)).toMatchObject({ kind: "answer", spirit: "ferry", about: `${STREAMS}ferry-aaaa1111-where-does-the-bridge-stand`, record: "lar:///ha.ka.ba/memory/forge/ferry", status: "proposed" });
@@ -109,57 +110,57 @@ describe("herm-eyes move 3: a beat marked question proposes an answer read from 
   });
   test("a record with no matching line still proposes, naming that no line answers", () => {
     const h = house(); ask(h); h.rec("lar:///ha.ka.ba/memory/forge/ferry", { text: "Unrelated prose about tides." });
-    hermPass(h.wiki);
+    proposePass(h.wiki);
     expect(h.store.get(`${PROPOSAL}answer/ferry-aaaa1111-where-does-the-bridge-stand`)!["text"]).toMatch(/No line of the record answers/);
   });
   test("a beat answered in a later entry's re, or a beat not marked question, proposes nothing and a standing proposal withdraws", () => {
-    const h = house(); ask(h); hermPass(h.wiki);
+    const h = house(); ask(h); proposePass(h.wiki);
     expect(proposals(h, "answer")).toHaveLength(1);
     h.rec(`${STREAMS}ferry-bbbb2222-the-bridge-stands-north`, { stream: "ferry", note: "north", re: `${STREAMS}ferry-aaaa1111-where-does-the-bridge-stand` });
-    hermPass(h.wiki);
+    proposePass(h.wiki);
     expect(proposals(h, "answer")).toEqual([]);
-    const k = house(); ask(k, "ferry-cccc3333-a-beat", { mode: "sketch" }); hermPass(k.wiki);
+    const k = house(); ask(k, "ferry-cccc3333-a-beat", { mode: "sketch" }); proposePass(k.wiki);
     expect(proposals(k, "answer")).toEqual([]);
   });
 });
 
-describe("herm-eyes move 4: one gauge entry per Spirit per cycle", () => {
+describe("kilo move 4: one gauge entry per Spirit per cycle", () => {
   const beat = (h: ReturnType<typeof house>, pet: string, k: number) => h.rec(`${STREAMS}${pet}-${String(k).padStart(8, "0")}-b`, { stream: pet, note: `beat ${k}` });
   test("each Spirit's entry counts its beats, commits and closes, and reads the cycle as the closes the house holds", () => {
     const h = house(); beat(h, "ferry", 1); beat(h, "ferry", 2); beat(h, "weave", 3);
     h.seat("ferry", "revoked", 1); h.seat("ferry", "live", 2); h.seat("weave", "revoked"); h.head("ferry");
-    hermPass(h.wiki);
+    proposePass(h.wiki);
     expect(h.store.get(gaugeTitle("ferry"))).toMatchObject({ arm: "ferry", beats: "2", commits: "1", closes: "1", cycle: "2" });
     expect(h.store.get(gaugeTitle("weave"))).toMatchObject({ arm: "weave", beats: "1", commits: "0", closes: "1", cycle: "2" });
   });
   test("a head's own commit count wins; the burn the ledger wrote beside it stays; a second pass writes nothing", () => {
     const h = house(); beat(h, "ferry", 1); h.head("ferry"); h.store.get(`${LANE_HEAD}ferry`)!["commits"] = "4";
     h.rec(gaugeTitle("ferry"), { arm: "ferry", burn: "0.3", pace: "0.55" });
-    hermPass(h.wiki);
+    proposePass(h.wiki);
     expect(h.store.get(gaugeTitle("ferry"))).toMatchObject({ burn: "0.3", pace: "0.55", commits: "4", beats: "1" });
     const seen = JSON.stringify([...h.store]);
-    hermPass(h.wiki);
+    proposePass(h.wiki);
     expect(JSON.stringify([...h.store])).toBe(seen);
   });
   test("a question's own entry counts as a beat; a root record with no note counts none", () => {
     const h = house(); h.rec(`${STREAMS}ferry`, { stream: "ferry" }); beat(h, "ferry", 1);
-    hermPass(h.wiki);
+    proposePass(h.wiki);
     expect(h.store.get(gaugeTitle("ferry"))!["beats"]).toBe("1");
   });
 });
 
-describe.skipIf(wikiSkip)(`herm-eyes in a booted wiki${skipNote}`, () => {
+describe.skipIf(wikiSkip)(`kilo (proposals) in a booted wiki${skipNote}`, () => {
   test("the hearer proposes on a seat change and opens the proposal on the story river", async () => {
-    const e = await bootTestWiki({ tiddlers: [{ title: HELD_OUT_MAP, text: MAP }] });
-    standHerm(e.wiki as unknown as HermTw5Wiki, () => true);
+    const e = await bootTestWiki({ tiddlers: [{ title: HELD_OUT_MAP, text: MAP }, { title: KILO_POINTER, kumu: "kilo" }] });
+    standKilo(e.wiki as unknown as KiloTw5Wiki);
     e.wiki.addTiddler({ title: `${SEAT}weave/1`, status: "live" });
     await new Promise((r) => setTimeout(r, 20));
     expect(e.wiki.tiddlerExists(`${PROPOSAL}summon/herm-eyes`)).toBe(true);
     expect(e.wiki.filterTiddlers("[list[$:/StoryList]]")).toContain(`${PROPOSAL}summon/herm-eyes`);
   });
   test("a question beat and a stall land as proposals and a gauge entry stands for each Spirit, in the booted wiki", async () => {
-    const e = await bootTestWiki({ tiddlers: [{ title: HELD_OUT_MAP, text: MAP }, { title: "lar:///ha.ka.ba/memory/forge/ferry", text: "The bridge stands on the far bank." }] });
-    standHerm(e.wiki as unknown as HermTw5Wiki, () => true);
+    const e = await bootTestWiki({ tiddlers: [{ title: HELD_OUT_MAP, text: MAP }, { title: "lar:///ha.ka.ba/memory/forge/ferry", text: "The bridge stands on the far bank." }, { title: KILO_POINTER, kumu: "kilo" }] });
+    standKilo(e.wiki as unknown as KiloTw5Wiki);
     e.wiki.addTiddler({ title: `${STREAMS}ferry-aaaa1111-q`, stream: "ferry", mode: "question", note: "where does the bridge stand?" });
     e.wiki.addTiddler({ title: `${SEAT}ghost/1`, status: "revoked" });
     await new Promise((r) => setTimeout(r, 20));
@@ -167,9 +168,9 @@ describe.skipIf(wikiSkip)(`herm-eyes in a booted wiki${skipNote}`, () => {
     expect(e.wiki.tiddlerExists(`${PROPOSAL}resummon/ghost`)).toBe(true);
     expect(e.wiki.getTiddler(gaugeTitle("ferry"))?.fields["beats"]).toBe("1");
   });
-  test("a wiki that judges no floor hears nothing: no gauge entry and no proposal lands in a face's wiki by fallback", async () => {
+  test("a wiki whose pointer stands absent hears nothing: no gauge entry and no proposal lands there", async () => {
     const e = await bootTestWiki({ tiddlers: [{ title: HELD_OUT_MAP, text: MAP }] });
-    standHerm(e.wiki as unknown as HermTw5Wiki, () => false);
+    standKilo(e.wiki as unknown as KiloTw5Wiki);
     e.wiki.addTiddler({ title: `${SEAT}weave/1`, status: "live" });
     e.wiki.addTiddler({ title: `${STREAMS}ferry-aaaa1111-q`, stream: "ferry", mode: "question", note: "where?" });
     await new Promise((r) => setTimeout(r, 20));

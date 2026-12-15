@@ -42,11 +42,11 @@ A kilo hears an owed intent, matches it to a place that can run it, and writes t
 
 !! The sprite's duty
 
-# An owed intent states what it asks and the needs it carries (harness, grant, the house door, a bench, the sea).
-# The kilo hears it change and reads the place records the wiki holds (the plugin records `lar:///ha.ka.ba/lararium/place/herm-lanai` and `lar:///ha.ka.ba/lararium/place/forge-node`).
+# An owed intent states what it asks and the needs it carries (harness, grant, the house door, a bench, the sea). It stands in the shrine as plain words: an act line in the spirit's `#/intent` slot or in a stream `<shrine>/<stream>` that leads with `owed ·`, the mirror of the `landed <head> · ` mark (`# owed · ''Heading.'' words… place=forge-node cap=codex-cli need-shell=yes need-toolchain=git+node`). A stream's other open acts (a course item, a note) stay the spirit's own work and wake nothing; an owed act closes as every act closes, and a closed act owes nothing.
+# The kilo hears the shrine's source change and reads the place records the wiki holds (the plugin records `lar:///ha.ka.ba/lararium/place/herm-lanai` and `lar:///ha.ka.ba/lararium/place/forge-node`).
 # Placement runs in two steps: a hard filter on declared needs, then a soft preference for the nearest place.
 # A match writes the wake with its `place`; a wake that names no place stands on the herm lanai, the default summon place, as the worn daemon face stands as the default recipe. `place=forge-<target>` names the craft forge that takes it, `forge-node` alone today.
-# No match leaves the owed intent visibly unmatched, naming the need no place meets.
+# No match leaves the owed intent visibly unmatched in the kilo's own record (`lar:///ha.ka.ba/lararium/kilo/unmatched/<key>`), naming the need no place meets; the record leaves once a place answers or the act closes. The wake and that record take one key, the source and the act's slug hashed, so a re-read names the same wake.
 # The keepers answer: the porch keeper starts a doors-only body on the herm lanai (<<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/spirit-circle/lanai`>>); the forge keeper cuts a bench on `forge-node` (<<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/spirit-circle/forge`>>).
 
 Every wiki that loads the plugin carries a kilo, so ears in every wiki ride the module itself; what stays open asks which wiki's wake reaches which keeper.
@@ -82,6 +82,6 @@ A spirit keeps its streams as tiddlers, `<shrine>/<stream>`, each holding plain 
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;a0oZf7wuYXageHyoyWCOsCRSMenEF_6_CugL1FAJ9Dg`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;yWClx7DFlxt4Gzci3YIUfwJrstqoNolTOfpf0SbSkto`>>
 
 <<^ code=`&#x0004;` to=`?`>>
