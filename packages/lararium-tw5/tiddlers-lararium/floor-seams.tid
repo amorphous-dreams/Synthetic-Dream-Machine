@@ -387,6 +387,8 @@ MOVES verb-dispatch t dry-proof*
 MOVES memory-stage t otakiage-scope*
 MOVES memory-stage c residue-gauge*
 MOVES swarm-spirit-floor-queue c wake-reads*
+# Vulcan's house arm (vulcan.decides.in-the-wiki): the pure reap/keep and open-ask pass its forge hands read
+MOVES swarm-spirit-floor-queue t vulcan-pass*
 MOVES residency-hold-cap t hold-budget*
 MOVES residency-hold-cap n hold-budget-cell*
 MOVES disk-shore n shore-tombstone*

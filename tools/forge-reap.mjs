@@ -10,6 +10,7 @@ import { isGenerated } from '../packages/lararium-tw5/src/generated-paths.ts';
 import { STAGE_ROOT, FORGE_BRANCH, stageTitleOf } from "./stage-root.mjs";
 import { readBench } from "./forge-bodies.mjs";
 import { surfaceValue } from "./host-house.mjs";
+import { decide, vulcanPass, memoryWiki, benchFactTitle, proposalTitle, WAKE } from "../packages/lararium-tw5/src/vulcan-pass.ts";
 // The body reader stands builtins-only in forge-bodies, so the raise pipes it into a standing forge; forge-reap re-exports it.
 export { bodyEvidence, startOf, processLives, readBench, liveBodies } from "./forge-bodies.mjs";
 
@@ -18,16 +19,10 @@ const inside = (root, path) => { const rel = relative(resolve(root), resolve(pat
 export function parseWorktrees(text) {
   return text.split('\0\0').filter(Boolean).map(entry => Object.fromEntries(entry.split('\0').filter(Boolean).map(line => { const i = line.indexOf(' '); return i < 0 ? [line, true] : [line.slice(0, i), line.slice(i + 1)]; })));
 }
-// One decision per bench, ranked: unsaved work keeps it, a living body or provisioner keeps it, a held claim keeps it, an unlanded head
-// keeps it; past those it goes. No clock decides: liveness reads from pids, the head from refs, the claim from the forge's own cuts.
-export function decide({ dirty, live, held = false, closed, landed, readable = true }) {
-  if (!readable) return ['kept', 'record or tree unreadable'];
-  if (dirty) return ['kept', 'uncommitted work'];
-  if (live) return ['kept', 'body lives'];
-  if (held) return ['kept', 'cut by this forge, body not yet logged'];
-  if (!landed) return ['kept', 'head neither landed nor pushed'];
-  return ['reap', closed ? 'body closed and head landed' : 'no body, head landed'];
-}
+// One decision per bench, ranked, stands in Vulcan's pass (packages/lararium-tw5/src/vulcan-pass.ts): this hand lays the bench facts
+// as records, runs the pass, and acts on its proposals. No clock decides: liveness reads from pids, the head from refs, the claim from
+// the forge's own cuts.
+export { decide };
 // Changes outside the generated paths (generated-paths' one list) read as work, a new untracked source file included; generated output and submodule pointers never do.
 export function dirtyOutsideGenerated(porcelainZ) {
   const parts = porcelainZ.split('\0').filter(Boolean);
@@ -122,46 +117,58 @@ export function landCrest(crest, cwd = process.cwd(), { read = (title) => house(
 export async function reap({ cwd = process.cwd(), sources = defaultSources({ cwd }), git = (args, where) => call('git', args, where), edges = () => readEdges(cwd), bench = readBench, lock = (_repo, work) => work(), held = () => false, crest = (c) => landCrest(c, cwd), out = console.log } = {}) {
   let records = [], edgeError = null;
   try { records = edges(); } catch (e) { edgeError = e.message; }
+  // THE HAND READS, THE PASS DECIDES, THE HAND ACTS: each bench's host facts land as a record beside the wake msgs, Vulcan's pass
+  // proposes reap or keep for each, and this hand reaps only what the pass proposed.
+  const wiki = memoryWiki(records.map((edge, i) => ({ title: edge.title || `${WAKE}unnamed-${i}`, bench: edge.dir ?? '', returned: edge.returned ?? '' })));
+  const seen = [];
   let count = 0;
   for (const { repo, roots } of sources) {
-    // develop's first-parent chain, read once per mirror: a head on it came in by no merge (a bench at its cut base), so it crests nothing.
-    let chain = null;
-    const onTrunkChain = (sha) => { try { chain ??= new Set(git(['rev-list', '--first-parent', 'origin/develop'], repo).split('\n').filter(Boolean)); } catch { return true; } return chain.has(sha); };
     let trees;
     try { trees = parseWorktrees(git(['worktree', 'list', '--porcelain', '-z'], repo)).filter(tree => tree.worktree && roots.some(root => inside(root, tree.worktree))); }
     catch (e) { out(`${repo} · kept · ${e.message.replace(/\s+/g, ' ')}`); continue; }
+    // develop's first-parent chain, read once per mirror: a head on it came in by no merge (a bench at its cut base), so it crests nothing.
+    let chain = null;
+    const onTrunkChain = (sha) => { try { chain ??= new Set(git(['rev-list', '--first-parent', 'origin/develop'], repo).split('\n').filter(Boolean)); } catch { return true; } return chain.has(sha); };
     for (const tree of trees) {
       count++;
-      let result;
+      const fact = { title: benchFactTitle(tree.worktree), bench: tree.worktree, repo, head: tree.HEAD ?? '', branch: typeof tree.branch === 'string' ? tree.branch : '' };
+      let intoTrunk = false;
       try {
         if (inside(tree.worktree, cwd) || resolve(tree.worktree) === resolve(cwd)) throw new Error('current worktree');
         const dirty = dirtyOutsideGenerated(git(['status', '--porcelain=v1', '-z', '--untracked-files=all', '--ignore-submodules=all'], tree.worktree));
         const body = bench(tree.worktree);
-        const open = records.some(edge => !edge.returned && edge.dir && (resolve(edge.dir) === resolve(tree.worktree) || inside(tree.worktree, edge.dir) || inside(edge.dir, tree.worktree)));
-        const handed = records.some(edge => edge.returned && edge.dir && (resolve(edge.dir) === resolve(tree.worktree) || inside(tree.worktree, edge.dir)));
-        let landed = false, intoTrunk = false;
-        if (!dirty && !open && !body.live && tree.HEAD) {
-          const name = typeof tree.branch === 'string' ? tree.branch.replace(/^refs\/heads\//, '') : null;
+        let landed = false;
+        if (!dirty && !body.live && tree.HEAD) {
+          const name = fact.branch ? fact.branch.replace(/^refs\/heads\//, '') : null;
           const trunk = landingTargets(tree.branch);
           for (const target of [...trunk, ...(name ? [`origin/${name}`] : [])]) {
             try { git(['merge-base', '--is-ancestor', tree.HEAD, target], repo); landed = true; intoTrunk = trunk.includes(target); break; } catch { /* unmerged or unreadable: keep */ }
           }
         }
-        const arm = intoTrunk ? armOf(tree.branch) : null;
-        if (arm && !onTrunkChain(tree.HEAD)) for (const line of crest({ ...arm, sha: tree.HEAD, wakes: wakesCut(records, tree.worktree) }) ?? []) out(`${tree.worktree} · ${line}`);
-        result = decide({ dirty, live: open || body.live, held: held(tree.worktree, body), closed: body.closed || handed, landed });
-        if (result[0] === 'reap') {
-          // The mirror's own lock (the forge's cut takes it too) covers each remove and prune.
-          await lock(repo, async () => {
-            git(['worktree', 'remove', '--force', tree.worktree], repo);
-            try { git(['worktree', 'prune', '--expire=never'], repo); }
-            catch (e) { result[1] += `; prune failed: ${e.message.replace(/\s+/g, ' ')}`; }
-          });
-          result[0] = 'reaped';
-        }
-      } catch (e) { result = ['kept', e.message.replace(/\s+/g, ' ')]; }
-      out(`${tree.worktree} · ${result[0]} · ${result[1]}`);
+        Object.assign(fact, { readable: 'yes', dirty: dirty ? 'yes' : 'no', held: held(tree.worktree, body) ? 'yes' : 'no', body: body.live ? 'live' : body.closed ? 'closed' : 'none', landed: landed ? 'yes' : 'no' });
+      } catch (e) { Object.assign(fact, { readable: 'no', why: e.message.replace(/\s+/g, ' ') }); }
+      wiki.put(fact);
+      seen.push({ tree, repo, intoTrunk, onTrunkChain });
     }
+  }
+  vulcanPass(wiki);
+  for (const { tree, repo, intoTrunk, onTrunkChain } of seen) {
+    const proposal = wiki.get(proposalTitle(tree.worktree));
+    const result = [proposal?.subscribable === 'reap' ? 'reap' : 'kept', proposal?.why ?? 'no proposal stands'];
+    try {
+      const arm = intoTrunk && proposal?.['wake-open'] === 'no' ? armOf(tree.branch) : null;
+      if (arm && !onTrunkChain(tree.HEAD)) for (const line of crest({ ...arm, sha: tree.HEAD, wakes: wakesCut(records, tree.worktree) }) ?? []) out(`${tree.worktree} · ${line}`);
+      if (result[0] === 'reap') {
+        // The mirror's own lock (the forge's cut takes it too) covers each remove and prune.
+        await lock(repo, async () => {
+          git(['worktree', 'remove', '--force', tree.worktree], repo);
+          try { git(['worktree', 'prune', '--expire=never'], repo); }
+          catch (e) { result[1] += `; prune failed: ${e.message.replace(/\s+/g, ' ')}`; }
+        });
+        result[0] = 'reaped';
+      }
+    } catch (e) { result[0] = 'kept'; result[1] = e.message.replace(/\s+/g, ' '); }
+    out(`${tree.worktree} · ${result[0]} · ${result[1]}`);
   }
   if (edgeError) out(`wake records unread (${edgeError.replace(/\s+/g, ' ')}); body logs decided alone`);
   return count;
