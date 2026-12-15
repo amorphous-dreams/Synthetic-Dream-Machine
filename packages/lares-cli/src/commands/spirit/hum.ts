@@ -34,6 +34,12 @@ const PET = PET_NAME;
 const INSTANCE = INSTANCE_ID;
 type Record_ = SpiritRecord;
 type HumCtx = { hand: () => HandReading; now: () => Date; heads: (lane: string) => Promise<string[]>; facePool: (face: number | null) => Promise<string>; summoned: () => string | null; edge: (ask: { pet: string; bearing: string | null; record: string }) => Promise<{ edge: string; offerer: string; decision: "put" | "standing"; join?: StreamLanding; act?: string | null; shrine?: string } | null> };
+/** Where a lane fold lands its talk: the asked slot, else `#/open` where the record holds it, else the work-drives every shrine
+ *  carries ~ a shrine founded without `#/open` hums whole rather than refusing on a slot it never had. Pure. */
+export function laneFoldSlot(holds: readonly string[], asked: string | null, open: string = "#/open"): string {
+  return asked ?? (holds.includes(open) ? open : "#/work-drives");
+}
+
 export function humOf<C extends HumCtx>(deps: {
  petOf: (args: ParsedArgs, verb: string) => string;
  switchOf: (args: ParsedArgs, name: string) => boolean;
@@ -50,13 +56,13 @@ interface HumFold { readonly data: Record<string, unknown>; readonly lines: stri
  * THE WHOLE REST OF A BARE `hum <pet>` (close-folds before it: the close only closes).
  * The pet's own talk (stream entries the island's leaf classes plain or answered-finding, once `settledOf` reads them settled)
  * folds always; the lane's other traces (heard cursor, touch, invitation, aftermath request) fold only where hum's own lane-head
- * gate reads the lane landed. Plain talk folds to one line per stream in `slot=` (default `#/open`), each
+ * gate reads the lane landed. Plain talk folds to one line per stream in `slot=` (default `#/open` where the record holds it, else `#/work-drives`), each
  * answered finding lands its own line, with its answer, in the lane's `finding/<lane>#/findings`, an entry carrying a protection mark joins
  * the day's one ask record, and rulings, returns, operator words and open findings stay. Only once the lines land does each
  * folded entry take `ash-ready` and a `folded` field: o-takiage stays the burn, and nothing here deletes.
  */
 async function humFold(args: ParsedArgs, pet: string, ctx: C, rec: SpiritRecord): Promise<HumFold> {
-  const slot = wordOf(args.options["slot"]) ?? STREAM_FOLD_SLOT;
+  const slot = laneFoldSlot(measure(rec).slots.map((x) => x.slot), wordOf(args.options["slot"]), STREAM_FOLD_SLOT);
   const day = ctx.now().toISOString().slice(0, 10);
   const heard = await streamEntries(args);
   const entries = heard.map((item) => entryOf(item.title, item.fields)).filter((entry): entry is StreamEntry => entry !== null);

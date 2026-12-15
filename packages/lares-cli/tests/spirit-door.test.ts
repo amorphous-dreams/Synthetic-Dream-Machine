@@ -1,6 +1,6 @@
 /**
  * spirit-door.test.ts — `lares spirit om | ah | hum | round | residue | otakiage <pet-name>`: the pet name resolves the record,
- * the doors carry every act, the budgets refuse growth by name, and otakiage reads a hand.
+ * the doors carry every act, a hum folds settled lines to the ash ledger, and otakiage reads a hand.
  * Wave: lar:///ha.ka.ba/memory/wave/spirit-om-ah-hum
  */
 import { createHash } from "node:crypto";
