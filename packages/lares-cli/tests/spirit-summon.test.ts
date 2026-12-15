@@ -72,7 +72,7 @@ vi.mock("../src/verb-call.js", async () => {
       const fields: Record<string, string> = { stream, note: String(args["note"]) };
       if (prev !== null) fields["prev"] = prev;
       if (re.length > 0) fields["re"] = stringifyList(re);
-      for (const key of ["to", "about", "bearing"]) if (typeof args[key] === "string") fields[key] = args[key] as string;
+      for (const key of ["to", "about", "bearing", "breath"]) if (typeof args[key] === "string") fields[key] = args[key] as string;
       Object.assign(fields, (args["launch"] ?? {}) as Record<string, string>);
       h.store.set(entry, { fields, rev: 1 });
       return { ...faced, title: entry, stream, prev, decision: "put" };
@@ -196,6 +196,16 @@ describe("a wake crosses as msg", () => {
 
 describe("the summons door trues (founding night)", () => {
   const HEX = "ab".repeat(32);
+  test("two wakes on one bearing stamp their own summoned entries", async () => {
+    const pin = shrine(ORDERS, null);
+    for (const note of ["first task", "second task"]) {
+      expect((await run(summon("reader.cold.n2", pin, { note }))).exit).toBe(0);
+      const wake = wakeOf("reader.cold.n2", pin, { note });
+      const entry = fieldsOf(wake)?.["entry"];
+      expect(entry).toBeTruthy();
+      expect(fieldsOf(entry!)?.["breath"]).toBe(wake);
+    }
+  });
   test("a shrine pin reads the hash forms the get door hands: bare hex, sha256:<hex>, card:sha256:<hex>", () => {
     for (const hash of [HEX, `sha256:${HEX}`, `card:sha256:${HEX}`]) expect(shrinePinOf(`${SHRINE}@${hash}`), hash).toEqual({ uri: SHRINE, hash: HEX, pet: "lares-alpha" });
     for (const bad of [`sha256:${HEX.slice(1)}`, `card:${HEX}x`, `md5:${HEX}`]) expect(shrinePinOf(`${SHRINE}@${bad}`), bad).toBeNull();

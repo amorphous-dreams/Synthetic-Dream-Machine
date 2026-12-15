@@ -228,7 +228,7 @@ export async function forkStream(ctx: SummonCtx, launch: SummonLaunch, launchHas
   if (!Array.isArray(heads)) return { stream, title: null, decision: "refused", re: [], why: heads.why };
   const model = launchModel(launch);
   return await landMsg(ctx, stream, heads, {
-    stream, bearing: launch.bearing, slug: "summoned", about: pinLine(launch.shrine), launch: launchFields(launch), seat: launch.launchCap, ...(model === null ? {} : { model }),
+    stream, bearing: launch.bearing, breath: wakeWrite(launch).uri, slug: "summoned", about: pinLine(launch.shrine), launch: launchFields(launch), seat: launch.launchCap, ...(model === null ? {} : { model }),
     note: noteOf(`summoned by ${launch.offerer} under ${launch.shrine.hash.slice(0, 12)}, launch ${launchHash.slice(0, 12)}`),
   });
 }
