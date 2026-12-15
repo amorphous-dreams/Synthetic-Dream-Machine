@@ -14,11 +14,23 @@ export function summonedStream(env: Readonly<Record<string, string | undefined>>
   return pet;
 }
 
-/** A wake record by any slug: a summons's launch hash, kilo's `owed-<key>` (wake.speaks.the-nouns). */
-const WAKE = /^lar:\/\/\/ha\.ka\.ba\/memory\/wake\/[a-z0-9][a-z0-9-]{0,63}$/;
+/**
+ * THE WAKE'S ADDRESS, ABSOLUTE WHERE IT CROSSES (ah.finds.its-stream). A wake record by any slug (a summons's launch hash, kilo's
+ * `owed-<key>`, wake.speaks.the-nouns), led by the recipe that holds it: `<recipe>:lar:///ha.ka.ba/memory/wake/<slug>`. A
+ * hostless title resolves relative to the reader's recipe; a wake crosses from the wiki it rests in to a body in a place, so the
+ * launch names its wiki (`forge:` for every wake the forge launches) and the body reads it there, searching no other wiki. A bare
+ * title still reads, relative, as it did before the launch named its wiki.
+ */
+const WAKE = /^(?:([a-z][a-z0-9-]{0,62}):)?(lar:\/\/\/ha\.ka\.ba\/memory\/wake\/[a-z0-9][a-z0-9-]{0,63})$/;
 
-/** The wake carried alongside the pet; null where the body names its pet alone (no forge wake started it) or the value reads malformed. */
-export function summonedBreath(env: Readonly<Record<string, string | undefined>>): string | null {
+/** The wake this body woke under: its title and the recipe the launch named for it (null where the launch named none). */
+export function summonedWake(env: Readonly<Record<string, string | undefined>>): { readonly title: string; readonly recipe: string | null } | null {
   if (summonedStream(env) === null) return null;
-  return (env["LARES_SUMMONED"] ?? "").trim().split("@")[1] ?? null;
+  const m = WAKE.exec((env["LARES_SUMMONED"] ?? "").trim().split("@")[1] ?? "");
+  return m === null ? null : { title: m[2]!, recipe: m[1] ?? null };
+}
+
+/** The wake's title carried alongside the pet; null where the body names its pet alone (no forge wake started it) or the value reads malformed. */
+export function summonedBreath(env: Readonly<Record<string, string | undefined>>): string | null {
+  return summonedWake(env)?.title ?? null;
 }

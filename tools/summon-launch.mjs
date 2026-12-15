@@ -47,8 +47,12 @@ const ORDERS_LINE = "Then read your shrine's #/intent, #/kulana and its streams 
 /** The one line a launch carries (the mesh core's `wakeLineOf` writes it). Groups: 1 pet, 2 stream, 3 its shrine's pet, 4 face. */
 export const WAKE_LINE = /^lares spirit om ([a-z0-9][a-z0-9-]{0,62}) stream=(lar:\/\/\/ha\.ka\.ba\/shrine\/spirit\/([a-z0-9][a-z0-9-]{0,62})(?:#\/intent|(?:\/[a-z0-9][a-z0-9._-]*)+))(?: face=(0|[1-9][0-9]{0,5}))?$/;
 const SHRINE_ROOT = "lar:///ha.ka.ba/shrine/spirit/";
-/** Where wake records rest; a breath names one, by any slug (a summons's launch hash, kilo's `owed-<key>`). */
-const WAKE_TITLE = /^lar:\/\/\/ha\.ka\.ba\/memory\/wake\/[a-z0-9][a-z0-9-]{0,63}$/;
+/**
+ * Where wake records rest; a breath names one, by any slug (a summons's launch hash, kilo's `owed-<key>`), led by the recipe that
+ * holds it (`forge:lar:///…`, ah.finds.its-stream): the wake crosses into a body in a place, so its address rides absolute and
+ * the body's `spirit ah` reads it in that wiki alone. The CLI's `summoned-stream.ts` holds the same grammar.
+ */
+const WAKE_TITLE = /^(?:[a-z][a-z0-9-]{0,62}:)?lar:\/\/\/ha\.ka\.ba\/memory\/wake\/[a-z0-9][a-z0-9-]{0,63}$/;
 /**
  * THE LINE FROM THE RECORD: a wake's `to`, its `stream` (a whole stream title, or a stream's name under the shrine of `to`) and
  * its `face`, spoken as the one line; null where its nouns read none (no `to`, no stream, a stream of another pet). The mesh core's
@@ -111,7 +115,7 @@ export class LaunchRefused extends Error {
 
 /** The command a launch runs, checked: a cap this table names, the one line, a model slug. */
 export function launchPlan({ cap, prompt, model = null, doorsOnly = false, breath = null }) {
-  if (breath !== null && !WAKE_TITLE.test(breath)) throw new LaunchRefused("launch-breath-malformed", "launch-breath-malformed: breath names a wake record (lar:///ha.ka.ba/memory/wake/<slug>); nothing started.");
+  if (breath !== null && !WAKE_TITLE.test(breath)) throw new LaunchRefused("launch-breath-malformed", "launch-breath-malformed: breath names a wake record, led by the recipe that holds it ([<recipe>:]lar:///ha.ka.ba/memory/wake/<slug>); nothing started.");
   const held = Object.hasOwn(LAUNCH_CAPS, cap ?? "") ? LAUNCH_CAPS[cap] : null;
   if (held === null) throw new LaunchRefused("launch-cap-unknown", `launch-cap-unknown: this host holds ${Object.keys(LAUNCH_CAPS).join(", ")}, and the launch names "${cap ?? ""}"; nothing started. Name one: cap=${Object.keys(LAUNCH_CAPS)[0]}`);
   const line = wakeOfLine(prompt);

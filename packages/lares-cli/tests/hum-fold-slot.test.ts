@@ -29,6 +29,20 @@ describe("a stream appends to its own shrine tiddler", () => {
     await expect(streamFromWake(of({ to: "kahakaha", stream: `${shrine}#/intent` }), parseArgs([]), "kahakaha", env)).rejects.toThrow("spirit-stream-unidentified");
     await expect(streamFromWake(of({ to: "kahakaha", stream: "lar:///ha.ka.ba/shrine/spirit/another/x.y.z" }), parseArgs([]), "kahakaha", env)).rejects.toThrow("spirit-stream-unidentified");
   });
+  test("reads the wake in the wiki its launch names, and a bare wake under the shrine's own recipe (ah.finds.its-stream)", async () => {
+    const wake = "lar:///ha.ka.ba/memory/wake/d99752f0ab8a8699";
+    const shrine = "lar:///ha.ka.ba/shrine/spirit/kahakaha";
+    const reads: [string, string | undefined][] = [];
+    // The forge wiki alone holds this wake, as a forge launch leaves it; the default recipe answers nothing for it.
+    const wikis = async (_args: ReturnType<typeof parseArgs>, _label: string, title: string, recipe?: string) => {
+      reads.push([title, recipe]);
+      return recipe === "forge" ? { fields: { to: "kahakaha", stream: `${shrine}/ah.finds.its-stream` }, hash: null } : { fields: {}, hash: null };
+    };
+    expect(await streamFromWake(wikis, parseArgs([]), "kahakaha", { LARES_SUMMONED: `kahakaha@forge:${wake}` })).toBe("ah.finds.its-stream");
+    expect(reads).toEqual([[wake, "forge"]]);
+    await expect(streamFromWake(wikis, parseArgs([]), "kahakaha", { LARES_SUMMONED: `kahakaha@${wake}` })).rejects.toThrow("spirit-stream-unidentified");
+    expect(reads.at(-1)).toEqual([wake, "default"]);
+  });
   test("creates and appends plain words through the tiddler door", async () => {
     const calls: Record<string, unknown>[] = [];
     const door = async (_args: ReturnType<typeof parseArgs>, _label: string, verb: string, args: Record<string, unknown>) => {
