@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /** A doors-only host porch. The caller owns wake-record delivery through `put`. */
 import { spawn as spawnProcess } from 'node:child_process';
-import { createWriteStream } from 'node:fs';
+import { closeSync, openSync } from 'node:fs';
 import { appendFile, mkdir, realpath, stat, symlink } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { join, resolve, sep } from 'node:path';
@@ -33,14 +33,16 @@ export async function launchPorch(ask, { house, authFile, spawn = spawnProcess, 
     await mkdir(home,{recursive:true}); await mkdir(log,{recursive:true});
     try { await symlink(source,join(home,authName)); } catch (e) { if (e.code !== 'EEXIST') throw e; }
   } catch(e) { return refuse('porch-room-refused',e.message); }
-  const stdout=createWriteStream(join(log,'stdout.log'),{flags:'a'}), stderr=createWriteStream(join(log,'stderr.log'),{flags:'a'});
+  // spawn takes an open descriptor for a file, never a stream still opening: the body's two logs open here, whole.
+  const stdout=openSync(join(log,'stdout.log'),'a'), stderr=openSync(join(log,'stderr.log'),'a');
+  const closeLogs=()=>{ closeSync(stdout); closeSync(stderr); };
   let child;
   try { child=spawn(plan.bin,plan.argv,{cwd:body,env:{...process.env,[ask.cap === 'codex-cli' ? 'CODEX_HOME' : 'CLAUDE_CONFIG_DIR']:home},stdio:['ignore',stdout,stderr]}); }
-  catch(e) { stdout.end(); stderr.end(); return refuse('porch-spawn-refused',e.message); }
+  catch(e) { closeLogs(); return refuse('porch-spawn-refused',e.message); }
   const receipt={ok:true,pid:child.pid,log,home,body,child};
   // Attach immediately so even a fast child cannot outrun the exit observer.
   const ended=new Promise(resolveEnd=>{ child.once('error',e=>resolveEnd({code:null,signal:null,error:e.message})); child.once('exit',(code,signal)=>resolveEnd({code,signal})); });
-  receipt.finished=(async()=>{ const startWrite=Promise.resolve().then(()=>put(answerFields({ask:{cwd:body}},receipt))).then(()=>null,e=>e); const end=await ended; stdout.end(); stderr.end(); await Promise.all([new Promise(r=>stdout.once('close',r)),new Promise(r=>stderr.once('close',r))]); const fields=humFields(end.code,end.signal); if(end.error) fields.why=end.error; await appendFile(join(log,'exit'),`${fields.exit}${end.error ? ` error=${end.error}` : ''}\n`); const startError=await startWrite; await put(fields); if(startError) throw startError; return fields; })();
+  receipt.finished=(async()=>{ const startWrite=Promise.resolve().then(()=>put(answerFields({ask:{cwd:body}},receipt))).then(()=>null,e=>e); const end=await ended; closeLogs(); const fields=humFields(end.code,end.signal); if(end.error) fields.why=end.error; await appendFile(join(log,'exit'),`${fields.exit}${end.error ? ` error=${end.error}` : ''}\n`); const startError=await startWrite; await put(fields); if(startError) throw startError; return fields; })();
   return receipt;
 }
 
