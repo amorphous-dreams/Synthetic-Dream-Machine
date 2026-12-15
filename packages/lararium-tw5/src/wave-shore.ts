@@ -10,8 +10,8 @@ import { yieldToHost } from "@lararium/mesh/host-task";
 import { standIslandPort, underRoad, waveBoard, type Wave, type WavePort } from "@lararium/mesh/nalu";
 import { WAVE } from "./kilo.js";
 import type { IslandCap } from "./island-caps.js";
-import { talosWikiOf, type TalosTw5Wiki } from "./modules/talos-ears.js";
-import { FORGE_SLUG, RUN, RUN_FIELDS, talosFeed, talosPass } from "./talos-ears.js";
+import { KILO_POINTER } from "./kilo-place.js";
+import { RUN, RUN_FIELDS, talosFeed, talosPass, talosWakes, talosWikiOf, type TalosTw5Wiki } from "./talos-ears.js";
 import { GitNalu } from "./talos-gates.js";
 
 export const WAVE_CHANNEL = "lares:nalu-wave";
@@ -115,8 +115,8 @@ export function landWaves(wiki: RunWiki, channel: WaveChannel): () => void {
 /** No hand answers a votum or a raise yet, so both doors refuse by name. */
 const unhanded = (): Promise<never> => Promise.reject(new Error("talos: no hand answers yet"));
 // The gates here read no clock: every door refuses, so each head rests held on its ref until a hand answers.
-const talosGates = (): GitNalu => new GitNalu({
-  repo: FORGE_SLUG, branch: "develop", doors: { offer: unhanded, raise: unhanded, verdict: () => {} },
+export const talosGates = (repo: string): GitNalu => new GitNalu({
+  repo, branch: "develop", doors: { offer: unhanded, raise: unhanded, verdict: () => {} },
   yieldPort: yieldToHost,
 });
 
@@ -125,7 +125,7 @@ const talosGates = (): GitNalu => new GitNalu({
  * this channel's opening proves nothing, so it drops and every heard record reads again; the herm's answer restores what stands.
  * Talos's gates stand here, on the host side (the wiki VM holds no AbortController), and queue each ready head.
  */
-export function hearRuns(wiki: RunWiki, channel: WaveChannel, gates: GitNalu = talosGates()): () => void {
+export function hearRuns(wiki: RunWiki, channel: WaveChannel, gates: GitNalu): () => void {
   const held = (): string[] => wiki.filterTiddlers(`[prefix[${RUN}]]`);
   const view = talosWikiOf(wiki as unknown as TalosTw5Wiki);
   const judge = (): void => { talosPass(view); talosFeed(view, gates); };
@@ -147,6 +147,25 @@ export function hearRuns(wiki: RunWiki, channel: WaveChannel, gates: GitNalu = t
 }
 
 /**
+ * The ears wake by the wiki's own kilo pointer, never its slug (lar:///ha.ka.ba/memory/rulings/talos-ears-folds-into-kilo):
+ * while the pointer names the `talos` pass the wiki hears runs over its own channel, fed to gates under `repo`; the pointer
+ * dropping the pass closes them. Answers the leave.
+ */
+export function hearRunsWhileNamed(wiki: RunWiki, open: () => WaveChannel, repo: string): () => void {
+  const view = talosWikiOf(wiki as unknown as TalosTw5Wiki);
+  let deaf: (() => void) | null = null;
+  const check = (): void => {
+    const wakes = talosWakes(view);
+    if (wakes && deaf === null) deaf = hearRuns(wiki, open(), talosGates(repo));
+    else if (!wakes && deaf !== null) { deaf(); deaf = null; }
+  };
+  const hear = (changes: Record<string, unknown>): void => { if (KILO_POINTER in changes) check(); };
+  wiki.addEventListener("change", hear);
+  check();
+  return () => { wiki.removeEventListener("change", hear); deaf?.(); deaf = null; };
+}
+
+/**
  * The vessel's herm grant picks the side. The herm island lands waves and asks once for the latest; every other island
  * stands its own port. The herm stands none: a wave of its own landing would move the road that reports it.
  */
@@ -158,7 +177,7 @@ export function hasWaveShore(open: () => WaveChannel = openWaveChannel): IslandC
       if (!ctx.floorJudge) {
         const shore = islandWaveShore(open());
         const leave = standIslandPort(underRoad(shore.port, () => ctx.recipe?.wikiSlug ?? ctx.wikiUri));
-        const deaf = wiki && ctx.recipe?.wikiSlug === FORGE_SLUG ? hearRuns(wiki, open()) : undefined;
+        const deaf = wiki ? hearRunsWhileNamed(wiki, open, ctx.recipe?.wikiSlug ?? ctx.wikiUri) : undefined;
         return () => { deaf?.(); leave(); shore.close(); };
       }
       if (!wiki) return;

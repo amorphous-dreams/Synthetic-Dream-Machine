@@ -21,7 +21,7 @@ const quiet = async (receipt) => receipt;
 const ask = { cap: "claude-cli", prompt: "wake line", cwd: "/forge/benches/a", model: "model", log: null };
 test("forge forwards a summon through the seeded cap", async () => {
   const seed = readFileSync(new URL("../bags/lares/ha.ka.ba/lares/api/noosphere-boot.mem", import.meta.url), "utf8");
-  const prompt = `wake as test (test:writer/test.stream.runs): lares spirit om test shrine=lar:///ha.ka.ba/shrine/spirit/test@${"a".repeat(64)} bearing=test.stream.runs`;
+  const prompt = "lares spirit om test stream=lar:///ha.ka.ba/shrine/spirit/test/test.stream.runs";
   const receipt = await answer({ ...ask, prompt }, async (args, deps) => run([...args, "dry-run=true"], deps), async () => ({ ok: true }));
   const i = receipt.argv.indexOf("--append-system-prompt");
   equal(createHash("sha256").update(receipt.argv[i + 1]).digest("hex"), createHash("sha256").update(seed).digest("hex"));
@@ -119,7 +119,7 @@ test("a branch provisions before launch and uses the resulting cwd; refusal star
 
 test("a doors-only wake takes no bench: it starts at the forge's home with its log there, and a branch it names cuts nothing", async () => {
   let cut = false, seen = null;
-  const home = { ...ask, cwd: "/home/forge", prompt: `wake as kukui (kukui:writer/lines.sail.owed): lares spirit om kukui shrine=lar:///ha.ka.ba/shrine/spirit/kukui@${"a".repeat(64)} bearing=lines.sail.owed`, branch: "bench/kukui/lines.sail.owed", doorsOnly: true };
+  const home = { ...ask, cwd: "/home/forge", prompt: "lares spirit om kukui stream=lar:///ha.ka.ba/shrine/spirit/kukui/lines.sail.owed", branch: "bench/kukui/lines.sail.owed", doorsOnly: true };
   const result = await answer(home, async (args, deps) => { seen = args; deps.out(JSON.stringify({ ok: true, pid: 9 })); }, async () => ({ ok: true }), async () => { cut = true; return "/forge/benches/x"; }, quiet);
   equal(result.ok, true);
   equal(cut, false, "no bench cut");
@@ -247,7 +247,7 @@ test("a summoned bench holds while its body lives or its summons stands open, re
   const opts = { checkout, repos, benches, provision: async () => {} };
   const body = spawn(process.execPath, ["-e", "setInterval(() => {}, 1000)"], { stdio: "ignore" });
   t.after(() => body.kill());
-  const prompt = `wake as throwaway (throwaway:writer/throwaway.stream.runs): lares spirit om throwaway shrine=lar:///ha.ka.ba/shrine/spirit/throwaway@${"a".repeat(64)} bearing=throwaway.stream.runs`;
+  const prompt = "lares spirit om throwaway stream=lar:///ha.ka.ba/shrine/spirit/throwaway/throwaway.stream.runs";
   // As the real launch does, the body's start line opens the log the forge names in the bench.
   const out = await answer({ ...ask, prompt, branch: "bench/throwaway" }, async (args, deps) => { const log = args.find((a) => a.startsWith("log=")).slice("log=".length); await mkdir(join(log, ".."), { recursive: true }); await writeFile(log, `== body start throwaway:writer/throwaway.stream.runs cap=claude-cli pid=${body.pid}\n`); deps.out(JSON.stringify({ ok: true, pid: body.pid })); }, async () => ({ ok: true }), (b) => provisionBench(b, opts), async (r) => r);
   const bench = out.bench;
@@ -613,7 +613,7 @@ test("the compose forge binds no hearth, no sensoriums, no config, no library, n
 });
 
 /** A stream's wake line on the bearing `<pet>.crosses.<term>`: no `#<n>`, the bearing tells two streams of one pet apart. */
-const wakeOf = (pet, term) => `wake as ${pet} (${pet}:writer/${pet}.crosses.${term}): lares spirit om ${pet} shrine=lar:///ha.ka.ba/shrine/spirit/${pet}@${"a".repeat(64)} bearing=${pet}.crosses.${term}`;
+const wakeOf = (pet, term) => `lares spirit om ${pet} stream=lar:///ha.ka.ba/shrine/spirit/${pet}/${pet}.crosses.${term}`;
 const started = async (_args, deps) => { deps.out(JSON.stringify({ ok: true, pid: 42 })); };
 
 test("each worker arm cuts its own bearing's bench branch; a bench another body holds refuses by name and starts nothing", async () => {
@@ -639,7 +639,7 @@ test("a read the busy vessel took but has not answered keeps the ground standing
 
 // ── THE SHORE IS THE DOOR: asks land as records in the forge wiki, the forge reads them off its projection and answers by put ──
 const edgeTid = (fields) => `${Object.entries(fields).map(([k, v]) => `${k}: ${v}`).join("\n")}\n\n`;
-const wakeMsg = { title: "lar:///ha.ka.ba/memory/wake/0123456789abcdef", tags: "wake", place: "forge-node", to: "ferry", bearing: "ferry.crosses.east", breath: "ask", asked: "2026-12-09T00:00:00.000Z", cap: "claude-cli", prompt: wakeOf("ferry", "east"), cwd: "/home/forge", branch: "bench/ferry" };
+const wakeMsg = { title: "lar:///ha.ka.ba/memory/wake/0123456789abcdef", tags: "wake", place: "forge-node", to: "ferry", stream: "lar:///ha.ka.ba/shrine/spirit/ferry/ferry.crosses.east", bearing: "ferry.crosses.east", breath: "ask", asked: "2026-12-09T00:00:00.000Z", cap: "claude-cli", cwd: "/home/forge", branch: "bench/ferry" };
 
 test("a wake launches its Claude body with every tool admitted", async () => {
   const { askOf, tidFields } = await import("./forge-launch.mjs");
@@ -657,6 +657,10 @@ test("a record asks while it breathes ask; the forge's answer closes it, and a n
   const { askOf, tidFields } = await import("./forge-launch.mjs");
   const open = askOf(tidFields(edgeTid(wakeMsg)));
   deepStrictEqual(open, { title: wakeMsg.title, asked: wakeMsg.asked, kind: "launch", ask: { cap: "claude-cli", prompt: wakeOf("ferry", "east"), cwd: "/home/forge", model: null, log: null, branch: "bench/ferry" } });
+  // THE LINE COMES FROM THE RECORD: a prompt the record carries speaks nothing; its nouns speak the line, and a face rides it.
+  equal(askOf({ ...wakeMsg, prompt: "wake as someone else" }).ask.prompt, wakeOf("ferry", "east"));
+  equal(askOf({ ...wakeMsg, face: "1" }).ask.prompt, `${wakeOf("ferry", "east")} face=1`);
+  equal(askOf({ ...wakeMsg, stream: "lar:///ha.ka.ba/shrine/spirit/other/ferry.crosses.east" }).ask.prompt, null, "a stream of another pet speaks no line");
   for (const breath of ["om", "hum", "refused"]) equal(askOf({ ...wakeMsg, breath }), null, breath);
   equal(askOf({ ...wakeMsg, asked: "2026-12-09T01:00:00.000Z" })?.asked, "2026-12-09T01:00:00.000Z");
   equal(askOf({ ...wakeMsg, tags: "summons" }), null, "a record with no wake tag asks nothing");
@@ -836,7 +840,7 @@ test("a body in a forge-cut bench streams into its bench log, which closes on it
   equal(typeof stdio[1], "number", "the body's stdout takes the bench log, never /dev/null");
   child.emit("exit", 0, null);
   const lines = (await readFile(join(bench, ".lares", "body-ember-ember_crosses_north.log"), "utf8")).trim().split("\n");
-  deepStrictEqual(lines, ["== body start ember:writer/ember.crosses.north cap=claude-cli pid=77", "== body exit ember:writer/ember.crosses.north code=0 signal=none"]);
+  deepStrictEqual(lines, ["== body start ember/ember.crosses.north cap=claude-cli pid=77", "== body exit ember/ember.crosses.north code=0 signal=none"]);
 });
 
 test("a hand act the forge asks lands as one named record per relation: the door keeper puts it once, a refused wake puts it beside its refusal", async () => {

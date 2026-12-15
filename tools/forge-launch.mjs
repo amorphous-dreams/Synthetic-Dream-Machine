@@ -8,10 +8,10 @@ import { createHash, randomUUID } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { existsSync, watch } from "node:fs";
 import { hostname } from "node:os";
-import { run, LAUNCH_CAPS, WAKE_LINE, bearingWord } from "./summon-launch.mjs";
+import { run, LAUNCH_CAPS, bearingWord, wakeLineOfRecord, wakeOfLine } from "./summon-launch.mjs";
 import { reap, readBench, processLives, startOf } from "./forge-reap.mjs";
 import { talosWalk, forgeHands } from "./talos-land.mjs";
-import { askOf, openAsksOf, WAKE_TAG } from "../packages/lararium-tw5/src/vulcan-pass.ts";
+import { askOf as recordAskOf, WAKE_TAG } from "../packages/lararium-tw5/src/vulcan-pass.ts";
 
 const exec = promisify(execFile);
 const HERE = fileURLToPath(new URL(".", import.meta.url));
@@ -368,21 +368,22 @@ export function bodyRefusal(ready, cap) {
 // The bench's own log of its body: the reaper and the next cut read its start mark. The forge names this log to the launch, which streams the body's words into it and closes it with the exit (a body
 // once hummed silent, its stdout on /dev/null). Where the ask names a log of its own, the stream goes there and the forge marks here.
 const benchLog = (bench, ask) => {
-  const [, pet, , , bearing] = WAKE_LINE.exec(ask.prompt) ?? [];
-  return pet ? join(bench, ".lares", `body-${pet}-${bearingWord(bearing)}.log`) : null;
+  const line = wakeOfLine(ask.prompt);
+  return line ? join(bench, ".lares", `body-${line.pet}-${bearingWord(line.word)}.log`) : null;
 };
 async function markBody(bench, ask, pid) {
-  const [, pet, , grant, bearing] = WAKE_LINE.exec(ask.prompt) ?? [];
-  if (!pet || ask.log === null) return;
+  const line = wakeOfLine(ask.prompt);
+  if (!line || ask.log === null) return;
   try {
     await mkdir(join(bench, ".lares"), { recursive: true });
-    await appendFile(benchLog(bench, ask), `== body start ${pet}:${grant}/${bearing} cap=${ask.cap} pid=${pid}\n`);
+    await appendFile(benchLog(bench, ask), `== body start ${line.pet}/${line.name} cap=${ask.cap} pid=${pid}\n`);
   } catch { /* an unmarked bench stays claimed, so nothing reaps it */ }
 }
 
 /** One launch ask answered: the readiness, the bench (where a branch rides), the cap's receipt. `exited` hears the child's end, so the forge waits on what it spawned. */
 export async function answer(ask, launch = run, probe = readiness, provision = provisionBench, { exited = undefined, signal = undefined } = {}) {
   const optional = (value) => value === null || typeof value === "string";
+  if (ask && typeof ask === "object" && ask.prompt === null) return { ok: false, code: "launch-wake-nounless", message: "launch-wake-nounless: the wake names no to and stream of that pet (to=<pet> stream=<shrine>/<stream>), so no line speaks from it; nothing started." };
   if (!ask || typeof ask !== "object" || typeof ask.cap !== "string" || typeof ask.prompt !== "string" || typeof ask.cwd !== "string" || !optional(ask.model) || !optional(ask.log) || !(ask.doorsOnly === undefined || typeof ask.doorsOnly === "boolean") || !(ask.branch === undefined || optional(ask.branch))) {
     return { ok: false, code: "launch-ask-malformed", message: "launch-ask-malformed: the forge received no complete launch ask; nothing started." };
   }
@@ -424,6 +425,17 @@ export const SHORE = "/lar/realms/forge/wikis/forge";
 export const ASK_DIRS = ["ha.ka.ba/memory/wake", "ha.ka.ba/memory/land"];
 /** The tag a body's wake carries. */
 export { WAKE_TAG };
+/** The forge's own home: a wake that names no cwd (kilo's knows no host) starts here, or in the bench the forge cuts. */
+export const FORGE_HOME = "/home/forge";
+
+/**
+ * THE BENCH A WORKER WAKE TAKES where its record names none (kilo writes no host word): `bench/<pet>/<the stream's word>`, the
+ * act's slug standing in for a stream that names no bearing (`#/intent`), so two owed acts there take two benches. Pure.
+ */
+export function benchBranchOf(fields, line) {
+  const word = line.name === "#/intent" ? (String(fields.act ?? "").trim() || line.word) : line.word;
+  return `bench/${line.pet}/${word}`;
+}
 
 /** A projected record's fields: the header lines of a `.tid`, up to its first blank line. */
 export function tidFields(text) {
@@ -435,8 +447,17 @@ export function tidFields(text) {
   }
   return fields;
 }
-// The open-ask read stands in Vulcan's pass (packages/lararium-tw5/src/vulcan-pass.ts): the keeper acts on what it reads open.
-export { askOf };
+// The open-ask read stands in Vulcan's pass (packages/lararium-tw5/src/vulcan-pass.ts); the keeper speaks a launch ask's line
+// FROM THE RECORD (`to`, `stream`, `face`), never a prompt it carries, and seats its home and bench (wake.speaks.the-nouns).
+export function askOf(fields) {
+  const open = recordAskOf(fields);
+  if (open === null || open.kind !== "launch") return open;
+  const prompt = wakeLineOfRecord(fields);
+  const line = wakeOfLine(prompt);
+  const doorsOnly = fields["doors-only"] === "true";
+  return { ...open, ask: { ...open.ask, cap: open.ask.cap ?? "claude-cli", prompt, cwd: open.ask.cwd ?? FORGE_HOME,
+    branch: open.ask.branch ?? (doorsOnly || line === null ? null : benchBranchOf(fields, line)) } };
+}
 
 /** The fields that answer one ask: the breath, then the body's receipt, or the refusal and why. Pure. */
 export function answerFields(open, result) {
@@ -464,7 +485,7 @@ export async function shoreRecords(shore = SHORE, dirs = ASK_DIRS) {
   return records;
 }
 /** Every open ask the shore holds. */
-export const openAsks = async (shore = SHORE, dirs = ASK_DIRS) => openAsksOf(await shoreRecords(shore, dirs));
+export const openAsks = async (shore = SHORE, dirs = ASK_DIRS) => (await shoreRecords(shore, dirs)).map(askOf).filter((a) => a !== null);
 
 /** The forge's one write: a field patch on the ask's own record in the forge wiki, through the house's door. */
 export const putAnswer = (title, fields) => exec("lares", ["put", `title=${title}`, "recipe=forge", `fields=${JSON.stringify(fields)}`]);
@@ -484,16 +505,18 @@ export async function logTail(path, bytes = LOG_TAIL_BYTES) {
  * wake line the ask carries. Null where nothing was owed or the wake line reads none.
  */
 export async function handBack(open, code, signal, { read = shoreRecords, hum = (args) => exec("lares", ["spirit", "hum", ...args]), tail = logTail } = {}) {
-  const line = WAKE_LINE.exec(String(open.ask?.prompt ?? ""));
+  const line = wakeOfLine(open.ask?.prompt);
   if (line === null) return null;
-  const [, , , , , pet, , , bearing, face] = line;
+  const { pet, face } = line;
+  // The hum names the stream's bearing where it reads one (a summons's stream); an #/intent wake hums by its pet alone.
+  const bearing = /^[a-z0-9]+(?:-[a-z0-9]+)*\.[a-z0-9]+(?:-[a-z0-9]+)*\.[a-z0-9]+(?:-[a-z0-9]+)*$/.test(line.name) ? line.name : null;
   const standing = (await read()).find((fields) => fields.title === open.title);
   if (standing?.returned) return null;
   const log = open.result?.log ?? open.ask.log ?? (typeof open.result?.bench === "string" ? benchLog(open.result.bench, open.ask) : null);
   // The reap deletes the bench and its log, so the log's last words ride in the return itself.
   const words = log === null ? "" : await tail(log).catch(() => "");
   const report = `the body ended without its own hum (exit code=${code ?? "none"} signal=${signal ?? "none"}); the forge hands this back for it. Its wake: ${open.title}${log ? `; its log: ${log}` : ""}${words === "" ? "" : `; the log's last words: ${words}`}`;
-  await hum([pet, `bearing=${bearing}`, `text=${report}`, ...(face === undefined ? [] : [`face=${face}`])]);
+  await hum([pet, ...(bearing === null ? [] : [`bearing=${bearing}`]), `text=${report}`, ...(face === null ? [] : [`face=${face}`])]);
   return { pet, bearing };
 }
 

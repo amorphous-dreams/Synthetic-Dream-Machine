@@ -1,31 +1,32 @@
 /**
- * `lares msg to=<pet> shrine=<uri>@<hash> bearing=<ha.ka.ba> [launch params]`, and the wake half of a returning hum — A WAKE CROSSES AS
- * MSG: THE HOUSE STARTS ITS OWN ARMS UNDER A PINNED SHRINE (charter collapse, operator 2026-12-06; om never launches, 2026-12-08).
+ * `lares msg to=<pet> shrine=<uri> bearing=<ha.ka.ba> [launch params]`, and the wake half of a returning hum — A WAKE CROSSES AS
+ * MSG: THE HOUSE STARTS ITS OWN ARMS UNDER A SHRINE IT READS LIVE (charter collapse, operator 2026-12-06; om never launches,
+ * 2026-12-08; the pin burned, wake.speaks.the-nouns).
  *
- *   the wake  reads the offering Spirit's shrine whole through the meme door and holds its canonical hash to the pin
- *             (`shrine-unknown`, `shrine-moved`), normalizes the launch params once (`cap`, `model`,
- *             `workdir`, `branch`, `log`, `repo`, `for`, `body`, `current`, `depth`, `bench`, `kind`), lands the wake msg
- *             `memory/wake/<id16>` named by the launch hash, lands a `summoned` entry on the Spirit's one stream (its pet, `bearing`
- *             the stream's own) carrying the pin and every param, then asks the breath on the wake itself (`breath=ask`), in the
- *             forge wiki, where the forge reads it off its shore and answers `om`, then `hum` when the body ends.
- *             A wake whose body breathes or hummed answers `standing` and starts nothing; a launch that started nothing
- *             closes the wake as `refused` (naming why) and leaves the entry standing, so the same line re-arms it with no second entry.
+ *   the wake  reads the named Spirit's shrine whole and live through the meme door (`shrine-unknown`; a hash the line still carries
+ *             rides ignored), normalizes the launch params once (`cap`, `model`, `workdir`, `branch`, `log`, `repo`, `for`,
+ *             `body`, `current`, `depth`, `bench`, `kind`), lands the wake msg `memory/wake/<id16>` named by the launch hash and
+ *             speaking its nouns (to, stream, place, shrine), lands the summons as plain words in the stream it serves
+ *             (`<pet's shrine>/<bearing>`, never a sidecar entry), then asks the breath on the wake itself (`breath=ask`), in the
+ *             forge wiki, where the forge reads it off its shore, speaks the one line from those nouns, and answers `om`, then
+ *             `hum` when the body ends. A wake whose body breathes or hummed answers `standing` and starts nothing; a launch that
+ *             started nothing closes the wake as `refused` (naming why), so the same line re-arms it with no second words.
  *   the hum   a stream's return lands through the hum door in `./spirit.ts` (the record lands or reads first); `closeEdge` here
  *             names the record on the stream's open wake (`returned`) and joins the offerer's stream with one `return` msg, once per
- *             wake (`joined`). A stream write the msg door refuses never stops the wake or the return: the answer names why.
+ *             wake (`joined`). A stream write the door refuses never stops the wake or the return: the answer names why.
  *
- * The pure core (pin, launch envelope, refusals) stands in `@lararium/mesh/spirit-summons`; the host process gate stands in
- * `tools/summon-launch.mjs`. This door keeps the door calls and the launch seam.
+ * The pure core (the shrine's naming, launch envelope, refusals) stands in `@lararium/mesh/spirit-summons`; the host process gate
+ * stands in `tools/summon-launch.mjs`. This door keeps the door calls and the launch seam.
  */
 import { PET_NAME_LAW, SpiritRefusal, fieldsAndHashOf, shq, tiddlersOf, titlesOf } from "@lararium/mesh/spirit-shrine";
 import {
-  FORGE_CRAFT, LAUNCH_KEYS, SPIRIT_BEARING, WAKE_TAG, canonicalHex, wakeRead, wakeWrite, launchDoorsOnly, launchFields, launchKind, launchHolds, launchModel, launchOf, launchRead,
-  omLine, paramOf, refLine, pinLine, shrineHolds, shrinePinOf, shrineWakeLines, streamTagOf, summonCall, wakeLine,
-  type ServedAct, type ShrinePin, type StreamTag, type SummonLaunch,
+  FORGE_CRAFT, LAUNCH_KEYS, SPIRIT_BEARING, WAKE_TAG, canonicalHex, wakeRead, wakeWrite, launchDoorsOnly, launchKind, launchHolds, launchModel, launchOf, launchStream,
+  paramOf, shrineRefOf, streamInstanceOf, streamPartsOf, streamTagOf, streamWakeLines, summonCall, wakeLine, wakeStreamOf,
+  type ShrinePin, type StreamTag, type SummonLaunch,
 } from "@lararium/mesh/spirit-summons";
-import { findWorkAct, streamsFilterAt, streamsViewText, workSlotActs } from "@lararium/mesh/spirit-stack";
+import { SPIRIT_PREFIX, findWorkAct, streamsFilterAt, streamsViewText, workSlotActs } from "@lararium/mesh/spirit-stack";
 import { NOTE_MAX, readStream } from "@lararium/tw5/stream-entries";
-import { summonedStream } from "../summoned-stream.js";
+import { summonedBreath, summonedStream } from "../summoned-stream.js";
 import { emit } from "../render.js";
 import { DoorUsage, wordOf, type DoorAnswer } from "./door-call.js";
 import type { ParsedArgs } from "../parse-args.js";
@@ -84,7 +85,8 @@ const tagged = (tags: string | undefined, tag: string): string => (tags ?? "").s
 /** The fields a body's wake carries for the forge to read off its shore: the breath, the moment asked, then the launch. Pure. */
 export function askFields(ask: Omit<LaunchAsk, "on">, asked: string): Record<string, string> {
   return {
-    breath: "ask", asked, cap: ask.cap, prompt: ask.prompt, cwd: ask.cwd,
+    // No prompt rides the record: the forge speaks the one line from the wake's nouns (to, stream, face; wake.speaks.the-nouns).
+    breath: "ask", asked, cap: ask.cap, cwd: ask.cwd,
     ...(ask.model === null ? {} : { model: ask.model }),
     ...(ask.log === null ? {} : { log: ask.log }), ...(ask.branch == null ? {} : { branch: ask.branch }),
     ...(ask.doorsOnly === true ? { "doors-only": "true" } : {}),
@@ -142,7 +144,7 @@ export const askLaunch = (door: Door): Launch => async (ask) => {
 function tagOf(args: ParsedArgs): StreamTag {
   const word = wordOf(args.options["to"]) ?? "";
   const bearing = wordOf(args.options["bearing"]);
-  const cure = "lares msg to=<pet> shrine=<uri>@<hash> bearing=<ha.ka.ba>";
+  const cure = "lares msg to=<pet> shrine=<uri> bearing=<ha.ka.ba>";
   if (bearing === null || !SPIRIT_BEARING.test(bearing)) throw new DoorUsage(`a summons names the bearing its stream takes, a three-term ha.ka.ba root (got "${bearing ?? ""}"): \`${cure}\``);
   const tag = streamTagOf(word, bearing);
   if (tag === null) throw new DoorUsage(`a summons names a pet: ${PET_NAME_LAW} (got "${word}"): \`${cure}\``);
@@ -156,12 +158,12 @@ const fieldsAt = async (ctx: Pick<SummonCtx, "door">, label: string, title: stri
 const streamsAt = async (ctx: Pick<SummonCtx, "door">, label: string, shrine: string): Promise<string> =>
   streamsViewText(tiddlersOf(await ctx.door(label, "wiki-filter", { recipe: RECIPE, filter: streamsFilterAt(shrine), fields: ["title", "text"] })).map((t) => ({ title: t.title, text: String(t.fields["text"] ?? "") })));
 
-/** The `shrine=<uri>@<hash>` a line names, or the usage it owes. */
-function pinOf(args: ParsedArgs, line: string): ShrinePin {
+/** The `shrine=<uri>` a line names (a hash it still carries rides ignored: the shrine reads live), or the usage it owes. */
+function shrineOf(args: ParsedArgs, line: string): ShrinePin {
   const word = wordOf(args.options["shrine"]);
-  const pin = shrinePinOf(word);
-  if (pin === null) throw new DoorUsage(`${line} names the offering Spirit's shrine pinned by its hash: shrine=lar:///ha.ka.ba/shrine/spirit/<pet>@<64 hex> (got "${word ?? ""}"; \`lares get title=<shrine> aperture=measure\` names its hash)`);
-  return pin;
+  const shrine = shrineRefOf(word);
+  if (shrine === null) throw new DoorUsage(`${line} names the Spirit's shrine it reads: shrine=lar:///ha.ka.ba/shrine/spirit/<pet> (got "${word ?? ""}")`);
+  return shrine;
 }
 
 /** The canonical hash the whole-meme door answers for a shrine's address; null where no carrier answers it. */
@@ -172,13 +174,11 @@ async function shrineHashAt(ctx: Pick<SummonCtx, "door">, label: string, uri: st
   return hex === "" ? null : hex;
 }
 
-/** THE PIN HOLDS, OR NOTHING ACTS: the shrine read whole and its canonical hash held to the pin (`pin` null: pin what it holds now). */
-export async function shrineVerified(ctx: Pick<SummonCtx, "door">, label: string, uri: string, pin: ShrinePin | null, line: string): Promise<ShrinePin> {
-  const live = await shrineHashAt(ctx, label, uri);
-  const held = pin ?? shrinePinOf(refLine(uri, live ?? ""));
-  const refused = shrineHolds(held ?? { uri, hash: "", pet: "" }, live, line);
-  if (refused !== null) throw refused;
-  return held!;
+/** THE SHRINE STANDS, OR NOTHING ACTS: read whole and live (no pin holds it; wake.speaks.the-nouns); `shrine-unknown` where no carrier answers. */
+export async function shrineLive(ctx: Pick<SummonCtx, "door">, label: string, shrine: ShrinePin): Promise<ShrinePin> {
+  const live = await shrineHashAt(ctx, label, shrine.uri);
+  if (live === null) throw new SpiritRefusal("shrine-unknown", `shrine-unknown: no whole carrier answers ${shrine.uri} under the face that answered; nothing started. Read it: \`lares get title=${shq(shrine.uri)} aperture=measure\``, 4);
+  return { ...shrine, hash: live };
 }
 
 // ── the log graph: summon forks a stream, a return joins it (comms-ux-enacts landing 17) ─────────────────────────
@@ -217,24 +217,22 @@ async function landMsg(ctx: Pick<SummonCtx, "soft">, stream: string, re: string[
 }
 
 /**
- * THE INSTANCE'S STREAM'S FIRST ENTRY: `re` the summoner's head, `about` the pinned shrine, and the whole launch (`launchFields`)
- * on the entry itself, so the wake and the return read the launch the summons started. Its note names the launch hash, so
- * another param lands another entry. Lands once per wake (its `entry`).
+ * THE SUMMONS LANDS AS WORDS IN THE STREAM IT SERVES (wake.speaks.the-nouns): one plain line appended to `<pet's shrine>/<bearing>`,
+ * the stream tiddler the body writes, never a `memory/stream/<pet>-…-summoned` sidecar. It names who offered, the wake, the cap and
+ * the errand, so the stream reads what woke it. Lands once per wake (its `entry`, the stream's title).
  */
-export async function forkStream(ctx: SummonCtx, launch: SummonLaunch, launchHash: string, summoner: string | null, entry: string | null): Promise<StreamLanding> {
-  // The fork lands on the Spirit's one stream, its pet: every stream of a Spirit writes as the Spirit.
-  const stream = launch.pet;
-  if (readStream(stream) === null) {
-    return { stream: null, title: null, decision: "skipped", re: [], why: `${stream} reads no stream name (a pet, lowercase and hyphen-joined), so no stream forks` };
-  }
+export async function streamWords(ctx: SummonCtx, launch: SummonLaunch, wake: string, summoner: string | null, entry: string | null): Promise<StreamLanding> {
+  const stream = launchStream(launch);
   if (entry !== null) return { stream, title: entry, decision: "standing", re: [] };
-  const heads = summoner === null ? [] : await headsIn(ctx, summoner);
-  if (!Array.isArray(heads)) return { stream, title: null, decision: "refused", re: [], why: heads.why };
-  const model = launchModel(launch);
-  return await landMsg(ctx, stream, heads, {
-    stream, bearing: launch.bearing, breath: wakeWrite(launch).uri, slug: "summoned", about: pinLine(launch.shrine), launch: launchFields(launch), seat: launch.launchCap, ...(model === null ? {} : { model }),
-    note: noteOf(`summoned by ${launch.offerer} under ${launch.shrine.hash.slice(0, 12)}, launch ${launchHash.slice(0, 12)}`),
-  });
+  const note = paramOf(launch, "note"), about = paramOf(launch, "about"), act = paramOf(launch, "act"), model = launchModel(launch);
+  const words = ([
+    `summoned by ${launch.offerer} · wake ${wake} · ${launch.launchCap}${model === null ? "" : ` ${model}`}`,
+    ...(act === null ? [] : [`act ${act}`]), ...(note === null ? [] : [`errand: ${note}`]), ...(about === null ? [] : [`about ${about}`]),
+  ].join(" · ")).replace(/\s+/g, " ").trim();
+  const answer = await ctx.soft("tiddler-put", { recipe: RECIPE, title: stream, append: `${words}\n`, create: true });
+  const decision = answer.ok ? String(answer.output["decision"] ?? "") : "";
+  if (decision === "put" || decision === "noop") return { stream, title: stream, decision: "landed", re: summoner === null ? [] : [summoner] };
+  return { stream, title: null, decision: "refused", re: [], why: answer.ok ? `the tiddler door answered ${decision || "nothing"}` : answer.message };
 }
 
 /** A put the door landed (`put`, `noop`), or `spirit-write-refused` naming what it answered and the cure that follows. */
@@ -313,7 +311,7 @@ async function taskHeld(ctx: SummonCtx, launch: SummonLaunch): Promise<void> {
 }
 
 /** The line that summons this launch again, as a cure names it. */
-const summonLine = (launch: SummonLaunch): string => summonCall(launch, pinLine(launch.shrine), launch.params);
+const summonLine = (launch: SummonLaunch): string => summonCall(launch, launch.shrine.uri, launch.params);
 
 /**
  * THE BEARING HOLDS ONE OPEN EDGE: each other wake on the pet's bearing that no refusal, return or supersession closed takes
@@ -326,21 +324,21 @@ export async function supersedeOpen(ctx: Pick<SummonCtx, "door">, launch: Pick<S
   return prior;
 }
 
-/** `lares msg to=<pet> shrine=<uri>@<hash> bearing=<ha.ka.ba> …`: read and hold the pin, land the edge and the entry, start the stream. */
+/** `lares msg to=<pet> shrine=<uri> bearing=<ha.ka.ba> …`: read the shrine live, land the wake and the stream's words, start the stream. */
 export async function summonInstance(args: ParsedArgs, ctx: SummonCtx): Promise<number> {
   const tag = tagOf(args);
-  const pin = pinOf(args, `lares msg to=${tag.pet} bearing=${tag.bearing}`);
+  const named = shrineOf(args, `lares msg to=${tag.pet} bearing=${tag.bearing}`);
   // THE SUMMONER'S STREAM READS BEFORE ANYTHING LANDS, so a malformed `stream=` leaves no edge.
   const summoner = summonerOf(args, ctx);
   const words = Object.fromEntries(LAUNCH_KEYS.map((key) => [key, wordOf(args.options[key])]));
-  // THE PIN HOLDS FIRST: its read names the face that answers, which the launch then carries.
-  await shrineVerified(ctx, "summon", pin.uri, pin, summonCall(tag, pinLine(pin)));
+  // THE SHRINE READS FIRST, LIVE: its read names the face that answers, which the launch then carries.
+  const pin = await shrineLive(ctx, "summon", named);
   const launch = launchOf(tag, pin, words, summoner ?? "hand", ctx.face());
   const line = summonLine(launch);
   const malformed = launchHolds(launch);
   if (malformed !== null) throw malformed;
   // NO SPIRIT WORKS IN A SHARED CHECKOUT: the forge cuts each one its own bench, so a summons names no directory.
-  if (paramOf(launch, "workdir") !== null) throw new SpiritRefusal("launch-workdir-refused", `launch-workdir-refused: every summoned Spirit works in its own bench, so a summons names no workdir; nothing started. Leave it out: \`${summonCall(launch, pinLine(pin))}\``, 4);
+  if (paramOf(launch, "workdir") !== null) throw new SpiritRefusal("launch-workdir-refused", `launch-workdir-refused: every summoned Spirit works in its own bench, so a summons names no workdir; nothing started. Leave it out: \`${summonCall(launch, pin.uri)}\``, 4);
   await taskHeld(ctx, launch);
   const wake = wakeWrite(launch);
   const stands = await fieldsAt(ctx, "summon", wake.uri, FORGE_RECIPE);
@@ -349,7 +347,7 @@ export async function summonInstance(args: ParsedArgs, ctx: SummonCtx): Promise<
   // A RETRY FINDS THE WAKE BREATHING: a record whose body breathes (om) or hummed starts no second stream.
   if (standing !== null && (standing.breath === "om" || standing.breath === "hum")) {
     emit(args, {
-      ok: true, data: { pet: launch.pet, bearing: launch.bearing, address: launch.address, shrine: pinLine(pin), wake: wake.uri, decision: "standing", breath: standing.breath, returned: standing.returned },
+      ok: true, data: { pet: launch.pet, bearing: launch.bearing, address: launch.address, shrine: pin.uri, stream: launchStream(launch), wake: wake.uri, decision: "standing", breath: standing.breath, returned: standing.returned },
       human: () => console.log(`wake stands: ${wake.uri} (${launch.address}, breath ${standing.breath}${standing.returned === null ? "" : `, returned ${standing.returned}`}); nothing started`),
     });
     return 0;
@@ -360,8 +358,8 @@ export async function summonInstance(args: ParsedArgs, ctx: SummonCtx): Promise<
   if (standing === null) {
     putLanded(await ctx.door("summon", "tiddler-put", { recipe: FORGE_RECIPE, title: wake.uri, fields: { ...wake.fields, "offered-as": ctx.hand() ? "hand" : "seat" } }), wake.uri, `so nothing started; read it: \`lares get title=${shq(wake.uri)} recipe=${FORGE_RECIPE}\``);
   }
-  // THE ENTRY CARRIES THE LAUNCH AHEAD OF THE PROCESS: the stream wakes onto its pet's record already holding what woke it.
-  const fork = await forkStream(ctx, launch, wake.hash, summoner, stands.fields["entry"] || null);
+  // THE WORDS LAND AHEAD OF THE PROCESS: the stream the body serves already reads what woke it.
+  const fork = await streamWords(ctx, launch, wake.uri, summoner, stands.fields["entry"] || null);
   if (fork.decision === "landed") await wakeNotes(ctx, "summon", wake.uri, { entry: fork.title! });
   const log = paramOf(launch, "log");
   // ONE BENCH BINDS WORKER BODIES ONLY: a stream of thought (`kind=thought`) edits no tree, so it asks no bench and wakes in the forge's home.
@@ -383,17 +381,16 @@ export async function summonInstance(args: ParsedArgs, ctx: SummonCtx): Promise<
   const read = `lares get title=${shq(wake.uri)} recipe=${FORGE_RECIPE}`;
   const said = asked ? `asked: the forge answers the breath on the wake (read it: ${read})${started.prior === undefined ? "" : `; it refused the last ask: ${started.prior}`}` : `breath ${breath}: ${launch.launchCap}${launchModel(launch) === null ? "" : ` ${launchModel(launch)}`}${started.pid === null ? "" : ` (pid ${started.pid})`} in ${cwd}`;
   emit(args, {
-    ok: true, data: { pet: launch.pet, bearing: launch.bearing, address: launch.address, shrine: pinLine(pin), wake: wake.uri, decision: asked ? "asked" : "launched", breath: asked ? "ask" : breath, pid: started.pid, ...(started.prior === undefined ? {} : { prior: started.prior }), prompt, offerer: launch.offerer, face: launch.face, cwd, branch, log, params: launch.params, stream: fork.stream, summoner, fork, superseded },
-    human: () => console.log(`woke: ${launch.address} under ${pinLine(pin)}\n  ${said}\n  ${branch === null ? "a stream of thought: no bench" : `bench branch: ${started.branch ?? branch}`}\n  ${log === null ? "its log lands nowhere (wake with log=/absolute/file to keep one)" : `its log: ${log}`}\n  ${streamLine(fork, summoner)}\n  wake: ${wake.uri}\n  it hums by: lares spirit hum ${launch.pet} bearing=${launch.bearing} file=-`),
+    ok: true, data: { pet: launch.pet, bearing: launch.bearing, address: launch.address, shrine: pin.uri, wake: wake.uri, decision: asked ? "asked" : "launched", breath: asked ? "ask" : breath, pid: started.pid, ...(started.prior === undefined ? {} : { prior: started.prior }), prompt, offerer: launch.offerer, face: launch.face, cwd, branch, log, params: launch.params, stream: fork.stream, summoner, fork, superseded },
+    human: () => console.log(`woke: ${launch.address} under ${pin.uri}\n  ${said}\n  ${branch === null ? "a stream of thought: no bench" : `bench branch: ${started.branch ?? branch}`}\n  ${log === null ? "its log lands nowhere (wake with log=/absolute/file to keep one)" : `its log: ${log}`}\n  ${streamLine(fork, summoner)}\n  wake: ${wake.uri}\n  it hums by: lares spirit hum ${launch.pet} bearing=${launch.bearing} file=-`),
   });
   return 0;
 }
 
 /** The fork as one line a person reads. */
 function streamLine(fork: StreamLanding, summoner: string | null): string {
-  if (fork.title === null) return `no stream forked: ${fork.why ?? "nothing landed"}`;
-  const off = fork.re.length === 0 ? (summoner === null ? "no summoner's stream named (stream=<pet>)" : `${summoner} holds no entry yet`) : `re ${fork.re.join(", ")}`;
-  return `stream: ${fork.stream} ${fork.decision === "standing" ? "stands" : "forks"} at ${fork.title} (${off}); its msgs default to it`;
+  if (fork.title === null) return `no words landed in the stream: ${fork.why ?? "nothing landed"}`;
+  return `stream: ${fork.title} ${fork.decision === "standing" ? "already reads" : "reads"} the summons in its words${summoner === null ? "" : ` (offered by ${summoner})`}`;
 }
 
 /**
@@ -451,37 +448,34 @@ export async function closeEdge(ctx: SummonCtx, ask: EdgeAsk): Promise<EdgeClose
 }
 
 /**
- * The `summoned` entry the Spirit's stream (its pet) holds for one pin on one bearing; null where none stands (a hand's own om
- * names a pin no summons landed). Two summonses of one pet under one pin read apart by the bearing each stream takes.
+ * THE WAKE UNDER A SHRINE (`lares spirit om <pet> stream=<shrine>/<stream>`, or the older `shrine=<uri>[@<hash>] bearing=<ha.ka.ba>`
+ * line, which names the pet's own stream on that bearing): the stream reads live, no pin held (wake.speaks.the-nouns). The tag's
+ * `instance` names the session key the wake's presence takes. Null where the line names no stream and no shrine.
  */
-async function summonedEntry(ctx: Pick<SummonCtx, "door">, tag: StreamTag, pin: ShrinePin): Promise<SummonLaunch | null> {
-  const titles = titlesOf(await ctx.door("om", "wiki-filter", { recipe: RECIPE, filter: `[field:stream[${tag.pet}]field:bearing[${tag.bearing}]field:shrine[${pinLine(pin)}]]` }));
-  for (const title of titles.sort()) {
-    const launch = launchRead(tag, (await fieldsAt(ctx, "om", title)).fields);
-    if (launch !== null) return launch;
-  }
-  return null;
+export async function shrineWake(args: ParsedArgs, ctx: Pick<SummonCtx, "door" | "face">, pet: string, env: Readonly<Record<string, string | undefined>> = process.env): Promise<{ tag: StreamTag; shrine: ShrinePin; launch: null; lead: string } | null> {
+  const streamWord = wordOf(args.options["stream"]);
+  if (streamWord !== null) return await streamWake(ctx, pet, streamWord, env);
+  if (wordOf(args.options["shrine"]) === null) return null;
+  const tag = streamTagOf(pet, wordOf(args.options["bearing"]));
+  if (tag === null) throw new DoorUsage(`a wake names the stream it serves: \`lares spirit om ${pet} stream=${SPIRIT_PREFIX}${pet}/<stream>\``);
+  shrineOf(args, `lares spirit om ${pet}`);
+  return await streamWake(ctx, pet, `${SPIRIT_PREFIX}${pet}/${tag.bearing}`, env);
 }
 
 /**
- * THE WAKE UNDER A PINNED SHRINE (`lares spirit om <pet> shrine=<uri>@<hash> bearing=<ha.ka.ba>`): the shrine read whole and
- * held to its pin a second time, then the stream's own `summoned` entry (its pet, its bearing) read for the launch, and the lines
- * the wake leads with. The tag's `instance` names the session key the wake's presence takes. Null where the line names no shrine.
+ * THE WAKE ON A STREAM (wake.speaks.the-nouns: `lares spirit om <pet> stream=<shrine>/<stream>`, the one line every keeper speaks
+ * from a wake record's nouns): the stream names its own shrine, which reads LIVE, never held to a pin; the wake record this
+ * process woke under (`LARES_SUMMONED`), where it names this pet and this stream, hands its act and its errand. The session key
+ * derives from the pet and the stream's title.
  */
-export async function shrineWake(args: ParsedArgs, ctx: Pick<SummonCtx, "door" | "face">, pet: string): Promise<{ tag: StreamTag; shrine: ShrinePin; launch: SummonLaunch | null; lead: string } | null> {
-  if (wordOf(args.options["shrine"]) === null) return null;
-  const tag = streamTagOf(pet, wordOf(args.options["bearing"]));
-  if (tag === null) throw new DoorUsage(`a wake under a shrine names the bearing its stream takes, a three-term ha.ka.ba root: \`lares spirit om ${pet} shrine=<uri>@<hash> bearing=<ha.ka.ba>\``);
-  const pin = pinOf(args, `lares spirit om ${pet}`);
-  await shrineVerified(ctx, "om", pin.uri, pin, omLine(tag, pinLine(pin)));
-  const launch = await summonedEntry(ctx, tag, pin);
-  return { tag, shrine: pin, launch, lead: shrineWakeLines(tag, pin, launch, ctx.face(), await servedActOf(ctx, pin, launch)) };
-}
-
-/** The act a wake's summons names, as the shrine's streams read it now; null where it names none or no stream answers it. */
-async function servedActOf(ctx: Pick<SummonCtx, "door">, pin: ShrinePin, launch: SummonLaunch | null): Promise<ServedAct | null> {
-  const named = launch === null ? null : paramOf(launch, "act");
-  if (named === null) return null;
-  const act = findWorkAct(await streamsAt(ctx, "om", pin.uri), named);
-  return act === null ? null : { slug: act.slug, heading: act.heading, text: act.text, landed: act.landed };
+async function streamWake(ctx: Pick<SummonCtx, "door" | "face">, pet: string, word: string, env: Readonly<Record<string, string | undefined>>): Promise<{ tag: StreamTag; shrine: ShrinePin; launch: null; lead: string }> {
+  const stream = streamPartsOf(word);
+  if (stream === null || stream.pet !== pet) throw new DoorUsage(`stream= names a stream of ${pet}'s own shrine, its #/intent slot or a stream tiddler: \`lares spirit om ${pet} stream=lar:///ha.ka.ba/shrine/spirit/${pet}/<stream>\` (got "${word}")`);
+  const live = await shrineHashAt(ctx, "om", stream.shrine);
+  if (live === null) throw new SpiritRefusal("shrine-unknown", `shrine-unknown: no whole carrier answers ${stream.shrine} under the face that answered; nothing woke. Read it: \`lares get title=${shq(stream.shrine)} aperture=measure\``, 4);
+  const breath = summonedStream(env) === pet ? summonedBreath(env) : null;
+  const read = breath === null ? null : (await fieldsAt(ctx, "om", breath, FORGE_RECIPE)).fields;
+  const wake = read !== null && wakeStreamOf(read)?.title === stream.title ? read : null;
+  const tag: StreamTag = { pet, bearing: stream.name, instance: streamInstanceOf(pet, stream.title) };
+  return { tag, shrine: { uri: stream.shrine, hash: live, pet }, launch: null, lead: streamWakeLines(stream, ctx.face(), wake) };
 }

@@ -16,12 +16,15 @@
  * Records:
  *   `lar:///ha.ka.ba/shrine/spirit/<pet>#/intent` and `lar:///ha.ka.ba/shrine/spirit/<pet>/<stream>` the sources kilo reads.
  *   `lar:///ha.ka.ba/lararium/place/<slug>` a place's declared affordances (the porch's and the forge's own records).
- *   `lar:///ha.ka.ba/memory/wake/owed-<key>` the wake kilo writes: `tags: wake`, `breath: ask`, `place`, `owed` (the source
- *       title), `to` (the pet), `shrine`, `act` (the heading's slug), `prompt`; `<key>` hashes the source and the act's slug, so a
- *       re-read names the same wake.
+ *   `lar:///ha.ka.ba/memory/wake/owed-<key>` the wake kilo writes, speaking its nouns (wake.speaks.the-nouns): `tags: wake`,
+ *       `breath: ask`, `to` (the pet), `stream` (the source's whole title, `<shrine>#/intent` or `<shrine>/<stream>`), `place`,
+ *       `shrine`, then `owed` (the source title), `act` (the heading's slug) and `text` (the words a reader sees). It carries no
+ *       prompt: the keeper speaks the one line from the nouns (`lares spirit om <pet> stream=<stream>`), and the body reads its
+ *       shrine live. `<key>` hashes the source and the act's slug, so a re-read names the same wake.
  *   `lar:///ha.ka.ba/lararium/kilo/unmatched/<key>` stands while no place meets an owed act, naming the clause; it leaves when a
  *       place answers or the act closes.
- *   `lar:///ha.ka.ba/lararium/kau/kilo` the wiki's pointer: kilo wakes only where it stands; its `bound` names the crowding count.
+ *   `lar:///ha.ka.ba/lararium/kau/kilo` the wiki's pointer: kilo wakes only where it stands; its `passes` names the passes it
+ *       runs (`placement`, `proposals`, `talos`; both of the first two where it names none), its `bound` the crowding count.
  *   `lar:///ha.ka.ba/lararium/kilo/crowding` stands, aloud, while more owed intents stay open than the bound.
  */
 import { sha256HexSync } from "@lararium/mesh/crypto";
@@ -37,6 +40,8 @@ export const KILO_POINTER = "lar:///ha.ka.ba/lararium/kau/kilo";
 export const CROWDING = "lar:///ha.ka.ba/lararium/kilo/crowding";
 /** The default summon place: a wake that names no place breathes on the herm lanai (ruling shrine-streams-as-tiddlers). */
 export const DEFAULT_PLACE = "herm-lanai";
+/** The passes a pointer naming none runs: the talos pass wakes only where a pointer names it (the forge wiki's). */
+export const DEFAULT_PASSES: readonly string[] = ["placement", "proposals"];
 export const DEFAULT_BOUND = 12;
 
 export type Fields = Readonly<Record<string, string>>;
@@ -170,9 +175,9 @@ export function placeOwed(owed: Fields, places: ReadonlyMap<string, Fields>): Pl
   return { placed, place: places.get(placed)! };
 }
 
-/** The words a woken body reads first: who it wakes as, where its shrine stands, and the act it owes. */
-export const wakePromptOf = (act: OwedAct): string =>
-  `Wake as ${act.pet}: read your shrine ${act.shrine} (#/intent, #/kulana and its streams) and work the act it owes in ${act.stream}, "${act.heading}" (act=${act.slug}): ${act.words}`;
+/** The words the wake shows a reader: who it wakes, where its shrine stands, and the act it owes (the body reads them live). */
+export const wakeTextOf = (act: OwedAct): string =>
+  `Wake ${act.pet}: the act it owes in ${act.source}, "${act.heading}" (act=${act.slug}): ${act.words}`;
 
 /** The wake a placed owed act asks: who, where, which act, then what the place declares the keeper reads. */
 export function wakeFieldsOf(act: OwedAct, placed: string, place: Fields): Record<string, string> {
@@ -180,12 +185,19 @@ export function wakeFieldsOf(act: OwedAct, placed: string, place: Fields): Recor
     ...(act.fields["cap"] ? { cap: act.fields["cap"] } : {}),
     ...(act.fields["model"] ? { model: act.fields["model"] } : {}),
     title: `${WAKE}owed-${act.key}`,
-    tags: "wake", breath: "ask", place: placed, owed: act.source,
-    to: act.pet, shrine: act.shrine, stream: act.stream, act: act.slug, prompt: wakePromptOf(act),
+    tags: "wake", breath: "ask", to: act.pet, stream: act.source, place: placed, shrine: act.shrine,
+    owed: act.source, act: act.slug, text: wakeTextOf(act),
     // The porch starts only a doors-only body; a place that declares doors-only hands the keeper that word.
     ...(place["doors-only"] === "yes" ? { "doors-only": "true" } : {}),
   };
 }
+
+/** The passes the wiki's pointer names: its `passes` words, or the defaults where it names none; none where no pointer stands. */
+export const passesOf = (pointer: Fields | undefined): ReadonlySet<string> => {
+  if (pointer === undefined) return new Set();
+  const named = (pointer["passes"] ?? "").split(/[\s,]+/).filter(Boolean);
+  return new Set(named.length > 0 ? named : DEFAULT_PASSES);
+};
 
 /** The pointer's bound: the count of open owed intents past which the house names the crowding aloud. */
 export const boundOf = (pointer: Fields | undefined): number => {

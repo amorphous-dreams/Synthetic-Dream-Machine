@@ -1,16 +1,20 @@
 /**
- * talos-ears: TALOS HEARS EACH BENCH'S RUN (lar:///ha.ka.ba/forge/talos-sprite). The host hand lands ONE run fact per bench,
- * replaced whole; ready reads over that fact and nothing writes it. A pass keeps one heard record per bench in the forge
- * wiki, writes nothing where nothing moved, and acts nowhere. A leaf over any wiki that gets, puts, removes and lists titles.
+ * talos-ears: TALOS HEARS EACH BENCH'S RUN (lar:///ha.ka.ba/forge/talos-sprite), one of kilo's ports
+ * (lar:///ha.ka.ba/memory/rulings/talos-ears-folds-into-kilo). The host hand lands ONE run fact per bench, replaced whole;
+ * ready reads over that fact and nothing writes it. A pass keeps one heard record per bench in the wiki whose kilo pointer
+ * names the `talos` pass (the forge wiki's), writes nothing where nothing moved, and acts nowhere. A leaf over any wiki that
+ * gets, puts, removes and lists titles; no wiki slug picks it.
  */
 
+import { KILO_POINTER, passesOf } from "./kilo-place.js";
 import type { GitNalu } from "./talos-gates.js";
 
 /** The run fact's title root, in the herm: `<root><pet>`. */
 export const RUN = "$:/state/lares/ready/";
 /** What Talos heard, in the forge wiki: `<root><pet>`. */
 export const HEARD = "$:/state/lares/talos/heard/";
-export const FORGE_SLUG = "forge";
+/** The pass word a kilo pointer names to wake Talos. */
+export const TALOS_PASS = "talos";
 
 /**
  * A run fact's fields: `rev` and `tree` name what the run read, `staged` the tree the bench stages now, `build` the build's
@@ -32,6 +36,29 @@ export interface TalosWiki {
   put(fields: Fields): void;
   remove(title: string): void;
   titles(prefix: string): string[];
+}
+
+/** Whether the wiki's own kilo pointer wakes the talos pass. */
+export const talosWakes = (wiki: Pick<TalosWiki, "get">): boolean => passesOf(wiki.get(KILO_POINTER)).has(TALOS_PASS);
+
+/** The slice of a TW5 wiki the adapter reaches. */
+export interface TalosTw5Wiki {
+  getTiddler(title: string): { fields: Record<string, unknown> } | undefined;
+  addTiddler(fields: Record<string, unknown>): void;
+  deleteTiddler(title: string): void;
+  filterTiddlers(filter: string): string[];
+}
+
+export function talosWikiOf(wiki: TalosTw5Wiki): TalosWiki {
+  return {
+    get(title) {
+      const t = wiki.getTiddler(title);
+      return t ? Object.fromEntries(Object.entries(t.fields).filter(([, v]) => typeof v === "string")) as Record<string, string> : undefined;
+    },
+    put(fields) { wiki.addTiddler({ ...fields }); },
+    remove(title) { wiki.deleteTiddler(title); },
+    titles(prefix) { return wiki.filterTiddlers(`[prefix[${prefix}]sort[title]]`); },
+  };
 }
 
 /** Why a run fact reads unready; empty where it reads ready. */

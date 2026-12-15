@@ -14,6 +14,7 @@ import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { answerFields, putAnswer, shoreKeeper, shoreRecords } from './forge-launch.mjs';
 import { launchPorch } from './porch-launch.mjs';
+import { wakeLineOfRecord } from './summon-launch.mjs';
 
 /** The shore dir the porch reads: the forge wiki's wakes alone (lands belong to the forge). */
 export const PORCH_DIRS = ['ha.ka.ba/memory/wake'];
@@ -24,8 +25,9 @@ export function porchAskOf(fields) {
   const tags = [...String(fields.tags ?? '').matchAll(/\[\[([^\]]*)\]\]|(\S+)/g)].map(m => m[1] ?? m[2]);
   if (!tags.includes('wake') || (fields.place && fields.place !== 'herm-lanai')) return null;
   return {title:fields.title, asked:fields.asked || '', ask:{
-    place:fields.place || 'herm-lanai', realm:'herm', cap:fields.cap || null,
-    prompt:fields.prompt || null, model:fields.model || null,
+    place:fields.place || 'herm-lanai', realm:'herm', cap:fields.cap || 'claude-cli',
+    // The line comes from the wake's nouns (to, stream, face), never a prompt the record carries (wake.speaks.the-nouns).
+    prompt:wakeLineOfRecord(fields), model:fields.model || null,
     doorsOnly:fields['doors-only'] === 'true', breath:fields.title,
   }};
 }

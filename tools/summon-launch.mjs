@@ -4,15 +4,16 @@
  *
  *   node tools/summon-launch.mjs cap=claude-cli prompt='<the one line>' [model=<slug>] [cwd=<dir>] [log=<file>] [doors-only=true] [dry-run=true]
  *
- * A launch cap gates a host process, so it stands here beside the floor; everything a wiki can hold (the shrine pin, the launch
- * envelope on the stream's first entry, the edge) stands in `@lararium/mesh/spirit-summons` and the wake msg (`lares msg to=<pet> shrine=…`), which
- * hands this tool the values that entry carries.
+ * A launch cap gates a host process, so it stands here beside the floor; everything a wiki can hold (the wake record and the
+ * stream it names) stands in the house, and the keepers (the forge, the porch) hand this tool the line the wake record speaks.
  *
- * THE CAP CARRIES ONE LINE AND A MODEL, NOTHING ELSE. The prompt reads
- *   wake as <pet> (<pet>:<grant>/<bearing>): lares spirit om <pet> shrine=<lar uri>@<64 hex> bearing=<bearing> [face=<N>]
- * and any other prompt refuses (`launch-prompt-malformed`), so no brief rides the harness: the instance reads its seed, its card
- * and its affordances from the house. `WAKE_LINE` carries the same pattern as the mesh core's (`spirit-summons.ts`); this
- * tool's suite reads that source and the core's suite runs its `wakeLine` through `launchPlan`, so neither drifts alone.
+ * THE CAP CARRIES ONE LINE AND A MODEL, NOTHING ELSE (wake.speaks.the-nouns). The keeper builds the line FROM THE WAKE RECORD's
+ * nouns (`wakeLineOfRecord`: `to`, `stream`, `face`), and it reads
+ *   lares spirit om <pet> stream=<shrine>#/intent|<shrine>/<stream> [face=<N>]
+ * and any other prompt refuses (`launch-prompt-malformed`), so no brief rides the harness: the body reads its shrine LIVE, its
+ * seed, its card and its affordances from the house; no pin, no grant, no address rides the line. `WAKE_LINE` carries the same
+ * pattern as the mesh core's (`shrine-pin.ts`); this tool's suite holds the two equal and runs the core's `wakeLine` and a kilo
+ * wake through `launchPlan`, so neither drifts alone.
  *
  * HOSPITALITY, NEVER FETTERS (operator, 2026-12-08: "burn the fetters, clear the way for pono-architecture"). A body runs in
  * the forge, its own room, with every tool admitted and the network open: custody lives at the doors alone, which read it on
@@ -42,9 +43,33 @@ export const ENVIRONMENT_LINE = "lares get title=lar:///ha.ka.ba/herm/operator-e
 // The intent drives (lar:///ha.ka.ba/memory/rulings/shrine-streams-as-tiddlers): the body reads its shrine's #/intent, #/kulana and
 // streams (`<shrine>/<stream>`, which #/streams views) and works the act its wake names there, never the environment sheet read just
 // before (three Opus wakes took that sheet for their task, 2026-12-08).
-const ORDERS_LINE = "Then read your shrine's #/intent, #/kulana and its streams (lares get filter='[prefix[<shrine>/]sort[title]]', the shrine your wake names) and work the act your wake names there (else the newest open one): the intent drives, never the environment sheet above, names your task.";
-/** The one line a launch carries (the mesh core's `wakeLine` writes it). */
-export const WAKE_LINE = /^wake as ([a-z0-9][a-z0-9-]{0,62}) \(([a-z0-9][a-z0-9-]{0,62}):(writer|reader|surveyor)\/([a-z0-9]+(?:-[a-z0-9]+)*\.[a-z0-9]+(?:-[a-z0-9]+)*\.[a-z0-9]+(?:-[a-z0-9]+)*)\): lares spirit om ([a-z0-9][a-z0-9-]{0,62}) shrine=(lar:\/\/\/[^\s@]+)@([0-9a-f]{64}) bearing=([a-z0-9]+(?:-[a-z0-9]+)*\.[a-z0-9]+(?:-[a-z0-9]+)*\.[a-z0-9]+(?:-[a-z0-9]+)*)(?: face=(0|[1-9][0-9]{0,5}))?(?: act=([a-z0-9]+(?:-[a-z0-9]+){0,15}))?$/;
+const ORDERS_LINE = "Then read your shrine's #/intent, #/kulana and its streams (lares get filter='[prefix[<shrine>/]sort[title]]', the shrine your stream names) and work the act your wake names there (else the newest open one): the intent drives, never the environment sheet above, names your task.";
+/** The one line a launch carries (the mesh core's `wakeLineOf` writes it). Groups: 1 pet, 2 stream, 3 its shrine's pet, 4 face. */
+export const WAKE_LINE = /^lares spirit om ([a-z0-9][a-z0-9-]{0,62}) stream=(lar:\/\/\/ha\.ka\.ba\/shrine\/spirit\/([a-z0-9][a-z0-9-]{0,62})(?:#\/intent|(?:\/[a-z0-9][a-z0-9._-]*)+))(?: face=(0|[1-9][0-9]{0,5}))?$/;
+const SHRINE_ROOT = "lar:///ha.ka.ba/shrine/spirit/";
+/** Where wake records rest; a breath names one, by any slug (a summons's launch hash, kilo's `owed-<key>`). */
+const WAKE_TITLE = /^lar:\/\/\/ha\.ka\.ba\/memory\/wake\/[a-z0-9][a-z0-9-]{0,63}$/;
+/**
+ * THE LINE FROM THE RECORD: a wake's `to`, its `stream` (a whole stream title, or a stream's name under the shrine of `to`) and
+ * its `face`, spoken as the one line; null where its nouns read none (no `to`, no stream, a stream of another pet). The mesh core's
+ * `wakeLineOfRecord` holds the same law.
+ */
+export function wakeLineOfRecord(fields) {
+  const to = String(fields?.to ?? "").trim(), word = String(fields?.stream ?? "").trim();
+  if (to === "" || word === "") return null;
+  const stream = word.startsWith("lar:///") ? word : word.startsWith("#/") ? `${SHRINE_ROOT}${to}${word}` : `${SHRINE_ROOT}${to}/${word}`;
+  const face = /^(0|[1-9][0-9]{0,5})$/.test(String(fields?.face ?? "")) ? ` face=${fields.face}` : "";
+  const line = `lares spirit om ${to} stream=${stream}${face}`;
+  const m = WAKE_LINE.exec(line);
+  return m !== null && m[1] === m[3] ? line : null;
+}
+/** A line read apart: the pet, the stream title, its shrine, the stream's name, one file-and-branch word for it, and the face. */
+export function wakeOfLine(prompt) {
+  const m = WAKE_LINE.exec(String(prompt ?? ""));
+  if (m === null || m[1] !== m[3]) return null;
+  const shrine = `${SHRINE_ROOT}${m[3]}`, name = m[2].slice(shrine.length).replace(/^\//, "");
+  return { pet: m[1], stream: m[2], shrine, name, word: name.replace(/^#\//, "").replaceAll("/", "-"), face: m[4] ?? null };
+}
 /** A model's slug: it leads with a letter or digit, so it never reads as a flag. */
 export const MODEL_SLUG = /^[A-Za-z0-9][A-Za-z0-9._:[\]-]{0,63}$/;
 
@@ -56,7 +81,7 @@ export const LAUNCH_CAPS = {
   // A Codex body wakes from the same one line: it runs unwalled (operator ruling 2026-11-29, no sandbox) and answers no
   // approval ask, so a headless run never stalls; its reach rides the house's doors, never a tool list (Codex reads none).
   // Copilot starts only doors-only (the lanai launch); its plan refuses a bare launch by name.
-  "copilot-cli": { bin: "copilot", argv: () => { throw new LaunchRefused("launch-copilot-doors-only", "launch-copilot-doors-only: a Copilot launch runs doors-only; nothing started. Name it: doors-only=true (the summons carries it: `lares msg to=<pet> shrine=<uri>@<hash> bearing=<ha.ka.ba> cap=copilot-cli doors-only=true`)"); } },
+  "copilot-cli": { bin: "copilot", argv: () => { throw new LaunchRefused("launch-copilot-doors-only", "launch-copilot-doors-only: a Copilot launch runs doors-only; nothing started. Name it: doors-only=true (the summons carries it: `lares msg to=<pet> shrine=<uri> bearing=<ha.ka.ba> cap=copilot-cli doors-only=true`)"); } },
   "codex-cli": { bin: "codex", argv: (prompt, model) => ["exec", ...(model ? ["-m", model] : []), "-c", 'approval_policy="never"', "--skip-git-repo-check", "-s", "danger-full-access", "-c", `project_doc_max_bytes=${CODEX_DOC_BYTES}`, prompt] },
 };
 
@@ -86,20 +111,19 @@ export class LaunchRefused extends Error {
 
 /** The command a launch runs, checked: a cap this table names, the one line, a model slug. */
 export function launchPlan({ cap, prompt, model = null, doorsOnly = false, breath = null }) {
-  if (breath !== null && !/^lar:\/\/\/ha\.ka\.ba\/memory\/wake\/[0-9a-f]{16}$/.test(breath)) throw new LaunchRefused("launch-breath-malformed", "launch-breath-malformed: breath names a wake record; nothing started.");
+  if (breath !== null && !WAKE_TITLE.test(breath)) throw new LaunchRefused("launch-breath-malformed", "launch-breath-malformed: breath names a wake record (lar:///ha.ka.ba/memory/wake/<slug>); nothing started.");
   const held = Object.hasOwn(LAUNCH_CAPS, cap ?? "") ? LAUNCH_CAPS[cap] : null;
   if (held === null) throw new LaunchRefused("launch-cap-unknown", `launch-cap-unknown: this host holds ${Object.keys(LAUNCH_CAPS).join(", ")}, and the launch names "${cap ?? ""}"; nothing started. Name one: cap=${Object.keys(LAUNCH_CAPS)[0]}`);
-  const m = WAKE_LINE.exec(prompt ?? "");
-  if (m === null || m[1] !== m[2] || m[1] !== m[5] || m[4] !== m[8]) throw new LaunchRefused("launch-prompt-malformed", "launch-prompt-malformed: a launch carries the one wake line alone (`wake as <pet> (<pet>:<grant>/<bearing>): lares spirit om <pet> shrine=<uri>@<hash> bearing=<bearing>`); nothing started. Start a stream under a pinned shrine: `lares msg to=<pet> shrine=<uri>@<hash> bearing=<ha.ka.ba>`");
+  const line = wakeOfLine(prompt);
+  if (line === null) throw new LaunchRefused("launch-prompt-malformed", "launch-prompt-malformed: a launch carries the one wake line alone (`lares spirit om <pet> stream=<shrine>/<stream>`, spoken from the wake record's to and stream); nothing started. Wake the stream through its record: `lares msg to=<pet> shrine=<uri> bearing=<ha.ka.ba>`, or an owed act kilo places");
   if (model !== null && !MODEL_SLUG.test(model)) throw new LaunchRefused("launch-model-malformed", "launch-model-malformed: model= names a slug (letters, digits, `.`, `_`, `:`, `-`); nothing started. Name the model as the summons does: model=<slug>");
   const seed = readFileSync(new URL("../bags/lares/ha.ka.ba/lares/api/noosphere-boot.mem", import.meta.url), "utf8");
-  const ref = `${m[6]}@${m[7]}`;
-  const aim = `<<~ set lares=` + "`aim`" + ` from=` + "`" + ref + "`" + ` to=` + "`" + m[6] + "`" + ` ooda-ha=` + "`5/declare-glyphs`" + ` drift-ward=` + "`the shrine's orders name the work to read`" + `>>`;
-  const wake = `${aim}\n${prompt.slice(prompt.indexOf(": ") + 2)}\n${ENVIRONMENT_LINE}\n${ORDERS_LINE}`;
+  const aim = `<<~ set lares=` + "`aim`" + ` from=` + "`" + line.stream + "`" + ` to=` + "`" + line.shrine + "`" + ` ooda-ha=` + "`5/declare-glyphs`" + ` drift-ward=` + "`the shrine's orders name the work to read`" + `>>`;
+  const wake = `${aim}\n${prompt}\n${ENVIRONMENT_LINE}\n${ORDERS_LINE}`;
   const argv = doorsOnly ? DOORS_ONLY[cap](cap === "copilot-cli" ? `${seed}\n\n${wake}` : wake, model) : held.argv(wake, model);
   argv.unshift(...(cap === "claude-cli" ? ["--append-system-prompt", seed] : []));
   if (cap === "codex-cli") argv.splice(1, 0, "-c", `instructions=${JSON.stringify(seed)}`);
-  return { cap, bin: held.bin, argv, model, breath, pet: m[1], bearing: m[4], address: `${m[1]}:${m[3]}/${m[4]}`, shrine: ref };
+  return { cap, bin: held.bin, argv, model, breath, pet: line.pet, stream: line.stream, shrine: line.shrine, bearing: line.word, face: line.face, address: `${line.pet}/${line.name}` };
 }
 
 /** The floor a Codex window keeps: a window at or under it refuses the launch (`codex-pool-floor`); the used ceiling only warns in the summary. */
@@ -242,11 +266,11 @@ export function launch(plan, { cwd = process.cwd(), log = null } = {}, deps = {}
   const spawn = deps.spawn ?? nodeSpawn;
   const holdsDir = deps.holdsDir ?? ((dir) => { try { return statSync(dir).isDirectory(); } catch { return false; } });
   const openLog = deps.openLog ?? ((file) => { mkdirSync(dirname(file), { recursive: true }); return openSync(file, "a"); });
-  if (!holdsDir(cwd)) return Promise.reject(new LaunchRefused("launch-workdir-absent", `launch-workdir-absent: this host holds no directory at ${cwd}, so nothing started. Make it, or wake it again so the forge cuts a bench: \`lares msg to=<pet> shrine=<uri>@<hash> bearing=<ha.ka.ba>\``));
+  if (!holdsDir(cwd)) return Promise.reject(new LaunchRefused("launch-workdir-absent", `launch-workdir-absent: this host holds no directory at ${cwd}, so nothing started. Make it, or wake it again so the forge cuts a bench: \`lares msg to=<pet> shrine=<uri> bearing=<ha.ka.ba>\``));
   let out = "ignore";
   if (log !== null) {
     try { out = openLog(log); }
-    catch (error) { return Promise.reject(new LaunchRefused("launch-log-unwritable", `launch-log-unwritable: the log ${log} took no append (${String(error?.message ?? error)}), so nothing started. Wake it again naming a file this host writes: \`lares msg to=<pet> shrine=<uri>@<hash> bearing=<ha.ka.ba> log=/absolute/file\``)); }
+    catch (error) { return Promise.reject(new LaunchRefused("launch-log-unwritable", `launch-log-unwritable: the log ${log} took no append (${String(error?.message ?? error)}), so nothing started. Wake it again naming a file this host writes: \`lares msg to=<pet> shrine=<uri> bearing=<ha.ka.ba> log=/absolute/file\``)); }
   }
   return new Promise((resolve, reject) => {
     let child;

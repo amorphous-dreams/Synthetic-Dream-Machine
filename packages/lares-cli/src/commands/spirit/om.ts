@@ -1,6 +1,5 @@
 /** DAM: imports wake, shrine and door laws and injected spirit helpers; holds no state. */
 
-import { pinLine } from "@lararium/mesh/spirit-summons";
 import { type HandReading } from "@lararium/node";
 
 import { foldAsk, spanOf, foldSpirit, foldData, unfoldedLine, weaveOf, weaveData, cardOfWake, holderEntries, spanRendered, heardOfWake, workOfWake, foldedWake, type FoldAsk, type Weave } from "./wake.js";
@@ -146,9 +145,9 @@ async function om(args: ParsedArgs, ctx: C): Promise<number> {
   const source = sourceWord as Source;
   const named = wordOf(args.options["instance"]);
   if (named !== null && !INSTANCE.test(named)) throw new DoorUsage("instance= names a session id (letters, digits, '-' and '_')");
-  // A SUMMONED STREAM WAKES UNDER A PINNED SHRINE (`shrine=<uri>@<hash> bearing=<ha.ka.ba>`): the pin holds first (`shrine-moved`
-  // stops the wake), then the stream's own `summoned` entry names the launch, and their unfold leads the wake. Its session key
-  // derives from the pet and the bearing, where the line names no `instance=`.
+  // A SUMMONED STREAM WAKES ON ITS STREAM (`stream=<shrine>/<stream>`; wake.speaks.the-nouns): the shrine reads live, no pin held,
+  // and the wake this process woke under names its act; their unfold leads the wake. Its session key derives from the pet and the
+  // stream, where the line names no `instance=`.
   const summoned = await shrineWake(args, summonCtx(args, ctx), given);
   const instance = named ?? summoned?.tag.instance ?? null;
   const title = typeof args.options["title"] === "string" ? args.options["title"] : null;
@@ -282,7 +281,7 @@ async function om(args: ParsedArgs, ctx: C): Promise<number> {
   // The span line closes the wake, after the weave's hearing.
   const text = `${hears === null ? wakeText : `${wakeText}\n\n${hears.lines.join("\n")}`}\nspan: ${span}`;
   emit(args, {
-    ok: true, data: { ...data, ...(summoned === null ? {} : { summons: { shrine: pinLine(summoned.shrine), bearing: summoned.tag.bearing, address: summoned.launch?.address ?? null, offerer: summoned.launch?.offerer ?? null, launch: summoned.launch?.params ?? null } }), ...foldData(fold), ...weaveData(weave), span, ...(card === null ? {} : { card: { uri: WAKING_CARD_URI, aperture: bound.rank } }), ...(work === null ? {} : { work: { uri: work.uri, open: work.open } }), ...(heard === null ? {} : { heard: { stream: heard.stream, unread: heard.unread } }), ...(hears === null ? {} : { hears: { stream: hears.stream, fresh: hears.fresh.length, inbox: hears.inbox.length } }), latest: carry?.title ?? null, digests, chars: text.length, cap: OM_CAP_CHARS, text },
+    ok: true, data: { ...data, ...(summoned === null ? {} : { summons: { shrine: summoned.shrine.uri, bearing: summoned.tag.bearing } }), ...foldData(fold), ...weaveData(weave), span, ...(card === null ? {} : { card: { uri: WAKING_CARD_URI, aperture: bound.rank } }), ...(work === null ? {} : { work: { uri: work.uri, open: work.open } }), ...(heard === null ? {} : { heard: { stream: heard.stream, unread: heard.unread } }), ...(hears === null ? {} : { hears: { stream: hears.stream, fresh: hears.fresh.length, inbox: hears.inbox.length } }), latest: carry?.title ?? null, digests, chars: text.length, cap: OM_CAP_CHARS, text },
     human: () => console.log(text),
   });
   return 0;

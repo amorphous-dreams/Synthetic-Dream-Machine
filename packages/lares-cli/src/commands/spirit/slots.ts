@@ -2,7 +2,7 @@
 import { CAS_ROUNDS, SPIRIT_RECIPE, SpiritRefusal, bytesOf, cardField, guardWords, shq, slotBody, slotDigest, slotMissing, slotWriteBody, spiritIdOf, writerField, type SideWrite, type SlotWrite, type SpiritRecord } from "@lararium/mesh/spirit-shrine";
 import { STACK_SLOT, spiritOf, stackBody, stackOf, stackWrite } from "@lararium/mesh/spirit-stack";
 import type { ParsedArgs } from "../../parse-args.js";
-import { SPIRIT_BEARING } from "@lararium/mesh/spirit-summons";
+import { wakeStreamOf } from "@lararium/mesh/spirit-summons";
 import { summonedBreath, summonedStream } from "../../summoned-stream.js";
 
 type Record_ = SpiritRecord;
@@ -15,9 +15,12 @@ export async function streamFromWake(recordOf: RecordRead, args: ParsedArgs, pet
   const wake = summonedBreath(env);
   if (wake === null || summonedStream(env) !== pet) throw new SpiritRefusal("spirit-stream-unidentified", "spirit-stream-unidentified: this write needs the matching summoned wake", 2);
   const { fields } = await recordOf(args, "ah", wake);
-  const bearing = fields["bearing"] ?? "";
-  if (fields["to"] !== pet || !SPIRIT_BEARING.test(bearing)) throw new SpiritRefusal("spirit-stream-unidentified", "spirit-stream-unidentified: the wake does not name this pet and a valid bearing", 2);
-  return bearing;
+  // THE WAKE SPEAKS ITS STREAM (wake.speaks.the-nouns): its `stream` names the tiddler the body writes; an `#/intent` wake writes
+  // the stream its act names (the slot holds no words of a body's own). An older wake names its bearing alone.
+  const named = fields["to"] === pet ? wakeStreamOf(fields) : null;
+  const stream = named === null ? (fields["bearing"] ?? "") : named.name === "#/intent" ? (fields["act"] ?? "") : named.name;
+  if (fields["to"] !== pet || !/^[a-z0-9][a-z0-9._-]*$/.test(stream)) throw new SpiritRefusal("spirit-stream-unidentified", "spirit-stream-unidentified: the wake does not name this pet and a stream of its shrine", 2);
+  return stream;
 }
 
 /** Append plain words to the tiddler belonging to the explicitly named stream. */
