@@ -12,7 +12,7 @@ describe("the cast leads the keeper's guidance with measured entries", () => {
     expect(text).toContain("work · 2 pending");
     expect(text).toContain("lower-holder");
     expect(text).toContain("deletion-unobserved");
-    expect(text).not.toContain("count=<n>");
+    expect(text).toContain("  bag steps: `lares shore restore all=true count=2 bag=work` · `lares shore remove all=true count=2 bag=work`");
   });
   test("the preview names every entry's disposition beside grouped counts", () => {
     const text = settlementPreview(entries, true).join("\n");
