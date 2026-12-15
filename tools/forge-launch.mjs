@@ -166,7 +166,7 @@ export function provisionInvocation(bench, branch, { env = process.env, here = H
   return {
     args: [join(bench, "tools/bench-run.mjs"), "--holder", `forge-${branch.slice("bench/".length).replaceAll("/", "-")}`, "--", process.execPath, join(bench, "tools/provision-worktree.mjs"), "--existing", bench],
     env: { ...env, LARES_BIN: imageLares(env, here, exists), pnpm_config_store_dir: join(benches, ".pnpm-store"), pnpm_config_cache_dir: env.pnpm_config_cache_dir?.trim() || "/opt/forge-pnpm-cache",
-      // The build cache sits on the bench volume beside the benches (one filesystem, so a hit hardlinks): a package whose sources did not move builds once for every bench.
+      // The build cache sits on the bench volume beside the benches: a package whose sources did not move builds once for every bench, and each hit seats its own copy.
       LARES_BUILD_CACHE: env.LARES_BUILD_CACHE?.trim() || join(benches, ".build-cache") },
   };
 }

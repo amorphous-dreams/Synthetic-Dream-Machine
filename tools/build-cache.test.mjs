@@ -37,10 +37,15 @@ test("a second run over unmoved sources skips every build and seats each dist", 
   assert.equal(readFileSync(join(f.repo, "packages/mid/dist/out.js"), "utf8"), "built mid");
 });
 
-test("a hit seats dist by hardlink, so the skipped package writes no byte", () => {
+test("a hit seats dist by copy, so a compiler run in place outside the cache never writes through an entry", () => {
   const f = fixture();
   run(f); run(f);
-  assert.ok(statSync(join(f.repo, "packages/core/dist/out.js")).nlink >= 2);
+  const seated = join(f.repo, "packages/core/dist/out.js");
+  assert.equal(statSync(seated).nlink, 1);
+  writeFileSync(seated, "rewritten in place");
+  const entries = spawnSync("bash", ["-c", `cat ${f.root}/core/*/dist/out.js`], { encoding: "utf8" }).stdout;
+  assert.match(entries, /built core/);
+  assert.doesNotMatch(entries, /rewritten in place/);
 });
 
 test("a moved source rebuilds that package and every dependent, and leaves the upstream skipped", () => {

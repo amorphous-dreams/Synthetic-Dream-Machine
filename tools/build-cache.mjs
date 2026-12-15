@@ -13,14 +13,15 @@
  *
  * THE CACHE. `$LARES_BUILD_CACHE`, else `$LARES_HOUSE/cache/build` (the surface env file names LARES_HOUSE), else none: with
  * no cache named every package builds plain, as before. An entry holds the package's `dist/` and every tracked file its build
- * rewrote, saved by COPY once on a miss. A hit seats `dist/` by hardlink (the bench and the cache share a volume; a cross-device
- * link falls back to a copy), so a skipped package writes no byte; the files its build rewrote replay by copy, so the tracked
- * tree carries them as a build would have left them. A MISS removes `dist/` BEFORE the build runs, so a compiler's in-place
- * rewrite makes new inodes and never reaches a cache entry a hit linked.
+ * rewrote, saved by COPY once on a miss. A hit seats `dist/` by COPY too, never by hardlink: a body that runs its compiler
+ * in place outside this tool (`tsc -p`, `pnpm -r build`) rewrites a linked file through its shared inode and poisons the
+ * entry for every later bench (2026-12-14: a mesh entry served a cap-burned dist to sources still carrying the caps). The
+ * files its build rewrote replay by copy, so the tracked tree carries them as a build would have left them. A MISS removes
+ * `dist/` BEFORE the build runs, so its own rewrite lands on fresh files.
  */
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { cpSync, existsSync, linkSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { surfaceValue } from "./host-house.mjs";
@@ -92,19 +93,6 @@ export function keysOf(repo, packages, { node = process.version, own = ownDigest
   return keys;
 }
 
-/** Hardlink a tree, file by file (copy where the link crosses a device); returns the files seated. */
-export function linkTree(from, to) {
-  mkdirSync(to, { recursive: true });
-  let n = 0;
-  for (const e of readdirSync(from, { withFileTypes: true })) {
-    const a = join(from, e.name), b = join(to, e.name);
-    if (e.isDirectory()) { n += linkTree(a, b); continue; }
-    try { linkSync(a, b); } catch { cpSync(a, b); }
-    n++;
-  }
-  return n;
-}
-
 /** The files under a package a build moved or made, outside dist, node_modules and the vendor blob: tracked files it rewrote,
  *  new files, and the IGNORED generated sources a typecheck later reads (`src/*.generated.ts` and the like). */
 export function movedFiles(repo, dir) {
@@ -116,11 +104,11 @@ export function movedFiles(repo, dir) {
 
 const entryOf = (root, dir, key) => join(root, dir, key);
 
-/** Seat a hit: `dist/` linked, the rewritten files replayed. */
+/** Seat a hit: `dist/` copied (an inode the bench owns alone), the rewritten files replayed. */
 export function restore(repo, dir, entry) {
   const dist = join(repo, "packages", dir, "dist");
   rmSync(dist, { recursive: true, force: true });
-  if (existsSync(join(entry, "dist"))) linkTree(join(entry, "dist"), dist);
+  if (existsSync(join(entry, "dist"))) cpSync(join(entry, "dist"), dist, { recursive: true });
   const manifest = join(entry, "files.json");
   for (const f of existsSync(manifest) ? JSON.parse(readFileSync(manifest, "utf8")) : []) {
     const to = join(repo, f);
@@ -179,7 +167,7 @@ export function vendor({ repo, root, exec, say = console.log }) {
   const outs = ["tw5-core"], files = ["src/generated-tw5-version.ts"];
   if (entry && existsSync(join(entry, "done"))) {
     rmSync(join(tw5, "tw5-core"), { recursive: true, force: true });
-    linkTree(join(entry, "tw5-core"), join(tw5, "tw5-core"));
+    cpSync(join(entry, "tw5-core"), join(tw5, "tw5-core"), { recursive: true });
     for (const f of files) cpSync(join(entry, f), join(tw5, f));
     say(`build-cache: tw5 vendor HIT ${key.slice(0, 12)} (the submodule did not move; render skipped)`);
     return 0;
