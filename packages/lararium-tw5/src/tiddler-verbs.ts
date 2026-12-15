@@ -1769,10 +1769,11 @@ async function putThrough(opts: TiddlerVerbOptions, seat: PutSeat, title: string
     const moved = (name: string): boolean => (before?.[name] ?? undefined) !== (next[name] ?? undefined);
     const structural = Object.keys({ ...(before ?? {}), ...next }).filter((name) => moved(name) && (name === "text" || name === "type" || name.startsWith("$")));
     const member = place.position !== "plain";
-    // A FIRST RECORD FOUNDS ITS FAMILY where it names the carrier type, or where its text frames a whole carrier and it names
-    // no type at all (the carrier's own head mark says what it holds).
+    // A RECORD FOUNDS ITS FAMILY where it stands in no family yet and names the carrier type, or where its text frames a whole
+    // carrier and it names no type at all (the carrier's own head mark says what it holds). A plain record founds as a first
+    // record does: the carrier it now holds lands through the placement, never whole.
     const framed = append === null && typeof next["text"] === "string" && framesCarrier(next["text"]);
-    const founds = !standing && next["$fragment-parent"] === undefined && !isFragmentTitle(title) && (next["type"] === CARRIER_TYPE || (next["type"] === undefined && framed));
+    const founds = !member && next["$fragment-parent"] === undefined && !isFragmentTitle(title) && (next["type"] === CARRIER_TYPE || (next["type"] === undefined && framed));
     const carriage = structural.filter((name) => name !== "text");
     if (member && carriage.length > 0) {
       throw new VerbRefusal("family-carriage-derives", `family-carriage-derives: "${title}" stands as a meme ${place.position} and this put moves ${carriage.map((n) => `\`${n}\``).join(", ")}; a family's \`type\` and \`$\` carriage fields derive from its text at each split, and no put sets them. Put the text alone (\`lares put title="${title}" ${seat.where} text=…\`) and the split re-mints them; a field or tag patch lands in the same put. Nothing moved.`);
@@ -1807,7 +1808,7 @@ async function putThrough(opts: TiddlerVerbOptions, seat: PutSeat, title: string
       const whole = title === root && append === null && typeof next["text"] === "string" && moved("text") && framesCarrier(next["text"]);
       let carrier: { text: string; baseHash: string | null } | null = null;
       if (whole) {
-        const beside = changed.filter((name) => name !== "text" && name !== "title" && !(name === "type" && !standing));
+        const beside = changed.filter((name) => name !== "text" && name !== "title" && !(name === "type" && founds));
         if (beside.length > 0) throw new VerbRefusal("carrier-speaks-whole", `carrier-speaks-whole: this text frames a whole carrier, which names its fields in its own meta block, and the put also moves ${beside.map((n) => `\`${n}\``).join(", ")}. Send the carrier alone, or write those fields into its \`toml meta\` block; a field patch lands as its own put. Nothing moved.`);
         carrier = { text: next["text"]!, baseHash: carrierBase };
       } else {

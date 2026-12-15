@@ -115,7 +115,7 @@ import { CARRIER_TYPE, isCarrierType } from "@lararium/mesh/carrier-type";
 import { SESSION_FORM_TITLE_CODE, assertStorableTitle, storableTitleFault } from "@lararium/mesh/lar-uris";
 import { makeTw5FileInfo } from "./tw5-file-info.js";
 import { conflictWhy, decideIngest } from "./ingest-gate.js";
-import { familyViewOf, placeMeme } from "./place-meme.js";
+import { familyViewOf, framedRootOf, placeMeme } from "./place-meme.js";
 import { componentsBeneath, consequence, orphansUnder, rootAddressOf, type FamilyView } from "@lararium/mesh/family";
 import { snapshotUnderOverrides, fresherAfterChange, listFresherCanon, listBaseUnknown, type FresherCanon } from "./override-bases.js";
 import type { MemeSink } from "./place-meme.js";
@@ -1256,6 +1256,11 @@ async function executeLoad(action: LoadAction, access: BagAccess, tw5: Tw5Deseri
     if (tear !== null) {
       throw new Error(`LOAD: carrier ${carrier.title ?? "(carrier)"} REFUSED — its frame is torn (${tear}); nothing landed, and any family under that title stands as it stood`);
     }
+    // A native carrier never lands a framed root whole (INGEST's own wall): the meme rides its own carrier and splits there.
+    const framedRoot = parsed.memetic ? null : fieldsList.map((fields) => framedRootOf({ title: carrier.title ?? "", ...fields })).find((root) => root !== null);
+    if (framedRoot) {
+      throw new Error(`framed-root-native: LOAD: carrier ${carrier.title ?? "(carrier)"} REFUSED — it reads through the ${carrier.ext || "native"} registry as the framed meme root ${framedRoot}, which never lands whole; write it as a \`.mem\` carrier and its placement splits it. Nothing landed.`);
+    }
     // The title law, ahead of any slice: a LOAD lands in slices, so the refusal rides before the first one
     // and no family of the wave lands beside it.
     for (const fields of fieldsList) {
@@ -1612,6 +1617,15 @@ async function executeIngest(action: IngestAction, access: BagAccess, opts: Acti
         const own = typeof fields["title"] === "string" ? (fields["title"] as string) : "";
         return { ...fields, title: own || uri };
       });
+      // A NATIVE CARRIER NEVER LANDS A FRAMED ROOT WHOLE. A record the registry read whose fields name the carrier type over a
+      // framed body (a `.tid` header saying `type: text/memetic-wikitext+tiddlywiki`) refuses before anything lands: the meme
+      // rides its own carrier, where its meta block names its fields and the placement splits it.
+      const framedRoot = freshRecords.map((record) => framedRootOf(record)).find((root) => root !== null);
+      if (framedRoot) {
+        const reason = `framed-root-native: ${uri} reads through the ${carrier.ext || "native"} registry as the framed meme root ` +
+          `${framedRoot}, which never lands whole; write it as a \`.mem\` carrier and its placement splits it`;
+        return { uri, decision: "refuse", grade: "error", reason, warnings: [reason] };
+      }
       const sessionForm = sessionFormRecord(uri, freshRecords.map((record) => String(record["title"] ?? uri)));
       if (sessionForm) { return sessionForm; }
       // Pack detection: any member whose title is NOT the carrier's own `lar:` URI

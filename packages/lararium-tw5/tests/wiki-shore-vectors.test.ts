@@ -853,25 +853,11 @@ describe.skipIf(wikiSkip)(`wiki shore stage-one vectors${skipNote}`, () => {
     await r.repo.shutdown();
   }, 120_000);
 
-  test("G(b): an unsplit carrier places once and its return wave does not loop", async () => {
+  test("G(b): the shore places an unsplit carrier once, as one family, and its return wave does not loop", async () => {
     const boundary = new ManualBoundary();
     const r = await rig(boundary);
     await r.adaptor.armSeedCheckpoint();
-    const title = "lar:///t/shore/backstop-unsplit";
-    r.wiki.addTiddler(new r.Tiddler({ title, type: CARRIER_TYPE, text: framed(title) }));
-    const unsplitFields = { ...((r.wiki.getTiddler(title) as { fields: Record<string, unknown> }).fields) };
-    expect(r.wiki.getTiddler(`${title}#/a`)).toBeUndefined();
-    await turns(1);
-    const eventWiki = r.engine.$tw.wiki as unknown as {
-      addEventListener(type: string, listener: (changes: Record<string, { modified: boolean }>) => void): void;
-    };
-    let backstopPass: ((changes: Record<string, { modified: boolean }>) => void) | undefined;
-    const nativeAddEventListener = eventWiki.addEventListener.bind(eventWiki);
-    eventWiki.addEventListener = (type, listener) => {
-      if (type === "change") backstopPass = listener;
-      nativeAddEventListener(type, listener);
-    };
-    armBackstop(r.engine.$tw as never, { log: () => {} });
+    const title = "lar:///t/shore/shore-places-unsplit";
     const familyWrites: Array<{ puts: string[]; deletes: string[] }> = [];
     const nativeWriteFamily = r.composite.writeFamily.bind(r.composite);
     vi.spyOn(r.composite, "writeFamily").mockImplementation(async (puts, deletes, origin, options) => {
@@ -881,40 +867,33 @@ describe.skipIf(wikiSkip)(`wiki shore stage-one vectors${skipNote}`, () => {
     const wikiWrites: Array<{ action: "add" | "delete"; title: string; stamped: boolean }> = [];
     const nativeAdd = r.wiki.addTiddler.bind(r.wiki);
     const nativeDelete = (r.engine.$tw.wiki as unknown as { deleteTiddler(title: string): void }).deleteTiddler.bind(r.engine.$tw.wiki);
-    let measuring = false;
     r.wiki.addTiddler = (value: unknown): void => {
       const fields = (value as { fields?: Record<string, unknown> }).fields ?? value as Record<string, unknown>;
-      if (measuring) wikiWrites.push({ action: "add", title: String(fields.title ?? ""), stamped: fields["$origin-bag"] !== undefined });
+      wikiWrites.push({ action: "add", title: String(fields.title ?? ""), stamped: fields["$origin-bag"] !== undefined });
       nativeAdd(value);
     };
     (r.engine.$tw.wiki as unknown as { deleteTiddler(title: string): void }).deleteTiddler = (writtenTitle) => {
-      if (measuring) wikiWrites.push({ action: "delete", title: writtenTitle, stamped: false });
+      wikiWrites.push({ action: "delete", title: writtenTitle, stamped: false });
       nativeDelete(writtenTitle);
     };
-    expect(backstopPass).toBeDefined();
-    measuring = true;
-    backstopPass!({ [title]: { modified: true } });
-    await settleTurns(r, [title, `${title}#/a`], () => familyWrites.length);
+    r.wiki.addTiddler(new r.Tiddler({ title, type: CARRIER_TYPE, text: framed(title) }));
+    await settleTurns(r, [title, `${title}#/a`], () => wikiWrites.length);
+    // The hand's write, then the placement's: the root in its placed form and its slot as its own record, unstamped (a hand's).
     const placeWrites = [...wikiWrites];
+    expect(placeWrites.filter((write) => !write.stamped).map((write) => write.title)).toEqual([title, title, `${title}#/a`]);
     const root = r.wiki.getTiddler(title) as { fields: Record<string, unknown> };
     const child = r.wiki.getTiddler(`${title}#/a`) as { fields: Record<string, unknown> };
-    expect(unsplitFields).toMatchObject({ title, type: CARRIER_TYPE, text: framed(title) });
-    expect(root.fields).toMatchObject({ title, type: CARRIER_TYPE, "uri-path": "t/shore/backstop-unsplit" });
+    expect(root.fields).toMatchObject({ title, type: CARRIER_TYPE, "uri-path": "t/shore/shore-places-unsplit" });
     expect(root.fields.text).toContain("<<~ kahea ahu slot=`#/a`>>");
     expect(root.fields.text).not.toContain("! body");
-    expect(child.fields).toMatchObject({ title: `${title}#/a`, type: CARRIER_TYPE, text: "! body", "uri-path": "t/shore/backstop-unsplit#/a", "$fragment-parent": title, "$slot": "#/a" });
-    expect(placeWrites.filter((write) => !write.stamped).map((write) => write.title)).toEqual([title, `${title}#/a`]);
-    expect(placeWrites.filter((write) => write.stamped).map((write) => write.title).sort()).toEqual([title, `${title}#/a`]);
+    expect(child.fields).toMatchObject({ title: `${title}#/a`, type: CARRIER_TYPE, text: "! body", "uri-path": "t/shore/shore-places-unsplit#/a", "$fragment-parent": title, "$slot": "#/a" });
     boundary.fire();
     await settleTurns(r, [title, `${title}#/a`], () => familyWrites.length);
     // The family call records its two member titles; separate member calls are not one atomic placement.
     expect(familyWrites, "one hand change stores the carrier root and its child in one family call").toEqual([{ puts: [title, `${title}#/a`], deletes: [] }]);
-    // The family's return wave lands each member once, stamping its bag; the backstop places nothing again.
     await settleTurns(r, [title, `${title}#/a`], () => wikiWrites.length);
-    expect(familyWrites).toHaveLength(1);
     const afterPlacement = wikiWrites.slice(placeWrites.length);
     expect(afterPlacement.every((write) => write.action === "add" && write.stamped), "every later wiki write is a wave landing with its bag stamp").toBe(true);
-    expect(afterPlacement).toEqual([]);
     const changeCounts = [r.wiki.getChangeCount(title), r.wiki.getChangeCount(`${title}#/a`)];
     const settledWrites = wikiWrites.length;
     await turns(40);
@@ -923,7 +902,6 @@ describe.skipIf(wikiSkip)(`wiki shore stage-one vectors${skipNote}`, () => {
     expect([r.wiki.getChangeCount(title), r.wiki.getChangeCount(`${title}#/a`)]).toEqual(changeCounts);
     r.unbridge();
     await r.adaptor.stop();
-    measuring = false;
     r.wiki.addTiddler = nativeAdd;
     (r.engine.$tw.wiki as unknown as { deleteTiddler(title: string): void }).deleteTiddler = nativeDelete;
     await r.repo.shutdown();
