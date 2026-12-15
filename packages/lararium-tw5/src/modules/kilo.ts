@@ -1,0 +1,92 @@
+/*\
+title: lar:///ha.ka.ba/lararium/tw5/modules/kilo
+type: application/javascript
+module-type: startup
+\*/
+/**
+ * kilo: TW5 startup module, the watcher every wiki carries (lar:///ha.ka.ba/lares/docs/pono/spirit-circle/kilo). Every wiki loads
+ * it; it wakes only where the wiki's own pointer (`lar:///ha.ka.ba/lararium/kau/kilo`, a kau of the kilo kumu) stands, and it
+ * hears the wiki's change event over the changed titles alone: no background filter, no clock.
+ *
+ * Two duties, each a pure pass behind ports:
+ *   placement (`../kilo-place.ts`): an owed intent, a place record or the pointer moving runs `placePass`, which writes the wake
+ *       (`place=`, the herm lanai by default) or leaves the owed intent visibly unmatched; the porch and forge keepers launch.
+ *   proposals (`../kilo.ts`): a seat mirror, lane-head fact, Spirit stream entry, dial entry or the held-out map moving (or a
+ *       hand moving `$:/state/lares/kilo`) runs `proposePass`, each proposal opened on `$:/StoryList`.
+ */
+import { DIALS_ROOT } from "../flowstate-dials.js";
+import { proposePass, waveOutOfBand, HELD_OUT_MAP, LANE_HEAD, PROPOSAL, SEAT, STREAM, WAVE, type KiloWiki } from "../kilo.js";
+import { placePass, KILO_POINTER, OWED, PLACE } from "../kilo-place.js";
+import type { LaresTw5Extension } from "../types/lares-globals.js";
+import type { TW5Instance } from "../types/tiddlywiki.js";
+
+declare const $tw: (Partial<TW5Instance> & LaresTw5Extension) | undefined;
+
+/** The slice of a TW5 wiki the adapter reaches. */
+export interface KiloTw5Wiki {
+  getTiddler(title: string): { fields: Record<string, unknown> } | undefined;
+  addTiddler(fields: Record<string, unknown>): void;
+  deleteTiddler(title: string): void;
+  filterTiddlers(filter: string): string[];
+  addEventListener(type: string, fn: (changes: Record<string, unknown>) => void): void;
+}
+
+/** The counter a hand moves to ask one pass. */
+export const KILO_STATE = "$:/state/lares/kilo";
+const STORY = "$:/StoryList";
+
+const asString = (v: unknown): string => (Array.isArray(v) ? v.map((x) => (/\s/.test(String(x)) ? `[[${x}]]` : String(x))).join(" ") : v instanceof Date ? v.toISOString() : String(v));
+
+export function kiloWikiOf(wiki: KiloTw5Wiki): KiloWiki {
+  return {
+    get(title) {
+      const t = wiki.getTiddler(title);
+      if (!t) return undefined;
+      return Object.fromEntries(Object.entries(t.fields).filter(([, v]) => v !== undefined && v !== null).map(([k, v]) => [k, asString(v)]));
+    },
+    put(fields) { wiki.addTiddler({ ...fields }); },
+    remove(title) {
+      wiki.deleteTiddler(title);
+      const river = wiki.filterTiddlers(`[list[${STORY}]]`);
+      if (river.includes(title)) wiki.addTiddler({ ...(wiki.getTiddler(STORY)?.fields ?? { title: STORY }), title: STORY, list: river.filter((t) => t !== title) });
+    },
+    titles(prefix) { return wiki.filterTiddlers(`[prefix[${prefix}]sort[title]]`); },
+    open(title) {
+      const river = wiki.filterTiddlers(`[list[${STORY}]]`);
+      if (!river.includes(title)) wiki.addTiddler({ ...(wiki.getTiddler(STORY)?.fields ?? { title: STORY }), title: STORY, list: [title, ...river] });
+    },
+  };
+}
+
+/** Stand kilo on one wiki: it hears every change and wakes only while the wiki's own pointer stands. Answers the hearer. */
+export function standKilo(wiki: KiloTw5Wiki): (changes: Record<string, unknown>) => void {
+  const view = kiloWikiOf(wiki);
+  let busy = false;
+  const hear = (changes: Record<string, unknown>): void => {
+    // The passes' own writes raise changes of their own; the next tick hears them and answers standing.
+    if (busy || view.get(KILO_POINTER) === undefined) return;
+    const titles = Object.keys(changes);
+    const placing = titles.some((t) => t === KILO_POINTER || t.startsWith(PLACE));
+    const owed = titles.filter((t) => t.startsWith(OWED));
+    const proposing = titles.some((t) => t.startsWith(SEAT) || t.startsWith(LANE_HEAD) || t.startsWith(STREAM) || t.startsWith(DIALS_ROOT) || t === HELD_OUT_MAP || t === KILO_STATE
+      // a wave inside its band, with no proposal standing over it, asks no pass
+      || (t.startsWith(WAVE) && (waveOutOfBand(view.get(t)) || view.get(`${PROPOSAL}wave/${t.slice(WAVE.length)}`) !== undefined)));
+    if (!placing && owed.length === 0 && !proposing) return;
+    busy = true;
+    try {
+      // A place or the pointer moving re-reads every owed intent; an owed intent moving reads itself alone.
+      if (placing || owed.length > 0) placePass(view, placing ? undefined : owed);
+      if (proposing) proposePass(view);
+    } finally { busy = false; }
+  };
+  wiki.addEventListener("change", hear);
+  return hear;
+}
+
+export const name = "lararium-kilo";
+export const after = ["startup"];
+export const synchronous = true;
+
+export function startup(): void {
+  if ($tw?.wiki) standKilo($tw.wiki as unknown as KiloTw5Wiki);
+}
