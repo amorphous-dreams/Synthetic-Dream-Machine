@@ -18,7 +18,8 @@ describe("the promote door's printed sign hints", () => {
   });
 });
 
-test("approval hints name the renamed signing door", () => {
-  expect(printed.join("\n")).toContain("lares nexus approve sign");
-  expect(printed.join("\n")).not.toContain("lares nexus promote sign");
+test("the next-seat hint carries the offering, statement digest, and output file to the approval door", () => {
+  const nextSeat = printed.find((line) => line.includes("lares nexus approve sign"));
+  expect(nextSeat).toBeDefined();
+  expect(nextSeat).toContain("lares nexus approve sign ${out} confirm-statement=${r.statement} out=<file>");
 });
