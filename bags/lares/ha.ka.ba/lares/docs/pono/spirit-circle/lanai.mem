@@ -30,10 +30,10 @@ The gesture (writer, reader, surveyor) names a stream's part in the weave and ne
 
 # The summons names the seat: `lares msg to=<pet> bearing=<t1.t2.t3> shrine=<uri>@<hash> cap=<cap> model=<slug> doors-only=true`.
 # The wake lands as an ask in the forge wiki (`memory/wake/<id>`, tag `wake`), carrying `doors-only` among its launch fields (`packages/lares-cli/src/commands/spirit-summon.ts`).
-# The forge's shore keeper hears it (`tools/forge-launch.mjs`) and hands `doors-only=true` on to the one launch cap (`tools/summon-launch.mjs`), with `cwd` at the forge's home and no bench cut.
+# The forge's shore keeper hears it (`tools/forge-launch.mjs`), cuts a bench as it does for every wake that names a branch (`bench/<pet>/<bearing>`, `forge-launch.mjs:391-394`), and hands `doors-only=true` on to the one launch cap (`tools/summon-launch.mjs`). The body starts in that bench and never touches it: it holds no shell and no file tool. The cut spends a worktree for nothing, and a cut that refuses refuses the lanai wake with it (`launch-bench-refused`, seen 2026-12-15 when three arms woke at once).
 # The body starts with the house door alone, wakes by `om` on its shrine, works through the doors, lands its carry as lines in the shrine's working slot, and ends by `hum`.
 
-So today a lanai body breathes inside the forge container, a porch built onto the workshop. The forge lends it a process and nothing of its craft. <<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/the-forge#/agathodaemon-sprite`>> names the target: Agathodaemon places a house act on a lanai through the host launch cap, no forge needed.
+So today a lanai body breathes inside the forge container, a porch built onto the workshop. The forge lends it a process and a bench it never uses; the target cuts no bench for a doors-only wake. <<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/the-forge#/agathodaemon-sprite`>> names the target: Agathodaemon places a house act on a lanai through the host launch cap, no forge needed.
 
 <<~/ahu>>
 
@@ -99,6 +99,6 @@ The built road keeps the porch on the workshop. The target model reads the lanai
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;HGKyktCaCH61q6GvB8EalaCoVT4cJe43SycBtUevtQg`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;zBv8Cd-0cu9oiGL_3yNDKZJ31D5H32yz6ImFkn0DJr8`>>
 
 <<^ code=`&#x0004;` to=`?`>>
