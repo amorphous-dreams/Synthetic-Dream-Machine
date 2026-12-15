@@ -3,7 +3,9 @@ import { describe, expect, it } from 'vitest';
 import { stampCarrier } from '@lararium/memetic-frame';
 import { AutomergeDocStore } from '@lararium/mesh/automerge-doc-store';
 import { emptyLarDoc } from '@lararium/mesh/base-doc';
-import { spiritOf, workSlotOf } from '@lararium/mesh/spirit-stack';
+import { spiritOf, streamTitleOf } from '@lararium/mesh/spirit-stack';
+
+const workSlotOf = (pet: string): string => streamTitleOf(pet, 'course');
 import type { ChangeOrigin } from '@lararium/mesh/tiddler-store';
 import { COURSE, foundLane } from '../src/lane-founding.js';
 import { storeGroundOf, WORKING_BAG, type FoundingStore } from '../src/lane-found-verb.js';
@@ -27,8 +29,8 @@ async function standing() {
   return { repo, store };
 }
 
-describe('the founding ground over a bag store sets the entry into the shrine', () => {
-  it('lands the course and the shrine family as one change, the entry standing in the work slot', async () => {
+describe('the founding ground over a bag store sets the entry into the course stream', () => {
+  it('lands the course and the course stream as one change, the shrine carrier untouched', async () => {
     const { repo, store } = await standing();
     const a = await foundLane(storeGroundOf(store as unknown as FoundingStore, WORKING_BAG, origin), { slug: 'alpha', lead: 'A.' });
     expect(a).toMatchObject({ decision: 'founded', work: workSlotOf('alpha'), created: true });
@@ -36,7 +38,7 @@ describe('the founding ground over a bag store sets the entry into the shrine', 
     expect(String((await store.get(workSlotOf('alpha')))!.tiddler['text'])).toContain("# ''A.'' Alpha.\n## child");
     const whole = await readMeme(SHRINE, storeMemeSink(store as never, WORKING_BAG, origin));
     expect(whole!.text).toContain('Carry the lane.');
-    expect((await store.get('lar:///ha.ka.ba/memory/touch/alpha'))!.tiddler['text']).toContain(`[[${SHRINE}]]`);
+    expect((await store.get('lar:///ha.ka.ba/memory/touch/alpha'))!.tiddler['text']).toContain(`[[${workSlotOf('alpha')}]]`);
     await repo.shutdown();
   });
   it('a dry founding previews and leaves the course and the shrine untouched', async () => {
@@ -59,18 +61,16 @@ describe('the founding ground over a bag store sets the entry into the shrine', 
     expect((await store.get(COURSE))!.tiddler['text']).toBe(course + '# C.\n');
     await repo.shutdown();
   });
-  it('refuses `moved` naming the shrine when another hand trues it before the change', async () => {
+  it('refuses `moved` naming the stream when another hand writes it before the change', async () => {
     const { repo, store } = await standing();
     const ground = storeGroundOf(store as unknown as FoundingStore, WORKING_BAG, origin);
     const raced = { ...ground, change: async (...a: Parameters<typeof ground.change>) => {
-      const sink = storeMemeSink(store as never, WORKING_BAG, origin);
-      const base = (await readMeme(SHRINE, sink))!.canonicalHash;
-      await placeMeme({ uri: SHRINE, text: shrineText('A rival order.'), baseHash: base, holdAnswer: true }, sink);
+      await store.put({ tiddler: { title: workSlotOf('alpha'), text: '# rival\n' } }, origin);
       return ground.change(...a);
     } };
-    await expect(foundLane(raced, { slug: 'alpha', lead: 'A.' })).rejects.toMatchObject({ reason: 'moved', message: expect.stringContaining(SHRINE) });
+    await expect(foundLane(raced, { slug: 'alpha', lead: 'A.' })).rejects.toMatchObject({ reason: 'moved', message: expect.stringContaining(workSlotOf('alpha')) });
     expect((await store.get(COURSE))!.tiddler['text']).toBe(course);
-    expect(await store.get(workSlotOf('alpha'))).toBeNull();
+    expect((await store.get(workSlotOf('alpha')))!.tiddler['text']).toBe('# rival\n');
     await repo.shutdown();
   });
 });

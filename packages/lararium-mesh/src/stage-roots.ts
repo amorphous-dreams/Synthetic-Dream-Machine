@@ -8,7 +8,7 @@
  *
  * Class words keep their names under the root (`stream/`, `seat/`, `state/`, `aftermath/`, `lane-head/`, `touch/`). The
  * operator's branches stand beside them: `forge/` (forge work's memories, `memory/forge/<slug>`; a Spirit's work itself rests in
- * its shrine's `#/work-drives`),
+ * its shrine's streams, `<shrine>/<stream>`, which `#/streams` views),
  * `rulings/` and `standing/`. The predicate reads the prefix alone and names no branch.
  *
  * Meme: lar:///ha.ka.ba/memory/rulings/kahua-names-a-layer

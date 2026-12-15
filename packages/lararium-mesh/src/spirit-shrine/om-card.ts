@@ -38,7 +38,7 @@ export function testimonyLines(rec: Pick<SpiritRecord, "base">, carry: SpiritCar
   if (siblings > 1) out.push(`⚠ ${siblings} carries name the parent ${carry.fields["parent"]}: a fork; two instances carried from one wake.`);
   return out;
 }
-/** Fit the wake's sections under the cap: the fixed lines whole, then #/open, then the attention unfold, each cut where it runs over. */
+/** Fit the wake's sections under the cap: the fixed lines whole, then #/kulana, then the intent's grounds, each cut where it runs over. */
 export function omText(rec: Pick<SpiritRecord, "pet" | "uri" | "has">, parts: { open: string | null; testimony?: readonly string[]; attention?: string | null; lead?: string | null }, cap = OM_CAP_CHARS): string {
   const head = `Lares spirit om · ${rec.pet} (${rec.uri}): the card a waking instance reads first, before any summary.`;
   const doors = `Read a slot whole: lares get title=${rec.uri} recipe=default slot='#/<name>' aperture=arc · true one: lares spirit ah ${rec.pet} slot='#/<name>' file=<path> (or add=<line>) · fold: lares spirit hum ${rec.pet}`;
@@ -52,16 +52,16 @@ export function omText(rec: Pick<SpiritRecord, "pet" | "uri" | "has">, parts: { 
     room -= kept.length + 1;
     return kept;
   };
-  const open = fit(parts.open, "#/open");
+  const open = fit(parts.open, "#/kulana");
   const attention = fit(parts.attention, "the attention unfold");
   return [fixed, "", open, attention, doors].flatMap((l) => (l === null ? [] : [l])).join("\n").slice(0, cap);
 }
-/** The titles a record's #/attention body names, at most `ATTENTION_TITLES`, each once. */
+/** The titles a record's #/intent body names (the grounds to read first), at most `ATTENTION_TITLES`, each once. */
 export const attentionTitles = (body: string): string[] =>
   [...new Set([...body.matchAll(/lar:\/\/\/[^\s`'")\]<>·,]+/g)].map((m) => m[0].replace(/[.;:]+$/, "")))].slice(0, ATTENTION_TITLES);
 /** The attention unfold: each title beside the description a filter read answered. */
 export function attentionLines(titles: readonly string[], listed: Record<string, unknown>): string {
   const tiddlers = Array.isArray(listed["entries"]) ? (listed["entries"] as Array<{ title?: string; fields?: Record<string, string> }>) : [];
   const described = new Map(tiddlers.map((r) => [String(r.title ?? r.fields?.["title"] ?? ""), String(r.fields?.["description"] ?? "")]));
-  return [`The titles #/attention names:`, ...titles.map((t) => `${t}${described.get(t) ? ` — ${described.get(t)!.slice(0, 160)}` : described.has(t) ? "" : " (unread here)"}`)].join("\n");
+  return [`The titles #/intent names:`, ...titles.map((t) => `${t}${described.get(t) ? ` — ${described.get(t)!.slice(0, 160)}` : described.has(t) ? "" : " (unread here)"}`)].join("\n");
 }

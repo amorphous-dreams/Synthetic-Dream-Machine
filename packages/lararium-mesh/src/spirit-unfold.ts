@@ -7,10 +7,10 @@
  * line and the command that fetches it. The grain widens with the aperture scale:
  *
  *   pulse    the envelope, the meta and every slot folded
- *   beat     the entry slot unfolded
- *   measure  the entry, attention and open slots unfolded
- *   arc      measure plus #/work-drives, the path across turns: a reader sees the acts the spirit carries (era A sunset, 2026-12-14:
- *            the mandate era's #/instances lineage burned; the work drives)
+ *   beat     the intent slot unfolded
+ *   measure  the intent and kulana slots unfolded
+ *   arc      measure plus #/streams, the path across turns: a reader sees the streams the spirit breathes through
+ *            (lar:///ha.ka.ba/memory/rulings/shrine-streams-as-tiddlers)
  *   theme    the whole carrier
  *
  * A field-shaped record at the one address (fields, and a text that transcludes the card template) folds the same way: its
@@ -40,9 +40,9 @@ export const FOLD_OPERATOR = "spirit-fold";
 export const UNFOLD_RANKS = ["pulse", "beat", "measure", "arc", "theme"] as const;
 export type UnfoldRank = (typeof UNFOLD_RANKS)[number];
 
-/** The slots each rank reads unfolded; `null` unfolds every slot. Arc reads measure plus #/work-drives, the acts the spirit carries across turns. */
+/** The slots each rank reads unfolded; `null` unfolds every slot. Arc reads measure plus #/streams, the streams the spirit breathes through. */
 export const UNFOLD_OPEN: Readonly<Record<UnfoldRank, readonly string[] | null>> = Object.freeze({
-  pulse: [], beat: ["#/entry"], measure: ["#/entry", "#/attention", "#/open"], arc: ["#/entry", "#/attention", "#/open", "#/work-drives"], theme: null,
+  pulse: [], beat: ["#/intent"], measure: ["#/intent", "#/kulana"], arc: ["#/intent", "#/kulana", "#/streams"], theme: null,
 });
 /** Does a rank read this slot unfolded? */
 export const unfoldsSlot = (rank: UnfoldRank, slot: string): boolean => UNFOLD_OPEN[rank]?.includes(slot) ?? true;
@@ -119,12 +119,12 @@ export function unfoldCall(pet: string, aperture: string, face?: string | null):
 
 // ── THE WEAVE: the canon meme every wake tells ───────────────────────────────────────────────────────────────────
 
-/** The weave every stream reads at om: the work drives, two hands, the slots, free layers, hearing, the close. */
+/** The weave every stream reads at om: the intent drives, two hands, the slots, free layers, hearing, the close. */
 export const WEAVE_URI = "lar:///ha.ka.ba/lares/api/pono/weave";
 /** The weave's slots each rank reads unfolded, widening as the spirit's own fold widens; `*` opens every slot. */
 export const WEAVE_OPEN: Readonly<Record<UnfoldRank, readonly string[]>> = Object.freeze({
-  pulse: [], beat: ["#/work-drives"], measure: ["#/work-drives", "#/two-hands", "#/close"],
-  arc: ["#/work-drives", "#/two-hands", "#/close", "#/slots", "#/hearing"], theme: ["*"],
+  pulse: [], beat: ["#/the-intent-drives"], measure: ["#/the-intent-drives", "#/two-hands", "#/close"],
+  arc: ["#/the-intent-drives", "#/two-hands", "#/close", "#/slots", "#/hearing"], theme: ["*"],
 });
 /**
  * The one render a wake sends for the weave at its rank: the skin's general `meme-fold` operator folds the canon meme, each slot

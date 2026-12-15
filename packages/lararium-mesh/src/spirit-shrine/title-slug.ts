@@ -25,7 +25,7 @@ export const titleSlug = (title: string): string | null => {
   const slug = rawSlug(title);
   return slug.length <= SLUG_CHARS && PET_NAME.test(slug) ? slug : null;
 };
-/** Does a record name this title as its own: its `aliases` field, or a recognition line in its #/entry body (`named by`, `renames`, `alias`)? */
+/** Does a record name this title as its own: its `aliases` field, or a recognition line in its #/intent body (`named by`, `renames`, `alias`)? */
 export function namesTitleIn(fields: Readonly<Record<string, string>>, entryBody: string, title: string): boolean {
   const want = title.trim().toLowerCase();
   if ((fields["aliases"] ?? "").split(/[,;\n]/).some((a) => a.trim().toLowerCase() === want)) return true;
