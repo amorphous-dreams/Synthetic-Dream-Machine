@@ -8,7 +8,7 @@
  */
 import { yieldToHost } from "@lararium/mesh/host-task";
 import { standIslandPort, underRoad, waveBoard, type Wave, type WavePort } from "@lararium/mesh/nalu";
-import { WAVE } from "./herm-eyes.js";
+import { WAVE } from "./kilo.js";
 import type { IslandCap } from "./island-caps.js";
 import { talosWikiOf, type TalosTw5Wiki } from "./modules/talos-ears.js";
 import { FORGE_SLUG, RUN, RUN_FIELDS, talosFeed, talosPass } from "./talos-ears.js";
