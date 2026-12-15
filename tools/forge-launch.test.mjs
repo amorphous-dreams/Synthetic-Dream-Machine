@@ -881,5 +881,8 @@ test("the keeper's open-ask read and Talos's land tag stand as one: Vulcan's pas
   const pass = await import("../packages/lararium-tw5/src/vulcan-pass.ts");
   const { askOf } = await import("./forge-launch.mjs");
   equal(pass.LAND_TAG, LAND_TAG);
-  equal(askOf, pass.askOf);
+  // The keeper reads every ask through the pass; a land ask passes through whole, and a record asking nothing reads null in both.
+  const land = { title: "lar:///ha.ka.ba/memory/land/kahakaha-x", breath: "ask", asked: "1", tags: LAND_TAG, about: "bench/kahakaha/x@abc" };
+  deepStrictEqual(askOf(land), pass.askOf(land));
+  equal(askOf({ title: "lar:///ha.ka.ba/memory/wake/x", breath: "hum", tags: "wake" }), null);
 });
