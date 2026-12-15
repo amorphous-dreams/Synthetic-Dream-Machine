@@ -113,7 +113,7 @@ payload on stdout off-TTY or under `json=true`); the progress stream reads UNBUI
 !! Timeouts · Cancellation · Resumability
 
 * ''Heartbeat, not hard-fail.'' The 2-minute silent overrun cure: the work lives in
-  the daemon-job (unbounded, heartbeating); the foreground `wait --timeout` returns
+  the daemon-job (unbounded; its own log speaks its progress); the foreground `wait --timeout` returns
   a ''structured "still running, here's progress"'' (with the requestId + current
   `{phase,done,total,eta}`), never killing the work.
 * ''Exit codes:'' ''124 = timeout'' (GNU `timeout` convention, so scripts/agents tell
@@ -122,6 +122,9 @@ payload on stdout off-TTY or under `json=true`); the progress stream reads UNBUI
 * ''Cancellation:'' Ctrl-C ''detaches'' (job runs on, re-attach by id); `cancel <id>`
   ''stops'' (cancelled terminal state). On SIGINT: say so immediately, then time-boxed
   cleanup.
+* ''Clocks pace the shore, never the house.'' `pollInterval`, `--timeout` and the `eta` pace an
+  outside caller across the shore and decide nothing inside: a timeout returns the job's state and
+  never moves the job, and a waiter inside the house hears the job's change, never polls it.
 * ''No-loss by construction:'' the ''durable request-id SERVES AS the idempotency key''
   (Stripe/MCP shape) — a re-submit returns the stored result if completed, the
   in-progress handle if running; a timeout stays re-queryable, never lost.
@@ -172,6 +175,6 @@ write toward; it describes no current emission.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;M7vxztvGEP9lD3ChUEpD_hgvQ73rjrwr5leBA3xPV4o`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;p_QE7og5hFLxKVs0_UTQjGdxT0w2p7FFaZQJSZ5oTr8`>>
 
 <<^ code=`&#x0004;` to=`?`>>

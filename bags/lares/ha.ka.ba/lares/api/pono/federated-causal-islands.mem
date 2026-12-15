@@ -236,8 +236,10 @@ separate at the ring.
   the executor verifies the chain + the attenuation predicates against the args,
   then acts STRICTLY within that envelope, never on its own ambient authority —
   defeating the confused deputy by construction (no designation without authority).
-* ''Attenuation only narrows'' down the chain; expiry/TTL carries the only
-  fully-decentralized revocation (no global now).
+* ''Attenuation only narrows'' down the chain; revocation travels as a signed
+  record any principal on the delegation path may write, carried by the CRDT like
+  every other fact (Keyhive's convergent capabilities), never as an expiry: no
+  global now, so no clock decides a grant's end.
 * ''Selection ≠ authority.'' Liveness + reputation pick WHICH capable peer
   receives the task (a soft hint); the capability bounds the damage if the pick
   goes wrong. No coordinator/super-peer accrues trust-authority.
@@ -378,6 +380,6 @@ causal-island-may = [
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;_bkGy-nXng8xFkhg19doCzR4x_tV-goizIPDg9H9IVI`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;87zYivcF6RiBH0cew8oP1267kcc8wjTpFfYR1sLWKtI`>>
 
 <<^ code=`&#x0004;` to=`?`>>

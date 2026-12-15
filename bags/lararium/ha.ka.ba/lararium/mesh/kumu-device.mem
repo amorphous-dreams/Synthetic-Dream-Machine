@@ -158,7 +158,7 @@ Selection rules:
 * `reaction:subscribable` edges with `fromUri === typeUri` → `subscribables`
 * `control:extends` edge → `extendsType`
 * `control:implements` edges → `implementsTypes`
-* Roles `observes`, `throttles`, `debounces` — not reflected in spec (future: modifier semantics)
+* Roles `observes`, `throttles`, `debounces` — not reflected in spec. Future modifier semantics coalesce by wave (one wave's changes reach an observer once), never by time; a throttle or debounce paces only a display at the shore and never orders or drops a wave inside the house
 
 <<!/ahu>>
 
@@ -190,6 +190,6 @@ See: `lar:///ha.ka.ba/lares/api/pono/nalu#/yin-collapse-law`
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;nL5OUxnF_oxKwQsk0v8oFdIhB2v-hfEPVlMWaAR8JAo`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;1VZa7x3QYzSaloBrX9kffNy31vyaiKQEQTptY43p6zA`>>
 
 <<^ code=`&#x0004;` to=`?`>>
