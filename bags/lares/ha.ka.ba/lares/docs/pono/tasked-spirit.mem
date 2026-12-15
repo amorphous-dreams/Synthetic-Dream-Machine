@@ -24,7 +24,7 @@ The house gives a tasked spirit a pet name and a lane of work. Its shrine keeps 
 
 !! Holdings and movement
 
-* The shrine at `lar:///ha.ka.ba/shrine/spirit/<pet>` carries the work in `#/work-drives`, alongside attention, grant and open questions. `lares spirit om` reads it; `lares spirit ah` lands a save point; `lares spirit hum` carries a return.
+* The shrine at `lar:///ha.ka.ba/shrine/spirit/<pet>` carries the work in `#/work-drives`, beside whatever other slots its founding gave it (a door reads the record's own slots before it writes one). `lares spirit om` reads it; `lares spirit ah` lands a save point; `lares spirit hum` carries a return.
 * A template may present the shrine and point to shared guidance, without replacing the work its shrine names. Feeds, filters and transclusions inform a lane; they do not define its task.
 * The forge cuts a stream's bench from the mirror. A stream commits its work, pushes its branch and hands the exact head to the wave; an outside read and the wave's door judge the landing. The circle and its forge record carry the current bench and landing road.
 * The house weighs the model and resource budget against the work, keeping reserve where the work calls for it. A budget guides a choice, never grants authority.
@@ -48,6 +48,6 @@ The operator's direct conversation with a spirit awaits suitable browser caps. T
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;z9b5QYmb2oTVfd2B3mvCQ2IQK0iq1rjBJw3y4VfoKqA`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;7fuTy0xvl2zFUnEJA6oIHqg21s1ZtmGkx23zeI-DOMg`>>
 
 <<^ code=`&#x0004;` to=`?`>>
