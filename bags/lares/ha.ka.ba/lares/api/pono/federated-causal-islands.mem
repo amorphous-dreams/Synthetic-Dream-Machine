@@ -267,7 +267,8 @@ distributed-locking "fencing token"; see `project_next_vectors`.)
 Tier 0 — active programming memes (kumu instances, UEFN device analogues, kahea invocations)
   MAY promote to causal islands. Each carries its own trigger surface, params, and event horizon.
   A kumu instance with declared papalohe ports forms a natural island candidate.
-  Events cross only via papalohe edges. kukali names the yield point inside the island.
+  Events cross only via papalohe edges, each delivery one msg record at the target's address.
+  kukali names a spirit's wait on such a msg; a widget never yields.
   Instance identity provisioned on first papalohe edge declaration, not on kahea invocation.
   Promotion to island stays optional; local causality errors stay correctable inside the node.
 
@@ -380,6 +381,6 @@ causal-island-may = [
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;87zYivcF6RiBH0cew8oP1267kcc8wjTpFfYR1sLWKtI`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;ip4NEVSnZn_GrlTz7R7WoqBTAKhpTllw4lgiaPSWyYQ`>>
 
 <<^ code=`&#x0004;` to=`?`>>

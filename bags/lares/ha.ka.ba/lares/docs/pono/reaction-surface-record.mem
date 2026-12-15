@@ -49,6 +49,14 @@ Both memes' Scope-1 sections carried the stamp ''[surgical 2026-07-03]'', the da
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;_jwM2KcD2WYbYLr1kLjrTil4jMADN6xHrUpClQl1r1g`>>
+<<~ ahu slot=`#/edges`>>
+
+!! Edges
+
+The surface's present readings: [[reaction-protocol|lar:///ha.ka.ba/lararium/mesh/reaction-protocol]] fires the source end · [[papalohe#/delivery|lar:///ha.ka.ba/lares/api/pono/papalohe#/delivery]] lands the target end as a msg · [[kilo|lar:///ha.ka.ba/lares/docs/pono/spirit-circle/kilo]] notices beside the Nalu engine.
+
+<<~/ahu>>
+
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;LlaC39oy7KFdrU78RJrJG_P17jRb5gj-a46y8hjXEkY`>>
 
 <<^ code=`&#x0004;` to=`?`>>

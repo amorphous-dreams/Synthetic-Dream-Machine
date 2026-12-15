@@ -20,6 +20,8 @@ uri-path  = "ha.ka.ba/lares/docs/pono/spirit-circle/kilo"
 
 A kilo hears an owed intent, matches it to a place that can run it, and writes the wake. A keeper on the host answers the wake by starting a body. The kilo itself starts nothing.
 
+''Kilo stands beside Nalu.'' Nalu carries; Kilo notices; hands act. The Nalu engine lands each wave whole (TW5's `refresh(changedTiddlers)`, Verse's `OnSimulate(StagedUpdates)`), and that wave holds the ''kairos meeting'': the moment an event names, never a beat of chronos, where every observer in one wiki meets the same changed state ([[nalu|lar:///ha.ka.ba/lares/api/pono/nalu#/kairos]]). The Kilo engine hears that same change event, runs pure passes behind ports, writes only the records that lack, and acts nowhere; a hand in a place reads what a pass wrote and acts.
+
 <<~/ahu>>
 
 <<~ ahu slot=`#/integrity`>>
@@ -61,14 +63,58 @@ A spirit keeps its streams as tiddlers, `<shrine>/<stream>`, each holding plain 
 
 <<~/ahu>>
 
+<<~ ahu slot=`#/passes`>>
+
+!! The pointer names the passes
+
+The pointer `lar:///ha.ka.ba/lararium/kau/kilo` stands as a kau of the kilo kumu ([[kau|lar:///ha.ka.ba/lararium/tw5/widgets/kau]], [[kumu-device|lar:///ha.ka.ba/lararium/mesh/kumu-device]]). Its props, read the way Verse reads a device's `@editable` fields, name which passes wake in that wiki, so no pass hardwires a home. The `passes` field names what the wiki's kilo runs; a pointer naming none runs placement and proposals. The forge wiki's pointer names `placement talos`, and that pointer, never the wiki's slug, wakes the host side that feeds Talos's gates (`talos-gates.ts`, seated at `$tw.lares.talos`) ([[talos-ears folds into kilo|lar:///ha.ka.ba/memory/rulings/talos-ears-folds-into-kilo]]).
+
+|!Pass |!Hears |!Writes |!Standing |
+|placement |a shrine's `#/intent` or a stream `<shrine>/<stream>`, a place record, the pointer |the wake (`place=`, the herm lanai by default) or the unmatched record |''built'' (`kilo-place.ts`, `placePass`); the pointer's `bound` prop sets the open-intent count past which the pass names the crowding aloud, never evicting |
+|proposals |a seat mirror, a lane-head fact, a stream entry, a dial, the held-out map |a proposal opened on the story river, the duty kilo carries in `herm-eyes`'s place |''built'' (`kilo.ts`, `proposePass`) |
+|talos |a run fact or a heard record moving; the forge's feed heads |a judgment of each bench's run; the crest request a land hand answers (`land`) |''built'' on Agathodaemon's fold (the pure pass in `talos-ears.ts` and `talos-gates.ts`, GitNalu, serve as kilo's ports; `modules/talos-ears.ts` and its `FORGE_SLUG` burn); the crest-request record meeting its land hand stays owed |
+|wire |a kau instance record a papalohe names as its `from` |one msg record at the wire's `to` (#/one-msg-shape) |''owed'': the reaction router fires the source end and drops the target |
+|vulcan |bench and body records |a reap proposal a forge hand answers (`reap`) |''owed'' |
+|grade |a meme the wiki holds |the grade record (meme-backstop's read half) |''owed''; meme-backstop's act half stays for the plain fork server, and its read half never arms in a house engine |
+
+The pointer's `bound` prop and its `passes` field stand built; a pass named in the table as owed wakes nowhere until its code stands.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/one-msg-shape`>>
+
+!! One msg shape
+
+A wake, a papalohe delivery, a Talos crest request and a Vulcan reap proposal carry one shape: ''a record landed at the TARGET's address'', naming who fired, what fired and what the target runs. The Verse affordances (kumu declares pins, kau places an addressed instance, papalohe wires `listenable` to `subscribable`) and the spirit's four nouns (spirit, memory, history, msg) name that one thing.
+
+|!Field |!Carries |
+|`to` |the target's address: a kau instance `carrier#frag`, a shrine stream `<shrine>/<stream>`, a place, a hand |
+|`from` |the source's address |
+|`caused-by` |the source's head, the change that fired it; one msg per (`from`, `caused-by`, `to`), so a pass writes only what lacks |
+|`listenable` |what fired at the source |
+|`subscribable` |what the target runs: a named procedure, `om`, `land`, `reap` |
+|`place` |where a hand must stand to run it, only when the target sits across a place boundary |
+
+A spirit wake reads as a papalohe whose target names a shrine stream and whose subscribable reads `om`.
+
+The rulings behind this shape: [[one msg shape|lar:///ha.ka.ba/memory/rulings/one-msg-shape]] · [[the sprites gain the new affordances|lar:///ha.ka.ba/memory/rulings/sprites-gain-the-new-affordances]] (each sprite one kilo pass plus one hand, joined by a record).
+
+''Distance picks the transport; the author never does.'' Same wiki: the msg lands in the nalu wave, and the target's branch or a kilo pass hears it. Wiki to wiki: the record crosses, and the far wiki's kilo hears it. Spirit: a wake msg, and the hand at `place` runs `om`. Vessel to vessel: CRDT sync carries the record.
+
+''Passes route; hands act; no pass calls a handler.'' Placement routes wakes, the wire pass routes papalohe, the talos and vulcan passes propose to their hands. A kairos trigger (`$:/config/lares/kairos/<trigger>`, an `on` filter and an `act`, read by `kairos-bridge.ts`) reads as a papalohe written as a tiddler: the filter names the listenable, the act names the subscribable, and the bridge issues the act through the face's intent door, as a hand.
+
+TW5 carries two channels of its own: upward action (an act bubbles up the widget tree to a root listener) and lateral render (a branch writes a record; every branch whose refresh depends on it redraws). The msg record carries the third, lateral action, branch to branch through records. Widgets stay synchronous, and a wait (`kukali`, Verse's `Await<suspends>`) belongs to a spirit's open OODA loop, never to a widget ([[papalohe|lar:///ha.ka.ba/lares/api/pono/papalohe#/delivery]] · [[kukali|lar:///ha.ka.ba/lares/api/pono/kukali#/the-wait]]).
+
+<<~/ahu>>
+
 <<~ ahu slot=`#/open`>>
 
 !! Open
 
-* Where a wiki's pointer lives, and how the herm reads signs in wikis it does not host.
+* How the herm reads signs in wikis it does not host.
 * Two arms answering one owed intent: stand-down by the lowest `H(arm ‖ intent)` stands as drafted, untested against a body killed mid-claim.
-* A bound on open intents: past a named count the house names the crowding aloud, never evicting in silence.
-* Whether `talos-ears`, `memory-aftermath-trigger` and `watch`, which enact the same pattern, fold into `kilo` or stand beside it.
+* ''Ruled (talos-ears):'' `talos-ears` folds into kilo as the talos pass, waking where the forge's pointer names it; its `FORGE_SLUG` hardwire burns (Hardwired-Home), by Agathodaemon's hand (#/passes).
+* ''Reading pending:'' `memory-aftermath-trigger`, `watch`, `floor`, `reaction-router`, `meme-backstop` and `face-story-bridge` enact the same pattern; each reads against this integrity before it folds, and a listener that acts (pushes, launches, writes past its own records) stands as a hand, never a kilo pass.
 
 <<~/ahu>>
 
@@ -79,9 +125,10 @@ A spirit keeps its streams as tiddlers, `<shrine>/<stream>`, each holding plain 
 * <<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/spirit-circle`>> holds the circle this meme belongs to.
 * <<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/the-forge#/agathodaemon-sprite`>> names Agathodaemon, whose duty the kilo carries.
 * <<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/spirit-circle/hearing`>> holds how an instance hears a durable notice once woken.
+* The model's web: [[nalu|lar:///ha.ka.ba/lares/api/pono/nalu]] carries the wave kilo hears · [[reaction-engine|lar:///ha.ka.ba/lararium/mesh/reaction-engine]] seats Kilo beside the router at the shore layer · [[reaction-protocol|lar:///ha.ka.ba/lararium/mesh/reaction-protocol]] holds the binding the wire pass reads · [[papalohe|lar:///ha.ka.ba/lares/api/pono/papalohe]] declares the wire · [[the forge's Talos|lar:///ha.ka.ba/lares/docs/pono/the-forge#/talos-sprite]] and [[Vulcan|lar:///ha.ka.ba/lares/docs/pono/the-forge#/vulcan-sprite]] hold the hands the talos and vulcan passes propose to.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;yWClx7DFlxt4Gzci3YIUfwJrstqoNolTOfpf0SbSkto`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;hRx2uYr7hdAyT108t_WzuwFcI44fdQ1x4rBPUbQL1zY`>>
 
 <<^ code=`&#x0004;` to=`?`>>

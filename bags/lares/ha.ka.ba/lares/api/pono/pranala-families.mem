@@ -126,7 +126,7 @@ confidence-bounded: an observer cannot claim more confidence than its source.
 ''dataflow'' — value-wire edges (canvas / flow surface). Typed value or geometry transport between node pins (reads/writes/streams/buffers/pipes). Carries a computed value, not content — distinct from `transclusion`.
 
 ''message'' — async communication edges.
-papalohe/kukali/lele widget wiring uses message family edges.
+papalohe/kukali/lele widget wiring uses message family edges; a delivery lands as one msg record at the target's address (`lar:///ha.ka.ba/lares/docs/pono/spirit-circle/kilo#/one-msg-shape`).
 
 ''constraint'' — negation, prohibition, boundary edges.
 Kapu, scope limits, access denial. Free-form roles accepted.
@@ -176,6 +176,6 @@ spatial    = "light-blue"
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;XV3q7fQoRV8OCr8gAVgSU4KBWHSk9Ss5DF8yaYAgY9A`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;pcWNAhnRIcG3YqLxL4zL8tH4-RSru0fSj1Si_PnyfOk`>>
 
 <<^ code=`&#x0004;` to=`?`>>

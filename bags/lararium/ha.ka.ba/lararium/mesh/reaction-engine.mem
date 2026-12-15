@@ -71,6 +71,19 @@ Layer 5 — IslandMsg_Event / CRDT convergence (the crossing)
 
 <<~/ahu>>
 
+<<~ ahu slot=`#/kilo-beside-nalu`>>
+
+!! Kilo beside Nalu ~ the noticing engine at the shore layer
+
+Nalu carries; Kilo notices; hands act. At Layer 4 the reaction router hears the wave and fires a wire's source end; the Kilo engine hears the same `change` event in every wiki that loads it, wakes the passes the wiki's pointer names, and runs each as a pure pass behind ports that writes only what lacks and acts nowhere ([[kilo|lar:///ha.ka.ba/lares/docs/pono/spirit-circle/kilo]]).
+
+* ''Built:'' the placement pass (an owed intent becomes a wake), the proposals pass, the talos pass (`talos-ears` folded in, waking where the forge's pointer names it), and the pointer's `passes` field.
+* ''Owed:'' the wire pass, which lands a papalohe's target end as one msg record at the target's address (the router drops that end), and the vulcan and grade passes.
+
+Every crossing the pipeline carries takes one msg shape, a record at the target's address; distance picks the transport: the nalu wave inside one wiki, the record crossing to a far wiki whose kilo hears it, a hand at `place` running `om` for a spirit, CRDT sync between vessels (Layers 1 and 5) ([[kilo#/one-msg-shape|lar:///ha.ka.ba/lares/docs/pono/spirit-circle/kilo#/one-msg-shape]]).
+
+<<~/ahu>>
+
 <<~ ahu slot=`#/laws`>>
 
 !! Pipeline Laws
@@ -134,8 +147,8 @@ The five-layer pipeline maps onto the Verse simulation model:
 | IslandMsg_Event | Cross-device signal via Relay device |
 | CRDT convergence = outcome | Listenable resolving across session |
 
-The nalu IS `OnSimulate`. The `changedTiddlers` map IS `StagedUpdates`.
-One wave. All observers. Same synchronous context.
+The nalu maps onto `OnSimulate`; the `changedTiddlers` map onto `StagedUpdates`.
+One wave. All observers. Same synchronous context. The wave holds the kairos meeting: the moment an event names, where every observer meets one state, formed on arrival and never on a beat ([[nalu#/kairos|lar:///ha.ka.ba/lares/api/pono/nalu#/kairos]]).
 
 <<~/ahu>>
 
@@ -161,8 +174,10 @@ One wave. All observers. Same synchronous context.
 <<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/nalu`>>
 <<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/reaction-graph`>>
 
+The pipeline's web: [[kilo|lar:///ha.ka.ba/lares/docs/pono/spirit-circle/kilo]] notices beside the router · [[papalohe#/delivery|lar:///ha.ka.ba/lares/api/pono/papalohe#/delivery]] lands a wire's target end · [[ue6-verse-shore|lar:///ha.ka.ba/lararium/docs/ue6-verse-shore]] carries a foreign clock at its shore · [[ffz-clock|lar:///ha.ka.ba/lararium/mesh/ffz-clock#/the-two-time-bases]] keeps the two time bases apart.
+
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;n1tYalart4D8hqGNWzeUZ7YZ9zPR7RZxnf2rS0x2hBc`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;8V39RfFLgbQrI2D2Ydex6cIt4YCkKqJoA9_kXta9G78`>>
 
 <<^ code=`&#x0004;` to=`?`>>

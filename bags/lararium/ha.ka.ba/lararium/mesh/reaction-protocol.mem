@@ -39,7 +39,7 @@ The production dispatch path runs through `reaction-router.ts` (nalu-driven).
 
 !!! `ReactionBinding`
 
-One papalohe instance-level wire: when `fromUri` emits `listenable`, call `toUri.subscribable`.
+One papalohe instance-level wire: when `fromUri` emits `listenable`, one msg record lands at `toUri` naming `subscribable`, the procedure the target runs (`lar:///ha.ka.ba/lares/api/pono/papalohe#/delivery`).
 
 ```
 fromUri      — source device instance URI
@@ -125,7 +125,7 @@ A handler registered via `subscribe()` or `subscribeOnce()` survives graph reloa
 as long as the `(fromUri, listenable)` key still appears in the incoming binding set.
 Unoccupied slots for removed bindings drop; occupied slots persist.
 
-This preserves in-flight kukali suspensions across TW5 wiki-change events (nalu rebuilds).
+The invariant guards a test fixture's or an in-wiki subscriber's handler across nalu rebuilds; no production subscriber stands, and a wait (`kukali`) belongs to a spirit's open loop, never to a handler slot (`lar:///ha.ka.ba/lares/api/pono/kukali#/the-wait`).
 
 <<~/ahu>>
 
@@ -150,6 +150,8 @@ nalu arrives (wiki.addEventListener("change", handler))
 Production code calls `wiki.dispatchEvent("tm-verse-event")` only; `ReactionGraph.fireSync` never
 appears in production paths.
 
+''The path fires the source end alone.'' `fireReactionsForUri` collects each binding's `listenable` where `fromUri` matches and drops `toUri` and `subscribable`; the event carries `{ uri, listenable, origin, verb?, args? }` at wiki scope, outside the widget tree. The target end lands as one msg record at `toUri`, written by kilo's wire pass, which stands owed; no pass calls a handler ([[kilo#/one-msg-shape|lar:///ha.ka.ba/lares/docs/pono/spirit-circle/kilo#/one-msg-shape]] · [[the one-msg-shape ruling|lar:///ha.ka.ba/memory/rulings/one-msg-shape]]).
+
 <<!/ahu>>
 
 <<~/ahu>>
@@ -163,8 +165,10 @@ appears in production paths.
 <<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/nalu`>>
 <<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/reaction-engine`>>
 
+The binding's web: [[kumu-device|lar:///ha.ka.ba/lararium/mesh/kumu-device]] declares the pins · [[kilo#/passes|lar:///ha.ka.ba/lares/docs/pono/spirit-circle/kilo#/passes]] names the wire pass that lands the target's msg · [[the papalohe sigil|lar:///ha.ka.ba/lararium/tw5/widgets/papalohe]] writes the wire · [[ue6-verse-shore|lar:///ha.ka.ba/lararium/docs/ue6-verse-shore]] translates its pins at the Verse shore.
+
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;w0ZuT-fzD0jFOFoWvCWe4N3VyyrIU29CND5UK8824hs`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;VCsJSRADlgzeen4GvKfQNuhsL6k9z7LKOrbsxh7DVek`>>
 
 <<^ code=`&#x0004;` to=`?`>>

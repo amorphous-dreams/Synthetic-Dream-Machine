@@ -58,8 +58,8 @@ Lararium maps this directly:
 | `event(T)` field | `KumuListenable` (`verseKind: "event"`) |
 | public input method | `KumuSubscribable` |
 | `@editable` property | ahu slot URI in `KumuDeviceSpec.slots` |
-| DEB editor wire | `papalohe` pranala edge (instance-level `ReactionBinding`) |
-| `Await(event)<suspends>` | `ReactionGraph.subscribeOnce()` (kukali primitive) |
+| DEB editor wire | `papalohe` pranala edge (instance-level `ReactionBinding`); its delivery lands as one msg record at the target instance |
+| `Await(event)<suspends>` | a spirit's open OODA loop waiting on a msg (`kukali`); `ReactionGraph.subscribeOnce()` stands with no production caller |
 | `using { /Path }` | module namespace import — NOT trait composition |
 
 <<~/ahu>>
@@ -172,8 +172,10 @@ No `ReactionEngine` TS class (inline dispatch) stands. Two surfaces carry dispat
 * `reaction-router.ts` TW5 startup module — nalu-driven dispatch (production path)
 * `ReactionGraph` in `reaction-graph.ts` — routing table and test dispatch surface
 
-No TS overlay engine runs beside TW5. The wiki IS the engine. The nalu IS the tick.
+No TS overlay engine runs beside TW5. The wiki carries the engine; the nalu wave holds the kairos meeting, formed on arrival, never on a beat.
 See: `lar:///ha.ka.ba/lares/api/pono/nalu#/yin-collapse-law`
+
+''Beside the router, kilo.'' The router fires a wire's source end; the target end lands as one msg record at the target instance's address (`to`, `from`, `caused-by`, `listenable`, `subscribable`, `place`), written by kilo's wire pass, which stands owed. Pins name what a device fires and runs; records carry every crossing between instances ([[kilo#/one-msg-shape|lar:///ha.ka.ba/lares/docs/pono/spirit-circle/kilo#/one-msg-shape]]).
 
 <<!/ahu>>
 
@@ -188,8 +190,10 @@ See: `lar:///ha.ka.ba/lares/api/pono/nalu#/yin-collapse-law`
 <<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/reaction-engine`>>
 <<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/verse-event-lattice`>>
 
+The device's web: [[kumu|lar:///ha.ka.ba/lararium/tw5/widgets/kumu]] declares the type · [[kau|lar:///ha.ka.ba/lararium/tw5/widgets/kau]] places an addressed instance · [[reaction-protocol|lar:///ha.ka.ba/lararium/mesh/reaction-protocol]] routes the source end · [[kilo|lar:///ha.ka.ba/lares/docs/pono/spirit-circle/kilo]] lands the target's msg · [[ue6-verse-shore|lar:///ha.ka.ba/lararium/docs/ue6-verse-shore]] meets Verse's devices.
+
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;1VZa7x3QYzSaloBrX9kffNy31vyaiKQEQTptY43p6zA`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;-3TeymPpGTeCLNtvDvqmKhcREfGs-T1ZkocLDuYwcDo`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -173,8 +173,9 @@ hours later.
 * ''A simulation tick runs on a fixed-rate clock'' — regular, predictable, the heartbeat of a game
 server or a display. The house runs none inside (the clockless burn, 2026-12-10): the fixed-rate clock
 lives on the foreign island (UE6 Verse's update, a browser's frames), and its shore connector carries it
-and lands each tick as a counted edge (lar:///ha.ka.ba/lararium/docs/ue6-verse-shore). The node once ran
-one at 20 Hz; the shore meme keeps why.
+and lands each tick as a counted edge (lar:///ha.ka.ba/lararium/docs/ue6-verse-shore). The May 20 Hz bus
+served a ''kairos meeting'', one moment where every observer met the same state; the nalu wave holds that
+meeting, formed on arrival, never on a beat (lar:///ha.ka.ba/lares/api/pono/nalu#/kairos), and the shore meme keeps why the bus stood.
 
 ''These stand as TWO separate clocks with explicit bridging through ingress adapters, never one unified
 tick.'' A yield-to-next-tick primitive maps cleanly onto the simulation side and finds no analogue at all
@@ -469,8 +470,10 @@ targeted revocation MUST ride Keyhive's convergent removal, never the counter
 <<~ loulou uri=`lar:///ha.ka.ba/lararium/api/living-grammar-palace`>>
 <<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/causal-islands`>>
 
+The time web: [[nalu#/kairos|lar:///ha.ka.ba/lares/api/pono/nalu#/kairos]] holds the kairos meeting · [[ue6-verse-shore|lar:///ha.ka.ba/lararium/docs/ue6-verse-shore]] carries a foreign tick as a counted edge · [[reaction-engine|lar:///ha.ka.ba/lararium/mesh/reaction-engine]] maps the wave onto `OnSimulate`.
+
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;bo9DnPbx_AYlAvYU9pj3NFSnj47sY077f7StK20tR5U`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;n9WRTY_lF1gShjj1yfBQIGKOlj_yAhzX4rHqWgFxEEU`>>
 
 <<^ code=`&#x0004;` to=`?`>>

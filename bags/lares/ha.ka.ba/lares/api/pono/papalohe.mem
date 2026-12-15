@@ -33,7 +33,7 @@ UEFN device graph analogue: `DeviceA.EventX -> DeviceB.FunctionY`.
 ⏿ orient the edge: family:reaction, renderMode:papalohe; bind listenable label at source end
 ◇ subscribable present → full UEFN binding; subscribable absent → listenable-only subscription; validate no DAG cycles
 ▶ emit PranalaSugarNode with sigil:papalohe, family:reaction, listenable, subscribable; render papalohe wire
-↺ register binding in ReactionGraph; kukali suspensions awaiting this listenable may now resolve; confirm wire registered; handler slots occupied; aftermath closes to observe
+↺ register binding in ReactionGraph; when the listenable fires, the wire pass lands one msg record at the target (#/delivery); a spirit whose open loop waits on it reads that msg at its next breath; aftermath closes to observe
 
 <<~/ahu>>
 
@@ -47,9 +47,22 @@ A papalohe SHOULD carry `listenable` naming the source-side event (UEFN OUTPUT p
 A papalohe MAY carry `subscribable` naming the target-side function to invoke (UEFN INPUT pin).
 A papalohe MUST NOT fire unless the named listenable activates.
 A papalohe MUST NOT carry `traversal:both`; reciprocal wires MUST use two parallel edges.
+A papalohe delivery MUST land as one msg record at the target's address (#/delivery); no pass calls a handler.
 
 `listenable` — the activating event at the source (e.g. `OnEliminated`, `Button.InteractedWithEvent`).
-`subscribable` — the function invoked at the target (e.g. `ShowScore`, `HandleDamage`). An author MAY omit it.
+`subscribable` — what the target runs when the msg lands: a named procedure (e.g. `ShowScore`, `HandleDamage`), or `om` where the target names a shrine stream. An author MAY omit it.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/delivery`>>
+
+!! Delivery ~ the wire lands a msg at its target
+
+A papalohe names a call the house answers with a record, never with a handler call. When the `from` instance's record changes and the change fires `listenable`, the kilo wire pass writes ''one msg record at the `to` address'' carrying `to`, `from`, `caused-by` (the source's head), `listenable` and `subscribable`, plus `place` where the target sits across a place boundary. One msg stands per (`from`, `caused-by`, `to`), so peers running the pass converge on one record. The target's branch runs its `subscribable` procedure when that record moves, or a hand at `place` runs it; the shape holds for every msg the house carries ([[kilo|lar:///ha.ka.ba/lares/docs/pono/spirit-circle/kilo#/one-msg-shape]]).
+
+A spirit wake reads as a papalohe whose target names a shrine stream and whose subscribable reads `om`.
+
+''Standing.'' The reaction router fires the source end (`tm-verse-event` at wiki scope on a record change) and drops `toUri` and `subscribable`; the wire pass that lands the target's msg stands owed ([[reaction-protocol|lar:///ha.ka.ba/lararium/mesh/reaction-protocol#/production-dispatch-path]]). No production caller of `subscribe`, `subscribeByFn` or `subscribeOnce` stands.
 
 <<~/ahu>>
 
@@ -126,8 +139,10 @@ Two values, distinct Verse-side origins:
 
 <<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/kukali`>>
 
+The wire's web: [[kilo|lar:///ha.ka.ba/lares/docs/pono/spirit-circle/kilo]] routes its delivery · [[reaction-protocol|lar:///ha.ka.ba/lararium/mesh/reaction-protocol]] holds the binding · [[kumu-device|lar:///ha.ka.ba/lararium/mesh/kumu-device]] declares the pins it joins · [[the papalohe sigil|lar:///ha.ka.ba/lararium/tw5/widgets/papalohe]] renders it.
+
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;iNAKN2E-HZBNbmWdOEkNdcsLOD4s3vcG6w1-Qp6zz0g`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;N66ZDDqCOrexHUqczKoITq6RbIU2xc6uyefesUeOxKs`>>
 
 <<^ code=`&#x0004;` to=`?`>>

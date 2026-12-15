@@ -20,7 +20,7 @@ uri-path      = "ha.ka.ba/lararium/tw5/widgets/kukali"
 
 !! Contract
 
-``<<~ kukali trigger=`on-score`>>`` declares a WAIT inside a causal island, until a named trigger fires. //Kūkali// waits, patient, remaining in suspense: the island parks rather than freezes, and it resumes EXACTLY ONCE — subscribeOnce semantics.
+``<<~ kukali trigger=`on-score`>>`` declares a WAIT until a named trigger fires. //Kūkali// waits, patient, remaining in suspense: a spirit's open OODA loop holds at a named phase, and it resumes EXACTLY ONCE, when the trigger's msg record lands at the spirit's address. The wait belongs to the spirit; the widget renders an annotation and stays synchronous ([[kukali#/the-wait|lar:///ha.ka.ba/lares/api/pono/kukali#/the-wait]]).
 
 `trigger` names the `#slot` fragment of a papalohe wire in the same carrier. Omitted, the wait takes the first reaction that arrives. Papalohe declares the wire; kukali declares the wait at the receiving end.
 
@@ -55,8 +55,10 @@ The declaration rides in `packages/lararium-tw5/tiddlers/sigil-kukali.tid` with 
 <<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/kukali`>>
 <<~ loulou uri=`lar:///ha.ka.ba/lararium/tw5/widgets/papalohe`>>
 
+The wait's web: [[papalohe#/delivery|lar:///ha.ka.ba/lares/api/pono/papalohe#/delivery]] lands the msg a wait reads · [[kilo#/one-msg-shape|lar:///ha.ka.ba/lares/docs/pono/spirit-circle/kilo#/one-msg-shape]] holds its shape.
+
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;QbRZGIygwn0aJqiMnAMidgZX5RV-bvEsjAvUgjs6LLA`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;B9fYLuuq-8e0_EjKVzq657g7REB2Dbh5VGXsYRghC5k`>>
 
 <<^ code=`&#x0004;` to=`?`>>

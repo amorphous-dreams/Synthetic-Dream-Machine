@@ -127,9 +127,12 @@ The landing queue carries no camera identity — ''inverted control''.
 !!! Input Path — No New Machinery
 
 Cameras that accept user input (typing in the Story River, drawing on a canvas camera)
-dispatch events through the widget tree's standard TW5 event bus.
-A `dispatchEvent({ type: "tm-verse-event", uri, listenable })` call travels up the
-widget tree to the root widget, where `reaction-router.ts` catches it.
+dispatch events through the widget tree's standard TW5 event bus: an act bubbles up the
+widget tree to the first listener, a root `tm-*` service answering it. Lateral traffic between
+branches travels as records: a branch writes, the nalu wave lands the change, and
+`reaction-router.ts` hears the `change` event and fires `tm-verse-event` at wiki scope for the
+record's wires; a wire's target end lands as one msg record at the target's address
+(`lar:///ha.ka.ba/lares/docs/pono/spirit-circle/kilo#/one-msg-shape`).
 Outbound writes — when a user saves a tiddler from any camera — go through
 `IslandAdaptor.saveTiddler → store.writeFamily()`, the same path the Story River uses.
 No new write-back machinery is necessary for additional cameras.
@@ -257,8 +260,10 @@ The host-task seat changes; the landing contract does not. The nalu engine holds
 <<~ loulou uri=`lar:///ha.ka.ba/lararium/docs/meme-provider`>>
 <<~ loulou uri=`lar:///ha.ka.ba/lararium/docs/signal`>>
 
+The mesh's Verse web: [[ue6-verse-shore|lar:///ha.ka.ba/lararium/docs/ue6-verse-shore]] carries a foreign clock at its shore · [[reaction-engine|lar:///ha.ka.ba/lararium/mesh/reaction-engine#/kilo-beside-nalu]] seats Kilo beside Nalu · [[kilo|lar:///ha.ka.ba/lares/docs/pono/spirit-circle/kilo]] notices each wave in every wiki.
+
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;FDznUru-vmjadGA_RlDkltquPJCYTOsR9Rdb_b-1rfQ`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;LctCMtdppTSOYDUIuBuRBhbcamkN5XLQsfIAqPLFV4A`>>
 
 <<^ code=`&#x0004;` to=`?`>>

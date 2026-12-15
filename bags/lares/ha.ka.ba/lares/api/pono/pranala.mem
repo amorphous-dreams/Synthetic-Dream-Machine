@@ -56,7 +56,7 @@ The typed-edge law divides in three: ''composition'' rides the meta `tags` field
 `has-stack` governs composition (the tags field).
 `wire` governs reified edges — the canvas and verse-messaging substrate (families, traversal, propagation, lifecycle template/instance/trace, the DAG rule — all moved there whole).
 `pranala-families` holds the family taxonomy shelf the wire components grow from.
-`papalohe` / `kukali` carry the messaging widgets; `verse-event-lattice` the engine-vended event law.
+`papalohe` / `kukali` carry the messaging sigils (a wire whose delivery lands as a msg record; a spirit's wait on it); `verse-event-lattice` the engine-vended event law.
 
 <<~/ahu>>
 
@@ -74,6 +74,6 @@ The typed-edge law divides in three: ''composition'' rides the meta `tags` field
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;XC9iOUEDf96r4IJ2AGhS5g-1qzFQViyY89R-fzIDtQA`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;G77w5Q0E626liDKKgK_TQNfQYBPqlKRfNOtPiAg8aBM`>>
 
 <<^ code=`&#x0004;` to=`?`>>

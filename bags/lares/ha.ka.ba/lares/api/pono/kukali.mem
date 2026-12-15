@@ -21,19 +21,19 @@ uri-path  = "ha.ka.ba/lares/api/pono/kukali"
 
 //kūkali// — Hawaiian: to wait, patient, remaining in suspense.
 
-A wait posture inside a causal island. Execution parks until the named papalohe trigger fires.
-Verse `suspends` analogue: the island parks without blocking; it resumes exactly once.
-Paired with papalohe — papalohe declares the wire; kukali declares the wait at the receiving end.
+A wait posture: a spirit's open OODA loop, suspended at a named phase until the msg its papalohe trigger lands.
+Verse `suspends` analogue: the loop parks without blocking anything; it resumes exactly once, at the breath that reads the msg.
+Paired with papalohe — papalohe declares the wire; kukali declares the wait at the receiving end. A widget never waits (#/the-wait).
 
 <<~/ahu>>
 
 <<~ ahu slot=`#/ooda-ha`>>
 
 ✶ sense the wait declaration — note trigger name or absence; locate enclosing causal island
-⏿ orient the suspension: find papalohe wire matching trigger name; bind subscribeOnce
+⏿ orient the suspension: find papalohe wire matching trigger name; name the msg the wait reads (its `from`, `listenable`, `to`)
 ◇ trigger present → bind to named papalohe slot; absent → bind to first arriving reaction event
-▶ park island execution; emit SigilNode { sigilName:kukali, attrs:{ trigger? } }
-↺ register kukali hook in ReactionGraph; suspension Promise created; island parked; when trigger fires: resolve Promise, resume island; handler slot released; aftermath closes
+▶ hold the loop open at its phase (`1φ<phase>:reason`); emit SigilNode { sigilName:kukali, attrs:{ trigger? } }
+↺ when the msg lands at the spirit's address, the next breath reads it and the loop resumes once; aftermath closes
 
 <<~/ahu>>
 
@@ -41,14 +41,24 @@ Paired with papalohe — papalohe declares the wire; kukali declares the wait at
 
 !! Law (Kānāwai)
 
-A kukali MUST suspend execution of the enclosing causal island until the trigger fires.
-A kukali MUST resume exactly once when the named trigger activates (`subscribeOnce` semantics).
+A kukali MUST hold its spirit's loop open until the trigger's msg lands.
+A kukali MUST resume exactly once when that msg lands.
 A kukali MAY carry `trigger` naming the papalohe slot to wait on; omitted means wait for any reaction.
-A kukali MUST NOT block the event loop; the island parks, not freezes.
-A kukali suspension MUST survive ReactionGraph rebuilds — occupied slots carry across `load()` / `updateUri()`.
-A kukali that cancels MUST reject its suspension Promise cleanly without leaking the handler slot.
+A kukali MUST NOT block the event loop or a widget's refresh; widgets stay synchronous.
+A kukali suspension MUST survive a restart: the open loop rests in the spirit's records, and the msg it waits on rests as a record.
+A kukali that cancels MUST close its loop by name, leaving no record that waits.
 
 `trigger` SHOULD match the `#slot` fragment of a papalohe wire in the same carrier.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/the-wait`>>
+
+!! The wait belongs to a spirit
+
+TW5 carries upward action (an act bubbles to a root listener) and lateral render (a write redraws every branch that depends on it); lateral action rides one msg record at the target's address ([[kilo#/one-msg-shape|lar:///ha.ka.ba/lares/docs/pono/spirit-circle/kilo#/one-msg-shape]]). Widgets stay synchronous, so a Verse `Await<suspends>` finds its seat in a spirit, never in a widget: the spirit's OODA loop suspends at a named phase under an external blocker, the tally reads `open 1φ<phase>:reason`, and the msg's landing clears the blocker.
+
+''Standing.'' The grammar registers `kukali` and `\suspends`, and no runtime executes them. `ReactionGraph.subscribeOnce` stands with no production caller ([[reaction-protocol|lar:///ha.ka.ba/lararium/mesh/reaction-protocol]]); the kilo wire pass that lands the msg a wait reads stands owed ([[kilo#/passes|lar:///ha.ka.ba/lares/docs/pono/spirit-circle/kilo#/passes]]).
 
 <<~/ahu>>
 
@@ -101,7 +111,7 @@ OnEliminated<override>()<suspends> : void =
 Kukali maps this into memetic-wikitext:
 * `<suspends>` annotation → ``<<~ kukali trigger=`slot-name`>>``
 * Coroutine yield point → kukali sigil position in the carrier body
-* Resume on event → papalohe trigger fires; ReactionGraph resolves the subscribeOnce Promise
+* Resume on event → papalohe trigger fires; one msg lands at the spirit's address; the next breath reads it
 
 <<~/ahu>>
 
@@ -143,6 +153,6 @@ sigilName = "kukali"
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;YitAKYGmkcNkY3oBNvdcJ53C9qzYrR3avYGIb4Pvg60`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;Qv1T5i8JcfPEML7R4bxLwaWtR9YVfbSeMDmtXbZfEw8`>>
 
 <<^ code=`&#x0004;` to=`?`>>

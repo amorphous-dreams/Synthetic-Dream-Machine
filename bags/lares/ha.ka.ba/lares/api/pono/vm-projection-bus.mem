@@ -38,16 +38,19 @@ The record keeps the bus's first design reading (<<~ loulou uri=`lar:///ha.ka.ba
 
 !! Event Contract
 
-!!! Signal side (KukaliWidget fires)
+!!! Signal side (the reaction router fires)
 
 ```typescript
-// KukaliWidget.ts — inside the TW5 widget's invokeAction or handleEvent
-this.wiki.dispatchEvent({
+// reaction-router.ts — inside the wiki's change listener, per binding whose fromUri changed
+wiki.dispatchEvent({
   type: "tm-verse-event",
-  uri: this.getAttribute("uri"),
-  listenable: this.getAttribute("listenable"),
+  uri,          // the changed record's lar: title
+  listenable,   // the binding's source pin
+  origin,       // plus verb? and args? where the record carries them
 });
 ```
+
+A record change fires the event at wiki scope, outside the widget tree; no widget fires it. A wire's target end travels apart from this bus, as one msg record at the target's address (`lar:///ha.ka.ba/lares/api/pono/papalohe#/delivery`).
 
 `this.wiki.dispatchEvent(event)` is TW5's native event bus — it broadcasts to all
 listeners registered via `wiki.addEventListener()`. This is the signalable side.
@@ -113,7 +116,7 @@ class VmPool {
 ''Slot 0'' = local wiki (always active).
 ''Slot N'' = foreign realm projection (activated on cross-realm sync request).
 
-Each slot has an independent projection bus wire. A kukali event in slot 0 does not
+Each slot has an independent projection bus wire. A verse event in slot 0 does not
 propagate to slot 1 — the wiki event buses are per-VM, not shared.
 
 <<~/ahu>>
@@ -152,11 +155,11 @@ Properties of the registration:
 | `device.MyEvent.Await()` in fiber | `handleVerseEvent()` in reaction handler |
 | `device.ListenableEvent.Subscribe(cb)` | `wiki.addEventListener("tm-verse-event", handler)` |
 | `cancelable` from `Subscribe()` | `() => void` teardown from `onVerseEvent()` |
-| `@editable OnSomeEvent:listenable` | Widget `listenable` attribute (prop-configured) |
+| `@editable OnSomeEvent:listenable` | a papalohe's `listenable` on the kumu type, carried by the placed kau instance |
 
-The asymmetry is preserved:
-* KukaliWidget signals (fires) — knows nothing about who is listening
-* ReactionEngine subscribes (persists) — knows nothing about which widget fired
+The asymmetry holds:
+* the reaction router signals (fires) — knows nothing about who listens
+* the island kernel subscribes (persists) — knows nothing about which record fired
 
 <<~/ahu>>
 
@@ -176,8 +179,10 @@ The projection bus serves as a ''Scope-1'' mesh surface under the two-scopes rul
 <<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/causal-islands`>>
 <<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/local-first`>>
 
+The bus's web: [[reaction-protocol#/production-dispatch-path|lar:///ha.ka.ba/lararium/mesh/reaction-protocol#/production-dispatch-path]] fires it · [[kilo#/one-msg-shape|lar:///ha.ka.ba/lares/docs/pono/spirit-circle/kilo#/one-msg-shape]] carries the target end as a record.
+
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;A4IdQYGURyi_K04klt5qet-hN12phBqqzsm92jR7Is0`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;Nb2l3fSQ4wPaJukrrZEBuZR1t9NFvvbJJHmWnA1JuK8`>>
 
 <<^ code=`&#x0004;` to=`?`>>

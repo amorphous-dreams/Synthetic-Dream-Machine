@@ -24,7 +24,7 @@ The forge starts and releases instance arms for the ʻĀlana Circle. The herm wi
 
 !! Stateless arms
 
-An instance runs one train of thought in its own process group. Its shrine (the work slot, its open intent, its save points), its stream entries, its return and its pushed branch carry durable work outside that process. A lost arm can lose unpushed edits and the span since its last save point; the spirit and its work persist in the house. The herm records the arm and its process group so peers can read its state after the hand restarts.
+An instance runs one train of thought in its own process group. Its shrine (`#/intent`, `#/kulana`, and its stream tiddlers `<shrine>/<stream>`) and its pushed branch carry durable work outside that process. A lost arm can lose unpushed edits and the span since its last save point; the spirit and its work persist in the house. The herm records the arm and its process group so peers can read its state after the hand restarts.
 
 <<~/ahu>>
 
@@ -58,9 +58,10 @@ Containers may replace process groups as the supervisor when disk-I/O pressure o
 
 * <<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/spirit-circle`>> holds the circle, its save points and placement.
 * <<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/spirit-circle/hearing`>> carries notices to the next instance or resumed session.
+* [[kilo|lar:///ha.ka.ba/lares/docs/pono/spirit-circle/kilo]] writes the wake the forge answers, a msg whose subscribable reads `om` and whose `place` names `forge-node` · [[the forge's sprites|lar:///ha.ka.ba/lares/docs/pono/the-forge]] hold the hands kilo's talos and vulcan passes propose to.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;3HtRSjOq71g9A-8PP5kFkVAAl23epsWOGGhliH_X0ak`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;_c-lrOB68_XrAF4vS1QEiTb7av9veVmQsKGnsx-YefY`>>
 
 <<^ code=`&#x0004;` to=`?`>>

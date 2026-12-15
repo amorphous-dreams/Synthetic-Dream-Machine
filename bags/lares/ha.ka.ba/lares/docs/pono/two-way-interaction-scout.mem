@@ -481,8 +481,10 @@ Each line names a (root template, document sink) over the one engine. **Capabili
 <<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/dreamdom`>>
 <<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/dreamdom-roadmap`>>
 
+Where the house reads this handoff's lateral question: [[kilo#/one-msg-shape|lar:///ha.ka.ba/lares/docs/pono/spirit-circle/kilo#/one-msg-shape]] (lateral action as one msg record) · [[papalohe#/delivery|lar:///ha.ka.ba/lares/api/pono/papalohe#/delivery]].
+
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;q3VEluxJhKVdheSXfS9ZiLFCDyq7Sx48BPOKKevRp7k`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;NNlPF0EF6_TxRSYXfdozkzJQ797Xp50LyOs4iJDbjoQ`>>
 
 <<^ code=`&#x0004;` to=`?`>>

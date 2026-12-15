@@ -199,7 +199,9 @@ The ''split falls at the content-position'':
 * ''No naked execution wire — by Verse alignment.'' Verse sequences through fibers / suspension / `spawn`, not visual "do-this-then-that" arrows. So ''`reaction:papalohe` (listenable→subscribable) //constitutes// the Verse-native execution wire'' — same "this causes that to run", carried as a named, event-conditional arc. Fine-grained `A(); B(); C()` stays //inside// node bodies as Verse code; only coarse event-causation becomes a wire.
 * ''Pin //types// live on the node, not the edge.'' A `dataflow` edge names the role (reads/writes/streams/buffers/pipes); the data ''type'' (float / vector / geometry) declares on the `kumu` node-type's pin. The edge inherits the type by endpoint; the canvas colors the wire from the pin type (the Blender pattern). The edge schema stays clean.
 
-When `nalu` / `\tick` lands, the tick wire reads `reaction:triggers` (the frame-event fires → the node updates).
+* ''A wire delivers a record, never a call.'' A papalohe's target end lands as one msg record at the target instance's address (`to`, `from`, `caused-by`, `listenable`, `subscribable`, `place`); the target's branch refreshes on it or a hand at `place` runs it ([[kilo#/one-msg-shape|lar:///ha.ka.ba/lares/docs/pono/spirit-circle/kilo#/one-msg-shape]]).
+
+The nalu wave holds the kairos meeting a tick wire would name (`lar:///ha.ka.ba/lares/api/pono/nalu#/kairos`): a `reaction:triggers` wire fires on the wave that lands a change, never on a frame. `\tick` stands as registered grammar with no runtime.
 
 <<~/ahu>>
 
@@ -239,8 +241,10 @@ When `nalu` / `\tick` lands, the tick wire reads `reaction:triggers` (the frame-
 <<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/lar-uri`>>
 <<~ loulou uri=`lar:///ha.ka.ba/lares/docs/alignment-architecture`>>
 
+The wire's web: [[papalohe#/delivery|lar:///ha.ka.ba/lares/api/pono/papalohe#/delivery]] · [[kumu-device|lar:///ha.ka.ba/lararium/mesh/kumu-device]] · [[dreamdom|lar:///ha.ka.ba/lares/docs/pono/dreamdom]] (writes travel as writes).
+
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;AAh5BuKSZ6nRTdLRh_b4dO1OhHMeZ9eSojt6ZApAtZ8`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;LNwivkpMBLt9rE9__7Q3SPGYAkY_0SXud1_364vCpzo`>>
 
 <<^ code=`&#x0004;` to=`?`>>

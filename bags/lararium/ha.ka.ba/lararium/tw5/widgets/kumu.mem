@@ -54,8 +54,10 @@ An unresolved name renders `<span class="lar-kau-hole">` at the placement site, 
 <<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/kumu`>>
 <<~ loulou uri=`lar:///ha.ka.ba/lararium/tw5/widgets/kau`>>
 
+The type's web: [[kumu-device|lar:///ha.ka.ba/lararium/mesh/kumu-device]] holds the pins a kumu declares (`listenable` out, `subscribable` in) · [[papalohe|lar:///ha.ka.ba/lararium/tw5/widgets/papalohe]] wires two placed instances · the kilo kumu types the kilo pointer, whose props name the passes ([[kilo#/passes|lar:///ha.ka.ba/lares/docs/pono/spirit-circle/kilo#/passes]]).
+
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;hJqF0NiyYhZxxW2ZO2_9CSpnepS6DH_tb2uiNVUnTbA`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;1_P39P_AL2EMInWn75ngIjvndgLqPN-SZ0HXcBo3KNE`>>
 
 <<^ code=`&#x0004;` to=`?`>>

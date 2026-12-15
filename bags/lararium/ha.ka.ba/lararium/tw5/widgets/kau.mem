@@ -27,6 +27,7 @@ Each kau placement creates a device instance with:
 * ''Instance URI'': `carrierUri#fragment` (explicit `#frag` required; auto-UUID deferred to action tiddler when Keyhive WASM lands)
 * ''Own execution context'': `currentTiddler` set to instance URI before transcluding the kumu def
 * ''Persistent addressability'': instance URI becomes UCAN resource for per-instance capability grants (Keyhive deferred)
+* ''A msg address'': the instance URI names where a papalohe delivery lands, one msg record whose `to` carries `carrierUri#fragment`; an action inside the kumu def that writes to `<<currentTiddler>>` changes the instance's own record, which fires the wire's source end ([[kilo#/one-msg-shape|lar:///ha.ka.ba/lares/docs/pono/spirit-circle/kilo#/one-msg-shape]])
 
 ''The widget reads the argument RUN, not the slots.'' Its shape runs positional-by-PREFIX rather than positional-by-arity — a placement carries a fragment the invocation form omits — so `args` parse decides: the first token opening with `#` reads as the fragment, and the remainder reads as name plus props.
 
@@ -63,8 +64,10 @@ Per-instance capability hooks and UUID write-back surface as explicit TW5 action
 <<~ loulou uri=`lar:///ha.ka.ba/lararium/tw5/tiddlers/sigil-kau`>>
 <<~ loulou uri=`lar:///ha.ka.ba/lararium/tw5/widgets/kumu`>>
 
+The placement's web: [[papalohe|lar:///ha.ka.ba/lararium/tw5/widgets/papalohe]] wires two instances · [[kumu-device|lar:///ha.ka.ba/lararium/mesh/kumu-device]] holds the pin contract · the kilo pointer `lar:///ha.ka.ba/lararium/kau/kilo` stands as one kau, its props naming the passes that wake ([[kilo#/passes|lar:///ha.ka.ba/lares/docs/pono/spirit-circle/kilo#/passes]]).
+
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;LlEgavPNgBkR1dhU1-eVk86WRruuAIJ-jORQXQHQKEU`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;jEQ1PCSgfKEctkRkMXYOyTTtavBLqc1VVxgvCyI3ZDE`>>
 
 <<^ code=`&#x0004;` to=`?`>>

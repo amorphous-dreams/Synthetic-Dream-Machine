@@ -19,8 +19,9 @@ uri-path  = "ha.ka.ba/lares/api/pono/verse-event-lattice"
 
 UEFN Verse 5.6 defines a four-type event lattice that maps directly onto the
 Lararium device model. The core asymmetry — ''user code fires events; the engine''
-''vends listens'' — names the design invariant that separates kukali (widget dispatch)
-from the projection bus (ReactionEngine subscription).
+''vends listens'' — names the design invariant that separates the fire (a record change the
+reaction router turns into `tm-verse-event`) from the hearing (the island kernel's subscription
+on the projection bus, and the kilo passes that read the wave).
 
 ''Source authority:'' Verse Language Reference (Epic Games, 2024–2025); local-first.fm
 episode 19 (Brooklyn Zelenka) for the peer model alignment.
@@ -41,8 +42,9 @@ signalable(t:type) := interface:
 A handle with a single capability: fire. No subscription, no await.
 Used when one system triggers another without coupling to the response.
 
-''Lararium mapping:'' `dispatchEvent({type: "tm-verse-event", uri, listenable})` from
-`KukaliWidget` makes a signalable call — fires into the TW5 wiki event bus and returns.
+''Lararium mapping:'' `wiki.dispatchEvent({type: "tm-verse-event", uri, listenable})` from
+the reaction router makes a signalable call — fires at wiki scope and returns. A record change
+fires it; no widget does.
 
 ---
 
@@ -76,7 +78,7 @@ A handle with a single capability: register a persistent callback.
 Returns a `cancelable` so the subscriber can unsubscribe.
 
 ''Lararium mapping:'' `tw5.wiki.addEventListener("change", handler)` follows this
-pattern exactly. `ReactionEngine.onVerseEvent(engine)` returns a teardown
+pattern exactly. `onVerseEvent(consumer)` in `tw5-vm.ts` returns a teardown
 function — the cancelable equivalent.
 
 ---
@@ -97,8 +99,8 @@ a consumer can `.Await()` it within a `<suspends>` context.
 Crucially: ''no `Subscribe()`''. User-instantiated events offer no
 persistent multi-consumer callbacks. Only the engine may vend `listenable`.
 
-''Lararium mapping:'' a KukaliWidget event has type `event(t)` — the widget fires it
-(signalable); the ReactionEngine awaits it (awaitable) in a reaction fiber.
+''Lararium mapping:'' a write to a kau instance's record carries type `event(t)` — the branch
+fires it by writing (signalable); a spirit's open loop awaits the msg it lands (awaitable), never a widget.
 
 ---
 
@@ -117,9 +119,9 @@ User code receives them; user code does not create them.
 This states the design-boundary invariant: if you can `Subscribe()` to it, the engine
 controls its lifecycle. If you can only `Await()` it, you run in a fiber.
 
-''Lararium mapping:'' the `listenable` field on `ReactionBinding` holds an engine-vended
-handle. `ReactionEngine` holds `listenable` references and subscribes to them
-(`tw5.wiki.addEventListener` serves as the `Subscribe()` equivalent in the TW5 host).
+''Lararium mapping:'' the `listenable` field on `ReactionBinding` names an engine-vended
+handle. The island kernel subscribes through `onVerseEvent` (`wiki.addEventListener` serves as
+the `Subscribe()` equivalent in the TW5 host); no `ReactionEngine` class stands.
 
 <<~/ahu>>
 
@@ -201,10 +203,10 @@ my_device := class(creative_prop):
 
 The `@editable` boundary maps onto the distinction between:
 * ''React props / TW5 widget attributes'' (authoring-time; editable in the editor)
-* ''ReactionEngine subscriptions'' (runtime; wired at boot)
+* ''Records and their hearers'' (runtime: the reaction router's bindings, kilo's passes, the island kernel's subscription)
 
-A `KukaliWidget` accepts its `uri` and `listenable` attributes as props — these form
-the `@editable` surface. The internal `dispatchEvent` call constitutes the runtime logic.
+A kau placement's props and the kilo pointer's props (its `passes`, its `bound`) form the
+`@editable` surface; the passes and the router carry the runtime logic.
 
 ''Rule:'' Any URI or event handle that a device exposes to the room author counts as an
 `@editable`-equivalent. It MUST stay author-editable, declared as data rather than hardcoded in runtime logic.
@@ -240,35 +242,32 @@ access to it from a given file.
 
 !! Lararium Device Model Alignment
 
-A `KukaliWidget` stands as a Verse creative_prop equivalent:
+A kumu device placed by kau stands as the Verse `creative_device` equivalent; its instance carries its own address (`carrier#frag`), and every crossing between instances travels as one record at the target's address ([[kilo#/one-msg-shape|lar:///ha.ka.ba/lares/docs/pono/spirit-circle/kilo#/one-msg-shape]]).
 
 | Verse concept | Lararium equivalent |
 |---|---|
-| `creative_prop` | `KukaliWidget` (TW5 widget subclass) |
-| `@editable` property | React prop / TW5 widget attribute |
-| `event(t){}` instantiation | `dispatchEvent({type: "tm-verse-event", ...})` |
-| `listenable` (engine-vended) | `tw5.wiki.addEventListener("change", ...)` |
-| `spawn { device.OnEvent.Await() }` | ReactionEngine fiber registered via `onVerseEvent()` |
+| `creative_device` | a kumu type, placed by `kau` at `carrier#frag` |
+| `@editable` property | a kau prop on the placed instance |
+| `event(t){}` signal | a write to the instance's own record; the reaction router fires `tm-verse-event` for its wires |
+| `listenable` (engine-vended) | `wiki.addEventListener("change", ...)`: the wave every listener hears |
+| `DeviceA.EventX -> DeviceB.FunctionY` | a `papalohe` wire; its delivery lands as one msg record at DeviceB's address naming `subscribable` |
+| `spawn { device.OnEvent.Await() }` | a spirit's open OODA loop (`kukali`), resuming when the msg lands |
 | `cancelable` from `Subscribe()` | teardown function returned by `onVerseEvent()` |
 
-''The KukaliWidget loop:''
+''The loop, as records:''
 
 ```
-1. Widget renders with uri + listenable props     (@editable boundary)
-2. User interacts → widget calls dispatchEvent    (signalable: fires event)
-3. TW5 wiki bus carries the event                 (causal island interior)
-4. ReactionEngine.handleEvent() receives it       (subscribable: persistent callback)
-5. ReactionEngine resolves the projection         (awaitable: async onChangeset)
-6. MemeProjection.onChangeset() updates store     (<suspends>: cooperative fiber)
-7. MemeSyncAdaptor pushes tiddlers into TW5       (closes the loop)
+1. A branch writes the instance's record        (signalable: fires by writing)
+2. The nalu wave lands the change               (the kairos meeting: every observer, one state)
+3. The reaction router fires the wire's source  (tm-verse-event at wiki scope)
+4. Kilo's wire pass lands one msg at the target (to, from, caused-by, listenable, subscribable)
+5. The target's branch refreshes on that record (lateral render runs its subscribable)
+   or a hand at `place` runs it                 (a spirit wake runs `om`)
 ```
 
-Step 4 exists only because `onVerseEvent()` wired the subscribable side.
-Without it, the event fires and nobody hears it — the fiber never spawns.
+Steps 1 to 3 stand built; step 4 stands owed (the router drops the target end), so step 5 waits on it.
 
-''Law:'' `KukaliWidget` MUST use `dispatchEvent` (signalable). `ReactionEngine` MUST
-subscribe via `onVerseEvent` (subscribable). The two never share a call.
-The asymmetry carries the point.
+''Law:'' a fire travels as a write and a delivery as a record; no pass calls a handler, and widgets stay synchronous. TW5's own upward bubbling stays the one in-tree event channel.
 
 <<~/ahu>>
 
@@ -339,14 +338,15 @@ Combines signalable + awaitable + subscribable. Subscribe() returns a `cancelabl
 NOT a `task(t)`. Same `cancelable` interface, different semantic role.
 
 ''Lararium implication:'' `subscribable_event` maps to the TW5
-`wiki.addEventListener("change", handler)` pattern exactly. The teardown function
-returned by `onVerseEvent()` serves as the cancelable equivalent.
+`wiki.addEventListener("change", handler)` pattern: every listener (the router, kilo, a widget
+tree's refresh) hears every wave. The teardown function returned by `onVerseEvent()` serves as
+the cancelable equivalent.
 
 !!! Status guidance
 
 Until these types ship, model them as `event(t)` + manual subscription patterns.
-The ReactionEngine fiber model already implements subscribable_event semantics
-via TW5's own event bus.
+The wiki's own `change` event carries subscribable_event semantics; a `sticky_event`'s
+"remember last value" reads as a record, which a late peer reads on arrival.
 
 <<~/ahu>>
 
@@ -359,8 +359,10 @@ via TW5's own event bus.
 <<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/local-first`>>
 <<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/uefn-scene`>>
 
+The lattice's web: [[kumu-device|lar:///ha.ka.ba/lararium/mesh/kumu-device]] maps the pins · [[papalohe#/delivery|lar:///ha.ka.ba/lares/api/pono/papalohe#/delivery]] lands a wire's target end as a msg · [[kukali#/the-wait|lar:///ha.ka.ba/lares/api/pono/kukali#/the-wait]] seats `Await` in a spirit · [[ue6-verse-shore|lar:///ha.ka.ba/lararium/docs/ue6-verse-shore]] meets Verse at its shore.
+
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;XnU0FTRUohTtGp1FI3LFj9RI4N5cgrLse6c0oqzbpYQ`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;4U0A7VI_VGhaCkVCasPJaOYWrkx3F9EpCvnWUAn6Ms4`>>
 
 <<^ code=`&#x0004;` to=`?`>>

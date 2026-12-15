@@ -29,7 +29,7 @@ Routes (fromUri, listenable) → (toUri, subscribable) bindings; wired and subsc
 ⏿ orient dispatch mode: fireSync for view-layer; fire/fireAll for async; fireRace/fireRush reserved
 ◇ load() replaces full set; updateUri() updates one meme's bindings; occupied handler slots survive
 ▶ route fire call through (fromUri, listenable) → handlers; await or sync per mode
-↺ subscribeOnce bridges to kukali; subscribeByFn wires view-layer actions by name not source; confirm handler slots occupied; kukali suspensions preserved across wiki-change reloads
+↺ the source end fires as `tm-verse-event`; the target end lands as one msg record at `toUri` (kilo's wire pass); confirm the binding set matches the carriers' wires
 
 <<~/ahu>>
 
@@ -44,7 +44,7 @@ It carries static bindings (declared in carrier pranala edges) plus dynamic subs
 A reaction binding defines a (fromUri, listenable) → (toUri, subscribable) routing rule.
 `fromUri` names the meme that fires. `listenable` names the event label (UEFN OUTPUT pin). `subscribable` names the handler label (UEFN INPUT pin).
 
-The graph defines the Tier 0 dispatch surface — all kumu event crossings route through it.
+The graph holds the Tier 0 routing table: every kumu event crossing reads its binding here. The crossing itself travels as a record: the source end fires on a record change, and the target end lands as one msg record at `toUri` naming `subscribable` (`lar:///ha.ka.ba/lares/api/pono/papalohe#/delivery`). No pass calls a handler.
 
 <<~/ahu>>
 
@@ -104,8 +104,7 @@ subscribeOnce(fromUri, listenable) → Promise + cancel()  — kukali bridge pri
 Register once; automatically handles bindings that arrive after boot via `updateUri()`.
 Equivalent to subscribing to a UEFN Relay device by name rather than by source.
 
-`subscribeOnce` bridges to the `kukali` posture (Verse `suspends` analogue).
-The returned Promise resolves when the listenable fires once; `cancel()` rejects it.
+`subscribeOnce` names the Verse `Await` analogue in-memory: the returned Promise resolves when the listenable fires once; `cancel()` rejects it. No production caller stands; the house seats a wait (`kukali`) in a spirit's open loop, reading a msg record, never in a widget or a handler slot (`lar:///ha.ka.ba/lares/api/pono/kukali#/the-wait`).
 
 <<~/ahu>>
 
@@ -118,7 +117,7 @@ A handler registered via `subscribe()` or `subscribeOnce()` survives graph reloa
 as long as the (fromUri, listenable) key still appears in the incoming binding set.
 Unoccupied slots for removed bindings drop; occupied slots persist.
 
-This preserves in-flight kukali suspensions across TW5 wiki-change events.
+This guards a test fixture's or an in-wiki subscriber's handler across TW5 wiki-change events.
 
 <<~/ahu>>
 
@@ -205,8 +204,10 @@ The reaction dispatch layer runs as a ''Scope-1'' CRDT-wave surface under the tw
 <<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/papalohe`>>
 <<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/kukali`>>
 
+The routing table's web: [[reaction-protocol|lar:///ha.ka.ba/lararium/mesh/reaction-protocol]] holds its exports · [[kilo#/passes|lar:///ha.ka.ba/lares/docs/pono/spirit-circle/kilo#/passes]] names the wire pass that lands the target end · [[reaction-surface-record|lar:///ha.ka.ba/lares/docs/pono/reaction-surface-record]] keeps how the surface reached its shape.
+
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;7b3z9eZXBY5qfOrjIetNh1ls3d5Z-EMHzDJwmbMzQFA`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;JO_9lJmwIx41p22Pg4AntthC4XHxyq-TOTUJaHyiRss`>>
 
 <<^ code=`&#x0004;` to=`?`>>

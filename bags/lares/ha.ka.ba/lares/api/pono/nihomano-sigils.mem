@@ -146,7 +146,7 @@ tiddlers (#/sharktooth-tag), so the tiddler shelf, not a count in prose, names t
 * `hui` / `\sync` — await-all join; every child flow must complete before continuing
 * `holo` / `\race` — cancelling race; first wins, all losers and their subtrees cancelled recursively
 * `puka` / `\rush` — selecting race; first wins, losers continue until enclosing scope exits
-* `kukali` / `\suspends` — wait-until-trigger; parks the causal island
+* `kukali` / `\suspends` — wait-until-trigger; holds a spirit's OODA loop open until the trigger's msg lands
 * `hoolele` / `\spawn` — unstructured escape hatch; new independent task root; completes the six-operator ontology
 * `\tick` / `\simulate` — device lifecycle hook: run once per nalu (simulation tick); its Hawaiian proper name wakes on the shape of Visual Verse's tick node
 
@@ -309,6 +309,6 @@ derive from those tiddlers, held to them by `tools/sigil-parity-witness.sh`.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;bOWmbx39DdqHxGyM6WXdewDfM0NlXbKJG0IQEMeZCrQ`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;RONXnEOD40hSGhP5kQEawXGPakjcn64zcRviqJs89U4`>>
 
 <<^ code=`&#x0004;` to=`?`>>

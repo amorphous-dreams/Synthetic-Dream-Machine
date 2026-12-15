@@ -59,6 +59,14 @@ The hoolele use cases first named the boundary by classes the design anticipated
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;tszr_A61fGIL0rkClgNDtxyA2OKXKUu5WXIHAkIOiyU`>>
+<<~ ahu slot=`#/edges`>>
+
+!! Edges
+
+The record's present readings: [[kukali#/the-wait|lar:///ha.ka.ba/lares/api/pono/kukali#/the-wait]] seats the wait in a spirit's open loop · [[nalu#/kairos|lar:///ha.ka.ba/lares/api/pono/nalu#/kairos]] holds the kairos meeting the tick forecast named · [[kilo#/passes|lar:///ha.ka.ba/lares/docs/pono/spirit-circle/kilo#/passes]] names the passes that run.
+
+<<~/ahu>>
+
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;f_pIoOo89TjO4HOmzTMculDdNhe_RqUvE9TElNGYo6A`>>
 
 <<^ code=`&#x0004;` to=`?`>>

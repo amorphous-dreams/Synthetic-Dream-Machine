@@ -141,7 +141,7 @@ The nalu is ''not'' a sigil the operator emits. It is what the engine delivers.
 Grammar layer (above nalu):
   <<~ lele to=`lar:///target`>>    ← sigil declares intent
   <<~ hui>>                   ← sigil declares sync shape
-  <<~ kukali trigger=`trigger`>>        ← sigil declares suspension
+  <<~ kukali trigger=`trigger`>>        ← sigil declares a spirit's wait
 
 Nalu layer (below grammar):
   refresh(changedTiddlers)     ← engine delivers consistent state
@@ -157,6 +157,16 @@ moment all of those relationships become observable.
 lifecycle declaration that says "run this procedure every nalu" — and no runtime executes
 it (<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/tick`>>). The nalu itself carries no
 sigil; the `\tick` sigil hooks into the nalu.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/kairos`>>
+
+!! Kairos ~ the wave holds the meeting
+
+''Kairos'' names the moment an event names, never a beat of chronos. Each nalu holds a ''kairos meeting'': one dispatch where every observer in one wiki meets the same changed state. The May 20 Hz Verse-style bus served that meeting on a beat; the wave holds it on arrival, so the meeting comes when a change comes and never when a clock fires.
+
+''Nalu carries; Kilo notices; hands act.'' The Kilo engine stands beside the Nalu engine: it hears the same `change` event, runs the passes its wiki's pointer names as pure passes behind ports, writes only what lacks, and acts nowhere; a hand in a place reads what a pass wrote and acts ([[kilo|lar:///ha.ka.ba/lares/docs/pono/spirit-circle/kilo]]). A msg between two branches of one wiki lands in the wave as one record at the target's address, and the target's branch or a kilo pass hears it there ([[kilo#/one-msg-shape|lar:///ha.ka.ba/lares/docs/pono/spirit-circle/kilo#/one-msg-shape]]).
 
 <<~/ahu>>
 
@@ -195,6 +205,8 @@ The TS layer forms the minimal shore around it — only what TW5 cannot do from 
   preloads included. It holds no queue: the wiki shore installs its own door at `$tw.lares.enqueueNalu`
 * `reaction-router` — `wiki.addEventListener("change")` listener that fires `tm-verse-event`
   for `lar:` tiddlers whose papalohe bindings name a listenable
+* `kilo` — the noticing engine beside the applier: it hears the same `change` event, wakes the passes
+  the wiki's pointer names, and writes only what lacks (#/kairos)
 
 ''TS-side shore (irreducible — TW5 cannot do these):''
 * `AutomergeDocStore` — CRDT, patch subscription, MemeProvider fan-out
@@ -363,8 +375,10 @@ lands and what refuses follow from state alone (`lar:///ha.ka.ba/lares/docs/pono
 <<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/causal-islands`>>
 <<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/uefn-scene`>>
 
+The wave's web: [[kilo|lar:///ha.ka.ba/lares/docs/pono/spirit-circle/kilo]] notices beside it · [[reaction-engine|lar:///ha.ka.ba/lararium/mesh/reaction-engine#/kilo-beside-nalu]] seats both at the shore layer · [[ffz-clock|lar:///ha.ka.ba/lararium/mesh/ffz-clock#/the-two-time-bases]] keeps the house's time bases apart · [[ue6-verse-shore|lar:///ha.ka.ba/lararium/docs/ue6-verse-shore]] keeps why the bus stood.
+
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;wCRDEAa9T1dT7xYvwxCKwILVnqkgWMb0ZmHoGHqEpyY`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;U249nOakBIirZWDtau_oDQ7zo-pd2jnWa_CN1UcJBVU`>>
 
 <<^ code=`&#x0004;` to=`?`>>

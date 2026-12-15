@@ -6,7 +6,7 @@ docname: "draft-fontany-memetic-wikitext-00"
 ipr: "trust200902"
 lang: "en"
 source: "lar:///ha.ka.ba/lares/api/pono/memetic-wikitext"
-source-check: "ni:///sha-256;Vn4rE5OXGOYKnP-EKMzFKwpyLAVCOrZz8aW_eJttAls"
+source-check: "ni:///sha-256;XCp7Ae1YBQtLOclsC_OzaTtlWZWlEmGc5Ueso368oiM"
 title: "lar:///ha.ka.ba/lares/api/pono/memetic-wikitext"
 tongue: "x-lares>en"
 variant: "kramdown-rfc2629"
@@ -684,7 +684,7 @@ A canvas reaction wire (flow surface):
 
 - **Conditional + concurrency naming (settled).** `wai` = wikispace conditional (`\if`, with `kahawai`/`mukuwai`); `heihei` = canvasspace conditional-branch (Verse `if`/`case`); `holo` = race (`\race`); `puka` = rush; `hui` = sync; `lele` = branch — settled across the per-sigil memes and `verse-task-tree`.
 - **`spatial` sugar.** Family registered; a directional sugar sigil and English alias remain pending.
-- **`kukali` (reactive wait).** Awaits an async `ReactionGraph`; the wait posture has no semantics without an async execution context.
+- **`kukali` (reactive wait).** Seats in a spirit's open OODA loop, resuming when the trigger's msg record lands; it awaits kilo's wire pass, which writes that msg (`lar:///ha.ka.ba/lares/api/pono/kukali#/the-wait`).
 - **Widget-tree pass.** `resolveWidgetTree(ast, registry)` — the parse→widget→DOM middle layer — remains a pending implementation stage.
 - **Transclusion family name. English surface `transclusion` holds; the pono Hawaiian name waits for a deliberate, mirror-reinforcing choice.
 - **The `+tiddlywiki` suffix — adopted, corpus-wide.** Every carrier writes

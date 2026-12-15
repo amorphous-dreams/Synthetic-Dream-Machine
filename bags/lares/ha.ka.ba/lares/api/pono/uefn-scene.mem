@@ -176,7 +176,7 @@ Effect specifiers on device functions carry semantic meaning in the Lararium gra
 
 | Family | Specifier | Lararium role | Sigil analogue |
 |---|---|---|---|
-| Suspension | `<suspends>` | INPUT handler is async; may yield | `kukali` wait posture on subscribable |
+| Suspension | `<suspends>` | INPUT handler is async; may yield | `kukali`, a spirit's wait on the msg a subscribable receives |
 | Cardinality | `<decides>` | handler is failable (zero or one result) | `heihei` conditional-branch (Verse if/case) |
 | Heap | `<transacts>` | handler reads/writes/allocates; rollback-eligible | `pono` correctness assertion edge |
 | Purity | `<computes>` | pure function; no side effects; safe to parallelize | `aka` observe-family (frozen read) |
@@ -209,6 +209,6 @@ pranala edge payloads. They feed future Verse code generation from the graph.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;We2c0qhLtpQXkd-F5yPS3m_zcQiwwhan7tvu8j3Xpeo`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;6WGWfhAICXOyD6UnXXPwb4LXgjdIAtHfgTb-4r5Ppe4`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -87,8 +87,8 @@ The teardown function removes the handler and detaches the widget's DOM nodes.
 ''C-5 Input path — no new machinery.''
 Cameras that accept user input dispatch events through the widget tree's standard
 TW5 event bus (`widget.dispatchEvent`).  Events travel up to the root widget.
-`reaction-router.ts` catches `tm-verse-event`; `IslandAdaptor.saveTiddler` handles
-outbound writes.  The input path stays identical across all cameras.
+Lateral traffic travels as records: `reaction-router.ts` hears the wiki's `change` event and
+fires `tm-verse-event` at wiki scope; `IslandAdaptor.saveTiddler` handles outbound writes.  The input path stays identical across all cameras.
 
 ''C-6 Frame grain declared at mount.''
 A camera whose document lives across a thread boundary declares its ''frame grain'' when it mounts:
@@ -145,6 +145,6 @@ The `mountCamera` interface stays identical. The `document` type changes; the ch
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;Mze0v5PdMgfaoD5gYCVg_If8WSnsaa_98CsXHgXRM_w`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;4UImgsBuX_VvFkbmSQZkp_g8cZ3nuE8nMrH3UCrdWfM`>>
 
 <<^ code=`&#x0004;` to=`?`>>
