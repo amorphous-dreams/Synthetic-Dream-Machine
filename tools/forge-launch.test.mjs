@@ -838,3 +838,14 @@ test("a hand act the forge asks lands as one named record per relation: the door
   await actOn({ title: "t", ask: ask }, async (title, fields) => { landed.push([title, fields.kind ?? fields.breath]); }, { probe: async () => broken });
   deepStrictEqual(landed, [["t", "refused"], [act.title, "hand-act"]]);
 });
+
+test("the forge passes the exact wake title to the launch cap", async () => {
+  const { actOn } = await import("./forge-launch.mjs");
+  const title = "lar:///ha.ka.ba/memory/wake/1234567890abcdef";
+  let passed;
+  await actOn({ title, kind: "launch", ask }, async () => {}, {
+    launch: async (args, deps) => { passed = args; deps.out(JSON.stringify({ ok: true })); },
+    probe: async () => ({ ok: true }), back: async () => {},
+  });
+  ok(passed.includes(`breath=${title}`));
+});

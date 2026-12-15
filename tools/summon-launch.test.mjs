@@ -348,3 +348,19 @@ test("the forge and the work door spell one mirror name: owner and repo, every s
     assert.equal(mirrorNameOf(spelling), "amorphous-dreams-Synthetic-Dream-Machine.git");
   assert.equal(mirrorNameOf("git@github.com:another-owner/Synthetic-Dream-Machine.git"), "another-owner-Synthetic-Dream-Machine.git");
 });
+
+test("a launch carries its wake record in LARES_SUMMONED", async () => {
+  const { calls, ...deps } = fakeSpawn();
+  const wake = "lar:///ha.ka.ba/memory/wake/1234567890abcdef";
+  const { exit } = await answer(["cap=claude-cli", `prompt=${LINE}`, "cwd=/tmp", `breath=${wake}`], deps);
+  assert.equal(exit, 0);
+  assert.equal(calls[0].opts.env.LARES_SUMMONED, `cold-reader@${wake}`);
+});
+
+test("a malformed wake cannot enter a launched body's provenance", async () => {
+  const { calls, ...deps } = fakeSpawn();
+  const { exit, out } = await answer(["cap=claude-cli", `prompt=${LINE}`, "cwd=/tmp", "breath=not-a-wake"], deps);
+  assert.equal(exit, 2);
+  assert.equal(out.code, "launch-breath-malformed");
+  assert.equal(calls.length, 0);
+});

@@ -81,7 +81,8 @@ export class LaunchRefused extends Error {
 }
 
 /** The command a launch runs, checked: a cap this table names, the one line, a model slug. */
-export function launchPlan({ cap, prompt, model = null, doorsOnly = false }) {
+export function launchPlan({ cap, prompt, model = null, doorsOnly = false, breath = null }) {
+  if (breath !== null && !/^lar:\/\/\/ha\.ka\.ba\/memory\/wake\/[0-9a-f]{16}$/.test(breath)) throw new LaunchRefused("launch-breath-malformed", "launch-breath-malformed: breath names a wake record; nothing started.");
   const held = Object.hasOwn(LAUNCH_CAPS, cap ?? "") ? LAUNCH_CAPS[cap] : null;
   if (held === null) throw new LaunchRefused("launch-cap-unknown", `launch-cap-unknown: this host holds ${Object.keys(LAUNCH_CAPS).join(", ")}, and the launch names "${cap ?? ""}"; nothing started. Name one: cap=${Object.keys(LAUNCH_CAPS)[0]}`);
   const m = WAKE_LINE.exec(prompt ?? "");
@@ -94,7 +95,7 @@ export function launchPlan({ cap, prompt, model = null, doorsOnly = false }) {
   const argv = doorsOnly ? DOORS_ONLY[cap](cap === "copilot-cli" ? `${seed}\n\n${wake}` : wake, model) : held.argv(wake, model);
   argv.unshift(...(cap === "claude-cli" ? ["--append-system-prompt", seed] : []));
   if (cap === "codex-cli") argv.splice(1, 0, "-c", `instructions=${JSON.stringify(seed)}`);
-  return { cap, bin: held.bin, argv, model, pet: m[1], bearing: m[4], address: `${m[1]}:${m[3]}/${m[4]}`, shrine: ref };
+  return { cap, bin: held.bin, argv, model, breath, pet: m[1], bearing: m[4], address: `${m[1]}:${m[3]}/${m[4]}`, shrine: ref };
 }
 
 /** The floor a Codex window keeps: a window at or under it refuses the launch (`codex-pool-floor`); the used ceiling only warns in the summary. */
@@ -244,7 +245,7 @@ export function launch(plan, { cwd = process.cwd(), log = null } = {}, deps = {}
   return new Promise((resolve, reject) => {
     let child;
     const done = () => { if (typeof out === "number") closeSync(out); };
-    try { child = spawn(plan.bin, plan.argv, { cwd, detached: true, stdio: ["ignore", out, out], env: { ...process.env, ...(plan.cap === "claude-cli" ? claudeProjectEnv(cwd, deps.projectReaders) : {}), LARES_SUMMONED: plan.pet } }); }
+    try { child = spawn(plan.bin, plan.argv, { cwd, detached: true, stdio: ["ignore", out, out], env: { ...process.env, ...(plan.cap === "claude-cli" ? claudeProjectEnv(cwd, deps.projectReaders) : {}), LARES_SUMMONED: plan.breath === null ? plan.pet : `${plan.pet}@${plan.breath}` } }); }
     catch (error) { done(); reject(new LaunchRefused("launch-cap-absent", `launch-cap-absent: \`${plan.bin}\` started nothing on this host (${String(error?.message ?? error)}). Check the binary: \`command -v ${plan.bin}\``)); return; }
     child.once("error", (error) => { done(); reject(new LaunchRefused("launch-cap-absent", `launch-cap-absent: \`${plan.bin}\` started nothing on this host (${String(error?.message ?? error)}). Check the binary: \`command -v ${plan.bin}\``)); });
     child.once("spawn", () => {
@@ -260,11 +261,11 @@ export function launch(plan, { cwd = process.cwd(), log = null } = {}, deps = {}
 }
 
 /** The launch's words, each `name=value` (alpha law: no `--flag` rides a house tool); a value keeps every `=` after the first. */
-const LAUNCH_WORDS = { cap: "cap", prompt: "prompt", model: "model", cwd: "cwd", log: "log" };
+const LAUNCH_WORDS = { cap: "cap", prompt: "prompt", model: "model", cwd: "cwd", log: "log", breath: "breath" };
 const USAGE = "usage: node tools/summon-launch.mjs cap=<cap> prompt='<the one line>' [model=<slug>] [cwd=<dir>] [log=<file>] [doors-only=true] [dry-run=true]";
 
 function parse(argv) {
-  const o = { cap: null, prompt: null, model: null, cwd: null, log: null, doorsOnly: false, dryRun: false };
+  const o = { cap: null, prompt: null, model: null, cwd: null, log: null, breath: null, doorsOnly: false, dryRun: false };
   for (const a of argv) {
     const eq = a.indexOf("=");
     const name = eq > 0 ? a.slice(0, eq) : null;

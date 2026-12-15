@@ -393,7 +393,7 @@ export async function answer(ask, launch = run, probe = readiness, provision = p
     catch (error) { return { ok: false, code: "launch-bench-refused", message: `launch-bench-refused: ${error.message}; nothing started.` }; }
   }
   const log = ask.log ?? (branch === null ? null : benchLog(cwd, ask));
-  const args = [`cap=${ask.cap}`, `prompt=${ask.prompt}`, `cwd=${cwd}`, ...(ask.model === null ? [] : [`model=${ask.model}`]), ...(log === null ? [] : [`log=${log}`]), ...(ask.doorsOnly === true ? ["doors-only=true"] : [])];
+  const args = [`cap=${ask.cap}`, `prompt=${ask.prompt}`, `cwd=${cwd}`, ...(ask.model === null ? [] : [`model=${ask.model}`]), ...(log === null ? [] : [`log=${log}`]), ...(ask.doorsOnly === true ? ["doors-only=true"] : []), ...(ask.breath ? [`breath=${ask.breath}`] : [])];
   await launch(args, { out: (line) => { receipt = JSON.parse(line); }, ...(exited ? { exited } : {}) });
   if (receipt?.ok === true && branch !== null) {
     if (typeof receipt.pid === "number") await markBody(cwd, ask, receipt.pid);
@@ -526,7 +526,7 @@ export async function actOn(open, put = putAnswer, { launch = run, probe = readi
   if (open.kind === "land") { await talos(open, put); return; }
   let answered, result; const landed = new Promise((resolve) => { answered = resolve; });
   const exited = (code, signal) => { void landed.then(() => put(open.title, humFields(code, signal))).then(() => back({ ...open, result }, code, signal)).catch(() => {}); };
-  try { result = await answer(open.ask, launch, probe, provision, { exited }); await put(open.title, answerFields(open, result)); if (result?.code === "forge-relation-broken") await recordHandAct(result, put); }
+  try { result = await answer({ ...open.ask, breath: open.title }, launch, probe, provision, { exited }); await put(open.title, answerFields(open, result)); if (result?.code === "forge-relation-broken") await recordHandAct(result, put); }
   finally { answered(); }
 }
 
