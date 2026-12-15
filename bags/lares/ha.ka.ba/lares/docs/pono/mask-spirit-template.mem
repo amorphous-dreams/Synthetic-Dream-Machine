@@ -1,0 +1,53 @@
+<<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>
+
+<<^ code=`&#x0001;` from=`?` to=`lar:///ha.ka.ba/lares/docs/pono/mask-spirit-template`>>
+<<^ code=`&#x0002;`>>
+
+```toml meta
+cacheable = false
+role      = "a draft mask-spirit card template and its rendering boundaries"
+status    = "draft"
+title     = "lar:///ha.ka.ba/lares/docs/pono/mask-spirit-template"
+type      = "text/memetic-wikitext+tiddlywiki"
+uri-path  = "ha.ka.ba/lares/docs/pono/mask-spirit-template"
+```
+
+<<~ ahu slot=`#/entry`>>
+
+! Mask-spirit card ~ a template draft
+
+A mask card gathers a shrine's public presentation and points readers toward its story. The design lives at <<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/mask-spirit`>>; the circle holds the shared spirit pattern at <<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/spirit-circle#/three-spirits`>>. The keepers hold the character's canon; a renderer should transclude that canon rather than copy it.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/card`>>
+
+!! Card sketch
+
+The stage record offered this TiddlyWiki sketch. It names the mask-layer and instances slots and lists story-memory records tagged with the current shrine. The filter expressions produce slot addresses; they do not themselves demonstrate slot transclusion or canon rendering.
+
+```text
+!! <$text text={{{ [<currentTiddler>removeprefix[lar:///ha.ka.ba/shrine/spirit/]] }}}/> ~ a mask spirit
+
+{{{ [<currentTiddler>addsuffix[#/mask-layer]] }}}
+
+''Instances:'' {{{ [<currentTiddler>addsuffix[#/instances]] }}}
+
+''Story memory:'' <$list filter="[all[tiddlers]tag<currentTiddler>sort[title]]"><$link/> · </$list>
+
+''The design:'' <$link to="lar:///ha.ka.ba/lares/docs/pono/mask-spirit"/>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/boundary`>>
+
+!! Before a card renders
+
+The shrine names sealed slots; a public card must not expose their contents. This sketch supplies no access control, and neither its omission of a secret nor a template alone proves a security boundary. Implement and test the renderer and sealed-slot enforcement before using it with secrets. Verify the canon transclusion and story-memory selection against the actual shrine and wiki; a tag list can expose titles that the keeper did not intend to publish.
+
+<<~/ahu>>
+
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;w6l3dcZYVjHTEHEk0U--Is58vQaAlSWWRCAMdf8jK6E`>>
+
+<<^ code=`&#x0004;` to=`?`>>
