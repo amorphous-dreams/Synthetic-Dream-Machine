@@ -1,0 +1,87 @@
+<<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>
+
+<<^ code=`&#x0001;` from=`?` to=`lar:///ha.ka.ba/lares/docs/pono/spirit-circle/kilo`>>
+<<^ code=`&#x0002;`>>
+
+```toml meta
+cacheable = false
+role      = "kilo: the watcher every wiki carries ~ it hears an owed intent, places it, and writes the wake a keeper answers"
+status    = "draft"
+title     = "lar:///ha.ka.ba/lares/docs/pono/spirit-circle/kilo"
+type      = "text/memetic-wikitext+tiddlywiki"
+uri-path  = "ha.ka.ba/lares/docs/pono/spirit-circle/kilo"
+```
+
+<<~ ahu slot=`#/head`>>
+
+! Kilo ~ every wiki carries the watcher
+
+//Kilo// names the keen watcher who reads signs in sky, sea and swell: //kilo hōkū//, the star-reader; //kilo iʻa//, the fish-spotter on the bluff. In the house, `kilo` names one TW5 module, the sprite's duty, and the pattern integrity that holds it. It replaces `herm-eyes`, which proposed on the story river and placed nothing.
+
+A kilo hears an owed intent, matches it to a place that can run it, and writes the wake. A keeper on the host answers the wake by starting a body. The kilo itself starts nothing.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/integrity`>>
+
+!! The pattern integrity
+
+<<~ integrity name=`Kilo` params=`tell/Background-Filter-Creep tell/The-Watcher-Acts tell/Clock-Wake tell/Host-Leak tell/Hardwired-Home recover/hear-the-change-event recover/pure-pass-with-ports recover/write-only-what-lacks recover/host-facts-as-records recover/wake-where-the-pointer-names ~ every wiki carries the watcher; a watcher wakes on its own signs and writes only what lacks`>>
+
+# ''Everywhere loaded, locally awake.'' The plugin loads the module in every wiki of the cluster; it wakes only where the wiki's own pointer names it. One plugin serves the whole cluster, and no wiki's code names another.
+# ''Hears the change, never polls.'' It rides the wiki's own `change` event and reads the changed titles alone, at a cost that grows with the changes.
+# ''A pure pass behind ports.'' The pass takes its reads and writes as arguments and touches no `$tw.node`, `$tw.browser`, disk or clock; a host fact (git ancestry, a run's result) arrives only as a record a domain hand laid.
+# ''Writes only what lacks; acts nowhere.'' A pass converges: peers running it write one record, and nothing where nothing moved. Its one write reaches a domain arm, which acts.
+# ''Its memory rests in records,'' so a restart loses nothing.
+
+''Tells:'' Background-Filter-Creep (a whole filter re-run per change) · The-Watcher-Acts (a pass that pushes, launches, or writes past its own records) · Clock-Wake (a timer or a beat) · Host-Leak (the pass reads the host) · Hardwired-Home (the module names one wiki in code instead of reading its pointer).
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/the-duty`>>
+
+!! The sprite's duty
+
+# An owed intent states what it asks and the needs it carries (harness, grant, the house door, a bench, the sea).
+# The kilo hears it change and reads the place records the wiki holds (<<~ loulou uri=`lar:///ha.ka.ba/lararium/place/herm-lanai`>>, <<~ loulou uri=`lar:///ha.ka.ba/lararium/place/forge-node`>>).
+# Placement runs in two steps: a hard filter on declared needs, then a soft preference for the nearest place.
+# A match writes the wake with its `place`; a wake that names no place stands on the herm lanai, the default summon place, as the worn daemon face stands as the default recipe. `place=forge-<target>` names the craft forge that takes it, `forge-node` alone today.
+# No match leaves the owed intent visibly unmatched, naming the need no place meets.
+# The keepers answer: the porch keeper starts a doors-only body on the herm lanai (<<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/spirit-circle/lanai`>>); the forge keeper cuts a bench on `forge-node` (<<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/spirit-circle/forge`>>).
+
+Every wiki that loads the plugin carries a kilo, so ears in every wiki ride the module itself; what stays open asks which wiki's wake reaches which keeper.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/the-streams`>>
+
+!! What the kilo reads and what it leaves
+
+A spirit keeps its streams as tiddlers, `<shrine>/<stream>`, each holding plain words (<<~ loulou uri=`lar:///ha.ka.ba/memory/rulings/shrine-streams-as-tiddlers`>>). The store's CRDT merges concurrent writes, and a real conflict surfaces as a draft, so the kilo guards no stream against another. It reads streams as signs and writes a wake, never into a stream.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/open`>>
+
+!! Open
+
+* Where a wiki's pointer lives, and how the herm reads signs in wikis it does not host.
+* Two arms answering one owed intent: stand-down by the lowest `H(arm ‖ intent)` stands as drafted, untested against a body killed mid-claim.
+* A bound on open intents: past a named count the house names the crowding aloud, never evicting in silence.
+* Whether `talos-ears`, `memory-aftermath-trigger` and `watch`, which enact the same pattern, fold into `kilo` or stand beside it.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/edges`>>
+
+!! Edges
+
+* <<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/spirit-circle`>> holds the circle this meme belongs to.
+* <<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/the-forge#/agathodaemon-sprite`>> names Agathodaemon, whose duty the kilo carries.
+* <<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/spirit-circle/hearing`>> holds how an instance hears a durable notice once woken.
+
+<<~/ahu>>
+
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;15w08LVOpT0JEwDIDSJoMcJwgzgzjktWQKmmj8hjEC0`>>
+
+<<^ code=`&#x0004;` to=`?`>>
