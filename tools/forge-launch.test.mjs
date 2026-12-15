@@ -639,7 +639,7 @@ test("a read the busy vessel took but has not answered keeps the ground standing
 
 // ── THE SHORE IS THE DOOR: asks land as records in the forge wiki, the forge reads them off its projection and answers by put ──
 const edgeTid = (fields) => `${Object.entries(fields).map(([k, v]) => `${k}: ${v}`).join("\n")}\n\n`;
-const wakeMsg = { title: "lar:///ha.ka.ba/memory/wake/0123456789abcdef", tags: "wake", to: "ferry", bearing: "ferry.crosses.east", breath: "ask", asked: "2026-12-09T00:00:00.000Z", cap: "claude-cli", prompt: wakeOf("ferry", "east"), cwd: "/home/forge", branch: "bench/ferry" };
+const wakeMsg = { title: "lar:///ha.ka.ba/memory/wake/0123456789abcdef", tags: "wake", place: "forge-node", to: "ferry", bearing: "ferry.crosses.east", breath: "ask", asked: "2026-12-09T00:00:00.000Z", cap: "claude-cli", prompt: wakeOf("ferry", "east"), cwd: "/home/forge", branch: "bench/ferry" };
 
 test("a wake launches its Claude body with every tool admitted", async () => {
   const { askOf, tidFields } = await import("./forge-launch.mjs");
@@ -661,6 +661,14 @@ test("a record asks while it breathes ask; the forge's answer closes it, and a n
   equal(askOf({ ...wakeMsg, asked: "2026-12-09T01:00:00.000Z" })?.asked, "2026-12-09T01:00:00.000Z");
   equal(askOf({ ...wakeMsg, tags: "summons" }), null, "a record with no wake tag asks nothing");
   equal(askOf(tidFields(edgeTid({ ...wakeMsg, tags: "[[wake]] x", "doors-only": "true" }))).ask.doorsOnly, true);
+});
+
+test("the forge takes only wakes explicitly placed at forge-node", async () => {
+  const { askOf } = await import("./forge-launch.mjs");
+  for (const place of [undefined, "", "herm-lanai", "forge-other"]) {
+    equal(askOf({ ...wakeMsg, place }), null, String(place));
+  }
+  equal(askOf({ ...wakeMsg, place: "forge-node" })?.kind, "launch");
 });
 
 test("the answer names the breath: om with a body's receipt, or refused with why", async () => {
@@ -810,7 +818,7 @@ test("a shore of many asks dials the ground once: concurrent readiness shares on
 
 test("a launch its child already ended reads closed even where its answer put never landed, so a boot never re-spawns a body that ran", async () => {
   const { askOf } = await import("./forge-launch.mjs");
-  const base = { title: "lar:///ha.ka.ba/memory/wake/x", tags: "wake", breath: "ask", asked: "m", cap: "claude-cli" };
+  const base = { title: "lar:///ha.ka.ba/memory/wake/x", tags: "wake", breath: "ask", asked: "m", cap: "claude-cli", place: "forge-node" };
   // The exit hums on the record whether or not the om answer landed.
   deepStrictEqual(askOf({ ...base, breath: "hum", exit: "code=0 signal=none" }), null);
   deepStrictEqual(askOf(base)?.kind, "launch");

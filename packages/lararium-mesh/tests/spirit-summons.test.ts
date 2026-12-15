@@ -66,6 +66,15 @@ describe("the launch envelope", () => {
     expect(S.launchRead(TAG, fields)).toEqual(l);
     expect(S.launchRead(TAG, { model: "x" })).toBeNull();
   });
+  test("place rides the summon entry and wake without inventing a default field", () => {
+    const ordinary = launch();
+    const placed = launch({ place: "forge-node" });
+    expect(S.launchFields(ordinary)).not.toHaveProperty("place");
+    expect(S.launchFields(placed)).toHaveProperty("place", "forge-node");
+    expect(S.launchRead(TAG, S.launchFields(placed))?.params.place).toBe("forge-node");
+    expect(S.wakeWrite(placed).fields).toHaveProperty("place", "forge-node");
+    expect(S.wakeWrite(placed).uri).not.toBe(S.wakeWrite(ordinary).uri);
+  });
   test("the same pin, bearing and params name the same wake; another param or bearing names another wake, never another pin", () => {
     const a = S.wakeWrite(launch());
     expect(S.wakeWrite(launch()).uri).toBe(a.uri);

@@ -47,7 +47,7 @@ export const HOST_PATH = /^\/[^\s\0]{0,1023}$/;
  * act (a route, a lei's stringing, a promote, a kāpae's y, the vault sit outside every seat).
  */
 /** The launch params a summons takes, each one word, in the order its hash reads them. */
-export const LAUNCH_KEYS = ["cap", "model", "workdir", "branch", "log", "repo", "for", "body", "current", "depth", "bench", "kind", "doors-only", "note", "about", "act"] as const;
+export const LAUNCH_KEYS = ["cap", "model", "workdir", "branch", "log", "repo", "for", "body", "current", "depth", "bench", "kind", "doors-only", "note", "about", "act", "place"] as const;
 export type LaunchKey = (typeof LAUNCH_KEYS)[number];
 /**
  * THE ERRAND RIDES THE ENTRY (summons-door-trues): a summons's `note` (one line) and `about` (a `lar:` pointer) reach the woken body
