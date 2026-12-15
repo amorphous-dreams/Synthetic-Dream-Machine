@@ -227,7 +227,7 @@ export function placePass(wiki: PlaceWiki, heard?: readonly string[]): PlaceAnsw
       if (wiki.get(want["title"]!) === undefined) { wiki.put(want); woke.push(want["title"]!); }
     }
   }
-  // An unmatched record over a source this pass read, whose act no longer stands unmatched, leaves.
+  // An unmatched record over a source this pass read leaves once its act finds a place.
   const readSet = new Set(read);
   for (const title of wiki.titles(UNMATCHED)) {
     if (standing.has(title)) continue;
