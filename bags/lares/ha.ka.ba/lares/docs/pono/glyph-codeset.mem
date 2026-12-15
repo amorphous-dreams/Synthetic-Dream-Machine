@@ -183,7 +183,7 @@ No limit; compose naturally. The intersection operator (∩) reflects the UCAN g
 Context-dependent. No combinatorial limit defined.
 
 ```
-  ⌂ (&#8962;)  house / lararium / **lares** entity (agent-node; the syad-sigil entity glyph).
+  ⌂ (&#8962;)  house / lararium / **lares** entity (agent-node).
   ⌘ (&#8984;)  command / operator action
   ⏎ (&#9166;)  return / yield
   ⏏ (&#9167;)  eject / disconnect
@@ -328,6 +328,6 @@ Round-trip fidelity: Storage → Interchange → Storage MUST produce identical 
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;6vUFHQfonGeFepwTbOFo8ga-_aumjxshwh6jpgtWESU`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;eDycSvpjsqDWezeTGkBLKgxijT5aC-qoAbPFzEuBP34`>>
 
 <<^ code=`&#x0004;` to=`?`>>

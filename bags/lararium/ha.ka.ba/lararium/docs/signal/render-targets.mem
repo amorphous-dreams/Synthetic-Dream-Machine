@@ -341,7 +341,7 @@ lindwyrm@new-delos — YOLD 4995, 14 Bureaucracy, mid-morning — lar:///memory.
 
 ''NPC / non-Lares post:''
 
-* a character that carries no Lares HUD may omit the `syad` sigil
+* a character that carries no Lares HUD may omit the `stance` sigil
 * if omitted: drop it whole; do not partial-emit a lens
 
 !!! Surface 3: `record:full`
@@ -405,6 +405,6 @@ Before emitting any stance block on any surface:
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;ZJrZZGnpswvartw7HTvclTZcvX-p2xGFdGiEn0CnGTs`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;sqLTb3x2-x0ZqNVpQ_v8MJq2cSTjEWoDofkoU-kchY0`>>
 
 <<^ code=`&#x0004;` to=`?`>>

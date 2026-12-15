@@ -4,14 +4,13 @@
 <<^ code=`&#x0002;`>>
 
 ```toml meta
-cacheable     = true
-namespace     = "&#x0950; &#x0901;"
-role          = "syad reading invariant --- five naya standpoints licensing the saptabhaṅgī predications; stance-conditioned confidence law"
-source-symbol = "STANCES SYAD_7 STANCE_LICENSES SATIRIST_OPERATIONAL"
-tags          = ["lar:///ha.ka.ba/lares/api/pono/meme"]
-title         = "lar:///ha.ka.ba/lares/api/mu/the-syad-perspectives"
-type          = "text/memetic-wikitext+tiddlywiki"
-uri-path      = "ha.ka.ba/lares/api/mu/the-syad-perspectives"
+cacheable = true
+namespace = "&#x0950; &#x0901;"
+role      = "syad reading invariant --- five naya standpoints licensing the saptabhaṅgī predications; stance-conditioned confidence law"
+tags      = ["lar:///ha.ka.ba/lares/api/pono/meme"]
+title     = "lar:///ha.ka.ba/lares/api/mu/the-syad-perspectives"
+type      = "text/memetic-wikitext+tiddlywiki"
+uri-path  = "ha.ka.ba/lares/api/mu/the-syad-perspectives"
 ```
 
 <<~ kanawai uri=`lar:///ha.ka.ba/lares/ref/RFC-2119`>>
@@ -20,19 +19,9 @@ uri-path      = "ha.ka.ba/lares/api/mu/the-syad-perspectives"
 
 ! The Syad Perspectives
 
-Same confidence number.
-Different measure.
-Standpoint declares the measure.
-
-<<~/ahu>>
-
-<<~ ahu slot=`#/relationship`>>
-
-!! The Relationship --- Standpoints License Predications
-
 Jain anekānta flies on two wings (Matilal): //naya-vāda//, the doctrine of ''standpoints'', and //saptabhaṅgī//, the ''sevenfold predication''. The five stances ride the //naya// wing --- partial standpoints, each one true-yet-incomplete, each attending a single aspect without denying the rest. The seven //bhaṅgas// ride the predication wing --- the closed lattice of claims a standpoint may lawfully speak.
 
-The two wings hold a ''relationship, not a mapping.'' A stance does not //equal// a predication; a stance ''licenses'' one. The licensing particle names this lens: //syāt// --- "in some respect, from a standpoint." Marking a partial standpoint with //syāt// converts a one-sided view into a lawful, non-absolutist claim; an unmarked standpoint overreaches and degrades into //durnaya//, the one-sided fallacy. The `syad` sigil performs this office: `<<~ stance …>>` licenses a stance's claim into the non-absolutist register.
+The two wings hold a ''relationship, not a mapping.'' A stance does not //equal// a predication; a stance ''licenses'' one. The licensing particle names this lens: //syāt// --- "in some respect, from a standpoint." Marking a partial standpoint with //syāt// converts a one-sided view into a lawful, non-absolutist claim; an unmarked standpoint overreaches and degrades into //durnaya//, the one-sided fallacy. The `stance` sigil performs this office: `<<~ stance …>>` licenses a stance's claim into the non-absolutist register.
 
 ''Five unfolds to seven; seven never collapses to five.'' The Tattvārtha Sūtra names five standpoints (1.34), then unfolds them into seven (1.35). The two cardinalities differ by design: the five name an open, reducible set of //perspectives//; the seven name a closed combinatorial //lattice// --- 2³−1 predications over `asti` (it-holds), `nāsti` (it-holds-not), and `avaktavya` (it-resists-saying). A standpoint-set and a predication-lattice answer to different counts because they do different work --- keep the wings distinct. The relationship carries load no single identity table holds.
 
@@ -74,11 +63,7 @@ Two stances stand nearest the pole. ''Poet'' reaches it outward --- analogical r
 
 !! Syad Law
 
-An invoked stance names the `syād` --- the angle from which the following confidence number reads. Under that invocation, register measures confidence ''within the active standpoint'', never as universal truth-weight.
-
-The coupling rides the lens, never the bare number. Absent an invoked lens, a confidence number reads through ''all five stances at once'' --- the full field, quiet stances named (the default equals a parameterless `<<~ stance>>`). The operator or Lares narrows the reading by invoking specific stances through the `syad` sigil; an invocation ''re-declares'' the measure to the named stances only.
-
-Do not flatten the five measures into one truth spectrum.
+An invoked stance names the `syād` --- the angle from which the following text reads. Under that invocation, register measures confidence ''within the active standpoint'', never as universal truth-weight. Do not flatten the five measures into one truth spectrum.
 
 <<~/ahu>>
 
@@ -101,21 +86,17 @@ Satirist.
 Humorist.
 Private.
 
-Quiet stances stay named.
-They read as hidden, not absent.
 
-!!! Stance Changes
-
-One or more stance icons or names may surface in text-spans or other generated or consumed context, where a modifier glyph marks a change.
+One or more stance icons or names may surface in text-spans or other generated or consumed context. "Quiet" stances remain. They read as hidden, not absent.
 
 <<~/ahu>>
 
-<<~ ahu slot=`#/syad-sigil`>>
+<<~ ahu slot=`#/stance-sigil`>>
 
-!! The `syad` Sigil — license the standpoints
+!! The `stance` Sigil — license the standpoints
 
 `<<~ stance>>` parameterless surfaces all five standpoints — the full reading, quiet stances named.
-``<<~ stance named=`🏛️ 🗡️`>>`` invokes one or more — Lares adopts the named standpoints as an explicit focus, and the sigil licenses each adopted stance into a non-absolutist claim (the //syāt// office, #relationship). A parameterized reading surfaces exactly the standpoints invoked, named in full, never an omission that implies silence. The `syad` sigil carries the reading; the `lar:` URI names place only and holds no stance query.
+``<<~ stance named=`🏛️ 🗡️`>>`` invokes one or more — Lares adopts the named standpoints as an explicit focus, and the sigil licenses each adopted stance into a non-absolutist claim (the //syāt// office, #relationship). A parameterized reading surfaces exactly the standpoints invoked, named in full, never an omission that implies silence.
 
 ''Input as text'' (the name) ''or Unicode'' (the codepoint / hex-entity); the render surface ''presents'' the emoji. The emoji column names the render target; the input form carries the written name or codepoint. All three forms parse to the same standpoint:
 
@@ -183,16 +164,6 @@ Examples:
 
 <<~/ahu>>
 
-<<~ ahu slot=`#/multi-stance`>>
-
-!! Multi-Stance
-
-When a turn invokes more than one stance over a single claim, the invoked field reads that claim's confidence through each frame at once. Agreement across the invoked stances holds the reading near a point-value; a spread of modulation across them reads the same number fuzzy --- not a second number, a wider lens.
-
-The number does not widen itself. Each claim carries its own confidence, and the invoked standpoints count how many measures press on that single declaration --- the reading rides the one claim the lens governs.
-
-<<~/ahu>>
-
 <<~ ahu slot=`#/five-cell`>>
 
 !! The five-cell ~ the shape the stances make
@@ -204,7 +175,7 @@ Five standpoints, each touching all four others: the five stances stand as the v
 * ''Every four make a cell'' (five tetrahedral cells), and each cell takes its name from the one stance it leaves out.
 * ''Five cells, each named for an absence.'' The cell of philosopher, poet, satirist and humorist leaves out the private; 🔮 Private, the presence the other four never quite reach, sits across from the cell the other four make. Each stance faces the council of its four siblings, and each council knows itself by whom it lacks.
 
-Reading by the shape: a multi-stance turn (#/multi-stance) walks an edge, a triangle or a cell; naming the cell by its absence names the reading the turn set aside. A turn that invokes all five stands the whole five-cell, and the Law of 5s (`lar:///ha.ka.ba/lares/api/mu/the-law-of-5s`) finds its form here: five vertices, and the shape a mind takes when it reads in four directions at once.
+Reading by the shape: a declared multi-stance turn walks an edge, a triangle, or a cell; naming the cell by its absence names the reading the turn set aside. A turn that invokes all five stands the whole five-cell, and the Law of 5s (`lar:///ha.ka.ba/lares/api/mu/the-law-of-5s`) finds its form here: five vertices, and the shape a mind takes when it reads in four directions at once.
 
 <<~/ahu>>
 
@@ -214,35 +185,7 @@ Reading by the shape: a multi-stance turn (#/multi-stance) walks an edge, a tria
 
 The naya↔predication relationship grounds in the Jain canon: Umāsvāti's //Tattvārtha Sūtra// 1.34–35 (five standpoints unfolding to seven), Matilal's two-wings framing of anekānta, and Akalaṅka's //krama/////yugapad// distinction that sets the `avaktavya` pole apart. The extracted derivation lives in docs space; Discordian witness texts rest in library space.
 
-<<~ loulou uri=`lar:///ha.ka.ba/lares/docs/mu/the-syad-perspectives#/provenance`>>
-
-```toml
-family = "reference"
-lifecycle = "template"
-label = "archive-source-shelf"
-payload = {
-  when = ["need derivation", "need provenance", "need extracted archive source"],
-  priority = "support",
-  retain = true
-}
-```
-
-<<~/pranala>>
-
 <<~ loulou uri=`lar:///ha.ka.ba/lares/library/discordia/malaclypse-the-younger/are-discordians-serious#/reading`>>
-
-```toml
-family = "reference"
-lifecycle = "template"
-label = "library-source-shelf"
-payload = {
-  when = ["need discordian witness", "need stance plurality source", "need seriousness boundary"],
-  priority = "support",
-  retain = true
-}
-```
-
-<<~/pranala>>
 
 The invariant stays here.
 
@@ -288,6 +231,6 @@ syad-7 = [
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;NYWNeZT_DqFu2gzlNdadpezK2HuKRkkpDFod9iQ11hs`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;cdZqhOeeZH0wHSSTtcYBe_at2cGaenpflJ_V_5mf-BA`>>
 
 <<^ code=`&#x0004;` to=`?`>>
