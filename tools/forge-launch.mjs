@@ -277,8 +277,13 @@ async function cutBench(branch, { checkout = "/checkout", repos = "/lar/realms/f
   try { await run(cut.bench); await unmark(cut.bench); }
   catch (error) {
     if (!cut.fresh) await unmark(cut.bench);
-    // A fresh bench that failed leaves nothing behind; an adopted half-made one stays for the next retry.
-    if (cut.fresh) await withMirrorLock(mirror, () => exec("git", ["-C", mirror, "worktree", "remove", "--force", cut.bench]));
+    // A fresh bench that failed leaves nothing behind; an adopted half-made one stays for the next retry. The cleanup never
+    // speaks over the failure: where git no longer lists the bench as a worktree, the directory goes and git prunes its entry,
+    // and the provisioning error stays the one the caller reads.
+    if (cut.fresh) await withMirrorLock(mirror, async () => {
+      try { await exec("git", ["-C", mirror, "worktree", "remove", "--force", cut.bench]); }
+      catch { await rm(cut.bench, { recursive: true, force: true }); await exec("git", ["-C", mirror, "worktree", "prune"]); }
+    });
     throw error;
   }
   return cut.bench;

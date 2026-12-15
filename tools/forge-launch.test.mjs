@@ -1,5 +1,5 @@
 import { test } from "node:test";
-import { readFileSync } from "node:fs";
+import { readFileSync, rmSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { createHash } from "node:crypto";
 import { run } from "./summon-launch.mjs";
@@ -155,6 +155,10 @@ test("library mirror cuts exclusive linked benches and fetches without moving he
   equal(git("-C", other, "rev-parse", "HEAD"), git("-C", source, "rev-parse", "HEAD"));
   await rejects(provisionBench("bench/fail", { ...opts, provision: async () => { throw new Error("provision failed"); } }), /provision failed/);
   const recovered = await provisionBench("bench/fail", opts);
+  // A provisioning failure that also unlinks the bench from git still reads as itself, never as the cleanup's refusal.
+  const unlinked = async (bench) => { rmSync(join(bench, ".git"), { force: true }); throw new Error("provision unlinked"); };
+  await rejects(provisionBench("bench/unlinked", { ...opts, provision: unlinked }), /provision unlinked/);
+  match(await provisionBench("bench/unlinked", opts), /bench-/);
   match(recovered, /bench-/);
 });
 
