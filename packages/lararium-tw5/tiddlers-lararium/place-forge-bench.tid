@@ -1,0 +1,16 @@
+title: lar:///ha.ka.ba/lararium/place/forge-bench
+type: text/vnd.tiddlywiki
+realm: forge
+host-boundary: forge-container-worktree
+custody-class: forge-realm-projection
+caps: codex-cli claude-cli
+grants: writer reader surveyor
+shell: yes
+web: unknown
+edit: yes
+lares-door: unknown
+doors-only: no
+toolchain: git node
+evidence: tools/forge-launch.mjs; tools/summon-launch.mjs; shrine Stream 7
+
+A forge bench supplies a worktree and build tools. Its projection carries the forge realm; access to other records still needs the appropriate door and grant.
