@@ -57,10 +57,7 @@ More detailed crystal and MemPalace work can gather in docs space until it harde
 
 !! Source Shelf
 
-```toml
-when = ["need crystal mechanics", "need continuity research", "need memory-system archaeology"]
-```
-<<~/pranala>>
+<<~ loulou uri=`lar:///ha.ka.ba/lares/docs/crystal`>>
 
 Crystal mechanics and session-carry work accumulate there.
 This child meme keeps the cold-hydration contract small.
@@ -77,6 +74,6 @@ This child meme keeps the cold-hydration contract small.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;FuvY-x11yqPIxnmLNu56erireFOS1TiLb9EI6WcJuTs`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;0wTC-npItL-Cc3kyONY65NlKClXQVRkcs_1eJeTcn-I`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -39,18 +39,6 @@ Permanent identity home for Ink-Clerk.
 
 <<~/ahu>>
 
-<<~ ahu slot=`#/entry`>>
-
-```toml
-family = "hydration"
-lifecycle = "template"
-dir = "up"
-label = "parent-index-entry"
-```
-<<~/pranala>>
-
-<<~/ahu>>
-
 <<~ ahu slot=`#/corpus`>>
 
 !! Corpus
@@ -161,6 +149,6 @@ How Ink-Clerk colors each Voice register when they speak through her archival-pr
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;gH7SmVt-SxnLME5zv46567dzfO4-SQPa-avXrmvRKcE`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;LOK19oxoB7D003TU-0vaCB2Qby1PtWm7bx6OwIWF7dQ`>>
 
 <<^ code=`&#x0004;` to=`?`>>

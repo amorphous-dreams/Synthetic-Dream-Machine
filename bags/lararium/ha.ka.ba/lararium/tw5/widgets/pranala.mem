@@ -30,7 +30,7 @@ uri-path      = "ha.ka.ba/lararium/tw5/widgets/pranala"
 
 !! The Permanent Parse Exception
 
-Pranala keeps a permanent JS exception in `lar-sigil.ts`. Its arrow syntax — FROM `->` TO plus keyword attributes — stands structurally apart from the `<<~ WORD ARGS>>` shape every other sigil wears, so `findNextMatch` matches it directly BEFORE compound dispatch fires. `PRANALA_OPEN_RE` and `matchPranalaOpenAt` in `lar-sigil-shared.ts` carry that match.
+Pranala keeps a permanent JS exception in `lar-sigil.ts`: `findNextMatch` claims it directly BEFORE compound dispatch fires, because its pair carries a direction — `from=` names where the edge stands, `to=` where it points. The pair and `slot=` read as plain named values through `readSigilAttrs`, the one reader every sigil's values pass through; a call naming no `from` or no `to` opens nothing. `PRANALA_HEAD_RE` and `matchPranalaOpenAt` in `lar-sigil-shared.ts` carry that match, and the depth-zero closer walk decides the form: a `<<~/pranala>>` that the opener claims makes a block, its absence a leaf.
 
 The sibling exception, `pranala-header`, spends `?` as a self-reference token for this carrier: `<<~ ? -> uri>>`. It parses in the same pre-dispatch pass and renders through its own cascade.
 
@@ -66,6 +66,6 @@ The shipped template renders a `<span class="lar-pranala">` carrying `data-from`
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;iOmcBaDs4JZwAcSwYizmEd21en7FuPMtTDP_XWH7b08`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;WRSaZnikuJQ8sTl1zc74R5HZAnbDCvYlLmc8Qoiu7N4`>>
 
 <<^ code=`&#x0004;` to=`?`>>

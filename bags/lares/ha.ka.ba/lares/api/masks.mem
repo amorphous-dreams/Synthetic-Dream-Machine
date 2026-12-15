@@ -31,14 +31,6 @@ Grammar and stacking law stand at `lar:///ha.ka.ba/lares/api/voices#/mask-layer`
 
 <<~ loulou uri=`lar:///ha.ka.ba/lares/api/voices#/mask-layer`>>
 
-```toml
-family = "hydration"
-lifecycle = "template"
-dir = "up"
-label = "parent-index-entry"
-```
-<<~/pranala>>
-
 <<~/ahu>>
 
 <<~ ahu slot=`#/taxonomy`>>
@@ -132,6 +124,6 @@ gates, so masks share the apron and no collision rule arbitrates them.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;_N4QCqvzmfE8Pht0RICZn0jGDe-YJHSrFXx5WM2Pkkg`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;ratksfbSaYhrVKG-ZhTt-JF7O3bk5xKRj6o1mHzIFmw`>>
 
 <<^ code=`&#x0004;` to=`?`>>

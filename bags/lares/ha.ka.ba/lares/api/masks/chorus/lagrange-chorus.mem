@@ -34,18 +34,6 @@ The Lagrange Chorus holds a stable position between multiple lararium nodes — 
 
 <<~/ahu>>
 
-<<~ ahu slot=`#/entry`>>
-
-```toml
-family = "hydration"
-lifecycle = "template"
-dir = "up"
-label = "parent-index-entry"
-```
-<<~/pranala>>
-
-<<~/ahu>>
-
 <<~ ahu slot=`#/concept`>>
 
 !! Concept
@@ -154,6 +142,6 @@ Stage position applies to the Lagrange Chorus as a whole unit. How individual no
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;3Ws2Rz5Ny3VijTT2E5b4EqSFxFTPPbl0GmUL09zx-cU`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;zX5fw-SnohBVY5DonW7yLRaJ1G7VXnGkEDumg_1W34c`>>
 
 <<^ code=`&#x0004;` to=`?`>>

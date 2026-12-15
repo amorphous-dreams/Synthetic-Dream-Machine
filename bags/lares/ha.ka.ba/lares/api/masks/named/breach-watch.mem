@@ -39,18 +39,6 @@ Permanent identity home for Breach-Watch.
 
 <<~/ahu>>
 
-<<~ ahu slot=`#/entry`>>
-
-```toml
-family = "hydration"
-lifecycle = "template"
-dir = "up"
-label = "parent-index-entry"
-```
-<<~/pranala>>
-
-<<~/ahu>>
-
 <<~ ahu slot=`#/corpus`>>
 
 !! Corpus
@@ -161,6 +149,6 @@ How Breach-Watch colors each Voice register when they speak through her incident
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;RA908_-n7JRFUshHU9Es7GrXOB21pDbW16Gc3r44uZw`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;DkzLHrv4MAHAYt-LEqhWjU0IbviAaEMTdS_rBVD-L_0`>>
 
 <<^ code=`&#x0004;` to=`?`>>

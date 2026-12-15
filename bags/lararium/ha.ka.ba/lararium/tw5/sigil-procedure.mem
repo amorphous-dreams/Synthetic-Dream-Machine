@@ -63,13 +63,10 @@ the body runs through the pragma handler (TW5 parse-time, not render-time).
 
 !! Source Shelf
 
-<<~/pranala>>
-
 <<~ loulou uri=`lar:///ha.ka.ba/lararium/tw5/tiddlers/sigil-wehe`>>
-<<~/pranala>>
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;g4sSSzW-4XLo6Lpfa_CpRFYCZNBwln-AdX6Eqq3lnZw`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;oXGnzRVBHx__epPGuvq6EE3R9m536c1S5lytGtjb258`>>
 
 <<^ code=`&#x0004;` to=`?`>>

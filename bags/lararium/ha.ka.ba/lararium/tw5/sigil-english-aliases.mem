@@ -60,17 +60,6 @@ the canonical dispatch through the Hawaiian implementation.
 
 <<~/ahu>>
 
-<<~ ahu slot=`#/source-shelf`>>
-
-!! Source Shelf
-
-<<~/pranala>>
-<<~/pranala>>
-<<~/pranala>>
-<<~/pranala>>
-
-<<~/ahu>>
-
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;HM613egDA_w5wKA1xiJMfsby4l4J1SKGjSo4dzEvtCM`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;A8XEgA0QRCH9xMu04oAQ7Ih3WRrs9l4gQF9AlHSuLrk`>>
 
 <<^ code=`&#x0004;` to=`?`>>

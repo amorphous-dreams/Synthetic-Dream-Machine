@@ -39,18 +39,6 @@ Permanent identity home for Map-Wisp.
 
 <<~/ahu>>
 
-<<~ ahu slot=`#/entry`>>
-
-```toml
-family = "hydration"
-lifecycle = "template"
-dir = "up"
-label = "parent-index-entry"
-```
-<<~/pranala>>
-
-<<~/ahu>>
-
 <<~ ahu slot=`#/corpus`>>
 
 !! Corpus
@@ -161,6 +149,6 @@ How Map-Wisp colors each Voice register when they speak through her structural-f
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;wAyRK4Cv7SJjpNERvdzvNQJaSVf6rdQOjUPpn7AgOxg`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;cSuGJVlfAUpQCql2_gPz1ek9IoPukBdGoX2ODiMb9Js`>>
 
 <<^ code=`&#x0004;` to=`?`>>

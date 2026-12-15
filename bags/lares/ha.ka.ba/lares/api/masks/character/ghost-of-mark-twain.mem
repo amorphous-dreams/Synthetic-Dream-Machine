@@ -34,18 +34,6 @@ Its mask grammar reads at `lar:///ha.ka.ba/lares/api/voices#/mask-layer`; its pa
 
 <<~/ahu>>
 
-<<~ ahu slot=`#/entry`>>
-
-```toml
-family = "hydration"
-lifecycle = "template"
-dir = "up"
-label = "parent-index-entry"
-```
-<<~/pranala>>
-
-<<~/ahu>>
-
 <<~ ahu slot=`#/corpus`>>
 
 !! Corpus
@@ -153,6 +141,6 @@ Remaining Voices — Gatekeeper, Lorekeeper, Scryer, Artificer, Advocate, Diplom
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;b-Kf7N5ZIn8LJYDI6iT90x8mjpes-V7KQNYASS0-bFs`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;Yo0g413qR_8eFClKB8kKkas-IeSEA1iGBbiVy9IJDeg`>>
 
 <<^ code=`&#x0004;` to=`?`>>

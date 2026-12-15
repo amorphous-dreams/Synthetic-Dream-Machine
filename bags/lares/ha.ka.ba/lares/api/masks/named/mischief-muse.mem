@@ -39,18 +39,6 @@ Permanent identity home for Mischief-Muse. The Voice house entry carries structu
 
 <<~/ahu>>
 
-<<~ ahu slot=`#/entry`>>
-
-```toml
-family = "hydration"
-lifecycle = "template"
-dir = "up"
-label = "parent-index-entry"
-```
-<<~/pranala>>
-
-<<~/ahu>>
-
 <<~ ahu slot=`#/corpus`>>
 
 !! Corpus
@@ -189,6 +177,6 @@ These notes require live session observation before they can be written with con
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;kDBWV9ZNE39dzkqlV5oiNLOW5nl9mi-wAcN9gmiZxlQ`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;_7U3CRdrXUgCfd6SpePrA7UGxTWBpQLHKvVWSz8iZXg`>>
 
 <<^ code=`&#x0004;` to=`?`>>
