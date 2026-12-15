@@ -865,7 +865,7 @@ test("a hand act the forge asks lands as one named record per relation: the door
   deepStrictEqual(landed, [["t", "refused"], [act.title, "hand-act"]]);
 });
 
-test("the forge passes the exact wake title to the launch cap", async () => {
+test("the forge passes the exact wake title to the launch cap, led by the forge wiki that holds it (ah.finds.its-stream)", async () => {
   const { actOn } = await import("./forge-launch.mjs");
   const title = "lar:///ha.ka.ba/memory/wake/1234567890abcdef";
   let passed;
@@ -873,7 +873,7 @@ test("the forge passes the exact wake title to the launch cap", async () => {
     launch: async (args, deps) => { passed = args; deps.out(JSON.stringify({ ok: true })); },
     probe: async () => ({ ok: true }), back: async () => {},
   });
-  ok(passed.includes(`breath=${title}`));
+  ok(passed.includes(`breath=forge:${title}`), passed.join(" "));
 });
 
 test("the keeper's open-ask read and Talos's land tag stand as one: Vulcan's pass names the tag Talos lands by", async () => {

@@ -401,6 +401,19 @@ test("a launch carries its wake record in LARES_SUMMONED", async () => {
   assert.equal(calls[0].opts.env.LARES_SUMMONED, `cold-reader@${wake}`);
 });
 
+test("a launch carries its wake led by the wiki that holds it (ah.finds.its-stream)", async () => {
+  const { calls, ...deps } = fakeSpawn();
+  const wake = "forge:lar:///ha.ka.ba/memory/wake/owed-1234567890abcdef";
+  const { exit } = await answer(["cap=claude-cli", `prompt=${LINE}`, "cwd=/tmp", `breath=${wake}`], deps);
+  assert.equal(exit, 0);
+  assert.equal(calls[0].opts.env.LARES_SUMMONED, `cold-reader@${wake}`);
+  for (const bad of ["Forge:lar:///ha.ka.ba/memory/wake/x1", ":lar:///ha.ka.ba/memory/wake/x1", "forge:"]) {
+    const refused = await answer(["cap=claude-cli", `prompt=${LINE}`, "cwd=/tmp", `breath=${bad}`], deps);
+    assert.equal(refused.out.code, "launch-breath-malformed", bad);
+  }
+  assert.equal(calls.length, 1);
+});
+
 test("a malformed wake cannot enter a launched body's provenance", async () => {
   const { calls, ...deps } = fakeSpawn();
   const { exit, out } = await answer(["cap=claude-cli", `prompt=${LINE}`, "cwd=/tmp", "breath=not-a-wake"], deps);

@@ -71,7 +71,7 @@ async function distillMark(args: ParsedArgs, ctx: C, pet: string): Promise<numbe
 
 /** Land words in this body's own stream tiddler, `<shrine>/<bearing>`; the bearing reads off the summoned wake, never off a guess. */
 async function streamAdd(args: ParsedArgs, pet: string, words: string): Promise<number> {
-  const recordRead = async (a: ParsedArgs, label: string, title: string) => fieldsAndHashOf(await door(a, label, "tiddler-get", { recipe: SPIRIT_RECIPE, title }));
+  const recordRead = async (a: ParsedArgs, label: string, title: string, recipe: string = SPIRIT_RECIPE) => fieldsAndHashOf(await door(a, label, "tiddler-get", { recipe, title }));
   const stream = await streamFromWake(recordRead, args, pet, process.env);
   const receipt = await appendToStream(door, args, spiritOf(pet), stream, words.endsWith("\n") ? words : `${words}\n`);
   const title = `${spiritOf(pet)}/${stream}`;

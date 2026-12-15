@@ -419,6 +419,8 @@ export async function answer(ask, launch = run, probe = readiness, provision = p
 // `om` (a body breathes) or `refused`, then `hum` when a body ends. Events pace, state decides; the
 // answer returns to the forge through the same shore.
 
+/** The recipe the forge wiki answers under: every wake on this shore rests there, and its launch names it (ah.finds.its-stream). */
+export const FORGE_WIKI = "forge";
 /** The forge wiki's projection, as the forge binds it. */
 export const SHORE = "/lar/realms/forge/wikis/forge";
 /** Where asks rest on the shore: the wake msgs, and the land msgs an arm sends Talos (the-forge #/talos-sprite). */
@@ -488,7 +490,7 @@ export async function shoreRecords(shore = SHORE, dirs = ASK_DIRS) {
 export const openAsks = async (shore = SHORE, dirs = ASK_DIRS) => (await shoreRecords(shore, dirs)).map(askOf).filter((a) => a !== null);
 
 /** The forge's one write: a field patch on the ask's own record in the forge wiki, through the house's door. */
-export const putAnswer = (title, fields) => exec("lares", ["put", `title=${title}`, "recipe=forge", `fields=${JSON.stringify(fields)}`]);
+export const putAnswer = (title, fields) => exec("lares", ["put", `title=${title}`, `recipe=${FORGE_WIKI}`, `fields=${JSON.stringify(fields)}`]);
 
 /** The last words of a body's log (its final bytes, whitespace folded to one line), so a return outlives the reap that deletes the log. */
 export const LOG_TAIL_BYTES = 1500;
@@ -541,7 +543,7 @@ export async function actOn(open, put = putAnswer, { launch = run, probe = readi
   if (open.kind === "land") { await talos(open, put); return; }
   let answered, result; const landed = new Promise((resolve) => { answered = resolve; });
   const exited = (code, signal) => { void landed.then(() => put(open.title, humFields(code, signal))).then(() => back({ ...open, result }, code, signal)).catch(() => {}); };
-  try { result = await answer({ ...open.ask, breath: open.title }, launch, probe, provision, { exited }); await put(open.title, answerFields(open, result)); if (result?.code === "forge-relation-broken") await recordHandAct(result, put); }
+  try { result = await answer({ ...open.ask, breath: `${FORGE_WIKI}:${open.title}` }, launch, probe, provision, { exited }); await put(open.title, answerFields(open, result)); if (result?.code === "forge-relation-broken") await recordHandAct(result, put); }
   finally { answered(); }
 }
 

@@ -63,6 +63,16 @@ describe("a summoned breath carries its wake", () => {
     expect(summonedBreath({ LARES_SUMMONED: "ferry" })).toBeNull();
     expect(summonedBreath({ LARES_SUMMONED: "ferry@bad" })).toBeNull();
   });
+  test("a wake that crosses from its wiki names that wiki, and the title reads the same either way (ah.finds.its-stream)", async () => {
+    const { summonedStream, summonedBreath, summonedWake } = await import("../src/summoned-stream.js");
+    const a = "lar:///ha.ka.ba/memory/wake/owed-0123456789abcdef";
+    expect(summonedStream({ LARES_SUMMONED: `ferry@forge:${a}` })).toBe("ferry");
+    expect(summonedWake({ LARES_SUMMONED: `ferry@forge:${a}` })).toEqual({ title: a, recipe: "forge" });
+    expect(summonedBreath({ LARES_SUMMONED: `ferry@forge:${a}` })).toBe(a);
+    expect(summonedWake({ LARES_SUMMONED: `ferry@${a}` })).toEqual({ title: a, recipe: null });
+    expect(summonedWake({ LARES_SUMMONED: "ferry" })).toBeNull();
+    for (const bad of [`ferry@Forge:${a}`, `ferry@:${a}`, `ferry@forge:`, `ferry@for ge:${a}`]) expect(summonedWake({ LARES_SUMMONED: bad })).toBeNull();
+  });
 });
 
 test("a body message carries its wake without overriding an explicit breath", async () => {

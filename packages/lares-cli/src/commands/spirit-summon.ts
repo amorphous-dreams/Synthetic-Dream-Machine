@@ -26,7 +26,7 @@ import {
 } from "@lararium/mesh/spirit-summons";
 import { SPIRIT_PREFIX, findWorkAct, streamsFilterAt, streamsViewText, workSlotActs } from "@lararium/mesh/spirit-stack";
 import { NOTE_MAX, readStream } from "@lararium/tw5/stream-entries";
-import { summonedBreath, summonedStream } from "../summoned-stream.js";
+import { summonedStream, summonedWake } from "../summoned-stream.js";
 import { emit } from "../render.js";
 import { DoorUsage, wordOf, type DoorAnswer } from "./door-call.js";
 import type { ParsedArgs } from "../parse-args.js";
@@ -473,8 +473,9 @@ async function streamWake(ctx: Pick<SummonCtx, "door" | "face">, pet: string, wo
   if (stream === null || stream.pet !== pet) throw new DoorUsage(`stream= names a stream of ${pet}'s own shrine, its #/intent slot or a stream tiddler: \`lares spirit om ${pet} stream=lar:///ha.ka.ba/shrine/spirit/${pet}/<stream>\` (got "${word}")`);
   const live = await shrineHashAt(ctx, "om", stream.shrine);
   if (live === null) throw new SpiritRefusal("shrine-unknown", `shrine-unknown: no whole carrier answers ${stream.shrine} under the face that answered; nothing woke. Read it: \`lares get title=${shq(stream.shrine)} aperture=measure\``, 4);
-  const breath = summonedStream(env) === pet ? summonedBreath(env) : null;
-  const read = breath === null ? null : (await fieldsAt(ctx, "om", breath, FORGE_RECIPE)).fields;
+  // The wake reads under the recipe its launch names (ah.finds.its-stream); a bare title reads where every wake rested, the forge.
+  const breath = summonedStream(env) === pet ? summonedWake(env) : null;
+  const read = breath === null ? null : (await fieldsAt(ctx, "om", breath.title, breath.recipe ?? FORGE_RECIPE)).fields;
   const wake = read !== null && wakeStreamOf(read)?.title === stream.title ? read : null;
   const tag: StreamTag = { pet, bearing: stream.name, instance: streamInstanceOf(pet, stream.title) };
   return { tag, shrine: { uri: stream.shrine, hash: live, pet }, launch: null, lead: streamWakeLines(stream, ctx.face(), wake) };

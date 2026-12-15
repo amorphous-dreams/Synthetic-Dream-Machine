@@ -3,18 +3,22 @@ import { CAS_ROUNDS, SPIRIT_RECIPE, SpiritRefusal, bytesOf, cardField, guardWord
 import { STACK_SLOT, spiritOf, stackBody, stackOf, stackWrite } from "@lararium/mesh/spirit-stack";
 import type { ParsedArgs } from "../../parse-args.js";
 import { wakeStreamOf } from "@lararium/mesh/spirit-summons";
-import { summonedBreath, summonedStream } from "../../summoned-stream.js";
+import { summonedStream, summonedWake } from "../../summoned-stream.js";
 
 type Record_ = SpiritRecord;
 const RECIPE = SPIRIT_RECIPE;
 type Door = (args: ParsedArgs, label: string, verb: string, verbArgs: Record<string, unknown>) => Promise<Record<string, unknown>>;
-type RecordRead = (args: ParsedArgs, label: string, title: string) => Promise<{ fields: Record<string, string>; hash: string | null }>;
+type RecordRead = (args: ParsedArgs, label: string, title: string, recipe?: string) => Promise<{ fields: Record<string, string>; hash: string | null }>;
 
-/** Read the stream from this body's wake; never infer ownership from the pet alone. */
+/**
+ * Read the stream from this body's wake; never infer ownership from the pet alone. THE WAKE READS WHERE IT RESTS
+ * (ah.finds.its-stream): the launch names the recipe that holds it (`LARES_SUMMONED=<pet>@<recipe>:<wake>`, a forge wake
+ * `forge:`), and the read goes there alone; a bare wake title reads relative, under the shrine's own recipe.
+ */
 export async function streamFromWake(recordOf: RecordRead, args: ParsedArgs, pet: string, env: Readonly<Record<string, string | undefined>>): Promise<string> {
-  const wake = summonedBreath(env);
+  const wake = summonedWake(env);
   if (wake === null || summonedStream(env) !== pet) throw new SpiritRefusal("spirit-stream-unidentified", "spirit-stream-unidentified: this write needs the matching summoned wake", 2);
-  const { fields } = await recordOf(args, "ah", wake);
+  const { fields } = await recordOf(args, "ah", wake.title, wake.recipe ?? RECIPE);
   // THE WAKE SPEAKS ITS STREAM (wake.speaks.the-nouns): its `stream` names the tiddler the body writes; an `#/intent` wake writes
   // the stream its act names (the slot holds no words of a body's own). An older wake names its bearing alone.
   const named = fields["to"] === pet ? wakeStreamOf(fields) : null;
