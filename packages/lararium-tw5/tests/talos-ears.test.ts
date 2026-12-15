@@ -5,14 +5,16 @@ import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
 import { HERM_WIKI_SLUG, wikiBagUri } from "@lararium/mesh/wiki-recipe";
 import { type Repo as RepoType } from "@lararium/mesh/automerge";
 import { type LarTiddlerRecord } from "@lararium/mesh/tiddler-store";
-import { FORGE_SLUG, HEARD, RUN, benchBranchOf, talosFeed, talosPass, unreadyWhy, type TalosWiki } from "../src/talos-ears.js";
+import { HEARD, TALOS_PASS, talosWakes, RUN, benchBranchOf, talosFeed, talosPass, unreadyWhy, type TalosWiki } from "../src/talos-ears.js";
 import { GitNalu } from "../src/talos-gates.js";
-import { hearRuns, landWaves, RUN_ASK, type RunWiki, type WaveChannel } from "../src/wave-shore.js";
+import { hearRuns, hearRunsWhileNamed, landWaves, talosGates, RUN_ASK, type RunWiki, type WaveChannel } from "../src/wave-shore.js";
 import { composeWikiEngineSource, wikiEngines, type WikiEngineDeps } from "../src/wiki-engine.js";
 import { makeTiddlerGetReactor, makeTiddlerPutReactor } from "../src/tiddler-verbs.js";
 import type { VerbContext } from "../src/verb-dispatcher.js";
+import { KILO_POINTER, passesOf } from "../src/kilo-place.js";
 import { bootTestWiki, skipNote, wikiSkip } from "./test-wiki.js";
 
+const FORGE_SLUG = "forge";
 const green = { rev: "r1", tree: "t1", staged: "t1", build: "0", tests: "0:a.test.ts 0:b.test.ts", branch: "bench/ahi/ahi.crosses.east" };
 
 describe("ready reads over the run fact", () => {
@@ -78,6 +80,50 @@ describe("Talos's ears read the arm's bench branch", () => {
   });
 });
 
+describe("talos-ears folds into kilo: the wiki's own pointer wakes the ears, never its slug", () => {
+  const pointed = (passes?: string) => {
+    const held = new Map<string, Record<string, string>>();
+    let hear: ((changes: Record<string, unknown>) => void) | null = null;
+    const wiki: RunWiki = {
+      getTiddler: (t) => (held.has(t) ? { fields: held.get(t)! } : undefined),
+      addTiddler: (f) => { const t = String(f["title"]); held.set(t, f as Record<string, string>); hear?.({ [t]: { modified: true } }); },
+      deleteTiddler: (t) => { held.delete(t); hear?.({ [t]: { deleted: true } }); },
+      filterTiddlers: (filter) => [...held.keys()].filter((t) => t.startsWith(filter.slice("[prefix[".length, filter.indexOf("]")))),
+      addEventListener: (_type, fn) => { hear = fn; },
+      removeEventListener: () => { hear = null; },
+    };
+    if (passes !== undefined) held.set(KILO_POINTER, { title: KILO_POINTER, passes });
+    return { held, wiki, heard: () => hear !== null };
+  };
+
+  it("reads the pointer's passes, the defaults where it names none, and none where no pointer stands", () => {
+    expect([...passesOf({ passes: "placement talos" })]).toEqual(["placement", TALOS_PASS]);
+    expect([...passesOf({})]).toEqual(["placement", "proposals"]);
+    expect(passesOf(undefined).size).toBe(0);
+    expect(talosWakes({ get: () => ({ passes: "placement, talos" }) })).toBe(true);
+    expect(talosWakes({ get: () => ({}) })).toBe(false);
+  });
+
+  it("opens the channel only while the pointer names talos, whatever the wiki's slug, and closes it when the pass drops", () => {
+    const channels: Array<WaveChannel & { closed: boolean }> = [];
+    const open = () => { const c = { closed: false, onmessage: null, postMessage: () => {}, close: () => { c.closed = true; } } as WaveChannel & { closed: boolean }; channels.push(c); return c; };
+    const bare = pointed("placement");
+    const leaveBare = hearRunsWhileNamed(bare.wiki, open, "not-the-forge");
+    expect(channels).toHaveLength(0);
+    bare.wiki.addTiddler({ title: KILO_POINTER, passes: "placement talos" });
+    expect(channels).toHaveLength(1);
+    bare.wiki.addTiddler({ title: KILO_POINTER, passes: "placement" });
+    expect(channels[0]!.closed).toBe(true);
+    leaveBare();
+    const forge = pointed("placement talos");
+    const leave = hearRunsWhileNamed(forge.wiki, open, FORGE_SLUG);
+    expect(channels).toHaveLength(2);
+    leave();
+    expect(channels[1]!.closed).toBe(true);
+    expect(forge.heard()).toBe(false);
+  });
+});
+
 describe("a heard yes never outlives its evidence", () => {
   const side = () => {
     const held = new Map<string, Record<string, string>>();
@@ -101,7 +147,7 @@ describe("a heard yes never outlives its evidence", () => {
     forge.held.set(`${RUN}ahi`, { title: `${RUN}ahi`, ...green });
     forge.held.set(`${HEARD}ahi`, { title: `${HEARD}ahi`, ready: "yes", why: "", rev: "r1", tree: "t1" });
     const ear = channel();
-    hearRuns(forge.wiki, ear);
+    hearRuns(forge.wiki, ear, talosGates(FORGE_SLUG));
     expect(forge.held.get(`${HEARD}ahi`)).toMatchObject({ ready: "no", why: "no run", rev: "r1", tree: "t1" });
     expect(ear.sent).toEqual([RUN_ASK]);
   });
@@ -124,7 +170,7 @@ describe("a heard yes never outlives its evidence", () => {
   it("drops a copy the herm's roll leaves out when a herm side reopens", () => {
     const forge = side();
     const ear = channel();
-    hearRuns(forge.wiki, ear);
+    hearRuns(forge.wiki, ear, talosGates(FORGE_SLUG));
     ear.onmessage!({ data: { run: `${RUN}ahi`, fields: green } });
     expect(forge.held.has(`${RUN}ahi`)).toBe(true);
     const herm = channel();
@@ -162,6 +208,8 @@ describe.skipIf(wikiSkip)(`a run put in the herm reaches Talos in the forge wiki
     const settle = () => new Promise((resolve) => setTimeout(resolve, 300));
 
     await put(green);           // the herm holds the run before the forge opens
+    // the forge wiki's own kilo pointer names the talos pass; no slug wakes the ears
+    await makeTiddlerPutReactor(opts)({ recipe: FORGE_SLUG, title: KILO_POINTER, fields: { passes: "placement talos" } }, ctx());
     await heard().catch(() => {});
     await settle();
     expect(await makeTiddlerGetReactor(opts)({ recipe: FORGE_SLUG, title: `${RUN}ahi`, aperture: "arc" }, ctx())).toMatchObject({ tiddler: { fields: green } });

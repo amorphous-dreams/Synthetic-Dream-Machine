@@ -8,16 +8,22 @@ module-type: startup
  * it; it wakes only where the wiki's own pointer (`lar:///ha.ka.ba/lararium/kau/kilo`, a kau of the kilo kumu) stands, and it
  * hears the wiki's change event over the changed titles alone: no background filter, no clock.
  *
- * Two duties, each a pure pass behind ports:
+ * Three duties, each a pure pass behind ports, each run only where the pointer's `passes` names it (placement and proposals
+ * where it names none):
  *   placement (`../kilo-place.ts`): a shrine's `#/intent` slot or one of its streams `<shrine>/<stream>` moving (where an owed
  *       intent stands, a `# owed · …` act), a place record or the pointer moving runs `placePass`, which writes the wake (`place=`,
  *       the herm lanai by default) or leaves the owed intent visibly unmatched; the porch and forge keepers launch.
  *   proposals (`../kilo.ts`): a seat mirror, lane-head fact, Spirit stream entry, dial entry or the held-out map moving (or a
  *       hand moving `$:/state/lares/kilo`) runs `proposePass`, each proposal opened on `$:/StoryList`.
+ *   talos (`../talos-ears.ts`, lar:///ha.ka.ba/memory/rulings/talos-ears-folds-into-kilo): a run fact, a heard record or the
+ *       pointer moving runs `talosPass`; the forge wiki's pointer names it. Talos's judgment (`../talos-gates.ts`) seats at
+ *       `$tw.lares.talos`; the host side feeds it (`../wave-shore.ts`).
  */
 import { DIALS_ROOT } from "../flowstate-dials.js";
 import { proposePass, waveOutOfBand, HELD_OUT_MAP, LANE_HEAD, PROPOSAL, SEAT, STREAM, WAVE, type KiloWiki } from "../kilo.js";
-import { placePass, sourceOf, KILO_POINTER, PLACE } from "../kilo-place.js";
+import { passesOf, placePass, sourceOf, KILO_POINTER, PLACE } from "../kilo-place.js";
+import { talosPass, HEARD, RUN, TALOS_PASS } from "../talos-ears.js";
+import * as gates from "../talos-gates.js";
 import type { LaresTw5Extension } from "../types/lares-globals.js";
 import type { TW5Instance } from "../types/tiddlywiki.js";
 
@@ -65,19 +71,24 @@ export function standKilo(wiki: KiloTw5Wiki): (changes: Record<string, unknown>)
   let busy = false;
   const hear = (changes: Record<string, unknown>): void => {
     // The passes' own writes raise changes of their own; the next tick hears them and answers standing.
-    if (busy || view.get(KILO_POINTER) === undefined) return;
+    if (busy) return;
+    const passes = passesOf(view.get(KILO_POINTER));
+    if (passes.size === 0) return;
     const titles = Object.keys(changes);
-    const placing = titles.some((t) => t === KILO_POINTER || t.startsWith(PLACE));
-    const owed = titles.filter((t) => sourceOf(t) !== null);
-    const proposing = titles.some((t) => t.startsWith(SEAT) || t.startsWith(LANE_HEAD) || t.startsWith(STREAM) || t.startsWith(DIALS_ROOT) || t === HELD_OUT_MAP || t === KILO_STATE
+    const pointer = titles.includes(KILO_POINTER);
+    const placing = passes.has("placement") && titles.some((t) => t === KILO_POINTER || t.startsWith(PLACE));
+    const owed = passes.has("placement") ? titles.filter((t) => sourceOf(t) !== null) : [];
+    const proposing = passes.has("proposals") && titles.some((t) => t.startsWith(SEAT) || t.startsWith(LANE_HEAD) || t.startsWith(STREAM) || t.startsWith(DIALS_ROOT) || t === HELD_OUT_MAP || t === KILO_STATE
       // a wave inside its band, with no proposal standing over it, asks no pass
       || (t.startsWith(WAVE) && (waveOutOfBand(view.get(t)) || view.get(`${PROPOSAL}wave/${t.slice(WAVE.length)}`) !== undefined)));
-    if (!placing && owed.length === 0 && !proposing) return;
+    const hearing = passes.has(TALOS_PASS) && (pointer || titles.some((t) => t.startsWith(RUN) || t.startsWith(HEARD)));
+    if (!placing && owed.length === 0 && !proposing && !hearing) return;
     busy = true;
     try {
       // A place or the pointer moving re-reads every shrine source; a source moving reads itself alone.
       if (placing || owed.length > 0) placePass(view, placing ? undefined : owed);
       if (proposing) proposePass(view);
+      if (hearing) talosPass(view);
     } finally { busy = false; }
   };
   wiki.addEventListener("change", hear);
@@ -89,5 +100,6 @@ export const after = ["startup"];
 export const synchronous = true;
 
 export function startup(): void {
+  if ($tw) ($tw.lares ??= {})["talos"] = gates;
   if ($tw?.wiki) standKilo($tw.wiki as unknown as KiloTw5Wiki);
 }

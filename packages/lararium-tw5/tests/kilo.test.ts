@@ -7,6 +7,7 @@ import { describe, expect, test } from "vitest";
 import { bootTestWiki, wikiSkip, skipNote } from "./test-wiki.js";
 import { proposePass, PROPOSAL, SEAT, LANE_HEAD, HELD_OUT_MAP, type KiloWiki } from "../src/kilo.js";
 import { standKilo, type KiloTw5Wiki } from "../src/modules/kilo.js";
+import { HEARD, RUN } from "../src/talos-ears.js";
 import { KILO_POINTER } from "../src/kilo-place.js";
 import { gaugeTitle } from "../src/flowstate-gauges.js";
 import { dialTitle } from "../src/flowstate-dials.js";
@@ -176,5 +177,19 @@ describe.skipIf(wikiSkip)(`kilo (proposals) in a booted wiki${skipNote}`, () => 
     await new Promise((r) => setTimeout(r, 20));
     expect(e.wiki.tiddlerExists(`${PROPOSAL}summon/herm-eyes`)).toBe(false);
     expect(e.wiki.tiddlerExists(gaugeTitle("ferry"))).toBe(false);
+  });
+  test("the forge's pointer names placement and talos: a run fact lands a heard record and no proposal; a pointer naming none hears no run", async () => {
+    const forge = await bootTestWiki({ tiddlers: [{ title: HELD_OUT_MAP, text: MAP }, { title: KILO_POINTER, kumu: "kilo", passes: "placement talos" }] });
+    standKilo(forge.wiki as unknown as KiloTw5Wiki);
+    forge.wiki.addTiddler({ title: `${RUN}ahi`, rev: "r1", tree: "t1", staged: "t1", build: "0", tests: "0:a.test.ts", branch: "bench/ahi/ahi.crosses.east" });
+    forge.wiki.addTiddler({ title: `${SEAT}weave/1`, status: "live" });
+    await new Promise((r) => setTimeout(r, 20));
+    expect(forge.wiki.getTiddler(`${HEARD}ahi`)?.fields).toMatchObject({ ready: "yes", branch: "bench/ahi/ahi.crosses.east" });
+    expect(forge.wiki.tiddlerExists(`${PROPOSAL}summon/herm-eyes`)).toBe(false);
+    const plain = await bootTestWiki({ tiddlers: [{ title: KILO_POINTER, kumu: "kilo" }] });
+    standKilo(plain.wiki as unknown as KiloTw5Wiki);
+    plain.wiki.addTiddler({ title: `${RUN}ahi`, rev: "r1", tree: "t1", staged: "t1", build: "0", tests: "" });
+    await new Promise((r) => setTimeout(r, 20));
+    expect(plain.wiki.tiddlerExists(`${HEARD}ahi`)).toBe(false);
   });
 });

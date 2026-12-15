@@ -23,7 +23,8 @@
  *       shrine live. `<key>` hashes the source and the act's slug, so a re-read names the same wake.
  *   `lar:///ha.ka.ba/lararium/kilo/unmatched/<key>` stands while no place meets an owed act, naming the clause; it leaves when a
  *       place answers or the act closes.
- *   `lar:///ha.ka.ba/lararium/kau/kilo` the wiki's pointer: kilo wakes only where it stands; its `bound` names the crowding count.
+ *   `lar:///ha.ka.ba/lararium/kau/kilo` the wiki's pointer: kilo wakes only where it stands; its `passes` names the passes it
+ *       runs (`placement`, `proposals`, `talos`; both of the first two where it names none), its `bound` the crowding count.
  *   `lar:///ha.ka.ba/lararium/kilo/crowding` stands, aloud, while more owed intents stay open than the bound.
  */
 import { sha256HexSync } from "@lararium/mesh/crypto";
@@ -39,6 +40,8 @@ export const KILO_POINTER = "lar:///ha.ka.ba/lararium/kau/kilo";
 export const CROWDING = "lar:///ha.ka.ba/lararium/kilo/crowding";
 /** The default summon place: a wake that names no place breathes on the herm lanai (ruling shrine-streams-as-tiddlers). */
 export const DEFAULT_PLACE = "herm-lanai";
+/** The passes a pointer naming none runs: the talos pass wakes only where a pointer names it (the forge wiki's). */
+export const DEFAULT_PASSES: readonly string[] = ["placement", "proposals"];
 export const DEFAULT_BOUND = 12;
 
 export type Fields = Readonly<Record<string, string>>;
@@ -188,6 +191,13 @@ export function wakeFieldsOf(act: OwedAct, placed: string, place: Fields): Recor
     ...(place["doors-only"] === "yes" ? { "doors-only": "true" } : {}),
   };
 }
+
+/** The passes the wiki's pointer names: its `passes` words, or the defaults where it names none; none where no pointer stands. */
+export const passesOf = (pointer: Fields | undefined): ReadonlySet<string> => {
+  if (pointer === undefined) return new Set();
+  const named = (pointer["passes"] ?? "").split(/[\s,]+/).filter(Boolean);
+  return new Set(named.length > 0 ? named : DEFAULT_PASSES);
+};
 
 /** The pointer's bound: the count of open owed intents past which the house names the crowding aloud. */
 export const boundOf = (pointer: Fields | undefined): number => {

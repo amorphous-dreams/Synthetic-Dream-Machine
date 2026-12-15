@@ -148,7 +148,7 @@ Vulcan forged Talos, the bronze automaton who walked Crete's shore, letting true
 * ''Lands the green, turns away the red, holds the unrunnable:'' a green pick pushes to the trunk; a red gate refuses and names the gate; a gate the forge cannot run holds the landing for a host seat, never a silent skip. A trunk that moved under the gate refuses the push, and the arm asks again.
 * ''Answers by stigmergy:'' the verdict lands on the land record and as one line in the asking spirit's working slot, so its next breath reads it.
 * ''Burns the crest's traces at landing:'' the land bench leaves at once; a landed head's breath envelopes and its arm's bench go at the arm's hum.
-* ''Two arms:'' the house arm, the decider (wave, crest and bisect over many heads, `packages/lararium-tw5/src/talos-gates.ts`, hearing through `talos-ears.ts`), runs as wiki code in the forge wiki with its memory as slots of its record, so a restart loses nothing; the domain arm, a thin forge hand (`tools/talos-land.mjs`: git in a land bench, the build, the suites, the push), never a new shim verb (<<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/house-laws#/one-call-shape`>>).
+* ''Two arms:'' the house arm, the decider (wave, crest and bisect over many heads, `packages/lararium-tw5/src/talos-gates.ts`, hearing through `talos-ears.ts`, a pass of kilo's that the forge wiki's pointer names), runs as wiki code in the forge wiki with its memory as slots of its record, so a restart loses nothing; the domain arm, a thin forge hand (`tools/talos-land.mjs`: git in a land bench, the build, the suites, the push), never a new shim verb (<<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/house-laws#/one-call-shape`>>).
 * ''Hands the aftermath back:'' each project's record (`lar:///ha.ka.ba/forge/<project>`) names its landing aftermath; for Synthetic-Dream-Machine the hearth's kūkulu and the contact walk stay Lares (Hearth)'s acts, never Talos's.
 
 <<~/ahu>>
@@ -160,7 +160,7 @@ Vulcan forged Talos, the bronze automaton who walked Crete's shore, letting true
 The Agathos Daimon, the Greek household's good serpent, kept the threshold and the family's fortune; unmixed wine poured to it after the meal. The herm's own sprite (the name stays reserved for it) takes the same two arms as the forge's sprites and acts pono alongside ''Pūlama-Sprite'': Pūlama keeps the keys lit and lent; Agathodaemon keeps the house standing across every crossing and holds the spirits' one circle.
 
 ''The spirits' circle'' (the sprite code stays one shared circle; the shrine lives in whichever wiki the user summons it into):
-* ''Hears every wake'' through the house's change-listener grain (`herm-eyes.ts`, `talos-ears.ts`: they filter the changed titles), never a background filter re-run per change.
+* ''Hears every wake'' through the house's change-listener grain (`kilo`, whose talos pass `talos-ears.ts` carries: it filters the changed titles), never a background filter re-run per change.
 * ''Places by the act, never the role:'' a craft act (a bench, a toolchain) asks a forge; a house act alone (reading, review, door work) wakes a lanai body through the host launch cap that already stands, no forge needed. The forge sprites answer only where a realm's capabilities reach a forge.
 * ''Refuses a broken shrine before any launch,'' and renders the waking card from the shrine's own slots.
 * ''Answers the breath'' (`om` · `refused` · `hum`) on the ask record, under the writing law below.
@@ -213,7 +213,7 @@ A summoned spirit travels like a guild journeyman: it presents its pinned shrine
 What stands between the forge as built and this design, nearest first:
 # The breath token on every envelope, then the burn at hum (#/stigmergy).
 # Talos's land walk runs in the forge (`tools/talos-land.mjs`); arms learn to ask it, and the familiar stops landing by hand.
-# Talos's two arms meet: `talosFeed` ingests the land asks into GitNalu (`talos-gates.ts`, built on the Nalu seats and `wave-crest`, seated in the forge wiki by `talos-ears`); the decider writes each crest as a request record (these heads, in this order), the domain arm answers it with a run record (green, or red naming the gate), and a red crest bisects by asking smaller crests. The domain arm stops reading land asks itself.
+# Talos's two arms meet: `talosFeed` ingests the land asks into GitNalu (`talos-gates.ts`, built on the Nalu seats and `wave-crest`, seated in the forge wiki by `kilo`, where its pointer names the `talos` pass); the decider writes each crest as a request record (these heads, in this order), the domain arm answers it with a run record (green, or red naming the gate), and a red crest bisects by asking smaller crests. The domain arm stops reading land asks itself.
 # The circle moves to Agathodaemon: the forge's shore keeper answers every wake today, a thought arm's included; the breath's house arm moves into wiki code the herm hosts, placing craft acts at a forge and house acts in the lanai, and the forge keeps only its craft hands.
 # Host-seat gates come home to the forge: a drill on a scratch house seats a test hand through the door its command already takes, and the forge image carries what the shim suite needs, so a change under `tools/` lands without holding.
 # Msg between spirits: a breath reads its stream's unanswered msgs on om, and the familiar's hand relay retires.
@@ -238,6 +238,6 @@ What stands between the forge as built and this design, nearest first:
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;WvupmyL-2k2iCrS3UiGy6TGAKxfboOoO0SDXjDB5Y78`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;nMJQIkeOaS6evSgiJSlyLHNhnxupAJxPLcIr7WZPgdM`>>
 
 <<^ code=`&#x0004;` to=`?`>>
