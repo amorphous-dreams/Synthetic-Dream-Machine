@@ -43,8 +43,6 @@ export const PRESENCE_CAP = 16;
 export const PRECOMPACT_CARD_CHARS = 4000;
 /** How many titles #/intent names the wake unfolds. */
 export const ATTENTION_TITLES = 12;
-/** How many times a fold's ash write tries before the line returns to its slot. */
-export const ASH_ROUNDS = 3;
 /** How many times a write reads again over a record that moved under it before it refuses. */
 export const CAS_ROUNDS = 4;
 /**

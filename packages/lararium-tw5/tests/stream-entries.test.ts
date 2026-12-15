@@ -25,7 +25,7 @@ describe("a stream's titles", () => {
   });
 
   test("RED: a bearing reads a three-term ha.ka.ba root, bare or under a lar: URI; a two- or four-term root reads none", () => {
-    for (const ok of ["spirit.names.drop-the-hash", "lar:///spirit.names.drop-the-hash/slice-1", "lar://mara:operator@crossroads/council.options.cuts", "lar:///ha.ka.ba/shrine/spirit/x#/open"]) expect(isBearing(ok), ok).toBe(true);
+    for (const ok of ["spirit.names.drop-the-hash", "lar:///spirit.names.drop-the-hash/slice-1", "lar://mara:operator@crossroads/council.options.cuts", "lar:///ha.ka.ba/shrine/spirit/x#/kulana"]) expect(isBearing(ok), ok).toBe(true);
     for (const bad of ["spirit.names", "a.b.c.d", "skein", "Spirit.Names.Drop", "", "lar:///a.b"]) expect(isBearing(bad), bad).toBe(false);
   });
 

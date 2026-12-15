@@ -11,7 +11,7 @@
  *   RECEIPT  memory-ash's burn (`burnWithAsh`): each burnable entry (with its slots) pins whole into the face's projection git as
  *            one ash commit tagged `ash/<slug>`, the restore drills against that revision, and only then each entry deletes
  *            under the base it reads at that moment (a neighbour's splice may have moved its link). The wiki keeps no ghost:
- *            one ledger line names the commit, the count and the bytes, and the restore reads the record back from the commit
+ *            an `ashed/<slug>` tag marks the burn complete with its count and bytes, and the restore reads the record back from the commit
  *            (`node tools/memory-ash.mjs restore slug=… title=…`).
  *   POOL     `pool=` (or LARES_ASH_POOL) names the projection git; none named, the face's own root holds it
  *            (`faces/<pet name>`, the git `lares surface commit` writes), read for `face=` or the face that answered.
@@ -27,7 +27,6 @@ import { execFileSync } from "node:child_process";
 import { repoRoot } from "@lararium/mesh/node";
 import { createHash } from "node:crypto";
 import { burnWithAsh, readAsh, recordHash, restoreCommand, type BurnWiki } from "@lararium/node";
-import { ashLedgerOf } from "@lararium/mesh/spirit-shrine";
 import { LANDING_FILTER, crestLanes, inScope, landingOf, parseScope, scopeWord, type Landing, type OtakiageScope } from "@lararium/tw5/otakiage-scope";
 import { ASH_READY } from "@lararium/tw5/stream-entries";
 import { findingsOf, foldedIds, laneFold, liftsOf, workFindingsOf, type FoldWorld, type Lift } from "@lararium/tw5/memory-close-fold";
@@ -223,9 +222,9 @@ export async function otakiageScoped(realDoor: OtakiageDoor, ask: OtakiageAsk): 
   if (day === "") {
     throw new SpiritRefusal("otakiage-day-unread", `otakiage-day-unread: no entry carries a modified or created stamp, and the burn day rides a recorded stamp, never the clock; name it: \`lares spirit otakiage scope=${word} day=<YYYY-MM-DD>\`. Nothing burned.`, 2);
   }
-  // THE RESUME: a partial burn's ash tag stands with no ledger line; while an entry of that ash still stands, the rite carries on under that slug
+  // THE RESUME: a partial burn's ash tag stands with no `ashed/` mark; while an entry of that ash still stands, the rite carries on under that slug
   // and burns the entries it left, so one ash holds the whole burn. An entry the retain law reaches now holds; the rest burn.
-  const resumed = await partialAsh(door, R, pool, scope, holds, async (title) => { if (!cache.has(title)) await refresh(title); return cache.get(title) ?? null; });
+  const resumed = await partialAsh(pool, scope, holds, async (title) => { if (!cache.has(title)) await refresh(title); return cache.get(title) ?? null; });
   let hold: string[] = [];
   let burnTitles = burnable;
   if (resumed !== null) {
@@ -298,31 +297,39 @@ export async function otakiageScoped(realDoor: OtakiageDoor, ask: OtakiageAsk): 
     if (entry !== null) ask.residue?.onRecord?.(entry);
   }
   if (!burn.ok) throw new SpiritRefusal(burn.code, `${burn.code}: ${burn.detail}; cure: ${burn.cure}`, 1);
-  // THE BURN'S ONE LEDGER LINE: the git pin is the ash and holds each record whole; the wiki keeps a line naming the commit, the
-  // count and the bytes. A burn cut short writes none, so its ash still reads open to a resume.
+  // THE BURN'S COMPLETION MARK RIDES GIT (lar:///ha.ka.ba/memory/rulings/shrine-streams-as-tiddlers: git holds the ashes, no ash
+  // ledger stands): an annotated `ashed/<slug>` tag on the pin names the count and the bytes. A burn cut short tags none, so its ash
+  // still reads open to a resume.
   const gemCount = ask.residue?.gems.length ?? 0;
-  const ledgerTitle = ashLedgerOf(new Date(`${day}T00:00:00Z`));
-  const wrote = await door("tiddler-put", { recipe: R, title: ledgerTitle, append: `* ${day} · otakiage ${word} burned ${facts.burned} tiddler(s), ${facts.freed} bytes${gemCount > 0 ? `, ${gemCount} gem(s) lifted` : ""} · ash ${slug} at ${burn.sha.slice(0, 12)}`, create: true });
-  if (String(wrote["decision"] ?? "") !== "put") {
-    throw new SpiritRefusal("otakiage-ledger-unwritten", `otakiage-ledger-unwritten: the burn pinned ash ${slug} at ${burn.sha} and removed its tiddlers, but the ledger ${ledgerTitle} answered ${String(wrote["decision"] ?? "nothing")}; the ash tag stands with no ledger line, so a re-run resumes it: \`lares spirit otakiage scope=${word}\`. Restore one entry: ${restoreCommand(slug, "<title>", pool)}`, 1);
+  const done = `${ASHED}${slug}`;
+  try {
+    execFileSync("git", ["-C", pool, "tag", "-f", "-a", done, "-m", `${day} · otakiage ${word} burned ${facts.burned} tiddler(s), ${facts.freed} bytes${gemCount > 0 ? `, ${gemCount} gem(s) lifted` : ""} · ash ${slug} at ${burn.sha.slice(0, 12)}`, burn.sha], { stdio: ["ignore", "ignore", "pipe"] });
+  } catch (e) {
+    throw new SpiritRefusal("otakiage-ash-unmarked", `otakiage-ash-unmarked: the burn pinned ash ${slug} at ${burn.sha} and removed its tiddlers, but the pool ${pool} took no ${done} tag (${e instanceof Error ? e.message.slice(0, 200) : String(e)}); the ash tag stands unmarked, so a re-run resumes it: \`lares spirit otakiage scope=${word}\`. Restore one entry: ${restoreCommand(slug, "<title>", pool)}`, 1);
   }
   return answer({ burned: [...burn.burned].filter((t) => !t.includes("#")), slug, ash: burn.sha, bytes: { before, after: standing() }, restore: restoreCommand(slug, "<title>", pool), gauges });
 }
 
+/** The git tag prefix that marks a burn complete (`ashed/<slug>` beside its `ash/<slug>` pin). */
+export const ASHED = "ashed/";
+
 /**
  * THE PARTIAL ASH a scope left (work/burn-resumes act 2): an ash tag of this scope's
- * kind, rooted in this pool, whose every entry the scope holds and which no ledger line names complete while an entry stands live,
+ * kind, rooted in this pool, whose every entry the scope holds and which no `ashed/` tag marks complete while an entry stands live,
  * names a burn cut short. The first such slug (in sort order) resumes; none standing, a fresh burn pins its own.
  */
-async function partialAsh(door: OtakiageDoor, R: string, pool: string, scope: OtakiageScope, holds: (title: string, fields: Readonly<Record<string, unknown>>) => boolean,
+async function partialAsh(pool: string, scope: OtakiageScope, holds: (title: string, fields: Readonly<Record<string, unknown>>) => boolean,
   live: (title: string) => Promise<{ fields: Fields } | null>): Promise<{ slug: string; roots: string[] } | null> {
-  // THE ASH IS THE GIT HISTORY: the pool's `ash/otakiage-<kind>-*` tags name every burn this scope began, and a burn's one ledger
-  // line names its slug once it completed. A tag with no ledger line stands cut short; a complete burn whose entry a restore brought
-  // back never reads as partial.
+  // THE ASH IS THE GIT HISTORY: the pool's `ash/otakiage-<kind>-*` tags name every burn this scope began, and an `ashed/<slug>` tag
+  // marks one complete. A tag with no mark stands cut short; a complete burn whose entry a restore brought back never reads as partial.
   let tags = "";
-  try { tags = execFileSync("git", ["-C", pool, "tag", "-l", `ash/otakiage-${scope.kind}-*`], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }); } catch { return null; }
-  const ledgers = tiddlersOf(await door("wiki-filter", { recipe: R, filter: `[prefix[${M}state/ashes-]]`, fields: ["title", "text"] }));
-  const slugs = tags.split("\n").map((t) => t.trim().replace(/^ash\//, "")).filter((slug) => slug !== "" && !ledgers.some((l) => String(l.fields["text"] ?? "").includes(`ash ${slug} at `))).sort();
+  let marked = "";
+  try {
+    tags = execFileSync("git", ["-C", pool, "tag", "-l", `ash/otakiage-${scope.kind}-*`], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
+    marked = execFileSync("git", ["-C", pool, "tag", "-l", `${ASHED}otakiage-${scope.kind}-*`], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
+  } catch { return null; }
+  const complete = new Set(marked.split("\n").map((t) => t.trim().slice(ASHED.length)).filter((slug) => slug !== ""));
+  const slugs = tags.split("\n").map((t) => t.trim().replace(/^ash\//, "")).filter((slug) => slug !== "" && !complete.has(slug)).sort();
   for (const slug of slugs) {
     const read = readAsh(pool, slug);
     if (!read.ok) continue;
@@ -406,8 +413,8 @@ export interface FinalHumAnswer {
  *   GATHER   the lane's records, as hum already read them.
  *   PROPOSE  the leaf (`liftsOf`) names each gem and its home: rulings, operator words and open findings to the lane's `finding/<lane>#/findings`,
  *            catmas to the catma store, lessons to the lane's lessons record; an id a home already holds lifts no line twice.
- *   LAND     each home takes its lines (a gem's continuation lines ride with it); no lift-list record lands, since the burn's one
- *            ledger line names the gem count.
+ *   LAND     each home takes its lines (a gem's continuation lines ride with it); no lift-list record lands, since the burn's
+ *            `ashed/` tag names the gem count.
  *   MARK     each lifted entry takes `ash-ready`, folded into its home; every other trace of the lane, its work record among them,
  *            takes the mark too, for the git pin holds each whole.
  *   BURN     o-takiage takes the residue in the same scope (`lane:<lane>`), the lifted entries with it; a refusal rides the answer.

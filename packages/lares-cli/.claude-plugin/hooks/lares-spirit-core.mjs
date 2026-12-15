@@ -242,7 +242,7 @@ export function compactionAsk(pet, inherits = null) {
 export const PRECOMPACT_CHARS = 9_800;
 
 /**
- * The PreCompact text, in the crossing's order: the card's #/open read to the outgoing instance first (the CLI cuts
+ * The PreCompact text, in the crossing's order: the card's #/kulana read to the outgoing instance first (the CLI cuts
  * it short enough that the ask still lands), then the carry ask in fixed slots, a manual /compact's own instructions
  * echoed, then the entries in play.
  */
@@ -356,13 +356,13 @@ export function trueUpText(pet, step, instance = null) {
     ? `the last ${COMPACTION_DISPLAY} landed unfiled (${String(step.unfiled).slice(0, 400)})`
     : `${step.state.turns} turns passed since the session began`;
   const self = typeof instance === "string" && /^[A-Za-z0-9_-]{1,128}$/.test(instance) ? ` instance=${instance}` : "";
-  const open = digestsOf(step?.state?.digests)["#/open"];
+  const open = digestsOf(step?.state?.digests)["#/kulana"];
   return [
     `Lares spirit true-up · ${pet}: ${why}.`,
-    `True the record before the next move: add a line with lares spirit ah ${pet} slot='<slot>' add='<line>' on #/open${self}; ` +
-      `rewrite a slot whole with lares spirit ah ${pet} slot='#/open' file=<path> base=${open ?? "<the slot digest your last om or ah handed back>"}${self}` +
+    `True the record before the next move: add a line with lares spirit ah ${pet} slot='<slot>' add='<line>' on #/kulana${self}; ` +
+      `rewrite a slot whole with lares spirit ah ${pet} slot='#/kulana' file=<path> base=${open ?? "<the slot digest your last om or ah handed back>"}${self}` +
       `${open ? " (the digest as of this session's wake; a later ah hands back the newer one)" : ""}; ` +
-      `measure and fold: lares spirit hum ${pet} (then fold='<slot>' lists each line's digest; line=<n> expect=<digest>${self}). The budget refuses growth; you choose what folds.`,
+      `measure: lares spirit hum ${pet}; to trim a slot, fold='<slot>' lists it with its digest, then write it whole under that digest (git keeps what leaves). The budget refuses growth; you choose what stays.`,
   ].join("\n");
 }
 

@@ -24,7 +24,7 @@ function pool(): string {
 
 const RECORDS = [
   { title: "lar:///ha.ka.ba/kahua/memory/work/drill", fields: { title: "lar:///ha.ka.ba/kahua/memory/work/drill", text: "! Drill\n", tags: "a b" } },
-  { title: "lar:///ha.ka.ba/kahua/memory/work/drill#/open", fields: { title: "lar:///ha.ka.ba/kahua/memory/work/drill#/open", text: "!! Open\n" } },
+  { title: "lar:///ha.ka.ba/kahua/memory/work/drill#/kulana", fields: { title: "lar:///ha.ka.ba/kahua/memory/work/drill#/kulana", text: "!! Open\n" } },
 ];
 
 describe("pin before ash", () => {

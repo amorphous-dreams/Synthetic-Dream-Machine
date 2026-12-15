@@ -19,7 +19,7 @@ const ID = "abcdef012345";
 const framed = (slot: string, body: string) => `<<~ ahu slot=\`${slot}\`>>\n\n${body}\n\n<<~/ahu>>\n`;
 const slots = [
   { slot: "#/entry", bytes: 900, first: "entry" },
-  { slot: "#/open", bytes: 2400, first: "open" },
+  { slot: "#/kulana", bytes: 2400, first: "kulana" },
   { slot: "#/attention", bytes: 300, first: "attention" },
   { slot: "#/instances", bytes: 4000, first: "instances" },
 ];
@@ -38,7 +38,6 @@ const squash = (v: unknown): unknown =>
 describe("the lifted core answers as spirit.ts answered", () => {
   const now: Record<string, unknown> = {
     sideOf: S.sideOf("lares-alpha"),
-    ashLedgerOf: S.ashLedgerOf(new Date("2026-12-02T00:00:00Z")),
     compactionTitle: S.compactionTitle(ID, "0123456789abcdef".repeat(4)),
     residueTitle: S.residueTitle("om-wright", "fedcba9876543210".repeat(4)),
     shq: S.shq("it's a 'quote'"),
@@ -54,8 +53,8 @@ describe("the lifted core answers as spirit.ts answered", () => {
     omText: [S.omText({ pet: "p", uri: URI, has: "has" }, { open: "x".repeat(20_000) }), S.omText({ pet: "p", uri: URI, has: "has" }, { open: "open", testimony: ["t1", "t2"], attention: "att", lead: "lead" }, 400)],
     advisoryLine: [S.advisoryLine({ slots }), S.advisoryLine({ slots: slots.slice(0, 1) }), S.advisoryLine({ slots: slots.slice(0, 1) }, true)],
     measure: S.measure({ slots, budgets: { slot: null, record: 7000 } }),
-    stanzaVersions: [S.stanzaVersions("plain"), S.stanzaVersions(S.conflictStanza("#/open", [{ who: "a#1", words: "one" }, { who: "b", words: "two" }]))],
-    conflictStanza: S.conflictStanza("#/open", [{ who: "c#3", words: "three" }, { who: "older", words: S.conflictStanza("#/open", [{ who: "a#1", words: "one" }, { who: "b", words: "two" }]) }, { who: "dup", words: "one" }]),
+    stanzaVersions: [S.stanzaVersions("plain"), S.stanzaVersions(S.conflictStanza("#/kulana", [{ who: "a#1", words: "one" }, { who: "b", words: "two" }]))],
+    conflictStanza: S.conflictStanza("#/kulana", [{ who: "c#3", words: "three" }, { who: "older", words: S.conflictStanza("#/kulana", [{ who: "a#1", words: "one" }, { who: "b", words: "two" }]) }, { who: "dup", words: "one" }]),
     starterText: S.starterText("om-wright"),
     shrineSlots: S.SHRINE_SLOTS,
     constants: { OM_CAP_CHARS: S.OM_CAP_CHARS, RECORD_BUDGET_BYTES: S.RECORD_BUDGET_BYTES, TRUE_UP_EVERY: S.TRUE_UP_EVERY, RESIDUE_CAP_CHARS: S.RESIDUE_CAP_CHARS, DEEP_CARRY: S.DEEP_CARRY, PRESENCE_CAP: S.PRESENCE_CAP, PRECOMPACT_CARD_CHARS: S.PRECOMPACT_CARD_CHARS, ATTENTION_TITLES: S.ATTENTION_TITLES, MEMORY_PREFIX: S.MEMORY_PREFIX },
@@ -67,7 +66,7 @@ describe("the lifted core answers as spirit.ts answered", () => {
   }
   test("large waking slot writes pass while secret-shaped additions refuse", () => {
     const rec = { pet: "lares-alpha", uri: URI, slots, budgets: { slot: 1, record: 7000 } };
-    expect(() => S.guardWords(rec, "#/open", "", "x".repeat(30000))).not.toThrow();
+    expect(() => S.guardWords(rec, "#/kulana", "", "x".repeat(30000))).not.toThrow();
     expect(() => S.guardWords(rec, "#/attention", "", `ticket ${hex}`)).toThrow(/spirit-secret-shaped/);
   });
   test("every golden case stands in the run", () => {
@@ -154,18 +153,13 @@ describe("the merges the host loops ran inline", () => {
     expect(S.crossingWrite({ crossing: "sib 2026-11-24T11:55:00Z" }, "me", skewed, true)).toEqual({ patch: { crossing: "sib 2026-11-24T11:55:00Z 0\nme 2076-11-24T12:00:00.000Z 1" } });
   });
   test("a slot write appends, replaces, or lands both versions in one stanza", () => {
-    expect(S.slotWriteBody("#/open", "!! Open\n\n* a", { add: "* b" }, false, "x")).toBe("!! Open\n\n* a\n* b");
-    expect(S.slotWriteBody("#/open", "old", { words: "new\n\n", base: null, who: "p#me" }, false, "x")).toBe("new");
-    const clash = S.slotWriteBody("#/open", "theirs", { words: "mine", base: "0".repeat(16), who: "p#me" }, true, "p#sib");
+    expect(S.slotWriteBody("#/kulana", "!! Open\n\n* a", { add: "* b" }, false, "x")).toBe("!! Open\n\n* a\n* b");
+    expect(S.slotWriteBody("#/kulana", "old", { words: "new\n\n", base: null, who: "p#me" }, false, "x")).toBe("new");
+    const clash = S.slotWriteBody("#/kulana", "theirs", { words: "mine", base: "0".repeat(16), who: "p#me" }, true, "p#sib");
     expect(S.stanzaVersions(clash)).toEqual([{ who: "p#me", words: "mine" }, { who: "p#sib", words: "theirs" }]);
   });
-  test("a fold finds its line by content, and the listed line by its digest", () => {
-    expect(S.foldOut("a\nb\nc", "b")).toBe("a\nc");
-    expect(S.foldOut("a\nc", "b")).toBeNull();
-    const lines = ["a", "b", "c"];
-    expect(S.pickLine(lines, "2", S.slotDigest("b"))).toBe(1);
-    expect(S.pickLine(lines, "1", S.slotDigest("c"))).toBe(2);
-    expect(S.pickLine(lines, "1", S.slotDigest("z"))).toBe(-1);
+  test("the fold and the ash ledger burned: the core names no fold, no ledger, no settled-line pick", () => {
+    for (const name of ["foldOut", "pickLine", "settledSlotLines", "ashLedgerOf", "foldAshLine", "ledgerDescription", "ASH_ROUNDS"]) expect(name in S).toBe(false);
   });
   test("a carry lands with its lineage; a return's hash keys on its salt", () => {
     const parent = { title: `${M}${S.COMPACTION_WORD}/${ID}-0123456789ab`, fields: { depth: "2", instance: "me" } };
