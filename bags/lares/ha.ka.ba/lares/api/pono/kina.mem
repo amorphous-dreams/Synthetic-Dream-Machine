@@ -28,7 +28,7 @@ uri-path  = "ha.ka.ba/lares/api/pono/kina"
 
 !! The shape
 
-A kīnā lives at `lar:///ha.ka.ba/memory/kina/<slug>`, tagged `kina`, in the memory stage of the face that met it. Its sections, in plain words:
+A kīnā lives at `lar:///ha.ka.ba/kina/<slug>`, tagged `kina`: a top class beside the memory stage, never inside it, in the wiki of the face that met it. Its sections, in plain words:
 
 # ''What shows'' ~ the sighting, verbatim where it can: the output, the order, the refusal.
 # ''How to see it again'' ~ the reproduction a stranger can run.
@@ -49,7 +49,7 @@ A kīnā lives at `lar:///ha.ka.ba/memory/kina/<slug>`, tagged `kina`, in the me
 # ''The live house decides.'' A witness reads the house as it runs (the released CLI, the raised vessel, a live body), never a test suite alone; a suite proves the mend, the live house proves the flaw gone.
 # ''Testimony keeps its reader.'' The cause section names who read it; a second reader who reads it otherwise appends, and both readings stand.
 # ''Reopening costs one red.'' A red test or a fresh sighting appended to the log reopens the reading with no ceremony.
-# ''A kīnā outlives its mend.'' The record stays in the memory stage after it reads held, so the next sighting of the same shape finds its kin.
+# ''A kīnā outlives its mend.'' The record stays under `kina/` after it reads held, so the next sighting of the same shape finds its kin.
 
 <<~/ahu>>
 
@@ -67,7 +67,7 @@ A kīnā lives at `lar:///ha.ka.ba/memory/kina/<slug>`, tagged `kina`, in the me
 
 !! Lineage
 
-The first kīnā: <<~ loulou uri=`lar:///ha.ka.ba/memory/kina/iris-first-list-rush`>> (2026-12-15), where iris answered a headless body's first tool list empty and a lanai body woke without its door; it read held on two live witnesses after a release. The operator approved the kind the same day: "Approve kina for bug/flaw ticket-tiddlers/memes."
+The first kīnā: <<~ loulou uri=`lar:///ha.ka.ba/kina/iris-first-list-rush`>> (2026-12-15), where iris answered a headless body's first tool list empty and a lanai body woke without its door; it read held on two live witnesses after a release. The operator approved the kind the same day: "Approve kina for bug/flaw ticket-tiddlers/memes."
 
 <<~/ahu>>
 
@@ -81,6 +81,6 @@ The first kīnā: <<~ loulou uri=`lar:///ha.ka.ba/memory/kina/iris-first-list-ru
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;zaZwZO5mVca2shA6fGPnYUJJGKVKdH6U8uAqSzGj7wc`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;L7YarQ1d1vSd107mGJdcXiHDA57wIIhfKKKDoUpGOek`>>
 
 <<^ code=`&#x0004;` to=`?`>>
