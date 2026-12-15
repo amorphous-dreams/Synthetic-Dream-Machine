@@ -447,7 +447,7 @@ export function askOf(fields) {
   const asked = fields.asked || "";
   const opt = (key) => (fields[key] ?? "") === "" ? null : fields[key];
   if (tags.includes(LAND_TAG)) return { title: fields.title, asked, kind: "land", ask: { about: opt("about"), shrine: opt("shrine") } };
-  if (!tags.includes(WAKE_TAG)) return null;
+  if (!tags.includes(WAKE_TAG) || fields.place !== "forge-node") return null;
   return { title: fields.title, asked, kind: "launch", ask: {
     cap: opt("cap"), prompt: opt("prompt"), cwd: opt("cwd"), model: opt("model"), log: opt("log"), branch: opt("branch"),
     ...(fields["doors-only"] === "true" ? { doorsOnly: true } : {}),
