@@ -49,7 +49,7 @@ Every write rides the put law: the root and the entry land through `engine.recor
 
 <<~ ahu slot=`#/takes`>>
 
-!! takes ~ stream · note · to · re · about · verdict · slug · prev · carry · mode · scent · topic · supersedes · work · writer · heard · bearing · mood · stance · aperture · span · drift-ward · seat · model · launch · title · container · face · mu
+!! takes ~ stream · note · to · re · about · verdict · slug · prev · carry · mode · scent · topic · supersedes · work · writer · heard · bearing · breath · mood · stance · aperture · span · drift-ward · seat · model · launch · title · container · face · mu
 
 <<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/container`>>
 <<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/face`>>
@@ -74,6 +74,7 @@ Every write rides the put law: the root and the entry land through `engine.recor
 <<has entity=`arg` name=`writer` params=`takes/words ~ who writes the entry, the seat's floor holder (<pet>:<gesture>); lands as the entry's writer field, the family a crest slices by; a seated bench stamps it`>>
 <<has entity=`arg` name=`heard` params=`takes/seat ~ the writer's seat (its record, or a pet for its first seat): once the entry lands, the seat's heard cursor names it (weave#/hearing); a seated bench stamps it`>>
 <<has entity=`arg` name=`bearing` params=`takes/bearing ~ the ha.ka.ba bearing the writer takes (a three-term root, bare or under a lar: URI); lands as the entry's bearing field, what tells two writers on one Spirit's stream apart`>>
+<<has entity=`arg` name=`breath` params=`takes/title ~ the wake record naming the breath that wrote this entry`>>
 <<has entity=`arg` name=`scent` params=`takes/words ~ recruit, alarm, trail, gather, prime or gift`>>
 <<has entity=`arg` name=`topic` params=`takes/words ~ a lowercase hyphen-joined topic slug`>>
 <<has entity=`arg` name=`supersedes` params=`takes/titles ~ entries this signal supersedes`>>
@@ -190,6 +191,6 @@ The intent door's `prev` keeps its own meaning, a chain head for a co-sign; this
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;CydS2ING-uAD6lYeKQKxfV42NDep4ft5UDNRpG-Q9kw`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;Wr2eWH8JZsMBrImL61c4MDM01rGQ6O2n4Ff-JDOnals`>>
 
 <<^ code=`&#x0004;` to=`?`>>

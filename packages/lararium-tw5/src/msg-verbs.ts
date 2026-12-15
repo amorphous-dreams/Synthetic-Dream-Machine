@@ -271,6 +271,10 @@ async function land(opts: TiddlerVerbOptions, put: VerbReactor, args: Readonly<R
   if (bearing !== null && !isBearing(bearing)) {
     throw new CallRefusal("bearing-malformed", `"${bearing}" reads no bearing: a bearing names a three-term ha.ka.ba root (spirit.names.drop-the-hash), bare or under a lar: URI`, cureCall("msg", { stream, bearing: "<ha.ka.ba root>", note }));
   }
+  const breath = lineOf(args, "breath", "breath");
+  if (breath !== null && !/^lar:\/\/\/ha\.ka\.ba\/memory\/wake\/[0-9a-f]{16}$/.test(breath)) {
+    throw new VerbRefusal("breath-malformed", "breath-malformed: breath names a wake record under lar:///ha.ka.ba/memory/wake/<id16>");
+  }
   const { recipe, view } = await readerViewOf(opts, args, ctx, "msg");
   const entries = entriesIn(view);
   const mine = entries.filter((entry) => entry.stream === stream);
@@ -299,6 +303,7 @@ async function land(opts: TiddlerVerbOptions, put: VerbReactor, args: Readonly<R
   if (supersedes.length > 0) fields["supersedes"] = stringifyList(supersedes);
   if (writer !== null) fields["writer"] = writer;
   if (bearing !== null) fields["bearing"] = bearing;
+  if (breath !== null) fields["breath"] = breath;
   for (const [arg, field] of PANEL) { const value = lineOf(args, arg, field); if (value !== null) fields[field] = value; }
   const launch = args["launch"];
   if (launch !== null && typeof launch === "object") for (const key of LAUNCH_FIELDS) { const value = lineOf(launch as Record<string, unknown>, key, key); if (value !== null) fields[key] = value; }
