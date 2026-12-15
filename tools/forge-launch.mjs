@@ -10,6 +10,7 @@ import { existsSync, watch } from "node:fs";
 import { hostname } from "node:os";
 import { run, LAUNCH_CAPS, WAKE_LINE, bearingWord } from "./summon-launch.mjs";
 import { reap, readBench, processLives, startOf } from "./forge-reap.mjs";
+import { LAND_TAG, talosWalk, forgeHands } from "./talos-land.mjs";
 
 const exec = promisify(execFile);
 const HERE = fileURLToPath(new URL(".", import.meta.url));
@@ -410,8 +411,8 @@ export async function answer(ask, launch = run, probe = readiness, provision = p
 
 /** The forge wiki's projection, as the forge binds it. */
 export const SHORE = "/lar/realms/forge/wikis/forge";
-/** Where asks rest on the shore: the wake msgs. */
-export const ASK_DIRS = ["ha.ka.ba/memory/wake"];
+/** Where asks rest on the shore: the wake msgs, and the land msgs an arm sends Talos (the-forge #/talos-sprite). */
+export const ASK_DIRS = ["ha.ka.ba/memory/wake", "ha.ka.ba/memory/land"];
 /** The tag a body's wake carries. */
 export const WAKE_TAG = "wake";
 
@@ -437,6 +438,7 @@ export function askOf(fields) {
   const tags = tagsOf(fields.tags);
   const asked = fields.asked || "";
   const opt = (key) => (fields[key] ?? "") === "" ? null : fields[key];
+  if (tags.includes(LAND_TAG)) return { title: fields.title, asked, kind: "land", ask: { about: opt("about"), shrine: opt("shrine") } };
   if (!tags.includes(WAKE_TAG)) return null;
   return { title: fields.title, asked, kind: "launch", ask: {
     cap: opt("cap"), prompt: opt("prompt"), cwd: opt("cwd"), model: opt("model"), log: opt("log"), branch: opt("branch"),
@@ -503,8 +505,25 @@ export async function handBack(open, code, signal, { read = shoreRecords, hum = 
   return { pet, bearing };
 }
 
+/** Talos's hands in this forge: the mirror's own lock over every worktree move, the bench volume, the shared provisioning. */
+const walkLand = talosWalk();
+export async function talosHandsHere({ checkout = "/checkout", repos = "/lar/realms/forge/repos", benches = "/forge/benches" } = {}) {
+  const { origin, mirror } = await mirrorPath(checkout, repos);
+  const hands = forgeHands({
+    mirror, benches,
+    refresh: (branch) => withMirrorLock(mirror, () => refreshLocked(origin, mirror, [branch])),
+    provision: async (bench) => { const { args, env } = provisionInvocation(bench, "bench/talos/land"); await exec(process.execPath, args, { env, maxBuffer: 64 * 1024 * 1024 }); },
+    claim: claimBench, release: (bench) => claimed.delete(bench),
+  });
+  const raw = hands.git;
+  // A worktree add or remove on the mirror takes the mirror's lock, as every cut and reap does.
+  hands.git = (args) => args[0] === "-C" && args[1] === mirror && args[2] === "worktree" ? withMirrorLock(mirror, () => raw(args)) : raw(args);
+  return hands;
+}
+
 /** Answer one open ask, and where a body starts, hear its child's end on the same record (after the answer lands). */
-export async function actOn(open, put = putAnswer, { launch = run, probe = readiness, provision = provisionBench, back = handBack } = {}) {
+export async function actOn(open, put = putAnswer, { launch = run, probe = readiness, provision = provisionBench, back = handBack, talos = async (o, p) => walkLand(o, { ...(await talosHandsHere()), put: p }) } = {}) {
+  if (open.kind === "land") { await talos(open, put); return; }
   let answered, result; const landed = new Promise((resolve) => { answered = resolve; });
   const exited = (code, signal) => { void landed.then(() => put(open.title, humFields(code, signal))).then(() => back({ ...open, result }, code, signal)).catch(() => {}); };
   try { result = await answer(open.ask, launch, probe, provision, { exited }); await put(open.title, answerFields(open, result)); if (result?.code === "forge-relation-broken") await recordHandAct(result, put); }
