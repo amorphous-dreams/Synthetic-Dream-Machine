@@ -51,7 +51,7 @@ describe("a spirit verb forwards whole", () => {
 });
 
 describe("a summoned breath carries its wake", () => {
-  test("two wakes preserve the same pet but carry distinct provenance; legacy names still work", async () => {
+  test("two wakes keep one pet and carry distinct provenance; a pet named alone reads with no wake", async () => {
     const { summonedStream, summonedBreath } = await import("../src/summoned-stream.js");
     const a = "lar:///ha.ka.ba/memory/wake/0123456789abcdef";
     const b = "lar:///ha.ka.ba/memory/wake/fedcba9876543210";

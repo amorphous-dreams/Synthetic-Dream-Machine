@@ -16,7 +16,7 @@ export function summonedStream(env: Readonly<Record<string, string | undefined>>
 
 const WAKE = /^lar:\/\/\/ha\.ka\.ba\/memory\/wake\/[0-9a-f]{16}$/;
 
-/** The unique wake carried alongside the pet, or null for legacy and malformed values. */
+/** The wake carried alongside the pet; null where the body names its pet alone (no forge wake started it) or the value reads malformed. */
 export function summonedBreath(env: Readonly<Record<string, string | undefined>>): string | null {
   if (summonedStream(env) === null) return null;
   return (env["LARES_SUMMONED"] ?? "").trim().split("@")[1] ?? null;
