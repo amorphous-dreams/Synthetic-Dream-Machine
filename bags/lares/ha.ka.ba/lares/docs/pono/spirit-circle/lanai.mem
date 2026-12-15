@@ -1,0 +1,104 @@
+<<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>
+
+<<^ code=`&#x0001;` from=`?` to=`lar:///ha.ka.ba/lares/docs/pono/spirit-circle/lanai`>>
+<<^ code=`&#x0002;`>>
+
+```toml meta
+cacheable = false
+role      = "the lanai: the seat a stream takes when every act it holds falls to the house ~ the doors, no bench, no shell, a window onto the sea"
+status    = "draft"
+title     = "lar:///ha.ka.ba/lares/docs/pono/spirit-circle/lanai"
+type      = "text/memetic-wikitext+tiddlywiki"
+uri-path  = "ha.ka.ba/lares/docs/pono/spirit-circle/lanai"
+```
+
+<<~ ahu slot=`#/head`>>
+
+! The Lanai ~ a seat on the porch of the house
+
+A ''lanai'' names the place a stream sits when every act it holds falls to the house: reading, review, research, a survey, a reply through the doors. It holds the house's door and nothing beside it ~ no bench, no shell, no file tool, no branch. A craft act (a build, a commit, a toolchain) never sits here; it wakes on a forge bench.
+
+The porch faces two ways. Inward it reaches the house through `lares mcp aho`, the one MCP server a lanai body mounts. Outward it MAY hold a window onto the sea ~ live web search ~ where its harness carries one. It touches no host file through either.
+
+The gesture (writer, reader, surveyor) names a stream's part in the weave and never its place (<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/weave#/two-hands`>>). The act chooses the seat: a stream whose acts all fall to the house MAY sit on the lanai; a stream holding one craft act sits at a bench.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/the-road`>>
+
+!! The road as built ~ the forge answers the lanai's wake too
+
+# The summons names the seat: `lares msg to=<pet> bearing=<t1.t2.t3> shrine=<uri>@<hash> cap=<cap> model=<slug> doors-only=true`.
+# The wake lands as an ask in the forge wiki (`memory/wake/<id>`, tag `wake`), carrying `doors-only` among its launch fields (`packages/lares-cli/src/commands/spirit-summon.ts`).
+# The forge's shore keeper hears it (`tools/forge-launch.mjs`) and hands `doors-only=true` on to the one launch cap (`tools/summon-launch.mjs`), with `cwd` at the forge's home and no bench cut.
+# The body starts with the house door alone, wakes by `om` on its shrine, works through the doors, lands its carry as lines in the shrine's working slot, and ends by `hum`.
+
+So today a lanai body breathes inside the forge container, a porch built onto the workshop. The forge lends it a process and nothing of its craft. <<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/the-forge#/agathodaemon-sprite`>> names the target: Agathodaemon places a house act on a lanai through the host launch cap, no forge needed.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/per-harness`>>
+
+!! Each harness on the porch
+
+| cap | the door | shell and files | the sea |
+|---|---|---|---|
+| `claude-cli` | `--strict-mcp-config --mcp-config <lares only>`, tools allowed as `mcp__lares` | `--tools ""` drops every built-in tool | none yet: the dropped tools take WebSearch and WebFetch with them |
+| `codex-cli` | `-c mcp_servers.lares.*` | `-c features.shell_tool=false`, sandbox `read-only` | `--search` (live web search; Codex takes it before `exec` alone and refuses it after) |
+| `copilot-cli` | `--additional-mcp-config <lares only>`, `--available-tools lares`, `--disable-builtin-mcps` | none | none |
+
+Each takes the boot seed in its system slot; Copilot holds none, so the seed leads its prompt. Copilot starts ONLY on the porch: a bare Copilot launch refuses `launch-copilot-doors-only` by name. Every body carries `LARES_SUMMONED=<pet>`, so a hand verb inside refuses it (<<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/mixed-model-swarm#/the-launch`>>).
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/what-the-porch-holds`>>
+
+!! What the porch holds, and what it never holds
+
+* ''It holds the doors.'' Every read, put, msg and act a body makes crosses `lares mcp aho`; the house's own refusals answer it by name, as they answer any seat.
+* ''It holds the shrine.'' A lanai arm reads `#/entry`, `#/kulana` and `#/work-drives` before each step and lands its carry as one timestamped line per finding in the working slot. Append order proves sequence; the stamp only labels.
+* ''It holds the sea, where the harness carries it.'' A finding from the sea lands with its URL, and marks what it read whole apart from what it read off a summary. The sea answers as testimony, never as canon.
+* ''It never holds a bench.'' No worktree, no branch, no commit, no toolchain. A lanai arm that finds a craft act owed names it in the shrine for a forge arm to take, and never reaches for a hand.
+* ''It never holds the host.'' No file, no process, no environment beyond the door. The porch keeps hospitality toward the mind on it; the seat itself carries the shape, never a guard against the guest.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/target`>>
+
+!! Toward the target ~ the lanai as an affordance a realm declares
+
+The built road keeps the porch on the workshop. The target model reads the lanai as its own affordance:
+
+* A realm or wiki declares whether it reaches a lanai seat, the way it declares a forge's terms. A record describes the seat; it never grants (<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/affordance`>>).
+* Agathodaemon hears the wake, reads the act, and places a house act on a lanai where one stands in reach; a craft act on a forge; an act that matches neither stays visibly unmatched, named by the capability it lacks, never by a host's name (<<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/house-laws#/isomorphic-by-intent`>>).
+* A wake heard while no lanai stands waits whole in the circle's journal and replays in counted order at the next light, never by a clock.
+* The sea's window rides the harness's own flag on every cap that carries one; a cap without a window says so in the table above.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/open`>>
+
+!! Open
+
+* Whether the Claude porch takes WebSearch and WebFetch beside the door, as Codex takes `--search`.
+* Which host runs a lanai body when no forge stands: the host launch cap the target names, or a browser vessel's own seat.
+* The circle's journal for a dark house: a sprite inside the vessel cannot run while the house sleeps, so the ask must wait in a record the next light reads.
+* A lanai arm and a forge arm on one shrine: the parallel-streams test (two arms of one spirit, 2026-12-15) held two-way contact through the working slot; more arms and a crowding bound stay untested.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/edges`>>
+
+!! Edges
+
+* <<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/spirit-circle`>> holds the circle the lanai serves.
+* <<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/spirit-circle/forge`>> holds the bench the lanai never takes.
+* <<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/spirit-circle/hearing`>> carries the wake roads.
+* <<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/the-forge`>> names Agathodaemon, the placement and the shore.
+* <<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/weave`>> holds the two hands and the gesture.
+
+<<~/ahu>>
+
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;HGKyktCaCH61q6GvB8EalaCoVT4cJe43SycBtUevtQg`>>
+
+<<^ code=`&#x0004;` to=`?`>>
