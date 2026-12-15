@@ -91,7 +91,7 @@ import type { TW5Engine } from "./tw5-vm.js";
 import { ReceiptCapabilityUnavailable, type ReceiptCapability, type ReceiptHold } from "./receipt.js";
 import type { LaresTw5Extension } from "./types/lares-globals.js";
 import { splitBodyTiddler, quoteblockFence } from "./deserializer.js";
-import { familyRefsOf, retitleSlotsInWiki, wikiFamilyView, type FamilyRenameWiki } from "./place-meme.js";
+import { familyRefsOf, framedRootOf, retitleSlotsInWiki, wikiFamilyView, type FamilyRenameWiki } from "./place-meme.js";
 import { LandedLedger, same, sameWithStamp } from "./landed-ledger.js";
 import { naluFieldsOf, naluLands } from "./nalu-form.js";
 import { islandTap } from "@lararium/mesh/nalu";
@@ -1943,6 +1943,15 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader {
     let task: Promise<void>;
     if (state !== null) {
       const fields = extractFields(this.tw5, state);
+      // THE PLACEMENT LAW AT THE SHORE. A framed meme root (the carrier type, a SOH head still in its text) never leaves whole:
+      // the engine's own face places it over the wiki, and the records the placement lands drain as any hand's do. A placement
+      // the gate refuses leaves the title owed, the refusal on the alert rail. A draft persists whole until it saves back.
+      if (fields["draft.of"] === undefined && framedRootOf({ ...fields, title }) !== null) {
+        this.handed.delete(title);
+        this.lastFlushWrote.set(title, false);
+        await this._placeFramedRoot(title, String(fields["text"] ?? ""));
+        return;
+      }
       const draft = fields["draft.of"] !== undefined ? this.draftBook.get(title) : undefined;
       if (fields["draft.of"] !== undefined) { delete fields[DRAFT_BASE_BAG]; delete fields[DRAFT_BASE_HEADS]; }
       if (draft?.baseBag) Object.assign(fields, draftBaseFields(draft));
@@ -2322,6 +2331,21 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader {
       this.drain.mark(rider.uri);
       this._raiseUnsaved(rider.uri, bag, error);
     }
+  }
+
+  /**
+   * Place a framed root through the engine's meme face (`$tw.lares.meme.place`, the three-way gate over the wiki): the root
+   * and its slots land in the wiki as their records, and each drains as its own owed title. A refusal throws, and the title
+   * stays owed with the refusal on the alert rail.
+   */
+  private async _placeFramedRoot(title: string, text: string): Promise<void> {
+    const face = (this.tw5.$tw as unknown as LaresTw5Extension).lares?.meme;
+    if (!face) throw new Error(`framed-root-unplaced: "${title}" holds a framed meme and this engine carries no meme face to place it`);
+    const answer = await face.place(title, text);
+    const receipt = answer.decision === "owed" ? await answer.settled! : answer;
+    if (receipt.decision === "ingest" || receipt.decision === "noop") return;
+    const why = receipt.reason ?? receipt.warnings[0] ?? receipt.diagnostics[0]?.message ?? receipt.decision;
+    throw new Error(`framed-root-refused: the gate answered ${receipt.decision} over "${title}": ${why}`);
   }
 
   /**
