@@ -1977,8 +1977,8 @@ describe.skipIf(wikiSkip)(`the reader's view: a filter and a render compute over
     const SEALED = bagUri("sealed");
     const SHRINE = "lar:///ha.ka.ba/shrine/spirit/sealed-pet";
     r.engine.wiki.addTiddler({ title: "Sealed report", description: "the sealed tagline", text: `sealed body ${"x".repeat(400)}`, "$origin-bag": SEALED });
-    r.engine.wiki.addTiddler({ title: SHRINE, type: "text/memetic-wikitext+tiddlywiki", role: "the sealed role", text: "<<~ kahea ahu slot=`#/open`>>", "$origin-bag": SEALED });
-    r.engine.wiki.addTiddler({ title: `${SHRINE}#/open`, type: "text/memetic-wikitext+tiddlywiki", "$fragment-parent": SHRINE, "$slot": "#/open", text: "!! Sealed loops\n\n* a sealed line", "$origin-bag": SEALED });
+    r.engine.wiki.addTiddler({ title: SHRINE, type: "text/memetic-wikitext+tiddlywiki", role: "the sealed role", text: "<<~ kahea ahu slot=`#/kulana`>>", "$origin-bag": SEALED });
+    r.engine.wiki.addTiddler({ title: `${SHRINE}#/kulana`, type: "text/memetic-wikitext+tiddlywiki", "$fragment-parent": SHRINE, "$slot": "#/kulana", text: "!! Sealed loops\n\n* a sealed line", "$origin-bag": SEALED });
     const only: Cap = async (_access, bag) => (bag === DAEMON ? { ok: true } : { ok: false, reason: "no-grant" });
     const render = makeWikiRenderReactor(r.opts);
     const span = "A:<$text text={{{ [[Sealed report]meme-fold[]] }}}/> B:<$text text={{{ [[$:/temp/lares/secret]meme-fold[*]] }}}/> C:<$text text={{{ [[sealed-pet]spirit-fold[theme]] }}}/> D:<<spirit-unfold pet:\"sealed-pet\" aperture:\"pulse\">>";

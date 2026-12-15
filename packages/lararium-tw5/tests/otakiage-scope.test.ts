@@ -59,8 +59,8 @@ describe("o-takiage reads its scope as a first-class param", () => {
     expect(inScope(lane, lanes, `${root}touch/ferry`, {})).toBe(true);
     expect(inScope(lane, lanes, `${root}touch/ferry-boat`, {})).toBe(false);
     expect(inScope(lane, lanes, `${root}aftermath-invitation/ferry`, {})).toBe(true);
-    expect(inScope(lane, lanes, `${root}stream/oar-22222222-claim`, { stream: "oar", folded: "lar:///ha.ka.ba/shrine/spirit/ferry#/open" })).toBe(true);
-    expect(inScope(lane, lanes, `${root}stream/oar-22222222-claim`, { stream: "oar", folded: "lar:///ha.ka.ba/shrine/spirit/ferry-boat#/open" })).toBe(false);
+    expect(inScope(lane, lanes, `${root}stream/oar-22222222-claim`, { stream: "oar", folded: "lar:///ha.ka.ba/shrine/spirit/ferry#/kulana" })).toBe(true);
+    expect(inScope(lane, lanes, `${root}stream/oar-22222222-claim`, { stream: "oar", folded: "lar:///ha.ka.ba/shrine/spirit/ferry-boat#/kulana" })).toBe(false);
     // The work record receives the fold and never burns under a lane scope.
     expect(inScope(lane, lanes, `${root}forge/ferry`, {})).toBe(true);
     expect(inScope(lane, lanes, `${root}lane-head/ferry`, {})).toBe(true);

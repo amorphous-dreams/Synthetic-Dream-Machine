@@ -7,7 +7,7 @@
  * The pet name does the work. ONE RECORD answers it: `lar:///ha.ka.ba/shrine/spirit/<pet>` (recipe default), a nameless entity the
  * house names by its pet name, holding a stack of what it holds (`@lararium/mesh/spirit-stack`; ruling 2026-11-25-one-spirit-record).
  * The stack reads and writes as the slot `#/has`, one cap per line: `ah slot='#/has' add='<a.b.c> <value>'` strings a cap (its
- * tag and its field in one write), `hum fold='#/has'` unstrings one, and om hands the whole stack as one `has` line. A cap names
+ * tag and its field in one write), a whole write under the stack's digest (`ah slot='#/has' file=- base=<digest>`) unstrings one, and om hands the whole stack as one `has` line. A cap names
  * what the spirit holds and grants nothing (tags gather, ocaps authorize), so any instance strings one. Beneath the pet name a stable `spirit-id` keys
  * the residue, so a rename keeps om, hum and otakiage finding it. Every read and write rides the tiddler door's own daemon
  * verbs (`tiddler-get`, `tiddler-put`, `tiddler-delete`, `wiki-filter`), so the doors' gates stand over each act; a shrine's slot
@@ -22,8 +22,9 @@
  *                                   fence), and hands back each slot's digest.
  *   ah        (true, Discord ⏿)     replace one slot (`file=<path|->` · `text=<words>`) or add one line (`add=<line>`),
  *                                   base-checked; only the waking slots (#/intent, #/kulana) hold a cap; `span=` names the scale the write speaks at and lands as `span-<slot>` beside the last writer
- *   hum       (what remains after the fold, Confusion ◇)   measure each slot; `fold=<slot> line=<n>` moves one line to
- *                                   the ash ledger, and what stays reads as the card; a bare `hum <pet>` does the whole rest:
+ *   hum       (what remains after the fold, Confusion ◇)   measure each slot; `fold=<slot>` lists one slot's lines and its
+ *                                   digest (the fold that moved a line to an ash ledger burned: a hand trims a slot by writing it
+ *                                   whole under that digest, and the face's git keeps the ashes); a bare `hum <pet>` does the whole rest:
  *                                   it folds the pet's own talk by class (settled plain entries, one line per stream in `slot=`,
  *                                   default `#/kulana`; answered findings to the lane's `finding/<lane>#/findings`; protected entries to the
  *                                   day's ask) and, where hum's own lane-head gate reads the lane landed, the lane's other traces
@@ -106,7 +107,7 @@ import type { ParsedArgs } from "../parse-args.js";
 export {
   ATTENTION_TITLES, DEEP_CARRY, MEMORY_PREFIX, OM_CAP_CHARS, PRECOMPACT_CARD_CHARS, PRESENCE_CAP,
   RECORD_BUDGET_BYTES, RESIDUE_CAP_CHARS, SHRINE_SLOTS, TRUE_UP_EVERY,
-  advisoryLine, ashLedgerOf, compactionTitle, conflictStanza, crossingsOf, leaseOf, measure, omText,
+  advisoryLine, compactionTitle, conflictStanza, crossingsOf, leaseOf, measure, omText,
   presenceLine, presenceOf, residueOf, residueTitle, secretCount, shq, sideOf, slotBody, slotDigest, stanzaVersions, starterText,
   testimonyLines,
 } from "@lararium/mesh/spirit-shrine";
@@ -176,7 +177,7 @@ async function foundedRecord(args: ParsedArgs, ctx: Ctx, label: string, pet: str
   return (await resolveRecord(args, label, pet))!;
 }
 
-const { casFields, writeSide, keyOf, readSlot, patchSlot, mergeSlot } = slots(door, recordOf);
+const { casFields, writeSide, keyOf, readSlot, mergeSlot } = slots(door, recordOf);
 const { handHolds, crossingHolds, markCrossing, newShrine } = summons<Ctx>({ door, recordOf, resolveRecord, casFields });
 
 // ── the crossing ──────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -215,9 +216,9 @@ const { latestCarry, joinPresence, om } = omOf<Ctx>({ fieldsOf, petOf, resolveRe
 
 // ── ah ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-const { ah, foldLine, weaveHears, weaveMove, burnToAshes, openCluesLine, streamEntries, foldPut, streamFamilyStands, STREAM_FOLD_SLOT } = ahOf<Ctx>({ petOf, switchOf, foundedRecord, joinPresence, casFields, readSlot, patchSlot, mergeSlot, writeSide, newShrine, crossingHolds });
+const { ah, weaveHears, weaveMove, openCluesLine, streamEntries, foldPut, streamFamilyStands, STREAM_FOLD_SLOT } = ahOf<Ctx>({ petOf, switchOf, foundedRecord, joinPresence, casFields, mergeSlot, writeSide, newShrine, crossingHolds });
 
-const { humDoor } = humOf<Ctx>({ petOf, switchOf, fieldsOf, recordOf, resolveRecord, foundedRecord, readSlot, mergeSlot, writeSide, crossingHolds, joinPresence, latestCarry, foldLine, burnToAshes, streamEntries, foldPut, streamFamilyStands, STREAM_FOLD_SLOT });
+const { humDoor } = humOf<Ctx>({ petOf, switchOf, fieldsOf, recordOf, resolveRecord, foundedRecord, readSlot, mergeSlot, crossingHolds, latestCarry, streamEntries, foldPut, streamFamilyStands, STREAM_FOLD_SLOT });
 
 // ── otakiage ───────────────────────────────────────────────────────────────────────────────────────────────────────
 

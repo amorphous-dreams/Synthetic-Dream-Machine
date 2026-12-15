@@ -1,6 +1,6 @@
 /**
  * spirit-door.test.ts — `lares spirit om | ah | hum | round | residue | otakiage <pet-name>`: the pet name resolves the record,
- * the doors carry every act, a hum folds settled lines to the ash ledger, and otakiage reads a hand.
+ * the doors carry every act, a hum moves no slot line (the fold and the ash ledger burned), and otakiage reads a hand.
  * Wave: lar:///ha.ka.ba/memory/wave/spirit-om-ah-hum
  */
 import { createHash } from "node:crypto";
@@ -47,7 +47,7 @@ vi.mock("../src/env.js", async (orig) => ({
   vesselDid: async () => "0x" + "ab".repeat(32),
 }));
 
-import { cmdSpirit, shrineCarrier, SHRINE_SLOTS, omText, residueOf, slotBody, ashLedgerOf, OM_CAP_CHARS, RECORD_BUDGET_BYTES, MEMORY_PREFIX, RESIDUE_CAP_CHARS } from "../src/commands/spirit.js";
+import { cmdSpirit, shrineCarrier, SHRINE_SLOTS, omText, residueOf, slotBody, OM_CAP_CHARS, RECORD_BUDGET_BYTES, MEMORY_PREFIX, RESIDUE_CAP_CHARS } from "../src/commands/spirit.js";
 import { residueFilter } from "@lararium/mesh/spirit-shrine";
 import { COMPACTION_DISPLAY, COMPACTION_WORD } from "../src/spirit-words.js";
 import { COMMANDS } from "../src/bin/lares.js";
@@ -69,7 +69,6 @@ const ONE = URI;
 const digest = (body: string): string => createHash("sha256").update(body).digest("hex").slice(0, 16);
 const LONG_SLOT = 5000;
 const OPEN = "!! Open\n\n* a loop";
-const LEDGER_TITLE = `${MEMORY_PREFIX}state/ashes-2026-11`;
 const FULL = "sha256:" + "f5".repeat(32);
 const NOW = () => new Date("2026-11-24T12:00:00Z");
 const HAND = () => ({ admit: "hand" }) as never;
@@ -86,7 +85,7 @@ const framed = (slot: string, body: string) => `<<~ ahu slot=\`${slot}\`>>\n\n${
 
 interface StageOpts {
   kind?: "current" | "none"; slotBytes?: Record<string, number>; instances?: string; open?: string; patch?: string; put?: string;
-  titles?: string[]; ledgerStands?: boolean; fields?: Record<string, string>; residue?: Record<string, Record<string, string>>;
+  titles?: string[]; fields?: Record<string, string>; residue?: Record<string, Record<string, string>>;
   backlinks?: Record<string, string[]>; slotTexts?: Record<string, string>; entries?: Array<{ title: string; fields: Record<string, string> }>;
   /** Other familiars whose records stand, by pet name, each with its fields and its #/intent. */
   others?: Record<string, { fields?: Record<string, string>; entry?: string }>;
@@ -96,8 +95,6 @@ interface StageOpts {
   conflicts?: number;
   /** The sibling presence record's fields (presence, wake epoch, crossing, distill mark, last writers); absent, none stands. */
   side?: Record<string, string>;
-  /** The ash ledger's appends answer `refused` this many times before they land. */
-  ledgerRefuse?: number;
   /** The carrier the wiki's fold answers the unfold call, by the rank it names; absent, the wiki's skin answers nothing. */
   carrier?: string | ((rank: string) => string);
   /** What the wiki answers for the weave's fold (`[[<weave>]meme-fold[…]]`); absent, the weave answers nothing. */
@@ -131,7 +128,6 @@ function stage(opts: StageOpts = {}) {
   let conflicts = opts.conflicts ?? 0;
   const fields = { "spirit-id": ID, ...(opts.fields ?? {}) };
   let patchConflicts = opts.patchConflicts ?? 0;
-  let ledgerRefuse = opts.ledgerRefuse ?? 0;
   // The card's live canonical hash: its fields render into the carrier's meta, so a field put on the card moves it, as a slot patch does.
   let rev = 0;
   let plainRev = 0;
@@ -193,16 +189,11 @@ function stage(opts: StageOpts = {}) {
       // title no record holds refuses unless `create` names it. The real reactor's own test rides below.
       const crossed = ["text", "base", "fields", "unset"].filter((n) => args[n] !== undefined && args[n] !== null);
       if (typeof args["append"] === "string" && crossed.length > 0) return { refuse: `append-alone: an append carries no ${crossed.join(", ")}; send those as their own put. Nothing moved.` };
-      const ledger = String(args["title"]).startsWith(`${MEMORY_PREFIX}state/ashes-`);
-      if (ledger && ledgerRefuse > 0) { ledgerRefuse--; return { decision: "refused" }; }
       if ((standing(args["title"]) || isSide(args["title"])) && args["fields"] !== undefined && conflicts > 0) { conflicts--; return { decision: "conflict" }; }
       if (args["title"] === URI && (args["fields"] !== undefined || args["unset"] !== undefined)) {
         Object.assign(fields, (args["fields"] ?? {}) as Record<string, string>);
         for (const gone of (args["unset"] ?? []) as string[]) delete (fields as Record<string, string>)[gone];
         rev++;
-      }
-      if (ledger && typeof args["append"] === "string" && !opts.ledgerStands && args["create"] !== true) {
-        return { refuse: `append-target-missing: no record "${String(args["title"])}" stands to append to; name \`create\` (\`--create\`) to land the words as a new record. Nothing moved.` };
       }
       return { decision: opts.put ?? "put" };
     }
@@ -555,66 +546,31 @@ describe("hum measures and folds", () => {
     expect(data(r)["lines"]).toEqual(["!! Instances", "", "* one", "* two"].map((text, i) => ({ n: i + 1, text, digest: digest(text) })));
   });
 
-  test("the first fold of a month opens its ledger: the append names create, so the door's append-target-missing never answers", async () => {
+  test("--fold names the slot's digest beside its lines: the base a hand's whole write names", async () => {
     stage({ instances: "!! Instances\n\n* one\n* two" });
-    const r = await run(argv(["hum", "lares-alpha"], { fold: "#/instances", line: "3", expect: digest("* one") }));
-    expect(r.exit).toBe(0);
-    expect(puts(LEDGER)).toHaveLength(1);
-    expect(puts(LEDGER)[0]!.args).toMatchObject({ create: true });
-  });
-
-  test("a ledger line carries a record's words redacted under the strict reading", async () => {
-    stage({ instances: `!! Instances\n\n* token ghp_${"A".repeat(36)}\n* two` });
-    await run(argv(["hum", "lares-alpha"], { fold: "#/instances", line: "3", expect: digest(`* token ghp_${"A".repeat(36)}`) }));
-    const append = String(puts(LEDGER)[0]!.args["append"]);
-    expect(append).not.toContain("ghp_");
-  });
-
-  test("--fold --line moves the line out of the record, then burns it to the month's ash ledger once the patch lands", async () => {
-    stage({ instances: "!! Instances\n\n* one\n* two" });
-    const r = await run(argv(["hum", "lares-alpha"], { fold: "#/instances", line: "3", expect: digest("* one") }));
-    expect(r.exit).toBe(0);
-    const verbs = h.calls.map((c) => `${c.verb}:${String(c.args["title"] ?? c.args["uri"])}`);
-    expect(verbs.indexOf(`tiddler-put:${URI}#/instances`)).toBeLessThan(verbs.indexOf(`tiddler-put:${LEDGER}`));
-    expect(String(puts(LEDGER)[0]!.args["append"])).toContain("* one");
-    expect(slotPuts().at(-1)!.args["text"]).toBe("!! Instances\n\n* two");
-    expect((puts(SIDE).at(-1)!.args["fields"] as Record<string, string>)["distilled"]).toBe("2026-11-24T12:00:00.000Z");
-  });
-
-  test("--line names the listed line's digest (--expect); a sibling's fold between the listing and this fold refuses spirit-fold-gone", async () => {
-    stage({ instances: "!! Instances\n\n* one\n* two" });
-    const listed = (data(await run(argv(["hum", "lares-alpha"], { fold: "#/instances" })))["lines"] as Array<{ n: number; text: string; digest: string }>)[2]!;
-    expect(listed.text).toBe("* one");
-    stage({ instances: "!! Instances\n\n* two" });
-    const r = await run(argv(["hum", "lares-alpha"], { fold: "#/instances", line: "3", expect: listed.digest }));
-    expect(error(r).code).toBe("spirit-fold-gone");
-    expect(slotPuts().length > 0).toBe(false);
-    const bare = await run(argv(["hum", "lares-alpha"], { fold: "#/instances", line: "3" }));
-    expect(bare.exit).toBe(2);
-  });
-
-  test("a ledger that refuses past its retries after a landed fold puts the line back in the slot and names it", async () => {
-    stage({ instances: "!! Instances\n\n* one\n* two", ledgerRefuse: 5 });
-    const r = await run(argv(["hum", "lares-alpha"], { fold: "#/instances", line: "3", expect: digest("* one") }));
-    expect(error(r).code).toBe("spirit-ashes-refused");
-    expect(error(r).message).toContain("returned to the slot");
-    expect(puts(LEDGER)).toHaveLength(3);
-    const patches = slotPuts().map((c) => String(c.args["text"]));
-    expect(patches).toEqual(["!! Instances\n\n* two", "!! Instances\n\n* one\n* two\n* one"]);
-  });
-
-  test("a ledger that refuses once retries and lands", async () => {
-    stage({ instances: "!! Instances\n\n* one\n* two", ledgerRefuse: 1 });
-    const r = await run(argv(["hum", "lares-alpha"], { fold: "#/instances", line: "3", expect: digest("* one") }));
-    expect(r.exit, JSON.stringify(r.printed)).toBe(0);
-    expect(puts(LEDGER)).toHaveLength(2);
-  });
-
-  test("a blank line refuses as usage and names the listing", async () => {
-    stage({ instances: "!! Instances\n\n* one" });
-    const r = await run(argv(["hum", "lares-alpha"], { fold: "#/instances", line: "2" }));
-    expect(r.exit).toBe(2);
+    const r = await run(argv(["hum", "lares-alpha"], { fold: "#/instances" }));
+    expect(data(r)["digest"]).toBe(digest("!! Instances\n\n* one\n* two"));
     expect(h.calls.some((c) => c.verb === "tiddler-put")).toBe(false);
+  });
+
+  test("the fold burned (shrine-streams-as-tiddlers): line= refuses usage naming the listing and the whole write, and no ledger nor slot takes a put", async () => {
+    stage({ instances: "!! Instances\n\n* one\n* two" });
+    for (const opts of [{ fold: "#/instances", line: "3", expect: digest("* one") }, { fold: "#/instances", line: "2" }, { line: "3" }]) {
+      const r = await run(argv(["hum", "lares-alpha"], opts));
+      expect(r.exit).toBe(2);
+      expect(JSON.stringify(r.printed)).toContain("base=<digest>");
+    }
+    expect(h.calls.some((c) => c.verb === "tiddler-put")).toBe(false);
+    expect(h.calls.some((c) => String(c.args["title"] ?? "").includes("state/ashes-"))).toBe(false);
+  });
+
+  test("a hand trims a slot by writing it whole under the listed digest; git holds what left, no ash ledger", async () => {
+    stage({ instances: "!! Instances\n\n* one\n* two" });
+    const listed = String(data(await run(argv(["hum", "lares-alpha"], { fold: "#/instances" })))["digest"]);
+    const r = await run(argv(["ah", "lares-alpha"], { slot: "#/instances", text: "!! Instances\n\n* two", base: listed }));
+    expect(r.exit, JSON.stringify(r.printed)).toBe(0);
+    expect(slotPuts().at(-1)!.args["text"]).toBe("!! Instances\n\n* two");
+    expect(h.calls.some((c) => String(c.args["title"] ?? "").includes("state/ashes-"))).toBe(false);
   });
 });
 
@@ -1100,33 +1056,6 @@ describe("the carry lands with its lineage", () => {
   });
 });
 
-describe.skipIf(wikiSkip)(`the burn lands through the real tiddler-put verb${skipNote}`, () => {
-  const DAEMON = bagUri("daemon");
-  async function realPut() {
-    const engine = await bootTestWiki({ tiddlers: [{ title: "lar:///ha.ka.ba/lararium/config/current-wiki-bag", text: DAEMON }] });
-    const composite = new CompositeStore();
-    composite.addLayer({ bagId: DAEMON, store: new MemoryTiddlerStore(DAEMON), writable: true });
-    const put = makeTiddlerPutReactor({ composite, tw5: engine } as never);
-    const ctx = { daemon: composite, invocation: { requestId: "r1" }, cap: async () => ({ ok: true }) } as never;
-    return { engine, put: (args: Record<string, unknown>) => put(args, ctx) as Promise<Record<string, unknown>> };
-  }
-
-  test("the month's first fold opens its ledger, the next appends, and the description lands on its own put", async () => {
-    const real = await realPut();
-    stage({ instances: "!! Instances\n\n* one\n* two\n* three" });
-    const mocked = h.answer;
-    h.answer = (verb, args) => verb === "tiddler-put" && String(args["title"]).startsWith(`${MEMORY_PREFIX}state/ashes-`) ? real.put(args) : mocked(verb, args);
-    const first = await run(argv(["hum", "lares-alpha"], { fold: "#/instances", line: "3", expect: digest("* one") }));
-    expect(first.exit, JSON.stringify(first.printed)).toBe(0);
-    const second = await run(argv(["hum", "lares-alpha"], { fold: "#/instances", line: "4", expect: digest("* two") }));
-    expect(second.exit, JSON.stringify(second.printed)).toBe(0);
-    const ledger = real.engine.wiki.getTiddler(LEDGER_TITLE)!;
-    expect(ledger.fields["text"]).toContain("* one");
-    expect(ledger.fields["text"]).toContain("* two");
-    expect(ledger.fields["description"]).toContain("The ash ledger of the 2026-11 o-takiage sittings");
-  });
-});
-
 describe("a title only proposes", () => {
   test("a title naming another familiar whose record stands without naming it reads as an offer; the wake stays the seated pet", async () => {
     stage({ others: { "lares-awakens": {} } });
@@ -1223,8 +1152,8 @@ describe("bunrei: many instances wear one pet, and none locks another out", () =
     const a = await run(argv(["ah", "lares-alpha"], { slot: "#/kulana", add: "* a's line", instance: "inst-a00" }));
     expect(error(a).code).toBe("spirit-crossing");
     expect(error(a).message).toContain("instance inst-a00 stands");
-    const fold = await run(argv(["hum", "lares-alpha"], { fold: "#/kulana", line: "3", instance: "inst-b00", expect: digest("* a loop") }));
-    expect(fold.exit, JSON.stringify(fold.printed)).toBe(0);
+    const whole = await run(argv(["ah", "lares-alpha"], { slot: "#/kulana", text: "* b's whole", base: digest(String(slotPuts().at(-1)!.args["text"])), instance: "inst-b00" }));
+    expect(whole.exit, JSON.stringify(whole.printed)).toBe(0);
   });
 
   test("a precompact marks only its own instance's crossing, keeping a sibling's; that instance's next wake clears only its own", async () => {
@@ -1347,16 +1276,6 @@ describe("bunrei: many instances wear one pet, and none locks another out", () =
     const landed = String(slotPuts().at(-1)!.args["text"]);
     expect(landed).toContain("standing");
     expect(landed).toContain(words);
-  });
-
-  test("hum's fold retries at slot grain past a sibling's write, finds its line by content, and burns only after the patch lands", async () => {
-    stage({ instances: "!! Instances\n\n* one\n* two", patchConflicts: 1, sibling: { "#/instances": "!! Instances\n\n* zero\n* one\n* two" } });
-    const r = await run(argv(["hum", "lares-alpha"], { fold: "#/instances", line: "3", expect: digest("* one") }));
-    expect(r.exit, JSON.stringify(r.printed)).toBe(0);
-    expect(String(slotPuts().at(-1)!.args["text"])).toBe("!! Instances\n\n* zero\n* two");
-    expect(puts(LEDGER)).toHaveLength(1);
-    const order = h.calls.map((c) => isSlotPut(c.verb, c.args) ? "patch" : c.args["title"] === LEDGER ? "ash" : "").filter(Boolean);
-    expect(order).toEqual(["patch", "patch", "ash"]);
   });
 
   test("an instance with no chain of its own takes the newest carry as its parent", async () => {
@@ -1663,41 +1582,15 @@ describe("om and hum answer the spirit as a folded carrier the wiki renders", ()
     expect(data(r)["starter"]).toBe(true);
   });
 
-  test("a bare hum folds a slot's settled dated lines to the ash ledger, holding gems and unsettled lines", async () => {
+  test("the slot fold burned: a bare hum moves no slot line (dated, settled or gem), and no ash ledger takes a put", async () => {
     const old = "* ''Old loop (2026-11-20):'' settled thing";
     const ruling = "* ''Rulings of the night (2026-11-21):'' the operator ruled \"reach 4\"";
-    const undated = "* ''The raise:'' owed";
-    const today = "* ''Today (2026-11-24):'' still moving";
-    stage({ open: `!! Open\n\n${old}\n${ruling}\n${undated}\n${today}` });
+    stage({ open: `!! Open\n\n${old}\n${ruling}` });
     const r = await run(argv(["hum", "lares-alpha"]));
     expect(r.exit).toBe(0);
-    expect(String(puts(LEDGER)[0]!.args["append"])).toContain("Old loop");
-    expect(String(puts(LEDGER)[0]!.args["append"])).not.toContain("Rulings");
-    expect(slotPuts().at(-1)!.args["text"]).toBe(`!! Open\n\n${ruling}\n${undated}\n${today}`);
-    const entries = data(r)["slotFold"] as Array<{ slot: string; folded: number; held: Array<{ why: string }> }>;
-    const open = entries.find((entry) => entry.slot === "#/kulana")!;
-    expect(open).toMatchObject({ slot: "#/kulana", folded: 1 });
-    expect(open.held.map((x) => x.why).sort()).toEqual(["current", "gem", "undated"]);
-  });
-
-  test("a bare hum holds every dated line that names the operator in any form, a approval, an ask, or any quote mark; only a plain dated trace folds", async () => {
-    const plain = "* ''Old loop (2026-11-20):'' settled thing";
-    const shapes = [
-      "* (2026-11-20) the operator asked for the wider read",
-      "* (2026-11-20) Telarus wants the door shut by noon",
-      "* (2026-11-20) approved: the plan stands",
-      "* (2026-11-20) the human asked for a pause",
-      "* (2026-11-20) it wants a retry",
-      "* (2026-11-20) the word \"keep\" rides here",
-    ];
-    stage({ open: `!! Open\n\n${plain}\n${shapes.join("\n")}` });
-    const r = await run(argv(["hum", "lares-alpha"]));
-    const entries = data(r)["slotFold"] as Array<{ slot: string; folded: number; held: Array<{ why: string }> }>;
-    expect(String(puts(LEDGER)[0]!.args["append"])).toContain("Old loop");
-    for (const line of shapes) expect(String(puts(LEDGER)[0]!.args["append"])).not.toContain(line.slice(2, 30));
-    const open = entries.find((entry) => entry.slot === "#/kulana")!;
-    expect(open.folded).toBe(1);
-    expect(open.held.filter((x) => x.why === "gem")).toHaveLength(shapes.length);
+    expect(puts(LEDGER)).toHaveLength(0);
+    expect(slotPuts()).toHaveLength(0);
+    expect(data(r)["slotFold"]).toBeUndefined();
   });
 
   test("hum answers the carrier folded at pulse beside the slot measures", async () => {
@@ -1866,9 +1759,6 @@ describe("the cold read's cures", () => {
 describe("the pure parts", () => {
   test("a slot body drops the ahu frame", () => {
     expect(slotBody(framed("#/x", "!! X\n\n* a"))).toBe("!! X\n\n* a");
-  });
-  test("the ash ledger follows the month", () => {
-    expect(ashLedgerOf(new Date("2026-12-02T00:00:00Z"))).toBe(`${MEMORY_PREFIX}state/ashes-2026-12`);
   });
 });
 
@@ -2047,26 +1937,28 @@ describe("one spirit record: a pet name answers at shrine/spirit/<pet>, holding 
     expect(puts(ONE)).toEqual([]);
   });
 
-  test("hum measures the stack, numbers #/has cap by cap, and an instance's fold unstrings one cap to the ash ledger", async () => {
+  test("hum measures the stack and numbers #/has cap by cap; an instance unstrings one by a whole write under the listed digest, no ash ledger", async () => {
     const rec = { ...one(), tags: `stage/spirit ${LANE} ${FACE}`, face: "1" };
-    stage({ kind: "none", one: rec, ledgerStands: true });
+    stage({ kind: "none", one: rec });
     const measured = await run(argv(["hum", "lares-alpha"]));
     expect(data(measured)).toMatchObject({ uri: ONE, profiles: ["familiar", "tasked"] });
     const listed = await run(argv(["hum", "lares-alpha"], { fold: "#/has" }));
     expect((data(listed)["lines"] as Array<{ text: string }>).map((l) => l.text)).toEqual([`${FACE} 1`, `${LANE} read a PR cold and return PASS or FAIL`]);
-    const r = await run(argv(["hum", "lares-alpha"], { fold: "#/has", line: "1", expect: digest(`${FACE} 1`), instance: "s-1" }), { hand: AI, seat: () => true });
+    const r = await run(argv(["ah", "lares-alpha"], { slot: "#/has", text: `${LANE} read a PR cold and return PASS or FAIL`, base: String(data(listed)["digest"]), instance: "s-1" }), { hand: AI, seat: () => true });
     expect(r.exit, JSON.stringify(r.printed)).toBe(0);
     expect(rec["face"]).toBeUndefined();
     expect(rec["tags"]).toBe(`stage/spirit ${LANE}`);
-    expect(String(puts(LEDGER).at(-1)!.args["append"])).toContain(`${FACE} 1`);
+    expect(puts(LEDGER)).toHaveLength(0);
+    const unbased = await run(argv(["ah", "lares-alpha"], { slot: "#/has", text: `${LANE} x` }));
+    expect(unbased.exit).toBe(2);
   });
 
   test("a current shrine takes and unstrings a cap on its own root", async () => {
-    stage({ ledgerStands: true });
+    stage();
     const r = await run(argv(["ah", "lares-alpha"], { slot: "#/has", add: "spirit.face.serves 1" }));
     expect(r.exit, JSON.stringify(r.printed)).toBe(0);
     expect(puts(URI).at(-1)!.args).toMatchObject({ fields: { face: "1", tags: FACE } });
-    const folded = await run(argv(["hum", "lares-alpha"], { fold: "#/has", line: "1", expect: digest(`${FACE} 1`) }));
+    const folded = await run(argv(["ah", "lares-alpha"], { slot: "#/has", text: "", base: digest(`${FACE} 1`) }));
     expect(folded.exit, JSON.stringify(folded.printed)).toBe(0);
     expect(puts(URI).at(-1)!.args).toMatchObject({ unset: ["face", "tags"] });
   });

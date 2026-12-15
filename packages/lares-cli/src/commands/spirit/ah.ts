@@ -11,7 +11,7 @@ import { summons } from "./summon.js";
 
 import { sourceText } from "./words.js";
 
-import { INSTANCE_ID, CAS_ROUNDS, DISTILL_SLOT, fieldsAndHashOf, SLOT_DIGEST, SPIRIT_RECIPE, SpiritRefusal, ashLedgerOf, bytesOf, foldOut, ledgerDescription, presenceRead, redactedText, tiddlersOf, shq, slotDigest, slotMissing, writerField, cardField, cardSlotHeld, type SpiritAwake, type SpiritRecord, type SpiritTiddler } from "@lararium/mesh/spirit-shrine";
+import { INSTANCE_ID, DISTILL_SLOT, fieldsAndHashOf, SLOT_DIGEST, SPIRIT_RECIPE, SpiritRefusal, presenceRead, redactedText, tiddlersOf, shq, writerField, cardField, cardSlotHeld, type SpiritAwake, type SpiritRecord, type SpiritTiddler } from "@lararium/mesh/spirit-shrine";
 
 import { STACK_SLOT, STREAMS_SLOT, capLine, spiritOf } from "@lararium/mesh/spirit-stack";
 
@@ -51,27 +51,12 @@ export function ahOf<C extends { hand: () => HandReading; now: () => Date }>(dep
  switchOf: (args: ParsedArgs, name: string) => boolean;
  foundedRecord: (args: ParsedArgs, ctx: C, label: string, pet: string) => Promise<Record_>;
  joinPresence: (args: ParsedArgs, rec: Record_, instance: string, ctx: C) => Promise<SpiritAwake[]>;
-} & Pick<ReturnType<typeof slots>, "casFields" | "readSlot" | "patchSlot" | "mergeSlot" | "writeSide"> & Pick<ReturnType<typeof summons<C>>, "newShrine" | "crossingHolds">) {
-const { petOf, switchOf, foundedRecord, joinPresence, casFields, readSlot, patchSlot, mergeSlot, writeSide, newShrine, crossingHolds } = deps;
-/** Fold one line out of a slot at slot grain: re-read past a conflict and find the line by its content; a line a sibling already folded refuses by name. */
-async function foldLine(args: ParsedArgs, rec: Record_, slot: string, line: string): Promise<Record<string, unknown>> {
-  for (let round = 0; round < CAS_ROUNDS; round++) {
-    const read = await readSlot(args, "hum", rec, slot);
-    if (read === null) throw slotMissing(rec, slot);
-    const body = foldOut(read.body, line);
-    if (body === null) throw new SpiritRefusal("spirit-fold-gone", `spirit-fold-gone: the line "${redactedText(line.trim()).slice(0, 120)}" no longer stands in ${rec.uri}${slot} (a sibling instance folded or rewrote it); nothing landed. Number the lines again: \`lares spirit hum ${rec.pet} fold='${slot}'\``, 4);
-    const receipt = await patchSlot(args, "hum", rec, slot, body, read.base);
-    const decision = String(receipt["decision"] ?? "");
-    if (decision === "put" || decision === "noop") return { ...receipt, bytes: bytesOf(body), was: bytesOf(read.body), digest: slotDigest(body) };
-    if (decision !== "conflict") throw new SpiritRefusal("spirit-write-refused", `spirit-write-refused: the tiddler door answered ${decision || "nothing"} for ${rec.uri}${slot}; read the record (\`lares get title=${rec.uri} aperture=arc\`) before you fold again`, 4);
-  }
-  throw new SpiritRefusal("spirit-write-refused", `spirit-write-refused: ${rec.uri}${slot} kept moving under ${CAS_ROUNDS} reads, so nothing folded; run the fold again once the record settles`, 4);
-}
-
+} & Pick<ReturnType<typeof slots>, "casFields" | "mergeSlot" | "writeSide"> & Pick<ReturnType<typeof summons<C>>, "newShrine" | "crossingHolds">) {
+const { petOf, switchOf, foundedRecord, joinPresence, casFields, mergeSlot, writeSide, newShrine, crossingHolds } = deps;
 /**
  * `lares spirit ah <pet> distill=true` ~ THE DISTILL MARK BY ITSELF: the hand names that the residue's lesson already stands in the
  * record (any slot the card holds), and the mark lands on the sibling record whatever shape the card takes, so otakiage burns what
- * landed before it. A card with no #/open takes this where the slot write refuses `spirit-slot-missing`.
+ * landed before it. A card with no #/kulana takes this where the slot write refuses `spirit-slot-missing`.
  */
 async function distillMark(args: ParsedArgs, ctx: C, pet: string): Promise<number> {
   const rec = await foundedRecord(args, ctx, "ah", pet);
@@ -118,10 +103,10 @@ async function ah(args: ParsedArgs, ctx: C): Promise<number> {
     throw new DoorUsage("name exactly one source: file=<path|-> or text=<words> (the slot's whole body), or add=<line> (one line at its end)");
   }
   if (slot === STACK_SLOT) {
-    // THE STACK TAKES ONE CAP PER add= (hum's fold unstrings one), so no whole-slot write ever drops a cap it never read.
-    if (add === null) throw new DoorUsage(`the stack takes one cap per line: \`lares spirit ah ${pet} slot='${STACK_SLOT}' add='<a.b.c> <value>'\` strings one, and \`lares spirit hum ${pet} fold='${STACK_SLOT}'\` lists them to unstring one`);
-    const named = capLine(add);
-    if (named === null) throw new SpiritRefusal("spirit-cap-malformed", `spirit-cap-malformed: "${redactedText(add.replace(/\s+/g, " ").trim()).slice(0, 80)}" names no cap; nothing landed. A line reads a three-term address then its value: \`lares spirit ah ${pet} slot='${STACK_SLOT}' add='spirit.lane.holds <the lane>'\``, 2);
+    // THE STACK TAKES ONE CAP PER add=, or a whole write under the stack digest its writer read (base=), so no write ever drops a
+    // cap it never read; a whole write without the line is how a hand unstrings one (the fold that did it burned with the ash ledger).
+    if (add === null && wordOf(args.options["base"]) === null) throw new DoorUsage(`the stack takes one cap per line: \`lares spirit ah ${pet} slot='${STACK_SLOT}' add='<a.b.c> <value>'\` strings one; to unstring one, \`lares spirit hum ${pet} fold='${STACK_SLOT}'\` lists the stack and its digest, then \`lares spirit ah ${pet} slot='${STACK_SLOT}' file=- base=<digest>\` writes it whole`);
+    if (add !== null && capLine(add) === null) throw new SpiritRefusal("spirit-cap-malformed", `spirit-cap-malformed: "${redactedText(add.replace(/\s+/g, " ").trim()).slice(0, 80)}" names no cap; nothing landed. A line reads a three-term address then its value: \`lares spirit ah ${pet} slot='${STACK_SLOT}' add='spirit.lane.holds <the lane>'\``, 2);
   }
   const rec = await foundedRecord(args, ctx, "ah", pet);
   if (slot !== STACK_SLOT && rec.kind === "card" && cardField(slot) === null) throw cardSlotHeld(rec, slot);
@@ -247,29 +232,6 @@ async function weaveBeat(args: ParsedArgs, ctx: C, pet: string): Promise<number>
   return 0;
 }
 
-// ── hum ────────────────────────────────────────────────────────────────────────────────────────────────────────────
-
-/**
- * Append lines to the month's ash ledger, each redacted under the strict reading. The append rides alone (the tiddler door
- * refuses `append-alone` where a field patch rides with it); `create` opens the month's ledger where none stands, and a ledger
- * the append just opened takes its description in a put of its own.
- */
-async function burnToAshes(args: ParsedArgs, label: string, lines: readonly string[], now: Date): Promise<string> {
-  const ledger = ashLedgerOf(now);
-  const refused = (decision: string): SpiritRefusal => new SpiritRefusal("spirit-ashes-refused", `spirit-ashes-refused: the ash ledger ${ledger} answered ${decision || "nothing"}; read it: \`lares get title=${ledger}\`, then run \`lares spirit ${label} …\` again`, 4);
-  const receipt = await door(args, label, "tiddler-put", { recipe: RECIPE, title: ledger, append: lines.map(redactedText).join("\n"), create: true });
-  const decision = String(receipt["decision"] ?? "");
-  if (decision !== "put" && decision !== "noop") throw refused(decision);
-  if (receipt["created"] === true) {
-    const named = await door(args, label, "tiddler-put", {
-      recipe: RECIPE, title: ledger,
-      fields: { description: ledgerDescription(now) },
-    });
-    if (!["put", "noop"].includes(String(named["decision"] ?? ""))) throw refused(String(named["decision"] ?? ""));
-  }
-  return ledger;
-}
-
 /** The most open clues the wake names by title; the rest ride the count. */
 const WAKE_CLUES = 3;
 
@@ -326,5 +288,5 @@ async function streamFamilyStands(args: ParsedArgs, pet: string): Promise<boolea
   return tiddlersOf(listed).length > 0;
 }
 
-return { ah, foldLine, weaveHears, weaveMove, burnToAshes, openCluesLine, streamEntries, foldPut, streamFamilyStands, STREAM_FOLD_SLOT };
+return { ah, weaveHears, weaveMove, openCluesLine, streamEntries, foldPut, streamFamilyStands, STREAM_FOLD_SLOT };
 }

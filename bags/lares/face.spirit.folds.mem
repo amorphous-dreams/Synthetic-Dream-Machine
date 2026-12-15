@@ -24,7 +24,7 @@ Hum names the one end of a stream, whether its body exits or its context compact
 
 ''The witness.'' `witness=true` reads every landed return (and `transcripts=<dir|file>`) for the frame and the Personas: one receipt line each, one tally, exit 0, a dropped frame named as a tell with the seed slot that re-stands it (`no-aim → #/exchange-protocol`).
 
-''The rest.'' Bare `lares spirit hum <pet>` measures each slot against its budget and prints the carrier the wiki folds at `aperture=` (default `pulse`), a shrine's or a lone card's. `fold='#/<slot>'` lists the slot's lines with each line's digest; `line=<n> expect=<digest>` moves that line to the month's ash ledger, found by content, so a sibling's write between the listing and the fold folds the line this instance chose or nothing. The fold burns the line only once the patch lands. `instance=` names the folding instance.
+''The rest.'' Bare `lares spirit hum <pet>` measures each slot against its budget and prints the carrier the wiki folds at `aperture=` (default `pulse`), a shrine's or a lone card's. `fold='#/<slot>'` lists the slot's lines, each with its digest, and the slot's own digest. The fold that moved one line to an ash ledger burned (lar:///ha.ka.ba/memory/rulings/shrine-streams-as-tiddlers): a hand trims a slot by writing it whole under that digest (`lares spirit ah <pet> slot='#/<slot>' file=- base=<digest>`; a sibling's add since lands a stanza, never a clobber), and the face's git keeps what leaves. `line=` refuses as usage and names that cure.
 
 
 A bare `hum <pet>` does the whole rest, with no flag to pick a fold: it folds the pet's own talk by class always (a settled stream entry, no stream's head, seen by their addressee, answered by no unseen entry, reading plain or an answered finding), and folds the lane's other traces (seat mirrors, touch, lane-head, invitation, aftermath request) where hum's own lane-head gate reads the lane landed in develop and no seat stands open. Plain talk lands as one line per stream on `slot=` (default `#/open`), each answered finding as its own line in the lane's `finding/<lane>#/findings`, a tiddler carrying a protection mark in the day's one ask record; rulings, hand-backs, operator words and open findings stay. Each folded tiddler takes `ash-ready` beside a `folded` field naming the slot: marked for o-takiage, never deleted. `span=` or `aperture=` shapes the fold's scale. The retired `streams=` and `lane=` answer a one-line note naming the bare form, then run bare. A lane whose branch stands past its lane-head fact (a continuing round) reads unlanded until the fact names the latest head. The final hum lifts the lane's gems (rulings, the operator's words, open findings, catmas, lessons) into their homes, then marks every other trace of the lane, its work record among them; o-takiage pins each tiddler whole in the projection git and the wiki keeps one ledger line per burn.
@@ -41,8 +41,7 @@ A bare `hum <pet>` does the whole rest, with no flag to pick a fold: it folds th
 <<has entity=`example` name=`carry` params=`pet/lares-alpha end/compaction instance/s-01 file/- ~ a compaction hums: land the summary from stdin`>>
 <<has entity=`example` name=`witness` params=`pet/lares-alpha witness/true ~ read every landed return for the frame`>>
 <<has entity=`example` name=`measure` params=`pet/lares-alpha ~ measure each slot`>>
-<<has entity=`example` name=`list` params=`pet/lares-alpha fold/#/open ~ list the slot's lines with their digests`>>
-<<has entity=`example` name=`fold` params=`pet/lares-alpha fold/#/open line/3 expect/<digest> ~ fold one line to the ash ledger`>>
+<<has entity=`example` name=`list` params=`pet/lares-alpha fold/#/kulana ~ list the slot's lines with their digests, and the slot's digest a whole write names`>>
 ```
 
 <<~/ahu>>
@@ -87,14 +86,12 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~ ahu slot=`#/refuses`>>
 
-!! refuses ~ usage · spirit-pet-malformed · spirit-unknown · spirit-fold-gone · spirit-ashes-refused · spirit-crossing · spirit-write-refused · return-unknown · return-moved · return-unanswered · summons-ambiguous · spirit-secret-shaped
+!! refuses ~ usage · spirit-pet-malformed · spirit-unknown · spirit-crossing · spirit-write-refused · return-unknown · return-moved · return-unanswered · summons-ambiguous · spirit-secret-shaped
 
 ```memetic-wikitext
-<<has entity=`refusal` name=`usage` params=`cure/[[face.spirit.folds pet/lares-alpha fold/#/open]] ~ line= without fold=, or without expect=; two returns, a malformed record or bearing, an end= no end holds, or no seat to return as`>>
+<<has entity=`refusal` name=`usage` params=`cure/[[face.spirit.folds pet/lares-alpha fold/#/kulana]] ~ line= (the fold burned; the cure lists the slot and names the whole write); two returns, a malformed record or bearing, an end= no end holds, or no seat to return as`>>
 <<has entity=`refusal` name=`spirit-pet-malformed` params=`cure/[[face.spirit.folds pet/lares-alpha]] ~ the word reads as no pet name`>>
 <<has entity=`refusal` name=`spirit-unknown` params=`~ no record or card answers the pet`>>
-<<has entity=`refusal` name=`spirit-fold-gone` params=`cure/[[face.spirit.folds pet/lares-alpha fold/#/open]] ~ the line moved or left since the listing`>>
-<<has entity=`refusal` name=`spirit-ashes-refused` params=`~ the ash ledger refused the append`>>
 <<has entity=`refusal` name=`spirit-crossing` params=`~ the instance stands mid-crossing`>>
 <<has entity=`refusal` name=`spirit-write-refused` params=`~ the tiddler door answered no put`>>
 <<has entity=`refusal` name=`return-unknown` params=`cure/[[face.spirit.folds pet/ferry-read file/-]] ~ no record stands at the uri record= names`>>
@@ -108,14 +105,14 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~ ahu slot=`#/answers`>>
 
-!! answers ~ returned · carried · witnessed · measured · folded
+!! answers ~ returned · carried · witnessed · measured · listed
 
 ```memetic-wikitext
 <<has entity=`band` name=`returned` params=`exit/0 fields/[[pet bearing record title hash landed cut edge]] ~ the return stands; edge names the wake it closed`>>
 <<has entity=`band` name=`carried` params=`exit/0 ~ the carry's title and its lineage`>>
 <<has entity=`band` name=`witnessed` params=`exit/0 ~ one receipt line per return and one tally`>>
 <<has entity=`band` name=`measured` params=`exit/0 fields/[[pet uri kind]] ~ each slot's size and budget, or the folded carrier`>>
-<<has entity=`band` name=`folded` params=`exit/0 ~ the line rests in the ash ledger; what stays reads as the card`>>
+<<has entity=`band` name=`listed` params=`exit/0 fields/[[pet uri slot digest lines]] ~ one slot's lines with their digests, and the slot's digest a whole write names`>>
 ```
 
 <<~/ahu>>
@@ -146,6 +143,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;e1cHcU-NYrE7dbAGL2ZbEFKzw0-U-1U9GtBgp-Qmwpk`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;p6LqIpVt93JL2ph3H6M4xn64QyM8hHr6WElz7wurTpQ`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -7,12 +7,12 @@ import { foldAsk, spanOf, foldSpirit, foldData, unfoldedLine } from "./wake.js";
 import { slots } from "./slots.js";
 import { omOf } from "./om.js";
 import { ahOf } from "./ah.js";
-import { door, Printed, faceAnswered } from "./door.js";
+import { door, faceAnswered } from "./door.js";
 import { summons } from "./summon.js";
 import { transcriptWitness } from "./transcript-witness.js";
 import { residueWords } from "./words.js";
 
-import { ASH_ROUNDS, CAS_ROUNDS, INSTANCE_ID, PET_NAME, PET_NAME_LAW, RESIDUE_CAP_CHARS, SLOT_DIGEST, SPIRIT_RECIPE, SpiritRefusal, advisoryLine, carryFields, carryDepth, carryParent, fieldsAndHashOf, compactionTitle, foldAshLine, settledSlotLines, isCarry, measure, pickLine, redactedText, residueFields, residueFilter, residueHash, residueOf, residueTitle, tiddlersOf, shq, slotDigest, slotMissing, spiritHash, titlesOf, type SpiritRecord } from "@lararium/mesh/spirit-shrine";
+import { CAS_ROUNDS, INSTANCE_ID, PET_NAME, PET_NAME_LAW, RESIDUE_CAP_CHARS, SPIRIT_RECIPE, SpiritRefusal, advisoryLine, carryFields, carryDepth, carryParent, fieldsAndHashOf, compactionTitle, isCarry, measure, residueFields, residueFilter, residueHash, residueOf, residueTitle, tiddlersOf, shq, slotDigest, slotMissing, spiritHash, titlesOf, type SpiritRecord } from "@lararium/mesh/spirit-shrine";
 import { unreadWitness, witnessLine, witnessOf, witnessTally, type Witnessed } from "@lararium/mesh/spirit-witness";
 import { ACT_SLUG, KULANA_SLOT, LANDED_HEAD, STACK_SLOT, actSlugOf, streamsFilterOf, streamsSlotOf, streamsViewText, landWorkAct, profilesOf, spiritOf, stackLine, stackOf, workSlotActs } from "@lararium/mesh/spirit-stack";
 import { unfoldRank } from "@lararium/mesh/spirit-unfold";
@@ -47,8 +47,8 @@ export function humOf<C extends HumCtx>(deps: {
  recordOf: (args: ParsedArgs, label: string, title: string) => Promise<{ fields: Record<string, string>; hash: string | null }>;
  resolveRecord: (args: ParsedArgs, label: string, pet: string, soft?: boolean) => Promise<Record_ | null>;
  foundedRecord: (args: ParsedArgs, ctx: C, label: string, pet: string) => Promise<Record_>;
-} & Pick<ReturnType<typeof slots>, "readSlot" | "mergeSlot" | "writeSide"> & Pick<ReturnType<typeof summons<C>>, "crossingHolds"> & Pick<ReturnType<typeof omOf<C>>, "joinPresence" | "latestCarry"> & Pick<ReturnType<typeof ahOf<C>>, "foldLine" | "burnToAshes" | "streamEntries" | "foldPut" | "streamFamilyStands" | "STREAM_FOLD_SLOT">) {
-const { petOf, switchOf, fieldsOf, recordOf, resolveRecord, foundedRecord, readSlot, mergeSlot, writeSide, crossingHolds, joinPresence, latestCarry, foldLine, burnToAshes, streamEntries, foldPut, streamFamilyStands, STREAM_FOLD_SLOT } = deps;
+} & Pick<ReturnType<typeof slots>, "readSlot" | "mergeSlot"> & Pick<ReturnType<typeof summons<C>>, "crossingHolds"> & Pick<ReturnType<typeof omOf<C>>, "latestCarry"> & Pick<ReturnType<typeof ahOf<C>>, "streamEntries" | "foldPut" | "streamFamilyStands" | "STREAM_FOLD_SLOT">) {
+const { petOf, switchOf, fieldsOf, recordOf, resolveRecord, foundedRecord, readSlot, mergeSlot, crossingHolds, latestCarry, streamEntries, foldPut, streamFamilyStands, STREAM_FOLD_SLOT } = deps;
 /** What a fold of the lane answers: its data for the answer, and its human lines for the terminal. */
 interface HumFold { readonly data: Record<string, unknown>; readonly lines: string[]; /** The lane as the fold read it, for the final hum's lifts. */ readonly world: FoldWorld; /** True on the lane's final hum: its crest landed, the whole lane read. */ readonly final: boolean; readonly span: string }
 
@@ -120,47 +120,6 @@ async function humFinal(args: ParsedArgs, ctx: C, pet: string, fold: HumFold): P
   return { data: { lifts: out.lifts, homes: out.homes, otakiage: out.otakiage, refused: out.refused, residue: out.residue }, lines };
 }
 
-/** A bare hum folds every slot's settled dated lines oldest first, except the stack.
- * Operator words, rulings, quoted words, undated lines and current lines stay held.
- */
-async function humSlots(args: ParsedArgs, ctx: C, rec: Record_, pet: string): Promise<{ data: Array<Record<string, unknown>>; lines: string[] }> {
-  const day = ctx.now().toISOString().slice(0, 10);
-  const data: Array<Record<string, unknown>> = [];
-  const out: string[] = [];
-  for (const s of measure(rec).slots.filter((x) => x.slot !== STACK_SLOT)) {
-    const read = await readSlot(args, "hum", rec, s.slot);
-    if (read === null) continue;
-    const { fold, held } = settledSlotLines(read.body, day);
-    const picked = fold;
-    const gems = held.filter((h) => h.why === "gem").length;
-    const burned: string[] = [];
-    if (picked.length > 0) {
-      crossingHolds(rec, wordOf(args.options["instance"]));
-      for (const line of picked) {
-        try { await foldLine(args, rec, s.slot, line); burned.push(line); } catch (e) { if (!(e instanceof SpiritRefusal && e.code === "spirit-fold-gone")) throw e; }
-      }
-    }
-    if (burned.length > 0) {
-      const stamp = ctx.now();
-      const ash = burned.map((line) => foldAshLine(stamp, pet, rec.uri, s.slot, line));
-      let ledger: string | null = null;
-      let last: unknown = null;
-      for (let round = 0; round < ASH_ROUNDS && ledger === null; round++) {
-        try { ledger = await burnToAshes(args, "hum", ash, stamp); } catch (e) { last = e; }
-      }
-      if (ledger === null) {
-        for (const line of burned) await mergeSlot(args, rec, s.slot, { add: line });
-        const why = last instanceof SpiritRefusal ? last.message : String(last);
-        throw new SpiritRefusal("spirit-ashes-refused", `spirit-ashes-refused: the ash ledger refused the ${burned.length} line(s) folded from ${rec.uri}${s.slot} (${why.slice(0, 300)}), so they returned to the slot's end. Hum again once the ledger answers: \`lares spirit hum ${pet}\``, 4);
-      }
-      await writeSide(args, "hum", rec, { distilled: stamp.toISOString() });
-    }
-    data.push({ slot: s.slot, bytes: s.bytes, budget: s.budget, folded: burned.length, held: held.map((h) => ({ why: h.why, line: redactedText(h.line.trim()).slice(0, 120) })) });
-    out.push(`  ${s.slot} ${s.bytes} bytes: ${burned.length} settled line(s) folded to the ash ledger${gems > 0 ? `; ${gems} gem line(s) held for a lift` : ""}${held.length - gems > 0 ? `; ${held.length - gems} unsettled held` : ""}`);
-  }
-  return { data, lines: out };
-}
-
 /** The flags hum once took to pick its fold; a passed one answers a note naming the bare form, then runs bare. */
 const RETIRED_HUM_FLAGS = ["streams", "lane"] as const;
 function retiredHumNote(args: ParsedArgs, pet: string): string | null {
@@ -175,7 +134,7 @@ async function hum(args: ParsedArgs, ctx: C): Promise<number> {
   spanOf(args, null);
   const fold = wordOf(args.options["fold"]);
   const lineWord = wordOf(args.options["line"]);
-  if (lineWord !== null && fold === null) throw new DoorUsage(`line=<n> rides beside fold='#/<slot>' (\`lares spirit hum ${pet} fold='#/open' line=3\`)`);
+  if (lineWord !== null) throw lineBurned(pet, fold);
   // Hum reads the pet's one record. A bare hum (the lane fold) also marks, so a lane whose writers beat through `lares msg` and never
   // woke as a spirit answers too: its stream family stands as the warrant and the starter shrine founds. Everything else refuses by name.
   const rec = fold === null && (await resolveRecord(args, "hum", pet, true)) === null && await streamFamilyStands(args, pet)
@@ -184,25 +143,23 @@ async function hum(args: ParsedArgs, ctx: C): Promise<number> {
   const folded = fold === null ? await foldSpirit(args, pet, ask, null) : null;
   if (fold === null) {
     const laneFolded = await humFold(args, pet, ctx, rec);
-    const slotFolded = await humSlots(args, ctx, rec, pet);
     const final = laneFolded.final ? await humFinal(args, ctx, pet, laneFolded) : null;
     const stack = stackOf(rec.fields);
     const m = measure(rec);
     const over = m.slots.filter((s) => s.over);
     emit(args, {
-      ok: true, data: { pet, uri: rec.uri, profiles: profilesOf(stack), stack: stack.map((h) => ({ cap: h.cap, value: h.value, tagged: h.tagged })), ...m, advisory: advisoryLine(rec), every: rec.every, oversize: over.map((s) => s.slot), fold: laneFolded.data, slotFold: slotFolded.data, ...(final === null ? {} : { final: final.data }), ...(note === null ? {} : { note }), ...(folded === null ? {} : foldData(folded)) },
+      ok: true, data: { pet, uri: rec.uri, profiles: profilesOf(stack), stack: stack.map((h) => ({ cap: h.cap, value: h.value, tagged: h.tagged })), ...m, advisory: advisoryLine(rec), every: rec.every, oversize: over.map((s) => s.slot), fold: laneFolded.data, ...(final === null ? {} : { final: final.data }), ...(note === null ? {} : { note }), ...(folded === null ? {} : foldData(folded)) },
       human: () => {
         if (note !== null) console.log(note);
         if (folded !== null) console.log(`${folded.carrier ?? unfoldedLine(folded, rec.uri)}\n`);
         console.log(`lares spirit hum ${pet} · ${rec.uri}`);
         for (const line of laneFolded.lines) console.log(line);
-        for (const line of slotFolded.lines) console.log(line);
         for (const line of final?.lines ?? []) console.log(line);
         console.log(`  ${stackLine(pet, rec.fields)}`);
         console.log(`  ${STACK_SLOT.padEnd(14)} ${String(stack.length).padStart(5)} cap(s): lares spirit hum ${pet} fold='${STACK_SLOT}' lists them`);
         for (const s of m.slots) console.log(`  ${s.over ? "⚠" : " "} ${s.slot.padEnd(14)} ${String(s.bytes).padStart(5)}${s.budget === null ? "" : ` / ${s.budget}`}`);
         console.log(`  ${advisoryLine(rec, true)}`);
-        if (over.length > 0) console.log(`  fold a line from each: lares spirit hum ${pet} fold='${over[0]!.slot}' (lists its lines), then line=<n>`);
+        if (over.length > 0) console.log(`  trim each by hand: lares spirit hum ${pet} fold='${over[0]!.slot}' lists its lines and digest, then lares spirit ah ${pet} slot='${over[0]!.slot}' file=- base=<digest> writes it whole`);
       },
     });
     return 0;
@@ -210,54 +167,25 @@ async function hum(args: ParsedArgs, ctx: C): Promise<number> {
   const read = await readSlot(args, "hum", rec, fold);
   if (read === null) throw slotMissing(rec, fold);
   const lines = read.body.split("\n");
-  if (lineWord === null) {
-    emit(args, {
-      ok: true, data: { pet, uri: rec.uri, slot: fold, lines: lines.map((text, i) => ({ n: i + 1, text, digest: slotDigest(text) })) },
-      human: () => {
-        console.log(`${rec.uri}${fold}: pick the line to fold with line=<n> expect=<its digest>`);
-        lines.forEach((text, i) => console.log(`  ${String(i + 1).padStart(3)}  ${slotDigest(text)}  ${text}`));
-      },
-    });
-    return 0;
-  }
-  crossingHolds(rec, wordOf(args.options["instance"]));
-  // THE LISTED LINE, BY ITS DIGEST. The number reads the listing this instance saw; `expect=` names that line's digest, so a sibling's
-  // write between the listing and the fold folds the line this instance chose (wherever it moved), or nothing.
-  const expect = wordOf(args.options["expect"]);
-  if (expect === null || !SLOT_DIGEST.test(expect)) throw new DoorUsage(`line=<n> rides beside expect=<the line's digest> (16 hex), as \`lares spirit hum ${pet} fold='${fold}'\` lists each line's`);
-  const n = /^[1-9][0-9]*$/.test(lineWord) ? Number(lineWord) : NaN;
-  const at = pickLine(lines, lineWord, expect);
-  if (at < 0) {
-    throw new SpiritRefusal("spirit-fold-gone", `spirit-fold-gone: no line in ${rec.uri}${fold} reads the digest ${expect} (a sibling instance folded or rewrote it since the listing); nothing landed. List the lines again: \`lares spirit hum ${pet} fold='${fold}'\``, 4);
-  }
-  const picked = lines[at]!;
-  if (picked.trim() === "") {
-    throw new DoorUsage(`line=${lineWord} names no line holding words in ${fold} (it holds ${lines.length}); \`lares spirit hum ${pet} fold='${fold}'\` numbers them`);
-  }
-  // The fold lands first, at slot grain: past a sibling's write it re-reads and finds its line by content, so a shifted slot folds
-  // the line this instance chose and never another. Only once the patch lands does the line burn to the ledger.
-  const stamp = ctx.now();
-  const receipt = await foldLine(args, rec, fold, picked);
-  const ashLine = foldAshLine(stamp, pet, rec.uri, fold, picked);
-  // The ash write retries a bounded number of times; a ledger that keeps refusing gets the line back in the slot, never lost.
-  let ledger: string | null = null;
-  let last: unknown = null;
-  for (let round = 0; round < ASH_ROUNDS && ledger === null; round++) {
-    try { ledger = await burnToAshes(args, "hum", [ashLine], stamp); } catch (e) { last = e; }
-  }
-  if (ledger === null) {
-    await mergeSlot(args, rec, fold, { add: picked });
-    const why = last instanceof SpiritRefusal ? last.message : last instanceof Printed ? `the ledger's door refused (exit ${last.exit})` : String(last);
-    throw new SpiritRefusal("spirit-ashes-refused", `spirit-ashes-refused: the ash ledger refused the folded line ${ASH_ROUNDS} times (${why.slice(0, 300)}), so the line returned to the slot's end: ${redactedText(picked.trim()).slice(0, 300)}. Fold it again once the ledger answers: \`lares spirit hum ${pet} fold='${fold}'\``, 4);
-  }
-  await writeSide(args, "hum", rec, { distilled: stamp.toISOString() });
-  const foldSelf = wordOf(args.options["instance"]);
-  if (foldSelf !== null) await joinPresence(args, rec, foldSelf, ctx);
+  const digest = slotDigest(read.body);
   emit(args, {
-    ok: true, data: { pet, uri: rec.uri, slot: fold, folded: picked.trim(), ledger, ...receipt },
-    human: () => console.log(`folded line ${n} of ${rec.uri}${fold} into ${ledger}\n  ${picked.trim()}\n  base: ${String(receipt["canonicalHash"] ?? "")}`),
+    ok: true, data: { pet, uri: rec.uri, slot: fold, digest, lines: lines.map((text, i) => ({ n: i + 1, text, digest: slotDigest(text) })) },
+    human: () => {
+      console.log(`${rec.uri}${fold} (digest ${digest}): to trim it, write it whole under that digest: lares spirit ah ${pet} slot='${fold}' file=- base=${digest}`);
+      lines.forEach((text, i) => console.log(`  ${String(i + 1).padStart(3)}  ${slotDigest(text)}  ${text}`));
+    },
   });
   return 0;
+}
+
+/**
+ * THE FOLD BURNED (lar:///ha.ka.ba/memory/rulings/shrine-streams-as-tiddlers): no verb moves one line out of a slot to an ash
+ * ledger any more; a delete in one body raced an append in another. A hand trims a slot by writing it whole under the digest it
+ * read (a sibling's add since lands a stanza, never a clobber), and the face's git keeps every word a commit saw.
+ */
+function lineBurned(pet: string, fold: string | null): DoorUsage {
+  const slot = fold ?? "#/<slot>";
+  return new DoorUsage(`line= retired with the fold (git holds the ashes): list the slot and its digest with \`lares spirit hum ${pet} fold='${slot}'\`, then write it whole without the line: \`lares spirit ah ${pet} slot='${slot}' file=- base=<digest>\``);
 }
 
 // ── the carry · residue ────────────────────────────────────────────────────────────────────────────────────────────

@@ -6,7 +6,7 @@
  */
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
@@ -137,17 +137,17 @@ beforeEach(() => {
   put(`${M}stream/lares-alpha-00000002-landed`, { stream: "lares-alpha", note: "landed spirit/oar.2: FLOOR GATE LANDED…", text: `landed spirit/oar.2: FLOOR GATE LANDED ${A.slice(0, 9)} on develop (was ${B.slice(0, 9)})` });
   put(`${M}stream/lares-alpha-00000003-landed`, { stream: "lares-alpha", note: "landed spirit/sail: FLOOR GATE LANDED…", text: `landed spirit/sail: FLOOR GATE LANDED ${B.slice(0, 9)} on develop (was ${C.slice(0, 9)})` });
   // hum marked these: ferry's claim and seat mirror, oar's touch, sail's claim (outside the crest at A since B), a ruling unmarked.
-  put(`${M}stream/ferry-11111111-claim`, { stream: "ferry", note: "claim: the fold lands", tags: "ash-ready", folded: "lar:///ha.ka.ba/shrine/spirit/ferry#/open", modified: "20261202101010000" });
-  put(`${M}seat/ferry/1`, { status: "revoked", tags: "ash-ready", folded: "lar:///ha.ka.ba/shrine/spirit/ferry#/open" });
-  put(`${M}touch/oar`, { text: "touched", tags: "ash-ready", folded: "lar:///ha.ka.ba/shrine/spirit/oar#/open" });
-  put(`${M}stream/sail-22222222-claim`, { stream: "sail", note: "claim: sail", tags: "ash-ready", folded: "lar:///ha.ka.ba/shrine/spirit/sail#/open" });
+  put(`${M}stream/ferry-11111111-claim`, { stream: "ferry", note: "claim: the fold lands", tags: "ash-ready", folded: "lar:///ha.ka.ba/shrine/spirit/ferry#/kulana", modified: "20261202101010000" });
+  put(`${M}seat/ferry/1`, { status: "revoked", tags: "ash-ready", folded: "lar:///ha.ka.ba/shrine/spirit/ferry#/kulana" });
+  put(`${M}touch/oar`, { text: "touched", tags: "ash-ready", folded: "lar:///ha.ka.ba/shrine/spirit/oar#/kulana" });
+  put(`${M}stream/sail-22222222-claim`, { stream: "sail", note: "claim: sail", tags: "ash-ready", folded: "lar:///ha.ka.ba/shrine/spirit/sail#/kulana" });
   put(`${M}stream/ferry-33333333-ruling`, { stream: "ferry", note: "ruling: the fold rides hum" });
 });
 afterEach(() => { rmSync(pool, { recursive: true, force: true }); });
 
 describe("o-takiage burns by a named scope", () => {
 
-  test("RED: scope=crest:<sha> since=<prior crest> burns the crest's lanes' ash-ready entries alone, pinned in the git ash, one ledger line, no ghost", async () => {
+  test("RED: scope=crest:<sha> since=<prior crest> burns the crest's lanes' ash-ready entries alone, pinned in the git ash, one ashed/ mark, no ghost and no wiki ledger", async () => {
     const r = await run(argv({ scope: `crest:${A}`, since: B, pool }));
     expect(r.exit).toBe(0);
     const d = data(r);
@@ -156,16 +156,16 @@ describe("o-takiage burns by a named scope", () => {
     // Outside the scope (sail landed before since=) and never marked (the ruling): both stand.
     expect(h.store.has(`${M}stream/sail-22222222-claim`)).toBe(true);
     expect(h.store.has(`${M}stream/ferry-33333333-ruling`)).toBe(true);
-    // The receipt: the ash tag roots the manifest in the projection git; the wiki keeps one ledger line, never a ghost per title.
+    // The receipt: the ash tag roots the manifest in the projection git, and an `ashed/` tag marks it complete; the wiki keeps no
+    // ledger and no ghost per title (git holds the ashes).
     const slug = String(d["slug"]);
     expect(execFileSync("git", ["-C", pool, "tag", "--list", `ash/${slug}`], { encoding: "utf8" }).trim()).toBe(`ash/${slug}`);
     expect([...h.store.values()].some((f) => f["ghost-of"] !== undefined)).toBe(false);
-    const ledger = [...h.store.entries()].filter(([t]) => t.startsWith(`${N}state/ashes-`));
-    expect(ledger).toHaveLength(1);
+    expect([...h.store.keys()].some((t) => t.startsWith(`${N}state/ashes-`))).toBe(false);
+    const mark = execFileSync("git", ["-C", pool, "tag", "--list", "--format=%(contents)", `ashed/${slug}`], { encoding: "utf8" });
     // The causal day rides the entries' own recorded stamp, never the clock.
-    expect(ledger[0]![0]).toBe(`${N}state/ashes-2026-12`);
-    expect(ledger[0]![1]["text"]).toContain(`2026-12-02 · otakiage crest:${A} burned 3 tiddler(s)`);
-    expect(ledger[0]![1]["text"]).toContain(`ash ${slug} at ${String(d["ash"]).slice(0, 12)}`);
+    expect(mark).toContain(`2026-12-02 · otakiage crest:${A} burned 3 tiddler(s)`);
+    expect(mark).toContain(`ash ${slug} at ${String(d["ash"]).slice(0, 12)}`);
     const bytes = d["bytes"] as { before: number; after: number };
     expect(bytes.before).toBeGreaterThan(0);
     expect(typeof bytes.after).toBe("number");
@@ -325,9 +325,8 @@ describe("the burn resumes and leaves its entry (lar:///ha.ka.ba/memory/forge/bu
     expect(h.store.has(`${M}touch/oar`)).toBe(true);
     // One ash holds the whole burn: the resume pins no second.
     expect(execFileSync("git", ["-C", pool, "tag", "--list", "ash/*"], { encoding: "utf8" }).trim()).toBe(`ash/${slug}`);
-    // The cut-short burn wrote no ledger line; the completed resume wrote the one.
-    const ledgerText = [...h.store.entries()].filter(([t]) => t.startsWith(`${N}state/ashes-`)).map(([, f]) => f["text"] ?? "").join("\n");
-    expect(ledgerText.match(new RegExp(`ash ${slug} at `, "g"))).toHaveLength(1);
+    // The cut-short burn marked nothing; the completed resume marked the one.
+    expect(execFileSync("git", ["-C", pool, "tag", "--list", "ashed/*"], { encoding: "utf8" }).trim()).toBe(`ashed/${slug}`);
   });
 
   test("RED (residue-gauge goalpost 1): a crest scope writes one gauge entry per lane keyed by the crest sha, claims the hum entries it counted, and counts none twice", async () => {
@@ -503,7 +502,7 @@ describe("the ash is the git history: every burn pins each record whole, and the
   test("RED: a lane burn pins fields, text and note whole in the pool's git; the restore reads them back equal, past the old 200-character line", async () => {
     const { readAsh } = await import("@lararium/node");
     const title = `${M}stream/ferry-44444444-claim`;
-    put(title, { stream: "ferry", writer: "ferry:writer", note: `claim: ${long}`, text: `${long}\nsecond line`, tags: "ash-ready", folded: "lar:///ha.ka.ba/shrine/spirit/ferry#/open", modified: "20261202101010000" });
+    put(title, { stream: "ferry", writer: "ferry:writer", note: `claim: ${long}`, text: `${long}\nsecond line`, tags: "ash-ready", folded: "lar:///ha.ka.ba/shrine/spirit/ferry#/kulana", modified: "20261202101010000" });
     const original = { ...h.store.get(title)! };
     const r = await run(argv({ scope: "lane:ferry", pool, day: "2026-12-04" }));
     expect(r.exit, JSON.stringify(r.printed)).toBe(0);
@@ -532,14 +531,16 @@ describe("the ash is the git history: every burn pins each record whole, and the
   });
 });
 
-describe("a burn whose ledger line fails reports failure, naming the pin", () => {
-  test("RED: a refused ledger write fails the answer with the ash slug and sha, so a resume finds it", async () => {
+describe("a burn whose completion mark fails reports failure, naming the pin", () => {
+  test("RED: a pool refusing the ashed/ tag fails the answer with the ash slug and sha, so a resume finds it", async () => {
     const { otakiageScoped } = await import("../src/commands/spirit-otakiage.js");
     const title = `${M}stream/oar-55555555-claim`;
     put(title, { stream: "oar", note: "claim: x", modified: "20261202101010000" });
-    const door = async (verb: string, args: Record<string, unknown>) => (verb === "tiddler-put" && String(args["title"]).startsWith(`${N}state/ashes-`)) ? { title: args["title"], decision: "conflict" } : answer(verb, args);
+    // A file where the tag namespace's directory would stand: git refuses every `ashed/<slug>` ref.
+    writeFileSync(join(pool, ".git", "refs", "tags", "ashed"), "not a directory\n");
+    const door = async (verb: string, args: Record<string, unknown>) => answer(verb, args);
     await expect(otakiageScoped(door, { scope: "pet:oar", since: null, pool, day: "2026-12-04", dry: false, recipe: "default", titles: [title] }))
-      .rejects.toMatchObject({ code: "otakiage-ledger-unwritten", message: expect.stringMatching(/otakiage-pet-[0-9a-f]+ at [0-9a-f]{40}/) });
+      .rejects.toMatchObject({ code: "otakiage-ash-unmarked", message: expect.stringMatching(/otakiage-pet-[0-9a-f]+ at [0-9a-f]{40}/) });
     expect(execFileSync("git", ["-C", pool, "tag", "--list", "ash/otakiage-pet-*"], { encoding: "utf8" }).trim()).not.toBe("");
   });
 });

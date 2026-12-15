@@ -35,7 +35,7 @@ export const distillHold = (distilled: string | null, landed: string): string | 
 /**
  * A FIELD-SHAPED RECORD AT THE ONE ADDRESS (metadata as fields, a text that transcludes its template) answers the slot verbs
  * through its FIELDS: `#/<name>` reads and writes the field `<name>` (the ʻĀlana Circle names such a card "fields only",
- * lar:///ha.ka.ba/lares/docs/pono/spirit-circle#/three-spirits, and bids each instance true its `#/open` before it ends), and the template renders each truing where it
+ * lar:///ha.ka.ba/lares/docs/pono/spirit-circle#/three-spirits, and bids each instance true its `#/kulana` before it ends), and the template renders each truing where it
  * already reads. These fields hold the card's identity and its frame (the
  * lane a bare `--offer` takes as its mandate, and the fields the template renders as wikitext), so no slot verb writes them.
  */
@@ -49,7 +49,7 @@ export const CARD_HELD_FIELDS: ReadonlySet<string> = new Set([
   // THE STACK'S OWN FIELDS: each cap's value lands through `#/has` (or the door's own act), never as a loose field write.
   ...SPIRIT_CAPS.map((k) => k.field),
 ]);
-/** The card field a slot names (`#/open` -> `open`), or null where the slot names no writable field. */
+/** The card field a slot names (`#/kulana` -> `kulana`), or null where the slot names no writable field. */
 export function cardField(slot: string): string | null {
   const name = /^#\/([a-z][a-z0-9-]{0,62})$/.exec(slot)?.[1];
   return name === undefined || CARD_HELD_FIELDS.has(name) ? null : name;

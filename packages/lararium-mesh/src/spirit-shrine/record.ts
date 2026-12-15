@@ -46,5 +46,5 @@ export function spiritRecordOf(hit: { pet: string; kind: string; uri: string; ou
 }
 /** The record's stable key, minted once from its address and the base it first answered. */
 export const spiritIdOf = (uri: string, base: string): string => sha256HexSync(`${uri}\n${digestOf(base)}`).slice(0, 12);
-/** The side field naming a slot's last writer (`#/open` -> `writer-open`). */
+/** The side field naming a slot's last writer (`#/kulana` -> `writer-kulana`). */
 export const writerField = (slot: string): string => `writer-${slot.replace(/^#\//, "").replace(/[^A-Za-z0-9-]+/g, "-")}`;

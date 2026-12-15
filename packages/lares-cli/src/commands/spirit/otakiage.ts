@@ -89,7 +89,7 @@ async function otakiage(args: ParsedArgs, ctx: C): Promise<number> {
   }
   const distill = `lares spirit ah ${pet} distill=true`;
   // THE ASH IS THE GIT HISTORY: the scoped rite pins every entry whole (fields, text, note) in the face projection's git, drills the
-  // restore from that commit, and only then deletes; the wiki keeps one ledger line naming the commit.
+  // restore from that commit, and only then deletes; an `ashed/<slug>` tag marks it complete; the wiki keeps no ledger.
   let burned: string[] = [];
   let ledger: string | null = null;
   if (burnable.length > 0) {
