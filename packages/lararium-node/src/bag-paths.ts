@@ -595,11 +595,15 @@ export function houseExcludeLines(): string[] {
  * drafts rest in its own root, `faces/<pet name>/recovery/<slug>/`). A workspace the operator binds holds its tree at its own top,
  * so the rules anchor there (`WORKSPACE_EXCLUDE_LINES`); a realm's one tree roots at `realms/<pet name>/`, so they anchor under each
  * wiki folder it holds (`REALM_EXCLUDE_LINES`), and the realm's bare mirrors (`repos/`, the forge's) stay out of its history.
+ * A realm's lanai (`lanai/<pet>/`, the porch where a doors-only body lives off the workshop) holds each body's harness home,
+ * its state and its log, and a pointer to the host's auth; it rests beside the planes, outside every walker and every history.
  */
 /** The folder a realm root keeps its bare git mirrors in (`realms/forge/repos/<repo>.git`), never inside the realm's own pool. */
 export const REALM_MIRRORS_DIR = "repos";
+/** The folder a realm root keeps its lanai porches in (`realms/<pet name>/lanai/<body>/`), never inside the realm's own pool. */
+export const REALM_LANAI_DIR = "lanai";
 export const WORKSPACE_EXCLUDE_LINES: readonly string[] = [`/${FACE_PLANES.recovery}/`, `/${FACE_PLANES.temp}/`, "/rendered/"];
-export const REALM_EXCLUDE_LINES: readonly string[] = [...WORKSPACE_EXCLUDE_LINES.map((line) => `/${REALM_PLANES.wikis}/*${line}`), `/${REALM_MIRRORS_DIR}/`];
+export const REALM_EXCLUDE_LINES: readonly string[] = [...WORKSPACE_EXCLUDE_LINES.map((line) => `/${REALM_PLANES.wikis}/*${line}`), `/${REALM_MIRRORS_DIR}/`, `/${REALM_LANAI_DIR}/`];
 
 /** The exclude file with the house's block written in place (or appended), with any extra lines the pool's scale adds; the
  *  operator's own lines stay as they stand. */

@@ -274,6 +274,7 @@ while (Date.now() < end) { try { fs.rmSync(n, { recursive: true, force: true });
     expect(WORKSPACE_EXCLUDE_LINES).toContain("/rendered/");
     expect(REALM_EXCLUDE_LINES).toContain("/wikis/*/rendered/");
     expect(REALM_EXCLUDE_LINES, "a realm's bare mirrors (the forge's repos/) never enter its pool's history").toContain("/repos/");
+    expect(REALM_EXCLUDE_LINES, "a realm's lanai porches (each body's harness home and its auth pointer) never enter its pool's history").toContain("/lanai/");
   });
   test("an overwrite request gets a distinct receipt and restores the prepared bytes", () => {
     const h = house(); const workspace = join(h.workspaces, "notes"); mkdirSync(workspace);
