@@ -1,0 +1,53 @@
+#!/usr/bin/env node
+/** A doors-only host porch. The caller owns wake-record delivery through `put`. */
+import { spawn as spawnProcess } from 'node:child_process';
+import { createWriteStream } from 'node:fs';
+import { appendFile, mkdir, realpath, stat, symlink } from 'node:fs/promises';
+import { homedir } from 'node:os';
+import { join, resolve, sep } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { launchPlan } from './summon-launch.mjs';
+import { answerFields, humFields } from './forge-launch.mjs';
+
+/** Start exactly one body; return its receipt and an awaitable end. */
+export async function launchPorch(ask, { house, authFile, spawn = spawnProcess, put = async () => {} } = {}) {
+  const refuse = (code, message) => ({ok:false,code,message});
+  if (ask?.place !== 'herm-porch' || ask.doorsOnly !== true || ask.realm !== 'herm') return refuse('porch-place-refused','Name place=herm-porch, realm=herm and doors-only=true.');
+  if (!['codex-cli','claude-cli'].includes(ask.cap)) return refuse('porch-cap-refused','The porch supports codex-cli and claude-cli.');
+  let plan;
+  try { plan = launchPlan({cap:ask.cap,prompt:ask.prompt,model:ask.model ?? null,breath:ask.breath ?? null,doorsOnly:true}); }
+  catch (e) { return refuse(e.code ?? 'porch-plan-refused',e.message); }
+  const root = resolve(house ?? join(homedir(),'.lares'));
+  const authName = ask.cap === 'codex-cli' ? 'auth.json' : '.credentials.json';
+  const source = resolve(authFile ?? join(homedir(), ask.cap === 'codex-cli' ? '.codex' : '.claude', authName));
+  try { if (!(await stat(source)).isFile()) throw new Error('not a file'); }
+  catch { return refuse('porch-auth-absent',`Host harness auth file unavailable: ${source}`); }
+  let body, home, log;
+  try {
+    const parent = join(root,'realms','herm','lanai');
+    await mkdir(parent,{recursive:true});
+    const realRoot = await realpath(root), realParent = await realpath(parent);
+    if (!realParent.startsWith(realRoot + sep) || realParent !== join(realRoot,'realms','herm','lanai')) throw new Error('porch path crosses a symlink');
+    const suffix = plan.breath ? `-${plan.breath.slice(-16)}` : '';
+    body=join(parent,`${plan.pet}-${plan.bearing}${suffix}`); home=join(body,'home'); log=join(body,'log');
+    await mkdir(home,{recursive:true}); await mkdir(log,{recursive:true});
+    try { await symlink(source,join(home,authName)); } catch (e) { if (e.code !== 'EEXIST') throw e; }
+  } catch(e) { return refuse('porch-room-refused',e.message); }
+  const stdout=createWriteStream(join(log,'stdout.log'),{flags:'a'}), stderr=createWriteStream(join(log,'stderr.log'),{flags:'a'});
+  let child;
+  try { child=spawn(plan.bin,plan.argv,{cwd:body,env:{...process.env,[ask.cap === 'codex-cli' ? 'CODEX_HOME' : 'CLAUDE_CONFIG_DIR']:home},stdio:['ignore',stdout,stderr]}); }
+  catch(e) { stdout.end(); stderr.end(); return refuse('porch-spawn-refused',e.message); }
+  const receipt={ok:true,pid:child.pid,log,home,body,child};
+  // Attach immediately so even a fast child cannot outrun the exit observer.
+  const ended=new Promise(resolveEnd=>{ child.once('error',e=>resolveEnd({code:null,signal:null,error:e.message})); child.once('exit',(code,signal)=>resolveEnd({code,signal})); });
+  receipt.finished=(async()=>{ const startWrite=Promise.resolve().then(()=>put(answerFields({ask:{cwd:body}},receipt))).then(()=>null,e=>e); const end=await ended; stdout.end(); stderr.end(); await Promise.all([new Promise(r=>stdout.once('close',r)),new Promise(r=>stderr.once('close',r))]); const fields=humFields(end.code,end.signal); if(end.error) fields.why=end.error; await appendFile(join(log,'exit'),`${fields.exit}${end.error ? ` error=${end.error}` : ''}\n`); const startError=await startWrite; await put(fields); if(startError) throw startError; return fields; })();
+  return receipt;
+}
+
+// The caller names the wake record; writes pass through the existing Lares door.
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const args=Object.fromEntries(process.argv.slice(2).map(s=>{const i=s.indexOf('='); return [s.slice(0,i),s.slice(i+1)];}));
+  const put=fields=>new Promise((resolvePut,reject)=>{ const p=spawnProcess('lares',['put',`title=${args.title}`,'recipe=forge',`fields=${JSON.stringify(fields)}`],{stdio:'inherit'}); p.once('error',reject); p.once('exit',c=>c===0?resolvePut():reject(new Error(`lares put exited ${c}`))); });
+  if (!args.title) { console.error('Name title=<wake record>.'); process.exitCode=2; }
+  else { const r=await launchPorch({place:args.place,doorsOnly:args['doors-only']==='true',realm:args.realm ?? 'herm',cap:args.cap,prompt:args.prompt,model:args.model,breath:args.breath},{put}); if (!r.ok) { await put(answerFields({ask:{}},r)); console.error(JSON.stringify(r)); process.exitCode=2; } else { console.log(JSON.stringify({ok:true,pid:r.pid,log:r.log})); await r.finished; } }
+}
