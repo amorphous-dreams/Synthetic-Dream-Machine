@@ -16,9 +16,11 @@ test('a forge build requiring shell and editing selects the bench', () => {
   assert.equal(result.refused.length, 2);
   assert.ok(result.refused.every(r => r.unmet.some(n => n.need === 'shell' && n.cure)));
 });
-test('a doors-only web reader selects observed lanai and porch', () => {
+test('a doors-only web reader that needs the house door places on the herm porch; the forge lanai names its missing door', () => {
   const result = matchPlaces({grant:'reader', cap:'codex-cli', doorsOnly:true, web:true, laresDoor:true}, places);
-  assert.deepEqual(result.matches.map(p => p.title.split('/').at(-1)), ['forge-lanai', 'herm-porch']);
+  assert.deepEqual(result.matches.map(p => p.title.split('/').at(-1)), ['herm-porch']);
+  const lanai = result.refused.find(r => r.place.title.endsWith('/forge-lanai'));
+  assert.deepEqual(lanai.unmet.map(u => u.need), ['laresDoor'], 'the forge holds no surface for lares mcp aho');
 });
 test('unknown requirements and unsupported tools refuse with cures rather than downgrade', () => {
   const result = matchPlaces({cap:'missing-cli', toolchain:['unobtainium'], custody:'sealed', quantum:true}, places);

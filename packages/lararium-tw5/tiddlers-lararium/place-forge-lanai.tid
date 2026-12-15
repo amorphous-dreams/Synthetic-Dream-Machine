@@ -8,8 +8,8 @@ grants: reader surveyor
 shell: no
 web: yes
 edit: no
-lares-door: yes
+lares-door: no
 doors-only: yes
-evidence: lar:///ha.ka.ba/memory/forge/research/lanai-capabilities-2026-12-15; shrine Stream 7
+evidence: lar:///ha.ka.ba/memory/forge/research/lanai-capabilities-2026-12-15; shrine Stream 7; live 2026-12-15: `lares mcp aho` in the forge answers as iris with child-unresolved (packages/lares-cli/src/mcp-resolve.ts:227 finds no surface: no docker, no native seat)
 
-The forge lanai offers a no-bench Codex body with the Lares door and observed web access. Other harness capabilities await evidence.
+The forge lanai offers a no-bench Codex body with live web search, and no Lares door: the forge holds no surface for `lares mcp aho` to reach, so a doors-only body there reads nothing of the house. Doors-only work places on the herm porch until the forge holds a seat.
