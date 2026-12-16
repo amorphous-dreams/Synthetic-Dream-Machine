@@ -416,3 +416,12 @@ test("a malformed wake cannot enter a launched body's provenance", async () => {
   assert.equal(out.code, "launch-breath-malformed");
   assert.equal(calls.length, 0);
 });
+
+test("every forge body holds the lares server: Claude by --mcp-config beside its project settings, Codex started with the body", () => {
+  const claude = launchPlan({ cap: "claude-cli", prompt: LINE }).argv;
+  const at = claude.indexOf("--mcp-config");
+  assert.ok(at > 0, "a forge Claude body names the lares server");
+  assert.deepEqual(JSON.parse(claude[at + 1]).mcpServers.lares, { command: "lares", args: ["mcp", "aho"] });
+  const codex = launchPlan({ cap: "codex-cli", prompt: LINE }).argv;
+  assert.ok(codex.includes('mcp_servers.lares.command="lares"') && codex.includes("mcp_lazy_stdio_startup"));
+});
