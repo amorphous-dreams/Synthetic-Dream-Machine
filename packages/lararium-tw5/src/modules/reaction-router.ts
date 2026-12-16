@@ -40,6 +40,7 @@ import type { ReactionBinding } from "@lararium/mesh/reaction-graph";
 // Leaf subpath (NOT the barrel) — this file bundles into the CJS plugin-tiddler, and the
 // full @lararium/mesh barrel drags automerge WASM (top-level await) into that CJS output.
 import { LARES_DISPATCH_FIELD, LARES_VERB_ARG_PREFIX } from "@lararium/mesh/lar-uris";
+import { wireWitness, KILO_POINTER, type WireWiki } from "../wire-pass.js";
 
 // ---------------------------------------------------------------------------
 // TW5 startup lifecycle
@@ -47,6 +48,8 @@ import { LARES_DISPATCH_FIELD, LARES_VERB_ARG_PREFIX } from "@lararium/mesh/lar-
 
 export const name      = "lararium-reaction-router";
 export const after     = ["startup"];
+/** The router hears each change before kilo does, so the `wire` pass reads a graph that already holds the change's wires. */
+export const before    = ["lararium-kilo"];
 export const synchronous = true;
 
 // ---------------------------------------------------------------------------
@@ -62,7 +65,7 @@ let _graph: ReactionGraph | null = null;
 // TW5's evalGlobal injects $tw as a direct function parameter into module code.
 // In the Node VM sandbox (vm.runInContext), globalThis is the empty VM context —
 // $tw must be accessed as the injected variable, not via globalThis.$tw.
-declare const $tw: { wiki?: TW5Wiki } | undefined;
+declare const $tw: { wiki?: TW5Wiki; lares?: Record<string, unknown> } | undefined;
 
 /**
  * Extract ReactionBindings from one lar: tiddler's text (papalohe wires).
@@ -102,74 +105,11 @@ function bindingsFromUri(wiki: TW5Wiki, uri: string): ReactionBinding[] {
 }
 
 // ---------------------------------------------------------------------------
-// The wire's target end: one msg record per wire, under the target's address
+// The wire's target end moved into kilo's `wire` pass (`../wire-pass.ts`): the router keeps the graph, seats it for the pass,
+// and stands the witness; it delivers nothing itself. The names re-export here for the readers that knew them here.
 // ---------------------------------------------------------------------------
 
-/** The segment that seats a wire's msgs under its target instance's address. */
-export const PAPALOHE_MSG_SEGMENT = "/msg/";
-
-/** cyrb53: a small synchronous 53-bit string hash, the same on every island, so peers name the same head the same way. */
-function hash53(text: string): string {
-  let h1 = 0xdeadbeef, h2 = 0x41c6ce57;
-  for (let i = 0; i < text.length; i++) {
-    const ch = text.charCodeAt(i);
-    h1 = Math.imul(h1 ^ ch, 2654435761);
-    h2 = Math.imul(h2 ^ ch, 1597334677);
-  }
-  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
-  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
-  return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(16).padStart(14, "0");
-}
-
-/**
- * The msg title one wire writes: under the target instance, keyed by the target's INPUT pin and a slug of the source end, so
- * two sources wired into one pin keep two msgs and one wire keeps exactly one (its next head overwrites the read one).
- */
-export function papaloheMsgTitle(b: Pick<ReactionBinding, "fromUri" | "toUri" | "listenable" | "subscribable">): string {
-  return `${b.toUri}${PAPALOHE_MSG_SEGMENT}${b.subscribable}/${hash53(`${b.fromUri}\0${b.listenable}`)}`;
-}
-
-/**
- * A source record's head: a hash over its fields as they stand (sorted, `modified` and `created` left out, since a clock
- * stamp names no new content). The same content gives the same head on every peer; a rewrite of identical content
- * gives no new head, so it delivers nothing.
- */
-export function sourceHead(fields: Readonly<Record<string, unknown>>): string {
-  const keys = Object.keys(fields).filter((k) => k !== "modified" && k !== "created").sort();
-  const flat = keys.map((k) => {
-    const v = fields[k];
-    return `${k}\0${Array.isArray(v) ? v.join("\u0001") : v instanceof Date ? v.toISOString() : String(v)}`;
-  });
-  return hash53(flat.join("\0\0"));
-}
-
-/**
- * Deliver each wire whose source end changed: ONE msg record under the target instance, written only where it lacks (a msg
- * already carrying this source head stands; nothing rewrites it). The msg carries no `verb` and no dispatch marker, so the
- * router reads it inert (no loop), and no text, so it declares no wire. Returns the titles it wrote.
- */
-export function deliverWires(wiki: TW5Wiki, graph: ReactionGraph, uri: string): string[] {
-  const source = wiki.getTiddler(uri);
-  if (!source) return [];
-  const head = sourceHead(source.fields as Record<string, unknown>);
-  const written: string[] = [];
-  for (const b of graph.bindingsFrom(uri)) {
-    if (b.toUri === uri) continue;
-    const title = papaloheMsgTitle(b);
-    if (title === uri) continue;
-    if (wiki.getTiddler(title)?.fields["caused-by"] === head) continue;
-    wiki.addTiddler({
-      title,
-      "msg-from":     b.fromUri,
-      "msg-to":       b.toUri,
-      listenable:     b.listenable,
-      subscribable:   b.subscribable,
-      "caused-by":    head,
-    });
-    written.push(title);
-  }
-  return written;
-}
+export { PAPALOHE_MSG_SEGMENT, papaloheMsgTitle, sourceHead } from "../wire-pass.js";
 
 /** One fired reaction: a papalohe observation (verb absent) or a verb dispatch (verb +
  *  its lifted `arg-<name>` args). */
@@ -239,36 +179,50 @@ function fireReactionsForUri(wiki: TW5Wiki, graph: ReactionGraph, uri: string): 
 // ---------------------------------------------------------------------------
 
 export function startup(): void {
-  const wiki = $tw?.wiki;
+  const tw = $tw;
+  const wiki = tw?.wiki;
   if (!wiki) return;
 
   const graph = new ReactionGraph();
   _graph = graph;
+  // The seat kilo's `wire` pass reads the graph through (lar:///ha.ka.ba/lares/docs/pono/spirit-circle/kilo#/passes `wire`).
+  (tw.lares ??= {})["reactionGraph"] = graph;
+
+  // The records whose bodies declare a wire: the witness re-reads only when one of them, or the pointer, moves.
+  const owners = new Set<string>();
+  const view: WireWiki = {
+    fields: (t) => wiki.getTiddler(t)?.fields as Readonly<Record<string, unknown>> | undefined,
+    put: (f) => { wiki.addTiddler(f); },
+    remove: (t) => { wiki.deleteTiddler(t); },
+  };
 
   // Boot scan — extract papalohe bindings from all lar: tiddlers currently loaded. A floor carrier that declares a wire stands
   // whole already (the cut marks it `boot`, the mount opens it); a skinny title raises no ask and binds on its landing's `change`.
   const uris = wiki.filterTiddlers("[prefix[lar:]]");
   for (const uri of uris) {
     const bindings = bindingsFromUri(wiki, uri);
-    if (bindings.length > 0) graph.updateUri(uri, bindings);
+    if (bindings.length > 0) { graph.updateUri(uri, bindings); owners.add(uri); }
   }
+  if (owners.size > 0) wireWitness(view, graph);
 
   // Nalu hook — fires after TW5 coalesces a batch of addTiddler() calls.
   wiki.addEventListener("change", (changedTiddlers) => {
+    let moved = false;
     for (const uri of Object.keys(changedTiddlers)) {
+      if (uri === KILO_POINTER) moved = true;
       if (!uri.startsWith("lar:")) continue;
 
-      if (!wiki.getTiddler(uri)) {
-        graph.removeUri(uri);
-      } else {
-        const bindings = bindingsFromUri(wiki, uri);
-        if (bindings.length > 0) graph.updateUri(uri, bindings);
-        else graph.removeUri(uri);
-      }
+      // A record that declared a wire, or declares one now, moves the witness; any other change leaves it standing.
+      const owned = owners.has(uri);
+      const bindings = wiki.getTiddler(uri) ? bindingsFromUri(wiki, uri) : [];
+      if (bindings.length > 0) { graph.updateUri(uri, bindings); owners.add(uri); }
+      else { graph.removeUri(uri); owners.delete(uri); }
+      if (owned || bindings.length > 0) moved = true;
 
-      deliverWires(wiki, graph, uri);
       fireReactionsForUri(wiki, graph, uri);
     }
+    // THE WITNESS: a wire standing in a wiki whose pointer names no `wire` pass lays WIRE_DARK aloud.
+    if (moved) wireWitness(view, graph);
   });
 }
 
