@@ -331,7 +331,6 @@ export function decideFloorAccept(args: { readonly pin: FloorPin; readonly stand
 // ── the local floor: adopt, confirm, revert (3d, follow-lei S2) ─────────────────────────────────────
 
 export const FLOOR_ADOPT_REFUSALS = [
-  "adopt-engine-held",   // the seed's floor names another engine: the engine stays behind its own cadence threshold, never adopted here
   "adopt-unconfirmed",   // a staged adoption stands unconfirmed: no second adoption stacks on it (the boot's par confirms or reverts it)
   "adopt-none-local",    // confirm or revert asked of a pin that stands on no local floor
   "adopt-no-prior",      // a revert asked of a local floor that kept no prior pin
@@ -340,24 +339,24 @@ export type FloorAdoptRefusal = (typeof FLOOR_ADOPT_REFUSALS)[number];
 
 /** The ratchets a local manifest moves past its base: the floor's plugins offering carries grammar, lararium and plugins alike. */
 export type FloorAdoptMove = "plugins";
+/** The ratchets an adopt holds at the base where the seed moved them: the engine rides its own cadence, never a follow. */
+export type FloorAdoptHold = "engine";
 
 export type FloorAdoptDecision =
   | { readonly ok: true; readonly moved: false; readonly pin: FloorPin; readonly why: string }
-  | { readonly ok: true; readonly moved: true; readonly prior: FloorPin; readonly pin: FloorPin; readonly manifest: FloorManifest; readonly manifestBytes: Uint8Array; readonly moves: readonly FloorAdoptMove[] }
+  | { readonly ok: true; readonly moved: true; readonly prior: FloorPin; readonly pin: FloorPin; readonly manifest: FloorManifest; readonly manifestBytes: Uint8Array; readonly moves: readonly FloorAdoptMove[]; readonly held: readonly FloorAdoptHold[] }
   | { readonly ok: false; readonly refusal: FloorAdoptRefusal; readonly detail: string };
 
 const priorOf = (pin: FloorPin): PriorFloorPin => Object.freeze({ release: pin.release, manifest: pin.manifest, base: pin.local?.base ?? null, receipt: pin.local?.receipt ?? null });
 
 /**
  * Decide an adopt: the local manifest over the pin's base (the base's engine and canon record indexes, the seed floor's plugins
- * offering), the receipt, the prior pin kept. Pure. The founding record never moves; the engine never adopts; an adoption never
- * stacks on an unconfirmed one; a seed offering nothing past the pin lands nothing.
+ * offering), the receipt, the prior pin kept. Pure. The founding record never moves; the engine never adopts: a seed that moved it
+ * still carries its skins over the base's engine, and the decision names the engine `held`; an adoption never stacks on an
+ * unconfirmed one; a seed offering nothing past the pin lands nothing.
  */
 export function decideFloorAdopt(args: { readonly pin: FloorPin; readonly base: FloorManifest; readonly seed: { readonly cid: string; readonly manifest: FloorManifest } }): FloorAdoptDecision {
   const { pin, base, seed } = args;
-  if (seed.manifest.engine !== base.engine) {
-    return { ok: false, refusal: "adopt-engine-held", detail: `the seed's floor names engine ${seed.manifest.engine}, the base ${base.engine}; the engine stays behind its own cadence threshold, so a re-found takes it today` };
-  }
   if (pin.local?.state === "staged") {
     return { ok: false, refusal: "adopt-unconfirmed", detail: `the adoption of seed ${pin.local.receipt} stands staged; the boot that mounts it settles it first (confirmed at par, else reverted)` };
   }
@@ -371,7 +370,9 @@ export function decideFloorAdopt(args: { readonly pin: FloorPin; readonly base: 
   if (cid === baseCid || seed.manifest.plugins === base.plugins) return { ok: true, moved: false, pin, why: "the seed offers no plugins past the base" };
   const next: FloorPin = Object.freeze({ kind: FLOOR_PIN_KIND, nexus: pin.nexus, release: pin.release, manifest: cid, took: pin.took,
     local: Object.freeze({ base: baseCid, receipt: seed.cid, prior: priorOf(pin), state: "staged" as const }) });
-  return { ok: true, moved: true, prior: pin, pin: next, manifest, manifestBytes, moves: ["plugins"] };
+  // The engine holds at the base's own (its cadence, never a follow); the skins follow past it all the same.
+  const held: readonly FloorAdoptHold[] = seed.manifest.engine === base.engine ? [] : ["engine"];
+  return { ok: true, moved: true, prior: pin, pin: next, manifest, manifestBytes, moves: ["plugins"], held };
 }
 
 export type FloorLocalAct = { readonly ok: true; readonly moved: boolean; readonly pin: FloorPin } | { readonly ok: false; readonly refusal: FloorAdoptRefusal; readonly detail: string };
@@ -589,20 +590,27 @@ export function floorFollowedTitle(nexus: string): string {
   return `${FLOOR_FOLLOWED_PREFIX}${nexus}`;
 }
 
-/** The seed CID the place last followed at `nexus`, or null where none rests (a torn record reads none). */
+/** What a follow did with its seed: `staged` a local floor over the base, or read it `unmoved` (the pin already carries its skins). */
+export type FloorFollowedAct = "staged" | "unmoved";
+
+/**
+ * The seed CID the place last followed at `nexus`, or null where none rests. A torn record reads none, and so does one that names
+ * no act: only a follow whose adopt answered (staged or unmoved) marks its seed, so a refused one never stands as followed.
+ */
 export function readFloorFollowed(daemonDoc: LarDoc | null | undefined, nexus: string): string | null {
   const text = tiddlerText(ownEntry(daemonDoc?.tiddlers, floorFollowedTitle(nexus)));
   if (text === null) return null;
   try {
-    const v = JSON.parse(text) as { kind?: unknown; nexus?: unknown; seed?: unknown } | null;
-    return v?.kind === FLOOR_FOLLOWED_KIND && v.nexus === nexus && typeof v.seed === "string" && HEX64.test(v.seed) ? v.seed : null;
+    const v = JSON.parse(text) as { kind?: unknown; nexus?: unknown; seed?: unknown; act?: unknown } | null;
+    return v?.kind === FLOOR_FOLLOWED_KIND && v.nexus === nexus && (v.act === "staged" || v.act === "unmoved")
+      && typeof v.seed === "string" && HEX64.test(v.seed) ? v.seed : null;
   } catch { return null; }
 }
 
 /** Land the follow record on a daemon-document draft. Call INSIDE a `handle.change()` callback. */
-export function writeFloorFollowed(draft: LarDoc, nexus: string, seedCid: string): void {
+export function writeFloorFollowed(draft: LarDoc, nexus: string, seedCid: string, act: FloorFollowedAct): void {
   const title = floorFollowedTitle(nexus);
-  draft.tiddlers[title] = storedLarRecord(title, { text: JSON.stringify({ kind: FLOOR_FOLLOWED_KIND, nexus, seed: seedCid }) }, FLOOR_FOLLOWED_KIND);
+  draft.tiddlers[title] = storedLarRecord(title, { text: JSON.stringify({ kind: FLOOR_FOLLOWED_KIND, nexus, seed: seedCid, act }) }, FLOOR_FOLLOWED_KIND);
 }
 
 /** What following a seed answers: whether a staged adoption of an earlier seed confirmed first, and the adopt's own outcome;
@@ -612,12 +620,16 @@ export type FloorFollowOutcome = { readonly already: true } | { readonly already
 /**
  * THE SEED FOLLOWS THE IMAGE (genesis-follows#1, operator 2026-11-28: "seamless automation, the operator may step in at any time").
  * A boot whose image offers a newer seed adopts it with no hand at each Nexus, before any mount reads the accept, so the raise
- * that stood the image also serves its skins. A staged adoption of an EARLIER seed confirms first. The place follows each seed
- * ONCE per Nexus: the follow record rests beside the accept (`floor/followed/<Nexus>`), so a revert never re-adopts.
- * Every write passes the floor key's gate: a refusal throws by name and the next boot asks again.
+ * that stood the image also serves its skins, even where the seed moved the engine (the engine holds at the base). A staged
+ * adoption of an EARLIER seed confirms first. The place follows each seed ONCE per Nexus: the follow record rests beside the accept
+ * (`floor/followed/<Nexus>`), and a settlement that reverted this seed's staged floor stands as followed too, so a revert never
+ * re-adopts. A refused adopt marks nothing: it moved nothing, so the next boot asks again. Every write passes the floor key's gate:
+ * a refusal throws by name and the next boot asks again.
  */
 export async function followSeedFloor(ports: FloorPinPorts, seed: { readonly seedCid: string; readonly seedFloor: string }): Promise<FloorFollowOutcome> {
   if (readFloorFollowed(ports.home.doc(), ports.nexus) === seed.seedCid) return { already: true };
+  const settled = readFloorSettlement(ports.home.doc(), ports.nexus);
+  if (settled !== null && settled.act === "reverted" && settled.seed === seed.seedCid) return { already: true };
   const refused = ports.floorKey();
   if (refused !== null) throw new FloorUnavailable(refused);
   const { pin } = floorPinOf(ports.home.doc(), ports.nexus, ports.genesisManifest);
@@ -632,7 +644,7 @@ export async function followSeedFloor(ports: FloorPinPorts, seed: { readonly see
     }
     adopt = await adoptFloorSeed(ports, seed);
   }
-  landOnFloor(ports, (draft) => { writeFloorFollowed(draft, ports.nexus, seed.seedCid); });
+  if (adopt.ok) landOnFloor(ports, (draft) => { writeFloorFollowed(draft, ports.nexus, seed.seedCid, adopt.moved ? "staged" : "unmoved"); });
   return { confirmed, adopt };
 }
 
