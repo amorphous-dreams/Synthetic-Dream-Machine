@@ -4,7 +4,7 @@
  */
 import { describe, expect, test } from "vitest";
 import { gradeComposedRoot } from "../src/meme-grade.js";
-import type { TiddlerFields } from "../src/place-meme.js";
+import type { TiddlerFields } from "../src/deserializer.js";
 
 const URI = "lar:///t/x";
 const meme = (body: string): string =>
