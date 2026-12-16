@@ -16,8 +16,8 @@
 # only shared bytes (the KUPONO law), so a tree whose skins stood still bakes byte for byte and commits
 # nothing. A standing house reaches the new seed at its next boot: the node vessel follows the seed its
 # image offers once per seed (`seed-follow`, a local floor adopted over the pin's base), and the founding
-# record never moves. The engine stays held there (`adopt-engine-held`): it moves only when the TW5
-# submodule moves, an epoch act, and a re-found takes it.
+# record never moves. The engine stays held there at the base's own: a seed that moved it (the TW5
+# submodule moved, an epoch act a re-found takes) still carries its skins over the base's engine.
 #
 # NO DECLARATION STANDS ANY MORE. `genesis/unbaked.json` (the "next labelled GENESIS RE-BAKE" a hand owed)
 # retired with the floor door's bake: where one stands, it reads RED by name, and its cure deletes it.

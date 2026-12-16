@@ -5,11 +5,12 @@
  * The floor door bakes genesis with every skin change (tools/floor-gate.mjs `genesis-bake`), so an image carries the seed of its own
  * skins. The founding record never moves; a standing house serves the floor its pin names. So the node vessel FOLLOWS the seed its
  * image offers, at the boot that image stands, before any mount reads the pin (`followSeedFloor`: a local floor adopted over the
- * pin's base, an earlier staged one confirmed first, the engine held). No hand step sits between a landing and the served skins.
+ * pin's base, an earlier staged one confirmed first, the engine held at the base's own even where the seed moved it). No hand step
+ * sits between a landing and the served skins.
  *
  * THE HAND STAYS FREE. The place follows each seed ONCE per Nexus: the seed it followed rests as a record beside that Nexus's accept in
  * the daemon document (`floor/followed/<Nexus>`), and a boot over that same seed moves nothing there, whatever the operator did
- * since. A newer image's seed follows again. The follow walks the home charter and every Nexus the place accepted; a refusal at one
+ * since. A refused follow marks nothing, so the next boot asks again. A newer image's seed follows again. The follow walks the home charter and every Nexus the place accepted; a refusal at one
  * blocks no other. A shut floor key (`vessel-locked`) and a boot that has not founded its charter yet ask again at the next mount.
  */
 import { readFileSync } from "node:fs";
@@ -43,7 +44,8 @@ export function seedFollowLine(seedCid: string, out: Exclude<FloorFollowOutcome,
   const first = out.confirmed ? "the earlier staged local floor confirmed first; " : "";
   if (!a.ok) return `${head} holds: ${a.refusal}: ${a.detail}${out.confirmed ? " (the earlier staged local floor confirmed)" : ""}`;
   if (!a.moved) return `${head}: ${a.why}; nothing moves`;
-  return `${head} adopted over the accept's base: local floor ${short(a.pin.manifest)} staged, and every mount from here serves it (${first}the founding record never moves; the boot that mounts it settles it: par confirms it, else the prior lands back)`;
+  const held = a.held.includes("engine") ? "; the engine holds at the base's own, its cadence never a follow" : "";
+  return `${head} adopted over the accept's base: local floor ${short(a.pin.manifest)} staged, and every mount from here serves it (${first}the founding record never moves${held}; the boot that mounts it settles it: par confirms it, else the prior lands back)`;
 }
 
 export interface SeedFollowArgs {

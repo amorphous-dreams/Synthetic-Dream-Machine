@@ -2,7 +2,7 @@
  * floor-local (3d, follow-lei S2) — THE LOCAL FLOOR. The pin grows a local form over its base: the local manifest it mounts (the
  * base's engine and canon record indexes, the adopted seed's plugins offering), the base its descent walks from, a receipt (the adopted
  * seed's CID) and the prior pin kept alive. An adopt moves forward only and never stacks on an unconfirmed one; the engine never
- * adopts here (held). A confirm lands at par; a revert lands the prior back as a forward record, never a deletion. A release accept
+ * adopts here (held at the base's own, while the seed's skins still follow). A confirm lands at par; a revert lands the prior back as a forward record, never a deletion. A release accept
  * over a local floor moves (the let-go), never reads as held.
  */
 import { describe, expect, test } from "vitest";
@@ -10,11 +10,12 @@ import { sha256HexBytesSync, utf8Bytes } from "../src/crypto.js";
 import { emptyLarDoc, type LarDoc } from "../src/base-doc.js";
 import { FLOOR_MANIFEST_FORMAT, floorManifestBytes, readFloorManifest, type FloorManifest } from "../src/floor-manifest.js";
 import { restFloor } from "./floor-cut-fixture.js";
+import { storedLarRecord } from "../src/stored-record.js";
 import { signFloorOffering } from "../src/floor-offering.js";
 import { LARES_MEMETIC_WIKITEXT_PLUGIN_URI } from "../src/lar-uris.js";
 import {
   FLOOR_PIN_KIND, adoptFloorSeed, confirmLocalFloor, followSeedFloor, decideFloorAccept, decideFloorAdopt, floorCidToMount, floorPinBase, floorPinOf,
-  readFloorPin, readFloorFollowed, revertLocalFloor, writeFloorPin, type FloorPin, type FloorPinPorts,
+  readFloorPin, readFloorFollowed, floorFollowedTitle, FLOOR_FOLLOWED_KIND, revertLocalFloor, writeFloorPin, type FloorPin, type FloorPinPorts,
   claimStagedFloor, settleStagedFloor, readFloorAttempt, readFloorSettlement, vesselFloorCid, STAGED_FLOOR_FAULTED_AT_BOOT,
 } from "../src/floor-pin.js";
 import type { FloorReleaseStanding } from "../src/floor-release.js";
@@ -84,10 +85,14 @@ describe("the adopt decision", () => {
     expect(d.pin).toEqual({ kind: FLOOR_PIN_KIND, nexus: NEXUS, release: null, manifest: sha256HexBytesSync(d.manifestBytes), took: [],
       local: { base: BASE.cid, receipt: RECEIPT, prior: { release: null, manifest: BASE.cid, base: null, receipt: null }, state: "staged" } });
     expect(d.moves).toEqual(["plugins"]);
+    expect(d.held).toEqual([]);
   });
 
-  test("RED: the engine never adopts here; an unconfirmed adopt refuses a second; a replay lands nothing", () => {
-    expect(decideFloorAdopt({ pin: genesisPin, base: BASE.m, seed: { cid: RECEIPT, manifest: SEED_ENGINE_MOVED.m } })).toMatchObject({ ok: false, refusal: "adopt-engine-held" });
+  test("RED: a seed that moved the engine still carries its skins over the base's engine, the engine named held; an unconfirmed adopt refuses a second; a replay lands nothing", () => {
+    const moved = decideFloorAdopt({ pin: genesisPin, base: BASE.m, seed: { cid: RECEIPT, manifest: SEED_ENGINE_MOVED.m } });
+    expect(moved).toMatchObject({ ok: true, moved: true, moves: ["plugins"], held: ["engine"] });
+    if (!moved.ok || !moved.moved) throw new Error("engine-moved adopt");
+    expect(readFloorManifest(moved.manifestBytes)).toEqual({ manifest: { ...BASE_CUT.manifest, plugins: OFFER2.cid } });
     const first = decideFloorAdopt({ pin: genesisPin, base: BASE.m, seed: { cid: RECEIPT, manifest: SEED.m } });
     if (!first.ok || !first.moved) throw new Error("first adopt");
     expect(decideFloorAdopt({ pin: first.pin, base: BASE.m, seed: { cid: "6".repeat(64), manifest: SEED.m } })).toMatchObject({ ok: false, refusal: "adopt-unconfirmed" });
@@ -225,6 +230,20 @@ describe("the seed follows the image (genesis-follows#1): a raise adopts with no
     expect(floorPinOf(home.doc(), NEXUS, BASE.cid).pin).toEqual(reverted);
   });
 
+  test("RED: a settlement that reverted this seed's staged floor stands as followed, even where no follow record reads", async () => {
+    const home = memoryHome();
+    const { ports } = portsOver(home);
+    await followSeedFloor(ports, { seedCid: RECEIPT, seedFloor: SEED.cid });
+    const staged = floorPinOf(home.doc(), NEXUS, BASE.cid).pin;
+    expect(claimStagedFloor(ports, staged, "boot-1")).toMatchObject({ act: "claimed" });
+    expect(settleStagedFloor(ports, { source: "island", manifest: staged.manifest, why: "floor-absent" }, "boot-1")).toMatchObject({ act: "reverted" });
+    delete home.doc().tiddlers[floorFollowedTitle(NEXUS)];
+    expect(readFloorFollowed(home.doc(), NEXUS)).toBeNull();
+    const before = floorPinOf(home.doc(), NEXUS, BASE.cid).pin;
+    expect(await followSeedFloor(ports, { seedCid: RECEIPT, seedFloor: SEED.cid })).toEqual({ already: true });
+    expect(floorPinOf(home.doc(), NEXUS, BASE.cid).pin).toEqual(before);
+  });
+
   test("RED: each Nexus follows on its own record: a follow at one marks nothing at another", async () => {
     const home = memoryHome();
     await followSeedFloor(portsOver(home).ports, { seedCid: RECEIPT, seedFloor: SEED.cid });
@@ -241,13 +260,34 @@ describe("the seed follows the image (genesis-follows#1): a raise adopts with no
     expect(readFloorFollowed(home.doc(), NEXUS)).toBeNull();
   });
 
-  test("CONTROL: a seed whose floor moves the engine holds the engine by name; the accept never moves, and the follow marks the seed", async () => {
+  test("RED: a seed whose floor moves the engine still follows: its skins mount over the base's engine, the engine held, and the follow marks the seed", async () => {
     const home = memoryHome();
     const { ports } = portsOver(home);
     const out = await followSeedFloor(ports, { seedCid: RECEIPT, seedFloor: SEED_ENGINE_MOVED.cid });
-    expect(out).toMatchObject({ confirmed: false, adopt: { ok: false, refusal: "adopt-engine-held" } });
-    expect(floorPinOf(home.doc(), NEXUS, BASE.cid).source).toBe("genesis");
+    expect(out).toMatchObject({ confirmed: false, adopt: { ok: true, moved: true, applied: true, held: ["engine"] } });
+    const pin = floorPinOf(home.doc(), NEXUS, BASE.cid).pin;
+    expect(pin.local).toMatchObject({ base: BASE.cid, receipt: RECEIPT, state: "staged" });
+    const mounted = floorCidToMount({ daemonDoc: home.doc(), pick: { nexus: NEXUS }, genesis: BASE.cid });
+    expect(mounted).toEqual({ cid: pin.manifest, source: "accept" });
+    const bytes = await ports.fetchCas(pin.manifest);
+    expect(bytes && readFloorManifest(bytes)).toEqual({ manifest: { ...BASE_CUT.manifest, plugins: OFFER2.cid } });
     expect(readFloorFollowed(home.doc(), NEXUS)).toBe(RECEIPT);
+  });
+
+  test("RED: a refused follow marks nothing, so the next boot asks again; a record naming no act reads unfollowed", async () => {
+    const home = memoryHome();
+    const { ports, cas } = portsOver(home);
+    cas.delete(SEED.cid);
+    const out = await followSeedFloor(ports, { seedCid: RECEIPT, seedFloor: SEED.cid });
+    expect(out).toMatchObject({ adopt: { ok: false, refusal: "floor-bytes-absent" } });
+    expect(readFloorFollowed(home.doc(), NEXUS)).toBeNull();
+    cas.set(SEED.cid, SEED.bytes);
+    expect(await followSeedFloor(ports, { seedCid: RECEIPT, seedFloor: SEED.cid })).toMatchObject({ adopt: { ok: true, moved: true, applied: true } });
+    expect(readFloorFollowed(home.doc(), NEXUS)).toBe(RECEIPT);
+    // The mark an earlier follow left after a refusal named no act: it reads none, and the next boot follows.
+    const marked = memoryHome();
+    marked.doc().tiddlers[floorFollowedTitle(NEXUS)] = storedLarRecord(floorFollowedTitle(NEXUS), { text: JSON.stringify({ kind: FLOOR_FOLLOWED_KIND, nexus: NEXUS, seed: RECEIPT }) }, FLOOR_FOLLOWED_KIND);
+    expect(readFloorFollowed(marked.doc(), NEXUS)).toBeNull();
   });
 });
 

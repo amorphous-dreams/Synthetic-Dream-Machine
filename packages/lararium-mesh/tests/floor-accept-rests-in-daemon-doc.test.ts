@@ -38,7 +38,7 @@ describe("the floor accept rests in the place's daemon document", () => {
   test("CONTROL: the floor's registry files no document off an accept or a follow record (each names no document id)", () => {
     const doc = emptyLarDoc();
     writeFloorPin(doc, accept("1".repeat(64), "2".repeat(64)));
-    writeFloorFollowed(doc, NEXUS, "5".repeat(64));
+    writeFloorFollowed(doc, NEXUS, "5".repeat(64), "staged");
     const enrolled: string[] = [];
     const docs = deviceDaemonDocs({ enrollFloor: (id) => { enrolled.push(id); } });
     expect(docs.readFloor(doc)).toBe(false);
