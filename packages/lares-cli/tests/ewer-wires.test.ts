@@ -63,3 +63,32 @@ describe("the ewer's wires ride one breath", () => {
     expect(wiresOn(STREAM, records.get(STREAM))).toEqual([]);
   });
 });
+
+/**
+ * THE OM LANDS WHEN THE BODY STARTS (agathodaemon.folds.at-landing): a wake from the process a summons started on this stream finds
+ * it asking and moves it to `om`, in the same put that lays its wires; a hand's wake leaves the ask for the keeper.
+ */
+describe("the body's own wake lands its om", () => {
+  const body = { LARES_SUMMONED: `iris-sprite-awakens@${STREAM}` };
+  it("an asking stream reads om once its body wakes, in one put", async () => {
+    const { ctx, records, puts } = island();
+    records.set(STREAM, { ...records.get(STREAM)!, breath: "ask", subscribable: "om" });
+    await shrineWake(args(STREAM), ctx, "iris-sprite-awakens", body);
+    expect(records.get(STREAM)!["breath"]).toBe("om");
+    expect(puts.filter((t) => t === STREAM)).toHaveLength(1);
+  });
+  it("a hand's wake, or a wake on another stream, leaves the ask standing", async () => {
+    const { ctx, records } = island();
+    records.set(STREAM, { ...records.get(STREAM)!, breath: "ask" });
+    await shrineWake(args(STREAM), ctx, "iris-sprite-awakens", {});
+    expect(records.get(STREAM)!["breath"]).toBe("ask");
+    await shrineWake(args(STREAM), ctx, "iris-sprite-awakens", { LARES_SUMMONED: `iris-sprite-awakens@${SIB}` });
+    expect(records.get(STREAM)!["breath"]).toBe("ask");
+  });
+  it("a stream already breathing, or rested, keeps its breath", async () => {
+    const { ctx, records } = island();
+    records.set(STREAM, { ...records.get(STREAM)!, breath: "hum" });
+    await shrineWake(args(STREAM), ctx, "iris-sprite-awakens", body);
+    expect(records.get(STREAM)!["breath"]).toBe("hum");
+  });
+});

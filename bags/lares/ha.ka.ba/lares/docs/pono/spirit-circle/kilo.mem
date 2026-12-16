@@ -48,7 +48,7 @@ A kilo hears an owed intent, matches it to a place that can run it, and writes t
 # The kilo hears the shrine's source change and reads the place records the wiki holds (the plugin records `lar:///ha.ka.ba/lararium/place/herm-lanai` and `lar:///ha.ka.ba/lararium/place/forge-node`).
 # Placement runs in two steps: a hard filter on declared needs, then a soft preference for the nearest place.
 # A match writes the wake with its `place`; a wake that names no place stands on the herm lanai, the default summon place, as the worn daemon face stands as the default recipe. `place=forge-<target>` names the craft forge that takes it, `forge-node` alone today.
-# No match leaves the owed intent visibly unmatched in the kilo's own record (`lar:///ha.ka.ba/lararium/kilo/unmatched/<key>`), naming the need no place meets; the record leaves once a place answers or the act closes. The wake and that record take one key, the source and the act's slug hashed, so a re-read names the same wake.
+# No match leaves the owed intent visibly unmatched as an act stream of the Agathodaemon sprite's shrine (`lar:///ha.ka.ba/shrine/sprite/agathodaemon/unmatched-<key>`, `breath: refused`, `refused: place-unmatched`), naming the need no place meets; the record leaves once a place answers or the act closes. The wake and that record take one key, the source and the act's slug hashed, so a re-read names the same wake.
 # The keepers answer: the porch keeper starts a doors-only body on the herm lanai (<<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/spirit-circle/lanai`>>); the forge keeper cuts a bench on `forge-node` (<<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/spirit-circle/forge`>>).
 
 Every wiki that loads the plugin carries a kilo, so ears in every wiki ride the module itself; what stays open asks which wiki's wake reaches which keeper.
@@ -126,6 +126,7 @@ TW5 carries two channels of its own: upward action (an act bubbles up the widget
 ** `floor` FOLDS as the `floor` pass (built), waking where the pointer names it AND the vessel grants the judge.
 ** The reap hand's host `vulcanPass` STANDS as the bridge until kilo ships in the forge vessel; it already skips its own pass where the pointer names `vulcan`.
 * ''The pointers carry their words as records (wiring.seats.wire-and-grade, 2026-12-16):'' the memory stage's wiki's (the daemon wiki's) pointer names `aftermath` and herm's names `floor`, landed through the door into each wiki's working layer, which the raise carries; no hand act waits on them. No pointer names `wire` yet: the census of every wiki this face reaches read no live papalohe wire (each `papalohe` mention stands in a doc's code span), and the router's `wire-dark` witness names the first wiki that gains one. No pointer names `grade` yet: grading a house engine's composed roots waits on the operator's word.
+* ''The stream's yin, as hands (agathodaemon.folds.at-landing, 2026-12-16):'' no kilo pass carries these, since each burn crosses wikis (the stream rests in the forge wiki, its twin and its shrine's `#/kulana` in the home wiki) and a pass writes only its own wiki's records. Each rides the hand that answers its moment: the home twin burns at the stream's rest (the hum door's `twinBurns`; the forge's `streamRests` after its answer to the body's end), a landed stream folds at Talos's landing (`tools/talos-land.mjs` `fold`), and the asking stream reads `om` at the body's own wake (`omLands`).
 * ''The running vessels:'' a vessel raised before kilo's landing ships no kilo module, so no pass above wakes there until the plugin rises into it (a hand act).
 
 <<~/ahu>>
@@ -141,6 +142,6 @@ TW5 carries two channels of its own: upward action (an act bubbles up the widget
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;F3yh_evO9o8ygP8JtPwIr9Kw2XG0i_mrR9mmcSanRk0`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;gv9qt0d2Xk5LnrHmwOE8UR95RfMb8GK9jsZ2eBrbhIY`>>
 
 <<^ code=`&#x0004;` to=`?`>>

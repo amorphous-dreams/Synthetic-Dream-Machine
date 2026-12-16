@@ -38,7 +38,9 @@ function hands(w, { red = null } = {}) {
   const real = forgeHands({ mirror: w.mirror, benches: w.benches, provision: async () => {}, refresh: async () => w.fetch(), claim: () => {}, release: () => {} });
   const puts = [], appends = [], ran = [];
   return {
-    ...real, puts, appends, ran,
+    ...real, puts, appends, ran, folded: [],
+    // The real fold hands write the house; a test landing folds into its own record.
+    folds: { read: async () => null, kulana: async () => {}, burn: async () => {}, twin: async () => false, mark: async () => {} },
     put: async (title, fields) => { puts.push({ title, fields }); },
     append: async (title, text) => { appends.push({ title, text }); },
     run: async (cmd, args, opts) => { ran.push([cmd, ...args].join(" ")); if (red && [cmd, ...args].join(" ").includes(red)) throw Object.assign(new Error("red"), { stderr: "1 failed" }); },
@@ -191,4 +193,90 @@ test("Talos walks one landing at a time", async () => {
 
 test("the verdict line reads plain", () => {
   assert.equal(verdictLine({ at: "06:30", about: "b@1234567", outcome: "refused", why: "w" }), "[06:30] Talos: refused b@1234567: w. Cure it on your bench, push, and ask again.");
+});
+
+// ── agathodaemon.folds.at-landing: a landed stream folds into its shrine's #/kulana; its home twin burns ──────────────────────
+import { fold, foldLine, lessonsOf, LANDED_FIELD } from "./talos-land.mjs";
+import { twinBurns, twinOnly } from "./summon-launch.mjs";
+import { readFileSync } from "node:fs";
+
+const FOLD_STREAM = "lar:///ha.ka.ba/shrine/spirit/ferry/ferry.crosses.river";
+const FOLD_TEXT = "[ferry.crosses.river] orders\nwork words\ngem: a kairos fires in the door that answers the moment\nhum · ferry.crosses.river: the river crossed, tested\n";
+function foldHandsOver(fields) {
+  const said = { kulana: [], burned: [], twins: [], marks: [] };
+  const hands = {
+    read: async (title) => (title === FOLD_STREAM && fields ? { fields, hash: "sha256-live" } : null),
+    kulana: async (pet, line) => { said.kulana.push([pet, line]); },
+    burn: async (title, hash) => { said.burned.push([title, hash]); },
+    twin: async (title) => { said.twins.push(title); return true; },
+    mark: async (title, f) => { said.marks.push([title, f]); },
+    now: () => new Date("2026-12-16T12:00:00Z"),
+  };
+  return { hands, said };
+}
+
+test("a fold reads the hum's lessons: gem and hum lines, once each, in order", () => {
+  assert.deepEqual(lessonsOf(FOLD_TEXT), ["a kairos fires in the door that answers the moment", "ferry.crosses.river: the river crossed, tested"]);
+  assert.deepEqual(lessonsOf("* gem: one\ngem: one\nhumming along\n"), ["one"]);
+  assert.match(foldLine({ stream: FOLD_STREAM, sha: "abc1234", day: "2026-12-16", lessons: [] }), /^''Folded \(2026-12-16, stream ferry\.crosses\.river, landed abc1234\)\.'' its hum named no lesson/);
+});
+
+test("a landed stream that rests folds: its lessons reach #/kulana, then the stream and its home twin burn", async () => {
+  const { hands, said } = foldHandsOver({ title: FOLD_STREAM, text: FOLD_TEXT, breath: "hum" });
+  assert.deepEqual(await fold(FOLD_STREAM, "abc1234", hands), { folded: true });
+  assert.equal(said.kulana.length, 1);
+  assert.equal(said.kulana[0][0], "ferry");
+  assert.match(said.kulana[0][1], /landed abc1234\)\.'' a kairos fires .* · ferry\.crosses\.river: the river crossed, tested$/);
+  assert.deepEqual(said.burned, [[FOLD_STREAM, "sha256-live"]]);
+  assert.deepEqual(said.twins, [FOLD_STREAM]);
+});
+
+test("a landed stream whose body still breathes takes `landed` and keeps its words for its hum", async () => {
+  const { hands, said } = foldHandsOver({ title: FOLD_STREAM, text: FOLD_TEXT, breath: "om" });
+  const done = await fold(FOLD_STREAM, "abc1234", hands);
+  assert.equal(done.folded, false);
+  assert.deepEqual(said.marks, [[FOLD_STREAM, { [LANDED_FIELD]: "abc1234" }]]);
+  assert.deepEqual([said.kulana, said.burned, said.twins], [[], [], []]);
+  // a stream already gone folds nothing
+  const gone = foldHandsOver(null);
+  assert.deepEqual(await fold(FOLD_STREAM, "abc1234", gone.hands), { folded: false, why: "absent" });
+});
+
+test("the land hand folds each landed head's stream after its verdict lands there; a refused crest folds nothing", async () => {
+  const w = await world();
+  try {
+    const sha = await w.arm("bench/ferry/ferry.crosses.river", { "packages/alpha/src/b.ts": "export const b = 2;\n" });
+    const h = hands(w);
+    const { hands: folds, said } = foldHandsOver({ title: FOLD_STREAM, text: FOLD_TEXT, breath: "hum" });
+    const order = [];
+    h.folds = { ...folds, kulana: async (...a) => { order.push("kulana"); await folds.kulana(...a); } };
+    const append = h.append; h.append = async (...a) => { order.push("append"); await append(...a); };
+    const v = await land(ask(`bench/ferry/ferry.crosses.river@${sha}`), h);
+    assert.equal(v.outcome, "landed");
+    assert.deepEqual(order, ["append", "kulana"], "the verdict line lands first, then the fold");
+    assert.match(said.kulana[0][1], new RegExp(`landed ${v.landed}\\)`));
+    assert.deepEqual(said.burned, [[FOLD_STREAM, "sha256-live"]]);
+    const refused = foldHandsOver({ title: FOLD_STREAM, text: FOLD_TEXT, breath: "hum" });
+    const h2 = hands(w); h2.folds = refused.hands;
+    assert.equal((await land(ask(`bench/ferry/ferry.crosses.river@${"f".repeat(40)}`), h2)).outcome, "refused");
+    assert.deepEqual(refused.said.kulana, []);
+  } finally { await rm(w.root, { recursive: true, force: true }); }
+});
+
+test("the forge's real hands land the verdict in the forge wiki, where the arm's stream rests (never on its home twin)", () => {
+  const src = readFileSync(new URL("./talos-land.mjs", import.meta.url), "utf8");
+  assert.match(src, /const append = \(title, text\) => exec\("lares", \["put", `title=\$\{title\}`, "recipe=forge", `append=\$\{text\}`\]\)/);
+});
+
+test("the home twin burns only where it reads twin-only, under the base it read", async () => {
+  const address = `lar://forge/${FOLD_STREAM.slice("lar:///".length)}`;
+  assert.equal(twinOnly({ title: FOLD_STREAM, "msg-to": address, text: "" }, address), true);
+  assert.equal(twinOnly({ title: FOLD_STREAM, "msg-to": address, text: "\n[talos] landed" }, address), false);
+  assert.equal(twinOnly({ title: FOLD_STREAM, "msg-to": address, breath: "om" }, address), false);
+  const removed = [];
+  const hands = (fields) => ({ read: async () => (fields ? { fields, hash: "sha256-home" } : null), remove: async (t, h) => { removed.push([t, h]); return true; } });
+  assert.equal(await twinBurns(FOLD_STREAM, "forge", hands({ title: FOLD_STREAM, "msg-to": address })), true);
+  assert.equal(await twinBurns(FOLD_STREAM, "forge", hands({ title: FOLD_STREAM, "msg-to": address, text: "words of its own" })), false);
+  assert.equal(await twinBurns(FOLD_STREAM, null, hands({ title: FOLD_STREAM, "msg-to": address })), false, "a stream at home lays no twin");
+  assert.deepEqual(removed, [[FOLD_STREAM, "sha256-home"]]);
 });

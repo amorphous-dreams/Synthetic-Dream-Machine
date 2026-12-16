@@ -11,7 +11,7 @@ import { hostname } from "node:os";
 import { run, LAUNCH_CAPS, capGround, bearingWord, streamAddressOf, wakeLineOfStream, wakeOfLine } from "./summon-launch.mjs";
 import { reap, readBench } from "./forge-reap.mjs";
 import { ownerStanding, processLives, startOf } from "../packages/lararium-mesh/src/owner-lives.ts";
-import { talosWalk, forgeHands } from "./talos-land.mjs";
+import { talosWalk, forgeHands, burnHomeTwin, fold, foldHands, LANDED_FIELD } from "./talos-land.mjs";
 import { askOf as recordAskOf } from "../packages/lararium-tw5/src/vulcan-pass.ts";
 
 const exec = promisify(execFile);
@@ -585,6 +585,23 @@ export async function standingOf(title) {
   return answer.data?.tiddler?.fields ?? {};
 }
 
+/**
+ * A STREAM RESTS (lar:///ha.ka.ba/memory/rulings/every-yang-names-its-yin): the forge's answer to a body's end is the kairos the
+ * stream's residue names. Its home twin burns (the pointer served while the body breathed; a body that never hums through the
+ * door still rests here), and a stream whose landing came while it breathed (`landed`, talos-land.mjs `fold`) folds now.
+ */
+export async function streamRests(title, stands, { twin = burnHomeTwin, folds = foldHands } = {}) {
+  const landed = stands?.[LANDED_FIELD];
+  if (typeof landed === "string" && landed !== "") {
+    const hands = folds();
+    // The fold reads the stream live, so it reads the breath this answer just put.
+    const done = await fold(title, landed, hands);
+    if (done.folded) return done;
+  }
+  await twin(title);
+  return { folded: false };
+}
+
 /** Talos's hands in this forge: the mirror's own lock over every worktree move, the bench volume, the shared provisioning. */
 const walkLand = talosWalk();
 export async function talosHandsHere({ checkout = "/checkout", repos = "/lar/realms/forge/repos", benches = "/forge/benches" } = {}) {
@@ -602,7 +619,7 @@ export async function talosHandsHere({ checkout = "/checkout", repos = "/lar/rea
 }
 
 /** Answer one open ask, and where a body starts, hear its child's end on the same record (after the answer lands). */
-export async function actOn(open, put = putAnswer, { launch = run, probe = readiness, provision = provisionBench, back = handBack, standing = standingOf, tail = logTail, talos = async (o, p) => walkLand(o, { ...(await talosHandsHere()), put: p }) } = {}) {
+export async function actOn(open, put = putAnswer, { launch = run, probe = readiness, provision = provisionBench, back = handBack, standing = standingOf, tail = logTail, talos = async (o, p) => walkLand(o, { ...(await talosHandsHere()), put: p }), rests = streamRests } = {}) {
   if (open.kind === "land") { await talos(open, put); return; }
   let answered, result; const landed = new Promise((resolve) => { answered = resolve; });
   // The child's end, after the answer lands: a body that died without its return lands `refused` with its why; any other hums and
@@ -613,10 +630,11 @@ export async function actOn(open, put = putAnswer, { launch = run, probe = readi
     if (bodyDied(code, signal, stands)) {
       const log = bodyLogOf({ ...open, result });
       await put(open.title, diedFields(code, signal, log === null ? "" : await tail(log).catch(() => ""), log));
-      return;
+    } else {
+      await put(open.title, humFields(code, signal));
+      await back({ ...open, result }, code, signal);
     }
-    await put(open.title, humFields(code, signal));
-    await back({ ...open, result }, code, signal);
+    await rests(open.title, stands).catch(() => {});
   };
   const exited = (code, signal) => { void ended(code, signal).catch(() => {}); };
   try { result = await answer({ ...open.ask, breath: streamAddressOf(open.title, FORGE_REALM) }, launch, probe, provision, { exited }); await put(open.title, answerFields(open, result)); if (result?.code === "forge-relation-broken") await recordHandAct(result, put); }
