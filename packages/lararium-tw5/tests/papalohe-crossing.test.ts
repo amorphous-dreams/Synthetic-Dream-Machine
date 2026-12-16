@@ -1,12 +1,15 @@
 /**
- * papalohe crossing — a wire whose target rests in another realm's wiki reaches it through one hand on Path M.
+ * papalohe crossing — a wire whose target rests on another island reaches it through one hand on Path M.
  *
  * The source wiki stands the router, kilo (its pointer naming `wire`) and the crossing hand. The carrier declares the house's
- * first live wire: a shrine stream (forge wiki) wired to its shrine (`lar://default/…`, the home wiki), `listenable` `moved`,
- * `subscribable` `fold`. A write to the stream lands ONE msg in the SOURCE wiki under the shrine's local address, carrying
- * `place` `default`; the hand fires ONE verse event carrying `tiddler-put` (recipe `default`), which the island kernel's flat wire
- * and the vessel's `islandEventAsk` read back as the dispatcher's ask; the far wiki takes the put, and the same msg stands there.
- * The hand lays its receipt (`crossed`), so the same head never crosses twice; the next head crosses once more.
+ * first live wire as authored in the forge wiki: a shrine stream wired to its shrine on the island `default` names
+ * (`lar://default/…`), `listenable` `moved`, `subscribable` `fold`. A write to the stream lands ONE msg in the SOURCE wiki under
+ * the shrine's local address, carrying `place` `default`. Where the island book reaches a space for `default`, the hand fires ONE
+ * verse event carrying `tiddler-put` (recipe that space), which the island kernel's flat wire and the vessel's `islandEventAsk`
+ * read back as the dispatcher's ask; the far wiki takes the put, and the same msg stands there. The hand lays its receipt
+ * (`crossed`), so the same head never crosses twice; the next head crosses once more.
+ * THE BOOK DECIDES, NEVER THE NAME: under today's vessel-local book (`LOCAL_ISLANDS`, `forge` alone) `default` reaches no space,
+ * so the hand lays `unreached` aloud and fires nothing; an island word never stands as a recipe.
  * CONTROL: a wire inside one wiki lands its msg with no `place` and the hand fires nothing.
  */
 import { afterEach, describe, expect, test } from "vitest";
@@ -15,7 +18,8 @@ import { getReactionGraph, papaloheMsgTitle, sourceHead, startup as routerStartu
 import { standKilo, type KiloTw5Wiki } from "../src/modules/kilo.js";
 import { KILO_POINTER } from "../src/kilo-place.js";
 import { crossingOf, type WireGraph } from "../src/wire-pass.js";
-import { armCrossingHand, crossingAsk, CROSS_LISTENABLE, type CrossWiki } from "../src/papalohe-cross.js";
+import { armCrossingHand, crossingAsk, unreachedMark, CROSS_LISTENABLE, type CrossWiki, type SpaceOf } from "../src/papalohe-cross.js";
+import { LOCAL_ISLANDS } from "@lararium/mesh/spirit-summons";
 import { parseMemeEdges } from "../src/meme-ast/index.js";
 
 const STREAM = "lar:///ha.ka.ba/shrine/spirit/iris-sprite-awakens/papalohe.flows.live";
@@ -44,12 +48,12 @@ function fakeWiki(tiddlers: Map<string, Record<string, unknown>>) {
 }
 
 /** The router, kilo and the crossing hand, as TW5 orders their startups. */
-function stand(wiki: unknown): void {
+function stand(wiki: unknown, spaceOf: SpaceOf): void {
   const tw = { wiki, lares: {} as Record<string, unknown> };
   (globalThis as { $tw?: unknown }).$tw = tw;
   routerStartup();
   standKilo(wiki as KiloTw5Wiki, { wires: () => tw.lares["reactionGraph"] as WireGraph | undefined });
-  armCrossingHand(wiki as CrossWiki);
+  armCrossingHand(wiki as CrossWiki, spaceOf);
 }
 
 /** Path M's far end, as the island kernel and the vessel carry it: the verse event rides the flat wire (`verb-args` one JSON
@@ -65,7 +69,7 @@ function pathM(event: Record<string, unknown>, wikis: Record<string, Map<string,
 afterEach(() => { delete (globalThis as { $tw?: unknown }).$tw; });
 
 describe("papalohe crossing", () => {
-  test("a realm-named end parses as its own address, never home", () => {
+  test("an island-named end parses as its own address, never home", () => {
     const edges = parseMemeEdges(CARRIER, WIRE);
     expect(edges.map((e) => [e.fromUri, e.toUri])).toEqual([[STREAM, SHRINE_REALM]]);
     expect(crossingOf(SHRINE_REALM)).toEqual({ place: "default", local: SHRINE });
@@ -81,7 +85,7 @@ describe("papalohe crossing", () => {
     ]);
     const home = new Map<string, Record<string, unknown>>([[SHRINE, { title: SHRINE }]]);
     const { wiki, fired, change } = fakeWiki(forge);
-    stand(wiki);
+    stand(wiki, (island) => (island === "default" ? "default" : null));
     expect(getReactionGraph()!.bindings).toEqual([expect.objectContaining({ fromUri: STREAM, toUri: SHRINE_REALM, listenable: "moved", subscribable: "fold" })]);
 
     const msg = papaloheMsgTitle({ fromUri: STREAM, toUri: SHRINE, listenable: "moved", subscribable: "fold" });
@@ -117,7 +121,7 @@ describe("papalohe crossing", () => {
       [A, { title: A }], [B, { title: B }],
     ]);
     const { wiki, fired, change } = fakeWiki(tiddlers);
-    stand(wiki);
+    stand(wiki, (island) => LOCAL_ISLANDS.spaceOf(island));
     tiddlers.set(A, { title: A, state: "lit" });
     change({ [A]: { modified: true } });
     const msg = papaloheMsgTitle({ fromUri: A, toUri: B, listenable: "Lit", subscribable: "Ring" });
@@ -125,10 +129,30 @@ describe("papalohe crossing", () => {
     expect(fired.filter((e) => e["listenable"] === CROSS_LISTENABLE)).toEqual([]);
   });
 
+  test("under today's book the live wire's island reaches no space: unreached stands aloud and nothing fires", () => {
+    const forge = new Map<string, Record<string, unknown>>([
+      [KILO_POINTER, { title: KILO_POINTER, kumu: "kilo", passes: "placement talos vulcan wire" }],
+      [CARRIER, { title: CARRIER, text: WIRE }],
+      [STREAM, { title: STREAM, breath: "om" }],
+    ]);
+    const { wiki, fired, change } = fakeWiki(forge);
+    stand(wiki, (island) => LOCAL_ISLANDS.spaceOf(island));
+    forge.set(STREAM, { title: STREAM, breath: "hum" });
+    change({ [STREAM]: { modified: true } });
+    const head = sourceHead({ title: STREAM, breath: "hum" });
+    const msg = papaloheMsgTitle({ fromUri: STREAM, toUri: SHRINE, listenable: "moved", subscribable: "fold" });
+    expect(forge.get(msg)?.["unreached"]).toBe(unreachedMark("default", head));
+    expect(forge.get(msg)?.["crossed"]).toBeUndefined();
+    expect(fired.filter((e) => e["listenable"] === CROSS_LISTENABLE)).toEqual([]);
+    expect(LOCAL_ISLANDS.spaceOf("forge"), "the book reaches the forge's space").toBe("forge");
+  });
+
   test("the hand reads only a papalohe msg naming place, head and target", () => {
-    expect(crossingAsk("lar:///x/msg/fold/1", { place: "default", "caused-by": "h", "msg-to": "lar:///x" })).not.toBeNull();
-    expect(crossingAsk("lar:///x/msg/fold/1", { place: "default", "caused-by": "h", "msg-to": "lar:///x", crossed: "h" })).toBeNull();
-    expect(crossingAsk("lar:///x/other", { place: "default", "caused-by": "h", "msg-to": "lar:///x" })).toBeNull();
-    expect(crossingAsk("lar:///x/msg/fold/1", { "caused-by": "h", "msg-to": "lar:///x" })).toBeNull();
+    const book: SpaceOf = (i) => (i === "default" ? "default" : null);
+    expect(crossingAsk("lar:///x/msg/fold/1", { place: "default", "caused-by": "h", "msg-to": "lar:///x" }, book)).toMatchObject({ args: { recipe: "default" } });
+    expect(crossingAsk("lar:///x/msg/fold/1", { place: "default", "caused-by": "h", "msg-to": "lar:///x", crossed: "h" }, book)).toBeNull();
+    expect(crossingAsk("lar:///x/other", { place: "default", "caused-by": "h", "msg-to": "lar:///x" }, book)).toBeNull();
+    expect(crossingAsk("lar:///x/msg/fold/1", { "caused-by": "h", "msg-to": "lar:///x" }, book)).toBeNull();
+    expect(crossingAsk("lar:///x/msg/fold/1", { place: "elsewhere", "caused-by": "h", "msg-to": "lar:///x" }, book)).toEqual({ unreached: "elsewhere @ h" });
   });
 });

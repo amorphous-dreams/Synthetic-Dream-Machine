@@ -73,8 +73,8 @@ function walkForEdges(nodes: MemeAstNode[], memeUri: string, ahuStack: string[],
 // Token resolution: "?" → current URI/socket; "#frag" → URI+frag; lar:/// absolute
 // ---------------------------------------------------------------------------
 
-/** A realm-named address: `lar://<realm>/<path>`, the realm one lowercase word or hyphen compound. */
-const REALM_END = /^lar:\/\/[a-z0-9]+(?:-[a-z0-9]+)*\/[^/]/;
+/** An island-named address: `lar://<island>/<path>`, the island word as the island book reads it (`ISLAND_WORD`). */
+const ISLAND_END = /^lar:\/\/[a-z][a-z0-9-]{0,62}\/[^/]/;
 
 function tok(raw: string, memeUri: string, ahuStack: string[]): [string, string] {
   // AN END NAMES ITSELF. `pranala`, the `set` firings and the framing sigils write `from=`/`to=` in front of the
@@ -89,10 +89,10 @@ function tok(raw: string, memeUri: string, ahuStack: string[]): [string, string]
     return [uri, uri + token.slice(idx)];
   }
   if (token.startsWith("lar:///")) return [token, token];
-  // A REALM-NAMED END (`lar://<realm>/<path>`) names a record resting in another realm's wiki: the wire's crossing leg carries
-  // its msg there (lar:///ha.ka.ba/lares/api/pono/papalohe#/delivery). The end keeps its realm; a session form
-  // (`lar://alias:grant@host/…`) carries `:` or `@` in its authority and falls through home.
-  if (REALM_END.test(token)) {
+  // AN ISLAND-NAMED END (`lar://<island>/<path>`, lar:///ha.ka.ba/memory/rulings/who-at-island) names a record THERE, on the
+  // island the reader calls `<island>`: the wire's crossing hand carries its msg there (lar:///ha.ka.ba/lares/api/pono/papalohe#/delivery).
+  // The end keeps its island; a session form (`lar://alias:grant@host/…`) carries `:` or `@` in its authority and falls through home.
+  if (ISLAND_END.test(token)) {
     const idx = token.indexOf("#");
     return idx < 0 ? [token, token] : [token.slice(0, idx), token];
   }

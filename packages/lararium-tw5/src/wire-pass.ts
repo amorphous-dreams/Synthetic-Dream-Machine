@@ -71,23 +71,25 @@ export function papaloheMsgTitle(b: Pick<WireBinding, "fromUri" | "toUri" | "lis
   return `${b.toUri}${PAPALOHE_MSG_SEGMENT}${b.subscribable}/${hash53(`${b.fromUri}\0${b.listenable}`)}`;
 }
 
-/** A realm-named address: `lar://<realm>/<path>` (the realm one lowercase word or hyphen compound; a session form's authority
+/** An island-named address: `lar://<island>/<path>` (the island word as the island book reads it; a session form's authority
  *  carries `:` or `@` and never matches). */
-const REALM_ADDRESS = /^lar:\/\/([a-z0-9]+(?:-[a-z0-9]+)*)\/([^/].*)$/;
+const ISLAND_ADDRESS = /^lar:\/\/([a-z][a-z0-9-]{0,62})\/([^/].*)$/;
 
 /**
- * THE CROSSING: a wire end naming another realm (`lar://<realm>/<path>`) reads as its local address (`lar:///<path>`) at `place`
- * `<realm>`. Every other end answers null: it rests in this wiki, and its msg lands here. Pure.
+ * THE CROSSING: a wire end naming an island (`lar://<island>/<path>`, lar:///ha.ka.ba/memory/rulings/who-at-island) reads as its
+ * local address (`lar:///<path>`) at `place` `<island>`. Every other end answers null: it rests in this wiki, and its msg lands
+ * here. The island word names a standpoint, never a realm or a recipe: the crossing hand reads the space it reaches through the
+ * island book. Pure.
  */
 export function crossingOf(uri: string): { readonly place: string; readonly local: string } | null {
-  const m = REALM_ADDRESS.exec(uri);
+  const m = ISLAND_ADDRESS.exec(uri);
   return m ? { place: m[1]!, local: `lar:///${m[2]!}` } : null;
 }
 
 /**
- * Deliver the wires of one changed uri: one msg under each target, only where it lacks. A target in another realm lands its msg
- * HERE, under the target's local address, carrying `place` (the realm whose wiki holds the target): the crossing hand
- * (`papalohe-cross.ts`) carries that record whole to `place`, and no pass writes past its own wiki. Answers the titles it wrote.
+ * Deliver the wires of one changed uri: one msg under each target, only where it lacks. A target on another island lands its msg
+ * HERE, under the target's local address, carrying `place` (the island word): the crossing hand (`papalohe-cross.ts`) carries
+ * that record whole to the space the island book reads for it, and no pass writes past its own wiki. Answers the titles it wrote.
  */
 export function deliverWires(wiki: WireWiki, graph: Pick<WireGraph, "bindingsFrom">, uri: string): string[] {
   const source = wiki.fields(uri);
