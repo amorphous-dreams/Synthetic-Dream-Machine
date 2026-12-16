@@ -42,7 +42,7 @@ Vulcan forged Talos, the bronze automaton who walked Crete's shore, letting true
 
 ''Ears.'' An arm's bench gate (`tools/bench-gate.mjs`) lands its one run fact in the herm (`$:/state/lares/ready/<pet>`, resting in the herm's temp layer); the herm's engine sends each fact over the wave channel, and the forge wiki's engine, while its pointer names `talos`, copies it under the same title and judges it there (`wave-shore.ts` `hearRuns`). Read live 2026-12-16: a probe fact put in the herm stood in the forge within the second, its heard record beside it.
 
-''The bench gate reads the change, never the forge's ground.'' `tools/bench-gate.mjs` judges a lane by develop's own seam table: a door folding a stale table (the forge vessel lagging develop's plugin) gives way to develop's fold out of git objects, never a wide run. No step inherits the forge image's `LAR_ENGINE`/`LAR_GENESIS`. A need the floor lacks (`tools/forge-holds.json`: `ss`, `zstd`+`rsync`, a mempalace interpreter, user namespaces), probed live at each run, lifts its files into one `held-<need>` step naming the host seat: the verdict reads GREEN with a `held` tail, the run fact carries `held:<step>`, `held=` and `seat=`, and the pass reads the head ready with the hold named on its heard record.
+''The bench gate reads the change, never the forge's ground.'' `tools/bench-gate.mjs` judges a lane by develop's own seam table: a door folding a stale table (the forge vessel lagging develop's plugin) gives way to develop's fold out of git objects, never a wide run. No step inherits the forge image's `LAR_ENGINE`/`LAR_GENESIS`. Two witnesses read the ground or the landing, never the change, so the gate leaves exactly those to the landing's checkout (`tools/witness-all.sh` `LANDING`, left out under `--fast`; the land hand's `--except-apart` runs both): `repo-tunnel-witness` reads the checkout's git config (the mem-seal driver, `hooksPath`), which a bench cut from the forge's mirror never carries, and `genesis-parity-witness` reads genesis against the built bundle, which a bench leaves to the landing's bake. A need the floor lacks (`tools/forge-holds.json`: `ss`, `zstd`+`rsync`, a mempalace interpreter, user namespaces), probed live at each run, lifts its files into one `held-<need>` step naming the host seat: the verdict reads GREEN with a `held` tail, the run fact carries `held:<step>`, `held=` and `seat=`, and the pass reads the head ready with the hold named on its heard record.
 
 ''Gates.'' The forge wiki's engine constructs `GitNalu` with the crest doors (`wave-shore.ts` `hearRunsWhileNamed`): each heard yes queues its head, and each small-tier crest the gates offer lands as one crest record and waits on it. A `held` answer (the hand names `gate=` and `seat=`) resolves the flight: each head the crest carried answers `held`, leaves the queue without re-asking for the same proof, and frees the shore for the next head; a pushed ref rides again.
 
@@ -80,6 +80,6 @@ burn: dry
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;A0oPDujRBWz3bAn4j-UN9hZYkhT9atDxhNMJroPxgtY`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;jj70Ytbr1_4eSiLqnQMaeiS7CYtfCkcmFeYWSyRIcZ0`>>
 
 <<^ code=`&#x0004;` to=`?`>>

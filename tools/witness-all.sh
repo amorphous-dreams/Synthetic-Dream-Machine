@@ -47,6 +47,13 @@ declare -A SLOW=(
   [law-mutants-witness]="134s — kills every mutant of the law tables"
 )
 
+# Witnesses that read the forge's ground or the landing's bake, never the change: the bench gate (`--fast`) leaves them to the
+# landing's checkout (`tools/talos-land.mjs` runs `--except-apart`, which keeps them) and CI. talos.mem #/kulana names the law.
+declare -A LANDING=(
+  [repo-tunnel-witness]="reads the checkout's own reality tunnel and git config (the mem-seal driver, hooksPath), which a bench cut from the forge's mirror never carries — the landing's checkout runs it"
+  [genesis-parity-witness]="reads genesis against the built bundle, which a bench leaves to the landing's bake — the landing bakes and runs parity before every push"
+)
+
 # Witnesses heavy enough to run in a CI cell of their own (`tools/ci-cells.mjs` names the cell of each). A bare run
 # still runs them all; `--except-apart` leaves them to their cells, and `--only <name>` runs exactly one of them.
 APART=(contract-witness)
@@ -81,6 +88,7 @@ held=()
 apart_skipped=()
 docker_skipped=()
 slow_skipped=()
+landing_skipped=()
 order=()
 declare -A exit_of=()
 declare -A seen=()
@@ -90,6 +98,7 @@ for path in tools/*witness*.sh; do
   if [ -n "${HELD_OUT[$w]:-}" ]; then held+=("$w — ${HELD_OUT[$w]}"); continue; fi
   if [ "$static" -eq 1 ] && [ -n "${DOCKER[$w]:-}" ]; then docker_skipped+=("$w — ${DOCKER[$w]}"); continue; fi
   if [ "$fast" -eq 1 ] && [ -n "${SLOW[$w]:-}" ]; then slow_skipped+=("$w — ${SLOW[$w]}"); continue; fi
+  if [ "$fast" -eq 1 ] && [ -n "${LANDING[$w]:-}" ]; then landing_skipped+=("$w — ${LANDING[$w]}"); continue; fi
   case "$mode" in
     except) is_apart "$w" && { apart_skipped+=("$w"); continue; } ;;
     only) [ "$w" = "$only" ] || continue ;;
@@ -136,6 +145,11 @@ fi
 if [ "${#slow_skipped[@]}" -gt 0 ]; then
   echo "── slow witnesses left to the long tier (--fast) ──"
   printf '  %s\n' "${slow_skipped[@]}"
+fi
+
+if [ "${#landing_skipped[@]}" -gt 0 ]; then
+  echo "── ground and landing witnesses left to the landing (--fast) ──"
+  printf '  %s\n' "${landing_skipped[@]}"
 fi
 
 if [ "${#docker_skipped[@]}" -gt 0 ]; then
