@@ -132,6 +132,7 @@ import { alertNamedTitles, isHouseAlert, isOpenAlert, redactedAlertFields, stays
 import { filtersText, functionPragmasOf, houseNamesOf, houseWidgetOf, refuseUnknownHouseOperators, registeredHouseOperatorsOf } from "./house-filters.js";
 import { pageFilterAnswer, filterCursor, checkFilter, lineLensOf, matchingLines, WIKI_FILTER_ENTRIES, WIKI_FILTER_BYTES, WIKI_ANSWER_BYTES_MAX, type FilterEntry, type FilterWiki } from "./filter-page.js";
 import { optionalStringArg, stringArg } from "./handler-args.js";
+import { cutTrees, TREE_DEPTH_MAX, type ParseNode, type WidgetLike } from "./parse-tree-cut.js";
 import type { TW5Engine } from "./tw5-vm.js";
 import { wornOrigin, callHostNow } from "./verb-dispatcher.js";
 import { changeCountOf } from "./wiki-change-count.js";
@@ -223,6 +224,7 @@ interface EngineWiki extends FilterWiki {
   allTitles(): string[];
   allShadowTitles(): string[];
   renderText(outputType: string, textType: string, text: string, options?: { variables?: Record<string, string> }): string;
+  parseText(type: string, text: string): { tree?: unknown[] };
 }
 interface Engine {
   wiki: EngineWiki;
@@ -1373,6 +1375,64 @@ export const makeWikiRenderReactor = everyWiki("wiki-render", false, (opts: Tidd
       recipe: anchor.recipe, title, form, text: rendered.slice(offset, end), bytes: bytesOf(rendered),
       truncated: end < rendered.length, next: end < rendered.length ? `${end}.${asOf}` : null,
     };
+  };
+});
+
+// ── wiki-parse ───────────────────────────────────────────────────────────────────────────────────────
+
+/** How many wrapper widgets a leading pragma block builds: the render's widget tree reads past them to the span's own. */
+function pragmaDepthOf(view: EngineWiki, globals: string): number {
+  let depth = 0;
+  let nodes = (view.parseText(WIKITEXT, globals).tree ?? []) as readonly ParseNode[];
+  while (nodes.length === 1 && depth < TREE_DEPTH_MAX) { depth++; nodes = nodes[0]!.children ?? []; }
+  return depth;
+}
+
+/**
+ * THE TREES A RENDER WALKS (lar:///engine.wiki.parses): the wiki's own engine parses a title or a span
+ * (`wiki.parseText(type, text).tree`), and `aperture` cuts what answers: pulse the node types · beat the nodes with their
+ * attributes · measure the widget tree the render built · arc the transclusion edges it followed · theme the whole. Read
+ * reach and the withheld law ride exactly as `wiki-render`'s; a parse fires no action and dispatches no message.
+ */
+export const makeWikiParseReactor = everyWiki("wiki-parse", false, (opts: TiddlerVerbOptions): VerbReactor => {
+  return async (args, ctx) => {
+    const anchor = anchorOf(opts, args, "wiki-parse");
+    const title = optionalStringArg(args, "title");
+    const span = typeof args["text"] === "string" && args["text"] !== "" ? args["text"] : null;
+    if ((title === null) === (span === null)) throw new Error("wiki-parse: name exactly one of args.title (a tiddler to parse) or args.text (a wikitext span)");
+    const rank = rankAsked(args["aperture"]) ?? "beat";
+    if (title !== null) refuseWithheld(title, "wiki-parse", true);
+    const { view, mayRead, pragmas } = await viewFor(opts, anchor, ctx.cap);
+    const globals = pragmas === "" ? GLOBAL_IMPORT : `${GLOBAL_IMPORT}${pragmas}\n\n`;
+    let type = optionalStringArg(args, "type") ?? WIKITEXT;
+    let text = span ?? "";
+    if (title !== null) {
+      const tiddler = isHouseAlert(title) ? view.getTiddler(title) : anchor.engine.wiki.getTiddler(title);
+      if (!tiddler) throw new VerbRefusal("tiddler-absent", `tiddler-absent: no tiddler stands at "${title}" in wiki "${anchor.recipe}"; wiki-parse parses a title that stands, or a span passed as args.text.`);
+      const { fields, bag } = readRecord(tiddler);
+      if (!(await mayRead(bag))) throw new Error(`cap-denied: read on ${bag} required (the bag that answers "${title}")`);
+      type = fields["type"] || WIKITEXT;
+      text = fields["text"] ?? "";
+    }
+    const wikitext = type === WIKITEXT || type === CARRIER_TYPE;
+    // The parse tree reads the words as written; the widget tree reads them as the render runs them, the house's globals in scope.
+    const tree = (view.parseText(type, text).tree ?? []) as readonly ParseNode[];
+    const widgets = (): { children: readonly WidgetLike[]; text: string } => {
+      const parser = view.parseText(type, wikitext ? `${globals}${text}` : text);
+      const root = view.makeWidget(parser, { variables: title !== null ? { currentTiddler: title, storyTiddler: title } : {} }) as WidgetLike & { render(container: unknown, next: null): void };
+      const container = anchor.engine.fakeDocument.createElement("div");
+      root.render(container, null);
+      let children = root.children ?? [];
+      for (let depth = wikitext ? pragmaDepthOf(view, globals) : 0; depth > 0 && children.length === 1; depth--) children = children[0]!.children ?? [];
+      return { children, text: container.textContent };
+    };
+    const cut = cutTrees({ tree, title, widgets }, rank);
+    const maxBytes = countArg(args["maxBytes"], WIKI_RENDER_BYTES, 16, WIKI_ANSWER_BYTES_MAX);
+    const bytes = bytesOf(cut);
+    if (bytes > maxBytes) {
+      throw new VerbRefusal("parse-byte-budget", `parse-byte-budget: the ${rank} cut reads ${bytes} bytes, past the cap of ${maxBytes}; ask a narrower aperture (pulse · beat · measure · arc · theme) or a larger max-bytes.`);
+    }
+    return { recipe: anchor.recipe, title, type, bytes, ...cut };
   };
 });
 

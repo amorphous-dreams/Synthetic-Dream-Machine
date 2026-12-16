@@ -1,0 +1,96 @@
+<<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>
+
+<<^ code=`&#x0001;` from=`?` to=`lar:///engine.wiki.parses`>>
+<<^ code=`&#x0002;`>>
+
+```toml meta
+cacheable = true
+role      = "parse a title or a span in the wiki's own engine and answer the trees a render walks, cut by aperture"
+tags      = ["lar:///ha.ka.ba/lares/api"]
+title     = "lar:///engine.wiki.parses"
+type      = "text/memetic-wikitext+tiddlywiki"
+uri-path  = "engine.wiki.parses"
+```
+
+<<~ ahu slot=`#/head`>>
+
+! engine.wiki.parses ~ the trees a render walks, cut by aperture
+
+Exactly one of `title` (a tiddler) or `text` (a wikitext span). The wiki's own engine parses it (`wiki.parseText(type, text).tree`) and `aperture` names the cut that answers: ''pulse'' the node types the parse tree carries, each with its count · ''beat'' the parse tree's nodes with their attributes, source positions dropped (the default) · ''measure'' the widget tree the render built, past the house's own globals · ''arc'' the transclusion edges the render followed, each from the title the enclosing transclusion reached · ''theme'' the whole: the tree, the widgets, the edges and the rendered text. Pulse and beat read the words as written and build no widget; measure and above render once. `max-bytes` caps the answer, and a cut past it refuses `parse-byte-budget` naming a narrower aperture. A parse fires no action and dispatches no message; read reach and the withheld law ride as `lar:///engine.wiki.renders` rides them. `target` visits another lit face's read view.
+
+The address stands ''candidate'' until the operator reads the landing's list. The terminal speaks it today; the MCP seat's own act stays owed.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/takes`>>
+
+!! takes ~ title · text · recipe · aperture · type · max-bytes · target · face
+
+```memetic-wikitext
+<<has entity=`arg` name=`title` params=`takes/word seat/1 as/<title> ~ the tiddler to parse`>>
+<<has entity=`arg` name=`text` params=`takes/word ~ a wikitext span to parse`>>
+<<has entity=`arg` name=`recipe` params=`takes/word default/default ~ the wiki (default names the worn face's daemon wiki)`>>
+<<has entity=`arg` name=`aperture` params=`takes/word default/beat ~ the cut: pulse · beat · measure · arc · theme (N/rank, the rank, or the number)`>>
+<<has entity=`arg` name=`type` params=`takes/word ~ a span's content type (a title parses as its own type)`>>
+<<has entity=`arg` name=`max-bytes` params=`takes/count ~ the byte cap on the answer`>>
+<<has entity=`arg` name=`target` params=`takes/word ~ another lit face to visit (h1, or a pet name)`>>
+<<has entity=`arg` name=`face` params=`takes/handle skins/cli ~ the lit face this call wears, by handle or pet name`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/gate`>>
+
+!! gate ~ seat
+
+Testimony: the door checks; this slot grants nothing.
+
+```memetic-wikitext
+<<has entity=`gate` name=`seat` params=`who/seat-or-hand ~ a read: the face's cap on each bag the parse reads decides reach, as a render's does`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/refuses`>>
+
+!! refuses ~ usage · tiddler-absent · tiddler-withheld · aperture-malformed · parse-byte-budget · cap-denied
+
+```memetic-wikitext
+<<has entity=`refusal` name=`usage` params=`~ name exactly one of a title or text=`>>
+<<has entity=`refusal` name=`tiddler-absent` params=`~ no tiddler stands at the title in that wiki`>>
+<<has entity=`refusal` name=`tiddler-withheld` params=`~ the title stays home (device-local state) and no door reads it`>>
+<<has entity=`refusal` name=`aperture-malformed` params=`~ the aperture reads no band: pulse · beat · measure · arc · theme`>>
+<<has entity=`refusal` name=`parse-byte-budget` params=`~ the cut runs past max-bytes; ask a narrower aperture or a larger cap`>>
+<<has entity=`refusal` name=`cap-denied` params=`~ the face reads no grant on the bag that answers the title`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/skins`>>
+
+!! skins ~ cli
+
+<<~ ahu slot=`#/skins/cli`>>
+
+!!! lares wiki parse
+
+```memetic-wikitext
+<<has entity=`skin` name=`cli` params=`handler/host spells/[[lares wiki parse]] ~ the terminal; the cut lands on stdout as JSON`>>
+```
+
+<<~/ahu>>
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/edges`>>
+
+!! edges ~ affordance · renders
+
+<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/affordance`>>
+<<~ loulou uri=`lar:///engine.wiki.renders`>>
+
+<<~/ahu>>
+
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;Lb0AF0f6y7aXip7ZEOUJxIvQc4YAX3mygnQ3Mu9ecUo`>>
+
+<<^ code=`&#x0004;` to=`?`>>

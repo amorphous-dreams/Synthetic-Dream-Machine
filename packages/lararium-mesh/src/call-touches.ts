@@ -174,7 +174,7 @@ const sweeps = new Set<() => void>();
  * report reads `untracked`, owed by name, never ok. A verb joins only when its handler provably writes no document.
  */
 export const READ_VERBS: ReadonlySet<string> = new Set([
-  "tiddler-get", "wiki-filter", "wiki-render", "wiki-status", "meme-get", "meme-list", "list-wikis", "where", "ddate",
+  "tiddler-get", "wiki-filter", "wiki-render", "wiki-parse", "wiki-status", "meme-get", "meme-list", "list-wikis", "where", "ddate",
   "events", "offer-list", "offer-show", "persona-state", "hand-state", "promote-state", "switcher-state", "share-list", "circle-list",
   "intent-view", "unbound-docs", "sealed-reading", "canon-layer",
   // The vessel's door to the island's sealed tier: each reads the island's rest and writes no document.
