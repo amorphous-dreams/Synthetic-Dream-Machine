@@ -27,6 +27,7 @@ import {
 } from "@lararium/mesh/spirit-summons";
 import { SPIRIT_PREFIX, findWorkAct, streamsFilterAt, streamsViewText, workSlotActs } from "@lararium/mesh/spirit-stack";
 import { NOTE_MAX, readStream } from "@lararium/tw5/stream-entries";
+import { WIRES_FIELD, wiresField, wiresOf } from "@lararium/tw5/kilo-pour";
 import { summonedStream, summonedStreamRef } from "../summoned-stream.js";
 import { emit } from "../render.js";
 import { DoorUsage, wordOf, type DoorAnswer } from "./door-call.js";
@@ -403,7 +404,8 @@ export async function closeEdge(ctx: SummonCtx, ask: EdgeAsk): Promise<EdgeClose
   const stamp = ctx.now().toISOString();
   const answer = await ctx.soft("tiddler-put", { recipe: at.recipe, title: at.title, append: `${ask.words.trim()}\n`, create: true });
   const decision = answer.ok ? String(answer.output["decision"] ?? "") : "";
-  if (decision === "put" || decision === "noop") await streamNotes(ctx, "hum", at.title, { returned: stamp }, at.recipe);
+  // THE HUM UNLAYS THE EWER'S WIRES: the breath that laid them ends here, so the stream pours nothing more.
+  if (decision === "put" || decision === "noop") await streamNotes(ctx, "hum", at.title, { returned: stamp, ...(was.fields[WIRES_FIELD] ? { [WIRES_FIELD]: "" } : {}) }, at.recipe);
   if (decision !== "put" && decision !== "noop") throw new SpiritRefusal("spirit-write-refused", `spirit-write-refused: the tiddler door answered ${answer.ok ? decision || "nothing" : answer.message} for ${at.address}; nothing returned. Run the hum again once the stream settles.`, 4);
   const join = await joinSummoner(ctx, at, was.fields);
   return { edge: at.address, offerer: was.fields["msg-from"] ?? was.fields["offerer"] ?? "", decision: "put", join, act: was.fields["act"] || null, shrine: was.fields["shrine"] || at.shrine };
@@ -438,6 +440,24 @@ export async function shrineWake(args: ParsedArgs, ctx: Pick<SummonCtx, "door" |
 }
 
 /**
+ * OM LAYS THE EWER'S WIRES (lar:///ha.ka.ba/memory/rulings/the-body-hears-by-aperture; kilo #/passes `wire`): the breathing
+ * stream takes one field, `wires`, the listenable pins its breath hears (its own lines, its shrine's `#/intent` and `#/kulana`, each
+ * sibling stream standing at om), each wired to its `pour`; the hum lays the field blank, so a wire lives one breath. Soft: a wire
+ * the door refuses leaves the ewer dry, never the wake refused. Writes only what lacks.
+ */
+async function layWires(ctx: Pick<SummonCtx, "door">, stream: StreamRef, recipe: string): Promise<void> {
+  try {
+    const page = await ctx.door("om", "wiki-filter", { recipe, filter: streamsFilterAt(stream.shrine) });
+    const laid = wiresField(wiresOf(stream.title, stream.shrine, titlesOf(page)));
+    const live = await fieldsAt(ctx, "om", stream.title, recipe);
+    if (live.hash === null || live.fields[WIRES_FIELD] === laid) return;
+    await streamNotes(ctx, "om", stream.title, { [WIRES_FIELD]: laid }, recipe);
+  } catch (e) {
+    if (!(e instanceof SpiritRefusal) && !(e instanceof DoorUsage)) throw e;
+  }
+}
+
+/**
  * THE WAKE ON A STREAM (`lares spirit om <pet> stream=<address>`, the one line every keeper speaks from the stream): the stream
  * names its own shrine, which reads LIVE, never held to a pin; the stream reads where its address says it rests and hands its act
  * and its errand. The session key derives from the pet and the stream's title.
@@ -449,5 +469,6 @@ async function streamWake(ctx: Pick<SummonCtx, "door" | "face">, pet: string, wo
   if (live === null) throw new SpiritRefusal("shrine-unknown", `shrine-unknown: no whole carrier answers ${stream.shrine} under the face that answered; nothing woke. Read it: \`lares get title=${shq(stream.shrine)} aperture=measure\``, 4);
   const read = stream.name === "#/intent" ? null : (await fieldsAt(ctx, "om", stream.title, spaceOrRefuse(stream.island, stream.address))).fields;
   const tag: StreamTag = { pet, bearing: stream.name, instance: streamInstanceOf(pet, stream.title) };
+  if (read !== null && Object.keys(read).length > 0) await layWires(ctx, stream, spaceOrRefuse(stream.island, stream.address));
   return { tag, shrine: { uri: stream.shrine, hash: live, pet }, launch: null, lead: streamWakeLines(stream, ctx.face(), read, stream.island) };
 }

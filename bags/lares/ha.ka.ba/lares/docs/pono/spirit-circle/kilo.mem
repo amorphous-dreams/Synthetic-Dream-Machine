@@ -73,7 +73,7 @@ The pointer `lar:///ha.ka.ba/lararium/kau/kilo` stands as a kau of the kilo kumu
 |placement |a shrine's `#/intent` or a stream `<shrine>/<stream>`, a place record, the pointer |the wake (`place=`, the herm lanai by default) or the unmatched record |''built'' (`kilo-place.ts`, `placePass`); the pointer's `bound` prop sets the open-intent count past which the pass names the crowding aloud, never evicting |
 |proposals |a seat mirror, a lane-head fact, a stream entry, a dial, the held-out map |a proposal opened on the story river, the duty kilo carries in `herm-eyes`'s place |''built'' (`kilo.ts`, `proposePass`) |
 |talos |a run fact or a heard record moving; the forge's feed heads |a judgment of each bench's run; the crest request a land hand answers (`land`) |''built'' on Agathodaemon's fold (the pure pass in `talos-ears.ts` and `talos-gates.ts`, GitNalu, serve as kilo's ports; `modules/talos-ears.ts` and its `FORGE_SLUG` burn); the crest-request record meeting its land hand stays owed |
-|wire |a kau instance record a papalohe names as its `from` |one msg record at the wire's `to` (#/one-msg-shape) |''owed'': the reaction router fires the source end and drops the target |
+|wire |a breathing stream's `wires` (laid at om from its own lines, its shrine's `#/intent` and `#/kulana`, each sibling stream; blanked at hum), and what its ewer heard move on them |no record: the pour rides the nalu wave, sized by aperture and batched per source, and Iris's ewer injects it into the body |''built'' as the POUR pass (`kilo-pour.ts`, `pourPass`; Iris's ewer, `lar:///ha.ka.ba/shrine/sprite/iris#/ewer`); the general papalohe wire (a kau instance record a papalohe names as its `from`, one msg at its `to`) stays ''owed'': the reaction router fires the source end and drops the target |
 |vulcan |bench and body records |a reap proposal a forge hand answers (`reap`) |''owed'' |
 |grade |a meme the wiki holds |the grade record (meme-backstop's read half) |''owed''; meme-backstop's act half stays for the plain fork server, and its read half never arms in a house engine |
 
@@ -88,9 +88,9 @@ The pointer's `bound` prop and its `passes` field stand built; a pass named in t
 A wake, a papalohe delivery, a Talos crest request and a Vulcan reap proposal carry one shape: ''a record landed at the TARGET's address'', naming who fired, what fired and what the target runs. The Verse affordances (kumu declares pins, kau places an addressed instance, papalohe wires `listenable` to `subscribable`) and the spirit's four nouns (spirit, memory, history, msg) name that one thing.
 
 |!Field |!Carries |
-|`to` |the target's address: a kau instance `carrier#frag`, a shrine stream `<shrine>/<stream>`, a place, a hand |
-|`from` |the source's address |
-|`caused-by` |the source's head, the change that fired it; one msg per (`from`, `caused-by`, `to`), so a pass writes only what lacks |
+|`msg-to` |the target's address: a kau instance `carrier#frag`, a shrine stream `<shrine>/<stream>`, a place, a hand |
+|`msg-from` |the source's address |
+|`caused-by` |the source's head, the change that fired it; one msg per (`msg-from`, `caused-by`, `msg-to`), so a pass writes only what lacks |
 |`listenable` |what fired at the source |
 |`subscribable` |what the target runs: a named procedure, `om`, `land`, `reap` |
 |`place` |where a hand must stand to run it, only when the target sits across a place boundary |
@@ -129,6 +129,6 @@ TW5 carries two channels of its own: upward action (an act bubbles up the widget
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;hRx2uYr7hdAyT108t_WzuwFcI44fdQ1x4rBPUbQL1zY`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;9SQwiqQyQLNoXyHi_bBfuSKBJq8qqVpjYNg8wGhsi0s`>>
 
 <<^ code=`&#x0004;` to=`?`>>

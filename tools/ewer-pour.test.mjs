@@ -1,0 +1,86 @@
+/**
+ * ewer-pour — IRIS'S EWER, ITS SEAT IN A BODY: the hook reads the wired pins through an injected door, keeps its cursor in its own
+ * scratch, takes only a reading on its first call, pours what moved after, and stays dry where nothing moved or no wire stands.
+ * The pass comes from the tw5 dist (`kilo-pour.js`), as the hook imports it.
+ */
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import * as pass from "../packages/lararium-tw5/dist/kilo-pour.js";
+import { cursorPath, hookAnswer, pourOnce, summonedOf } from "./ewer-pour.mjs";
+
+const SHRINE = "lar:///ha.ka.ba/shrine/spirit/iris-sprite-awakens";
+const STREAM = `${SHRINE}/ewer.pours.by-aperture`;
+const SIB = `${SHRINE}/island.names.the-space`;
+const env = { LARES_SUMMONED: `iris-sprite-awakens@lar://forge/ha.ka.ba/shrine/spirit/iris-sprite-awakens/ewer.pours.by-aperture` };
+const wires = pass.wiresField(pass.wiresOf(STREAM, SHRINE, [STREAM, SIB]));
+
+/** A body's island in miniature: the stream records, the shrine carrier, and one cursor slot. */
+function island() {
+  const st = {
+    streams: { [STREAM]: { text: "orders", wires }, [SIB]: { text: "sib-1" } },
+    shrine: { text: "<<~ ahu slot=`#/intent`>>\nwants\n<<~/ahu>>\n<<~ ahu slot=`#/kulana`>>\nhere\n<<~/ahu>>" },
+    cursor: null, reads: [],
+  };
+  const deps = {
+    pass,
+    read: (filter, recipe) => { st.reads.push([filter, recipe]); return filter === `[[${SHRINE}]]` ? { [SHRINE]: st.shrine } : structuredClone(st.streams); },
+    load: () => st.cursor,
+    save: (now) => { st.cursor = now; },
+  };
+  return { st, deps };
+}
+
+test("a body no summons names stays dry and reads nothing", () => {
+  const { st, deps } = island();
+  assert.equal(pourOnce({ env: {}, session: "s" }, deps), null);
+  assert.equal(st.reads.length, 0);
+  assert.equal(summonedOf({ LARES_SUMMONED: "pet@not-an-address" }), null);
+});
+
+test("names the summoned stream's title, shrine and recipe", () => {
+  assert.deepEqual(summonedOf(env), { title: STREAM, shrine: SHRINE, recipe: "forge" });
+});
+
+test("the first call takes the reading alone; a quiet call after it pours nothing", () => {
+  const { st, deps } = island();
+  assert.equal(pourOnce({ env, session: "s" }, deps), null);
+  assert.equal(st.cursor[SIB], "sib-1");
+  assert.equal(st.cursor[`${SHRINE}#/intent`], "wants");
+  assert.equal(pourOnce({ env, session: "s" }, deps), null);
+});
+
+test("pours a sibling's lines as a pulse drop and a kulana move as a beat", () => {
+  const { st, deps } = island();
+  pourOnce({ env, session: "s" }, deps);
+  st.streams[SIB].text = "sib-1\nsib-2\nsib-3";
+  st.shrine.text = st.shrine.text.replace("here", "there");
+  const text = pourOnce({ env, session: "s" }, deps);
+  assert.match(text, /from\/island\.names\.the-space/);
+  assert.match(text, /pour\/2\/pulse moved\/2/);
+  assert.match(text, /pour\/6\/beat moved\/1 from\/#\/kulana`>>\nthere/);
+  assert.match(hookAnswer(text), /"hookEventName":"PostToolUse"/);
+});
+
+test("a stream with no wires laid (no om, or the hum unlaid them) pours nothing", () => {
+  const { st, deps } = island();
+  st.streams[STREAM].wires = "";
+  assert.equal(pourOnce({ env, session: "s" }, deps), null);
+  assert.equal(st.cursor, null);
+});
+
+test("a refused read leaves the ewer dry", () => {
+  const { deps } = island();
+  assert.equal(pourOnce({ env, session: "s" }, { ...deps, read: () => null }), null);
+});
+
+test("the cursor rests one file per session and stream, in scratch", () => {
+  assert.notEqual(cursorPath("a", STREAM, "/x"), cursorPath("b", STREAM, "/x"));
+  assert.match(cursorPath("a", STREAM, "/x"), /^\/x\/[0-9a-f]{24}\.json$/);
+});
+
+test("the checkout seats the ewer as a PostToolUse hook every bench body reads", () => {
+  const settings = JSON.parse(readFileSync(new URL("../.claude/settings.json", import.meta.url), "utf8"));
+  const commands = (settings.hooks?.PostToolUse ?? []).flatMap((h) => h.hooks ?? []).map((h) => h.command);
+  assert.ok(commands.some((c) => c.includes("tools/ewer-pour.mjs")));
+});

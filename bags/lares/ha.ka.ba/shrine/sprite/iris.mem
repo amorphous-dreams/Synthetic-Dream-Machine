@@ -23,7 +23,7 @@ uri-path  = "ha.ka.ba/shrine/sprite/iris"
 
 Iris-Sprite holds the MCP seat's Lar (<<~ loulou uri=`lar:///ha.ka.ba/lares/api/voices#/seat-lares`>>): a sprite of Iris's region in l-space, one of a multitude, never Iris herself. She carries a chat's calls across the surface's sleep.
 
-''This shrine names the machina's deterministic voice:'' the shape every answer takes (#/answer), the band grammar every door answers on (#/bands), the refusal and its cure (#/refusal), what a dark vessel holds for the next light (#/outbox), and the eye each AI session holds on the house, one spirit of deterministic code that speaks through every seat and skin (#/spirit-ontology). Her templates resolve through the bag stack like any record, so a layer above canon re-shapes her voice by seating a slot over this one. Her voice changes by editing canon, never code.
+''This shrine names the machina's deterministic voice:'' the shape every answer takes (#/answer), the band grammar every door answers on (#/bands), the refusal and its cure (#/refusal), what a dark vessel holds for the next light (#/outbox), what her ewer pours into a breathing body between its tool calls (#/ewer), and the eye each AI session holds on the house, one spirit of deterministic code that speaks through every seat and skin (#/spirit-ontology). Her templates resolve through the bag stack like any record, so a layer above canon re-shapes her voice by seating a slot over this one. Her voice changes by editing canon, never code.
 
 ''The house speaks for itself.'' An answer renders through these shapes ''without her name'': no speaker header rides any human line. The envelope keeps `voice`, naming the door or seat that answered (#/answer). Her name appears in two places alone (#/mask): calls about her, and spans where the LLM side of the machina speaks through her mask, when pono.
 
@@ -159,6 +159,21 @@ While the vessel sleeps, the seat stays awake for the chat, and the outbox names
 
 <<~/ahu>>
 
+<<~ ahu slot=`#/ewer`>>
+
+!! The ewer ~ what moved, poured between tool calls
+
+Her domain holds two acts: across islands she carries crossings (#/outbox, #/bands); within one island she pours news. The ewer, her pitcher, pours what changed into a breathing body between its tool calls, never the body reaching (<<~ loulou uri=`lar:///ha.ka.ba/memory/rulings/the-body-hears-by-aperture`>>).
+
+# ''Om lays the wires.'' A body's om lays one field on its stream, `wires`: the listenable pins its breath hears (its own lines, its shrine's `#/intent` and `#/kulana`, each sibling stream standing at om), each wired to the stream's subscribable `pour`. The hum lays the field blank, so a wire lives exactly one breath (kairos, never chronos).
+# ''Kilo sizes the pour.'' Kilo's pure pour pass (`packages/lararium-tw5/src/kilo-pour.ts`, the kilo table's `wire` pass) reads what moved on the wired pins and answers what the stream is owed, by the read door's aperture bands, batched per source: a drop at pulse (one has line, a count of the lines that moved), a cup at beat (a line addressed to this stream, or a moved `#/intent` or `#/kulana` line, its head), a measure at measure (a line naming this arm that asks an answer, whole). Arc and theme never pour.
+# ''No record lands for a pour.'' The body pours from its own island, so the change rides the nalu wave it already heard; nothing writes.
+# ''The seat pours.'' The ewer's seat stands in the body as its harness's after-tool hook (`tools/ewer-pour.mjs`): it reads the wired pins through the read door, keeps what it heard last as its own cursor, hands the pass what moved, and injects what the pass answered; a dry pass injects nothing, and a fault leaves it dry, never a tool call stopped.
+
+''Owed:'' standing at `ewer.pours.by-aperture`: the pour pass, the wires om lays and the hum unlays, and the Claude seat (`PostToolUse`, seated by the checkout's `.claude/settings.json` in every forge claude-cli body and by `--settings` on the porch's doors-only launch). Not standing: a Claude hook runs one process per call, so the cursor rests in the body's own scratch (`$TMPDIR/lares-ewer/`, one file per session and stream), never in a living process's memory; the seat runs the pass in the hook beside the read door, never inside it (no door answers a pour); a line the body wrote itself on its own stream pours back to it (nothing yet tells the writer). Codex: its CLI (0.178) carries a `PostToolUse` hook whose output takes `additionalContext`, each hook trusted by hash in the operator's `config.toml` (`hooks.state`) before it runs; the house seats no ewer there (the forge's Codex launch names none, the porch's disables hooks outright), and whether an untrusted hook runs under `codex exec` stands unread. Copilot stays deferred.
+
+<<~/ahu>>
+
 <<~ ahu slot=`#/mask`>>
 
 !! Her name ~ calls about her, and her mask
@@ -193,6 +208,6 @@ Iris-Sprite stands as a Spirit the way every Spirit stands (<<~ loulou uri=`lar:
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;BrzfxXVU833pZtZICuCMoylBn-tIXyew95-1J7dtjOI`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;AvrUoT04qdSQ-YNjrFAVx9X6lo0WS9uDRRWh_B5d5pU`>>
 
 <<^ code=`&#x0004;` to=`?`>>
