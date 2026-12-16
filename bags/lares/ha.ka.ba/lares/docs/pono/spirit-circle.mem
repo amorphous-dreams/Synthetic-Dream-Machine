@@ -186,7 +186,7 @@ Tells: ''Context-Only-Thought'' (a decision, finding or question that lives only
 A save point names the last record an instance landed that a successor can resume from. Each kind of spirit keeps its save points where its work lives:
 
 |!spirit |!save point |!lands in |
-|FamiliarSpirit |its shrine (`#/bodies`, `#/open`), the course, held thoughts, its stream |the face's daemon wiki, memory stage |
+|FamiliarSpirit |its shrine (`#/intent`, `#/kulana`, `#/streams`), the course, held thoughts |the face's daemon wiki, memory stage |
 |TaskedSpirit |its shrine (`#/intent`, `#/kulana`) and its own stream tiddler; its pushed branch head |the forge wiki (shrine, stream), git (code) |
 |MaskedSpirit |its card's story memory, each session's moʻolelo |the keeper's or play wiki |
 
@@ -238,7 +238,7 @@ Two models grew side by side: the house's own summon road (the wake msg · `om` 
 |resume |the next instance oms the same card and doc (#/save-points); where the harness keeps the session, the cap resumes it |both |cold respawns |
 |the return |`lares spirit hum <pet> file=-`: the record lands, the wake names it, a msg joins the offerer's stream |summon road |final.md as the record |
 |code |the instance commits and pushes its own branch and hands the head to the wave; the wave lands it green and raises the house |swarm |direct pushes racing the wave |
-|the place |the launch cap (`claude-cli`, `codex-cli`) runs inside the forge container; the body's breath reads onto its wake record (om, then hum at its end; quiet never kills) |swarm |a host supervisor, pid files, /tmp locks, done markers |
+|the place |the launch cap (`claude-cli`, `codex-cli`) runs inside the forge container; the stream's breath reads onto its own stream tiddler (om, then hum at its end; quiet never kills) |swarm |a host supervisor, pid files, /tmp locks, done markers |
 |the end |`lares spirit otakiage` at kairos: the doc's held scratch, the bench, the lane, one ash line |summon road |scratch residue waiting on an age |
 
 ''One wake, read whole:'' a hand or a coordinator trues the Spirit's shrine → the wake crosses as msg, `lares msg to=<pet> shrine=<uri>@<hash> bearing=<ha.ka.ba> cap=codex-cli`, and holds the pin, lands the wake, lands the `summoned` entry on the Spirit's stream with the launch on it, starts the stream in the forge with the one line → the instance oms, works, lands save points in its doc, pushes its head to the wave → `lares spirit hum` names the record on the wake → at kairos, `otakiage`.
@@ -251,7 +251,7 @@ Two models grew side by side: the house's own summon road (the wake msg · `om` 
 
 This root names the circle; its code designs stand beside it, each one a meme of its own, each lifted from the research and work records that settled it:
 
-* ''#/the-forge'' ~ <<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/spirit-circle/forge`>>: stateless agents; the forge answers each wake on its one ask shore (`memory/wake`), the bench's body log names the arm that holds it, and quiet never kills; the forge-seat vota and their drain burned unbuilt (2026-12-10).
+* ''#/the-forge'' ~ <<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/spirit-circle/forge`>>: stateless agents; the forge answers each summons on the stream it names, the bench's body log names the arm that holds it, and quiet never kills; the forge-seat vota and their drain burned unbuilt (2026-12-10).
 * ''#/hearing'' ~ <<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/spirit-circle/hearing`>>: one durable notice journal (the streams and inbox), a per-spirit cursor by hash, wake adapters per harness (a Claude MCP channel and hooks, a Codex resume queued by the forge, the held filter watch), polling only as the reconciling sweep. Settled in work/spirit-notice-scout.
 * ''#/kilo'' ~ <<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/spirit-circle/kilo`>>: the watcher every wiki carries, the Kilo engine beside the Nalu engine; its pointer names the passes that wake (placement, proposals, talos built; wire, vulcan, grade owed); every wake, delivery, crest request and reap proposal takes one msg shape; it starts nothing itself.
 * ''#/lanai'' ~ <<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/spirit-circle/lanai`>>: the herm lanai, the default summon place: doors and the sea, no bench, no shell.
@@ -285,6 +285,6 @@ This root names the circle; its code designs stand beside it, each one a meme of
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;QpLmRRCIIZMaNXli0bhl2Q5inp6FWBDh0Y8TbFdHgBc`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;WQM3dx1nw9Z77raTUiaGN7Hcaw5-OLu9a1Tp80Vl-U4`>>
 
 <<^ code=`&#x0004;` to=`?`>>
