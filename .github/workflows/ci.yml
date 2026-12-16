@@ -75,7 +75,10 @@ on:
     #
     # The merge queue pushes each group to `gh-readonly-queue/<base>/...` and raises `merge_group` on that same sha; skipping
     # those refs here leaves the group ONE run, the merge_group one the queue waits on.
-    branches-ignore: ["ci/**", "gh-readonly-queue/**"]
+    # A forge bench push (`bench/<pet>/<bearing>`) raises no run (catfood era, lar:///ha.ka.ba/memory/claude/feedback/catfood-push-ci-tests-raise-qa-live):
+    # the arm runs what it touched on its bench, and CI judges the landing on develop. Every bench push queued a full run ahead of
+    # develop's (live, 2026-12-16: eight runs waited behind the runner while the landings they judged had already raised).
+    branches-ignore: ["ci/**", "gh-readonly-queue/**", "bench/**"]
     # NO `paths-ignore`: a canon-only push raises a run and its scope job answers it with the doorstep (THE CANON DOORSTEP,
     # above). tools/ci-ignored-paths.test.mjs holds the trigger free of it.
   pull_request:
