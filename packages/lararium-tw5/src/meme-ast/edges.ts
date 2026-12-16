@@ -73,8 +73,12 @@ function walkForEdges(nodes: MemeAstNode[], memeUri: string, ahuStack: string[],
 // Token resolution: "?" → current URI/socket; "#frag" → URI+frag; lar:/// absolute
 // ---------------------------------------------------------------------------
 
-/** An island-named address: `lar://<island>/<path>`, the island word as the island book reads it (`ISLAND_WORD`). */
-const ISLAND_END = /^lar:\/\/[a-z][a-z0-9-]{0,62}\/[^/]/;
+/**
+ * A space-named address: `lar://<slug>/<path>`, the space word as the island book reads it, an owner prefix riding beside it where
+ * the end leaves its realm (`<owner>:lar://<slug>/<path>`, lar:///ha.ka.ba/memory/rulings/realm-prefixes-the-crossing): one prefix
+ * at most, never `lar`, a slug with zero dots. `@lararium/mesh` `readQualifiedLar` reads it whole where kilo's `wire` pass crosses.
+ */
+const ISLAND_END = /^(?:(?!lar:)[a-z][a-z0-9-]{1,31}:)?lar:\/\/[a-z0-9_-]+\/[^/]/;
 
 function tok(raw: string, memeUri: string, ahuStack: string[]): [string, string] {
   // AN END NAMES ITSELF. `pranala`, the `set` firings and the framing sigils write `from=`/`to=` in front of the
@@ -91,7 +95,8 @@ function tok(raw: string, memeUri: string, ahuStack: string[]): [string, string]
   if (token.startsWith("lar:///")) return [token, token];
   // AN ISLAND-NAMED END (`lar://<island>/<path>`, lar:///ha.ka.ba/memory/rulings/who-at-island) names a record THERE, on the
   // island the reader calls `<island>`: kilo's `wire` pass carries its msg there in the same pass (lar:///ha.ka.ba/lares/api/pono/papalohe#/delivery).
-  // The end keeps its island; a session form (`lar://alias:grant@host/…`) carries `:` or `@` in its authority and falls through home.
+  // The end keeps its island and its owner prefix; a session form (`lar://alias:grant@host/…`) carries `:` or `@` in its authority
+  // and falls through home.
   if (ISLAND_END.test(token)) {
     const idx = token.indexOf("#");
     return idx < 0 ? [token, token] : [token.slice(0, idx), token];

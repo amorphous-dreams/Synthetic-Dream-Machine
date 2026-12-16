@@ -205,6 +205,7 @@ export {
   type PersonaGroupIdentityRing, type PersonaGroupGrantReading, type PlaneCatalog,
 } from "./persona-group-ring.js";
 export { ISLAND_GROUP_KINDS, ISLAND_KEY, ISLAND_KEY_DOMAIN, SPACE_SLUG, islandBookOf, islandKeyOf, type Island, type IslandBook, type IslandGroup, type IslandRing } from "./island.js";
+export * from "./realm-prefix.js";
 export { PULAMA_BOARD, boardLinesOf, boardText, leiBoardLines, leiBoardVerb, leiKey, type LeiBoardLine, type LeiGiver, type LeiShowLine } from "./pulama-board.js";
 export * from "./leaf-peer-proof.js";
 export * from "./sibling-channel.js";

@@ -1,0 +1,164 @@
+/**
+ * realm-prefix — a realm prefixes the crossing (lar:///ha.ka.ba/memory/rulings/realm-prefixes-the-crossing). One isomorphic read
+ * of `[<owner>:]lar://[<who>@][<slug>]/<bearing-root>[/<path>][#<fragment>]`, the carriage that prefixes a reference leaving its
+ * realm, and the reader's strip of its own realm and wiki. The wiki VM (kilo's crossing) and every Node seat read through here.
+ * Pure: no IO, no clock. Anchor: lar:///ha.ka.ba/lararium/mesh/lar-uris#/owner-prefix
+ *
+ *   qualified-lar = [ owner-petname ":" ] lar-uri
+ *   owner-petname = %x61-7A *( %x61-7A / DIGIT / "-" )   ; 2..32 lowercase, one petname table for realms and faces
+ *   lar-uri       = "lar://" [ [ who "@" ] wiki-slug ] "/" bearing-root [ path ] [ "#" fragment ]
+ *   wiki-slug     = 1*( %x61-7A / DIGIT / "-" / "_" )     ; zero dots: no DNS semantics
+ */
+
+/** An owner petname: a realm's or a face's, one table for both; 2..32 lowercase, opening on a letter. */
+export const OWNER_PETNAME = /^[a-z][a-z0-9-]{1,31}$/;
+/** A wiki slug: the authority's space word, zero dots (no DNS semantics). */
+export const WIKI_SLUG = /^[a-z0-9_-]+$/;
+/** A bearing root: exactly three dot-separated terms, each a word or a hyphen-joined compound. */
+export const BEARING_ROOT = /^[a-z0-9]+(?:-[a-z0-9]+)*\.[a-z0-9]+(?:-[a-z0-9]+)*\.[a-z0-9]+(?:-[a-z0-9]+)*$/;
+/**
+ * SCHEME-NAMED PREFIXES NAME SHORES: a prefix spelled as another IANA scheme names the SHORE owner bridging to that scheme's world
+ * behind a causal-island boundary (`https:lar://…` the web shore's holdings). No ordinary realm or face takes such a name.
+ */
+export const SHORE_SCHEMES: ReadonlySet<string> = new Set(["https", "http", "did", "tag", "urn", "data", "file", "ipfs", "dns", "mailto"]);
+
+/** Why a word reads as no qualified lar URI. */
+export type QualifiedRefusal =
+  | "not-lar"         // no `lar://` stands in the word
+  | "owner-lar"       // `lar:lar://…`: `lar` never names an owner
+  | "stacked-prefix"  // `<a>:<b>:lar://…`: one prefix at most
+  | "owner-malformed" // the prefix reads as no owner petname
+  | "dotted-slug"     // `lar://<slug>.<realm>/…`: a slug carries zero dots
+  | "slug-malformed"  // the slug reads outside the slug grammar
+  | "who-malformed"   // an empty `@`-speaker
+  | "no-bearing-root"; // the path opens on no three-term bearing root
+
+/** A qualified lar URI read apart. `inner` holds the untouched `lar://…` the prefix wraps (referential opacity). */
+export interface QualifiedLar {
+  /** The owner petname the prefix names (null: unprefixed, read in the reader's own realm). */
+  readonly owner: string | null;
+  /** True where the owner spells an IANA scheme: a shore owner, never an ordinary realm. */
+  readonly shore: boolean;
+  /** The speaker (`lar://<who>@<slug>/…`), null where none speaks. */
+  readonly who: string | null;
+  /** The wiki slug (null: hostless `lar:///…`, here). */
+  readonly slug: string | null;
+  /** The bearing root (`t1.t2.t3`). */
+  readonly root: string;
+  /** The path past the authority, opening on the root, without the fragment: `<root>[/<segments>]`. */
+  readonly path: string;
+  /** The fragment past `#`, null where none stands. */
+  readonly fragment: string | null;
+  /** The inner `lar://…`, exactly as written. */
+  readonly inner: string;
+}
+
+export type QualifiedRead = { readonly ok: true; readonly lar: QualifiedLar } | { readonly ok: false; readonly refusal: QualifiedRefusal };
+
+const SCHEME = "lar://";
+
+/** Read a word as a qualified lar URI, or name why it reads as none. */
+export function readQualifiedLar(word: string | null | undefined): QualifiedRead {
+  const raw = String(word ?? "").trim();
+  const at = raw.indexOf(SCHEME);
+  if (at < 0 || /\s/.test(raw)) return { ok: false, refusal: "not-lar" };
+  let owner: string | null = null;
+  if (at > 0) {
+    const prefix = raw.slice(0, at);
+    if (!prefix.endsWith(":")) return { ok: false, refusal: "not-lar" };
+    const name = prefix.slice(0, -1);
+    if (name.includes(":")) return { ok: false, refusal: "stacked-prefix" };
+    if (name === "lar") return { ok: false, refusal: "owner-lar" };
+    if (!OWNER_PETNAME.test(name)) return { ok: false, refusal: "owner-malformed" };
+    owner = name;
+  }
+  const inner = raw.slice(at);
+  const rest = inner.slice(SCHEME.length);
+  const slash = rest.indexOf("/");
+  if (slash < 0) return { ok: false, refusal: "no-bearing-root" };
+  const authority = rest.slice(0, slash);
+  let who: string | null = null;
+  let slug: string | null = null;
+  if (authority.length > 0) {
+    const atSign = authority.lastIndexOf("@");
+    const space = atSign >= 0 ? authority.slice(atSign + 1) : authority;
+    if (atSign >= 0) {
+      who = authority.slice(0, atSign);
+      if (who.length === 0) return { ok: false, refusal: "who-malformed" };
+    }
+    if (space.includes(".")) return { ok: false, refusal: "dotted-slug" };
+    if (!WIKI_SLUG.test(space)) return { ok: false, refusal: "slug-malformed" };
+    slug = space;
+  }
+  const afterAuthority = rest.slice(slash + 1);
+  const hash = afterAuthority.indexOf("#");
+  const path = hash < 0 ? afterAuthority : afterAuthority.slice(0, hash);
+  const fragment = hash < 0 ? null : afterAuthority.slice(hash + 1);
+  const root = path.split("/")[0] ?? "";
+  if (!BEARING_ROOT.test(root)) return { ok: false, refusal: "no-bearing-root" };
+  return { ok: true, lar: { owner, shore: owner !== null && SHORE_SCHEMES.has(owner), who, slug, root, path, fragment, inner } };
+}
+
+/** The qualified URI read apart, or null where it reads as none. */
+export const qualifiedLarOf = (word: string | null | undefined): QualifiedLar | null => {
+  const read = readQualifiedLar(word);
+  return read.ok ? read.lar : null;
+};
+
+/** Write a qualified URI back from its parts: the prefix where an owner stands, then the inner URI. */
+export function qualifiedLarText(parts: Pick<QualifiedLar, "owner" | "who" | "slug" | "path" | "fragment">): string {
+  const authority = parts.slug === null ? "" : `${parts.who === null ? "" : `${parts.who}@`}${parts.slug}`;
+  const inner = `${SCHEME}${authority}/${parts.path}${parts.fragment === null ? "" : `#${parts.fragment}`}`;
+  return parts.owner === null ? inner : `${parts.owner}:${inner}`;
+}
+
+/**
+ * May an ordinary realm or face take this petname? The owner grammar holds, `lar` stays out, and every scheme-spelled name stays
+ * reserved for its shore. Null where it may; else the reason, by name.
+ */
+export function ownerPetnameRefusal(name: string): "owner-lar" | "owner-malformed" | "owner-shore" | null {
+  if (name === "lar") return "owner-lar";
+  if (!OWNER_PETNAME.test(name)) return "owner-malformed";
+  return SHORE_SCHEMES.has(name) ? "owner-shore" : null;
+}
+
+/**
+ * THE REALM A RECORD READS IN: its `namespace` field (laid by the deserializer from the `.mem` head's `namespace=`, the one field on
+ * disk and in memory), where that field names an owner petname. Glyph namespaces (`ॐ ँ`) and an absent field name no realm: the
+ * record reads in its reader's realm.
+ */
+export function realmOfRecord(fields: Readonly<Record<string, unknown>> | null | undefined): string | null {
+  const ns = String(fields?.["namespace"] ?? "").trim();
+  return ownerPetnameRefusal(ns) === null ? ns : null;
+}
+
+/** Where a reference stands or a reader reads: its realm (owner petname) and its wiki slug, either unknown (null). */
+export interface Standpoint { readonly realm: string | null; readonly wiki: string | null }
+
+/**
+ * THE CARRIAGE: a reference leaving `from` for `to`. Crossing a wiki it absolutizes `lar:///…` to `lar://<from.wiki>/…`; crossing
+ * a realm it prefixes `<from.realm>:` onto the untouched inner URI. A prefixed reference rides as written; a word reading as no
+ * lar URI rides as written, and so does a hostless one whose wiki stands unknown. Within one wiki and realm nothing changes.
+ */
+export function carriedRef(ref: string, from: Standpoint, to: Standpoint): string {
+  const lar = qualifiedLarOf(ref);
+  if (lar === null || lar.owner !== null) return ref;
+  const leavesRealm = from.realm !== null && from.realm !== to.realm;
+  const leavesWiki = leavesRealm || (from.wiki !== null && from.wiki !== to.wiki);
+  if (!leavesWiki) return ref;
+  if (lar.slug === null && from.wiki === null) return ref; // no wiki to name: the reference rides as written
+  return qualifiedLarText({ ...lar, slug: lar.slug ?? from.wiki, owner: leavesRealm ? from.realm : null });
+}
+
+/**
+ * A READER STRIPS ONLY ITS OWN: a prefix naming the reader's realm drops; then an authority naming the reader's wiki (no speaker)
+ * drops to `lar:///…`. Every other owner and wiki stays as written, for the carrier that crosses. A word reading as no lar URI
+ * stays as written.
+ */
+export function readerRefOf(ref: string, reader: Standpoint): string {
+  const lar = qualifiedLarOf(ref);
+  if (lar === null) return ref;
+  if (lar.owner !== null && lar.owner !== reader.realm) return ref;
+  const slug = lar.slug !== null && lar.who === null && lar.slug === reader.wiki ? null : lar.slug;
+  return qualifiedLarText({ ...lar, owner: null, slug });
+}
