@@ -13,7 +13,7 @@ import { homedir } from 'node:os';
 import { join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { launchPlan } from './summon-launch.mjs';
-import { answerFields, humFields } from './forge-launch.mjs';
+import { answerFields, answerPutArgs, humFields } from './forge-launch.mjs';
 
 /** An island petname: the authority slot of `lar://<island>/…`. */
 export const ISLAND_WORD = /^[a-z][a-z0-9-]{0,62}$/;
@@ -64,7 +64,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   const args=Object.fromEntries(process.argv.slice(2).map(s=>{const i=s.indexOf('='); return [s.slice(0,i),s.slice(i+1)];}));
   // The answer lands in the space this vessel runs for the island (petnames ride vessel-local: the island names its space).
   const island = args.island ?? 'forge';
-  const put=fields=>new Promise((resolvePut,reject)=>{ const p=spawnProcess('lares',['put',`title=${args.title}`,`recipe=${island}`,`fields=${JSON.stringify(fields)}`],{stdio:'inherit'}); p.once('error',reject); p.once('exit',c=>c===0?resolvePut():reject(new Error(`lares put exited ${c}`))); });
+  const put=fields=>new Promise((resolvePut,reject)=>{ const p=spawnProcess('lares',answerPutArgs(args.title,island,fields),{stdio:'inherit'}); p.once('error',reject); p.once('exit',c=>c===0?resolvePut():reject(new Error(`lares put exited ${c}`))); });
   if (!args.title) { console.error('Name title=<stream tiddler>.'); process.exitCode=2; }
   else { const r=await launchPorch({place:args.place,doorsOnly:args['doors-only']==='true',island,cap:args.cap,prompt:args.prompt,model:args.model,breath:args.breath},{put}); if (!r.ok) { await put(answerFields({ask:{}},r)); console.error(JSON.stringify(r)); process.exitCode=2; } else { console.log(JSON.stringify({ok:true,pid:r.pid,log:r.log})); await r.finished; } }
 }

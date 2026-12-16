@@ -238,17 +238,48 @@ export async function streamWords(ctx: SummonCtx, launch: SummonLaunch, summoner
  * THE CARRIAGE ACT, SEEN FROM HOME (lar:///ha.ka.ba/memory/rulings/who-at-island): the stream crossed to the forge island, so the
  * shrine's own island keeps one field on the stream's title, `msg-to` its absolute address (`lar://forge/…`). The `#/streams` view
  * lists it there by that address, reading out of reach, and a kilo here leaves it for the island it names. Softly: a home that took
- * no field never stops a summons the forge already holds.
+ * no field never stops a summons the forge already holds. KAIROS (every-yang-names-its-yin): the far stream's hum burns the twin
+ * (`twinBurns`), since a rested stream needs no pointer from home while it breathes; a re-summons lays it again.
  */
 async function crossingAtHome(ctx: Pick<SummonCtx, "soft">, launch: SummonLaunch): Promise<void> {
   await ctx.soft("tiddler-put", { recipe: RECIPE, title: launchStream(launch), fields: { "msg-to": launchStreamAddress(launch) } });
 }
 
-/** A base-checked field patch on a stream in the recipe it rests in; a conflict re-reads, a count of rounds, never a wait. */
+/**
+ * A REFUSAL'S RESIDUE BURNS AT THE NEXT ANSWER (lar:///ha.ka.ba/memory/rulings/every-yang-names-its-yin; tools/forge-launch.mjs
+ * `residueUnset` holds the same law for the forge's and the porch's answers): a refused breath lays `refused` and `why`; the next
+ * answer moving the stream on (`om`, `hum`) unsets them in the same put, unless it names its own. Pure.
+ */
+export const BREATH_RESIDUE = ["refused", "why"] as const;
+export const residueUnset = (fields: Readonly<Record<string, string>>): string[] =>
+  fields["breath"] === "om" || fields["breath"] === "hum" ? BREATH_RESIDUE.filter((key) => !Object.hasOwn(fields, key)) : [];
+
+/** The fields a home twin may carry beside its `msg-to`: the record's own envelope, which the door stamps. */
+const TWIN_ENVELOPE: ReadonlySet<string> = new Set(["title", "text", "created", "modified", "creator", "modifier", "revision", "bag", "type"]);
+/** Whether a home record reads as the twin a crossing laid and nothing more: no words, `msg-to` naming `address`, no other field. Pure. */
+export function twinOnly(fields: Readonly<Record<string, string>>, address: string): boolean {
+  if (fields["msg-to"] !== address || (fields["text"] ?? "").trim() !== "") return false;
+  return Object.keys(fields).every((key) => key === "msg-to" || TWIN_ENVELOPE.has(key));
+}
+/**
+ * THE TWIN BURNS AT THE FAR HUM: where the stream that hums crossed to another island, its home title (in the shrine's own
+ * recipe) burns when it reads twin-only. A home record that took words or fields of its own stays: it holds more than the crossing
+ * laid. Softly: a refused burn never stops the hum. Answers whether it burned.
+ */
+async function twinBurns(ctx: Pick<SummonCtx, "door" | "soft">, at: StreamRef & { readonly recipe: string }): Promise<boolean> {
+  if (at.recipe === RECIPE) return false;
+  const home = await fieldsAt(ctx, "hum", at.title, RECIPE);
+  if (home.hash === null || !twinOnly(home.fields, at.address)) return false;
+  const gone = await ctx.soft("tiddler-delete", { recipe: RECIPE, title: at.title, base: home.hash });
+  return gone.ok && String(gone.output["decision"] ?? "") === "removed";
+}
+
+/** A base-checked field patch on a stream in the recipe it rests in; a conflict re-reads, a count of rounds, never a wait. A breath answer burns the refusal's residue in the same put. */
 async function streamNotes(ctx: Pick<SummonCtx, "door">, label: string, uri: string, fields: Record<string, string>, recipe: string = FORGE_RECIPE): Promise<void> {
+  const unset = residueUnset(fields);
   for (let round = 0; round < 8; round++) {
     const live = await fieldsAt(ctx, label, uri, recipe);
-    const receipt = await ctx.door(label, "tiddler-put", { recipe, title: uri, ...(live.hash !== null ? { base: live.hash } : {}), fields });
+    const receipt = await ctx.door(label, "tiddler-put", { recipe, title: uri, ...(live.hash !== null ? { base: live.hash } : {}), fields, ...(unset.length > 0 ? { unset } : {}) });
     if (String(receipt["decision"] ?? "") !== "conflict") return;
   }
 }
@@ -407,6 +438,8 @@ export async function closeEdge(ctx: SummonCtx, ask: EdgeAsk): Promise<EdgeClose
   // THE HUM UNLAYS THE EWER'S WIRES: the breath that laid them ends here, so the stream pours nothing more.
   if (decision === "put" || decision === "noop") await streamNotes(ctx, "hum", at.title, { returned: stamp, ...(was.fields[WIRES_FIELD] ? { [WIRES_FIELD]: "" } : {}) }, at.recipe);
   if (decision !== "put" && decision !== "noop") throw new SpiritRefusal("spirit-write-refused", `spirit-write-refused: the tiddler door answered ${answer.ok ? decision || "nothing" : answer.message} for ${at.address}; nothing returned. Run the hum again once the stream settles.`, 4);
+  // THE CROSSING'S TWIN BURNS AT THE HUM: the home island's pointer served while the body breathed.
+  await twinBurns(ctx, at);
   const join = await joinSummoner(ctx, at, was.fields);
   return { edge: at.address, offerer: was.fields["msg-from"] ?? was.fields["offerer"] ?? "", decision: "put", join, act: was.fields["act"] || null, shrine: was.fields["shrine"] || at.shrine };
 }
