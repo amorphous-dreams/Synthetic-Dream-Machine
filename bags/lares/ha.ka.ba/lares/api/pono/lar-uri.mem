@@ -72,7 +72,7 @@ The key words ''MUST'', ''MUST NOT'', ''REQUIRED'', ''SHALL'', ''SHALL NOT'', ''
 | ''replica'' | one vessel's running copy of an island, its own causal island, current as of its last sync. |
 | ''island key'' | the wire spelling of an island in the authority slot: the group's key bound to the space's slug; never a DNS name, never a recipe fingerprint. |
 | ''recipe fingerprint'' | the hash over a recipe's stack below canon; it guards which replicas share a draft or personal layer and never names an island. |
-| ''realm'' | a collection of resources under one owner root (its wikis, bags and repos, `realms/<pet>/`), keeping custody: keys and grants over bags. An authority word that names a realm on the house reads as that realm FIRST, through its own index of wikis, and as an island only where no realm answers (#/islands); a realm's name never stands as a recipe. |
+| ''realm'' | a custody scope: keys and grants over bags. A realm keeps custody and stays out of every address. |
 | ''petname'' | a reader's own memorable label for a key (an island, a who, a shore); it shows in view and never rides the wire. |
 | ''shore'' | a DNS-named service outside the stack (a `kwln.city`, a `bsky.social`); a face binds a petname to it through a handle-card surface. |
 | ''`namespace=`'' | the carrier-head field naming the island a carrier speaks from; a floor glyph there names a floor every island mounts. |
@@ -207,7 +207,7 @@ lar:///threshold.uncertain.opens
 that skipped the root could not say which house it stood in, and a name that travels nowhere would then
 read the same as a name that travels, with only the reader's assumption telling them apart.
 
-''The authority axis runs orthogonal to this one.'' Every root names a bearing, without a promise of permanence. Either bearing MAY ride the here form, the there form, the perspective form, or the session form; the authority neither selects the bearing nor follows from it. An island or a realm rides the authority slot and never the root; where one word could name either, the realm leads (#/islands). A reader MUST NOT infer an authority form from the root, nor the root's bearing from the authority.
+''The authority axis runs orthogonal to this one.'' Every root names a bearing, without a promise of permanence. Either bearing MAY ride the here form, the there form, the perspective form, or the session form; the authority neither selects the bearing nor follows from it. An island rides the authority slot and never the root, and no realm rides either. A reader MUST NOT infer an authority form from the root, nor the root's bearing from the authority.
 
 (The `l-space` field's `adjacent` band names an unrelated axis — a locality of meaning, never an address class.)
 
@@ -295,10 +295,20 @@ sync within the group; the island key names the island, the replica names one ru
 global now stands across replicas, and none stands across islands
 (`lar:///ha.ka.ba/lares/api/pono/federated-causal-islands`).
 
-''Realms keep custody; the address names where to read, never who keeps.'' Custody rides keys and grants on bags. A realm decides
-who opens what. A realm MAY stand in the authority slot, read FIRST there (the realm leads the island; the operator, 2026-12-16: a realm names a collection of resources, a wiki the place a recipe defines), yet that spelling chooses a wiki to read and claims no keeper: custody still rides the keys alone.
+''Realms keep custody and leave the address.'' Custody rides keys and grants on bags. A realm decides
+who opens what; it never stands in an authority slot, so no spelling claims who keeps a record
+(`lar:///ha.ka.ba/memory/rulings/who-at-island`; `lar:///ha.ka.ba/memory/rulings/a-realm-holds-many-wikis` #Uncollapsed: a
+RESOURCE address rests in a realm's bags, a SPACE address names the wiki where a msg lands, and `msg-to` names a space).
 
-''A realm collects; a wiki places; a realm's name never stands as a recipe.'' A realm MAY own many wikis and other resources (`lar:///ha.ka.ba/memory/rulings/2026-12-09-owners-own-many`): its root `realms/<pet>/` reads by kind, one `wikis/<slug>/` folder per wiki, and a wiki is the place a recipe defines (`recipe=<slug>` reaches it). Where a house prints an absolute address whose authority word a hand reads as one of its own realms (the forge's stream addresses, `lar://forge/…`), the door resolves it through THAT REALM'S OWN INDEX of its wikis, never by taking the realm's name for a recipe: the one wiki it holds reads; of several, the one the call names (`recipe=<wiki>`), else the one wiki the vessel answers holding the title; where several could or none does, the read refuses by name (`realm-wiki-unnamed`, `realm-wiki-unheld`), listing the realm's wikis. A word naming no realm on the house reads as an island the vessel binds (#/resolution-model); one naming neither refuses `address-out-of-reach`, naming both. The custody reading above holds unchanged: the index chooses a wiki, never a key or a grant. Witness: `packages/lares-cli/tests/realm-title.test.ts` (a realm holding two wikis).
+''One book reads the word, and no recipe stands in it.'' Every hand that meets `lar://<word>/…` (a door's absolute title, a
+summons' stream address, the papalohe crossing in a wiki VM) reads the word through the reader's ISLAND BOOK alone (the
+vessel-local labels, the ring's keys, the cabals' groups; `@lararium/mesh` `spaceOfIsland`), never through a realm's index and
+never as a recipe (crossing.reads.one-book, undoing realm.holds.many-wikis' realm-first read). A recipe word stays out of the slot:
+`default` names whichever face the house wears (the operator, 2026-12-16), so the worn face's daemon space rides the book as that
+face's own island, under the face's own word, read from the face worn when the book derives (`islandBookFor(ring, worn)`); a face
+not worn reaches no space from that vessel. A word the book binds no space to refuses by name (`address-out-of-reach`,
+`island-out-of-reach`, or a crossing's `unreached`). Witnesses: `packages/lares-cli/tests/realm-title.test.ts`,
+`packages/lararium-tw5/tests/papalohe-crossing.test.ts`, `packages/lararium-mesh/tests/island.test.ts`.
 
 ''`namespace=` names the island a carrier speaks from.'' The carrier head's `namespace=` field and the
 authority slot name one concept from two sides: inside a carrier, the island it speaks from; on the
@@ -717,6 +727,6 @@ lar:///ha.ka.ba/bags/catalog/corpus/elyncia   → (text) AutomergeUrl of lar:///
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;-4lX7LE9ftIqtTNL4WNK82zfcZui3JG5iumgx-v_vA8`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;Z6ODNTS4ANo1cPvPtoG0_I9iYBGrIJ5YfqUQSVBsjyQ`>>
 
 <<^ code=`&#x0004;` to=`?`>>

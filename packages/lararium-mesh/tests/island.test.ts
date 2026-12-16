@@ -5,7 +5,7 @@
 import { describe, expect, it } from "vitest";
 import { ISLAND_KEY, islandBookOf, islandKeyOf, type IslandGroup } from "../src/island.js";
 import { makePersonaGroupIdentityRing } from "../src/persona-group-ring.js";
-import { ISLAND_SPACES, LOCAL_ISLANDS, islandBookFor, spaceOfIsland } from "../src/shrine-pin.js";
+import { ISLAND_SPACES, WORN_FACE_RECIPE, LOCAL_ISLANDS, islandBookFor, spaceOfIsland } from "../src/shrine-pin.js";
 
 const FLEET: IslandGroup = { kind: "persona-group", id: "a3".repeat(32) };
 const ringOf = (personaGroupId?: string) => makePersonaGroupIdentityRing({
@@ -44,9 +44,23 @@ describe("the ring holds the PersonaGroup, so the island key derives from the ri
 });
 
 describe("the island book: the ring where one stands, the vessel-local label where none does", () => {
-  it("with no ring, the label reads its space and carries no key", () => {
+  it("with no ring, each label reads its space and carries no key", () => {
     expect(LOCAL_ISLANDS.islands).toEqual([{ petname: "forge", space: "forge", group: null, key: null }]);
     expect([spaceOfIsland("forge"), spaceOfIsland(null), spaceOfIsland("elyncia")]).toEqual(["forge", "default", null]);
+  });
+  it("no recipe word stands as an island (crossing.reads.one-book): `default` names the worn face's recipe, never an address", () => {
+    expect(spaceOfIsland("default")).toBeNull();
+    expect(LOCAL_ISLANDS.petnames()).not.toContain("default");
+  });
+  it("the worn face's island rides the book under the face's own word, reaching the worn face's daemon space", () => {
+    const book = islandBookFor(null, { word: "kahu" });
+    expect(book.petnames()).toEqual(["forge", "kahu"]);
+    expect(spaceOfIsland("kahu", "default", book)).toBe(WORN_FACE_RECIPE);
+    expect(spaceOfIsland("default", "default", book), "the recipe word still names no island").toBeNull();
+    const ringed = islandBookFor(ringOf(FLEET.id), { word: "kahu" }).islandOf("kahu")!;
+    expect(ringed).toEqual({ petname: "kahu", space: WORN_FACE_RECIPE, group: FLEET, key: islandKeyOf(FLEET, WORN_FACE_RECIPE) });
+    expect(() => islandBookFor(null, { word: "forge" })).toThrow(/island-petname-twice/);
+    expect(() => islandBookFor(null, { word: "Kahu" })).toThrow(/island-word/);
   });
   it("with a ring, the same label takes the fleet's group and its stable key, and the key reads the space too", () => {
     const book = islandBookFor(ringOf(FLEET.id));

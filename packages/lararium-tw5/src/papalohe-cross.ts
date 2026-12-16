@@ -4,8 +4,9 @@
  *
  * Kilo's `wire` pass writes only its own wiki: a wire whose target names an island (`to=lar://<island>/<path>`) lands its msg
  * HERE, under the target's local address, carrying `place` (the island word). This hand reads the space that island reaches
- * through the island book (`spaceOf`, a port: the vessel-local labels, `@lararium/mesh/spirit-summons` `LOCAL_ISLANDS`; an island
- * word names a standpoint, never a realm or a recipe, lar:///ha.ka.ba/memory/rulings/who-at-island) and carries the msg whole there
+ * through the island book (`spaceOf`, a port: the vessel-local labels, `@lararium/mesh/spirit-summons` `spaceOfIsland`, the ONE
+ * resolver the CLI's absolute titles and the summons' stream addresses read too, crossing.reads.one-book; the home space answers
+ * `default` there; an island word names a standpoint, never a realm or a recipe, lar:///ha.ka.ba/memory/rulings/who-at-island) and carries the msg whole there
  * along Path M: it fires ONE `tm-verse-event` carrying the verb `tiddler-put` (`recipe` that space, `title` the msg's own title,
  * `fields` the msg's fields), which the island kernel posts as `IslandMsg_Event`, the vessel routes to its `VerbDispatcher`
  * (`placeVerb`), and the put lands in the far wiki, where that wiki's own kilo and branches hear it. Passes route; hands act: the
@@ -23,8 +24,12 @@ export const CROSS_LISTENABLE = "papalohe-cross";
 export const CROSS_VERB = "tiddler-put";
 /** The segment every papalohe msg title carries (`wire-pass.ts` `PAPALOHE_MSG_SEGMENT`, repeated so this leaf imports nothing). */
 const MSG_SEGMENT = "/msg/";
-/** The msg fields the far wiki takes; the hand's own receipt (`crossed`) and the clock stamps stay home. */
-const CARRIED = ["msg-from", "msg-to", "listenable", "subscribable", "caused-by", "place"] as const;
+/**
+ * The msg fields the far wiki takes; the hand's own receipt (`crossed`), the clock stamps and `place` stay home. The msg ARRIVES
+ * with no `place` (crossing.reads.one-book): `place` names where a hand stands to run it, and the far wiki stands there now, so its
+ * own crossing hand asks nothing (a carried `place` read there would cross the msg again, into the very wiki that holds it).
+ */
+const CARRIED = ["msg-from", "msg-to", "listenable", "subscribable", "caused-by"] as const;
 
 /** The verse event one crossing fires: the verb leg's shape, as the reaction router's `lares-dispatch` summon fires it. */
 export interface CrossingEvent {

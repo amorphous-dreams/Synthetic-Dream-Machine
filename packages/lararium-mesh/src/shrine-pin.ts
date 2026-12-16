@@ -70,15 +70,34 @@ export function streamRefOf(address: string | null | undefined): StreamRef | nul
 }
 /**
  * THE VESSEL-LOCAL LABELS: the spaces this vessel reaches by island petname where no ring stands (a reader binds an island to the
- * space it runs, never through a realm). `forge` names the forge wiki's space on this vessel; the label carries no key.
+ * space it runs, never through a realm). `forge` names the forge wiki's space on this vessel; a label carries no key.
+ *
+ * THE ONE RESOLVER (crossing.reads.one-book): every hand that meets `lar://<word>/…` (the CLI's absolute title and the door child's,
+ * the summons' stream address, the papalohe crossing in the wiki VM) reads the word through the island book alone (`spaceOfIsland`),
+ * never through a realm (realms keep custody and leave the address: lar:///ha.ka.ba/memory/rulings/who-at-island) and never as a
+ * recipe: no recipe word (`default`) enters an address, since `default` names whichever face the house wears, not an island.
  */
 export const ISLAND_SPACES: Readonly<Record<string, string>> = Object.freeze({ forge: "forge" });
+/** The recipe that reaches the worn face's daemon space (its memory stage): a reader's means, never an address word. */
+export const WORN_FACE_RECIPE = "default";
+/**
+ * THE WORN FACE'S ISLAND (crossing.reads.one-book; the operator, 2026-12-16: "\"default\" wiki/recipe names the currently worn
+ * daemon-face memory-stage-wiki"): the face the house wears holds its daemon space as an island (its PersonaGroup × its memory
+ * stage), answering the face's OWN island word, read at book time from the face worn then. `word` names that island; the book
+ * binds it to the recipe that reaches the worn face's daemon space. A face not worn reaches no space from this vessel.
+ */
+export interface WornFace { readonly word: string }
 /**
  * THE ISLANDS A READER HOLDS (lar:///ha.ka.ba/memory/rulings/who-at-island#/islands). Where the face's identity ring stands, each
  * label's island takes the ring's PersonaGroup and the stable key it derives for the label's space (`islandKeyOf`, never the recipe
- * fingerprint); where none stands, the vessel-local label alone. The book derives from its causes and never syncs.
+ * fingerprint); where none stands, the vessel-local label alone. Where a worn face names its island word, the book carries that
+ * island too. The book derives from its causes and never syncs.
  */
-export const islandBookFor = (ring: IslandRing | null | undefined = null): IslandBook => islandBookOf({ labels: ISLAND_SPACES, ring });
+export const islandBookFor = (ring: IslandRing | null | undefined = null, worn: WornFace | null = null): IslandBook => {
+  if (worn !== null && !ISLAND_WORD.test(worn.word)) throw new Error(`island-word: ${worn.word} reads no island word (a-z, 0-9, '-', leading a letter)`);
+  if (worn !== null && Object.prototype.hasOwnProperty.call(ISLAND_SPACES, worn.word)) throw new Error(`island-petname-twice: the worn face's word ${worn.word} names a vessel-local label already`);
+  return islandBookOf({ labels: worn === null ? ISLAND_SPACES : { ...ISLAND_SPACES, [worn.word]: WORN_FACE_RECIPE }, ring });
+};
 /** The book a reader holds while no ring stands: the vessel-local labels, keyless. */
 export const LOCAL_ISLANDS: IslandBook = islandBookFor(null);
 /**
