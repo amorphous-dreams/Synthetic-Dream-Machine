@@ -1,3 +1,4 @@
+// vm-grammar-boundary: exempt — a parser test: it proves the edge parser reads a space-named end as its own address, so it drives parseMemeEdges directly.
 /**
  * papalohe crossing — a wire whose target rests on another island reaches it through the triad on Path M: papalohe names the
  * island, kilo's `wire` pass hears the source's wave and fires the one verb, the far space hears its own wave. NO CROSSING HAND
