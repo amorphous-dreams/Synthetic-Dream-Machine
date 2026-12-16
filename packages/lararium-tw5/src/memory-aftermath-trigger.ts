@@ -1,6 +1,8 @@
 /**
  * memory-aftermath-trigger: a landed lane invites its Aftermath review once, in the wiki VM (isomorphic: a Map in a test, a TW5
- * wiki behind `modules/memory-aftermath-trigger` in an island). The pass reads two kinds of record and one host fact:
+ * wiki behind `modules/kilo` in an island, where it runs as kilo's `aftermath` pass: it wakes where the wiki's kilo pointer names
+ * `aftermath`, over the lanes a change moved; a hand moving `$:/state/lares/aftermath/trigger` asks one whole walk). The pass reads
+ * two kinds of record and one host fact:
  *
  *   lane-head/<lane>   the HOST GATE's fact (`tools/lane-ancestry.mjs`, git ancestry alone): `about` = `spirit/<lane>@<sha>`,
  *                      `ancestry` = `in-develop` where that head sits inside develop. The VM reads no git.
@@ -22,6 +24,12 @@ export const LANE_HEAD = `${ROOT}lane-head/`;
 export const INVITATION = `${ROOT}aftermath-invitation/`;
 export const SEAT = `${ROOT}seat/`;
 const REQUEST = `${ROOT}aftermath/`;
+/** Who sends the invitation's msg: kilo's aftermath pass (lar:///ha.ka.ba/lares/docs/pono/spirit-circle/kilo#/passes). */
+export const AFTERMATH = "lar:///ha.ka.ba/lararium/kilo/aftermath";
+/** The counter a hand moves to ask one whole walk. */
+export const TRIGGER_STATE = "$:/state/lares/aftermath/trigger";
+/** The pass's name in a kilo pointer's `passes`. */
+export const AFTERMATH_PASS = "aftermath";
 
 export type TriggerFields = Readonly<Record<string, string>>;
 export interface TriggerWiki {
@@ -79,6 +87,8 @@ export function triggerLane(wiki: TriggerWiki, lane: string): TriggerAnswer {
   if (current?.["about"] === about) { requestFollows(wiki, lane); return "standing"; }
   wiki.put({
     ...(current ?? {}), title, "memory-kind": "working", "aftermath-lane": lane, "aftermath-status": "landed", "aftermath-notice": "owed", about, ...stampOf(wiki, lane),
+    // The one msg shape (lar:///ha.ka.ba/memory/rulings/one-msg-shape): the landed head fired it, the invitation's reader runs aftermath.
+    "msg-to": title, "msg-from": AFTERMATH, "caused-by": about, listenable: "lane-landed", subscribable: "aftermath",
     request: `${REQUEST}${lane}`,
     text: `!! Aftermath owed\n* Lane ${lane} landed at ${about}.\n* Read its own residue; a record another lane wrote grants no burn scope.\n* Keep lifts sourced and pending until the decision ladder grants one accountable yes.\n`,
   });
@@ -86,12 +96,20 @@ export function triggerLane(wiki: TriggerWiki, lane: string): TriggerAnswer {
   return "invited";
 }
 
-/** One pass over every lane the host gate has named a head for. Idempotent: a settled house writes nothing. */
-export function triggerPass(wiki: TriggerWiki): Record<string, TriggerAnswer> {
+/** The lane a changed title moves: a lane-head fact or a seat mirror names its own; any other title moves none. */
+export function laneOfChange(title: string): string | null {
+  if (title.startsWith(LANE_HEAD)) return title.slice(LANE_HEAD.length) || null;
+  if (title.startsWith(SEAT)) return title.slice(SEAT.length).split("/")[0] || null;
+  return null;
+}
+
+/**
+ * One pass: over the changed lanes alone where the caller names them (kilo hears the changed titles, never the whole walk), else
+ * over every lane the host gate has named a head for. A lane with no head fact waits unwritten. Idempotent: a settled house writes nothing.
+ */
+export function triggerPass(wiki: TriggerWiki, lanes?: Iterable<string>): Record<string, TriggerAnswer> {
   const out: Record<string, TriggerAnswer> = {};
-  for (const title of wiki.titles(LANE_HEAD)) {
-    const lane = title.slice(LANE_HEAD.length);
-    out[lane] = triggerLane(wiki, lane);
-  }
+  const walk = lanes === undefined ? wiki.titles(LANE_HEAD).map((t) => t.slice(LANE_HEAD.length)) : [...new Set(lanes)].sort().filter((l) => wiki.get(`${LANE_HEAD}${l}`) !== undefined);
+  for (const lane of walk) out[lane] = triggerLane(wiki, lane);
   return out;
 }

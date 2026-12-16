@@ -9,6 +9,7 @@ import { proposePass, PROPOSAL, SEAT, LANE_HEAD, HELD_OUT_MAP, type KiloWiki } f
 import { standKilo, type KiloTw5Wiki } from "../src/modules/kilo.js";
 import { HEARD, RUN } from "../src/talos-ears.js";
 import { KILO_POINTER } from "../src/kilo-place.js";
+import { INVITATION, TRIGGER_STATE } from "../src/memory-aftermath-trigger.js";
 import { gaugeTitle } from "../src/flowstate-gauges.js";
 import { dialTitle } from "../src/flowstate-dials.js";
 
@@ -191,5 +192,28 @@ describe.skipIf(wikiSkip)(`kilo (proposals) in a booted wiki${skipNote}`, () => 
     plain.wiki.addTiddler({ title: `${RUN}ahi`, rev: "r1", tree: "t1", staged: "t1", build: "0", tests: "" });
     await new Promise((r) => setTimeout(r, 20));
     expect(plain.wiki.tiddlerExists(`${HEARD}ahi`)).toBe(false);
+  });
+  test("a pointer naming aftermath invites the lane a seat change lands; a pointer naming none, or a wiki with none, invites nothing", async () => {
+    const landed = [{ title: `${LANE_HEAD}ferry`, about: `spirit/ferry@${sha}`, ancestry: "in-develop" }];
+    const herm = await bootTestWiki({ tiddlers: [...landed, { title: KILO_POINTER, kumu: "kilo", passes: "aftermath" }] });
+    standKilo(herm.wiki as unknown as KiloTw5Wiki);
+    herm.wiki.addTiddler({ title: `${SEAT}ferry/1`, status: "revoked" });
+    await new Promise((r) => setTimeout(r, 20));
+    expect(herm.wiki.getTiddler(`${INVITATION}ferry`)?.fields).toMatchObject({ "aftermath-notice": "owed", subscribable: "aftermath" });
+    for (const pointer of [[{ title: KILO_POINTER, kumu: "kilo" }], []]) {
+      const plain = await bootTestWiki({ tiddlers: [...landed, ...pointer] });
+      standKilo(plain.wiki as unknown as KiloTw5Wiki);
+      plain.wiki.addTiddler({ title: `${SEAT}ferry/1`, status: "revoked" });
+      plain.wiki.addTiddler({ title: TRIGGER_STATE, text: "1" });
+      await new Promise((r) => setTimeout(r, 20));
+      expect(plain.wiki.tiddlerExists(`${INVITATION}ferry`)).toBe(false);
+    }
+  });
+  test("a hand moving the trigger counter asks the whole walk where the pointer names aftermath", async () => {
+    const herm = await bootTestWiki({ tiddlers: [{ title: `${LANE_HEAD}ferry`, about: `spirit/ferry@${sha}`, ancestry: "in-develop" }, { title: `${SEAT}ferry/1`, status: "revoked" }, { title: KILO_POINTER, kumu: "kilo", passes: "aftermath" }] });
+    standKilo(herm.wiki as unknown as KiloTw5Wiki);
+    herm.wiki.addTiddler({ title: TRIGGER_STATE, text: "1" });
+    await new Promise((r) => setTimeout(r, 20));
+    expect(herm.wiki.tiddlerExists(`${INVITATION}ferry`)).toBe(true);
   });
 });
