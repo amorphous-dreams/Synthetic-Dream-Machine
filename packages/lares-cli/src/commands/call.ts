@@ -209,15 +209,67 @@ export async function cmdCall(given: ParsedArgs, sources: CallSources = LIVE_SOU
   const wake = msgWakeOf(given);
   if (wake !== null) return await (await import("./spirit.js")).cmdMsgWake(wake);
   return guardDoor(given, "call", async () => {
+    // THE KAIROS (outbox.ts): a call reaching the door pours what rests in the outbox first, oldest first.
+    await pourOutbox();
     // A HOUSE THAT STANDS DOWN ANSWERS A `get` FROM ITS PROJECTION: no daemon holds the socket, so the bare file path (or the
     // await naming the command to run once the house stands) answers in the vessel's place (`house-down-get.ts`).
     const down = (): number | null => answerHouseDown(["get", ...given.positional], houseRootNamed());
-    try { return await cmdCallLive(given, sources); }
+    // stdin reads once: a write the door could not take rests in the outbox with the same bytes the call sent.
+    const once = stdinOnce(sources);
+    try { return await cmdCallLive(given, once); }
     catch (error) {
       if (given.command === "get" && houseStandsSilent(error)) { const said = down(); if (said !== null) return said; }
+      if (houseStandsSilent(error)) { const queued = await queueCall(given, once, error); if (queued !== null) return queued; }
       throw error;
     }
   });
+}
+
+/** The heads that name a write: the record writes and the msg door, by word or address. A write the door could not take queues. */
+const WRITE_HEADS: ReadonlySet<string> = new Set(["put", "delete", "rename", "msg", "lar:///engine.record.puts", "lar:///engine.record.removes", "lar:///engine.record.renames", "lar:///engine.msg.lands"]);
+
+/** Sources whose stdin reads once and answers the same bytes after. */
+function stdinOnce(sources: CallSources): CallSources {
+  let read: Promise<Buffer> | null = null;
+  return { ...sources, stdin: () => (read ??= sources.stdin()) };
+}
+
+/** Pour the outbox before a call; its line rides stderr, so a call's own stdout stays its answer. */
+export async function pourOutbox(): Promise<void> {
+  const { pourBeforeCall } = await import("../outbox-live.js");
+  const { pourLine } = await import("../outbox.js");
+  const report = await pourBeforeCall();
+  const line = report === null ? null : pourLine(report);
+  if (line !== null) console.error(line);
+}
+
+/**
+ * A WRITE THE DOOR COULD NOT TAKE RESTS IN THE OUTBOX (iris.keeps.an-outbox): its plan, whole, as the door would have sent it,
+ * and the call answers `queued` (exit 6, owed's kin) naming where it rests. Null where the line names no write.
+ */
+export async function queueCall(given: ParsedArgs, sources: CallSources, error: unknown): Promise<number | null> {
+  let planned: Awaited<ReturnType<typeof callPlan>>;
+  try { planned = await callPlan(given, sources); } catch { return null; }
+  const head = typeof planned.plan.args["verb"] === "string" ? planned.plan.args["verb"] : null;
+  if (head === null || !WRITE_HEADS.has(head)) return null;
+  const { enqueue, queuedWords, OutboxUnseated } = await import("../outbox.js");
+  const why = error instanceof Error ? error.message : String(error);
+  const face = planned.face === null ? undefined : Number(planned.face);
+  let queued: ReturnType<typeof enqueue>;
+  try {
+    queued = enqueue({ kind: "call", verb: planned.plan.verb, args: planned.plan.args, ...(face !== undefined && Number.isInteger(face) ? { face } : {}) }, { hand: "cli", why });
+  } catch (e) {
+    if (e instanceof OutboxUnseated) return null;
+    throw e;
+  }
+  const words = queuedWords(queued.path, queued.fresh);
+  emit(given, {
+    ok: false, requestId: queued.entry.requestId,
+    data: { queued: queued.entry.id, path: queued.path, requestId: queued.entry.requestId, why },
+    error: { code: "queued", message: `queued: the door answered nothing (${why}); the ${head} ${words}` },
+    human: () => console.error(`lares ${head}: queued: the door answered nothing (${why}); the write ${words}`),
+  });
+  return exitFor("queued");
 }
 
 /**

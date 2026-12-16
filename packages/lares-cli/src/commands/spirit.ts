@@ -91,7 +91,9 @@ import { INTENT_SLOT, spiritOf } from "@lararium/mesh/spirit-stack";
 
 
 import { askLaunch, closeEdge, summonInstance, summonedStream, type Launch, type StreamLanding, type SummonCtx } from "./spirit-summon.js";
-import { emit, refuseUsage } from "../render.js";
+import { emit, exitFor, refuseUsage } from "../render.js";
+import { DaemonUnreachable } from "../verb-call.js";
+import { stdinWords } from "./spirit/words.js";
 import { helpLines } from "../command-help.js";
 import { defaultHeads, defaultLandedRead, type LandedRead } from "./spirit-otakiage.js";
 import { DoorUsage, guardDoor, tryDoor, wordOf } from "./door-call.js";
@@ -179,7 +181,7 @@ const { writeFields, keyOf, readSlot, mergeSlot } = slots(door, recordOf);
 const { handHolds, newShrine } = summons<Ctx>({ door, recordOf, resolveRecord });
 
 /** The seams a suite names: the hand reading (the house gate over this command's own branch), the clock, the launch cap and the edge door. */
-export interface SpiritSeams { /** The stream a summons started this session under (`LARES_SUMMONED`); a suite names its own. */ readonly summoned?: () => string | null; readonly hand?: HandRead; readonly now?: () => Date; /** The host launch cap; a suite names a stub, so no test starts a model. */ readonly launch?: Launch; /** The door that lands a return in its stream (see `EdgeClose`); the summons door's `closeEdge` where a suite names none. */ readonly edge?: EdgeClose; /** The face's projection root (its pool), for a face index or the worn face; a suite names its own. */ readonly facePool?: FacePool; /** Which lanes git shows inside develop (`scope=landed`); a suite names its own. */ readonly landed?: LandedRead; /** The shas a lane\'s branches stand at now (a hum\'s final reads the latest head); a suite names its own. */ readonly heads?: (lane: string) => Promise<string[]> }
+export interface SpiritSeams { /** The stream a summons started this session under (`LARES_SUMMONED`); a suite names its own. */ readonly summoned?: () => string | null; readonly hand?: HandRead; readonly now?: () => Date; /** The host launch cap; a suite names a stub, so no test starts a model. */ readonly launch?: Launch; /** The door that lands a return in its stream (see `EdgeClose`); the summons door's `closeEdge` where a suite names none. */ readonly edge?: EdgeClose; /** The face's projection root (its pool), for a face index or the worn face; a suite names its own. */ readonly facePool?: FacePool; /** Which lanes git shows inside develop (`scope=landed`); a suite names its own. */ readonly landed?: LandedRead; /** The shas a lane\'s branches stand at now (a hum\'s final reads the latest head); a suite names its own. */ readonly heads?: (lane: string) => Promise<string[]>; /** The line as typed (an outbox entry replays it whole); a suite names its own. */ readonly argv?: () => readonly string[]; /** stdin, read once; a suite names its own. */ readonly stdin?: () => Promise<string> }
 interface Ctx { readonly now: () => Date; readonly hand: HandRead; readonly launch: Launch; readonly edge: EdgeClose; readonly summoned: () => string | null; readonly facePool: FacePool; readonly landed: LandedRead; readonly heads: (lane: string) => Promise<string[]> }
 /** The face's projection root for a face index (null: the face the operator wears), where its projection git stands. */
 export type FacePool = (face: number | null) => Promise<string>;
@@ -269,6 +271,8 @@ export async function cmdSpirit(args: ParsedArgs, seams: SpiritSeams = {}): Prom
   const ctx = ctxOf(args, seams);
   forgetFace();
   return guardDoor(args, `spirit ${verb}`, async () => {
+    // THE KAIROS (outbox.ts): a spirit verb reaching the door pours what rests in the outbox first.
+    if (verb !== "found") await (await import("./call.js")).pourOutbox();
     try {
       const v = verb as Exclude<Verb, "help">;
       switch (v) {
@@ -285,7 +289,34 @@ export async function cmdSpirit(args: ParsedArgs, seams: SpiritSeams = {}): Prom
         emit(args, { ok: false, error: { code: e.code, message: e.message }, human: () => console.error(`lares spirit ${verb}: ${e.message}`) });
         return e.exit;
       }
+      // A BREATH THE DOOR COULD NOT TAKE RESTS IN THE OUTBOX: a body's `ah` or closing `hum` never vanishes with the socket.
+      if ((verb === "ah" || verb === "hum") && e instanceof DaemonUnreachable) {
+        const queued = await queueSpiritLine(args, seams.argv?.() ?? process.argv.slice(2), seams.stdin ?? stdinWords, e.message);
+        if (queued !== null) return queued;
+      }
       throw e;
     }
   });
+}
+
+/**
+ * QUEUE A SPIRIT LINE WHOLE (iris.keeps.an-outbox): `ah` and `hum` run several calls in order, so the outbox keeps the line itself
+ * and the stdin it carried (`file=-`, `text=-`, `append=-`), and a pour replays it in a child `lares`. The command answers
+ * `queued` (exit 6) naming where it rests; null where this process names no outbox (the door's own refusal then stands).
+ */
+export async function queueSpiritLine(args: ParsedArgs, argv: readonly string[], stdinOf: () => Promise<string>, why: string): Promise<number | null> {
+  const { enqueue, queuedWords, OutboxUnseated } = await import("../outbox.js");
+  const readsStdin = argv.some((word) => /^(file|text|append)=-$/.test(word));
+  const stdin = readsStdin ? await stdinOf() : undefined;
+  let queued: ReturnType<typeof enqueue>;
+  try { queued = enqueue({ kind: "line", argv: [...argv], ...(stdin !== undefined ? { stdin } : {}) }, { hand: "cli", why }); }
+  catch (err) { if (err instanceof OutboxUnseated) return null; throw err; }
+  const line = `spirit ${args.positional[0] ?? ""}`;
+  const words = queuedWords(queued.path, queued.fresh);
+  emit(args, {
+    ok: false, data: { queued: queued.entry.id, path: queued.path, why },
+    error: { code: "queued", message: `queued: the door answered nothing (${why}); the line ${words}` },
+    human: () => console.error(`lares ${line}: queued: the door answered nothing (${why}); the line ${words}`),
+  });
+  return exitFor("queued");
 }
