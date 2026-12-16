@@ -355,12 +355,12 @@ describe("one attempt per boot, and par settles a person's staged floor (F6, F7:
       const ports = portsOver(home).ports;
       return {
         mount: () => vesselFloorCid(args as never),
-        settle: (mounted: string) => settleStagedFloor(ports, { source: "floor", manifest: mounted.replace(/^cut-over-/, "") }, boot),
+        settle: (mounted: string | null) => settleStagedFloor(ports, { source: "floor", manifest: (mounted ?? "").replace(/^cut-over-/, "") }, boot),
       };
     };
     // Boot N: the seed follow stages the local floor; that boot's mount had already read its floor (the live house's order).
     const home = homeWith(genesisPin);
-    expect((await followSeedFloor(portsOver(home).ports, { seedCid: RECEIPT, seedFloor: SEED.cid })).adopt).toMatchObject({ ok: true, moved: true });
+    expect(await followSeedFloor(portsOver(home).ports, { seedCid: RECEIPT, seedFloor: SEED.cid })).toMatchObject({ adopt: { ok: true, moved: true } });
     const stagedPin = floorPinOf(home.doc(), NEXUS, BASE.cid).pin;
     expect(stagedPin.local?.state).toBe("staged");
     // Boot N+1: the mount claims the attempt and the house floor carries the staged floor's code; par confirms.
