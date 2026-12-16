@@ -84,7 +84,7 @@ a targeting beacon naming which vessel sits unraised (#the-breaks c).
 ''THE RAISE REUSES ONE PIECE OF MACHINERY THE MESH RUNS, AND NEVER THE QUORUM'S AUTHORITY''
 (#the-raise-is-a-vessel-layer-act): the nonce-against-my-own-epoch-head freshness. A raise that waited on a
 kahu quorum could never found the first Nexus, and a kahu holding shares would become the collector this
-meme forbids outright (the struck quorum design: <<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/waking-floor-record#/struck`>>).
+meme forbids outright (the quorum design's reasoning rests at <<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/waking-floor-record#/struck`>>).
 ''The vessel supplies the freshness'': it emits a nonce bound to its own epoch head and whoever raises it
 signs THAT, because a clockless vessel accepting pre-signed material accepts a bearer credential that replays
 forever (#the-breaks b).
@@ -206,7 +206,7 @@ point the same way — the strongest signal available here.
 
 ''What DOES cross the layers is the caution.'' The realm doctrine's own unswept corner — //soft-state rewards whoever keeps feeding, NOT who legitimately holds the realm; a small hostile faction can out-maintain an apathetic majority// — transfers intact to any raise that renews by PRESENCE. At the infrastructure layer it reads: whoever keeps touching a vessel keeps its caps, and diligence confers no title. ''Any presence-renewal MUST answer that, or it hands a squatter tenure.'' The walker's carriage at a hearth answers it: presence earns a guest notice before reclaim, the quota bounds what presence can hold, and the hearth's roll ends what it stops renewing (<<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/membership-doctrine#/the-walkers-carriage`>>).
 
-''AN EPOCH FENCES PER NEXUS, and one frontier gives the raise BOTH properties it needs.'' A raise binds the Nexus's lease epoch: ''supersession'' (a newer grant binds a higher epoch) and ''expiry'' (an old one goes stale when the frontier rolls past it), both driven by the Nexus's own events rather than by a duration anybody must agree on, with no clock anywhere (#/the-raise-is-a-vessel-layer-act, where the rolling window of markers stands STRUCK). A vessel standing in more than one Nexus holds more than one frontier, and ''an epoch means nothing outside the Nexus that rolls it''.
+''AN EPOCH FENCES PER NEXUS, and one frontier gives the raise BOTH properties it needs.'' A raise binds the Nexus's lease epoch: ''supersession'' (a newer grant binds a higher epoch) and ''expiry'' (an old one goes stale when the frontier rolls past it), both driven by the Nexus's own events rather than by a duration anybody must agree on, with no clock anywhere (#/the-raise-is-a-vessel-layer-act, which holds no rolling window of markers). A vessel standing in more than one Nexus holds more than one frontier, and ''an epoch means nothing outside the Nexus that rolls it''.
 
 ''AND BELONGING TO A NEXUS CARRIES TWO CONDITIONS, not one.'' A node belongs by ''contract'' — the signed carriage relation — AND by ''agreeing with the grammar vectors traded on that Nexus''. The second carries more than ceremony: a node that cannot read what a Nexus trades cannot carry it faithfully, cannot verify what it relays, and nothing it never parsed can bind it. ''Contract without grammar-agreement reads as a signature over an unread page.'' — the grammar half stands UNBUILT and unnamed in code; its meme names a source file that does not exist.
 
@@ -254,7 +254,7 @@ against a witness radius rather than tuned to it.
 
 ''Supersession and expiry come from that one mechanism, with no clock anywhere.'' A newer grant binds a higher epoch; an old one goes stale when the frontier rolls past it. A paused, forwarded or replayed raise self-revokes at the next roll — no global broadcast, no duration anybody must agree on, and a returning holder stays fenced whether or not anyone suspected it. This matters most for the vessel this law governs: ''a vessel AT THE FLOOR holds no trustworthy wall time at all''.
 
-''A rolling WINDOW of markers stands STRUCK.'' A set answers //is this listed// and never //is this newer//, so a partitioned island could not reason about it locally; whatever fell off its far end encoded a retention policy nobody wrote; and a list of valid markers makes a roster of moments, which this house does not hold. The full reasoning, and the ownership cut that separates our fence from Keyhive's CGKA epoch and POSIX's time origin, stands at <<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/epoch-binding-surfaces`>>.
+''No rolling WINDOW of markers fences a raise.'' A set answers //is this listed// and never //is this newer//, so a partitioned island cannot reason about it locally; whatever falls off its far end encodes a retention policy nobody wrote; and a list of valid markers makes a roster of moments, which this house does not hold. The full reasoning, and the ownership cut that separates our fence from Keyhive's CGKA epoch and POSIX's time origin, stands at <<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/epoch-binding-surfaces`>>.
 
 ''Waiting rides a SECOND wire, deliberately unfused, and that wire ends nothing.'' Under asynchrony nothing tells a slow recogniser from a departed one, so a holder's choice to stop waiting belongs to the liveness wire: local, monotone, suspicion-accruing, never leaving its island as a timestamp anyone else must agree on. That wire paces its own holder and never ends a standing; a standing ends at a causal boundary alone (#/the-shape). Fusing the two smuggles a global now back in.
 
@@ -454,7 +454,7 @@ keeps ''the place'' — which is precisely the floor. The myth bore this load be
 # Operator ruling 2026-11-09: a locked hearth fails closed; every act that needs the vessel's control document refuses `vessel-locked` until custody opens, and the floor still answers (#/the-shape).
 # Operator ruling 2026-11-23: every security door grants five tries before it burns, locks or stops asking, and its warning climbs from the third miss (#/the-shape). The operator's words: //"Bump 'three tries' to 5 in all cases in the security layers (hail eris, and srsrly people get mad at themselves for burning their own devices, but the warning should get increasingly frantic at 3+)."//
 # Operator ruling 2026-11-18: a face's own names travel in its sealed selves record, never on its plane (#/the-shape). The operator's words: //"This sounds like a pono design to move forwards with"//.
-# The prior-art scout, 2026-08-08 (Night-Watch, a research spirit gathering outside negentropy): Android Direct Boot, SPIRE, kubelet TLS bootstrap, Vault and Tang (#/prior-art). The scout, the struck quorum design and the drafts the breaks answer: <<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/waking-floor-record`>>.
+# The prior-art scout, 2026-08-08 (Night-Watch, a research spirit gathering outside negentropy): Android Direct Boot, SPIRE, kubelet TLS bootstrap, Vault and Tang (#/prior-art). The scout, the quorum design this meme forbids and the drafts the breaks answer: <<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/waking-floor-record`>>.
 
 <<~/ahu>>
 
@@ -466,6 +466,6 @@ keeps ''the place'' — which is precisely the floor. The myth bore this load be
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;Zkd_HXIfJ19_bQARrKkqqdNDNW4BXbcT2Z-zP-oHOog`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;z3R6D0PHoRt8EMca94Gg0qll3nuKnThatX3RAKjNetc`>>
 
 <<^ code=`&#x0004;` to=`?`>>
