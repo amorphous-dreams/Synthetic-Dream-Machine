@@ -5,7 +5,7 @@
  * the same tick names the same process, so a recycled pid reads dead. An owner record (`{pid, start, host}`) names the process
  * holding an act; the host names its pid namespace, and a holder in another namespace cannot be probed here.
  *
- * Node builtins alone, so the CLI and the projector's temp writer marks import it through `@lararium/mesh/owner-lives`, and the
+ * Node builtins alone, so the CLI and the projector's temp writer marks import it through `@lararium/mesh/node`, and the
  * host tools (the forge's owner law, the porch keeper) import this source directly. The raise's piped body reader
  * (`tools/forge-bodies.mjs`) travels as one file and asks the kernel only whether a pid answers; every tick-aware read stands here.
  */

@@ -200,10 +200,6 @@
       "import": "./dist/rendezvous-path.js",
       "types": "./dist/rendezvous-path.d.ts"
     },
-    "./owner-lives": {
-      "import": "./dist/owner-lives.js",
-      "types": "./dist/owner-lives.d.ts"
-    },
     "./sensorium-consistency": {
       "import": "./dist/sensorium-consistency.js",
       "types": "./dist/sensorium-consistency.d.ts"

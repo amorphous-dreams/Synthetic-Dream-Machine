@@ -27,7 +27,7 @@ import { hostname } from "node:os";
 import { join } from "node:path";
 import { envValue, surfaceEnvPath } from "./surface-env.js";
 import { standingPath, standingVerdict } from "@lararium/mesh/rendezvous-path";
-import { ownerStanding, processLives } from "@lararium/mesh/owner-lives";
+import { ownerStanding, processLives } from "@lararium/mesh/node";
 import { faceStandsOnDisk } from "./floor-cure.js";
 import { larBootstrapPath, larDataDir, larRoot } from "./env.js";
 import { udsAlive } from "./local-connector.js";

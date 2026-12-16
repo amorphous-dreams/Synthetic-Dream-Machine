@@ -29,7 +29,7 @@ test("each package counts its non-blank source and test lines, built trees and p
   ]);
 });
 
-test("the report prints a row per package and the whole, and the tool exits 0", () => {
+test("the report prints an entry per package and the whole, and the tool exits 0", () => {
   const root = rig();
   const text = report(ratios(root));
   assert.match(text, /^a\s+3\s+6\s+2\.00$/m);
