@@ -28,8 +28,10 @@
 import { existsSync, readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { isAbsolute, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import { resolveLaresMcpSpawn } from "@lararium/mempalace";
 import { HouseRootUnnamed, larHouseRoot, memorySensoriumDir } from "@lararium/node";
+import { udsSocketPresent } from "./local-connector.js";
 
 export type WireAction = "wired" | "present" | "missing-script";
 
@@ -196,7 +198,7 @@ export const AHO_VERB: readonly string[] = ["mcp", "aho"];
  * Null while no surface resolves, so a missing seat still reads its cause (`seatAbsentCause`).
  */
 export function resolveLaresMcp(clone: string): LaresMcpCommand | null {
-  if (resolveLaresSurface(clone) === null) return null;
+  if (resolveLaresSurface(clone) === null && resolveLaresDoor() === null) return null;
   // A container house may stand under another compose file and project than the clone's own: the entry carries the two
   // names the resolving shell held, since a harness's own environment holds neither.
   if (hearthSurfaceEnv() !== null) return { command: "lares", args: [...AHO_VERB], env: shimOverrides() };
@@ -249,4 +251,34 @@ export function resolveLaresSurface(clone: string): LaresMcpCommand | null {
     args: [script],   // ROUTED: no --palace. The surface opens no store; it speaks to the daemon.
     env: { PYTHONPATH: submoduleRoot, LAR_ROOT: hearth },
   };
+}
+
+/** The door child's entry: `dist/src/mcp-door.js` beside this module in a build; from source (a test), the package's own build. */
+export function doorEntry(): string {
+  const here = fileURLToPath(new URL(".", import.meta.url));
+  return /[\\/]dist[\\/]src[\\/]?$/.test(here) ? join(here, "mcp-door.js") : join(here, "..", "dist", "src", "mcp-door.js");
+}
+
+/** The ports the door child's resolution reads; a test plants its own. */
+export interface DoorProbe { readonly socket: () => boolean; readonly entry: () => string }
+const LIVE_DOOR_PROBE: DoorProbe = {
+  socket: () => { try { return udsSocketPresent(); } catch { return false; } },
+  entry: doorEntry,
+};
+
+/**
+ * THE DOOR-RIDING CHILD (lar:///ha.ka.ba/shrine/spirit/iris-sprite-awakens/iris.stands.in-the-forge-surface): where no python
+ * seat stands (no surface container, no venv holding `mcp`) and this disk holds the house's socket (a forge bench, a native
+ * hearth with no sensorium seat laid down), the aho's child serves the lares tools over the CLI's own door (`mcp-door.ts`):
+ * this Node, that module, the hearth's root in its env. Null where LAR_ROOT names no absolute root or no socket stands, so a
+ * missing seat still reads its cause.
+ */
+export function resolveLaresDoor(probe: DoorProbe = LIVE_DOOR_PROBE): LaresMcpCommand | null {
+  if (hearthSurfaceEnv() !== null) return null; // a container house: the image's seat, through compose
+  const hearth = namedRoot();
+  if (hearth === null || relativeHearth() !== null) return null;
+  if (!probe.socket()) return null;
+  const entry = probe.entry();
+  if (!existsSync(entry)) return null;
+  return { command: process.execPath, args: [entry], env: { LAR_ROOT: hearth } };
 }
