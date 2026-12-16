@@ -500,9 +500,9 @@ describe("the home radius", () => {
     const parsed = (await import("smol-toml")).parse(text) as { model: string; hooks: { SessionStart: Array<{ hooks: Array<{ command: string; timeout: number }> }>; state: Record<string, { trusted_hash: string }> } };
     const hook = parsed.hooks.SessionStart[0]!.hooks[0]!;
     // Portable: the main clone's script first, the one beside `lares` on PATH after it (the forge binds this file where the host's clone stands absent).
-    expect(hook.command).toContain(`${realpathSync(root)}/packages/lares-cli/.claude-plugin/hooks/lares-codex-om-hook.mjs`);
+    expect(hook.command).toContain(`${realpathSync(root)}/packages/lares-cli/.claude-plugin/hooks/lares-om-hook.mjs`);
     expect(hook.command).toContain('command -v lares');
-    expect(hook.command).toContain('/../.claude-plugin/hooks/lares-codex-om-hook.mjs');
+    expect(hook.command).toContain('/../.claude-plugin/hooks/lares-om-hook.mjs');
     expect(hook.timeout).toBe(14);
     const hash = codexHookHash("SessionStart", hook.command, 14);
     expect(parsed.hooks.state[`${join(h.native, ".codex/config.toml")}:session_start:0:0`]!.trusted_hash).toBe(hash);
@@ -510,6 +510,53 @@ describe("the home radius", () => {
     expect(parsed.hooks.state["/x/config.toml:stop:0:0"]!.trusted_hash).toBe("sha256:keep");
     expect(parsed.model).toBe("m");
     expect(read(items(), l)[0]!.state).not.toBe("drift");
+    expect((await tend(items(), l)).wrote).toEqual([]);
+  });
+
+  it("one hook per event, every hand: Claude, Codex and Copilot name the same wake and hearing scripts, and no per-family script stands", () => {
+    const d = declared(REPO);
+    const all = [...d.home, ...d.repo];
+    const scriptsOf = (host: string, name: string) => all.filter((s) => s.host === host && String(s["script"] ?? "").endsWith(name)).map((s) => s.id);
+    expect(all.filter((s) => /codex-om-hook/.test(String(s["script"] ?? "")))).toEqual([]);
+    expect(existsSync(join(REPO, "packages/lares-cli/.claude-plugin/hooks/lares-codex-om-hook.mjs"))).toBe(false);
+    for (const host of ["claude", "codex", "copilot"]) expect(scriptsOf(host, "lares-om-hook.mjs").length, host).toBe(1);
+    expect(scriptsOf("claude", "lares-hear-hook.mjs").sort()).toEqual(["claude.hear-prompt", "claude.hear-stop", "claude.hear-tool"]);
+    expect(scriptsOf("codex", "lares-hear-hook.mjs").sort()).toEqual(["codex.hear-prompt", "codex.hear-stop", "codex.hear-tool"]);
+    expect(scriptsOf("copilot", "lares-hear-hook.mjs").sort()).toEqual(["copilot.hear-prompt", "copilot.hear-tool"]);
+    // Hearing rides after the call, never before it: no hearing item seats under PreToolUse.
+    expect(all.filter((s) => String(s["script"] ?? "").endsWith("lares-hear-hook.mjs") && /pre/i.test(String(s["event"])))).toEqual([]);
+  });
+
+  it("codex.hear-*: the tend seats the hearing hook under PostToolUse, UserPromptSubmit and Stop, each trusted at both paths; a second tend writes nothing", async () => {
+    const root = clone();
+    const h = homes();
+    const l = ledger();
+    const items = () => homeItems({ repo: root, homes: h, mcp: MCP, claudeCli: false }).filter((i) => /^codex\.hear-/.test(i.id));
+    expect(items()).toHaveLength(3);
+    await tend(items(), l);
+    const parsed = (await import("smol-toml")).parse(readFileSync(join(h.native, ".codex/config.toml"), "utf8")) as { hooks: Record<string, unknown> & { state: Record<string, { trusted_hash: string }> } };
+    for (const [event, key] of [["PostToolUse", "post_tool_use"], ["UserPromptSubmit", "user_prompt_submit"], ["Stop", "stop"]] as const) {
+      const hook = (parsed.hooks[event] as Array<{ hooks: Array<{ command: string; timeout: number }> }>)[0]!.hooks[0]!;
+      expect(hook.command).toContain("/packages/lares-cli/.claude-plugin/hooks/lares-hear-hook.mjs");
+      expect(hook.timeout).toBe(20);
+      expect(parsed.hooks.state[`/home/forge/.codex/config.toml:${key}:0:0`]!.trusted_hash).toBe(codexHookHash(event, hook.command, 20));
+    }
+    expect((await tend(items(), l)).wrote).toEqual([]);
+  });
+
+  it("copilot hooks: one wake and the hearing seat in Copilot's hook file, each command naming its event since Copilot hands none", async () => {
+    const root = clone();
+    const h = homes();
+    const l = ledger();
+    const items = () => homeItems({ repo: root, homes: h, mcp: MCP, claudeCli: false }).filter((i) => ["copilot.om-hook", "copilot.hear-tool", "copilot.hear-prompt"].includes(i.id));
+    expect(items()).toHaveLength(3);
+    await tend(items(), l);
+    const file = JSON.parse(readFileSync(join(h.native, ".copilot/hooks/lares.json"), "utf8")) as { version: number; hooks: Record<string, Array<{ type: string; bash: string; timeoutSec: number }>> };
+    expect(file.version).toBe(1);
+    const hooks = join(realpathSync(root), "packages/lares-cli/.claude-plugin/hooks");
+    expect(file.hooks["sessionStart"]).toEqual([{ type: "command", bash: `node "${hooks}/lares-om-hook.mjs" sessionStart`, timeoutSec: 14 }]);
+    expect(file.hooks["postToolUse"]).toEqual([{ type: "command", bash: `node "${hooks}/lares-hear-hook.mjs" postToolUse`, timeoutSec: 20 }]);
+    expect(file.hooks["userPromptSubmitted"]).toEqual([{ type: "command", bash: `node "${hooks}/lares-hear-hook.mjs" userPromptSubmitted`, timeoutSec: 20 }]);
     expect((await tend(items(), l)).wrote).toEqual([]);
   });
 
@@ -524,13 +571,13 @@ describe("the home radius", () => {
     mkdirSync(join(tree, "packages/lares-cli/bin"), { recursive: true });
     mkdirSync(join(tree, "packages/lares-cli/.claude-plugin/hooks"), { recursive: true });
     writeFileSync(join(tree, "packages/lares-cli/bin/lares.mjs"), "", { mode: 0o755 });
-    writeFileSync(join(tree, "packages/lares-cli/.claude-plugin/hooks/lares-codex-om-hook.mjs"), "process.stdout.write('beside-lares')");
+    writeFileSync(join(tree, "packages/lares-cli/.claude-plugin/hooks/lares-om-hook.mjs"), "process.stdout.write('beside-lares')");
     mkdirSync(join(scratch, "bin"));
     symlinkSync(join(tree, "packages/lares-cli/bin/lares.mjs"), join(scratch, "bin/lares"));
     const env = { PATH: `${join(scratch, "bin")}:${dirname(process.execPath)}:/usr/bin:/bin` };
-    writeFileSync(join(root, "packages/lares-cli/.claude-plugin/hooks/lares-codex-om-hook.mjs"), "process.stdout.write('the-clone')");
+    writeFileSync(join(root, "packages/lares-cli/.claude-plugin/hooks/lares-om-hook.mjs"), "process.stdout.write('the-clone')");
     expect(spawnSync("sh", ["-c", sh], { env, encoding: "utf8" }).stdout).toBe("the-clone");
-    rmSync(join(root, "packages/lares-cli/.claude-plugin/hooks/lares-codex-om-hook.mjs"));
+    rmSync(join(root, "packages/lares-cli/.claude-plugin/hooks/lares-om-hook.mjs"));
     expect(spawnSync("sh", ["-c", sh], { env, encoding: "utf8" }).stdout).toBe("beside-lares");
     const none = spawnSync("sh", ["-c", sh], { env: { PATH: `${dirname(process.execPath)}:/usr/bin:/bin` }, encoding: "utf8" });
     expect([none.status, none.stdout]).toEqual([0, ""]);
@@ -861,10 +908,10 @@ describe("the home radius", () => {
     const first = read(homeItems({ repo: root, homes: h, mcp: MCP, claudeCli: false }), l);
     expect(OWNED.map((id) => first.find((x) => x.id === id)!.state)).toEqual(["aligned", "aligned", "aligned"]);
     await tend(homeItems({ repo: root, homes: h, mcp: MCP, claudeCli: false }), l);
-    // A fresh home needs no Copilot hook file when no hook entry remains.
-    expect(existsSync(join(h.native, ".copilot/hooks/lares.json"))).toBe(false);
-    // The one Codex hook a fresh home takes is the declared wake (codex.om-hook) and its trust record; no other hook file appears.
-    expect(readFileSync(join(h.native, ".codex/config.toml"), "utf8")).not.toMatch(/hooks\.(?!PreToolUse|SessionStart|state\.)/);
+    // Every hand takes the same hospitality: Copilot's hook file holds the declared wake and hearing alone.
+    expect(Object.keys(JSON.parse(readFileSync(join(h.native, ".copilot/hooks/lares.json"), "utf8")).hooks).sort()).toEqual(["postToolUse", "sessionStart", "userPromptSubmitted"]);
+    // Codex takes the declared wake (codex.om-hook), the hearing (codex.hear-*) and their trust records; no other hook appears.
+    expect(readFileSync(join(h.native, ".codex/config.toml"), "utf8")).not.toMatch(/hooks\.(?!PreToolUse|SessionStart|PostToolUse|UserPromptSubmit|Stop|state\.)/);
   });
 
   it("Codex: a block that shares an undeclared house hook with another command reads foreign, never stripped", () => {

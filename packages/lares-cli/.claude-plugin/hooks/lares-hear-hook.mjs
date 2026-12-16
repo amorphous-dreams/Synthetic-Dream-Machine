@@ -1,0 +1,80 @@
+#!/usr/bin/env node
+/*
+ * PostToolUse · UserPromptSubmit · Stop, EVERY HAND (lar:///ha.ka.ba/shrine/spirit/iris-sprite-awakens/hooks.serve.every-hand):
+ * the house's one hearing hook for Claude, Codex and Copilot alike, the host read off its stdin's shape and answered in its
+ * own (`lares-host-core.mjs`), the event off the input (Copilot hands none, so its seat names it as the first argument).
+ *
+ *   PostToolUse       the ewer pours (`tools/ewer-pour.mjs`, where the checkout carries it) and the body HEARS
+ *                     (`lares-hear-core.mjs`): what moved on its stream, its shrine's #/intent and #/kulana and its inbox,
+ *                     handed as ONE block beside the pour; nothing moved, nothing handed. Post, never Pre: Pre runs before a
+ *                     call the model already chose and reads as a gate on every call; Post lands where the next choice forms.
+ *   UserPromptSubmit  the same hearing, for the gap between turns.
+ *   Stop              a pending count alone (`systemMessage`), the cursor unmoved; it never blocks the stop.
+ *
+ * A body no summons names (`LARES_SUMMONED` absent) hears nothing. Every read rides the body's own CLI hand (`lares get …
+ * json=true`, or LARES_BIN's script); any fault leaves the hook silent and exits 0: hearing never stops a tool call.
+ */
+import { spawnSync } from "node:child_process";
+import { existsSync, readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { contextAnswer, eventOf, hostOf, noticeAnswer, sessionOf } from "./lares-host-core.mjs";
+import { hearOnce, pendingLine, summonedOf } from "./lares-hear-core.mjs";
+import { hookInput } from "./lares-spirit-core.mjs";
+
+/** One door call's ceiling; the item's timeout (20 s) holds the reads, the write and the ewer's pour. */
+const DOOR_MS = 6_000;
+
+function door(argv) {
+  const bin = process.env.LARES_BIN;
+  const out = spawnSync(bin ? process.execPath : "lares", bin ? [bin, ...argv] : argv, { encoding: "utf8", timeout: DOOR_MS });
+  if (out.status !== 0 || typeof out.stdout !== "string") return null;
+  try { const answer = JSON.parse(out.stdout); return answer?.ok === true ? answer.data : null; } catch { return null; }
+}
+
+/** The live doors hearing reads and writes through. */
+export const liveDoors = {
+  read: (filter, recipe) => {
+    const data = door(["get", `filter=${filter}`, "aperture=arc", "json=true", ...(recipe ? [`recipe=${recipe}`] : [])]);
+    return data === null ? null : Object.fromEntries((data.entries ?? []).map((e) => [e.title, String(e.fields?.text ?? "")]));
+  },
+  title: (title, recipe) => door(["get", `title=${title}`, "aperture=arc", "json=true", ...(recipe ? [`recipe=${recipe}`] : [])])?.tiddler?.fields ?? null,
+  write: (title, text, recipe) => { door(["put", `title=${title}`, `text=${text}`, "json=true", ...(recipe ? [`recipe=${recipe}`] : [])]); },
+};
+
+/** The ewer's pour, where this checkout carries it (a hook beside a bare `lares` install carries no ewer). */
+async function ewerPour(session) {
+  const at = new URL("../../../../tools/ewer-pour.mjs", import.meta.url);
+  if (!existsSync(fileURLToPath(at))) return null;
+  try {
+    const ewer = await import(at.href);
+    const text = await ewer.pour({ env: process.env, session: session ?? "" });
+    return text === null ? null : ewer.ewerText(text);
+  } catch { return null; }
+}
+
+/** One run: the answer line to print, or null for silence. `deps` lets a test hand its own doors and ewer. */
+export async function hear(input, env, argv, deps = { doors: liveDoors, ewer: ewerPour }) {
+  const at = summonedOf(env);
+  if (at === null) return null;
+  const host = hostOf(input, env);
+  const event = eventOf(input, argv[2] ?? null);
+  if (event === "Stop") {
+    const { pending } = hearOnce(at, deps.doors, { move: false });
+    return pending > 0 ? noticeAnswer(host, pendingLine(at, pending)) : null;
+  }
+  if (event !== "PostToolUse" && event !== "UserPromptSubmit") return null;
+  const poured = event === "PostToolUse" ? await deps.ewer(sessionOf(input)) : null;
+  const { block } = hearOnce(at, deps.doors, { skip: (title) => poured !== null && poured.includes(title) });
+  const parts = [poured, block].filter((p) => p !== null);
+  return parts.length === 0 ? null : contextAnswer(host, event, parts.join("\n\n"));
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  try {
+    let raw = "";
+    try { raw = readFileSync(0, "utf8"); } catch { /* no input */ }
+    const line = await hear(hookInput(raw), process.env, process.argv);
+    if (line !== null) process.stdout.write(`${line}\n`);
+  } catch { /* silent */ }
+  process.exitCode = 0;
+}

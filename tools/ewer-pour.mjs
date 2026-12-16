@@ -79,23 +79,34 @@ export function pourOnce({ env, session }, deps) {
 }
 
 /** The hook's answer: Claude's PostToolUse additional context. */
-export const hookAnswer = (text) => JSON.stringify({ hookSpecificOutput: { hookEventName: "PostToolUse", additionalContext: `Iris's ewer pours what moved on your wired pins since your last tool call (read any whole: lares get title=<name> aperture=arc):\n\n${text}` } });
+export const hookAnswer = (text) => JSON.stringify({ hookSpecificOutput: { hookEventName: "PostToolUse", additionalContext: ewerText(text) } });
+
+/**
+ * One live pour for a session: the words the ewer injects, or null where it stays dry. The house's one PostToolUse hook
+ * (`lares-hear-hook.mjs`, every hand) calls this beside its hearing; `main` keeps the script runnable alone.
+ */
+export async function pour({ env = process.env, session = "" } = {}) {
+  const at = summonedOf(env);
+  if (at === null) return null;
+  const pass = await import(new URL("../packages/lararium-tw5/dist/kilo-pour.js", import.meta.url).href);
+  const file = cursorPath(session || String(process.ppid), at.title);
+  return pourOnce({ env, session }, {
+    pass,
+    read: (filter, recipe) => readDoor(filter, recipe),
+    load: () => { try { return JSON.parse(readFileSync(file, "utf8")); } catch { return null; } },
+    save: (now) => { mkdirSync(join(file, ".."), { recursive: true }); writeFileSync(file, JSON.stringify(now)); },
+  });
+}
+
+/** The ewer's own words, the head the hook's context leads with. */
+export const ewerText = (text) => `Iris's ewer pours what moved on your wired pins since your last tool call (read any whole: lares get title=<name> aperture=arc):\n\n${text}`;
 
 async function main() {
   let stdin = "";
   try { stdin = readFileSync(0, "utf8"); } catch { /* no input: the session reads blank */ }
   let session = "";
   try { session = String(JSON.parse(stdin || "{}").session_id ?? ""); } catch { /* malformed: blank */ }
-  const at = summonedOf(process.env);
-  if (at === null) return;
-  const pass = await import(new URL("../packages/lararium-tw5/dist/kilo-pour.js", import.meta.url).href);
-  const file = cursorPath(session || String(process.ppid), at.title);
-  const text = pourOnce({ env: process.env, session }, {
-    pass,
-    read: (filter, recipe) => readDoor(filter, recipe),
-    load: () => { try { return JSON.parse(readFileSync(file, "utf8")); } catch { return null; } },
-    save: (now) => { mkdirSync(join(file, ".."), { recursive: true }); writeFileSync(file, JSON.stringify(now)); },
-  });
+  const text = await pour({ env: process.env, session });
   if (text !== null) process.stdout.write(`${hookAnswer(text)}\n`);
 }
 

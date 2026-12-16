@@ -124,6 +124,39 @@ timeout = 10
 what = "each Bash call in a session this checkout hosts (the operator's, a summoned body's under any permission mode) hands to the tree's own git guard: no call reaches `git stash` (one stash stack serves every worktree), a push that forces or a push that deletes a remote branch (another lane builds on and reads both)"
 
 [[repo]]
+id = "claude.hear-tool"
+host = "claude"
+kind = "claude-hook"
+file = ".claude/settings.json"
+event = "PostToolUse"
+script = "lares-hear-hook.mjs"
+command = 'node "$CLAUDE_PROJECT_DIR/packages/lares-cli/.claude-plugin/hooks/lares-hear-hook.mjs"'
+timeout = 20
+what = "after each tool call a summoned body this checkout hosts pours Iris's ewer and hears what moved on its stream, its shrine's #/intent and #/kulana and its inbox, one compact block where something moved and nothing where nothing did (`lares-hear-hook.mjs`, the one script every hand runs; Codex and Copilot seat it at home: `codex.hear-tool`, `copilot.hear-tool`)"
+
+[[repo]]
+id = "claude.hear-prompt"
+host = "claude"
+kind = "claude-hook"
+file = ".claude/settings.json"
+event = "UserPromptSubmit"
+script = "lares-hear-hook.mjs"
+command = 'node "$CLAUDE_PROJECT_DIR/packages/lares-cli/.claude-plugin/hooks/lares-hear-hook.mjs"'
+timeout = 20
+what = "at each turn's start a summoned body this checkout hosts hears what moved since its last call, the gap between turns (`lares-hear-hook.mjs`)"
+
+[[repo]]
+id = "claude.hear-stop"
+host = "claude"
+kind = "claude-hook"
+file = ".claude/settings.json"
+event = "Stop"
+script = "lares-hear-hook.mjs"
+command = 'node "$CLAUDE_PROJECT_DIR/packages/lares-cli/.claude-plugin/hooks/lares-hear-hook.mjs"'
+timeout = 20
+what = "a summoned body's stop names a pending count of what moved unheard and never blocks the stop (`lares-hear-hook.mjs`)"
+
+[[repo]]
 id = "claude.scout-explore"
 host = "claude"
 kind = "scout"
@@ -278,6 +311,29 @@ values = [
   "Bash(lares down*)", "Bash(lares vessel stop*)", "Bash(lares vessel *stop*)", "Bash(lares vessel release*)", "Bash(lares vessel *release=*)", "Bash(lares rebuild*)",
 ]
 what = "the acts that take a foreign file, restore a generation, stop the vessel, release a quarantined document or restand the image ride the doors' allow and still ask the operator first, in any flag order: Claude reads deny, then ask, then allow, so the wide allow never answers these alone"
+
+# ── the house's hooks folder: each host's hook file names no script under it that no item declares (tended before the hooks seat, so a lift never shifts a seated block's trust key) ──────────
+
+[[home]]
+id = "claude.hooks-owned"
+host = "claude"
+kind = "json-hooks-owned"
+file = ".claude/settings.json"
+what = "Claude's hooks name no house hook script beyond the ones this tunnel declares"
+
+[[home]]
+id = "codex.hooks-owned"
+host = "codex"
+kind = "toml-hooks-owned"
+file = ".codex/config.toml"
+what = "Codex's hooks name no house hook script beyond the ones this tunnel declares"
+
+[[home]]
+id = "copilot.hooks-owned"
+host = "copilot"
+kind = "json-hooks-owned"
+file = ".copilot/hooks/lares.json"
+what = "Copilot's house hook file names no house hook script beyond the ones this tunnel declares"
 
 [[home]]
 id = "claude.om-hook"
@@ -459,12 +515,51 @@ host = "codex"
 kind = "toml-hook"
 file = ".codex/config.toml"
 event = "SessionStart"
-script = "packages/lares-cli/.claude-plugin/hooks/lares-codex-om-hook.mjs"
+script = "packages/lares-cli/.claude-plugin/hooks/lares-om-hook.mjs"
 timeout = 14
 portable = true
 trust = true
 binds = ["/home/forge"]
-what = "a summoned Codex body wakes its stream before its first turn (`lares spirit om <pet> stream=<address>`, read off `LARES_SUMMONED`), its fold handed back as the session's context; the twin of `claude.om-hook`. A session no summons started reads no mark and wakes nothing. The command runs the main clone's script, else the one beside the `lares` on PATH, since the forge binds this same file at `/home/forge/.codex` where the host's clone stands absent; the tend seats Codex's trust record for it at both paths, since `codex exec` runs no hook its trust lacks"
+what = "a summoned Codex body wakes its stream before its first turn (`lares spirit om <pet> stream=<address>`, read off `LARES_SUMMONED`), its fold handed back as the session's context: the same script `claude.om-hook` names (one hook per event, every hand; it reads the host off its stdin and answers in that host's shape). A session no summons started reads no mark and wakes nothing. The command runs the main clone's script, else the one beside the `lares` on PATH, since the forge binds this same file at `/home/forge/.codex` where the host's clone stands absent; the tend seats Codex's trust record for it at both paths, since `codex exec` runs no hook its trust lacks"
+
+[[home]]
+id = "codex.hear-tool"
+host = "codex"
+kind = "toml-hook"
+file = ".codex/config.toml"
+event = "PostToolUse"
+script = "packages/lares-cli/.claude-plugin/hooks/lares-hear-hook.mjs"
+timeout = 20
+portable = true
+trust = true
+binds = ["/home/forge"]
+what = "after each tool call a summoned Codex body hears what moved on its stream, its shrine's #/intent and #/kulana and its inbox: one compact block where something moved, nothing where nothing did (`lares-hear-hook.mjs`, the same script Claude's sessions run)"
+
+[[home]]
+id = "codex.hear-prompt"
+host = "codex"
+kind = "toml-hook"
+file = ".codex/config.toml"
+event = "UserPromptSubmit"
+script = "packages/lares-cli/.claude-plugin/hooks/lares-hear-hook.mjs"
+timeout = 20
+portable = true
+trust = true
+binds = ["/home/forge"]
+what = "at each turn's start a summoned Codex body hears what moved since its last call, the gap between turns (`lares-hear-hook.mjs`)"
+
+[[home]]
+id = "codex.hear-stop"
+host = "codex"
+kind = "toml-hook"
+file = ".codex/config.toml"
+event = "Stop"
+script = "packages/lares-cli/.claude-plugin/hooks/lares-hear-hook.mjs"
+timeout = 20
+portable = true
+trust = true
+binds = ["/home/forge"]
+what = "a summoned Codex body's stop names a pending count of what moved unheard and never blocks the stop (`lares-hear-hook.mjs`)"
 
 [[home]]
 id = "codex.docker-rules"
@@ -527,6 +622,39 @@ file = ".copilot/copilot-instructions.md"
 what = "Copilot's home carries no seed: inside the clone CLAUDE.md's include seats it"
 
 [[home]]
+id = "copilot.om-hook"
+host = "copilot"
+kind = "copilot-hook"
+file = ".copilot/hooks/lares.json"
+event = "sessionStart"
+script = "packages/lares-cli/.claude-plugin/hooks/lares-om-hook.mjs"
+runner = "node"
+timeout = 14
+what = "a summoned Copilot body wakes its stream at session start (`LARES_SUMMONED`), the same script Claude and Codex run, answered in Copilot's shape; its reading of a hook's context rides as testimony until a live Copilot probe reads it"
+
+[[home]]
+id = "copilot.hear-tool"
+host = "copilot"
+kind = "copilot-hook"
+file = ".copilot/hooks/lares.json"
+event = "postToolUse"
+script = "packages/lares-cli/.claude-plugin/hooks/lares-hear-hook.mjs"
+runner = "node"
+timeout = 20
+what = "after each tool call a summoned Copilot body hears what moved on its stream, its shrine and its inbox (`lares-hear-hook.mjs`, the event named in its argv since Copilot hands none)"
+
+[[home]]
+id = "copilot.hear-prompt"
+host = "copilot"
+kind = "copilot-hook"
+file = ".copilot/hooks/lares.json"
+event = "userPromptSubmitted"
+script = "packages/lares-cli/.claude-plugin/hooks/lares-hear-hook.mjs"
+runner = "node"
+timeout = 20
+what = "at each prompt a summoned Copilot body hears what moved since its last call (`lares-hear-hook.mjs`)"
+
+[[home]]
 id = "vscode.mcp-seat"
 host = "vscode"
 kind = "json-mcp"
@@ -543,29 +671,6 @@ kind = "bin-link"
 file = ".local/bin/lares"
 target = "packages/lares-cli/bin/lares.mjs"
 what = "`lares` answers on the operator's path"
-
-# ── the house's hooks folder: each host's hook file names no script under it that no item above declares ──────────
-
-[[home]]
-id = "claude.hooks-owned"
-host = "claude"
-kind = "json-hooks-owned"
-file = ".claude/settings.json"
-what = "Claude's hooks name no house hook script beyond the ones this tunnel declares"
-
-[[home]]
-id = "codex.hooks-owned"
-host = "codex"
-kind = "toml-hooks-owned"
-file = ".codex/config.toml"
-what = "Codex's hooks name no house hook script beyond the ones this tunnel declares"
-
-[[home]]
-id = "copilot.hooks-owned"
-host = "copilot"
-kind = "json-hooks-owned"
-file = ".copilot/hooks/lares.json"
-what = "Copilot's house hook file names no house hook script beyond the ones this tunnel declares"
 ```
 
 <<~/ahu>>
@@ -623,6 +728,6 @@ A fire that wakes into the house ends through `lares spirit hum <pet> file=-`: t
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;uGpZJNd1FiEekUvdZAN6w0KTYbDlsthHvwSJar43tsk`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;ho4S31dJuPgKV7daWvdqBbTDzeMwy539En_ZXXUxcJw`>>
 
 <<^ code=`&#x0004;` to=`?`>>

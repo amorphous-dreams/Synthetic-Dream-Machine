@@ -173,13 +173,13 @@ export const LANAI_CODEX_RULES = [
 ].join("\n");
 
 /**
- * THE WAKE HOOK A LANAI ROOM KEEPS (codex.om-hook's twin, lar:///ha.ka.ba/lares/cli/reality-tunnel): a porch room's CODEX_HOME stands
+ * THE WAKE HOOK A LANAI ROOM KEEPS (the script codex.om-hook names, every hand's one wake, lar:///ha.ka.ba/lares/cli/reality-tunnel): a porch room's CODEX_HOME stands
  * fresh per stream, so no tunnel reaches it, and the room writes this one `config.toml` itself: the SessionStart hook that wakes the
  * summoned stream (`LARES_SUMMONED`) and hands its fold as context, with Codex's own trust record for it, since `codex exec` runs no
  * hook its trust lacks. It names the only hook the room holds, so every other hook stays off by construction. The hash welds to the
  * tunnel's (`codexHookHash` in packages/lares-cli/src/reality-tunnel/kinds.ts; the tunnel suite holds the two equal).
  */
-export const CODEX_OM_HOOK = fileURLToPath(new URL("../packages/lares-cli/.claude-plugin/hooks/lares-codex-om-hook.mjs", import.meta.url));
+export const CODEX_OM_HOOK = fileURLToPath(new URL("../packages/lares-cli/.claude-plugin/hooks/lares-om-hook.mjs", import.meta.url));
 export const CODEX_OM_TIMEOUT = 14;
 export const codexHookHash = (event, command, timeout) =>
   `sha256:${createHash("sha256").update(JSON.stringify({ event_name: event.replace(/([a-z0-9])([A-Z])/g, "$1_$2").toLowerCase(), hooks: [{ async: false, command, timeout, type: "command" }] })).digest("hex")}`;
@@ -202,12 +202,15 @@ export function lanaiCodexConfig(home) {
 }
 
 /**
- * IRIS'S EWER, SEATED IN THE PORCH'S BODY (lar:///ha.ka.ba/memory/rulings/the-body-hears-by-aperture): a doors-only body reads no
- * checkout's project settings where it wakes, so the launch hands it the PostToolUse hook itself (`--settings`), at this checkout's
- * own `tools/ewer-pour.mjs`. A forge body reads the bench's `.claude/settings.json`, which seats the same hook.
+ * IRIS'S EAR, SEATED IN THE PORCH'S BODY (lar:///ha.ka.ba/memory/rulings/the-body-hears-by-aperture;
+ * lar:///ha.ka.ba/shrine/spirit/iris-sprite-awakens/hooks.serve.every-hand): a doors-only body reads no checkout's project settings
+ * where it wakes, so the launch hands it the house's one hearing hook itself (`--settings`), the same script every hand runs
+ * (`lares-hear-hook.mjs`): PostToolUse pours the ewer and hears, UserPromptSubmit hears, Stop names a pending count. A forge
+ * body reads the bench's `.claude/settings.json`, whose repo items (`claude.hear-*`) seat the same hook.
  */
-export const EWER_HOOK = fileURLToPath(new URL("./ewer-pour.mjs", import.meta.url));
-export const EWER_SETTINGS = { hooks: { PostToolUse: [{ hooks: [{ type: "command", command: `node ${JSON.stringify(EWER_HOOK)}`, timeout: 20 }] }] } };
+export const HEAR_HOOK = fileURLToPath(new URL("../packages/lares-cli/.claude-plugin/hooks/lares-hear-hook.mjs", import.meta.url));
+const hearing = () => [{ hooks: [{ type: "command", command: `node ${JSON.stringify(HEAR_HOOK)}`, timeout: 20 }] }];
+export const EWER_SETTINGS = { hooks: { PostToolUse: hearing(), UserPromptSubmit: hearing(), Stop: hearing() } };
 
 /**
  * THE LANAI LAUNCH (a reader or surveyor wakes at place=lanai with no bench): each harness starts with BOTH of Iris's hands, the lares

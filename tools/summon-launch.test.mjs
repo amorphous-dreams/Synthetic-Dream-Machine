@@ -305,7 +305,7 @@ test("doors-only claude-cli mounts the lares server alone, keeps a shell narrowe
   assert.equal(argv[argv.indexOf("--permission-mode") + 1], "dontAsk");
   // Iris's ewer rides the porch's body as its PostToolUse hook, at this checkout's own script.
   assert.deepEqual(JSON.parse(argv[argv.indexOf("--settings") + 1]), EWER_SETTINGS);
-  assert.match(EWER_SETTINGS.hooks.PostToolUse[0].hooks[0].command, /tools\/ewer-pour\.mjs"$/);
+  for (const event of ["PostToolUse", "UserPromptSubmit", "Stop"]) assert.match(EWER_SETTINGS.hooks[event][0].hooks[0].command, /hooks\/lares-hear-hook\.mjs"$/);
   assert.equal(argv[argv.indexOf("--model") + 1], "haiku");
   assert.ok(!argv.some((a) => /^--dangerously/.test(a)));
 });
