@@ -29,6 +29,7 @@ import { SPIRIT_PREFIX, findWorkAct, streamsFilterAt, streamsViewText, workSlotA
 import { NOTE_MAX, readStream } from "@lararium/tw5/stream-entries";
 import { WIRES_FIELD, wiresField, wiresOf } from "@lararium/tw5/kilo-pour";
 import { summonedStream, summonedStreamRef } from "../summoned-stream.js";
+import { liveRealmIndex, type RealmIndex } from "../realm-title.js";
 import { emit } from "../render.js";
 import { DoorUsage, wordOf, type DoorAnswer } from "./door-call.js";
 import type { ParsedArgs } from "../parse-args.js";
@@ -80,8 +81,16 @@ export const FORGE_HOME = "/home/forge";
 
 /** The forge wiki's recipe: the space this vessel runs for the island a summoned stream breathes on (a vessel-local petname today). */
 export const FORGE_RECIPE = spaceOfIsland(SUMMONS_ISLAND)!;
-/** The space an island reads under on this vessel, or the refusal naming it out of reach (no space here answers that petname). */
-function spaceOrRefuse(island: string | null, address: string, book: IslandBook = LOCAL_ISLANDS): string {
+/**
+ * The wiki a stream's authority reads under on this vessel, or the refusal naming why none answers. THE REALM LEADS
+ * (realm.holds.many-wikis; fold.finds.its-shrine): an authority naming a realm on this house reads through that realm's own wikis
+ * (the one it holds; of several, the read refuses `realm-wiki-unnamed`, a realm's name never standing as a recipe); a word naming no
+ * realm reads as an island this vessel binds; one naming neither refuses `island-out-of-reach`.
+ */
+export function spaceOrRefuse(island: string | null, address: string, book: IslandBook = LOCAL_ISLANDS, index: RealmIndex = liveRealmIndex()): string {
+  const wikis = island === null ? null : index.wikisOf(island);
+  if (wikis !== null && wikis.length === 1) return wikis[0]!;
+  if (wikis !== null && wikis.length > 1) throw new SpiritRefusal("realm-wiki-unnamed", `realm-wiki-unnamed: ${address} names the ${island} realm, which holds ${wikis.length} wikis (${wikis.join(", ")}), and a stream's address names no one of them; read its hostless title with recipe=<${wikis.join("|")}>.`, 4);
   const space = spaceOfIsland(island, "default", book);
   if (space === null) throw new SpiritRefusal("island-out-of-reach", `island-out-of-reach: ${address} names the island ${island}, and no space on this vessel answers that petname or key; nothing read. Name a stream here (lar:///…) or on an island this vessel reaches (${book.petnames().join(", ")}).`, 4);
   return space;
@@ -342,6 +351,31 @@ async function taskHeld(ctx: SummonCtx, launch: SummonLaunch): Promise<void> {
   throw new SpiritRefusal("summons-no-task", `summons-no-task: ${launch.shrine.uri} holds no open act in its streams and the summons carries no note= or about=, so ${launch.pet} would wake to no task; nothing started. Set the task into the shrine: \`lares spirit found work=${launch.pet} lead=<words>\` and summon again, or ride the errand on the line: \`${summonLine(launch)} note=<one line>\``, 4);
 }
 
+/**
+ * THE BRIEF A STREAM HOLDS (fold.finds.its-shrine; 2026-12-16 a body woke on a bare `papalohe.flows.live`, its stream holding the
+ * summons header alone, and hummed wordless): every line past the stream's title head (`[<bearing>]`) and the summons' own header
+ * lines (`summoned by …`). Pure.
+ */
+export const briefLinesOf = (text: string, bearing: string): string[] =>
+  text.split(/\r?\n/).map((line) => line.trim()).filter((line) => line !== "" && line !== `[${bearing}]` && !/^summoned by\s/.test(line));
+/** Whether the errand hands its brief to the stream itself (it names the stream, its bearing, or "your stream"), carrying none of its own. Pure. */
+export const errandDefers = (launch: SummonLaunch): boolean => {
+  const note = paramOf(launch, "note");
+  if (note === null || paramOf(launch, "act") !== null) return false;
+  return note.includes(launchStream(launch)) || note.includes(launch.bearing) || /\byour stream\b/i.test(note);
+};
+/**
+ * A STREAM CARRIES A BRIEF OR WAKES NO BODY: an errand that points the body at its own stream ("read your stream … and carry it")
+ * refuses `summons-stream-bare` where that stream holds no line beyond its title and the summons headers, naming the cure (land the
+ * brief, then summon again). Nothing lands and nothing starts.
+ */
+function briefHeld(launch: SummonLaunch, standing: Readonly<Record<string, string>>): void {
+  if (!errandDefers(launch)) return;
+  if (briefLinesOf(standing["text"] ?? "", launch.bearing).length > 0) return;
+  const stream = launchStream(launch);
+  throw new SpiritRefusal("summons-stream-bare", `summons-stream-bare: the errand hands ${launch.pet} its stream for a brief, and ${launchStreamAddress(launch)} holds none beyond its title and summons headers, so the body would wake to no task; nothing started. Land the brief first: \`lares put title=${shq(stream)} recipe=${FORGE_RECIPE} append=<the brief>\`, then summon again: \`${summonLine(launch)}\``, 4);
+}
+
 /** The line that summons this launch again, as a cure names it. */
 const summonLine = (launch: SummonLaunch): string => summonCall(launch, launch.shrine.uri, launch.params);
 
@@ -374,6 +408,8 @@ export async function summonInstance(args: ParsedArgs, ctx: SummonCtx): Promise<
     });
     return 0;
   }
+  // A STREAM THE ERRAND POINTS AT CARRIES A BRIEF, or nothing lands and nothing starts.
+  briefHeld(launch, stands.fields);
   // A FORGE MUST WELCOME THE CRAFT before anything lands; the stream then rides the forge wiki, which every forge reads.
   await selectForge(ctx, launch);
   // THE WORDS AND THE MSG LAND AHEAD OF THE PROCESS: the stream the body serves already reads what woke it, and who asked.
