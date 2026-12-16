@@ -369,9 +369,9 @@ Session form names the speaker through the userinfo subcomponent. It MUST stay w
 
 ''The userinfo slot carries the grant by design.'' [RFC3986] §3.2.1 deprecates `user:password` in the userinfo slot — a secret before an unencrypted transport. The grant stands in that slot anyway, deliberately: `alias:grant` re-uses the one authority shape every URI reader — parser, tool, or model — already holds, bent to a new office rather than fighting it. The grant names a capability reference, never a secret: it authorizes nothing by itself, discloses nothing when logged, and rides only within exchange spans the transport already protects. The deprecation guards against a hazard this slot's cargo does not carry, and the familiar shape means every existing URI parser splits the speaker correctly with no new grammar taught.
 
-<<~/ahu>
+<<~/ahu>>
 
-<<~ ahu slot=`#/resolution/crossings`>>
+<<~ ahu slot=`#/crossings`>>
 
 !! Crossings — Relative Where It Rests, Absolute Where It Crosses
 
@@ -394,7 +394,7 @@ A resting record and the canon every realm shares stay in the name form and bind
 
 <<~/ahu>>
 
-<<~ ahu slot=`#/resolution/reach`>>
+<<~ ahu slot=`#/reach`>>
 
 !! Reach — Residency Bars, Form Never Does
 
@@ -431,7 +431,7 @@ The mirror derivation admits an authority and then drops it, meeting the first c
 
 <<~/ahu>>
 
-<<~ ahu slot=`#/resolution/signal-law`>>
+<<~ ahu slot=`#/signal-law`>>
 
 !! Signal Law
 
@@ -452,7 +452,7 @@ BEARING (path) → ANCHOR (fragment, media-type-defined).
 
 <<~/ahu>>
 
-<<~ ahu slot=`#/resolution/conformance`>>
+<<~ ahu slot=`#/conformance`>>
 
 !! Conformance Classes
 
@@ -466,7 +466,7 @@ A ''conforming author'' SHOULD: use local form for stable addresses and system r
 
 <<~/ahu>>
 
-<<~ ahu slot=`#/resolution/scheme-registration`>>
+<<~ ahu slot=`#/scheme-registration`>>
 
 !! URI Scheme Registration (RFC 7595)
 
@@ -490,7 +490,7 @@ The scheme registers as ''provisional''; a future submission MAY seek permanent 
 
 <<~/ahu>>
 
-<<~ ahu slot=`#/resolution/security`>>
+<<~ ahu slot=`#/security`>>
 
 !! Security Considerations
 
@@ -518,7 +518,7 @@ A ''realm-bound'' title carries none of the three. A realm names the world that 
 
 <<~/ahu>>
 
-<<~ ahu slot=`#/resolution/examples`>>
+<<~ ahu slot=`#/examples`>>
 
 !! Worked Examples (Non-Normative)
 
@@ -582,7 +582,7 @@ lar:///ha.ka.ba/bags/catalog/corpus/elyncia   → (text) AutomergeUrl of lar:///
 
 <<~/ahu>>
 
-<<~ ahu slot=`#/resolution/references`>>
+<<~ ahu slot=`#/references`>>
 
 !! Normative References
 
@@ -597,7 +597,7 @@ lar:///ha.ka.ba/bags/catalog/corpus/elyncia   → (text) AutomergeUrl of lar:///
 
 <<~/ahu>>
 
-<<~ ahu slot=`#/resolution/annex-open`>>
+<<~ ahu slot=`#/annex-open`>>
 
 !! Annex — Open Items (Informative)
 
@@ -614,7 +614,7 @@ lar:///ha.ka.ba/bags/catalog/corpus/elyncia   → (text) AutomergeUrl of lar:///
 
 <<~/ahu>>
 
-<<~ ahu slot=`#/resolution/ooda-ha`>>
+<<~ ahu slot=`#/ooda-ha`>>
 
 ✶ sense which form the URI carries — name, realm-bound, pin, or session (a userinfo ahead of the realm); identify path class
 ⏿ orient against scheme law — slot count, path class, `child[1]` kind-plane-or-namespace
@@ -624,7 +624,7 @@ lar:///ha.ka.ba/bags/catalog/corpus/elyncia   → (text) AutomergeUrl of lar:///
 
 <<~/ahu>>
 
-<<~ ahu slot=`#/resolution/edges`>>
+<<~ ahu slot=`#/edges`>>
 
 !! Edges
 
@@ -635,6 +635,6 @@ lar:///ha.ka.ba/bags/catalog/corpus/elyncia   → (text) AutomergeUrl of lar:///
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;5ilRfzH2Wk1hiNRiNNG7M2hZwkvHsmIs7ygDNIfh5Os`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;x5V6zq9KD-iILn2gnTwjg_EDJDg9rP_bW5Xj1vG0I58`>>
 
 <<^ code=`&#x0004;` to=`?`>>
