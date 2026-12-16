@@ -1,0 +1,14 @@
+{
+ "_note": "The gates a floor without a host capability cannot run (tools/bench-gate.mjs `forgeHolds`). Where a need's probe fails on the floor the gate runs on (the forge container stands with no ss, zstd, rsync, mempalace venv or user namespaces), its files leave their steps and the gate answers HELD for the seat, never red: the environment, not the change, keeps them unrun. Where the probe answers, they run as any file does. Each file names the need it waits on, read live off gate run 9766-17069977 (kahakaha, 2026-12-16).",
+ "seat": "lar:///ha.ka.ba/lararium/hand/host-seat",
+ "holds": [
+  { "need": "ss", "why": "the UDS door reads its peer through `ss -xpH` (sock_diag); with no ss every asker reads unplaced", "probe": [["ss", "-V"]],
+    "files": ["packages/lararium-node/tests/uds-peer-bind.test.ts", "packages/lararium-node/tests/chore-face-not-mounted.test.ts"] },
+  { "need": "zstd+rsync", "why": "the keep's session mirror compresses with zstd and mirrors with rsync", "probe": [["zstd", "-V"], ["rsync", "--version"]],
+    "files": ["packages/lares-cli/tests/keep-sessions.test.ts", "packages/lares-cli/tests/rite-keep-host.test.ts"] },
+  { "need": "mempalace", "why": "the seat spawns an interpreter that imports mempalace (~/.venv or LARES_PYTHON; `lares mempalace install` stands one)", "probe": "mempalace",
+    "files": ["packages/lararium-sensorium/tests/lares-mcp-launch.test.ts", "packages/lares-cli/tests/mcp-seat.test.ts"] },
+  { "need": "userns", "why": "under a harness the shim suite models a hand by running the shim as pid 1 of a fresh user+pid namespace (`unshare`); a container that refuses unshare reads every case as an AI seat", "probe": [["unshare", "-U", "--map-current-user", "-p", "-f", "--mount-proc", "true"]],
+    "files": ["tools/lares-container.test.mjs"] }
+ ]
+}

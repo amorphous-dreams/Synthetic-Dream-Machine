@@ -32,9 +32,18 @@
  * diff touches, and the whole node e2e set whenever node, mesh, tw5, keyhive or cli moved.
  * merge-develop and build stop the gate when red: every later step would read a tree that is not the sum. Past them every
  * step runs, none short-circuits, and the last line carries ONE verdict with the wall time, the line a hand-back quotes:
- *   BENCH GATE GREEN at <sha> over develop <sha> · <n> steps · <s> s · owes=<digest>
+ *   BENCH GATE GREEN at <sha> over develop <sha> · <n> steps · <s> s · owes=<digest>[ · held <need>,… for <seat>]
  *   BENCH GATE REFUSES: <step> (exit n), ... · <s> s           (exit 1; a usage fault exits 2)
  * It stands as the familiar's step on the floor, never a git hook.
+ *
+ * ── THE FLOOR'S OWN GROUND (gate.reads.true-in-the-forge) ────────────────────────────────────────────────────────────────
+ * A gate reads the CHANGE, never the floor it stands on. Two cures keep the forge's ground out of the verdict:
+ *   the image's marks   the forge image sets LAR_ENGINE=host and LAR_GENESIS (Dockerfile.forge) for its own `lares`; no step
+ *                       inherits them (`stepEnv`), so a suite reads the env CI's runner hands it, not the forge's house.
+ *   HELD, never red     a need the floor lacks (`tools/forge-holds.json`: ss, zstd and rsync, a mempalace interpreter, user
+ *                       namespaces) is probed live; where its probe fails, its files leave their steps and stand as one
+ *                       `held-<need>` step naming the host seat it awaits. The verdict stays GREEN with a `held` tail, the
+ *                       run fact carries `held:<step>` and `held=`/`seat=`, and Talos reads the head ready with the hold named.
  * The gate decides nothing about the security class: it runs the lane's own code, so the cold-read judge stands apart
  * (`node tools/cold-read-owed.mjs <lane-ref>`, run by the familiar from the landing bench at develop before the merge).
  *
@@ -60,6 +69,62 @@ export const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 /** Self-tests that stand real vessels: the bench leaves them to CI; every other `tools/*.test.mjs` runs here. The roster
  *  rides as data (`tools/vessel-tests.json`, each file with its measured why). */
 export const VESSEL = Object.freeze(JSON.parse(readFileSync(join(ROOT, "tools/vessel-tests.json"), "utf8")).vessel.map((v) => v.file));
+
+/** The forge image's own marks (Dockerfile.forge `ENV`): its `lares` reads them; no gate step inherits them. */
+export const IMAGE_MARKS = Object.freeze(["LAR_ENGINE", "LAR_GENESIS"]);
+/** The env a step runs under: the caller's, the image's marks dropped. */
+export function stepEnv(env = process.env) {
+  const out = { ...env };
+  for (const k of IMAGE_MARKS) delete out[k];
+  return out;
+}
+
+/** The needs a floor may lack, with the files each holds (`tools/forge-holds.json`). */
+export const HOLDS = Object.freeze(JSON.parse(readFileSync(join(ROOT, "tools/forge-holds.json"), "utf8")));
+/** The seat a held gate awaits (talos-ears.ts `HOST_SEAT`). */
+export const HOST_SEAT = HOLDS.seat;
+const TEST_FILE = /\.test\.[cm]?[jt]sx?$/;
+
+/** Whether this floor answers a probe: every `[cmd, ...args]` exits 0, or (`"mempalace"`) an interpreter imports mempalace. */
+export function canRun(probe, { run = spawnSync, env = process.env, home = homedir(), root = ROOT } = {}) {
+  const ok = (cmd, args, opts = {}) => { const r = run(cmd, args, { stdio: "ignore", timeout: 20_000, ...opts }); return !r.error && r.status === 0; };
+  if (probe === "mempalace") {
+    // The same reading as @lararium/mempalace `resolveMempalacePython`: LARES_PYTHON, else ~/.venv, importing with the submodule on the path.
+    const cands = [env.LARES_PYTHON, join(home, ".venv", "bin", "python3")].filter(Boolean);
+    return cands.some((py) => ok(py, ["-c", "import mempalace"], { env: { ...env, PYTHONPATH: join(root, "mempalace") } }));
+  }
+  return Array.isArray(probe) && probe.length > 0 && probe.every(([cmd, ...args]) => ok(cmd, args));
+}
+
+/** The holds standing on this floor: each need whose probe fails, with its why and files. */
+export function forgeHolds({ holds = HOLDS.holds, can = canRun } = {}) {
+  return holds.filter((h) => !can(h.probe)).map(({ need, why, files }) => ({ need, why, files: [...files] }));
+}
+
+/**
+ * HELD, NEVER RED: each held file leaves the step that names it (a step left with no file drops whole, since a bare run
+ * would run its package whole), and each need that lifted a file stands as one `held-<need>` step at the end, naming the seat.
+ */
+export function holdSteps(steps, held, seat = HOST_SEAT) {
+  if (held.length === 0) return steps;
+  const lifted = new Map();
+  const out = [];
+  for (const s of steps) {
+    if (!Array.isArray(s.args) || s.held) { out.push(s); continue; }
+    const cwd = !s.cwd || s.cwd === "." ? "" : `${s.cwd}/`;
+    const named = s.args.filter((a) => TEST_FILE.test(a)).length;
+    const args = s.args.filter((a) => {
+      const h = TEST_FILE.test(a) && held.find((x) => x.files.includes(`${cwd}${a}`));
+      if (!h) return true;
+      lifted.set(h.need, [...new Set([...(lifted.get(h.need) ?? []), `${cwd}${a}`])]);
+      return false;
+    });
+    if (args.length === s.args.length) out.push(s);
+    else if (args.filter((a) => TEST_FILE.test(a)).length > 0 || named === 0) out.push({ ...s, args });
+  }
+  for (const h of held) if (lifted.has(h.need)) out.push({ name: `held-${h.need}`, held: { need: h.need, why: h.why, seat, files: lifted.get(h.need) } });
+  return out;
+}
 
 
 /** Every test file a package's tree holds (relative to the package), e2e aside. */
@@ -311,10 +376,16 @@ export const sizeOf = (n) => (n >= 2 ** 30 ? `${(n / 2 ** 30).toFixed(2)}G` : `$
 
 /** Runs every step through `run(step) -> exit code`; a red `stop` step ends the run. Returns { code, red, line, steps, secs }. */
 export function runGate(steps, run, say = console.log, { head = "", base = "", owes = "", clock = () => performance.now(), wrote = () => undefined } = {}) {
-  const red = [], ran = [];
+  const red = [], ran = [], held = [];
   let wroteSum = 0, metered = false;
   const t0 = clock();
   for (const s of steps) {
+    if (s.held) {
+      say(`── ${s.name}: HELD for ${s.held.seat} (${s.held.why}): ${s.held.files.join(", ")} ──`);
+      ran.push({ name: s.name, code: "held", secs: 0 });
+      held.push(s.held);
+      continue;
+    }
     const t = clock();
     say(`── gate step ${s.name} ──`);
     const rc = run(s);
@@ -332,12 +403,14 @@ export function runGate(steps, run, say = console.log, { head = "", base = "", o
   const wall = Math.round((clock() - t0) / 1000);
   const secs = `${wall} s`;
   const tail = metered ? ` · wrote=${sizeOf(wroteSum)}` : "";
+  const holds = held.length ? ` · held ${held.map((h) => h.need).join(",")} for ${[...new Set(held.map((h) => h.seat))].join(" ")}` : "";
   const line = red.length
-    ? `BENCH GATE REFUSES: ${red.join(", ")} · ${secs}${tail}`
-    : `BENCH GATE GREEN at ${head || "?"} over develop ${base || "?"} · ${steps.length} steps · ${secs}${owes ? ` · owes=${owes}` : ""}${tail}`;
+    ? `BENCH GATE REFUSES: ${red.join(", ")} · ${secs}${tail}${holds}`
+    : `BENCH GATE GREEN at ${head || "?"} over develop ${base || "?"} · ${steps.length} steps · ${secs}${owes ? ` · owes=${owes}` : ""}${tail}${holds}`;
   say(line);
   if (red.length) say("pono: cure each named step's finding (a red merge-develop: `git fetch origin && git merge origin/develop`), then run the gate again");
-  return { code: red.length ? 1 : 0, red, line, steps: ran, secs: wall };
+  if (held.length) say(`held: ${held.map((h) => `${h.need} (${h.files.length} file${h.files.length === 1 ? "" : "s"})`).join(", ")} wait on ${[...new Set(held.map((h) => h.seat))].join(" ")}; the floor lacks the need, the change never read red there`);
+  return { code: red.length ? 1 : 0, red, held, line, steps: ran, secs: wall };
 }
 
 /** The verdict document's kind: the keeper reads no other. */
@@ -350,12 +423,15 @@ export function verdictOf(r, { rev, tree }) {
 
 const git = (args) => spawnSync("git", args, { cwd: ROOT, encoding: "utf8" });
 
-/** THE RUN FACT Talos hears (`talos-ears.ts` RUN_FIELDS): the build's exit and one `<exit>:<step>` per other step that ran.
+/** THE RUN FACT Talos hears (`talos-ears.ts` RUN_FIELDS): the build's exit and one `<exit>:<step>` per other step that ran
+ *  (`held:<step>` where the floor lacked a need, with `held` naming the needs and `seat` the seat they await).
  *  `tree` names what the run read ("" where unstaged edits rode in it), `staged` what the bench stages as it ends, `branch` the
  *  arm's bench branch (Talos queues that ref's head). */
 export function runFact(r, { rev, tree, staged, branch }) {
   const build = String(r.steps.find((s) => s.name === "build")?.code ?? "unrun");
-  return { rev, tree, staged, build, tests: r.steps.filter((s) => s.name !== "build").map((s) => `${s.code}:${s.name}`).join(" "), ...(branch ? { branch } : {}) };
+  const held = r.held ?? [];
+  const holds = held.length ? { held: held.map((h) => h.need).join(" "), seat: [...new Set(held.map((h) => h.seat))].join(" ") } : {};
+  return { rev, tree, staged, build, tests: r.steps.filter((s) => s.name !== "build").map((s) => `${s.code}:${s.name}`).join(" "), ...(branch ? { branch } : {}), ...holds };
 }
 
 /** A bench on `bench/<pet>/<bearing>` puts its one run fact in the herm; a put that fails says so and never moves the gate's exit. */
@@ -388,7 +464,7 @@ export function checkOwes(owed, say = console.log) {
 /** A step that stands vessels runs under a scratch LAR_ROOT of its own and no LAR_BAGS (the e2e isolation law), as CI's shards do. */
 export function scratchEnv(name) {
   const at = mkdtempSync(join(process.env.LAR_STAGE_DIR ?? tmpdir(), `bench-${name}-`));
-  const env = { ...process.env, LAR_ROOT: join(at, "lar-root") };
+  const env = { ...stepEnv(process.env), LAR_ROOT: join(at, "lar-root") };
   delete env.LAR_BAGS;
   mkdirSync(env.LAR_ROOT, { recursive: true });
   return env;
@@ -412,7 +488,7 @@ const exec = (s) => {
   const metered = existsSync("/usr/bin/time");
   const mem = s.tmpfs ? tmpfsScratch(s.name) : null;
   const [cmd, args] = metered ? ["/usr/bin/time", ["-f", "%O", "-o", out, s.cmd, ...s.args]] : [s.cmd, s.args];
-  const rc = spawnSync(cmd, args, { cwd: join(ROOT, s.cwd), stdio: "inherit", env: { ...(s.scratch ? scratchEnv(s.name) : process.env), ...(mem ? { TMPDIR: mem } : {}) } }).status ?? 1;
+  const rc = spawnSync(cmd, args, { cwd: join(ROOT, s.cwd), stdio: "inherit", env: { ...(s.scratch ? scratchEnv(s.name) : stepEnv(process.env)), ...(mem ? { TMPDIR: mem } : {}) } }).status ?? 1;
   if (mem) rmSync(mem, { recursive: true, force: true });
   try { const n = Number(readFileSync(out, "utf8").trim().split("\n").pop()); if (Number.isFinite(n)) wroteBlocks.set(s.name, n * 512); } catch { /* no time report */ }
   rmSync(dir, { recursive: true, force: true });
@@ -437,7 +513,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     if (args.includes("--base") || args.includes("--list")) { console.error("bench-gate: --verdict runs over the checkout's own revision; it takes no --base or --list"); process.exit(2); }
     if (git(["status", "--porcelain", "--untracked-files=no"]).stdout.trim() !== "") { console.error("bench-gate: --verdict reads a clean tracked tree, and this checkout carries uncommitted changes; commit or drop them, then run it again"); process.exit(2); }
     const rev = git(["rev-parse", "HEAD"]).stdout.trim(), tree = git(["rev-parse", "HEAD^{tree}"]).stdout.trim();
-    const r = runGate(plan({ verdict: true }), exec, console.log, { head: rev.slice(0, 9), base: "-", wrote: wroteOf });
+    const r = runGate(holdSteps(plan({ verdict: true }), forgeHolds()), exec, console.log, { head: rev.slice(0, 9), base: "-", wrote: wroteOf });
     // A STEP THAT MOVED THE TRACKED TREE voids the verdict: a moved tree reads another revision than the one the verdict names.
     const moved = git(["status", "--porcelain", "--untracked-files=no"]).stdout.trim() !== "" || git(["rev-parse", "HEAD"]).stdout.trim() !== rev;
     const out = moved ? { ...r, code: 1, line: `BENCH GATE REFUSES: the tracked tree moved under the gate · ${r.secs} s` } : r;
@@ -450,10 +526,10 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const touched = changed.status === 0 ? touchedPackages(changed.stdout.split("\n").filter(Boolean)) : [];
   // THE TICKET RULE: the diff's facts, folded by the wiki's `floor-owes` filter; an unreadable diff rides in as an UNREAD fact.
   const owed = floorOwes({ root: ROOT, base, head: "HEAD" });
-  const steps = plan({ touched, owed });
+  const steps = holdSteps(plan({ touched, owed }), forgeHolds());
   if (args.includes("--list")) {
     checkOwes(owed);
-    for (const s of steps) console.log(s.check === "owes" ? `${s.name}: via ${owed.via}, ${owed.refuse.length} refused` : s.check ? `${s.name}: HEAD holds ${base}` : `${s.name}: ${s.cmd} ${s.args.length > 8 ? `${s.args.slice(0, 4).join(" ")} … (${s.args.length - 4} more)` : s.args.join(" ")} (in ${s.cwd})`);
+    for (const s of steps) console.log(s.held ? `${s.name}: HELD for ${s.held.seat} (${s.held.files.join(", ")})` : s.check === "owes" ? `${s.name}: via ${owed.via}, ${owed.refuse.length} refused` : s.check ? `${s.name}: HEAD holds ${base}` : `${s.name}: ${s.cmd} ${s.args.length > 8 ? `${s.args.slice(0, 4).join(" ")} … (${s.args.length - 4} more)` : s.args.join(" ")} (in ${s.cwd})`);
     process.exit(0);
   }
   // THE FLOOR (mandate/floor-gate-1): the gate builds and tests, so it runs only on the work floor; the familiar runs

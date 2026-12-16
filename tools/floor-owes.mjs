@@ -22,7 +22,8 @@
  * sent; a door that answers nothing, another leading entry or another count reads as a dark door (a wiki holding no such
  * operator answers an empty list, never an error). THE TABLE CHECKSUM: the header's `table=` must equal the digest of
  * DEVELOP'S OWN seam table (`git show origin/develop:<the table>`); a door folding another table (a vessel standing on
- * another plugin, a working-layer override) answers `dark` outright, and the gate fails wide, never narrow. Dark doors, or facts too long for one ask: the fold's source and the seam
+ * another plugin, a working-layer override) never answers, and develop's own fold answers in its place (the bench reads
+ * the table its change lands into, never the vessel's). Stale or dark doors, or facts too long for one ask: the fold's source and the seam
  * table come out of DEVELOP'S git objects (`refs/remotes/origin/develop`, never the lane's tree and never the bench's files)
  * and run in a child node, as the security-class judge runs its matcher. Where that fails too the answer reads `dark`, and
  * the bench gate fails wide (the heavy tier of every touched package plus the whole node e2e set).
@@ -282,8 +283,11 @@ export function owes({ root = ROOT, base = DEVELOP, head = "HEAD", git = gitAt(r
   let doorWhy = asked.why ?? "";
   if (asked.entries) {
     if (headerHolds(asked.entries, sent)) {
-      if (tableOf(asked.entries) !== want) return dark(`door: the wiki folds the seam table ${tableOf(asked.entries).slice(0, 12) || "(unnamed)"}, where develop ${j.short} holds ${want.slice(0, 12)}; bring the vessel onto develop's plugin (or drop the working-layer override of ${SEAMS}), then ask again`);
-      try { return answer("door", asked.entries); } catch (e) { doorWhy = whyOf(e); }
+      // A door folding another table (a vessel on an older plugin, a working-layer override) never answers for this
+      // bench: develop's own fold over develop's own table, out of git objects, answers in its place (the table the change
+      // lands into), and only where that fails too does the gate run wide.
+      if (tableOf(asked.entries) !== want) doorWhy = `the wiki folds the seam table ${tableOf(asked.entries).slice(0, 12) || "(unnamed)"}, where develop ${j.short} holds ${want.slice(0, 12)}`;
+      else try { return answer("door", asked.entries); } catch (e) { doorWhy = whyOf(e); }
     } else doorWhy = `the door's answer leads with "${String(asked.entries[0] ?? "").slice(0, 60)}", where \`OWES facts=${sent}\` leads the fold's own`;
   }
   try {

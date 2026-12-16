@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
-import { LAW_TESTS, LAW_TOOLS, PACKAGES, ROOT, SMALL_PYTEST, SWIFT_SECONDS, VERDICT_KIND, VESSEL, plan, readWeights, runGate, tiers, tmpfsScratch, touchedPackages, touchedTests, treeTests, verdictOf, importersOf, withDependents, censusTests, runFact } from "./bench-gate.mjs";
+import { LAW_TESTS, LAW_TOOLS, PACKAGES, ROOT, SMALL_PYTEST, SWIFT_SECONDS, VERDICT_KIND, VESSEL, plan, readWeights, runGate, tiers, tmpfsScratch, touchedPackages, touchedTests, treeTests, verdictOf, importersOf, withDependents, censusTests, runFact, HOLDS, HOST_SEAT, IMAGE_MARKS, canRun, forgeHolds, holdSteps, stepEnv } from "./bench-gate.mjs";
 
 test("the run fact names the build's exit and each other step's; a gate stopped before its build reads unrun", () => {
   const at = { rev: "r", tree: "t", staged: "t" };
@@ -179,4 +179,60 @@ test("RED tmpfs scratch: the tool tests ride memory in both tiers; the directory
     process.env.LARES_GATE_TMPFS = "0";
     try { assert.ok(tmpfsScratch("x", { shm, minFree: 0 }), "no env var asks for the disk"); } finally { delete process.env.LARES_GATE_TMPFS; }
   } finally { rmSync(shm, { recursive: true, force: true }); }
+});
+
+test("RED held, never red: a need the floor lacks lifts its files out of their steps into one held step naming the seat; the verdict stays green and the run fact names the hold", () => {
+  const held = [{ need: "ss", why: "no sock_diag", files: ["packages/p/tests/a.test.ts", "tools/x.test.mjs"] }];
+  const steps = [
+    { name: "build", cmd: "node", args: ["tools/build-cache.mjs", "build"], cwd: "." },
+    { name: "swift-p", cmd: "npx", args: ["vitest", "run", "tests/a.test.ts", "tests/b.test.ts"], cwd: "packages/p" },
+    { name: "heavy-p", cmd: "npx", args: ["vitest", "run", "tests/a.test.ts"], cwd: "packages/p" },
+    { name: "tool-tests", cmd: "node", args: ["--test", "tools/x.test.mjs", "tools/y.test.mjs"], cwd: "." },
+  ];
+  const out = holdSteps(steps, held, "seat:host");
+  assert.deepEqual(out.map((s) => s.name), ["build", "swift-p", "tool-tests", "held-ss"], "a step whose every file left drops whole, never runs its package bare");
+  assert.deepEqual(out[1].args, ["vitest", "run", "tests/b.test.ts"]);
+  assert.deepEqual(out[2].args, ["--test", "tools/y.test.mjs"]);
+  assert.deepEqual(out[3].held, { need: "ss", why: "no sock_diag", seat: "seat:host", files: ["packages/p/tests/a.test.ts", "tools/x.test.mjs"] }, "a file two steps named stands once");
+  // CONTROL: nothing held leaves the plan as it stood; a need whose files no step names stands no held step.
+  assert.equal(holdSteps(steps, []), steps);
+  assert.deepEqual(holdSteps(steps, [{ need: "z", why: "", files: ["nowhere.test.ts"] }]).map((s) => s.name), steps.map((s) => s.name));
+  const ran = [];
+  const r = runGate(out, (s) => { ran.push(s.name); return 0; }, () => {}, { head: "abc", base: "def" });
+  assert.deepEqual(ran, ["build", "swift-p", "tool-tests"], "a held step never runs");
+  assert.equal(r.code, 0);
+  assert.match(r.line, /^BENCH GATE GREEN at abc over develop def · 4 steps · \d+ s · held ss for seat:host$/);
+  const fact = runFact(r, { rev: "r", tree: "t", staged: "t", branch: "bench/p/a.b.c" });
+  assert.equal(fact.tests, "0:swift-p 0:tool-tests held:held-ss");
+  assert.equal(fact.held, "ss");
+  assert.equal(fact.seat, "seat:host");
+  // CONTROL: a red beside a hold still refuses, and names the hold too.
+  const red = runGate(out, (s) => (s.name === "swift-p" ? 1 : 0), () => {});
+  assert.equal(red.code, 1);
+  assert.match(red.line, /^BENCH GATE REFUSES: swift-p \(exit 1\) · \d+ s · held ss for seat:host$/);
+  assert.equal(runFact(g0(), { rev: "r", tree: "t", staged: "t" }).held, undefined, "an unheld run names no hold");
+});
+
+const g0 = () => runGate([{ name: "build" }], () => 0, () => {});
+
+test("RED probes: a need holds only where its probe fails on this floor; the roster names files that stand, and the seat Talos reads", () => {
+  const run = (answers) => (cmd) => ({ status: answers[cmd] ?? 1 });
+  assert.equal(canRun([["ss", "-V"]], { run: run({ ss: 0 }) }), true);
+  assert.equal(canRun([["zstd", "-V"], ["rsync", "--version"]], { run: run({ zstd: 0 }) }), false, "every command of a probe must answer");
+  assert.equal(canRun([["x"]], { run: () => ({ error: new Error("ENOENT"), status: null }) }), false);
+  assert.equal(canRun([], { run: run({}) }), false, "an empty probe never vouches");
+  const seen = [];
+  assert.equal(canRun("mempalace", { run: (cmd, args, opts) => { seen.push([cmd, opts.env.PYTHONPATH]); return { status: cmd === "/venv/py" ? 0 : 1 }; }, env: { LARES_PYTHON: "/venv/py" }, home: "/h", root: "/r" }), true);
+  assert.deepEqual(seen[0], ["/venv/py", "/r/mempalace"]);
+  assert.equal(canRun("mempalace", { run: () => ({ status: 1 }), env: {}, home: "/h" }), false);
+  assert.deepEqual(forgeHolds({ can: () => true }), []);
+  assert.deepEqual(forgeHolds({ can: () => false }).map((h) => h.need), HOLDS.holds.map((h) => h.need));
+  for (const h of HOLDS.holds) for (const f of h.files) assert.ok(existsSync(join(ROOT, f)), `${h.need} holds ${f}, which stands nowhere`);
+  assert.equal(HOST_SEAT, "lar:///ha.ka.ba/lararium/hand/host-seat");
+});
+
+test("RED the image's marks: LAR_ENGINE and LAR_GENESIS (the forge image's own) never reach a step; every other name rides", () => {
+  const env = stepEnv({ LAR_ENGINE: "host", LAR_GENESIS: "/app/genesis", LAR_ROOT: "/lar", PATH: "/bin" });
+  assert.deepEqual(env, { LAR_ROOT: "/lar", PATH: "/bin" });
+  assert.deepEqual([...IMAGE_MARKS].sort(), ["LAR_ENGINE", "LAR_GENESIS"]);
 });

@@ -135,13 +135,21 @@ test("RED the door: an answer holds only where the fold's header leads it and co
     assert.equal(r.via, "develop checkout", `a door answering ${JSON.stringify(titles)} passed as the fold`);
     assert.ok(r.files.some((f) => f.path === "tests/e2e/tiddler-door.test.ts"));
   }
-  // RED the table checksum: a door folding another table than develop's (a vessel on an older plugin) reads dark, and the gate fails wide.
+  // RED the table checksum: a door folding another table than develop's (a vessel on an older plugin) never answers;
+  // develop's own fold over develop's own table answers in its place (the forge's vessel lags develop's plugin).
   const stale = owes({ root: ROOT, paths, door: answering([good[0].replace(table, "0".repeat(64)), good[1]]), judge: own });
-  assert.equal(stale.via, "dark", "a stale table's answer passed as a narrow ticket");
-  assert.match(stale.why, /^door: the wiki folds the seam table 000000000000, where develop checkout holds [0-9a-f]{12}; bring the vessel onto develop's plugin/);
-  assert.deepEqual(stale.files, []);
-  assert.deepEqual(owedSteps({ owed: stale, weights: {}, touched: [], root: ROOT }).map((s) => s.name), ["e2e-node"], "the cli moved, so the dark answer owes the whole node e2e set");
-  assert.equal(owes({ root: ROOT, paths, door: answering([good[0].replace(` table=${table}`, ""), good[1]]), judge: own }).via, "dark", "an answer naming no table reads dark too");
+  assert.equal(stale.via, "develop checkout", "a stale table's answer passed as a narrow ticket, or develop's fold never answered");
+  assert.match(stale.why, /^the wiki folds the seam table 000000000000, where develop checkout holds [0-9a-f]{12}$/);
+  assert.ok(!stale.files.some((f) => f.path === "tests/e2e/from-the-door.test.ts"), "the stale door's entries leaked into the owed set");
+  assert.ok(stale.files.some((f) => f.path === "tests/e2e/tiddler-door.test.ts"));
+  const unnamed = owes({ root: ROOT, paths, door: answering([good[0].replace(` table=${table}`, ""), good[1]]), judge: own });
+  assert.equal(unnamed.via, "develop checkout", "an answer naming no table never answers either");
+  assert.match(unnamed.why, /seam table \(unnamed\)/);
+  // Stale door AND no develop fold: the gate fails wide.
+  const both = owes({ root: ROOT, paths, door: answering([good[0].replace(table, "0".repeat(64)), good[1]]), judge: own, fold: () => { throw new Error("no node"); } });
+  assert.equal(both.via, "dark");
+  assert.match(both.why, /^door: the wiki folds the seam table 000000000000.*; develop: no node$/);
+  assert.deepEqual(owedSteps({ owed: both, weights: {}, touched: [], root: ROOT }).map((s) => s.name), ["e2e-node"], "the cli moved, so the dark answer owes the whole node e2e set");
   // The fold's own digest equals the host's over one table, comments and blank lines included.
   assert.ok(fold(["TOUCH wtf/README.md"])[0].includes(` table=${table} `));
   assert.equal(headerHolds(good, sent), true);
