@@ -5,9 +5,15 @@
  * lands ONE msg record under B's address, carrying the wire's pins and A's head as `caused-by`; the router calls no handler.
  * The msg writes only what lacks: a change that leaves A's head standing writes nothing, and A's next head overwrites the
  * read msg in place (the next head clears it, never a clock).
+ *
+ * THE SEAT (wiring.seats.wire-and-grade): delivery moved behind ports into kilo's `wire` pass (`../src/wire-pass.ts`), which reads
+ * the router's graph through the router's seat; each wiki here stands the router and kilo under a pointer naming `wire`.
  */
 import { afterEach, describe, expect, test } from "vitest";
-import { getReactionGraph, papaloheMsgTitle, sourceHead, startup } from "../src/modules/reaction-router.js";
+import { getReactionGraph, papaloheMsgTitle, sourceHead, startup as routerStartup } from "../src/modules/reaction-router.js";
+import { standKilo, type KiloTw5Wiki } from "../src/modules/kilo.js";
+import { KILO_POINTER } from "../src/kilo-place.js";
+import type { WireGraph } from "../src/wire-pass.js";
 
 const CARRIER = "lar:///t/carrier";
 const A = `${CARRIER}#a`;
@@ -17,18 +23,30 @@ const WIRE = `<<~ kau slot=\`#a\` name=\`Lamp\`>>\n<<~ kau slot=\`#b\` name=\`Be
 function fakeWiki(tiddlers: Map<string, Record<string, unknown>>) {
   const fired: Record<string, unknown>[] = [];
   const writes: string[] = [];
-  let onChange: ((changed: Record<string, unknown>) => void) | null = null;
-  const change = (changed: Record<string, unknown>) => onChange?.(changed);
+  const listeners: Array<(changed: Record<string, unknown>) => void> = [];
+  const change = (changed: Record<string, unknown>) => { for (const l of listeners) l(changed); };
+  if (!tiddlers.has(KILO_POINTER)) tiddlers.set(KILO_POINTER, { title: KILO_POINTER, kumu: "kilo", passes: "wire" });
   const wiki = {
-    filterTiddlers: () => [...tiddlers.keys()].filter((t) => t.startsWith("lar:")),
+    filterTiddlers: (filter: string) => {
+      const prefix = /^\[prefix\[(.*?)\]/.exec(filter)?.[1] ?? "lar:";
+      return [...tiddlers.keys()].filter((t) => t.startsWith(prefix) && !(prefix === "lar:" && t === KILO_POINTER));
+    },
     getTiddler: (t: string) => (tiddlers.has(t) ? { fields: tiddlers.get(t)! } : undefined),
     getTiddlerText: (t: string) => tiddlers.get(t)?.["text"] as string | undefined,
     // A write raises its own change, as TW5's nextTick batch does: the msg's wave reaches the router too.
     addTiddler: (fields: Record<string, unknown>) => { tiddlers.set(fields["title"] as string, { ...fields }); writes.push(fields["title"] as string); change({ [fields["title"] as string]: { modified: true } }); },
-    addEventListener: (name: string, fn: (changed: Record<string, unknown>) => void) => { if (name === "change") onChange = fn; },
+    addEventListener: (name: string, fn: (changed: Record<string, unknown>) => void) => { if (name === "change") listeners.push(fn); },
     dispatchEvent: (_name: string, event: Record<string, unknown>) => { fired.push(event); },
   };
   return { wiki, fired, writes, change };
+}
+
+/** The router, then kilo (the router's `before` names kilo), as TW5 orders their startups. */
+function startup(): void {
+  const tw = (globalThis as { $tw?: { wiki: unknown; lares?: Record<string, unknown> } }).$tw!;
+  tw.lares ??= {};
+  routerStartup();
+  standKilo(tw.wiki as KiloTw5Wiki, { wires: () => tw.lares?.["reactionGraph"] as WireGraph | undefined });
 }
 
 afterEach(() => { delete (globalThis as { $tw?: unknown }).$tw; });
