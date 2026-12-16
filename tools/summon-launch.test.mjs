@@ -218,7 +218,7 @@ test("the refusals carry no copula", () => {
 test("codex-cli: a Codex seat wakes from the same one line, unwalled and answering no approval ask, the line last", () => {
   const plan = launchPlan({ cap: "codex-cli", prompt: LINE, model: "gpt-6.1-terra" });
   assert.equal(plan.bin, "codex");
-  assert.deepEqual(plan.argv.slice(3, -1), ["-m", "gpt-6.1-terra", "-c", 'approval_policy="never"', "--skip-git-repo-check", "-s", "danger-full-access", "-c", "project_doc_max_bytes=65536"]);
+  assert.deepEqual(plan.argv.slice(3, -1), ["-m", "gpt-6.1-terra", "-c", 'approval_policy="never"', "--skip-git-repo-check", "-s", "danger-full-access", "-c", "project_doc_max_bytes=65536", "--disable", "mcp_lazy_stdio_startup", "-c", 'mcp_servers.lares.command="lares"', "-c", 'mcp_servers.lares.args=["mcp","aho"]', "-c", 'mcp_servers.lares.default_tools_approval_mode="approve"']);
   assert.match(plan.argv.at(-1), /lares spirit om cold-reader/);
   assert.deepEqual(launchPlan({ cap: "codex-cli", prompt: LINE }).argv.slice(0, 2), ["exec", "-c"]);
 });
@@ -280,7 +280,7 @@ test("doors-only codex turns the shell tool off, mounts the lares server and sta
   assert.ok(confs.includes('mcp_servers.lares.args=["mcp","aho"]'));
   assert.ok(confs.includes('mcp_servers.lares.default_tools_approval_mode="approve"'), "the door's writes run under approval never");
   const disabled = argv.flatMap((a, i) => (argv[i - 1] === "--disable" ? [a] : []));
-  assert.deepEqual(disabled, ["unified_exec", "apps", "plugins", "hooks"], "no exec tool, no connector, plugin or hook tool rides a porch body");
+  assert.deepEqual(disabled, ["unified_exec", "apps", "plugins", "hooks", "mcp_lazy_stdio_startup"], "no exec tool, no connector, plugin or hook tool rides a porch body, and the lares server starts with the body");
   assert.ok(argv.includes("--ephemeral"), "no rollout file a shared home could read stale");
   assert.ok(!argv.includes("danger-full-access"));
   assert.equal(argv[argv.indexOf("-s") + 1], "read-only");
