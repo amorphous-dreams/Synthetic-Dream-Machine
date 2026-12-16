@@ -54,7 +54,12 @@ trap drop_scratch EXIT HUP INT TERM
 result() {
   label=$1; shift
   if "$@"; then printf 'PASS %s\n' "$label"
-  else printf 'FAIL %s\n' "$label"; FAILURES=$((FAILURES + 1)); fi
+  else
+    printf 'FAIL %s\n' "$label"; FAILURES=$((FAILURES + 1))
+    # A scanner that missed prints what it read, so a red names its own cause (an engine error, a pull refused) and
+    # never just the label.
+    case "$1" in contains|not_contains) printf '%s\n' "$2" | head -n 8 | sed 's/^/    read: /' ;; esac
+  fi
 }
 contains() { printf '%s' "$1" | grep -q -- "$2"; }
 not_contains() { ! contains "$1" "$2"; }
@@ -104,6 +109,13 @@ configs:
         }
       }
 YAML
+
+# Every image the run stands, present before the first case. An absent image a registry refuses (a pull limit, an outage)
+# otherwise fails every `compose run` below at once and reads as each refusal case failing; here it refuses by name.
+if ! pulled=$(compose --profile https --profile witness pull --policy missing --quiet zone-owner records resolver upstream 2>&1); then
+  printf '%s\n' "$pulled" | sed 's/^/    /' >&2
+  printf 'household-resolver-witness: the images the run stands could not be pulled (above); no case ran\n' >&2; exit 2
+fi
 
 RECORDS="$SCRATCH/household.records"
 write_records() { printf '%s\n' "$@" > "$RECORDS"; chmod 644 "$RECORDS"; }
