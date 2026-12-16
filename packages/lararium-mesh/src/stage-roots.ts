@@ -6,7 +6,7 @@
  * Every stage write and every stage read derives from `STAGE_ROOT`. Tiddlers that stand under `lar:///ha.ka.ba/kahua/`
  * stay where they stand as plain tiddlers any filter reaches by title or prefix; no code path treats them as the live stage.
  *
- * Class words keep their names under the root (`stream/`, `seat/`, `state/`, `aftermath/`, `lane-head/`, `touch/`). The
+ * Class words keep their names under the root (`stream/`, `seat/`, `state/`, `aftermath/`, `lane-head/`). The
  * operator's branches stand beside them: `forge/` (forge work's memories, `memory/forge/<slug>`; a Spirit's work itself rests in
  * its shrine's streams, `<shrine>/<stream>`, which `#/streams` views),
  * `rulings/` and `standing/`. The predicate reads the prefix alone and names no branch.

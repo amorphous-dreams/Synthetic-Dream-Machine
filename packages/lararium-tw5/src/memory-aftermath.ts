@@ -115,7 +115,7 @@ export function aftermathPreview(read: AftermathRead, profile: MemoryProfile, re
     const sources = [...new Set(c.sources)].sort().map(title => ({ title, version: recordVersion(read, title) }));
     const reasons: string[] = [];
     if (!f) reasons.push(`candidate absent; cure: ${rewrite(candidates.filter(o => o !== c))}`);
-    if (!lanes.some(l => aftermathOwns(c.title, l, f, profile.owns))) { refused.add(c.title); reasons.push(`outside lane scope; touches grant no disposal scope; cure: ${rewrite(candidates.filter(o => o !== c))}`); }
+    if (!lanes.some(l => aftermathOwns(c.title, l, f, profile.owns))) { refused.add(c.title); reasons.push(`outside lane scope; a record another lane wrote grants no disposal scope; cure: ${rewrite(candidates.filter(o => o !== c))}`); }
     if (!landed || profile.values["fold-events"] !== "lane-landing") reasons.push("proved lane landing required");
     if (profile.faults.length || !face) reasons.push("profile incomplete or the wiki names no face");
     reasons.push(...reaching, ...gapEntries.filter(g => gapNames(g, c.title)));

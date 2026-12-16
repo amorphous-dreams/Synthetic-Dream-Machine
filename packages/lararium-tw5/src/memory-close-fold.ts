@@ -1,11 +1,11 @@
 /**
  * memory-close-fold — HUM FOLDS THE LANE (yin-cut 2026-12-03: the close only
  * closes; the fold rides a bare `lares spirit hum <pet>`, the stream's closing slot). The lane's traces (its
- * streams, touch, heard cursors, invitation, aftermath request) fold by class; hum marks what folds `ash-ready`, and o-takiage
+ * streams, heard cursors, invitation, aftermath request) fold by class; hum marks what folds `ash-ready`, and o-takiage
  * stays the burn. Nothing here deletes.
  *
  * THE CLASSES (the work record's words):
- *   plain             claims, finding-less beats, touch, heard cursors, stream roots, invitations, requests: one line per stream
+ *   plain             claims, finding-less beats, heard cursors, stream roots, invitations, requests: one line per stream
  *                     (and one for the other traces) lands in the shrine's slot, and each entry takes `ash-ready`.
  *   finding-answered  a `finding:` entry another writer answered: its own line, with its answer, lands in the lane's
  *                     `finding/<lane>#/findings`, then the entry takes `ash-ready`.
@@ -78,7 +78,7 @@ export function foldedIds(slot: string): Set<string> {
 
 /**
  * ONE LAW FOR A LANE'S TRACE, read off the title and the record's own `stream` field: its streams (root and entries, the stream
- * field naming the lane, so a neighbour whose name shares a prefix stays out), its seat mirrors, its touch, its work record, its
+ * field naming the lane, so a neighbour whose name shares a prefix stays out), its seat mirrors, its work record, its
  * aftermath request and invitation. The fold classes these; o-takiage's lane scope holds the same set (`otakiage-scope.ts`).
  */
 export function isLaneTrace(title: string, f: Fields | undefined, lane: string): boolean {
@@ -89,12 +89,12 @@ export function isLaneTrace(title: string, f: Fields | undefined, lane: string):
     return own.test(title) && text(f?.["stream"]) === lane;
   }
   const under = (n: string): boolean => title === `${ROOT}${n}/${lane}` || title.startsWith(`${ROOT}${n}/${lane}/`) || title.startsWith(`${ROOT}${n}/${lane}#`);
-  return title.startsWith(`${SEAT}${lane}/`) || under("touch") || under("forge") || under("aftermath") || under("lane-head") || title === `${ROOT}aftermath-invitation/${lane}`;
+  return title.startsWith(`${SEAT}${lane}/`) || under("forge") || under("aftermath") || under("lane-head") || title === `${ROOT}aftermath-invitation/${lane}`;
 }
 
-/** The lane's records the fold classes: its streams (root and entries), its heard cursor, its touch, its work record. */
+/** The lane's records the fold classes: its streams (root and entries), its heard cursor, its work record. */
 function laneTitles(world: FoldWorld, lane: string): string[] {
-  const near = [STREAM, SEAT, `${ROOT}touch/`, `${ROOT}forge/`, `${ROOT}aftermath/`, `${ROOT}aftermath-invitation/`, `${ROOT}lane-head/`].flatMap((p) => world.titles(`${p}${lane}`));
+  const near = [STREAM, SEAT, `${ROOT}forge/`, `${ROOT}aftermath/`, `${ROOT}aftermath-invitation/`, `${ROOT}lane-head/`].flatMap((p) => world.titles(`${p}${lane}`));
   return [...new Set(near)].filter((t) => world.get(t) !== undefined && isLaneTrace(t, world.get(t), lane)).sort();
 }
 

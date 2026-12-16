@@ -1,11 +1,12 @@
 import { STAGE_ROOT } from "@lararium/mesh/stage-roots";
-/** Lane ownership, never the shared touch graph. Meme: lar:///ha.ka.ba/lares/docs/pono/working-memory-stage */
+/** Lane ownership, by the lane's own titles alone. Meme: lar:///ha.ka.ba/lares/docs/pono/working-memory-stage */
 export function aftermathOwns(title: string, lane: string, fields: Readonly<Record<string, unknown>> = {}, owns: readonly string[] = []): boolean {
   if (!/^[a-z0-9][a-z0-9.-]{0,79}$/.test(lane)) return false;
   const root = STAGE_ROOT;
   // The profile's OWNS prefixes: the lane segment after a prefix names the owner, and only that lane's segment.
   if (owns.some(prefix => title.startsWith(prefix) && title.slice(prefix.length).split(/[/#]/, 1)[0] === lane)) return true;
-  if (["forge", "touch", "residue"].some(n => title === `${root}${n}/${lane}` || title.startsWith(`${root}${n}/${lane}/`) || title.startsWith(`${root}${n}/${lane}#`))) return true;
+  const work = `${root}forge/${lane}`;
+  if (title === work || title.startsWith(`${work}/`) || title.startsWith(`${work}#`)) return true;
   if (new RegExp(`^${root.replace(/\./g, "\\.")}spirit/${lane.replace(/\./g, "\\.")}-return-[a-f0-9]{12}$`).test(title)) return true;
   if (!title.startsWith(`${root}stream/`)) return false;
   // A stream names its Spirit's pet (`stream/<pet>`, its entries `-<h8>-<slug>`); the record's `stream` field names the same pet.

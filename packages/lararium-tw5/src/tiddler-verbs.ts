@@ -104,7 +104,6 @@
  * Meme: lar:///ha.ka.ba/lararium/tw5/tiddler-verbs
  */
 
-import { stageTitleOf } from "@lararium/mesh/stage-roots";
 import { NoWorkingLayerRefusal, type CompositeStore } from "@lararium/mesh/composite-store";
 import { VerbRefusal } from "@lararium/mesh/verb-refusal";
 import { assertStorableTitle } from "@lararium/mesh/lar-uris";
@@ -1481,7 +1480,7 @@ async function restedPut(seat: PutSeat, title: string, put: Record<string, unkno
 }
 
 /** A wiki's seat: the anchor's live engine, read through the reader's view. */
-async function wikiSeat(opts: TiddlerVerbOptions, anchor: Anchor, ctx: VerbContext, args: Readonly<Record<string, unknown>> = {}): Promise<PutSeat> {
+async function wikiSeat(opts: TiddlerVerbOptions, anchor: Anchor, ctx: VerbContext): Promise<PutSeat> {
   const { wiki, Tiddler } = anchor.engine;
   const { view, mayRead } = await viewFor(opts, anchor, ctx.cap);
   const face = wornOrigin(ctx.worn).face;
@@ -1494,24 +1493,8 @@ async function wikiSeat(opts: TiddlerVerbOptions, anchor: Anchor, ctx: VerbConte
       const landed = String((fields as { title?: unknown }).title ?? "");
       wikiWearsNext(opts.tw5, landed, face, act);
       await bare.land(fields);
-      touchLanded(landed, (fields as { about?: unknown }).about);
     },
     tombstone: (gone) => { wikiWearsNext(opts.tw5, gone, face, act); return bare.tombstone(gone); },
-  };
-  // THE ENGINE'S ONE TOUCH: every landing this seat makes (a swap, a family's land) ends in this call, so the lane's log
-  // joins the write in the same synchronous step; a bag's own seat stands below the engine and logs nothing, so a bag put stays only under a named `because=` (`bagPutReason`).
-  const touchLanded = (landed: string, about: unknown): void => {
-    const lane = laneOf(args, about);
-    if (lane === null) return;
-    const line = touchLineOf(landed);
-    if (line === null) return;
-    const log = touchLogTitle(lane);
-    if (landed === log) return;
-    const standing = wiki.getTiddler(log);
-    const text = standing ? String(standing.fields["text"] ?? "") : "";
-    if (text.split("\n").includes(line)) return;
-    wikiWearsNext(opts.tw5, log, face, act);
-    wiki.addTiddler(new Tiddler({ ...(standing ? standing.fields : {}), title: log, text: text === "" || text.endsWith("\n") ? `${text}${line}` : `${text}\n${line}` }));
   };
   const layer = opts.wiki ? wikiSlotKindOf(anchor.slug, anchor.bag) : null;
   return {
@@ -1538,7 +1521,6 @@ async function wikiSeat(opts: TiddlerVerbOptions, anchor: Anchor, ctx: VerbConte
       if ((now ? hashOf(readRecord(now).fields) : null) !== liveHash) return false;
       wikiWearsNext(opts.tw5, title, face, act);
       wiki.addTiddler(new Tiddler(next));
-      touchLanded(title, next["about"]);
       return true;
     },
   };
@@ -1593,25 +1575,10 @@ async function bagSeat(opts: TiddlerVerbOptions, container: ReturnType<typeof re
   };
 }
 
-/** The plain record a lane's touch log stands at: one `[[title]]` line per title the lane wrote, never a field on the target. */
-const touchLogTitle = (slug: string): string => stageTitleOf(`touch/${slug}`);
-const LANE_SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
-/** A title as one link line, or null where it cannot read as a link. */
-const touchLineOf = (title: string): string | null => title === "" || title.includes("]]") || title.includes("[[") || title.includes("\n") ? null : `[[${title}]]`;
-/**
- * THE LANE A WRITE BELONGS TO: the explicit `work=<slug>` argument (a seat's CLI line carries its pet there), else the
- * landed record's `about=spirit/<slug>@…`; else none, and the write stays unlogged.
- */
-function laneOf(args: Readonly<Record<string, unknown>>, about: unknown): string | null {
-  const named = args["work"];
-  if (typeof named === "string" && LANE_SLUG.test(named.trim())) return named.trim();
-  const m = typeof about === "string" ? /^spirit\/([a-z0-9]+(?:-[a-z0-9]+)*)@/.exec(about) : null;
-  return m ? m[1]! : null;
-}
 
 /**
- * THE REASONS A PUT STANDS BELOW THE ENGINE. A `bag=` put writes the bag's store past every wiki, so the engine's hooks and
- * the lane's touch log never see it; the door lets it stand only where the call names why (`because=`), and the receipt
+ * THE REASONS A PUT STANDS BELOW THE ENGINE. A `bag=` put writes the bag's store past every wiki, so the engine's hooks never
+ * see it; the door lets it stand only where the call names why (`because=`), and the receipt
  * echoes the reason. Any other write rides `recipe=<slug>`, through the wiki's engine.
  */
 const BAG_PUT_REASONS: readonly string[] = ["genesis", "custody", "canon-copy-up", "realm-book", "sibling-lane"];
@@ -1622,7 +1589,7 @@ function bagPutReason(args: Readonly<Record<string, unknown>>, bag: string, verb
   if (typeof named === "string" && BAG_PUT_REASONS.includes(named.trim())) return named.trim();
   const said = typeof named === "string" && named.trim() !== "" ? `because="${named.trim()}" names none of them` : "the call names no reason";
   const refusal = `bag-${verb}-unreasoned`;
-  throw new VerbRefusal(refusal, `${refusal}: a ${verb} ${verb === "put" ? "into" : "from"} bag "${bag}" writes its store below every wiki, past the engine's hooks and the touch log, and ${said}. ${verb === "put" ? "Put" : "Delete"} through the wiki's engine with \`recipe=<slug>\` instead; a write that must stand below the engine names why: \`because=${BAG_PUT_REASONS.join("|")}\`. Nothing moved.`);
+  throw new VerbRefusal(refusal, `${refusal}: a ${verb} ${verb === "put" ? "into" : "from"} bag "${bag}" writes its store below every wiki, past the engine's hooks, and ${said}. ${verb === "put" ? "Put" : "Delete"} through the wiki's engine with \`recipe=<slug>\` instead; a write that must stand below the engine names why: \`because=${BAG_PUT_REASONS.join("|")}\`. Nothing moved.`);
 }
 
 /** The seat a put names: the bag's own store where the call names a bag (a lit sibling's lane among them), else the wiki's engine. */
@@ -1631,7 +1598,7 @@ async function putSeatOf(opts: TiddlerVerbOptions, args: Readonly<Record<string,
   if (container.bag !== null) return bagSeat(opts, container, "tiddler put", ctx, bagPutReason(args, container.bag));
   const anchor = anchorOf(opts, args, "tiddler-put", true);
   await requireWrite(opts, anchor, ctx.cap, "tiddler put", ctx.asker);
-  return wikiSeat(opts, anchor, ctx, args);
+  return wikiSeat(opts, anchor, ctx);
 }
 
 /**

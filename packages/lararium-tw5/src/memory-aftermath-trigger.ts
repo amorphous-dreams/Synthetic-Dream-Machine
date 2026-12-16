@@ -80,7 +80,7 @@ export function triggerLane(wiki: TriggerWiki, lane: string): TriggerAnswer {
   wiki.put({
     ...(current ?? {}), title, "memory-kind": "working", "aftermath-lane": lane, "aftermath-status": "landed", "aftermath-notice": "owed", about, ...stampOf(wiki, lane),
     request: `${REQUEST}${lane}`,
-    text: `!! Aftermath owed\n* Lane ${lane} landed at ${about}.\n* Read its own residue and touched graph; shared touches grant no burn scope.\n* Keep lifts sourced and pending until the decision ladder grants one accountable yes.\n`,
+    text: `!! Aftermath owed\n* Lane ${lane} landed at ${about}.\n* Read its own residue; a record another lane wrote grants no burn scope.\n* Keep lifts sourced and pending until the decision ladder grants one accountable yes.\n`,
   });
   requestFollows(wiki, lane);
   return "invited";

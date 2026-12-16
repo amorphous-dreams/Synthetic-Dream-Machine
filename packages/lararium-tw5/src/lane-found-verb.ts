@@ -8,7 +8,6 @@
  * write gate the bag's other doors walk (the Kahu predicate, then the admin cap) stands before the read.
  *
  */
-import { stageTitleOf } from "@lararium/mesh/stage-roots";
 import { canonicalJsonBytes, sha256HexBytesSync } from "@lararium/mesh/crypto";
 import type { ChangeOrigin, LarTiddlerRecord, LarTiddlerStore } from "@lararium/mesh/tiddler-store";
 import { VerbRefusal } from "@lararium/mesh/verb-refusal";
@@ -94,16 +93,6 @@ export function storeGroundOf(store: FoundingStore, bag: string, origin: ChangeO
           guard();
         },
       });
-    },
-    touch: async (slug, titles) => {
-      const log = stageTitleOf(`touch/${slug}`);
-      const standing = await store.get(log);
-      const text = standing ? String((standing.tiddler as unknown as Record<string, unknown>)["text"] ?? "") : "";
-      const have = new Set(text.split("\n"));
-      const lines = titles.map((t) => `[[${t}]]`).filter((line) => !have.has(line));
-      if (lines.length === 0) return;
-      const joined = text === "" || text.endsWith("\n") ? text : `${text}\n`;
-      await store.put({ tiddler: { ...(standing?.tiddler as unknown as Record<string, string> | undefined), title: log, text: `${joined}${lines.join("\n")}` } as unknown as LarTiddlerRecord["tiddler"] }, origin, { bag });
     },
   };
 }
