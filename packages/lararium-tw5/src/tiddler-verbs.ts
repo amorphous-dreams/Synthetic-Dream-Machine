@@ -192,6 +192,15 @@ function namesArg(raw: unknown): string[] | null {
   return list.map((name) => String(name).trim()).filter((name) => name !== "");
 }
 
+/**
+ * The fields an `unset` names: an array (the MCP seat) or one string (the CLI), each entry parted on commas AND spaces, as a
+ * field name holds neither. `unset='catma hooili'` names two fields, never one field no record carries (a silent noop).
+ */
+function unsetNames(raw: unknown): string[] {
+  const list = Array.isArray(raw) ? raw : typeof raw === "string" ? [raw] : [];
+  return list.flatMap((entry) => String(entry).split(/[,\s]+/)).filter((name) => name !== "");
+}
+
 const flagOn = (raw: unknown): boolean => raw === true || raw === "true" || raw === "1";
 
 // ── THE ENGINE, AS THIS DOOR READS IT ─────────────────────────────────────────────────────────────────
@@ -1651,7 +1660,7 @@ async function putThrough(opts: TiddlerVerbOptions, seat: PutSeat, title: string
     const crossed = ["text", "append", "cut"].filter((name) => args[name] !== undefined && args[name] !== null);
     if (flagOn(args["create"])) crossed.push("create");
     if (Object.prototype.hasOwnProperty.call(patchArg(args["fields"]), "text")) crossed.push("fields.text");
-    if ((namesArg(args["unset"]) ?? []).includes("text")) crossed.push("unset text");
+    if (unsetNames(args["unset"]).includes("text")) crossed.push("unset text");
     if (crossed.length > 0) throw new VerbRefusal("replace-alone", `replace-alone: a replace changes one span of the standing text and carries no ${crossed.map((n) => `\`${n}\``).join(", ")}; send the whole text as its own put (\`lares put title="${title}" ${seat.where} file=<path> base=<hash>\`), or the replace alone. Nothing moved.`);
   }
   const replace = typeof spanRaw === "string" ? spanRaw : null;
@@ -1688,7 +1697,7 @@ async function putThrough(opts: TiddlerVerbOptions, seat: PutSeat, title: string
       if (!standing) throw new VerbRefusal("replace-target-missing", `replace-target-missing: no record "${title}" stands to replace a span in; \`lares get title="${title}" ${seat.where}\` reads what stands, and \`lares put title="${title}" ${seat.where} text=…\` lands a new record. Nothing moved.`);
     } else if (flagOn(args["create"]) && (await seat.exists(title))) return answer("exists", unmoved);
     // A TEXT WRITE BY ANY PATH: `text`, a field patch naming `text`, or an unset of it. A card's base takes none of them.
-    const writesText = cut.length > 0 || append !== null || replace !== null || typeof args["text"] === "string" || Object.prototype.hasOwnProperty.call(patchArg(args["fields"]), "text") || (namesArg(args["unset"]) ?? []).includes("text");
+    const writesText = cut.length > 0 || append !== null || replace !== null || typeof args["text"] === "string" || Object.prototype.hasOwnProperty.call(patchArg(args["fields"]), "text") || unsetNames(args["unset"]).includes("text");
     const base = await putBaseOf(optionalStringArg(args, "base"), title, writesText, seat);
     // TWO BASES, ONE DOOR: a record's hash (`sha256-…`, the record lens) guards the record; a carrier's canonical hash
     // (`sha256:…`, the meme lens) guards the family, and the three-way gate reads it below where the put moves a family's text.
@@ -1717,7 +1726,7 @@ async function putThrough(opts: TiddlerVerbOptions, seat: PutSeat, title: string
     }
     // A cut takes the slot's call out of this record's text, so the text omits what the cut names.
     if (cut.length > 0 && typeof next["text"] === "string") next["text"] = dropKaheaCalls(next["text"], new Set(cut));
-    for (const name of namesArg(args["unset"]) ?? []) if (name !== "title") delete next[name];
+    for (const name of unsetNames(args["unset"])) if (name !== "title") delete next[name];
     const add = listOf(args["tagsAdd"]);
     const remove = new Set(listOf(args["tagsRemove"]));
     let tags = listOf(next["tags"] ?? "");
@@ -1775,7 +1784,8 @@ async function putThrough(opts: TiddlerVerbOptions, seat: PutSeat, title: string
       const whole = title === root && append === null && typeof next["text"] === "string" && moved("text") && framesCarrier(next["text"]);
       let carrier: { text: string; baseHash: string | null } | null = null;
       if (whole) {
-        const beside = changed.filter((name) => name !== "text" && name !== "title" && !(name === "type" && founds));
+        // An unset beside a whole carrier refuses as a field beside it does, even one naming a field no record carries.
+        const beside = [...new Set([...changed.filter((name) => name !== "text" && name !== "title" && !(name === "type" && founds)), ...unsetNames(args["unset"]).map((name) => `unset ${name}`)])];
         if (beside.length > 0) throw new VerbRefusal("carrier-speaks-whole", `carrier-speaks-whole: this text frames a whole carrier, which names its fields in its own meta block, and the put also moves ${beside.map((n) => `\`${n}\``).join(", ")}. Send the carrier alone, or write those fields into its \`toml meta\` block; a field patch lands as its own put. Nothing moved.`);
         carrier = { text: next["text"]!, baseHash: carrierBase };
       } else {
