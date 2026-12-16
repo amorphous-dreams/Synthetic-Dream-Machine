@@ -7,7 +7,7 @@
  *
  * THE KEY DERIVES FROM THE GROUP, NEVER FROM THE RECIPE FINGERPRINT. The fingerprint moves whenever the stack below canon moves,
  * which suits layer sharing (two stacks, two `draft`/`personal` layers) and would rename an island at every recipe edit. So the
- * fingerprint keeps guarding which replicas share a layer, and the island's stable key reads `sha256(domain, group kind, group
+ * fingerprint keeps guarding which replicas share a layer, and the island's stable key reads `sha256(ISLAND_KEY_DOMAIN, group kind, group
  * id, space slug)`: the same group running the same space names one island across every device and every recipe edit.
  *
  * THE RING HOLDS THE PERSONAGROUP (`persona-group-ring.ts`): a vessel that stood its face's identity ring reads its face's group
@@ -22,6 +22,8 @@
  * temp state and never syncs: two replicas holding the same causes derive the same book (causes-cross-derivations-stay).
  */
 import { sha256HexSync } from "./crypto.js";
+import { ISLAND_KEY_DOMAIN } from "./domains.js";
+export { ISLAND_KEY_DOMAIN };
 
 /** The group kinds an island names: a face's own fleet, or a group shared across faces. */
 export const ISLAND_GROUP_KINDS = ["persona-group", "cabal-group"] as const;
@@ -29,8 +31,6 @@ export type IslandGroupKind = (typeof ISLAND_GROUP_KINDS)[number];
 /** A group, read by its kind and its sentinel id, never by a roster. */
 export interface IslandGroup { readonly kind: IslandGroupKind; readonly id: string }
 
-/** The domain tag an island key hashes under (a new derivation law names a new tag, never re-reads an old key). */
-export const ISLAND_KEY_DOMAIN = "lar-island/v1" as const;
 /** A group's sentinel id as the house names it (hex, or a doc id's own spelling), read as written: one word, no case folding. */
 const GROUP_ID = /^[0-9A-Za-z][0-9A-Za-z_-]{0,127}$/;
 /** A space slug: a wiki's slug, the recipe a reader runs. */
