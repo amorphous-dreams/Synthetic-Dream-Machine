@@ -227,6 +227,7 @@ function foldHandsOver(fields) {
 test("a fold reads the hum's lessons: gem and hum lines, once each, in order", () => {
   assert.deepEqual(lessonsOf(FOLD_TEXT), ["a kairos fires in the door that answers the moment", "ferry.crosses.river: the river crossed, tested"]);
   assert.deepEqual(lessonsOf("* gem: one\ngem: one\nhumming along\n"), ["one"]);
+  assert.deepEqual(lessonsOf("!! hum · vulcan · 2026-12-16 · head e87229c4a\n"), ["vulcan · 2026-12-16 · head e87229c4a"]);
   assert.match(foldLine({ stream: FOLD_STREAM, sha: "abc1234", day: "2026-12-16", lessons: [] }), /^''Folded \(2026-12-16, stream ferry\.crosses\.river, landed abc1234\)\.'' its hum named no lesson/);
 });
 
