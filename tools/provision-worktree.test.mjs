@@ -175,7 +175,7 @@ test('a reference clone that refuses retries plain and names the network dial; n
     const run = (cmd, args, cwd) => { if (cmd === 'git' && args.includes('--reference')) throw new Error('fatal: reference repository bad'); return f.run(cmd, args, cwd); };
     provision({ guard: noGuard, source: f.source, destination: f.destination, run, log: line => f.logs.push(line) });
     assert.equal(f.logs.some(line => /SUBMODULE TiddlyWiki5: reference clone refused.*dials the network/.test(line)), true);
-    assert.equal(f.logs.some(line => /SUBMODULE mempalace: the module store refused.*dials the network/.test(line)), true);
+    assert.equal(f.logs.some(line => /SUBMODULE mempalace: its mirror refused.*dials the network/.test(line)), true);
   } finally { f.close(); }
 });
 
@@ -289,11 +289,11 @@ test('submodules clone against the main checkout objects where its module direct
     provision({ guard: noGuard, source: f.source, destination: f.destination, run: f.run, log: () => {} });
     const updates = f.calls.filter(([cmd, args]) => cmd === 'git' && args.includes('submodule')).map(([, args]) => args.slice(args.indexOf('submodule')));
     assert.deepEqual(updates[0], ['submodule', 'update', '--init', '--reference', join(f.source, '.git/modules/TiddlyWiki5'), '--', 'TiddlyWiki5']);
-    // No local objects for mempalace: the mirror's module store seeds once (a bare clone) and the bench borrows it.
-    const seed = f.calls.find(([cmd, args]) => cmd === 'git' && args[0] === 'clone' && args.includes('--bare'));
-    assert.ok(seed && seed[1].at(-1).endsWith(join('modules', 'mempalace')), 'the store seeds at <common>/modules/mempalace');
+    // No local objects for mempalace: its own mirror seeds once (a mirror clone) and the bench borrows it.
+    const seed = f.calls.find(([cmd, args]) => cmd === 'git' && args[0] === 'clone' && args.includes('--mirror'));
+    assert.ok(seed, 'the submodule seeds its own mirror');
     assert.deepEqual(updates[1].slice(0, 4), ['submodule', 'update', '--init', '--reference']);
-    assert.ok(updates[1][4].endsWith(join('modules', 'mempalace')));
+    assert.equal(updates[1][4], seed[1].at(-1));
   } finally { f.close(); }
 });
 
@@ -523,4 +523,12 @@ test('a failed bench install names itself the same way', () => {
     const run = (cmd, args, cwd) => { if (cmd === 'pnpm' && args[0] === 'install') throw new Error('ERR_PNPM_NO_OFFLINE_TARBALL'); return f.run(cmd, args, cwd); };
     assert.throws(() => provisionExisting({ worktree: f.worktree, guard: noGuard, store: null, log: () => {}, run }), /^Error: bench-install-failed: .*ERR_PNPM_NO_OFFLINE_TARBALL/);
   } finally { f.close(); }
+});
+
+test('a forge mirror seats each fork as its sibling mirror, named as the forge names it', async () => {
+  const { mirrorNameOf } = await import('./provision-worktree.mjs');
+  const { mirrorNameOf: forgeName } = await import('./forge-launch.mjs');
+  for (const url of ['git@github.com:amorphous-dreams/TiddlyWiki5.git', 'https://github.com/amorphous-dreams/TiddlyWiki5', 'git@github.com:joshuafontany/VSCode-TW5-Syntax.git'])
+    assert.equal(mirrorNameOf(url), forgeName(url));
+  assert.equal(mirrorNameOf('git@github.com:amorphous-dreams/TiddlyWiki5.git'), 'amorphous-dreams-TiddlyWiki5.git');
 });
