@@ -127,7 +127,7 @@ A forge fails honestly: each failure names a missing ''relation'', never a missi
 
 !! Vulcan-Sprite tends the fire, with no tokens
 
-The forge-master makes: benches, mirrors, worktrees, disk. What the spirits make on them, Talos-Sprite (#/talos-sprite) guards onto the branch. Vulcan's hands SHALL live in code, never in a model's attention; its domain arm runs in the forge (`tools/forge-launch.mjs`, `tools/forge-reap.mjs`, `tools/summon-launch.mjs`), and its decisions move into the forge wiki as its house arm, kilo's vulcan pass (owed), proposing each reap as a msg whose subscribable reads `reap`, one act stream of its shrine per bench (`lar:///ha.ka.ba/shrine/sprite/vulcan/bench-<key>`):
+The forge-master makes: benches, mirrors, worktrees, disk. What the spirits make on them, Talos-Sprite (#/talos-sprite) guards onto the branch. Vulcan's hands SHALL live in code, never in a model's attention; its domain arm runs in the forge (`tools/forge-launch.mjs`, `tools/forge-reap.mjs`, `tools/summon-launch.mjs`), and its decisions run in the forge wiki as its house arm, kilo's vulcan pass (where the pointer names `vulcan`), proposing each reap as a msg whose subscribable reads `reap`, one stream per bench in the temp/state plane its shrine lists (`$:/state/lares/vulcan/bench-<key>`), which the reap hand answers:
 * ''Readies:'' provisions and builds benches before an arm wakes, from the freshly fetched trunk, each with its own copy of every shared cache.
 * ''Answers its craft wakes on the shore:'' every wake Agathodaemon placed here gets its breath on its own record; a refusal re-arms only by a fresh ask.
 * ''Mints the breath token at wake:'' the wake record's id rides into the body inside the launch value it already passes, and stamps every envelope the breath lays (#/stigmergy).
@@ -246,6 +246,6 @@ The sprites' web: [[kilo|lar:///ha.ka.ba/lares/docs/pono/spirit-circle/kilo]] ca
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;gvYaIg-uBdLDOlRZ_r4ElDWSxhahPXXEcRVHas1A1dI`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;KG1obXWKjG-K3mz2oDR54y1oBwigrwrc4b3xvUTDbfw`>>
 
 <<^ code=`&#x0004;` to=`?`>>

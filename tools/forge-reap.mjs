@@ -10,16 +10,13 @@ import { isGenerated } from '../packages/lararium-tw5/src/generated-paths.ts';
 import { STAGE_ROOT, FORGE_BRANCH, stageTitleOf } from "./stage-root.mjs";
 import { readBench } from "./forge-bodies.mjs";
 import { surfaceValue } from "./host-house.mjs";
-import { decide, vulcanPass, memoryWiki, benchFactTitle, proposalTitle, WAKE } from "../packages/lararium-tw5/src/vulcan-pass.ts";
+import { decide, vulcanPass, vulcanWakes, memoryWiki, proposalOf, wakesOf, benchFactTitle, proposalTitle, BENCH_FACT, DISK, KILO_POINTER, PROPOSAL, STREAMS } from "../packages/lararium-tw5/src/vulcan-pass.ts";
 // The body reader stands builtins-only in forge-bodies, so the raise pipes it into a standing forge; forge-reap re-exports it.
 export { bodyEvidence, startOf, processLives, readBench, liveBodies } from "./forge-bodies.mjs";
 
 // THE SUMMONED STREAMS HOLD THE BENCHES (wake.burns.into-the-stream): each stream tiddler a summons or kilo landed carries the msg
 // fields (`subscribable: om`) and, once its keeper answered, the `bench` its body stands in and the `returned` its hum wrote.
-const STREAMS = "lar:///ha.ka.ba/shrine/spirit/";
 const STREAM_FILTER = `[prefix[${STREAMS}]field:subscribable[om]!field:breath[refused]]`;
-/** The key a stream holds in Vulcan's pass (its wake-hold law reads the holds under WAKE): the stream's path past the shrines. Pure. */
-export const holdKeyOf = (title) => `${WAKE}${String(title).startsWith(STREAMS) ? String(title).slice(STREAMS.length) : String(title)}`;
 const inside = (root, path) => { const rel = relative(resolve(root), resolve(path)); return rel !== '' && rel !== '..' && !rel.startsWith('../') && !isAbsolute(rel); };
 export function parseWorktrees(text) {
   return text.split('\0\0').filter(Boolean).map(entry => Object.fromEntries(entry.split('\0').filter(Boolean).map(line => { const i = line.indexOf(' '); return i < 0 ? [line, true] : [line.slice(0, i), line.slice(i + 1)]; })));
@@ -59,12 +56,43 @@ function readEdges(cwd) {
   return page.titles.map(title => {
     const fields = house([`title=${title}`, 'aperture=arc'], cwd).tiddler?.fields;
     if (!fields) throw new Error(`stream unreadable: ${title}`);
-    const dir = fields.bench;
-    // An unlocated open stream could hold any bench; never guess it away.
-    if (!dir && !fields.returned) throw new Error(`open stream has no bench: ${title}`);
-    return { title, dir, returned: fields.returned, breath: fields.breath };
+    // An unlocated open stream could hold any bench: the pass keeps every bench while it stands, never guessing it away.
+    return { title, dir: fields.bench, returned: fields.returned, breath: fields.breath };
   });
 }
+// VULCAN'S RECORDS IN THE FORGE WIKI (lar:///ha.ka.ba/shrine/sprite/vulcan #/kulana): the hand reads them once a sweep into a
+// snapshot and writes each change through its doors, so the pass (kilo's, or this hand's where no pointer names it) reads one
+// view. Every record here rests in the temp/state plane and carries its yin (vulcan-pass.ts).
+const HOUSE_KEEPS = new Set(['title', 'text', 'tags', 'type', 'created', 'modified', 'creator', 'modifier', 'revision', 'bag']);
+export function houseVulcanWiki(cwd = process.cwd(), { read = (args) => house(args, cwd), run = (args) => call('lares', args, cwd), streams = [] } = {}) {
+  const wiki = memoryWiki();
+  const load = (title) => { const fields = read([`title=${title}`, 'aperture=arc']).tiddler?.fields; if (fields) wiki.store.set(title, Object.fromEntries(Object.entries(fields).map(([k, v]) => [k, String(v)]))); };
+  for (const prefix of [BENCH_FACT, PROPOSAL, DISK]) {
+    const page = read([`filter=[prefix[${prefix}]sort[title]]`, 'all=true']);
+    if (!Array.isArray(page.titles) || page.next) throw new Error(`vulcan records unread under ${prefix}`);
+    for (const title of page.titles) load(title);
+  }
+  try { load(KILO_POINTER); } catch { /* no pointer: this hand runs the pass */ }
+  seedStreams(wiki, streams);
+  return {
+    ...wiki,
+    put(fields) {
+      const was = wiki.get(fields.title) ?? {};
+      const unset = Object.keys(was).filter((k) => !HOUSE_KEEPS.has(k) && !(k in fields));
+      const own = Object.fromEntries(Object.entries(fields).filter(([k]) => k !== 'title'));
+      run(['put', `title=${fields.title}`, 'recipe=forge', `fields=${JSON.stringify(own)}`, ...(unset.length ? [`unset=${unset.join(' ')}`] : [])]);
+      wiki.put(fields);
+    },
+    remove(title) { run(['delete', `title=${title}`, 'recipe=forge']); wiki.remove(title); },
+  };
+}
+/** The streams the hand already read stand in its snapshot as the pass reads them (a snapshot's store alone; nothing writes through). */
+export function seedStreams(wiki, streams) {
+  for (const s of streams) if (s.title) wiki.store.set(s.title, { title: s.title, subscribable: 'om', breath: s.breath ?? '', bench: s.dir ?? '', returned: s.returned ?? '' });
+  return wiki;
+}
+const sameFact = (was, fact) => was !== undefined && Object.keys({ ...was, ...fact }).filter((k) => !HOUSE_KEEPS.has(k)).every((k) => (was[k] ?? '') === (fact[k] ?? ''));
+
 // Mirrors the forge cuts from: every bare repo under `repos` (the forge realm's mirrors, /lar/realms/forge/repos in the container).
 export function mirrorsIn(repos) {
   try { return readdirSync(repos).filter(n => n.endsWith('.git')).map(n => resolve(repos, n)); } catch { return []; }
@@ -119,18 +147,26 @@ export function landCrest(crest, cwd = process.cwd(), { read = (title) => house(
   }
   return said;
 }
-export async function reap({ cwd = process.cwd(), sources = defaultSources({ cwd }), git = (args, where) => call('git', args, where), edges = () => readEdges(cwd), bench = readBench, lock = (_repo, work) => work(), held = () => false, crest = (c) => landCrest(c, cwd), out = console.log } = {}) {
+export async function reap({ cwd = process.cwd(), sources = defaultSources({ cwd }), git = (args, where) => call('git', args, where), edges = () => readEdges(cwd), bench = readBench, lock = (_repo, work) => work(), held = () => false, crest = (c) => landCrest(c, cwd), house = (streams) => houseVulcanWiki(cwd, { streams }), out = console.log } = {}) {
   let records = [], edgeError = null;
   try { records = edges(); } catch (e) { edgeError = e.message; }
-  // THE HAND READS, THE PASS DECIDES, THE HAND ACTS: each bench's host facts land as a record beside the wake msgs, Vulcan's pass
-  // proposes reap or keep for each, and this hand reaps only what the pass proposed.
-  const wiki = memoryWiki(records.map((edge, i) => ({ title: edge.title ? holdKeyOf(edge.title) : `${WAKE}unnamed-${i}`, bench: edge.dir ?? '', returned: edge.returned ?? '' })));
-  const seen = [];
+  // THE HAND READS, THE PASS DECIDES, THE HAND ACTS: each bench's host facts land as one record in the forge wiki beside the wake
+  // streams, Vulcan's pass (kilo's where the pointer names `vulcan`, else this hand's own run) proposes reap or keep for each, and
+  // this hand reaps only where a standing proposal answers the very reads it laid (`caused-by`); a proposal not yet answered keeps.
+  // Every edge reads as a stream title, so the hand's digest and the pass's read the same holds.
+  const streams = records.map((edge, i) => ({ ...edge, title: String(edge.title ?? '').startsWith(STREAMS) ? edge.title : `${STREAMS}${edge.title || `unnamed-${i}`}` }));
+  let wiki;
+  try { wiki = house(streams); }
+  catch (e) { out(`vulcan records unread (${e.message.replace(/\s+/g, ' ')}); every bench kept`); return 0; }
+  const wakes = wakesOf(wiki);
+  const seen = [], listed = new Set();
   let count = 0;
+  const lay = (fact) => { try { if (!sameFact(wiki.get(fact.title), fact)) wiki.put(fact); return true; } catch (e) { out(`${fact.bench} · kept · fact unlaid (${e.message.replace(/\s+/g, ' ')})`); return false; } };
   for (const { repo, roots } of sources) {
     let trees;
     try { trees = parseWorktrees(git(['worktree', 'list', '--porcelain', '-z'], repo)).filter(tree => tree.worktree && roots.some(root => inside(root, tree.worktree))); }
     catch (e) { out(`${repo} · kept · ${e.message.replace(/\s+/g, ' ')}`); continue; }
+    listed.add(repo);
     // develop's first-parent chain, read once per mirror: a head on it came in by no merge (a bench at its cut base), so it crests nothing.
     let chain = null;
     const onTrunkChain = (sha) => { try { chain ??= new Set(git(['rev-list', '--first-parent', 'origin/develop'], repo).split('\n').filter(Boolean)); } catch { return true; } return chain.has(sha); };
@@ -152,16 +188,24 @@ export async function reap({ cwd = process.cwd(), sources = defaultSources({ cwd
         }
         Object.assign(fact, { readable: 'yes', dirty: dirty ? 'yes' : 'no', held: held(tree.worktree, body) ? 'yes' : 'no', body: body.live ? 'live' : body.closed ? 'closed' : 'none', landed: landed ? 'yes' : 'no' });
       } catch (e) { Object.assign(fact, { readable: 'no', why: e.message.replace(/\s+/g, ' ') }); }
-      wiki.put(fact);
-      seen.push({ tree, repo, intoTrunk, onTrunkChain });
+      if (lay(fact)) seen.push({ tree, repo, fact, intoTrunk, onTrunkChain });
     }
   }
-  vulcanPass(wiki);
-  for (const { tree, repo, intoTrunk, onTrunkChain } of seen) {
+  // THE FACT'S YIN: a fact whose bench stands in no worktree list this sweep read whole leaves, and its proposal with it.
+  const present = new Set(seen.map(({ fact }) => fact.title));
+  for (const title of wiki.titles(BENCH_FACT)) {
+    const was = wiki.get(title);
+    if (!present.has(title) && was && listed.has(was.repo)) { try { wiki.remove(title); } catch (e) { out(`${was.bench} · fact uncleared (${e.message.replace(/\s+/g, ' ')})`); } }
+  }
+  // Where no kilo pointer names the pass, this hand runs it over the same view; a pass that fails keeps every bench.
+  if (!vulcanWakes(wiki)) { try { vulcanPass(wiki); } catch (e) { out(`vulcan pass refused (${e.message.replace(/\s+/g, ' ')}); every bench kept`); } }
+  for (const { tree, repo, fact, intoTrunk, onTrunkChain } of seen) {
     const proposal = wiki.get(proposalTitle(tree.worktree));
-    const result = [proposal?.subscribable === 'reap' ? 'reap' : 'kept', proposal?.why ?? 'no proposal stands'];
+    // The proposal answers these reads only where its cause matches the hand's own: a pass not yet caught up keeps the bench.
+    const answers = proposal !== undefined && proposal['caused-by'] === proposalOf(fact, wakes)['caused-by'];
+    const result = !answers ? ['kept', proposal ? 'proposal answers older reads' : 'no proposal stands yet'] : [proposal.subscribable === 'reap' ? 'reap' : 'kept', proposal.why ?? ''];
     try {
-      const arm = intoTrunk && proposal?.['wake-open'] === 'no' ? armOf(tree.branch) : null;
+      const arm = answers && intoTrunk && proposal['wake-open'] === 'no' ? armOf(tree.branch) : null;
       if (arm && !onTrunkChain(tree.HEAD)) for (const line of crest({ ...arm, sha: tree.HEAD, wakes: wakesCut(records, tree.worktree) }) ?? []) out(`${tree.worktree} · ${line}`);
       if (result[0] === 'reap') {
         // The mirror's own lock (the forge's cut takes it too) covers each remove and prune.
@@ -171,6 +215,8 @@ export async function reap({ cwd = process.cwd(), sources = defaultSources({ cwd
           catch (e) { result[1] += `; prune failed: ${e.message.replace(/\s+/g, ' ')}`; }
         });
         result[0] = 'reaped';
+        // THE PROPOSAL'S YIN: the reaped bench's fact leaves, and the pass clears its proposal.
+        try { wiki.remove(fact.title); if (!vulcanWakes(wiki)) vulcanPass(wiki); } catch (e) { result[1] += `; fact uncleared: ${e.message.replace(/\s+/g, ' ')}`; }
       }
     } catch (e) { result[0] = 'kept'; result[1] = e.message.replace(/\s+/g, ' '); }
     out(`${tree.worktree} · ${result[0]} · ${result[1]}`);

@@ -5,16 +5,19 @@
  * runs stands here too. Driven over the pass's own Map wiki.
  */
 import { describe, expect, test } from "vitest";
+import { bootTestWiki, wikiSkip, skipNote } from "./test-wiki.js";
+import { standKilo, type KiloTw5Wiki } from "../src/modules/kilo.js";
 import {
-  askOf, benchDecision, wakeHoldOf, benchFactTitle, decide, digestOf, inside, memoryWiki, openAsksOf, plainPath, proposalTitle, vulcanPass,
-  BENCH_FACT, CREST, PROPOSAL, VULCAN_FROM, WAKE, type Fields,
+  askOf, benchDecision, wakeHoldOf, benchFactTitle, bytesOf, decide, diskGaugeOf, diskTitle, digestOf, dockerDfOf, duOf, gitObjectsOf, inside, memoryWiki,
+  openAsksOf, plainPath, proposalTitle, vulcanPass, vulcanWakes, wakesOf,
+  BENCH_FACT, CREST, DISK, DISK_KINDS, KILO_POINTER, PROPOSAL, STREAMS, VULCAN_FROM, WAKE, type Fields,
 } from "../src/vulcan-pass.js";
 
 const fact = (bench: string, extra: Record<string, string> = {}): Fields => ({
   title: benchFactTitle(bench), bench, repo: "/m", head: "abc", branch: "refs/heads/bench/p/p.crosses.east",
   readable: "yes", dirty: "no", held: "no", body: "closed", landed: "yes", ...extra,
 });
-const wake = (slug: string, bench: string, returned = ""): Fields => ({ title: `${WAKE}${slug}`, bench, returned });
+const wake = (slug: string, bench: string, returned = ""): Fields => ({ title: `${STREAMS}${slug}`, subscribable: "om", breath: returned ? "hum" : "om", bench, returned });
 const hold = (slug: string, bench: string, returned = "") => wakeHoldOf(wake(slug, bench, returned));
 
 describe("the decision a bench's recorded state makes", () => {
@@ -35,7 +38,7 @@ describe("the decision a bench's recorded state makes", () => {
   });
 
   test("an open wake naming no bench could hold any bench: never guessed away", () => {
-    expect(benchDecision(fact("/b/x"), [hold("lost", "")]).decision).toEqual(["kept", `open wake has no bench: ${WAKE}lost`]);
+    expect(benchDecision(fact("/b/x"), [hold("lost", "")]).decision).toEqual(["kept", `open wake has no bench: ${STREAMS}lost`]);
     expect(benchDecision(fact("/b/x"), [hold("back", "", "2026-12-15")]).decision[0]).toBe("reap");
   });
 
@@ -55,8 +58,9 @@ describe("the pass: proposals in the one msg shape, written only where they lack
       ["/b/work", "keep", "uncommitted work"],
     ]);
     const done = wiki.get(proposalTitle("/b/done"))!;
-    // each proposal rests as an act stream of Vulcan's own shrine, its address fields msg-to / msg-from alone
-    expect(proposalTitle("/b/done")).toMatch(/^lar:\/\/\/ha\.ka\.ba\/shrine\/sprite\/vulcan\/bench-[0-9a-f]{16}$/);
+    // each proposal rests in the temp/state plane (derived, awaiting a hand: never a fleet's), its address fields msg-to / msg-from alone
+    expect(proposalTitle("/b/done")).toMatch(/^\$:\/state\/lares\/vulcan\/bench-[0-9a-f]{16}$/);
+    expect(benchFactTitle("/b/done")).toMatch(/^\$:\/state\/lares\/vulcan\/fact\/[0-9a-f]{16}$/);
     expect(Object.keys(done).filter((k) => k === "to" || k === "from")).toEqual([]);
     expect(done).toMatchObject({ "msg-to": "/b/done", "msg-from": VULCAN_FROM, listenable: "bench-fact", subscribable: "reap", "wake-open": "no" });
     expect(done["caused-by"]).toMatch(/^[0-9a-f]{16}$/);
@@ -101,6 +105,50 @@ describe("the pass: proposals in the one msg shape, written only where they lack
   });
 });
 
+describe("the wakes, the pointer and the store's own fields", () => {
+  test("only a summoned stream breathing, unrefused, holds a bench", () => {
+    const wiki = memoryWiki([wake("a", "/b/a"), { ...wake("b", "/b/b"), breath: "refused" }, { ...wake("c", "/b/c"), subscribable: "summons" }, { title: `${WAKE}d`, bench: "/b/d", returned: "" }]);
+    expect(wakesOf(wiki).map((w) => w.bench)).toEqual(["/b/a"]);
+  });
+  test("the pass wakes in kilo only where the pointer names vulcan", () => {
+    expect(vulcanWakes(memoryWiki())).toBe(false);
+    expect(vulcanWakes(memoryWiki([{ title: KILO_POINTER, passes: "placement talos" }]))).toBe(false);
+    expect(vulcanWakes(memoryWiki([{ title: KILO_POINTER, passes: "placement talos vulcan" }]))).toBe(true);
+  });
+  test("a store's own fields on a standing proposal never re-write it; a dropped place does", () => {
+    const wiki = memoryWiki([fact("/b/x", { place: "forge-node" })]);
+    vulcanPass(wiki);
+    wiki.put({ ...wiki.get(proposalTitle("/b/x"))!, modified: "20261216", bag: "lar:///ha.ka.ba/wikis/forge/working" });
+    expect(vulcanPass(wiki).wrote).toEqual([]);
+    wiki.put(fact("/b/x"));
+    expect(vulcanPass(wiki).wrote).toEqual([proposalTitle("/b/x")]);
+  });
+});
+
+describe("disk by kind: one gauge per kind, overwritten whole", () => {
+  test("a reading lays its whole gauge; an unread kind names its cause", () => {
+    expect(diskGaugeOf("benches", { bytes: 1234.4, of: "/forge/benches" }, "forge-node")).toEqual({ title: `${DISK}benches`, kind: "benches", bytes: "1234", of: "/forge/benches", readable: "yes", why: "", place: "forge-node" });
+    expect(diskGaugeOf("docker-images", { why: "docker absent here" })).toEqual({ title: diskTitle("docker-images"), kind: "docker-images", bytes: "", of: "", readable: "no", why: "docker absent here" });
+    expect(diskGaugeOf("git-objects", { bytes: Number.NaN, of: "m" })["readable"]).toBe("no");
+  });
+  test("the hands' readings parse: docker's df, git's count-objects, du", () => {
+    const df = ['{"Type":"Images","Size":"12.5GB"}', '{"Type":"Containers","Size":"3MB"}', '{"Type":"Local Volumes","Size":"512kB"}', '{"Type":"Build Cache","Size":"0B"}', "noise"].join("\n");
+    expect(dockerDfOf(df)).toEqual({ "docker-images": 12.5e9, "docker-volumes": 512e3, "build-cache": 0 });
+    expect(bytesOf("1.5 MiB")).toBe(1.5e6);
+    expect(bytesOf("lots")).toBeNull();
+    expect(gitObjectsOf("count: 3\nsize: 10\nin-pack: 9\npacks: 1\nsize-pack: 100\nprune-packable: 0\ngarbage: 0\nsize-garbage: 2\n")).toBe(112 * 1024);
+    expect(gitObjectsOf("count: 3\n")).toBeNull();
+    expect(duOf("4096\t/forge/benches\n")).toBe(4096);
+    expect(duOf("")).toBeNull();
+  });
+  test("the pass clears a gauge whose kind left the list, and leaves every listed kind as laid", () => {
+    const laid = DISK_KINDS.map((k) => diskGaugeOf(k, { bytes: 1, of: "x" }));
+    const wiki = memoryWiki([...laid, { title: `${DISK}floppies`, kind: "floppies" }]);
+    expect(vulcanPass(wiki).removed).toEqual([`${DISK}floppies`]);
+    for (const g of laid) expect(wiki.get(g["title"]!)).toEqual(g);
+  });
+});
+
 describe("the open ask", () => {
   const ask = { title: `${WAKE}0123`, tags: "wake", place: "forge-node", breath: "ask", asked: "m1", cap: "claude-cli", prompt: "p", cwd: "/home/forge", branch: "bench/f" };
   test("a wake breathing ask at forge-node asks a launch; any other breath, tag or place asks nothing", () => {
@@ -130,5 +178,28 @@ describe("pure path and digest helpers", () => {
   test("the digest reads stable and distinct", () => {
     expect(digestOf("a")).toBe(digestOf("a"));
     expect(digestOf("a")).not.toBe(digestOf("b"));
+  });
+});
+
+describe.skipIf(wikiSkip)(`kilo runs Vulcan's pass in a booted wiki where the pointer names it${skipNote}`, () => {
+  const settle = () => new Promise((r) => setTimeout(r, 20));
+  test("a bench fact landing earns its proposal; a wake opening moves it; the fact leaving clears it; a pointer without vulcan writes nothing", async () => {
+    const quiet = await bootTestWiki({ tiddlers: [{ title: KILO_POINTER, kumu: "kilo", passes: "placement talos" }] });
+    standKilo(quiet.wiki as unknown as KiloTw5Wiki);
+    quiet.wiki.addTiddler(fact("/b/x"));
+    await settle();
+    expect(quiet.wiki.tiddlerExists(proposalTitle("/b/x"))).toBe(false);
+
+    const e = await bootTestWiki({ tiddlers: [{ title: KILO_POINTER, kumu: "kilo", passes: "placement talos vulcan" }] });
+    standKilo(e.wiki as unknown as KiloTw5Wiki);
+    e.wiki.addTiddler(fact("/b/x"));
+    await settle();
+    expect(e.wiki.getTiddler(proposalTitle("/b/x"))?.fields).toMatchObject({ "msg-to": "/b/x", "msg-from": VULCAN_FROM, subscribable: "reap" });
+    e.wiki.addTiddler(wake("w", "/b/x"));
+    await settle();
+    expect(e.wiki.getTiddler(proposalTitle("/b/x"))?.fields).toMatchObject({ subscribable: "keep", "wake-open": "yes" });
+    e.wiki.deleteTiddler(benchFactTitle("/b/x"));
+    await settle();
+    expect(e.wiki.tiddlerExists(proposalTitle("/b/x"))).toBe(false);
   });
 });

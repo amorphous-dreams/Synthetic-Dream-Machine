@@ -34,19 +34,30 @@ The forge-master makes: benches, mirrors, worktrees, disk. What the spirits make
 
 !! Where Vulcan stands
 
-''Place.'' The domain arm runs in the forge node (`tools/forge-launch.mjs` answers asks, `tools/forge-reap.mjs` reaps benches, `tools/summon-launch.mjs`). Its decisions stand as a pure pass behind ports (`packages/lararium-tw5/src/vulcan-pass.ts`), the house arm kilo's vulcan pass owes once a forge wiki's pointer names it; until then the reap hand runs the pass in its own process over the facts it lays.
+''Place.'' The domain arm runs in the forge node (`tools/forge-launch.mjs` answers asks, `tools/forge-reap.mjs` reaps benches, `tools/vulcan-disk.mjs` reads disk by kind, `tools/summon-launch.mjs`). Its decisions stand as a pure pass behind ports (`packages/lararium-tw5/src/vulcan-pass.ts`), which runs in the forge wiki's kilo wherever its pointer (`lar:///ha.ka.ba/lararium/kau/kilo`) names the `vulcan` pass; where no pointer names it, the reap hand runs the same pass over the same records itself.
 
 ''Bounds.'' Vulcan spends no token; no clock decides a reap. An unreadable bench, unsaved work, a living body, an open wake, a held claim or an unlanded head keeps a bench.
 
-''Acts as streams.'' Each bench's proposal rests as `lar:///ha.ka.ba/shrine/sprite/vulcan/bench-<key>` (the key hashing the bench path), the one msg shape: `msg-to` the bench, `msg-from` the pass (`lar:///ha.ka.ba/lararium/kilo/vulcan`), `caused-by` the digest of the reads that decided it, `listenable=bench-fact`, `subscribable` reading `reap` or `keep`, `why`, `wake-open`, and `place` where the fact names one. The pass writes only what lacks, and a proposal whose bench fact left leaves with it. The bench facts a hand lays rest at `lar:///ha.ka.ba/memory/forge/bench/<key>`.
+''Placed by fate, each record with its yin.'' Everything Vulcan writes derives again from the host and the streams, so it rests in the forge wiki's temp/state plane (`$:/state/lares/vulcan/…`), which no mirror projects and no fleet shares: one record per live relation, overwritten in place, never one per event.
+
+* ''Bench facts'' `$:/state/lares/vulcan/fact/<key>` (the key hashing the bench path): the reap hand lays `bench`, `repo`, `head`, `branch`, `readable`/`why`, `dirty`, `held`, `body`, `landed`, `place`, writing only where they moved. ''Yin:'' the hand removes a fact once its bench reaps, or once the bench stands in no worktree list the hand read whole.
+* ''Proposals'' `$:/state/lares/vulcan/bench-<key>`, the one msg shape: `msg-to` the bench, `msg-from` the pass (`lar:///ha.ka.ba/lararium/kilo/vulcan`), `caused-by` the digest of the reads that decided it, `listenable=bench-fact`, `subscribable` reading `reap` or `keep`, `why`, `wake-open`, and `place` where the fact names one. The pass writes only what lacks. ''Yin:'' a proposal leaves with its fact.
+* ''Disk gauges'' `$:/state/lares/vulcan/disk/<kind>`, one per kind (benches, pnpm-store, docker-images, docker-volumes, build-cache, git-objects): `bytes`, `of` (what the hand read), `readable`/`why`, `place`; a kind the place cannot read stands unreadable with its cause. ''Yin:'' each read overwrites its gauge whole; the pass clears a gauge whose kind left the list.
+
+''The hand answers the pass.'' The reap hand lays its facts, then reaps a bench only where a standing proposal reads `reap` AND its `caused-by` matches the reads the hand just laid; a proposal not yet answered, or answering older reads, keeps the bench until a later sweep finds it answered. The wake holds read from the summoned streams (`lar:///ha.ka.ba/shrine/spirit/…`, `subscribable: om`, not refused), the same view in the hand and in kilo.
+
+''Owed:'' a seat that runs `tools/vulcan-disk.mjs` (the host holds docker; the forge holds the benches, the store and the mirrors, so each place reads the kinds it can and a host read would overwrite the docker kinds the forge leaves unreadable).
+''Owed:'' gauges per place: one gauge per kind keys by kind alone, so the host's read and the forge's read of the same kind overwrite each other.
+''Owed:'' the operator's attention as a cost: `lar:///ha.ka.ba/memory/forge/hand-acts/trust` stands as one record per relation, but `hand-acts/ground` stands nowhere and no compaction, unlock or host-seat relation lands yet.
+''Owed:'' a floor gate that reads the disk gauges (the floor still reads host headroom alone).
 
 <<~/ahu>>
 
 <<~ ahu slot=`#/streams`>>
 
-<$list filter="[prefix[lar:///ha.ka.ba/shrine/sprite/vulcan/]sort[title]]">
+<$list filter="[prefix[lar:///ha.ka.ba/shrine/sprite/vulcan/]] [prefix[$:/state/lares/vulcan/bench-]] +[sort[title]]">
 
-!!! <$text text={{{ [all[current]removeprefix[lar:///ha.ka.ba/shrine/sprite/vulcan/]] }}}/>
+!!! <$text text={{{ [all[current]removeprefix[lar:///ha.ka.ba/shrine/sprite/vulcan/]removeprefix[$:/state/lares/vulcan/]] }}}/>
 
 <$transclude mode="block"/>
 
@@ -64,6 +75,6 @@ The forge-master makes: benches, mirrors, worktrees, disk. What the spirits make
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;qWJ5a5whidHS31jlTSADTDJgfu7Q_WE8UfBfYWEai0c`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;xYzxSSPg5Vit_KJaFwu9PGZKNVaz_KQJa6f-7wcD1ek`>>
 
 <<^ code=`&#x0004;` to=`?`>>

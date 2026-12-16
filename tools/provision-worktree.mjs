@@ -2,7 +2,7 @@
 /** Prepare a detached checkout from inputs, then compile its generated package outputs. */
 import { copyFileSync, cpSync, existsSync, lstatSync, mkdirSync, readFileSync, readlinkSync, readdirSync, realpathSync, renameSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
-import { dirname, join, relative, resolve, sep } from 'node:path';
+import { basename, dirname, join, relative, resolve, sep } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { assertDisk } from './disk-guard.mjs';
@@ -117,6 +117,12 @@ function packageOrder(destination) {
   return ordered;
 }
 
+/** A repo's mirror name, the forge's one spelling (forge-launch.mjs `mirrorNameOf`): `<owner>-<repo>.git` from what the address means. */
+export function mirrorNameOf(origin) {
+  const parts = String(origin).trim().replace(/\/+$/, '').replace(/\.git$/, '').split(/[/:]/).filter(Boolean).map(p => p.replace(/[^a-zA-Z0-9._-]/g, '-'));
+  return `${parts.slice(-2).join('-') || 'repo'}.git`;
+}
+
 /** Seat the two submodules a build reads. `protocol.file.allow=always` lets git clone from the local module objects (git refuses the
  *  `file` transport by default, which leaves a bare `git worktree add` bench without TiddlyWiki5 and so without `pnpm install`). */
 function initSubmodules({ source, destination, run, log }) {
@@ -129,8 +135,21 @@ function initSubmodules({ source, destination, run, log }) {
     const objects = [join(source, '.git/modules', name), join(common, 'modules', name), join(source, name, '.git'), join(dirname(common), name, '.git')].find(dir => existsSync(join(dir, 'objects')));
     const plain = ['-c', 'protocol.file.allow=always', '-C', destination, 'submodule', 'update', '--init', '--', name];
     if (!objects) {
-      log(`SUBMODULE ${name}: no local module objects stand; the clone dials the network`);
-      run('git', plain, destination);
+      // EACH FORK STANDS AS ITS OWN MIRROR BESIDE THE HOUSE'S (live, 2026-12-16: every forge bench cloned all of TiddlyWiki5 over
+      // the network, ten minutes inside the floor lock, while each bench behind it waited): where the source's objects rest in a
+      // bare forge mirror (`repos/<owner>-<repo>.git`), a submodule's objects rest in its sibling mirror under the same naming
+      // (forge-launch.mjs `mirrorNameOf`; the work door spells it the same way). The first bench seeds it; every later bench borrows it.
+      try {
+        const url = run('git', ['-C', destination, 'config', '-f', '.gitmodules', `submodule.${name}.url`], destination).trim();
+        if (url === '') throw new Error(`.gitmodules names no url for ${name}`);
+        const store = basename(common) === '.git' ? join(common, 'modules', name) : join(dirname(common), mirrorNameOf(url));
+        if (!existsSync(join(store, 'objects'))) { run('git', ['clone', '--mirror', '--quiet', url, store], destination); log(`SUBMODULE ${name}: seeded its mirror at ${store}`); }
+        run('git', ['-c', 'protocol.file.allow=always', '-C', destination, 'submodule', 'update', '--init', '--reference', store, '--', name], destination);
+        log(`SUBMODULE ${name}: cloned against its mirror ${store}`);
+      } catch (error) {
+        log(`SUBMODULE ${name}: its mirror refused (${error.message.split('\n')[0]}); the clone dials the network`);
+        run('git', plain, destination);
+      }
       continue;
     }
     try {

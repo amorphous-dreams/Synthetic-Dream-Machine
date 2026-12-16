@@ -1,7 +1,11 @@
 import { test } from 'node:test';
 import { strict as assert } from 'node:assert';
-import { decide, parseWorktrees, reap, reapThenRest, landingTargets, dirtyOutsideGenerated, bodyEvidence, defaultSources, readBench } from './forge-reap.mjs';
+import { seedStreams, decide, parseWorktrees, reap, reapThenRest, landingTargets, dirtyOutsideGenerated, bodyEvidence, defaultSources, readBench } from './forge-reap.mjs';
 import { sweepBenches, claimBench, claimHeld } from './forge-launch.mjs';
+import { memoryWiki, vulcanPass, benchFactTitle, proposalTitle, KILO_POINTER, BENCH_FACT, PROPOSAL } from '../packages/lararium-tw5/src/vulcan-pass.ts';
+
+// The forge wiki as a test stands it: a Map the hand writes through, no pointer naming vulcan, so the hand runs the pass itself.
+const local = (seed = []) => (streams = []) => seedStreams(memoryWiki(seed), streams);
 
 test('the decision table ranks work, a living seat and an unlanded head above closure', () => {
   assert.deepEqual(decide({ dirty: true, live: false, closed: true, landed: true }), ['kept', 'uncommitted work']);
@@ -52,7 +56,7 @@ test('two mirrors: generated-only dirt, a dead landed seat reap; a live seat, an
   const bench = tree => ({ '/b/dead': { live: false, closed: true }, '/b/gen': { live: false, closed: true }, '/b/live': { live: true, closed: false }, '/b/other': { live: false, closed: true }, '/b/open': { live: false, closed: true }, '/b/unlanded': { live: false, closed: true }, '/b/newsrc': { live: false, closed: true } })[tree];
   const locked = [];
   const lock = async (repo, work) => { locked.push(repo); return work(); };
-  const n = await reap({ lock, cwd: '/elsewhere', sources: [{ repo: '/m1', roots: ['/b'] }, { repo: '/m2', roots: ['/b'] }], git, bench, edges: () => [{ dir: '/b/open', returned: '' }], out: x => lines.push(x) });
+  const n = await reap({ house: local(), lock, cwd: '/elsewhere', sources: [{ repo: '/m1', roots: ['/b'] }, { repo: '/m2', roots: ['/b'] }], git, bench, edges: () => [{ dir: '/b/open', returned: '' }], out: x => lines.push(x) });
   assert.equal(n, 7);
   assert.deepEqual(locked.sort(), ['/m1', '/m1', '/m2']);
   assert.match(lines.join('\n'), /\/b\/newsrc · kept · uncommitted work/);
@@ -66,7 +70,7 @@ test('an unreadable wake list never keeps a benched seat that its own logs show 
   const removed = [];
   const git = (args, where) => { if (args[1] === 'list') return lists['/m2']; if (args[1] === 'remove') removed.push(args[3]); return ''; };
   const lines = [];
-  await reap({ cwd: '/e', sources: [{ repo: '/m2', roots: ['/b'] }], git, bench: () => ({ live: false, closed: true }), edges: () => { throw Error('offline'); }, out: x => lines.push(x) });
+  await reap({ house: local(), cwd: '/e', sources: [{ repo: '/m2', roots: ['/b'] }], git, bench: () => ({ live: false, closed: true }), edges: () => { throw Error('offline'); }, out: x => lines.push(x) });
   assert.equal(removed.length, 4);
   assert.match(lines.at(-1), /wake records unread/);
 });
@@ -78,7 +82,7 @@ test('an arm\'s bench branch lands into trunk; a pushed branch counts landed', a
   const asked = [];
   const git = (args, where) => { if (args[1] === 'list') return 'worktree /b/s\0HEAD h\0branch refs/heads/bench/p/p.crosses.east\0\0'; if (args[0] === 'merge-base') { asked.push(args[3]); if (args[3] !== 'origin/bench/p/p.crosses.east') throw Error('no'); } return ''; };
   const lines = [];
-  await reap({ cwd: '/e', sources: [{ repo: '/m', roots: ['/b'] }], git, bench: () => ({ live: false, closed: true }), edges: () => [], out: x => lines.push(x) });
+  await reap({ house: local(), cwd: '/e', sources: [{ repo: '/m', roots: ['/b'] }], git, bench: () => ({ live: false, closed: true }), edges: () => [], out: x => lines.push(x) });
   assert.deepEqual(asked, ['origin/develop', 'origin/bench/p/p.crosses.east']);
   assert.match(lines[0], /reaped/);
 });
@@ -107,7 +111,7 @@ test('the sweep hands reap a lock that takes the mirror lock for a .git repo and
 });
 
 test('after a reap the forge rests through stopIfIdle only when the doors stand', async () => {
-  const quiet = { cwd: '/repo', sources: [], git: () => '', edges: () => [], out: () => {} };
+  const quiet = { house: local(), cwd: '/repo', sources: [], git: () => '', edges: () => [], out: () => {} };
   assert.deepEqual((await reapThenRest(quiet)).rested, { decision: 'no doors' });
   const log = [];
   const doors = { read: async () => ({ phase: 'stopped' }), openEdges: async () => 0, cas: async () => null, stop: async () => log.push('stop') };
@@ -209,8 +213,74 @@ test('the reap crests a bench merged into develop, never one at its cut base, on
     return '';
   };
   const crested = [], lines = [];
-  await reap({ cwd: '/e', sources: [{ repo: '/m', roots: ['/b'] }], git, bench: () => ({ live: false, closed: true }), edges: () => [{ title: 'w1', dir: '/b/merged', breath: 'hum', returned: 'r' }], crest: (c) => { crested.push(c); return ['crest said']; }, out: x => lines.push(x) });
+  await reap({ house: local(), cwd: '/e', sources: [{ repo: '/m', roots: ['/b'] }], git, bench: () => ({ live: false, closed: true }), edges: () => [{ title: 'w1', dir: '/b/merged', breath: 'hum', returned: 'r' }], crest: (c) => { crested.push(c); return ['crest said']; }, out: x => lines.push(x) });
   assert.deepEqual(crested, [{ pet: 'ahi', bearing: 'ahi.crosses.east', branch: 'bench/ahi/ahi.crosses.east', sha, wakes: ['w1'] }]);
   assert.match(lines.join('\n'), /\/b\/merged · crest said/);
   assert.match(lines.join('\n'), /\/b\/pushed · reaped/);
+});
+
+test('kilo answers the proposals: the hand lays its facts and reaps only where a standing proposal answers the very reads it laid', async () => {
+  const pointer = { title: KILO_POINTER, passes: 'placement talos vulcan' };
+  const list = 'worktree /b/done\0HEAD h\0branch refs/heads/bench/p/p.crosses.east\0\0';
+  const removed = [], lines = [];
+  const git = (args, where) => { if (args[1] === 'list') return list; if (args[1] === 'remove') removed.push(args[3]); return ''; };
+  const wiki = memoryWiki([pointer]);
+  const sweep = () => reap({ house: () => wiki, cwd: '/e', sources: [{ repo: '/m', roots: ['/b'] }], git, bench: () => ({ live: false, closed: true }), edges: () => [], out: x => lines.push(x) });
+  // first sweep: the fact lands, no proposal stands yet (kilo has not answered): the bench keeps
+  await sweep();
+  assert.equal(wiki.get(benchFactTitle('/b/done')).landed, 'yes');
+  assert.deepEqual(removed, []);
+  assert.match(lines.join('\n'), /\/b\/done · kept · no proposal stands yet/);
+  // a proposal over older reads keeps it too
+  wiki.put({ title: proposalTitle('/b/done'), 'msg-to': '/b/done', 'caused-by': 'stale', subscribable: 'reap', why: 'x', 'wake-open': 'no' });
+  await sweep();
+  assert.deepEqual(removed, []);
+  assert.match(lines.at(-1), /proposal answers older reads/);
+  // kilo answers (its pass over the same view): the next sweep reaps, and the fact and its proposal clear
+  vulcanPass(wiki);
+  await sweep();
+  assert.deepEqual(removed, ['/b/done']);
+  assert.equal(wiki.get(benchFactTitle('/b/done')), undefined);
+});
+
+test("the fact's yin: a bench gone from a list read whole leaves with its proposal; one under an unread mirror stays", async () => {
+  const gone = { title: benchFactTitle('/b/gone'), bench: '/b/gone', repo: '/m', readable: 'yes', dirty: 'yes', held: 'no', body: 'none', landed: 'no' };
+  const far = { title: benchFactTitle('/c/far'), bench: '/c/far', repo: '/broken', readable: 'yes', dirty: 'yes', held: 'no', body: 'none', landed: 'no' };
+  const wiki = memoryWiki([gone, far]);
+  vulcanPass(wiki);
+  const git = (args, where) => { if (args[1] === 'list') { if (where === '/broken') throw Error('mirror unreadable'); return ''; } return ''; };
+  await reap({ house: () => wiki, cwd: '/e', sources: [{ repo: '/m', roots: ['/b'] }, { repo: '/broken', roots: ['/c'] }], git, bench: () => ({ live: false, closed: true }), edges: () => [], out: () => {} });
+  assert.deepEqual(wiki.titles(BENCH_FACT), [benchFactTitle('/c/far')]);
+  assert.deepEqual(wiki.titles(PROPOSAL), [proposalTitle('/c/far')]);
+});
+
+test('a house the hand cannot read keeps every bench', async () => {
+  const removed = [], lines = [];
+  const git = (args) => { if (args[1] === 'list') return 'worktree /b/x\0HEAD h\0\0'; if (args[1] === 'remove') removed.push(args[3]); return ''; };
+  await reap({ house: () => { throw Error('door shut'); }, cwd: '/e', sources: [{ repo: '/m', roots: ['/b'] }], git, bench: () => ({ live: false, closed: true }), edges: () => [], out: x => lines.push(x) });
+  assert.deepEqual(removed, []);
+  assert.match(lines.join('\n'), /vulcan records unread \(door shut\); every bench kept/);
+});
+
+test('the disk hand reads each kind alone and lays one whole gauge per kind', async () => {
+  const { readDisk, gaugesOf, layGauges } = await import('./vulcan-disk.mjs');
+  const sh = (cmd, args) => {
+    if (cmd === 'du') return `${args[1] === '/b' ? 100 : 40}\t${args[1]}\n`;
+    if (cmd === 'pnpm') return '/store\n';
+    if (cmd === 'docker') throw Error('docker absent here');
+    if (cmd === 'git') return 'size: 1\nsize-pack: 2\n';
+    return '';
+  };
+  const readings = readDisk({ sources: [{ repo: '/m.git', roots: ['/b'] }, { repo: '/cwd', roots: ['/s'] }], sh });
+  assert.deepEqual(readings.benches, { bytes: 140, of: '/b /s' });
+  assert.deepEqual(readings['pnpm-store'], { bytes: 40, of: '/store' });
+  assert.deepEqual(readings['git-objects'], { bytes: 3 * 1024, of: '/m.git' });
+  assert.equal(readings['docker-images'].why, 'docker absent here');
+  const gauges = gaugesOf(readings, 'forge-node');
+  assert.deepEqual(gauges.map((g) => [g.kind, g.readable]), [['benches', 'yes'], ['pnpm-store', 'yes'], ['docker-images', 'no'], ['docker-volumes', 'no'], ['build-cache', 'no'], ['git-objects', 'yes']]);
+  const put = [], said = [];
+  layGauges(gauges, { put: (title, fields) => { if (fields.kind === 'build-cache') throw Error('door shut'); put.push([title, fields]); }, out: (x) => said.push(x) });
+  assert.equal(put.length, 5);
+  assert.ok(put.every(([t, f]) => t.endsWith(`/disk/${f.kind}`) && !('title' in f) && 'why' in f && 'bytes' in f));
+  assert.match(said.join('\n'), /build-cache · gauge unlaid \(door shut\)/);
 });
