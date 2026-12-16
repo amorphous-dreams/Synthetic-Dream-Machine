@@ -993,3 +993,41 @@ test("a fake cap that exits 1 at once lands refused with its why on its own stre
   ok(puts[1].why.includes("Not logged in"), puts[1].why);
   equal(backs, 0, "a refused end hands back no hum");
 });
+
+// ── agathodaemon.folds.at-landing: the forge's answer to a body's end is the stream's rest, its residue's kairos ─────────────────
+test("a stream that rests burns its home twin, and folds where its landing came while it breathed", async () => {
+  const { streamRests } = await import("./forge-launch.mjs");
+  const title = "lar:///ha.ka.ba/shrine/spirit/ferry/ferry.crosses.2";
+  const twins = [], folded = [];
+  const twin = async (t) => { twins.push(t); return true; };
+  const folds = () => ({
+    read: async () => ({ fields: { title, breath: "hum", text: "hum · ferry.crosses.2: crossed" }, hash: "sha256-x" }),
+    kulana: async (pet, line) => { folded.push([pet, line]); }, burn: async () => {}, twin, mark: async () => {},
+  });
+  deepStrictEqual(await streamRests(title, { title, breath: "om" }, { twin, folds }), { folded: false });
+  deepStrictEqual(twins, [title], "a rest with no landing burns the twin alone");
+  deepStrictEqual(folded, []);
+  deepStrictEqual(await streamRests(title, { title, breath: "om", landed: "abc1234" }, { twin, folds }), { folded: true });
+  equal(folded.length, 1);
+  ok(folded[0][1].includes("landed abc1234") && folded[0][1].includes("ferry.crosses.2: crossed"));
+});
+
+test("the child's end fires the rest after its answer lands, whether it hummed or died", async () => {
+  const { actOn } = await import("./forge-launch.mjs");
+  const title = "lar:///ha.ka.ba/shrine/spirit/ferry/ferry.crosses.2";
+  for (const [code, breath] of [[0, "hum"], [1, "refused"]]) {
+    const order = [];
+    let exited;
+    const launch = async (_args, deps) => { exited = deps.exited; deps.out(JSON.stringify({ ok: true, pid: 7 })); };
+    const open = { title, asked: "m", kind: "launch", ask: { cap: "claude-cli", prompt: forgeLineOf("ferry", 2), cwd: "/home/forge", model: null, log: null, branch: null } };
+    let rested;
+    const done = new Promise((resolve) => { rested = resolve; });
+    await actOn(open, async (_t, fields) => { order.push(fields.breath); }, {
+      launch, probe: async () => ({ ok: true }), standing: async () => ({ title, breath: "om", landed: "abc1234" }), back: async () => { order.push("back"); }, tail: async () => "",
+      rests: async (t, stands) => { order.push(`rest:${t === title}:${stands.landed}`); rested(); },
+    });
+    exited(code, null);
+    await done;
+    deepStrictEqual(order, code === 0 ? ["om", "hum", "back", "rest:true:abc1234"] : ["om", "refused", "rest:true:abc1234"]);
+  }
+});

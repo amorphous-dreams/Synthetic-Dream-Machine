@@ -16,6 +16,7 @@ import { execFile } from "node:child_process";
 import { mkdtemp, rm } from "node:fs/promises";
 import { join } from "node:path";
 import { promisify } from "node:util";
+import { HOME_RECIPE, twinBurns } from "./summon-launch.mjs";
 
 const exec = promisify(execFile);
 
@@ -71,6 +72,54 @@ export function landFields({ outcome, landed, why, red, gate, seat }) {
   };
 }
 
+/** The realm the forge wiki holds: an arm's stream rests there (forge-launch.mjs `FORGE_REALM`). */
+export const FORGE_REALM = "forge";
+/** The breaths of a stream whose body still works (or waits to): a fold leaves it to its hum. */
+export const BREATHING = ["ask", "om"];
+
+/**
+ * THE LESSONS A LANDED STREAM CARRIES HOME (lar:///ha.ka.ba/memory/rulings/every-yang-names-its-yin; approved by the operator
+ * 2026-12-16): the lines its words tag `gem:` and the lines that lead `hum ·` (a hum's own summary), in order, each once. An agent
+ * tags; the fold reads. Pure.
+ */
+export function lessonsOf(text) {
+  const out = [];
+  for (const line of String(text ?? "").split(/\r?\n/)) {
+    const m = /^[ \t]*(?:[*#]+[ \t]*)?(?:gem:|hum[ \t]+·)[ \t]*(\S.*)$/i.exec(line);
+    if (m && !out.includes(m[1].trim())) out.push(m[1].trim());
+  }
+  return out;
+}
+/** The one line a fold lands on its shrine's `#/kulana`: the stream, its landed head, and its lessons. Pure. */
+export function foldLine({ stream, sha, day, lessons }) {
+  const leaf = String(stream).split("/").pop();
+  const said = lessons.length ? lessons.join(" · ") : "its hum named no lesson (no `gem:` or `hum ·` line); git holds its words";
+  return `''Folded (${day}, stream ${leaf}, landed ${sha}).'' ${said}`.replace(/\s+/g, " ");
+}
+
+/**
+ * A LANDED STREAM FOLDS (agathodaemon.folds.at-landing): KAIROS, its head lands. Its lessons append to its shrine's `#/kulana`,
+ * then the stream tiddler burns under the base it read, and its home twin with it; git holds the ashes (the forge realm's mirror).
+ * A stream whose body still breathes (`ask`, `om`) takes `landed=<sha>` and waits: its hum is then the fold's kairos (forge-launch.mjs
+ * `actOn` folds a stream that rests naming `landed`). The hands: `read(title)` -> `{ fields, hash }` or null in the forge wiki,
+ * `kulana(pet, line)`, `burn(title, hash)`, `twin(title)`, `mark(title, fields)`. Answers what moved, or why nothing did.
+ */
+export const LANDED_FIELD = "landed";
+export async function fold(stream, sha, { read, kulana, burn, twin, mark, now = () => new Date() }) {
+  const pet = /^lar:\/\/\/ha\.ka\.ba\/shrine\/spirit\/([a-z0-9][a-z0-9-]*)\//.exec(String(stream ?? ""))?.[1];
+  if (!pet) return { folded: false, why: "names no spirit's stream" };
+  const live = await read(stream);
+  if (!live?.hash) return { folded: false, why: "absent" };
+  if (BREATHING.includes(live.fields?.breath ?? "")) {
+    if (live.fields[LANDED_FIELD] !== sha) await mark(stream, { [LANDED_FIELD]: sha });
+    return { folded: false, why: `breathes ${live.fields.breath}; its hum folds it` };
+  }
+  await kulana(pet, foldLine({ stream, sha, day: now().toISOString().slice(0, 10), lessons: lessonsOf(live.fields?.text) }));
+  await burn(stream, live.hash);
+  await twin(stream).catch(() => false);
+  return { folded: true };
+}
+
 const hhmm = (now = new Date()) => now.toISOString().slice(11, 16);
 const lastLine = (error) => String(error?.stderr || error?.stdout || error?.message || error).trim().split("\n").filter(Boolean).slice(-3).join(" ").replace(/\s+/g, " ").slice(0, 400);
 
@@ -80,7 +129,7 @@ const lastLine = (error) => String(error?.stderr || error?.stdout || error?.mess
  * `release(bench)`, `scratch()` (a fresh LAR_ROOT per suite).
  */
 export async function land(open, hands) {
-  const { git, run, put, append, provision, refresh, mirror, benches, claim, release, scratch, now = () => new Date() } = hands;
+  const { git, run, put, append, provision, refresh, mirror, benches, claim, release, scratch, folds = null, now = () => new Date() } = hands;
   const heads = open.ask?.heads ?? [];
   const about = heads.map((h) => `${h.branch}@${h.sha}`).join(" ");
   const answerBoth = async (verdict) => {
@@ -92,6 +141,10 @@ export async function land(open, hands) {
         const stream = streamOf(h.branch);
         if (stream) await append(stream, `\n${verdictLine({ at: hhmm(now()), about: `${h.branch}@${h.sha}`, ...verdict })}\n`).catch(() => {});
       }
+    }
+    // THE LANDING FOLDS EACH ARM'S STREAM, after its verdict line lands there (the line rides into git with the ashes).
+    if (verdict.outcome === "landed" && folds !== null) {
+      for (const h of heads) { const stream = streamOf(h.branch); if (stream) await fold(stream, verdict.landed ?? h.sha, { ...folds, now }).catch(() => {}); }
     }
     return verdict;
   };
@@ -162,7 +215,36 @@ export function forgeHands({ mirror, benches, provision, refresh, claim, release
   const git = async (args) => (await exec("git", args, { maxBuffer: 64 * 1024 * 1024 })).stdout;
   const run = (cmd, args, opts) => exec(cmd, args, { maxBuffer: 64 * 1024 * 1024, ...opts });
   const put = (title, fields) => exec("lares", ["put", `title=${title}`, "recipe=forge", `fields=${JSON.stringify(fields)}`]);
-  const append = (title, text) => exec("lares", ["put", `title=${title}`, `append=${text}`]);
+  // An arm's stream rests in the forge wiki: the verdict lands there, never on its home twin (a twin that took words never burns).
+  const append = (title, text) => exec("lares", ["put", `title=${title}`, "recipe=forge", `append=${text}`]);
   const scratch = () => mkdtemp(join(benches, ".talos-lar-"));
-  return { git, run, put, append, provision, refresh, mirror, benches, claim, release, scratch };
+  return { git, run, put, append, provision, refresh, mirror, benches, claim, release, scratch, folds: foldHands() };
+}
+
+/** One record through the door, `{ fields, hash }`, or null where the wiki holds none. */
+export async function doorRead(title, recipe) {
+  try {
+    const { stdout } = await exec("lares", ["get", `title=${title}`, `recipe=${recipe}`, "aperture=arc", "json=true"], { maxBuffer: 16 * 1024 * 1024 });
+    const tiddler = JSON.parse(stdout)?.data?.tiddler;
+    return tiddler?.hash ? { fields: tiddler.fields ?? {}, hash: tiddler.hash } : null;
+  } catch { return null; }
+}
+/** A base-checked delete through the door; answers whether the record left. */
+export async function doorBurn(title, recipe, base) {
+  const { stdout } = await exec("lares", ["delete", `title=${title}`, `recipe=${recipe}`, `base=${base}`, "json=true"]);
+  return JSON.parse(stdout)?.ok === true;
+}
+/** The home twin's hands: read and burn in the shrine's home wiki. */
+export const homeTwinHands = () => ({ read: (title) => doorRead(title, HOME_RECIPE), remove: (title, hash) => doorBurn(title, HOME_RECIPE, hash) });
+/** Burn a forge stream's home twin where it reads twin-only. */
+export const burnHomeTwin = (title) => twinBurns(title, FORGE_REALM, homeTwinHands());
+/** The fold's real hands, over the house's doors. */
+export function foldHands() {
+  return {
+    read: (title) => doorRead(title, "forge"),
+    kulana: (pet, line) => exec("lares", ["spirit", "ah", pet, "slot=#/kulana", `add=${line}`]),
+    burn: async (title, hash) => { if (!(await doorBurn(title, "forge", hash))) throw new Error(`the stream ${title} moved past ${hash}`); },
+    twin: burnHomeTwin,
+    mark: (title, fields) => exec("lares", ["put", `title=${title}`, "recipe=forge", `fields=${JSON.stringify(fields)}`]),
+  };
 }
