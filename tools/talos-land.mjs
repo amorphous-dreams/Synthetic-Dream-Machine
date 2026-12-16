@@ -54,8 +54,9 @@ export function gatesOf(paths) {
 }
 
 /** The verdict line Talos lands in the asking spirit's working slot. Pure. */
-export function verdictLine({ at, about, outcome, landed, why, gates }) {
-  const ran = gates ? ` (gates: ${[...gates.packages.map((p) => `${p} suite`), "witnesses", ...gates.host.map((h) => `${h} owed to the host`)].join(", ")})` : "";
+export function verdictLine({ at, about, outcome, landed, why, gates, contained }) {
+  const ran = gates?.ci ? ` (gates: the build, ${gates.ci})` : gates ? ` (gates: ${[...gates.packages.map((p) => `${p} suite`), "witnesses", ...gates.host.map((h) => `${h} owed to the host`)].join(", ")})` : "";
+  if (outcome === "landed" && contained) return `[${at}] Talos: landed ${about}: contained, ${TRUNK}@${landed} already holds its every commit.`;
   if (outcome === "landed") return `[${at}] Talos: landed ${about} on ${TRUNK} as ${landed}${ran}.`;
   if (outcome === "held") return `[${at}] Talos: held ${about}: ${why}${ran}. The familiar's host seat runs the host gate and lands it.`;
   return `[${at}] Talos: refused ${about}: ${why}${ran}. Cure it on your bench, push, and ask again.`;
@@ -65,9 +66,9 @@ export function verdictLine({ at, about, outcome, landed, why, gates }) {
  * The fields that answer a crest on its record; `red` names the culprit heads' branches where the walk read them, and a held
  * crest names the `gate` the forge cannot run and the `seat` it awaits. Pure.
  */
-export function landFields({ outcome, landed, why, red, gate, seat }) {
+export function landFields({ outcome, landed, why, red, gate, seat, contained }) {
   return {
-    breath: outcome, ...(landed ? { landed } : {}), ...(why ? { why: String(why).replace(/\s+/g, " ") } : {}), ...(red?.length ? { red: red.join(" ") } : {}),
+    breath: outcome, ...(landed ? { landed } : {}), ...(contained ? { contained: "yes" } : {}), ...(why ? { why: String(why).replace(/\s+/g, " ") } : {}), ...(red?.length ? { red: red.join(" ") } : {}),
     ...(outcome === "held" ? { gate: gate ?? "", seat: seat ?? HOST_SEAT } : {}),
   };
 }
@@ -120,6 +121,41 @@ export async function fold(stream, sha, { read, kulana, burn, twin, mark, now = 
   return { folded: true };
 }
 
+/**
+ * THE HOST SEAT'S HAND ACT (the-forge #/seams 5): a held crest lands ONE named record for the seat it awaits, one per relation, so a
+ * repeated hold rewrites it. Its cure walks every held crest (`--seat`), so the record never needs to list them. Pure.
+ */
+export const HAND_ACT_DIR = "lar:///ha.ka.ba/memory/forge/hand-acts";
+export const SEAT_ACT = `${HAND_ACT_DIR}/host-seat`;
+export const SEAT_CURE = "node tools/talos-land.mjs --seat";
+export function seatActOf({ crest, gate, why }) {
+  return { kind: "hand-act", asker: "talos-sprite", relation: "host-seat", seat: HOST_SEAT, crest, gate: gate ?? "", why: String(why ?? "").replace(/\s+/g, " "), cure: SEAT_CURE, state: "asked" };
+}
+
+/**
+ * THE CREST'S GATE IN THE CATFOOD ERA (Talos #/kulana): GitHub's sharded CI judges each head the arm pushed, and the landing reads
+ * that verdict (tools/ci-verdict.mjs), never a local suite. Every head must read green at its own sha: a red head refuses by name,
+ * and a head nothing measured yet (`unread`), or a read that could not reach GitHub (`unreadable`), holds the crest for the host
+ * seat, which reads again later and lands it. Pure over the readings, in the crest's order.
+ */
+export const CI_GATE = "the CI verdict on each pushed head";
+export function ciGateOf(readings) {
+  const red = readings.filter((r) => r.state === "red");
+  if (red.length) return { outcome: "refused", red: red.map((r) => r.branch), why: red.map((r) => `CI reads ${r.branch}@${r.sha.slice(0, 10)} red: ${r.why}`).join("; ") };
+  const waits = readings.filter((r) => r.state !== "green");
+  if (waits.length) return { outcome: "held", gate: `ci-verdict ${waits.map((r) => `${r.branch}@${r.sha}`).join(" ")}`, seat: HOST_SEAT, why: waits.map((r) => `CI reads ${r.branch}@${r.sha.slice(0, 10)} ${r.state}: ${r.why}`).join("; ") };
+  return null;
+}
+/** One ci-verdict reading of a pushed head, through the reader's JSON door; an exit with no JSON reads `unreadable`. */
+export async function ciRead(branch, sha, { cwd } = {}) {
+  const script = new URL("./ci-verdict.mjs", import.meta.url).pathname;
+  let stdout = "", why = "";
+  try { ({ stdout } = await exec(process.execPath, [script, "--branch", branch, "--head", sha, "--json"], { cwd, maxBuffer: 16 * 1024 * 1024 })); }
+  catch (error) { stdout = String(error?.stdout ?? ""); why = lastLine(error); }
+  try { const v = JSON.parse(stdout); return { state: String(v.state), why: String(v.why ?? "") }; }
+  catch { return { state: "unreadable", why: why || "ci-verdict answered no reading" }; }
+}
+
 const hhmm = (now = new Date()) => now.toISOString().slice(11, 16);
 const lastLine = (error) => String(error?.stderr || error?.stdout || error?.message || error).trim().split("\n").filter(Boolean).slice(-3).join(" ").replace(/\s+/g, " ").slice(0, 400);
 
@@ -129,11 +165,14 @@ const lastLine = (error) => String(error?.stderr || error?.stdout || error?.mess
  * `release(bench)`, `scratch()` (a fresh LAR_ROOT per suite).
  */
 export async function land(open, hands) {
-  const { git, run, put, append, provision, refresh, mirror, benches, claim, release, scratch, folds = null, now = () => new Date() } = hands;
+  if (open.ask?.sweep === true) return sweepLand(open, hands);
+  const { git, run, put, append, provision, refresh, mirror, benches, claim, release, scratch, folds = null, ci = null, now = () => new Date() } = hands;
   const heads = open.ask?.heads ?? [];
   const about = heads.map((h) => `${h.branch}@${h.sha}`).join(" ");
   const answerBoth = async (verdict) => {
     await put(open.title, landFields(verdict));
+    // A held crest names the seat's hand act, so the operator's attention it costs stays visible (one record per relation).
+    if (verdict.outcome === "held") await put(SEAT_ACT, seatActOf({ crest: open.title, gate: verdict.gate, why: verdict.why })).catch(() => {});
     // A lone head's verdict is its own; a landed crest lands every head and a held crest holds every head. A red crest of many
     // bisects, so it speaks to no arm yet.
     if (heads.length === 1 || verdict.outcome !== "refused") {
@@ -175,18 +214,28 @@ export async function land(open, hands) {
       for (const c of picks) picked.add(c);
       brought++;
     }
-    if (brought === 0) return await answerBoth({ outcome: "refused", why: `nothing to land: every commit of ${about} already stands on ${TRUNK}` });
+    // CONTAINED: a crest whose every commit already stands on the trunk landed before it asked; it answers landed, never refused.
+    if (brought === 0) return await answerBoth({ outcome: "landed", contained: true, landed: base.slice(0, 10), why: `contained: every commit of ${about} already stands on ${TRUNK}@${base.slice(0, 10)}` });
     const paths = (await git(["-C", bench, "diff", "--name-only", `${base}..HEAD`])).split("\n").filter(Boolean);
     gates = gatesOf(paths);
     try { await provision(bench); }
     catch (error) { return await answerBoth({ outcome: "refused", why: `the build refused: ${lastLine(error)}`, gates }); }
-    for (const pkg of gates.packages) {
-      try { await run("npx", ["vitest", "run"], { cwd: join(bench, "packages", pkg), env: { ...process.env, LAR_ROOT: await scratch() } }); }
-      catch (error) { return await answerBoth({ outcome: "refused", why: `the ${pkg} suite reads red: ${lastLine(error)}`, gates }); }
+    if (ci !== null) {
+      // THE CATFOOD GATE: CI's verdict on each pushed head stands in for every local suite, the witnesses and the host gate.
+      gates = { ...gates, ci: CI_GATE };
+      const readings = [];
+      for (const h of heads) readings.push({ ...h, ...(await ci(h.branch, h.sha).catch((error) => ({ state: "unreadable", why: lastLine(error) }))) });
+      const stop = ciGateOf(readings);
+      if (stop) return await answerBoth({ ...stop, gates });
+    } else {
+      for (const pkg of gates.packages) {
+        try { await run("npx", ["vitest", "run"], { cwd: join(bench, "packages", pkg), env: { ...process.env, LAR_ROOT: await scratch() } }); }
+        catch (error) { return await answerBoth({ outcome: "refused", why: `the ${pkg} suite reads red: ${lastLine(error)}`, gates }); }
+      }
+      try { await run("bash", gates.witnesses, { cwd: bench }); }
+      catch (error) { return await answerBoth({ outcome: "refused", why: `the witness fleet reads red: ${lastLine(error)}`, gates }); }
+      if (gates.host.length) return await answerBoth({ outcome: "held", gate: gates.host.join(" "), seat: HOST_SEAT, why: `the change touches tools/, and ${gates.host.join(", ")} runs only at a host seat`, gates });
     }
-    try { await run("bash", gates.witnesses, { cwd: bench }); }
-    catch (error) { return await answerBoth({ outcome: "refused", why: `the witness fleet reads red: ${lastLine(error)}`, gates }); }
-    if (gates.host.length) return await answerBoth({ outcome: "held", gate: gates.host.join(" "), seat: HOST_SEAT, why: `the change touches tools/, and ${gates.host.join(", ")} runs only at a host seat`, gates });
     try { await git(["-C", bench, "push", "origin", `HEAD:refs/heads/${TRUNK}`]); }
     catch (error) {
       // The gates retry a moved target on the head's own ref, so the line names the move in their words.
@@ -204,6 +253,29 @@ export async function land(open, hands) {
   }
 }
 
+/**
+ * THE WHOLE-TIER SWEEP (the catfood era, Talos #/kulana): after a landing, GitHub's sharded CI judges the trunk whole at the sha the
+ * landing pushed, and the sweep reads that verdict on the record that asked: `landed` green, `refused` red (fix forward), `held` for
+ * the host seat while CI has not read it. It speaks to no arm's stream. No CI hand: it holds for the seat by name.
+ */
+export async function sweepLand(open, { put, refresh, git, mirror, ci = null }) {
+  const head = open.ask?.heads?.[0];
+  const answer = async (verdict) => {
+    await put(open.title, landFields(verdict));
+    if (verdict.outcome === "held") await put(SEAT_ACT, seatActOf({ crest: open.title, gate: verdict.gate, why: verdict.why })).catch(() => {});
+    return verdict;
+  };
+  if (!head) return answer({ outcome: "refused", why: "sweep-malformed: caused-by names no <target>@<sha>" });
+  if (ci === null) return answer({ outcome: "held", gate: `ci-verdict ${head.branch}@${head.sha}`, seat: HOST_SEAT, why: "this hand reads no CI" });
+  let sha = head.sha;
+  try { await refresh(head.branch); sha = (await git(["-C", mirror, "rev-parse", `${head.sha}^{commit}`])).trim(); }
+  catch (error) { return answer({ outcome: "held", gate: `ci-verdict ${head.branch}@${head.sha}`, seat: HOST_SEAT, why: `the sweep could not resolve ${head.sha}: ${lastLine(error)}` }); }
+  const reading = await ci(head.branch, sha).catch((error) => ({ state: "unreadable", why: lastLine(error) }));
+  const stop = ciGateOf([{ ...head, sha, ...reading }]);
+  if (stop) return answer(stop.outcome === "refused" ? { outcome: "refused", why: `${stop.why}: fix forward` } : stop);
+  return answer({ outcome: "landed", landed: head.sha, why: `CI reads ${head.branch}@${sha.slice(0, 10)} green: ${reading.why}` });
+}
+
 /** ONE SHIP AT A TIME: Talos walks one landing to its end before the next, so two greens never race the trunk. */
 export function talosWalk(walk = land) {
   let tail = Promise.resolve();
@@ -218,7 +290,9 @@ export function forgeHands({ mirror, benches, provision, refresh, claim, release
   // An arm's stream rests in the forge wiki: the verdict lands there, never on its home twin (a twin that took words never burns).
   const append = (title, text) => exec("lares", ["put", `title=${title}`, "recipe=forge", `append=${text}`]);
   const scratch = () => mkdtemp(join(benches, ".talos-lar-"));
-  return { git, run, put, append, provision, refresh, mirror, benches, claim, release, scratch, folds: foldHands() };
+  // The catfood era's gate: CI's verdict on each pushed head, read from the mirror (its origin names the repository).
+  const ci = (branch, sha) => ciRead(branch, sha, { cwd: mirror });
+  return { git, run, put, append, provision, refresh, mirror, benches, claim, release, scratch, ci, folds: foldHands() };
 }
 
 /** One record through the door, `{ fields, hash }`, or null where the wiki holds none. */
@@ -248,3 +322,56 @@ export function foldHands() {
     mark: (title, fields) => exec("lares", ["put", `title=${title}`, "recipe=forge", `fields=${JSON.stringify(fields)}`]),
   };
 }
+
+// ── THE HOST SEAT LANDS A HELD CREST BY MSG (the-forge #/seams 5) ──────────────────────────────────────────────────────────────
+// A held crest waits on the seat its record names. The familiar's host seat runs `node tools/talos-land.mjs --seat`: it reads every
+// crest the forge wiki holds at `held`, walks each through the same land walk with the seat's own hands (git and gh the forge
+// lacks), and answers on the crest record itself, so the pass hears the answer as the record moving (talos-ears.ts crestDoors).
+// Once no crest still reads held, the seat's hand act reads `answered`.
+
+/** The land ask a held crest carries, as the walk reads it, or null where the record holds no held crest. Pure. */
+export function seatAskOf(fields) {
+  if (!fields || fields.breath !== "held" || !String(fields.tags ?? "").split(/\s+/).includes(CREST_TAG)) return null;
+  const heads = String(fields["caused-by"] ?? "").split(/\s+/).flatMap((about) => { const m = /^(\S+)@([0-9a-f]{7,40})$/.exec(about); return m ? [{ branch: m[1], sha: m[2] }] : []; });
+  return { title: fields.title, asked: fields.asked ?? "", kind: "land", ask: { heads, target: fields.target ?? TRUNK, repo: fields.repo ?? null } };
+}
+
+/**
+ * Walk every held crest once, in title order. The ports: `titles()` the crest titles, `read(title)` -> fields or null, `walk(open)`
+ * the land walk, `put(title, fields)`. Answers each crest's verdict in order. A seat that finds none held writes nothing.
+ */
+export async function seatLands({ titles, read, walk, put }) {
+  const out = [];
+  for (const title of [...(await titles())].sort()) {
+    const open = seatAskOf(await read(title));
+    if (open === null) continue;
+    out.push({ title, ...(await walk(open)) });
+  }
+  if (out.length && out.every((v) => v.outcome !== "held")) await put(SEAT_ACT, { state: "answered" }).catch(() => {});
+  return out;
+}
+
+/** The host seat's own hands: its checkout's git as the mirror, a scratch bench root, the checkout's own provisioning. */
+export async function seatHands({ checkout = process.cwd() } = {}) {
+  const { tmpdir } = await import("node:os");
+  const mirror = (await exec("git", ["-C", checkout, "rev-parse", "--path-format=absolute", "--git-common-dir"])).stdout.trim();
+  const benches = await mkdtemp(join(tmpdir(), "talos-seat-"));
+  const hands = forgeHands({
+    mirror, benches,
+    refresh: async () => { await exec("git", ["-C", mirror, "fetch", "--prune", "origin", "+refs/heads/*:refs/remotes/origin/*"]); },
+    provision: async (bench) => { await exec(process.execPath, [join(bench, "tools/provision-worktree.mjs"), "--existing", bench], { maxBuffer: 64 * 1024 * 1024 }); },
+    claim: () => {}, release: () => {},
+  });
+  return hands;
+}
+
+async function seatMain() {
+  const hands = await seatHands();
+  const listed = async () => { const { stdout } = await exec("lares", ["get", `filter=[tag[${CREST_TAG}]]`, "recipe=forge", "json=true"], { maxBuffer: 16 * 1024 * 1024 }); return JSON.parse(stdout)?.data?.titles ?? []; };
+  const walked = await seatLands({ titles: listed, read: async (title) => (await doorRead(title, "forge"))?.fields ?? null, walk: (open) => land(open, hands), put: hands.put });
+  for (const v of walked) console.log(`talos-seat: ${v.title}: ${v.outcome}${v.why ? ` (${v.why})` : ""}`);
+  if (!walked.length) console.log("talos-seat: no crest reads held");
+  await rm(hands.benches, { recursive: true, force: true }).catch(() => {});
+}
+
+if (process.argv[1] && new URL(import.meta.url).pathname === (await import("node:fs")).realpathSync(process.argv[1]) && process.argv.includes("--seat")) await seatMain();

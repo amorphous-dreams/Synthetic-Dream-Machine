@@ -53,6 +53,8 @@ export interface BenchVotum {
   /** small: one wave of heads; whole: the crest's full sweep over the target (no heads). */
   readonly tier: "small" | "whole";
   readonly heads: readonly VotumHead[];
+  /** a whole-tier sweep: the target's sha the last landing named, so one sweep msg answers per landed trunk head. */
+  readonly at?: string;
 }
 
 /** A gate the forge cannot run: the landing holds for the seat that can, never a silent skip. */
@@ -83,6 +85,8 @@ export interface GitVerdict {
   readonly branch: string;
   readonly head?: VotumHead;
   readonly note: string;
+  /** a head the target already held before any crest carried it (the `contained` door). */
+  readonly contained?: boolean;
 }
 
 /** The injected doors: vota out, verdict entries out, the raise. */
@@ -141,6 +145,8 @@ export class GitNalu {
   private readonly live = new Map<string, GitHead>();
   private readonly seen = new Set<string>();
   private readonly nalu: AccumulateSeat<GitHead>;
+  /** the target's sha the newest landing named: the sweep reads the trunk there. */
+  private lastSha: string | undefined;
   /** heads landed since the nalu stood. */
   private landedCount = 0;
   /** heads held for a host seat since the nalu stood. */
@@ -295,7 +301,7 @@ export class GitNalu {
       const at = sha ? contained.call(this.doors, sha) : undefined;
       if (at === undefined) continue;
       this.nalu.drop((x) => x.branch === h.branch);
-      this.headVerdict("landed", h, `already in ${this.branch}@${at}: nothing to merge`);
+      this.headVerdict("landed", h, `already in ${this.branch}@${at}: nothing to merge`, true);
       this.live.delete(h.branch);
     }
   }
@@ -306,8 +312,8 @@ export class GitNalu {
   }
 
   /** A verdict on one head: it names every unanswered entry of the branch, which then leave the inbox. */
-  private headVerdict(kind: GitVerdictKind, h: GitHead, note: string): void {
-    this.doors.verdict({ kind, repo: this.repo, branch: this.branch, head: this.votumHead(h), note });
+  private headVerdict(kind: GitVerdictKind, h: GitHead, note: string, contained = false): void {
+    this.doors.verdict({ kind, repo: this.repo, branch: this.branch, head: this.votumHead(h), note, ...(contained ? { contained: true } : {}) });
     this.unanswered.delete(h.branch);
   }
 
@@ -323,6 +329,7 @@ export class GitNalu {
       this.live.delete(h.branch);
     }
     if (landed.length === 0) return;
+    if (answer.sha) this.lastSha = answer.sha;
     this.landedCount += landed.length;
     this.landings++;
     this.crestOwed = true;
@@ -415,7 +422,7 @@ export class GitNalu {
   private async sweep(): Promise<void> {
     const landings = this.landings;
     try {
-      const answer = await this.doors.offer({ repo: this.repo, branch: this.branch, tier: "whole", heads: [] });
+      const answer = await this.doors.offer({ repo: this.repo, branch: this.branch, tier: "whole", heads: [], ...(this.lastSha ? { at: this.lastSha } : {}) });
       try {
         if (answer.green) {
           this.doors.verdict({ kind: "crest-green", repo: this.repo, branch: this.branch, note: answer.note ?? "the crest reads green" });
