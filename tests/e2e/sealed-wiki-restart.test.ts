@@ -108,9 +108,10 @@ function filesHolding(dir: string, needle: string): string[] {
  * The entries one document's rest decodes to, read by a fresh Repo over a copy of that document's shard alone: a clear
  * rest loads its tiddlers; a sealed rest decodes to none (its chunks open under no key here). The store rests by fate
  * (`<store>/custody/`, `<store>/replica/`), so the shard reads where `docHomePath` names it. Null when the store holds no
- * shard for it.
+ * shard for it. A timeout, a refused load and a decode answer three outcomes apart, so silence never reads as a count.
  */
-async function recordsAtRest(store: string, url: string): Promise<number | null> {
+type RestRead = { readonly outcome: "decoded"; readonly entries: number } | { readonly outcome: "timeout" } | { readonly outcome: "refused"; readonly why: string };
+async function recordsAtRest(store: string, url: string): Promise<RestRead | null> {
   const id = url.replace(/^automerge:/, "");
   const shard = docHomePath(store, id);
   if (!statSync(shard, { throwIfNoEntry: false })?.isDirectory()) return null;
@@ -122,8 +123,9 @@ async function recordsAtRest(store: string, url: string): Promise<number | null>
       repo.find<{ tiddlers?: Record<string, unknown> }>(url as AutomergeUrl),
       new Promise<null>((r) => setTimeout(() => r(null), 15_000)),
     ]);
-    return handle ? Object.keys(handle.doc()?.tiddlers ?? {}).length : 0;
-  } catch { return 0; }
+    if (!handle) return { outcome: "timeout" };
+    return { outcome: "decoded", entries: Object.keys(handle.doc()?.tiddlers ?? {}).length };
+  } catch (e) { return { outcome: "refused", why: e instanceof Error ? e.message : String(e) }; }
   finally { await repo.shutdown().catch(() => undefined); }
 }
 /** The operator's own cleartext: the bare disk projection, whose classes stand at the house root (R1's carve-out). */
@@ -220,11 +222,15 @@ describe.runIf(staged)("a face's wiki write survives a stand-down at once and a 
     expect(floorUrl, "the boot names its floor catalog").not.toBeNull();
     expect(faceUrl, B2!.bootLog().slice(-3000)).not.toBeNull();
     // POSITIVE FIRST: a catalog that rests clear decodes to its entries off its rest alone.
-    expect(await recordsAtRest(store, floorUrl!), `the floor catalog's rest at ${floorUrl}`).toBeGreaterThan(0);
+    const floorRest = await recordsAtRest(store, floorUrl!);
+    expect(floorRest, `the floor catalog's rest at ${floorUrl}`).toMatchObject({ outcome: "decoded" });
+    expect((floorRest as { entries: number }).entries, `the floor catalog's entries at rest`).toBeGreaterThan(0);
     // The face's catalog rests at its own shard, in replica (the seal narrows to the secret home alone), apart from the floor's.
     expect(faceUrl, "the face's catalog stands apart from the floor's").not.toBe(floorUrl);
     const faceId = faceUrl!.replace(/^automerge:/, "");
     expect(docHomePath(store, faceId), "the face catalog rests in the replica home").toBe(join(store, "replica", faceId.slice(0, 2), faceId.slice(2)));
-    expect(await recordsAtRest(store, faceUrl!), `the face catalog's rest at ${faceUrl}`).toBeGreaterThan(0);
+    const faceRest = await recordsAtRest(store, faceUrl!);
+    expect(faceRest, `the face catalog's rest at ${faceUrl}`).toMatchObject({ outcome: "decoded" });
+    expect((faceRest as { entries: number }).entries, `the face catalog's entries at rest`).toBeGreaterThan(0);
   }, 60_000);
 });

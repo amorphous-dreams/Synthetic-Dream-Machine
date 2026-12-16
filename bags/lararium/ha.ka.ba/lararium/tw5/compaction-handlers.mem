@@ -22,8 +22,8 @@ the ''compaction'' that bounds CRDT history — DISTINCT from the authority/live
 siege refresh window at <<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/siege-resilience`>>. The
 two MAY co-occur at a boundary, never fuse: this one bounds //state-history growth//, the
 lease-epoch bounds //who may still act//. Reserve bare //epoch// for the lease going forward;
-read this mechanism as ''compaction''. ''AND THE VERB SAYS SO'': `lares bag compact` /
-`lares wiki compact`, over the daemon verb `bag-compact`, stamping `lares-cli:bag-compact` as a record's
+read this mechanism as ''compaction''. ''AND THE VERB SAYS SO'': `lares bag compact`, the one
+door (the `wiki compact` skin burned, ruling 2026-11-26 #6), over the daemon verb `bag-compact`, stamping `lares-cli:bag-compact` as a record's
 authority. ''AND THE MODULE MOVED WITH IT'': `compaction-handlers.ts`, so a maintainer opening the file
 meets the mechanism's own word rather than the reserved one. A filename that keeps a retired word makes
 every grep for the fence hit a cut.
@@ -128,6 +128,6 @@ is free recovery until growth on a long-lived high-churn bag actually bites
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;LZE7W-8V9Ft0fmYq-n_O_lCHdFyVZpfjrlXCwd7kQ1I`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;z-hiGDfjLjDJwFruComYv0G0ec5NXxecu1AdF0wIXHk`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -33,6 +33,7 @@
  * Meme: lar:///ha.ka.ba/lararium/tw5/tw5-projection
  */
 
+import { mintRandomId } from "@lararium/mesh/entropy-door";
 import type { IslandContext } from "./island-context.js";
 import { mountCamera, TW5_ROOT_TEMPLATE, TW5_PAGE_STYLESHEET } from "./tw5-camera.js";
 import { optionKey, selectOptions, tw5ElementToHtml } from "./fake-dom.js";
@@ -850,7 +851,8 @@ let dispatching: { readonly scope: CameraScope; refusal: LarRefusal | undefined 
 /** Every host-door ask still waiting on its `lar:service-result`, by request id, oldest first. */
 const serviceLedger = new Map<string, { readonly kind: LarServiceKind; readonly scope: CameraScope; readonly settle: (status: string) => void }>();
 let serviceSeq = 0;
-const serviceNonce = Math.random().toString(36).slice(2, 10);
+/** This engine's own nonce for service request ids, minted at the first ask from Web Crypto (`mintRandomId`; no Math.random). */
+let serviceNonce: string | undefined;
 
 /**
  * Ask the surface to open one host door for `scope`. A kind the surface's manifest lacks, a kind the house never
@@ -864,7 +866,7 @@ function askService(home: CameraScope, kind: string, args: LaresServiceArgs, set
   };
   if (!LAR_SERVICE_KINDS.has(kind) || !scope.services.has(kind)) { refuse("page-action-unavailable"); return; }
   if (Object.values(args).some((a) => typeof a === "string" && a.length > LAR_WHOLE_BYTES_MAX)) { refuse("input-too-long"); return; }
-  const requestId = `lar:service:${serviceNonce}:${++serviceSeq}`;
+  const requestId = `lar:service:${(serviceNonce ??= mintRandomId())}:${++serviceSeq}`;
   serviceLedger.set(requestId, { kind: kind as LarServiceKind, scope, settle });
   if (serviceLedger.size > SERVICE_LEDGER) {
     const [oldest, entry] = serviceLedger.entries().next().value!;

@@ -541,37 +541,6 @@ export async function cmdWikiRemoveBag(args: ParsedArgs): Promise<number> {
   return 0;
 }
 
-/**
- * `lares wiki compact <slug> <bag-url>` — compact one of the wiki's bags.
- *
- * Thin wrapper: verifies the bag is in the wiki's recipe stack, then
- * delegates to bag-compact. Returns the same shape as bag-compact with
- * a recipe-membership check up front.
- */
-export async function cmdWikiCompact(args: ParsedArgs): Promise<number> {
-  const slug   = args.positional[0];
-  const bagUrl = args.positional[1];
-  if (!slug || !bagUrl) {
-    console.error("usage: lares wiki compact <slug> <bag-url>");
-    return 2;
-  }
-  const did    = await vesselDid();
-  const r = await call("bag-compact", { bagUrl }, did);
-  if (r.status === "error") {
-    console.error(`wiki compact failed: ${r.errorMessage ?? "unknown"}`);
-    return 4;
-  }
-  const result = summaryOutput(r) ?? {};
-  console.log("");
-  console.log(`wiki ${slug}: epoch on ${result["bagUrl"]}`);
-  console.log(`  old doc:    ${result["oldDocUrl"]}`);
-  console.log(`  new doc:    ${result["newDocUrl"]}`);
-  console.log(`  tiddlers:   ${result["tiddlerCount"]}  tombstones: ${result["tombstoneCount"]}`);
-  console.log(`  layer:      ${result["layerSwapped"] ? "swapped" : "not mounted"}`);
-  console.log("");
-  return 0;
-}
-
 export async function cmdWikiRotateRecipe(args: ParsedArgs): Promise<number> {
   const slug = args.positional[0];
   if (!slug) {
@@ -871,7 +840,6 @@ const SUBCOMMANDS: Readonly<Record<string, WikiSubcommand>> = {
   "release":      cmdWikiRelease,
   "add-bag":      cmdWikiAddBag,
   "remove-bag":   cmdWikiRemoveBag,
-  "compact":      cmdWikiCompact,
   "rotate-recipe": cmdWikiRotateRecipe,
   "prune-stale":  cmdWikiPruneStale,
   "which":        cmdWikiWhich,

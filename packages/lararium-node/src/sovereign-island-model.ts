@@ -29,6 +29,7 @@ import {
 } from "@lararium/tw5";
 import { makeCidResolver, type CasTransitTransport, verifyCidBytes } from "@lararium/mesh/cas-transit";
 import { vesselRestAsker } from "@lararium/mesh/sealed-rest";
+import { mintRandomId } from "@lararium/mesh/entropy-door";
 import { seatHouseCanon } from "@lararium/mesh/kahu-canon-reach";
 import {
   type IslandMsg_Manifest,
@@ -137,7 +138,7 @@ export function runSovereignWorker(
   const restsAtVessel = vesselRestAsker({
     post: (msg) => port.postMessage(msg),
     listen: (cb) => { port.on("message", cb); return () => { port.off("message", cb); }; },
-  }, { idPrefix: `island-${process.pid}-${Math.random().toString(36).slice(2, 8)}` });
+  }, { idPrefix: `island-${process.pid}-${mintRandomId()}` });
 
   // THE BREATH, WRITTEN OFF THE MAIN THREAD (`island-breath`): each breath, ea and fault this island posts also lands in its
   // record under the house's run dir, so a reader outside the vessel sees the mount move while the vessel's main thread holds.

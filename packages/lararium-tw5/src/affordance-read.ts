@@ -88,7 +88,7 @@ export function spellsOf(textOf: TextOf, address: string, surface: AffordSurface
   return spells ? spells : line ? line.name : null;
 }
 
-/** The further spellings one surface's skin line names beside its own (`also/[[lares wiki compact]]`, comma-joined). */
+/** The further spellings one surface's skin line names beside its own (`also/[[lares floor ledger,lares floor stop]]`, comma-joined). */
 export function alsoOf(textOf: TextOf, address: string, surface: AffordSurface): string[] {
   const line = skinLine(skinLines(textOf, address), surface);
   return (line?.params["also"] ?? "").split(",").map((a) => a.trim()).filter(Boolean);
@@ -313,7 +313,7 @@ export function affordView(textOf: TextOf, title: string, view: string, surface:
     case "lines": return linesOf(textOf, address, arg, surface).map((r) => JSON.stringify(r));
     case "usage": return [usageLine(textOf, address, surface)];
     case "spells": { const s = spellsOf(textOf, address, surface); return s === null ? [] : [s]; }
-    // The skin line's further spellings, each a line the one door answers beside its own (`lares wiki compact`).
+    // The skin line's further spellings, each a line the one door answers beside its own (`lares floor ledger`).
     case "also": return alsoOf(textOf, address, surface);
     case "prose": return proseOf(textOf(`${address}${arg}`) ?? "");
     // The prose without the head's tagline: the role restated, which a surface naming the role on its own line leaves out.
