@@ -27,7 +27,7 @@ export function linesUnder(dir) {
   return total;
 }
 
-/** One row per package: its name, source lines, test lines and the ratio (null with no source). */
+/** One entry per package: its name, source lines, test lines and the ratio (null with no source). */
 export function ratios(root) {
   const pkgs = join(root, "packages");
   return readdirSync(pkgs).filter((name) => statSync(join(pkgs, name)).isDirectory()).sort().map((name) => {
@@ -37,10 +37,10 @@ export function ratios(root) {
   });
 }
 
-export function report(rows) {
-  const lines = rows.map((r) => `${r.name.padEnd(32)} ${String(r.src).padStart(8)} ${String(r.test).padStart(8)} ${r.ratio === null ? "       -" : r.ratio.toFixed(2).padStart(8)}`);
-  const src = rows.reduce((n, r) => n + r.src, 0);
-  const test = rows.reduce((n, r) => n + r.test, 0);
+export function report(entries) {
+  const lines = entries.map((r) => `${r.name.padEnd(32)} ${String(r.src).padStart(8)} ${String(r.test).padStart(8)} ${r.ratio === null ? "       -" : r.ratio.toFixed(2).padStart(8)}`);
+  const src = entries.reduce((n, r) => n + r.src, 0);
+  const test = entries.reduce((n, r) => n + r.test, 0);
   return [`${"package".padEnd(32)} ${"src".padStart(8)} ${"test".padStart(8)} ${"ratio".padStart(8)}`, ...lines,
     `${"all".padEnd(32)} ${String(src).padStart(8)} ${String(test).padStart(8)} ${(src > 0 ? (test / src).toFixed(2) : "-").padStart(8)}`].join("\n");
 }

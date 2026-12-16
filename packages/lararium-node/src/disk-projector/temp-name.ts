@@ -14,7 +14,7 @@
  */
 import { readdirSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
-import { processLives, startOf } from "@lararium/mesh/owner-lives";
+import { processLives, startOf } from "@lararium/mesh/node";
 
 /** Every projector temp carries this mark between its target's name and its writer. */
 export const PROJECTOR_TEMP_MARK = ".lar-tmp-";
@@ -43,7 +43,7 @@ export function tempWriterGone(file: string): boolean {
   if (at < 0) return false;
   const writer = /^(\d+)\.(\d+)$/.exec(name.slice(at + PROJECTOR_TEMP_MARK.length));
   if (writer === null) return false;
-  // The one liveness law (`@lararium/mesh/owner-lives`): a pid that never answers, or answers under another start tick, left.
+  // The one liveness law (`@lararium/mesh/node`): a pid that never answers, or answers under another start tick, left.
   return !processLives(Number(writer[1]), writer[2]!);
 }
 
