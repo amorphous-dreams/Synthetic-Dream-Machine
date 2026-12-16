@@ -43,7 +43,7 @@ describe("the shrine's records", () => {
     expect(isCarry(fresh)).toBe(true);
     expect(residueFilter(["lares-alpha"])).toContain(`[prefix[${STAGE_ROOT}stream/lares-alpha-]]`);
     expect(carryFilter(["lares-alpha"])).toContain(STAGE_ROOT);
-    const prefixes = [...`${residueFilter(["lares-alpha"])} ${carryFilter(["lares-alpha"])}`.matchAll(/\[prefix\[([^\]]*)\]\]/g)].map((m) => m[1]);
+    const prefixes = [...`${residueFilter(["lares-alpha"])} ${carryFilter(["lares-alpha"])}`.matchAll(/\[prefix\[([^\]]*)\]\]/g)].map((m) => m[1] ?? "");
     expect(prefixes.length).toBeGreaterThan(0);
     for (const prefix of prefixes) expect(prefix.startsWith(STAGE_ROOT), prefix).toBe(true);
   });
