@@ -1,0 +1,95 @@
+<<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>
+
+<<^ code=`&#x0001;` from=`?` to=`lar:///ha.ka.ba/lares/docs/pono/floor-road-map`>>
+<<^ code=`&#x0002;`>>
+
+```toml meta
+cacheable = true
+role      = "the floor road read whole as one state map (floor.road.reads-whole, 2026-12-16): every mark the road writes, where it rests, who reads it, which bear load and which only report, the house kinds, and the gaps still dark"
+title     = "lar:///ha.ka.ba/lares/docs/pono/floor-road-map"
+type      = "text/memetic-wikitext+tiddlywiki"
+uri-path  = "ha.ka.ba/lares/docs/pono/floor-road-map"
+```
+
+<<~ ahu slot=`#/head`>>
+
+! The floor road ~ one state map
+
+The floor law reads at <<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/w26-floor-lane`>> and its pin lane at <<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/w14-floor-pin-lane`>>. This map reads the road the code walks, end to end, as it stood on develop after `floor.carries.develop` and `floor.mounts.what-it-stages`: which marks exist, which carry load, which only report. It walks from a kūkulu that raises an image to the plugin set a running wiki serves.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/road`>>
+
+!! The road, in boot order
+
+# ''The image carries a seed.'' The floor door bakes genesis with every skin change; the image's `seed.json` names its floor manifest (`GENESIS_FLOOR_TIDDLER`). The founding record (the genesis island) never moves after founding.
+# ''The boot follows the seed'' (`seed-follow.ts`, `followSeedFloor`) at the home charter and every accepted Nexus, before any mount reads a pin: a staged earlier adoption confirms first, then `decideFloorAdopt` lays the seed's plugins offering over the pin's base (the base's engine and record indexes; the engine holds, `held: [engine]`), stages the local manifest whole, and moves the pin to `local.state = staged`. Only an answered adopt marks its seed followed.
+# ''The mount picks a floor'' (`vesselFloorCid`). A ''checkout house'' returns its own cut of the checkout canon, re-cut over the code of the local floor its Nexus stages once this boot claims that floor's attempt (`houseCode` -> `house-floor`). A ''release house'' returns the pin's manifest, a staged one only under a claimed attempt. A ''herm'' shows the carried head over the genesis code. No pin returns genesis.
+# ''One attempt per boot'' (`claimStagedFloor`): the boot writes its identity beside the staged pin and flushes before the mount; a later boot that finds another boot's attempt reads it faulted and mounts the prior.
+# ''Par settles'' (`settleStagedFloor`) once the daemon island stands: a mount that stood on the staged floor's own plugins confirms it; anything else reverts it to `local.prior` and names the cause; no attempt this boot recorded holds.
+# ''The hints re-cut'' a checkout house's floor on each settled wave under `bags/`, over the code standing then; `publishFloorMounts` moves each recipe's entry in the floor document and every island swaps on it, or raises the reboot alert.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/marks`>>
+
+!! The marks ~ load or report
+
+|!mark |!rests at |!writes it |!reads it |!bears |
+|founding record |the genesis island (`GENESIS_FLOOR_TIDDLER`, its blobs) |the founding, once |the genesis mount, the required ids, every ratchet word |load |
+|seed (offered) |the image's `seed.json` |the floor door's bake |the follow (its input); the seed offer words |load as input, report as words |
+|accept / pin |daemon doc `floor/accept/<Nexus>` |accept, adopt, settle |every mount (`floorCidToMount`), adopt, status |load |
+|local floor (`pin.local`: base, receipt, prior, state) |inside the pin |adopt (staged), confirm, revert |the mount's claim, the settle, adopt (refuses a second stage), status |load |
+|followed |daemon doc `floor/followed/<Nexus>` (seed, act) |the follow, on an answered adopt |the follow alone |load for one law: a hand's move since the follow stands, and the same seed never re-adopts over it |
+|attempt |daemon doc `floor/attempt/<Nexus>` |the claim (one per boot) |the claim (spent), the settle (cause); the settle deletes it |load (crash safety) |
+|settlement |daemon doc `floor/settle/<Nexus>` |the settle |the follow (a reverted seed stands followed); status |load for that one rule, else report |
+|checkout cut |`cache/floor/manifest` + `cache/floor/cas/` |the boot's cut, the hints, the house floor's carry |a checkout house's every mount |load |
+|house code + cut -> floor |`house-floor` (memory, one per boot) |the boot cut, `carry` |every re-cut; the settle's reading (`floorOf`) |load |
+|floor mount entries |`bags/floor/mount/<slug>` |`publishFloorMounts` |every island's live swap |load |
+|carried head |none (computed per mount) |`carriedFloorOf` |the herm's mounts |load (herm only) |
+|keeper admits |the pūlama's admitted pins |the keeper |a browser vessel's accept mount |load (browser only) |
+|seed offer / floor pin ratchet words |`genesis-compare` |nobody (pure) |status, the card, the kūkulu, the boot line |report |
+|shadow tally |the vessel's shadow file |each boot |status, the card |report |
+|floor card |kahua state `floor-<vessel>-<Nexus>` |`lares vessel floor status` |the operator |report |
+|reboot alert, restand proposal |the alert pool; `herm/floor/restand-waits` |adopt, accept |the operator |report |
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/house-kinds`>>
+
+!! Three house kinds, two code roads
+
+A release house and a herm mount a manifest whole: the pin's, or the carried one. A checkout house mounts its OWN cut and borrows only the code (engine, plugins) from the floor its Nexus stages, so its settle has to read a cut back to that floor (`house-floor.floorOf`). The two roads do one job: pick a canon and a code and mount them together.
+
+''The yin cut this map points at, not enacted here.'' Every house could mount ''canon over the claimed pin's code'': a release house's canon comes from the pin's own record indexes, a checkout house's from its checkout cut, a herm's from its carried head. Then `houseCode`, the cut -> floor map, and the carried path fold into one pick, and the settle reads the claimed pin directly. That cut moves the mount pick in `@lararium/mesh/floor-pin` for both hosts (the browser vessel included) and every floor witness; it needs its own stream.
+
+''Why `followed` stays.'' The adopt already answers `unmoved` for a seed the pin carries, and the settlement already marks a reverted seed. What remains carries the hand-stays-free law: after a person's accept moves the pin off a followed seed's local floor, the same seed must not re-adopt over the new base. Folding `followed` into the pin would break that law; folding the settlement's revert rule into `followed` would save one read and add a write to every revert. Neither cut pays.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/closed`>>
+
+!! Closed by this stream
+
+* ''The vessel's house-floor half reads under a witness.'' The code the checkout house floor carries and the cut -> floor map moved out of the vessel's closures into `packages/lararium-node/src/house-floor.ts`; the vessel binds it, and `house-floor-carries-the-staged-pin.test.ts` drives it boot by boot over a real checkout cut and the real follow, claim and settle: the staging boot mounts the seed's plugins over the base engine and par confirms; a crash at N+1 reverts at N+2 by name; the hints' re-cut keeps the carried code.
+* ''`plugins` reads one region on both sides.'' The seed side folded the operator's plugins without the grammar, house, base, floor and stock blobs; the pin side compared the whole boot set, so one house-only move printed `plugins same` beside the seed and `plugins moved` beside the pin. Both now read the operator's region (`genesis-compare` `offeringReadings`).
+* ''A seed whose skins ride the pin no longer "waits".'' Since the engine holds at the base, a seed that moved the engine still lands its skins; status and the card now name the held engine alone, never "a newer seed waits … follow at the next boot".
+* ''The pinned line names its local floor'' (base, seed, staged or confirmed), where it printed `(genesis floor) … (accepted)`.
+* ''A quiet kūkulu promises no boot.'' Where the vessel already ran the image, the seed line said "the new vessel follows it at its boot" though no vessel booted; it now says the follow stands where the standing vessel's own boot left it.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/dark`>>
+
+!! Still dark
+
+* The vessel's boot ORDER (follow before the first mount, settle after the daemon island stands) still rides only the vessel's open; no `openNodeVessel` boot test stands a checkout house with a staged pin.
+* The shadow tally's `plugins` field compares its own way; it may still read `plugins moved` where the ratchet words now read same.
+* The live proof waits on the next raise: boot lines `[floor] the house floor carries the local floor …` then `… reached par at boot and confirms`, and startup modules naming kilo with no herm-eyes or talos-ears.
+
+<<~/ahu>>
+
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;NDxPSSe4FNUt2yDtAS1Ovn71-OUApY-LS6V_l0kNz_g`>>
+
+<<^ code=`&#x0004;` to=`?`>>

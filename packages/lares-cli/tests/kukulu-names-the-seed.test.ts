@@ -37,6 +37,16 @@ describe("kukulu: the seed line after the raise", () => {
     expect(stepInPhase(out.data)).toBe("9-seed");
   });
 
+  it("RED (floor.road.reads-whole): a quiet day stood no new vessel, so the seed line promises no boot it never made", async () => {
+    const f = fakes();
+    const quiet: RitePorts = { ...f.ports, stage: async () => ({ code: 0, reading: { ...READING, current: true } }), seedOffer: offer("f2"), floorCard: async () => ({ title: CARD }) };
+    const out = await riteKukulu(quiet, {});
+    const text = f.said.join("\n");
+    expect(out.data).toMatchObject({ quiet: true, floor: { moved: true } });
+    expect(text).toContain("the vessel already runs this image and no new vessel booted this run");
+    expect(text).not.toContain("the new vessel follows it at its boot");
+  });
+
   it("a matching seed names its ratchets without reading a floor card; a failed raise carries no floor result", async () => {
     const same = fakes();
     const floorCard = vi.fn(async () => ({ title: CARD }));

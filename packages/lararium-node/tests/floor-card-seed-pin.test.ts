@@ -26,7 +26,19 @@ describe("the seed entry reads the pin", () => {
     expect(entry.detail).toContain("follow at the next boot by themselves");
     expect(entry.next).toBe("lares vessel floor seed");
   });
-  test("a moved engine keeps the offer held even where the skins stand on the pin", () => {
-    expect(entryOf(true, "moved").detail).toContain("a newer seed waits");
+  test("RED (floor.road.reads-whole): a moved engine reads held alone where the skins stand on the pin, never a newer seed that waits for a follow already done", () => {
+    const entry = entryOf(true, "moved");
+    expect(entry.state).toBe("drifts");
+    expect(entry.count).toBe(1);
+    expect(entry.carriers).toEqual(["engine"]);
+    expect(entry.detail).toContain("the pin already carries this seed's skins over the base's engine; the engine alone waits: held (engine)");
+    expect(entry.detail).not.toContain("a newer seed waits");
+    expect(entry.detail).not.toContain("follow at the next boot");
+    expect(entry.next).toBe("lares vessel floor status grain=seed");
+  });
+  test("CONTROL: a moved engine with the skins off the pin still reads the offer and the held engine both", () => {
+    const entry = entryOf(false, "moved");
+    expect(entry.detail).toContain("a newer seed waits");
+    expect(entry.detail).toContain("held (engine)");
   });
 });
