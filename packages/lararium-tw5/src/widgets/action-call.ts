@@ -26,6 +26,7 @@ module-type: widget
  */
 
 import type { TW5Wiki } from "../types/tiddlywiki.js";
+import { mintRandomId } from "@lararium/mesh/entropy-door";
 
 // TW5's evalGlobal injects require as a direct function parameter.
 declare const require: (id: string) => Record<string, WidgetConstructor>;
@@ -62,10 +63,11 @@ declare const $tw: { lares?: { call?: CallFace } } | undefined;
 const callFaceOf = (): CallFace | undefined => (typeof $tw === "undefined" ? undefined : $tw?.lares?.call);
 
 let requests = 0;
-/** This page's own nonce, so two pages' presses never share a record; the request id reads no clock. */
-const pageNonce = Math.random().toString(36).slice(2, 10);
+/** This page's own nonce, so two pages' presses never share a record; the request id reads no clock. Minted at the first
+ * press from the VM's own Web Crypto (`mintRandomId`), which refuses `entropy-absent` rather than fall back to Math.random. */
+let pageNonce: string | undefined;
 /** A request id unique within this page's life; `$request` pins one instead. */
-const nextRequest = (): string => `${pageNonce}-${(++requests).toString(36)}`;
+const nextRequest = (): string => `${(pageNonce ??= mintRandomId())}-${(++requests).toString(36)}`;
 
 /** The named params of a call: every attribute not starting with `$`, a blank value left out. */
 export function callParamsOf(attributes: Readonly<Record<string, string>>): Record<string, string> {
