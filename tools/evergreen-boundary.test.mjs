@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
-import { scanText, scanAll, scanTestText, scanUpgradeText, scanCanonText, scanCanonDatedText, scanCanonMetaText, scanConfigText, isConfigFile, blindClasses, classify, RULES, EXCEPTIONS, CEILINGS } from "./evergreen-boundary.mjs";
+import { scanText, scanAll, scanTestText, scanUpgradeText, scanCanonText, scanCanonDatedText, scanCanonMetaText, scanCanonNarrationText, scanConfigText, isConfigFile, blindClasses, classify, RULES, EXCEPTIONS, CEILINGS } from "./evergreen-boundary.mjs";
 
 const repo = fileURLToPath(new URL("../", import.meta.url));
 const cli = join(repo, "tools/evergreen-boundary.mjs");
@@ -16,7 +16,7 @@ function fixture(files, extra = []) {
       mkdirSync(join(root, rel, ".."), { recursive: true });
       writeFileSync(join(root, rel), body);
     }
-    return spawnSync(process.execPath, [cli, "--root", root, "--ceilings", "version=0,clock-decides=0,narration=0,old-shape=0,retired-test=0,upgrade-delete=0,canon-history=0,canon-dated-history=0,canon-dated-meta=0", "--no-exceptions", ...extra], { encoding: "utf8" });
+    return spawnSync(process.execPath, [cli, "--root", root, "--ceilings", "version=0,clock-decides=0,narration=0,old-shape=0,retired-test=0,upgrade-delete=0,canon-history=0,canon-dated-history=0,canon-dated-meta=0,canon-narration=0", "--no-exceptions", ...extra], { encoding: "utf8" });
   } finally { rmSync(root, { recursive: true, force: true }); }
 }
 const one = (body) => fixture({ "packages/example/src/a.ts": body });
@@ -198,7 +198,7 @@ test("E9 real corpus holds under its ceilings, each rule reads a known positive,
   assert.match(r.stdout, /clock-timer-marked [1-9]\d*/);
   assert.ok(total > 0 || RULES.filter(rule => rule !== "clock-witness" && rule !== "clock-timer-marked").every(rule => CEILINGS[rule] === 0), "the tree read no debt under standing ceilings");
   // Each new class reads a known positive in the real tree too, while its ceiling stands above zero.
-  for (const rule of ["retired-test", "upgrade-delete", "canon-history", "canon-dated-history", "canon-dated-meta"]) {
+  for (const rule of ["retired-test", "upgrade-delete", "canon-history", "canon-dated-history", "canon-dated-meta", "canon-narration"]) {
     const [, open] = r.stdout.match(new RegExp(`${rule} (\\d+)/`)) ?? [];
     assert.ok(Number(open) > 0 || CEILINGS[rule] === 0, `${rule} read nothing under a standing ceiling`);
   }
@@ -248,9 +248,21 @@ test("E13 canon-history: a history word in live canon reads; present canon and a
   const record = fixture({ "bags/lares/ha.ka.ba/lares/docs/pono/a.mem": "The gate used to read the old column.\n", "tools/a.mjs": "const x = 1;" });
   assert.equal(record.status, 0, record.stdout + record.stderr);
 });
+test("E13b canon-narration: a line in the api canon that tells how the house came to stand reads; the standing relation and a docs record do not", () => {
+  for (const body of ["kilo carries the duty in `herm-eyes`'s place.", "The pass replaces `talos-ears`.", "The listener burned into kilo as a pass.", "which the old era burned."]) {
+    assert.equal(scanCanonNarrationText("a.mem", body).length, 1, body);
+  }
+  const r = canon("A line.\nThe talos pass, folded into kilo from talos-ears, hears runs.\n"); assert.equal(r.status, 1); assert.match(r.stdout, /canon-narration +bags\/lares\/ha\.ka\.ba\/lares\/api\/pono\/a\.mem:2/);
+  // CONTROL: the standing relation reads nothing, a present-law replace reads nothing, and a docs record and a mesh record stay out of the corpus.
+  const lawful = "The talos pass hears runs where the forge's pointer names it. A put replaces the record whole.\n";
+  assert.deepEqual(scanCanonNarrationText("a.mem", lawful), []);
+  const c = canon(lawful); assert.equal(c.status, 0, c.stdout + c.stderr); assert.match(c.stdout, /canon-narration 0\/0/);
+  const outside = fixture({ "bags/lares/ha.ka.ba/lares/api/pono/a.mem": lawful, "bags/lares/ha.ka.ba/lares/docs/pono/b.mem": "which the old era burned.\n", "bags/lararium/ha.ka.ba/lararium/mesh/c.mem": "kilo carries it in `herm-eyes`'s place.\n" });
+  assert.equal(outside.status, 0, outside.stdout + outside.stderr);
+});
 test("E14 a class whose corpus holds no file reads blind", () => {
-  assert.deepEqual(blindClasses(["tools/a.mjs", "packages/x/src/a.ts"]), ["retired-test", "canon-history", "canon-dated-history", "canon-dated-meta"]);
-  assert.deepEqual(blindClasses([]), ["old-shape", "retired-test", "upgrade-delete", "canon-history", "canon-dated-history", "canon-dated-meta"]);
+  assert.deepEqual(blindClasses(["tools/a.mjs", "packages/x/src/a.ts"]), ["retired-test", "canon-history", "canon-dated-history", "canon-dated-meta", "canon-narration"]);
+  assert.deepEqual(blindClasses([]), ["old-shape", "retired-test", "upgrade-delete", "canon-history", "canon-dated-history", "canon-dated-meta", "canon-narration"]);
   assert.deepEqual(blindClasses(["packages/x/tests/a.test.ts", "packages/x/src/a.ts", "bags/lares/ha.ka.ba/lares/api/a.mem"]), []);
 });
 test("E15 a comment that names its lane, wave or slice is narration; the lowercase domain words are not", () => {

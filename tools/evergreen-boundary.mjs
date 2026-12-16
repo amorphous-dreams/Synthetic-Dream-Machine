@@ -42,7 +42,12 @@
 //                     (`RULED`, `ruled`, `ruling`, `CORRECTION`, `CORRECTED`) within 40 characters carries provenance and reads nothing;
 //   canon-dated-meta — in the same corpus, a line of the `toml meta` fence that names a date key (`date`, `written`,
 //                     a `-date` or `-on` key, `created`, `updated`, `revised`, `proposed`, `revision-note`) or carries an ISO date in any value, an authored date field:
-//                     git dates every revision, so an authored date in the meta drifts the way a version field drifts.
+//                     git dates every revision, so an authored date in the meta drifts the way a version field drifts;
+//   canon-narration — in the evergreen canon (`bags/*/…/api/**/*.mem` alone; a `docs/` tree carries history, research and
+//                     sketches), a phrase that tells how the house came to stand: the old era or road, an earlier or
+//                     former thing, a thing in another's place, a thing that replaces a named one, a thing burned, folded,
+//                     retired or renamed as, into or from another. Canon states the standing relation; a ruling's date and
+//                     words may stand as a citation.
 // A class whose corpus reads no file fails the run; each class carries a planted red and a lawful control in the self-test.
 //
 // NAMED EXCEPTIONS. Each names its rule, its file, a substring of the line it allows (never a line number), how many
@@ -54,17 +59,17 @@
 // ceiling fails and names every open finding of that rule; a rule under it passes and asks for the ceiling to come
 // down; a corpus that reads no file fails, since a zero from no reading proves nothing.
 //
-// Usage: node tools/evergreen-boundary.mjs [--list] [--root <dir> --ceilings version=N,clock-decides=N,narration=N,old-shape=N,retired-test=N,upgrade-delete=N,canon-history=N,canon-dated-history=N,canon-dated-meta=N,clock-timer=N --no-exceptions]
+// Usage: node tools/evergreen-boundary.mjs [--list] [--root <dir> --ceilings version=N,clock-decides=N,narration=N,old-shape=N,retired-test=N,upgrade-delete=N,canon-history=N,canon-dated-history=N,canon-dated-meta=N,canon-narration=N,clock-timer=N --no-exceptions]
 import { execFileSync } from "node:child_process";
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-export const RULES = ["version", "clock-decides", "clock-witness", "clock-timer", "clock-timer-marked", "narration", "old-shape", "retired-test", "upgrade-delete", "canon-history", "canon-dated-history", "canon-dated-meta"];
+export const RULES = ["version", "clock-decides", "clock-witness", "clock-timer", "clock-timer-marked", "narration", "old-shape", "retired-test", "upgrade-delete", "canon-history", "canon-dated-history", "canon-dated-meta", "canon-narration"];
 /** Today's measured open debt, per rule. RATCHET: each number may only ever come DOWN. */
 /** Rules the report counts and never caps: a stamp that testifies stays allowed. */
 export const COUNTED_ONLY = new Set(["clock-witness", "clock-timer-marked"]);
-export const CEILINGS = { version: 0, "clock-decides": 0, "clock-timer": 0, narration: 0, "old-shape": 0, "retired-test": 0, "upgrade-delete": 0, "canon-history": 0, "canon-dated-history": 0, "canon-dated-meta": 0 };
+export const CEILINGS = { version: 0, "clock-decides": 0, "clock-timer": 0, narration: 0, "old-shape": 0, "retired-test": 0, "upgrade-delete": 0, "canon-history": 0, "canon-dated-history": 0, "canon-dated-meta": 0, "canon-narration": 13 };
 export const EXCEPTIONS = [
   { rule: "version", file: "packages/lararium-browser/src/browser-vessel-identity.ts", match: "const IDB_VERSION", reason: "IndexedDB's open call takes a numeric version argument; the browser API names it." },
   { rule: "version", file: "tools/domain-registry-witness.test.mjs", match: "const names = ['lar-planted-versioned/v1'", reason: "The domain witness's self-test plants versioned domain literals in a scratch fixture to prove the witness refuses each by name." },
@@ -260,6 +265,17 @@ export function scanCanonMetaText(rel, text) {
   return findings;
 }
 
+// How the house came to stand, said in the evergreen canon: each phrase names a thing by the thing it followed.
+const CANON_NARRATION = /(?<![-\w])(?:(?:the|an?) (?:old|earlier|former) (?:era|road|module|name|skill|spelling|memory|house|build|surface|design|plugin|listener|engine|layout|table|tree)s?\b|old (?:memory )?era\b|in [`\w.-]+'s place\b|replaces `|replaced (?:by|with)\b|was (?:burned|folded|split|renamed|moved|replaced|retired|cut)\b|(?:burned|folded|retired|renamed) (?:as|into|to|from)\b)/i;
+/** Evergreen canon lines that tell how the house came to stand. */
+export function scanCanonNarrationText(rel, text) {
+  const findings = [];
+  text.split(/\r?\n/).forEach((raw, index) => {
+    if (CANON_NARRATION.test(raw)) findings.push({ rule: "canon-narration", file: rel, line: index + 1, text: raw.trim() });
+  });
+  return findings;
+}
+
 /** Live canon lines that narrate the house's past. */
 export function scanCanonText(rel, text) {
   const findings = [];
@@ -307,6 +323,8 @@ function isTestFile(rel) {
 function isUpgradeFile(rel) { return /\.(?:ts|mts|js|mjs)$/.test(rel) && !BUILT.test(rel) && /^packages\/[^/]+\/src\//.test(rel); }
 /** Live canon: a `.mem` under a bag's `api`, `mesh`, `browser` or `cli` directory; `docs/` and every other directory hold record carriers. */
 function isCanonFile(rel) { return /^bags\/[^/]+\/[^/]+\/[^/]+\/(?:.*\/)?(?:api|mesh|browser|cli)\/(?:.*\/)?[^/]+\.mem$/.test(rel) && !/\/docs\//.test(rel); }
+/** Evergreen canon: a `.mem` under a bag's `api` tree; the operator's scope reads `docs/` trees as history, research and sketches. */
+function isApiCanonFile(rel) { return /^bags\/[^/]+\/[^/]+\/[^/]+\/(?:.*\/)?api\/(?:.*\/)?[^/]+\.mem$/.test(rel) && !/\/docs\//.test(rel); }
 const CLASSES = {
   "old-shape": { has: eligible, scan: () => [] },
   "retired-test": { has: isTestFile, scan: scanTestText },
@@ -314,6 +332,7 @@ const CLASSES = {
   "canon-history": { has: isCanonFile, scan: scanCanonText },
   "canon-dated-history": { has: isCanonFile, scan: scanCanonDatedText },
   "canon-dated-meta": { has: isCanonFile, scan: scanCanonMetaText },
+  "canon-narration": { has: isApiCanonFile, scan: scanCanonNarrationText },
 };
 function walkFiles(root, dir = root) {
   const out = [];

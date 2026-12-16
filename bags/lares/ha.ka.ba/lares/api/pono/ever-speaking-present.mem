@@ -81,7 +81,7 @@ The split test for a meme: strip every date and every past-tense verb from it. I
 
 !! Witness ~ where the law gets counted
 
-* `tools/evergreen-boundary.mjs` (run by `tools/evergreen-boundary-witness.sh`) holds the mechanical floor over code, tools and live canon: the `narration` and `old-shape` classes over source comments and literals, a test-title class over test names that cite a shape the code leaves behind, `canon-history` over history words in live canon, `canon-dated-history` over a history verb within 40 characters of a date that carries no ruling marker, and `canon-dated-meta` over an authored date key (`written`, `status-date`, a `-on` key) in a live canon meta. Each class stands against a ceiling that only comes down; a named exception states its own reason in the present tense.
+* `tools/evergreen-boundary.mjs` (run by `tools/evergreen-boundary-witness.sh`) holds the mechanical floor over code, tools and live canon: the `narration` and `old-shape` classes over source comments and literals, a test-title class over test names that cite a shape the code leaves behind, `canon-history` over history words in live canon, `canon-dated-history` over a history verb within 40 characters of a date that carries no ruling marker, and `canon-dated-meta` over an authored date key (`written`, `status-date`, a `-on` key) in a live canon meta, and `canon-narration` over a phrase in an `api` tree that tells how the house came to stand (an era it left behind, a thing standing where another stood, a thing burned or merged into another); a `docs` tree carries history, research and sketches, outside it. Each class stands against a ceiling that only comes down; a named exception states its own reason in the present tense.
 * The witness reads lines, never meaning, so a sentence can pass it and still narrate (a dated scout, a sprint name, a measurement stamped with its day). A hand that writes canon reads this meme, not only the witness's verdict.
 * The working agreement that binds every spirit to the same discipline in code reads at <<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/working-procedures#/working-agreements`>>; its L-Prime companion, the verb-forward register canon keeps, reads at <<~ loulou uri=`lar:///ha.ka.ba/lares/api/mu/l-prime`>>.
 
@@ -91,7 +91,7 @@ The split test for a meme: strip every date and every past-tense verb from it. I
 
 !! Rulings
 
-# Operator ruling 2026-11-21: "the ever-speaking present" names the design the lares bag's api/docs split rests on. The memory stage held its grounds (the evergreen-tense research, its skeptic read, the first-release tense-collision fold and the lares tree survey), which the old era burned.
+# Operator ruling 2026-11-21: "the ever-speaking present" names the design the lares bag's api/docs split rests on. No memory record carries its grounds (the evergreen-tense research, its skeptic read, the first-release tense-collision fold and the lares tree survey); this ruling stands as their citation.
 
 <<~/ahu>>
 
@@ -107,6 +107,6 @@ The split test for a meme: strip every date and every past-tense verb from it. I
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;MZNhmit1_tStdTZAMB3xzi-SOoQIcJDOEeu9gwEEACI`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;GdEQ8uDUxaH6O8-J1aEqtt0MQuaE2eI_BErnOVN4ljs`>>
 
 <<^ code=`&#x0004;` to=`?`>>
