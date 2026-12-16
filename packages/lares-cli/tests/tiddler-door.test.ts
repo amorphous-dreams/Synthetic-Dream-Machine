@@ -541,7 +541,7 @@ describe("a get by filter answers in pages", () => {
   });
 
   test("the lines lens prints grep-shaped: each matching line under its full title, the page count on stderr", async () => {
-    const title = "lar:///ha.ka.ba/kahua/memory/state/handoff";
+    const title = "lar:///ha.ka.ba/memory/state/handoff";
     h.reply = { recipe: "default", filter: "[tag[x]]", entries: [{ title, fields: {}, lines: [{ n: 4, text: "The floor is green." }, { n: 9, text: "x".repeat(8), cut: true }], matches: 2 }], total: 1, next: null, asOf: "0123456789abcdef", ...by("engine.filter.pages") };
     const r = await prose(said("get", "filter=[tag[x]]", "match= is "));
     expect(r.exit).toBe(0);

@@ -17,10 +17,10 @@ function house() {
 }
 
 describe("aftermath trigger", () => {
-  // RED (era-sever): records under the prior layer's prefix stay plain tiddlers; the trigger reads the one root alone.
-  test("lane-head and seat records under the kahua layer invite nothing", () => {
+  // The trigger reads the one stage root alone: a lane-head or seat shape outside it stays a plain tiddler.
+  test("lane-head and seat records outside the stage root invite nothing", () => {
     const h = house();
-    const prior = "lar:///ha.ka.ba/kahua/memory/";
+    const prior = "lar:///ha.ka.ba/lares/memory/";
     h.store.set(`${prior}lane-head/ferry`, { title: `${prior}lane-head/ferry`, about: `spirit/ferry@${sha}`, ancestry: "in-develop" });
     h.store.set(`${prior}seat/ferry/1`, { title: `${prior}seat/ferry/1`, status: "revoked" });
     expect(triggerPass(h.wiki)).toEqual({});
@@ -65,8 +65,8 @@ describe("aftermath trigger", () => {
     expect(triggerPass(h.wiki)).toEqual({ "Bad_Lane": "waiting", ok: "waiting" });
   });
 
-  const ARRAY = [{ title: "lar:///ha.ka.ba/kahua/memory/seat/ferry/1", action: "ash", reason: "the seat stands revoked", sources: ["lar:///ha.ka.ba/kahua/memory/spirit/ferry-return-182cefd80c10"] }];
-  const BACK = "lar:///ha.ka.ba/kahua/memory/spirit/ferry-return-182cefd80c10";
+  const ARRAY = [{ title: "lar:///ha.ka.ba/memory/seat/ferry/1", action: "ash", reason: "the seat stands revoked", sources: ["lar:///ha.ka.ba/memory/spirit/ferry-return-182cefd80c10"] }];
+  const BACK = "lar:///ha.ka.ba/memory/spirit/ferry-return-182cefd80c10";
   const landed = (h: ReturnType<typeof house>, text: string, mirror: Record<string, string> = {}) => {
     h.stand();
     h.store.set(`${SEAT}ferry/1`, { title: `${SEAT}ferry/1`, status: "revoked", returned: BACK, ...mirror });

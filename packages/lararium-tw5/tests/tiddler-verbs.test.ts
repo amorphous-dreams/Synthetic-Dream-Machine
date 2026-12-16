@@ -2558,8 +2558,9 @@ describe.skipIf(wikiSkip)(`the one call: resolve, bind and dispatch through the 
     // EVERY HAS LINE NAMES ITS BAND (Iris #/bands): an inline answer rides `band/answered`, once, before the tagline.
     expect(String(called["has"]).split(" ~ ")[0]).toContain(`base/${seat.hash} band/answered`);
     expect(String(called["has"]).match(/band\//g)).toHaveLength(1);
-    // THE ENVELOPE'S VOICE names the door that answered, the seat that ran it, and the carrier that shaped it.
-    expect(called["voice"]).toEqual({ name: READS_SEAT, office: "door", seat: "registry", uri: READS_SEAT });
+    // THE STAMP SAYS ONLY WHAT IS NEW: the has line names the door and its carrier, and a registry-run door names no seat.
+    expect(called).not.toHaveProperty("voice");
+    expect(String(called["has"])).not.toContain("seat/");
     // The address and any skin's spelling reach the same door.
     expect(await r.call("lar:///engine.record.reads", { title: "Note 04" })).toMatchObject(plain);
     expect(await r.call("lares get", { title: "Note 04" })).toMatchObject(plain);
@@ -3254,11 +3255,11 @@ describe.skipIf(wikiSkip)(`msg lands an entry; a stream takes a root${skipNote}`
     expect((await r.titles(`[prefix[${STREAM_STAGE}]has[note]]`)).sort()).toEqual([String(first["title"]), String(second["title"])].sort());
   });
 
-  // RED (era-sever, 2026-12-05): one root. A stream's root and entries land under `lar:///ha.ka.ba/memory/`; a record under the
-  // kahua layer's prefix stays a plain tiddler that no stream read treats as stage.
-  test("RED: a new stream's root and entry land under memory/, and a kahua-layer tiddler of the same name founds nothing and heads nothing", async () => {
+  // One root: a stream's root and entries land under `lar:///ha.ka.ba/memory/`; a same-shaped record outside the root stays a
+  // plain tiddler that no stream read treats as stage.
+  test("RED: a new stream's root and entry land under memory/, and a same-named tiddler outside the root founds nothing and heads nothing", async () => {
     const r = await msgRig();
-    r.engine.wiki.addTiddler({ title: "lar:///ha.ka.ba/kahua/memory/stream/skein", stream: "skein", seat: "claude-code" });
+    r.engine.wiki.addTiddler({ title: "lar:///ha.ka.ba/lares/memory/stream/skein", stream: "skein", seat: "claude-code" });
     const first = await r.msg({ stream: "skein", note: "the first beat under the one root" });
     expect(String(first["title"])).toMatch(/^lar:\/\/\/ha\.ka\.ba\/memory\/stream\/skein-[0-9a-f]{8}-/);
     expect(first).toMatchObject({ root: "lar:///ha.ka.ba/memory/stream/skein", founded: true, prev: null });

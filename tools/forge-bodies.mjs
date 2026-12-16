@@ -21,18 +21,11 @@ export function bodyEvidence(texts, alive) {
   }
   return evidence;
 }
-/** The start tick the kernel gave a pid (`/proc/<pid>/stat` field 22); null where no /proc answers. A fact of the process, never a clock reading. */
-export function startOf(pid) {
-  try { const stat = readFileSync(`/proc/${pid}/stat`, 'utf8'); return stat.slice(stat.lastIndexOf(')') + 2).split(' ')[19] ?? null; } catch { return null; }
-}
-/** The kernel's word on a process: its pid answers, and where a start tick rides, that tick still names it (a recycled pid reads dead). */
-export function processLives(pid, start = null) {
-  try { process.kill(pid, 0); } catch (e) { if (e.code !== 'EPERM') return false; }
-  if (start === null) return true;
-  const now = startOf(pid);
-  return now === null || now === String(start);
-}
-const pidLives = pid => processLives(pid);
+/**
+ * Does a pid answer the kernel? The piped reader travels as one file, so it asks only this; the tick-aware owner law (pid and
+ * start tick, `processLives`) stands once, in `packages/lararium-mesh/src/owner-lives.ts`, and every other reader passes it in.
+ */
+const pidLives = pid => { try { process.kill(pid, 0); return true; } catch (e) { return e.code === 'EPERM'; } };
 // Real readers of a bench: its held logs and its provisioning marker. The marker records the provisioner's pid; that pid answering names a bench still under construction.
 export function readBench(bench, alive = pidLives) {
   const dir = resolve(bench, '.lares');

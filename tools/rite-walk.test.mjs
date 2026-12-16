@@ -149,7 +149,7 @@ test("rite-walk-wears-what-stood: a wear whose switch refused fails the step, wh
 
 // ── walk-holds-the-kahua-item ───────────────────────────────────────────────────────────────────────────────────────
 
-const KAHUA_ITEM = "lar:///ha.ka.ba/kahua/law/rite-walk";
+const KAHUA_ITEM = "lar:///ha.ka.ba/rite-walk/staged";
 const kahuaCtx = ({ list = "" } = {}) => ({
   vars: {}, wear: async (f) => ({ op: "unlock", reading: "already-unlocked", wears: f, standing: "hearth", held: true }),
   cli: async (args) => (args[0] === "kahua" ? { code: 0, stdout: list, stderr: "" } : { code: 0, stdout: "", stderr: "" }),

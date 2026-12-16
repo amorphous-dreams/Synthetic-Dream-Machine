@@ -118,7 +118,7 @@ async function stand(lane: { readonly faceDark?: (face: number) => string | null
   return { peer, open, placed, oneShot, connect, release };
 }
 
-const MEME = { recipe: "default", title: "lar:///ha.ka.ba/kahua/memory/project/steward", text: "x" };
+const MEME = { recipe: "default", title: "lar:///ha.ka.ba/memory/project/steward", text: "x" };
 
 test("RED RT1: a session wearing h1 (lent h0, h1; mount h0) asking a tiddler write refuses chore-face-not-mounted naming both faces, and nothing places", async () => {
   const v = await stand();

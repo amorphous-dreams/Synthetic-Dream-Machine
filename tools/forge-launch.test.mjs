@@ -409,7 +409,7 @@ test("a second ask for a branch still provisioning joins the first and answers t
 // the host; the same pid under another start tick reads dead, a foreign host is never stolen from, and no age clears anything.
 test("owner liveness reads the kernel's word, never an age: a recycled pid reads dead, a foreign or unreadable record stays", async () => {
   const { ownerLives, ownerRecord } = await import("./forge-launch.mjs");
-  const { processLives, startOf } = await import("./forge-reap.mjs");
+  const { processLives, startOf } = await import("../packages/lararium-mesh/src/owner-lives.ts");
   const { hostname } = await import("node:os");
   const me = JSON.parse(ownerRecord("h", process.pid));
   equal(me.start, startOf(process.pid));

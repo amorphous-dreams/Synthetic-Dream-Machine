@@ -56,11 +56,11 @@ describe("the kahua stage projects under state", () => {
   test("RED: a kahua item lands at <state>/faces/<pet name>/bags/kahua/<project>/<path>; a lar: item keeps its loci path", async () => {
     const { projector, state } = rig();
     await projector.flush(KAHUA_BAG, "lares-dev/notes/stage");
-    await projector.flush(KAHUA_BAG, "lar:///ha.ka.ba/kahua/item");
+    await projector.flush(KAHUA_BAG, "lar:///ha.ka.ba/lares/item");
     const at = join(state, "faces", "Heron", "bags", "kahua", "lares-dev", "notes", "stage.tid");
     expect(existsSync(at), `nothing at ${at}`).toBe(true);
     expect(readFileSync(at, "utf8")).toContain("title: lares-dev/notes/stage");
-    expect(existsSync(join(state, "faces", "Heron", "bags", "kahua", "ha.ka.ba", "kahua", "item.mem"))).toBe(true);
+    expect(existsSync(join(state, "faces", "Heron", "bags", "kahua", "ha.ka.ba", "lares", "item.mem"))).toBe(true);
   });
 
   test("CONTROL: nothing private appears under the workspace bags/ or wikis/", async () => {

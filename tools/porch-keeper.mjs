@@ -30,7 +30,7 @@ import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execFile, spawn } from 'node:child_process';
 import { STREAM_DIR, answerFields, answerPutArgs, shoreKeeper, shoreRecords, streamAskOf } from './forge-launch.mjs';
-import { processLives, startOf } from './forge-reap.mjs';
+import { ownerStanding, processLives, startOf } from '../packages/lararium-mesh/src/owner-lives.ts';
 import { launchPorch } from './porch-launch.mjs';
 import { streamAddressOf } from './summon-launch.mjs';
 
@@ -75,12 +75,14 @@ const BIN = join('packages', 'lares-cli', 'bin', 'lares.mjs');
 export function porchStanding(house, { probe = processLives, host = HOST, read = path => readFileSync(path, 'utf8') } = {}) {
   let raw;
   try { raw = read(join(porchRun(house), PORCH_OWNER)); } catch { return { state: 'dark', why: 'no keeper stood' }; }
-  let rec = null;
-  try { rec = JSON.parse(raw); } catch { /* unreadable */ }
-  if (!rec || typeof rec.pid !== 'number') return { state: 'dark', why: 'the owner record reads unreadable' };
-  if (rec.host !== host) return { state: 'dark', why: `the owner record names host ${rec.host}, unprobed here`, pid: rec.pid };
-  if (!probe(rec.pid, rec.start ?? null)) return { state: 'dark', why: `keeper ${rec.pid} gone`, pid: rec.pid };
-  return { state: 'standing', pid: rec.pid, release: rec.release ?? null };
+  const owner = ownerStanding(raw, host, probe);
+  if (owner.state === 'unreadable') return { state: 'dark', why: 'the owner record reads unreadable' };
+  const { pid } = owner.record;
+  if (owner.state === 'foreign') return { state: 'dark', why: `the owner record names host ${owner.record.host}, unprobed here`, pid };
+  if (owner.state === 'gone') return { state: 'dark', why: `keeper ${pid} gone`, pid };
+  let release = null;
+  try { release = JSON.parse(raw).release ?? null; } catch { /* the standing already read it whole */ }
+  return { state: 'standing', pid, release };
 }
 
 /**

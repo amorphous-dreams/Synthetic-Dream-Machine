@@ -3,8 +3,7 @@
  * lar:///ha.ka.ba/memory/rulings/kahua-names-a-layer: `kahua` names a layer, never a title path; and "it's all tiddlywiki,
  * no back compat needed").
  *
- * Every stage write and every stage read derives from `STAGE_ROOT`. Tiddlers that stand under `lar:///ha.ka.ba/kahua/`
- * stay where they stand as plain tiddlers any filter reaches by title or prefix; no code path treats them as the live stage.
+ * Every stage write and every stage read derives from `STAGE_ROOT`.
  *
  * Class words keep their names under the root (`stream/`, `seat/`, `state/`, `aftermath/`, `lane-head/`). The
  * operator's branches stand beside them: `forge/` (forge work's memories, `memory/forge/<slug>`; a Spirit's work itself rests in

@@ -40,7 +40,7 @@ const RESOLVER = join(REPO_ROOT, "packages/lares-cli/dist/src/mcp-resolve.js");
 const NODE_DIST = join(REPO_ROOT, "packages/lararium-node/dist/src/index.js");
 const TEST_DOOR = join(REPO_ROOT, "tools/unlock-test-custody.mjs");
 
-const STAGE = "lar:///ha.ka.ba/kahua/memory/";
+const STAGE = "lar:///ha.ka.ba/memory/";
 const key = (n: number): string => `feedback/note-${String(n).padStart(2, "0")}`;
 const uriOf = (n: number): string => `${STAGE}${key(n)}`;
 const NOTES = 12;
@@ -49,7 +49,7 @@ const NOTES = 12;
 const memory = (n: number): string => {
   const uri = uriOf(n);
   return `<<^ code=\`&#x0001;\` from=\`?\` to=\`${uri}\`>>\n<<^ code=\`&#x0002;\`>>\n\n\`\`\`toml meta\n` +
-    `uri-path = "ha.ka.ba/kahua/memory/${key(n)}"\nkind = "memory"\ntags = "memory ${n % 2 ? "feedback" : "project"}"\nstatus = "open"\n\`\`\`\n\n` +
+    `uri-path = "ha.ka.ba/memory/${key(n)}"\nkind = "memory"\ntags = "memory ${n % 2 ? "feedback" : "project"}"\nstatus = "open"\n\`\`\`\n\n` +
     `<<~ ahu slot=\`#/rule\`>>\n\n! Rule ${n}\n\n${n === 1 ? "The first rule stands alone." : `Rule ${n} builds on [[${uriOf(1)}]].`}\n\n<<~/ahu>>\n\n` +
     `<<~ ahu slot=\`#/why\`>>\n\n! Why ${n}\n\nBecause walk ${n} measured it.\n\n<<~/ahu>>\n\n` +
     `<<^ code=\`&#x0003;\`>>\n\n<<^ code=\`&#x0004;\` to=\`?\`>>\n`;

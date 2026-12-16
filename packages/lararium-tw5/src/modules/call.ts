@@ -887,14 +887,16 @@ function joinParams(has: string, tokens: readonly string[]): string {
   });
 }
 
-/** True where a has line's params (before the tagline) already name a band. */
-const hasBand = (has: string): boolean => {
+/** True where a has line's params (before the tagline) already name `<key>/…`. */
+const hasParam = (has: string, key: string): boolean => {
   const m = /params=(`{1,3})([\s\S]*?)\1>>$/.exec(has);
   if (m === null) return false;
   const body = m[2]!;
   const cut = body.startsWith("~ ") ? 0 : body.indexOf(" ~ ");
-  return /(^|\s)band\/\S/.test(cut < 0 ? body : body.slice(0, cut));
+  return new RegExp(`(^|\\s)${key}\\/\\S`).test(cut < 0 ? body : body.slice(0, cut));
 };
+/** True where a has line's params (before the tagline) already name a band. */
+const hasBand = (has: string): boolean => hasParam(has, "band");
 
 /**
  * THE BAND AN ANSWER RIDES (Iris #/bands, `@lararium/mesh` door-band): the band a door names on its answer (`band`), else
@@ -904,34 +906,28 @@ export function bandOf(answer: Readonly<Record<string, unknown>>): DoorBand {
   return isDoorBand(answer["band"]) ? answer["band"] : "answered";
 }
 
-/** Which seat ran the door: the registry inside the VM, the host, or a seat's own handler. */
+/** Which seat ran the door: the registry inside the VM (unstamped), the host, or a seat's own handler (`seat/<seat>`). */
 export type VoiceSeat = "registry" | "host" | "seat";
 
 /**
- * THE ENVELOPE'S `voice` (Iris #/answer): the door that answered (its address), its office, the seat that ran it, and the
- * carrier that shaped it. A relay hop rides the same field as a trace; an answer that already names a voice keeps its own.
- */
-export interface AnswerVoice { readonly name: string; readonly office: "door"; readonly seat: VoiceSeat; readonly uri: string }
-
-/**
  * STAMP: the carrier that shaped the answer rides the has line (`carrier/ bag/ base/`) and the answer's `carrier`, the band
- * rides it as `band/<band>` (Iris #/bands), and the envelope names the answering door as `voice`. A has line already standing
- * takes the params before its tagline; an answer with none gains one naming the address.
+ * rides it as `band/<band>` (Iris #/bands), and a door run past the registry names its seat there as `seat/<seat>`. The stamp
+ * says only what is new: the has line's name already names the door, and its carrier the shape, so no envelope repeats them.
+ * A has line already standing takes the params before its tagline; an answer with none gains one naming the address.
  */
 export function stampAnswer(answer: Record<string, unknown>, address: string, receipt: CallReceipt, seat: VoiceSeat = "registry"): Record<string, unknown> {
   // AN ANSWER THAT ALREADY NAMES ITS CARRIER (the cast names the `#/loop` slot that shaped it) keeps its own, the finer receipt;
-  // its has line still takes the band, and the envelope its voice.
+  // its has line still takes the band.
   const named = typeof answer["carrier"] === "object" && answer["carrier"] !== null;
   const band = bandOf(answer);
   const stamps = named ? [] : [param("carrier", receipt.carrier), param("bag", receipt.bag), param("base", receipt.base)];
   const has = typeof answer["has"] === "string" ? answer["has"] : null;
-  const tokens = has !== null && hasBand(has) ? stamps : [...stamps, param("band", band)];
+  const seated = seat === "registry" || (has !== null && hasParam(has, "seat")) ? [] : [param("seat", seat)];
+  const tokens = has !== null && hasBand(has) ? [...stamps, ...seated] : [...stamps, param("band", band), ...seated];
   const stamped = has === null
     ? `<<~ has name=\`${address}\` params=\`${tokens.join(" ")}\`>>`
     : joinParams(has, tokens);
-  const voice: AnswerVoice = { name: address, office: "door", seat, uri: named ? String((answer["carrier"] as { carrier?: unknown }).carrier ?? address) : receipt.carrier };
-  const held = typeof answer["voice"] === "object" && answer["voice"] !== null;
-  return { ...answer, has: stamped, ...(named ? {} : { carrier: receipt }), ...(held ? {} : { voice }) };
+  return { ...answer, has: stamped, ...(named ? {} : { carrier: receipt }) };
 }
 
 /** The answer a host-run (or seat-run) door gives: the plan itself, so that host runs the door with the bound params. */

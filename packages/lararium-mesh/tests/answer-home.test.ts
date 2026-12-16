@@ -47,8 +47,8 @@ describe("the answer store every realm holds", () => {
     expect(heard).toEqual([`${OUTCOME_URI_PREFIX}a`, `${EFFECT_URI_PREFIX}e1`]);
     expect(seen).toContain(`${OUTCOME_URI_PREFIX}a`);
     expect((await store.listVisible()).sort()).toEqual([`${EFFECT_URI_PREFIX}e1`, `${OUTCOME_URI_PREFIX}a`]);
-    await expect(store.put({ tiddler: { title: "lar:///ha.ka.ba/kahua/memory/not-an-answer/a" } }, origin("a"))).rejects.toBeInstanceOf(AnswerTitleForeign);
-    await expect(store.get("lar:///ha.ka.ba/kahua/memory/not-an-answer/a")).rejects.toMatchObject({ refusal: "answer-title-foreign" });
+    await expect(store.put({ tiddler: { title: "lar:///ha.ka.ba/memory/not-an-answer/a" } }, origin("a"))).rejects.toBeInstanceOf(AnswerTitleForeign);
+    await expect(store.get("lar:///ha.ka.ba/memory/not-an-answer/a")).rejects.toMatchObject({ refusal: "answer-title-foreign" });
     await store.remove(`${EFFECT_URI_PREFIX}e1`, origin("a"));
     expect(await store.get(`${EFFECT_URI_PREFIX}e1`)).toBeNull();
   });

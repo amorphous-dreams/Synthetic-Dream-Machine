@@ -31,9 +31,9 @@ The gesture (writer, reader, surveyor) names a stream's part in the weave and ne
 The lanai stands on the host, in a realm's porch: `<house>/realms/herm/lanai/<pet>-<bearing>[-<breath>]/`, beside the realm's `wikis/` and outside every walker (ingest, realm folders, pool seam, surface commit), its folder in the realm's exclude beside `repos/` (`packages/lararium-node/src/bag-paths.ts`, `REALM_LANAI_DIR`). Each room holds:
 
 * `home/` ~ the body's own harness home (`CODEX_HOME` or `CLAUDE_CONFIG_DIR`): its state and sessions, and a LINK to the host harness's credentials (`auth.json` for Codex, `.credentials.json` for Claude), never a copy; git sees no secret bytes, and the vessel, which mounts no harness home, sees a dangling link.
-* `log/` ~ the body's stdout, stderr and exit, never reaped with a bench.
+* `log/` ~ the body's stdout and stderr, never reaped with a bench.
 
-`tools/porch-launch.mjs` stands the room, takes its argv from the one launch plan (`tools/summon-launch.mjs`, doors-only), opens the logs and starts the body; the wake record takes `om` at start and `hum` at the end. Both harnesses ran there live on 2026-12-15: each read its shrine through the door with no shell, and a Codex body landed a line after a live search of upstream.
+`tools/porch-launch.mjs` stands the room, takes its argv from the one launch plan (`tools/summon-launch.mjs`, doors-only), opens the logs and starts the body; the wake record takes `om` at start and `hum` at the end. ''The room burns at its kairos'' ([[lar:///ha.ka.ba/memory/rulings/every-yang-names-its-yin]]): the hum burns it whole (the credential link burns as a link, never its target) and blanks the stream's `log`; a non-zero end first folds its log tail (stderr before stdout, a few lines, bounded) into the hum's `why`, so the refusal keeps its diagnostics on the stream. Both harnesses ran there live on 2026-12-15: each read its shrine through the door with no shell, and a Codex body landed a line after a live search of upstream.
 
 ''The keeper stands beside each raise.'' The porch keeper (`tools/porch-keeper.mjs`) runs on the host, and the raise's own tail stands it (`stand_porch` in `tools/lares-container.d/raise.sh`, closing both `up` and the restand `lares rite kukulu` walks; no shim verb): `porch-keeper.mjs stand` stops the keeper the house's owner record names, then starts one, detached, on the release `cli/current` names, its `lares` riding that release's bin. ONE KEEPER PER HOUSE by the forge's owner law: a keeper claims `<house>/run/porch/keeper.owner` (pid, start tick, host) as it starts and refuses `porch-keeper-stands` where a living other holds it. Its yin rides the next raise, which replaces the record and truncates `run/porch/keeper.log`; a dead keeper reads dark by its start tick, never by a clock. Bare `lares` names the porch (`porch: standing (keeper <pid>)` or `porch: dark (…)`) beside the hearth's own line.
 
@@ -103,6 +103,6 @@ The porch stands; the target reads the lanai as an affordance each realm declare
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;6mj-juayLZE2lWx5Dys10jVioJ7Gc6_7anWxLBqWkRY`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;uGbzr6ypHO9wKtI_bnah8Fwr5fwiwVZxoZkFFIPK_gs`>>
 
 <<^ code=`&#x0004;` to=`?`>>

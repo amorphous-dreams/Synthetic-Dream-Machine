@@ -327,9 +327,9 @@ describe("★ L9: a stage meme's title carries its stage path, never a clock or 
     expect(sink.store.size).toBe(0);
   });
 
-  // RED (era-sever): a title under the prior layer's prefix stands outside the stage, so the stage-path law reads it no more.
-  test("a title under the kahua layer's prefix stands outside the stage-path law", async () => {
-    const uri = "lar:///ha.ka.ba/kahua/memory/L9";
+  // The stage-path law reads the stage root alone: a memory segment nested under another branch stands outside it.
+  test("a title nesting memory/ below another branch stands outside the stage-path law", async () => {
+    const uri = "lar:///ha.ka.ba/lares/memory/L9";
     expect((await placeMeme({ uri, text: stageMeme(uri) }, memorySink())).decision).toBe("ingest");
   });
 

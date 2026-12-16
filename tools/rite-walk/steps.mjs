@@ -271,7 +271,7 @@ export const FACES = Object.freeze({ steward: "joshua-fontany", engineer: "joshu
 const NOTE = (face) => `lar:///ha.ka.ba/rite-walk/notes/${face}`;
 const MEMORY = stageTitleOf("project/rite-walk");
 const OFFERED = "lar:///ha.ka.ba/lares/docs/rite-walk-offered";
-const STAGED = "lar:///ha.ka.ba/kahua/law/rite-walk";
+const STAGED = "lar:///ha.ka.ba/rite-walk/staged";
 
 /** A meme carrier body for `uri`, with optional extra toml meta lines. */
 export function memeText(uri, body, meta = []) {

@@ -25,7 +25,7 @@ Iris-Sprite holds the MCP seat's Lar (<<~ loulou uri=`lar:///ha.ka.ba/lares/api/
 
 ''This shrine names the machina's deterministic voice:'' the shape every answer takes (#/answer), the band grammar every door answers on (#/bands), the refusal and its cure (#/refusal), what a dark vessel holds for the next light (#/outbox), what her ewer pours into a breathing body between its tool calls (#/ewer), and the eye each AI session holds on the house, one spirit of deterministic code that speaks through every seat and skin (#/spirit-ontology). Her templates resolve through the bag stack like any record, so a layer above canon re-shapes her voice by seating a slot over this one. Her voice changes by editing canon, never code.
 
-''The house speaks for itself.'' An answer renders through these shapes ''without her name'': no speaker header rides any human line. The envelope keeps `voice`, naming the door or seat that answered (#/answer). Her name appears in two places alone (#/mask): calls about her, and spans where the LLM side of the machina speaks through her mask, when pono.
+''The house speaks for itself.'' An answer renders through these shapes ''without her name'': no speaker header rides any human line. The has line names the door that answered, and the seat where one past the registry ran it (#/answer). Her name appears in two places alone (#/mask): calls about her, and spans where the LLM side of the machina speaks through her mask, when pono.
 
 <<~/ahu>>
 
@@ -71,7 +71,7 @@ Every answer on every surface takes one order:
 <<~ lares get=`<the next slot worth unfolding>` mu=`assert`>>
 ```
 
-''No speaker header.'' The human line opens on the has line, never on a name and a colon. The envelope carries the speaker for any reader that wants the seat: `voice: {name, office, seat, uri}` names the door or seat that answered, and a relay rides the same field as a call trace, one hop per seat the call crossed (`Iris-Sprite (Messenger) → Lares (Hearth) → Pūlama (Vestal)`).
+''No speaker header.'' The human line opens on the has line, never on a name and a colon. The has line carries the speaker for any reader that wants it: its name names the door that answered, its `carrier/` the shape, and `seat/<seat>` the seat where one past the registry (`host` or `seat`) ran it; the stamp says only what is new, so no envelope repeats them.
 
 ''The register.'' L-Prime lit (<<~ loulou uri=`lar:///ha.ka.ba/lares/api/mu/l-prime#/system-speech`>>), verb-first, one has line per answer, every `lar:` title whole, no mood words, no apology. A count rides a param, never a sentence.
 
@@ -111,9 +111,9 @@ Every door answers on one of five bands (`packages/lararium-mesh/src/door-band.t
 * ''asks'' ~ a person's hand answers (a hand act, a route, a pending removal); the line names what answers it and who may, and the call names the command for a real terminal, since no value a seat fills approves a hand act.
 * ''void'' ~ a named refusal with its runnable cure (#/refusal).
 
-''Standing at `iris.bands.ride-the-has-line`:'' every answer the one call stamps (`stampAnswer` in `packages/lararium-tw5/src/modules/call.ts`) carries `band/<band>` once, after its carrier stamps and before its tagline: the band a door names on its answer (`band`, as the oracle cast names `asks`), else `answered`. The envelope carries `voice: {name, office, seat, uri}`, the door's address, `door`, the seat that ran it (`registry`, `host` or `seat`) and the carrier that shaped it.
+''Standing at `iris.bands.ride-the-has-line`:'' every answer the one call stamps (`stampAnswer` in `packages/lararium-tw5/src/modules/call.ts`) carries `band/<band>` once, after its carrier stamps and before its tagline: the band a door names on its answer (`band`, as the oracle cast names `asks`), else `answered`. A door the host or a seat ran also rides `seat/host` or `seat/seat` there, once, after the band; a registry run names no seat, and a has line already naming its seat keeps its own.
 
-''Owed:'' no door yet names `admitted` or `owed` (no outbox stands, #/outbox), so every answer that names no band reads `answered`; answers that bypass the one call (custody frames, the glass port, the CLI's own house-down reads) carry no band; `voice` names one hop and no relay trace rides it yet.
+''Owed:'' no door yet names `admitted` or `owed` (no outbox stands, #/outbox), so every answer that names no band reads `answered`; answers that bypass the one call (custody frames, the glass port, the CLI's own house-down reads) carry no band; no relay trace rides the has line yet.
 
 <<~/ahu>>
 
@@ -132,11 +132,11 @@ A refusal answers on `band/void` in the answer's own order: the has line names t
 * ''The cure arrives as a call,'' so "refusals name cures" holds by structure: the reader runs it as written, and each skin spells it its own way.
 * ''An unknown param'' refuses by name and offers the nearest name as the cure: `refused/param-unknown`, then the call respelled with the nearest param.
 * ''Where the door knows no exact fix,'' the cure reads the carrier that refused (`<<~ lares get=`<carrier>` mu=`relate`>>`): a read always runs, so a refusal never strands its reader and never fabricates a fix.
-* ''The refusing voice'' rides the envelope (`voice`, its relay trace beside it), never the human line, so the ruling "a refusal speaks in the voice that refused" holds in the field a reader can parse.
+* ''The refusing voice'' rides the has line (the address asked and its seat), never the human line, so the ruling "a refusal speaks in the voice that refused" holds in the field a reader can parse.
 
 ''Standing at `iris.bands.ride-the-has-line`:'' every refusal the one call carries answers on `band/void` (`CallRefusal.band`, its has line as `has`, its cure as `cure`); a door's own refusal (a reactor's `VerbRefusal`) rides the same shape, its cure reading the carrier that refused where the door names none, its code and its extra facts kept.
 
-''Owed:'' a refusal names the word the caller spelled where the call refused before it routed (an unknown param refuses at bind, so its has line names `get`, not the address); a door whose prose already names its own cure keeps that cure inside the detail while its `cure` reads the carrier; a refusal carries no `voice` yet, since an error crosses the wire with its code and line alone.
+''Owed:'' a refusal names the word the caller spelled where the call refused before it routed (an unknown param refuses at bind, so its has line names `get`, not the address); a door whose prose already names its own cure keeps that cure inside the detail while its `cure` reads the carrier; a refusal names no seat yet, since an error crosses the wire with its code and line alone.
 
 <<~ ahu slot=`#/refusal/template`>>
 
@@ -217,6 +217,6 @@ Iris-Sprite stands as a Spirit the way every Spirit stands (<<~ loulou uri=`lar:
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;IuwGFxgTFw-8JTy7oDxXhEyb4UjaQZa0V7ZXNKKRR9g`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;6cE14yz1rI4l1B0zAim5BXahmcEsK0f8g2kSBzEuq1A`>>
 
 <<^ code=`&#x0004;` to=`?`>>

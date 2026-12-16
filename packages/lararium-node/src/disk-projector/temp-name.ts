@@ -12,28 +12,19 @@
  *
  * Meme: lar:///ha.ka.ba/lararium/api/disk-projection
  */
-import { readFileSync, readdirSync } from "node:fs";
+import { readdirSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
+import { processLives, startOf } from "@lararium/mesh/owner-lives";
 
 /** Every projector temp carries this mark between its target's name and its writer. */
 export const PROJECTOR_TEMP_MARK = ".lar-tmp-";
-
-/** The kernel's start tick for `pid` (field 22 of `/proc/<pid>/stat`), or null where no `/proc` answers. */
-function startTickOf(pid: number): string | null {
-  try {
-    const stat = readFileSync(`/proc/${pid}/stat`, "utf8");
-    // The command name (field 2) may hold spaces and parentheses; the fields after its closing paren start at field 3.
-    const tick = stat.slice(stat.lastIndexOf(")") + 2).split(" ")[19];
-    return tick !== undefined && /^\d+$/.test(tick) ? tick : null;
-  } catch { return null; }
-}
 
 let selfMark: string | null = null;
 /** This process's writer mark: `<pid>.<start tick>`, or the pid alone where no start tick reads. The custody claim's holder
  *  names itself to each contender by the same mark (`custody-io`). */
 export function projectorTempWriter(): string {
   if (selfMark === null) {
-    const tick = startTickOf(process.pid);
+    const tick = startOf(process.pid);
     selfMark = tick === null ? `${process.pid}` : `${process.pid}.${tick}`;
   }
   return selfMark;
@@ -44,12 +35,6 @@ export function projectorTempPath(candidate: string): string {
   return `${candidate}${PROJECTOR_TEMP_MARK}${projectorTempWriter()}`;
 }
 
-/** Does a process answer at `pid`? A process another user owns answers too (EPERM). */
-function processStands(pid: number): boolean {
-  try { process.kill(pid, 0); return true; }
-  catch (err) { return (err as NodeJS.ErrnoException).code === "EPERM"; }
-}
-
 /** True where `file` names a projector temp whose writer left; false for its live writer's temp and for any name
  *  this rule cannot read. */
 export function tempWriterGone(file: string): boolean {
@@ -58,10 +43,8 @@ export function tempWriterGone(file: string): boolean {
   if (at < 0) return false;
   const writer = /^(\d+)\.(\d+)$/.exec(name.slice(at + PROJECTOR_TEMP_MARK.length));
   if (writer === null) return false;
-  const pid = Number(writer[1]);
-  if (!processStands(pid)) return true;
-  const tick = startTickOf(pid);
-  return tick !== null && tick !== writer[2];
+  // The one liveness law (`@lararium/mesh/owner-lives`): a pid that never answers, or answers under another start tick, left.
+  return !processLives(Number(writer[1]), writer[2]!);
 }
 
 /**

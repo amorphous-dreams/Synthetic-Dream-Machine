@@ -106,7 +106,7 @@ function runClient(socketPath: string, lines: unknown[], harness: boolean): Prom
   });
 }
 
-const MEME = { recipe: "default", uri: "lar:///ha.ka.ba/kahua/memory/project/steward", text: "x" };
+const MEME = { recipe: "default", uri: "lar:///ha.ka.ba/memory/project/steward", text: "x" };
 const askerOf = (p: unknown): unknown => (p as { asker?: unknown }).asker;
 
 test("RED: a one-shot line with no seat mark, from a client a harness shell launched, places with asker seat", async () => {
