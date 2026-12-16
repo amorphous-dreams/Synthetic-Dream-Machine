@@ -40,7 +40,7 @@ Vulcan forged Talos, the bronze automaton who walked Crete's shore, letting true
 
 ''Acts as streams.'' Each crest rests as `lar:///ha.ka.ba/shrine/sprite/talos/crest-<key>` in the forge wiki's working layer, the key hashing `msg-from`, `caused-by` and `msg-to`: tag `crest`, breathing `ask`, `msg-to` the land hand (`lar:///ha.ka.ba/lararium/hand/talos-land`), `msg-from` the pass (`lar:///ha.ka.ba/lararium/kilo/talos`), `caused-by` the heads in order (`<branch>@<sha> …`), `listenable=crest-ready`, `subscribable=land`, `place=forge-node`. The hand's answer (`landed`, `refused` naming the `red` heads where it can, or `held`) closes the stream; a red crest naming no culprit bisects through smaller crests, each its own stream.
 
-''The catfood era (the operator, 2026-12-16).'' "This sits as a Talos catfood era feature flag, after beta release we'll revise the landing flows" (lar:///ha.ka.ba/memory/claude/feedback/catfood-push-ci-tests-raise-qa-live). The era names a practice, never a switch in code: no env var, no config key. Through it an arm runs the tests it writes or touches and pushes; a landing merges, builds, bakes genesis and pushes; GitHub's sharded CI judges the whole after landing; the familiar raises after each landed batch and QAs live. So the crest's gate reads CI's verdict on the pushed head, and the bench gate below serves an arm that asks for it, never a wait the landing owes. The beta release reopens every landing flow for revision.
+''The catfood era (the operator, 2026-12-16)'' stands under the Kilo integrity (lar:///ha.ka.ba/lares/docs/pono/spirit-circle/kilo#/integrity): "this sits as a Talos catfood era feature flag, after beta release we'll revise the landing flows" (lar:///ha.ka.ba/memory/claude/feedback/catfood-push-ci-tests-raise-qa-live). An era, never a switch in code. A host fact arrives only as a record a domain hand laid, so GitHub's sharded CI verdict on a pushed head reaches the pass as the sweep hand's record, and the crest reads that verdict; an arm runs the tests it writes or touches and pushes; a landing merges, builds, bakes genesis and pushes; the familiar raises after each landed batch and QAs live. A bench gate serves an arm that asks for it, never a wait the landing owes. The beta release reopens every landing flow.
 
 ''Ears.'' An arm's bench gate (`tools/bench-gate.mjs`) lands its one run fact in the herm (`$:/state/lares/ready/<pet>`, resting in the herm's temp layer); the herm's engine sends each fact over the wave channel, and the forge wiki's engine, while its pointer names `talos`, copies it under the same title and judges it there (`wave-shore.ts` `hearRuns`). Read live 2026-12-16: a probe fact put in the herm stood in the forge within the second, its heard record beside it.
 
@@ -86,6 +86,6 @@ burn: dry
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;KD9AS2srLaKWktgk4JIpbOw3tw_lB50tQv7GAdoeDQc`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;hR3UCHcXecj24OqVovStB2jpzwfXVLyYJKn3gCCXPRc`>>
 
 <<^ code=`&#x0004;` to=`?`>>
