@@ -101,6 +101,29 @@ describe("a crest lands: the forge exhales", () => {
     expect(w.get(`${CREST}k1`)![WOULD_BURN]).not.toContain("lift");
   });
 
+  it("a later landing on a branch burns the refused and held crests that carried it, and no other", () => {
+    const old = "0000000111111122222223333333444444455555";
+    const w = memory(world({ kulana: "burn: live" }));
+    w.put({ title: `${CREST}red`, breath: "refused", red: `${BRANCH}@${old}`, "caused-by": `${BRANCH}@${old} bench/bo/x@${old}` });
+    w.put({ title: `${CREST}held`, breath: "held", gate: "g", seat: "s", "caused-by": `${BRANCH}@${old}` });
+    w.put({ title: `${CREST}elsewhere`, breath: "refused", "caused-by": `bench/bo/x@${old}` });
+    w.put({ title: `${CREST}flying`, breath: "ask", "caused-by": `${BRANCH}@${old}` });
+    expect(burnPlanOf(w, `${CREST}k1`).remove).toEqual(expect.arrayContaining([`${CREST}red`, `${CREST}held`]));
+    crestLands(w, [`${CREST}k1`]);
+    expect(w.get(`${CREST}red`)).toBeUndefined();
+    expect(w.get(`${CREST}held`)).toBeUndefined();
+    expect(w.get(`${CREST}elsewhere`)).toBeDefined();
+    expect(w.get(`${CREST}flying`)).toBeDefined();
+  });
+
+  it("dry, the refused crest rides the landing's would-burn list and stays", () => {
+    const w = memory(world());
+    w.put({ title: `${CREST}red`, breath: "refused", "caused-by": `${BRANCH}@${SHA}` });
+    crestLands(w, [`${CREST}k1`]);
+    expect(w.get(`${CREST}k1`)![WOULD_BURN]).toContain(`burn ${CREST}red`);
+    expect(w.get(`${CREST}red`)).toBeDefined();
+  });
+
   it("fires on nothing that has not landed", () => {
     const w = memory(world({ crest: crest({ breath: "ask" }) }));
     expect(crestLands(w, [`${CREST}k1`, `${RUN}ari`])).toEqual([]);

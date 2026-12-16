@@ -20,6 +20,9 @@
  *                record per spirit, a line lifting once. The lift survives; nothing else of the stream's residue does.
  *   the crest    `lar:///ha.ka.ba/shrine/sprite/talos/crest-<key>` itself. KAIROS: its own landing, after its flight has read
  *                the answer.
+ *   unlanded     a crest the hand answered `refused` or `held` (`UNLANDED_BREATHS`): its verdict closed its stream and its flight
+ *                read it, yet nothing of it landed. KAIROS: a later landing of any head on a branch it carried. The set it judged
+ *                no longer stands once one of its branches moves to the trunk, and a head still owed rides again in a newer crest.
  *   would-burn   the dry list on a crest record. KAIROS: the next landing blanks it.
  *
  * FIRST LIVE RUN DRY: until Talos's `#/kulana` carries a line `burn: live`, a landing burns nothing and writes what it would
@@ -61,12 +64,28 @@ export function burnLive(kulana: string | undefined): boolean {
 /** One landed head: its bench branch and the sha the trunk took. */
 export interface LandedHead { readonly branch: string; readonly sha: string }
 
-/** The heads a landed crest carried, from its `caused-by`; a crest not landed carries none. Pure. */
-export function landedHeadsOf(crest: Fields | undefined): LandedHead[] {
-  if (crest?.["breath"] !== "landed") return [];
-  return String(crest["caused-by"] ?? "").split(/\s+/).flatMap((word) => {
+/** The heads a crest carried, from its `caused-by`, whatever its breath. Pure. */
+export function crestHeadsOf(crest: Fields | undefined): LandedHead[] {
+  return String(crest?.["caused-by"] ?? "").split(/\s+/).flatMap((word) => {
     const m = /^(\S+)@([0-9a-f]{7,40})$/.exec(word);
     return m ? [{ branch: m[1]!, sha: m[2]! }] : [];
+  });
+}
+
+/** The heads a landed crest carried, from its `caused-by`; a crest not landed carries none. Pure. */
+export function landedHeadsOf(crest: Fields | undefined): LandedHead[] {
+  return crest?.["breath"] === "landed" ? crestHeadsOf(crest) : [];
+}
+
+/** The answers that close a crest's stream with nothing landed; each such crest burns at a later landing on one of its branches. */
+export const UNLANDED_BREATHS: readonly string[] = ["refused", "held"];
+
+/** The refused or held crests (other than `except`) carrying a head on any of `branches`: what a landing on those branches burns. Pure over the wiki. */
+export function unlandedCrestsOn(wiki: Pick<BurnWiki, "get" | "titles">, branches: ReadonlySet<string>, except: string): string[] {
+  return wiki.titles(CREST).filter((title) => {
+    if (title === except) return false;
+    const f = wiki.get(title);
+    return UNLANDED_BREATHS.includes(f?.["breath"] ?? "") && crestHeadsOf(f).some((h) => branches.has(h.branch));
   });
 }
 
@@ -143,6 +162,8 @@ export function burnPlanOf(wiki: BurnWiki, crestTitle: string): BurnPlan {
     if (words["breath"] !== "hum") { breathing.push(stream); continue; }
     if (!strip.some((s) => s.title === stream)) strip.push({ title: stream, fields });
   }
+  // the refused and held crests this landing resolves: any carrying a head on a branch that just landed
+  remove.push(...unlandedCrestsOn(wiki, new Set(heads.map((h) => h.branch)), crestTitle));
   remove.push(crestTitle);
   return { remove: [...new Set(remove)].filter((t) => wiki.get(t) !== undefined), strip, lift, herm, breathing };
 }
