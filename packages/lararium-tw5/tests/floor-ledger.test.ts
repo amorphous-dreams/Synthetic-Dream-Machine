@@ -5,8 +5,10 @@
  * hearer runs one pass per change and stands only on the node island. RED-FIRST: written by floor-in-the-wiki#2.
  */
 import { describe, expect, test } from "vitest";
-import { ASK_PREFIX, FLOOR_CONFIG, HOLD_PREFIX, floorPass, lastTitle, passAsk, readmit, type Fields, type LedgerWiki } from "../src/floor-ledger.js";
-import { ledgerWikiOf, READMIT_STATE, standFloor, type FloorTw5Wiki } from "../src/modules/floor.js";
+import { ASK_PREFIX, FLOOR_CONFIG, HOLD_PREFIX, READMIT_STATE, floorPass, lastTitle, passAsk, readmit, type Fields, type LedgerWiki } from "../src/floor-ledger.js";
+import { ledgerWikiOf, type FloorTw5Wiki } from "../src/floor-wiki.js";
+import { standKilo, type KiloTw5Wiki } from "../src/modules/kilo.js";
+import { KILO_POINTER } from "../src/kilo-place.js";
 
 const G = 1024 ** 3;
 
@@ -104,7 +106,7 @@ describe("the ledger's moves", () => {
   });
 });
 
-describe("the startup module's hearer", () => {
+describe("kilo's floor pass", () => {
   function fakeTw5(): FloorTw5Wiki & { fire(titles: string[]): void; readonly store: Map<string, Record<string, unknown>> } {
     const store = new Map<string, Record<string, unknown>>();
     const hearers: ((c: Record<string, unknown>) => void)[] = [];
@@ -113,15 +115,17 @@ describe("the startup module's hearer", () => {
       getTiddler: (t) => (store.has(t) ? { fields: store.get(t)! } : undefined),
       addTiddler: (f) => { store.set(String(f["title"]), f); },
       deleteTiddler: (t) => { store.delete(t); },
-      filterTiddlers: (f) => { const p = /^\[prefix\[(.*)\]sort\[title\]\]$/.exec(f)![1]!; return [...store.keys()].filter((t) => t.startsWith(p)).sort(); },
+      filterTiddlers: (f) => { const p = /^\[prefix\[(.*)\]sort\[title\]\]$/.exec(f)?.[1]; return p === undefined ? [] : [...store.keys()].filter((t) => t.startsWith(p)).sort(); },
       addEventListener: (_type, fn) => { hearers.push(fn); },
       fire: (titles) => { for (const h of hearers) h(Object.fromEntries(titles.map((t) => [t, { modified: true }]))); },
     };
   }
 
+  const stand = (tw: FloorTw5Wiki, judge = true) => standKilo(tw as unknown as KiloTw5Wiki, { floorJudge: () => judge });
   test("a change to an ask judges it; a change elsewhere moves nothing; the readmit counter wakes the waiters", () => {
     const tw = fakeTw5();
-    standFloor(tw, () => true);
+    tw.store.set(KILO_POINTER, { title: KILO_POINTER, kumu: "kilo", passes: "floor" });
+    stand(tw);
     tw.addTiddler({ ...ask("1-1", { "c-free": String(42 * G) }) });
     tw.fire([`${ASK_PREFIX}1-1`, "$:/StoryList"]);
     expect(tw.store.get(`${HOLD_PREFIX}1-1`)).toBeDefined();
@@ -131,5 +135,17 @@ describe("the startup module's hearer", () => {
     tw.fire([READMIT_STATE]);
     expect(tw.store.get(`${ASK_PREFIX}2-2`)?.["readmit"]).toBe("1");
     expect(ledgerWikiOf(tw).titles(HOLD_PREFIX)).toEqual([`${HOLD_PREFIX}1-1`]);
+  });
+  // kilo#/passes: the pointer names the pass and the grant picks the one judge; either alone judges nothing.
+  test("a pointer naming floor with no grant, or a grant with a pointer naming no floor, leaves an ask unjudged", () => {
+    for (const [passes, judge] of [["floor", false], ["placement", true]] as const) {
+      const tw = fakeTw5();
+      tw.store.set(KILO_POINTER, { title: KILO_POINTER, kumu: "kilo", passes });
+      stand(tw, judge);
+      tw.addTiddler({ ...ask("1-1", { "c-free": String(42 * G) }) });
+      tw.fire([`${ASK_PREFIX}1-1`]);
+      expect(tw.store.get(`${ASK_PREFIX}1-1`)?.["status"]).toBeUndefined();
+      expect(tw.store.get(`${HOLD_PREFIX}1-1`)).toBeUndefined();
+    }
   });
 });

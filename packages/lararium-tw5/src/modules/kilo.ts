@@ -22,6 +22,12 @@ module-type: startup
  *   vulcan (`../vulcan-pass.ts`, lar:///ha.ka.ba/shrine/sprite/vulcan #/kulana): a bench fact, a proposal, a disk gauge, a wake
  *       stream or the pointer moving runs `vulcanPass`, which proposes reap or keep per bench in the temp/state plane and clears
  *       what its cause left; the forge wiki's pointer names it, and the reap hand answers the proposals.
+ *   aftermath (`../memory-aftermath-trigger.ts`): a lane-head fact or a seat mirror moving runs `triggerPass` over the moved lanes
+ *       alone (a hand moving `$:/state/lares/aftermath/trigger` asks the whole walk); it lays the landed lane's Aftermath
+ *       invitation in the one msg shape where none stands for its head. The memory stage's wiki's pointer names it.
+ *   floor (`../floor-ledger.ts`): a floor ledger record (`lar:///ha.ka.ba/herm/floor/…`) or the readmit counter moving runs
+ *       `floorHear`, only where the pointer names `floor` AND the island holds the vessel's judge grant (`$tw.lares.floorJudge`,
+ *       `../floor-judge-cap.ts`): every island mounting herm reads one pointer, so the grant picks the one judge.
  *   pulama (`../pulama-pass.ts`): a lei board (`$:/state/lares/pulama/board/h<face>`, the vessel's lei act landing it), a lei view
  *       or the pointer moving runs `pulamaPass`; the herm wiki's pointer names it. Each live lei's view stands; each whose lei left
  *       the board burns.
@@ -30,6 +36,8 @@ import { DIALS_ROOT } from "../flowstate-dials.js";
 import { proposePass, waveOutOfBand, HELD_OUT_MAP, LANE_HEAD, PROPOSAL, SEAT, STREAM, WAVE, type KiloWiki } from "../kilo.js";
 import { passesOf, placePass, sourceOf, KILO_POINTER, PLACE } from "../kilo-place.js";
 import { talosPass, HEARD, RUN, TALOS_PASS } from "../talos-ears.js";
+import { laneOfChange, triggerPass, AFTERMATH_PASS, TRIGGER_STATE } from "../memory-aftermath-trigger.js";
+import { floorHear, floorHears, FLOOR_PASS } from "../floor-ledger.js";
 import { pulamaPass, PULAMA_BOARD, PULAMA_LEI, PULAMA_PASS } from "../pulama-pass.js";
 import * as gates from "../talos-gates.js";
 import { vulcanPass, BENCH_FACT, DISK, PROPOSAL as VULCAN_PROPOSAL, STREAMS as VULCAN_STREAMS, VULCAN_PASS } from "../vulcan-pass.js";
@@ -74,8 +82,11 @@ export function kiloWikiOf(wiki: KiloTw5Wiki): KiloWiki {
   };
 }
 
+/** The grants a vessel lends an island, read at every change: `floorJudge` picks the one island that judges the floor. */
+export interface KiloGrants { readonly floorJudge?: () => boolean }
+
 /** Stand kilo on one wiki: it hears every change and wakes only while the wiki's own pointer stands. Answers the hearer. */
-export function standKilo(wiki: KiloTw5Wiki): (changes: Record<string, unknown>) => void {
+export function standKilo(wiki: KiloTw5Wiki, grants: KiloGrants = {}): (changes: Record<string, unknown>) => void {
   const view = kiloWikiOf(wiki);
   let busy = false;
   const hear = (changes: Record<string, unknown>): void => {
@@ -93,7 +104,11 @@ export function standKilo(wiki: KiloTw5Wiki): (changes: Record<string, unknown>)
     const hearing = passes.has(TALOS_PASS) && (pointer || titles.some((t) => t.startsWith(RUN) || t.startsWith(HEARD)));
     const forging = passes.has(VULCAN_PASS) && (pointer || titles.some((t) => t.startsWith(BENCH_FACT) || t.startsWith(VULCAN_PROPOSAL) || t.startsWith(DISK) || t.startsWith(VULCAN_STREAMS)));
     const lending = passes.has(PULAMA_PASS) && (pointer || titles.some((t) => t.startsWith(PULAMA_BOARD) || t.startsWith(PULAMA_LEI)));
-    if (!placing && owed.length === 0 && !proposing && !hearing && !forging && !lending) return;
+    // The aftermath pass reads the lanes the change moved; a hand's counter asks the whole walk.
+    const walking = passes.has(AFTERMATH_PASS) && (pointer || titles.includes(TRIGGER_STATE));
+    const lanes = passes.has(AFTERMATH_PASS) && !walking ? titles.map(laneOfChange).filter((l): l is string => l !== null) : [];
+    const judging = passes.has(FLOOR_PASS) && floorHears(titles) && grants.floorJudge?.() === true;
+    if (!placing && owed.length === 0 && !proposing && !hearing && !forging && !lending && !walking && lanes.length === 0 && !judging) return;
     busy = true;
     try {
       // A place or the pointer moving re-reads every shrine source; a source moving reads itself alone.
@@ -102,6 +117,8 @@ export function standKilo(wiki: KiloTw5Wiki): (changes: Record<string, unknown>)
       if (hearing) talosPass(view);
       if (forging) vulcanPass(view);
       if (lending) pulamaPass(view);
+      if (walking || lanes.length > 0) triggerPass(view, walking ? undefined : lanes);
+      if (judging) floorHear(view, titles);
     } finally { busy = false; }
   };
   wiki.addEventListener("change", hear);
@@ -114,5 +131,6 @@ export const synchronous = true;
 
 export function startup(): void {
   if ($tw) ($tw.lares ??= {})["talos"] = gates;
-  if ($tw?.wiki) standKilo($tw.wiki as unknown as KiloTw5Wiki);
+  const tw = $tw;
+  if (tw?.wiki) standKilo(tw.wiki as unknown as KiloTw5Wiki, { floorJudge: () => tw.lares?.floorJudge === true });
 }

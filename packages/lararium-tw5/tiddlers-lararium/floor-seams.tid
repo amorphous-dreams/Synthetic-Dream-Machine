@@ -138,7 +138,7 @@ GUARDS verb-dispatch e2e tiddler-door working-loop promotion-publish-diff
 GUARDS verb-dispatch node-e2e composer-mounts-working-first seat-settle-before-mount
 
 SEAM tiddler-meme-doors
-MOVES tiddler-meme-doors t routes/** meme-write* meme-project* delete-gate* read-gradient* modules/meme-* filters/meme-pin* house-filters*
+MOVES tiddler-meme-doors t routes/** meme-write* meme-project* delete-gate* read-gradient* modules/meme-* meme-grade* filters/meme-pin* house-filters*
 MOVES tiddler-meme-doors c commands/call* commands/meme* commands/read*
 MOVES tiddler-meme-doors m meme-provider*
 GUARDS tiddler-meme-doors e2e tiddler-door mcp-seat-binds-the-hearth recipe-parity meme-realm-bag meme-two-vessel-bag book-put-then-promote
@@ -226,7 +226,7 @@ GUARDS intent-handle-social node-e2e fleet-join-dial
 SEAM swarm-spirit-floor-queue
 MOVES swarm-spirit-floor-queue m swarm-* hand-store-* pulama-board* spirit-* spirit-shrine/* shrine-pin* island oracle-cast* ddate* oracle-loop*
 MOVES swarm-spirit-floor-queue n hand-store-wiki*
-MOVES swarm-spirit-floor-queue t floor-owes* floor-core* floor-ledger* flowstate-* floor-judge-cap* modules/floor oracle-cast-verb*
+MOVES swarm-spirit-floor-queue t floor-owes* floor-core* floor-ledger* flowstate-* floor-judge-cap* floor-wiki* oracle-cast-verb*
 MOVES swarm-spirit-floor-queue c commands/spirit* commands/lei* spirit-words* floor-gate* commands/work-floor commands/work work-door*
 GUARDS swarm-spirit-floor-queue path packages/lararium-tw5/tests/floor-owes.test.ts packages/lararium-tw5/tests/floor-core.test.ts packages/lararium-tw5/tests/floor-ledger.test.ts packages/lararium-tw5/tests/flowstate-dials.test.ts packages/lararium-tw5/tests/flowstate-gauges.test.ts packages/lararium-tw5/tests/floor-judge-grant.test.ts packages/lares-cli/tests/floor-gate.test.ts
 

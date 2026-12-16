@@ -60,10 +60,10 @@ module-type: startup
  * cascade at all, surfaces only.
  */
 
-import { framedRootOf, placeMeme, evaluateMeme, readMeme, surfaceMemeAlert, wikiMemeSink } from "../place-meme.js";
+import { framedRootOf, placeMeme, readMeme, surfaceMemeAlert, wikiMemeSink } from "../place-meme.js";
 import { quoteblockFence } from "../ingest-gate.js";
 import type { MemeSink } from "../place-meme.js";
-import { findAhuBalanceFaults } from "../meme-ast/ahu-scan.js";
+import { gradeComposedRoot as gradeRoot, type ComposedFault } from "../meme-grade.js";
 import { routeBag } from "../bag-cascade.js";
 
 type Changes = Record<string, { modified?: boolean; deleted?: boolean }>;
@@ -130,7 +130,6 @@ function unkeptBagOf(wiki: BackstopWiki, child: string, fields: Record<string, u
 
 /** One composition fault found over a (simulated or real) composed-root render — the codes to report
  *  and the prose a reader sees. `null` from the grader below means the composition reads clean. */
-interface ComposedFault { readonly codes: string[]; readonly why: string }
 
 /** Lay the listener on one wiki. Titles under placement are held so a burst of changes runs each once. */
 export function armBackstop(tw: TwBackstop, options: BackstopOptions = {}): void {
@@ -147,29 +146,11 @@ export function armBackstop(tw: TwBackstop, options: BackstopOptions = {}): void
   // unwrapping) never matches and resumes ordinary gating.
   const lastFenced = new Map<string, string>();
 
-  // ONE GRADER, read twice below: once over the real composed root, once per candidate over a
+  // ONE GRADER (`../meme-grade.ts`, the read half kilo's `grade` pass routes to), read twice below: once over the real composed root, once per candidate over a
   // SIMULATED composed root (the override sink hands back a hypothetical fenced body for exactly one
   // child, everything else reads through unchanged). Same codes, same prose, whichever altitude asks.
-  const gradeComposedRoot = async (
-    root: string, text: string, readSink: Pick<MemeSink, "titles" | "read"> = sink,
-  ): Promise<ComposedFault | null> => {
-    const receipt = await evaluateMeme({ uri: root, text }, readSink);
-    if (receipt.grade === "error") {
-      const codes = receipt.diagnostics.filter((d) => d.severity === "error").map((d) => d.code);
-      const why = receipt.warnings[0] ?? receipt.diagnostics[0]?.message ?? "the carrier does not hold together";
-      return { codes, why };
-    }
-    // WIDENING (#/quoteblock-floor, option (iv)): the three-way gate's NOOP-equivalence leg grades
-    // below error here even though an unclosed ahu or a stray closer corrupted the COMPOSED root —
-    // the dangling opener eats the parent's closer, or the orphan closes the parent early. The
-    // ahu-scan stack already knows both shapes; raise them on the SAME rail, at the SAME composed
-    // altitude, without touching the root door gate's own ingest grades.
-    const balanceFaults = findAhuBalanceFaults(text);
-    if (balanceFaults.length > 0) {
-      return { codes: [...new Set(balanceFaults.map((f) => f.code))], why: "the composed root's ahu blocks do not balance" };
-    }
-    return null;
-  };
+  const gradeComposedRoot = (root: string, text: string, readSink: Pick<MemeSink, "titles" | "read"> = sink): Promise<ComposedFault | null> =>
+    gradeRoot(root, text, readSink);
 
   // A read-through sink that answers one child's fields as a HYPOTHETICAL fenced body, everything
   // else exactly as the live sink reads it — lets the grader run over "what if THIS child were

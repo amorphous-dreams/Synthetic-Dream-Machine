@@ -110,6 +110,11 @@ export class ReactionGraph {
     return result;
   }
 
+  /** The wires whose source end names `uri`: one index read, never a walk of every wire (kilo's Background-Filter-Creep). */
+  bindingsFrom(uri: string): readonly ReactionBinding[] {
+    return this._byFrom.get(uri) ?? [];
+  }
+
   /** Replace the entire binding set; each binding stands as declared by its own source. */
   load(bindings: ReactionBinding[]): void {
     this._byOwner.clear();

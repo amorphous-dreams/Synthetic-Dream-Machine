@@ -20,7 +20,9 @@ import type { LarDoc } from "@lararium/mesh/base-doc";
 import { buildWikiMountSpec } from "../src/vessel-steps.js";
 import { makeVesselResidency } from "../src/vessel-residency-wiring.js";
 import { ASK_PREFIX, HOLD_PREFIX } from "../src/floor-ledger.js";
-import { standFloor, type FloorTw5Wiki } from "../src/modules/floor.js";
+import { type FloorTw5Wiki } from "../src/floor-wiki.js";
+import { standKilo, type KiloTw5Wiki } from "../src/modules/kilo.js";
+import { KILO_POINTER } from "../src/kilo-place.js";
 import { hasFloorJudge } from "../src/floor-judge-cap.js";
 import type { IslandContext } from "../src/island-context.js";
 
@@ -80,14 +82,14 @@ describe("G2 the residency wiring grants the judge to the slugs its vessel names
 
 describe("G3 the hearer judges only under the lent grant", () => {
   function fakeTw5(): FloorTw5Wiki & { fire(titles: string[]): void; readonly store: Map<string, Record<string, unknown>> } {
-    const store = new Map<string, Record<string, unknown>>();
+    const store = new Map<string, Record<string, unknown>>([[KILO_POINTER, { title: KILO_POINTER, kumu: "kilo", passes: "floor" }]]);
     const hearers: ((c: Record<string, unknown>) => void)[] = [];
     return {
       store,
       getTiddler: (t) => (store.has(t) ? { fields: store.get(t)! } : undefined),
       addTiddler: (f) => { store.set(String(f["title"]), f); },
       deleteTiddler: (t) => { store.delete(t); },
-      filterTiddlers: (f) => { const p = /^\[prefix\[(.*)\]sort\[title\]\]$/.exec(f)![1]!; return [...store.keys()].filter((t) => t.startsWith(p)).sort(); },
+      filterTiddlers: (f) => { const p = /^\[prefix\[(.*)\]sort\[title\]\]$/.exec(f)?.[1]; return p === undefined ? [] : [...store.keys()].filter((t) => t.startsWith(p)).sort(); },
       addEventListener: (_type, fn) => { hearers.push(fn); },
       fire: (titles) => { for (const h of hearers) h(Object.fromEntries(titles.map((t) => [t, { modified: true }]))); },
     };
@@ -105,7 +107,7 @@ describe("G3 the hearer judges only under the lent grant", () => {
   test("ungranted, an ask stays unjudged; the cap lends the grant, judges the waiting ask, and withdraws at teardown", async () => {
     const tw = fakeTw5();
     const { $tw, ctx } = islandOf(tw, true);
-    standFloor(tw, () => $tw.lares?.["floorJudge"] === true);
+    standKilo(tw as unknown as KiloTw5Wiki, { floorJudge: () => $tw.lares?.["floorJudge"] === true });
     tw.addTiddler(ask("1-1"));
     tw.fire([`${ASK_PREFIX}1-1`]);
     expect(tw.store.get(`${ASK_PREFIX}1-1`)?.["status"]).toBeUndefined();
@@ -124,10 +126,20 @@ describe("G3 the hearer judges only under the lent grant", () => {
     expect($tw.lares?.["floorJudge"]).toBeUndefined();
   });
 
+  test("a granted island whose kilo pointer names no floor lends the grant and judges no waiting ask", async () => {
+    const tw = fakeTw5();
+    tw.store.delete(KILO_POINTER);
+    const { $tw, ctx } = islandOf(tw, true);
+    tw.addTiddler(ask("1-1"));
+    await hasFloorJudge().onEa!(ctx);
+    expect($tw.lares?.["floorJudge"]).toBe(true);
+    expect(tw.store.get(`${ASK_PREFIX}1-1`)?.["status"]).toBeUndefined();
+  });
+
   test("an island granted nothing (a browser view on herm) lends nothing and judges nothing", async () => {
     const tw = fakeTw5();
     const { $tw, ctx } = islandOf(tw, false);
-    standFloor(tw, () => $tw.lares?.["floorJudge"] === true);
+    standKilo(tw as unknown as KiloTw5Wiki, { floorJudge: () => $tw.lares?.["floorJudge"] === true });
     tw.addTiddler(ask("1-1"));
     await hasFloorJudge().onEa!(ctx);
     tw.fire([`${ASK_PREFIX}1-1`]);

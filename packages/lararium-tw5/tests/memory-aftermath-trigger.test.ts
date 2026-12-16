@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { LANE_HEAD, INVITATION, SEAT, triggerPass, type TriggerWiki } from "../src/memory-aftermath-trigger.js";
+import { LANE_HEAD, INVITATION, SEAT, AFTERMATH, laneOfChange, triggerPass, type TriggerWiki } from "../src/memory-aftermath-trigger.js";
 
 const sha = "a".repeat(40);
 function house() {
@@ -17,6 +17,24 @@ function house() {
 }
 
 describe("aftermath trigger", () => {
+  // kilo's aftermath pass (lar:///ha.ka.ba/lares/docs/pono/spirit-circle/kilo#/passes): the changed lanes alone, the one msg shape.
+  test("a pass handed the changed lanes reads those lanes alone; a named lane with no head waits unwritten", () => {
+    const h = house(); h.stand("ferry"); h.stand("bridge");
+    expect(triggerPass(h.wiki, ["ferry", "ghost"])).toEqual({ ferry: "invited" });
+    expect(h.store.has(`${INVITATION}bridge`)).toBe(false);
+    expect(triggerPass(h.wiki)).toEqual({ bridge: "invited", ferry: "standing" });
+  });
+  test("a changed title names its lane: a lane-head fact or a seat mirror, nothing else", () => {
+    expect(laneOfChange(`${LANE_HEAD}ferry`)).toBe("ferry");
+    expect(laneOfChange(`${SEAT}ferry/3`)).toBe("ferry");
+    expect(laneOfChange(`${INVITATION}ferry`)).toBe(null);
+    expect(laneOfChange("lar:///ha.ka.ba/memory/stream/ferry")).toBe(null);
+  });
+  test("the invitation lands in the one msg shape: the landed head caused it, kilo's aftermath pass sent it", () => {
+    const h = house(); h.stand();
+    triggerPass(h.wiki);
+    expect(h.store.get(`${INVITATION}ferry`)).toMatchObject({ "msg-to": `${INVITATION}ferry`, "msg-from": AFTERMATH, "caused-by": `spirit/ferry@${sha}`, listenable: "lane-landed", subscribable: "aftermath" });
+  });
   // The trigger reads the one stage root alone: a lane-head or seat shape outside it stays a plain tiddler.
   test("lane-head and seat records outside the stage root invite nothing", () => {
     const h = house();
