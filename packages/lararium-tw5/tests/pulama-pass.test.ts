@@ -15,7 +15,7 @@ function mapWiki(seed: Record<string, Record<string, string>> = {}): PulamaWiki 
   return {
     held, writes: () => writes,
     get: (t) => held.get(t),
-    put: (f) => { writes++; held.set(f["title"]!, { ...f }); },
+    put: (f) => { writes++; held.set(f["title"]!, { ...f, title: f["title"]! }); },
     remove: (t) => { writes++; held.delete(t); },
     titles: (p) => [...held.keys()].filter((t) => t.startsWith(p)).sort(),
   };
@@ -79,7 +79,7 @@ describe("kilo wakes the pulama pass only where its pointer names it", () => {
     let listener: (c: Record<string, unknown>) => void = () => {};
     return {
       getTiddler: (t) => (held.has(t) ? { fields: held.get(t)! } : undefined),
-      addTiddler: (f) => { held.set(String(f["title"]), Object.fromEntries(Object.entries(f).map(([k, v]) => [k, String(v)]))); },
+      addTiddler: (f) => { held.set(String(f["title"]), { ...Object.fromEntries(Object.entries(f).map(([k, v]) => [k, String(v)])), title: String(f["title"]) }); },
       deleteTiddler: (t) => { held.delete(t); },
       filterTiddlers: (filter) => {
         const m = /^\[prefix\[(.*)\]sort\[title\]\]$/.exec(filter);

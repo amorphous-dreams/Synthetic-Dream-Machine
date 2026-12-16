@@ -98,6 +98,7 @@ export function homedInTheKahuWorkingLayer(address: string): boolean {
  * the corpus. The class names that prefix exactly, and the corpus test holds its own ceiling for it.
  */
 export function homedInTheMemoryStage(address: string): boolean {
-  // A canon citation of a prior-era record names a plain tiddler, so the class keeps reading both prefixes for the edge check alone.
-  return /^ha\.ka\.ba\/(?:kahua\/)?memory\/[^/]+\/[^/]+$/.test(address);
+  // A canon citation of a prior-era record names a plain tiddler, so the class keeps reading both prefixes for the edge check alone;
+  // the stage runs as deep as its branches (memory/forge/research/<slug>, memory/claude/<type>/<slug>).
+  return /^ha\.ka\.ba\/(?:kahua\/)?memory\/[^/]+(?:\/[^/]+)+$/.test(address);
 }

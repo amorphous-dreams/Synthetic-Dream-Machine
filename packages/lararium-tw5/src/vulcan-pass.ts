@@ -205,9 +205,9 @@ export function dockerDfOf(text: string): Partial<Record<DiskKind, number>> {
   const kinds: Record<string, DiskKind> = { Images: "docker-images", "Local Volumes": "docker-volumes", "Build Cache": "build-cache" };
   const out: Partial<Record<DiskKind, number>> = {};
   for (const line of text.split("\n")) {
-    let row: { Type?: string; Size?: string };
-    try { row = JSON.parse(line); } catch { continue; }
-    const kind = kinds[row.Type ?? ""], bytes = bytesOf(row.Size ?? "");
+    let entry: { Type?: string; Size?: string };
+    try { entry = JSON.parse(line); } catch { continue; }
+    const kind = kinds[entry.Type ?? ""], bytes = bytesOf(entry.Size ?? "");
     if (kind && bytes !== null) out[kind] = bytes;
   }
   return out;
