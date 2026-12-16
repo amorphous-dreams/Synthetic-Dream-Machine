@@ -6,7 +6,7 @@ import { basename, dirname, join } from "node:path";
 import { promisify } from "node:util";
 import { createHash, randomUUID } from "node:crypto";
 import { fileURLToPath } from "node:url";
-import { existsSync, watch } from "node:fs";
+import { existsSync, realpathSync, watch } from "node:fs";
 import { hostname } from "node:os";
 import { run, LAUNCH_CAPS, capGround, bearingWord, streamAddressOf, wakeLineOfStream, wakeOfLine } from "./summon-launch.mjs";
 import { reap, readBench } from "./forge-reap.mjs";
@@ -833,7 +833,9 @@ export function watchDoor(socket, hear, { watchFn = watch, exists = existsSync, 
   return { close: () => { closed = true; try { held?.close(); } catch { /* already closed */ } } };
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+// The forge runs this entry through /app/tools, a link into the checkout bind, so the entry compares real paths: argv names the
+// link and import.meta.url the file it reaches.
+if (process.argv[1] !== undefined && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
   if (process.argv[2] === "--healthcheck") {
     const result = await readiness();
     console.log(JSON.stringify(result));
