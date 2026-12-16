@@ -100,7 +100,7 @@ export const STREAM_KINDS = ["worker", "thought"] as const;
 export type StreamKind = (typeof STREAM_KINDS)[number];
 export const launchKind = (launch: Pick<SummonLaunch, "params">): string => paramOf(launch, "kind") ?? "worker";
 /**
- * THE LANAI LAUNCH (weave#/two-hands): `doors-only=true` starts the body with the lares door alone, no shell or file tool; the
+ * THE LANAI LAUNCH (weave#/two-hands): `doors-only=true` starts the body with both of Iris's hands (the lares seat, a shell reaching `lares`) and no file tool; the
  * summons carries it as one launch key, the wake record holds it, and the forge hands it to the launch cap.
  */
 export const launchDoorsOnly = (launch: Pick<SummonLaunch, "params">): boolean => paramOf(launch, "doors-only") === "true";

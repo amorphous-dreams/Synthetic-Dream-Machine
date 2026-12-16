@@ -361,7 +361,7 @@ function homeItem(
     }
     case "json-hooks-owned": return base({ ...jsonHooksOwned(straysOf(s, d)), foreign: jsonForeign });
     case "toml-hooks-owned": return base(tomlHooksOwned(straysOf(s, d)));
-    case "toml-table-key": return base({ transform: tomlTableKey(str(s, "table"), str(s, "key"), s["value"] as string), foreign: tomlTableForeign(str(s, "table")) });
+    case "toml-table-key": return base({ transform: tomlTableKey(str(s, "table"), str(s, "key"), s["value"] as string | number | boolean), foreign: tomlTableForeign(str(s, "table")) });
     case "toml-table-unset": return base({ transform: tomlTableUnset(str(s, "table"), str(s, "key")), foreign: tomlTableForeign(str(s, "table")) });
     case "head-pointer": return base({ transform: headPointer(str(s, "line")) });
     case "seedless": return base({ transform: seedless(undefined, s["line"] as string | undefined, s["lead"] as string | undefined) });
