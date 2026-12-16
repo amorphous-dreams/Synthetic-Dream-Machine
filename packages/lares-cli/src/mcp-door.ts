@@ -24,7 +24,7 @@
 import { realpathSync } from "node:fs";
 import { StringDecoder } from "node:string_decoder";
 import { fileURLToPath } from "node:url";
-import { realmTitleParams } from "./realm-title.js";
+import { liveRealmIndex, realmTitleParams } from "./realm-title.js";
 import { enqueue, outboxDir as outboxDirOf, OutboxUnseated, queuedWords } from "./outbox.js";
 
 /** The house's answer to one `call`, as the door reads it. */
@@ -123,8 +123,12 @@ function queued(sent: Record<string, unknown>, why: string, env: NodeJS.ProcessE
 
 /** THE ONE CALL (lares_mcp.py `_door`): send the address and params; read the answer for its class, its landing and its hand. */
 async function door(call: DoorCall, address: string, given: Record<string, unknown>, tool: RecordTool | null, env: NodeJS.ProcessEnv = process.env): Promise<unknown> {
-  // A REALM-FORM TITLE READS IN ITS REALM, as the CLI's own call does (realm-title.ts).
-  const realm = realmTitleParams(given);
+  // AN ABSOLUTE TITLE READS IN THE WIKI THAT HOLDS IT, as the CLI's own call does (realm-title.ts): the realm's own index, the
+  // vessel asked which of its wikis holds the title where it holds several; else an island's space.
+  const realm = await realmTitleParams(given, {
+    index: liveRealmIndex(env),
+    holds: async (recipe, title) => (await call({ verb: RECORD_ADDRESSES.get[0], params: { title, recipe }, surface: "mcp" })).ok,
+  });
   if (realm.refusal !== undefined) throw new Refused(realm.refusal);
   const params = realm.params;
   const sent = { verb: address, params, surface: "mcp" };
@@ -156,7 +160,7 @@ export async function runDoorTool(call: DoorCall, name: string, given: Record<st
   switch (name) {
     case "get": {
       const bound = paramsOf(given, ["title", "filter", "mu", "aperture", "meme", "collapse", "recipe", "bag", "slot", "after"]);
-      return door(call, bound["filter"] !== undefined ? RECORD_ADDRESSES.get[1] : RECORD_ADDRESSES.get[0], bound, "get");
+      return door(call, bound["filter"] !== undefined ? RECORD_ADDRESSES.get[1] : RECORD_ADDRESSES.get[0], bound, "get", env);
     }
     case "put": return door(call, RECORD_ADDRESSES.put[0], paramsOf(given, ["title", "text", "append", "fields", "base", "create", "mu", "recipe", "bag"]), "put", env);
     case "delete": return door(call, RECORD_ADDRESSES.delete[0], paramsOf(given, ["title", "way", "family", "base", "mu", "recipe", "bag"]), "delete", env);

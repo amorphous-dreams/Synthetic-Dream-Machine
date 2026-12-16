@@ -12,7 +12,7 @@ type RecordRead = (args: ParsedArgs, label: string, title: string, recipe?: stri
 /**
  * THE STREAM THIS BODY SERVES, read off the address its launch carries (wake.burns.into-the-stream:
  * `LARES_SUMMONED=<pet>@<stream address>`), never inferred from the pet alone and never read off a wake record: its title and the
- * recipe of the realm it rests in. An `#/intent` address names no tiddler a body writes, so it refuses.
+ * recipe of the wiki it rests in. An `#/intent` address names no tiddler a body writes, so it refuses.
  */
 export function summonedStreamOf(pet: string, env: Readonly<Record<string, string | undefined>>): { readonly title: string; readonly recipe: string; readonly address: string } {
   const ref = summonedStreamRef(env);
@@ -21,7 +21,7 @@ export function summonedStreamOf(pet: string, env: Readonly<Record<string, strin
   return { title: ref.title, recipe: ref.recipe, address: ref.address };
 }
 
-/** Append plain words to the stream tiddler the summons named, in the recipe its realm binds. */
+/** Append plain words to the stream tiddler the summons named, in the wiki its address resolves to (the recipe that reaches it; a realm's name never stands as one). */
 export async function appendToStream(door: Door, args: ParsedArgs, at: { readonly title: string; readonly recipe: string }, words: string): Promise<Record<string, unknown>> {
   if (!words.trim()) throw new Error("a stream append takes non-empty words");
   const receipt = await door(args, "ah", "tiddler-put", { recipe: at.recipe, title: at.title, append: words, create: true });

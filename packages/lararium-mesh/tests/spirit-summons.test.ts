@@ -196,8 +196,9 @@ describe("one wake line: the core writes it and the host launch tool takes it", 
   });
   test("a wake on a stream leads with its address, read where it rests, its act and errand off the stream's own fields, and the close that lands there", () => {
     const lead = S.streamWakeLines(S.streamPartsOf(OWN)!, 1, { act: "read-the-far-bank", "errand-note": "carry it" }, "forge");
-    expect(lead.split("\n")[0]).toMatch(/^stream: lar:\/\/forge\/ha\.ka\.ba\/shrine\/spirit\/cold-reader\/reader\.cold\.reads · .*breathes on the forge island \(its space forge\) and reads live · face h1$/);
-    expect(lead).toContain(`your orders: lares get title='${OWN}' recipe=forge face=1`);
+    expect(lead.split("\n")[0]).toMatch(/^stream: lar:\/\/forge\/ha\.ka\.ba\/shrine\/spirit\/cold-reader\/reader\.cold\.reads · .*breathes at forge, apart from this reader \(the door resolves its address to the wiki holding it: the realm's own wikis, else the island's space forge\) and reads live · face h1$/);
+    // The orders hand the address back whole: the door resolves it through the realm's own wikis, never the realm's name as a recipe.
+    expect(lead).toContain(`your orders: lares get title='${FORGE_OWN}' face=1`);
     expect(lead).toContain("your act: read-the-far-bank");
     expect(lead).toContain("errand note (the summoner's task for you): carry it");
     expect(lead).toContain(`(it lands in ${FORGE_OWN}, never in the view)`);

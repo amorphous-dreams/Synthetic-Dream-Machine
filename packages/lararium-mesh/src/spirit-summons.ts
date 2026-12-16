@@ -243,13 +243,16 @@ export function streamWakeLines(stream: StreamParts, face: number | null, fields
   const slot = (name: string): string => `lares get title=${shq(shrine)} recipe=default${faceArg} slot='${name}' aperture=arc`;
   const streams = `lares get filter=${shq(streamsFilterAt(shrine))} recipe=default${faceArg}`;
   const recipe = spaceOfIsland(island, "default", book);
-  const readStream = recipe === null ? `(out of reach: no space on this vessel answers the island ${island})` : `lares get title=${shq(stream.title)} recipe=${recipe}${faceArg}`;
+  // AN ADDRESS RIDES BACK WHOLE (realm.holds.many-wikis): where the stream breathes at a realm or island apart, the orders hand its
+  // address to the door, which resolves it through the realm's own wikis (never the realm's name taken as a recipe), else the island's space.
+  const readStream = island === null ? `lares get title=${shq(stream.title)} recipe=default${faceArg}`
+    : `lares get title=${shq(streamAddressOf(stream.title, island))}${faceArg}`;
   const read = stream.name === "#/intent" ? slot(INTENT_SLOT) : readStream;
   const act = String(fields?.["act"] ?? "").trim();
   const bearing = SPIRIT_BEARING.test(stream.name) ? stream.name : null;
   const errand = (["errand-note", "errand-about"] as const).flatMap((k) => (fields?.[k] ? [`errand ${k.slice(7)} (the summoner's task for you): ${fields[k]}`] : []));
   return [
-    `stream: ${streamAddressOf(stream.title, island)} · you wake as ${stream.pet}, serving the stream your wake names; it breathes ${island === null ? "beside its shrine" : recipe === null ? `on the ${island} island, out of reach from this vessel` : `on the ${island} island (its space ${recipe})`} and reads live${face === null ? "" : ` · face h${face}`}${fields?.["model"] ? ` · model ${fields["model"]}` : ""}`,
+    `stream: ${streamAddressOf(stream.title, island)} · you wake as ${stream.pet}, serving the stream your wake names; it breathes ${island === null ? "beside its shrine" : `at ${island}, apart from this reader (the door resolves its address to the wiki holding it: the realm's own wikis, else the island's space${recipe === null ? "; no island this vessel binds answers it" : ` ${recipe}`})`} and reads live${face === null ? "" : ` · face h${face}`}${fields?.["model"] ? ` · model ${fields["model"]}` : ""}`,
     `your orders: ${read}`,
     ...(act === "" ? [] : [`your act: ${act} · the act your wake names; read it in its stream`]),
     ...errand,

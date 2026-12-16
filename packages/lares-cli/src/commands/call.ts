@@ -24,12 +24,12 @@ import { readFileSync } from "node:fs";
 import { extname } from "node:path";
 import { stdin, stdout } from "node:process";
 import { emit, exitFor } from "../render.js";
-import { DoorUsage, guardDoor, runDoor, type DoorPlan } from "./door-call.js";
+import { DoorUsage, guardDoor, runDoor, tryDoor, type DoorPlan } from "./door-call.js";
 import { isApertureFault, isMuFault, reachesWhole, readAperture, readCarrierShape, readMu } from "@lararium/tw5/dials";
 import { mediaTypeFromExt, ridesAsPointer } from "@lararium/mesh/content-handle";
 import { niUriSha256FromHex } from "@lararium/mesh/crypto";
 import { summonedStream } from "../summoned-stream.js";
-import { realmTitleParams } from "../realm-title.js";
+import { liveRealmIndex, realmTitleParams, type HoldsTitle, type RealmIndex } from "../realm-title.js";
 import { answerHouseDown } from "../house-down-get.js";
 import { DaemonUnreachable } from "../verb-call.js";
 import { ArgsError, CALL_VERBS, splitCall, type CallLine, type ParsedArgs } from "../parse-args.js";
@@ -56,6 +56,10 @@ export interface CallSources {
   readonly summoned?: () => string | null;
   /** The work read's ports (`get work=`); absent: the live host ports. A test seats its own. */
   readonly work?: WorkPorts;
+  /** The realms' own index an absolute title resolves through (realm-title.ts); absent: the house `LAR_ROOT` names. A test seats its own. */
+  readonly realms?: () => RealmIndex;
+  /** Whether a wiki holds a title, asked where a realm holds several; absent: the vessel's own get. A test seats its own. */
+  readonly holds?: HoldsTitle;
 }
 
 const LIVE_SOURCES: CallSources = {
@@ -152,8 +156,12 @@ export async function callPlan(args: ParsedArgs, sources: CallSources = LIVE_SOU
   // own heard cursor (`heard=<pet>`, the msg door's per-spirit cursor); a value the call names wins.
   const beat = MSG_HEADS.has(verb) && pet !== null && pet !== "" ? beatOf(pet, given) : {};
   const named = { ...given, ...(summoned === null ? {} : { stream: summoned }), ...beat };
-  // A REALM-FORM TITLE READS IN ITS REALM (realm-title.ts): `lar://forge/<path>` reads as `lar:///<path>` under recipe=forge.
-  const realm = realmTitleParams(named);
+  // AN ABSOLUTE TITLE READS IN THE WIKI THAT HOLDS IT (realm-title.ts): `lar://<realm>/<path>` reads as `lar:///<path>` under the
+  // recipe of the one wiki the realm's own index names (never the realm's name taken as a recipe); else an island's space.
+  const faced: ParsedArgs = face === undefined || face === null ? args : { ...args, options: { ...args.options, face } };
+  const holds: HoldsTitle = sources.holds ?? (async (recipe, title) =>
+    (await tryDoor(faced, { verb: "call", args: { verb: "get", params: { title, recipe }, surface: "cli" } })).ok);
+  const realm = await realmTitleParams(named, { index: sources.realms?.() ?? liveRealmIndex(), holds });
   if (realm.refusal !== undefined) throw new DoorUsage(realm.refusal);
   const crossed = await crossHost(realm.params as Record<string, string>, sources);
   return { plan: { verb: "call", args: { verb, params: crossed, surface: "cli" } }, face: face ?? null };

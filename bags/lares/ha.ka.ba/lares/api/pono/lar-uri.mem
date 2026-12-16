@@ -298,6 +298,8 @@ global now stands across replicas, and none stands across islands
 ''Realms keep custody and leave the address.'' Custody rides keys and grants on bags. A realm decides
 who opens what; it never stands in an authority slot, so no spelling claims who keeps a record.
 
+''A realm collects; a wiki places; a realm's name never stands as a recipe.'' A realm MAY own many wikis and other resources (`lar:///ha.ka.ba/memory/rulings/2026-12-09-owners-own-many`): its root `realms/<pet>/` reads by kind, one `wikis/<slug>/` folder per wiki, and a wiki is the place a recipe defines (`recipe=<slug>` reaches it). Where a house prints an absolute address whose authority word a hand reads as one of its own realms (the forge's stream addresses, `lar://forge/…`), the door resolves it through THAT REALM'S OWN INDEX of its wikis, never by taking the realm's name for a recipe: the one wiki it holds reads; of several, the one the call names (`recipe=<wiki>`), else the one wiki the vessel answers holding the title; where several could or none does, the read refuses by name (`realm-wiki-unnamed`, `realm-wiki-unheld`), listing the realm's wikis. A word naming no realm on the house reads as an island the vessel binds (#/resolution-model); one naming neither refuses `address-out-of-reach`, naming both. The custody reading above holds unchanged: the index chooses a wiki, never a key or a grant. Witness: `packages/lares-cli/tests/realm-title.test.ts` (a realm holding two wikis).
+
 ''`namespace=` names the island a carrier speaks from.'' The carrier head's `namespace=` field and the
 authority slot name one concept from two sides: inside a carrier, the island it speaks from; on the
 wire, the island an address reads on. A floor glyph in that field — `⊙` the lares floor, `ॐ ँ` the
@@ -715,6 +717,6 @@ lar:///ha.ka.ba/bags/catalog/corpus/elyncia   → (text) AutomergeUrl of lar:///
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;eNPP1_zJ9ncy-tdmUkfmlGQmyduna8nKg0ny7ksH1aw`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;D9Bh8ajxQN0HRJYeGxBTC7CSLnNz0lmr23Cccjr80MM`>>
 
 <<^ code=`&#x0004;` to=`?`>>
