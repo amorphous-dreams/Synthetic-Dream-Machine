@@ -216,9 +216,13 @@ export async function streamWords(ctx: SummonCtx, launch: SummonLaunch, summoner
     ...(act === null ? [] : [`act ${act}`]), ...(note === null ? [] : [`errand: ${note}`]), ...(about === null ? [] : [`about ${about}`]),
   ].join(" · ")).replace(/\s+/g, " ").trim();
   const fields = { ...summonsFields(launch), "offered-as": ctx.hand() ? "hand" : "seat" };
-  const answer = await ctx.soft("tiddler-put", { recipe: FORGE_RECIPE, title: stream, append: `${words}\n`, create: true, fields });
+  // An append carries no fields (the put door's append-alone law): the words land first, then the msg fields as their own patch.
+  const answer = await ctx.soft("tiddler-put", { recipe: FORGE_RECIPE, title: stream, append: `${words}\n`, create: true });
   const decision = answer.ok ? String(answer.output["decision"] ?? "") : "";
-  if (decision === "put" || decision === "noop") return { stream, title: stream, decision: "landed", re: summoner === null ? [] : [summoner] };
+  if (decision === "put" || decision === "noop") {
+    await streamNotes(ctx, "summons", stream, fields);
+    return { stream, title: stream, decision: "landed", re: summoner === null ? [] : [summoner] };
+  }
   return { stream, title: null, decision: "refused", re: [], why: answer.ok ? `the tiddler door answered ${decision || "nothing"}` : answer.message };
 }
 
@@ -380,8 +384,9 @@ export async function closeEdge(ctx: SummonCtx, ask: EdgeAsk): Promise<EdgeClose
   if (at === null) return null;
   const was = await fieldsAt(ctx, "hum", at.title, at.recipe);
   const stamp = ctx.now().toISOString();
-  const answer = await ctx.soft("tiddler-put", { recipe: at.recipe, title: at.title, append: `${ask.words.trim()}\n`, create: true, fields: { returned: stamp } });
+  const answer = await ctx.soft("tiddler-put", { recipe: at.recipe, title: at.title, append: `${ask.words.trim()}\n`, create: true });
   const decision = answer.ok ? String(answer.output["decision"] ?? "") : "";
+  if (decision === "put" || decision === "noop") await streamNotes(ctx, "hum", at.title, { returned: stamp }, at.recipe);
   if (decision !== "put" && decision !== "noop") throw new SpiritRefusal("spirit-write-refused", `spirit-write-refused: the tiddler door answered ${answer.ok ? decision || "nothing" : answer.message} for ${at.address}; nothing returned. Run the hum again once the stream settles.`, 4);
   const join = await joinSummoner(ctx, at, was.fields);
   return { edge: at.address, offerer: was.fields["msg-from"] ?? was.fields["offerer"] ?? "", decision: "put", join, act: was.fields["act"] || null, shrine: was.fields["shrine"] || at.shrine };
