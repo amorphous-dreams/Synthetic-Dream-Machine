@@ -223,7 +223,7 @@ export function summonsFields(launch: SummonLaunch): Record<string, string> {
 
 /**
  * HOW A STREAM BREATHES (its `breath` field): `ask` (the msg landed, the keeper has not answered), `om` (a body breathes), `hum`
- * (it ended), `refused` (the keeper started nothing; `refused` and `why` name it), `cut` (its crest landed: the forge's reap read
+ * (it ended), `refused` (the keeper started nothing, or its body died without its return; `refused` and `why` name it), `cut` (its crest landed: the forge's reap read
  * the bench head inside develop and wrote `cut` with the `crest` it read). A keeper acts on `ask` alone.
  */
 export const STREAM_BREATHS = ["ask", "om", "hum", "refused", "cut"] as const;

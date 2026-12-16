@@ -61,38 +61,38 @@ test("malformed asks start nothing; a missing receipt keeps the outcome unknown"
 
 test("readiness names the first broken relation and stops before launch", async () => {
   const { readiness } = await import("./forge-launch.mjs");
-  for (const broken of ["trust", "ground", "door", "launch caps"]) {
+  for (const broken of ["ground", "door", "launch caps"]) {
     const seen = [];
-    const checks = Object.fromEntries(["trust", "ground", "door", "launch caps"].map(name => [name, async () => { seen.push(name); return name !== broken; }]));
+    const checks = Object.fromEntries(["ground", "door", "launch caps"].map(name => [name, async () => { seen.push(name); return name !== broken; }]));
     const result = await readiness(checks);
     equal(result.code, "forge-relation-broken");
     equal(result.relation, broken);
     equal(typeof result.cure, "string");
-    deepStrictEqual(seen, ["trust", "ground", "door", "launch caps"].slice(0, seen.length));
+    deepStrictEqual(seen, ["ground", "door", "launch caps"].slice(0, seen.length));
     let launched = false;
     equal((await answer(ask, async () => { launched = true; }, async () => result)).relation, broken);
     equal(launched, false);
   }
 });
 
-test("readiness permits a launch only after all four relations answer", async () => {
+test("readiness permits a launch only after all three relations answer", async () => {
   const { readiness } = await import("./forge-launch.mjs");
-  const checks = Object.fromEntries(["trust", "ground", "door", "launch caps"].map(name => [name, async () => true]));
+  const checks = Object.fromEntries(["ground", "door", "launch caps"].map(name => [name, async () => true]));
   deepStrictEqual(await readiness(checks), { ok: true });
 });
 
 test("a failed house read can identify the socket as the broken relation", async () => {
   const { readiness } = await import("./forge-launch.mjs");
   const calls = [];
-  const result = await readiness({ trust: async () => true, ground: async () => "door", door: async () => { calls.push("door"); return true; }, "launch caps": async () => true });
+  const result = await readiness({ ground: async () => "door", door: async () => { calls.push("door"); return true; }, "launch caps": async () => true });
   equal(result.relation, "door");
   equal(calls.length, 0);
 });
 
 test("a thrown probe refuses instead of launching", async () => {
   const { readiness } = await import("./forge-launch.mjs");
-  const result = await readiness({ trust: async () => { throw new Error("offline"); } });
-  equal(result.relation, "trust");
+  const result = await readiness({ ground: async () => { throw new Error("shore unread"); } });
+  equal(result.relation, "ground");
   equal(result.code, "forge-relation-broken");
 });
 
@@ -335,10 +335,10 @@ test("a probe that never answers ends where the asker leaves, naming its relatio
   const { readiness } = await import("./forge-launch.mjs");
   const left = new AbortController();
   const never = ({ signal }) => new Promise((_, reject) => signal.addEventListener("abort", () => reject(new Error("left")), { once: true }));
-  const pending = readiness({ trust: never, ground: async () => true, door: async () => true, "launch caps": async () => true }, left.signal);
+  const pending = readiness({ ground: never, door: async () => true, "launch caps": async () => true }, left.signal);
   left.abort();
   const out = await pending;
-  equal(out.code, "forge-relation-broken"); equal(out.relation, "trust");
+  equal(out.code, "forge-relation-broken"); equal(out.relation, "ground");
 });
 test("the probes keep no typed timeout figure", () => {
   const src = readFileSync(new URL("./forge-launch.mjs", import.meta.url), "utf8");
@@ -507,7 +507,7 @@ test("a bench its owner still provisions stays held; a dead owner's half-made be
 
 test("launch caps read per body: one answering body keeps the forge healthy, none breaks it", async () => {
   const { readiness } = await import("./forge-launch.mjs");
-  const base = { trust: async () => true, ground: async () => true, door: async () => true };
+  const base = { ground: async () => true, door: async () => true };
   const some = await readiness({ ...base, "launch caps": async () => ({ "claude-cli": false, "codex-cli": true, "copilot-cli": false }) });
   equal(some.ok, true);
   deepStrictEqual(some.bodies, { "claude-cli": false, "codex-cli": true, "copilot-cli": false });
@@ -796,9 +796,9 @@ test("an act answers on the record's own breath, and the child's end hums after 
   let exited;
   const launch = async (_args, deps) => { exited = deps.exited; deps.out(JSON.stringify({ ok: true, pid: 7 })); };
   const open = { title: "lar:///ha.ka.ba/shrine/spirit/ferry/ferry.crosses.2", asked: "m", kind: "launch", ask: { cap: "claude-cli", prompt: forgeLineOf("ferry", 2), cwd: "/home/forge", model: null, log: null, branch: null } };
-  await actOn(open, async (title, fields) => { puts.push([title, fields]); }, { launch, probe: async () => ({ ok: true }), back: async () => null });
+  await actOn(open, async (title, fields) => { puts.push([title, fields]); }, { launch, probe: async () => ({ ok: true }), standing: async () => ({}), back: async () => null });
   exited(0, null);
-  await new Promise((r) => setImmediate(r)); await new Promise((r) => setImmediate(r));
+  for (let i = 0; i < 4; i++) await new Promise((r) => setImmediate(r));
   deepStrictEqual(puts.map(([, f]) => f.breath), ["om", "hum"]);
   equal(puts[1][1].exit, "code=0 signal=none");
 });
@@ -829,10 +829,10 @@ test("a body that ends without its own hum has its words handed back into its st
   const order = [];
   let exited;
   const launch = async (_args, deps) => { exited = deps.exited; deps.out(JSON.stringify({ ok: true, pid: 7 })); };
-  await actOn(open, async (_t, fields) => { order.push(fields.breath); }, { launch, probe: async () => ({ ok: true }), back: async (o, code) => { order.push(`back:${o.title === title}:${code}`); } });
-  exited(1, null);
-  await new Promise((r) => setImmediate(r)); await new Promise((r) => setImmediate(r));
-  deepStrictEqual(order, ["om", "hum", `back:true:1`]);
+  await actOn(open, async (_t, fields) => { order.push(fields.breath); }, { launch, probe: async () => ({ ok: true }), standing: async () => ({ title, breath: "om" }), back: async (o, code) => { order.push(`back:${o.title === title}:${code}`); } });
+  exited(0, null);
+  for (let i = 0; i < 4; i++) await new Promise((r) => setImmediate(r));
+  deepStrictEqual(order, ["om", "hum", `back:true:0`]);
 });
 
 test("a shore of many asks dials the ground once: concurrent readiness shares one probe in flight, and the next pass probes anew", async () => {
@@ -840,7 +840,7 @@ test("a shore of many asks dials the ground once: concurrent readiness shares on
   let grounds = 0;
   let release;
   const gate = new Promise((r) => { release = r; });
-  const probes = { trust: async () => true, ground: async () => { grounds += 1; await gate; return true; }, door: async () => true, "launch caps": async () => ({ claude: true }) };
+  const probes = { ground: async () => { grounds += 1; await gate; return true; }, door: async () => true, "launch caps": async () => ({ claude: true }) };
   const flights = Array.from({ length: 28 }, () => readiness(probes));
   release();
   const results = await Promise.all(flights);
@@ -918,4 +918,78 @@ test("the keeper's open-ask read and Talos's crest tag stand as one: Vulcan's pa
   const crest = { title: `${pass.CREST}x`, breath: "ask", asked: "1", tags: CREST_TAG, subscribable: "land", "caused-by": "bench/kahakaha/x@abc1234" };
   deepStrictEqual(askOf(crest), pass.askOf(crest));
   equal(askOf({ title: "lar:///ha.ka.ba/memory/wake/x", breath: "hum", tags: "wake" }), null);
+});
+
+// ── THE PROBES UNDER THE BREATH (probes.rethink.under-the-breath, 2026-12-16) ───────────────────────────────────────────────
+test("no probe waits on a web2 service: trust burned, and the probes fetch nothing", async () => {
+  const src = readFileSync(new URL("./forge-launch.mjs", import.meta.url), "utf8");
+  const probes = src.slice(src.indexOf("const checks = {"), src.indexOf("export function readiness("));
+  ok(!/fetch\(|https?:\/\//.test(probes), "a probe dials no website");
+  const { readiness } = await import("./forge-launch.mjs");
+  const seen = [];
+  const result = await readiness({ trust: async () => { seen.push("trust"); return false; }, ground: async () => true, door: async () => true, "launch caps": async () => true });
+  deepStrictEqual(result, { ok: true });
+  deepStrictEqual(seen, [], "no trust relation stands to read");
+});
+
+test("each cap reads its own ground: the binary on PATH and its login, never a spawn and never a vendor", async () => {
+  const { capGround } = await import("./summon-launch.mjs");
+  const runs = (path) => path === "/bin/claude" || path === "/bin/codex" || path === "/bin/copilot";
+  const env = { PATH: "/nowhere:/bin", HOME: "/h" };
+  equal(capGround("claude-cli", { env, runs, stands: (f) => f === "/h/.claude/.credentials.json" }), true);
+  equal(capGround("claude-cli", { env: { ...env, CLAUDE_CONFIG_DIR: "/c" }, runs, stands: (f) => f === "/c/.credentials.json" }), true);
+  ok(String(capGround("claude-cli", { env, runs, stands: () => false })).includes("/h/.claude/.credentials.json"));
+  equal(capGround("claude-cli", { env: { ...env, ANTHROPIC_API_KEY: "k" }, runs, stands: () => false }), true, "a token in the env stands for the file");
+  equal(capGround("codex-cli", { env, runs, stands: (f) => f === "/h/.codex/auth.json" }), true);
+  ok(String(capGround("codex-cli", { env: { ...env, CODEX_HOME: "/x" }, runs, stands: () => false })).includes("/x/auth.json"));
+  equal(capGround("copilot-cli", { env, runs, stands: () => false }), true, "copilot's login rests in no file the forge reads: the binary alone");
+  ok(String(capGround("claude-cli", { env: { ...env, PATH: "/nowhere" }, runs, stands: () => true })).includes("`claude` resolves on no PATH entry"));
+  ok(String(capGround("nope", { env, runs })).includes("no cap nope"));
+});
+
+test("a groundless body refuses by its name and its why before any bench is cut", async () => {
+  const probe = async () => ({ ok: true, bodies: { "claude-cli": "no login rests at /h/.claude/.credentials.json", "codex-cli": true } });
+  let cut = 0, started = 0;
+  const refused = await answer({ ...ask, cap: "claude-cli", branch: "bench/ferry/a.b.c" }, async () => { started++; }, probe, async () => { cut++; return "/b"; });
+  equal(refused.code, "forge-body-broken");
+  ok(refused.message.includes("no login rests at /h/.claude/.credentials.json"), refused.message);
+  equal(cut, 0); equal(started, 0);
+});
+
+test("a body that ends failing and never returned lands refused with its why; a returned or clean end hums", async () => {
+  const { bodyDied, diedFields, residueUnset } = await import("./forge-launch.mjs");
+  equal(bodyDied(1, null, {}), true);
+  equal(bodyDied(null, "SIGKILL", undefined), true);
+  equal(bodyDied(1, null, { returned: "2026-12-16T00:00:00.000Z" }), false, "a body that handed its words back ended as itself");
+  equal(bodyDied(0, null, {}), false);
+  const fields = diedFields(1, null, "Not logged in", "/b/.lares/body.log");
+  deepStrictEqual({ breath: fields.breath, refused: fields.refused, exit: fields.exit }, { breath: "refused", refused: "forge-body-died", exit: "code=1 signal=none" });
+  ok(fields.why.includes("Its log: /b/.lares/body.log") && fields.why.includes("the log's last words: Not logged in"), fields.why);
+  deepStrictEqual(residueUnset(fields), [], "a refusal burns nothing; its residue burns at the next om or hum");
+});
+
+test("a fake cap that exits 1 at once lands refused with its why on its own stream, through the real launch", async (t) => {
+  const { actOn } = await import("./forge-launch.mjs");
+  const root = await mkdtemp(join(tmpdir(), "forge-dies-"));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const bin = join(root, "bin");
+  await mkdir(bin);
+  await writeFile(join(bin, "claude"), "#!/bin/sh\necho 'Not logged in · Please run /login' >&2\nexit 1\n", { mode: 0o755 });
+  const PATH = process.env.PATH;
+  process.env.PATH = `${bin}:${PATH}`;
+  t.after(() => { process.env.PATH = PATH; });
+  const title = "lar:///ha.ka.ba/shrine/spirit/ferry/ferry.crosses.2";
+  const log = join(root, "body.log");
+  const open = { title, asked: "m", kind: "launch", ask: { cap: "claude-cli", prompt: forgeLineOf("ferry", 2), cwd: root, model: null, log, branch: null } };
+  const puts = [];
+  let backs = 0;
+  const done = new Promise((resolve) => {
+    void actOn(open, async (_t, fields) => { puts.push(fields); if (fields.breath !== "om") resolve(); }, { probe: async () => ({ ok: true }), standing: async () => ({ title, breath: "om" }), back: async () => { backs++; } });
+  });
+  await done;
+  deepStrictEqual(puts.map((f) => f.breath), ["om", "refused"]);
+  equal(puts[1].refused, "forge-body-died");
+  equal(puts[1].exit, "code=1 signal=none");
+  ok(puts[1].why.includes("Not logged in"), puts[1].why);
+  equal(backs, 0, "a refused end hands back no hum");
 });

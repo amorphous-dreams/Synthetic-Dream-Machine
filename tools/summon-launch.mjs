@@ -31,7 +31,7 @@
  * `dry-run=true` prints the argv and spawns nothing. Every reader injects (`deps.spawn`), so a test starts no model.
  */
 import { spawn as nodeSpawn } from "node:child_process";
-import { appendFileSync, closeSync, mkdirSync, openSync, readdirSync, readFileSync, statSync, writeSync } from "node:fs";
+import { accessSync, appendFileSync, closeSync, constants as fsConstants, mkdirSync, openSync, readdirSync, readFileSync, statSync, writeSync } from "node:fs";
 import { userInfo } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -88,6 +88,32 @@ export const LAUNCH_CAPS = {
   "copilot-cli": { bin: "copilot", argv: () => { throw new LaunchRefused("launch-copilot-doors-only", "launch-copilot-doors-only: a Copilot launch runs doors-only; nothing started. Name it: doors-only=true (the summons carries it: `lares msg to=<pet> shrine=<uri> bearing=<ha.ka.ba> cap=copilot-cli doors-only=true`)"); } },
   "codex-cli": { bin: "codex", argv: (prompt, model) => ["exec", ...(model ? ["-m", model] : []), "-c", 'approval_policy="never"', "--skip-git-repo-check", "-s", "danger-full-access", "-c", `project_doc_max_bytes=${CODEX_DOC_BYTES}`, prompt] },
 };
+
+/**
+ * THE CAP'S OWN GROUND (probes.rethink.under-the-breath, operator 2026-12-16: a local rite never waits on a web2 service): what a
+ * body needs on this host before it can breathe, read from the host alone, never a vendor's website. Each cap names its binary
+ * (resolved on PATH, never spawned) and where its login rests: a credential file under the harness's own home, or a token its
+ * harness reads from the process env. Copilot keeps its login where the forge reads no file, so its ground reads the binary alone;
+ * a login that fails past this read dies at once, and the breath lands that `refused` with the body's own last words.
+ */
+const CAP_LOGINS = {
+  "claude-cli": { home: (env) => env.CLAUDE_CONFIG_DIR?.trim() || join(env.HOME?.trim() || userInfo().homedir, ".claude"), file: ".credentials.json", tokens: ["ANTHROPIC_API_KEY", "CLAUDE_CODE_OAUTH_TOKEN"] },
+  "codex-cli": { home: (env) => env.CODEX_HOME?.trim() || join(env.HOME?.trim() || userInfo().homedir, ".codex"), file: "auth.json", tokens: ["OPENAI_API_KEY", "CODEX_API_KEY"] },
+  "copilot-cli": null,
+};
+const canRun = (path) => { try { accessSync(path, fsConstants.X_OK); return statSync(path).isFile(); } catch { return false; } };
+const fileStands = (path) => { try { return statSync(path).isFile(); } catch { return false; } };
+/** One cap's ground on this host: `true`, or the why that names what lacks. Pure over its readers. */
+export function capGround(cap, { env = process.env, runs = canRun, stands = fileStands } = {}) {
+  if (!Object.hasOwn(LAUNCH_CAPS, cap)) return `the forge holds no cap ${cap}`;
+  const { bin } = LAUNCH_CAPS[cap];
+  const dirs = String(env.PATH ?? "").split(":").filter((dir) => dir !== "");
+  if (!dirs.some((dir) => runs(join(dir, bin)))) return `\`${bin}\` resolves on no PATH entry of the forge`;
+  const login = CAP_LOGINS[cap] ?? null;
+  if (login === null || login.tokens.some((name) => (env[name] ?? "").trim() !== "")) return true;
+  const file = join(login.home(env), login.file);
+  return stands(file) ? true : `no login rests at ${file} (nor ${login.tokens.join(" / ")} in the forge's env)`;
+}
 
 /** The one MCP server a doors-only body mounts: the house's own door, through `lares mcp aho`. */
 export const LARES_ONLY = { mcpServers: { lares: { command: "lares", args: ["mcp", "aho"] } } };
