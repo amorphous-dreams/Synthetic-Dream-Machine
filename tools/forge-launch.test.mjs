@@ -691,6 +691,20 @@ test("the answer names the breath: om with a body's receipt, or refused with why
   deepStrictEqual(humFields(0, null), { breath: "hum", exit: "code=0 signal=none" });
 });
 
+test("a refusal's residue burns at the next answer: om and hum unset refused and why in the same put, a refusal keeps its own", async () => {
+  const { answerFields, answerPutArgs, humFields, residueUnset } = await import("./forge-launch.mjs");
+  const open = { title: "t", asked: "m", kind: "launch", ask: { cwd: "/home/forge" } };
+  const om = answerFields(open, { ok: true, pid: 42, bench: "/forge/benches/b" });
+  deepStrictEqual(residueUnset(om), ["refused", "why"]);
+  deepStrictEqual(residueUnset(humFields(0, null)), ["refused", "why"]);
+  // A hum that names its own why (the porch's spawn error) keeps it, and burns only the refusal.
+  deepStrictEqual(residueUnset({ ...humFields(1, null), why: "spawn ENOENT" }), ["refused"]);
+  deepStrictEqual(residueUnset(answerFields(open, { ok: false, code: "x", message: "y" })), []);
+  deepStrictEqual(residueUnset({ breath: "ask" }), []);
+  deepStrictEqual(answerPutArgs("t", "forge", om), ["put", "title=t", "recipe=forge", `fields=${JSON.stringify(om)}`, "unset=refused,why"]);
+  deepStrictEqual(answerPutArgs("t", "forge", { breath: "refused", refused: "x", why: "y" }), ["put", "title=t", "recipe=forge", `fields=${JSON.stringify({ breath: "refused", refused: "x", why: "y" })}`]);
+});
+
 test("the keeper reads every record breathing ask off the shore, acts once per ask moment, and frees a title the shore stops showing", async (t) => {
   const { shoreKeeper, openAsks, asksMoved } = await import("./forge-launch.mjs");
   const shore = await mkdtemp(join(tmpdir(), "forge-shore-"));

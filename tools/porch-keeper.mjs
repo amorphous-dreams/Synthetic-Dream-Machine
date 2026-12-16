@@ -29,7 +29,7 @@ import { hostname } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execFile, spawn } from 'node:child_process';
-import { STREAM_DIR, answerFields, shoreKeeper, shoreRecords, streamAskOf } from './forge-launch.mjs';
+import { STREAM_DIR, answerFields, answerPutArgs, shoreKeeper, shoreRecords, streamAskOf } from './forge-launch.mjs';
 import { ownerStanding, processLives, startOf } from '../packages/lararium-mesh/src/owner-lives.ts';
 import { launchPorch } from './porch-launch.mjs';
 import { streamAddressOf } from './summon-launch.mjs';
@@ -59,7 +59,7 @@ export const laresCall = (env = process.env) => { const bin = (env.LARES_BIN ?? 
 
 /** The answer lands on the stream in the island's space (a vessel-local petname: the island names its space). */
 export const putAnswerOn = (island, [cmd, lead] = laresCall()) => (title, fields) => new Promise((resolvePut, reject) =>
-  execFile(cmd, [...lead, 'put', `title=${title}`, `recipe=${island}`, `fields=${JSON.stringify(fields)}`], error => (error ? reject(error) : resolvePut())));
+  execFile(cmd, [...lead, ...answerPutArgs(title, island, fields)], error => (error ? reject(error) : resolvePut())));
 
 /** THE PORCH'S RUN ROOM: `<house>/run/porch/`, holding the one keeper's owner record and its log. */
 export const porchRun = house => join(house, 'run', 'porch');
@@ -115,6 +115,7 @@ export async function standPorch({ house, keeper = fileURLToPath(import.meta.url
   const was = porchStanding(house, { probe, host });
   if (was.state === 'standing') {
     try { kill(was.pid, 'SIGTERM'); } catch { /* it went between the read and the stop */ }
+    // clockless: E — the stopped keeper's death, by the kernel's word on its pid, wakes the stand; the pace only re-reads it, and no deadline gives up.
     while (probe(was.pid, null)) await new Promise(r => setTimeout(r, paceMs));
   }
   let release = null;

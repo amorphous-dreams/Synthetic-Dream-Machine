@@ -493,6 +493,19 @@ export function answerFields(open, result) {
 /** The breath a body's end lands on its stream: it hums, and `exit` names how. Pure. */
 export const humFields = (code, signal) => ({ breath: "hum", exit: `code=${code ?? "none"} signal=${signal ?? "none"}` });
 
+/**
+ * A REFUSAL'S RESIDUE BURNS AT THE NEXT ANSWER (lar:///ha.ka.ba/memory/rulings/every-yang-names-its-yin): a refused answer lays
+ * `refused` and `why` on the stream; the asker's re-arm reads them as its `prior` and leaves them. KAIROS: the next breath
+ * answer on that stream that moves it on (`om`, `hum`) unsets them in the same put, unless that answer names its own. Pure.
+ */
+export const BREATH_RESIDUE = ["refused", "why"];
+export const residueUnset = (fields) => (fields?.breath === "om" || fields?.breath === "hum" ? BREATH_RESIDUE.filter((key) => !Object.hasOwn(fields, key)) : []);
+/** The `lares put` args one breath answer takes: its fields, and the residue it burns. Pure. */
+export const answerPutArgs = (title, recipe, fields) => {
+  const unset = residueUnset(fields);
+  return ["put", `title=${title}`, `recipe=${recipe}`, `fields=${JSON.stringify(fields)}`, ...(unset.length > 0 ? [`unset=${unset.join(",")}`] : [])];
+};
+
 /** Every `.tid` beneath a shore dir, walked in name order (a stream's path may run deeper than one segment). */
 async function tidsUnder(dir) {
   let entries = [];
@@ -520,7 +533,7 @@ export async function shoreRecords(shore = SHORE, dirs = ASK_DIRS) {
 export const openAsks = async (shore = SHORE, dirs = ASK_DIRS) => (await shoreRecords(shore, dirs)).map(askOf).filter((a) => a !== null);
 
 /** The forge's one write: a field patch on the ask's own record in the forge wiki, through the house's door. */
-export const putAnswer = (title, fields) => exec("lares", ["put", `title=${title}`, `recipe=${FORGE_WIKI}`, `fields=${JSON.stringify(fields)}`]);
+export const putAnswer = (title, fields) => exec("lares", answerPutArgs(title, FORGE_WIKI, fields));
 
 /** The last words of a body's log (its final bytes, whitespace folded to one line), so a return outlives the reap that deletes the log. */
 export const LOG_TAIL_BYTES = 1500;
