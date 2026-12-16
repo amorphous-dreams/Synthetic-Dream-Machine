@@ -205,7 +205,8 @@ test("the verdict line reads plain", () => {
 });
 
 // ── agathodaemon.folds.at-landing: a landed stream folds into its shrine's #/kulana; its home twin burns ──────────────────────
-import { fold, foldLine, lessonsOf, LANDED_FIELD, SHRINE, SPRITE_SHRINE, spriteShrineOf } from "./talos-land.mjs";
+import * as landModule from "./talos-land.mjs";
+import { fold, foldLine, lessonsOf, LANDED_FIELD, SHRINE, KULANA_SLOT, laidText } from "./talos-land.mjs";
 import { twinBurns, twinOnly } from "./summon-launch.mjs";
 import { readFileSync } from "node:fs";
 
@@ -252,28 +253,37 @@ test("a landed stream whose body still breathes takes `landed` and keeps its wor
   assert.deepEqual(await fold(FOLD_STREAM, "abc1234", gone.hands), { folded: false, why: "absent" });
 });
 
-test("a sprite pet's fold finds the sprite's shrine: its spirit shrine refuses the slot, the line lands at shrine/sprite/<name>#/kulana", async () => {
-  const stream = "lar:///ha.ka.ba/shrine/spirit/iris-sprite-awakens/iris.keeps.an-outbox";
-  const said = { kulana: [], sprite: [], burned: [] };
+test("an AI stream's lesson lands in its OWN spirit shrine: a `-sprite-awakens` pet lays shrine/spirit/<pet>#/kulana, never the sprite's", async () => {
+  const stream = "lar:///ha.ka.ba/shrine/spirit/vulcan-sprite-awakens/vulcan.pass.sees-the-disk";
+  const said = { kulana: [], laid: [], burned: [] };
   const hands = {
     read: async (title) => (title === stream ? { fields: { title, text: FOLD_TEXT, breath: "hum" }, hash: "sha256-live" } : null),
     kulana: async (pet, line) => { said.kulana.push([pet, line]); throw Object.assign(new Error("lares exited 3"), { stderr: `spirit-slot-missing: ${SHRINE}${pet} holds no slot #/kulana` }); },
-    sprite: async (title, line) => { said.sprite.push([title, line]); },
+    lay: async (title, line) => { said.laid.push([title, line]); },
     burn: async (title, hash) => { said.burned.push([title, hash]); },
     twin: async () => true, mark: async () => {}, now: () => new Date("2026-12-16T12:00:00Z"),
   };
   assert.deepEqual(await fold(stream, "abc1234", hands), { folded: true });
-  assert.equal(said.sprite.length, 1);
-  assert.equal(said.sprite[0][0], `${SPRITE_SHRINE}iris`);
-  assert.match(said.sprite[0][1], /stream iris\.keeps\.an-outbox, landed abc1234/);
+  assert.equal(said.laid.length, 1);
+  assert.equal(said.laid[0][0], `${SHRINE}vulcan-sprite-awakens${KULANA_SLOT}`, "the spirit's own shrine takes the lesson");
+  assert.doesNotMatch(said.laid[0][0], /shrine\/sprite\//, "a sprite's shrine takes no AI stream's prose");
+  assert.match(said.laid[0][1], /stream vulcan\.pass\.sees-the-disk, landed abc1234/);
   assert.deepEqual(said.burned, [[stream, "sha256-live"]]);
-  assert.equal(spriteShrineOf("vulcan-sprite-awakens"), `${SPRITE_SHRINE}vulcan`);
-  assert.equal(spriteShrineOf("ferry"), null, "a pet that awakens no sprite names no sprite shrine");
-  // a refusal on a pet that awakens no sprite stays a refusal, and nothing burns
-  const plain = { ...hands, kulana: hands.kulana, sprite: async () => { throw new Error("never reached"); } };
+  assert.equal("spriteShrineOf" in landModule, false, "no reader turns a pet's name into a sprite");
+  // any other refusal stays a refusal, and nothing burns
   said.burned.length = 0;
-  await assert.rejects(fold(FOLD_STREAM, "abc1234", { ...plain, read: async () => ({ fields: { text: FOLD_TEXT, breath: "hum" }, hash: "h" }) }), /spirit-slot-missing|exited/);
+  const broken = { ...hands, kulana: async () => { throw Object.assign(new Error("lares exited 4"), { stderr: "spirit-write-refused: moved" }); }, lay: async () => { throw new Error("never reached"); } };
+  await assert.rejects(fold(stream, "abc1234", broken), /exited 4/);
   assert.deepEqual(said.burned, []);
+});
+
+test("a missing slot lays through its shrine root's text: the `kahea` call becomes the whole `ahu` block, and a standing block lays nothing", () => {
+  const root = "<<~ kahea ahu slot=`#/intent`>>\n\n<<~ kahea ahu slot=`#/kulana`>>\n\n<<~ kahea ahu slot=`#/streams`>>";
+  const line = "''Folded (2026-12-16, stream a.b.c, landed abc1234).'' a lesson with $& in it";
+  assert.equal(laidText(root, KULANA_SLOT, line),
+    `<<~ kahea ahu slot=\`#/intent\`>>\n\n<<~ ahu slot=\`#/kulana\`>>\n\n${line}\n\n<<~/ahu>>\n\n<<~ kahea ahu slot=\`#/streams\`>>`);
+  assert.equal(laidText("<<~ kahea ahu slot=`#/intent`>>\n", KULANA_SLOT, "x"), "<<~ kahea ahu slot=`#/intent`>>\n\n<<~ ahu slot=`#/kulana`>>\n\nx\n\n<<~/ahu>>", "a root calling none takes the block at its end");
+  assert.equal(laidText("<<~ ahu slot=`#/kulana`>>\n\nold\n\n<<~/ahu>>", KULANA_SLOT, "x"), null);
 });
 
 test("the land hand folds each landed head's stream after its verdict lands there; a refused crest folds nothing", async () => {
