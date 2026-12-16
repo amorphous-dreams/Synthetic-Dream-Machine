@@ -29,6 +29,14 @@
 export const SPIRIT_PREFIX = "lar:///ha.ka.ba/shrine/spirit/";
 /** The one record a pet name answers at. */
 export const spiritOf = (pet: string): string => `${SPIRIT_PREFIX}${pet}`;
+/**
+ * Where every sprite's shrine stands (lar:///ha.ka.ba/memory/rulings/a-sprite-keeps-a-shrine): a sprite spends no token, wakes by
+ * its kilo pointer and never by a summons, and reads by its bare name beside the spirits (`talos`, `vulcan`, `agathodaemon`,
+ * `pulama`, `iris`). Its root rests as canon in the lares bag; its act streams `<shrine>/<act>` land live in the wiki the act runs in.
+ */
+export const SPRITE_PREFIX = "lar:///ha.ka.ba/shrine/sprite/";
+/** The shrine a sprite's name answers at. */
+export const spriteOf = (name: string): string => `${SPRITE_PREFIX}${name}`;
 /** The slot the stack reads and writes as. */
 export const STACK_SLOT = "#/has";
 /**
@@ -53,8 +61,10 @@ export const streamsFilterAt = (shrine: string): string => `[prefix[${shrine}/]s
 /** The filter the streams view reads for a pet. */
 export const streamsFilterOf = (pet: string): string => streamsFilterAt(spiritOf(pet));
 /** The streams slot's body: the view itself, a list over the shrine's stream tiddlers, holding no words of its own. */
-export const streamsViewBody = (pet: string): string =>
-  `<$list filter="${streamsFilterOf(pet)}">\n\n!!! <$text text={{{ [all[current]removeprefix[${spiritOf(pet)}/]] }}}/>\n\n<$transclude mode="block"/>\n\n</$list>`;
+export const streamsViewBodyAt = (shrine: string): string =>
+  `<$list filter="${streamsFilterAt(shrine)}">\n\n!!! <$text text={{{ [all[current]removeprefix[${shrine}/]] }}}/>\n\n<$transclude mode="block"/>\n\n</$list>`;
+/** The streams slot's body for a pet's shrine. */
+export const streamsViewBody = (pet: string): string => streamsViewBodyAt(spiritOf(pet));
 /** One stream as the view reads it: its title and its plain words. */
 export interface StreamWords { readonly title: string; readonly text: string }
 /** The view's words, each stream after the last (by title): what an act reader reads over. */

@@ -1,0 +1,69 @@
+<<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>
+
+<<^ code=`&#x0001;` namespace=`ॐ ँ` from=`?` to=`lar:///ha.ka.ba/shrine/sprite/vulcan`>>
+<<^ code=`&#x0002;`>>
+
+```toml meta
+cacheable = true
+name      = "Vulcan-Sprite"
+namespace = "&#x0950; &#x0901;"
+office    = "Forge-master"
+role      = "Vulcan-Sprite (Forge-master)'s shrine: the forge's maker of benches, who proposes each reap or keep by msg"
+tags      = ["sprite/shrine"]
+title     = "lar:///ha.ka.ba/shrine/sprite/vulcan"
+type      = "text/memetic-wikitext+tiddlywiki"
+uri-path  = "ha.ka.ba/shrine/sprite/vulcan"
+```
+
+<<~ kanawai uri=`lar:///ha.ka.ba/lares/ref/RFC-2119`>>
+
+<<~ ahu slot=`#/intent`>>
+
+! Vulcan-Sprite (Forge-master) ~ tends the fire, with no tokens
+
+The forge-master makes: benches, mirrors, worktrees, disk. What the spirits make on them, Talos-Sprite guards onto the branch (<<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/the-forge#/vulcan-sprite`>> carries the duty whole).
+
+* ''Readies'' benches before an arm wakes, from the freshly fetched trunk.
+* ''Answers its craft wakes'' on the forge's shore, each breath on its own record; a refusal re-arms only by a fresh ask.
+* ''Reaps'' finished benches by recorded state (a body's pid under its start tick, an open wake, an unlanded head, unsaved work), never by age.
+* ''Measures disk by kind'' and ''counts the operator's attention as a cost'': every hand act the forge asks lands as one named record per relation.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/kulana`>>
+
+!! Where Vulcan stands
+
+''Place.'' The domain arm runs in the forge node (`tools/forge-launch.mjs` answers asks, `tools/forge-reap.mjs` reaps benches, `tools/summon-launch.mjs`). Its decisions stand as a pure pass behind ports (`packages/lararium-tw5/src/vulcan-pass.ts`), the house arm kilo's vulcan pass owes once a forge wiki's pointer names it; until then the reap hand runs the pass in its own process over the facts it lays.
+
+''Bounds.'' Vulcan spends no token; no clock decides a reap. An unreadable bench, unsaved work, a living body, an open wake, a held claim or an unlanded head keeps a bench.
+
+''Acts as streams.'' Each bench's proposal rests as `lar:///ha.ka.ba/shrine/sprite/vulcan/bench-<key>` (the key hashing the bench path), the one msg shape: `msg-to` the bench, `msg-from` the pass (`lar:///ha.ka.ba/lararium/kilo/vulcan`), `caused-by` the digest of the reads that decided it, `listenable=bench-fact`, `subscribable` reading `reap` or `keep`, `why`, `wake-open`, and `place` where the fact names one. The pass writes only what lacks, and a proposal whose bench fact left leaves with it. The bench facts a hand lays rest at `lar:///ha.ka.ba/memory/forge/bench/<key>`.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/streams`>>
+
+<$list filter="[prefix[lar:///ha.ka.ba/shrine/sprite/vulcan/]sort[title]]">
+
+!!! <$text text={{{ [all[current]removeprefix[lar:///ha.ka.ba/shrine/sprite/vulcan/]] }}}/>
+
+<$transclude mode="block"/>
+
+</$list>
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/edges`>>
+
+!! Edges
+
+<<~ loulou uri=`lar:///ha.ka.ba/memory/rulings/a-sprite-keeps-a-shrine`>>
+<<~ loulou uri=`lar:///ha.ka.ba/memory/rulings/one-msg-shape`>>
+<<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/the-forge`>>
+
+<<~/ahu>>
+
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;qWJ5a5whidHS31jlTSADTDJgfu7Q_WE8UfBfYWEai0c`>>
+
+<<^ code=`&#x0004;` to=`?`>>

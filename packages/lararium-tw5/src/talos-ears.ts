@@ -3,8 +3,8 @@
  * (lar:///ha.ka.ba/memory/rulings/talos-ears-folds-into-kilo). The host hand lands ONE run fact per bench, replaced whole;
  * ready reads over that fact and nothing writes it. A pass keeps one heard record per bench in the wiki whose kilo pointer
  * names the `talos` pass (the forge wiki's), writes nothing where nothing moved, and acts nowhere: each ready crest goes out as
- * one msg record to the land hand (the crest road, below), and the hand's answer on that record comes back as what the pass
- * hears. A leaf over any wiki that gets, puts, removes and lists titles; no wiki slug picks it.
+ * one msg record to the land hand (the crest road, below), a stream in Talos's own shrine, and the hand's answer on that record
+ * comes back as what the pass hears. A leaf over any wiki that gets, puts, removes and lists titles; no wiki slug picks it.
  */
 
 import { sha256HexSync } from "@lararium/mesh/crypto";
@@ -104,14 +104,17 @@ export function talosPass(wiki: TalosWiki): void {
   }
 }
 
-// ── THE CREST ROAD (lar:///ha.ka.ba/memory/rulings/one-msg-shape; the-forge #/seams, Talos's two arms meet) ──────────────────
-// The gates' offer door writes each ready crest as ONE msg record at the land hand's address, in the forge wiki's memory stage,
-// and waits on that record: the hand (tools/talos-land.mjs, through the forge's shore) answers on it, and the pass hears the
-// answer as the record moving. A red crest bisects through the same road: each smaller crest the gates ask is its own msg.
-// A crest already answered answers again from its record, so a restart re-offering the same heads re-reads, never re-runs.
+// ── THE CREST ROAD (lar:///ha.ka.ba/memory/rulings/one-msg-shape; lar:///ha.ka.ba/memory/rulings/a-sprite-keeps-a-shrine) ──────
+// The gates' offer door writes each ready crest as ONE msg record, a stream in Talos's shrine (`shrine/sprite/talos/crest-<key>`)
+// in the forge wiki's working layer, and waits on that record: the hand (tools/talos-land.mjs, through the forge's shore) answers
+// on it, and the pass hears the answer as the record moving. A red crest bisects through the same road: each smaller crest the
+// gates ask is its own msg. A crest already answered answers again from its record, so a restart re-offering the same heads
+// re-reads, never re-runs.
 
-/** Where crest msgs rest: `<root><key>`, the key hashing from, caused-by and to. */
-export const CREST = "lar:///ha.ka.ba/memory/crest/";
+/** Talos's shrine: its root stands as canon in the lares bag, its act streams land live in the forge wiki. */
+export const TALOS_SHRINE = "lar:///ha.ka.ba/shrine/sprite/talos";
+/** Where crest msgs rest: `<root><key>`, a stream of Talos's shrine, the key hashing msg-from, caused-by and msg-to. */
+export const CREST = `${TALOS_SHRINE}/crest-`;
 /** The tag a crest msg carries; the forge's open-ask read keys on it. */
 export const CREST_TAG = "crest";
 /** Who fires a crest: kilo's talos pass. */
@@ -124,14 +127,14 @@ export const LAND_PLACE = "forge-node";
 /** A crest's heads as its msg carries them, in order: `<branch>@<sha>` each, space-joined (the msg's `caused-by`). Pure. */
 export const crestCause = (votum: Pick<BenchVotum, "heads">): string => votum.heads.map((h) => `${h.branch}@${h.sha}`).join(" ");
 
-/** The one msg a small-tier crest writes. One per (from, caused-by, to): the title hashes all three. Pure. */
+/** The one msg a small-tier crest writes. One per (msg-from, caused-by, msg-to): the title hashes all three. Pure. */
 export function crestMsgOf(votum: BenchVotum): Record<string, string> {
   const cause = crestCause(votum);
   const key = sha256HexSync(`${TALOS_FROM}\n${cause}\n${LAND_HAND}`).slice(0, 16);
   const n = votum.heads.length;
   return {
     title: `${CREST}${key}`, tags: CREST_TAG, breath: "ask", asked: key,
-    to: LAND_HAND, from: TALOS_FROM, "caused-by": cause, listenable: "crest-ready", subscribable: "land", place: LAND_PLACE,
+    "msg-to": LAND_HAND, "msg-from": TALOS_FROM, "caused-by": cause, listenable: "crest-ready", subscribable: "land", place: LAND_PLACE,
     repo: votum.repo, target: votum.branch, owners: votum.heads.map((h) => h.owner).join(" "),
     text: `Talos asks the land hand to land ${n} head${n === 1 ? "" : "s"} on ${votum.branch}, in this order: ${cause}`,
   };
