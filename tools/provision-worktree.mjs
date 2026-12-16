@@ -129,8 +129,20 @@ function initSubmodules({ source, destination, run, log }) {
     const objects = [join(source, '.git/modules', name), join(common, 'modules', name), join(source, name, '.git'), join(dirname(common), name, '.git')].find(dir => existsSync(join(dir, 'objects')));
     const plain = ['-c', 'protocol.file.allow=always', '-C', destination, 'submodule', 'update', '--init', '--', name];
     if (!objects) {
-      log(`SUBMODULE ${name}: no local module objects stand; the clone dials the network`);
-      run('git', plain, destination);
+      // THE MIRROR KEEPS THE MODULE STORE (live, 2026-12-16: every forge bench cloned all of TiddlyWiki5 over the network, ten
+      // minutes inside the floor lock, while each bench behind it waited): a bare mirror holds no modules/, so the first bench
+      // seeds one bare clone at <common>/modules/<name>, the path the search above reads, and every later bench borrows it.
+      const store = join(common, 'modules', name);
+      try {
+        const url = run('git', ['-C', destination, 'config', '-f', '.gitmodules', `submodule.${name}.url`], destination).trim();
+        if (url === '') throw new Error(`.gitmodules names no url for ${name}`);
+        if (!existsSync(join(store, 'objects'))) { run('git', ['clone', '--bare', '--quiet', url, store], destination); log(`SUBMODULE ${name}: seeded the mirror's module store at ${store}`); }
+        run('git', ['-c', 'protocol.file.allow=always', '-C', destination, 'submodule', 'update', '--init', '--reference', store, '--', name], destination);
+        log(`SUBMODULE ${name}: cloned against the mirror's module store ${store}`);
+      } catch (error) {
+        log(`SUBMODULE ${name}: the module store refused (${error.message.split('\n')[0]}); the clone dials the network`);
+        run('git', plain, destination);
+      }
       continue;
     }
     try {

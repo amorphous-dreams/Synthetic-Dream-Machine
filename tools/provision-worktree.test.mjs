@@ -175,7 +175,7 @@ test('a reference clone that refuses retries plain and names the network dial; n
     const run = (cmd, args, cwd) => { if (cmd === 'git' && args.includes('--reference')) throw new Error('fatal: reference repository bad'); return f.run(cmd, args, cwd); };
     provision({ guard: noGuard, source: f.source, destination: f.destination, run, log: line => f.logs.push(line) });
     assert.equal(f.logs.some(line => /SUBMODULE TiddlyWiki5: reference clone refused.*dials the network/.test(line)), true);
-    assert.equal(f.logs.some(line => /SUBMODULE mempalace: no local module objects.*dials the network/.test(line)), true);
+    assert.equal(f.logs.some(line => /SUBMODULE mempalace: the module store refused.*dials the network/.test(line)), true);
   } finally { f.close(); }
 });
 
@@ -282,16 +282,18 @@ test('when pnpm cannot install offline, node_modules copies from the source (no 
   } finally { f.close(); }
 });
 
-test('submodules clone against the main checkout objects only where its module directory stands', () => {
+test('submodules clone against the main checkout objects where its module directory stands, else against the mirror module store', () => {
   const f = fixture();
   try {
     mkdirSync(join(f.source, '.git/modules/TiddlyWiki5/objects'), { recursive: true });
     provision({ guard: noGuard, source: f.source, destination: f.destination, run: f.run, log: () => {} });
     const updates = f.calls.filter(([cmd, args]) => cmd === 'git' && args.includes('submodule')).map(([, args]) => args.slice(args.indexOf('submodule')));
-    assert.deepEqual(updates, [
-      ['submodule', 'update', '--init', '--reference', join(f.source, '.git/modules/TiddlyWiki5'), '--', 'TiddlyWiki5'],
-      ['submodule', 'update', '--init', '--', 'mempalace'],
-    ]);
+    assert.deepEqual(updates[0], ['submodule', 'update', '--init', '--reference', join(f.source, '.git/modules/TiddlyWiki5'), '--', 'TiddlyWiki5']);
+    // No local objects for mempalace: the mirror's module store seeds once (a bare clone) and the bench borrows it.
+    const seed = f.calls.find(([cmd, args]) => cmd === 'git' && args[0] === 'clone' && args.includes('--bare'));
+    assert.ok(seed && seed[1].at(-1).endsWith(join('modules', 'mempalace')), 'the store seeds at <common>/modules/mempalace');
+    assert.deepEqual(updates[1].slice(0, 4), ['submodule', 'update', '--init', '--reference']);
+    assert.ok(updates[1][4].endsWith(join('modules', 'mempalace')));
   } finally { f.close(); }
 });
 
