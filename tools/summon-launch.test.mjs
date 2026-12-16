@@ -12,6 +12,8 @@ import assert from "node:assert/strict";
 import { EventEmitter } from "node:events";
 import { EWER_SETTINGS, LANAI_CODEX_RULES, LAUNCH_CAPS, LaunchRefused, WAKE_LINE, bothHands, claudeProjectEnv, codexPreflight, launchPlan, run, wakeLineOfStream, wakeOfLine } from "./summon-launch.mjs";
 import * as core from "../packages/lararium-mesh/dist/spirit-summons.js";
+import { streamRefOf } from "../packages/lararium-mesh/dist/shrine-pin.js";
+import { bindCall } from "../packages/lararium-tw5/dist/modules/call.js";
 
 const HASH = "ab".repeat(32);
 const SHRINE = "lar:///ha.ka.ba/shrine/spirit/lares-alpha";
@@ -150,6 +152,42 @@ test("the line from the stream welds to the mesh core: the tool and the core spe
   const plan = launchPlan({ cap: "claude-cli", prompt: core.wakeLine(launch) });
   assert.deepEqual([plan.stream, plan.pet, plan.bearing], ["lar://forge/ha.ka.ba/shrine/spirit/cold-reader/reader.cold.reads", "cold-reader", "reader.cold.reads"]);
   assert.deepEqual(wakeOfLine(core.wakeLine(launch)), { pet: "cold-reader", stream: "lar://forge/ha.ka.ba/shrine/spirit/cold-reader/reader.cold.reads", title: STREAM, realm: "forge", shrine: OWN, name: "reader.cold.reads", word: "reader.cold.reads", face: "1" });
+});
+
+/** One slot of a checkout carrier, read off its bag the way the vessel binds a CLI line against it. */
+const slotOfBag = (file, slot) => {
+  const text = readFileSync(new URL(`../bags/lares/${file}`, import.meta.url), "utf8");
+  const m = new RegExp("<<~ ahu slot=`" + slot.replace(/[/#]/g, "\\$&") + "`>>([\\s\\S]*?)<<~\\/ahu>>").exec(text);
+  assert.ok(m, `${file} holds ${slot}`);
+  return m[1];
+};
+const OM_CARRIER = "lar:///face.spirit.wakes";
+/** The om carrier's live `#/takes`, and the affordance's face arg it calls in by kahea. */
+const omReader = () => {
+  const slots = {
+    [`${OM_CARRIER}#/takes`]: slotOfBag("face.spirit.wakes.mem", "#/takes"),
+    ["lar:///ha.ka.ba/lares/api/pono/affordance#/takes/face"]: slotOfBag("ha.ka.ba/lares/api/pono/affordance.mem", "#/takes/face"),
+  };
+  return { textOf: (t) => slots[t] };
+};
+/** A launch line read apart as the CLI reads it: the pet on its seat, every other word a name=value param. */
+const paramsOfLine = (line) => {
+  const [, , , pet, ...rest] = line.split(" ");
+  return { pet, ...Object.fromEntries(rest.map((w) => [w.slice(0, w.indexOf("=")), w.slice(w.indexOf("=") + 1)])) };
+};
+
+test("the launcher's own line runs as written through the om verb on either hand: the carrier takes stream=, and the stream it names reads", () => {
+  const reader = omReader();
+  const pin = core.shrinePinOf(`${OWN}@${HASH}`);
+  const launch = core.launchOf(core.streamTagOf("cold-reader", "reader.cold.reads"), pin, {}, "hand", 1);
+  for (const line of [wakeLineOfStream(STREAM, { face: "1" }, "forge"), wakeLineOfStream(`${OWN}#/intent`, {}), core.wakeLine(launch)]) {
+    assert.ok(line !== null && launchPlan({ cap: "codex-cli", prompt: line }), line);
+    const params = paramsOfLine(line);
+    const bound = bindCall(reader, OM_CARRIER, OM_CARRIER, "om", params, "cli");
+    assert.equal(bound.stream, params.stream, `the om carrier binds ${line}`);
+    const ref = streamRefOf(bound.stream);
+    assert.ok(ref !== null && ref.pet === "cold-reader" && ref.shrine === OWN, `the wake reads the stream the line names: ${line}`);
+  }
 });
 
 test("a workdir the host holds none of refuses launch-workdir-absent, and nothing starts", async () => {
