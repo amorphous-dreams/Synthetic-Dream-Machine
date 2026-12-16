@@ -3321,6 +3321,14 @@ async function prepareNodeBootOn(
   // floor; every other house (a package install) on its accepted release or the baked floor, and ignores any checkout cache.
   const floorSource: "checkout" | "release" = canonSourceStandsInCheckout(daemonBagsDir()) ? "checkout" : "release";
   let checkoutFloorStanding: string | null = null;
+  // THE CODE THE HOUSE FLOOR CARRIES (floor.mounts.what-it-stages): the genesis floor's engine and plugins at the boot's cut; the
+  // local floor its Nexus stages (the seed follow) once this boot claims that floor's attempt (`VesselFloorArgs.houseCode`).
+  // Every re-cut (the boot's, the hints') reads it, so the checkout's canon rides over the plugin the image carries.
+  let checkoutCode: { readonly engine: string; readonly plugins: string } | null = null;
+  let checkoutCodeFloor: string | null = null;
+  // Each house cut that carries a local floor's code, by its manifest CID -> that floor: the boot's settle reads such a mount as
+  // standing on the floor whose code it carries (par for a staged floor).
+  const houseCutCodes = new Map<string, string>();
   const cutCheckoutFloorAtBoot = async (islandDoc: LarDoc | undefined, runtimeCas: string): Promise<string | null> => {
     const canonSource = daemonBagsDir();
     if (floorSource !== "checkout") return null;
@@ -3331,10 +3339,13 @@ async function prepareNodeBootOn(
       console.warn(`[floor] ${checkoutFloorStanding}`);
       return null;
     }
+    checkoutCode = code;
     try {
       recutCheckoutFloor = (known) => {
         // Every member stages in the runtime CAS before the pointer moves (§18 G8): no island reads a floor whose bytes it cannot reach.
-        return cutCheckoutFloor({ repoRoot: dirname(resolvePath(canonSource)), floorDir: checkoutFloorDir(), ...code, ...(known ? { known } : {}), stage: (members) => { writeCasEntriesFs(members, runtimeCas); for (const m of members) sweepProtect.add(m.cid); } });
+        const cut = cutCheckoutFloor({ repoRoot: dirname(resolvePath(canonSource)), floorDir: checkoutFloorDir(), ...(checkoutCode ?? code), ...(known ? { known } : {}), stage: (members) => { writeCasEntriesFs(members, runtimeCas); for (const m of members) sweepProtect.add(m.cid); } });
+        if (checkoutCodeFloor !== null) houseCutCodes.set(cut.manifestCid, checkoutCodeFloor);
+        return cut;
       };
       const cut = recutCheckoutFloor(null);
       checkoutFloorPaths = cut.paths;
@@ -3352,6 +3363,31 @@ async function prepareNodeBootOn(
       return last.cid;
     }
   };
+  /**
+   * THE HOUSE FLOOR CARRIES WHAT ITS NEXUS STAGES (floor.mounts.what-it-stages): a checkout house's mount claims the attempt on its
+   * Nexus's local floor (`vesselFloorCid`) and hands the claimed floor here; the house floor re-cuts its checkout canon over that
+   * floor's engine and plugins, so the boot that stages (or the next) mounts the plugin the image carries. Before this, a checkout
+   * house returned its genesis-code cut ahead of any attempt: the staged floor never mounted, and every boot's settle waited.
+   */
+  const houseCode = async (manifest: string): Promise<void> => {
+    if (floorSource !== "checkout" || recutCheckoutFloor === null || checkoutFloorCid === null || checkoutCodeFloor === manifest) return;
+    const fields = floorCodeFieldsOf(readCasBlobFromFs(manifest, cidDir));
+    if (!fields) { console.warn(`[floor] the house floor keeps its code: the local floor ${manifest.slice(0, 12)}… reads no manifest in the runtime CAS`); return; }
+    const was = { code: checkoutCode, floor: checkoutCodeFloor };
+    checkoutCodeFloor = manifest;
+    if (checkoutCode !== null && checkoutCode.engine === fields.engine && checkoutCode.plugins === fields.plugins) { houseCutCodes.set(checkoutFloorCid, manifest); return; }
+    checkoutCode = fields;
+    try {
+      const cut = recutCheckoutFloor(checkoutFloorPaths);
+      checkoutFloorCid = cut.manifestCid;
+      checkoutFloorPaths = cut.paths;
+      checkoutFloorStanding = `verified checkout floor ${cut.manifestCid} stands`;
+      console.info(`[floor] the house floor carries the local floor ${manifest.slice(0, 12)}…'s code: checkout floor ${cut.manifestCid.slice(0, 12)}… over plugins ${fields.plugins.slice(0, 12)}…`);
+    } catch (e) {
+      checkoutCode = was.code; checkoutCodeFloor = was.floor;
+      throw e;
+    }
+  };
   let daemonFloorReading: FloorBootMount | null = null;
   const pickedNexus = (pick: FloorNexusPick): string | null => "nexus" in pick ? pick.nexus : null;
   /** The house floor's entry publish (`publishHouseFloor`), seated once the verbs wire over the assembly; the checkout's re-cut calls it. */
@@ -3362,7 +3398,7 @@ async function prepareNodeBootOn(
     return {
       daemon: () => readDaemonDoc().catch(() => null), islandDoc, pick, source: floorSource, house: () => checkoutFloorCid,
       ...(opts.askedHerm ? { carried: carriedFloorFor(slug, islandDoc) } : {}),
-      ...(attempted ? { attempt: { boot: floorBoot, floorKey: floorKeyRefusal, flush: () => repo.flush() } } : {}),
+      ...(attempted ? { attempt: { boot: floorBoot, floorKey: floorKeyRefusal, flush: () => repo.flush() }, houseCode } : {}),
     };
   };
 
@@ -4712,7 +4748,11 @@ async function prepareNodeBootOn(
       if (nexus === null || genesis === null) return;
       const daemon = await readDaemonDoc().catch(() => null);
       if (!daemon) return;
-      const out = settleStagedFloor({ home: { doc: () => daemon.doc(), change: (fn) => { daemon.change(fn); } }, floorKey: floorKeyRefusal, nexus, genesisManifest: genesis }, daemonFloorReading, floorBoot);
+      // A house cut over a local floor's code stood on that floor: the settle reads the floor whose code the mount carried.
+      const reading: FloorBootMount | null = daemonFloorReading?.source === "floor"
+        ? { source: "floor", manifest: houseCutCodes.get(daemonFloorReading.manifest) ?? daemonFloorReading.manifest }
+        : daemonFloorReading;
+      const out = settleStagedFloor({ home: { doc: () => daemon.doc(), change: (fn) => { daemon.change(fn); } }, floorKey: floorKeyRefusal, nexus, genesisManifest: genesis }, reading, floorBoot);
       if (out.act === "confirmed") console.info(`[floor] the staged floor ${out.settlement.floor.slice(0, 12)}… reached par at boot and confirms`);
       if (out.act === "reverted") console.warn(`[floor] the staged floor ${out.settlement.floor.slice(0, 12)}… reverts to ${out.settlement.stands.slice(0, 12)}…: ${out.settlement.par}`);
       if (out.act === "held") console.info(`[floor] the staged floor waits for a later boot: ${out.why}`);

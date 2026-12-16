@@ -343,6 +343,56 @@ describe("one attempt per boot, and par settles a person's staged floor (F6, F7:
     expect(floorPinOf(home.doc(), NEXUS, BASE.cid).pin.manifest).toBe(BASE.cid);
   });
 
+  test("RED (floor.mounts.what-it-stages): a checkout house's floor carries what its Nexus stages — staged at boot N, boot N+1 claims and mounts it and par confirms; a mount that crashed rolls back at N+2", async () => {
+    const info = (await import("vitest")).vi.spyOn(console, "info").mockImplementation(() => {});
+    const warn = (await import("vitest")).vi.spyOn(console, "warn").mockImplementation(() => {});
+    // A checkout house: its floor is the checkout canon cut over one floor's code; the cut's CID names that code (the vessel's map).
+    const checkoutHouse = (home: ReturnType<typeof memoryHome>, boot: string) => {
+      let code = BASE.cid;
+      const daemon = async () => ({ doc: () => home.doc(), change: (fn: (d: LarDoc) => void) => home.change(fn) });
+      const args = { daemon, islandDoc: () => undefined, pick: { nexus: NEXUS }, source: "checkout" as const, house: () => `cut-over-${code}`,
+        attempt: { boot, floorKey: () => null }, houseCode: async (m: string) => { code = m; } };
+      const ports = portsOver(home).ports;
+      return {
+        mount: () => vesselFloorCid(args as never),
+        settle: (mounted: string) => settleStagedFloor(ports, { source: "floor", manifest: mounted.replace(/^cut-over-/, "") }, boot),
+      };
+    };
+    // Boot N: the seed follow stages the local floor; that boot's mount had already read its floor (the live house's order).
+    const home = homeWith(genesisPin);
+    expect((await followSeedFloor(portsOver(home).ports, { seedCid: RECEIPT, seedFloor: SEED.cid })).adopt).toMatchObject({ ok: true, moved: true });
+    const stagedPin = floorPinOf(home.doc(), NEXUS, BASE.cid).pin;
+    expect(stagedPin.local?.state).toBe("staged");
+    // Boot N+1: the mount claims the attempt and the house floor carries the staged floor's code; par confirms.
+    const n1 = checkoutHouse(home, "boot-n1");
+    const mounted = await n1.mount();
+    expect(mounted, "the house floor mounts over the staged floor's code").toBe(`cut-over-${stagedPin.manifest}`);
+    expect(readFloorAttempt(home.doc(), NEXUS)).toMatchObject({ floor: stagedPin.manifest, boot: "boot-n1" });
+    expect(n1.settle(mounted)).toMatchObject({ act: "confirmed", settlement: { par: "par", stands: stagedPin.manifest } });
+    // Every later boot carries the confirmed floor's code and settles nothing.
+    const n2 = checkoutHouse(home, "boot-n2");
+    expect(await n2.mount()).toBe(`cut-over-${stagedPin.manifest}`);
+    expect(n2.settle(`cut-over-${stagedPin.manifest}`)).toEqual({ act: "none" });
+
+    // CRASH SAFETY: staged at N, N+1 claims and dies before par, N+2 mounts the prior code and its settle reverts.
+    const crashed = homeWith(genesisPin);
+    await followSeedFloor(portsOver(crashed).ports, { seedCid: RECEIPT, seedFloor: SEED.cid });
+    const staged2 = floorPinOf(crashed.doc(), NEXUS, BASE.cid).pin;
+    expect(await checkoutHouse(crashed, "boot-n1").mount()).toBe(`cut-over-${staged2.manifest}`);
+    const n2c = checkoutHouse(crashed, "boot-n2");
+    const back = await n2c.mount();
+    expect(back, "the prior floor's code mounts").toBe(`cut-over-${BASE.cid}`);
+    const out = n2c.settle(back);
+    expect(out).toMatchObject({ act: "reverted" });
+    expect(String((out as { settlement: { par: string } }).settlement.par)).toContain(STAGED_FLOOR_FAULTED_AT_BOOT);
+    expect(floorPinOf(crashed.doc(), NEXUS, BASE.cid).pin.manifest).toBe(BASE.cid);
+    // A house with no local floor keeps its genesis-code cut and records no attempt.
+    const plain = homeWith(genesisPin);
+    expect(await checkoutHouse(plain, "boot-1").mount()).toBe(`cut-over-${BASE.cid}`);
+    expect(readFloorAttempt(plain.doc(), NEXUS)).toBeNull();
+    info.mockRestore(); warn.mockRestore();
+  });
+
   test("CONTROL: a shut floor key records no attempt and mounts the prior floor; its settle holds; a confirmed floor claims nothing and settles nothing", () => {
     const home = homeWith(staged());
     const shut = portsOver(home, NEXUS, "vessel-locked").ports;

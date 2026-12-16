@@ -841,6 +841,14 @@ export interface VesselFloorArgs {
    *  (`claimStagedFloor`); absent, the accept mounts as it reads. */
   readonly attempt?:  { readonly boot: string; readonly floorKey: () => FloorKeyRefusal | null; readonly flush?: () => Promise<void> };
   /**
+   * THE HOUSE FLOOR CARRIES WHAT ITS NEXUS STAGES (floor.mounts.what-it-stages): a checkout house cuts its canon over the engine
+   * and plugins of the floor this hook names, re-cutting where they moved. Present beside `attempt` on a checkout house, a local
+   * floor at the pick's Nexus (staged by the boot's seed follow, or confirmed since) claims its one attempt exactly as an accept's
+   * mount does, and the claimed mount (the staged floor, or the prior where another boot spent it) names the code the house
+   * floor carries. Absent, the house floor stands on the genesis code it cut at boot.
+   */
+  readonly houseCode?: (manifest: string) => Promise<void>;
+  /**
    * THE KEEPER'S ADMITTED FLOOR PINS (pulama-browser K5): present, a Nexus accept mounts only where its manifest stands admitted
    * at that Nexus; an accept the keeper never admitted mounts genesis and names why. Null from the reader: no admission read
    * yet, and the accept mounts as it reads. Absent where no keeper admits floors (the node, whose image carries its floor).
@@ -855,7 +863,13 @@ export interface VesselFloorArgs {
  */
 export async function vesselFloorCid(args: VesselFloorArgs): Promise<string | null> {
   const house = args.source === "release" ? null : args.house?.() ?? null;
-  if (house !== null || args.source === "checkout") return house;
+  if (house !== null || args.source === "checkout") {
+    if (!args.houseCode || !args.attempt) return house;
+    const code = await localFloorCodeOf(args);
+    if (code === null) return house;
+    await args.houseCode(code).catch((e: unknown) => console.warn(`[floor] the house floor kept its code: the re-cut over ${code.slice(0, 12)}… refused (${e instanceof Error ? e.message : String(e)})`));
+    return args.house?.() ?? null;
+  }
   if (args.carried) {
     const shown = await args.carried().catch(() => null);
     if (shown) { console.info(`[floor] ${FLOOR_CARRIED_UNACCEPTED}: the herm shows head ${shown.head.slice(0, 12)}… as local floor ${shown.cid.slice(0, 12)}… (its canon over the genesis engine and plugins)`); return shown.cid; }
@@ -872,15 +886,33 @@ export async function vesselFloorCid(args: VesselFloorArgs): Promise<string | nu
     return null;
   }
   if (!args.attempt || !daemonChange || !("nexus" in args.pick) || args.pick.nexus === null) return pick.cid;
-  // ONE ATTEMPT PER BOOT: a staged floor mounts only once this boot's identity rests beside it.
-  const doc = daemonDoc;
-  const { pin } = floorPinOf(doc, args.pick.nexus, pick.cid ?? "0".repeat(64));
-  const at = args.attempt;
-  const claim = claimStagedFloor({ home: { doc: () => doc, change: daemonChange }, floorKey: at.floorKey }, pin, at.boot);
+  const { pin } = floorPinOf(daemonDoc, args.pick.nexus, pick.cid ?? "0".repeat(64));
+  return attemptMount(args.attempt, daemonDoc, daemonChange, pin);
+}
+
+/** ONE ATTEMPT PER BOOT: a staged floor mounts only once this boot's identity rests beside it (`claimStagedFloor`), flushed before the mount. */
+async function attemptMount(at: NonNullable<VesselFloorArgs["attempt"]>, doc: LarDoc | undefined, change: (fn: (draft: LarDoc) => void) => void, pin: FloorPin): Promise<string> {
+  const claim = claimStagedFloor({ home: { doc: () => doc, change }, floorKey: at.floorKey }, pin, at.boot);
   if (claim.act === "claimed" && at.flush) await at.flush();
   if (claim.act === "spent") console.warn(`[floor] ${STAGED_FLOOR_FAULTED_AT_BOOT}: boot ${claim.by} tried the staged floor ${pin.manifest.slice(0, 12)}… and never settled; the prior floor ${claim.mount.slice(0, 12)}… mounts, and this boot's settle reverts it`);
   if (claim.act === "unclaimed") console.info(`[floor] the staged floor ${pin.manifest.slice(0, 12)}… waits (${claim.why}): no attempt can rest, so the prior floor mounts`);
   return claim.mount;
+}
+
+/**
+ * The floor whose code a checkout house's floor carries at the pick's Nexus: its local floor's mount under the attempt rule (the
+ * staged floor once this boot claims it, the prior where another boot spent it, a confirmed one as it stands), or null where no
+ * local floor stands there (no accept, an accept with no local floor, a daemon document out of reach) and the genesis code stays.
+ */
+async function localFloorCodeOf(args: VesselFloorArgs): Promise<string | null> {
+  if (!args.attempt || !("nexus" in args.pick) || args.pick.nexus === null) return null;
+  let doc: LarDoc | undefined;
+  let change: ((fn: (draft: LarDoc) => void) => void) | undefined;
+  try { const handle = await args.daemon(); doc = handle?.doc(); change = handle?.change?.bind(handle); } catch { return null; }
+  if (!change) return null;
+  const { pin, source } = floorPinOf(doc, args.pick.nexus, "0".repeat(64));
+  if (source !== "accepted" || !pin.local) return null;
+  return attemptMount(args.attempt, doc, change, pin);
 }
 
 /**
