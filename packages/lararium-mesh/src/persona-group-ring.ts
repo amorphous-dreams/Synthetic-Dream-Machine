@@ -33,6 +33,7 @@
 import { interpretAsDocumentId, type AutomergeUrl, type DocumentId, type PeerId } from "@automerge/automerge-repo";
 import type { FederationGate } from "./federation-gate.js";
 import { personaScopedBagIds } from "./persona-scope.js";
+import { islandKeyOf, type IslandGroup, type IslandRing } from "./island.js";
 
 /** The plane's own reading: the records that rest on it, and the seal check that judges one. */
 export interface PersonaGroupGrantReading {
@@ -46,7 +47,14 @@ export interface PersonaGroupGrantReading {
   verify(record: unknown, joineeVesselKey: string): Promise<boolean>;
 }
 
-export interface PersonaGroupIdentityRing {
+export interface PersonaGroupIdentityRing extends IslandRing {
+  /**
+   * THE GROUP THIS RING HOLDS (lar:///ha.ka.ba/memory/rulings/who-at-island#/islands): the face's PersonaGroup, the group half of
+   * every island this face's fleet holds. Null where the ring was stood without naming its group (it then keys no island).
+   */
+  readonly group: IslandGroup | null;
+  /** The stable key of the island this face's fleet holds over `space`, derived from the group, never the recipe fingerprint. */
+  islandKeyOf(space: string): string | null;
   /** The ring's own predicate — the thing that decides, asked directly so a test never measures the base. */
   admitsPeer(documentId: DocumentId, peerId: PeerId): Promise<boolean>;
   /** The base gate widened by this ring's admit path, and by nothing else. */
@@ -58,6 +66,8 @@ export interface PersonaGroupIdentityRing {
 }
 
 export function makePersonaGroupIdentityRing(opts: {
+  /** The face's PersonaGroup sentinel id (hex): the group every island this fleet holds names. Absent: the ring keys no island. */
+  readonly personaGroupId?: string;
   /** The docs this ring answers for — this face's own planes. Every other doc is not its business. */
   readonly governs: (documentId: DocumentId) => boolean;
   /** The vessel's OWN hand — its in-process island, its own fleet. Never questioned, never read for. */
@@ -101,7 +111,10 @@ export function makePersonaGroupIdentityRing(opts: {
     const key = opts.siblingKeyOf?.(peerId);
     return Boolean(key) && !opts.deviceAside(key!);
   };
+  const group: IslandGroup | null = opts.personaGroupId ? { kind: "persona-group", id: opts.personaGroupId } : null;
   return {
+    group,
+    islandKeyOf: (space) => (group === null ? null : islandKeyOf(group, space)),
     admitsPeer,
     admitsSibling,
     compose: (base) => ({
