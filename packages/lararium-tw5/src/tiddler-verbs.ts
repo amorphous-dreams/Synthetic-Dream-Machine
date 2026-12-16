@@ -573,6 +573,16 @@ interface LayerFacts {
   readonly writable: Set<string>;
 }
 
+/**
+ * THE BAG WHOSE WRITE PROOF ADMITS A WRITE TO `bag`. A wiki's temp slot stands device-local, registered nowhere, so no cap names
+ * it: a put reaches it under the working layer's proof (`requireWrite` on the anchor, then the cascade routes session state up
+ * into temp), and every yang names its yin, so what that face's put laid there its delete removes, under the same proof
+ * (lar:///ha.ka.ba/memory/rulings/every-yang-names-its-yin). Every other layer answers for itself.
+ */
+function writeProofBagOf(slug: string, bag: string, working: string | null): string {
+  return working !== null && wikiSlotKindOf(slug, bag) === "temp" ? working : bag;
+}
+
 /** The layers a delete reads (topmost first, minus those the face may not read) and the ones its delete may write. */
 async function layerReach(
   opts: TiddlerVerbOptions, anchor: Anchor, cap: VerbContext["cap"], mayRead: (bag: string | null) => Promise<boolean>, asker?: VerbContext["asker"],
@@ -586,9 +596,10 @@ async function layerReach(
     if (!(await mayRead(bag))) continue;
     readable.push(bag);
     if (!composite.hasWritableBag(bag) || workingIndex < 0 || composite.layerIndexOf(bag) < workingIndex) continue;
+    const proof = writeProofBagOf(anchor.slug, bag, anchor.bag);
     try {
-      await requireKahuReach(bag, opts.kahuReach, "tiddler delete", asker);
-      if ((await cap("admin", bag)).ok) writable.add(bag);
+      await requireKahuReach(proof, opts.kahuReach, "tiddler delete", asker);
+      if ((await cap("admin", proof)).ok) writable.add(bag);
     } catch { /* a layer the Kahu predicate keeps from this hand takes no delete of its */ }
   }
   return { readable, writable };
@@ -2963,9 +2974,10 @@ export const makeWikiStatusReactor = everyWiki("wiki-status", false, (opts: Tidd
       let write = false;
       let why: string | undefined;
       if (mounted) {
+        const proofBag = writeProofBagOf(slug, bag, working);
         try {
-          await requireKahuReach(bag, opts.kahuReach, "wiki status", ctx.asker);
-          const proof = await ctx.cap("admin", bag);
+          await requireKahuReach(proofBag, opts.kahuReach, "wiki status", ctx.asker);
+          const proof = await ctx.cap("admin", proofBag);
           write = proof.ok;
           if (!proof.ok) why = proof.reason ?? "cap-denied";
         } catch (fault) { why = fault instanceof Error ? fault.message : String(fault); }
