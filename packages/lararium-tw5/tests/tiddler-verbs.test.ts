@@ -1689,6 +1689,26 @@ describe.skipIf(wikiSkip)(`the tiddler door on the anchor${skipNote}`, () => {
     expect(r.engine.wiki.tiddlerExists("Canon Only")).toBe(true);
   });
 
+  test("temp-yields-to-its-writer: a session record the cascade carried up into the wiki's temp slot (registered nowhere, so no cap names it) leaves on a plain delete by the face that writes the working layer, the proof its put rode; CONTROL: a face with no write on the working layer refuses `cap-denied` and the record stays", async () => {
+    const TEMP = wikiSlotUri("daemon", "temp");
+    const STATE = "$:/state/lares/test/yin";
+    const o = { kind: "lares-verb", requestId: "seed" } as const;
+    const r = await rig();
+    r.composite.addLayer({ bagId: TEMP, store: new MemoryTiddlerStore(TEMP), writable: true, defaultWritable: false });
+    await r.composite.storeForBag(TEMP)!.put({ tiddler: { title: STATE, text: "a fact" }, meta: {} }, o);
+    await r.landed();
+    expect(r.engine.wiki.getTiddlerText(STATE)).toBe("a fact");
+    const del = makeTiddlerDeleteReactor(r.opts);
+    // `writer` admits the working layer alone and names no temp grant: the temp slot answers by the working layer's proof.
+    await expect(del({ ...A, title: STATE }, ctx(reader))).rejects.toThrow(/cap-denied: admin on .*daemon/);
+    expect(await r.composite.storeForBag(TEMP)!.get(STATE)).toMatchObject({ tiddler: { text: "a fact" } });
+    expect(await del({ ...A, title: STATE }, ctx())).toMatchObject({ decision: "removed", mode: "plain", tombstoned: [], retracted: [STATE] });
+    await r.landed();
+    // No tombstone rises in the working layer; the wiki's own deleteTiddler took the record (the shore routes it down to temp).
+    expect(await r.composite.storeForBag(DAEMON)!.get(STATE)).toBeNull();
+    expect(r.engine.wiki.tiddlerExists(STATE)).toBe(false);
+  });
+
   test("unread-beneath-asks-the-mode: a recipe slot beneath the working layer the composer could not reach, or a stand-in for an unread document beneath it, counts as holding the title, so a plain delete refuses `delete-mode-needed` and a bare kāpae over it stays; CONTROL: an unread slot above the working layer leaves the plain delete and the bare retract plain", async () => {
     const UNREAD = "lar:///ha.ka.ba/bags/corpus/unread";
     const ABOVE = "lar:///ha.ka.ba/bags/corpus/above";
