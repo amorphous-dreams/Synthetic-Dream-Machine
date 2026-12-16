@@ -7,7 +7,7 @@
  *        It doubles as the KNOWN POSITIVE for S3's disk instrument: a write under the root reads as a write.
  *   S2 — a fresh browser joins the hearth's face (offer → request → answer → land), crosses connected, and SUMMONS its own
  *        daemon surface: the one wiki whose recipe stacks this device's working top over the face's kahua stage over canon
- *        (`kahuaRecipe`, daemon-vm-core). The pinned `lares` wiki carries neither `bags/daemon` (where a verb's outcome
+ *        (`daemonRecipe`, daemon-vm-core). The pinned `lares` wiki carries neither `bags/daemon` (where a verb's outcome
  *        lands) nor `bags/kahua` (the twin a shadow needs), so every later step authors into the daemon surface.
  *   S3 — the save route: a NEW tiddler saved in the joined page's daemon surface paints in the page, and nothing reaches the
  *        hearth: no file under `<root>/bags` or `<root>/wikis` moves, and the hearth's canon `bags/lares` holds no such

@@ -186,7 +186,7 @@ export async function reap({ cwd = process.cwd(), sources = defaultSources({ cwd
             try { git(['merge-base', '--is-ancestor', tree.HEAD, target], repo); landed = true; intoTrunk = trunk.includes(target); break; } catch { /* unmerged or unreadable: keep */ }
           }
         }
-        Object.assign(fact, { readable: 'yes', dirty: dirty ? 'yes' : 'no', held: held(tree.worktree, body) ? 'yes' : 'no', body: body.live ? 'live' : body.closed ? 'closed' : 'none', landed: landed ? 'yes' : 'no' });
+        Object.assign(fact, { readable: 'yes', dirty: dirty ? 'yes' : 'no', held: held(tree.worktree, body) ? 'yes' : 'no', body: body.live ? 'live' : body.closed ? 'closed' : 'none', landed: landed ? 'yes' : 'no', ...(body.failed ? { exit: body.failed } : {}) });
       } catch (e) { Object.assign(fact, { readable: 'no', why: e.message.replace(/\s+/g, ' ') }); }
       if (lay(fact)) seen.push({ tree, repo, fact, intoTrunk, onTrunkChain });
     }

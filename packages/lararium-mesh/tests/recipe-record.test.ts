@@ -12,7 +12,7 @@ import {
 } from "../src/index.js";
 import { buildGenesisSeed } from "../src/genesis-doc.js";
 import { houseCanonBagsSeated } from "../src/kahu-canon-reach.js";
-import { kahuaRecipe, foreignDocsOf, recipeFloorStack, CROSSROADS_BAG } from "../src/wiki-recipe.js";
+import { daemonRecipe, foreignDocsOf, recipeFloorStack, CROSSROADS_BAG } from "../src/wiki-recipe.js";
 import { recipeUri } from "../src/lar-uris.js";
 import type { LarTiddlerRecord } from "../src/tiddler-store.js";
 
@@ -101,7 +101,7 @@ describe("★ the lares wiki mounts its own live canon above the floor; the daem
   });
 
   test("the daemon wiki, as the daemon VM composes it, lays no house canon bag: it reads lares and lararium through the floor", () => {
-    const slots = expandRecipe(kahuaRecipe({ wikiSlug: "daemon", libraryBags: [CROSSROADS_BAG] }));
+    const slots = expandRecipe(daemonRecipe({ wikiSlug: "daemon", libraryBags: [CROSSROADS_BAG] }));
     // The floor, then TiddlyWiki5's native docs beneath every house layer (the herm/hearth wiki alone stacks them).
     expect(slots.slice(slots.indexOf(FLOOR_BAG))).toEqual([FLOOR_BAG, ...foreignDocsOf("daemon")]);
     expect(foreignDocsOf("daemon").length).toBeGreaterThan(0);

@@ -199,7 +199,7 @@ export function slugFromUri(uri: string): string {
 /**
  * WikiRecipe — the one shape that fits every wiki under the sun.
  *
- *   daemonRecipe: { wikiSlug: "daemon" }
+ *   daemon:      { wikiSlug: "daemon" }
  *   sdmRecipe:   { wikiSlug: "synthetic-dream-machine",
  *                  libraryBags: ["lar:///ha.ka.ba/bags/sdm", "lar:///ha.ka.ba/bags/ftls"] }
  */
@@ -454,12 +454,13 @@ export function daemonFaceCanonBag(faceRelation: string): SlotUri {
 }
 
 /**
- * The kahua stack over a recipe: the face's kahua bag leads the library bags, so the layers read TOP-DOWN as the
+ * The daemon-face stack over a recipe (lamplighter S6 T3: "kahua" names the one fleet-syncing layer, never the stack):
+ * the face's kahua bag leads the library bags, so the layers read TOP-DOWN as the
  * wiki's private slots (working on top), its own bag, the kahua bag, any other library, then the oracle floor
  * (the house-canon snapshots, read by CID). A recipe already carrying the kahua bag returns as it stands. A device whose face holds no
  * registered kahua bag mounts the stack without that layer: the slot resolver skips an unregistered library bag.
  */
-export function kahuaRecipe(r: WikiRecipe): WikiRecipe {
+export function daemonRecipe(r: WikiRecipe): WikiRecipe {
   if ((r.libraryBags ?? []).includes(KAHUA_BAG)) return r;
   return { ...r, libraryBags: [KAHUA_BAG, ...(r.libraryBags ?? [])] };
 }

@@ -1134,3 +1134,21 @@ def test_the_work_door_reaches_no_write_param(tmp_path, monkeypatch):
     import inspect
     names = set(inspect.signature(build_mcp(_coord(tmp_path)).seat_acts["lar:///engine.work.reads"]).parameters)
     assert names.isdisjoint({"text", "append", "fields", "create", "family", "way", "to", "base", "file", "unset"})
+
+
+def test_the_seat_refuses_by_name_an_argument_no_tool_schema_declares(monkeypatch):
+    # RED before seat-drops-unknown-args (memory/forge/owed): the SDK's argument model drops an undeclared key, so a
+    # misspelled `titel` reaches the vessel as an absent title. GREEN: the seat refuses before any wire call, naming each
+    # undeclared argument and the tool's declared ones; a call holding only declared names still crosses.
+    calls = _wired(monkeypatch, lambda verb, args: {"title": "T", "text": "x"})
+    mcp = build_mcp(DaemonCoordinator(wing="w"))
+    declared = sorted(mcp._tool_manager.get_tool("get").parameters["properties"])  # noqa: SLF001 — the registered skin
+    refused, words = _call_tool(mcp, "get", {"title": "T", "titel": "T", "zz": 1})
+    assert refused, words
+    assert "`titel`" in words and "`zz`" in words and "`title`" not in words.split("declares")[0]
+    assert all(f"`{n}`" in words.split("declares")[1] for n in declared)
+    assert calls == []
+    # CONTROL: the same call without the undeclared names crosses to the wire.
+    refused, words = _call_tool(mcp, "get", {"title": "T"})
+    assert not refused, words
+    assert calls

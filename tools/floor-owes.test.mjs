@@ -120,6 +120,15 @@ test("RED dark: where no fold answers, the gate fails wide (touched packages' he
   assert.deepEqual(blind.map((s) => s.name), ["e2e-node"], "no readable diff at all owes the node e2e set");
 });
 
+test("RED a fold naming a pytest file owes no vitest step: the pytest step runs it (heleuma 2026-12-16 gate)", () => {
+  // RED before: the owed rule named scripts/test_lares_mcp.py, the vitest step took it, and vitest read "No test files found"
+  // (heavy-lararium-sensorium exit 1, 0.6 s) while the gate's own pytest step ran the same file green.
+  const owed = { via: "develop x", touched: ["packages/lararium-sensorium"], refuse: [], globs: [], sets: [],
+    files: [{ path: "packages/lararium-sensorium/scripts/test_lares_mcp.py", tier: "owed" }] };
+  const steps = owedSteps({ owed, weights: {}, touched: ["packages/lararium-sensorium"], root: ROOT });
+  assert.deepEqual(steps.filter((s) => s.name.endsWith("lararium-sensorium")), []);
+});
+
 test("RED the door: an answer holds only where the fold's header leads it and counts the facts sent; else develop's fold answers", () => {
   const paths = ["packages/lares-cli/src/commands/kapae.ts"];
   const sent = new Set(gatherFacts({ root: ROOT, paths }).lines).size;
