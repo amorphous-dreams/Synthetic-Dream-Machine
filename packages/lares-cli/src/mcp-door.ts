@@ -25,9 +25,10 @@ import { realpathSync } from "node:fs";
 import { StringDecoder } from "node:string_decoder";
 import { fileURLToPath } from "node:url";
 import { realmTitleParams } from "./realm-title.js";
+import { enqueue, outboxDir as outboxDirOf, OutboxUnseated, queuedWords } from "./outbox.js";
 
 /** The house's answer to one `call`, as the door reads it. */
-export type DoorCall = (params: Record<string, unknown>) => Promise<{ ok: true; output: unknown } | { ok: false; message: string }>;
+export type DoorCall = (params: Record<string, unknown>) => Promise<{ ok: true; output: unknown } | { ok: false; message: string; silent?: true }>;
 
 /** The record tools' own addresses (lares_mcp.py RECORD_ADDRESSES): a record tool sends its address, never its word. */
 export const RECORD_ADDRESSES = {
@@ -103,13 +104,32 @@ function unlandedRefusal(tool: string, out: unknown): string | null {
   return said.join(" · ");
 }
 
+/** The addresses that write: a write the door could not take rests in the outbox (outbox.ts) and answers `queued`. */
+const WRITE_ADDRESSES: ReadonlySet<string> = new Set([...RECORD_ADDRESSES.put, ...RECORD_ADDRESSES.delete, ...RECORD_ADDRESSES.rename, MSG_ADDRESS]);
+
+/**
+ * A WRITE THE DOOR COULD NOT TAKE RESTS IN THE OUTBOX (iris.keeps.an-outbox): the call, whole, as this child would have sent it.
+ * The answer names it queued (band/queued) and where it rests; it pours at the next tool call or CLI call that reaches the door.
+ * Where this process names no outbox, the door's own silence refuses by name, as before.
+ */
+function queued(sent: Record<string, unknown>, why: string, env: NodeJS.ProcessEnv): Record<string, unknown> {
+  let rested: ReturnType<typeof enqueue>;
+  try { rested = enqueue({ kind: "call", verb: "call", args: sent }, { hand: "mcp", why, dir: outboxDirOf(env) }); }
+  catch (err) { if (err instanceof OutboxUnseated) throw new Refused(`${why} · ${err.message}`); throw err; }
+  const words = queuedWords(rested.path, rested.fresh);
+  return { decision: "queued", band: "queued", queued: rested.entry.id, path: rested.path, requestId: rested.entry.requestId, why,
+    has: `<<~ has name=\`${String(sent["verb"])}\` params=\`band/queued outbox/${rested.entry.id}\`>> queued: the door answered nothing (${why}); the write ${words}` };
+}
+
 /** THE ONE CALL (lares_mcp.py `_door`): send the address and params; read the answer for its class, its landing and its hand. */
-async function door(call: DoorCall, address: string, given: Record<string, unknown>, tool: RecordTool | null): Promise<unknown> {
+async function door(call: DoorCall, address: string, given: Record<string, unknown>, tool: RecordTool | null, env: NodeJS.ProcessEnv = process.env): Promise<unknown> {
   // A REALM-FORM TITLE READS IN ITS REALM, as the CLI's own call does (realm-title.ts).
   const realm = realmTitleParams(given);
   if (realm.refusal !== undefined) throw new Refused(realm.refusal);
   const params = realm.params;
-  const answer = await call({ verb: address, params, surface: "mcp" });
+  const sent = { verb: address, params, surface: "mcp" };
+  const answer = await call(sent);
+  if (!answer.ok && answer.silent === true && WRITE_ADDRESSES.has(address)) return queued(sent, answer.message, env);
   if (!answer.ok) throw new Refused(answer.message);
   const out = answer.output;
   const answered = answeredAddress(out);
@@ -138,9 +158,9 @@ export async function runDoorTool(call: DoorCall, name: string, given: Record<st
       const bound = paramsOf(given, ["title", "filter", "mu", "aperture", "meme", "collapse", "recipe", "bag", "slot", "after"]);
       return door(call, bound["filter"] !== undefined ? RECORD_ADDRESSES.get[1] : RECORD_ADDRESSES.get[0], bound, "get");
     }
-    case "put": return door(call, RECORD_ADDRESSES.put[0], paramsOf(given, ["title", "text", "append", "fields", "base", "create", "mu", "recipe", "bag"]), "put");
-    case "delete": return door(call, RECORD_ADDRESSES.delete[0], paramsOf(given, ["title", "way", "family", "base", "mu", "recipe", "bag"]), "delete");
-    case "rename": return door(call, RECORD_ADDRESSES.rename[0], paramsOf(given, ["title", "to", "base", "mu", "recipe"]), "rename");
+    case "put": return door(call, RECORD_ADDRESSES.put[0], paramsOf(given, ["title", "text", "append", "fields", "base", "create", "mu", "recipe", "bag"]), "put", env);
+    case "delete": return door(call, RECORD_ADDRESSES.delete[0], paramsOf(given, ["title", "way", "family", "base", "mu", "recipe", "bag"]), "delete", env);
+    case "rename": return door(call, RECORD_ADDRESSES.rename[0], paramsOf(given, ["title", "to", "base", "mu", "recipe"]), "rename", env);
     case "act": {
       const address = typeof given["address"] === "string" ? given["address"].trim() : "";
       if (address === "") throw new Refused("act: name an affordance `address`, e.g. lar:///engine.law.indexes");
@@ -148,7 +168,7 @@ export async function runDoorTool(call: DoorCall, name: string, given: Record<st
       // THE STREAM DEFAULTS FROM THE SUMMONS, as the python seat's act does: a summoned body's msgs land on its own stream.
       const summoned = (env["LARES_SUMMONED"] ?? "").trim();
       if (address === MSG_ADDRESS && !params["stream"] && summoned !== "") params = { stream: summoned, ...params };
-      return door(call, address, params, null);
+      return door(call, address, params, null, env);
     }
     default: throw new Refused(`tool-unknown: this seat serves ${DOOR_TOOLS.map((t) => t.name).join(", ")}; it holds no tool "${name}"`);
   }
@@ -156,8 +176,19 @@ export async function runDoorTool(call: DoorCall, name: string, given: Record<st
 
 type Frame = { jsonrpc?: string; id?: string | number | null; method?: string; params?: Record<string, unknown> };
 
+/** The outbox's pour a tool call rides first (outbox-live.ts): its words, or null where nothing moved. A test plants its own. */
+export type DoorPour = () => Promise<string | null>;
+
+/** The live pour: the shared outbox, through this process's door. */
+export const livePour: DoorPour = async () => {
+  const { pourBeforeCall } = await import("./outbox-live.js");
+  const { pourLine } = await import("./outbox.js");
+  const report = await pourBeforeCall();
+  return report === null ? null : pourLine(report);
+};
+
 /** Answer one client frame, or null for a notification. */
-export async function answerFrame(call: DoorCall, frame: Frame, env: NodeJS.ProcessEnv = process.env): Promise<Record<string, unknown> | null> {
+export async function answerFrame(call: DoorCall, frame: Frame, env: NodeJS.ProcessEnv = process.env, pourFirst: DoorPour = async () => null): Promise<Record<string, unknown> | null> {
   const id = frame.id;
   if (id === undefined || id === null) return null; // a notification: `notifications/initialized`, a cancel
   const ok = (result: unknown): Record<string, unknown> => ({ jsonrpc: "2.0", id, result });
@@ -172,12 +203,16 @@ export async function answerFrame(call: DoorCall, frame: Frame, env: NodeJS.Proc
     case "tools/call": {
       const name = String(frame.params?.["name"] ?? "");
       const args = (frame.params?.["arguments"] ?? {}) as Record<string, unknown>;
+      // THE KAIROS: a tool call reaching the door pours what rests in the outbox first; its words ride the answer.
+      let poured: string | null = null;
+      try { poured = await pourFirst(); } catch { poured = null; }
+      const said = poured === null ? [] : [{ type: "text", text: poured }];
       try {
         const out = await runDoorTool(call, name, args, env);
         const text = JSON.stringify(out ?? null);
-        return ok({ content: [{ type: "text", text }], ...(out !== null && typeof out === "object" && !Array.isArray(out) ? { structuredContent: out } : {}), isError: false });
+        return ok({ content: [{ type: "text", text }, ...said], ...(out !== null && typeof out === "object" && !Array.isArray(out) ? { structuredContent: out } : {}), isError: false });
       } catch (err) {
-        return ok({ content: [{ type: "text", text: err instanceof Error ? err.message : String(err) }], isError: true });
+        return ok({ content: [{ type: "text", text: err instanceof Error ? err.message : String(err) }, ...said], isError: true });
       }
     }
     default: return { jsonrpc: "2.0", id, error: { code: -32601, message: `method not found: ${frame.method ?? "(none)"}` } };
@@ -185,22 +220,28 @@ export async function answerFrame(call: DoorCall, frame: Frame, env: NodeJS.Proc
 }
 
 /** The live door: the CLI's own {@link houseAsk}, opened on the first call and knocked again while it answers nothing. */
-export async function liveDoorCall(params: Record<string, unknown>): Promise<{ ok: true; output: unknown } | { ok: false; message: string }> {
+export async function liveDoorCall(params: Record<string, unknown>): ReturnType<DoorCall> {
   const { houseAsk } = await import("./house-door.js");
   const { readVerbOutcome } = await import("./verb-result.js");
   const ask = await houseAsk();
-  if (ask === null) return { ok: false, message: "door-silent: no house door answers this process (no vessel socket on this disk, no container house to relay to); cure: `lares up` or `lares vessel stand`, then call again" };
+  if (ask === null) return { ok: false, silent: true, message: "door-silent: no house door answers this process (no vessel socket on this disk, no container house to relay to); cure: `lares up` or `lares vessel stand`, then call again" };
   try {
     const outcome = readVerbOutcome(await ask("call", params));
     return outcome.ok ? { ok: true, output: outcome.output } : { ok: false, message: outcome.error ?? "the verb refused" };
   } catch (err) {
-    return { ok: false, message: `door-fault: ${err instanceof Error ? err.message : String(err)}` };
+    // A SOCKET GONE MID-ASK (the vessel stood down, or restarts under a raise) reads silent, so a write rests in the outbox.
+    const { DaemonUnreachable } = await import("./verb-call.js");
+    const { UdsUnreachable } = await import("./local-connector.js");
+    const message = `door-fault: ${err instanceof Error ? err.message : String(err)}`;
+    return err instanceof DaemonUnreachable || err instanceof UdsUnreachable ? { ok: false, silent: true, message } : { ok: false, message };
   }
 }
 
 /** Serve the door on a pair of streams until the client closes its side. Frames answer in arrival order. */
-export function serveDoor(opts: { stdin: NodeJS.ReadableStream; stdout: NodeJS.WritableStream; call?: DoorCall; env?: NodeJS.ProcessEnv }): Promise<void> {
+export function serveDoor(opts: { stdin: NodeJS.ReadableStream; stdout: NodeJS.WritableStream; call?: DoorCall; env?: NodeJS.ProcessEnv; pour?: DoorPour }): Promise<void> {
   const call = opts.call ?? liveDoorCall;
+  // A planted door pours nothing unless the test plants a pour too; the live door pours the live outbox.
+  const pourFirst = opts.pour ?? (opts.call === undefined ? livePour : async () => null);
   const decoder = new StringDecoder("utf8");
   let buffer = "", chain: Promise<void> = Promise.resolve();
   const send = (frame: Record<string, unknown>): void => { opts.stdout.write(`${JSON.stringify(frame)}\n`); };
@@ -212,7 +253,7 @@ export function serveDoor(opts: { stdin: NodeJS.ReadableStream; stdout: NodeJS.W
       if (line === "") continue;
       let frame: Frame;
       try { frame = JSON.parse(line) as Frame; } catch { send({ jsonrpc: "2.0", id: null, error: { code: -32700, message: "parse error" } }); continue; }
-      chain = chain.then(async () => { const answer = await answerFrame(call, frame, opts.env); if (answer !== null) send(answer); });
+      chain = chain.then(async () => { const answer = await answerFrame(call, frame, opts.env, pourFirst); if (answer !== null) send(answer); });
     }
   });
   return new Promise((resolve) => { opts.stdin.once("end", () => { void chain.then(() => resolve()); }); });

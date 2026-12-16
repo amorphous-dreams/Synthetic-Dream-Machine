@@ -1,0 +1,81 @@
+/**
+ * outbox-live — the outbox's live ports: the sender a pour rides (the house door the CLI and the door child share) and the
+ * kairos both hands call before their own call (`pourBeforeCall`). The pure outbox (`outbox.ts`) holds no transport.
+ *
+ * A CALL ENTRY rides the door with its own request id (minted at queue time): a face entry on a session of its face, every other
+ * through `houseAsk`, the vessel's socket inside or the relay on the host. A LINE ENTRY replays the CLI line whole in a child
+ * `lares` (its stdin fed back, `LARES_OUTBOX_POURING=1` so the child never pours in turn); the child's exit reads the answer.
+ */
+import { spawn } from "node:child_process";
+import { fileURLToPath } from "node:url";
+import { OutcomeUnknown, UdsUnreachable } from "./local-connector.js";
+import { DaemonUnreachable } from "./verb-call.js";
+import { callPourAnswer, listOutbox, outboxDir, pour, POURING_ENV, type OutboxEntry, type PourAnswer, type PourReport } from "./outbox.js";
+
+/** The faults that read as a door still silent: the pour stops and keeps the entry (an unknown outcome re-sends its own
+ *  request id at the next kairos, so a write that did land answers as a retry, never twice). */
+function silentFault(err: unknown): boolean {
+  if (err instanceof DaemonUnreachable || err instanceof OutcomeUnknown || err instanceof UdsUnreachable) return true;
+  const name = err instanceof Error ? err.name : "";
+  return name === "VesselKeyAbsent" || name === "HouseRootUnnamed";
+}
+
+/** Words a replayed line prints where its own door went silent again (it queued, or found no daemon). */
+const SILENT_WORDS = /daemon-unreachable|no lares daemon|door-silent|no-vessel|queued in the outbox|outcome-unknown/;
+
+/** The lares entry a line replays through. */
+export const LARES_BIN = fileURLToPath(new URL("./bin/lares.js", import.meta.url));
+
+/** Replay one CLI line in a child `lares`; its exit and its words read the answer. */
+export function replayLine(entry: Extract<OutboxEntry["intent"], { kind: "line" }>, env: NodeJS.ProcessEnv = process.env): Promise<PourAnswer> {
+  return new Promise((resolve) => {
+    const child = spawn(process.execPath, [LARES_BIN, ...entry.argv], { env: { ...env, [POURING_ENV]: "1" }, stdio: ["pipe", "pipe", "pipe"] });
+    let said = "";
+    child.stdout.on("data", (b: Buffer) => { said += b.toString("utf8"); });
+    child.stderr.on("data", (b: Buffer) => { said += b.toString("utf8"); });
+    child.on("error", (err) => resolve({ state: "silent", message: `the replay could not start: ${err.message}` }));
+    child.on("close", (code) => {
+      if (code === 0) return resolve({ state: "landed" });
+      const tail = said.trim().split("\n").slice(-3).join(" · ") || `exit ${code}`;
+      resolve(SILENT_WORDS.test(said) ? { state: "silent", message: tail } : { state: "refused", message: tail });
+    });
+    child.stdin.end(entry.stdin ?? "");
+  });
+}
+
+/** The live sender: one entry through the house door (or a replayed line). */
+export async function liveSend(entry: OutboxEntry): Promise<PourAnswer> {
+  const intent = entry.intent;
+  if (intent.kind === "line") return replayLine(intent);
+  const { readVerbOutcome } = await import("./verb-result.js");
+  try {
+    let result;
+    if (intent.face !== undefined) {
+      const { runVerbAsFace } = await import("./verb-call.js");
+      result = await runVerbAsFace(intent.verb, intent.args, intent.face, { requestId: entry.requestId });
+    } else {
+      const { houseAsk } = await import("./house-door.js");
+      const ask = await houseAsk();
+      if (ask === null) return { state: "silent", message: "door-silent: no house door answers this process" };
+      result = await ask(intent.verb, intent.args, { requestId: entry.requestId });
+    }
+    const outcome = readVerbOutcome(result);
+    // OWED: the write ran and its save waits unsealed (sealed-store#/owed); the vessel holds it now, so the entry burns.
+    if (!outcome.ok && outcome.code === "owed") return { state: "landed" };
+    return callPourAnswer({ ok: outcome.ok, output: outcome.output, ...(typeof outcome.error === "string" ? { error: outcome.error } : {}) });
+  } catch (err) {
+    if (silentFault(err)) return { state: "silent", message: err instanceof Error ? err.message : String(err) };
+    return { state: "refused", message: `door-fault: ${err instanceof Error ? err.message : String(err)}` };
+  }
+}
+
+/**
+ * THE KAIROS: a hand reaching the door pours what rests first, oldest first, so the house reads the writes in the order they
+ * were made. Nothing rests (or this process replays a line): nothing moves, no door is dialed.
+ */
+export async function pourBeforeCall(send: (entry: OutboxEntry) => Promise<PourAnswer> = liveSend, env: NodeJS.ProcessEnv = process.env): Promise<PourReport | null> {
+  if (env[POURING_ENV] === "1") return null;
+  const dir = outboxDir(env);
+  if (dir === null || !listOutbox(dir).some((e) => e.held === undefined)) return null;
+  return pour(send, { dir, env });
+}

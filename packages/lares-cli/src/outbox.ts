@@ -1,0 +1,221 @@
+/**
+ * outbox — IRIS KEEPS AN OUTBOX (lar:///ha.ka.ba/shrine/spirit/iris-sprite-awakens/iris.keeps.an-outbox).
+ *
+ * THE PUKA IT CLOSES. When the house sleeps or sits down (the vessel stands down, restarts under a raise, or its door reads
+ * gone), a hand's write refused wordless or vanished: the CLI's `put`/`msg` threw `daemon-unreachable`, the door child's tools
+ * refused `door-silent`, and a body's closing `spirit hum` lost its report with the socket. Now a write that finds no door
+ * rests on the body's own disk, one file per write, its intent whole, and names itself QUEUED to the hand.
+ *
+ * TWO KINDS OF INTENT, ONE OUTBOX, BOTH HANDS. A `call` entry holds the vessel verb and its args as the door would have sent
+ * them (a record write, a msg: one call); a `line` entry holds a CLI line whole (a spirit `ah`/`hum`: several calls the CLI
+ * runs in order) and the stdin it carried. The CLI hand and the MCP door child write and pour the same directory.
+ *
+ * IDEMPOTENT BY INTENT. An entry's file names the digest of its intent (kind, verb or line, params, face, stdin), so the same
+ * write queued twice rests as one entry. Each entry mints its request id once, at queue time, and every pour sends that id:
+ * a pour whose answer went missing re-sends a retry of the same request, never a second write.
+ *
+ * THE KAIROS, NEVER A CLOCK. Nothing here waits or polls. The outbox pours when a hand next reaches the door: the CLI's next
+ * call, the door child's next tool call, and so the forge's dial-count wait too: a wake that rides the door through a vessel's restart starts a body whose first
+ * `lares spirit om` is that next call.
+ * A poured entry burns. A door still silent stops the pour and keeps everything. A write the house refuses (a base it moved
+ * past, a conflict, any refusal by name) keeps its entry, marked HELD with the refusal, for a hand to read and burn or re-send.
+ *
+ * WHERE IT RESTS: `LARES_OUTBOX`, else the forge body's home (`LARES_FORGE_HOME/.lares/outbox`), else the house root's run
+ * dir (`LAR_ROOT/run/outbox`, `LARES_HOUSE/run/outbox`). No generic home fallback: a process naming none of them refuses
+ * `outbox-unseated` by name rather than writing somewhere nobody pours.
+ */
+import { createHash, randomUUID } from "node:crypto";
+import { mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+
+/** One write the house could not take, kept whole. */
+export type OutboxIntent =
+  | { readonly kind: "call"; readonly verb: string; readonly args: Record<string, unknown>; readonly face?: number }
+  | { readonly kind: "line"; readonly argv: readonly string[]; readonly stdin?: string };
+
+export interface OutboxEntry {
+  readonly id: string;
+  /** The hand that queued it: `cli` or `mcp`. */
+  readonly hand: string;
+  /** The request id every pour sends (minted once, at queue time). */
+  readonly requestId: string;
+  /** The base the write lands over, where it named one (read off the params for the hand's eye). */
+  readonly base?: string;
+  /** Why it queued: the door's own refusal words. */
+  readonly why: string;
+  readonly intent: OutboxIntent;
+  /** HELD: the house answered and refused; the pour keeps the entry for a hand and sends it no more. */
+  readonly held?: string;
+}
+
+/** One pour's answer for one entry, as the sender reads it. */
+export type PourAnswer =
+  | { readonly state: "landed" }
+  | { readonly state: "silent"; readonly message: string }
+  | { readonly state: "refused"; readonly message: string };
+
+export interface PourReport {
+  readonly landed: string[];
+  readonly held: { id: string; message: string }[];
+  /** The door went silent mid-pour (or never answered): the entries left rest for the next kairos. */
+  readonly silent: string | null;
+  readonly resting: number;
+}
+
+/** The env a pour's child line carries: a line replayed from the outbox never pours the outbox itself. */
+export const POURING_ENV = "LARES_OUTBOX_POURING";
+
+export class OutboxUnseated extends Error {
+  constructor() {
+    super("outbox-unseated: the door answers nothing and this process names no outbox (LARES_OUTBOX, LARES_FORGE_HOME, LAR_ROOT or LARES_HOUSE), so the write could not rest; nothing landed and nothing queued");
+    this.name = "OutboxUnseated";
+  }
+}
+
+/** The outbox's directory for this process, or null where it names no seat. */
+export function outboxDir(env: NodeJS.ProcessEnv = process.env): string | null {
+  const word = (name: string): string => (env[name] ?? "").trim();
+  if (word("LARES_OUTBOX").startsWith("/")) return word("LARES_OUTBOX");
+  if (word("LARES_FORGE_HOME").startsWith("/")) return join(word("LARES_FORGE_HOME"), ".lares", "outbox");
+  for (const name of ["LAR_ROOT", "LARES_HOUSE"]) if (word(name).startsWith("/")) return join(word(name), "run", "outbox");
+  return null;
+}
+
+/** JSON with its object keys sorted, so one intent always digests to one id. */
+function canonical(value: unknown): string {
+  if (Array.isArray(value)) return `[${value.map(canonical).join(",")}]`;
+  if (value !== null && typeof value === "object") {
+    return `{${Object.keys(value as object).sort().filter((k) => (value as Record<string, unknown>)[k] !== undefined)
+      .map((k) => `${JSON.stringify(k)}:${canonical((value as Record<string, unknown>)[k])}`).join(",")}}`;
+  }
+  return JSON.stringify(value ?? null);
+}
+
+/** The intent's digest: its entry's id and file name. */
+export function intentId(intent: OutboxIntent): string {
+  return createHash("sha256").update(canonical(intent)).digest("hex").slice(0, 24);
+}
+
+/** The base a call's params name (`base=`), for the hand's eye. */
+function baseOf(intent: OutboxIntent): string | undefined {
+  if (intent.kind !== "call") return undefined;
+  const params = intent.args["params"] as Record<string, unknown> | undefined;
+  const base = params?.["base"] ?? intent.args["base"];
+  return typeof base === "string" && base !== "" ? base : undefined;
+}
+
+const fileOf = (dir: string, id: string): string => join(dir, `${id}.json`);
+
+function writeEntry(dir: string, entry: OutboxEntry): void {
+  mkdirSync(dir, { recursive: true, mode: 0o700 });
+  const tmp = join(dir, `.${entry.id}.${process.pid}.tmp`);
+  writeFileSync(tmp, `${JSON.stringify(entry, null, 2)}\n`, { mode: 0o600 });
+  renameSync(tmp, fileOf(dir, entry.id));
+}
+
+/**
+ * QUEUE ONE WRITE: its intent rests whole on the body's disk. The same intent queued again keeps the first entry (its request id
+ * stands) and answers `fresh: false`.
+ */
+export function enqueue(intent: OutboxIntent, opts: { readonly hand: string; readonly why: string; readonly dir?: string | null }): { entry: OutboxEntry; path: string; fresh: boolean } {
+  const dir = opts.dir === undefined ? outboxDir() : opts.dir;
+  if (dir === null) throw new OutboxUnseated();
+  const id = intentId(intent);
+  const path = fileOf(dir, id);
+  const standing = readEntry(dir, id);
+  if (standing !== null) return { entry: standing, path, fresh: false };
+  const base = baseOf(intent);
+  const entry: OutboxEntry = { id, hand: opts.hand, requestId: `outbox-${randomUUID()}`, ...(base !== undefined ? { base } : {}), why: opts.why, intent };
+  writeEntry(dir, entry);
+  return { entry, path, fresh: true };
+}
+
+function readEntry(dir: string, id: string): OutboxEntry | null {
+  try { return JSON.parse(readFileSync(fileOf(dir, id), "utf8")) as OutboxEntry; } catch { return null; }
+}
+
+/** Every entry resting, in id order; a file that reads as no entry is skipped (a hand reads it by path). */
+export function listOutbox(dir: string | null = outboxDir()): OutboxEntry[] {
+  if (dir === null) return [];
+  let names: string[];
+  try { names = readdirSync(dir); } catch { return []; }
+  return names.filter((n) => n.endsWith(".json") && !n.startsWith(".")).sort()
+    .map((n) => readEntry(dir, n.slice(0, -".json".length))).filter((e): e is OutboxEntry => e !== null);
+}
+
+/** Burn one entry by id (a hand's act, or a pour's landing). True where it stood. */
+export function burn(id: string, dir: string | null = outboxDir()): boolean {
+  if (dir === null) return false;
+  const path = fileOf(dir, id);
+  try { readFileSync(path); } catch { return false; }
+  rmSync(path, { force: true });
+  return true;
+}
+
+/** Lift a held entry back into the pour (a hand re-sends it after trueing what it refused on). */
+export function unhold(id: string, dir: string | null = outboxDir()): boolean {
+  if (dir === null) return false;
+  const entry = readEntry(dir, id);
+  if (entry === null) return false;
+  const { held: _held, ...rest } = entry;
+  writeEntry(dir, rest);
+  return true;
+}
+
+/** True where entries rest waiting to pour (held ones never pour by themselves). */
+export function owesPour(dir: string | null = outboxDir()): boolean {
+  return listOutbox(dir).some((e) => e.held === undefined);
+}
+
+/**
+ * POUR THE OUTBOX through `send`, oldest id first: a landed entry burns; a refusal holds its entry with the refusal's words; a
+ * silent door stops the pour, every entry left resting. Held entries are skipped. A process replaying a line from the outbox
+ * (`LARES_OUTBOX_POURING`) pours nothing.
+ */
+export async function pour(send: (entry: OutboxEntry) => Promise<PourAnswer>, opts: { readonly dir?: string | null; readonly env?: NodeJS.ProcessEnv } = {}): Promise<PourReport> {
+  const dir = opts.dir === undefined ? outboxDir(opts.env) : opts.dir;
+  const landed: string[] = [];
+  const held: { id: string; message: string }[] = [];
+  if ((opts.env ?? process.env)[POURING_ENV] === "1" || dir === null) return { landed, held, silent: null, resting: listOutbox(dir).length };
+  let silent: string | null = null;
+  for (const entry of listOutbox(dir)) {
+    if (entry.held !== undefined) continue;
+    let answer: PourAnswer;
+    try { answer = await send(entry); }
+    catch (err) { answer = { state: "silent", message: err instanceof Error ? err.message : String(err) }; }
+    if (answer.state === "silent") { silent = answer.message; break; }
+    if (answer.state === "landed") { burn(entry.id, dir); landed.push(entry.id); continue; }
+    writeEntry(dir, { ...entry, held: answer.message });
+    held.push({ id: entry.id, message: answer.message });
+  }
+  return { landed, held, silent, resting: listOutbox(dir).length };
+}
+
+/** The decisions a write answers where nothing landed (mcp-door's UNLANDED): the pour holds such an entry. */
+const UNLANDED = new Set(["conflict", "exists", "refused"]);
+
+/** Read a call's answer for the pour: a write's unlanded decision holds, as a refusal does. */
+export function callPourAnswer(outcome: { ok: boolean; output?: unknown; error?: string }): PourAnswer {
+  if (!outcome.ok) return { state: "refused", message: outcome.error ?? "the verb refused" };
+  const o = (outcome.output !== null && typeof outcome.output === "object" ? outcome.output : {}) as Record<string, unknown>;
+  if (typeof o["decision"] === "string" && UNLANDED.has(o["decision"])) {
+    const said = [`${o["decision"]}: nothing landed`];
+    for (const key of ["refusal", "consequence", "hash", "observed"]) if (o[key] !== undefined && o[key] !== null) said.push(`${key} ${typeof o[key] === "string" ? o[key] : JSON.stringify(o[key])}`);
+    return { state: "refused", message: said.join(" · ") };
+  }
+  return { state: "landed" };
+}
+
+/** The words a queued write hands back: where it rests and when it pours. */
+export function queuedWords(path: string, fresh: boolean): string {
+  return `${fresh ? "queued" : "already queued"} in the outbox at ${path}; it pours when a hand next reaches the door (the next lares call or MCP tool call)`;
+}
+
+/** The pour's report in one line, or null where nothing moved. */
+export function pourLine(report: PourReport): string | null {
+  if (report.landed.length === 0 && report.held.length === 0) return null;
+  const parts = [`outbox: poured ${report.landed.length}`];
+  if (report.held.length > 0) parts.push(`held ${report.held.length} (${report.held.map((h) => `${h.id}: ${h.message}`).join("; ")}); read them in the outbox dir`);
+  if (report.silent !== null) parts.push(`the door went silent with ${report.resting} resting`);
+  return parts.join(" · ");
+}
