@@ -55,7 +55,8 @@ describe("the founding record beside the seed (offered)", () => {
 
   test("the floor pin prints beside them, per ratchet, when the caller holds it", async () => {
     const record = foundingRecordDigests(shipped());
-    // A pinned floor whose plugins offering carries a moved parser: grammar and plugins read moved through the offering.
+    // A pinned floor whose plugins offering carries a moved parser: grammar reads moved through the offering, and plugins reads the
+    // operator's region alone on both sides (floor.road.reads-whole), so it stands same as the seed side reads a parser move.
     const entries = floorMountBlobEntries(Object.values(shipped().blobs) as Array<{ id: string; version: string; sha256: string; mimeType: string }>);
     const offered = await signFloorOffering({ seed: new Uint8Array(32).fill(8), blobs: entries.map((r) => ({
       id: r.id, version: r.version, sha256: r.id === LARES_MEMETIC_WIKITEXT_PLUGIN_URI ? "f".repeat(64) : r.sha256,
@@ -65,7 +66,7 @@ describe("the founding record beside the seed (offered)", () => {
       record: shipped(), genesisDir: SHIPPED,
       floorPin: { manifestCid: "a".repeat(64), manifest: { engine: record.engine!, plugins: offered.cid }, offering: offered.offering },
     });
-    expect(foundingRecordLine(truths)).toContain(`floor pin ${"a".repeat(64)}: engine same · grammar moved · lararium same · plugins moved · floor moved`);
+    expect(foundingRecordLine(truths)).toContain(`floor pin ${"a".repeat(64)}: engine same · grammar moved · lararium same · plugins same · floor moved`);
     // CONTROL: with no pin handed in, the line names the pin unread, never same.
     expect(foundingRecordLine(readFoundingRecordTruths({ record: shipped(), genesisDir: SHIPPED }))).toContain("floor pin: unread here");
   });

@@ -501,7 +501,12 @@ export async function seedAfterRaise(ports: RitePorts, out: { code: number; data
   }
   if (!floorMoved(seedWords)) return out;
   const card = ports.floorCard ? await ports.floorCard().catch(() => null) : null;
-  ports.say(`kūkulu: the image offers a newer seed (the seed's floor moved); the new vessel follows it at its boot, once per seed, as a local floor over the pin's base, and the founding record never moves${card ? `; the card ${card.title} names each drift` : ""}: \`lares vessel floor status grain=seed\``);
+  // A QUIET DAY stood no new vessel: the one standing already runs this image, so its own boot followed the seed (or names why it
+  // waits); "the new vessel follows it at its boot" would promise a boot this run never made.
+  const who = out.data["quiet"] === true
+    ? "the vessel already runs this image and no new vessel booted this run, so the follow stands where that vessel's own boot left it (once per seed, a local floor over the pin's base)"
+    : "the new vessel follows it at its boot, once per seed, as a local floor over the pin's base";
+  ports.say(`kūkulu: the image offers a newer seed (the seed's floor moved); ${who}, and the founding record never moves${card ? `; the card ${card.title} names each drift` : ""}: \`lares vessel floor status grain=seed\``);
   return { ...out, data: { ...out.data, floor: { moved: true, ...(card ? { card: card.title } : {}) } } };
 }
 
