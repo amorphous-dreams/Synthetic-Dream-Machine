@@ -8,7 +8,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { forgeClosure, forgeInputs, planRaise } from './raise-plan.mjs';
+import { dockerfileBuildText, forgeClosure, forgeInputs, imagesLine, planRaise } from './raise-plan.mjs';
 
 const TOOL = join(resolve(dirname(fileURLToPath(import.meta.url))), 'raise-plan.mjs');
 const A = `sha256:${'a'.repeat(64)}`, B = `sha256:${'b'.repeat(64)}`;
@@ -20,7 +20,7 @@ test('a vessel-only raise recreates the vessel and leaves the forge standing', (
   ]);
   assert.deepEqual(plan.map((p) => [p.service, p.act]), [['lares', 'recreate'], ['forge-node', 'keep']]);
   assert.match(plan[0].why, /its image moved/);
-  assert.match(plan[1].why, /image and service definition stand unmoved/);
+  assert.match(plan[1].why, /its image unmoved \(a{12}\), its service definition unmoved/);
 });
 
 test('a moved service definition recreates that service alone, and names why', () => {
@@ -45,7 +45,8 @@ test('the CLI prints the services to raise on stdout and one line per service on
   assert.equal(r.status, 0, r.stderr);
   assert.equal(r.stdout.trim(), 'lares');
   assert.match(r.stderr, /recreates lares: its image moved/);
-  assert.match(r.stderr, /forge-node stays standing/);
+  assert.match(r.stderr, /raise: forge-node stands: its image unmoved/);
+  assert.match(r.stderr, /raise: images: moved lares; unmoved forge-node$/m);
   const none = spawnSync(process.execPath, [TOOL, 'plan', 'forge-node', '-', '-', A, 'f1'], { encoding: 'utf8' });
   assert.equal(none.stdout.trim(), 'forge-node');
   assert.match(none.stderr, /creates forge-node: no forge-node container stands/);
@@ -123,4 +124,44 @@ test("the forge borrows the house's CLI tree at run time: no env switch rebuilds
   assert.match(forge, /ln -s \/checkout\/packages \/app\/packages/, 'the CLI tree reaches the forge through the read-only checkout bind');
   assert.match(forge, /ln -s \/checkout\/genesis \/app\/genesis/);
   assert.match(forge, /ln -s \/app\/packages\/lares-cli\/bin\/lares\.mjs \/usr\/local\/bin\/lares/);
+});
+
+// FORGE OUTLIVES THE RAISE (forge.outlives.the-raise): the closure reads what the build reads. A comment edit to Dockerfile.forge
+// or a scripts edit to package.json moves no layer the forge builds, so neither moves the closure, the label, the image or the
+// container; a real instruction or a dependency still does.
+test("the forge's closure stands through a Dockerfile comment edit and a package.json scripts edit, and moves with an instruction or a dependency", () => {
+  const PKG = (o) => JSON.stringify({ name: 'h', devDependencies: { a: '1' }, scripts: { t: 'x' }, ...o }, null, 2);
+  const base = { 'Dockerfile.forge': `# syntax=docker/dockerfile:1\n${FORGE}`, 'lock.yaml': 'l1', 'pkg.json': '{}', 'package.json': PKG(), 'grammar/src/a.c': 'int a;', 'tools/launch.mjs': 'x' };
+  const withPkg = (d) => ({ ...d, 'Dockerfile.forge': d['Dockerfile.forge'].replace('pkg.json', 'pkg.json package.json') });
+  const trees = [
+    withPkg(base),
+    withPkg({ ...base, 'Dockerfile.forge': base['Dockerfile.forge'].replace('FROM node\n', '# the final stage, retold\n\nFROM node   \n') }),
+    withPkg({ ...base, 'package.json': PKG({ scripts: { t: 'y', more: 'z' } }) }),
+    withPkg({ ...base, 'package.json': PKG({ devDependencies: { a: '2' } }) }),
+    withPkg({ ...base, 'Dockerfile.forge': base['Dockerfile.forge'].replace('# syntax=docker/dockerfile:1', '# syntax=docker/dockerfile:1.7') }),
+  ];
+  const dirs = trees.map(plant);
+  try {
+    const [same, comment, scripts, dep, directive] = dirs.map((d) => forgeClosure(d));
+    assert.equal(comment, same, 'a comment, a blank line or trailing space moves no layer, so no closure');
+    assert.equal(scripts, same, "package.json's scripts reach no forge layer");
+    assert.notEqual(dep, same, 'a dependency moves it');
+    assert.notEqual(directive, same, 'a parser directive leading the file reads as build text');
+  } finally { for (const d of dirs) rmSync(d, { recursive: true, force: true }); }
+  assert.equal(dockerfileBuildText('# syntax=x\n# a note\nFROM a\n  # indented note\n\nRUN b \\\n  && c\n'), '# syntax=x\nFROM a\nRUN b \\\n  && c\n');
+});
+
+test("the plan names which services' images moved, in one line", () => {
+  assert.equal(imagesLine([
+    { service: 'lares', running: { image: A, hash: 'h' }, target: { image: B, hash: 'h' } },
+    { service: 'forge-node', running: { image: A, hash: 'f' }, target: { image: A, hash: 'f' } },
+    { service: 'pulama', running: null, target: { image: A, hash: 'p' } },
+    { service: 'x', running: { image: '', hash: '' }, target: { image: A, hash: 'x' } },
+  ]), 'images: moved lares; unmoved forge-node; new pulama; unread x');
+});
+
+test("the forge's own Dockerfile copies no house code from the context, so a tool change leaves its closure unmoved", () => {
+  const here = dirname(fileURLToPath(import.meta.url));
+  const inputs = forgeInputs(readFileSync(join(here, '..', 'Dockerfile.forge'), 'utf8'));
+  assert.deepEqual(inputs.filter((i) => /^(tools\/.*\.mjs|bags\/|packages\/)/.test(i)), [], `the forge copies house code: ${inputs.join(' ')}`);
 });

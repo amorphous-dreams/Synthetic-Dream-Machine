@@ -8,8 +8,8 @@
  *       the services the `up` raises (every service whose plan reads other than keep), space-joined; stderr carries one
  *       line per service naming what the raise does to it and why.
  *   node tools/raise-plan.mjs closure <tree>
- *       prints `sha256:<hex>`, the forge's own closure in a source tree: Dockerfile.forge and every context input its COPY
- *       lines read (a `--from` copy reads another stage or the vessel image, never the context, so it stays out). A
+ *       prints `sha256:<hex>`, the forge's own closure in a source tree: Dockerfile.forge (its build text: no comment, no
+ *       blank line) and every context input its COPY lines read (a package.json without its scripts) (a `--from` copy reads another stage or the vessel image, never the context, so it stays out). A
  *       vessel-only change leaves it unmoved; a source it cannot read (gone, or a wildcard) refuses, exit 1.
  *
  * A container recreates where its own image moved (the image id it runs against the id its tag names now) or its own service
@@ -36,13 +36,28 @@ export function planRaise(services, { bodies } = {}) {
     if (!running.image || !running.hash || !target.image || !target.hash) return { service, act: 'unread', why: 'a reading failed, so compose decides by its own' };
     if (running.image !== target.image) return { service, act: 'recreate', why: `its image moved (${short(running.image)} -> ${short(target.image)})` };
     if (running.hash !== target.hash) return { service, act: 'recreate', why: `its service definition moved (config hash ${running.hash.slice(0, 12)} -> ${target.hash.slice(0, 12)})` };
-    return { service, act: 'keep', why: 'its image and service definition stand unmoved' };
+    return { service, act: 'keep', why: `its image unmoved (${short(running.image)}), its service definition unmoved` };
   });
   if (bodies === undefined || (Array.isArray(bodies) && bodies.length === 0)) return entries;
   const working = bodies === null ? 'its bodies read unknown, so none is killed'
     : `${bodies.length} live ${bodies.length === 1 ? 'body works' : 'bodies work'} in it (${bodies.join(', ')})`;
   return entries.map((p) => (p.service === 'forge-node' && (p.act === 'recreate' || p.act === 'unread')
     ? { service: p.service, act: 'hold', why: `${p.why}, and ${working}; the rest of the raise stands without it, and once they hum the forge finishes alone, no rite again: lares up forge` } : p));
+}
+
+/**
+ * THE KUKULU NAMES WHICH IMAGES MOVED (forge.outlives.the-raise): one line over every service the plan read, by its image alone
+ * (a moved definition names itself on its own line). Pure.
+ */
+export function imagesLine(services) {
+  const group = { moved: [], unmoved: [], new: [], unread: [] };
+  for (const { service, running, target } of services) {
+    if (running === null) group.new.push(service);
+    else if (!running.image || !target.image) group.unread.push(service);
+    else (running.image === target.image ? group.unmoved : group.moved).push(service);
+  }
+  const parts = [['moved', group.moved], ['unmoved', group.unmoved], ['new', group.new], ['unread', group.unread]].filter(([, s]) => s.length).map(([k, s]) => `${k} ${s.join(', ')}`);
+  return `images: ${parts.join('; ')}`;
 }
 
 /** The context sources Dockerfile.forge's COPY lines read; a `--from` copy reads no context and stays out. */
@@ -60,20 +75,48 @@ export function forgeInputs(dockerfile) {
   return out;
 }
 
-function walk(root, rel, entries) {
+/**
+ * THE CLOSURE READS WHAT THE BUILD READS (forge.outlives.the-raise), never bytes the build never acts on: Dockerfile.forge
+ * hashes without its comment lines and blank lines (a comment edit moves no layer, yet once moved the closure, so the label,
+ * so the image id, so the container), keeping a parser directive (`# syntax=`, `# escape=`, `# check=`) that leads the file;
+ * a `package.json` the forge copies hashes without its `scripts` (the tools stage's `pnpm fetch` reads the lockfile, never a
+ * script). Every other input hashes whole. Pure.
+ */
+export function dockerfileBuildText(text) {
+  const out = [];
+  let leading = true;
+  for (const raw of text.split(/\r?\n/)) {
+    const line = raw.trimEnd();
+    if (leading && /^#\s*(syntax|escape|check)\s*=/i.test(line)) { out.push(line); continue; }
+    leading = false;
+    if (line.trim() === '' || /^\s*#/.test(line)) continue;
+    out.push(line);
+  }
+  return `${out.join('\n')}\n`;
+}
+export function packageBuildText(text) {
+  const pkg = JSON.parse(text);
+  delete pkg.scripts;
+  return `${JSON.stringify(pkg, null, 2)}\n`;
+}
+const builtText = (rel, bytes, dockerfile) => (rel === dockerfile ? dockerfileBuildText(bytes.toString('utf8'))
+  : rel.split('/').pop() === 'package.json' ? packageBuildText(bytes.toString('utf8')) : bytes);
+
+function walk(root, rel, entries, dockerfile) {
   const at = join(root, rel);
-  if (statSync(at).isDirectory()) { for (const name of readdirSync(at).sort()) walk(root, join(rel, name), entries); return; }
-  entries.push(`${createHash('sha256').update(readFileSync(at)).digest('hex')}  ${relative(root, at)}`);
+  if (statSync(at).isDirectory()) { for (const name of readdirSync(at).sort()) walk(root, join(rel, name), entries, dockerfile); return; }
+  const path = relative(root, at);
+  entries.push(`${createHash('sha256').update(builtText(path, readFileSync(at), dockerfile)).digest('hex')}  ${path}`);
 }
 
 /** The forge's own closure: Dockerfile.forge plus every context input it reads, each file's digest beside its path. */
 export function forgeClosure(tree, dockerfile = 'Dockerfile.forge') {
   const entries = [];
-  walk(tree, dockerfile, entries);
+  walk(tree, dockerfile, entries, dockerfile);
   for (const src of forgeInputs(readFileSync(join(tree, dockerfile), 'utf8'))) {
     if (/[*?[]/.test(src)) throw new Error(`raise-plan: ${src} carries a wildcard, so the forge's closure reads it nowhere`);
     if (!existsSync(join(tree, src))) throw new Error(`raise-plan: ${src} stands nowhere in ${tree}, so the forge's closure reads it nowhere`);
-    walk(tree, src, entries);
+    walk(tree, src, entries, dockerfile);
   }
   return `sha256:${createHash('sha256').update([...new Set(entries)].sort().join('\n')).digest('hex')}`;
 }
@@ -99,8 +142,9 @@ function main(argv) {
       services.push({ service, running: ri === '-' && rh === '-' ? null : { image: v(ri), hash: v(rh) }, target: { image: v(ti), hash: v(th) } });
     }
     const plan = planRaise(services, { bodies });
-    const say = { keep: (p) => `${p.service} stays standing: ${p.why}`, recreate: (p) => `recreates ${p.service}: ${p.why}`, create: (p) => `creates ${p.service}: ${p.why}`, unread: (p) => `raises ${p.service} as compose reads it: ${p.why}`, hold: (p) => `holds ${p.service}: ${p.why}` };
+    const say = { keep: (p) => `${p.service} stands: ${p.why}`, recreate: (p) => `recreates ${p.service}: ${p.why}`, create: (p) => `creates ${p.service}: ${p.why}`, unread: (p) => `raises ${p.service} as compose reads it: ${p.why}`, hold: (p) => `holds ${p.service}: ${p.why}` };
     for (const p of plan) process.stderr.write(`lares-container: raise: ${say[p.act](p)}\n`);
+    process.stderr.write(`lares-container: raise: ${imagesLine(services)}\n`);
     process.stdout.write(`${plan.filter((p) => p.act !== 'keep' && p.act !== 'hold').map((p) => p.service).join(' ')}\n`);
     return 0;
   }

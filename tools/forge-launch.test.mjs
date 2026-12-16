@@ -26,23 +26,38 @@ test("forge forwards a summon through the seeded cap", async () => {
   const i = receipt.argv.indexOf("--append-system-prompt");
   equal(createHash("sha256").update(receipt.argv[i + 1]).digest("hex"), createHash("sha256").update(seed).digest("hex"));
 });
-test("the slim forge image carries the boot seed the summon reads, at the path the launch tool resolves", () => {
+// THE FORGE BAKES NO HOUSE CODE (forge.outlives.the-raise): its entry, every tool it imports and the boot seed ride the read-only
+// checkout bind through /app links, so a tool change moves no image and a raise leaves the forge standing.
+test("the forge image bakes no house code: /app/tools and /app/bags link into the checkout, and no context COPY lands under /app", () => {
   const dockerfile = readFileSync(new URL("../Dockerfile.forge", import.meta.url), "utf8");
-  const seat = "bags/lares/ha.ka.ba/lares/api/noosphere-boot.mem";
   const copies = dockerfile.split("\n").filter((line) => /^COPY\b/.test(line) && !line.includes("--from="));
-  ok(copies.some((line) => line.includes(`${seat} `) && line.trimEnd().endsWith(`/app/${seat}`)), "Dockerfile.forge copies the seed to /app/" + seat);
+  ok(!copies.some((line) => /\s\/app\//.test(line)), `no build-context COPY lands under /app: ${copies.join(" | ")}`);
+  ok(/ln -s \/checkout\/tools \/app\/tools/.test(dockerfile), "the forge's tools link into the checkout");
+  ok(/ln -s \/checkout\/bags \/app\/bags/.test(dockerfile), "the boot seed's bags link into the checkout");
+  ok(/ln -s \/checkout\/packages \/app\/packages/.test(dockerfile), "the CLI tree links into the checkout");
 });
-test("the slim forge image carries every tool its copied tools import (a missing one crash-loops the forge at boot)", () => {
-  const dockerfile = readFileSync(new URL("../Dockerfile.forge", import.meta.url), "utf8");
-  const copied = new Set(dockerfile.split("\n").filter((line) => /^COPY\b/.test(line) && !line.includes("--from=") && line.trimEnd().endsWith(" /app/tools/"))
-    .flatMap((line) => line.split(/\s+/).filter((w) => /^tools\/[^/]+\.mjs$/.test(w)).map((w) => w.slice("tools/".length))));
-  ok(copied.has("forge-launch.mjs"), "Dockerfile.forge copies the forge's entry");
-  for (const tool of copied) {
-    const src = readFileSync(new URL(`./${tool}`, import.meta.url), "utf8");
-    for (const [, dep] of src.matchAll(/\bfrom\s+["']\.\/([^"']+\.mjs)["']/g)) {
-      ok(copied.has(dep), `Dockerfile.forge copies ${tool}, which imports ./${dep}; the COPY line must carry tools/${dep} too`);
-    }
+test("the forge's entry closure resolves inside the linked roots of the checkout (a missing one crash-loops the forge at boot)", async () => {
+  const { existsSync } = await import("node:fs");
+  const { dirname: dir, relative, resolve: res } = await import("node:path");
+  const { fileURLToPath } = await import("node:url");
+  const root = res(dir(fileURLToPath(import.meta.url)), "..");
+  const linked = ["tools", "bags", "packages", "genesis"];
+  const seen = new Set(), queue = [res(root, "tools/forge-launch.mjs")];
+  while (queue.length) {
+    const file = queue.pop();
+    if (seen.has(file)) continue;
+    seen.add(file);
+    const rel = relative(root, file);
+    ok(linked.includes(rel.split("/")[0]), `${rel} resolves inside a root the forge links into /checkout`);
+    // a built tree (dist/) stands where the host's build:host cuts it, never in a fresh bench
+    if (rel.includes("/dist/")) continue;
+    ok(existsSync(file), `${rel} stands in the checkout`);
+    if (!/\.(m?js|ts)$/.test(file)) continue;
+    const src = readFileSync(file, "utf8");
+    for (const [, spec] of src.matchAll(/(?:\bfrom\s+|\bimport\s*\(\s*)["'](\.{1,2}\/[^"']+)["']/g)) queue.push(res(dir(file), spec));
   }
+  ok(seen.has(res(root, "tools/summon-launch.mjs")) && seen.has(res(root, "packages/lararium-mesh/src/owner-lives.ts")), "the crawl reaches the entry's tools and sources");
+  ok(existsSync(res(root, "bags/lares/ha.ka.ba/lares/api/noosphere-boot.mem")), "the boot seed the summon reads stands under the linked bags");
 });
 test("the forge carries every launch field as an argument, and returns the cap receipt", async () => {
   const result = await answer(ask, async (args, deps) => {
@@ -1030,4 +1045,55 @@ test("the child's end fires the rest after its answer lands, whether it hummed o
     await done;
     deepStrictEqual(order, code === 0 ? ["om", "hum", "back", "rest:true:abc1234"] : ["om", "refused", "rest:true:abc1234"]);
   }
+});
+
+// THE DOOR RIDES THROUGH THE VESSEL'S RESTART (forge.outlives.the-raise): a wake read while the vessel reboots under a raise once
+// refused `forge-relation-broken` at once; it now waits for the socket's return within a bound and names the wait.
+test("a wake whose door reads gone waits for the socket's return, reads again, starts, and names the wait on its stream", async () => {
+  const { rideDoor, answerFields } = await import("./forge-launch.mjs");
+  const reads = [];
+  const probe = async () => { reads.push("read"); return reads.length === 1 ? { ok: false, code: "forge-relation-broken", relation: "door", cure: "c", message: "forge-relation-broken: door did not answer; nothing started." } : { ok: true }; };
+  const said = [];
+  const riding = rideDoor(probe, { wait: async () => ({ returned: true, waitedMs: 14_200 }), say: (l) => said.push(l) });
+  const launch = async (args, deps) => { deps.out(JSON.stringify({ ok: true, pid: 7 })); };
+  const receipt = await answer(ask, launch, riding);
+  equal(receipt.ok, true);
+  equal(reads.length, 2, "the door's return reads the house again");
+  deepStrictEqual(receipt.doorWait, { returned: true, waitedMs: 14_200, seconds: 14 });
+  equal(answerFields({ ask }, receipt)["door-waited"], "14s");
+  ok(said.some((l) => /waits for its return/.test(l)) && said.some((l) => /returned after 14s/.test(l)), "the wait speaks its lines");
+});
+
+test("a door that never returns within the bound refuses as before, its wait named; other broken relations never wait", async () => {
+  const { rideDoor, answerFields } = await import("./forge-launch.mjs");
+  const door = { ok: false, code: "forge-relation-broken", relation: "door", cure: "c", message: "forge-relation-broken: door did not answer; nothing started." };
+  let launched = false;
+  const gone = await answer(ask, async () => { launched = true; }, rideDoor(async () => door, { wait: async () => ({ returned: false, waitedMs: 180_000 }), say: () => {} }));
+  equal(launched, false);
+  equal(gone.code, "forge-relation-broken"); equal(gone.relation, "door");
+  ok(/waited 180s for the vessel's socket to return, and it never did/.test(gone.message));
+  ok(/waited 180s/.test(answerFields({ ask }, gone).why));
+  let waited = false;
+  const ground = { ...door, relation: "ground" };
+  const out = await rideDoor(async () => ground, { wait: async () => { waited = true; return { returned: true, waitedMs: 0 }; }, say: () => {} })();
+  equal(out, ground); equal(waited, false, "only the door's absence waits");
+});
+
+test("the door's wait dials paced within its bound, and the asker's leaving ends it", async () => {
+  const { waitDoorReturn } = await import("./forge-launch.mjs");
+  let t = 0; const dials = [];
+  const sleep = async (ms) => { t += ms; };
+  const back = await waitDoorReturn({ alive: async () => { dials.push(t); return t >= 6_000; }, bound: 60_000, pace: 2_000, sleep, now: () => t });
+  deepStrictEqual(back, { returned: true, waitedMs: 6_000 }); deepStrictEqual(dials, [0, 2_000, 4_000, 6_000]);
+  t = 0;
+  const never = await waitDoorReturn({ alive: async () => { throw new Error("no daemon"); }, bound: 10_000, pace: 2_000, sleep, now: () => t });
+  deepStrictEqual(never, { returned: false, waitedMs: 10_000 });
+  const left = new AbortController(); left.abort();
+  equal((await waitDoorReturn({ alive: async () => false, signal: left.signal, sleep, now: () => 0 })).returned, false);
+});
+
+test("the forge's wakes ride the door: actOn's probe defaults to the riding readiness", () => {
+  const src = readFileSync(new URL("./forge-launch.mjs", import.meta.url), "utf8");
+  ok(/export async function actOn\(open, put = putAnswer, \{ launch = run, probe = wakeReadiness,/.test(src));
+  ok(/export const wakeReadiness = rideDoor\(readiness\)/.test(src));
 });
