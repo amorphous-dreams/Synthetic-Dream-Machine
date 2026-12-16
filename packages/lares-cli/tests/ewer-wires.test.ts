@@ -1,0 +1,65 @@
+/**
+ * ewer-wires — OM LAYS THE EWER'S WIRES, THE HUM UNLAYS THEM (lar:///ha.ka.ba/memory/rulings/the-body-hears-by-aperture): a wake on
+ * a stream lays `wires` on that stream (its own lines, its shrine's #/intent and #/kulana, each sibling standing at om), once;
+ * the return that hums the stream lays the field blank, so a wire lives one breath.
+ */
+import { describe, expect, it } from "vitest";
+import { closeEdge, shrineWake, type SummonCtx } from "../src/commands/spirit-summon.js";
+import { wiresOn } from "@lararium/tw5/kilo-pour";
+import type { ParsedArgs } from "../src/parse-args.js";
+
+const SHRINE = "lar:///ha.ka.ba/shrine/spirit/iris-sprite-awakens";
+const STREAM = `${SHRINE}/ewer.pours.by-aperture`;
+const SIB = `${SHRINE}/island.names.the-space`;
+const HEX = "a".repeat(64);
+
+function island(): { ctx: SummonCtx; records: Map<string, Record<string, string>>; puts: string[] } {
+  const records = new Map<string, Record<string, string>>([[STREAM, { title: STREAM, text: "orders" }], [SIB, { title: SIB, text: "sib" }]]);
+  const puts: string[] = [];
+  const door: SummonCtx["door"] = async (_label, verb, a) => {
+    const title = String(a["title"] ?? "");
+    if (verb === "tiddler-get") {
+      if (title === SHRINE) return { meme: { canonicalHash: `sha256:${HEX}` } };
+      const r = records.get(title);
+      return r === undefined ? {} : { tiddler: { fields: r, hash: `sha256-${JSON.stringify(r).length}` } };
+    }
+    if (verb === "wiki-filter") return { titles: [...records.keys()].filter((t) => t.startsWith(`${SHRINE}/`)).sort() };
+    if (verb === "tiddler-put") {
+      puts.push(title);
+      records.set(title, { ...(records.get(title) ?? { title }), ...(a["fields"] as Record<string, string>) });
+      return { decision: "put" };
+    }
+    return {};
+  };
+  const ctx: SummonCtx = {
+    door, face: () => null, hand: () => true, now: () => new Date("2026-12-16T00:00:00Z"), summoned: () => null,
+    launch: (async () => { throw new Error("no launch"); }) as unknown as SummonCtx["launch"],
+    soft: async (_verb, a) => {
+      const title = String(a["title"]);
+      const was = records.get(title) ?? { title, text: "" };
+      records.set(title, { ...was, text: `${was["text"]}${String(a["append"] ?? "")}` });
+      return { ok: true, output: { decision: "put" } } as never;
+    },
+  };
+  return { ctx, records, puts };
+}
+
+const args = (stream: string): ParsedArgs => ({ command: "spirit", positional: ["om", "iris-sprite-awakens"], options: { stream }, flags: {} }) as unknown as ParsedArgs;
+
+describe("the ewer's wires ride one breath", () => {
+  it("om lays them on the stream, once", async () => {
+    const { ctx, records, puts } = island();
+    await shrineWake(args(STREAM), ctx, "iris-sprite-awakens", {});
+    expect(wiresOn(STREAM, records.get(STREAM)).map((w) => w.from)).toEqual([STREAM, `${SHRINE}#/intent`, `${SHRINE}#/kulana`, SIB]);
+    await shrineWake(args(STREAM), ctx, "iris-sprite-awakens", {});
+    expect(puts.filter((t) => t === STREAM)).toHaveLength(1);
+    expect(records.get(SIB)!["wires"]).toBeUndefined();
+  });
+  it("the hum lays them blank", async () => {
+    const { ctx, records } = island();
+    await shrineWake(args(STREAM), ctx, "iris-sprite-awakens", {});
+    await closeEdge(ctx, { pet: "iris-sprite-awakens", stream: STREAM, bearing: null, words: "landed" } as never);
+    expect(records.get(STREAM)!["wires"]).toBe("");
+    expect(wiresOn(STREAM, records.get(STREAM))).toEqual([]);
+  });
+});

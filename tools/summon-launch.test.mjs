@@ -10,7 +10,7 @@ import { join } from "node:path";
 import { createHash } from "node:crypto";
 import assert from "node:assert/strict";
 import { EventEmitter } from "node:events";
-import { LAUNCH_CAPS, LaunchRefused, WAKE_LINE, claudeProjectEnv, codexPreflight, launchPlan, run, wakeLineOfStream, wakeOfLine } from "./summon-launch.mjs";
+import { EWER_SETTINGS, LAUNCH_CAPS, LaunchRefused, WAKE_LINE, claudeProjectEnv, codexPreflight, launchPlan, run, wakeLineOfStream, wakeOfLine } from "./summon-launch.mjs";
 import * as core from "../packages/lararium-mesh/dist/spirit-summons.js";
 
 const HASH = "ab".repeat(32);
@@ -265,6 +265,9 @@ test("doors-only claude-cli mounts the lares server alone, keeps only the two we
   const allowed = argv.slice(argv.indexOf("--allowedTools") + 1, argv.indexOf("--permission-mode"));
   assert.deepEqual(allowed, ["mcp__lares", "WebSearch", "WebFetch"]);
   assert.equal(argv[argv.indexOf("--permission-mode") + 1], "dontAsk");
+  // Iris's ewer rides the porch's body as its PostToolUse hook, at this checkout's own script.
+  assert.deepEqual(JSON.parse(argv[argv.indexOf("--settings") + 1]), EWER_SETTINGS);
+  assert.match(EWER_SETTINGS.hooks.PostToolUse[0].hooks[0].command, /tools\/ewer-pour\.mjs"$/);
   assert.equal(argv[argv.indexOf("--model") + 1], "haiku");
   assert.ok(!argv.some((a) => /^--dangerously/.test(a)));
 });
