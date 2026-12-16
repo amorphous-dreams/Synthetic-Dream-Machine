@@ -377,6 +377,58 @@ services:
       # While starting, probe every 5s so readiness follows the vessel within seconds; interval applies once healthy.
       start_interval: 5s
 
+  # THE HERM PORCH'S KEEPER (lar:///ha.ka.ba/lares/docs/pono/spirit-circle/lanai), seated beside the forge keeper so the kūkulu
+  # raise stands it with the rest of the house. It reads the forge island's shore (where summons streams breathe; read-only: it
+  # answers by `lares put` through the door on the shared /tmp volume), answers each `place=herm-lanai` ask on that island by
+  # starting one doors-only body (tools/porch-keeper.mjs, porch-launch.mjs), and gives each body its room on the herm porch
+  # (`realms/herm/lanai`, the one writable projection it wears). It borrows the host's claude and codex as the forge does, and
+  # links each body's auth from the host's harness homes (read-only).
+  porch-node:
+    image: ${LARES_FORGE_IMAGE:-lares-forge:local}
+    user: "${LARES_UID:-1000}:${LARES_GID:-1000}"
+    init: true
+    restart: unless-stopped
+    mem_limit: ${LARES_PORCH_MEMORY:-4g}
+    memswap_limit: ${LARES_PORCH_MEMORY:-4g}
+    cpus: ${LARES_PORCH_CPUS:-2}
+    pids_limit: ${LARES_PORCH_PIDS:-256}
+    environment:
+      HOME: /home/forge
+      LAR_ROOT: /lar
+      PATH: /opt/host-claude/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+    volumes:
+      - type: bind
+        source: ${LARES_HOUSE:?set LARES_HOUSE to the host house root (absolute)}/realms/forge/wikis/forge
+        target: /lar/realms/forge/wikis/forge
+        read_only: true
+      - type: bind
+        source: ${LARES_HOUSE:?set LARES_HOUSE to the host house root (absolute)}/realms/herm/lanai
+        target: /lar/realms/herm/lanai
+        bind: { create_host_path: true }
+      - type: bind
+        source: ${LARES_HOST_CLAUDE_BIN:-${HOME}/.local/bin/claude}
+        target: /opt/host-claude/bin/claude
+        read_only: true
+        bind: { create_host_path: false }
+      - type: bind
+        source: ${LARES_HOST_CODEX_DIR:-${HOME}/.nvm/versions/node/v24.15.0/lib/node_modules/@openai/codex}
+        target: /opt/host-codex
+        read_only: true
+        bind: { create_host_path: false }
+      - type: bind
+        source: ${HOME}/.codex
+        target: /home/forge/.codex
+        read_only: true
+      - type: bind
+        source: ${HOME}/.claude
+        target: /home/forge/.claude
+        read_only: true
+      - type: volume
+        source: lares-door
+        target: /tmp
+    entrypoint: ["node", "/app/tools/porch-keeper.mjs"]
+    command: ["shore=/lar/realms/forge/wikis/forge", "island=forge"]
+
   # THE PŪLAMA (road L47e; lar:///ha.ka.ba/lares/docs/pono/the-worn-house#/the-pulama): the house's custody holder in
   # its own container. It opens custody from the hearth, answers vessels over a socket mounted in it and the vessel alone,
   # and never sends a key across. That socket rests in the named volume `lares-pulama-socket`, never a host path: a host

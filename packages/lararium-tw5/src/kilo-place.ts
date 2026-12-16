@@ -27,7 +27,13 @@
  *       (`msg-from` the source, `caused-by` the source and the key, `breath: refused`, `refused: place-unmatched`, `why` the
  *       clause); it leaves when a place answers or the act closes. `<key>` hashes the source and the act's slug.
  *   `lar:///ha.ka.ba/lararium/kau/kilo` the wiki's pointer: kilo wakes only where it stands; its `passes` names the passes it
- *       runs (`placement`, `proposals`, `talos`; both of the first two where it names none), its `bound` the crowding count.
+ *       runs (`placement`, `proposals`, `talos`; both of the first two where it names none), its `bound` the crowding count, its
+ *       `island` the petname this wiki's island answers to (the forge wiki's `forge`; none: it answers only to hostless `lar:///…`).
+ *
+ * THE ISLAND FIRST (lar:///ha.ka.ba/memory/rulings/who-at-island): before placing, the pass asks of each source "does its
+ * `msg-to` name my island?". A hostless `msg-to`, or one naming the pointer's own island, reads here (the pass strips only its own
+ * island); a `msg-to` naming any other island belongs there, and the pass leaves the source whole, naming it as a crossing in its
+ * answer (`crossing`) for the carrier between islands (Iris), which stands no carrier yet.
  *   `lar:///ha.ka.ba/lararium/kilo/crowding` stands, aloud, while more owed intents stay open than the bound.
  */
 import { sha256HexSync } from "@lararium/mesh/crypto";
@@ -221,7 +227,23 @@ function pick(want: Fields, was: Fields | undefined): Record<string, string> {
   return out;
 }
 
-export interface PlaceAnswer { readonly woke: string[]; readonly unmatched: string[]; readonly open: number; readonly crowded: boolean }
+export interface PlaceAnswer { readonly woke: string[]; readonly unmatched: string[]; readonly open: number; readonly crowded: boolean; readonly crossing: string[] }
+
+/** The island the wiki's pointer answers to: its `island` word, or null (this wiki answers only to hostless addresses). */
+export const islandOfPointer = (pointer: Fields | undefined): string | null => {
+  const word = (pointer?.["island"] ?? "").trim();
+  return /^[a-z][a-z0-9-]{0,62}$/.test(word) ? word : null;
+};
+/**
+ * DOES THIS MSG-TO NAME MY ISLAND? A source with no `msg-to`, a hostless one (`lar:///…`), or one naming `own` (`lar://<own>/…`)
+ * reads here; one naming any other island (or no `lar:` address at all) reads as crossing, never stripped.
+ */
+export function msgHere(msgTo: string | undefined, own: string | null): boolean {
+  const word = (msgTo ?? "").trim();
+  if (word === "" || word.startsWith("lar:///")) return true;
+  const island = /^lar:\/\/([a-z][a-z0-9-]{0,62})\//.exec(word)?.[1] ?? null;
+  return island !== null && island === own;
+}
 
 /** Every source title the wiki holds: each shrine's `#/intent` slot and each stream. */
 const sourcesOf = (wiki: PlaceWiki): string[] => wiki.titles(SHRINE).filter((t) => sourceOf(t) !== null);
@@ -234,8 +256,16 @@ const sourcesOf = (wiki: PlaceWiki): string[] => wiki.titles(SHRINE).filter((t) 
 export function placePass(wiki: PlaceWiki, heard?: readonly string[]): PlaceAnswer {
   const places = new Map<string, Fields>();
   for (const title of wiki.titles(PLACE)) { const f = wiki.get(title); if (f) places.set(slugOf(title, PLACE), f); }
-  const all = sourcesOf(wiki);
-  const read = heard === undefined ? all : heard.filter((t) => sourceOf(t) !== null);
+  const own = islandOfPointer(wiki.get(KILO_POINTER));
+  // THE ISLAND FIRST: a source whose msg-to names another island stays whole, a crossing left for the carrier between islands.
+  const crossing: string[] = [];
+  const mine = (source: string): boolean => {
+    const here = msgHere(wiki.get(source)?.["msg-to"], own);
+    if (!here && !crossing.includes(source)) crossing.push(source);
+    return here;
+  };
+  const all = sourcesOf(wiki).filter(mine);
+  const read = heard === undefined ? all : heard.filter((t) => sourceOf(t) !== null && mine(t));
   const actsAt = (source: string): OwedAct[] => owedActsOf(source, wiki.get(source)?.["text"] ?? "");
   const woke: string[] = [], unmatched: string[] = [], standing = new Set<string>();
   for (const source of read) {
@@ -269,7 +299,7 @@ export function placePass(wiki: PlaceWiki, heard?: readonly string[]): PlaceAnsw
   for (const title of wiki.titles(UNMATCHED)) {
     if (standing.has(title)) continue;
     const owner = wiki.get(title)?.["owed"] ?? "";
-    if (readSet.has(owner) || sourceOf(owner) === null || wiki.get(owner) === undefined) wiki.remove(title);
+    if (readSet.has(owner) || crossing.includes(owner) || sourceOf(owner) === null || wiki.get(owner) === undefined) wiki.remove(title);
   }
   // The bound: counted over the open owed acts, named aloud, never an eviction.
   const open = all.reduce((n, source) => n + actsAt(source).length, 0);
@@ -280,5 +310,5 @@ export function placePass(wiki: PlaceWiki, heard?: readonly string[]): PlaceAnsw
     wiki.put({ title: CROWDING, open: String(open), bound: String(bound), text: `${open} owed intents stand open, past the bound of ${bound}; kilo still places each, and names the crowding until the count falls.` });
   }
   if (!crowded && was !== undefined) wiki.remove(CROWDING);
-  return { woke, unmatched, open, crowded };
+  return { woke, unmatched, open, crowded, crossing };
 }

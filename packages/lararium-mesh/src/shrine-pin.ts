@@ -14,15 +14,16 @@ export const SPIRIT_BEARING = /^[a-z0-9]+(?:-[a-z0-9]+)*\.[a-z0-9]+(?:-[a-z0-9]+
  * THE ONE LINE, as a pattern (wake.burns.into-the-stream): `wakeLineOf` writes it FROM THE STREAM TIDDLER the summons landed, and
  * the launch caps (`tools/summon-launch.mjs`, the forge and the porch) refuse any prompt outside it, carrying a welded copy:
  * `lares spirit om <pet> stream=<stream address> [face=<N>]`. The address names the stream tiddler (`<shrine>/<name>`, or the
- * `#/intent` slot), ABSOLUTE WHERE IT CROSSES: `lar://<realm>/ha.ka.ba/shrine/spirit/…` when it rests in another realm-wiki than
- * the shrine's own (a forge-placed stream rests in the forge), hostless otherwise. No pin, no grant, no recipe rides the line.
- * Groups: 1 pet, 2 the stream address, 3 its realm (absent: hostless), 4 its shrine's pet, 5 face.
+ * `#/intent` slot), ABSOLUTE WHERE IT CROSSES (lar:///ha.ka.ba/memory/rulings/who-at-island): `lar://<island>/ha.ka.ba/shrine/spirit/…`
+ * when it breathes on another island than the shrine's own (a forge-placed stream breathes on the forge island), hostless
+ * otherwise. No pin, no grant, no recipe rides the line. Groups: 1 pet, 2 the stream address, 3 its island (absent: hostless),
+ * 4 its shrine's pet, 5 face.
  */
 export const WAKE_LINE = /^lares spirit om ([a-z0-9][a-z0-9-]{0,62}) stream=(lar:\/\/(?:([a-z][a-z0-9-]{0,62}))?\/ha\.ka\.ba\/shrine\/spirit\/([a-z0-9][a-z0-9-]{0,62})(?:#\/intent|(?:\/[a-z0-9][a-z0-9._-]*)+))(?: face=(0|[1-9][0-9]{0,5}))?$/;
 /** A stream's title: a shrine's `#/intent` slot or one of its stream tiddlers. Groups: 1 pet, 2 `#/intent` or `/<name>`. */
 export const STREAM_TITLE = /^lar:\/\/\/ha\.ka\.ba\/shrine\/spirit\/([a-z0-9][a-z0-9-]{0,62})(#\/intent|(?:\/[a-z0-9][a-z0-9._-]*)+)$/;
-/** A realm word: the authority slot of a realm-bound address (kahakaha's addressability report, path 1). */
-export const REALM_WORD = /^[a-z][a-z0-9-]{0,62}$/;
+/** An island word: the authority slot of `lar://<island>/…`, the petname a reader calls an island by (the who-at-island ruling). */
+export const ISLAND_WORD = /^[a-z][a-z0-9-]{0,62}$/;
 
 /** A stream title read apart: its Spirit's pet, its shrine, and the stream's name (`#/intent`, or the path past the shrine). */
 export interface StreamParts { readonly pet: string; readonly shrine: string; readonly name: string; readonly title: string }
@@ -36,25 +37,48 @@ export function streamPartsOf(title: string | null | undefined): StreamParts | n
 export const streamAt = (shrine: string, name: string): string => (name.startsWith("#/") ? `${shrine}${name}` : `${shrine}/${name}`);
 
 /**
- * RELATIVE WHERE IT RESTS, ABSOLUTE WHERE IT CROSSES (lar:///ha.ka.ba/memory/rulings/one-msg-shape; kahakaha's path 1): a stream's
- * address carries its realm in the authority slot (`lar://<realm>/…`) when it rests in a realm-wiki apart from the reader's own,
- * else the bare title. The realm names a world, never a recipe: `recipeOfRealm` binds it locally.
+ * RELATIVE WHERE IT RESTS, ABSOLUTE WHERE IT CROSSES (lar:///ha.ka.ba/memory/rulings/who-at-island): `lar:///t1.t2.t3/…` names a
+ * place HERE, on the reader's own island, as of its last sync; `lar://<island>/t1.t2.t3/…` names it THERE, on the island the reader
+ * calls `<island>`. The authority slot names a standpoint (a group holding a space), never a realm, an owner or a recipe: realms
+ * keep custody on bags and leave the address. A stream's address carries its island where it breathes apart from the reader's own.
  */
-export interface StreamRef extends StreamParts { readonly realm: string | null; readonly address: string }
-export const streamAddressOf = (title: string, realm: string | null | undefined): string => (!realm ? title : `lar://${realm}/${title.slice("lar:///".length)}`);
+export interface StreamRef extends StreamParts { readonly island: string | null; readonly address: string }
+/** THE CARRIAGE ACT: a hostless `lar:///…` absolutizes to `lar://<island>/…` as it crosses; an address already absolute rides as written. */
+export const carriedAddress = (address: string, island: string | null | undefined): string =>
+  !island || !address.startsWith("lar:///") ? address : `lar://${island}/${address.slice("lar:///".length)}`;
+/** A stream title as it crosses from `island` (none: it stays here, hostless). */
+export const streamAddressOf = (title: string, island: string | null | undefined): string => carriedAddress(title, island);
+/** The island an address names (`lar://<island>/…`), null where it names here (`lar:///…`) or reads no `lar:` address. */
+export const islandOf = (address: string | null | undefined): string | null => /^lar:\/\/([a-z][a-z0-9-]{0,62})\//.exec(String(address ?? "").trim())?.[1] ?? null;
+/**
+ * A READER STRIPS ONLY ITS OWN ISLAND: an address naming `own` (or here, hostless) reads back as the hostless title the reader holds;
+ * an address naming any other island stays out of this reader's hands (null), left for the carrier that crosses (Iris).
+ */
+export function hereAddressOf(address: string | null | undefined, own: string | null | undefined): string | null {
+  const word = String(address ?? "").trim();
+  if (word.startsWith("lar:///")) return word;
+  const island = islandOf(word);
+  return island !== null && island === own ? `lar:///${word.slice(`lar://${island}/`.length)}` : null;
+}
 export function streamRefOf(address: string | null | undefined): StreamRef | null {
   const word = String(address ?? "").trim();
   const m = /^lar:\/\/([a-z][a-z0-9-]{0,62})?\/(.*)$/.exec(word);
   if (m === null) return null;
   const parts = streamPartsOf(`lar:///${m[2]}`);
-  return parts === null ? null : { ...parts, realm: m[1] ?? null, address: word };
+  return parts === null ? null : { ...parts, island: m[1] ?? null, address: word };
 }
 /**
- * THE SMALLEST TRUE BINDING of a realm to the recipe that reaches it (wake.burns.into-the-stream): a realm's local petname names
- * the recipe of its one wiki (`forge` → the forge wiki's recipe `forge`); a hostless address reads under `fallback` (the reader's
- * own, `default`). The wire never carries the recipe; a realm keyed by its group id replaces this table when one stands.
+ * THE SPACES THIS VESSEL REACHES BY ISLAND PETNAME (a reader binds an island to the space it runs, never through a realm). The
+ * petnames ride VESSEL-LOCAL TODAY: the forge holds no island key yet, so `forge` names the forge wiki's space on this vessel alone,
+ * and the wire carries the same petname until a stable island key (the group's key bound to the space's slug) replaces it.
  */
-export const recipeOfRealm = (realm: string | null | undefined, fallback = "default"): string => realm || fallback;
+export const ISLAND_SPACES: Readonly<Record<string, string>> = Object.freeze({ forge: "forge" });
+/**
+ * The space (recipe) a reader runs to reach an island: hostless reads `here` (the reader's own space); a petname this vessel binds
+ * reads its space; any other island reads null, OUT OF REACH from this vessel.
+ */
+export const spaceOfIsland = (island: string | null | undefined, here = "default"): string | null =>
+  !island ? here : Object.prototype.hasOwnProperty.call(ISLAND_SPACES, island) ? ISLAND_SPACES[island]! : null;
 
 /** The face a stream tiddler names (the summoner's face, which the body's doors wear); null where none reads. */
 const faceOf = (fields: Readonly<Record<string, string | undefined>>): number | null =>
@@ -63,13 +87,13 @@ const faceOf = (fields: Readonly<Record<string, string | undefined>>): number | 
 export const wakeLineOf = (nouns: { readonly to: string; readonly stream: string; readonly face?: number | null }): string =>
   `lares spirit om ${nouns.to} stream=${nouns.stream}${nouns.face === null || nouns.face === undefined ? "" : ` face=${nouns.face}`}`;
 /**
- * THE LINE FROM THE STREAM TIDDLER ITSELF (the summons IS the stream): its title names the pet and the stream, the realm it rests
- * in rides the address, and its `face` the face. Null where the title names no stream.
+ * THE LINE FROM THE STREAM TIDDLER ITSELF (the summons IS the stream): its title names the pet and the stream, the island it
+ * breathes on rides the address, and its `face` the face. Null where the title names no stream.
  */
-export function wakeLineOfStream(title: string, fields: Readonly<Record<string, string | undefined>>, realm: string | null = null): string | null {
+export function wakeLineOfStream(title: string, fields: Readonly<Record<string, string | undefined>>, island: string | null = null): string | null {
   const parts = streamPartsOf(title);
   if (parts === null) return null;
-  const line = wakeLineOf({ to: parts.pet, stream: streamAddressOf(parts.title, realm), face: faceOf(fields) });
+  const line = wakeLineOf({ to: parts.pet, stream: streamAddressOf(parts.title, island), face: faceOf(fields) });
   return WAKE_LINE.test(line) ? line : null;
 }
 

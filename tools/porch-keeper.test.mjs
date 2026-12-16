@@ -7,14 +7,14 @@ const STREAM = 'lar:///ha.ka.ba/shrine/spirit/serpent/abc';
 const streamOf = name => `lar:///ha.ka.ba/shrine/spirit/serpent/${name}`;
 const fileOf = name => `ha.ka.ba/shrine/spirit/serpent/${name}.tid`;
 const wake = {title:STREAM, 'msg-to':STREAM, 'msg-from':'lar:///ha.ka.ba/lararium/kilo/placement', 'caused-by':`${STREAM}@0123`, listenable:'owed', subscribable:'om', breath:'ask', cap:'codex-cli', prompt:'wake', 'doors-only':'true'};
-test('default and explicitly placed lanai streams carry their address as breath, the realm the porch reads leading it', () => {
+test('default and explicitly placed lanai streams carry their address as breath, the island the porch reads leading it', () => {
   for (const place of [undefined, 'herm-lanai']) {
     const result = porchAskOf({...wake, place});
     assert.equal(result.title, wake.title);
     assert.equal(result.ask.breath, 'lar://forge/ha.ka.ba/shrine/spirit/serpent/abc');
     assert.equal(result.ask.prompt, 'lares spirit om serpent stream=lar://forge/ha.ka.ba/shrine/spirit/serpent/abc', 'the line speaks from the stream, never the prompt it carries');
     assert.equal(result.ask.doorsOnly, true);
-    assert.equal(result.ask.realm, 'herm');
+    assert.equal(result.ask.island, 'forge', 'the porch answers on the island its shore holds, never a herm realm gate');
   }
   assert.equal(porchAskOf(wake, 'herm').ask.breath, 'lar://herm/ha.ka.ba/shrine/spirit/serpent/abc');
 });
@@ -30,7 +30,7 @@ test('an omitted doors-only field never silently downgrades the request', () => 
 import { mkdtemp, mkdir, writeFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { porchKeeper, realmOfShore, wakesMoved } from './porch-keeper.mjs';
+import { porchKeeper, islandOfShore, wakesMoved } from './porch-keeper.mjs';
 
 async function shoreWith(t, records) {
   const shore = await mkdtemp(join(tmpdir(), 'porch-shore-'));
@@ -79,12 +79,12 @@ test('an answer that did not land stays owed and lands at the next shore event',
   assert.deepEqual(landed, [[streamOf('lanai'), {breath:'om'}]]);
 });
 
-test('only the streams wake the porch, and a shore names the realm it holds', () => {
+test('only the streams wake the porch, and a shore names the island (the space) it holds', () => {
   assert.equal(wakesMoved(fileOf('abc')), true);
   assert.equal(wakesMoved('ha.ka.ba/memory/wake/abc.tid'), false, 'the wake shore burned');
-  assert.equal(realmOfShore('/lar/realms/forge/wikis/forge'), 'forge');
-  assert.equal(realmOfShore('/home/x/.lares/realms/herm/wikis/herm'), 'herm');
-  assert.equal(realmOfShore('/tmp/porch-shore-x'), 'forge');
+  assert.equal(islandOfShore('/lar/realms/forge/wikis/forge'), 'forge');
+  assert.equal(islandOfShore('/home/x/.lares/realms/elyncia/wikis/elyncia-referee'), 'elyncia-referee', 'the space names the island, never its realm');
+  assert.equal(islandOfShore('/tmp/porch-shore-x'), 'forge');
   assert.equal(wakesMoved('ha.ka.ba/memory/land/abc.tid'), false);
   assert.equal(wakesMoved('ha.ka.ba/memory/owed/abc.tid'), false);
 });

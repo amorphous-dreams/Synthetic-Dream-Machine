@@ -128,8 +128,23 @@ describe("placePass: lays only what lacks on the owed stream, acts nowhere", () 
   test("a stream holding only unmarked open acts writes nothing", () => {
     const h = house([stream(["# ''Read the near bank.'' a course item", "# ''Cross.'' another"])]);
     const n = h.writes();
-    expect(placePass(h.wiki)).toEqual({ woke: [], unmatched: [], open: 0, crowded: false });
+    expect(placePass(h.wiki)).toEqual({ woke: [], unmatched: [], open: 0, crowded: false, crossing: [] });
     expect(h.writes()).toBe(n);
+  });
+  test("THE ISLAND FIRST: a stream whose msg-to names another island stays whole, named as a crossing; its own island strips", () => {
+    const there = "lar://forge/ha.ka.ba/shrine/spirit/ferry/bridge.reads.far-bank";
+    // No island on the pointer: this wiki answers to hostless addresses alone, so a forge-bound stream crosses.
+    const h = house([{ ...stream([owed("")]), "msg-to": there }, { title: KILO_POINTER }]);
+    const n = h.writes();
+    expect(placePass(h.wiki)).toMatchObject({ woke: [], unmatched: [], open: 0, crossing: [STREAM] });
+    expect(h.writes()).toBe(n);
+    expect(h.store.get(STREAM)!["place"]).toBeUndefined();
+    // The forge wiki's pointer names its island: the same msg-to reads here, stripped, and the owed act places.
+    const f = house([{ ...stream([owed("")]), "msg-to": there }, { title: KILO_POINTER, island: "forge" }]);
+    expect(placePass(f.wiki)).toMatchObject({ woke: [STREAM], crossing: [] });
+    // A hostless msg-to always reads here.
+    const g = house([{ ...stream([owed("")]), "msg-to": STREAM }]);
+    expect(placePass(g.wiki)).toMatchObject({ woke: [STREAM], crossing: [] });
   });
   test("a forge-placed stream carries place=forge-node and no doors-only word, so the forge keeper alone takes it", () => {
     const line = owed("need-shell=yes need-toolchain=git");

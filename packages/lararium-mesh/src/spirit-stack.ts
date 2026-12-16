@@ -60,9 +60,21 @@ export const STREAM_NAME = /^[a-zA-Z0-9][a-zA-Z0-9._-]*$/;
 export const streamsFilterAt = (shrine: string): string => `[prefix[${shrine}/]sort[title]]`;
 /** The filter the streams view reads for a pet. */
 export const streamsFilterOf = (pet: string): string => streamsFilterAt(spiritOf(pet));
-/** The streams slot's body: the view itself, a list over the shrine's stream tiddlers, holding no words of its own. */
+/**
+ * The filter that reads a stream tiddler's crossing: its `msg-to` where that names ANOTHER island (`lar://<island>/…`, the carriage
+ * act; lar:///ha.ka.ba/memory/rulings/who-at-island), empty where the stream breathes here.
+ */
+export const STREAM_CROSSING_FILTER = "[all[current]get[msg-to]prefix[lar://]!prefix[lar:///]]";
+/**
+ * The streams slot's body: the view itself, a list over the shrine's stream tiddlers, holding no words of its own. A stream that
+ * crossed to another island heads by its ABSOLUTE address and reads out of reach (a wiki fetches from no other island; the words it
+ * holds here ride below), every other stream by its name.
+ */
 export const streamsViewBodyAt = (shrine: string): string =>
-  `<$list filter="${streamsFilterAt(shrine)}">\n\n!!! <$text text={{{ [all[current]removeprefix[${shrine}/]] }}}/>\n\n<$transclude mode="block"/>\n\n</$list>`;
+  `<$list filter="${streamsFilterAt(shrine)}">\n\n` +
+  `<$list filter="${STREAM_CROSSING_FILTER}" variable="crossed" emptyMessage="""!!! <$text text={{{ [all[current]removeprefix[${shrine}/]] }}}/>""">\n\n` +
+  `!!! <$text text=<<crossed>>/>\n\n''out of reach'': this stream breathes on another island; read it there.\n\n</$list>\n\n` +
+  `<$transclude mode="block"/>\n\n</$list>`;
 /** The streams slot's body for a pet's shrine. */
 export const streamsViewBody = (pet: string): string => streamsViewBodyAt(spiritOf(pet));
 /** One stream as the view reads it: its title and its plain words. */
