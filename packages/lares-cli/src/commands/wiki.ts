@@ -741,6 +741,32 @@ export function wikiRenderPlan(args: ParsedArgs): DoorPlan {
   return { verb: "wiki-render", args: out };
 }
 
+/** `lares wiki parse <title>` or `lares wiki parse text='<span>'`: the daemon verb `wiki-parse` (lar:///engine.wiki.parses), cut by `aperture=`. */
+export function wikiParsePlan(args: ParsedArgs): DoorPlan {
+  const title = args.positional[0];
+  const span = typeof args.options["text"] === "string" ? args.options["text"] : "";
+  if (Boolean(title) === Boolean(span)) throw new DoorUsage("name one source: a title (`lares wiki parse \"My Note\" recipe=default`) or a span (`text=\"''bold'' {{My Note}}\"`)");
+  const out: Record<string, unknown> = { ...engineContainerArgs(args, "wiki parse"), ...(title ? { title } : { text: span }), ...targetOf(args) };
+  const aperture = wordOf(args.options["aperture"]);
+  if (aperture) out["aperture"] = aperture;
+  const type = wordOf(args.options["type"]);
+  if (type) out["type"] = type;
+  const maxBytes = countOf(args.options["max-bytes"], "max-bytes");
+  if (maxBytes !== null) out["maxBytes"] = maxBytes;
+  return { verb: "wiki-parse", args: out };
+}
+
+async function cmdWikiParse(args: ParsedArgs): Promise<number> {
+  return guardDoor(args, "wiki parse", async () => {
+    const ran = await runDoor(args, "wiki parse", wikiParsePlan(args));
+    if (!ran.ok) return ran.exit;
+    const { recipe: _recipe, title: _title, type: _type, bytes: _bytes, ...cut } = ran.output;
+    // The cut alone reaches stdout as JSON, so a pipe carries it whole.
+    emit(args, { ok: true, requestId: ran.requestId, data: ran.output, human: () => { stdout.write(`${JSON.stringify(cut, null, 2)}\n`); } });
+    return 0;
+  });
+}
+
 /** `lares wiki status`: the daemon verb `wiki-status` and its args. */
 function wikiStatusPlan(args: ParsedArgs): DoorPlan {
   return { verb: "wiki-status", args: { ...engineContainerArgs(args, "wiki status"), ...targetOf(args) } };
@@ -845,6 +871,7 @@ const SUBCOMMANDS: Readonly<Record<string, WikiSubcommand>> = {
   "which":        cmdWikiWhich,
   "resolve":      cmdWikiResolve,
   "render":       cmdWikiRender,
+  "parse":        cmdWikiParse,
   "status":       cmdWikiStatus,
 };
 

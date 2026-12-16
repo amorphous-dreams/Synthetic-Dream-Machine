@@ -46,7 +46,7 @@ import { type LarTiddlerStore } from "@lararium/mesh/tiddler-store";
 import type { FaceEngine, VerbContext, VerbReactor } from "@lararium/tw5";
 
 /** The tiddler door's verbs a lit sibling reaches in its own engine (`faceEngineReactor`). */
-export const FACE_ENGINE_VERBS: ReadonlySet<string> = new Set(["tiddler-get", "tiddler-put", "tiddler-delete", "wiki-filter", "wiki-render", "wiki-status", "oracle-cast"]);
+export const FACE_ENGINE_VERBS: ReadonlySet<string> = new Set(["tiddler-get", "tiddler-put", "tiddler-delete", "wiki-filter", "wiki-render", "wiki-parse", "wiki-status", "oracle-cast"]);
 /** The engine verbs a lit sibling reaches on its OWN LANE as well, by naming its own bag: one record read, landed or removed there. */
 export const FACE_LANE_BAG_VERBS: ReadonlySet<string> = new Set(["tiddler-get", "tiddler-put", "tiddler-delete"]);
 /** The verbs a lit sibling reaches on its own lane: the family listing on its own document, the engine verbs in its own engine. */

@@ -53,7 +53,7 @@ import { normalizeMemeSource } from "@lararium/tw5/meme-normalize";
 import { cmdCall, callPlan, type CallSources } from "../src/commands/call.js";
 import { actArgsOf, surfaceCommitHostDoor } from "../src/commands/act.js";
 import { DoorUsage } from "../src/commands/door-call.js";
-import { cmdWiki, wikiRenderPlan } from "../src/commands/wiki.js";
+import { cmdWiki, wikiParsePlan, wikiRenderPlan } from "../src/commands/wiki.js";
 import { cmdKahua } from "../src/commands/kahua.js";
 import { cmdMeme } from "../src/commands/meme.js";
 import { COMMANDS, dispatch } from "../src/bin/lares.js";
@@ -353,6 +353,12 @@ describe("the wiki door keeps its engine verbs; a filter pages through `get filt
   test("a render names one source", () => {
     expect(() => wikiRenderPlan(argv("wiki", ["T"], { recipe: "default", text: "span" }))).toThrow(/one source/);
     expect(() => wikiRenderPlan(argv("wiki", [], { recipe: "default" }))).toThrow(/one source/);
+  });
+  test("wiki parse rides wiki-parse with its aperture and cap, and names one source; CONTROL: no aperture rides none", () => {
+    expect(wikiParsePlan(argv("wiki", ["T"], { aperture: "arc", "max-bytes": "4096" }))).toEqual({ verb: "wiki-parse", args: { recipe: "default", title: "T", aperture: "arc", maxBytes: 4096 } });
+    expect(wikiParsePlan(argv("wiki", [], { recipe: "notes", text: "{{T}}" }))).toEqual({ verb: "wiki-parse", args: { recipe: "notes", text: "{{T}}" } });
+    expect(() => wikiParsePlan(argv("wiki", ["T"], { text: "span" }))).toThrow(/one source/);
+    expect(() => wikiParsePlan(argv("wiki", []))).toThrow(/one source/);
   });
 });
 
