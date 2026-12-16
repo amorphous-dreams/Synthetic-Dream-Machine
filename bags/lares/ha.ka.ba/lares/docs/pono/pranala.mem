@@ -38,7 +38,7 @@ The same pointer with both ends named:
 The one attributed form the law keeps at rest, the code source-pointer:
 
 ```text
-<<~ pranala slot=`#source` from=`?` to=`packages/<path>` family=`code` role=`has`>>
+<<~ pranala slot=`#source` from=`?` to=`packages/lararium-tw5/src/sigil-attrs.ts` family=`code` role=`has`>>
 ```
 
 No other `family=` or `role=` value mints (`api/pono/pranala#/law`).
@@ -106,6 +106,6 @@ When the relation //does// something — one side owns, pushes back, or propagat
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;dvGMS8maYptZpCvCCT3REsu6vfhUEFwIo8CGZ4svK6s`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;qLBFjqdvaKa7FyDWhEF0XnGqM1VVNPQqa5UJpfwrX6Q`>>
 
 <<^ code=`&#x0004;` to=`?`>>

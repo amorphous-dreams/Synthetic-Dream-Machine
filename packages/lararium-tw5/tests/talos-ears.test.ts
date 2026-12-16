@@ -139,12 +139,15 @@ describe("the crest road: the talos pass writes each ready crest as one msg, and
 
   it("speaks the one msg shape: to the land hand, from the pass, caused by the heads in order, at forge-node", () => {
     const msg = crestMsgOf({ repo: "r", branch: "develop", tier: "small", heads: [head("bench/ahi/a.b.c", "abc1234"), head("bench/kai/d.e.f", "def5678")] });
-    expect(msg).toMatchObject({ tags: CREST_TAG, breath: "ask", to: LAND_HAND, from: TALOS_FROM, "caused-by": "bench/ahi/a.b.c@abc1234 bench/kai/d.e.f@def5678", listenable: "crest-ready", subscribable: "land", place: "forge-node", target: "develop", owners: "ahi kai" });
+    expect(msg).toMatchObject({ tags: CREST_TAG, breath: "ask", "msg-to": LAND_HAND, "msg-from": TALOS_FROM, "caused-by": "bench/ahi/a.b.c@abc1234 bench/kai/d.e.f@def5678", listenable: "crest-ready", subscribable: "land", place: "forge-node", target: "develop", owners: "ahi kai" });
     expect(msg["title"]!.startsWith(CREST)).toBe(true);
+    // the crest rests as an act stream of Talos's own shrine, and its address fields read msg-to / msg-from alone
+    expect(msg["title"]).toMatch(/^lar:\/\/\/ha\.ka\.ba\/shrine\/sprite\/talos\/crest-[0-9a-f]{16}$/);
+    expect(Object.keys(msg).filter((k) => k === "to" || k === "from")).toEqual([]);
     // the forge's open-ask read keys on the same place and tag the pass writes
     expect([SHORE_CREST, SHORE_CREST_TAG]).toEqual([CREST, CREST_TAG]);
     expect(msg["asked"]).toBe(msg["title"]!.slice(CREST.length));
-    // one per (from, caused-by, to): the same heads name the same msg, another order another
+    // one per (msg-from, caused-by, msg-to): the same heads name the same msg, another order another
     expect(crestMsgOf({ repo: "x", branch: "develop", tier: "small", heads: [head("bench/ahi/a.b.c", "abc1234"), head("bench/kai/d.e.f", "def5678")] })["title"]).toBe(msg["title"]);
     expect(crestMsgOf({ repo: "r", branch: "develop", tier: "small", heads: [head("bench/kai/d.e.f", "def5678"), head("bench/ahi/a.b.c", "abc1234")] })["title"]).not.toBe(msg["title"]);
   });
@@ -226,7 +229,7 @@ describe("the crest road: the talos pass writes each ready crest as one msg, and
     const view = talosWikiOf(wiki as unknown as TalosTw5Wiki);
     await settle(() => view.titles(CREST).length > 0);
     const [title] = view.titles(CREST);
-    expect(held.get(title!)).toMatchObject({ subscribable: "land", "caused-by": "bench/ahi/ahi.crosses.east@abc1234def", to: LAND_HAND });
+    expect(held.get(title!)).toMatchObject({ subscribable: "land", "caused-by": "bench/ahi/ahi.crosses.east@abc1234def", "msg-to": LAND_HAND });
     wiki.addTiddler({ ...held.get(title!)!, breath: "landed", landed: "f00d" });
     await settle(() => false);
     expect(view.titles(CREST)).toHaveLength(1);

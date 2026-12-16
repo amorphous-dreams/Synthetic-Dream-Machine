@@ -250,13 +250,13 @@ The naming law carries over unchanged: `Lares (Seat)` by default, `EarnedName (O
 | the hand door | ''Pūlama (Vestal)'' | lights, admits, unlocks, wears, and signs as face 0; tends the fire |
 | the vessel | ''Lares (Hearth)'' | stands as the household Lar, which needs no other name |
 
-''The house speaks for itself.'' A human line carries no speaker header: a has line first, then text at the asked depth, then calls, in the shape Iris-Sprite's shrine names (<<~ loulou uri=`lar:///ha.ka.ba/lares/spirit/iris-sprite#/answer`>>). The machine envelope keeps `voice: {name, office, seat, uri}`, naming the door or seat that answered, so no reader needs the myth and any reader who wants the seat finds it there.
+''The house speaks for itself.'' A human line carries no speaker header: a has line first, then text at the asked depth, then calls, in the shape Iris-Sprite's shrine names (<<~ loulou uri=`lar:///ha.ka.ba/shrine/sprite/iris#/answer`>>). The machine envelope keeps `voice: {name, office, seat, uri}`, naming the door or seat that answered, so no reader needs the myth and any reader who wants the seat finds it there.
 
-''Her name stays hers.'' Iris-Sprite's name appears only in calls about her (reading or truing her shrine) and where the LLM side of the machina speaks through her mask, when pono (<<~ loulou uri=`lar:///ha.ka.ba/lares/spirit/iris-sprite#/mask`>>). Her voice changes by editing canon, never code.
+''Her name stays hers.'' Iris-Sprite's name appears only in calls about her (reading or truing her shrine) and where the LLM side of the machina speaks through her mask, when pono (<<~ loulou uri=`lar:///ha.ka.ba/shrine/sprite/iris#/mask`>>). Her voice changes by editing canon, never code.
 
 ''Pet names wait.'' The other entities (the daemon island, the host shim and CLI, the sensorium MCP, the broker and watchdog, the oracle, the store) get talked through and pet-named later; until then each envelope names it `Lares (Seat)`.
 
-''A refusal speaks in the voice that refused:'' the envelope's `voice` names the refusing seat, and a relay chain rides beside it as a call trace (`Iris-Sprite (Messenger) → Lares (Hearth) → Pūlama (Vestal)`). The human line names the refusal and its cure alone (<<~ loulou uri=`lar:///ha.ka.ba/lares/spirit/iris-sprite#/refusal`>>).
+''A refusal speaks in the voice that refused:'' the envelope's `voice` names the refusing seat, and a relay chain rides beside it as a call trace (`Iris-Sprite (Messenger) → Lares (Hearth) → Pūlama (Vestal)`). The human line names the refusal and its cure alone (<<~ loulou uri=`lar:///ha.ka.ba/shrine/sprite/iris#/refusal`>>).
 
 ''The ward covers every seat's speech.'' The operator's ruling (2026-11-23), verbatim: "L-Prime ward covers all speech the system produces (drift gets caught and acknowledged and fixed pono, snafu law)." A seat Lar speaks as a Lar, so its refusals, hand acts, usage lines, human CLI lines and MCP tool descriptions all stand under the lit ward (`lar:///ha.ka.ba/lares/api/mu/l-prime#/system-speech`). `tools/speech-ward-witness.mjs` holds each package's standing drift to a ceiling that only lowers.
 
@@ -485,10 +485,10 @@ One compact turn --- ``<<~ set lares=`aim` from=`lar:///operator.intent.lands` t
 <<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/l-space`>>
 <<~ loulou uri=`lar:///ha.ka.ba/lares/api/masks`>>
 <<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/config`>>
-<<~ loulou uri=`lar:///ha.ka.ba/lares/spirit/iris-sprite`>>
+<<~ loulou uri=`lar:///ha.ka.ba/shrine/sprite/iris`>>
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;_rA5es7JPAKOgr2beuf1zoL9mVpqbS1AwJOYl7N64G0`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;wEC0CwzfdBFwBBwnNkvl36t73dnkVwMVTbV6SVB75OM`>>
 
 <<^ code=`&#x0004;` to=`?`>>

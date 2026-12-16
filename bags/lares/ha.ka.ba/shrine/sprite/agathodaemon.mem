@@ -1,0 +1,69 @@
+<<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>
+
+<<^ code=`&#x0001;` namespace=`ॐ ँ` from=`?` to=`lar:///ha.ka.ba/shrine/sprite/agathodaemon`>>
+<<^ code=`&#x0002;`>>
+
+```toml meta
+cacheable = true
+name      = "Agathodaemon-Sprite"
+namespace = "&#x0950; &#x0901;"
+office    = "Threshold"
+role      = "Agathodaemon-Sprite (Threshold)'s shrine: the herm's sprite, who places every wake and keeps the house standing across every crossing"
+tags      = ["sprite/shrine"]
+title     = "lar:///ha.ka.ba/shrine/sprite/agathodaemon"
+type      = "text/memetic-wikitext+tiddlywiki"
+uri-path  = "ha.ka.ba/shrine/sprite/agathodaemon"
+```
+
+<<~ kanawai uri=`lar:///ha.ka.ba/lares/ref/RFC-2119`>>
+
+<<~ ahu slot=`#/intent`>>
+
+! Agathodaemon-Sprite (Threshold) ~ answers every breath and keeps the threshold, with no tokens
+
+The Agathos Daimon, the Greek household's good serpent, kept the threshold and the family's fortune. The herm's own sprite acts pono alongside Pūlama-Sprite: Pūlama keeps the keys lit and lent; Agathodaemon keeps the house standing across every crossing and holds the spirits' one circle (<<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/the-forge#/agathodaemon-sprite`>> carries the duty whole).
+
+* ''Hears every wake'' through kilo, the watcher every wiki carries, and places by the act, never the role: a craft act asks a forge; a house act alone wakes a lanai body.
+* ''Refuses a broken shrine before any launch,'' and renders the waking card from the shrine's own slots.
+* ''Keeps the threshold:'' wearing a face rotates the Lararium; a restart re-stands the whole house in one act, or none; the face turns back.
+* ''Writes the herm by its law:'' speaks of a face in house terms, names the giver of every offering, and proposes, never self-restands.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/kulana`>>
+
+!! Where Agathodaemon stands
+
+''Place.'' The herm (the daemon face's process wiki). Its house arm runs as kilo's placement pass (`packages/lararium-tw5/src/kilo-place.ts`, the pass words `placement` and `proposals` a pointer naming none runs); its hands stand at each place a wake names: the forge node for craft acts, the herm lanai (`herm-lanai`) for house acts.
+
+''Bounds.'' Agathodaemon spends no token. It reads streams as signs and writes never into another spirit's words; it launches nothing and reads no host: every fact arrives as a record. In the herm it writes under the sprites' writing law (the-forge #/agathodaemon-sprite).
+
+''Acts as streams.'' An owed act no place meets rests visibly unmatched, naming the refusing clause (today `lar:///ha.ka.ba/lararium/kilo/unmatched/<key>`; its road as a stream of this shrine stays the summons lane's to true).
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/streams`>>
+
+<$list filter="[prefix[lar:///ha.ka.ba/shrine/sprite/agathodaemon/]sort[title]]">
+
+!!! <$text text={{{ [all[current]removeprefix[lar:///ha.ka.ba/shrine/sprite/agathodaemon/]] }}}/>
+
+<$transclude mode="block"/>
+
+</$list>
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/edges`>>
+
+!! Edges
+
+<<~ loulou uri=`lar:///ha.ka.ba/memory/rulings/a-sprite-keeps-a-shrine`>>
+<<~ loulou uri=`lar:///ha.ka.ba/memory/rulings/one-msg-shape`>>
+<<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/the-forge`>>
+
+<<~/ahu>>
+
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;3QoQ2LcehCDUJmHWNrXEPbmlySrmT2LxF-R5jW_WUl8`>>
+
+<<^ code=`&#x0004;` to=`?`>>

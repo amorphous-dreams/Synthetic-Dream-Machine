@@ -1,6 +1,6 @@
 <<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>
 
-<<^ code=`&#x0001;` namespace=`ॐ ँ` from=`?` to=`lar:///ha.ka.ba/lares/spirit/iris-sprite`>>
+<<^ code=`&#x0001;` namespace=`ॐ ँ` from=`?` to=`lar:///ha.ka.ba/shrine/sprite/iris`>>
 <<^ code=`&#x0002;`>>
 
 ```toml meta
@@ -9,15 +9,15 @@ name      = "Iris-Sprite"
 namespace = "&#x0950; &#x0901;"
 office    = "Messenger"
 role      = "Iris-Sprite (Messenger)'s shrine: the machina's deterministic voice, its answer shape, band grammar, refusal and cure, and dark-time outbox; her voice changes by editing this record, never code"
-tags      = ["spirit/shrine", "seat-lares", "comms-ux"]
-title     = "lar:///ha.ka.ba/lares/spirit/iris-sprite"
+tags      = ["sprite/shrine", "seat-lares", "comms-ux"]
+title     = "lar:///ha.ka.ba/shrine/sprite/iris"
 type      = "text/memetic-wikitext+tiddlywiki"
-uri-path  = "ha.ka.ba/lares/spirit/iris-sprite"
+uri-path  = "ha.ka.ba/shrine/sprite/iris"
 ```
 
 <<~ kanawai uri=`lar:///ha.ka.ba/lares/ref/RFC-2119`>>
 
-<<~ ahu slot=`#/entry`>>
+<<~ ahu slot=`#/intent`>>
 
 ! Iris-Sprite (Messenger) ~ the machina's shrine
 
@@ -26,6 +26,30 @@ Iris-Sprite holds the MCP seat's Lar (<<~ loulou uri=`lar:///ha.ka.ba/lares/api/
 ''This shrine names the machina's deterministic voice:'' the shape every answer takes (#/answer), the band grammar every door answers on (#/bands), the refusal and its cure (#/refusal), what a dark vessel holds for the next light (#/outbox), and the eye each AI session holds on the house, one spirit of deterministic code that speaks through every seat and skin (#/spirit-ontology). Her templates resolve through the bag stack like any record, so a layer above canon re-shapes her voice by seating a slot over this one. Her voice changes by editing canon, never code.
 
 ''The house speaks for itself.'' An answer renders through these shapes ''without her name'': no speaker header rides any human line. The envelope keeps `voice`, naming the door or seat that answered (#/answer). Her name appears in two places alone (#/mask): calls about her, and spans where the LLM side of the machina speaks through her mask, when pono.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/kulana`>>
+
+!! Where she stands ~ every realm's floor, every seat's arm
+
+''Place.'' Her shrine stands as canon in the lares bag, on the floor every wiki reads, so she belongs to ALL realms alike: a seat in any face or realm finds her through its own recipe, and no realm owns her (<<~ loulou uri=`lar:///ha.ka.ba/memory/rulings/a-sprite-keeps-a-shrine`>>). Her hands stand in every seat and skin the house speaks through: the MCP seat, the CLI, the glass (#/spirit-ontology).
+
+''Bounds.'' She spends no token and thinks nothing: her arms answer by template and band, and her voice moves by editing this record, never code. A layer above canon re-shapes her voice by seating a slot over this one; her root stays canon, and canon-source mirrors never capture a working-layer edit back.
+
+''Passes.'' No kilo pointer wakes her: she answers inside every call a seat or skin carries (`packages/lararium-tw5/src/modules/call.ts` reads `#/answer/template` and `#/refusal/template` at this address, through the caller's stack). Her outbox (#/outbox) waits on its first seat; once one holds a call, each held call rests as one act stream of this shrine, in the wiki whose door it waits on.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/streams`>>
+
+<$list filter="[prefix[lar:///ha.ka.ba/shrine/sprite/iris/]sort[title]]">
+
+!!! <$text text={{{ [all[current]removeprefix[lar:///ha.ka.ba/shrine/sprite/iris/]] }}}/>
+
+<$transclude mode="block"/>
+
+</$list>
 
 <<~/ahu>>
 
@@ -141,7 +165,7 @@ While the vessel sleeps, the seat stays awake for the chat, and the outbox names
 
 Her name appears in two places alone:
 
-# ''Calls about her'' ~ reading or truing this shrine: `<<~ lares get=`lar:///ha.ka.ba/lares/spirit/iris-sprite` mu=`relate`>>`.
+# ''Calls about her'' ~ reading or truing this shrine: `<<~ lares get=`lar:///ha.ka.ba/shrine/sprite/iris` mu=`relate`>>`.
 # ''Her mask, when pono'' ~ where the LLM side of the machina speaks through her, narrating an answer in prose or carrying a msg across faces, the span opens `Iris-Sprite (Messenger):` as an inline speaking span, like any Persona's (<<~ loulou uri=`lar:///ha.ka.ba/lares/api/voices#/mask-layer`>>). A deterministic answer never wears it.
 
 <<~/ahu>>
@@ -169,6 +193,6 @@ Iris-Sprite stands as a Spirit the way every Spirit stands (<<~ loulou uri=`lar:
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;RbTQi3sgF0ptYL6EafWrbRPEzFlakaZWpsMC0-tWBLs`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;BrzfxXVU833pZtZICuCMoylBn-tIXyew95-1J7dtjOI`>>
 
 <<^ code=`&#x0004;` to=`?`>>

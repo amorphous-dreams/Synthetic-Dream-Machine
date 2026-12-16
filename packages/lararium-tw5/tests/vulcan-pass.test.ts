@@ -48,14 +48,17 @@ describe("the pass: proposals in the one msg shape, written only where they lack
   test("each bench fact earns one proposal aimed at its bench, naming who fired, what fired and what the hand runs", () => {
     const wiki = memoryWiki([fact("/b/done"), fact("/b/work", { dirty: "yes" }), fact("/b/far", { place: "forge-node" }), wake("w", "/b/open"), fact("/b/open", { body: "none" })]);
     const answer = vulcanPass(wiki);
-    expect(answer.proposals.map((p) => [p["to"], p["subscribable"], p["why"]])).toEqual([
+    expect(answer.proposals.map((p) => [p["msg-to"], p["subscribable"], p["why"]])).toEqual([
       ["/b/done", "reap", "body closed and head landed"],
       ["/b/far", "reap", "body closed and head landed"],
       ["/b/open", "keep", "body lives"],
       ["/b/work", "keep", "uncommitted work"],
     ]);
     const done = wiki.get(proposalTitle("/b/done"))!;
-    expect(done).toMatchObject({ to: "/b/done", from: VULCAN_FROM, listenable: "bench-fact", subscribable: "reap", "wake-open": "no" });
+    // each proposal rests as an act stream of Vulcan's own shrine, its address fields msg-to / msg-from alone
+    expect(proposalTitle("/b/done")).toMatch(/^lar:\/\/\/ha\.ka\.ba\/shrine\/sprite\/vulcan\/bench-[0-9a-f]{16}$/);
+    expect(Object.keys(done).filter((k) => k === "to" || k === "from")).toEqual([]);
+    expect(done).toMatchObject({ "msg-to": "/b/done", "msg-from": VULCAN_FROM, listenable: "bench-fact", subscribable: "reap", "wake-open": "no" });
     expect(done["caused-by"]).toMatch(/^[0-9a-f]{16}$/);
     expect(done["place"]).toBeUndefined();
     expect(wiki.get(proposalTitle("/b/far"))!["place"]).toBe("forge-node");
@@ -87,7 +90,8 @@ describe("the pass: proposals in the one msg shape, written only where they lack
   });
 
   test("the pass writes only proposals: the facts and the wakes stand as laid", () => {
-    const wiki = memoryWiki([fact("/b/x"), wake("w", "/b/z")]);
+    // another act stream in Vulcan's shrine stands as laid too: the pass trims only the proposals it wrote
+    const wiki = memoryWiki([fact("/b/x"), wake("w", "/b/z"), { title: "lar:///ha.ka.ba/shrine/sprite/vulcan/hand-act-disk", breath: "ask" }]);
     const before = new Map([...wiki.store].map(([k, v]) => [k, { ...v }]));
     vulcanPass(wiki);
     for (const [title, fields] of before) expect(wiki.get(title)).toEqual(fields);

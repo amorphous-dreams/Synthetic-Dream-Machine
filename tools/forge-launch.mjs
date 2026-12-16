@@ -427,8 +427,11 @@ export const FORGE_REALM = "forge";
 export const SHORE = "/lar/realms/forge/wikis/forge";
 /** Where the shrines' streams rest on the shore (each `<pet>/<stream>.tid` beneath). */
 export const STREAM_DIR = "ha.ka.ba/shrine/spirit";
-/** Where asks rest on the shore: the streams asking a body, and the crest msgs the talos pass sends the land hand (the-forge #/talos-sprite). */
-export const ASK_DIRS = [STREAM_DIR, "ha.ka.ba/memory/crest"];
+/**
+ * Where asks rest on the shore: the streams asking a body, and the crest msgs the talos pass sends the land hand, each a stream of
+ * Talos's shrine (`shrine/sprite/talos/crest-<key>`, the-forge #/talos-sprite); a stream there that asks nothing reads as no ask.
+ */
+export const ASK_DIRS = [STREAM_DIR, "ha.ka.ba/shrine/sprite/talos"];
 /** The place a forge hand stands at: a stream asking it names `place=forge-node`. */
 export const FORGE_PLACE = "forge-node";
 /** The forge's own home: a stream that names no cwd (kilo's knows no host) starts here, or in the bench the forge cuts. */

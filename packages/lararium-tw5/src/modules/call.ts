@@ -60,7 +60,7 @@ module-type: startup
  * `mu-cell-empty` at any door whose code walks none, as `runPlan` reads `CallSeat.dry` for the registry.
  *
  * THE MACHINA'S VOICE (landing 21): every answer's human line and every call refusal render through Iris-Sprite's templates
- * (`lar:///ha.ka.ba/lares/spirit/iris-sprite`, `#/answer/template` and `#/refusal/template`), read through the caller's stack
+ * (`lar:///ha.ka.ba/shrine/sprite/iris`, `#/answer/template` and `#/refusal/template`), read through the caller's stack
  * like any record, so a layer above canon re-shapes the voice by seating a slot; the baked pack carries canon's templates as the
  * floor. No answer prints her name.
  *
@@ -889,7 +889,7 @@ export function hostAnswer(plan: CallPlan, receipt: CallReceipt): Record<string,
 }
 
 /** Iris-Sprite's shrine: the machina's deterministic voice, its templates read through the caller's stack (landing 21). */
-export const IRIS_SHRINE = "lar:///ha.ka.ba/lares/spirit/iris-sprite";
+export const IRIS_SHRINE = "lar:///ha.ka.ba/shrine/sprite/iris";
 
 /** The two lines her templates shape: an answer's human line and a call refusal. */
 export type VoiceSlot = "answer" | "refusal";
