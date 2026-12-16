@@ -31,7 +31,7 @@ The design donates upstream (#/donation): the base mempalace harvests transcript
 
 !! The Industry Already Does Kāpae
 
-Across the surveyed AI-coding apps a rewind ''forks'' rather than erases: the original turns persist in the store, and the app //presents// a new branch as the live thread while the road-not-taken sits untouched in the bytes. ''Only Cursor hard-deletes turns at the byte level'' (#/two-families). The field ships ''append-only fork-and-keep'' — the shape kāpae names: set the old road aside, keep it whole, surface the new one.
+Across the surveyed AI-coding apps a rewind ''forks'' rather than erases: the original turns persist in the store, and the app //presents// a new branch as the live thread while the road-not-taken sits untouched in the bytes. ''Only Cursor hard-deletes turns at the byte level'' (#/two-families). The field ships ''append-only fork-and-keep'' — the shape kāpae names: set the road behind aside, keep it whole, surface the new one.
 
 So the contribution splits clean: the mechanism (fork-and-keep) rhymes with prior art the field already ships; the ''naming'' (kāpae = kept-shadow) and the ''cross-app reconciler'' (one shore over seven idioms, reading a //foreign// app's rewind and down-weighting the road-not-taken as an eidetic keep) carry the new work. The record keeps the survey's reading (<<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/rewind-adapter-record`>>).
 
@@ -240,6 +240,6 @@ The survey behind this design — its spirits, the stores it read, its cited gro
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;dwY0WOvolz45YNR9kg5rNNEqw6oqZf_Ohk3s1-COhuk`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;WQThCDxLbesLyYUKxpL7MnZ9VGQJOSa3FvX3igfARHU`>>
 
 <<^ code=`&#x0004;` to=`?`>>

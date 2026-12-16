@@ -69,7 +69,7 @@ export const RULES = ["version", "clock-decides", "clock-witness", "clock-timer"
 /** Today's measured open debt, per rule. RATCHET: each number may only ever come DOWN. */
 /** Rules the report counts and never caps: a stamp that testifies stays allowed. */
 export const COUNTED_ONLY = new Set(["clock-witness", "clock-timer-marked"]);
-export const CEILINGS = { version: 0, "clock-decides": 0, "clock-timer": 0, narration: 0, "old-shape": 0, "retired-test": 0, "upgrade-delete": 0, "canon-history": 0, "canon-dated-history": 0, "canon-dated-meta": 0, "canon-narration": 13 };
+export const CEILINGS = { version: 0, "clock-decides": 0, "clock-timer": 0, narration: 0, "old-shape": 0, "retired-test": 0, "upgrade-delete": 0, "canon-history": 0, "canon-dated-history": 0, "canon-dated-meta": 0, "canon-narration": 0 };
 export const EXCEPTIONS = [
   { rule: "version", file: "packages/lararium-browser/src/browser-vessel-identity.ts", match: "const IDB_VERSION", reason: "IndexedDB's open call takes a numeric version argument; the browser API names it." },
   { rule: "version", file: "tools/domain-registry-witness.test.mjs", match: "const names = ['lar-planted-versioned/v1'", reason: "The domain witness's self-test plants versioned domain literals in a scratch fixture to prove the witness refuses each by name." },
@@ -84,6 +84,12 @@ export const EXCEPTIONS = [
   { rule: "canon-history", file: "bags/lares/ha.ka.ba/lares/cli/problems.mem", match: "retired-trailer", reason: "The problem table names the live `retired-trailer` frame-problem code the checker emits (memetic-frame check.ts and span.ts, tw5 ingest-gate.ts)." },
   { rule: "canon-history", file: "bags/lares/ha.ka.ba/lares/api/pono/face-intent-plane.mem", match: "A receipt rests no longer than the shorter-lived of its two parties.", reason: "\"No longer than\" bounds a receipt's lifetime by its parties' (a comparative), never history." },
   { rule: "canon-history", file: "bags/lares/ha.ka.ba/lares/api/pono/face-intent-plane.mem", match: "Operator ruling 2026-12-08 (the seat-to-island shore", reason: "The operator's ruling quoted verbatim; its \"no longer than\" bounds a receipt's lifetime, never history." },
+  { rule: "canon-narration", file: "bags/lares/ha.ka.ba/lares/api/pono/working-procedures.mem", match: "names an old spelling to explain it", reason: "This law line names the docblock a raw-source weld misreads; the old spelling stands as its subject." },
+  { rule: "canon-narration", file: "bags/lares/ha.ka.ba/lares/api/pono/working-procedures.mem", match: "may refuse the earlier spelling by name", reason: "This law line states the one-commit refusal it permits; the earlier spelling stands as its subject." },
+  { rule: "canon-narration", file: "bags/lares/ha.ka.ba/lares/api/pono/working-procedures.mem", match: "may refuse the old spelling by name", reason: "The operator's ruling quoted as the one-commit refusal's citation." },
+  { rule: "canon-narration", file: "bags/lares/ha.ka.ba/lares/api/pono/otakiage.mem", match: "folded to `lar:///…`", count: 2, reason: "The burn writes a folded slot's pointer words, \"folded to `lar:///…`\"; the table names the present words a reader meets." },
+  { rule: "canon-narration", file: "bags/lares/ha.ka.ba/lares/api/pono/talk-story/SKILL.mem", match: "burn the old skill", reason: "The moolelo block carries the skill's founding story as its kind: a moʻolelo tells, and its held words quote the operator." },
+  { rule: "canon-narration", file: "bags/lares/ha.ka.ba/lares/api/pono/talk-story/skill-peek.mem", match: "burn the old skill", reason: "The peek projects the skill's moolelo block, which quotes the operator's founding words." },
   { rule: "canon-dated-meta", file: "bags/lares/ha.ka.ba/lares/api/pono/memetic-wikitext.mem", match: "date", reason: "The submittable spec projects to an RFC I-D whose kramdown-rfc2629 front matter requires a date; weave's I-D profile reads this key (packages/lararium-tw5/src/weave/index.ts requiredMeta)." },
   { rule: "canon-dated-meta", file: "bags/lares/ha.ka.ba/lares/api/pono/memetic-wikitext-framing.mem", match: "date", reason: "The submittable framing spec projects to an RFC I-D whose kramdown-rfc2629 front matter requires a date; weave's I-D profile reads this key (packages/lararium-tw5/src/weave/index.ts requiredMeta)." },
 ];
