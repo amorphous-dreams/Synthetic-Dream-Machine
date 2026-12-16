@@ -14,8 +14,12 @@
  * tiddlers class by the island they rest in (`tiddlers/` or `tiddlers-lararium/`). Every module TITLE stays where it stood, so
  * the heleuma anchors that name a module by title never move with the cut.
  *
- * CONTESTED LINES (the operator's ruling owed) stay in the grammar for now: `modules/meme-project`, `modules/weave` (and their
- * `filters/project`, `filters/meme-pin`), `filters/bag-path` and `modules/import-floor-upgrader`.
+ * THE CONTESTED LINES, RULED (lar:///ha.ka.ba/memory/rulings/2026-11-24-contested-rows; the test: grammar holds what a stranger's
+ * wiki needs to read and render a meme, the house what a Lararium needs to run itself). The grammar keeps the render pair
+ * (`modules/meme-project`, `modules/weave`, `filters/project`) and `filters/bag-path` (a pure function of the lar: URI, addressing
+ * beside lar-path). The house takes `filters/meme-pin` (this house's law index). `modules/import-floor-upgrader` takes the
+ * ruling's glance and stays grammar: it reports the fence and torn-frame faults of any carrier a stranger's wiki imports,
+ * reading no vessel state.
  *
  */
 
@@ -84,12 +88,13 @@ export const GRAMMAR_MODULES: readonly string[] = Object.freeze([
   "modules/deserializer", "modules/meme-ast", "modules/meme-laws", "modules/grammar-cache", "modules/carrier-filetype",
   "lib/memetic-frame", "lib/smol-toml",
   "filters/toml-field", "filters/lar-uri", "filters/lar-path", "filters/lar-kind", "filters/lar-refs", "filters/stack", "filters/all-memes",
-  // contested (operator ruling owed): render pair, residency addressing, floor import
-  "modules/meme-project", "modules/weave", "filters/project", "filters/meme-pin", "filters/bag-path", "modules/import-floor-upgrader",
+  // the render pair, URI addressing and the import fence (rulings/2026-11-24-contested-rows)
+  "modules/meme-project", "modules/weave", "filters/project", "filters/bag-path", "modules/import-floor-upgrader",
 ].map((rest) => `${TW5}${rest}`));
 
 /** The house's modules: what a face-daemon or domain wiki runs. */
 export const LARARIUM_MODULES: readonly string[] = Object.freeze([
+  "filters/meme-pin",
   "routes/get-meme", "routes/put-meme", "routes/delete-meme", "routes/list-memes",
   "routes/native-door", "routes/native-skinny-door", "routes/native-delete-door",
   "modules/place-meme", "modules/meme-face", "modules/meme-backstop", "modules/meme-door-charm", "modules/lar-root-services",
