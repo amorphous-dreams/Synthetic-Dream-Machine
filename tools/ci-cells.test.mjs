@@ -183,17 +183,18 @@ test("C8b RED: witness-all --static leaves exactly the docker witnesses out of t
   }
 });
 
-test("C8c RED: witness-all --fast is the static roster minus exactly the slow set; CONTROL: --static keeps every slow witness", () => {
+test("C8c RED: witness-all --fast is the static roster minus exactly the slow and landing sets; CONTROL: --static keeps every one", () => {
   const list = (...args) => {
     const r = spawnSync("bash", ["tools/witness-all.sh", "--list", ...args], { cwd: ROOT, encoding: "utf8" });
     assert.equal(r.status, 0, r.stderr);
     return r.stdout.split("\n").filter(Boolean);
   };
   const stat = list("--static"), fast = list("--fast");
-  assert.deepEqual(stat.filter((w) => !fast.includes(w)).sort(), ["contract-witness", "custody-census-witness", "law-mutants-witness"]);
+  // The slow three ride the long tier; the two that read the forge's ground or the landing's bake ride the landing (talos.mem #/kulana).
+  assert.deepEqual(stat.filter((w) => !fast.includes(w)).sort(), ["contract-witness", "custody-census-witness", "genesis-parity-witness", "law-mutants-witness", "repo-tunnel-witness"]);
   assert.equal(fast.every((w) => stat.includes(w)), true);
   assert.equal(fast.some((w) => w.includes("household")), false, "--fast implies --static");
-  for (const w of ["contract-witness", "custody-census-witness", "law-mutants-witness"]) assert.ok(stat.includes(w), `${w} leaves --static`);
+  for (const w of ["contract-witness", "custody-census-witness", "law-mutants-witness", "repo-tunnel-witness", "genesis-parity-witness"]) assert.ok(stat.includes(w), `${w} leaves --static`);
 });
 
 test("C9 RED: a cell's report name carries its cell and package, and the table keeps every package's script one plain vitest run", () => {

@@ -14,7 +14,8 @@
  * ── THE STEPS (research/test-corpus-mu, "the bench gate") ────────────────────────────────────────
  *   merge-develop   the bench holds `origin/develop` (fetched now): the gate reads the sum, never the lane alone
  *   build           `pnpm build`: every package built and the source digest stamped (the suites' dist guard reads it)
- *   witnesses-fast  `witness-all.sh --fast`: the static fleet without docker or the slow three; typecheck-witness and
+ *   witnesses-fast  `witness-all.sh --fast`: the static fleet without docker, the slow three, or the two that read the forge's
+ *                   ground or the landing's bake (repo-tunnel, genesis-parity: LANDING, talos.mem #/kulana); typecheck-witness and
  *                   typecheck-tests-witness (the tests ratchet) ride it, so no second typecheck runs
  *   carrier-pins    `rite-walk.mjs --bind`
  *   tool-tests      every `tools/*.test.mjs` but the VESSEL ones, which stand real houses and ride CI
