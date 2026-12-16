@@ -1079,17 +1079,16 @@ test("a door that never returns within the bound refuses as before, its wait nam
   equal(out, ground); equal(waited, false, "only the door's absence waits");
 });
 
-test("the door's wait dials paced within its bound, and the asker's leaving ends it", async () => {
+test("the door's wait dials paced for a counted number of dials, and the asker's leaving ends it", async () => {
   const { waitDoorReturn } = await import("./forge-launch.mjs");
   let t = 0; const dials = [];
   const sleep = async (ms) => { t += ms; };
-  const back = await waitDoorReturn({ alive: async () => { dials.push(t); return t >= 6_000; }, bound: 60_000, pace: 2_000, sleep, now: () => t });
-  deepStrictEqual(back, { returned: true, waitedMs: 6_000 }); deepStrictEqual(dials, [0, 2_000, 4_000, 6_000]);
-  t = 0;
-  const never = await waitDoorReturn({ alive: async () => { throw new Error("no daemon"); }, bound: 10_000, pace: 2_000, sleep, now: () => t });
-  deepStrictEqual(never, { returned: false, waitedMs: 10_000 });
+  const back = await waitDoorReturn({ alive: async () => { dials.push(t); return t >= 6_000; }, dials: 30, pace: 2_000, sleep });
+  deepStrictEqual(back, { returned: true, dials: 4, waitedMs: 6_000 }); deepStrictEqual(dials, [0, 2_000, 4_000, 6_000]);
+  const never = await waitDoorReturn({ alive: async () => { throw new Error("no daemon"); }, dials: 6, pace: 2_000, sleep });
+  deepStrictEqual(never, { returned: false, dials: 6, waitedMs: 10_000 });
   const left = new AbortController(); left.abort();
-  equal((await waitDoorReturn({ alive: async () => false, signal: left.signal, sleep, now: () => 0 })).returned, false);
+  equal((await waitDoorReturn({ alive: async () => false, signal: left.signal, sleep })).returned, false);
 });
 
 test("the forge's wakes ride the door: actOn's probe defaults to the riding readiness", () => {

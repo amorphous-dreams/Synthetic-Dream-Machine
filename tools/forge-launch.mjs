@@ -351,24 +351,28 @@ async function probeOnce(probes, signal) {
 
 // THE DOOR RIDES THROUGH THE VESSEL'S RESTART (forge.outlives.the-raise): a raise that recreates the vessel leaves its socket gone
 // for the span of its boot, and a wake read in that span once refused `forge-relation-broken` ("no lares daemon at …sock") while
-// the vessel came up. A wake whose door reads broken now waits for the socket's return, paced, within a bound, and names the
-// wait on its receipt: returned, it reads the house again and starts; never returned, it refuses as before, the wait named.
-/** How long a wake waits for the vessel's socket to return before it refuses (a vessel boot reads well inside it). */
-export const DOOR_RETURN_BOUND_MS = 180_000;
-/** How often the waiting wake dials the socket. */
+// the vessel came up. A wake whose door reads broken now dials the socket again, paced, for a counted number of dials, and
+// names the wait on its receipt: returned, it reads the house again and starts; never returned, it refuses, the dials named.
+// The count ends the wait; the pace only spaces the dials, so no clock reading decides.
+/** How many paced dials a wake spends on the vessel's socket before it refuses (a vessel boot answers well inside them). */
+export const DOOR_RETURN_DIALS = 90;
+/** The pause between two dials. */
 export const DOOR_RETURN_PACE_MS = 2_000;
 const pause = (ms, signal) => new Promise((resolve) => {
+  // clockless: P — the pause spaces two dials of the socket; the counted dials, never the clock, end the wait.
   const t = setTimeout(resolve, ms);
   signal?.addEventListener("abort", () => { clearTimeout(t); resolve(); }, { once: true });
 });
-/** Wait for the door's socket to answer again: `{ returned, waitedMs }`. The asker's leaving (`signal`) ends the wait unreturned. */
-export async function waitDoorReturn({ alive = socketAnswers, bound = DOOR_RETURN_BOUND_MS, pace = DOOR_RETURN_PACE_MS, sleep = pause, now = Date.now, signal = undefined } = {}) {
-  const start = now();
-  for (;;) {
-    if (signal?.aborted) return { returned: false, waitedMs: now() - start };
-    if (await alive().catch(() => false)) return { returned: true, waitedMs: now() - start };
-    if (now() - start >= bound) return { returned: false, waitedMs: now() - start };
-    await sleep(pace, signal);
+/** Dial the door's socket until it answers or the dials run out: `{ returned, dials, waitedMs }`, where `waitedMs` names the paced
+ * span (pauses taken × pace), never a clock reading. The asker's leaving (`signal`) ends the wait unreturned. */
+export async function waitDoorReturn({ alive = socketAnswers, dials = DOOR_RETURN_DIALS, pace = DOOR_RETURN_PACE_MS, sleep = pause, signal = undefined } = {}) {
+  let pauses = 0;
+  const answer = (returned, dialed) => ({ returned, dials: dialed, waitedMs: pauses * pace });
+  for (let dialed = 1; ; dialed++) {
+    if (signal?.aborted) return answer(false, dialed - 1);
+    if (await alive().catch(() => false)) return answer(true, dialed);
+    if (dialed >= dials) return answer(false, dialed);
+    await sleep(pace, signal); pauses++;
   }
 }
 /**
