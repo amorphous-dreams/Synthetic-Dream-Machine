@@ -21,10 +21,12 @@
  * The shrine's naming and the one wake line stand in `shrine-pin.ts`, re-exported here.
  */
 import { sha256HexSync } from "./crypto.js";
-import { SPIRIT_BEARING, recordRefOf, shrineRefOf, spaceOfIsland, streamAddress, streamAddressOf, streamAt, summonCall, wakeLineOf, type ShrinePin, type StreamParts } from "./shrine-pin.js";
+import { LOCAL_ISLANDS, SPIRIT_BEARING, recordRefOf, shrineRefOf, spaceOfIsland, streamAddress, streamAddressOf, streamAt, summonCall, wakeLineOf, type ShrinePin, type StreamParts } from "./shrine-pin.js";
 import { MEMORY_PREFIX, PET_NAME, SpiritRefusal, shq } from "./spirit-shrine.js";
 import { ACT_SLUG, INTENT_SLOT, KULANA_SLOT, SPIRIT_PREFIX, actSlugOf, streamsFilterAt } from "./spirit-stack.js";
 export * from "./shrine-pin.js";
+export { ISLAND_GROUP_KINDS, ISLAND_KEY_DOMAIN, islandBookOf, islandKeyOf, type Island, type IslandBook, type IslandGroup, type IslandRing } from "./island.js";
+import type { IslandBook } from "./island.js";
 
 /** The launch caps the house names; the host tool holds the same table. */
 export const LAUNCH_CAPS = ["claude-cli", "codex-cli", "copilot-cli"] as const;
@@ -194,7 +196,8 @@ export const launchStream = (launch: Pick<SummonLaunch, "pet" | "bearing">): str
  * WHERE A SUMMONED STREAM BREATHES (lar:///ha.ka.ba/memory/rulings/who-at-island): a body's work breathes in the forge, so the
  * stream a summons lands breathes on the FORGE ISLAND, the space the forge keeper hears. The shrine's root (`#/intent`, `#/kulana`)
  * stays on its own island; the stream's address crosses absolute (`lar://forge/…`, the carriage act), and every reader binds the
- * island to the space it runs (`spaceOfIsland`), never through a realm. `forge` rides as a vessel-local petname today.
+ * island to the space it runs (`spaceOfIsland`, over the reader's island book), never through a realm. `forge` rides as a vessel-local
+ * label where no ring stands, and as the face's PersonaGroup island over the forge space where one does.
  */
 export const SUMMONS_ISLAND = "forge" as const;
 /** The place a summons asks: the forge's own hands (the porch's lanai answers kilo's placed acts). */
@@ -234,12 +237,12 @@ export const breathOf = (fields: Readonly<Record<string, string | undefined>>): 
  * seed's read, the shrine's slots and streams, and the close and the hum it owes. `fields` holds the stream tiddler's fields, or
  * null where none reads.
  */
-export function streamWakeLines(stream: StreamParts, face: number | null, fields: Readonly<Record<string, string>> | null, island: string | null = null): string {
+export function streamWakeLines(stream: StreamParts, face: number | null, fields: Readonly<Record<string, string>> | null, island: string | null = null, book: IslandBook = LOCAL_ISLANDS): string {
   const faceArg = face === null ? "" : ` face=${face}`;
   const shrine = stream.shrine;
   const slot = (name: string): string => `lares get title=${shq(shrine)} recipe=default${faceArg} slot='${name}' aperture=arc`;
   const streams = `lares get filter=${shq(streamsFilterAt(shrine))} recipe=default${faceArg}`;
-  const recipe = spaceOfIsland(island);
+  const recipe = spaceOfIsland(island, "default", book);
   const readStream = recipe === null ? `(out of reach: no space on this vessel answers the island ${island})` : `lares get title=${shq(stream.title)} recipe=${recipe}${faceArg}`;
   const read = stream.name === "#/intent" ? slot(INTENT_SLOT) : readStream;
   const act = String(fields?.["act"] ?? "").trim();

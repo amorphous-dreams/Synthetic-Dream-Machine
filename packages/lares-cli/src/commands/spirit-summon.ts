@@ -22,8 +22,8 @@
 import { PET_NAME_LAW, SpiritRefusal, fieldsAndHashOf, shq, tiddlersOf, titlesOf } from "@lararium/mesh/spirit-shrine";
 import {
   FORGE_CRAFT, LAUNCH_KEYS, SPIRIT_BEARING, SUMMONS_ISLAND, breathOf, canonicalHex, launchDoorsOnly, launchKind, launchHolds, launchModel, launchOf, launchStream,
-  ISLAND_SPACES, launchStreamAddress, paramOf, shrineRefOf, spaceOfIsland, streamAddressOf, streamInstanceOf, streamRefOf, streamTagOf, streamWakeLines, summonCall,
-  summonsFields, wakeLine, type ShrinePin, type StreamRef, type StreamTag, type SummonLaunch,
+  LOCAL_ISLANDS, launchStreamAddress, paramOf, shrineRefOf, spaceOfIsland, streamAddressOf, streamInstanceOf, streamRefOf, streamTagOf, streamWakeLines, summonCall,
+  summonsFields, wakeLine, type IslandBook, type ShrinePin, type StreamRef, type StreamTag, type SummonLaunch,
 } from "@lararium/mesh/spirit-summons";
 import { SPIRIT_PREFIX, findWorkAct, streamsFilterAt, streamsViewText, workSlotActs } from "@lararium/mesh/spirit-stack";
 import { NOTE_MAX, readStream } from "@lararium/tw5/stream-entries";
@@ -81,9 +81,9 @@ export const FORGE_HOME = "/home/forge";
 /** The forge wiki's recipe: the space this vessel runs for the island a summoned stream breathes on (a vessel-local petname today). */
 export const FORGE_RECIPE = spaceOfIsland(SUMMONS_ISLAND)!;
 /** The space an island reads under on this vessel, or the refusal naming it out of reach (no space here answers that petname). */
-function spaceOrRefuse(island: string | null, address: string): string {
-  const space = spaceOfIsland(island);
-  if (space === null) throw new SpiritRefusal("island-out-of-reach", `island-out-of-reach: ${address} names the island ${island}, and no space on this vessel answers that petname; nothing read. Name a stream here (lar:///…) or on an island this vessel reaches (${Object.keys(ISLAND_SPACES).join(", ")}).`, 4);
+function spaceOrRefuse(island: string | null, address: string, book: IslandBook = LOCAL_ISLANDS): string {
+  const space = spaceOfIsland(island, "default", book);
+  if (space === null) throw new SpiritRefusal("island-out-of-reach", `island-out-of-reach: ${address} names the island ${island}, and no space on this vessel answers that petname or key; nothing read. Name a stream here (lar:///…) or on an island this vessel reaches (${book.petnames().join(", ")}).`, 4);
   return space;
 }
 type Door = SummonCtx["door"];
