@@ -30,14 +30,6 @@ export const CREST_TAG = "crest";
 export const HOST_SEAT = "lar:///ha.ka.ba/lararium/hand/host-seat";
 /** Every spirit's shrine root: a head's verdict line lands in the asking arm's stream, `<root><pet>/<stream>`. */
 export const SHRINE = "lar:///ha.ka.ba/shrine/spirit/";
-/** Every sprite's shrine root (spirit-stack.ts `SPRITE_PREFIX`; lar:///ha.ka.ba/memory/rulings/a-sprite-keeps-a-shrine). */
-export const SPRITE_SHRINE = "lar:///ha.ka.ba/shrine/sprite/";
-/**
- * THE SPRITE A PET AWAKENS (fold.finds.its-shrine): the house pattern `<name>-sprite-awakens` names the spirit that builds the sprite
- * `<name>`, whose standing rests at `shrine/sprite/<name>` (a-sprite-keeps-a-shrine), or null for a pet that awakens none. Pure.
- */
-export const spriteShrineOf = (pet) => { const m = /^([a-z0-9][a-z0-9-]*?)-sprite-awakens$/.exec(String(pet ?? "")); return m ? `${SPRITE_SHRINE}${m[1]}` : null; };
-
 /** The pet a bench branch names (`bench/<pet>/<bearing>`), or null. Pure. */
 export const petOf = (branch) => /^bench\/([a-z0-9][a-z0-9-]*)\//.exec(String(branch ?? ""))?.[1] ?? null;
 /** The asking arm's own stream a bench branch names (`bench/<pet>/<stream>` -> `shrine/spirit/<pet>/<stream>`), or null. Pure. */
@@ -110,10 +102,26 @@ export function foldLine({ stream, sha, day, lessons }) {
  * then the stream tiddler burns under the base it read, and its home twin with it; git holds the ashes (the forge realm's mirror).
  * A stream whose body still breathes (`ask`, `om`) takes `landed=<sha>` and waits: its hum is then the fold's kairos (forge-launch.mjs
  * `actOn` folds a stream that rests naming `landed`). The hands: `read(title)` -> `{ fields, hash }` or null in the forge wiki,
- * `kulana(pet, line)`, `sprite(title, line)` (a sprite shrine's `#/kulana`), `burn(title, hash)`, `twin(title)`, `mark(title, fields)`. Answers what moved, or why nothing did.
+ * `kulana(pet, line)`, `lay(title, line)` (lays the spirit's own `#/kulana` where its shrine holds none), `burn(title, hash)`,
+ * `twin(title)`, `mark(title, fields)`. Answers what moved, or why nothing did.
  */
 export const LANDED_FIELD = "landed";
-export async function fold(stream, sha, { read, kulana, sprite, burn, twin, mark, now = () => new Date() }) {
+/** The slot a fold lands its line in, on the spirit's own shrine. */
+export const KULANA_SLOT = "#/kulana";
+/**
+ * THE ROOT TEXT THAT LAYS A SLOT (spirit.keeps.its-own-lessons): a slot joins its family through its parent's text, never by its own
+ * address (`family-joins-by-text`), so the shrine root's `kahea` call for the slot becomes the slot's whole `ahu` block, and a root
+ * that calls none takes the block at its end; the split then lands `<root><slot>` and writes the call back. Null where the root
+ * already holds the block (the slot stands; a lay owes nothing). Pure.
+ */
+export function laidText(rootText, slot, line) {
+  const text = String(rootText ?? "");
+  if (text.includes(`<<~ ahu slot=\`${slot}\`>>`)) return null;
+  const block = `<<~ ahu slot=\`${slot}\`>>\n\n${line}\n\n<<~/ahu>>`;
+  const call = `<<~ kahea ahu slot=\`${slot}\`>>`;
+  return text.includes(call) ? text.replace(call, () => block) : `${text.replace(/\s+$/, "")}${text.trim() ? "\n\n" : ""}${block}`;
+}
+export async function fold(stream, sha, { read, kulana, lay, burn, twin, mark, now = () => new Date() }) {
   const pet = /^lar:\/\/\/ha\.ka\.ba\/shrine\/spirit\/([a-z0-9][a-z0-9-]*)\//.exec(String(stream ?? ""))?.[1];
   if (!pet) return { folded: false, why: "names no spirit's stream" };
   const live = await read(stream);
@@ -123,12 +131,13 @@ export async function fold(stream, sha, { read, kulana, sprite, burn, twin, mark
     return { folded: false, why: `breathes ${live.fields.breath}; its hum folds it` };
   }
   const line = foldLine({ stream, sha, day: now().toISOString().slice(0, 10), lessons: lessonsOf(live.fields?.text) });
-  // A SPRITE PET'S SHRINE HOLDS NO SLOTS OF ITS OWN (iris-sprite-awakens, vulcan-sprite-awakens…): the spirit door refuses
-  // `spirit-slot-missing`, and the line lands on the sprite's own `#/kulana` instead. A pet whose shrine holds the slot keeps it.
+  // AN AI STREAM'S LESSON LANDS IN ITS OWN SPIRIT'S SHRINE (spirit.keeps.its-own-lessons): a shrine that calls `#/kulana` but holds
+  // no slot yet refuses `spirit-slot-missing`, and the fold lays the slot there, `shrine/spirit/<pet>#/kulana`. A pet named
+  // `<x>-sprite-awakens` names a spirit whose work builds the sprite `<x>`, never the sprite: the sprite's `#/kulana` takes only what
+  // its own deterministic pass writes (lar:///ha.ka.ba/memory/rulings/a-sprite-keeps-a-shrine).
   try { await kulana(pet, line); } catch (e) {
-    const home = spriteShrineOf(pet);
-    if (home === null || sprite === undefined || !/spirit-slot-missing/.test(`${e?.stderr ?? ""} ${e?.stdout ?? ""} ${e?.message ?? ""}`)) throw e;
-    await sprite(home, line);
+    if (lay === undefined || !/spirit-slot-missing/.test(`${e?.stderr ?? ""} ${e?.stdout ?? ""} ${e?.message ?? ""}`)) throw e;
+    await lay(`${SHRINE}${pet}${KULANA_SLOT}`, line);
   }
   await burn(stream, live.hash);
   await twin(stream).catch(() => false);
@@ -331,7 +340,17 @@ export function foldHands() {
   return {
     read: (title) => doorRead(title, "forge"),
     kulana: (pet, line) => exec("lares", ["spirit", "ah", pet, "slot=#/kulana", `add=${line}`]),
-    sprite: (title, line) => exec("lares", ["put", `title=${title}`, `recipe=${HOME_RECIPE}`, "slot=#/kulana", `append=${line}`]),
+    // The slot joins through the shrine root's text, under the hash the read named, so a sibling's write since refuses this one.
+    lay: async (title, line) => {
+      const at = title.indexOf("#");
+      const root = title.slice(0, at), slot = title.slice(at);
+      const live = await doorRead(root, HOME_RECIPE);
+      if (!live?.hash) throw new Error(`no shrine stands at ${root} to lay ${slot} in`);
+      const text = laidText(live.fields.text, slot, line);
+      if (text === null) throw new Error(`${title} already stands; the slot write refused for another cause`);
+      const { stdout } = await exec("lares", ["put", `title=${root}`, `recipe=${HOME_RECIPE}`, `base=${live.hash}`, `text=${text}`, "json=true"]);
+      if (JSON.parse(stdout)?.data?.decision !== "put") throw new Error(`the lay of ${title} answered ${stdout.slice(0, 200)}`);
+    },
     burn: async (title, hash) => { if (!(await doorBurn(title, "forge", hash))) throw new Error(`the stream ${title} moved past ${hash}`); },
     twin: burnHomeTwin,
     mark: (title, fields) => exec("lares", ["put", `title=${title}`, "recipe=forge", `fields=${JSON.stringify(fields)}`]),
