@@ -48,7 +48,7 @@ vi.mock("../src/verb-call.js", async () => {
       // A stream append (the summons's words, a body's ah): the words join the tiddler's text, which it makes where none stands.
       if (typeof args["append"] === "string") {
         const was = h.store.get(title) ?? { fields: {}, rev: 0 };
-        h.store.set(title, { fields: { ...was.fields, text: `${was.fields["text"] ?? ""}${args["append"]}` }, rev: was.rev + 1 });
+        h.store.set(title, { fields: { ...was.fields, ...((args["fields"] ?? {}) as Record<string, string>), text: `${was.fields["text"] ?? ""}${args["append"]}` }, rev: was.rev + 1 });
         return { ...faced, decision: "put" };
       }
       if (args["create"] === true && h.store.has(title)) return { ...faced, decision: "exists" };
@@ -131,7 +131,7 @@ import { cmdMsgWake, cmdSpirit } from "../src/commands/spirit.js";
 import { msgWakeOf } from "../src/commands/call.js";
 import type { LaunchAnswer, LaunchAsk } from "../src/commands/spirit-summon.js";
 import { COMMANDS } from "../src/bin/lares.js";
-import { wakeWrite, launchOf, shrinePinOf, streamTagOf } from "@lararium/mesh/spirit-summons";
+import { shrinePinOf } from "@lararium/mesh/spirit-summons";
 import type { ParsedArgs } from "../src/parse-args.js";
 
 const M = "lar:///ha.ka.ba/memory/";
@@ -157,9 +157,8 @@ const streamOf = (bearing: string): string => `${OWN_SHRINE}/${bearing}`;
 const streamText = (bearing: string): string => String(fieldsOf(streamOf(bearing))?.["text"] ?? "");
 /** The pet's own shrine standing whole, so a wake on its stream reads it live. */
 const ownShrine = (): void => { h.carriers.set(OWN_SHRINE, `${ORDERS}\n<<~ ahu slot=\`#/kulana\`>>\n<<~/ahu>>`); };
-/** The wake record a msg to the pet's stream on this bearing, under this pin and these params, lands at. */
-const wakeOf = (bearing: string, pin: string, words: Record<string, string> = {}, offerer = "hand", face: number | null = null): string =>
-  wakeWrite(launchOf(streamTagOf(PET, bearing)!, shrinePinOf(pin)!, words, offerer, face)).uri;
+/** The stream a summons on this bearing lands, as its address crosses into the forge realm-wiki (wake.burns.into-the-stream). */
+const addressOf = (bearing: string): string => `lar://forge/ha.ka.ba/shrine/spirit/${PET}/${bearing}`;
 /** A wake crosses as msg: `lares msg to=<pet> shrine=<uri>@<hash> bearing=<ha.ka.ba> …`, as the call door hands it on. */
 const wakeMsg = (options: Record<string, string>): ParsedArgs => ({ command: "msg", positional: ["msg"], options, flags: { json: true } } as unknown as ParsedArgs);
 const summon = (bearing: string, pin: string, options: Record<string, string> = {}) => wakeMsg({ to: PET, shrine: pin, bearing, ...options });
@@ -217,18 +216,17 @@ describe("a wake crosses as msg", () => {
 describe("the wake speaks the nouns (wake.speaks.the-nouns): om on a stream reads its shrine live", () => {
   const OWN = `lar:///ha.ka.ba/shrine/spirit/${PET}`;
   const STREAM = `${OWN}/reader.cold.n2`;
-  const KILO_WAKE = `${M}wake/owed-0123456789abcdef`;
   afterEach(() => { vi.unstubAllEnvs(); });
-  test("om stream=<shrine>/<stream> leads with the stream, no pin held; the wake this process woke under hands its act", async () => {
+  test("om stream=<address> leads with the stream, no pin held; the stream's own fields hand its act, read where it rests", async () => {
     h.carriers.set(OWN, `${ORDERS}\n<<~ ahu slot=\`#/kulana\`>>\n<<~/ahu>>`);
-    h.store.set(KILO_WAKE, { fields: { tags: "wake", to: PET, stream: STREAM, place: "forge-node", act: "read-the-far-bank", breath: "om" }, rev: 1 });
-    vi.stubEnv("LARES_SUMMONED", `${PET}@${KILO_WAKE}`);
-    const om = await run(argv(["om", PET], { stream: STREAM }));
+    h.store.set(STREAM, { fields: { "msg-to": addressOf("reader.cold.n2"), subscribable: "om", place: "forge-node", act: "read-the-far-bank", breath: "om" }, rev: 1 });
+    const om = await run(argv(["om", PET], { stream: addressOf("reader.cold.n2") }));
     expect(om.exit).toBe(0);
     const text = String(data(om)["text"]);
-    expect(text).toContain(`stream: ${STREAM} · you wake as ${PET}, serving the stream your wake names; its shrine reads live, never pinned`);
+    expect(text).toContain(`stream: ${addressOf("reader.cold.n2")} · you wake as ${PET}, serving the stream your wake names; it rests in the forge realm-wiki (recipe forge) and reads live`);
     expect(text).toContain("your act: read-the-far-bank");
-    expect(text).toContain(`(it lands in ${STREAM}, never in the view)`);
+    expect(text).toContain(`(it lands in ${addressOf("reader.cold.n2")}, never in the view)`);
+    expect(h.calls.some((c) => c.verb === "tiddler-get" && c.args["title"] === STREAM && c.args["recipe"] === "forge")).toBe(true);
   });
   test("a stream of another pet's shrine refuses as usage, and a shrine no carrier answers refuses shrine-unknown", async () => {
     expect(error(await run(argv(["om", PET], { stream: `${SHRINE}/reader.cold.n2` }))).code).toBe("usage");
@@ -238,43 +236,43 @@ describe("the wake speaks the nouns (wake.speaks.the-nouns): om on a stream read
 
 describe("the summons door trues (founding night)", () => {
   const HEX = "ab".repeat(32);
-  test("two wakes on one bearing land their own words in the stream they serve, never a summoned sidecar", async () => {
+  test("the summons IS the stream tiddler: its words and the msg fields land on it, never a wake record or a summoned sidecar", async () => {
     const pin = shrine(ORDERS, null);
-    for (const note of ["first task", "second task"]) {
-      expect((await run(summon("reader.cold.n2", pin, { note }))).exit).toBe(0);
-      const wake = wakeOf("reader.cold.n2", pin, { note });
-      expect(fieldsOf(wake)?.["entry"]).toBe(streamOf("reader.cold.n2"));
-      expect(streamText("reader.cold.n2")).toContain(`wake ${wake}`);
-      expect(streamText("reader.cold.n2")).toContain(`errand: ${note}`);
-    }
-    expect([...h.store.keys()].filter((t) => t.endsWith("-summoned"))).toEqual([]);
+    expect((await run(summon("reader.cold.n2", pin, { note: "first task" }))).exit).toBe(0);
+    expect(fieldsOf(streamOf("reader.cold.n2"))).toMatchObject({ "msg-to": addressOf("reader.cold.n2"), "msg-from": "hand", listenable: "summons", subscribable: "om", place: "forge-node", "errand-note": "first task" });
+    expect(fieldsOf(streamOf("reader.cold.n2"))!["caused-by"]).toMatch(/^hand@[0-9a-f]{16}$/);
+    expect(streamText("reader.cold.n2")).toContain("errand: first task");
+    // A body that hummed re-arms on the same stream: the second summons's words join the first's.
+    h.store.get(streamOf("reader.cold.n2"))!.fields["breath"] = "hum";
+    expect((await run(summon("reader.cold.n2", pin, { note: "second task" }))).exit).toBe(0);
+    expect(streamText("reader.cold.n2")).toContain("errand: first task");
+    expect(streamText("reader.cold.n2")).toContain("errand: second task");
+    expect([...h.store.keys()].filter((t) => t.endsWith("-summoned") || t.startsWith(`${M}wake/`))).toEqual([]);
     expect(h.calls.filter((c) => c.verb === "msg")).toHaveLength(0);
   });
   test("a shrine pin reads the hash forms the get door hands: bare hex, sha256:<hex>, card:sha256:<hex>", () => {
     for (const hash of [HEX, `sha256:${HEX}`, `card:sha256:${HEX}`]) expect(shrinePinOf(`${SHRINE}@${hash}`), hash).toEqual({ uri: SHRINE, hash: HEX, pet: "lares-alpha" });
     for (const bad of [`sha256:${HEX.slice(1)}`, `card:${HEX}x`, `md5:${HEX}`]) expect(shrinePinOf(`${SHRINE}@${bad}`), bad).toBeNull();
   });
-  test("a msg summons pinned by the prefixed hash wakes the same wake as the bare hex", async () => {
+  test("a msg summons pinned by the prefixed hash wakes the same stream as the bare hex", async () => {
     const pin = shrine();
     const hex = pin.split("@")[1]!;
     const cap = stub();
     expect((await run(summon("reader.cold.n2", `${SHRINE}@sha256:${hex}`), { launch: cap.launch })).exit).toBe(0);
-    expect(cap.asks[0]).toMatchObject({ on: wakeOf("reader.cold.n2", pin), prompt: `lares spirit om ${PET} stream=lar:///ha.ka.ba/shrine/spirit/${PET}/reader.cold.n2` });
+    expect(cap.asks[0]).toMatchObject({ on: streamOf("reader.cold.n2"), prompt: `lares spirit om ${PET} stream=${addressOf("reader.cold.n2")}` });
   });
-  test("a note and an about ride the stream's words and the wake, under errand fields on the wake", async () => {
+  test("a note and an about ride the stream's words, under errand fields on the stream", async () => {
     const pin = shrine(ORDERS, null);
     const r = await run(summon("reader.cold.n2", pin, { note: "read PR 412 cold", about: `${M}state/course` }));
     expect(r.exit).toBe(0);
     expect(streamText("reader.cold.n2")).toContain(`errand: read PR 412 cold · about ${M}state/course`);
-    expect(fieldsOf(wakeOf("reader.cold.n2", pin, { note: "read PR 412 cold", about: `${M}state/course` }))).toMatchObject({ "errand-note": "read PR 412 cold" });
+    expect(fieldsOf(streamOf("reader.cold.n2"))).toMatchObject({ "errand-note": "read PR 412 cold", "errand-about": `${M}state/course` });
   });
   test("the om hands the body its errand: the note and the about stand in its lead", async () => {
     const pin = shrine(ORDERS, null);
     await run(summon("reader.cold.n2", pin, { note: "read PR 412 cold", about: `${M}state/course` }));
     ownShrine();
-    vi.stubEnv("LARES_SUMMONED", `${PET}@${wakeOf("reader.cold.n2", pin, { note: "read PR 412 cold", about: `${M}state/course` })}`);
-    const om = await run(argv(["om", PET], { stream: streamOf("reader.cold.n2") }));
-    vi.unstubAllEnvs();
+    const om = await run(argv(["om", PET], { stream: addressOf("reader.cold.n2") }));
     expect(JSON.stringify(om.printed)).toContain("read PR 412 cold");
     expect(JSON.stringify(om.printed)).toContain(`${M}state/course`);
   });
@@ -285,7 +283,7 @@ describe("the summons door trues (founding night)", () => {
     expect(error(r).code).toBe("summons-no-task");
     expect(error(r).message).toContain("lares spirit found work=cold-reader");
     expect(cap.asks).toHaveLength(0);
-    expect(fieldsOf(wakeOf("reader.cold.n2", pin))).toBeNull();
+    expect(fieldsOf(streamOf("reader.cold.n2"))).toBeNull();
     // A heading alone holds no act.
     expect(error(await run(summon("reader.cold.n3", shrine(ORDERS, "!! The course entries this Spirit carries\n"))) ).code).toBe("summons-no-task");
   });
@@ -302,9 +300,9 @@ describe("forge selection", () => {
     const cap = stub();
     const r = await run(summon("reader.cold.n2", pin), { launch: cap.launch });
     expect(r.exit).toBe(0);
-    expect(cap.asks[0]).toMatchObject({ on: wakeOf("reader.cold.n2", pin), cwd: "/home/forge", branch: "bench/cold-reader/reader.cold.n2" });
+    expect(cap.asks[0]).toMatchObject({ on: streamOf("reader.cold.n2"), cwd: "/home/forge", branch: "bench/cold-reader/reader.cold.n2" });
     expect(cap.asks[0]).not.toHaveProperty("place");
-    const edgePuts = h.calls.filter((c) => c.verb === "tiddler-put" && c.args["title"] === wakeOf("reader.cold.n2", pin));
+    const edgePuts = h.calls.filter((c) => c.verb === "tiddler-put" && c.args["title"] === streamOf("reader.cold.n2"));
     expect(edgePuts.length).toBeGreaterThan(0);
     expect(edgePuts.every((c) => c.args["recipe"] === "forge")).toBe(true);
   });
@@ -312,8 +310,8 @@ describe("forge selection", () => {
     const pin = shrine();
     const cap = stub();
     expect((await run(summon("reader.cold.n2", pin, { craft: "qt" }), { launch: cap.launch })).exit).toBe(0);
-    expect(fieldsOf(wakeOf("reader.cold.n2", pin))).not.toBeNull();
-    expect(fieldsOf(wakeOf("reader.cold.n2", pin))).not.toHaveProperty("craft");
+    expect(fieldsOf(streamOf("reader.cold.n2"))).not.toBeNull();
+    expect(fieldsOf(streamOf("reader.cold.n2"))).not.toHaveProperty("craft");
   });
   test("a forge that offers no node craft refuses before the edge or launch", async () => {
     h.store.get("$:/config/lares/forge/node")!.fields.capabilities = "qt";
@@ -322,7 +320,7 @@ describe("forge selection", () => {
     const r = await run(summon("reader.cold.n2", pin), { launch: cap.launch });
     expect(error(r).code).toBe("forge-craft-unmatched");
     expect(cap.asks).toHaveLength(0);
-    expect(fieldsOf(wakeOf("reader.cold.n2", pin))).toBeNull();
+    expect(fieldsOf(streamOf("reader.cold.n2"))).toBeNull();
   });
   test("a summons names a pet by its grammar and a three-term bearing: a name holding `#`, a missing bearing or a two-term one refuses by usage", async () => {
     const pin = shrine();
@@ -352,7 +350,7 @@ describe("summon reads the pinned shrine whole and starts", () => {
     const r = await run(summon("reader.cold.n2", pin, { model: "claude-fable-5-2", branch: "bench/example/reader.cold.n2" }), { launch: cap.launch });
     expect(r.exit).toBe(0);
     expect(cap.asks).toHaveLength(1);
-    expect(cap.asks[0]).toMatchObject({ cap: "claude-cli", model: "claude-fable-5-2", branch: "bench/example/reader.cold.n2", prompt: "lares spirit om cold-reader stream=lar:///ha.ka.ba/shrine/spirit/cold-reader/reader.cold.n2" });
+    expect(cap.asks[0]).toMatchObject({ cap: "claude-cli", model: "claude-fable-5-2", branch: "bench/example/reader.cold.n2", prompt: `lares spirit om cold-reader stream=${addressOf("reader.cold.n2")}` });
     expect(data(r)).toMatchObject({ decision: "launched", pet: PET, bearing: "reader.cold.n2", address: "cold-reader:writer/reader.cold.n2", shrine: SHRINE, pid: 4242, offerer: "hand" });
     expect(cap.asks[0]).not.toHaveProperty("allowedTools");
     expect(data(r)).not.toHaveProperty("reach");
@@ -400,7 +398,7 @@ describe("summon reads the pinned shrine whole and starts", () => {
     const words = { log: "/srv/logs/a.log" };
     await run(summon("reader.cold.n2", pin, words), { launch: cap.launch });
     expect(cap.asks[0]).toMatchObject({ branch: "bench/cold-reader/reader.cold.n2", log: "/srv/logs/a.log" });
-    expect(fieldsOf(wakeOf("reader.cold.n2", pin, words))).toMatchObject({ breath: "om", bench: "/forge/benches/bench-a", branch: "bench/cold-reader/reader.cold.n2", log: "/srv/logs/a.log" });
+    expect(fieldsOf(streamOf("reader.cold.n2"))).toMatchObject({ breath: "om", bench: "/forge/benches/bench-a", branch: "bench/cold-reader/reader.cold.n2", log: "/srv/logs/a.log" });
     expect(error(await run(summon("reader.cold.n3", pin, { workdir: "/workspace" }), { launch: cap.launch })).code).toBe("launch-workdir-refused");
     expect(cap.asks).toHaveLength(1);
   });
@@ -418,11 +416,10 @@ describe("one bench binds worker bodies only", () => {
     const r = await run(summon("reader.cold.n13", pin, { kind: "thought" }), { launch });
     expect(r.exit).toBe(0);
     expect(asks[0]).toMatchObject({ branch: null, cwd: "/home/forge" });
-    expect(fieldsOf(wakeOf("reader.cold.n13", pin, { kind: "thought" }))).toMatchObject({ breath: "om", bench: "/home/forge" });
-    expect(fieldsOf(wakeOf("reader.cold.n13", pin, { kind: "thought" }))).not.toHaveProperty("branch");
-    // The kind alone carries the grant, on the record's address: a thought reads; the line speaks the stream alone.
-    expect(asks[0]!.prompt).toBe("lares spirit om cold-reader stream=lar:///ha.ka.ba/shrine/spirit/cold-reader/reader.cold.n13");
-    expect(fieldsOf(wakeOf("reader.cold.n13", pin, { kind: "thought" }))).toMatchObject({ address: "cold-reader:reader/reader.cold.n13" });
+    expect(fieldsOf(streamOf("reader.cold.n13"))).toMatchObject({ breath: "om", bench: "/home/forge", kind: "thought" });
+    expect(fieldsOf(streamOf("reader.cold.n13"))).not.toHaveProperty("branch");
+    // The kind alone carries the grant, on the stream: the line speaks the stream alone.
+    expect(asks[0]!.prompt).toBe(`lares spirit om cold-reader stream=${addressOf("reader.cold.n13")}`);
   });
   test("the stream's kind names worker or thought alone", async () => {
     const pin = shrine();
@@ -435,67 +432,55 @@ describe("one bench binds worker bodies only", () => {
     const pin = shrine();
     const cap = stub({ ok: true, pid: 4242, bench: "/forge/benches/bench-b", branch: "bench/cold-reader/reader.cold.n2" });
     await run(summon("reader.cold.n2", pin), { launch: cap.launch });
-    expect(fieldsOf(wakeOf("reader.cold.n2", pin))).toMatchObject({ bench: "/forge/benches/bench-b", branch: "bench/cold-reader/reader.cold.n2" });
+    expect(fieldsOf(streamOf("reader.cold.n2"))).toMatchObject({ bench: "/forge/benches/bench-b", branch: "bench/cold-reader/reader.cold.n2" });
   });
 });
 
-describe("the edge keys on the launch, the entry carries it", () => {
-  test("the edge names offerer, pet, bearing, address, shrine pin, face and launch", async () => {
+describe("the stream keys on the launch and carries it", () => {
+  test("the stream names msg-from, caused-by, shrine, face and launch beside its words", async () => {
     h.face = 1;
     const pin = shrine();
     await run(summon("reader.cold.n2", pin, { model: "claude-fable-5-2" }));
-    expect(fieldsOf(wakeOf("reader.cold.n2", pin, { model: "claude-fable-5-2" }, "hand", 1))).toMatchObject({
-      tags: "wake", offerer: "hand", to: PET, stream: "lar:///ha.ka.ba/shrine/spirit/cold-reader/reader.cold.n2", bearing: "reader.cold.n2", address: "cold-reader:writer/reader.cold.n2", shrine: SHRINE, face: "1", cap: "claude-cli", model: "claude-fable-5-2", breath: "om", pid: "4242", "offered-as": "hand",
+    expect(fieldsOf(streamOf("reader.cold.n2"))).toMatchObject({
+      "msg-to": addressOf("reader.cold.n2"), "msg-from": "hand", listenable: "summons", subscribable: "om", place: "forge-node", offerer: "hand", shrine: SHRINE, face: "1", model: "claude-fable-5-2", breath: "om", pid: "4242", "offered-as": "hand",
     });
-    // THE SUMMONS RECORD'S YANG RESIDUE BURNS: the wake msg carries no number, launch hash, entry pointer under the old name, or launched-* receipt.
-    const wake = fieldsOf(wakeOf("reader.cold.n2", pin, { model: "claude-fable-5-2" }, "hand", 1))!;
-    expect(Object.keys(wake).filter((k) => /^(instance|pet|launch-hash|launch-cap|forked|prompt|summoner-stream|launched.*|ask-.*|answered-round|refused-round)$/.test(k))).toEqual([]);
+    // THE WAKE RECORD'S RESIDUE BURNS: no tag, no `to`/`stream` pointer, number, launch hash or launched-* receipt rides the stream.
+    const stream = fieldsOf(streamOf("reader.cold.n2"))!;
+    expect(Object.keys(stream).filter((k) => /^(tags|to|stream|entry|instance|pet|launch-hash|launch-cap|forked|prompt|summoner-stream|launched.*|ask-.*|answered-round|refused-round|superseded)$/.test(k))).toEqual([]);
   });
-  test("twice with differing params: each wake carries its own flags, each stream its own words, and the shrine hash stays fixed", async () => {
+  test("twice with differing params on two bearings: each stream carries its own flags and its own words, and the shrine hash stays fixed", async () => {
     const pin = shrine();
     const cap = stub();
     await run(summon("reader.cold.n2", pin, { model: "claude-fable-5-2", depth: "2" }), { launch: cap.launch });
     await run(summon("reader.cold.n3", pin, { model: "claude-sonnet-5", bench: "/srv/b" }), { launch: cap.launch });
     expect([...h.store.keys()].filter((t) => t.endsWith("-summoned"))).toEqual([]);
-    expect(fieldsOf(wakeOf("reader.cold.n2", pin, { model: "claude-fable-5-2", depth: "2" }))).toMatchObject({ shrine: SHRINE, offerer: "hand", cap: "claude-cli", model: "claude-fable-5-2", depth: "2" });
-    expect(fieldsOf(wakeOf("reader.cold.n3", pin, { model: "claude-sonnet-5", bench: "/srv/b" }))).toMatchObject({ shrine: SHRINE, model: "claude-sonnet-5" });
+    expect(fieldsOf(streamOf("reader.cold.n2"))).toMatchObject({ shrine: SHRINE, offerer: "hand", model: "claude-fable-5-2", depth: "2" });
+    expect(fieldsOf(streamOf("reader.cold.n3"))).toMatchObject({ shrine: SHRINE, model: "claude-sonnet-5" });
     expect(streamText("reader.cold.n2")).toContain("claude-cli claude-fable-5-2");
     expect(streamText("reader.cold.n3")).toContain("claude-cli claude-sonnet-5");
     expect(shrine()).toBe(pin);
     expect(cap.asks.map((a) => a.model)).toEqual(["claude-fable-5-2", "claude-sonnet-5"]);
   });
-  test("the stream's words and the edge land ahead of the launch", async () => {
+  test("the stream's words and msg fields land ahead of the launch", async () => {
     const pin = shrine();
-    const seen: { edge: Record<string, string> | null; entries: number } = { edge: null, entries: 0 };
-    await run(summon("reader.cold.n2", pin), { launch: async () => { seen.edge = { ...fieldsOf(wakeOf("reader.cold.n2", pin))! }; seen.entries = streamText("reader.cold.n2").split("summoned by").length - 1; return { ok: true, pid: 1 }; } });
-    expect(seen.edge).toMatchObject({ to: PET, stream: streamOf("reader.cold.n2"), bearing: "reader.cold.n2", shrine: SHRINE });
-    expect(seen.edge!["breath"]).toBeUndefined();
-    expect(seen.edge!["pid"]).toBeUndefined();
+    const seen: { stream: Record<string, string> | null; entries: number } = { stream: null, entries: 0 };
+    await run(summon("reader.cold.n2", pin), { launch: async () => { seen.stream = { ...fieldsOf(streamOf("reader.cold.n2"))! }; seen.entries = streamText("reader.cold.n2").split("summoned by").length - 1; return { ok: true, pid: 1 }; } });
+    expect(seen.stream).toMatchObject({ "msg-to": addressOf("reader.cold.n2"), subscribable: "om", shrine: SHRINE });
+    expect(seen.stream!["breath"]).toBeUndefined();
+    expect(seen.stream!["pid"]).toBeUndefined();
     expect(seen.entries).toBe(1);
   });
-  test("a retry finds the summons standing and starts no second stream; a failed launch retries with no second fork", async () => {
+  test("a retry finds the stream breathing and starts no second body; a failed launch reads refused and the same line re-arms it", async () => {
     const pin = shrine();
     const failed = await run(summon("reader.cold.n2", pin), { launch: stub({ ok: false, code: "launch-cap-absent", message: "launch-cap-absent: nothing started" }).launch });
     expect(error(failed).code).toBe("launch-cap-absent");
     expect(error(failed).message).toContain(`lares msg to=cold-reader shrine=${SHRINE} bearing=reader.cold.n2`);
+    expect(fieldsOf(streamOf("reader.cold.n2"))).toMatchObject({ breath: "refused", refused: "launch-cap-absent", why: "launch-cap-absent: nothing started" });
     const cap = stub();
-    expect(data(await run(summon("reader.cold.n2", pin), { launch: cap.launch }))).toMatchObject({ decision: "launched", fork: { decision: "standing" } });
-    expect(data(await run(summon("reader.cold.n2", pin), { launch: cap.launch }))).toMatchObject({ decision: "standing" });
+    expect(data(await run(summon("reader.cold.n2", pin), { launch: cap.launch }))).toMatchObject({ decision: "launched", fork: { decision: "landed" } });
+    expect(fieldsOf(streamOf("reader.cold.n2"))!["breath"]).toBe("om");
+    expect(data(await run(summon("reader.cold.n2", pin), { launch: cap.launch }))).toMatchObject({ decision: "standing", breath: "om" });
     expect(cap.asks).toHaveLength(1);
-    // The words landed once: the retry found them standing on the wake (its entry) and wrote none again.
-    expect(streamText("reader.cold.n2").split("summoned by").length - 1).toBe(1);
-  });
-  test("RED: a refused launch closes its wake as refused, naming why: a hum meets no open edge from it, and the same line re-arms it", async () => {
-    const pin = shrine();
-    const failed = await run(summon("reader.cold.n2", pin), { launch: stub({ ok: false, code: "launch-cap-absent", message: "launch-cap-absent: nothing started" }).launch });
-    expect(error(failed).code).toBe("launch-cap-absent");
-    expect(fieldsOf(wakeOf("reader.cold.n2", pin))).toMatchObject({ breath: "refused", refused: "launch-cap-absent", why: "launch-cap-absent: nothing started" });
-    await run(summon("reader.cold.n3", pin));
-    h.store.set(`${M}residue/back-r`, { fields: { text: "done" }, rev: 1 });
-    expect(closed(await run(returning(null, { record: `${M}residue/back-r` })))).toMatchObject({ edge: wakeOf("reader.cold.n3", pin), decision: "put" });
-    expect(fieldsOf(wakeOf("reader.cold.n2", pin))!["returned"]).toBeUndefined();
-    expect(data(await run(summon("reader.cold.n2", pin)))).toMatchObject({ decision: "launched", fork: { decision: "standing" } });
-    expect(fieldsOf(wakeOf("reader.cold.n2", pin))!["breath"]).toBe("om");
   });
   test("a summons lands no msg: a refusing msg door stops nothing, and the words land in the stream", async () => {
     h.msgRefuse = "stream-forked: stream cold-reader shows 2 heads";
@@ -507,15 +492,15 @@ describe("the edge keys on the launch, the entry carries it", () => {
 
 describe("the wake reads its own stream live, no pin and no mandate record", () => {
   afterEach(() => { vi.unstubAllEnvs(); });
-  test("om shrine=… bearing=… (the older line) wakes on the pet's own stream on that bearing, the shrine read live, the wake's launch beside it", async () => {
+  test("om shrine=… bearing=… (the older line) wakes on the pet's own stream on that bearing, read where the summons landed it", async () => {
     const pin = shrine();
     ownShrine();
     await run(summon("reader.cold.n2", pin, { model: "claude-fable-5-2", branch: "bench/example/reader.cold.n2" }));
-    vi.stubEnv("LARES_SUMMONED", `${PET}@${wakeOf("reader.cold.n2", pin, { model: "claude-fable-5-2", branch: "bench/example/reader.cold.n2" })}`);
+    vi.stubEnv("LARES_SUMMONED", `${PET}@${addressOf("reader.cold.n2")}`);
     const r = await run(argv(["om", "cold-reader"], { shrine: pin, bearing: "reader.cold.n2" }));
     expect(r.exit).toBe(0);
     const text = String(data(r)["text"]);
-    expect(text).toContain(`stream: ${streamOf("reader.cold.n2")} · you wake as cold-reader, serving the stream your wake names; its shrine reads live, never pinned`);
+    expect(text).toContain(`stream: ${addressOf("reader.cold.n2")} · you wake as cold-reader, serving the stream your wake names; it rests in the forge realm-wiki (recipe forge)`);
     expect(text).toContain("model claude-fable-5-2");
     expect(text).toContain("lares spirit hum cold-reader bearing=reader.cold.n2 file=-");
     expect(text).not.toContain("cold-reader#");
@@ -531,18 +516,19 @@ describe("the wake reads its own stream live, no pin and no mandate record", () 
   });
 });
 
-describe("the return closes the open edge and joins the summoner's stream", () => {
+describe("the return appends to the stream and joins the summoner's stream", () => {
   const S = "lar:///ha.ka.ba/memory/stream/";
   const HEAD = `${S}lares-alpha-00000001-coordinating`;
   const msgs = () => h.calls.filter((c) => c.verb === "msg");
+  afterEach(() => { vi.unstubAllEnvs(); });
 
-  test("the first entry names the summoner's head; stream= outranks the session's own; a malformed one refuses", async () => {
+  test("the summons names its summoner as msg-from; stream= outranks the session's own; a malformed one refuses", async () => {
     h.store.set(HEAD, { fields: { stream: "lares-alpha", note: "coordinating" }, rev: 1 });
     h.store.set(`${S}tern-00000002-y`, { fields: { stream: "tern", note: "y" }, rev: 1 });
     const pin = shrine();
     const r = await run(summon("reader.cold.n2", pin), { summoned: () => "lares-alpha" });
-    // The summons lands words, never a msg: the stream names who offered it.
     expect(streamText("reader.cold.n2")).toContain("summoned by lares-alpha");
+    expect(fieldsOf(streamOf("reader.cold.n2"))).toMatchObject({ "msg-from": "lares-alpha" });
     expect(data(r)).toMatchObject({ summoner: "lares-alpha", offerer: "lares-alpha" });
     await run(summon("reader.cold.n3", pin, { stream: "tern" }), { summoned: () => "lares-alpha" });
     expect(streamText("reader.cold.n3")).toContain("summoned by tern");
@@ -551,69 +537,34 @@ describe("the return closes the open edge and joins the summoner's stream", () =
     expect((await run(summon("reader.cold.n4", pin, { stream: "tern#2" }))).exit).not.toBe(0);
     expect(msgs()).toHaveLength(0);
   });
-  test("a return names the record on the edge, lands one msg on the summoner's stream, and lands it once", async () => {
+  test("a return appends its words to the stream with returned, never a return record, and lands one msg on the summoner's stream", async () => {
     h.store.set(HEAD, { fields: { stream: "lares-alpha", note: "coordinating" }, rev: 1 });
     const pin = shrine();
     await run(summon("reader.cold.n2", pin), { summoned: () => "lares-alpha" });
-    const edge = wakeOf("reader.cold.n2", pin, {}, "lares-alpha");
     const record = `${M}residue/back-1`;
     h.store.set(record, { fields: { text: "three findings" }, rev: 1 });
+    const before = new Set(h.store.keys());
     const back = await run(returning("reader.cold.n2", { record }), { hand: SEAT });
     expect(back.exit).toBe(0);
-    expect(fieldsOf(edge)!["returned"]).toBe(`${record}@sha256-back-1-1`);
-    expect(closed(back)).toMatchObject({ edge, offerer: "lares-alpha", decision: "put" });
-    expect(msgs()[0]!.args).toMatchObject({ stream: "lares-alpha", to: "lares-alpha", breath: edge, about: `${record}@sha256-back-1-1` });
-    expect((msgs()[0]!.args["re"] as string[])[0]).toBe(SHRINE);
-    const twice = await run(returning("reader.cold.n2", { record }), { hand: SEAT });
-    expect(closed(twice)["join"]).toMatchObject({ decision: "standing" });
-    expect(msgs()).toHaveLength(1);
+    expect(fieldsOf(streamOf("reader.cold.n2"))!["returned"]).toBe(NOW().toISOString());
+    expect(streamText("reader.cold.n2")).toContain(`return: ${record}@sha256-back-1-1`);
+    expect(closed(back)).toMatchObject({ edge: addressOf("reader.cold.n2"), offerer: "lares-alpha", decision: "put" });
+    expect(msgs()[0]!.args).toMatchObject({ stream: "lares-alpha", to: "lares-alpha", about: addressOf("reader.cold.n2") });
+    expect([...h.store.keys()].filter((t) => !before.has(t) && !t.startsWith(`${S}lares-alpha-`))).toEqual([]);
   });
-  test("a return naming no standing record refuses; one no summons names stands on its own; a hand's summons joins none", async () => {
+  test("the body's own summons address names the stream; a return naming no standing record refuses; a hand's summons joins none", async () => {
     const pin = shrine();
     await run(summon("reader.cold.n5", pin));
     expect(error(await run(returning("reader.cold.n5", { record: `${M}residue/none` }))).code).toBe("return-unknown");
     h.store.set(`${M}residue/back-5`, { fields: { text: "done" }, rev: 1 });
-    expect(closed(await run(returning("reader.cold.n7", { record: `${M}residue/back-5` })))).toBeNull();
-    const back = await run(returning("reader.cold.n5", { record: `${M}residue/back-5` }));
+    vi.stubEnv("LARES_SUMMONED", `${PET}@${addressOf("reader.cold.n5")}`);
+    const back = await run(returning(null, { record: `${M}residue/back-5` }));
+    expect(closed(back)).toMatchObject({ edge: addressOf("reader.cold.n5") });
     expect(closed(back)["join"]).toMatchObject({ decision: "skipped", title: null });
   });
-  test("a re-summons on one bearing supersedes the earlier open edge, so the hum names one edge (the-wake.names.its-act)", async () => {
-    const pin = shrine();
-    await run(summon("reader.cold.n2", pin, { model: "a1" }));
-    const second = await run(summon("reader.cold.n2", pin, { model: "a2" }));
-    expect(data(second)["superseded"]).toEqual([wakeOf("reader.cold.n2", pin, { model: "a1" })]);
-    expect(fieldsOf(wakeOf("reader.cold.n2", pin, { model: "a1" }))).toMatchObject({ superseded: wakeOf("reader.cold.n2", pin, { model: "a2" }) });
-    expect(fieldsOf(wakeOf("reader.cold.n2", pin, { model: "a2" }))!["superseded"]).toBeUndefined();
-    h.store.set(`${M}residue/back-2`, { fields: { text: "done" }, rev: 1 });
-    expect(closed(await run(returning("reader.cold.n2", { record: `${M}residue/back-2` })))).toMatchObject({ edge: wakeOf("reader.cold.n2", pin, { model: "a2" }), decision: "put" });
-  });
-  test("a re-summons on another bearing leaves the first bearing's edge open", async () => {
-    const pin = shrine();
-    await run(summon("reader.cold.n2", pin));
-    expect(data(await run(summon("reader.cold.n3", pin)))["superseded"]).toEqual([]);
-    expect(fieldsOf(wakeOf("reader.cold.n2", pin))!["superseded"]).toBeUndefined();
-  });
-  test("a refused launch supersedes nothing", async () => {
-    const pin = shrine();
-    await run(summon("reader.cold.n2", pin, { model: "a1" }));
-    const bad = await run(summon("reader.cold.n2", pin, { model: "a2" }), { launch: stub({ ok: false, code: "launch-cap-failed", message: "launch-cap-failed: no" }).launch });
-    expect(error(bad).code).toBe("launch-cap-failed");
-    expect(fieldsOf(wakeOf("reader.cold.n2", pin, { model: "a1" }))!["superseded"]).toBeUndefined();
-  });
-  test("a bare pet closes its one open edge; two streams' open edges refuse summons-ambiguous naming their bearings, and a bearing picks one", async () => {
-    const pin = shrine();
-    await run(summon("reader.cold.n2", pin));
+  test("a return no stream answers refuses return-streamless", async () => {
     h.store.set(`${M}residue/back-a`, { fields: { text: "done" }, rev: 1 });
-    expect(closed(await run(returning(null, { record: `${M}residue/back-a` })))).toMatchObject({ edge: wakeOf("reader.cold.n2", pin), decision: "put" });
-    await run(summon("reader.cold.n3", pin));
-    await run(summon("reader.cold.n4", pin));
-    h.store.set(`${M}residue/back-b`, { fields: { text: "done" }, rev: 1 });
-    const ambiguous = error(await run(returning(null, { record: `${M}residue/back-b` })));
-    expect(ambiguous.code).toBe("summons-ambiguous");
-    expect(ambiguous.message).toContain("reader.cold.n3");
-    expect(ambiguous.message).toContain("reader.cold.n4");
-    expect(closed(await run(returning("reader.cold.n4", { record: `${M}residue/back-b` })))).toMatchObject({ edge: wakeOf("reader.cold.n4", pin) });
-    expect(fieldsOf(wakeOf("reader.cold.n3", pin))!["returned"]).toBeUndefined();
+    expect(error(await run(returning(null, { record: `${M}residue/back-a` }))).code).toBe("return-streamless");
   });
   test("a return whose name holds `#` refuses by the pet-name grammar, as any malformed pet does", async () => {
     const r = error(await run(argv(["hum", "cold-reader#00002"], { text: "done" })));
@@ -626,30 +577,28 @@ describe("the return closes the open edge and joins the summoner's stream", () =
 describe("the wake names its act (the-wake.names.its-act)", () => {
   const DRIVES = "!! The course entries this Spirit carries\n\n# ''Founding night frictions.'' The first car of the founded house. · forge-boot\n\n# ''The wake names its act.'' The narrow first cut of S7. · forge-boot\n\n# landed 0123abc · ''Shims quote by gate.'' Three cars landed. · forge-boot";
   const ACT = "the-wake-names-its-act";
-  test("a summons names the act it serves: the wake line, the wake record and the entry carry its slug, and om leads with it", async () => {
+  test("a summons names the act it serves: the stream's field and words carry its slug, never the line, and om leads with it", async () => {
     const pin = shrine(ORDERS, DRIVES);
     const cap = stub();
     const r = await run(summon("reader.cold.n2", pin, { act: "The wake names its act" }), { launch: cap.launch });
     expect(r.exit).toBe(0);
-    // The act rides the wake record, never the line (wake.speaks.the-nouns).
-    expect(cap.asks[0]!.prompt).toBe(`lares spirit om ${PET} stream=lar:///ha.ka.ba/shrine/spirit/${PET}/reader.cold.n2`);
-    expect(fieldsOf(wakeOf("reader.cold.n2", pin, { act: ACT }))).toMatchObject({ act: ACT });
+    // The act rides the stream, never the line (wake.speaks.the-nouns).
+    expect(cap.asks[0]!.prompt).toBe(`lares spirit om ${PET} stream=${addressOf("reader.cold.n2")}`);
+    expect(fieldsOf(streamOf("reader.cold.n2"))).toMatchObject({ act: ACT });
     expect(streamText("reader.cold.n2")).toContain(`act ${ACT}`);
     ownShrine();
-    vi.stubEnv("LARES_SUMMONED", `${PET}@${wakeOf("reader.cold.n2", pin, { act: ACT })}`);
-    const om = await run(argv(["om", PET], { stream: streamOf("reader.cold.n2") }));
-    vi.unstubAllEnvs();
+    const om = await run(argv(["om", PET], { stream: addressOf("reader.cold.n2") }));
     const text = String(data(om)["text"]);
-    expect(text).toContain(`your act: ${ACT} · the act your wake names in ${streamOf("reader.cold.n2")}`);
+    expect(text).toContain(`your act: ${ACT} · the act your wake names`);
     expect(text.indexOf("stream: ")).toBeLessThan(text.indexOf("your act:"));
   });
-  test("the act's slug or its heading names the same wake", async () => {
+  test("the act's slug or its heading names the same stream", async () => {
     const pin = shrine(ORDERS, DRIVES);
     const cap = stub();
     await run(summon("reader.cold.n2", pin, { act: "The wake names its act." }), { launch: cap.launch });
     const again = await run(summon("reader.cold.n2", pin, { act: ACT }), { launch: cap.launch });
-    // One wake: the slug and the heading hash to the same launch, so the second line finds the wake breathing.
-    expect(cap.asks.map((a) => a.on)).toEqual([wakeOf("reader.cold.n2", pin, { act: ACT })]);
+    // One stream: the slug and the heading name the same act, so the second line finds the stream breathing.
+    expect(cap.asks.map((a) => a.on)).toEqual([streamOf("reader.cold.n2")]);
     expect(data(again)["decision"]).toBe("standing");
   });
   test("an act the slot does not name refuses summons-act-unknown, listing the open acts, and starts nothing", async () => {
@@ -670,7 +619,7 @@ describe("the wake names its act (the-wake.names.its-act)", () => {
   test("a malformed act refuses before anything lands", async () => {
     const pin = shrine(ORDERS, DRIVES);
     expect(error(await run(summon("reader.cold.n2", pin, { act: "!!!" }))).code).toBe("launch-act-malformed");
-    expect(fieldsOf(wakeOf("reader.cold.n2", pin, { act: "!!!" }))).toBeNull();
+    expect(fieldsOf(streamOf("reader.cold.n2"))).toBeNull();
   });
   test("a returning hum naming landed=<sha> marks the summons's act landed in the stream tiddler that holds it", async () => {
     const pin = shrine(ORDERS, DRIVES);

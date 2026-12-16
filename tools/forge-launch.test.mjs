@@ -639,7 +639,12 @@ test("a read the busy vessel took but has not answered keeps the ground standing
 
 // ── THE SHORE IS THE DOOR: asks land as records in the forge wiki, the forge reads them off its projection and answers by put ──
 const edgeTid = (fields) => `${Object.entries(fields).map(([k, v]) => `${k}: ${v}`).join("\n")}\n\n`;
-const wakeMsg = { title: "lar:///ha.ka.ba/memory/wake/0123456789abcdef", tags: "wake", place: "forge-node", to: "ferry", stream: "lar:///ha.ka.ba/shrine/spirit/ferry/ferry.crosses.east", bearing: "ferry.crosses.east", breath: "ask", asked: "2026-12-09T00:00:00.000Z", cap: "claude-cli", cwd: "/home/forge", branch: "bench/ferry" };
+// THE SUMMONS IS THE STREAM (wake.burns.into-the-stream): the stream tiddler carries the msg fields and its breath, and rests in the forge wiki.
+const EAST = "lar:///ha.ka.ba/shrine/spirit/ferry/ferry.crosses.east";
+const EAST_FILE = "ha.ka.ba/shrine/spirit/ferry/ferry.crosses.east.tid";
+const wakeMsg = { title: EAST, "msg-to": "lar://forge/ha.ka.ba/shrine/spirit/ferry/ferry.crosses.east", "msg-from": "hand", "caused-by": "hand@0123456789abcdef", listenable: "summons", subscribable: "om", place: "forge-node", breath: "ask", asked: "2026-12-09T00:00:00.000Z", cap: "claude-cli", cwd: "/home/forge", branch: "bench/ferry" };
+/** The line the forge speaks for a stream resting in its own wiki: the address crosses as `lar://forge/…`. */
+const forgeLineOf = (pet, term) => wakeOf(pet, term).replace("stream=lar:///", "stream=lar://forge/");
 
 test("a wake launches its Claude body with every tool admitted", async () => {
   const { askOf, tidFields } = await import("./forge-launch.mjs");
@@ -656,18 +661,21 @@ test("a wake launches its Claude body with every tool admitted", async () => {
 test("a record asks while it breathes ask; the forge's answer closes it, and a new ask moment re-opens it", async () => {
   const { askOf, tidFields } = await import("./forge-launch.mjs");
   const open = askOf(tidFields(edgeTid(wakeMsg)));
-  deepStrictEqual(open, { title: wakeMsg.title, asked: wakeMsg.asked, kind: "launch", ask: { cap: "claude-cli", prompt: wakeOf("ferry", "east"), cwd: "/home/forge", model: null, log: null, branch: "bench/ferry" } });
-  // THE LINE COMES FROM THE RECORD: a prompt the record carries speaks nothing; its nouns speak the line, and a face rides it.
-  equal(askOf({ ...wakeMsg, prompt: "wake as someone else" }).ask.prompt, wakeOf("ferry", "east"));
-  equal(askOf({ ...wakeMsg, face: "1" }).ask.prompt, `${wakeOf("ferry", "east")} face=1`);
-  equal(askOf({ ...wakeMsg, stream: "lar:///ha.ka.ba/shrine/spirit/other/ferry.crosses.east" }).ask.prompt, null, "a stream of another pet speaks no line");
-  for (const breath of ["om", "hum", "refused"]) equal(askOf({ ...wakeMsg, breath }), null, breath);
+  deepStrictEqual(open, { title: wakeMsg.title, asked: wakeMsg.asked, kind: "launch", ask: { cap: "claude-cli", prompt: forgeLineOf("ferry", "east"), cwd: "/home/forge", model: null, log: null, branch: "bench/ferry" } });
+  // THE LINE COMES FROM THE STREAM: a prompt the record carries speaks nothing; its title speaks the line, and a face rides it.
+  equal(askOf({ ...wakeMsg, prompt: "wake as someone else" }).ask.prompt, forgeLineOf("ferry", "east"));
+  equal(askOf({ ...wakeMsg, face: "1" }).ask.prompt, `${forgeLineOf("ferry", "east")} face=1`);
+  equal(askOf({ ...wakeMsg, title: "lar:///ha.ka.ba/memory/wake/0123456789abcdef" }).ask.prompt, null, "a title outside every shrine speaks no line");
+  for (const breath of ["om", "hum", "refused", "cut"]) equal(askOf({ ...wakeMsg, breath }), null, breath);
   equal(askOf({ ...wakeMsg, asked: "2026-12-09T01:00:00.000Z" })?.asked, "2026-12-09T01:00:00.000Z");
-  equal(askOf({ ...wakeMsg, tags: "summons" }), null, "a record with no wake tag asks nothing");
-  equal(askOf(tidFields(edgeTid({ ...wakeMsg, tags: "[[wake]] x", "doors-only": "true" }))).ask.doorsOnly, true);
+  equal(askOf({ ...wakeMsg, subscribable: "land" }), null, "a stream subscribing nothing a body runs asks no launch");
+  equal(askOf({ ...wakeMsg, subscribable: undefined }), null, "a stream with no msg fields asks nothing");
+  equal(askOf(tidFields(edgeTid({ ...wakeMsg, "doors-only": "true" }))).ask.doorsOnly, true);
+  equal(askOf({ ...wakeMsg, branch: undefined }).ask.branch, "bench/ferry/ferry.crosses.east", "a worker stream takes its bearing's bench");
+  equal(askOf({ ...wakeMsg, branch: undefined, kind: "thought" }).ask.branch, null, "a stream of thought takes no bench");
 });
 
-test("the forge takes only wakes explicitly placed at forge-node", async () => {
+test("the forge takes only streams explicitly placed at forge-node", async () => {
   const { askOf } = await import("./forge-launch.mjs");
   for (const place of [undefined, "", "herm-lanai", "forge-other"]) {
     equal(askOf({ ...wakeMsg, place }), null, String(place));
@@ -687,11 +695,14 @@ test("the keeper reads every record breathing ask off the shore, acts once per a
   const { shoreKeeper, openAsks, asksMoved } = await import("./forge-launch.mjs");
   const shore = await mkdtemp(join(tmpdir(), "forge-shore-"));
   t.after(() => rm(shore, { recursive: true, force: true }));
-  await mkdir(join(shore, "ha.ka.ba/memory/wake"), { recursive: true });
+  await mkdir(join(shore, "ha.ka.ba/shrine/spirit/ferry"), { recursive: true });
   await mkdir(join(shore, "ha.ka.ba/memory/summons"), { recursive: true });
   await mkdir(join(shore, "ha.ka.ba/forge/synthetic-dream-machine"), { recursive: true });
-  const file = join(shore, "ha.ka.ba/memory/wake/0123456789abcdef.tid");
+  const file = join(shore, EAST_FILE);
   await writeFile(file, edgeTid(wakeMsg));
+  // The shrine's root and a stream with no msg fields rest beside it and ask nothing.
+  await writeFile(join(shore, "ha.ka.ba/shrine/spirit/ferry.tid"), edgeTid({ title: "lar:///ha.ka.ba/shrine/spirit/ferry", breath: "ask" }));
+  await writeFile(join(shore, "ha.ka.ba/shrine/spirit/ferry/notes.tid"), edgeTid({ title: "lar:///ha.ka.ba/shrine/spirit/ferry/notes", breath: "ask" }));
   await writeFile(join(shore, "ha.ka.ba/forge/synthetic-dream-machine.tid"), edgeTid({ title: "lar:///ha.ka.ba/forge/synthetic-dream-machine", tags: "wake", breath: "ask" }));
   await writeFile(join(shore, "ha.ka.ba/memory/summons/x.tid"), edgeTid({ ...wakeMsg, title: "lar:///ha.ka.ba/memory/summons/x" }));
   deepStrictEqual((await openAsks(shore)).map((a) => a.title), [wakeMsg.title], "a record outside the ask places never reads as an ask");
@@ -706,7 +717,8 @@ test("the keeper reads every record breathing ask off the shore, acts once per a
   await writeFile(file, edgeTid({ ...wakeMsg, asked: "2026-12-09T02:00:00.000Z" }));
   await keeper.reconcile(); await new Promise((r) => setImmediate(r));
   deepStrictEqual(acted, [`${wakeMsg.title}@${wakeMsg.asked}`, `${wakeMsg.title}@2026-12-09T02:00:00.000Z`]);
-  equal(asksMoved("ha.ka.ba/memory/wake/0123456789abcdef.tid"), true);
+  equal(asksMoved(EAST_FILE), true);
+  equal(asksMoved("ha.ka.ba/memory/wake/0123456789abcdef.tid"), false, "the wake shore burned");
   equal(asksMoved("ha.ka.ba/memory/summons/0123456789abcdef.tid"), false);
   equal(asksMoved("ha.ka.ba/forge/synthetic-dream-machine/shard/tools/x.tid"), false);
 });
@@ -715,14 +727,14 @@ test("an ask that lands with no file event answers at the door's return: the ret
   const { shoreKeeper, doorKeeper } = await import("./forge-launch.mjs");
   const shore = await mkdtemp(join(tmpdir(), "forge-shore-"));
   t.after(() => rm(shore, { recursive: true, force: true }));
-  await mkdir(join(shore, "ha.ka.ba/memory/wake"), { recursive: true });
+  await mkdir(join(shore, "ha.ka.ba/shrine/spirit/ferry"), { recursive: true });
   const acted = [];
   const said = [];
   const keeper = shoreKeeper({ shore, act: async (ask) => { acted.push(ask.title); }, sweep: async () => {}, say: (line) => said.push(line) });
   await keeper.reconcile();
   deepStrictEqual(acted, [], "the boot pass reads an empty shore");
   // The wake lands while the door stands down and no watch hears it: only the door's return reads it.
-  await writeFile(join(shore, "ha.ka.ba/memory/wake/0123456789abcdef.tid"), edgeTid(wakeMsg));
+  await writeFile(join(shore, EAST_FILE), edgeTid(wakeMsg));
   let open = false;
   const door = doorKeeper({ alive: async () => open, ground: async () => ({ ok: true }), wake: () => keeper.reconcile(), say: () => {} });
   await door.read();
@@ -738,8 +750,8 @@ test("an answer put that fails stays owed: the keeper names its cause, and each 
   const { shoreKeeper } = await import("./forge-launch.mjs");
   const shore = await mkdtemp(join(tmpdir(), "forge-shore-"));
   t.after(() => rm(shore, { recursive: true, force: true }));
-  await mkdir(join(shore, "ha.ka.ba/memory/wake"), { recursive: true });
-  const file = join(shore, "ha.ka.ba/memory/wake/0123456789abcdef.tid");
+  await mkdir(join(shore, "ha.ka.ba/shrine/spirit/ferry"), { recursive: true });
+  const file = join(shore, EAST_FILE);
   await writeFile(file, edgeTid(wakeMsg));
   const puts = [], said = [];
   let refuse = true;
@@ -765,7 +777,7 @@ test("an act answers on the record's own breath, and the child's end hums after 
   const puts = [];
   let exited;
   const launch = async (_args, deps) => { exited = deps.exited; deps.out(JSON.stringify({ ok: true, pid: 7 })); };
-  const open = { title: "lar:///ha.ka.ba/memory/wake/x", asked: "m", kind: "launch", ask: { cap: "claude-cli", prompt: wakeOf("ferry", 2), cwd: "/home/forge", model: null, log: null, branch: null } };
+  const open = { title: "lar:///ha.ka.ba/shrine/spirit/ferry/ferry.crosses.2", asked: "m", kind: "launch", ask: { cap: "claude-cli", prompt: forgeLineOf("ferry", 2), cwd: "/home/forge", model: null, log: null, branch: null } };
   await actOn(open, async (title, fields) => { puts.push([title, fields]); }, { launch, probe: async () => ({ ok: true }), back: async () => null });
   exited(0, null);
   await new Promise((r) => setImmediate(r)); await new Promise((r) => setImmediate(r));
@@ -773,26 +785,26 @@ test("an act answers on the record's own breath, and the child's end hums after 
   equal(puts[1][1].exit, "code=0 signal=none");
 });
 
-test("a body that ends without its own hum has its return handed back through the one hum door, and one that already returned owes nothing", async () => {
+test("a body that ends without its own hum has its words handed back into its stream through the one hum door, and one that already returned owes nothing", async () => {
   const { handBack, actOn } = await import("./forge-launch.mjs");
-  const title = "lar:///ha.ka.ba/memory/wake/x";
-  const open = { title, asked: "m", kind: "launch", ask: { cap: "claude-cli", prompt: wakeOf("ferry", 2), cwd: "/home/forge", model: null, log: null, branch: null } };
+  const title = "lar:///ha.ka.ba/shrine/spirit/ferry/ferry.crosses.2";
+  const address = "lar://forge/ha.ka.ba/shrine/spirit/ferry/ferry.crosses.2";
+  const open = { title, asked: "m", kind: "launch", ask: { cap: "claude-cli", prompt: forgeLineOf("ferry", 2), cwd: "/home/forge", model: null, log: null, branch: null } };
   const hums = [];
   const hum = async (args) => { hums.push(args); };
-  // Owed: the wake names no `returned`.
-  deepStrictEqual(await handBack(open, 0, null, { read: async () => [{ title, breath: "hum" }], hum }), { pet: "ferry", bearing: "ferry.crosses.2" });
+  // Owed: the stream names no `returned`.
+  deepStrictEqual(await handBack(open, 0, null, { read: async () => [{ title, breath: "hum" }], hum }), { pet: "ferry", stream: address });
   equal(hums.length, 1);
-  deepStrictEqual(hums[0].slice(0, 2), ["ferry", "bearing=ferry.crosses.2"]);
+  deepStrictEqual(hums[0].slice(0, 2), ["ferry", `stream=${address}`], "the words land in the stream itself, never a return record");
   ok(hums[0][2].startsWith("text=the body ended without its own hum (exit code=0 signal=none)"), hums[0][2]);
-  ok(hums[0][2].includes(title), "the report names the wake");
   // The log's last words ride in the return, since the reap deletes the log.
   const withLog = { ...open, ask: { ...open.ask, log: "/forge/benches/b/.lares/body-ferry.log" } };
   await handBack(withLog, 1, null, { read: async () => [{ title, breath: "hum" }], hum, tail: async (p) => { equal(p, "/forge/benches/b/.lares/body-ferry.log"); return "boom: no door"; } });
   ok(hums.at(-1)[2].includes("the log's last words: boom: no door"), hums.at(-1)[2]);
   hums.pop();
   // Not owed: the body's own hum already named its return.
-  equal(await handBack(open, 0, null, { read: async () => [{ title, breath: "hum", returned: "lar:///r@sha256-x" }], hum }), null);
-  equal(hums.length, 1, "a returned wake lands no second return");
+  equal(await handBack(open, 0, null, { read: async () => [{ title, breath: "hum", returned: "2026-12-16T00:00:00.000Z" }], hum }), null);
+  equal(hums.length, 1, "a returned stream lands no second return");
   // A prompt outside the wake line reads no stream to hand back for.
   equal(await handBack({ ...open, ask: { ...open.ask, prompt: "hello" } }, 0, null, { read: async () => [], hum }), null);
   // Wired into the child's end: the hum breath lands first, then the hand-back.
@@ -822,7 +834,7 @@ test("a shore of many asks dials the ground once: concurrent readiness shares on
 
 test("a launch its child already ended reads closed even where its answer put never landed, so a boot never re-spawns a body that ran", async () => {
   const { askOf } = await import("./forge-launch.mjs");
-  const base = { title: "lar:///ha.ka.ba/memory/wake/x", tags: "wake", breath: "ask", asked: "m", cap: "claude-cli", place: "forge-node" };
+  const base = { ...wakeMsg, asked: "m" };
   // The exit hums on the record whether or not the om answer landed.
   deepStrictEqual(askOf({ ...base, breath: "hum", exit: "code=0 signal=none" }), null);
   deepStrictEqual(askOf(base)?.kind, "launch");
@@ -865,15 +877,15 @@ test("a hand act the forge asks lands as one named record per relation: the door
   deepStrictEqual(landed, [["t", "refused"], [act.title, "hand-act"]]);
 });
 
-test("the forge passes the exact wake title to the launch cap, led by the forge wiki that holds it (ah.finds.its-stream)", async () => {
+test("the forge passes the stream's address to the launch cap, absolute where it crosses: the forge realm leads it (wake.burns.into-the-stream)", async () => {
   const { actOn } = await import("./forge-launch.mjs");
-  const title = "lar:///ha.ka.ba/memory/wake/1234567890abcdef";
+  const title = EAST;
   let passed;
   await actOn({ title, kind: "launch", ask }, async () => {}, {
     launch: async (args, deps) => { passed = args; deps.out(JSON.stringify({ ok: true })); },
     probe: async () => ({ ok: true }), back: async () => {},
   });
-  ok(passed.includes(`breath=forge:${title}`), passed.join(" "));
+  ok(passed.includes(`breath=lar://forge/${title.slice("lar:///".length)}`), passed.join(" "));
 });
 
 test("the keeper's open-ask read and Talos's crest tag stand as one: Vulcan's pass names the tag and the place the land hand reads", async () => {

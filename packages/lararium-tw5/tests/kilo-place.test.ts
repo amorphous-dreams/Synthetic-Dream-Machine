@@ -1,14 +1,15 @@
 /**
  * kilo-place: THE SPRITE'S DUTY (lar:///ha.ka.ba/lares/docs/pono/spirit-circle/kilo). An owed intent stands in a shrine as a
  * `# owed · …` act (its `#/intent` slot or a stream `<shrine>/<stream>`), places by its needs over the place records; the pass
- * writes the wake (or names the refusing clause in kilo's own record, never in the stream), converges, and acts nowhere. Driven over a
+ * lays `place` and the msg fields onto the owed stream itself, only what lacks (or names the refusing clause in an act stream of
+ * the Agathodaemon sprite's shrine, never in the owed stream), converges, and acts nowhere. Driven over a
  * Map for the law (place records read from the plugin's own tiddlers) and over a booted wiki for the hearer and its pointer.
  */
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, test } from "vitest";
 import { bootTestWiki, wikiSkip, skipNote } from "./test-wiki.js";
-import { owedActsOf, placePass, placeOwed, sourceOf, CROWDING, KILO_POINTER, PLACE, UNMATCHED, WAKE, type Fields, type OwedAct, type PlaceWiki } from "../src/kilo-place.js";
+import { owedActsOf, placePass, placeOwed, sourceOf, CROWDING, KILO_POINTER, PLACE, PLACEMENT, SPRITE, UNMATCHED, type Fields, type OwedAct, type PlaceWiki } from "../src/kilo-place.js";
 import { standKilo, type KiloTw5Wiki } from "../src/modules/kilo.js";
 
 /** A shipped place record (`tiddlers-lararium/place-*.tid`) read as its header fields. */
@@ -40,8 +41,8 @@ const STREAM = `${SHRINE}/bridge.reads.far-bank`;
 const stream = (lines: string[], title = STREAM): Record<string, string> => ({ title, text: ["Plain words about the crossing.", ...lines].join("\n") });
 /** The one act a line owes, read back the way the pass reads it. */
 const actOf = (line: string, title = STREAM): OwedAct => owedActsOf(title, line)[0]!;
-/** The wake title the pass writes for the first owed act a line names. */
-const wakeOf = (line: string, title = STREAM): string => `${WAKE}owed-${actOf(line, title).key}`;
+/** The stream the pass wakes for the first owed act a line names: the stream itself, or `<shrine>/<act>` for an act in #/intent. */
+const wakeOf = (line: string, title = STREAM): string => (title.endsWith("#/intent") ? `${SHRINE}/${actOf(line, title).slug}` : title);
 const owed = (words: string): string => `# owed · ''Read the far bank.'' ${words}`.trim();
 
 describe("owedActsOf: only an open act that leads with `owed ·` owes a wake", () => {
@@ -96,23 +97,33 @@ describe("placeOwed: a hard filter on declared needs, then the soft preference",
   });
 });
 
-describe("placePass: writes only what lacks, acts nowhere, never into a stream", () => {
-  test("an owed act writes one wake the porch keeper reads, speaking its nouns: to, the stream's whole title, place; no prompt", () => {
+describe("placePass: lays only what lacks on the owed stream, acts nowhere", () => {
+  test("an owed act lands the msg on its own stream, which the porch keeper reads: the one msg shape, the place, the act; no prompt, no wake record", () => {
     const line = owed("cap=claude-cli");
     const h = house([stream([line])]);
-    expect(placePass(h.wiki).woke).toEqual([wakeOf(line)]);
-    expect(h.store.get(wakeOf(line))).toMatchObject({
-      title: wakeOf(line), tags: "wake", breath: "ask", place: "herm-lanai", owed: STREAM, "doors-only": "true",
-      to: "ferry", shrine: SHRINE, stream: STREAM, act: "read-the-far-bank", cap: "claude-cli",
+    const words = h.store.get(STREAM)!["text"];
+    expect(placePass(h.wiki).woke).toEqual([STREAM]);
+    expect(h.store.get(STREAM)).toMatchObject({
+      title: STREAM, "msg-to": STREAM, "msg-from": PLACEMENT, "caused-by": `${STREAM}@${actOf(line).key}`, listenable: "owed", subscribable: "om",
+      breath: "ask", place: "herm-lanai", "doors-only": "true", act: "read-the-far-bank", cap: "claude-cli",
     });
-    expect(h.store.get(wakeOf(line))!["prompt"]).toBeUndefined();
-    expect(h.store.get(wakeOf(line))!["text"]).toMatch(/^Wake ferry: the act it owes in lar:\/\/\/ha\.ka\.ba\/shrine\/spirit\/ferry\/bridge\.reads\.far-bank, .*act=read-the-far-bank/);
+    expect(h.store.get(STREAM)!["prompt"]).toBeUndefined();
+    expect(h.store.get(STREAM)!["text"]).toBe(words);
+    expect([...h.store.keys()].filter((t) => t.includes("/memory/wake/"))).toEqual([]);
   });
-  test("an owed act in the #/intent slot wakes the same way", () => {
+  test("an owed act in the #/intent slot wakes a stream of its own, `<shrine>/<act>`, holding the act's words", () => {
     const line = owed(""), title = `${SHRINE}#/intent`;
     const h = house([{ title, text: line }]);
+    expect(placePass(h.wiki).woke).toEqual([`${SHRINE}/read-the-far-bank`]);
+    expect(h.store.get(`${SHRINE}/read-the-far-bank`)).toMatchObject({ "caused-by": `${title}@${actOf(line, title).key}`, act: "read-the-far-bank", breath: "ask" });
+    expect(h.store.get(`${SHRINE}/read-the-far-bank`)!["text"]).toMatch(/^ferry owes the act in lar:\/\/\/ha\.ka\.ba\/shrine\/spirit\/ferry#\/intent, .*act=read-the-far-bank/);
+    expect(h.store.get(title)).toEqual({ title, text: line });
+  });
+  test("a stream's own fields stand: the pass lays only the msg keys it lacks", () => {
+    const line = owed("place=forge-node");
+    const h = house([{ ...stream([line]), cap: "codex-cli", tags: "kept" }]);
     placePass(h.wiki);
-    expect(h.store.get(wakeOf(line, title))).toMatchObject({ owed: title, stream: title });
+    expect(h.store.get(STREAM)).toMatchObject({ cap: "codex-cli", tags: "kept", place: "forge-node", breath: "ask" });
   });
   test("a stream holding only unmarked open acts writes nothing", () => {
     const h = house([stream(["# ''Read the near bank.'' a course item", "# ''Cross.'' another"])]);
@@ -120,7 +131,7 @@ describe("placePass: writes only what lacks, acts nowhere, never into a stream",
     expect(placePass(h.wiki)).toEqual({ woke: [], unmatched: [], open: 0, crowded: false });
     expect(h.writes()).toBe(n);
   });
-  test("a forge wake carries place=forge-node and no doors-only word, so the forge keeper alone takes it", () => {
+  test("a forge-placed stream carries place=forge-node and no doors-only word, so the forge keeper alone takes it", () => {
     const line = owed("need-shell=yes need-toolchain=git");
     const h = house([stream([line])]);
     placePass(h.wiki);
@@ -129,40 +140,45 @@ describe("placePass: writes only what lacks, acts nowhere, never into a stream",
     expect(wake["doors-only"]).toBeUndefined();
     expect(wake["need-shell"]).toBeUndefined();
   });
-  test("converges: a second pass, and a peer's pass over the same records, writes nothing", () => {
-    const h = house([stream([owed(""), "# owed · ''Ship crates.'' need-toolchain=cargo"])]);
-    placePass(h.wiki);
+  test("converges: a second pass, and a peer's pass over the same records, writes nothing; one stream answers one owed act at a time", () => {
+    const h = house([stream([owed(""), "# owed · ''Ship crates.'' need-toolchain=git"])]);
+    expect(placePass(h.wiki).woke).toEqual([STREAM]);
+    expect(h.store.get(STREAM)!["act"]).toBe("read-the-far-bank");
     const seen = JSON.stringify([...h.store]), n = h.writes();
     placePass(h.wiki); placePass(h.wiki, [STREAM]);
     expect(h.writes()).toBe(n);
     expect(JSON.stringify([...h.store])).toBe(seen);
   });
-  test("a wake already standing belongs to its keeper: the pass never rewrites its breath", () => {
+  test("a stream already breathing belongs to its keeper: the pass never rewrites its breath", () => {
     const line = owed("");
     const h = house([stream([line])]);
     placePass(h.wiki);
-    h.store.set(wakeOf(line), { ...h.store.get(wakeOf(line))!, breath: "om", pid: "42" });
+    h.store.set(STREAM, { ...h.store.get(STREAM)!, breath: "om", pid: "42" });
     placePass(h.wiki);
-    expect(h.store.get(wakeOf(line))).toMatchObject({ breath: "om", pid: "42" });
+    expect(h.store.get(STREAM)).toMatchObject({ breath: "om", pid: "42" });
+    h.store.set(STREAM, { ...h.store.get(STREAM)!, breath: "hum" });
+    expect(placePass(h.wiki).woke).toEqual([]);
+    expect(h.store.get(STREAM)!["breath"]).toBe("hum");
   });
-  test("an unmatched act stands visibly unmatched in kilo's record, the stream untouched, and clears once a place answers", () => {
+  test("an unmatched act stands visibly unmatched in the sprite's shrine (the msg shape), the stream untouched, and clears once a place answers", () => {
     const line = "# owed · ''Ship crates.'' need-toolchain=cargo";
     const h = house([stream([line])]);
-    const words = h.store.get(STREAM)!["text"];
+    const before = { ...h.store.get(STREAM)! };
     const mark = `${UNMATCHED}${actOf(line).key}`;
+    expect(mark.startsWith(`${SPRITE}/`)).toBe(true);
     expect(placePass(h.wiki).unmatched).toEqual([mark]);
-    expect(h.store.get(mark)).toMatchObject({ owed: STREAM, to: "ferry", act: "ship-crates" });
-    expect(h.store.get(mark)!["clause"]).toMatch(/toolchain cargo/);
-    expect(h.store.get(STREAM)!["text"]).toBe(words);
-    expect(h.store.has(wakeOf(line))).toBe(false);
+    expect(h.store.get(mark)).toMatchObject({ "msg-to": SPRITE, "msg-from": STREAM, "caused-by": `${STREAM}@${actOf(line).key}`, listenable: "owed", breath: "refused", refused: "place-unmatched", owed: STREAM, act: "ship-crates" });
+    expect(h.store.get(mark)!["why"]).toMatch(/toolchain cargo/);
+    expect(h.store.get(STREAM)).toEqual(before);
     h.store.set(`${PLACE}forge-node`, { ...FORGE, toolchain: "git node cargo" });
     placePass(h.wiki);
     expect(h.store.has(mark)).toBe(false);
-    expect(h.store.get(wakeOf(line))!["place"]).toBe("forge-node");
+    expect(h.store.get(STREAM)!["place"]).toBe("forge-node");
   });
-  test("an unmatched act that closes, or whose stream leaves, takes its record with it", () => {
+  test("an unmatched act that closes, or whose stream leaves, takes its record with it; the sprite's other act streams stand", () => {
     const line = "# owed · ''Ship crates.'' need-toolchain=cargo";
-    const h = house([stream([line])]);
+    const other = { title: `${SPRITE}/kulana-note`, text: "a fact the sprite keeps" };
+    const h = house([stream([line]), other]);
     placePass(h.wiki);
     const mark = `${UNMATCHED}${actOf(line).key}`;
     h.store.set(STREAM, stream([line.replace("# owed", "# landed abc1234 · owed")]));
@@ -174,34 +190,37 @@ describe("placePass: writes only what lacks, acts nowhere, never into a stream",
     h.store.delete(STREAM);
     placePass(h.wiki, [STREAM]);
     expect(h.store.has(mark)).toBe(false);
+    expect(h.store.get(other.title)).toEqual(other);
   });
   test("a pass heard on one source reads that source alone", () => {
     const other = `${SHRINE}/other`;
     const h = house([stream([owed("")]), stream([owed("")], other)]);
-    expect(placePass(h.wiki, [other]).woke).toEqual([wakeOf(owed(""), other)]);
-    expect(h.store.has(wakeOf(owed("")))).toBe(false);
+    expect(placePass(h.wiki, [other]).woke).toEqual([other]);
+    expect(h.store.get(STREAM)!["breath"]).toBeUndefined();
   });
   test("past the pointer's bound the house names the crowding aloud, places every act still, and the record leaves as the count falls", () => {
     const acts = ["# owed · ''A.''", "# owed · ''B.''", "# owed · ''C.''"];
-    const h = house([{ title: KILO_POINTER, kumu: "kilo", bound: "2" }, stream(acts)]);
+    const intent = `${SHRINE}#/intent`;
+    const h = house([{ title: KILO_POINTER, kumu: "kilo", bound: "2" }, { title: intent, text: acts.join("\n") }]);
     const answer = placePass(h.wiki);
     expect(answer).toMatchObject({ open: 3, crowded: true });
     expect(answer.woke).toHaveLength(3);
     expect(h.store.get(CROWDING)).toMatchObject({ open: "3", bound: "2" });
-    h.store.set(STREAM, stream([acts[0]!, acts[1]!, "# landed abc1234 · owed · ''C.''"]));
-    placePass(h.wiki, [STREAM]);
+    h.store.set(intent, { title: intent, text: [acts[0]!, acts[1]!, "# landed abc1234 · owed · ''C.''"].join("\n") });
+    placePass(h.wiki, [intent]);
     expect(h.store.has(CROWDING)).toBe(false);
   });
 });
 
 describe.skipIf(wikiSkip)(`kilo hears an owed intent in a booted wiki${skipNote}`, () => {
   const settle = () => new Promise((r) => setTimeout(r, 20));
-  test("where the pointer stands, an owed act landing in a stream writes its wake on the herm lanai", async () => {
+  test("where the pointer stands, an owed act landing in a stream lays the msg on that stream, at the herm lanai", async () => {
     const e = await bootTestWiki({ tiddlers: [LANAI, FORGE, { title: KILO_POINTER, kumu: "kilo" }] });
     standKilo(e.wiki as unknown as KiloTw5Wiki);
     e.wiki.addTiddler(stream([owed("")]));
     await settle();
-    expect(e.wiki.getTiddler(wakeOf(owed("")))?.fields).toMatchObject({ breath: "ask", place: "herm-lanai", "doors-only": "true", to: "ferry" });
+    expect(e.wiki.getTiddler(STREAM)?.fields).toMatchObject({ breath: "ask", place: "herm-lanai", "doors-only": "true", subscribable: "om", "msg-to": STREAM, act: "read-the-far-bank" });
+    expect(String(e.wiki.getTiddler(STREAM)?.fields["text"])).toMatch(/^Plain words about the crossing\./);
   });
   test("a place record moving re-reads every source: an unmatched act wakes once a place answers", async () => {
     const line = "# owed · ''Ship crates.'' need-toolchain=cargo";
@@ -210,7 +229,7 @@ describe.skipIf(wikiSkip)(`kilo hears an owed intent in a booted wiki${skipNote}
     e.wiki.addTiddler(stream([line]));
     await settle();
     const mark = `${UNMATCHED}${actOf(line).key}`;
-    expect(String(e.wiki.getTiddler(mark)?.fields["clause"])).toMatch(/cargo/);
+    expect(String(e.wiki.getTiddler(mark)?.fields["why"])).toMatch(/cargo/);
     e.wiki.addTiddler({ ...FORGE, toolchain: "git node cargo" });
     await settle();
     expect(e.wiki.getTiddler(wakeOf(line))?.fields["place"]).toBe("forge-node");
@@ -221,9 +240,9 @@ describe.skipIf(wikiSkip)(`kilo hears an owed intent in a booted wiki${skipNote}
     standKilo(e.wiki as unknown as KiloTw5Wiki);
     e.wiki.addTiddler(stream([owed("")]));
     await settle();
-    expect(e.wiki.tiddlerExists(wakeOf(owed("")))).toBe(false);
+    expect(e.wiki.getTiddler(STREAM)?.fields["breath"]).toBeUndefined();
     e.wiki.addTiddler({ title: KILO_POINTER, kumu: "kilo" });
     await settle();
-    expect(e.wiki.tiddlerExists(wakeOf(owed("")))).toBe(true);
+    expect(e.wiki.getTiddler(STREAM)?.fields["breath"]).toBe("ask");
   });
 });

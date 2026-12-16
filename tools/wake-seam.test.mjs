@@ -1,10 +1,10 @@
 /**
- * wake-seam.test — THE JOINT TEST (wake.speaks.the-nouns #2): a wake kilo writes (`placePass`, from the built plugin) fed through
- * each keeper's plan reads a launch. The suites on either side ran green while no test fed one through the other, so the seam
- * between kilo's record and the launchers never stood under a test: kilo wrote `memory/wake/owed-<key>` with a prose prompt and
- * no host word, and the launch refused the title, the prompt and the missing cwd. Here a kilo wake lands as the vessel projects
- * it (a `.tid` header), the forge's `askOf` and the porch's `porchAskOf` read it, and each launch plans the one line spoken from
- * its nouns. No body starts: the forge runs dry, the porch spawns a fake.
+ * wake-seam.test — THE JOINT TEST (wake.speaks.the-nouns #2, trued by wake.burns.into-the-stream): an owed stream kilo places
+ * (`placePass`, from the built plugin) fed through each keeper's plan reads a launch. Kilo writes no wake record: it lays `place`
+ * and the msg fields ONTO THE OWED STREAM itself (lar:///ha.ka.ba/memory/rulings/the-shrine-carries-the-lifecycle). Here that
+ * stream lands as the vessel projects it (a `.tid` header), the forge's `askOf` and the porch's `porchAskOf` read it, and each
+ * launch plans the one line spoken from the stream: its address, the realm the keeper hears leading it. No body starts: the
+ * forge runs dry, the porch spawns a fake.
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -13,6 +13,7 @@ import { readFileSync } from "node:fs";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { createHash } from "node:crypto";
 import { placePass } from "../packages/lararium-tw5/dist/kilo-place.js";
 import { answer, askOf, tidFields } from "./forge-launch.mjs";
 import { porchAskOf } from "./porch-keeper.mjs";
@@ -31,7 +32,7 @@ function place(slug) {
   return fields;
 }
 
-/** One kilo pass over a house holding the two places and one source; answers the wake it wrote, as the shore projects it. */
+/** One kilo pass over a house holding the two places and one source; answers each stream it placed, as the shore projects it. */
 function kiloWakes(source, text) {
   const store = new Map([place("herm-lanai"), place("forge-node"), { title: source, text }].map((f) => [f.title, { ...f }]));
   const wiki = { get: (t) => store.get(t), put: (f) => store.set(f.title, { ...f }), remove: (t) => store.delete(t), titles: (p) => [...store.keys()].filter((t) => t.startsWith(p)).sort() };
@@ -41,36 +42,40 @@ function kiloWakes(source, text) {
 }
 
 const quiet = { exited: undefined };
+const ADDRESS = `lar://forge/${STREAM.slice("lar:///".length)}`;
 
-test("a kilo wake placed at the forge reads a launch: the forge speaks the line from its nouns and cuts the stream's bench", async () => {
+test("an owed stream kilo places at the forge reads a launch: the forge speaks the line from the stream and cuts its bench", async () => {
   const [wake] = kiloWakes(STREAM, "# owed · ''Read the far bank.'' cap=claude-cli need-shell=yes need-toolchain=git place=forge-node");
-  assert.match(wake.title, /^lar:\/\/\/ha\.ka\.ba\/memory\/wake\/owed-[0-9a-f]{16}$/);
+  assert.equal(wake.title, STREAM, "the msg lands on the owed stream itself, never a wake record");
+  assert.deepEqual([wake["msg-to"], wake.listenable, wake.subscribable, wake.place, wake.breath, wake.act], [STREAM, "owed", "om", "forge-node", "ask", "read-the-far-bank"]);
   const open = askOf(wake);
   assert.equal(open.kind, "launch");
-  assert.deepEqual(open.ask, { cap: "claude-cli", prompt: `lares spirit om ferry stream=${STREAM}`, cwd: "/home/forge", model: null, log: null, branch: "bench/ferry/bridge.reads.far-bank" });
+  assert.deepEqual(open.ask, { cap: "claude-cli", prompt: `lares spirit om ferry stream=${ADDRESS}`, cwd: "/home/forge", model: null, log: null, branch: "bench/ferry/bridge.reads.far-bank" });
   let cut = null;
-  const receipt = await answer({ ...open.ask, breath: wake.title }, (args, deps) => run([...args, "dry-run=true"], deps), async () => ({ ok: true }), async (branch) => { cut = branch; return "/tmp"; }, quiet);
+  const receipt = await answer({ ...open.ask, breath: ADDRESS }, (args, deps) => run([...args, "dry-run=true"], deps), async () => ({ ok: true }), async (branch) => { cut = branch; return "/tmp"; }, quiet);
   assert.equal(receipt.ok, true, JSON.stringify(receipt));
   assert.equal(cut, "bench/ferry/bridge.reads.far-bank");
   const prompt = receipt.argv[receipt.argv.indexOf("-p") + 1];
-  assert.ok(prompt.includes(`\nlares spirit om ferry stream=${STREAM}\n`), prompt);
-  assert.ok(prompt.includes(`from=\x60${STREAM}\x60 to=\x60${SHRINE}\x60`));
+  assert.ok(prompt.includes(`\nlares spirit om ferry stream=${ADDRESS}\n`), prompt);
+  assert.ok(prompt.includes(`from=\x60${ADDRESS}\x60 to=\x60${SHRINE}\x60`));
 });
 
-test("an #/intent wake kilo writes takes its act's own bench, so two owed acts in the slot never share one", () => {
+test("an owed act in #/intent wakes a stream of its own, `<shrine>/<act>`, so two owed acts in the slot never share one", () => {
   const source = `${SHRINE}#/intent`;
   const wakes = kiloWakes(source, "# owed · ''Ship crates.'' place=forge-node\n# owed · ''Mend nets.'' place=forge-node");
+  assert.deepEqual(wakes.map((w) => w.title).sort(), [`${SHRINE}/mend-nets`, `${SHRINE}/ship-crates`]);
   assert.deepEqual(wakes.map((w) => askOf(w).ask.branch).sort(), ["bench/ferry/mend-nets", "bench/ferry/ship-crates"]);
-  for (const w of wakes) assert.equal(askOf(w).ask.prompt, `lares spirit om ferry stream=${source}`);
+  for (const w of wakes) assert.equal(askOf(w).ask.prompt, `lares spirit om ferry stream=lar://forge/${w.title.slice("lar:///".length)}`);
 });
 
-test("a kilo wake on the herm lanai reads a porch launch: doors-only, the default cap, the line from its nouns, its own room", async (t) => {
+test("an owed stream kilo places on the herm lanai reads a porch launch: doors-only, the default cap, the line from the stream, its own room", async (t) => {
   const [wake] = kiloWakes(STREAM, "# owed · ''Read the far bank.'' need-web=yes");
   assert.equal(wake.place, "herm-lanai");
+  assert.equal(askOf(wake), null, "the forge leaves the lanai its own");
   const open = porchAskOf(wake);
-  assert.deepEqual([open.ask.cap, open.ask.prompt, open.ask.doorsOnly, open.ask.breath], ["claude-cli", `lares spirit om ferry stream=${STREAM}`, true, wake.title]);
-  // The plan the porch takes reads the kilo wake's title as its breath.
-  assert.equal(launchPlan({ cap: open.ask.cap, prompt: open.ask.prompt, breath: open.ask.breath, doorsOnly: true }).breath, wake.title);
+  assert.deepEqual([open.ask.cap, open.ask.prompt, open.ask.doorsOnly, open.ask.breath], ["claude-cli", `lares spirit om ferry stream=${ADDRESS}`, true, ADDRESS]);
+  // The plan the porch takes reads the stream's address as its breath.
+  assert.equal(launchPlan({ cap: open.ask.cap, prompt: open.ask.prompt, breath: open.ask.breath, doorsOnly: true }).breath, ADDRESS);
   const root = await mkdtemp(join(tmpdir(), "wake-seam-")); t.after(() => rm(root, { recursive: true, force: true }));
   const auth = join(root, "host-auth"); await writeFile(auth, "secret");
   let spawned = null;
@@ -78,7 +83,7 @@ test("a kilo wake on the herm lanai reads a porch launch: doors-only, the defaul
   const r = await launchPorch(open.ask, { house: root, authFile: auth, spawn, put: async () => {} });
   assert.equal(r.ok, true, JSON.stringify(r));
   assert.equal(spawned.bin, "claude");
-  assert.ok(r.body.endsWith(`ferry-bridge.reads.far-bank-${wake.title.slice(-16)}`), r.body);
+  assert.ok(r.body.endsWith(`ferry-bridge.reads.far-bank-${createHash("sha256").update(ADDRESS).digest("hex").slice(0, 16)}`), r.body);
   r.child.emit("exit", 0, null);
   await r.finished;
 });

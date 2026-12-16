@@ -11,16 +11,18 @@ export const PIN_HASH = /^[0-9a-f]{64}$/;
 /** A stream's bearing: the seed's root law, exactly three terms, each a word or a hyphen-joined compound. */
 export const SPIRIT_BEARING = /^[a-z0-9]+(?:-[a-z0-9]+)*\.[a-z0-9]+(?:-[a-z0-9]+)*\.[a-z0-9]+(?:-[a-z0-9]+)*$/;
 /**
- * THE ONE LINE, as a pattern (wake.speaks.the-nouns): `wakeLineOf` writes it FROM THE WAKE RECORD's nouns, and the launch caps
- * (`tools/summon-launch.mjs`, the forge and the porch) refuse any prompt outside it, carrying a welded copy:
- * `lares spirit om <pet> stream=<shrine>/<stream> [face=<N>]`. The stream names its shrine (`<shrine>#/intent`, or a stream
- * tiddler `<shrine>/<name>`), and the body reads that shrine LIVE: no pin rides the line, no grant, no address. A pet name holds
- * no `#`, which carries the slot (lar:///ha.ka.ba/memory/rulings/one-meaning-per-symbol). Groups: 1 pet, 2 stream, 3 its shrine's
- * pet, 4 face.
+ * THE ONE LINE, as a pattern (wake.burns.into-the-stream): `wakeLineOf` writes it FROM THE STREAM TIDDLER the summons landed, and
+ * the launch caps (`tools/summon-launch.mjs`, the forge and the porch) refuse any prompt outside it, carrying a welded copy:
+ * `lares spirit om <pet> stream=<stream address> [face=<N>]`. The address names the stream tiddler (`<shrine>/<name>`, or the
+ * `#/intent` slot), ABSOLUTE WHERE IT CROSSES: `lar://<realm>/ha.ka.ba/shrine/spirit/…` when it rests in another realm-wiki than
+ * the shrine's own (a forge-placed stream rests in the forge), hostless otherwise. No pin, no grant, no recipe rides the line.
+ * Groups: 1 pet, 2 the stream address, 3 its realm (absent: hostless), 4 its shrine's pet, 5 face.
  */
-export const WAKE_LINE = /^lares spirit om ([a-z0-9][a-z0-9-]{0,62}) stream=(lar:\/\/\/ha\.ka\.ba\/shrine\/spirit\/([a-z0-9][a-z0-9-]{0,62})(?:#\/intent|(?:\/[a-z0-9][a-z0-9._-]*)+))(?: face=(0|[1-9][0-9]{0,5}))?$/;
+export const WAKE_LINE = /^lares spirit om ([a-z0-9][a-z0-9-]{0,62}) stream=(lar:\/\/(?:([a-z][a-z0-9-]{0,62}))?\/ha\.ka\.ba\/shrine\/spirit\/([a-z0-9][a-z0-9-]{0,62})(?:#\/intent|(?:\/[a-z0-9][a-z0-9._-]*)+))(?: face=(0|[1-9][0-9]{0,5}))?$/;
 /** A stream's title: a shrine's `#/intent` slot or one of its stream tiddlers. Groups: 1 pet, 2 `#/intent` or `/<name>`. */
 export const STREAM_TITLE = /^lar:\/\/\/ha\.ka\.ba\/shrine\/spirit\/([a-z0-9][a-z0-9-]{0,62})(#\/intent|(?:\/[a-z0-9][a-z0-9._-]*)+)$/;
+/** A realm word: the authority slot of a realm-bound address (kahakaha's addressability report, path 1). */
+export const REALM_WORD = /^[a-z][a-z0-9-]{0,62}$/;
 
 /** A stream title read apart: its Spirit's pet, its shrine, and the stream's name (`#/intent`, or the path past the shrine). */
 export interface StreamParts { readonly pet: string; readonly shrine: string; readonly name: string; readonly title: string }
@@ -33,27 +35,41 @@ export function streamPartsOf(title: string | null | undefined): StreamParts | n
 /** The stream title a shrine and a stream name make (`#/intent` joins as the slot, any other name as a tiddler). */
 export const streamAt = (shrine: string, name: string): string => (name.startsWith("#/") ? `${shrine}${name}` : `${shrine}/${name}`);
 
-/** THE FOUR NOUNS a wake speaks: who wakes (`to`), the stream it serves (its shrine read off it), where (`place`), the face. */
-export interface WakeNouns { readonly to: string; readonly stream: string; readonly face?: number | null }
-/** The one line from a wake's nouns. */
-export const wakeLineOf = (nouns: WakeNouns): string =>
+/**
+ * RELATIVE WHERE IT RESTS, ABSOLUTE WHERE IT CROSSES (lar:///ha.ka.ba/memory/rulings/one-msg-shape; kahakaha's path 1): a stream's
+ * address carries its realm in the authority slot (`lar://<realm>/…`) when it rests in a realm-wiki apart from the reader's own,
+ * else the bare title. The realm names a world, never a recipe: `recipeOfRealm` binds it locally.
+ */
+export interface StreamRef extends StreamParts { readonly realm: string | null; readonly address: string }
+export const streamAddressOf = (title: string, realm: string | null | undefined): string => (!realm ? title : `lar://${realm}/${title.slice("lar:///".length)}`);
+export function streamRefOf(address: string | null | undefined): StreamRef | null {
+  const word = String(address ?? "").trim();
+  const m = /^lar:\/\/([a-z][a-z0-9-]{0,62})?\/(.*)$/.exec(word);
+  if (m === null) return null;
+  const parts = streamPartsOf(`lar:///${m[2]}`);
+  return parts === null ? null : { ...parts, realm: m[1] ?? null, address: word };
+}
+/**
+ * THE SMALLEST TRUE BINDING of a realm to the recipe that reaches it (wake.burns.into-the-stream): a realm's local petname names
+ * the recipe of its one wiki (`forge` → the forge wiki's recipe `forge`); a hostless address reads under `fallback` (the reader's
+ * own, `default`). The wire never carries the recipe; a realm keyed by its group id replaces this table when one stands.
+ */
+export const recipeOfRealm = (realm: string | null | undefined, fallback = "default"): string => realm || fallback;
+
+/** The face a stream tiddler names (the summoner's face, which the body's doors wear); null where none reads. */
+const faceOf = (fields: Readonly<Record<string, string | undefined>>): number | null =>
+  /^(0|[1-9][0-9]{0,5})$/.test(String(fields["face"] ?? "")) ? Number(fields["face"]) : null;
+/** The one line from a stream's address and its face. */
+export const wakeLineOf = (nouns: { readonly to: string; readonly stream: string; readonly face?: number | null }): string =>
   `lares spirit om ${nouns.to} stream=${nouns.stream}${nouns.face === null || nouns.face === undefined ? "" : ` face=${nouns.face}`}`;
 /**
- * The stream a wake record names: its `stream` field, a whole stream title (a summons and kilo both write it so), or a stream's
- * name joined to the shrine of `to`. Null where the record names none, or a stream of another pet.
+ * THE LINE FROM THE STREAM TIDDLER ITSELF (the summons IS the stream): its title names the pet and the stream, the realm it rests
+ * in rides the address, and its `face` the face. Null where the title names no stream.
  */
-export function wakeStreamOf(fields: Readonly<Record<string, string | undefined>>): StreamParts | null {
-  const to = String(fields["to"] ?? "").trim(), word = String(fields["stream"] ?? "").trim();
-  if (to === "" || word === "") return null;
-  const parts = streamPartsOf(word.startsWith("lar:///") ? word : streamAt(`${SPIRIT_PREFIX}${to}`, word));
-  return parts !== null && parts.pet === to ? parts : null;
-}
-/** The one line a wake record speaks, built from the record alone; null where its nouns read none. */
-export function wakeLineOfRecord(fields: Readonly<Record<string, string | undefined>>): string | null {
-  const stream = wakeStreamOf(fields);
-  if (stream === null) return null;
-  const face = /^(0|[1-9][0-9]{0,5})$/.test(String(fields["face"] ?? "")) ? Number(fields["face"]) : null;
-  const line = wakeLineOf({ to: stream.pet, stream: stream.title, face });
+export function wakeLineOfStream(title: string, fields: Readonly<Record<string, string | undefined>>, realm: string | null = null): string | null {
+  const parts = streamPartsOf(title);
+  if (parts === null) return null;
+  const line = wakeLineOf({ to: parts.pet, stream: streamAddressOf(parts.title, realm), face: faceOf(fields) });
   return WAKE_LINE.test(line) ? line : null;
 }
 

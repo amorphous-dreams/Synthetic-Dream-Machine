@@ -12,7 +12,7 @@ import { summons } from "./summon.js";
 import { transcriptWitness } from "./transcript-witness.js";
 import { residueWords } from "./words.js";
 
-import { CAS_ROUNDS, INSTANCE_ID, PET_NAME, PET_NAME_LAW, RESIDUE_CAP_CHARS, SPIRIT_RECIPE, SpiritRefusal, advisoryLine, carryFields, carryDepth, carryParent, fieldsAndHashOf, compactionTitle, isCarry, measure, residueFields, residueFilter, residueHash, residueOf, residueTitle, tiddlersOf, shq, slotDigest, slotMissing, spiritHash, titlesOf, type SpiritRecord } from "@lararium/mesh/spirit-shrine";
+import { CAS_ROUNDS, INSTANCE_ID, PET_NAME, PET_NAME_LAW, RESIDUE_CAP_CHARS, SPIRIT_RECIPE, SpiritRefusal, advisoryLine, carryFields, carryDepth, carryParent, fieldsAndHashOf, compactionTitle, isCarry, measure, residueFilter, residueOf, tiddlersOf, shq, slotDigest, slotMissing, spiritHash, titlesOf, type SpiritRecord } from "@lararium/mesh/spirit-shrine";
 import { unreadWitness, witnessLine, witnessOf, witnessTally, type Witnessed } from "@lararium/mesh/spirit-witness";
 import { ACT_SLUG, KULANA_SLOT, LANDED_HEAD, STACK_SLOT, actSlugOf, streamsFilterOf, streamsSlotOf, streamsViewText, landWorkAct, profilesOf, spiritOf, stackLine, stackOf, workSlotActs } from "@lararium/mesh/spirit-stack";
 import { unfoldRank } from "@lararium/mesh/spirit-unfold";
@@ -33,7 +33,7 @@ const RECIPE = SPIRIT_RECIPE;
 const PET = PET_NAME;
 const INSTANCE = INSTANCE_ID;
 type Record_ = SpiritRecord;
-type HumCtx = { hand: () => HandReading; now: () => Date; heads: (lane: string) => Promise<string[]>; facePool: (face: number | null) => Promise<string>; summoned: () => string | null; edge: (ask: { pet: string; bearing: string | null; record: string }) => Promise<{ edge: string; offerer: string; decision: "put" | "standing"; join?: StreamLanding; act?: string | null; shrine?: string } | null> };
+type HumCtx = { hand: () => HandReading; now: () => Date; heads: (lane: string) => Promise<string[]>; facePool: (face: number | null) => Promise<string>; summoned: () => string | null; edge: (ask: { pet: string; bearing: string | null; stream: string | null; words: string }) => Promise<{ edge: string; offerer: string; decision: "put" | "standing"; join?: StreamLanding; act?: string | null; shrine?: string } | null> };
 /** Where a lane fold lands its talk: the asked slot, else the fold slot where the record holds it, else the `#/kulana` every shrine
  *  carries (every distill lands there) ~ never the `#/streams` view, which holds no words of its own. Pure. */
 export function laneFoldSlot(holds: readonly string[], asked: string | null, fold: string = KULANA_SLOT): string {
@@ -258,21 +258,6 @@ async function witnessResidue(args: ParsedArgs, pet: string): Promise<number> {
   return 0;
 }
 
-/**
- * One stream's return landed as residue. It lands under its own pet name alone: a mask tag never reaches a familiar's record, nor
- * mints its spirit-id. THE KEY MAKES IT IDEMPOTENT: the same words under the same key land once, however often a hook fires or
- * a fire retries. A key the line names (`key=<session:agent>`) leads; a stream naming its bearing keys by it, so two streams
- * returning the same words land apart; a pet alone keys by its words.
- */
-async function landReport(args: ParsedArgs, ctx: C, pet: string, bearing: string | null, words: { readonly text: string; readonly cut: boolean }): Promise<{ title: string; hash: string; landed: "put" | "exists"; cut: boolean }> {
-  const { text, cut } = words;
-  const salt = wordOf(args.options["key"]) ?? (bearing === null ? null : `${pet}:${bearing}`);
-  const hash = residueHash(text, salt);
-  const title = residueTitle(pet, hash);
-  const landed = await landResidue(args, "hum", title, text, { ...residueFields(pet, ctx.now()), ...(bearing === null ? {} : { bearing }) });
-  return { title, hash, landed, cut };
-}
-
 // ── the hum door: a stream's end ────────────────────────────────────────────────────────────────────────────────────────────────
 
 /**
@@ -304,11 +289,11 @@ async function humDoor(args: ParsedArgs, ctx: C): Promise<number> {
 }
 
 /**
- * A STREAM'S RETURN. Every fire that wakes into the house ends by this line, whatever harness carries it: a Claude sub-agent's
- * hook, a Codex or Copilot session, a woken body, a hand. THE RECORD STANDS FIRST: a report (`file=`, `text=`) lands as residue
- * under the pet's own name, keyed idempotently; `record=` names one already landed, and the door reads it (and the hash the line
- * names) before anything else moves. THEN THE EDGE, where one stands: the pet's wake edge names the record. A return no edge
- * answers lands all the same.
+ * A STREAM'S RETURN. Every fire that wakes into the house ends by this line, whatever harness carries it: a woken body, a Codex or
+ * Copilot session, a hand. THE RETURN LANDS IN THE STREAM (lar:///ha.ka.ba/memory/rulings/the-shrine-carries-the-lifecycle; the
+ * return record leaves the vocabulary): its words (`file=`, `text=`, or `record=` naming one already landed) append to the stream
+ * the summons started (`LARES_SUMMONED`), the address the line names (`stream=`), or the pet's stream on `bearing=`; the stream
+ * takes `returned`, and the summoner's own stream a line naming it. A return no stream answers refuses `return-streamless`.
  */
 async function humReturn(given: ParsedArgs, ctx: C): Promise<number> {
   // THE EXIT FILES THE RETURN: a line naming no one returns as the Spirit its summons names (`LARES_SUMMONED`).
@@ -322,10 +307,8 @@ async function humReturn(given: ParsedArgs, ctx: C): Promise<number> {
   const landedHead = wordOf(args.options["landed"]);
   if (landedHead !== null && !LANDED_HEAD.test(landedHead)) throw new DoorUsage(`landed= names the head that reached develop as a git sha, 7 to 40 hex (got "${landedHead}")`);
   if (sources !== 1) throw new DoorUsage(`a returning hum names exactly one return: file=<path|-> (stdin carries the report), text=<words>, or record=<uri>[@<hash>] (a record already landed); e.g. \`lares spirit hum ${who.tag} file=-\``);
-  let record: string;
-  let landed: "put" | "exists" | "standing";
+  let words: string;
   let cut = false;
-  let hash: string | null;
   if (named !== null) {
     const ref = recordRefOf(named);
     if (ref === null) throw new DoorUsage(`record= names a landed record as <lar uri>[@<hash>] (got "${named}")`);
@@ -335,27 +318,25 @@ async function humReturn(given: ParsedArgs, ctx: C): Promise<number> {
       throw new SpiritRefusal("return-moved", `return-moved: ${ref.uri} reads ${back.hash} now, another hash than the line names (${ref.hash}); nothing landed. Read it, then name the hash it holds: \`lares get title=${shq(ref.uri)}\``, 4);
     }
     await answersAll(args, who.pet);
-    record = ref.uri; landed = "standing"; hash = back.hash;
+    words = `return: ${ref.uri}@${back.hash}`;
   } else {
     // The words read and pass the strict guard before the door hears anything; the stream's findings read next.
-    const words = await residueWords(args, `hum ${who.pet}${who.bearing === null ? "" : ` bearing=${who.bearing}`}`);
+    const read = await residueWords(args, `hum ${who.pet}${who.bearing === null ? "" : ` bearing=${who.bearing}`}`);
     await answersAll(args, who.pet);
-    const report = await landReport(args, ctx, who.pet, who.bearing, words);
-    record = report.title; landed = report.landed; cut = report.cut; hash = report.hash;
+    words = read.text; cut = read.cut;
   }
-  // THE EDGE RIDES AFTER THE RECORD: the pet's summons edge (on the bearing the line names) names it, where one stands.
-  const closed = await ctx.edge({ pet: who.pet, bearing: who.bearing, record });
-  const marked = landedHead === null ? null : await markActLanded(args, shrineRefOf(closed?.shrine)?.pet ?? who.pet, wordOf(args.options["act"]) ?? closed?.act ?? null, landedHead);
+  const stream = wordOf(args.options["stream"]);
+  const closed = await ctx.edge({ pet: who.pet, bearing: who.bearing, stream, words });
+  if (closed === null) throw new SpiritRefusal("return-streamless", `return-streamless: no stream answers ${who.tag}: no summons started this process under one, and the line names none; nothing landed. Name the stream the words belong in: \`lares spirit hum ${who.pet} bearing=<ha.ka.ba> file=-\` (or stream=<address>)`, 4);
+  const marked = landedHead === null ? null : await markActLanded(args, shrineRefOf(closed.shrine)?.pet ?? who.pet, wordOf(args.options["act"]) ?? closed.act ?? null, landedHead);
   emit(args, {
     ok: true,
-    data: { pet: who.pet, bearing: who.bearing, record, title: record, hash, landed, cut, edge: closed, ...(marked === null ? {} : { actLanded: marked }) },
+    data: { pet: who.pet, bearing: who.bearing, stream: closed.edge, cut, edge: closed, ...(marked === null ? {} : { actLanded: marked }) },
     human: () => {
-      console.log(`${landed === "put" ? "returned" : landed === "exists" ? "already returned" : "return stands"}: ${who.tag} → ${record}${cut ? ` (cut at ${RESIDUE_CAP_CHARS} chars)` : ""}`);
-      if (closed === null) console.log("  no summons edge names it; the record stands on its own");
-      else console.log(`  edge: ${closed.edge} (offered by ${closed.offerer || "hand"})`);
+      console.log(`returned: ${who.tag} → ${closed.edge}${cut ? ` (cut at ${RESIDUE_CAP_CHARS} chars)` : ""}`);
       if (marked !== null) console.log(marked.marked ? `  act landed: ${marked.act} marked landed at ${marked.head.slice(0, 12)} in ${marked.slot}` : `  act not marked: ${marked.why}`);
-      const join = closed?.join;
-      if (join !== undefined) console.log(join.title === null ? `  no msg joined the summoner's stream: ${join.why ?? "nothing landed"}` : `  msg: ${join.title} on ${join.stream} (${join.decision === "standing" ? "stands" : `re ${join.re.join(", ")}`})`);
+      const join = closed.join;
+      if (join !== undefined) console.log(join.title === null ? `  no line joined the summoner's stream: ${join.why ?? "nothing landed"}` : `  msg: ${join.title} on ${join.stream}`);
     },
   });
   return 0;

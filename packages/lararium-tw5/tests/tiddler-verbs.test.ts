@@ -3202,16 +3202,12 @@ const sealedReader: Cap = async (access, bag) => (bag === SEALED ? { ok: false, 
 const literally = (text: string): string => text.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&");
 
 describe.skipIf(wikiSkip)(`msg lands an entry; a stream takes a root${skipNote}`, () => {
-  test("two wakes on one bearing retain distinct breath provenance on their stream entries", async () => {
+  test("a stream entry carries no wake provenance: the wake record burned into the stream (wake.burns.into-the-stream)", async () => {
     const r = await msgRig();
     const bearing = "envelopes.burn.at-hum";
-    const firstWake = "lar:///ha.ka.ba/memory/wake/0123456789abcdef";
-    const secondWake = "lar:///ha.ka.ba/memory/wake/fedcba9876543210";
-    const first = await r.msg({ stream: "skein", bearing, breath: firstWake, note: "first breath" });
-    const second = await r.msg({ stream: "skein", bearing, breath: secondWake, note: "second breath" });
-    expect(r.fieldsOf(String(first["title"]))).toMatchObject({ stream: "skein", bearing, breath: firstWake });
-    expect(r.fieldsOf(String(second["title"]))).toMatchObject({ stream: "skein", bearing, breath: secondWake, prev: first["title"] });
-    await expect(r.msg({ stream: "skein", bearing, breath: "not-a-wake", note: "bad breath" })).rejects.toMatchObject({ reason: "breath-malformed" });
+    const first = await r.msg({ stream: "skein", bearing, breath: "lar:///ha.ka.ba/memory/wake/0123456789abcdef", note: "first breath" });
+    expect(r.fieldsOf(String(first["title"]))).toMatchObject({ stream: "skein", bearing });
+    expect(r.fieldsOf(String(first["title"]))["breath"]).toBeUndefined();
   });
 
   test("RED: a stream reads its Spirit's pet by its grammar; a name holding `#` refuses stream-malformed with no stripped cure, and a bearing rides the entry", async () => {

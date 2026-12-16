@@ -2,8 +2,7 @@
 import { CAS_ROUNDS, SPIRIT_RECIPE, SpiritRefusal, bytesOf, cardField, guardWords, shq, slotBody, slotDigest, slotMissing, slotWriteBody, spiritIdOf, writerField, type SideWrite, type SlotWrite, type SpiritRecord } from "@lararium/mesh/spirit-shrine";
 import { STACK_SLOT, spiritOf, stackBody, stackOf, stackWrite } from "@lararium/mesh/spirit-stack";
 import type { ParsedArgs } from "../../parse-args.js";
-import { wakeStreamOf } from "@lararium/mesh/spirit-summons";
-import { summonedStream, summonedWake } from "../../summoned-stream.js";
+import { summonedStream, summonedStreamRef } from "../../summoned-stream.js";
 
 type Record_ = SpiritRecord;
 const RECIPE = SPIRIT_RECIPE;
@@ -11,30 +10,23 @@ type Door = (args: ParsedArgs, label: string, verb: string, verbArgs: Record<str
 type RecordRead = (args: ParsedArgs, label: string, title: string, recipe?: string) => Promise<{ fields: Record<string, string>; hash: string | null }>;
 
 /**
- * Read the stream from this body's wake; never infer ownership from the pet alone. THE WAKE READS WHERE IT RESTS
- * (ah.finds.its-stream): the launch names the recipe that holds it (`LARES_SUMMONED=<pet>@<recipe>:<wake>`, a forge wake
- * `forge:`), and the read goes there alone; a bare wake title reads relative, under the shrine's own recipe.
+ * THE STREAM THIS BODY SERVES, read off the address its launch carries (wake.burns.into-the-stream:
+ * `LARES_SUMMONED=<pet>@<stream address>`), never inferred from the pet alone and never read off a wake record: its title and the
+ * recipe of the realm it rests in. An `#/intent` address names no tiddler a body writes, so it refuses.
  */
-export async function streamFromWake(recordOf: RecordRead, args: ParsedArgs, pet: string, env: Readonly<Record<string, string | undefined>>): Promise<string> {
-  const wake = summonedWake(env);
-  if (wake === null || summonedStream(env) !== pet) throw new SpiritRefusal("spirit-stream-unidentified", "spirit-stream-unidentified: this write needs the matching summoned wake", 2);
-  const { fields } = await recordOf(args, "ah", wake.title, wake.recipe ?? RECIPE);
-  // THE WAKE SPEAKS ITS STREAM (wake.speaks.the-nouns): its `stream` names the tiddler the body writes; an `#/intent` wake writes
-  // the stream its act names (the slot holds no words of a body's own). An older wake names its bearing alone.
-  const named = fields["to"] === pet ? wakeStreamOf(fields) : null;
-  const stream = named === null ? (fields["bearing"] ?? "") : named.name === "#/intent" ? (fields["act"] ?? "") : named.name;
-  if (fields["to"] !== pet || !/^[a-z0-9][a-z0-9._-]*$/.test(stream)) throw new SpiritRefusal("spirit-stream-unidentified", "spirit-stream-unidentified: the wake does not name this pet and a stream of its shrine", 2);
-  return stream;
+export function summonedStreamOf(pet: string, env: Readonly<Record<string, string | undefined>>): { readonly title: string; readonly recipe: string; readonly address: string } {
+  const ref = summonedStreamRef(env);
+  if (ref === null || summonedStream(env) !== pet) throw new SpiritRefusal("spirit-stream-unidentified", "spirit-stream-unidentified: this write needs the stream a summons started this process under (LARES_SUMMONED=<pet>@<stream address>), naming this pet", 2);
+  if (ref.name === "#/intent") throw new SpiritRefusal("spirit-stream-unidentified", "spirit-stream-unidentified: the summons names the #/intent slot, which holds no words of a body's own; land them with a slot write", 2);
+  return { title: ref.title, recipe: ref.recipe, address: ref.address };
 }
 
-/** Append plain words to the tiddler belonging to the explicitly named stream. */
-export async function appendToStream(door: Door, args: ParsedArgs, shrine: string, stream: string, words: string): Promise<Record<string, unknown>> {
-  if (!/^[a-zA-Z0-9][a-zA-Z0-9._-]*$/.test(stream)) throw new Error("stream must name one title segment");
+/** Append plain words to the stream tiddler the summons named, in the recipe its realm binds. */
+export async function appendToStream(door: Door, args: ParsedArgs, at: { readonly title: string; readonly recipe: string }, words: string): Promise<Record<string, unknown>> {
   if (!words.trim()) throw new Error("a stream append takes non-empty words");
-  const title = `${shrine}/${stream}`;
-  const receipt = await door(args, "ah", "tiddler-put", { recipe: RECIPE, title, append: words, create: true });
+  const receipt = await door(args, "ah", "tiddler-put", { recipe: at.recipe, title: at.title, append: words, create: true });
   if (!["put", "noop"].includes(String(receipt["decision"] ?? ""))) {
-    throw new SpiritRefusal("spirit-write-refused", `spirit-write-refused: the tiddler door refused the stream append to ${title}`, 4);
+    throw new SpiritRefusal("spirit-write-refused", `spirit-write-refused: the tiddler door refused the stream append to ${at.title} (recipe ${at.recipe})`, 4);
   }
   return receipt;
 }

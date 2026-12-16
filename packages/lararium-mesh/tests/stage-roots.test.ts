@@ -8,7 +8,6 @@ import { MEMORY_PREFIX, sideOf } from "../src/spirit-shrine/words.js";
 import { compactionTitle, isCarry, residueOf, residueTitle } from "../src/spirit-shrine/digests.js";
 import { residueFilter } from "../src/spirit-shrine/burn-card.js";
 import { carryFilter } from "../src/spirit-shrine/om-card.js";
-import { wakeOf } from "../src/spirit-summons.js";
 
 describe("the stage root", () => {
   test("RED: one root names every stage title, and the forge branch stands under it", () => {
@@ -31,7 +30,6 @@ describe("the shrine's records", () => {
     expect(MEMORY_PREFIX).toBe(STAGE_ROOT);
     const titles = [
       compactionTitle("lares-alpha", "a".repeat(64)), residueTitle("lares-alpha", "b".repeat(64)), sideOf("lares-alpha"),
-      wakeOf("c".repeat(64)),
     ];
     for (const title of titles) expect(title.startsWith(STAGE_ROOT), title).toBe(true);
   });

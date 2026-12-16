@@ -601,16 +601,18 @@ describe("the compaction verb and residue land after the strict secret-shape gua
     expect(h.calls).toEqual([]);
   });
 
-  test("a return lands at spirit/<pet>-return-<hash12> with no record behind it", async () => {
+  test("a return writes no record of its own: with no stream to land in it refuses return-streamless and lands nothing", async () => {
     stage();
-    const r = await run(argv(["hum", "om-wright"], { text: "Om-Wright (Lares Spirit) — PR #600" }));
-    expect(String(data(r)["title"])).toMatch(new RegExp(`^${MEMORY_PREFIX}spirit/om-wright-return-[0-9a-f]{12}$`));
+    const r = await run(argv(["hum", "om-wright"], { text: "Om-Wright (Lares Spirit) — PR #600" }), { edge: async () => null });
+    expect(error(r).code).toBe("return-streamless");
+    expect(h.calls.some((c) => c.verb === "tiddler-put")).toBe(false);
   });
 
 });
 
 describe("hum: a stream's return, the one door every fire runs", () => {
-  const BACK = `${MEMORY_PREFIX}spirit/om-wright-return-0123456789ab`;
+  const BACK = `${MEMORY_PREFIX}residue/om-wright-report`;
+  const STREAM = "lar://forge/ha.ka.ba/shrine/spirit/om-wright/om.wright.second";
   /** A record standing at `BACK` under a live hash, over the stage's own answers. */
   function standingRecord(hash = "sha256-back") {
     const base = h.answer;
@@ -618,77 +620,40 @@ describe("hum: a stream's return, the one door every fire runs", () => {
   }
   const edgeSeam = () => {
     const asks: Array<Record<string, unknown>> = [];
-    const putsAtAsk: number[] = [];
     const edge = async (ask: Record<string, unknown>) => {
       asks.push(ask);
-      putsAtAsk.push(h.calls.filter((c) => c.verb === "tiddler-put").length);
-      return { edge: `${MEMORY_PREFIX}summons/0123456789abcdef`, offerer: "hand", decision: "put" as const };
+      return { edge: STREAM, offerer: "hand", decision: "put" as const };
     };
-    return { asks, putsAtAsk, edge };
+    return { asks, edge };
   };
 
-  test("a report lands as the same residue `residue` lands, under the pet's own name, and a pet alone asks for its one open edge", async () => {
+  test("a report lands as words in the stream (the-shrine-carries-the-lifecycle): the edge hears the pet, the bearing and the words, and hum writes no record", async () => {
     stage();
     const seam = edgeSeam();
     const back = await run(argv(["hum", "om-wright"], { text: "Om-Wright (Lares Spirit)\nreport" }), { edge: seam.edge });
     expect(back.exit).toBe(0);
-    const title = String(data(back)["record"]);
-    expect(title).toMatch(new RegExp(`^${MEMORY_PREFIX}spirit/om-wright-return-[0-9a-f]{12}$`));
-    expect(puts(title)[0]!.args).toMatchObject({ create: true, text: "Om-Wright (Lares Spirit)\nreport", fields: { pet: "om-wright", landed: "2026-11-24T12:00:00.000Z" } });
-    expect(data(back)).toMatchObject({ pet: "om-wright", bearing: null, landed: "put" });
-    expect(seam.asks).toEqual([{ pet: "om-wright", bearing: null, record: title }]);
-    const residue = await run(argv(["hum", "om-wright"], { text: "Om-Wright (Lares Spirit)\nreport" }));
-    expect(data(residue)["title"]).toBe(title);
+    expect(seam.asks).toEqual([{ pet: "om-wright", bearing: null, stream: null, words: "Om-Wright (Lares Spirit)\nreport" }]);
+    expect(data(back)).toMatchObject({ pet: "om-wright", bearing: null, stream: STREAM, edge: { offerer: "hand", decision: "put" } });
+    expect(h.calls.some((c) => c.verb === "tiddler-put")).toBe(false);
     expect(h.calls.some((c) => c.args["title"] === URI)).toBe(false);
   });
 
-  test("the same return lands once: a key the line names, else the stream's bearing, else the words alone", async () => {
-    stage();
-    const alone = String(data(await run(argv(["hum", "om-wright"], { text: "report" })))["record"]);
-    const two = await run(argv(["hum", "om-wright"], { text: "report", bearing: "om.wright.second" }));
-    const twoAgain = await run(argv(["hum", "om-wright"], { text: "report", bearing: "om.wright.second" }));
-    const three = await run(argv(["hum", "om-wright"], { text: "report", bearing: "om.wright.third" }));
-    const keyed = await run(argv(["hum", "om-wright"], { text: "report", bearing: "om.wright.second", key: "s-1:agent-1" }));
-    const hooked = await run(argv(["hum", "om-wright"], { text: "report", key: "s-1:agent-1" }));
-    expect(data(two)["record"]).toBe(data(twoAgain)["record"]);
-    expect(new Set([alone, data(two)["record"], data(three)["record"], data(keyed)["record"]]).size).toBe(4);
-    expect(data(keyed)["record"]).toBe(data(hooked)["title"]);
-    expect(data(two)["bearing"]).toBe("om.wright.second");
-    expect(puts(String(data(two)["record"]))[0]!.args).toMatchObject({ fields: { pet: "om-wright", bearing: "om.wright.second" } });
-    stage({ put: "exists" });
-    const again = await run(argv(["hum", "om-wright"], { text: "report", bearing: "om.wright.second" }));
-    expect(again.exit).toBe(0);
-    expect(data(again)["landed"]).toBe("exists");
-  });
-
-  test("the record stands first, then the stream's summons edge names it", async () => {
+  test("the line's bearing and stream= ride to the edge as named", async () => {
     stage();
     const seam = edgeSeam();
-    const r = await run(argv(["hum", "om-wright"], { text: "report", bearing: "om.wright.second" }), { edge: seam.edge });
-    expect(r.exit).toBe(0);
-    expect(seam.asks).toEqual([{ pet: "om-wright", bearing: "om.wright.second", record: data(r)["record"] }]);
-    expect(seam.putsAtAsk).toEqual([1]);
-    expect(data(r)["edge"]).toMatchObject({ offerer: "hand", decision: "put" });
+    expect((await run(argv(["hum", "om-wright"], { text: "report", bearing: "om.wright.second", stream: STREAM }), { edge: seam.edge })).exit).toBe(0);
+    expect(seam.asks).toEqual([{ pet: "om-wright", bearing: "om.wright.second", stream: STREAM, words: "report" }]);
   });
 
-  test("a return no edge answers lands all the same, and its record stays", async () => {
-    stage();
-    const free = await run(argv(["hum", "om-wright"], { text: "report", bearing: "om.wright.second" }));
-    expect(free.exit).toBe(0);
-    expect(data(free)["edge"]).toBeNull();
-    expect(h.calls.filter((c) => c.verb === "tiddler-put")).toHaveLength(1);
-  });
-
-  test("--record names a record already landed: read through the door, nothing written, the edge handed its address", async () => {
+  test("--record names a record already landed: read through the door, nothing written, the stream handed its address and hash", async () => {
     stage();
     standingRecord();
     const seam = edgeSeam();
     const r = await run(argv(["hum", "om-wright"], { record: `${BACK}@sha256-back`, bearing: "om.wright.second" }), { edge: seam.edge });
     expect(r.exit).toBe(0);
-    expect(data(r)).toMatchObject({ record: BACK, landed: "standing", hash: "sha256-back" });
     expect(h.calls.some((c) => c.verb === "tiddler-put")).toBe(false);
-    expect(seam.asks[0]).toMatchObject({ record: BACK, pet: "om-wright", bearing: "om.wright.second" });
-    expect((await run(argv(["hum", "om-wright"], { record: BACK }))).exit).toBe(0);
+    expect(seam.asks[0]).toMatchObject({ words: `return: ${BACK}@sha256-back`, pet: "om-wright", bearing: "om.wright.second" });
+    expect((await run(argv(["hum", "om-wright"], { record: BACK }), { edge: seam.edge })).exit).toBe(0);
   });
 
   test("RED: a return refuses while a partner's finding stands unanswered on its stream, naming it, and lands nothing (weave#/close)", async () => {
@@ -708,9 +673,10 @@ describe("hum: a stream's return, the one door every fire runs", () => {
 
   test("CONTROL: a return with every finding answered lands as before", async () => {
     stage({ unanswered: [] });
-    const r = await run(argv(["hum", "om-wright"], { text: "report", bearing: "om.wright.second" }));
+    const seam = edgeSeam();
+    const r = await run(argv(["hum", "om-wright"], { text: "report", bearing: "om.wright.second" }), { edge: seam.edge });
     expect(r.exit).toBe(0);
-    expect(h.calls.filter((c) => c.verb === "tiddler-put")).toHaveLength(1);
+    expect(seam.asks).toHaveLength(1);
   });
 
   test("--record refuses by name where no record stands, or where it reads another hash than the line names, and the edge never hears of it", async () => {
@@ -1048,12 +1014,6 @@ describe("the carry lands with its lineage", () => {
     expect(error(r).message).toContain("lares spirit om lares-alpha instance=inst-a00");
   });
 
-  test("a return keyed by session and agent lands once per key", async () => {
-    stage();
-    const a = await run(argv(["hum", "om-wright"], { text: "report", key: "s-1:agent-1" }));
-    const b = await run(argv(["hum", "om-wright"], { text: "report", key: "s-1:agent-2" }));
-    expect(data(a)["title"]).not.toBe(data(b)["title"]);
-  });
 });
 
 describe("a title only proposes", () => {
@@ -1740,11 +1700,13 @@ describe("the cold read's cures", () => {
     expect(held.find((x) => x.title === hand)!.why).toContain("1 record(s) still name it");
   });
 
-  test("a return lands under spirit/<pet> alone and never touches a familiar's record", async () => {
+  test("a return lands in its stream alone and never touches a familiar's record", async () => {
     stage();
-    const r = await run(argv(["hum", "lares-alpha"], { text: "a report" }));
-    expect(String(data(r)["title"])).toMatch(new RegExp(`^${MEMORY_PREFIX}spirit/lares-alpha-return-[0-9a-f]{12}$`));
+    const stream = "lar:///ha.ka.ba/shrine/spirit/lares-alpha/alpha.reads.cold";
+    const r = await run(argv(["hum", "lares-alpha"], { text: "a report" }), { edge: async () => ({ edge: stream, offerer: "hand", decision: "put" as const }) });
+    expect(data(r)["stream"]).toBe(stream);
     expect(h.calls.some((c) => c.args["title"] === URI)).toBe(false);
+    expect(h.calls.some((c) => String(c.args["title"] ?? "").includes("-return-"))).toBe(false);
   });
 
   test("the carry refuses a malformed --instance, and lands for a fenced AI seat", async () => {

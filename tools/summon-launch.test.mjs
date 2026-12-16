@@ -10,7 +10,7 @@ import { join } from "node:path";
 import { createHash } from "node:crypto";
 import assert from "node:assert/strict";
 import { EventEmitter } from "node:events";
-import { LAUNCH_CAPS, LaunchRefused, WAKE_LINE, claudeProjectEnv, codexPreflight, launchPlan, run, wakeLineOfRecord } from "./summon-launch.mjs";
+import { LAUNCH_CAPS, LaunchRefused, WAKE_LINE, claudeProjectEnv, codexPreflight, launchPlan, run, wakeLineOfStream, wakeOfLine } from "./summon-launch.mjs";
 import * as core from "../packages/lararium-mesh/dist/spirit-summons.js";
 
 const HASH = "ab".repeat(32);
@@ -32,7 +32,7 @@ test("each wake closes on its intent and streams, after the environment sheet: t
   for (const cap of ["claude-cli", "codex-cli"]) {
     const argv = launchPlan({ cap, prompt: LINE }).argv;
     const prompt = cap === "claude-cli" ? argv[argv.indexOf("-p") + 1] : argv.at(-1);
-    assert.match(prompt, /#\/intent, #\/kulana and its streams \(lares get filter='\[prefix\[<shrine>\/\]sort\[title\]\]'.*\) and work the act your wake names there .*: the intent drives/);
+    assert.match(prompt, /Then read your stream first: its words carry your orders, where it rests .*; then your shrine's #\/intent, #\/kulana and its other streams \(lares get filter='\[prefix\[<shrine>\/\]sort\[title\]\]'.*\), and work the act your stream names .*: the intent drives/);
     assert.doesNotMatch(prompt, /#\/work-drives/);
     assert.doesNotMatch(prompt, /#\/orders/);
     assert.doesNotMatch(prompt, /addressed to your/);
@@ -133,24 +133,23 @@ test("the wake line welds to the mesh core: one pattern, imported from the built
   assert.equal(core.WAKE_LINE.flags, "");
 });
 
-test("the line from the record welds to the mesh core: the tool and the core speak one line from the same nouns", () => {
-  const records = [
-    { to: "cold-reader", stream: STREAM },
-    { to: "cold-reader", stream: "reader.cold.reads", face: "1" },
-    { to: "cold-reader", stream: "#/intent" },
-    { to: "cold-reader", stream: `${OWN}#/intent`, face: "0" },
-    { to: "cold-reader", stream: `${SHRINE}/reader.cold.reads` },
-    { to: "cold-reader" }, { stream: STREAM }, { to: "Cold", stream: "x" }, { to: "cold-reader", stream: STREAM, face: "-1" },
+test("the line from the stream welds to the mesh core: the tool and the core speak one line from the same stream tiddler", () => {
+  const cases = [
+    [STREAM, {}, null], [STREAM, { face: "1" }, null], [STREAM, {}, "forge"], [`${OWN}#/intent`, { face: "0" }, null],
+    [`${OWN}/deeper/reader.cold.reads`, {}, "forge"], ["lar:///ha.ka.ba/memory/wake/0123456789abcdef", {}, null], [STREAM, { face: "-1" }, "forge"], ["", {}, null],
   ];
-  for (const fields of records) assert.equal(wakeLineOfRecord(fields), core.wakeLineOfRecord(fields), JSON.stringify(fields));
-  assert.equal(wakeLineOfRecord(records[1]), `${LINE} face=1`);
-  assert.equal(wakeLineOfRecord(records[4]), null, "a stream of another pet speaks no line");
-  // The core's own summons speaks the same line through launchPlan.
+  for (const [title, fields, realm] of cases) assert.equal(wakeLineOfStream(title, fields, realm), core.wakeLineOfStream(title, fields, realm), JSON.stringify([title, fields, realm]));
+  assert.equal(wakeLineOfStream(STREAM, { face: "1" }), `${LINE} face=1`);
+  assert.equal(wakeLineOfStream(STREAM, {}, "forge"), `lares spirit om cold-reader stream=lar://forge/ha.ka.ba/shrine/spirit/cold-reader/reader.cold.reads`, "a stream resting in another realm crosses absolute");
+  assert.equal(wakeLineOfStream("lar:///ha.ka.ba/memory/wake/0123456789abcdef", {}), null, "a wake record speaks no line");
+  // The core's own summons speaks the same line through launchPlan: the stream rests in the forge, so its address leads with it.
   const pin = core.shrinePinOf(`${OWN}@${HASH}`);
   const launch = core.launchOf(core.streamTagOf("cold-reader", "reader.cold.reads"), pin, {}, "hand", 1);
-  assert.equal(core.wakeLine(launch), `${LINE} face=1`);
-  assert.equal(wakeLineOfRecord(core.wakeWrite(launch).fields), core.wakeLine(launch));
-  assert.equal(launchPlan({ cap: "claude-cli", prompt: core.wakeLine(launch) }).stream, STREAM);
+  assert.equal(core.wakeLine(launch), `lares spirit om cold-reader stream=lar://forge/ha.ka.ba/shrine/spirit/cold-reader/reader.cold.reads face=1`);
+  assert.equal(wakeLineOfStream(core.launchStream(launch), core.summonsFields(launch), core.SUMMONS_REALM), core.wakeLine(launch));
+  const plan = launchPlan({ cap: "claude-cli", prompt: core.wakeLine(launch) });
+  assert.deepEqual([plan.stream, plan.pet, plan.bearing], ["lar://forge/ha.ka.ba/shrine/spirit/cold-reader/reader.cold.reads", "cold-reader", "reader.cold.reads"]);
+  assert.deepEqual(wakeOfLine(core.wakeLine(launch)), { pet: "cold-reader", stream: "lar://forge/ha.ka.ba/shrine/spirit/cold-reader/reader.cold.reads", title: STREAM, realm: "forge", shrine: OWN, name: "reader.cold.reads", word: "reader.cold.reads", face: "1" });
 });
 
 test("a workdir the host holds none of refuses launch-workdir-absent, and nothing starts", async () => {
@@ -393,25 +392,18 @@ test("the forge and the work door spell one mirror name: owner and repo, every s
   assert.equal(mirrorNameOf("git@github.com:another-owner/Synthetic-Dream-Machine.git"), "another-owner-Synthetic-Dream-Machine.git");
 });
 
-test("a launch carries its wake record in LARES_SUMMONED", async () => {
+test("a launch carries the stream it serves in LARES_SUMMONED, absolute where it crosses (wake.burns.into-the-stream)", async () => {
   const { calls, ...deps } = fakeSpawn();
-  const wake = "lar:///ha.ka.ba/memory/wake/1234567890abcdef";
-  const { exit } = await answer(["cap=claude-cli", `prompt=${LINE}`, "cwd=/tmp", `breath=${wake}`], deps);
-  assert.equal(exit, 0);
-  assert.equal(calls[0].opts.env.LARES_SUMMONED, `cold-reader@${wake}`);
-});
-
-test("a launch carries its wake led by the wiki that holds it (ah.finds.its-stream)", async () => {
-  const { calls, ...deps } = fakeSpawn();
-  const wake = "forge:lar:///ha.ka.ba/memory/wake/owed-1234567890abcdef";
-  const { exit } = await answer(["cap=claude-cli", `prompt=${LINE}`, "cwd=/tmp", `breath=${wake}`], deps);
-  assert.equal(exit, 0);
-  assert.equal(calls[0].opts.env.LARES_SUMMONED, `cold-reader@${wake}`);
-  for (const bad of ["Forge:lar:///ha.ka.ba/memory/wake/x1", ":lar:///ha.ka.ba/memory/wake/x1", "forge:"]) {
+  for (const stream of [STREAM, "lar://forge/ha.ka.ba/shrine/spirit/cold-reader/reader.cold.reads"]) {
+    const { exit } = await answer(["cap=claude-cli", `prompt=${LINE}`, "cwd=/tmp", `breath=${stream}`], deps);
+    assert.equal(exit, 0);
+    assert.equal(calls.at(-1).opts.env.LARES_SUMMONED, `cold-reader@${stream}`);
+  }
+  for (const bad of ["lar:///ha.ka.ba/memory/wake/1234567890abcdef", "forge:lar:///ha.ka.ba/memory/wake/owed-1234567890abcdef", `forge:${STREAM}`, "lar://Forge/ha.ka.ba/shrine/spirit/cold-reader/x", "lar://x@y/ha.ka.ba/shrine/spirit/cold-reader/x"]) {
     const refused = await answer(["cap=claude-cli", `prompt=${LINE}`, "cwd=/tmp", `breath=${bad}`], deps);
     assert.equal(refused.out.code, "launch-breath-malformed", bad);
   }
-  assert.equal(calls.length, 1);
+  assert.equal(calls.length, 2);
 });
 
 test("a malformed wake cannot enter a launched body's provenance", async () => {
