@@ -71,6 +71,10 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   else {
     const house = resolve(root), shore = resolve(args.shore || join(house, 'realms', 'forge', 'wikis', 'forge'));
     const island = args.island || islandOfShore(shore);
+    // THE ROOT SITES THE SHORE, NEVER THE DOOR: on the host, `lares` reaches the vessel's door with no house root named, and a
+    // named root sends it looking for a host-run daemon (live, 2026-12-16: the answer put found no socket). The keeper reads the
+    // root once for its shore and room; its answers and its bodies take the host CLI's own road to the door.
+    delete process.env.LAR_ROOT;
     const keeper = porchKeeper({ shore, house, island });
     let held = true;
     try { watch(shore, { recursive: true }, (_event, filename) => { if (wakesMoved(String(filename ?? ''))) void keeper.reconcile(); }); }
