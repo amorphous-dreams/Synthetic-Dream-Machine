@@ -86,7 +86,7 @@ export const BREATHING = ["ask", "om"];
 export function lessonsOf(text) {
   const out = [];
   for (const line of String(text ?? "").split(/\r?\n/)) {
-    const m = /^[ \t]*(?:[*#]+[ \t]*)?(?:gem:|hum[ \t]+·)[ \t]*(\S.*)$/i.exec(line);
+    const m = /^[ \t]*(?:[*#!]+[ \t]*)?(?:gem:|hum[ \t]+·)[ \t]*(\S.*)$/i.exec(line);
     if (m && !out.includes(m[1].trim())) out.push(m[1].trim());
   }
   return out;
