@@ -32,7 +32,7 @@ workspace_bind() { # $1 = name=dir; appends one bind to $workspace_files
 # body still works in holds until the raise after that body exits (`bodies=`, read inside the forge). One line per
 # container names what the raise does to it and why. Where no node or no tool answers, both raise as compose reads them.
 raise_services() { # $1 = an override file, or nothing; prints the services the up names, the vessel first
-  if [ ! -f "$HERE/raise-plan.mjs" ] || ! command -v node >/dev/null 2>&1; then printf 'lares forge-node porch-node'; return 0; fi
+  if [ ! -f "$HERE/raise-plan.mjs" ] || ! command -v node >/dev/null 2>&1; then printf 'lares forge-node'; return 0; fi
   if [ -n "$1" ]; then rp_hashes=$(compose -f "$1" config --hash lares,forge-node 2>/dev/null) || rp_hashes=""
   else rp_hashes=$(compose config --hash lares,forge-node 2>/dev/null) || rp_hashes=""; fi
   rp_hashes=$(printf '%s\n' "$rp_hashes" | tr -d '\r')
@@ -65,13 +65,9 @@ raise_services() { # $1 = an override file, or nothing; prints the services the 
     fi
   done
   [ -z "${rp_bodies+x}" ] || set -- "bodies=${rp_bodies:--}" "$@"
-  rp_up=$(node "$HERE/raise-plan.mjs" plan "$@") || { printf 'lares forge-node porch-node'; return 0; }
+  rp_up=$(node "$HERE/raise-plan.mjs" plan "$@") || { printf 'lares forge-node'; return 0; }
   rp_list=lares
   for rp_s in $rp_up; do [ "$rp_s" = lares ] || rp_list="$rp_list $rp_s"; done
-  # THE PORCH RIDES THE FORGE (lar:///ha.ka.ba/lares/docs/pono/spirit-circle/lanai): the porch keeper runs the forge's image, so
-  # it stands wherever none stands and recreates wherever the forge recreates; the records' breath check guards its bodies.
-  rp_porch=$(compose ps -q --status running porch-node 2>/dev/null | tr -d '\r' | sed -n '1p') || rp_porch=""
-  case " $rp_list " in *" forge-node "*) rp_list="$rp_list porch-node" ;; *) [ -n "$rp_porch" ] || rp_list="$rp_list porch-node" ;; esac
   printf '%s' "$rp_list"
 }
 
