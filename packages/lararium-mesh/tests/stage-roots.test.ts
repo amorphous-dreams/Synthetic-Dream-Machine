@@ -4,7 +4,7 @@
  */
 import { describe, expect, test } from "vitest";
 import { FORGE_BRANCH, STAGE_ROOT, isStageTitle, stagePathOf, stageTitleOf } from "../src/stage-roots.js";
-import { MEMORY_PREFIX, sideOf } from "../src/spirit-shrine/words.js";
+import { MEMORY_PREFIX } from "../src/spirit-shrine/words.js";
 import { compactionTitle, isCarry, residueOf, residueTitle } from "../src/spirit-shrine/digests.js";
 import { residueFilter } from "../src/spirit-shrine/burn-card.js";
 import { carryFilter } from "../src/spirit-shrine/om-card.js";
@@ -29,7 +29,7 @@ describe("the shrine's records", () => {
   test("RED: every shrine-adjacent title derives from the one root", () => {
     expect(MEMORY_PREFIX).toBe(STAGE_ROOT);
     const titles = [
-      compactionTitle("lares-alpha", "a".repeat(64)), residueTitle("lares-alpha", "b".repeat(64)), sideOf("lares-alpha"),
+      compactionTitle("lares-alpha", "a".repeat(64)), residueTitle("lares-alpha", "b".repeat(64)),
     ];
     for (const title of titles) expect(title.startsWith(STAGE_ROOT), title).toBe(true);
   });

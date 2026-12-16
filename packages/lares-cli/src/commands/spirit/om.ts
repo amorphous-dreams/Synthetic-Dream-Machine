@@ -5,11 +5,10 @@ import { type HandReading } from "@lararium/node";
 import { foldAsk, spanOf, foldSpirit, foldData, unfoldedLine, weaveOf, weaveData, cardOfWake, holderEntries, spanRendered, heardOfWake, workOfWake, foldedWake, type FoldAsk, type Weave } from "./wake.js";
 import { slots } from "./slots.js";
 import { door, faceAnswered, openOwed, closeOwed } from "./door.js";
-import { summons } from "./summon.js";
 
 
 
-import { INSTANCE_ID, LINEAGE_FIELDS, PRECOMPACT_CARD_CHARS, SLUG_CHARS, SPIRIT_RECIPE, SPIRIT_SOURCES, SpiritRefusal, TRUE_UP_EVERY, OM_CAP_CHARS, advisoryLine, attentionLines, attentionTitles, carryFilter, carryInstanceOf, carryTiddlers, digestOf, leaseClaim, namesTitleIn, omText, presenceJoin, presenceLine, presenceRead, presenceSeenLine, rawSlug, shq, slotDigest, starterText, testimonyLines, titleSlug, cardField, type SpiritAwake, type SpiritCarry, type SpiritRecord, type SpiritTiddler, type SpiritSource } from "@lararium/mesh/spirit-shrine";
+import { INSTANCE_ID, LINEAGE_FIELDS, PRECOMPACT_CARD_CHARS, SLUG_CHARS, SPIRIT_RECIPE, SPIRIT_SOURCES, SpiritRefusal, TRUE_UP_EVERY, OM_CAP_CHARS, advisoryLine, attentionLines, attentionTitles, carryFilter, carryTiddlers, digestOf, namesTitleIn, omText, rawSlug, shq, slotDigest, starterText, testimonyLines, titleSlug, cardField, type SpiritCarry, type SpiritRecord, type SpiritTiddler, type SpiritSource } from "@lararium/mesh/spirit-shrine";
 
 import { INTENT_SLOT, KULANA_SLOT, STACK_SLOT, profilesOf, spiritOf, stackBody, stackLine, stackOf } from "@lararium/mesh/spirit-stack";
 import { WAKING_CARD_URI, faceBound } from "@lararium/mesh/spirit-unfold";
@@ -34,8 +33,7 @@ type Source = SpiritSource;
 type Record_ = SpiritRecord;
 type Carry = SpiritCarry;
 type Entry = SpiritTiddler;
-type Awake = SpiritAwake;
-type Hearing = { readonly stream: string; readonly fresh: readonly HeardEntry[]; readonly inbox: ReadonlyArray<{ readonly title: string; readonly from: string; readonly note: string }>; readonly reached: string | null; readonly order: readonly string[]; readonly lines: readonly string[] };
+type Hearing = { readonly stream: string; readonly fresh: readonly HeardEntry[]; readonly inbox: ReadonlyArray<{ readonly title: string; readonly from: string; readonly note: string }>; readonly lines: readonly string[] };
 export function omOf<C extends { hand: () => HandReading; now: () => Date }>(deps: {
   fieldsOf: (args: ParsedArgs, label: string, title: string) => Promise<Record<string, string>>;
   petOf: (args: ParsedArgs, verb: string) => string;
@@ -43,10 +41,9 @@ export function omOf<C extends { hand: () => HandReading; now: () => Date }>(dep
   foundedRecord: (args: ParsedArgs, ctx: C, label: string, pet: string) => Promise<Record_>;
   summonCtx: (args: ParsedArgs, ctx: C) => SummonCtx;
   openCluesLine: (args: ParsedArgs, stream: string) => Promise<string | null>;
-  weaveHears: (args: ParsedArgs, rec: Record_, pet: string, instance: string | null) => Promise<Hearing | null>;
-  weaveMove: (args: ParsedArgs, label: string, rec: Record_, instance: string, title: string, order: readonly string[]) => Promise<void>;
-} & Pick<ReturnType<typeof slots>, "casFields" | "readSlot" | "keyOf"> & Pick<ReturnType<typeof summons<C>>, "markCrossing">) {
-const { fieldsOf, petOf, resolveRecord, foundedRecord, summonCtx, openCluesLine, weaveHears, weaveMove, casFields, readSlot, keyOf, markCrossing } = deps;
+  weaveHears: (args: ParsedArgs, pet: string, instance: string | null) => Promise<Hearing | null>;
+} & Pick<ReturnType<typeof slots>, "readSlot" | "keyOf">) {
+const { fieldsOf, petOf, resolveRecord, foundedRecord, summonCtx, openCluesLine, weaveHears, readSlot, keyOf } = deps;
 /** Every carry under a spirit's keys with its lineage, newest first (one filter read); the carry named reads the instance's own last one where an instance asks, and its words where asked. */
 async function latestCarry(args: ParsedArgs, label: string, keys: readonly string[], words = false, instance: string | null = null): Promise<{ carry: Carry | null; entries: Entry[] }> {
   const listed = await door(args, label, "wiki-filter", { recipe: RECIPE, filter: carryFilter(keys), fields: [...LINEAGE_FIELDS] });
@@ -64,36 +61,6 @@ async function attentionUnfold(args: ParsedArgs, rec: Record_): Promise<string |
   if (titles.length === 0) return null;
   const out = await door(args, "om", "wiki-filter", { recipe: RECIPE, filter: titles.map((t) => `[[${t}]]`).join(" "), fields: ["title", "description"] });
   return attentionLines(titles, out);
-}
-
-/**
- * A waking instance joins the card's presence on its sibling record (CAS, re-read past a conflict): it refreshes its own entry, drops
- * and keeps at most `PRESENCE_CAP`. Presence refreshes at every write the instance names (a wake, ah, hum): the stamp annotates; the minted seq orders siblings
- * and no age drops one. Answers who stands awake, this instance first.
- */
-async function joinPresence(args: ParsedArgs, rec: Record_, instance: string, ctx: C): Promise<Awake[]> {
-  const now = ctx.now();
-  let awake: Awake[] = [];
-  await casFields(args, "om", rec.side, (fields) => {
-    const joined = presenceJoin(fields, rec.pet, instance, now);
-    awake = joined.awake;
-    return joined.write;
-  });
-  return awake;
-}
-
-/**
- * Stamp the card's wake epoch for an instance (an ordering stamp, never a fence): the instance that holds it keeps its epoch; another instance raises it. The claim reads and writes
- * under the record's live hash, so two instances claiming at once never both take one epoch: the later one reads again and raises.
- */
-async function claimLease(args: ParsedArgs, rec: Record_, instance: string, ctx: C): Promise<number> {
-  let epoch = 0;
-  await casFields(args, "om", rec.side, (fields) => {
-    const claim = leaseClaim(fields, instance, ctx.now());
-    epoch = claim.epoch;
-    return claim.write;
-  });
-  return epoch;
 }
 
 /** Does a record name this title as its own: its `aliases` field, or a recognition line in its #/intent (`named by`, `renames`, `alias`)? */
@@ -157,7 +124,7 @@ async function om(args: ParsedArgs, ctx: C): Promise<number> {
   const bind = (text: string): string => faceBound(text, faceAnswered());
   const bound: FoldAsk = { ...ask, face: ask.face ?? (faceAnswered() === null ? null : String(faceAnswered())) };
   const faced = faceAnswered() === null ? {} : { face: faceAnswered() };
-  // The session's own counter decides held (`held=true`); the card's lease orders instances and decides nothing here.
+  // The session's own counter decides held (`held=true`); no record orders instances.
   const held = args.flags["held"] === true ? "held" : instance === null ? null : "fresh";
   const turn = source === "precompact" ? { to: null, starter: null, line: null } : await readTitle(args, seated, given, title, held, source);
   const found = turn.starter !== null ? null : turn.to ?? seated;
@@ -179,53 +146,38 @@ async function om(args: ParsedArgs, ctx: C): Promise<number> {
   }
   const rec = found;
   openOwed();
-  let key: string, epoch: number | null, awake: ReturnType<typeof presenceRead>, owedStamps: string[];
+  let key: string, owedStamps: string[];
   try {
     key = await keyOf(args, "om", rec);
-    epoch = instance !== null ? await claimLease(args, rec, instance, ctx) : rec.lease?.epoch ?? null;
-    awake = instance !== null ? await joinPresence(args, rec, instance, ctx) : presenceRead(rec.sideFields);
   } finally { owedStamps = closeOwed(); }
   const owedTestimony = owedStamps.map((line) => `This wake's own stamp waits unsealed (the card below reads whole): ${line}`);
-  const leaseLine = epoch === null ? null : `Lares spirit wake epoch ${epoch}: an ordering stamp; no write needs it, and no instance locks another out.`;
-  const presence = instance !== null ? presenceLine(pet, awake) : presenceSeenLine(pet, awake);
   // THE STACK: what this spirit holds, cap by cap, and the profiles those caps sign (a seat address signs its own).
   const stack = stackOf(rec.fields);
-  const data = { pet, uri: rec.uri, kind: rec.kind, profiles: profilesOf(stack), stack: stack.map((h) => ({ cap: h.cap, value: h.value, tagged: h.tagged })), base: rec.base, spiritId: key, epoch, every: rec.every, budgets: rec.budgets, source, ...faced, ...(turn.to !== null ? { turnedFrom: given } : {}), ...(owedStamps.length > 0 ? { owed: owedStamps } : {}) };
-  // A resumed instance ends its own crossing too: it never reaches the wake's clear below, and no timer lifts a mark.
-  if (source === "resume" && rec.crossing !== null && instance !== null) await markCrossing(args, rec, instance, ctx, false);
+  const data = { pet, uri: rec.uri, kind: rec.kind, profiles: profilesOf(stack), stack: stack.map((h) => ({ cap: h.cap, value: h.value, tagged: h.tagged })), base: rec.base, spiritId: key, every: rec.every, budgets: rec.budgets, source, ...faced, ...(turn.to !== null ? { turnedFrom: given } : {}), ...(owedStamps.length > 0 ? { owed: owedStamps } : {}) };
   if (source === "resume") {
-    const text = bind(`Lares spirit om · ${pet}: this instance resumes; the card reads ${digestOf(rec.base).slice(7, 19)} now${epoch !== null ? ` (wake epoch ${epoch})` : ""}, and an earlier wake may read stale: lares spirit om ${pet}`);
+    const text = bind(`Lares spirit om · ${pet}: this instance resumes; the card reads ${digestOf(rec.base).slice(7, 19)} now, and an earlier wake may read stale: lares spirit om ${pet}`);
     emit(args, { ok: true, data: { ...data, chars: text.length, text }, human: () => console.log(text) });
     return 0;
   }
   if (source === "precompact") {
-    // The crossing: the card's #/kulana (where the spirit stands now), read to the outgoing instance, and the mark that holds slot
-    // writes until an instance wakes; the carry ask stands fixed in the hook.
-    if (instance !== null) await markCrossing(args, rec, instance, ctx, true);
+    // The card's #/kulana (where the spirit stands now), read to the outgoing instance; the carry ask stands fixed in the hook.
     const open = await readSlot(args, "om", rec, KULANA_SLOT);
     const { carry } = await latestCarry(args, "om", [key, pet], false, instance);
     const text = (open?.body ?? "").slice(0, PRECOMPACT_CARD_CHARS);
     emit(args, { ok: true, data: { ...data, inherits: carry === null ? null : carry.title.slice(-12), chars: text.length, text }, human: () => console.log(text) });
     return 0;
   }
-  // A waking instance ends its own crossing: the compaction it marked has turned; a sibling's mark stands.
-  if (rec.crossing !== null && instance !== null) await markCrossing(args, rec, instance, ctx, false);
   const { carry, entries } = await latestCarry(args, "om", [key, pet], source === "compact", instance);
   const parent = carry?.fields["parent"];
   const siblings = parent ? entries.filter((r) => r.fields["parent"] === parent).length : 0;
-  // Each live sibling's chain: its own last carry.
-  const chains = awake.filter((a) => a.instance !== instance).flatMap((a) => {
-    const tip = entries.find((r) => carryInstanceOf(r.fields) === a.instance);
-    return tip === undefined ? [] : [`${pet}:${a.instance.slice(0, 8)}'s chain: ${tip.title} (depth ${tip.fields["depth"] ?? "?"})`];
-  });
-  const testimony = [...(presence === null ? [] : [presence]), ...testimonyLines(rec, carry, siblings), ...chains, ...(leaseLine === null ? [] : [leaseLine]), ...owedTestimony];
+  const testimony = [...testimonyLines(rec, carry, siblings), ...owedTestimony];
   if (source === "compact" && carry !== null) {
     testimony.push(`This instance inherits ${carry.title} (hash ${carry.title.slice(-12)}): "${carry.text.replace(/\s+/g, " ").trim().slice(0, 120)}"`);
   }
   const lead = [
     turn.line,
     source === "fork"
-      ? `You wake as a fork: another instance may still wear ${pet}, and both write the one card${epoch !== null ? ` (wake epoch ${epoch})` : ""}: additions merge, and a whole-slot clash lands both versions for hum to settle.`
+      ? `You wake as a fork: another instance may still wear ${pet}, and both write the one card: additions merge, and a whole-slot clash lands both versions for hum to settle.`
       : null,
   ].flatMap((l) => (l === null ? [] : [l])).join("\n") || null;
   const worn = faceAnswered() === null ? null : `worn: h${faceAnswered()} · every command below names face=${faceAnswered()}, so a turn of the mount leaves this instance under the face it woke under`;
@@ -274,10 +226,8 @@ async function om(args: ParsedArgs, ctx: C): Promise<number> {
   const wakeText = `${bind(fold.carrier !== null
     ? foldedWake(pet, { ...fold, carrier: fold.carrier }, { lead: leadText, testimony, attention, weave: weave.text }, ask.named ? null : OM_CAP_CHARS)
     : omText(rec, { open: open?.text ?? null, testimony: [...testimony, unfoldedLine(fold, rec.uri), weave.text], attention, lead: leadText }))}`;
-  // THE WEAVE SHOWS WHAT IS NEW: the msgs pending and the sibling beats since this instance's cursor ride beside the wake, and the
-  // cursor moves to the stream's head, since a wake that showed them has heard them.
-  const hears = await weaveHears(args, rec, pet, instance);
-  if (hears !== null && instance !== null && hears.reached !== null) await weaveMove(args, "om", rec, instance, hears.reached, hears.order);
+  // THE WEAVE SHOWS THE SIBLING BEATS: the msgs pending and the newest sibling beats ride beside the wake.
+  const hears = await weaveHears(args, pet, instance);
   // The span line closes the wake, after the weave's hearing.
   const text = `${hears === null ? wakeText : `${wakeText}\n\n${hears.lines.join("\n")}`}\nspan: ${span}`;
   emit(args, {
@@ -287,5 +237,5 @@ async function om(args: ParsedArgs, ctx: C): Promise<number> {
   return 0;
 }
 
-return { latestCarry, joinPresence, om };
+return { latestCarry, om };
 }

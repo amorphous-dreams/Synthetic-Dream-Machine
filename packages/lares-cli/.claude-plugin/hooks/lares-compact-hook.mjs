@@ -2,8 +2,8 @@
 /*
  * PreCompact hands the compaction its instructions (Claude Code appends this stdout to them, so plain text, no envelope; the
  * harness truncates past 10,000 chars from the tail). Where a familiar wears this session, inside the house and with the vessel
- * up, the crossing runs in order: the card's #/kulana read to the outgoing instance (`om source=precompact`, which also
- * marks the crossing, so no slot write lands until the next wake), then the carry ask in fixed slots (pet, inherited hash, open
+ * up, the handover runs in order: the card's #/kulana read to the outgoing instance (`om source=precompact`, which marks
+ * nothing: no crossing stands since the presence record burned), then the carry ask in fixed slots (pet, inherited hash, open
  * loops, tells, one instance line), a manual /compact's own instructions echoed, then the entries
  * in play and the memory index by `lar:` address (road `L35`, `L43`).
  * A fault names its cause and exits 0: a compaction never waits on the house (lar:///ha.ka.ba/memory/rulings/the-breath-om-ah-hum).
@@ -11,7 +11,7 @@
 import { readFileSync } from "node:fs";
 import { compactCarry, shimRunner } from "./lares-wake-core.mjs";
 import {
-  OM_BUDGET_MS, hookInput, houseSession, parseAnswer, petOf, precompactText, readState, sessionCounter, sessionPet, settle, shimRun, spiritArgv, updateState, vesselUp,
+  OM_BUDGET_MS, hookInput, houseSession, parseAnswer, petOf, precompactText, readState, sessionCounter, sessionPet, settle, shimRun, spiritArgv, vesselUp,
 } from "./lares-spirit-core.mjs";
 
 let raw = "";
@@ -29,8 +29,6 @@ try {
       const answer = parseAnswer((await settle(run(spiritArgv("om", worn, "source=precompact", ...instance)), OM_BUDGET_MS))?.stdout);
       if (answer?.ok === true) {
         inherits = answer.data?.inherits ?? null; card = String(answer.data?.text ?? "");
-        // The precompact read stamps the wake epoch for this instance (an ordering stamp); the counter keeps it.
-        if (Number.isSafeInteger(answer.data?.epoch)) updateState(sessionCounter(input), (cur) => ({ ...cur, epoch: answer.data.epoch }));
       }
     }
   }

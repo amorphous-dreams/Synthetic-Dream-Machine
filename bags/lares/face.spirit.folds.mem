@@ -86,13 +86,12 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~ ahu slot=`#/refuses`>>
 
-!! refuses ~ usage · spirit-pet-malformed · spirit-unknown · spirit-crossing · spirit-write-refused · return-unknown · return-moved · return-unanswered · summons-ambiguous · spirit-secret-shaped
+!! refuses ~ usage · spirit-pet-malformed · spirit-unknown · spirit-write-refused · return-unknown · return-moved · return-unanswered · summons-ambiguous · spirit-secret-shaped
 
 ```memetic-wikitext
 <<has entity=`refusal` name=`usage` params=`cure/[[face.spirit.folds pet/lares-alpha fold/#/kulana]] ~ line= (the fold burned; the cure lists the slot and names the whole write); two returns, a malformed record or bearing, an end= no end holds, or no seat to return as`>>
 <<has entity=`refusal` name=`spirit-pet-malformed` params=`cure/[[face.spirit.folds pet/lares-alpha]] ~ the word reads as no pet name`>>
 <<has entity=`refusal` name=`spirit-unknown` params=`~ no record or card answers the pet`>>
-<<has entity=`refusal` name=`spirit-crossing` params=`~ the instance stands mid-crossing`>>
 <<has entity=`refusal` name=`spirit-write-refused` params=`~ the tiddler door answered no put`>>
 <<has entity=`refusal` name=`return-unknown` params=`cure/[[face.spirit.folds pet/ferry-read file/-]] ~ no record stands at the uri record= names`>>
 <<has entity=`refusal` name=`return-moved` params=`~ the record reads another hash than the line names`>>
@@ -143,6 +142,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;p6LqIpVt93JL2ph3H6M4xn64QyM8hHr6WElz7wurTpQ`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;RCahiEzuB99602T3feL8-wVnB61v3KHlSFNX5Iz-1i0`>>
 
 <<^ code=`&#x0004;` to=`?`>>

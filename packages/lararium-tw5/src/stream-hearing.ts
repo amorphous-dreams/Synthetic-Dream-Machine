@@ -183,55 +183,13 @@ export function unansweredOf(all: readonly HeardEntry[], stream: string, closer:
     .filter((finding) => !mine.some((answer) => answers(answer, finding)));
 }
 
-/**
- * THE WEAVE'S PER-INSTANCE CURSOR (weave-shows-new). One small field on the Spirit's sibling record holds it, a line per
- * instance (`<instance> <last entry heard>`), never a record per read. An instance hears the Spirit's stream through its own
- * line: the entries past that entry's `prev` chain that another writer wrote.
- */
-export const WEAVE_HEARD_FIELD = "weave-heard";
-/** The most instances the ledger keeps; the newest-moved stay. */
-export const WEAVE_HEARD_CAP = 16;
-
-/** The ledger a field holds, in the order its lines stand (the oldest-moved first). */
-export function heardLedgerOf(raw: string | undefined): Array<{ instance: string; title: string }> {
-  return String(raw ?? "").split("\n").flatMap((line) => {
-    const m = /^(\S+) (\S.*)$/.exec(line.trim());
-    return m === null ? [] : [{ instance: m[1]!, title: m[2]!.trim() }];
-  });
-}
-
-/** The cursor one instance holds in a ledger, or null where it has heard nothing. */
-export const heardCursorOf = (raw: string | undefined, instance: string): string | null => heardLedgerOf(raw).find((entry) => entry.instance === instance)?.title ?? null;
-
-/**
- * The ledger with `instance` moved to `title`, that instance last (newest-moved). Past the cap the oldest-moved line leaves, but
- * a line whose instance stands awake (`live`) stays: a returning live instance never reads the whole stream new.
- */
-export function heardLedgerMove(raw: string | undefined, instance: string, title: string, live: ReadonlySet<string> = new Set()): string {
-  const entries = [...heardLedgerOf(raw).filter((entry) => entry.instance !== instance), { instance, title }];
-  let over = entries.length - WEAVE_HEARD_CAP;
-  const kept = entries.filter((entry, i) => {
-    if (over <= 0 || i === entries.length - 1 || live.has(entry.instance)) return true;
-    over--;
-    return false;
-  });
-  return kept.map((entry) => `${entry.instance} ${entry.title}`).join("\n");
-}
-
-/** True where moving a cursor from `current` to `proposed` goes forward along `order` (the stream in chain order); a title the order never read counts as newer. */
-export function movesForward(order: readonly string[], current: string | null, proposed: string): boolean {
-  const at = current === null ? -1 : order.indexOf(current);
-  if (at < 0) return true;
-  const to = order.indexOf(proposed);
-  return to < 0 || to > at;
-}
-
-/** The writer a session's beats carry on its Spirit's stream: `<pet>:<session>`, the session the lease key, never a `#` tag. */
+/** The writer a session's beats carry on its Spirit's stream: `<pet>:<session>`, never a `#` tag. */
 export const sessionWriterOf = (pet: string, session: string): string => `${pet}:${session}`;
 
 /**
- * THE ENTRIES NEW TO ONE INSTANCE: the stream's entries past its cursor in chain order, the ones its own `writer` (`<pet>:<session>`)
- * wrote left out. No cursor reads the whole stream new.
+ * THE SIBLING ENTRIES: the stream's entries in chain order, the ones its own `writer` (`<pet>:<session>`) wrote left out. No
+ * per-instance cursor stands (the presence record burned whole, lar:///ha.ka.ba/memory/rulings/the-shrine-carries-the-lifecycle):
+ * the reader takes the tail it asks for.
  */
-export const freshOf = (all: readonly HeardEntry[], stream: string, cursor: string | null, own: string | null): HeardEntry[] =>
-  sinceOf(all, stream, cursor).filter((entry) => own === null || entry.writer !== own);
+export const freshOf = (all: readonly HeardEntry[], stream: string, own: string | null): HeardEntry[] =>
+  sinceOf(all, stream, null).filter((entry) => own === null || entry.writer !== own);

@@ -21,9 +21,6 @@ module-type: filteroperator
  *                                      order, no count (weave#/hearing); a second operand names the seat (its record, or a pet for its first seat)
  *   [lares.heard[<stream>]]            the unread partner entries sliced by writer family through the nalu's crest, the depth
  *                                      the breathing gate sets at the reader's measured pace; the reader reads as the seat's holder
- *   [lares.fresh[<stream>],[<instance>]]  the Spirit stream's entries new to one instance (weave-shows-new): past the cursor its
- *                                      line in the Spirit's sibling record holds (`weave-heard`), the entries that instance wrote
- *                                      (`<pet>:<instance>`) left out; an instance with no line reads the whole stream new
  *   [lares.unanswered[<stream>]]       the partner findings on the stream no entry of the closer answers (weave#/close); a
  *                                      third operand names the closer, else the seat's holder closes
  *
@@ -43,8 +40,7 @@ import { CLUE_STATES, chainOf, clueOf, cluesOf, entryOf, headsOf, inboxOf, type 
 import { parseTitleList } from "@lararium/mesh/field-form";
 import { livingLanesOf } from "../living-lanes.js";
 import { pointerStands, type PinWiki } from "../pointer-stands.js";
-import { sideOf } from "@lararium/mesh/spirit-shrine";
-import { HEARD_FIELD, WEAVE_HEARD_FIELD, crestOf, depthOf, freshOf, heardCursorOf, heardEntryOf, paceOf, seatNamed, sessionWriterOf, unansweredOf, seatOfStream, sinceOf, streamNamed, type HeardEntry } from "../stream-hearing.js";
+import { HEARD_FIELD, crestOf, depthOf, heardEntryOf, paceOf, seatNamed, unansweredOf, seatOfStream, sinceOf, streamNamed, type HeardEntry } from "../stream-hearing.js";
 
 type Fields = Readonly<Record<string, unknown>>;
 
@@ -242,14 +238,4 @@ function unanswered(source: TW5FilterSource, operator: TW5FilterOperator, option
   return pickedFrom(source, unansweredOf(heardGraphOf(options.wiki), reading.stream, closer).map((entry) => entry.title));
 }
 
-/** FRESH: the Spirit stream's entries new to one instance, in chain order; no stream or no instance named answers nothing. */
-function fresh(source: TW5FilterSource, operator: TW5FilterOperator, options: { wiki: TW5Wiki }): string[] {
-  const stream = streamNamed(operandAt(operator, 0) ?? "");
-  const instance = operandAt(operator, 1);
-  if (stream === null || instance === null) return [];
-  const ledger = options.wiki.getTiddler(sideOf(stream))?.fields[WEAVE_HEARD_FIELD];
-  const cursor = heardCursorOf(typeof ledger === "string" ? ledger : undefined, instance);
-  return pickedFrom(source, freshOf(heardGraphOf(options.wiki), stream, cursor, sessionWriterOf(stream, instance)).map((entry) => entry.title));
-}
-
-export { fresh as "lares.fresh", since as "lares.since", heard as "lares.heard", unanswered as "lares.unanswered", scent, heads as "lares.heads", inbox as "lares.inbox", chain as "lares.chain", clues as "lares.clues", livingLanes as "lares.living-lanes" };
+export { since as "lares.since", heard as "lares.heard", unanswered as "lares.unanswered", scent, heads as "lares.heads", inbox as "lares.inbox", chain as "lares.chain", clues as "lares.clues", livingLanes as "lares.living-lanes" };

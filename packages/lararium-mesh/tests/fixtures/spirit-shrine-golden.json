@@ -1,5 +1,4 @@
 {
- "sideOf": "lar:///ha.ka.ba/memory/presence/lares-alpha",
  "compactionTitle": "lar:///ha.ka.ba/memory/hooili/abcdef012345-0123456789ab",
  "residueTitle": "lar:///ha.ka.ba/memory/spirit/om-wright-return-fedcba987654",
  "shq": "'it'\\''s a '\\''quote'\\'''",
@@ -26,39 +25,6 @@
   1,
   0
  ],
- "leaseOf": [
-  {
-   "instance": "sess-1",
-   "epoch": 3
-  },
-  null,
-  null
- ],
- "crossingsOf": [
-  {
-   "who": "sess-1",
-   "at": "2026-11-24T12:00:00Z",
-   "seq": 0
-  },
-  {
-   "who": "sess-2",
-   "at": "2026-11-24T11:59:00Z",
-   "seq": 0
-  }
- ],
- "presenceOf": [
-  {
-   "instance": "sess-1",
-   "at": "2026-11-24T12:00:00Z",
-   "seq": 0
-  },
-  {
-   "instance": "sess-2",
-   "at": "2026-11-24T11:30:00Z",
-   "seq": 0
-  }
- ],
- "presenceLine": "2 instances wear lares-alpha: lares-alpha:sess-1aa (you), lares-alpha:sess-2bb since 11:30",
  "testimonyLines": [
   [
    "Latest hoʻoili (testimony, never mandate): lar:///ha.ka.ba/memory/hooili/abcdef012345-0123456789ab (hash 0123456789ab, depth 5, instance sess-1); read it: lares get title='lar:///ha.ka.ba/memory/hooili/abcdef012345-0123456789ab' recipe=default",
@@ -155,7 +121,6 @@
   "TRUE_UP_EVERY": 25,
   "RESIDUE_CAP_CHARS": 60000,
   "DEEP_CARRY": 3,
-  "PRESENCE_CAP": 16,
   "PRECOMPACT_CARD_CHARS": 4000,
   "ATTENTION_TITLES": 12,
   "MEMORY_PREFIX": "lar:///ha.ka.ba/memory/"

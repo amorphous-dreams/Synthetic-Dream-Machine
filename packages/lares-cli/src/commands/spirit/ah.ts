@@ -11,12 +11,12 @@ import { summons } from "./summon.js";
 
 import { sourceText } from "./words.js";
 
-import { INSTANCE_ID, DISTILL_SLOT, SLOT_DIGEST, SPIRIT_RECIPE, SpiritRefusal, presenceRead, redactedText, tiddlersOf, shq, writerField, cardField, cardSlotHeld, type SpiritAwake, type SpiritRecord, type SpiritTiddler } from "@lararium/mesh/spirit-shrine";
+import { INSTANCE_ID, DISTILL_SLOT, SLOT_DIGEST, SPIRIT_RECIPE, SpiritRefusal, redactedText, tiddlersOf, shq, cardField, cardSlotHeld, type SpiritRecord, type SpiritTiddler } from "@lararium/mesh/spirit-shrine";
 
 import { STACK_SLOT, STREAMS_SLOT, capLine } from "@lararium/mesh/spirit-stack";
 
 import { STREAM_STAGE, noteFault, streamRootOf } from "@lararium/tw5/stream-entries";
-import { WEAVE_HEARD_FIELD, freshOf, heardCursorOf, heardEntryOf, heardLedgerMove, movesForward, sessionWriterOf, streamOrderOf, type HeardEntry } from "@lararium/tw5/stream-hearing";
+import { freshOf, heardEntryOf, sessionWriterOf, type HeardEntry } from "@lararium/tw5/stream-hearing";
 import { type FoldWrite } from "@lararium/tw5/memory-close-fold";
 
 
@@ -37,12 +37,6 @@ export interface Hearing {
   readonly stream: string;
   readonly fresh: readonly HeardEntry[];
   readonly inbox: ReadonlyArray<{ readonly title: string; readonly from: string; readonly note: string }>;
-  /** The stream's last entry in chain order, read before any landing; null where the stream holds none. */
-  readonly head: string | null;
-  /** The stream in chain order as the read saw it; a cursor never moves backward along it. */
-  readonly order: readonly string[];
-  /** The cursor this read earns: the last beat shown (the head where all showed); null where nothing earns a move. */
-  readonly reached: string | null;
   readonly lines: readonly string[];
 }
 
@@ -50,18 +44,17 @@ export function ahOf<C extends { hand: () => HandReading; now: () => Date }>(dep
  petOf: (args: ParsedArgs, verb: string) => string;
  switchOf: (args: ParsedArgs, name: string) => boolean;
  foundedRecord: (args: ParsedArgs, ctx: C, label: string, pet: string) => Promise<Record_>;
- joinPresence: (args: ParsedArgs, rec: Record_, instance: string, ctx: C) => Promise<SpiritAwake[]>;
-} & Pick<ReturnType<typeof slots>, "casFields" | "mergeSlot" | "writeSide"> & Pick<ReturnType<typeof summons<C>>, "newShrine" | "crossingHolds">) {
-const { petOf, switchOf, foundedRecord, joinPresence, casFields, mergeSlot, writeSide, newShrine, crossingHolds } = deps;
+ } & Pick<ReturnType<typeof slots>, "mergeSlot" | "writeFields"> & Pick<ReturnType<typeof summons<C>>, "newShrine">) {
+const { petOf, switchOf, foundedRecord, mergeSlot, writeFields, newShrine } = deps;
 /**
  * `lares spirit ah <pet> distill=true` ~ THE DISTILL MARK BY ITSELF: the hand names that the residue's lesson already stands in the
- * record (any slot the card holds), and the mark lands on the sibling record whatever shape the card takes, so otakiage burns what
+ * record (any slot the card holds), and the mark lands on the shrine's own `distilled` field whatever shape it takes, so otakiage burns what
  * landed before it. A card with no #/kulana takes this where the slot write refuses `spirit-slot-missing`.
  */
 async function distillMark(args: ParsedArgs, ctx: C, pet: string): Promise<number> {
   const rec = await foundedRecord(args, ctx, "ah", pet);
   const stamp = ctx.now().toISOString();
-  await writeSide(args, "ah", rec, { distilled: stamp });
+  await writeFields(args, "ah", rec, { distilled: stamp });
   emit(args, {
     ok: true, data: { pet, uri: rec.uri, distilled: stamp },
     human: () => console.log(`distill mark set: ${rec.uri} (otakiage burns the residue that landed before ${stamp})`),
@@ -108,11 +101,11 @@ async function ah(args: ParsedArgs, ctx: C): Promise<number> {
   }
   const rec = await foundedRecord(args, ctx, "ah", pet);
   if (slot !== STACK_SLOT && rec.kind === "card" && cardField(slot) === null) throw cardSlotHeld(rec, slot);
-  crossingHolds(rec, wordOf(args.options["instance"]));
+  const self = wordOf(args.options["instance"]);
+  if (self !== null && !INSTANCE.test(self)) throw new DoorUsage("instance= names a session id (letters, digits, '-' and '_')");
   const words = file !== null ? await sourceText("file", file) : text;
   const line = add?.replace(/\s+/g, " ").trim() ?? null;
   if (line === "") throw new DoorUsage("add= names one non-empty line");
-  const self = wordOf(args.options["instance"]);
   const base = line !== null ? null : wordOf(args.options["base"]);
   if (base !== null && !SLOT_DIGEST.test(base)) throw new DoorUsage(`base= names the slot digest this instance read (16 hex; \`lares spirit om ${pet}\` or the last ah hands it back)`);
   // THE GATE READS THE CHAIN: an AI seat and a branch nothing attests alike name the digest they read; a mark alone decides nothing.
@@ -122,11 +115,10 @@ async function ah(args: ParsedArgs, ctx: C): Promise<number> {
   const who = self !== null ? `${pet}:${self}` : "a hand at the terminal";
   const receipt = await mergeSlot(args, rec, slot, line !== null ? { add: line } : { words: words!, base, who });
   if (receipt["decision"] === "put") {
-    // The slot's last writer names a later clash's other side; a lesson distilled into #/open sets the distill mark (otakiage burns
-    // only residue that landed before it). Both ride the sibling record, so the card's base holds.
-    await writeSide(args, "ah", rec, { [writerField(slot)]: who, ...(spoke === null ? {} : { [`span-${slot.slice(2)}`]: spoke }), ...(slot === DISTILL_SLOT ? { distilled: ctx.now().toISOString() } : {}) });
+    // A lesson distilled into #/kulana sets the distill mark on the shrine itself (otakiage burns only residue that landed before
+    // it); git and the store's CRDT keep who wrote the slot, so no writer field lands.
+    if (slot === DISTILL_SLOT) await writeFields(args, "ah", rec, { distilled: ctx.now().toISOString() });
   }
-  if (self !== null) await joinPresence(args, rec, self, ctx);
   emit(args, {
     ok: true, data: { pet, uri: rec.uri, slot, ...(spoke === null ? {} : { span: spoke }), ...receipt },
     human: () => console.log(`${String(receipt["decision"])}: ${rec.uri}${slot} (${String(receipt["bytes"])} bytes)\n  base: ${String(receipt["canonicalHash"] ?? "")}`),
@@ -146,12 +138,12 @@ const WEAVE_SHOWN = 5;
 const tailOf = (title: string): string => title.slice(title.lastIndexOf("/") + 1);
 
 /**
- * THE WEAVE SHOWS WHAT IS NEW (weave-shows-new): one read of the Spirit's stream and one of its inbox. An instance reads the
- * entries past its own cursor (one line per instance in the sibling record's `weave-heard` field) that another writer wrote; a
- * hand naming no instance reads the tail and holds no cursor. Soft: a door that answers nothing leaves the weave unread and never
+ * THE WEAVE SHOWS THE SIBLING BEATS: one read of the Spirit's stream and one of its inbox. An instance reads the tail of the
+ * entries another writer wrote; a hand naming no instance reads the tail whole. No cursor stands (the presence record and its
+ * `weave-heard` ledger burned with it; the stream tiddlers carry each breath). Soft: a door that answers nothing leaves the weave unread and never
  * stops the act that asked.
  */
-async function weaveHears(args: ParsedArgs, rec: Record_, pet: string, instance: string | null): Promise<Hearing | null> {
+async function weaveHears(args: ParsedArgs, pet: string, instance: string | null): Promise<Hearing | null> {
   try {
     const stream = weaveStreamOf(pet);
     const all: HeardEntry[] = [];
@@ -163,45 +155,28 @@ async function weaveHears(args: ParsedArgs, rec: Record_, pet: string, instance:
       after = typeof listed.output["next"] === "string" && listed.output["next"] !== "" ? listed.output["next"] : null;
       if (after === null) break;
     }
-    const order = streamOrderOf(all, stream);
-    const cursor = instance === null ? null : heardCursorOf(rec.sideFields[WEAVE_HEARD_FIELD], instance);
-    const all5 = freshOf(all, stream, cursor, instance === null ? null : sessionWriterOf(pet, instance));
-    // An instance sees its fresh beats oldest first, WEAVE_SHOWN at a time, and its cursor moves only past what showed.
-    const fresh = instance === null ? all5.slice(-WEAVE_SHOWN) : all5.slice(0, WEAVE_SHOWN);
-    const waiting = instance === null ? 0 : all5.length - fresh.length;
+    const siblings = freshOf(all, stream, instance === null ? null : sessionWriterOf(pet, instance));
+    // The newest WEAVE_SHOWN sibling beats show; the count names the rest.
+    const fresh = siblings.slice(-WEAVE_SHOWN);
+    const waiting = siblings.length - fresh.length;
     const asked = await tryDoor(args, { verb: "msg", args: { recipe: RECIPE, stream, read: "inbox" } });
     const inbox = asked.ok && Array.isArray(asked.output["inbox"]) ? (asked.output["inbox"] as Array<Record<string, unknown>>).map((e) => ({ title: String(e["title"] ?? ""), from: String(e["from"] ?? ""), note: String(e["note"] ?? "") })) : [];
     const shown = fresh;
     const lines = [
-      fresh.length === 0 ? `Weave ${stream}: no sibling beat new since ${instance === null ? "the tail" : "this instance's cursor"}.` : `Weave ${stream}: ${fresh.length + waiting} sibling beat${fresh.length + waiting === 1 ? "" : "s"} new since ${instance === null ? "the tail" : "this instance's cursor"}${waiting > 0 ? ` (the oldest ${fresh.length} below; ${waiting} more wait for your next ah)` : ""}:`,
+      fresh.length === 0 ? `Weave ${stream}: no sibling beat stands.` : `Weave ${stream}: ${fresh.length + waiting} sibling beat${fresh.length + waiting === 1 ? "" : "s"}${waiting > 0 ? ` (the newest ${fresh.length} below; ${waiting} older stand on the stream)` : ""}:`,
       ...shown.map((e) => `  ${tailOf(e.title)} · ${e.writer} · ${redactedText(e.note).slice(0, 200)}`),
       inbox.length === 0 ? "No msg pending." : `${inbox.length} msg pending (answer one with \`lares msg stream=${stream} re=<title> note=<line>\`):`,
       ...inbox.map((e) => `  ${tailOf(e.title)} · from ${e.from} · ${redactedText(e.note).slice(0, 200)}`),
     ];
-    const head = order.length === 0 ? null : order[order.length - 1]!.title;
-    const reached = waiting > 0 ? fresh[fresh.length - 1]!.title : head;
-    return { stream, fresh, inbox, head, order: order.map((e) => e.title), reached, lines };
+    return { stream, fresh, inbox, lines };
   } catch {
     return null;
   }
 }
 
-/** This instance's line in the sibling record's ledger moves to `title`: one small field, one write, no record per read. */
-async function weaveMove(args: ParsedArgs, label: string, rec: Record_, instance: string, title: string, order: readonly string[]): Promise<void> {
-  // A move goes forward only (an older om finishing after a newer ah never pulls the cursor back), and the ledger's cap evicts no awake instance.
-  await casFields(args, label, rec.side, (fields) => {
-    const current = heardCursorOf(fields[WEAVE_HEARD_FIELD], instance);
-    if (current === title || !movesForward(order, current, title)) return null;
-    const live = new Set(presenceRead(fields).map((a) => a.instance));
-    return { patch: { [WEAVE_HEARD_FIELD]: heardLedgerMove(fields[WEAVE_HEARD_FIELD], instance, title, live) } };
-  });
-}
-
 /**
  * `lares spirit ah <pet> text=<one line> [instance=<session>]` ~ A BEAT: the line lands on the Spirit's stream (the msg door's
- * landing, the instance's address as its writer), and the answer carries the sibling beats new since this instance's cursor and
- * the msgs pending. The cursor then moves to the stream's head as the read left it; a sibling beat that landed between the read
- * and the landing stays new for the next ah.
+ * landing, the instance's address as its writer), and the answer carries the newest sibling beats and the msgs pending.
  */
 async function weaveBeat(args: ParsedArgs, ctx: C, pet: string): Promise<number> {
   const file = wordOf(args.options["file"]);
@@ -212,20 +187,12 @@ async function weaveBeat(args: ParsedArgs, ctx: C, pet: string): Promise<number>
   if (fault !== null) throw new DoorUsage(`a beat holds one line of ${fault === "note-too-long" ? "300 characters or fewer; a longer thought rides a record the line points at" : "words"}: ${fault}`);
   const instance = wordOf(args.options["instance"]);
   if (instance !== null && !INSTANCE.test(instance)) throw new DoorUsage("instance= names a session id (letters, digits, '-' and '_')");
-  const rec = await foundedRecord(args, ctx, "ah", pet);
-  const heard = await weaveHears(args, rec, pet, instance);
+  await foundedRecord(args, ctx, "ah", pet);
+  const heard = await weaveHears(args, pet, instance);
   const stream = weaveStreamOf(pet);
   const landed = await door(args, "ah", "msg", { recipe: RECIPE, stream, note: redactedText(note), ...(instance === null ? {} : { writer: sessionWriterOf(pet, instance) }) });
   const title = String(landed["title"] ?? "");
-  const prev = typeof landed["prev"] === "string" && landed["prev"] !== "" ? landed["prev"] : null;
-  if (instance !== null) {
-    // The cursor takes the beat only where it follows the head the read saw; a sibling between the two keeps its beat new.
-    // Where beats wait unshown, the cursor stops at the last one shown.
-    const cursor = heard === null ? null : heard.reached !== heard.head ? heard.reached : prev === heard.head ? title : heard.head;
-    if (String(landed["decision"] ?? "") === "put" && cursor !== null) await weaveMove(args, "ah", rec, instance, cursor, heard!.order);
-    await joinPresence(args, rec, instance, ctx);
-  }
-  const lines = [`beat: ${tailOf(title)} on ${stream}`, ...(heard === null ? [`Weave ${stream}: unread this time; read it: lares get filter='[lares.fresh[${stream}],[${instance ?? "<instance>"}]]'`] : heard.lines)];
+  const lines = [`beat: ${tailOf(title)} on ${stream}`, ...(heard === null ? [`Weave ${stream}: unread this time; read it: lares get filter='[prefix[${streamRootOf(stream)}-]has[note]]'`] : heard.lines)];
   emit(args, { ok: true, data: { pet, stream, title, decision: landed["decision"] ?? null, fresh: (heard?.fresh ?? []).map((e) => ({ title: e.title, writer: e.writer, note: e.note })), inbox: heard?.inbox ?? [], text: lines.join("\n") }, human: () => console.log(lines.join("\n")) });
   return 0;
 }
@@ -286,5 +253,5 @@ async function streamFamilyStands(args: ParsedArgs, pet: string): Promise<boolea
   return tiddlersOf(listed).length > 0;
 }
 
-return { ah, weaveHears, weaveMove, openCluesLine, streamEntries, foldPut, streamFamilyStands, STREAM_FOLD_SLOT };
+return { ah, weaveHears, openCluesLine, streamEntries, foldPut, streamFamilyStands, STREAM_FOLD_SLOT };
 }

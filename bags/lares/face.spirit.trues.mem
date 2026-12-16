@@ -16,9 +16,9 @@ uri-path  = "face.spirit.trues"
 
 ! face.spirit.trues ~ ah ~ one slot replaced or one line added, base-checked
 
-`lares spirit ah <pet> slot='#/<name>'` replaces the slot's whole body from one source (`file=<path|->` or `text=<words>`) or adds one line at its end (`add=<line>`). A whole-slot write from an AI seat names the slot digest it read (`base=`, 16 hex); where the slot moved since, both versions land in a marked conflict stanza for hum to settle, and an `add=` re-reads past a conflict so a sibling's line survives. The stack slot `#/has` takes one cap per `add=`. `instance=` names the writer, joins the presence, and refuses during that instance's crossing.
+`lares spirit ah <pet> slot='#/<name>'` replaces the slot's whole body from one source (`file=<path|->` or `text=<words>`) or adds one line at its end (`add=<line>`). A whole-slot write from an AI seat names the slot digest it read (`base=`, 16 hex); where the slot moved since, both versions land in a marked conflict stanza for hum to settle, and an `add=` re-reads past a conflict so a sibling's line survives. The stack slot `#/has` takes one cap per `add=`. `instance=` names the writer; no record holds or orders instances (the presence record burned whole, lar:///ha.ka.ba/memory/rulings/the-shrine-carries-the-lifecycle), and a `#/kulana` write sets the distill mark on the shrine's own `distilled` field.
 
-`lares spirit ah <pet> text=<one line> instance=<session>` (no slot) lands a beat on the Spirit's stream as that instance and answers the sibling beats new since the instance's cursor and the msgs pending, then moves the cursor (one line per instance in the `weave-heard` field of the Spirit's presence record).
+`lares spirit ah <pet> text=<one line> instance=<session>` (no slot) lands a beat on the Spirit's stream as that instance and answers the newest sibling beats (its own left out) and the msgs pending; no cursor stands.
 
 The `new=true` mode lands a whole shrine from one source. Words pass the strict secret-shape guard first.
 
@@ -31,7 +31,7 @@ The `new=true` mode lands a whole shrine from one source. Words pass the strict 
 ```memetic-wikitext
 <<has entity=`example` name=`add-line` params=`pet/lares-alpha slot/#/open add/[[the next road]] ~ one line lands at the slot's end`>>
 <<has entity=`example` name=`replace` params=`pet/lares-alpha slot/#/open file/open.txt base/<digest> ~ the slot's whole body, under the digest read`>>
-<<has entity=`example` name=`beat` params=`pet/weave text/[[writer: green]] instance/s-01 ~ the beat lands and the answer names the sibling beats new since the cursor`>>
+<<has entity=`example` name=`beat` params=`pet/weave text/[[writer: green]] instance/s-01 ~ the beat lands and the answer names the newest sibling beats`>>
 ```
 
 <<~/ahu>>
@@ -49,9 +49,9 @@ The `new=true` mode lands a whole shrine from one source. Words pass the strict 
 <<has entity=`arg` name=`text` params=`takes/words ~ the slot's whole body, as words`>>
 <<has entity=`arg` name=`add` params=`takes/line ~ one line at the slot's end; a cap line on #/has`>>
 <<has entity=`arg` name=`base` params=`takes/digest ~ the slot digest this instance read (16 hex); an AI seat's whole write needs it`>>
-<<has entity=`arg` name=`instance` params=`takes/session-id ~ the writing instance; joins the presence`>>
+<<has entity=`arg` name=`instance` params=`takes/session-id ~ the writing instance`>>
 <<has entity=`arg` name=`new` params=`kind/switch ~ land a whole shrine from one source`>>
-<<has entity=`arg` name=`span` params=`takes/rank ~ the scale this write speaks at (pulse · beat · measure · arc · theme, a level 0..20 or N/rank); it lands as span-<slot> beside the slot's last writer, apart from the aperture a call takes in`>>
+<<has entity=`arg` name=`span` params=`takes/rank ~ the scale this write speaks at (pulse · beat · measure · arc · theme, a level 0..20 or N/rank); it rides back in the answer and lands no field, apart from the aperture a call takes in`>>
 ```
 
 <<~/ahu>>
@@ -70,7 +70,7 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~ ahu slot=`#/refuses`>>
 
-!! refuses ~ usage · spirit-pet-malformed · spirit-cap-malformed · spirit-base-needed · spirit-slot-held · spirit-slot-over-budget · spirit-crossing · spirit-exists · spirit-secret-shaped · spirit-write-refused
+!! refuses ~ usage · spirit-pet-malformed · spirit-cap-malformed · spirit-base-needed · spirit-slot-held · spirit-slot-over-budget · spirit-exists · spirit-secret-shaped · spirit-write-refused
 
 ```memetic-wikitext
 <<has entity=`refusal` name=`usage` params=`cure/[[face.spirit.trues pet/lares-alpha slot/#/open add/<line>]] ~ no source, two sources, a malformed slot, base or instance`>>
@@ -79,7 +79,6 @@ Testimony: the door checks; this slot grants nothing.
 <<has entity=`refusal` name=`spirit-base-needed` params=`cure/[[face.spirit.trues pet/lares-alpha slot/#/open file/<path> base/<digest>]] ~ an AI seat's whole-slot write names the digest it read`>>
 <<has entity=`refusal` name=`spirit-slot-held` params=`~ a card answers through its fields; the slot names no card field`>>
 <<has entity=`refusal` name=`spirit-slot-over-budget` params=`~ the waking slot would grow past its cap; fold first`>>
-<<has entity=`refusal` name=`spirit-crossing` params=`~ the instance stands between its precompact mark and its next wake`>>
 <<has entity=`refusal` name=`spirit-exists` params=`~ new=true meets a shrine already standing`>>
 <<has entity=`refusal` name=`spirit-secret-shaped` params=`~ the words hold secret-shaped strings; nothing landed`>>
 <<has entity=`refusal` name=`spirit-write-refused` params=`~ the tiddler door answered no put; read the record`>>
@@ -123,6 +122,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;TK1K4OcQ-jg5KtN1cIlwe4QGhOhM4k6lVWWJXxs3DFo`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;_YdG4HQQYHkPomkYAF9jSsYi7__EqPEXGL1nz6KUNyg`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -242,7 +242,7 @@ export function compactionAsk(pet, inherits = null) {
 export const PRECOMPACT_CHARS = 9_800;
 
 /**
- * The PreCompact text, in the crossing's order: the card's #/kulana read to the outgoing instance first (the CLI cuts
+ * The PreCompact text, in the handover's order: the card's #/kulana read to the outgoing instance first (the CLI cuts
  * it short enough that the ask still lands), then the carry ask in fixed slots, a manual /compact's own instructions
  * echoed, then the entries in play.
  */
@@ -293,7 +293,7 @@ export function digestsOf(raw) {
 
 /** A session's counter: the stops seen, a landing left unfiled, the title the session carried. */
 export function readState(path) {
-  const none = { turns: 0, unfiled: null, title: null, pet: null, offer: null, epoch: null, every: TRUE_UP_EVERY, digests: {} };
+  const none = { turns: 0, unfiled: null, title: null, pet: null, offer: null, every: TRUE_UP_EVERY, digests: {} };
   if (path === null) return none;
   try {
     const s = JSON.parse(readFileSync(path, "utf8"));
@@ -301,7 +301,7 @@ export function readState(path) {
       turns: Number.isSafeInteger(s?.turns) ? s.turns : 0, unfiled: typeof s?.unfiled === "string" ? s.unfiled : null,
       title: typeof s?.title === "string" ? s.title : null, pet: typeof s?.pet === "string" && PET.test(s.pet) ? s.pet : null,
       offer: typeof s?.offer === "string" && PET.test(s.offer) ? s.offer : null,
-      epoch: Number.isSafeInteger(s?.epoch) ? s.epoch : null, every: Number.isSafeInteger(s?.every) && s.every > 0 ? s.every : TRUE_UP_EVERY,
+      every: Number.isSafeInteger(s?.every) && s.every > 0 ? s.every : TRUE_UP_EVERY,
       digests: digestsOf(s?.digests),
     };
   } catch { return none; }

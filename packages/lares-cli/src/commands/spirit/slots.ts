@@ -1,5 +1,5 @@
 /** DAM: imports the spirit shrine and stack laws and injected door reads; holds no state. */
-import { CAS_ROUNDS, SPIRIT_RECIPE, SpiritRefusal, bytesOf, cardField, guardWords, shq, slotBody, slotDigest, slotMissing, slotWriteBody, spiritIdOf, writerField, type SideWrite, type SlotWrite, type SpiritRecord } from "@lararium/mesh/spirit-shrine";
+import { CAS_ROUNDS, SPIRIT_RECIPE, SpiritRefusal, bytesOf, cardField, guardWords, shq, slotBody, slotDigest, slotMissing, slotWriteBody, spiritIdOf, type FieldWrite, type SlotWrite, type SpiritRecord } from "@lararium/mesh/spirit-shrine";
 import { STACK_SLOT, spiritOf, stackBody, stackOf, stackWrite } from "@lararium/mesh/spirit-stack";
 import type { ParsedArgs } from "../../parse-args.js";
 import { summonedStream, summonedStreamRef } from "../../summoned-stream.js";
@@ -32,13 +32,12 @@ export async function appendToStream(door: Door, args: ParsedArgs, at: { readonl
 }
 
 export function slots(door: Door, recordOf: RecordRead) {
-const fieldsOf = async (args: ParsedArgs, label: string, title: string): Promise<Record<string, string>> => (await recordOf(args, label, title)).fields;
 /**
  * A COMPARE-AND-SWAP ON THE RECORD'S FIELDS. Each round reads the fields and their live hash, asks `change` what to write over
  * them (null writes nothing), and puts under that hash as its base; a record that moved meanwhile answers `conflict`, and the
  * round reads again, bounded. Answers the fields the write landed over.
  */
-async function casFields(args: ParsedArgs, label: string, uri: string, change: (fields: Record<string, string>) => SideWrite): Promise<Record<string, string>> {
+async function casFields(args: ParsedArgs, label: string, uri: string, change: (fields: Record<string, string>) => FieldWrite): Promise<Record<string, string>> {
   for (let round = 0; round < CAS_ROUNDS; round++) {
     const { fields, hash } = await recordOf(args, label, uri);
     const wants = change(fields);
@@ -57,11 +56,6 @@ async function casFields(args: ParsedArgs, label: string, uri: string, change: (
 /** Patch the record's own fields (and unset some), under its live hash. */
 async function writeFields(args: ParsedArgs, label: string, rec: Record_, patch: Record<string, string>, unset: readonly string[] = []): Promise<void> {
   await casFields(args, label, rec.uri, () => ({ patch, unset }));
-}
-
-/** Patch the card's sibling record (presence, epoch, crossing, distill mark, last writers), under its live hash; never the card. */
-async function writeSide(args: ParsedArgs, label: string, rec: Record_, patch: Record<string, string>, unset: readonly string[] = []): Promise<void> {
-  await casFields(args, label, rec.side, () => ({ patch, unset }));
 }
 
 /** The record's stable key: its `spirit-id`, minted once from its address and the base it first answered. */
@@ -128,7 +122,7 @@ const baseNamed = (receipt: Record<string, unknown>): Record<string, unknown> =>
  * A SIBLING'S WORDS SURVIVE. `add=` appends one line over the slot as it stands, re-reading past a conflict, so additions from
  * many instances commute. A whole-slot replace compares at SLOT grain: it names the digest of the slot it read (`base=`, as om or
  * the last ah handed it back); where the slot still reads that digest it writes, re-reading past a conflict elsewhere on the
- * card; where the slot moved since, both versions land in a conflict stanza naming this writer and the slot's last writer. A
+ * card; where the slot moved since, both versions land in a conflict stanza naming this writer and the words that stood. A
  * stanza holds at most twice the slot's budget and the record's own. Only a record that keeps moving past the rounds refuses.
  */
 async function mergeSlot(args: ParsedArgs, rec: Record_, slot: string, write: SlotWrite): Promise<Record<string, unknown>> {
@@ -138,7 +132,8 @@ async function mergeSlot(args: ParsedArgs, rec: Record_, slot: string, write: Sl
   const seen = "words" in write ? (write.base ?? slotDigest(first.body)) : null;
   for (let round = 0; round < CAS_ROUNDS; round++) {
     const clash = seen !== null && slotDigest(read.body) !== seen;
-    const last = clash ? (await fieldsOf(args, "ah", rec.side))[writerField(slot)] || `the words standing at ${slotDigest(read.body)}` : "";
+    // The other side of a clash: the words that stood (git and the store's CRDT keep who wrote them; no writer field stands).
+    const last = clash ? `the words standing at ${slotDigest(read.body)}` : "";
     const body = slotWriteBody(slot, read.body, write, clash, last);
     guardWords(rec, slot, read.body, body);
     const receipt = await patchSlot(args, "ah", rec, slot, body, read.base);
@@ -156,5 +151,5 @@ async function mergeSlot(args: ParsedArgs, rec: Record_, slot: string, write: Sl
 }
 
 
-return { casFields, writeFields, writeSide, keyOf, readSlot, patchSlot, mergeSlot };
+return { casFields, writeFields, keyOf, readSlot, patchSlot, mergeSlot };
 }
