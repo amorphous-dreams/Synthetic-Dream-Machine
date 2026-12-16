@@ -255,8 +255,10 @@ test("a summoned bench holds while its body lives or its summons stands open, re
   equal(git("-C", bench, "branch", "--show-current"), "bench/throwaway");
   await rejects(provisionBench("bench/throwaway", opts), /a body still works there/);
   const mirror = git("-C", bench, "rev-parse", "--git-common-dir");
-  // The sweep reads a wiki of its own: the house's forge wiki (its kilo pointer, its facts) never decides a scratch bench.
-  const sweep = (edges) => reap({ cwd: root, sources: [{ repo: mirror, roots: [benches] }], edges: () => edges, held: claimHeld, house: (streams) => seedStreams(memoryWiki(), streams), out: () => {} });
+  // Vulcan's records rest in one wiki the test holds across its sweeps: the default reads (and writes) the host's house through the
+  // lares CLI, which a CI runner lacks ("every bench kept") and an operator's host must never take a throwaway bench's facts into.
+  const vulcan = memoryWiki();
+  const sweep = (edges) => reap({ cwd: root, sources: [{ repo: mirror, roots: [benches] }], edges: () => edges, held: claimHeld, house: (streams) => seedStreams(vulcan, streams), out: () => {} });
   await sweep([]);
   equal(existsSync(bench), true);
   const exited = new Promise((resolve) => body.once("exit", resolve)); body.kill(); await exited;
