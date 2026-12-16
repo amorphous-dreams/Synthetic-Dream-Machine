@@ -652,6 +652,8 @@ export const WARD_KEY_POP_DOMAIN = mint("ward-key-pop");
 export const VESSEL_FACE_TAG_SEED_DOMAIN = mint("vessel-face-tag-seed");
 /** What the per-face tag key signs: the admission it rides (group and device atom), so a tag never vouches for another admission or face. */
 export const VESSEL_FACE_TAG_PROOF_DOMAIN = mint("vessel-face-tag-proof");
+/** The stable key of an island, one group holding one space: (group kind, group id, space slug), never the recipe fingerprint. */
+export const ISLAND_KEY_DOMAIN = mint("island-key");
 
 /**
  * Every domain this house mints, in declaration order. DERIVED: each `mint` and `frozen` call above lands

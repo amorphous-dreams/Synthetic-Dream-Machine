@@ -73,6 +73,7 @@ export async function assemblePersonaGroupRing(input: PersonaGroupRingInput): Pr
   const prefix = `${FACE_GRANT_PREFIX}${group}/`;
 
   return makePersonaGroupIdentityRing({
+    personaGroupId: group,                    // the ring holds the face's group: every island this fleet holds keys off it
     governs: (documentId) => governedDocIds.has(documentId),
     ...(input.isOwnHand ? { isOwnHand: input.isOwnHand } : {}),
     provenVesselKey: (peerId) => provenVesselKeyOf(input.provenKeyOf(peerId)),

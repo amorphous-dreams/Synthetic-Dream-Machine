@@ -204,6 +204,7 @@ export {
   makePersonaGroupIdentityRing, governedPlaneDocIds, provenVesselKeyOf,
   type PersonaGroupIdentityRing, type PersonaGroupGrantReading, type PlaneCatalog,
 } from "./persona-group-ring.js";
+export { ISLAND_GROUP_KINDS, ISLAND_KEY_DOMAIN, islandBookOf, islandKeyOf, type Island, type IslandBook, type IslandGroup, type IslandRing } from "./island.js";
 export * from "./leaf-peer-proof.js";
 export * from "./sibling-channel.js";
 export * from "./persona-group-secret.js";

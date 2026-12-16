@@ -1008,6 +1008,10 @@
       "import": "./dist/persona-glamour.js",
       "types": "./dist/persona-glamour.d.ts"
     },
+    "./island": {
+      "import": "./dist/island.js",
+      "types": "./dist/island.d.ts"
+    },
     "./persona-group-ring": {
       "import": "./dist/persona-group-ring.js",
       "types": "./dist/persona-group-ring.d.ts"
