@@ -232,4 +232,23 @@ describe("the settle door's ask, off status's args (step-5b §N)", () => {
     expect(floorSettledLine(title, { settled: true, floor: "f".repeat(64) })).toBe(`floor status → SETTLED: the floor ${"f".repeat(64)} carries ${title}`);
     expect(floorSettledLine(title, { settled: false, why: "withdrawn" })).toMatch(/^floor status → WITHDRAWN: /);
   });
+
+  test("RED (floor.road.reads-whole): a pin standing on a local floor names its base, its seed and its settle state; a seed whose skins it carries waits on the held engine alone", () => {
+    const moved = (r: "engine" | "grammar" | "lararium" | "plugins" | "floor") => ({ ratchet: r, record: "a", other: "b", reading: "moved" as const });
+    const lines = floorStatusLines({
+      nexus: "aid-of-the-nexus", pinSource: "accepted",
+      pinned: { kind: "floor-pin", nexus: "aid-of-the-nexus", release: null, manifest: "7".repeat(64), took: [], local: { base: "8".repeat(64), receipt: "9".repeat(64), prior: null, state: "staged" } },
+      board: "absent", newest: null, heads: [], descends: null, fastForward: false, path: [], refused: [],
+      genesis: {
+        record,
+        seed: { cid: "c".repeat(64), onPin: true, ratchets: [moved("engine"), moved("grammar"), moved("lararium"), same("plugins"), moved("floor")] },
+        floorPin: null, line: "",
+      },
+    } as never);
+    const pinned = lines.find((l) => l.startsWith("  pinned:  "))!;
+    expect(pinned).toContain(`local floor over ${"8".repeat(16)}… · seed ${"9".repeat(16)}… · staged`);
+    const seed = lines.find((l) => l.startsWith("  seed (offered):"))!;
+    expect(seed).toContain("the pin already carries this seed's skins over the base's engine; the engine alone stays held");
+    expect(seed).not.toContain("a newer seed waits");
+  });
 });

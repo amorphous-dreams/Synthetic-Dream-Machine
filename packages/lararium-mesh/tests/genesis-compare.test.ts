@@ -111,7 +111,21 @@ describe("the floor pin beside the founding record", () => {
 
     const parserMoved = await offerOf(entries.map((r) => (r.id === LARES_MEMETIC_WIKITEXT_PLUGIN_URI ? { ...r, sha256: "f".repeat(64) } : r)));
     const moved = compareSeedToFoundingRecord({ record: seed, floorPin: { manifestCid: "a".repeat(64), manifest: { ...genesisFloor, plugins: parserMoved.cid }, offering: parserMoved.offering } });
-    expect(ratchetWords(moved.floorPin!)).toBe("engine same · grammar moved · lararium same · plugins moved · floor moved");
+    // The plugins ratchet reads the operator's region on both sides: a parser move reads grammar alone, as the seed side reads it.
+    expect(ratchetWords(moved.floorPin!)).toBe("engine same · grammar moved · lararium same · plugins same · floor moved");
+  });
+
+  it("RED (floor.road.reads-whole): a house-only move reads `lararium moved · plugins same` on the pin as on the seed beside it, never `plugins moved` on one side alone", async () => {
+    const seed = shipped();
+    const record = foundingRecordDigests(seed);
+    const entries = floorMountBlobEntries(Object.values(seed.blobs) as Array<{ id: string; version: string; sha256: string; mimeType: string }>);
+    expect(entries.some((r) => r.id === LARES_LARARIUM_PLUGIN_URI), "the shipped boot set carries the house plugin").toBe(true);
+    const houseMoved = await offerOf(entries.map((r) => (r.id === LARES_LARARIUM_PLUGIN_URI ? { ...r, sha256: "d".repeat(64) } : r)));
+    const movedSeed = { ...seed, blobs: Object.fromEntries(Object.entries(seed.blobs).map(([k, b]) => [k, b.id === LARES_LARARIUM_PLUGIN_URI ? { ...b, sha256: "d".repeat(64) } : b])) };
+    const read = compareSeedToFoundingRecord({ record: seed, seed: movedSeed, floorPin: { manifestCid: "a".repeat(64), manifest: { engine: record.engine!, plugins: houseMoved.cid }, offering: houseMoved.offering } });
+    expect(ratchetWords(read.seed!)).toContain("lararium moved · plugins same");
+    expect(ratchetWords(read.floorPin!)).toBe("engine same · grammar same · lararium moved · plugins same · floor moved");
+    expect(read.seedOnPin, "the pin carries the seed's skins").toBe(true);
   });
 
   it("a pin whose offering did not read names grammar and plugins absent, never same", () => {
