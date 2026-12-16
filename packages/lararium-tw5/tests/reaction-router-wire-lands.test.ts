@@ -88,4 +88,18 @@ describe("papalohe wire lands as a record", () => {
     expect(new Set(writes).size).toBe(2);
     expect(writes.every((t) => t.startsWith(`${B}/msg/Ring/`))).toBe(true);
   });
+
+  // kilo's Background-Filter-Creep: a change reads the wires on its own source alone, never the flat list of every wire.
+  test("a change reads its source's wires off the index, never the whole binding list", () => {
+    const tiddlers = new Map<string, Record<string, unknown>>([[CARRIER, { title: CARRIER, text: WIRE }], [A, { title: A }], [B, { title: B }]]);
+    const { wiki, writes, fired, change } = fakeWiki(tiddlers);
+    (globalThis as { $tw?: unknown }).$tw = { wiki };
+    startup();
+    const graph = getReactionGraph()!;
+    Object.defineProperty(graph, "bindings", { get: () => { throw new Error("the whole wire list walked on a change"); } });
+    tiddlers.set(A, { title: A, state: "lit" });
+    change({ [A]: { modified: true } });
+    expect(writes).toEqual([papaloheMsgTitle({ fromUri: A, toUri: B, listenable: "Lit", subscribable: "Ring" })]);
+    expect(fired).toContainEqual(expect.objectContaining({ uri: A, listenable: "Lit" }));
+  });
 });

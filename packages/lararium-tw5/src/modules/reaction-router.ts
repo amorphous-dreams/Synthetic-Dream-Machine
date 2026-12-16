@@ -153,8 +153,8 @@ export function deliverWires(wiki: TW5Wiki, graph: ReactionGraph, uri: string): 
   if (!source) return [];
   const head = sourceHead(source.fields as Record<string, unknown>);
   const written: string[] = [];
-  for (const b of graph.bindings) {
-    if (b.fromUri !== uri || b.toUri === uri) continue;
+  for (const b of graph.bindingsFrom(uri)) {
+    if (b.toUri === uri) continue;
     const title = papaloheMsgTitle(b);
     if (title === uri) continue;
     if (wiki.getTiddler(title)?.fields["caused-by"] === head) continue;
@@ -182,7 +182,8 @@ interface Reaction {
  * Fire tm-verse-event for every unique listenable on uri.
  *
  * Collects listenables from two sources:
- *   1. ReactionGraph bindings (papalohe wires) where fromUri === uri
+ *   1. ReactionGraph bindings (papalohe wires) where fromUri === uri, read off the source index (`bindingsFrom`): the cost
+ *      grows with the wires on the changed uri, never with every wire the wiki holds
  *   2. Tiddler `verb` field — fires verb dispatch ONLY when the tiddler ALSO carries a
  *      truthy `lares-dispatch` marker (a genuine DOM summon). The verb machinery's own
  *      lar:-titled writes (invocations `…/verbs/<id>`, outcomes `vessel/answers/outcomes/<id>`, held in memory)
@@ -197,9 +198,7 @@ interface Reaction {
 function fireReactionsForUri(wiki: TW5Wiki, graph: ReactionGraph, uri: string): void {
   const listenables = new Map<string, Reaction>();
 
-  for (const b of graph.bindings) {
-    if (b.fromUri === uri) listenables.set(b.listenable, {});
-  }
+  for (const b of graph.bindingsFrom(uri)) listenables.set(b.listenable, {});
 
   // Verb dispatch: read verb + listenable directly from tiddler fields — gated on the
   // dispatch-intent marker so only genuine summons fire (the loop-break, #48).
