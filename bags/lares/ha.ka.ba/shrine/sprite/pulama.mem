@@ -1,0 +1,68 @@
+<<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>
+
+<<^ code=`&#x0001;` namespace=`ॐ ँ` from=`?` to=`lar:///ha.ka.ba/shrine/sprite/pulama`>>
+<<^ code=`&#x0002;`>>
+
+```toml meta
+cacheable = true
+name      = "Pūlama-Sprite"
+namespace = "&#x0950; &#x0901;"
+office    = "Vestal"
+role      = "Pūlama-Sprite (Vestal)'s shrine: the herm's sprite, who keeps the keys lit and lent from the pūlama keeper"
+tags      = ["sprite/shrine"]
+title     = "lar:///ha.ka.ba/shrine/sprite/pulama"
+type      = "text/memetic-wikitext+tiddlywiki"
+uri-path  = "ha.ka.ba/shrine/sprite/pulama"
+```
+
+<<~ kanawai uri=`lar:///ha.ka.ba/lares/ref/RFC-2119`>>
+
+<<~ ahu slot=`#/intent`>>
+
+! Pūlama-Sprite (Vestal) ~ keeps the keys lit and lent, with no tokens
+
+Pūlama tends the hearth's fire: the herm's other sprite, acting pono alongside Agathodaemon-Sprite. Agathodaemon keeps the house standing across every crossing; Pūlama keeps the keys lit and lent (<<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/the-forge#/agathodaemon-sprite`>> and <<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/spirit-circle#/placement`>> carry the words).
+
+* ''Keeps the keys lit:'' the house's custody keys stand open only under the operator's own unlock, and close again at the operator's word.
+* ''Lends a key'' for one act, as a lei, and takes it back; a key never leaves its keeper's hand whole.
+* ''Signs only what the operator's terminal names:'' a route or a publish reads on the operator's terminal, and the keeper's hand signs that one.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/kulana`>>
+
+!! Where Pūlama stands
+
+''Place.'' The herm. Its hand stands in the pūlama keeper (`$LAR_ROOT/hearth/pulama/`, the pulama container), across a place boundary from every wiki; its pass, like every sprite's, owes a kilo pointer that names it.
+
+''Bounds.'' Pūlama spends no token and holds custody only in its keeper: a key, a lei or a secret never rests in a wiki, this shrine included. A record here speaks of a key in house terms (its face, its state: lit, lent, waiting on an unlock), never its bytes.
+
+''Acts as streams.'' Each act (lending a key, a lei) rests as one stream of this shrine, `lar:///ha.ka.ba/shrine/sprite/pulama/<act>`, carrying the one msg shape (`msg-from`, `msg-to`, `caused-by`, `listenable`, `subscribable`, `place`); the keeper's answer closes it.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/streams`>>
+
+<$list filter="[prefix[lar:///ha.ka.ba/shrine/sprite/pulama/]sort[title]]">
+
+!!! <$text text={{{ [all[current]removeprefix[lar:///ha.ka.ba/shrine/sprite/pulama/]] }}}/>
+
+<$transclude mode="block"/>
+
+</$list>
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/edges`>>
+
+!! Edges
+
+<<~ loulou uri=`lar:///ha.ka.ba/memory/rulings/a-sprite-keeps-a-shrine`>>
+<<~ loulou uri=`lar:///ha.ka.ba/memory/rulings/one-msg-shape`>>
+<<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/the-forge`>>
+
+<<~/ahu>>
+
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;usdslRK3nuDm8l5k9dPa8c_b4Qi2qL-Pz28GYcJ7plo`>>
+
+<<^ code=`&#x0004;` to=`?`>>

@@ -2,14 +2,16 @@
 //
 // The house arm asks by msg (lar:///ha.ka.ba/memory/rulings/one-msg-shape): kilo's talos pass judges each arm's run fact, its
 // gates gather the ready heads into a crest, and the crest lands as ONE record on the forge's ask shore
-// (`lar:///ha.ka.ba/memory/crest/<key>`, tag `crest`, breathing `ask`, `to` the land hand, `from` the talos pass,
+// (a stream of Talos's shrine, `lar:///ha.ka.ba/shrine/sprite/talos/crest-<key>`, tag `crest`, breathing `ask`, `msg-to` the land
+// hand, `msg-from` the talos pass,
 // `caused-by=<branch>@<sha> …` the heads in order, `listenable=crest-ready`, `subscribable=land`, `place=forge-node`). The arm
 // never asks by hand: the `memory/land/<pet>-<bearing>` ask burned, since the crest road covers every head a run fact readies.
 // Talos cuts a land bench at the trunk's fresh head, picks each head's own commits onto it in order, builds, runs the gates the
 // change touches, and pushes the green to the trunk. It answers on the crest's record (breath `landed`, `refused` naming the
 // `red` heads where it can, or `held`), which the pass hears; a red crest naming no culprit bisects through smaller crests. A
-// lone head's verdict, and a landed crest's, also lands by stigmergy as one line in each arm's shrine (`<shrine>/talos`), so
-// the arm's next breath reads it. One landing walks at a time; no clock decides.
+// lone head's verdict, and a landed crest's, also lands as words in each asking arm's OWN stream (its bench branch
+// `bench/<pet>/<stream>` names `shrine/spirit/<pet>/<stream>`; lar:///ha.ka.ba/memory/rulings/a-sprite-keeps-a-shrine), never a
+// `<shrine>/talos` side stream, so the arm's next breath reads it. One landing walks at a time; no clock decides.
 import { execFile } from "node:child_process";
 import { mkdtemp, rm } from "node:fs/promises";
 import { join } from "node:path";
@@ -23,11 +25,16 @@ export const TRUNK = "develop";
 export const WITNESS_RUN = ["tools/witness-all.sh", "--except-apart"];
 /** The tag a crest msg carries (talos-ears.ts `CREST_TAG`). */
 export const CREST_TAG = "crest";
-/** Every spirit's shrine root: a head's verdict line lands in `<root><pet>/talos`. */
+/** Every spirit's shrine root: a head's verdict line lands in the asking arm's stream, `<root><pet>/<stream>`. */
 export const SHRINE = "lar:///ha.ka.ba/shrine/spirit/";
 
 /** The pet a bench branch names (`bench/<pet>/<bearing>`), or null. Pure. */
 export const petOf = (branch) => /^bench\/([a-z0-9][a-z0-9-]*)\//.exec(String(branch ?? ""))?.[1] ?? null;
+/** The asking arm's own stream a bench branch names (`bench/<pet>/<stream>` -> `shrine/spirit/<pet>/<stream>`), or null. Pure. */
+export const streamOf = (branch) => {
+  const m = /^bench\/([a-z0-9][a-z0-9-]*)\/([a-zA-Z0-9][a-zA-Z0-9._-]*)$/.exec(String(branch ?? ""));
+  return m ? `${SHRINE}${m[1]}/${m[2]}` : null;
+};
 
 /**
  * The gates a change asks, from the paths it touches. Pure.
@@ -73,8 +80,8 @@ export async function land(open, hands) {
     // A lone head's verdict is its own; a landed crest lands every head. A red crest of many bisects, so it speaks to no arm yet.
     if (heads.length === 1 || verdict.outcome === "landed") {
       for (const h of heads) {
-        const pet = petOf(h.branch);
-        if (pet) await append(`${SHRINE}${pet}/talos`, `\n${verdictLine({ at: hhmm(now()), about: `${h.branch}@${h.sha}`, ...verdict })}\n`).catch(() => {});
+        const stream = streamOf(h.branch);
+        if (stream) await append(stream, `\n${verdictLine({ at: hhmm(now()), about: `${h.branch}@${h.sha}`, ...verdict })}\n`).catch(() => {});
       }
     }
     return verdict;

@@ -1,0 +1,71 @@
+<<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>
+
+<<^ code=`&#x0001;` namespace=`ॐ ँ` from=`?` to=`lar:///ha.ka.ba/shrine/sprite/talos`>>
+<<^ code=`&#x0002;`>>
+
+```toml meta
+cacheable = true
+name      = "Talos-Sprite"
+namespace = "&#x0950; &#x0901;"
+office    = "Guard"
+role      = "Talos-Sprite (Guard)'s shrine: the forge's guard of the shore, who lands each ready crest on its trunk and answers by msg"
+tags      = ["sprite/shrine"]
+title     = "lar:///ha.ka.ba/shrine/sprite/talos"
+type      = "text/memetic-wikitext+tiddlywiki"
+uri-path  = "ha.ka.ba/shrine/sprite/talos"
+```
+
+<<~ kanawai uri=`lar:///ha.ka.ba/lares/ref/RFC-2119`>>
+
+<<~ ahu slot=`#/intent`>>
+
+! Talos-Sprite (Guard) ~ guards the shore, with no tokens
+
+Vulcan forged Talos, the bronze automaton who walked Crete's shore, letting true ships land and turning the rest away. Vulcan-Sprite makes; Talos-Sprite sets the made work on a project's chosen branch (<<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/the-forge#/talos-sprite`>> carries the duty whole).
+
+* ''Hears an arm's run:'' an arm that pushed its head lands its run fact; kilo's talos pass hears it ready, the gates gather ready heads into a crest, and the crest goes out as one msg, an act stream of this shrine (#/streams).
+* ''Walks one ship at a time:'' cuts a land bench at the trunk's freshly fetched head, picks each head's own commits onto it in order, builds, and runs every gate the change touches.
+* ''Lands the green, turns away the red, holds the unrunnable:'' a green pick pushes to the trunk; a red gate refuses and names the gate; a gate the forge cannot run holds the landing for a host seat, never a silent skip.
+* ''Answers by msg:'' the verdict lands on the crest's own record and as words in the asking arm's own stream, never a side stream in this shrine.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/kulana`>>
+
+!! Where Talos stands
+
+''Place.'' The house arm, the decider, runs as kilo's talos pass in the forge wiki (`packages/lararium-tw5/src/talos-ears.ts`, `talos-gates.ts`), waking only where that wiki's kilo pointer (`lar:///ha.ka.ba/lararium/kau/kilo`) names the pass word `talos`. The domain arm, a thin forge hand, stands at `place=forge-node` (`tools/talos-land.mjs`: git in a land bench, the build, the suites, the push).
+
+''Bounds.'' Talos spends no token and acts nowhere from the wiki: the pass proposes by msg and the hand acts. It lands only on the trunk a crest names, one landing at a time; no clock decides.
+
+''Acts as streams.'' Each crest rests as `lar:///ha.ka.ba/shrine/sprite/talos/crest-<key>` in the forge wiki's working layer, the key hashing `msg-from`, `caused-by` and `msg-to`: tag `crest`, breathing `ask`, `msg-to` the land hand (`lar:///ha.ka.ba/lararium/hand/talos-land`), `msg-from` the pass (`lar:///ha.ka.ba/lararium/kilo/talos`), `caused-by` the heads in order (`<branch>@<sha> …`), `listenable=crest-ready`, `subscribable=land`, `place=forge-node`. The hand's answer (`landed`, `refused` naming the `red` heads where it can, or `held`) closes the stream; a red crest naming no culprit bisects through smaller crests, each its own stream.
+
+''Memory.'' What the pass heard per bench rests in the forge wiki's state (`$:/state/lares/talos/heard/<pet>`); a fact a restart needs folds here, into `#/kulana`, written live above this canon root.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/streams`>>
+
+<$list filter="[prefix[lar:///ha.ka.ba/shrine/sprite/talos/]sort[title]]">
+
+!!! <$text text={{{ [all[current]removeprefix[lar:///ha.ka.ba/shrine/sprite/talos/]] }}}/>
+
+<$transclude mode="block"/>
+
+</$list>
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/edges`>>
+
+!! Edges
+
+<<~ loulou uri=`lar:///ha.ka.ba/memory/rulings/a-sprite-keeps-a-shrine`>>
+<<~ loulou uri=`lar:///ha.ka.ba/memory/rulings/one-msg-shape`>>
+<<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/the-forge`>>
+
+<<~/ahu>>
+
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;WKP0xmRJZfoJicRopAuzuxQ43n-7ydB-eHSdB2B9zaI`>>
+
+<<^ code=`&#x0004;` to=`?`>>

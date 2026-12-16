@@ -35,7 +35,7 @@ uri-path  = "ha.ka.ba/lares/docs/pono/the-forge"
 !! The shore ~ the forge's one door
 
 * ''A forge wears only its own room:'' the door volume (the UDS), the lock, its bench volume and ONE projection, its realm whole (`realms/forge`: its wiki, its bare mirrors). No hearth, sensoriums, config or other projection; its `lares` reaches the house through the door alone.
-* ''Every stream meets the house through Iris-Sprite's surfaces'' (<<~ loulou uri=`lar:///ha.ka.ba/lares/spirit/iris-sprite`>>): her CLI skin over the socket and her MCP seat, every answer in her one shape, never a private connector.
+* ''Every stream meets the house through Iris-Sprite's surfaces'' (<<~ loulou uri=`lar:///ha.ka.ba/shrine/sprite/iris`>>): her CLI skin over the socket and her MCP seat, every answer in her one shape, never a private connector.
 * ''The forge opens no port; the shore carries every ask.'' An ask lands as a record in the forge wiki breathing `ask`; the forge hears its projection by the kernel's file events, reads every record breathing `ask`, and answers each by `lares put` on the same record. The `asked` moment keys an ask, so none acts twice, and an asker re-arms a refusal by asking again at a new moment, never on a used pin.
 * ''Two asks reach a forge:'' a ''craft wake'' (`memory/wake/<id>`, tag `wake`, placed here by Agathodaemon: a bench `cut`, a body breathes `om`, or `refused`, then `hum` when the body ends) and a ''crest'' (`memory/crest/<key>`, tag `crest`, written by kilo's talos pass, never by an arm: Talos's land hand answers `landed`, `refused` naming the `red` heads where it can, or `held`).
 * ''The record carries the truth of a body.'' A breath on its wake record tells what stands; a door's printed line or a process table read a minute later tells nothing.
@@ -127,7 +127,7 @@ A forge fails honestly: each failure names a missing ''relation'', never a missi
 
 !! Vulcan-Sprite tends the fire, with no tokens
 
-The forge-master makes: benches, mirrors, worktrees, disk. What the spirits make on them, Talos-Sprite (#/talos-sprite) guards onto the branch. Vulcan's hands SHALL live in code, never in a model's attention; its domain arm runs in the forge (`tools/forge-launch.mjs`, `tools/forge-reap.mjs`, `tools/summon-launch.mjs`), and its decisions move into the forge wiki as its house arm, kilo's vulcan pass (owed), proposing each reap as a msg whose subscribable reads `reap`:
+The forge-master makes: benches, mirrors, worktrees, disk. What the spirits make on them, Talos-Sprite (#/talos-sprite) guards onto the branch. Vulcan's hands SHALL live in code, never in a model's attention; its domain arm runs in the forge (`tools/forge-launch.mjs`, `tools/forge-reap.mjs`, `tools/summon-launch.mjs`), and its decisions move into the forge wiki as its house arm, kilo's vulcan pass (owed), proposing each reap as a msg whose subscribable reads `reap`, one act stream of its shrine per bench (`lar:///ha.ka.ba/shrine/sprite/vulcan/bench-<key>`):
 * ''Readies:'' provisions and builds benches before an arm wakes, from the freshly fetched trunk, each with its own copy of every shared cache.
 * ''Answers its craft wakes on the shore:'' every wake Agathodaemon placed here gets its breath on its own record; a refusal re-arms only by a fresh ask.
 * ''Mints the breath token at wake:'' the wake record's id rides into the body inside the launch value it already passes, and stamps every envelope the breath lays (#/stigmergy).
@@ -143,10 +143,10 @@ The forge-master makes: benches, mirrors, worktrees, disk. What the spirits make
 !! Talos-Sprite guards the shore, with no tokens
 
 Vulcan forged Talos, the bronze automaton who walked Crete's shore, letting true ships land and turning the rest away (the forge wiki keeps his record: `lar:///ha.ka.ba/forge/talos-sprite`). Vulcan-Sprite makes; Talos-Sprite sets the made work on a project's chosen branch:
-* ''Hears an arm's run:'' an arm that pushed its head lands its run fact (`tools/bench-gate.mjs`); kilo's talos pass hears it ready, the gates gather ready heads into a crest, and the crest lands as one msg on the forge's shore (`lar:///ha.ka.ba/memory/crest/<key>`, tag `crest`, breathing `ask`, `to` the land hand, `from` the talos pass, `caused-by=<branch>@<sha> …` in order, `listenable=crest-ready`, `subscribable=land`, `place=forge-node`). The arm's own land ask burned. For paired work the arm lands its run once the reader's checklist line on that head stands in the shrine.
+* ''Hears an arm's run:'' an arm that pushed its head lands its run fact (`tools/bench-gate.mjs`); kilo's talos pass hears it ready, the gates gather ready heads into a crest, and the crest lands as one msg on the forge's shore, an act stream of Talos's shrine (`lar:///ha.ka.ba/shrine/sprite/talos/crest-<key>`, tag `crest`, breathing `ask`, `msg-to` the land hand, `msg-from` the talos pass, `caused-by=<branch>@<sha> …` in order, `listenable=crest-ready`, `subscribable=land`, `place=forge-node`). The arm's own land ask burned. For paired work the arm lands its run once the reader's checklist line on that head stands in the shrine.
 * ''Walks one ship at a time:'' cuts a land bench at the trunk's freshly fetched head, picks the head's own commits onto it (a conflict refuses and names its files), builds, and runs every gate the change touches: each touched package's suite and the house's witnesses.
 * ''Lands the green, turns away the red, holds the unrunnable:'' a green pick pushes to the trunk; a red gate refuses and names the gate; a gate the forge cannot run holds the landing for a host seat, never a silent skip. A trunk that moved under the gate refuses the push, and the arm asks again.
-* ''Answers by msg:'' the verdict lands on the land record and as a msg in the asking spirit's shrine, so its next breath reads it.
+* ''Answers by msg:'' the verdict lands on the crest's own record and as words in the asking arm's own stream (`shrine/spirit/<pet>/<stream>`, the stream its bench branch `bench/<pet>/<stream>` names), never a side stream, so its next breath reads it.
 * ''Burns the crest's traces at landing:'' the land bench leaves at once; a landed head's breath envelopes and its arm's bench go at the arm's hum.
 * ''Two arms:'' the house arm, the decider (wave, crest and bisect over many heads, `packages/lararium-tw5/src/talos-gates.ts`, hearing through kilo's talos pass, which wakes where the forge wiki's pointer names it), runs as wiki code in the forge wiki with its memory as slots of its record, so a restart loses nothing; the domain arm, a thin forge hand (`tools/talos-land.mjs`: git in a land bench, the build, the suites, the push), never a new shim verb (<<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/house-laws#/one-call-shape`>>).
 * ''Hands the aftermath back:'' each project's record (`lar:///ha.ka.ba/forge/<project>`) names its landing aftermath; for Synthetic-Dream-Machine the hearth's kūkulu and the contact walk stay Lares (Hearth)'s acts, never Talos's.
@@ -246,6 +246,6 @@ The sprites' web: [[kilo|lar:///ha.ka.ba/lares/docs/pono/spirit-circle/kilo]] ca
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;bV8dn7dzYKYP76dgnmZGHiBA3_3MnUitVDXiF4_qmb4`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;eiA5cuOKq38aaK4tLau_KeTxM8pkQcQOguPgv4zdoOQ`>>
 
 <<^ code=`&#x0004;` to=`?`>>
