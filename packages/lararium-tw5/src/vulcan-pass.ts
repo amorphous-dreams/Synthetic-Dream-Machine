@@ -1,32 +1,51 @@
 /**
  * vulcan-pass: VULCAN'S HOUSE ARM, A PURE PASS BEHIND PORTS (ruling lar:///ha.ka.ba/memory/rulings/sprites-gain-the-new-affordances).
- * Vulcan's hands stand in a place (tools/forge-reap.mjs reaps benches, tools/forge-launch.mjs answers asks); its decisions stand
- * here. The pass takes its reads as arguments and touches no host, disk or clock: every host fact arrives as a record a hand laid.
- * It reads the bench facts and the wake msgs, proposes reap or keep for each bench as a msg record aimed at the hand (ruling
- * lar:///ha.ka.ba/memory/rulings/one-msg-shape), a stream in Vulcan's own shrine (lar:///ha.ka.ba/memory/rulings/a-sprite-keeps-a-shrine),
- * and writes only what lacks. A bench goes by recorded state alone (its pid and
- * start tick read live by the hand, an open wake, an unlanded head, unsaved work), never by age.
+ * Vulcan's hands stand in a place (tools/forge-reap.mjs reaps benches, tools/vulcan-disk.mjs reads disk by kind,
+ * tools/forge-launch.mjs answers asks); its decisions stand here, and run in the forge wiki's kilo wherever its pointer names the
+ * `vulcan` pass (modules/kilo.ts). The pass takes its reads as arguments and touches no host, disk or clock: every host fact
+ * arrives as a record a hand laid. It reads the bench facts and the wake streams, proposes reap or keep for each bench as a msg
+ * record aimed at the hand (ruling lar:///ha.ka.ba/memory/rulings/one-msg-shape), and writes only what lacks. A bench goes by
+ * recorded state alone (its pid and start tick read live by the hand, an open wake, an unlanded head, unsaved work), never by age.
+ *
+ * PLACED BY FATE, EACH RECORD WITH ITS YIN (the operator's steer, 2026-12-16): every record here derives again from the host and
+ * the streams, so each rests in the wiki's temp/state plane (`$:/state/lares/vulcan/…`, which the projection withholds and no
+ * fleet needs), one record per live relation overwritten in place, never one per event.
  *
  * Records:
- *   `lar:///ha.ka.ba/memory/forge/bench/<key>` a bench fact a hand laid: `bench` (the worktree path), `repo`, `head`, `branch`,
+ *   `$:/state/lares/vulcan/fact/<key>` a bench fact the reap hand laid: `bench` (the worktree path), `repo`, `head`, `branch`,
  *       `readable` (no where the hand could not read the bench; `why` names the cause), `dirty`, `held` (yes/no), `body`
  *       (live, closed or none: the hand's read of the bench's pid and start tick), `landed` (yes/no), and `place` where the hand
- *       stands across a place boundary. `<key>` hashes the bench path (`benchKeyOf`).
- *   `lar:///ha.ka.ba/memory/wake/<…>` the wake msgs: `bench` and `returned` name which bench a wake holds open.
- *   `lar:///ha.ka.ba/shrine/sprite/vulcan/bench-<key>` the proposal the pass writes, one act stream of Vulcan's shrine:
- *       `msg-to` (the bench), `msg-from` (this pass), `caused-by`
- *       (the digest of the reads that decided it; one proposal per msg-from + caused-by + msg-to), `listenable` (`bench-fact`),
- *       `subscribable` (`reap` or `keep`), `why`, `wake-open`, and `place` carried from the fact.
+ *       stands across a place boundary. `<key>` hashes the bench path (`benchKeyOf`). YIN: the hand removes it when its bench
+ *       reaps, or when the bench stands in no worktree list the hand read whole.
+ *   the wake streams: a stream under `lar:///ha.ka.ba/shrine/spirit/` breathing `subscribable: om` (and not `refused`) holds the
+ *       bench its `bench` names until it carries `returned`.
+ *   `$:/state/lares/vulcan/bench-<key>` the proposal the pass writes, a stream Vulcan's shrine lists: `msg-to` (the bench),
+ *       `msg-from` (this pass), `caused-by` (the digest of the reads that decided it; one proposal per msg-from + caused-by +
+ *       msg-to), `listenable` (`bench-fact`), `subscribable` (`reap` or `keep`), `why`, `wake-open`, and `place` carried from the
+ *       fact. YIN: it leaves with its fact, so it clears once the bench reaps (or once the hand finds the bench gone).
+ *   `$:/state/lares/vulcan/disk/<kind>` one disk gauge per kind (`DISK_KINDS`), overwritten whole by the disk hand: `kind`,
+ *       `bytes`, `of` (what the hand read), `readable`, `why`, `place`. YIN: overwritten in place at each read; the pass clears a
+ *       gauge whose kind left `DISK_KINDS`.
  *
  * The open-ask read the forge keeper runs (`askOf`) stands here too: which records ask the forge, and what each asks.
  */
 
 export const STAGE = "lar:///ha.ka.ba/memory/";
-export const BENCH_FACT = `${STAGE}forge/bench/`;
-/** Vulcan's shrine: its root stands as canon in the lares bag; each bench's proposal lands as its act stream `<shrine>/bench-<key>`. */
+/** Vulcan's derived plane: temp/state, withheld from every mirror, never a fleet's to share. */
+export const VULCAN_STATE = "$:/state/lares/vulcan/";
+export const BENCH_FACT = `${VULCAN_STATE}fact/`;
+/** Vulcan's shrine: its root stands as canon in the lares bag, and its `#/streams` lists each bench's proposal beside its own. */
 export const VULCAN_SHRINE = "lar:///ha.ka.ba/shrine/sprite/vulcan";
-export const PROPOSAL = `${VULCAN_SHRINE}/bench-`;
+export const PROPOSAL = `${VULCAN_STATE}bench-`;
+/** One gauge per disk kind: `<root><kind>`. */
+export const DISK = `${VULCAN_STATE}disk/`;
 export const WAKE = `${STAGE}wake/`;
+/** The summoned streams: each a summons or kilo landed carries the msg fields and, once answered, the `bench` its body holds. */
+export const STREAMS = "lar:///ha.ka.ba/shrine/spirit/";
+/** The pass word a kilo pointer names to wake Vulcan. */
+export const VULCAN_PASS = "vulcan";
+/** The kilo pointer's title (kilo-place.ts `KILO_POINTER`, repeated so this leaf imports nothing). */
+export const KILO_POINTER = "lar:///ha.ka.ba/lararium/kau/kilo";
 /** Where the talos pass lands its crest msgs, streams of Talos's shrine (talos-ears.ts `CREST`); the land hand reads them here. */
 export const CREST = "lar:///ha.ka.ba/shrine/sprite/talos/crest-";
 /** The pass's own address: every proposal names it `msg-from`. */
@@ -140,12 +159,85 @@ export function proposalOf(fact: Fields, wakes: readonly WakeHold[]): Record<str
   };
 }
 
+/** The fields a proposal carries: the pass compares and owns these alone, so a store's own fields never re-write a proposal. */
+export const PROPOSAL_FIELDS = ["msg-to", "msg-from", "caused-by", "listenable", "subscribable", "why", "wake-open", "place"] as const;
+
+/** Whether the pointer's `passes` words name the vulcan pass (a pointer naming none runs kilo's defaults, which leave it out). */
+export const vulcanNamed = (pointer: Fields | undefined): boolean => (pointer?.["passes"] ?? "").split(/[\s,]+/).includes(VULCAN_PASS);
+/** Whether the wiki's own kilo pointer wakes the vulcan pass; where none does, the reap hand runs the pass itself. */
+export const vulcanWakes = (wiki: Pick<VulcanWiki, "get">): boolean => vulcanNamed(wiki.get(KILO_POINTER));
+
+/** A stream that holds a bench while it breathes: a summoned stream (`subscribable: om`) not refused. Pure. */
+export const streamHolds = (fields: Fields): boolean => fields["subscribable"] === "om" && fields["breath"] !== "refused";
+
+/**
+ * Every wake the wiki holds: the summoned streams, each by its own title (wake.burns.into-the-stream moved the wakes there; the
+ * legacy wake records still answer the open-ask read alone). The reap hand reads the same streams, so both digest one view.
+ */
+export const wakesOf = (wiki: Pick<VulcanWiki, "get" | "titles">): WakeHold[] =>
+  wiki.titles(STREAMS).map((t) => wiki.get(t)).filter((f): f is Fields => f !== undefined && streamHolds(f)).map((f) => wakeHoldOf(f));
+
+// ── DISK BY KIND: one gauge per kind, overwritten in place ──
+
+/** The kinds the disk hand reads, each its own gauge. */
+export const DISK_KINDS = ["benches", "pnpm-store", "docker-images", "docker-volumes", "build-cache", "git-objects"] as const;
+export type DiskKind = (typeof DISK_KINDS)[number];
+export const diskTitle = (kind: string): string => `${DISK}${kind}`;
+
+/** One kind's reading as a hand takes it: the bytes and what it read, or the cause it could not. */
+export type DiskReading = { readonly bytes: number; readonly of: string } | { readonly why: string; readonly of?: string };
+
+/** The gauge one kind's reading lays: the whole record, so an overwrite leaves no stale field behind. Pure. */
+export function diskGaugeOf(kind: DiskKind, reading: DiskReading, place = ""): Record<string, string> {
+  const read = "bytes" in reading && Number.isFinite(reading.bytes) && reading.bytes >= 0;
+  return {
+    title: diskTitle(kind), kind,
+    bytes: read ? String(Math.round((reading as { bytes: number }).bytes)) : "",
+    of: reading.of ?? "",
+    readable: read ? "yes" : "no",
+    why: read ? "" : ("why" in reading ? reading.why : "") || "unread",
+    ...(place ? { place } : {}),
+  };
+}
+
+/** `docker system df --format '{{json .}}'` lines: each Type's Size, in bytes, by kind. Pure. */
+export function dockerDfOf(text: string): Partial<Record<DiskKind, number>> {
+  const kinds: Record<string, DiskKind> = { Images: "docker-images", "Local Volumes": "docker-volumes", "Build Cache": "build-cache" };
+  const out: Partial<Record<DiskKind, number>> = {};
+  for (const line of text.split("\n")) {
+    let row: { Type?: string; Size?: string };
+    try { row = JSON.parse(line); } catch { continue; }
+    const kind = kinds[row.Type ?? ""], bytes = bytesOf(row.Size ?? "");
+    if (kind && bytes !== null) out[kind] = bytes;
+  }
+  return out;
+}
+/** A size as docker writes it (`1.2GB`, `512kB`, `0B`), in bytes; null where unreadable. Decimal units, as docker counts. Pure. */
+export function bytesOf(size: string): number | null {
+  const m = /^\s*([0-9]+(?:\.[0-9]+)?)\s*([kKMGTP]?i?B)\s*$/.exec(size);
+  if (!m) return null;
+  const unit = m[2]!.toUpperCase().replace("IB", "B");
+  const scale = ({ B: 1, KB: 1e3, MB: 1e6, GB: 1e9, TB: 1e12, PB: 1e15 } as Record<string, number>)[unit];
+  return scale === undefined ? null : Math.round(Number(m[1]) * scale);
+}
+/** `git count-objects -v`: loose and packed bytes together (its sizes count KiB). Null where unreadable. Pure. */
+export function gitObjectsOf(text: string): number | null {
+  const kib = (key: string): number | null => { const m = new RegExp(`^${key}: (\\d+)$`, "m").exec(text); return m ? Number(m[1]) : null; };
+  const loose = kib("size"), pack = kib("size-pack"), garbage = kib("size-garbage") ?? 0;
+  return loose === null || pack === null ? null : (loose + pack + garbage) * 1024;
+}
+/** `du -sb <path>` output: the bytes its first line names. Null where unreadable. Pure. */
+export function duOf(text: string): number | null {
+  const m = /^(\d+)\s/.exec(text);
+  return m ? Number(m[1]) : null;
+}
+
 export interface VulcanAnswer {
   /** Every bench's proposal as it stands after the pass, in bench order. */
   readonly proposals: Record<string, string>[];
   /** The proposal titles this pass wrote (the rest stood already). */
   readonly wrote: string[];
-  /** The proposal titles this pass removed: their bench fact left. */
+  /** The titles this pass removed: proposals whose bench fact left, gauges whose kind left. */
   readonly removed: string[];
   /** The asks the forge's records hold open. */
   readonly asks: OpenAsk[];
@@ -153,22 +245,25 @@ export interface VulcanAnswer {
 
 /**
  * One pass over every bench fact. Converges: a pass over records that already stand writes nothing; a proposal whose bench fact
- * left leaves with it. The pass proposes; the hand reaps.
+ * left leaves with it, and a disk gauge whose kind left the list leaves too. The pass proposes; the hand reaps.
  */
 export function vulcanPass(wiki: VulcanWiki): VulcanAnswer {
-  const wakes = wiki.titles(WAKE).map((t) => wiki.get(t)).filter((f): f is Fields => f !== undefined).map((f) => wakeHoldOf({ title: f["title"] ?? "", ...f }));
+  const wakes = wakesOf(wiki);
   const facts = wiki.titles(BENCH_FACT).map((t) => wiki.get(t)).filter((f): f is Fields => f !== undefined && (f["bench"] ?? "") !== "");
   facts.sort((x, y) => (x["bench"]! < y["bench"]! ? -1 : x["bench"]! > y["bench"]! ? 1 : 0));
   const proposals: Record<string, string>[] = [], wrote: string[] = [], removed: string[] = [];
   const standing = new Set<string>();
   for (const fact of facts) {
     const want = proposalOf(fact, wakes);
+    if (standing.has(want["title"]!)) continue;
     standing.add(want["title"]!);
     proposals.push(want);
     const was = wiki.get(want["title"]!);
-    if (was === undefined || Object.keys({ ...was, ...want }).some((k) => k !== "text" && was[k] !== want[k])) { wiki.put(want); wrote.push(want["title"]!); }
+    if (was === undefined || PROPOSAL_FIELDS.some((k) => (was[k] ?? "") !== (want[k] ?? ""))) { wiki.put(want); wrote.push(want["title"]!); }
   }
   for (const title of wiki.titles(PROPOSAL)) if (!standing.has(title)) { wiki.remove(title); removed.push(title); }
+  const kinds = new Set<string>(DISK_KINDS.map(diskTitle));
+  for (const title of wiki.titles(DISK)) if (!kinds.has(title)) { wiki.remove(title); removed.push(title); }
   const asks = openAsksOf([...wiki.titles(WAKE), ...wiki.titles(CREST)].map((t) => wiki.get(t)).filter((f): f is Fields => f !== undefined));
   return { proposals, wrote, removed, asks };
 }
@@ -217,7 +312,7 @@ export function crestHeadsOf(cause: string | undefined): CrestHead[] {
 /** Every open ask the records hold, in their order. Pure. */
 export const openAsksOf = (records: readonly (Fields | null | undefined)[]): OpenAsk[] => records.map(askOf).filter((a): a is OpenAsk => a !== null);
 
-/** A Map-backed wiki: a hand lays its facts here and runs the pass in its own process until the kilo pointer wires the pass. */
+/** A Map-backed wiki: a test's, or a hand's snapshot of the house it writes through (tools/forge-reap.mjs `houseVulcanWiki`). */
 export function memoryWiki(seed: readonly Fields[] = []): VulcanWiki & { store: Map<string, Fields> } {
   const store = new Map<string, Fields>();
   for (const f of seed) if (f["title"]) store.set(f["title"], { ...f });

@@ -8,7 +8,7 @@ module-type: startup
  * it; it wakes only where the wiki's own pointer (`lar:///ha.ka.ba/lararium/kau/kilo`, a kau of the kilo kumu) stands, and it
  * hears the wiki's change event over the changed titles alone: no background filter, no clock.
  *
- * Three duties, each a pure pass behind ports, each run only where the pointer's `passes` names it (placement and proposals
+ * Four duties, each a pure pass behind ports, each run only where the pointer's `passes` names it (placement and proposals
  * where it names none):
  *   placement (`../kilo-place.ts`): a shrine's `#/intent` slot or one of its streams `<shrine>/<stream>` moving (where an owed
  *       intent stands, a `# owed · …` act), a place record or the pointer moving runs `placePass`, which writes `place=` (the herm
@@ -19,12 +19,16 @@ module-type: startup
  *   talos (`../talos-ears.ts`, lar:///ha.ka.ba/memory/rulings/talos-ears-folds-into-kilo): a run fact, a heard record or the
  *       pointer moving runs `talosPass`; the forge wiki's pointer names it. Talos's judgment (`../talos-gates.ts`) seats at
  *       `$tw.lares.talos`; the host side feeds it (`../wave-shore.ts`).
+ *   vulcan (`../vulcan-pass.ts`, lar:///ha.ka.ba/shrine/sprite/vulcan #/kulana): a bench fact, a proposal, a disk gauge, a wake
+ *       stream or the pointer moving runs `vulcanPass`, which proposes reap or keep per bench in the temp/state plane and clears
+ *       what its cause left; the forge wiki's pointer names it, and the reap hand answers the proposals.
  */
 import { DIALS_ROOT } from "../flowstate-dials.js";
 import { proposePass, waveOutOfBand, HELD_OUT_MAP, LANE_HEAD, PROPOSAL, SEAT, STREAM, WAVE, type KiloWiki } from "../kilo.js";
 import { passesOf, placePass, sourceOf, KILO_POINTER, PLACE } from "../kilo-place.js";
 import { talosPass, HEARD, RUN, TALOS_PASS } from "../talos-ears.js";
 import * as gates from "../talos-gates.js";
+import { vulcanPass, BENCH_FACT, DISK, PROPOSAL as VULCAN_PROPOSAL, STREAMS as VULCAN_STREAMS, VULCAN_PASS } from "../vulcan-pass.js";
 import type { LaresTw5Extension } from "../types/lares-globals.js";
 import type { TW5Instance } from "../types/tiddlywiki.js";
 
@@ -83,13 +87,15 @@ export function standKilo(wiki: KiloTw5Wiki): (changes: Record<string, unknown>)
       // a wave inside its band, with no proposal standing over it, asks no pass
       || (t.startsWith(WAVE) && (waveOutOfBand(view.get(t)) || view.get(`${PROPOSAL}wave/${t.slice(WAVE.length)}`) !== undefined)));
     const hearing = passes.has(TALOS_PASS) && (pointer || titles.some((t) => t.startsWith(RUN) || t.startsWith(HEARD)));
-    if (!placing && owed.length === 0 && !proposing && !hearing) return;
+    const forging = passes.has(VULCAN_PASS) && (pointer || titles.some((t) => t.startsWith(BENCH_FACT) || t.startsWith(VULCAN_PROPOSAL) || t.startsWith(DISK) || t.startsWith(VULCAN_STREAMS)));
+    if (!placing && owed.length === 0 && !proposing && !hearing && !forging) return;
     busy = true;
     try {
       // A place or the pointer moving re-reads every shrine source; a source moving reads itself alone.
       if (placing || owed.length > 0) placePass(view, placing ? undefined : owed);
       if (proposing) proposePass(view);
       if (hearing) talosPass(view);
+      if (forging) vulcanPass(view);
     } finally { busy = false; }
   };
   wiki.addEventListener("change", hear);
