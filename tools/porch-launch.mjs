@@ -16,7 +16,7 @@ import { mkdir, readFile, realpath, rm, stat, symlink, writeFile } from 'node:fs
 import { homedir } from 'node:os';
 import { join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { LANAI_CODEX_RULES, launchPlan } from './summon-launch.mjs';
+import { LANAI_CODEX_RULES, lanaiCodexConfig, launchPlan } from './summon-launch.mjs';
 import { answerFields, answerPutArgs, humFields } from './forge-launch.mjs';
 
 /** An island petname: the authority slot of `lar://<island>/…`. */
@@ -68,7 +68,8 @@ export async function launchPorch(ask, { house, authFile, spawn = spawnProcess, 
     await mkdir(home,{recursive:true}); await mkdir(log,{recursive:true});
     try { await symlink(source,join(home,authName)); } catch (e) { if (e.code !== 'EEXIST') throw e; }
     // Iris's CLI hand: a Codex room carries the one execpolicy rule that lets `lares` run unasked (the room's home stands fresh, so no tunnel reaches it).
-    if (ask.cap === 'codex-cli') { await mkdir(join(home,'rules'),{recursive:true}); await writeFile(join(home,'rules','lares.rules'),LANAI_CODEX_RULES); }
+    // Its one hook, the wake (summon-launch's lanaiCodexConfig, trusted for this room's own config path): every other hook stays off.
+    if (ask.cap === 'codex-cli') { await mkdir(join(home,'rules'),{recursive:true}); await writeFile(join(home,'rules','lares.rules'),LANAI_CODEX_RULES); await writeFile(join(home,'config.toml'),lanaiCodexConfig(home)); }
   } catch(e) { return refuse('porch-room-refused',e.message); }
   // spawn takes an open descriptor for a file, never a stream still opening: the body's two logs open here, whole.
   const stdout=openSync(join(log,'stdout.log'),'a'), stderr=openSync(join(log,'stderr.log'),'a');

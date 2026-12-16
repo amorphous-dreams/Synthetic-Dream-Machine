@@ -5,6 +5,7 @@
  *
  * Law: lar:///ha.ka.ba/lares/cli/reality-tunnel.
  */
+import { createHash } from "node:crypto";
 import { parse as parseToml } from "smol-toml";
 
 type Json = Record<string, unknown>;
@@ -486,3 +487,58 @@ export const tomlHook = (event: string, base: string, script: string, timeout: n
   const block = `[[hooks.${event}]]\n\n[[hooks.${event}.hooks]]\ntype = "command"\ncommand = ${JSON.stringify(script)}\ntimeout = ${timeout}\n`;
   return tidy(`${body}${body.length ? "\n\n" : ""}${block}`);
 };
+
+/** Codex's own spelling of a hook event inside its trust keys (`SessionStart` -> `session_start`). */
+export const codexEventKey = (event: string): string => event.replace(/([a-z0-9])([A-Z])/g, "$1_$2").toLowerCase();
+
+/**
+ * The hash Codex 0.178 trusts one command hook by (its `hooks/list` names it `currentHash`): sha256 over the sorted, compact
+ * JSON of the event's key and the handler, with no path in it. Read off the binary's own answer on 2026-12-16 (a scratch
+ * CODEX_HOME, three variants: event, command and timeout each move it); a hook with no matching `trusted_hash` never runs
+ * under `codex exec` unless the launch bypasses trust.
+ */
+export const codexHookHash = (event: string, command: string, timeout: number): string =>
+  `sha256:${createHash("sha256").update(JSON.stringify({ event_name: codexEventKey(event), hooks: [{ async: false, command, timeout, type: "command" }] })).digest("hex")}`;
+
+/**
+ * The trust Codex keeps for the house's own hook: `[hooks.state."<config path>:<event>:<group>:<handler>"] trusted_hash`,
+ * one key per path the same file answers at (the native home, and each home that binds it under another path, as the
+ * forge binds the host's `~/.codex` at `/home/forge/.codex`). The house hook's block must already stand; every other key stays.
+ */
+export const tomlHookTrust = (event: string, base: string, command: string, timeout: number, paths: readonly string[]): Transform => (cur) => {
+  if (cur === null || tomlShapeForeign("hooks", "table")(cur)) return cur;
+  const hooks = ((tomlTryParse(cur) ?? {})["hooks"] ?? {}) as Json;
+  const groups = (Array.isArray(hooks[event]) ? hooks[event] : []) as Array<{ hooks?: Array<Json> }>;
+  const g = groups.findIndex((x) => JSON.stringify(x).includes(base));
+  if (g < 0) return cur;
+  const h = (groups[g]!.hooks ?? []).findIndex((x) => JSON.stringify(x).includes(base));
+  if (h < 0) return cur;
+  const state = (isTable(hooks["state"]) ? hooks["state"] : {}) as Json;
+  const hash = codexHookHash(event, command, timeout);
+  let text = cur;
+  for (const p of paths) {
+    const key = `${p}:${codexEventKey(event)}:${g}:${h}`;
+    if (isTable(state[key]) && (state[key] as Json)["trusted_hash"] === hash) continue;
+    const header = `[hooks.state.${JSON.stringify(key)}]`;
+    const lines = text.split("\n");
+    const span = tableSpan(lines, header);
+    if (span) {
+      const at = lines.slice(span[0] + 1, span[1]).findIndex((l) => /^\s*trusted_hash\s*=/.test(l));
+      if (at >= 0) lines[span[0] + 1 + at] = `trusted_hash = ${JSON.stringify(hash)}`;
+      else lines.splice(span[0] + 1, 0, `trusted_hash = ${JSON.stringify(hash)}`);
+      text = lines.join("\n");
+    } else {
+      const body = text.replace(/\n*$/, "");
+      text = `${body}\n\n${header}\ntrusted_hash = ${JSON.stringify(hash)}\n`;
+    }
+  }
+  return text === cur ? cur : tidy(text);
+};
+
+/**
+ * A Codex hook command that runs where the home's file is read from: the main clone's script where it stands, else the
+ * same script beside the `lares` on PATH (a forge body binds the host's `~/.codex`, and the host's clone path stands absent
+ * there), else nothing. Codex runs a command hook through the shell.
+ */
+export const codexHookCommand = (script: string, fromBin: string): string =>
+  `H=${JSON.stringify(script)}; [ -f "$H" ] || H="$(dirname "$(readlink -f "$(command -v lares)")")/${fromBin}"; [ -f "$H" ] || exit 0; exec node "$H"`;

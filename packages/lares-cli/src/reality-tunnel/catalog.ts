@@ -12,7 +12,7 @@ import { parse as parseToml } from "smol-toml";
 import type { External, Item, Radius } from "./engine.js";
 import {
   claudeHook, claudeStatusLine, claudeStatusLineTaking, copilotHook, headLine, headPointer, jsonFloor, jsonForeign, jsonHooksOwned, jsonIncludes, jsonIncludesTaking, jsonListForeign, jsonSet, owned, seedless, statusLineForeign, strays,
-  tomlHook, tomlHookForeign, tomlHooksOwned, tomlMcpServer, tomlShapeForeign, tomlTableForeign, tomlTableKey, tomlTableUnset, tomlTopFloor,
+  codexHookCommand, tomlHook, tomlHookForeign, tomlHookTrust, tomlHooksOwned, tomlMcpServer, tomlShapeForeign, tomlTableForeign, tomlTableKey, tomlTableUnset, tomlTopFloor,
 } from "./kinds.js";
 import { homesOf, type Homes } from "./homes.js";
 import { CODEX_MARKER, claudeDockerRules, codexDockerRules } from "./docker-law.js";
@@ -356,8 +356,17 @@ function homeItem(
     case "toml-mcp": return base(mcp ? { transform: tomlMcpServer("lares", mcp), foreign: tomlShapeForeign("mcp_servers", "table") } : {});
     case "toml-hook": {
       const name = script.slice(script.lastIndexOf("/") + 1);
-      const shared = tomlHookForeign(str(s, "event"), name);
-      return base({ transform: tomlHook(str(s, "event"), name, script, timeout), foreign: (cur) => tomlShapeForeign("hooks", "table")(cur) ?? shared(cur) });
+      const event = str(s, "event");
+      const shared = tomlHookForeign(event, name);
+      // `portable` runs the script beside the `lares` on PATH where the main clone's stands absent (a bound home read from
+      // another tree); `trust` seats Codex's own trust record for the command at every path the file answers at (`binds`).
+      const bin = d.home.find((h) => h.kind === "bin-link");
+      const fromBin = `${relative(dirname(bin ? str(bin, "target") : "packages/lares-cli/bin/lares.mjs"), d.hooks)}/${name}`.replace(/\\/g, "/");
+      const command = s["portable"] === true ? codexHookCommand(script, fromBin) : script;
+      const hook = tomlHook(event, name, command, timeout);
+      const binds = Array.isArray(s["binds"]) ? (s["binds"] as unknown[]).filter((b): b is string => typeof b === "string" && b.startsWith("/")) : [];
+      const trust = s["trust"] === true ? tomlHookTrust(event, name, command, timeout, [path, ...binds.map((b) => join(b, s.file))]) : null;
+      return base({ transform: trust === null ? hook : (cur) => trust(hook(cur)), foreign: (cur) => tomlShapeForeign("hooks", "table")(cur) ?? shared(cur) });
     }
     case "json-hooks-owned": return base({ ...jsonHooksOwned(straysOf(s, d)), foreign: jsonForeign });
     case "toml-hooks-owned": return base(tomlHooksOwned(straysOf(s, d)));

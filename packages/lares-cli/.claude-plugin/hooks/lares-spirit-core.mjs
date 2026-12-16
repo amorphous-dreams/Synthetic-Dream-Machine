@@ -54,6 +54,21 @@ export function petOf(argv) {
   return typeof pet === "string" && PET.test(pet) ? pet : null;
 }
 
+/**
+ * The wake a summons names (`LARES_SUMMONED=<pet>[@<stream address>]`, the launch's mark, tools/summon-launch.mjs): the pet and the
+ * stream it serves, or null where no summons started the process or the word reads malformed. A Codex body reads no title and no
+ * seated familiar, so its wake hook reads this mark alone.
+ */
+export function summonedWake(env = process.env) {
+  const word = String(env?.LARES_SUMMONED ?? "").trim();
+  const at = word.indexOf("@");
+  const pet = at < 0 ? word : word.slice(0, at);
+  const stream = at < 0 ? null : word.slice(at + 1);
+  if (!PET.test(pet)) return null;
+  if (stream !== null && !new RegExp(`^lar://[a-z0-9-]*/ha\\.ka\\.ba/shrine/spirit/${pet}(?:[/#][^\\s@'"]*)?$`).test(stream)) return null;
+  return { pet, stream };
+}
+
 /** The door's argv for one spirit verb, answering JSON. */
 export const spiritArgv = (verb, pet, ...rest) => ["spirit", verb, pet, ...rest, "json=true"];
 

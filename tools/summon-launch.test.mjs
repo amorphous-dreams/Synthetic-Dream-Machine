@@ -318,7 +318,8 @@ test("doors-only codex keeps its shell, mounts the lares server and stays out of
   assert.ok(confs.includes('mcp_servers.lares.args=["mcp","aho"]'));
   assert.ok(confs.includes('mcp_servers.lares.default_tools_approval_mode="approve"'), "the door's writes run under approval never");
   const disabled = argv.flatMap((a, i) => (argv[i - 1] === "--disable" ? [a] : []));
-  assert.deepEqual(disabled, ["apps", "plugins", "hooks", "mcp_lazy_stdio_startup"], "no connector, plugin or hook tool rides a porch body, and the lares server starts with the body");
+  assert.deepEqual(disabled, ["apps", "plugins", "mcp_lazy_stdio_startup"], "no connector or plugin rides a porch body, hooks stay on for the wake, and the lares server starts with the body");
+  assert.ok(!argv.includes("--dangerously-bypass-hook-trust"), "the wake hook runs on its own trust record, never a blanket bypass");
   assert.ok(argv.includes("--ephemeral"), "no rollout file a shared home could read stale");
   assert.ok(!argv.includes("danger-full-access"));
   assert.equal(argv[argv.indexOf("-s") + 1], "read-only");

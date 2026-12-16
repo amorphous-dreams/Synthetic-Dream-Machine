@@ -16,7 +16,7 @@ import { radiusLock } from "../src/reality-tunnel/lock.js";
 import { briefLine, cmdTunnelDoor, externalLines, indexReader, itemsFor, liftedLines } from "../src/commands/tunnel-door.js";
 import { parseArgs } from "../src/parse-args.js";
 import {
-  claudeHook, headLine, headPointer, jsonFloor, tomlHookForeign, jsonForeign, jsonIncludes, jsonListForeign, namesSeed, seedless, tomlHook,
+  claudeHook, codexHookHash, headLine, headPointer, jsonFloor, tomlHookForeign, jsonForeign, jsonIncludes, jsonListForeign, namesSeed, seedless, tomlHook, tomlHookTrust,
 } from "../src/reality-tunnel/kinds.js";
 import { CARRIER, declared, homeItems, repoItems } from "../src/reality-tunnel/catalog.js";
 import { finalHash, judgeLoads, verifyLoads } from "../src/reality-tunnel/verify.js";
@@ -487,6 +487,75 @@ describe("the home radius", () => {
     expect(readFileSync(join(bare.native, ".codex/config.toml"), "utf8")).toMatch(/\[features\]\nmcp_lazy_stdio_startup = false\n/);
   });
 
+  it("codex.om-hook: the tend seats the SessionStart wake with Codex's own trust record at the native path and the forge's bound path; red before, a second tend writes nothing", async () => {
+    const root = clone();
+    const h = homes();
+    writeFileSync(join(h.native, ".codex/config.toml"), "model = \"m\"\n\n[hooks.state]\n\n[hooks.state.\"/x/config.toml:stop:0:0\"]\ntrusted_hash = \"sha256:keep\"\n");
+    const l = ledger();
+    const items = () => homeItems({ repo: root, homes: h, mcp: MCP, claudeCli: false }).filter((i) => i.id === "codex.om-hook");
+    expect(items()).toHaveLength(1);
+    expect(read(items(), l)[0]!.state).toBe("drift");
+    await tend(items(), l);
+    const text = readFileSync(join(h.native, ".codex/config.toml"), "utf8");
+    const parsed = (await import("smol-toml")).parse(text) as { model: string; hooks: { SessionStart: Array<{ hooks: Array<{ command: string; timeout: number }> }>; state: Record<string, { trusted_hash: string }> } };
+    const hook = parsed.hooks.SessionStart[0]!.hooks[0]!;
+    // Portable: the main clone's script first, the one beside `lares` on PATH after it (the forge binds this file where the host's clone stands absent).
+    expect(hook.command).toContain(`${realpathSync(root)}/packages/lares-cli/.claude-plugin/hooks/lares-codex-om-hook.mjs`);
+    expect(hook.command).toContain('command -v lares');
+    expect(hook.command).toContain('/../.claude-plugin/hooks/lares-codex-om-hook.mjs');
+    expect(hook.timeout).toBe(14);
+    const hash = codexHookHash("SessionStart", hook.command, 14);
+    expect(parsed.hooks.state[`${join(h.native, ".codex/config.toml")}:session_start:0:0`]!.trusted_hash).toBe(hash);
+    expect(parsed.hooks.state["/home/forge/.codex/config.toml:session_start:0:0"]!.trusted_hash).toBe(hash);
+    expect(parsed.hooks.state["/x/config.toml:stop:0:0"]!.trusted_hash).toBe("sha256:keep");
+    expect(parsed.model).toBe("m");
+    expect(read(items(), l)[0]!.state).not.toBe("drift");
+    expect((await tend(items(), l)).wrote).toEqual([]);
+  });
+
+  it("codex.om-hook: the portable command runs the clone's script where it stands, else the one beside `lares`, else exits 0 with nothing", () => {
+    const root = clone();
+    const h = homes();
+    const t = homeItems({ repo: root, homes: h, mcp: MCP, claudeCli: false }).find((i) => i.id === "codex.om-hook")!.transform!(null)!;
+    const command = ((/^command = (.*)$/m.exec(t))![1]!);
+    const sh = JSON.parse(command) as string;
+    const scratch = mkdtempSync(join(dir, "path-"));
+    const tree = join(scratch, "tree");
+    mkdirSync(join(tree, "packages/lares-cli/bin"), { recursive: true });
+    mkdirSync(join(tree, "packages/lares-cli/.claude-plugin/hooks"), { recursive: true });
+    writeFileSync(join(tree, "packages/lares-cli/bin/lares.mjs"), "", { mode: 0o755 });
+    writeFileSync(join(tree, "packages/lares-cli/.claude-plugin/hooks/lares-codex-om-hook.mjs"), "process.stdout.write('beside-lares')");
+    mkdirSync(join(scratch, "bin"));
+    symlinkSync(join(tree, "packages/lares-cli/bin/lares.mjs"), join(scratch, "bin/lares"));
+    const env = { PATH: `${join(scratch, "bin")}:${dirname(process.execPath)}:/usr/bin:/bin` };
+    writeFileSync(join(root, "packages/lares-cli/.claude-plugin/hooks/lares-codex-om-hook.mjs"), "process.stdout.write('the-clone')");
+    expect(spawnSync("sh", ["-c", sh], { env, encoding: "utf8" }).stdout).toBe("the-clone");
+    rmSync(join(root, "packages/lares-cli/.claude-plugin/hooks/lares-codex-om-hook.mjs"));
+    expect(spawnSync("sh", ["-c", sh], { env, encoding: "utf8" }).stdout).toBe("beside-lares");
+    const none = spawnSync("sh", ["-c", sh], { env: { PATH: `${dirname(process.execPath)}:/usr/bin:/bin` }, encoding: "utf8" });
+    expect([none.status, none.stdout]).toEqual([0, ""]);
+  });
+
+  it("Codex's trust hash: the house computes the hash Codex 0.178's own hooks/list answered (2026-12-16), and the lanai's copy welds to it", async () => {
+    expect(codexHookHash("SessionStart", "/x/a.sh", 10)).toBe("sha256:81db81f211784850e92036b0758442835f1b49e960618176431fa6ae23d77784");
+    expect(codexHookHash("SessionStart", "/x/a.sh", 11)).toBe("sha256:963235bc009b11fa9aad5b07a4c1074d9b52ea353b211a59dbc9d9a45cf229b0");
+    expect(codexHookHash("Stop", "/x/a.sh", 10)).toBe("sha256:d8d082dfb3d2ccdebe66b9b5d21598a5cb15f0f5b3a199234126b448f14fd5c9");
+    expect(codexHookHash("SessionStart", "/x/b.sh", 10)).toBe("sha256:c6e64e43cf400179bd938e7526f508321585d8e15da9f5e6f1ec1debc2e5a61c");
+    const lanai = await import(join(REPO, "tools/summon-launch.mjs")) as { codexHookHash: typeof codexHookHash; CODEX_OM_TIMEOUT: number };
+    expect(lanai.codexHookHash("SessionStart", "node \"/a b/h.mjs\"", 14)).toBe(codexHookHash("SessionStart", "node \"/a b/h.mjs\"", 14));
+    expect(lanai.CODEX_OM_TIMEOUT).toBe(declared(REPO).home.find((s) => s.id === "codex.om-hook")!["timeout"]);
+  });
+
+  it("Codex's trust re-hashes a changed command in place, and seats nothing where the house's block stands absent", () => {
+    const block = (cmd: string) => `[[hooks.SessionStart]]\n\n[[hooks.SessionStart.hooks]]\ntype = "command"\ncommand = ${JSON.stringify(cmd)}\ntimeout = 14\n`;
+    const first = tomlHookTrust("SessionStart", "w.mjs", "/old/w.mjs", 14, ["/h/config.toml"])(block("/old/w.mjs"))!;
+    expect(first).toContain(`trusted_hash = "${codexHookHash("SessionStart", "/old/w.mjs", 14)}"`);
+    const moved = tomlHookTrust("SessionStart", "w.mjs", "/new/w.mjs", 14, ["/h/config.toml"])(first.replace("/old/w.mjs", "/new/w.mjs"))!;
+    expect(moved).toContain(`trusted_hash = "${codexHookHash("SessionStart", "/new/w.mjs", 14)}"`);
+    expect(moved.match(/\[hooks\.state\./g)).toHaveLength(1);
+    expect(tomlHookTrust("SessionStart", "w.mjs", "/new/w.mjs", 14, ["/h/config.toml"])("model = \"m\"\n")).toBe("model = \"m\"\n");
+  });
+
   it("both hands, read from the tunnel itself: every agent host holds a seat naming `lares mcp aho` and the CLI on its home's PATH", () => {
     const d = declared(REPO);
     const ids = new Set(d.home.map((s) => s.id));
@@ -794,7 +863,8 @@ describe("the home radius", () => {
     await tend(homeItems({ repo: root, homes: h, mcp: MCP, claudeCli: false }), l);
     // A fresh home needs no Copilot hook file when no hook entry remains.
     expect(existsSync(join(h.native, ".copilot/hooks/lares.json"))).toBe(false);
-    expect(readFileSync(join(h.native, ".codex/config.toml"), "utf8")).not.toMatch(/hooks\.(?!PreToolUse)/);
+    // The one Codex hook a fresh home takes is the declared wake (codex.om-hook) and its trust record; no other hook file appears.
+    expect(readFileSync(join(h.native, ".codex/config.toml"), "utf8")).not.toMatch(/hooks\.(?!PreToolUse|SessionStart|state\.)/);
   });
 
   it("Codex: a block that shares an undeclared house hook with another command reads foreign, never stripped", () => {
