@@ -93,7 +93,7 @@ export function pinGenesisSeed(storageDir: string, resolution: GenesisResolution
 /**
  * Read back the line the boot prints about its seed: `witnessed <cid>` where this boot's seed matches the seed witness,
  * `unwitnessed` where no witness stands (the witness's crash window),
- * and `a newer seed waits: <ratchet words>` where the seed differs: the seed (offered) beside the seed witness, ratchet
+ * and `the seed differs from the seed witness: <ratchet words>` where the seed differs (never an offer: the pin may hold it): the seed (offered) beside the seed witness, ratchet
  * by ratchet. A differing seed never refuses the boot; the founding record keeps serving, and nothing moves at boot.
  * Only a torn witness throws. The witness and the seed both sit on this host, so the compare reads SELF-CONSISTENCY.
  */
@@ -115,8 +115,10 @@ export function checkGenesisPin(storageDir: string, resolution: GenesisResolutio
       `the founding record keeps serving, and nothing moves at boot`;
   }
   const words = ratchetWords(compareGenesisDigests(witnessDigests(held.ratchets), seedDigestsAt(resolution.dir)));
-  return `[genesis seed] a newer seed waits: ${words} — seed (offered) ${resolved} (${resolution.source} at ${resolution.dir}) ` +
-    `beside the ${witness}; the founding record keeps serving, and nothing moves at boot`;
+  // The boot reads no pin here (restand-log-read L4): a pin that already followed this seed would make "a newer seed waits"
+  // a false offer, so the line names the difference and the read that settles it, never an offer.
+  return `[genesis seed] the seed differs from the seed witness: ${words} — seed (offered) ${resolved} (${resolution.source} at ${resolution.dir}) ` +
+    `beside the ${witness}; the founding record keeps serving, nothing moves at boot, and \`lares vessel floor status\` reads whether the pin already followed it`;
 }
 
 /** The line a founding prints: which genesis dir and which seed CID it used. */

@@ -122,7 +122,7 @@ export async function floorSeedRead(opts: { readonly genesisDir: string; readonl
   const differences = compareGenesisDigests(reading.record, offered.digests);
   const ratchets = ratchetWords(differences);
   return {
-    genesis: opts.genesisDir, offered, offer: { record: reading.record, seed: offered }, ratchets,
+    genesis: opts.genesisDir, offered, offer: { record: reading.record, seed: offered, ...(reading.follow ? { follow: reading.follow } : {}) }, ratchets,
     seed: reading.follow && reading.follow.receipt === offered.cid
       ? followedLine(offered.cid, reading.follow, reading.shadow)
       : ratchetsDiffer(differences)

@@ -50,7 +50,7 @@ describe("the seed witness moves with a successful founding only", () => {
         runInit({ repo, storageDir: storage, genesisDir: SHIPPED, force: true, custody: { slots: [] } }))).rejects.toThrow(/rests unopened|CustodyLocked|locked/i);
       expect((JSON.parse(readFileSync(pinPath, "utf8")) as { seedCid: string }).seedCid).toBe(seedA);
       // ...so the boot on the shifted build names the shifted seed as an offer.
-      expect(checkGenesisPin(storage, resolveGenesis({ corpusRoot: r, shippedRoot: repoRoot }))).toMatch(/a newer seed waits/);
+      expect(checkGenesisPin(storage, resolveGenesis({ corpusRoot: r, shippedRoot: repoRoot }))).toMatch(/the seed differs from the seed witness/);
 
       // CONTROL: a founding that succeeds witnesses the seed it used, and the boot passes.
       await openTestCustody();
