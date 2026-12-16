@@ -300,15 +300,15 @@ who opens what; it never stands in an authority slot, so no spelling claims who 
 (`lar:///ha.ka.ba/memory/rulings/who-at-island`; `lar:///ha.ka.ba/memory/rulings/a-realm-holds-many-wikis` #Uncollapsed: a
 RESOURCE address rests in a realm's bags, a SPACE address names the wiki where a msg lands, and `msg-to` names a space).
 
-''One book reads the word, and no recipe stands in it.'' Every hand that meets `lar://<word>/…` (a door's absolute title, a
-summons' stream address, the papalohe crossing in a wiki VM) reads the word through the reader's ISLAND BOOK alone (the
-vessel-local labels, the ring's keys, the cabals' groups; `@lararium/mesh` `spaceOfIsland`), never through a realm's index and
-never as a recipe (crossing.reads.one-book, undoing realm.holds.many-wikis' realm-first read). A recipe word stays out of the slot:
-`default` names whichever face the house wears (the operator, 2026-12-16), so the worn face's daemon space rides the book as that
-face's own island, under the face's own word, read from the face worn when the book derives (`islandBookFor(ring, worn)`); a face
-not worn reaches no space from that vessel. A word the book binds no space to refuses by name (`address-out-of-reach`,
-`island-out-of-reach`, or a crossing's `unreached`). Witnesses: `packages/lares-cli/tests/realm-title.test.ts`,
-`packages/lararium-tw5/tests/papalohe-crossing.test.ts`, `packages/lararium-mesh/tests/island.test.ts`.
+''The authority names a space by its recipe name; one book reads the word.'' The operator (2026-12-16): the authority of
+`lar://<word>/t1.t2.t3/…` names a SPACE, a wiki its recipe defines, and the recipe's name serves as the space's word: `lar://forge/…`
+the forge wiki, `lar://default/…` the worn daemon face's memory-stage wiki, read at read time as whichever face the house wears.
+Every hand that meets the word (a door's absolute title, a summons' stream address, kilo's `wire` pass crossing in a wiki VM)
+reads it through the reader's ISLAND BOOK alone (the vessel-local labels, the ring's keys, the cabals' groups; `@lararium/mesh`
+`spaceOfIsland`), never through a realm's index (crossing.reads.one-book, undoing realm.holds.many-wikis' realm-first read). A
+word the book binds no space to refuses by name (`address-out-of-reach`, `island-out-of-reach`, or a crossing's `unreached`).
+Witnesses: `packages/lares-cli/tests/realm-title.test.ts`, `packages/lararium-tw5/tests/papalohe-crossing.test.ts`,
+`packages/lararium-mesh/tests/island.test.ts`.
 
 ''`namespace=` names the island a carrier speaks from.'' The carrier head's `namespace=` field and the
 authority slot name one concept from two sides: inside a carrier, the island it speaks from; on the
@@ -727,6 +727,6 @@ lar:///ha.ka.ba/bags/catalog/corpus/elyncia   → (text) AutomergeUrl of lar:///
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;Z6ODNTS4ANo1cPvPtoG0_I9iYBGrIJ5YfqUQSVBsjyQ`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;BTbcNKIXJZgAggTY7X3d8WCnVNsQyozHgVGwTHWsRVc`>>
 
 <<^ code=`&#x0004;` to=`?`>>

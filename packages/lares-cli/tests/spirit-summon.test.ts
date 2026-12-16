@@ -681,12 +681,12 @@ describe("the wake names its act (the-wake.names.its-act)", () => {
 
 describe("the island book alone reads a stream's authority (crossing.reads.one-book)", () => {
   const at = "lar://forge/ha.ka.ba/shrine/spirit/cold-reader/a.b.c";
-  test("the word reads the space the book binds; hostless reads here", () => {
+  test("the word names a space by its recipe name; hostless reads here", () => {
     expect(spaceOrRefuse("forge", at)).toBe("forge");
+    expect(spaceOrRefuse("default", at)).toBe("default");
     expect(spaceOrRefuse(null, at)).toBe("default");
   });
-  test("RED under realm-first: a word naming a realm reads no wiki of it; a word the book binds none to refuses island-out-of-reach", () => {
-    expect(() => spaceOrRefuse("elyncia", at)).toThrow(/island-out-of-reach: .*reaches \(forge\)/);
-    expect(() => spaceOrRefuse("default", at), "a recipe word names no island").toThrow(/island-out-of-reach/);
+  test("a word naming a realm reads no wiki of it; a word the book binds none to refuses island-out-of-reach", () => {
+    expect(() => spaceOrRefuse("elyncia", at)).toThrow(/island-out-of-reach: .*reaches \(default, forge\)/);
   });
 });

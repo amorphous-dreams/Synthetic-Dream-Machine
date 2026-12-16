@@ -6,8 +6,9 @@
  * The first live Codex wake called `lares get title=lar://forge/ha.ka.ba/shrine/spirit/…` and read "no tiddler"; the cure reads the
  * authority as an ISLAND the vessel's book binds to a space. realm.holds.many-wikis read a realm first (its own index of wikis);
  * the recorded law un-does that (lar:///ha.ka.ba/memory/rulings/who-at-island: realms keep custody and leave the address; a SPACE
- * address names where a read lands). So the CLI, the door child and the summoned body read one book, the same book the papalohe
- * crossing reads in the wiki VM, and a realm folder standing under `LAR_ROOT` decides nothing.
+ * address names where a read lands; the operator, 2026-12-16: the authority names a SPACE, its recipe name serving as its word).
+ * So the CLI, the door child and the summoned body read one book, the same book kilo's `wire` pass crosses through in the wiki VM,
+ * and a realm folder standing under `LAR_ROOT` decides nothing.
  */
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -19,7 +20,7 @@ import { runDoorTool, type DoorCall } from "../src/mcp-door.js";
 import { parseArgs } from "../src/parse-args.js";
 import { realmTitleOf, realmTitleParams } from "../src/realm-title.js";
 import { summonedStreamRef } from "../src/summoned-stream.js";
-import { islandBookFor, islandBookOf, spaceOfIsland } from "@lararium/mesh/spirit-summons";
+import { islandBookOf, spaceOfIsland } from "@lararium/mesh/spirit-summons";
 
 const STREAM = "ha.ka.ba/shrine/spirit/talos-sprite-awakens/talos.crest.hears-ci";
 const FORGE = `lar://forge/${STREAM}`;
@@ -56,12 +57,10 @@ describe("an absolute title reads in the space its island word binds, through th
     }
   });
 
-  test("the island word reads its space; a recipe word (`default`) names no island", async () => {
+  test("the word names a space by its recipe name: the forge's, and `default` the worn face's wiki", async () => {
     expect(await sent(["get", `title=${FORGE}`, "face=1"])).toEqual({ title: HOSTLESS, recipe: "forge" });
     expect(await sent(["put", `title=${FORGE}`, "append=a line"])).toEqual({ title: HOSTLESS, recipe: "forge", append: "a line" });
-    await expect(sent(["get", `title=${HOME}`])).rejects.toThrow(/address-out-of-reach: .*names the island default/);
-    expect(realmTitleParams({ title: HOME }, islandBookFor(null, { word: "kahu" }))).toEqual({ refusal: expect.stringMatching(/address-out-of-reach/) });
-    expect(realmTitleParams({ title: `lar://kahu/${STREAM}` }, islandBookFor(null, { word: "kahu" }))).toEqual({ params: { title: HOSTLESS, recipe: spaceOfIsland(null) } });
+    expect(await sent(["get", `title=${HOME}`])).toEqual({ title: HOSTLESS, recipe: spaceOfIsland(null) });
   });
 
   test("RED without (realm-first), GREEN with: a realm standing under LAR_ROOT never leads the word", async () => {
@@ -71,7 +70,7 @@ describe("an absolute title reads in the space its island word binds, through th
       // Realm-first read the forge realm's one wiki (forge-works); the book binds `forge` to the forge space.
       expect(await sent(["get", `title=${FORGE}`])).toEqual({ title: HOSTLESS, recipe: "forge" });
       // A realm the book binds no island to stays out of reach: a realm never stands in an authority slot.
-      await expect(sent(["get", `title=lar://kahu/${STREAM}`])).rejects.toThrow(/address-out-of-reach: .*names the island kahu.*it binds forge.*a realm never stands in an authority slot/);
+      await expect(sent(["get", `title=lar://kahu/${STREAM}`])).rejects.toThrow(/address-out-of-reach: .*names the island kahu.*it binds default, forge.*a realm never stands in an authority slot/);
     } finally {
       if (prior === undefined) delete process.env["LAR_ROOT"]; else process.env["LAR_ROOT"] = prior;
     }
@@ -96,20 +95,22 @@ describe("an absolute title reads in the space its island word binds, through th
     await runDoorTool(door.call, "put", { title: FORGE, append: "x" }, env);
     await runDoorTool(door.call, "delete", { title: FORGE }, env);
     await runDoorTool(door.call, "rename", { title: FORGE, to: "lar:///ha.ka.ba/y" }, env);
+    await runDoorTool(door.call, "put", { title: HOME, append: "y" }, env);
     expect(door.seen.map((p) => p["params"])).toEqual([
       { title: HOSTLESS, recipe: "forge" },
       { title: HOSTLESS, append: "x", recipe: "forge" },
       { title: HOSTLESS, recipe: "forge" },
       { title: HOSTLESS, to: "lar:///ha.ka.ba/y", recipe: "forge" },
+      { title: HOSTLESS, append: "y", recipe: "default" },
     ]);
     await expect(runDoorTool(door.call, "get", { title: FORGE, recipe: "default" }, env)).rejects.toThrow(/island-recipe-crossed/);
-    expect(door.seen).toHaveLength(4);
+    expect(door.seen).toHaveLength(5);
   });
 
   test("a summoned body's stream resolves alike: the book's space, a realm's folders deciding nothing", () => {
     const env = (address: string) => ({ LARES_SUMMONED: `talos-sprite-awakens@${address}`, LAR_ROOT: ROOT });
     expect(summonedStreamRef(env(FORGE))?.recipe).toBe("forge");
-    expect(summonedStreamRef(env(HOME))).toBeNull();
+    expect(summonedStreamRef(env(HOME))?.recipe).toBe("default");
     expect(summonedStreamRef(env(`lar://kahu/${STREAM}`))).toBeNull();
   });
 });

@@ -1,19 +1,19 @@
 /**
- * papalohe-cross: THE CROSSING HAND, the papalohe wire's leg between wikis (lar:///ha.ka.ba/lares/api/pono/papalohe#/delivery,
- * lar:///ha.ka.ba/lares/api/pono/reaction-graph#/yin-collapse-target "Cross-island boundary (Path M)").
+ * papalohe-cross: THE CROSSING'S PURE SHAPES, read by kilo's `wire` pass (`wire-pass.ts`), the papalohe wire's leg between wikis
+ * (lar:///ha.ka.ba/lares/api/pono/papalohe#/delivery, lar:///ha.ka.ba/lares/api/pono/reaction-graph#/yin-collapse-target
+ * "Cross-island boundary (Path M)").
  *
- * Kilo's `wire` pass writes only its own wiki: a wire whose target names an island (`to=lar://<island>/<path>`) lands its msg
- * HERE, under the target's local address, carrying `place` (the island word). This hand reads the space that island reaches
- * through the island book (`spaceOf`, a port: the vessel-local labels, `@lararium/mesh/spirit-summons` `spaceOfIsland`, the ONE
- * resolver the CLI's absolute titles and the summons' stream addresses read too, crossing.reads.one-book; the home space answers
- * `default` there; an island word names a standpoint, never a realm or a recipe, lar:///ha.ka.ba/memory/rulings/who-at-island) and carries the msg whole there
- * along Path M: it fires ONE `tm-verse-event` carrying the verb `tiddler-put` (`recipe` that space, `title` the msg's own title,
- * `fields` the msg's fields), which the island kernel posts as `IslandMsg_Event`, the vessel routes to its `VerbDispatcher`
- * (`placeVerb`), and the put lands in the far wiki, where that wiki's own kilo and branches hear it. Passes route; hands act: the
- * pass never crosses, and this hand writes only its own receipt onto the msg it read: `crossed` (the head it carried), or
- * `unreached` (`<island> @ <head>`) where the book reaches no space for the island, so the refusal stands aloud and nothing fires.
+ * NO CROSSING HAND (the operator, 2026-12-16; lar:///ha.ka.ba/memory/rulings/addressing-reads-as-one #triad): the crossing reads as
+ * the triad itself. Papalohe names an island target (`to=lar://<island>/<path>`); Kilo's `wire` pass, woken only by the pointer,
+ * hears the Nalu wave of the source, lands ONE msg HERE under the target's local address carrying `place` (the island word), and in
+ * the same pass fires the one Path M verb: a `tm-verse-event` carrying `tiddler-put` (`recipe` the space the island book reads for
+ * that word, `title` the msg's own, `fields` the msg's fields), which the island kernel posts as `IslandMsg_Event`, the vessel routes
+ * to its `VerbDispatcher` (`placeVerb`), and the far space hears as its own wave. The pass lays its receipt on the msg it writes:
+ * `crossed` (the head it carried) or `unreached` (`<island> @ <head>`) where the book binds no space, firing nothing.
  *
- * A leaf: it imports nothing; the startup module hands it the book.
+ * The word names a SPACE by its recipe name (`default` the worn face's wiki, `forge` the forge's) and reads through the ONE island
+ * book (`@lararium/mesh` `spaceOfIsland`, crossing.reads.one-book), never as a realm (lar:///ha.ka.ba/memory/rulings/who-at-island).
+ * A leaf: it imports nothing.
  */
 
 /** The event a verb leg fires at wiki scope; the island kernel's consumer posts it across the island boundary. */
@@ -25,9 +25,9 @@ export const CROSS_VERB = "tiddler-put";
 /** The segment every papalohe msg title carries (`wire-pass.ts` `PAPALOHE_MSG_SEGMENT`, repeated so this leaf imports nothing). */
 const MSG_SEGMENT = "/msg/";
 /**
- * The msg fields the far wiki takes; the hand's own receipt (`crossed`), the clock stamps and `place` stay home. The msg ARRIVES
+ * The msg fields the far wiki takes; the pass's own receipt (`crossed`), the clock stamps and `place` stay home. The msg ARRIVES
  * with no `place` (crossing.reads.one-book): `place` names where a hand stands to run it, and the far wiki stands there now, so its
- * own crossing hand asks nothing (a carried `place` read there would cross the msg again, into the very wiki that holds it).
+ * own `wire` pass asks nothing of it (a carried `place` read there would cross the msg again, into the very wiki that holds it).
  */
 const CARRIED = ["msg-from", "msg-to", "listenable", "subscribable", "caused-by"] as const;
 
@@ -61,33 +61,4 @@ export function crossingAsk(title: string, fields: Readonly<Record<string, unkno
   const carried: Record<string, string> = {};
   for (const k of CARRIED) if (typeof fields[k] === "string" && fields[k] !== "") carried[k] = fields[k] as string;
   return { uri: title, listenable: CROSS_LISTENABLE, verb: CROSS_VERB, fromUri: title, origin: "content", args: { recipe: space, title, fields: carried } };
-}
-
-/** The slice of a TW5 wiki the hand reaches. */
-export interface CrossWiki {
-  getTiddler(title: string): { fields: Record<string, unknown> } | undefined;
-  addTiddler(fields: Record<string, unknown>): void;
-  addEventListener(type: string, fn: (changes: Record<string, unknown>) => void): void;
-  dispatchEvent(type: string, event: unknown): void;
-}
-
-/**
- * Arm the hand on one wiki: each change over a papalohe msg asking a crossing fires one verse event, then lays the receipt
- * (`crossed` = the head carried) so the msg's next change asks nothing until its next head; an island the book reaches no space
- * for lays `unreached` aloud and fires nothing. Answers the hearer.
- */
-export function armCrossingHand(wiki: CrossWiki, spaceOf: SpaceOf): (changes: Record<string, unknown>) => void {
-  const hear = (changes: Record<string, unknown>): void => {
-    for (const title of Object.keys(changes)) {
-      const fields = wiki.getTiddler(title)?.fields;
-      const ask = crossingAsk(title, fields, spaceOf);
-      if (!ask || !fields) continue;
-      if ("unreached" in ask) { wiki.addTiddler({ ...fields, unreached: ask.unreached }); continue; }
-      wiki.dispatchEvent(VERSE_EVENT, ask);
-      const { unreached: _gone, ...kept } = fields;
-      wiki.addTiddler({ ...kept, crossed: ask.args.fields["caused-by"] });
-    }
-  };
-  wiki.addEventListener("change", hear);
-  return hear;
 }

@@ -7,12 +7,12 @@
  * stands at the hostless `lar:///<path>` inside the island's own space. So an absolute title reads as `lar:///<path>` under
  * `recipe=<the island's space>`, on the CLI and the door child alike.
  *
- * The authority word names an ISLAND (a group holding a space) and never a realm: realms keep custody on bags and leave the address
- * (lar:///ha.ka.ba/memory/rulings/who-at-island; lar:///ha.ka.ba/memory/rulings/a-realm-holds-many-wikis #Uncollapsed: `msg-to` and
- * a read's place name a SPACE). The word reads through the vessel's island book, the ONE resolver every authority reader shares
- * (`@lararium/mesh` `spaceOfIsland`: the summons' stream address and the papalohe crossing read the same book); the home space
- * answers `default` there (`HOME_ISLAND`). A `recipe=` naming another space refuses by name (the call named two wikis); a word the
- * book binds no space for refuses as out of reach. A hostless title, a session-form authority (`alias:grant@host`) or any word that
+ * The authority word names a SPACE, a wiki its recipe defines, the recipe's name serving as its word (`lar://forge/…` the forge
+ * wiki, `lar://default/…` the worn face's memory-stage wiki; the operator, 2026-12-16), and never a realm: realms keep custody on
+ * bags and leave the address (lar:///ha.ka.ba/memory/rulings/who-at-island). The word reads through the vessel's island book, the
+ * ONE resolver every authority reader shares (`@lararium/mesh` `spaceOfIsland`: the summons' stream address and kilo's `wire` pass
+ * crossing read the same book). A `recipe=` naming another space refuses by name (the call named two wikis); a word the book binds
+ * no space to refuses as out of reach. A hostless title, a session-form authority (`alias:grant@host`) or any word that
  * names no island passes untouched.
  */
 import { ISLAND_WORD, LOCAL_ISLANDS, type IslandBook } from "@lararium/mesh/spirit-summons";

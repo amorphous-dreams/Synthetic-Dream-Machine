@@ -31,7 +31,10 @@ module-type: startup
  *   wire (`../wire-pass.ts`): a `lar:` record moving runs `wirePass` over the moved uris alone: each papalohe wire whose source end
  *       names one lands ONE msg under its target (`<toUri>/msg/<subscribable>/<slug>`), only where it lacks. The pass reads the
  *       reaction router's graph through the router's seat (`$tw.lares.reactionGraph`); the router keeps the graph and its
- *       observation event and stands the witness (`WIRE_DARK`, aloud while a wire stands and the pointer omits `wire`).
+ *       observation event and stands the witness (`WIRE_DARK`, aloud while a wire stands and the pointer omits `wire`). A target
+ *       naming an island CROSSES in the same pass (no crossing hand; rulings/addressing-reads-as-one #triad): the msg lands here
+ *       carrying `place`, the pass fires the one Path M verb (`tm-verse-event`, `tiddler-put` into the space the one island book
+ *       reads for the word, `spaceOfIsland`) and lays `crossed`, or `unreached` where the book binds no space.
  *   grade (`../grade-pass.ts`): a slot child (`<root>#/<slot>`) moving lays ONE grade msg under its composed root (`listenable`
  *       `composed-root-moved`, `subscribable` `grade`, `caused-by` the root's composed head), only where it lacks; the grading
  *       hand (`modules/meme-grade-hand`) awaits the grader and raises the one Alert rail. No pass awaits.
@@ -45,7 +48,8 @@ import { passesOf, placePass, sourceOf, KILO_POINTER, PLACE } from "../kilo-plac
 import { talosPass, HEARD, RUN, TALOS_PASS } from "../talos-pass.js";
 import { laneOfChange, triggerPass, AFTERMATH_PASS, TRIGGER_STATE } from "../memory-aftermath-pass.js";
 import { floorHear, floorHears, FLOOR_PASS } from "../floor-ledger.js";
-import { wirePass, WIRE_PASS, type WireGraph } from "../wire-pass.js";
+import { wirePass, WIRE_PASS, type WireCross, type WireGraph } from "../wire-pass.js";
+import { spaceOfIsland } from "@lararium/mesh/spirit-summons";
 import { gradePass, composedRootOf, GRADE_PASS } from "../grade-pass.js";
 import { pulamaPass, PULAMA_BOARD, PULAMA_LEI, PULAMA_PASS } from "../pulama-pass.js";
 import * as gates from "../talos-gates.js";
@@ -93,9 +97,10 @@ export function kiloWikiOf(wiki: KiloTw5Wiki): KiloWiki {
 
 /**
  * The grants and seats an island lends kilo, read at every change: `floorJudge` picks the one island that judges the floor;
- * `wires` answers the reaction router's graph (its seat `$tw.lares.reactionGraph`), which the `wire` pass reads.
+ * `wires` answers the reaction router's graph (its seat `$tw.lares.reactionGraph`), which the `wire` pass reads; `cross` the
+ * crossing port the `wire` pass fires Path M through (the island book's read and the wiki's `dispatchEvent`).
  */
-export interface KiloGrants { readonly floorJudge?: () => boolean; readonly wires?: () => WireGraph | undefined }
+export interface KiloGrants { readonly floorJudge?: () => boolean; readonly wires?: () => WireGraph | undefined; readonly cross?: WireCross }
 
 /** Stand kilo on one wiki: it hears every change and wakes only while the wiki's own pointer stands. Answers the hearer. */
 export function standKilo(wiki: KiloTw5Wiki, grants: KiloGrants = {}): (changes: Record<string, unknown>) => void {
@@ -138,7 +143,7 @@ export function standKilo(wiki: KiloTw5Wiki, grants: KiloGrants = {}): (changes:
       if (lending) pulamaPass(view);
       if (walking || lanes.length > 0) triggerPass(view, walking ? undefined : lanes);
       if (judging) floorHear(view, titles);
-      if (graph && sources.length > 0) wirePass(raw, graph, sources);
+      if (graph && sources.length > 0) wirePass(raw, graph, sources, grants.cross);
       if (slots.length > 0) gradePass(view, slots);
     } finally { busy = false; }
   };
@@ -153,8 +158,10 @@ export const synchronous = true;
 export function startup(): void {
   if ($tw) ($tw.lares ??= {})["talos"] = gates;
   const tw = $tw;
-  if (tw?.wiki) standKilo(tw.wiki as unknown as KiloTw5Wiki, {
-    floorJudge: () => tw.lares?.floorJudge === true,
-    wires: () => tw.lares?.["reactionGraph"] as WireGraph | undefined,
+  const wiki = tw?.wiki as unknown as (KiloTw5Wiki & { dispatchEvent?(type: string, event: unknown): void }) | undefined;
+  if (wiki) standKilo(wiki, {
+    floorJudge: () => tw!.lares?.floorJudge === true,
+    wires: () => tw!.lares?.["reactionGraph"] as WireGraph | undefined,
+    ...(typeof wiki.dispatchEvent === "function" ? { cross: { spaceOf: (island: string) => spaceOfIsland(island), fire: (type, event) => wiki.dispatchEvent!(type, event) } satisfies WireCross } : {}),
   });
 }
