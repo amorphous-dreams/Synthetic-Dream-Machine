@@ -79,8 +79,10 @@ test("the cursor rests one file per session and stream, in scratch", () => {
   assert.match(cursorPath("a", STREAM, "/x"), /^\/x\/[0-9a-f]{24}\.json$/);
 });
 
-test("the checkout seats the ewer as a PostToolUse hook every bench body reads", () => {
+test("the checkout seats the ewer inside the house's one hearing hook (PostToolUse), every bench body reading it; the ewer's own seat burned", () => {
   const settings = JSON.parse(readFileSync(new URL("../.claude/settings.json", import.meta.url), "utf8"));
   const commands = (settings.hooks?.PostToolUse ?? []).flatMap((h) => h.hooks ?? []).map((h) => h.command);
-  assert.ok(commands.some((c) => c.includes("tools/ewer-pour.mjs")));
+  assert.ok(commands.some((c) => c.includes(".claude-plugin/hooks/lares-hear-hook.mjs")));
+  assert.ok(!commands.some((c) => c.includes("tools/ewer-pour.mjs")), "one hook per event: the ewer pours from inside the hearing hook");
+  assert.match(readFileSync(new URL("../packages/lares-cli/.claude-plugin/hooks/lares-hear-hook.mjs", import.meta.url), "utf8"), /tools\/ewer-pour\.mjs/);
 });

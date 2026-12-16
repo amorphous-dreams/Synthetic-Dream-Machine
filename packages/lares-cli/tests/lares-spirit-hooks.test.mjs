@@ -255,6 +255,8 @@ test("the hooks, spawned whole", async (t) => {
     const env = { ...process.env, HOME: root, LARES_HOUSE: join(root, "house") };
     delete env.NODE_TEST_CONTEXT;
     delete env.LARES_WORKSPACES;
+    // A familiar session carries no summons: the mark (here the running body's own) turns the om hook to the summoned wake.
+    delete env.LARES_SUMMONED;
     const r = spawnSync(process.execPath, [join(hooks, name), ...args], { env, input, encoding: "utf8", timeout: 30000 });
     assert.equal(r.status, 0, r.error?.message ?? r.stderr);
     return r.stdout;
@@ -529,8 +531,9 @@ test("the hooks, spawned whole", async (t) => {
       assert.equal(calls(), "");
     });
     /**
-     * The Codex wake: Codex's own SessionStart input (no title), the summons' mark riding the env alone, and the body's CLI hand
-     * (`lares` on PATH) answering in the shim's stead: the stub `lares` runs the same planted script, so the log reads its argv.
+     * The summoned wake, EVERY HAND (one `lares-om-hook.mjs` for Claude, Codex and Copilot; the Codex-only twin burned): Codex's
+     * own SessionStart input (no title), the summons' mark riding the env alone, and the body's CLI hand (`lares` on PATH)
+     * answering in the shim's stead: the stub `lares` runs the same planted script, so the log reads its argv.
      */
     const stubBin = join(root, "stub-bin");
     mkdirSync(stubBin, { recursive: true });
@@ -542,7 +545,7 @@ test("the hooks, spawned whole", async (t) => {
       delete env.LARES_SUMMONED;
       delete env.LARES_HOUSE;
       if (summoned !== null) env.LARES_SUMMONED = summoned;
-      const r = spawnSync(process.execPath, [join(hooks, "lares-codex-om-hook.mjs")], { env, input, encoding: "utf8", timeout: 30000 });
+      const r = spawnSync(process.execPath, [join(hooks, "lares-om-hook.mjs")], { env, input, encoding: "utf8", timeout: 30000 });
       assert.equal(r.status, 0, r.error?.message ?? r.stderr);
       return r.stdout;
     };
@@ -590,6 +593,18 @@ test("the hooks, spawned whole", async (t) => {
         assert.equal(codexOm(mark, CODEX_IN), "", String(mark));
       }
       assert.equal(calls(), "");
+    });
+    await t.test("every hand: a Claude-shaped and a Copilot-shaped SessionStart wake the same summoned stream through the same script, each answered in its own host's shape", () => {
+      const CLAUDE_IN = JSON.stringify({ session_id: "c-1", transcript_path: "/t", cwd: join(tmpdir(), "elsewhere"), hook_event_name: "SessionStart", permission_mode: "default", source: "startup" });
+      const COPILOT_IN = JSON.stringify({ timestamp: 1, cwd: join(tmpdir(), "elsewhere"), source: "new", initialPrompt: "go" });
+      reset();
+      plant({ "spirit om iris-sprite-awakens": om("the card", { pet: "iris-sprite-awakens" }) });
+      assert.deepEqual(JSON.parse(codexOm(`iris-sprite-awakens@${STREAM}`, CLAUDE_IN)), { hookSpecificOutput: { hookEventName: "SessionStart", additionalContext: "the card" } });
+      assert.deepEqual(calls().split("\n").filter(Boolean), [`spirit om iris-sprite-awakens stream=${STREAM} source=startup instance=c-1 json=true`]);
+      reset();
+      plant({ "spirit om iris-sprite-awakens": om("the card", { pet: "iris-sprite-awakens" }) });
+      assert.deepEqual(JSON.parse(codexOm(`iris-sprite-awakens@${STREAM}`, COPILOT_IN)), { additionalContext: "the card" });
+      assert.deepEqual(calls().split("\n").filter(Boolean), [`spirit om iris-sprite-awakens stream=${STREAM} source=startup json=true`]);
     });
     await t.test("every hook exits 0 where the shim answers nothing at all", () => {
       reset();

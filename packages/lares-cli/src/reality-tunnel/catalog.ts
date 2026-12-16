@@ -342,8 +342,12 @@ function homeItem(
       const placing = { ...(typeof s["matcher"] === "string" ? { matcher: s["matcher"] } : {}), ...(s["first"] === true ? { first: true } : {}) };
       return base({ transform: claudeHook(str(s, "event"), script.slice(script.lastIndexOf("/") + 1), command, placing), foreign: jsonForeign });
     }
-    case "copilot-hook":
-      return base({ transform: copilotHook(str(s, "event"), script.slice(script.lastIndexOf("/") + 1), { type: "command", bash: script, timeoutSec: timeout }), foreign: jsonForeign });
+    case "copilot-hook": {
+      // Copilot hands its hook no event name, so a `node` runner names the event as the script's argument (one script, many events).
+      const quoted = `"${script.replace(/[\\"$`]/g, "\\$&")}"`;
+      const bash = s["runner"] === "node" ? `node ${quoted} ${str(s, "event")}` : script;
+      return base({ transform: copilotHook(str(s, "event"), script.slice(script.lastIndexOf("/") + 1), { type: "command", bash, timeoutSec: timeout }), foreign: jsonForeign });
+    }
     case "claude-mcp":
       return base(mcp && ctx.claudeCli !== false ? { external: claudeMcp(home, mcp) } : {});
     case "json-mcp": {
