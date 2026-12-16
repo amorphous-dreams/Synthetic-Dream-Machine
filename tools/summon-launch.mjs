@@ -19,8 +19,12 @@
  * the forge, its own room, with every tool admitted and the network open: custody lives at the doors alone, which read it on
  * each act (the hand-act gate), so no tool list narrows a body. A headless Claude holds no hand to answer a permission ask, so
  * it launches under `--permission-mode bypassPermissions`, as a Codex body runs `danger-full-access` with no approval ask.
- * The doors-only (lanai) launch keeps its own shape: a body with no shell names that, not a narrowing. It rides as one
- * name=value word, `doors-only=true`, as the summons names it (`lares msg to=<pet> … doors-only=true`) and the forge hands it on.
+ * The doors-only (lanai) launch keeps its own shape: no bench, no file tool, a shell that reaches `lares` alone where the harness
+ * can narrow it. It rides as one name=value word, `doors-only=true`, as the summons names it (`lares msg to=<pet> … doors-only=true`)
+ * and the forge hands it on.
+ *
+ * BOTH HANDS, EVERY BODY (lar:///ha.ka.ba/memory/rulings/every-agent-holds-both-hands): every launch shape below holds the `lares`
+ * CLI and the lares MCP seat, the seat started with the body; `bothHands` reads that off the argv, and the suite holds every shape to it.
  *
  *   codex-cli    `codex exec [-m <slug>] -c approval_policy="never" --skip-git-repo-check -s danger-full-access <the one line>`,
  *                detached, in `cwd=`, as claude-cli runs
@@ -115,7 +119,6 @@ export function capGround(cap, { env = process.env, runs = canRun, stands = file
   return stands(file) ? true : `no login rests at ${file} (nor ${login.tokens.join(" / ")} in the forge's env)`;
 }
 
-/** The one MCP server a doors-only body mounts: the house's own door, through `lares mcp aho`. */
 /**
  * The lares server a Codex body holds, on either launch. Codex 0.178 starts a stdio MCP server lazily and lists its tools only
  * once the model asks for them by name, so a body reading a long wake answers "no tool stands" before it looks (proven
@@ -123,7 +126,25 @@ export function capGround(cap, { env = process.env, runs = canRun, stands = file
  */
 const CODEX_LARES_DOOR = ["--disable", "mcp_lazy_stdio_startup", "-c", 'mcp_servers.lares.command="lares"', "-c", 'mcp_servers.lares.args=["mcp","aho"]', "-c", 'mcp_servers.lares.default_tools_approval_mode="approve"'];
 
+/** The one MCP server a launch names for Claude and Copilot: the house's own door, through `lares mcp aho`. */
 export const LARES_ONLY = { mcpServers: { lares: { command: "lares", args: ["mcp", "aho"] } } };
+
+/**
+ * THE CLI HAND, NARROWED TO THE DOOR WHERE THE HARNESS NARROWS (a lanai body's shell reaches `lares` alone; hospitality, never a wall
+ * against the mind): Claude's permission rule, Copilot's tool rule, and the Codex execpolicy file a lanai room carries in its own
+ * CODEX_HOME (`tools/porch-launch.mjs` writes it there as `rules/lares.rules`).
+ */
+export const CLAUDE_LARES_SHELL = "Bash(lares:*)";
+export const COPILOT_LARES_SHELL = "shell(lares:*)";
+export const LANAI_CODEX_RULES = [
+  "# written by the lanai launch (tools/summon-launch.mjs): Iris's CLI hand, the one command a porch body runs unasked",
+  "prefix_rule(",
+  '    pattern = ["lares"],',
+  '    decision = "allow",',
+  '    justification = "The house\'s own door: every act crosses its gates, which read custody on each call.",',
+  ")",
+  "",
+].join("\n");
 
 /**
  * IRIS'S EWER, SEATED IN THE PORCH'S BODY (lar:///ha.ka.ba/memory/rulings/the-body-hears-by-aperture): a doors-only body reads no
@@ -134,21 +155,61 @@ export const EWER_HOOK = fileURLToPath(new URL("./ewer-pour.mjs", import.meta.ur
 export const EWER_SETTINGS = { hooks: { PostToolUse: [{ hooks: [{ type: "command", command: `node ${JSON.stringify(EWER_HOOK)}`, timeout: 20 }] }] } };
 
 /**
- * THE LANAI LAUNCH (a reader or surveyor wakes at place=lanai with no bench): each harness starts with the lares door and no shell or file tool.
- *   claude-cli   `--strict-mcp-config --mcp-config <lares only> --tools "WebSearch,WebFetch"` (`--tools` names built-ins alone and
- *                never drops an MCP tool), the door and the two web tools allowed, `--permission-mode dontAsk` so any other call
- *                refuses rather than waits on an ask no one answers
- *   codex-cli    `--search` (live web search, a window onto the sea; Codex takes it before `exec` alone), the shell, the exec tool,
- *                apps, plugins and hooks disabled, the lares server by `-c mcp_servers.lares.*` with its tools approved, sandbox
- *                `read-only`, `--ephemeral` (no rollout file a shared home could read stale)
- *   copilot-cli  `--available-tools lares --additional-mcp-config <lares only>`, no built-in MCP server, no ask
+ * THE LANAI LAUNCH (a reader or surveyor wakes at place=lanai with no bench): each harness starts with BOTH of Iris's hands, the lares
+ * door and a shell that reaches `lares`, and no file tool. The room's harness home stands fresh per stream, so no tunnel reaches it:
+ * the argv carries both hands itself.
+ *   claude-cli   `--strict-mcp-config --mcp-config <lares only> --tools "Bash,WebSearch,WebFetch"` (`--tools` names built-ins alone and
+ *                never drops an MCP tool), the door, `Bash(lares:*)` and the two web tools allowed, `--permission-mode dontAsk` so any
+ *                other call (another command included) refuses rather than waits on an ask no one answers
+ *   codex-cli    `--search` (live web search, a window onto the sea; Codex takes it before `exec` alone), its shell standing, apps,
+ *                plugins and hooks disabled, the lares server by `-c mcp_servers.lares.*` with its tools approved and started with
+ *                the body, sandbox `read-only`, `--ephemeral` (no rollout file a shared home could read stale); the room's
+ *                `rules/lares.rules` (LANAI_CODEX_RULES) lets `lares` run unasked
+ *   copilot-cli  `--available-tools lares bash read_bash stop_bash --additional-mcp-config <lares only>`, `lares` and `shell(lares:*)`
+ *                allowed, no built-in MCP server, no ask (any other command refuses)
  * Each takes the seed in its system slot (Copilot has none, so the seed leads its prompt).
  */
 const DOORS_ONLY = {
-  "claude-cli": (prompt, model) => ["-p", prompt, "--setting-sources", "project,local", "--strict-mcp-config", "--mcp-config", JSON.stringify(LARES_ONLY), "--tools", "WebSearch,WebFetch", "--allowedTools", "mcp__lares", "WebSearch", "WebFetch", "--permission-mode", "dontAsk", "--settings", JSON.stringify(EWER_SETTINGS), ...(model ? ["--model", model] : [])],
-  "codex-cli": (prompt, model) => ["--search", "exec", ...(model ? ["-m", model] : []), "-c", 'approval_policy="never"', "-c", "features.shell_tool=false", "--disable", "unified_exec", "--disable", "apps", "--disable", "plugins", "--disable", "hooks", ...CODEX_LARES_DOOR, "--ephemeral", "--skip-git-repo-check", "-s", "read-only", prompt],
-  "copilot-cli": (prompt, model) => ["-p", prompt, ...(model ? ["--model", model] : []), "--no-ask-user", "--no-auto-update", "--disable-builtin-mcps", "--additional-mcp-config", JSON.stringify(LARES_ONLY), "--available-tools", "lares", "--allow-tool", "lares"],
+  "claude-cli": (prompt, model) => ["-p", prompt, "--setting-sources", "project,local", "--strict-mcp-config", "--mcp-config", JSON.stringify(LARES_ONLY), "--tools", "Bash,WebSearch,WebFetch", "--allowedTools", "mcp__lares", CLAUDE_LARES_SHELL, "WebSearch", "WebFetch", "--permission-mode", "dontAsk", "--settings", JSON.stringify(EWER_SETTINGS), ...(model ? ["--model", model] : [])],
+  "codex-cli": (prompt, model) => ["--search", "exec", ...(model ? ["-m", model] : []), "-c", 'approval_policy="never"', "--disable", "apps", "--disable", "plugins", "--disable", "hooks", ...CODEX_LARES_DOOR, "--ephemeral", "--skip-git-repo-check", "-s", "read-only", prompt],
+  "copilot-cli": (prompt, model) => ["-p", prompt, ...(model ? ["--model", model] : []), "--no-ask-user", "--no-auto-update", "--disable-builtin-mcps", "--additional-mcp-config", JSON.stringify(LARES_ONLY), "--available-tools", "lares", "bash", "read_bash", "stop_bash", "--allow-tool", "lares", COPILOT_LARES_SHELL],
 };
+
+/**
+ * BOTH HANDS, READ OFF ONE ARGV (the witness the suite holds every launch shape to): which of Iris's two hands a launch's argv
+ * leaves its body, `{ cli, seat, eager }`. `seat` reads the lares server named; `eager` reads it started with the body (Codex
+ * alone starts it lazily, so Claude and Copilot read true wherever the seat stands); `cli` reads a shell the argv leaves standing,
+ * allowed to reach `lares` where the launch narrows its tools. Pure over the argv.
+ */
+export function bothHands(cap, argv) {
+  const after = (flag) => { const at = argv.indexOf(flag); return at < 0 ? null : argv[at + 1]; };
+  const run = (flag) => { const at = argv.indexOf(flag); if (at < 0) return []; const out = []; for (let i = at + 1; i < argv.length && !String(argv[i]).startsWith("--"); i++) out.push(argv[i]); return out; };
+  const namesLares = (json) => { try { const l = JSON.parse(json ?? "null")?.mcpServers?.lares; return l?.command === "lares" && JSON.stringify(l.args) === JSON.stringify(["mcp", "aho"]); } catch { return false; } };
+  if (cap === "claude-cli") {
+    const seat = namesLares(after("--mcp-config"));
+    const tools = after("--tools");
+    const shell = tools === null || tools.split(",").includes("Bash");
+    const mode = after("--permission-mode");
+    const allowed = run("--allowedTools");
+    const reach = mode === "bypassPermissions" || allowed.includes("Bash") || allowed.includes(CLAUDE_LARES_SHELL);
+    return { cli: shell && reach, seat, eager: seat };
+  }
+  if (cap === "codex-cli") {
+    const confs = argv.flatMap((a, i) => (argv[i - 1] === "-c" ? [a] : []));
+    const disabled = argv.flatMap((a, i) => (argv[i - 1] === "--disable" ? [a] : []));
+    const seat = confs.includes('mcp_servers.lares.command="lares"') && confs.includes('mcp_servers.lares.args=["mcp","aho"]');
+    const cli = !confs.includes("features.shell_tool=false") && !disabled.includes("shell_tool");
+    return { cli, seat, eager: seat && disabled.includes("mcp_lazy_stdio_startup") };
+  }
+  if (cap === "copilot-cli") {
+    const available = run("--available-tools");
+    const allowed = run("--allow-tool");
+    const seat = namesLares(after("--additional-mcp-config")) && (available.length === 0 || available.includes("lares"));
+    const cli = (available.length === 0 || available.includes("bash")) && (argv.includes("--allow-all-tools") || allowed.includes(COPILOT_LARES_SHELL));
+    return { cli, seat, eager: seat };
+  }
+  return { cli: false, seat: false, eager: false };
+}
 
 export class LaunchRefused extends Error {
   constructor(code, message) { super(message); this.code = code; }

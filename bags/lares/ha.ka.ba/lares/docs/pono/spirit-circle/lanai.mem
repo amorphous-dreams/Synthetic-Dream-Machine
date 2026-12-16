@@ -5,7 +5,7 @@
 
 ```toml meta
 cacheable = false
-role      = "the lanai: the seat a stream takes when every act it holds falls to the house ~ the doors, no bench, no shell, a window onto the sea"
+role      = "the lanai: the seat a stream takes when every act it holds falls to the house ~ both of Iris's hands, no bench, no file tool, a window onto the sea"
 status    = "draft"
 title     = "lar:///ha.ka.ba/lares/docs/pono/spirit-circle/lanai"
 type      = "text/memetic-wikitext+tiddlywiki"
@@ -16,9 +16,9 @@ uri-path  = "ha.ka.ba/lares/docs/pono/spirit-circle/lanai"
 
 ! The Lanai ~ a seat on the porch of the house
 
-A ''lanai'' names the place a stream sits when every act it holds falls to the house: reading, review, research, a survey, a reply through the doors. It holds the house's door and nothing beside it ~ no bench, no shell, no file tool, no branch. A craft act (a build, a commit, a toolchain) never sits here; it wakes on a forge bench.
+A ''lanai'' names the place a stream sits when every act it holds falls to the house: reading, review, research, a survey, a reply through the doors. It holds the house's door, both of Iris's hands ~ the lares MCP seat and a shell that reaches `lares` ~ and nothing beside it: no bench, no file tool, no branch. A craft act (a build, a commit, a toolchain) never sits here; it wakes on a forge bench.
 
-The porch faces two ways. Inward it reaches the house through `lares mcp aho`, the one MCP server a lanai body mounts. Outward it MAY hold a window onto the sea ~ live web search ~ where its harness carries one. It touches no host file through either.
+The porch faces two ways. Inward it reaches the house through both hands ([[lar:///ha.ka.ba/memory/rulings/every-agent-holds-both-hands]], 2026-12-16, overturning the porch's "no shell"): `lares mcp aho`, the one MCP server a lanai body mounts, and the `lares` CLI, the one command its shell runs unasked where the harness can narrow it. A body holding both keeps working when either fails, and the failure shows. Outward it MAY hold a window onto the sea ~ live web search ~ where its harness carries one. It touches no host file through either.
 
 The gesture (writer, reader, surveyor) names a stream's part in the weave and never its place (<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/weave#/two-hands`>>). The act chooses the seat: a stream whose acts all fall to the house MAY sit on the lanai; a stream holding one craft act sits at a bench.
 
@@ -30,10 +30,10 @@ The gesture (writer, reader, surveyor) names a stream's part in the weave and ne
 
 The lanai stands on the host, in a realm's porch: `<house>/realms/herm/lanai/<pet>-<bearing>[-<breath>]/`, beside the realm's `wikis/` and outside every walker (ingest, realm folders, pool seam, surface commit), its folder in the realm's exclude beside `repos/` (`packages/lararium-node/src/bag-paths.ts`, `REALM_LANAI_DIR`). Each room holds:
 
-* `home/` ~ the body's own harness home (`CODEX_HOME` or `CLAUDE_CONFIG_DIR`): its state and sessions, and a LINK to the host harness's credentials (`auth.json` for Codex, `.credentials.json` for Claude), never a copy; git sees no secret bytes, and the vessel, which mounts no harness home, sees a dangling link.
+* `home/` ~ the body's own harness home (`CODEX_HOME` or `CLAUDE_CONFIG_DIR`): its state and sessions, a Codex room's `rules/lares.rules` (the one execpolicy rule that lets `lares` run unasked; no tunnel reaches a room's fresh home, so the launch writes it), and a LINK to the host harness's credentials (`auth.json` for Codex, `.credentials.json` for Claude), never a copy; git sees no secret bytes, and the vessel, which mounts no harness home, sees a dangling link.
 * `log/` ~ the body's stdout and stderr, never reaped with a bench.
 
-`tools/porch-launch.mjs` stands the room, takes its argv from the one launch plan (`tools/summon-launch.mjs`, doors-only), opens the logs and starts the body; the wake record takes `om` at start and `hum` at the end. ''The room burns at its kairos'' ([[lar:///ha.ka.ba/memory/rulings/every-yang-names-its-yin]]): the hum burns it whole (the credential link burns as a link, never its target) and blanks the stream's `log`; a non-zero end first folds its log tail (stderr before stdout, a few lines, bounded) into the hum's `why`, so the refusal keeps its diagnostics on the stream. Both harnesses ran there live on 2026-12-15: each read its shrine through the door with no shell, and a Codex body landed a line after a live search of upstream.
+`tools/porch-launch.mjs` stands the room, takes its argv from the one launch plan (`tools/summon-launch.mjs`, doors-only), opens the logs and starts the body; the wake record takes `om` at start and `hum` at the end. ''The room burns at its kairos'' ([[lar:///ha.ka.ba/memory/rulings/every-yang-names-its-yin]]): the hum burns it whole (the credential link burns as a link, never its target) and blanks the stream's `log`; a non-zero end first folds its log tail (stderr before stdout, a few lines, bounded) into the hum's `why`, so the refusal keeps its diagnostics on the stream. Both harnesses ran there live on 2026-12-15: each read its shrine through the door, then with no shell, and a Codex body landed a line after a live search of upstream.
 
 ''The keeper stands beside each raise.'' The porch keeper (`tools/porch-keeper.mjs`) runs on the host, and the raise's own tail stands it (`stand_porch` in `tools/lares-container.d/raise.sh`, closing both `up` and the restand `lares rite kukulu` walks; no shim verb): `porch-keeper.mjs stand` stops the keeper the house's owner record names, then starts one, detached, on the release `cli/current` names, its `lares` riding that release's bin. ONE KEEPER PER HOUSE by the forge's owner law: a keeper claims `<house>/run/porch/keeper.owner` (pid, start tick, host) as it starts and refuses `porch-keeper-stands` where a living other holds it. Its yin rides the next raise, which replaces the record and truncates `run/porch/keeper.log`; a dead keeper reads dark by its start tick, never by a clock. Bare `lares` names the porch (`porch: standing (keeper <pid>)` or `porch: dark (…)`) beside the hearth's own line.
 
@@ -45,11 +45,13 @@ The lanai stands on the host, in a realm's porch: `<house>/realms/herm/lanai/<pe
 
 !! Each harness on the porch
 
-| cap | the door | shell and files | the sea |
-|---|---|---|---|
-| `claude-cli` | `--strict-mcp-config --mcp-config <lares only>`, `mcp__lares` allowed | `--tools "WebSearch,WebFetch"` names the built-ins it keeps (it never drops an MCP tool); `--permission-mode dontAsk` refuses every other call | WebSearch and WebFetch, allowed |
-| `codex-cli` | `-c mcp_servers.lares.*`, its tools approved | `-c features.shell_tool=false`, `--disable unified_exec apps plugins hooks`, sandbox `read-only`, `--ephemeral` | `--search` (live web search; Codex takes it before `exec` alone and refuses it after) |
-| `copilot-cli` | `--additional-mcp-config <lares only>`, `--available-tools lares`, `--disable-builtin-mcps` | none | none |
+| cap | the seat | the CLI hand | files | the sea |
+|---|---|---|---|---|
+| `claude-cli` | `--strict-mcp-config --mcp-config <lares only>`, `mcp__lares` allowed | `--tools "Bash,WebSearch,WebFetch"` (it never drops an MCP tool), `Bash(lares:*)` allowed; `--permission-mode dontAsk` refuses every other call, another command included | none | WebSearch and WebFetch, allowed |
+| `codex-cli` | `-c mcp_servers.lares.*`, its tools approved, started with the body (`--disable mcp_lazy_stdio_startup`) | its shell, the room's `rules/lares.rules` letting `lares` run unasked; sandbox `read-only` | `--disable apps plugins hooks`, `--ephemeral` | `--search` (live web search; Codex takes it before `exec` alone and refuses it after) |
+| `copilot-cli` | `--additional-mcp-config <lares only>`, `--disable-builtin-mcps` | `--available-tools lares bash read_bash stop_bash`, `--allow-tool lares shell(lares:*)`; `--no-ask-user` refuses every other command | none | none |
+
+`bothHands` (`tools/summon-launch.mjs`) reads both hands off each launch argv, and the suite holds the forge's two shapes and the porch's three to it.
 
 Each takes the boot seed in its system slot; Copilot holds none, so the seed leads its prompt. Copilot starts ONLY on the porch: a bare Copilot launch refuses `launch-copilot-doors-only` by name. Every body carries `LARES_SUMMONED=<pet>`, so a hand verb inside refuses it (<<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/mixed-model-swarm#/the-launch`>>).
 
@@ -63,7 +65,7 @@ Each takes the boot seed in its system slot; Copilot holds none, so the seed lea
 * ''It holds the shrine.'' A lanai arm reads `#/intent`, `#/kulana` and `#/streams` before each step and writes what it finds in its own stream tiddler, `<shrine>/<stream>`.
 * ''It holds the sea, where the harness carries it.'' A finding from the sea lands with its URL, and marks what it read whole apart from what it read off a summary. The sea answers as testimony, never as canon.
 * ''It never holds a bench.'' No worktree, no branch, no commit, no toolchain. A lanai arm that finds a craft act owed names it in the shrine for a forge arm to take, and never reaches for a hand.
-* ''It never holds the host.'' No file, no process, no environment beyond the door. The porch keeps hospitality toward the mind on it; the seat itself carries the shape, never a guard against the guest.
+* ''It never holds the host.'' No file tool, no process, no environment beyond the door; its shell reaches `lares`, the door's other face. The porch keeps hospitality toward the mind on it; the seat itself carries the shape, never a guard against the guest.
 
 <<~/ahu>>
 
@@ -103,6 +105,6 @@ The porch stands; the target reads the lanai as an affordance each realm declare
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;uGbzr6ypHO9wKtI_bnah8Fwr5fwiwVZxoZkFFIPK_gs`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;uIG3RHdx4hmRhEn1AAnU45qRZwTiVJ8beJnZKOUHF4I`>>
 
 <<^ code=`&#x0004;` to=`?`>>
