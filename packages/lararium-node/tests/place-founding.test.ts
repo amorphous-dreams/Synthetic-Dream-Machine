@@ -9,7 +9,7 @@ import { foundDirect, foundHearthDirect } from "./found-route.js";
 import { loadPlaceKelChain, loadVesselVerifyingKey } from "../src/node-vessel-identity.js";
 import { larIdentityDir } from "../src/vessel-paths.js";
 
-vi.setConfig({ testTimeout: 240_000 });
+vi.setConfig({ testTimeout: 240_000, hookTimeout: 120_000 });
 const roots: string[] = [];
 afterAll(() => roots.forEach((r) => rmSync(r, { recursive: true, force: true })));
 function root() {

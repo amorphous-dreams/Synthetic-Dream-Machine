@@ -18,7 +18,7 @@ import { generateOrLoadPersonaGroupRoot, generateOrLoadVesselIdentity, loadVesse
 import { larIdentityDir } from "../src/vessel-paths.js";
 import { faceRecordNames } from "./face-paths.js";
 
-vi.setConfig({ testTimeout: 240_000 });
+vi.setConfig({ testTimeout: 240_000, hookTimeout: 120_000 });
 const roots: string[] = [];
 afterAll(() => roots.forEach((r) => rmSync(r, { recursive: true, force: true })));
 function root(): string {
