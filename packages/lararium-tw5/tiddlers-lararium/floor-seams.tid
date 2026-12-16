@@ -398,4 +398,5 @@ MOVES swarm-spirit-floor-queue t forge-ash-list*
 MOVES swarm-spirit-floor-queue t place-forge-node* place-herm-lanai*
 
 MOVES swarm-spirit-floor-queue path tools/porch-keeper*
+MOVES swarm-spirit-floor-queue path tools/vulcan-raise*
 MOVES swarm-spirit-floor-queue m owner-lives*

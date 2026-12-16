@@ -20,8 +20,10 @@ module-type: startup
  *       pointer moving runs `talosPass`; the forge wiki's pointer names it. Talos's judgment (`../talos-gates.ts`) seats at
  *       `$tw.lares.talos`; the host side feeds it (`../wave-shore.ts`).
  *   vulcan (`../vulcan-pass.ts`, lar:///ha.ka.ba/shrine/sprite/vulcan #/kulana): a bench fact, a proposal, a disk gauge, a wake
- *       stream or the pointer moving runs `vulcanPass`, which proposes reap or keep per bench in the temp/state plane and clears
- *       what its cause left; the forge wiki's pointer names it, and the reap hand answers the proposals.
+ *       stream, the trunk or house fact, the raise proposal or the pointer moving runs `vulcanPass`, which proposes reap or keep per
+ *       bench in the temp/state plane and clears what its cause left, and writes ONE raise proposal for a landed head the house
+ *       does not stand on; the forge wiki's pointer names it, the reap hand answers the bench proposals, and the raise hand
+ *       (tools/vulcan-raise.mjs, standing beside the porch keeper on the host) answers the raise.
  *   aftermath (`../memory-aftermath-pass.ts`): a lane-head fact or a seat mirror moving runs `triggerPass` over the moved lanes
  *       alone (a hand moving `$:/state/lares/aftermath/trigger` asks the whole walk); it lays the landed lane's Aftermath
  *       invitation in the one msg shape where none stands for its head. The memory stage's wiki's pointer names it.
@@ -53,7 +55,7 @@ import { spaceOfIsland } from "@lararium/mesh/spirit-summons";
 import { gradePass, composedRootOf, GRADE_PASS } from "../grade-pass.js";
 import { pulamaPass, PULAMA_BOARD, PULAMA_LEI, PULAMA_PASS } from "../pulama-pass.js";
 import * as gates from "../talos-gates.js";
-import { vulcanPass, BENCH_FACT, DISK, PROPOSAL as VULCAN_PROPOSAL, STREAMS as VULCAN_STREAMS, VULCAN_PASS } from "../vulcan-pass.js";
+import { vulcanPass, BENCH_FACT, DISK, HOUSE_FACT, PROPOSAL as VULCAN_PROPOSAL, RAISE, STREAMS as VULCAN_STREAMS, TRUNK_FACT, VULCAN_PASS } from "../vulcan-pass.js";
 import type { LaresTw5Extension } from "../types/lares-globals.js";
 import type { TW5Instance } from "../types/tiddlywiki.js";
 
@@ -121,7 +123,8 @@ export function standKilo(wiki: KiloTw5Wiki, grants: KiloGrants = {}): (changes:
       // a wave inside its band, with no proposal standing over it, asks no pass
       || (t.startsWith(WAVE) && (waveOutOfBand(view.get(t)) || view.get(`${PROPOSAL}wave/${t.slice(WAVE.length)}`) !== undefined)));
     const hearing = passes.has(TALOS_PASS) && (pointer || titles.some((t) => t.startsWith(RUN) || t.startsWith(HEARD)));
-    const forging = passes.has(VULCAN_PASS) && (pointer || titles.some((t) => t.startsWith(BENCH_FACT) || t.startsWith(VULCAN_PROPOSAL) || t.startsWith(DISK) || t.startsWith(VULCAN_STREAMS)));
+    const forging = passes.has(VULCAN_PASS) && (pointer || titles.some((t) => t.startsWith(BENCH_FACT) || t.startsWith(VULCAN_PROPOSAL) || t.startsWith(DISK) || t.startsWith(VULCAN_STREAMS)
+      || t === TRUNK_FACT || t === HOUSE_FACT || t === RAISE));
     const lending = passes.has(PULAMA_PASS) && (pointer || titles.some((t) => t.startsWith(PULAMA_BOARD) || t.startsWith(PULAMA_LEI)));
     // The aftermath pass reads the lanes the change moved; a hand's counter asks the whole walk.
     const walking = passes.has(AFTERMATH_PASS) && (pointer || titles.includes(TRIGGER_STATE));

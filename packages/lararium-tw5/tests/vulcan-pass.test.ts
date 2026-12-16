@@ -11,6 +11,7 @@ import {
   askOf, benchDecision, wakeHoldOf, benchFactTitle, bytesOf, decide, diskGaugeOf, diskTitle, digestOf, dockerDfOf, duOf, gitObjectsOf, inside, memoryWiki,
   openAsksOf, plainPath, proposalTitle, vulcanPass, vulcanWakes, wakesOf,
   BENCH_FACT, CREST, DISK, DISK_KINDS, KILO_POINTER, PROPOSAL, STREAMS, VULCAN_FROM, WAKE, type Fields,
+  raiseAskOf, raisePass, raiseProposalOf, sameRevision, HOUSE_FACT, RAISE, RAISE_PLACE, TRUNK_FACT,
 } from "../src/vulcan-pass.js";
 
 const fact = (bench: string, extra: Record<string, string> = {}): Fields => ({
@@ -201,5 +202,78 @@ describe.skipIf(wikiSkip)(`kilo runs Vulcan's pass in a booted wiki where the po
     e.wiki.deleteTiddler(benchFactTitle("/b/x"));
     await settle();
     expect(e.wiki.tiddlerExists(proposalTitle("/b/x"))).toBe(false);
+  });
+});
+
+// THE RAISE (lar:///ha.ka.ba/shrine/sprite/vulcan #/raise): a landed head the house does not stand on asks ONE raise, in the one msg
+// shape, caused-by the head; the hand at the host seat answers it. No clock: the trunk fact moving wakes the pass.
+describe("a landed head the house does not stand on asks one raise", () => {
+  const LANDED = "1a2b3c4d5e6f708192a3b4c5d6e7f80912345678", STANDS = "9f8e7d6c5b";
+  const trunk = (head = LANDED): Fields => ({ title: TRUNK_FACT, head, branch: "develop" });
+  const house = (revision = STANDS): Fields => ({ title: HOUSE_FACT, revision });
+
+  test("revisions match by prefix, never below seven hex", () => {
+    expect(sameRevision(LANDED, LANDED.slice(0, 10))).toBe(true);
+    expect(sameRevision(LANDED.slice(0, 9), LANDED)).toBe(true);
+    expect(sameRevision(LANDED, STANDS)).toBe(false);
+    expect(sameRevision("1a2b3c", LANDED)).toBe(false);
+    expect(sameRevision("", "")).toBe(false);
+  });
+
+  test("the proposal carries the one msg shape, caused-by the landed head, aimed at the hand's seat", () => {
+    expect(raiseProposalOf(trunk(), house())).toMatchObject({
+      title: RAISE, "msg-from": VULCAN_FROM, "caused-by": LANDED, listenable: "trunk-landed", subscribable: "raise",
+      place: RAISE_PLACE, breath: "ask", asked: LANDED, revision: STANDS,
+    });
+  });
+
+  test("a house standing on the head, an unread house or an unread trunk asks none", () => {
+    expect(raiseProposalOf(trunk(), house(LANDED.slice(0, 12)))).toBeNull();
+    expect(raiseProposalOf(trunk(), undefined)).toBeNull();
+    expect(raiseProposalOf(undefined, house())).toBeNull();
+    expect(raiseProposalOf(trunk("not-a-sha"), house())).toBeNull();
+  });
+
+  test("one per head: the same head never rewrites it (the hand's answer stands); a new head rewrites it whole", () => {
+    const wiki = memoryWiki([trunk(), house()]);
+    expect(vulcanPass(wiki).raise?.["caused-by"]).toBe(LANDED);
+    wiki.put({ ...wiki.get(RAISE)!, breath: "answered", answer: `raised ${LANDED.slice(0, 10)}` });
+    expect(vulcanPass(wiki).raise).toBeNull();
+    expect(wiki.get(RAISE)?.["answer"]).toBe(`raised ${LANDED.slice(0, 10)}`);
+    const next = "abcdef0123456789abcdef0123456789abcdef01";
+    wiki.put(trunk(next));
+    const answer = vulcanPass(wiki);
+    expect(answer.wrote).toContain(RAISE);
+    expect(wiki.get(RAISE)).toMatchObject({ "caused-by": next, breath: "ask" });
+    expect(wiki.get(RAISE)?.["answer"]).toBeUndefined();
+  });
+
+  test("the house reaching the head writes nothing more, and no trunk fact never clears a standing proposal", () => {
+    const wiki = memoryWiki([trunk(), house(LANDED)]);
+    expect(raisePass(wiki)).toBeNull();
+    expect(wiki.get(RAISE)).toBeUndefined();
+    const reap = memoryWiki([{ title: RAISE, "caused-by": LANDED, breath: "answered" }]);
+    vulcanPass(reap);
+    expect(reap.get(RAISE)?.["caused-by"]).toBe(LANDED);
+  });
+
+  test("the hand reads an open raise only where it breathes ask at its seat", () => {
+    const open = raiseProposalOf(trunk(), house())!;
+    expect(raiseAskOf(open)).toEqual({ title: RAISE, head: LANDED, asked: LANDED });
+    expect(raiseAskOf({ ...open, breath: "answered" })).toBeNull();
+    expect(raiseAskOf({ ...open, place: "forge-node" })).toBeNull();
+    expect(raiseAskOf({ ...open, title: `${RAISE}-other` })).toBeNull();
+  });
+});
+
+describe.skipIf(wikiSkip)(`kilo hears the trunk moving and writes the raise${skipNote}`, () => {
+  const settle = () => new Promise((r) => setTimeout(r, 20));
+  test("the trunk fact landing beside a house fact earns one raise proposal", async () => {
+    const e = await bootTestWiki({ tiddlers: [{ title: KILO_POINTER, kumu: "kilo", passes: "placement talos vulcan" }, { title: HOUSE_FACT, revision: "9f8e7d6c5b" }] });
+    standKilo(e.wiki as unknown as KiloTw5Wiki);
+    expect(e.wiki.tiddlerExists(RAISE)).toBe(false);
+    e.wiki.addTiddler({ title: TRUNK_FACT, head: "1a2b3c4d5e6f7081", branch: "develop" });
+    await settle();
+    expect(e.wiki.getTiddler(RAISE)?.fields).toMatchObject({ "caused-by": "1a2b3c4d5e6f7081", subscribable: "raise", breath: "ask" });
   });
 });
