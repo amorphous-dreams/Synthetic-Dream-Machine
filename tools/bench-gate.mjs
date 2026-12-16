@@ -431,12 +431,13 @@ const git = (args) => spawnSync("git", args, { cwd: ROOT, encoding: "utf8" });
 /** THE RUN FACT Talos hears (`talos-ears.ts` RUN_FIELDS): the build's exit and one `<exit>:<step>` per other step that ran
  *  (`held:<step>` where the floor lacked a need, with `held` naming the needs and `seat` the seat they await).
  *  `tree` names what the run read ("" where unstaged edits rode in it), `staged` what the bench stages as it ends, `branch` the
- *  arm's bench branch (Talos queues that ref's head). */
-export function runFact(r, { rev, tree, staged, branch }) {
+ *  arm's bench branch (Talos queues that ref's head), `touches` the paths the head changes against the base (Talos's gates crest
+ *  heads that share a file in sequence). */
+export function runFact(r, { rev, tree, staged, branch, touches = [] }) {
   const build = String(r.steps.find((s) => s.name === "build")?.code ?? "unrun");
   const held = r.held ?? [];
   const holds = held.length ? { held: held.map((h) => h.need).join(" "), seat: [...new Set(held.map((h) => h.seat))].join(" ") } : {};
-  return { rev, tree, staged, build, tests: r.steps.filter((s) => s.name !== "build").map((s) => `${s.code}:${s.name}`).join(" "), ...(branch ? { branch } : {}), ...holds };
+  return { rev, tree, staged, build, tests: r.steps.filter((s) => s.name !== "build").map((s) => `${s.code}:${s.name}`).join(" "), ...(branch ? { branch } : {}), ...(touches.length ? { touches: touches.join(" ") } : {}), ...holds };
 }
 
 /** A bench on `bench/<pet>/<bearing>` puts its one run fact in the herm; a put that fails says so and never moves the gate's exit. */
@@ -546,6 +547,6 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const staged = () => git(["write-tree"]).stdout.trim();
   const rev = git(["rev-parse", "HEAD"]).stdout.trim(), tree = git(["diff", "--quiet"]).status === 0 ? staged() : "";
   const r = runGate(steps, (s) => (s.check === "owes" ? checkOwes(owed) : s.check ? checkDevelop(base) : exec(s)), console.log, { head, base: git(["rev-parse", "--short", base]).stdout.trim(), owes: owed.digest.slice(0, 16), wrote: wroteOf });
-  if (pet) putRun(pet, runFact(r, { rev, tree, staged: staged(), branch }));
+  if (pet) putRun(pet, runFact(r, { rev, tree, staged: staged(), branch, touches: changed.status === 0 ? changed.stdout.split("\n").filter(Boolean) : [] }));
   process.exit(r.code);
 }

@@ -279,7 +279,8 @@ export interface LaunchAsk { cap: string | null; prompt: string | null; cwd: str
 /** One head a crest asks to land: its bench branch and the sha it lands. */
 export interface CrestHead { readonly branch: string; readonly sha: string }
 /** What a crest msg asks the land hand: its heads in order, the target branch, the repo. */
-export interface CrestAsk { readonly heads: readonly CrestHead[]; readonly target: string; readonly repo: string | null }
+/** A crest's land ask; `sweep` marks the whole-tier sweep (`subscribable=sweep`, its one head the target at the landed sha). */
+export interface CrestAsk { readonly heads: readonly CrestHead[]; readonly target: string; readonly repo: string | null; readonly sweep?: true }
 export type OpenAsk =
   | { readonly title: string; readonly asked: string; readonly kind: "land"; readonly ask: CrestAsk }
   | { readonly title: string; readonly asked: string; readonly kind: "launch"; readonly ask: LaunchAsk };
@@ -295,8 +296,9 @@ export function askOf(fields: Fields | null | undefined): OpenAsk | null {
   const asked = fields["asked"] || "";
   const opt = (key: string): string | null => ((fields[key] ?? "") === "" ? null : fields[key]!);
   if (tags.includes(CREST_TAG)) {
-    if (fields["subscribable"] !== "land") return null;
-    return { title: fields["title"], asked, kind: "land", ask: { heads: crestHeadsOf(fields["caused-by"]), target: opt("target") ?? "develop", repo: opt("repo") } };
+    const sweep = fields["subscribable"] === "sweep";
+    if (fields["subscribable"] !== "land" && !sweep) return null;
+    return { title: fields["title"], asked, kind: "land", ask: { heads: crestHeadsOf(fields["caused-by"]), target: opt("target") ?? "develop", repo: opt("repo"), ...(sweep ? { sweep: true as const } : {}) } };
   }
   if (!tags.includes(WAKE_TAG) || fields["place"] !== "forge-node") return null;
   return { title: fields["title"], asked, kind: "launch", ask: {

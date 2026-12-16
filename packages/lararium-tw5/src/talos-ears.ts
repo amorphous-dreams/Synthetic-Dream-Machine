@@ -9,7 +9,7 @@
 
 import { sha256HexSync } from "@lararium/mesh/crypto";
 import { KILO_POINTER, passesOf } from "./kilo-place.js";
-import type { BenchAnswer, BenchVotum, GitNalu } from "./talos-gates.js";
+import type { BenchAnswer, BenchVotum, GitNalu, GitNaluDoors, GitVerdict } from "./talos-gates.js";
 
 /** The run fact's title root, in the herm: `<root><pet>`. */
 export const RUN = "$:/state/lares/ready/";
@@ -24,8 +24,10 @@ export const TALOS_PASS = "talos";
  * the arm's bench branch the run read (`bench/<pet>/<bearing>`: the ref the forge cut and the arm pushes). A gate the floor
  * could not run rides `tests` as `held:<step>` (tools/bench-gate.mjs, tools/forge-holds.json), `held` naming its needs and
  * `seat` the host seat they await: HELD, never red, since the floor lacked the need and the change never read red there.
+ * `touches` names the paths the head changes against the target (space-joined): the gates' `touches` door reads it, so heads
+ * sharing a file crest in sequence.
  */
-export const RUN_FIELDS = ["rev", "tree", "staged", "build", "tests", "branch", "held", "seat"] as const;
+export const RUN_FIELDS = ["rev", "tree", "staged", "build", "tests", "branch", "held", "seat", "touches"] as const;
 
 /** The arm's bench branch a heard record names for its pet, or null where it names none (a blank, or another ref). */
 export function benchBranchOf(pet: string, branch: string | undefined): string | null {
@@ -100,7 +102,7 @@ export function talosPass(wiki: TalosWiki): void {
     const why = unreadyWhy(fact);
     // a missing result keeps the rev and tree last judged, and reads no
     const judged = fact ?? was;
-    const heard: Record<string, string> = { title, ready: why === "" ? "yes" : "no", why, rev: judged?.["rev"] ?? "", tree: judged?.["tree"] ?? "", branch: judged?.["branch"] ?? "", held: judged?.["held"] ?? "", seat: judged?.["seat"] ?? "" };
+    const heard: Record<string, string> = { title, ready: why === "" ? "yes" : "no", why, rev: judged?.["rev"] ?? "", tree: judged?.["tree"] ?? "", branch: judged?.["branch"] ?? "", held: judged?.["held"] ?? "", seat: judged?.["seat"] ?? "", touches: judged?.["touches"] ?? "" };
     if (was && Object.entries(heard).every(([key, value]) => was[key] === value)) continue;
     wiki.put(heard);
   }
@@ -171,13 +173,30 @@ export interface CrestDoors {
   hear(titles: readonly string[]): void;
 }
 
+/**
+ * THE WHOLE-TIER SWEEP as one msg (the catfood era, Talos #/kulana): after a landing, the land hand reads GitHub CI's verdict on the
+ * trunk's head the landing named, and answers on this record as it answers a crest (`landed` green, `refused` red, `held` while CI
+ * has not read it). One per landed trunk sha: `caused-by=<target>@<sha>`, `subscribable=sweep`. Pure.
+ */
+export function sweepMsgOf(votum: BenchVotum): Record<string, string> | null {
+  if (!votum.at) return null;
+  const cause = `${votum.branch}@${votum.at}`;
+  const key = sha256HexSync(`${TALOS_FROM}\nsweep ${cause}\n${LAND_HAND}`).slice(0, 16);
+  return {
+    title: `${CREST}${key}`, tags: CREST_TAG, breath: "ask", asked: key,
+    "msg-to": LAND_HAND, "msg-from": TALOS_FROM, "caused-by": cause, listenable: "crest-ready", subscribable: "sweep", place: LAND_PLACE,
+    repo: votum.repo, target: votum.branch,
+    text: `Talos asks the land hand to sweep ${votum.branch} whole at ${votum.at}: read CI's verdict on that head`,
+  };
+}
+
 export function crestDoors(wiki: TalosWiki): CrestDoors {
   const waiting = new Map<string, Array<(answer: BenchAnswer) => void>>();
   return {
     offer(votum) {
-      // The whole-tier sweep names no heads; no hand answers it yet, so it refuses by name.
-      if (votum.tier !== "small" || votum.heads.length === 0) return Promise.reject(new Error("talos: no hand answers the whole-tier sweep yet"));
-      const msg = crestMsgOf(votum);
+      // The whole-tier sweep rides its own msg, keyed on the trunk sha the last landing named; with none named, nothing landed to sweep.
+      const msg = votum.tier === "whole" ? sweepMsgOf(votum) : votum.heads.length === 0 ? null : crestMsgOf(votum);
+      if (msg === null) return Promise.reject(new Error(`talos: no ${votum.tier === "whole" ? "landed trunk sha names the whole-tier sweep" : "head rides the crest"}`));
       const title = msg["title"]!;
       const was = wiki.get(title);
       const answered = crestAnswerOf(was);
@@ -195,6 +214,81 @@ export function crestDoors(wiki: TalosWiki): CrestDoors {
         waiting.delete(title);
         for (const resolve of resolvers) resolve(answer);
       }
+    },
+  };
+}
+
+// ── THE GATES' OWN DOORS OVER THE FORGE WIKI (Talos #/kulana, Owed) ─────────────────────────────────────────────────────────────
+/** Where the forge lands a hand act the operator owes (tools/forge-launch.mjs `HAND_ACT_DIR`). */
+export const HAND_ACT_DIR = "lar:///ha.ka.ba/memory/forge/hand-acts";
+/** The raise stays a hand act (the lei lives in the vessel): a crest's raise lands here and waits on the familiar. */
+export const RAISE_ACT = `${HAND_ACT_DIR}/raise`;
+/** Every spirit's shrine root: a verdict line lands in the asking arm's stream, `<root><pet>/<stream>` (talos-land.mjs `streamOf`). */
+const SPIRIT = "lar:///ha.ka.ba/shrine/spirit/";
+/** The arm's own stream a bench branch names, or null. Pure. */
+export const armStreamOf = (branch: string): string | null => {
+  const m = /^bench\/([a-z0-9][a-z0-9-]*)\/([a-zA-Z0-9][a-zA-Z0-9._-]*)$/.exec(branch);
+  return m ? `${SPIRIT}${m[1]}/${m[2]}` : null;
+};
+
+/**
+ * CONTAINED: the target already holds `sha` where a crest the land hand answered `landed` carried it, so a head re-heard after its
+ * landing (a restart, a re-sent fact) answers landed before any crest forms. Answers the landed trunk sha. Pure over the wiki.
+ */
+export function containedIn(wiki: Pick<TalosWiki, "get" | "titles">, sha: string): string | undefined {
+  if (sha.length < 7) return undefined;
+  for (const title of wiki.titles(CREST)) {
+    const f = wiki.get(title);
+    if (f?.["breath"] !== "landed" || f["subscribable"] === "sweep") continue;
+    if (String(f["caused-by"] ?? "").split(/\s+/).some((about) => about.endsWith(`@${sha}`))) return f["landed"] || f["asked"] || "landed";
+  }
+  return undefined;
+}
+
+/** TOUCHES: the paths a head's heard record names for its branch at this sha; undefined where the run named none. Pure. */
+export function touchesOf(wiki: Pick<TalosWiki, "get" | "titles">, sha: string, branch: string): readonly string[] | undefined {
+  for (const title of wiki.titles(HEARD)) {
+    const heard = wiki.get(title);
+    if (heard?.["branch"] !== branch || heard["rev"] !== sha) continue;
+    const paths = String(heard["touches"] ?? "").split(/\s+/).filter(Boolean);
+    return paths.length ? paths : undefined;
+  }
+  return undefined;
+}
+
+/**
+ * THE GATES' VERDICT DOOR WRITES the two verdicts no land hand speaks: a head the trunk already held (`landed`, contained) and a
+ * bounce past its retries. Each lands one line in the asking arm's own stream, where that stream rests in this wiki; the land hand
+ * already wrote every other verdict there. Answers whether a line landed.
+ */
+export function writeVerdict(wiki: TalosWiki, v: GitVerdict, at: string): boolean {
+  if (!v.head || !(v.kind === "bounced" || (v.kind === "landed" && v.contained))) return false;
+  const stream = armStreamOf(v.head.branch);
+  const was = stream ? wiki.get(stream) : undefined;
+  if (!stream || !was) return false;
+  const about = `${v.head.branch}@${v.head.sha}`;
+  const line = v.kind === "bounced" ? `[${at}] Talos: bounced ${about}: ${v.note}. Cure it on your bench, push, and ask again.` : `[${at}] Talos: landed ${about}: contained, ${v.note}.`;
+  wiki.put({ ...was, text: `${was["text"] ?? ""}\n${line}\n` });
+  return true;
+}
+
+/** A raise that waits on the hand: the gates read it as `raise-awaits-hand`, never a failure. */
+export class RaiseAwaitsHand extends Error {
+  readonly awaitsHand = true;
+}
+
+/**
+ * The gates' doors beyond the offer, over the forge wiki: `contained` and `touches` read its records, `verdict` writes the arm's
+ * line, and `raise` lands the familiar's hand act (one record, rewritten per raise) and answers that the raise awaits the hand.
+ */
+export function gateDoors(wiki: TalosWiki, now: () => Date = () => new Date()): Required<Pick<GitNaluDoors, "contained" | "touches" | "verdict" | "raise">> {
+  return {
+    contained: (sha) => containedIn(wiki, sha),
+    touches: (sha, branch) => touchesOf(wiki, sha, branch),
+    verdict: (v) => { writeVerdict(wiki, v, now().toISOString().slice(11, 16)); },
+    raise: async (repo) => {
+      wiki.put({ title: RAISE_ACT, kind: "hand-act", asker: "talos-sprite", relation: "raise", repo, seat: HOST_SEAT, cure: "the familiar raises the house from the landed trunk", state: "asked" });
+      throw new RaiseAwaitsHand(`${RAISE_ACT} asks the familiar's hand`);
     },
   };
 }
