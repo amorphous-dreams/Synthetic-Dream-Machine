@@ -13,6 +13,7 @@ import type { IslandCap } from "./island-caps.js";
 import { KILO_POINTER } from "./kilo-place.js";
 import { CREST, RUN, RUN_FIELDS, crestDoors, talosFeed, talosPass, talosWakes, talosWikiOf, type CrestDoors, type TalosTw5Wiki } from "./talos-ears.js";
 import { GitNalu } from "./talos-gates.js";
+import { crestLands, sameSha, type RunBurn } from "./talos-burn.js";
 
 export const WAVE_CHANNEL = "lares:nalu-wave";
 
@@ -73,6 +74,9 @@ export const RUN_ASK = { ask: "latest-runs" } as const;
 interface RunMessage { readonly run: string; readonly fields?: Record<string, string> }
 /** Every run title the herm holds; a copy the roll leaves out has no evidence. */
 interface RunRoll { readonly roll: readonly string[] }
+/** A landed head's run fact crossing back as a cause (talos-burn.ts): the herm drops it while it still names `rev`. */
+const isBurn = (data: unknown): data is RunBurn =>
+  typeof (data as { burn?: unknown } | null)?.burn === "string" && (data as RunBurn).burn.startsWith(RUN) && typeof (data as RunBurn).rev === "string";
 
 export interface RunWiki extends WaveWiki {
   deleteTiddler(title: string): void;
@@ -104,6 +108,7 @@ export function landWaves(wiki: RunWiki, channel: WaveChannel): () => void {
   wiki.addEventListener("change", hear);
   channel.onmessage = ({ data }) => {
     if ((data as { ask?: unknown } | null)?.ask === RUN_ASK.ask) tell();
+    else if (isBurn(data)) { if (sameSha(wiki.getTiddler(data.burn)?.fields["rev"] as string | undefined, data.rev)) wiki.deleteTiddler(data.burn); }
     else if (typeof (data as { road?: unknown } | null)?.road === "string") landWave(wiki, data as Wave);
   };
   channel.unref?.();
@@ -124,7 +129,8 @@ export const talosGates = (repo: string, crests?: Pick<CrestDoors, "offer">): Gi
 });
 
 /**
- * The forge wiki's side of the channel: each run fact lands as the one record under its own title. A copy held ahead of
+ * The forge wiki's side of the channel: each run fact lands as the one record under its own title, and a landed crest sends each
+ * of its heads' run facts back as a burn cause (the herm's side drops a fact while it names the landed rev). A copy held ahead of
  * this channel's opening proves nothing, so it drops and every heard record reads again; the herm's answer restores what stands.
  * Talos's gates stand here, on the host side (the wiki VM holds no AbortController), and queue each ready head.
  */
@@ -132,8 +138,13 @@ export function hearRuns(wiki: RunWiki, channel: WaveChannel, gates: GitNalu, cr
   const held = (): string[] => wiki.filterTiddlers(`[prefix[${RUN}]]`);
   const view = talosWikiOf(wiki as unknown as TalosTw5Wiki);
   const judge = (): void => { talosPass(view); talosFeed(view, gates); };
-  // The land hand's answer moves its crest record; the flight waiting on it reads the answer.
-  const answered = (changes: Record<string, unknown>): void => { crests?.hear(Object.keys(changes).filter((t) => t.startsWith(CREST))); };
+  // The land hand's answer moves its crest record; the flight waiting on it reads the answer, and then a landing exhales:
+  // the crest's arms' residue burns at this kairos (talos-burn.ts), dry until Talos's kulana reads `burn: live`.
+  const answered = (changes: Record<string, unknown>): void => {
+    const moved = Object.keys(changes).filter((t) => t.startsWith(CREST));
+    crests?.hear(moved);
+    crestLands(view, moved, (cause) => channel.postMessage(cause));
+  };
   if (crests) wiki.addEventListener("change", answered);
   for (const title of held()) wiki.deleteTiddler(title);
   judge();
