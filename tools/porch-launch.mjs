@@ -1,6 +1,7 @@
 #!/usr/bin/env node
-/** A doors-only host porch. The caller owns wake-record delivery through `put`. */
+/** A doors-only host porch. The caller owns the stream's breath through `put`. */
 import { spawn as spawnProcess } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { closeSync, openSync } from 'node:fs';
 import { appendFile, mkdir, realpath, stat, symlink } from 'node:fs/promises';
 import { homedir } from 'node:os';
@@ -29,7 +30,8 @@ export async function launchPorch(ask, { house, authFile, spawn = spawnProcess, 
     await mkdir(parent,{recursive:true});
     const realRoot = await realpath(root), realParent = await realpath(parent);
     if (!realParent.startsWith(realRoot + sep) || realParent !== join(realRoot,'realms','herm','lanai')) throw new Error('porch path crosses a symlink');
-    const suffix = plan.breath ? `-${plan.breath.slice(-16)}` : '';
+    // One room per stream: the stream's address, hashed (a stream title ends in its bearing, which two pets may share).
+    const suffix = plan.breath ? `-${createHash('sha256').update(plan.breath).digest('hex').slice(0,16)}` : '';
     body=join(parent,`${plan.pet}-${plan.bearing}${suffix}`); home=join(body,'home'); log=join(body,'log');
     await mkdir(home,{recursive:true}); await mkdir(log,{recursive:true});
     try { await symlink(source,join(home,authName)); } catch (e) { if (e.code !== 'EEXIST') throw e; }
@@ -47,10 +49,10 @@ export async function launchPorch(ask, { house, authFile, spawn = spawnProcess, 
   return receipt;
 }
 
-// The caller names the wake record; writes pass through the existing Lares door.
+// The caller names the stream; writes pass through the existing Lares door.
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const args=Object.fromEntries(process.argv.slice(2).map(s=>{const i=s.indexOf('='); return [s.slice(0,i),s.slice(i+1)];}));
   const put=fields=>new Promise((resolvePut,reject)=>{ const p=spawnProcess('lares',['put',`title=${args.title}`,'recipe=forge',`fields=${JSON.stringify(fields)}`],{stdio:'inherit'}); p.once('error',reject); p.once('exit',c=>c===0?resolvePut():reject(new Error(`lares put exited ${c}`))); });
-  if (!args.title) { console.error('Name title=<wake record>.'); process.exitCode=2; }
+  if (!args.title) { console.error('Name title=<stream tiddler>.'); process.exitCode=2; }
   else { const r=await launchPorch({place:args.place,doorsOnly:args['doors-only']==='true',realm:args.realm ?? 'herm',cap:args.cap,prompt:args.prompt,model:args.model,breath:args.breath},{put}); if (!r.ok) { await put(answerFields({ask:{}},r)); console.error(JSON.stringify(r)); process.exitCode=2; } else { console.log(JSON.stringify({ok:true,pid:r.pid,log:r.log})); await r.finished; } }
 }

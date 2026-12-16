@@ -183,7 +183,7 @@ const { handHolds, crossingHolds, markCrossing, newShrine } = summons<Ctx>({ doo
 // ── the crossing ──────────────────────────────────────────────────────────────────────────────────────────────────────
 
 /** The seams a suite names: the hand reading (the house gate over this command's own branch), the clock, the launch cap and the edge door. */
-export interface SpiritSeams { /** The stream a summons started this session under (`LARES_SUMMONED`); a suite names its own. */ readonly summoned?: () => string | null; readonly hand?: HandRead; readonly now?: () => Date; /** The host launch cap; a suite names a stub, so no test starts a model. */ readonly launch?: Launch; /** The door that closes a summons edge (see `EdgeClose`); the summons door's `closeEdge` where a suite names none. */ readonly edge?: EdgeClose; /** The face's projection root (its pool), for a face index or the worn face; a suite names its own. */ readonly facePool?: FacePool; /** Which lanes git shows inside develop (`scope=landed`); a suite names its own. */ readonly landed?: LandedRead; /** The shas a lane\'s branches stand at now (a hum\'s final reads the latest head); a suite names its own. */ readonly heads?: (lane: string) => Promise<string[]> }
+export interface SpiritSeams { /** The stream a summons started this session under (`LARES_SUMMONED`); a suite names its own. */ readonly summoned?: () => string | null; readonly hand?: HandRead; readonly now?: () => Date; /** The host launch cap; a suite names a stub, so no test starts a model. */ readonly launch?: Launch; /** The door that lands a return in its stream (see `EdgeClose`); the summons door's `closeEdge` where a suite names none. */ readonly edge?: EdgeClose; /** The face's projection root (its pool), for a face index or the worn face; a suite names its own. */ readonly facePool?: FacePool; /** Which lanes git shows inside develop (`scope=landed`); a suite names its own. */ readonly landed?: LandedRead; /** The shas a lane\'s branches stand at now (a hum\'s final reads the latest head); a suite names its own. */ readonly heads?: (lane: string) => Promise<string[]> }
 interface Ctx { readonly now: () => Date; readonly hand: HandRead; readonly launch: Launch; readonly edge: EdgeClose; readonly summoned: () => string | null; readonly facePool: FacePool; readonly landed: LandedRead; readonly heads: (lane: string) => Promise<string[]> }
 /** The face's projection root for a face index (null: the face the operator wears), where its projection git stands. */
 export type FacePool = (face: number | null) => Promise<string>;
@@ -199,14 +199,14 @@ const summonCtx = (args: ParsedArgs, ctx: Ctx): SummonCtx => ({
   soft: (verb, verbArgs) => tryDoor(args, { verb, args: verbArgs }), summoned: ctx.summoned,
 });
 
-/** Which summons edge a stream's hum closes (who returns, and the record that stands): the pet's, on the bearing where the line names one. */
-export interface EdgeAsk { readonly pet: string; readonly bearing: string | null; readonly record: string }
-/** What a closed edge answers: its address, who offered it, and whether this call named the record on it. */
+/** Which stream a hum's return lands in (who returns, and its words): the address the line names, the summoned one, or the pet's on the bearing. */
+export interface EdgeAsk { readonly pet: string; readonly bearing: string | null; readonly stream: string | null; readonly words: string }
+/** What a return answers: the stream's address, who sent its summons, and whether this call landed the words. */
 export interface EdgeClosed { readonly edge: string; readonly offerer: string; readonly decision: "put" | "standing"; /** The return's msg on the summoner's stream (landing 17); absent where the edge door names none. */ readonly join?: StreamLanding; /** The act the edge's summons served (its heading slug), where it named one. */ readonly act?: string | null; /** The shrine the edge's summons named (`<uri>`; an older wake's `<uri>@<hash>`), whose streams hold the act. */ readonly shrine?: string }
 /**
- * THE SUMMONS EDGE RIDES OPTIONAL. A return's record stands on its own; an edge adds one more record that names it. The door
- * that keeps summons edges answers here: the edge it closed, or null where none names the instance. It refuses by its own codes.
- * The summons door's `closeEdge` (`./spirit-summon.ts`) stands behind it, borrowing this door's call through `summonCtx`.
+ * THE RETURN LANDS IN THE STREAM (lar:///ha.ka.ba/memory/rulings/the-shrine-carries-the-lifecycle): the door answers the stream the
+ * words landed in, or null where no stream answers the pet. It refuses by its own codes. The summons door's `closeEdge`
+ * (`./spirit-summon.ts`) stands behind it, borrowing this door's call through `summonCtx`.
  */
 export type EdgeClose = (ask: EdgeAsk) => Promise<EdgeClosed | null>;
 
@@ -231,7 +231,7 @@ function ctxOf(args: ParsedArgs, seams: SpiritSeams): Ctx {
   const ctx: Ctx = {
     hand: seams.hand ?? (() => readOwnHand({ proveRoute: false })),
     now: seams.now ?? (() => new Date()),
-    // THE SHORE IS THE DOOR: a launch lands as an ask record in the forge wiki, through this call's own door.
+    // THE SHORE IS THE DOOR: a launch lands as the breath asked on its stream in the forge wiki, through this call's own door.
     launch: seams.launch ?? ((ask) => askLaunch((label, verb, verbArgs) => door(args, label, verb, verbArgs))(ask)),
     edge: seams.edge ?? ((ask) => closeEdge(summonCtx(args, ctx), ask)),
     summoned: seams.summoned ?? (() => summonedStream(process.env)),

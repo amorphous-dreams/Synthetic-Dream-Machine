@@ -11,8 +11,9 @@ module-type: startup
  * Three duties, each a pure pass behind ports, each run only where the pointer's `passes` names it (placement and proposals
  * where it names none):
  *   placement (`../kilo-place.ts`): a shrine's `#/intent` slot or one of its streams `<shrine>/<stream>` moving (where an owed
- *       intent stands, a `# owed · …` act), a place record or the pointer moving runs `placePass`, which writes the wake (`place=`,
- *       the herm lanai by default) or leaves the owed intent visibly unmatched; the porch and forge keepers launch.
+ *       intent stands, a `# owed · …` act), a place record or the pointer moving runs `placePass`, which writes `place=` (the herm
+ *       lanai by default) and the msg fields onto the owed stream itself, or leaves the owed intent visibly unmatched in the
+ *       Agathodaemon sprite's shrine; the porch and forge keepers hear the stream asking and launch.
  *   proposals (`../kilo.ts`): a seat mirror, lane-head fact, Spirit stream entry, dial entry or the held-out map moving (or a
  *       hand moving `$:/state/lares/kilo`) runs `proposePass`, each proposal opened on `$:/StoryList`.
  *   talos (`../talos-ears.ts`, lar:///ha.ka.ba/memory/rulings/talos-ears-folds-into-kilo): a run fact, a heard record or the

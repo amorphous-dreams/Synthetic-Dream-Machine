@@ -4,16 +4,16 @@
 import { type HandReading } from "@lararium/node";
 
 import { spanOf } from "./wake.js";
-import { appendToStream, slots, streamFromWake } from "./slots.js";
+import { appendToStream, slots, summonedStreamOf } from "./slots.js";
 
 import { door } from "./door.js";
 import { summons } from "./summon.js";
 
 import { sourceText } from "./words.js";
 
-import { INSTANCE_ID, DISTILL_SLOT, fieldsAndHashOf, SLOT_DIGEST, SPIRIT_RECIPE, SpiritRefusal, presenceRead, redactedText, tiddlersOf, shq, writerField, cardField, cardSlotHeld, type SpiritAwake, type SpiritRecord, type SpiritTiddler } from "@lararium/mesh/spirit-shrine";
+import { INSTANCE_ID, DISTILL_SLOT, SLOT_DIGEST, SPIRIT_RECIPE, SpiritRefusal, presenceRead, redactedText, tiddlersOf, shq, writerField, cardField, cardSlotHeld, type SpiritAwake, type SpiritRecord, type SpiritTiddler } from "@lararium/mesh/spirit-shrine";
 
-import { STACK_SLOT, STREAMS_SLOT, capLine, spiritOf } from "@lararium/mesh/spirit-stack";
+import { STACK_SLOT, STREAMS_SLOT, capLine } from "@lararium/mesh/spirit-stack";
 
 import { STREAM_STAGE, noteFault, streamRootOf } from "@lararium/tw5/stream-entries";
 import { WEAVE_HEARD_FIELD, freshOf, heardCursorOf, heardEntryOf, heardLedgerMove, movesForward, sessionWriterOf, streamOrderOf, type HeardEntry } from "@lararium/tw5/stream-hearing";
@@ -69,15 +69,13 @@ async function distillMark(args: ParsedArgs, ctx: C, pet: string): Promise<numbe
   return 0;
 }
 
-/** Land words in this body's own stream tiddler, `<shrine>/<bearing>`; the bearing reads off the summoned wake, never off a guess. */
+/** Land words in this body's own stream tiddler, where its launch's address says it rests; never a guess off the pet. */
 async function streamAdd(args: ParsedArgs, pet: string, words: string): Promise<number> {
-  const recordRead = async (a: ParsedArgs, label: string, title: string, recipe: string = SPIRIT_RECIPE) => fieldsAndHashOf(await door(a, label, "tiddler-get", { recipe, title }));
-  const stream = await streamFromWake(recordRead, args, pet, process.env);
-  const receipt = await appendToStream(door, args, spiritOf(pet), stream, words.endsWith("\n") ? words : `${words}\n`);
-  const title = `${spiritOf(pet)}/${stream}`;
+  const at = summonedStreamOf(pet, process.env);
+  const receipt = await appendToStream(door, args, at, words.endsWith("\n") ? words : `${words}\n`);
   emit(args, {
-    ok: true, data: { pet, stream: title, ...receipt },
-    human: () => console.log(`${String(receipt["decision"])}: ${title}`),
+    ok: true, data: { pet, stream: at.title, at: at.address, recipe: at.recipe, ...receipt },
+    human: () => console.log(`${String(receipt["decision"])}: ${at.address}`),
   });
   return 0;
 }

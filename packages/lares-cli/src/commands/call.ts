@@ -28,7 +28,7 @@ import { DoorUsage, guardDoor, runDoor, type DoorPlan } from "./door-call.js";
 import { isApertureFault, isMuFault, reachesWhole, readAperture, readCarrierShape, readMu } from "@lararium/tw5/dials";
 import { mediaTypeFromExt, ridesAsPointer } from "@lararium/mesh/content-handle";
 import { niUriSha256FromHex } from "@lararium/mesh/crypto";
-import { summonedBreath, summonedStream } from "../summoned-stream.js";
+import { summonedStream } from "../summoned-stream.js";
 import { answerHouseDown } from "../house-down-get.js";
 import { DaemonUnreachable } from "../verb-call.js";
 import { tallyOfCall, type Tally } from "@lararium/tw5/residue-math";
@@ -56,7 +56,6 @@ export interface CallSources {
   readonly stdin: () => Promise<Buffer>;
   /** The stream a summons started this process under (`LARES_SUMMONED`); absent or null: none. A test seats its own. */
   readonly summoned?: () => string | null;
-  readonly breath?: () => string | null;
   /** The work read's ports (`get work=`); absent: the live host ports. A test seats its own. */
   readonly work?: WorkPorts;
   /** Lands one write on its lane's residue tally (the herm's working layer); absent: the live herm door. A test seats its own. */
@@ -65,7 +64,6 @@ export interface CallSources {
 
 const LIVE_SOURCES: CallSources = {
   summoned: () => summonedStream(process.env),
-  breath: () => summonedBreath(process.env),
   read: (path) => readFileSync(path),
   stdin: async () => {
     const chunks: Buffer[] = [];
@@ -161,8 +159,7 @@ export async function callPlan(args: ParsedArgs, sources: CallSources = LIVE_SOU
   // THE BEAT'S WRITER AND CURSOR (weave#/hearing): a summoned msg names its pet as writer, and on its own stream moves the pet's
   // own heard cursor (`heard=<pet>`, the msg door's per-spirit cursor); a value the call names wins.
   const beat = MSG_HEADS.has(verb) && pet !== null && pet !== "" ? beatOf(pet, given) : {};
-  const breath = MSG_HEADS.has(verb) && given["breath"] === undefined ? sources.breath?.() ?? null : null;
-  const named = { ...given, ...(breath === null ? {} : { breath }), ...(summoned === null ? {} : { stream: summoned }), ...(lane === null || lane === "" ? {} : { work: lane }), ...beat };
+  const named = { ...given, ...(summoned === null ? {} : { stream: summoned }), ...(lane === null || lane === "" ? {} : { work: lane }), ...beat };
   const crossed = await crossHost(named, sources);
   // THE RESIDUE TALLY (work/residue-gauge act 1): a summoned write carries its lane and bytes; the operator's own hand (no
   // summons) holds no lane, so it never enters a tally (act 4).

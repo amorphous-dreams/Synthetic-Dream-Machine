@@ -14,7 +14,12 @@ import { decide, vulcanPass, memoryWiki, benchFactTitle, proposalTitle, WAKE } f
 // The body reader stands builtins-only in forge-bodies, so the raise pipes it into a standing forge; forge-reap re-exports it.
 export { bodyEvidence, startOf, processLives, readBench, liveBodies } from "./forge-bodies.mjs";
 
-const PREFIX = stageTitleOf("wake/");
+// THE SUMMONED STREAMS HOLD THE BENCHES (wake.burns.into-the-stream): each stream tiddler a summons or kilo landed carries the msg
+// fields (`subscribable: om`) and, once its keeper answered, the `bench` its body stands in and the `returned` its hum wrote.
+const STREAMS = "lar:///ha.ka.ba/shrine/spirit/";
+const STREAM_FILTER = `[prefix[${STREAMS}]field:subscribable[om]!field:breath[refused]]`;
+/** The key a stream holds in Vulcan's pass (its wake-hold law reads the holds under WAKE): the stream's path past the shrines. Pure. */
+export const holdKeyOf = (title) => `${WAKE}${String(title).startsWith(STREAMS) ? String(title).slice(STREAMS.length) : String(title)}`;
 const inside = (root, path) => { const rel = relative(resolve(root), resolve(path)); return rel !== '' && rel !== '..' && !rel.startsWith('../') && !isAbsolute(rel); };
 export function parseWorktrees(text) {
   return text.split('\0\0').filter(Boolean).map(entry => Object.fromEntries(entry.split('\0').filter(Boolean).map(line => { const i = line.indexOf(' '); return i < 0 ? [line, true] : [line.slice(0, i), line.slice(i + 1)]; })));
@@ -42,21 +47,21 @@ function call(cmd, args, cwd) {
   if (r.status !== 0) throw new Error((r.stderr || r.error?.message || `${cmd} exit ${r.status}`).trim());
   return r.stdout;
 }
-// The wake msgs rest in the forge wiki (lar:///ha.ka.ba/memory/forge/forge-reads-one-shore): the reaper reads them there.
+// The summoned streams rest in the forge wiki (lar:///ha.ka.ba/memory/rulings/the-shrine-carries-the-lifecycle): the reaper reads them there.
 function house(args, cwd, recipe = 'forge') {
   const answer = JSON.parse(call('lares', ['get', ...args, `recipe=${recipe}`, 'json=true'], cwd));
   if (!answer.ok) throw new Error('house refused record');
   return answer.data;
 }
 function readEdges(cwd) {
-  const page = house([`filter=[prefix[${PREFIX}]]`, 'all=true'], cwd);
-  if (!Array.isArray(page.titles) || page.next) throw new Error('wake list incomplete');
+  const page = house([`filter=${STREAM_FILTER}`, 'all=true'], cwd);
+  if (!Array.isArray(page.titles) || page.next) throw new Error('stream list incomplete');
   return page.titles.map(title => {
     const fields = house([`title=${title}`, 'aperture=arc'], cwd).tiddler?.fields;
-    if (!fields) throw new Error(`wake unreadable: ${title}`);
+    if (!fields) throw new Error(`stream unreadable: ${title}`);
     const dir = fields.bench;
-    // An unlocated open wake could hold any bench; never guess it away.
-    if (!dir && !fields.returned) throw new Error(`open wake has no bench: ${title}`);
+    // An unlocated open stream could hold any bench; never guess it away.
+    if (!dir && !fields.returned) throw new Error(`open stream has no bench: ${title}`);
     return { title, dir, returned: fields.returned, breath: fields.breath };
   });
 }
@@ -95,14 +100,14 @@ export function laneHeadOf({ pet, branch, sha }, was = {}) {
   arms.set(branch, head);
   return { title: `${LANE_HEAD}${pet}`, fields: { ancestry: "in-develop", about: head, arms: [...arms.values()].sort().join(" "), lane: pet } };
 }
-/** The wakes a crest cuts: each that this bench answered, not yet breathing `cut`. Pure. */
+/** The streams a crest cuts: each that this bench answered, not yet breathing `cut`. Pure. */
 export function wakesCut(records, worktree) {
   return records.filter((edge) => edge.title && edge.dir && edge.breath !== "cut" && (resolve(edge.dir) === resolve(worktree) || inside(worktree, edge.dir))).map((edge) => edge.title);
 }
 /** The recipe the lane-head fact rests in: hum, o-takiage and the stage readers read the memory stage through it. */
 export const LANE_HEAD_RECIPE = "default";
 function put(title, fields, recipe, cwd) { call("lares", ["put", `title=${title}`, `recipe=${recipe}`, `fields=${JSON.stringify(fields)}`], cwd); }
-/** Land one crest: the lane-head (merged over the arms already landed) and `cut` on each wake. Best effort per write; each refusal names itself. */
+/** Land one crest: the lane-head (merged over the arms already landed) and `cut` on each stream it served. Best effort per write; each refusal names itself. */
 export function landCrest(crest, cwd = process.cwd(), { read = (title) => house([`title=${title}`, "aperture=arc"], cwd, LANE_HEAD_RECIPE).tiddler?.fields, write = (title, fields, recipe) => put(title, fields, recipe, cwd) } = {}) {
   const said = [];
   let was = {};
@@ -119,7 +124,7 @@ export async function reap({ cwd = process.cwd(), sources = defaultSources({ cwd
   try { records = edges(); } catch (e) { edgeError = e.message; }
   // THE HAND READS, THE PASS DECIDES, THE HAND ACTS: each bench's host facts land as a record beside the wake msgs, Vulcan's pass
   // proposes reap or keep for each, and this hand reaps only what the pass proposed.
-  const wiki = memoryWiki(records.map((edge, i) => ({ title: edge.title || `${WAKE}unnamed-${i}`, bench: edge.dir ?? '', returned: edge.returned ?? '' })));
+  const wiki = memoryWiki(records.map((edge, i) => ({ title: edge.title ? holdKeyOf(edge.title) : `${WAKE}unnamed-${i}`, bench: edge.dir ?? '', returned: edge.returned ?? '' })));
   const seen = [];
   let count = 0;
   for (const { repo, roots } of sources) {

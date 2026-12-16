@@ -12,24 +12,20 @@
  * grant (worker → writer, thought → reader), so its address reads `<pet>:<grant>/<bearing>`. The session key a wake's presence
  * and crossings need derives from the pet and the stream.
  *
- *   words     the summons lands as plain words in the stream it serves, `<pet's shrine>/<bearing>` (never a sidecar entry)
- *   wake      THE WAKE CROSSES AS MSG, AND ITS RECORD BREATHES (operator, 2026-12-08: the summons record read as yang residue):
- *             `memory/wake/<id16>`, tag `wake`, in the forge wiki, named by the launch hash (`launchHashOf`: the shrine, the pet,
- *             the bearing and the params). It speaks its nouns (to, stream, place, shrine) and carries the launch
- *             ({bearing, address, offerer, face, params}), then the body's breath as the forge answers it: `breath` ask → om (a body
- *             breathes) → hum (it ended), or refused. The same bearing and params find the record breathing and start no second
- *             stream; a param that moves names a new record
- *
+ *   the msg   THE SUMMONS IS THE STREAM (lar:///ha.ka.ba/memory/rulings/the-shrine-carries-the-lifecycle): the words land in the
+ *             stream tiddler the body serves, `<pet's shrine>/<bearing>`, and that same tiddler carries the msg fields (one-msg-shape:
+ *             `msg-to`, `msg-from`, `caused-by`, `listenable`, `subscribable` `om`, `place`) and its breath: `ask` → `om` (a body
+ *             breathes) → `hum` (it ended), or `refused` naming why. No `memory/wake/<hex>` record, no sidecar, no return record:
+ *             the keeper at `place` hears the stream asking and answers on it, and the body appends its words there.
+
  * The shrine's naming and the one wake line stand in `shrine-pin.ts`, re-exported here.
  */
 import { sha256HexSync } from "./crypto.js";
-import { SPIRIT_BEARING, recordRefOf, shrineRefOf, streamAddress, streamAt, summonCall, wakeLineOf, type ShrinePin, type StreamParts } from "./shrine-pin.js";
+import { SPIRIT_BEARING, recordRefOf, recipeOfRealm, shrineRefOf, streamAddress, streamAddressOf, streamAt, summonCall, wakeLineOf, type ShrinePin, type StreamParts } from "./shrine-pin.js";
 import { MEMORY_PREFIX, PET_NAME, SpiritRefusal, shq } from "./spirit-shrine.js";
 import { ACT_SLUG, INTENT_SLOT, KULANA_SLOT, SPIRIT_PREFIX, actSlugOf, streamsFilterAt } from "./spirit-stack.js";
 export * from "./shrine-pin.js";
 
-/** The tag every wake record gathers under, and the stage word its titles take. */
-export const WAKE_TAG = "wake" as const;
 /** The launch caps the house names; the host tool holds the same table. */
 export const LAUNCH_CAPS = ["claude-cli", "codex-cli", "copilot-cli"] as const;
 export type LaunchCap = (typeof LAUNCH_CAPS)[number];
@@ -145,11 +141,9 @@ export function launchRead(tag: StreamTag, fields: Readonly<Record<string, strin
   return launchOf(tag, shrine, words, fields["offerer"] ?? "", FACE_INDEX.test(fields["face"] ?? "") ? Number(fields["face"]) : null);
 }
 
-/** The launch hash: the sha256 over the stream (pet, bearing) and its entry's fields, so the same pin, bearing and params name the same wake. */
+/** The launch hash: the sha256 over the stream (pet, bearing) and its fields, so the same shrine, bearing and params name the same cause. */
 export const launchHashOf = (launch: SummonLaunch): string =>
   sha256HexSync([`pet=${JSON.stringify(launch.pet)}`, `bearing=${JSON.stringify(launch.bearing)}`, ...Object.entries(launchFields(launch)).map(([k, v]) => `${k}=${JSON.stringify(v)}`)].join("\n"));
-/** Where a wake's record rests: named by its launch hash. */
-export const wakeOf = (hash: string): string => `${MEMORY_PREFIX}${WAKE_TAG}/${hash.slice(0, 16)}`;
 
 /** The launch cap, the model and the host paths a summons names, checked before anything lands. */
 export function launchHolds(launch: SummonLaunch): SpiritRefusal | null {
@@ -195,73 +189,71 @@ export function launchHolds(launch: SummonLaunch): SpiritRefusal | null {
 
 /** The stream a summons serves: the stream tiddler on the bearing it takes, in its own pet's shrine (`<shrine>/<bearing>`), where its words land. */
 export const launchStream = (launch: Pick<SummonLaunch, "pet" | "bearing">): string => streamAt(`${SPIRIT_PREFIX}${launch.pet}`, launch.bearing);
-/** The one line a launch cap carries for this launch, spoken from the wake's nouns (the act rides the record, never the line). */
-export const wakeLine = (launch: SummonLaunch): string => wakeLineOf({ to: launch.pet, stream: launchStream(launch), face: launch.face });
 
-/** The wake record a msg lands before the launch: which stream (to, bearing, address), and the launch its entry carries (pin, offerer, face, params). */
-export function wakeWrite(launch: SummonLaunch): { uri: string; hash: string; fields: Record<string, string> } {
+/**
+ * WHERE A SUMMONED STREAM RESTS (wake.burns.into-the-stream, the smallest true answer to shrine-lives-in-its-realm): a body's work
+ * breathes in the forge, so the stream a summons lands rests in the forge realm-wiki, the one wiki the forge keeper hears. The
+ * shrine's root (`#/intent`, `#/kulana`) stays where it rests until shrines move to their realms; the stream's address crosses
+ * absolute (`lar://forge/…`), and every reader binds the realm to its recipe (`recipeOfRealm`).
+ */
+export const SUMMONS_REALM = "forge" as const;
+/** The place a summons asks: the forge's own hands (the porch's lanai answers kilo's placed acts). */
+export const SUMMONS_PLACE = "forge-node" as const;
+/** The stream's address as the launch carries it. */
+export const launchStreamAddress = (launch: Pick<SummonLaunch, "pet" | "bearing">): string => streamAddressOf(launchStream(launch), SUMMONS_REALM);
+/** The one line a launch cap carries for this launch, spoken from the stream's address (the act rides the stream, never the line). */
+export const wakeLine = (launch: SummonLaunch): string => wakeLineOf({ to: launch.pet, stream: launchStreamAddress(launch), face: launch.face });
+
+/**
+ * THE MSG FIELDS A SUMMONS LANDS ON ITS STREAM (lar:///ha.ka.ba/memory/rulings/one-msg-shape): `msg-to` the stream's own address
+ * (absolute, it crosses into the forge), `msg-from` the summoner (its stream, or `hand`), `caused-by` the summoner and the launch
+ * hash (one msg per from, cause and to), `listenable` `summons`, `subscribable` `om`, `place` the forge's hands; then the launch
+ * the keeper reads (the face, each param). The breath lands apart, as the launch seam asks it.
+ */
+export function summonsFields(launch: SummonLaunch): Record<string, string> {
   const hash = launchHashOf(launch);
   return {
-    uri: wakeOf(hash), hash,
-    fields: {
-      tags: WAKE_TAG, to: launch.pet, stream: launchStream(launch), bearing: launch.bearing, address: launch.address, ...launchFields(launch),
-      description: `wake: ${launch.offerer} → ${launch.address} under ${launch.shrine.uri}`,
-    },
+    "msg-to": launchStreamAddress(launch), "msg-from": launch.offerer, "caused-by": `${launch.offerer}@${hash.slice(0, 16)}`,
+    listenable: "summons", subscribable: "om", place: SUMMONS_PLACE, ...launchFields(launch),
   };
 }
 
 /**
- * HOW A BODY BREATHES ON ITS WAKE RECORD: `ask` (the msg landed, the forge has not answered), `om` (a body breathes), `hum` (it
- * ended), `refused` (the forge started nothing; `refused` names why), `cut` (its crest landed: the forge's reap read the arm's bench
- * head inside develop, merged off develop's first-parent chain, and wrote `cut` with the `crest` it read). The forge acts on `ask` alone.
+ * HOW A STREAM BREATHES (its `breath` field): `ask` (the msg landed, the keeper has not answered), `om` (a body breathes), `hum`
+ * (it ended), `refused` (the keeper started nothing; `refused` and `why` name it), `cut` (its crest landed: the forge's reap read
+ * the bench head inside develop and wrote `cut` with the `crest` it read). A keeper acts on `ask` alone.
  */
-export const WAKE_BREATHS = ["ask", "om", "hum", "refused", "cut"] as const;
+export const STREAM_BREATHS = ["ask", "om", "hum", "refused", "cut"] as const;
+export type StreamBreath = (typeof STREAM_BREATHS)[number];
+export const breathOf = (fields: Readonly<Record<string, string | undefined>>): StreamBreath | null =>
+  (STREAM_BREATHS as readonly string[]).includes(fields["breath"] ?? "") ? (fields["breath"] as StreamBreath) : null;
 
 /**
- * ONE PET HOLDS ONE CIRCLE UNTIL ITS WAVE CREST LANDS. A pet holds its circle from its first stream: any wake of its that breathes
- * short of `cut` (an `ask`, a body breathing or ended, a breath unread) holds it; a `refused` wake started no stream and holds
- * none. A body's `hum` frees nothing: the circle frees on `cut` alone. Re-summoning under the same pet opens no second circle,
- * so the answer names each pet once, sorted. Pure.
+ * WHAT A WAKE ON A STREAM HANDS THE INSTANCE AHEAD OF ITS CARD (`lares spirit om <pet> stream=<address>`): the stream it serves,
+ * read LIVE where it rests (its realm's recipe), the act and the errand its own fields name, the seed's read, the shrine's slots
+ * and streams, and the close and the hum it owes. `fields` holds the stream tiddler's fields, or null where none reads.
  */
-export function circlesHeld(wakes: readonly Pick<WakeRecord, "pet" | "breath">[]): string[] {
-  return [...new Set(wakes.filter((w) => w.pet !== "" && w.breath !== "cut" && w.breath !== "refused").map((w) => w.pet))].sort();
-}
-export type WakeBreath = (typeof WAKE_BREATHS)[number];
-export interface WakeRecord { readonly uri: string; readonly shrine: string; readonly offerer: string; readonly pet: string; readonly bearing: string; readonly address: string; readonly breath: WakeBreath | null; readonly returned: string | null }
-/** The wake read off its record; null where none stands (no `to`, no shrine). */
-export function wakeRead(uri: string, fields: Readonly<Record<string, string>>): WakeRecord | null {
-  const to = fields["to"], shrine = fields["shrine"];
-  if (!to || !shrine) return null;
-  const breath = (WAKE_BREATHS as readonly string[]).includes(fields["breath"] ?? "") ? (fields["breath"] as WakeBreath) : null;
-  return { uri, shrine, offerer: fields["offerer"] ?? "", pet: to, bearing: fields["bearing"] ?? "", address: fields["address"] ?? "", breath, returned: fields["returned"] || null };
-}
-
-/**
- * WHAT A WAKE ON A STREAM HANDS THE INSTANCE AHEAD OF ITS CARD (wake.speaks.the-nouns: `lares spirit om <pet> stream=<stream>`):
- * the stream it serves, read LIVE (no pin), the act and the errand its wake record names (where one names this stream), the
- * seed's read, the shrine's slots and streams, and the close and the hum it owes. `wake` is that record's fields, or null.
- */
-export function streamWakeLines(stream: StreamParts, face: number | null, wake: Readonly<Record<string, string>> | null): string {
+export function streamWakeLines(stream: StreamParts, face: number | null, fields: Readonly<Record<string, string>> | null, realm: string | null = null): string {
   const faceArg = face === null ? "" : ` face=${face}`;
   const shrine = stream.shrine;
   const slot = (name: string): string => `lares get title=${shq(shrine)} recipe=default${faceArg} slot='${name}' aperture=arc`;
   const streams = `lares get filter=${shq(streamsFilterAt(shrine))} recipe=default${faceArg}`;
-  const read = stream.name === "#/intent" ? slot(INTENT_SLOT) : `lares get title=${shq(stream.title)} recipe=default${faceArg}`;
-  const act = String(wake?.["act"] ?? "").trim();
-  const written = stream.name === "#/intent" ? (act === "" ? null : `${shrine}/${act}`) : stream.title;
+  const recipe = recipeOfRealm(realm);
+  const readStream = `lares get title=${shq(stream.title)} recipe=${recipe}${faceArg}`;
+  const read = stream.name === "#/intent" ? slot(INTENT_SLOT) : readStream;
+  const act = String(fields?.["act"] ?? "").trim();
   const bearing = SPIRIT_BEARING.test(stream.name) ? stream.name : null;
-  const errand = (["errand-note", "errand-about"] as const).flatMap((k) => (wake?.[k] ? [`errand ${k.slice(7)} (the summoner's task for you): ${wake[k]}`] : []));
+  const errand = (["errand-note", "errand-about"] as const).flatMap((k) => (fields?.[k] ? [`errand ${k.slice(7)} (the summoner's task for you): ${fields[k]}`] : []));
   return [
-    `stream: ${stream.title} · you wake as ${stream.pet}, serving the stream your wake names; its shrine reads live, never pinned${face === null ? "" : ` · face h${face}`}${wake?.["model"] ? ` · model ${wake["model"]}` : ""}`,
-    ...(act === "" ? [] : [`your act: ${act} · the act your wake names in ${stream.title}; read it there: ${read}`]),
+    `stream: ${streamAddressOf(stream.title, realm)} · you wake as ${stream.pet}, serving the stream your wake names; it rests ${realm === null ? "beside its shrine" : `in the ${realm} realm-wiki (recipe ${recipe})`} and reads live${face === null ? "" : ` · face h${face}`}${fields?.["model"] ? ` · model ${fields["model"]}` : ""}`,
+    `your orders: ${read}`,
+    ...(act === "" ? [] : [`your act: ${act} · the act your wake names; read it in its stream`]),
     ...errand,
     `om (the seed, then the card below): lares get title=lar:///ha.ka.ba/lares/api/noosphere-boot recipe=default${faceArg} aperture=arc`,
     `environment: lares get title=${MEMORY_PREFIX}state/operator-environment recipe=default${faceArg}`,
     ...[INTENT_SLOT, KULANA_SLOT].map((name) => `${name.slice(2)}: ${slot(name)}`),
-    `streams: ${streams}`,
-    written === null
-      ? `close: before you end, land your words (what you touched, what tested green, what stays open) in a stream of your shrine: lares spirit ah ${stream.pet} add=<words>${faceArg}`
-      : `close: before you end, write your own stream (what you touched, what tested green, what stays open): lares spirit ah ${stream.pet} add=<words>${faceArg} (it lands in ${written}, never in the view)`,
-    `hum (the stream's end): lares spirit hum ${stream.pet}${bearing === null ? "" : ` bearing=${bearing}`} file=-${faceArg} (the report on stdin; record=<uri> names one already landed${act === "" ? "" : "; landed=<head sha> once your act's head stands in develop, so the act marks landed"})`,
+    `streams: ${streams}${realm === null ? "" : ` (this stream rests in ${realm}: ${readStream})`}`,
+    `close: before you end, write your own stream (what you touched, what tested green, what stays open): lares spirit ah ${stream.pet} add=<words>${faceArg} (it lands in ${streamAddressOf(stream.title, realm)}, never in the view)`,
+    `hum (the stream's end): lares spirit hum ${stream.pet}${bearing === null ? "" : ` bearing=${bearing}`} file=-${faceArg} (the report on stdin lands as words in the same stream${act === "" ? "" : "; landed=<head sha> once your act's head stands in develop, so the act marks landed"})`,
   ].join("\n");
 }

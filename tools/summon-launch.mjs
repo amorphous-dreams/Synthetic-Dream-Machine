@@ -7,9 +7,9 @@
  * A launch cap gates a host process, so it stands here beside the floor; everything a wiki can hold (the wake record and the
  * stream it names) stands in the house, and the keepers (the forge, the porch) hand this tool the line the wake record speaks.
  *
- * THE CAP CARRIES ONE LINE AND A MODEL, NOTHING ELSE (wake.speaks.the-nouns). The keeper builds the line FROM THE WAKE RECORD's
- * nouns (`wakeLineOfRecord`: `to`, `stream`, `face`), and it reads
- *   lares spirit om <pet> stream=<shrine>#/intent|<shrine>/<stream> [face=<N>]
+ * THE CAP CARRIES ONE LINE AND A MODEL, NOTHING ELSE (wake.burns.into-the-stream). The keeper builds the line FROM THE STREAM
+ * TIDDLER the summons landed (`wakeLineOfStream`: its title, the realm it rests in, its `face`), and it reads
+ *   lares spirit om <pet> stream=lar://[<realm>]/ha.ka.ba/shrine/spirit/<pet>/<stream> [face=<N>]
  * and any other prompt refuses (`launch-prompt-malformed`), so no brief rides the harness: the body reads its shrine LIVE, its
  * seed, its card and its affordances from the house; no pin, no grant, no address rides the line. `WAKE_LINE` carries the same
  * pattern as the mesh core's (`shrine-pin.ts`); this tool's suite holds the two equal and runs the core's `wakeLine` and a kilo
@@ -43,36 +43,36 @@ export const ENVIRONMENT_LINE = "lares get title=lar:///ha.ka.ba/herm/operator-e
 // The intent drives (lar:///ha.ka.ba/memory/rulings/shrine-streams-as-tiddlers): the body reads its shrine's #/intent, #/kulana and
 // streams (`<shrine>/<stream>`, which #/streams views) and works the act its wake names there, never the environment sheet read just
 // before (three Opus wakes took that sheet for their task, 2026-12-08).
-const ORDERS_LINE = "Then read your shrine's #/intent, #/kulana and its streams (lares get filter='[prefix[<shrine>/]sort[title]]', the shrine your stream names) and work the act your wake names there (else the newest open one): the intent drives, never the environment sheet above, names your task.";
-/** The one line a launch carries (the mesh core's `wakeLineOf` writes it). Groups: 1 pet, 2 stream, 3 its shrine's pet, 4 face. */
-export const WAKE_LINE = /^lares spirit om ([a-z0-9][a-z0-9-]{0,62}) stream=(lar:\/\/\/ha\.ka\.ba\/shrine\/spirit\/([a-z0-9][a-z0-9-]{0,62})(?:#\/intent|(?:\/[a-z0-9][a-z0-9._-]*)+))(?: face=(0|[1-9][0-9]{0,5}))?$/;
+const ORDERS_LINE = "Then read your stream first: its words carry your orders, where it rests (an address lar://<realm>/… reads under that realm: lares get title=lar:///<the path past the realm> recipe=<realm>); then your shrine's #/intent, #/kulana and its other streams (lares get filter='[prefix[<shrine>/]sort[title]]', the shrine your stream names), and work the act your stream names (else the newest open one): the intent drives, never the environment sheet above, names your task.";
+/** The one line a launch carries (the mesh core's `wakeLineOf` writes it). Groups: 1 pet, 2 the stream address, 3 its realm, 4 its shrine's pet, 5 face. */
+export const WAKE_LINE = /^lares spirit om ([a-z0-9][a-z0-9-]{0,62}) stream=(lar:\/\/(?:([a-z][a-z0-9-]{0,62}))?\/ha\.ka\.ba\/shrine\/spirit\/([a-z0-9][a-z0-9-]{0,62})(?:#\/intent|(?:\/[a-z0-9][a-z0-9._-]*)+))(?: face=(0|[1-9][0-9]{0,5}))?$/;
 const SHRINE_ROOT = "lar:///ha.ka.ba/shrine/spirit/";
 /**
- * Where wake records rest; a breath names one, by any slug (a summons's launch hash, kilo's `owed-<key>`), led by the recipe that
- * holds it (`forge:lar:///…`, ah.finds.its-stream): the wake crosses into a body in a place, so its address rides absolute and
- * the body's `spirit ah` reads it in that wiki alone. The CLI's `summoned-stream.ts` holds the same grammar.
+ * THE STREAM A BODY SERVES, as the launch hands it (`LARES_SUMMONED=<pet>@<stream address>`, wake.burns.into-the-stream): the
+ * stream tiddler's address, absolute where it crosses (`lar://<realm>/…`), never a recipe and never a wake record. The CLI's
+ * `summoned-stream.ts` holds the same grammar.
  */
-const WAKE_TITLE = /^(?:[a-z][a-z0-9-]{0,62}:)?lar:\/\/\/ha\.ka\.ba\/memory\/wake\/[a-z0-9][a-z0-9-]{0,63}$/;
+const STREAM_ADDRESS = /^lar:\/\/(?:[a-z][a-z0-9-]{0,62})?\/ha\.ka\.ba\/shrine\/spirit\/[a-z0-9][a-z0-9-]{0,62}(?:#\/intent|(?:\/[a-z0-9][a-z0-9._-]*)+)$/;
+/** A stream title in the realm it rests in: `lar://<realm>/…` where it names one, the bare title otherwise. */
+export const streamAddressOf = (title, realm) => (realm ? `lar://${realm}/${String(title).slice("lar:///".length)}` : String(title));
 /**
- * THE LINE FROM THE RECORD: a wake's `to`, its `stream` (a whole stream title, or a stream's name under the shrine of `to`) and
- * its `face`, spoken as the one line; null where its nouns read none (no `to`, no stream, a stream of another pet). The mesh core's
- * `wakeLineOfRecord` holds the same law.
+ * THE LINE FROM THE STREAM TIDDLER (the summons IS the stream): its title names the pet and the stream, the realm it rests in
+ * rides the address, its `face` the face; null where the title names no stream. The mesh core's `wakeLineOfStream` holds the same law.
  */
-export function wakeLineOfRecord(fields) {
-  const to = String(fields?.to ?? "").trim(), word = String(fields?.stream ?? "").trim();
-  if (to === "" || word === "") return null;
-  const stream = word.startsWith("lar:///") ? word : word.startsWith("#/") ? `${SHRINE_ROOT}${to}${word}` : `${SHRINE_ROOT}${to}/${word}`;
+export function wakeLineOfStream(title, fields, realm = null) {
+  if (typeof title !== "string" || !title.startsWith(SHRINE_ROOT)) return null;
   const face = /^(0|[1-9][0-9]{0,5})$/.test(String(fields?.face ?? "")) ? ` face=${fields.face}` : "";
-  const line = `lares spirit om ${to} stream=${stream}${face}`;
+  const pet = title.slice(SHRINE_ROOT.length).split(/[/#]/)[0];
+  const line = `lares spirit om ${pet} stream=${streamAddressOf(title, realm)}${face}`;
   const m = WAKE_LINE.exec(line);
-  return m !== null && m[1] === m[3] ? line : null;
+  return m !== null && m[1] === m[4] ? line : null;
 }
-/** A line read apart: the pet, the stream title, its shrine, the stream's name, one file-and-branch word for it, and the face. */
+/** A line read apart: the pet, the stream address, its realm, its shrine, the stream's name, one file-and-branch word for it, and the face. */
 export function wakeOfLine(prompt) {
   const m = WAKE_LINE.exec(String(prompt ?? ""));
-  if (m === null || m[1] !== m[3]) return null;
-  const shrine = `${SHRINE_ROOT}${m[3]}`, name = m[2].slice(shrine.length).replace(/^\//, "");
-  return { pet: m[1], stream: m[2], shrine, name, word: name.replace(/^#\//, "").replaceAll("/", "-"), face: m[4] ?? null };
+  if (m === null || m[1] !== m[4]) return null;
+  const shrine = `${SHRINE_ROOT}${m[4]}`, title = `lar:///${m[2].replace(/^lar:\/\/[a-z0-9-]*\//, "")}`, name = title.slice(shrine.length).replace(/^\//, "");
+  return { pet: m[1], stream: m[2], title, realm: m[3] ?? null, shrine, name, word: name.replace(/^#\//, "").replaceAll("/", "-"), face: m[5] ?? null };
 }
 /** A model's slug: it leads with a letter or digit, so it never reads as a flag. */
 export const MODEL_SLUG = /^[A-Za-z0-9][A-Za-z0-9._:[\]-]{0,63}$/;
@@ -115,11 +115,11 @@ export class LaunchRefused extends Error {
 
 /** The command a launch runs, checked: a cap this table names, the one line, a model slug. */
 export function launchPlan({ cap, prompt, model = null, doorsOnly = false, breath = null }) {
-  if (breath !== null && !WAKE_TITLE.test(breath)) throw new LaunchRefused("launch-breath-malformed", "launch-breath-malformed: breath names a wake record, led by the recipe that holds it ([<recipe>:]lar:///ha.ka.ba/memory/wake/<slug>); nothing started.");
+  if (breath !== null && !STREAM_ADDRESS.test(breath)) throw new LaunchRefused("launch-breath-malformed", "launch-breath-malformed: breath names the stream the body serves, absolute where it crosses (lar://[<realm>]/ha.ka.ba/shrine/spirit/<pet>/<stream>); nothing started.");
   const held = Object.hasOwn(LAUNCH_CAPS, cap ?? "") ? LAUNCH_CAPS[cap] : null;
   if (held === null) throw new LaunchRefused("launch-cap-unknown", `launch-cap-unknown: this host holds ${Object.keys(LAUNCH_CAPS).join(", ")}, and the launch names "${cap ?? ""}"; nothing started. Name one: cap=${Object.keys(LAUNCH_CAPS)[0]}`);
   const line = wakeOfLine(prompt);
-  if (line === null) throw new LaunchRefused("launch-prompt-malformed", "launch-prompt-malformed: a launch carries the one wake line alone (`lares spirit om <pet> stream=<shrine>/<stream>`, spoken from the wake record's to and stream); nothing started. Wake the stream through its record: `lares msg to=<pet> shrine=<uri> bearing=<ha.ka.ba>`, or an owed act kilo places");
+  if (line === null) throw new LaunchRefused("launch-prompt-malformed", "launch-prompt-malformed: a launch carries the one wake line alone (`lares spirit om <pet> stream=<stream address>`, spoken from the stream tiddler the summons landed); nothing started. Wake the stream through its record: `lares msg to=<pet> shrine=<uri> bearing=<ha.ka.ba>`, or an owed act kilo places");
   if (model !== null && !MODEL_SLUG.test(model)) throw new LaunchRefused("launch-model-malformed", "launch-model-malformed: model= names a slug (letters, digits, `.`, `_`, `:`, `-`); nothing started. Name the model as the summons does: model=<slug>");
   const seed = readFileSync(new URL("../bags/lares/ha.ka.ba/lares/api/noosphere-boot.mem", import.meta.url), "utf8");
   const aim = `<<~ set lares=` + "`aim`" + ` from=` + "`" + line.stream + "`" + ` to=` + "`" + line.shrine + "`" + ` ooda-ha=` + "`5/declare-glyphs`" + ` drift-ward=` + "`the shrine's orders name the work to read`" + `>>`;

@@ -8,10 +8,10 @@ import { createHash, randomUUID } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { existsSync, watch } from "node:fs";
 import { hostname } from "node:os";
-import { run, LAUNCH_CAPS, bearingWord, wakeLineOfRecord, wakeOfLine } from "./summon-launch.mjs";
+import { run, LAUNCH_CAPS, bearingWord, streamAddressOf, wakeLineOfStream, wakeOfLine } from "./summon-launch.mjs";
 import { reap, readBench, processLives, startOf } from "./forge-reap.mjs";
 import { talosWalk, forgeHands } from "./talos-land.mjs";
-import { askOf as recordAskOf, WAKE_TAG } from "../packages/lararium-tw5/src/vulcan-pass.ts";
+import { askOf as recordAskOf } from "../packages/lararium-tw5/src/vulcan-pass.ts";
 
 const exec = promisify(execFile);
 const HERE = fileURLToPath(new URL(".", import.meta.url));
@@ -413,28 +413,32 @@ export async function answer(ask, launch = run, probe = readiness, provision = p
 }
 
 // ── THE SHORE IS THE DOOR (lar:///ha.ka.ba/memory/forge/forge-reads-one-shore-amended) ──────────────────────────────────────
-// The forge opens no port. A wake msg lands as a record in the forge wiki, breathing `ask`; the
-// vessel projects that wiki onto the forge realm's shore, the one projection the forge binds; the kernel's file events on the shore
-// wake one reconcile, which reads every record breathing `ask` from the files and answers each by `lares put` on the same record:
-// `om` (a body breathes) or `refused`, then `hum` when a body ends. Events pace, state decides; the
-// answer returns to the forge through the same shore.
+// The forge opens no port. A summons lands as its stream tiddler in the forge wiki (`<shrine>/<stream>`, the msg fields on it,
+// breathing `ask`; lar:///ha.ka.ba/memory/rulings/the-shrine-carries-the-lifecycle); the vessel projects that wiki onto the forge
+// realm's shore, the one projection the forge binds; the kernel's file events on the shore wake one reconcile, which reads every
+// stream asking the forge's place from the files and answers each by `lares put` ON THE SAME STREAM: `om` (a body breathes) or
+// `refused`, then `hum` when a body ends. Events pace, state decides; the answer returns to the forge through the same shore.
 
-/** The recipe the forge wiki answers under: every wake on this shore rests there, and its launch names it (ah.finds.its-stream). */
+/** The recipe the forge wiki answers under: every stream the forge answers rests there. */
 export const FORGE_WIKI = "forge";
+/** The realm the forge wiki holds: a stream resting here crosses into a body as `lar://forge/…`. */
+export const FORGE_REALM = "forge";
 /** The forge wiki's projection, as the forge binds it. */
 export const SHORE = "/lar/realms/forge/wikis/forge";
+/** Where the shrines' streams rest on the shore (each `<pet>/<stream>.tid` beneath). */
+export const STREAM_DIR = "ha.ka.ba/shrine/spirit";
 /**
- * Where asks rest on the shore: the wake msgs, and the crest msgs the talos pass sends the land hand, each a stream of Talos's
- * shrine (`shrine/sprite/talos/crest-<key>`, the-forge #/talos-sprite); a stream there that asks nothing reads as no ask.
+ * Where asks rest on the shore: the streams asking a body, and the crest msgs the talos pass sends the land hand, each a stream of
+ * Talos's shrine (`shrine/sprite/talos/crest-<key>`, the-forge #/talos-sprite); a stream there that asks nothing reads as no ask.
  */
-export const ASK_DIRS = ["ha.ka.ba/memory/wake", "ha.ka.ba/shrine/sprite/talos"];
-/** The tag a body's wake carries. */
-export { WAKE_TAG };
-/** The forge's own home: a wake that names no cwd (kilo's knows no host) starts here, or in the bench the forge cuts. */
+export const ASK_DIRS = [STREAM_DIR, "ha.ka.ba/shrine/sprite/talos"];
+/** The place a forge hand stands at: a stream asking it names `place=forge-node`. */
+export const FORGE_PLACE = "forge-node";
+/** The forge's own home: a stream that names no cwd (kilo's knows no host) starts here, or in the bench the forge cuts. */
 export const FORGE_HOME = "/home/forge";
 
 /**
- * THE BENCH A WORKER WAKE TAKES where its record names none (kilo writes no host word): `bench/<pet>/<the stream's word>`, the
+ * THE BENCH A WORKER STREAM TAKES where its record names none (kilo writes no host word): `bench/<pet>/<the stream's word>`, the
  * act's slug standing in for a stream that names no bearing (`#/intent`), so two owed acts there take two benches. Pure.
  */
 export function benchBranchOf(fields, line) {
@@ -452,16 +456,32 @@ export function tidFields(text) {
   }
   return fields;
 }
-// The open-ask read stands in Vulcan's pass (packages/lararium-tw5/src/vulcan-pass.ts); the keeper speaks a launch ask's line
-// FROM THE RECORD (`to`, `stream`, `face`), never a prompt it carries, and seats its home and bench (wake.speaks.the-nouns).
+/**
+ * A STREAM ASKING A BODY (the summons IS the stream): a stream tiddler breathing `ask` whose msg fields name `subscribable: om`
+ * and the place its keeper stands at. The prompt speaks FROM THE STREAM (its title, the realm the keeper hears, its `face`). Pure.
+ */
+export function streamAskOf(fields, place = FORGE_PLACE, realm = FORGE_REALM) {
+  if (typeof fields?.title !== "string" || fields.title === "" || fields.breath !== "ask" || fields.subscribable !== "om") return null;
+  if ((fields.place || "herm-lanai") !== place) return null;
+  const prompt = wakeLineOfStream(fields.title, fields, realm);
+  return { title: fields.title, asked: fields.asked || "", kind: "launch", prompt, line: wakeOfLine(prompt) };
+}
+// A crest's open-ask read stands in Vulcan's pass (packages/lararium-tw5/src/vulcan-pass.ts); a stream's stands here: the keeper
+// speaks its line FROM THE STREAM, never a prompt it carries, and seats its home and bench.
 export function askOf(fields) {
-  const open = recordAskOf(fields);
-  if (open === null || open.kind !== "launch") return open;
-  const prompt = wakeLineOfRecord(fields);
-  const line = wakeOfLine(prompt);
+  const stream = streamAskOf(fields);
+  if (stream === null) {
+    const open = recordAskOf(fields);
+    return open?.kind === "land" ? open : null;
+  }
+  const opt = (key) => ((fields[key] ?? "") === "" ? null : fields[key]);
   const doorsOnly = fields["doors-only"] === "true";
-  return { ...open, ask: { ...open.ask, cap: open.ask.cap ?? "claude-cli", prompt, cwd: open.ask.cwd ?? FORGE_HOME,
-    branch: open.ask.branch ?? (doorsOnly || line === null ? null : benchBranchOf(fields, line)) } };
+  const thought = fields.kind === "thought";
+  return { title: stream.title, asked: stream.asked, kind: "launch", ask: {
+    cap: opt("cap") ?? "claude-cli", prompt: stream.prompt, cwd: opt("cwd") ?? FORGE_HOME, model: opt("model"), log: opt("log"),
+    branch: opt("branch") ?? (doorsOnly || thought || stream.line === null ? null : benchBranchOf(fields, stream.line)),
+    ...(doorsOnly ? { doorsOnly: true } : {}),
+  } };
 }
 
 /** The fields that answer one ask: the breath, then the body's receipt, or the refusal and why. Pure. */
@@ -473,17 +493,27 @@ export function answerFields(open, result) {
   };
 }
 
-/** The breath a body's end lands on its wake: it hums, and `exit` names how. Pure. */
+/** The breath a body's end lands on its stream: it hums, and `exit` names how. Pure. */
 export const humFields = (code, signal) => ({ breath: "hum", exit: `code=${code ?? "none"} signal=${signal ?? "none"}` });
 
+/** Every `.tid` beneath a shore dir, walked in name order (a stream's path may run deeper than one segment). */
+async function tidsUnder(dir) {
+  let entries = [];
+  try { entries = await readdir(dir, { withFileTypes: true }); } catch { return []; }
+  const out = [];
+  for (const entry of entries.sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0))) {
+    const path = join(dir, entry.name);
+    if (entry.isDirectory()) out.push(...await tidsUnder(path));
+    else if (entry.isFile() && entry.name.endsWith(".tid")) out.push(path);
+  }
+  return out;
+}
 /** Every record the shore holds at the ask places, its header fields read whole from the files the vessel projects. */
 export async function shoreRecords(shore = SHORE, dirs = ASK_DIRS) {
   const records = [];
   for (const dir of dirs) {
-    let names = [];
-    try { names = await readdir(join(shore, dir)); } catch { continue; }
-    for (const name of names.filter((n) => n.endsWith(".tid")).sort()) {
-      let text; try { text = await readFile(join(shore, dir, name), "utf8"); } catch { continue; }
+    for (const file of await tidsUnder(join(shore, dir))) {
+      let text; try { text = await readFile(file, "utf8"); } catch { continue; }
       records.push(tidFields(text));
     }
   }
@@ -504,25 +534,23 @@ export async function logTail(path, bytes = LOG_TAIL_BYTES) {
 
 /**
  * THE HAND-BACK A BODY OWES AND NEVER MADE (summons-door-trues; founding night, the summoner's inbox read 0 after two bodies ended):
- * a body that ends without its own `lares spirit hum` leaves its wake breathing `hum` with no `returned`, and the reap then takes
- * its bench and log, so nothing reaches the summoner. The forge lands the return itself through the one hum door, which names
- * the edge and joins the summoner's stream. A wake already naming its `returned` owes nothing; the line's pet and bearing come from the
- * wake line the ask carries. Null where nothing was owed or the wake line reads none.
+ * a body that ends without its own `lares spirit hum` leaves its stream breathing `hum` with no `returned`, and the reap then takes
+ * its bench and log, so nothing reaches the summoner. The forge hands the words back itself through the one hum door, which
+ * appends them TO THE STREAM (never a return record) and joins the summoner's stream. A stream already naming its `returned` owes
+ * nothing. Null where nothing was owed or the line reads no stream.
  */
 export async function handBack(open, code, signal, { read = shoreRecords, hum = (args) => exec("lares", ["spirit", "hum", ...args]), tail = logTail } = {}) {
   const line = wakeOfLine(open.ask?.prompt);
   if (line === null) return null;
   const { pet, face } = line;
-  // The hum names the stream's bearing where it reads one (a summons's stream); an #/intent wake hums by its pet alone.
-  const bearing = /^[a-z0-9]+(?:-[a-z0-9]+)*\.[a-z0-9]+(?:-[a-z0-9]+)*\.[a-z0-9]+(?:-[a-z0-9]+)*$/.test(line.name) ? line.name : null;
   const standing = (await read()).find((fields) => fields.title === open.title);
   if (standing?.returned) return null;
   const log = open.result?.log ?? open.ask.log ?? (typeof open.result?.bench === "string" ? benchLog(open.result.bench, open.ask) : null);
-  // The reap deletes the bench and its log, so the log's last words ride in the return itself.
+  // The reap deletes the bench and its log, so the log's last words ride in the hand-back itself.
   const words = log === null ? "" : await tail(log).catch(() => "");
-  const report = `the body ended without its own hum (exit code=${code ?? "none"} signal=${signal ?? "none"}); the forge hands this back for it. Its wake: ${open.title}${log ? `; its log: ${log}` : ""}${words === "" ? "" : `; the log's last words: ${words}`}`;
-  await hum([pet, ...(bearing === null ? [] : [`bearing=${bearing}`]), `text=${report}`, ...(face === null ? [] : [`face=${face}`])]);
-  return { pet, bearing };
+  const report = `the body ended without its own hum (exit code=${code ?? "none"} signal=${signal ?? "none"}); the forge hands this back for it.${log ? ` Its log: ${log}` : ""}${words === "" ? "" : `; the log's last words: ${words}`}`;
+  await hum([pet, `stream=${line.stream}`, `text=${report}`, ...(face === null ? [] : [`face=${face}`])]);
+  return { pet, stream: line.stream };
 }
 
 /** Talos's hands in this forge: the mirror's own lock over every worktree move, the bench volume, the shared provisioning. */
@@ -546,7 +574,7 @@ export async function actOn(open, put = putAnswer, { launch = run, probe = readi
   if (open.kind === "land") { await talos(open, put); return; }
   let answered, result; const landed = new Promise((resolve) => { answered = resolve; });
   const exited = (code, signal) => { void landed.then(() => put(open.title, humFields(code, signal))).then(() => back({ ...open, result }, code, signal)).catch(() => {}); };
-  try { result = await answer({ ...open.ask, breath: `${FORGE_WIKI}:${open.title}` }, launch, probe, provision, { exited }); await put(open.title, answerFields(open, result)); if (result?.code === "forge-relation-broken") await recordHandAct(result, put); }
+  try { result = await answer({ ...open.ask, breath: streamAddressOf(open.title, FORGE_REALM) }, launch, probe, provision, { exited }); await put(open.title, answerFields(open, result)); if (result?.code === "forge-relation-broken") await recordHandAct(result, put); }
   finally { answered(); }
 }
 

@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { askLaunch, askStanding, launchAnswerOf } from "../src/commands/spirit-summon.js";
 
-const WAKE = "lar:///ha.ka.ba/memory/wake/fedcba9876543210";
+const WAKE = "lar:///ha.ka.ba/shrine/spirit/ferry/ferry.crosses.east";
 const ask = { cap: "claude-cli", prompt: "wake line", model: null, cwd: "/home/forge", log: null, on: WAKE };
 
 /** A forge wiki of one door: tiddler-get answers the record, tiddler-put patches its fields. */
@@ -19,14 +19,15 @@ function wiki() {
 }
 
 describe("the launch seam lands a breathing record in the forge wiki (the shore is the door)", () => {
-  test("a launch lands breath=ask on its wake record, tagged wake for the forge, and answers asked; the forge's om reads back off the record", async () => {
+  test("a launch lands breath=ask on its stream tiddler in the forge wiki (wake.burns.into-the-stream), and answers asked; the forge's om reads back off the record", async () => {
     const w = wiki();
     const first = await askLaunch(w.door)(ask);
     expect(first).toMatchObject({ ok: true, pid: null, state: "asked" });
     const title = (first as { ask: string }).ask;
     expect(title).toBe(WAKE);
     expect(w.calls.every((c) => c.args["recipe"] === "forge")).toBe(true);
-    expect(w.records.get(title)).toMatchObject({ tags: "wake", breath: "ask", cap: "claude-cli", cwd: "/home/forge" });
+    expect(w.records.get(title)).toMatchObject({ breath: "ask", cap: "claude-cli", cwd: "/home/forge" });
+    expect(w.records.get(title)).not.toHaveProperty("tags");
     // No prompt rides the record: the forge speaks the one line from the wake's nouns (wake.speaks.the-nouns).
     expect(w.records.get(title)).not.toHaveProperty("prompt");
     expect(w.records.get(title)!["asked"]).toMatch(/^\d{4}-\d\d-\d\dT/);

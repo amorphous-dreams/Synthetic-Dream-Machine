@@ -50,36 +50,28 @@ describe("a spirit verb forwards whole", () => {
   });
 });
 
-describe("a summoned breath carries its wake", () => {
-  test("two wakes keep one pet and carry distinct provenance; a pet named alone reads with no wake", async () => {
-    const { summonedStream, summonedBreath } = await import("../src/summoned-stream.js");
-    const a = "lar:///ha.ka.ba/memory/wake/0123456789abcdef";
-    const b = "lar:///ha.ka.ba/memory/wake/fedcba9876543210";
-    expect(summonedStream({ LARES_SUMMONED: `ferry@${a}` })).toBe("ferry");
-    expect(summonedStream({ LARES_SUMMONED: `ferry@${b}` })).toBe("ferry");
-    expect(summonedBreath({ LARES_SUMMONED: `ferry@${a}` })).toBe(a);
-    expect(summonedBreath({ LARES_SUMMONED: `ferry@${b}` })).toBe(b);
+describe("a summoned body reads the stream it serves (wake.burns.into-the-stream)", () => {
+  test("the address names the stream tiddler, absolute where it crosses; a pet named alone reads with no stream", async () => {
+    const { summonedStream, summonedStreamRef } = await import("../src/summoned-stream.js");
+    const title = "lar:///ha.ka.ba/shrine/spirit/ferry/the-act";
+    const crossing = "lar://forge/ha.ka.ba/shrine/spirit/ferry/the-act";
+    expect(summonedStream({ LARES_SUMMONED: `ferry@${crossing}` })).toBe("ferry");
+    expect(summonedStreamRef({ LARES_SUMMONED: `ferry@${crossing}` })).toMatchObject({ pet: "ferry", title, realm: "forge", recipe: "forge", address: crossing });
+    expect(summonedStreamRef({ LARES_SUMMONED: `ferry@${title}` })).toMatchObject({ title, realm: null, recipe: "default" });
     expect(summonedStream({ LARES_SUMMONED: "ferry" })).toBe("ferry");
-    expect(summonedBreath({ LARES_SUMMONED: "ferry" })).toBeNull();
-    expect(summonedBreath({ LARES_SUMMONED: "ferry@bad" })).toBeNull();
+    expect(summonedStreamRef({ LARES_SUMMONED: "ferry" })).toBeNull();
   });
-  test("a wake that crosses from its wiki names that wiki, and the title reads the same either way (ah.finds.its-stream)", async () => {
-    const { summonedStream, summonedBreath, summonedWake } = await import("../src/summoned-stream.js");
-    const a = "lar:///ha.ka.ba/memory/wake/owed-0123456789abcdef";
-    expect(summonedStream({ LARES_SUMMONED: `ferry@forge:${a}` })).toBe("ferry");
-    expect(summonedWake({ LARES_SUMMONED: `ferry@forge:${a}` })).toEqual({ title: a, recipe: "forge" });
-    expect(summonedBreath({ LARES_SUMMONED: `ferry@forge:${a}` })).toBe(a);
-    expect(summonedWake({ LARES_SUMMONED: `ferry@${a}` })).toEqual({ title: a, recipe: null });
-    expect(summonedWake({ LARES_SUMMONED: "ferry" })).toBeNull();
-    for (const bad of [`ferry@Forge:${a}`, `ferry@:${a}`, `ferry@forge:`, `ferry@for ge:${a}`]) expect(summonedWake({ LARES_SUMMONED: bad })).toBeNull();
+  test("a recipe in the address, a wake record, or another pet's stream reads as no summons", async () => {
+    const { summonedStream, summonedStreamRef } = await import("../src/summoned-stream.js");
+    for (const bad of ["ferry@forge:lar:///ha.ka.ba/shrine/spirit/ferry/the-act", "ferry@lar:///ha.ka.ba/memory/wake/0123456789abcdef", "ferry@lar://forge/ha.ka.ba/shrine/spirit/kite/the-act", "ferry@lar://Forge/ha.ka.ba/shrine/spirit/ferry/the-act"]) {
+      expect(summonedStream({ LARES_SUMMONED: bad })).toBeNull();
+      expect(summonedStreamRef({ LARES_SUMMONED: bad })).toBeNull();
+    }
   });
 });
 
-test("a body message carries its wake without overriding an explicit breath", async () => {
-  const wake = "lar:///ha.ka.ba/memory/wake/0123456789abcdef";
-  const src: CallSources = { ...sources("ferry"), breath: () => wake };
-  expect((await callPlan(parseArgs(["msg", "note=n"]), src)).plan).toEqual(call("msg", { note: "n", stream: "ferry", work: "ferry", writer: "ferry", heard: "ferry", breath: wake }));
-  const named = "lar:///ha.ka.ba/memory/wake/fedcba9876543210";
-  expect((await callPlan(parseArgs(["msg", `breath=${named}`, "note=n"]), src)).plan).toEqual(call("msg", { note: "n", breath: named, stream: "ferry", work: "ferry", writer: "ferry", heard: "ferry" }));
+test("a body message carries no wake provenance: breath stays the caller's own word", async () => {
+  const src = sources("ferry");
+  expect((await callPlan(parseArgs(["msg", "note=n"]), src)).plan).toEqual(call("msg", { note: "n", stream: "ferry", work: "ferry", writer: "ferry", heard: "ferry" }));
   expect((await callPlan(parseArgs(["get", "title=T"]), src)).plan).toEqual(call("get", { title: "T" }));
 });
