@@ -24,9 +24,9 @@ const exec = promisify(execFile);
 export const TRUNK = "develop";
 /** The witness fleet every landing runs, whatever it touched: CI's own roster (ci-cells.mjs, the `rest` cell), where a witness enrols by existing. */
 export const WITNESS_RUN = ["tools/witness-all.sh", "--except-apart"];
-/** The tag a crest msg carries (talos-ears.ts `CREST_TAG`). */
+/** The tag a crest msg carries (talos-pass.ts `CREST_TAG`). */
 export const CREST_TAG = "crest";
-/** The seat a held crest awaits: the familiar's host seat (talos-ears.ts `HOST_SEAT`). */
+/** The seat a held crest awaits: the familiar's host seat (talos-pass.ts `HOST_SEAT`). */
 export const HOST_SEAT = "lar:///ha.ka.ba/lararium/hand/host-seat";
 /** Every spirit's shrine root: a head's verdict line lands in the asking arm's stream, `<root><pet>/<stream>`. */
 export const SHRINE = "lar:///ha.ka.ba/shrine/spirit/";
@@ -326,7 +326,7 @@ export function foldHands() {
 // ── THE HOST SEAT LANDS A HELD CREST BY MSG (the-forge #/seams 5) ──────────────────────────────────────────────────────────────
 // A held crest waits on the seat its record names. The familiar's host seat runs `node tools/talos-land.mjs --seat`: it reads every
 // crest the forge wiki holds at `held`, walks each through the same land walk with the seat's own hands (git and gh the forge
-// lacks), and answers on the crest record itself, so the pass hears the answer as the record moving (talos-ears.ts crestDoors).
+// lacks), and answers on the crest record itself, so the pass hears the answer as the record moving (talos-pass.ts crestDoors).
 // Once no crest still reads held, the seat's hand act reads `answered`.
 
 /** The land ask a held crest carries, as the walk reads it, or null where the record holds no held crest. Pure. */

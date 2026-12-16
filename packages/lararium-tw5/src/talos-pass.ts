@@ -1,5 +1,5 @@
 /**
- * talos-ears: TALOS HEARS EACH BENCH'S RUN (lar:///ha.ka.ba/forge/talos-sprite), one of kilo's ports
+ * talos-pass: TALOS HEARS EACH BENCH'S RUN (lar:///ha.ka.ba/forge/talos-sprite), one of kilo's ports
  * (lar:///ha.ka.ba/memory/rulings/talos-ears-folds-into-kilo). The host hand lands ONE run fact per bench, replaced whole;
  * ready reads over that fact and nothing writes it. A pass keeps one heard record per bench in the wiki whose kilo pointer
  * names the `talos` pass (the forge wiki's), writes nothing where nothing moved, and acts nowhere: each ready crest goes out as

@@ -6,7 +6,7 @@
  *
  * THE FAMILIES A CREST'S ARMS LAY, AND THE KAIROS THAT BURNS EACH (every match keys on the landed head's `<branch>@<sha>`, so a
  * newer push on the same branch keeps its own records):
- *   run fact     `$:/state/lares/ready/<pet>` in the herm's temp layer, copied into the forge by the ears. KAIROS: its rev
+ *   run fact     `$:/state/lares/ready/<pet>` in the herm's temp layer, copied into the forge by kilo's talos pass. KAIROS: its rev
  *                lands. The forge drops its copy, and the burn crosses to the herm as a cause (`{ burn, rev }` on the run
  *                channel): the herm drops its own fact while that fact still names the landed rev (landWaves).
  *   heard mark   `$:/state/lares/talos/heard/<pet>` in the forge's state. KAIROS: its rev lands.
@@ -29,12 +29,12 @@
  * burn on the crest record (`would-burn`). The operator flips the line after one dry list reads true; no agent flips it.
  */
 
-import { CREST, HEARD, RUN, TALOS_SHRINE } from "./talos-ears.js";
+import { CREST, HEARD, RUN, TALOS_SHRINE } from "./talos-pass.js";
 import { BENCH_FACT, PROPOSAL } from "./vulcan-pass.js";
 
 type Fields = Readonly<Record<string, string>>;
 
-/** The reads and writes the burn takes: the forge wiki's view (talos-ears.ts `talosWikiOf`). */
+/** The reads and writes the burn takes: the forge wiki's view (talos-pass.ts `talosWikiOf`). */
 export interface BurnWiki {
   get(title: string): Fields | undefined;
   put(fields: Fields): void;

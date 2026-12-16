@@ -5,7 +5,7 @@ import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
 import { HERM_WIKI_SLUG, wikiBagUri } from "@lararium/mesh/wiki-recipe";
 import { type Repo as RepoType } from "@lararium/mesh/automerge";
 import { type LarTiddlerRecord } from "@lararium/mesh/tiddler-store";
-import { CREST, CREST_TAG, HEARD, HOST_SEAT, LAND_HAND, RAISE_ACT, TALOS_FROM, TALOS_PASS, containedIn, crestAnswerOf, crestDoors, crestMsgOf, gateDoors, sweepMsgOf, touchesOf, writeVerdict, talosWakes, talosWikiOf, RUN, benchBranchOf, talosFeed, talosPass, unreadyWhy, type TalosTw5Wiki, type TalosWiki } from "../src/talos-ears.js";
+import { CREST, CREST_TAG, HEARD, HOST_SEAT, LAND_HAND, RAISE_ACT, TALOS_FROM, TALOS_PASS, containedIn, crestAnswerOf, crestDoors, crestMsgOf, gateDoors, sweepMsgOf, touchesOf, writeVerdict, talosWakes, talosWikiOf, RUN, benchBranchOf, talosFeed, talosPass, unreadyWhy, type TalosTw5Wiki, type TalosWiki } from "../src/talos-pass.js";
 import { askOf as openAskOf, CREST as SHORE_CREST, CREST_TAG as SHORE_CREST_TAG } from "../src/vulcan-pass.js";
 import { GitNalu } from "../src/talos-gates.js";
 import { hearRuns, hearRunsWhileNamed, landWaves, talosGates, RUN_ASK, type RunWiki, type WaveChannel } from "../src/wave-shore.js";
@@ -60,7 +60,7 @@ describe("ready reads over the run fact", () => {
   });
 });
 
-describe("Talos's ears read the arm's bench branch", () => {
+describe("the talos pass reads the arm's bench branch", () => {
   it("names a bench branch of the pet's own and refuses another pet's, the burned spirit ref, and a blank", () => {
     expect(benchBranchOf("ahi", "bench/ahi/ahi.crosses.east")).toBe("bench/ahi/ahi.crosses.east");
     expect(benchBranchOf("ahi", "bench/kai/kai.crosses.east")).toBeNull();
@@ -92,7 +92,7 @@ describe("Talos's ears read the arm's bench branch", () => {
   });
 });
 
-describe("talos-ears folds into kilo: the wiki's own pointer wakes the ears, never its slug", () => {
+describe("the talos pass wakes by the wiki's own kilo pointer, never its slug", () => {
   const pointed = (passes?: string) => {
     const held = new Map<string, Record<string, string>>();
     const hears = new Set<(changes: Record<string, unknown>) => void>();
@@ -356,7 +356,7 @@ describe.skipIf(wikiSkip)(`a run put in the herm reaches Talos in the forge wiki
     const settle = () => new Promise((resolve) => setTimeout(resolve, 300));
 
     await put(green);           // the herm holds the run before the forge opens
-    // the forge wiki's own kilo pointer names the talos pass; no slug wakes the ears
+    // the forge wiki's own kilo pointer names the talos pass; no slug wakes the pass
     await makeTiddlerPutReactor(opts)({ recipe: FORGE_SLUG, title: KILO_POINTER, fields: { passes: "placement talos" } }, ctx());
     await heard().catch(() => {});
     await settle();

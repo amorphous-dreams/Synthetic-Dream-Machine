@@ -46,7 +46,7 @@ export const STREAMS = "lar:///ha.ka.ba/shrine/spirit/";
 export const VULCAN_PASS = "vulcan";
 /** The kilo pointer's title (kilo-place.ts `KILO_POINTER`, repeated so this leaf imports nothing). */
 export const KILO_POINTER = "lar:///ha.ka.ba/lararium/kau/kilo";
-/** Where the talos pass lands its crest msgs, streams of Talos's shrine (talos-ears.ts `CREST`); the land hand reads them here. */
+/** Where the talos pass lands its crest msgs, streams of Talos's shrine (talos-pass.ts `CREST`); the land hand reads them here. */
 export const CREST = "lar:///ha.ka.ba/shrine/sprite/talos/crest-";
 /** The pass's own address: every proposal names it `msg-from`. */
 export const VULCAN_FROM = "lar:///ha.ka.ba/lararium/kilo/vulcan";

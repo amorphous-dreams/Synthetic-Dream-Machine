@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { LANE_HEAD, INVITATION, SEAT, AFTERMATH, laneOfChange, triggerPass, type TriggerWiki } from "../src/memory-aftermath-trigger.js";
+import { LANE_HEAD, INVITATION, SEAT, AFTERMATH, laneOfChange, triggerPass, type TriggerWiki } from "../src/memory-aftermath-pass.js";
 
 const sha = "a".repeat(40);
 function house() {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { burnLive, burnPlanOf, crestLands, gemsOf, GEMS, KULANA, landedHeadsOf, WOULD_BURN, type BurnWiki, type RunBurn } from "../src/talos-burn.js";
-import { CREST, HEARD, RUN } from "../src/talos-ears.js";
+import { CREST, HEARD, RUN } from "../src/talos-pass.js";
 import { BENCH_FACT, PROPOSAL } from "../src/vulcan-pass.js";
 import { landWaves, hearRuns, type RunWiki, type WaveChannel } from "../src/wave-shore.js";
 import { GitNalu } from "../src/talos-gates.js";
@@ -166,7 +166,7 @@ describe("the herm hears the burn", () => {
     leave();
   });
 
-  it("the forge's ears fire the burn when the land hand's answer moves the crest", () => {
+  it("kilo's talos pass fires the burn when the land hand's answer moves the crest", () => {
     const forge = tw([...world({ kulana: "burn: live" }).filter((f) => !f["title"]!.startsWith(CREST)), crest({ breath: "ask" })]);
     const ch = channel();
     const gates = new GitNalu({ repo: "r", branch: "develop", doors: { offer: () => new Promise(() => {}), raise: () => Promise.resolve(), verdict: () => {} }, yieldPort: () => Promise.resolve() });
