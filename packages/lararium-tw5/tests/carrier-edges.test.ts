@@ -115,18 +115,17 @@ describe("carrier-edges — every address a carrier points at", () => {
     expect(dangling.length, "an edge broke — run `lares meme check edges=true` to name it").toBeLessThanOrEqual(120);
   });
 
-  test("the memory-stage class reads a stage record at any branch depth, never a neighbour that shares its letters", () => {
+  test("the memory-stage class reads one stage record alone, never a neighbour that shares its letters", () => {
     for (const a of [
       "ha.ka.ba/memory/work/memory-stage",
       "ha.ka.ba/memory/reference/discordian-catmas",
       "ha.ka.ba/memory/research/keeper-tessera",
-      // The stage runs as deep as its branches (2026-12-16): the Claude project memories and the forge's research both nest.
-      "ha.ka.ba/memory/claude/feedback/catfood-push-ci-tests-raise-qa-live",
-      "ha.ka.ba/memory/forge/research/causes-cross-derivations-stay",
     ]) expect(homedInTheMemoryStage(a), a).toBe(true);
     for (const a of [
       "ha.ka.ba/memory",
       "ha.ka.ba/memory/work",
+      // THE STAGE READS <branch>/<slug> (the operator, 2026-12-16): a deeper title names drift, never a stage record.
+      "ha.ka.ba/memory/forge/a/b",
       "ha.ka.ba/memoryx/forge/a",
       "ha.ka.ba/lares/memory/build-leverage-ledger",
     ]) expect(homedInTheMemoryStage(a), a).toBe(false);

@@ -171,8 +171,8 @@ export const vulcanWakes = (wiki: Pick<VulcanWiki, "get">): boolean => vulcanNam
 export const streamHolds = (fields: Fields): boolean => fields["subscribable"] === "om" && fields["breath"] !== "refused";
 
 /**
- * Every wake the wiki holds: the summoned streams, each by its own title (wake.burns.into-the-stream moved the wakes there; the
- * legacy wake records still answer the open-ask read alone). The reap hand reads the same streams, so both digest one view.
+ * Every wake the wiki holds: the summoned streams, each by its own title. The reap hand reads the same streams, so both digest
+ * one view.
  */
 export const wakesOf = (wiki: Pick<VulcanWiki, "get" | "titles">): WakeHold[] =>
   wiki.titles(STREAMS).map((t) => wiki.get(t)).filter((f): f is Fields => f !== undefined && streamHolds(f)).map((f) => wakeHoldOf(f));

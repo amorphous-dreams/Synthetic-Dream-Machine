@@ -16,7 +16,7 @@
  *   summons      the arm's own stream `lar:///ha.ka.ba/shrine/spirit/<pet>/<stream>` keeps its words (`text`) and its name; its
  *                summons fields (`SUMMONS_FIELDS`: pid, bench, log, msg-*, …) burn once its body rests (`breath` hum). A body
  *                still breathing keeps them: the hum is its own kairos, and a later landing reads it again.
- *   gem lines    a stream line tagged `gem:` lifts (a pure fold, `gemsOf`) into `lar:///ha.ka.ba/memory/forge/gems/<pet>`, one
+ *   gem lines    a stream line tagged `gem:` lifts (a pure fold, `gemsOf`) into `lar:///ha.ka.ba/memory/gems/<pet>`, one
  *                record per spirit, a line lifting once. The lift survives; nothing else of the stream's residue does.
  *   the crest    `lar:///ha.ka.ba/shrine/sprite/talos/crest-<key>` itself. KAIROS: its own landing, after its flight has read
  *                the answer.
@@ -46,7 +46,7 @@ export const WOULD_BURN = "would-burn";
 /** Every spirit's streams: `<root><pet>/<stream>`. */
 export const SPIRIT_STREAMS = "lar:///ha.ka.ba/shrine/spirit/";
 /** Where a stream's gem lines lift: `<root><pet>`. */
-export const GEMS = "lar:///ha.ka.ba/memory/forge/gems/";
+export const GEMS = "lar:///ha.ka.ba/memory/gems/";
 /** The fields a summons lays on an arm's stream; they burn once the body rests, and the words stay. */
 export const SUMMONS_FIELDS = [
   "asked", "bench", "branch", "cap", "caused-by", "cwd", "errand-note", "exit", "face", "listenable", "log",

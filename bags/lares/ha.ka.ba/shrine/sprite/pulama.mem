@@ -37,7 +37,7 @@ Pūlama tends the hearth's fire: the herm's other sprite, acting pono alongside 
 
 ''Bounds.'' Pūlama spends no token and holds custody only in its keeper: a key, a lei or a secret never rests in a wiki, this shrine included. A record here speaks of a key in house terms (its face, its state: lit, lent, waiting on an unlock), never its bytes.
 
-''Hears the lei.'' A lei rests in the vessel's sealed custody, which no wiki reads; so each lei act (a kui, an unstring, a restring, a hand record landed from the keeper) lands ONE board per face in the herm's state layer, `$:/state/lares/pulama/board/h<face>`, replaced whole (`packages/lararium-mesh/src/pulama-board.ts`): the face's live lei, one line each, keyed by a hash of face, rite, branch and tip, so no cid, head or signature crosses. The board names its act (`caused-by`) and its giver (`hand` for the vessel's ward, `pulama` for a record the keeper's hand signed). The cause crosses; the derivation stays (<<~ loulou uri=`lar:///ha.ka.ba/memory/forge/research/causes-cross-derivations-stay`>>).
+''Hears the lei.'' A lei rests in the vessel's sealed custody, which no wiki reads; so each lei act (a kui, an unstring, a restring, a hand record landed from the keeper) lands ONE board per face in the herm's state layer, `$:/state/lares/pulama/board/h<face>`, replaced whole (`packages/lararium-mesh/src/pulama-board.ts`): the face's live lei, one line each, keyed by a hash of face, rite, branch and tip, so no cid, head or signature crosses. The board names its act (`caused-by`) and its giver (`hand` for the vessel's ward, `pulama` for a record the keeper's hand signed). The cause crosses; the derivation stays (<<~ loulou uri=`lar:///ha.ka.ba/memory/forge/causes-cross-derivations-stay`>>).
 
 ''Acts as streams, in the state layer.'' The pass derives Pūlama's view of each live lei, ONE record per strung lei, `$:/state/lares/pulama/lei/<key>`, overwritten in place as its returns spend, carrying the one msg shape (`msg-from` the keeper's hand, `msg-to` this shrine, `caused-by` `h<face>/<rite>/<branch>@<key>`, `listenable` lei-strung, `subscribable` unstring, `place` pulama-keeper) and the giver it first heard. A view re-derives from its cause, so it never crosses by CRDT and no per-act ledger accrues.
 
@@ -81,6 +81,6 @@ Pūlama tends the hearth's fire: the herm's other sprite, acting pono alongside 
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;OxYkHjA71D1b_qtnfO8Q6ZL6haCemr9JUFfIRijMOKg`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;ypqaSraS4kFyV5eD9iJlYFu55OCwTlsOpk4I42SH6x8`>>
 
 <<^ code=`&#x0004;` to=`?`>>

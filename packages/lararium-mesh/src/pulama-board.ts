@@ -1,6 +1,6 @@
 /**
  * pulama-board — THE LEI BOARD CROSSES AS A CAUSE, IN HOUSE TERMS (lar:///ha.ka.ba/shrine/sprite/pulama#/kulana;
- * lar:///ha.ka.ba/memory/forge/research/causes-cross-derivations-stay). A lei rests in the vessel's sealed custody (`hand-store-tiddlers`),
+ * lar:///ha.ka.ba/memory/forge/causes-cross-derivations-stay). A lei rests in the vessel's sealed custody (`hand-store-tiddlers`),
  * and no wiki reads custody; so each lei act (a kui, an unstring, a restring, a hand record landed from the pūlama) lands ONE board
  * record per face in the herm wiki's state layer, replaced whole: the face's live lei, each one line, keyed by a hash of its face,
  * rite, branch and tip, so no cid, signature or key byte crosses. Kilo's `pulama` pass (`@lararium/tw5` `pulama-pass.ts`) derives
