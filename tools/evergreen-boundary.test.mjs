@@ -249,12 +249,12 @@ test("E13 canon-history: a history word in live canon reads; present canon and a
   assert.equal(record.status, 0, record.stdout + record.stderr);
 });
 test("E13b canon-narration: a line in the api canon that tells how the house came to stand reads; the standing relation and a docs record do not", () => {
-  for (const body of ["kilo carries the duty in `herm-eyes`'s place.", "The pass replaces `talos-ears`.", "The listener burned into kilo as a pass.", "which the old era burned."]) {
+  for (const body of ["kilo carries the duty in `herm-eyes`'s place.", "The pass replaces `talos-ears`.", "The listener burned into kilo as a pass.", "which the old era burned.", "The earlier model let a miner race behind.", "A rolling window stands STRUCK.", "The regex reader burned whole.", "The arm's own land ask burned.", "The old palaces have been burned."]) {
     assert.equal(scanCanonNarrationText("a.mem", body).length, 1, body);
   }
   const r = canon("A line.\nThe talos pass, folded into kilo from talos-ears, hears runs.\n"); assert.equal(r.status, 1); assert.match(r.stdout, /canon-narration +bags\/lares\/ha\.ka\.ba\/lares\/api\/pono\/a\.mem:2/);
   // CONTROL: the standing relation reads nothing, a present-law replace reads nothing, and a docs record and a mesh record stay out of the corpus.
-  const lawful = "The talos pass hears runs where the forge's pointer names it. A put replaces the record whole.\n";
+  const lawful = "The talos pass hears runs where the forge's pointer names it. A put replaces the record whole. The passphrase relights the struck fire; a later act supersedes a lift at an earlier epoch.\n";
   assert.deepEqual(scanCanonNarrationText("a.mem", lawful), []);
   const c = canon(lawful); assert.equal(c.status, 0, c.stdout + c.stderr); assert.match(c.stdout, /canon-narration 0\/0/);
   const outside = fixture({ "bags/lares/ha.ka.ba/lares/api/pono/a.mem": lawful, "bags/lares/ha.ka.ba/lares/docs/pono/b.mem": "which the old era burned.\n", "bags/lararium/ha.ka.ba/lararium/mesh/c.mem": "kilo carries it in `herm-eyes`'s place.\n" });

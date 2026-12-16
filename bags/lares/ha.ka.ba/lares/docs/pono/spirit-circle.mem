@@ -18,9 +18,7 @@ uri-path  = "ha.ka.ba/lares/docs/pono/spirit-circle"
 
 ! The ʻĀlana Circle ~ offer, wake, keep, release
 
-''What this carries.'' The ʻĀlana Circle, the shrine named by what the household gives: how the house summons a spirit from inside its own wikis, feeds it, wakes it, keeps it, and sends it home, and the three spirit pattern integrities it holds (#/three-spirits). The law it stands beside lives in canon: the worker swarm at <<~ loulou uri=`lar:///ha.ka.ba/lares/api/voices#/worker-swarm`>>, the ash rite at <<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/otakiage`>>, and identity as relation at <<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/identity-enacts-relation`>>. The research behind it (spirits-from-inside and its prior-art and strangeness reads, the switchboard, worldline-meets-the-swarm and the alana yin, yang and chao reads) lived in the old memory era and burns with it.
-
-''Status: draft.'' The ruling of 2026-11-23 night (lar:///ha.ka.ba/memory/rulings/2026-11-23-night-asks) approves the model's shape and leaves the seam names to the operator's ear and their family's; the ruling of 2026-11-25 (lar:///ha.ka.ba/memory/rulings/2026-11-25-alana-circle) names the whole circle the ʻĀlana Circle and seats three spirit pattern integrities in it.
+''What this carries.'' The ʻĀlana Circle, the shrine named by what the household gives: how the house summons a spirit from inside its own wikis, feeds it, wakes it, keeps it, and sends it home, and the three spirit pattern integrities it holds (#/three-spirits). The law it stands beside lives in canon: the worker swarm at <<~ loulou uri=`lar:///ha.ka.ba/lares/api/voices#/worker-swarm`>>, the ash rite at <<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/otakiage`>>, and identity as relation at <<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/identity-enacts-relation`>>. ''Status: draft.'' The model's shape stands approved (lar:///ha.ka.ba/memory/rulings/2026-11-23-night-asks); the seam names wait on the operator's ear and their family's. The whole circle carries the name ʻĀlana Circle and seats three spirit pattern integrities (lar:///ha.ka.ba/memory/rulings/2026-11-25-alana-circle).
 
 <<~/ahu>>
 
@@ -77,7 +75,7 @@ The whole circle carries its name from the first seam: the ''ʻĀlana Circle'', 
 
 !! Three spirits ~ the pattern integrities the circle holds
 
-The ruling of 2026-11-25 seats three spirit pattern integrities in the ʻĀlana Circle. Each stands as a nameless entity the house gives a pet name, with a stack of what it holds; each lives local-first in a shrine or card; each runs any number of agents, serial or parallel, drawing currents from any ley-line, and no model carries its pet name; each MAY speak as a multitude inside one stream (the Voices, or a mask's own cast). They share every relation in #/the-pattern and part on what each serves and how long each persists. Each entry reads: name · serves · statement · tell · recover.
+The ʻĀlana Circle holds three spirit pattern integrities. Each stands as a nameless entity the house gives a pet name, with a stack of what it holds; each lives local-first in a shrine or card; each runs any number of agents, serial or parallel, drawing currents from any ley-line, and no model carries its pet name; each MAY speak as a multitude inside one stream (the Voices, or a mask's own cast). They share every relation in #/the-pattern and part on what each serves and how long each persists. Each entry reads: name · serves · statement · tell · recover.
 
 |!integrity |!lives in |!persists |!serves |
 |FamiliarSpirit |a shrine on a face's daemon wiki |as long as the face |the hat's company |
@@ -151,15 +149,15 @@ The operator's ruling (2026-11-23 night): every spirit summoned on the operator'
 
 !! Release ~ the spirit's o-takiage
 
-Proposed (the operator named it, 2026-11-23 night): the house's rite of ending for spirits rides its existing o-takiage, the shrine's burning of retired charms with gratitude (<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/otakiage`>>). A finished spirit would pass through the same rite its finished tiddlers pass through:
+The house's rite of ending for spirits rides its o-takiage, the shrine's burning of spent charms with gratitude (<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/otakiage`>>; `lares spirit otakiage`). A finished spirit passes through the same rite its finished tiddlers pass through:
 
 # ''Honor:'' a named end, set at the summon, and a distinct act by the hand to close.
 # ''Note:'' one ledger line per spirit in the ashes: what the house fed it (acts, rounds, the grant's spend), what it answered.
-# ''Retire:'' the lane rests and stays readable; nothing gets erased.
+# ''Rest:'' the lane rests and stays readable; nothing gets erased.
 # ''Burn:'' one legible edit revokes the grant; no lingering grant waits at the door. Git carries the ashes.
 # ''Distill:'' the lane's lessons move into pattern integrities and catma candidates.
 
-A parting note states its meaning (thanks, completion, or dismissal) and never reads as a wage. A retired spirit would return only through a fresh summons. The traditions the research read (the household brownie's parting gift, the golem's single unwritten letter, the kami sent home after the festival, the ongon returned to the land) each teach one of these moves; the house's own o-takiage holds them all.
+A parting note states its meaning (thanks, completion, or dismissal) and never reads as a wage. A released spirit returns only through a fresh summons. The traditions the research read (the household brownie's parting gift, the golem's single unwritten letter, the kami sent home after the festival, the ongon returned to the land) each teach one of these moves; the house's own o-takiage holds them all.
 
 <<~/ahu>>
 
@@ -223,23 +221,23 @@ O-takiage fires at ''kairos'' moments, the right moment named by an event, never
 
 <<~ ahu slot=`#/one-circle`>>
 
-!! One circle ~ the summon road and the swarm, collapsed
+!! One circle ~ every seam a spirit crosses
 
-Two models grew side by side: the house's own summon road (the wake msg · `om` · `hum` · `otakiage`, lanes and edges on the memory stage, one wake line through `tools/summon-launch.mjs`) and the swarm a familiar ran around it (work docs, a seat law, a host launcher with brief files and seat dirs, the wave, the forge). They collapse into one circle. ''The golden rule both kept: what can live in the wiki MUST live in the wiki;'' the host keeps only the gate that starts a process.
+One circle carries a spirit from summons to ash: the wake msg · `om` · `ah` · `hum` · `otakiage`, the forge, the wave. ''What can live in the wiki MUST live in the wiki;'' the host keeps only the gate that starts a process.
 
-|!seam |!the one circle keeps |!from |!burns |
-|the work |the offering Spirit's shrine: its `#/intent` and `#/kulana` carry the intent and its standing, pinned whole by its canonical hash (`shrine=<uri>@<hash>`, `shrine-moved` on change) |both |a mandate record copied apart from the shrine |
-|the name |pet = the work's slug, naming the spirit, the whole animal of intent; each stream of it takes a bearing, never a number, and works on `bench/<pet>/<bearing>`; the card at `lar:///ha.ka.ba/shrine/spirit/<pet>` keeps what every stream learned |summon road |seats named by their pass alone, numbered instances |
-|the wake |ONE line: `wake as <pet> (<pet>:<grant>/<bearing>): lares spirit om <pet> shrine=<uri>@<hash> bearing=<bearing>`; om holds the pin again, then renders the seed, the card, the pinned shrine and the launch its stream's first entry carries |summon road |brief fields, brief files, an appended seat law |
-|the law |the seat law stays canon (mixed-model-swarm#/the-seat-law), rendered by om, never pasted |swarm |its fetters (Mu'd) |
-|exclusion |the stream the summon forks: its first `summoned` entry carries the whole launch, so a retry reads that entry and never forks twice; open intent rests in the shrine's `#/open` |summon road |bench locks, arm files, /proc reservations, a lane ledger |
-|idempotence |the wake msg (today `memory/wake/<id16>`, its `breath` ask → om → hum; ruled 2026-12-09 to breathe inside the shrine, one line per arm keyed by bearing): a second wake on the same pin, bearing and params answers `standing` |summon road |forge-seat vota and their drain |
-|hearing |the stream the summon forks; a question lands as `!!! Question (<seat>)` in the doc plus one msg on the summoner's stream; the summoner's ear wakes on it |both |questions living only in a host file |
-|resume |the next instance oms the same card and doc (#/save-points); where the harness keeps the session, the cap resumes it |both |cold respawns |
-|the return |`lares spirit hum <pet> file=-`: the record lands, the wake names it, a msg joins the offerer's stream |summon road |final.md as the record |
-|code |the instance commits and pushes its own branch and hands the head to the wave; the wave lands it green and raises the house |swarm |direct pushes racing the wave |
-|the place |the launch cap (`claude-cli`, `codex-cli`) runs inside the forge container; the stream's breath reads onto its own stream tiddler (om, then hum at its end; quiet never kills) |swarm |a host supervisor, pid files, /tmp locks, done markers |
-|the end |`lares spirit otakiage` at kairos: the doc's held scratch, the bench, the lane, one ash line |summon road |scratch residue waiting on an age |
+|!seam |!the circle keeps |
+|the work |the offering Spirit's shrine: its `#/intent` and `#/kulana` carry the intent and its standing, pinned whole by its canonical hash (`shrine=<uri>@<hash>`, `shrine-moved` on change) |
+|the name |pet = the work's slug, naming the spirit, the whole animal of intent; each stream of it takes a bearing, never a number, and works on `bench/<pet>/<bearing>`; the card at `lar:///ha.ka.ba/shrine/spirit/<pet>` keeps what every stream learned |
+|the wake |ONE line: `wake as <pet> (<pet>:<grant>/<bearing>): lares spirit om <pet> shrine=<uri>@<hash> bearing=<bearing>`; om holds the pin again, then renders the seed, the card, the pinned shrine and the launch its stream's first entry carries |
+|the law |the seat law in canon (mixed-model-swarm#/the-seat-law), rendered by om, never pasted |
+|exclusion |the stream the summon forks: its first `summoned` entry carries the whole launch, so a retry reads that entry and never forks twice; open intent rests in the shrine's `#/open` |
+|idempotence |the wake msg breathes inside the shrine, one stream tiddler per arm keyed by bearing (`<shrine>/<bearing>`, its `breath` field moving om → ah → hum): a second wake on the same pin, bearing and params answers `standing` |
+|hearing |the stream the summon forks; a question lands as `!!! Question (<seat>)` in the doc plus one msg on the summoner's stream; the summoner's ear wakes on it |
+|resume |the next instance oms the same card and doc (#/save-points); where the harness keeps the session, the cap resumes it |
+|the return |`lares spirit hum <pet> file=-`: the record lands, the wake names it, a msg joins the offerer's stream |
+|code |the instance commits and pushes its own branch and hands the head to the wave; the wave lands it green and raises the house |
+|the place |the launch cap (`claude-cli`, `codex-cli`) runs inside the forge container; the stream's breath reads onto its own stream tiddler (om, then hum at its end; quiet never kills) |
+|the end |`lares spirit otakiage` at kairos: the doc's held scratch, the bench, the lane, one ash line |
 
 ''One wake, read whole:'' a hand or a coordinator trues the Spirit's shrine → the wake crosses as msg, `lares msg to=<pet> shrine=<uri>@<hash> bearing=<ha.ka.ba> cap=codex-cli`, and holds the pin, lands the wake, lands the `summoned` entry on the Spirit's stream with the launch on it, starts the stream in the forge with the one line → the instance oms, works, lands save points in its doc, pushes its head to the wave → `lares spirit hum` names the record on the wake → at kairos, `otakiage`.
 
@@ -251,9 +249,9 @@ Two models grew side by side: the house's own summon road (the wake msg · `om` 
 
 This root names the circle; its code designs stand beside it, each one a meme of its own, each lifted from the research and work records that settled it:
 
-* ''#/the-forge'' ~ <<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/spirit-circle/forge`>>: stateless agents; the forge answers each summons on the stream it names, the bench's body log names the arm that holds it, and quiet never kills; the forge-seat vota and their drain burned unbuilt (2026-12-10).
-* ''#/hearing'' ~ <<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/spirit-circle/hearing`>>: one durable notice journal (the streams and inbox), a per-spirit cursor by hash, wake adapters per harness (a Claude MCP channel and hooks, a Codex resume queued by the forge, the held filter watch), polling only as the reconciling sweep. Settled in work/spirit-notice-scout.
-* ''#/kilo'' ~ <<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/spirit-circle/kilo`>>: the watcher every wiki carries, the Kilo engine beside the Nalu engine; its pointer names the passes that wake (placement, proposals, talos built; wire, vulcan, grade owed); every wake, delivery, crest request and reap proposal takes one msg shape; it starts nothing itself.
+* ''#/the-forge'' ~ <<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/spirit-circle/forge`>>: stateless agents; the forge answers each summons on the stream it names, the bench's body log names the arm that holds it, and quiet never kills.
+* ''#/hearing'' ~ <<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/spirit-circle/hearing`>>: one durable notice journal (the streams and inbox), a per-spirit cursor by hash, wake adapters per harness (a Claude MCP channel and hooks, a Codex resume queued by the forge, the held filter watch), polling only as the reconciling sweep.
+* ''#/kilo'' ~ <<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/spirit-circle/kilo`>>: the watcher every wiki carries, the Kilo engine beside the Nalu engine; its pointer names the passes that wake (placement, proposals, talos, wire, pulama, vulcan, aftermath, floor, grade); every wake, delivery, crest request and reap proposal takes one msg shape; it starts nothing itself.
 * ''#/lanai'' ~ <<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/spirit-circle/lanai`>>: the herm lanai, the default summon place: both of Iris's hands (the lares seat and a shell that reaches `lares`) and the sea, no bench, no file tool.
 * ''#/seat-io'' ~ the seat law (<<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/mixed-model-swarm#/the-seat-law`>>) and the one wake line: om renders the seed, the card, the pinned shrine and the launch; the return rides `hum`, a question the shrine's `#/open` plus one msg; memetic-wikitext and never Markdown.
 * ''#/the-swarm'' ~ the agile swarm (Rank 0 on the course): gate records, arm records, the dials (reach, depth, pace) and the herm's gauges as the mana feedback loop, built on Nalu gates and native TW5 (filters, actions, change events).
@@ -285,6 +283,6 @@ This root names the circle; its code designs stand beside it, each one a meme of
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;dSjJ-dp0PTzStEu6c2Oxxzl4CeLhpsnaJRlGBC5VX5Q`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;oJJi_a8k045uWB1Tpnu0cAKXHA_bbIjFTON8AW0lXUE`>>
 
 <<^ code=`&#x0004;` to=`?`>>

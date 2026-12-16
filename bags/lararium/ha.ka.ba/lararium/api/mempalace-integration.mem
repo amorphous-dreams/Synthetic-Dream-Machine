@@ -165,7 +165,7 @@ These are technical exit witnesses; #/provisional-roadmap gives the alpha execut
 
 !! Strangler-fig alpha roadmap ~ one read route at a time
 
-''Standing.'' This is the execution order for the one-operator alpha, not a declaration that the final Lararium or its persistent memory palace already stands. The old derived palaces have been burned; no compatibility migration earns a place in the first trial. The parallel Lararium crew owns founding, keys, vessel startup and its broader image lifecycle. This Sensorium work owns source ingress, dependency closure, the Python/R seat, stores, projections and their receipts. The crews exchange an image digest, code-root/interpreter contract, `/state` ownership and one joint mounted-runtime witness before a persistent handoff. The guest MemPalace comparator stays a separate, deliberate operation.
+''Standing.'' This is the execution order for the one-operator alpha, not a declaration that the final Lararium or its persistent memory palace already stands. No derived palace stands, and no compatibility migration earns a place in the first trial. The parallel Lararium crew owns founding, keys, vessel startup and its broader image lifecycle. This Sensorium work owns source ingress, dependency closure, the Python/R seat, stores, projections and their receipts. The crews exchange an image digest, code-root/interpreter contract, `/state` ownership and one joint mounted-runtime witness before a persistent handoff. The guest MemPalace comparator stays a separate, deliberate operation.
 
 ''Never-burn boundary.'' Native Claude JSONL, Codex, Copilot and other AI chat history stay read-only and outside every Sensorium teardown target. The operator's separate per-machine history-stamping repository remains independent of this work. A trial may discard its copied intake evidence and derived store ''after'' the named test series and its receipts finish; until then, its frozen evidence manifest and exact selected bytes must survive every rebuild, crash probe and comparison. A trial never deletes or edits the native source. The founded memory Sensorium gets its own durable evidence, state and backup contract rather than inheriting a trial directory by renaming it.
 
@@ -211,6 +211,6 @@ CloudEvents [source plus id](https://github.com/cloudevents/spec/blob/v1.0.2/clo
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;ITtkXxgvB_W0g0PG92JAbKKkxobuBU3JcJQVawulmKI`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;N5ykAxOk9E_VgpDiU7RIbfpRWlbqOOzp646iDv8Q8iA`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -80,11 +80,10 @@ hearth-bound, never federates); the distilled bearings cross to the ''ley-line''
 
 <<~ ahu slot=`#/forward-facing-nalu`>>
 
-!! The Forward-Facing Capture Engine ~ collect · crest · flush (2026-06-25 inversion)
+!! The Forward-Facing Capture Engine ~ collect · crest · flush
 
-''The capture faces FORWARD.'' The earlier model let mempalace MINE each turn, then
-raced behind with a `lar-telemetry` sweep (verbatim-always / gradient-eventual) — a
-batch-then-enrich shape the Hunt-web2 lens flags. The inversion: a producer processes
+''The capture faces FORWARD.'' No miner races behind a turn with a sweep (a
+batch-then-enrich shape the Hunt-web2 lens flags): a producer processes
 each turn in ONE forward pass — verbatim AND gradient born together — enqueues the
 complete record, and FILES it through mempalace's own RFC-002 source-adapter. The drawer
 is born annotated; mempalace FILES, never mines; no race-behind, one path alone (we hold
@@ -301,7 +300,7 @@ tmpfs is the never-touch-disk option). Depth: `agent-worldline#lifecycle`.
 * The RFC-002 source-adapter CLI shore in the mempalace FORK (`mine --source` → registry + ingest-loop; `_mine_via_source_adapter`; conformance test; smoke-proven) — branch `feat/mine-source-registry` (pending ruff/pytest in the uv env + the upstream PR).
 
 ''SPECIFIED, not built'' (this model + the sibling memes):
-* The engine-grammar decomposer: chat-sigil `SharktoothSigil` .tids + gradient `\procedure` render; the engine reads the turn frame, no regex reader beside it (`lar-telemetry`, `ingest-canon#/the-harvester-burn`).
+* The engine-grammar decomposer: chat-sigil `SharktoothSigil` .tids + gradient `\procedure` render; the engine reads the turn frame, no regex reader beside it (`lar-telemetry`, `ingest-canon#/one-reader`).
 * The ''forward-facing capture-nalu engine'' (#/forward-facing-nalu): a SEPARATE local non-federated worker-VM; producers enqueue born-annotated records; each arrival owes one drain (no tick); the count-gated flush drains via the source-adapter. Retires the race-behind hook.
 * The ''`mempalace-source-lares` adapter'' (sibling package on `BaseSourceAdapter`): yields `lar_*`-annotated, byte-preserving (`declared_transformations=frozenset()`) `DrawerRecord`s; plugs into the fork's `--source` shore via the `mempalace.sources` entry-point.
 * The ''flush-gate config tiddler'' (lar-URI-tagged; pono default waves of up to 32, hot pool 256).
@@ -341,6 +340,6 @@ this model annotates from ([[lar-telemetry|lar:///ha.ka.ba/lararium/api/lar-tele
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;65zTn8exuaw10TFzjwEzpXed0_q4VYGrIRHi7ha8sNU`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;V_k6EPu5llRVYcfOAsyfpzHrW_IosW0en_VUiONL1Dk`>>
 
 <<^ code=`&#x0004;` to=`?`>>

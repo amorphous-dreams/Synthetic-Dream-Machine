@@ -162,8 +162,8 @@ pattern pushes forward onto strictly fewer records than exhibit it).
 ''`require_base()` refuses a restriction set that mixes bases or omits one'', so the wrong comparison
 stops type-checking rather than returning a plausible figure.
 
-<<~ set lares=`yield` drift-ward=`⚠ · this table stood hand-written in an earlier draft, with a plane the code does not
-declare and a base it does · ↻ L-Prime`>>
+<<~ set lares=`yield` drift-ward=`⚠ · this table reads off the code; a hand-written row would name a plane the code does not
+declare or miss a base it does · ↻ L-Prime`>>
 
 !!! The order that matters
 
@@ -327,8 +327,8 @@ Run every check before the first deletion:
   re-pours; hand-authored does not.'' A store that cannot answer this question has not earned a teardown.
 # ''The write log drained.'' Confirm the log holds COMPLETED operations (records carrying results) rather
   than a pending queue. A pending entry names work that never landed anywhere else.
-# ''The old provenance kept.'' Copy the write log out before the teardown — not for recovery, but as the
-  baseline the new pour gets compared against. It costs kilobytes.
+# ''The provenance kept.'' Copy the write log out before the teardown — not for recovery, but as the
+  baseline the next pour gets compared against. It costs kilobytes.
 # ''The operator's hand named the store.'' `lares sense teardown`, `purge` and `rederive.py` reach into
   `<root>/sensoriums` ''on purpose'' — a dev-time re-pour wants exactly that, and no guard belongs on
   the operator's hand. `teardown confirm=true` and `purge` read that hand at a real terminal, and an AI
@@ -494,6 +494,6 @@ reports whether they carry a flow between them.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;72m31HyXPqhDK7-XRJWOI137JADTbZqZUg_kn7oUsjg`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;qNoig0QhNdZSparhA-yvtkJlQB5zSZ2hYouQK8Lw3sA`>>
 
 <<^ code=`&#x0004;` to=`?`>>
