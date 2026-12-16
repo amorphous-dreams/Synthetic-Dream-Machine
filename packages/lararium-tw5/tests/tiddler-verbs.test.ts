@@ -3550,31 +3550,25 @@ describe.skipIf(wikiSkip)(`lares.clues[]: the clue view over drift-ward entries$
   });
 });
 
-describe.skipIf(wikiSkip)("lane touch logs", () => {
-  const root = (slug: string) => `lar:///ha.ka.ba/memory/forge/${slug}`;
-  test("put logs each title once per lane, never on the target, and leaves unassigned writes unlogged", async () => {
+describe.skipIf(wikiSkip)("a write lands its own record and nothing beside it", () => {
+  const LEDGER = "lar:///ha.ka.ba/memory/touch/";
+  const ledgers = (r: { engine: { wiki: { filterTiddlers(f: string): string[] } } }): string[] => r.engine.wiki.filterTiddlers(`[all[tiddlers]prefix[${LEDGER}]]`);
+  test("put lands the titles it names, and no per-write ledger stands after", async () => {
     const r = await rig();
     const put = makeTiddlerPutReactor(r.opts);
-    for (const lane of ["bridge", "road"]) await put({ ...A, title: root(lane), text: `! ${lane}` }, ctx());
-    await put({ ...A, title: "Shared note", text: "one", work: "bridge" }, ctx());
-    await put({ ...A, title: "Shared note", text: "two", work: "bridge" }, ctx());
-    await put({ ...A, title: "Shared note", text: "three", work: "road" }, ctx());
-    await put({ ...A, title: "Unassigned note", text: "four" }, ctx());
+    await put({ ...A, title: "Shared note", text: "one" }, ctx());
+    await put({ ...A, title: "Shared note", text: "two" }, ctx());
     await r.landed();
-    for (const lane of ["bridge", "road"]) {
-      const log = r.engine.wiki.getTiddlerText(`lar:///ha.ka.ba/memory/touch/${lane}`) ?? "";
-      expect(log.match(/\[\[Shared note\]\]/g)).toHaveLength(1);
-      expect(log).not.toContain("Unassigned note");
-    }
+    expect(r.engine.wiki.getTiddlerText("Shared note")).toBe("two");
+    expect(ledgers(r)).toEqual([]);
     expect(r.engine.wiki.getTiddler("Shared note")?.fields["work"]).toBeUndefined();
   });
-  test("msg infers the lane from about and keeps work off its entry", async () => {
+  test("msg lands its entry, and no per-write ledger stands after", async () => {
     const r = await msgRig();
-    const put = makeTiddlerPutReactor(r.opts);
-    await put({ ...A, title: root("bridge"), text: "! bridge" }, ctx());
     const entry = await r.msg({ stream: "skein", note: "one", about: "spirit/bridge@abc123" });
     const title = String(entry["title"]);
-    expect(r.engine.wiki.getTiddlerText("lar:///ha.ka.ba/memory/touch/bridge")).toContain(`[[${title}]]`);
+    expect(r.fieldsOf(title)?.["note"]).toBe("one");
+    expect(ledgers(r)).toEqual([]);
     expect(r.fieldsOf(title)?.["work"]).toBeUndefined();
   });
 });

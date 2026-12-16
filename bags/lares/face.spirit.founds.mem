@@ -16,7 +16,7 @@ uri-path  = "face.spirit.founds"
 
 ! face.spirit.founds ~ found ~ the course entry becomes open acts in the shrine's course stream
 
-`lares spirit found work=<pet> lead=<words>` reads `lar:///ha.ka.ba/memory/state/course`, selects the one top-level item whose lead words open with `lead=` (refusing `entry-absent` or `entry-ambiguous` with the count), and lands ONE Automerge change over the working bag: the course without the item, and the item whole and verbatim in the Spirit's course stream, the tiddler `lar:///ha.ka.ba/shrine/spirit/<pet>/course` (the stream founds where none stands, and the item appends where it does), so its numbered lines stand as open acts the shrine's `#/streams` view shows and om reads (<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/weave#/the-intent-drives`>>). The write lands in the stream tiddler, never in the view, which holds no words of its own; a hum's landed mark later rewrites the act's line inside whichever stream tiddler holds it. The shrine already stands (`shrine-absent` names the skeleton and the write that lands it). The course's base and the shrine's family guard the change: where either moved since the read the door refuses `moved` naming which, and both stay as they stood. The lane's touch log appends after the change lands. `dry=true` previews the entry and lands nothing.
+`lares spirit found work=<pet> lead=<words>` reads `lar:///ha.ka.ba/memory/state/course`, selects the one top-level item whose lead words open with `lead=` (refusing `entry-absent` or `entry-ambiguous` with the count), and lands ONE Automerge change over the working bag: the course without the item, and the item whole and verbatim in the Spirit's course stream, the tiddler `lar:///ha.ka.ba/shrine/spirit/<pet>/course` (the stream founds where none stands, and the item appends where it does), so its numbered lines stand as open acts the shrine's `#/streams` view shows and om reads (<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/weave#/the-intent-drives`>>). The write lands in the stream tiddler, never in the view, which holds no words of its own; a hum's landed mark later rewrites the act's line inside whichever stream tiddler holds it. The shrine already stands (`shrine-absent` names the skeleton and the write that lands it). The course's base and the shrine's family guard the change: where either moved since the read the door refuses `moved` naming which, and both stay as they stood. `dry=true` previews the entry and lands nothing.
 
 <<~/ahu>>
 
@@ -110,6 +110,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;Lh9vVdzzgzxFszwWjG2ruScUQqV4y7hb4ChTuCnI4jY`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;4QMfGvSMfHqZOf37nOUPDfUYQeaop8xLn80U9NzZmrs`>>
 
 <<^ code=`&#x0004;` to=`?`>>

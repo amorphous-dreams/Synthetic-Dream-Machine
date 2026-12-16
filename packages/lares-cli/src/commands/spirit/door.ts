@@ -1,7 +1,4 @@
-// DAM: imports the door call, residue tally and summon reading; holds the command's owed span and answered face.
-import { ahTallyOf } from "@lararium/tw5/residue-math";
-import { liveResidueHouse, tallyWrite } from "../../residue-gauge.js";
-import { summonedStream } from "../spirit-summon.js";
+// DAM: imports the door call; holds the command's owed span and answered face.
 import { runDoor } from "../door-call.js";
 import { owedLine } from "../../verb-result.js";
 import type { ParsedArgs } from "../../parse-args.js";
@@ -11,14 +8,6 @@ export async function door(args: ParsedArgs, label: string, verb: string, verbAr
   const ran = await runDoor(args, `spirit ${label}`, { verb, args: verbArgs }, { carryOwed: owedCarry !== null });
   if (!ran.ok) throw new Printed(ran.exit);
   if (typeof ran.output["face"] === "number") answeredFace = ran.output["face"];
-  // THE RESIDUE TALLY (work/residue-gauge act 1): an `ah` write by a summoned stream lands its bytes on its lane's tally; the
-  // operator's own hand holds no summons and tallies none. A failed tally never refuses the write.
-  if (label === "ah") {
-    try {
-      const tally = ahTallyOf(label, verb, verbArgs, summonedStream(process.env));
-      if (tally !== null) await tallyWrite(liveResidueHouse(), tally);
-    } catch { /* the gauge never refuses a write */ }
-  }
   const owed = owedCarry !== null ? owedLine(ran.output) : null;
   if (owed !== null) owedCarry!.push(owed);
   return ran.output;

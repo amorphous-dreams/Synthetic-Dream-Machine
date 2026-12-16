@@ -38,7 +38,7 @@ describe('the founding ground over a bag store sets the entry into the course st
     expect(String((await store.get(workSlotOf('alpha')))!.tiddler['text'])).toContain("# ''A.'' Alpha.\n## child");
     const whole = await readMeme(SHRINE, storeMemeSink(store as never, WORKING_BAG, origin));
     expect(whole!.text).toContain('Carry the lane.');
-    expect((await store.get('lar:///ha.ka.ba/memory/touch/alpha'))!.tiddler['text']).toContain(`[[${workSlotOf('alpha')}]]`);
+    expect((await store.get('lar:///ha.ka.ba/memory/touch/alpha')) ?? null).toBeNull();
     await repo.shutdown();
   });
   it('a dry founding previews and leaves the course and the shrine untouched', async () => {

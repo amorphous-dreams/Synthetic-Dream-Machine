@@ -32,7 +32,6 @@ function groundOf(seed: Record<string, Record<string, string>>, shrines: Record<
       words.set(next.title, next.text);
       log.push(`change:${course.title}|${next.title}`);
     },
-    touch: async (slug, titles) => { log.push(`touch:${slug}:${titles.length}`); },
   };
   return { ground, held, memes, words, log, beforeChange: (fn: () => void) => { before = fn; } };
 }
@@ -52,7 +51,7 @@ describe('the founding act sets the course entry into the shrine\'s course strea
     expect(g.held.get(COURSE)!['text']).toBe("!! Rank\n\n# ''Second lane.'' Work.\n");
     expect(g.words.get(FIRST_COURSE)).toBe("# ''First lane.'' Keep every word.\n## child stays\n");
     expect(g.memes.get(FIRST)).toBe(SHRINE(FIRST));
-    expect(g.log).toEqual([`change:${COURSE}|${FIRST_COURSE}`, 'touch:first-lane:2']);
+    expect(g.log).toEqual([`change:${COURSE}|${FIRST_COURSE}`]);
   });
   it('appends the entry to a standing course stream without losing its words', async () => {
     const g = groundOf({ [COURSE]: { title: COURSE, text: course } }, { [SECOND]: SHRINE(SECOND) }, { [SECOND_COURSE]: "# ''Old.'' Act.\n" });

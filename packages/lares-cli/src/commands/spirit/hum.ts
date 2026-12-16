@@ -55,7 +55,7 @@ interface HumFold { readonly data: Record<string, unknown>; readonly lines: stri
 /**
  * THE WHOLE REST OF A BARE `hum <pet>` (close-folds before it: the close only closes).
  * The pet's own talk (stream entries the island's leaf classes plain or answered-finding, once `settledOf` reads them settled)
- * folds always; the lane's other traces (heard cursor, touch, invitation, aftermath request) fold only where hum's own lane-head
+ * folds always; the lane's other traces (heard cursor, invitation, aftermath request) fold only where hum's own lane-head
  * gate reads the lane landed. Plain talk folds to one line per stream in `slot=` (default `#/kulana`, where every distill lands), each
  * answered finding lands its own line, with its answer, in the lane's `finding/<lane>#/findings`, an entry carrying a protection mark joins
  * the day's one ask record, and rulings, returns, operator words and open findings stay. Only once the lines land does each
@@ -68,7 +68,7 @@ async function humFold(args: ParsedArgs, pet: string, ctx: C, rec: SpiritRecord)
   const entries = heard.map((item) => entryOf(item.title, item.fields)).filter((entry): entry is StreamEntry => entry !== null);
   const settled = new Set(settledOf(entries, entries, pet));
   const M = STAGE_ROOT;
-  const listed = await door(args, "hum", "wiki-filter", { recipe: RECIPE, filter: `[prefix[${STREAM_STAGE}${pet}-]] [prefix[${M}seat/${pet}/]] [prefix[${M}touch/${pet}]] [prefix[${FORGE_BRANCH}${pet}]] [prefix[${M}aftermath/${pet}]] [[${M}aftermath-invitation/${pet}]] [[${M}lane-head/${pet}]] [[${ASK}${day}]]`, fields: [...LANE_FIELDS] });
+  const listed = await door(args, "hum", "wiki-filter", { recipe: RECIPE, filter: `[prefix[${STREAM_STAGE}${pet}-]] [prefix[${M}seat/${pet}/]] [prefix[${FORGE_BRANCH}${pet}]] [prefix[${M}aftermath/${pet}]] [[${M}aftermath-invitation/${pet}]] [[${M}lane-head/${pet}]] [[${ASK}${day}]]`, fields: [...LANE_FIELDS] });
   const held = new Map<string, Record<string, string>>(tiddlersOf(listed).map((entry) => [entry.title, Object.fromEntries(Object.entries(entry.fields).map(([k, v]) => [k, String(v)]))]));
   const world = { get: (t: string) => held.get(t), titles: (prefix: string) => [...held.keys()].filter((t) => t.startsWith(prefix)).sort() };
   // APERTURE bounds non-final reads; SPAN scales the lines the fold writes.
@@ -116,8 +116,7 @@ async function humFinal(args: ParsedArgs, ctx: C, pet: string, fold: HumFold): P
   for (const l of out.lifts) lines.push(`    ${l.id} · ${l.kind} -> ${l.home}`);
   if (out.otakiage !== null) lines.push(`  o-takiage lane:${pet}: burned ${out.otakiage.burned.length}; held ${out.otakiage.held.length}; bytes ${out.otakiage.bytes.before} -> ${out.otakiage.bytes.after}${out.otakiage.ash === null ? "" : `; ash ${out.otakiage.slug} at ${out.otakiage.ash.slice(0, 12)}`}`);
   if (out.refused !== null) lines.push(`  o-takiage lane:${pet} refused: ${out.refused.message}`);
-  if (out.residue !== null) lines.push(`  residue ${pet}: ${out.residue.fields["standing-bytes"]} of ${out.residue.fields["written-bytes"]} bytes stand (ratio ${out.residue.fields["ratio"] || "none"}); ${out.residue.fields["gems"]} gem(s), ${out.residue.fields["gem-bytes"]} bytes lifted; record ${out.residue.title}`);
-  return { data: { lifts: out.lifts, homes: out.homes, otakiage: out.otakiage, refused: out.refused, residue: out.residue }, lines };
+  return { data: { lifts: out.lifts, homes: out.homes, otakiage: out.otakiage, refused: out.refused }, lines };
 }
 
 /** The flags hum once took to pick its fold; a passed one answers a note naming the bare form, then runs bare. */

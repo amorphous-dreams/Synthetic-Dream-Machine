@@ -44,7 +44,7 @@ test("a slug no tag roots refuses ash-unreachable, naming its cure", () => {
 function wikiFixture() {
   const dir = mkdtempSync(join(tmpdir(), "aftermath-cli-"));
   const request = "lar:///ha.ka.ba/memory/aftermath/ferry";
-  const candidate = "lar:///ha.ka.ba/memory/residue/ferry/old";
+  const candidate = "lar:///ha.ka.ba/memory/forge/ferry/old";
   const state = join(dir, "wiki.json");
   const bin = join(dir, "lares.mjs");
   writeFileSync(state, JSON.stringify({ records: {

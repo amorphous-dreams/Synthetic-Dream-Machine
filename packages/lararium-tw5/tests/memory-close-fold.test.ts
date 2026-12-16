@@ -19,7 +19,7 @@ function house() {
   put(s("55555555", "ruling"), { stream: "ferry", writer: "ferry:writer", note: "ruling: the fold rides hum" });
   put(s("66666666", "operator"), { stream: "ferry", note: "operator said \"fold it\"" });
   put(s("77777777", "return"), { stream: "ferry", writer: "ferry:writer", note: "return: shas and tests" });
-  put(`${root}touch/ferry`, { text: "touched" });
+  put(`${root}aftermath/ferry/note`, { text: "a note" });
   put(`${root}aftermath-invitation/ferry`, { "aftermath-status": "landed" });
   put(`${root}aftermath/ferry`, { lane: "ferry", text: "[]" });
   put(`${root}forge/ferry`, { text: "! Ferry" });
@@ -36,7 +36,7 @@ describe("a bare hum folds the lane by class", () => {
   test("RED: plain talk and the other traces take ash-ready; rulings, returns, operator words and open findings stay", () => {
     const f = fold(house());
     expect(f.classes).toMatchObject({ plain: 8, "finding-answered": 1, "finding-open": 1, ruling: 1, "operator-words": 1, return: 1, "lane-record": 1 });
-    expect(f.ashReady).toEqual(expect.arrayContaining([s("11111111", "claim"), s("33333333", "answer"), s("22222222", "finding-the-test"), `${root}seat/ferry/ferry`, `${root}touch/ferry`, `${root}stream/ferry`, `${root}aftermath-invitation/ferry`, `${root}aftermath/ferry`]));
+    expect(f.ashReady).toEqual(expect.arrayContaining([s("11111111", "claim"), s("33333333", "answer"), s("22222222", "finding-the-test"), `${root}seat/ferry/ferry`, `${root}aftermath/ferry/note`, `${root}stream/ferry`, `${root}aftermath-invitation/ferry`, `${root}aftermath/ferry`]));
     for (const kept of [s("44444444", "finding-open"), s("55555555", "ruling"), s("66666666", "operator"), s("77777777", "return"), `${root}forge/ferry`]) expect(f.ashReady).not.toContain(kept);
     expect(f.lines).toContain(`* ferry · 3 folded through [[${s("33333333", "answer")}]] · answer: the test runs now`);
     expect(f.lines.find((l) => l.startsWith("* ferry traces"))).toContain("seat/1");
@@ -61,7 +61,7 @@ describe("own talk folds always; the other traces fold only for a landed lane", 
       const f = fold(h);
       expect(f.landed).toBe(false);
       expect(f.ashReady).toEqual(expect.arrayContaining([s("11111111", "claim"), s("33333333", "answer"), s("22222222", "finding-the-test")]));
-      for (const trace of [`${root}seat/ferry/ferry`, `${root}touch/ferry`, `${root}stream/ferry`, `${root}aftermath-invitation/ferry`, `${root}aftermath/ferry`]) expect(f.ashReady).not.toContain(trace);
+      for (const trace of [`${root}seat/ferry/ferry`, `${root}aftermath/ferry/note`, `${root}stream/ferry`, `${root}aftermath-invitation/ferry`, `${root}aftermath/ferry`]) expect(f.ashReady).not.toContain(trace);
       for (const kept of [s("44444444", "finding-open"), s("55555555", "ruling"), s("66666666", "operator"), s("77777777", "return")]) expect(f.ashReady).not.toContain(kept);
       expect(f.lines.some((l) => l.startsWith("* ferry traces"))).toBe(false);
     }
@@ -75,14 +75,14 @@ describe("own talk folds always; the other traces fold only for a landed lane", 
 describe("entries a named human yes holds gather into one ask per day", () => {
   test("RED: a plain entry carrying a protection mark joins the day's ask, never ash-ready, and a second lane's entries join the same record", () => {
     const h = house();
-    h.store.get(`${root}touch/ferry`)!["memory-protection"] = "human";
-    h.put(`${ASK}${DAY}`, { asks: "1", text: `!! Aftermath ask · ${DAY}\n* [[${root}touch/quay]] · lane/quay · class/plain\n` });
+    h.store.get(`${root}aftermath/ferry/note`)!["memory-protection"] = "human";
+    h.put(`${ASK}${DAY}`, { asks: "1", text: `!! Aftermath ask · ${DAY}\n* [[${root}aftermath/quay/note]] · lane/quay · class/plain\n` });
     const f = fold(h);
-    expect(f.asked).toEqual([`${root}touch/ferry`]);
-    expect(f.ashReady).not.toContain(`${root}touch/ferry`);
+    expect(f.asked).toEqual([`${root}aftermath/ferry/note`]);
+    expect(f.ashReady).not.toContain(`${root}aftermath/ferry/note`);
     expect(f.ask!.title).toBe(`${ASK}${DAY}`);
     expect(f.ask!.fields["asks"]).toBe("2");
-    expect(f.ask!.fields["text"]).toContain("touch/quay");
+    expect(f.ask!.fields["text"]).toContain("aftermath/quay/note");
     apply(h, f);
     expect(fold(h).ask).toBeNull();
   });
@@ -138,7 +138,7 @@ describe("a continuing lane's earlier round never reads landed", () => {
     h.put(`${root}lane-head/ferry`, { about: `spirit/ferry@${A}`, ancestry: "in-develop" });
     expect(laneFold(h.world, "ferry", { day: DAY, settled: ALL, heads: [A] }).landed).toBe(true);
     expect(laneFold(h.world, "ferry", { day: DAY, settled: ALL, heads: [A, B] }).landed).toBe(false);
-    expect(laneFold(h.world, "ferry", { day: DAY, settled: ALL, heads: [B] }).ashReady.filter((t) => t.includes("touch/"))).toEqual([]);
+    expect(laneFold(h.world, "ferry", { day: DAY, settled: ALL, heads: [B] }).ashReady.filter((t) => t.includes("aftermath/"))).toEqual([]);
   });
 });
 

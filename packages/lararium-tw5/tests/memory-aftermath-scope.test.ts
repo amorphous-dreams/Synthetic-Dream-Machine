@@ -7,7 +7,7 @@ test("scope follows exact work and stream boundaries, including lane-about entri
   expect(aftermathOwns(root + "stream/ferry-deadbeef-note", "ferry", { stream: "ferry" })).toBe(true);
   expect(aftermathOwns(root + "stream/wave-deadbeef-note", "ferry", { stream: "wave", note: "landed", about: `spirit/ferry@${"a".repeat(40)}` })).toBe(true);
 });
-test("shared touches, near-prefix lanes, malformed owners and forged nonentries never enlarge scope", () => {
+test("other lanes' records, near-prefix lanes, malformed owners and forged nonentries never enlarge scope", () => {
   for (const title of [root + "reference/shared", root + "forge/ferry-other", root + "stream/ferry-other-deadbeef-note"]) expect(aftermathOwns(title, "ferry", { stream: "ferry-other" })).toBe(false);
   expect(aftermathOwns(root + "reference/shared", "ferry", { about: `spirit/ferry@${"a".repeat(40)}` })).toBe(false);
   expect(aftermathOwns(root + "stream/bad", "ferry", { stream: "ferry#2" })).toBe(false);

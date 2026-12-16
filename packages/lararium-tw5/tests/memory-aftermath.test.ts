@@ -6,10 +6,10 @@ import type { MemoryProfile } from "../src/memory-profile.js";
 const lane = "ferry";
 const request = AFTERMATH + lane;
 const root = "lar:///ha.ka.ba/memory/";
-const title = root + "residue/ferry/old";
+const title = root + "notes/ferry/old";
 const copy = root + "reference/kept";
 const landing = root + "lane-head/ferry";
-const base: MemoryProfile = { title: "profile", values: { "landing-stream": "wave#1", "deterministic-families": "duplicate-log", "fold-events": "lane-landing", "protected-kinds": "ruling story return" }, roots: [], reach: [], outside: [], scans: [], kindOf: [], owns: [], holds: [], readers: [], digest: "profile-v1", faults: [] };
+const base: MemoryProfile = { title: "profile", values: { "landing-stream": "wave#1", "deterministic-families": "duplicate-log", "fold-events": "lane-landing", "protected-kinds": "ruling story return" }, roots: [], reach: [], outside: [], scans: [], kindOf: [], owns: [root + "notes/"], holds: [], readers: [], digest: "profile-v1", faults: [] };
 const fields = { text: "same log", "memory-kind": "log", source: "original" };
 function fixture(action = "ash", deterministic = true) {
   const candidate = { title, action, reason: "duplicate preserved whole", sources: [copy], ...(deterministic ? { duplicateOf: copy } : {}) };
@@ -74,7 +74,7 @@ describe("scoped Aftermath ladder", () => {
     }
   });
   test("shared touches and near-prefix names never enlarge disposal scope", () => {
-    for (const elsewhere of [root + "reference/shared", root + "residue/ferry-other/old"]) {
+    for (const elsewhere of [root + "reference/shared", root + "notes/ferry-other/old"]) {
       const f = fixture();
       f.store.set(elsewhere, { ...fields, title: elsewhere });
       const req = f.store.get(request)!;
@@ -232,7 +232,7 @@ describe.skipIf(wikiSkip)(`Aftermath through the packed wiki operator${skipNote}
     const e = await bootTestWiki();
     e.setTiddler({ title: root + "state/fixture-anchor", text: "living root" });
     for (const [t, fields] of f.store) e.setTiddler({ title: t, ...fields } as Record<string, string>);
-    e.setTiddler({ title: profile, ...base.values, "memory-profile": "test", version: "1", wiki: "test", kinds: "holding working log", "log-home": "wiki", "scent-mode": "off", "ash-home": "projection-git", "retention-root": "fixture", "frontier-policy": "declared", text: `REACH ${root}\nROOT anchor [[${root}state/fixture-anchor]]\nOWNS ${root}residue/\n` });
+    e.setTiddler({ title: profile, ...base.values, "memory-profile": "test", version: "1", wiki: "test", kinds: "holding working log", "log-home": "wiki", "scent-mode": "off", "ash-home": "projection-git", "retention-root": "fixture", "frontier-policy": "declared", text: `REACH ${root}\nROOT anchor [[${root}state/fixture-anchor]]\nOWNS ${root}notes/\n` });
     const preview = () => JSON.parse(e.wiki.filterTiddlers(`[[${request}]lares.aftermath[preview],[${profile}]]`)[0]!);
     const before = e.wiki.allTitles().length;
     expect(preview().entries[0].decision, JSON.stringify(preview())).toBe("burn");
@@ -262,7 +262,7 @@ describe("a burn takes its paperwork", () => {
   });
   test("one request names many lanes: each lane owns its candidates and proves its own landing", () => {
     const f = fixture("ash", false);
-    const other = root + "residue/quay/old";
+    const other = root + "notes/quay/old";
     f.store.set(other, { ...fields, title: other });
     const req = f.store.get(request)!;
     req["lanes"] = "ferry quay";

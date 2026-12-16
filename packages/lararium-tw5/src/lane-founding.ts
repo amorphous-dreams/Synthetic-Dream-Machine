@@ -9,7 +9,7 @@
  * bag, and the store keeps one document per bag, so the ground lands the course without the item and the stream with it as ONE
  * change: both land or neither. The course's base guards the change at its final synchronous step (`FoundingGround.change` runs
  * `guard` last), the stream's hash guards the stream: a record that moved since the read refuses `moved` naming it, and both stay
- * as they stood. The lane's touch log appends after the change lands.
+ * as they stood.
  *
  * Isomorphic: the act reads and writes through a `FoundingGround`; the verb (`lane-found-verb.ts`) seats a ground over the working
  * bag's store, and a test seats one over a map.
@@ -47,8 +47,6 @@ export interface FoundingGround {
    * `baseHash` (null: none stood); `guard` runs last, synchronously, and throws to land nothing.
    */
   change(course: { readonly title: string; readonly fields: Record<string, string> }, stream: { readonly title: string; readonly text: string; readonly baseHash: string | null }, guard: () => void): Promise<void>;
-  /** Log the landed titles in the lane's touch log. */
-  touch(slug: string, titles: readonly string[]): Promise<void>;
 }
 
 export interface FoundingAsk { readonly slug: string; readonly lead: string; readonly preview?: boolean }
@@ -107,6 +105,5 @@ export async function foundLane(ground: FoundingGround, ask: FoundingAsk): Promi
     if (ground.readNow(COURSE)?.hash !== course.hash) throw new VerbRefusal("moved", `moved: ${COURSE} changed since you read it; read it again and name the lead once more. Nothing moved.`);
   };
   await ground.change({ title: COURSE, fields: { ...course.fields, title: COURSE, text: picked.rest } }, { title: work, text: streamTextWith(stream?.text ?? "", picked.entry), baseHash: stream?.hash ?? null }, guard);
-  await ground.touch(slug, [COURSE, work]);
   return { decision: "founded", ...answer };
 }

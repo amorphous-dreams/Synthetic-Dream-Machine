@@ -2124,7 +2124,7 @@ describe("a bare hum folds the lane by class (lar:///ha.ka.ba/memory/forge/close
     entry(e("33333333", "answer"), { stream: "lares-alpha", writer: "lares-alpha:writer", prev: e("22222222", "finding"), re: e("22222222", "finding"), note: "answer: it runs now" }),
     entry(e("44444444", "ruling"), { stream: "lares-alpha", writer: "lares-alpha:writer", prev: e("33333333", "answer"), note: "ruling: the fold rides hum" }),
     entry(e("55555555", "close"), { stream: "lares-alpha", writer: "lares-alpha:writer", prev: e("44444444", "ruling"), note: "closed: the head" }),
-    entry(`${M}touch/lares-alpha`, { text: "touched", "memory-protection": "human" }),
+    entry(`${M}aftermath/lares-alpha/note`, { text: "a note", "memory-protection": "human" }),
     entry(`${M}aftermath-invitation/lares-alpha`, { "aftermath-status": "landed" }),
   ];
   const marks = () => h.calls.filter((c) => c.verb === "tiddler-put" && Array.isArray(c.args["tagsAdd"]));
@@ -2135,8 +2135,8 @@ describe("a bare hum folds the lane by class (lar:///ha.ka.ba/memory/forge/close
     expect(r.exit, JSON.stringify(r.printed)).toBe(0);
     const d = fd(r);
     expect(d["folded"]).toEqual(expect.arrayContaining([e("11111111", "claim"), e("22222222", "finding"), e("33333333", "answer"), `${M}seat/lares-alpha/3`, `${M}aftermath-invitation/lares-alpha`]));
-    for (const kept of [e("44444444", "ruling"), e("55555555", "close"), `${M}touch/lares-alpha`]) expect(d["folded"]).not.toContain(kept);
-    expect(d["asked"]).toEqual([`${M}touch/lares-alpha`]);
+    for (const kept of [e("44444444", "ruling"), e("55555555", "close"), `${M}aftermath/lares-alpha/note`]) expect(d["folded"]).not.toContain(kept);
+    expect(d["asked"]).toEqual([`${M}aftermath/lares-alpha/note`]);
     expect(d["ask"]).toBe(`${MEMORY_PREFIX}aftermath-ask/2026-11-24`);
     const findings = h.calls.find((c) => c.verb === "tiddler-put" && c.args["title"] === `${MEMORY_PREFIX}finding/lares-alpha#/findings`);
     expect(String(findings!.args["text"])).toContain("* 22222222 · finding: the test never runs -> answer: it runs now");

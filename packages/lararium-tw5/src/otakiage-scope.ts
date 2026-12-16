@@ -87,7 +87,7 @@ export function crestLanes(landings: readonly Landing[], sha: string, since: str
 /** The spirit records a hum names in `folded` (`<record>#/<slot>`), whatever root the record stands under. */
 const FOLDED = /^lar:\/\/\/ha\.ka\.ba\/(?:shrine\/spirit|kahua\/memory\/(?:familiar|spirit))\/([a-z0-9][a-z0-9-]*)(?:#|$)/;
 
-/** True where one lane's scope holds the entry: its own trace (seats, touch, lane-head, invitation, talk, and the work record, which burns only once the final hum marked it), or an entry its own hum marked. */
+/** True where one lane's scope holds the entry: its own trace (seats, lane-head, invitation, talk, and the work record, which burns only once the final hum marked it), or an entry its own hum marked. */
 function laneHolds(lane: string, title: string, fields: Readonly<Record<string, unknown>>): boolean {
   return isLaneTrace(title, fields, lane) || FOLDED.exec(String(fields["folded"] ?? ""))?.[1] === lane;
 }
