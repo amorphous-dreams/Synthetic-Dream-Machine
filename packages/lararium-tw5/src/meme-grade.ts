@@ -46,7 +46,7 @@ export type GradeHandWiki = MemeAlertWiki & {
 
 /**
  * THE GRADING HAND: read one grade msg, await the grader over its root's current composed render, and raise or clear the one
- * Alert rail. A root that no longer renders clears its alert. Answers the fault it raised, or null.
+ * Alert rail. A root whose render stands absent clears its alert. Answers the fault it raised, or null.
  */
 export async function gradeHand(wiki: GradeHandWiki, msg: string, sink: Pick<MemeSink, "titles" | "read">): Promise<ComposedFault | null> {
   const fields = (wiki.getTiddler(msg) as { fields?: Record<string, unknown> } | undefined)?.fields;

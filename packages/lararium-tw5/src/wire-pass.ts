@@ -3,7 +3,7 @@
  * pass behind ports: for each changed uri, every papalohe wire whose SOURCE end names that uri lands ONE msg record under its
  * TARGET instance (`<toUri>/msg/<subscribable>/<wire-slug>`), written only where it lacks (a msg already carrying the source's
  * head stands). The pass reads the reaction router's graph through a port (`WireGraph`); the router keeps the graph and its
- * observation event, and no longer delivers (ruling lar:///ha.ka.ba/memory/rulings/2026-12-15-papalohe-wire-lands; the seat
+ * observation event, and the pass alone delivers (ruling lar:///ha.ka.ba/memory/rulings/2026-12-15-papalohe-wire-lands; the seat
  * decided by ahi-nalu 2026-12-16 under "everywhere loaded, locally awake").
  *
  * THE POINTER STATES THE INTENT. The pass wakes only where the wiki's kilo pointer names `wire`, so a wiki that holds wires and a
