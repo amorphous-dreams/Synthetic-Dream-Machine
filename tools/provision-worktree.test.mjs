@@ -328,7 +328,7 @@ function existingFixture() {
 test('an existing branch worktree takes the submodules with the file transport allowed, then its own offline frozen install', () => {
   const f = existingFixture();
   try {
-    provisionExisting({ worktree: f.worktree, guard: noGuard, run: f.run, log: () => {} });
+    provisionExisting({ worktree: f.worktree, guard: noGuard, run: f.run, log: () => {}, store: null });
     const git = f.calls.filter(([cmd, args]) => cmd === 'git' && args.includes('submodule')).map(([, args]) => args);
     assert.equal(git.length, 2);
     for (const args of git) assert.deepEqual(args.slice(0, 2), ['-c', 'protocol.file.allow=always']);
@@ -402,7 +402,7 @@ test('RED: an existing floor bench renders the TW5 vendor after its install and 
   try {
     const wasm = join(f.worktree, 'packages/tree-sitter-memetic-wikitext/tree-sitter-memetic_wikitext.wasm');
     writeFileSync(wasm, 'committed');
-    provisionExisting({ worktree: f.worktree, guard: noGuard, run: f.run, log: (line) => logs.push(line) });
+    provisionExisting({ worktree: f.worktree, guard: noGuard, run: f.run, log: (line) => logs.push(line), store: null });
     const steps = f.calls.filter(([cmd]) => cmd === 'pnpm' || cmd === 'npm' || cmd === 'node').map(([cmd, args, cwd]) => `${cmd} ${cmd === 'node' ? args[1] : args[0] === 'run' ? args[1] : args[0]} @ ${relative(f.worktree, cwd) || '.'}`);
     assert.deepEqual(steps, ['pnpm install @ .', 'node vendor @ packages/lararium-tw5', 'node build @ .']);
     assert.equal(readFileSync(wasm, 'utf8'), 'committed');

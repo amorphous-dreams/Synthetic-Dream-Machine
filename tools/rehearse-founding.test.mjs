@@ -3,7 +3,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { homedir, tmpdir } from 'node:os';
+import { tmpdir, userInfo } from 'node:os';
+// THE ACCOUNT'S HOME as the guard reads it (getent passwd), never $HOME: a seat may name its own home away from the account's (the forge does).
+const homedir = () => userInfo().homedir;
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 

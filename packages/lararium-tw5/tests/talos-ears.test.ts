@@ -47,6 +47,17 @@ describe("ready reads over the run fact", () => {
     talosPass(wiki);
     expect(held.get(`${HEARD}ahi`)).toMatchObject({ ready: "no", why: "no run", rev: "r1", tree: "t1" });
   });
+
+  it("RED held, never red: a gate the floor could not run (held:<step>) leaves the head ready, and the heard record names the hold and its seat", () => {
+    const fact = { ...green, tests: "0:build-cache held:held-ss held:held-mempalace", held: "ss mempalace", seat: HOST_SEAT };
+    expect(unreadyWhy(fact)).toBe("");
+    // CONTROL: a red beside a hold still reads red.
+    expect(unreadyWhy({ ...fact, tests: `${fact.tests} 1:swift-lares-cli` })).toBe("test 1:swift-lares-cli");
+    const recs = new Map<string, Record<string, string>>([[`${RUN}ahi`, { title: `${RUN}ahi`, ...fact }]]);
+    const wiki: TalosWiki = { get: (t) => recs.get(t), put: (f) => { recs.set(f["title"]!, { ...f }); }, remove: (t) => { recs.delete(t); }, titles: (p) => [...recs.keys()].filter((t) => t.startsWith(p)) };
+    talosPass(wiki);
+    expect(recs.get(`${HEARD}ahi`)).toMatchObject({ ready: "yes", held: "ss mempalace", seat: HOST_SEAT });
+  });
 });
 
 describe("Talos's ears read the arm's bench branch", () => {

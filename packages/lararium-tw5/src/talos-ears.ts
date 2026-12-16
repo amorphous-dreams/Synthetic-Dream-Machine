@@ -21,9 +21,11 @@ export const TALOS_PASS = "talos";
 /**
  * A run fact's fields: `rev` and `tree` name what the run read, `staged` the tree the bench stages now, `build` the build's
  * exit code, `tests` one `<exit>:<name>` per test file or gate step that ran past the build (empty where none did), `branch`
- * the arm's bench branch the run read (`bench/<pet>/<bearing>`: the ref the forge cut and the arm pushes).
+ * the arm's bench branch the run read (`bench/<pet>/<bearing>`: the ref the forge cut and the arm pushes). A gate the floor
+ * could not run rides `tests` as `held:<step>` (tools/bench-gate.mjs, tools/forge-holds.json), `held` naming its needs and
+ * `seat` the host seat they await: HELD, never red, since the floor lacked the need and the change never read red there.
  */
-export const RUN_FIELDS = ["rev", "tree", "staged", "build", "tests", "branch"] as const;
+export const RUN_FIELDS = ["rev", "tree", "staged", "build", "tests", "branch", "held", "seat"] as const;
 
 /** The arm's bench branch a heard record names for its pet, or null where it names none (a blank, or another ref). */
 export function benchBranchOf(pet: string, branch: string | undefined): string | null {
@@ -70,7 +72,7 @@ export function unreadyWhy(fact: Fields | undefined): string {
   if (!fact["tree"] || fact["tree"] !== fact["staged"]) return "tree moved";
   const tests = fact["tests"];
   if (tests === undefined) return "tests unnamed";
-  const red = tests.split(/\s+/).find((entry) => entry !== "" && !entry.startsWith("0:"));
+  const red = tests.split(/\s+/).find((entry) => entry !== "" && !entry.startsWith("0:") && !entry.startsWith("held:"));
   return red ? `test ${red}` : "";
 }
 
@@ -98,7 +100,7 @@ export function talosPass(wiki: TalosWiki): void {
     const why = unreadyWhy(fact);
     // a missing result keeps the rev and tree last judged, and reads no
     const judged = fact ?? was;
-    const heard: Record<string, string> = { title, ready: why === "" ? "yes" : "no", why, rev: judged?.["rev"] ?? "", tree: judged?.["tree"] ?? "", branch: judged?.["branch"] ?? "" };
+    const heard: Record<string, string> = { title, ready: why === "" ? "yes" : "no", why, rev: judged?.["rev"] ?? "", tree: judged?.["tree"] ?? "", branch: judged?.["branch"] ?? "", held: judged?.["held"] ?? "", seat: judged?.["seat"] ?? "" };
     if (was && Object.entries(heard).every(([key, value]) => was[key] === value)) continue;
     wiki.put(heard);
   }
