@@ -68,7 +68,7 @@ The fences refuse by name: a family's `type` and carriage fields derive from its
 <<has entity=`arg` name=`replace` params=`takes/span needs/all-of:replace,with ~ one exact span of the standing text, taken as written`>>
 <<has entity=`arg` name=`with` params=`takes/words needs/all-of:replace,with ~ the words the span turns into; empty removes the span`>>
 <<has entity=`arg` name=`fields` params=`takes/json ~ field names to string values; a list rides as TiddlyWiki writes it`>>
-<<has entity=`arg` name=`unset` params=`takes/names ~ the fields that leave`>>
+<<has entity=`arg` name=`unset` params=`takes/names ~ the fields that leave, parted on commas or spaces; beside a whole carrier it refuses carrier-speaks-whole`>>
 <<has entity=`arg` name=`tag-add` params=`takes/list ~ tags to add, as TiddlyWiki writes a list; a repeat joins the earlier`>>
 <<has entity=`arg` name=`tag-remove` params=`takes/list ~ tags to remove`>>
 <<has entity=`arg` name=`cut-slot` params=`takes/slots ~ the slots that leave, each a rooted path #/name; absence never cuts`>>
@@ -182,6 +182,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;vPSZjHUoZqveGgaQSldN0tHB6fYqMTUEGlD3h9wPvj8`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;yWQpaQ1gkp0Xk56hGdWkzv9sY2jmVj-jGoQs-PUJ0Yc`>>
 
 <<^ code=`&#x0004;` to=`?`>>

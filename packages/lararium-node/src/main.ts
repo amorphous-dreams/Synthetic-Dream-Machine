@@ -94,7 +94,7 @@ import { getMempalaceClient }           from "@lararium/mempalace";
 import { larConfigHome, larDataDir, larRuntimeHome } from "./vessel-paths.js";
 import { readHouseConfig } from "./house-config-read.js";
 import { holdProcessOpen } from "./process-hold.js";
-import { CARRIAGE_RADIUS_TITLE, configNumber } from "@lararium/mesh/config-defaults";
+import { CARRIAGE_RADIUS_TITLE, MEMORY_PREWARM_TITLE, configNumber, configOn } from "@lararium/mesh/config-defaults";
 import { openVesselLogSink, tapProcessStreams, VESSEL_LIVE_LOG, type VesselLogSink } from "./vessel-log-sink.js";
 import { mkdirSync, writeFileSync, rmSync, readFileSync } from "fs";
 import { REPO_ROOT }   from "./node-host.js";
@@ -1074,13 +1074,18 @@ async function composeHearthStanding(ctx: BootContext & ComposedAs, sovereign: S
   console.log(`[lararium] phase → verb-seat`);
   await markReadyOnceStanding(readinessState, result.daemon.workerEa);
 
-  // Pre-warm the mempalace read holder so the FIRST recall / recall-into-wake skips
-  // the ~8s cold chromadb start (the pool then stays warm for the daemon's life).
+  // The house switch `$:/config/lares/sensorium/memory-prewarm` reads `on` alone to pre-warm the mempalace read holder,
+  // so the FIRST recall / recall-into-wake skips the ~8s cold chromadb start (the pool then stays warm for the daemon's
+  // life). It ships off while the memory sensorium stands deferred: a cold holder starts at the first recall instead.
   // Background + best-effort: never blocks boot, never fails it when mempalace stands absent.
-  void getMempalaceClient().then(
-    () => console.log("[lararium] mempalace holder pre-warmed"),
-    (e) => console.log(`[lararium] mempalace pre-warm skipped: ${e instanceof Error ? e.message : String(e)}`),
-  );
+  const prewarmRead = readHouseConfig(MEMORY_PREWARM_TITLE);
+  if (prewarmRead.note !== null) console.log(`[lararium] ${prewarmRead.note}`);
+  if (configOn(prewarmRead)) {
+    void getMempalaceClient().then(
+      () => console.log("[lararium] mempalace holder pre-warmed"),
+      (e) => console.log(`[lararium] mempalace pre-warm skipped: ${e instanceof Error ? e.message : String(e)}`),
+    );
+  } else console.log(`[lararium] mempalace pre-warm off (${MEMORY_PREWARM_TITLE} reads "${prewarmRead.text}")`);
 
   // Signals and recomposition close the same composition: producers, sealed flush, signers, islands,
   // Repo, then the process floor's claim. A second signal cuts the pending stop with a distinct exit.

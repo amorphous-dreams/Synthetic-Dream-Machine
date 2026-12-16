@@ -863,6 +863,13 @@ describe.skipIf(wikiSkip)(`the tiddler door on the anchor${skipNote}`, () => {
     expect(((await get({ ...A, title: "Note 03" }, ctx()))["tiddler"] as { fields: Record<string, string> }).fields)
       .toEqual({ title: "Note 03", type: "text/vnd.tiddlywiki", tags: "reviewed [[two words]]", status: "done", text: "rewritten" });
     expect(await put({ ...A, title: "Note 03", fields: { status: "done" } }, ctx())).toMatchObject({ decision: "noop", changed: [] });
+    // An unset parts its names on spaces as on commas: a space list removes each field, never answering a silent noop.
+    await put({ ...A, title: "Note 03", fields: { catma: "1", hooili: "2", keep: "3" } }, ctx());
+    expect(await put({ ...A, title: "Note 03", unset: "catma hooili" }, ctx())).toMatchObject({ decision: "put" });
+    expect(await put({ ...A, title: "Note 03", fields: { lahi: "1", hope: "2" } }, ctx())).toMatchObject({ decision: "put" });
+    expect(await put({ ...A, title: "Note 03", unset: ["lahi hope"] }, ctx())).toMatchObject({ decision: "put" });
+    const unset = ((await get({ ...A, title: "Note 03" }, ctx()))["tiddler"] as { fields: Record<string, string> }).fields;
+    expect([unset["catma"], unset["hooili"], unset["lahi"], unset["hope"], unset["keep"]]).toEqual([undefined, undefined, undefined, undefined, "3"]);
   });
 
   test("tiddler-door-plain-roundtrip: a new wikitext tiddler with tags and a custom field reads back as put", async () => {
@@ -2192,6 +2199,8 @@ describe.skipIf(wikiSkip)(`a family's slot moves by the plain put${skipNote}`, (
       `<<~ ahu slot=\`#/task\`>>\n\nRead PR 412 cold.\n\n<<~/ahu>>\n\n<<^ code=\`&#x0003;\`>>\n\n<<^ code=\`&#x0004;\` to=\`?\`>>\n`);
     expect(verifyBcc(carrier)).toBe("ok");
     await expect(put({ ...A, title: URI, text: carrier, fields: { pet: "cold-reader" } }, ctx())).rejects.toMatchObject({ reason: "carrier-speaks-whole" });
+    // An unset beside the carrier refuses as a field does, even naming fields no record carries: never a silent drop.
+    await expect(put({ ...A, title: URI, text: carrier, unset: "catma hooili" }, ctx())).rejects.toMatchObject({ reason: "carrier-speaks-whole", message: expect.stringContaining("`unset hooili`") });
     expect(r.engine.wiki.tiddlerExists(URI)).toBe(false);
     const founded = await put({ ...A, title: URI, text: carrier }, ctx());
     expect(founded).toMatchObject({ decision: "put", created: true, position: "root", landed: expect.arrayContaining([URI, `${URI}#/task`]) });
