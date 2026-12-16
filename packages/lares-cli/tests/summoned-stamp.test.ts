@@ -16,14 +16,14 @@ const sources = (summoned: string | null = null): CallSources => ({
 const call = (verb: string, params: Record<string, unknown>) => ({ verb: "call", args: { verb, params, surface: "cli" } });
 
 describe("a summoned call stamps as its Spirit", () => {
-  test("RED: a put carries the pet as work; a msg its work, stream, writer and heard cursor; a get carries none", async () => {
-    expect((await callPlan(parseArgs(["put", "title=T", "text=x"]), sources("ferry"))).plan).toEqual(call("put", { title: "T", text: "x", work: "ferry" }));
-    expect((await callPlan(parseArgs(["msg", "note=built"]), sources("ferry"))).plan).toEqual(call("msg", { note: "built", stream: "ferry", work: "ferry", writer: "ferry", heard: "ferry" }));
+  test("RED: a put carries nothing; a msg its stream, writer and heard cursor; a get carries none", async () => {
+    expect((await callPlan(parseArgs(["put", "title=T", "text=x"]), sources("ferry"))).plan).toEqual(call("put", { title: "T", text: "x" }));
+    expect((await callPlan(parseArgs(["msg", "note=built"]), sources("ferry"))).plan).toEqual(call("msg", { note: "built", stream: "ferry", writer: "ferry", heard: "ferry" }));
     expect((await callPlan(parseArgs(["get", "title=T"]), sources("ferry"))).plan).toEqual(call("get", { title: "T" }));
   });
   test("RED: a msg on another stream carries the writer and moves no cursor; a named writer or heard wins", async () => {
-    expect((await callPlan(parseArgs(["msg", "stream=tern", "note=n"]), sources("ferry"))).plan).toEqual(call("msg", { stream: "tern", note: "n", work: "ferry", writer: "ferry" }));
-    expect((await callPlan(parseArgs(["msg", "writer=own", "heard=tern", "note=n"]), sources("ferry"))).plan).toEqual(call("msg", { writer: "own", heard: "tern", note: "n", stream: "ferry", work: "ferry" }));
+    expect((await callPlan(parseArgs(["msg", "stream=tern", "note=n"]), sources("ferry"))).plan).toEqual(call("msg", { stream: "tern", note: "n", writer: "ferry" }));
+    expect((await callPlan(parseArgs(["msg", "writer=own", "heard=tern", "note=n"]), sources("ferry"))).plan).toEqual(call("msg", { writer: "own", heard: "tern", note: "n", stream: "ferry" }));
   });
   test("a name the call gives wins; a call no summons started stamps nothing", async () => {
     expect((await callPlan(parseArgs(["put", "title=T", "work=road"]), sources("ferry"))).plan).toEqual(call("put", { title: "T", work: "road" }));
@@ -72,6 +72,6 @@ describe("a summoned body reads the stream it serves (wake.burns.into-the-stream
 
 test("a body message carries no wake provenance: breath stays the caller's own word", async () => {
   const src = sources("ferry");
-  expect((await callPlan(parseArgs(["msg", "note=n"]), src)).plan).toEqual(call("msg", { note: "n", stream: "ferry", work: "ferry", writer: "ferry", heard: "ferry" }));
+  expect((await callPlan(parseArgs(["msg", "note=n"]), src)).plan).toEqual(call("msg", { note: "n", stream: "ferry", writer: "ferry", heard: "ferry" }));
   expect((await callPlan(parseArgs(["get", "title=T"]), src)).plan).toEqual(call("get", { title: "T" }));
 });

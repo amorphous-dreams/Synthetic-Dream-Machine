@@ -310,22 +310,22 @@ describe("the burn resumes and leaves its entry (lar:///ha.ka.ba/memory/forge/bu
   test("RED (act 2): a partial burn resumes on its own slug from the ash's last removed entry; an entry the retain law now reaches holds", async () => {
     const entries = chain();
     // A stream tiddler in oar's shrine, folded into its #/kulana: it sorts after the chain, so the cut-short pass leaves it standing.
-    const row = "lar:///ha.ka.ba/shrine/spirit/oar/rows.land";
-    put(row, { text: "rows landed", tags: "ash-ready", folded: "lar:///ha.ka.ba/shrine/spirit/oar#/kulana" });
+    const entry = "lar:///ha.ka.ba/shrine/spirit/oar/entries.land";
+    put(entry, { text: "entries landed", tags: "ash-ready", folded: "lar:///ha.ka.ba/shrine/spirit/oar#/kulana" });
     h.refuse.add(`${S}20000000-act-2`);
     const first = await run(argv({ scope: "lane:oar", pool, day: "2026-12-04" }));
     expect(error(first).code).toBe("burn-partial");
     const slug = /slug=(\S+)/.exec(error(first).message)![1]!;
     expect(h.store.has(entries[0]!)).toBe(false);
-    // A link now cites the row the first pass left standing: the retain law reaches it, so the resume holds it.
-    h.retain.add(row);
+    // A link now cites the entry the first pass left standing: the retain law reaches it, so the resume holds it.
+    h.retain.add(entry);
     const again = await run(argv({ scope: "lane:oar", pool, day: "2026-12-04" }));
     expect(again.exit, JSON.stringify(again.printed)).toBe(0);
     expect(data(again)["slug"]).toBe(slug);
     expect([...(data(again)["burned"] as string[])].sort()).toEqual([`${S}20000000-act-2`, `${S}30000000-act-1`]);
-    expect((data(again)["held"] as Array<{ title: string }>).map((x) => x.title)).toEqual([row]);
+    expect((data(again)["held"] as Array<{ title: string }>).map((x) => x.title)).toEqual([entry]);
     for (const t of entries) expect(h.store.has(t)).toBe(false);
-    expect(h.store.has(row)).toBe(true);
+    expect(h.store.has(entry)).toBe(true);
     // One ash holds the whole burn: the resume pins no second.
     expect(execFileSync("git", ["-C", pool, "tag", "--list", "ash/*"], { encoding: "utf8" }).trim()).toBe(`ash/${slug}`);
     // The cut-short burn marked nothing; the completed resume marked the one.
