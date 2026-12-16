@@ -24,6 +24,7 @@
 import { realpathSync } from "node:fs";
 import { StringDecoder } from "node:string_decoder";
 import { fileURLToPath } from "node:url";
+import { realmTitleParams } from "./realm-title.js";
 
 /** The house's answer to one `call`, as the door reads it. */
 export type DoorCall = (params: Record<string, unknown>) => Promise<{ ok: true; output: unknown } | { ok: false; message: string }>;
@@ -103,7 +104,11 @@ function unlandedRefusal(tool: string, out: unknown): string | null {
 }
 
 /** THE ONE CALL (lares_mcp.py `_door`): send the address and params; read the answer for its class, its landing and its hand. */
-async function door(call: DoorCall, address: string, params: Record<string, unknown>, tool: RecordTool | null): Promise<unknown> {
+async function door(call: DoorCall, address: string, given: Record<string, unknown>, tool: RecordTool | null): Promise<unknown> {
+  // A REALM-FORM TITLE READS IN ITS REALM, as the CLI's own call does (realm-title.ts).
+  const realm = realmTitleParams(given);
+  if (realm.refusal !== undefined) throw new Refused(realm.refusal);
+  const params = realm.params;
   const answer = await call({ verb: address, params, surface: "mcp" });
   if (!answer.ok) throw new Refused(answer.message);
   const out = answer.output;

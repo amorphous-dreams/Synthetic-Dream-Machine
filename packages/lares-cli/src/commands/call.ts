@@ -29,6 +29,7 @@ import { isApertureFault, isMuFault, reachesWhole, readAperture, readCarrierShap
 import { mediaTypeFromExt, ridesAsPointer } from "@lararium/mesh/content-handle";
 import { niUriSha256FromHex } from "@lararium/mesh/crypto";
 import { summonedStream } from "../summoned-stream.js";
+import { realmTitleParams } from "../realm-title.js";
 import { answerHouseDown } from "../house-down-get.js";
 import { DaemonUnreachable } from "../verb-call.js";
 import { ArgsError, CALL_VERBS, splitCall, type CallLine, type ParsedArgs } from "../parse-args.js";
@@ -151,7 +152,10 @@ export async function callPlan(args: ParsedArgs, sources: CallSources = LIVE_SOU
   // own heard cursor (`heard=<pet>`, the msg door's per-spirit cursor); a value the call names wins.
   const beat = MSG_HEADS.has(verb) && pet !== null && pet !== "" ? beatOf(pet, given) : {};
   const named = { ...given, ...(summoned === null ? {} : { stream: summoned }), ...beat };
-  const crossed = await crossHost(named, sources);
+  // A REALM-FORM TITLE READS IN ITS REALM (realm-title.ts): `lar://forge/<path>` reads as `lar:///<path>` under recipe=forge.
+  const realm = realmTitleParams(named);
+  if (realm.refusal !== undefined) throw new DoorUsage(realm.refusal);
+  const crossed = await crossHost(realm.params as Record<string, string>, sources);
   return { plan: { verb: "call", args: { verb, params: crossed, surface: "cli" } }, face: face ?? null };
 }
 
