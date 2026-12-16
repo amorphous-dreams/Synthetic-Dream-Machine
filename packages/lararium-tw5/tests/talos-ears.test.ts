@@ -458,7 +458,8 @@ describe("the gates' own doors over the forge wiki: contained, touches, the verd
     expect(msg).toMatchObject({ tags: CREST_TAG, breath: "ask", subscribable: "sweep", "caused-by": "develop@f00dcafe00", "msg-to": LAND_HAND, "msg-from": TALOS_FROM });
     expect(openAskOf(msg)).toMatchObject({ kind: "land", ask: { heads: [{ branch: "develop", sha: "f00dcafe00" }], sweep: true } });
     expect(sweepMsgOf({ ...votum, at: "beef" })!["title"]).not.toBe(msg["title"]);
-    expect(sweepMsgOf({ ...votum, at: undefined })).toBeNull();
+    const { at: _at, ...atless } = votum;
+    expect(sweepMsgOf(atless)).toBeNull();
     const crests = crestDoors(wiki);
     const asked = crests.offer(votum);
     expect(held.get(msg["title"]!)!["breath"]).toBe("ask");
