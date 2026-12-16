@@ -71,7 +71,24 @@ export function papaloheMsgTitle(b: Pick<WireBinding, "fromUri" | "toUri" | "lis
   return `${b.toUri}${PAPALOHE_MSG_SEGMENT}${b.subscribable}/${hash53(`${b.fromUri}\0${b.listenable}`)}`;
 }
 
-/** Deliver the wires of one changed uri: one msg under each target, only where it lacks. Answers the titles it wrote. */
+/** A realm-named address: `lar://<realm>/<path>` (the realm one lowercase word or hyphen compound; a session form's authority
+ *  carries `:` or `@` and never matches). */
+const REALM_ADDRESS = /^lar:\/\/([a-z0-9]+(?:-[a-z0-9]+)*)\/([^/].*)$/;
+
+/**
+ * THE CROSSING: a wire end naming another realm (`lar://<realm>/<path>`) reads as its local address (`lar:///<path>`) at `place`
+ * `<realm>`. Every other end answers null: it rests in this wiki, and its msg lands here. Pure.
+ */
+export function crossingOf(uri: string): { readonly place: string; readonly local: string } | null {
+  const m = REALM_ADDRESS.exec(uri);
+  return m ? { place: m[1]!, local: `lar:///${m[2]!}` } : null;
+}
+
+/**
+ * Deliver the wires of one changed uri: one msg under each target, only where it lacks. A target in another realm lands its msg
+ * HERE, under the target's local address, carrying `place` (the realm whose wiki holds the target): the crossing hand
+ * (`papalohe-cross.ts`) carries that record whole to `place`, and no pass writes past its own wiki. Answers the titles it wrote.
+ */
 export function deliverWires(wiki: WireWiki, graph: Pick<WireGraph, "bindingsFrom">, uri: string): string[] {
   const source = wiki.fields(uri);
   if (!source) return [];
@@ -79,10 +96,13 @@ export function deliverWires(wiki: WireWiki, graph: Pick<WireGraph, "bindingsFro
   const written: string[] = [];
   for (const b of graph.bindingsFrom(uri)) {
     if (b.toUri === uri) continue;
-    const title = papaloheMsgTitle(b);
+    const crossing = crossingOf(b.toUri);
+    const to = crossing?.local ?? b.toUri;
+    const title = papaloheMsgTitle({ ...b, toUri: to });
     if (title === uri) continue;
     if (wiki.fields(title)?.["caused-by"] === head) continue;
-    wiki.put({ title, "msg-from": b.fromUri, "msg-to": b.toUri, listenable: b.listenable, subscribable: b.subscribable, "caused-by": head });
+    wiki.put({ title, "msg-from": b.fromUri, "msg-to": to, listenable: b.listenable, subscribable: b.subscribable, "caused-by": head,
+      ...(crossing ? { place: crossing.place } : {}) });
     written.push(title);
   }
   return written;

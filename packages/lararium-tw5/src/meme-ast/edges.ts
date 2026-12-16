@@ -73,6 +73,9 @@ function walkForEdges(nodes: MemeAstNode[], memeUri: string, ahuStack: string[],
 // Token resolution: "?" → current URI/socket; "#frag" → URI+frag; lar:/// absolute
 // ---------------------------------------------------------------------------
 
+/** A realm-named address: `lar://<realm>/<path>`, the realm one lowercase word or hyphen compound. */
+const REALM_END = /^lar:\/\/[a-z0-9]+(?:-[a-z0-9]+)*\/[^/]/;
+
 function tok(raw: string, memeUri: string, ahuStack: string[]): [string, string] {
   // AN END NAMES ITSELF. `pranala`, the `set` firings and the framing sigils write `from=`/`to=` in front of the
   // address, so the value a reader resolves sits past the separator. A token still carrying its parameter
@@ -86,6 +89,13 @@ function tok(raw: string, memeUri: string, ahuStack: string[]): [string, string]
     return [uri, uri + token.slice(idx)];
   }
   if (token.startsWith("lar:///")) return [token, token];
+  // A REALM-NAMED END (`lar://<realm>/<path>`) names a record resting in another realm's wiki: the wire's crossing leg carries
+  // its msg there (lar:///ha.ka.ba/lares/api/pono/papalohe#/delivery). The end keeps its realm; a session form
+  // (`lar://alias:grant@host/…`) carries `:` or `@` in its authority and falls through home.
+  if (REALM_END.test(token)) {
+    const idx = token.indexOf("#");
+    return idx < 0 ? [token, token] : [token.slice(0, idx), token];
+  }
   return [memeUri, memeUri];
 }
 

@@ -62,7 +62,11 @@ A papalohe names a call the house answers with a record, never with a handler ca
 
 A spirit wake reads as a papalohe whose target names a shrine stream and whose subscribable reads `om`.
 
-''Standing.'' The reaction router fires the source end (`tm-verse-event` at wiki scope on a record change) and drops `toUri` and `subscribable`; the wire pass that lands the target's msg stands owed ([[reaction-protocol|lar:///ha.ka.ba/lararium/mesh/reaction-protocol#/production-dispatch-path]]). No production caller of `subscribe`, `subscribeByFn` or `subscribeOnce` stands.
+''Standing.'' The reaction router fires the source end (`tm-verse-event` at wiki scope on a record change) and keeps the graph; kilo's `wire` pass lands the target's msg (`wire-pass.ts`, `wirePass`), only where the wiki's kilo pointer names `wire`, and the router stands the `wire-dark` witness while a wire stands and the pointer omits it ([[kilo#/passes|lar:///ha.ka.ba/lares/docs/pono/spirit-circle/kilo#/passes]]).
+
+''The crossing.'' A `to` naming another realm (`lar://<realm>/<path>`, the realm-named address) reads as a target resting in that realm's wiki. The pass writes only its own wiki, so it lands the msg HERE under the target's local address (`lar:///<path>/msg/<subscribable>/<slug>`) carrying `place` `<realm>`; the crossing hand (`papalohe-cross.ts`, armed by `modules/papalohe-cross` in every wiki) hears that msg and carries it whole along Path M: one `tm-verse-event` carrying the verb `tiddler-put` (`recipe` the place), which the island kernel posts as `IslandMsg_Event` and the vessel's `VerbDispatcher` takes through `placeVerb`; the far wiki holds the same record, and its own kilo and branches hear it. The hand lays its receipt (`crossed`, the head it carried), so one head crosses once ([[reaction-graph#/yin-collapse-target|lar:///ha.ka.ba/lares/api/pono/reaction-graph#/yin-collapse-target]]). A msg under a `#/slot` crosses no door (a fragment address joins its family through its parent's text), so a crossing wire names a root or a plain record as its `to`.
+
+No production caller of `subscribe`, `subscribeByFn` or `subscribeOnce` stands.
 
 <<~/ahu>>
 
@@ -143,6 +147,6 @@ The wire's web: [[kilo|lar:///ha.ka.ba/lares/docs/pono/spirit-circle/kilo]] rout
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;N66ZDDqCOrexHUqczKoITq6RbIU2xc6uyefesUeOxKs`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;rgdpB-gEkSWATmR03iQHlkxCjQdq_WXmOLFnwpJKEF8`>>
 
 <<^ code=`&#x0004;` to=`?`>>
