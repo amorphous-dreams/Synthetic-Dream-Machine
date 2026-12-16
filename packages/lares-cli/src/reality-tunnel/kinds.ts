@@ -409,7 +409,7 @@ export const tomlTableForeign = (table: string) => (cur: string | null): string 
 };
 
 /** `[table] key = value`, with every other line of the table standing. */
-export const tomlTableKey = (table: string, key: string, value: string | number): Transform => (cur) => {
+export const tomlTableKey = (table: string, key: string, value: string | number | boolean): Transform => (cur) => {
   const text = cur ?? "";
   if (tomlTableForeign(table)(cur)) return cur;
   const t = (tomlTryParse(text) ?? {})[table] as Json | undefined;

@@ -389,7 +389,7 @@ export async function answer(ask, launch = run, probe = readiness, provision = p
   if (refused) return refused;
   // ONE BENCH BINDS ONE WORKER ARM: its branch names the arm's own bearing (`bench/<pet>/<t1.t2.t3>`), so a bench another body
   // still works refuses `bench-branch-held` and nothing starts; a second wake on the same pin and bearing answers `standing` upstream.
-  // A DOORS-ONLY BODY TAKES NO BENCH: it holds no shell and no file tool, and its harness reads a bench as an untrusted project
+  // A DOORS-ONLY BODY TAKES NO BENCH: it holds no file tool and a shell narrowed to `lares`, and its harness reads a bench as an untrusted project
   // whose MCP servers it never loads, so a lanai body in a bench holds no door at all. It starts at the forge's home instead,
   // where the house's doors stand in its own config; its log lands there under `.lares/`.
   let cwd = ask.cwd, receipt;

@@ -59,7 +59,7 @@ EVERY YANG NAMES ITS YIN (the operator's ruling of that name in the memory stage
 <<has entity=`arg` name=`current` params=`takes/word ~ the current the body draws, <family>/<model>`>>
 <<has entity=`arg` name=`depth` params=`takes/count ~ how many agents the arm admits at once`>>
 <<has entity=`arg` name=`bench` params=`takes/host-path ~ the bench the instance works in`>>
-<<has entity=`arg` name=`doors-only` params=`takes/switch ~ true starts the body on the lanai, the lares door alone and no shell or file tool; the forge hands it to the launch cap as doors-only=true`>>
+<<has entity=`arg` name=`doors-only` params=`takes/switch ~ true starts the body on the lanai with both of Iris's hands (the lares seat and a shell that reaches `lares` alone) and no file tool; the forge hands it to the launch cap as doors-only=true`>>
 ```
 
 <<~/ahu>>
@@ -134,6 +134,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;Ppp5SV0LeuAtyi9zPzXS4Gi8GVwGYgxr1E3LimD_Iqc`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;nnN4riA99VwrfEx0YO2bcTzg48gMK5e-gypcsjTZEQg`>>
 
 <<^ code=`&#x0004;` to=`?`>>

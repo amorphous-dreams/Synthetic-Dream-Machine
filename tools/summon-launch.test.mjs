@@ -10,7 +10,7 @@ import { join } from "node:path";
 import { createHash } from "node:crypto";
 import assert from "node:assert/strict";
 import { EventEmitter } from "node:events";
-import { EWER_SETTINGS, LAUNCH_CAPS, LaunchRefused, WAKE_LINE, claudeProjectEnv, codexPreflight, launchPlan, run, wakeLineOfStream, wakeOfLine } from "./summon-launch.mjs";
+import { EWER_SETTINGS, LANAI_CODEX_RULES, LAUNCH_CAPS, LaunchRefused, WAKE_LINE, bothHands, claudeProjectEnv, codexPreflight, launchPlan, run, wakeLineOfStream, wakeOfLine } from "./summon-launch.mjs";
 import * as core from "../packages/lararium-mesh/dist/spirit-summons.js";
 
 const HASH = "ab".repeat(32);
@@ -257,13 +257,13 @@ test("a pool signal with no live window starts and names the stale signal; a win
 // ---- the lanai launch: doors-only per harness (a reader or surveyor wakes at place=lanai with no bench) ----
 const LARES_ONLY = { mcpServers: { lares: { command: "lares", args: ["mcp", "aho"] } } };
 
-test("doors-only claude-cli mounts the lares server alone, keeps only the two web tools, and refuses every other call", () => {
+test("doors-only claude-cli mounts the lares server alone, keeps a shell narrowed to `lares` and the two web tools, and refuses every other call", () => {
   const argv = launchPlan({ cap: "claude-cli", prompt: LINE, model: "haiku", doorsOnly: true }).argv;
   assert.ok(argv.includes("--strict-mcp-config"));
   assert.deepEqual(JSON.parse(argv[argv.indexOf("--mcp-config") + 1]), LARES_ONLY);
-  assert.equal(argv[argv.indexOf("--tools") + 1], "WebSearch,WebFetch");
+  assert.equal(argv[argv.indexOf("--tools") + 1], "Bash,WebSearch,WebFetch");
   const allowed = argv.slice(argv.indexOf("--allowedTools") + 1, argv.indexOf("--permission-mode"));
-  assert.deepEqual(allowed, ["mcp__lares", "WebSearch", "WebFetch"]);
+  assert.deepEqual(allowed, ["mcp__lares", "Bash(lares:*)", "WebSearch", "WebFetch"]);
   assert.equal(argv[argv.indexOf("--permission-mode") + 1], "dontAsk");
   // Iris's ewer rides the porch's body as its PostToolUse hook, at this checkout's own script.
   assert.deepEqual(JSON.parse(argv[argv.indexOf("--settings") + 1]), EWER_SETTINGS);
@@ -272,15 +272,15 @@ test("doors-only claude-cli mounts the lares server alone, keeps only the two we
   assert.ok(!argv.some((a) => /^--dangerously/.test(a)));
 });
 
-test("doors-only codex turns the shell tool off, mounts the lares server and stays out of danger-full-access", () => {
+test("doors-only codex keeps its shell, mounts the lares server and stays out of danger-full-access", () => {
   const argv = launchPlan({ cap: "codex-cli", prompt: LINE, doorsOnly: true }).argv;
   const confs = argv.flatMap((a, i) => (argv[i - 1] === "-c" ? [a] : []));
-  assert.ok(confs.includes("features.shell_tool=false"));
+  assert.ok(!confs.includes("features.shell_tool=false"), "a porch body holds Iris's CLI hand");
   assert.ok(confs.includes('mcp_servers.lares.command="lares"'));
   assert.ok(confs.includes('mcp_servers.lares.args=["mcp","aho"]'));
   assert.ok(confs.includes('mcp_servers.lares.default_tools_approval_mode="approve"'), "the door's writes run under approval never");
   const disabled = argv.flatMap((a, i) => (argv[i - 1] === "--disable" ? [a] : []));
-  assert.deepEqual(disabled, ["unified_exec", "apps", "plugins", "hooks", "mcp_lazy_stdio_startup"], "no exec tool, no connector, plugin or hook tool rides a porch body, and the lares server starts with the body");
+  assert.deepEqual(disabled, ["apps", "plugins", "hooks", "mcp_lazy_stdio_startup"], "no connector, plugin or hook tool rides a porch body, and the lares server starts with the body");
   assert.ok(argv.includes("--ephemeral"), "no rollout file a shared home could read stale");
   assert.ok(!argv.includes("danger-full-access"));
   assert.equal(argv[argv.indexOf("-s") + 1], "read-only");
@@ -290,12 +290,13 @@ test("doors-only codex turns the shell tool off, mounts the lares server and sta
   assert.ok(!launchPlan({ cap: "codex-cli", prompt: LINE }).argv.includes("--search"), "the forge launch shape stays as it stood");
 });
 
-test("doors-only copilot-cli limits the tool list to the lares server and mounts it by --additional-mcp-config", () => {
+test("doors-only copilot-cli limits the tool list to the lares server and a shell narrowed to `lares`, and mounts the server by --additional-mcp-config", () => {
   const plan = launchPlan({ cap: "copilot-cli", prompt: LINE, model: "claude-haiku-4.5", doorsOnly: true });
   const argv = plan.argv;
   assert.equal(plan.bin, "copilot");
   assert.deepEqual(JSON.parse(argv[argv.indexOf("--additional-mcp-config") + 1]), LARES_ONLY);
-  assert.equal(argv[argv.indexOf("--available-tools") + 1], "lares");
+  assert.deepEqual(argv.slice(argv.indexOf("--available-tools") + 1, argv.indexOf("--allow-tool")), ["lares", "bash", "read_bash", "stop_bash"]);
+  assert.deepEqual(argv.slice(argv.indexOf("--allow-tool") + 1), ["lares", "shell(lares:*)"]);
   assert.ok(argv.includes("--disable-builtin-mcps"));
   assert.ok(argv.includes("--no-ask-user"));
   assert.equal(argv[argv.indexOf("--model") + 1], "claude-haiku-4.5");
@@ -424,4 +425,31 @@ test("every forge body holds the lares server: Claude by --mcp-config beside its
   assert.deepEqual(JSON.parse(claude[at + 1]).mcpServers.lares, { command: "lares", args: ["mcp", "aho"] });
   const codex = launchPlan({ cap: "codex-cli", prompt: LINE }).argv;
   assert.ok(codex.includes('mcp_servers.lares.command="lares"') && codex.includes("mcp_lazy_stdio_startup"));
+});
+
+// ---- both hands (lar:///ha.ka.ba/memory/rulings/every-agent-holds-both-hands): every launch shape, read from the table itself ----
+test("every launch shape holds both of Iris's hands: the CLI reachable and the lares seat named, started with the body", () => {
+  const shapes = [
+    ...Object.keys(LAUNCH_CAPS).filter((cap) => cap !== "copilot-cli").map((cap) => ({ cap, doorsOnly: false })),
+    ...Object.keys(LAUNCH_CAPS).map((cap) => ({ cap, doorsOnly: true })),
+  ];
+  assert.equal(shapes.length, 5, "the forge's two shapes and the lanai's three");
+  for (const { cap, doorsOnly } of shapes) {
+    const hands = bothHands(cap, launchPlan({ cap, prompt: LINE, doorsOnly }).argv);
+    assert.deepEqual(hands, { cli: true, seat: true, eager: true }, `${cap}${doorsOnly ? " (lanai)" : ""} holds both hands`);
+  }
+});
+
+test("the both-hands reader sees a missing hand: a shell turned off, a lazy seat, a tool list without the shell", () => {
+  assert.equal(bothHands("codex-cli", ["exec", "-c", "features.shell_tool=false", "-c", 'mcp_servers.lares.command="lares"', "-c", 'mcp_servers.lares.args=["mcp","aho"]', "--disable", "mcp_lazy_stdio_startup"]).cli, false);
+  assert.equal(bothHands("codex-cli", ["exec", "-c", 'mcp_servers.lares.command="lares"', "-c", 'mcp_servers.lares.args=["mcp","aho"]']).eager, false);
+  assert.deepEqual(bothHands("claude-cli", ["-p", "x", "--mcp-config", JSON.stringify(LARES_ONLY), "--tools", "WebSearch,WebFetch", "--allowedTools", "mcp__lares", "--permission-mode", "dontAsk"]), { cli: false, seat: true, eager: true });
+  assert.equal(bothHands("claude-cli", ["-p", "x", "--permission-mode", "bypassPermissions"]).seat, false);
+  assert.equal(bothHands("copilot-cli", ["-p", "x", "--additional-mcp-config", JSON.stringify(LARES_ONLY), "--available-tools", "lares", "--allow-tool", "lares"]).cli, false);
+});
+
+test("the lanai's Codex rule lets `lares` run unasked and names no other command", () => {
+  assert.match(LANAI_CODEX_RULES, /pattern = \["lares"\]/);
+  assert.match(LANAI_CODEX_RULES, /decision = "allow"/);
+  assert.equal((LANAI_CODEX_RULES.match(/prefix_rule\(/g) ?? []).length, 1);
 });

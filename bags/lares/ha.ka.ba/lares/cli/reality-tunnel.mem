@@ -441,7 +441,17 @@ id = "codex.mcp-seat"
 host = "codex"
 kind = "toml-mcp"
 file = ".codex/config.toml"
-what = "Codex reaches memory through the lares seat"
+what = "Codex reaches memory through the lares seat, `[mcp_servers.lares]` naming `lares mcp aho`; `codex.mcp-eager` starts it with the session"
+
+[[home]]
+id = "codex.mcp-eager"
+host = "codex"
+kind = "toml-table-key"
+file = ".codex/config.toml"
+table = "features"
+key = "mcp_lazy_stdio_startup"
+value = false
+what = "Codex starts the lares seat with the session: 0.178 starts a stdio MCP server lazily and lists its tools only once the model asks for them by name, so a body that never asks reads \"no tool stands\" (2026-12-16: the same wake drew no lares call lazy, four eager). Codex 0.178 holds no per-server key for it, so the house turns the feature off in `[features]`; every host Codex session, and every forge body whose `~/.codex` binds the host's, starts the seat eager"
 
 [[home]]
 id = "codex.docker-rules"
@@ -560,6 +570,19 @@ A fire that wakes into the house ends through `lares spirit hum <pet> file=-`: t
 
 <<~/ahu>>
 
+<<~ ahu slot=`#/both-hands`>>
+
+!! Both hands ~ every body holds the CLI and the seat
+
+[[lar:///ha.ka.ba/memory/rulings/every-agent-holds-both-hands]]: every body the house wakes reaches it through BOTH of Iris's faces, the `lares` CLI and the lares MCP seat, and neither stands in for the other. The tunnel holds each home's half:
+
+* ''The CLI hand'' ~ `bin.lares` links `lares` onto the home's PATH; `claude.doors-allow` lets Claude run it (`Bash(lares:*)`).
+* ''The seat'' ~ `claude.mcp-seat`, `codex.mcp-seat`, `copilot.mcp-seat`, `vscode.mcp-seat`, each naming `lares mcp aho`; `codex.mcp-eager` starts Codex's seat with the session, since Codex 0.178 lists a lazily started server's tools only once the model asks for them by name.
+* ''Where the tunnel cannot reach'' ~ a lanai room stands a fresh harness home per stream (`CLAUDE_CONFIG_DIR`, `CODEX_HOME`), so its launch argv carries both hands itself (`tools/summon-launch.mjs`). A forge body's `~/.codex`, `~/.claude` and `~/.copilot` bind the host's own, so the host's `lares home tend` tends them. Its `~/.claude.json` stands unbound, so its Claude launch names the seat by `--mcp-config`.
+* ''The witness'' ~ `tools/summon-launch.test.mjs` reads every launch shape, and `packages/lares-cli/tests/reality-tunnel.test.ts` reads this fence, for both hands: the seat named and started eager, and the CLI reachable.
+
+<<~/ahu>>
+
 <<~ ahu slot=`#/the-proofs`>>
 
 !! The proofs
@@ -587,6 +610,6 @@ A fire that wakes into the house ends through `lares spirit hum <pet> file=-`: t
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;br6VUKJpLFj_b7qFJkqk3sJefk_-I_uKawLoqosqbJs`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;zdcuxa60Jdarut8BINpoLFZ1mD7Qmy5Gi2oB13nUCvg`>>
 
 <<^ code=`&#x0004;` to=`?`>>

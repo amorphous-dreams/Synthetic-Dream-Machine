@@ -469,6 +469,42 @@ describe("the home radius", () => {
     expect(JSON.parse(readFileSync(join(h.native, ".copilot/settings.json"), "utf8"))).toEqual({ commandHistoryMaxSize: 1000, model: "m" });
   });
 
+  it("Codex starts the lares seat with the session: the tend turns the lazy start off in [features], keeps every other feature, and converges", async () => {
+    const root = clone();
+    const h = homes();
+    writeFileSync(join(h.native, ".codex/config.toml"), "model = \"m\"\n\n[features]\nmcp_lazy_stdio_startup = true\nhooks = true\n");
+    const l = ledger();
+    await tend(homeItems({ repo: root, homes: h, mcp: MCP, claudeCli: false }), l);
+    const toml = readFileSync(join(h.native, ".codex/config.toml"), "utf8");
+    expect(toml).toContain("mcp_lazy_stdio_startup = false");
+    expect(toml).not.toContain("mcp_lazy_stdio_startup = true");
+    expect(toml).toContain("hooks = true");
+    expect(toml).toContain("[mcp_servers.lares]");
+    expect((await tend(homeItems({ repo: root, homes: h, mcp: MCP, claudeCli: false }).filter((i) => i.host === "codex"), l)).wrote).toEqual([]);
+    // A config that holds no [features] table gains one.
+    const bare = homes();
+    await tend(homeItems({ repo: root, homes: bare, mcp: MCP, claudeCli: false }), ledger());
+    expect(readFileSync(join(bare.native, ".codex/config.toml"), "utf8")).toMatch(/\[features\]\nmcp_lazy_stdio_startup = false\n/);
+  });
+
+  it("both hands, read from the tunnel itself: every agent host holds a seat naming `lares mcp aho` and the CLI on its home's PATH", () => {
+    const d = declared(REPO);
+    const ids = new Set(d.home.map((s) => s.id));
+    for (const host of ["claude", "codex", "copilot"]) {
+      expect(d.home.some((s) => s.host === host && /mcp/.test(s.kind)), `${host} holds the seat`).toBe(true);
+    }
+    const eager = d.home.find((s) => s.id === "codex.mcp-eager")!;
+    expect([eager.kind, eager["table"], eager["key"], eager["value"]]).toEqual(["toml-table-key", "features", "mcp_lazy_stdio_startup", false]);
+    expect(ids.has("bin.lares")).toBe(true);
+    expect(d.home.find((s) => s.id === "claude.doors-allow")!["values"]).toEqual(expect.arrayContaining(["Bash(lares:*)", "mcp__lares__*"]));
+    // The seats the home tend writes name the aho verb alone.
+    const root = clone();
+    const h = homes();
+    const seats = homeItems({ repo: root, homes: h, mcp: { command: "lares", args: ["mcp", "aho"], env: {} }, claudeCli: false }).filter((i) => /mcp-seat/.test(i.id));
+    expect(seats.map((i) => i.id).sort()).toEqual(expect.arrayContaining(["claude.mcp-seat", "codex.mcp-seat", "copilot.mcp-seat"]));
+    for (const i of seats.filter((x) => x.transform)) expect(i.transform!(null)).toMatch(/"lares"[\s\S]*"mcp",\s*"aho"/);
+  });
+
   it("hooks and the bin link aim at the main clone, and a tend converges", async () => {
     const root = clone();
     const h = homes();
