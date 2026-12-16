@@ -5286,6 +5286,12 @@ async function prepareNodeBootOn(
       floorKey: floorKeyRefusal,
       // The hand's store records rest in the vessel's sealed custody entry (`hand-store-wiki`), never in a document.
       handStoreWiki: custodyHandStoreWiki(),
+      // PŪLAMA HEARS THE LEI: each lei act's face board lands in the herm's state layer, as the restand proposal rides (kilo's pulama pass).
+      leiBoard: async (v) => {
+        const activation = await wikiActivation.ensureActive(HERM_WIKI_SLUG);
+        if (!activation.ok) throw new Error(`${activation.cause}: ${activation.detail}`);
+        return vmManager.placeWikiVerb(HERM_WIKI_SLUG, v);
+      },
       // The key side of a removal answers a SOVEREIGN vessel alone: the facts read the sealed roster, and a
       // floor's island holds no veil.
       ...(sovereign ? { seatDuties: (facts) => askSeatDutiesAsVessel(facts).answer } : {}),

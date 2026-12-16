@@ -19,11 +19,15 @@ module-type: startup
  *   talos (`../talos-ears.ts`, lar:///ha.ka.ba/memory/rulings/talos-ears-folds-into-kilo): a run fact, a heard record or the
  *       pointer moving runs `talosPass`; the forge wiki's pointer names it. Talos's judgment (`../talos-gates.ts`) seats at
  *       `$tw.lares.talos`; the host side feeds it (`../wave-shore.ts`).
+ *   pulama (`../pulama-pass.ts`): a lei board (`$:/state/lares/pulama/board/h<face>`, the vessel's lei act landing it), a lei view
+ *       or the pointer moving runs `pulamaPass`; the herm wiki's pointer names it. Each live lei's view stands; each whose lei left
+ *       the board burns.
  */
 import { DIALS_ROOT } from "../flowstate-dials.js";
 import { proposePass, waveOutOfBand, HELD_OUT_MAP, LANE_HEAD, PROPOSAL, SEAT, STREAM, WAVE, type KiloWiki } from "../kilo.js";
 import { passesOf, placePass, sourceOf, KILO_POINTER, PLACE } from "../kilo-place.js";
 import { talosPass, HEARD, RUN, TALOS_PASS } from "../talos-ears.js";
+import { pulamaPass, PULAMA_BOARD, PULAMA_LEI, PULAMA_PASS } from "../pulama-pass.js";
 import * as gates from "../talos-gates.js";
 import type { LaresTw5Extension } from "../types/lares-globals.js";
 import type { TW5Instance } from "../types/tiddlywiki.js";
@@ -83,13 +87,15 @@ export function standKilo(wiki: KiloTw5Wiki): (changes: Record<string, unknown>)
       // a wave inside its band, with no proposal standing over it, asks no pass
       || (t.startsWith(WAVE) && (waveOutOfBand(view.get(t)) || view.get(`${PROPOSAL}wave/${t.slice(WAVE.length)}`) !== undefined)));
     const hearing = passes.has(TALOS_PASS) && (pointer || titles.some((t) => t.startsWith(RUN) || t.startsWith(HEARD)));
-    if (!placing && owed.length === 0 && !proposing && !hearing) return;
+    const lending = passes.has(PULAMA_PASS) && (pointer || titles.some((t) => t.startsWith(PULAMA_BOARD) || t.startsWith(PULAMA_LEI)));
+    if (!placing && owed.length === 0 && !proposing && !hearing && !lending) return;
     busy = true;
     try {
       // A place or the pointer moving re-reads every shrine source; a source moving reads itself alone.
       if (placing || owed.length > 0) placePass(view, placing ? undefined : owed);
       if (proposing) proposePass(view);
       if (hearing) talosPass(view);
+      if (lending) pulamaPass(view);
     } finally { busy = false; }
   };
   wiki.addEventListener("change", hear);

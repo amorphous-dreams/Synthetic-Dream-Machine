@@ -65,6 +65,7 @@
  * Meme: lar:///ha.ka.ba/lararium/mesh/membership-doctrine#/the-invite
  */
 
+import { leiBoardVerb, type LeiGiver, type LeiShowLine } from "@lararium/mesh/pulama-board";
 import { routingString } from "./routing-arg.js";
 import { takeWardTicket, type WardCredential } from "./ward-credential.js";
 import { WardRefused } from "@lararium/mesh/ward-slots";
@@ -155,6 +156,8 @@ async function standsAsHerm(): Promise<boolean> {
 /** What the entries read off their holder. */
 export interface StoreDoorDeps {
   readonly storageDir: string;
+  /** Pūlama hears the lei: each lei act's face board rides into the herm wiki (`@lararium/mesh/pulama-board`); absent on a direct act. */
+  readonly leiBoard?: (verb: ReturnType<typeof leiBoardVerb>) => Promise<unknown>;
   readonly casDir?: string;
   readonly restartWiki?: (wiki: string) => Promise<void>;
   readonly sealHome:   string;
@@ -469,7 +472,8 @@ function storeDoorVerbsBare(deps: StoreDoorDeps): Record<StoreDoorVerb, Entry> {
   const promoteVerb = (action: PromoteCommandRequest["action"], args: Readonly<Record<string, unknown>>) =>
     runPromoteVerb({ repo, ...opt("catalogUrl", deps.catalogUrl), ...opt("face", int(args["face"])), action, args, casDir: deps.casDir ?? casDirForStorage(storageDir), ...opt("restartWiki", deps.restartWiki), ...opt("ward", wardOf(args)) });
   const handStoreVerb = (action: "show" | "lei-kui" | "lei-unstring" | "lei-restring", args: Readonly<Record<string, unknown>>) =>
-    runHandStoreVerb({ repo, ...opt("catalogUrl", deps.catalogUrl), ...opt("face", int(args["face"])), action, args, ...opt("wiki", deps.handStoreWiki), ...opt("ward", wardOf(args)) });
+    runHandStoreVerb({ repo, ...opt("catalogUrl", deps.catalogUrl), ...opt("face", int(args["face"])), action, args, ...opt("wiki", deps.handStoreWiki), ...opt("ward", wardOf(args)),
+      ...opt("board", deps.leiBoard ? async (face: number, leis: readonly LeiShowLine[], act: string, giver: LeiGiver) => deps.leiBoard!(leiBoardVerb(face, leis, act, giver)) : undefined) });
   const riteVerb = (action: RiteAction, args: Readonly<Record<string, unknown>>) =>
     runRiteVerb({ repo, ...opt("catalogUrl", deps.catalogUrl), ...opt("face", int(args["face"])), action, args, ...opt("wiki", deps.handStoreWiki) });
   return {
