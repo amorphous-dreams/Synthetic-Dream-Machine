@@ -255,8 +255,8 @@ export function resolveLaresSurface(clone: string): LaresMcpCommand | null {
 
 /** The door child's entry: `dist/src/mcp-door.js` beside this module in a build; from source (a test), the package's own build. */
 export function doorEntry(): string {
-  const here = fileURLToPath(new URL(".", import.meta.url));
-  return /[\\/]dist[\\/]src[\\/]?$/.test(here) ? join(here, "mcp-door.js") : join(here, "..", "dist", "src", "mcp-door.js");
+  const beside = fileURLToPath(new URL("./mcp-door.js", import.meta.url));
+  return /[\\/]dist[\\/]src[\\/]mcp-door\.js$/.test(beside) ? beside : join(beside, "..", "..", "dist", "src", "mcp-door.js");
 }
 
 /** The ports the door child's resolution reads; a test plants its own. */

@@ -120,7 +120,7 @@ describe.skipIf(wikiSkip)(`$tw.lares.meme — the in-VM face${skipNote}`, () => 
     const flat = (engine.$tw as unknown as { lares: Record<string, unknown> }).lares;
     expect(Object.keys(flat).sort()).toEqual([
       "afford", "applyNalu", "applyNaluCrest", "call", "isApplyingNalu",
-      "meme", "nalu", "talos", "watch", "worldlineCompareVm", "worldlineTrajectoryVm",
+      "meme", "nalu", "reactionGraph", "talos", "watch", "worldlineCompareVm", "worldlineTrajectoryVm",
     ]);
   });
 });
