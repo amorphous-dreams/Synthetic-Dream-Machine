@@ -263,8 +263,8 @@ export function twinOnly(fields: Readonly<Record<string, string>>, address: stri
 }
 /**
  * THE TWIN BURNS AT THE FAR HUM: where the stream that hums crossed to another island, its home title (in the shrine's own
- * recipe) burns when it reads twin-only. A home record that took words or fields of its own stays: it no longer reads as residue
- * of the crossing alone. Softly: a refused burn never stops the hum. Answers whether it burned.
+ * recipe) burns when it reads twin-only. A home record that took words or fields of its own stays: it holds more than the crossing
+ * laid. Softly: a refused burn never stops the hum. Answers whether it burned.
  */
 async function twinBurns(ctx: Pick<SummonCtx, "door" | "soft">, at: StreamRef & { readonly recipe: string }): Promise<boolean> {
   if (at.recipe === RECIPE) return false;

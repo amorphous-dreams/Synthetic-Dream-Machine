@@ -21,8 +21,8 @@
  *   the crest    `lar:///ha.ka.ba/shrine/sprite/talos/crest-<key>` itself. KAIROS: its own landing, after its flight has read
  *                the answer.
  *   unlanded     a crest the hand answered `refused` or `held` (`UNLANDED_BREATHS`): its verdict closed its stream and its flight
- *                read it, yet nothing of it landed. KAIROS: a later landing of any head on a branch it carried. The set it judged
- *                no longer stands once one of its branches moves to the trunk, and a head still owed rides again in a newer crest.
+ *                read it, yet nothing of it landed. KAIROS: a later landing of any head on a branch it carried. A branch that moves to
+ *                the trunk breaks the set it judged, and a head still owed rides again in a newer crest.
  *   would-burn   the dry list on a crest record. KAIROS: the next landing blanks it.
  *
  * FIRST LIVE RUN DRY: until Talos's `#/kulana` carries a line `burn: live`, a landing burns nothing and writes what it would
