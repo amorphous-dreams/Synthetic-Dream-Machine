@@ -40,7 +40,7 @@ const short = (rev) => String(rev ?? '').slice(0, 10);
 export function raiseGate({ head, house, rite, forgeMoves, bodies, pending = false }) {
   if (sameRevision(head, house)) return { act: 'answer', fields: { breath: 'answered', answer: `raised ${short(house)}`, why: pending ? `the rite this hand began stood the house on ${short(head)}` : 'the house already stands on the head; no rite ran' } };
   if (rite) return { act: 'hold', why: `a rite already runs (${rite})` };
-  // ONCE PER HEAD, ACROSS KEEPERS: a raise marked `raising` whose rite no longer runs and whose house never reached the head
+  // ONCE PER HEAD, ACROSS KEEPERS: a raise marked `raising` whose rite runs nowhere and whose house stands short of the head
   // ended unanswered (the keeper itself stood again mid-raise); it answers refused, never a second rite.
   if (pending) return { act: 'answer', fields: { breath: 'answered', answer: `refused the rite begun for ${short(head)} ended unanswered`, why: `the house reads ${short(house) || 'unread'}` } };
   if (forgeMoves !== false) {
