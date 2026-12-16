@@ -111,6 +111,10 @@ Every door answers on one of five bands (`packages/lararium-mesh/src/door-band.t
 * ''asks'' ~ a person's hand answers (a hand act, a route, a pending removal); the line names what answers it and who may, and the call names the command for a real terminal, since no value a seat fills approves a hand act.
 * ''void'' ~ a named refusal with its runnable cure (#/refusal).
 
+''Standing at `iris.bands.ride-the-has-line`:'' every answer the one call stamps (`stampAnswer` in `packages/lararium-tw5/src/modules/call.ts`) carries `band/<band>` once, after its carrier stamps and before its tagline: the band a door names on its answer (`band`, as the oracle cast names `asks`), else `answered`. The envelope carries `voice: {name, office, seat, uri}`, the door's address, `door`, the seat that ran it (`registry`, `host` or `seat`) and the carrier that shaped it.
+
+''Owed:'' no door yet names `admitted` or `owed` (no outbox stands, #/outbox), so every answer that names no band reads `answered`; answers that bypass the one call (custody frames, the glass port, the CLI's own house-down reads) carry no band; `voice` names one hop and no relay trace rides it yet.
+
 <<~/ahu>>
 
 <<~ ahu slot=`#/refusal`>>
@@ -130,14 +134,19 @@ A refusal answers on `band/void` in the answer's own order: the has line names t
 * ''Where the door knows no exact fix,'' the cure reads the carrier that refused (`<<~ lares get=`<carrier>` mu=`relate`>>`): a read always runs, so a refusal never strands its reader and never fabricates a fix.
 * ''The refusing voice'' rides the envelope (`voice`, its relay trace beside it), never the human line, so the ruling "a refusal speaks in the voice that refused" holds in the field a reader can parse.
 
+''Standing at `iris.bands.ride-the-has-line`:'' every refusal the one call carries answers on `band/void` (`CallRefusal.band`, its has line as `has`, its cure as `cure`); a door's own refusal (a reactor's `VerbRefusal`) rides the same shape, its cure reading the carrier that refused where the door names none, its code and its extra facts kept.
+
+''Owed:'' a refusal names the word the caller spelled where the call refused before it routed (an unknown param refuses at bind, so its has line names `get`, not the address); a door whose prose already names its own cure keeps that cure inside the detail while its `cure` reads the carrier; a refusal carries no `voice` yet, since an error crosses the wire with its code and line alone.
+
 <<~ ahu slot=`#/refusal/template`>>
 
 !!! The refusal template
 
-Every call refusal's line renders through this template in the VM, read through the caller's stack, so a layer above canon re-shapes every refusal's line by seating this slot. The variables: `reason` (the code), `detail` (what stands in the way, one line), `cure` (the cure as a call sigil, blank where the door knows none); each prints as text, so a cure's sigil reads as written.
+Every call refusal's line renders through this template in the VM, read through the caller's stack, so a layer above canon re-shapes every refusal's line by seating this slot. The variables: `has` (the refusal's has line whole: the address asked, `band/void refused/<code>`, what stands in the way as its tagline), `reason` (the code), `detail` (what stands in the way, one line), `cure` (the cure as a call sigil, blank where the door knows none); each prints as text, so a cure's sigil reads as written. The line leads with the has line and the cure follows it on its own line, the answer's own order.
 
 ```text/vnd.tiddlywiki template
-<$text text=<<reason>>/>: <$text text=<<detail>>/><$list filter="[<cure>!is[blank]]" variable="_">; cure: <$text text=<<cure>>/></$list>
+<$text text=<<has>>/><$list filter="[<cure>!is[blank]]" variable="_">
+<$text text=<<cure>>/></$list>
 ```
 
 <<~/ahu>>
@@ -208,6 +217,6 @@ Iris-Sprite stands as a Spirit the way every Spirit stands (<<~ loulou uri=`lar:
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;AvrUoT04qdSQ-YNjrFAVx9X6lo0WS9uDRRWh_B5d5pU`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;IuwGFxgTFw-8JTy7oDxXhEyb4UjaQZa0V7ZXNKKRR9g`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -380,18 +380,24 @@ export function makeCallReactor(table: VerbTable, source: CallSource): VerbReact
         }
         return { bound: false };
       } catch (fault) {
-        throw await voicedRefusal(fault, reader, source.voice);
+        throw await voicedRefusal(fault, reader, source.voice, words.join(" "));
       }
     }
     if (verb === "") throw new Error("call: name args.verb (a verb word, a skin spelling or an affordance address) or args.sigil (a whole call sigil)");
     const reader = await source.readerOf(ctx, params);
+    // A REFUSAL NAMES THE ADDRESS ASKED: the routed address once the plan stands, else the word the caller spelled; a door's own
+    // refusal cures by reading the carrier that refused.
+    let asked = verb;
+    let carrier: string | undefined;
     try {
       const plan = planCall(reader, verb, params, surface, source.now);
+      asked = plan.address;
+      carrier = plan.carrier;
       const receipt = reader.receiptOf(plan.carrier);
       const answer = plan.host ? hostAnswer(plan, receipt) : muAnswer(stampAnswer(await runPlan(table, plan, ctx), plan.address, receipt), plan);
       return await voicedAnswer(answer, reader, source.voice);
     } catch (fault) {
-      throw await voicedRefusal(fault, reader, source.voice);
+      throw await voicedRefusal(fault, reader, source.voice, asked, carrier);
     }
   };
 }
