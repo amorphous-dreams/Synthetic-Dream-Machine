@@ -3,7 +3,8 @@
  * Vulcan's hands stand in a place (tools/forge-reap.mjs reaps benches, tools/forge-launch.mjs answers asks); its decisions stand
  * here. The pass takes its reads as arguments and touches no host, disk or clock: every host fact arrives as a record a hand laid.
  * It reads the bench facts and the wake msgs, proposes reap or keep for each bench as a msg record aimed at the hand (ruling
- * lar:///ha.ka.ba/memory/rulings/one-msg-shape), and writes only what lacks. A bench goes by recorded state alone (its pid and
+ * lar:///ha.ka.ba/memory/rulings/one-msg-shape), a stream in Vulcan's own shrine (lar:///ha.ka.ba/memory/rulings/a-sprite-keeps-a-shrine),
+ * and writes only what lacks. A bench goes by recorded state alone (its pid and
  * start tick read live by the hand, an open wake, an unlanded head, unsaved work), never by age.
  *
  * Records:
@@ -12,8 +13,9 @@
  *       (live, closed or none: the hand's read of the bench's pid and start tick), `landed` (yes/no), and `place` where the hand
  *       stands across a place boundary. `<key>` hashes the bench path (`benchKeyOf`).
  *   `lar:///ha.ka.ba/memory/wake/<…>` the wake msgs: `bench` and `returned` name which bench a wake holds open.
- *   `lar:///ha.ka.ba/memory/forge/vulcan/<key>` the proposal the pass writes: `to` (the bench), `from` (this pass), `caused-by`
- *       (the digest of the reads that decided it; one proposal per from + caused-by + to), `listenable` (`bench-fact`),
+ *   `lar:///ha.ka.ba/shrine/sprite/vulcan/bench-<key>` the proposal the pass writes, one act stream of Vulcan's shrine:
+ *       `msg-to` (the bench), `msg-from` (this pass), `caused-by`
+ *       (the digest of the reads that decided it; one proposal per msg-from + caused-by + msg-to), `listenable` (`bench-fact`),
  *       `subscribable` (`reap` or `keep`), `why`, `wake-open`, and `place` carried from the fact.
  *
  * The open-ask read the forge keeper runs (`askOf`) stands here too: which records ask the forge, and what each asks.
@@ -21,11 +23,13 @@
 
 export const STAGE = "lar:///ha.ka.ba/memory/";
 export const BENCH_FACT = `${STAGE}forge/bench/`;
-export const PROPOSAL = `${STAGE}forge/vulcan/`;
+/** Vulcan's shrine: its root stands as canon in the lares bag; each bench's proposal lands as its act stream `<shrine>/bench-<key>`. */
+export const VULCAN_SHRINE = "lar:///ha.ka.ba/shrine/sprite/vulcan";
+export const PROPOSAL = `${VULCAN_SHRINE}/bench-`;
 export const WAKE = `${STAGE}wake/`;
-/** Where the talos pass lands its crest msgs (talos-ears.ts `CREST`); the land hand reads them here. */
-export const CREST = `${STAGE}crest/`;
-/** The pass's own address: every proposal names it `from`. */
+/** Where the talos pass lands its crest msgs, streams of Talos's shrine (talos-ears.ts `CREST`); the land hand reads them here. */
+export const CREST = "lar:///ha.ka.ba/shrine/sprite/talos/crest-";
+/** The pass's own address: every proposal names it `msg-from`. */
 export const VULCAN_FROM = "lar:///ha.ka.ba/lararium/kilo/vulcan";
 /** The tags an ask carries: a wake a body answers, a crest msg the talos pass sends the land hand. */
 export const WAKE_TAG = "wake";
@@ -129,7 +133,7 @@ export function proposalOf(fact: Fields, wakes: readonly WakeHold[]): Record<str
   ].join("\n");
   return {
     title: proposalTitle(bench),
-    to: bench, from: VULCAN_FROM, "caused-by": digestOf(reads),
+    "msg-to": bench, "msg-from": VULCAN_FROM, "caused-by": digestOf(reads),
     listenable: "bench-fact", subscribable: decision[0] === "reap" ? "reap" : "keep",
     why: decision[1], "wake-open": open ? "yes" : "no",
     ...(fact["place"] ? { place: fact["place"] } : {}),

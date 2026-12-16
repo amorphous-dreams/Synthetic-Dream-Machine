@@ -2515,7 +2515,7 @@ describe.skipIf(wikiSkip)(`the dials reach every seat: one call shape on the mcp
 describe.skipIf(wikiSkip)(`the machina's voice: answers and refusals render through Iris-Sprite's templates${skipNote}`, () => {
   test("RED: with her canon shrine standing, an answer's human line reads its has line and a refusal reads code, detail and cure byte for byte; a working-layer edit of #/refusal/template changes the next refusal's line, and no line prints her name", async () => {
     const r = await callRig();
-    const text = canonFile("spirit/iris-sprite.mem");
+    const text = canonFile("afford/ha.ka.ba/shrine/sprite/iris.mem");
     r.engine.ingestCarrier(headTitleOf(text), text, { "$origin-bag": CANON });
     const got = await r.call("get", { title: "Note 04" });
     expect(got["human"]).toBe(got["has"]);
