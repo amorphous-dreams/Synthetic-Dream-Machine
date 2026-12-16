@@ -73,6 +73,9 @@ function walkForEdges(nodes: MemeAstNode[], memeUri: string, ahuStack: string[],
 // Token resolution: "?" → current URI/socket; "#frag" → URI+frag; lar:/// absolute
 // ---------------------------------------------------------------------------
 
+/** An island-named address: `lar://<island>/<path>`, the island word as the island book reads it (`ISLAND_WORD`). */
+const ISLAND_END = /^lar:\/\/[a-z][a-z0-9-]{0,62}\/[^/]/;
+
 function tok(raw: string, memeUri: string, ahuStack: string[]): [string, string] {
   // AN END NAMES ITSELF. `pranala`, the `set` firings and the framing sigils write `from=`/`to=` in front of the
   // address, so the value a reader resolves sits past the separator. A token still carrying its parameter
@@ -86,6 +89,13 @@ function tok(raw: string, memeUri: string, ahuStack: string[]): [string, string]
     return [uri, uri + token.slice(idx)];
   }
   if (token.startsWith("lar:///")) return [token, token];
+  // AN ISLAND-NAMED END (`lar://<island>/<path>`, lar:///ha.ka.ba/memory/rulings/who-at-island) names a record THERE, on the
+  // island the reader calls `<island>`: the wire's crossing hand carries its msg there (lar:///ha.ka.ba/lares/api/pono/papalohe#/delivery).
+  // The end keeps its island; a session form (`lar://alias:grant@host/…`) carries `:` or `@` in its authority and falls through home.
+  if (ISLAND_END.test(token)) {
+    const idx = token.indexOf("#");
+    return idx < 0 ? [token, token] : [token.slice(0, idx), token];
+  }
   return [memeUri, memeUri];
 }
 

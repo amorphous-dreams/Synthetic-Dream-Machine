@@ -71,7 +71,26 @@ export function papaloheMsgTitle(b: Pick<WireBinding, "fromUri" | "toUri" | "lis
   return `${b.toUri}${PAPALOHE_MSG_SEGMENT}${b.subscribable}/${hash53(`${b.fromUri}\0${b.listenable}`)}`;
 }
 
-/** Deliver the wires of one changed uri: one msg under each target, only where it lacks. Answers the titles it wrote. */
+/** An island-named address: `lar://<island>/<path>` (the island word as the island book reads it; a session form's authority
+ *  carries `:` or `@` and never matches). */
+const ISLAND_ADDRESS = /^lar:\/\/([a-z][a-z0-9-]{0,62})\/([^/].*)$/;
+
+/**
+ * THE CROSSING: a wire end naming an island (`lar://<island>/<path>`, lar:///ha.ka.ba/memory/rulings/who-at-island) reads as its
+ * local address (`lar:///<path>`) at `place` `<island>`. Every other end answers null: it rests in this wiki, and its msg lands
+ * here. The island word names a standpoint, never a realm or a recipe: the crossing hand reads the space it reaches through the
+ * island book. Pure.
+ */
+export function crossingOf(uri: string): { readonly place: string; readonly local: string } | null {
+  const m = ISLAND_ADDRESS.exec(uri);
+  return m ? { place: m[1]!, local: `lar:///${m[2]!}` } : null;
+}
+
+/**
+ * Deliver the wires of one changed uri: one msg under each target, only where it lacks. A target on another island lands its msg
+ * HERE, under the target's local address, carrying `place` (the island word): the crossing hand (`papalohe-cross.ts`) carries
+ * that record whole to the space the island book reads for it, and no pass writes past its own wiki. Answers the titles it wrote.
+ */
 export function deliverWires(wiki: WireWiki, graph: Pick<WireGraph, "bindingsFrom">, uri: string): string[] {
   const source = wiki.fields(uri);
   if (!source) return [];
@@ -79,10 +98,13 @@ export function deliverWires(wiki: WireWiki, graph: Pick<WireGraph, "bindingsFro
   const written: string[] = [];
   for (const b of graph.bindingsFrom(uri)) {
     if (b.toUri === uri) continue;
-    const title = papaloheMsgTitle(b);
+    const crossing = crossingOf(b.toUri);
+    const to = crossing?.local ?? b.toUri;
+    const title = papaloheMsgTitle({ ...b, toUri: to });
     if (title === uri) continue;
     if (wiki.fields(title)?.["caused-by"] === head) continue;
-    wiki.put({ title, "msg-from": b.fromUri, "msg-to": b.toUri, listenable: b.listenable, subscribable: b.subscribable, "caused-by": head });
+    wiki.put({ title, "msg-from": b.fromUri, "msg-to": to, listenable: b.listenable, subscribable: b.subscribable, "caused-by": head,
+      ...(crossing ? { place: crossing.place } : {}) });
     written.push(title);
   }
   return written;

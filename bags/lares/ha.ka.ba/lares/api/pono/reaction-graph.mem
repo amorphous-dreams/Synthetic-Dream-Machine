@@ -173,6 +173,8 @@ Vessel receives `IslandMsg_Event` → routes to `VerbDispatcher` via `placeVerb(
 Outcome tiddler written to shared admin CRDT. CRDT convergence = distributed promise.
 Promise-pipelining law: islands fire without waiting for vessel ACK.
 
+''What rides it today.'' Two verb legs fire on this path: the router's `lares-dispatch` summon (a DOM click's verb record), and the papalohe crossing hand (`papalohe-cross.ts`): a wire whose `to` names an island (`lar://<island>/<path>`) lands its msg in the source wiki carrying `place`, and the hand fires one `tm-verse-event` carrying `tiddler-put` (`recipe` the space the island book reads for that island), so the msg lands whole in the far wiki ([[papalohe#/delivery|lar:///ha.ka.ba/lares/api/pono/papalohe#/delivery]]). The summon leg still rides inside the router; its split into a hand beside `kairos-bridge` stays owed ([[kilo#/open|lar:///ha.ka.ba/lares/docs/pono/spirit-circle/kilo#/open]]).
+
 !!! `fireSync` — test surface only
 
 `fireSync` on `ReactionGraph` ships for unit tests and in-memory fixtures.
@@ -208,6 +210,6 @@ The routing table's web: [[reaction-protocol|lar:///ha.ka.ba/lararium/mesh/react
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;JO_9lJmwIx41p22Pg4AntthC4XHxyq-TOTUJaHyiRss`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;nEqzsndiv0RLHK7oihChxh8U3DlKXxEUzSnbvR5q69Q`>>
 
 <<^ code=`&#x0004;` to=`?`>>
