@@ -8,7 +8,7 @@ cacheable     = true
 namespace     = "&#x0950; &#x0901;"
 role          = "invariant: within-island reaction dispatch substrate — ReactionGraph, ReactionBinding, ReactionHandler, extractReactionBindings; scope boundary = one TW5 wiki instance"
 source-file   = "packages/lararium-mesh/src/reaction-graph.ts"
-source-sha256 = "sha256:7385ecd5eb4bb2df75ff7309f52e3ece42c0c79f360de81992afeee7801abe9a"
+source-sha256 = "sha256:cca6d92ff8eec6d0e1da1a6241d5af58c52cad4a23cd0913bf3eba2b2ad5f50a"
 tags          = ["api/pono/meme"]
 title         = "lar:///ha.ka.ba/lararium/mesh/reaction-protocol"
 type          = "text/memetic-wikitext+tiddlywiki"
@@ -169,6 +169,6 @@ The binding's web: [[kumu-device|lar:///ha.ka.ba/lararium/mesh/kumu-device]] dec
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;VCsJSRADlgzeen4GvKfQNuhsL6k9z7LKOrbsxh7DVek`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;sdTq6GCyMBrxoM2SlGHjEioyKd_18dQ2or-XBx-ro_w`>>
 
 <<^ code=`&#x0004;` to=`?`>>
