@@ -1693,8 +1693,9 @@ for (const [name, shim] of shims) {
     const kept = await run(shim, ["up"], { env: { ...MOUNTS, ...same } });
     assert.equal(kept.status, 0, kept.stderr);
     assert.match(kept.calls, /up -d --wait lares$/m, kept.calls);
-    assert.match(kept.stderr, /raise: forge-node stays standing: its image and service definition stand unmoved/);
-    assert.match(kept.stderr, /raise: lares stays standing/);
+    assert.match(kept.stderr, /raise: forge-node stands: its image unmoved \(feedface\), its service definition unmoved/);
+    assert.match(kept.stderr, /raise: lares stands: its image unmoved/);
+    assert.match(kept.stderr, /raise: images: unmoved lares, forge-node$/m, "the kukulu names which images moved");
     const moved = await run(shim, ["up"], { env: { ...MOUNTS, ...same, FAKE_FORGE_TARGET_HASH: "f2" } });
     assert.match(moved.calls, /up -d --wait lares forge-node$/m);
     assert.match(moved.stderr, /raise: recreates forge-node: its service definition moved/);

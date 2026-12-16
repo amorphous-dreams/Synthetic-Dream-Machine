@@ -349,6 +349,51 @@ async function probeOnce(probes, signal) {
   return bodies ? { ok: true, bodies } : { ok: true };
 }
 
+// THE DOOR RIDES THROUGH THE VESSEL'S RESTART (forge.outlives.the-raise): a raise that recreates the vessel leaves its socket gone
+// for the span of its boot, and a wake read in that span once refused `forge-relation-broken` ("no lares daemon at …sock") while
+// the vessel came up. A wake whose door reads broken now waits for the socket's return, paced, within a bound, and names the
+// wait on its receipt: returned, it reads the house again and starts; never returned, it refuses as before, the wait named.
+/** How long a wake waits for the vessel's socket to return before it refuses (a vessel boot reads well inside it). */
+export const DOOR_RETURN_BOUND_MS = 180_000;
+/** How often the waiting wake dials the socket. */
+export const DOOR_RETURN_PACE_MS = 2_000;
+const pause = (ms, signal) => new Promise((resolve) => {
+  const t = setTimeout(resolve, ms);
+  signal?.addEventListener("abort", () => { clearTimeout(t); resolve(); }, { once: true });
+});
+/** Wait for the door's socket to answer again: `{ returned, waitedMs }`. The asker's leaving (`signal`) ends the wait unreturned. */
+export async function waitDoorReturn({ alive = socketAnswers, bound = DOOR_RETURN_BOUND_MS, pace = DOOR_RETURN_PACE_MS, sleep = pause, now = Date.now, signal = undefined } = {}) {
+  const start = now();
+  for (;;) {
+    if (signal?.aborted) return { returned: false, waitedMs: now() - start };
+    if (await alive().catch(() => false)) return { returned: true, waitedMs: now() - start };
+    if (now() - start >= bound) return { returned: false, waitedMs: now() - start };
+    await sleep(pace, signal);
+  }
+}
+/**
+ * A probe that rides the door through a restart: where `probe` reads the door broken, it waits for the socket's return
+ * (`wait`) and reads once more; the receipt carries `doorWait` either way, and an unreturned door's refusal names its wait.
+ */
+export function rideDoor(probe = readiness, { wait = waitDoorReturn, say = (line) => console.log(`forge: ${line}`) } = {}) {
+  return async (probes, signal) => {
+    const ready = await probe(probes, signal);
+    if (ready?.ok !== false || ready.relation !== "door") return ready;
+    say("the door's socket reads gone (a vessel restarting under a raise?); the wake waits for its return");
+    const waited = await wait({ signal });
+    const doorWait = { ...waited, seconds: Math.round(waited.waitedMs / 1000) };
+    if (!waited.returned) {
+      say(`the door never returned in ${doorWait.seconds}s; the wake refuses`);
+      return { ...ready, doorWait, message: `${ready.message} The wake waited ${doorWait.seconds}s for the vessel's socket to return, and it never did.` };
+    }
+    say(`the door returned after ${doorWait.seconds}s; the wake reads the house again`);
+    const again = await probe(probes, signal);
+    return { ...again, doorWait };
+  };
+}
+/** The forge's own probe for a wake: readiness, riding the door through a vessel restart. */
+export const wakeReadiness = rideDoor(readiness);
+
 // A wake for body X refuses with X's name and why when X holds no ground; the other bodies still wake.
 export function bodyRefusal(ready, cap) {
   const ground = ready?.bodies?.[cap];
@@ -405,6 +450,7 @@ export async function answer(ask, launch = run, probe = readiness, provision = p
     if (typeof receipt.pid === "number") await markBody(cwd, ask, receipt.pid);
     receipt = { ...receipt, bench: cwd, branch };
   }
+  if (receipt && ready.doorWait) receipt = { ...receipt, doorWait: ready.doorWait };
   return receipt ? receipt : { ok: false, code: "launch-cap-failed", message: "launch-cap-failed: the cap answered no receipt; whether a process started stands unknown." };
 }
 
@@ -486,6 +532,8 @@ export function answerFields(open, result) {
   return {
     breath: "om", bench: result.bench ?? open.ask.cwd,
     ...(typeof result.branch === "string" ? { branch: result.branch } : {}), ...(typeof result.pid === "number" ? { pid: String(result.pid) } : {}), ...(typeof result.log === "string" ? { log: result.log } : {}),
+    // A wake that rode the door through a vessel restart names its wait on the stream.
+    ...(typeof result.doorWait?.seconds === "number" ? { "door-waited": `${result.doorWait.seconds}s` } : {}),
   };
 }
 
@@ -619,7 +667,7 @@ export async function talosHandsHere({ checkout = "/checkout", repos = "/lar/rea
 }
 
 /** Answer one open ask, and where a body starts, hear its child's end on the same record (after the answer lands). */
-export async function actOn(open, put = putAnswer, { launch = run, probe = readiness, provision = provisionBench, back = handBack, standing = standingOf, tail = logTail, talos = async (o, p) => walkLand(o, { ...(await talosHandsHere()), put: p }), rests = streamRests } = {}) {
+export async function actOn(open, put = putAnswer, { launch = run, probe = wakeReadiness, provision = provisionBench, back = handBack, standing = standingOf, tail = logTail, talos = async (o, p) => walkLand(o, { ...(await talosHandsHere()), put: p }), rests = streamRests } = {}) {
   if (open.kind === "land") { await talos(open, put); return; }
   let answered, result; const landed = new Promise((resolve) => { answered = resolve; });
   // The child's end, after the answer lands: a body that died without its return lands `refused` with its why; any other hums and
