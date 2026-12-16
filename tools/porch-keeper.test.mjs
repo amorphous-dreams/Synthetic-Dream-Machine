@@ -88,3 +88,59 @@ test('only the streams wake the porch, and a shore names the island (the space) 
   assert.equal(wakesMoved('ha.ka.ba/memory/land/abc.tid'), false);
   assert.equal(wakesMoved('ha.ka.ba/memory/owed/abc.tid'), false);
 });
+
+// ONE KEEPER PER HOUSE (porch.stands.beside-each-raise): the owner record under run/porch, read by the kernel's word; no clock.
+import { claimPorch, porchStanding, standPorch, porchRun, PORCH_OWNER, PORCH_LOG, laresCall } from './porch-keeper.mjs';
+import { readFile, symlink } from 'node:fs/promises';
+test('a keeper claims an empty porch, refuses a living other keeper, and replaces a dead one', async () => {
+  const house = await mkdtemp(join(tmpdir(), 'porch-claim-'));
+  try {
+    assert.deepEqual(porchStanding(house), { state: 'dark', why: 'no keeper stood' });
+    const alive = new Set([101]);
+    const probe = pid => alive.has(pid);
+    assert.equal(claimPorch(house, { pid: 101, start: '7', host: 'h', probe }).ok, true);
+    assert.equal(porchStanding(house, { probe, host: 'h' }).state, 'standing');
+    const second = claimPorch(house, { pid: 202, start: '9', host: 'h', probe });
+    assert.equal(second.ok, false, 'a second keeper never stands beside a living one');
+    assert.equal(second.held.pid, 101);
+    alive.delete(101);
+    assert.equal(porchStanding(house, { probe, host: 'h' }).state, 'dark', 'a dead keeper reads dark');
+    assert.equal(claimPorch(house, { pid: 202, start: '9', host: 'h', probe }).ok, true, 'a dead keeper\'s record gives way');
+    assert.equal(JSON.parse(await readFile(join(porchRun(house), PORCH_OWNER), 'utf8')).pid, 202);
+    assert.equal(porchStanding(house, { probe: () => true, host: 'other' }).state, 'dark', 'another host\'s record reads dark by name');
+  } finally { await rm(house, { recursive: true, force: true }); }
+});
+test('the stand stops the living keeper, then starts one detached on the release cli/current names, its log in run/porch', async () => {
+  const house = await mkdtemp(join(tmpdir(), 'porch-stand-'));
+  try {
+    const release = join(house, 'cli', 'abc123');
+    await mkdir(join(release, 'packages', 'lares-cli', 'bin'), { recursive: true });
+    await writeFile(join(release, 'packages', 'lares-cli', 'bin', 'lares.mjs'), '');
+    await symlink('abc123', join(house, 'cli', 'current'));
+    const alive = new Set([101]);
+    claimPorch(house, { pid: 101, start: '7', host: 'h', probe: pid => alive.has(pid) });
+    await writeFile(join(porchRun(house), PORCH_LOG), 'the last raise\'s lines\n');
+    const killed = [], started = [];
+    const r = await standPorch({ house, keeper: '/k/porch-keeper.mjs', env: { PATH: '/bin' }, host: 'h', paceMs: 1,
+      probe: pid => alive.has(pid), kill: (pid, sig) => { killed.push([pid, sig]); alive.delete(pid); },
+      start: (cmd, argv, opts) => { started.push({ cmd, argv, opts }); return { pid: 303, unref() {} }; } });
+    assert.deepEqual(killed, [[101, 'SIGTERM']]);
+    assert.equal(r.replaced, 101);
+    assert.equal(r.pid, 303);
+    assert.equal(started.length, 1);
+    assert.deepEqual(started[0].argv, ['/k/porch-keeper.mjs']);
+    assert.equal(started[0].opts.detached, true);
+    assert.equal(started[0].opts.env.LAR_ROOT, house);
+    assert.equal(started[0].opts.env.PORCH_RELEASE, r.release);
+    assert.equal(started[0].opts.env.LARES_BIN, join(r.release, 'packages', 'lares-cli', 'bin', 'lares.mjs'));
+    assert.match(r.release, /abc123$/);
+    assert.equal(await readFile(join(porchRun(house), PORCH_LOG), 'utf8'), '', 'the stand truncates the last keeper\'s log');
+    const quiet = await standPorch({ house: await mkdtemp(join(tmpdir(), 'porch-cold-')), keeper: '/k', env: {}, start: () => ({ pid: 9 }) });
+    assert.equal(quiet.replaced, null);
+    assert.equal(quiet.release, null, 'no release cut: the keeper takes the host lares');
+  } finally { await rm(house, { recursive: true, force: true }); }
+});
+test('the keeper calls the release bin where the stand named one, else the host lares', () => {
+  assert.deepEqual(laresCall({ LARES_BIN: '/r/lares.mjs' }), [process.execPath, ['/r/lares.mjs']]);
+  assert.deepEqual(laresCall({}), ['lares', []]);
+});

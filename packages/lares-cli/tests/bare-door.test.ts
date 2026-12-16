@@ -7,6 +7,7 @@
  */
 import { describe, test, expect, vi } from "vitest";
 import { MU_CARRY_ORDER, APERTURE_RANKS } from "@lararium/tw5";
+import { readPorchStanding } from "../src/standing-report.js";
 import { BARE_ADDRESS, FACE_PINS, HOUSE_PINS, bareAsk, cmdBare, keysLine, pinsOf, statusHostDoor, viewDoors, type HouseReaders } from "../src/commands/bare.js";
 import { actHostDoor, seatHostDoor } from "../src/commands/act.js";
 
@@ -145,7 +146,7 @@ describe("bare `lares` reads mu=00 aperture=beat", () => {
     expect(pulse.said[0]).toContain("aperture/2/pulse");
     const measure = rig();
     await cmdBare({ aperture: "measure" }, measure.readers, DOORS);
-    expect(measure.said.filter((l) => l.startsWith("  ") && !l.startsWith("  <<~")).length, "one indented line per field").toBe(5);
+    expect(measure.said.filter((l) => l.startsWith("  ") && !l.startsWith("  <<~")).length, "one indented line per field, the porch beside the rest").toBe(6);
     expect(measure.said.join("\n")).toContain("`lares shore` names the lag");
     let helped = 0;
     const theme = rig();
@@ -203,5 +204,32 @@ describe("status, one call road: a call reaching the status address runs the bar
     seatHostDoor(BARE_ADDRESS, door);
     expect(actHostDoor(BARE_ADDRESS)).toBe(door);
     expect(actHostDoor("lar:///no.such.door")).toBeNull();
+  });
+});
+
+describe("the porch stands beside the hearth (porch.stands.beside-each-raise)", () => {
+  test("RED: the status names the porch at beat and measure, from the reader the host holds", async () => {
+    const r = rig();
+    const readers: HouseReaders = { ...r.readers, porch: () => "porch: standing (keeper 42)" };
+    await cmdBare({}, readers, DOORS);
+    expect(r.said.join("\n")).toContain("porch: standing");
+    const wide = rig({ lit: false });
+    await cmdBare({ aperture: "measure" }, { ...wide.readers, porch: () => "porch: dark (keeper 42 gone; the next raise stands one)" }, DOORS);
+    expect(wide.said.join("\n"), "a dark hearth still reads its porch").toContain("  porch: dark (keeper 42 gone");
+    const none = rig();
+    await cmdBare({ aperture: "measure" }, none.readers, DOORS);
+    expect(none.said.join("\n")).toContain("porch: unread");
+  });
+
+  test("RED: the porch reads by the kernel's word on its owner record: standing, gone, foreign, unread", () => {
+    const rec = JSON.stringify({ pid: 42, start: "7", host: "h" });
+    const room = () => true;
+    expect(readPorchStanding("/house", () => rec, () => true, "h", room)).toBe("porch: standing (keeper 42)");
+    expect(readPorchStanding("/house", () => rec, () => false, "h", room)).toMatch(/^porch: dark \(keeper 42 gone/);
+    expect(readPorchStanding("/house", () => rec, () => true, "other", room)).toMatch(/^porch: dark \(its owner record names host h/);
+    expect(readPorchStanding("/house", () => { throw new Error("ENOENT"); }, () => true, "h", room)).toMatch(/^porch: dark \(no keeper stood/);
+    expect(readPorchStanding("/house", () => "{", () => true, "h", room)).toMatch(/unreadable/);
+    expect(readPorchStanding("/house", () => rec, () => true, "h", () => false)).toMatch(/^porch: unread \(no run room here/);
+    expect(readPorchStanding(null)).toBe("porch: unread (no house root named)");
   });
 });
