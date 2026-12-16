@@ -11,7 +11,7 @@ import { tmpdir } from "node:os";
 import { spawnSync } from "node:child_process";
 import {
   COMPACTION_DISPLAY, COMPACTION_WORD, OBSERVE_BUDGET_MS, OM_BUDGET_MS, PRECOMPACT_CHARS, WAKE_CEILING_MS, busy, compactionAsk, FILING, filingOf, handbackPetOf, handbackWho, inHouse,
-  omContext, omSourceOf, petOf, precompactText, readState, sessionPet, stateDirOf, statePathOf, stopStep, holdsPet, titleLine, titleMismatch, trueUpText, updateState, wakePet, TRUE_UP_EVERY,
+  omContext, omSourceOf, ordersArgvOf, ordersContext, petOf, precompactText, readState, sessionPet, stateDirOf, statePathOf, stopStep, holdsPet, titleLine, titleMismatch, trueUpText, updateState, wakePet, TRUE_UP_EVERY,
 } from "../.claude-plugin/hooks/lares-spirit-core.mjs";
 
 const sourceDir = resolve(import.meta.dirname, "..", ".claude-plugin", "hooks");
@@ -26,6 +26,15 @@ test("the pure parts", async (t) => {
     assert.equal(omContext("p", { stdout: JSON.stringify({ ok: true, data: { text: "the record" } }), code: 0 }), "the record");
     assert.match(omContext("p", null), /no answer inside the wake's budget; read it by hand: lares spirit om p/);
     assert.match(omContext("p", { stdout: JSON.stringify({ ok: false, error: { code: "spirit-unknown", message: "spirit-unknown: no record" } }), code: 3 }), /spirit-unknown: no record; read it by hand/);
+  });
+  await t.test("the orders' line reads apart into the get's argv, single quotes held whole; any other shape reads none", () => {
+    assert.deepEqual(ordersArgvOf("worn: h1\nyour orders: lares get title='lar:///ha.ka.ba/x/it'\\''s a stream' recipe=forge face=1\nclose"), ["get", "title=lar:///ha.ka.ba/x/it's a stream", "recipe=forge", "face=1", "json=true"]);
+    assert.equal(ordersArgvOf("your orders: lares get title=x; rm -rf /"), null);
+    assert.equal(ordersArgvOf("your orders: lares get recipe=forge"), null);
+    assert.equal(ordersArgvOf("the card, no orders"), null);
+    assert.equal(ordersContext({ stdout: JSON.stringify({ ok: true, data: { title: "t", tiddler: { fields: { text: " go \n" } } } }) }), "your orders, read whole (t):\ngo");
+    assert.equal(ordersContext({ stdout: JSON.stringify({ ok: false, error: { message: "no tiddler" } }) }), null);
+    assert.equal(ordersContext(null), null);
   });
   await t.test("om reads every source the harness names, an unknown one as a startup", () => {
     for (const source of ["startup", "resume", "clear", "compact", "fork"]) assert.equal(omSourceOf(source), source);
@@ -545,6 +554,24 @@ test("the hooks, spawned whole", async (t) => {
       const out = JSON.parse(codexOm(`iris-sprite-awakens@${STREAM}`, CODEX_IN));
       assert.deepEqual(out, { hookSpecificOutput: { hookEventName: "SessionStart", additionalContext: "Lares spirit om · iris-sprite-awakens: the card" } });
       assert.deepEqual(calls().split("\n").filter(Boolean), [`spirit om iris-sprite-awakens stream=${STREAM} source=startup instance=01a2801e-61ae json=true`]);
+    });
+    await t.test("codex om: RED the fold alone named the orders' get line and the body hummed wordless; GREEN the stream's WORDS ride beneath the fold, read on the same hand", () => {
+      reset();
+      const TITLE = "lar:///ha.ka.ba/shrine/spirit/iris-sprite-awakens/codex.om-hook.seats";
+      const fold = `stream: ${STREAM}\nyour orders: lares get title=${TITLE} recipe=forge face=1\nclose: hum`;
+      const record = JSON.stringify({ ok: true, data: { title: TITLE, tiddler: { fields: { title: TITLE, text: "carry the realm read; tests red without, green with" } } } });
+      plant({ "spirit om iris-sprite-awakens": om(fold, { pet: "iris-sprite-awakens" }), [`get title=${TITLE} recipe=forge face=1 json=true`]: record });
+      const told = JSON.parse(codexOm(`iris-sprite-awakens@${STREAM}`, CODEX_IN)).hookSpecificOutput.additionalContext;
+      assert.ok(told.startsWith(fold), "the fold rides whole, its get line intact");
+      assert.equal(told, `${fold}\n\nyour orders, read whole (${TITLE}):\ncarry the realm read; tests red without, green with`);
+      assert.deepEqual(calls().split("\n").filter(Boolean), [
+        `spirit om iris-sprite-awakens stream=${STREAM} source=startup instance=01a2801e-61ae json=true`,
+        `get title=${TITLE} recipe=forge face=1 json=true`,
+      ]);
+      // A miss on the orders' read leaves the fold alone: never a refusal in the body's context, the get line still names it.
+      reset();
+      plant({ "spirit om iris-sprite-awakens": om(fold, { pet: "iris-sprite-awakens" }), "get title=": JSON.stringify({ ok: false, error: { message: "no tiddler" } }) });
+      assert.equal(JSON.parse(codexOm(`iris-sprite-awakens@${STREAM}`, CODEX_IN)).hookSpecificOutput.additionalContext, fold);
     });
     await t.test("codex om: a bare pet mark wakes the pet alone; a refusal comes back naming the read by hand, the stream included", () => {
       reset();
