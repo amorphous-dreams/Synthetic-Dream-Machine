@@ -69,10 +69,19 @@ export function streamRefOf(address: string | null | undefined): StreamRef | nul
   return parts === null ? null : { ...parts, island: m[1] ?? null, address: word };
 }
 /**
- * THE VESSEL-LOCAL LABELS: the spaces this vessel reaches by island petname where no ring stands (a reader binds an island to the
- * space it runs, never through a realm). `forge` names the forge wiki's space on this vessel; the label carries no key.
+ * THE SPACE'S WORD IS ITS RECIPE NAME (crossing.reads.one-book; the operator, 2026-12-16): the authority of `lar://<word>/…` names
+ * a SPACE, a wiki its recipe defines, and the recipe's name serves as its word. `default` names the worn daemon face's memory-stage
+ * wiki, read at read time as whichever face the house wears (the recipe follows the worn face); `forge` the forge wiki. A realm never
+ * stands in the authority: it keeps custody (bags, repos, keys) and leaves the address (lar:///ha.ka.ba/memory/rulings/who-at-island).
  */
-export const ISLAND_SPACES: Readonly<Record<string, string>> = Object.freeze({ forge: "forge" });
+export const HOME_SPACE = "default";
+/**
+ * THE VESSEL-LOCAL LABELS: the spaces this vessel reaches by their word where no ring stands, each bound to the recipe that reaches
+ * it; a label carries no key. THE ONE RESOLVER: every hand that meets `lar://<word>/…` (the CLI's absolute title and the door
+ * child's, the summons' stream address, kilo's `wire` pass crossing in the wiki VM) reads the word through this book alone
+ * (`spaceOfIsland`), never through a realm's index.
+ */
+export const ISLAND_SPACES: Readonly<Record<string, string>> = Object.freeze({ [HOME_SPACE]: HOME_SPACE, forge: "forge" });
 /**
  * THE ISLANDS A READER HOLDS (lar:///ha.ka.ba/memory/rulings/who-at-island#/islands). Where the face's identity ring stands, each
  * label's island takes the ring's PersonaGroup and the stable key it derives for the label's space (`islandKeyOf`, never the recipe

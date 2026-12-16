@@ -679,16 +679,14 @@ describe("the wake names its act (the-wake.names.its-act)", () => {
   });
 });
 
-describe("the realm leads the island (fold.finds.its-shrine)", () => {
-  const index = (held: Record<string, string[]>) => ({ realms: () => Object.keys(held).sort(), wikisOf: (r: string) => held[r] ?? null });
+describe("the island book alone reads a stream's authority (crossing.reads.one-book)", () => {
   const at = "lar://forge/ha.ka.ba/shrine/spirit/cold-reader/a.b.c";
-  test("an authority naming a realm reads through its one wiki before any island", () => {
-    expect(spaceOrRefuse("forge", at, undefined, index({ forge: ["forge-works"] }))).toBe("forge-works");
+  test("the word names a space by its recipe name; hostless reads here", () => {
+    expect(spaceOrRefuse("forge", at)).toBe("forge");
+    expect(spaceOrRefuse("default", at)).toBe("default");
+    expect(spaceOrRefuse(null, at)).toBe("default");
   });
-  test("a realm holding several wikis refuses realm-wiki-unnamed, listing them", () => {
-    expect(() => spaceOrRefuse("forge", at, undefined, index({ forge: ["a", "b"] }))).toThrow(/realm-wiki-unnamed: .*a, b/);
-  });
-  test("a word naming no realm reads as the island the vessel binds", () => {
-    expect(spaceOrRefuse("forge", at, undefined, index({}))).toBe("forge");
+  test("a word naming a realm reads no wiki of it; a word the book binds none to refuses island-out-of-reach", () => {
+    expect(() => spaceOrRefuse("elyncia", at)).toThrow(/island-out-of-reach: .*reaches \(default, forge\)/);
   });
 });

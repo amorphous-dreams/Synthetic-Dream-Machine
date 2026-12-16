@@ -29,7 +29,6 @@ import { SPIRIT_PREFIX, findWorkAct, streamsFilterAt, streamsViewText, workSlotA
 import { NOTE_MAX, readStream } from "@lararium/tw5/stream-entries";
 import { WIRES_FIELD, wiresField, wiresOf } from "@lararium/tw5/kilo-pour";
 import { summonedStream, summonedStreamRef } from "../summoned-stream.js";
-import { liveRealmIndex, type RealmIndex } from "../realm-title.js";
 import { emit } from "../render.js";
 import { DoorUsage, wordOf, type DoorAnswer } from "./door-call.js";
 import type { ParsedArgs } from "../parse-args.js";
@@ -82,15 +81,12 @@ export const FORGE_HOME = "/home/forge";
 /** The forge wiki's recipe: the space this vessel runs for the island a summoned stream breathes on (a vessel-local petname today). */
 export const FORGE_RECIPE = spaceOfIsland(SUMMONS_ISLAND)!;
 /**
- * The wiki a stream's authority reads under on this vessel, or the refusal naming why none answers. THE REALM LEADS
- * (realm.holds.many-wikis; fold.finds.its-shrine): an authority naming a realm on this house reads through that realm's own wikis
- * (the one it holds; of several, the read refuses `realm-wiki-unnamed`, a realm's name never standing as a recipe); a word naming no
- * realm reads as an island this vessel binds; one naming neither refuses `island-out-of-reach`.
+ * The space a stream's island reads under on this vessel, or the refusal naming it out of reach. THE ISLAND BOOK ALONE
+ * (crossing.reads.one-book; who-at-island: realms keep custody and leave the address): the word reads through the vessel's island
+ * book, the one resolver the CLI's absolute titles and the papalohe crossing share; a word it binds no space to refuses
+ * `island-out-of-reach`.
  */
-export function spaceOrRefuse(island: string | null, address: string, book: IslandBook = LOCAL_ISLANDS, index: RealmIndex = liveRealmIndex()): string {
-  const wikis = island === null ? null : index.wikisOf(island);
-  if (wikis !== null && wikis.length === 1) return wikis[0]!;
-  if (wikis !== null && wikis.length > 1) throw new SpiritRefusal("realm-wiki-unnamed", `realm-wiki-unnamed: ${address} names the ${island} realm, which holds ${wikis.length} wikis (${wikis.join(", ")}), and a stream's address names no one of them; read its hostless title with recipe=<${wikis.join("|")}>.`, 4);
+export function spaceOrRefuse(island: string | null, address: string, book: IslandBook = LOCAL_ISLANDS): string {
   const space = spaceOfIsland(island, "default", book);
   if (space === null) throw new SpiritRefusal("island-out-of-reach", `island-out-of-reach: ${address} names the island ${island}, and no space on this vessel answers that petname or key; nothing read. Name a stream here (lar:///…) or on an island this vessel reaches (${book.petnames().join(", ")}).`, 4);
   return space;

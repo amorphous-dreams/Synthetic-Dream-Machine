@@ -90,7 +90,7 @@ function tok(raw: string, memeUri: string, ahuStack: string[]): [string, string]
   }
   if (token.startsWith("lar:///")) return [token, token];
   // AN ISLAND-NAMED END (`lar://<island>/<path>`, lar:///ha.ka.ba/memory/rulings/who-at-island) names a record THERE, on the
-  // island the reader calls `<island>`: the wire's crossing hand carries its msg there (lar:///ha.ka.ba/lares/api/pono/papalohe#/delivery).
+  // island the reader calls `<island>`: kilo's `wire` pass carries its msg there in the same pass (lar:///ha.ka.ba/lares/api/pono/papalohe#/delivery).
   // The end keeps its island; a session form (`lar://alias:grant@host/…`) carries `:` or `@` in its authority and falls through home.
   if (ISLAND_END.test(token)) {
     const idx = token.indexOf("#");
