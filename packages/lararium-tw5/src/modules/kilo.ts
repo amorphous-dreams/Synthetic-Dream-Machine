@@ -22,11 +22,15 @@ module-type: startup
  *   vulcan (`../vulcan-pass.ts`, lar:///ha.ka.ba/shrine/sprite/vulcan #/kulana): a bench fact, a proposal, a disk gauge, a wake
  *       stream or the pointer moving runs `vulcanPass`, which proposes reap or keep per bench in the temp/state plane and clears
  *       what its cause left; the forge wiki's pointer names it, and the reap hand answers the proposals.
+ *   pulama (`../pulama-pass.ts`): a lei board (`$:/state/lares/pulama/board/h<face>`, the vessel's lei act landing it), a lei view
+ *       or the pointer moving runs `pulamaPass`; the herm wiki's pointer names it. Each live lei's view stands; each whose lei left
+ *       the board burns.
  */
 import { DIALS_ROOT } from "../flowstate-dials.js";
 import { proposePass, waveOutOfBand, HELD_OUT_MAP, LANE_HEAD, PROPOSAL, SEAT, STREAM, WAVE, type KiloWiki } from "../kilo.js";
 import { passesOf, placePass, sourceOf, KILO_POINTER, PLACE } from "../kilo-place.js";
 import { talosPass, HEARD, RUN, TALOS_PASS } from "../talos-ears.js";
+import { pulamaPass, PULAMA_BOARD, PULAMA_LEI, PULAMA_PASS } from "../pulama-pass.js";
 import * as gates from "../talos-gates.js";
 import { vulcanPass, BENCH_FACT, DISK, PROPOSAL as VULCAN_PROPOSAL, STREAMS as VULCAN_STREAMS, VULCAN_PASS } from "../vulcan-pass.js";
 import type { LaresTw5Extension } from "../types/lares-globals.js";
@@ -88,7 +92,8 @@ export function standKilo(wiki: KiloTw5Wiki): (changes: Record<string, unknown>)
       || (t.startsWith(WAVE) && (waveOutOfBand(view.get(t)) || view.get(`${PROPOSAL}wave/${t.slice(WAVE.length)}`) !== undefined)));
     const hearing = passes.has(TALOS_PASS) && (pointer || titles.some((t) => t.startsWith(RUN) || t.startsWith(HEARD)));
     const forging = passes.has(VULCAN_PASS) && (pointer || titles.some((t) => t.startsWith(BENCH_FACT) || t.startsWith(VULCAN_PROPOSAL) || t.startsWith(DISK) || t.startsWith(VULCAN_STREAMS)));
-    if (!placing && owed.length === 0 && !proposing && !hearing && !forging) return;
+    const lending = passes.has(PULAMA_PASS) && (pointer || titles.some((t) => t.startsWith(PULAMA_BOARD) || t.startsWith(PULAMA_LEI)));
+    if (!placing && owed.length === 0 && !proposing && !hearing && !forging && !lending) return;
     busy = true;
     try {
       // A place or the pointer moving re-reads every shrine source; a source moving reads itself alone.
@@ -96,6 +101,7 @@ export function standKilo(wiki: KiloTw5Wiki): (changes: Record<string, unknown>)
       if (proposing) proposePass(view);
       if (hearing) talosPass(view);
       if (forging) vulcanPass(view);
+      if (lending) pulamaPass(view);
     } finally { busy = false; }
   };
   wiki.addEventListener("change", hear);

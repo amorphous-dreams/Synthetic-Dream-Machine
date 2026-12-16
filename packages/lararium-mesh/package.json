@@ -660,6 +660,10 @@
       "import": "./dist/floor-offering.js",
       "types": "./dist/floor-offering.d.ts"
     },
+    "./pulama-board": {
+      "import": "./dist/pulama-board.js",
+      "types": "./dist/pulama-board.d.ts"
+    },
     "./floor-pin": {
       "import": "./dist/floor-pin.js",
       "types": "./dist/floor-pin.d.ts"

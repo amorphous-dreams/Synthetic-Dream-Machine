@@ -18,6 +18,7 @@ import { HandStoreRefused, type HandStoreLeiReach, type HandStoreSignerPort, typ
 import { faceRecordsOf } from "@lararium/mesh/face-reading";
 import { handStoreCommand, type HandStoreRequest } from "@lararium/mesh/hand-store-door";
 import { type HandStoreLeiRite } from "@lararium/mesh/hand-store-lei-rite";
+import type { LeiGiver, LeiShowLine } from "@lararium/mesh/pulama-board";
 import { loadFaceFold, nodeWardCosignPortOf, IntentRefused, type FaceFold } from "./intent.js";
 
 export async function runHandStoreVerb(opts: {
@@ -25,6 +26,11 @@ export async function runHandStoreVerb(opts: {
   args: Readonly<Record<string, unknown>>; wiki?: HandStoreWikiPort;
   /** The face's ward route for this act: a lei of either rite signs under it alone (seat-harness#/the-ward). */
   ward?: WardCredential;
+  /**
+   * PŪLAMA HEARS THE LEI (`@lararium/mesh/pulama-board`): after a lei act lands, the face's board (house terms only) rides to the
+   * herm, where kilo's pulama pass derives the live lei's views. A board that cannot land never fails the act it follows.
+   */
+  board?: (face: number, leis: readonly LeiShowLine[], act: string, giver: LeiGiver) => Promise<unknown>;
 }): Promise<Record<string, unknown>> {
   if (!opts.wiki) throw new HandStoreRefused("hand-store-no-daemon", "no standing daemon: the hand's store needs the founded wiki");
   let loaded: FaceFold;
@@ -69,7 +75,7 @@ export async function runHandStoreVerb(opts: {
         ...(opts.args["returns"] !== undefined ? { returns: opts.args["returns"] as number } : {}),
         ...(opts.args["head"] !== undefined ? { head: opts.args["head"] as string } : {}),
         ...(opts.args["confirm"] === true ? { confirm: true } : {}) };
-  return await handStoreCommand(request, {
+  const deps: Parameters<typeof handStoreCommand>[1] = {
     group, face: { group, grant }, signer: signing, epoch: () => face.lineage[face.lineage.length - 1]!.epoch, wiki: opts.wiki,
     // The vessel and lead trust join at the slices that sign roster and lane state; at S1 the hand alone signs.
     trust: { hand: grant, vessel: () => false },
@@ -78,5 +84,13 @@ export async function runHandStoreVerb(opts: {
     who: { kind: "hand", id: signer.key },
     // THE CO-SIGN GATE: a lei waits on a second device of the face where it holds two (seat-harness#/the-hand-store-slices).
     cosign: () => nodeWardCosignPortOf(opts.repo, loaded),
-  });
+  };
+  const answer = await handStoreCommand(request, deps);
+  if (opts.board && request.action !== "show") {
+    try {
+      const shown = await handStoreCommand({ action: "show" }, deps);
+      await opts.board(index, Array.isArray(shown["leis"]) ? shown["leis"] as LeiShowLine[] : [], handRecord ? "lei-land" : opts.action, handRecord ? "pulama" : "hand");
+    } catch (e) { console.warn(`[pulama] the lei board took no update after ${opts.action} (${e instanceof Error ? e.message : String(e)}); the act stands`); }
+  }
+  return answer;
 }

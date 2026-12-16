@@ -33,15 +33,33 @@ Pūlama tends the hearth's fire: the herm's other sprite, acting pono alongside 
 
 !! Where Pūlama stands
 
-''Place.'' The herm. Its hand stands in the pūlama keeper (`$LAR_ROOT/hearth/pulama/`, the pulama container), across a place boundary from every wiki; its pass, like every sprite's, owes a kilo pointer that names it.
+''Place.'' The herm. Its hand stands in the pūlama keeper (`$LAR_ROOT/hearth/pulama/`, the pulama container), across a place boundary from every wiki. Its pass stands as kilo's `pulama` pass (`packages/lararium-tw5/src/pulama-pass.ts`), waking where the wiki's kilo pointer (`lar:///ha.ka.ba/lararium/kau/kilo`) names `pulama`: the herm's.
 
 ''Bounds.'' Pūlama spends no token and holds custody only in its keeper: a key, a lei or a secret never rests in a wiki, this shrine included. A record here speaks of a key in house terms (its face, its state: lit, lent, waiting on an unlock), never its bytes.
 
-''Acts as streams.'' Each act (lending a key, a lei) rests as one stream of this shrine, `lar:///ha.ka.ba/shrine/sprite/pulama/<act>`, carrying the one msg shape (`msg-from`, `msg-to`, `caused-by`, `listenable`, `subscribable`, `place`); the keeper's answer closes it.
+''Hears the lei.'' A lei rests in the vessel's sealed custody, which no wiki reads; so each lei act (a kui, an unstring, a restring, a hand record landed from the keeper) lands ONE board per face in the herm's state layer, `$:/state/lares/pulama/board/h<face>`, replaced whole (`packages/lararium-mesh/src/pulama-board.ts`): the face's live lei, one line each, keyed by a hash of face, rite, branch and tip, so no cid, head or signature crosses. The board names its act (`caused-by`) and its giver (`hand` for the vessel's ward, `pulama` for a record the keeper's hand signed). The cause crosses; the derivation stays (<<~ loulou uri=`lar:///ha.ka.ba/memory/forge/research/causes-cross-derivations-stay`>>).
+
+''Acts as streams, in the state layer.'' The pass derives Pūlama's view of each live lei, ONE record per strung lei, `$:/state/lares/pulama/lei/<key>`, overwritten in place as its returns spend, carrying the one msg shape (`msg-from` the keeper's hand, `msg-to` this shrine, `caused-by` `h<face>/<rite>/<branch>@<key>`, `listenable` lei-strung, `subscribable` unstring, `place` pulama-keeper) and the giver it first heard. A view re-derives from its cause, so it never crosses by CRDT and no per-act ledger accrues.
+
+''Yin by construction, at kairos.'' Each view names its kairos (`lei-unstrings`): the moment its lei leaves the board (unstrung, its returns spent, or the face's board gone), the pass burns it. The board's kairos reads `lei-act`: the next lei act on the face replaces it whole. A raise clears the state layer, and the views re-derive from the next board. No agent burns a view.
+
+* Owed: the vessel's boot feeds each lit face's board once, so a raise re-derives the views at once rather than at the next lei act.
+* Owed: a key's lit state (open under the operator's unlock, closed at the word) crosses the same way, one record per face, burned when the face closes.
+* Owed: the keeper's answer on a view (an unstring asked from the wiki) needs a hand that hears the view's `subscribable`; today an unstring runs at the terminal and the board's next landing burns the view.
+
+<<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/spirit-circle/kilo#/passes`>>
 
 <<~/ahu>>
 
 <<~ ahu slot=`#/streams`>>
+
+<$list filter="[prefix[$:/state/lares/pulama/lei/]sort[title]]" emptyMessage="No lei stands lent.">
+
+!!! <$text text={{{ [all[current]get[rite]addsuffix[ · ]addsuffix{!!branch}] }}}/>
+
+<$view field="text"/>
+
+</$list>
 
 <$list filter="[prefix[lar:///ha.ka.ba/shrine/sprite/pulama/]sort[title]]">
 
@@ -63,6 +81,6 @@ Pūlama tends the hearth's fire: the herm's other sprite, acting pono alongside 
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;usdslRK3nuDm8l5k9dPa8c_b4Qi2qL-Pz28GYcJ7plo`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;OxYkHjA71D1b_qtnfO8Q6ZL6haCemr9JUFfIRijMOKg`>>
 
 <<^ code=`&#x0004;` to=`?`>>
