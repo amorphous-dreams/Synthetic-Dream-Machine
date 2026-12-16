@@ -14,7 +14,7 @@
  * tiddlers class by the island they rest in (`tiddlers/` or `tiddlers-lararium/`). Every module TITLE stays where it stood, so
  * the heleuma anchors that name a module by title never move with the cut.
  *
- * THE CONTESTED LINES, RULED (lar:///ha.ka.ba/memory/rulings/2026-11-24-contested-rows; the test: grammar holds what a stranger's
+ * THE CONTESTED LINES, RULED (the operator, 2026-11-24, the contested-lines ruling in memory/rulings; the test: grammar holds what a stranger's
  * wiki needs to read and render a meme, the house what a Lararium needs to run itself). The grammar keeps the render pair
  * (`modules/meme-project`, `modules/weave`, `filters/project`) and `filters/bag-path` (a pure function of the lar: URI, addressing
  * beside lar-path). The house takes `filters/meme-pin` (this house's law index). `modules/import-floor-upgrader` takes the
@@ -88,7 +88,7 @@ export const GRAMMAR_MODULES: readonly string[] = Object.freeze([
   "modules/deserializer", "modules/meme-ast", "modules/meme-laws", "modules/grammar-cache", "modules/carrier-filetype",
   "lib/memetic-frame", "lib/smol-toml",
   "filters/toml-field", "filters/lar-uri", "filters/lar-path", "filters/lar-kind", "filters/lar-refs", "filters/stack", "filters/all-memes",
-  // the render pair, URI addressing and the import fence (rulings/2026-11-24-contested-rows)
+  // the render pair, URI addressing and the import fence (the operator's 2026-11-24 contested-lines ruling)
   "modules/meme-project", "modules/weave", "filters/project", "filters/bag-path", "modules/import-floor-upgrader",
 ].map((rest) => `${TW5}${rest}`));
 
