@@ -8,7 +8,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { existsSync, watch } from "node:fs";
 import { hostname } from "node:os";
-import { run, LAUNCH_CAPS, bearingWord, streamAddressOf, wakeLineOfStream, wakeOfLine } from "./summon-launch.mjs";
+import { run, LAUNCH_CAPS, capGround, bearingWord, streamAddressOf, wakeLineOfStream, wakeOfLine } from "./summon-launch.mjs";
 import { reap, readBench } from "./forge-reap.mjs";
 import { ownerStanding, processLives, startOf } from "../packages/lararium-mesh/src/owner-lives.ts";
 import { talosWalk, forgeHands } from "./talos-land.mjs";
@@ -287,8 +287,14 @@ async function cutBench(branch, { checkout = "/checkout", repos = "/lar/realms/f
   return cut.bench;
 }
 
+// THE PROBES UNDER THE BREATH (probes.rethink.under-the-breath, 2026-12-16). Each probe once caught a silent failure; the breath now
+// catches most of them on the stream itself, so only what the breath cannot see stands here:
+// * `trust` BURNED: it fetched https://api.openai.com/ before every wake (Claude ones too), so a vendor blip refused every summons. A
+//   body whose network or CA roots fail dies at once, and its end lands `refused` with its own last words (`diedFields`).
+// * `ground` and `door` STAND: the forge's own relations to the house (its shore and its door), local, read before a bench is cut.
+// * `launch caps` reads each cap's own ground (its binary on PATH, its login file), never spawning it: a cap without ground refuses
+//   by name before a bench is cut and installed; a ground that reads true and still fails dies at once, which the breath catches.
 const cures = {
-  trust: "docker compose -f docker-compose.surface.yml up -d --build forge-node",
   ground: "docker compose -f docker-compose.surface.yml up -d --force-recreate forge-node",
   door: "docker compose -f docker-compose.surface.yml start lares",
   "launch caps": "docker compose -f docker-compose.surface.yml up -d --build forge-node",
@@ -304,11 +310,6 @@ async function socketAnswers() {
 // so a busy door never reads as a broken one.
 export const waitExpired = (error) => /stopped waiting after \d+ms/.test(String(error?.stderr ?? error?.message ?? ""));
 const checks = {
-  trust: async ({ signal } = {}) => {
-    await access("/etc/ssl/certs/ca-certificates.crt");
-    await fetch("https://api.openai.com/", { signal });
-    return true;
-  },
   // The forge binds no hearth (it wears only its own room): the ground reads the forge realm's shore and the door's answer.
   ground: async ({ signal } = {}) => {
     await readdir(SHORE);
@@ -318,16 +319,12 @@ const checks = {
     } catch (error) { return waitExpired(error) || (await socketAnswers() ? false : "door"); }
   },
   door: socketAnswers,
-  "launch caps": async ({ signal } = {}) => {
-    // PER BODY: each cap's binary answers or not on its own; the relation reads the map, and the forge stands while one body answers.
-    const answered = {};
-    for (const [cap, { bin }] of Object.entries(LAUNCH_CAPS)) answered[cap] = await exec(bin, ["--version"], { signal }).then(() => true, () => false);
-    return answered;
-  },
+  // PER BODY: each cap's ground reads on its own (true, or the why that names what lacks); the forge stands while one body has ground.
+  "launch caps": async () => Object.fromEntries(Object.keys(LAUNCH_CAPS).map((cap) => [cap, capGround(cap)])),
 };
 
 // A probe ends on its own answer or where the asker leaves (`signal`); no span bounds it.
-// `launch caps` may answer a map of cap -> bool: the relation holds while any body answers, and the map rides the receipt so a wake for a silent body refuses by that body's name.
+// `launch caps` may answer a map of cap -> true | why: the relation holds while any body has ground, and the map rides the receipt so a wake for a groundless body refuses by that body's name and its why.
 // ONE PROBE IN FLIGHT: every ask a shore pass takes shares the house's own probe, so a shore holding many asks dials the ground once,
 // never once per ask (28 asks at a boot once spawned 28 `lares get` that filled the forge's memory and starved its health check).
 const probing = new WeakMap();
@@ -352,11 +349,13 @@ async function probeOnce(probes, signal) {
   return bodies ? { ok: true, bodies } : { ok: true };
 }
 
-// A wake for body X refuses with X's name when X's binary does not answer; the other bodies still wake.
+// A wake for body X refuses with X's name and why when X holds no ground; the other bodies still wake.
 export function bodyRefusal(ready, cap) {
-  if (ready?.bodies?.[cap] !== false) return null;
+  const ground = ready?.bodies?.[cap];
+  if (ground === undefined || ground === true) return null;
   const bin = Object.hasOwn(LAUNCH_CAPS, cap) ? LAUNCH_CAPS[cap].bin : cap;
-  return { ok: false, code: "forge-body-broken", cap, message: `forge-body-broken: the ${cap} body (${bin}) did not answer \`${bin} --version\` in the forge; nothing started. Its host binary needs a live bind: docker compose -f docker-compose.surface.yml up -d --force-recreate forge` };
+  const why = typeof ground === "string" ? ground : `\`${bin}\` holds no ground in the forge`;
+  return { ok: false, code: "forge-body-broken", cap, message: `forge-body-broken: the ${cap} body holds no ground: ${why}; nothing started. Its host binary and login need a live bind: docker compose -f docker-compose.surface.yml up -d --force-recreate forge-node` };
 }
 
 // THE FORGE WAITS ON ITS OWN CHILDREN: a body reads `spawned` once its process stands, and `ended` where the child it spawned exits.
@@ -494,6 +493,18 @@ export function answerFields(open, result) {
 export const humFields = (code, signal) => ({ breath: "hum", exit: `code=${code ?? "none"} signal=${signal ?? "none"}` });
 
 /**
+ * A BODY THAT DIES WITHOUT ITS RETURN READS REFUSED (probes.rethink.under-the-breath): a body that ends by a failing code or a
+ * signal and never handed its words back (its stream names no `returned`) did not carry its stream; its end lands `refused` with
+ * its why (the exit, the log's last words) on its own stream, as a launch that never started does, so the asker reads the cause and
+ * the stream's residue burns at its next `om` or `hum`. State decides, no clock: a body that returned, or ended clean, hums. Pure.
+ */
+export const bodyDied = (code, signal, standing) => (signal != null || (code ?? 0) !== 0) && !standing?.returned;
+export const diedFields = (code, signal, words = "", log = null) => ({
+  breath: "refused", refused: "forge-body-died", exit: `code=${code ?? "none"} signal=${signal ?? "none"}`,
+  why: `forge-body-died: the body ended (exit code=${code ?? "none"} signal=${signal ?? "none"}) and never handed back its words.${log ? ` Its log: ${log}` : ""}${words === "" ? "" : `; the log's last words: ${words}`}`.replace(/\s+/g, " "),
+});
+
+/**
  * A REFUSAL'S RESIDUE BURNS AT THE NEXT ANSWER (lar:///ha.ka.ba/memory/rulings/every-yang-names-its-yin): a refused answer lays
  * `refused` and `why` on the stream; the asker's re-arm reads them as its `prior` and leaves them. KAIROS: the next breath
  * answer on that stream that moves it on (`om`, `hum`) unsets them in the same put, unless that answer names its own. Pure.
@@ -555,12 +566,23 @@ export async function handBack(open, code, signal, { read = shoreRecords, hum = 
   const { pet, face } = line;
   const standing = (await read()).find((fields) => fields.title === open.title);
   if (standing?.returned) return null;
-  const log = open.result?.log ?? open.ask.log ?? (typeof open.result?.bench === "string" ? benchLog(open.result.bench, open.ask) : null);
+  const log = bodyLogOf(open);
   // The reap deletes the bench and its log, so the log's last words ride in the hand-back itself.
   const words = log === null ? "" : await tail(log).catch(() => "");
   const report = `the body ended without its own hum (exit code=${code ?? "none"} signal=${signal ?? "none"}); the forge hands this back for it.${log ? ` Its log: ${log}` : ""}${words === "" ? "" : `; the log's last words: ${words}`}`;
   await hum([pet, `stream=${line.stream}`, `text=${report}`, ...(face === null ? [] : [`face=${face}`])]);
   return { pet, stream: line.stream };
+}
+
+/** The log a body's words streamed into: the receipt's, the ask's own, or the bench's. */
+const bodyLogOf = (open) => open.result?.log ?? open.ask?.log ?? (typeof open.result?.bench === "string" ? benchLog(open.result.bench, open.ask) : null);
+
+/** A stream's fields as the house holds them now, read through the door (the shore may lag a body's own return). */
+export async function standingOf(title) {
+  const { stdout } = await exec("lares", ["get", `title=${title}`, `recipe=${FORGE_WIKI}`, "aperture=arc", "json=true"], { maxBuffer: 16 * 1024 * 1024 });
+  const answer = JSON.parse(stdout);
+  if (!answer?.ok) throw new Error(`the door answered no record for ${title}`);
+  return answer.data?.tiddler?.fields ?? {};
 }
 
 /** Talos's hands in this forge: the mirror's own lock over every worktree move, the bench volume, the shared provisioning. */
@@ -580,10 +602,23 @@ export async function talosHandsHere({ checkout = "/checkout", repos = "/lar/rea
 }
 
 /** Answer one open ask, and where a body starts, hear its child's end on the same record (after the answer lands). */
-export async function actOn(open, put = putAnswer, { launch = run, probe = readiness, provision = provisionBench, back = handBack, talos = async (o, p) => walkLand(o, { ...(await talosHandsHere()), put: p }) } = {}) {
+export async function actOn(open, put = putAnswer, { launch = run, probe = readiness, provision = provisionBench, back = handBack, standing = standingOf, tail = logTail, talos = async (o, p) => walkLand(o, { ...(await talosHandsHere()), put: p }) } = {}) {
   if (open.kind === "land") { await talos(open, put); return; }
   let answered, result; const landed = new Promise((resolve) => { answered = resolve; });
-  const exited = (code, signal) => { void landed.then(() => put(open.title, humFields(code, signal))).then(() => back({ ...open, result }, code, signal)).catch(() => {}); };
+  // The child's end, after the answer lands: a body that died without its return lands `refused` with its why; any other hums and
+  // its words hand back. A door that answers no read leaves the shore's view to decide.
+  const ended = async (code, signal) => {
+    await landed;
+    const stands = await standing(open.title).catch(async () => (await shoreRecords()).find((fields) => fields.title === open.title));
+    if (bodyDied(code, signal, stands)) {
+      const log = bodyLogOf({ ...open, result });
+      await put(open.title, diedFields(code, signal, log === null ? "" : await tail(log).catch(() => ""), log));
+      return;
+    }
+    await put(open.title, humFields(code, signal));
+    await back({ ...open, result }, code, signal);
+  };
+  const exited = (code, signal) => { void ended(code, signal).catch(() => {}); };
   try { result = await answer({ ...open.ask, breath: streamAddressOf(open.title, FORGE_REALM) }, launch, probe, provision, { exited }); await put(open.title, answerFields(open, result)); if (result?.code === "forge-relation-broken") await recordHandAct(result, put); }
   finally { answered(); }
 }
