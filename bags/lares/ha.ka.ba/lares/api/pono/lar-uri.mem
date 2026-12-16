@@ -72,10 +72,12 @@ The key words ''MUST'', ''MUST NOT'', ''REQUIRED'', ''SHALL'', ''SHALL NOT'', ''
 | ''replica'' | one vessel's running copy of an island, its own causal island, current as of its last sync. |
 | ''island key'' | the wire spelling of an island in the authority slot: the group's key bound to the space's slug; never a DNS name, never a recipe fingerprint. |
 | ''recipe fingerprint'' | the hash over a recipe's stack below canon; it guards which replicas share a draft or personal layer and never names an island. |
-| ''realm'' | a custody scope: keys and grants over bags. A realm keeps custody and stays out of every address. |
+| ''realm'' | an owner of resources: bags, repos and wikis by kind (`realms/<realm>/{bags,repos,wikis}/`), with the keys and grants over its bags. A realm holds no now and runs nothing; it stays out of the authority and rides beside it as a prefix (`<realm>:lar://<slug>/<path>`) where a reference crosses a realm boundary. |
+| ''owner prefix'' | `<owner>:` ahead of a `lar:` URI: the owner petname (a realm's or a face's) whose holdings the untouched inner URI names. One prefix at most. |
+| ''owner petname'' | a realm's or a face's petname, from one table for both: 2–32 lowercase letters, digits and hyphens opening on a letter; `lar` and every IANA scheme name stay out of it. |
 | ''petname'' | a reader's own memorable label for a key (an island, a who, a shore); it shows in view and never rides the wire. |
-| ''shore'' | a DNS-named service outside the stack (a `kwln.city`, a `bsky.social`); a face binds a petname to it through a handle-card surface. |
-| ''`namespace=`'' | the carrier-head field naming the island a carrier speaks from; a floor glyph there names a floor every island mounts. |
+| ''shore'' | a world outside the stack: a DNS-named service (a `kwln.city`, a `bsky.social`), which a face binds a petname to through a handle-card surface, or a scheme's whole world, whose shore owner takes that scheme's name as its prefix (`https:lar://…`). |
+| ''`namespace=`'' | the carrier-head field naming the realm a carrier rests in; the deserializer lays the same value as each record's `namespace` field. A floor glyph there names a floor every realm mounts. |
 | ''place'' | the msg field naming where a hand stands to run a msg (a bench, a vessel, a body); a place names a station, an island names a standpoint. |
 | ''userinfo'' | the `who [ ":" grant ]` subcomponent an authority MAY carry ahead of a literal `@`. A who alone makes the perspective form; a who with a grant makes the session form. |
 | ''co-reference'' | a claim that two addresses reach one place; it stands as testimony with a source, never as equality. |
@@ -95,15 +97,22 @@ The key words ''MUST'', ''MUST NOT'', ''REQUIRED'', ''SHALL'', ''SHALL NOT'', ''
 The following grammar uses ABNF (RFC 5234), importing `unreserved`, `pct-encoded`, `DIGIT`, `HEXDIG`, and `fragment` from RFC 3986 and RFC 5234.
 
 ```abnf
+qualified-lar = [ owner-petname ":" ] lar-URI
+owner-petname = %x61-7A 1*31( %x61-7A / DIGIT / "-" )
+                                            ; a realm's or a face's petname, one table;
+                                            ;   never "lar", never an IANA scheme name
+                                            ;   but the shore owner bridging that scheme
+
 lar-URI       = "lar:" hier-part [ "#" fragment ]
 
 hier-part     = local-form / authority-form
 local-form    = "///" path [ pin ]         ; HERE: authority-less, or with a pin a PIN
 authority-form = "//" authority "/" path   ; THERE: the relation rides the authority
 authority     = [ userinfo "@" ] island
-island        = 1*( %x61-7A / DIGIT / "-" ) ; an island key or petname: a lowercase
-                                            ;   reg-name subset with no dot, so no DNS
-                                            ;   name parses here
+island        = 1*( %x61-7A / DIGIT / "-" / "_" )
+                                            ; a wiki slug, an island key or petname: a
+                                            ;   lowercase reg-name subset with no dot, so
+                                            ;   no DNS name parses here
 userinfo      = who [ ":" grant ]          ; ABSENT: the island form (as I name it);
                                             ;   who alone: the perspective form (as who
                                             ;   names it); who and grant: the session form
@@ -133,6 +142,19 @@ grant         = 1*( unreserved )
 A `lar:` URI MUST hold ASCII only. A root slot MUST hold lowercase ASCII letters and hyphens alone. EVERY path MUST carry a full three-slot root — no class escapes it, and no authority form moves it: the path opens on its root after `///` and after `//authority/` alike. The words `bags`, `wikis`, and `cid` stand RESERVED at `child[1]` — a minting segment MUST NOT equal one.
 
 ''The relation rides the authority, never the path.'' A naming chain (whose island, as who names it) reads inside the authority, right to left; it never enters the path. `lar://kahu/elyncia/ha.ka.ba/…` breaks the root law, since `kahu` would stand where the root opens; `lar://kahu@elyncia/ha.ka.ba/…` spells the same chain lawfully.
+
+''The owner prefix rides beside the authority, never inside it.'' `<owner>:lar://<slug>/<path>` names the
+resource that `lar://<slug>/<path>` names, as the owner `<owner>` holds it: the inner URI stays
+intact (referential opacity), and the prefix wraps it as a governing prefix, as a safe CURIE or an XRI
+cross-reference wraps its inner identifier. A processor MUST read at most one prefix and MUST refuse
+`lar` as an owner, a stacked prefix (`<a>:<b>:lar://…`) and a dotted authority
+(`lar://<slug>.<realm>/…`). Within one realm a reference stays unprefixed and reads in the reader's
+realm; an inline prefix overrides the reading record's own `namespace`. In wikitext or Markdown a
+qualified reference rides a link (`[[<realm>:lar://<slug>/<path>]]`), since a generic URI parser reads
+the prefix as a scheme. A prefix spelled as another IANA scheme (`https`, `did`, `tag`, `urn`, `data`,
+`file`) names the SHORE owner bridging to that scheme's world behind a causal-island boundary
+(`https:lar://…` the web shore's holdings); no ordinary realm or face takes such a name. `@lararium/mesh`
+`readQualifiedLar` holds the one isomorphic read; the wiki VM and every Node seat share it.
 
 ''The userinfo fork separates by parse, never by heuristic.'' An authority carries a userinfo
 subcomponent or carries none, and one codepoint decides it: the `island` production admits lowercase
@@ -295,31 +317,41 @@ sync within the group; the island key names the island, the replica names one ru
 global now stands across replicas, and none stands across islands
 (`lar:///ha.ka.ba/lares/api/pono/federated-causal-islands`).
 
-''Realms keep custody and leave the address.'' Custody rides keys and grants on bags. A realm decides
-who opens what; it never stands in an authority slot, so no spelling claims who keeps a record
-(`lar:///ha.ka.ba/memory/rulings/who-at-island`; `lar:///ha.ka.ba/memory/rulings/a-realm-holds-many-wikis`). A
-RESOURCE address rests in a realm's bags, a SPACE address names the wiki where a msg lands, and `msg-to` names a space.
+''A realm keeps; a wiki runs.'' A realm owns resources by kind (`realms/<realm>/{bags,repos,wikis}/`;
+a face owns alike under `faces/<face>/`), and custody rides its keys and grants on bags: a realm decides
+who opens what. It holds no now and runs nothing, so it never stands in the authority slot; it rides
+beside the authority as an owner prefix where a reference crosses a realm boundary
+(`<realm>:lar://<slug>/<path>`, #/scheme-syntax; `lar:///ha.ka.ba/memory/rulings/realm-prefixes-the-crossing`).
+A RESOURCE address rests in a realm's bags, a SPACE address names the wiki where a msg lands, and `msg-to`
+names a space. Realms and faces share one owner-petname table: a petname names one owner, never both; it
+maps to its owner root, whose label carries the stable id (a realm id, a face's group key), and the
+island book keys each space by (owner, slug): the petname shows, the key rides the wire.
 
-''The authority names a space by its recipe name; one book reads the word.'' The operator (2026-12-16): the authority of
+''The authority names a space by its recipe name; one book reads the word.'' The authority of
 `lar://<word>/t1.t2.t3/…` names a SPACE, a wiki its recipe defines, and the recipe's name serves as the space's word: `lar://forge/…`
 the forge wiki, `lar://default/…` the worn daemon face's memory-stage wiki, read at read time as whichever face the house wears.
 Every hand that meets the word (a door's absolute title, a summons' stream address, kilo's `wire` pass crossing in a wiki VM)
 reads it through the reader's ISLAND BOOK alone (the vessel-local labels, the ring's keys, the cabals' groups; `@lararium/mesh`
-`spaceOfIsland`), never through a realm's index (crossing.reads.one-book, undoing realm.holds.many-wikis' realm-first read). A
-word the book binds no space to refuses by name (`address-out-of-reach`, `island-out-of-reach`, or a crossing's `unreached`).
+`spaceOfIsland`), never through a realm's index. A prefixed word (`<owner>:lar://<slug>/…`) reads owner then slug through the
+same book, never through a realm index in the authority. A word the book binds no space to refuses by name
+(`address-out-of-reach`, `island-out-of-reach`, or a crossing's `unreached`).
 Witnesses: `packages/lares-cli/tests/realm-title.test.ts`, `packages/lararium-tw5/tests/papalohe-crossing.test.ts`,
 `packages/lararium-mesh/tests/island.test.ts`.
 
-''`namespace=` names the island a carrier speaks from.'' The carrier head's `namespace=` field and the
-authority slot name one concept from two sides: inside a carrier, the island it speaks from; on the
-wire, the island an address reads on. A floor glyph in that field — `⊙` the lares floor, `ॐ ँ` the
-seed and noosphere floor, `⚕` mesh custody — stands as a petname of a floor every island mounts; canon
-carries the floor glyphs, and a live carrier names its own island.
+''`namespace=` names the realm a carrier rests in, in three tiers and one field.'' On disk a carrier
+head carries `namespace=<realm>`; in memory the deserializer lays that value as each record's
+`namespace` field, and the two never diverge; within one realm links stay unprefixed and inherit it. A
+floor glyph in that field — `⊙` the lares floor, `ॐ ँ` the seed and noosphere floor, `⚕` mesh custody —
+stands as a petname of a floor every realm mounts and names no owner; canon carries the floor glyphs,
+and a live carrier names its own realm.
 
 ''The carriage act: relative where it rests, absolute where it crosses.'' A record resting on its
-island titles itself `lar:///p`. When an address leaves its island, the writer absolutizes it,
-prefixing its own island key (`lar://<own-key>/p`); the writer carries that island as transport
-knowledge, and a reader never recomputes it. A reader strips only its own island (#/equality).
+island titles itself `lar:///p`. When an address leaves its wiki, the writer absolutizes it, naming
+its own space (`lar://<own-space>/p`); when it leaves its realm, the writer also prefixes its own realm,
+read from the record's `namespace`, onto the untouched URI (`<realm>:lar://<own-space>/p`). The writer
+carries both as transport knowledge, and a reader never recomputes them. A reader strips only its own
+realm and its own space (#/equality); every other owner and space stays as written
+(`@lararium/mesh` `carriedRef`, `readerRefOf`).
 
 ''Shores bind through handle-card petnames.'' A DNS-named service (`kwln.city`, `bsky.social`) never
 parses as an island. A face binds a petname to a shore through its handle-card surface (a Kowloon
@@ -466,6 +498,7 @@ A resting record and the canon every island mounts stay in the here form and bin
 |---|---|
 | a msg onto another island (a wake into a shrine stream, a papalohe delivery) | `msg-to` there; `msg-from` there wherever its reader rests on another island |
 | a msg inside one island | `msg-to` and `msg-from` here |
+| a reference leaving its realm (a wire, a graph export, a transclusion) | the owner prefix on the untouched there form, `<realm>:lar://<slug>/…` |
 | a record a shore carries | its there address on the shore's petname, read as of the head it left at (`caused-by`) |
 | an address quoted as another names it | the perspective form, `lar://<who>@<island>/…` |
 | a cross-island transclusion | a pin: the reader copies bytes, records the pin, and never shares the source |
@@ -615,6 +648,7 @@ An ''island-form'' title carries none of the three. An island names the standpoi
 | there as who names it | `lar://<who>@<island>/<root>/<path>` | the path on the island `<who>` calls `<island>` | that island, reached through who's naming | yes, as quoted standpoint |
 | pin | `lar:///<root>/<path>@sha256:<hex>` | these bytes | bytes, wherever they reached | yes, as a copy |
 | session | `lar://<alias>:<grant>@<island>/<root>/<path>` | who speaks, in what grant, at which island | a speaker's span | turn frames only |
+| owner-prefixed | `<owner>:lar://<slug>/<root>/<path>` | the path in the wiki `<slug>` as the owner `<owner>` holds it | that owner's space, through the reader's island book | yes, across a realm boundary |
 
 ```
 lar:///ha.ka.ba/npc/veyra
@@ -635,7 +669,17 @@ lar://ahi-nalu:familiar@hearth/house.learns.forgetting
 lar://forge/ha.ka.ba/shrine/spirit/kahakaha/grammar.stands.who-at-island
     there: a petname spelling, lawful inside one vessel while the island holds no key,
     and normalized to the key before it crosses
+
+kahu:lar://notes/ha.ka.ba/npc/veyra
+    owner-prefixed: Veyra in the wiki notes, as the realm kahu holds it; a reader in
+    the kahu realm strips the prefix and reads lar://notes/ha.ka.ba/npc/veyra
+
+https:lar://web/ha.ka.ba/post/first
+    owner-prefixed on a shore: the web shore's holdings, bridged behind a causal-island
+    boundary; no ordinary realm takes a scheme's name
 ```
+
+Prefixes the grammar refuses: `lar:lar://…` (`lar` never names an owner), `kahu:forge:lar://…` (one prefix at most), `lar://notes.kahu/…` (a slug carries no dot).
 
 The referee table: `lar://elyncia-referee/ha.ka.ba/npc/veyra` and `lar://elyncia/ha.ka.ba/npc/veyra` spell two addresses on two islands — the referees' group and the players' group over the same bags — each true where it stands. A co-reference between them reads as testimony.
 
@@ -727,6 +771,6 @@ lar:///ha.ka.ba/bags/catalog/corpus/elyncia   → (text) AutomergeUrl of lar:///
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;Tt_xDNrHG5pYSTRXFNHWEcPXhEpZQ75jkfzT-Ka1qiU`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;dCS-U54PDfLuOoTzRieHFnZV8hJQgO2ouTj-WXuFsB8`>>
 
 <<^ code=`&#x0004;` to=`?`>>

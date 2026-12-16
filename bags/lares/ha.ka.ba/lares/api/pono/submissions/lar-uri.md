@@ -6,7 +6,7 @@ docname: "draft-fontany-lar-uri-scheme-00"
 ipr: "trust200902"
 lang: "en"
 source: "lar:///ha.ka.ba/lares/docs/pono/lar-uri"
-source-check: "ni:///sha-256;o9e4jlU_TEvn8ArPV1B-3n2p9kEisqay9gXlNvi5etY"
+source-check: "ni:///sha-256;VMseNQeaKrci4HJew_OehZ1dfOR7czp52SoQYGGPdtY"
 title: "lar:///ha.ka.ba/lares/docs/pono/lar-uri"
 tongue: "x-lares>en"
 variant: "kramdown-rfc2629"
@@ -34,7 +34,7 @@ The `lar:` URI names the bearing a Lares node exchange takes — a shared naviga
 
 Each URI component carries a distinct, non-overlapping concern across three semantic layers:
 
-1. **WHO** — authority (`alias:grant@host`) identifies speaker and machine host
+1. **WHO** — authority (`[<who>[:<grant>]@]<slug>`) names the space and the speaker where one names it; an owner prefix (`<realm>:`) rides beside it where a reference crosses a realm
 2. **BEARING** — the HA.KA.BA address (path) names semantic attitude
 3. **SECTION** — the fragment (`#`) carries section anchors only, always rooted (`#/ahu-name`, `#/section-id`) — fragment semantics belong to the media type, never this scheme (`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext#/media-type`)
 
@@ -122,32 +122,59 @@ The `lar:` scheme identifies semantic positions, signal states, and machine even
 ### 3.1 Generic Form
 
 ```
-lar://[authority]/ha.ka.ba/lares/optional/path/[#anchor]
+[<owner>:]lar://[[<who>[:<grant>]@]<slug>]/<t1.t2.t3>[/<path>][#<fragment>]
+```
+
+```abnf
+qualified-lar = [ owner-petname ":" ] lar-uri
+owner-petname = %x61-7A 1*31( %x61-7A / DIGIT / "-" ) ; one petname table for realms and faces
+lar-uri       = "lar://" [ [ who [ ":" grant ] "@" ] wiki-slug ] "/" bearing-root [ path ] [ "#" fragment ]
+wiki-slug     = 1*( %x61-7A / DIGIT / "-" / "_" )     ; zero dots: no DNS semantics
+bearing-root  = word "." word "." word                 ; Ha heading . Ka angle . Ba dynamic
 ```
 
 ### 3.2 Expanded Form
 
-**Full form (with authority):**
+**Here** (authority-less) — a record resting in the reader's own wiki, bound through the reader's recipe:
 
 ```
-lar://alias:grant@host/ha.ka.ba/lares/
+lar:///ha.ka.ba/lares/optional/path[#/section-anchor]
 ```
 
-**Authority-less form** (no `user@host` segment — territory or resource reference without a named speaker):
+Three slashes: scheme + `//` (empty authority) + path. Stable named graph addresses, HA.KA.BA references, and any address resting where its reader rests take this form.
+
+**There** — the path in the wiki the reader calls `<slug>` (`lar://forge/…` the forge wiki, `lar://default/…` the worn face's memory-stage wiki):
 
 ```
-lar:///ha.ka.ba/lares/optional/path/[#/section-anchor]
+lar://forge/ha.ka.ba/shrine/spirit/iris-sprite-awakens
 ```
 
-Three slashes: scheme + `//` (empty authority) + path beginning with `/`. Use this form for stable named graph addresses, HA.KA.BA references, and any URI where the speaker identity is not the point.
+**There as who names it** and the **session form** — a speaker inside the authority, a grant beside it for an exchange span:
 
-**Path notation rule** — HA.KA.BA paths use **dot notation** for the three mandatory slots. The leading and trailing `/` is retained:
+```
+lar://kahu@elyncia/ha.ka.ba/npc/veyra
+lar://alias:grant@crossroads/operator.weighs.deps
+```
+
+**Owner-prefixed** — a realm rides beside the authority, never inside it, where a reference crosses a realm boundary; the inner URI stays untouched:
+
+```
+kahu:lar://notes/ha.ka.ba/npc/veyra
+```
+
+One prefix at most; `lar` never names an owner; a slug carries no dot (`lar://notes.kahu/…` never stands); a prefix spelled as an IANA scheme (`https`, `did`, `tag`, `urn`, `data`, `file`) names the shore owner bridging that scheme's world. In wikitext or Markdown a qualified reference rides a link (`[[kahu:lar://notes/ha.ka.ba/npc/veyra]]`), since a generic URI parser reads the prefix as a scheme.
+
+**Path notation rule** — HA.KA.BA paths use **dot notation** for the three mandatory slots, opening every path in every form:
 
 ```
 /ha.ka.ba/lares/{optional/sub/path}[#anchor]
 ```
 
-This applies to authority-less forms as well: `lar:///ha.ka.ba/lares/` names the stable attitude root of l-space.
+**Carriage.** Within one realm a reference stays unprefixed and inherits the realm its record's `namespace` names (the `.mem` head's `namespace=`, laid by the deserializer as the record's `namespace` field). Crossing a wiki, the carriage absolutizes `lar:///…` to `lar://<own-slug>/…`; crossing a realm, it prefixes `<realm>:` onto the untouched URI. A reader strips only its own realm and its own wiki.
+
+**Resolution.** A reader resolves `<owner>:lar://<slug>/` through the island book its own wiki holds, owner then slug, never through a realm index in the authority.
+
+**Authority & normative grammar.** The normative ABNF and the island law stand in `lar:///ha.ka.ba/lares/api/pono/lar-uri#/scheme-syntax`; this documentation follows it.
 
 <a id="component-map"></a>
 
@@ -156,10 +183,11 @@ This applies to authority-less forms as well: `lar:///ha.ka.ba/lares/` names the
 | # | Component | RFC 3986 Role | Lares Mapping | Record Example |
 |---|---|---|---|---|
 | --- | --- | --- | --- | --- |
+| 0 | **owner prefix** | Outside the URI: a governing prefix | `<owner>:` — the realm or face holding the space, where a reference crosses a realm | `kahu:` |
 | 1 | **scheme** | Protocol identifier | `lar:` — non-dereferenceable | `lar:` |
-| 2 | **userinfo** | Requesting party identity | `alias:grant` | `telarus:operator` |
-| 3 | **`@`** | Identity → machine delimiter | Standard | `@` |
-| 4 | **host** | Machine identity | `machine_id` from crystal system | `enyalios` |
+| 2 | **userinfo** | Naming party | `who` (perspective form) or `who:grant` (session form) | `telarus:operator` |
+| 3 | **`@`** | Userinfo → space delimiter | Standard | `@` |
+| 4 | **host** | Space word | the wiki slug (its recipe name) or an island key; no dot, no DNS | `forge` |
 | 5 | **path** | Hierarchical resource | HA.KA.BA address: `/ha.ka.ba/lares/` | `/threshold.uncertain.opens` |
 | 6 | **`#fragment`** | Section anchor, always rooted — fragment semantics ride the media type (RFC 3986 §3.5), not this scheme | Named section within this meme | `#/ahu-name`, `#/section-id` |
 
@@ -175,12 +203,14 @@ Identity addressing lives at `lar:///ha.ka.ba/lares/docs/pono/identity-stack` �
 
 ### 3.4 Component Semantics
 
-**userinfo** (`alias:grant`) — "Who speaks, at what trust level."
+**owner prefix** (`<owner>:`) — "As which owner holds it." A realm's or a face's petname, from one table for both (2–32 lowercase, opening on a letter). It wraps the untouched inner URI; a reader in that realm strips it.
 
-- Two colon-delimited sub-fields: `alias` and `grant`
-- Parser: split on `:` — exactly two sub-fields
+**userinfo** (`who` or `who:grant`) — "Who names it, at what grant."
 
-**host** (`machine_id`) — Crystal system machine identifier. Stable across the machine's lifetime. Provisional format: `lares-{slug}` where slug is UUID, operator-assigned name, or generated handle.
+- A who alone: the perspective form (the space as who names it)
+- Who and grant, split on `:`: the session form, turn frames only
+
+**host** (`<slug>`) — the space word: a wiki slug, its recipe's name, or an island key. A lowercase reg-name subset with no dot, so no DNS name parses there.
 
 Span sequencing is intentionally **not** encoded in URI authority. Exchange identity lives in adjacent calibration metadata (`span_id`, `span_seq`, `trace_id`, timestamps) rather than overloading the RFC 3986 port slot.
 
@@ -312,10 +342,10 @@ Module descriptors use `version_num` or semver-like fields for content versionin
 
 A `lar:` URI is **well-formed** when:
 
-1. Scheme is exactly `lar:`
-2. If authority is present: userinfo contains exactly two colon-delimited sub-fields (`alias:grant`); no parenthetical phase sub-field
-3. Host is a valid `machine_id` (alphanumeric + hyphens)
-4. Path contains exactly three HA.KA.BA slots after the leading `/`
+1. At most one owner prefix stands ahead of the scheme; it matches the owner-petname grammar and never reads `lar`
+2. Scheme is exactly `lar:`
+3. If authority is present: its space word carries no dot; a userinfo carries a non-empty who, and a session form exactly `who:grant`
+4. Path opens on exactly three HA.KA.BA slots after the authority
 5. Path slots contain no whitespace, path separators, or quotes (inherits l-space Address anti-collision rules)
 6. `p` value is a decimal in range `[0.0, 1.0]`
 7. Fragment (`#`) carries only rooted section anchors — `#/ahu-name`, `#/section-id` — no chronometer data; always rooted, per the media type's own fragment law, not this scheme

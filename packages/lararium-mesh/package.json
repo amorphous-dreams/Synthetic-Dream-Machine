@@ -52,6 +52,10 @@
       "import": "./dist/spirit-summons.js",
       "types": "./dist/spirit-summons.d.ts"
     },
+    "./realm-prefix": {
+      "import": "./dist/realm-prefix.js",
+      "types": "./dist/realm-prefix.d.ts"
+    },
     "./spirit-witness": {
       "import": "./dist/spirit-witness.js",
       "types": "./dist/spirit-witness.d.ts"

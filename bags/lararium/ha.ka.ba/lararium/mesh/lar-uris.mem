@@ -41,6 +41,26 @@ segment for a bag would enrol half the namespace.
 
 <<~/ahu>>
 
+<<~ ahu slot=`#/owner-prefix`>>
+
+!! The owner prefix ~ a realm rides beside the authority
+
+`[<owner>:]lar://[<who>@][<slug>]/<t1.t2.t3>/…` reads through ONE isomorphic parser (`readQualifiedLar`,
+`packages/lararium-mesh/src/realm-prefix.ts`), shared by the wiki VM (kilo's `wire` pass) and every Node seat (the CLI's absolute
+title, the door child). The inner `lar://…` stays untouched; the prefix names the owner (a realm or a face, one petname table) whose
+holdings it names (`lar:///ha.ka.ba/memory/rulings/realm-prefixes-the-crossing`).
+
+# ''One prefix at most, never `lar`, a slug with zero dots.'' The parser refuses each by name (`stacked-prefix`, `owner-lar`,
+`dotted-slug`); a prefix spelled as an IANA scheme reads as a SHORE owner, and no ordinary realm or face takes such a name
+(`ownerPetnameRefusal`).
+# ''A record reads in the realm its `namespace` names.'' The `.mem` head's `namespace=` and the deserializer's `namespace` field
+carry one value; `realmOfRecord` reads an owner petname there, and a floor glyph names no realm.
+# ''The carriage prefixes; a reader strips only its own.'' `carriedRef` absolutizes `lar:///…` leaving a wiki and prefixes the
+source realm leaving a realm; `readerRefOf` drops the reader's own realm, then its own wiki, and leaves every other owner and space
+as written.
+
+<<~/ahu>>
+
 <<~ ahu slot=`#/the-dispatch-marker`>>
 
 !! The dispatch marker ~ the absence carries the safety
@@ -57,12 +77,13 @@ machinery-written fields would admit anything the machinery could produce.
 <<~ ahu slot=`#/edges`>>
 
 <<~ pranala slot=`#source` from=`?` to=`packages/lararium-mesh/src/lar-uris.ts` family=`code` role=`has`>>
+<<~ pranala slot=`#owner-prefix` from=`?` to=`packages/lararium-mesh/src/realm-prefix.ts` family=`code` role=`has`>>
 
 <<~/ahu>>
 
 <<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/lar-uri`>>
 <<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/one-name-one-relation`>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;WinDPBFxIsdzeF6JAaY5aeJknIKsImTvXIFn0bCAStU`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;SOxZLByGs38M8_dmhgzISI6vVxPtWcSGC8l1m8gKvgQ`>>
 
 <<^ code=`&#x0004;` to=`?`>>
