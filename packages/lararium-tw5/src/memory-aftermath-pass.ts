@@ -1,5 +1,5 @@
 /**
- * memory-aftermath-trigger: a landed lane invites its Aftermath review once, in the wiki VM (isomorphic: a Map in a test, a TW5
+ * memory-aftermath-pass: a landed lane invites its Aftermath review once, in the wiki VM (isomorphic: a Map in a test, a TW5
  * wiki behind `modules/kilo` in an island, where it runs as kilo's `aftermath` pass: it wakes where the wiki's kilo pointer names
  * `aftermath`, over the lanes a change moved; a hand moving `$:/state/lares/aftermath/trigger` asks one whole walk). The pass reads
  * two kinds of record and one host fact:

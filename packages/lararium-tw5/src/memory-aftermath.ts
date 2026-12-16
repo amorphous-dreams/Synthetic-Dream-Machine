@@ -18,7 +18,7 @@ import { isPetName } from "./stream-entries.js";
 export const AFTERMATH = stageTitleOf("aftermath/");
 /** The ancestry gate's fact, one record per lane (`tools/lane-ancestry.mjs`). */
 export const LANE_HEAD = stageTitleOf("lane-head/");
-/** The invitation a landed lane's stir writes (`memory-aftermath-trigger.ts`); a finished burn takes it with its request. */
+/** The invitation a landed lane's stir writes (`memory-aftermath-pass.ts`); a finished burn takes it with its request. */
 const INVITATION = stageTitleOf("aftermath-invitation/");
 /** A seat mirror (`seat/<pet>/<ha>`): a familiar's card, which tells its yes from a face's. */
 const SEAT = stageTitleOf("seat/");

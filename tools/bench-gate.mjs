@@ -82,7 +82,7 @@ export function stepEnv(env = process.env) {
 
 /** The needs a floor may lack, with the files each holds (`tools/forge-holds.json`). */
 export const HOLDS = Object.freeze(JSON.parse(readFileSync(join(ROOT, "tools/forge-holds.json"), "utf8")));
-/** The seat a held gate awaits (talos-ears.ts `HOST_SEAT`). */
+/** The seat a held gate awaits (talos-pass.ts `HOST_SEAT`). */
 export const HOST_SEAT = HOLDS.seat;
 const TEST_FILE = /\.test\.[cm]?[jt]sx?$/;
 
@@ -428,7 +428,7 @@ export function verdictOf(r, { rev, tree }) {
 
 const git = (args) => spawnSync("git", args, { cwd: ROOT, encoding: "utf8" });
 
-/** THE RUN FACT Talos hears (`talos-ears.ts` RUN_FIELDS): the build's exit and one `<exit>:<step>` per other step that ran
+/** THE RUN FACT Talos hears (`talos-pass.ts` RUN_FIELDS): the build's exit and one `<exit>:<step>` per other step that ran
  *  (`held:<step>` where the floor lacked a need, with `held` naming the needs and `seat` the seat they await).
  *  `tree` names what the run read ("" where unstaged edits rode in it), `staged` what the bench stages as it ends, `branch` the
  *  arm's bench branch (Talos queues that ref's head), `touches` the paths the head changes against the base (Talos's gates crest

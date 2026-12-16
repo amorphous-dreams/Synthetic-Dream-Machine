@@ -1,5 +1,5 @@
 /**
- * kilo (proposals): THE WATCHER READS SEAT MIRRORS AND SPIRIT STREAMS AND PROPOSES (lar:///ha.ka.ba/memory/forge/herm-eyes). Each
+ * kilo (proposals): THE WATCHER READS SEAT MIRRORS AND SPIRIT STREAMS AND PROPOSES (lar:///ha.ka.ba/lares/docs/pono/spirit-circle/kilo#/passes). Each
  * proposal lands on the story river and no pass acts. Move 1: a free circle proposes the next Spirit from the held-out map.
  * Driven over a Map for the law and over a booted wiki for the module's hearer and the river.
  */
@@ -7,9 +7,9 @@ import { describe, expect, test } from "vitest";
 import { bootTestWiki, wikiSkip, skipNote } from "./test-wiki.js";
 import { proposePass, PROPOSAL, SEAT, LANE_HEAD, HELD_OUT_MAP, type KiloWiki } from "../src/kilo.js";
 import { standKilo, type KiloTw5Wiki } from "../src/modules/kilo.js";
-import { HEARD, RUN } from "../src/talos-ears.js";
+import { HEARD, RUN } from "../src/talos-pass.js";
 import { KILO_POINTER } from "../src/kilo-place.js";
-import { INVITATION, TRIGGER_STATE } from "../src/memory-aftermath-trigger.js";
+import { INVITATION, TRIGGER_STATE } from "../src/memory-aftermath-pass.js";
 import { gaugeTitle } from "../src/flowstate-gauges.js";
 import { dialTitle } from "../src/flowstate-dials.js";
 
@@ -17,7 +17,7 @@ const sha = "a".repeat(40);
 const MAP = [
   "! The held-out map", "!! Waits a crest", "* not an entry", "!! Held off, nearby",
   "# [[lar:///ha.ka.ba/memory/forge/weave]] -> burns a thing",
-  "# [[lar:///ha.ka.ba/memory/forge/herm-eyes]]",
+  "# [[lar:///ha.ka.ba/memory/forge/lanai-watch]]",
   "# [[lar:///ha.ka.ba/memory/forge/kukulu-seed]]",
   "# [[lar:///ha.ka.ba/memory/forge/lane-found]]",
   "!! Held off, farther", "# [[lar:///ha.ka.ba/memory/forge/never-this]]",
@@ -45,18 +45,18 @@ describe("kilo move 1: a free circle proposes the next Spirit", () => {
   test("fewer seated Spirits than the reach dial proposes the first map entry that stands unseated", () => {
     const h = house(); h.seat("weave");
     proposePass(h.wiki);
-    expect(proposals(h, "summon")).toEqual([`${PROPOSAL}summon/herm-eyes`]);
-    expect(h.store.get(`${PROPOSAL}summon/herm-eyes`)).toMatchObject({ kind: "summon", spirit: "herm-eyes", status: "proposed" });
-    expect(h.river).toEqual([`${PROPOSAL}summon/herm-eyes`]);
+    expect(proposals(h, "summon")).toEqual([`${PROPOSAL}summon/lanai-watch`]);
+    expect(h.store.get(`${PROPOSAL}summon/lanai-watch`)).toMatchObject({ kind: "summon", spirit: "lanai-watch", status: "proposed" });
+    expect(h.river).toEqual([`${PROPOSAL}summon/lanai-watch`]);
   });
   test("a full circle proposes nothing, and a filled slot withdraws a standing proposal", () => {
     const h = house(); h.seat("weave"); proposePass(h.wiki);
-    h.seat("herm-eyes"); proposePass(h.wiki);
+    h.seat("lanai-watch"); proposePass(h.wiki);
     expect(proposals(h, "summon")).toEqual([]);
   });
   test("the reach dial widens the circle; a landed lane never re-proposes; a second pass writes nothing", () => {
     const h = house(); h.rec(dialTitle("reach"), { value: "3" });
-    h.seat("weave"); h.head("herm-eyes", "in-develop"); h.seat("herm-eyes", "revoked");
+    h.seat("weave"); h.head("lanai-watch", "in-develop"); h.seat("lanai-watch", "revoked");
     proposePass(h.wiki);
     expect(proposals(h, "summon")).toEqual([`${PROPOSAL}summon/kukulu-seed`]);
     const seen = JSON.stringify([...h.store]);
@@ -157,8 +157,8 @@ describe.skipIf(wikiSkip)(`kilo (proposals) in a booted wiki${skipNote}`, () => 
     standKilo(e.wiki as unknown as KiloTw5Wiki);
     e.wiki.addTiddler({ title: `${SEAT}weave/1`, status: "live" });
     await new Promise((r) => setTimeout(r, 20));
-    expect(e.wiki.tiddlerExists(`${PROPOSAL}summon/herm-eyes`)).toBe(true);
-    expect(e.wiki.filterTiddlers("[list[$:/StoryList]]")).toContain(`${PROPOSAL}summon/herm-eyes`);
+    expect(e.wiki.tiddlerExists(`${PROPOSAL}summon/lanai-watch`)).toBe(true);
+    expect(e.wiki.filterTiddlers("[list[$:/StoryList]]")).toContain(`${PROPOSAL}summon/lanai-watch`);
   });
   test("a question beat and a stall land as proposals and a gauge entry stands for each Spirit, in the booted wiki", async () => {
     const e = await bootTestWiki({ tiddlers: [{ title: HELD_OUT_MAP, text: MAP }, { title: "lar:///ha.ka.ba/memory/forge/ferry", text: "The bridge stands on the far bank." }, { title: KILO_POINTER, kumu: "kilo" }] });
@@ -176,7 +176,7 @@ describe.skipIf(wikiSkip)(`kilo (proposals) in a booted wiki${skipNote}`, () => 
     e.wiki.addTiddler({ title: `${SEAT}weave/1`, status: "live" });
     e.wiki.addTiddler({ title: `${STREAMS}ferry-aaaa1111-q`, stream: "ferry", mode: "question", note: "where?" });
     await new Promise((r) => setTimeout(r, 20));
-    expect(e.wiki.tiddlerExists(`${PROPOSAL}summon/herm-eyes`)).toBe(false);
+    expect(e.wiki.tiddlerExists(`${PROPOSAL}summon/lanai-watch`)).toBe(false);
     expect(e.wiki.tiddlerExists(gaugeTitle("ferry"))).toBe(false);
   });
   test("the forge's pointer names placement and talos: a run fact lands a heard record and no proposal; a pointer naming none hears no run", async () => {
@@ -186,7 +186,7 @@ describe.skipIf(wikiSkip)(`kilo (proposals) in a booted wiki${skipNote}`, () => 
     forge.wiki.addTiddler({ title: `${SEAT}weave/1`, status: "live" });
     await new Promise((r) => setTimeout(r, 20));
     expect(forge.wiki.getTiddler(`${HEARD}ahi`)?.fields).toMatchObject({ ready: "yes", branch: "bench/ahi/ahi.crosses.east" });
-    expect(forge.wiki.tiddlerExists(`${PROPOSAL}summon/herm-eyes`)).toBe(false);
+    expect(forge.wiki.tiddlerExists(`${PROPOSAL}summon/lanai-watch`)).toBe(false);
     const plain = await bootTestWiki({ tiddlers: [{ title: KILO_POINTER, kumu: "kilo" }] });
     standKilo(plain.wiki as unknown as KiloTw5Wiki);
     plain.wiki.addTiddler({ title: `${RUN}ahi`, rev: "r1", tree: "t1", staged: "t1", build: "0", tests: "" });

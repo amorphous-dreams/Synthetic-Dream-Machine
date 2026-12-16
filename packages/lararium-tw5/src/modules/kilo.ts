@@ -16,13 +16,13 @@ module-type: startup
  *       Agathodaemon sprite's shrine; the porch and forge keepers hear the stream asking and launch.
  *   proposals (`../kilo.ts`): a seat mirror, lane-head fact, Spirit stream entry, dial entry or the held-out map moving (or a
  *       hand moving `$:/state/lares/kilo`) runs `proposePass`, each proposal opened on `$:/StoryList`.
- *   talos (`../talos-ears.ts`, lar:///ha.ka.ba/memory/rulings/talos-ears-folds-into-kilo): a run fact, a heard record or the
+ *   talos (`../talos-pass.ts`, lar:///ha.ka.ba/memory/rulings/talos-ears-folds-into-kilo): a run fact, a heard record or the
  *       pointer moving runs `talosPass`; the forge wiki's pointer names it. Talos's judgment (`../talos-gates.ts`) seats at
  *       `$tw.lares.talos`; the host side feeds it (`../wave-shore.ts`).
  *   vulcan (`../vulcan-pass.ts`, lar:///ha.ka.ba/shrine/sprite/vulcan #/kulana): a bench fact, a proposal, a disk gauge, a wake
  *       stream or the pointer moving runs `vulcanPass`, which proposes reap or keep per bench in the temp/state plane and clears
  *       what its cause left; the forge wiki's pointer names it, and the reap hand answers the proposals.
- *   aftermath (`../memory-aftermath-trigger.ts`): a lane-head fact or a seat mirror moving runs `triggerPass` over the moved lanes
+ *   aftermath (`../memory-aftermath-pass.ts`): a lane-head fact or a seat mirror moving runs `triggerPass` over the moved lanes
  *       alone (a hand moving `$:/state/lares/aftermath/trigger` asks the whole walk); it lays the landed lane's Aftermath
  *       invitation in the one msg shape where none stands for its head. The memory stage's wiki's pointer names it.
  *   floor (`../floor-ledger.ts`): a floor ledger record (`lar:///ha.ka.ba/herm/floor/…`) or the readmit counter moving runs
@@ -42,8 +42,8 @@ module-type: startup
 import { DIALS_ROOT } from "../flowstate-dials.js";
 import { proposePass, waveOutOfBand, HELD_OUT_MAP, LANE_HEAD, PROPOSAL, SEAT, STREAM, WAVE, type KiloWiki } from "../kilo.js";
 import { passesOf, placePass, sourceOf, KILO_POINTER, PLACE } from "../kilo-place.js";
-import { talosPass, HEARD, RUN, TALOS_PASS } from "../talos-ears.js";
-import { laneOfChange, triggerPass, AFTERMATH_PASS, TRIGGER_STATE } from "../memory-aftermath-trigger.js";
+import { talosPass, HEARD, RUN, TALOS_PASS } from "../talos-pass.js";
+import { laneOfChange, triggerPass, AFTERMATH_PASS, TRIGGER_STATE } from "../memory-aftermath-pass.js";
 import { floorHear, floorHears, FLOOR_PASS } from "../floor-ledger.js";
 import { wirePass, WIRE_PASS, type WireGraph } from "../wire-pass.js";
 import { gradePass, composedRootOf, GRADE_PASS } from "../grade-pass.js";

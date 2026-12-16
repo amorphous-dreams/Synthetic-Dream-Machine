@@ -112,7 +112,7 @@ export function defaultSources({ cwd = process.cwd(), env = process.env, home = 
 }
 // THE CREST CLOSES THE CIRCLE (the ʻĀlana Circle, #/spirit-ontology): an arm's bench head that reads inside develop, merged in off
 // develop's first-parent chain (a bench still at its cut base sits on that chain and carries no crest), lands the lane's landing
-// half: `lane-head/<pet>` names the arm's head (hum's fold, o-takiage `scope=landed` and herm-eyes read it), and each wake the
+// half: `lane-head/<pet>` names the arm's head (hum's fold, o-takiage `scope=landed` and kilo's proposals pass read it), and each wake the
 // bench answered breathes `cut`, the one breath that frees the circle the pet holds.
 export const LANE_HEAD = stageTitleOf("lane-head/");
 const ARM = /^(?:refs\/heads\/)?bench\/([a-z0-9][a-z0-9-]{0,79})\/([a-z0-9][a-z0-9.-]{0,159})$/;

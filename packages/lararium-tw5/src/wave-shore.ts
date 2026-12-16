@@ -11,7 +11,7 @@ import { standIslandPort, underRoad, waveBoard, type Wave, type WavePort } from 
 import { WAVE } from "./kilo.js";
 import type { IslandCap } from "./island-caps.js";
 import { KILO_POINTER } from "./kilo-place.js";
-import { CREST, RUN, RUN_FIELDS, crestDoors, gateDoors, talosFeed, talosPass, talosWakes, talosWikiOf, type CrestDoors, type TalosTw5Wiki, type TalosWiki } from "./talos-ears.js";
+import { CREST, RUN, RUN_FIELDS, crestDoors, gateDoors, talosFeed, talosPass, talosWakes, talosWikiOf, type CrestDoors, type TalosTw5Wiki, type TalosWiki } from "./talos-pass.js";
 import { GitNalu } from "./talos-gates.js";
 import { crestLands, sameSha, type RunBurn } from "./talos-burn.js";
 
@@ -121,8 +121,8 @@ export function landWaves(wiki: RunWiki, channel: WaveChannel): () => void {
 const unhanded = (): Promise<never> => Promise.reject(new Error("talos: no hand answers yet"));
 /**
  * The gates read no clock. With crest doors, each ready crest and each whole-tier sweep lands as one msg the land hand answers
- * (talos-ears.ts, the crest road); without them, the offer refuses by name and each head rests held on its ref. With the wiki, the
- * gates' own doors stand over it (talos-ears.ts `gateDoors`): heads the trunk holds read landed, heads sharing a file crest in
+ * (talos-pass.ts, the crest road); without them, the offer refuses by name and each head rests held on its ref. With the wiki, the
+ * gates' own doors stand over it (talos-pass.ts `gateDoors`): heads the trunk holds read landed, heads sharing a file crest in
  * sequence, the contained and bounced verdicts land in the arm's stream, and the raise lands the familiar's hand act.
  */
 export const talosGates = (repo: string, crests?: Pick<CrestDoors, "offer">, wiki?: TalosWiki): GitNalu => new GitNalu({
@@ -167,7 +167,7 @@ export function hearRuns(wiki: RunWiki, channel: WaveChannel, gates: GitNalu, cr
 }
 
 /**
- * The ears wake by the wiki's own kilo pointer, never its slug (lar:///ha.ka.ba/memory/rulings/talos-ears-folds-into-kilo):
+ * The talos pass wakes by the wiki's own kilo pointer, never its slug (lar:///ha.ka.ba/memory/rulings/talos-ears-folds-into-kilo):
  * while the pointer names the `talos` pass the wiki hears runs over its own channel, fed to gates under `repo`; the pointer
  * dropping the pass closes them. Each ready crest lands as a msg the land hand answers (the crest road). Answers the leave.
  */

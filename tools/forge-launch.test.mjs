@@ -926,7 +926,7 @@ test("the keeper's open-ask read and Talos's crest tag stand as one: Vulcan's pa
   const pass = await import("../packages/lararium-tw5/src/vulcan-pass.ts");
   const { askOf, ASK_DIRS } = await import("./forge-launch.mjs");
   equal(pass.CREST_TAG, CREST_TAG);
-  // the talos pass writes at the same CREST (packages/lararium-tw5/tests/talos-ears.test.ts holds the two equal)
+  // the talos pass writes at the same CREST (packages/lararium-tw5/tests/talos-pass.test.ts holds the two equal)
   // a crest stands as a stream of Talos's shrine, `<shrine>/crest-<key>`, so its file lands in the shrine's dir on the shore
   ok(ASK_DIRS.includes(pass.CREST.slice("lar:///".length, pass.CREST.lastIndexOf("/"))), "the shore reads where the pass writes");
   // The keeper reads every ask through the pass; a crest passes through whole, and a record asking nothing reads null in both.
