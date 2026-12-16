@@ -93,7 +93,12 @@ trap drop_scratch EXIT HUP INT TERM
 result() {
   label=$1; shift
   if "$@"; then printf 'PASS %s\n' "$label"
-  else printf 'FAIL %s\n' "$label"; FAILURES=$((FAILURES + 1)); fi
+  else
+    printf 'FAIL %s\n' "$label"; FAILURES=$((FAILURES + 1))
+    # A scanner that missed prints what it read, so a red names its own cause (an engine error, a pull refused) and
+    # never just the label.
+    case "$1" in contains|not_contains) printf '%s\n' "$2" | head -n 8 | sed 's/^/    read: /' ;; esac
+  fi
 }
 contains() { printf '%s' "$1" | grep -q -- "$2"; }
 not_contains() { ! contains "$1" "$2"; }
@@ -192,6 +197,13 @@ export LARES_TLS_DIR="$SCRATCH/tls" LARES_TLS_BIND=127.0.0.1 LARES_TLS_PORT="$TL
 export LARES_ISSUER_DNS=exec LARES_ACME_SERVER=https://pebble:14000/dir LARES_ISSUER_RESOLVERS=challtestsrv:8053
 export LAR_PUBLIC_URL="https://$NAME"
 
+# Every pulled image the run stands, present before the first case (the product image comes from the build above). An
+# absent image a registry refuses (a pull limit, an outage) otherwise fails every `compose run` below at once and reads as
+# each refusal case failing; here it refuses by name.
+if ! pulled=$(compose --profile https --profile issuer --profile witness pull --policy missing --quiet issuer terminator challtestsrv pebble 2>&1); then
+  printf '%s\n' "$pulled" | sed 's/^/    /' >&2
+  printf 'household-https-witness: the images the run stands could not be pulled (above); no case ran\n' >&2; exit 2
+fi
 issue() { compose --profile issuer run --rm -T issuer 2>&1; }
 
 printf '── the issuer refuses by name\n'
