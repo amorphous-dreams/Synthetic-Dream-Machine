@@ -1,13 +1,13 @@
 /**
  * summoned-stream — THE STREAM A SUMMONS STARTED THIS PROCESS UNDER (the carrier lar:///engine.msg.lands). The host launch cap
  * (`tools/summon-launch.mjs`) sets `LARES_SUMMONED` to the summoned Spirit's pet, then `@` and the address of the stream tiddler
- * the body serves (wake.burns.into-the-stream): `<pet>@lar://<realm>/ha.ka.ba/shrine/spirit/<pet>/<stream>`, absolute where it
- * crosses (the stream rests in another realm-wiki than the body's own), never a recipe and never a wake record. A summoned
+ * the body serves (wake.burns.into-the-stream): `<pet>@lar://<island>/ha.ka.ba/shrine/spirit/<pet>/<stream>`, absolute where it
+ * crosses (the stream breathes on another island than the body's own), never a recipe and never a wake record. A summoned
  * process's `lares msg` lands on its Spirit's one stream with none named, and `lares spirit ah add=` / `hum` land in the stream
  * the address names. Null where no summons started the process, or the word reads no pet.
  */
 import { readStream } from "@lararium/tw5/stream-entries";
-import { recipeOfRealm, streamRefOf, type StreamRef } from "@lararium/mesh/spirit-summons";
+import { spaceOfIsland, streamRefOf, type StreamRef } from "@lararium/mesh/spirit-summons";
 
 const split = (env: Readonly<Record<string, string | undefined>>): [string, string | undefined, number] => {
   const word = (env["LARES_SUMMONED"] ?? "").trim();
@@ -22,9 +22,13 @@ export function summonedStream(env: Readonly<Record<string, string | undefined>>
   return pet;
 }
 
-/** The stream this body serves, read off its address: its title, its realm, and the recipe that reaches it; null where none rides. */
+/**
+ * The stream this body serves, read off its address: its title, its island, and the space this vessel runs to reach it; null where
+ * none rides, or where its island stands out of this vessel's reach.
+ */
 export function summonedStreamRef(env: Readonly<Record<string, string | undefined>>): (StreamRef & { readonly recipe: string }) | null {
   if (summonedStream(env) === null) return null;
   const ref = streamRefOf(split(env)[1]);
-  return ref === null ? null : { ...ref, recipe: recipeOfRealm(ref.realm) };
+  const recipe = ref === null ? null : spaceOfIsland(ref.island);
+  return ref === null || recipe === null ? null : { ...ref, recipe };
 }

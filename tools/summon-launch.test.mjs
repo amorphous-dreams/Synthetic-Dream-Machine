@@ -146,7 +146,7 @@ test("the line from the stream welds to the mesh core: the tool and the core spe
   const pin = core.shrinePinOf(`${OWN}@${HASH}`);
   const launch = core.launchOf(core.streamTagOf("cold-reader", "reader.cold.reads"), pin, {}, "hand", 1);
   assert.equal(core.wakeLine(launch), `lares spirit om cold-reader stream=lar://forge/ha.ka.ba/shrine/spirit/cold-reader/reader.cold.reads face=1`);
-  assert.equal(wakeLineOfStream(core.launchStream(launch), core.summonsFields(launch), core.SUMMONS_REALM), core.wakeLine(launch));
+  assert.equal(wakeLineOfStream(core.launchStream(launch), core.summonsFields(launch), core.SUMMONS_ISLAND), core.wakeLine(launch));
   const plan = launchPlan({ cap: "claude-cli", prompt: core.wakeLine(launch) });
   assert.deepEqual([plan.stream, plan.pet, plan.bearing], ["lar://forge/ha.ka.ba/shrine/spirit/cold-reader/reader.cold.reads", "cold-reader", "reader.cold.reads"]);
   assert.deepEqual(wakeOfLine(core.wakeLine(launch)), { pet: "cold-reader", stream: "lar://forge/ha.ka.ba/shrine/spirit/cold-reader/reader.cold.reads", title: STREAM, realm: "forge", shrine: OWN, name: "reader.cold.reads", word: "reader.cold.reads", face: "1" });

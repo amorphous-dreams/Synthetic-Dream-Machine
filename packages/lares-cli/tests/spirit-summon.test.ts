@@ -159,7 +159,7 @@ const streamOf = (bearing: string): string => `${OWN_SHRINE}/${bearing}`;
 const streamText = (bearing: string): string => String(fieldsOf(streamOf(bearing))?.["text"] ?? "");
 /** The pet's own shrine standing whole, so a wake on its stream reads it live. */
 const ownShrine = (): void => { h.carriers.set(OWN_SHRINE, `${ORDERS}\n<<~ ahu slot=\`#/kulana\`>>\n<<~/ahu>>`); };
-/** The stream a summons on this bearing lands, as its address crosses into the forge realm-wiki (wake.burns.into-the-stream). */
+/** The stream a summons on this bearing lands, as its address crosses into the forge island (wake.burns.into-the-stream). */
 const addressOf = (bearing: string): string => `lar://forge/ha.ka.ba/shrine/spirit/${PET}/${bearing}`;
 /** A wake crosses as msg: `lares msg to=<pet> shrine=<uri>@<hash> bearing=<ha.ka.ba> …`, as the call door hands it on. */
 const wakeMsg = (options: Record<string, string>): ParsedArgs => ({ command: "msg", positional: ["msg"], options, flags: { json: true } } as unknown as ParsedArgs);
@@ -225,7 +225,7 @@ describe("the wake speaks the nouns (wake.speaks.the-nouns): om on a stream read
     const om = await run(argv(["om", PET], { stream: addressOf("reader.cold.n2") }));
     expect(om.exit).toBe(0);
     const text = String(data(om)["text"]);
-    expect(text).toContain(`stream: ${addressOf("reader.cold.n2")} · you wake as ${PET}, serving the stream your wake names; it rests in the forge realm-wiki (recipe forge) and reads live`);
+    expect(text).toContain(`stream: ${addressOf("reader.cold.n2")} · you wake as ${PET}, serving the stream your wake names; it breathes on the forge island (its space forge) and reads live`);
     expect(text).toContain("your act: read-the-far-bank");
     expect(text).toContain(`(it lands in ${addressOf("reader.cold.n2")}, never in the view)`);
     expect(h.calls.some((c) => c.verb === "tiddler-get" && c.args["title"] === STREAM && c.args["recipe"] === "forge")).toBe(true);
@@ -306,7 +306,12 @@ describe("forge selection", () => {
     expect(cap.asks[0]).not.toHaveProperty("place");
     const edgePuts = h.calls.filter((c) => c.verb === "tiddler-put" && c.args["title"] === streamOf("reader.cold.n2"));
     expect(edgePuts.length).toBeGreaterThan(0);
-    expect(edgePuts.every((c) => c.args["recipe"] === "forge")).toBe(true);
+    // THE CARRIAGE ACT SEEN FROM HOME: one field-only put on the shrine's own island names the crossing by its absolute address.
+    const home = edgePuts.filter((c) => c.args["recipe"] !== "forge");
+    expect(home).toHaveLength(1);
+    expect(home[0]!.args).toMatchObject({ recipe: "default", fields: { "msg-to": addressOf("reader.cold.n2") } });
+    expect(home[0]!.args).not.toHaveProperty("text");
+    expect(edgePuts.filter((c) => c.args["recipe"] === "forge").length).toBe(edgePuts.length - 1);
   });
   test("kind= reads by its grammar alone: a stray craft= names nothing a summons keys on", async () => {
     const pin = shrine();
@@ -502,7 +507,7 @@ describe("the wake reads its own stream live, no pin and no mandate record", () 
     const r = await run(argv(["om", "cold-reader"], { shrine: pin, bearing: "reader.cold.n2" }));
     expect(r.exit).toBe(0);
     const text = String(data(r)["text"]);
-    expect(text).toContain(`stream: ${addressOf("reader.cold.n2")} · you wake as cold-reader, serving the stream your wake names; it rests in the forge realm-wiki (recipe forge)`);
+    expect(text).toContain(`stream: ${addressOf("reader.cold.n2")} · you wake as cold-reader, serving the stream your wake names; it breathes on the forge island (its space forge)`);
     expect(text).toContain("model claude-fable-5-2");
     expect(text).toContain("lares spirit hum cold-reader bearing=reader.cold.n2 file=-");
     expect(text).not.toContain("cold-reader#");

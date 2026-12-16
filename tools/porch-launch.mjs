@@ -1,5 +1,10 @@
 #!/usr/bin/env node
-/** A doors-only host porch. The caller owns the stream's breath through `put`. */
+/**
+ * A doors-only host porch. The caller owns the stream's breath through `put`. The porch SPEAKS ISLANDS
+ * (lar:///ha.ka.ba/memory/rulings/who-at-island): it answers a `place=herm-lanai` ask on whatever island its shore holds, and the
+ * body reads its stream at that island (the line's `lar://<island>/…`). No realm gates the ask: realms keep custody on bags and
+ * leave the address. The body's room stays on the herm porch (`realms/herm/lanai`), where the lanai lives.
+ */
 import { spawn as spawnProcess } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { closeSync, openSync } from 'node:fs';
@@ -10,11 +15,16 @@ import { fileURLToPath } from 'node:url';
 import { launchPlan } from './summon-launch.mjs';
 import { answerFields, humFields } from './forge-launch.mjs';
 
+/** An island petname: the authority slot of `lar://<island>/…`. */
+export const ISLAND_WORD = /^[a-z][a-z0-9-]{0,62}$/;
+
 /** Start exactly one body; return its receipt and an awaitable end. */
 export async function launchPorch(ask, { house, authFile, spawn = spawnProcess, put = async () => {} } = {}) {
   const refuse = (code, message) => ({ok:false,code,message});
   // No place names the herm lanai, the default summon place (as the worn daemon face stands as the default recipe).
-  if ((ask?.place ?? 'herm-lanai') !== 'herm-lanai' || ask.doorsOnly !== true || ask.realm !== 'herm') return refuse('porch-place-refused','Name place=herm-lanai or no place, realm=herm and doors-only=true.');
+  if ((ask?.place ?? 'herm-lanai') !== 'herm-lanai' || ask.doorsOnly !== true) return refuse('porch-place-refused','Name place=herm-lanai or no place, and doors-only=true.');
+  // The island rides as one petname word (vessel-local today), or none (the stream breathes here, hostless).
+  if (ask.island != null && !ISLAND_WORD.test(ask.island)) return refuse('porch-island-malformed','Name the island the porch answers on as one petname word (island=<a-z0-9->), or none.');
   if (!['codex-cli','claude-cli'].includes(ask.cap)) return refuse('porch-cap-refused','The porch supports codex-cli and claude-cli.');
   let plan;
   try { plan = launchPlan({cap:ask.cap,prompt:ask.prompt,model:ask.model ?? null,breath:ask.breath ?? null,doorsOnly:true}); }
@@ -52,7 +62,9 @@ export async function launchPorch(ask, { house, authFile, spawn = spawnProcess, 
 // The caller names the stream; writes pass through the existing Lares door.
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const args=Object.fromEntries(process.argv.slice(2).map(s=>{const i=s.indexOf('='); return [s.slice(0,i),s.slice(i+1)];}));
-  const put=fields=>new Promise((resolvePut,reject)=>{ const p=spawnProcess('lares',['put',`title=${args.title}`,'recipe=forge',`fields=${JSON.stringify(fields)}`],{stdio:'inherit'}); p.once('error',reject); p.once('exit',c=>c===0?resolvePut():reject(new Error(`lares put exited ${c}`))); });
+  // The answer lands in the space this vessel runs for the island (petnames ride vessel-local: the island names its space).
+  const island = args.island ?? 'forge';
+  const put=fields=>new Promise((resolvePut,reject)=>{ const p=spawnProcess('lares',['put',`title=${args.title}`,`recipe=${island}`,`fields=${JSON.stringify(fields)}`],{stdio:'inherit'}); p.once('error',reject); p.once('exit',c=>c===0?resolvePut():reject(new Error(`lares put exited ${c}`))); });
   if (!args.title) { console.error('Name title=<stream tiddler>.'); process.exitCode=2; }
-  else { const r=await launchPorch({place:args.place,doorsOnly:args['doors-only']==='true',realm:args.realm ?? 'herm',cap:args.cap,prompt:args.prompt,model:args.model,breath:args.breath},{put}); if (!r.ok) { await put(answerFields({ask:{}},r)); console.error(JSON.stringify(r)); process.exitCode=2; } else { console.log(JSON.stringify({ok:true,pid:r.pid,log:r.log})); await r.finished; } }
+  else { const r=await launchPorch({place:args.place,doorsOnly:args['doors-only']==='true',island,cap:args.cap,prompt:args.prompt,model:args.model,breath:args.breath},{put}); if (!r.ok) { await put(answerFields({ask:{}},r)); console.error(JSON.stringify(r)); process.exitCode=2; } else { console.log(JSON.stringify({ok:true,pid:r.pid,log:r.log})); await r.finished; } }
 }

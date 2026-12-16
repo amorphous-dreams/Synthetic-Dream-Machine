@@ -21,7 +21,7 @@
  * The shrine's naming and the one wake line stand in `shrine-pin.ts`, re-exported here.
  */
 import { sha256HexSync } from "./crypto.js";
-import { SPIRIT_BEARING, recordRefOf, recipeOfRealm, shrineRefOf, streamAddress, streamAddressOf, streamAt, summonCall, wakeLineOf, type ShrinePin, type StreamParts } from "./shrine-pin.js";
+import { SPIRIT_BEARING, recordRefOf, shrineRefOf, spaceOfIsland, streamAddress, streamAddressOf, streamAt, summonCall, wakeLineOf, type ShrinePin, type StreamParts } from "./shrine-pin.js";
 import { MEMORY_PREFIX, PET_NAME, SpiritRefusal, shq } from "./spirit-shrine.js";
 import { ACT_SLUG, INTENT_SLOT, KULANA_SLOT, SPIRIT_PREFIX, actSlugOf, streamsFilterAt } from "./spirit-stack.js";
 export * from "./shrine-pin.js";
@@ -191,16 +191,16 @@ export function launchHolds(launch: SummonLaunch): SpiritRefusal | null {
 export const launchStream = (launch: Pick<SummonLaunch, "pet" | "bearing">): string => streamAt(`${SPIRIT_PREFIX}${launch.pet}`, launch.bearing);
 
 /**
- * WHERE A SUMMONED STREAM RESTS (wake.burns.into-the-stream, the smallest true answer to shrine-lives-in-its-realm): a body's work
- * breathes in the forge, so the stream a summons lands rests in the forge realm-wiki, the one wiki the forge keeper hears. The
- * shrine's root (`#/intent`, `#/kulana`) stays where it rests until shrines move to their realms; the stream's address crosses
- * absolute (`lar://forge/…`), and every reader binds the realm to its recipe (`recipeOfRealm`).
+ * WHERE A SUMMONED STREAM BREATHES (lar:///ha.ka.ba/memory/rulings/who-at-island): a body's work breathes in the forge, so the
+ * stream a summons lands breathes on the FORGE ISLAND, the space the forge keeper hears. The shrine's root (`#/intent`, `#/kulana`)
+ * stays on its own island; the stream's address crosses absolute (`lar://forge/…`, the carriage act), and every reader binds the
+ * island to the space it runs (`spaceOfIsland`), never through a realm. `forge` rides as a vessel-local petname today.
  */
-export const SUMMONS_REALM = "forge" as const;
+export const SUMMONS_ISLAND = "forge" as const;
 /** The place a summons asks: the forge's own hands (the porch's lanai answers kilo's placed acts). */
 export const SUMMONS_PLACE = "forge-node" as const;
 /** The stream's address as the launch carries it. */
-export const launchStreamAddress = (launch: Pick<SummonLaunch, "pet" | "bearing">): string => streamAddressOf(launchStream(launch), SUMMONS_REALM);
+export const launchStreamAddress = (launch: Pick<SummonLaunch, "pet" | "bearing">): string => streamAddressOf(launchStream(launch), SUMMONS_ISLAND);
 /** The one line a launch cap carries for this launch, spoken from the stream's address (the act rides the stream, never the line). */
 export const wakeLine = (launch: SummonLaunch): string => wakeLineOf({ to: launch.pet, stream: launchStreamAddress(launch), face: launch.face });
 
@@ -230,30 +230,31 @@ export const breathOf = (fields: Readonly<Record<string, string | undefined>>): 
 
 /**
  * WHAT A WAKE ON A STREAM HANDS THE INSTANCE AHEAD OF ITS CARD (`lares spirit om <pet> stream=<address>`): the stream it serves,
- * read LIVE where it rests (its realm's recipe), the act and the errand its own fields name, the seed's read, the shrine's slots
- * and streams, and the close and the hum it owes. `fields` holds the stream tiddler's fields, or null where none reads.
+ * read LIVE on the island it breathes on (the space this vessel runs for it), the act and the errand its own fields name, the
+ * seed's read, the shrine's slots and streams, and the close and the hum it owes. `fields` holds the stream tiddler's fields, or
+ * null where none reads.
  */
-export function streamWakeLines(stream: StreamParts, face: number | null, fields: Readonly<Record<string, string>> | null, realm: string | null = null): string {
+export function streamWakeLines(stream: StreamParts, face: number | null, fields: Readonly<Record<string, string>> | null, island: string | null = null): string {
   const faceArg = face === null ? "" : ` face=${face}`;
   const shrine = stream.shrine;
   const slot = (name: string): string => `lares get title=${shq(shrine)} recipe=default${faceArg} slot='${name}' aperture=arc`;
   const streams = `lares get filter=${shq(streamsFilterAt(shrine))} recipe=default${faceArg}`;
-  const recipe = recipeOfRealm(realm);
-  const readStream = `lares get title=${shq(stream.title)} recipe=${recipe}${faceArg}`;
+  const recipe = spaceOfIsland(island);
+  const readStream = recipe === null ? `(out of reach: no space on this vessel answers the island ${island})` : `lares get title=${shq(stream.title)} recipe=${recipe}${faceArg}`;
   const read = stream.name === "#/intent" ? slot(INTENT_SLOT) : readStream;
   const act = String(fields?.["act"] ?? "").trim();
   const bearing = SPIRIT_BEARING.test(stream.name) ? stream.name : null;
   const errand = (["errand-note", "errand-about"] as const).flatMap((k) => (fields?.[k] ? [`errand ${k.slice(7)} (the summoner's task for you): ${fields[k]}`] : []));
   return [
-    `stream: ${streamAddressOf(stream.title, realm)} · you wake as ${stream.pet}, serving the stream your wake names; it rests ${realm === null ? "beside its shrine" : `in the ${realm} realm-wiki (recipe ${recipe})`} and reads live${face === null ? "" : ` · face h${face}`}${fields?.["model"] ? ` · model ${fields["model"]}` : ""}`,
+    `stream: ${streamAddressOf(stream.title, island)} · you wake as ${stream.pet}, serving the stream your wake names; it breathes ${island === null ? "beside its shrine" : recipe === null ? `on the ${island} island, out of reach from this vessel` : `on the ${island} island (its space ${recipe})`} and reads live${face === null ? "" : ` · face h${face}`}${fields?.["model"] ? ` · model ${fields["model"]}` : ""}`,
     `your orders: ${read}`,
     ...(act === "" ? [] : [`your act: ${act} · the act your wake names; read it in its stream`]),
     ...errand,
     `om (the seed, then the card below): lares get title=lar:///ha.ka.ba/lares/api/noosphere-boot recipe=default${faceArg} aperture=arc`,
     `environment: lares get title=${MEMORY_PREFIX}state/operator-environment recipe=default${faceArg}`,
     ...[INTENT_SLOT, KULANA_SLOT].map((name) => `${name.slice(2)}: ${slot(name)}`),
-    `streams: ${streams}${realm === null ? "" : ` (this stream rests in ${realm}: ${readStream})`}`,
-    `close: before you end, write your own stream (what you touched, what tested green, what stays open): lares spirit ah ${stream.pet} add=<words>${faceArg} (it lands in ${streamAddressOf(stream.title, realm)}, never in the view)`,
+    `streams: ${streams}${island === null ? "" : ` (this stream breathes on ${island}: ${readStream})`}`,
+    `close: before you end, write your own stream (what you touched, what tested green, what stays open): lares spirit ah ${stream.pet} add=<words>${faceArg} (it lands in ${streamAddressOf(stream.title, island)}, never in the view)`,
     `hum (the stream's end): lares spirit hum ${stream.pet}${bearing === null ? "" : ` bearing=${bearing}`} file=-${faceArg} (the report on stdin lands as words in the same stream${act === "" ? "" : "; landed=<head sha> once your act's head stands in develop, so the act marks landed"})`,
   ].join("\n");
 }

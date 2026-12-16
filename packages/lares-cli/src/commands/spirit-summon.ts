@@ -6,7 +6,7 @@
  *   the msg   reads the named Spirit's shrine whole and live through the meme door (`shrine-unknown`), normalizes the launch params
  *             once, and lands the summons as words in the stream it serves (`<pet's shrine>/<bearing>`) carrying the msg fields
  *             (one-msg-shape: `msg-to`, `msg-from`, `caused-by`, `listenable`, `subscribable` `om`, `place`) and the launch, in
- *             the forge wiki, the realm-wiki the forge keeper hears (the stream crosses there; its address rides `lar://forge/…`).
+ *             the forge wiki, the forge island's space the forge keeper hears (the stream crosses there; its address rides `lar://forge/…`).
  *             The launch seam asks the breath on that same stream (`breath=ask`); the forge answers there `om`, then `hum` when
  *             the body ends. A stream whose body breathes answers `standing` and starts nothing; a launch that started nothing
  *             closes the stream's breath as `refused` (naming why), so the same line re-arms it with no second words. No
@@ -21,8 +21,8 @@
  */
 import { PET_NAME_LAW, SpiritRefusal, fieldsAndHashOf, shq, tiddlersOf, titlesOf } from "@lararium/mesh/spirit-shrine";
 import {
-  FORGE_CRAFT, LAUNCH_KEYS, SPIRIT_BEARING, SUMMONS_REALM, breathOf, canonicalHex, launchDoorsOnly, launchKind, launchHolds, launchModel, launchOf, launchStream,
-  launchStreamAddress, paramOf, recipeOfRealm, shrineRefOf, streamAddressOf, streamInstanceOf, streamRefOf, streamTagOf, streamWakeLines, summonCall,
+  FORGE_CRAFT, LAUNCH_KEYS, SPIRIT_BEARING, SUMMONS_ISLAND, breathOf, canonicalHex, launchDoorsOnly, launchKind, launchHolds, launchModel, launchOf, launchStream,
+  ISLAND_SPACES, launchStreamAddress, paramOf, shrineRefOf, spaceOfIsland, streamAddressOf, streamInstanceOf, streamRefOf, streamTagOf, streamWakeLines, summonCall,
   summonsFields, wakeLine, type ShrinePin, type StreamRef, type StreamTag, type SummonLaunch,
 } from "@lararium/mesh/spirit-summons";
 import { SPIRIT_PREFIX, findWorkAct, streamsFilterAt, streamsViewText, workSlotActs } from "@lararium/mesh/spirit-stack";
@@ -77,14 +77,20 @@ export const FORGE_HOME = "/home/forge";
 // `ask` alone, once per `asked` moment; an asker re-arms a refused or hummed stream by landing `ask` again at a new moment, never by
 // a clock that expires it.
 
-/** The forge wiki's recipe: the realm a summoned stream rests in, bound to the recipe that reaches it. */
-export const FORGE_RECIPE = recipeOfRealm(SUMMONS_REALM);
+/** The forge wiki's recipe: the space this vessel runs for the island a summoned stream breathes on (a vessel-local petname today). */
+export const FORGE_RECIPE = spaceOfIsland(SUMMONS_ISLAND)!;
+/** The space an island reads under on this vessel, or the refusal naming it out of reach (no space here answers that petname). */
+function spaceOrRefuse(island: string | null, address: string): string {
+  const space = spaceOfIsland(island);
+  if (space === null) throw new SpiritRefusal("island-out-of-reach", `island-out-of-reach: ${address} names the island ${island}, and no space on this vessel answers that petname; nothing read. Name a stream here (lar:///…) or on an island this vessel reaches (${Object.keys(ISLAND_SPACES).join(", ")}).`, 4);
+  return space;
+}
 type Door = SummonCtx["door"];
 
 /** The fields a stream carries for the forge to read off its shore: the breath, the moment asked, then the launch. Pure. */
 export function askFields(ask: Omit<LaunchAsk, "on">, asked: string): Record<string, string> {
   return {
-    // No prompt rides the record: the forge speaks the one line from the stream itself (its title, its realm, its face).
+    // No prompt rides the record: the forge speaks the one line from the stream itself (its title, its island, its face).
     breath: "ask", asked, cap: ask.cap, cwd: ask.cwd,
     ...(ask.model === null ? {} : { model: ask.model }),
     ...(ask.log === null ? {} : { log: ask.log }), ...(ask.branch == null ? {} : { branch: ask.branch }),
@@ -221,9 +227,20 @@ export async function streamWords(ctx: SummonCtx, launch: SummonLaunch, summoner
   const decision = answer.ok ? String(answer.output["decision"] ?? "") : "";
   if (decision === "put" || decision === "noop") {
     await streamNotes(ctx, "summons", stream, fields);
+    await crossingAtHome(ctx, launch);
     return { stream, title: stream, decision: "landed", re: summoner === null ? [] : [summoner] };
   }
   return { stream, title: null, decision: "refused", re: [], why: answer.ok ? `the tiddler door answered ${decision || "nothing"}` : answer.message };
+}
+
+/**
+ * THE CARRIAGE ACT, SEEN FROM HOME (lar:///ha.ka.ba/memory/rulings/who-at-island): the stream crossed to the forge island, so the
+ * shrine's own island keeps one field on the stream's title, `msg-to` its absolute address (`lar://forge/…`). The `#/streams` view
+ * lists it there by that address, reading out of reach, and a kilo here leaves it for the island it names. Softly: a home that took
+ * no field never stops a summons the forge already holds.
+ */
+async function crossingAtHome(ctx: Pick<SummonCtx, "soft">, launch: SummonLaunch): Promise<void> {
+  await ctx.soft("tiddler-put", { recipe: RECIPE, title: launchStream(launch), fields: { "msg-to": launchStreamAddress(launch) } });
 }
 
 /** A base-checked field patch on a stream in the recipe it rests in; a conflict re-reads, a count of rounds, never a wait. */
@@ -362,14 +379,14 @@ export async function summonInstance(args: ParsedArgs, ctx: SummonCtx): Promise<
  */
 export async function returnStreamOf(ctx: Pick<SummonCtx, "door">, ask: EdgeAsk, env: Readonly<Record<string, string | undefined>> = process.env): Promise<(StreamRef & { readonly recipe: string }) | null> {
   const named = ask.stream === null ? null : streamRefOf(ask.stream);
-  if (ask.stream !== null && (named === null || named.pet !== ask.pet)) throw new DoorUsage(`stream= names a stream of ${ask.pet}'s own shrine, absolute where it crosses: lar://[<realm>]/ha.ka.ba/shrine/spirit/${ask.pet}/<stream> (got "${ask.stream}")`);
-  if (named !== null) return { ...named, recipe: recipeOfRealm(named.realm) };
+  if (ask.stream !== null && (named === null || named.pet !== ask.pet)) throw new DoorUsage(`stream= names a stream of ${ask.pet}'s own shrine, absolute where it crosses: lar://[<island>]/ha.ka.ba/shrine/spirit/${ask.pet}/<stream> (got "${ask.stream}")`);
+  if (named !== null) return { ...named, recipe: spaceOrRefuse(named.island, named.address) };
   const own = summonedStreamRef(env);
   if (own !== null && own.pet === ask.pet && (ask.bearing === null || own.name === ask.bearing)) return own;
   if (ask.bearing === null) return null;
   const title = `${SPIRIT_PREFIX}${ask.pet}/${ask.bearing}`;
   const forge = await fieldsAt(ctx, "hum", title, FORGE_RECIPE);
-  if (forge.hash !== null) return { ...streamRefOf(streamAddressOf(title, SUMMONS_REALM))!, recipe: FORGE_RECIPE };
+  if (forge.hash !== null) return { ...streamRefOf(streamAddressOf(title, SUMMONS_ISLAND))!, recipe: FORGE_RECIPE };
   return { ...streamRefOf(title)!, recipe: RECIPE };
 }
 
@@ -404,7 +421,7 @@ async function joinSummoner(ctx: SummonCtx, at: StreamRef, fields: Readonly<Reco
 
 /**
  * THE WAKE UNDER A SHRINE (`lares spirit om <pet> stream=<address>`, or the older `shrine=<uri> bearing=<ha.ka.ba>` line, which
- * names the pet's own stream on that bearing): the stream reads live where it rests (its realm's recipe), and its own fields hand
+ * names the pet's own stream on that bearing): the stream reads live on the island it breathes on (the space this vessel runs for it), and its own fields hand
  * the act and the errand. The tag's `instance` names the session key the wake's presence takes. Null where the line names no
  * stream and no shrine.
  */
@@ -427,10 +444,10 @@ export async function shrineWake(args: ParsedArgs, ctx: Pick<SummonCtx, "door" |
  */
 async function streamWake(ctx: Pick<SummonCtx, "door" | "face">, pet: string, word: string): Promise<{ tag: StreamTag; shrine: ShrinePin; launch: null; lead: string }> {
   const stream = streamRefOf(word);
-  if (stream === null || stream.pet !== pet) throw new DoorUsage(`stream= names a stream of ${pet}'s own shrine, its #/intent slot or a stream tiddler, absolute where it crosses: \`lares spirit om ${pet} stream=lar://[<realm>]/ha.ka.ba/shrine/spirit/${pet}/<stream>\` (got "${word}")`);
+  if (stream === null || stream.pet !== pet) throw new DoorUsage(`stream= names a stream of ${pet}'s own shrine, its #/intent slot or a stream tiddler, absolute where it crosses: \`lares spirit om ${pet} stream=lar://[<island>]/ha.ka.ba/shrine/spirit/${pet}/<stream>\` (got "${word}")`);
   const live = await shrineHashAt(ctx, "om", stream.shrine);
   if (live === null) throw new SpiritRefusal("shrine-unknown", `shrine-unknown: no whole carrier answers ${stream.shrine} under the face that answered; nothing woke. Read it: \`lares get title=${shq(stream.shrine)} aperture=measure\``, 4);
-  const read = stream.name === "#/intent" ? null : (await fieldsAt(ctx, "om", stream.title, recipeOfRealm(stream.realm))).fields;
+  const read = stream.name === "#/intent" ? null : (await fieldsAt(ctx, "om", stream.title, spaceOrRefuse(stream.island, stream.address))).fields;
   const tag: StreamTag = { pet, bearing: stream.name, instance: streamInstanceOf(pet, stream.title) };
-  return { tag, shrine: { uri: stream.shrine, hash: live, pet }, launch: null, lead: streamWakeLines(stream, ctx.face(), read, stream.realm) };
+  return { tag, shrine: { uri: stream.shrine, hash: live, pet }, launch: null, lead: streamWakeLines(stream, ctx.face(), read, stream.island) };
 }
