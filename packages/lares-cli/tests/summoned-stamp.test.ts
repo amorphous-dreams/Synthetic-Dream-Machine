@@ -56,8 +56,8 @@ describe("a summoned body reads the stream it serves (wake.burns.into-the-stream
     const title = "lar:///ha.ka.ba/shrine/spirit/ferry/the-act";
     const crossing = "lar://forge/ha.ka.ba/shrine/spirit/ferry/the-act";
     expect(summonedStream({ LARES_SUMMONED: `ferry@${crossing}` })).toBe("ferry");
-    expect(summonedStreamRef({ LARES_SUMMONED: `ferry@${crossing}` })).toMatchObject({ pet: "ferry", title, realm: "forge", recipe: "forge", address: crossing });
-    expect(summonedStreamRef({ LARES_SUMMONED: `ferry@${title}` })).toMatchObject({ title, realm: null, recipe: "default" });
+    expect(summonedStreamRef({ LARES_SUMMONED: `ferry@${crossing}` })).toMatchObject({ pet: "ferry", title, island: "forge", recipe: "forge", address: crossing });
+    expect(summonedStreamRef({ LARES_SUMMONED: `ferry@${title}` })).toMatchObject({ title, island: null, recipe: "default" });
     expect(summonedStream({ LARES_SUMMONED: "ferry" })).toBe("ferry");
     expect(summonedStreamRef({ LARES_SUMMONED: "ferry" })).toBeNull();
   });

@@ -67,7 +67,7 @@ stays in that vessel.
 `bsky.social` and `amorphousdream.com` never parse as islands. A face binds a petname to a shore through
 its handle-card surface, and `lar://<alias>@kwln/ha.ka.ba/post/<id>` reads "the persona at the shore I
 call kwln". DNS lives inside that binding alone; any web2 lookup stands behind a causal-island
-boundary. One adapter row per shore maps both ways (`post:<id>@kwln.city` with
+boundary. One adapter entry per shore maps both ways (`post:<id>@kwln.city` with
 `lar://<alias>@kwln/ha.ka.ba/post/<id>`). A shore holds no key, so the handle card's attested surface
 id stands in for one.
 
@@ -165,6 +165,6 @@ No form needs a network lookup to name its target, and no step asks DNS.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;fEvm8XcWCWxyTanmNcszBpurH4Pct3G_gMLCWcpYRd8`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;iifEb9Kh-Kq453P-oXt-OyM46jIauK14GSbQHKtyssc`>>
 
 <<^ code=`&#x0004;` to=`?`>>
