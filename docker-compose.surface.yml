@@ -423,6 +423,11 @@ services:
         source: ${HOME}/.claude
         target: /home/forge/.claude
         read_only: true
+      # The porch reads the checkout as the forge does (Dockerfile.forge links /app/packages, /app/genesis and the lares CLI
+      # there): its keeper imports the launch tools' tw5 passes, and each doors-only body finds `lares` on its PATH.
+      - type: bind
+        source: ${LARES_FORGE_CHECKOUT:-.}
+        target: /checkout
       - type: volume
         source: lares-door
         target: /tmp
