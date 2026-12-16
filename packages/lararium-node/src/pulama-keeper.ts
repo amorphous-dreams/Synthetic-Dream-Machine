@@ -67,7 +67,8 @@
  *
  * THE KEEPER LEI (operator ruling, 2026-11-24: the kukulu lei licenses it, no count of its own). Where a standing kukulu lei on the
  * branch holds returns, the host may rest ONE successor with no route (`keeperNameSuccessorByLei`), over a revision it read reachable
- * from origin, green in CI and built into an image whose closure label equals `next`; the commit names that license and testimony.
+ * from origin and built into an image whose closure label equals `next` (the bench verdict and CI annotate, blocking nothing: web2
+ * annotates); the commit names that license and testimony.
  * The live rite the vest rides spends the lei's return (the same return the rite spends for the lit face), and the vest names each
  * return. A lei never supersedes a hand's commit; faces of one device alone. THE RESIDUAL (blind read F4): the bounds bind honest
  * successor code only, and the host testifies them; the real gate stands at host access plus a standing kukulu lei, since a host can

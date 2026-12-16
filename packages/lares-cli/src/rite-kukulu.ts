@@ -294,11 +294,20 @@ export const wayBackCommand = (prior: PriorImage): string =>
 export interface SeedOffer {
   readonly record: GenesisDigests;
   readonly seed: { readonly cid: string; readonly digests: GenesisDigests };
+  /** The pin's local floor, where the house names one: the seed it followed (`receipt`), the floor it staged and its state. */
+  readonly follow?: { readonly receipt: string; readonly manifest: string; readonly state: string };
 }
 
-/** The kūkulu's seed line: the seed the image at `head` offers beside the founding record, ratchet by ratchet. */
+/**
+ * The kūkulu's seed line: the seed the image at `head` offers beside the founding record, ratchet by ratchet. A seed the pin
+ * already followed reads as followed (restand-log-read L4): the founding record never moves, so its ratchets still read moved
+ * there, yet no offer waits and `adopt` would hold.
+ */
 export function kukuluSeedLine(head: string, offer: SeedOffer): string {
   const ratchets = compareGenesisDigests(offer.record, offer.seed.digests);
+  if (offer.follow && offer.follow.receipt === offer.seed.cid) {
+    return `kūkulu: the image at ${head} offers seed ${offer.seed.cid}: the pin already followed it (${offer.follow.state} on local floor ${offer.follow.manifest}); no offer waits, and the founding record keeps serving`;
+  }
   return ratchetsDiffer(ratchets)
     ? `kūkulu: the image at ${head} offers seed ${offer.seed.cid} beside the founding record: a newer seed waits: ${ratchetWords(ratchets)}; the founding record keeps serving, and the kūkulu moves no ratchet; ${seedStanceWords(seedRatchetStances(ratchets))}`
     : `kūkulu: the image at ${head} offers seed ${offer.seed.cid}: same on every ratchet as the founding record`;

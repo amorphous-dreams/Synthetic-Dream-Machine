@@ -868,6 +868,14 @@ describe("the kūkulu names the seed the image offers beside the founding record
     expect(out).toMatchObject({ code: 0, data: { seed: { cid: "5".repeat(64), ratchets: "engine same · grammar moved · lararium same · plugins same · floor same" } } });
   });
 
+  it("restand-log-read L4: a seed the pin already followed reads as followed, never as an offer the adopt would hold", () => {
+    const follow = { receipt: seed.cid, manifest: "f".repeat(64), state: "committed" };
+    const line = kukuluSeedLine(HEAD, { record, seed, follow });
+    expect(line).toBe(`kūkulu: the image at ${HEAD} offers seed ${seed.cid}: the pin already followed it (committed on local floor ${"f".repeat(64)}); no offer waits, and the founding record keeps serving`);
+    expect(line).not.toContain("a newer seed waits");
+    expect(kukuluSeedLine(HEAD, { record, seed, follow: { ...follow, receipt: "6".repeat(64) } })).toContain("a newer seed waits");
+  });
+
   it("CONTROL: a seed the same on every ratchet says so; a host that reads no founding record names that and the rite goes on", async () => {
     expect(kukuluSeedLine(HEAD, { record, seed: { cid: seed.cid, digests: record } }))
       .toBe(`kūkulu: the image at ${HEAD} offers seed ${seed.cid}: same on every ratchet as the founding record`);
