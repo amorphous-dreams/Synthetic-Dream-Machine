@@ -1,7 +1,8 @@
 /**
- * floor-ledger — THE FLOOR'S LEDGER MOVES, over any wiki that gets, puts and removes records
- *. The daemon wiki's startup module
- * (`modules/floor`) hands it the changed titles; it judges asks through `floor-core`, writes holds, folds a finished run into
+ * floor-ledger — THE FLOOR'S LEDGER MOVES, over any wiki that gets, puts and removes records. It runs as kilo's `floor` pass
+ * (`modules/kilo`, lar:///ha.ka.ba/lares/docs/pono/spirit-circle/kilo#/passes), waking where the wiki's kilo pointer names
+ * `floor` AND the island holds the vessel's judge grant (`$tw.lares.floorJudge`, lent by `floor-judge-cap.ts`): every island
+ * mounting herm reads one pointer, so the grant picks the one judge. Kilo hands it the changed titles; it judges asks through `floor-core`, writes holds, folds a finished run into
  * `last/<holder>`, sweeps the holds whose gate the facts name gone, and moves `readmit` on the waiting asks when a hold leaves
  * or moves. It owns no queue and no timer: one pass per change, and the wiki's own ordering keeps two asks from judging at once.
  *
@@ -21,6 +22,10 @@ export const FLOOR_CONFIG = `${FLOOR_ROOT}/config`;
 export const ASK_PREFIX = `${FLOOR_ROOT}/ask/`;
 export const HOLD_PREFIX = `${FLOOR_ROOT}/hold/`;
 export const LAST_PREFIX = `${FLOOR_ROOT}/last/`;
+/** The counter a hand moves to ask one re-admission pass. */
+export const READMIT_STATE = "$:/state/lares/floor/readmit";
+/** The pass's name in a kilo pointer's `passes`. */
+export const FLOOR_PASS = "floor";
 
 /** A record's fields as the ledger reads them: strings, as a TW5 tiddler carries them. */
 export type Fields = Readonly<Record<string, string>>;
@@ -151,4 +156,13 @@ export function floorPass(wiki: LedgerWiki, changed: readonly string[]): void {
     }
   }
   if (holdsMoved) readmit(wiki);
+}
+
+/** The titles of a change set the floor hears: a ledger record or the readmit counter. */
+export const floorHears = (changed: readonly string[]): boolean => changed.some((t) => t.startsWith(`${FLOOR_ROOT}/`) || t === READMIT_STATE);
+
+/** Kilo's `floor` pass over one change set: the ledger's changed records judged, and one re-admission where a hand moved the counter. */
+export function floorHear(wiki: LedgerWiki, changed: readonly string[]): void {
+  floorPass(wiki, changed.filter((t) => t.startsWith(`${FLOOR_ROOT}/`)));
+  if (changed.includes(READMIT_STATE)) readmit(wiki);
 }

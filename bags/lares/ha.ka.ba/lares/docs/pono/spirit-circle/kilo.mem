@@ -77,7 +77,7 @@ The pointer `lar:///ha.ka.ba/lararium/kau/kilo` stands as a kau of the kilo kumu
 |pulama |a lei board (`$:/state/lares/pulama/board/h<face>`, landed whole by each lei act in the vessel) or a lei view moving; the herm's pointer names it |one state view per live lei (`$:/state/lares/pulama/lei/<key>`, the one msg shape, its giver), burned when its lei leaves the board |''built'' (`pulama-pass.ts`, `pulamaPass`; the board feed `@lararium/mesh/pulama-board`) |
 |vulcan |a bench fact, a proposal, a disk gauge, a wake stream, the pointer; the forge's pointer names it |a reap or keep proposal per bench a forge hand answers (`reap`), in the temp/state plane |''built'' (`vulcan-pass.ts`, `vulcanPass`); the reap hand (`tools/forge-reap.mjs`) runs the same pure pass on the host only where the pointer names no `vulcan` (`vulcanWakes`), so the two converge on one record |
 |aftermath |a lane-head fact or a seat mirror moving, the changed lanes alone (a hand moving `$:/state/lares/aftermath/trigger` asks the whole walk); the memory stage's wiki's pointer names it |the landed lane's invitation (`aftermath-invitation/<lane>`, the one msg shape: `msg-from` `lar:///ha.ka.ba/lararium/kilo/aftermath`, `caused-by` the landed head, `subscribable` `aftermath`) and the request its return proposes |''built'' (`memory-aftermath-trigger.ts`, `triggerPass`); `modules/memory-aftermath-trigger` and its own listener burn |
-|floor |an ask record moving; the herm's pointer names it, and the island holds the vessel's grant (`$tw.lares.floorJudge`) |the floor ledger's admits and holds |''owed'': the pointer alone never suffices, since every island mounting herm reads one pointer; the grant picks the one judge |
+|floor |an ask record moving; the herm's pointer names it, and the island holds the vessel's grant (`$tw.lares.floorJudge`) |the floor ledger's judgments, holds and `last/` folds; a hand moving `$:/state/lares/floor/readmit` asks one re-admission |''built'' (`floor-ledger.ts`, `floorHear`): the pointer alone never suffices, since every island mounting herm reads one pointer, so the grant picks the one judge; the judge cap (`floor-judge-cap.ts`) judges the waiting asks at lending only where the pointer names `floor`; `modules/floor` and its own listener burn |
 |grade |a meme the wiki holds |the grade record (meme-backstop's read half) |''owed''; meme-backstop's act half stays for the plain fork server, and its read half never arms in a house engine |
 
 The pointer's `bound` prop and its `passes` field stand built; a pass named in the table as owed wakes nowhere until its code stands.
@@ -123,8 +123,9 @@ TW5 carries two channels of its own: upward action (an act bubbles up the widget
 ** `meme-backstop` SPLITS: its read half (`gradeComposedRoot`) folds as the `grade` pass; its act half stands as a hand for the plain fork server.
 ** `face-story-bridge` STANDS as a hand on its vessel's glass (`$:/StoryList`), outside the pass table.
 ** `watch` STANDS as a held call's ear, outside the pass table: a reader binds it and unasks it.
-** `floor` FOLDS as the `floor` pass, waking where the pointer names it AND the vessel grants the judge.
+** `floor` FOLDS as the `floor` pass (built), waking where the pointer names it AND the vessel grants the judge.
 ** The reap hand's host `vulcanPass` STANDS as the bridge until kilo ships in the forge vessel; it already skips its own pass where the pointer names `vulcan`.
+* ''The pointers owe words:'' the memory stage's wiki's pointer gains `aftermath` and herm's gains `floor`, or neither pass wakes once the plugin rises (a hand act on each pointer record).
 * ''The running vessels:'' a vessel raised before kilo's landing ships no kilo module, so no pass above wakes there until the plugin rises into it (a hand act).
 
 <<~/ahu>>
@@ -140,6 +141,6 @@ TW5 carries two channels of its own: upward action (an act bubbles up the widget
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;SXgpSy8ir6fyNc-z40E-15hXKV_l0ek23ESJmHrXs-k`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;s0abBnLXZGZpjX_rTePgxBkihwSbZ_dBIm12gESQSKY`>>
 
 <<^ code=`&#x0004;` to=`?`>>
