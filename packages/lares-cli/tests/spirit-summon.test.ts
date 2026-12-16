@@ -132,6 +132,7 @@ vi.mock("../src/env.js", async (orig) => ({
 import { cmdMsgWake, cmdSpirit } from "../src/commands/spirit.js";
 import { msgWakeOf } from "../src/commands/call.js";
 import type { LaunchAnswer, LaunchAsk } from "../src/commands/spirit-summon.js";
+import { briefLinesOf, spaceOrRefuse } from "../src/commands/spirit-summon.js";
 import { COMMANDS } from "../src/bin/lares.js";
 import { shrinePinOf } from "@lararium/mesh/spirit-summons";
 import type { ParsedArgs } from "../src/parse-args.js";
@@ -288,6 +289,30 @@ describe("the summons door trues (founding night)", () => {
     expect(fieldsOf(streamOf("reader.cold.n2"))).toBeNull();
     // A heading alone holds no act.
     expect(error(await run(summon("reader.cold.n3", shrine(ORDERS, "!! The course entries this Spirit carries\n"))) ).code).toBe("summons-no-task");
+  });
+  test("an errand pointing the body at a stream holding no brief refuses summons-stream-bare, naming the cure, and starts nothing", async () => {
+    const pin = shrine();
+    const bare = "papalohe.flows.live";
+    h.store.set(streamOf(bare), { fields: { text: "summoned by hand · claude-cli · errand: read your stream and carry it\n", breath: "hum" }, rev: 1 });
+    const cap = stub();
+    const r = await run(summon(bare, pin, { note: `read your stream ${streamOf(bare)} and carry it` }), { launch: cap.launch });
+    expect(error(r).code).toBe("summons-stream-bare");
+    expect(error(r).message).toContain(`append=<the brief>`);
+    expect(cap.asks).toHaveLength(0);
+    expect(streamText(bare)).not.toContain("read your stream lar:");
+    // A stream never landed holds no brief either.
+    expect(error(await run(summon("papalohe.flows.unborn", pin, { note: "the brief rests in your stream; carry it" }), { launch: cap.launch })).code).toBe("summons-stream-bare");
+    // Once the brief lands, the same line wakes the body.
+    h.store.set(streamOf(bare), { fields: { text: `[${bare}] wire the first live papalohe\nsummoned by hand · claude-cli\n`, breath: "hum" }, rev: 2 });
+    const woke = await run(summon(bare, pin, { note: `read your stream ${streamOf(bare)} and carry it` }), { launch: cap.launch });
+    expect(woke.exit).toBe(0);
+    expect(cap.asks).toHaveLength(1);
+    // An errand carrying its own brief never reads the stream for one.
+    expect((await run(summon("reader.cold.n9", pin, { note: "read PR 412 cold" }), { launch: cap.launch })).exit).toBe(0);
+  });
+  test("a stream's brief reads past its title head and the summons headers", () => {
+    expect(briefLinesOf("[a.b.c]\nsummoned by hand · claude-cli\n\n", "a.b.c")).toEqual([]);
+    expect(briefLinesOf("[a.b.c] orders\nsummoned by hand\n", "a.b.c")).toEqual(["[a.b.c] orders"]);
   });
   test("a malformed note or about refuses before anything lands", async () => {
     const pin = shrine();
@@ -651,5 +676,19 @@ describe("the wake names its act (the-wake.names.its-act)", () => {
     expect(data(back)["actLanded"]).toMatchObject({ marked: false, why: expect.stringContaining("act=<heading-slug>") });
     expect(h.store.get(COURSE_STREAM)!.fields["text"]).toBe(DRIVES);
     expect(error(await run(returning("reader.cold.n2", { record: `${M}residue/back-act`, landed: "not-a-sha" }))).code).toBe("usage");
+  });
+});
+
+describe("the realm leads the island (fold.finds.its-shrine)", () => {
+  const index = (held: Record<string, string[]>) => ({ realms: () => Object.keys(held).sort(), wikisOf: (r: string) => held[r] ?? null });
+  const at = "lar://forge/ha.ka.ba/shrine/spirit/cold-reader/a.b.c";
+  test("an authority naming a realm reads through its one wiki before any island", () => {
+    expect(spaceOrRefuse("forge", at, undefined, index({ forge: ["forge-works"] }))).toBe("forge-works");
+  });
+  test("a realm holding several wikis refuses realm-wiki-unnamed, listing them", () => {
+    expect(() => spaceOrRefuse("forge", at, undefined, index({ forge: ["a", "b"] }))).toThrow(/realm-wiki-unnamed: .*a, b/);
+  });
+  test("a word naming no realm reads as the island the vessel binds", () => {
+    expect(spaceOrRefuse("forge", at, undefined, index({}))).toBe("forge");
   });
 });

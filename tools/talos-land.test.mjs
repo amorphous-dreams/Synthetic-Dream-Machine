@@ -205,7 +205,7 @@ test("the verdict line reads plain", () => {
 });
 
 // ── agathodaemon.folds.at-landing: a landed stream folds into its shrine's #/kulana; its home twin burns ──────────────────────
-import { fold, foldLine, lessonsOf, LANDED_FIELD } from "./talos-land.mjs";
+import { fold, foldLine, lessonsOf, LANDED_FIELD, SHRINE, SPRITE_SHRINE, spriteShrineOf } from "./talos-land.mjs";
 import { twinBurns, twinOnly } from "./summon-launch.mjs";
 import { readFileSync } from "node:fs";
 
@@ -250,6 +250,30 @@ test("a landed stream whose body still breathes takes `landed` and keeps its wor
   // a stream already gone folds nothing
   const gone = foldHandsOver(null);
   assert.deepEqual(await fold(FOLD_STREAM, "abc1234", gone.hands), { folded: false, why: "absent" });
+});
+
+test("a sprite pet's fold finds the sprite's shrine: its spirit shrine refuses the slot, the line lands at shrine/sprite/<name>#/kulana", async () => {
+  const stream = "lar:///ha.ka.ba/shrine/spirit/iris-sprite-awakens/iris.keeps.an-outbox";
+  const said = { kulana: [], sprite: [], burned: [] };
+  const hands = {
+    read: async (title) => (title === stream ? { fields: { title, text: FOLD_TEXT, breath: "hum" }, hash: "sha256-live" } : null),
+    kulana: async (pet, line) => { said.kulana.push([pet, line]); throw Object.assign(new Error("lares exited 3"), { stderr: `spirit-slot-missing: ${SHRINE}${pet} holds no slot #/kulana` }); },
+    sprite: async (title, line) => { said.sprite.push([title, line]); },
+    burn: async (title, hash) => { said.burned.push([title, hash]); },
+    twin: async () => true, mark: async () => {}, now: () => new Date("2026-12-16T12:00:00Z"),
+  };
+  assert.deepEqual(await fold(stream, "abc1234", hands), { folded: true });
+  assert.equal(said.sprite.length, 1);
+  assert.equal(said.sprite[0][0], `${SPRITE_SHRINE}iris`);
+  assert.match(said.sprite[0][1], /stream iris\.keeps\.an-outbox, landed abc1234/);
+  assert.deepEqual(said.burned, [[stream, "sha256-live"]]);
+  assert.equal(spriteShrineOf("vulcan-sprite-awakens"), `${SPRITE_SHRINE}vulcan`);
+  assert.equal(spriteShrineOf("ferry"), null, "a pet that awakens no sprite names no sprite shrine");
+  // a refusal on a pet that awakens no sprite stays a refusal, and nothing burns
+  const plain = { ...hands, kulana: hands.kulana, sprite: async () => { throw new Error("never reached"); } };
+  said.burned.length = 0;
+  await assert.rejects(fold(FOLD_STREAM, "abc1234", { ...plain, read: async () => ({ fields: { text: FOLD_TEXT, breath: "hum" }, hash: "h" }) }), /spirit-slot-missing|exited/);
+  assert.deepEqual(said.burned, []);
 });
 
 test("the land hand folds each landed head's stream after its verdict lands there; a refused crest folds nothing", async () => {
