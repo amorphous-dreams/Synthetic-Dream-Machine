@@ -113,7 +113,7 @@ export async function standPorch({ house, keeper = fileURLToPath(import.meta.url
   const was = porchStanding(house, { probe, host });
   if (was.state === 'standing') {
     try { kill(was.pid, 'SIGTERM'); } catch { /* it went between the read and the stop */ }
-    // clockless: the kernel's word on the pid decides the stop; the pace only re-reads it, and no deadline gives up.
+    // clockless: E — the stopped keeper's death, by the kernel's word on its pid, wakes the stand; the pace only re-reads it, and no deadline gives up.
     while (probe(was.pid, null)) await new Promise(r => setTimeout(r, paceMs));
   }
   let release = null;
