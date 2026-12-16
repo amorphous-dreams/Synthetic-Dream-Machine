@@ -35,6 +35,7 @@
  * `dry-run=true` prints the argv and spawns nothing. Every reader injects (`deps.spawn`), so a test starts no model.
  */
 import { spawn as nodeSpawn } from "node:child_process";
+import { createHash } from "node:crypto";
 import { accessSync, appendFileSync, closeSync, constants as fsConstants, mkdirSync, openSync, readdirSync, readFileSync, statSync, writeSync } from "node:fs";
 import { userInfo } from "node:os";
 import { dirname, join } from "node:path";
@@ -172,6 +173,35 @@ export const LANAI_CODEX_RULES = [
 ].join("\n");
 
 /**
+ * THE WAKE HOOK A LANAI ROOM KEEPS (codex.om-hook's twin, lar:///ha.ka.ba/lares/cli/reality-tunnel): a porch room's CODEX_HOME stands
+ * fresh per stream, so no tunnel reaches it, and the room writes this one `config.toml` itself: the SessionStart hook that wakes the
+ * summoned stream (`LARES_SUMMONED`) and hands its fold as context, with Codex's own trust record for it, since `codex exec` runs no
+ * hook its trust lacks. It names the only hook the room holds, so every other hook stays off by construction. The hash welds to the
+ * tunnel's (`codexHookHash` in packages/lares-cli/src/reality-tunnel/kinds.ts; the tunnel suite holds the two equal).
+ */
+export const CODEX_OM_HOOK = fileURLToPath(new URL("../packages/lares-cli/.claude-plugin/hooks/lares-codex-om-hook.mjs", import.meta.url));
+export const CODEX_OM_TIMEOUT = 14;
+export const codexHookHash = (event, command, timeout) =>
+  `sha256:${createHash("sha256").update(JSON.stringify({ event_name: event.replace(/([a-z0-9])([A-Z])/g, "$1_$2").toLowerCase(), hooks: [{ async: false, command, timeout, type: "command" }] })).digest("hex")}`;
+export function lanaiCodexConfig(home) {
+  const command = `node ${JSON.stringify(CODEX_OM_HOOK)}`;
+  const key = `${join(home, "config.toml")}:session_start:0:0`;
+  return [
+    "# written by the lanai launch (tools/summon-launch.mjs): the room's one hook, the wake",
+    "[[hooks.SessionStart]]",
+    "",
+    "[[hooks.SessionStart.hooks]]",
+    'type = "command"',
+    `command = ${JSON.stringify(command)}`,
+    `timeout = ${CODEX_OM_TIMEOUT}`,
+    "",
+    `[hooks.state.${JSON.stringify(key)}]`,
+    `trusted_hash = ${JSON.stringify(codexHookHash("SessionStart", command, CODEX_OM_TIMEOUT))}`,
+    "",
+  ].join("\n");
+}
+
+/**
  * IRIS'S EWER, SEATED IN THE PORCH'S BODY (lar:///ha.ka.ba/memory/rulings/the-body-hears-by-aperture): a doors-only body reads no
  * checkout's project settings where it wakes, so the launch hands it the PostToolUse hook itself (`--settings`), at this checkout's
  * own `tools/ewer-pour.mjs`. A forge body reads the bench's `.claude/settings.json`, which seats the same hook.
@@ -186,8 +216,9 @@ export const EWER_SETTINGS = { hooks: { PostToolUse: [{ hooks: [{ type: "command
  *   claude-cli   `--strict-mcp-config --mcp-config <lares only> --tools "Bash,WebSearch,WebFetch"` (`--tools` names built-ins alone and
  *                never drops an MCP tool), the door, `Bash(lares:*)` and the two web tools allowed, `--permission-mode dontAsk` so any
  *                other call (another command included) refuses rather than waits on an ask no one answers
- *   codex-cli    `--search` (live web search, a window onto the sea; Codex takes it before `exec` alone), its shell standing, apps,
- *                plugins and hooks disabled, the lares server by `-c mcp_servers.lares.*` with its tools approved and started with
+ *   codex-cli    `--search` (live web search, a window onto the sea; Codex takes it before `exec` alone), its shell standing, apps
+ *                and plugins disabled, hooks on for the wake alone (a porch room's home holds `lanaiCodexConfig`, its one hook; a
+ *                forge body's bound `~/.codex` holds what `lares home tend` seats, `codex.om-hook`), the lares server by `-c mcp_servers.lares.*` with its tools approved and started with
  *                the body, sandbox `read-only`, `--ephemeral` (no rollout file a shared home could read stale); the room's
  *                `rules/lares.rules` (LANAI_CODEX_RULES) lets `lares` run unasked
  *   copilot-cli  `--available-tools lares bash read_bash stop_bash --additional-mcp-config <lares only>`, `lares` and `shell(lares:*)`
@@ -196,7 +227,7 @@ export const EWER_SETTINGS = { hooks: { PostToolUse: [{ hooks: [{ type: "command
  */
 const DOORS_ONLY = {
   "claude-cli": (prompt, model) => ["-p", prompt, "--setting-sources", "project,local", "--strict-mcp-config", "--mcp-config", JSON.stringify(LARES_ONLY), "--tools", "Bash,WebSearch,WebFetch", "--allowedTools", "mcp__lares", CLAUDE_LARES_SHELL, "WebSearch", "WebFetch", "--permission-mode", "dontAsk", "--settings", JSON.stringify(EWER_SETTINGS), ...(model ? ["--model", model] : [])],
-  "codex-cli": (prompt, model) => ["--search", "exec", ...(model ? ["-m", model] : []), "-c", 'approval_policy="never"', "--disable", "apps", "--disable", "plugins", "--disable", "hooks", ...CODEX_LARES_DOOR, "--ephemeral", "--skip-git-repo-check", "-s", "read-only", prompt],
+  "codex-cli": (prompt, model) => ["--search", "exec", ...(model ? ["-m", model] : []), "-c", 'approval_policy="never"', "--disable", "apps", "--disable", "plugins", ...CODEX_LARES_DOOR, "--ephemeral", "--skip-git-repo-check", "-s", "read-only", prompt],
   "copilot-cli": (prompt, model) => ["-p", prompt, ...(model ? ["--model", model] : []), "--no-ask-user", "--no-auto-update", "--disable-builtin-mcps", "--additional-mcp-config", JSON.stringify(LARES_ONLY), "--available-tools", "lares", "bash", "read_bash", "stop_bash", "--allow-tool", "lares", COPILOT_LARES_SHELL],
 };
 

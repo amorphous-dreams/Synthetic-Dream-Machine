@@ -519,6 +519,51 @@ test("the hooks, spawned whole", async (t) => {
       assert.equal(counter("s-fresh").title, "Lares-Awakens");
       assert.equal(calls(), "");
     });
+    /**
+     * The Codex wake: Codex's own SessionStart input (no title), the summons' mark riding the env alone, and the body's CLI hand
+     * (`lares` on PATH) answering in the shim's stead: the stub `lares` runs the same planted script, so the log reads its argv.
+     */
+    const stubBin = join(root, "stub-bin");
+    mkdirSync(stubBin, { recursive: true });
+    writeFileSync(join(stubBin, "lares"), `#!/bin/sh\nexec '${shim}' "$@"\n`, { mode: 0o755 });
+    const codexOm = (summoned, input) => {
+      const env = { ...process.env, HOME: root, PATH: `${stubBin}:${process.env.PATH}` };
+      delete env.NODE_TEST_CONTEXT;
+      delete env.LARES_WORKSPACES;
+      delete env.LARES_SUMMONED;
+      delete env.LARES_HOUSE;
+      if (summoned !== null) env.LARES_SUMMONED = summoned;
+      const r = spawnSync(process.execPath, [join(hooks, "lares-codex-om-hook.mjs")], { env, input, encoding: "utf8", timeout: 30000 });
+      assert.equal(r.status, 0, r.error?.message ?? r.stderr);
+      return r.stdout;
+    };
+    const STREAM = "lar://forge/ha.ka.ba/shrine/spirit/iris-sprite-awakens/codex.om-hook.seats";
+    const CODEX_IN = JSON.stringify({ session_id: "01a2801e-61ae", transcript_path: null, cwd: join(tmpdir(), "elsewhere"), hook_event_name: "SessionStart", model: "m", permission_mode: "default", source: "startup" });
+    await t.test("codex om: a summoned body wakes the stream its mark names through its own `lares`, with no LARES_HOUSE and wherever its cwd stands; the fold rides back as SessionStart context", () => {
+      reset();
+      plant({ "spirit om iris-sprite-awakens": om("Lares spirit om · iris-sprite-awakens: the card", { pet: "iris-sprite-awakens" }) });
+      const out = JSON.parse(codexOm(`iris-sprite-awakens@${STREAM}`, CODEX_IN));
+      assert.deepEqual(out, { hookSpecificOutput: { hookEventName: "SessionStart", additionalContext: "Lares spirit om · iris-sprite-awakens: the card" } });
+      assert.deepEqual(calls().split("\n").filter(Boolean), [`spirit om iris-sprite-awakens stream=${STREAM} source=startup instance=01a2801e-61ae json=true`]);
+    });
+    await t.test("codex om: a bare pet mark wakes the pet alone; a refusal comes back naming the read by hand, the stream included", () => {
+      reset();
+      plant({ "spirit om ferry": om("the ferry card") });
+      assert.equal(JSON.parse(codexOm("ferry", CODEX_IN)).hookSpecificOutput.additionalContext, "the ferry card");
+      assert.deepEqual(calls().split("\n").filter(Boolean), ["spirit om ferry source=startup instance=01a2801e-61ae json=true"]);
+      reset();
+      plant({ "spirit om iris-sprite-awakens": JSON.stringify({ ok: false, error: { message: "vessel-down: the vessel answers no up" } }) });
+      const told = JSON.parse(codexOm(`iris-sprite-awakens@${STREAM}`, CODEX_IN)).hookSpecificOutput.additionalContext;
+      assert.match(told, /vessel-down: the vessel answers no up; read it by hand: lares spirit om iris-sprite-awakens stream=lar:\/\/forge\//);
+    });
+    await t.test("codex om: no summons, or a mark that reads malformed, prints nothing and reads nothing (a host session stays quiet)", () => {
+      reset();
+      plant({ "spirit om": om("x") });
+      for (const mark of [null, "", "Bad Pet", `ferry@${STREAM}`, "ferry@lar://forge/ha.ka.ba/shrine/spirit/ferry/x y", "ferry@lar://forge/ha.ka.ba/shrine/spirit/ferry/a@b"]) {
+        assert.equal(codexOm(mark, CODEX_IN), "", String(mark));
+      }
+      assert.equal(calls(), "");
+    });
     await t.test("every hook exits 0 where the shim answers nothing at all", () => {
       reset();
       writeFileSync(shim, "#!/bin/sh\nexit 127\n", { mode: 0o755 });
@@ -529,6 +574,7 @@ test("the hooks, spawned whole", async (t) => {
         ["lares-handback-hook.mjs", ["p"], at({ tool_name: "SubagentHandback", tool_input: { message: "m" } })],
         ["lares-rename-hook.mjs", ["p"], at({ session_id: "s-5", session_title: "t" })],
       ]) spawn(name, args, input);
+      assert.match(JSON.parse(codexOm("p", at({}))).hookSpecificOutput.additionalContext, /exited 127 with no answer; read it by hand: lares spirit om p/, "the Codex wake names the read by hand where its CLI answers nothing at all");
     });
   } finally {
     rmSync(root, { recursive: true, force: true });
