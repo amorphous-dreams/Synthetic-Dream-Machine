@@ -4,8 +4,8 @@
  */
 import { describe, expect, test } from "vitest";
 import {
-  BROKER_MAX_GB_TITLE, CARRIAGE_RADIUS_TITLE, CONFIG_DEFAULTS, DISK_MIN_C_GB_TITLE, PERSONA_SLOTS_TITLE, SIBLING_HERMS_TITLE,
-  configFileName, configList, configNumber, configShadowBody, configValue,
+  BROKER_MAX_GB_TITLE, CARRIAGE_RADIUS_TITLE, CONFIG_DEFAULTS, DISK_MIN_C_GB_TITLE, MEMORY_PREWARM_TITLE, PERSONA_SLOTS_TITLE,
+  SIBLING_HERMS_TITLE, configFileName, configList, configNumber, configOn, configShadowBody, configValue,
 } from "../src/config-defaults.js";
 
 describe("config-defaults", () => {
@@ -39,6 +39,13 @@ describe("config-defaults", () => {
   test("a list parts on lines and commas; empty names nothing", () => {
     expect(configList(configValue(SIBLING_HERMS_TITLE, undefined))).toEqual([]);
     expect(configList(configValue(SIBLING_HERMS_TITLE, "wss://a.example\n wss://b.example , wss://c.example\n"))).toEqual(["wss://a.example", "wss://b.example", "wss://c.example"]);
+  });
+
+  test("the memory pre-warm switch ships off, and `on` alone lights it", () => {
+    expect(configOn(configValue(MEMORY_PREWARM_TITLE, undefined))).toBe(false);
+    expect(configOn(configValue(MEMORY_PREWARM_TITLE, " ON \n"))).toBe(true);
+    expect(configOn(configValue(MEMORY_PREWARM_TITLE, "yes"))).toBe(false);
+    expect(configFileName(MEMORY_PREWARM_TITLE)).toBe("config-sensorium-memory-prewarm.tid");
   });
 
   test("an unreadable source leaves the default and carries the cause", () => {

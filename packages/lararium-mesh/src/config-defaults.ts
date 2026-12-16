@@ -30,6 +30,7 @@ export const DISK_MIN_C_GB_TITLE = "$:/config/lares/disk/min-c-gb";
 export const DISK_MIN_ROOT_GB_TITLE = "$:/config/lares/disk/min-root-gb";
 export const DISK_MAX_SPIRITS_TITLE = "$:/config/lares/disk/max-spirits";
 export const DISK_MAX_CODEX_TITLE = "$:/config/lares/disk/max-codex";
+export const MEMORY_PREWARM_TITLE = "$:/config/lares/sensorium/memory-prewarm";
 
 /** Every setting the house ships, by title. */
 export const CONFIG_DEFAULTS: Readonly<Record<string, ConfigDefault>> = {
@@ -45,6 +46,9 @@ export const CONFIG_DEFAULTS: Readonly<Record<string, ConfigDefault>> = {
   [DISK_MIN_ROOT_GB_TITLE]: { text: "40", kind: "number" },
   [DISK_MAX_SPIRITS_TITLE]: { text: "10", kind: "number" },
   [DISK_MAX_CODEX_TITLE]: { text: "12", kind: "number" },
+  // Whether the vessel warms the memory sensorium's mempalace holder at boot: `on` warms it, anything else leaves it
+  // cold until a first recall asks. Ships off while the sensorium stands deferred; the operator relights it here.
+  [MEMORY_PREWARM_TITLE]: { text: "off", kind: "text" },
 };
 
 /** The file an entry rests in, as a plugin shadow source and under `$LAR_ROOT/config/`: `config-<path joined by ->.tid`. */
@@ -94,6 +98,11 @@ export function configNumber(reading: ConfigReading): number | undefined {
 /** A list setting's words: lines and commas both part them. */
 export function configList(reading: ConfigReading): string[] {
   return reading.text.split(/[\n,]/).map((w) => w.trim()).filter((w) => w.length > 0);
+}
+
+/** A switch setting's standing answer: `on` alone lights it. */
+export function configOn(reading: ConfigReading): boolean {
+  return reading.text.toLowerCase() === "on";
 }
 
 /** The `.tid` bytes an entry's shadow source carries. */
