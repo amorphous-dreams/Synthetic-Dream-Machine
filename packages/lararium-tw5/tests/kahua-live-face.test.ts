@@ -14,7 +14,7 @@
  */
 import { describe, expect, test } from "vitest";
 import { CompositeStore } from "@lararium/mesh/composite-store";
-import { KAHUA_BAG, FLOOR_BAG, kahuaRecipe, wikiSlotUri, type SlotUri } from "@lararium/mesh/wiki-recipe";
+import { KAHUA_BAG, FLOOR_BAG, daemonRecipe, wikiSlotUri, type SlotUri } from "@lararium/mesh/wiki-recipe";
 import { attestAndRotate, provisionThresholdRecoveryAtFounding } from "@lararium/mesh/recovery-keel-core";
 import { ed25519SignerFromSeed, ed25519VerifyingKeyFromSeed } from "@lararium/mesh/ed25519-door";
 import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
@@ -64,7 +64,7 @@ async function island(opts: { readonly board: boolean }) {
   const composite = new CompositeStore();
   const heard: LarTiddlerChange[] = [];
   composite.subscribe((c) => { if (c.title === "t") heard.push(c); });
-  layIslandComposition({ composite, recipe: kahuaRecipe({ wikiSlug: "daemon" }), ready: [...handles].map(([slot, handle]) => ({ slot, handle })),
+  layIslandComposition({ composite, recipe: daemonRecipe({ wikiSlug: "daemon" }), ready: [...handles].map(([slot, handle]) => ({ slot, handle })),
     kahuaFace: live.read as never, kahuaFaceWatch: live.watch } as never);
   const rotate = () => board.change((d) => writePersonaKelEvent(d, rot.event));
   const carry = async () => { const act = await signKahuaCarry({ group: GROUP, epoch: 1, carries: [kahuaActCid(lifted)] }, b); stage.change((d) => writeKahuaAct(d, act)); };

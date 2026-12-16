@@ -1,8 +1,8 @@
 import { describe, expect, test } from "vitest";
-import { CompositeStore, KAHUA_BAG, FLOOR_BAG, daemonFaceCanonBag, expandRecipe, kahuaRecipe, recipeLayerIndex, wikiBagUri, wikiSlotUri, type LarTiddlerStore, type SlotUri, type WikiRecipe } from "../src/index.js";
+import { CompositeStore, KAHUA_BAG, FLOOR_BAG, daemonFaceCanonBag, expandRecipe, daemonRecipe, recipeLayerIndex, wikiBagUri, wikiSlotUri, type LarTiddlerStore, type SlotUri, type WikiRecipe } from "../src/index.js";
 
 const F = "0b1c2d3e-4f50-4a61-8b72-93a4b5c6d7e8";
-const recipe: WikiRecipe = kahuaRecipe({ wikiSlug: "daemon", canonBag: daemonFaceCanonBag(F) });
+const recipe: WikiRecipe = daemonRecipe({ wikiSlug: "daemon", canonBag: daemonFaceCanonBag(F) });
 /** A layer that holds nothing: the index reads the cascade's order alone. */
 const empty = (): LarTiddlerStore => ({ subscribe: () => () => undefined, listVisible: async () => [] }) as unknown as LarTiddlerStore;
 const mount = (composite: CompositeStore, slot: SlotUri, at?: number): void =>

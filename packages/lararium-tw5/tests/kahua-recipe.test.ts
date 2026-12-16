@@ -14,7 +14,7 @@ import { openDaemonVmCore, type DaemonVmHost } from "../src/daemon-vm-core.js";
 import { CompositeStore } from "@lararium/mesh/composite-store";
 import { AutomergeDocStore } from "@lararium/mesh/automerge-doc-store";
 import { emptyLarDoc } from "@lararium/mesh/base-doc";
-import { expandRecipe, kahuaRecipe, slotLayerFlags, wikiBagUri, wikiSlotUri, KAHUA_BAG, FLOOR_BAG } from "@lararium/mesh/wiki-recipe";
+import { expandRecipe, daemonRecipe, slotLayerFlags, wikiBagUri, wikiSlotUri, KAHUA_BAG, FLOOR_BAG } from "@lararium/mesh/wiki-recipe";
 import { DAEMON_BAG_ID } from "@lararium/mesh/lar-uris";
 import { OUTCOME_URI_PREFIX } from "@lararium/mesh/verb-tiddler";
 import { ed25519SignerFromSeed, ed25519VerifyingKeyFromSeed } from "@lararium/mesh/ed25519-door";
@@ -66,7 +66,7 @@ async function stand(withKahua: boolean) {
   await store(WORKING).put(rec("Item", "draft-item"), origin);
   const composite = new CompositeStore();
   const ready = [...handles].filter(([slot]) => withKahua || slot !== KAHUA_BAG).map(([slot, handle]) => ({ slot, handle }));
-  layIslandComposition({ composite, recipe: kahuaRecipe({ wikiSlug: "daemon" }), ready, kahuaFace: () => face });
+  layIslandComposition({ composite, recipe: daemonRecipe({ wikiSlug: "daemon" }), ready, kahuaFace: () => face });
   const kahua = kahuaStageStore({ handle: stage, face: () => face });
   return { composite, store, repo, kahua };
 }
@@ -79,7 +79,7 @@ describe("the kahua layer reads the fold", () => {
     await lift("Lifted", "kahua-lifted");
     hand("Poison", "a member's raw write");
     const composite = new CompositeStore();
-    layIslandComposition({ composite, recipe: kahuaRecipe({ wikiSlug: "daemon" }), kahuaFace: () => face,
+    layIslandComposition({ composite, recipe: daemonRecipe({ wikiSlug: "daemon" }), kahuaFace: () => face,
       ready: [{ slot: FLOOR_BAG, handle: floor }, { slot: KAHUA_BAG, handle: stage }] });
     expect(await composite.get("Poison")).toBeNull();
     expect((await composite.listVisible()).filter((t) => t.startsWith("lar:///ha.ka.ba/dreamnet/kahua-act/"))).toEqual([]);
@@ -94,7 +94,7 @@ describe("the kahua layer reads the fold", () => {
     await new AutomergeDocStore(floor, FLOOR_BAG).put(rec("Lifted", "canon-lifted"), origin);
     await lift("Lifted", "kahua-lifted");
     const composite = new CompositeStore();
-    layIslandComposition({ composite, recipe: kahuaRecipe({ wikiSlug: "daemon" }),
+    layIslandComposition({ composite, recipe: daemonRecipe({ wikiSlug: "daemon" }),
       ready: [{ slot: FLOOR_BAG, handle: floor }, { slot: KAHUA_BAG, handle: stage }] });
     expect((await composite.get("Lifted"))?.tiddler.text).toBe("canon-lifted");
     await repo.shutdown();
@@ -103,12 +103,12 @@ describe("the kahua layer reads the fold", () => {
 
 describe("the kahua recipe stacks top, kahua, canon", () => {
   test("the recipe lays the kahua bag between the daemon bag and the oracle floor", () => {
-    const slots = expandRecipe(kahuaRecipe({ wikiSlug: "daemon" }));
+    const slots = expandRecipe(daemonRecipe({ wikiSlug: "daemon" }));
     expect(slots.indexOf(WORKING)).toBeLessThan(slots.indexOf(wikiBagUri("daemon")));
     expect(slots.indexOf(wikiBagUri("daemon"))).toBeLessThan(slots.indexOf(KAHUA_BAG));
     expect(slots.indexOf(KAHUA_BAG)).toBeLessThan(slots.indexOf(FLOOR_BAG));
     expect(slotLayerFlags(KAHUA_BAG, "daemon").writable).toBe(false);
-    expect(kahuaRecipe(kahuaRecipe({ wikiSlug: "daemon" }))).toEqual(kahuaRecipe({ wikiSlug: "daemon" }));
+    expect(daemonRecipe(daemonRecipe({ wikiSlug: "daemon" }))).toEqual(daemonRecipe({ wikiSlug: "daemon" }));
   });
 
   test("(1) a title present only in canon reads through the recipe", async () => {
@@ -181,7 +181,7 @@ describe("the kahua recipe stacks top, kahua, canon", () => {
 describe("a page proposes from the daemon surface, never from the pinned canon wiki", () => {
   const OUTCOME = `${OUTCOME_URI_PREFIX}walk-1`;
   const outcome = { tiddler: { title: OUTCOME, verb: "kahua-propose", status: "done" } };
-  const standOver = (recipe: ReturnType<typeof kahuaRecipe>, repo: RepoType) => {
+  const standOver = (recipe: ReturnType<typeof daemonRecipe>, repo: RepoType) => {
     const composite = new CompositeStore();
     const ready = expandRecipe(recipe).filter((slot) => slot !== wikiSlotUri(recipe.wikiSlug, "temp")).map((slot) => ({ slot, handle: repo.create<LarDoc>(emptyLarDoc()) }));
     layIslandComposition({ composite, recipe, ready });
@@ -201,7 +201,7 @@ describe("a page proposes from the daemon surface, never from the pinned canon w
 
   test("CONTROL: the daemon recipe lays both, the outcome lands in the daemon bag and lists under the prefix the page's `$list` reads", async () => {
     const repo = new Repo({ sharePolicy: async () => true });
-    const recipe = kahuaRecipe({ wikiSlug: "daemon" });
+    const recipe = daemonRecipe({ wikiSlug: "daemon" });
     expect(expandRecipe(recipe)).toContain(DAEMON_BAG_ID);
     expect(expandRecipe(recipe)).toContain(KAHUA_BAG);
     const daemon = standOver(recipe, repo);

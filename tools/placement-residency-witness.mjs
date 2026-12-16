@@ -75,7 +75,7 @@ for (const [family, prefix] of Object.entries(stateFamilies)) {
 }
 const PRIVATE_HOMES = new Set([mesh.ANSWER_HOME_ID, mesh.SECRET_HOME_ID, mesh.DAEMON_BAG_ID]);
 const F = "123e4567-e89b-42d3-a456-426614174000";
-const daemonRecipe = mesh.kahuaRecipe({ wikiSlug: "daemon", canonBag: mesh.daemonFaceCanonBag(F) });
+const daemonRecipe = mesh.daemonRecipe({ wikiSlug: "daemon", canonBag: mesh.daemonFaceCanonBag(F) });
 for (const slot of mesh.expandRecipe(daemonRecipe)) {
   if (slot === mesh.ANSWER_HOME_ID || slot === mesh.SECRET_HOME_ID) throw new Error(`the daemon recipe composes a private home: ${slot}`);
 }

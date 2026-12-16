@@ -7,7 +7,7 @@ import { VESSEL_STATE_HOME } from "@lararium/mesh/vessel-state";
 import { describe, test, expect } from "vitest";
 import { Repo } from "@automerge/automerge-repo";
 import { ANSWER_HOME_ID, DAEMON_BAG_ID } from "@lararium/mesh/lar-uris";
-import { KAHUA_BAG, daemonFaceCanonBag, expandRecipe, kahuaRecipe, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
+import { KAHUA_BAG, daemonFaceCanonBag, expandRecipe, daemonRecipe, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { emptyLarDoc, tiddlerText, type LarDoc } from "@lararium/mesh/base-doc";
 import { ownEntry } from "@lararium/mesh/stored-value";
 import { daemonDiskMirrors } from "../src/bag-paths.js";
@@ -35,7 +35,7 @@ describe("the daemon wiki's mirrors follow the worn face", () => {
 
 describe("the daemon wiki's canon per face", () => {
   test("RED: the daemon recipe reads working -> bags/daemon-<F> -> bags/kahua, and the daemon document rides beneath every canon", () => {
-    const slots = expandRecipe(kahuaRecipe({ wikiSlug: "daemon", canonBag: daemonFaceCanonBag(F) }));
+    const slots = expandRecipe(daemonRecipe({ wikiSlug: "daemon", canonBag: daemonFaceCanonBag(F) }));
     const at = (slot: string) => slots.indexOf(slot);
     expect(at(wikiSlotUri("daemon", "working"))).toBeLessThan(at(daemonFaceCanonBag(F)));
     expect(at(daemonFaceCanonBag(F))).toBe(at(wikiSlotUri("daemon", "working")) + 1);
