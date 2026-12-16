@@ -5,7 +5,7 @@
 
 ```toml meta
 cacheable = true
-role      = "lar: URI authority map — hostless vs hostful, domain namespaces, Quine sync candidates"
+role      = "lar: URI realm doctrine — name, realm-bound, pin and session forms; realm keys and petnames; Quine sync candidates"
 tags      = ["lar:///ha.ka.ba/lares/api/pono/meme", "lar:///ha.ka.ba/lares/api/pono/local-first"]
 title     = "lar:///ha.ka.ba/lares/docs/pono/lar-uri-namespace"
 type      = "text/memetic-wikitext+tiddlywiki"
@@ -14,54 +14,94 @@ uri-path  = "ha.ka.ba/lares/docs/pono/lar-uri-namespace"
 
 ! lar: URI Namespace Doctrine
 
-!! Authority Forms
+!! Four Forms, Three Binding Strengths
 
 ```
-lar:///<path>          hostless  (three slashes, no authority component)
-lar://<host>/<path>    hostful   (two slashes, DNS-resolvable authority)
+lar:///<path>                          name         rests; binds through the reader's view
+lar://<realm>/<path>                   realm-bound  crosses; the authority names a realm key
+lar:///<path>@sha256:<hex>             pin          binds bytes; carries no realm
+lar://<alias>:<grant>@<realm>/<path>   session      names a speaker; turn frames only
 ```
 
-''Hostless'' URIs (`lar:///...`) carry no DNS authority. A hostless URI names the same
-ADDRESS on every peer; which CONTENT answers there resolves per wiki, through the
-wiki's recipe — an ordered #has stack of bags, the live edit layer above all — with
-the answering bag surfaced on the read path (lar-uri #minting). The `ha.ka.ba`
-corpus path stands as the primary hostless root: `lar:///ha.ka.ba/...`
+''A name rests.'' A hostless URI (`lar:///...`) names the same ADDRESS on every peer; which CONTENT
+answers there resolves per wiki, through the wiki's recipe — an ordered #has stack of bags, the live
+edit layer above all — with the answering bag surfaced on the read path (lar-uri #/minting). The
+`ha.ka.ba` corpus path stands as the primary hostless root: `lar:///ha.ka.ba/...`. A face rotation
+swaps the recipe, and a name re-resolves by design: a Lar binds to a place.
 
-''Hostful'' URIs (`lar://<host>/...`) anchor to a domain, which carries the
-attribution and the sync scope. A hostful URI MAY stand as a storage title and a
-stable graph address. What MUST NOT stand as either reads narrower: the ''session
-form'' `lar://alias:grant@host/...`, whose userinfo subcomponent names a speaker
-and a grant, and which belongs to an exchange span alone (lar-uri #security).
-A literal `@` ahead of the host separates the two, and a title carrying one
-surfaces as a violation. The domain map below names sync scopes, never places
-content lives. `lar://elyncia.social/...` and `lar://amorphousdream.com/...` are
-entirely distinct namespaces even if their paths overlap.
+''A realm-bound address crosses.'' Its authority slot names a ''realm'' — the shared world one face or
+one cabal holds in common — and never a DNS host. It binds its path in that realm's world whatever view
+reads it, as of the reader's last sync of the realm. On the wire the slot carries the realm ''key'';
+a reader's ''petname'' for that key (`config/realm-labels/`) shows in view and never crosses, and the
+vessel normalizes a typed petname to its key before an address leaves it. A realm with no key yet MAY
+ride its petname inside one vessel, and an address so spelled stays in that vessel.
 
-''The domain is the disambiguator.'' `lar:///ha.ka.ba/foo` and
-`lar://amorphousdream.com/ha.ka.ba/foo` are two different tiddlers even though
-`ha.ka.ba` appears in both. The authority prefix resolves the collision.
+''A pin binds bytes.'' `lar:///<path>@sha256:<hex>` (or `ni:///sha-256;…`) names one content wherever
+it reached. A realm offered beside a pin rides as a retrieval hint, outside equality.
 
-!! Deployment Domain Map
+''A session form speaks.'' `lar://alias:grant@<realm>/...` belongs to a turn frame alone, and its
+`@<realm>` names the realm the turn speaks in (`@crossroads`, `@forge`). It never titles storage
+(lar-uri #/security).
 
-| Authority | Form | Use |
-|-----------|------|-----|
-| `lar:///ha.ka.ba/...` | hostless | Lararium doctrine corpus — local-first, no DNS dependency, same on every peer |
-| `lar://elyncia.social/...` | hostful | Personal DID namespace — `did:web:elyncia.social`; Bluesky handle root; user-owned tiddlers |
-| `lar://elyncia.app/...` | hostful | Public deployment surface — island definition, service config, public lararium+mempalace+kowloon |
-| `lar://elyncia.dev/...` | hostful | Invite-only beta surface — staged releases, capability-gated access |
-| `lar://elyncia.net/...` | hostful | Reserved — federation alias or redirect |
-| `lar://amorphousdream.com/ha.ka.ba/...` | hostful | Cabal corpus: `ha.ka.ba` path under amorphousdream.com authority |
-| `lar://amorphousdream.com/chapel.perilous.opens/...` | hostful | Cabal corpus: `chapel.perilous.opens` path — private shared namespace |
-| `lar://amorphousdream.net/...` | hostful | Cabal namespace alias |
+!! The Realm Disambiguates
+
+`lar:///ha.ka.ba/foo`, `lar://elyncia/ha.ka.ba/foo` and `lar:///ha.ka.ba/foo@sha256:…` name three
+different things, and they never compare equal (lar-uri #/equality): view-relative, realm-bound, and
+byte-bound. No resolver folds one strength into another.
+
+''Strip only your own realm.'' A reader that resolves a realm-bound address against its own titles
+reads `lar://r/foo` through its local `lar:///foo` only after it checks `r` as the key of a realm it
+holds. It never strips a stranger's realm, and never strips blind.
+
+''A domain names a Handle, never an authority.'' `elyncia.social` and `amorphousdream.com` carry no
+standing in the authority slot: the realm grammar admits no dot there. A reader MAY bind a published
+domain as a petname over a realm key. No processor inside the stack resolves a realm through DNS or a
+`did:web` document; any web2 lookup stands behind a causal-island boundary
+(`lar:///ha.ka.ba/lares/api/pono/federated-causal-islands`).
+
+''Holding an address grants nothing.'' Authority rides a signed, attenuating chain rooted in the
+realm's key. A realm out of reach reads ABSENT.
+
+!! Where Each Form Rides
+
+| what | form |
+|---|---|
+| a resting record; canon every realm shares | name |
+| `msg-to` / `msg-from` aimed into another realm | realm-bound |
+| `msg-to` / `msg-from` inside one realm | name |
+| a cross-realm transclusion; a content-addressed artifact | pin |
+| a turn frame's speaker | session |
+
+The msg fields read `msg-to` and `msg-from` (`lar:///ha.ka.ba/memory/rulings/one-msg-shape`); the
+crossing table and Iris, who belongs to every realm and carries what crosses
+(`lar:///ha.ka.ba/shrine/sprite/iris`), stand in lar-uri #/crossings. The recipe routes and never
+enters an address (`lar:///ha.ka.ba/lares/docs/pono/recipe-layer-model`). The stage record behind the
+three strengths: `lar:///ha.ka.ba/memory/forge/research/between-realms-2026-12-15`.
+
+!! Owed: Lossless Siting by Name
+
+A realm-bound title syncs and sites nowhere: the siting function, the reverse derivation, the route
+map and the edge projector each read `lar:///` alone. Its lossless landing on disk stays owed (lar-uri
+#/reach, the siting question), so a realm-bound address rides the crossing fields and titles no
+storage until that siting stands.
+
+!! Forks Awaiting a Ruling
+
+The words below each carry more than one meaning across the house; canon names them and leaves the
+choice to a ruling (lar-uri #/annex-open).
+
+* ''namespace'' — the carrier head's glyph area · lar-uri's `child[1]` minting word · a realm key.
+* ''realm id'' — the charter AID (`nexus-<64hex>`) · the keyhive DocId (`realmDocIdHex`).
+* ''place vs realm'' — where a hand stands to run a msg · whose world a path binds in.
 
 !! Quine Sync Rule
 
-''All `lar:` URI tiddlers (hostless and hostful) are heleuma sync candidates.''  
+''Every `lar:` URI tiddler stands as a heleuma sync candidate.''  
 ''`$:/` tiddlers are NOT sync candidates — reserved strictly for TW5 core + TW5 plugins.''
 
 ''No admission filter over the title decides this, and none should.'' Residency in a
 volatile layer stands as the sole bar on sync; address form bars nothing
-(lar-uri #reach). `IslandAdaptor.saveTiddler` refuses the volatile VM plane by its
+(lar-uri #/reach). `IslandAdaptor.saveTiddler` refuses the volatile VM plane by its
 residency, ahead of any routing cascade, and the bag-paths cascade below it ROUTES
 rather than admits — it answers WHICH slot a save lands in, never WHETHER it lands.
 A record reaches every surface its residency admits it to, whatever its title spells.
@@ -72,35 +112,21 @@ The bag a tiddler lives in determines which Automerge doc it syncs through:
 |-----|-----|-----------|
 | `system` | LarariumIsland doc | hostless `lar:///ha.ka.ba/...` |
 | `corpus:ha.ka.ba` | ha.ka.ba corpus doc | hostless `lar:///ha.ka.ba/...` |
-| `corpus:amorphousdream` | amorphousdream corpus doc | `lar://amorphousdream.com/...` |
-| `wiki` | wiki MemeStoreDoc | any authority (situated content) |
-| `draft` | wiki MemeStoreDoc (local) | any authority (draft-of-wiki tiddler) |
+| `wiki` | wiki MemeStoreDoc | any form a title may take (situated content) |
+| `draft` | wiki MemeStoreDoc (local) | any form a title may take (draft-of-wiki tiddler) |
 | `projection` | in-memory only | derived, not persisted |
 
-!! Agent-Qualified URIs (future)
-
-The `@agent` sigil is reserved for agent-scoped tiddlers:
+!! Resolution
 
 ```
-lar://elyncia.social/@joshu/wikis/garden        agent-qualified personal wiki
-lar:///ha.ka.ba/lares/api/...             agent-qualified doctrine (existing)
+1. name         -> the reader's recipe; exact title match, highest bag answers
+2. realm-bound  -> realm key -> the realm's doc, derived from the key with no registry
+                   -> a recipe the reader holds over that realm's bags -> the title; out of reach: ABSENT
+3. pin          -> bytes by hash, wherever they reached
+4. session      -> no resolution; a turn frame's speaker
 ```
 
-The `@` segment identifies a named agent (person, service, or VM) within the
-domain's authority scope. Hostless agent-qualified URIs (`lar:///ha.ka.ba/lares/...`)
-are the existing doctrine corpus pattern. Hostful agent-qualified URIs are for
-user-owned content within a domain.
-
-!! URI Resolution Order
-
-```
-1. Exact title match in CompositeStore (bag priority: room > corpus:* > system)
-2. hostful → DNS resolution of did:web:<host> for capability verification
-3. hostless → local-first; no network required; always resolvable
-```
-
-Hostless URIs never require network access to resolve. Hostful URIs may require
-a network hop for DID resolution but the content itself is local (CRDT store).
+No form needs a network lookup to name its target, and no step asks DNS.
 
 <<~ ahu slot=`#/edges`>>
 
@@ -112,6 +138,6 @@ a network hop for DID resolution but the content itself is local (CRDT store).
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;5HqOTeJGmFST5ZjTg0NvPw89U3_X4fhfHhcZqyTW4gA`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;SFKY_X7x8tcWSBAigrX8Y6Lt7tlsyPKmZjUqr1tI-4M`>>
 
 <<^ code=`&#x0004;` to=`?`>>
