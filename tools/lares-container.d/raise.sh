@@ -104,6 +104,7 @@ up_verb() {
   dial_or_name
   pour_lit_faces
   land_forge_shards
+  stand_porch
 }
 
 # THE STAND'S POUR (operator ruling 2026-12-13, lay-and-bundle-burn): once the vessel holds its key, `lares wear pour=true` wears
@@ -127,6 +128,19 @@ land_forge_shards() {
   command -v node >/dev/null 2>&1 && command -v lares >/dev/null 2>&1 || { printf "%s\n" "lares-container: the forge shards stay unlanded (no host node or lares on PATH); run \`node tools/forge-shards.mjs land\` from the checkout" >&2; return 0; }
   if node "$HERE/forge-shards.mjs" land </dev/null >/dev/null; then return 0; fi
   printf "%s\n" "lares-container: the forge shards did not land (the lines above name why); \`node tools/forge-shards.mjs land\` lands them again, and the vessel stands" >&2
+}
+
+# THE PORCH STANDS BESIDE EACH RAISE (lar:///ha.ka.ba/memory/rulings/the-lanai-stands-beside-the-house): the lanai's keeper runs on
+# the host, never in a container, so the raise's own tail stands it here, no verb of its own. The keeper's `stand` holds the whole
+# act (tools/porch-keeper.mjs `standPorch`): it stops the keeper the house's owner record names, starts one on the release
+# `cli/current` names, and rests its pid and log under `$HOUSE/run/porch`. A stand that failed names its cure; the vessel stands
+# either way.
+stand_porch() {
+  [ -f "$HERE/porch-keeper.mjs" ] || return 0
+  [ -e "$HOUSE/cli/current" ] || { printf '%s\n' 'lares-container: the porch keeper stays dark: no released CLI tree stands at $LARES_HOUSE/cli/current (`pnpm run build:host` cuts one), and the keeper stands only on a release' >&2; return 0; }
+  command -v node >/dev/null 2>&1 || { printf '%s\n' 'lares-container: the porch keeper stays dark (no host node on PATH); `LAR_ROOT=<house> node tools/porch-keeper.mjs stand` stands it' >&2; return 0; }
+  if LAR_ROOT="$HOUSE" node "$HERE/porch-keeper.mjs" stand </dev/null >&2; then return 0; fi
+  printf '%s\n' 'lares-container: the porch keeper did not stand (above); `LAR_ROOT=<house> node tools/porch-keeper.mjs stand` stands it again, and the vessel stands' >&2
 }
 
 pulama_restand() {

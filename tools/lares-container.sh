@@ -1599,6 +1599,7 @@ stand_house() {
   fi
   if [ -n "$R_KEEP_LATER" ] && [ -e "$(keep_owed_mark)" ]; then KEEP_SAID="owed; it runs after the rite lands its halves"
   else keep_after_raise; fi
+  stand_porch
   r_worn=${WORE#h}; [ -n "$r_worn" ] || r_worn=$(worn_now)
   r_rev=$(label_of "$IMAGE_REF" | cut -c1-12)
   if [ -n "$r_worn" ]; then r_wearing="wearing h$r_worn"; else r_wearing="no face worn (wear one: \`tools/lares-container.sh wear N\`)"; fi

@@ -38,7 +38,7 @@
 import { execFileSync } from "node:child_process";
 import { isApertureFault, isMuFault, muWordsOf, readAperture, readMu, apertureWords, type ApertureRank } from "@lararium/tw5";
 import { udsAlive } from "../local-connector.js";
-import { readStandingMarker } from "../standing-report.js";
+import { readPorchStanding, readStandingMarker } from "../standing-report.js";
 import { tryDoor } from "./door-call.js";
 import type { ParsedArgs } from "../parse-args.js";
 import { emit } from "../render.js";
@@ -55,6 +55,8 @@ export interface HouseReaders {
   readonly revision: () => { readonly sha: string; readonly behind: number | null } | null;
   /** True where the vessel's verb socket answers. */
   readonly lit: () => Promise<boolean>;
+  /** The porch keeper's standing line (host-side, beside the hearth); absent, the porch reads unread. */
+  readonly porch?: () => string;
   /** The standing the running vessel published beside its socket, or null. */
   readonly marker: () => string | null;
   /** One silent call through the call door (`{verb, params}`), its output, or null where it refused or nothing answered. */
@@ -81,6 +83,7 @@ export function liveReaders(run: (argv: readonly string[]) => Promise<number>): 
   return {
     revision: gitRevision,
     lit: () => udsAlive(),
+    porch: () => readPorchStanding(),
     marker: readStandingMarker,
     call: async (verb, params) => {
       try {
@@ -131,6 +134,7 @@ export interface StatusFields {
   readonly canon: string;
   readonly keep: string;
   readonly begun: string;
+  readonly porch: string;
   readonly dark: boolean;
 }
 
@@ -150,6 +154,7 @@ export async function readStatus(readers: HouseReaders, face: string | null): Pr
     canon: "canon lag: unread (`lares shore` names the lag and each pending removal)",
     keep: "keep due: unread (`lares rite receipts` names the keep line)",
     begun: "begun half: unread (`lares rite receipts` names each begun half)",
+    porch: (() => { try { return readers.porch?.() ?? "porch: unread"; } catch { return "porch: unread"; } })(),
     dark: !lit,
   };
 }
@@ -159,8 +164,8 @@ function statusLines(s: StatusFields, rank: ApertureRank): string[] {
   const head = s.dark ? `the house stands dark · ${s.revision}` : `the house stands ${s.lit} · ${s.revision}`;
   if (rank === "pulse") return [head];
   // At beat each field keeps its reading and leaves the door that explains it to measure.
-  if (rank === "beat") return [[head, ...[s.litBy, s.faces, s.canon, s.keep, s.begun].map((f) => f.split(" (")[0]!)].join(" · ")];
-  return [head, `  ${s.litBy}`, `  ${s.faces}`, `  ${s.canon}`, `  ${s.keep}`, `  ${s.begun}`];
+  if (rank === "beat") return [[head, ...[s.litBy, s.faces, s.canon, s.keep, s.begun, s.porch].map((f) => f.split(" (")[0]!)].join(" · ")];
+  return [head, `  ${s.litBy}`, `  ${s.faces}`, `  ${s.canon}`, `  ${s.keep}`, `  ${s.begun}`, `  ${s.porch}`];
 }
 
 /** THE PINS, LAYERED: house → face, each line a runnable call sigil under its layer's name. */

@@ -14,12 +14,23 @@
  *   LAR_ROOT=<house> node tools/porch-keeper.mjs [shore=<dir>] [island=<petname>]
  *     shore: a space's projection (default `$LAR_ROOT/realms/forge/wikis/forge`, the forge island where summons streams breathe);
  *     island: the island it holds (default the shore's `wikis/<slug>` segment, else `forge`). An unnamed house root refuses.
+ *   LAR_ROOT=<house> node tools/porch-keeper.mjs stand
+ *     THE PORCH STANDS BESIDE EACH RAISE (lar:///ha.ka.ba/memory/rulings/the-lanai-stands-beside-the-house): the raise's own tail
+ *     (tools/lares-container.d/raise.sh `stand_porch`, no shim verb) runs this act on the host. It stops the keeper the house's
+ *     owner record names (where it still lives), then starts ONE keeper, detached, on the released CLI tree `cli/current` resolves
+ *     to now (its `lares` rides `LARES_BIN`), its output in the run room's log.
+ *
+ * ONE KEEPER PER HOUSE, BY THE FORGE'S OWNER LAW (`ownerRecord`: pid, start tick, host): a keeper claims `<house>/run/porch/keeper.owner`
+ * as it starts, and refuses where the record names another keeper the kernel still holds. Its yin rides the next raise: the stand
+ * replaces the owner record and truncates the log, and a dead keeper reads dark by its start tick, never by a clock.
  */
-import { watch } from 'node:fs';
+import { closeSync, existsSync, mkdirSync, openSync, readFileSync, realpathSync, rmSync, watch, writeFileSync } from 'node:fs';
+import { hostname } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { execFile } from 'node:child_process';
+import { execFile, spawn } from 'node:child_process';
 import { STREAM_DIR, answerFields, shoreKeeper, shoreRecords, streamAskOf } from './forge-launch.mjs';
+import { processLives, startOf } from './forge-reap.mjs';
 import { launchPorch } from './porch-launch.mjs';
 import { streamAddressOf } from './summon-launch.mjs';
 
@@ -43,9 +54,79 @@ export function porchAskOf(fields, island = 'forge') {
 /** The island a shore holds: the space it projects (`…/wikis/<slug>`), else `forge`. Never the realm the projection rests under. */
 export const islandOfShore = shore => /\/wikis\/([a-z][a-z0-9-]{0,62})\/?$/.exec(String(shore ?? ''))?.[1] ?? 'forge';
 
+/** The `lares` a keeper calls: the released tree's bin where the stand named one (`LARES_BIN`), else the host's own on PATH. */
+export const laresCall = (env = process.env) => { const bin = (env.LARES_BIN ?? '').trim(); return bin ? [process.execPath, [bin]] : ['lares', []]; };
+
 /** The answer lands on the stream in the island's space (a vessel-local petname: the island names its space). */
-export const putAnswerOn = island => (title, fields) => new Promise((resolvePut, reject) =>
-  execFile('lares', ['put', `title=${title}`, `recipe=${island}`, `fields=${JSON.stringify(fields)}`], error => (error ? reject(error) : resolvePut())));
+export const putAnswerOn = (island, [cmd, lead] = laresCall()) => (title, fields) => new Promise((resolvePut, reject) =>
+  execFile(cmd, [...lead, 'put', `title=${title}`, `recipe=${island}`, `fields=${JSON.stringify(fields)}`], error => (error ? reject(error) : resolvePut())));
+
+/** THE PORCH'S RUN ROOM: `<house>/run/porch/`, holding the one keeper's owner record and its log. */
+export const porchRun = house => join(house, 'run', 'porch');
+export const PORCH_OWNER = 'keeper.owner';
+export const PORCH_LOG = 'keeper.log';
+const HOST = hostname();
+const BIN = join('packages', 'lares-cli', 'bin', 'lares.mjs');
+
+/**
+ * THE PORCH'S STANDING, by the kernel's word on the owner record: `standing` where its pid still answers under its start tick,
+ * else `dark` with the reason. A record from another host (pid namespace) cannot be probed here and reads dark by name.
+ */
+export function porchStanding(house, { probe = processLives, host = HOST, read = path => readFileSync(path, 'utf8') } = {}) {
+  let raw;
+  try { raw = read(join(porchRun(house), PORCH_OWNER)); } catch { return { state: 'dark', why: 'no keeper stood' }; }
+  let rec = null;
+  try { rec = JSON.parse(raw); } catch { /* unreadable */ }
+  if (!rec || typeof rec.pid !== 'number') return { state: 'dark', why: 'the owner record reads unreadable' };
+  if (rec.host !== host) return { state: 'dark', why: `the owner record names host ${rec.host}, unprobed here`, pid: rec.pid };
+  if (!probe(rec.pid, rec.start ?? null)) return { state: 'dark', why: `keeper ${rec.pid} gone`, pid: rec.pid };
+  return { state: 'standing', pid: rec.pid, release: rec.release ?? null };
+}
+
+/**
+ * A KEEPER CLAIMS THE PORCH as it starts: it writes its owner record where none stands (`wx`), replaces one naming a dead keeper,
+ * and refuses where a living other keeper holds it. Answers `{ok}` or `{ok:false, held}`.
+ */
+export function claimPorch(house, { pid = process.pid, start = startOf(pid), host = HOST, release = null, probe = processLives } = {}) {
+  const run = porchRun(house), path = join(run, PORCH_OWNER);
+  mkdirSync(run, { recursive: true });
+  const mine = JSON.stringify({ pid, start, host, release });
+  for (let tries = 0; tries < 2; tries++) {
+    try { writeFileSync(path, mine, { flag: 'wx' }); return { ok: true }; }
+    catch (error) { if (error.code !== 'EEXIST') throw error; }
+    const held = porchStanding(house, { probe, host });
+    if (held.state === 'standing' && held.pid !== pid) return { ok: false, held };
+    rmSync(path, { force: true });
+  }
+  return { ok: false, held: porchStanding(house, { probe, host }) };
+}
+
+/**
+ * THE STAND (the raise's tail): stop the keeper the owner record names where it lives (SIGTERM, then the kernel's word on its
+ * death; no deadline), and start one keeper detached on the release `cli/current` resolves to now. The new keeper claims the
+ * owner record itself; the log truncates (the last raise's keeper's lines burn with it).
+ */
+export async function standPorch({ house, keeper = fileURLToPath(import.meta.url), cli = join(house, 'cli', 'current'), env = process.env,
+  start = spawn, probe = processLives, kill = (pid, sig) => process.kill(pid, sig), paceMs = 100, host = HOST } = {}) {
+  const run = porchRun(house);
+  mkdirSync(run, { recursive: true });
+  const was = porchStanding(house, { probe, host });
+  if (was.state === 'standing') {
+    try { kill(was.pid, 'SIGTERM'); } catch { /* it went between the read and the stop */ }
+    while (probe(was.pid, null)) await new Promise(r => setTimeout(r, paceMs));
+  }
+  let release = null;
+  try { release = realpathSync(cli); } catch { /* no release cut: the keeper takes the host's lares */ }
+  const bin = release !== null && existsSync(join(release, BIN)) ? join(release, BIN) : null;
+  const log = openSync(join(run, PORCH_LOG), 'w');
+  let child;
+  try {
+    child = start(process.execPath, [keeper], { detached: true, stdio: ['ignore', log, log],
+      env: { ...env, LAR_ROOT: house, PORCH_RELEASE: release ?? '', ...(bin ? { LARES_BIN: bin } : {}) } });
+  } finally { closeSync(log); }
+  child.unref?.();
+  return { pid: child.pid, replaced: was.state === 'standing' ? was.pid : null, release };
+}
 
 /** Answer one porch ask: start its body, or land the refusal on its wake. The body's own breaths land through `land`. */
 export async function porchAct(open, land, { launch = launchPorch, house, authFile } = {}) {
@@ -68,6 +149,10 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   const args = Object.fromEntries(process.argv.slice(2).map(s => { const i = s.indexOf('='); return [s.slice(0, i), s.slice(i + 1)]; }));
   const root = (process.env.LAR_ROOT ?? '').trim();
   if (root === '') { console.error('porch: HouseRootUnnamed: name the house root: LAR_ROOT=<house> node tools/porch-keeper.mjs'); process.exitCode = 2; }
+  else if (process.argv[2] === 'stand') {
+    const r = await standPorch({ house: resolve(root) });
+    console.error(`porch: the keeper stands beside the raise (pid ${r.pid}${r.replaced ? `, replacing ${r.replaced}` : ''}; ${r.release ? `release ${r.release}` : 'no release cut: the host lares'}); its log rests at ${join(porchRun(resolve(root)), PORCH_LOG)}`);
+  }
   else {
     const house = resolve(root), shore = resolve(args.shore || join(house, 'realms', 'forge', 'wikis', 'forge'));
     const island = args.island || islandOfShore(shore);
@@ -75,9 +160,11 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     // named root sends it looking for a host-run daemon (live, 2026-12-16: the answer put found no socket). The keeper reads the
     // root once for its shore and room; its answers and its bodies take the host CLI's own road to the door.
     delete process.env.LAR_ROOT;
+    const claim = claimPorch(house, { release: (process.env.PORCH_RELEASE ?? '').trim() || null });
+    let held = claim.ok;
+    if (!held) { console.error(`porch: porch-keeper-stands: keeper ${claim.held.pid} holds this house's porch (${join(porchRun(house), PORCH_OWNER)}); one keeper per house, and the next raise replaces it`); process.exitCode = 2; }
     const keeper = porchKeeper({ shore, house, island });
-    let held = true;
-    try { watch(shore, { recursive: true }, (_event, filename) => { if (wakesMoved(String(filename ?? ''))) void keeper.reconcile(); }); }
+    if (held) try { watch(shore, { recursive: true }, (_event, filename) => { if (wakesMoved(String(filename ?? ''))) void keeper.reconcile(); }); }
     catch (error) { held = false; console.error(`porch: the shore ${shore} took no watch (${error.message}); stand it once the forge wiki projects there`); process.exitCode = 2; }
     if (held) { console.log(`porch: standing over ${shore} (island ${island})`); await keeper.reconcile(); }
   }
