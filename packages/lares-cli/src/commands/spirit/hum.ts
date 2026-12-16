@@ -8,7 +8,6 @@ import { slots } from "./slots.js";
 import { omOf } from "./om.js";
 import { ahOf } from "./ah.js";
 import { door, faceAnswered } from "./door.js";
-import { summons } from "./summon.js";
 import { transcriptWitness } from "./transcript-witness.js";
 import { residueWords } from "./words.js";
 
@@ -47,8 +46,8 @@ export function humOf<C extends HumCtx>(deps: {
  recordOf: (args: ParsedArgs, label: string, title: string) => Promise<{ fields: Record<string, string>; hash: string | null }>;
  resolveRecord: (args: ParsedArgs, label: string, pet: string, soft?: boolean) => Promise<Record_ | null>;
  foundedRecord: (args: ParsedArgs, ctx: C, label: string, pet: string) => Promise<Record_>;
-} & Pick<ReturnType<typeof slots>, "readSlot" | "mergeSlot"> & Pick<ReturnType<typeof summons<C>>, "crossingHolds"> & Pick<ReturnType<typeof omOf<C>>, "latestCarry"> & Pick<ReturnType<typeof ahOf<C>>, "streamEntries" | "foldPut" | "streamFamilyStands" | "STREAM_FOLD_SLOT">) {
-const { petOf, switchOf, fieldsOf, recordOf, resolveRecord, foundedRecord, readSlot, mergeSlot, crossingHolds, latestCarry, streamEntries, foldPut, streamFamilyStands, STREAM_FOLD_SLOT } = deps;
+} & Pick<ReturnType<typeof slots>, "readSlot" | "mergeSlot"> & Pick<ReturnType<typeof omOf<C>>, "latestCarry"> & Pick<ReturnType<typeof ahOf<C>>, "streamEntries" | "foldPut" | "streamFamilyStands" | "STREAM_FOLD_SLOT">) {
+const { petOf, switchOf, fieldsOf, recordOf, resolveRecord, foundedRecord, readSlot, mergeSlot, latestCarry, streamEntries, foldPut, streamFamilyStands, STREAM_FOLD_SLOT } = deps;
 /** What a fold of the lane answers: its data for the answer, and its human lines for the terminal. */
 interface HumFold { readonly data: Record<string, unknown>; readonly lines: string[]; /** The lane as the fold read it, for the final hum's lifts. */ readonly world: FoldWorld; /** True on the lane's final hum: its crest landed, the whole lane read. */ readonly final: boolean; readonly span: string }
 
@@ -78,8 +77,6 @@ async function humFold(args: ParsedArgs, pet: string, ctx: C, rec: SpiritRecord)
   let fold = laneFold(world, pet, { day, settled, heads, span: spanOf(args, "measure")!, talkOnly: reach === "pulse" || reach === "beat" });
   // Landing, not presentation reach, decides the final fold.
   if (fold.landed && (reach === "pulse" || reach === "beat")) fold = laneFold(world, pet, { day, settled, heads, span: spanOf(args, "measure")! });
-  const nothing = fold.lines.length === 0 && fold.ashReady.length === 0 && fold.findings === null && fold.ask === null;
-  if (!nothing) crossingHolds(rec, wordOf(args.options["instance"]));
   // THE LINES FIRST: a mark never names a line the slot does not hold.
   const receipt = fold.lines.length > 0 ? await mergeSlot(args, rec, slot, { add: fold.lines.join("\n") }) : {};
   const findings = fold.findings === null ? null : await foldPut(args, fold.findings);
@@ -201,7 +198,7 @@ async function landResidue(args: ParsedArgs, label: string, title: string, text:
 /**
  * HOOKS NEVER WRITE THE CARD'S SLOTS. The carry lands as its own record, with its lineage, and touches the card not at all: no
  * slot line, no field; its lineage (`parent`, `depth`, `instance`) holds the path across instances (era A sunset, 2026-12-14: the
- * #/instances line a next instance filed burned). (A hook's `om` does write the card's fields that order instances: the wake epoch, the presence, the crossing, the spirit-id; never a slot.)
+ * #/instances line a next instance filed burned). (A hook's `om` writes the shrine's `spirit-id` once, where none stands; never a slot. No record orders instances.)
  */
 async function landCarry(args: ParsedArgs, ctx: C): Promise<number> {
   const pet = petOf(args, "hum");

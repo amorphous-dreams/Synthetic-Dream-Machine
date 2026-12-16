@@ -37,7 +37,6 @@ const squash = (v: unknown): unknown =>
 
 describe("the lifted core answers as spirit.ts answered", () => {
   const now: Record<string, unknown> = {
-    sideOf: S.sideOf("lares-alpha"),
     compactionTitle: S.compactionTitle(ID, "0123456789abcdef".repeat(4)),
     residueTitle: S.residueTitle("om-wright", "fedcba9876543210".repeat(4)),
     shq: S.shq("it's a 'quote'"),
@@ -45,10 +44,6 @@ describe("the lifted core answers as spirit.ts answered", () => {
     slotBody: [S.slotBody(framed("#/x", "!! X\n\n* a")), S.slotBody("no frame\n\n"), S.slotBody(framed("#/y", ""))],
     residueOf: [S.residueOf(["lares-alpha", ID], [round, hand, other, URI]), S.residueOf("lares-alpha", [round, round, other])],
     secretCount: [S.secretCount(`a ward ticket ${hex}`), S.secretCount("a clean loop")],
-    leaseOf: [S.leaseOf("sess-1 3 2026-11-24T12:00:00Z"), S.leaseOf("bad"), S.leaseOf(undefined)],
-    crossingsOf: S.crossingsOf("sess-1 2026-11-24T12:00:00Z\n2026-11-24T11:00:00Z\nsess-2 2026-11-24T11:59:00Z\n"),
-    presenceOf: S.presenceOf("sess-1 2026-11-24T12:00:00Z\njunk\nsess-2 2026-11-24T11:30:00Z"),
-    presenceLine: S.presenceLine("lares-alpha", S.presenceOf("sess-1aaaaaaaa 2026-11-24T12:00:00Z\nsess-2bbbbbbbb 2026-11-24T11:30:00Z")),
     testimonyLines: [S.testimonyLines({ base: "sha256:" + "22".repeat(32) }, carry, 2), S.testimonyLines({ base: "x" }, null, 0)],
     omText: [S.omText({ pet: "p", uri: URI, has: "has" }, { open: "x".repeat(20_000) }), S.omText({ pet: "p", uri: URI, has: "has" }, { open: "open", testimony: ["t1", "t2"], attention: "att", lead: "lead" }, 400)],
     advisoryLine: [S.advisoryLine({ slots }), S.advisoryLine({ slots: slots.slice(0, 1) }), S.advisoryLine({ slots: slots.slice(0, 1) }, true)],
@@ -57,7 +52,7 @@ describe("the lifted core answers as spirit.ts answered", () => {
     conflictStanza: S.conflictStanza("#/kulana", [{ who: "c#3", words: "three" }, { who: "older", words: S.conflictStanza("#/kulana", [{ who: "a#1", words: "one" }, { who: "b", words: "two" }]) }, { who: "dup", words: "one" }]),
     starterText: S.starterText("om-wright"),
     shrineSlots: S.SHRINE_SLOTS,
-    constants: { OM_CAP_CHARS: S.OM_CAP_CHARS, RECORD_BUDGET_BYTES: S.RECORD_BUDGET_BYTES, TRUE_UP_EVERY: S.TRUE_UP_EVERY, RESIDUE_CAP_CHARS: S.RESIDUE_CAP_CHARS, DEEP_CARRY: S.DEEP_CARRY, PRESENCE_CAP: S.PRESENCE_CAP, PRECOMPACT_CARD_CHARS: S.PRECOMPACT_CARD_CHARS, ATTENTION_TITLES: S.ATTENTION_TITLES, MEMORY_PREFIX: S.MEMORY_PREFIX },
+    constants: { OM_CAP_CHARS: S.OM_CAP_CHARS, RECORD_BUDGET_BYTES: S.RECORD_BUDGET_BYTES, TRUE_UP_EVERY: S.TRUE_UP_EVERY, RESIDUE_CAP_CHARS: S.RESIDUE_CAP_CHARS, DEEP_CARRY: S.DEEP_CARRY, PRECOMPACT_CARD_CHARS: S.PRECOMPACT_CARD_CHARS, ATTENTION_TITLES: S.ATTENTION_TITLES, MEMORY_PREFIX: S.MEMORY_PREFIX },
   };
   for (const key of Object.keys(GOLDEN)) {
     test(`${key} answers the golden`, () => {
@@ -83,75 +78,6 @@ describe("the lifted core answers as spirit.ts answered", () => {
 
 describe("the merges the host loops ran inline", () => {
   const NOW = new Date("2026-11-24T12:00:00Z");
-  test("a waking instance joins the presence first, drops none by age, and orders the rest by seq (ties keep their order)", () => {
-    const fields = { "instances-awake": "old 2026-11-24T10:00:00Z\nsib 2026-11-24T11:50:00Z\nme 2026-11-24T11:00:00Z" };
-    const { awake, write } = S.presenceJoin(fields, "p", "me", NOW);
-    expect(awake.map((a) => a.instance)).toEqual(["me", "old", "sib"]);
-    expect(write).toEqual({ patch: { "instances-awake": "me 2026-11-24T12:00:00.000Z 1\nold 2026-11-24T10:00:00Z 0\nsib 2026-11-24T11:50:00Z 0" } });
-  });
-  test("presence caps by count, and a clock skewed 50 years either way changes nothing", () => {
-    const many = Array.from({ length: S.PRESENCE_CAP + 4 }, (_, i) => `b${String(i).padStart(2, "0")} 2026-11-24T11:${String(i).padStart(2, "0")}:00Z`).join("\n");
-    const base = S.presenceJoin({ "instances-awake": many }, "p", "me", NOW);
-    expect(base.awake).toHaveLength(S.PRESENCE_CAP);
-    for (const years of [-50, 50]) {
-      const skewed = new Date(Date.UTC(2026 + years, 10, 24, 12));
-      const got = S.presenceJoin({ "instances-awake": many }, "p", "me", skewed);
-      expect(got.awake.map((a) => a.instance)).toEqual(base.awake.map((a) => a.instance));
-      expect(got.awake.slice(1).map((a) => a.instance)).toEqual(base.awake.slice(1).map((a) => a.instance));
-    }
-  });
-  test("the wake epoch: the holder keeps it and writes nothing; another instance raises it", () => {
-    expect(S.leaseClaim({ lease: "me 3 2026-11-24T11:00:00Z" }, "me", NOW)).toEqual({ epoch: 3, write: null });
-    expect(S.leaseClaim({ lease: "sib 3 2026-11-24T11:00:00Z" }, "me", NOW)).toEqual({ epoch: 4, write: { patch: { lease: "me 4 2026-11-24T12:00:00.000Z" } } });
-    expect(S.leaseClaim({}, "me", NOW).epoch).toBe(1);
-  });
-  test("the crossing marks one instance, keeps a sibling's mark, and clears to an unset", () => {
-    const fields = { crossing: "sib 2026-11-24T11:55:00Z\nold 2026-11-24T11:00:00Z" };
-    expect(S.crossingWrite(fields, "me", NOW, true)).toEqual({ patch: { crossing: "sib 2026-11-24T11:55:00Z 0\nold 2026-11-24T11:00:00Z 0\nme 2026-11-24T12:00:00.000Z 1" } });
-    expect(S.crossingWrite({ crossing: "me 2026-11-24T11:59:00Z" }, "me", NOW, false)).toEqual({ unset: ["crossing"] });
-    expect(S.crossingWrite({}, "me", NOW, false)).toBeNull();
-    const rec = { crossing: "me 2026-11-24T11:59:00Z", uri: URI, pet: "lares-alpha" };
-    expect(S.crossingRefusal(rec, "me")?.code).toBe("spirit-crossing");
-    expect(S.crossingRefusal(rec, "sib")).toBeNull();
-    expect(S.crossingRefusal(rec, null)).toBeNull();
-  });
-  test("the cap orders by the minted seq: a +50y or -50y stamp on a sibling never reorders it, and a live instance never drops for a skewed one", () => {
-    const lines = (stamps: string[]) => stamps.map((at, i) => `b${String(i).padStart(2, "0")} ${at} ${i + 1}`).join("\n");
-    const n = S.PRESENCE_CAP;
-    const plain = Array.from({ length: n }, () => "2026-11-24T11:00:00Z");
-    const skewed = plain.map((_, i) => (i === 0 ? "1976-11-24T11:00:00Z" : i === 1 ? "2076-11-24T11:00:00Z" : "2026-11-24T11:00:00Z"));
-    const a = S.presenceJoin({ "instances-awake": lines(plain) }, "p", "me", NOW).awake.map((x) => x.instance);
-    const b = S.presenceJoin({ "instances-awake": lines(skewed) }, "p", "me", NOW).awake.map((x) => x.instance);
-    expect(b).toEqual(a);
-    expect(b[0]).toBe("me");
-    expect(b).not.toContain("b00");
-    expect(b).toContain("b01");
-    // the minted seq rises by one past the highest seen, whatever the stamp says
-    expect(S.presenceJoin({ "instances-awake": "x 2076-11-24T11:00:00Z 7" }, "p", "me", NOW).awake[0]!.seq).toBe(8);
-  });
-  test("a crossing mark drops only past CROSSING_CAP later marks, oldest seq first, never by stamp", () => {
-    const marks = Array.from({ length: S.CROSSING_CAP }, (_, i) => `b${i} ${i === 0 ? "2076-11-24T11:00:00Z" : "1976-11-24T11:00:00Z"} ${i + 1}`).join("\n");
-    const next = S.crossingsOf((S.crossingWrite({ crossing: marks }, "me", NOW, true) as { patch: { crossing: string } }).patch.crossing);
-    expect(next).toHaveLength(S.CROSSING_CAP);
-    expect(next.map((c) => c.who)).not.toContain("b0");
-    expect(next.map((c) => c.who)).toContain("b1");
-    expect(next.at(-1)).toMatchObject({ who: "me", seq: S.CROSSING_CAP + 1 });
-  });
-  test("the refusal names the hand cure with the instance id filled in", () => {
-    const e = S.crossingRefusal({ crossing: "me 2026-11-24T11:59:00Z 1", uri: URI, pet: "lares-alpha" }, "me");
-    expect(e?.message).toContain("lares spirit om lares-alpha instance=me");
-    expect(e?.message).toContain("crashed");
-  });
-  test("a crossing lifts only on the instance's own wake: a mark stamped 50 years either way still holds, and no clock clears it", () => {
-    for (const at of ["1976-11-24T12:00:00Z", "2076-11-24T12:00:00Z"]) {
-      const rec = { crossing: `me ${at}`, uri: URI, pet: "lares-alpha" };
-      expect(S.crossingRefusal(rec, "me")?.code).toBe("spirit-crossing");
-      expect(S.crossingWrite({ crossing: `me ${at}\nsib ${at}` }, "me", NOW, false)).toEqual({ patch: { crossing: `sib ${at} 0` } });
-      expect(S.crossingWrite({ crossing: `me ${at}` }, "me", NOW, false)).toEqual({ unset: ["crossing"] });
-    }
-    const skewed = new Date(Date.UTC(2076, 10, 24, 12));
-    expect(S.crossingWrite({ crossing: "sib 2026-11-24T11:55:00Z" }, "me", skewed, true)).toEqual({ patch: { crossing: "sib 2026-11-24T11:55:00Z 0\nme 2076-11-24T12:00:00.000Z 1" } });
-  });
   test("a slot write appends, replaces, or lands both versions in one stanza", () => {
     expect(S.slotWriteBody("#/kulana", "!! Open\n\n* a", { add: "* b" }, false, "x")).toBe("!! Open\n\n* a\n* b");
     expect(S.slotWriteBody("#/kulana", "old", { words: "new\n\n", base: null, who: "p#me" }, false, "x")).toBe("new");
@@ -182,9 +108,9 @@ describe("the merges the host loops ran inline", () => {
   test("the record shapes from the doors' answers, and the spirit-id mints from address and base", () => {
     const rec = S.spiritRecordOf(
       { pet: "lares-alpha", kind: "familiar", uri: URI, out: { has: "h", meme: { canonicalHash: "sha256:" + "aa".repeat(32), bytes: 10, slots } } },
-      { "spirit-id": ID, "slot-budget": "500" }, { lease: "me 2 2026-11-24T11:00:00Z", distilled: "2026-11-01" },
+      { "spirit-id": ID, "slot-budget": "500", distilled: "2026-11-01" },
     );
-    expect(rec).toMatchObject({ id: ID, budgets: { slot: 500, record: S.RECORD_BUDGET_BYTES }, every: S.TRUE_UP_EVERY, lease: { instance: "me", epoch: 2 }, distilled: "2026-11-01", crossing: null, side: S.sideOf("lares-alpha") });
+    expect(rec).toMatchObject({ id: ID, budgets: { slot: 500, record: S.RECORD_BUDGET_BYTES }, every: S.TRUE_UP_EVERY, distilled: "2026-11-01" });
     expect(S.spiritIdOf(URI, "card:sha256-" + "aa".repeat(32))).toBe(createHash("sha256").update(`${URI}\nsha256:${"aa".repeat(32)}`).digest("hex").slice(0, 12));
   });
 });
@@ -204,16 +130,11 @@ describe("the instance names a spirit's model stream (ruling 2026-11-25-body-bec
     expect(C["INSTANCES_SLOT"]).toBeUndefined();
     expect(C["bodiesLine"]).toBeUndefined();
   });
-  test("presence reads and writes instances-awake alone: a record under any other key reads as nobody awake", () => {
-    const { awake, write } = S.presenceJoin({ "bodies-awake": "sib 2026-11-25T11:00:00Z 3" }, "p", "me", NOW);
-    expect(awake.map((a) => a.instance)).toEqual(["me"]);
-    expect(write).toEqual({ patch: { "instances-awake": "me 2026-11-25T12:00:00.000Z 1" } });
-    expect(S.presenceRead({ "bodies-awake": "sib 2026-11-25T11:00:00Z 3" })).toEqual([]);
-    const joined = S.presenceJoin({ "instances-awake": "sib 2026-11-25T11:00:00Z 3" }, "p", "me", NOW);
-    expect(joined.write).toEqual({ patch: { "instances-awake": "me 2026-11-25T12:00:00.000Z 4\nsib 2026-11-25T11:00:00Z 3" } });
-    expect(S.presenceLine("p", joined.awake)).toMatch(/^2 instances wear p: p:me \(you\)/);
-    // An old `<pet>#<session>` line reads nothing: `#` names a fragment alone (rulings/one-meaning-per-symbol), no back compat.
-    expect(S.presenceRead({ "instances-awake": "p#sib 2026-11-25T11:00:00Z 3" })).toEqual([]);
+  test("the presence record burns whole: the shrine carries the lifecycle, and no sibling record orders instances", () => {
+    for (const burned of ["sideOf", "presenceJoin", "presenceRead", "presenceOf", "presenceLine", "presenceSeenLine", "PRESENCE_CAP", "leaseClaim", "leaseOf", "crossingWrite", "crossingRefusal", "crossingsOf", "CROSSING_CAP", "writerField"]) expect(C[burned]).toBeUndefined();
+    const rec = S.cardRecordOf("p", URI, { tiddler: { fields: { pet: "p", distilled: "2026-11-25" }, hash: "sha256-x" } });
+    expect(rec.distilled).toBe("2026-11-25");
+    expect(Object.keys(rec)).not.toContain("side");
   });
   test("a carry names its instance by `instance` alone, and the lineage listing asks for no `body`", () => {
     const parent = { title: "t-mine", fields: { instance: "me" } };

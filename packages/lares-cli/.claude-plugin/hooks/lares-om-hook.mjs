@@ -8,7 +8,7 @@
  * door hears `held=true`, so a retitle reads as its rename), else the seated familiar (a default), else the title's slug. The door
  * reads the title beside it (`om title=`): a fresh session's title wakes its own familiar where a record stands, or offers its
  * starter (recording no pet here until a record stands). Many instances may wear one pet. `om` reads by source
- * and joins this instance to the card's presence; the counter keeps the pet, the epoch, the cadence and the title, merged
+ * (no record orders instances: the presence record burned whole); the counter keeps the pet, the cadence and the title, merged
  * under its lock (lar:///ha.ka.ba/memory/rulings/the-breath-om-ah-hum). Any fault exits 0.
  */
 import { readFileSync } from "node:fs";
@@ -43,7 +43,6 @@ try {
         const worn = answer.data?.starter === true && answer.data?.founded !== true ? null : typeof answer.data?.pet === "string" ? answer.data.pet : pet;
         updateState(path, (cur) => ({
           ...cur, ...(worn !== null ? { pet: worn, offer: null } : { offer: typeof answer.data?.pet === "string" ? answer.data.pet : pet }), ...(title !== null ? { title } : {}),
-          ...(Number.isSafeInteger(answer.data?.epoch) ? { epoch: answer.data.epoch } : {}),
           ...(Number.isSafeInteger(answer.data?.every) ? { every: answer.data.every } : {}),
           ...(answer.data?.digests && typeof answer.data.digests === "object" ? { digests: digestsOf(answer.data.digests) } : {}),
         }));

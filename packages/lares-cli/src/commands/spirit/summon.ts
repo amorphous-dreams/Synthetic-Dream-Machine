@@ -2,7 +2,7 @@
 import { CARRIER_TYPE } from "@lararium/mesh/carrier-type";
 import { normalizeMemeSource } from "@lararium/tw5/meme-normalize";
 import { stampCarrier } from "@lararium/memetic-frame";
-import { INSTANCE_ID, SPIRIT_RECIPE, SpiritRefusal, crossingRefusal, crossingWrite, secretCount, shq, shrineSource, type SpiritRecord, type SideWrite } from "@lararium/mesh/spirit-shrine";
+import { SPIRIT_RECIPE, SpiritRefusal, secretCount, shq, shrineSource, type SpiritRecord } from "@lararium/mesh/spirit-shrine";
 import { spiritOf } from "@lararium/mesh/spirit-stack";
 import type { HandReading } from "@lararium/node";
 import { DoorUsage, wordOf } from "../door-call.js";
@@ -10,7 +10,6 @@ import { emit } from "../../render.js";
 import type { ParsedArgs } from "../../parse-args.js";
 import { sourceText } from "./words.js";
 const RECIPE = SPIRIT_RECIPE;
-const INSTANCE = INSTANCE_ID;
 type Record_ = SpiritRecord;
 
 /** A shrine's carrier at the one address (`shrine/spirit/<pet>`): a whole carrier given, or the slot blocks wrapped in the house frame; resealed. */
@@ -24,31 +23,12 @@ export function summons<C extends { hand: () => HandReading; now: () => Date }>(
   door: (args: ParsedArgs, label: string, verb: string, verbArgs: Record<string, unknown>) => Promise<Record<string, unknown>>;
   recordOf: (args: ParsedArgs, label: string, title: string) => Promise<{ fields: Record<string, string>; hash: string | null }>;
   resolveRecord: (args: ParsedArgs, label: string, pet: string, soft?: boolean) => Promise<Record_ | null>;
-  casFields: (args: ParsedArgs, label: string, uri: string, change: (fields: Record<string, string>) => SideWrite) => Promise<Record<string, string>>;
 }) {
-const { door, recordOf, resolveRecord, casFields } = deps;
+const { door, recordOf, resolveRecord } = deps;
 /** Does the hand gate read a person's hand behind this command (its /proc peer walk, never the harness mark alone)? */
 function handHolds(ctx: C): boolean {
   const read = ctx.hand();
   return "admit" in read && read.admit === "hand";
-}
-
-/**
- * THE CROSSING RUNS PER INSTANCE, AND STAYS ADVISORY. Only the PreCompact hook marks it (`om source=precompact instance=<id>`), and
- * between that mark and the same instance's next wake (the one event that lifts it) a write naming that instance (`instance=`) refuses; a sibling,
- * or a write naming no instance, writes freely. It guards an instance from writing over its own folding, never a card from its siblings.
- */
-function crossingHolds(rec: Record_, instance: string | null): void {
-  if (instance === null) return;
-  if (!INSTANCE.test(instance)) throw new DoorUsage("instance= names a session id (letters, digits, '-' and '_')");
-  const refused = crossingRefusal(rec, instance);
-  if (refused !== null) throw refused;
-}
-
-/** Mark (or clear) the crossing one instance holds on the sibling record, keeping each mark a sibling holds; CAS, re-read past a conflict. */
-async function markCrossing(args: ParsedArgs, rec: Record_, instance: string, ctx: C, mark: boolean): Promise<void> {
-  const now = ctx.now();
-  await casFields(args, "om", rec.side, (fields) => crossingWrite(fields, instance, now, mark));
 }
 
 // ── the starter shrine ─────────────────────────────────────────────────────────────────────────────────────────────
@@ -87,5 +67,5 @@ async function newShrine(args: ParsedArgs, pet: string): Promise<number> {
 }
 
 
-return { handHolds, crossingHolds, markCrossing, newShrine };
+return { handHolds, newShrine };
 }

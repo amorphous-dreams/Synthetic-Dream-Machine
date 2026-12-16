@@ -2,8 +2,8 @@
 /*
  * PostCompact lands the carry (async: the harness waits on nothing, so this hook bounds itself). The harness hands it
  * `compact_summary`; inside the house, for the pet this session wears, and only where the vessel answers up, the hook pipes
- * the summary whole on stdin to `lares spirit hum <pet> end=compaction file=-` (a compaction hums), bearing the instance and the
- * wake epoch (an ordering stamp); its instance keys its own lineage. The door guards it (strict, uncut) and lands it with its lineage; hooks never write the card's
+ * the summary whole on stdin to `lares spirit hum <pet> end=compaction file=-` (a compaction hums), bearing the instance; its
+ * instance keys its own lineage. The door guards it (strict, uncut) and lands it with its lineage; hooks never write the card's
  * slots: the carry's own lineage holds the path. A landing that never ran (or that the door refused) marks the session's counter
  * unfiled, and the next stop names the hand landing.
  * Any fault exits 0 (lar:///ha.ka.ba/memory/rulings/the-breath-om-ah-hum).

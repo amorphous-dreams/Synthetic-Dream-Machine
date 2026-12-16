@@ -20,13 +20,6 @@ export const COMPACTION_DISPLAY = "hoʻoili" as const;
 export const MEMORY_PREFIX = STAGE_ROOT;
 /** The recipe every spirit act reads and writes: the worn face's memory stage. */
 export const SPIRIT_RECIPE = "default";
-/**
- * THE CARD'S SIBLING. A card's fields render into its carrier's meta, so a field write moves the canonical hash every slot write
- * checks. What orders instances (the presence, the wake epoch, each instance's crossing, the distill mark, each slot's last writer)
- * rides a plain record beside it, outside the carrier's render, so no wake ever moves the card's base. The card keeps its
- * `spirit-id` alone (minted once) and its budgets.
- */
-export const sideOf = (pet: string): string => `${MEMORY_PREFIX}presence/${pet}`;
 /** The wake's hard cap: SessionStart shows the model a preview past 10,000 chars, so `om` stays under this. */
 export const OM_CAP_CHARS = 9000;
 /** The record's advisory weight, in bytes, where the record names none (`record-budget`): `hum` and `om` name a record past it; nothing refuses. */
@@ -37,8 +30,6 @@ export const TRUE_UP_EVERY = 25;
 export const RESIDUE_CAP_CHARS = 60_000;
 /** A carry past this depth outranks nothing: its chain remembers only itself. */
 export const DEEP_CARRY = 3;
-/** At most this many instances stand in a card's presence, a cap by count and never by age: a clock only sorts siblings, it drops none. */
-export const PRESENCE_CAP = 16;
 /** The card's #/kulana, read to the outgoing instance at PreCompact, cut here so the carry ask still lands inside 10,000 chars. */
 export const PRECOMPACT_CARD_CHARS = 4000;
 /** How many titles #/intent names the wake unfolds. */
@@ -62,7 +53,7 @@ export const SLOT_DIGEST = /^[0-9a-f]{16}$/;
 export const SPIRIT_SOURCES = ["startup", "resume", "clear", "compact", "fork", "precompact"] as const;
 export type SpiritSource = (typeof SPIRIT_SOURCES)[number];
 /**
- * The slot a distilled lesson lands in: a write there sets the distill mark otakiage burns behind. Every distill lands in
- * `#/kulana`, where the spirit stands now (lar:///ha.ka.ba/memory/rulings/shrine-streams-as-tiddlers).
+ * The slot a distilled lesson lands in: a write there sets the distill mark (the shrine's own `distilled` field) otakiage burns
+ * behind. Every distill lands in `#/kulana`, where the spirit stands now (lar:///ha.ka.ba/memory/rulings/shrine-streams-as-tiddlers).
  */
 export const DISTILL_SLOT = "#/kulana";

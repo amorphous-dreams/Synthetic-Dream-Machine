@@ -5,10 +5,10 @@
  */
 
 import { SPIRIT_CAPS } from "../spirit-stack.js";
-import { COMPACTION_WORD, MEMORY_PREFIX, PET_NAME, RECORD_BUDGET_BYTES, TRUE_UP_EVERY, sideOf } from "./words.js";
+import { COMPACTION_WORD, MEMORY_PREFIX, PET_NAME, RECORD_BUDGET_BYTES, TRUE_UP_EVERY } from "./words.js";
 import type { SpiritTiddler } from "./om-card.js";
 import { bytesOf, shq } from "./digests.js";
-import { countField, fieldsAndHashOf, leaseOf, type SpiritRecord } from "./record.js";
+import { countField, fieldsAndHashOf, type SpiritRecord } from "./record.js";
 import { SpiritRefusal } from "./refusal.js";
 
 /** The filter listing every residue under a spirit's keys. */
@@ -58,7 +58,7 @@ export function cardField(slot: string): string | null {
 export const cardSlotHeld = (rec: Pick<SpiritRecord, "uri" | "pet">, slot: string): SpiritRefusal =>
   new SpiritRefusal("spirit-slot-held", `spirit-slot-held: ${rec.uri} answers ${slot} as no writable field (a card's slot names one lower-case field outside ${[...CARD_HELD_FIELDS].join(" ")}); nothing landed. The card's own fields: \`lares get title=${shq(rec.uri)}\``, 2);
 /** The record a card answers as: its fields as the slots, its record hash as the base every field write names. */
-export function cardRecordOf(pet: string, uri: string, out: Record<string, unknown>, sideFields: Record<string, string>): SpiritRecord {
+export function cardRecordOf(pet: string, uri: string, out: Record<string, unknown>): SpiritRecord {
   const { fields, hash } = fieldsAndHashOf(out);
   const slots = Object.keys(fields).filter((k) => cardField(`#/${k}`) !== null).sort().map((k) => {
     const v = String(fields[k] ?? "");
@@ -70,7 +70,6 @@ export function cardRecordOf(pet: string, uri: string, out: Record<string, unkno
     budgets: { slot: fields["slot-budget"] === undefined ? null : countField(fields["slot-budget"], 0) || null, record: countField(fields["record-budget"], RECORD_BUDGET_BYTES) },
     every: countField(fields["true-up-every"], TRUE_UP_EVERY),
     id: PET_NAME.test(fields["spirit-id"] ?? "") ? fields["spirit-id"]! : null,
-    lease: leaseOf(sideFields["lease"]), distilled: sideFields["distilled"] || fields["distilled"] || null, crossing: sideFields["crossing"] || null,
-    side: sideOf(pet), sideFields,
+    distilled: fields["distilled"] || null,
   };
 }

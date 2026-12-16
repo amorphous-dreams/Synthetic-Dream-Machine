@@ -277,7 +277,7 @@ test("the hooks, spawned whole", async (t) => {
       for (const line of calls().split("\n").filter(Boolean)) assert.doesNotMatch(line, /ask-budget-ms/);
     });
 
-    await t.test("om: with the vessel up, the seated familiar wakes in one read beside the title; the counter keeps the pet, epoch, cadence and title", () => {
+    await t.test("om: with the vessel up, the seated familiar wakes in one read beside the title; the counter keeps the pet, cadence and title (no epoch: the presence record burned)", () => {
       reset();
       plant({ "vessel stand": UP, "spirit om lares-alpha": om("Lares spirit om · lares-alpha: the card", { pet: "lares-alpha", epoch: 4, every: 10, digests: { "#/kulana": "0123456789abcdef", "bad": "x" } }) });
       const out = JSON.parse(spawn("lares-om-hook.mjs", ["lares-alpha"], at({ hook_event_name: "SessionStart", source: "startup", session_id: "s-om", session_title: "lares-alpha" })));
@@ -285,7 +285,8 @@ test("the hooks, spawned whole", async (t) => {
       assert.equal(out.hookSpecificOutput.additionalContext, "Lares spirit om · lares-alpha: the card");
       assert.ok(calls().split("\n").includes("spirit om lares-alpha source=startup instance=s-om title=lares-alpha json=true"));
       assert.equal(calls().split("\n").filter((l) => l.startsWith("spirit om")).length, 1);
-      assert.deepEqual([counter("s-om").pet, counter("s-om").epoch, counter("s-om").every, counter("s-om").title], ["lares-alpha", 4, 10, "lares-alpha"]);
+      assert.deepEqual([counter("s-om").pet, counter("s-om").every, counter("s-om").title], ["lares-alpha", 10, "lares-alpha"]);
+      assert.equal("epoch" in counter("s-om"), false);
       assert.deepEqual(counter("s-om").digests, { "#/kulana": "0123456789abcdef" });
     });
     await t.test("om: a fresh titled session hands the seated pet and the title to the door; its starter offer records the offer, no pet, and no later hook falls back to the seated", () => {
@@ -363,12 +364,12 @@ test("the hooks, spawned whole", async (t) => {
         assert.ok(calls().includes(`spirit om lares-alpha source=${source} instance=s-${source} json=true`));
       }
     });
-    await t.test("compact: the precompact claim's epoch lands in the counter; the true-up never carries it to the door", () => {
+    await t.test("compact: an epoch a stale door still answers lands nowhere; the true-up never carries one to the door", () => {
       reset();
       writeFileSync(join(counters, "stop-s-ep.json"), JSON.stringify({ turns: 0, pet: "lares-alpha", unfiled: "file it" }));
       plant({ "vessel stand": UP, "spirit om lares-alpha source=precompact": om("the card", { epoch: 7 }), "get filter=": JSON.stringify({ ok: true, data: { entries: [], total: 0, next: null } }) });
       spawn("lares-compact-hook.mjs", [], at({ session_id: "s-ep" }));
-      assert.equal(counter("s-ep").epoch, 7);
+      assert.equal("epoch" in counter("s-ep"), false);
       assert.equal(counter("s-ep").unfiled, "file it");
       const out = JSON.parse(spawn("lares-true-up-hook.mjs", [], at({ session_id: "s-ep" })));
       assert.doesNotMatch(out.hookSpecificOutput.additionalContext, /epoch=/);

@@ -9,7 +9,7 @@ heleuma       = "ha"
 module-ref    = "lar:///ha.ka.ba/lararium/mesh/source/spirit-shrine-barrel"
 role          = "code-meme: re-exports the spirit door's pure core from its modules"
 source-file   = "packages/lararium-mesh/src/spirit-shrine.ts"
-source-sha256 = "sha256:dbc20768b1623e5d25ecf096b134adb2edca02b8ce9505748508dcb183b280c6"
+source-sha256 = "sha256:8c5bbc73aff9f04f46ae06a94f7ce2189e8c6f138b34955e1fbd970041c6809c"
 title         = "lar:///ha.ka.ba/lararium/mesh/spirit-shrine-barrel"
 type          = "text/memetic-wikitext+tiddlywiki"
 uri-path      = "ha.ka.ba/lararium/mesh/spirit-shrine-barrel"
@@ -29,6 +29,6 @@ The barrel carries the header that names the spirit door's pure core and re-expo
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;4ng01Z5wxyI4pmYEzh7VA7lqU0owvaEDg1k9ID4QmEY`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;SUAsWXvKzGoudBTgy8Jfch9xyaBx_gVgVDyxH7ys18w`>>
 
 <<^ code=`&#x0004;` to=`?`>>
