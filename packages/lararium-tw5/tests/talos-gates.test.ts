@@ -321,6 +321,27 @@ describe("crest and raise", () => {
   });
 });
 
+describe("held — a gate only a host seat runs holds the crest, never a silent skip", () => {
+  test("a held answer holds every head it carried, naming the gate and the seat; it owes no crest, and a pushed ref rides again", async () => {
+    const hold = { gate: "tools/*.test.mjs", seat: "lar:///ha.ka.ba/lararium/hand/host-seat" };
+    let holding = true;
+    const h = harness({ answer: () => (holding ? { green: false, held: hold } : { green: true, sha: "d2" }) });
+    h.nalu.ingest([h.entry("a#1", "spirit/a@a1"), h.entry("b#1", "spirit/b@b1")]);
+    expect(await h.wave()).toBe(0);
+    await settle(); await settle(); await h.nalu.idle();
+    expect(h.kinds()).toEqual(["held:spirit/a@a1", "held:spirit/b@b1"]);
+    expect(h.verdicts[0]!.note).toBe("held for lar:///ha.ka.ba/lararium/hand/host-seat: tools/*.test.mjs runs only there");
+    expect(h.vota.map((v) => v.tier)).toEqual(["small"]);
+    expect(h.nalu.stats()).toMatchObject({ live: 0, queued: 0, held: 0, seated: 2 });
+    // the same entry heard again re-asks nothing; a new ref (a pushed fix) rides a fresh crest
+    h.nalu.ingest([{ title: "e1", owner: "a#1", about: "spirit/a@a1" }]);
+    expect(h.nalu.stats().queued).toBe(0);
+    holding = false;
+    h.nalu.ingest([h.entry("a#1", "spirit/a@a3")]);
+    expect(await h.wave()).toBe(1);
+  });
+});
+
 describe("idle() waits on the crest and the raise it owes", () => {
   test("idle() waits on the crest in flight and the raise it marks, then resolves", async () => {
     let release!: (a: BenchAnswer) => void;

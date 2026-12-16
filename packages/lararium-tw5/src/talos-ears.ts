@@ -140,13 +140,23 @@ export function crestMsgOf(votum: BenchVotum): Record<string, string> {
   };
 }
 
+/** The seat a held crest awaits where its record names none: the familiar's host seat. */
+export const HOST_SEAT = "lar:///ha.ka.ba/lararium/hand/host-seat";
+
 /**
- * The answer a crest record carries, or null while it waits (`ask`, `om`, or `held` for a host seat). The hand answers `landed`
- * (with `landed=<sha>`) or `refused` (with `why`, and `red=<branch …>` where it names the culprits; none names every head). Pure.
+ * The answer a crest record carries, or null while it waits (`ask`, `om`). The hand answers `landed` (with `landed=<sha>`),
+ * `refused` (with `why`, and `red=<branch …>` where it names the culprits; none names every head), or `held` (with `gate=` the
+ * gate the forge cannot run and `seat=` the host seat it awaits): the flight resolves held, and the seat's later landing moves
+ * the same record. Pure.
  */
 export function crestAnswerOf(fields: Readonly<Record<string, string>> | undefined): BenchAnswer | null {
   const breath = fields?.["breath"];
   if (breath === "landed") return { green: true, ...(fields!["landed"] ? { sha: fields!["landed"] } : {}), ...(fields!["why"] ? { note: fields!["why"] } : {}) };
+  if (breath === "held") {
+    const gate = fields!["gate"] || "a host gate";
+    const seat = fields!["seat"] || HOST_SEAT;
+    return { green: false, held: { gate, seat }, note: fields!["why"] || `held for ${seat}: ${gate} runs only there` };
+  }
   if (breath !== "refused") return null;
   const red = (fields!["red"] ?? "").split(/\s+/).filter(Boolean);
   return { green: false, ...(red.length ? { red } : {}), note: fields!["why"] || "the land hand refused the crest" };

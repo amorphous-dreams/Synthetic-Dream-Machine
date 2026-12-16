@@ -55,16 +55,26 @@ export interface BenchVotum {
   readonly heads: readonly VotumHead[];
 }
 
-/** The herm's one answer. `red` names the refused heads' branches; absent on a red answer, every head refuses. */
+/** A gate the forge cannot run: the landing holds for the seat that can, never a silent skip. */
+export interface BenchHold {
+  /** the gate the forge could not run (`tools/*.test.mjs`). */
+  readonly gate: string;
+  /** the seat it awaits (the familiar's host seat). */
+  readonly seat: string;
+}
+
+/** The herm's one answer. `red` names the refused heads' branches; absent on a red answer, every head refuses. `held` names
+ *  a gate only a host seat runs: every head the crest carried holds for that seat, neither landed nor red. */
 export interface BenchAnswer {
   readonly green: boolean;
   readonly red?: readonly string[];
+  readonly held?: BenchHold;
   /** the target's sha after a green landing. */
   readonly sha?: string;
   readonly note?: string;
 }
 
-export type GitVerdictKind = "landed" | "red" | "bounced" | "crest-green" | "crest-red" | "raised" | "raise-failed" | "raise-awaits-hand";
+export type GitVerdictKind = "landed" | "red" | "bounced" | "held" | "crest-green" | "crest-red" | "raised" | "raise-failed" | "raise-awaits-hand";
 
 /** A verdict entry: re= the head's entry, to= its owner (a crest or raise verdict names no head). */
 export interface GitVerdict {
@@ -133,6 +143,8 @@ export class GitNalu {
   private readonly nalu: AccumulateSeat<GitHead>;
   /** heads landed since the nalu stood. */
   private landedCount = 0;
+  /** heads held for a host seat since the nalu stood. */
+  private heldCount = 0;
   private readonly crest: CoalesceSeat<"crest">;
   private readonly raises: CoalesceSeat<string>;
   private raiseOwed = false;
@@ -255,9 +267,9 @@ export class GitNalu {
   }
 
   /** Observability: the wave's counters, the heads landed and the live heads. */
-  stats(): { readonly queued: number; readonly held: number; readonly bounced: number; readonly live: number; readonly landed: number } {
+  stats(): { readonly queued: number; readonly held: number; readonly bounced: number; readonly live: number; readonly landed: number; readonly seated: number } {
     const s = this.nalu.stats();
-    return { queued: s.depth, held: s.held, bounced: s.deadLettered, live: this.live.size, landed: this.landedCount };
+    return { queued: s.depth, held: s.held, bounced: s.deadLettered, live: this.live.size, landed: this.landedCount, seated: this.heldCount };
   }
 
   /** Resolve when no raise runs or waits. */
@@ -316,6 +328,19 @@ export class GitNalu {
     this.crestOwed = true;
   }
 
+  /**
+   * HOLDS THE UNRUNNABLE: a crest whose gate only a host seat runs holds every head it carried for that seat. Each head answers
+   * `held` naming the gate and the seat, and leaves the queue without forgetting its entry, so the same proof never re-asks the
+   * forge; a pushed ref (a new entry) rides again, and the seat's landing answers on the crest record itself.
+   */
+  private heldFor(heads: readonly GitHead[], hold: BenchHold, note: string | undefined): void {
+    for (const h of heads) {
+      this.headVerdict("held", h, note ?? `held for ${hold.seat}: ${hold.gate} runs only there`);
+      this.live.delete(h.branch);
+    }
+    this.heldCount += heads.length;
+  }
+
   private forget(h: GitHead): void {
     this.live.delete(h.branch);
     for (const title of this.unanswered.get(h.branch) ?? [h.entry]) this.seen.delete(title);
@@ -348,6 +373,7 @@ export class GitNalu {
     let count = 0;
     const gate = async (heads: readonly GitHead[], isolated: boolean): Promise<void> => {
       const answer = await this.offerSmall(heads);
+      if (answer.held) return this.heldFor(heads, answer.held, answer.note);
       const redBranches = answer.green ? new Set<string>() : new Set(answer.red ?? heads.map((h) => h.branch));
       const refused = heads.filter((h) => redBranches.has(h.branch));
       const landed = heads.filter((h) => !redBranches.has(h.branch));
