@@ -281,6 +281,12 @@ describe("shim help — the pūlama entry names the LIT face verbs", () => {
     expect(pulama).not.toMatch(/admit \[face/);
     expect((shimHelpLines("up") ?? []).join("\n")).not.toMatch(/vault unlock/);
   });
+
+  it("lei-help-reads-the-bench: the keeper lei's help names CI and the bench verdict as annotations, never a green-in-CI gate (keeperNameSuccessorByLei blocks on neither)", () => {
+    const pulama = (shimHelpLines("pulama") ?? []).join("\n");
+    expect(pulama).not.toMatch(/green in CI/);
+    expect(pulama).toContain("the bench verdict and CI annotate the commit and block nothing; the live raise judges");
+  });
 });
 
 describe("commandScope — help marks every verb", () => {
