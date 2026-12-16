@@ -33,6 +33,7 @@ import { STREAM_DIR, answerFields, answerPutArgs, shoreKeeper, shoreRecords, str
 import { ownerStanding, processLives, startOf } from '../packages/lararium-mesh/src/owner-lives.ts';
 import { launchPorch } from './porch-launch.mjs';
 import { streamAddressOf } from './summon-launch.mjs';
+import { hostHands, raiseKeeper, raiseMoved } from './vulcan-raise.mjs';
 
 /** The shore dir the porch reads: the shrines' streams alone (lands belong to the forge). */
 export const PORCH_DIRS = [STREAM_DIR];
@@ -145,6 +146,15 @@ export function porchKeeper({ shore, house, authFile, island = islandOfShore(sho
   return shoreKeeper({ shore, records, select: fields => porchAskOf(fields, island), put, say, sweep: () => {}, act: (open, land) => porchAct(open, land, { launch, house, authFile }) });
 }
 
+/**
+ * THE RAISE HAND STANDS BESIDE THE PORCH (lar:///ha.ka.ba/shrine/sprite/vulcan #/raise): the keeper stands on the host, outside
+ * the vessel, so it answers Vulcan's raise proposal too (tools/vulcan-raise.mjs). A shore event on the streams or on Vulcan's
+ * shrine wakes one raise reconcile; no clock decides.
+ */
+export const raiseWakes = filename => wakesMoved(filename) || raiseMoved(filename);
+/** The checkout the keeper's own file rests in: the host checkout the raise hand reads its trunk and forge closure from. */
+export const keeperCheckout = (keeper = fileURLToPath(import.meta.url)) => resolve(keeper, '..', '..');
+
 /** A file event names the streams' shore (every other record never wakes the porch). */
 export const wakesMoved = filename => typeof filename === 'string' && PORCH_DIRS.some(dir => filename === dir || filename.startsWith(`${dir}/`));
 
@@ -167,8 +177,10 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     let held = claim.ok;
     if (!held) { console.error(`porch: porch-keeper-stands: keeper ${claim.held.pid} holds this house's porch (${join(porchRun(house), PORCH_OWNER)}); one keeper per house, and the next raise replaces it`); process.exitCode = 2; }
     const keeper = porchKeeper({ shore, house, island });
-    if (held) try { watch(shore, { recursive: true }, (_event, filename) => { if (wakesMoved(String(filename ?? ''))) void keeper.reconcile(); }); }
+    const raise = raiseKeeper(hostHands({ checkout: keeperCheckout() }));
+    const raiseOnce = () => void raise.reconcile().catch(error => console.error(`vulcan-raise: the reconcile broke (${error.message}); the next wake reads again`));
+    if (held) try { watch(shore, { recursive: true }, (_event, filename) => { const moved = String(filename ?? ''); if (wakesMoved(moved)) void keeper.reconcile(); if (raiseWakes(moved)) raiseOnce(); }); }
     catch (error) { held = false; console.error(`porch: the shore ${shore} took no watch (${error.message}); stand it once the forge wiki projects there`); process.exitCode = 2; }
-    if (held) { console.log(`porch: standing over ${shore} (island ${island})`); await keeper.reconcile(); }
+    if (held) { console.log(`porch: standing over ${shore} (island ${island}); the raise hand stands beside it`); raiseOnce(); await keeper.reconcile(); }
   }
 }

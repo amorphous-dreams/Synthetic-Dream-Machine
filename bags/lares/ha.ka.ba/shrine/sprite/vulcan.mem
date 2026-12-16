@@ -26,6 +26,7 @@ The forge-master makes: benches, mirrors, worktrees, disk. What the spirits make
 * ''Readies'' benches before an arm wakes, from the freshly fetched trunk.
 * ''Answers its craft wakes'' on the forge's shore, each breath on its own record; a refusal re-arms only by a fresh ask.
 * ''Reaps'' finished benches by recorded state (a body's pid under its start tick, an open wake, an unlanded head, unsaved work), never by age.
+* ''Raises the house onto a landed head'': a trunk head the house does not stand on asks one raise, and a hand outside the vessel answers it (<<~ loulou uri=`#/raise`>>).
 * ''Measures disk by kind'' and ''counts the operator's attention as a cost'': every hand act the forge asks lands as one named record per relation.
 
 <<~/ahu>>
@@ -53,6 +54,24 @@ The forge-master makes: benches, mirrors, worktrees, disk. What the spirits make
 
 <<~/ahu>>
 
+<<~ ahu slot=`#/raise`>>
+
+!! The raise ~ a landed head raises with no hand typing kūkulu
+
+''Facts.'' Two host facts rest in the temp/state plane, each overwritten in place where it moved: `$:/state/lares/vulcan/trunk` (`head`, `branch`, `place`), laid by the landing (`tools/talos-land.mjs`, on a landed verdict that moved the trunk) and by the raise hand from the remote it reads; and `$:/state/lares/vulcan/house` (`revision`, `place`), the revision label of the vessel image the house runs, laid by the raise hand.
+
+''The proposal.'' The trunk fact moving wakes the pass (no clock decides). Where the trunk names a head the house does not stand on, the pass writes ONE proposal at `lar:///ha.ka.ba/shrine/sprite/vulcan/raise`, a stream of this shrine on the forge's shore: the one msg shape, `msg-to` the house (`lar:///ha.ka.ba/lararium/house`), `msg-from` the pass, `caused-by` the landed head, `listenable=trunk-landed`, `subscribable=raise`, `place=host-seat`, breathing `ask` with `asked` the head. One proposal per head: a new head rewrites it whole, and the same head never rewrites it, so the hand's answer stands. An unread trunk or an unread house asks no raise. ''Yin:'' the next head overwrites it.
+
+''The hand.'' The raise hand (`tools/vulcan-raise.mjs`) stands OUTSIDE the vessel it raises: on the host beside the porch keeper, which wakes it on each shore event over the streams or this shrine, or run once by the host seat (`node tools/vulcan-raise.mjs`). Each wake it lays the trunk and house facts where they moved, then answers the open raise, gates in order:
+* the house already stands on the head: `raised <rev>`, no rite runs;
+* a rite already runs on the host: `held <why>`, the proposal keeps breathing `ask` and the next wake reads again;
+* the forge image moves (its closure at the head against the `lares.forge.closure` label the running forge carries), or reads unknown, while a body breathes in the forge or the bodies read unknown: `held <why>`;
+* otherwise `lares rite kukulu` runs ONCE for the head (never a docker stop first), marked `raising <head>` before it starts; it answers `raised <rev>` (the revision the house then stands on) or `refused <why>`, breathing `answered`. A `raising` mark whose rite ended short of the head answers `refused`, never a second rite.
+
+''Live witness.'' After a landing, the trunk fact moves, the proposal stands asking, and the porch keeper's raise hand answers `raised <rev>` on it, with no hand typing kūkulu; a forge whose image holds still stands through the raise.
+
+<<~/ahu>>
+
 <<~ ahu slot=`#/streams`>>
 
 <$list filter="[prefix[lar:///ha.ka.ba/shrine/sprite/vulcan/]] [prefix[$:/state/lares/vulcan/bench-]] +[sort[title]]">
@@ -75,6 +94,6 @@ The forge-master makes: benches, mirrors, worktrees, disk. What the spirits make
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;xYzxSSPg5Vit_KJaFwu9PGZKNVaz_KQJa6f-7wcD1ek`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;xyHK5woc4Gh7VbGRxl0SO_4Qlrav3tJLZqsbOXFUV6Y`>>
 
 <<^ code=`&#x0004;` to=`?`>>
