@@ -7,6 +7,8 @@ import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 // Body evidence from the held logs a bench keeps (`.lares/body-*.log`): a start line with no exit line and a living pid names a live body.
+// An exit line other than `code=0 signal=none` names a FAILED breath (`failed`, its own words): the reaper keeps that bench, since
+// its log holds the body's only testimony (memory/forge/owed/reaper-burns-failed-body-testimony).
 export function bodyEvidence(texts, alive) {
   const evidence = { live: false, closed: false };
   for (const text of texts) {
@@ -14,8 +16,11 @@ export function bodyEvidence(texts, alive) {
     for (const line of text.split('\n')) {
       const start = /^== body start (\S+) .*pid=(\d+)/.exec(line);
       if (start) started.set(start[1], Number(start[2]));
-      const exit = /^== body exit (\S+)/.exec(line);
-      if (exit) { started.delete(exit[1]); evidence.closed = true; }
+      const exit = /^== body exit (\S+)(?: (code=\S+ signal=\S+))?/.exec(line);
+      if (exit) {
+        started.delete(exit[1]); evidence.closed = true;
+        if (exit[2] && exit[2] !== 'code=0 signal=none' && evidence.failed === undefined) evidence.failed = exit[2];
+      }
     }
     for (const pid of started.values()) { if (alive(pid)) evidence.live = true; else evidence.closed = true; }
   }

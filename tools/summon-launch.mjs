@@ -60,6 +60,31 @@ const SHRINE_ROOT = "lar:///ha.ka.ba/shrine/spirit/";
 const STREAM_ADDRESS = /^lar:\/\/(?:[a-z][a-z0-9-]{0,62})?\/ha\.ka\.ba\/shrine\/spirit\/[a-z0-9][a-z0-9-]{0,62}(?:#\/intent|(?:\/[a-z0-9][a-z0-9._-]*)+)$/;
 /** A stream title in the realm it rests in: `lar://<realm>/…` where it names one, the bare title otherwise. */
 export const streamAddressOf = (title, realm) => (realm ? `lar://${realm}/${String(title).slice("lar:///".length)}` : String(title));
+
+/**
+ * THE HOME TWIN (lar:///ha.ka.ba/memory/rulings/every-yang-names-its-yin): a summons that crosses lays one field on the stream's
+ * title in the shrine's home wiki, `msg-to` its absolute address (spirit-summon.ts `crossingAtHome`). KAIROS: the stream rests. The
+ * hum door burns it (`twinBurns` there) and so does every hand that answers a body's end or a stream's fold, since a body that never
+ * hums through the door still rests. A home record that took words or fields of its own stays. The law matches spirit-summon.ts
+ * `twinOnly`. Pure.
+ */
+export const TWIN_ENVELOPE = new Set(["title", "text", "created", "modified", "creator", "modifier", "revision", "bag", "type"]);
+export function twinOnly(fields, address) {
+  if (fields?.["msg-to"] !== address || String(fields["text"] ?? "").trim() !== "") return false;
+  return Object.keys(fields).every((key) => key === "msg-to" || TWIN_ENVELOPE.has(key));
+}
+/** The recipe a shrine's home island answers under; the twin rests there. */
+export const HOME_RECIPE = "default";
+/**
+ * Burn a crossed stream's home twin where it reads twin-only: `read(title)` answers `{ fields, hash }` or null, `remove(title, hash)`
+ * deletes under that base and answers whether it left. A stream that rests at home (no realm) lays no twin. Answers whether it burned.
+ */
+export async function twinBurns(title, realm, { read, remove }) {
+  if (!realm) return false;
+  const home = await read(title);
+  if (!home?.hash || !twinOnly(home.fields, streamAddressOf(title, realm))) return false;
+  return await remove(title, home.hash);
+}
 /**
  * THE LINE FROM THE STREAM TIDDLER (the summons IS the stream): its title names the pet and the stream, the realm it rests in
  * rides the address, its `face` the face; null where the title names no stream. The mesh core's `wakeLineOfStream` holds the same law.

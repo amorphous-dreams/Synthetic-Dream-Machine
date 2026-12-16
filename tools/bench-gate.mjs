@@ -129,6 +129,8 @@ export function holdSteps(steps, held, seat = HOST_SEAT) {
 
 
 /** Every test file a package's tree holds (relative to the package), e2e aside. */
+/** The file shape vitest runs; `treeTests` and the owed steps read it alike. */
+export const VITEST_FILE = /\.test\.[cm]?[jt]sx?$/;
 export function treeTests(dir, root = ROOT) {
   const out = [];
   const walk = (rel) => {
@@ -138,7 +140,7 @@ export function treeTests(dir, root = ROOT) {
       if (name === "node_modules" || name === "dist") continue;
       const r = rel ? `${rel}/${name}` : name;
       if (statSync(join(abs, name)).isDirectory()) walk(r);
-      else if (/\.test\.[cm]?[jt]sx?$/.test(name) && !isE2e(r)) out.push(r);
+      else if (VITEST_FILE.test(name) && !isE2e(r)) out.push(r);
     }
   };
   // The harness package IS `tests/`: its unit files sit under `harness/` (its config's include); every other package
@@ -208,7 +210,9 @@ export function owedSteps({ owed, weights = {}, touched = [], root = ROOT, expan
   for (const dir of PACKAGES) {
     const whole = everything || sets.has(`pkg:${dir}`);
     const swift = new Set(tiers(treeTests(dir, root), weights[dir]).swift);
-    const own = [...named].filter((p) => p.startsWith(`${dir}/`)).map((p) => p.slice(dir.length + 1));
+    const own = [...named].filter((p) => p.startsWith(`${dir}/`)).map((p) => p.slice(dir.length + 1))
+      // Vitest-shaped files alone: a pytest file the fold names rides the pytest step, never a vitest step that finds nothing.
+      .filter((f) => VITEST_FILE.test(f));
     const files = [...new Set([...(whole ? heavyOf(dir) : []), ...own.filter((f) => !isE2e(f) && !swift.has(f))])].sort();
     if (files.length === 0) continue;
     const step = vitestStep(`${whole ? "heavy" : "owed"}-${slug(dir)}`, dir, files, root);

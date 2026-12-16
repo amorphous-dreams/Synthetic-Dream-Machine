@@ -96,6 +96,9 @@ export function floorStatusLines(s: FloorStatusOutput, grain: FloorGrain = "all"
       ? "  seed (offered):  none reads"
       : ratchetsDiffer(g.seed.ratchets) && g.seed.onPin === true && g.seed.ratchets.every((r) => r.ratchet !== "engine" || r.reading === "same")
         ? `  seed (offered):  ${g.seed.cid} — the pin already carries this seed; serving stands on the founding record because mounts read the floor beside it`
+      // The follow holds the engine at the base's own and carries the skins all the same: a pin carrying them waits on the engine alone.
+      : ratchetsDiffer(g.seed.ratchets) && g.seed.onPin === true
+        ? `  seed (offered):  ${g.seed.cid} — the pin already carries this seed's skins over the base's engine; the engine alone stays held behind its own cadence (${seedWords(g.seed.ratchets)})`
       : ratchetsDiffer(g.seed.ratchets)
         ? `  seed (offered):  ${g.seed.cid} — a newer seed waits: ${seedWords(g.seed.ratchets)}; the founding record keeps serving`
         : `  seed (offered):  ${g.seed.cid} — same on every ratchet`);
@@ -111,7 +114,13 @@ export function floorStatusLines(s: FloorStatusOutput, grain: FloorGrain = "all"
     lines.push(`  nexus:           refused ${s.nexusRefused.refusal} — ${s.nexusRefused.message}`);
     return lines;
   }
-  if (s.pinned) lines.push(`  pinned:  ${short(s.pinned.release)}  floor ${short(s.pinned.manifest)}  (${s.pinSource})`);
+  if (s.pinned) {
+    // A LOCAL FLOOR names itself (floor.road.reads-whole): its base, the seed it carries and whether a boot's par confirmed it; read
+    // bare, a staged adoption printed as "(genesis floor) … (accepted)" and hid that a follow moved it.
+    const l = s.pinned.local;
+    const local = l ? `  local floor over ${short(l.base)} · seed ${short(l.receipt)} · ${l.state === "staged" ? "staged (the next boot that mounts it settles it: par confirms, else the prior lands back)" : "confirmed"}` : "";
+    lines.push(`  pinned:  ${short(s.pinned.release)}  floor ${short(s.pinned.manifest)}  (${s.pinSource})${local}`);
+  }
   if (s.fork) lines.push(`  FORK:    ${s.fork.join(" · ")} — the cabal settles it; no accept moves until then`);
   else if (s.newest === null || s.newest === undefined) lines.push("  newest:  no release counts on the board");
   else lines.push(`  newest:  ${short(s.newest)}  ${s.newest === s.pinned?.release ? "(the pin)" : s.descends ? `fast-forward over ${s.path?.length ?? 0} release(s)` : "does NOT descend from the pin"}`);

@@ -112,12 +112,18 @@ export function readFloorDrifts(input: FloorDriftInputs): FloorDriftEntry[] {
     // Each moved ratchet reads its stance (follow-lei S0): a skin waits as an offer, the engine stays held behind its own cadence.
     const stances = seedRatchetStances(input.seed.ratchets);
     // The pin's own reading: a pin whose offering carries the seed's skins holds the offer already, so the status names no offer.
-    const onPin = input.seed.onPin === true && moved.every((r) => r.ratchet !== "engine");
-    tiddlers.push({ word: "seed offer", grain: "seed", state: !onPin && ratchetsDiffer(input.seed.ratchets) ? "drifts" : "level", count: moved.length,
-      carriers: moved.map((r) => r.ratchet === "floor" ? "the seed's floor" : r.ratchet), heads: [`seed ${input.seed.cid}`],
+    // Its skins ride the pin even where the seed moved the engine (floor.carries.develop: the follow holds the engine at the base's
+    // own), so only the held engine still reads as a drift then, never "a newer seed waits" for a follow already done.
+    const skinsOnPin = input.seed.onPin === true;
+    const engineHeld = moved.some((r) => r.ratchet === "engine");
+    const onPin = skinsOnPin && !engineHeld;
+    const heldOnly = skinsOnPin && engineHeld;
+    tiddlers.push({ word: "seed offer", grain: "seed", state: !onPin && ratchetsDiffer(input.seed.ratchets) ? "drifts" : "level", count: heldOnly ? 1 : moved.length,
+      carriers: heldOnly ? ["engine"] : moved.map((r) => r.ratchet === "floor" ? "the seed's floor" : r.ratchet), heads: [`seed ${input.seed.cid}`],
       detail: moved.length > 0 && onPin ? `the pin already carries this seed; serving stands on the founding record because mounts read the floor beside it and move once the shadow reads it clean (${input.seed.ratchets.map(seedRatchet).join(" · ")} against the founding record, which never moves)`
+        : heldOnly ? `the pin already carries this seed's skins over the base's engine; the engine alone waits: ${seedStanceWords(stances.filter((s) => s.stance === "held (engine)"))} (${input.seed.ratchets.map(seedRatchet).join(" · ")} against the founding record, which never moves)`
         : moved.length > 0 ? `a newer seed waits: ${input.seed.ratchets.map(seedRatchet).join(" · ")}; the founding record keeps serving; ${seedStanceWords(stances)}` : "the seed offered stands same on every ratchet",
-      next: onPin ? SEED_NEXT : stances.length > 0 && stances.every((s) => s.stance === "held (engine)") ? SEED_HELD_NEXT : stances.length > 0 ? SEED_OFFER_NEXT : SEED_NEXT, act: "read" });
+      next: onPin ? SEED_NEXT : heldOnly || (stances.length > 0 && stances.every((s) => s.stance === "held (engine)")) ? SEED_HELD_NEXT : stances.length > 0 ? SEED_OFFER_NEXT : SEED_NEXT, act: "read" });
   }
 
   // shadow tally: level needs at least one clean boot; a tally no boot read clean says nothing level

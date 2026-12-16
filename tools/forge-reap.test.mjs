@@ -35,6 +35,20 @@ test('seat evidence reads a live pid as live and an exit or dead pid as closed',
   assert.deepEqual(bodyEvidence([], () => true), { live: false, closed: false });
 });
 
+test('a body that exits other than code=0 keeps its bench, naming the code (reaper-burns-failed-body-testimony)', () => {
+  // RED before: the evidence read the exit as closed alone, and the decision read "body closed and head landed", so the reap took
+  // the bench and its log, the body's only testimony ("Not logged in", 2026-12-15).
+  const start = '== body start p:writer/p.crosses.east cap=claude-cli pid=41\n';
+  const failed = start + '== body exit p:writer/p.crosses.east code=1 signal=none\n';
+  assert.deepEqual(bodyEvidence([failed], () => false), { live: false, closed: true, failed: 'code=1 signal=none' });
+  assert.deepEqual(decide({ dirty: false, live: false, closed: true, landed: true, failed: 'code=1 signal=none' }),
+    ['kept', 'body failed (code=1 signal=none): its log keeps the testimony']);
+  // CONTROL: a clean exit and an exit line from an older launcher (no code) still reap once landed.
+  assert.equal(bodyEvidence([start + '== body exit p:writer/p.crosses.east code=0 signal=none\n'], () => false).failed, undefined);
+  assert.equal(bodyEvidence([start + '== body exit p:writer/p.crosses.east\n'], () => false).failed, undefined);
+  assert.deepEqual(decide({ dirty: false, live: false, closed: true, landed: true }), ['reap', 'body closed and head landed']);
+});
+
 test('sources list the mirrors under the house the shim names (LARES_HOUSE) and the scratch root of the cwd repo', () => {
   const sources = defaultSources({ cwd: '/repo', env: { LARES_HOUSE: '/nowhere-house' }, home: '/home/x' });
   assert.deepEqual(sources, [{ repo: '/repo', roots: ['/home/x/.lares-scratch'] }]);

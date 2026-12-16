@@ -345,6 +345,7 @@ import { gateReadingsFor, layStatementOn, flowFloorPinAt, vesselCarriagePull } f
 import { readKeptAdmitBundles } from "./admit-bundle.js";
 import { readCasBlobFromFs, readVerifiedCasBlobFromFs, writeCasEntriesFs } from "./node-cas.js";
 import { checkoutFloorDir, checkoutFloorPorts, cutCheckoutFloor, floorCodeFieldsOf, lastVerifiedCheckoutFloor } from "./checkout-floor.js";
+import { houseFloor } from "./house-floor.js";
 import type { FloorKeyRefusal } from "@lararium/mesh/floor-registry";
 import { makeSourceCapture, type SourceCapture } from "./capture/capture-source.js";
 import { VesselIslandPool, NODE_WIKI_ACTIVATION_CAP } from "./vessel-island-pool.js";
@@ -3307,30 +3308,24 @@ async function prepareNodeBootOn(
   // ONE ATTEMPT PER BOOT (`claimStagedFloor`): this boot's identity, minted once per open and never a time. A staged floor at
   // the daemon's Nexus mounts only once this identity rests beside it; the daemon's par settles it (`settleStagedFloor`).
   const floorBoot = globalThis.crypto.randomUUID();
-  // The checkout floor this boot cuts (`cutCheckoutFloor`): its manifest CID, or null for a house with no checkout source or a
-  // cut the checkout refused. Every recipe's mount reads it ahead of any accept and of genesis (`VesselFloorArgs.house`).
-  let checkoutFloorCid: string | null = null;
   // EVERY FLOOR MEMBER THIS LIFE STAGED stays out of the CAS sweep (floor-design §18 G3): islands open envelopes by CID, and an
   // overlay or an in-flight read may still name a member an older cut staged. The sweep's protect set takes these beside genesis.
   const sweepProtect = new Set<string>();
-  // The re-cut the boot stood (the checkout source, the genesis code fields, the runtime CAS): the checkout's hints call it.
-  let recutCheckoutFloor: ((known: readonly string[] | null) => ReturnType<typeof cutCheckoutFloor>) | null = null;
-  // The carrier paths the boot's cut read: the hints' first pass refuses a known carrier that lost its frame (§18 G8).
-  let checkoutFloorPaths: readonly string[] | null = null;
   // THE HOUSE SOURCE (floor-design §18 G4): a house whose canon source stands in a checkout founds and advances on its checkout
   // floor; every other house (a package install) on its accepted release or the baked floor, and ignores any checkout cache.
   const floorSource: "checkout" | "release" = canonSourceStandsInCheckout(daemonBagsDir()) ? "checkout" : "release";
   let checkoutFloorStanding: string | null = null;
-  // THE CODE THE HOUSE FLOOR CARRIES (floor.mounts.what-it-stages): the genesis floor's engine and plugins at the boot's cut; the
-  // local floor its Nexus stages (the seed follow) once this boot claims that floor's attempt (`VesselFloorArgs.houseCode`).
-  // Every re-cut (the boot's, the hints') reads it, so the checkout's canon rides over the plugin the image carries.
-  let checkoutCode: { readonly engine: string; readonly plugins: string } | null = null;
-  let checkoutCodeFloor: string | null = null;
-  // Each house cut that carries a local floor's code, by its manifest CID -> that floor: the boot's settle reads such a mount as
-  // standing on the floor whose code it carries (par for a staged floor).
-  const houseCutCodes = new Map<string, string>();
+  // THE HOUSE FLOOR (`house-floor`): the checkout floor this boot cuts and every re-cut after it (the hints', the local floor's), the
+  // code each carries (the genesis floor's at the boot's cut; the local floor its Nexus stages once this boot claims that floor's
+  // attempt, floor.mounts.what-it-stages), and the floor each cut stands on for the boot's par settlement. Every member stages in the
+  // runtime CAS before the pointer moves (§18 G8): no island reads a floor whose bytes it cannot reach.
+  const house = houseFloor({
+    cut: (code, known) => cutCheckoutFloor({ repoRoot: dirname(resolvePath(daemonBagsDir())), floorDir: checkoutFloorDir(), ...code, ...(known ? { known } : {}), stage: (members) => { writeCasEntriesFs(members, cidDir); for (const m of members) sweepProtect.add(m.cid); } }),
+    codeOf: (manifest) => floorCodeFieldsOf(readCasBlobFromFs(manifest, cidDir)),
+  });
+  // Whether the boot stood a house floor code at all: the hints' re-cut arms only where it did.
+  let houseCodeStood = false;
   const cutCheckoutFloorAtBoot = async (islandDoc: LarDoc | undefined, runtimeCas: string): Promise<string | null> => {
-    const canonSource = daemonBagsDir();
     if (floorSource !== "checkout") return null;
     const genesis = genesisFloorCidOf(islandDoc);
     const code = genesis ? floorCodeFieldsOf(readCasBlobFromFs(genesis, runtimeCas)) : null;
@@ -3339,16 +3334,9 @@ async function prepareNodeBootOn(
       console.warn(`[floor] ${checkoutFloorStanding}`);
       return null;
     }
-    checkoutCode = code;
+    houseCodeStood = true;
     try {
-      recutCheckoutFloor = (known) => {
-        // Every member stages in the runtime CAS before the pointer moves (§18 G8): no island reads a floor whose bytes it cannot reach.
-        const cut = cutCheckoutFloor({ repoRoot: dirname(resolvePath(canonSource)), floorDir: checkoutFloorDir(), ...(checkoutCode ?? code), ...(known ? { known } : {}), stage: (members) => { writeCasEntriesFs(members, runtimeCas); for (const m of members) sweepProtect.add(m.cid); } });
-        if (checkoutCodeFloor !== null) houseCutCodes.set(cut.manifestCid, checkoutCodeFloor);
-        return cut;
-      };
-      const cut = recutCheckoutFloor(null);
-      checkoutFloorPaths = cut.paths;
+      const cut = house.boot(code);
       checkoutFloorStanding = `verified checkout floor ${cut.manifestCid} stands`;
       console.log(`[floor] checkout floor ${cut.manifestCid.slice(0, 12)}… · ${Object.keys(cut.bodies).length} records · ${cut.written} member(s) written${cut.moved ? " · the pointer moved" : ""}`);
       return cut.manifestCid;
@@ -3356,6 +3344,7 @@ async function prepareNodeBootOn(
       // A REFUSED RECUT KEEPS THE LAST VERIFIED CHECKOUT FLOOR (G4): the pointer's floor, read whole and staged; none, the baked floor.
       const why = error instanceof Error ? error.message : String(error);
       const last = await lastVerifiedCheckoutFloor(checkoutFloorDir(), (members) => { writeCasEntriesFs(members, runtimeCas); for (const m of members) sweepProtect.add(m.cid); });
+      if (last.cid !== null) house.standOn(last.cid);
       checkoutFloorStanding = last.cid !== null
         ? `last verified checkout floor ${last.cid} stands; checkout cut refused: ${why}`
         : `baked floor ${genesis ?? "unnamed"} stands; checkout cut refused: ${why}; ${last.reason}`;
@@ -3363,30 +3352,12 @@ async function prepareNodeBootOn(
       return last.cid;
     }
   };
-  /**
-   * THE HOUSE FLOOR CARRIES WHAT ITS NEXUS STAGES (floor.mounts.what-it-stages): a checkout house's mount claims the attempt on its
-   * Nexus's local floor (`vesselFloorCid`) and hands the claimed floor here; the house floor re-cuts its checkout canon over that
-   * floor's engine and plugins, so the boot that stages (or the next) mounts the plugin the image carries. Before this, a checkout
-   * house returned its genesis-code cut ahead of any attempt: the staged floor never mounted, and every boot's settle waited.
-   */
+  /** The house floor carries the local floor a checkout house's mount claims (`VesselFloorArgs.houseCode`); a release house carries none. */
   const houseCode = async (manifest: string): Promise<void> => {
-    if (floorSource !== "checkout" || recutCheckoutFloor === null || checkoutFloorCid === null || checkoutCodeFloor === manifest) return;
-    const fields = floorCodeFieldsOf(readCasBlobFromFs(manifest, cidDir));
-    if (!fields) { console.warn(`[floor] the house floor keeps its code: the local floor ${manifest.slice(0, 12)}… reads no manifest in the runtime CAS`); return; }
-    const was = { code: checkoutCode, floor: checkoutCodeFloor };
-    checkoutCodeFloor = manifest;
-    if (checkoutCode !== null && checkoutCode.engine === fields.engine && checkoutCode.plugins === fields.plugins) { houseCutCodes.set(checkoutFloorCid, manifest); return; }
-    checkoutCode = fields;
-    try {
-      const cut = recutCheckoutFloor(checkoutFloorPaths);
-      checkoutFloorCid = cut.manifestCid;
-      checkoutFloorPaths = cut.paths;
-      checkoutFloorStanding = `verified checkout floor ${cut.manifestCid} stands`;
-      console.info(`[floor] the house floor carries the local floor ${manifest.slice(0, 12)}…'s code: checkout floor ${cut.manifestCid.slice(0, 12)}… over plugins ${fields.plugins.slice(0, 12)}…`);
-    } catch (e) {
-      checkoutCode = was.code; checkoutCodeFloor = was.floor;
-      throw e;
-    }
+    if (floorSource !== "checkout") return;
+    await house.carry(manifest);
+    const cid = house.cid();
+    if (cid !== null) checkoutFloorStanding = `verified checkout floor ${cid} stands`;
   };
   let daemonFloorReading: FloorBootMount | null = null;
   const pickedNexus = (pick: FloorNexusPick): string | null => "nexus" in pick ? pick.nexus : null;
@@ -3396,7 +3367,7 @@ async function prepareNodeBootOn(
     const pick = floorPickOf(slug);
     const attempted = pickedNexus(pick) !== null && pickedNexus(pick) === pickedNexus(floorPickOf("daemon"));
     return {
-      daemon: () => readDaemonDoc().catch(() => null), islandDoc, pick, source: floorSource, house: () => checkoutFloorCid,
+      daemon: () => readDaemonDoc().catch(() => null), islandDoc, pick, source: floorSource, house: () => house.cid(),
       ...(opts.askedHerm ? { carried: carriedFloorFor(slug, islandDoc) } : {}),
       ...(attempted ? { attempt: { boot: floorBoot, floorKey: floorKeyRefusal, flush: () => repo.flush() }, houseCode } : {}),
     };
@@ -3469,7 +3440,7 @@ async function prepareNodeBootOn(
       // THE HOUSE'S OWN FLOOR (floor-design §3, §14 Q4): a house whose canon source stands in a checkout cuts that checkout's
       // public house canon into `<root>/cache/floor/` at each boot, over the genesis floor's engine and plugins, and stages the
       // members a mount reads whole in the runtime CAS. A cut the checkout refuses keeps the genesis floor and names why.
-      checkoutFloorCid = await cutCheckoutFloorAtBoot(islandHandle.doc(), runtimeCas);
+      await cutCheckoutFloorAtBoot(islandHandle.doc(), runtimeCas);
 
       // Bootstrap URLs: the vessel's own social bootstrap answers for the place and every face. The
       // oracle answers for none of them.
@@ -4750,7 +4721,7 @@ async function prepareNodeBootOn(
       if (!daemon) return;
       // A house cut over a local floor's code stood on that floor: the settle reads the floor whose code the mount carried.
       const reading: FloorBootMount | null = daemonFloorReading?.source === "floor"
-        ? { source: "floor", manifest: houseCutCodes.get(daemonFloorReading.manifest) ?? daemonFloorReading.manifest }
+        ? { source: "floor", manifest: house.floorOf(daemonFloorReading.manifest) }
         : daemonFloorReading;
       const out = settleStagedFloor({ home: { doc: () => daemon.doc(), change: (fn) => { daemon.change(fn); } }, floorKey: floorKeyRefusal, nexus, genesisManifest: genesis }, reading, floorBoot);
       if (out.act === "confirmed") console.info(`[floor] the staged floor ${out.settlement.floor.slice(0, 12)}… reached par at boot and confirms`);
@@ -5924,15 +5895,14 @@ async function prepareNodeBootOn(
       // floor mounts under every island that boots after it, and the daemon island and every live wiki swap to it now
       // (`publishHouseFloor`, each recipe's entry in the floor document): each island mounts the new floor on that change, adoption reads each moved title, the daemon's wiki engines re-read
       // theirs, and a withdrawal raises its alert. A wiki that cannot swap carries the reboot alert instead.
-      const recut = recutCheckoutFloor;
       let floorLanded: Promise<unknown> = Promise.resolve();
-      if (recut) {
+      if (houseCodeStood) {
         const floorWatch = armCheckoutWatch({
           bags: canonSource, log: ckLog,
           ports: checkoutFloorPorts({
-            cut: recut, log: ckLog, ...(checkoutFloorPaths ? { known: checkoutFloorPaths } : {}),
+            cut: house.recut, log: ckLog, ...(house.paths() ? { known: house.paths()! } : {}),
             moved: async (cut) => {
-              checkoutFloorCid = cut.manifestCid;
+              house.moved(cut);
               checkoutFloorStanding = `verified checkout floor ${cut.manifestCid} stands`;
               ckLog(`the checkout floor moved to ${cut.manifestCid.slice(0, 12)}… (${cut.written} member(s) written)`);
               const moves = await (houseFloorEntries?.() ?? Promise.resolve([])).catch(() => []);

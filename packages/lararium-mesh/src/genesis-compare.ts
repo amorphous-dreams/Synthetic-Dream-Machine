@@ -110,7 +110,7 @@ export interface OfferedReadings { readonly grammar: string | null; readonly lar
 
 /**
  * The grammar, lararium and plugins a pinned floor's offering reads as, beside the founding record: the record's own digest where
- * the offering carries the same bytes (the parser's for grammar, the house plugin's for lararium, the whole boot set for plugins),
+ * the offering carries the same bytes (the parser's for grammar, the house plugin's for lararium, the operator's region for plugins),
  * else the offering's address (so it reads moved); absent where no offering read or the record holds no blobs.
  */
 function offeringReadings(record: GenesisRecordLike, digests: GenesisDigests, pin: FloorPinLike): OfferedReadings {
@@ -119,6 +119,9 @@ function offeringReadings(record: GenesisRecordLike, digests: GenesisDigests, pi
   const entries = Object.values(blobs).filter((b): b is LarBlobEntry => Boolean(b) && typeof b.mimeType === "string")
     .map((b) => ({ id: b.id, version: b.version ?? "", sha256: b.sha256, mimeType: b.mimeType }));
   const moved = `offering ${pin.manifest.plugins}`;
+  // The ids the plugins fold leaves out, by the record's own kinds and the two skins' URIs.
+  const outsideRegion = new Set<string>([LARES_MEMETIC_WIKITEXT_PLUGIN_URI, LARES_LARARIUM_PLUGIN_URI,
+    ...regionEntriesOf(blobs).filter((e) => e.kind === "base" || e.kind === "floor" || e.kind === "stock" || e.kind === "grammar" || e.kind === "lararium").map((e) => e.id)]);
   const parser = ownEntry(blobs, LARES_MEMETIC_WIKITEXT_PLUGIN_URI);
   const offeredParser = pin.offering.blobs.find((b) => b.id === LARES_MEMETIC_WIKITEXT_PLUGIN_URI);
   const house = ownEntry(blobs, LARES_LARARIUM_PLUGIN_URI);
@@ -128,7 +131,11 @@ function offeringReadings(record: GenesisRecordLike, digests: GenesisDigests, pi
     // Neither side carrying the house reads as the record's own fold (both name none); one side alone reads moved.
     lararium: digests.lararium === null ? null
       : (house === undefined && offeredHouse === undefined) || (house && offeredHouse && offeredHouse.sha256 === house.sha256) ? digests.lararium : moved,
-    plugins: digests.plugins === null ? null : verifyFloorOfferingSet(pin.offering, entries) === null ? digests.plugins : moved,
+    // THE PLUGINS RATCHET READS ONE REGION ON BOTH SIDES (floor.road.reads-whole): the record's fold (`computePluginsCid`) leaves
+    // the grammar, the house, the base seed, the floor and the stock themes out, so the offering's reading leaves the same ids out;
+    // read over the whole boot set, a house-only move read `plugins moved` on the pin while the seed beside it read `plugins same`.
+    plugins: digests.plugins === null ? null
+      : verifyFloorOfferingSet({ blobs: pin.offering.blobs.filter((b) => !outsideRegion.has(b.id)) }, entries.filter((e) => !outsideRegion.has(e.id))) === null ? digests.plugins : moved,
   };
 }
 

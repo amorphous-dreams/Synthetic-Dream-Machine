@@ -30,7 +30,7 @@ import { DAEMON_BAG_ID, CROSSROADS_DOC_URI, verbArgsFromPayload } from "@larariu
 import { NoWorkingLayerRefusal, CompositeStore } from "@lararium/mesh/composite-store";
 import { WorkingDocumentUnavailableRefusal, findOrThrow } from "@lararium/mesh/find-or-throw";
 import { AutomergeDocStore } from "@lararium/mesh/automerge-doc-store";
-import { computeRecipeFingerprint, wikiSlotUri, kahuaRecipe, type WikiRecipe } from "@lararium/mesh/wiki-recipe";
+import { computeRecipeFingerprint, wikiSlotUri, daemonRecipe, type WikiRecipe } from "@lararium/mesh/wiki-recipe";
 import { documentIdOfUrl, mountedDocumentId, rebindWorkingLayer } from "@lararium/mesh/sealed-rest";
 import { attachMessageChannelSync } from "@lararium/mesh/island-repo-door";
 import { answerStore, answerRingOf, type VesselUnavailable } from "@lararium/mesh/answer-home";
@@ -779,8 +779,8 @@ export function openDaemonVmCore(host: DaemonVmHost, opts: DaemonVmCoreOptions):
   // pointer, or skips gracefully when a vessel hasn't registered it) + registerBags (so keyhive can access it).
   // Writing the catalog pointer rides the vessel boot (registerCrossroadsPointer), keyed by the nexus the
   // vessel belongs to — that value differs (a node's own key vs a browser's relay key), the daemon code does not.
-  // The daemon wiki IS the kahua stack: the face's kahua bag rides above the other library bags, read-only.
-  const daemonRecipe: WikiRecipe = kahuaRecipe({
+  // The daemon wiki stacks over the face's kahua bag (its one fleet-syncing layer), which rides above the other library bags, read-only.
+  const daemonWikiRecipe: WikiRecipe = daemonRecipe({
     ...recipe,
     libraryBags: [...(recipe.libraryBags ?? []), CROSSROADS_DOC_URI],
   });
@@ -794,7 +794,7 @@ export function openDaemonVmCore(host: DaemonVmHost, opts: DaemonVmCoreOptions):
     detachPrimary();
   };
   const makeManifestPost = (): { msg: IslandMsg_Manifest; transfer: VesselMessagePort[] } => {
-    const msg = mkManifest(DAEMON_BAG_ID, syncPort, daemonRecipe, grants, coreHash, {
+    const msg = mkManifest(DAEMON_BAG_ID, syncPort, daemonWikiRecipe, grants, coreHash, {
       ...(rest ? { rest } : {}),
       ...(daemonAuthWithCrossroads ? { daemonAuth: daemonAuthWithCrossroads } : {}),
       ...(pluginCids?.length ? { pluginCids } : {}),

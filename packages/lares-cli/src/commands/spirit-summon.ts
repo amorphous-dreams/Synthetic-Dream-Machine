@@ -462,14 +462,14 @@ async function joinSummoner(ctx: SummonCtx, at: StreamRef, fields: Readonly<Reco
  */
 export async function shrineWake(args: ParsedArgs, ctx: Pick<SummonCtx, "door" | "face">, pet: string, env: Readonly<Record<string, string | undefined>> = process.env): Promise<{ tag: StreamTag; shrine: ShrinePin; launch: null; lead: string } | null> {
   const streamWord = wordOf(args.options["stream"]);
-  if (streamWord !== null) return await streamWake(ctx, pet, streamWord);
+  if (streamWord !== null) return await streamWake(ctx, pet, streamWord, env);
   if (wordOf(args.options["shrine"]) === null) return null;
   const tag = streamTagOf(pet, wordOf(args.options["bearing"]));
   if (tag === null) throw new DoorUsage(`a wake names the stream it serves: \`lares spirit om ${pet} stream=${SPIRIT_PREFIX}${pet}/<stream>\``);
   shrineOf(args, `lares spirit om ${pet}`);
   const own = summonedStreamRef(env);
   const title = `${SPIRIT_PREFIX}${pet}/${tag.bearing}`;
-  return await streamWake(ctx, pet, own !== null && own.title === title ? own.address : title);
+  return await streamWake(ctx, pet, own !== null && own.title === title ? own.address : title, env);
 }
 
 /**
@@ -478,30 +478,42 @@ export async function shrineWake(args: ParsedArgs, ctx: Pick<SummonCtx, "door" |
  * sibling stream standing at om), each wired to its `pour`; the hum lays the field blank, so a wire lives one breath. Soft: a wire
  * the door refuses leaves the ewer dry, never the wake refused. Writes only what lacks.
  */
-async function layWires(ctx: Pick<SummonCtx, "door">, stream: StreamRef, recipe: string): Promise<void> {
+async function layWires(ctx: Pick<SummonCtx, "door">, stream: StreamRef, recipe: string, body: boolean = false): Promise<void> {
   try {
     const page = await ctx.door("om", "wiki-filter", { recipe, filter: streamsFilterAt(stream.shrine) });
     const laid = wiresField(wiresOf(stream.title, stream.shrine, titlesOf(page)));
     const live = await fieldsAt(ctx, "om", stream.title, recipe);
-    if (live.hash === null || live.fields[WIRES_FIELD] === laid) return;
-    await streamNotes(ctx, "om", stream.title, { [WIRES_FIELD]: laid }, recipe);
+    if (live.hash === null) return;
+    const breath = body ? omLands(live.fields) : {};
+    if (live.fields[WIRES_FIELD] === laid && Object.keys(breath).length === 0) return;
+    await streamNotes(ctx, "om", stream.title, { [WIRES_FIELD]: laid, ...breath }, recipe);
   } catch (e) {
     if (!(e instanceof SpiritRefusal) && !(e instanceof DoorUsage)) throw e;
   }
 }
 
 /**
+ * THE OM LANDS WHEN THE BODY STARTS (agathodaemon.folds.at-landing; seen on talos crest.rises.on-claude-ground, whose body ran
+ * while its stream read `ask`): the keeper's `om` answer rides its own put after the spawn, and a put the door refuses waits on
+ * the shore's next move. The body's own wake answers the moment instead: a wake from the process a summons started on THIS
+ * stream (`LARES_SUMMONED`) finds it still asking and moves it to `om` in the same put that lays its wires; the keeper's later
+ * answer adds the pid and bench. A hand's wake on an asking stream moves nothing, so the keeper still launches. Pure.
+ */
+export const omLands = (fields: Readonly<Record<string, string>>): Record<string, string> => (fields["breath"] === "ask" ? { breath: "om" } : {});
+
+/**
  * THE WAKE ON A STREAM (`lares spirit om <pet> stream=<address>`, the one line every keeper speaks from the stream): the stream
  * names its own shrine, which reads LIVE, never held to a pin; the stream reads where its address says it rests and hands its act
  * and its errand. The session key derives from the pet and the stream's title.
  */
-async function streamWake(ctx: Pick<SummonCtx, "door" | "face">, pet: string, word: string): Promise<{ tag: StreamTag; shrine: ShrinePin; launch: null; lead: string }> {
+async function streamWake(ctx: Pick<SummonCtx, "door" | "face">, pet: string, word: string, env: Readonly<Record<string, string | undefined>> = process.env): Promise<{ tag: StreamTag; shrine: ShrinePin; launch: null; lead: string }> {
   const stream = streamRefOf(word);
   if (stream === null || stream.pet !== pet) throw new DoorUsage(`stream= names a stream of ${pet}'s own shrine, its #/intent slot or a stream tiddler, absolute where it crosses: \`lares spirit om ${pet} stream=lar://[<island>]/ha.ka.ba/shrine/spirit/${pet}/<stream>\` (got "${word}")`);
   const live = await shrineHashAt(ctx, "om", stream.shrine);
   if (live === null) throw new SpiritRefusal("shrine-unknown", `shrine-unknown: no whole carrier answers ${stream.shrine} under the face that answered; nothing woke. Read it: \`lares get title=${shq(stream.shrine)} aperture=measure\``, 4);
   const read = stream.name === "#/intent" ? null : (await fieldsAt(ctx, "om", stream.title, spaceOrRefuse(stream.island, stream.address))).fields;
   const tag: StreamTag = { pet, bearing: stream.name, instance: streamInstanceOf(pet, stream.title) };
-  if (read !== null && Object.keys(read).length > 0) await layWires(ctx, stream, spaceOrRefuse(stream.island, stream.address));
+  const body = summonedStreamRef(env)?.title === stream.title;
+  if (read !== null && Object.keys(read).length > 0) await layWires(ctx, stream, spaceOrRefuse(stream.island, stream.address), body);
   return { tag, shrine: { uri: stream.shrine, hash: live, pet }, launch: null, lead: streamWakeLines(stream, ctx.face(), read, stream.island) };
 }

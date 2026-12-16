@@ -5,7 +5,7 @@
  * act, the admit bundle carries it into the joinee's daemon doc (`runApplyAdmitPayload`), the face proof folds it
  * (`proveFaceFromLog` over `faceRecordsOf`), the adoption reads the pin against the catalog hint (`adoptKahuaPlane`),
  * the island resolves `bags/kahua` from the grant alone (`librarySlotUrl`), and the daemon recipe stacks the device's
- * own top over the stage over canon (`kahuaRecipe`, `layIslandComposition`, the `kahuaLayerStore` seam).
+ * own top over the stage over canon (`daemonRecipe`, `layIslandComposition`, the `kahuaLayerStore` seam).
  *
  * The stage stands where every device of the face derives it (`kahuaStageDocUrl`, materialized the way
  * `adoptKahuaStage` does) and carries SIGNED LIFTS alone; the layer reads them through the fold under the worn face
@@ -20,7 +20,7 @@
  */
 import { describe, expect, test } from "vitest";
 import { AutomergeDocStore } from "@lararium/mesh/automerge-doc-store";
-import { KAHUA_BAG, FLOOR_BAG, kahuaRecipe, wikiSlotUri, type SlotUri } from "@lararium/mesh/wiki-recipe";
+import { KAHUA_BAG, FLOOR_BAG, daemonRecipe, wikiSlotUri, type SlotUri } from "@lararium/mesh/wiki-recipe";
 import { KAHUA_PLANE, kahuaStageDocUrl, signKahuaLift, writeKahuaAct } from "@lararium/mesh/kahua-stage";
 import { actCid } from "@lararium/mesh/signed-act";
 import { adoptKahuaPlane, adoptedKahuaUrl, kahuaCatalogEntry } from "@lararium/mesh/kahua-adopt";
@@ -106,7 +106,7 @@ async function joinedPage(opts: { readonly pin: boolean; readonly catalogEntry?:
   if (!reading) throw new Error("face reading refused");
   const kahuaFace = { group: face.personaGroupId, grant: reading.currentSigner };
   const composite = new CompositeStore();
-  layIslandComposition({ composite, recipe: kahuaRecipe({ wikiSlug: "daemon" }), ready: [...handles].map(([slot, handle]) => ({ slot, handle })), kahuaFace: () => kahuaFace });
+  layIslandComposition({ composite, recipe: daemonRecipe({ wikiSlug: "daemon" }), ready: [...handles].map(([slot, handle]) => ({ slot, handle })), kahuaFace: () => kahuaFace });
   return { applied, adoption, kahuaUrl, asked, composite, stage, stageUrl: stage.url, top: new AutomergeDocStore(handles.get(TOP)!, TOP) };
 }
 
