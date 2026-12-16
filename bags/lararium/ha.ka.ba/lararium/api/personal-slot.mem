@@ -256,7 +256,7 @@ Three convergent justifications:
 
 ''Established repo grain (codebase spirit):'' draft-doc minting already happens inline at the host layer (`open-node-vessel.ts:696`); sentinel/binding tiddlers are written via `composite.put(record, origin, { bag: ADMIN_BAG_ID })` (`wiki-mint-handlers.ts:137`) or `adminHandle.change()` (`ceremony-core.ts:151-164`); the boot's own `registerBag` sweep (`:586-594`) is the precedent for minting a Keyhive Document before delegating. The new helper follows that grain exactly.
 
-!!! Primary-wiki path (the only live path today)
+!!! Primary-wiki path (the live path)
 
 ''Post-S11.5 the primary wiki mounts via the unified `vmManager.mountWiki(activeWikiId, ctx, { pinned: true })` call (`open-node-vessel.ts:782`)'' — `mountPrimaryWorker` aliases through it (`vessel-island-pool.ts:208`). The same boot reorder moved `await adminVm.workerEa` (`open-node-vessel.ts:770`) to run ''before'' that mount, so the admin VM is already live when bindings resolve. Sprint 7 wires binding-resolution for the ''primary wiki only'', host-inline, ''between `:770` and `:782`'', mirroring the existing draft-mint site (`:696`):
 
@@ -343,7 +343,7 @@ Three research spirits (Keyhive/BeeKEM · object-capability theory · MLS/TreeKE
 
 !!! Session-wiki path (deferred — additional hot-tier mounts)
 
-`mountWiki` serves as the ''one'' mount path: the primary rides it pinned (`{ pinned: true }`), future session wikis ride it unpinned. An earlier draft claimed the primary path //could not// use the admin-VM delegate-verb shore because the mount ran before `workerEa` — ''S11.5 reversed that.'' `await adminVm.workerEa` (`:770`) now precedes the mount (`:782`), so the admin VM is live for every mount. The primary path therefore resolves ''host-inline'' (composition-root, per the ocap ruling above). A future multiplexed session-mount path MAY instead route resolution through the ''admin-VM delegate-verb'' shore (`adminVm.mountMainVerbs(jobRegistry, keyhive)` + `AdminMsg_DelegateVerb` → `runLocalVerb`) if it needs to resolve off the host thread. `resolveOrMintBinding` stays callable from both.
+`mountWiki` serves as the ''one'' mount path: the primary rides it pinned (`{ pinned: true }`), future session wikis ride it unpinned. `await adminVm.workerEa` (`:770`) precedes the mount (`:782`), so the admin VM stands live for every mount. The primary path therefore resolves ''host-inline'' (composition-root, per the ocap ruling above). A future multiplexed session-mount path MAY instead route resolution through the ''admin-VM delegate-verb'' shore (`adminVm.mountMainVerbs(jobRegistry, keyhive)` + `AdminMsg_DelegateVerb` → `runLocalVerb`) if it needs to resolve off the host thread. `resolveOrMintBinding` stays callable from both.
 
 ''First delegate() call site.'' S7.6's `keyhive.delegate(...)` is the first active call to that method in the repo (the method exists; no caller yet). This binding flow establishes the delegation call pattern; the ocap research above governs where it lives.
 
@@ -506,6 +506,6 @@ register's lived surface — the living grammar in use before curation lifts it 
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;a7MkLuhpMwzZCyjmNsBbyRs0PhSdmITT-KeUDe9X_u0`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;3XI4OxZUxRII_2SIogUtfNKmRiEz44LMuEBVKS6FK4Y`>>
 
 <<^ code=`&#x0004;` to=`?`>>

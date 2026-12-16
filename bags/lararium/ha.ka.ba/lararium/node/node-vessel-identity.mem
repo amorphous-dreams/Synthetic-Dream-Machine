@@ -12,13 +12,13 @@ type        = "text/memetic-wikitext+tiddlywiki"
 uri-path    = "ha.ka.ba/lararium/node/node-vessel-identity"
 ```
 
-<<~ ahu slot=`#/transition`>>
+<<~ ahu slot=`#/founding-and-engine`>>
 
-!! Transition ~ founding and engine
+!! Founding and engine ~ the name the lineage keeps
 
-''The approved law'' (operator, 2026-11-30): a hearth's true name binds its founding inception record; the hearth signs blessed engine digests, each blessing naming its parent in a KERI-shaped moʻokūʻauhau, and `boundEpoch` marks deliberate breaks. An engine move within that lineage leaves the founding name whole.
+''The law'' (operator, 2026-11-30): a hearth's true name binds its founding inception record; the hearth signs blessed engine digests, each blessing naming its parent in a KERI-shaped moʻokūʻauhau, and `boundEpoch` marks deliberate breaks. An engine move within that lineage leaves the founding name whole.
 
-''Standing code:'' `hearthTrueName` already binds the seed-charter Nexus AID, the founding's own inception (the device edges never reach the engine); the engine gate stands as the genesis verify's one stored engine CID, and the blessed-engine lineage awaits `work/mookuauhau`. Read contrary implementation claims below as earlier model or measurement, not as the standing code.
+''Standing code:'' `hearthTrueName` binds the seed-charter Nexus AID, the founding's own inception (the device edges never reach the engine); the engine gate stands as the genesis verify's one stored engine CID, and the blessed-engine lineage stays owed (`work/mookuauhau`). This paragraph names what the code enacts; the meme's other lines state the law it serves.
 
 <<~/ahu>>
 
@@ -87,6 +87,6 @@ network call, so opening a vessel asks nobody's permission to know what to call 
 <<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/identity-slot`>>
 <<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/one-name-one-relation`>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;Xle_5IRONFiCDaPmERd8jsi-N7tweHYhXlK3UTdTwm0`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;2eE9MlZ6c3gkiBF8Poko29COt_19rFR0KasnorYLpTc`>>
 
 <<^ code=`&#x0004;` to=`?`>>

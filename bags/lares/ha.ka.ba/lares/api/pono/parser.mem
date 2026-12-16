@@ -150,7 +150,7 @@ family        sigil-family-*          FamilyRule only; no dispatch; governs edge
 
 The four C0 control characters (`&#x0001;`–`&#x0004;`) form the ''carrier spine'' — SOH · STX · ETX · EOT. Their roles, byte values, kapu aliases, and the REQUIRED-in-order law live in their one home: `memetic-wikitext-framing#carrier-spine` (#/edges). This section owns only how the parser ''checks'' them — it does not redefine the marks.
 
-`&#x0005;` (ENQ) and `&#x0006;` (ACK) appeared in earlier research as query/response throat operators. They did not land in the live system. Live query surface uses ``<<~ ui filter=`FILTER`>>`` (kind: `query`) instead.
+`&#x0005;` (ENQ) and `&#x0006;` (ACK) carry no throat operator. The query surface rides ``<<~ ui filter=`FILTER`>>`` (kind: `query`).
 
 Parser SHOULD check:
 * `&#x0001;` appears near the document top with a valid target URI
@@ -252,6 +252,6 @@ Consumers: island adaptor (`island-adaptor.ts`), deserializer (`deserializer.ts`
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;RvrcIvmue1rZQhyXrnbEOnj7BHiF0kUT5vOL29ohB1M`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;zR2Bc6YvE5JBnVeJc7y5-SK5mKTXUxW-zcIHnJ52XO4`>>
 
 <<^ code=`&#x0004;` to=`?`>>

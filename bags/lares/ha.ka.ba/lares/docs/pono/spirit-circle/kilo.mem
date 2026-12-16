@@ -72,13 +72,13 @@ The pointer `lar:///ha.ka.ba/lararium/kau/kilo` stands as a kau of the kilo kumu
 |!Pass |!Hears |!Writes |!Standing |
 |placement |a shrine's `#/intent` or a stream `<shrine>/<stream>`, a place record, the pointer |the wake (`place=`, the herm lanai by default) or the unmatched record |''built'' (`kilo-place.ts`, `placePass`); the pointer's `bound` prop sets the open-intent count past which the pass names the crowding aloud, never evicting |
 |proposals |a seat mirror, a lane-head fact, a stream entry, a dial, the held-out map |a proposal opened on the story river |''built'' (`kilo.ts`, `proposePass`) |
-|talos |a run fact or a heard record moving; the forge's feed heads |a judgment of each bench's run; the crest request a land hand answers (`land`) |''built'' on Agathodaemon's fold (the pure pass in `talos-pass.ts` and `talos-gates.ts`, GitNalu, serve as kilo's ports; no wiki slug wakes it); the crest-request record meeting its land hand stays owed |
+|talos |a run fact or a heard record moving; the forge's feed heads |a judgment of each bench's run; the crest request a land hand answers (`land`) |''built'' (the pure pass in `talos-pass.ts` and `talos-gates.ts`, GitNalu, serve as kilo's ports; no wiki slug wakes it); the crest-request record meeting its land hand stays owed |
 |wire |a breathing stream's `wires` (laid at om from its own lines, its shrine's `#/intent` and `#/kulana`, each sibling stream; blanked at hum), and what its ewer heard move on them |no record: the pour rides the nalu wave, sized by aperture and batched per source, and Iris's ewer injects it into the body |''built'' as the POUR pass (`kilo-pour.ts`, `pourPass`; Iris's ewer, `lar:///ha.ka.ba/shrine/sprite/iris#/ewer`); the general papalohe wire (a kau instance record a papalohe names as its `from`) ''built'' as the PAPALOHE leg (`wire-pass.ts`, `wirePass`): a `lar:` record moving lands ONE msg under each wire's `to` (`<to>/msg/<subscribable>/<slug>`, `caused-by` the source's head), only where it lacks, reading the reaction router's graph through its seat (`$tw.lares.reactionGraph`) off the source index; it wakes wherever the vessel's triad grant stands, with no pointer naming it, so no wire stands dark. The router keeps the graph and its observation event and delivers nothing. A wire whose `to` names another space (`lar://<word>/<path>`, the word its recipe name) lands its msg here carrying `place`, and the SAME PASS (the triad) fires the one Path M `tiddler-put` into the space the island book reads for that word (its labels rest as records in each wiki, `lar:///ha.ka.ba/lararium/islands/<owner>/<slug>`), laying `fired`; the far space's own pass hears the arrival and answers home, laying `crossed`, so the receipt reads arrival; `unreached` lays aloud where the book binds none ([[papalohe#/delivery|lar:///ha.ka.ba/lares/api/pono/papalohe#/delivery]]) |
 |pulama |a lei board (`$:/state/lares/pulama/board/h<face>`, landed whole by each lei act in the vessel) or a lei view moving; the herm's pointer names it |one state view per live lei (`$:/state/lares/pulama/lei/<key>`, the one msg shape, its giver), burned when its lei leaves the board |''built'' (`pulama-pass.ts`, `pulamaPass`; the board feed `@lararium/mesh/pulama-board`) |
 |vulcan |a bench fact, a proposal, a disk gauge, a wake stream, the pointer; the forge's pointer names it |a reap or keep proposal per bench a forge hand answers (`reap`), in the temp/state plane |''built'' (`vulcan-pass.ts`, `vulcanPass`); the reap hand (`tools/forge-reap.mjs`) runs the same pure pass on the host only where the pointer names no `vulcan` (`vulcanWakes`), so the two converge on one record |
 |aftermath |a lane-head fact or a seat mirror moving, the changed lanes alone (a hand moving `$:/state/lares/aftermath/trigger` asks the whole walk); the memory stage's wiki's pointer names it |the landed lane's invitation (`aftermath-invitation/<lane>`, the one msg shape: `msg-from` `lar:///ha.ka.ba/lararium/kilo/aftermath`, `caused-by` the landed head, `subscribable` `aftermath`) and the request its return proposes |''built'' (`memory-aftermath-pass.ts`, `triggerPass`), hearing through kilo's one listener |
 |floor |an ask record moving; the herm's pointer names it, and the island holds the vessel's grant (`$tw.lares.floorJudge`) |the floor ledger's judgments, holds and `last/` folds; a hand moving `$:/state/lares/floor/readmit` asks one re-admission |''built'' (`floor-ledger.ts`, `floorHear`): the pointer alone never suffices, since every island mounting herm reads one pointer, so the grant picks the one judge; the judge cap (`floor-judge-cap.ts`) judges the waiting asks at lending only where the pointer names `floor`, hearing through kilo's one listener |
-|grade |a slot child (`<root>#/<slot>`) moving: its composed root moved |one grade msg under the root (`msg-to` the root, `msg-from` `lar:///ha.ka.ba/lararium/kilo/grade`, `listenable` `composed-root-moved`, `subscribable` `grade`, `caused-by` the root's composed head over its own fields and each slot child's, `child` the slot that moved), only where it lacks; the grading hand awaits the grader and raises or clears the one Alert rail |''built'': the grader (`meme-grade.ts`, `gradeComposedRoot`, lifted from meme-backstop's read half), the routing pass (`grade-pass.ts`, `gradePass`) and the hand (`meme-grade.ts`, `gradeHand`, armed by `modules/meme-grade-hand` in every wiki; it acts only on a grade msg, which lands only where the pointer names `grade`). The async port, decided: the grader reads through an async sink, and no pass awaits inside the change event, so the pass routes and a hand grades. meme-backstop's act half stays for the plain fork server, and its read half never arms in a house engine |
+|grade |a slot child (`<root>#/<slot>`) moving: its composed root moved |one grade msg under the root (`msg-to` the root, `msg-from` `lar:///ha.ka.ba/lararium/kilo/grade`, `listenable` `composed-root-moved`, `subscribable` `grade`, `caused-by` the root's composed head over its own fields and each slot child's, `child` the slot that moved), only where it lacks; the grading hand awaits the grader and raises or clears the one Alert rail |''built'': the grader (`meme-grade.ts`, `gradeComposedRoot`), the routing pass (`grade-pass.ts`, `gradePass`) and the hand (`meme-grade.ts`, `gradeHand`, armed by `modules/meme-grade-hand` in every wiki; it acts only on a grade msg, which lands only where the pointer names `grade`). The async port, decided: the grader reads through an async sink, and no pass awaits inside the change event, so the pass routes and a hand grades. meme-backstop's act half serves the plain fork server, and its read half never arms in a house engine |
 
 The pointer's `bound` prop and its `passes` field stand built; a pass named in the table as owed wakes nowhere until its code stands.
 
@@ -110,24 +110,47 @@ TW5 carries two channels of its own: upward action (an act bubbles up the widget
 
 <<~/ahu>>
 
+<<~ ahu slot=`#/listeners`>>
+
+!! Every listener reads as a pass or a hand
+
+A listener that acts stands as a hand, never a kilo pass; the talos pass wakes where the forge's pointer names it, never by a wiki slug (Hardwired-Home; lar:///ha.ka.ba/memory/rulings/talos-ears-folds-into-kilo) (#/passes).
+
+* The `aftermath` pass hears the changed lanes alone through kilo's one listener and writes the one msg shape.
+* `reaction-router` seats the graph and keeps its observation event, since hosts hear it (`tw5-vm.ts` `onVerseEvent`, the island kernel's verb out-path, `lararium-web/src/wait-glass.ts`). The `wire` pass's papalohe leg (`wire-pass.ts`) delivers; its per-change read rides the graph's source index. The router's verb leg (the `lares-dispatch` summon) rides inside the router (#/open).
+* The `grade` pass routes, and the grading hand grades through `gradeComposedRoot` (`meme-grade.ts`); `meme-backstop`'s act half stands as a hand for the plain fork server.
+* `face-story-bridge` stands as a hand on its vessel's glass (`$:/StoryList`), outside the pass table.
+* `watch` stands as a held call's ear, outside the pass table: a reader binds it and unasks it.
+* The `floor` pass wakes where the pointer names it AND the vessel grants the judge.
+* The reap hand's host `vulcanPass` bridges where the forge vessel carries no kilo, and skips its own pass where the pointer names `vulcan`.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/pointers`>>
+
+!! The pointers carry their words as records
+
+Each wiki's pointer rests in its working layer, which the raise carries; no hand act waits on it. The memory stage's wiki's (the daemon wiki's) pointer names `aftermath`, herm's names `floor`, and the forge's names `placement talos vulcan`; no pointer names `wire`, since the triad grant carries delivery in every wiki. The forge wiki's carrier `lar:///ha.ka.ba/lararium/wires/stream-moves-its-shrine` wires each shrine stream to its shrine on the worn face's wiki (`to=lar://default/…`, `listenable` `moved`, `subscribable` `fold`): the `wire` pass lands the msg and crosses it into `default`, the worn face's wiki by its recipe name, through the island book its records hold, and the far wiki's answer home lays `crossed`.
+
+A vessel that ships no kilo module wakes no pass until the plugin rises into it (a hand act).
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/stream-yin`>>
+
+!! The stream's yin rides hands
+
+No kilo pass carries a stream's yin, since each burn crosses wikis (the stream rests in the forge wiki, its twin and its shrine's `#/kulana` in the home wiki) and a pass writes only its own wiki's records. Each rides the hand that answers its moment: the home twin burns at the stream's rest (the hum door's `twinBurns`; the forge's `streamRests` after its answer to the body's end), a landed stream folds at Talos's landing (`tools/talos-land.mjs` `fold`), and the asking stream reads `om` at the body's own wake (`omLands`).
+
+<<~/ahu>>
+
 <<~ ahu slot=`#/open`>>
 
 !! Open
 
 * How the herm reads signs in wikis it does not host.
 * Two arms answering one owed intent: stand-down by the lowest `H(arm ‖ intent)` stands as drafted, untested against a body killed mid-claim.
-* ''Ruled (lar:///ha.ka.ba/memory/rulings/talos-ears-folds-into-kilo):'' the talos pass wakes where the forge's pointer names it, never by a wiki slug (Hardwired-Home) (#/passes).
-* ''Read (wiring.reads.under-the-sprites, 2026-12-16):'' each listener read against this integrity; a listener that acts stands as a hand, never a kilo pass.
-** the `aftermath` pass (built: the changed lanes alone, the one msg shape) hears through kilo's one listener.
-** `reaction-router` SPLITS: its wire half folds as the `wire` pass's papalohe leg (built: `wire-pass.ts`; its per-change read rides the graph's source index; the router seats the graph); its verb leg (the `lares-dispatch` summon) stands as a hand beside `kairos-bridge`; its observation event STANDS, since hosts hear it (`tw5-vm.ts` `onVerseEvent`, the island kernel's verb out-path, `lararium-web/src/wait-glass.ts`).
-** `meme-backstop` SPLITS: its read half (`gradeComposedRoot`, lifted into `meme-grade.ts`) folds under the `grade` pass (built: the routing pass and the grading hand); its act half stands as a hand for the plain fork server.
-** `face-story-bridge` STANDS as a hand on its vessel's glass (`$:/StoryList`), outside the pass table.
-** `watch` STANDS as a held call's ear, outside the pass table: a reader binds it and unasks it.
-** the `floor` pass (built) wakes where the pointer names it AND the vessel grants the judge.
-** The reap hand's host `vulcanPass` STANDS as the bridge until kilo ships in the forge vessel; it already skips its own pass where the pointer names `vulcan`.
-* ''The pointers carry their words as records:'' the memory stage's wiki's (the daemon wiki's) pointer names `aftermath`, herm's names `floor`, the forge's `placement talos vulcan`, each landed through the door into its wiki's working layer. No pointer names `wire`: the triad grant carries delivery in every wiki. ''The first live wire:'' the forge wiki's carrier `lar:///ha.ka.ba/lararium/wires/stream-moves-its-shrine` wires one shrine stream to its shrine in the worn face's wiki (`to=lar://default/…`, `listenable` `moved`, `subscribable` `fold`).
-* ''The stream's yin, as hands (agathodaemon.folds.at-landing, 2026-12-16):'' no kilo pass carries these, since each burn crosses wikis (the stream rests in the forge wiki, its twin and its shrine's `#/kulana` in the home wiki) and a pass writes only its own wiki's records. Each rides the hand that answers its moment: the home twin burns at the stream's rest (the hum door's `twinBurns`; the forge's `streamRests` after its answer to the body's end), a landed stream folds at Talos's landing (`tools/talos-land.mjs` `fold`), and the asking stream reads `om` at the body's own wake (`omLands`).
-* ''The running vessels:'' a vessel raised before kilo's landing ships no kilo module, so no pass above wakes there until the plugin rises into it (a hand act).
+* The router's `lares-dispatch` summon leg owes its own hand beside `kairos-bridge`, since a listener that acts stands as a hand.
 
 <<~/ahu>>
 
@@ -142,6 +165,6 @@ TW5 carries two channels of its own: upward action (an act bubbles up the widget
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;B8gPSKpu7lDf0FpPoDKZIIc49juBEcdmrcXv3ocQBkk`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;y36_t8tvBNR8IUhFfbt5IJvhJgpgVMNE1OOfgwYnpmI`>>
 
 <<^ code=`&#x0004;` to=`?`>>

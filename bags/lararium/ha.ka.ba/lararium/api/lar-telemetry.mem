@@ -50,9 +50,9 @@ lar:///ha.ka.ba/lararium/api/capture-annotation-model#/forward-facing-nalu.
 
 <<~ ahu slot=`#/one-instrument-reader`>>
 
-!! One Reader ~ the regex retires into the engine
+!! One Reader ~ the engine parses the exchange
 
-Two readers parse the exchange today; one survives.
+One reader parses the exchange: the engine.
 
 * ''The engine reader'' — `memetic-parser` stands a `WikiParser` subclass for
   `text/memetic-wikitext`: TiddlyWiki wikitext as a ''superset'', with `<<~ …>>`
@@ -60,10 +60,10 @@ Two readers parse the exchange today; one survives.
   grammar runs ''self-hosted'': a tiddler tagged the `SharktoothSigil` grammar tag
   //teaches the parser a new word// (`grammar-cache` reads its `lar-*` fields into a
   `SigilRule`). Adding an instrument adds a tiddler, never code.
-* ''No regex reader.'' The regex harvester earned the gradient discipline (the whole
-  gradient on the `0..20` band, island-grammar, never dropping source) and duplicated
-  the engine's grammar in regex — the second reader the `ONE-parser` law forbids. It
-  burned whole (lar:///ha.ka.ba/lararium/api/ingest-canon#/the-harvester-burn).
+* ''No regex reader.'' The gradient discipline (the whole gradient on the `0..20` band,
+  island-grammar, never dropping source) rides the engine; a regex reader would duplicate
+  the engine's grammar, the second reader the `ONE-parser` law forbids
+  (lar:///ha.ka.ba/lararium/api/ingest-canon#/one-reader).
 
 <<~moves name=`second-reader` params=`engine-grammar on/the-@daemon-VM if/it-can-read-in-the-engine do/retire-the-regex`>>
 
@@ -223,6 +223,6 @@ readings AND the form-capture both drain the one emitted-marker stream, no disco
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;2N2U81fEV2pyTUS9FenvvMGAjOTqvhxmb8BK-kch4so`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;_05l-64KSigGVmwazXfS-UXogrOwKBL3V1c5__iXRlY`>>
 
 <<^ code=`&#x0004;` to=`?`>>

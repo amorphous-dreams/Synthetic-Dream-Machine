@@ -272,7 +272,7 @@ export function scanCanonMetaText(rel, text) {
 }
 
 // How the house came to stand, said in the evergreen canon: each phrase names a thing by the thing it followed.
-const CANON_NARRATION = /(?<![-\w])(?:(?:the|an?) (?:old|earlier|former) (?:era|road|module|name|skill|spelling|memory|house|build|surface|design|plugin|listener|engine|layout|table|tree)s?\b|old (?:memory )?era\b|in [`\w.-]+'s place\b|replaces `|replaced (?:by|with)\b|was (?:burned|folded|split|renamed|moved|replaced|retired|cut)\b|(?:burned|folded|retired|renamed) (?:as|into|to|from)\b)/i;
+const CANON_NARRATION = /(?<![-\w])(?:(?:the|an?) (?:old|earlier|former) (?:era|road|module|name|skill|spelling|memory|house|build|surface|design|plugin|listener|engine|layout|table|tree)s?\b|old (?:memory )?era\b|(?:the|an?) (?:earlier|former) (?:model|draft|chain|research|over-reach|wording)s?\b|\buncollapsed\b|\bstands? struck\b|\bstruck (?:quorum|design)\b|\b(?:burned|retired) (?:whole|unbuilt)\b|\b(?:have|has) been (?:burned|retired|struck)\b|\b(?:road|ask|table|probe|fold) burned\b|\breversed that\b|in [`\w.-]+'s place\b|replaces `|replaced (?:by|with)\b|was (?:burned|folded|split|renamed|moved|replaced|retired|cut)\b|(?:burned|folded|retired|renamed) (?:as|into|to|from)\b)/i;
 /** Evergreen canon lines that tell how the house came to stand. */
 export function scanCanonNarrationText(rel, text) {
   const findings = [];

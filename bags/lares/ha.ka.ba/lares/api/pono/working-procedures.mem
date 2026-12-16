@@ -287,11 +287,11 @@ git config merge.mem-seal.driver "node tools/mem-merge-driver.mjs %O %A %B %P %L
 <<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/failure-states`>> the named failure modes these procedures guard against
 <<~ loulou uri=`lar:///ha.ka.ba/lares/docs/stable-founding-road#/cold-start`>> the roadmap's cold start names the instruments
 <<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/hearths`>> the hearths ledger names which session holds which ground
-<<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/working-procedures-record`>> the incidents and the earlier wording these procedures carried
+<<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/working-procedures-record`>> the incidents behind these procedures and their wording's history
 <<~ loulou uri=`lar:///ha.ka.ba/lares/api/noosphere-boot`>>
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;iinc8xlH8hfU7U1wU-UYrijpboH1CPp9AI44ZLcn69Q`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;jMIbhOGaGtu_hQynU6ss9lNlMOi9Lbo05S6BRv9IWLY`>>
 
 <<^ code=`&#x0004;` to=`?`>>
