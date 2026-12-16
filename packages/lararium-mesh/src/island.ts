@@ -11,8 +11,8 @@
  * id, space slug)`: the same group running the same space names one island across every device and every recipe edit.
  *
  * THE RING HOLDS THE PERSONAGROUP (`persona-group-ring.ts`): a vessel that stood its face's identity ring reads its face's group
- * off the ring, so the island key it speaks for a space derives from the ring. A vessel that stood no ring reads the
- * VESSEL-LOCAL LABEL alone: a petname bound to a space on this vessel, carrying no key (`key: null`), which the wire carries as
+ * off the ring, so the island key it speaks for a space derives from the ring. A reader that holds no ring reads the LABEL
+ * RECORD alone (`islandBookOfRecords`): a petname bound to a space, carrying no key (`key: null`), which the wire carries as
  * written until a ring stands.
  *
  * WHAT IT HOLDS NO FIELD FOR: a realm (custody stays on bags), an owner, a host, a roster (the group reads as a closure over signed
@@ -48,7 +48,7 @@ export function islandKeyOf(group: IslandGroup, space: string): string {
 
 /**
  * An island as one reader holds it: the petname it calls the island by, the space it runs to reach it, and, where a group stands
- * behind it, that group and the stable key. A vessel-local label holds `group: null, key: null`.
+ * behind it, that group and the stable key. A label no group stands behind holds `group: null, key: null`.
  */
 export interface Island {
   readonly petname: string;
@@ -110,4 +110,49 @@ export function islandBookOf(opts: {
     spaceOf: (word: string | null | undefined, here = "default") => (!word ? here : islandOf(word)?.space ?? null),
     petnames: () => islands.map((i) => i.petname),
   });
+}
+
+/**
+ * THE BOOK RESTS AS RECORDS (the operator's catma: "if it CAN live in the wikis, it MUST live in the wikis"). Each label is one
+ * record in the triad's own namespace, keyed by its owner and its slug (lar:///ha.ka.ba/memory/rulings/realm-prefixes-the-crossing:
+ * the island book keys each space by (owner, slug)): `lar:///ha.ka.ba/lararium/islands/<owner>/<slug>`, carrying `petname` (the word
+ * an authority speaks), `space` (the recipe a reader runs to reach it), `owner` and `slug`. The plugin ships the house's labels as
+ * shadow records every wiki holds; a record authored in a wiki overrides its shadow or adds a space, and reads reachable at once,
+ * with no rebuild. A ring's PersonaGroup, a cabal's group and a handle join a label by its (owner, slug) key.
+ */
+export const ISLAND_LABEL_PREFIX = "lar:///ha.ka.ba/lararium/islands/";
+/** An owner petname (realm or face, one table) or a slug as a label's key segment. */
+const LABEL_SEGMENT = /^[a-z0-9][a-z0-9_-]{0,62}$/;
+/** The title one label rests at: keyed by its owner and its slug. */
+export function islandLabelTitle(owner: string, slug: string): string {
+  if (!LABEL_SEGMENT.test(owner)) throw new Error(`island-label-owner: ${owner} reads no owner petname`);
+  if (!LABEL_SEGMENT.test(slug)) throw new Error(`island-label-slug: ${slug} reads no wiki slug`);
+  return `${ISLAND_LABEL_PREFIX}${owner}/${slug}`;
+}
+/** One label record as a reader holds it: its key (owner, slug), the word it answers to and the space it runs. */
+export interface IslandLabel { readonly owner: string; readonly slug: string; readonly petname: string; readonly space: string }
+/** A label record read apart: null where the title or a field reads no label (a malformed record binds nothing). */
+export function islandLabelOf(fields: Readonly<Record<string, unknown>> | undefined): IslandLabel | null {
+  const title = String(fields?.["title"] ?? "");
+  if (!title.startsWith(ISLAND_LABEL_PREFIX)) return null;
+  const [owner, slug, ...rest] = title.slice(ISLAND_LABEL_PREFIX.length).split("/");
+  if (rest.length > 0 || !owner || !slug || !LABEL_SEGMENT.test(owner) || !LABEL_SEGMENT.test(slug)) return null;
+  const petname = String(fields?.["petname"] ?? slug);
+  const space = String(fields?.["space"] ?? slug);
+  if (!/^[a-z][a-z0-9-]{0,62}$/.test(petname) || !SPACE_SLUG.test(space)) return null;
+  return { owner, slug, petname, space };
+}
+/**
+ * THE BOOK FROM ITS RECORDS: every label record a reader's wiki holds, read in title order; a petname two records claim binds the
+ * first (owner, slug) key in that order. The ring and cabals join as `islandBookOf` reads them.
+ */
+export function islandBookOfRecords(records: Iterable<Readonly<Record<string, unknown>>>, opts: {
+  readonly ring?: IslandRing | null;
+  readonly cabals?: Readonly<Record<string, { readonly space: string; readonly groupId: string }>>;
+} = {}): IslandBook {
+  const labels: Record<string, string> = {};
+  const read = [...records].map(islandLabelOf).filter((l): l is IslandLabel => l !== null)
+    .sort((a, b) => `${a.owner}/${a.slug}`.localeCompare(`${b.owner}/${b.slug}`));
+  for (const l of read) if (!Object.prototype.hasOwnProperty.call(labels, l.petname)) labels[l.petname] = l.space;
+  return islandBookOf({ labels, ...(opts.ring !== undefined ? { ring: opts.ring } : {}), ...(opts.cabals ? { cabals: opts.cabals } : {}) });
 }
