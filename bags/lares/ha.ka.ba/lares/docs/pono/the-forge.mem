@@ -37,7 +37,7 @@ uri-path  = "ha.ka.ba/lares/docs/pono/the-forge"
 * ''A forge wears only its own room:'' the door volume (the UDS), the lock, its bench volume and ONE projection, its realm whole (`realms/forge`: its wiki, its bare mirrors). No hearth, sensoriums, config or other projection; its `lares` reaches the house through the door alone.
 * ''Every stream meets the house through Iris-Sprite's surfaces'' (<<~ loulou uri=`lar:///ha.ka.ba/shrine/sprite/iris`>>): her CLI skin over the socket and her MCP seat, every answer in her one shape, never a private connector.
 * ''The forge opens no port; the shore carries every ask.'' An ask lands as a record in the forge wiki breathing `ask`; the forge hears its projection by the kernel's file events, reads every record breathing `ask`, and answers each by `lares put` on the same record. The `asked` moment keys an ask, so none acts twice, and an asker re-arms a refusal by asking again at a new moment, never on a used pin.
-* ''Two asks reach a forge:'' a ''craft wake'' (`memory/wake/<id>`, tag `wake`, placed here by Agathodaemon: a bench `cut`, a body breathes `om`, or `refused`, then `hum` when the body ends) and a ''crest'' (`memory/crest/<key>`, tag `crest`, written by kilo's talos pass, never by an arm: Talos's land hand answers `landed`, `refused` naming the `red` heads where it can, or `held`).
+* ''Two asks reach a forge:'' a ''craft wake'' (`memory/wake/<id>`, tag `wake`, placed here by Agathodaemon: a bench `cut`, a body breathes `om`, or `refused`, then `hum` when the body ends) and a ''crest'' (`shrine/sprite/talos/crest-<key>`, a stream of Talos's shrine, tag `crest`, written by kilo's talos pass, never by an arm: Talos's land hand answers `landed`, `refused` naming the `red` heads where it can, or `held`).
 * ''The record carries the truth of a body.'' A breath on its wake record tells what stands; a door's printed line or a process table read a minute later tells nothing.
 * ''The summon road:'' `lares msg to=<pet> shrine=<uri>@<hash> bearing=<ha.ka.ba>` (the shrine carries the body, pinned by its hash) → the wake asks → Agathodaemon places it (craft → a forge; house act → the lanai) → the forge cuts the bench and execs an agent with one wake line → `lares spirit om` → the shrine pin held again → work → `lares spirit hum`.
 
@@ -213,7 +213,7 @@ A summoned spirit travels like a guild journeyman: it presents its pinned shrine
 What stands between the forge as built and this design, nearest first:
 # The breath token on every envelope, then the burn at hum (#/stigmergy).
 # Talos's land walk runs in the forge (`tools/talos-land.mjs`); arms learn to ask it, and the familiar stops landing by hand.
-# Talos's two arms meet (built, `bench/agathodaemon-sprite-awakens/talos.hears.its-crest`): `talosFeed` ingests the heard heads into GitNalu (`talos-gates.ts`, built on the Nalu seats and `wave-crest`, seated in the forge wiki by kilo's talos pass); the offer door writes each crest as one msg (`memory/crest/<key>`, subscribable `land`, these heads in this order, `talos-ears.ts` `crestDoors`), the domain arm answers on that record (`landed`, or `refused` naming the `red` heads), and a red crest naming no culprit bisects by asking smaller crests, each its own msg. The domain arm reads no land ask: that road burned. Owed: the whole-tier sweep and the raise still answer no hand, and the forge wiki's pointer must name `talos` before any of it runs.
+# Talos's two arms meet (built, `bench/agathodaemon-sprite-awakens/talos.hears.its-crest`): `talosFeed` ingests the heard heads into GitNalu (`talos-gates.ts`, built on the Nalu seats and `wave-crest`, seated in the forge wiki by kilo's talos pass); the offer door writes each crest as one msg (`shrine/sprite/talos/crest-<key>`, a stream of Talos's shrine, subscribable `land`, these heads in this order, `talos-ears.ts` `crestDoors`), the domain arm answers on that record (`landed`, or `refused` naming the `red` heads), and a red crest naming no culprit bisects by asking smaller crests, each its own msg. The domain arm reads no land ask: that road burned. Owed: the whole-tier sweep and the raise still answer no hand, and the forge wiki's pointer must name `talos` before any of it runs.
 # The circle moves to Agathodaemon: the forge's shore keeper answers every wake today, a thought arm's included; the breath's house arm moves into wiki code the herm hosts, placing craft acts at a forge and house acts in the lanai, and the forge keeps only its craft hands.
 # Host-seat gates come home to the forge: a drill on a scratch house seats a test hand through the door its command already takes, and the forge image carries what the shim suite needs, so a change under `tools/` lands without holding.
 # Msg between spirits: a breath reads its stream's unanswered msgs on om, and the familiar's hand relay retires.
@@ -246,6 +246,6 @@ The sprites' web: [[kilo|lar:///ha.ka.ba/lares/docs/pono/spirit-circle/kilo]] ca
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;eiA5cuOKq38aaK4tLau_KeTxM8pkQcQOguPgv4zdoOQ`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;gvYaIg-uBdLDOlRZ_r4ElDWSxhahPXXEcRVHas1A1dI`>>
 
 <<^ code=`&#x0004;` to=`?`>>
