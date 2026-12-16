@@ -25,6 +25,8 @@ export const TRUNK = "develop";
 export const WITNESS_RUN = ["tools/witness-all.sh", "--except-apart"];
 /** The tag a crest msg carries (talos-ears.ts `CREST_TAG`). */
 export const CREST_TAG = "crest";
+/** The seat a held crest awaits: the familiar's host seat (talos-ears.ts `HOST_SEAT`). */
+export const HOST_SEAT = "lar:///ha.ka.ba/lararium/hand/host-seat";
 /** Every spirit's shrine root: a head's verdict line lands in the asking arm's stream, `<root><pet>/<stream>`. */
 export const SHRINE = "lar:///ha.ka.ba/shrine/spirit/";
 
@@ -58,9 +60,15 @@ export function verdictLine({ at, about, outcome, landed, why, gates }) {
   return `[${at}] Talos: refused ${about}: ${why}${ran}. Cure it on your bench, push, and ask again.`;
 }
 
-/** The fields that answer a crest on its record; `red` names the culprit heads' branches where the walk read them. Pure. */
-export function landFields({ outcome, landed, why, red }) {
-  return { breath: outcome, ...(landed ? { landed } : {}), ...(why ? { why: String(why).replace(/\s+/g, " ") } : {}), ...(red?.length ? { red: red.join(" ") } : {}) };
+/**
+ * The fields that answer a crest on its record; `red` names the culprit heads' branches where the walk read them, and a held
+ * crest names the `gate` the forge cannot run and the `seat` it awaits. Pure.
+ */
+export function landFields({ outcome, landed, why, red, gate, seat }) {
+  return {
+    breath: outcome, ...(landed ? { landed } : {}), ...(why ? { why: String(why).replace(/\s+/g, " ") } : {}), ...(red?.length ? { red: red.join(" ") } : {}),
+    ...(outcome === "held" ? { gate: gate ?? "", seat: seat ?? HOST_SEAT } : {}),
+  };
 }
 
 const hhmm = (now = new Date()) => now.toISOString().slice(11, 16);
@@ -77,8 +85,9 @@ export async function land(open, hands) {
   const about = heads.map((h) => `${h.branch}@${h.sha}`).join(" ");
   const answerBoth = async (verdict) => {
     await put(open.title, landFields(verdict));
-    // A lone head's verdict is its own; a landed crest lands every head. A red crest of many bisects, so it speaks to no arm yet.
-    if (heads.length === 1 || verdict.outcome === "landed") {
+    // A lone head's verdict is its own; a landed crest lands every head and a held crest holds every head. A red crest of many
+    // bisects, so it speaks to no arm yet.
+    if (heads.length === 1 || verdict.outcome !== "refused") {
       for (const h of heads) {
         const stream = streamOf(h.branch);
         if (stream) await append(stream, `\n${verdictLine({ at: hhmm(now()), about: `${h.branch}@${h.sha}`, ...verdict })}\n`).catch(() => {});
@@ -124,7 +133,7 @@ export async function land(open, hands) {
     }
     try { await run("bash", gates.witnesses, { cwd: bench }); }
     catch (error) { return await answerBoth({ outcome: "refused", why: `the witness fleet reads red: ${lastLine(error)}`, gates }); }
-    if (gates.host.length) return await answerBoth({ outcome: "held", why: `the change touches tools/, and ${gates.host.join(", ")} runs only at a host seat`, gates });
+    if (gates.host.length) return await answerBoth({ outcome: "held", gate: gates.host.join(" "), seat: HOST_SEAT, why: `the change touches tools/, and ${gates.host.join(", ")} runs only at a host seat`, gates });
     try { await git(["-C", bench, "push", "origin", `HEAD:refs/heads/${TRUNK}`]); }
     catch (error) {
       // The gates retry a moved target on the head's own ref, so the line names the move in their words.

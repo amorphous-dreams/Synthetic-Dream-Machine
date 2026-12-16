@@ -5,7 +5,7 @@ import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
 import { HERM_WIKI_SLUG, wikiBagUri } from "@lararium/mesh/wiki-recipe";
 import { type Repo as RepoType } from "@lararium/mesh/automerge";
 import { type LarTiddlerRecord } from "@lararium/mesh/tiddler-store";
-import { CREST, CREST_TAG, HEARD, LAND_HAND, TALOS_FROM, TALOS_PASS, crestAnswerOf, crestDoors, crestMsgOf, talosWakes, talosWikiOf, RUN, benchBranchOf, talosFeed, talosPass, unreadyWhy, type TalosTw5Wiki, type TalosWiki } from "../src/talos-ears.js";
+import { CREST, CREST_TAG, HEARD, HOST_SEAT, LAND_HAND, TALOS_FROM, TALOS_PASS, crestAnswerOf, crestDoors, crestMsgOf, talosWakes, talosWikiOf, RUN, benchBranchOf, talosFeed, talosPass, unreadyWhy, type TalosTw5Wiki, type TalosWiki } from "../src/talos-ears.js";
 import { askOf as openAskOf, CREST as SHORE_CREST, CREST_TAG as SHORE_CREST_TAG } from "../src/vulcan-pass.js";
 import { GitNalu } from "../src/talos-gates.js";
 import { hearRuns, hearRunsWhileNamed, landWaves, talosGates, RUN_ASK, type RunWiki, type WaveChannel } from "../src/wave-shore.js";
@@ -152,11 +152,13 @@ describe("the crest road: the talos pass writes each ready crest as one msg, and
     expect(crestMsgOf({ repo: "r", branch: "develop", tier: "small", heads: [head("bench/kai/d.e.f", "def5678"), head("bench/ahi/a.b.c", "abc1234")] })["title"]).not.toBe(msg["title"]);
   });
 
-  it("reads the hand's answer: landed green, refused red naming its culprits, ask and held still waiting", () => {
+  it("reads the hand's answer: landed green, refused red naming its culprits, held naming its gate and seat, ask and om still waiting", () => {
     expect(crestAnswerOf({ breath: "landed", landed: "f00d" })).toEqual({ green: true, sha: "f00d" });
     expect(crestAnswerOf({ breath: "refused", why: "w", red: "bench/a/b bench/c/d" })).toEqual({ green: false, red: ["bench/a/b", "bench/c/d"], note: "w" });
     expect(crestAnswerOf({ breath: "refused", why: "w" })).toEqual({ green: false, note: "w" });
-    for (const breath of ["ask", "held", "om"]) expect(crestAnswerOf({ breath })).toBeNull();
+    expect(crestAnswerOf({ breath: "held", why: "w", gate: "tools/*.test.mjs", seat: "lar:///ha.ka.ba/lararium/hand/host-seat" })).toEqual({ green: false, held: { gate: "tools/*.test.mjs", seat: "lar:///ha.ka.ba/lararium/hand/host-seat" }, note: "w" });
+    expect(crestAnswerOf({ breath: "held" })).toMatchObject({ green: false, held: { gate: "a host gate", seat: HOST_SEAT } });
+    for (const breath of ["ask", "om"]) expect(crestAnswerOf({ breath })).toBeNull();
     expect(crestAnswerOf(undefined)).toBeNull();
   });
 
@@ -183,6 +185,27 @@ describe("the crest road: the talos pass writes each ready crest as one msg, and
     await gates.waves();
     expect(verdicts).toContain("landed");
     expect(gates.stats().landed).toBe(1);
+    gates.dispose();
+  });
+
+  it("JOINT: a held answer on the crest resolves the flight held, frees the shore for the next head, and re-asks nothing for the same proof", async () => {
+    const { held, wiki } = mapWiki();
+    const crests = crestDoors(wiki);
+    const verdicts: Array<{ kind: string; note: string }> = [];
+    const gates = new GitNalu({ repo: "r", branch: "develop", doors: { offer: (v) => crests.offer(v), raise: async () => {}, verdict: (v) => { verdicts.push({ kind: v.kind, note: v.note }); } }, yieldPort: () => new Promise((r) => setTimeout(r, 0)) });
+    held.set(`${RUN}ahi`, { title: `${RUN}ahi`, ...green, rev: "abc1234def" });
+    talosPass(wiki); talosFeed(wiki, gates);
+    await settle(() => wiki.titles(CREST).length > 0);
+    const [crest] = wiki.titles(CREST);
+    held.set(crest!, { ...held.get(crest!)!, breath: "held", gate: "tools/*.test.mjs", seat: HOST_SEAT, why: "the change touches tools/" });
+    crests.hear([crest!]);
+    await gates.waves();
+    expect(verdicts).toEqual([{ kind: "held", note: "the change touches tools/" }]);
+    expect(gates.stats()).toMatchObject({ live: 0, seated: 1, landed: 0 });
+    // the same proof heard again asks the forge nothing new
+    talosPass(wiki); talosFeed(wiki, gates);
+    await gates.waves();
+    expect(wiki.titles(CREST)).toHaveLength(1);
     gates.dispose();
   });
 

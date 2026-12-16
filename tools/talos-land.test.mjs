@@ -5,7 +5,7 @@ import { mkdtemp, mkdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-import { land, gatesOf, petOf, streamOf, verdictLine, talosWalk, forgeHands } from "./talos-land.mjs";
+import { land, gatesOf, petOf, streamOf, verdictLine, talosWalk, forgeHands, HOST_SEAT } from "./talos-land.mjs";
 import { askOf } from "./forge-launch.mjs";
 
 const g = (cwd, ...args) => execFileSync("git", args, { cwd, encoding: "utf8", env: { ...process.env, GIT_AUTHOR_NAME: "t", GIT_AUTHOR_EMAIL: "t@t", GIT_COMMITTER_NAME: "t", GIT_COMMITTER_EMAIL: "t@t" } }).trim();
@@ -110,6 +110,20 @@ test("a change under tools/ holds for the host seat instead of landing on a skip
     assert.equal(v.outcome, "held");
     assert.equal(g(w.origin, "rev-parse", "develop"), before);
     assert.match(h.appends[0].text, /held .*tools\/\*\.test\.mjs owed to the host/);
+    assert.deepEqual(h.puts.map((p) => [p.fields.breath, p.fields.gate, p.fields.seat]), [["held", "tools/*.test.mjs", HOST_SEAT]], "the crest names the gate and the seat it awaits");
+  } finally { await rm(w.root, { recursive: true, force: true }); }
+});
+
+test("a held crest of many holds every head, a verdict line in each arm's own stream", async () => {
+  const w = await world();
+  try {
+    const a = await w.arm("bench/ahi/a.tools", { "tools/a.mjs": "1\n" });
+    const b = await w.arm("bench/kai/b.pkg", { "packages/beta/src/b.ts": "export const b = 2;\n" });
+    const h = hands(w);
+    const v = await land(ask(`bench/ahi/a.tools@${a}`, `bench/kai/b.pkg@${b}`), h);
+    assert.equal(v.outcome, "held");
+    assert.deepEqual(h.appends.map((x) => x.title), ["lar:///ha.ka.ba/shrine/spirit/ahi/a.tools", "lar:///ha.ka.ba/shrine/spirit/kai/b.pkg"]);
+    for (const x of h.appends) assert.match(x.text, /Talos: held /);
   } finally { await rm(w.root, { recursive: true, force: true }); }
 });
 
