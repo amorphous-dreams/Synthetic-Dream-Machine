@@ -1106,6 +1106,18 @@ def build_mcp(coordinator: LaresCoordinator):
                     await context.request_context.session.send_tool_list_changed()
                 except Exception:  # noqa: BLE001 — a seat with no live session has nobody to tell
                     pass
+            # AN UNDECLARED ARGUMENT REFUSES BY NAME (seat-drops-unknown-args): the SDK's argument model drops a key its
+            # schema never declares, so a misspelled name would cross as an absent one. The seat names each stray and the
+            # tool's declared names before any wire call; a schema open to extra keys (`additionalProperties`) takes them.
+            held = self._tool_manager.get_tool(name)
+            schema = getattr(held, "parameters", None) or {}
+            if held is not None and arguments and schema.get("additionalProperties") is not True:
+                declared = set(schema.get("properties") or {})
+                stray = sorted(k for k in arguments if k not in declared)
+                if stray:
+                    raise ToolError(
+                        f"Error executing tool {name}: no argument {', '.join(f'`{k}`' for k in stray)} — `{name}` declares "
+                        f"{', '.join(f'`{k}`' for k in sorted(declared)) or 'no arguments'}")
             # A CALL HOLDS UNTIMED, AND A CANCEL CLOSES ITS SOCKETS: the tool runs on a worker thread the SDK cannot interrupt, so
             # a sibling task waits on the call's own cancellation and closes the sockets the call opened (`lares_uds.withdraw`);
             # the blocked read returns, and the vessel withdraws each held ask on the hang-up.
