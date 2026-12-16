@@ -231,7 +231,8 @@ test("a resumed bench carries the origin's pushed head where the mirror's own br
 
 test("a summoned bench holds while its body lives or its summons stands open, reaps after, and its pet's next bench takes the new trunk", async (t) => {
   const { provisionBench, claimHeld } = await import("./forge-launch.mjs");
-  const { reap } = await import("./forge-reap.mjs");
+  const { reap, seedStreams } = await import("./forge-reap.mjs");
+  const { memoryWiki } = await import("../packages/lararium-tw5/src/vulcan-pass.ts");
   const { rejects } = await import("node:assert/strict");
   const { spawn } = await import("node:child_process");
   const { existsSync } = await import("node:fs");
@@ -254,7 +255,10 @@ test("a summoned bench holds while its body lives or its summons stands open, re
   equal(git("-C", bench, "branch", "--show-current"), "bench/throwaway");
   await rejects(provisionBench("bench/throwaway", opts), /a body still works there/);
   const mirror = git("-C", bench, "rev-parse", "--git-common-dir");
-  const sweep = (edges) => reap({ cwd: root, sources: [{ repo: mirror, roots: [benches] }], edges: () => edges, held: claimHeld, out: () => {} });
+  // Vulcan's records rest in one wiki the test holds across its sweeps: the default reads (and writes) the host's house through the
+  // lares CLI, which a CI runner lacks ("every bench kept") and an operator's host must never take a throwaway bench's facts into.
+  const vulcan = memoryWiki();
+  const sweep = (edges) => reap({ cwd: root, sources: [{ repo: mirror, roots: [benches] }], edges: () => edges, held: claimHeld, house: (streams) => seedStreams(vulcan, streams), out: () => {} });
   await sweep([]);
   equal(existsSync(bench), true);
   const exited = new Promise((resolve) => body.once("exit", resolve)); body.kill(); await exited;
