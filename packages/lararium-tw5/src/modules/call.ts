@@ -66,14 +66,15 @@ module-type: startup
  *
  * Meme: lar:///ha.ka.ba/lares/api/pono/affordance
  */
-import { VerbRefusal } from "@lararium/mesh/verb-refusal";
+import { VerbRefusal, isVerbRefusal } from "@lararium/mesh/verb-refusal";
+import { isDoorBand, type DoorBand } from "@lararium/mesh/door-band";
 import { canonicalJsonBytes, sha256HexBytesSync } from "@lararium/mesh/crypto";
 import type { LaresCallDoor, LaresTw5Extension } from "../types/lares-globals.js";
 import type { TW5Instance } from "../types/tiddlywiki.js";
 import { AFFORDANCE_TAG, AFFORD_SURFACES, type AffordSurface, type HasLine, addressOfTitle, bareAddressOf, renderCall, sigilQuote, skinOmits, skinLine } from "../affordance-lines.js";
 import { baseWikiOf, changeCountOf } from "../wiki-change-count.js";
 import { argOnSurface, carrierOf, routeOfCall, routesOf, seatHintLines, skinLines, takesLines, type AffordRoutes, type CarrierView, type TextOf } from "../affordance-read.js";
-import { param } from "../has-line.js";
+import { hasLine, param } from "../has-line.js";
 import { HOUSE_FILTERS_FLOOR, filtersTextOfWiki, houseBlocksOf } from "../house-filters.js";
 import { isDryCarry, isMuFault, lookupMu, muCellsOf, muWordsOf, readMu, type MuFault, type MuReading } from "./mu.js";
 import { apertureWords, isApertureFault, readAperture, type Aperture } from "./aperture.js";
@@ -141,11 +142,26 @@ export interface MuCall extends MuReading {
 export class CallRefusal extends VerbRefusal {
   /** What stands in the way, one line, apart from the code and the cure. */
   readonly detail: string;
+  /** Every refusal answers on the void band (Iris #/bands): a named refusal with its runnable cure. */
+  readonly band: DoorBand = "void";
   /** `line` stands for the whole message where a voice rendered it (landing 21); absent, the code, the detail and the cure join. */
   constructor(reason: string, message: string, readonly cure?: string, line?: string) {
     super(reason, line ?? (cure ? `${reason}: ${message}; cure: ${cure}` : `${reason}: ${message}`));
     this.detail = message;
   }
+
+  /**
+   * THE REFUSAL'S HAS LINE (Iris #/refusal): the address asked, `band/void refused/<code>`, what stands in the way as its tagline.
+   * The cure rides beside it as a call sigil (`cure`), never folded into the line.
+   */
+  hasOf(asked: string): string {
+    return refusalHas(asked, this.reason, this.detail);
+  }
+}
+
+/** A refusal's has line: `<<~ has name=`<asked>` params=`band/void refused/<code> ~ <detail>`>>`. */
+export function refusalHas(asked: string, reason: string, detail: string): string {
+  return hasLine(asked.trim() === "" ? "call" : asked.trim(), [param("band", "void"), param("refused", reason)], detail);
 }
 
 const bare = (address: string): string => bareAddressOf(address) ?? address.replace(/^lar:\/\/\//, "");
@@ -859,25 +875,63 @@ export function reactorArgs(params: Readonly<Record<string, unknown>>, seat: Cal
   return seat.fold ? seat.fold(out) : out;
 }
 
+/** Params joined onto a has line's own, before its tagline: the line still leads with every param the door wrote. */
+function joinParams(has: string, tokens: readonly string[]): string {
+  if (tokens.length === 0) return has;
+  return has.replace(/params=(`{1,3})([\s\S]*?)\1>>$/, (_m, q: string, body: string) => {
+    const cut = body.indexOf(" ~ ");
+    const lead = body.startsWith("~ ") ? 0 : cut;
+    const head = lead < 0 ? body : body.slice(0, lead);
+    const tail = lead < 0 ? "" : body.slice(lead === 0 ? 0 : lead);
+    return `params=${q}${[head.trim(), ...tokens].filter(Boolean).join(" ")}${tail ? (tail.startsWith(" ") ? tail : ` ${tail}`) : ""}${q}>>`;
+  });
+}
+
+/** True where a has line's params (before the tagline) already name a band. */
+const hasBand = (has: string): boolean => {
+  const m = /params=(`{1,3})([\s\S]*?)\1>>$/.exec(has);
+  if (m === null) return false;
+  const body = m[2]!;
+  const cut = body.startsWith("~ ") ? 0 : body.indexOf(" ~ ");
+  return /(^|\s)band\/\S/.test(cut < 0 ? body : body.slice(0, cut));
+};
+
 /**
- * STAMP: the carrier that shaped the answer rides the has line (`carrier/ bag/ base/`) and the answer's `carrier`. A has line
- * already standing takes the params before its tagline; an answer with none gains one naming the address.
+ * THE BAND AN ANSWER RIDES (Iris #/bands, `@lararium/mesh` door-band): the band a door names on its answer (`band`), else
+ * `answered`, since an answer that came back inline carries its outcome. No clock decides it, and absence never reads as a value.
  */
-export function stampAnswer(answer: Record<string, unknown>, address: string, receipt: CallReceipt): Record<string, unknown> {
-  // AN ANSWER THAT ALREADY NAMES ITS CARRIER (the cast names the `#/loop` slot that shaped it) keeps its own, the finer receipt.
-  if (typeof answer["carrier"] === "object" && answer["carrier"] !== null) return answer;
-  const stamps = [param("carrier", receipt.carrier), param("bag", receipt.bag), param("base", receipt.base)].join(" ");
+export function bandOf(answer: Readonly<Record<string, unknown>>): DoorBand {
+  return isDoorBand(answer["band"]) ? answer["band"] : "answered";
+}
+
+/** Which seat ran the door: the registry inside the VM, the host, or a seat's own handler. */
+export type VoiceSeat = "registry" | "host" | "seat";
+
+/**
+ * THE ENVELOPE'S `voice` (Iris #/answer): the door that answered (its address), its office, the seat that ran it, and the
+ * carrier that shaped it. A relay hop rides the same field as a trace; an answer that already names a voice keeps its own.
+ */
+export interface AnswerVoice { readonly name: string; readonly office: "door"; readonly seat: VoiceSeat; readonly uri: string }
+
+/**
+ * STAMP: the carrier that shaped the answer rides the has line (`carrier/ bag/ base/`) and the answer's `carrier`, the band
+ * rides it as `band/<band>` (Iris #/bands), and the envelope names the answering door as `voice`. A has line already standing
+ * takes the params before its tagline; an answer with none gains one naming the address.
+ */
+export function stampAnswer(answer: Record<string, unknown>, address: string, receipt: CallReceipt, seat: VoiceSeat = "registry"): Record<string, unknown> {
+  // AN ANSWER THAT ALREADY NAMES ITS CARRIER (the cast names the `#/loop` slot that shaped it) keeps its own, the finer receipt;
+  // its has line still takes the band, and the envelope its voice.
+  const named = typeof answer["carrier"] === "object" && answer["carrier"] !== null;
+  const band = bandOf(answer);
+  const stamps = named ? [] : [param("carrier", receipt.carrier), param("bag", receipt.bag), param("base", receipt.base)];
   const has = typeof answer["has"] === "string" ? answer["has"] : null;
+  const tokens = has !== null && hasBand(has) ? stamps : [...stamps, param("band", band)];
   const stamped = has === null
-    ? `<<~ has name=\`${address}\` params=\`${stamps}\`>>`
-    : has.replace(/params=(`{1,3})([\s\S]*?)\1>>$/, (_m, q: string, body: string) => {
-      const cut = body.indexOf(" ~ ");
-      const lead = body.startsWith("~ ") ? 0 : cut;
-      const head = lead < 0 ? body : body.slice(0, lead);
-      const tail = lead < 0 ? "" : body.slice(lead === 0 ? 0 : lead);
-      return `params=${q}${[head.trim(), stamps].filter(Boolean).join(" ")}${tail ? (tail.startsWith(" ") ? tail : ` ${tail}`) : ""}${q}>>`;
-    });
-  return { ...answer, has: stamped, carrier: receipt };
+    ? `<<~ has name=\`${address}\` params=\`${tokens.join(" ")}\`>>`
+    : joinParams(has, tokens);
+  const voice: AnswerVoice = { name: address, office: "door", seat, uri: named ? String((answer["carrier"] as { carrier?: unknown }).carrier ?? address) : receipt.carrier };
+  const held = typeof answer["voice"] === "object" && answer["voice"] !== null;
+  return { ...answer, has: stamped, ...(named ? {} : { carrier: receipt }), ...(held ? {} : { voice }) };
 }
 
 /** The answer a host-run (or seat-run) door gives: the plan itself, so that host runs the door with the bound params. */
@@ -885,7 +939,8 @@ export function hostAnswer(plan: CallPlan, receipt: CallReceipt): Record<string,
   // THE HOST RUNS ITS DOOR WITH THE BOUND PARAMS: a dry carry reaches only a door whose line names `dry/walks`, and refuses here
   // otherwise, before the host sees a plan.
   if (isDryPlan(plan) && plan.dryWalks !== true) throw dryUnwalked(plan);
-  return muAnswer(stampAnswer({ handler: plan.seat === true ? "seat" : "host", address: plan.address, params: plan.params }, plan.address, receipt), plan);
+  const seat: VoiceSeat = plan.seat === true ? "seat" : "host";
+  return muAnswer(stampAnswer({ handler: seat, address: plan.address, params: plan.params }, plan.address, receipt, seat), plan);
 }
 
 /** Iris-Sprite's shrine: the machina's deterministic voice, its templates read through the caller's stack (landing 21). */
@@ -935,11 +990,32 @@ export async function voicedAnswer(answer: Record<string, unknown>, reader: Call
   return line === null || line === "" ? answer : { ...answer, human: line };
 }
 
-/** A call refusal in her voice: the code, what stands in the way, the cure; any other fault passes untouched. */
-export async function voicedRefusal(fault: unknown, reader: CallReader, voice: CallVoice | undefined): Promise<unknown> {
-  if (!(fault instanceof CallRefusal)) return fault;
-  const line = await voiceLine(reader, voice, "refusal", { reason: fault.reason, detail: fault.detail, cure: fault.cure ?? "" });
-  return line === null || line === "" ? fault : new CallRefusal(fault.reason, fault.detail, fault.cure, line);
+/**
+ * A refusal in her voice, on the void band: its has line (the address asked, `band/void refused/<code>`, what stands in the
+ * way), the cure as a call sigil, and the line her template renders from them. A door's own refusal (a `VerbRefusal` some
+ * reactor threw) rides the same shape: where the door names no cure, the cure reads the carrier that refused, so a refusal
+ * never strands its reader and never fabricates a fix (Iris #/refusal). Any other fault passes untouched.
+ */
+export async function voicedRefusal(fault: unknown, reader: CallReader, voice: CallVoice | undefined, asked = "", carrier?: string): Promise<unknown> {
+  let refusal: CallRefusal;
+  if (fault instanceof CallRefusal) refusal = fault;
+  else if (isVerbRefusal(fault)) {
+    const prefix = `${fault.reason}: `;
+    const detail = fault.message.startsWith(prefix) ? fault.message.slice(prefix.length) : fault.message;
+    const cure = carrier === undefined ? undefined : cureCall("get", { title: carrier, mu: "relate" });
+    refusal = Object.assign(new CallRefusal(fault.reason, detail, cure, fault.message), carryOwn(fault));
+  } else return fault;
+  const has = refusal.hasOf(asked);
+  const line = await voiceLine(reader, voice, "refusal", { has, reason: refusal.reason, detail: refusal.detail, cure: refusal.cure ?? "" });
+  const out = line === null || line === "" ? refusal : Object.assign(new CallRefusal(refusal.reason, refusal.detail, refusal.cure, line), carryOwn(refusal));
+  return Object.assign(out, { has });
+}
+
+/** A refusal's own fields past the ones a `CallRefusal` sets, so a door's extra facts ride the voiced refusal too. */
+function carryOwn(fault: object): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(fault)) if (!["name", "reason", "detail", "cure", "band", "message", "stack"].includes(k)) out[k] = v;
+  return out;
 }
 
 /** The refusal an address with no reactor and no host door answers. */
@@ -1108,7 +1184,7 @@ export function callFaceOf(wiki: ReaderWiki, door: () => LaresCallDoor | undefin
     if (plan.host) return hostAnswer(plan, receipt);
     const seated = door();
     if (seated === undefined) return { ...hostAnswer(plan, receipt), note: "no host seats $tw.lares.callDoor in this wiki; the plan answers, bound" };
-    return muAnswer(stampAnswer(await seated(plan), plan.address, receipt), plan);
+    return muAnswer(stampAnswer(await seated(plan), plan.address, receipt, "host"), plan);
   };
 }
 

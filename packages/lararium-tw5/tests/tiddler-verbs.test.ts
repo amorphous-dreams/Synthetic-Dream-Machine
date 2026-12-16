@@ -2526,7 +2526,12 @@ describe.skipIf(wikiSkip)(`the machina's voice: answers and refusals render thro
     };
     const plain = await refusalOf();
     expect(plain.reason).toBe("param-unknown");
-    expect(plain.message).toBe(`param-unknown: ${plain.detail}; cure: ${plain.cure}`);
+    // A REFUSAL ANSWERS ON THE VOID BAND (Iris #/refusal): its has line names the address asked, `band/void refused/<code>` and
+    // what stands in the way; the cure follows as a call sigil on its own line.
+    const plainHas = (plain as CallRefusal & { has: string }).has;
+    expect(plain.band).toBe("void");
+    expect(plainHas).toBe(`<<~ has name=\`get\` params=\`band/void refused/param-unknown ~ ${plain.detail}\`>>`);
+    expect(plain.message).toBe(`${plainHas}\n${plain.cure}`);
     // A LAYER ABOVE CANON re-shapes her voice by seating the slot: the next refusal reads the new shape, its code and cure kept.
     const slot = r.engine.wiki.getTiddler(`${IRIS_SHRINE}#/refusal/template`)!.getFieldStrings();
     r.engine.wiki.addTiddler({ ...slot, "$origin-bag": DAEMON, text: "```text/vnd.tiddlywiki template\nrefused/<$text text=<<reason>>/> then <$text text=<<cure>>/>\n```" });
@@ -2550,6 +2555,11 @@ describe.skipIf(wikiSkip)(`the one call: resolve, bind and dispatch through the 
     const seat = (await makeTiddlerGetReactor(r.opts)({ ...A, title: READS_SEAT }, ctx()))["tiddler"] as { hash: string };
     expect(called["carrier"]).toEqual({ carrier: READS_SEAT, bag: CANON, base: seat.hash });
     expect(String(called["has"])).toContain(`carrier/${READS_SEAT} bag/${CANON} base/${seat.hash}`);
+    // EVERY HAS LINE NAMES ITS BAND (Iris #/bands): an inline answer rides `band/answered`, once, before the tagline.
+    expect(String(called["has"]).split(" ~ ")[0]).toContain(`base/${seat.hash} band/answered`);
+    expect(String(called["has"]).match(/band\//g)).toHaveLength(1);
+    // THE ENVELOPE'S VOICE names the door that answered, the seat that ran it, and the carrier that shaped it.
+    expect(called["voice"]).toEqual({ name: READS_SEAT, office: "door", seat: "registry", uri: READS_SEAT });
     // The address and any skin's spelling reach the same door.
     expect(await r.call("lar:///engine.record.reads", { title: "Note 04" })).toMatchObject(plain);
     expect(await r.call("lares get", { title: "Note 04" })).toMatchObject(plain);
