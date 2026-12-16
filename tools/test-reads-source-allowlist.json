@@ -33,6 +33,7 @@
   "packages/lararium-mesh/tests/sensorium-consistency-parity.test.ts",
   "packages/lararium-mesh/tests/session-contract.test.ts",
   "packages/lararium-mesh/tests/unbuilt-laws.test.ts",
+  "packages/lararium-mesh/tests/ward-cosign-gate.test.ts",
   "packages/lararium-mesh/tests/wire-names.test.ts",
   "packages/lararium-node/tests/after-roll-awaited.test.ts",
   "packages/lararium-node/tests/after-roll-chain.test.ts",
@@ -90,6 +91,7 @@
   "packages/lararium-node/tests/wire-legs.test.ts",
   "packages/lararium-node/tests/worker-entry-census.test.ts",
   "packages/lararium-node/tests/workspace-pool.test.ts",
+  "packages/lararium-sensorium/scripts/test_tree_sitter_pins.py",
   "packages/lararium-tw5/tests/canon-mounts-after-ea.test.ts",
   "packages/lararium-tw5/tests/glass-door-census.test.ts",
   "packages/lararium-tw5/tests/grammar-in-a-wiki.test.ts",
@@ -106,6 +108,7 @@
   "packages/lararium-tw5/tests/seed-definition-matches-example.test.ts",
   "packages/lararium-tw5/tests/seed-kupono-cut.test.ts",
   "packages/lararium-tw5/tests/sigil-unslashed-shelf.test.ts",
+  "packages/lararium-tw5/tests/tree-boot-set.test.ts",
   "packages/lararium-tw5/tests/weave.test.ts",
   "packages/lararium-web/tests/genesis-anchor.test.ts",
   "packages/lares-cli/tests/act-verb-timeout.test.ts",
@@ -127,7 +130,6 @@
   "tools/compose-surface-root.test.mjs",
   "tools/e2e-harness-law.test.mjs",
   "tools/forge-launch.test.mjs",
-  "tools/house-canon.test.mjs",
   "tools/mesh-scenarios-probe.test.mjs",
   "tools/summon-launch.test.mjs"
 ]
