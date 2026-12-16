@@ -53,10 +53,10 @@
     },
     {
       "tool": "get",
-      "cli": {"command": "get", "positional": ["filter=[prefix[lar:///ha.ka.ba/kahua/memory/road/]sort[title]]", "limit=5", "aperture=measure"], "options": {}, "flags": {}},
-      "call": {"verb": "get", "params": {"filter": "[prefix[lar:///ha.ka.ba/kahua/memory/road/]sort[title]]", "limit": "5", "aperture": "measure"}},
+      "cli": {"command": "get", "positional": ["filter=[prefix[lar:///ha.ka.ba/memory/road/]sort[title]]", "limit=5", "aperture=measure"], "options": {}, "flags": {}},
+      "call": {"verb": "get", "params": {"filter": "[prefix[lar:///ha.ka.ba/memory/road/]sort[title]]", "limit": "5", "aperture": "measure"}},
       "mcp": {
-        "filter": "[prefix[lar:///ha.ka.ba/kahua/memory/road/]sort[title]]",
+        "filter": "[prefix[lar:///ha.ka.ba/memory/road/]sort[title]]",
         "recipe": "default",
         "limit": 5,
         "collapse": true
@@ -65,17 +65,17 @@
         "verb": "wiki-filter",
         "args": {
           "recipe": "default",
-          "filter": "[prefix[lar:///ha.ka.ba/kahua/memory/road/]sort[title]]",
+          "filter": "[prefix[lar:///ha.ka.ba/memory/road/]sort[title]]",
           "collapse": true,
           "limit": 5
         }
       },
       "output": {
         "recipe": "default",
-        "filter": "[prefix[lar:///ha.ka.ba/kahua/memory/road/]sort[title]]",
+        "filter": "[prefix[lar:///ha.ka.ba/memory/road/]sort[title]]",
         "entries": [
           {
-            "title": "lar:///ha.ka.ba/kahua/memory/road/wave/one",
+            "title": "lar:///ha.ka.ba/memory/road/wave/one",
             "fields": {},
             "bytes": 412,
             "slots": [
@@ -92,7 +92,7 @@
             ]
           },
           {
-            "title": "lar:///ha.ka.ba/kahua/memory/road/wave/two#/entry",
+            "title": "lar:///ha.ka.ba/memory/road/wave/two#/entry",
             "fields": {},
             "bytes": 96
           }
@@ -104,10 +104,10 @@
     },
     {
       "tool": "get",
-      "cli": {"command": "get", "positional": ["filter=[prefix[lar:///ha.ka.ba/kahua/memory/]search:text[ is ]]", "match=/\\b(is|are)\\b/", "context=1"], "options": {}, "flags": {}},
-      "call": {"verb": "get", "params": {"filter": "[prefix[lar:///ha.ka.ba/kahua/memory/]search:text[ is ]]", "match": "/\\b(is|are)\\b/", "context": "1"}},
+      "cli": {"command": "get", "positional": ["filter=[prefix[lar:///ha.ka.ba/memory/]search:text[ is ]]", "match=/\\b(is|are)\\b/", "context=1"], "options": {}, "flags": {}},
+      "call": {"verb": "get", "params": {"filter": "[prefix[lar:///ha.ka.ba/memory/]search:text[ is ]]", "match": "/\\b(is|are)\\b/", "context": "1"}},
       "mcp": {
-        "filter": "[prefix[lar:///ha.ka.ba/kahua/memory/]search:text[ is ]]",
+        "filter": "[prefix[lar:///ha.ka.ba/memory/]search:text[ is ]]",
         "recipe": "default",
         "match": "/\\b(is|are)\\b/",
         "context": 1
@@ -116,17 +116,17 @@
         "verb": "wiki-filter",
         "args": {
           "recipe": "default",
-          "filter": "[prefix[lar:///ha.ka.ba/kahua/memory/]search:text[ is ]]",
+          "filter": "[prefix[lar:///ha.ka.ba/memory/]search:text[ is ]]",
           "match": "/\\b(is|are)\\b/",
           "context": 1
         }
       },
       "output": {
         "recipe": "default",
-        "filter": "[prefix[lar:///ha.ka.ba/kahua/memory/]search:text[ is ]]",
+        "filter": "[prefix[lar:///ha.ka.ba/memory/]search:text[ is ]]",
         "entries": [
           {
-            "title": "lar:///ha.ka.ba/kahua/memory/state/handoff",
+            "title": "lar:///ha.ka.ba/memory/state/handoff",
             "fields": {},
             "lines": [
               {

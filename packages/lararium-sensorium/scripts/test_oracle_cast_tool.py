@@ -89,10 +89,10 @@ def test_the_uncertainty_and_the_pointers_ride_the_wire_to_fill_the_first_slots(
     # The cast lands as an OODA-HA meme: `observe` fills #/observe and `uncertain` fills #/orient beside the asking.
     daemon.output = {"band": "answered", "slots": []}
     _act()(recipe="default", asking="which lane first?", uncertain="two leans, neither grounded",
-           observe="lar:///ha.ka.ba/kahua/memory/plan/x  spirit/lane")
+           observe="lar:///ha.ka.ba/memory/plan/x  spirit/lane")
     args = daemon.wire()["args"]
     assert args["uncertain"] == "two leans, neither grounded"
-    assert args["observe"] == ["lar:///ha.ka.ba/kahua/memory/plan/x", "spirit/lane"]
+    assert args["observe"] == ["lar:///ha.ka.ba/memory/plan/x", "spirit/lane"]
     _act()(recipe="default", asking="which lane first?", observe=["a", " ", "b"])
     assert daemon.wire()["args"]["observe"] == ["a", "b"]
 

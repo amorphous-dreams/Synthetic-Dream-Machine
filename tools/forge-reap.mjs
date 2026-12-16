@@ -12,7 +12,7 @@ import { readBench } from "./forge-bodies.mjs";
 import { surfaceValue } from "./host-house.mjs";
 import { decide, vulcanPass, vulcanWakes, memoryWiki, proposalOf, wakesOf, benchFactTitle, proposalTitle, BENCH_FACT, DISK, KILO_POINTER, PROPOSAL, STREAMS } from "../packages/lararium-tw5/src/vulcan-pass.ts";
 // The body reader stands builtins-only in forge-bodies, so the raise pipes it into a standing forge; forge-reap re-exports it.
-export { bodyEvidence, startOf, processLives, readBench, liveBodies } from "./forge-bodies.mjs";
+export { bodyEvidence, readBench, liveBodies } from "./forge-bodies.mjs";
 
 // THE SUMMONED STREAMS HOLD THE BENCHES (wake.burns.into-the-stream): each stream tiddler a summons or kilo landed carries the msg
 // fields (`subscribable: om`) and, once its keeper answered, the `bench` its body stands in and the `returned` its hum wrote.

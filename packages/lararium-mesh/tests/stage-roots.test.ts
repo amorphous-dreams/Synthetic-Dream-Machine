@@ -18,9 +18,9 @@ describe("the stage root", () => {
     expect(isStageTitle("lar:///ha.ka.ba/memory/x")).toBe(true);
   });
 
-  test("a title under the old layer's prefix reads as no stage title: a plain tiddler any filter reaches by prefix", () => {
-    expect(isStageTitle("lar:///ha.ka.ba/kahua/memory/seat/a/1")).toBe(false);
-    expect(stagePathOf("lar:///ha.ka.ba/kahua/memory/seat/a/1")).toBeNull();
+  test("a title whose memory segment nests below another branch reads as no stage title: the root alone decides", () => {
+    expect(isStageTitle("lar:///ha.ka.ba/lares/memory/seat/a/1")).toBe(false);
+    expect(stagePathOf("lar:///ha.ka.ba/lares/memory/seat/a/1")).toBeNull();
     expect(isStageTitle("lar:///ha.ka.ba/lares/api/x")).toBe(false);
   });
 });
@@ -38,11 +38,13 @@ describe("the shrine's records", () => {
     const fresh = compactionTitle("lares-alpha", "a".repeat(64));
     const returned = residueTitle("lares-alpha", "b".repeat(64));
     const stream = `${STAGE_ROOT}stream/lares-alpha-00001-0a0a0a0a-x`;
-    const all = [fresh, returned, stream, `${STAGE_ROOT}stream/other-00001-0a0a0a0a-x`, "lar:///ha.ka.ba/kahua/memory/stream/lares-alpha-00001-0a0a0a0a-x"];
+    const all = [fresh, returned, stream, `${STAGE_ROOT}stream/other-00001-0a0a0a0a-x`, "lar:///ha.ka.ba/lares/memory/stream/lares-alpha-00001-0a0a0a0a-x"];
     expect(residueOf("lares-alpha", all).sort()).toEqual([fresh, returned, stream].sort());
     expect(isCarry(fresh)).toBe(true);
     expect(residueFilter(["lares-alpha"])).toContain(`[prefix[${STAGE_ROOT}stream/lares-alpha-]]`);
     expect(carryFilter(["lares-alpha"])).toContain(STAGE_ROOT);
-    expect(`${residueFilter(["lares-alpha"])} ${carryFilter(["lares-alpha"])}`).not.toContain("kahua");
+    const prefixes = [...`${residueFilter(["lares-alpha"])} ${carryFilter(["lares-alpha"])}`.matchAll(/\[prefix\[([^\]]*)\]\]/g)].map((m) => m[1]);
+    expect(prefixes.length).toBeGreaterThan(0);
+    for (const prefix of prefixes) expect(prefix.startsWith(STAGE_ROOT), prefix).toBe(true);
   });
 });

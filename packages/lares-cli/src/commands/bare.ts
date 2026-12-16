@@ -8,7 +8,7 @@
  *   half. A field this door cannot read in one cheap step names the door that reads it, never a guess.
  *
  *   THE PINS, layered as TiddlyWiki stacks layers: the house list (canon, lar:///ha.ka.ba/lares/lararium/pins) → the worn
- *   face's own (its daemon wiki, lar:///ha.ka.ba/kahua/lararium/pins). Every pin a runnable call sigil, one per line: a person reads it, a spirit runs it.
+ *   face's own (its daemon wiki's memory stage, lar:///ha.ka.ba/memory/lararium/pins). Every pin a runnable call sigil, one per line: a person reads it, a spirit runs it.
  *
  *   THE KEYS: one line naming the act keywords a call may name (`keys: get= put= … rite= bag= …`). The full door list moved
  *   behind `lares help`.
@@ -47,7 +47,7 @@ import type { HostDoor } from "./act.js";
 /** The carrier the bare door spells, and its pin records. */
 export const BARE_ADDRESS = "lar:///lares.lararium.status";
 export const HOUSE_PINS = "lar:///ha.ka.ba/lares/lararium/pins";
-export const FACE_PINS = "lar:///ha.ka.ba/kahua/lararium/pins";
+export const FACE_PINS = "lar:///ha.ka.ba/memory/lararium/pins";
 
 /** What the bare door reads of the world; a test seats its own. */
 export interface HouseReaders {

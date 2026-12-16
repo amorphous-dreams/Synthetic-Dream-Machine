@@ -79,8 +79,8 @@ describe("e2e/session-wears-the-lit-face", () => {
  *   RA3 RED: a shut target refuses `face-not-open`, and a write naming another face refuses `cross-face-write-refused`
  */
 describe("e2e/two-face-walk: a lit sibling writes into its own layers while another face stands worn", () => {
-  const MEME = "lar:///ha.ka.ba/kahua/memory/walk/sibling-lane";
-  const WORN_MEME = "lar:///ha.ka.ba/kahua/memory/walk/worn-lane";
+  const MEME = "lar:///ha.ka.ba/memory/walk/sibling-lane";
+  const WORN_MEME = "lar:///ha.ka.ba/memory/walk/worn-lane";
   const TID = "$:/walk/sibling-engine";
   const memeText = (uri: string, word: string): string =>
     `<<^ code=\`&#x0001;\` from=\`?\` to=\`${uri}\`>>\n<<^ code=\`&#x0002;\`>>\n\n\`\`\`toml meta\nuri-path = "${uri.replace("lar:///", "")}"\n\`\`\`\n\n` +
@@ -237,8 +237,8 @@ describe("e2e/two-face-walk: a lit sibling writes into its own layers while anot
 
   test("W4 CONTROL: a face that stands shut refuses `face-not-open` on a meme put and a record put, and nothing writes", async () => {
     const file = join(scratch, "shut-lane.mem");
-    writeFileSync(file, memeText("lar:///ha.ka.ba/kahua/memory/walk/shut-lane", "Shut"));
-    const meme = await walk.cli(["put", "title=lar:///ha.ka.ba/kahua/memory/walk/shut-lane", "recipe=default", `file=${file}`, "face=7", "json=true"]);
+    writeFileSync(file, memeText("lar:///ha.ka.ba/memory/walk/shut-lane", "Shut"));
+    const meme = await walk.cli(["put", "title=lar:///ha.ka.ba/memory/walk/shut-lane", "recipe=default", `file=${file}`, "face=7", "json=true"]);
     expect(meme.code).not.toBe(0);
     expect(errCode(meme), out(meme)).toBe("face-not-open");
     const tid = await walk.cli(["put", "title=$:/walk/shut-engine", "recipe=default", "text=x", "create=true", "face=7", "json=true"]);
@@ -270,7 +270,7 @@ describe("e2e/two-face-walk: a lit sibling writes into its own layers while anot
   }, 180_000);
 
   test("RA2 RED: a title only in face 1's personal layer never answers a visit, and its personal bag refuses cross-face-private", async () => {
-    const PRIVATE = "lar:///ha.ka.ba/kahua/memory/walk/sibling-private";
+    const PRIVATE = "lar:///ha.ka.ba/memory/walk/sibling-private";
     const PERSONAL = "lar:///ha.ka.ba/wikis/daemon/personal";
     const file = join(scratch, "sibling-private.mem");
     writeFileSync(file, memeText(PRIVATE, "Private"));
@@ -292,7 +292,7 @@ describe("e2e/two-face-walk: a lit sibling writes into its own layers while anot
     expect(named.code).not.toBe(0);
     expect(out(named), "naming the personal bag refuses before any read").toContain("cross-face-private");
     // The worn face's own personal layer never answers face 1's visit either (Sol H1: the mount's view, never its own engine).
-    const WORN_PRIVATE = "lar:///ha.ka.ba/kahua/memory/walk/worn-private";
+    const WORN_PRIVATE = "lar:///ha.ka.ba/memory/walk/worn-private";
     const wornFile = join(scratch, "worn-private.mem");
     writeFileSync(wornFile, memeText(WORN_PRIVATE, "WornPrivate"));
     const wornPut = await walk.cli(["put", `title=${WORN_PRIVATE}`, `bag=${PERSONAL}`, `file=${wornFile}`, "because=custody", "json=true"]);
@@ -355,13 +355,13 @@ describe("e2e/two-face-walk: a lit sibling writes into its own layers while anot
     const locked = await door.unlockTestCustody(walk.root, "lock", 1);
     expect(locked, JSON.stringify(locked)).toMatchObject({ locked: true, face: 1 });
     const file = join(scratch, "closed-lane.mem");
-    writeFileSync(file, memeText("lar:///ha.ka.ba/kahua/memory/walk/closed-lane", "Closed"));
-    const shut = await walk.cli(["put", "title=lar:///ha.ka.ba/kahua/memory/walk/closed-lane", `bag=${siblingBag}`, `file=${file}`, "face=1", "because=sibling-lane", "json=true"]);
+    writeFileSync(file, memeText("lar:///ha.ka.ba/memory/walk/closed-lane", "Closed"));
+    const shut = await walk.cli(["put", "title=lar:///ha.ka.ba/memory/walk/closed-lane", `bag=${siblingBag}`, `file=${file}`, "face=1", "because=sibling-lane", "json=true"]);
     expect(shut.code, out(shut)).not.toBe(0);
     expect(["face-not-open", "face-closing"], out(shut)).toContain(errCode(shut));
     const wornFile = join(scratch, "worn-after-close.mem");
-    writeFileSync(wornFile, memeText("lar:///ha.ka.ba/kahua/memory/walk/worn-after-close", "Worn"));
-    const worn = await walk.cli(["put", "title=lar:///ha.ka.ba/kahua/memory/walk/worn-after-close", "recipe=default", `file=${wornFile}`, "json=true"]);
+    writeFileSync(wornFile, memeText("lar:///ha.ka.ba/memory/walk/worn-after-close", "Worn"));
+    const worn = await walk.cli(["put", "title=lar:///ha.ka.ba/memory/walk/worn-after-close", "recipe=default", `file=${wornFile}`, "json=true"]);
     expect(worn.code, out(worn)).toBe(0);
     // The light again: the unlock lights the sibling under a fresh opening, and its lane takes a write.
     await door.unlockTestCustody(walk.root, "unlock", 0);
@@ -393,7 +393,7 @@ describe("e2e/two-face-walk: a lit sibling writes into its own layers while anot
     expect(await awaitRendezvous(walk), walk.bootLog().slice(-800)).toBe(true);
     expect(await wornBagOf(walk), "face 1 never stood worn before the stop").toBe(siblingBag);
     // THE LIT SIBLING WRITES BEFORE THE STOP: face 0, lit beside the worn face 1, lands a meme in its own layer.
-    const SIB_MEME = "lar:///ha.ka.ba/kahua/memory/walk/sibling-before-stop";
+    const SIB_MEME = "lar:///ha.ka.ba/memory/walk/sibling-before-stop";
     const sibFile = join(scratch, "sibling-before-stop.mem");
     writeFileSync(sibFile, memeText(SIB_MEME, "Before-stop"));
     const sibPut = await walk.cli(["put", `title=${SIB_MEME}`, `bag=${faceZeroBag}`, `file=${sibFile}`, "face=0", "because=sibling-lane", "json=true"]);

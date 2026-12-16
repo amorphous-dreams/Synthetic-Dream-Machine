@@ -27,6 +27,7 @@ import { hostname } from "node:os";
 import { join } from "node:path";
 import { envValue, surfaceEnvPath } from "./surface-env.js";
 import { standingPath, standingVerdict } from "@lararium/mesh/rendezvous-path";
+import { ownerStanding, processLives } from "@lararium/mesh/owner-lives";
 import { faceStandsOnDisk } from "./floor-cure.js";
 import { larBootstrapPath, larDataDir, larRoot } from "./env.js";
 import { udsAlive } from "./local-connector.js";
@@ -45,20 +46,6 @@ export function readStandingMarker(): string | null {
 /** The porch keeper's owner record under a house root: `<house>/run/porch/keeper.owner` (tools/porch-keeper.mjs `porchRun`). */
 export const porchOwnerPath = (house: string): string => join(house, "run", "porch", "keeper.owner");
 
-/** The kernel's start tick for a pid (`/proc/<pid>/stat` field 22), or null where none reads. */
-function startTick(pid: number): string | null {
-  try { const stat = readFileSync(`/proc/${pid}/stat`, "utf8"); return stat.slice(stat.lastIndexOf(")") + 2).split(" ")[19] ?? null; }
-  catch { return null; }
-}
-
-/** The kernel's word on a pid under its start tick: a recycled pid reads dead; no clock decides. */
-function keeperLives(pid: number, start: string | null): boolean {
-  try { process.kill(pid, 0); } catch (err) { if ((err as NodeJS.ErrnoException).code !== "EPERM") return false; }
-  if (start === null) return true;
-  const now = startTick(pid);
-  return now === null || now === String(start);
-}
-
 /** The host house root: LAR_ROOT where named, else LARES_HOUSE (the environment, else the operator's surface env file). */
 function hostHouse(): string | null {
   const lar = process.env["LAR_ROOT"]?.trim();
@@ -75,19 +62,17 @@ function hostHouse(): string | null {
  * `porch: standing (keeper <pid>)` or `porch: dark (<why>)`.
  */
 export function readPorchStanding(house: string | null = hostHouse(), read: (path: string) => string = (p) => readFileSync(p, "utf8"),
-  lives: (pid: number, start: string | null) => boolean = keeperLives, host: string = hostname(), roomStands: (path: string) => boolean = existsSync): string {
+  lives: (pid: number, start: string | null) => boolean = processLives, host: string = hostname(), roomStands: (path: string) => boolean = existsSync): string {
   if (house === null || house === "") return "porch: unread (no house root named)";
   // A seat inside a container (the vessel, the forge) holds no run room: the porch reads on the host alone, never dark from here.
   if (!roomStands(join(house, "run"))) return "porch: unread (no run room here; the porch reads on the host)";
   let raw: string;
   try { raw = read(porchOwnerPath(house)); } catch { return "porch: dark (no keeper stood; the next raise stands one)"; }
-  let rec: { readonly pid?: unknown; readonly start?: unknown; readonly host?: unknown } | null;
-  try { rec = JSON.parse(raw) as { readonly pid?: unknown; readonly start?: unknown; readonly host?: unknown } | null; } catch { rec = null; }
-  const pid = rec !== null && typeof rec === "object" && typeof rec.pid === "number" ? rec.pid : null;
-  if (rec === null || pid === null) return "porch: dark (its owner record reads unreadable)";
-  if (rec.host !== host) return `porch: dark (its owner record names host ${String(rec.host)}, unprobed here)`;
-  const start = typeof rec.start === "string" ? rec.start : null;
-  return lives(pid, start) ? `porch: standing (keeper ${pid})` : `porch: dark (keeper ${pid} gone; the next raise stands one)`;
+  const owner = ownerStanding(raw, host, lives);
+  if (owner.state === "unreadable") return "porch: dark (its owner record reads unreadable)";
+  if (owner.state === "foreign") return `porch: dark (its owner record names host ${String(owner.record.host)}, unprobed here)`;
+  const { pid } = owner.record;
+  return owner.state === "lives" ? `porch: standing (keeper ${pid})` : `porch: dark (keeper ${pid} gone; the next raise stands one)`;
 }
 
 /** What the verdict reads: whether a vessel answers, the standing it published, and whether a face stands on disk. */

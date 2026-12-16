@@ -16,15 +16,15 @@ describe("bands ride the has line", () => {
   test("an inline answer rides band/answered, after the carrier stamps and before the tagline", () => {
     const out = stampAnswer({ has: "<<~ has name=`Note` params=`bytes/4 ~ a note`>>" }, "lar:///engine.record.reads", RECEIPT);
     expect(out["has"]).toBe("<<~ has name=`Note` params=`bytes/4 carrier/lar:///engine.record.reads bag/canon base/sha256-ab band/answered ~ a note`>>");
-    expect(out["voice"]).toEqual({ name: "lar:///engine.record.reads", office: "door", seat: "registry", uri: RECEIPT.carrier });
+    expect(out).not.toHaveProperty("voice");
   });
 
   test("a door that names its band keeps it; an answer with no has line gains one carrying the band", () => {
     expect(bandOf({ band: "asks" })).toBe("asks");
     expect(bandOf({ band: "timed-out" })).toBe("answered");
     const owed = stampAnswer({ band: "owed" }, "lar:///engine.record.puts", RECEIPT, "host");
-    expect(owed["has"]).toBe("<<~ has name=`lar:///engine.record.puts` params=`carrier/lar:///engine.record.reads bag/canon base/sha256-ab band/owed`>>");
-    expect((owed["voice"] as { seat: string }).seat).toBe("host");
+    expect(owed["has"]).toBe("<<~ has name=`lar:///engine.record.puts` params=`carrier/lar:///engine.record.reads bag/canon base/sha256-ab band/owed seat/host`>>");
+    expect(owed).not.toHaveProperty("voice");
   });
 
   test("a has line already naming a band takes none twice; a cast naming its own carrier still takes the band", () => {
@@ -33,6 +33,14 @@ describe("bands ride the has line", () => {
     const cast = stampAnswer({ has: "<<~ has name=`c` params=`n/1`>>", carrier: { carrier: "slot#/loop", bag: "b", base: "h" } }, "a", RECEIPT);
     expect(cast["has"]).toBe("<<~ has name=`c` params=`n/1 band/answered`>>");
     expect(cast["carrier"]).toEqual({ carrier: "slot#/loop", bag: "b", base: "h" });
+  });
+
+  test("a seat run past the registry rides the has line once, before the tagline; a has line naming its seat keeps it", () => {
+    const seated = stampAnswer({ has: "<<~ has name=`s` params=`n/1 ~ a seat's answer`>>" }, "a", RECEIPT, "seat");
+    expect(seated["has"]).toBe("<<~ has name=`s` params=`n/1 carrier/lar:///engine.record.reads bag/canon base/sha256-ab band/answered seat/seat ~ a seat's answer`>>");
+    const kept = stampAnswer({ has: "<<~ has name=`s` params=`seat/relay band/asks`>>" }, "a", RECEIPT, "host");
+    expect(String(kept["has"]).match(/seat\//g)).toHaveLength(1);
+    expect(String(kept["has"])).toContain("seat/relay");
   });
 });
 

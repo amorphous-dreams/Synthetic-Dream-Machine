@@ -23,8 +23,8 @@ function pool(): string {
 }
 
 const RECORDS = [
-  { title: "lar:///ha.ka.ba/kahua/memory/work/drill", fields: { title: "lar:///ha.ka.ba/kahua/memory/work/drill", text: "! Drill\n", tags: "a b" } },
-  { title: "lar:///ha.ka.ba/kahua/memory/work/drill#/kulana", fields: { title: "lar:///ha.ka.ba/kahua/memory/work/drill#/kulana", text: "!! Open\n" } },
+  { title: "lar:///ha.ka.ba/memory/work/drill", fields: { title: "lar:///ha.ka.ba/memory/work/drill", text: "! Drill\n", tags: "a b" } },
+  { title: "lar:///ha.ka.ba/memory/work/drill#/kulana", fields: { title: "lar:///ha.ka.ba/memory/work/drill#/kulana", text: "!! Open\n" } },
 ];
 
 describe("pin before ash", () => {
@@ -45,14 +45,14 @@ describe("pin before ash", () => {
   it("leaves another writer's dirt out of its commit and pins its own candidate paths with the ash", () => {
     const dir = pool();
     writeFileSync(join(dir, "wikis", "daemon", "note.tid"), "title: note\n\nmoved\n");
-    const own = join(dir, "wikis", "daemon", "ha.ka.ba", "kahua", "memory", "work");
+    const own = join(dir, "wikis", "daemon", "ha.ka.ba", "memory", "work");
     mkdirSync(own, { recursive: true });
     writeFileSync(join(own, "drill.tid"), "title: drill\n\nown\n");
     const pinned = pinAsh(dir, ashManifest("drill-2", RECORDS, ["t"]));
     expect(pinned.ok).toBe(true);
     if (!pinned.ok) return;
     const files = runGit(["show", "--name-only", "--format=", pinned.sha], dir).stdout.trim().split("\n").sort();
-    expect(files).toEqual(["ash/drill-2.json", "wikis/daemon/ha.ka.ba/kahua/memory/work/drill.tid"]);
+    expect(files).toEqual(["ash/drill-2.json", "wikis/daemon/ha.ka.ba/memory/work/drill.tid"]);
     expect(runGit(["status", "--porcelain"], dir).stdout.trimEnd()).toBe(" M wikis/daemon/note.tid");
   });
 
@@ -89,7 +89,7 @@ describe("verified restore", () => {
     const live = wiki(RECORDS);
     const captured = captureFamily(live, [BASE]);
     expect(captured.ok && captured.records.map((r) => r.title)).toEqual([BASE, SLOT]);
-    const gone = captureFamily(live, ["lar:///ha.ka.ba/kahua/memory/work/none"]);
+    const gone = captureFamily(live, ["lar:///ha.ka.ba/memory/work/none"]);
     expect(gone.ok === false && gone.code).toBe("record-absent");
   });
 
@@ -223,8 +223,8 @@ describe("reachability gates the burn", () => {
 });
 
 describe("Aftermath rechecks and resumes from the immutable ash", () => {
-  const first = "lar:///ha.ka.ba/kahua/memory/residue/ferry/a";
-  const second = "lar:///ha.ka.ba/kahua/memory/residue/ferry/b";
+  const first = "lar:///ha.ka.ba/memory/residue/ferry/a";
+  const second = "lar:///ha.ka.ba/memory/residue/ferry/b";
   const seed = [first, second].map(title => ({ title, fields: { title, text: "whole provenance", "memory-kind": "log" } }));
   function staged() {
     const w = wiki(seed);
@@ -300,10 +300,10 @@ describe("decision evidence stays separate from disposal", () => {
 });
 
 describe("a burn takes its paperwork", () => {
-  const a = "lar:///ha.ka.ba/kahua/memory/residue/ferry/a";
-  const req = "lar:///ha.ka.ba/kahua/memory/aftermath/ferry";
+  const a = "lar:///ha.ka.ba/memory/residue/ferry/a";
+  const req = "lar:///ha.ka.ba/memory/aftermath/ferry";
   const yes = `${req}/yes/1`;
-  const inv = "lar:///ha.ka.ba/kahua/memory/aftermath-invitation/ferry";
+  const inv = "lar:///ha.ka.ba/memory/aftermath-invitation/ferry";
   const rec = (title: string, text: string) => ({ title, fields: { title, text, "memory-kind": "log" } });
   function staged() {
     const w = wiki([rec(a, "leaf"), rec(req, "[]"), rec(yes, "yes"), rec(inv, "inv")]);

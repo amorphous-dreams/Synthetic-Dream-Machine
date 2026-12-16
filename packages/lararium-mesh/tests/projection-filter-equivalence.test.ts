@@ -20,9 +20,9 @@ describe("projection filters hold operator preferences only", () => {
   test("a mirror's temp class can withhold house config while custom operator filters stay available", () => {
     const tempConfig = "lar:///ha.ka.ba/lararium/config/projection";
     expect(projectionWithheld(tempConfig, ["temp"])).toBe(true);
-    expect(projectionWithheld("lar:///ha.ka.ba/kahua/memory", [], (title) => title === projectionFilterTitle("temp") ? "[prefix[lar:///ha.ka.ba/kahua/]]" : undefined)).toBe(false);
-    const custom = (title: string) => title === "$:/config/lares/ProjectionFilter" ? "[prefix[lar:///ha.ka.ba/kahua/]]" : undefined;
-    expect(projectionWithheld("lar:///ha.ka.ba/kahua/memory", [], custom)).toBe(true);
+    expect(projectionWithheld("lar:///ha.ka.ba/memory/state/a", [], (title) => title === projectionFilterTitle("temp") ? "[prefix[lar:///ha.ka.ba/memory/]]" : undefined)).toBe(false);
+    const custom = (title: string) => title === "$:/config/lares/ProjectionFilter" ? "[prefix[lar:///ha.ka.ba/memory/]]" : undefined;
+    expect(projectionWithheld("lar:///ha.ka.ba/memory/state/a", [], custom)).toBe(true);
   });
 
   test("the temp class filter selects only its configured house config path", () => {

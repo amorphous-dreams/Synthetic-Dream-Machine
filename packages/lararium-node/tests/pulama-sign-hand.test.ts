@@ -47,8 +47,8 @@ afterEach(async () => { await fx?.drop(); fx = null; for (const d of dirs.splice
 async function liftBody(over: Partial<Record<string, unknown>> = {}): Promise<KahuaActBody> {
   const key = (await ed25519VerifyingKeyFromSeed(SEED)).toLowerCase();
   return kahuaActBody({
-    group: GROUP, act: "lift", epoch: 0, title: "lar:///ha.ka.ba/kahua/memory/note", text: "a note", fields: {}, parent: null,
-    origin: { seat: key, device: "d".repeat(64), session: "cli:sign-hand" }, taint: [], sources: [{ title: "lar:///ha.ka.ba/kahua/memory/note", revision: "r" }],
+    group: GROUP, act: "lift", epoch: 0, title: "lar:///ha.ka.ba/memory/note", text: "a note", fields: {}, parent: null,
+    origin: { seat: key, device: "d".repeat(64), session: "cli:sign-hand" }, taint: [], sources: [{ title: "lar:///ha.ka.ba/memory/note", revision: "r" }],
     ...over,
   } as Parameters<typeof kahuaActBody>[0]);
 }

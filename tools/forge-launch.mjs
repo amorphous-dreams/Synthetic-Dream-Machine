@@ -9,7 +9,8 @@ import { fileURLToPath } from "node:url";
 import { existsSync, watch } from "node:fs";
 import { hostname } from "node:os";
 import { run, LAUNCH_CAPS, bearingWord, streamAddressOf, wakeLineOfStream, wakeOfLine } from "./summon-launch.mjs";
-import { reap, readBench, processLives, startOf } from "./forge-reap.mjs";
+import { reap, readBench } from "./forge-reap.mjs";
+import { ownerStanding, processLives, startOf } from "../packages/lararium-mesh/src/owner-lives.ts";
 import { talosWalk, forgeHands } from "./talos-land.mjs";
 import { askOf as recordAskOf } from "../packages/lararium-tw5/src/vulcan-pass.ts";
 
@@ -43,11 +44,7 @@ const HOST = hostname();
 export const ownerRecord = (host = HOST, pid = process.pid, start = startOf(pid)) => JSON.stringify({ pid, start, host });
 /** Does the process an owner record names still hold its act? An unreadable record (a holder mid-write) and a foreign host read live. */
 export function ownerLives(raw, { host = HOST, probe = processLives } = {}) {
-  let rec = null;
-  try { rec = JSON.parse(raw); } catch { /* an unreadable record */ }
-  if (!rec || typeof rec.pid !== "number") return true;
-  if (rec.host !== host) return true;
-  return probe(rec.pid, rec.start ?? null);
+  return ownerStanding(raw, host, probe).state !== "gone";
 }
 
 // The mirror lock covers one short git act (fetch, ref reads, worktree add or remove), never an install. A peer waits for it
