@@ -3,7 +3,7 @@
 // `lares rite kukulu` once per head, never while a rite runs, never while a body breathes where the forge image moves.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { raiseAnswer, raiseGate, raiseKeeper, raiseMoved, riteOf, RAISE_DIR } from './vulcan-raise.mjs';
+import { landArgs, owedOf, raiseAnswer, raiseGate, raiseKeeper, raiseMoved, riteOf, RAISE_DIR } from './vulcan-raise.mjs';
 import { raiseWakes } from './porch-keeper.mjs';
 import { HOUSE_FACT, RAISE, TRUNK_FACT, memoryWiki, raiseProposalOf, vulcanPass } from '../packages/lararium-tw5/src/vulcan-pass.ts';
 
@@ -96,4 +96,63 @@ test('a house already on the trunk asks no raise and runs no rite', async () => 
 test('the proposal the hand answers stands in the one msg shape the pass writes', () => {
   const p = raiseProposalOf({ head: HEAD }, { revision: OLD });
   assert.deepEqual([p['msg-to'], p.listenable, p.subscribable, p.place], ['lar:///ha.ka.ba/lararium/house', 'trunk-landed', 'raise', 'host-seat']);
+});
+
+// ── vulcan.lands.its-faces: phase 8 left the faces' tesserae begun and unlanded (live three times at a seat with no terminal; the
+// raise hand at 417f2af7004c) and the house opened only after a hand landed each by the rite's words. The hand now lands them.
+const T0 = '0'.repeat(63) + 'a', T1 = '1'.repeat(63) + 'b', IMG = 'sha256:' + 'c'.repeat(64);
+const OWED = [{ face: 'h0', tessera: T0, head: HEAD, image: IMG, ordinal: 0 }, { face: 'h1', tessera: T1, head: HEAD, image: IMG, ordinal: 1 }];
+
+test("the owed landing reads in the rite's own words", () => {
+  assert.deepEqual(owedOf({ owed: [...OWED, { tessera: 'nope' }] }), OWED);
+  assert.deepEqual(owedOf(null), []);
+  assert.deepEqual(landArgs(OWED[1]), ['rite', 'land', `tessera=${T1}`, `head=${HEAD}`, `image=${IMG}`, 'face=1']);
+});
+
+function landingHouse({ kukulu, lands }) {
+  const h = house({ kukulu: { ok: true } });
+  const calls = [];
+  let worn = 0;
+  h.keeper = raiseKeeper({
+    read: async (t) => h.wiki.get(t) ?? null,
+    put: async (t, f) => { h.wiki.put({ ...(h.wiki.get(t) ?? {}), ...f, title: t }); vulcanPass(h.wiki); },
+    trunk: async () => HEAD, house: async () => h.state.stands, rite: async () => null, forgeMoves: async () => false, bodies: async () => [],
+    kukulu: async () => { h.state.rites++; h.state.stands = HEAD; return kukulu; },
+    land: async (o) => { calls.push(landArgs(o).join(' ')); return lands(o, worn); },
+    wear: async () => { worn++; return true; },
+    say: (line) => h.state.lines.push(line),
+  });
+  return { ...h, calls, worn: () => worn };
+}
+
+test('RED: a rite stopped at phase 8 (rite-land-differs) with halves owed: the hand lands each by its words and answers raised', async () => {
+  const h = landingHouse({ kukulu: { ok: false, why: 'kūkulu: step-in · phase 8-rite-land', data: { begun: true, landed: false, refusal: 'rite-land-differs', owed: OWED } }, lands: () => ({ ok: true, par: true }) });
+  const r = await h.keeper.reconcile();
+  assert.equal(r.outcome, 'raised', 'the faces landed, so the raise reads whole');
+  assert.deepEqual(h.calls, [`rite land tessera=${T0} head=${HEAD} image=${IMG} face=0`, `rite land tessera=${T1} head=${HEAD} image=${IMG} face=1`]);
+  assert.equal(h.wiki.get(RAISE).answer, `raised ${HEAD.slice(0, 10)}`);
+  assert.match(h.wiki.get(RAISE).why, /the hand landed h0, h1 by the rite's words/);
+});
+
+test('RED: the fresh vessel answers vessel-locked: the hand wears once and lands; the rite that awaited the unlock answers raised only after the landing', async () => {
+  const h = landingHouse({ kukulu: { ok: true, data: { begun: true, landed: false, awaits: 'unlock', owed: OWED } }, lands: (_o, worn) => (worn === 0 ? { ok: false, code: 'vessel-locked', message: 'shut' } : { ok: true, par: true }) });
+  await h.keeper.reconcile();
+  assert.equal(h.worn(), 1, 'one wear, never a loop');
+  assert.equal(h.calls.length, 3, 'the first landing again after the wear, then the second');
+  assert.equal(h.wiki.get(RAISE).answer, `raised ${HEAD.slice(0, 10)}`);
+});
+
+test('RED: a landing that still refuses answers refused, naming the face and its refusal; one off par refuses too', async () => {
+  const h = landingHouse({ kukulu: { ok: false, why: 'x', data: { owed: OWED } }, lands: (o) => (o.face === 'h1' ? { ok: false, code: 'rite-land-differs', message: 'another image' } : { ok: true, par: true }) });
+  await h.keeper.reconcile();
+  assert.match(h.wiki.get(RAISE).answer, /^refused the landing of h1 \(tessera 111111111111\) refused rite-land-differs: another image/);
+  const off = landingHouse({ kukulu: { ok: false, why: 'x', data: { owed: OWED } }, lands: () => ({ ok: true, par: false }) });
+  await off.keeper.reconcile();
+  assert.match(off.wiki.get(RAISE).answer, /read no par/);
+});
+
+test('CONTROL: a rite that names nothing owed lands nothing; its own answer stands', async () => {
+  const h = landingHouse({ kukulu: { ok: false, why: 'the fast-forward refused', data: { begun: false } }, lands: () => assert.fail('nothing owed lands') });
+  await h.keeper.reconcile();
+  assert.equal(h.wiki.get(RAISE).answer, 'refused the fast-forward refused');
 });

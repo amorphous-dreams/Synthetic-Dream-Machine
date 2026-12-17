@@ -15,6 +15,12 @@
  *   otherwise `lares rite kukulu` runs ONCE for the head -> `raised <rev>` (the revision the house then stands on) or
  *       `refused <why>`; either answer breathes `answered`, and the hand never runs the rite for that head again.
  *
+ * THE FACES LAND (vulcan.lands.its-faces): a rite that stood the vessel and stopped at phase 8 (rite-land) with begun halves
+ * unlanded names each in its answer (`owed`: tessera, the begun half's head and image, its face). The hand lands each by those
+ * words (`lares rite land tessera=… head=… image=… face=…`); where the fresh vessel answers `vessel-locked` it wears once
+ * (`lares wear`, which dials the pūlama) and lands again. Every landing at par answers raised; any other answers refused, naming
+ * the landing that refused. The hand never begins, never abandons, and lands nothing the rite did not name.
+ *
  *   LAR_ROOT=<house> node tools/vulcan-raise.mjs [checkout=<dir>]   one reconcile, its lines on stdout
  */
 import { execFile } from 'node:child_process';
@@ -50,10 +56,39 @@ export function raiseGate({ head, house, rite, forgeMoves, bodies, pending = fal
   return { act: 'raise' };
 }
 
-/** The answer one kūkulu run lands. Pure. */
-export function raiseAnswer({ head, ran, house }) {
-  if (!ran.ok) return { breath: 'answered', answer: `refused ${ran.why}`, why: `lares rite kukulu for ${short(head)} stopped` };
-  return { breath: 'answered', answer: `raised ${short(house) || 'unread'}`, why: sameRevision(head, house) ? `the house stands on ${short(head)}` : `the rite ran; the house reads ${short(house) || 'unread'} against the head ${short(head)}` };
+/** The answer one kūkulu run lands (`landed`: the hand's landing of the halves the rite named owed, where it ran one). Pure. */
+export function raiseAnswer({ head, ran, house, landed = null }) {
+  if (landed !== null && !landed.ok) return { breath: 'answered', answer: `refused ${landed.why}`, why: `lares rite kukulu for ${short(head)} stopped at its landing, and the hand's landing refused` };
+  if (!ran.ok && landed === null) return { breath: 'answered', answer: `refused ${ran.why}`, why: `lares rite kukulu for ${short(head)} stopped` };
+  const hand = landed === null ? '' : `; the hand landed ${landed.landed.join(', ')} by the rite's words`;
+  return { breath: 'answered', answer: `raised ${short(house) || 'unread'}`, why: `${sameRevision(head, house) ? `the house stands on ${short(head)}` : `the rite ran; the house reads ${short(house) || 'unread'} against the head ${short(head)}`}${hand}` };
+}
+
+/** The halves a kūkulu answer names owed at its landing (phase 8), each with a tessera; empty where it names none. Pure. */
+export const owedOf = (data) => (Array.isArray(data?.owed) ? data.owed.filter((o) => o && typeof o.tessera === 'string' && /^[0-9a-f]{64}$/.test(o.tessera)) : []);
+
+/** One owed half's landing, in the rite's own words. Pure. */
+export const landArgs = (o) => ['rite', 'land', `tessera=${o.tessera}`, ...(o.head ? [`head=${o.head}`] : []), ...(o.image ? [`image=${o.image}`] : []), ...(Number.isInteger(o.ordinal) ? [`face=${o.ordinal}`] : [])];
+
+/**
+ * THE HAND LANDS WHAT THE RITE NAMED: each owed half in turn (`land(o)` -> {ok, par, code, message}); a `vessel-locked` answer
+ * wears once (`wear()` -> bool) and lands that half again. Answers {ok, landed: faces, why}. Ports only; no clock.
+ */
+export async function landOwed(owed, { land, wear }) {
+  const landed = [];
+  let worn = false;
+  for (const o of owed) {
+    let r = await land(o).catch((e) => ({ ok: false, code: 'land-unreached', message: lastLine(e) }));
+    if (!r.ok && r.code === 'vessel-locked' && !worn) {
+      worn = true;
+      if (await wear().catch(() => false)) r = await land(o).catch((e) => ({ ok: false, code: 'land-unreached', message: lastLine(e) }));
+    }
+    const face = o.face ?? (Number.isInteger(o.ordinal) ? `h${o.ordinal}` : o.tessera.slice(0, 12));
+    if (!r.ok) return { ok: false, landed, why: `the landing of ${face} (tessera ${o.tessera.slice(0, 12)}) refused ${r.code ?? ''}: ${String(r.message ?? '').slice(0, 160)}`.replace(/\s+/g, ' ') };
+    if (r.par !== true) return { ok: false, landed, why: `the landing of ${face} (tessera ${o.tessera.slice(0, 12)}) read no par` };
+    landed.push(face);
+  }
+  return { ok: true, landed, why: '' };
 }
 
 /**
@@ -62,7 +97,7 @@ export function raiseAnswer({ head, ran, house }) {
  * word|null, `forgeMoves(head)` -> bool|null, `bodies()` -> string[]|null, `kukulu()` -> {ok, why}, `say(line)`.
  */
 export function raiseKeeper(ports) {
-  const { read, put, trunk, house, rite, forgeMoves, bodies, kukulu, say = (line) => console.log(`vulcan-raise: ${line}`) } = ports;
+  const { read, put, trunk, house, rite, forgeMoves, bodies, kukulu, land = null, wear = async () => false, say = (line) => console.log(`vulcan-raise: ${line}`) } = ports;
   const ran = new Set();
   const once = async () => {
     const [head, rev] = [await trunk().catch(() => null), await house().catch(() => null)];
@@ -85,12 +120,20 @@ export function raiseKeeper(ports) {
     await put(RAISE, { answer: `raising ${short(open.head)}` });
     say(`${short(open.head)}: lares rite kukulu runs`);
     const r = await kukulu().catch((error) => ({ ok: false, why: lastLine(error) }));
+    // PHASE 8 LEFT HALVES OWED: the hand lands each by the rite's own words, then reads the house.
+    const owed = land ? owedOf(r.data) : [];
+    let landed = null;
+    if (owed.length > 0) {
+      say(`${short(open.head)}: the rite left ${owed.length} begun half(s) unlanded (${r.data?.refusal ?? r.data?.awaits ?? 'owed'}); the hand lands each by its words`);
+      landed = await landOwed(owed, { land, wear });
+      say(`${short(open.head)}: ${landed.ok ? `landed ${landed.landed.join(', ')} at par` : landed.why}`);
+    }
     const after = await house().catch(() => null);
-    const answer = raiseAnswer({ head: open.head, ran: r, house: after });
+    const answer = raiseAnswer({ head: open.head, ran: r, house: after, landed });
     if (after) await put(HOUSE_FACT, { revision: after, place: 'host-seat' }).catch(() => {});
     await put(RAISE, answer);
     say(`${short(open.head)}: ${answer.answer}`);
-    return { outcome: r.ok ? 'raised' : 'refused', ...answer };
+    return { outcome: answer.answer.startsWith('raised') ? 'raised' : 'refused', ...answer };
   };
   let running = null, again = false;
   const reconcile = async () => {
@@ -164,7 +207,18 @@ export function hostHands({ checkout, env = process.env } = {}) {
       const out = await new Promise((ok, no) => { const c = execFile('docker', ['exec', '-i', id, 'node', '--input-type=module', '-'], { encoding: 'utf8' }, (e, so, se) => (e ? no(Object.assign(e, { stderr: se })) : ok(so))); c.stdin.end(reader); });
       return out.trim().split(',').filter(Boolean);
     },
-    kukulu: async () => { try { await lares(['rite', 'kukulu']); return { ok: true }; } catch (error) { return { ok: false, why: lastLine(error) }; } },
+    // THE RITE'S OWN ANSWER rides its last stdout line (`{ok, data}`): the owed landing reads off it.
+    kukulu: async () => {
+      const dataOf = (text) => { try { return JSON.parse(String(text ?? '').trim().split('\n').filter(Boolean).at(-1) ?? '')?.data ?? null; } catch { return null; } };
+      try { const out = await lares(['rite', 'kukulu']); return { ok: true, data: dataOf(out) }; } catch (error) { return { ok: false, why: lastLine({ stderr: error?.stderr, message: error?.message }), data: dataOf(error?.stdout) }; }
+    },
+    land: async (o) => {
+      let text;
+      try { text = await lares([...landArgs(o), 'json=true']); } catch (error) { text = error?.stdout ?? ''; if (!String(text).trim()) throw error; }
+      const a = JSON.parse(String(text).trim().split('\n').filter(Boolean).at(-1) ?? '{}');
+      return a?.ok === true ? { ok: true, par: a.data?.par === true } : { ok: false, code: a?.error?.code, message: a?.error?.message };
+    },
+    wear: async () => { try { await lares(['wear']); return true; } catch { return false; } },
   };
 }
 

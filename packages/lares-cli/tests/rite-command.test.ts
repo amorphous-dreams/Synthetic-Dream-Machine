@@ -645,7 +645,8 @@ describe("the vessel that stands locked lands later", () => {
   it("RED: a landing the locked vessel refuses ends the rite clean, names the unlock and the landing still owed, and reads no par", async () => {
     const f = fakes({ land: { ok: false, code: "vessel-locked", message: "this vessel's key rests unopened" } });
     const out = await riteKukulu(f.ports, {});
-    expect(out).toEqual({ code: 0, data: { rite: "kukulu", branch: "main", head: HEAD, tesserae: [{ face: "h0", tessera: TESSERA }], begun: true, landed: false, awaits: "unlock" } });
+    // vulcan.lands.its-faces: the answer names each owed half in the rite's own words, so a hand outside it lands exactly those.
+    expect(out).toEqual({ code: 0, data: { rite: "kukulu", branch: "main", head: HEAD, tesserae: [{ face: "h0", tessera: TESSERA }], begun: true, landed: false, awaits: "unlock", owed: [{ face: "h0", tessera: TESSERA, head: HEAD, image: IMAGE, ordinal: 0 }] } });
     expect(f.said.join("\n")).toMatch(new RegExp(`lares wear[\\s\\S]*lares rite land tessera=${TESSERA} head=${HEAD} image=${IMAGE} face=0`));
     const unadmitted = fakes({ reading: LIT, land: { ok: false, code: "vessel-locked", message: "this vessel's key rests unopened" } });
     await riteKukulu(unadmitted.ports, {});
@@ -664,6 +665,7 @@ describe("the vessel that stands locked lands later", () => {
   it("RED: any other landing refusal ends the rite red under its own code", async () => {
     const out = await riteKukulu(fakes({ land: { ok: false, code: "rite-begun-absent", message: "rite-begun-absent: none" } }).ports, {});
     expect(out).toMatchObject({ code: 1, data: { landed: false, refusal: "rite-begun-absent" } });
+    expect(out.data["owed"]).toEqual([{ face: "h0", tessera: TESSERA, head: HEAD, image: IMAGE, ordinal: 0 }]);
   });
 });
 
@@ -796,6 +798,10 @@ describe("kukulu-offer-reaches-the-new-vessel (the host's step)", () => {
     expect(out).toMatchObject({ code: 1, data: { begun: true, landed: false, par: false, refusal: "rite-land-differs", wayBack: "lares rite kukulu rollback=bbbbbbbbbbbb" } });
     expect(moved.said.join("\n")).not.toMatch(/landed at another head/);
     expect(moved.said.join("\n")).toMatch(/no host half rests[\s\S]*run: lares rite kukulu rollback=bbbbbbbbbbbb/);
+    // vulcan.lands.its-faces (live at 417f2af7004c, a seat with no terminal): the owed landing names the BEGUN half's head and image,
+    // never the image that runs, in the answer and in a line, so the raise hand lands it by the rite's own words.
+    expect(out.data["owed"]).toEqual([{ face: "h0", tessera: TESSERA, head: HEAD, image: IMAGE, ordinal: 0 }]);
+    expect(moved.said.join("\n")).toMatch(new RegExp(`a hand lands each by their words: lares rite land tessera=${TESSERA} head=${HEAD} image=${IMAGE} face=0`));
     const stopped = fakes({ raise: 9 });
     stopped.ports.prior = async () => PRIOR;
     expect((await riteKukulu(stopped.ports, {})).data).toMatchObject({ stopped: "raise", prior: PRIOR });
