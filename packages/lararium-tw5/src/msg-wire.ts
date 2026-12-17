@@ -13,7 +13,7 @@
  *
  * A `to` NAMING A PLACE BY ITS ADDRESS (msg.names.another-island): `to=lar://<slug>/<root>/…` (or `<realm>:lar://<slug>/…`) binds
  * `msg-to` to the address itself, so the pass reads it as any standing wire's far end: `crossingOf` reads the island word, the msg
- * lands HERE under the local address carrying `place`, and the pass fires the one Path M verb to the space the island book binds
+ * lands HERE under the local address carrying `place`, and the pass fires the one noi verb to the space the island book binds
  * that word to (or lays `unreached` aloud). A hand's one-shot crosses to another island by the same wire road a standing wire
  * crosses by. A hostless `to=lar:///<root>/…` lands here, as a pet's shrine does.
  */

@@ -55,7 +55,7 @@ import type { DocHandle, AutomergeUrl, PeerId } from "@automerge/automerge-repo"
 import { emptyLarDoc, ENGINE_CORE_ID, tiddlerText, type LarDoc } from "@lararium/mesh/base-doc";
 import { storedLarRecord } from "@lararium/mesh/stored-record";
 import { cosignPortWitness, WARD_WITNESS_CLOSED } from "@lararium/mesh/ward-cosign-gate";
-import { CATALOG_DOC_URI, DAEMON_BAG_ID, BAG_IDS, islandEventPlaced, pathMAsk } from "@lararium/mesh/lar-uris";
+import { CATALOG_DOC_URI, DAEMON_BAG_ID, BAG_IDS, islandEventPlaced, noiAsk } from "@lararium/mesh/lar-uris";
 import { handActOf } from "@lararium/mesh/hand-refusal";
 import { resolveRecipePluginCids } from "@lararium/mesh/surface-recipe-door";
 import { offeringAnnouncesFromDoc } from "@lararium/mesh/offering-announce";
@@ -2895,7 +2895,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
             wikiSense.acceptFrame(_id, msg.payload);
             return;
           }
-          // PATH M PRESENTS AS THE WORN FACE here too (`islandEventPlaced`, the node vessel's one reading): a crossing a
+          // NOI PRESENTS AS THE WORN FACE here too (`islandEventPlaced`, the node vessel's one reading): a crossing a
           // browser-booted island fires lands at the far space and reads `crossed`, never `fired` alone.
           const ask = islandEventPlaced(msg.listenable, msg.payload, bootedAtomKey);
           if (ask) {
@@ -2947,12 +2947,12 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
             else console.warn(`[daemon] the hand act ${act} placed nothing: this vessel seats no keeper to prove a password`);
             return;
           }
-          // PATH M LEAVES THE DAEMON ISLAND TOO (noi.lands.the-far-record): the daemon wiki's own kilo crossings and its arrivals'
-          // answers home place as the worn face on the vessel's channel (`pathMAsk`), as the node vessel places them; read as a
+          // NOI LEAVES THE DAEMON ISLAND TOO (noi.lands.the-far-record): the daemon wiki's own kilo crossings and its arrivals'
+          // answers home place as the worn face on the vessel's channel (`noiAsk`), as the node vessel places them; read as a
           // `daemon-surface` content ask, the daemon's content fence refuses them `content-mounted-only`.
-          const pathM = e.listenable === undefined ? null : pathMAsk({ verb: e.verb, args: e.args, requestedBy: e.listenable, listenable: e.listenable, ...(e.fromUri !== undefined ? { fromUri: e.fromUri } : {}), origin: e.origin }, bootedAtomKey ? `0x${bootedAtomKey.replace(/^0x/, "")}` : "");
+          const noi = e.listenable === undefined ? null : noiAsk({ verb: e.verb, args: e.args, requestedBy: e.listenable, listenable: e.listenable, ...(e.fromUri !== undefined ? { fromUri: e.fromUri } : {}), origin: e.origin }, bootedAtomKey ? `0x${bootedAtomKey.replace(/^0x/, "")}` : "");
           try {
-            if (pathM) { void daemon.placeVerb(pathM); return; }
+            if (noi) { void daemon.placeVerb(noi); return; }
             void daemon.placeVerb({
               verb: e.verb, args: e.args, requestedBy: "daemon-surface", origin: e.origin,
               ...(e.fromUri ? { fromUri: e.fromUri } : {}),

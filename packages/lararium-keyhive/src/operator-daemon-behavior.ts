@@ -48,7 +48,8 @@ import { bagUri as meshBagUri, DRAFT_BINDINGS_PREFIX, PERSONAL_BINDINGS_PREFIX }
 import { householdShareEntries, shareCarryTitle, shareCarryOf } from "@lararium/mesh/share-config";
 import { tiddlerText } from "@lararium/mesh/base-doc";
 import { DAEMON_WIKI_SLUG, wikiBagUri, recipeLayerIndex, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
-import { daemonSlotTitle } from "@lararium/mesh/device-daemon-docs";
+import { DAEMON_SLOT_PREFIX, daemonSlotTitle } from "@lararium/mesh/device-daemon-docs";
+import { mintVesselDocumentId } from "@lararium/mesh/secret-home";
 import { stoodDocumentBytes } from "@lararium/mesh/stood-document";
 import { ACTION_VERBS } from "@lararium/mesh/residency-actions";
 import { sha256HexBytesSync, canonicalJsonBytes } from "@lararium/mesh/crypto";
@@ -67,7 +68,7 @@ import { faceRecordsOf } from "@lararium/mesh/face-reading";
 import { isVesselGround } from "@lararium/mesh/register-bags";
 import { VesselUnavailable } from "@lararium/mesh/answer-home";
 import { type ChangeOrigin } from "@lararium/mesh/tiddler-store";
-import type { ComposedIslandContext, IslandBehavior, IslandContext, DaemonBehaviorOptions, VerbReactor, VerbTable } from "@lararium/tw5";
+import type { CompactSlotPort, ComposedIslandContext, IslandBehavior, IslandContext, DaemonBehaviorOptions, VerbReactor, VerbTable } from "@lararium/tw5";
 import type { IslandMsg_Manifest, JoinedFaceAuth } from "@lararium/mesh/island-protocol";
 import type { Hand } from "@lararium/mesh/session-contract";
 import { intentDoorStandings } from "./board-dyad-reader.js";
@@ -2254,7 +2255,27 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
         registry.register("remove-bag",    underFace("remove-bag", makeRemoveBagReactor({ catalog, ...(sysPlane ? { floor: sysPlane } : {}), post: ctx.post })));
         // Catalog-writing residency verbs — mint/oracle via accessor + repo, command
         // residency via post. No live-layer swap (oracle/recipe sync; islands reconcile).
-        registry.register("bag-compact", makeCompactBagReactor({ repo: ctx.repo, catalog, post: ctx.post }));
+        // A DAEMON DEVICE SLOT'S NAME RESTS IN THE VESSEL STATE under the face that owns it: the cut renames it there, through
+        // this island's own state door, and the vessel's map hears the cut's id before its first byte (`announceDevice`).
+        const compactSlots: CompactSlotPort = {
+          slotOf: (bagUrl) => {
+            const kind = bagUrl.slice(DAEMON_SLOT_PREFIX.length);
+            const group = daemonAuth.personaGroupId;
+            const state = ctx.vesselState;
+            if (!group || !state || !["working", "draft", "personal"].includes(kind)) return null;
+            const title = daemonSlotTitle(kind, group);
+            return {
+              wikiSlug: DAEMON_WIKI_SLUG,
+              named: async () => tiddlerText(await state.get(title)) || null,
+              mintId: () => mintVesselDocumentId(),
+              announce: (documentId) => { if (docStoreDoor) wornSlots.device(kind as "working" | "draft" | "personal", documentId); },
+              rename: async (url, prev) => {
+                await state.put(mutableLarRecord(title, { text: url, kind: "registry", "face-reach": "vessel-only", "cut-from": prev }, "slot-doc:compact"), { kind: "lares-verb", requestId: "bag-compact" });
+              },
+            };
+          },
+        };
+        registry.register("bag-compact", makeCompactBagReactor({ repo: ctx.repo, catalog, post: ctx.post, slots: compactSlots }));
         registry.register("rotate-recipe", makeRotateRecipeReactor({ repo: ctx.repo, catalog, post: ctx.post }));
         // The declare act (`lares bag declare tier=`) writes meta.mem alone; this verb re-stamps the standing catalog entry at once,
         // so a bag re-declared public -> private leaves the floor catalog without waiting for the next registration.

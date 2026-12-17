@@ -1,5 +1,5 @@
 /**
- * m3-breathing.test.ts — Path M.3: breathing gate.
+ * m3-breathing.test.ts — the noi breathing gate.
  *
  * "A system is what it does."
  *

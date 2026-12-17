@@ -155,7 +155,7 @@ One wave. All observers. Same synchronous context. The wave holds the kairos mee
 
 !! Non-Goals (alpha)
 
-* Cross-cabal routing — the vessel-to-vessel CRDT path is sufficient for alpha. Cabal-layer settlement (which vessel takes ownership of a given task when multiple vessels hold equal capability) remains unspecified. Path M wires the plumbing; cabal-layer logic fills the routing decision later.
+* Cross-cabal routing — the vessel-to-vessel CRDT path is sufficient for alpha. Cabal-layer settlement (which vessel takes ownership of a given task when multiple vessels hold equal capability) remains unspecified. Noi wires the plumbing; cabal-layer logic fills the routing decision later.
 * Revocation propagation — capability gate lives at `AdminAuthGate`; propagation protocol deferred (see dreamnet-prior-art.md Gap 1).
 * Live query registration API — the live-query invariant describes behavior; a named API for registering queries from outside `reaction-router.ts` is a future surface.
 
@@ -177,6 +177,6 @@ The pipeline's web: [[kilo|lar:///ha.ka.ba/lares/docs/pono/spirit-circle/kilo]] 
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;IQ4J1EykPPVYu0tXoeY3JZmjv3VmRWkzgPIK15Zwfko`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;iDtCt1X6ykTeEsJJVMUu5kBBSRQVoFAb9EWJZPl0ob4`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -36,7 +36,7 @@ module-type: startup
  *       boots, with no pointer naming it. A `lar:` record moving runs `wirePass` over the moved uris alone: each papalohe wire whose
  *       source end names one lands ONE msg under its target (`<toUri>/msg/<subscribable>/<slug>`), only where it lacks. The pass
  *       reads the reaction router's graph through the router's seat (`$tw.lares.reactionGraph`). A target naming an island CROSSES
- *       in the same pass: the msg lands here carrying `place`, the pass fires the one Path M verb (`tm-verse-event`, `tiddler-put`
+ *       in the same pass: the msg lands here carrying `place`, the pass fires the one noi verb (`tm-verse-event`, `tiddler-put`
  *       into the space this wiki's island book records read for the word) and lays `fired`; the far space's own pass hears the
  *       arrival and answers home, laying `crossed`; `unreached` lays where the book binds no space. The seat `$tw.lares.kiloWire`
  *       delivers every standing wire at once (the grant's lending asks it). A hand's `lares msg` entry addressed to a pet rides
@@ -111,7 +111,7 @@ export function kiloWikiOf(wiki: KiloTw5Wiki): KiloWiki {
 /**
  * The grants and seats an island lends kilo, read at every change: `floorJudge` picks the one island that judges the floor;
  * `triad` the vessel's triad grant, under which the `wire` pass runs; `wires` answers the reaction router's graph (its seat
- * `$tw.lares.reactionGraph`), which the `wire` pass reads; `cross` the crossing port the `wire` pass fires Path M through (the
+ * `$tw.lares.reactionGraph`), which the `wire` pass reads; `cross` the crossing port the `wire` pass fires noi through (the
  * island book its own records hold, its own space word and the wiki's `dispatchEvent`).
  */
 export interface KiloGrants { readonly floorJudge?: () => boolean; readonly triad?: () => boolean; readonly wires?: () => WireGraph | undefined; readonly cross?: WireCross }
