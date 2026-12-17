@@ -3665,6 +3665,44 @@ test("quoting gate: pwsh parses lares-container.ps1 with no error", { skip: !hav
     assert.equal(bad.status, 2);
     assert.match(bad.stderr, /rebuild digest= wants the image the begun halves bind/);
   });
+  // THE DIGEST SPLIT AT ITS ROOT (vulcan.roots.the-digest-split): the raise hand's rite runs from the release cut before its own
+  // stage, so a rite may pass no `digest=`; the shim itself records the stage's digest and holds it through the stand.
+  test("sh: RED stage-records-its-digest: `rebuild image=true` writes the revision and the digest it read at run/kukulu-stage", async () => {
+    const r = await run(SH, ["rebuild", "image=true"], { checkout: "clean", readFiles: ["run/kukulu-stage"], env: { ...walk, FAKE_IMAGE_ID: STAGED } });
+    assert.equal(r.status, 0, r.stderr);
+    const reading = JSON.parse(r.stdout.trim().split("\n").at(-1));
+    assert.equal(reading.image, STAGED);
+    assert.equal(r.read["run/kukulu-stage"], `${reading.revision} ${STAGED}\n`);
+  });
+  test("sh: RED raise-holds-the-recorded-digest: a raise naming no digest= (a rite from an older release) holds the one its stage recorded for the revision; CONTROL: a mark for another revision holds nothing", async () => {
+    const cli = await fakeHostCli(0);
+    const r = await run(SH, ["rebuild"], { checkout: "clean", houseFiles: { "run/kukulu-stage": `@HEAD@ ${STAGED}\n` }, env: { ...walk, FAKE_STAGED_PRESENT: STAGED, LARES_HOST_CLI: cli } });
+    assert.match(r.stderr, new RegExp(`the stage of \\w{12} recorded ${STAGED}; the raise holds it \\(no digest= named\\)`));
+    const tag = r.calls.search(new RegExp(`(^|\\s)tag ${STAGED} lares-surface:local`)), census = r.calls.indexOf("vessel census json=false");
+    assert.ok(tag >= 0 && (census < 0 || tag < census), `the tag returns before the down:\n${r.calls}`);
+    const gone = await run(SH, ["rebuild"], { checkout: "clean", houseFiles: { "run/kukulu-stage": `@HEAD@ ${STAGED}\n` }, env: { ...walk } });
+    assert.equal(gone.status, 2, gone.stderr);
+    assert.match(gone.stderr, new RegExp(`rebuild stops before anything moves: the begun halves bind ${STAGED}`));
+    const other = await run(SH, ["rebuild"], { checkout: "clean", houseFiles: { "run/kukulu-stage": `${"0".repeat(40)} ${STAGED}\n` }, env: { ...walk, FAKE_STAGED_PRESENT: STAGED, LARES_HOST_CLI: cli } });
+    assert.doesNotMatch(other.stderr, /recorded sha256|begun halves bind/);
+    assert.doesNotMatch(other.calls, /(^|\s)tag sha256:/);
+  });
+  test("sh: RED raise-holds-at-the-up: the held digest returns right before the vessel composes, after the down and the keeper's restand, and a vessel risen on another digest says both", async () => {
+    const cli = await fakeHostCli(0);
+    const r = await run(SH, ["rebuild", `digest=${STAGED}`], { checkout: "clean", env: { ...walk, FAKE_STAGED_PRESENT: STAGED, FAKE_VESSEL_IMAGE: "sha256:older", LARES_HOST_CLI: cli } });
+    const tags = [...r.calls.matchAll(new RegExp(`(^|\\s)tag ${STAGED} lares-surface:local`, "g"))].map((m) => m.index);
+    const up = r.calls.search(/ up -d --wait [^\n]*lares/);
+    assert.ok(up >= 0, `the vessel composed:\n${r.stderr}\n${r.calls}`);
+    assert.ok(tags.some((t) => t < up && t > r.calls.indexOf("vessel census json=false")), `a hold rides between the down and the up:\n${r.calls}`);
+    assert.match(r.stderr, /lares-surface:local moved to sha256:feedface at the vessel's up; the tag returns to/);
+    assert.match(r.stderr, new RegExp(`the vessel rose on sha256:older, not the staged ${STAGED} the begun halves bind`));
+  });
+  test("sh: RED held-digest-steps-back-nowhere: under a held digest the keeper's rollback never steps the vessel's tag back to an older admitted image", async () => {
+    const text = await shimText(SH);
+    const body = text.slice(text.indexOf("admitted_image_or_name() {"), text.indexOf("\n}\n", text.indexOf("admitted_image_or_name() {")));
+    const guard = body.indexOf('[ -n "$R_DIGEST" ] && [ "$ia_digest" = "$R_DIGEST" ]'), loop = body.indexOf("for ia_t in $ia_tags");
+    assert.ok(guard > 0 && loop > 0 && guard < loop, "the held digest guards the step-back loop");
+  });
   test("sh: RED rebuild-restarts-a-silent-census-with-no-terminal: the rite's restand from a hand's seat with no terminal restarts the vessel on its own image once and reads the census again, as an AI seat does", { skip: SUITE_SEAT && !HAVE_UNSHARE }, async () => {
     const cli = await fakeHostCli(0);
     const r = await run(SH, ["rebuild"], { checkout: "clean", env: { ...walk, FAKE_CENSUS_OUTPUT: "", FAKE_CENSUS_RC: "2", FAKE_CENSUS_AFTER_RESTART: CLEAN, LARES_HOST_CLI: cli } });

@@ -13,7 +13,7 @@ import { sha256HexSync } from "@lararium/mesh/crypto";
 import { laneLanded } from "./living-lanes.js";
 import { aftermathOwns } from "./memory-aftermath-scope.js";
 import { type MemoryProfile } from "./memory-profile.js";
-import { isPetName } from "./stream-entries.js";
+import { isPetName } from "./breath-grammar.js";
 
 export const AFTERMATH = stageTitleOf("aftermath/");
 /** The ancestry gate's fact, one record per lane (`tools/lane-ancestry.mjs`). */

@@ -1,6 +1,8 @@
 /** DAM: imports the spirit shrine and stack laws and injected door reads; holds no state. */
 import { CAS_ROUNDS, SPIRIT_RECIPE, SpiritRefusal, bytesOf, cardField, guardWords, shq, slotBody, slotDigest, slotMissing, slotWriteBody, spiritIdOf, type FieldWrite, type SlotWrite, type SpiritRecord } from "@lararium/mesh/spirit-shrine";
-import { STACK_SLOT, spiritOf, stackBody, stackOf, stackWrite } from "@lararium/mesh/spirit-stack";
+import { STACK_SLOT, ahBirthLine, ahTitleOf, bearingOfStream, spiritOf, stackBody, stackOf, stackWrite, type EntryBreath } from "@lararium/mesh/spirit-stack";
+import { sha256HexSync } from "@lararium/mesh/crypto";
+import { stringifyDate } from "@lararium/mesh/field-form";
 import type { ParsedArgs } from "../../parse-args.js";
 import { summonedStream, summonedStreamRef } from "../../summoned-stream.js";
 
@@ -21,14 +23,37 @@ export function summonedStreamOf(pet: string, env: Readonly<Record<string, strin
   return { title: ref.title, recipe: ref.recipe, address: ref.address };
 }
 
-/** Append plain words to the stream tiddler the summons named, in the wiki its address resolves to (the recipe that reaches it; a realm's name never stands as one). */
-export async function appendToStream(door: Door, args: ParsedArgs, at: { readonly title: string; readonly recipe: string }, words: string): Promise<Record<string, unknown>> {
-  if (!words.trim()) throw new Error("a stream append takes non-empty words");
-  const receipt = await door(args, "ah", "tiddler-put", { recipe: at.recipe, title: at.title, append: words, create: true });
-  if (!["put", "noop"].includes(String(receipt["decision"] ?? ""))) {
-    throw new SpiritRefusal("spirit-write-refused", `spirit-write-refused: the tiddler door refused the stream append to ${at.title} (recipe ${at.recipe})`, 4);
+/** What one breath lands: its writer, the breath it answers (`ah`, or `hum` for the stream's last entry), its birth instant. */
+export interface AhBirth { readonly writer: string; readonly breath: EntryBreath; readonly now: Date }
+
+/**
+ * LAND ONE BREATH AS ITS OWN ENTRY (ah.lands.as-its-own-entry): the words land once at `<stream>/ah/<h8>`, in the wiki the
+ * stream's address resolves to (the recipe that reaches it; a realm's name never stands as one), create-only, so no put ever
+ * rewrites an entry and the stream's head stops growing. `h8` reads its birth fields, minted here and never recomputed. An entry
+ * already standing under the same birth answers as the same landing.
+ */
+export async function landAh(door: Door, args: ParsedArgs, at: { readonly title: string; readonly recipe: string }, words: string, birth: AhBirth): Promise<Record<string, unknown>> {
+  const put = ahPutOf(at, words, birth);
+  const receipt = await door(args, birth.breath, "tiddler-put", put);
+  if (!AH_LANDED.includes(String(receipt["decision"] ?? ""))) {
+    throw new SpiritRefusal("spirit-write-refused", `spirit-write-refused: the tiddler door refused the ${birth.breath} entry ${put.title} (recipe ${at.recipe})`, 4);
   }
-  return receipt;
+  return { ...receipt, title: put.title, stream: at.title };
+}
+
+/** The decisions an entry's put answers when it stands: landed now, or already standing under the same birth. */
+export const AH_LANDED: readonly string[] = ["put", "exists"];
+
+/** The create-only put one entry rides (the `tiddler-put` verb's args): its title off its birth, its words, its fields. Pure. */
+export function ahPutOf(at: { readonly title: string; readonly recipe: string }, words: string, birth: AhBirth): { recipe: string; title: string; create: true; text: string; fields: Record<string, string> } {
+  const text = words.replace(/\s+$/, "");
+  if (text.trim() === "") throw new Error("a breath lands non-empty words");
+  const created = stringifyDate(birth.now);
+  const h8 = sha256HexSync(ahBirthLine({ stream: at.title, writer: birth.writer, breath: birth.breath, created, words: text })).slice(0, 8);
+  return {
+    recipe: at.recipe, title: ahTitleOf(at.title, h8), create: true, text,
+    fields: { writer: birth.writer, bearing: bearingOfStream(at.title), breath: birth.breath, created },
+  };
 }
 
 export function slots(door: Door, recordOf: RecordRead) {

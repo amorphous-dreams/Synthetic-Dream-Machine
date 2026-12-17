@@ -33,7 +33,7 @@ import { ORACLE_CALL_SEATS } from "../src/oracle-cast-verb.js";
 import { FORGE_CALL_SEATS } from "../src/forge-ash-list-verb.js";
 import { MSG_CALL_SEATS, birthHashOf, makeMsgReactor } from "../src/msg-verbs.js";
 import { shrineMsgTitle } from "../src/msg-wire.js";
-import { STREAM_STAGE } from "../src/stream-entries.js";
+import { STREAM_STAGE } from "../src/msg-log.js";
 import { CallRefusal, IRIS_SHRINE, callFaceOf, callReaderOf, hostHandled, type CallFloor, type MacroCallParse } from "../src/modules/call.js";
 import { skinLines } from "../src/affordance-read.js";
 import { AFFORDANCE_TAG, addressOfTitle } from "../src/affordance-lines.js";
@@ -3372,6 +3372,28 @@ describe.skipIf(wikiSkip)(`msg lands an entry; a stream takes a root${skipNote}`
     expect(r.fieldsOf(title)?.["note"]).toBe("the note, edited");
     const next = await r.msg({ stream: "skein", note: "after the edit" });
     expect(next["prev"]).toBe(title);
+  });
+
+  test("A MSG CARRIES WHOLE WORDS: a msg to=<pet> lands its words multi-line and uncapped in the entry's text, its note the first line a log reads; a beat keeps the one-line law", async () => {
+    const r = await msgRig();
+    const whole = ["carry the ewer whole", "b".repeat(900), "c".repeat(900)].join("\n");
+    const sent = await r.msg({ stream: "skein", to: "tern", note: whole });
+    const title = String(sent["title"]);
+    expect(r.fieldsOf(title)?.["text"]).toBe(whole);
+    expect(r.fieldsOf(title)?.["note"]).toBe("carry the ewer whole …");
+    expect(sent["delivers"]).toBe(shrineMsgTitle("tern", "lar:///ha.ka.ba/shrine/spirit/skein", title));
+    // One long line past NOTE_MAX lands whole too; its note cuts to NOTE_MAX, never past it.
+    const long = await r.msg({ stream: "skein", to: "tern", note: "d".repeat(2000) });
+    expect(r.fieldsOf(String(long["title"]))?.["text"]).toBe("d".repeat(2000));
+    expect([...String(r.fieldsOf(String(long["title"]))?.["note"])].length).toBeLessThanOrEqual(300);
+    // Two msgs sharing a first line land as two entries: the whole words ride the birth hash.
+    const twin = await r.msg({ stream: "skein", to: "tern", note: ["carry the ewer whole", "another body"].join("\n") });
+    expect(twin["title"]).not.toBe(title);
+    // A one-line msg keeps its note as it stood, and no text.
+    const short = await r.msg({ stream: "skein", to: "tern", note: "one line" });
+    expect(r.fieldsOf(String(short["title"]))?.["text"] ?? "").toBe("");
+    // A beat (no to) keeps the ah's law.
+    await expect(r.msg({ stream: "skein", note: whole })).rejects.toMatchObject({ reason: "note-one-line" });
   });
 
   test("RED: a note past 300 characters refuses with a cure, and nothing lands; a call naming no stream refuses stream-unnamed", async () => {

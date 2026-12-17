@@ -9,7 +9,7 @@
  */
 import { describe, expect, test } from "vitest";
 import { breathingGate } from "@lararium/mesh/nalu";
-import { STREAM_STAGE } from "../src/stream-entries.js";
+import { STREAM_STAGE } from "../src/msg-log.js";
 import { SEAT_STAGE, crestOf, familiesOf, heardEntryOf, paceOf, type HeardEntry } from "../src/stream-hearing.js";
 import * as streamFilters from "../src/filters/stream.js";
 import { HOUSE_OPERATOR_NAMES } from "../src/house-filters.js";

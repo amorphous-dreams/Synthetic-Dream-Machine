@@ -15,7 +15,7 @@
  */
 import { canonicalJsonBytes, carrierHash, sha256HexBytesSync } from "@lararium/mesh/crypto";
 import { expandMemeRefs, type TiddlerFields } from "./deserializer.js";
-import type { Pointer } from "./stream-entries.js";
+import type { Pointer } from "./breath-grammar.js";
 
 /** The host's residency stamp: a record's hash leaves it out (`tiddler-verbs`' `readRecord`). */
 const ORIGIN_BAG = "$origin-bag";
@@ -27,7 +27,7 @@ export const recordHashOf = (fields: Readonly<Record<string, string>>): string =
   return `sha256-${sha256HexBytesSync(canonicalJsonBytes(own))}`;
 };
 
-export { pointerOf, type Pointer } from "./stream-entries.js";
+export { pointerOf, type Pointer } from "./breath-grammar.js";
 
 /** The bare hash under a read's marks: `card:<h>`, `partial:#/a:<h>`, `partial:p2:<h>` all read `<h>`. */
 export function bareHashOf(raw: string): string {

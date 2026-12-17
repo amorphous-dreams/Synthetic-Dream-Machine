@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { laneFoldSlot } from "../src/commands/spirit/hum.js";
-import { appendToStream, summonedStreamOf } from "../src/commands/spirit/slots.js";
+import { landAh, summonedStreamOf } from "../src/commands/spirit/slots.js";
 import { parseArgs } from "../src/parse-args.js";
 
 describe("a stream appends to its own shrine tiddler", () => {
@@ -14,7 +14,7 @@ describe("a stream appends to its own shrine tiddler", () => {
     expect(() => summonedStreamOf("kahakaha", { LARES_SUMMONED: "kahakaha@lar:///ha.ka.ba/memory/wake/0123456789abcdef" })).toThrow("spirit-stream-unidentified");
     expect(() => summonedStreamOf("kahakaha", { LARES_SUMMONED: `kahakaha@${shrine}#/intent` })).toThrow("spirit-stream-unidentified");
   });
-  test("creates and appends plain words through the tiddler door", async () => {
+  test("each breath lands as its own entry, create-only, and the stream's head never takes a put", async () => {
     const calls: Record<string, unknown>[] = [];
     const door = async (_args: ReturnType<typeof parseArgs>, _label: string, verb: string, args: Record<string, unknown>) => {
       expect(verb).toBe("tiddler-put");
@@ -23,20 +23,41 @@ describe("a stream appends to its own shrine tiddler", () => {
     };
     const args = parseArgs([]);
     const title = "lar:///ha.ka.ba/shrine/spirit/kahakaha/streams.write.own-tiddler";
-    await appendToStream(door, args, { title, recipe: "forge" }, "first words\nand more");
-    await appendToStream(door, args, { title, recipe: "forge" }, "second words");
-    expect(calls).toEqual([
-      { recipe: "forge", title, append: "first words\nand more", create: true },
-      { recipe: "forge", title, append: "second words", create: true },
-    ]);
+    const at = { title, recipe: "forge" };
+    const t0 = new Date("2026-12-17T05:00:00.000Z");
+    await landAh(door, args, at, "first words\nand more\n", { writer: "kahakaha", breath: "ah", now: t0 });
+    await landAh(door, args, at, "second words", { writer: "kahakaha", breath: "ah", now: new Date(t0.getTime() + 1) });
+    await landAh(door, args, at, "what stays open", { writer: "kahakaha", breath: "hum", now: new Date(t0.getTime() + 2) });
+    expect(calls).toHaveLength(3);
+    const titles = calls.map((c) => String(c["title"]));
+    for (const t of titles) expect(t).toMatch(new RegExp(`^${title.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}/ah/[0-9a-f]{8}$`));
+    expect(new Set(titles).size).toBe(3);
+    // No put ever names the head, and none appends: each entry rides create-only with its own words alone.
+    for (const c of calls) { expect(c["title"]).not.toBe(title); expect(c["append"]).toBeUndefined(); expect(c["create"]).toBe(true); }
+    expect(calls[0]).toEqual({ recipe: "forge", title: titles[0], create: true, text: "first words\nand more", fields: { writer: "kahakaha", bearing: "streams.write.own-tiddler", breath: "ah", created: "20261217050000000" } });
+    expect(calls[1]!["text"]).toBe("second words");
+    expect((calls[2]!["fields"] as Record<string, string>)["breath"]).toBe("hum");
+  });
+
+  test("an entry's h8 reads its birth fields, minted once: the same birth answers the same title", async () => {
+    const titles: string[] = [];
+    const door = async (_a: unknown, _l: string, _v: string, args: Record<string, unknown>) => { titles.push(String(args["title"])); return { decision: titles.length === 1 ? "put" : "exists" }; };
+    const at = { title: "lar:///ha.ka.ba/shrine/spirit/kahakaha/streams.write.own-tiddler", recipe: "forge" };
+    const birth = { writer: "kahakaha", breath: "ah" as const, now: new Date("2026-12-17T05:00:00.000Z") };
+    const one = await landAh(door, parseArgs([]), at, "words", birth);
+    const two = await landAh(door, parseArgs([]), at, "words", birth);
+    expect(titles[0]).toBe(titles[1]);
+    expect(one["title"]).toBe(two["title"]);
+    expect(two["decision"]).toBe("exists");
   });
 
   test("refuses empty words and refused writes", async () => {
     const args = parseArgs([]);
     const door = async () => ({ decision: "conflict" });
     const at = { title: "lar:///ha.ka.ba/shrine/spirit/kahakaha/stream", recipe: "default" };
-    await expect(appendToStream(door, args, at, "  ")).rejects.toThrow();
-    await expect(appendToStream(door, args, at, "words")).rejects.toThrow("spirit-write-refused");
+    const birth = { writer: "kahakaha", breath: "ah" as const, now: new Date() };
+    await expect(landAh(door, args, at, "  ", birth)).rejects.toThrow();
+    await expect(landAh(door, args, at, "words", birth)).rejects.toThrow("spirit-write-refused");
   });
 });
 

@@ -26,8 +26,10 @@ import {
   launchStreamAddress, paramOf, shrineRefOf, spaceOfIsland, streamAddressOf, streamInstanceOf, streamRefOf, streamTagOf, streamWaking, summonCall,
   summonsFields, wakeLine, type IslandBook, type ShrinePin, type StreamRef, type StreamTag, type SummonLaunch,
 } from "@lararium/mesh/spirit-summons";
-import { SPIRIT_PREFIX, findWorkAct, streamsFilterAt, streamsViewText, workSlotActs } from "@lararium/mesh/spirit-stack";
-import { NOTE_MAX, readStream } from "@lararium/tw5/stream-entries";
+import { SHRINE_KIND_FIELDS, SPIRIT_PREFIX, findWorkAct, streamAhsFilterOf, streamWordsOf, streamsFilterAt, streamsViewText, workSlotActs } from "@lararium/mesh/spirit-stack";
+import { AH_LANDED, ahPutOf } from "./spirit/slots.js";
+import { NOTE_MAX, readStream } from "@lararium/tw5/breath-grammar";
+import { noteLineOf } from "@lararium/tw5/msg-log";
 import { WIRES_FIELD, wiresField, wiresOf } from "@lararium/tw5/kilo-pour";
 import { summonedStream, summonedStreamRef } from "../summoned-stream.js";
 import { islandBookAtDoor } from "../island-book-door.js";
@@ -167,9 +169,20 @@ function tagOf(args: ParsedArgs): StreamTag {
 const fieldsAt = async (ctx: Pick<SummonCtx, "door">, label: string, title: string, recipe: string = RECIPE): Promise<{ fields: Record<string, string>; hash: string | null }> =>
   fieldsAndHashOf(await ctx.door(label, "tiddler-get", { recipe, title }));
 
-/** The words of a shrine's streams view: every stream tiddler under it (`[prefix[<shrine>/]]`), each after the last by title. */
+/** The words of a shrine's streams view: every stream under it (`[prefix[<shrine>/]]`), its entries composed in, each after the last by title. */
 const streamsAt = async (ctx: Pick<SummonCtx, "door">, label: string, shrine: string): Promise<string> =>
-  streamsViewText(tiddlersOf(await ctx.door(label, "wiki-filter", { recipe: RECIPE, filter: streamsFilterAt(shrine), fields: ["title", "text"] })).map((t) => ({ title: t.title, text: String(t.fields["text"] ?? "") })));
+  streamsViewText(streamWordsOf(tiddlersOf(await ctx.door(label, "wiki-filter", { recipe: RECIPE, filter: streamsFilterAt(shrine), fields: [...SHRINE_KIND_FIELDS] }))));
+
+/** One stream's words in the recipe it rests in: its head's brief and its entries in breath order; the head's own text where the read refuses. */
+async function streamWordsAt(ctx: Pick<SummonCtx, "door">, title: string, recipe: string, fallback: string): Promise<string> {
+  try {
+    const page = await ctx.door("om", "wiki-filter", { recipe, filter: `[[${title}]] ${streamAhsFilterOf(title)}`, fields: [...SHRINE_KIND_FIELDS] });
+    return streamWordsOf(tiddlersOf(page)).find((w) => w.title === title)?.text ?? fallback;
+  } catch (e) {
+    if (e instanceof SpiritRefusal || e instanceof DoorUsage) return fallback;
+    throw e;
+  }
+}
 
 /** The `shrine=<uri>` a line names (a hash it still carries rides ignored: the shrine reads live), or the usage it owes. */
 function shrineOf(args: ParsedArgs, line: string): ShrinePin {
@@ -215,13 +228,34 @@ function summonerOf(args: ParsedArgs, ctx: Pick<SummonCtx, "summoned">): string 
   return own !== null && readStream(own) !== null ? own : null;
 }
 
+/** Where a msg landed: the sender's entry (its whole words in its text) and the record the wire pass delivers to the addressee. */
+export interface MsgLanded { readonly entry: string; readonly delivers: string }
+
+/**
+ * A MSG CARRIES WHOLE WORDS (lar:///ha.ka.ba/memory/rulings/msg-carries-whole-words): the words ride the msg door whole, multi-line
+ * and uncapped, as one entry `to=<pet>` on the sender's stream (the summoner's, else the addressee's own for a hand); the wire pass
+ * lands the one msg shape at the addressee's shrine (`<shrine>/msg/hear/<hash>`), which the ewer pours into a breathing body and the
+ * card reads at the next om. `about` names the stream the msg is for, where it names one. Refuses `msg-refused` where nothing landed.
+ */
+async function landMsg(ctx: Pick<SummonCtx, "soft">, pet: string, summoner: string | null, words: string, about: string | null): Promise<MsgLanded> {
+  const own = summonedStreamRef(process.env);
+  const from = summoner !== null && own !== null && own.pet === summoner ? own.address : null;
+  const answer = await ctx.soft("msg", { recipe: RECIPE, stream: summoner ?? pet, to: pet, note: words, ...(about === null ? {} : { about }), ...(from === null ? {} : { from }) });
+  const entry = answer.ok ? answer.output["title"] : null;
+  const delivers = answer.ok ? answer.output["delivers"] : null;
+  if (typeof entry !== "string" || entry === "" || typeof delivers !== "string" || delivers === "") {
+    throw new SpiritRefusal("msg-refused", `msg-refused: the msg door landed no msg for ${pet} (${answer.ok ? `it answered ${String(answer.output["decision"] ?? "nothing")}` : answer.message}); nothing started.`, 4);
+  }
+  return { entry, delivers };
+}
+
 /**
  * THE SUMMONS LANDS AS WORDS IN THE STREAM IT SERVES, AND THE STREAM IS THE MSG (wake.burns.into-the-stream): one plain line
  * appended to `<pet's shrine>/<bearing>` in the forge wiki, the msg fields and the launch laid on the same tiddler in one put.
  * It names who offered, the cap and the errand, so the stream reads what woke it. A stream that already reads its summons
  * (`standing`) takes no second line.
  */
-export async function streamWords(ctx: SummonCtx, launch: SummonLaunch, summoner: string | null, standing: boolean): Promise<StreamLanding> {
+export async function streamWords(ctx: SummonCtx, launch: SummonLaunch, summoner: string | null, standing: boolean, whole: string | null = null): Promise<StreamLanding> {
   const stream = launchStream(launch);
   if (standing) return { stream, title: stream, decision: "standing", re: [] };
   const note = paramOf(launch, "note"), about = paramOf(launch, "about"), act = paramOf(launch, "act"), model = launchModel(launch);
@@ -230,8 +264,10 @@ export async function streamWords(ctx: SummonCtx, launch: SummonLaunch, summoner
     ...(act === null ? [] : [`act ${act}`]), ...(note === null ? [] : [`errand: ${note}`]), ...(about === null ? [] : [`about ${about}`]),
   ].join(" · ")).replace(/\s+/g, " ").trim();
   const fields = { ...summonsFields(launch), "offered-as": ctx.hand() ? "hand" : "seat" };
+  // A MSG CARRIES WHOLE WORDS: where the errand's one line cut them, the whole words follow the summons line in the stream.
+  const tail = whole === null || whole.trim() === (note ?? "") ? "" : `${whole.trim()}\n`;
   // An append carries no fields (the put door's append-alone law): the words land first, then the msg fields as their own patch.
-  const answer = await ctx.soft("tiddler-put", { recipe: FORGE_RECIPE, title: stream, append: `${words}\n`, create: true });
+  const answer = await ctx.soft("tiddler-put", { recipe: FORGE_RECIPE, title: stream, append: `${words}\n${tail}`, create: true });
   const decision = answer.ok ? String(answer.output["decision"] ?? "") : "";
   if (decision === "put" || decision === "noop") {
     await streamNotes(ctx, "summons", stream, fields);
@@ -377,16 +413,46 @@ function briefHeld(launch: SummonLaunch, standing: Readonly<Record<string, strin
 /** The line that summons this launch again, as a cure names it. */
 const summonLine = (launch: SummonLaunch): string => summonCall(launch, launch.shrine.uri, launch.params);
 
+/** The words `note=` carries whole (trimmed, multi-line kept), or null where it names none. */
+const wholeOf = (v: unknown): string | null => (typeof v === "string" && v.trim() !== "" ? v.trim() : null);
+
+/**
+ * `lares msg to=<pet> shrine=<uri> note=<words>` (no bearing) — SPIRIT TO SPIRIT: the shrine reads live, the msg lands at the
+ * root's msg (`<shrine>/msg/hear/<hash>`), and the spirit's next om reads it on its card; every breathing body of the pet hears it
+ * through the ewer. Nothing wakes.
+ */
+async function rootMsg(args: ParsedArgs, ctx: SummonCtx): Promise<number> {
+  const pet = wordOf(args.options["to"]) ?? "";
+  if (readStream(pet) === null) throw new DoorUsage(`a msg names a pet: ${PET_NAME_LAW} (got "${pet}"): \`lares msg to=<pet> shrine=<uri> note=<words>\``);
+  const named = shrineOf(args, `lares msg to=${pet}`);
+  const whole = wholeOf(args.options["note"]);
+  if (whole === null) throw new DoorUsage(`a msg to a shrine's root carries words, and a wake names a bearing: \`lares msg to=${pet} shrine=${named.uri} note=<words>\` or \`lares msg to=${pet} shrine=${named.uri} bearing=<ha.ka.ba>\``);
+  const summoner = summonerOf(args, ctx);
+  const pin = await shrineLive(ctx, "msg", named);
+  const msg = await landMsg(ctx, pet, summoner, whole, null);
+  emit(args, {
+    ok: true, data: { pet, shrine: pin.uri, decision: "landed", title: msg.delivers, entry: msg.entry },
+    human: () => console.log(`landed: ${msg.delivers}\n  ${pet}'s next om reads it, and its breathing bodies hear it through the ewer. Read it: lares get title=${shq(msg.delivers)}`),
+  });
+  return 0;
+}
+
 /** `lares msg to=<pet> shrine=<uri> bearing=<ha.ka.ba> …`: read the shrine live, land the summons on its stream, start the stream. */
 export async function summonInstance(args: ParsedArgs, ctx: SummonCtx): Promise<number> {
+  // SPIRIT TO SPIRIT: a msg to a shrine's root (no bearing) lands at the root's msg, and the spirit's next om reads it.
+  if (wordOf(args.options["bearing"]) === null) return rootMsg(args, ctx);
   const tag = tagOf(args);
   const named = shrineOf(args, `lares msg to=${tag.pet} bearing=${tag.bearing}`);
   // THE SUMMONER'S STREAM READS BEFORE ANYTHING LANDS, so a malformed `stream=` leaves no msg.
   const summoner = summonerOf(args, ctx);
   const words = Object.fromEntries(LAUNCH_KEYS.map((key) => [key, wordOf(args.options[key])]));
+  // A MSG CARRIES WHOLE WORDS (msg-carries-whole-words): `note=` rides whole, multi-line and uncapped, as the msg; the launch's
+  // errand-note keeps the one line a field holds (`noteLineOf`), and the whole words follow it in the stream.
+  const whole = wholeOf(args.options["note"]);
+  if (whole !== null) words["note"] = noteLineOf(whole);
   // THE SHRINE READS FIRST, LIVE: its read names the face that answers, which the launch then carries.
   const pin = await shrineLive(ctx, "summon", named);
-  const launch = launchOf(tag, pin, words, summoner ?? "hand", ctx.face());
+  let launch = launchOf(tag, pin, words, summoner ?? "hand", ctx.face());
   const line = summonLine(launch);
   const malformed = launchHolds(launch);
   if (malformed !== null) throw malformed;
@@ -398,6 +464,16 @@ export async function summonInstance(args: ParsedArgs, ctx: SummonCtx): Promise<
   const breath = breathOf(stands.fields);
   const prompt = wakeLine(launch);
   const read = `lares get title=${shq(stream)} recipe=${FORGE_RECIPE}`;
+  // A MSG TO A BREATHING STREAM LANDS AND IS HEARD: the body breathing there (or the one the ask wakes) hears it through the ewer at
+  // its next tool call; no second body starts. The answer names the record (`heard-pending`).
+  if ((breath === "om" || breath === "ask") && whole !== null) {
+    const msg = await landMsg(ctx, launch.pet, summoner, whole, address);
+    emit(args, {
+      ok: true, data: { pet: launch.pet, bearing: launch.bearing, address: launch.address, shrine: pin.uri, stream, at: address, decision: "heard-pending", breath, title: msg.delivers, entry: msg.entry },
+      human: () => console.log(`heard-pending: ${msg.delivers}\n  ${address} breathes (${breath}); its body hears the msg through the ewer at its next tool call. Read it: lares get title=${shq(msg.delivers)}`),
+    });
+    return 0;
+  }
   // A RETRY FINDS THE STREAM BREATHING: a stream whose body breathes (om), or whose ask stands unanswered, starts no second body.
   if (breath === "om" || breath === "ask") {
     emit(args, {
@@ -410,8 +486,12 @@ export async function summonInstance(args: ParsedArgs, ctx: SummonCtx): Promise<
   briefHeld(launch, stands.fields);
   // A FORGE MUST WELCOME THE CRAFT before anything lands; the stream then rides the forge wiki, which every forge reads.
   await selectForge(ctx, launch);
+  // A MSG TO A RESTING STREAM LANDS THE SAME RECORD AND WAKES THE STREAM WITH IT AS ERRAND: the record rides `about` where the
+  // summons names none, and the whole words follow the summons line in the stream.
+  const msg = whole === null ? null : await landMsg(ctx, launch.pet, summoner, whole, address);
+  if (msg !== null && paramOf(launch, "about") === null) launch = { ...launch, params: { ...launch.params, about: msg.delivers } };
   // THE WORDS AND THE MSG LAND AHEAD OF THE PROCESS: the stream the body serves already reads what woke it, and who asked.
-  const fork = await streamWords(ctx, launch, summoner, false);
+  const fork = await streamWords(ctx, launch, summoner, false, whole);
   if (fork.decision !== "landed") throw new SpiritRefusal("spirit-write-refused", `spirit-write-refused: the summons landed no words on ${stream} in the forge wiki (${fork.why ?? "nothing landed"}); nothing started. Read it: \`${read}\``, 4);
   const log = paramOf(launch, "log");
   // ONE BENCH BINDS WORKER BODIES ONLY: a stream of thought (`kind=thought`) edits no tree, so it asks no bench and wakes in the forge's home.
@@ -430,7 +510,7 @@ export async function summonInstance(args: ParsedArgs, ctx: SummonCtx): Promise<
   if (started.ask === undefined) await streamNotes(ctx, "summon", stream, { breath: answered, bench: cwd, ...(branch === null ? {} : { branch: started.branch ?? branch }), ...(log === null ? {} : { log }), ...(started.pid === null ? {} : { pid: String(started.pid) }) });
   const said = asked ? `asked: the forge answers the breath on the stream (read it: ${read})${started.prior === undefined ? "" : `; it refused the last ask: ${started.prior}`}` : `breath ${answered}: ${launch.launchCap}${launchModel(launch) === null ? "" : ` ${launchModel(launch)}`}${started.pid === null ? "" : ` (pid ${started.pid})`} in ${cwd}`;
   emit(args, {
-    ok: true, data: { pet: launch.pet, bearing: launch.bearing, address: launch.address, shrine: pin.uri, stream, at: address, decision: asked ? "asked" : "launched", breath: asked ? "ask" : answered, pid: started.pid, ...(started.prior === undefined ? {} : { prior: started.prior }), prompt, offerer: launch.offerer, face: launch.face, cwd, branch, log, params: launch.params, summoner, fork },
+    ok: true, data: { pet: launch.pet, bearing: launch.bearing, address: launch.address, shrine: pin.uri, stream, at: address, decision: asked ? "asked" : "launched", breath: asked ? "ask" : answered, ...(msg === null ? {} : { msg: msg.delivers }), pid: started.pid, ...(started.prior === undefined ? {} : { prior: started.prior }), prompt, offerer: launch.offerer, face: launch.face, cwd, branch, log, params: launch.params, summoner, fork },
     human: () => console.log(`woke: ${launch.address} under ${pin.uri}\n  ${said}\n  ${branch === null ? "a stream of thought: no bench" : `bench branch: ${started.branch ?? branch}`}\n  ${log === null ? "its log lands nowhere (wake with log=/absolute/file to keep one)" : `its log: ${log}`}\n  stream: ${address} reads the summons in its words${summoner === null ? "" : ` (offered by ${summoner})`}\n  it hums by: lares spirit hum ${launch.pet} bearing=${launch.bearing} file=-`),
   });
   return 0;
@@ -467,11 +547,14 @@ export async function closeEdge(ctx: SummonCtx, ask: EdgeAsk): Promise<EdgeClose
   if (at === null) return null;
   const was = await fieldsAt(ctx, "hum", at.title, at.recipe);
   const stamp = ctx.now().toISOString();
-  const answer = await ctx.soft("tiddler-put", { recipe: at.recipe, title: at.title, append: `${ask.words.trim()}\n`, create: true });
+  // THE HUM LANDS AS THE STREAM'S LAST ENTRY (ah.lands.as-its-own-entry): its words at `<stream>/ah/<h8>` under breath `hum`, the
+  // same create-only landing every ah takes, so the head keeps its brief and never grows.
+  const answer = await ctx.soft("tiddler-put", ahPutOf(at, ask.words, { writer: ask.pet, breath: "hum", now: ctx.now() }));
   const decision = answer.ok ? String(answer.output["decision"] ?? "") : "";
+  const landed = AH_LANDED.includes(decision);
   // THE HUM UNLAYS THE EWER'S WIRES: the breath that laid them ends here, so the stream pours nothing more.
-  if (decision === "put" || decision === "noop") await streamNotes(ctx, "hum", at.title, { returned: stamp, ...(was.fields[WIRES_FIELD] ? { [WIRES_FIELD]: "" } : {}) }, at.recipe);
-  if (decision !== "put" && decision !== "noop") throw new SpiritRefusal("spirit-write-refused", `spirit-write-refused: the tiddler door answered ${answer.ok ? decision || "nothing" : answer.message} for ${at.address}; nothing returned. Run the hum again once the stream settles.`, 4);
+  if (landed) await streamNotes(ctx, "hum", at.title, { returned: stamp, ...(was.fields[WIRES_FIELD] ? { [WIRES_FIELD]: "" } : {}) }, at.recipe);
+  if (!landed) throw new SpiritRefusal("spirit-write-refused", `spirit-write-refused: the tiddler door answered ${answer.ok ? decision || "nothing" : answer.message} for ${at.address}; nothing returned. Run the hum again once the stream settles.`, 4);
   // THE CROSSING'S TWIN BURNS AT THE HUM: the home island's pointer served while the body breathed.
   await twinBurns(ctx, at);
   const join = await joinSummoner(ctx, at, was.fields);
@@ -514,8 +597,9 @@ export async function shrineWake(args: ParsedArgs, ctx: Pick<SummonCtx, "door" |
  */
 async function layWires(ctx: Pick<SummonCtx, "door">, stream: StreamRef, recipe: string, body: boolean = false): Promise<void> {
   try {
-    const page = await ctx.door("om", "wiki-filter", { recipe, filter: streamsFilterAt(stream.shrine) });
-    const laid = wiresField(wiresOf(stream.title, stream.shrine, titlesOf(page)));
+    // The siblings a breath hears: every child holding words (never an entry or a msg; the ewer composes each stream's entries in).
+    const page = await ctx.door("om", "wiki-filter", { recipe, filter: streamsFilterAt(stream.shrine), fields: [...SHRINE_KIND_FIELDS] });
+    const laid = wiresField(wiresOf(stream.title, stream.shrine, streamWordsOf(tiddlersOf(page)).map((w) => w.title)));
     const live = await fieldsAt(ctx, "om", stream.title, recipe);
     if (live.hash === null) return;
     const breath = body ? omLands(live.fields) : {};
@@ -547,7 +631,9 @@ async function streamWake(ctx: Pick<SummonCtx, "door" | "face">, pet: string, wo
   if (live === null) throw new SpiritRefusal("shrine-unknown", `shrine-unknown: no whole carrier answers ${stream.shrine} under the face that answered; nothing woke. Read it: \`lares get title=${shq(stream.shrine)} aperture=measure\``, 4);
   const book = await islandBookAtDoor();
   const space = spaceOrRefuse(stream.island, stream.address, book);
-  const read = stream.name === "#/intent" ? null : (await fieldsAt(ctx, "om", stream.title, space)).fields;
+  const head = stream.name === "#/intent" ? null : (await fieldsAt(ctx, "om", stream.title, space)).fields;
+  // THE STREAM'S WORDS, READ WHOLE: its head's brief, then each entry `<stream>/ah/<h8>` in the order it breathed.
+  const read = head === null || Object.keys(head).length === 0 ? head : { ...head, text: await streamWordsAt(ctx, stream.title, space, head["text"] ?? "") };
   const tag: StreamTag = { pet, bearing: stream.name, instance: streamInstanceOf(pet, stream.title) };
   const body = summonedStreamRef(env)?.title === stream.title;
   if (read !== null && Object.keys(read).length > 0) await layWires(ctx, stream, space, body);

@@ -28,7 +28,7 @@ import { repoRoot } from "@lararium/mesh/node";
 import { createHash } from "node:crypto";
 import { burnWithAsh, readAsh, recordHash, restoreCommand, type BurnWiki } from "@lararium/node";
 import { LANDING_FILTER, crestLanes, inScope, landingOf, parseScope, scopeWord, type Landing, type OtakiageScope } from "@lararium/tw5/otakiage-scope";
-import { ASH_READY } from "@lararium/tw5/stream-entries";
+import { ASH_READY } from "@lararium/tw5/msg-log";
 import { findingsOf, foldedIds, laneFold, liftsOf, workFindingsOf, type FoldWorld, type Lift } from "@lararium/tw5/memory-close-fold";
 import { stringifyDate } from "@lararium/mesh/field-form";
 import { SpiritRefusal, fieldsAndHashOf, tiddlersOf, titlesOf } from "@lararium/mesh/spirit-shrine";

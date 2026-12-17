@@ -63,7 +63,7 @@ test("the first hearing lays the cursor silently; no change hands nothing and wr
   assert.deepEqual(i.writes, [earTitle(at)], "a quiet call moves no cursor");
 });
 
-test("a change hands ONE compact block once (who, address, first line; never the whole text); a second call after delivery hands nothing", () => {
+test("a change hands ONE compact block once (who, address, a stream's first moved line; a msg's whole words: msg-carries-whole-words); a second call after delivery hands nothing", () => {
   const i = island({ stream: "orders\n", shrine: "<<~ ahu slot=`#/intent`>>\nbuild the ear\n<<~/ahu>>" });
   hearOnce(at, i.doors);
   i.records.forge[STREAM].text = "orders\nthe familiar adds: hear the inbox too\nand a second line the block never carries";
@@ -76,6 +76,7 @@ test("a change hands ONE compact block once (who, address, first line; never the
     `· your stream · ${STREAM} · the familiar adds: hear the inbox too`,
     `· your shrine · ${SHRINE}#/intent · build the ear, every hand`,
     `· talos-sprite-awakens · ${MSG} · a sibling asks: does Codex hear?`,
+    `    more`,
   ].join("\n"));
   assert.doesNotMatch(block, /second line the block never carries/);
   assert.deepEqual(hearOnce(at, i.doors), { block: null, pending: 0 });
@@ -167,6 +168,26 @@ test("EWER: a sibling stream's ah under the same shrine reads once, named by its
   assert.deepEqual(hearOnce(at, i.doors), { block: null, pending: 0 }, "delivered once");
 });
 
+test("EWER: each ah lands as its own entry (ah.lands.as-its-own-entry): a sibling's three entries read once, in birth order, and its own entry never echoes", () => {
+  const i = island({ stream: "orders\n" });
+  i.records.forge[SIBLING] = { text: "orders for the card\n", fields: { breath: "om" } };
+  hearOnce(at, i.doors);
+  const entry = (stream, h8, created, text) => { i.records.forge[`${stream}/ah/${h8}`] = { text, fields: { bearing: stream.split("/").pop(), breath: "ah", created } }; };
+  // The h8 names no order; `created` does.
+  entry(SIBLING, "ffffffff", "20261217050000000", "ah · first breath");
+  entry(SIBLING, "00000000", "20261217050000001", "ah · second breath");
+  entry(SIBLING, "77777777", "20261217050000002", "ah · third breath");
+  const { block, pending } = hearOnce(at, i.doors);
+  assert.equal(pending, 1, "the sibling's stream moved once; no entry reads as a sibling of its own");
+  assert.match(block, /· sibling wake\.reads\.one-card · .* · ah · first breath$/);
+  assert.deepEqual(hearOnce(at, i.doors), { block: null, pending: 0 }, "delivered once");
+  // Its own entry, carried by the call's words, reads unheard; a hand's entry in its own stream still reads.
+  entry(STREAM, "11111111", "20261217050000003", "ah · my own landing");
+  assert.deepEqual(hearOnce(at, i.doors, { said: "lares spirit ah iris-sprite-awakens add='ah · my own landing'" }), { block: null, pending: 0 });
+  entry(STREAM, "22222222", "20261217050000004", "[from ahi-nalu] hum by dawn");
+  assert.match(hearOnce(at, i.doors).block, /· your stream · .* · \[from ahi-nalu\] hum by dawn$/);
+});
+
 test("EWER: its own ah never echoes back (the call's words carry it); a hand's order landing in the same stream still reads", () => {
   const i = island({ stream: "orders\n" });
   hearOnce(at, i.doors);
@@ -215,4 +236,23 @@ test("EWER, the hook: a PostToolUse whose call landed the body's own ah stays si
   assert.equal(await hear({ ...POST, tool_name: "Bash", tool_input: { command: "lares spirit ah iris-sprite-awakens add='ah · my own breath'" } }, ENV, [], deps), null);
   i.records.forge[STREAM].text += "a hand's word\n";
   assert.match(JSON.parse(await hear({ ...POST, tool_input: { command: "ls" } }, ENV, [], deps)).hookSpecificOutput.additionalContext, /a hand's word/);
+});
+
+test("A MSG POURS WHOLE (msg-carries-whole-words): a wire msg's cause holds the whole words, and the ear hands them all, once; a sibling's ah still hands its first line", () => {
+  const i = island();
+  hearOnce(at, i.doors);
+  const WHOLE = ["first line: carry the ewer's road whole", "second ".repeat(120).trim(), "third ".repeat(150).trim()].join("\n").padEnd(2000, ".");
+  const entry = "lar:///ha.ka.ba/memory/stream/lares-alpha-0a1b2c3d-first-line";
+  i.records.default[entry] = { text: WHOLE, fields: { stream: "lares-alpha", to: PET, note: "first line: carry the ewer's road whole …" } };
+  const record = `${SHRINE}/msg/hear/2a2a2a2a2a2a2a`;
+  i.records.default[record] = { text: "", fields: { "msg-to": SHRINE, "msg-from": "lar:///ha.ka.ba/shrine/spirit/lares-alpha", listenable: "msg", subscribable: "hear", "caused-by": entry, note: "first line: carry the ewer's road whole …" } };
+  const sibling = `${SHRINE}/papalohe.flows.live`;
+  i.records.forge[sibling] = { text: `ah · a sibling's line\n${"long tail ".repeat(60)}` };
+  const { block, pending } = hearOnce(at, i.doors);
+  assert.equal(pending, 2);
+  // Every line of the whole words reaches the body, indented under the msg's line.
+  for (const line of WHOLE.split("\n")) assert.ok(block.includes(line), `the block carries: ${line.slice(0, 40)}`);
+  assert.match(block, /msg\/hear\/2a2a2a2a2a2a2a · first line: carry the ewer's road whole\n    second /);
+  assert.doesNotMatch(block, /long tail long tail/, "a sibling's ah hands its first line alone");
+  assert.deepEqual(hearOnce(at, i.doors), { block: null, pending: 0 }, "delivered once");
 });

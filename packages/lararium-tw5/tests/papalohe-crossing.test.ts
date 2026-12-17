@@ -19,7 +19,8 @@ import { crossingOf, deliverWires, landReceipts, type WireGraph } from "../src/w
 import { arrivalAnswer, crossingAsk, msgOfReceipt, receiptTitleOf, unreachedMark, ARRIVAL_LISTENABLE, CROSS_LISTENABLE, type SpaceOf } from "../src/papalohe-cross.js";
 import { parseMemeEdges } from "../src/meme-ast/index.js";
 import { msgWireOf, shrineMsgTitle } from "../src/msg-wire.js";
-import { STREAM_STAGE, isAddress } from "../src/stream-entries.js";
+import { STREAM_STAGE } from "../src/msg-log.js";
+import { isAddress } from "../src/breath-grammar.js";
 
 const STREAM = "lar:///ha.ka.ba/shrine/spirit/iris-sprite-awakens/papalohe.flows.live";
 const SHRINE_FAR = "lar://default/ha.ka.ba/shrine/spirit/iris-sprite-awakens";

@@ -1377,6 +1377,12 @@ admitted_image_or_name() { # $1 = `step-only` to hold the lei's admit out, or no
   [ "$ps_admitted" != yes ] || return 0
   if offer_carries "$ia_digest"; then return 0; fi
   if [ "${1:-}" != step-only ] && keeper_admit_by_lei "$ia_digest"; then return 0; fi
+  # A HELD DIGEST NEVER STEPS BACK (vulcan.roots.the-digest-split): the begun halves bind it, so the tag stays and the admit the
+  # stand owes names itself (the lei's, or the hand's on a terminal), never a vessel risen on another image.
+  if [ -n "$R_DIGEST" ] && [ "$ia_digest" = "$R_DIGEST" ]; then
+    printf 'lares-container: %s holds %s, the staged image the begun halves bind; the tag steps back nowhere\n' "$IMAGE_REF" "$ia_digest" >&2
+    return 0
+  fi
   # THE STATUS READ AGAIN: the lei's spend ran no admit, and the admitted set reads as it stood for the step back below.
   pulama_status_read "$ia_digest"
   ia_tags=$(docker image ls --format '{{.Tag}}' "$IMAGE_REPO" 2>/dev/null | tr -d '\r') || ia_tags=""
@@ -1580,7 +1586,7 @@ stand_house() {
     if [ -z "$s_stays" ] && ! offer_carries "$s_digest"; then s_light_admit=" admit=true"; fi
     die "the keeper stands dark ($s_why): light it with \`lares pulama light$s_light_admit\` on a terminal, then \`lares rite kukulu\` picks up from here"
   fi
-  if [ -z "$s_stays" ]; then REBUILDING=yes; up_verb; fi
+  if [ -z "$s_stays" ]; then REBUILDING=yes; up_verb; held_digest_ran; fi
   if [ -n "$s_admit" ]; then
     # THE LEI'S CAPS LICENSE THE ADMIT: a hoʻāla lei with a return left admits the image with no route; the hand's admit stays the
     # path where none covers it.
@@ -1612,19 +1618,53 @@ stand_house() {
 # vessel rose on a digest no begun half names: phase 8 then read rite-land-differs (live, 417f2af7004c, three raises). With
 # `digest=` the raise holds the staged image by digest: a tag that moved returns to it where that image still stands here (with the
 # same revision label), and where it stands nowhere the rebuild stops BEFORE anything moves, naming both digests.
+#
+# THE STAGE RECORDS ITS DIGEST, AND THE SHIM HOLDS IT WHATEVER RITE CALLS (vulcan.roots.the-digest-split). The raise hand runs the
+# rite from the released CLI cut BEFORE the rite's own sync and stage (`cli/current`; the stage's build_host cuts the next one), so
+# the first raise of a head carrying a rite cure runs the rite code from before it: 0f50f6881769 (the bundle that carried
+# `digest=`) rose under a rite from e54b66c400, which passed no digest, and its halves went begun-stale. The shim is the one part
+# every raise reads fresh from the checkout, so the stage (`rebuild image=true`) records the revision and digest it read at
+# `$HOUSE/run/kukulu-stage`, and a raise of that revision with no `digest=` holds the recorded one. The hold stands through the
+# whole stand: the tag returns to it right before the vessel's compose up (an act inside the stand, or beside it, may have moved
+# it), no step-back moves it, and after the up a vessel on another digest says both by name.
 R_DIGEST=""
-hold_staged_digest() {
+stage_mark() { printf '%s/run/kukulu-stage' "$HOUSE"; }
+stage_mark_write() { # $1 = the revision, $2 = the digest the stage read
+  printf '%s' "$2" | grep -Eq '^sha256:[0-9a-f]{64}$' || return 0
+  mkdir -p -- "$HOUSE/run" 2>/dev/null || return 0
+  printf '%s %s\n' "$1" "$2" > "$(stage_mark).next" 2>/dev/null && mv -f -- "$(stage_mark).next" "$(stage_mark)" 2>/dev/null || true
+}
+stage_mark_read() { # $1 = the revision; the digest the stage recorded for it, or nothing
+  [ -f "$(stage_mark)" ] || return 0
+  sm_line=$(head -n 1 "$(stage_mark)" 2>/dev/null | tr -d '\r') || return 0
+  [ "${sm_line%% *}" = "$1" ] || return 0
+  sm_digest=${sm_line#* }
+  printf '%s' "$sm_digest" | grep -Eq '^sha256:[0-9a-f]{64}$' || return 0
+  printf '%s' "$sm_digest"
+}
+hold_staged_digest() { # $1 = `at-up` where the down already ran, or nothing (before anything moves)
   [ -n "$R_DIGEST" ] || return 0
   hs_now=$(image_id) || hs_now=""
   [ "$hs_now" != "$R_DIGEST" ] || return 0
   hs_short=$(printf '%s' "$R_REV" | cut -c1-12)
+  if [ "${1:-}" = at-up ]; then hs_when="at the vessel's up"; hs_stop="the vessel stands down and its keeper as it stood"
+  else hs_when="since the stage"; hs_stop="rebuild stops before anything moves"; fi
   hs_have=$(docker image inspect --format '{{.Id}}' "$R_DIGEST" 2>/dev/null | tr -d '\r') || hs_have=""
   if [ "$hs_have" = "$R_DIGEST" ] && [ "$(label_of "$R_DIGEST")" = "$R_REV" ]; then
-    docker tag "$R_DIGEST" "$IMAGE_REF" || die "rebuild stops before anything moves: $IMAGE_REF moved to ${hs_now:-no image} since the stage, and the staged image $R_DIGEST could not take the tag back; nothing moved"
-    printf 'lares-container: rebuild: %s moved to %s since the stage; the tag returns to %s, the image of %s the begun halves bind\n' "$IMAGE_REF" "${hs_now:-no image}" "$R_DIGEST" "$hs_short" >&2
+    docker tag "$R_DIGEST" "$IMAGE_REF" || die "$hs_stop: $IMAGE_REF moved to ${hs_now:-no image} $hs_when, and the staged image $R_DIGEST could not take the tag back"
+    printf 'lares-container: rebuild: %s moved to %s %s; the tag returns to %s, the image of %s the begun halves bind\n' "$IMAGE_REF" "${hs_now:-no image}" "$hs_when" "$R_DIGEST" "$hs_short" >&2
     return 0
   fi
-  die "rebuild stops before anything moves: the begun halves bind $R_DIGEST (the image the stage read for $hs_short), and $IMAGE_REF now holds ${hs_now:-no image}; the staged image stands nowhere here, so no vessel could run what the halves bind (nothing moved; the next \`lares rite kukulu\` stages again)"
+  die "$hs_stop: the begun halves bind $R_DIGEST (the image the stage read for $hs_short), and $IMAGE_REF now holds ${hs_now:-no image}; the staged image stands nowhere here, so no vessel could run what the halves bind (the next \`lares rite kukulu\` stages again)"
+}
+# After the up: the vessel runs the held digest, or the line names both (the rite's kept log carries it to the next reader).
+held_digest_ran() {
+  [ -n "$R_DIGEST" ] || return 0
+  hr_id=$(compose ps -q --status running lares 2>/dev/null) || hr_id=""
+  [ -n "$hr_id" ] || return 0
+  hr_ran=$(docker inspect --format '{{.Image}}' "$hr_id" 2>/dev/null | tr -d '\r') || hr_ran=""
+  [ -n "$hr_ran" ] && [ "$hr_ran" != "$R_DIGEST" ] || return 0
+  printf 'lares-container: rebuild: the vessel rose on %s, not the staged %s the begun halves bind (%s holds %s); the rite reads the split and lands nothing over an image no vessel ran\n' "$hr_ran" "$R_DIGEST" "$IMAGE_REF" "$(image_id || true)" >&2
 }
 rebuild_verb() {
   r_at=HEAD; r_at_given=""; r_prior=""; r_image=""
@@ -1643,9 +1683,14 @@ rebuild_verb() {
   IN_REBUILD=yes
   # Every line the image step prints rides stderr, so stdout carries the reading alone.
   if [ -n "$r_prior" ]; then resolve_image "" >&2; else resolve_image "$r_at" >&2; fi
+  # A RAISE NAMING NO DIGEST holds the one its stage recorded for this revision (a rite from an older release passes none).
+  if [ -z "$r_image" ] && [ -z "$R_DIGEST" ]; then
+    R_DIGEST=$(stage_mark_read "$R_REV")
+    [ -z "$R_DIGEST" ] || printf 'lares-container: rebuild: the stage of %s recorded %s; the raise holds it (no digest= named)\n' "$(printf '%s' "$R_REV" | cut -c1-12)" "$R_DIGEST" >&2
+  fi
   hold_staged_digest
   offer_drop_stale
-  if [ -n "$r_image" ]; then print_reading; return 0; fi
+  if [ -n "$r_image" ]; then stage_mark_write "$R_REV" "$(image_id || true)"; print_reading; return 0; fi
   stand_house
 }
 

@@ -9,9 +9,13 @@
  *   the inbox       every msg in the one msg shape (lar:///ha.ka.ba/memory/rulings/one-msg-shape) whose `msg-to` names this stream,
  *                   its shrine or its pet, read in the stream's own wiki and in the shrine's; each line names its `msg-from`
  *
- * Where something moved it hands ONE compact block (who, the `lar:` address, the note's first line; never the whole text) and moves
+ * Where something moved it hands ONE compact block (who, the `lar:` address, the first line a stream or a sibling moved by) and moves
  * its cursor; where nothing moved it hands NOTHING, no "no news" line (the operator: "Iris should remain silent if there's no changes
  * in this stream's inbox, to avoid context-stutter/bloat-drift"). Each move hands once.
+ *
+ * A MSG POURS WHOLE (lar:///ha.ka.ba/memory/rulings/msg-carries-whole-words): a msg's words land multi-line and uncapped in the
+ * entry its `caused-by` names (the wire pass carries the note's one line alone), so the ear reads that entry and hands the msg's
+ * whole words, indented under its line; a msg is addressed speech, never a log line to skim.
  *
  * NEVER ITS OWN BREATH ECHOED BACK. A body hears no msg its own stream sent, and no line its own tool call wrote into its stream:
  * the call's words (`said`, read off the hook's input) name what this body just landed, so a tail line those words carry reads as
@@ -124,8 +128,8 @@ const field = (r, key) => (typeof r?.[key] === "string" ? r[key].trim() : "");
  * A msg's words as its pin holds them: its text, else its `note` (a hand's msg the wire pass landed carries its note as a field),
  * else what fired and what it asks (a papalohe msg carries no words); its cause beside.
  */
-export function msgText(r) {
-  const body = field(r, "text") || field(r, "note") || `${field(r, "listenable") || "?"} -> ${field(r, "subscribable") || "?"}`;
+export function msgText(r, words = "") {
+  const body = String(words ?? "").trim() || field(r, "text") || field(r, "note") || `${field(r, "listenable") || "?"} -> ${field(r, "subscribable") || "?"}`;
   const cause = field(r, "caused-by");
   return cause === "" ? body : `${body}\n(caused-by ${cause})`;
 }
@@ -141,10 +145,24 @@ export function siblingOf(at, title) {
 }
 
 /**
+ * A STREAM'S WORDS, ITS ENTRIES COMPOSED IN (ah.lands.as-its-own-entry; the one law `streamWordsOf` holds in @lararium/mesh
+ * spirit-stack): the head's brief, then each entry `<stream>/ah/<h8>` (one holding its `bearing`) in the order it breathed, so a
+ * new breath reads as an appended tail. `records` maps titles to fields.
+ */
+export function composedText(title, head, records) {
+  const prefix = `${title}/ah/`;
+  const ahs = Object.entries(records)
+    .filter(([t, v]) => t.startsWith(prefix) && field(recordOf(v), "bearing") !== "")
+    .map(([t, v]) => ({ t, created: field(recordOf(v), "created"), text: String(recordOf(v).text ?? "").replace(/\s+$/, "") }))
+    .sort((a, b) => (a.created === b.created ? (a.t < b.t ? -1 : 1) : a.created < b.created ? -1 : 1));
+  return [String(head ?? "").replace(/\s+$/, ""), ...ahs.map((a) => a.text)].filter((t) => t !== "").join("\n");
+}
+
+/**
  * The pins as read now: `{ key: { title, who, text, self? } }`. `stream` is the stream's text, `shrine` the shrine's, `records`
  * every other record the reads answered by title (siblings and msgs, each as its fields); the stream's own record rides its pin.
  */
-export function pinsOf(at, { stream = null, shrine = null, records = {}, inbox = undefined }) {
+export function pinsOf(at, { stream = null, shrine = null, records = {}, inbox = undefined, causes = {} }) {
   const pins = {};
   if (typeof stream === "string") pins[at.title] = { title: at.title, who: "your stream", text: stream, self: true };
   for (const slot of HEARD_SLOTS) {
@@ -159,11 +177,12 @@ export function pinsOf(at, { stream = null, shrine = null, records = {}, inbox =
     if (field(r, "msg-to") !== "" || inbox?.[title] !== undefined) {
       const from = field(r, "msg-from");
       if (mine.has(from)) continue;
-      pins[title] = { title, who: from || "inbox", text: msgText(r) };
+      const cause = causes[field(r, "caused-by")];
+      pins[title] = { title, who: from || "inbox", text: msgText(r, cause === undefined ? "" : field(recordOf(cause), "text")), whole: true };
       continue;
     }
     const bearing = siblingOf(at, title);
-    if (bearing !== null && typeof r.text === "string") pins[title] = { title, who: `sibling ${bearing}`, text: r.text };
+    if (bearing !== null && typeof r.text === "string") pins[title] = { title, who: `sibling ${bearing}`, text: composedText(title, r.text, all) };
   }
   return pins;
 }
@@ -183,14 +202,28 @@ export function movedOf(pins, was, said = "") {
         continue;
       }
     }
-    out.push({ key, title: p.title, who: p.who, line: movedLine(p.text, w) });
+    out.push({ key, title: p.title, who: p.who, line: p.whole ? p.text.trim() : movedLine(p.text, w) });
   }
   return out;
 }
 
+/** The msgs' causes to read whole: every `caused-by` a msg record among `records` names. */
+export function causesOf(records) {
+  const out = new Set();
+  for (const raw of Object.values(records)) {
+    const r = recordOf(raw);
+    const cause = field(r, "caused-by");
+    if (field(r, "msg-to") !== "" && cause !== "" && /^lar:/.test(cause)) out.add(cause);
+  }
+  return [...out];
+}
+
 /** The one block a hearing hands: who, the address, the note's first line; never the whole text. */
 export function hearBlock(at, moved) {
-  const lines = moved.map((m) => `· ${m.who} · ${m.title}${m.line === "" ? "" : ` · ${m.line}`}`);
+  const lines = moved.map((m) => {
+    const [head = "", ...rest] = m.line.split("\n");
+    return `· ${m.who} · ${m.title}${head === "" ? "" : ` · ${head}`}${rest.map((l) => `\n    ${l}`).join("")}`;
+  });
   return `Iris hears ${moved.length} moved on ${at.title} since your last call (read any whole: lares get title=<address> aperture=arc${at.recipe ? ` recipe=${at.recipe}` : ""}):\n${lines.join("\n")}`;
 }
 
@@ -212,7 +245,10 @@ export function hearOnce(at, deps, { move = true, skip = () => false, said = "" 
   const inbox = {};
   for (const [t, v] of Object.entries(home)) if (t !== at.shrine && records[t] === undefined && field(recordOf(v), "msg-to") !== "") inbox[t] = v;
   const streamRec = realm[at.title] === undefined ? null : recordOf(realm[at.title]);
-  const pins = pinsOf(at, { stream: streamRec === null ? null : String(streamRec.text ?? ""), shrine: shrineRec === null ? null : String(shrineRec.text ?? ""), records, inbox });
+  // A MSG POURS WHOLE: the entries the msgs name as their cause, read in the wiki the msg door lands them in.
+  const named = causesOf({ ...records, ...inbox });
+  const causes = named.length === 0 ? {} : (deps.read(named.map((t) => `[[${t}]]`).join(" "), null) ?? {});
+  const pins = pinsOf(at, { stream: streamRec === null ? null : composedText(at.title, streamRec.text, records), shrine: shrineRec === null ? null : String(shrineRec.text ?? ""), records, inbox, causes });
   const was = realm[ear] === undefined ? null : cursorOf(recordOf(realm[ear]).text);
   const now = Object.fromEntries(Object.entries(pins).map(([k, p]) => [k, markOf(p.text)]));
   if (was === null) {
