@@ -41,6 +41,7 @@ import { type CapabilityVerifier } from "@lararium/mesh/capability";
 import { wikiSlugOfBag } from "@lararium/mesh/surface-recipe-door";
 import { answerRingOf } from "@lararium/mesh/answer-home";
 import { READ_VERBS } from "@lararium/mesh/call-touches";
+import { NOI_LISTENABLES } from "@lararium/mesh/lar-uris";
 import { CoalesceSeat, serialLane } from "@lararium/mesh/nalu";
 import type { Hand } from "@lararium/mesh/session-contract";
 import { askerRefusal } from "@lararium/mesh/hand-refusal";
@@ -444,6 +445,17 @@ function canonical(value: unknown): string {
       : v);
 }
 
+/**
+ * THE TURN A NOI CROSSING TAKES: the one far record it lands (its space and its title), or null for any other ask. A wire keeps
+ * one msg per target, so its next head crosses onto the same title; heads are hashes and name no order, so only the order the
+ * fires arrived in tells the newer from the older.
+ */
+function crossingTurnOf(invocation: Verb): string | null {
+  if (invocation.listenable === undefined || !NOI_LISTENABLES.has(invocation.listenable)) return null;
+  const { recipe, title } = invocation.args as Record<string, unknown>;
+  return typeof recipe === "string" && typeof title === "string" ? canonical([recipe, title]) : null;
+}
+
 /** One read waiting for the run its key owes. */
 interface FoldedRead {
   readonly invocation: Verb;
@@ -472,6 +484,8 @@ export class VerbDispatcher {
    * `dispatchWithEffectDedup` below. Cleared once the chain it names has settled.
    */
   private readonly inFlightEffect = new Map<string, Promise<void>>();
+  /** One chained promise per far record a noi crossing lands (`crossingTurnOf`); cleared once its chain settles. */
+  private readonly inFlightCrossing = new Map<string, Promise<void>>();
 
   constructor(private readonly opts: VerbDispatcherOptions) {}
 
@@ -693,8 +707,8 @@ export class VerbDispatcher {
    * under a running id runs nothing. A stopped dispatcher takes none.
    *
    * THE ORDER LAW. Asks START in arrival order and run beside one another (a routed ask may wait on a later one), so they
-   * may finish in any order. Past its start, an ask's own gates set its pace: a capability check, or an effect key,
-   * which waits behind that key's earlier attempts. A folded read starts when its key's run does, never before the ask
+   * may finish in any order. Past its start, an ask's own gates set its pace: a capability check, an effect key,
+   * which waits behind that key's earlier attempts, or a noi crossing's turn (`crossInTurn`). A folded read starts when its key's run does, never before the ask
    * itself arrived. A caller that needs one act to land before the next waits for the first answer.
    */
   placeVerb(opts: VerbPlacement): string {
@@ -725,7 +739,23 @@ export class VerbDispatcher {
     // handler entirely when a prior done attempt's digest matches; see above.
     if (invocation.effectKey) return this.dispatchWithEffectDedup(invocation, signal);
     if (folds(invocation)) return this.foldRead(invocation, signal);
-    return dispatchVerb(this.opts.answers, invocation, () => this.runHandler(invocation, signal), this.opts.choreOf?.(invocation));
+    const run = (): Promise<void> => dispatchVerb(this.opts.answers, invocation, () => this.runHandler(invocation, signal), this.opts.choreOf?.(invocation));
+    const turn = crossingTurnOf(invocation);
+    return turn === null ? run() : this.crossInTurn(turn, run, signal);
+  }
+
+  /**
+   * CROSSINGS OF ONE RECORD LAND IN TURN. The vessel places a wire's fires as they come and waits for no answer, and two puts of
+   * one title that run beside one another may finish in any order: an older head landing last would stand for good, while the
+   * origin reads `fired` at the newer. Each waits for the one ahead to end, however it ends. One withdrawn while it waits runs nothing.
+   */
+  private crossInTurn(turn: string, run: () => Promise<void>, signal: AbortSignal): Promise<void> {
+    const ahead = this.inFlightCrossing.get(turn) ?? Promise.resolve();
+    const chained = ahead.catch(() => {}).then(() => (signal.aborted ? undefined : run()));
+    this.inFlightCrossing.set(turn, chained);
+    return chained.finally(() => {
+      if (this.inFlightCrossing.get(turn) === chained) this.inFlightCrossing.delete(turn);
+    });
   }
 
   /** The outcome stamped its input digest: a redelivery of its id with DIFFERENT content never matches it, so it is named,
