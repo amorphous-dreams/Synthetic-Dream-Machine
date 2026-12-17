@@ -132,7 +132,7 @@ export async function cmdBagCompact(args: ParsedArgs, answers: CompactAnswerDoor
 }
 
 /** One title's line in the census answer (the shape `bag-census` returns, `@lararium/tw5` `BagCensusAnswer`). */
-export interface CensusRow {
+export interface BagCensusLine {
   readonly title: string; readonly changes: number; readonly ops: number; readonly textVersions: number;
   readonly scalarChars: number; readonly textChars: number; readonly loadBytes: number; readonly bodyChars?: number;
   readonly lastActor: string; readonly lastTime: number; readonly lastWriter: Readonly<Record<string, string>>;
@@ -145,7 +145,7 @@ const mb = (bytes: number): string => `${(bytes / 1_048_576).toFixed(1)}MB`;
  * the body's present length, the last actor and writer), then the actors. Pure.
  */
 export function censusLines(answer: Record<string, unknown>): string[] {
-  const rows = (answer["ranked"] as CensusRow[] | undefined) ?? [];
+  const ranked = (answer["ranked"] as BagCensusLine[] | undefined) ?? [];
   const actors = (answer["actors"] as Array<{ actor: string; changes: number; ops: number; loadBytes: number }> | undefined) ?? [];
   const num = (k: string): number => (typeof answer[k] === "number" ? (answer[k] as number) : 0);
   const out = [
@@ -154,7 +154,7 @@ export function censusLines(answer: Record<string, unknown>): string[] {
     `  totals:   ${num("titles")} titles · ${num("changes")} changes · ${num("ops")} ops · scalar ${num("scalarChars")} chars · text ${num("textChars")} chars · load ~${mb(num("loadBytes"))}`,
     `  rank  load      versions  history-chars  changes  ops  body  last-actor  last-writer  title`,
   ];
-  rows.forEach((r, i) => {
+  ranked.forEach((r, i) => {
     const writer = Object.entries(r.lastWriter ?? {}).map(([k, v]) => `${k}=${v}`).join(",") || "-";
     const when = r.lastTime > 0 ? new Date(r.lastTime * 1000).toISOString().slice(0, 16) : "-";
     out.push(`  ${String(i + 1).padStart(4)}  ${mb(r.loadBytes).padStart(8)}  ${String(r.textVersions).padStart(8)}  ${String(r.scalarChars + r.textChars).padStart(13)}  ${String(r.changes).padStart(7)}  ${String(r.ops).padStart(3)}  ${String(r.bodyChars ?? "-").padStart(4)}  ${r.lastActor.slice(0, 8)}@${when}  ${writer}  ${r.title}`);
