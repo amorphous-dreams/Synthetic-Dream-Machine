@@ -561,12 +561,13 @@ describe("the home radius", () => {
     expect(read(items(), l).map((x) => x.state), "an unseated hum reads as drift the tend cures").toEqual(["drift", "drift"]);
     await tend(items(), l);
     const parsed = (await import("smol-toml")).parse(readFileSync(join(h.native, ".codex/config.toml"), "utf8")) as { hooks: Record<string, unknown> & { state: Record<string, { trusted_hash: string }> } };
-    for (const [event, key, script] of [["SessionEnd", "session_end", "lares-hum-hook.mjs"], ["PostCompact", "post_compact", "lares-postcompact-hook.mjs"]] as const) {
+    // Codex clamps a SessionEnd hook to 3 s and hashes the clamped handler: a longer timeout reads untrusted and never runs.
+    for (const [event, key, script, timeout] of [["SessionEnd", "session_end", "lares-hum-hook.mjs", 3], ["PostCompact", "post_compact", "lares-postcompact-hook.mjs", 10]] as const) {
       const hook = (parsed.hooks[event] as Array<{ hooks: Array<{ command: string; timeout: number }> }>)[0]!.hooks[0]!;
       expect(hook.command).toContain(`/packages/lares-cli/.claude-plugin/hooks/${script}`);
       expect(hook.command).toMatch(/exec node "\$H" --summoned$/);
-      expect(hook.timeout).toBe(10);
-      const hash = codexHookHash(event, hook.command, 10);
+      expect(hook.timeout).toBe(timeout);
+      const hash = codexHookHash(event, hook.command, timeout);
       expect(parsed.hooks.state[`${join(h.native, ".codex/config.toml")}:${key}:0:0`]!.trusted_hash).toBe(hash);
       expect(parsed.hooks.state[`/home/forge/.codex/config.toml:${key}:0:0`]!.trusted_hash).toBe(hash);
     }

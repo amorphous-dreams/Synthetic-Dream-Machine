@@ -591,11 +591,11 @@ file = ".codex/config.toml"
 event = "SessionEnd"
 script = "packages/lares-cli/.claude-plugin/hooks/lares-hum-hook.mjs"
 args = ["--summoned"]
-timeout = 10
+timeout = 3
 portable = true
 trust = true
 binds = ["/home/forge"]
-what = "a summoned Codex body's exit hums as a Claude body's does, through the same script (`lares-hum-hook.mjs --summoned`, `claude.hum-exit`'s twin): where its stream holds no `returned`, the hook lands the return through the body's own CLI hand, detached; a session no summons started hums nothing, and a familiar's road never rides here"
+what = "a summoned Codex body's exit hums as a Claude body's does, through the same script (`lares-hum-hook.mjs --summoned`, `claude.hum-exit`'s twin): where its stream holds no `returned`, the hook lands the return through the body's own CLI hand, detached; a session no summons started hums nothing, and a familiar's road never rides here. Codex 0.178 clamps a SessionEnd hook to 3 seconds and hashes the clamped handler, so the item names 3: a longer one reads untrusted and never runs (live 2026-12-17, the reads it makes take about 1.5 s)"
 
 [[home]]
 id = "codex.hum-compaction"
@@ -778,6 +778,6 @@ A fire that wakes into the house ends through `lares spirit hum <pet> file=-`: t
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;RdNHNLrXPIIM5y4wf-49Vuiz9olv6gWHYJZ9ONUqYZo`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;mBh-pL1lnhknjlzonqO6aW9SWC91Wl5vR77ujM2CWUQ`>>
 
 <<^ code=`&#x0004;` to=`?`>>
