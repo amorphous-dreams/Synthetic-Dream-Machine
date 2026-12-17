@@ -141,12 +141,13 @@ test("P1 RED: a census of nothing never reads par: a side that read no face, or 
 test("P1 RED: the census reads the face entry the vessel answers `mounted`, and an entry that names no mount reads no face classes", async () => {
   const dir = mkdtempSync(join(tmpdir(), "lares-census-drill-mount-"));
   try {
-    // A stand-in `lares` answering each read door the census walks, its face entry marked by the given word.
+    // A stand-in `lares` answering each read door the census walks, its face entry marked by the given word. The worn face's
+    // read (`kahua get`, no face=) answers as the store door does: `mount` names the daemon mount, `mounted` whether the read face stands as it.
     const fake = join(dir, "lares.mjs");
     writeFileSync(fake, [
       "const [, , ...a] = process.argv; const s = a.join(' '); const out = (x) => console.log(JSON.stringify(x));",
       "if (s.startsWith('persona list')) out({ ok: true, data: { personas: [{ petname: 'steward', handleIndex: 0 }] } });",
-      "else if (s.startsWith('kahua get')) out({ [process.env.FAKE_FACE_WORD]: true, relation: 'rel-1', items: [] });",
+      "else if (s.startsWith('kahua get')) out({ mount: Number(process.env.FAKE_MOUNT ?? 0), [process.env.FAKE_FACE_WORD]: true, relation: 'rel-1', items: [] });",
       "else if (s.startsWith('wiki status')) out({ ok: true, data: { catalog: { wikis: [] } } });",
       "else if (s.startsWith('get meme=true')) out({ ok: true, data: { roots: [{ uri: 'lar:///ha.ka.ba/memory/state/heron', canonicalHash: 'sha256:aa' }] } });",
       "else if (s.startsWith('get filter=')) out({ ok: true, data: { entries: [] } });",
@@ -161,7 +162,10 @@ test("P1 RED: the census reads the face entry the vessel answers `mounted`, and 
     const none = await census({ root, lares: `${process.execPath} ${fake}`, label: "no mount" });
     assert.deepEqual(Object.keys(none.face), [], `an entry that names no mount reads no face classes: ${JSON.stringify(none.faces)}`);
     assert.equal(none.faces[0].mounted, false);
-  } finally { delete process.env.FAKE_FACE_WORD; rmSync(dir, { recursive: true, force: true }); }
+    process.env.FAKE_FACE_WORD = "mounted"; process.env.FAKE_MOUNT = "1";
+    const other = await census({ root, lares: `${process.execPath} ${fake}`, label: "another face worn" });
+    assert.deepEqual(Object.keys(other.face), [], `a mount that names another face leaves this one unworn: ${JSON.stringify(other.faces)}`);
+  } finally { delete process.env.FAKE_FACE_WORD; delete process.env.FAKE_MOUNT; rmSync(dir, { recursive: true, force: true }); }
 });
 
 test("P1 a new-base reading takes the new house's own founding entries out of extra, and only those", () => {
