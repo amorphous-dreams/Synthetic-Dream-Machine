@@ -554,7 +554,7 @@ export const humFields = (code, signal) => ({ breath: "hum", exit: `code=${code 
 export const bodyDied = (code, signal, standing) => (signal != null || (code ?? 0) !== 0) && !standing?.returned;
 export const diedFields = (code, signal, words = "", log = null) => ({
   breath: "refused", refused: "forge-body-died", exit: `code=${code ?? "none"} signal=${signal ?? "none"}`,
-  why: `forge-body-died: the body ended (exit code=${code ?? "none"} signal=${signal ?? "none"}) and never handed back its words.${log ? ` Its log: ${log}` : ""}${words === "" ? "" : `; the log's last words: ${words}`}`.replace(/\s+/g, " "),
+  why: `forge-body-died: the body ended (exit code=${code ?? "none"} signal=${signal ?? "none"}) and never hummed its words.${log ? ` Its log: ${log}` : ""}${words === "" ? "" : `; the log's last words: ${words}`}`.replace(/\s+/g, " "),
 });
 
 /**
@@ -619,34 +619,6 @@ export async function logTail(path, bytes = LOG_TAIL_BYTES) {
   return text.slice(-bytes).replace(/\s+/g, " ").trim();
 }
 
-/**
- * THE HAND-BACK A BODY OWES AND NEVER MADE (summons-door-trues; founding night, the summoner's inbox read 0 after two bodies ended):
- * a body that ends without its own `lares spirit hum` leaves its stream breathing `hum` with no `returned`, and the reap then takes
- * its bench and log, so nothing reaches the summoner. The forge hands the words back itself through the one hum door, which
- * appends them TO THE STREAM (never a return record) and joins the summoner's stream. A stream already naming its `returned` owes
- * nothing. Null where nothing was owed or the line reads no stream.
- */
-/** One hum through the body's door: its params in the argv, its words on stdin (the one road a breath's words ride). */
-async function humThrough(args, words) {
-  const running = exec("lares", ["spirit", "hum", ...args]);
-  running.child.stdin?.end(words);
-  return await running;
-}
-
-export async function handBack(open, code, signal, { read = shoreRecords, hum = humThrough, tail = logTail } = {}) {
-  const line = wakeOfLine(open.ask?.prompt);
-  if (line === null) return null;
-  const { pet, face } = line;
-  const standing = (await read()).find((fields) => fields.title === open.title);
-  if (standing?.returned) return null;
-  const log = bodyLogOf(open);
-  // The reap deletes the bench and its log, so the log's last words ride in the hand-back itself.
-  const words = log === null ? "" : await tail(log).catch(() => "");
-  const report = `the body ended without its own hum (exit code=${code ?? "none"} signal=${signal ?? "none"}); the forge hands this back for it.${log ? ` Its log: ${log}` : ""}${words === "" ? "" : `; the log's last words: ${words}`}`;
-  await hum([pet, `stream=${line.stream}`, ...(face === null ? [] : [`face=${face}`])], report);
-  return { pet, stream: line.stream };
-}
-
 /** The log a body's words streamed into: the receipt's, the ask's own, or the bench's. */
 const bodyLogOf = (open) => open.result?.log ?? open.ask?.log ?? (typeof open.result?.bench === "string" ? benchLog(open.result.bench, open.ask) : null);
 
@@ -694,11 +666,12 @@ export async function talosHandsHere({ checkout = "/checkout", repos = "/lar/rea
 /** Answer one open ask, and where a body starts, hear its child's end on the same record (after the answer lands). */
 /** A body's end readies its bench's head (talos-land.mjs `benchReadies`), over the forge's own git and the herm's door. */
 export const readiesHere = (where) => benchReadies(where, { git: async (args) => (await exec("git", args, { maxBuffer: 64 * 1024 * 1024 })).stdout, ready: readyInHerm });
-export async function actOn(open, put = putAnswer, { launch = run, probe = wakeReadiness, provision = provisionBench, back = handBack, standing = standingOf, tail = logTail, talos = async (o, p) => walkLand(o, { ...(await talosHandsHere()), put: p }), rests = streamRests, readies = readiesHere, say = (line) => console.log(`forge: ${line}`) } = {}) {
+export async function actOn(open, put = putAnswer, { launch = run, probe = wakeReadiness, provision = provisionBench, standing = standingOf, tail = logTail, talos = async (o, p) => walkLand(o, { ...(await talosHandsHere()), put: p }), rests = streamRests, readies = readiesHere, say = (line) => console.log(`forge: ${line}`) } = {}) {
   if (open.kind === "land") { await talos(open, put); return; }
   let answered, result; const landed = new Promise((resolve) => { answered = resolve; });
-  // The child's end, after the answer lands: a body that died without its return lands `refused` with its why; any other hums and
-  // its words hand back. A door that answers no read leaves the shore's view to decide.
+  // The child's end, after the answer lands: a body that died without its return lands `refused` with its why; any other hums. A
+  // body's words reach the house through its own hum alone; one that ended without it leaves its kept log, and nothing hums for it.
+  // A door that answers no read leaves the shore's view to decide.
   const ended = async (code, signal) => {
     await landed;
     const stands = await standing(open.title).catch(async () => (await shoreRecords()).find((fields) => fields.title === open.title));
@@ -708,7 +681,6 @@ export async function actOn(open, put = putAnswer, { launch = run, probe = wakeR
       await put(open.title, (bodyDied(code, signal, stands) ? diedFields : silentFields)(code, signal, words, log));
     } else {
       await put(open.title, humFields(code, signal));
-      await back({ ...open, result }, code, signal);
     }
     // THE BENCH'S WORK LEAVES THE BENCH before any reap: its head pushes, and a head the trunk lacks readies for Talos's crest.
     const bench = result?.bench ?? null, branch = result?.branch ?? open.ask?.branch ?? null;
