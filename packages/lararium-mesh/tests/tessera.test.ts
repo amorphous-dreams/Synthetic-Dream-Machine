@@ -7,9 +7,9 @@
  */
 import { describe, expect, test } from "vitest";
 import { ed25519SignerFromSeed, ed25519VerifyingKeyFromSeed } from "../src/ed25519-door.js";
-import { abandonRite, beginRite, conferre, landRite, pendingBegins, riteReceipts, tesseraOf } from "../src/hand-store-tessera.js";
+import { abandonRite, beginRite, conferre, landRite, pendingBegins, riteReceipts, setDownLeiRefusal, tesseraOf } from "../src/hand-store-tessera.js";
 import {
-  checkReturn, claimReturn, putHandStoreAct, readHandStoreRecord, signHandStoreAct, handStoreActCid, handStoreLeiReturnedTitle, handStoreLeiRecordTitle, handStoreTesseraTitle,
+  checkReturn, claimReturn, putHandStoreAct, readHandStoreRecord, signHandStoreAct, handStoreActCid, handStoreLeiReturnedTitle, handStoreLeiUnstrungTitle, handStoreLeiRecordTitle, handStoreTesseraTitle,
   type HandStoreBodyParts, type HandStoreWikiPort,
 } from "../src/hand-store-tiddlers.js";
 
@@ -229,9 +229,9 @@ describe("RED rite-land-reads-the-begun-half", () => {
 });
 
 /**
- * A BEGUN RITE SETS DOWN (ruling 2026-11-25, the abandon verb; the kāpae shape): a stale begun half (a tag-moved one) clears
- * honestly by the hand's abandon, never by a hand landing that records par over an image the vessel never ran. The mark rests
- * beside the half (a tombstone, never a delete), names the hand that set it down, spends no return, writes no host half, and frees
+ * A BEGUN RITE SETS DOWN (the abandon verb, the kāpae shape; the lei carries it, rulings/the-lei-sets-down-a-begun-half): a stale
+ * begun half (a tag-moved one) clears honestly by the abandon, never by a landing that records par over an image the vessel never
+ * ran. The mark rests beside the half (a tombstone, never a delete), spends no return, writes no host half, and frees
  * the line for a fresh begin. Conferre and the receipts read it `abandoned`, never red `landed-absent`, never par.
  */
 describe("a-begun-rite-sets-down", () => {
@@ -307,6 +307,25 @@ describe("a-begun-rite-sets-down", () => {
     expect(f.tiddlers.has(handStoreTesseraTitle(forged.tessera, "abandoned"))).toBe(false);
     await f.land(landed.tessera, HEAD2);
     await expect(abandonRite(f.wiki, { tessera: landed.tessera }, f.trust, GROUP, f.vessel)).rejects.toMatchObject({ code: "rite-already-landed" });
+  });
+
+  // rite.abandons.by-the-lei (rulings/the-lei-sets-down-a-begun-half): the set-down rides the lei, as the begin and the landing do.
+  test("RED: the set-down rides the lei of the half's own rite on its line: a spent head lei still admits it (the begin spent the return, the set-down spends none); an unstrung or absent lei refuses `lei-<reading>` naming `lares lei kui rite=kukulu` on the half's branch; CONTROL: a tessera with no begun half passes to abandonRite's own refusal", async () => {
+    const f = await fixture();
+    const cid = await f.kui("kukulu", { reach: "head", head: HEAD });
+    const half = await f.begin();
+    await expect(f.begin()).rejects.toMatchObject({ code: "lei-returned" });
+    expect(await setDownLeiRefusal(f.wiki, { tessera: half.tessera }, f.trust, GROUP, ONE_DEVICE)).toBeNull();
+    expect(await setDownLeiRefusal(f.wiki, { tessera: "9".repeat(64) }, f.trust, GROUP, ONE_DEVICE)).toBeNull();
+    f.tiddlers.set(handStoreLeiUnstrungTitle(cid), "unstrung");
+    const unstrung = await setDownLeiRefusal(f.wiki, { tessera: half.tessera }, f.trust, GROUP, ONE_DEVICE);
+    expect(unstrung).toMatchObject({ code: "lei-unstrung", message: expect.stringContaining(`lares lei kui rite=kukulu branch=${BRANCH} returns=<n> all=true`) });
+    f.tiddlers.delete(handStoreLeiRecordTitle("kukulu", BRANCH, cid));
+    expect(await setDownLeiRefusal(f.wiki, { tessera: half.tessera }, f.trust, GROUP, ONE_DEVICE)).toMatchObject({ code: "lei-absent", message: expect.stringMatching(/no kukulu lei stands on "main" \(absent\)[\s\S]*lares lei kui rite=kukulu/) });
+    // A FRESH LEI on the line admits the set-down again, and the mark rests.
+    await f.kui("kukulu", { reach: "wide", returns: 2 });
+    expect(await setDownLeiRefusal(f.wiki, { tessera: half.tessera }, f.trust, GROUP, ONE_DEVICE)).toBeNull();
+    expect(await abandonRite(f.wiki, { tessera: half.tessera }, f.trust, GROUP, f.vessel)).toMatchObject({ tessera: half.tessera });
   });
 
   // kukulu-supersedes-a-stale-begin: a kūkulu over a newer head sets down a begun half whose landing never started, with no hand.

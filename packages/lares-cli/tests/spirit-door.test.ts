@@ -357,6 +357,16 @@ describe("the pet name resolves the record", () => {
     expect(String(founding?.args["text"])).toContain("Founded by `lares spirit ah`");
   });
 
+  test("RED (the beat retired): an ah's line refusals say an ah, never a beat, and open no door", async () => {
+    stage();
+    for (const [opts, said] of [[{ text: "z".repeat(600) }, "an ah holds one line of 300 characters or fewer"], [{ text: "a\nb" }, "an ah holds one line of words"], [{}, "text=<one line> lands an ah on the stream"]] as const) {
+      const message = error(await run(argv(["ah", "lares-alpha"], opts))).message;
+      expect(message, JSON.stringify(opts)).toContain(said);
+      expect(message).not.toMatch(/\bbeat\b/);
+    }
+    expect(h.calls.filter((c) => c.verb === "msg")).toEqual([]);
+  });
+
   test("a malformed pet name refuses before any door opens", async () => {
     stage();
     const r = await run(argv(["om", "Bad Name"]));

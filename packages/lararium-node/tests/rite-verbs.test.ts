@@ -25,11 +25,11 @@ import { ed25519SignerFromSeed, ed25519VerifyingKeyFromSeed } from "@lararium/me
 
 const ENTRIES = ["rite-begin", "rite-land", "rite-receipts", "rite-offer"] as const;
 
-test("RED: the abandon is a store-door entry acting as a face that a seat refuses `hand-act-only` (the one hand gate), asking no ward route; CONTROL: the four spending entries stay open to a seat", () => {
+test("RED (the-lei-sets-down-a-begun-half): the abandon is a store-door entry acting as a face that rides the lei as the spending entries do: no hand-only act, no hand code, no ward route; CONTROL: the four spending entries stay open to a seat", () => {
   expect(STORE_DOOR_VERBS as readonly string[]).toContain("rite-abandon");
   expect(STORE_DOOR_FACE_VERBS.has("rite-abandon")).toBe(true);
-  expect(STORE_DOOR_HAND_ONLY_ACTS.has("rite-abandon")).toBe(true);
-  expect(STORE_DOOR_HAND_CODES.get("rite-abandon")).toBe("hand-act-only");
+  expect(STORE_DOOR_HAND_ONLY_ACTS.has("rite-abandon")).toBe(false);
+  expect(STORE_DOOR_HAND_CODES.has("rite-abandon")).toBe(false);
   expect(storeVerbNeedsWard("rite-abandon", {})).toBe(false);
   for (const entry of ENTRIES) expect(STORE_DOOR_HAND_ONLY_ACTS.has(entry), entry).toBe(false);
 });

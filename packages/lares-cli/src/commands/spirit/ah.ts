@@ -86,7 +86,7 @@ async function ah(args: ParsedArgs, ctx: C): Promise<number> {
   // `#/streams` view, which holds no words of its own (lar:///ha.ka.ba/memory/rulings/shrine-streams-as-tiddlers).
   if ((slot === null || slot === STREAMS_SLOT) && typeof args.options["add"] === "string") return await streamAdd(args, pet, args.options["add"]);
   if (slot === STREAMS_SLOT) throw new DoorUsage(`${STREAMS_SLOT} reads as a view over the shrine's stream tiddlers and holds no words; land words in your own stream: \`lares spirit ah ${pet} add=<words>\``);
-  if (!slot || !/^#\/[^\s$]+$/.test(slot)) throw new DoorUsage(`slot='#/<name>' names the slot to true (\`lares spirit hum ${pet}\` lists them), or text=<one line> lands a beat on the stream`);
+  if (!slot || !/^#\/[^\s$]+$/.test(slot)) throw new DoorUsage(`slot='#/<name>' names the slot to true (\`lares spirit hum ${pet}\` lists them), or text=<one line> lands an ah on the stream`);
   const file = wordOf(args.options["file"]);
   const text = typeof args.options["text"] === "string" ? args.options["text"] : null;
   const add = typeof args.options["add"] === "string" ? args.options["add"] : null;
@@ -181,10 +181,10 @@ async function weaveHears(args: ParsedArgs, pet: string, instance: string | null
 async function weaveBeat(args: ParsedArgs, ctx: C, pet: string): Promise<number> {
   const file = wordOf(args.options["file"]);
   const text = typeof args.options["text"] === "string" ? args.options["text"] : null;
-  if (Number(file !== null) + Number(text !== null) !== 1) throw new DoorUsage("a beat names one source: text=<one line> or file=<path|->");
+  if (Number(file !== null) + Number(text !== null) !== 1) throw new DoorUsage("an ah names one source: text=<one line> or file=<path|->");
   const note = (file !== null ? await sourceText("file", file) : text!).trim();
   const fault = noteFault(note);
-  if (fault !== null) throw new DoorUsage(`a beat holds one line of ${fault === "note-too-long" ? "300 characters or fewer; a longer thought rides a record the line points at" : "words"}: ${fault}`);
+  if (fault !== null) throw new DoorUsage(`an ah holds one line of ${fault === "note-too-long" ? "300 characters or fewer; a longer thought rides a record the line points at" : "words"}: ${fault}`);
   const instance = wordOf(args.options["instance"]);
   if (instance !== null && !INSTANCE.test(instance)) throw new DoorUsage("instance= names a session id (letters, digits, '-' and '_')");
   await foundedRecord(args, ctx, "ah", pet);

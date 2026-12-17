@@ -3,7 +3,7 @@
 // `lares rite kukulu` once per head, never while a rite runs, never while a body breathes where the forge image moves.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { keptRun, landArgs, owedOf, raiseAnswer, raiseRunDir, stoppingLines, unranOf, raiseGate, raiseKeeper, raiseMoved, riteOf, RAISE_DIR } from './vulcan-raise.mjs';
+import { abandonArgs, clearingOf, keptRun, landArgs, owedOf, raiseAnswer, raiseRunDir, stoppingLines, unranOf, raiseGate, raiseKeeper, raiseMoved, riteOf, RAISE_DIR } from './vulcan-raise.mjs';
 import { raiseWakes } from './porch-keeper.mjs';
 import { HOUSE_FACT, RAISE, TRUNK_FACT, memoryWiki, raiseProposalOf, vulcanPass } from '../packages/lararium-tw5/src/vulcan-pass.ts';
 
@@ -205,4 +205,84 @@ test('RED: the hand keeps the rite\'s whole output in a file under its run dir, 
   assert.equal(bare.log, null);
   assert.equal(bare.why, 'lares-container: x');
   assert.equal((await readdir(join(dir, 'run', 'porch'))).length, 1);
+});
+
+// ── rite.abandons.by-the-lei: begun-stale never stalls a self-raise. The hand holds the kūkulu lei's grant as any seat does: a
+// begun half the rite names it can neither land at its own head and the running image nor resume, it sets down by the rite's
+// words, then raises once more. Live (4d4fe3430f, 2026-12-17): h0 h1 h2 begun at 417f2af rested, every re-run read
+// begun-unmatched, and setting them down asked the operator's password.
+const STALE = (extra = {}) => ({ begun: false, stopped: 'begun-stale', refusal: 'kukulu-begun-stale', stale: [{ face: 'h0', tessera: T0, head: OLD }, { face: 'h1', tessera: T1, head: OLD }], setDown: [{ face: 'h0', tessera: T0, head: OLD, image: IMG, ordinal: 0 }, { face: 'h1', tessera: T1, head: OLD, image: IMG, ordinal: 1 }], ...extra });
+
+/** A house whose kukulu answers each run in turn from `runs`, with the set-down and the running digest seated. */
+function clearingHouse({ runs, sets = () => ({ ok: true }), lands = () => ({ ok: true, par: true }), ran = RAN, stands = OLD }) {
+  const h = house({ stands });
+  const calls = [];
+  h.keeper = raiseKeeper({
+    read: async (t) => h.wiki.get(t) ?? null,
+    put: async (t, f) => { h.wiki.put({ ...(h.wiki.get(t) ?? {}), ...f, title: t }); vulcanPass(h.wiki); },
+    trunk: async () => HEAD, house: async () => h.state.stands, rite: async () => null, forgeMoves: async () => false, bodies: async () => [],
+    kukulu: async () => { const r = runs[h.state.rites++] ?? assert.fail('no third rite runs for one head'); if (r.ok) h.state.stands = HEAD; calls.push('kukulu'); return r; },
+    land: async (o) => { calls.push(landArgs(o).join(' ')); return lands(o); },
+    abandon: async (o) => { calls.push(abandonArgs(o).join(' ')); return sets(o); },
+    ranImage: async () => ran,
+    say: (line) => h.state.lines.push(line),
+  });
+  return { ...h, calls };
+}
+
+test('RED: a begun-stale refusal: the hand sets each named half down by the rite\'s words under the lei, raises once more, and answers raised naming the clearing', async () => {
+  const h = clearingHouse({ runs: [{ ok: false, why: 'kūkulu: begun-stale', data: STALE() }, { ok: true, data: { begun: true, landed: true, par: true } }] });
+  const r = await h.keeper.reconcile();
+  assert.equal(r.outcome, 'raised');
+  assert.deepEqual(h.calls, ['kukulu', `rite land abandon=true tessera=${T0} face=0`, `rite land abandon=true tessera=${T1} face=1`, 'kukulu']);
+  assert.equal(h.wiki.get(RAISE).answer, `raised ${HEAD.slice(0, 10)}`);
+  assert.match(h.wiki.get(RAISE).why, /the hand cleared h0 set down, h1 set down under the lei and raised once more/);
+  await h.keeper.reconcile();
+  assert.equal(h.state.rites, 2, 'one clearing per head, never a loop');
+});
+
+test('RED: begun-unmatched clears the same way; a half the rite names at the head the house stands on and the image the vessel runs lands instead of setting down', async () => {
+  const data = STALE({ stopped: 'begun-unmatched', refusal: 'kukulu-begun-unmatched', setDown: [{ face: 'h0', tessera: T0, head: OLD, image: RAN, ordinal: 0 }, { face: 'h1', tessera: T1, head: OLD, image: IMG, ordinal: 1 }] });
+  const h = clearingHouse({ runs: [{ ok: false, why: 'x', data }, { ok: true, data: {} }] });
+  await h.keeper.reconcile();
+  assert.deepEqual(h.calls, ['kukulu', `rite land tessera=${T0} head=${OLD} image=${RAN} face=0`, `rite land abandon=true tessera=${T1} face=1`, 'kukulu']);
+  assert.match(h.wiki.get(RAISE).why, /h0 landed, h1 set down/);
+});
+
+test('RED: halves a landing reads bound to an image no vessel ran set down under the lei, and the hand raises once more', async () => {
+  const h = clearingHouse({ runs: [{ ok: false, why: 'phase 8', data: { begun: true, landed: false, refusal: 'rite-land-differs', ran: RAN, owed: OWED } }, { ok: true, data: { begun: true, landed: true, par: true } }] });
+  const r = await h.keeper.reconcile();
+  assert.equal(r.outcome, 'raised');
+  assert.deepEqual(h.calls, ['kukulu', `rite land abandon=true tessera=${T0} face=0`, `rite land abandon=true tessera=${T1} face=1`, 'kukulu']);
+});
+
+test('RED: a set-down that refuses (no lei stands) answers refused naming it and the cure, and runs no second rite', async () => {
+  const h = clearingHouse({ runs: [{ ok: false, why: 'x', data: STALE() }], sets: () => ({ ok: false, code: 'lei-absent', message: 'no kukulu lei stands on "main" (absent); the hand strings one: `lares lei kui rite=kukulu branch=main returns=<n> all=true`' }) });
+  const r = await h.keeper.reconcile();
+  assert.equal(r.outcome, 'refused');
+  assert.deepEqual(h.calls, ['kukulu', `rite land abandon=true tessera=${T0} face=0`]);
+  assert.match(h.wiki.get(RAISE).answer, /^refused the set-down of h0 \(tessera 000000000000\) refused lei-absent: .*lares lei kui rite=kukulu/);
+  assert.equal(h.state.rites, 1);
+});
+
+test('RED: a second run that stops again answers its own refusal; the hand clears once per head', async () => {
+  const h = clearingHouse({ runs: [{ ok: false, why: 'x', data: STALE() }, { ok: false, why: 'kūkulu: begun-stale again', data: STALE() }] });
+  const r = await h.keeper.reconcile();
+  assert.equal(r.outcome, 'refused');
+  assert.equal(h.calls.filter((c) => c === 'kukulu').length, 2);
+  assert.equal(h.calls.filter((c) => c.includes('abandon=true')).length, 2, 'the first clearing only');
+  assert.match(h.wiki.get(RAISE).why, /stopped after the hand cleared h0 set down, h1 set down under the lei/);
+});
+
+test('CONTROL: a half no lit face holds waits for its face: the hand clears nothing and answers the rite\'s refusal; a rite with no debt reads no clearing', async () => {
+  const data = STALE({ setDown: [{ face: 'h0', tessera: T0, head: OLD, ordinal: 0 }] });
+  const h = clearingHouse({ runs: [{ ok: false, why: 'kūkulu: begun-stale', data }] });
+  const r = await h.keeper.reconcile();
+  assert.equal(r.outcome, 'refused');
+  assert.deepEqual(h.calls, ['kukulu']);
+  assert.match(h.state.lines.join('\n'), /h1 tessera 111111111111 waits for its face to stand again/);
+  assert.equal(clearingOf({ begun: true, landed: true, par: true }), null);
+  assert.equal(clearingOf({ refusal: 'rite-land-differs', ran: IMG, owed: OWED }), null, 'halves over the image the vessel runs land, never set down');
+  assert.match(clearingOf({ refusal: 'kukulu-begun-stale', stale: [], setDown: [] }).why, /named no half/);
+  assert.deepEqual(abandonArgs(OWED[1]), ['rite', 'land', 'abandon=true', `tessera=${T1}`, 'face=1']);
 });
