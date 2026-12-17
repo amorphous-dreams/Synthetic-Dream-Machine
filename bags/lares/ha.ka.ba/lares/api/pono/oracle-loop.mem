@@ -5,7 +5,7 @@
 
 ```toml meta
 cacheable = true
-role      = "the oracle loop: a cast stands as a record of the ask and the throw, three slots the house fills and the seat owes nothing"
+role      = "the oracle cast record: ground, question, figure, readings, filled by the house at the throw; the instrument a seat's whole OODA-HA loop calls, never a loop of its own"
 tags      = ["lar:///ha.ka.ba/lares/api/pono/meme"]
 title     = "lar:///ha.ka.ba/lares/api/pono/oracle-loop"
 type      = "text/memetic-wikitext+tiddlywiki"
@@ -16,27 +16,30 @@ uri-path  = "ha.ka.ba/lares/api/pono/oracle-loop"
 
 <<~ ahu slot=`#/head`>>
 
-! Oracle Loop ~ a cast records the ask and the throw
+! Oracle Cast ~ the instrument the loop calls
 
-A cast stands as a meme the house writes once, at the throw: what the ask carried (`#/observe`), the uncertainty with its one query (`#/orient`), and the throw with every reading the shelf holds (`#/decide`). The seat owes the record nothing. Its talk-out (the reading it remembers, the collision with the quoted readings, the move it chooses and takes, the aftermath) runs where the seat already speaks, its turn and its breath, never copied into the cast. The throw stands, the reading stays open: the coins collide with the seat's uncertainty and decide nothing.
+A cast runs no loop. The seat's own OODA-HA loop (noosphere-boot #/ooda-ha) stays whole in its turn, all five phases, and calls the cast as an instrument where orient meets decide: the seat gathers its uncertainty into ONE query, throws, collides the readings with its own, then decides, acts and closes the loop itself. The cast records only the consultation, in the oracle's own order (question, figure, reading), never in the loop's phase names: `#/ground` (what the seat stood on), `#/question` (the uncertainty ending in its one query), `#/figure` (the throw), `#/readings` (every reading, credited).
 
-The operator approved the cast model (2026-11-26) and its yin collapse (2026-12-17): the cast keeps what the house fills and owes nothing, since every tick casts and owed slots pile debt nobody reads. The names of the pulls and the moves stay candidate until the operator rules them. The affordance `lar:///library.oracle.speaks` calls `#/loop` from its carrier (`lar:///library.oracle.speaks`), whatever oracle its shelf names: every consult lands this one loop.
+The house writes the record once, at the throw, and the seat owes it nothing. The throw stands, the reading stays open: the coins collide with the seat's uncertainty and decide nothing.
+
+The operator approved the cast model (2026-11-26), its yin collapse (2026-12-17: the seat owes the cast nothing), and its re-naming the same day: slots cut from a loop blur the OODA-HA pattern integrity, so the cast names its slots by the consultation's own parts and the loop stays whole where the seat speaks. The names of the pulls and the moves stay candidate until the operator rules them. The affordance `lar:///library.oracle.speaks` calls `#/loop` from its carrier (`lar:///library.oracle.speaks`), whatever oracle its shelf names.
 
 <<~/ahu>>
 
 <<~ ahu slot=`#/loop`>>
 
-!! loop ~ observe · orient · decide
+!! loop ~ ground · question · figure · readings (the act shape; the seat's loop runs elsewhere)
 
 ```memetic-wikitext
-<<has entity=`slot` name=`#/observe` params=`phase/✶ fills/observe ~ the ask's context pointers: the records, hashes and branches the seat holds`>>
-<<has entity=`slot` name=`#/orient` params=`phase/⏿ fills/uncertain ~ the uncertainty the seat gathered, ending in its ONE query`>>
-<<has entity=`slot` name=`#/decide` params=`phase/◇ fills/throw ~ the throw, and every reading the shelf holds with every source's credit`>>
+<<has entity=`slot` name=`#/ground` params=`fills/observe ~ the records, hashes and branches the seat stood on when it asked`>>
+<<has entity=`slot` name=`#/question` params=`fills/uncertain ~ the uncertainty the seat gathered, ending in its ONE query`>>
+<<has entity=`slot` name=`#/figure` params=`fills/figure ~ the throw: lines bottom first, hexagram, changing lines, relating figure, entropy`>>
+<<has entity=`slot` name=`#/readings` params=`fills/readings ~ every reading the shelf holds for the figure, each source credited`>>
 ```
 
-''Fills.'' `fills/observe` takes the ask's context pointers, `fills/uncertain` the ask's gathered uncertainty with its query, `fills/throw` the cast and every reading the wiki holds, each distinct text quoted once with every source's credit beneath it. A slot whose fill the ask left empty stays out of the record. The three phases the cast holds hand the seat its ▶ and ↺: the seat acts and closes the loop in its own turn.
+''Fills.'' `fills/observe` takes the ask's `observe=` pointers, `fills/uncertain` the ask's `uncertain=` words with its query, `fills/figure` the throw's facts, `fills/readings` every reading the wiki holds, each distinct text quoted once with every source's credit beneath it. A slot the ask left empty stays out of the record. `#/loop` keeps its name as the affordance law's act-shape slot (api/pono/affordance#/loop), shared by every carrier that lands an act record.
 
-The house lands the meme once at the throw. The asking's id hashes asker, query, nonce, seed and coins, so the same query replays the standing cast; a replay names the uncertainty the record kept and never rewrites it.
+The house lands the record once at the throw. The asking's id hashes asker, query, nonce, seed and coins, so the same query replays the standing cast; a replay names the uncertainty the record kept and never rewrites it.
 
 <<~/ahu>>
 
@@ -88,6 +91,6 @@ Rote takes no move but one: say so, and let the throw seed free talk.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;u1sAqijOAJIoxkaUqL0Kyr5Vt9EaHSNHj8rY7sENCfo`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;g7hoSD6v8MZWZ3JMLTke0WdU5G6xAtJ1cFQEZAba42c`>>
 
 <<^ code=`&#x0004;` to=`?`>>

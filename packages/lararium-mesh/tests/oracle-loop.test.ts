@@ -1,8 +1,9 @@
 /**
- * oracle-loop — the cast as an OODA-HA meme whose slots read from canon: the lines of api/pono/oracle-loop#/loop name each
- * slot, its order, its writer, its fill and its owed ask; the ask's pointers and uncertainty fill the first slots; the throw
- * and every reading (each distinct text quoted once, every source's credit beneath it) fill #/decide; the seat's slots stay
- * owed. No slot name lives in the module: these tests read the canon file itself.
+ * oracle-loop — the cast as the record of one consultation, its slots read from canon: the lines of
+ * api/pono/oracle-loop#/loop name each slot, its order and its fill; the ask's pointers and uncertainty fill #/ground and
+ * #/question; the throw fills #/figure and every reading (each distinct text quoted once, every source's credit beneath it)
+ * fills #/readings. The cast claims no loop phase and the seat owes it nothing. No slot name lives in the module: these
+ * tests read the canon file itself.
  */
 import { readdirSync, readFileSync } from "node:fs";
 import { describe, test, expect } from "vitest";
@@ -35,13 +36,15 @@ const READINGS: LoopReading[] = [
 const SLOTS = loopSlots(parseHasLines(slotOf(LOOP_LAW, "#/loop")));
 
 describe("oracle-loop", () => {
-  test("the carrier's #/loop calls the procedure's own slot by kahea, and the canon lines name three house-filled slots in loop order", () => {
+  test("the carrier's #/loop calls the procedure's own slot by kahea, and the canon lines name the consultation's four slots, no phase claimed", () => {
     expect(kaheaTarget(slotOf(CARRIER, "#/loop"))).toEqual({ uri: "lar:///ha.ka.ba/lares/api/pono/oracle-loop", slot: "#/loop" });
-    expect(SLOTS.map((s) => [s.name, s.phase, s.fills])).toEqual([
-      ["#/observe", "✶", "observe"],
-      ["#/orient", "⏿", "uncertain"],
-      ["#/decide", "◇", "throw"],
+    expect(SLOTS.map((s) => [s.name, s.fills])).toEqual([
+      ["#/ground", "observe"],
+      ["#/question", "uncertain"],
+      ["#/figure", "figure"],
+      ["#/readings", "readings"],
     ]);
+    expect(LOOP_LAW).not.toMatch(/name=`#\/(observe|orient|decide|act|hooko)`/);
   });
 
   test("a has line reads its bracketed values whole and its tagline after the tilde", () => {
@@ -49,23 +52,23 @@ describe("oracle-loop", () => {
     expect(line).toEqual({ entity: "arg", name: "asking", params: { takes: "words", cure: "a b c" }, tagline: "the query, named first" });
   });
 
-  test("the ask fills observe and orient, the house fills decide, and the seat owes the record nothing", () => {
+  test("the ask fills ground and question, the house fills figure and readings, and the seat owes the record nothing", () => {
     const filled = fillLoop(SLOTS, { observe: ["lar:///x/y", "spirit/lane"], uncertain: "two leans, neither grounded", asking: "which lane first?", cast: CAST, readings: READINGS });
-    expect(filled.map((f) => f.slot)).toEqual(["#/observe", "#/orient", "#/decide"]);
+    expect(filled.map((f) => f.slot)).toEqual(["#/ground", "#/question", "#/figure", "#/readings"]);
     expect(filled.some((f) => f.text.includes("owed"))).toBe(false);
     expect(filled[0]!.text).toBe("* lar:///x/y\n* spirit/lane");
     expect(filled[1]!.text).toContain("two leans, neither grounded");
     expect(filled[1]!.text).toContain("which lane first?");
-    const decide = filled[2]!.text;
-    expect(decide).toContain("changing: 3, 4");
-    expect(decide).toContain("operator:three-coins");
-    expect(decide).toContain("testimony");
+    const figure = filled[2]!.text;
+    expect(figure).toContain("changing: 3, 4");
+    expect(figure).toContain("operator:three-coins");
+    expect(figure).toContain("testimony");
   });
 
-  test("a bare ask leaves observe and orient out of the record; the throw still lands", () => {
+  test("a bare ask leaves ground and question out of the record; the figure and readings still land", () => {
     const filled = fillLoop(SLOTS, { observe: [], uncertain: "", asking: "", cast: CAST, readings: [] });
-    expect(filled.map((f) => f.slot)).toEqual(["#/decide"]);
-    expect(filled[0]!.text).toContain("no reading answered");
+    expect(filled.map((f) => f.slot)).toEqual(["#/figure", "#/readings"]);
+    expect(filled[1]!.text).toContain("no reading answered");
   });
 
   test("a reading two sources carry alike quotes once, with EVERY source's credit, and an absent one stays named", () => {
@@ -125,7 +128,7 @@ describe("the loop reads the stack first, the pack the floor (`loopOfRungs`)", (
   const LAW_LINES = slotOf(LOOP_LAW, "#/loop");
   const PACKED = LAW_LINES.split("\n").map((l) => l.trim()).filter((l) => l.startsWith("<<has "));
   const FLOOR = { text: PACKED.join("\n"), receipt: { carrier: `${ORACLE_CARRIER}#/loop`, bag: "pack", base: "sha256-floor" } };
-  const WITNESS = "<<has entity=`slot` name=`#/witness` params=`phase/↺ fills/observe ~ the pointers a working layer re-reads`>>";
+  const WITNESS = "<<has entity=`slot` name=`#/witness` params=`fills/observe ~ the pointers a working layer re-reads`>>";
 
   test("RED: a working-layer `#/loop` line changes the act record's slots, and the receipt names the working bag", () => {
     const stack = { text: `${LAW_LINES}\n${WITNESS}`, receipt: { carrier: "lar:///library.oracle.speaks#/loop", bag: "daemon-working", base: "sha256-work" } };

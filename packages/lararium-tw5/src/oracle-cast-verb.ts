@@ -296,7 +296,7 @@ export function makeOracleCastReactor(opts: TiddlerVerbOptions, consult: OracleC
 
     let cast = await readStanding();
     let readings: Array<Record<string, unknown>> | null = null;
-    let landed: Array<{ slot: string; phase: string }> = [];
+    let landed: Array<{ slot: string }> = [];
     let receipt: Record<string, unknown> = { decision: "exists", created: false };
     /** The carrier slot that shaped this cast's act record (fork 4); a replay reads no loop and names none. */
     let shaped: CarrierReceipt | null = null;
@@ -320,7 +320,7 @@ export function makeOracleCastReactor(opts: TiddlerVerbOptions, consult: OracleC
       receipt = { decision, created, ...(placed["bag"] !== undefined ? { bag: placed["bag"] } : {}), ...(placed["hash"] !== undefined ? { hash: placed["hash"] } : {}) };
       if (created) {
         kept = { uncertain: uncertainAsked, observe: observeAsked };
-        landed = filled.map(({ slot, phase }) => ({ slot, phase }));
+        landed = filled.map(({ slot }) => ({ slot }));
         cast = drawn;
       } else {
         cast = await readStanding();

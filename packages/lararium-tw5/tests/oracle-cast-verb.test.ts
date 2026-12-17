@@ -237,7 +237,7 @@ describe.skipIf(wikiSkip)(`oracle-cast — a cast writes its result as a tiddler
     expect(r.engine.wiki.filterTiddlers("[prefix[lar:///ha.ka.ba/lares/oracle/casts/]]")).toEqual([]);
   }, 60_000);
 
-  test("RED: the cast lands as a record whose slots read from canon, the ask filling the first and the throw the last; the seat owes nothing", async () => {
+  test("RED: the cast lands as the record of one consultation whose slots read from canon: ground, question, figure, readings; the seat owes nothing", async () => {
     const r = await rig();
     const out = await r.cast({
       recipe: "default", caster: "operator", coins: "889688", asking: "which lane first?", at: AT,
@@ -252,9 +252,9 @@ describe.skipIf(wikiSkip)(`oracle-cast — a cast writes its result as a tiddler
     expect(slotText(SLOT_NAMES[1]!)).toContain("two leans, neither grounded");
     // The cast points at the library (2a1945b3b): the reading and its credit ride transclusions, never copies.
     const doa15 = "lar:///ha.ka.ba/lares/library/oracles/doa/hexagram-15";
-    expect(slotText(SLOT_NAMES[2]!)).toContain(`{{${doa15}#/reading}}`);
-    expect(slotText(SLOT_NAMES[2]!)).toContain(`{{${doa15}!!license}}`);
-    expect(slotText(SLOT_NAMES[2]!)).not.toContain("A reading.");
+    expect(slotText(SLOT_NAMES[3]!)).toContain(`{{${doa15}#/reading}}`);
+    expect(slotText(SLOT_NAMES[3]!)).toContain(`{{${doa15}!!license}}`);
+    expect(slotText(SLOT_NAMES[3]!)).not.toContain("A reading.");
     expect(SLOT_NAMES.some((s) => slotText(s).includes("owed"))).toBe(false);
     expect((out["next"] as Record<string, unknown>)["append"]).toBeUndefined();
   }, 60_000);
@@ -309,7 +309,7 @@ describe.skipIf(wikiSkip)(`oracle-cast — a cast writes its result as a tiddler
   }, 60_000);
 
   test("RED: a carrier seated at the bare root with one more loop slot shapes the act record in canon's place, and the answer's has line names it", async () => {
-    const witness = "<<has entity=`slot` name=`#/witness` params=`phase/↺ fills/uncertain ~ the uncertainty a working layer re-reads`>>";
+    const witness = "<<has entity=`slot` name=`#/witness` params=`fills/uncertain ~ the uncertainty a working layer re-reads`>>";
     const r = await rig({ extra: [
       { title: ORACLE_AFFORDANCE, text: "", "$origin-bag": DAEMON },
       { title: `${ORACLE_AFFORDANCE}${LOOP_SLOT}`, text: `${LOOP_ENTRIES}\n${witness}`, "$origin-bag": DAEMON },

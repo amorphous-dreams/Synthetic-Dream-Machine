@@ -3,7 +3,7 @@
  * consult reads its shelf from the wiki's stack alone, so a shelf the checkout carries casts only where its carriers rest in a
  * bag every stack composes (`bags/lares`, the system canon on every floor). The rig stands each shelf from the checkout's own
  * files and hands the verb no pack, as the vessel's daemon does: one cast per shelf kind lands its OODA-HA meme, and that
- * meme's decide slot transcludes the shelf's hexagram reading, which renders to the shelf's own words.
+ * record's readings slot transcludes the shelf's hexagram reading, which renders to the shelf's own words.
  */
 import { readdirSync, readFileSync } from "node:fs";
 import { describe, test, expect } from "vitest";
@@ -64,7 +64,7 @@ describe.skipIf(wikiSkip)(`oracle-shelf-reaches-the-cast — each shelf the chec
   });
 
   for (const kind of ["e-jing", "doa"]) {
-    test(`RED: a cast by=${kind} lands its meme, whose decide slot transcludes the ${kind} reading and renders the shelf's words`, async () => {
+    test(`RED: a cast by=${kind} lands its record, whose readings slot transcludes the ${kind} reading and renders the shelf's words`, async () => {
       const shelf = shelfRecords(kind);
       const loop = loopRecords();
       const slotNames = loopSlots(parseHasLines(String(loop.find((r) => String(r["title"]).endsWith(LOOP_SLOT) && r["title"] !== `${ORACLE_CARRIER}${LOOP_SLOT}`)?.["text"] ?? ""))).map((s) => s.name);
@@ -78,16 +78,16 @@ describe.skipIf(wikiSkip)(`oracle-shelf-reaches-the-cast — each shelf the chec
 
       const title = String(out["title"]);
       expect(engine.wiki.getTiddler(title)?.fields["method"]).toBe("three-coins");
-      const decide = String(engine.wiki.getTiddler(`${title}${slotNames[2]!}`)?.fields["text"] ?? "");
+      const readings = String(engine.wiki.getTiddler(`${title}${slotNames[3]!}`)?.fields["text"] ?? "");
       const reading = readingTitle(kind as "doa" | "e-jing", 15);
-      expect(decide).toContain(`{{${reading}#/reading}}`);
-      expect(decide).toContain(`{{${reading}!!attribution}}`);
+      expect(readings).toContain(`{{${reading}#/reading}}`);
+      expect(readings).toContain(`{{${reading}!!attribution}}`);
 
       // The transclusion lands on the shelf's own words: the rendered slot carries the reading's prose.
       const prose = String(shelf.find((r) => r["title"] === `${reading}#/reading`)?.["text"] ?? "").split("\n").map((l) => l.trim())
         .find((l) => l.length > 40 && !/^[!<]/.test(l))!;
       expect(prose, `${reading} carries prose`).toBeTruthy();
-      const rendered = engine.wiki.renderText("text/plain", "text/vnd.tiddlywiki", decide);
+      const rendered = engine.wiki.renderText("text/plain", "text/vnd.tiddlywiki", readings);
       expect(rendered).toContain(prose.slice(0, 40));
       expect(rendered).toContain(String(shelf.find((r) => r["title"] === reading)?.["caption"]));
     }, 60_000);

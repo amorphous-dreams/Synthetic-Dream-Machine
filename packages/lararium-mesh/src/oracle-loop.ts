@@ -1,10 +1,10 @@
 /**
- * oracle-loop — the cast as a record of the ask and the throw, its slots read from the caller's stack, the baked pack the floor.
+ * oracle-loop — the cast as the record of one consultation (ground, question, figure, readings), its slots read from the caller's stack, the baked pack the floor.
  *
  * THE PROCEDURE LIVES IN THE CARRIER, never here. The affordance carrier (`lar:///library.oracle.speaks`,
  * tagged with its address `lar:///library.oracle.speaks`) calls the slot of the law that owns the procedure from its own
  * `#/loop` (`<<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/oracle-loop#/loop`>>`), and that slot's `has` lines name each
- * slot in loop order, its phase and what the house fills there (`fills/`). The seat owes the record nothing: its talk-out runs
+ * slot in order and what the house fills there (`fills/`); a cast runs no loop and claims no phase. The seat owes the record nothing: its talk-out runs
  * in its own turn. This module reads those lines and fills what the ask and the throw carry; it names no slot of its own.
  *
  * THE STACK FIRST, THE PACK THE FLOOR (`loopOfRungs`). The carrier that answers the address over the caller's view (a working
@@ -67,7 +67,6 @@ export function kaheaTarget(text: string): { readonly uri: string; readonly slot
 /** One slot, as its canon line names it. */
 export interface LoopSlot {
   readonly name: string;
-  readonly phase: string;
   /** What the house fills there from the ask or the throw (`observe` · `uncertain` · `throw`), or null. */
   readonly fills: string | null;
 }
@@ -76,7 +75,6 @@ export interface LoopSlot {
 export function loopSlots(lines: readonly HasLine[]): LoopSlot[] {
   return lines.filter((r) => r.entity === "slot" && r.name.startsWith("#/")).map((r) => ({
     name: r.name,
-    phase: r.params["phase"] ?? "",
     fills: r.params["fills"] ? r.params["fills"] : null,
   }));
 }
@@ -198,7 +196,6 @@ export interface LoopFill {
 /** One slot as the house lands it: what the house filled. */
 export interface FilledSlot {
   readonly slot: string;
-  readonly phase: string;
   readonly text: string;
 }
 
@@ -211,8 +208,9 @@ export function fillLoop(slots: readonly LoopSlot[], fill: LoopFill): FilledSlot
       if (fill.uncertain.trim() !== "") parts.push(fill.uncertain.trim());
       if (fill.asking.trim() !== "") parts.push(`''query:'' ${fill.asking.trim()}`);
     }
-    if (s.fills === "throw") parts.push(throwText(fill.cast), readingsText(fill.readings));
-    return { slot: s.name, phase: s.phase, text: parts.join("\n\n") };
+    if (s.fills === "figure") parts.push(throwText(fill.cast));
+    if (s.fills === "readings") parts.push(readingsText(fill.readings));
+    return { slot: s.name, text: parts.join("\n\n") };
   }).filter((s) => s.text !== "");
 }
 
