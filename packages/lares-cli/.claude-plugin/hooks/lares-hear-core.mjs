@@ -120,9 +120,12 @@ export function unsaidLines(lines, said) {
 const recordOf = (v) => (typeof v === "string" ? { text: v } : v !== null && typeof v === "object" ? v : { text: "" });
 const field = (r, key) => (typeof r?.[key] === "string" ? r[key].trim() : "");
 
-/** A msg's words as its pin holds them: its text, else what fired and what it asks (a papalohe msg carries no text); its cause beside. */
+/**
+ * A msg's words as its pin holds them: its text, else its `note` (a hand's msg the wire pass landed carries its note as a field),
+ * else what fired and what it asks (a papalohe msg carries no words); its cause beside.
+ */
 export function msgText(r) {
-  const body = field(r, "text") || `${field(r, "listenable") || "?"} -> ${field(r, "subscribable") || "?"}`;
+  const body = field(r, "text") || field(r, "note") || `${field(r, "listenable") || "?"} -> ${field(r, "subscribable") || "?"}`;
   const cause = field(r, "caused-by");
   return cause === "" ? body : `${body}\n(caused-by ${cause})`;
 }

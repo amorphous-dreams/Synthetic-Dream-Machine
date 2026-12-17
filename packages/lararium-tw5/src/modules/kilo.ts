@@ -31,7 +31,8 @@ module-type: startup
  *       `floorHear`, only where the pointer names `floor` AND the island holds the vessel's judge grant (`$tw.lares.floorJudge`,
  *       `../floor-judge-cap.ts`): every island mounting herm reads one pointer, so the grant picks the one judge.
  *   wire (`../wire-pass.ts`): a `lar:` record moving runs `wirePass` over the moved uris alone: each papalohe wire whose source end
- *       names one lands ONE msg under its target (`<toUri>/msg/<subscribable>/<slug>`), only where it lacks. The pass reads the
+ *       names one lands ONE msg under its target (`<toUri>/msg/<subscribable>/<slug>`), only where it lacks. A hand's `lares msg` entry
+ *       addressed to a pet rides the same pass as a one-shot wire (`../msg-wire.ts`), landing the one msg shape at its shrine. The pass reads the
  *       reaction router's graph through the router's seat (`$tw.lares.reactionGraph`); the router keeps the graph and its
  *       observation event and stands the witness (`WIRE_DARK`, aloud while a wire stands and the pointer omits `wire`). A target
  *       naming an island CROSSES in the same pass (no crossing hand; rulings/addressing-reads-as-one #triad): the msg lands here
@@ -51,6 +52,7 @@ import { talosPass, HEARD, RUN, TALOS_PASS } from "../talos-pass.js";
 import { laneOfChange, triggerPass, AFTERMATH_PASS, TRIGGER_STATE } from "../memory-aftermath-pass.js";
 import { floorHear, floorHears, FLOOR_PASS } from "../floor-ledger.js";
 import { wirePass, WIRE_PASS, type WireCross, type WireGraph } from "../wire-pass.js";
+import { withMsgWires } from "../msg-wire.js";
 import { spaceOfIsland } from "@lararium/mesh/spirit-summons";
 import { gradePass, composedRootOf, GRADE_PASS } from "../grade-pass.js";
 import { pulamaPass, PULAMA_BOARD, PULAMA_LEI, PULAMA_PASS } from "../pulama-pass.js";
@@ -130,8 +132,9 @@ export function standKilo(wiki: KiloTw5Wiki, grants: KiloGrants = {}): (changes:
     const walking = passes.has(AFTERMATH_PASS) && (pointer || titles.includes(TRIGGER_STATE));
     const lanes = passes.has(AFTERMATH_PASS) && !walking ? titles.map(laneOfChange).filter((l): l is string => l !== null) : [];
     const judging = passes.has(FLOOR_PASS) && floorHears(titles) && grants.floorJudge?.() === true;
-    // The wire pass reads the moved `lar:` uris alone, off the router's source index; the grade pass the moved slot children.
-    const graph = passes.has(WIRE_PASS) ? grants.wires?.() : undefined;
+    // The wire pass reads the moved `lar:` uris alone, off the router's source index and the one-shot wire a moved msg entry
+    // carries (`msg-wire.ts`: a hand's `lares msg` rides the one road); the grade pass the moved slot children.
+    const graph = passes.has(WIRE_PASS) ? withMsgWires(grants.wires?.(), raw.fields) : undefined;
     const sources = graph ? titles.filter((t) => t.startsWith("lar:")) : [];
     const slots = passes.has(GRADE_PASS) ? titles.filter((t) => composedRootOf(t) !== null) : [];
     if (!placing && owed.length === 0 && !proposing && !hearing && !forging && !lending && !walking && lanes.length === 0 && !judging

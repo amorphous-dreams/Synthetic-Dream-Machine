@@ -186,13 +186,14 @@ test("EWER: its own ah never echoes back (the call's words carry it); a hand's o
   assert.match(hearOnce(at, j.doors).block, /LANDED on bench/);
 });
 
-test("EWER: the one msg shape reads by its fields: a text-less papalohe msg names what fired; a msg in the shrine's wiki reads; its own sent msg never echoes", () => {
+test("EWER: the one msg shape reads by its fields: a text-less papalohe msg names what fired, a wire-landed hand's msg its note; a msg in the shrine's wiki reads; its own sent msg never echoes", () => {
   const i = island();
   hearOnce(at, i.doors);
   const fold = `${SHRINE}/msg/fold/19858073a87123`;
   i.records.forge[fold] = { text: "", fields: { "msg-to": SHRINE, "msg-from": `${SHRINE}/papalohe.flows.live`, listenable: "moved", subscribable: "fold", "caused-by": "0b77c4c4b253d1" } };
   const words = `${SHRINE}/msg/hear/1f2e3d4c5b6a79`;
-  i.records.default[words] = { text: "does the ewer pour sibling ahs?", fields: { "msg-to": SHRINE, "msg-from": SIBLING.replace("lar:///", "lar://forge/"), listenable: "msg", subscribable: "hear", "caused-by": "h1" } };
+  // a hand's msg as the wire pass lands it: no text, the note as a field
+  i.records.default[words] = { text: "", fields: { "msg-to": SHRINE, "msg-from": SIBLING.replace("lar:///", "lar://forge/"), listenable: "msg", subscribable: "hear", "caused-by": "h1", note: "does the ewer pour sibling ahs?" } };
   const own = `${SHRINE}/msg/hear/0000000000aaaa`;
   i.records.forge[own] = { text: "my own words to my shrine", fields: { "msg-to": SHRINE, "msg-from": ADDRESS, listenable: "msg", subscribable: "hear", "caused-by": "h2" } };
   const { block, pending } = hearOnce(at, i.doors);
