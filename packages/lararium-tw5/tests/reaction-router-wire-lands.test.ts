@@ -7,7 +7,8 @@
  * read msg in place (the next head clears it, never a clock).
  *
  * THE SEAT (wiring.seats.wire-and-grade): delivery moved behind ports into kilo's `wire` pass (`../src/wire-pass.ts`), which reads
- * the router's graph through the router's seat; each wiki here stands the router and kilo under a pointer naming `wire`.
+ * the router's graph through the router's seat; each wiki here stands the router and kilo under the vessel's triad grant (no pointer
+ * names `wire`).
  */
 import { afterEach, describe, expect, test } from "vitest";
 import { getReactionGraph, papaloheMsgTitle, sourceHead, startup as routerStartup } from "../src/modules/reaction-router.js";
@@ -25,7 +26,6 @@ function fakeWiki(tiddlers: Map<string, Record<string, unknown>>) {
   const writes: string[] = [];
   const listeners: Array<(changed: Record<string, unknown>) => void> = [];
   const change = (changed: Record<string, unknown>) => { for (const l of listeners) l(changed); };
-  if (!tiddlers.has(KILO_POINTER)) tiddlers.set(KILO_POINTER, { title: KILO_POINTER, kumu: "kilo", passes: "wire" });
   const wiki = {
     filterTiddlers: (filter: string) => {
       const prefix = /^\[prefix\[(.*?)\]/.exec(filter)?.[1] ?? "lar:";
@@ -46,7 +46,7 @@ function startup(): void {
   const tw = (globalThis as { $tw?: { wiki: unknown; lares?: Record<string, unknown> } }).$tw!;
   tw.lares ??= {};
   routerStartup();
-  standKilo(tw.wiki as KiloTw5Wiki, { wires: () => tw.lares?.["reactionGraph"] as WireGraph | undefined });
+  standKilo(tw.wiki as KiloTw5Wiki, { triad: () => true, wires: () => tw.lares?.["reactionGraph"] as WireGraph | undefined });
 }
 
 afterEach(() => { delete (globalThis as { $tw?: unknown }).$tw; });

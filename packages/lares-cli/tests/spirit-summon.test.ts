@@ -135,6 +135,10 @@ import { cmdMsgWake, cmdSpirit } from "../src/commands/spirit.js";
 import { msgWakeOf } from "../src/commands/call.js";
 import type { LaunchAnswer, LaunchAsk } from "../src/commands/spirit-summon.js";
 import { briefLinesOf, spaceOrRefuse } from "../src/commands/spirit-summon.js";
+import { islandBookOfRecords, islandLabelTitle } from "@lararium/mesh/spirit-summons";
+import { seatLabelRead } from "../src/island-book-door.js";
+// The worn face's daemon wiki holds the plugin's shipped labels; the door reads them so (island-book-door.ts).
+seatLabelRead(async () => [{ title: islandLabelTitle("worn", "default") }, { title: islandLabelTitle("forge", "forge") }]);
 import { COMMANDS } from "../src/bin/lares.js";
 import { shrinePinOf } from "@lararium/mesh/spirit-summons";
 import type { ParsedArgs } from "../src/parse-args.js";
@@ -695,14 +699,15 @@ describe("the wake names its act (the-wake.names.its-act)", () => {
   });
 });
 
-describe("the island book alone reads a stream's authority (crossing.reads.one-book)", () => {
+describe("the island book alone reads a stream's authority, its labels as records", () => {
   const at = "lar://forge/ha.ka.ba/shrine/spirit/cold-reader/a.b.c";
+  const book = islandBookOfRecords([{ title: islandLabelTitle("worn", "default") }, { title: islandLabelTitle("forge", "forge") }]);
   test("the word names a space by its recipe name; hostless reads here", () => {
-    expect(spaceOrRefuse("forge", at)).toBe("forge");
-    expect(spaceOrRefuse("default", at)).toBe("default");
-    expect(spaceOrRefuse(null, at)).toBe("default");
+    expect(spaceOrRefuse("forge", at, book)).toBe("forge");
+    expect(spaceOrRefuse("default", at, book)).toBe("default");
+    expect(spaceOrRefuse(null, at, book)).toBe("default");
   });
   test("a word naming a realm reads no wiki of it; a word the book binds none to refuses island-out-of-reach", () => {
-    expect(() => spaceOrRefuse("elyncia", at)).toThrow(/island-out-of-reach: .*reaches \(default, forge\)/);
+    expect(() => spaceOrRefuse("elyncia", at, book)).toThrow(/island-out-of-reach: .*reaches \(default, forge\)/);
   });
 });

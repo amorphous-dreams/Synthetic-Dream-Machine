@@ -30,6 +30,7 @@ import type { RecordPortOptions } from "./record-port-handler.js";
 import { hasPortLease } from "./record-port-lease.js";
 import { hasRenderedTiddlers } from "./rendered-tiddler.js";
 import { hasFloorJudge } from "./floor-judge-cap.js";
+import { hasTriad } from "./triad-grant-cap.js";
 import { hasWaveShore } from "./wave-shore.js";
 
 /** The reboot-pending alert tiddler title. Tagged `$:/tags/Alert` so TW5's NATIVE
@@ -196,5 +197,5 @@ export function makeWikiBehavior(opts: WikiBehaviorOptions = {}): IslandBehavior
   // recipe · engine · projection-cleanup · registry-null. hasProjection is
   // the SHARED render cap the daemon also inherits — one VM, one surface path. Caller-supplied caps
   // fold at the tail — added capability, never a re-ordering of the base channels.
-  return composeIsland([hasHandBoundary(), dispatchCap, hasPortLease(opts.recordPort), hasProjection(opts.onBoot), hasEngineWatch(), hasRecipeWatch(), hasRenderedTiddlers(), hasFloorJudge(), hasWaveShore(), ...(opts.caps ?? [])]);
+  return composeIsland([hasHandBoundary(), dispatchCap, hasPortLease(opts.recordPort), hasProjection(opts.onBoot), hasEngineWatch(), hasRecipeWatch(), hasRenderedTiddlers(), hasFloorJudge(), hasTriad(), hasWaveShore(), ...(opts.caps ?? [])]);
 }

@@ -3,30 +3,21 @@
  * pass behind ports: for each changed uri, every papalohe wire whose SOURCE end names that uri lands ONE msg record under its
  * TARGET instance (`<toUri>/msg/<subscribable>/<wire-slug>`), written only where it lacks (a msg already carrying the source's
  * head stands). The pass reads the reaction router's graph through a port (`WireGraph`); the router keeps the graph and its
- * observation event, and the pass alone delivers (ruling lar:///ha.ka.ba/memory/rulings/2026-12-15-papalohe-wire-lands; the seat
- * decided by ahi-nalu 2026-12-16 under "everywhere loaded, locally awake").
+ * observation event, and the pass alone delivers (ruling lar:///ha.ka.ba/memory/rulings/2026-12-15-papalohe-wire-lands).
  *
- * THE POINTER STATES THE INTENT. The pass wakes only where the wiki's kilo pointer names `wire`, so a wiki that holds wires and a
- * pointer naming no `wire` would deliver nothing, silently. The router (which loads and keeps the graph in every wiki) stands the
- * witness: `wireWitness` lays `WIRE_DARK` aloud while the graph holds a wire and the pointer omits `wire`, and clears it when
- * either moves. It imports only the leaf `papalohe-cross.ts` (the crossing's pure shapes), so the router and kilo both bundle it
- * without dragging the other along.
+ * THE TRIAD STANDS IN EVERY WIKI AS A GRANT (lar:///ha.ka.ba/memory/rulings/addressing-reads-as-one #triad): the vessel lends
+ * every island it boots the triad (`triad-grant-cap.ts`, `$tw.lares.triad`), and the pass runs wherever the grant stands, with
+ * no pointer naming it. The kilo pointer names a space's sprite passes alone. No wire stands dark.
  *
- * THE CROSSING RIDES THIS PASS (no crossing hand; lar:///ha.ka.ba/memory/rulings/addressing-reads-as-one #triad): a wire whose target
- * names an island lands its msg HERE carrying `place`, and the same pass fires the one Path M verb through its `cross` port and lays
- * the receipt (`crossed` or `unreached`) in the same write.
+ * THE CROSSING RIDES THIS PASS: a wire whose target names an island lands its msg HERE carrying `place`, and the same pass fires
+ * the one Path M verb through its `cross` port and lays `fired`. The far space's own pass hears the arrival and answers home,
+ * laying `crossed` on this msg: the receipt reads arrival, never the fire (`papalohe-cross.ts`).
  */
-import { crossingAsk, VERSE_EVENT, type CrossingEvent, type SpaceOf } from "./papalohe-cross.js";
+import { arrivalAnswer, crossingAsk, VERSE_EVENT, type CrossingEvent, type SpaceOf } from "./papalohe-cross.js";
 import { qualifiedLarOf, realmOfRecord } from "@lararium/mesh/realm-prefix";
 
-/** The pass's name in a kilo pointer's `passes`. */
-export const WIRE_PASS = "wire";
-/** The kilo pointer's title (kilo-place.ts `KILO_POINTER`, repeated so this leaf imports nothing). */
-export const KILO_POINTER = "lar:///ha.ka.ba/lararium/kau/kilo";
 /** The segment that seats a wire's msgs under its target instance's address. */
 export const PAPALOHE_MSG_SEGMENT = "/msg/";
-/** Stands aloud while this wiki holds a papalohe wire and its pointer names no `wire` pass: delivery would go dark. */
-export const WIRE_DARK = "lar:///ha.ka.ba/lararium/kilo/wire-dark";
 
 /** One wire as the pass reads it (the mesh's `ReactionBinding`, narrowed to what delivery needs). */
 export interface WireBinding { readonly fromUri: string; readonly toUri: string; readonly listenable: string; readonly subscribable: string }
@@ -95,17 +86,19 @@ export function crossingOf(uri: string, realm: string | null = null): { readonly
 }
 
 /**
- * THE CROSSING PORT: the island book's read (`spaceOf`, the one book: `@lararium/mesh` `spaceOfIsland`) and the verse event's fire
- * (`fire`, the wiki's `dispatchEvent`). A pass standing without it lands a crossing msg carrying `place` and fires nothing.
+ * THE CROSSING PORT: the island book's read (`spaceOf`, the book this wiki's own label records hold: `@lararium/mesh`
+ * `islandBookOfRecords`), this wiki's own space word (`here`, lent with the triad grant, which an arrival answers home to), and
+ * the verse event's fire (`fire`, the wiki's `dispatchEvent`). A pass standing without it lands a crossing msg carrying `place`
+ * and fires nothing.
  */
-export interface WireCross { readonly spaceOf: SpaceOf; fire(type: typeof VERSE_EVENT, event: CrossingEvent): void }
+export interface WireCross { readonly spaceOf: SpaceOf; readonly here?: () => string | null | undefined; fire(type: typeof VERSE_EVENT, event: CrossingEvent): void }
 
 /**
  * Deliver the wires of one changed uri: one msg under each target, only where it lacks. A target on another island lands its msg
  * HERE, under the target's local address, carrying `place` (the island word), and, where the `cross` port stands, the same pass
- * fires ONE Path M verb carrying that msg to the space the island book reads for the word and lays `crossed` (the head carried) on
+ * fires ONE Path M verb carrying that msg to the space the island book reads for the word and lays `fired` (the head carried) on
  * it; a word the book binds no space to lays `unreached` aloud and fires nothing. No pass writes past its own wiki: the far space
- * hears the put as its own wave. Answers the titles it wrote.
+ * hears the put as its own wave, and its answer home lays `crossed`. Answers the titles it wrote.
  */
 export function deliverWires(wiki: WireWiki, graph: Pick<WireGraph, "bindingsFrom">, uri: string, cross?: WireCross): string[] {
   const source = wiki.fields(uri);
@@ -122,48 +115,39 @@ export function deliverWires(wiki: WireWiki, graph: Pick<WireGraph, "bindingsFro
     if (wiki.fields(title)?.["caused-by"] === head) continue;
     const msg: Record<string, unknown> = { title, "msg-from": b.fromUri, "msg-to": to, listenable: b.listenable, subscribable: b.subscribable, "caused-by": head,
       ...(crossing ? { place: crossing.place } : {}) };
-    const ask = crossing && cross ? crossingAsk(title, msg, cross.spaceOf) : null;
+    const ask = crossing && cross ? crossingAsk(title, msg, cross.spaceOf, cross.here?.()) : null;
     if (ask && "unreached" in ask) msg["unreached"] = ask.unreached;
-    else if (ask) { cross!.fire(VERSE_EVENT, ask); msg["crossed"] = head; }
+    else if (ask) { cross!.fire(VERSE_EVENT, ask); msg["fired"] = head; }
     wiki.put(msg);
     written.push(title);
   }
   return written;
 }
 
-/** The pass: deliver the wires of each changed `lar:` uri. The msg carries no `verb` and no text, so it declares no wire and
- *  delivers nothing of its own. Answers the titles it wrote. */
-export function wirePass(wiki: WireWiki, graph: Pick<WireGraph, "bindingsFrom">, uris: readonly string[], cross?: WireCross): string[] {
+/**
+ * Answer each ARRIVED msg among the changed uris home, once per head: the far space's half of the receipt (`arrivalAnswer`). It
+ * fires the answer through the `cross` port and lays `answered` (the head it answered) on the arrived record, or `unanswered`
+ * aloud where the book binds no space to the origin's word. Answers the titles it wrote.
+ */
+export function answerArrivals(wiki: WireWiki, uris: readonly string[], cross?: WireCross): string[] {
+  if (!cross) return [];
   const written: string[] = [];
-  for (const uri of uris) if (uri.startsWith("lar:")) written.push(...deliverWires(wiki, graph, uri, cross));
+  for (const uri of uris) {
+    const fields = wiki.fields(uri);
+    const answer = arrivalAnswer(uri, fields, cross.spaceOf);
+    if (answer === null) continue;
+    if ("unanswered" in answer) wiki.put({ ...fields, unanswered: answer.unanswered });
+    else { cross.fire(VERSE_EVENT, answer); wiki.put({ ...fields, answered: String(fields!["caused-by"]) }); }
+    written.push(uri);
+  }
   return written;
 }
 
-/** Does this pointer name the wire pass? A pointer naming no passes runs the defaults (placement, proposals), never `wire`. */
-export function wireNamed(pointer: Readonly<Record<string, unknown>> | undefined): boolean {
-  return String(pointer?.["passes"] ?? "").split(/[\s,]+/).includes(WIRE_PASS);
-}
-
-/**
- * THE WITNESS: no wiki holds a wire whose pointer omits `wire`. Lays `WIRE_DARK` (naming the count and one wire) while the graph
- * holds a wire and the pointer names no `wire` pass; clears it otherwise. Writes only what lacks. Answers whether delivery stands dark.
- */
-export function wireWitness(wiki: WireWiki, graph: Pick<WireGraph, "bindings">): boolean {
-  const wires = graph.bindings;
-  const dark = wires.length > 0 && !wireNamed(wiki.fields(KILO_POINTER));
-  const was = wiki.fields(WIRE_DARK);
-  if (!dark) {
-    if (was) wiki.remove?.(WIRE_DARK);
-    return false;
-  }
-  const first = wires[0]!;
-  const want = {
-    title: WIRE_DARK,
-    wires: String(wires.length),
-    first: `${first.fromUri} -> ${first.toUri}`,
-    text: `This wiki holds ${wires.length} papalohe wire(s) and its kilo pointer (${KILO_POINTER}) names no \`wire\` pass: ` +
-      `no msg lands at any target. Name \`wire\` in the pointer's \`passes\` (lar:///ha.ka.ba/lares/docs/pono/spirit-circle/kilo#/passes).`,
-  };
-  if (!was || was["wires"] !== want.wires || was["first"] !== want.first) wiki.put(want);
-  return true;
+/** The pass: deliver the wires of each changed `lar:` uri, and answer each arrived msg home. The msg carries no `verb` and no
+ *  text, so it declares no wire and delivers nothing of its own. Answers the titles it wrote. */
+export function wirePass(wiki: WireWiki, graph: Pick<WireGraph, "bindingsFrom">, uris: readonly string[], cross?: WireCross): string[] {
+  const written: string[] = [];
+  for (const uri of uris) if (uri.startsWith("lar:")) written.push(...deliverWires(wiki, graph, uri, cross));
+  written.push(...answerArrivals(wiki, uris.filter((u) => u.startsWith("lar:")), cross));
+  return written;
 }

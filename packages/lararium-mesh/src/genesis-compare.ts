@@ -166,7 +166,7 @@ export function ratchetsDiffer(differences: readonly RatchetDifference[]): boole
  *     carries it follows it by itself as a local floor over the accept's base (`@lararium/node` seed-follow), once per seed,
  *     forward only; the founding record never moves, and `lares vessel floor seed` reads what the image offers.
  *   · `held (engine)` ~ the engine stays behind its own cadence threshold, never the kahu quorum (kahu.mem #/engine-cadence);
- *     each device takes it only by its own reboot onto it, so a re-found takes it today.
+ *     each device takes it only by its own reboot onto it, so a re-found takes it.
  *
  * Absent reads as moved: a seed that names no digest for a ratchet offers no proof it stands same. Pure.
  */
@@ -192,7 +192,7 @@ export function seedStanceWords(stances: readonly SeedRatchetStance[]): string {
   const held = stances.filter((s) => s.stance === "held (engine)");
   return [
     ...(offers.length > 0 ? [`offer: ${offers.map((s) => name(s.ratchet)).join(", ")} follow at the next boot by themselves, a local floor over the accept's base, forward only, and the founding record never moves (\`${SEED_OFFER_NEXT}\` reads them)`] : []),
-    ...(held.length > 0 ? [`held (engine): the engine stays behind its own cadence threshold, never the kahu quorum, and a re-found takes it today (\`${SEED_HELD_NEXT}\`)`] : []),
+    ...(held.length > 0 ? [`held (engine): the engine stays behind its own cadence threshold, never the kahu quorum, and a re-found takes it (\`${SEED_HELD_NEXT}\`)`] : []),
   ].join(" · ");
 }
 
