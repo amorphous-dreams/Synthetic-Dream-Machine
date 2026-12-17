@@ -15,6 +15,7 @@ RUN npm install -g --prefix /opt/forge-global pnpm@11.28.5
 # Provision uses a frozen offline install. Seed its private store and the matching registry metadata cache from the lockfile.
 COPY pnpm-lock.yaml pnpm-workspace.yaml package.json /tmp/forge-deps/
 COPY third-party/automerge/automerge-3.5.0-split-capacity.tgz /tmp/forge-deps/third-party/automerge/
+COPY patches/ /tmp/forge-deps/patches/
 RUN cd /tmp/forge-deps && /opt/forge-global/bin/pnpm fetch --frozen-lockfile --store-dir=/opt/forge-pnpm-store --cache-dir=/opt/forge-pnpm-cache \
     && rm -rf /tmp/forge-deps
 # GitHub's published ssh host keys (SHA256 +DiY3wvv..., p2QAMXNI..., uNiVztks..., checked against the documented fingerprints).

@@ -7,6 +7,9 @@ settings:
 overrides:
   '@automerge/automerge': file:third-party/automerge/automerge-3.5.0-split-capacity.tgz
 
+patchedDependencies:
+  '@automerge/automerge-repo@2.6.0-alpha.5': 1ca292dcb01ed0fdcc476352db5d4f5d31440dc6a00e57e2dfe244822b7ce74e
+
 importers:
 
   .:
@@ -68,7 +71,7 @@ importers:
         version: file:third-party/automerge/automerge-3.5.0-split-capacity.tgz
       '@automerge/automerge-repo':
         specifier: 2.6.0-alpha.5
-        version: 2.6.0-alpha.5(supports-color@10.2.2)
+        version: 2.6.0-alpha.5(patch_hash=1ca292dcb01ed0fdcc476352db5d4f5d31440dc6a00e57e2dfe244822b7ce74e)(supports-color@10.2.2)
       '@automerge/automerge-repo-network-messagechannel':
         specifier: 2.6.0-alpha.5
         version: 2.6.0-alpha.5(supports-color@10.2.2)
@@ -153,7 +156,7 @@ importers:
         version: file:third-party/automerge/automerge-3.5.0-split-capacity.tgz
       '@automerge/automerge-repo':
         specifier: 2.6.0-alpha.5
-        version: 2.6.0-alpha.5(supports-color@10.2.2)
+        version: 2.6.0-alpha.5(patch_hash=1ca292dcb01ed0fdcc476352db5d4f5d31440dc6a00e57e2dfe244822b7ce74e)(supports-color@10.2.2)
       '@automerge/automerge-repo-network-messagechannel':
         specifier: 2.6.0-alpha.5
         version: 2.6.0-alpha.5(supports-color@10.2.2)
@@ -187,7 +190,7 @@ importers:
         version: file:third-party/automerge/automerge-3.5.0-split-capacity.tgz
       '@automerge/automerge-repo':
         specifier: 2.6.0-alpha.5
-        version: 2.6.0-alpha.5(supports-color@10.2.2)
+        version: 2.6.0-alpha.5(patch_hash=1ca292dcb01ed0fdcc476352db5d4f5d31440dc6a00e57e2dfe244822b7ce74e)(supports-color@10.2.2)
       '@automerge/automerge-repo-network-messagechannel':
         specifier: 2.6.0-alpha.5
         version: 2.6.0-alpha.5(supports-color@10.2.2)
@@ -310,7 +313,7 @@ importers:
         version: file:third-party/automerge/automerge-3.5.0-split-capacity.tgz
       '@automerge/automerge-repo':
         specifier: 2.6.0-alpha.5
-        version: 2.6.0-alpha.5(supports-color@10.2.2)
+        version: 2.6.0-alpha.5(patch_hash=1ca292dcb01ed0fdcc476352db5d4f5d31440dc6a00e57e2dfe244822b7ce74e)(supports-color@10.2.2)
       '@automerge/automerge-repo-storage-indexeddb':
         specifier: 2.6.0-alpha.5
         version: 2.6.0-alpha.5(supports-color@10.2.2)
@@ -420,7 +423,7 @@ importers:
     devDependencies:
       '@automerge/automerge-repo':
         specifier: 2.6.0-alpha.5
-        version: 2.6.0-alpha.5(supports-color@10.2.2)
+        version: 2.6.0-alpha.5(patch_hash=1ca292dcb01ed0fdcc476352db5d4f5d31440dc6a00e57e2dfe244822b7ce74e)(supports-color@10.2.2)
       '@automerge/automerge-repo-storage-nodefs':
         specifier: 2.6.0-alpha.5
         version: 2.6.0-alpha.5(supports-color@10.2.2)
@@ -2713,14 +2716,14 @@ snapshots:
 
   '@automerge/automerge-repo-network-messagechannel@2.6.0-alpha.5(supports-color@10.2.2)':
     dependencies:
-      '@automerge/automerge-repo': 2.6.0-alpha.5(supports-color@10.2.2)
+      '@automerge/automerge-repo': 2.6.0-alpha.5(patch_hash=1ca292dcb01ed0fdcc476352db5d4f5d31440dc6a00e57e2dfe244822b7ce74e)(supports-color@10.2.2)
       eventemitter3: 5.0.4
     transitivePeerDependencies:
       - supports-color
 
   '@automerge/automerge-repo-network-websocket@2.6.0-alpha.5(supports-color@10.2.2)':
     dependencies:
-      '@automerge/automerge-repo': 2.6.0-alpha.5(supports-color@10.2.2)
+      '@automerge/automerge-repo': 2.6.0-alpha.5(patch_hash=1ca292dcb01ed0fdcc476352db5d4f5d31440dc6a00e57e2dfe244822b7ce74e)(supports-color@10.2.2)
       cbor-x: 1.6.4
       debug: 4.4.3(supports-color@10.2.2)
       eventemitter3: 5.0.4
@@ -2732,17 +2735,17 @@ snapshots:
 
   '@automerge/automerge-repo-storage-indexeddb@2.6.0-alpha.5(supports-color@10.2.2)':
     dependencies:
-      '@automerge/automerge-repo': 2.6.0-alpha.5(supports-color@10.2.2)
+      '@automerge/automerge-repo': 2.6.0-alpha.5(patch_hash=1ca292dcb01ed0fdcc476352db5d4f5d31440dc6a00e57e2dfe244822b7ce74e)(supports-color@10.2.2)
     transitivePeerDependencies:
       - supports-color
 
   '@automerge/automerge-repo-storage-nodefs@2.6.0-alpha.5(supports-color@10.2.2)':
     dependencies:
-      '@automerge/automerge-repo': 2.6.0-alpha.5(supports-color@10.2.2)
+      '@automerge/automerge-repo': 2.6.0-alpha.5(patch_hash=1ca292dcb01ed0fdcc476352db5d4f5d31440dc6a00e57e2dfe244822b7ce74e)(supports-color@10.2.2)
     transitivePeerDependencies:
       - supports-color
 
-  '@automerge/automerge-repo@2.6.0-alpha.5(supports-color@10.2.2)':
+  '@automerge/automerge-repo@2.6.0-alpha.5(patch_hash=1ca292dcb01ed0fdcc476352db5d4f5d31440dc6a00e57e2dfe244822b7ce74e)(supports-color@10.2.2)':
     dependencies:
       '@automerge/automerge': file:third-party/automerge/automerge-3.5.0-split-capacity.tgz
       bs58check: 4.0.0

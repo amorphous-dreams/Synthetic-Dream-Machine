@@ -1,0 +1,160 @@
+diff --git a/dist/Repo.js b/dist/Repo.js
+index a9c23cb1c6b0775b8a8878297049d12d1cd5f6ae..f298637e7003b6f217590881d93d8b9b15a683e0 100644
+--- a/dist/Repo.js
++++ b/dist/Repo.js
+@@ -27,6 +27,59 @@ export { DocumentQuery } from "./DocumentQuery.js";
+ function randomPeerId() {
+     return ("peer-" + Math.random().toString(36).slice(4));
+ }
++// LARARIUM PATCH (stage.loads.meets-the-elders): a stored history enters the engine IN BUNDLES OF CHUNKS, never in one call.
++// One call over the whole concatenation builds the whole batch at once, and the engine's linear memory keeps that high water.
++// Measured on a 4,845-change bag of the live census's shape: one call 448 MB in 2.9 s; a chunk at a time 16 MB in 20 s;
++// bundles of 64 chunks 27 MB in 7.5 s (lararium-mesh tests/load-road.test.ts). A run that does not frame cleanly loads in
++// one call, as before. A compacted snapshot (one document chunk) cannot split, and loads as one call.
++const CHUNKS_PER_CALL = 64;
++function splitChunks(bytes) {
++    const out = [];
++    let at = 0;
++    while (at < bytes.length) {
++        if (at + 9 >= bytes.length || bytes[at] !== 0x85 || bytes[at + 1] !== 0x6f || bytes[at + 2] !== 0x4a || bytes[at + 3] !== 0x83)
++            return null;
++        let len = 0, shift = 0, p = at + 9;
++        for (;;) {
++            if (p >= bytes.length || shift > 28)
++                return null;
++            const byte = bytes[p++];
++            len += (byte & 0x7f) * 2 ** shift;
++            if ((byte & 0x80) === 0)
++                break;
++            shift += 7;
++        }
++        const end = p + len;
++        if (end > bytes.length)
++            return null;
++        out.push(bytes.subarray(at, end));
++        at = end;
++    }
++    return out;
++}
++function loadChunkwise(Am, doc, bytes) {
++    const chunks = splitChunks(bytes);
++    if (chunks === null || chunks.length <= 1)
++        return Am.loadIncremental(doc, bytes);
++    let at = doc;
++    for (let i = 0; i < chunks.length; i += CHUNKS_PER_CALL) {
++        const bundle = chunks.slice(i, i + CHUNKS_PER_CALL);
++        at = Am.loadIncremental(at, bundle.length === 1 ? bundle[0] : concatChunks(bundle));
++    }
++    return at;
++}
++function concatChunks(chunks) {
++    let n = 0;
++    for (const c of chunks)
++        n += c.length;
++    const out = new Uint8Array(n);
++    let at = 0;
++    for (const c of chunks) {
++        out.set(c, at);
++        at += c.length;
++    }
++    return out;
++}
+ /** A Repo is a collection of documents with networking, syncing, and storage capabilities. */
+ /** The `Repo` is the main entry point of this library
+  *
+@@ -494,10 +547,20 @@ export class Repo extends EventEmitter {
+             // Check if we already have a handle for this document
+             const existing = this.#queries[docId]?.handle;
+             if (existing) {
+-                existing.update(doc => Automerge.loadIncremental(doc, binary));
++                existing.update(doc => loadChunkwise(Automerge, doc, binary));
+                 return existing;
+             }
+-            const initialDoc = Automerge.load(binary);
++            const chunks = splitChunks(binary);
++            // One chunk, or a run that does not frame: the one call as before. Many: chunk by chunk, and a history that
++            // misses a change it depends on refuses as `load` refuses it.
++            let initialDoc;
++            if (chunks === null || chunks.length <= 1)
++                initialDoc = Automerge.load(binary);
++            else {
++                initialDoc = loadChunkwise(Automerge, Automerge.init(), binary);
++                if (Automerge.getMissingDeps(initialDoc, []).length > 0)
++                    throw new Error("import: the history misses a change it depends on");
++            }
+             const query = this.#ensureQuery(docId, initialDoc);
+             return query.handle;
+         }
+diff --git a/dist/storage/StorageSubsystem.js b/dist/storage/StorageSubsystem.js
+index 373de48918620aaf26b7d375d5269c8fc6ffada5..10277ce10f34a3dcba1848fe4d675c1e1777698f 100644
+--- a/dist/storage/StorageSubsystem.js
++++ b/dist/storage/StorageSubsystem.js
+@@ -7,6 +7,59 @@ import * as Uuid from "uuid";
+ import { EventEmitter } from "eventemitter3";
+ import { encodeHeads } from "../AutomergeUrl.js";
+ import { SavedHeads } from "./SavedHeads.js";
++// LARARIUM PATCH (stage.loads.meets-the-elders): a stored history enters the engine IN BUNDLES OF CHUNKS, never in one call.
++// One call over the whole concatenation builds the whole batch at once, and the engine's linear memory keeps that high water.
++// Measured on a 4,845-change bag of the live census's shape: one call 448 MB in 2.9 s; a chunk at a time 16 MB in 20 s;
++// bundles of 64 chunks 27 MB in 7.5 s (lararium-mesh tests/load-road.test.ts). A run that does not frame cleanly loads in
++// one call, as before. A compacted snapshot (one document chunk) cannot split, and loads as one call.
++const CHUNKS_PER_CALL = 64;
++function splitChunks(bytes) {
++    const out = [];
++    let at = 0;
++    while (at < bytes.length) {
++        if (at + 9 >= bytes.length || bytes[at] !== 0x85 || bytes[at + 1] !== 0x6f || bytes[at + 2] !== 0x4a || bytes[at + 3] !== 0x83)
++            return null;
++        let len = 0, shift = 0, p = at + 9;
++        for (;;) {
++            if (p >= bytes.length || shift > 28)
++                return null;
++            const byte = bytes[p++];
++            len += (byte & 0x7f) * 2 ** shift;
++            if ((byte & 0x80) === 0)
++                break;
++            shift += 7;
++        }
++        const end = p + len;
++        if (end > bytes.length)
++            return null;
++        out.push(bytes.subarray(at, end));
++        at = end;
++    }
++    return out;
++}
++function loadChunkwise(Am, doc, bytes) {
++    const chunks = splitChunks(bytes);
++    if (chunks === null || chunks.length <= 1)
++        return Am.loadIncremental(doc, bytes);
++    let at = doc;
++    for (let i = 0; i < chunks.length; i += CHUNKS_PER_CALL) {
++        const bundle = chunks.slice(i, i + CHUNKS_PER_CALL);
++        at = Am.loadIncremental(at, bundle.length === 1 ? bundle[0] : concatChunks(bundle));
++    }
++    return at;
++}
++function concatChunks(chunks) {
++    let n = 0;
++    for (const c of chunks)
++        n += c.length;
++    const out = new Uint8Array(n);
++    let at = 0;
++    for (const c of chunks) {
++        out.set(c, at);
++        at += c.length;
++    }
++    return out;
++}
+ /**
+  * The storage subsystem is responsible for saving and loading Automerge documents to and from
+  * storage adapter. It also provides a generic key/value storage interface for other uses.
+@@ -136,7 +189,7 @@ export class StorageSubsystem extends EventEmitter {
+             return null;
+         // Load into an Automerge document
+         const start = performance.now();
+-        const newDoc = A.loadIncremental(A.init(), binary);
++        const newDoc = loadChunkwise(A, A.init(), binary);
+         const end = performance.now();
+         this.emit("document-loaded", {
+             documentId,
