@@ -12,6 +12,11 @@
  * or a method the verb runs not yet, refuses by name (`oracle-shelf-unknown`, `oracle-method-unrun`) with the shelves that
  * stand. A new oracle joins as a shelf, never a new address or a new verb.
  *
+ * THE LIBRARY WIKI HOLDS THE SHELVES (`ORACLE_LIBRARY_RECIPE`). The library realm's carriers pour into the library wiki's canon
+ * bag, which no face recipe stacks; the verb reads each shelf's index and every reading through `recipe: library`, and lands
+ * the cast in the caller's own container. The record's slots point at the library's titles, so the readings render where the
+ * library wiki composes them; the answer carries each reading's words inline.
+ *
  * THE CAST LANDS AS A RECORD OF THE ASK AND THE THROW (`api/pono/oracle-record`). The verb reads the slots from the carrier that
  * answers `lar:///library.oracle.speaks` over the caller's stack: its `#/record` calls the procedure's own `#/record` (or carries
  * entries inline), whose entries name each slot, its order and what the house fills there. THE STACK FIRST,
@@ -48,8 +53,8 @@
  * stays with the caller: `at` names the time of the cast as testimony, a call naming none refuses
  * (`oracle-cast-untimed`), and the time never names the cast.
  *
- * The answer carries the readings the wiki holds for the hexagrams cast (`oracles/doa`, `oracles/e-jing`), each read
- * through the tiddler door's own get, labelled `asOf` the digest of the bytes read, and names the ones this wiki holds
+ * The answer carries the readings the library wiki holds for the hexagrams cast (`oracles/doa`, `oracles/e-jing`), each
+ * read through the tiddler door's own get, labelled `asOf` the digest of the bytes read, and names the ones the library holds
  * none of. The throw stands and the reading stays open.
  */
 
@@ -57,7 +62,7 @@ import { VerbRefusal, isVerbRefusal } from "@lararium/mesh/verb-refusal";
 import { canonicalJsonBytes, hex, sha256HexBytesSync } from "@lararium/mesh/crypto";
 import type { DoorBand } from "@lararium/mesh/door-band";
 import {
-  DEFAULT_ORACLE_KIND, KIND_RE, ORACLE_THROW_STANDS, RUN_METHODS, askingCastTitle, askingId, castFromCoins, castFromLines,
+  DEFAULT_ORACLE_KIND, KIND_RE, ORACLE_LIBRARY_RECIPE, ORACLE_THROW_STANDS, RUN_METHODS, askingCastTitle, askingId, castFromCoins, castFromLines,
   castReadingTitles, castRecord, castText, castThreeCoins, oracleShelfTitle, parseCoins, type LineValue, type OracleCast,
 } from "@lararium/mesh/oracle-cast";
 import { PLATFORM_ENTROPY, seededEntropy } from "@lararium/mesh/entropy-door";
@@ -101,6 +106,9 @@ function pointersArg(raw: unknown): string[] {
 function mintNonce(): string {
   return hex(PLATFORM_ENTROPY.fill(new Uint8Array(16)));
 }
+
+/** The container every shelf read names: the library wiki, whatever wiki the cast lands in. */
+const LIBRARY: Readonly<Record<string, unknown>> = Object.freeze({ recipe: ORACLE_LIBRARY_RECIPE });
 
 /** The container the call names, carried to each door call unchanged. */
 function containerOf(args: Readonly<Record<string, unknown>>): Record<string, unknown> {
@@ -196,27 +204,27 @@ async function readRecord(get: VerbReactor, container: Record<string, unknown>, 
 }
 
 /**
- * The shelf a consult names, and the method its index record declares: the target's stack (every layer it composes, canon
- * among them, the topmost answering), then the baked pack, the floor, the first that declares a method answering. A kind no source declares refuses `oracle-shelf-unknown`, a method the
+ * The shelf a consult names, and the method its index record declares: the library wiki (its stack, the realm's canon bag
+ * among it, the topmost answering), then the baked pack, the floor, the first that declares a method answering. A kind no source declares refuses `oracle-shelf-unknown`, a method the
  * verb runs not yet `oracle-method-unrun`, each naming the shelves that stand.
  */
-async function readShelf(kind: string, get: VerbReactor, container: Record<string, unknown>, ctx: VerbContext, packed: () => Promise<PackedConsult | null>): Promise<{ kind: string; title: string; method: string }> {
+async function readShelf(kind: string, get: VerbReactor, ctx: VerbContext, packed: () => Promise<PackedConsult | null>): Promise<{ kind: string; title: string; method: string }> {
   const shelves = (await packed())?.shelves ?? {};
   const kinds = Object.keys(shelves).sort();
   const standing = kinds.length > 0
     ? `the shelves that stand: ${kinds.map((k) => `${k} (${shelves[k]!.method})`).join(" · ")}`
-    : `list the shelves with \`lares get filter='[prefix[lar:///ha.ka.ba/lares/library/oracles/]suffix[/index]]' ${containerParam(container)}\``;
+    : `list the shelves with \`lares get filter='[prefix[lar:///ha.ka.ba/lares/library/oracles/]suffix[/index]]' ${containerParam(LIBRARY)}\``;
   const cure = `consult a shelf that stands (\`lares oracle cast by=${DEFAULT_ORACLE_KIND}\`); ${standing}`;
   if (!KIND_RE.test(kind)) throw new VerbRefusal("oracle-shelf-unknown", `oracle-shelf-unknown: \`by\` names a shelf in lower-case words joined by hyphens; got "${kind}"; ${cure}`);
   const title = oracleShelfTitle(kind);
-  // THE STACK, THEN THE FLOOR (comms-ux-enacts landing 3's fork, folded in landing 4): no canon-recipe rung; the target's stack
-  // already composes canon beneath its working layers, and the pack answers where the stack holds no shelf.
+  // THE LIBRARY, THEN THE FLOOR: the library wiki's stack composes the realm's canon bag beneath its working layers, and the
+  // pack answers where the library holds no shelf (or this face reaches no library wiki).
   let method = await quietly(async () => {
-    const held = (await get({ ...container, title, fields: ["method"] }, ctx))["tiddler"] as { fields: Record<string, string> } | null;
+    const held = (await get({ ...LIBRARY, title, fields: ["method"] }, ctx))["tiddler"] as { fields: Record<string, string> } | null;
     return String(held?.fields["method"] ?? "").trim();
   }, "");
   if (method === "") method = String(shelves[kind]?.method ?? "").trim();
-  if (method === "") throw new VerbRefusal("oracle-shelf-unknown", `oracle-shelf-unknown: no shelf ${title} declares its method, in this wiki's stack or the baked pack; ${cure}`);
+  if (method === "") throw new VerbRefusal("oracle-shelf-unknown", `oracle-shelf-unknown: no shelf ${title} declares its method, in the library wiki or the baked pack; ${cure}`);
   if (!RUN_METHODS.includes(method)) {
     throw new VerbRefusal("oracle-method-unrun", `oracle-method-unrun: the ${kind} shelf declares method \`${method}\`, which this verb runs not yet (it runs ${RUN_METHODS.join(", ")}); ${cure}`);
   }
@@ -270,7 +278,7 @@ export function makeOracleCastReactor(opts: TiddlerVerbOptions, consult: OracleC
     }
     const container = containerOf(args);
     // THE SHELF ANSWERS FIRST: a kind no shelf declares, or a method the verb runs not yet, refuses before any coin draws.
-    const shelf = await readShelf(by, get, container, ctx, packed);
+    const shelf = await readShelf(by, get, ctx, packed);
     const intent = askingId({ asker: bookedAsker(ctx), asking, nonce, seed, ...(coins ? { coins } : {}), by: shelf.kind });
     const title = askingCastTitle(intent);
 
@@ -285,9 +293,10 @@ export function makeOracleCastReactor(opts: TiddlerVerbOptions, consult: OracleC
     const readingsOf = async (of: OracleCast): Promise<Array<Record<string, unknown>>> => {
       const out: Array<Record<string, unknown>> = [];
       for (const reading of castReadingTitles(of)) {
-        const root = (await get({ ...container, title: reading, fields: ["caption", "source", "license", "attribution"] }, ctx))["tiddler"] as { fields: Record<string, string> } | null;
+        // THE LIBRARY ANSWERS EACH READING: a library wiki out of reach reads as a reading it holds none of.
+        const root = await quietly(async () => (await get({ ...LIBRARY, title: reading, fields: ["caption", "source", "license", "attribution"] }, ctx))["tiddler"] as { fields: Record<string, string> } | null, null);
         if (!root) { out.push({ title: reading, absent: true }); continue; }
-        const slot = (await get({ ...container, title: reading, slot: "#/reading" }, ctx))["tiddler"] as { fields: Record<string, string> } | null;
+        const slot = (await get({ ...LIBRARY, title: reading, slot: "#/reading" }, ctx))["tiddler"] as { fields: Record<string, string> } | null;
         const { title: _title, ...named } = root.fields;
         out.push({ title: reading, ...named, ...(slot?.fields["text"] !== undefined ? { text: slot.fields["text"] } : {}) });
       }

@@ -2,9 +2,12 @@
  * `lares oracle cast` — the CLI skin of the `oracle-cast` verb: one cast, written by the vessel as one tiddler. The line
  * plans the verb's args (the container, the operator's coins, the caster, the time the CLI reads once at its edge),
  * prints the reading plainly by default and the verb's own answer under `json=true`, and its help says the oracle widens
- * attention and never decides.
+ * attention and never decides. A sleeping vessel's cast reads the library realm's shelves, which the suite stands as fixture
+ * carriers under its scratch house (`$LAR_ROOT/realms/library/bags/library/…/oracles/<kind>/`).
  */
-import { afterEach, describe, test, expect, vi } from "vitest";
+import { mkdirSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { afterEach, beforeAll, describe, test, expect, vi } from "vitest";
 
 const h = vi.hoisted(() => ({
   calls: [] as Array<{ verb: string; args: Record<string, unknown> }>,
@@ -31,6 +34,7 @@ vi.mock("../src/env.js", async (orig) => ({
 
 import { ORACLE_THROW_STANDS, castFromCoins, castRecord, castText } from "@lararium/mesh/oracle-cast";
 import { cmdOracle, oraclePlan } from "../src/commands/oracle-cmd.js";
+import { libraryBagHome } from "@lararium/node";
 import type { ParsedArgs } from "../src/parse-args.js";
 
 const AT = "2026-11-20T23:15:02.123Z";
@@ -47,6 +51,30 @@ async function run(args: ParsedArgs): Promise<{ exit: number; out: string; err: 
 }
 
 afterEach(() => { h.calls.length = 0; h.reply = {}; h.offline = false; h.fault = null; });
+
+// ── THE SCRATCH REALM: each shelf's index and its sixty-four readings, laid as the library realm lays them ─────────────────
+const SHELF_PREFIX = "lar:///ha.ka.ba/lares/library/oracles/";
+function carrier(title: string, meta: readonly string[], body: string): string {
+  return [
+    "<<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>", "",
+    `<<^ code=\`&#x0001;\` from=\`?\` to=\`${title}\`>>`, "<<^ code=`&#x0002;`>>", "",
+    "```toml meta", ...meta, `title = "${title}"`, 'type = "text/memetic-wikitext+tiddlywiki"', "```", "",
+    body, "", "<<^ code=`&#x0003;`>>", "", "<<^ code=`&#x0004;` to=`?`>>", "",
+  ].join("\n");
+}
+beforeAll(() => {
+  for (const kind of ["doa", "e-jing"]) {
+    const dir = join(libraryBagHome(), "ha.ka.ba/lares/library/oracles", kind);
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(join(dir, "index.mem"), carrier(`${SHELF_PREFIX}${kind}/index`, ['method = "three-coins"'], `! The ${kind} fixture shelf`));
+    for (let n = 1; n <= 64; n++) {
+      const title = `${SHELF_PREFIX}${kind}/hexagram-${String(n).padStart(2, "0")}`;
+      writeFileSync(join(dir, `hexagram-${String(n).padStart(2, "0")}.mem`), carrier(title,
+        [`attribution = "the ${kind} fixture after Robert Shea"`, `caption = "${n}. Fixture"`, 'license = "Kopyleft fixture"'],
+        `<<~ ahu slot=\`#/reading\`>>\n\n! ${n}. Fixture\n\nThe ${kind} fixture reading ${n}.\n\n<<~/ahu>>`));
+    }
+  }
+});
 const MINT = (): string => "n0";
 
 describe("lares oracle cast", () => {
@@ -206,7 +234,7 @@ describe("lares oracle cast", () => {
       .toEqual({ recipe: "default", at: AT, caster: "operator", asking: "which road?" });
   });
 
-  test("RED: a sleeping vessel reads the checkout's shelves: --by doa casts, an unknown kind refuses by name with the shelves that stand", async () => {
+  test("RED: a sleeping vessel reads the library realm's shelves: --by doa casts, an unknown kind refuses by name with the shelves that stand", async () => {
     h.offline = true;
     const doa = JSON.parse((await run(argv(["cast"], { recipe: "default", coins: "889688", by: "doa" }, { json: true }))).out).data;
     expect(doa).toMatchObject({ offline: true, by: "doa", method: "three-coins" });

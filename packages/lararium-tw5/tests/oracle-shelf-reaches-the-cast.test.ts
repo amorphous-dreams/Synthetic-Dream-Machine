@@ -1,15 +1,17 @@
 /**
- * oracle-shelf-reaches-the-cast — the witness for lar:///library.oracle.speaks read through the caster's own stack: the
- * oracle shelves rest in the house canon `lar:///ha.ka.ba/bags/lares` (`bags/lares/ha.ka.ba/lares/library/oracles/…`), a
- * layer the daemon's stack reads read-only. The library realm's bag (`lar:///ha.ka.ba/bags/library`) stacks only in the
- * library wiki (the operator's ruling, 2026-12-17), so no face recipe reads a shelf from it. The consult reads its shelf from
- * the wiki's stack alone, with no pack, as the vessel's daemon does.
+ * oracle-shelf-reaches-the-cast — the witness for lar:///library.oracle.speaks read through the library wiki: the oracle
+ * shelves rest in the library realm (`realms/library/bags/library/ha.ka.ba/lares/library/oracles/<kind>/`), poured into the
+ * library realm's canon bag `lar:///ha.ka.ba/bags/library`, which only the library wiki stacks (the operator's ruling,
+ * 2026-12-17). The consult reads each shelf's index and every reading through `recipe: library`, with no pack, as the
+ * vessel's daemon does, and lands its record in the caster's own wiki.
  *
- * The rig authors each shelf as scratch carriers laid the way `bags/lares` lays them (an index declaring three-coins, the
- * hexagram-15 reading), reads them back through the vessel's own deserializer and seats them in the lares bag. The record
- * shape stands as a fixture too (a carrier whose `#/record` calls a law naming four slots): canon's own record words meet the
- * verb in oracle-cast-verb.test.ts, and this witness reads no checkout `.mem` as text. One cast per shelf kind lands its
- * record, whose readings slot transcludes the shelf's reading and renders to the shelf's own words.
+ * The rig authors each shelf as scratch carriers laid the way the realm lays them (an index declaring three-coins, the
+ * hexagram-15 reading) under a scratch house's `realms/library/`, reads them back through the vessel's own deserializer and
+ * seats them in the library bag of a library wiki of their own. The daemon wiki holds no shelf record. The record shape
+ * stands as a fixture too (a carrier whose `#/record` calls a law naming four slots): canon's own record words meet the verb
+ * in oracle-cast-verb.test.ts, and this witness reads no checkout `.mem` as text. One cast per shelf kind lands its record in
+ * the daemon wiki, whose readings slot transcludes the shelf's reading, and renders to the shelf's own words where the
+ * library wiki composes it.
  */
 import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -17,9 +19,9 @@ import { join } from "node:path";
 import { afterAll, describe, test, expect } from "vitest";
 import { CompositeStore } from "@lararium/mesh/composite-store";
 import { bagUri } from "@lararium/mesh/lar-uris";
-import { LARES_BAG } from "@lararium/mesh/wiki-recipe";
+import { LARES_BAG, LIBRARY_BAG } from "@lararium/mesh/wiki-recipe";
 import { type Verb } from "@lararium/mesh/verb-tiddler";
-import { readingTitle } from "@lararium/mesh/oracle-cast";
+import { ORACLE_LIBRARY_RECIPE, readingTitle } from "@lararium/mesh/oracle-cast";
 import { RECORD_SLOT, ORACLE_CARRIER, kaheaTarget, recordSlots, parseHasLines } from "@lararium/mesh/oracle-record";
 import { memeticWikitextDeserializer } from "../src/deserializer.js";
 import { MemoryTiddlerStore } from "../src/memory-store.js";
@@ -34,10 +36,10 @@ const AT = "2026-12-17T09:00:00.000Z";
 const SHELF_PREFIX = "lar:///ha.ka.ba/lares/library/oracles/";
 const KINDS = ["doa", "e-jing"] as const;
 
-// ── THE SCRATCH SHELF: each shelf's carriers rest as `bags/lares` lays them, the house canon the daemon's stack reads ──────
+// ── THE SCRATCH REALM: each shelf's carriers rest as the library realm lays them, under its own `bags/library/` ───────────
 const house = mkdtempSync(join(tmpdir(), "lar-oracle-shelf-"));
 afterAll(() => rmSync(house, { recursive: true, force: true }));
-const realmShelf = (kind: string): string => join(house, "bags", "lares", "ha.ka.ba", "lares", "library", "oracles", kind);
+const realmShelf = (kind: string): string => join(house, "realms", "library", "bags", "library", "ha.ka.ba", "lares", "library", "oracles", kind);
 const proseOf = (kind: string): string => `The ${kind} fixture speaks of a quiet modesty: the work is seen without a podium, and the road stays open.`;
 
 function carrier(title: string, meta: string, body: string): string {
@@ -69,10 +71,10 @@ function seated(records: Array<Record<string, unknown>>, bag: string): Rec[] {
   });
 }
 
-/** One shelf, whole, as the lares bag holds it: each carrier in the shelf folder, seated in that bag. */
+/** One shelf, whole, as the library bag holds it: each carrier in the shelf folder, seated in that bag. */
 function shelfRecords(kind: string): Rec[] {
   return readdirSync(realmShelf(kind)).filter((f) => f.endsWith(".mem")).sort().flatMap((f) =>
-    seated(memeticWikitextDeserializer(readFileSync(join(realmShelf(kind), f), "utf8"), { title: `${SHELF_PREFIX}${kind}/${f.slice(0, -".mem".length)}` }), LARES_BAG));
+    seated(memeticWikitextDeserializer(readFileSync(join(realmShelf(kind), f), "utf8"), { title: `${SHELF_PREFIX}${kind}/${f.slice(0, -".mem".length)}` }), LIBRARY_BAG));
 }
 
 // ── THE RECORD SHAPE: a carrier whose `#/record` calls a law, the law naming the record's four slots ──────────────────────
@@ -99,12 +101,12 @@ const ctxOf = (composite: CompositeStore): VerbContext => ({
   cap: async () => ({ ok: true }),
 } as VerbContext);
 
-describe.skipIf(wikiSkip)(`oracle-shelf-reaches-the-cast — each shelf the lares bag carries casts with no pack${skipNote}`, () => {
-  test("each shelf stands in the lares bag, its index declaring three-coins", () => {
+describe.skipIf(wikiSkip)(`oracle-shelf-reaches-the-cast — each shelf the library realm carries casts through the library wiki with no pack${skipNote}`, () => {
+  test("each shelf stands in the library bag, its index declaring three-coins", () => {
     for (const kind of KINDS) {
       const index = shelfRecords(kind).find((r) => r["title"] === `${SHELF_PREFIX}${kind}/index`);
       expect(index?.["method"], kind).toBe("three-coins");
-      expect(index?.["$origin-bag"], kind).toBe(LARES_BAG);
+      expect(index?.["$origin-bag"], kind).toBe(LIBRARY_BAG);
     }
   });
 
@@ -115,15 +117,24 @@ describe.skipIf(wikiSkip)(`oracle-shelf-reaches-the-cast — each shelf the lare
       expect(kaheaTarget(String(record[1]!["text"]))?.uri, "the carrier calls the law").toBe(LAW);
       const slotNames = recordSlots(parseHasLines(LAW_RECORD)).map((s) => s.name);
       expect(slotNames).toHaveLength(4);
-      const engine = await bootTestWiki({ tiddlers: [...record, ...shelf, { title: WORKING_POINTER, text: DAEMON }] });
+      // THE DAEMON WIKI: the house canon read-only beneath the daemon's own writable layer, holding the record shape and no shelf.
+      const engine = await bootTestWiki({ tiddlers: [...record, { title: WORKING_POINTER, text: DAEMON }] });
       const composite = new CompositeStore();
-      // THE STACK: the house canon read-only beneath the daemon's own writable layer; the shelf answers from that canon alone.
       composite.addLayer({ bagId: LARES_BAG, store: new MemoryTiddlerStore(LARES_BAG), writable: false });
       composite.addLayer({ bagId: DAEMON, store: new MemoryTiddlerStore(DAEMON), writable: true });
-      // NO PACK: the vessel's daemon registers the verb with no `packed` source; the stack answers alone.
-      const cast = makeOracleCastReactor({ composite, tw5: engine });
+      // THE LIBRARY WIKI: the realm's canon bag, read-only, the only layer that holds the shelf.
+      const library = await bootTestWiki({ tiddlers: [...shelf, { title: WORKING_POINTER, text: LIBRARY_BAG }] });
+      const libraryComposite = new CompositeStore();
+      libraryComposite.addLayer({ bagId: LIBRARY_BAG, store: new MemoryTiddlerStore(LIBRARY_BAG), writable: false });
+      const wikis = { of: async (slug: string) => (slug === ORACLE_LIBRARY_RECIPE ? { tw5: library, composite: libraryComposite } : null) };
+      expect(engine.wiki.filterTiddlers(`[prefix[${SHELF_PREFIX}]]`), "the daemon wiki holds no shelf").toEqual([]);
+      // NO PACK: the vessel's daemon registers the verb with no `packed` source; the library wiki answers alone.
+      const cast = makeOracleCastReactor({ composite, tw5: engine, wikis }, {});
       const out = await cast({ recipe: "default", by: kind, caster: "operator", coins: "889688", asking: `which road, by ${kind}?`, uncertain: "two roads, neither walked", at: AT }, ctxOf(composite));
-      expect(out).toMatchObject({ band: "answered", created: true });
+      expect(out).toMatchObject({ band: "answered", created: true, method: "three-coins" });
+      // The answer carries the library's words inline, read through the library wiki.
+      const read = (out["readings"] as Array<Record<string, unknown>>).find((r) => r["title"] === readingTitle(kind, 15));
+      expect(String(read?.["text"] ?? "")).toContain(proseOf(kind).slice(0, 40));
 
       const title = String(out["title"]);
       expect(engine.wiki.getTiddler(title)?.fields["method"]).toBe("three-coins");
@@ -132,8 +143,9 @@ describe.skipIf(wikiSkip)(`oracle-shelf-reaches-the-cast — each shelf the lare
       expect(readings).toContain(`{{${reading}#/reading}}`);
       expect(readings).toContain(`{{${reading}!!attribution}}`);
 
-      // The transclusion lands on the shelf's own words: the rendered slot carries the fixture reading's prose and caption.
-      const rendered = engine.wiki.renderText("text/plain", "text/vnd.tiddlywiki", readings);
+      // The transclusion lands on the shelf's own words where the library wiki composes them: the rendered slot carries the
+      // fixture reading's prose and caption.
+      const rendered = library.wiki.renderText("text/plain", "text/vnd.tiddlywiki", readings);
       expect(rendered).toContain(proseOf(kind).slice(0, 40));
       expect(rendered).toContain("15. Modesty");
     }, 60_000);

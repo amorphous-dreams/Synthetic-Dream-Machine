@@ -5,7 +5,8 @@
  * readings the wiki holds for it. The coins draw through the platform's entropy door, or a person types six. The caller
  * names the time; the verb reads no clock. The record's shape reads from the carrier the target's stack seats (a bare-root
  * carrier above the seat answers in canon's place), then the baked pack as the floor, and the answer names the carrier slot
- * that shaped it; `by` names the library shelf whose index declares the method.
+ * that shaped it; `by` names the library shelf whose index declares the method, read with every reading through the library
+ * wiki (`recipe: library`), a wiki of its own beside the one the cast lands in.
  */
 import { readFileSync } from "node:fs";
 import { describe, test, expect } from "vitest";
@@ -21,6 +22,7 @@ import type { VerbContext } from "../src/verb-dispatcher.js";
 import { bootTestWiki, skipNote, wikiSkip } from "./test-wiki.js";
 
 const DAEMON = bagUri("daemon");
+const LIBRARY_BAG = bagUri("library");
 const WORKING_POINTER = "lar:///ha.ka.ba/lararium/config/current-wiki-bag";
 const AT = "2026-11-20T23:15:02.123Z";
 /** Every cast ROOT standing (a cast meme's slot records carry `#/` in their titles and stay out). */
@@ -56,7 +58,7 @@ const ctxOf = (composite: CompositeStore): VerbContext => ({
 } as VerbContext);
 
 describe.skipIf(wikiSkip)(`oracle-cast — a cast writes its result as a tiddler${skipNote}`, () => {
-  async function rig(opts: { canon?: boolean; packed?: () => Promise<PackedConsult | null>; extra?: Array<Record<string, unknown>> } = {}) {
+  async function rig(opts: { canon?: boolean; packed?: () => Promise<PackedConsult | null>; extra?: Array<Record<string, unknown>>; library?: Array<Record<string, unknown>> } = {}) {
     const doa15 = readingTitle("doa", 15);
     const record = opts.canon === false ? [] : [
       { title: ORACLE_CARRIER, text: "", "$origin-bag": DAEMON },
@@ -67,14 +69,22 @@ describe.skipIf(wikiSkip)(`oracle-cast — a cast writes its result as a tiddler
     const engine = await bootTestWiki({ tiddlers: [
       ...record,
       { title: WORKING_POINTER, text: DAEMON },
-      { title: doa15, caption: "15. Turn Me On Dead Man", source: "DOA.html", license: "Kopyleft 2022", attribution: "DOA", "$origin-bag": DAEMON },
-      { title: `${doa15}#/reading`, text: "! 15\n\nA reading.", "$origin-bag": DAEMON },
       ...(opts.extra ?? []),
     ] });
+    // THE LIBRARY WIKI: the readings and any shelf index rest in the library realm's bag, a wiki of its own the consult reads.
+    const library = await bootTestWiki({ tiddlers: [
+      { title: WORKING_POINTER, text: LIBRARY_BAG },
+      { title: doa15, caption: "15. Turn Me On Dead Man", source: "DOA.html", license: "Kopyleft 2022", attribution: "DOA", "$origin-bag": LIBRARY_BAG },
+      { title: `${doa15}#/reading`, text: "! 15\n\nA reading.", "$origin-bag": LIBRARY_BAG },
+      ...(opts.library ?? []),
+    ] });
+    const libraryComposite = new CompositeStore();
+    libraryComposite.addLayer({ bagId: LIBRARY_BAG, store: new MemoryTiddlerStore(LIBRARY_BAG), writable: false });
     const composite = new CompositeStore();
     composite.addLayer({ bagId: DAEMON, store: new MemoryTiddlerStore(DAEMON), writable: true });
     const consult = { packed: opts.packed ?? seated({}) };
-    return { engine, cast: makeOracleCastReactor({ composite, tw5: engine }, consult), ctx: ctxOf(composite) };
+    const wikis = { of: async (slug: string) => (slug === "library" ? { tw5: library, composite: libraryComposite } : null) };
+    return { engine, library, cast: makeOracleCastReactor({ composite, tw5: engine, wikis }, consult), ctx: ctxOf(composite) };
   }
 
   const refusalOf = async (r: Awaited<ReturnType<typeof rig>>, args: Record<string, unknown>): Promise<{ reason: string; message: string }> => {
@@ -213,7 +223,7 @@ describe.skipIf(wikiSkip)(`oracle-cast — a cast writes its result as a tiddler
     const two = await r.cast({ recipe: "default", coins: "889688", caster: "operator", asking: "b", at: AT }, r.ctx);
     expect(String(one["asOf"])).toMatch(/^[0-9a-f]{16}$/);
     expect(two["asOf"]).toBe(one["asOf"]);
-    r.engine.wiki.addTiddler({ title: `${readingTitle("doa", 15)}#/reading`, text: "! 15\n\nAnother reading.", "$origin-bag": DAEMON });
+    r.library.wiki.addTiddler({ title: `${readingTitle("doa", 15)}#/reading`, text: "! 15\n\nAnother reading.", "$origin-bag": LIBRARY_BAG });
     const three = await r.cast({ recipe: "default", coins: "889688", caster: "operator", asking: "c", at: AT }, r.ctx);
     expect(three["asOf"]).not.toBe(one["asOf"]);
   }, 60_000);
@@ -297,9 +307,9 @@ describe.skipIf(wikiSkip)(`oracle-cast — a cast writes its result as a tiddler
     expect(r.engine.wiki.filterTiddlers("[prefix[lar:///ha.ka.ba/lares/oracle/casts/]]")).toEqual([]);
   }, 60_000);
 
-  test("RED: a shelf whose method the verb runs not yet refuses oracle-method-unrun; the target's own shelf record answers first", async () => {
+  test("RED: a shelf whose method the verb runs not yet refuses oracle-method-unrun; the library wiki's own shelf record answers first", async () => {
     const dice = "lar:///ha.ka.ba/lares/library/oracles/sdm-dice/index";
-    const r = await rig({ extra: [{ title: dice, method: "roll", text: "", "$origin-bag": DAEMON }] });
+    const r = await rig({ library: [{ title: dice, method: "roll", text: "", "$origin-bag": LIBRARY_BAG }] });
     const unrun = await refusalOf(r, { recipe: "default", caster: "operator", asking: "q", by: "sdm-dice", at: AT });
     expect(unrun.reason).toBe("oracle-method-unrun");
     expect(unrun.message).toContain("`roll`");
