@@ -262,7 +262,7 @@ export function hostHands({ checkout, env = process.env, runDir = null } = {}) {
       const a = JSON.parse(String(text).trim().split('\n').filter(Boolean).at(-1) ?? '{}');
       return a?.ok === true ? { ok: true, par: a.data?.par === true } : { ok: false, code: a?.error?.code, message: a?.error?.message };
     },
-    wear: async () => { try { await lares(['wear']); return true; } catch { return false; } },
+    wear: async () => { try { await lares(['wear', 'json=false']); return true; } catch { return false; } },
   };
 }
 

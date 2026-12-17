@@ -10,7 +10,7 @@
 import type { IslandCap } from "./island-caps.js";
 import { recipeUri } from "@lararium/mesh/lar-uris";
 import { recipeRecordStands, type RecipePlane } from "@lararium/mesh/recipe-planes";
-import { ownEntry, plainRecordOrNull } from "@lararium/mesh/stored-value";
+import { ownEntry, plainRecordOrNull, type StoredTiddlers } from "@lararium/mesh/stored-value";
 import { ISLAND_LABELS_FILTER, derivedIslandLabels, islandRingRecord } from "@lararium/mesh/spirit-summons";
 import type { IslandGroup } from "@lararium/mesh/island";
 import { makeCatalogAccessor } from "./catalog-accessor.js";
@@ -26,14 +26,14 @@ import { makeCatalogAccessor } from "./catalog-accessor.js";
 export const ISLAND_BOOK_PLUGIN = "$:/temp/lares/island-book";
 
 /** The wiki slugs one recipe plane's document stands a recipe for. */
-export function recipeSlugsOf(tiddlers: Readonly<Record<string, unknown>> | undefined, plane: RecipePlane): string[] {
+export function recipeSlugsOf(tiddlers: Readonly<StoredTiddlers> | null | undefined, plane: RecipePlane): string[] {
   const prefix = recipeUri(plane, "");
   const out: string[] = [];
   for (const title of Object.keys(tiddlers ?? {})) {
     if (!title.startsWith(prefix)) continue;
     const slug = title.slice(prefix.length);
     if (slug === "" || slug.includes("/")) continue;
-    if (recipeRecordStands(plainRecordOrNull(ownEntry(tiddlers as never, title)))) out.push(slug);
+    if (recipeRecordStands(plainRecordOrNull(ownEntry(tiddlers, title)))) out.push(slug);
   }
   return out;
 }
@@ -68,8 +68,8 @@ export function hasIslandBook(): IslandCap {
       let laid = "";
       const lay = (): void => {
         const slugs = [
-          ...recipeSlugsOf(sysHandle?.doc()?.tiddlers as Record<string, unknown> | undefined, "floor"),
-          ...recipeSlugsOf(catHandle?.doc()?.tiddlers as Record<string, unknown> | undefined, "catalog"),
+          ...recipeSlugsOf(sysHandle?.doc()?.tiddlers, "floor"),
+          ...recipeSlugsOf(catHandle?.doc()?.tiddlers, "catalog"),
         ];
         const face = ctx.kahuaFace?.() ?? null;
         const group: IslandGroup | null = face && /^[0-9A-Za-z][0-9A-Za-z_-]{0,127}$/.test(face.group) ? { kind: "persona-group", id: face.group } : null;
