@@ -415,13 +415,26 @@ export class AutomergeDocStore implements LarTiddlerStore {
     } catch { return false; }
   }
 
-  /** True where the document holds every head in `named`: those changes reached this replica. */
+  /**
+   * True where the document holds every head in `named`: those changes reached this replica. A HELD HEAD STAYS HELD: a
+   * document's history only grows, so a head the standing heads name, or one an earlier ask found held, answers at once;
+   * only a head neither names asks `hasHeads`, which rebuilds whole changes in wasm.
+   */
   holdsHeads(named: readonly string[]): boolean {
     try {
       const standing = this.handle.doc();
-      return !!standing && hasHeads(standing, named as string[]);
+      if (!standing) return false;
+      const current = this._headsOf(standing);
+      const asked = named.filter((head) => !this._held.has(head) && !current.includes(head));
+      if (asked.length === 0) return true;
+      if (!hasHeads(standing, asked as string[])) return false;
+      for (const head of asked) this._held.add(head);
+      return true;
     } catch { return false; }
   }
+
+  /** Heads an ask found held beyond the standing heads: the document's history only grows, so each stays held. */
+  private readonly _held = new Set<string>();
 
   /** Hear each change the document takes, a sync merge included: a wait over `holdsHeads` looks again on each. */
   onDocumentMoved(listener: () => void): () => void {
