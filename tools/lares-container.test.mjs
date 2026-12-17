@@ -137,7 +137,8 @@ async function run(shim, argv, { env = {}, envFile, envAt = "hearth", tty, check
       `case " $* " in *"image inspect --format {{.Id}}|"*) [ -n "\${FAKE_NO_OUTGOING:-}" ] && exit 1; printf '%s|%s\\n' "\${FAKE_IMAGE_ID:-sha256:feedface}" "\${FAKE_OUTGOING_REV:-}"; exit 0;; esac\n` +
       `case " $* " in *"image inspect --format {{.Created}} {{.Id}} "*) printf '%s\\n' "\${FAKE_TAG_INFO:-}" | awk -v t="\${last#*:}" '$1==t{print $2" "$3}'; exit 0;; esac\n` +
       `case " $* " in *" image ls --format {{.Tag}} "*) printf '%s\\n' "\${FAKE_IMAGE_TAGS:-}"; exit 0;; esac\n` +
-      `case " $* " in *" ps -q --filter ancestor="*) id=\${last#ancestor=}; case " \${FAKE_RUNNING_IMAGES:-} " in *" $id "*) printf 'c1\\n';; esac; exit 0;; esac\n` +
+      // After a down marks the run, the containers run FAKE_RUNNING_IMAGES_AFTER_DOWN where a test names it (a raise frees the old images).
+      `case " $* " in *" ps -q --filter ancestor="*) id=\${last#ancestor=}; ri=\${FAKE_RUNNING_IMAGES:-}; if [ -e "$CALL_LOG.down" ] && [ -n "\${FAKE_RUNNING_IMAGES_AFTER_DOWN+x}" ]; then ri=\${FAKE_RUNNING_IMAGES_AFTER_DOWN}; fi; case " $ri " in *" $id "*) printf 'c1\\n';; esac; exit 0;; esac\n` +
       // THE PŪLAMA'S CODE CLOSURE: the image's label, and the label the running pūlama's container carries.
       `case " $* " in *"lares.pulama.closure"*) case " $* " in *"image inspect"*) printf '%s\\n' "\${FAKE_IMAGE_CLOSURE:-}";; *) if [ -n "\${FAKE_PULAMA_B_ID:-}" ] && [ "$last" = "\${FAKE_PULAMA_B_ID}" ]; then printf '%s\\n' "\${FAKE_IMAGE_CLOSURE:-}"; else printf '%s\\n' "\${FAKE_PULAMA_CLOSURE:-}"; fi;; esac; exit 0;; esac\n` +
       // A KEPT IMAGE (`<repo>:rev-<12 hex>`): its id, where a test names one apart from the tag's; its revision label, where a
@@ -1812,6 +1813,23 @@ for (const [name, shim] of shims) {
     const failed = await run(shim, ["build"], { env: { ...MOUNTS, FAKE_BUILD_RC: "1", FAKE_IMAGE_TAGS: tags.join("\n"), FAKE_TAG_INFO: info }, checkout: "clean" });
     assert.notEqual(failed.status, 0);
     assert.doesNotMatch(failed.calls, /^rmi /m);
+  });
+
+  // THE PRUNE RUNS ONCE THE RAISE LANDS (kīnā raise-images-accumulate, held in part): at the build the outgoing vessel and the
+  // keeper still run their older images, so their holds keep a second rev; once the new vessel stands those holds release, and
+  // the landing prune leaves the new standing image plus the one prior image alone.
+  test(`${name}: RED rebuild-prunes-after-landing: after a raise only the new standing image and the prior one keep rev tags`, async () => {
+    const id = (c) => "sha256:" + c.repeat(64);
+    const tags = ["local", "rev-aaaaaaaaaaaa", "rev-bbbbbbbbbbbb"];
+    const info = [["rev-aaaaaaaaaaaa", "2026-11-19T05:00:00Z", id("a")], ["rev-bbbbbbbbbbbb", "2026-11-18T05:00:00Z", id("b")]].map((r) => r.join(" ")).join("\n");
+    const cli = await fakeHostCli(0);
+    const r = await run(shim, ["rebuild"], { checkout: "clean", wornFace: 2, env: { ...KEEPER, ...STANDING, FAKE_CENSUS_OUTPUT: CLEAN, FAKE_CUSTODY_OUTPUT: HELD, FAKE_CENSUS_JSON: '{"ok":true,"data":{"facesLit":[0,2],"worn":2}}', FAKE_IMAGE_REV_LABEL: "0123456789abcdef0123456789abcdef01234567", LARES_HOST_CLI: cli,
+      FAKE_IMAGE_ID: id("n"), FAKE_IMAGE_TAGS: tags.join("\n"), FAKE_TAG_INFO: info, FAKE_RUNNING_IMAGES: `${id("a")} ${id("b")}`, FAKE_RUNNING_IMAGES_AFTER_DOWN: id("n") } });
+    assert.equal(r.status, 0, r.stderr);
+    // At the build the outgoing vessel (a) and the keeper (b) still run; once the raise lands, b releases and prunes.
+    assert.match(r.stderr, /keeps lares-surface:rev-bbbbbbbbbbbb: a container runs it/);
+    assert.deepEqual([...r.calls.matchAll(/^rmi (\S+)$/gm)].map((m) => m[1]), ["lares-surface:rev-bbbbbbbbbbbb"], r.calls);
+    assert.ok(r.calls.search(/up -d --wait lares/) < r.calls.indexOf("rmi "), "the prune follows the landing");
   });
 
   // THE PŪLAMA'S CODE CLOSURE rides the image as a label, so a vessel-only build keeps the standing pūlama.
