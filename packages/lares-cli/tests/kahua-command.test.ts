@@ -98,6 +98,12 @@ describe("lares kahua", () => {
     expect(seam.calls).toEqual([]);
   });
 
+  test("RED: a kahua line names no face, so each kahua entry rides the worn face's session at the store door, never the refusal for several faces open; CONTROL: a plain receipts read still resolves its one face", async () => {
+    const { storeVerbRidesWorn } = await vi.importActual<typeof import("../src/store-door.js")>("../src/store-door.js");
+    for (const verb of ["kahua-propose", "kahua-lift", "kahua-withdraw", "kahua-carry", "kahua-read"] as const) expect(storeVerbRidesWorn(verb, {}), verb).toBe(true);
+    expect(storeVerbRidesWorn("rite-receipts", {})).toBe(false);
+  });
+
   test("plane read folds list and item through get, while history needs a title", async () => {
     expect(await run("get")).toBe(0);
     expect(await run("get", "T", "history=true")).toBe(0);

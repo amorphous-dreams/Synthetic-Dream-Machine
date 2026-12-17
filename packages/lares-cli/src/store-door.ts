@@ -477,16 +477,21 @@ export function storeFailure(err: unknown, fallback = "error"): { readonly code:
 const KEY_VERBS: ReadonlySet<StoreDoorVerb> = new Set<StoreDoorVerb>([...STORE_DOOR_FACE_VERBS, "persona-new", "fleet-join-request", "fleet-join-land", "fleet-join-abandon"]);
 
 /**
- * THE ENTRIES WHOSE SESSION ONLY SEATS THE ACT: the kūkulu's begin and offer gather every lit face (one lei, one vouch apiece), so
+ * THE ENTRIES THAT RIDE THE WORN FACE: the kūkulu's begin and offer gather every lit face (one lei, one vouch apiece), so
  * naming no face they ride the face the operator WEARS (`face.resolve` worn, the mounted face), never a refusal for several open.
+ * The kahua entries reach the worn face's stage (rulings/the-worn-face-is-the-default-reach): their line names no face, and a
+ * pūlama landing names the face it signed for.
  */
-const WORN_SESSION_VERBS: ReadonlySet<StoreDoorVerb> = new Set<StoreDoorVerb>(["rite-begin", "rite-offer", "rite-land", "rite-abandon"]);
+const WORN_SESSION_VERBS: ReadonlySet<StoreDoorVerb> = new Set<StoreDoorVerb>([
+  "rite-begin", "rite-offer", "rite-land", "rite-abandon",
+  "kahua-propose", "kahua-lift", "kahua-withdraw", "kahua-carry", "kahua-read",
+]);
 
 /**
  * Whether an entry naming no face rides the worn face's session: the kūkulu's begin and offer, and its standing read
  * (`rite-receipts` with `rite: kukulu`), each gathering every lit face, so several faces open (the house lights h0, h1 and h2)
- * never refuse it; and a landing or an abandon that names no face (the hand line a read with no raw debt names). A plain receipts read
- * still resolves its one face.
+ * never refuse it; a landing or an abandon that names no face (the hand line a read with no raw debt names); and every kahua
+ * entry, whose line reaches the worn face's stage. A plain receipts read still resolves its one face.
  */
 export const storeVerbRidesWorn = (verb: StoreDoorVerb, args: Readonly<Record<string, unknown>>): boolean =>
   WORN_SESSION_VERBS.has(verb) || (verb === "rite-receipts" && args["rite"] === "kukulu");
