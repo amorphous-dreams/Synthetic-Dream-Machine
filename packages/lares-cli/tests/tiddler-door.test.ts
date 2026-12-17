@@ -197,11 +197,9 @@ describe("the call door plans one call: {verb, params, surface: cli}", () => {
     expect((await callPlan(parseArgs(["msg", "note=built"]), NO_SOURCES)).plan).toEqual(call("msg", { note: "built" }));
   });
 
-  test("`face=N` names the session the call rides and leaves the params", async () => {
-    const { plan, face } = await callPlan(parseArgs(["get", "title=T", "face=1"]), NO_SOURCES);
-    expect(plan).toEqual(call("get", { title: "T" }));
-    expect(face).toBe("1");
-    expect((await callPlan(parseArgs(["get", "title=T"]), NO_SOURCES)).face).toBeNull();
+  test("the call rides the worn face: `face=` crosses as a plain param, for the vessel's binder to refuse as one no carrier takes", async () => {
+    const planned = await callPlan(parseArgs(["get", "title=T", "face=1"]), NO_SOURCES);
+    expect(planned).toEqual({ plan: call("get", { title: "T", face: "1" }) });
   });
 
   test("a word after a param refuses as usage before anything rides the wire; so does a line naming no verb", async () => {
@@ -491,13 +489,13 @@ describe("the answer prints by the carrier that shaped it: a receipt names its e
     expect(await run(line("get", "title=T"))).toMatchObject({ exit: 5, printed: { error: { code: "cap-denied" } } });
   });
 
-  test("a visit from a sibling's session names the face it read: the island's `face` stands over the session's face=", async () => {
+  test("a visit names the face it read: the worn face's one-shot rides `target`, and an answer naming no face carries none", async () => {
     h.reply = { title: "T", tiddler: { fields: { title: "T", text: "w" }, hash: "h", textHash: "t", bag: "b", position: "plain" }, face: 0, worn: 1, visit: true, ...by("engine.record.reads") };
-    const { printed } = await run(line("get", "title=T", "face=1", "target=0"));
+    const { printed } = await run(line("get", "title=T", "target=0"));
     expect(printed["data"]).toMatchObject({ face: 0, worn: 1, visit: true });
     expect(h.calls).toEqual([call("get", { title: "T", target: "0" })]);
     h.reply = { recipe: "default", working: "w", layers: [] };
-    expect((await run(argv("wiki", ["status"], { recipe: "default", face: "1" }))).printed["data"], "an answer naming no face takes the session's").toMatchObject({ face: 1 });
+    expect((await run(argv("wiki", ["status"], { recipe: "default" }))).printed["data"]).not.toHaveProperty("face");
   });
 });
 
@@ -508,7 +506,7 @@ describe("no silent loss: a write whose save cannot seal answers owed, never a b
   test("a put the vessel answers owed exits owed, carries the band in data and names the waiting document", async () => {
     h.reply = { decision: "put", hash: "sha256-new", changed: ["text"], bag: "lar:///ha.ka.ba/wikis/lares/working", ...by("engine.record.puts") };
     h.rest = owed;
-    const put = await run(line("put", "title=T", "recipe=lares", "text=x", "face=1"));
+    const put = await run(line("put", "title=T", "recipe=lares", "text=x"));
     expect(put).toMatchObject({ exit: 6, printed: { ok: false, error: { code: "owed", message: expect.stringContaining("2hUgpNYoRGAk") }, data: { decision: "put", rest: owed } } });
   });
   test("one path for every door: readVerbOutcome reads an owed answer as a refusal by code owed, the receipt kept beside it", async () => {

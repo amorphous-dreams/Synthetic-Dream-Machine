@@ -45,8 +45,8 @@ describe("wiki recipe derivation", () => {
     for (const uri of ["lar:///ha.ka.ba/@floor", "lar:///ha.ka.ba/catalog", "lar:///ha.ka.ba/crossroads"]) expect(wikiSlugOfBag(uri)).toBeNull();
   });
 
-  test("CONTROL: the floor lays the six standing slots", () => {
-    expect(expandRecipe({ wikiSlug: "x" })).toEqual([wikiSlotUri("x", "temp"), wikiSlotUri("x", "draft"), wikiSlotUri("x", "personal"), wikiSlotUri("x", "working"), wikiBagUri("x"), "lar:///ha.ka.ba/bags/floor"]);
+  test("CONTROL: the floor lays the seven standing slots, the library rung directly above the oracle", () => {
+    expect(expandRecipe({ wikiSlug: "x" })).toEqual([wikiSlotUri("x", "temp"), wikiSlotUri("x", "draft"), wikiSlotUri("x", "personal"), wikiSlotUri("x", "working"), wikiBagUri("x"), "lar:///ha.ka.ba/bags/library", "lar:///ha.ka.ba/bags/floor"]);
   });
 });
 

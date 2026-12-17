@@ -63,12 +63,10 @@ describe("intent CLI co-sign detail", () => {
 
 describe("intent relay CLI", () => {
   beforeEach(() => { seam.calls = []; seam.output = { enabled: false, path: null, pin: null }; vi.spyOn(console, "log").mockImplementation(() => {}); vi.spyOn(console, "error").mockImplementation(() => {}); });
-  test("RED: malformed face refuses before the door; CONTROL: enable, status and rotate select their named entries", async () => {
-    expect(await cmdIntentRelay(parseArgs(["intent-relay", "enable", "face=1.5"]))).toBe(1);
-    expect(seam.calls).toEqual([]);
-    expect(await cmdIntentRelay(parseArgs(["intent-relay", "enable", "face=1"]))).toBe(0);
-    expect(await cmdIntentRelay(parseArgs(["intent-relay", "status", "face=1"]))).toBe(0);
+  test("the relay acts as the worn face: enable, status and rotate send their entries with no face", async () => {
+    expect(await cmdIntentRelay(parseArgs(["intent-relay", "enable"]))).toBe(0);
+    expect(await cmdIntentRelay(parseArgs(["intent-relay", "status"]))).toBe(0);
     expect(await cmdIntentRelay(parseArgs(["intent-relay", "rotate"]))).toBe(0);
-    expect(seam.calls).toEqual([["intent-relay-enable", { face: 1 }], ["intent-relay-status", { face: 1 }], ["intent-relay-rotate", {}]]);
+    expect(seam.calls).toEqual([["intent-relay-enable", {}], ["intent-relay-status", {}], ["intent-relay-rotate", {}]]);
   });
 });

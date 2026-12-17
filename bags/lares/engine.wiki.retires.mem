@@ -16,7 +16,7 @@ uri-path  = "engine.wiki.retires"
 
 ! engine.wiki.retires ~ the owner face's unmint; the record of leaving stays
 
-`lares wiki retire <slug>` rides a session of the worn face (or `face=N`) opened by the cli hand, so a seat session refuses. The shell's catalog entries, its working layer's ledger entries and its slot and Keyhive bindings leave; its workspace folder steps aside by rename; the slug's realm label forgets the realm id; the canon bag and its files stay. Its effect records travel verbatim into one retirement record in the face's daemon wiki working layer before anything erases. `dry-run=true` reads the counts and writes nothing; a shell holding authored records refuses `wiki-not-empty` unless `force=true count=<records>` names that very count. A run that died midway finishes on a second run.
+`lares wiki retire <slug>` rides a session of the worn face opened by the cli hand, so a seat session refuses. The shell's catalog entries, its working layer's ledger entries and its slot and Keyhive bindings leave; its workspace folder steps aside by rename; the slug's realm label forgets the realm id; the canon bag and its files stay. Its effect records travel verbatim into one retirement record in the face's daemon wiki working layer before anything erases. `dry-run=true` reads the counts and writes nothing; a shell holding authored records refuses `wiki-not-empty` unless `force=true count=<records>` names that very count. A run that died midway finishes on a second run.
 
 <<~/ahu>>
 
@@ -33,11 +33,10 @@ uri-path  = "engine.wiki.retires"
 
 <<~ ahu slot=`#/takes`>>
 
-!! takes ~ slug · face · dry-run · force · count
+!! takes ~ slug · dry-run · force · count
 
 ```memetic-wikitext
 <<has entity=`arg` name=`slug` params=`takes/slug needs/required seat/1 as/<slug> ~ the wiki slug`>>
-<<has entity=`arg` name=`face` params=`takes/handle-index ~ the owner face, by persona index; absent, the worn face`>>
 <<has entity=`arg` name=`dry-run` params=`kind/switch ~ read the counts and write nothing`>>
 <<has entity=`arg` name=`force` params=`kind/switch needs/all-of:force,count ~ retire a shell holding authored records`>>
 <<has entity=`arg` name=`count` params=`takes/count needs/all-of:force,count ~ the authored record count the dry run read`>>
@@ -59,11 +58,10 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~ ahu slot=`#/refuses`>>
 
-!! refuses ~ usage · face-malformed · retire-needs-hand · no-face · system-bag · wiki-face-private · no-such-wiki · not-the-owner · wiki-shared · wiki-not-empty · retire-count-missing · retire-count-moved · retire-carry-unlanded · waking-floor · content-mounted-only · face-not-open · working-layer-slug-bound
+!! refuses ~ usage · retire-needs-hand · no-face · system-bag · wiki-face-private · no-such-wiki · not-the-owner · wiki-shared · wiki-not-empty · retire-count-missing · retire-count-moved · retire-carry-unlanded · waking-floor · content-mounted-only · face-not-open · working-layer-slug-bound
 
 ```memetic-wikitext
 <<has entity=`refusal` name=`usage` params=`cure/[[engine.wiki.retires slug/works dry-run/true]] ~ name the slug`>>
-<<has entity=`refusal` name=`face-malformed` params=`~ face= names a persona index`>>
 <<has entity=`refusal` name=`retire-needs-hand` params=`~ a seat session reached the retire; a person runs it`>>
 <<has entity=`refusal` name=`no-face` params=`~ no face stands worn`>>
 <<has entity=`refusal` name=`system-bag` params=`~ the slug names a house system bag`>>
@@ -119,6 +117,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;mMizga2AxcTiCVQXTrJ6S3jT2UrWKHxrfK68pqi_Zl4`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;T14g3GeiKmnfofAmFTzG2AYOjTHNazI0RmOvsjIlQYA`>>
 
 <<^ code=`&#x0004;` to=`?`>>

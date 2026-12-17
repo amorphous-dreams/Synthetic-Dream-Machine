@@ -30,12 +30,12 @@ describe("lares trust", () => {
   });
 
   test("RED: list, prepare, commit and drop reach their entries with the wiki, digest and reason, and print the entry's answer as JSON", async () => {
-    expect(await promote("list", "wiki=garden", "face=1")).toBe(0);
+    expect(await promote("list", "wiki=garden")).toBe(0);
     expect(await promote("prepare", D, "why=opens the field-notes macro")).toBe(0);
     expect(await promote("commit", D, "wiki=garden")).toBe(0);
     expect(await promote("drop", D)).toBe(0);
     expect(seam.calls).toEqual([
-      ["promote-list", { wiki: "garden", face: 1 }],
+      ["promote-list", { wiki: "garden" }],
       ["promote-prepare", { digest: D, why: "opens the field-notes macro" }],
       ["promote-commit", { digest: D, wiki: "garden" }],
       ["promote-drop", { digest: D }],

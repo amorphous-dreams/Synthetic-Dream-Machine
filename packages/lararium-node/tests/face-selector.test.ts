@@ -1,7 +1,8 @@
 /**
- * face-selector — a command acts as the face it names, else the one face standing open; never a silent h0, and never the
- * face the composition mounts. Reds: two faces open and none named refuse by name and list them, the mounted face with them;
- * two faces open with one anchored refuse alike; no face refuses. Controls: a named face wins, one face open resolves it, a vessel's one face resolves even when it is not h0.
+ * face-selector — the worn face sets the default reach (rulings/the-worn-face-is-the-default-reach): a command naming no face
+ * acts as the one face standing open, else the worn (mounted) face. Reds: two faces open and none worn refuse by name and list
+ * them; anchors never pick the face; no face refuses. Controls: a named face wins, the worn face resolves, one face open resolves
+ * it, a vessel's one face resolves even when it is not h0.
  */
 import { seatSuiteWard } from "./support/scratch-custody-setup.js";
 // This suite stands as the person at the terminal: its root acts carry no ward route, and the suite's person answers (seat-harness#/the-ward).
@@ -36,18 +37,18 @@ describe("resolveFace", () => {
     await generateOrLoadPersonaGroupRoot(3); await seedFaceAtom(3);
     expect(await resolveFace()).toBe(3);
   });
-  it("RED: two faces open, a command naming none refuses and lists both, whatever face the composition mounts", async () => {
+  it("two faces open: a command naming none acts as the worn face, and with none worn refuses by name", async () => {
     for (const i of [0, 1]) { await generateOrLoadPersonaGroupRoot(i); await seedFaceAtom(i); }
-    await expect(resolveFace()).rejects.toThrow(/faces h0, h1.* open: name the face .*face=N/);
-    setMountedFace(1);                                   // the unlock's mount choice is the composition's, never a default face
-    try { await expect(resolveFace()).rejects.toBeInstanceOf(FaceNotNamed); } finally { setMountedFace(undefined); }
+    await expect(resolveFace()).rejects.toThrow(/faces h0, h1 open and wears none of them: wear one/);
+    setMountedFace(1);                                   // the wear sets the default reach
+    try { expect(await resolveFace()).toBe(1); } finally { setMountedFace(undefined); }
     expect(await resolveFace(1)).toBe(1);                // CONTROL: a named face wins
     expect(await resolveFace(0)).toBe(0);
   });
-  it("RED: two faces open, one holding its anchors, a command naming none still refuses: anchors never pick the face", async () => {
+  it("RED: two faces open, one holding its anchors, none worn: anchors never pick the face", async () => {
     for (const i of [0, 1]) await generateOrLoadPersonaGroupRoot(i);
     await seedFaceAtom(0);                               // h0 alone holds anchors; h1 stands open with none
-    await expect(resolveFace()).rejects.toThrow(/faces h0, h1.* open: name the face .*face=N/);
+    await expect(resolveFace()).rejects.toThrow(/faces h0, h1 open and wears none of them/);
     expect(await resolveFace(1)).toBe(1);                // CONTROL: the named face wins, anchored or not
   });
   it("CONTROL: with one of two faces left open, that face resolves", async () => {

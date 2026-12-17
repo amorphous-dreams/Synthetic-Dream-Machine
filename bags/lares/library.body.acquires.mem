@@ -5,7 +5,7 @@
 
 ```toml meta
 cacheable = true
-role      = "take a body onto the shelf, moving it by default, keep=true to copy"
+role      = "take a body onto its shelf in the library realm, moving it by default, keep=true to copy"
 tags      = ["lar:///ha.ka.ba/lares/api", "candidate"]
 title     = "lar:///library.body.acquires"
 type      = "text/memetic-wikitext+tiddlywiki"
@@ -16,7 +16,7 @@ uri-path  = "library.body.acquires"
 
 ! library.body.acquires ~ a body a human did not author comes onto the shelf
 
-`lares library acquire <file> to=<collection>` digests the file and lands it at `<library>/<collection>/<cid>/<the real filename>`, recording its entry in the collection's index slot. It moves the source by default, since moving keeps the body off every tracked tree; `keep=true` copies. `origin=`, `licence=` (or `license=`) and `note=` ride the entry. The same bytes already on the shelf answer held.
+`lares library acquire <file> to=<kind>` digests the file and lands it on the library realm's shelf at `shelves/<kind>/<name>` under its own filename, writing its line (name · bytes · `ni:///sha-256` anchor · origin · licence) in the kind's index carrier. It moves the source by default, since moving keeps the body off every tracked SDM tree; `keep=true` copies. `origin=` and `licence=` (or `license=`) ride the line. The same bytes already under that name answer held; other bytes under a name the shelf holds refuse.
 
 <<~/ahu>>
 
@@ -33,15 +33,14 @@ uri-path  = "library.body.acquires"
 
 <<~ ahu slot=`#/takes`>>
 
-!! takes ~ file · to · origin · licence · license · note · keep
+!! takes ~ file · to · origin · licence · license · keep
 
 ```memetic-wikitext
 <<has entity=`arg` name=`file` params=`takes/host-path needs/required seat/1 as/<file> ~ the file to acquire`>>
-<<has entity=`arg` name=`to` params=`takes/name needs/required ~ the collection it joins`>>
+<<has entity=`arg` name=`to` params=`takes/name needs/required ~ the shelf kind it joins`>>
 <<has entity=`arg` name=`origin` params=`takes/words ~ where the body came from`>>
 <<has entity=`arg` name=`licence` params=`takes/words ~ the licence it travels under`>>
 <<has entity=`arg` name=`license` params=`takes/words ~ the same licence, the other spelling`>>
-<<has entity=`arg` name=`note` params=`takes/words ~ a note on the entry`>>
 <<has entity=`arg` name=`keep` params=`kind/switch ~ copy the body and leave the source standing`>>
 ```
 
@@ -105,6 +104,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;Rxt5b4zj_E5RgDC_ZaQNI3z41JEE_UDEWScEqKs39pY`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;lEQSkDzoKR8O4mzhjEULGIW92psLrdDoNDeauijPER8`>>
 
 <<^ code=`&#x0004;` to=`?`>>

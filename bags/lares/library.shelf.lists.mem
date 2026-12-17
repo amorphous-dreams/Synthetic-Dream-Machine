@@ -5,7 +5,7 @@
 
 ```toml meta
 cacheable = true
-role      = "list the acquired shelf's collections and what each holds"
+role      = "list the library realm's shelves and what each holds"
 tags      = ["lar:///ha.ka.ba/lares/api", "candidate"]
 title     = "lar:///library.shelf.lists"
 type      = "text/memetic-wikitext+tiddlywiki"
@@ -14,9 +14,9 @@ uri-path  = "library.shelf.lists"
 
 <<~ ahu slot=`#/head`>>
 
-! library.shelf.lists ~ the collections the acquired shelf holds
+! library.shelf.lists ~ the shelves the library realm holds
 
-`lares library list` reads the acquired library home (`<root>/library`, or `LAR_LIBRARY`) and names each collection by its `library:<collection>` reference, its body count and its bytes. Bodies a human did not author rest here, off every tracked tree. An empty shelf says so and names its home.
+`lares library list` reads the library realm (`<root>/realms/library`) and names each shelf by its `library:<kind>` reference, its body count and its bytes. Bodies a human did not author rest on `shelves/<kind>/<name>`, off every tracked SDM tree; each kind's index carrier rests in the realm's bag folder. A realm holding no shelf says so and names its home.
 
 <<~/ahu>>
 
@@ -25,7 +25,7 @@ uri-path  = "library.shelf.lists"
 !! shows ~ list
 
 ```memetic-wikitext
-<<has entity=`example` name=`list` params=`~ every collection, its bodies and bytes`>>
+<<has entity=`example` name=`list` params=`~ every shelf, its bodies and bytes`>>
 ```
 
 <<~/ahu>>
@@ -43,7 +43,7 @@ uri-path  = "library.shelf.lists"
 Testimony: the door checks; this slot grants nothing.
 
 ```memetic-wikitext
-<<has entity=`gate` name=`local` params=`who/seat-or-hand ~ reads this host's own library home; this handler checks no ocap`>>
+<<has entity=`gate` name=`local` params=`who/seat-or-hand ~ reads this host's own library realm; this handler checks no ocap`>>
 ```
 
 <<~/ahu>>
@@ -53,7 +53,7 @@ Testimony: the door checks; this slot grants nothing.
 !! answers ~ listed
 
 ```memetic-wikitext
-<<has entity=`band` name=`listed` params=`exit/0 fields/[[home collections]] ~ each collection with entries, bytes and ref`>>
+<<has entity=`band` name=`listed` params=`exit/0 fields/[[home shelves]] ~ each shelf with entries, bytes and ref`>>
 ```
 
 <<~/ahu>>
@@ -83,6 +83,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;gkzRJuYeKwt9VHspTlHN0eCgQpFZ84If_I_7Gl14-xE`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;gOy3r9QBH8Ryn_a5VqGJn25VwtGRq2Zp3z2WGMMFEiI`>>
 
 <<^ code=`&#x0004;` to=`?`>>

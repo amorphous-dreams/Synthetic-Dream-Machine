@@ -5,7 +5,7 @@
 
 ```toml meta
 cacheable = true
-role      = "re-digest each body's bytes against the directory naming it"
+role      = "re-digest each body's bytes against its index line's anchor"
 tags      = ["lar:///ha.ka.ba/lares/api", "candidate"]
 title     = "lar:///library.body.verifies"
 type      = "text/memetic-wikitext+tiddlywiki"
@@ -14,29 +14,29 @@ uri-path  = "library.body.verifies"
 
 <<~ ahu slot=`#/head`>>
 
-! library.body.verifies ~ each body's bytes against the digest its directory names
+! library.body.verifies ~ each body's bytes against the anchor its index line carries
 
-`lares library verify [<collection>]` re-digests every body (one collection, or the whole shelf) and compares it with the cid its directory names. Any body that fails answers exit 1 with each failure named.
+`lares library verify [<kind>]` re-digests every body (one shelf, or the whole library realm) and compares it with the anchor and byte count its index line carries; a file on a shelf no line describes fails too. Any body that fails answers exit 1 with each failure named.
 
 <<~/ahu>>
 
 <<~ ahu slot=`#/shows`>>
 
-!! shows ~ whole-shelf · one-collection
+!! shows ~ whole-realm · one-shelf
 
 ```memetic-wikitext
-<<has entity=`example` name=`whole-shelf` params=`~ verify every collection`>>
-<<has entity=`example` name=`one-collection` params=`collection/mark-twain ~ verify one collection`>>
+<<has entity=`example` name=`whole-realm` params=`~ verify every shelf`>>
+<<has entity=`example` name=`one-shelf` params=`kind/mark-twain ~ verify one shelf`>>
 ```
 
 <<~/ahu>>
 
 <<~ ahu slot=`#/takes`>>
 
-!! takes ~ collection
+!! takes ~ kind
 
 ```memetic-wikitext
-<<has entity=`arg` name=`collection` params=`takes/name seat/1 as/<collection> ~ one collection; absent, the whole shelf`>>
+<<has entity=`arg` name=`kind` params=`takes/name seat/1 as/<kind> ~ one shelf; absent, the whole realm`>>
 ```
 
 <<~/ahu>>
@@ -58,7 +58,7 @@ Testimony: the door checks; this slot grants nothing.
 !! refuses ~ error
 
 ```memetic-wikitext
-<<has entity=`refusal` name=`error` params=`cure/[[library.body.verifies]] ~ a body's bytes digest otherwise than its directory names; each failure rides the answer`>>
+<<has entity=`refusal` name=`error` params=`cure/[[library.body.verifies]] ~ a body's bytes digest otherwise than its index line claims, or no line describes it; each failure rides the answer`>>
 ```
 
 <<~/ahu>>
@@ -68,7 +68,7 @@ Testimony: the door checks; this slot grants nothing.
 !! answers ~ verified · failed
 
 ```memetic-wikitext
-<<has entity=`band` name=`verified` params=`exit/0 fields/[[checked failed verdicts]] ~ every body digests to the directory that holds it`>>
+<<has entity=`band` name=`verified` params=`exit/0 fields/[[checked failed verdicts]] ~ every body digests to the anchor its index line carries`>>
 <<has entity=`band` name=`failed` params=`exit/1 fields/[[checked failed verdicts]] ~ one or more bodies failed; verdicts names each`>>
 ```
 
@@ -99,6 +99,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;RWS2YCA5X8rzv3hXoQxWH_AGBfxzLhcEey5q6BA7_dQ`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;8flcOLeNqRwCu3RNIjvuiH22LK6bbQco-mEx5vMi1Hc`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -14,8 +14,8 @@
 #                                                                  and other leaves, projected plaintext); a re-founding
 #                                                                  keeps it and the founding ingests its wikis
 #                 ${LARES_HOUSE}/realms       -> /lar/realms       each realm's owner root (realms/<pet name>/: its
-#                                                                  wikis, bags, the forge's bare mirrors in repos/)
-#                 ${LARES_HOUSE}/library      -> /lar/library      the acquired library
+#                                                                  wikis, bags, the forge's bare mirrors in repos/,
+#                                                                  the library realm's shelves in library/shelves/)
 #                 ${LARES_HOUSE}/config       -> /lar/config       config.json, meta.json, the repo registry (written)
 #               /lar/workspaces/<name>  each operator-configured WORKSPACE the host shim binds read-write (`up workspace=
 #                                    <name>=<dir>`, or LARES_WORKSPACES): a private wiki's workspace mirror rests in one its
@@ -31,7 +31,7 @@
 #               in source control (operator ruling 2026-11-18, decisions#/ruled-workspaces).
 #
 # Required (no default, so a forgotten one fails loud instead of siting state in the wrong place):
-#   LARES_HOUSE       the host house root, absolute; its hearth, sensoriums, faces, realms, library and config bind
+#   LARES_HOUSE       the host house root, absolute; its hearth, sensoriums, faces, realms and config bind
 #                     under /lar
 #                     (put it on a LOCAL LINUX filesystem; on Win11 keep it inside the WSL distro, never /mnt/c — see
 #                     the hazards below). The host shim makes the five directories as the operator before it stands
@@ -175,10 +175,6 @@ x-vessel: &vessel
       type: bind
       source: ${LARES_HOUSE:?set LARES_HOUSE to the host house root (absolute)}/realms
       target: /lar/realms
-    - &house-library
-      type: bind
-      source: ${LARES_HOUSE:?set LARES_HOUSE to the host house root (absolute)}/library
-      target: /lar/library
     - &house-config
       type: bind
       source: ${LARES_HOUSE:?set LARES_HOUSE to the host house root (absolute)}/config
@@ -243,7 +239,6 @@ services:
       - *house-sensoriums
       - *house-faces
       - *house-realms
-      - *house-library
       - *house-config
       - *house-workspace
       # The pūlama's socket directory: one named volume, mounted in the vessel and the pūlama alone and bound to no host

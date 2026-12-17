@@ -1,15 +1,10 @@
 /**
- * face-selector — which face a command acts as. Never a silent `h0`, and never a face the vessel "wears" between commands.
+ * face-selector — which face a command acts as. Never a silent `h0`.
  *
- * A command that signs or reads as one face resolves it in this order: the face the caller NAMED (`face=N`); else the ONE face
- * standing open on this vessel's custody. With several faces open and none named it refuses by name and lists them, whichever
- * of them holds its anchors, so an act never lands on whichever face stands first or rests most complete. The face the composition mounts
- * (the unlock's choice) is the composition's own state, and a command reads it only through the seat's reading below.
- *
- * THE SEAT'S READING (`worn`): an AI seat (the `lares` MCP server) acts as the face the operator WEARS. With several faces open
- * and none named, it resolves to the MOUNTED face (`lares wear N`), never a refusal; a face it names is honoured
- * only while that face stands open, else it refuses by name. So the seat writes where the operator stands, and a sibling face
- * the operator never opened stays out of its reach.
+ * THE WORN FACE SETS THE DEFAULT REACH (lar:///ha.ka.ba/memory/rulings/the-worn-face-is-the-default-reach): a command that
+ * names no face acts as the ONE face standing open, and with several open, as the face the operator WEARS (`lares wear N`, the
+ * mounted face). Several open and none worn refuses by name (`none-worn`), so an act never lands on whichever face stands first.
+ * A face a caller names (an act ON that face's own keys or custody) wins; under `worn` it answers only while it stands open.
  */
 import { unlockedFaceOrdinals } from "./custody-seat.js";
 import { mountedFaceOrdinal } from "./node-vessel-identity.js";
@@ -34,12 +29,9 @@ export async function resolveFace(named?: number, opts: { readonly worn?: boolea
   }
   if (open.length === 1) return open[0]!;
   if (open.length === 0) throw new FaceNotNamed("this vessel holds no face: found one with `lares persona new`", "none-held");
-  if (opts.worn === true) {
-    const mounted = mountedFaceOrdinal();
-    if (mounted !== undefined && open.includes(mounted)) return mounted;
-    throw new FaceNotNamed(`this vessel stands faces ${open.map((i) => `h${i}`).join(", ")} open and wears none of them: wear one (\`lares wear N\`), or name the face the seat acts as`, "none-worn");
-  }
-  throw new FaceNotNamed(`this vessel stands faces ${open.map((i) => `h${i}`).join(", ")} open: name the face the command acts as (face=N)`);
+  const mounted = mountedFaceOrdinal();
+  if (mounted !== undefined && open.includes(mounted)) return mounted;
+  throw new FaceNotNamed(`this vessel stands faces ${open.map((i) => `h${i}`).join(", ")} open and wears none of them: wear one (\`lares wear N\`)`, "none-worn");
 }
 
 /**

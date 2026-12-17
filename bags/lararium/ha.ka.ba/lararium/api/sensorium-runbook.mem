@@ -116,7 +116,7 @@ broken instrument unless the operator knows which planes carry weight.
 
 ''ONE NAMED HOUSE ROOT'': `LAR_ROOT` names it (the container sets `/lar`), and every house-state resolver
 lays its classes one level beneath it; an unnamed root refuses by name, with no home-directory default. The
-sensoriums stand in their own class, beside the library and outside the hearth:
+sensoriums stand in their own class, beside the faces and realms and outside the hearth:
 
 |! form |! the sensorium root |! resolver |
 | any house (`LAR_ROOT`) | `<root>/sensoriums/<name>` | `larSensoriumsHome()` · `house_root.sensoriums_home()` |
@@ -128,7 +128,7 @@ side opens the same store.
 
 ''What a rite re-makes decides nothing here; whose home holds a thing decides everything.'' A sensorium holds
 operator history and DreamNet history, capture the machine took once and cannot take again, so it belongs to
-the HOUSE and stands in the house's own class, `<root>/sensoriums`, beside the library. A re-founding clears
+the HOUSE and stands in the house's own class, `<root>/sensoriums`, beside the realms. A re-founding clears
 `<root>/hearth` alone, and no founding and no vessel rite reaches the sensoriums. That they survive every
 founding reads as the ''CONSEQUENCE'' of belonging to the house, never the reason, and belonging makes the
 protection STRUCTURAL: a tier kept safe by its absence from a removal list stays safe until somebody widens the
@@ -494,6 +494,6 @@ reports whether they carry a flow between them.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;kgwdssL4-NzJgJ8ok0uuK-YUdzpYrWkxvpjctUyfAoo`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;V-xah-zx4GB9CChDG9fS3WD16BRQ8Vyph54rgB-CztA`>>
 
 <<^ code=`&#x0004;` to=`?`>>

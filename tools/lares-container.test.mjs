@@ -578,11 +578,11 @@ test("sh: RED reset under an AI seat refuses hand-act-only by name before the te
     }
   });
 }
-test("sh: reset clears the hearth alone, after its refusals; sensoriums, faces, realms, library, config and the env file stay", { skip: !haveScript || SUITE_SEAT }, async () => {
+test("sh: reset clears the hearth alone, after its refusals; sensoriums, faces, realms, config and the env file stay", { skip: !haveScript || SUITE_SEAT }, async () => {
   const dir = await mkdtemp(join(tmpdir(), "lares-reset-"));
   try {
     const house = join(dir, "house"), workspace = join(dir, "workspace"), hearth = join(house, "hearth");
-    const kept = ["sensoriums", "faces", "realms", "library", "config"].map((c) => join(house, c));
+    const kept = ["sensoriums", "faces", "realms", "config"].map((c) => join(house, c));
     await Promise.all([hearth, ...kept, workspace, join(workspace, "nested"), join(dir, ".lares")].map((path) => mkdir(path, { recursive: true })));
     const calls = join(dir, "calls.log");
     await writeFile(join(dir, "docker"), `#!/bin/sh\nprintf '%s\\n' "$*" >> "${calls}"\ncase " $* " in *" ps -q --status running lares "*) printf '%s' "\${FAKE_RUNNING_ID:-}";; *" ps -q --filter volume="*) printf '%s' "\${FAKE_HOLDER_ID:-}";; esac\n`);
@@ -616,7 +616,7 @@ test("sh: reset clears the hearth alone, after its refusals; sensoriums, faces, 
     assert.deepEqual((await readdir(hearth)).sort(), [".hidden", "entry"]);
     const done = reset({});
     assert.equal(done.status, 0, done.stdout);
-    assert.match(done.stdout, /sensoriums, faces, realms, library, config, the env file and the image stay/);
+    assert.match(done.stdout, /sensoriums, faces, realms, config, the env file and the image stay/);
     // THE PROMPT SAYS PLAINLY that faces and realms stay, private cleartext memory among them, and that the founding ingests them again.
     assert.match(done.stdout, /faces and realms stay, and with them the private memory of every face in cleartext/);
     // The keep carries that memory off the machine: each tree pushes to its own origin, and a clone carries it to another.
@@ -1601,11 +1601,11 @@ for (const [name, shim] of shims) {
       const r = await run(shim, argv, { env: MOUNTS });
       // A founding with no terminal refuses after the classes stand (it reads the route inside the keeper).
       if (argv[0] === "found") assert.match(r.stderr, /the founding reads your route on a terminal/); else assert.equal(r.status, 0, r.stderr);
-      assert.deepEqual(r.made, { hearth: true, sensoriums: true, faces: true, realms: true, library: true, config: true, forge: true, "pulama/socket": false });
+      assert.deepEqual(r.made, { hearth: true, sensoriums: true, faces: true, realms: true, library: false, config: true, forge: true, "pulama/socket": false });
       assert.doesNotMatch(r.stderr, /pulama\/socket/);
     }
     const offline = await run(shim, ["vessel", "read"], { env: MOUNTS });
-    assert.deepEqual(offline.made, { hearth: true, sensoriums: true, faces: true, realms: true, library: true, config: true, forge: true, "pulama/socket": false });
+    assert.deepEqual(offline.made, { hearth: true, sensoriums: true, faces: true, realms: true, library: false, config: true, forge: true, "pulama/socket": false });
     // UNDER ITS PŪLAMA, as every house stands: the shim makes its state directory and still no socket directory.
     const pulama = await run(shim, ["up"], { env: { ...MOUNTS, FAKE_PULAMA_STATUS: '{"op":"status","lit":true,"admitted":["sha256:feedface"],"ended":[]}' } });
     assert.equal(pulama.status, 0, pulama.stderr);

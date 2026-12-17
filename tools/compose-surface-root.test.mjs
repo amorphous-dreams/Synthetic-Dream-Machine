@@ -8,8 +8,8 @@
  *   · `LAR_ROOT` reads `/lar`, the house root, and every service command that names `--root` names `/lar` too;
  *   · no service command names `/workspace` (or a path under it) as its root;
  *   · every vessel volume list (each list that binds the checkout at /workspace: the anchor, and any service that lists its
- *     own and so replaces the anchor's whole) binds the house's six classes from one host root, LARES_HOUSE: hearth,
- *     sensoriums, faces, realms, library and config;
+ *     own and so replaces the anchor's whole) binds the house's five classes from one host root, LARES_HOUSE: hearth,
+ *     sensoriums, faces, realms and config; no list binds a top-level library (the library rests as a realm, under realms);
  *   · the canon SOURCE reads the checkout through `LAR_BAGS=/workspace/bags`, and genesis rides the image
  *     (`LAR_GENESIS=/app/genesis`);
  *   · the mirrors split by origin (operator ruling, 2026-11-01): a bag whose source stands under `LAR_BAGS` projects back
@@ -103,10 +103,11 @@ export function readComposeRoots(text) {
   const vessels = composeVolumeLists(text).filter(({ body }) => /^\s*target: \/workspace\s*$/m.test(body));
   if (vessels.length === 0) refusals.push("no volume list binds the checkout at /workspace (no vessel reads)");
   for (const { line, body } of vessels) {
-    for (const cls of ["hearth", "sensoriums", "faces", "realms", "library", "config"]) {
+    for (const cls of ["hearth", "sensoriums", "faces", "realms", "config"]) {
       const bind = new RegExp(`source: \\$\\{LARES_HOUSE:\\?[^}]*\\}/${cls}\\s*\\n\\s*target: /lar/${cls}\\s*$`, "m");
       if (!bind.test(body)) refusals.push(`line ${line}: the ${cls} class does not bind LARES_HOUSE/${cls} at /lar/${cls}`);
     }
+    if (/target: \/lar\/library\s*$/m.test(body)) refusals.push(`line ${line}: binds /lar/library, the old tier (the library rests as a realm, under /lar/realms)`);
   }
   if (!/^\s*LAR_BAGS:\s*\/workspace\/bags\s*$/m.test(text)) refusals.push("LAR_BAGS does not read /workspace/bags (the canon source)");
   if (!/^\s*LAR_WIKIS:\s*\/workspace\/wikis\s*$/m.test(text)) refusals.push("LAR_WIKIS does not read /workspace/wikis (the canon-composed wikis' projection)");
@@ -136,12 +137,20 @@ test("CONTROL: a service whose own volume list drops a class reads red, though t
   const text = readFileSync(COMPOSE, "utf8");
   const at = text.indexOf("\n  lares:\n");
   assert.ok(at > 0, "the lares service stands in the compose file");
-  // The house binds ride anchors (`&house-library`); the service lists `- *house-library`. Dropping that alias from the
+  // The house binds ride anchors (`&house-config`); the service lists `- *house-config`. Dropping that alias from the
   // lares service's own list plants the fault while the anchor still stands.
-  const planted = text.slice(0, at) + text.slice(at).replace(/\n\s*- \*house-library\n/, "\n");
+  const planted = text.slice(0, at) + text.slice(at).replace(/\n\s*- \*house-config\n/, "\n");
   assert.notEqual(planted, text, "the plant changed the lares service's own volume list");
   const { refusals } = readComposeRoots(planted);
-  assert.ok(refusals.some((r) => /library class/.test(r)), JSON.stringify(refusals));
+  assert.ok(refusals.some((r) => /config class/.test(r)), JSON.stringify(refusals));
+});
+
+test("CONTROL: a compose that binds the old top-level library tier at /lar/library reads red", () => {
+  const text = readFileSync(COMPOSE, "utf8");
+  const planted = text.replace(/(\n(\s*)- &house-config\n)/, "\n$2- &house-library\n$2  type: bind\n$2  source: ${LARES_HOUSE:?x}/library\n$2  target: /lar/library$1");
+  assert.notEqual(planted, text, "the plant added a library bind beside the config anchor");
+  const { refusals } = readComposeRoots(planted);
+  assert.ok(refusals.some((r) => /binds \/lar\/library/.test(r)), JSON.stringify(refusals));
 });
 
 /**

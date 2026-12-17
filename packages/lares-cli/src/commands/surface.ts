@@ -158,7 +158,7 @@ export function surfaceHouse(env: Readonly<Record<string, string | undefined>> =
 }
 
 /** The classes the container house binds from LARES_HOUSE at `/lar/<class>` (`tools/lares-container.sh`). */
-const BOUND_CLASSES = ["hearth", "sensoriums", "faces", "realms", "library", "config"] as const;
+const BOUND_CLASSES = ["hearth", "sensoriums", "faces", "realms", "config"] as const;
 
 /** A host file under LARES_HOUSE as the vessel spells it (`/lar/<class>/...`); a file under no bound class keeps its own. */
 export function vesselSpelling(house: string, file: string): string {

@@ -24,7 +24,6 @@ import { vesselDid } from "../env.js";
 import { emit, exitFor, wantsJson } from "../render.js";
 import { summaryOutput, type SubmitResult, type SubmitOptions } from "../verb-result.js";
 import { runVerb, runVerbAsFace, verbFailure } from "../verb-call.js";
-import { faceOption, FaceOptionMalformed } from "../face-option.js";
 import { cmdShare } from "./share-cmd.js";
 import { cmdResidency } from "./residency.js";
 import { ensureWikiRealm, labelRealmOf, LIVE_REALM_DOORS, placeWikiInRealm, releaseWikiRealm, setAsideWikiFolder, type RealmDoors } from "./realm-doors.js";
@@ -62,17 +61,7 @@ async function call(
 }
 
 export async function cmdWikiList(args: ParsedArgs): Promise<number> {
-  // EACH HAT REACHED BY NAME: `face=N` lists through a session of face N (the island answers the mount's catalog alone for
-  // now, so a lit sibling refuses there by name); with none, the one-shot lists the worn face's. A shut face: `face-not-open`.
-  let named: { face?: number };
-  try { named = args.options["face"] === undefined && args.flags["face"] === undefined ? {} : faceOption(args); }
-  catch (error) {
-    if (!(error instanceof FaceOptionMalformed)) throw error;
-    emit(args, { ok: false, error: { code: "face-malformed", message: error.message }, human: () => console.error(error.message) });
-    return 2;
-  }
-  const r = named.face === undefined ? await call("list-wikis", {}, await vesselDid())
-    : await runVerbAsFace("list-wikis", {}, named.face).catch((err: unknown) => { const f = verbFailure(err); return { status: "error" as const, requestId: f.requestId ?? "", errorMessage: f.message }; });
+  const r = await call("list-wikis", {}, await vesselDid());
   if (r.status === "error") {
     const msg = r.errorMessage ?? "unknown";
     if (/^face-not-open:/.test(msg)) {
@@ -82,7 +71,7 @@ export async function cmdWikiList(args: ParsedArgs): Promise<number> {
     emit(args, { ok: false, requestId: r.requestId, error: msg, human: () => console.error(`list failed: ${msg}`) });
     return 4;
   }
-  const result = named.face === undefined ? summaryOutput(r) ?? {} : { ...(summaryOutput(r) ?? {}), face: named.face };
+  const result = summaryOutput(r) ?? {};
   const wikis = (result["wikis"] ?? []) as Array<{
     slug: string;
     uri: string;
@@ -221,7 +210,7 @@ export async function cmdWikiInit(args: ParsedArgs, realmDoors: RealmDoors = LIV
   return 0;
 }
 
-const RETIRE_USAGE = "usage: lares wiki retire <slug> [face=N] [dry-run=true] [force=true count=<records>]";
+const RETIRE_USAGE = "usage: lares wiki retire <slug> [dry-run=true] [force=true count=<records>]";
 /** The refusals `retire-wiki` (and the session door before it) names by code (`<code>: <detail>`); any other failure reads as the transport's. */
 const RETIRE_REFUSAL = /^(retire-needs-hand|no-face|system-bag|wiki-face-private|no-such-wiki|not-the-owner|wiki-shared|wiki-not-empty|retire-count-missing|retire-count-moved|retire-carry-unlanded|waking-floor|content-mounted-only|face-not-open|working-layer-slug-bound)\b/;
 
@@ -240,7 +229,7 @@ const LIVE_RETIRE_DOORS: RetireDoors = {
  * entries, its working layer's ledger entries, its slot and Keyhive bindings) leaves, so the slug mints again cleanly under the face that
  * should hold it. The canon bag's document and its files stay.
  *
- * A HAND ACT: it rides a session of the worn face (or `face=N`) opened by the `cli` hand, so a seat session refuses at the
+ * A HAND ACT: it rides a session of the worn face opened by the `cli` hand, so a seat session refuses at the
  * socket and the island refuses any ask no hand placed. `dry-run=true` reads what would leave and the record counts, writing
  * nothing; a shell holding records refuses `wiki-not-empty` unless `force=true count=<records>` names that very count.
  *
@@ -256,13 +245,6 @@ const LIVE_RETIRE_DOORS: RetireDoors = {
 export async function cmdWikiRetire(args: ParsedArgs, realmDoors: RealmDoors = LIVE_REALM_DOORS, doors: RetireDoors = LIVE_RETIRE_DOORS): Promise<number> {
   const slug = args.positional[0];
   if (!slug) { console.error(RETIRE_USAGE); return 2; }
-  let named: { face?: number };
-  try { named = args.options["face"] === undefined && args.flags["face"] === undefined ? {} : faceOption(args); }
-  catch (error) {
-    if (!(error instanceof FaceOptionMalformed)) throw error;
-    emit(args, { ok: false, error: { code: "face-malformed", message: error.message }, human: () => console.error(error.message) });
-    return 2;
-  }
   const force = args.flags["force"] === true;
   const dryRun = args.flags["dry-run"] === true;
   const countText = args.options["count"];
@@ -270,7 +252,7 @@ export async function cmdWikiRetire(args: ParsedArgs, realmDoors: RealmDoors = L
   if (dryRun && force) { console.error(`${RETIRE_USAGE}\n  dry-run=true reads and writes nothing; it takes no force=true`); return 2; }
   const verbArgs: Record<string, unknown> = { slug, ...(dryRun ? { "dry-run": true } : {}), ...(force ? { force: true } : {}), ...(countText !== undefined ? { count: Number(countText) } : {}) };
   let r: SubmitResult;
-  try { r = await doors.call("retire-wiki", verbArgs, named.face ?? await doors.wornFace()); }
+  try { r = await doors.call("retire-wiki", verbArgs, await doors.wornFace()); }
   catch (err) { const f = verbFailure(err); r = { status: "error", requestId: f.requestId ?? "", errorMessage: f.message }; }
 
   // THE LOCAL HALF, idempotent: each step changes only what still stands.
@@ -804,11 +786,8 @@ async function cmdWikiStatus(args: ParsedArgs): Promise<number> {
       for (const render of [cmdWikiList, cmdWikiActive, cmdResidency]) { const code = await render(args); if (code !== 0) return code; }
       return 0;
     }
-    let named: { face?: number };
-    try { named = args.options["face"] === undefined && args.flags["face"] === undefined ? {} : faceOption(args); }
-    catch (error) { console.error(String(error)); return 2; }
     const did = await vesselDid();
-    const catalog = named.face === undefined ? await call("list-wikis", {}, did) : await runVerbAsFace("list-wikis", {}, named.face).catch((err: unknown) => ({ status: "error" as const, requestId: "", errorMessage: verbFailure(err).message }));
+    const catalog = await call("list-wikis", {}, did);
     if (catalog.status === "error") { console.error(catalog.errorMessage); return 4; }
     const active = await call("wiki-active", {}, did);
     const residency = await call("residency", {}, did);

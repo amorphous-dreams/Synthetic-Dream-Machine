@@ -5,7 +5,7 @@
 
 ```toml meta
 cacheable = true
-role      = "resolve a library reference to the directory that holds it"
+role      = "resolve a library reference — a shelf, a body by name or by cid — to its path"
 tags      = ["lar:///ha.ka.ba/lares/api", "candidate"]
 title     = "lar:///library.collection.resolves"
 type      = "text/memetic-wikitext+tiddlywiki"
@@ -16,7 +16,7 @@ uri-path  = "library.collection.resolves"
 
 ! library.collection.resolves ~ a reference names; this verb paths it for a caller
 
-`lares library path <collection>` resolves `library:<collection>` to its directory under the library home, for a caller that needs a path. A reference names, it never paths: `library:mark-twain` travels, a directory does not.
+`lares library path <ref>` resolves a library reference for a caller that needs a path: `<kind>` answers the shelf's directory in the library realm; `<kind>/<name>` (the file's pet-name) and `<kind>/<cid>` answer one body, found through the kind's index and re-digested against its line before the answer goes out. A reference names, it never paths: `library:kumulipo/kumulipo-beckwith.mem` travels, a directory does not.
 
 <<~/ahu>>
 
@@ -25,17 +25,17 @@ uri-path  = "library.collection.resolves"
 !! shows ~ path
 
 ```memetic-wikitext
-<<has entity=`example` name=`path` params=`collection/mark-twain ~ print the directory of one collection`>>
+<<has entity=`example` name=`path` params=`ref/kumulipo/kumulipo-beckwith.mem ~ print the path of one body by its pet-name`>>
 ```
 
 <<~/ahu>>
 
 <<~ ahu slot=`#/takes`>>
 
-!! takes ~ collection
+!! takes ~ ref
 
 ```memetic-wikitext
-<<has entity=`arg` name=`collection` params=`takes/name needs/required seat/1 as/<collection> ~ the collection`>>
+<<has entity=`arg` name=`ref` params=`takes/name needs/required seat/1 as/<ref> ~ <kind>, <kind>/<name> or <kind>/<cid>, with or without library:`>>
 ```
 
 <<~/ahu>>
@@ -57,7 +57,7 @@ Testimony: the door checks; this slot grants nothing.
 !! refuses ~ usage
 
 ```memetic-wikitext
-<<has entity=`refusal` name=`usage` params=`cure/[[library.collection.resolves collection/mark-twain]] ~ no collection named`>>
+<<has entity=`refusal` name=`usage` params=`cure/[[library.collection.resolves ref/kumulipo]] ~ no reference named, or one naming no shelf or body`>>
 ```
 
 <<~/ahu>>
@@ -67,7 +67,7 @@ Testimony: the door checks; this slot grants nothing.
 !! answers ~ resolved
 
 ```memetic-wikitext
-<<has entity=`band` name=`resolved` params=`exit/0 fields/[[ref dir]] ~ the reference and its directory`>>
+<<has entity=`band` name=`resolved` params=`exit/0 fields/[[ref path]] ~ the reference and its path`>>
 ```
 
 <<~/ahu>>
@@ -97,6 +97,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;vx1E2d-OkKSBJtLzRwLrthIN5LS8JC7G_15SQhz_E4E`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;u2flWTkaKdXb1QpqcYCf3OMLwHz2XERSFexgTnG1mZU`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -151,22 +151,18 @@ def test_pour_roots_in_the_sensorium_roster(tmp_path, monkeypatch):
     assert seen["root"].startswith(str(tmp_path / "home"))   # under the named house root
 
 
-def test_library_home_mirrors_the_ts_resolver(tmp_path, monkeypatch):
-    # ONE SHELF, TWO TONGUES. `_library_home()` mirrors TS `larLibraryHome()` (library-store.ts), which
-    # reads `LAR_LIBRARY ?? larLibraryRoot()` (`<root>/library`). A second spelling points a flow at a
-    # shelf the CLI never fills, and the flow reports an empty collection rather than a wrong address.
-    # The shelf stands beside the hearth, never inside it, so no re-founding reaches it.
-    monkeypatch.delenv("LAR_LIBRARY", raising=False)
-
+def test_shelves_home_mirrors_the_ts_resolver(tmp_path, monkeypatch):
+    # ONE SHELF, TWO TONGUES. `_shelves_home()` mirrors TS `libraryShelvesHome()` (library-store.ts):
+    # `<root>/realms/library/shelves`, the library realm's own shelves. A second spelling points a flow at a
+    # shelf the CLI never fills, and the flow reports an empty kind rather than a wrong address. No env
+    # override stands in for the house root: a stray `LAR_LIBRARY` moves nothing.
     monkeypatch.setenv("LAR_ROOT", "/iso")
-    assert bm._library_home() == os.path.join("/iso", "library")
+    monkeypatch.setenv("LAR_LIBRARY", str(tmp_path / "elsewhere"))
+    assert bm._shelves_home() == os.path.join("/iso", "realms", "library", "shelves")
+    assert bm.resolve_source_root("library:kumulipo") == os.path.join("/iso", "realms", "library", "shelves", "kumulipo")
 
     from house_root import HouseRootUnnamed
     monkeypatch.delenv("LAR_ROOT", raising=False)
     monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path))
     with pytest.raises(HouseRootUnnamed):
-        bm._library_home()
-
-    # The override wins outright, exactly as the TS `??` does.
-    monkeypatch.setenv("LAR_LIBRARY", str(tmp_path / "elsewhere"))
-    assert bm._library_home() == str(tmp_path / "elsewhere")
+        bm._shelves_home()

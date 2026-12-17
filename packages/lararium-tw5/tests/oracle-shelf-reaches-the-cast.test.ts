@@ -1,14 +1,22 @@
 /**
- * oracle-shelf-reaches-the-cast — the witness for lar:///library.oracle.speaks after the baked pack burned (b6f60f652): the
- * consult reads its shelf from the wiki's stack alone, so a shelf the checkout carries casts only where its carriers rest in a
- * bag every stack composes (`bags/lares`, the system canon on every floor). The rig stands each shelf from the checkout's own
- * files and hands the verb no pack, as the vessel's daemon does: one cast per shelf kind lands its record, and that
- * record's readings slot transcludes the shelf's hexagram reading, which renders to the shelf's own words.
+ * oracle-shelf-reaches-the-cast — the witness for lar:///library.oracle.speaks read through the LIBRARY RUNG
+ * (library-rests-as-a-realm, L4): every oracle shelf rests in the library realm (`realms/library/bags/library/…`), whose bag
+ * leaf pours into `lar:///ha.ka.ba/bags/library`, the read-only rung every recipe stacks directly above the floor. The consult
+ * reads its shelf from the wiki's stack alone, with no pack, as the vessel's daemon does.
+ *
+ * The rig authors each shelf as a scratch realm's carriers (an index declaring three-coins, the hexagram-15 reading), reads
+ * them back through the vessel's own deserializer and seats them on the rung's bag. The record shape stands as a fixture
+ * too (a carrier whose `#/record` calls a law naming four slots): canon's own record words meet the verb in
+ * oracle-cast-verb.test.ts, and this witness reads no checkout `.mem` as text. One cast per shelf kind lands its record,
+ * whose readings slot transcludes the rung's reading and renders to the shelf's own words.
  */
-import { readdirSync, readFileSync } from "node:fs";
-import { describe, test, expect } from "vitest";
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterAll, describe, test, expect } from "vitest";
 import { CompositeStore } from "@lararium/mesh/composite-store";
 import { bagUri } from "@lararium/mesh/lar-uris";
+import { LIBRARY_BAG } from "@lararium/mesh/wiki-recipe";
 import { type Verb } from "@lararium/mesh/verb-tiddler";
 import { readingTitle } from "@lararium/mesh/oracle-cast";
 import { RECORD_SLOT, ORACLE_CARRIER, kaheaTarget, recordSlots, parseHasLines } from "@lararium/mesh/oracle-record";
@@ -18,34 +26,70 @@ import { makeOracleCastReactor } from "../src/oracle-cast-verb.js";
 import type { VerbContext } from "../src/verb-dispatcher.js";
 import { bootTestWiki, skipNote, wikiSkip } from "./test-wiki.js";
 
+type Rec = Record<string, string | string[]>;
 const DAEMON = bagUri("daemon");
 const WORKING_POINTER = "lar:///ha.ka.ba/lararium/config/current-wiki-bag";
 const AT = "2026-12-17T09:00:00.000Z";
-/** The shelves rest in the system canon, the bag every floor carries (genesis-floor: `lares` always). */
-const SHELVES = new URL("../../../bags/lares/ha.ka.ba/lares/library/oracles/", import.meta.url);
-const KINDS = readdirSync(SHELVES).sort();
+const SHELF_PREFIX = "lar:///ha.ka.ba/lares/library/oracles/";
+const KINDS = ["doa", "e-jing"] as const;
 
-/** Every record a checkout carrier stands, read through the vessel's own deserializer and seated in the daemon's bag. */
-function carrierRecords(url: URL, title: string): Array<Record<string, string | string[]>> {
-  return memeticWikitextDeserializer(readFileSync(url, "utf8"), { title }).map((r) => {
-    const out: Record<string, string | string[]> = { "$origin-bag": DAEMON };
+// ── THE SCRATCH REALM: each shelf's carriers rest in the library realm's bag folder, the leaf the rung pours from ──────────
+const house = mkdtempSync(join(tmpdir(), "lar-oracle-rung-"));
+afterAll(() => rmSync(house, { recursive: true, force: true }));
+const realmShelf = (kind: string): string => join(house, "realms", "library", "bags", "library", "ha.ka.ba", "lares", "library", "oracles", kind);
+const proseOf = (kind: string): string => `The ${kind} fixture speaks of a quiet modesty: the work is seen without a podium, and the road stays open.`;
+
+function carrier(title: string, meta: string, body: string): string {
+  return [
+    "<<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>", "",
+    `<<^ code=\`&#x0001;\` from=\`?\` to=\`${title}\`>>`, "<<^ code=`&#x0002;`>>", "",
+    "```toml meta", meta, `title = "${title}"`, 'type = "text/memetic-wikitext+tiddlywiki"', `uri-path = "${title.slice("lar:///".length)}"`, "```", "",
+    body, "", "<<^ code=`&#x0003;`>>", "", "<<^ code=`&#x0004;` to=`?`>>", "",
+  ].join("\n");
+}
+
+function standShelf(kind: string): void {
+  const dir = realmShelf(kind);
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(join(dir, "index.mem"), carrier(`${SHELF_PREFIX}${kind}/index`, 'method = "three-coins"',
+    `<<~ ahu slot=\`#/head\`>>\n\n! The ${kind} fixture shelf\n\n<<~/ahu>>`), "utf8");
+  writeFileSync(join(dir, "hexagram-15.mem"), carrier(readingTitle(kind as (typeof KINDS)[number], 15),
+    [`attribution = "the ${kind} fixture, authored by this witness"`, 'caption = "15. Modesty"', "hexagram = 15", 'lines = "0 0 1 0 0 0"'].join("\n"),
+    `<<~ ahu slot=\`#/reading\`>>\n\n! ䷎ 15. Modesty\n\n${proseOf(kind)}\n\n<<~/ahu>>`), "utf8");
+}
+for (const kind of KINDS) standShelf(kind);
+
+/** Every record a carrier stands, read through the vessel's own deserializer and seated in the bag that holds it. */
+function seated(records: Array<Record<string, unknown>>, bag: string): Rec[] {
+  return records.map((r) => {
+    const out: Rec = { "$origin-bag": bag };
     for (const [k, v] of Object.entries(r)) if (v !== undefined) out[k] = Array.isArray(v) ? v.map(String) : String(v);
     return out;
   });
 }
 
-/** One shelf, whole: its index and every reading beside it. */
-function shelfRecords(kind: string): Array<Record<string, string | string[]>> {
-  return readdirSync(new URL(`${kind}/`, SHELVES)).filter((f) => f.endsWith(".mem")).flatMap((f) =>
-    carrierRecords(new URL(`${kind}/${f}`, SHELVES), `lar:///ha.ka.ba/lares/library/oracles/${kind}/${f.slice(0, -".mem".length)}`));
+/** One shelf, whole, as the rung holds it: each carrier in the realm's shelf folder, seated in the library bag. */
+function shelfRecords(kind: string): Rec[] {
+  return readdirSync(realmShelf(kind)).filter((f) => f.endsWith(".mem")).sort().flatMap((f) =>
+    seated(memeticWikitextDeserializer(readFileSync(join(realmShelf(kind), f), "utf8"), { title: `${SHELF_PREFIX}${kind}/${f.slice(0, -".mem".length)}` }), LIBRARY_BAG));
 }
 
-/** The record canon the carrier calls, from the checkout's own files. */
-function recordCanon(): Array<Record<string, string | string[]>> {
-  const carrier = carrierRecords(new URL("../../../bags/lares/library.oracle.speaks.mem", import.meta.url), ORACLE_CARRIER);
-  const call = kaheaTarget(String(carrier.find((r) => r["title"] === `${ORACLE_CARRIER}${RECORD_SLOT}`)?.["text"] ?? ""))!;
-  const law = carrierRecords(new URL(`../../../bags/lares/${call.uri.slice("lar:///".length)}.mem`, import.meta.url), call.uri);
-  return [...carrier, ...law];
+// ── THE RECORD SHAPE: a carrier whose `#/record` calls a law, the law naming the record's four slots ──────────────────────
+const LAW = "lar:///ha.ka.ba/test/oracle-shelf-rung/record-law";
+const LAW_RECORD = [
+  "<<has entity=`slot` name=`#/ground` params=`fills/ground ~ what the seat stood on`>>",
+  "<<has entity=`slot` name=`#/question` params=`fills/uncertain ~ the uncertainty and its one query`>>",
+  "<<has entity=`slot` name=`#/figure` params=`fills/figure ~ the throw`>>",
+  "<<has entity=`slot` name=`#/readings` params=`fills/readings ~ every reading the shelf holds for the figure`>>",
+].join("\n");
+function recordCanon(): Rec[] {
+  const lares = bagUri("lares");
+  return [
+    { title: ORACLE_CARRIER, text: "", "$origin-bag": lares },
+    { title: `${ORACLE_CARRIER}${RECORD_SLOT}`, text: `<<~ kahea uri=\`${LAW}${RECORD_SLOT}\`>>`, "$origin-bag": lares },
+    { title: LAW, text: "", "$origin-bag": lares },
+    { title: `${LAW}${RECORD_SLOT}`, text: LAW_RECORD, "$origin-bag": lares },
+  ];
 }
 
 const ctxOf = (composite: CompositeStore): VerbContext => ({
@@ -54,24 +98,28 @@ const ctxOf = (composite: CompositeStore): VerbContext => ({
   cap: async () => ({ ok: true }),
 } as VerbContext);
 
-describe.skipIf(wikiSkip)(`oracle-shelf-reaches-the-cast — each shelf the checkout carries casts with no pack${skipNote}`, () => {
-  test("the checkout carries the e-jing and doa shelves in the system canon, each index declaring three-coins", () => {
-    expect(KINDS).toEqual(["doa", "e-jing"]);
+describe.skipIf(wikiSkip)(`oracle-shelf-reaches-the-cast — each shelf the library rung carries casts with no pack${skipNote}`, () => {
+  test("each shelf stands on the rung from the realm's bag folder, its index declaring three-coins", () => {
     for (const kind of KINDS) {
-      const index = shelfRecords(kind).find((r) => r["title"] === `lar:///ha.ka.ba/lares/library/oracles/${kind}/index`);
+      const index = shelfRecords(kind).find((r) => r["title"] === `${SHELF_PREFIX}${kind}/index`);
       expect(index?.["method"], kind).toBe("three-coins");
+      expect(index?.["$origin-bag"], kind).toBe(LIBRARY_BAG);
     }
   });
 
-  for (const kind of ["e-jing", "doa"]) {
-    test(`RED: a cast by=${kind} lands its record, whose readings slot transcludes the ${kind} reading and renders the shelf's words`, async () => {
+  for (const kind of KINDS) {
+    test(`a cast by=${kind} lands its record, whose readings slot transcludes the rung's ${kind} reading and renders the shelf's words`, async () => {
       const shelf = shelfRecords(kind);
       const record = recordCanon();
-      const slotNames = recordSlots(parseHasLines(String(record.find((r) => String(r["title"]).endsWith(RECORD_SLOT) && r["title"] !== `${ORACLE_CARRIER}${RECORD_SLOT}`)?.["text"] ?? ""))).map((s) => s.name);
+      expect(kaheaTarget(String(record[1]!["text"]))?.uri, "the carrier calls the law").toBe(LAW);
+      const slotNames = recordSlots(parseHasLines(LAW_RECORD)).map((s) => s.name);
+      expect(slotNames).toHaveLength(4);
       const engine = await bootTestWiki({ tiddlers: [...record, ...shelf, { title: WORKING_POINTER, text: DAEMON }] });
       const composite = new CompositeStore();
+      // THE STACK: the rung read-only beneath the daemon's own writable layer; the shelf answers from the rung alone.
+      composite.addLayer({ bagId: LIBRARY_BAG, store: new MemoryTiddlerStore(LIBRARY_BAG), writable: false });
       composite.addLayer({ bagId: DAEMON, store: new MemoryTiddlerStore(DAEMON), writable: true });
-      // NO PACK: the vessel's daemon registers the verb with no `packed` source since the pack burned; the stack answers alone.
+      // NO PACK: the vessel's daemon registers the verb with no `packed` source; the stack answers alone.
       const cast = makeOracleCastReactor({ composite, tw5: engine });
       const out = await cast({ recipe: "default", by: kind, caster: "operator", coins: "889688", asking: `which road, by ${kind}?`, uncertain: "two roads, neither walked", at: AT }, ctxOf(composite));
       expect(out).toMatchObject({ band: "answered", created: true });
@@ -79,17 +127,14 @@ describe.skipIf(wikiSkip)(`oracle-shelf-reaches-the-cast — each shelf the chec
       const title = String(out["title"]);
       expect(engine.wiki.getTiddler(title)?.fields["method"]).toBe("three-coins");
       const readings = String(engine.wiki.getTiddler(`${title}${slotNames[3]!}`)?.fields["text"] ?? "");
-      const reading = readingTitle(kind as "doa" | "e-jing", 15);
+      const reading = readingTitle(kind, 15);
       expect(readings).toContain(`{{${reading}#/reading}}`);
       expect(readings).toContain(`{{${reading}!!attribution}}`);
 
-      // The transclusion lands on the shelf's own words: the rendered slot carries the reading's prose.
-      const prose = String(shelf.find((r) => r["title"] === `${reading}#/reading`)?.["text"] ?? "").split("\n").map((l) => l.trim())
-        .find((l) => l.length > 40 && !/^[!<]/.test(l))!;
-      expect(prose, `${reading} carries prose`).toBeTruthy();
+      // The transclusion lands on the rung's own words: the rendered slot carries the fixture reading's prose and caption.
       const rendered = engine.wiki.renderText("text/plain", "text/vnd.tiddlywiki", readings);
-      expect(rendered).toContain(prose.slice(0, 40));
-      expect(rendered).toContain(String(shelf.find((r) => r["title"] === reading)?.["caption"]));
+      expect(rendered).toContain(proseOf(kind).slice(0, 40));
+      expect(rendered).toContain("15. Modesty");
     }, 60_000);
   }
 });

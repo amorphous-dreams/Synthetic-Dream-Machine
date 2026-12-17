@@ -5,7 +5,7 @@
 
 ```toml meta
 cacheable = true
-role      = "write a collection's tracked index, the part that travels"
+role      = "re-render a shelf's index carrier in the library realm, or to a path"
 tags      = ["lar:///ha.ka.ba/lares/api", "candidate"]
 title     = "lar:///library.index.writes"
 type      = "text/memetic-wikitext+tiddlywiki"
@@ -16,7 +16,7 @@ uri-path  = "library.index.writes"
 
 ! library.index.writes ~ the index travels; the bodies stay off every tracked tree
 
-`lares library index <collection> out=<path>` writes the collection's index (one `#/<cid>` slot per entry, origin and licence beside it) to a path the operator tracks. The bodies never move.
+`lares library index <kind> [out=<path>]` re-renders the kind's index carrier (one table line per body: name · bytes · `ni:///sha-256` anchor · origin · licence) through the canonical door, in place in the library realm's bag folder, or to `out=` where the operator names another path. The bodies never move.
 
 <<~/ahu>>
 
@@ -25,18 +25,18 @@ uri-path  = "library.index.writes"
 !! shows ~ index
 
 ```memetic-wikitext
-<<has entity=`example` name=`index` params=`collection/mark-twain out/library/mark-twain.mem ~ write the tracked index of one collection`>>
+<<has entity=`example` name=`index` params=`kind/mark-twain ~ re-render one shelf's index carrier in the realm`>>
 ```
 
 <<~/ahu>>
 
 <<~ ahu slot=`#/takes`>>
 
-!! takes ~ collection · out
+!! takes ~ kind · out
 
 ```memetic-wikitext
-<<has entity=`arg` name=`collection` params=`takes/name needs/required seat/1 as/<collection> ~ the collection`>>
-<<has entity=`arg` name=`out` params=`takes/host-path needs/required ~ where the index lands`>>
+<<has entity=`arg` name=`kind` params=`takes/name needs/required seat/1 as/<kind> ~ the shelf kind`>>
+<<has entity=`arg` name=`out` params=`takes/host-path ~ another path the index lands at; absent, the realm's own index carrier`>>
 ```
 
 <<~/ahu>>
@@ -58,7 +58,7 @@ Testimony: the door checks; this slot grants nothing.
 !! refuses ~ usage
 
 ```memetic-wikitext
-<<has entity=`refusal` name=`usage` params=`cure/[[library.index.writes collection/mark-twain out/library/mark-twain.mem]] ~ no collection named, or no out=`>>
+<<has entity=`refusal` name=`usage` params=`cure/[[library.index.writes kind/mark-twain]] ~ no kind named`>>
 ```
 
 <<~/ahu>>
@@ -68,7 +68,7 @@ Testimony: the door checks; this slot grants nothing.
 !! answers ~ written
 
 ```memetic-wikitext
-<<has entity=`band` name=`written` params=`exit/0 fields/[[collection path entries]] ~ the index landed at path`>>
+<<has entity=`band` name=`written` params=`exit/0 fields/[[kind path entries]] ~ the index landed at path`>>
 ```
 
 <<~/ahu>>
@@ -98,6 +98,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;sg_1kceDGDsWo6xJScxn7ywSEfA2OWjiBrMoWEfs03k`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;3W1InxVCvnDXfRKYkxxjBDWMw8qlCKiVkj5ev7-o4Yw`>>
 
 <<^ code=`&#x0004;` to=`?`>>
