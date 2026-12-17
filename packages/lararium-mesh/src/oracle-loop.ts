@@ -1,11 +1,11 @@
 /**
- * oracle-loop — the cast as an OODA-HA meme, its slots read from the caller's stack, the baked pack the floor.
+ * oracle-loop — the cast as a record of the ask and the throw, its slots read from the caller's stack, the baked pack the floor.
  *
  * THE PROCEDURE LIVES IN THE CARRIER, never here. The affordance carrier (`lar:///library.oracle.speaks`,
  * tagged with its address `lar:///library.oracle.speaks`) calls the slot of the law that owns the procedure from its own
  * `#/loop` (`<<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/oracle-loop#/loop`>>`), and that slot's `has` lines name each
- * act slot in loop order, its phase, its writer, what the house fills there (`fills/`) and what the seat owes (`owes/`).
- * This module reads those lines and fills what the ask and the throw carry; it names no slot and writes no ask of its own.
+ * slot in loop order, its phase and what the house fills there (`fills/`). The seat owes the record nothing: its talk-out runs
+ * in its own turn. This module reads those lines and fills what the ask and the throw carry; it names no slot of its own.
  *
  * THE STACK FIRST, THE PACK THE FLOOR (`loopOfRungs`). The carrier that answers the address over the caller's view (a working
  * layer's above canon's, the stable seat or the bare root) hands its `#/loop` lines first; where it answers none, the lines the
@@ -64,25 +64,20 @@ export function kaheaTarget(text: string): { readonly uri: string; readonly slot
   return m ? { uri: m[1]!, slot: m[2] ?? null } : null;
 }
 
-/** One act slot, as its canon line names it. */
+/** One slot, as its canon line names it. */
 export interface LoopSlot {
   readonly name: string;
   readonly phase: string;
-  readonly writer: string;
   /** What the house fills there from the ask or the throw (`observe` · `uncertain` · `throw`), or null. */
   readonly fills: string | null;
-  /** What the seat owes there; the line's tagline where the line names no `owes/`. */
-  readonly owes: string;
 }
 
-/** The act slots a loop's lines name, in the order canon writes them. */
+/** The slots a loop's lines name, in the order canon writes them. */
 export function loopSlots(lines: readonly HasLine[]): LoopSlot[] {
   return lines.filter((r) => r.entity === "slot" && r.name.startsWith("#/")).map((r) => ({
     name: r.name,
     phase: r.params["phase"] ?? "",
-    writer: r.params["writer"] ?? "seat",
     fills: r.params["fills"] ? r.params["fills"] : null,
-    owes: r.params["owes"] || r.tagline,
   }));
 }
 
@@ -99,14 +94,14 @@ export interface LoopRung {
   readonly receipt: CarrierReceipt;
 }
 
-/** The act slots a loop answered, and the receipt of the rung they came from. */
+/** The slots a loop answered, and the receipt of the rung they came from. */
 export interface LoopRead {
   readonly slots: readonly LoopSlot[];
   readonly receipt: CarrierReceipt;
 }
 
 /**
- * The first rung whose lines name act slots answers, in the order given (the caller's stack, then the pack's floor); null where
+ * The first rung whose lines name slots answers, in the order given (the caller's stack, then the pack's floor); null where
  * none does. A working-layer carrier's lines therefore shape the act record in canon's place, and an empty stack falls to the floor.
  */
 export function loopOfRungs(rungs: readonly LoopRung[]): LoopRead | null {
@@ -116,9 +111,6 @@ export function loopOfRungs(rungs: readonly LoopRung[]): LoopRead | null {
   }
   return null;
 }
-
-/** A writer whose last hand reaches the seat (`seat`, `house-then-seat`) leaves the slot owed after any fill. */
-const seatWritesLast = (writer: string): boolean => /(^|-)seat$/.test(writer);
 
 /** One reading as a door answered it. */
 export interface LoopReading {
@@ -203,16 +195,14 @@ export interface LoopFill {
   readonly readings: readonly LoopReading[];
 }
 
-/** One act slot as the house lands it: what the house filled, and whether the seat owes the slot still. */
+/** One slot as the house lands it: what the house filled. */
 export interface FilledSlot {
   readonly slot: string;
   readonly phase: string;
-  readonly writer: string;
-  readonly owed: boolean;
   readonly text: string;
 }
 
-/** Each act slot filled from the ask and the throw, as far as the house reaches; the rest names its owed ask. */
+/** Each slot filled from the ask and the throw; a slot the ask left empty stays out of the record. */
 export function fillLoop(slots: readonly LoopSlot[], fill: LoopFill): FilledSlot[] {
   return slots.map((s) => {
     const parts: string[] = [];
@@ -222,10 +212,8 @@ export function fillLoop(slots: readonly LoopSlot[], fill: LoopFill): FilledSlot
       if (fill.asking.trim() !== "") parts.push(`''query:'' ${fill.asking.trim()}`);
     }
     if (s.fills === "throw") parts.push(throwText(fill.cast), readingsText(fill.readings));
-    const owed = parts.length === 0 || seatWritesLast(s.writer);
-    if (owed) parts.push(`(owed: ${s.owes})`);
-    return { slot: s.name, phase: s.phase, writer: s.writer, owed, text: parts.join("\n\n") };
-  });
+    return { slot: s.name, phase: s.phase, text: parts.join("\n\n") };
+  }).filter((s) => s.text !== "");
 }
 
 /** A TOML basic string (JSON's escapes read as TOML's). */
@@ -244,7 +232,7 @@ export const CAST_MEME_TAGS = ["oracle/cast", ORACLE_AFFORDANCE] as const;
 
 /**
  * The cast meme's body (everything between STX and ETX): the root meta, one line naming the throw, then one ahu slot per
- * act slot in the order canon wrote them. The verb frames it.
+ * filled slot in the order canon wrote them. The verb frames it.
  */
 export function castMemeBody(input: { readonly title: string; readonly meta: Readonly<Record<string, string>>; readonly cast: OracleCast; readonly slots: readonly FilledSlot[] }): string {
   if (!input.title.startsWith("lar:///")) throw new RangeError(`oracle loop: a cast meme's title names a lar:/// address; got "${input.title}"`);

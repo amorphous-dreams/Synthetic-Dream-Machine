@@ -60,6 +60,7 @@ const FILES: Record<string, string> = {
   "packages/lararium-tw5/src/widgets/action-oracle-cast.ts": DIVINATION,
   "packages/lararium-tw5/tests/action-oracle-cast.test.ts": DIVINATION,
   "packages/lararium-tw5/tests/oracle-cast-verb.test.ts": DIVINATION,
+  "packages/lararium-tw5/tests/oracle-shelf-reaches-the-cast.test.ts": DIVINATION,
   "packages/lares-cli/src/commands/oracle-cmd.ts": DIVINATION,
   "packages/lares-cli/tests/oracle-cmd.test.ts": DIVINATION,
   "packages/lararium-mesh/src/oracle-loop.ts": DIVINATION,

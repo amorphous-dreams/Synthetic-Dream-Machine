@@ -12,18 +12,17 @@
  * or a method the verb runs not yet, refuses by name (`oracle-shelf-unknown`, `oracle-method-unrun`) with the shelves that
  * stand. A new oracle joins as a shelf, never a new address or a new verb.
  *
- * THE CAST LANDS AS AN OODA-HA MEME (`api/pono/oracle-loop`). The verb reads the act slots from the carrier that answers
- * `lar:///library.oracle.speaks` over the caller's stack: its `#/loop` calls the procedure's own `#/loop` (or carries entries
- * inline), whose entries name each slot, its order, its writer, what the house fills and what the seat owes. THE STACK FIRST,
+ * THE CAST LANDS AS A RECORD OF THE ASK AND THE THROW (`api/pono/oracle-loop`). The verb reads the slots from the carrier that
+ * answers `lar:///library.oracle.speaks` over the caller's stack: its `#/loop` calls the procedure's own `#/loop` (or carries
+ * entries inline), whose entries name each slot, its order and what the house fills there; the seat owes the record nothing. THE STACK FIRST,
  * THE PACK THE FLOOR: the target's own stack answers (a carrier a working layer seats above canon, at the seat or the bare
  * root, shapes the act in canon's place), then the affordance pack this binary baked from the canon tree (the carrier's
  * resolved `loop` entries), so a house that holds no carrier still casts; the cast lands in the target as before, and its
  * answer names the carrier slot that shaped it (`carrier`, and the has line's `carrier/<title> bag/<bag> base/<hash>`).
  * The ask's `observe` pointers and `uncertain`
- * words fill the first slots, the throw and every reading (each source credited) fill the next, and every slot the seat
- * still owes names its ask. The carrier lands once through the tiddler door's put (`create`), which splits a family's text into its slots; the seat's later
- * writes ride the slot append (`lares put title=<cast> slot='#/<the slot you owe>' append='<words>'`). No slot name and no
- * ask lives in this file; where the stack and the pack both answer no loop entries, the cast refuses `oracle-loop-unread`. A replay answers the uncertainty and
+ * words fill the first slots, the throw and every reading (each source credited) fill the next; a slot the ask left empty
+ * stays out. The carrier lands once through the tiddler door's put (`create`), which splits a family's text into its slots.
+ * No slot name lives in this file; where the stack and the pack both answer no loop entries, the cast refuses `oracle-loop-unread`. A replay answers the uncertainty and
  * the pointers the record kept at the first throw, and never rewrites them.
  *
  * THE DOOR ANSWERS ON A BAND (`@lararium/mesh` door-band): `answered` carries the cast inline; `asks` names the hand
@@ -297,7 +296,7 @@ export function makeOracleCastReactor(opts: TiddlerVerbOptions, consult: OracleC
 
     let cast = await readStanding();
     let readings: Array<Record<string, unknown>> | null = null;
-    let landed: Array<{ slot: string; phase: string; writer: string; owed: boolean }> = [];
+    let landed: Array<{ slot: string; phase: string }> = [];
     let receipt: Record<string, unknown> = { decision: "exists", created: false };
     /** The carrier slot that shaped this cast's act record (fork 4); a replay reads no loop and names none. */
     let shaped: CarrierReceipt | null = null;
@@ -321,7 +320,7 @@ export function makeOracleCastReactor(opts: TiddlerVerbOptions, consult: OracleC
       receipt = { decision, created, ...(placed["bag"] !== undefined ? { bag: placed["bag"] } : {}), ...(placed["hash"] !== undefined ? { hash: placed["hash"] } : {}) };
       if (created) {
         kept = { uncertain: uncertainAsked, observe: observeAsked };
-        landed = filled.map(({ slot, phase, writer, owed }) => ({ slot, phase, writer, owed }));
+        landed = filled.map(({ slot, phase }) => ({ slot, phase }));
         cast = drawn;
       } else {
         cast = await readStanding();
@@ -348,10 +347,7 @@ export function makeOracleCastReactor(opts: TiddlerVerbOptions, consult: OracleC
       asOf: sha256HexBytesSync(canonicalJsonBytes(readings)).slice(0, 16),
       uncertain: kept.uncertain, observe: kept.observe,
       ...(landed.length > 0 ? { slots: landed } : {}),
-      next: {
-        read: `lares get title=${title} ${where} aperture=arc`,
-        append: `lares put title=${title} ${where} slot='#/<the slot you owe>' append='<your words>'`,
-      },
+      next: { read: `lares get title=${title} ${where} aperture=arc` },
       note: ORACLE_THROW_STANDS,
     };
   };

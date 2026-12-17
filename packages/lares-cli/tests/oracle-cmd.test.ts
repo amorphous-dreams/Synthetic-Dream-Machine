@@ -66,19 +66,20 @@ describe("lares oracle cast", () => {
   });
 
 
-  test("an answered cast prints each slot the seat owes and the append line that fills it; a replay names the uncertainty it kept", async () => {
+  test("an answered cast prints its read line and owes nothing; a replay names the uncertainty it kept", async () => {
     const cast = castFromCoins([8, 8, 9, 6, 8, 8], { caster: "operator", at: AT });
     h.reply = {
       band: "answered", replayed: true, decision: "exists", created: false, title: "t", cast: castRecord(cast), text: castText(cast), readings: [],
-      uncertain: "the first words", slots: [{ slot: "#/decide", phase: "◇", writer: "house-then-seat", owed: true }],
-      next: { read: "lares get title=t aperture=measure", append: "lares put title=t slot='<the slot you owe>' append='<your words>'" },
+      uncertain: "the first words", slots: [{ slot: "#/decide", phase: "◇" }],
+      next: { read: "lares get title=t aperture=measure" },
       note: ORACLE_THROW_STANDS,
     };
     const r = await run(argv(["cast"], { recipe: "default", asking: "which road?" }, { json: false }));
     expect(r.exit).toBe(0);
     expect(r.out).toContain("kept: the uncertainty of the first throw: the first words");
-    expect(r.out).toContain("owed: ◇ #/decide");
-    expect(r.out).toContain("append=");
+    expect(r.out).toContain("read: lares get title=t aperture=measure");
+    expect(r.out).not.toContain("owed:");
+    expect(r.out).not.toContain("append");
   });
 
   test("--fresh mints a nonce for the same words; --seed rides the person's words; the two never ride together", async () => {

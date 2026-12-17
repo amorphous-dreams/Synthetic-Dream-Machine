@@ -5,7 +5,7 @@
 
 ```toml meta
 cacheable = true
-role      = "consult an oracle shelf at your own fork; the cast lands an OODA-HA meme"
+role      = "consult an oracle shelf at your own fork; the cast lands a record of the ask and the throw"
 tags      = ["lar:///ha.ka.ba/lares/api"]
 title     = "lar:///library.oracle.speaks"
 type      = "text/memetic-wikitext+tiddlywiki"
@@ -18,7 +18,7 @@ uri-path  = "library.oracle.speaks"
 
 The house consults an oracle whose corpus rests on a library shelf (`lar:///ha.ka.ba/lares/library/oracles/<kind>/`). The kind rides as data: `by` names the shelf (the E-Jing by default), and the shelf's index record declares its own `method`, its corpus and its credits. The e-jing and doa shelves declare `three-coins`: the I Ching by three coins a line (heads three, tails two: 6 old yin and 9 old yang change, 7 and 8 hold). A new oracle joins as a shelf, never a new address or a new verb; a shelf whose method the verb runs not yet refuses by name.
 
-Every consult lands once, as a meme under `lar:///ha.ka.ba/lares/oracle/casts/`, whose five slots run OODA-HA (`#/loop`), whatever the kind. The ask fills `#/observe` with its context pointers and `#/orient` with its gathered uncertainty and its query; the house fills `#/decide` with the throw and every reading the wiki holds, each source credited; the seat appends its reading, its move and its aftermath by slot append. The verb reads the loop's shape from the carrier the caller's stack seats for this address (a carrier a working layer seats above canon shapes the act in its place), the affordance pack its binary baked standing as the floor, and the answer names the carrier slot that shaped it. One asking, one throw: the same query by the same booked asker answers the standing cast and names the uncertainty it kept. The coins draw through the platform's entropy door, or a person types the six values thrown with real coins. The verb reads no clock: the caller names the time as testimony. A weak seed reads back: the record names a seed by a 16-hex digest anyone can test a guess against, so a person choosing one chooses a strong one.
+Every consult lands once, as a meme under `lar:///ha.ka.ba/lares/oracle/casts/`, whose slots (`#/loop`) hold the loop's first three phases, whatever the kind. The ask fills `#/observe` with its context pointers and `#/orient` with its gathered uncertainty and its query; the house fills `#/decide` with the throw and every reading the wiki holds, each source credited. The seat owes the cast nothing: it reads, chooses, acts and closes the loop in its own turn. The verb reads the loop's shape from the carrier the caller's stack seats for this address (a carrier a working layer seats above canon shapes the act in its place), the affordance pack its binary baked standing as the floor, and the answer names the carrier slot that shaped it. One asking, one throw: the same query by the same booked asker answers the standing cast and names the uncertainty it kept. The coins draw through the platform's entropy door, or a person types the six values thrown with real coins. The verb reads no clock: the caller names the time as testimony. A weak seed reads back: the record names a seed by a 16-hex digest anyone can test a guess against, so a person choosing one chooses a strong one.
 
 The cast stands as a blind throw to collide uncertainty with: the throw stands, the reading stays open.
 
@@ -175,6 +175,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;oQsM4Gju2ps01kUigg1hocVMqnD5v6TLAMFbY_vyCl0`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;fGF0H4M8D0WuNF5pA378m5KfbkK0uj43yWU77G4d-xw`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -86,7 +86,7 @@ def test_a_house_refusal_crosses_the_seat_in_its_own_words(daemon):
 
 
 def test_the_uncertainty_and_the_pointers_ride_the_wire_to_fill_the_first_slots(daemon):
-    # The cast lands as an OODA-HA meme: `observe` fills #/observe and `uncertain` fills #/orient beside the asking.
+    # The cast lands as a record of the ask and the throw: `observe` fills #/observe and `uncertain` fills #/orient beside the asking.
     daemon.output = {"band": "answered", "slots": []}
     _act()(recipe="default", asking="which lane first?", uncertain="two leans, neither grounded",
            observe="lar:///ha.ka.ba/memory/plan/x  spirit/lane")

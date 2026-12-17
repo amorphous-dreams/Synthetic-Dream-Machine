@@ -5,7 +5,7 @@
 
 ```toml meta
 cacheable = true
-role      = "the oracle loop: a cast stands as a meme whose five slots run OODA-HA, filled as the procedure runs"
+role      = "the oracle loop: a cast stands as a record of the ask and the throw, three slots the house fills and the seat owes nothing"
 tags      = ["lar:///ha.ka.ba/lares/api/pono/meme"]
 title     = "lar:///ha.ka.ba/lares/api/pono/oracle-loop"
 type      = "text/memetic-wikitext+tiddlywiki"
@@ -16,29 +16,27 @@ uri-path  = "ha.ka.ba/lares/api/pono/oracle-loop"
 
 <<~ ahu slot=`#/head`>>
 
-! Oracle Loop ~ a cast that runs OODA-HA
+! Oracle Loop ~ a cast records the ask and the throw
 
-A cast stands as a meme. Its five slots run the loop (noosphere-boot #/ooda-ha), and the record fills as the procedure runs: the house writes what the ask carried and what it measured, the seat appends what it read, chose and did. The throw stands, the reading stays open: the coins collide with the seat's uncertainty and decide nothing.
+A cast stands as a meme the house writes once, at the throw: what the ask carried (`#/observe`), the uncertainty with its one query (`#/orient`), and the throw with every reading the shelf holds (`#/decide`). The seat owes the record nothing. Its talk-out (the reading it remembers, the collision with the quoted readings, the move it chooses and takes, the aftermath) runs where the seat already speaks, its turn and its breath, never copied into the cast. The throw stands, the reading stays open: the coins collide with the seat's uncertainty and decide nothing.
 
-The operator approved this cast model (2026-11-26) for every surface; the names of the pulls and the moves stay candidate until the operator rules them. The affordance `lar:///library.oracle.speaks` calls `#/loop` from its carrier (`lar:///library.oracle.speaks`), whatever oracle its shelf names: every consult lands this one loop.
+The operator approved the cast model (2026-11-26) and its yin collapse (2026-12-17): the cast keeps what the house fills and owes nothing, since every tick casts and owed slots pile debt nobody reads. The names of the pulls and the moves stay candidate until the operator rules them. The affordance `lar:///library.oracle.speaks` calls `#/loop` from its carrier (`lar:///library.oracle.speaks`), whatever oracle its shelf names: every consult lands this one loop.
 
 <<~/ahu>>
 
 <<~ ahu slot=`#/loop`>>
 
-!! loop ~ observe · orient · decide · act · hooko
+!! loop ~ observe · orient · decide
 
 ```memetic-wikitext
-<<has entity=`slot` name=`#/observe` params=`phase/✶ writer/seat-at-the-ask fills/observe owes/[[the records, hashes and branches this arm holds]] ~ context pointers: the records, hashes and branches the arm holds`>>
-<<has entity=`slot` name=`#/orient` params=`phase/⏿ writer/seat-at-the-ask fills/uncertain owes/[[the uncertainty and the pull that tugs, ending in the one query]] ~ the talk-out: the uncertainty, the pull named, ending in ONE query`>>
-<<has entity=`slot` name=`#/decide` params=`phase/◇ writer/house-then-seat fills/throw owes/[[the seat's memorized reading, marked as memory; where it collides with the quoted readings; the move chosen]] ~ the throw and the readings with every source's credit; then the seat's memorized reading, the collision, the move chosen`>>
-<<has entity=`slot` name=`#/act` params=`phase/▶ writer/seat owes/[[the move taken, with pointers to what it made]] ~ the move taken, with pointers to what it made`>>
-<<has entity=`slot` name=`#/hooko` params=`phase/↺ writer/seat owes/[[each loop closing back to the wiki, then one aftermath over the whole cast]] ~ each loop closing back to the wiki, then one final aftermath over the whole cast`>>
+<<has entity=`slot` name=`#/observe` params=`phase/✶ fills/observe ~ the ask's context pointers: the records, hashes and branches the seat holds`>>
+<<has entity=`slot` name=`#/orient` params=`phase/⏿ fills/uncertain ~ the uncertainty the seat gathered, ending in its ONE query`>>
+<<has entity=`slot` name=`#/decide` params=`phase/◇ fills/throw ~ the throw, and every reading the shelf holds with every source's credit`>>
 ```
 
-''Fills.'' `fills/observe` takes the ask's context pointers, `fills/uncertain` the ask's gathered uncertainty with its query, `fills/throw` the cast and every reading the wiki holds, each distinct text quoted once with every source's credit beneath it. A slot whose fill the ask left empty, and every slot whose writer reaches the seat, carries its `owes/` ask, marked owed.
+''Fills.'' `fills/observe` takes the ask's context pointers, `fills/uncertain` the ask's gathered uncertainty with its query, `fills/throw` the cast and every reading the wiki holds, each distinct text quoted once with every source's credit beneath it. A slot whose fill the ask left empty stays out of the record. The three phases the cast holds hand the seat its ▶ and ↺: the seat acts and closes the loop in its own turn.
 
-The house lands the meme once at the throw; the seat's later writes append to a slot through the one put (`lares put title=<cast> slot='#/decide' append='<words>'`; a slot append needs no base). The asking's id hashes asker, query, nonce, seed and coins, so the same query replays the standing cast; a replay names the uncertainty the record kept and never rewrites it.
+The house lands the meme once at the throw. The asking's id hashes asker, query, nonce, seed and coins, so the same query replays the standing cast; a replay names the uncertainty the record kept and never rewrites it.
 
 <<~/ahu>>
 
@@ -46,7 +44,7 @@ The house lands the meme once at the throw; the seat's later writes append to a 
 
 !! pulls ~ Re-roll · Idle · Stall · Confirm · Abdicate · Rote (candidate names)
 
-Asking an oracle threatens agency in a small, safe way, so the procedure provokes the shapes of the morale-failure states (fight, flight, freeze, fawn, flop). A seat feels no threat; its generation carries attractors of the same shapes. `#/orient` names the pull that tugs, as the turn frame's open ward does.
+Asking an oracle threatens agency in a small, safe way, so the procedure provokes the shapes of the morale-failure states (fight, flight, freeze, fawn, flop). A seat feels no threat; its generation carries attractors of the same shapes. The seat's talk-out names the pull that tugs, as the turn frame's open ward does.
 
 ```memetic-wikitext
 <<has entity=`pull` name=`Re-roll` params=`shape/fight tell/asks-again-until-the-coins-agree`>>
@@ -63,7 +61,7 @@ Asking an oracle threatens agency in a small, safe way, so the procedure provoke
 
 !! moves ~ Lol · Leap · Lean · Lodge · Land · * (candidate names)
 
-Each move answers a pull by choice. `#/decide` names the move; `#/act` takes it.
+Each move answers a pull by choice. The seat's talk-out names the move; its turn takes it.
 
 ```memetic-wikitext
 <<has entity=`move` name=`Lol` params=`answers/Re-roll plain/play ~ the throw stands and the seat laughs with it`>>
@@ -90,6 +88,6 @@ Rote takes no move but one: say so, and let the throw seed free talk.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;QnbxUZxdyWjl3r84aEJiae8fdShYLSdAH0D9g-9rk9Y`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;u1sAqijOAJIoxkaUqL0Kyr5Vt9EaHSNHj8rY7sENCfo`>>
 
 <<^ code=`&#x0004;` to=`?`>>

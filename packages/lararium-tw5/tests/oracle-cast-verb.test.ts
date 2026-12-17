@@ -237,7 +237,7 @@ describe.skipIf(wikiSkip)(`oracle-cast — a cast writes its result as a tiddler
     expect(r.engine.wiki.filterTiddlers("[prefix[lar:///ha.ka.ba/lares/oracle/casts/]]")).toEqual([]);
   }, 60_000);
 
-  test("RED: the cast lands as an OODA-HA meme whose slots read from canon, the ask filling the first and the seat owing the rest", async () => {
+  test("RED: the cast lands as a record whose slots read from canon, the ask filling the first and the throw the last; the seat owes nothing", async () => {
     const r = await rig();
     const out = await r.cast({
       recipe: "default", caster: "operator", coins: "889688", asking: "which lane first?", at: AT,
@@ -245,9 +245,8 @@ describe.skipIf(wikiSkip)(`oracle-cast — a cast writes its result as a tiddler
     }, r.ctx);
     expect(out).toMatchObject({ band: "answered", created: true, replayed: false, uncertain: "two leans, neither grounded" });
     const title = String(out["title"]);
-    const slots = out["slots"] as Array<{ slot: string; owed: boolean }>;
+    const slots = out["slots"] as Array<{ slot: string }>;
     expect(slots.map((s) => s.slot)).toEqual(SLOT_NAMES);
-    expect(slots.map((s) => s.owed)).toEqual([false, false, true, true, true]);
     const slotText = (name: string): string => String(r.engine.wiki.getTiddler(`${title}${name}`)?.fields["text"] ?? "");
     expect(slotText(SLOT_NAMES[0]!)).toContain("lar:///ha.ka.ba/memory/plan/x");
     expect(slotText(SLOT_NAMES[1]!)).toContain("two leans, neither grounded");
@@ -256,8 +255,8 @@ describe.skipIf(wikiSkip)(`oracle-cast — a cast writes its result as a tiddler
     expect(slotText(SLOT_NAMES[2]!)).toContain(`{{${doa15}#/reading}}`);
     expect(slotText(SLOT_NAMES[2]!)).toContain(`{{${doa15}!!license}}`);
     expect(slotText(SLOT_NAMES[2]!)).not.toContain("A reading.");
-    expect(slotText(SLOT_NAMES[3]!)).toContain("(owed:");
-    expect(String((out["next"] as Record<string, unknown>)["append"])).toContain("append='<your words>'");
+    expect(SLOT_NAMES.some((s) => slotText(s).includes("owed"))).toBe(false);
+    expect((out["next"] as Record<string, unknown>)["append"]).toBeUndefined();
   }, 60_000);
 
   test("RED: a replay names the uncertainty the record kept, and the replay's own words never rewrite it", async () => {
@@ -270,7 +269,7 @@ describe.skipIf(wikiSkip)(`oracle-cast — a cast writes its result as a tiddler
 
   test("RED: a target wiki with no loop entries still casts: the shape reads from the baked pack, and the cast lands in the target", async () => {
     const r = await rig({ canon: false, packed: seated({ loop: PACKED_LOOP }) });
-    const out = await r.cast({ recipe: "default", caster: "operator", coins: "889688", asking: "which lane first?", uncertain: "two leans", at: AT }, r.ctx);
+    const out = await r.cast({ recipe: "default", caster: "operator", coins: "889688", asking: "which lane first?", uncertain: "two leans", observe: ["lar:///x/y"], at: AT }, r.ctx);
     expect(out).toMatchObject({ band: "answered", created: true, by: "e-jing", method: "three-coins" });
     expect((out["slots"] as Array<{ slot: string }>).map((s) => s.slot)).toEqual(SLOT_NAMES);
     expect(String(r.engine.wiki.getTiddler(`${String(out["title"])}${SLOT_NAMES[1]}`)?.fields["text"])).toContain("two leans");
@@ -310,14 +309,14 @@ describe.skipIf(wikiSkip)(`oracle-cast — a cast writes its result as a tiddler
   }, 60_000);
 
   test("RED: a carrier seated at the bare root with one more loop slot shapes the act record in canon's place, and the answer's has line names it", async () => {
-    const witness = "<<has entity=`slot` name=`#/witness` params=`phase/↺ writer/seat owes/[[who else reads the move]] ~ the witness the seat names`>>";
+    const witness = "<<has entity=`slot` name=`#/witness` params=`phase/↺ fills/uncertain ~ the uncertainty a working layer re-reads`>>";
     const r = await rig({ extra: [
       { title: ORACLE_AFFORDANCE, text: "", "$origin-bag": DAEMON },
       { title: `${ORACLE_AFFORDANCE}${LOOP_SLOT}`, text: `${LOOP_ENTRIES}\n${witness}`, "$origin-bag": DAEMON },
     ] });
-    const out = await r.cast({ recipe: "default", caster: "operator", coins: "889688", asking: "which lane first?", at: AT }, r.ctx);
+    const out = await r.cast({ recipe: "default", caster: "operator", coins: "889688", asking: "which lane first?", observe: ["lar:///x/y"], at: AT }, r.ctx);
     expect((out["slots"] as Array<{ slot: string }>).map((s) => s.slot)).toEqual([...SLOT_NAMES, "#/witness"]);
-    expect(String(r.engine.wiki.getTiddler(`${String(out["title"])}#/witness`)?.fields["text"])).toContain("who else reads the move");
+    expect(String(r.engine.wiki.getTiddler(`${String(out["title"])}#/witness`)?.fields["text"])).toContain("which lane first?");
     expect(out["carrier"]).toMatchObject({ carrier: `${ORACLE_AFFORDANCE}${LOOP_SLOT}`, bag: DAEMON });
     expect(String(out["has"])).toContain(`carrier/${ORACLE_AFFORDANCE}${LOOP_SLOT}`);
     expect(String(out["has"])).toContain(`bag/${DAEMON}`);
