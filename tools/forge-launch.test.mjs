@@ -624,7 +624,7 @@ test("the compose forge binds no hearth, no sensoriums, no config, no library, n
   const owners = [...forge.matchAll(/target: (\/lar\/(?:faces|realms)\S*)/g)].map((m) => m[1]);
   deepStrictEqual(owners, ["/lar/realms/forge"]);
   ok(/source: \$\{LARES_HOUSE:\?[^}]*\}\/realms\/forge\n/.test(forge), "the realm binds from the house's own realms/");
-  ok(/target: \/lar\/lock\b/.test(forge) && /target: \/forge\/benches\b/.test(forge) && /source: lares-door\n\s+target: \/tmp/.test(forge));
+  ok(/target: \/lar\/lock\b/.test(forge) && /target: \/forge\/benches\b/.test(forge) && /source: lares-rendezvous\n\s+target: \/tmp\/lares-\$\{LARES_UID:-1000\}\n/.test(forge));
   ok(!/\bports:|4789/.test(forge), "the forge opens a port");
   // Spirits have network (vulcan-benches): a Codex body's danger-full-access (summon-launch.test) holds the network the forge
   // holds, so the forge service never walls it off.

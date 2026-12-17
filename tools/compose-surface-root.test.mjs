@@ -303,11 +303,24 @@ test("the forge shares the vessel door and carries its benches, checkout and hou
   const text = readFileSync(COMPOSE, "utf8");
   const service = (name) => text.split(`\n  ${name}:\n`)[1].split(/\n  [a-z][a-z-]*:\s*(?:&[^\n]*)?\n/)[0];
   const vessel = service("lares"), forge = service("forge-node");
-  for (const block of [vessel, forge]) assert.match(block, /source: lares-door\s+target: \/tmp/);
+  for (const block of [vessel, forge]) assert.match(block, /source: lares-rendezvous\s+target: \/tmp\/lares-\$\{LARES_UID:-1000\}\n/);
   assert.match(forge, /\/forge\/benches\s+target: \/forge\/benches/);
   assert.match(forge, /target: \/checkout\s+read_only: true/);
   for (const target of ["/home/forge/.codex", "/home/forge/.gitconfig", "/home/forge/.ssh", "/ssh-agent"]) assert.ok(forge.includes(`target: ${target}`), target);
   for (const option of ["init: true", "mem_limit:", "cpus:", "pids_limit:"]) assert.ok(forge.includes(option), option);
+});
+
+// THE DOOR HOLDS SOCKETS, NEVER SCRATCH (kīnā door-tmp-never-clears): the shared volume narrows to the rendezvous dir and
+// rides a tmpfs, so a spirit's /tmp scratch lands on its own container (the vessel's tmpfs, the forge's layer a raise renews)
+// and no scratch outlives the house standing down.
+test("the door volume narrows to the rendezvous dir on a tmpfs, so no spirit scratch lands on it", () => {
+  const text = readFileSync(COMPOSE, "utf8");
+  const service = (name) => text.split(`\n  ${name}:\n`)[1].split(/\n  [a-z][a-z-]*:\s*(?:&[^\n]*)?\n/)[0];
+  for (const block of [service("lares"), service("forge-node")]) assert.doesNotMatch(block, /source: lares-[a-z-]+\s+target: \/tmp\n/);
+  assert.match(service("lares"), /tmpfs:\n(?:\s+- [^\n]+\n)*\s+- \/tmp:mode=1777/);
+  const volumes = text.split("\nvolumes:\n")[1];
+  assert.match(volumes, /\n  lares-rendezvous:\n    driver_opts:\n      type: tmpfs\n      device: tmpfs\n      o: "uid=\$\{LARES_UID:-1000\},gid=\$\{LARES_GID:-1000\},mode=0700"\n/);
+  assert.doesNotMatch(volumes, /\n  lares-door:\n/);
 });
 
 test("the forge borrows the house's lares CLI tree from the read-only checkout bind, so its build reads no vessel image", () => {
