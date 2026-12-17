@@ -18,7 +18,7 @@ uri-path  = "library.oracle.speaks"
 
 The house consults an oracle whose corpus rests on a library shelf (`lar:///ha.ka.ba/lares/library/oracles/<kind>/`). The kind rides as data: `by` names the shelf (the E-Jing by default), and the shelf's index record declares its own `method`, its corpus and its credits. The e-jing and doa shelves declare `three-coins`: the I Ching by three coins a line (heads three, tails two: 6 old yin and 9 old yang change, 7 and 8 hold). A new oracle joins as a shelf, never a new address or a new verb; a shelf whose method the verb runs not yet refuses by name.
 
-Every consult lands once, as a meme under `lar:///ha.ka.ba/lares/oracle/casts/`, whose slots (`#/loop`) record the consultation in the oracle's own order, whatever the kind: the ask fills `#/ground` with its context pointers and `#/question` with its gathered uncertainty and its query; the house fills `#/figure` with the throw and `#/readings` with every reading the wiki holds, each source credited. A seat reaches for the cast where its own OODA-HA loop meets decide, and carries the loop on in its turn. The verb reads the loop's shape from the carrier the caller's stack seats for this address (a carrier a working layer seats above canon shapes the act in its place), the affordance pack its binary baked standing as the floor, and the answer names the carrier slot that shaped it. One asking, one throw: the same query by the same booked asker answers the standing cast and names the uncertainty it kept. The coins draw through the platform's entropy door, or a person types the six values thrown with real coins. The verb reads no clock: the caller names the time as testimony. A weak seed reads back: the record names a seed by a 16-hex digest anyone can test a guess against, so a person choosing one chooses a strong one.
+Every consult lands once, as a meme under `lar:///ha.ka.ba/lares/oracle/casts/`, whose slots (`#/record`) record the consultation in the oracle's own order, whatever the kind: the ask fills `#/ground` with its context pointers and `#/question` with its gathered uncertainty and its query; the house fills `#/figure` with the throw and `#/readings` with every reading the wiki holds, each source credited. A seat reaches for the cast where its own OODA-HA loop meets decide, and carries the loop on in its turn. The verb reads the loop's shape from the carrier the caller's stack seats for this address (a carrier a working layer seats above canon shapes the act in its place), the affordance pack its binary baked standing as the floor, and the answer names the carrier slot that shaped it. One asking, one throw: the same query by the same booked asker answers the standing cast and names the uncertainty it kept. The coins draw through the platform's entropy door, or a person types the six values thrown with real coins. The verb reads no clock: the caller names the time as testimony. A weak seed reads back: the record names a seed by a 16-hex digest anyone can test a guess against, so a person choosing one chooses a strong one.
 
 The cast stands as a blind throw to collide uncertainty with: the throw stands, the reading stays open.
 
@@ -82,7 +82,7 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~ ahu slot=`#/refuses`>>
 
-!! refuses ~ oracle-cast-untimed · oracle-cast-coins · oracle-cast-fresh-unminted · oracle-cast-record-torn · oracle-shelf-unknown · oracle-method-unrun · oracle-loop-unread
+!! refuses ~ oracle-cast-untimed · oracle-cast-coins · oracle-cast-fresh-unminted · oracle-cast-record-torn · oracle-shelf-unknown · oracle-method-unrun · oracle-record-unread
 
 ```memetic-wikitext
 <<has entity=`refusal` name=`oracle-cast-untimed` params=`cure/[[library.oracle.speaks at/<time>]] ~ the verb reads no clock; the caller names the time`>>
@@ -91,7 +91,7 @@ Testimony: the door checks; this slot grants nothing.
 <<has entity=`refusal` name=`oracle-cast-record-torn` params=`cure/[[tiddler.get.reads title/<cast>]] ~ the cast's title stands but reads as no cast`>>
 <<has entity=`refusal` name=`oracle-shelf-unknown` params=`cure/[[library.oracle.speaks by/e-jing]] ~ no shelf library/oracles/<kind>/ declares its method; the answer names the shelves that stand`>>
 <<has entity=`refusal` name=`oracle-method-unrun` params=`cure/[[library.oracle.speaks by/e-jing]] ~ the shelf declares a method the verb runs not yet; the answer names the shelves that stand`>>
-<<has entity=`refusal` name=`oracle-loop-unread` params=`cure/[[tiddler.get.reads title/lar:///library.oracle.speaks slot/#/loop]] ~ neither the carrier the stack seats nor the baked pack answers loop lines, so no act record lands`>>
+<<has entity=`refusal` name=`oracle-record-unread` params=`cure/[[tiddler.get.reads title/lar:///library.oracle.speaks slot/#/record]] ~ neither the carrier the stack seats nor the baked pack answers record lines, so no act record lands`>>
 ```
 
 <<~/ahu>>
@@ -109,11 +109,11 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<~ ahu slot=`#/loop`>>
+<<~ ahu slot=`#/record`>>
 
-!! loop ~ observe · orient · decide · act · hooko
+!! record ~ ground · question · figure · readings
 
-<<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/oracle-loop#/loop`>>
+<<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/oracle-loop#/record`>>
 
 <<~/ahu>>
 
@@ -175,6 +175,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;1cWLiVZJc0isbCPMXHUGJsM7RjsVqH2ZerUC8pT9YkE`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;d-l6i0qSso_ywHBGnyCyfDEaVcPmHnq-wZi8rTFEV-4`>>
 
 <<^ code=`&#x0004;` to=`?`>>

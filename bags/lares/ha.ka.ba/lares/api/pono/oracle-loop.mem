@@ -27,13 +27,13 @@ A cast records one consultation. A seat reaches for it where orient meets decide
 
 The house writes the record once, at the throw. The throw stands, the reading stays open: the coins collide with the seat's uncertainty and decide nothing.
 
-The operator approved the cast model (2026-11-26, trued 2026-12-17). The names of the pulls and the moves stay candidate until the operator rules them. The affordance `lar:///library.oracle.speaks` calls `#/loop` from its carrier (`lar:///library.oracle.speaks`), whatever oracle its shelf names.
+The operator approved the cast model (2026-11-26, trued 2026-12-17). The names of the pulls and the moves stay candidate until the operator rules them. The affordance `lar:///library.oracle.speaks` calls `#/record` from its carrier (`lar:///library.oracle.speaks`), whatever oracle its shelf names.
 
 <<~/ahu>>
 
-<<~ ahu slot=`#/loop`>>
+<<~ ahu slot=`#/record`>>
 
-!! loop ~ ground · question · figure · readings
+!! record ~ ground · question · figure · readings
 
 ```memetic-wikitext
 <<has entity=`slot` name=`#/ground` params=`fills/observe ~ the records, hashes and branches the seat stood on when it asked`>>
@@ -42,7 +42,7 @@ The operator approved the cast model (2026-11-26, trued 2026-12-17). The names o
 <<has entity=`slot` name=`#/readings` params=`fills/readings ~ every reading the shelf holds for the figure, each source credited`>>
 ```
 
-''Fills.'' `fills/observe` takes the ask's `observe=` pointers, `fills/uncertain` the ask's `uncertain=` words with its query, `fills/figure` the throw's facts, `fills/readings` every reading the wiki holds, each distinct text quoted once with every source's credit beneath it. A slot the ask left empty stays out of the record. `#/loop` carries the act shape every affordance carrier declares (api/pono/affordance#/loop).
+''Fills.'' `fills/observe` takes the ask's `observe=` pointers, `fills/uncertain` the ask's `uncertain=` words with its query, `fills/figure` the throw's facts, `fills/readings` every reading the wiki holds, each distinct text quoted once with every source's credit beneath it. A slot the ask left empty stays out of the record. `#/record` carries the shape of the record an act lands, as every affordance carrier declares it (api/pono/affordance#/record).
 
 The house lands the record once at the throw. The asking's id hashes asker, query, nonce, seed and coins, so the same query replays the standing cast; a replay names the uncertainty the record kept and never rewrites it.
 
@@ -90,12 +90,12 @@ Rote takes no move but one: say so, and let the throw seed free talk.
 
 <<~ loulou uri=`lar:///ha.ka.ba/lares/api/noosphere-boot#/ooda-ha`>>
 <<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/oracle`>>
-<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/loop`>>
+<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/record`>>
 <<~ loulou uri=`lar:///library.oracle.speaks`>>
 <<~ loulou uri=`lar:///ha.ka.ba/lares/library/oracles/e-jing/index`>>
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;3vpiDJlczxguHP_Xq29i-T1wNI-nlicF0eJ3iO2lA5g`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;BbpZDAsPZrNhHd1Hg0oZdOSS5NA2rRFfCEZ-DV7eGUE`>>
 
 <<^ code=`&#x0004;` to=`?`>>

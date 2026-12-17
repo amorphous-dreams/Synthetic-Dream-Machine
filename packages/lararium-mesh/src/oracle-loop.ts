@@ -3,11 +3,11 @@
  *
  * THE PROCEDURE LIVES IN THE CARRIER, never here. The affordance carrier (`lar:///library.oracle.speaks`,
  * tagged with its address `lar:///library.oracle.speaks`) calls the slot of the law that owns the procedure from its own
- * `#/loop` (`<<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/oracle-loop#/loop`>>`), and that slot's `has` lines name each
+ * `#/record` (`<<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/oracle-loop#/record`>>`), and that slot's `has` lines name each
  * slot in order and what the house fills there (`fills/`); the seat's talk-out runs in its own turn. This module reads those lines and fills what the ask and the throw carry; it names no slot of its own.
  *
- * THE STACK FIRST, THE PACK THE FLOOR (`loopOfRungs`). The carrier that answers the address over the caller's view (a working
- * layer's above canon's, the stable seat or the bare root) hands its `#/loop` lines first; where it answers none, the lines the
+ * THE STACK FIRST, THE PACK THE FLOOR (`recordOfRungs`). The carrier that answers the address over the caller's view (a working
+ * layer's above canon's, the stable seat or the bare root) hands its `#/record` lines first; where it answers none, the lines the
  * pack baked from canon stand. The rung that answered hands a receipt naming the carrier slot, its bag (`pack` for the floor)
  * and its base, so the act's answer names the carrier that shaped it.
  *
@@ -28,8 +28,8 @@ export const ORACLE_AFFORDANCE = "lar:///library.oracle.speaks";
 /** The carrier's canon seat: its bearing, the title canon rests it at; a working layer may seat one above it, at this title or at the older seat, and the stack's answers in its place. */
 export const ORACLE_CARRIER = "lar:///library.oracle.speaks";
 
-/** The slot a carrier declares its act shape in (`api/pono/affordance#/loop`). */
-export const LOOP_SLOT = "#/loop";
+/** The slot a carrier declares its act shape in (`api/pono/affordance#/record`). */
+export const RECORD_SLOT = "#/record";
 
 /** One `has` line as canon writes it: ``<<has entity=`E` name=`N` params=`k/v k/[[v w]] ~ tagline`>>``. */
 export interface HasLine {
@@ -64,14 +64,14 @@ export function kaheaTarget(text: string): { readonly uri: string; readonly slot
 }
 
 /** One slot, as its canon line names it. */
-export interface LoopSlot {
+export interface RecordSlot {
   readonly name: string;
   /** What the house fills there from the ask or the throw (`observe` · `uncertain` · `throw`), or null. */
   readonly fills: string | null;
 }
 
 /** The slots a loop's lines name, in the order canon writes them. */
-export function loopSlots(lines: readonly HasLine[]): LoopSlot[] {
+export function recordSlots(lines: readonly HasLine[]): RecordSlot[] {
   return lines.filter((r) => r.entity === "slot" && r.name.startsWith("#/")).map((r) => ({
     name: r.name,
     fills: r.params["fills"] ? r.params["fills"] : null,
@@ -86,14 +86,14 @@ export interface CarrierReceipt {
 }
 
 /** One rung a loop's shape may read from: the text that carries its lines, and the receipt naming where that text rested. */
-export interface LoopRung {
+export interface RecordRung {
   readonly text: string;
   readonly receipt: CarrierReceipt;
 }
 
 /** The slots a loop answered, and the receipt of the rung they came from. */
-export interface LoopRead {
-  readonly slots: readonly LoopSlot[];
+export interface RecordRead {
+  readonly slots: readonly RecordSlot[];
   readonly receipt: CarrierReceipt;
 }
 
@@ -101,16 +101,16 @@ export interface LoopRead {
  * The first rung whose lines name slots answers, in the order given (the caller's stack, then the pack's floor); null where
  * none does. A working-layer carrier's lines therefore shape the act record in canon's place, and an empty stack falls to the floor.
  */
-export function loopOfRungs(rungs: readonly LoopRung[]): LoopRead | null {
+export function recordOfRungs(rungs: readonly RecordRung[]): RecordRead | null {
   for (const rung of rungs) {
-    const slots = loopSlots(parseHasLines(rung.text));
+    const slots = recordSlots(parseHasLines(rung.text));
     if (slots.length > 0) return { slots, receipt: rung.receipt };
   }
   return null;
 }
 
 /** One reading as a door answered it. */
-export interface LoopReading {
+export interface CastReading {
   readonly title: string;
   readonly absent?: boolean;
   readonly caption?: string;
@@ -120,7 +120,7 @@ export interface LoopReading {
 }
 
 /** A reading's credit: its attribution and license, or its title where it names neither. */
-function creditOf(r: LoopReading): string {
+function creditOf(r: CastReading): string {
   return [r.attribution, r.license].filter((s): s is string => typeof s === "string" && s !== "").join(" · ") || r.title;
 }
 
@@ -131,7 +131,7 @@ export interface QuotedText { readonly caption: string; readonly text: string; r
  * The readings worth quoting: each distinct text once (the DOA and e-jing carry the same prose for most figures), with
  * EVERY source's credit kept beside it, since each quote rides with the attribution its page gives it.
  */
-export function quotedReadings(readings: readonly LoopReading[]): QuotedText[] {
+export function quotedReadings(readings: readonly CastReading[]): QuotedText[] {
   const byText = new Map<string, { caption: string; text: string; credits: string[] }>();
   for (const r of readings) {
     if (r.absent || typeof r.text !== "string" || r.text.trim() === "") continue;
@@ -149,8 +149,8 @@ export function quotedReadings(readings: readonly LoopReading[]): QuotedText[] {
  * source's credit riding as transclusions of the library tiddlers, so the cast holds no copy of the library's words. The ones
  * the wiki holds none of stay named.
  */
-export function readingsText(readings: readonly LoopReading[]): string {
-  const byText = new Map<string, { first: LoopReading; sources: LoopReading[] }>();
+export function readingsText(readings: readonly CastReading[]): string {
+  const byText = new Map<string, { first: CastReading; sources: CastReading[] }>();
   for (const r of readings) {
     if (r.absent || typeof r.text !== "string" || r.text.trim() === "") continue;
     const key = r.text.trim();
@@ -158,7 +158,7 @@ export function readingsText(readings: readonly LoopReading[]): string {
     if (held) held.sources.push(r); else byText.set(key, { first: r, sources: [r] });
   }
   const absent = readings.filter((r) => r.absent).map((r) => r.title);
-  const creditLine = (r: LoopReading): string => {
+  const creditLine = (r: CastReading): string => {
     const parts = [r.attribution ? `{{${r.title}!!attribution}}` : "", r.license ? `{{${r.title}!!license}}` : ""].filter((p) => p !== "");
     return `//${parts.length > 0 ? parts.join(" · ") : r.title}//`;
   };
@@ -184,12 +184,12 @@ export function throwText(cast: OracleCast): string {
 }
 
 /** What the ask carried and the house measured, the fills a loop's lines draw on. */
-export interface LoopFill {
+export interface CastFill {
   readonly observe: readonly string[];
   readonly uncertain: string;
   readonly asking: string;
   readonly cast: OracleCast;
-  readonly readings: readonly LoopReading[];
+  readonly readings: readonly CastReading[];
 }
 
 /** One slot as the house lands it: what the house filled. */
@@ -199,7 +199,7 @@ export interface FilledSlot {
 }
 
 /** Each slot filled from the ask and the throw; a slot the ask left empty stays out of the record. */
-export function fillLoop(slots: readonly LoopSlot[], fill: LoopFill): FilledSlot[] {
+export function fillRecord(slots: readonly RecordSlot[], fill: CastFill): FilledSlot[] {
   return slots.map((s) => {
     const parts: string[] = [];
     if (s.fills === "observe" && fill.observe.length > 0) parts.push(fill.observe.map((p) => `* ${p}`).join("\n"));

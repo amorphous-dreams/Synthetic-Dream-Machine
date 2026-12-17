@@ -11,7 +11,7 @@ import { CompositeStore } from "@lararium/mesh/composite-store";
 import { bagUri } from "@lararium/mesh/lar-uris";
 import { type Verb } from "@lararium/mesh/verb-tiddler";
 import { readingTitle } from "@lararium/mesh/oracle-cast";
-import { LOOP_SLOT, ORACLE_CARRIER, kaheaTarget, loopSlots, parseHasLines } from "@lararium/mesh/oracle-loop";
+import { RECORD_SLOT, ORACLE_CARRIER, kaheaTarget, recordSlots, parseHasLines } from "@lararium/mesh/oracle-loop";
 import { memeticWikitextDeserializer } from "../src/deserializer.js";
 import { MemoryTiddlerStore } from "../src/memory-store.js";
 import { makeOracleCastReactor } from "../src/oracle-cast-verb.js";
@@ -40,10 +40,10 @@ function shelfRecords(kind: string): Array<Record<string, string | string[]>> {
     carrierRecords(new URL(`${kind}/${f}`, SHELVES), `lar:///ha.ka.ba/lares/library/oracles/${kind}/${f.slice(0, -".mem".length)}`));
 }
 
-/** The loop canon the carrier calls, from the checkout's own files. */
-function loopRecords(): Array<Record<string, string | string[]>> {
+/** The record canon the carrier calls, from the checkout's own files. */
+function recordCanon(): Array<Record<string, string | string[]>> {
   const carrier = carrierRecords(new URL("../../../bags/lares/library.oracle.speaks.mem", import.meta.url), ORACLE_CARRIER);
-  const call = kaheaTarget(String(carrier.find((r) => r["title"] === `${ORACLE_CARRIER}${LOOP_SLOT}`)?.["text"] ?? ""))!;
+  const call = kaheaTarget(String(carrier.find((r) => r["title"] === `${ORACLE_CARRIER}${RECORD_SLOT}`)?.["text"] ?? ""))!;
   const law = carrierRecords(new URL(`../../../bags/lares/${call.uri.slice("lar:///".length)}.mem`, import.meta.url), call.uri);
   return [...carrier, ...law];
 }
@@ -66,9 +66,9 @@ describe.skipIf(wikiSkip)(`oracle-shelf-reaches-the-cast — each shelf the chec
   for (const kind of ["e-jing", "doa"]) {
     test(`RED: a cast by=${kind} lands its record, whose readings slot transcludes the ${kind} reading and renders the shelf's words`, async () => {
       const shelf = shelfRecords(kind);
-      const loop = loopRecords();
-      const slotNames = loopSlots(parseHasLines(String(loop.find((r) => String(r["title"]).endsWith(LOOP_SLOT) && r["title"] !== `${ORACLE_CARRIER}${LOOP_SLOT}`)?.["text"] ?? ""))).map((s) => s.name);
-      const engine = await bootTestWiki({ tiddlers: [...loop, ...shelf, { title: WORKING_POINTER, text: DAEMON }] });
+      const record = recordCanon();
+      const slotNames = recordSlots(parseHasLines(String(record.find((r) => String(r["title"]).endsWith(RECORD_SLOT) && r["title"] !== `${ORACLE_CARRIER}${RECORD_SLOT}`)?.["text"] ?? ""))).map((s) => s.name);
+      const engine = await bootTestWiki({ tiddlers: [...record, ...shelf, { title: WORKING_POINTER, text: DAEMON }] });
       const composite = new CompositeStore();
       composite.addLayer({ bagId: DAEMON, store: new MemoryTiddlerStore(DAEMON), writable: true });
       // NO PACK: the vessel's daemon registers the verb with no `packed` source since the pack burned; the stack answers alone.

@@ -30,9 +30,9 @@ describe("bands ride the has line", () => {
   test("a has line already naming a band takes none twice; a cast naming its own carrier still takes the band", () => {
     const named = stampAnswer({ has: "<<~ has name=`x` params=`band/asks hand/operator`>>", band: "asks" }, "a", RECEIPT);
     expect(String(named["has"]).match(/band\//g)).toHaveLength(1);
-    const cast = stampAnswer({ has: "<<~ has name=`c` params=`n/1`>>", carrier: { carrier: "slot#/loop", bag: "b", base: "h" } }, "a", RECEIPT);
+    const cast = stampAnswer({ has: "<<~ has name=`c` params=`n/1`>>", carrier: { carrier: "slot#/record", bag: "b", base: "h" } }, "a", RECEIPT);
     expect(cast["has"]).toBe("<<~ has name=`c` params=`n/1 band/answered`>>");
-    expect(cast["carrier"]).toEqual({ carrier: "slot#/loop", bag: "b", base: "h" });
+    expect(cast["carrier"]).toEqual({ carrier: "slot#/record", bag: "b", base: "h" });
   });
 
   test("a seat run past the registry rides the has line once, before the tagline; a has line naming its seat keeps it", () => {

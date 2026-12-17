@@ -916,7 +916,7 @@ export type VoiceSeat = "registry" | "host" | "seat";
  * A has line already standing takes the params before its tagline; an answer with none gains one naming the address.
  */
 export function stampAnswer(answer: Record<string, unknown>, address: string, receipt: CallReceipt, seat: VoiceSeat = "registry"): Record<string, unknown> {
-  // AN ANSWER THAT ALREADY NAMES ITS CARRIER (the cast names the `#/loop` slot that shaped it) keeps its own, the finer receipt;
+  // AN ANSWER THAT ALREADY NAMES ITS CARRIER (the cast names the `#/record` slot that shaped it) keeps its own, the finer receipt;
   // its has line still takes the band.
   const named = typeof answer["carrier"] === "object" && answer["carrier"] !== null;
   const band = bandOf(answer);
