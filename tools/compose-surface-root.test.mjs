@@ -406,3 +406,103 @@ test("parent-mounted CLI paths follow package replacement", () => {
     }
   } finally { rmSync(root, { recursive: true, force: true }); }
 });
+
+/**
+ * EVERY IMAGE VOLUME MEETS A MOUNT. The vessel image declares a VOLUME at each class an unmounted run must never write into
+ * its layers; Docker mints a fresh anonymous volume for each declared path a container leaves unmounted, and a recreate
+ * leaves the prior one dangling. So each service running that image (its own `image:`, the `<<: *vessel` merge, or an alias
+ * of a stanza that carries one) meets every declared VOLUME with a bind, a named volume or a tmpfs.
+ *
+ * One stanza's body lines, with the alias of an anchored stanza (`pulama-b: *pulama-keeper`) read through to that stanza.
+ */
+function stanzaBody(text, name) {
+  const lines = text.split("\n");
+  let i = lines.findIndex((l) => new RegExp(`^(  )?${name}:(\\s+[&*][\\w-]+)?\\s*$`).test(l));
+  if (i < 0) return null;
+  const alias = /:\s+\*([\w-]+)\s*$/.exec(lines[i])?.[1];
+  if (alias !== undefined) i = lines.findIndex((l) => new RegExp(`^\\s*[\\w.-]+:\\s+&${alias}\\s*$`).test(l));
+  const indent = /^\s*/.exec(lines[i])[0].length;
+  const body = [];
+  for (let j = i + 1; j < lines.length; j++) {
+    const l = lines[j];
+    if (l.trim() === "" || l.trim().startsWith("#")) continue;
+    if (/^\s*/.exec(l)[0].length <= indent) break;
+    body.push(l);
+  }
+  return body;
+}
+
+/** The lines one key of a stanza body holds beneath it, or null where the body names no such key. */
+function keyLines(body, key) {
+  const keyIndent = /^\s*/.exec(body[0] ?? "")[0].length;
+  const at = body.findIndex((l) => /^\s*/.exec(l)[0].length === keyIndent && new RegExp(`^\\s*${key}:`).test(l));
+  if (at < 0) return null;
+  const out = [];
+  for (let j = at + 1; j < body.length && /^\s*/.exec(body[j])[0].length > keyIndent; j++) out.push(body[j]);
+  return out;
+}
+
+/** Every path one service mounts (volume and bind targets, `*anchor` volume items, tmpfs paths), with the image it runs. */
+export function serviceMounts(text, service) {
+  const body = stanzaBody(text, service);
+  if (body === null) return null;
+  const merged = /^\s*<<:\s*\*([\w-]+)\s*$/m.exec(body.join("\n"))?.[1];
+  const anchorName = merged === undefined ? undefined : new RegExp(`^([\\w.-]+):\\s+&${merged}\\s*$`, "m").exec(text)?.[1];
+  const base = anchorName === undefined ? null : stanzaBody(text, anchorName);
+  const own = (key) => keyLines(body, key) ?? (base ? keyLines(base, key) : null) ?? [];
+  const image = /^\s*image:\s*(.*)$/m.exec([...body, ...(base ?? [])].join("\n"))?.[1]?.trim() ?? null;
+  const targets = [];
+  for (const line of own("volumes")) {
+    const target = /^\s*(?:-\s*)?target:\s*(\S+)/.exec(line)?.[1];
+    if (target) { targets.push(target); continue; }
+    const ref = /^\s*-\s*\*([\w-]+)\s*$/.exec(line)?.[1];
+    if (ref) {
+      const rest = text.slice(text.search(new RegExp(`-\\s*&${ref}\\s*\\n`)));
+      const t = /\n\s*target:\s*(\S+)/.exec(rest)?.[1];
+      if (t) targets.push(t);
+      continue;
+    }
+    const short = /^\s*-\s*["']?[^\s:"']+:(\/[^\s:"']*)/.exec(line)?.[1];
+    if (short) targets.push(short);
+  }
+  for (const line of own("tmpfs")) {
+    const path = /^\s*-\s*["']?(\/[^\s:"']*)/.exec(line)?.[1];
+    if (path) targets.push(path);
+  }
+  return { image, targets };
+}
+
+/** The paths the Dockerfile's VOLUME instructions declare. */
+export function imageVolumes(dockerfile) {
+  return [...dockerfile.matchAll(/^VOLUME\s+(.+)$/gm)].flatMap((m) =>
+    m[1].trim().startsWith("[") ? JSON.parse(m[1]) : m[1].trim().split(/\s+/));
+}
+
+/** Each unmet image VOLUME, as `<service> leaves <path>`, across every surface service that runs the vessel image. */
+export function unmetImageVolumes(text, dockerfile) {
+  const lines = text.split("\n").filter((l) => l.trim() !== "" && !l.trim().startsWith("#"));
+  const services = keyLines(lines.slice(lines.indexOf("services:")), "services")
+    .map((l) => /^  ([\w.-]+):/.exec(l)?.[1]).filter(Boolean);
+  const declared = imageVolumes(dockerfile);
+  const unmet = [];
+  for (const service of services) {
+    const mounts = serviceMounts(text, service);
+    if (!mounts?.image?.includes("LARES_IMAGE")) continue;
+    for (const path of declared) if (!mounts.targets.includes(path)) unmet.push(`${service} leaves ${path}`);
+  }
+  return unmet;
+}
+
+test("no service running the vessel image leaves an image VOLUME unmounted, so a recreate mints no anonymous volume", () => {
+  const text = readFileSync(COMPOSE, "utf8");
+  const reached = ["lares", "pulama", "pulama-b", "offline", "herm"].filter((s) => serviceMounts(text, s)?.image?.includes("LARES_IMAGE"));
+  assert.deepEqual(reached, ["lares", "pulama", "pulama-b", "offline", "herm"], "the scan reads every service that runs the vessel image");
+  assert.ok(imageVolumes(readFileSync(DOCKERFILE, "utf8")).length > 0, "the scan reads the image's VOLUME lines");
+  assert.deepEqual(unmetImageVolumes(text, readFileSync(DOCKERFILE, "utf8")), []);
+});
+
+test("CONTROL: an image VOLUME no service mounts reads red in every service running the image", () => {
+  const planted = readFileSync(DOCKERFILE, "utf8").replace("VOLUME /workspace", "VOLUME /workspace\nVOLUME /lar/library");
+  assert.deepEqual(unmetImageVolumes(readFileSync(COMPOSE, "utf8"), planted).filter((u) => u.endsWith("/lar/library")),
+    ["lares leaves /lar/library", "pulama leaves /lar/library", "pulama-b leaves /lar/library", "offline leaves /lar/library", "herm leaves /lar/library"]);
+});

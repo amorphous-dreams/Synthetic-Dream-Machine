@@ -424,9 +424,13 @@ services:
       - type: volume
         source: lares-pulama-device
         target: /pulama/device
+    # The image declares /lar/sensoriums and /workspace as volumes; the keeper reads neither class, so a tmpfs meets each and a
+    # recreate mints no anonymous volume (tools/compose-surface-root.test.mjs).
     tmpfs:
       - /tmp:mode=1777
       - /lar/run:mode=1777
+      - /lar/sensoriums:mode=1777
+      - /workspace:mode=1777
     network_mode: none
     read_only: true
     cap_drop: [ALL]
