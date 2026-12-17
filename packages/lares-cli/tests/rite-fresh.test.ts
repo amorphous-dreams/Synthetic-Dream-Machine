@@ -48,7 +48,7 @@ describe("freshRite: the rite hands a raise to code built from the head it raise
     expect(h.builds()).toBe(1);
     expect(h.ran).toEqual([{ tree: RELEASE, head: HEAD }]);
     expect(a).toMatchObject({ act: "handed", code: 0, root: RELEASE });
-    expect(h.said.join("\n")).toMatch(/built from other source than cccccccccccc holds/);
+    expect(h.said.join("\n")).toMatch(/came from other source than cccccccccccc holds/);
   });
 
   it("a checkout that cuts no release (a linked worktree) runs again from its own build", async () => {

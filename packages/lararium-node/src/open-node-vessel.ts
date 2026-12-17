@@ -5303,7 +5303,7 @@ async function prepareNodeBootOn(
       const a = args as Record<string, unknown>;
       const bagUrl = typeof a["bagUrl"] === "string" ? a["bagUrl"] : "";
       const named = typeof a["doc"] === "string" && a["doc"].length > 0 ? [documentIdOfUrl(a["doc"]) ?? a["doc"]] : null;
-      if (!bagUrl && !named) throw new Error("args.bagUrl (or args.doc) is required");
+      if (!bagUrl && !named) throw new Error("bag-load-measure needs args.bagUrl (or args.doc)");
       const docs = named ?? [...new Set(bagDocsOf(bagUrl).filter((d): d is string => typeof d === "string" && d.length > 0))];
       const ledger = engineRaiseLedger()?.read() ?? null;
       const roads = a["roads"] === "none" ? [] : loadRoadsOf(a["roads"]);
