@@ -5,8 +5,9 @@
  * own (`lares-host-core.mjs`), the event off the input (Copilot hands none, so its seat names it as the first argument).
  *
  *   PostToolUse       the ewer pours (`tools/ewer-pour.mjs`, where the checkout carries it) and the body HEARS
- *                     (`lares-hear-core.mjs`): what moved on its stream, its shrine's #/intent and #/kulana and its inbox,
- *                     handed as ONE block beside the pour; nothing moved, nothing handed. Post, never Pre: Pre runs before a
+ *                     (`lares-hear-core.mjs`): what moved on its stream, its sibling streams, its shrine's #/intent and
+ *                     #/kulana and its inbox (the one msg shape), handed as ONE block beside the pour; nothing moved, nothing
+ *                     handed; the call's own words keep its own ah from echoing back. Post, never Pre: Pre runs before a
  *                     call the model already chose and reads as a gate on every call; Post lands where the next choice forms.
  *   UserPromptSubmit  the same hearing, for the gap between turns.
  *   Stop              a pending count alone (`systemMessage`), the cursor unmoved; it never blocks the stop.
@@ -18,7 +19,7 @@ import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { contextAnswer, eventOf, hostOf, noticeAnswer, sessionOf } from "./lares-host-core.mjs";
-import { hearOnce, pendingLine, summonedOf } from "./lares-hear-core.mjs";
+import { hearOnce, pendingLine, saidOf, summonedOf } from "./lares-hear-core.mjs";
 import { hookInput } from "./lares-spirit-core.mjs";
 
 /** One door call's ceiling; the item's timeout (20 s) holds the reads, the write and the ewer's pour. */
@@ -31,13 +32,16 @@ function door(argv) {
   try { const answer = JSON.parse(out.stdout); return answer?.ok === true ? answer.data : null; } catch { return null; }
 }
 
+/** The fields a hearing reads beside each record's text: the one msg shape's. */
+const READ_FIELDS = "msg-to,msg-from,listenable,subscribable,caused-by,place";
+
 /** The live doors hearing reads and writes through. */
 export const liveDoors = {
+  // A filter read carries the text at arc and only the fields it names: the msg shape's fields ride named.
   read: (filter, recipe) => {
-    const data = door(["get", `filter=${filter}`, "aperture=arc", "json=true", ...(recipe ? [`recipe=${recipe}`] : [])]);
-    return data === null ? null : Object.fromEntries((data.entries ?? []).map((e) => [e.title, String(e.fields?.text ?? "")]));
+    const data = door(["get", `filter=${filter}`, "aperture=arc", `fields=${READ_FIELDS}`, "json=true", ...(recipe ? [`recipe=${recipe}`] : [])]);
+    return data === null ? null : Object.fromEntries((data.entries ?? []).map((e) => [e.title, { ...(e.fields ?? {}), text: String(e.fields?.text ?? "") }]));
   },
-  title: (title, recipe) => door(["get", `title=${title}`, "aperture=arc", "json=true", ...(recipe ? [`recipe=${recipe}`] : [])])?.tiddler?.fields ?? null,
   write: (title, text, recipe) => { door(["put", `title=${title}`, `text=${text}`, "json=true", ...(recipe ? [`recipe=${recipe}`] : [])]); },
 };
 
@@ -64,7 +68,9 @@ export async function hear(input, env, argv, deps = { doors: liveDoors, ewer: ew
   }
   if (event !== "PostToolUse" && event !== "UserPromptSubmit") return null;
   const poured = event === "PostToolUse" ? await deps.ewer(sessionOf(input)) : null;
-  const { block } = hearOnce(at, deps.doors, { skip: (title) => poured !== null && poured.includes(title) });
+  // THE CALL'S OWN WORDS: a line this very call landed in the stream reads as this body's own ah, never heard back.
+  const said = event === "PostToolUse" ? saidOf(input) : "";
+  const { block } = hearOnce(at, deps.doors, { said, skip: (title) => poured !== null && poured.includes(title) });
   const parts = [poured, block].filter((p) => p !== null);
   return parts.length === 0 ? null : contextAnswer(host, event, parts.join("\n\n"));
 }

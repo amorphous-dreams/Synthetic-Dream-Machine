@@ -3,7 +3,7 @@
  * Anchor: lar:///ha.ka.ba/memory/rulings/who-at-island#/islands
  */
 import { describe, expect, it } from "vitest";
-import { ISLAND_KEY, islandBookOf, islandBookOfRecords, islandKeyOf, islandLabelOf, islandLabelTitle, type IslandGroup } from "../src/island.js";
+import { ISLAND_KEY, ISLAND_RING_TITLE, WORN_OWNER, derivedIslandLabels, islandBookOf, islandBookOfRecords, islandKeyOf, islandLabelOf, islandLabelTitle, islandRingOf, islandRingRecord, type IslandGroup } from "../src/island.js";
 import { makePersonaGroupIdentityRing } from "../src/persona-group-ring.js";
 import { HOME_SPACE, ISLAND_LABELS_FILTER, spaceOfIsland } from "../src/shrine-pin.js";
 import * as Pin from "../src/shrine-pin.js";
@@ -101,5 +101,54 @@ describe("the island book rests as records, keyed by (owner, slug)", () => {
     });
     expect(book.petnames()).toEqual(["forge", "referees"]);
     expect(() => islandBookOf({ labels: { forge: "forge" }, cabals: { forge: { space: "x", groupId: cabal } } })).toThrow(/island-petname-twice/);
+  });
+});
+
+describe("the book wires what stands (island.book.wires-what-stands)", () => {
+  it("THE RING RESTS AS A RECORD: the vessel's ring group, laid as `islands/ring`, keys every label no other group claims", () => {
+    const ring = islandRingRecord(FLEET);
+    expect(ring.title).toBe(ISLAND_RING_TITLE);
+    expect(islandLabelOf(ring), "the ring binds no label").toBeNull();
+    const book = islandBookOfRecords([...SHIPPED, ring]);
+    expect(book.islandOf("forge")).toEqual({ petname: "forge", space: "forge", group: FLEET, key: islandKeyOf(FLEET, "forge") });
+    expect(book.spaceOf(islandKeyOf(FLEET, "default"))).toBe("default");
+    // the record road and the live ring read one key: a Node seat holding the vessel's ring answers the same book
+    expect(islandBookOfRecords(SHIPPED, { ring: ringOf(FLEET.id) }).islands).toEqual(book.islands);
+    expect(islandRingOf({ title: ISLAND_RING_TITLE, "group-kind": "realm", "group-id": FLEET.id }), "a malformed ring keys nothing").toBeNull();
+  });
+  it("CABALS REACH THE BOOK: a label naming its cabal group keys by that group, ring or no ring", () => {
+    const cabal = "c3".repeat(32);
+    const referees = rec("elyncia", "referee", { petname: "referees", "group-kind": "cabal-group", "group-id": cabal });
+    const group = { kind: "cabal-group", id: cabal } as const;
+    for (const book of [islandBookOfRecords([...SHIPPED, referees]), islandBookOfRecords([...SHIPPED, referees, islandRingRecord(FLEET)])]) {
+      expect(book.islandOf("referees")).toEqual({ petname: "referees", space: "referee", group, key: islandKeyOf(group, "referee") });
+      expect(book.spaceOf(islandKeyOf(group, "referee"))).toBe("referee");
+    }
+    expect(islandLabelOf(rec("elyncia", "referee", { "group-kind": "cabal-group", "group-id": "" })), "a torn group binds nothing").toBeNull();
+  });
+  it("THE HANDLE BOOK READS THROUGH who@: a label naming a handle petname answers `<who>@<slug>`; an unknown who stays out of reach", () => {
+    const kwln = rec("kaimana", "kwln", { petname: "kwln-home", who: "kaimana", nym: `handle-${"d4".repeat(32)}` });
+    const book = islandBookOfRecords([...SHIPPED, kwln]);
+    expect(book.spaceOf("kaimana@kwln")).toBe("kwln");
+    expect(book.spaceOf("kaimana:kaimana@kwln")).toBe("kwln");
+    expect(book.spaceOf("stranger@kwln")).toBeNull();
+    expect(islandLabelOf(kwln)).toMatchObject({ who: "kaimana", nym: `handle-${"d4".repeat(32)}` });
+    const ref = Pin.streamRefOf("lar://kaimana@kwln/ha.ka.ba/shrine/spirit/iris-sprite-awakens/one.two.three");
+    expect(ref?.island, "streamRefOf reads the who@ form").toBe("kaimana@kwln");
+    expect(spaceOfIsland(ref!.island, "default", book)).toBe("kwln");
+  });
+  it("A FOREIGN LABEL TAKES ITS OWN WORD: `kahu/default` with no petname answers `kahu-default`, and `default` stays the worn face's", () => {
+    const foreign = { title: islandLabelTitle("kahu", "default"), owner: "kahu", slug: "default" };
+    const book = islandBookOfRecords([foreign, ...SHIPPED]);
+    expect(book.islandOf("default")).toMatchObject({ petname: "default", space: "default" });
+    expect(book.petnames()).toEqual(["default", "forge", "kahu-default"]);
+    expect(book.spaceOf("kahu:default")).toBe("default");
+  });
+  it("THE VESSEL DERIVES A LABEL PER RECIPE: herm and kahu gain theirs; default, forge, the daemon slug and authored words do not", () => {
+    const derived = derivedIslandLabels(["lares", "herm", "forge", "default", "daemon", "kahu", "herm"], [...SHIPPED, rec("house", "lares")]);
+    expect(derived.map((r) => r.title)).toEqual([islandLabelTitle(WORN_OWNER, "herm"), islandLabelTitle(WORN_OWNER, "kahu")]);
+    const book = islandBookOfRecords([...SHIPPED, ...derived]);
+    expect([book.spaceOf("herm"), book.spaceOf("kahu"), book.spaceOf("worn:herm")]).toEqual(["herm", "kahu", "herm"]);
+    expect(derivedIslandLabels(["herm"], [...SHIPPED, ...derived]), "a derivation over its own labels derives nothing more").toEqual([]);
   });
 });

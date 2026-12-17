@@ -32,6 +32,7 @@ import { TIDDLER_CALL_SEATS, tiddlerCallSource } from "../src/tiddler-verbs.js";
 import { ORACLE_CALL_SEATS } from "../src/oracle-cast-verb.js";
 import { FORGE_CALL_SEATS } from "../src/forge-ash-list-verb.js";
 import { MSG_CALL_SEATS, birthHashOf, makeMsgReactor } from "../src/msg-verbs.js";
+import { shrineMsgTitle } from "../src/msg-wire.js";
 import { STREAM_STAGE } from "../src/stream-entries.js";
 import { CallRefusal, IRIS_SHRINE, callFaceOf, callReaderOf, hostHandled, type CallFloor, type MacroCallParse } from "../src/modules/call.js";
 import { skinLines } from "../src/affordance-read.js";
@@ -3293,6 +3294,23 @@ describe.skipIf(wikiSkip)(`msg lands an entry; a stream takes a root${skipNote}`
     expect(String(first["title"])).toMatch(/^lar:\/\/\/ha\.ka\.ba\/memory\/stream\/skein-[0-9a-f]{8}-/);
     expect(first).toMatchObject({ root: "lar:///ha.ka.ba/memory/stream/skein", founded: true, prev: null });
     expect(r.fieldsOf("lar:///ha.ka.ba/memory/stream/skein")).toMatchObject({ stream: "skein" });
+  });
+
+  test("ONE ROAD: a msg to a pet lands its entry alone (to · from), naming where the wire pass delivers; the door writes nothing at the shrine", async () => {
+    const r = await msgRig();
+    const from = "lar://forge/ha.ka.ba/shrine/spirit/iris-sprite-awakens/ewer.pours.every-breath";
+    const sent = await r.msg({ stream: "iris-sprite-awakens", from, to: "vulcan-sprite-awakens", about: "lar:///ha.ka.ba/lares/templates/waking-card", note: "the ewer pours sibling ahs, msgs and shrine moves" });
+    expect(sent["delivers"]).toBe(shrineMsgTitle("vulcan-sprite-awakens", from, String(sent["title"])));
+    expect(r.fieldsOf(String(sent["title"]))).toMatchObject({ stream: "iris-sprite-awakens", to: "vulcan-sprite-awakens", from });
+    expect(await r.titles("[prefix[lar:///ha.ka.ba/shrine/spirit/]]")).toHaveLength(0);
+    // No `from=`: the entry names none, and the wire reads the writer's shrine.
+    const bare = await r.msg({ stream: "skein", to: "tern", note: "a word to tern" });
+    expect(bare["delivers"]).toBe(shrineMsgTitle("tern", "lar:///ha.ka.ba/shrine/spirit/skein", String(bare["title"])));
+    expect(r.fieldsOf(String(bare["title"]))?.["from"]).toBeUndefined();
+    // A beat (no to) and a branch address name no delivery.
+    expect((await r.msg({ stream: "skein", note: "a thought to self" }))["delivers"]).toBeUndefined();
+    expect((await r.msg({ stream: "skein", to: "github.com/amorphous-dreams/Synthetic-Dream-Machine@develop", note: "wave: x" }))["delivers"]).toBeUndefined();
+    await expect(r.msg({ stream: "skein", from: "not an address", to: "tern", note: "x" })).rejects.toMatchObject({ reason: "from-malformed" });
   });
 
   test("RED: a msg with to lands beside its cross-stream re; the writer's panel rides as fields, the carry as mu", async () => {

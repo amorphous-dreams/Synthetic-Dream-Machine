@@ -650,3 +650,14 @@ export function pathMAsk(ask: ReturnType<typeof islandEventAsk>, presenter: stri
   if (named.length === 0 || named.some(([k, v]) => !PATH_M_FIELDS.has(k) || typeof v !== "string")) return null;
   return { ...ask, requestedBy: presenter, origin: "channel" };
 }
+
+/**
+ * THE ONE READING EVERY VESSEL GIVES A POOL ISLAND'S EVENT: the ask `islandEventAsk` reads, with Path M's crossing presented as the
+ * worn face (`0x<atom key>`, `pathMAsk`). The node vessel and the browser vessel both place what this answers, so a crossing a
+ * browser-booted island fires lands at the far space as it does from a node, and reads `crossed` there, never `fired` alone.
+ * A vessel that wears no face (`wornAtomKey` null) places the ask as the island named it.
+ */
+export function islandEventPlaced(listenable: string, payload: Record<string, unknown>, wornAtomKey: string | null | undefined): ReturnType<typeof islandEventAsk> {
+  const read = islandEventAsk(listenable, payload as Parameters<typeof islandEventAsk>[1]);
+  return pathMAsk(read, wornAtomKey ? `0x${wornAtomKey.replace(/^0x/, "")}` : "") ?? read;
+}

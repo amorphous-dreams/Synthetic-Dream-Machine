@@ -22,6 +22,12 @@ export function summonedStream(env: Readonly<Record<string, string | undefined>>
   return pet;
 }
 
+/** The address of the stream a summons started this process under (`<pet>@<address>`), or null where none rides whole. */
+export function summonedAddress(env: Readonly<Record<string, string | undefined>>): string | null {
+  const [, address, extra] = split(env);
+  return summonedStream(env) === null || address === undefined || extra > 0 ? null : address;
+}
+
 /**
  * The stream this body serves, read off its address: its title, its island, and the space this vessel runs to reach it; null where
  * none rides, or where its island stands out of the book's reach. The authority names a space, never a realm: with a `book` (its

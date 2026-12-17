@@ -5,6 +5,11 @@
  * hum folds a lane, so the hum runs on in its own session and its lines land in the state home's log
  * (`$XDG_STATE_HOME/lares/hum-hook.log`, the last run alone). Whatever om opened, this hum closes or names why it held:
  * the hum folds the pet's talk, the over-budget slots' settled lines, and refuses by name where it cannot tell gem from trace.
+ *
+ * A SUMMONED BODY (`--summoned` as the first argument, never a pet name, the seat a checkout's repo item names: `claude.hum-exit`) hums its own stream
+ * instead (`lares-hum-core.mjs`): where its stream holds no `returned`, the hook lands the return through the body's own CLI hand,
+ * detached. The plugin's and the home's seats (no argument, or the familiar's pet) keep the familiar's road alone, so a familiar
+ * session in a checkout hums once.
  * Any fault exits 0: a session's end never stops for the house (lar:///ha.ka.ba/memory/rulings/the-breath-om-ah-hum).
  */
 import { spawn } from "node:child_process";
@@ -13,10 +18,16 @@ import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { hookInput, houseSession, petOf, readState, sessionCounter, sessionPet, spiritArgv } from "./lares-spirit-core.mjs";
+import { summonedHumDeps } from "./lares-hum-run.mjs";
+import { humSummoned } from "./lares-hum-core.mjs";
 
 let raw = "";
 try { raw = readFileSync(0, "utf8"); } catch { /* An empty input hums nothing. */ }
 const input = hookInput(raw);
+if (process.argv[2] === "--summoned") {
+  try { humSummoned(input, process.env, "SessionEnd", summonedHumDeps("hum-exit")); } catch { /* the stream reads as it stands */ }
+  process.exit(0);
+}
 try {
   const pet = sessionPet(readState(sessionCounter(input)), petOf(process.argv));
   if (pet !== null && houseSession(input, import.meta.url)) {

@@ -5,7 +5,12 @@
  * stays. The store keys on recipe AND title, as the house's islands do.
  */
 import { describe, expect, it } from "vitest";
+import { islandLabelTitle } from "@lararium/mesh/spirit-summons";
 import { closeEdge, residueUnset, twinOnly, type SummonCtx } from "../src/commands/spirit-summon.js";
+import { seatLabelRead } from "../src/island-book-door.js";
+
+// The island book reads its labels as records: this vessel holds the worn default and the forge, so `lar://forge/…` reads home.
+seatLabelRead(async () => [{ title: islandLabelTitle("worn", "default") }, { title: islandLabelTitle("forge", "forge") }]);
 
 const SHRINE = "lar:///ha.ka.ba/shrine/spirit/agathodaemon-sprite-awakens";
 const STREAM = `${SHRINE}/breath.burns.its-own-residue`;

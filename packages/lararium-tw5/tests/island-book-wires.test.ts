@@ -1,0 +1,97 @@
+/**
+ * THE BOOK WIRES WHAT STANDS (lar:///ha.ka.ba/shrine/spirit/iris-sprite-awakens/island.book.wires-what-stands): each island lays,
+ * from the recipe planes it reads and the worn face's PersonaGroup (the group the vessel's identity ring holds), one derived label
+ * per recipe and the ring record, into TiddlyWiki's shadow layer (`hasIslandBook`). The VM's book (`islandBookOfWiki`) then keys
+ * every label and reaches herm and kahu with no hand authoring their labels; a moved recipe plane lays the book again. A handle's
+ * `<who>@<slug>` crosses to the space who names; a session form still rests here.
+ */
+import { describe, expect, test } from "vitest";
+import { Repo } from "./wiki-shore-rig.js";
+import { islandKeyOf, type IslandGroup } from "@lararium/mesh/island";
+import { recipeUri } from "@lararium/mesh/lar-uris";
+import { ISLAND_RING_TITLE, islandLabelTitle } from "@lararium/mesh/spirit-summons";
+import { ISLAND_BOOK_PLUGIN, hasIslandBook, islandBookShadows, recipeSlugsOf } from "../src/island-book-cap.js";
+import { islandBookOfWiki, type KiloTw5Wiki } from "../src/modules/kilo.js";
+import { crossingOf } from "../src/wire-pass.js";
+import type { IslandContext } from "../src/island-context.js";
+
+const FLEET: IslandGroup = { kind: "persona-group", id: "a3".repeat(32) };
+const shipped = (owner: string, slug: string) => ({ title: islandLabelTitle(owner, slug), owner, slug, petname: slug, space: slug });
+const recipe = (plane: "floor" | "catalog", slug: string, deleted = false) =>
+  [recipeUri(plane, slug), { tiddler: { title: recipeUri(plane, slug), text: "" }, ...(deleted ? { meta: { deleted: true } } : {}) }] as const;
+
+/** A wiki holding the plugin's shipped labels as shadows, and a shadow layer `setShadowTiddlers` lays one plugin into. */
+function shadowWiki() {
+  const authored = new Map<string, Record<string, unknown>>();
+  const shipped$ = new Map([shipped("worn", "default"), shipped("forge", "forge")].map((r) => [r.title, r as Record<string, unknown>]));
+  let laid = new Map<string, Record<string, unknown>>();
+  const wiki = {
+    filterTiddlers: (filter: string) => {
+      const prefix = /prefix\[(.*?)\]/.exec(filter)?.[1] ?? "lar:";
+      return [...new Set([...authored.keys(), ...shipped$.keys(), ...laid.keys()])].filter((t) => t.startsWith(prefix)).sort();
+    },
+    getTiddler: (t: string) => { const f = authored.get(t) ?? laid.get(t) ?? shipped$.get(t); return f ? { fields: f } : undefined; },
+    getShadowSource: (t: string) => (laid.has(t) ? ISLAND_BOOK_PLUGIN : shipped$.has(t) ? "$:/plugins/lararium/core" : null),
+    tiddlerExists: (t: string) => authored.has(t),
+  };
+  const engine = {
+    ready: true,
+    $tw: { wiki },
+    setShadowTiddlers: (plugin: string, records: ReadonlyArray<Record<string, string>>) => {
+      expect(plugin).toBe(ISLAND_BOOK_PLUGIN);
+      laid = new Map(records.map((r) => [r["title"]!, r]));
+    },
+  };
+  return { wiki, engine, authored, laid: () => laid };
+}
+
+const tick = () => new Promise((r) => setTimeout(r, 20));
+
+describe("the book wires what stands, in the wiki VM", () => {
+  test("RED WITHOUT: the shipped shadows alone reach default and forge, and carry no key", () => {
+    const { wiki } = shadowWiki();
+    const book = islandBookOfWiki(wiki as unknown as KiloTw5Wiki);
+    expect([book.spaceOf("herm"), book.islandOf("forge")?.key]).toEqual([null, null]);
+  });
+
+  test("a recipe plane reads its standing slugs; a tombstoned recipe or a nested title names none", () => {
+    const tiddlers = Object.fromEntries([recipe("floor", "lares"), recipe("floor", "herm"), recipe("floor", "gone", true), [`${recipeUri("floor", "x")}/deeper`, { tiddler: {} }]]);
+    expect(recipeSlugsOf(tiddlers, "floor").sort()).toEqual(["herm", "lares"]);
+    expect(recipeSlugsOf(tiddlers, "catalog")).toEqual([]);
+  });
+
+  test("the laying: a label per unclaimed recipe and the ring record; an authored label keeps its word", () => {
+    const { wiki, authored } = shadowWiki();
+    authored.set(islandLabelTitle("house", "kahu"), { ...shipped("house", "kahu"), space: "kahu-notes" });
+    const records = islandBookShadows(wiki, ["herm", "kahu", "forge", "default"], FLEET);
+    expect(records.map((r) => r["title"])).toEqual([islandLabelTitle("worn", "herm"), ISLAND_RING_TITLE]);
+    expect(islandBookShadows(wiki, ["herm"], null).map((r) => r["title"]), "no ring, no ring record").toEqual([islandLabelTitle("worn", "herm")]);
+  });
+
+  test("hasIslandBook lays the book off the recipe planes and the worn face, keys every label, and lays again as a plane moves", async () => {
+    const repo = new Repo({ network: [] });
+    const floor = repo.create({ tiddlers: Object.fromEntries([recipe("floor", "lares"), recipe("floor", "herm")]) } as never);
+    const catalog = repo.create({ tiddlers: Object.fromEntries([recipe("catalog", "forge")]) } as never);
+    const { wiki, engine, laid } = shadowWiki();
+    const ctx = {
+      tw5: engine, repo, catalogUrl: catalog.url, faceCatalogUrl: null, floorUrl: floor.url,
+      kahuaFace: () => ({ group: FLEET.id, grant: () => true }), kahuaFaceWatch: () => () => {},
+    } as unknown as IslandContext;
+    const down = await hasIslandBook().onEa!(ctx);
+    expect([...laid().keys()].sort()).toEqual([islandLabelTitle("worn", "herm"), islandLabelTitle("worn", "lares"), ISLAND_RING_TITLE].sort());
+    const book = islandBookOfWiki(wiki as unknown as KiloTw5Wiki);
+    expect(book.spaceOf("herm")).toBe("herm");
+    expect(book.islandOf("forge")).toEqual({ petname: "forge", space: "forge", group: FLEET, key: islandKeyOf(FLEET, "forge") });
+    catalog.change((d: { tiddlers: Record<string, unknown> }) => { const [t, r] = recipe("catalog", "kahu"); d.tiddlers[t] = r; });
+    await tick();
+    expect(islandBookOfWiki(wiki as unknown as KiloTw5Wiki).spaceOf("kahu"), "a recipe written later reads reachable").toBe("kahu");
+    await (down as () => Promise<void> | void)();
+    expect(laid().size, "teardown withdraws the book").toBe(0);
+  });
+
+  test("a handle's who@ crosses to the space who names; a session form rests here", () => {
+    expect(crossingOf("lar://kaimana@kwln/ha.ka.ba/shrine/spirit/iris-sprite-awakens")).toEqual({ place: "kaimana@kwln", local: "lar:///ha.ka.ba/shrine/spirit/iris-sprite-awakens" });
+    expect(crossingOf("kahu:lar://kaimana@kwln/ha.ka.ba/shrine/spirit/x")?.place).toBe("kahu:kaimana@kwln");
+    expect(crossingOf("lar://mara:operator@crossroads/operator.weighs.deps")).toBeNull();
+  });
+});

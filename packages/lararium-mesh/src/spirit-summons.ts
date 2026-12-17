@@ -21,12 +21,12 @@
  * The shrine's naming and the one wake line stand in `shrine-pin.ts`, re-exported here.
  */
 import { sha256HexSync } from "./crypto.js";
-import { SPIRIT_BEARING, recordRefOf, shrineRefOf, spaceOfIsland, streamAddress, streamAddressOf, streamAt, summonCall, wakeLineOf, type ShrinePin, type StreamParts } from "./shrine-pin.js";
-import { MEMORY_PREFIX, PET_NAME, SpiritRefusal, shq } from "./spirit-shrine.js";
-import { ACT_SLUG, INTENT_SLOT, KULANA_SLOT, SPIRIT_PREFIX, actSlugOf, streamsFilterAt } from "./spirit-stack.js";
+import { SPIRIT_BEARING, recordRefOf, shrineRefOf, streamAddress, streamAddressOf, streamAt, summonCall, wakeLineOf, type ShrinePin, type StreamParts } from "./shrine-pin.js";
+import { PET_NAME, SpiritRefusal } from "./spirit-shrine.js";
+import { ACT_SLUG, SPIRIT_PREFIX, actSlugOf } from "./spirit-stack.js";
 export * from "./shrine-pin.js";
 export { ISLAND_GROUP_KINDS, ISLAND_KEY_DOMAIN, islandBookOf, islandKeyOf, type Island, type IslandBook, type IslandGroup, type IslandRing } from "./island.js";
-import type { IslandBook } from "./island.js";
+import type { WakingStream } from "./spirit-unfold.js";
 
 /** The launch caps the house names; the host tool holds the same table. */
 export const LAUNCH_CAPS = ["claude-cli", "codex-cli", "copilot-cli"] as const;
@@ -232,36 +232,12 @@ export const breathOf = (fields: Readonly<Record<string, string | undefined>>): 
   (STREAM_BREATHS as readonly string[]).includes(fields["breath"] ?? "") ? (fields["breath"] as StreamBreath) : null;
 
 /**
- * WHAT A WAKE ON A STREAM HANDS THE INSTANCE AHEAD OF ITS CARD (`lares spirit om <pet> stream=<address>`): the stream it serves,
- * read LIVE on the island it breathes on (the space this vessel runs for it), the act and the errand its own fields name, the
- * seed's read, the shrine's slots and streams, and the close and the hum it owes. `fields` holds the stream tiddler's fields, or
- * null where none reads.
+ * WHAT A WAKE ON A STREAM HANDS ITS CARD (`lares spirit om <pet> stream=<address>`): the stream's address as it rests (absolute
+ * where it breathes on another island), the act and the errand its own fields name, the model, and the stream's own words. The
+ * waking card (lar:///ha.ka.ba/lares/templates/waking-card, its `your-stream` integrity) composes every line a body reads from
+ * these: its orders' read, the breath it owes and the crossing. `fields` holds the stream tiddler's fields, or null where none reads.
  */
-export function streamWakeLines(stream: StreamParts, face: number | null, fields: Readonly<Record<string, string>> | null, island: string | null = null, book: IslandBook | null = null): string {
-  const faceArg = face === null ? "" : ` face=${face}`;
-  const shrine = stream.shrine;
-  const slot = (name: string): string => `lares get title=${shq(shrine)} recipe=default${faceArg} slot='${name}' aperture=arc`;
-  const streams = `lares get filter=${shq(streamsFilterAt(shrine))} recipe=default${faceArg}`;
-  // The book this reader holds names the island's space; where none rides here, the word names its recipe (the space's word).
-  const recipe = book === null ? island : spaceOfIsland(island, "default", book);
-  // AN ADDRESS RIDES BACK WHOLE (realm.holds.many-wikis): where the stream breathes at a realm or island apart, the orders hand its
-  // address to the door, which resolves it through the realm's own wikis (never the realm's name taken as a recipe), else the island's space.
-  const readStream = island === null ? `lares get title=${shq(stream.title)} recipe=default${faceArg}`
-    : `lares get title=${shq(streamAddressOf(stream.title, island))}${faceArg}`;
-  const read = stream.name === "#/intent" ? slot(INTENT_SLOT) : readStream;
-  const act = String(fields?.["act"] ?? "").trim();
-  const bearing = SPIRIT_BEARING.test(stream.name) ? stream.name : null;
-  const errand = (["errand-note", "errand-about"] as const).flatMap((k) => (fields?.[k] ? [`errand ${k.slice(7)} (the summoner's task for you): ${fields[k]}`] : []));
-  return [
-    `stream: ${streamAddressOf(stream.title, island)} · you wake as ${stream.pet}, serving the stream your wake names; it breathes ${island === null ? "beside its shrine" : `at ${island}, apart from this reader (the door resolves its address to the wiki holding it: the realm's own wikis, else the island's space${recipe === null ? "; no island this vessel binds answers it" : ` ${recipe}`})`} and reads live${face === null ? "" : ` · face h${face}`}${fields?.["model"] ? ` · model ${fields["model"]}` : ""}`,
-    `your orders: ${read}`,
-    ...(act === "" ? [] : [`your act: ${act} · the act your wake names; read it in its stream`]),
-    ...errand,
-    `om (the seed, then the card below): lares get title=lar:///ha.ka.ba/lares/api/noosphere-boot recipe=default${faceArg} aperture=arc`,
-    `environment: lares get title=${MEMORY_PREFIX}state/operator-environment recipe=default${faceArg}`,
-    ...[INTENT_SLOT, KULANA_SLOT].map((name) => `${name.slice(2)}: ${slot(name)}`),
-    `streams: ${streams}${island === null ? "" : ` (this stream breathes on ${island}: ${readStream})`}`,
-    `close: before you end, write your own stream (what you touched, what tested green, what stays open): lares spirit ah ${stream.pet} add=<words>${faceArg} (it lands in ${streamAddressOf(stream.title, island)}, never in the view)`,
-    `hum (the stream's end): lares spirit hum ${stream.pet}${bearing === null ? "" : ` bearing=${bearing}`} file=-${faceArg} (the report on stdin lands as words in the same stream${act === "" ? "" : "; landed=<head sha> once your act's head stands in develop, so the act marks landed"})`,
-  ].join("\n");
+export function streamWaking(stream: StreamParts, fields: Readonly<Record<string, string>> | null, island: string | null = null): WakingStream {
+  const field = (key: string): string => String(fields?.[key] ?? "").trim();
+  return { at: streamAddressOf(stream.title, island), act: field("act"), note: field("errand-note"), about: field("errand-about"), model: field("model"), words: field("text") };
 }

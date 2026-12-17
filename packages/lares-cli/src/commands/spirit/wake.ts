@@ -1,7 +1,7 @@
 /** DAM: imports wiki door reads, wake laws and spirit render helpers; holds no state. */
 import { SPIRIT_RECIPE, redactedText, shq, tiddlersOf } from "@lararium/mesh/spirit-shrine";
 import { streamsFilterOf, streamsViewText, type SpiritHold } from "@lararium/mesh/spirit-stack";
-import { FOLD_OPERATOR, UNFOLD_RANKS, WEAVE_URI, narrowerRank, unfoldCall, unfoldRank, wakingCardCall, weaveCall, type UnfoldRank, type WakingRead } from "@lararium/mesh/spirit-unfold";
+import { FOLD_OPERATOR, UNFOLD_RANKS, WEAVE_URI, narrowerRank, unfoldCall, unfoldRank, wakingCardCall, weaveCall, type UnfoldRank, type WakingRead, type WakingStream } from "@lararium/mesh/spirit-unfold";
 import { DoorUsage, tryDoor, wordOf } from "../door-call.js";
 import { actsOf, heardFilter, heardLine, openActLines, openActsLine, streamsOf, streamsReadOf, type WorkAct } from "../../wake-reads.js";
 import type { ParsedArgs } from "../../parse-args.js";
@@ -107,10 +107,10 @@ export const weaveData = (w: Weave): Record<string, unknown> => ({ weave: { uri:
  * the wake's rank. A wiki whose canon holds no template, or a render door that refuses, answers null, and the wake reads those
  * integrities line by line instead; the card never fails a wake.
  */
-export async function cardOfWake(args: ParsedArgs, pet: string, stream: string, rank: UnfoldRank, face: string | null, holders: string | null = null): Promise<{ readonly text: string; readonly weave: UnfoldRank } | null> {
+export async function cardOfWake(args: ParsedArgs, pet: string, stream: string, rank: UnfoldRank, face: string | null, holders: string | null = null, wake: WakingStream | null = null): Promise<{ readonly text: string; readonly weave: UnfoldRank } | null> {
   // The work slot's acts ride in whole: om reads them off the shrine (one shape reader) and hands the template their lines.
   const acts = openActLines((await workActsOf(args, pet)), rank);
-  const read: WakingRead = { acts: acts?.lines ?? null, scan: acts?.scan ?? null, holders };
+  const read: WakingRead = { acts: acts?.lines ?? null, scan: acts?.scan ?? null, holders, stream: wake };
   const call = wakingCardCall(pet, rank, stream === pet ? null : stream, face, read);
   if (call === null) return null;
   try {

@@ -7,7 +7,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { contextAnswer, eventOf, hostOf, noticeAnswer } from "../.claude-plugin/hooks/lares-host-core.mjs";
-import { earTitle, hearOnce, inboxFilter, movedLine, markOf, slotBody, summonedOf } from "../.claude-plugin/hooks/lares-hear-core.mjs";
+import { earTitle, hearOnce, inboxFilter, movedLine, markOf, saidOf, siblingOf, slotBody, summonedOf } from "../.claude-plugin/hooks/lares-hear-core.mjs";
 import { hear } from "../.claude-plugin/hooks/lares-hear-hook.mjs";
 
 const PET = "iris-sprite-awakens";
@@ -29,14 +29,15 @@ function island({ stream = "orders", shrine = null, inbox = {} } = {}) {
       reads.push(filter);
       const pool = records[recipe ?? "default"] ?? {};
       const out = {};
+      const prefixes = [...filter.matchAll(/\[prefix\[([^\]]+)\]\]/g)].map((m) => m[1]);
       for (const [title, r] of Object.entries(pool)) {
         const named = filter.includes(`[[${title}]]`);
         const addressed = typeof r.fields?.["msg-to"] === "string" && filter.includes(`[field:msg-to[${r.fields["msg-to"]}]]`);
-        if (named || addressed) out[title] = r.text;
+        const under = prefixes.some((p) => title.startsWith(p));
+        if (named || addressed || under) out[title] = { ...(r.fields ?? {}), text: r.text };
       }
       return out;
     },
-    title: (title, recipe) => records[recipe ?? "default"]?.[title]?.fields ?? null,
     write: (title, text, recipe) => { writes.push(title); records[recipe ?? "default"][title] = { text }; },
   };
   return { records, doors, writes, reads };
@@ -148,4 +149,70 @@ test("the hook: the ewer's pour leads the block in one context; Stop only notice
   i.records.forge[STREAM].text = "orders\nmoved\nagain";
   assert.deepEqual(JSON.parse(await hear({ hook_event_name: "Stop" }, ENV, [], { doors: i.doors, ...nobody })), { systemMessage: `Iris: 1 unheard on ${STREAM}; the next tool call or turn hands them.` });
   assert.match(JSON.parse(await hear(POST, ENV, [], { doors: i.doors, ...nobody })).hookSpecificOutput.additionalContext, /again/);
+});
+
+const SIBLING = `${SHRINE}/wake.reads.one-card`;
+
+test("EWER: a sibling stream's ah under the same shrine reads once, named by its bearing; a msg record under the shrine never reads as a sibling", () => {
+  assert.equal(siblingOf(at, SIBLING), "wake.reads.one-card");
+  assert.equal(siblingOf(at, STREAM), null, "its own stream rides its own pin");
+  assert.equal(siblingOf(at, `${SHRINE}/msg/hear/abc`), null);
+  const i = island();
+  i.records.forge[SIBLING] = { text: "orders for the card\n" };
+  hearOnce(at, i.doors);
+  i.records.forge[SIBLING].text = "orders for the card\nah · the card's comms integrity names the ewer\nmore";
+  const { block, pending } = hearOnce(at, i.doors);
+  assert.equal(pending, 1);
+  assert.match(block, new RegExp(`· sibling wake\\.reads\\.one-card · ${SIBLING.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&")} · ah · the card's comms integrity names the ewer$`));
+  assert.deepEqual(hearOnce(at, i.doors), { block: null, pending: 0 }, "delivered once");
+});
+
+test("EWER: its own ah never echoes back (the call's words carry it); a hand's order landing in the same stream still reads", () => {
+  const i = island({ stream: "orders\n" });
+  hearOnce(at, i.doors);
+  const ah = "ah · LANDED on bench at abc123: the ear hears siblings";
+  i.records.forge[STREAM].text = `orders\n${ah}\n`;
+  const said = saidOf({ tool_input: { command: `lares spirit ah ${PET} add='${ah.replace(/'/g, "'\\''")}'` } });
+  assert.deepEqual(hearOnce(at, i.doors, { said }), { block: null, pending: 0 }, "its own ah reads unheard");
+  assert.deepEqual(hearOnce(at, i.doors), { block: null, pending: 0 }, "and the cursor moved past it");
+  i.records.forge[STREAM].text += `ah · a second own line\n[from ahi-nalu] the operator adds: hum by dawn\n`;
+  const block = hearOnce(at, i.doors, { said: "ah · a second own line" }).block;
+  assert.match(block, /· your stream · .* · \[from ahi-nalu\] the operator adds: hum by dawn$/);
+  assert.doesNotMatch(block, /a second own line/);
+  // CONTROL: no words said, the same append reads (the tell drops only what this call carried).
+  const j = island({ stream: "orders\n" });
+  hearOnce(at, j.doors);
+  j.records.forge[STREAM].text = `orders\n${ah}\n`;
+  assert.match(hearOnce(at, j.doors).block, /LANDED on bench/);
+});
+
+test("EWER: the one msg shape reads by its fields: a text-less papalohe msg names what fired, a wire-landed hand's msg its note; a msg in the shrine's wiki reads; its own sent msg never echoes", () => {
+  const i = island();
+  hearOnce(at, i.doors);
+  const fold = `${SHRINE}/msg/fold/19858073a87123`;
+  i.records.forge[fold] = { text: "", fields: { "msg-to": SHRINE, "msg-from": `${SHRINE}/papalohe.flows.live`, listenable: "moved", subscribable: "fold", "caused-by": "0b77c4c4b253d1" } };
+  const words = `${SHRINE}/msg/hear/1f2e3d4c5b6a79`;
+  // a hand's msg as the wire pass lands it: no text, the note as a field
+  i.records.default[words] = { text: "", fields: { "msg-to": SHRINE, "msg-from": SIBLING.replace("lar:///", "lar://forge/"), listenable: "msg", subscribable: "hear", "caused-by": "h1", note: "does the ewer pour sibling ahs?" } };
+  const own = `${SHRINE}/msg/hear/0000000000aaaa`;
+  i.records.forge[own] = { text: "my own words to my shrine", fields: { "msg-to": SHRINE, "msg-from": ADDRESS, listenable: "msg", subscribable: "hear", "caused-by": "h2" } };
+  const { block, pending } = hearOnce(at, i.doors);
+  assert.equal(pending, 2);
+  assert.match(block, new RegExp(`· ${SHRINE}/papalohe\\.flows\\.live · ${fold} · moved -> fold$`, "m"));
+  assert.match(block, /· lar:\/\/forge\/.*wake\.reads\.one-card · .*msg\/hear\/1f2e3d4c5b6a79 · does the ewer pour sibling ahs\?$/m);
+  assert.doesNotMatch(block, /my own words/);
+  // A new head on the same wire (caused-by moves) reads again, once.
+  i.records.forge[fold].fields["caused-by"] = "1111111111111";
+  assert.match(hearOnce(at, i.doors).block, /moved -> fold/);
+  assert.deepEqual(hearOnce(at, i.doors), { block: null, pending: 0 });
+});
+
+test("EWER, the hook: a PostToolUse whose call landed the body's own ah stays silent", async () => {
+  const i = island({ stream: "orders\n" });
+  const deps = { doors: i.doors, ...nobody };
+  assert.equal(await hear(POST, ENV, [], deps), null);
+  i.records.forge[STREAM].text = "orders\nah · my own breath\n";
+  assert.equal(await hear({ ...POST, tool_name: "Bash", tool_input: { command: "lares spirit ah iris-sprite-awakens add='ah · my own breath'" } }, ENV, [], deps), null);
+  i.records.forge[STREAM].text += "a hand's word\n";
+  assert.match(JSON.parse(await hear({ ...POST, tool_input: { command: "ls" } }, ENV, [], deps)).hookSpecificOutput.additionalContext, /a hand's word/);
 });

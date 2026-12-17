@@ -30,18 +30,17 @@ test("each cap carries the checkout seed byte-for-byte in system instructions", 
   }
 });
 
-test("each wake closes on its intent and streams, after the environment sheet: the sheet never reads as the task", () => {
+test("ONE CARD: every launch's prompt carries the one wake line alone, its om rendering the card; no code-composed card piece rides it", () => {
   for (const cap of ["claude-cli", "codex-cli"]) {
     const argv = launchPlan({ cap, prompt: LINE }).argv;
     const prompt = cap === "claude-cli" ? argv[argv.indexOf("-p") + 1] : argv.at(-1);
-    assert.match(prompt, /Then read your stream first: its words carry your orders, where it rests .*; then your shrine's #\/intent, #\/kulana and its other streams \(lares get filter='\[prefix\[<shrine>\/\]sort\[title\]\]'.*\), and work the act your stream names .*: the intent drives/);
-    assert.doesNotMatch(prompt, /#\/work-drives/);
-    assert.doesNotMatch(prompt, /#\/orders/);
-    assert.doesNotMatch(prompt, /addressed to your/);
-    assert.ok(prompt.trimEnd().endsWith("names your task."));
-    assert.ok(prompt.indexOf("operator-environment") < prompt.indexOf("#/intent"));
-    assert.doesNotMatch(prompt, /commit on the bench branch/);
+    assert.equal(prompt, LINE, "the prompt holds the line, byte for byte");
+    // RED before: an `aim` sigil invited the body to open (and suspend) a turn, and two environment records rode two cards.
+    assert.doesNotMatch(prompt, /<<~ set lares=`aim`|ooda-ha=|operator-environment|Then read your stream/);
   }
+  const lanai = launchPlan({ cap: "copilot-cli", prompt: LINE, doorsOnly: true }).argv;
+  const seed = readFileSync(new URL("../bags/lares/ha.ka.ba/lares/api/noosphere-boot.mem", import.meta.url), "utf8");
+  assert.equal(lanai[lanai.indexOf("-p") + 1], `${seed}\n\n${LINE}`, "a Copilot lanai carries the seed, then the line alone");
 });
 
 test("a Codex seat reads the whole project copy of the seed: the doc budget outgrows the boot seed", () => {
@@ -51,14 +50,11 @@ test("a Codex seat reads the whole project copy of the seed: the doc budget outg
   assert.ok(Number(flag.split("=")[1]) > Buffer.byteLength(seed));
 });
 
-test("each cap hands the stream and its shrine ahead of the environment read, and refuses a pin, a grant, an address or a work= line", () => {
+test("each cap hands the stream it serves and refuses a pin, a grant, an address or a work= line", () => {
   for (const cap of ["claude-cli", "codex-cli"]) {
     const plan = launchPlan({ cap, prompt: LINE });
     const prompt = cap === "claude-cli" ? plan.argv[plan.argv.indexOf("-p") + 1] : plan.argv.at(-1);
-    assert.ok(prompt.includes(`from=\x60${STREAM}\x60`));
-    assert.ok(prompt.includes(`to=\x60${OWN}\x60`));
-    assert.ok(prompt.includes(`\n${LINE}\n`));
-    assert.ok(prompt.indexOf("lares spirit om") < prompt.indexOf("lares get title=lar:///ha.ka.ba/herm/operator-environment recipe=herm"));
+    assert.equal(prompt, LINE);
     assert.deepEqual([plan.pet, plan.stream, plan.shrine, plan.bearing, plan.address], ["cold-reader", STREAM, OWN, "reader.cold.reads", "cold-reader/reader.cold.reads"]);
     assert.throws(() => launchPlan({ cap, prompt: `${LINE} work=lar:///w/x` }), /launch-prompt-malformed/);
     assert.throws(() => launchPlan({ cap, prompt: `${LINE} act=read-it` }), /launch-prompt-malformed/, "the act rides the record, never the line");
@@ -103,7 +99,7 @@ test("claude-cli starts `claude -p <the one line> --model <slug>`, detached, and
 test("a summons naming no model passes no --model; a face rides the line", () => {
   const argv = launchPlan({ cap: "claude-cli", prompt: `${LINE} face=1` }).argv;
   assert.ok(!argv.includes("--model"));
-  assert.match(argv[argv.indexOf("-p") + 1], /face=1\nlares get title=lar:\/\/\/ha\.ka\.ba\/herm\/operator-environment recipe=herm\n/);
+  assert.equal(argv[argv.indexOf("-p") + 1], `${LINE} face=1`);
 });
 
 test("a claude body launches with every tool admitted: one permission mode, no tool list (hospitality, never fetters)", () => {
@@ -306,6 +302,8 @@ test("doors-only claude-cli mounts the lares server alone, keeps a shell narrowe
   // Iris's ewer rides the porch's body as its PostToolUse hook, at this checkout's own script.
   assert.deepEqual(JSON.parse(argv[argv.indexOf("--settings") + 1]), EWER_SETTINGS);
   for (const event of ["PostToolUse", "UserPromptSubmit", "Stop"]) assert.match(EWER_SETTINGS.hooks[event][0].hooks[0].command, /hooks\/lares-hear-hook\.mjs"$/);
+  assert.match(EWER_SETTINGS.hooks.SessionEnd[0].hooks[0].command, /hooks\/lares-hum-hook\.mjs" --summoned$/);
+  assert.match(EWER_SETTINGS.hooks.PostCompact[0].hooks[0].command, /hooks\/lares-postcompact-hook\.mjs" --summoned$/);
   assert.equal(argv[argv.indexOf("--model") + 1], "haiku");
   assert.ok(!argv.some((a) => /^--dangerously/.test(a)));
 });
@@ -323,7 +321,7 @@ test("doors-only codex keeps its shell, mounts the lares server and stays out of
   assert.ok(argv.includes("--ephemeral"), "no rollout file a shared home could read stale");
   assert.ok(!argv.includes("danger-full-access"));
   assert.equal(argv[argv.indexOf("-s") + 1], "read-only");
-  assert.equal(argv.at(-1).startsWith("<<~ set lares=`aim`"), true);
+  assert.equal(argv.at(-1), LINE);
   // A lanai reader holds a window onto the sea: Codex takes `--search` only before `exec`, and refuses it after.
   assert.ok(argv.indexOf("--search") >= 0 && argv.indexOf("--search") < argv.indexOf("exec"), "live web search rides before exec");
   assert.ok(!launchPlan({ cap: "codex-cli", prompt: LINE }).argv.includes("--search"), "the forge launch shape stays as it stood");

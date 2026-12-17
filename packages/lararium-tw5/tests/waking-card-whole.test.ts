@@ -46,7 +46,7 @@ describe.skipIf(wikiSkip)(`a waking stream arrives whole${skipNote}`, () => {
 
   test("RED: the open acts om read inline in the card, each as its own line", () => {
     const card = render(PET, "measure", READ);
-    expect(card).toContain(`its open acts (claim one with a beat, claims: <act>) in the streams under lar:///ha.ka.ba/shrine/spirit/${PET}/:\n(1) read lar:///engine.record.reads, then land it\n(2) true the card`);
+    expect(card).toContain(`its open acts in the streams under lar:///ha.ka.ba/shrine/spirit/${PET}/, each breathing its one act by its bearing:\n(1) read lar:///engine.record.reads, then land it\n(2) true the card`);
     expect(card).not.toContain("The intent drives: read its streams");
   });
 
@@ -58,10 +58,11 @@ describe.skipIf(wikiSkip)(`a waking stream arrives whole${skipNote}`, () => {
     expect(render(PET, "pulse")).not.toContain("Affordances the open acts call for");
   });
 
-  test("RED: a partner entry with no writer names its author from the stream or seat field, never a bare question mark", () => {
+  test("RED: comms ride the ewer: the card polls no stream-stage entry, and names the road a body hears by", () => {
     const card = render(PET, "measure", READ);
-    expect(card).toContain(`${PET}: claims: a thing`);
-    expect(card).not.toContain("?: a partner beat");
+    expect(card).toContain("Comms ride Iris's ewer");
+    expect(card).not.toContain("claims: a thing");
+    expect(card).not.toContain("a partner beat with no writer");
   });
 
   test("RED: a stack holding no cap says so and names the move that strings one", () => {
@@ -72,10 +73,10 @@ describe.skipIf(wikiSkip)(`a waking stream arrives whole${skipNote}`, () => {
   test("RED: a pet with no record reads the same card, its work, stack and comms each naming the next move", () => {
     const card = render(BARE, "measure");
     expect(card).toContain(`Waking card ~ ${BARE} at measure`);
-    expect(card).toContain(`No stream stands in ${BARE}'s shrine yet; its next move: lares spirit found work=${BARE} lead='<course item words>' sets a course item into its course stream (lar:///ha.ka.ba/shrine/spirit/${BARE}/course)`);
+    expect(card).toContain(`No stream stands in ${BARE}'s shrine yet: an owed act rides # owed · <words> in its #/intent, and kilo places it.`);
     expect(card).toContain("The stack it holds:\n* nothing set yet");
-    expect(card).toContain(`You stream as ${BARE}`);
-    expect(card).toContain(`lares spirit hum ${BARE} file=-`);
+    expect(card).toContain(`Your circle: ${BARE} holds one circle`);
+    expect(card).toContain(`lares spirit hum ${BARE} bearing=<bearing> file=-`);
   });
 
   test("RED: a narrower weave folds the weave's slots alone and keeps the acts and the holders whole", () => {

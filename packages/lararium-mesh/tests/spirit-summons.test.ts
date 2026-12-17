@@ -96,7 +96,7 @@ describe("the launch envelope", () => {
     expect(S.LAUNCH_KEYS as readonly string[]).not.toContain("allowed-tools");
     expect(S.launchHashOf(launch({ "allowed-tools": "Bash(lares:*)" }))).toBe(S.launchHashOf(launch()));
     expect(S.summonsFields(launch({ "allowed-tools": "Read" }))).not.toHaveProperty("allowed-tools");
-    expect(S.streamWakeLines(S.streamPartsOf(`${SHRINE}/reader.cold.reads`)!, 1, S.summonsFields(launch()))).not.toMatch(/^reach:/m);
+    expect(Object.keys(S.streamWaking(S.streamPartsOf(`${SHRINE}/reader.cold.reads`)!, S.summonsFields(launch())))).not.toContain("reach");
     for (const gone of ["GUEST_REACH", "REACH_WIDENS", "ALLOWED_TOOLS", "launchReach"]) expect(S, gone).not.toHaveProperty(gone);
   });
   test("an unknown cap, a flag-shaped model, and a relative or blank path each refuse", () => {
@@ -111,18 +111,12 @@ describe("the launch envelope", () => {
     expect(S.launchDoorsOnly(launch({ "doors-only": "true" }))).toBe(true);
     expect(S.launchDoorsOnly(launch())).toBe(false);
   });
-  test("the wake lines read the shrine's slots and the stream, never a mandate record", () => {
+  test("ONE CARD: a wake on a stream hands its card fields alone (the template composes every line), never a line of prose", () => {
     const own = "lar:///ha.ka.ba/shrine/spirit/cold-reader";
-    const text = S.streamWakeLines(S.streamPartsOf(`${own}/reader.cold.reads`)!, 1, S.summonsFields(launch({ workdir: "/srv/bench" })));
-    // The shrine reads as one sentence: the intent, the kulana, then the streams view by its filter; no slot of the old shape stands.
-    const slots = text.split("\n").filter((l) => l.includes("slot='#/")).map((l) => /slot='(#\/[a-z-]+)'/.exec(l)![1]);
-    expect(slots).toEqual(["#/intent", "#/kulana"]);
-    expect(text).toContain(`streams: lares get filter='[prefix[${own}/]sort[title]]' recipe=default face=1`);
-    for (const old of ["#/work-drives", "#/open", "#/attention", "#/grant", "#/entry", "#/orders", "#/carry-shape", "mandate"]) expect(text).not.toContain(old);
-    expect(text).toContain(`lares spirit ah cold-reader add=<words> face=1 (it lands in ${own}/reader.cold.reads, never in the view)`);
-    expect(text).toContain("lares spirit hum cold-reader bearing=reader.cold.reads file=- face=1");
-    expect(text).not.toMatch(/cold-reader#/);
-    expect(S.streamWakeLines(S.streamPartsOf(`${own}/reader.cold.reads`)!, null, null)).toContain("hum (the stream's end)");
+    const fields = S.streamWaking(S.streamPartsOf(`${own}/reader.cold.reads`)!, { ...S.summonsFields(launch({ workdir: "/srv/bench" })), text: " carry it \n" });
+    expect(fields).toEqual({ at: `${own}/reader.cold.reads`, act: "", note: "", about: "", model: "claude-fable-5-2", words: "carry it" });
+    expect(S, "streamWakeLines").not.toHaveProperty("streamWakeLines");
+    expect(S.streamWaking(S.streamPartsOf(`${own}/reader.cold.reads`)!, null)).toEqual({ at: `${own}/reader.cold.reads`, act: "", note: "", about: "", model: "", words: "" });
   });
 });
 
@@ -195,18 +189,10 @@ describe("one wake line: the core writes it and the host launch tool takes it", 
     expect(plan).toMatchObject({ pet: l.pet, bearing: l.bearing, shrine: "lar:///ha.ka.ba/shrine/spirit/cold-reader" });
     expect(plan.argv[plan.argv.indexOf("-p") + 1]).toContain(`lares spirit om ${l.pet} stream=${FORGE_OWN} face=1`);
   });
-  test("a wake on a stream leads with its address, read where it rests, its act and errand off the stream's own fields, and the close that lands there", () => {
-    const lead = S.streamWakeLines(S.streamPartsOf(OWN)!, 1, { act: "read-the-far-bank", "errand-note": "carry it" }, "forge");
-    expect(lead.split("\n")[0]).toMatch(/^stream: lar:\/\/forge\/ha\.ka\.ba\/shrine\/spirit\/cold-reader\/reader\.cold\.reads · .*breathes at forge, apart from this reader \(the door resolves its address to the wiki holding it: the realm's own wikis, else the island's space forge\) and reads live · face h1$/);
-    // The orders hand the address back whole: the door resolves it through the realm's own wikis, never the realm's name as a recipe.
-    expect(lead).toContain(`your orders: lares get title='${FORGE_OWN}' face=1`);
-    expect(lead).toContain("your act: read-the-far-bank");
-    expect(lead).toContain("errand note (the summoner's task for you): carry it");
-    expect(lead).toContain(`(it lands in ${FORGE_OWN}, never in the view)`);
-    expect(lead).toContain("lares spirit hum cold-reader bearing=reader.cold.reads file=- face=1 (the report on stdin lands as words in the same stream");
-    const home = S.streamWakeLines(S.streamPartsOf(OWN)!, null, null);
-    expect(home).toContain(`your orders: lares get title='${OWN}' recipe=default`);
-    expect(home).toContain("breathes beside its shrine");
+  test("a wake on a stream hands its address as it rests (absolute where it crosses), and its act and errand off the stream's own fields", () => {
+    const crossed = S.streamWaking(S.streamPartsOf(OWN)!, { act: "read-the-far-bank", "errand-note": "carry it" }, "forge");
+    expect(crossed).toMatchObject({ at: FORGE_OWN, act: "read-the-far-bank", note: "carry it" });
+    expect(S.streamWaking(S.streamPartsOf(OWN)!, null).at).toBe(OWN);
   });
 });
 
@@ -227,11 +213,9 @@ describe("the summons door trues: the pin's hash forms and the errand a summons 
     expect(S.launchRead(TAG, fields)?.params).toMatchObject({ note: "read PR 412 cold", about: "lar:///ha.ka.ba/memory/state/course" });
     expect(S.launchHashOf(errand)).not.toBe(S.launchHashOf(plain));
   });
-  test("the wake's lead hands the body its errand, and a malformed note or about refuses", () => {
+  test("the wake hands the body its errand, and a malformed note or about refuses", () => {
     const errand = launch({ note: "read PR 412 cold", about: "lar:///ha.ka.ba/memory/state/course" });
-    const lead = S.streamWakeLines(S.streamPartsOf(S.launchStream(errand))!, 1, S.summonsFields(errand), S.SUMMONS_ISLAND);
-    expect(lead).toContain("errand note (the summoner's task for you): read PR 412 cold");
-    expect(lead).toContain("errand about (the summoner's task for you): lar:///ha.ka.ba/memory/state/course");
+    expect(S.streamWaking(S.streamPartsOf(S.launchStream(errand))!, S.summonsFields(errand), S.SUMMONS_ISLAND)).toMatchObject({ note: "read PR 412 cold", about: "lar:///ha.ka.ba/memory/state/course" });
     expect(S.launchHolds(errand)).toBeNull();
     expect(S.launchHolds(launch({ note: "x".repeat(301) }))?.code).toBe("launch-note-malformed");
     expect(S.launchHolds(launch({ note: "two\nlines" }))?.code).toBe("launch-note-malformed");
@@ -258,15 +242,9 @@ describe("the wake names its act (the-wake.names.its-act)", () => {
     expect(bad?.message).not.toMatch(/\b(is|are|was|were|be|been|being|am)\b/);
     expect(S.launchHolds(l)).toBeNull();
   });
-  test("the act the stream names leads the lines after its orders, and the hum names the landed head it owes", () => {
+  test("the act the stream names rides its card fields, and a plain stream hands none", () => {
     const l = launch({ act: "the-wake-names-its-act" });
-    const lines = S.streamWakeLines(S.streamPartsOf(S.launchStream(l))!, 1, S.summonsFields(l), S.SUMMONS_ISLAND).split("\n");
-    expect(lines[0]).toMatch(/^stream: lar:\/\/forge\/ha\.ka\.ba\/shrine\/spirit\/cold-reader\/reader\.cold\.reads · /);
-    expect(lines[1]).toMatch(/^your orders: /);
-    expect(lines[2]).toMatch(/^your act: the-wake-names-its-act · the act your wake names/);
-    expect(lines.join("\n")).toContain("landed=<head sha>");
-    const plain = S.streamWakeLines(S.streamPartsOf(S.launchStream(launch()))!, 1, S.summonsFields(launch()));
-    expect(plain).not.toContain("your act:");
-    expect(plain).not.toContain("landed=<head sha>");
+    expect(S.streamWaking(S.streamPartsOf(S.launchStream(l))!, S.summonsFields(l), S.SUMMONS_ISLAND)).toMatchObject({ at: "lar://forge/ha.ka.ba/shrine/spirit/cold-reader/reader.cold.reads", act: "the-wake-names-its-act" });
+    expect(S.streamWaking(S.streamPartsOf(S.launchStream(launch()))!, S.summonsFields(launch())).act).toBe("");
   });
 });

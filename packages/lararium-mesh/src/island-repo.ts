@@ -12,7 +12,7 @@
 
 import type { WikiIslandMount } from "./wiki-island-reach.js";
 import { Repo } from "@automerge/automerge-repo";
-import { getHeads, getMissingDeps, save } from "@automerge/automerge";
+import { getHeads, getMissingDeps, save, stats } from "@automerge/automerge";
 import { interpretAsDocumentId } from "@automerge/automerge-repo";
 import type { AnyDocumentId, DocumentId, PeerId, StorageAdapterInterface } from "@automerge/automerge-repo";
 import { MessageChannelNetworkAdapter } from "@automerge/automerge-repo-network-messagechannel";
@@ -33,6 +33,80 @@ export interface IslandRepoConfig {
   seedFromRest?: boolean;
   /** Hears each document a store-less island seeded from the vessel's rest (`seed-from-rest`): a display, it decides nothing. */
   onSeeded?: (report: SeedReport) => void;
+}
+
+// ── the engine's load bill ──────────────────────────────────────────────────────────────────────────────────────────
+//
+// A DOCUMENT'S LOAD PAYS FOR ITS WHOLE HISTORY, ONCE, AT ITS PEAK. Loading bytes into the engine raises its wasm memory by
+// roughly 124 bytes for every operation the document's history holds (every Text character ever written counts, deleted
+// ones too), against a live state far smaller; the peak frees, and the next load reuses it. A linear memory never shrinks,
+// so each isolate's engine settles at its heaviest single load, and wasm32 caps that at 4 GiB. The bill reads off two
+// numbers: the operations a load carried (`stats`) and how far it raised the engine's memory, which this isolate's engine
+// meter publishes (`engine-meter`, node) and every other isolate reads as null.
+
+/** The key the isolate's armed engine meter publishes its reader under; the meter (`engine-meter.ts`) seats it. */
+const ENGINE_BYTES = Symbol.for("lararium.engine-meter.wasm-bytes");
+
+/** Seat (or, with null, clear) this isolate's engine-memory reader: the armed engine meter's call. */
+export function publishEngineBytes(read: (() => number | null) | null): void {
+  const global = globalThis as unknown as Record<symbol, unknown>;
+  if (read === null) delete global[ENGINE_BYTES];
+  else global[ENGINE_BYTES] = read;
+}
+
+/** This isolate's engine linear memory in bytes, or null where no armed meter publishes one (or its read faults). */
+export function engineBytesNow(): number | null {
+  const read = (globalThis as unknown as Record<symbol, unknown>)[ENGINE_BYTES];
+  if (typeof read !== "function") return null;
+  try { const n = (read as () => unknown)(); return typeof n === "number" && Number.isFinite(n) ? n : null; } catch { return null; }
+}
+
+/** One document a Repo loaded from its store, as the engine billed it. */
+export interface DocumentLoadReading {
+  readonly documentId: string;
+  readonly ops: number;
+  readonly changes: number;
+  readonly loadMs: number;
+  /** The engine's memory just after the load; null where no meter publishes it. */
+  readonly engineBytes: number | null;
+  /** How far the engine's memory stood above the most the watch had seen before this load: the load that raised the high
+   *  water. Zero where it stayed inside; null where no meter publishes. */
+  readonly raisedBytes: number | null;
+}
+
+/** The operation count past which a load reads as heavy: near 31 MB of engine memory at the measured ~124 B an operation. */
+export const HEAVY_LOAD_OPS = 250_000;
+
+/**
+ * THE BOOT METER: hear every document `repo` loads from its store (the Repo's own `doc-metrics` `doc-loaded` event) and hand
+ * `onHeavy` each load that carried at least `heavyOps` operations or raised the engine's memory past its high water. A
+ * display: it decides nothing. Answers its stop.
+ */
+export function watchDocumentLoads(
+  repo: Pick<Repo, "on" | "off">,
+  onHeavy: (reading: DocumentLoadReading) => void,
+  opts: { heavyOps?: number; engineBytes?: () => number | null } = {},
+): () => void {
+  const heavyOps = opts.heavyOps ?? HEAVY_LOAD_OPS;
+  const engine = opts.engineBytes ?? engineBytesNow;
+  let highWater = engine() ?? 0;
+  const hear = (event: unknown): void => {
+    const e = event as { type?: unknown; documentId?: unknown; numOps?: unknown; numChanges?: unknown; durationMillis?: unknown };
+    if (e?.type !== "doc-loaded" || typeof e.documentId !== "string") return;
+    const ops = typeof e.numOps === "number" ? e.numOps : 0;
+    const bytes = engine();
+    const raisedBytes = bytes === null ? null : Math.max(0, bytes - highWater);
+    if (bytes !== null) highWater = Math.max(highWater, bytes);
+    if (ops < heavyOps && !(raisedBytes !== null && raisedBytes > 0)) return;
+    try {
+      onHeavy({
+        documentId: e.documentId, ops, changes: typeof e.numChanges === "number" ? e.numChanges : 0,
+        loadMs: typeof e.durationMillis === "number" ? Math.round(e.durationMillis) : 0, engineBytes: bytes, raisedBytes,
+      });
+    } catch { /* a display never breaks a load */ }
+  };
+  repo.on("doc-metrics", hear as never);
+  return () => { repo.off("doc-metrics", hear as never); };
 }
 
 /** The heads a replica holds of one document, as hex change hashes; empty while the document has not loaded. */
@@ -214,6 +288,11 @@ export interface SeedReport {
   readonly vesselHeads: readonly string[];
   /** Whether the island's heads, just after the import, cover `vesselHeads`; false names a difference sync still owes. */
   readonly covers: boolean;
+  /** The operations and changes the imported document's history carries (zero where nothing imported): its load bill. */
+  readonly ops: number;
+  readonly changes: number;
+  /** How far the import raised this isolate's engine memory; null where no armed meter publishes it. */
+  readonly engineRaisedBytes: number | null;
 }
 
 interface SeedAsk { type: typeof SEED_ASK; askId: string; documentId: string; peerId: string }
@@ -329,11 +408,19 @@ function seedFromRest(repo: Repo, syncPort: MessagePort, onSeeded?: (report: See
     if (!answer) return;
     const bytes = answer.bytes instanceof Uint8Array ? answer.bytes : null;
     let islandLoadMs = 0;
+    let engineRaisedBytes: number | null = null;
+    let ops = 0;
+    let changes = 0;
+    let imported = false;
     // A document the Repo came to hold while the ask stood (sync, a create) keeps what it holds; sync merges the rest.
     if (bytes && bytes.byteLength > 0 && !repo.handles[documentId]) {
       const started = clock();
+      const before = engineBytesNow();
       try { repo.import(bytes, { docId: documentId }); } catch { return; }
       islandLoadMs = Math.round(clock() - started);
+      const after = engineBytesNow();
+      engineRaisedBytes = before === null || after === null ? null : Math.max(0, after - before);
+      imported = true;
     }
     const vesselHeads = Array.isArray(answer.heads) ? answer.heads.filter((h): h is string => typeof h === "string") : [];
     let covers = false;
@@ -342,9 +429,11 @@ function seedFromRest(repo: Repo, syncPort: MessagePort, onSeeded?: (report: See
       const held = repo.handles[documentId];
       const doc = held?.isReady() ? held.doc() : undefined;
       covers = vesselHeads.length > 0 && doc !== undefined && getMissingDeps(doc, vesselHeads).length === 0;
+      // The bill counts the history the import loaded, never a document sync filled while the ask stood.
+      if (imported && doc !== undefined) { const s = stats(doc); ops = s.numOps; changes = s.numChanges; }
     } catch { covers = false; }
     try {
-      onSeeded?.({ documentId, bytes: bytes?.byteLength ?? 0, source: bytes ? answer.source : "none", vesselReadMs: answer.readMs, islandLoadMs, vesselHeads, covers });
+      onSeeded?.({ documentId, bytes: bytes?.byteLength ?? 0, source: bytes ? answer.source : "none", vesselReadMs: answer.readMs, islandLoadMs, vesselHeads, covers, ops, changes, engineRaisedBytes });
     } catch { /* a display never breaks the mount */ }
   };
   const find = repo.find.bind(repo);

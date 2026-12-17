@@ -11,7 +11,7 @@ import { door, faceAnswered, openOwed, closeOwed } from "./door.js";
 import { INSTANCE_ID, LINEAGE_FIELDS, PRECOMPACT_CARD_CHARS, SLUG_CHARS, SPIRIT_RECIPE, SPIRIT_SOURCES, SpiritRefusal, TRUE_UP_EVERY, OM_CAP_CHARS, advisoryLine, attentionLines, attentionTitles, carryFilter, carryTiddlers, digestOf, namesTitleIn, omText, rawSlug, shq, slotDigest, starterText, testimonyLines, titleSlug, cardField, type SpiritCarry, type SpiritRecord, type SpiritTiddler, type SpiritSource } from "@lararium/mesh/spirit-shrine";
 
 import { INTENT_SLOT, KULANA_SLOT, STACK_SLOT, profilesOf, spiritOf, stackBody, stackLine, stackOf } from "@lararium/mesh/spirit-stack";
-import { WAKING_CARD_URI, faceBound } from "@lararium/mesh/spirit-unfold";
+import { WAKING_CARD_URI, faceBound, type WakingStream } from "@lararium/mesh/spirit-unfold";
 
 import { type HeardEntry } from "@lararium/tw5/stream-hearing";
 
@@ -34,6 +34,9 @@ type Record_ = SpiritRecord;
 type Carry = SpiritCarry;
 type Entry = SpiritTiddler;
 type Hearing = { readonly stream: string; readonly fresh: readonly HeardEntry[]; readonly inbox: ReadonlyArray<{ readonly title: string; readonly from: string; readonly note: string }>; readonly lines: readonly string[] };
+/** Where no canon card renders, a summoned wake still names its stream and the read that answers it. */
+const streamFallback = (stream: WakingStream): string => `your stream: ${stream.at} (no waking card rendered; read it whole: lares get title=${shq(stream.at)})`;
+
 export function omOf<C extends { hand: () => HandReading; now: () => Date }>(deps: {
   fieldsOf: (args: ParsedArgs, label: string, title: string) => Promise<Record<string, string>>;
   petOf: (args: ParsedArgs, verb: string) => string;
@@ -137,10 +140,10 @@ async function om(args: ParsedArgs, ctx: C): Promise<number> {
     if (foundedNow) await foundedRecord(args, ctx, "om", pet);
     // THE SAME CARD A SEATED PET READS: the template renders for a pet with no record too, its empty states naming each next move;
     // only a wiki holding no template reads the weave alone.
-    const startCard = source === "precompact" ? null : await cardOfWake(args, pet, pet, bound.rank, bound.face);
+    const startCard = source === "precompact" ? null : await cardOfWake(args, pet, pet, bound.rank, bound.face, null, summoned?.stream ?? null);
     const weave: Weave | null = startCard !== null ? { rank: startCard.weave, text: startCard.text, folded: true } : source === "precompact" ? null : await weaveOf(args, bound.rank, bound.face);
     const foundedLine = foundedNow ? `Lares spirit om · ${pet}: this wake founded the starter shrine at ${spiritOf(pet)}; its slots hold their prompts, and \`lares spirit ah ${pet} slot=<slot> text=<words>\` answers each.` : null;
-    const text = source === "precompact" ? "" : bind([summoned?.lead ?? null, turn.line, weave!.text, foundedLine, starterText(pet)].flatMap((l) => (l === null ? [] : [l])).join("\n\n"));
+    const text = source === "precompact" ? "" : bind([summoned !== null && startCard === null ? streamFallback(summoned.stream) : null, turn.line, weave!.text, foundedLine, starterText(pet)].flatMap((l) => (l === null ? [] : [l])).join("\n\n"));
     emit(args, { ok: true, data: { pet, starter: true, ...(foundedNow ? { founded: true } : {}), ...(weave === null ? {} : weaveData(weave)), ...(startCard === null ? {} : { card: { uri: WAKING_CARD_URI, aperture: bound.rank } }), ...(turn.starter !== null ? { offer: true } : {}), source, every: TRUE_UP_EVERY, chars: text.length, text }, human: () => console.log(text) });
     return 0;
   }
@@ -181,7 +184,6 @@ async function om(args: ParsedArgs, ctx: C): Promise<number> {
       : null,
   ].flatMap((l) => (l === null ? [] : [l])).join("\n") || null;
   const worn = faceAnswered() === null ? null : `worn: h${faceAnswered()} · every command below names face=${faceAnswered()}, so a turn of the mount leaves this instance under the face it woke under`;
-  const leadText = [worn, summoned?.lead ?? null, lead].filter((l): l is string => l !== null).join("\n\n") || null;
   const open = await readSlot(args, "om", rec, KULANA_SLOT);
   const attention = await attentionUnfold(args, rec);
   // Each slot's digest, the view this instance woke on: a whole-slot write names its slot's as base=, so a sibling's write since reads.
@@ -207,10 +209,14 @@ async function om(args: ParsedArgs, ctx: C): Promise<number> {
   // The weave folds at the rank the wake asked, and its bytes come out of the room the card's fold may take.
   // THE CARD FIRST: where the canon template stands, one render carries the weave, identity, acts, comms, landing, floor, grant
   // and close, so the line-by-line reads below stay unread.
-  const card = await cardOfWake(args, pet, stream, bound.rank, bound.face, holderEntries(stack));
+  const card = await cardOfWake(args, pet, stream, bound.rank, bound.face, holderEntries(stack), summoned?.stream ?? null);
+  // A SUMMONED WAKE LEADS WITH ITS CARD: the card carries the stream's orders, its words and the breath it owes, so it rides first,
+  // inside every hook's cut; a seated wake's card rides as its weave.
+  const leads = summoned !== null && card !== null;
+  const leadText = [worn, summoned === null ? null : card?.text ?? streamFallback(summoned.stream), lead].filter((l): l is string => l !== null).join("\n\n") || null;
   // The card speaks the cap and stack holders itself (its holders procedure); a wake with no card carries the stack as the has line.
   if (card === null) testimony.splice(stackAt, 0, `The stack (${STACK_SLOT}: \`lares spirit hum ${pet} fold='${STACK_SLOT}'\` lists it cap by cap): ${stackLine(pet, rec.fields)}`);
-  const woven: Weave = card !== null ? { rank: card.weave, text: card.text, folded: true } : await weaveOf(args, bound.rank, bound.face);
+  const woven: Weave = card !== null ? { rank: card.weave, text: leads ? "" : card.text, folded: true } : await weaveOf(args, bound.rank, bound.face);
   // The work's open acts ride beneath the weave: the weave tells how streams move, the work names what they carry.
   const work = card !== null ? null : await workOfWake(args, pet, bound.rank);
   // And the stream's unread partner beats, its comms via TiddlyWiki: what the cloth said since the Spirit last heard.

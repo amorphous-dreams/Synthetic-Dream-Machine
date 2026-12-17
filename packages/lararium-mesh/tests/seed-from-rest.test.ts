@@ -11,12 +11,16 @@
  *   S3  a peer the vessel's share verdict refuses takes no seed bytes.
  *   T1  the seed's bytes cross by transfer: the vessel's buffer reads detached (byteLength 0) after the post.
  *   S4  a change the vessel holds in memory past its last stored chunk reaches the seeded island through sync.
+ *   B1  the seed names its load bill: the operations and changes the imported history holds, and how far the import raised
+ *       the engine's memory where an armed meter publishes it (null where none does).
+ *   B2  the boot meter hears a Repo's store load: a load at or past the heavy line, or one that raises the engine's high
+ *       water, reaches the display with its operations; a light load inside the high water stays quiet.
  */
 import { describe, expect, test } from "vitest";
 import { Repo } from "@automerge/automerge-repo";
 import type { AutomergeUrl, Chunk, StorageAdapterInterface, StorageKey } from "@automerge/automerge-repo";
 import { getHeads } from "@automerge/automerge";
-import { attachMessageChannelSync, makeIslandRepo, type SeedReport } from "../src/island-repo.js";
+import { attachMessageChannelSync, makeIslandRepo, publishEngineBytes, watchDocumentLoads, type DocumentLoadReading, type SeedReport } from "../src/island-repo.js";
 
 class MemoryStorage implements StorageAdapterInterface {
   readonly data = new Map<string, Uint8Array>();
@@ -141,5 +145,59 @@ describe("a store-less island seeds from the vessel's rest", { timeout: 60_000 }
     await settled(() => getHeads(h.doc()!), () => getHeads(v.doc()!));
     expect(h.doc()!.tiddlers["late"]?.text).toBe("late");
     x.close(); await island.shutdown(); await vessel.shutdown();
+  });
+
+  test("B1: the seed names its load bill, and the engine's raise where a meter publishes one", async () => {
+    const { vessel, url } = await vesselWithDoc(30);
+    const x = crossing(vessel);
+    const seeds: SeedReport[] = [];
+    let engine = 1_000;
+    // A stand-in meter: each read climbs, so the import's before and after differ by one step.
+    publishEngineBytes(() => (engine += 65_536));
+    try {
+      const island = makeIslandRepo({ seedFromRest: true, syncPort: x.syncPort, onSeeded: (r) => seeds.push(r) });
+      await island.find<Doc>(url);
+      expect(seeds).toHaveLength(1);
+      // 30 changes, each one map put plus a scalar text: the history's operations count past the changes.
+      expect(seeds[0]!.changes).toBe(31);
+      expect(seeds[0]!.ops).toBeGreaterThanOrEqual(30);
+      expect(seeds[0]!.engineRaisedBytes).toBe(65_536);
+      await island.shutdown();
+    } finally { publishEngineBytes(null); }
+    const y = crossing(vessel);
+    const unmetered: SeedReport[] = [];
+    const bare = makeIslandRepo({ seedFromRest: true, syncPort: y.syncPort, onSeeded: (r) => unmetered.push(r) });
+    await bare.find<Doc>(url);
+    expect(unmetered[0]!.engineRaisedBytes).toBeNull();
+    x.close(); y.close(); await bare.shutdown(); await vessel.shutdown();
+  });
+
+  test("B2: the boot meter hears a heavy store load and stays quiet on a light one", async () => {
+    const storage = new MemoryStorage();
+    const writer = new Repo({ storage, network: [] });
+    const light = writer.create<Doc>({ tiddlers: {} });
+    light.change((d) => { d.tiddlers["a"] = { text: "a" }; });
+    const heavy = writer.create<Doc>({ tiddlers: {} });
+    for (let i = 0; i < 40; i++) heavy.change((d) => { d.tiddlers[`t${i}`] = { text: "x" }; });
+    await writer.flush(); await writer.shutdown();
+
+    const reader = new Repo({ storage, network: [] });
+    const heard: DocumentLoadReading[] = [];
+    let engine = 5_000_000;
+    const stop = watchDocumentLoads(reader, (r) => heard.push(r), { heavyOps: 40, engineBytes: () => engine });
+    await reader.find<Doc>(light.url);
+    expect(heard, "a light load inside the high water stays quiet").toHaveLength(0);
+    await reader.find<Doc>(heavy.url);
+    expect(heard).toEqual([expect.objectContaining({ documentId: heavy.documentId, raisedBytes: 0, engineBytes: 5_000_000 })]);
+    expect(heard[0]!.ops).toBeGreaterThanOrEqual(40);
+    stop();
+    // A light load that raises the high water speaks too.
+    const again = new Repo({ storage, network: [] });
+    const raised: DocumentLoadReading[] = [];
+    const stop2 = watchDocumentLoads(again, (r) => raised.push(r), { heavyOps: 1_000_000, engineBytes: () => engine });
+    engine += 2_097_152;
+    await again.find<Doc>(light.url);
+    expect(raised).toEqual([expect.objectContaining({ documentId: light.documentId, raisedBytes: 2_097_152 })]);
+    stop2(); await reader.shutdown(); await again.shutdown();
   });
 });

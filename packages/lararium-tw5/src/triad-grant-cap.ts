@@ -44,3 +44,4 @@ export function hasTriad(opts: { readonly space?: string } = {}): IslandCap {
     },
   };
 }
+

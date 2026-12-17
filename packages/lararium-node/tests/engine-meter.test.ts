@@ -14,6 +14,7 @@ import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { Worker } from "node:worker_threads";
 import { changeUnderActor } from "@lararium/mesh/wire-identity";
+import { engineBytesNow } from "@lararium/mesh/island-repo-door";
 import { describe, expect, test } from "vitest";
 import {
   createEngineMeter, findEngineMemories, islandHeaps, processWasmOf, readProcessWasm, ENGINE_METER_MARKS, ENGINE_WASM_CEILING_BYTES, WASM_PAGE_BYTES,
@@ -172,6 +173,18 @@ describe("createEngineMeter — the high-water mark and the ceiling lines", () =
     expect(lines).toHaveLength(2);
     meter.dispose();
     expect(ticks[0]!.cleared).toBe(true);
+  });
+
+  test("an armed meter publishes its engine's bytes for the load bill, and dispose takes the reader back", () => {
+    const size = { n: 96 * MiB };
+    const meter = createEngineMeter({ isolate: "main", memories: () => [memoryOf(size)], usage, maxRssBytes: () => 0, tick: () => () => {} });
+    expect(engineBytesNow()).toBeNull();
+    meter.arm();
+    expect(engineBytesNow()).toBe(96 * MiB);
+    size.n = 128 * MiB;
+    expect(engineBytesNow(), "each read takes the memory as it stands").toBe(128 * MiB);
+    meter.dispose();
+    expect(engineBytesNow()).toBeNull();
   });
 });
 

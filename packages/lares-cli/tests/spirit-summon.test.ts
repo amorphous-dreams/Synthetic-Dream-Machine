@@ -18,6 +18,8 @@ const h = vi.hoisted(() => ({
   /** The msg door's entries so far (each title's sequence), and the refusal it answers (null: it lands). */
   msgs: 0,
   msgRefuse: null as string | null,
+  /** What the waking card renders to (the template's own text in a live vessel); blank: no card renders. */
+  card: "",
 }));
 vi.mock("../src/verb-call.js", async () => {
   // THE PUT LAW, IN SMALL (the real door's proof stands in `@lararium/tw5` `tests/tiddler-verbs.test.ts`): a text carrying a
@@ -113,7 +115,7 @@ vi.mock("../src/verb-call.js", async () => {
       const titles = [...h.store].filter(([, r]) => r.fields["tags"] === m[1] && wants.every(([k, v]) => r.fields[k] === v) && (m[3] === undefined || r.fields["breath"] !== "refused") && (m[4] === undefined || !r.fields["superseded"]) && (m[5] === undefined || !r.fields["returned"])).map(([t]) => t);
       return { ...faced, titles };
     }
-    if (verb === "wiki-render") return { ...faced, text: "", truncated: false };
+    if (verb === "wiki-render") return { ...faced, text: String(args["text"] ?? "").includes("templates/waking-card") ? h.card : "", truncated: false };
     return { ...faced };
   };
   const ran = async (verb: string, args: Record<string, unknown>) => {
@@ -198,7 +200,7 @@ const fieldsOf = (title: string) => h.store.get(title)?.fields ?? null;
 
 
 beforeEach(() => {
-  h.store.clear(); h.carriers.clear(); h.face = null; h.msgs = 0; h.msgRefuse = null;
+  h.store.clear(); h.carriers.clear(); h.face = null; h.msgs = 0; h.msgRefuse = null; h.card = "";
   h.store.set("$:/config/lares/forge/node", { fields: { capabilities: "node", "launch-caps": "claude-cli codex-cli", terms: "[prefix[lar:///ha.ka.ba/shrine/spirit/]]" }, rev: 1 });
 });
 afterEach(() => { h.calls.length = 0; });
@@ -220,6 +222,9 @@ describe("a wake crosses as msg", () => {
   });
 });
 
+/** ONE CARD: the waking card's render call the last om sent (the vessel's template composes every line from its fields). */
+const cardCall = (): string => String([...h.calls].reverse().find((c) => c.verb === "wiki-render" && String(c.args["text"] ?? "").includes("lar:///ha.ka.ba/lares/templates/waking-card"))?.args["text"] ?? "");
+
 describe("the wake speaks the nouns (wake.speaks.the-nouns): om on a stream reads its shrine live", () => {
   const OWN = `lar:///ha.ka.ba/shrine/spirit/${PET}`;
   const STREAM = `${OWN}/reader.cold.n2`;
@@ -230,10 +235,24 @@ describe("the wake speaks the nouns (wake.speaks.the-nouns): om on a stream read
     const om = await run(argv(["om", PET], { stream: addressOf("reader.cold.n2") }));
     expect(om.exit).toBe(0);
     const text = String(data(om)["text"]);
-    expect(text).toContain(`stream: ${addressOf("reader.cold.n2")} · you wake as ${PET}, serving the stream your wake names; it breathes at forge, apart from this reader (the door resolves its address to the wiki holding it: the realm's own wikis, else the island's space forge) and reads live`);
-    expect(text).toContain("your act: read-the-far-bank");
-    expect(text).toContain(`(it lands in ${addressOf("reader.cold.n2")}, never in the view)`);
+    // The card carries the stream's address as it rests and the act its own fields name; where no card renders, the wake still names the stream.
+    expect(cardCall()).toContain(`at="""${addressOf("reader.cold.n2")}"""`);
+    expect(cardCall()).toContain(`act="""read-the-far-bank"""`);
+    expect(text).toContain(`your stream: ${addressOf("reader.cold.n2")} (no waking card rendered; read it whole: lares get title='${addressOf("reader.cold.n2")}')`);
     expect(h.calls.some((c) => c.verb === "tiddler-get" && c.args["title"] === STREAM && c.args["recipe"] === "forge")).toBe(true);
+  });
+  test("ONE CARD: a summoned wake leads with its rendered card, once, ahead of the starter, and names no fallback", async () => {
+    h.carriers.set(OWN, `${ORDERS}\n<<~ ahu slot=\`#/kulana\`>>\n<<~/ahu>>`);
+    h.store.set(STREAM, { fields: { "msg-to": addressOf("reader.cold.n2"), subscribable: "om", place: "forge-node", breath: "om", text: "carry it" }, rev: 1 });
+    h.card = `! Waking card ~ ${PET} at measure\n\nYour stream: ${addressOf("reader.cold.n2")}\nyour orders: lares get title='${addressOf("reader.cold.n2")}'\nyour stream's words, read whole:\ncarry it`;
+    const om = await run(argv(["om", PET], { stream: addressOf("reader.cold.n2") }));
+    const text = String(data(om)["text"]);
+    expect(cardCall()).toContain(`words="""carry it`);
+    expect(text.split("Your stream: ").length - 1).toBe(1);
+    // This stage seats no record, so the wake reads the starter: the card still leads it.
+    expect(text.indexOf("founded the starter shrine")).toBeGreaterThan(0);
+    expect(text.indexOf("Your stream: ")).toBeLessThan(text.indexOf("founded the starter shrine"));
+    expect(text).not.toContain("no waking card rendered");
   });
   test("a stream of another pet's shrine refuses as usage, and a shrine no carrier answers refuses shrine-unknown", async () => {
     expect(error(await run(argv(["om", PET], { stream: `${SHRINE}/reader.cold.n2` }))).code).toBe("usage");
@@ -279,9 +298,9 @@ describe("the summons door trues (founding night)", () => {
     const pin = shrine(ORDERS, null);
     await run(summon("reader.cold.n2", pin, { note: "read PR 412 cold", about: `${M}state/course` }));
     ownShrine();
-    const om = await run(argv(["om", PET], { stream: addressOf("reader.cold.n2") }));
-    expect(JSON.stringify(om.printed)).toContain("read PR 412 cold");
-    expect(JSON.stringify(om.printed)).toContain(`${M}state/course`);
+    await run(argv(["om", PET], { stream: addressOf("reader.cold.n2") }));
+    expect(cardCall()).toContain(`note="""read PR 412 cold"""`);
+    expect(cardCall()).toContain(`about="""${M}state/course"""`);
   });
   test("a shrine holding no open act and a summons carrying no errand refuse summons-no-task, naming the cure, and start nothing", async () => {
     const pin = shrine(ORDERS, null);
@@ -536,12 +555,10 @@ describe("the wake reads its own stream live, no pin and no mandate record", () 
     const r = await run(argv(["om", "cold-reader"], { shrine: pin, bearing: "reader.cold.n2" }));
     expect(r.exit).toBe(0);
     const text = String(data(r)["text"]);
-    expect(text).toContain(`stream: ${addressOf("reader.cold.n2")} · you wake as cold-reader, serving the stream your wake names; it breathes at forge, apart from this reader (the door resolves its address to the wiki holding it: the realm's own wikis, else the island's space forge)`);
-    expect(text).toContain("model claude-fable-5-2");
-    expect(text).toContain("lares spirit hum cold-reader bearing=reader.cold.n2 file=-");
+    expect(text).toContain(`your stream: ${addressOf("reader.cold.n2")}`);
+    expect(cardCall()).toContain(`at="""${addressOf("reader.cold.n2")}"""`);
+    expect(cardCall()).toContain(`model="""claude-fable-5-2"""`);
     expect(text).not.toContain("cold-reader#");
-    expect(text).toContain(`slot='#/intent' aperture=arc`);
-    expect(text).toContain(`streams: lares get filter='[prefix[${OWN_SHRINE}/]sort[title]]' recipe=default`);
   });
   test("a changed shrine stops nothing: the wake and another summons read it live", async () => {
     const pin = shrine();
@@ -624,9 +641,8 @@ describe("the wake names its act (the-wake.names.its-act)", () => {
     expect(streamText("reader.cold.n2")).toContain(`act ${ACT}`);
     ownShrine();
     const om = await run(argv(["om", PET], { stream: addressOf("reader.cold.n2") }));
-    const text = String(data(om)["text"]);
-    expect(text).toContain(`your act: ${ACT} · the act your wake names`);
-    expect(text.indexOf("stream: ")).toBeLessThan(text.indexOf("your act:"));
+    expect(om.exit).toBe(0);
+    expect(cardCall()).toContain(`act="""${ACT}"""`);
   });
   test("the act's slug or its heading names the same stream", async () => {
     const pin = shrine(ORDERS, DRIVES);

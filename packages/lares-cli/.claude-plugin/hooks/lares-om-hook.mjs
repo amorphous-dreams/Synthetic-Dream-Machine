@@ -5,10 +5,10 @@
  * twin burned into this one script: a Codex familiar, a Claude body it launches and the reverse all wake alike.
  *
  * A SUMMONED BODY WAKES ITS STREAM. Where the launch's mark stands (`LARES_SUMMONED=<pet>[@<stream address>]`, any host), the
- * body's own CLI hand reads `lares spirit om <pet> stream=<address>` and hands its fold back as context, the stream's own words
- * beneath it (lar:///ha.ka.ba/shrine/spirit/iris-sprite-awakens/lar.reads.its-realm: the fold names the orders' read and nothing
- * more, so the hook runs that read on the same hand). A forge body carries no LARES_HOUSE, so the checkout's container shim
- * stands no road there; the CLI reaches the vessel on its own socket. Both reads share one deadline inside the item's 14 s.
+ * body's own CLI hand reads `lares spirit om <pet> stream=<address>` and hands its fold back as context: the fold leads with the
+ * waking card (lar:///ha.ka.ba/lares/templates/waking-card), which carries the stream's orders, its words and the breath it owes,
+ * the same card every seat reads. A forge body carries no LARES_HOUSE, so the checkout's container shim stands no road there; the
+ * CLI reaches the vessel on its own socket.
  *
  * ELSE THE FAMILIAR WAKES FROM ITS CARD. Its group stands first in the event's list, so its context leads (Claude Code runs an
  * event's matching hooks in parallel; the order names the context's order). It acts only inside the house (the checkout or a
@@ -24,32 +24,23 @@
 import { readFileSync } from "node:fs";
 import { contextAnswer, hostOf, sessionOf } from "./lares-host-core.mjs";
 import {
-  OM_BUDGET_MS, digestsOf, holdsPet, hookInput, houseSession, omContext, omDownLine, omOwedLine, omSourceOf, ordersArgvOf, ordersContext, parseAnswer, petOf,
+  OM_BUDGET_MS, digestsOf, holdsPet, hookInput, houseSession, omContext, omDownLine, omOwedLine, omSourceOf, parseAnswer, petOf,
   readState, sessionCounter, settle, shimRun, spiritArgv, summonedWake, updateState, vesselReading, titleCarriesSlot, wakePet,
 } from "./lares-spirit-core.mjs";
 import { spawnRead } from "./lares-wake-core.mjs";
 
-/** A summoned wake's om budget; a timed-out om skips the orders, so with its TERM grace (2 s) it ends inside the item's 14 s. */
-const SUMMONED_OM_BUDGET_MS = 7_000;
-/** The deadline a summoned wake's two reads share: the orders take what the om left, so the pair plus one grace ends inside 14 s. */
-const SUMMONED_WAKE_DEADLINE_MS = 9_500;
-/** The least an orders read runs on; less than this left, the fold rides alone. */
-const ORDERS_FLOOR_MS = 500;
+/** A summoned wake's om budget; with its TERM grace (2 s) it ends inside the item's 14 s. */
+const SUMMONED_OM_BUDGET_MS = 9_500;
 
-/** A summoned body wakes its stream on its own CLI hand: the fold, then the stream's own words where the orders' read answers. */
+/** A summoned body wakes its stream on its own CLI hand: the om fold, which leads with the waking card (its orders, its words, its breath). */
 async function summonedFold(wake, input) {
   const by = `lares spirit om ${wake.pet}${wake.stream === null ? "" : ` stream=${wake.stream}`}`;
   try {
     const session = sessionOf(input);
     const instance = session === null ? [] : [`instance=${session}`];
     const stream = wake.stream === null ? [] : [`stream=${wake.stream}`];
-    const began = Date.now();
     const result = await settle(spawnRead("lares", spiritArgv("om", wake.pet, ...stream, `source=${omSourceOf(input.source)}`, ...instance)), SUMMONED_OM_BUDGET_MS);
-    const fold = omContext(wake.pet, result, null).replace(`read it by hand: lares spirit om ${wake.pet}`, `read it by hand: ${by}`);
-    const orders = parseAnswer(result?.stdout)?.ok === true ? ordersArgvOf(fold) : null;
-    const left = SUMMONED_WAKE_DEADLINE_MS - (Date.now() - began);
-    const words = orders === null || left < ORDERS_FLOOR_MS ? null : ordersContext(await settle(spawnRead("lares", orders), left));
-    return words === null ? fold : `${fold}\n\n${words}`;
+    return omContext(wake.pet, result, null).replace(`read it by hand: lares spirit om ${wake.pet}`, `read it by hand: ${by}`);
   } catch (err) {
     return `Lares spirit om: the wake faulted (${err?.message ?? err}); read it by hand: ${by}`;
   }

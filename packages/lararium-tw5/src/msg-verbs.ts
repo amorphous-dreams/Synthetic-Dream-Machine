@@ -14,6 +14,14 @@
  * `set` panel (`mode`, `mood`, `mu`, `stance`, `aperture`, `span`, `drift-ward`). The panel's tool-carry rides the `carry` param and
  * lands as the entry's `mu` field, since the call's own `mu` names the depth of the call (inbox, retract, dry).
  *
+ * THE ONE MSG SHAPE, BY THE ONE ROAD (lar:///ha.ka.ba/memory/rulings/one-msg-shape; ahi-nalu's "same road, not only same shape").
+ * A msg whose `to` names a Spirit by its pet lands its entry alone, carrying `from` (the sender: the stream address `from=` names,
+ * which a summoned body's terminal fills from its summons) beside `to`. The door writes nothing at the addressee: kilo's `wire` pass
+ * hears the entry land and reads it as a one-shot wire (`msg-wire.ts`), landing the one msg shape at the addressee's shrine
+ * (`<shrine>/msg/hear/<slug>`: `msg-to`, `msg-from`, `caused-by` the entry, `listenable` `msg`, `subscribable` `hear`, the note and
+ * about as fields) by the road every papalohe firing lands by. The answer names that address as `delivers`. A msg never folds into
+ * an ah.
+ *
  * THE LOG GRAPH (`stream-entries`). The stream's root stands at `lar:///ha.ka.ba/memory/stream/<pet>` and names its
  * seat, face and model; the first msg founds it. A summons's first entry carries its `launch` (the shrine pin and each launch
  * param, `LAUNCH_FIELDS` in `@lararium/mesh/spirit-summons`) as the entry's own fields, so the launch lands before any process starts.
@@ -52,10 +60,21 @@ import { hasLine, param } from "./has-line.js";
 import { NOTE_MAX, clueOf, chainOf, cluesOf, entryOf, entryTitleOf, headsOf, inboxOf, isAddress, isBearing, noteFault, readStream, reOf, slugOf, streamRootOf, type StreamClue, type StreamEntry } from "./stream-entries.js";
 import { pointerStands, type PinWiki } from "./pointer-stands.js";
 import { HEARD_FIELD, seatNamed } from "./stream-hearing.js";
+import { shrineMsgTitle, shrineOf as shrineOfPet } from "./msg-wire.js";
 
 /** The msg carrier's address. */
 export const MSG_ADDRESS = "lar:///engine.msg.lands";
 const SCENT_MODES = ["recruit", "alarm", "trail", "gather", "prime", "gift"] as const;
+
+/** The sender a msg names: a `lar:` address (`from=`, the stream a summons serves), else null (the wire reads the writer's shrine). */
+function senderOf(args: Readonly<Record<string, unknown>>, stream: string): string | null {
+  const from = textArg(args, "from");
+  if (from === null) return null;
+  if (!/^lar:\/\/[^\s]*$/.test(from)) {
+    throw new CallRefusal("from-malformed", `"${from}" reads no sender address: from names the stream the msg leaves, a lar: address (lar://<space>/ha.ka.ba/shrine/spirit/<pet>/<bearing>)`, cureCall("msg", { stream, from: "<lar: address>", note: "<one line>" }));
+  }
+  return from;
+}
 
 /** The panel fields an entry carries, as the call names them and as the entry's fields hold them. */
 const PANEL: ReadonlyArray<readonly [arg: string, field: string]> = [
@@ -271,6 +290,7 @@ async function land(opts: TiddlerVerbOptions, put: VerbReactor, args: Readonly<R
   if (bearing !== null && !isBearing(bearing)) {
     throw new CallRefusal("bearing-malformed", `"${bearing}" reads no bearing: a bearing names a three-term ha.ka.ba root (spirit.names.drop-the-hash), bare or under a lar: URI`, cureCall("msg", { stream, bearing: "<ha.ka.ba root>", note }));
   }
+  const sender = senderOf(args, stream);
   const { recipe, view } = await readerViewOf(opts, args, ctx, "msg");
   const entries = entriesIn(view);
   const mine = entries.filter((entry) => entry.stream === stream);
@@ -293,6 +313,7 @@ async function land(opts: TiddlerVerbOptions, put: VerbReactor, args: Readonly<R
   if (prev !== null) fields["prev"] = prev;
   if (re.length > 0) fields["re"] = stringifyList(re);
   if (to !== null) fields["to"] = to;
+  if (to !== null && sender !== null) fields["from"] = sender;
   if (about !== null) fields["about"] = about;
   if (topic !== null) fields["topic"] = topic;
   if (scent !== null) fields["scent"] = scent;
@@ -326,9 +347,12 @@ async function land(opts: TiddlerVerbOptions, put: VerbReactor, args: Readonly<R
     await put({ ...container, title: root, fields: named }, ctx);
   }
   const landed = await put({ ...container, title, fields, create: true }, ctx);
+  const stands = String(landed["decision"] ?? "") === "put";
   // The seat hears the beat only once the beat stands: a refused or dry landing moves no cursor.
-  if (seat !== null && String(landed["decision"] ?? "") === "put") await put({ ...containerOf(args), title: seat, fields: { [HEARD_FIELD]: title } }, ctx);
-  return answer(landed, seat === null ? {} : { heard: seat });
+  if (seat !== null && stands) await put({ ...containerOf(args), title: seat, fields: { [HEARD_FIELD]: title } }, ctx);
+  // THE ONE ROAD: the wire pass lands the addressee's record off this entry; the door names where it lands.
+  const delivers = stands && to !== null && readStream(to) !== null ? shrineMsgTitle(to, sender ?? shrineOfPet(stream), title) : null;
+  return answer(landed, { ...(seat === null ? {} : { heard: seat }), ...(delivers === null ? {} : { delivers }) });
 }
 
 /** The msg door over one wiki's engine: inbox, retract, or a landing, as the call's depth names it. */

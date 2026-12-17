@@ -123,14 +123,32 @@ export function islandBookOf(opts: {
 export const ISLAND_LABEL_PREFIX = "lar:///ha.ka.ba/lararium/islands/";
 /** An owner petname (realm or face, one table) or a slug as a label's key segment. */
 const LABEL_SEGMENT = /^[a-z0-9][a-z0-9_-]{0,62}$/;
+/** A petname a label answers to, and a handle petname a `who@` word speaks. */
+const PETNAME = /^[a-z][a-z0-9-]{0,62}$/;
 /** The title one label rests at: keyed by its owner and its slug. */
 export function islandLabelTitle(owner: string, slug: string): string {
   if (!LABEL_SEGMENT.test(owner)) throw new Error(`island-label-owner: ${owner} reads no owner petname`);
   if (!LABEL_SEGMENT.test(slug)) throw new Error(`island-label-slug: ${slug} reads no wiki slug`);
   return `${ISLAND_LABEL_PREFIX}${owner}/${slug}`;
 }
-/** One label record as a reader holds it: its key (owner, slug), the word it answers to and the space it runs. */
-export interface IslandLabel { readonly owner: string; readonly slug: string; readonly petname: string; readonly space: string }
+/**
+ * One label record as a reader holds it: its key (owner, slug), the word it answers to and the space it runs. Where the record
+ * names a group (`group-kind`, `group-id`), the label's island keys by that group (a cabal's shared space, another fleet's); where
+ * it names a handle (`who`, the handle petname the reader's handle book binds; `nym`, the handle's prefix), it answers the
+ * address grammar's `<who>@<slug>` word: the space, as who names it.
+ */
+export interface IslandLabel {
+  readonly owner: string; readonly slug: string; readonly petname: string; readonly space: string;
+  readonly group?: IslandGroup; readonly who?: string; readonly nym?: string;
+}
+/** A group a record names in its `group-kind` and `group-id` fields: null where none rides, undefined where it reads malformed. */
+function groupOfFields(fields: Readonly<Record<string, unknown>> | undefined): IslandGroup | null | undefined {
+  const kind = fields?.["group-kind"];
+  const id = fields?.["group-id"];
+  if ((kind === undefined || kind === "") && (id === undefined || id === "")) return null;
+  if (typeof kind !== "string" || !(ISLAND_GROUP_KINDS as readonly string[]).includes(kind) || typeof id !== "string" || !GROUP_ID.test(id)) return undefined;
+  return { kind: kind as IslandGroupKind, id };
+}
 /** A label record read apart: null where the title or a field reads no label (a malformed record binds nothing). */
 export function islandLabelOf(fields: Readonly<Record<string, unknown>> | undefined): IslandLabel | null {
   const title = String(fields?.["title"] ?? "");
@@ -139,35 +157,122 @@ export function islandLabelOf(fields: Readonly<Record<string, unknown>> | undefi
   if (rest.length > 0 || !owner || !slug || !LABEL_SEGMENT.test(owner) || !LABEL_SEGMENT.test(slug)) return null;
   const petname = String(fields?.["petname"] ?? slug);
   const space = String(fields?.["space"] ?? slug);
-  if (!/^[a-z][a-z0-9-]{0,62}$/.test(petname) || !SPACE_SLUG.test(space)) return null;
-  return { owner, slug, petname, space };
+  if (!PETNAME.test(petname) || !SPACE_SLUG.test(space)) return null;
+  const group = groupOfFields(fields);
+  if (group === undefined) return null;
+  const who = fields?.["who"];
+  if (who !== undefined && who !== "" && (typeof who !== "string" || !PETNAME.test(who))) return null;
+  const nym = fields?.["nym"];
+  return {
+    owner, slug, petname, space,
+    ...(group !== null ? { group } : {}),
+    ...(typeof who === "string" && who !== "" ? { who } : {}),
+    ...(typeof nym === "string" && nym !== "" ? { nym } : {}),
+  };
 }
+
 /**
- * THE BOOK FROM ITS RECORDS: every label record a reader's wiki holds, read in title order; a petname two records claim binds the
- * first (owner, slug) key in that order. Each label answers its petname and its prefixed word `<owner>:<slug>`. The ring and cabals
- * join as `islandBookOf` reads them.
+ * THE RING RESTS AS A RECORD BESIDE THE LABELS: `lar:///ha.ka.ba/lararium/islands/ring`, carrying the PersonaGroup the vessel's
+ * identity ring holds (`group-kind`, `group-id`). The vessel lays it where its face stood its ring, so a wiki's book (the VM's,
+ * and a Node seat's through the door) keys each label no other group claims under the worn fleet. One segment, so it binds no label.
+ */
+export const ISLAND_RING_TITLE = `${ISLAND_LABEL_PREFIX}ring`;
+/** The ring a ring record carries: its group, and the key that group names a space by. Null where the record names none. */
+export function islandRingOf(fields: Readonly<Record<string, unknown>> | undefined): IslandRing | null {
+  if (String(fields?.["title"] ?? "") !== ISLAND_RING_TITLE) return null;
+  const group = groupOfFields(fields);
+  if (!group) return null;
+  return { group, islandKeyOf: (space: string) => islandKeyOf(group, space) };
+}
+/** The ring record a vessel lays for its ring's group (the fields a reader's `islandRingOf` reads back). */
+export function islandRingRecord(group: IslandGroup): Record<string, string> {
+  islandKeyOf(group, "default");                                       // a malformed group throws here, never on a reader
+  return { title: ISLAND_RING_TITLE, "group-kind": group.kind, "group-id": group.id, type: "text/vnd.tiddlywiki" };
+}
+
+/** The owner the vessel lays its derived labels under: the worn face, as the shipped `worn/default` names it. */
+export const WORN_OWNER = "worn";
+/** The daemon wiki's slug: its word reads `default` (the shipped `worn/default`), so no label derives under its slug. */
+const DAEMON_SLUG = "daemon";
+/**
+ * THE VESSEL DERIVES A LABEL PER RECIPE: every wiki slug its recipe planes stand (floor and catalog) reads reachable by its own
+ * word, laid as a label record under the worn face (`worn/<slug>`), except a slug whose word a standing label already claims (the
+ * shipped `default` and `forge`, or a label a hand authored) and the daemon wiki's own slug, whose word reads `default`. A derivation rests beside the records it derives from and never
+ * syncs: two vessels holding the same recipes derive the same labels.
+ */
+export function derivedIslandLabels(slugs: Iterable<string>, standing: Iterable<Readonly<Record<string, unknown>>>): Record<string, string>[] {
+  const claimed = new Set<string>();
+  const held = new Set<string>();
+  for (const fields of standing) {
+    const label = islandLabelOf(fields);
+    if (label === null) continue;
+    claimed.add(label.petname);
+    held.add(`${label.owner}/${label.slug}`);
+  }
+  const out: Record<string, string>[] = [];
+  for (const slug of [...new Set(slugs)].sort()) {
+    if (!LABEL_SEGMENT.test(slug) || !PETNAME.test(slug) || !SPACE_SLUG.test(slug)) continue;
+    if (slug === DAEMON_SLUG || claimed.has(slug) || held.has(`${WORN_OWNER}/${slug}`)) continue;
+    out.push({ title: islandLabelTitle(WORN_OWNER, slug), owner: WORN_OWNER, slug, petname: slug, space: slug, type: "text/vnd.tiddlywiki" });
+  }
+  return out;
+}
+
+/**
+ * THE BOOK FROM ITS RECORDS: every label record a reader's wiki holds, read in title order. A petname a label NAMES (its `petname`
+ * field) claims first, in title order; a label whose petname defaults to its slug claims that bare word only where it stands free,
+ * else it answers `<owner>-<slug>`, so a foreign `kahu/default` never claims `default`. Each label answers its petname and its
+ * prefixed word `<owner>:<slug>`; a label naming a handle answers `<who>@<slug>` too. A label naming its own group keys by it
+ * (a cabal's shared space); every other label keys by the ring: `opts.ring` where the caller holds the vessel's live ring, else the
+ * ring record the vessel laid (`ISLAND_RING_TITLE`); no ring, no key.
  */
 export function islandBookOfRecords(records: Iterable<Readonly<Record<string, unknown>>>, opts: {
   readonly ring?: IslandRing | null;
   readonly cabals?: Readonly<Record<string, { readonly space: string; readonly groupId: string }>>;
 } = {}): IslandBook {
-  const labels: Record<string, string> = {};
-  const read = [...records].map(islandLabelOf).filter((l): l is IslandLabel => l !== null)
-    .sort((a, b) => `${a.owner}/${a.slug}`.localeCompare(`${b.owner}/${b.slug}`));
-  for (const l of read) if (!Object.prototype.hasOwnProperty.call(labels, l.petname)) labels[l.petname] = l.space;
-  const book = islandBookOf({ labels, ...(opts.ring !== undefined ? { ring: opts.ring } : {}), ...(opts.cabals ? { cabals: opts.cabals } : {}) });
+  const all = [...records];
+  const ring = opts.ring !== undefined ? opts.ring : all.map(islandRingOf).find((r) => r !== null) ?? null;
+  const read = all.flatMap((fields) => {
+    const label = islandLabelOf(fields);
+    const named = typeof fields["petname"] === "string" && fields["petname"] !== "";
+    return label === null ? [] : [{ label, named }];
+  }).sort((a, b) => `${a.label.owner}/${a.label.slug}`.localeCompare(`${b.label.owner}/${b.label.slug}`));
+  const claims = new Map<string, IslandLabel>();
+  for (const { label } of read.filter((r) => r.named)) if (!claims.has(label.petname)) claims.set(label.petname, label);
+  for (const { label } of read.filter((r) => !r.named)) {
+    const word = claims.has(label.petname) ? `${label.owner}-${label.slug}` : label.petname;
+    if (PETNAME.test(word) && !claims.has(word)) claims.set(word, { ...label, petname: word });
+  }
+  const islands: Island[] = [];
+  const byLabel = new Map<string, Island>();
+  for (const petname of [...claims.keys()].sort()) {
+    const label = claims.get(petname)!;
+    const group = label.group ?? ring?.group ?? null;
+    const key = label.group ? islandKeyOf(label.group, label.space) : group === null ? null : ring!.islandKeyOf(label.space);
+    const island: Island = { petname, space: label.space, group: key === null ? null : group, key };
+    islands.push(island);
+    byLabel.set(`${label.owner}:${label.slug}`, island);
+    if (label.who) { byLabel.set(`${label.who}@${label.slug}`, island); byLabel.set(`${label.owner}:${label.who}@${label.slug}`, island); }
+  }
+  for (const petname of Object.keys(opts.cabals ?? {}).sort()) {
+    if (claims.has(petname)) throw new Error(`island-petname-twice: ${petname} names a label and a cabal island both; a petname names one island`);
+    const { space, groupId } = opts.cabals![petname]!;
+    const group: IslandGroup = { kind: "cabal-group", id: groupId };
+    islands.push({ petname, space, group, key: islandKeyOf(group, space) });
+  }
+  const byPet = new Map(islands.map((i) => [i.petname, i] as const));
+  const byKey = new Map(islands.flatMap((i) => (i.key === null ? [] : [[i.key, i] as const])));
   // THE PREFIXED WORD (realm-prefixes-the-crossing): `<owner>:<slug>` names the label its (owner, slug) key rests at, the word a
-  // crossing lays in `place` and a door reads off `<owner>:lar://<slug>/…`. It reads the label's island; it lists no second one.
-  const byKey = new Map<string, string>(read.map((l) => [`${l.owner}:${l.slug}`, l.petname]));
+  // crossing lays in `place` and a door reads off `<owner>:lar://<slug>/…`; `<who>@<slug>` names the label a handle's petname
+  // binds (who-at-island). Each reads the label's island; it lists no second one.
   const islandOf = (word: string | null | undefined): Island | null => {
     const w = String(word ?? "").trim();
-    const pet = byKey.get(w);
-    return book.islandOf(w) ?? (pet === undefined ? null : book.islandOf(pet));
+    return byPet.get(w) ?? byKey.get(w) ?? byLabel.get(w) ?? null;
   };
   return Object.freeze({
-    islands: book.islands,
+    islands: Object.freeze(islands),
     islandOf,
     spaceOf: (word: string | null | undefined, here = "default") => (!word ? here : islandOf(word)?.space ?? null),
-    petnames: book.petnames,
+    petnames: () => islands.map((i) => i.petname),
   });
 }
