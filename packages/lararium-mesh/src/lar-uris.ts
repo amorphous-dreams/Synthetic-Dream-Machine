@@ -622,8 +622,18 @@ export function islandEventAsk(listenable: string, payload: Record<string, unkno
 
 /** The listenables the noi crossing fires under (`@lararium/tw5` papalohe-cross.ts): the msg's crossing, and its arrival's answer home. */
 export const NOI_LISTENABLES: ReadonlySet<string> = new Set(["papalohe-cross", "papalohe-arrived"]);
-/** The msg fields a crossing or its answer carries; any other field names no crossing. */
-const NOI_FIELDS: ReadonlySet<string> = new Set(["msg-from", "msg-to", "listenable", "subscribable", "caused-by", "from-space", "crossed"]);
+/** The msg fields a crossing carries by its shape (`@lararium/tw5` papalohe-cross.ts `CARRIED`, and the origin's `from-space`). */
+const NOI_FIELDS: ReadonlySet<string> = new Set(["msg-from", "msg-to", "listenable", "subscribable", "caused-by", "from-space"]);
+/**
+ * THE CARRY CROSSES WHOLE (codex.hears.its-hum): a crossing carries its wire's `carry` beside the shape (a one-shot msg's `note` and
+ * `about`, a standing wire's own fields), so the shape reads any plain field name a msg may carry. These name no carry: the fields
+ * papalohe-cross.ts keeps home (the title and text, `place`, the pass's receipts, the clock stamps, `bag`), and the fields that
+ * would make a msg record act in the far wiki (`tags`, `type`, `list`, a draft's). A plain name reads lowercase, hyphen-joined.
+ */
+const NOI_NO_CARRY: ReadonlySet<string> = new Set(["title", "text", "place", "fired", "crossed", "unreached", "answered", "unanswered", "created", "modified", "revision", "bag", "tags", "type", "list", "draft-of", "draft-title"]);
+const PLAIN_FIELD = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/;
+/** A crossing's field: the shape's own, or a plain carry. An answer home carries `crossed` alone (its receipt). */
+const crossingField = (k: string): boolean => NOI_FIELDS.has(k) || (PLAIN_FIELD.test(k) && !NOI_NO_CARRY.has(k));
 
 /**
  * THE CROSSING PRESENTS AS THE HOUSE THAT CARRIES IT (noi, lar:///ha.ka.ba/lares/api/pono/reaction-graph#/yin-collapse-target).
@@ -647,7 +657,8 @@ export function noiAsk(ask: ReturnType<typeof islandEventAsk>, presenter: string
   if (typeof recipe !== "string" || recipe === "" || typeof title !== "string" || !title.startsWith("lar:///") || !title.includes("/msg/")) return null;
   if (fields === null || typeof fields !== "object" || Array.isArray(fields)) return null;
   const named = Object.entries(fields as Record<string, unknown>);
-  if (named.length === 0 || named.some(([k, v]) => !NOI_FIELDS.has(k) || typeof v !== "string")) return null;
+  if (named.length === 0 || named.some(([, v]) => typeof v !== "string")) return null;
+  if (ask.listenable === "papalohe-arrived" ? named.some(([k]) => k !== "crossed") : named.some(([k]) => !crossingField(k))) return null;
   return { ...ask, requestedBy: presenter, origin: "channel" };
 }
 
