@@ -706,12 +706,10 @@ describe("lares rite plans one store entry per vessel sub-verb", () => {
     expect(() => plan("land", "abandon=true", `tessera=${TESSERA}`, `head=${HEAD}`)).toThrow(RiteUsage);
   });
 
-  it("RED (the-lei-sets-down-a-begun-half): the abandon reads no hand gate in the CLI: the command exports no hand refusal, and its source names no readOwnHand for the abandon; the vessel's lei decides it", async () => {
+  it("RED (the-lei-sets-down-a-begun-half): the abandon reads no hand gate in the CLI: the command exports no hand refusal, and the abandon plans its entry with no hand named; the vessel's lei decides it", async () => {
     const mod = await import("../src/commands/rite.js");
     expect(Object.keys(mod)).not.toContain("abandonHandRefusal");
-    const { readFileSync } = await import("node:fs");
-    const src = readFileSync(new URL("../src/commands/rite.ts", import.meta.url), "utf8");
-    expect(src).not.toMatch(/readOwnHand|hand-act-only|a HAND act|STAYS A HAND ACT/);
+    expect(plan("land", "abandon=true", `tessera=${TESSERA}`)).toEqual({ verb: "rite-abandon", args: { tessera: TESSERA } });
   });
 
   it("RED: the burned `receipt` sub-verb plans no entry and refuses by usage; CONTROL: `receipts` still plans its entry", () => {

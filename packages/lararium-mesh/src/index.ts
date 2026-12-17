@@ -690,6 +690,7 @@ export * from "./sealed-store-rest.js";
 export * from "./lockbox-wrap.js";
 export * from "./content-key-holder.js";
 export * from "./sealed-doc-store.js";
+export * from "./history-census.js";
 export * from "./sealed-rest.js";
 export * from "./compacting-storage.js";
 export * from "./call-touches.js";

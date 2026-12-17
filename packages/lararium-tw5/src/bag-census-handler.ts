@@ -60,7 +60,7 @@ export function censusTop(raw: unknown): number | undefined {
 export function makeBagCensusReactor(opts: BagCensusOptions): VerbReactor {
   return async (args) => {
     const bagUrl = stringArg(args, "bagUrl");
-    if (!bagUrl) throw new Error("args.bagUrl is required");
+    if (!bagUrl) throw new Error("bag-census: args.bagUrl names no bag (give the bag's lar: URI)");
     const docUrl = await censusDocUrl(opts, bagUrl);
     const handle = await opts.repo.find<unknown>(docUrl as AutomergeUrl);
     await handle.whenReady();

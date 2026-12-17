@@ -53,7 +53,9 @@ async function unlockTestCustody(): Promise<void> {
 }
 
 const leaving: Array<() => Promise<void>> = [];
-afterEach(async () => { while (leaving.length) await leaving.pop()!(); });
+// A lit vessel's teardown stands its islands down (~4s alone); four e2e workers beside it stretch that past vitest's
+// 10s hook default, as the companion set on shard 3 read. The hook takes the bound the vessel suites give theirs.
+afterEach(async () => { while (leaving.length) await leaving.pop()!(); }, 120_000);
 
 interface Staged { readonly root: string; readonly storageDir: string; readonly genesisDir: string }
 
