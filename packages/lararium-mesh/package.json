@@ -668,6 +668,10 @@
       "import": "./dist/pulama-board.js",
       "types": "./dist/pulama-board.d.ts"
     },
+    "./load-bill": {
+      "import": "./dist/load-bill.js",
+      "types": "./dist/load-bill.d.ts"
+    },
     "./floor-pin": {
       "import": "./dist/floor-pin.js",
       "types": "./dist/floor-pin.d.ts"

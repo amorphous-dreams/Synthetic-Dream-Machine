@@ -61,7 +61,7 @@ GUARDS disk-shore path packages/lararium-tw5/tests/wiki-shore*.test.ts
 
 SEAM island-vessel-boot trunk
 MOVES island-vessel-boot n breath-health* open-node-vessel* open-daemon-vm* node-wiki-island* node-daemon-island* island-* vessel-island-pool* worker-handle* vessel-life* vessel-raise* vessel-paths* main boot-* lares-config*
-MOVES island-vessel-boot m island-breath* island-protocol* island-protocol/* island-repo* open-vessel-core* lar-vessel* lararium-vessel* boot-resolver* config-defaults*
+MOVES island-vessel-boot m island-breath* island-protocol* island-protocol/* island-repo* load-bill* open-vessel-core* lar-vessel* lararium-vessel* boot-resolver* config-defaults*
 MOVES island-vessel-boot t island-* daemon-vm-* tw5-vm* verb-vm* sovereign-kernel* vessel-steps* boot-census* nalu-form*
 MOVES island-vessel-boot c closed-stream* vessel-readiness-wait* commands/vessel* commands/stand* standup* spawn* env house-config*
 GUARDS island-vessel-boot e2e smoke vessel-reboot boot-holds-the-store face-lit-stays-bootable sealed-wiki-restart
@@ -378,7 +378,7 @@ MOVES cli-door-table c commands/bare* keywords* summoned-stream* realm-title* is
 MOVES verb-dispatch t msg-verbs* stream-entries* pointer-stands* modules/watch* kairos-bridge* filters/stream* stream-frontier* stream-view* stream-glass* stream-inbox*
 MOVES island-vessel-boot t host-globals-now*
 MOVES disk-shore m shore-votum*
-MOVES swarm-spirit-floor-queue t kilo* modules/kilo* wave-shore* talos-pass* talos-burn* pulama-pass* wire-pass* msg-wire* papalohe-cross* triad-grant-cap* grade-pass*
+MOVES swarm-spirit-floor-queue t kilo* modules/kilo* wave-shore* talos-pass* talos-burn* pulama-pass* compact-pass* wire-pass* msg-wire* papalohe-cross* triad-grant-cap* grade-pass*
 MOVES island-vessel-boot t tag-index-holds* modules/tag-index-holds* change-event-cost*
 MOVES memory-stage t lane-found-verb* lane-founding* modules/lane-founding* living-lanes*
 MOVES verb-dispatch t stream-hearing*
