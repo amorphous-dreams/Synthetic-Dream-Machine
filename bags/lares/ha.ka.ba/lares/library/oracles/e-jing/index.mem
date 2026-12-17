@@ -4,13 +4,16 @@
 <<^ code=`&#x0002;`>>
 
 ```toml meta
-cacheable = true
-method    = "three-coins"
-rating    = "meme"
-role      = "handle for the E-Jing-A-Ling Thing's sixty-five readings: the page's provenance, its license, and the rule its quoted snippets ride under"
-title     = "lar:///ha.ka.ba/lares/library/oracles/e-jing/index"
-type      = "text/memetic-wikitext+tiddlywiki"
-uri-path  = "ha.ka.ba/lares/library/oracles/e-jing/index"
+cacheable         = true
+method            = "three-coins"
+rating            = "meme"
+role              = "handle for the E-Jing-A-Ling Thing's sixty-five readings: the page's provenance, its license, and the rule its quoted snippets ride under"
+source-cdx-digest = "sha1:ICW6NFKNG2VDUSJDZE6VDH5F6KAKL2BX"
+source-sha256     = "2024f31f857301aa8af1d1bf4f1476f93ecb8bc495e55a0ca2ccfbeb6a6e14c3"
+source-url        = "https://web.archive.org/web/20060218090604id_/http://www.23ae.com:80/format/ejing/ejing.html"
+title             = "lar:///ha.ka.ba/lares/library/oracles/e-jing/index"
+type              = "text/memetic-wikitext+tiddlywiki"
+uri-path          = "ha.ka.ba/lares/library/oracles/e-jing/index"
 ```
 
 <<~ ahu slot=`#/head`>>
@@ -21,7 +24,7 @@ uri-path  = "ha.ka.ba/lares/library/oracles/e-jing/index"
 "created Discordian answers that had some similarity to the Chinese meanings"; its authors name
 themselves only as "we". Each reading rests as its own tiddler beside this handle
 (`hexagram-01` through `hexagram-64`, and `hexagram-pi` for a coin that lands on its edge), with
-its `source`, `source-sha256`, `license` and `attribution` fields, and the figure bottom line first
+its `source`, `source-sha256`, `source-url`, `source-cdx-digest`, `license` and `attribution` fields, and the figure bottom line first
 in `lines` (1 for yang, six bits joined by spaces, `"1 1 0 0 1 1"`, the spelling a cast keeps in its own
 `lines`, so no meta writer reads the figure as a number). The page draws hexagrams 23, 36 and 37 with the figures of 29, 35 and 36; those
 three readings keep the page's drawing in `page-lines` beside the King Wen figure. The DOA readings (oracles/doa) carry the same prose under the AppleKatation's
@@ -35,10 +38,17 @@ A house consult (`lares oracle cast`, the default shelf of `lar:///library.oracl
 
 !! Provenance & License
 
-* ''Source:'' "E-Jing-A-Ling Thing Hexagrams", 23ae.com, as the Wayback Machine captured it on
-  2006-02-18; the oracle scout carried the page in once (111,063 bytes, sha256
-  `d1a27264fae6598cc29ef44cf2c1fd5a7858534fd91f1122538b3ddf9527746e`), and the import read those
-  bytes. No reader fetches the web2 page again.
+* ''Source:'' "E-Jing-A-Ling Thing Hexagrams", `http://www.23ae.com/format/ejing/ejing.html`, as the
+  Wayback Machine captured it at 2006-02-18 09:06:04 UTC. The shelf anchors on the archived payload
+  itself, which the `id_` replay serves untouched
+  (`https://web.archive.org/web/20060218090604id_/http://www.23ae.com:80/format/ejing/ejing.html`):
+  87,456 bytes, sha256 `2024f31f857301aa8af1d1bf4f1476f93ecb8bc495e55a0ca2ccfbeb6a6e14c3`, matching
+  the Wayback CDX payload digest `sha1:ICW6NFKNG2VDUSJDZE6VDH5F6KAKL2BX`. Every reading's text still
+  stands in those bytes.
+* ''The retired anchor:'' the import first read the Wayback Machine's served page (111,063 bytes,
+  sha256 `d1a27264…746e`); that replay wraps the payload in per-request lines (its retrieval stamp, its
+  playback timings), so no later fetch reproduces those bytes and no copy of them survives. The
+  payload anchor replaced it on 2026-12-17; no reader fetches the web2 page again.
 * ''License, the page's own prose:'' "(K)opyLeft: Copyright Is Reversed. Reprint What You Like."
   (hexagram 14).
 * ''The quoted snippets:'' the page quotes others inside its readings (the Principia Discordia, Joyce,
@@ -51,6 +61,6 @@ A house consult (`lares oracle cast`, the default shelf of `lar:///library.oracl
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;sNgRtP7GaRkslRlMyvaTSra45Uz-vQ0U6mh40_pOYIw`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;YPCnBz-7OqtmlR1TjEz8sHA0WT-4x8hcMeEmqW3vuls`>>
 
 <<^ code=`&#x0004;` to=`?`>>

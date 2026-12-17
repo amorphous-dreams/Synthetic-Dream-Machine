@@ -4,19 +4,21 @@
 <<^ code=`&#x0002;`>>
 
 ```toml meta
-attribution   = "the E-Jing-A-Ling Thing, by its unnamed authors at 23ae.com: \"we took the I-Ching and created Discordian answers\""
-cacheable     = true
-caption       = "43. Finnegan's Wake"
-hexagram      = 43
-license       = "(K)opyLeft: Copyright Is Reversed. Reprint What You Like. The quoted third-party snippets ride under fair use (operator ruling 2026-11-20), each kept with its attribution as the page gives it"
-lines         = "1 1 1 1 1 0"
-role          = "one e-jing hexagram reading, imported once from the page the oracle scout carried in (oracles/e-jing/index)"
-source        = "E-Jing-A-Ling Thing Hexagrams, 23ae.com (Wayback capture 2006-02-18)"
-source-sha256 = "d1a27264fae6598cc29ef44cf2c1fd5a7858534fd91f1122538b3ddf9527746e"
-tags          = ["oracle/reading", "oracle/e-jing"]
-title         = "lar:///ha.ka.ba/lares/library/oracles/e-jing/hexagram-43"
-type          = "text/memetic-wikitext+tiddlywiki"
-uri-path      = "ha.ka.ba/lares/library/oracles/e-jing/hexagram-43"
+attribution       = "the E-Jing-A-Ling Thing, by its unnamed authors at 23ae.com: \"we took the I-Ching and created Discordian answers\""
+cacheable         = true
+caption           = "43. Finnegan's Wake"
+hexagram          = 43
+license           = "(K)opyLeft: Copyright Is Reversed. Reprint What You Like. The quoted third-party snippets ride under fair use (operator ruling 2026-11-20), each kept with its attribution as the page gives it"
+lines             = "1 1 1 1 1 0"
+role              = "one e-jing hexagram reading, imported once from the page the oracle scout carried in (oracles/e-jing/index)"
+source            = "E-Jing-A-Ling Thing Hexagrams, 23ae.com (Wayback capture 2006-02-18)"
+source-cdx-digest = "sha1:ICW6NFKNG2VDUSJDZE6VDH5F6KAKL2BX"
+source-sha256     = "2024f31f857301aa8af1d1bf4f1476f93ecb8bc495e55a0ca2ccfbeb6a6e14c3"
+source-url        = "https://web.archive.org/web/20060218090604id_/http://www.23ae.com:80/format/ejing/ejing.html"
+tags              = ["oracle/reading", "oracle/e-jing"]
+title             = "lar:///ha.ka.ba/lares/library/oracles/e-jing/hexagram-43"
+type              = "text/memetic-wikitext+tiddlywiki"
+uri-path          = "ha.ka.ba/lares/library/oracles/e-jing/hexagram-43"
 ```
 
 <<~ ahu slot=`#/reading`>>
@@ -34,6 +36,6 @@ This hexagram signifies resoluteness. Now is the time to undertake something tha
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;qHWV3vfkwL9e_Up7CNSawv6c-3qavwAFWwCYyQQUWMw`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;g3LVvOo6MkVjcofqBbB17GbL5D6NRfEkE8huvpUvzag`>>
 
 <<^ code=`&#x0004;` to=`?`>>
