@@ -13,6 +13,7 @@
 import { readFileSync } from "node:fs";
 import { summonedHumDeps } from "./lares-hum-run.mjs";
 import { humSummoned } from "./lares-hum-core.mjs";
+import { eventOf } from "./lares-host-core.mjs";
 import {
   LANDING_BUDGET_MS, hookInput, houseSession, parseAnswer, petOf, readState, sessionCounter, sessionPet, settle, shimRun,
   spiritArgv, updateState, vesselUp,
@@ -22,7 +23,9 @@ if (process.argv[2] === "--summoned") {
   try {
     let raw = "";
     try { raw = readFileSync(0, "utf8"); } catch { /* An empty input lands nothing. */ }
-    humSummoned(hookInput(raw), process.env, "PostCompact", summonedHumDeps("hum-compaction"));
+    // The event: the host's own name (Claude, Codex `PostCompact`), else the argv's after `--summoned` (Copilot: `preCompact`).
+    const input = hookInput(raw);
+    humSummoned(input, process.env, eventOf(input, process.argv[3] ?? "PostCompact") ?? "PostCompact", summonedHumDeps("hum-compaction"));
   } catch { /* the summary stays in the transcript */ }
   process.exit(0);
 }
