@@ -14,7 +14,8 @@
 import { mkdirSync, readFileSync, existsSync, copyFileSync, readdirSync, renameSync, statSync, unlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { casReferences, type GenesisCasManifest, type CasReferenceEntry } from "@lararium/mesh/cas";
-import { FLOOR_INDEX_FORMAT, FLOOR_INDEX_MIME, floorIndexEnvelopeCids, readFloorIndex, readFloorManifest } from "@lararium/mesh/floor-manifest";
+import { FLOOR_INDEX_FORMAT, FLOOR_INDEX_MIME, floorIndexEnvelopeCids, readFloorIndex, readFloorManifest, type FloorManifest } from "@lararium/mesh/floor-manifest";
+import { readFloorOffering } from "@lararium/mesh/floor-offering";
 import { graceForTier, tiersByGraceDescending, pinnedCids, type PinCap } from "@lararium/mesh/cas-caps";
 import { realmPace } from "@lararium/mesh/ahi-ka";
 import { sha256HexBytesSync } from "@lararium/mesh/crypto";
@@ -369,32 +370,41 @@ export function casSweep(opts: CasSweepOptions): CasSweepResult {
   return { swept, kept, protected: protectedCids, pinned };
 }
 
-// ── Superseded floor indexes leave (lar:///floor.indexes.leave-when-superseded) ─────────────────────
+// ── Superseded floors leave (lar:///floor.indexes.leave-when-superseded; kīnā cas-sweep-never-paced) ──────────────────
 //
-// Each checkout cut stages a manifest and one record index per house-canon bag. No record references an index, so only the
-// protect set held them, and that set lives one vessel life; past it the age sweep alone could take them, and the age sweep
-// counts realm rolls, so a house outside every realm keeps every index every cut wrote (206 of them, 530 MB, on the live
-// house of 2026-12-17). A floor index derives wholly from the checkout's bags at a sha: a superseded one carries nothing the
-// checkout cannot cut again. So the floor's OWN causal event (a cut or an accept that moved the floor) collects them: every
-// blob whose bytes read as a verified floor index leaves unless a held floor names it, the protect set holds it, or a
-// standing pin holds it. Manifests and envelopes stay (small, and the reference count and the age sweep speak for envelopes).
+// Each checkout cut stages a manifest, one record index per house-canon bag and every record's envelope, beside the plugins
+// offering its code names. The age sweep counts realm rolls, so a house outside every realm never runs it, and the protect set
+// lives one vessel life: a house kept every member every cut wrote (605 MB on the live house of 2026-12-17). A floor member
+// derives wholly from the checkout's bags and an image's genesis at a sha: a superseded one carries nothing a cut or a boot
+// cannot stage again. So the floor's OWN causal event (a cut or an accept that moved the floor) collects them, and no clock
+// and no realm feed gates it.
+//
+// THE REACH. Roots: every floor held (`floors`) and every manifest the protect set or a standing pin holds. A root reaches
+// itself, its plugins offering and each blob that offering names, its record indexes and each envelope an index names.
+// THE CANDIDATES. Only a blob some floor in this CAS names (a manifest, its offering and blobs, its indexes and their
+// envelopes) or a verified orphan index may leave; a blob no floor names (a carrier body, a fetched blob) waits on the paced
+// sweep, whose reach this collect cannot prove. A candidate leaves unless the reach, the protect set, a standing pin or a
+// record reference holds it. FAILS TOWARD KEEPING: a held manifest that will not read withholds the collect whole; a held
+// offering that will not read keeps every offering-kind candidate; a held index that will not read keeps every envelope.
 
-export interface FloorIndexCollectOptions {
+export interface FloorCollectOptions {
   readonly casDir:      string;
-  /** The manifest CIDs every held floor names (`floorsHeldOf`, the house pointer, the genesis floor): their indexes stay. */
+  /** The manifest CIDs every held floor names (`floorsHeldOf`, the house pointer): their whole closure stays. */
   readonly floors:      Iterable<string>;
-  /** Genesis and this life's staged floor members (the sweep's protect set): every cid here stays. */
+  /** Genesis and this life's staged floor members (the sweep's protect set): every cid here stays, and a manifest here roots. */
   readonly protect:     ReadonlySet<string>;
   readonly pins?:       readonly PinCap[];
+  /** The derived record reference count (`casReferences`): a referenced cid stays. */
+  readonly references?: ReadonlyMap<string, ReadonlySet<string>>;
   /** This vessel's current life: a `held=true` pin holds only while its stamped life equals it (`pinnedCids`). */
   readonly currentLife: string;
   readonly dryRun?:     boolean;
 }
 
-export interface FloorIndexCollectResult {
-  /** The indexes that left (or, dry, would leave). */
+export interface FloorCollectResult {
+  /** The members that left (or, dry, would leave). */
   readonly collected: string[];
-  /** The indexes that stay: named by a held floor, protected or pinned. */
+  /** The candidates that stay: reached, protected, pinned or referenced. */
   readonly kept:      string[];
   /** Why the collect withheld itself (a held floor whose manifest will not read); absent where it ran. */
   readonly withheld?: string;
@@ -402,32 +412,75 @@ export interface FloorIndexCollectResult {
 
 /** The floor-index bytes' canonical head: `canonText` sorts `format` before `records`, so every index opens with it. */
 const FLOOR_INDEX_HEAD = Buffer.from(`{"format":${JSON.stringify(FLOOR_INDEX_FORMAT)},"records":`, "utf8");
+/** The manifest bytes' canonical head: `canonText` sorts `engine` first. */
+const FLOOR_MANIFEST_HEAD = Buffer.from(`{"engine":`, "utf8");
 
-const opensAsFloorIndex = (path: string): boolean => {
+const opensWith = (path: string, head: Buffer): boolean => {
   let bytes: Buffer;
   try { bytes = readFileSync(path); } catch { return false; }
-  return bytes.length >= FLOOR_INDEX_HEAD.length && bytes.subarray(0, FLOOR_INDEX_HEAD.length).equals(FLOOR_INDEX_HEAD);
+  return bytes.length >= head.length && bytes.subarray(0, head.length).equals(head);
 };
 
-/** Remove every floor index no held floor names, keeping the protect set and every standing pin. Fails toward keeping. */
-export function collectSupersededFloorIndexes(opts: FloorIndexCollectOptions): FloorIndexCollectResult {
+/** One manifest's members, read off this CAS: `offering` and `envelopes` read null where their container will not read. */
+interface FloorMembers { readonly offering: string; readonly blobs: string[] | null; readonly indexes: string[]; readonly envelopes: string[] | null }
+const manifestOf = (cid: string, casDir: string): FloorManifest | null => {
+  const bytes = readVerifiedCasBlobFromFs(cid, casDir);
+  const opened = bytes ? readFloorManifest(bytes) : null;
+  return opened && !("refusal" in opened) ? opened.manifest : null;
+};
+const membersOf = (manifest: FloorManifest, casDir: string): FloorMembers => {
+  const offeringBytes = readVerifiedCasBlobFromFs(manifest.plugins, casDir);
+  const offering = offeringBytes ? readFloorOffering(offeringBytes, manifest.plugins) : null;
+  const indexes = Object.values(manifest.records);
+  let envelopes: string[] | null = [];
+  for (const index of indexes) {
+    const bytes = readVerifiedCasBlobFromFs(index, casDir);
+    try { if (!bytes) throw new Error("absent"); envelopes.push(...floorIndexEnvelopeCids(bytes, index)); } catch { envelopes = null; break; }
+  }
+  return { offering: manifest.plugins, blobs: offering && !("refusal" in offering) ? offering.offering.blobs.map((b) => b.sha256) : null, indexes, envelopes };
+};
+
+/** Remove every floor member no held floor reaches, keeping the protect set, every standing pin and every reference. */
+export function collectSupersededFloors(opts: FloorCollectOptions): FloorCollectResult {
   const keep = new Set<string>([...opts.protect, ...pinnedCids(opts.pins ?? [], opts.currentLife)]);
-  for (const manifest of opts.floors) {
-    keep.add(manifest);
-    const bytes = readVerifiedCasBlobFromFs(manifest, opts.casDir);
-    const opened = bytes ? readFloorManifest(bytes) : null;
-    // A held floor whose records this CAS cannot name leaves the keep set unknowable: the collect withholds itself whole.
-    if (!opened || "refusal" in opened) return { collected: [], kept: [], withheld: `held floor ${manifest} reads no manifest in ${opts.casDir}` };
-    for (const index of Object.values(opened.manifest.records)) keep.add(index);
+  for (const [cid, holders] of opts.references ?? []) if (holders.size > 0) keep.add(cid);
+  const blobs = listCasBlobs(opts.casDir).map((b) => b.cid);
+  const manifests = blobs.filter((cid) => opensWith(join(opts.casDir, cid), FLOOR_MANIFEST_HEAD) && manifestOf(cid, opts.casDir) !== null);
+  // THE REACH: every held floor, and every manifest a guard already holds, with its whole closure.
+  const roots = new Set<string>([...opts.floors, ...manifests.filter((cid) => keep.has(cid))]);
+  const reach = new Set<string>();
+  let offeringsKnown = true, envelopesKnown = true;
+  for (const root of roots) {
+    const manifest = manifestOf(root, opts.casDir);
+    // A held floor whose records this CAS cannot name leaves the reach unknowable: the collect withholds itself whole.
+    if (!manifest) return { collected: [], kept: [], withheld: `held floor ${root} reads no manifest in ${opts.casDir}` };
+    const m = membersOf(manifest, opts.casDir);
+    reach.add(root); reach.add(m.offering);
+    for (const cid of m.indexes) reach.add(cid);
+    if (m.blobs) for (const cid of m.blobs) reach.add(cid); else offeringsKnown = false;
+    if (m.envelopes) for (const cid of m.envelopes) reach.add(cid); else envelopesKnown = false;
+  }
+  // THE CANDIDATES: what a superseded floor in this CAS names, and every verified orphan index.
+  const candidates = new Set<string>();
+  for (const cid of manifests) {
+    if (roots.has(cid)) continue;
+    const m = membersOf(manifestOf(cid, opts.casDir)!, opts.casDir);
+    candidates.add(cid);
+    for (const index of m.indexes) candidates.add(index);
+    if (offeringsKnown && m.blobs) { candidates.add(m.offering); for (const blob of m.blobs) candidates.add(blob); }
+    if (envelopesKnown && m.envelopes) for (const envelope of m.envelopes) candidates.add(envelope);
+  }
+  const present = new Set(blobs);
+  for (const cid of blobs) {
+    const path = join(opts.casDir, cid);
+    // Only bytes that verify as an index under their own CID count; anything else that merely opens alike stays.
+    if (opensWith(path, FLOOR_INDEX_HEAD) && !("refusal" in readFloorIndex(new Uint8Array(readFileSync(path)), cid))) candidates.add(cid);
   }
   const collected: string[] = [], kept: string[] = [];
-  for (const { cid } of listCasBlobs(opts.casDir)) {
-    const path = join(opts.casDir, cid);
-    if (!opensAsFloorIndex(path)) continue;
-    if (keep.has(cid)) { kept.push(cid); continue; }
-    // Only bytes that verify as an index under their own CID leave; anything else that merely opens alike stays.
-    if ("refusal" in readFloorIndex(new Uint8Array(readFileSync(path)), cid)) continue;
-    if (!opts.dryRun) unlinkSync(path);
+  for (const cid of [...candidates].sort()) {
+    if (!present.has(cid)) continue;
+    if (reach.has(cid) || keep.has(cid)) { kept.push(cid); continue; }
+    if (!opts.dryRun) unlinkSync(join(opts.casDir, cid));
     collected.push(cid);
   }
   return { collected, kept };

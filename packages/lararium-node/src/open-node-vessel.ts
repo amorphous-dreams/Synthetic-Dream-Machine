@@ -184,7 +184,7 @@ import type { HeldSaves } from "@lararium/mesh/sealed-doc-store";
 import type { MountManifest } from "@lararium/mesh/open-vessel-core";
 import { readDocCensus, type DocCensusDoor } from "./doc-census-door.js";
 import { nodePromoteStores, nodePromoteCas } from "./promoted-store.js";
-import { casDirForStorage, casFetchReading, corpusCasDirFromEnv, makeNodeCasResolver, type IslandCasData, mirrorGenesisCasFs, installCasSweep, makeRealmPaceCell, readCasPins, hermCasTransitFromEnv, collectSupersededFloorIndexes } from "./node-cas.js";
+import { casDirForStorage, casFetchReading, corpusCasDirFromEnv, makeNodeCasResolver, type IslandCasData, mirrorGenesisCasFs, installCasSweep, makeRealmPaceCell, readCasPins, hermCasTransitFromEnv, collectSupersededFloors } from "./node-cas.js";
 import { breathDirFromEnv } from "./island-breath.js";
 import { adoptKahuaPlane, adoptedKahuaUrl, kahuaCatalogEntry } from "@lararium/mesh/kahua-adopt";
 import { adoptPromotePlane, adoptedPromoteUrl, adoptPromoteBoard } from "@lararium/mesh/promote-board";
@@ -458,6 +458,7 @@ import { composeLararium, composeHerm, carriageStack, type MeshSelf } from "./no
 import { PLANE_LABELS } from "@lararium/mesh/plane-labels";
 import { shoreInbound } from "@lararium/mesh/prototype-key-shore-door";
 import { vesselMountFloorCid } from "@lararium/mesh/floor-pin";
+import { casReferences } from "@lararium/mesh/cas";
 import type { CanonLayerAnswer } from "@lararium/mesh/canon-offer";
 import { seedFollower } from "./seed-follow.js";
 import { nodeFloorPorts } from "./commands/floor.js";
@@ -5332,21 +5333,26 @@ async function prepareNodeBootOn(
     // recipe mounts (the daemon and every island the pool holds) in the floor document every island syncs, and each island
     // swaps itself on that document's change (`publishFloorMounts`). An entry whose floor moves the code its island booted
     // mounts at the next boot: that island carries the reboot alert, and the herm wiki keeps one durable proposal (F8).
-    // SUPERSEDED FLOOR INDEXES LEAVE ON THE FLOOR'S OWN EVENT (lar:///floor.indexes.leave-when-superseded): once the floor moves
-    // (the boot's cut stands, a re-cut or an accept publishes), every record index no held floor names leaves the runtime CAS.
-    // The held floors: each mount entry, each accept with its base and prior, and the house pointer; genesis and every member
-    // this life staged stay through the protect set, and a standing pin holds its own. A torn genesis withholds the collect.
+    // SUPERSEDED FLOORS LEAVE ON THE FLOOR'S OWN EVENT (lar:///floor.indexes.leave-when-superseded; kīnā cas-sweep-never-paced):
+    // once the floor moves (the boot's cut stands, a re-cut or an accept publishes), every floor member (manifest, offering and
+    // its plugin blobs, record index, envelope) no held floor reaches leaves the runtime CAS, on the house's own roll and never
+    // on a realm feed. The held floors: each mount entry, each accept with its base and prior, and the house pointer; genesis
+    // and every member this life staged stay through the protect set, a standing pin holds its own, and a record reference
+    // holds its cid. A torn genesis withholds the collect.
     let floorCollect: Promise<void> = Promise.resolve();
-    const collectSupersededFloors = (): Promise<void> => {
+    const collectFloors = (): Promise<void> => {
       floorCollect = floorCollect.then(async () => {
+        // Every await comes first, so the held floors, the protect set and the walk read one moment the JS turn holds whole.
+        const references = casReferences([...(await assembly.composite.entries())]);
+        const stateDoc = (await readDaemonDoc()).doc();
         const genesisHeld = genesisProtectSet(genesisDir, assembly.islandHandle.doc());
-        if (genesisHeld === "unreadable") { console.warn("[floor] the genesis protect set will not derive: superseded floor indexes stay"); return; }
+        if (genesisHeld === "unreadable") { console.warn("[floor] the genesis protect set will not derive: superseded floor members stay"); return; }
         const houseCid = house.cid();
-        const floors = [...floorsHeldOf(assembly.islandHandle.doc(), (await readDaemonDoc()).doc()), ...(houseCid ? [houseCid] : [])];
-        const r = collectSupersededFloorIndexes({ casDir: cidDir, floors, protect: new Set([...genesisHeld, ...sweepProtect]), pins: readCasPins(cidDir), currentLife: storeClaim.life });
-        if (r.withheld) console.warn(`[floor] superseded floor indexes stay: ${r.withheld}`);
-        else if (r.collected.length > 0) console.log(`[floor] ${r.collected.length} superseded floor index(es) left the CAS · ${r.kept.length} held`);
-      }).catch((e: unknown) => { console.warn(`[floor] the superseded floor index collect faulted: ${(e as Error)?.message ?? e}`); });
+        const floors = [...floorsHeldOf(assembly.islandHandle.doc(), stateDoc), ...(houseCid ? [houseCid] : [])];
+        const r = collectSupersededFloors({ casDir: cidDir, floors, protect: new Set([...genesisHeld, ...sweepProtect]), references, pins: readCasPins(cidDir), currentLife: storeClaim.life });
+        if (r.withheld) console.warn(`[floor] superseded floor members stay: ${r.withheld}`);
+        else if (r.collected.length > 0) console.log(`[floor] ${r.collected.length} superseded floor member(s) left the CAS · ${r.kept.length} held`);
+      }).catch((e: unknown) => { console.warn(`[floor] the superseded floor collect faulted: ${(e as Error)?.message ?? e}`); });
       return floorCollect;
     };
     const publishHouseFloor = async (): Promise<FloorMountMove[]> => {
@@ -5366,12 +5372,12 @@ async function prepareNodeBootOn(
           return vmManager.placeWikiVerb(HERM_WIKI_SLUG, v);
         }, remount, (line) => console.warn(line));
       }
-      void collectSupersededFloors();
+      void collectFloors();
       return moves;
     };
     houseFloorEntries = publishHouseFloor;
     // The boot's own cut stands by now: the floors older lives cut leave here, before any re-cut moves the floor again.
-    void collectSupersededFloors();
+    void collectFloors();
     // THE LOAD BILL LANDS IN THE HERM through the door the lei board rides, once the pools stand armed (progress, never a
     // clock): every fact the boot meter holds, then each new one.
     void poolsArmedNow.then(() => loadBill.bind(async (v) => {
