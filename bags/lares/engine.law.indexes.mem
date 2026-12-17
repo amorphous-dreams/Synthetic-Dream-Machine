@@ -40,9 +40,8 @@ Read one law whole through the read door: `lares get title=<title> aperture=arc`
 
 <<~ ahu slot=`#/takes`>>
 
-!! takes ~ limit · after · all · face
+!! takes ~ limit · after · all
 
-<<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/face`>>
 
 ```memetic-wikitext
 <<has entity=`arg` name=`limit` params=`takes/count ~ entries per page; the door's ceiling of 32 holds`>>
@@ -93,7 +92,7 @@ Testimony: the door checks; this slot grants nothing.
 !!! act lar:///engine.law.indexes
 
 ```memetic-wikitext
-<<has entity=`skin` name=`mcp` params=`handler/seat spells/[[act lar:///engine.law.indexes]] omits/face ~ the seat; answers the body`>>
+<<has entity=`skin` name=`mcp` params=`handler/seat spells/[[act lar:///engine.law.indexes]] ~ the seat; answers the body`>>
 ```
 
 <<~/ahu>>
@@ -109,6 +108,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;Xtra5ptls5YFCJnbDn-n4k6Wq9vJeSB_LPd3dsVXVAQ`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;uQj9xKi1VKli2ga1B_eqb_JK9xpGLbfNKlrKfi247-4`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -49,10 +49,9 @@ Every write rides the put law: the root and the entry land through `engine.recor
 
 <<~ ahu slot=`#/takes`>>
 
-!! takes ~ stream · note · to · from · re · about · verdict · slug · prev · carry · mode · scent · topic · supersedes · writer · heard · bearing · breath · mood · stance · aperture · span · drift-ward · seat · model · launch · title · container · face · mu
+!! takes ~ stream · note · to · from · re · about · verdict · slug · prev · carry · mode · scent · topic · supersedes · writer · heard · bearing · breath · mood · stance · aperture · span · drift-ward · seat · model · launch · title · container · mu
 
 <<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/container`>>
-<<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/face`>>
 
 ```memetic-wikitext
 <<has entity=`arg` name=`mu` params=`takes/depth ~ the depth: ?0 the inbox, 00 a retract, _ a dry landing; none lands the entry`>>
@@ -163,7 +162,7 @@ Testimony: the door checks; this slot grants nothing.
 !!! act lar:///engine.msg.lands
 
 ```memetic-wikitext
-<<has entity=`skin` name=`mcp` params=`spells/[[act lar:///engine.msg.lands]] omits/bag,realm,face ~ the seat; the vessel runs it and answers the entry's receipt, the inbox, or the retract`>>
+<<has entity=`skin` name=`mcp` params=`spells/[[act lar:///engine.msg.lands]] omits/bag,realm ~ the seat; the vessel runs it and answers the entry's receipt, the inbox, or the retract`>>
 ```
 
 <<~/ahu>>
@@ -192,6 +191,6 @@ The intent door's `prev` keeps its own meaning, a chain head for a co-sign; this
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;Ox8Nf6CzrtP21s_y5c6O-roZWd1L5enUH9II7NxW1FM`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;y16vJKhFUWs0Ghx6Fpqn3Or4679qt85terQ3oDNFVoI`>>
 
 <<^ code=`&#x0004;` to=`?`>>

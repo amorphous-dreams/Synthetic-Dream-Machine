@@ -2636,6 +2636,17 @@ describe.skipIf(wikiSkip)(`the one call: resolve, bind and dispatch through the 
     await expect(r.call("fetch", { title: "Note 04" })).rejects.toMatchObject({ reason: "call-unrouted" });
   });
 
+  test("RED: THE WORN FACE REACHES (rulings/the-worn-face-is-the-default-reach): a call verb takes no face, so the binder refuses it by name before anything lands", async () => {
+    const r = await callRig();
+    for (const [verb, params] of [["put", { title: "Fresh face", text: "x", create: true, face: 7 }], ["get", { title: "Note 04", face: 1 }],
+      ["delete", { title: "Note 04", face: 1 }], ["rename", { title: "Note 04", to: "Note 05", face: 1 }], ["get", { filter: "[all[]]", face: 1 }]] as const) {
+      await expect(r.call(verb, params as Record<string, unknown>), verb).rejects.toMatchObject({ reason: "param-unknown" });
+      await expect(r.call(verb, params as Record<string, unknown>), verb).rejects.toThrow(/takes no param "face"/);
+    }
+    expect(r.engine.wiki.getTiddler("Fresh face")).toBeUndefined();
+    expect(r.engine.wiki.getTiddler("Note 04")).toBeDefined();
+  });
+
   test("RED: a carrier whose door the host runs answers its bound plan; an address no reactor answers refuses affordance-unhandled", async () => {
     const r = await callRig();
     const spirit = "lar:///lantern.wick.trims";

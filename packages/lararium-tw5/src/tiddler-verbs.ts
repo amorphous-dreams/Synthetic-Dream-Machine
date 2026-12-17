@@ -780,7 +780,7 @@ export const makeFilterWatchReactor = everyWiki("filter-watch", false, (opts: Ti
     if (named !== null && !WATCH_ID.test(named)) throw new VerbRefusal("watch-id-malformed", `watch-id-malformed: a watch id reads lower-case words and dashes, 64 at most (got ${JSON.stringify(named.slice(0, 80))}); hand back the \`id\` a watch answered, or drop \`id\` to start one.`);
     // THE FACE THAT BINDS IS THE ONE THE SESSION DOOR VERIFIED: a call that rode no session names no face to attribute.
     const face = watchFaceOf(ctx);
-    if (face === null) throw new VerbRefusal("watch-faceless", "watch-faceless: a watch names the face that bound it, and this call rode no session of a face; call it on one (`lares watch face=<N> filter=<filter>`; the CLI's line opens one for the worn face).");
+    if (face === null) throw new VerbRefusal("watch-faceless", "watch-faceless: a watch names the face that bound it, and this call rode no session of a face; call it on one (`lares watch filter=<filter>` opens one for the worn face; `lares wear N` turns the face first).");
     if (flagOn(args["unask"])) {
       if (named === null) throw new VerbRefusal("watch-unnamed", "watch-unnamed: unask drops the watch its id names; `lares watch id=<id> mu=unask` (list the live watches: `lares get filter='[prefix[$:/state/lares/watch/]]'`).");
       const gone = book.unask(named);

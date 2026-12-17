@@ -40,9 +40,8 @@ A watch reads, lists and dies like any record: `lares get filter='[prefix[$:/sta
 
 <<~ ahu slot=`#/takes`>>
 
-!! takes ~ filter · until · id · as-of · recipe · face · mu
+!! takes ~ filter · until · id · as-of · recipe · mu
 
-<<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/face`>>
 <<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/mu`>>
 
 ```memetic-wikitext
@@ -80,7 +79,7 @@ Testimony: the door checks; this slot grants nothing.
 <<has entity=`refusal` name=`filter-malformed` params=`cure/[[engine.filter.watches filter/<filter>]] ~ the engine cannot parse the filter or the until; its words ride the refusal`>>
 <<has entity=`refusal` name=`watch-id-malformed` params=`cure/[[engine.filter.watches filter/<filter>]] ~ an id reads lower-case words and dashes, 64 at most; drop it to start a watch`>>
 <<has entity=`refusal` name=`watch-unnamed` params=`cure/[[engine.filter.watches id/<id> mu/00]] ~ Rest drops the watch its id names`>>
-<<has entity=`refusal` name=`watch-faceless` params=`cure/[[engine.filter.watches filter/<filter> face/<N>]] ~ the call rode no session, so it names no face to attribute the watch to`>>
+<<has entity=`refusal` name=`watch-faceless` params=`cure/[[engine.filter.watches filter/<filter>]] ~ the call rode no session, so it names no face to attribute the watch to; a watch line rides the worn face's session`>>
 <<has entity=`refusal` name=`watch-bound` params=`cure/[[engine.filter.watches id/<id> mu/00]] ~ this face holds its whole bound of watches, every one held by a call; let one answer or drop one`>>
 <<has entity=`refusal` name=`watch-withdrawn` params=`cure/[[engine.filter.watches filter/<filter>]] ~ the caller left mid-hold, so the watch dropped with its record`>>
 <<has entity=`refusal` name=`wiki-unreached` params=`cure/[[engine.filter.watches filter/<filter> recipe/default]] ~ no wiki this face hosts or holds a share of answers the slug`>>
@@ -120,7 +119,7 @@ Testimony: the door checks; this slot grants nothing.
 !!! act lar:///engine.filter.watches
 
 ```memetic-wikitext
-<<has entity=`skin` name=`mcp` params=`spells/[[act lar:///engine.filter.watches]] omits/face ~ the seat holds it on a session of its face until the vessel answers at the first change, with the cursor to continue; the seat's cancel closes the socket and withdraws the watch`>>
+<<has entity=`skin` name=`mcp` params=`spells/[[act lar:///engine.filter.watches]] ~ the seat holds it on a session of its face until the vessel answers at the first change, with the cursor to continue; the seat's cancel closes the socket and withdraws the watch`>>
 ```
 
 <<~/ahu>>
@@ -147,6 +146,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;4UPw6iVGIUhb98-7Rsvn_pCXE7KRutIEGBlCdBKm_DE`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;rcJ7JW-cW5hxgk5z7yU9kIm0sMKclwrkOVTShxlrzp4`>>
 
 <<^ code=`&#x0004;` to=`?`>>

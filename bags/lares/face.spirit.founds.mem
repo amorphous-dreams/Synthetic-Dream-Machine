@@ -33,9 +33,8 @@ uri-path  = "face.spirit.founds"
 
 <<~ ahu slot=`#/takes`>>
 
-!! takes ~ face · work · lead · dry
+!! takes ~ work · lead · dry
 
-<<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/face`>>
 
 ```memetic-wikitext
 <<has entity=`arg` name=`work` params=`takes/slug needs/required ~ the Spirit's pet; the entry lands in the stream tiddler shrine/spirit/<pet>/course`>>
@@ -110,6 +109,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;4QMfGvSMfHqZOf37nOUPDfUYQeaop8xLn80U9NzZmrs`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;6h_QOxNe0qxYGpqRTr3Lv8hcwUJVYFEsBledu7Hovis`>>
 
 <<^ code=`&#x0004;` to=`?`>>
