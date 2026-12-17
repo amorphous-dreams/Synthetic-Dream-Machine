@@ -27,7 +27,13 @@ export function hostOf(input, env = process.env) {
 }
 
 /** Copilot's event names beside the house's (Claude's spelling, which Codex shares). */
-const COPILOT_EVENTS = Object.freeze({ sessionStart: "SessionStart", postToolUse: "PostToolUse", userPromptSubmitted: "UserPromptSubmit", sessionEnd: "SessionEnd", preToolUse: "PreToolUse" });
+const COPILOT_EVENTS = Object.freeze({
+  sessionStart: "SessionStart", postToolUse: "PostToolUse", userPromptSubmitted: "UserPromptSubmit", sessionEnd: "SessionEnd", preToolUse: "PreToolUse",
+  // Copilot CLI 1.0.127 offers `preCompact` and no post-compaction event (its hooks schema: sessionStart, sessionEnd,
+  // userPromptSubmitted, preToolUse, preMcpToolCall, postToolUse, postToolUseFailure, errorOccurred, agentStop, subagentStop,
+  // subagentStart, preCompact, permissionRequest, notification), so its compaction hums before the summary exists.
+  preCompact: "PreCompact", agentStop: "Stop",
+});
 
 /**
  * The event a hook's input names, in the house's spelling. Copilot hands no event name, so its shape answers: a tool's result

@@ -29,7 +29,7 @@ import { isApertureFault, isMuFault, reachesWhole, readAperture, readCarrierShap
 import { mediaTypeFromExt, ridesAsPointer } from "@lararium/mesh/content-handle";
 import { niUriSha256FromHex } from "@lararium/mesh/crypto";
 import { summonedAddress, summonedStream } from "../summoned-stream.js";
-import { realmTitleRead } from "../realm-title.js";
+import { msgToRead, realmTitleRead } from "../realm-title.js";
 import { islandBookAtDoor } from "../island-book-door.js";
 import type { IslandBook } from "@lararium/mesh/spirit-summons";
 import { answerHouseDown } from "../house-down-get.js";
@@ -164,8 +164,11 @@ export async function callPlan(args: ParsedArgs, sources: CallSources = LIVE_SOU
   const named = { ...given, ...(summoned === null ? {} : { stream: summoned }), ...beat, ...(at === null ? {} : { from: at }) };
   // AN ABSOLUTE TITLE READS IN ITS ISLAND'S SPACE (realm-title.ts): `lar://<island>/<path>` reads as `lar:///<path>` under the
   // recipe the island book binds the word to (the book alone, its labels read as records through the door, never a realm).
-  const realm = await realmTitleRead(named, sources.book ?? (() => islandBookAtDoor()));
+  const book = sources.book ?? (() => islandBookAtDoor());
+  const realm = await realmTitleRead(named, book);
   if (realm.refusal !== undefined) throw new DoorUsage(realm.refusal);
+  // A MSG'S `to` NAMING ANOTHER ISLAND (msg.names.another-island) reads its space through the same book; the address rides on whole.
+  if (MSG_HEADS.has(verb)) { const to = await msgToRead(realm.params, book); if (to.refusal !== undefined) throw new DoorUsage(to.refusal); }
   const crossed = await crossHost(realm.params as Record<string, string>, sources);
   return { plan: { verb: "call", args: { verb, params: crossed, surface: "cli" } }, face: face ?? null };
 }

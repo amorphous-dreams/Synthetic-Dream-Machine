@@ -10,9 +10,15 @@
  * the addressee's shrine · `listenable` `msg` · `subscribable` `hear` · `once` the entry (its title carries its birth hash, so it
  * stands as the drop's head: one msg per (msg-from, caused-by, msg-to)) · `carry` the entry's `note` and `about` as fields, never as
  * text (a router scans a record's text for wires, and a note delivers nothing of its own).
+ *
+ * A `to` NAMING A PLACE BY ITS ADDRESS (msg.names.another-island): `to=lar://<slug>/<root>/…` (or `<realm>:lar://<slug>/…`) binds
+ * `msg-to` to the address itself, so the pass reads it as any standing wire's far end: `crossingOf` reads the island word, the msg
+ * lands HERE under the local address carrying `place`, and the pass fires the one Path M verb to the space the island book binds
+ * that word to (or lays `unreached` aloud). A hand's one-shot crosses to another island by the same wire road a standing wire
+ * crosses by. A hostless `to=lar:///<root>/…` lands here, as a pet's shrine does.
  */
-import { STREAM_STAGE, readStream } from "./stream-entries.js";
-import { papaloheMsgTitle, type WireBinding } from "./wire-pass.js";
+import { STREAM_STAGE, isPlaceAddress, readStream } from "./stream-entries.js";
+import { crossingOf, papaloheMsgTitle, type WireBinding } from "./wire-pass.js";
 
 /** What a msg fires at its source and what its target runs: the one msg shape's `listenable` and `subscribable`. */
 export const MSG_LISTENABLE = "msg";
@@ -23,25 +29,41 @@ export const shrineOf = (pet: string): string => `lar:///ha.ka.ba/shrine/spirit/
 
 const str = (v: unknown): string => (typeof v === "string" ? v.trim() : "");
 
+/** The target a msg's `to` names: a pet's shrine, or the place its `lar:` address names, as written; null for every other word. */
+export function msgTargetOf(to: string): string | null {
+  const word = to.trim();
+  const pet = readStream(word);
+  if (pet !== null) return shrineOf(pet.pet);
+  return isPlaceAddress(word) ? word : null;
+}
+
+/** Where a target's msg lands in the writer's own wiki, and the island word it crosses to (null: it rests here). */
+export function msgLandingOf(target: string): { readonly local: string; readonly place: string | null } {
+  const crossing = crossingOf(target);
+  return crossing === null ? { local: target, place: null } : { local: crossing.local, place: crossing.place };
+}
+
 /**
  * The one-shot wire a moved record carries: a stream entry (`<stage>/stream/<pet>-…`, never the stream's root) whose `to` names a
  * Spirit by its pet. Null for every other record (a beat with no `to`, a branch address, a root). Pure.
  */
 export function msgWireOf(uri: string, fields: Readonly<Record<string, unknown>> | undefined): WireBinding | null {
   if (!fields || !uri.startsWith(STREAM_STAGE)) return null;
-  const stream = readStream(str(fields["stream"])), to = readStream(str(fields["to"]));
+  const stream = readStream(str(fields["stream"])), to = msgTargetOf(str(fields["to"]));
   if (stream === null || to === null || uri === `${STREAM_STAGE}${stream.pet}`) return null;
   const carry: Record<string, string> = {};
   for (const k of ["note", "about"] as const) if (str(fields[k]) !== "") carry[k] = str(fields[k]);
   return {
-    fromUri: str(fields["from"]) || shrineOf(stream.pet), toUri: shrineOf(to.pet), listenable: MSG_LISTENABLE, subscribable: MSG_SUBSCRIBABLE,
+    fromUri: str(fields["from"]) || shrineOf(stream.pet), toUri: to, listenable: MSG_LISTENABLE, subscribable: MSG_SUBSCRIBABLE,
     once: uri, carry,
   };
 }
 
-/** Where the wire pass lands a msg one entry carries: `<shrine>/msg/hear/<hash53(msg-from, entry)>`. */
+/** Where the wire pass lands a msg one entry carries: `<target>/msg/hear/<hash53(msg-from, entry)>`, the target a pet's shrine or
+ *  the local address a place's `lar:` address reads (the title the msg lands at here, and the title it crosses to). */
 export function shrineMsgTitle(to: string, from: string, causedBy: string): string {
-  return papaloheMsgTitle({ fromUri: from, toUri: shrineOf(to), listenable: MSG_LISTENABLE, subscribable: MSG_SUBSCRIBABLE, once: causedBy });
+  const target = msgTargetOf(to) ?? shrineOf(to);
+  return papaloheMsgTitle({ fromUri: from, toUri: msgLandingOf(target).local, listenable: MSG_LISTENABLE, subscribable: MSG_SUBSCRIBABLE, once: causedBy });
 }
 
 /** The standing graph with the one-shot wire each moved entry carries read beside it, through the wiki's own fields. */
