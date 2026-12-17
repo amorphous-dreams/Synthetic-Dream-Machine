@@ -46,6 +46,7 @@ The heading `library` names where the consult reads: the oracle shelves rest amo
 !! takes ~ container · at · by · asking · uncertain · ground · caster · coins · fresh · seed · nonce
 
 <<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/container`>>
+
 ```memetic-wikitext
 <<has entity=`arg` name=`at` params=`takes/time needs/always skins/mcp,tw5,console ~ the time of the cast, as testimony; a caller names it, or the call host stamps it once`>>
 <<has entity=`arg` name=`by` params=`takes/kind default/e-jing skins/cli,mcp,console ~ the shelf consulted, library/oracles/<kind>/; its index declares the method`>>
@@ -173,6 +174,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;iDzS1SNuq2tiR7cbaG8Q5e_zlTi3sJOFxsiiqYG0Wdc`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;sWFUGbCM_-_Ar1od9cNJVzDBgydzC04viTJ5hn_Dhxg`>>
 
 <<^ code=`&#x0004;` to=`?`>>
