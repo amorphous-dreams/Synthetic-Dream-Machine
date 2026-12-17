@@ -1,7 +1,7 @@
 // gh-rest answers ci-verdict's three gh reads over REST, in gh's own field names, with no network here: `get` rides a port.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { repoOf, restSh, jobRow, runRow } from "./gh-rest.mjs";
+import { repoOf, restSh, jobReading, runReading } from "./gh-rest.mjs";
 import { classifyFailure, main } from "./ci-verdict.mjs";
 
 test("the origin names the repository, ssh or https", () => {
@@ -34,13 +34,13 @@ function fake() {
 
 test("gh's run list, run view and api read over REST in gh's field names; a display name resolves to its workflow id once", () => {
   const { asked, sh } = fake();
-  assert.deepEqual(JSON.parse(sh("gh", ["run", "list", "--branch", "develop", "--workflow", "CI", "--limit", "30", "--commit", HEAD, "--json", "x"])), runs.map(runRow));
+  assert.deepEqual(JSON.parse(sh("gh", ["run", "list", "--branch", "develop", "--workflow", "CI", "--limit", "30", "--commit", HEAD, "--json", "x"])), runs.map(runReading));
   assert.match(asked.at(-1), /^repos\/o\/r\/actions\/workflows\/42\/runs\?branch=develop&per_page=30&head_sha=a+$/);
   sh("gh", ["run", "list", "--branch", "develop", "--workflow", "held-out.yml", "--limit", "30", "--json", "x"]);
   assert.match(asked.at(-1), /workflows\/held-out\.yml\/runs/, "a file name passes as it stands");
   assert.equal(asked.filter((p) => p.endsWith("workflows?per_page=100")).length, 1, "the workflow list reads once");
-  assert.deepEqual(JSON.parse(sh("gh", ["run", "view", "9", "--json", "jobs"])), { jobs: jobs.map(jobRow) });
-  assert.equal(jobRow(jobs[0]).completedAt, "2026-12-17T08:03:00Z");
+  assert.deepEqual(JSON.parse(sh("gh", ["run", "view", "9", "--json", "jobs"])), { jobs: jobs.map(jobReading) });
+  assert.equal(jobReading(jobs[0]).completedAt, "2026-12-17T08:03:00Z");
   assert.equal(sh("gh", ["api", "repos/{owner}/{repo}/branches/develop", "--jq", ".name"]), "develop");
 });
 

@@ -21,10 +21,10 @@ export function repoOf(url) {
   return m ? `${m[1]}/${m[2]}` : null;
 }
 
-/** A `gh run list` row from a REST workflow run. Pure. */
-export const runRow = (r) => ({ databaseId: r.id, headSha: r.head_sha, status: r.status, conclusion: r.conclusion ?? "", createdAt: r.created_at, url: r.html_url });
+/** A `gh run list` entry, read from a REST workflow run. Pure. */
+export const runReading = (r) => ({ databaseId: r.id, headSha: r.head_sha, status: r.status, conclusion: r.conclusion ?? "", createdAt: r.created_at, url: r.html_url });
 /** A `gh run view --json jobs` job from a REST job. Pure. */
-export const jobRow = (j) => ({
+export const jobReading = (j) => ({
   name: j.name, status: j.status, conclusion: j.conclusion ?? "", startedAt: j.started_at, completedAt: j.completed_at,
   steps: (j.steps ?? []).map((s) => ({ name: s.name, status: s.status, conclusion: s.conclusion ?? "", number: s.number })),
 });
@@ -41,9 +41,9 @@ export function restOf(args, repo) {
   if (verb === "run" && sub === "list") {
     const qs = new URLSearchParams({ branch: flag(args, "branch") ?? "", per_page: flag(args, "limit") ?? "30" });
     const sha = flag(args, "commit"); if (sha) qs.set("head_sha", sha);
-    return { workflow: flag(args, "workflow") ?? "CI", path: (wf) => `repos/${repo}/actions/workflows/${encodeURIComponent(wf)}/runs?${qs}`, shape: (body) => JSON.stringify((body.workflow_runs ?? []).map(runRow)) };
+    return { workflow: flag(args, "workflow") ?? "CI", path: (wf) => `repos/${repo}/actions/workflows/${encodeURIComponent(wf)}/runs?${qs}`, shape: (body) => JSON.stringify((body.workflow_runs ?? []).map(runReading)) };
   }
-  if (verb === "run" && sub === "view") return { path: () => `repos/${repo}/actions/runs/${encodeURIComponent(args[2])}/jobs?per_page=100`, shape: (body) => JSON.stringify({ jobs: (body.jobs ?? []).map(jobRow) }) };
+  if (verb === "run" && sub === "view") return { path: () => `repos/${repo}/actions/runs/${encodeURIComponent(args[2])}/jobs?per_page=100`, shape: (body) => JSON.stringify({ jobs: (body.jobs ?? []).map(jobReading) }) };
   if (verb === "api") {
     const path = String(args[1] ?? "").replace("{owner}/{repo}", repo);
     const jq = flag(args, "jq");
