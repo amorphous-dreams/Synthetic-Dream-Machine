@@ -82,7 +82,10 @@ describe.skipIf(coreBlobSkip)("an ingest from a holding directory beside the mir
     await gesture(holding);
     await rig.idle();
     expect(rig.read(uri)).toContain(HOLDING_LINE);
-    // The projector weighed the carrier after the gesture pinned the holding base, so it holds both records.
+    // The directory holds both records. The projector weighs the mirror's path alone (a reread reads its own entry by
+    // name), so the holding base reaches it at a carrier-wide reread, the one the drop below takes.
+    expect(new SyncedTree(path.join(rig.scratch, "state", "synced-tree-1.json")).bases(key)).toHaveLength(2);
+    projectorTree.reread(key);
     expect(projectorTree.bases(key)).toHaveLength(2);
 
     await rig.wikiDelete(uri);
