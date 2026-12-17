@@ -34,8 +34,6 @@ export const LOAD_ROADS = ["chunkwise", "bundles", "compressed", "one-call", "fo
 export type LoadRoad = typeof LOAD_ROADS[number];
 /** The proposed patch's bundle: 64 framed chunks per call. */
 export const LOAD_BUNDLE = 64;
-/** One road's ceiling in time. A road past it reads `fell` (killed by the measure, not by the kernel). */
-export const LOAD_ROAD_TIMEOUT_MS = 15 * 60_000;
 
 /** One stored value of the rest, as the store keyed it: its role and its opened bytes. */
 export interface RestPart {
@@ -184,20 +182,16 @@ export function engineUrl(): string {
 
 interface ChildRun { readonly reading: RoadReading; readonly folded: Uint8Array | null }
 
-function runRoad(road: LoadRoad, bytes: Uint8Array, frames: ReadonlyArray<{ start: number; end: number }>, bundle: number, timeoutMs: number): Promise<ChildRun> {
+function runRoad(road: LoadRoad, bytes: Uint8Array, frames: ReadonlyArray<{ start: number; end: number }>, bundle: number): Promise<ChildRun> {
   return new Promise((resolve) => {
     const child = spawn(process.execPath, ["--input-type=module", "-e", CHILD, engineUrl()], { stdio: ["pipe", "pipe", "pipe", "pipe"] });
     const out: Buffer[] = [], err: Buffer[] = [], fold: Buffer[] = [];
     child.stdout!.on("data", (c: Buffer) => out.push(c));
     child.stderr!.on("data", (c: Buffer) => { if (err.reduce((n, b) => n + b.length, 0) < 8192) err.push(c); });
     (child.stdio[3] as NodeJS.ReadableStream | null)?.on("data", (c: Buffer) => fold.push(c));
-    let timedOut = false;
-    const timer = setTimeout(() => { timedOut = true; child.kill("SIGKILL"); }, timeoutMs);
-    timer.unref?.();
-    const fell = (why: string): void => { clearTimeout(timer); resolve({ reading: { road, ok: false, fell: why }, folded: null }); };
+    const fell = (why: string): void => { resolve({ reading: { road, ok: false, fell: why }, folded: null }); };
     child.on("error", (e) => fell(`the child did not start: ${e.message}`));
     child.on("close", (code, signal) => {
-      clearTimeout(timer);
       const text = Buffer.concat(out).toString("utf8").trim();
       if (code === 0 && text.length > 0) {
         try {
@@ -207,7 +201,7 @@ function runRoad(road: LoadRoad, bytes: Uint8Array, frames: ReadonlyArray<{ star
         } catch { /* falls below */ }
       }
       const tail = Buffer.concat(err).toString("utf8").trim().split("\n").slice(-2).join(" | ");
-      fell(timedOut ? `timed out past ${timeoutMs}ms` : `the child ended ${signal ? `on ${signal}` : `with code ${code}`}${tail ? `: ${tail}` : ""}`);
+      fell(`the child ended ${signal ? `on ${signal}` : `with code ${code}`}${tail ? `: ${tail}` : ""}`);
     });
     const head = Buffer.from(JSON.stringify({ road, bundle, frames: road === "bundles" || road === "chunkwise" ? frames : [] }), "utf8");
     const len = Buffer.alloc(4);
@@ -233,10 +227,9 @@ export function loadRoadsOf(raw: unknown): LoadRoad[] {
  * the fold's output where the fold ran first; asked alone, it runs the fold quietly to make its document (the fold's own
  * reading then rides along).
  */
-export async function measureLoadRoads(parts: readonly RestPart[], opts: { roads?: readonly LoadRoad[]; bundle?: number; timeoutMs?: number; onRoad?: (r: RoadReading) => void } = {}): Promise<LoadMeasure> {
+export async function measureLoadRoads(parts: readonly RestPart[], opts: { roads?: readonly LoadRoad[]; bundle?: number; onRoad?: (r: RoadReading) => void } = {}): Promise<LoadMeasure> {
   const { shape, whole, frames } = restFrames(parts);
   const bundle = opts.bundle ?? LOAD_BUNDLE;
-  const timeoutMs = opts.timeoutMs ?? LOAD_ROAD_TIMEOUT_MS;
   const asked = new Set(opts.roads ?? LOAD_ROADS);
   // The fold makes the compressed road's document, so it runs before it.
   const order: LoadRoad[] = ["chunkwise", "bundles", "one-call", "fold", "compressed"].filter((r) => asked.has(r as LoadRoad) || (r === "fold" && asked.has("compressed"))) as LoadRoad[];
@@ -247,9 +240,9 @@ export async function measureLoadRoads(parts: readonly RestPart[], opts: { roads
     if (road === "compressed") {
       run = folded === null
         ? { reading: { road, ok: false, fell: "no compressed document: the fold did not answer" }, folded: null }
-        : await runRoad(road, folded, [], bundle, timeoutMs);
+        : await runRoad(road, folded, [], bundle);
     } else {
-      run = await runRoad(road, whole, frames, bundle, timeoutMs);
+      run = await runRoad(road, whole, frames, bundle);
     }
     if (road === "fold") folded = run.folded;
     roads.push(run.reading);
