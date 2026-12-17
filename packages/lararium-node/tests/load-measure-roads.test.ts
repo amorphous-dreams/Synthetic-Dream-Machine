@@ -10,6 +10,8 @@
  *   M4  a road the asker did not name never runs; the compressed road asked alone runs the fold it needs first
  *   M5  THROUGH THE SEAL: the rest rests sealed (`SealedDocumentStore` over the fixture holder), reads back by role as the verb
  *       reads it (`loadRange` of snapshot, then incremental), opens chunk-whole, and measures as the clear rest does
+ *   M6  the child carries its own ceiling: a road past the cap falls inside the child and names a reason, the asker stands,
+ *       and the same road under a wide cap answers with the raise of reading every change
  */
 import { describe, expect, test } from "vitest";
 import * as A from "@automerge/automerge";
@@ -106,6 +108,17 @@ describe("bag-load-measure's road runner, on a synthetic rest", () => {
     const m = await measureLoadRoads(parts, { roads: loadRoadsOf("compressed") });
     expect(m.roads.map((r) => r.road)).toEqual(["fold", "compressed"]);
     expect(m.roads.every((r) => r.ok)).toBe(true);
+  }, 120_000);
+
+  test("M6 — a road past the cap falls inside its child; under a wide cap it answers, every change read", async () => {
+    const tight = await measureLoadRoads(parts, { roads: loadRoadsOf("one-call"), capMb: 3 });
+    expect(tight.capMb).toBe(3);
+    expect(tight.roads[0]!.ok).toBe(false);
+    expect(tight.roads[0]!.fell).toBeTruthy();
+    const wide = await measureLoadRoads(parts, { roads: loadRoadsOf("one-call"), capMb: 512 });
+    expect(wide.roads[0]!.ok, wide.roads[0]!.fell ?? "").toBe(true);
+    expect(wide.roads[0]!.changes).toBe(changes);
+    expect(wide.roads[0]!.changesRaisedBytes).toBeGreaterThanOrEqual(0);
   }, 120_000);
 
   test("M5 — through the seal: the rest reads back by role, opens chunk-whole, and measures as the clear rest does", async () => {
