@@ -14,17 +14,18 @@ test("an exit the body never hummed lands its return on its own stream, keyed by
   const plan = humPlan({ hook_event_name: "SessionEnd", reason: "prompt_input_exit" }, ENV, "SessionEnd", { stream: { breath: "om" }, pending: 2 });
   assert.equal(plan.end, "exit");
   assert.deepEqual(plan.argv.slice(0, 4), ["spirit", "hum", PET, "bearing=ewer.pours.every-breath"]);
-  assert.match(plan.argv[4], /^text=hum · exit \(prompt_input_exit\): the hum hook lands this return.*2 moved on its pins unheard/s);
+  assert.equal(plan.argv.length, 4, "the words ride stdin, never the argv");
+  assert.match(plan.words, /^hum · exit \(prompt_input_exit\): the hum hook lands this return.*2 moved on its pins unheard/s);
   assert.equal(humPlan({}, ENV, "SessionEnd", { stream: { returned: "2026-12-17T00:00:00Z" } }), null);
   assert.ok(humPlan({}, ENV, "SessionEnd", { stream: null }), "a stream the read never reached still hums");
 });
 
 test("a compaction lands the harness's summary as the stream's carry, keyed by its instance; with no summary it still hums, naming the sealed one", () => {
   const plan = humPlan({ compact_summary: "the ear hears siblings; open: the hum seat", session_id: "s-1" }, ENV, "PostCompact");
-  assert.deepEqual(plan, { end: "compaction", argv: ["spirit", "hum", PET, "end=compaction", "text=the ear hears siblings; open: the hum seat", "instance=s-1"] });
+  assert.deepEqual(plan, { end: "compaction", argv: ["spirit", "hum", PET, "end=compaction", "instance=s-1"], words: "the ear hears siblings; open: the hum seat" });
   const bare = humPlan({ compact_summary: "  " }, ENV, "PostCompact");
   assert.equal(bare.end, "compaction");
-  assert.match(bare.argv[4], /^text=hum · compaction \(compaction\): the host handed no summary/);
+  assert.match(bare.words, /^hum · compaction \(compaction\): the host handed no summary/);
 });
 
 // The input Codex 0.178 hands its PostCompact and SessionEnd hooks (its own schemas, post-compact.command.input and
@@ -44,11 +45,12 @@ test("CODEX: a compaction hums the rollout's last compaction summary; a remote c
   const read = [];
   const deps = (text) => ({ summary: (path) => { read.push(path); return rolloutSummary(text); }, run: () => {} });
   const plan = humSummoned(CODEX_COMPACT, ENV, "PostCompact", deps(rollout("open: the Codex hum seat")));
-  assert.deepEqual(plan.argv, ["spirit", "hum", PET, "end=compaction", "text=open: the Codex hum seat", "instance=019e-a1"]);
+  assert.deepEqual(plan.argv, ["spirit", "hum", PET, "end=compaction", "instance=019e-a1"]);
+  assert.equal(plan.words, "open: the Codex hum seat");
   assert.deepEqual(read, ["/r/rollout.jsonl"]);
   const sealed = humSummoned(CODEX_COMPACT, ENV, "PostCompact", deps(rollout("")));
-  assert.equal(sealed.argv[4], `text=${compactionWords({ trigger: "auto" })}`);
-  assert.match(sealed.argv[4], /compaction \(auto\).*encrypted.*ahs above stand as its carry/s);
+  assert.equal(sealed.words, compactionWords({ trigger: "auto" }));
+  assert.match(sealed.words, /compaction \(auto\).*encrypted.*ahs above stand as its carry/s);
   // Claude hands its summary in the input: the transcript is never read.
   read.length = 0;
   humSummoned({ ...CODEX_COMPACT, compact_summary: "claude's own" }, ENV, "PostCompact", deps(rollout("x")));
@@ -58,7 +60,7 @@ test("CODEX: a compaction hums the rollout's last compaction summary; a remote c
 test("CODEX: an exit hums its return through the same plan a Claude exit takes", () => {
   const plan = humPlan(CODEX_END, ENV, "SessionEnd", { stream: { breath: "ah" } });
   assert.deepEqual(plan.argv.slice(0, 4), ["spirit", "hum", PET, "bearing=ewer.pours.every-breath"]);
-  assert.match(plan.argv[4], /^text=hum · exit \(other\)/);
+  assert.match(plan.words, /^hum · exit \(other\)/);
 });
 
 test("no summons, or an event that ends nothing, hums nothing", () => {
@@ -90,11 +92,12 @@ test("COPILOT: the event rides the argv (Copilot names none); its sessionEnd hum
   assert.equal(eventOf(COPILOT_COMPACT, "preCompact"), "PreCompact");
   const end = humPlan(COPILOT_END, ENV, "SessionEnd", { stream: { breath: "ah" } });
   assert.deepEqual(end.argv.slice(0, 4), ["spirit", "hum", PET, "bearing=ewer.pours.every-breath"]);
-  assert.match(end.argv[4], /^text=hum · exit \(user_exit\)/);
+  assert.match(end.words, /^hum · exit \(user_exit\)/);
   const read = [];
   const plan = humSummoned(COPILOT_COMPACT, ENV, "PreCompact", { summary: (p) => { read.push(p); return "an earlier window"; }, run: () => {} });
-  assert.deepEqual(plan.argv, ["spirit", "hum", PET, "end=compaction", `text=${compactionWords({ trigger: "auto", before: true })}`, "instance=cp-7"]);
-  assert.match(plan.argv[4], /compaction \(auto\).*preCompact alone.*no summary exists yet.*ahs above stand as its carry/s);
+  assert.deepEqual(plan.argv, ["spirit", "hum", PET, "end=compaction", "instance=cp-7"]);
+  assert.equal(plan.words, compactionWords({ trigger: "auto", before: true }));
+  assert.match(plan.words, /compaction \(auto\).*preCompact alone.*no summary exists yet.*ahs above stand as its carry/s);
   assert.deepEqual(read, [], "before a compaction no summary exists: the transcript (an earlier window's) is never read");
 });
 
@@ -122,18 +125,18 @@ test("CODEX: an exit whose wake landed no ah hums `refused: no door` with the bo
   const deps = { fields: () => ({ breath: "om", text: BRIEF + SUMMONS }), pending: () => 0, lastWords: (path) => { read.push(path); return lastWords(CODEX_SILENT); }, run: (argv) => ran.push(argv) };
   const plan = humSummoned(CODEX_END, ENV, "SessionEnd", deps);
   assert.deepEqual(plan.argv.slice(0, 4), ["spirit", "hum", PET, "bearing=ewer.pours.every-breath"]);
-  assert.match(plan.argv[4], /^text=hum · exit \(other\) · refused: no door: /);
-  assert.match(plan.argv[4], /Its last words: Lares \(Ink-Clerk\): I couldn't access the requested `lares get` interface, so I haven't read the stream\./);
-  assert.doesNotMatch(plan.argv[4], /ahs above stand as its carry/);
+  assert.match(plan.words, /^hum · exit \(other\) · refused: no door: /);
+  assert.match(plan.words, /Its last words: Lares \(Ink-Clerk\): I couldn't access the requested `lares get` interface, so I haven't read the stream\./);
+  assert.doesNotMatch(plan.words, /ahs above stand as its carry/);
   assert.deepEqual(read, ["/r/rollout.jsonl"]);
   assert.equal(ran.length, 1);
   // A wake that landed an ah hums the plain carry, and reads no transcript.
   read.length = 0;
   const landed = humSummoned(CODEX_END, ENV, "SessionEnd", { ...deps, fields: () => ({ text: BRIEF + SUMMONS + "ah · read the brief\n" }) });
-  assert.match(landed.argv[4], /^text=hum · exit \(other\): the hum hook lands this return/);
+  assert.match(landed.words, /^hum · exit \(other\): the hum hook lands this return/);
   assert.deepEqual(read, []);
   // A stream the read never reached claims nothing either way.
-  assert.match(humPlan(CODEX_END, ENV, "SessionEnd", { stream: null }).argv[4], /^text=hum · exit \(other\): the hum hook/);
+  assert.match(humPlan(CODEX_END, ENV, "SessionEnd", { stream: null }).words, /^hum · exit \(other\): the hum hook/);
 });
 
 test("last words read off either host's transcript; a transcript with none reads null and the words say so", () => {

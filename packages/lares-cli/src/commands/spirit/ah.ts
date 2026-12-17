@@ -4,20 +4,18 @@
 import { type HandReading } from "@lararium/node";
 
 import { spanOf } from "./wake.js";
-import { landAh, slots, summonedStreamOf } from "./slots.js";
+import { ahHomeOf, landAh, slots } from "./slots.js";
 
 import { door } from "./door.js";
 import { summons } from "./summon.js";
 
-import { sourceText } from "./words.js";
+import { ECHO_HEAD, breathWords, headOf, landedEcho, sourceText, wordsEcho } from "./words.js";
 
 import { INSTANCE_ID, DISTILL_SLOT, SLOT_DIGEST, SPIRIT_RECIPE, SpiritRefusal, redactedText, tiddlersOf, shq, cardField, cardSlotHeld, type SpiritRecord, type SpiritTiddler } from "@lararium/mesh/spirit-shrine";
 
-import { STACK_SLOT, STREAMS_SLOT, capLine } from "@lararium/mesh/spirit-stack";
+import { AH_SEGMENT, STACK_SLOT, STREAMS_SLOT, capLine, spiritOf } from "@lararium/mesh/spirit-stack";
 
-import { STREAM_STAGE, streamRootOf } from "@lararium/tw5/msg-log";
-import { noteFault } from "@lararium/tw5/breath-grammar";
-import { freshOf, heardEntryOf, sessionWriterOf, type HeardEntry } from "@lararium/tw5/stream-hearing";
+import { STREAM_STAGE } from "@lararium/tw5/msg-log";
 import { type FoldWrite } from "@lararium/tw5/memory-close-fold";
 
 
@@ -34,9 +32,11 @@ const RECIPE = SPIRIT_RECIPE;
 const INSTANCE = INSTANCE_ID;
 type Record_ = SpiritRecord;
 type Entry = SpiritTiddler;
+/** One sibling ah as the weave reads it: its title, the stream it breathed in (its parent), its writer, its words. */
+export interface HeardAh { readonly title: string; readonly stream: string; readonly writer: string; readonly note: string }
 export interface Hearing {
   readonly stream: string;
-  readonly fresh: readonly HeardEntry[];
+  readonly fresh: readonly HeardAh[];
   readonly inbox: ReadonlyArray<{ readonly title: string; readonly from: string; readonly note: string }>;
   readonly lines: readonly string[];
 }
@@ -64,15 +64,25 @@ async function distillMark(args: ParsedArgs, ctx: C, pet: string): Promise<numbe
 }
 
 /**
- * Land words as one entry of this body's own stream (`<stream>/ah/<h8>`), where its launch's address says the stream rests; never
- * a guess off the pet. The stream's head keeps its brief; the entry holds this breath's words alone.
+ * `lares spirit ah <pet> <<'EOF' … EOF` ~ ONE AH, ITS OWN TIDDLER (ah.lands.everywhere): its words ride stdin, the one road every
+ * breath's words take (`breathWords`), and land once at `<stream>/ah/<h8>` in the stream a summons started this process under, else at the shrine root's own ah group
+ * (`<shrine>/ah/<h8>`, the familiar's breath beside its streams). No ah rides the msg log. The answer echoes what landed (its head
+ * and its length), then the sibling ahs and the msgs pending, so the breath reads what its siblings said.
  */
-async function streamAdd(args: ParsedArgs, ctx: C, pet: string, words: string): Promise<number> {
-  const at = summonedStreamOf(pet, process.env);
+async function ahLands(args: ParsedArgs, ctx: C, pet: string): Promise<number> {
+  const raw = await breathWords(args, `\`lares spirit ah ${pet} <<'EOF'\` then what landed (its commit, what tested green), then \`EOF\` (or pipe them: \`… | lares spirit ah ${pet}\`)`);
+  const instance = wordOf(args.options["instance"]);
+  if (instance !== null && !INSTANCE.test(instance)) throw new DoorUsage("instance= names a session id (letters, digits, '-' and '_')");
+  const at = ahHomeOf(pet, process.env);
+  if (at.root) await foundedRecord(args, ctx, "ah", pet);
+  // The words as they land: an entry keeps no trailing whitespace (ahPutOf), so the echo reads what stands.
+  const words = redactedText(raw).replace(/\s+$/, "");
   const receipt = await landAh(door, args, at, words, { writer: pet, breath: "ah", now: ctx.now() });
+  const heard = await weaveHears(args, pet, at.root ? null : at.title);
+  const lines = [`${String(receipt["decision"])}: ${String(receipt["title"])} (in ${at.address})`, `  ${landedEcho(words)}`, ...(heard === null ? [] : heard.lines)];
   emit(args, {
-    ok: true, data: { pet, stream: at.title, at: at.address, recipe: at.recipe, ...receipt },
-    human: () => console.log(`${String(receipt["decision"])}: ${String(receipt["title"])} (in ${at.address})`),
+    ok: true, data: { pet, stream: at.title, at: at.address, recipe: at.recipe, ...receipt, ...wordsEcho(words), fresh: heard?.fresh ?? [], inbox: heard?.inbox ?? [], text: lines.join("\n") },
+    human: () => console.log(lines.join("\n")),
   });
   return 0;
 }
@@ -84,13 +94,11 @@ async function ah(args: ParsedArgs, ctx: C): Promise<number> {
   const spoke = wordOf(args.options["span"]) === null ? null : spanOf(args, null);
   if (switchOf(args, "distill")) return await distillMark(args, ctx, pet);
   const slot = wordOf(args.options["slot"]);
-  // NO SLOT, WORDS GIVEN: a beat on the Spirit's stream, answered with what its siblings wrote since this instance's cursor.
-  if (slot === null && args.options["add"] === undefined && (wordOf(args.options["file"]) !== null || typeof args.options["text"] === "string")) return await weaveBeat(args, ctx, pet);
-  // NO SLOT, add= GIVEN (or the view named): the words land in this stream's own tiddler, `<shrine>/<bearing>`, never in the
-  // `#/streams` view, which holds no words of its own (lar:///ha.ka.ba/memory/rulings/shrine-streams-as-tiddlers).
-  if ((slot === null || slot === STREAMS_SLOT) && typeof args.options["add"] === "string") return await streamAdd(args, ctx, pet, args.options["add"]);
-  if (slot === STREAMS_SLOT) throw new DoorUsage(`${STREAMS_SLOT} reads as a view over the shrine's stream tiddlers and holds no words; land words in your own stream: \`lares spirit ah ${pet} add=<words>\``);
-  if (!slot || !/^#\/[^\s$]+$/.test(slot)) throw new DoorUsage(`slot='#/<name>' names the slot to true (\`lares spirit hum ${pet}\` lists them), or text=<one line> lands an ah on the stream`);
+  // NO SLOT: one ah, its words on stdin, lands as its own tiddler under the shrine, in this body's stream or at the shrine root,
+  // never in the `#/streams` view, which holds no words of its own (lar:///ha.ka.ba/memory/rulings/shrine-streams-as-tiddlers).
+  if (slot === STREAMS_SLOT) throw new DoorUsage(`${STREAMS_SLOT} reads as a view over the shrine's stream tiddlers and holds no words; land an ah, its words on stdin: \`lares spirit ah ${pet} <<'EOF' … EOF\``);
+  if (slot === null) return await ahLands(args, ctx, pet);
+  if (!/^#\/[^\s$]+$/.test(slot)) throw new DoorUsage(`slot='#/<name>' names the slot to true (\`lares spirit hum ${pet}\` lists them); with no slot, an ah lands its words off stdin`);
   const file = wordOf(args.options["file"]);
   const text = typeof args.options["text"] === "string" ? args.options["text"] : null;
   const add = typeof args.options["add"] === "string" ? args.options["add"] : null;
@@ -132,73 +140,51 @@ async function ah(args: ParsedArgs, ctx: C): Promise<number> {
 
 // ── the weave shows what is new ──────────────────────────────────────────────────────────────────────────────────
 
-/** The Spirit's stream every instance beats on: its pet alone, the one stream every stream of the Spirit writes. */
-const weaveStreamOf = (pet: string): string => pet;
-/** The most beats a wake or an ah lists; the count names the rest. */
+/** The most sibling ahs a wake or an ah lists; the count names the rest. */
 const WEAVE_SHOWN = 5;
-
-/** What the weave shows one instance: the sibling beats new since its cursor, the msgs still pending, the head its cursor moves to. */
-
+/** An address with its island's host dropped: `lar://forge/x` and `lar:///x` read as one title. */
+const hostless = (address: string): string => address.replace(/^lar:\/\/[a-z0-9-]*\//, "lar:///");
 const tailOf = (title: string): string => title.slice(title.lastIndexOf("/") + 1);
-
 /**
- * THE WEAVE SHOWS THE SIBLING BEATS: one read of the Spirit's stream and one of its inbox. An instance reads the tail of the
- * entries another writer wrote; a hand naming no instance reads the tail whole. No cursor stands (the presence record and its
- * `weave-heard` ledger burned with it; the stream tiddlers carry each breath). Soft: a door that answers nothing leaves the weave unread and never
- * stops the act that asked.
+ * THE WEAVE SHOWS THE SIBLING AHS: one read of the shrine's ahs (every tiddler under `<shrine>/` holding `/ah/` and a `breath`:
+ * each stream's and the root's own) and one of the inbox. A breath on a stream reads every ah but its own stream's; a hand naming
+ * no stream reads them all. No cursor stands. Soft: a door that answers nothing leaves the weave unread and never stops the act
+ * that asked.
  */
-async function weaveHears(args: ParsedArgs, pet: string, instance: string | null): Promise<Hearing | null> {
+async function weaveHears(args: ParsedArgs, pet: string, own: string | null): Promise<Hearing | null> {
   try {
-    const stream = weaveStreamOf(pet);
-    const all: HeardEntry[] = [];
+    const shrine = spiritOf(pet);
+    const mine = own === null ? null : hostless(own);
+    const all: HeardAh[] = [];
     let after: string | null = null;
     for (let page = 0; page < STREAM_PAGES; page++) {
-      const listed = await tryDoor(args, { verb: "wiki-filter", args: { recipe: RECIPE, filter: `[prefix[${streamRootOf(stream)}-]has[note]]`, fields: [...STREAM_FIELDS, "writer"], ...(after === null ? {} : { after }) } });
+      const listed = await tryDoor(args, { verb: "wiki-filter", args: { recipe: RECIPE, filter: `[prefix[${shrine}/]search:title:literal[${AH_SEGMENT}]has[breath]sort[created]]`, fields: ["title", "writer", "breath", "created", "text"], ...(after === null ? {} : { after }) } });
       if (!listed.ok) return null;
-      for (const listedEntry of tiddlersOf(listed.output)) { const entry = heardEntryOf(listedEntry.title, listedEntry.fields); if (entry !== null) all.push(entry); }
+      for (const e of tiddlersOf(listed.output)) {
+        const at = e.title.lastIndexOf(AH_SEGMENT);
+        const words = typeof e.fields["text"] === "string" ? e.fields["text"] : "";
+        if (at <= 0 || words.trim() === "") continue;
+        all.push({ title: e.title, stream: e.title.slice(0, at), writer: String(e.fields["writer"] ?? pet), note: headOf(words) });
+      }
       after = typeof listed.output["next"] === "string" && listed.output["next"] !== "" ? listed.output["next"] : null;
       if (after === null) break;
     }
-    const siblings = freshOf(all, stream, instance === null ? null : sessionWriterOf(pet, instance));
-    // The newest WEAVE_SHOWN sibling beats show; the count names the rest.
+    const siblings = all.filter((e) => e.stream !== mine);
     const fresh = siblings.slice(-WEAVE_SHOWN);
     const waiting = siblings.length - fresh.length;
-    const asked = await tryDoor(args, { verb: "msg", args: { recipe: RECIPE, stream, read: "inbox" } });
+    const asked = await tryDoor(args, { verb: "msg", args: { recipe: RECIPE, stream: pet, read: "inbox" } });
     const inbox = asked.ok && Array.isArray(asked.output["inbox"]) ? (asked.output["inbox"] as Array<Record<string, unknown>>).map((e) => ({ title: String(e["title"] ?? ""), from: String(e["from"] ?? ""), note: String(e["note"] ?? "") })) : [];
-    const shown = fresh;
+    const whereOf = (e: HeardAh): string => (e.stream === shrine ? "the shrine" : tailOf(e.stream));
     const lines = [
-      fresh.length === 0 ? `Weave ${stream}: no sibling beat stands.` : `Weave ${stream}: ${fresh.length + waiting} sibling beat${fresh.length + waiting === 1 ? "" : "s"}${waiting > 0 ? ` (the newest ${fresh.length} below; ${waiting} older stand on the stream)` : ""}:`,
-      ...shown.map((e) => `  ${tailOf(e.title)} · ${e.writer} · ${redactedText(e.note).slice(0, 200)}`),
-      inbox.length === 0 ? "No msg pending." : `${inbox.length} msg pending (answer one with \`lares msg stream=${stream} re=<title> note=<line>\`):`,
-      ...inbox.map((e) => `  ${tailOf(e.title)} · from ${e.from} · ${redactedText(e.note).slice(0, 200)}`),
+      fresh.length === 0 ? `Weave ${pet}: no sibling ah stands.` : `Weave ${pet}: ${fresh.length + waiting} sibling ah${fresh.length + waiting === 1 ? "" : "s"}${waiting > 0 ? ` (the newest ${fresh.length} below; ${waiting} older stand under the shrine)` : ""}:`,
+      ...fresh.map((e) => `  ${whereOf(e)}/ah/${tailOf(e.title)} · ${redactedText(e.note)}`),
+      inbox.length === 0 ? "No msg pending." : `${inbox.length} msg pending (answer one with \`lares msg stream=${pet} re=<title> note=<line>\`):`,
+      ...inbox.map((e) => `  ${tailOf(e.title)} · from ${e.from} · ${redactedText(e.note).slice(0, ECHO_HEAD)}`),
     ];
-    return { stream, fresh, inbox, lines };
+    return { stream: pet, fresh, inbox, lines };
   } catch {
     return null;
   }
-}
-
-/**
- * `lares spirit ah <pet> text=<one line> [instance=<session>]` ~ A BEAT: the line lands on the Spirit's stream (the msg door's
- * landing, the instance's address as its writer), and the answer carries the newest sibling beats and the msgs pending.
- */
-async function weaveBeat(args: ParsedArgs, ctx: C, pet: string): Promise<number> {
-  const file = wordOf(args.options["file"]);
-  const text = typeof args.options["text"] === "string" ? args.options["text"] : null;
-  if (Number(file !== null) + Number(text !== null) !== 1) throw new DoorUsage("an ah names one source: text=<one line> or file=<path|->");
-  const note = (file !== null ? await sourceText("file", file) : text!).trim();
-  const fault = noteFault(note);
-  if (fault !== null) throw new DoorUsage(`an ah holds one line of ${fault === "note-too-long" ? "300 characters or fewer; a longer thought rides a record the line points at" : "words"}: ${fault}`);
-  const instance = wordOf(args.options["instance"]);
-  if (instance !== null && !INSTANCE.test(instance)) throw new DoorUsage("instance= names a session id (letters, digits, '-' and '_')");
-  await foundedRecord(args, ctx, "ah", pet);
-  const heard = await weaveHears(args, pet, instance);
-  const stream = weaveStreamOf(pet);
-  const landed = await door(args, "ah", "msg", { recipe: RECIPE, stream, note: redactedText(note), ...(instance === null ? {} : { writer: sessionWriterOf(pet, instance) }) });
-  const title = String(landed["title"] ?? "");
-  const lines = [`beat: ${tailOf(title)} on ${stream}`, ...(heard === null ? [`Weave ${stream}: unread this time; read it: lares get filter='[prefix[${streamRootOf(stream)}-]has[note]]'`] : heard.lines)];
-  emit(args, { ok: true, data: { pet, stream, title, decision: landed["decision"] ?? null, fresh: (heard?.fresh ?? []).map((e) => ({ title: e.title, writer: e.writer, note: e.note })), inbox: heard?.inbox ?? [], text: lines.join("\n") }, human: () => console.log(lines.join("\n")) });
-  return 0;
 }
 
 /** The most open clues the wake names by title; the rest ride the count. */

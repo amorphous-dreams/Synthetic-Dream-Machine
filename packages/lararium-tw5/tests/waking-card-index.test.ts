@@ -38,6 +38,9 @@ describe.skipIf(wikiSkip)(`the waking card reads a shrine index${skipNote}`, () 
       ah(STREAM, "ffffffff", "20261217050000000", "first breath: the index reads kinds"),
       ah(STREAM, "00000000", "20261217050000001", "second breath: the card renders them in order"),
       ah(STREAM, "77777777", "20261217050000002", "third breath: the ewer pours each once", "hum"),
+      // A bare ah with no summons lands at the shrine root's own ah group (ah.lands.everywhere): the familiar's breath beside its streams.
+      ah(SHRINE, "12345678", "20261217050000003", "the familiar's bare breath"),
+      ah(SHRINE, "9abcdef0", "20261217050000004", "a second bare breath"),
       { title: QUIET, breath: "hum", text: "a rested stream" },
       { title: `${SHRINE}/msg/hear/0f68a1c4e484d5`, "msg-to": SHRINE, "msg-from": "lar:///ha.ka.ba/shrine/spirit/luna", subscribable: "hear", text: "" },
       { title: `${SHRINE}/notes/2026-12-17`, text: "a note, never a stream" },
@@ -73,6 +76,14 @@ describe.skipIf(wikiSkip)(`the waking card reads a shrine index${skipNote}`, () 
     const circle = card.slice(card.indexOf("Your circle:"), card.indexOf("\n", card.indexOf("Your circle:")));
     expect(circle).not.toContain("notes/");
     expect(circle).not.toContain("msg/");
+  });
+
+  test("RED (ah.lands.everywhere): the shrine's own ah group reads in the index with its count and its read, never as a stream, a note or a msg", () => {
+    const card = render("measure");
+    expect(card).toContain(`The shrine's own breath (ahs landed with no stream, beside the streams): 2 ah lares get filter='[prefix[${SHRINE}/ah/]sort[created]]' recipe=default`);
+    expect(card).not.toMatch(/Notes and other:[^\n]*\bah\//);
+    const circle = card.slice(card.indexOf("Your circle:"), card.indexOf("\n", card.indexOf("Your circle:")));
+    expect(circle).not.toContain("ah/");
   });
 
   test("a crossed stream's line names the island it breathes on and reads there", () => {

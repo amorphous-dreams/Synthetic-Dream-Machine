@@ -63,8 +63,8 @@ describe("a spirit verb forwards whole", () => {
   test("RED: hum, om and ah forward to the vessel like every spirit verb; no seat half stays on the host", async () => {
     const { decideRoute } = await import("../src/host-bridge.js");
     const base = { env: { HOME: "/h" }, fsProbe: { exists: () => true }, tty: false, shim: "/s", commands: ["spirit"] };
-    expect(decideRoute({ ...base, argv: ["spirit", "hum", "file=-"] })).toBe("forward");
-    expect(decideRoute({ ...base, argv: ["spirit", "hum", "ferry", "end=compaction", "file=-"] })).toBe("forward");
+    expect(decideRoute({ ...base, argv: ["spirit", "hum", "bearing=a.b.c"] })).toBe("forward");
+    expect(decideRoute({ ...base, argv: ["spirit", "hum", "ferry", "end=compaction"] })).toBe("forward");
     expect(decideRoute({ ...base, argv: ["spirit", "om", "ferry"] })).toBe("forward");
   });
 });

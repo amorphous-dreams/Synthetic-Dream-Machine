@@ -5,10 +5,10 @@
  * (`LARES_SUMMONED=<pet>@<stream address>`) hums through its own CLI hand:
  *
  *   exit        (Claude `SessionEnd`) where its stream holds no `returned` (its own hum never landed), the hook lands the return
- *               itself: `lares spirit hum <pet> bearing=<bearing> text=<words>`, its words naming the end, what moved on its pins
+ *               itself: `lares spirit hum <pet> bearing=<bearing>`, its words on stdin, naming the end, what moved on its pins
  *               unheard, and that its ahs stand as its carry. A body that hummed itself hums nothing twice.
- *   compaction  (Claude `PostCompact`) the harness's summary lands as the stream's carry: `lares spirit hum <pet> end=compaction
- *               text=<summary>`, keyed by the session's instance.
+ *   compaction  (Claude `PostCompact`) the harness's summary lands as the stream's carry: `lares spirit hum <pet> end=compaction`
+ *               (the summary on stdin), keyed by the session's instance.
  *
  * A CODEX BODY HUMS THE SAME, THROUGH THE SAME SCRIPTS (lar:///ha.ka.ba/shrine/spirit/iris-sprite-awakens/codex.hears.its-hum).
  * Codex 0.178 seats `SessionEnd` (input `reason` `other`) and `PostCompact` (input `trigger` `manual`|`auto` and
@@ -126,9 +126,10 @@ export function rolloutSummary(text) {
 }
 
 /**
- * The hum a summoned body's end asks, or null where none: `{ end, argv }`. `event` names the host's event (the house's
+ * The hum a summoned body's end asks, or null where none: `{ end, argv, words }`. `event` names the host's event (the house's
  * spelling), `stream` the stream record's fields as read (null where the read failed), `pending` the ear's unheard count. The
- * words ride `text=` in the argv, never stdin: a detached hum outlives the hook, and a pipe the hook leaves may close unread.
+ * words ride the hum's one road, stdin (ah.lands.everywhere: a breath's words never ride a param): the run hands them on a file
+ * the detached hum reads as its stdin, never a pipe the hook leaves, which may close unread.
  */
 export function humPlan(input, env, event, { stream = null, pending = 0, summary = null, said = null } = {}) {
   const at = summonedOf(env);
@@ -138,7 +139,7 @@ export function humPlan(input, env, event, { stream = null, pending = 0, summary
     // Claude hands its summary in the input; Codex leaves it in the rollout (`summary`, read by the deps); else words name it.
     const said = [input?.compact_summary, summary].find((t) => typeof t === "string" && t.trim() !== "");
     const text = said ?? compactionWords({ trigger: input?.trigger ?? null, before: event === "PreCompact" });
-    return { end, argv: ["spirit", "hum", at.pet, "end=compaction", `text=${text}`, ...instanceOf(input)] };
+    return { end, argv: ["spirit", "hum", at.pet, "end=compaction", ...instanceOf(input)], words: text };
   }
   // A STREAM ALREADY RETURNED hums nothing twice; a stream the read never reached still hums (the door refuses a second by name).
   if (stream !== null && typeof stream.returned === "string" && stream.returned.trim() !== "") return null;
@@ -148,12 +149,12 @@ export function humPlan(input, env, event, { stream = null, pending = 0, summary
     ? silentExitWords({ reason: input?.reason ?? null, said })
     : exitWords(at, { reason: input?.reason ?? null, pending });
   // The hum door keys a return on its BEARING (face.spirit.folds takes `bearing=`, never `stream=`): the stream's own root.
-  return { end, argv: ["spirit", "hum", at.pet, `bearing=${at.bearing}`, `text=${words}`] };
+  return { end, argv: ["spirit", "hum", at.pet, `bearing=${at.bearing}`], words };
 }
 
 /**
  * One summoned hum: reads the stream's fields and the ear's pending count (exit), or the transcript's summary where the input
- * carries none (compaction, `deps.summary(transcript_path)`), through `deps`, then hands the plan to `deps.run(argv)` (the
+ * carries none (compaction, `deps.summary(transcript_path)`), through `deps`, then hands the plan to `deps.run(argv, words)` (the
  * body's own CLI hand, detached: the hum outlives the hook's budget). Answers the plan run, or null.
  */
 export function humSummoned(input, env, event, deps) {
@@ -173,6 +174,6 @@ export function humSummoned(input, env, event, deps) {
     try { summary = deps.summary?.(transcriptOf(input)) ?? null; } catch { summary = null; }
   }
   const plan = humPlan(input, env, event, { stream, pending, summary, said });
-  if (plan !== null) deps.run(plan.argv);
+  if (plan !== null) deps.run(plan.argv, plan.words);
   return plan;
 }

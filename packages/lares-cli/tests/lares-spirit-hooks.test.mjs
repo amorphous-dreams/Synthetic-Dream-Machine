@@ -11,7 +11,7 @@ import { tmpdir } from "node:os";
 import { spawnSync } from "node:child_process";
 import {
   COMPACTION_DISPLAY, COMPACTION_WORD, OBSERVE_BUDGET_MS, OM_BUDGET_MS, PRECOMPACT_CHARS, WAKE_CEILING_MS, busy, compactionAsk, FILING, filingOf, handbackPetOf, handbackWho, inHouse,
-  omContext, omSourceOf, petOf, precompactText, readState, sessionPet, stateDirOf, statePathOf, stopStep, holdsPet, titleLine, titleMismatch, trueUpText, updateState, wakePet, TRUE_UP_EVERY,
+  omContext, omSeatOf, omSourceOf, petOf, seatsSummonedOm, precompactText, readState, sessionPet, stateDirOf, statePathOf, stopStep, holdsPet, titleLine, titleMismatch, trueUpText, updateState, wakePet, TRUE_UP_EVERY,
 } from "../.claude-plugin/hooks/lares-spirit-core.mjs";
 
 const sourceDir = resolve(import.meta.dirname, "..", ".claude-plugin", "hooks");
@@ -21,6 +21,19 @@ test("the pure parts", async (t) => {
     assert.equal(petOf(["node", "hook", "lares-alpha"]), "lares-alpha");
     assert.equal(petOf(["node", "hook", "Bad Name"]), null);
     assert.equal(petOf(["node", "hook"]), null);
+  });
+  await t.test("RED (ah.lands.everywhere): the om seat law: the checkout's `--summoned` seat wakes a summoned body alone; the home seat wakes the familiar, and yields a summoned Claude body to the checkout's seat where one stands", () => {
+    const mark = { LARES_SUMMONED: "ferry@lar://forge/ha.ka.ba/shrine/spirit/ferry/ferry.crosses.cold" };
+    const seated = JSON.stringify({ hooks: { SessionStart: [{ hooks: [{ type: "command", command: 'node "$CLAUDE_PROJECT_DIR/packages/lares-cli/.claude-plugin/hooks/lares-om-hook.mjs" --summoned', timeout: 14 }] }] } });
+    const home = JSON.stringify({ hooks: { SessionStart: [{ hooks: [{ type: "command", command: "node", args: ["/home/x/lares-om-hook.mjs", "lares-alpha"] }] }] } });
+    assert.equal(seatsSummonedOm(seated), true);
+    for (const text of [home, "{}", "not json", null]) assert.equal(seatsSummonedOm(text), false, String(text));
+    assert.equal(omSeatOf({ argv: ["node", "hook", "--summoned"], env: mark, host: "claude" }), "summoned");
+    assert.equal(omSeatOf({ argv: ["node", "hook", "--summoned"], env: {}, host: "claude" }), "none", "the checkout seat never wakes a familiar");
+    assert.equal(omSeatOf({ argv: ["node", "hook", "lares-alpha"], env: {}, host: "claude", projectSettings: seated }), "familiar");
+    assert.equal(omSeatOf({ argv: ["node", "hook", "lares-alpha"], env: mark, host: "claude", projectSettings: seated }), "yield", "one card: the home seat yields where the checkout seats the summoned wake");
+    assert.equal(omSeatOf({ argv: ["node", "hook", "lares-alpha"], env: mark, host: "claude", projectSettings: home }), "summoned", "no checkout seat: the home seat wakes the body");
+    assert.equal(omSeatOf({ argv: ["node", "hook"], env: mark, host: "codex", projectSettings: seated }), "summoned", "Codex reads no Claude settings");
   });
   await t.test("the wake context carries om's text, or names the read that cures a fault", () => {
     assert.equal(omContext("p", { stdout: JSON.stringify({ ok: true, data: { text: "the record" } }), code: 0 }), "the record");
@@ -231,11 +244,11 @@ test("the hooks, spawned whole", async (t) => {
   const shim = join(tools, "lares-container.sh");
   const UP = JSON.stringify({ data: { node: { up: true } } });
   const DOWN = JSON.stringify({ data: { node: { up: false } } });
-  /** A shim that logs each argv, keeps a `file=-` stdin, and answers by the argv's leading words (a key matches a prefix). */
+  /** A shim that logs each argv, keeps a hum's stdin (the one road a breath's words ride), and answers by the argv's leading words (a key matches a prefix). */
   const plant = (answers) => writeFileSync(shim, [
     "#!/bin/sh",
     `printf '%s\\n' "$*" >> '${log}'`,
-    `case " $* " in *" file=- "*) cat > '${fed}' ;; esac`,
+    `case " $* " in *" spirit hum "*) cat > '${fed}' ;; esac`,
     'case "$*" in',
     ...Object.entries(answers).map(([k, v]) => `"${k}"*) printf '%s\\n' '${v}' ;;`),
     "*) exit 2 ;;",
@@ -421,7 +434,7 @@ test("the hooks, spawned whole", async (t) => {
       plant({ "vessel stand": UP, "spirit hum": JSON.stringify({ ok: true, data: { title: "t", landed: "put" } }) });
       const summary = `the summary\n${"x".repeat(70_000)}\nclosing (lares-alpha)`;
       spawn("lares-postcompact-hook.mjs", [], at({ hook_event_name: "PostCompact", session_id: "s-1", compact_summary: summary }));
-      assert.ok(calls().split("\n").includes("spirit hum lares-alpha end=compaction file=- instance=s-1 json=true"));
+      assert.ok(calls().split("\n").includes("spirit hum lares-alpha end=compaction instance=s-1 json=true"));
       assert.equal(readFileSync(fed, "utf8"), summary);
       assert.equal(counter("s-1").unfiled ?? null, null);
     });
@@ -430,7 +443,7 @@ test("the hooks, spawned whole", async (t) => {
       plant({ "vessel stand": DOWN });
       spawn("lares-postcompact-hook.mjs", ["lares-alpha"], at({ session_id: "s-6", compact_summary: "s" }));
       assert.ok(!calls().includes("spirit hum"));
-      assert.ok(counter("s-6").unfiled.includes("lares spirit hum lares-alpha end=compaction file="));
+      assert.ok(counter("s-6").unfiled.includes("lares spirit hum lares-alpha end=compaction < <summary path>"));
     });
     await t.test("postcompact: an empty summary lands nothing", () => {
       reset();
@@ -474,19 +487,19 @@ test("the hooks, spawned whole", async (t) => {
       plant({ "vessel stand": UP, "spirit hum": JSON.stringify({ ok: true, data: {} }) });
       const message = "Om-Wright (Lares Spirit)\nreport";
       spawn("lares-handback-hook.mjs", ["lares-alpha"], at({ tool_name: "SubagentHandback", session_id: "s-h", agent_id: "a-1", tool_input: { message } }));
-      assert.ok(calls().split("\n").includes("spirit hum om-wright file=- key=s-h:a-1 json=true"));
+      assert.ok(calls().split("\n").includes("spirit hum om-wright key=s-h:a-1 json=true"));
       assert.equal(readFileSync(fed, "utf8"), message);
     });
     await t.test("handback: a filing line whose name holds `#` files nothing, so the door hears the agent's id; no filing line falls back the same way", () => {
       reset();
       plant({ "vessel stand": UP, "spirit hum": JSON.stringify({ ok: true, data: {} }) });
       spawn("lares-handback-hook.mjs", ["lares-alpha"], at({ tool_name: "SubagentHandback", session_id: "s-h", agent_id: "a-2", tool_input: { message: "norton#1 (Lares Spirit)\nreport" } }));
-      assert.ok(calls().split("\n").includes("spirit hum a-2 file=- key=s-h:a-2 json=true"));
+      assert.ok(calls().split("\n").includes("spirit hum a-2 key=s-h:a-2 json=true"));
       assert.ok(!calls().includes("norton#1"));
       reset();
       plant({ "vessel stand": UP, "spirit hum": JSON.stringify({ ok: true, data: {} }) });
       spawn("lares-handback-hook.mjs", ["lares-alpha"], at({ tool_name: "SubagentHandback", session_id: "s-h", agent_id: "Agent_9", tool_input: { message: "a report with no filing line" } }));
-      assert.ok(calls().split("\n").includes("spirit hum agent-9 file=- key=s-h:Agent_9 json=true"));
+      assert.ok(calls().split("\n").includes("spirit hum agent-9 key=s-h:Agent_9 json=true"));
     });
     await t.test("handback: outside the house, with no familiar at all, or for another tool, nothing lands", () => {
       const elsewhere = mkdtempSync(join(tmpdir(), "elsewhere-"));
@@ -586,6 +599,29 @@ test("the hooks, spawned whole", async (t) => {
       plant({ "spirit om iris-sprite-awakens": om("the card", { pet: "iris-sprite-awakens" }) });
       assert.deepEqual(JSON.parse(codexOm(`iris-sprite-awakens@${STREAM}`, COPILOT_IN)), { additionalContext: "the card" });
       assert.deepEqual(calls().split("\n").filter(Boolean), [`spirit om iris-sprite-awakens stream=${STREAM} source=startup json=true`]);
+    });
+    await t.test("RED (ah.lands.everywhere): a forge Claude body wakes through the checkout's `--summoned` seat, and the home seat beside it stays silent, so the body reads one card", () => {
+      const CLAUDE_IN = JSON.stringify({ session_id: "c-2", transcript_path: "/t", cwd: join(tmpdir(), "elsewhere"), hook_event_name: "SessionStart", permission_mode: "bypassPermissions", source: "startup" });
+      const project = join(root, "checkout");
+      mkdirSync(join(project, ".claude"), { recursive: true });
+      writeFileSync(join(project, ".claude", "settings.json"), JSON.stringify({ hooks: { SessionStart: [{ hooks: [{ type: "command", command: 'node "$CLAUDE_PROJECT_DIR/packages/lares-cli/.claude-plugin/hooks/lares-om-hook.mjs" --summoned', timeout: 14 }] }] } }));
+      const seat = (args) => {
+        const env = { ...process.env, HOME: root, PATH: `${stubBin}:${process.env.PATH}`, CLAUDE_PROJECT_DIR: project, LARES_SUMMONED: `iris-sprite-awakens@${STREAM}` };
+        delete env.NODE_TEST_CONTEXT;
+        delete env.LARES_WORKSPACES;
+        delete env.LARES_HOUSE;
+        const r = spawnSync(process.execPath, [join(hooks, "lares-om-hook.mjs"), ...args], { env, input: CLAUDE_IN, encoding: "utf8", timeout: 30000 });
+        assert.equal(r.status, 0, r.error?.message ?? r.stderr);
+        return r.stdout;
+      };
+      reset();
+      plant({ "spirit om iris-sprite-awakens": om("the card", { pet: "iris-sprite-awakens" }) });
+      assert.deepEqual(JSON.parse(seat(["--summoned"])), { hookSpecificOutput: { hookEventName: "SessionStart", additionalContext: "the card" } });
+      assert.deepEqual(calls().split("\n").filter(Boolean), [`spirit om iris-sprite-awakens stream=${STREAM} source=startup instance=c-2 json=true`]);
+      reset();
+      plant({ "spirit om iris-sprite-awakens": om("the card", { pet: "iris-sprite-awakens" }) });
+      assert.equal(seat(["lares-alpha"]), "", "the home seat yields to the checkout's");
+      assert.equal(calls(), "");
     });
     await t.test("every hook exits 0 where the shim answers nothing at all", () => {
       reset();

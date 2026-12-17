@@ -675,7 +675,7 @@ describe("the return appends to the stream and joins the summoner's stream", () 
     const record = `${M}residue/back-1`;
     h.store.set(record, { fields: { text: "three findings" }, rev: 1 });
     const before = new Set(h.store.keys());
-    const back = await run(returning("reader.cold.n2", { record }), { hand: SEAT });
+    const back = await run(returning("reader.cold.n2", {}), { hand: SEAT, stdin: async () => "three findings" });
     expect(back.exit).toBe(0);
     expect(fieldsOf(streamOf("reader.cold.n2"))!["returned"]).toBe(NOW().toISOString());
     // The head keeps its brief; the return lands once as the stream's hum entry (ah.lands.as-its-own-entry).
@@ -683,24 +683,23 @@ describe("the return appends to the stream and joins the summoner's stream", () 
     const entries = entriesOf("reader.cold.n2");
     expect(entries).toHaveLength(1);
     expect(entries[0]).toMatchObject({ breath: "hum", bearing: "reader.cold.n2", writer: PET });
-    expect(String(entries[0]!["text"])).toContain(`return: ${record}@sha256-back-1-1`);
+    expect(String(entries[0]!["text"])).toBe("three findings");
     expect(closed(back)).toMatchObject({ edge: addressOf("reader.cold.n2"), offerer: "lares-alpha", decision: "put" });
     expect(msgs()[0]!.args).toMatchObject({ stream: "lares-alpha", to: "lares-alpha", about: addressOf("reader.cold.n2") });
     expect([...h.store.keys()].filter((t) => !before.has(t) && !t.startsWith(`${S}lares-alpha-`) && !t.startsWith(`${streamOf("reader.cold.n2")}/ah/`) && !t.includes("/msg/hear/"))).toEqual([]);
   });
-  test("the body's own summons address names the stream; a return naming no standing record refuses; a hand's summons joins none", async () => {
+  test("the body's own summons address names the stream; a hand's summons joins none", async () => {
     const pin = shrine();
     await run(summon("reader.cold.n5", pin));
-    expect(error(await run(returning("reader.cold.n5", { record: `${M}residue/none` }))).code).toBe("return-unknown");
     h.store.set(`${M}residue/back-5`, { fields: { text: "done" }, rev: 1 });
     vi.stubEnv("LARES_SUMMONED", `${PET}@${addressOf("reader.cold.n5")}`);
-    const back = await run(returning(null, { record: `${M}residue/back-5` }));
+    const back = await run(returning(null, {}), { summoned: () => PET, stdin: async () => "done" });
     expect(closed(back)).toMatchObject({ edge: addressOf("reader.cold.n5") });
     expect(closed(back)["join"]).toMatchObject({ decision: "skipped", title: null });
   });
   test("a return no stream answers refuses return-streamless", async () => {
     h.store.set(`${M}residue/back-a`, { fields: { text: "done" }, rev: 1 });
-    expect(error(await run(returning(null, { record: `${M}residue/back-a` }))).code).toBe("return-streamless");
+    expect(error(await run(returning(null, {}), { summoned: () => PET, stdin: async () => "done" })).code).toBe("return-streamless");
   });
   test("a return whose name holds `#` refuses by the pet-name grammar, as any malformed pet does", async () => {
     const r = error(await run(argv(["hum", "cold-reader#00002"], { text: "done" })));
@@ -760,7 +759,7 @@ describe("the wake names its act (the-wake.names.its-act)", () => {
     const pin = shrine(ORDERS, DRIVES);
     await run(summon("reader.cold.n2", pin, { act: ACT }));
     h.store.set(`${M}residue/back-act`, { fields: { text: "done" }, rev: 1 });
-    const back = await run(returning("reader.cold.n2", { record: `${M}residue/back-act`, landed: "2061ada51" }));
+    const back = await run(returning("reader.cold.n2", { landed: "2061ada51" }), { stdin: async () => "done" });
     expect(back.exit).toBe(0);
     expect(data(back)["actLanded"]).toMatchObject({ marked: true, act: ACT, head: "2061ada51" });
     expect(data(back)["actLanded"]).toMatchObject({ slot: COURSE_STREAM });
@@ -768,17 +767,17 @@ describe("the wake names its act (the-wake.names.its-act)", () => {
     expect(slot).toContain("# landed 2061ada51 · ''The wake names its act.''");
     expect(slot).toContain("# ''Founding night frictions.''");
     // A second hum finds it landed and marks nothing more.
-    const again = await run(returning("reader.cold.n2", { record: `${M}residue/back-act`, landed: "2061ada51" }));
+    const again = await run(returning("reader.cold.n2", { landed: "2061ada51" }), { stdin: async () => "done" });
     expect(data(again)["actLanded"]).toMatchObject({ marked: false });
   });
   test("a hum naming no act marks nothing and says why; a malformed head refuses before the return lands", async () => {
     const pin = shrine(ORDERS, DRIVES);
     await run(summon("reader.cold.n2", pin, { note: "an errand" }));
     h.store.set(`${M}residue/back-act`, { fields: { text: "done" }, rev: 1 });
-    const back = await run(returning("reader.cold.n2", { record: `${M}residue/back-act`, landed: "2061ada51" }));
+    const back = await run(returning("reader.cold.n2", { landed: "2061ada51" }), { stdin: async () => "done" });
     expect(data(back)["actLanded"]).toMatchObject({ marked: false, why: expect.stringContaining("act=<heading-slug>") });
     expect(h.store.get(COURSE_STREAM)!.fields["text"]).toBe(DRIVES);
-    expect(error(await run(returning("reader.cold.n2", { record: `${M}residue/back-act`, landed: "not-a-sha" }))).code).toBe("usage");
+    expect(error(await run(returning("reader.cold.n2", { landed: "not-a-sha" }), { stdin: async () => "done" })).code).toBe("usage");
   });
 });
 

@@ -5,7 +5,7 @@
  * group ordered first (Claude Code runs an event's matching hooks in parallel, so the order names the context's order, never a
  * gate); the compaction asks the summary to end on a closing section the PostCompact hook lands; the true-up nudges `ah` and
  * `hum` every N stops or once a landing stays unfiled (Stop); each spirit's report hums its return through the one hum door
- * (`lares spirit hum <pet> file=-`, PostToolUse on SubagentHandback). The seated familiar's pet name rides each hook as its argument, never an env var.
+ * (`lares spirit hum <pet> key=<session:agent>`, the report on stdin, PostToolUse on SubagentHandback). The seated familiar's pet name rides each hook as its argument, never an env var.
  *
  * ONLINE ONLY. A shim verb with no vessel standing runs offline over the store (`compose run`), so every hook that reaches
  * the door asks the observation first and acts only where the vessel answers up. A read the budget closes stops by SIGTERM,
@@ -67,6 +67,38 @@ export function summonedWake(env = process.env) {
   if (!PET.test(pet)) return null;
   if (stream !== null && !new RegExp(`^lar://[a-z0-9-]*/ha\\.ka\\.ba/shrine/spirit/${pet}(?:[/#][^\\s@'"]*)?$`).test(stream)) return null;
   return { pet, stream };
+}
+
+/** The arg a checkout's repo item passes the om hook (`claude.om-summoned`): wake a summoned body alone, never the familiar. */
+export const SUMMONED_ARG = "--summoned";
+
+/**
+ * WHICH WAKE THIS SEAT OWES (ah.lands.everywhere): the om hook stands in two seats. The checkout's own `.claude/settings.json`
+ * seats it `--summoned` (`claude.om-summoned`, through `$CLAUDE_PROJECT_DIR`), so a forge body wakes its stream wherever its
+ * home's hook names a script the forge never holds (the host's `~/.claude` binds there, its commands aimed at the host's clone:
+ * live 2026-12-17, a body woke with no card, never read the ah line, and landed its hum by `lares put append=<a path>`). The home
+ * seat (`claude.om-hook`) wakes the familiar, and a summoned body where no checkout seat stands (Codex, Copilot, a Claude session
+ * outside a checkout). Where both seats stand for one Claude body, the home seat yields, so the body reads one card.
+ * Answers "summoned", "familiar", "yield" (a sibling seat wakes it) or "none" (this seat owes nothing). Pure.
+ */
+export function omSeatOf({ argv, env = process.env, host, projectSettings = null }) {
+  const summonedSeat = argv?.[2] === SUMMONED_ARG;
+  const wake = summonedWake(env);
+  if (summonedSeat) return wake === null ? "none" : "summoned";
+  if (wake === null) return "familiar";
+  return host === "claude" && seatsSummonedOm(projectSettings) ? "yield" : "summoned";
+}
+
+/** True where a Claude settings text seats the om hook `--summoned` under SessionStart. Pure; malformed text reads false. */
+export function seatsSummonedOm(text) {
+  if (typeof text !== "string") return false;
+  let parsed;
+  try { parsed = JSON.parse(text); } catch { return false; }
+  const groups = Array.isArray(parsed?.hooks?.SessionStart) ? parsed.hooks.SessionStart : [];
+  return groups.some((g) => (Array.isArray(g?.hooks) ? g.hooks : []).some((h) => {
+    const line = [h?.command, ...(Array.isArray(h?.args) ? h.args : [])].filter((x) => typeof x === "string").join(" ");
+    return line.includes("lares-om-hook.mjs") && new RegExp(`(?:^|[\\s"'])${SUMMONED_ARG}(?:$|[\\s"'])`).test(line);
+  }));
 }
 
 /** The door's argv for one spirit verb, answering JSON. */

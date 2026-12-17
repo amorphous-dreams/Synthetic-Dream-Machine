@@ -824,16 +824,17 @@ test("a body that ends without its own hum has its words handed back into its st
   const address = "lar://forge/ha.ka.ba/shrine/spirit/ferry/ferry.crosses.2";
   const open = { title, asked: "m", kind: "launch", ask: { cap: "claude-cli", prompt: forgeLineOf("ferry", 2), cwd: "/home/forge", model: null, log: null, branch: null } };
   const hums = [];
-  const hum = async (args) => { hums.push(args); };
+  const hum = async (args, words) => { hums.push([...args, words]); };
   // Owed: the stream names no `returned`.
   deepStrictEqual(await handBack(open, 0, null, { read: async () => [{ title, breath: "hum" }], hum }), { pet: "ferry", stream: address });
   equal(hums.length, 1);
   deepStrictEqual(hums[0].slice(0, 2), ["ferry", `stream=${address}`], "the words land in the stream itself, never a return record");
-  ok(hums[0][2].startsWith("text=the body ended without its own hum (exit code=0 signal=none)"), hums[0][2]);
+  ok(!hums[0].slice(0, -1).some((a) => /^(?:text|file|record)=/.test(a)), "the words ride stdin, never a param");
+  ok(hums[0].at(-1).startsWith("the body ended without its own hum (exit code=0 signal=none)"), hums[0].at(-1));
   // The log's last words ride in the return, since the reap deletes the log.
   const withLog = { ...open, ask: { ...open.ask, log: "/forge/benches/b/.lares/body-ferry.log" } };
   await handBack(withLog, 1, null, { read: async () => [{ title, breath: "hum" }], hum, tail: async (p) => { equal(p, "/forge/benches/b/.lares/body-ferry.log"); return "boom: no door"; } });
-  ok(hums.at(-1)[2].includes("the log's last words: boom: no door"), hums.at(-1)[2]);
+  ok(hums.at(-1).at(-1).includes("the log's last words: boom: no door"), hums.at(-1).at(-1));
   hums.pop();
   // Not owed: the body's own hum already named its return.
   equal(await handBack(open, 0, null, { read: async () => [{ title, breath: "hum", returned: "2026-12-16T00:00:00.000Z" }], hum }), null);

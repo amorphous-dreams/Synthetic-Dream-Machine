@@ -3,6 +3,17 @@
     "**/.claude/rules/lares-seed-seat.md"
   ],
   "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/packages/lares-cli/.claude-plugin/hooks/lares-om-hook.mjs\" --summoned",
+            "timeout": 14
+          }
+        ]
+      }
+    ],
     "PreToolUse": [
       {
         "matcher": "Bash",

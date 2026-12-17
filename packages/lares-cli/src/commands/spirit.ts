@@ -93,7 +93,7 @@ import { INTENT_SLOT, spiritOf } from "@lararium/mesh/spirit-stack";
 import { askLaunch, closeEdge, summonInstance, summonedStream, type Launch, type StreamLanding, type SummonCtx } from "./spirit-summon.js";
 import { emit, exitFor, refuseUsage } from "../render.js";
 import { DaemonUnreachable } from "../verb-call.js";
-import { stdinWords } from "./spirit/words.js";
+import { stdinWasRead, stdinWords, useStdin } from "./spirit/words.js";
 import { helpLines } from "../command-help.js";
 import { defaultHeads, defaultLandedRead, type LandedRead } from "./spirit-otakiage.js";
 import { DoorUsage, guardDoor, tryDoor, wordOf } from "./door-call.js";
@@ -210,13 +210,13 @@ export type EdgeClose = (ask: EdgeAsk) => Promise<EdgeClosed | null>;
 
 // ── om ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-const { latestCarry, om } = omOf<Ctx>({ fieldsOf, petOf, resolveRecord, foundedRecord, summonCtx, openCluesLine: (args: ParsedArgs, stream: string): Promise<string | null> => openCluesLine(args, stream), weaveHears: (args: ParsedArgs, pet: string, instance: string | null): Promise<Hearing | null> => weaveHears(args, pet, instance), readSlot, keyOf });
+const { latestCarry, om } = omOf<Ctx>({ fieldsOf, petOf, resolveRecord, foundedRecord, summonCtx, openCluesLine: (args: ParsedArgs, stream: string): Promise<string | null> => openCluesLine(args, stream), weaveHears: (args: ParsedArgs, pet: string, own: string | null): Promise<Hearing | null> => weaveHears(args, pet, own), readSlot, keyOf });
 
 // ── ah ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 const { ah, weaveHears, openCluesLine, streamEntries, foldPut, streamFamilyStands, STREAM_FOLD_SLOT } = ahOf<Ctx>({ petOf, switchOf, foundedRecord, mergeSlot, writeFields, newShrine });
 
-const { humDoor } = humOf<Ctx>({ petOf, switchOf, fieldsOf, recordOf, resolveRecord, foundedRecord, readSlot, mergeSlot, latestCarry, streamEntries, foldPut, streamFamilyStands, STREAM_FOLD_SLOT });
+const { humDoor } = humOf<Ctx>({ petOf, switchOf, fieldsOf, resolveRecord, foundedRecord, readSlot, mergeSlot, latestCarry, streamEntries, foldPut, streamFamilyStands, STREAM_FOLD_SLOT });
 
 // ── otakiage ───────────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -270,6 +270,8 @@ export async function cmdSpirit(args: ParsedArgs, seams: SpiritSeams = {}): Prom
   }
   const ctx = ctxOf(args, seams);
   forgetFace();
+  // A BREATH'S WORDS RIDE STDIN: the suite's reader where it names one, else the process's own, read once per command.
+  useStdin(seams.stdin ?? null);
   return guardDoor(args, `spirit ${verb}`, async () => {
     // THE KAIROS (outbox.ts): a spirit verb reaching the door pours what rests in the outbox first.
     if (verb !== "found") await (await import("./call.js")).pourOutbox();
@@ -306,7 +308,8 @@ export async function cmdSpirit(args: ParsedArgs, seams: SpiritSeams = {}): Prom
  */
 export async function queueSpiritLine(args: ParsedArgs, argv: readonly string[], stdinOf: () => Promise<string>, why: string): Promise<number | null> {
   const { enqueue, queuedWords, OutboxUnseated } = await import("../outbox.js");
-  const readsStdin = argv.some((word) => /^(file|text|append)=-$/.test(word));
+  // A breath's words ride stdin with no `-` in the argv (ah.lands.everywhere): a line that already read them keeps them too.
+  const readsStdin = argv.some((word) => /^(file|text|append)=-$/.test(word)) || stdinWasRead();
   const stdin = readsStdin ? await stdinOf() : undefined;
   let queued: ReturnType<typeof enqueue>;
   try { queued = enqueue({ kind: "line", argv: [...argv], ...(stdin !== undefined ? { stdin } : {}) }, { hand: "cli", why }); }
