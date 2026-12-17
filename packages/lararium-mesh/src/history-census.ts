@@ -18,6 +18,8 @@
  * actor, or an engine's) and the record's own fields. Read-only; it never writes the document it reads.
  */
 import * as A from "@automerge/automerge";
+import type { LarDoc } from "./base-doc.js";
+import { plainEntries } from "./stored-value.js";
 
 /** Load bytes per character of each scalar version (bench probe, stage.loads.under-its-peak: ~5 B/char of every version). */
 export const SCALAR_LOAD_BYTES_PER_CHAR = 5;
@@ -177,7 +179,7 @@ export function censusRecordHistory(source: A.Doc<unknown> | Uint8Array, opts: {
     }
   }
 
-  const present = (A.toJS(doc) as { tiddlers?: Record<string, unknown> } | null)?.tiddlers ?? {};
+  const present = new Map(plainEntries((A.toJS(doc) as Partial<LarDoc> | null)?.tiddlers));
   const out: TitleHistory[] = [];
   let scalarChars = 0;
   let textChars = 0;
@@ -185,7 +187,7 @@ export function censusRecordHistory(source: A.Doc<unknown> | Uint8Array, opts: {
     const loadBytes = t.scalarChars * SCALAR_LOAD_BYTES_PER_CHAR + t.textChars * TEXT_LOAD_BYTES_PER_CHAR;
     scalarChars += t.scalarChars;
     textChars += t.textChars;
-    const record = Object.prototype.hasOwnProperty.call(present, title) ? present[title] : undefined;
+    const record = present.get(title);
     const { bodyChars, lastWriter } = presentOf(record);
     out.push({
       title,
