@@ -1,0 +1,78 @@
+/**
+ * engine-raise-ledger — THE BOOT METER'S BILL, SPLIT BY ACT (lar:///ha.ka.ba/memory/finding/oom-root-2026-12-17, claim 6a).
+ *
+ *   E1  an act's entry names the raise inside it, and the raise in the gap since the previous act ended (work no seam names)
+ *   E2  the totals by act keep counting past the capacity; overlapping acts each count the acts in flight as they began
+ *   E3  the seams mark into the seated ledger: `withLoaded` as a side load, a Repo's storage `loadDoc`/`saveDoc` as load and
+ *       save; with no ledger seated each passes straight through
+ *   E4  a meter line lands beside the acts, in one order
+ */
+import { afterEach, describe, expect, test } from "vitest";
+import * as A from "@automerge/automerge";
+import { makeEngineRaiseLedger, markEngineAct, markRepoStorageActs, seatEngineRaiseLedger, engineRaiseLedger } from "../src/engine-raise-ledger.js";
+import { withLoaded } from "../src/automerge-loaded.js";
+
+afterEach(() => seatEngineRaiseLedger(null));
+
+describe("the engine raise ledger", () => {
+  test("E1 — inside the act and in the gap before it", async () => {
+    let bytes = 100;
+    const ledger = makeEngineRaiseLedger({ engineBytes: () => bytes });
+    const end1 = ledger.begin("load", "d1"); bytes = 400; end1();
+    bytes = 900; // something no seam names
+    const end2 = ledger.begin("compaction", "d1"); bytes = 950; end2();
+    const r = ledger.read();
+    expect(r.entries.map((e) => [e.act, e.raisedBytes, e.gapBytes])).toEqual([["load", 300, 0], ["compaction", 50, 500]]);
+    expect(r.gapBytes).toBe(500);
+    expect(r.byAct["load"]).toEqual({ acts: 1, raisedBytes: 300, maxRaisedBytes: 300 });
+    expect(r.seatedBytes).toBe(100);
+    expect(r.nowBytes).toBe(950);
+  });
+
+  test("E2 — totals past capacity; overlap counted", () => {
+    let bytes = 0;
+    const ledger = makeEngineRaiseLedger({ engineBytes: () => bytes, capacity: 2 });
+    const a = ledger.begin("load", "a");
+    const b = ledger.begin("save", "b");
+    bytes = 10; b(); a();
+    const c = ledger.begin("load", "c"); bytes = 15; c();
+    const r = ledger.read();
+    expect(r.entries).toHaveLength(2);
+    expect(r.dropped).toBe(1);
+    expect(r.byAct["load"]!.acts).toBe(2);
+    expect(r.entries.find((e) => e.documentId === "a")!.overlapped).toBe(0);
+    expect(r.entries.find((e) => e.documentId === "c")!.overlapped).toBe(0);
+    const ledger2 = makeEngineRaiseLedger({ engineBytes: () => 0 });
+    const x = ledger2.begin("load", "x"); const y = ledger2.begin("load", "y"); y(); x();
+    expect(ledger2.read().entries.find((e) => e.documentId === "y")!.overlapped).toBe(1);
+  });
+
+  test("E3 — the seams mark into the seated ledger, and pass through with none", async () => {
+    const doc = A.from({ a: 1 });
+    const bytes = A.save(doc);
+    expect(withLoaded(bytes, (d) => A.getHeads(d).length)).toBe(1);
+    expect(engineRaiseLedger()).toBeNull();
+    const ledger = makeEngineRaiseLedger({ engineBytes: () => 0 });
+    seatEngineRaiseLedger(ledger);
+    withLoaded(bytes, (d) => A.getHeads(d));
+    const sub = { loadDoc: async (id: string) => id.length, saveDoc: async () => undefined };
+    const repo = { storageSubsystem: sub };
+    const unmark = markRepoStorageActs(repo);
+    expect(await sub.loadDoc("doc-1")).toBe(5);
+    await sub.saveDoc("doc-1", {} as never);
+    await expect(markEngineAct("compaction", "doc-1", async () => { throw new Error("boom"); })).rejects.toThrow("boom");
+    unmark();
+    await sub.loadDoc("doc-2");
+    const acts = ledger.read().entries.map((e) => [e.act, e.documentId, e.failed ?? false]);
+    expect(acts).toEqual([["side-load", null, false], ["load", "doc-1", false], ["save", "doc-1", false], ["compaction", "doc-1", true]]);
+  });
+
+  test("E4 — a meter line lands in one order with the acts", () => {
+    const ledger = makeEngineRaiseLedger({ engineBytes: () => 5 });
+    ledger.begin("load", "d")();
+    ledger.hearMeter({ documentId: "d", ops: 9, changes: 2, engineBytes: 5, raisedBytes: 5 });
+    const r = ledger.read();
+    expect(r.meter[0]!.seq).toBeGreaterThan(r.entries[0]!.seq);
+    expect(r.meter[0]!.meterRaisedBytes).toBe(5);
+  });
+});

@@ -18,6 +18,9 @@
  *   compact <url>                 — DXOS-style snapshot-restart; bounds history
  *   census <url> [top=<n>|all] [json=true]
  *                                 — which records hold the bag's history, ranked by the load bytes a boot pays for them
+ *   load-measure <url> [roads=<a,b>|all|none] [bundle=<n>] [doc=<id>] [json=true]
+ *                                 — what the bag's rested history raises a fresh engine by, road by road, beside the
+ *                                   vessel engine's raise ledger since boot
  *   cas [all=true] [fetch=<cid>] [pin=<cid>] [release=<cid>] [sweep=true [dry-run=true]]
  *                                 — the cid/ CAS tier: blobs · referenced · unreferenced · bytes; fetch · pin · release · sweep
  *   show                          — every bag: declared tier + home, and whether it sits where it belongs
@@ -193,12 +196,88 @@ export async function cmdBagCensus(args: ParsedArgs, run: typeof runVerb = runVe
   return 0;
 }
 
+/** One road's reading in the `bag-load-measure` answer (`@lararium/node` `RoadReading`). */
+interface RoadRow {
+  readonly road: string; readonly ok: boolean; readonly raisedBytes?: number; readonly saveRaisedBytes?: number; readonly compressedBytes?: number;
+  readonly ms?: number; readonly saveMs?: number; readonly maxRssBytes?: number; readonly calls?: number; readonly ops?: number; readonly changes?: number; readonly fell?: string;
+}
+
+/**
+ * THE LOAD MEASURE AS LINES: per document, the rest's shape (keys, framed chunks by kind), then one line per road (the engine's
+ * raise, time, calls, the child's peak resident size); then the vessel engine's raise ledger since boot: raise by act, the
+ * raise between acts, and the meter's own lines beside the acts that preceded each. Pure.
+ */
+export function loadMeasureLines(answer: Record<string, unknown>): string[] {
+  const out = [`bag load-measure: ${String(answer["bagUrl"] ?? "-")}`];
+  const docs = (answer["docs"] as Array<Record<string, unknown>> | undefined) ?? [];
+  for (const d of docs) {
+    out.push(`  doc ${String(d["documentId"] ?? "")}${d["loadedHere"] ? " (loaded in this vessel)" : ""}`);
+    if (typeof d["unread"] === "string") { out.push(`    unread: ${d["unread"]}`); continue; }
+    const sh = (d["shape"] ?? {}) as Record<string, unknown>;
+    const chunks = (sh["chunks"] ?? {}) as Record<string, number>;
+    const cb = (sh["chunkBytes"] ?? {}) as Record<string, number>;
+    out.push(`    rest:   ${mb(Number(d["bytes"] ?? 0))} · ${sh["snapshots"]} snapshot key(s) ${mb(Number(sh["snapshotBytes"] ?? 0))} · ${sh["incrementals"]} incremental key(s) ${mb(Number(sh["incrementalBytes"] ?? 0))}`);
+    out.push(`    chunks: document ${chunks["document"] ?? 0} (${mb(cb["document"] ?? 0)}) · change ${chunks["change"] ?? 0} (${mb(cb["change"] ?? 0)}) · compressed-change ${chunks["compressed-change"] ?? 0} (${mb(cb["compressed-change"] ?? 0)})${(chunks["unknown"] ?? 0) > 0 ? ` · unframed ${chunks["unknown"]}` : ""} · largest ${mb(Number(sh["largestChunkBytes"] ?? 0))}`);
+    out.push(`    road         raise       time      calls  peak-rss   ops / changes`);
+    for (const r of (d["roads"] as RoadRow[] | undefined) ?? []) {
+      if (!r.ok) { out.push(`    ${r.road.padEnd(10)}  fell: ${r.fell ?? "?"}`); continue; }
+      const extra = r.road === "fold" ? `  · save +${mb(r.saveRaisedBytes ?? 0)} in ${r.saveMs ?? 0}ms → ${mb(r.compressedBytes ?? 0)} compressed` : "";
+      out.push(`    ${r.road.padEnd(10)} ${mb(r.raisedBytes ?? 0).padStart(9)} ${`${((r.ms ?? 0) / 1000).toFixed(1)}s`.padStart(8)} ${String(r.calls ?? 0).padStart(9)} ${mb(r.maxRssBytes ?? 0).padStart(9)}   ${r.ops ?? 0} / ${r.changes ?? 0}${extra}`);
+    }
+    if (d["sameHeads"] === false) out.push(`    ⚠ the roads reached different heads`);
+  }
+  const l = answer["ledger"] as Record<string, unknown> | null | undefined;
+  if (!l) { out.push(`  ledger: none seated in this vessel`); return out; }
+  out.push(`  ledger (this vessel's engine, since ${String(l["seatedAt"] ?? "?")}): seated at ${l["seatedBytes"] === null ? "unread" : mb(Number(l["seatedBytes"]))}, now ${l["nowBytes"] === null ? "unread" : mb(Number(l["nowBytes"]))}`);
+  for (const [act, t] of Object.entries((l["byAct"] ?? {}) as Record<string, { acts: number; raisedBytes: number; maxRaisedBytes: number }>)) {
+    out.push(`    ${act.padEnd(12)} ${String(t.acts).padStart(6)} act(s)  raised ${mb(t.raisedBytes).padStart(9)}  largest ${mb(t.maxRaisedBytes)}`);
+  }
+  out.push(`    ${"between".padEnd(12)} ${"".padStart(6)}         raised ${mb(Number(l["gapBytes"] ?? 0)).padStart(9)}  (no seam names it: sync, renders, unwrapped engine work)`);
+  const entries = (l["entries"] as Array<Record<string, unknown>> | undefined) ?? [];
+  for (const m of (l["meter"] as Array<Record<string, unknown>> | undefined) ?? []) {
+    const before = entries.filter((e) => Number(e["seq"]) < Number(m["seq"]));
+    const last = [...before].reverse().find((e) => e["act"] === "load" && e["documentId"] === m["documentId"]);
+    out.push(`    meter ${String(m["documentId"]).slice(0, 12)}… billed +${mb(Number(m["meterRaisedBytes"] ?? 0))} (engine ${mb(Number(m["engineBytes"] ?? 0))}); its own load raised ${last ? `+${mb(Number(last["raisedBytes"] ?? 0))} in ${last["ms"]}ms, ${Number(last["overlapped"] ?? 0)} act(s) overlapping` : "unmarked"}`);
+  }
+  return out;
+}
+
+/** `lares bag load-measure <bag-url> [roads=…] [bundle=<n>] [doc=<id>] [json=true]` — read-only: what the rest costs, by road. */
+export async function cmdBagLoadMeasure(args: ParsedArgs, run: typeof runVerb = runVerb, did: () => Promise<string> = vesselDid): Promise<number> {
+  const bagUrl = args.positional[0];
+  const doc = args.options["doc"];
+  if (!bagUrl && typeof doc !== "string") {
+    console.error("usage: lares bag load-measure <bag-url> [roads=chunkwise,bundles,compressed,one-call,fold|all|none] [bundle=<n>] [doc=<id>] [json=true]");
+    return 2;
+  }
+  const pick: Record<string, unknown> = { ...(bagUrl ? { bagUrl } : {}) };
+  for (const k of ["roads", "bundle", "doc"]) if (typeof args.options[k] === "string") pick[k] = args.options[k];
+  let r;
+  try {
+    r = await run("bag-load-measure", pick, await did());
+  } catch (err) {
+    const f = verbFailure(err);
+    console.error(`lares bag: ${f.message}`);
+    if (f.hint !== undefined) console.error(`  ${f.hint}`);
+    return exitFor(f.code);
+  }
+  if (r.status === "error") {
+    console.error(`bag load-measure failed: ${r.errorMessage ?? "unknown"}`);
+    return 4;
+  }
+  const result = summaryOutput(r) ?? {};
+  if (args.options["json"] === "true") console.log(JSON.stringify(result, null, 2));
+  else for (const line of loadMeasureLines(result)) console.log(line);
+  return 0;
+}
+
 type BagSubcommand = (args: ParsedArgs) => Promise<number>;
 
 const SUBCOMMANDS: Readonly<Record<string, { handler: BagSubcommand }>> = {
   "register-cold": { handler: cmdRegisterCold },
   "compact":       { handler: (a) => cmdBagCompact(a) },
   "census":        { handler: (a) => cmdBagCensus(a) },
+  "load-measure":  { handler: (a) => cmdBagLoadMeasure(a) },
   "cas":           { handler: async (a) => cmdCas(a) },
   // ── The LIFECYCLE half. Everything above answers a RUNTIME question (is this doc in RAM); these answer
   // what a bag IS, who may read it, where it belongs, and how to move it — the questions a bag could not
