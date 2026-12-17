@@ -35,16 +35,17 @@
 import { sendCustodyFrame } from "../custody-door.js";
 import { execFile, spawn } from "node:child_process";
 import { MessageChannel } from "node:worker_threads";
-import { existsSync, mkdirSync, readFileSync, realpathSync, renameSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, realpathSync } from "node:fs";
 import { homedir } from "node:os";
 import { createInterface } from "node:readline";
-import { dirname, join } from "node:path";
+import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { builtRoot, repoRoot } from "@lararium/mesh/node";
 import { helpLines } from "../command-help.js";
 import type { ParsedArgs } from "../parse-args.js";
 import { emitAnswer, exitFor, refuseUsage } from "../render.js";
 import { INTERRUPTED, priorImageRef, riteKukulu, type PermanentMark, syncPlan, type PriorImage, type RefillPort, type RefillReq, type RitePorts, type RiteVerbAnswer, type StandingAnswer, type StageTarget, type StandReading, type SyncAnswer } from "../rite-kukulu.js";
+import { markPathOf, readMarkAt, writeMarkAt } from "../rite-kukulu-mark.js";
 import { liveBoardReaders, readBoard } from "../rite-board.js";
 import { FRESH_ENV, freshRite, type FreshDeps } from "../rite-fresh.js";
 import { foundingRecordFromStatus, hostSeedOfferPort } from "../seed-offered.js";
@@ -505,24 +506,16 @@ export function permanentMarkPath(env: Readonly<Record<string, string | undefine
   let text: string | null = null;
   try { text = envFile === null ? null : readFileSync(envFile, "utf8"); } catch { text = null; }
   const house = envValue("LARES_HOUSE", env, text);
-  return house.startsWith("/") ? join(house, "config", "kukulu-permanent.json") : null;
+  return house.startsWith("/") ? markPathOf(house) : null;
 }
 
-/** The permanent mark as the file holds it; null where the file stands absent or reads no mark of that shape. */
-export function readPermanentMark(path: string | null = permanentMarkPath()): PermanentMark | null {
-  if (path === null) return null;
-  try {
-    const m = JSON.parse(readFileSync(path, "utf8")) as Record<string, unknown>;
-    return typeof m["head"] === "string" && typeof m["image"] === "string" && typeof m["branch"] === "string" ? { head: m["head"], image: m["image"], branch: m["branch"] } : null;
-  } catch { return null; }
-}
+/** The permanent mark as this house's file holds it (`../rite-kukulu-mark.ts`); null where none rests or none reads. */
+export const readPermanentMark = (path: string | null = permanentMarkPath()): PermanentMark | null => readMarkAt(path);
 
-/** Write the permanent mark whole (a sibling file, then a rename), so no reader meets half a mark. */
+/** Write this house's permanent mark whole; a house none names refuses, naming the cure. */
 export function writePermanentMark(mark: PermanentMark, path: string | null = permanentMarkPath()): void {
   if (path === null) throw new Error("no LARES_HOUSE names the house config, so the mark rests nowhere: set LARES_HOUSE in ~/.lares/lares-surface.env");
-  mkdirSync(dirname(path), { recursive: true });
-  writeFileSync(`${path}.next`, `${JSON.stringify(mark)}\n`);
-  renameSync(`${path}.next`, path);
+  writeMarkAt(path, mark);
 }
 
 /** The build stamp a tree carries: the source digest its dist was built from (tools/stamp-build.mjs); null where none stands. */

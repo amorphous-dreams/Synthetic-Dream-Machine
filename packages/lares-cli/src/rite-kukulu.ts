@@ -38,6 +38,8 @@
  *                   started (no permanent mark at its head, and the standing vessel runs another image than the begin's;
  *                   with no mark the digest decides, the tag's label counting only where no digest reads) is
  *                   SUPERSEDED: the fresh begin names those tesserae and the vessel sets each down as its face, no hand;
+ *                   one at another head over the very image the standing vessel RUNS (a raise that stood and never reached
+ *                   step 8) LANDS here first, at the head and image it names, with its permanent mark, and the run goes on;
  *                   any other at another head refuses `kukulu-begun-stale` with the one line that clears it. A vessel down at the start (a Ctrl+C at the
  *                   light) shows its halves to the vessel the raise stands, and the rite lands them there
  *   6. rite-offer   IN THE STANDING VESSEL, over the image the host made: one vouch per face, rested for the next vessel to
@@ -588,7 +590,7 @@ async function raiseHouse(ports: RitePorts, opts: { readonly branch?: string; re
   }
   let r = staged.reading;
   const head = r.revision, short = head.slice(0, 12);
-  const base = { rite: RITE_KUKULU, branch, head, ...(forward ? {} : { rollback: true }), ...(leiLeft !== null ? { leiLeft } : {}) };
+  const base: Record<string, unknown> = { rite: RITE_KUKULU, branch, head, ...(forward ? {} : { rollback: true }), ...(leiLeft !== null ? { leiLeft } : {}) };
   const asFace = opts.face === undefined ? {} : { face: opts.face };
   // THE IMAGE BINDS THE BEGIN: the begin names the digest the host made; each landing names the digest the raised vessel RUNS (the
   // tag may move between the stage and the raise), so a landing over another image reads no par.
@@ -766,21 +768,47 @@ async function raiseHouse(ports: RitePorts, opts: { readonly branch?: string; re
     if (label === null) return null;
     return label.startsWith(p.head) || p.head.startsWith(label);
   };
+  type FacedHalf = PendingBegin & { readonly face: string };
   /**
-   * A STALE BEGIN THIS RUN SUPERSEDES, where the debt allows it: every pending half began at another head than this run raises,
-   * a lit face lands each, and each landing never started. The run then begins fresh under the same lei, naming those tesserae
-   * in its begin (the vessel sets each down as its own face, `by: "kukulu"`). Null where any half fails that: the refusal stands.
+   * THE STALE DEBT THIS RUN SETTLES ITSELF, where every half of it allows one of two acts; null where any half allows neither, and
+   * the refusal stands whole (nothing lands, nothing sets down). Every half began at another head than this run raises and a lit
+   * face lands it. `stood`: the standing vessel RUNS the image the half bound, by the running container's own digest alone (never a
+   * label), so the raise it began stood and only its landing lacks: it lands at the head and image it names. `unstarted`: its
+   * landing never started, so this run's begin supersedes it under the same lei (the vessel sets each down as its own face).
    */
-  const supersedable = async (read: Extract<StandingAnswer, { ok: true }>, j: { refusal: string; stale: readonly PendingBegin[] }): Promise<Array<PendingBegin & { readonly face: string }> | null> => {
+  const settleable = async (read: Extract<StandingAnswer, { ok: true }>, j: { refusal: string; stale: readonly PendingBegin[] }): Promise<{ stood: StandingBegin[]; unstarted: FacedHalf[] } | null> => {
     if (j.refusal !== BEGUN_STALE || read.pending === undefined || j.stale.length !== read.pending.length || j.stale.length === 0) return null;
     const landable = new Map(read.begins.map((b) => [b.tessera, b]));
-    const out: Array<PendingBegin & { readonly face: string }> = [];
+    const stood: StandingBegin[] = [], unstarted: FacedHalf[] = [];
     for (const p of j.stale) {
       const b = landable.get(p.tessera);
-      if (p.head === head || b === undefined || (await landingStarted(p)) !== false) return null;
-      out.push({ ...p, face: p.face ?? b.face });
+      if (p.head === head || b === undefined) return null;
+      const started = await landingStarted(p);
+      if (p.image !== undefined && p.image !== "" && standingRan === p.image) stood.push({ ...b, head: p.head, image: p.image });
+      else if (started === false) unstarted.push({ ...p, face: p.face ?? b.face });
+      else return null;
     }
-    return out;
+    return { stood, unstarted };
+  };
+  /** Land the halves whose image the standing vessel runs, each at its own head, and mark each head permanent at par; null where all landed. */
+  const landStood = async (stood: readonly StandingBegin[]): Promise<{ code: number; data: Record<string, unknown> } | null> => {
+    ports.say(`kūkulu: the vessel already runs the image the begin at ${[...new Set(stood.map((f) => f.head.slice(0, 12)))].join(", ")} bound, so that raise stood and only its landing lacks; the rite lands it first, at its own head, and spends no lei (${stood.map((f) => `${f.face} tessera ${f.tessera}`).join(", ")})`);
+    for (const f of stood) {
+      const landed = await ports.entry("rite-land", { tessera: f.tessera, head: f.head, image: f.image!, ...(f.ordinal === undefined ? {} : { face: f.ordinal }) });
+      const why = !landed.ok ? landed.message : landed.output["par"] === true ? null : "it read no par";
+      if (why === null) continue;
+      ports.say(`kūkulu: the landing of ${f.face} at its own head refused: ${why}; nothing spent, nothing moved. Land it by hand, then run \`${HAND_ACT}\` again: ${landCallOf([f])}`);
+      return { code: 1, data: { ...base, begun: false, stopped: "standing", refusal: landed.ok ? "rite-land-off-par" : landed.code, ...owedOf(stood) } };
+    }
+    for (const at of new Map(stood.map((f) => [f.head, f])).values()) await markPar({ head: at.head, image: at.image!, branch });
+    base["landedFirst"] = stood.map((f) => ({ face: f.face, tessera: f.tessera, head: f.head }));
+    return null;
+  };
+  /** THE PERMANENT MARK AT PAR: the landing stands permanent, so the next run's supersede reads it before any label or digest. */
+  const markPar = async (at: PermanentMark): Promise<void> => {
+    if (!ports.markPermanent) return;
+    await ports.markPermanent(at).catch((e: unknown) =>
+      ports.say(`kūkulu: the permanent mark did not write (${e instanceof Error ? e.message : String(e)}); the landing stands, and the next run's supersede reads the vessel's digest instead`));
   };
   const refuseDebt = (j: { refusal: string; stale: readonly PendingBegin[]; line: string; setDown: Array<Record<string, unknown>> }, extra: Record<string, unknown> = {}) => {
     ports.say(`kūkulu: ${j.line}; nothing spent, nothing moved`);
@@ -833,11 +861,7 @@ async function raiseHouse(ports: RitePorts, opts: { readonly branch?: string; re
       return { code: 1, data: { ...data, begun: true, landed: false, par: false, refusal: "rite-land-differs", ...(landImage === "" ? {} : { ran: landImage }), ...owedOf(faces.filter((f) => differs.includes(f.face))), ...(wayBack === undefined ? {} : { wayBack }) } };
     }
     ports.say(par ? "kūkulu: landed; conferre reads every face's tessera par" : "kūkulu: landed at another head or image than the rite began at; conferre reads a tessera red");
-    // THE PERMANENT MARK AT PAR: the landing stands permanent, so the next run's supersede reads it before any label or digest.
-    if (par && ports.markPermanent) {
-      await ports.markPermanent({ head, image: landImage, branch }).catch((e: unknown) =>
-        ports.say(`kūkulu: the permanent mark did not write (${e instanceof Error ? e.message : String(e)}); the landing stands, and the next run's supersede reads the vessel's digest instead`));
-    }
+    if (par) await markPar({ head, image: landImage, branch });
     if (par || prior === null) return kept({ code: par ? 0 : 1, data: { ...data, begun: true, landed: true, par } });
     // OFF PAR, the way back: the rite rolled back to the replaced image's revision (its kept tag, no rebuild).
     const wayBack = wayBackCommand(prior);
@@ -888,10 +912,14 @@ async function raiseHouse(ports: RitePorts, opts: { readonly branch?: string; re
     } else {
       const j = judge(read);
       if ("refusal" in j) {
-        // A QUIET DAY BEGINS NO RITE, so nothing would carry the set-down: the refusal stands there.
-        const sup = r.current && !light ? null : await supersedable(read, j);
-        if (sup === null) return refuseDebt(j);
-        superseding = sup;
+        const settled = await settleable(read, j);
+        // A QUIET DAY BEGINS NO RITE, so nothing would carry a set-down: the refusal stands there. A landing needs no begin.
+        if (settled === null || (r.current && !light && settled.unstarted.length > 0)) return refuseDebt(j);
+        if (settled.stood.length > 0) {
+          const stops = await landStood(settled.stood);
+          if (stops !== null) return stops;
+        }
+        superseding = settled.unstarted;
         offerBase = read.offerBase;
       } else {
         resume = j.resume;
