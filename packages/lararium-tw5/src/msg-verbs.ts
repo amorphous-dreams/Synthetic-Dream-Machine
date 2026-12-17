@@ -9,8 +9,9 @@
  *   msg { recipe, stream, mend: true, order } → { recipe, stream, decision: "mended", heads, mended }   (the stated order re-links a forked stream; no order, no mend)
  *
  * ONE AFFORDANCE. A msg with no `to` lands on the caller's own stream (a thought, a note to self); with `to`, it addresses a
- * Spirit by its pet (the pet-name grammar: no `#`, which carries the slot); `bearing` names the ha.ka.ba bearing the writer takes on its Spirit's one stream. A braid needs no verb: `re` takes several entries. A msg carries pointers, never prose briefs:
- * `about` names a title at its hash, `note` holds one line of 300 characters or fewer, and the entry's fields carry the writer's
+ * Spirit by its pet (the pet-name grammar: no `#`, which carries the slot); `bearing` names the ha.ka.ba bearing the writer takes on its Spirit's one stream. A braid needs no verb: `re` takes several entries. A beat carries pointers:
+ * `about` names a title at its hash, a beat's `note` holds one line of 300 characters or fewer, a msg `to=` carries whole words
+ * (multi-line, uncapped, in the entry's text; its `note` the first line a log reads: msg-carries-whole-words), and the entry's fields carry the writer's
  * `set` panel (`mode`, `mood`, `mu`, `stance`, `aperture`, `span`, `drift-ward`). The panel's tool-carry rides the `carry` param and
  * lands as the entry's `mu` field, since the call's own `mu` names the depth of the call (inbox, retract, dry).
  *
@@ -59,7 +60,7 @@ import { CallRefusal, cureCall, type CallSeat } from "./modules/call.js";
 import { dryDepthOf, muWordsOf } from "./modules/mu.js";
 import { APERTURE_RANKS, isApertureFault, readAperture } from "./modules/aperture.js";
 import { hasLine, param } from "./has-line.js";
-import { NOTE_MAX, clueOf, chainOf, cluesOf, entryOf, entryTitleOf, headsOf, inboxOf, isAddress, isBearing, noteFault, readStream, reOf, slugOf, streamRootOf, type StreamClue, type StreamEntry } from "./stream-entries.js";
+import { NOTE_MAX, noteLineOf, clueOf, chainOf, cluesOf, entryOf, entryTitleOf, headsOf, inboxOf, isAddress, isBearing, noteFault, readStream, reOf, slugOf, streamRootOf, type StreamClue, type StreamEntry } from "./stream-entries.js";
 import { pointerStands, type PinWiki } from "./pointer-stands.js";
 import { HEARD_FIELD, seatNamed } from "./stream-hearing.js";
 import { msgLandingOf, msgTargetOf, shrineMsgTitle, shrineOf as shrineOfPet } from "./msg-wire.js";
@@ -253,14 +254,18 @@ async function mend(opts: TiddlerVerbOptions, put: VerbReactor, args: Readonly<R
 /** THE LANDING: the root where none stands, then the entry, both through the put law; a dry carry lands nothing. */
 async function land(opts: TiddlerVerbOptions, put: VerbReactor, args: Readonly<Record<string, unknown>>, ctx: VerbContext): Promise<Record<string, unknown>> {
   const stream = streamOf(args);
-  const note = typeof args["note"] === "string" ? args["note"].trim() : "";
+  const given = typeof args["note"] === "string" ? args["note"].trim() : "";
+  const to = textArg(args, "to");
+  // A MSG CARRIES WHOLE WORDS (msg-carries-whole-words): an entry addressed `to=` lands its words multi-line and uncapped in its
+  // text, its `note` the one line a log reads; a beat (no `to`) keeps the ah's one-line `NOTE_MAX` law.
+  const whole = to !== null && given !== "" && noteFault(given) !== null ? given : null;
+  const note = whole === null ? given : noteLineOf(whole);
   const fault = noteFault(note);
   if (fault !== null) {
     const cut = [...note.replace(/[\r\n]+/g, " ")].slice(0, NOTE_MAX).join("").trim();
-    const why = fault === "note-needed" ? "a msg lands one line of note" : fault === "note-one-line" ? "a note holds one line" : `a note holds ${NOTE_MAX} characters or fewer (this one holds ${[...note].length}); a longer thought rides about= as a pointer`;
+    const why = fault === "note-needed" ? "a msg lands words in its note" : fault === "note-one-line" ? "a beat's note holds one line (a msg to=<pet> carries whole words)" : `a beat's note holds ${NOTE_MAX} characters or fewer (this one holds ${[...note].length}); a msg to=<pet> carries whole words`;
     throw new CallRefusal(fault, why, cureCall("msg", { stream, note: cut === "" ? "<one line>" : cut }));
   }
-  const to = textArg(args, "to");
   if (to !== null && !isAddress(to)) {
     throw new CallRefusal("to-malformed", `"${to}" reads no address: to names a Spirit by its pet (lares-alpha; ${PET_NAME_LAW}), a place by its lar: address (lar://<space>/<root>/…, <realm>:lar://<space>/…, or lar:///<root>/… here) or a repository's branch (github.com/<owner>/<repo>@<branch>)`, cureCall("msg", { stream, to: "<pet>", note }));
   }
@@ -306,12 +311,12 @@ async function land(opts: TiddlerVerbOptions, put: VerbReactor, args: Readonly<R
     if (heads.length > 1) throw new CallRefusal("stream-forked", `stream ${stream} shows ${heads.length} heads (${heads.join(", ")}); name the one this msg follows`, forkCure(stream, heads, note));
     prev = heads[0] ?? null;
   }
-  const h8 = birthHashOf({ stream, prev, re, to, about, note });
+  const h8 = birthHashOf({ stream, prev, re, to, about, note: whole ?? note });
   const title = entryTitleOf(stream, h8, slugOf(textArg(args, "slug") ?? note));
   // THE WRITER STAMPS ITS ENTRY: `created` and `modified` annotate when the entry landed (a later rite, o-takiage's burn day,
   // reads its day off the entry), and decide nothing: the title rides the birth fields alone, and order rides `prev`.
   const stamp = stringifyDate(new Date());
-  const fields: Record<string, string> = { stream, note, created: stamp, modified: stamp };
+  const fields: Record<string, string> = { stream, note, created: stamp, modified: stamp, ...(whole === null ? {} : { text: whole }) };
   if (prev !== null) fields["prev"] = prev;
   if (re.length > 0) fields["re"] = stringifyList(re);
   if (to !== null) fields["to"] = to;

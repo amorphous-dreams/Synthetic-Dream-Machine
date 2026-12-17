@@ -148,10 +148,11 @@ Your circle: <$text text=<<pet>>/> holds one circle until its intent lands as a 
 
 \procedure waking-card.comms()
 <$let shrine=<<waking-card.shrine>> prefix=<<waking-card.streams-prefix>> msgs=<<waking-card.msg-prefix>> own=<<waking-card.own>> bearing-arg=<<waking-card.bearing-arg>> branch=<<waking-card.branch>> faced=<<waking-card.faced>>>
-<!-- comms ride Iris's ewer and the one msg shape: the records landed for this shrine (`<shrine>/msg/<subscribable>/<slug>`), never a polling line -->
+<!-- comms ride Iris's ewer and the one msg shape: the records landed for this shrine (`<shrine>/msg/<subscribable>/<slug>`), never a polling line; each msg's whole words (its cause's text, else its note) follow its line: msg-carries-whole-words -->
 Comms ride Iris's ewer: it pours what moved (a msg landed for your stream or shrine, a sibling's ah) into your breath between tool calls, and stays silent where nothing moved. Send with <$text text=`lares msg`/>; land with <$text text=`lares spirit ah`/>.<$list filter="[prefix<msgs>sort[title]limit<waking-card.grain>]" counter="n"><$list filter="[<n>match[1]]" variable="first">
 Msgs landed for this shrine:</$list>
-* <$text text={{{ [<currentTiddler>get[msg-from]] ~[[?]] }}}/> -> <$text text={{{ [<currentTiddler>get[msg-to]] ~[<currentTiddler>] }}}/> (<$text text={{{ [<currentTiddler>get[subscribable]] ~[[msg]] }}}/>, caused by <$text text={{{ [<currentTiddler>get[caused-by]] ~[[?]] }}}/>)</$list>
+* <$text text={{{ [<currentTiddler>get[msg-from]] ~[[?]] }}}/> -> <$text text={{{ [<currentTiddler>get[msg-to]] ~[<currentTiddler>] }}}/> (<$text text={{{ [<currentTiddler>get[subscribable]] ~[[msg]] }}}/>, caused by <$text text={{{ [<currentTiddler>get[caused-by]] ~[[?]] }}}/>)<$let words={{{ [<currentTiddler>get[caused-by]get[text]trim[]] ~[<currentTiddler>get[note]] }}}><$list filter="[<words>!is[blank]]" variable="said">
+<$text text=<<words>>/></$list></$let></$list>
 </$let>
 \end
 
@@ -197,6 +198,6 @@ Work in OODA-HA loops until you feel tired, then hum: take as many turns as you 
 
 <<waking-card.close>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;QhE3B5_1Qrpvas3h35nDr7KJXWSyoRIk-ReyngDOCR4`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;lrF2vSeh-9C-ocUdPOeHapeBZP-mBbeSBfJoI8DnmS0`>>
 
 <<^ code=`&#x0004;` to=`?`>>

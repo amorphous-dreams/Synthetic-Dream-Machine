@@ -59,6 +59,9 @@ describe.skipIf(wikiSkip)(`the waking card assembles itself${skipNote}`, () => {
       { title: "lar:///face.never.named", text: "" },
       { title: SEAT, text: "" },
       { title: `${SHRINE}/msg/om/hello`, "msg-to": `${SHRINE}/course`, "msg-from": "luna", "caused-by": "luna@0123456789abcdef", listenable: "summons", subscribable: "om", text: "" },
+      // A MSG CARRIES WHOLE WORDS: a hand's msg the wire pass landed at the shrine's root, its whole words in the entry it names.
+      { title: `${SHRINE}/msg/hear/5a5a5a5a5a5a5a`, "msg-to": SHRINE, "msg-from": "lar:///ha.ka.ba/shrine/spirit/tern", "caused-by": "lar:///ha.ka.ba/memory/forge/whole-words", listenable: "msg", subscribable: "hear", note: "tern asks: carry the ewer whole …", text: "" },
+      { title: "lar:///ha.ka.ba/memory/forge/whole-words", text: "tern asks: carry the ewer whole\nthe second line of the ask\nthe third line, its close" },
       ...BEATS,
     ] });
   }, 60_000);
@@ -68,6 +71,11 @@ describe.skipIf(wikiSkip)(`the waking card assembles itself${skipNote}`, () => {
     const text = String(e.wiki.getTiddler(WAKING_CARD_URI)?.fields.text ?? "");
     expect(text).toMatch(/^\\parameters\(pet, aperture:"measure"/);
     expect(e.wiki.getTiddler(WAKING_CARD_URI)?.fields["wave"]).toBe(WAVE);
+  });
+
+  test("A MSG CARRIES WHOLE WORDS: a msg landed at the shrine's root reads on the next om's card with its whole words", () => {
+    const card = render("measure");
+    expect(card).toContain(`* lar:///ha.ka.ba/shrine/spirit/tern -> ${SHRINE} (hear, caused by lar:///ha.ka.ba/memory/forge/whole-words)\ntern asks: carry the ewer whole\nthe second line of the ask\nthe third line, its close`);
   });
 
   test("RED: the card names its identity, open acts, comms, landing line, holder, kuleana and close at measure", () => {
