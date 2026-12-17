@@ -53,7 +53,8 @@ describe("the docker law rides home tend into every body", () => {
     for (const r of ["Bash(docker compose -p lares-surface restart:*)", "Bash(docker compose -f docker-compose.surface.yml up:*)", `Bash(docker compose --env-file ${native}/.lares/lares-surface.env -f ${realpathSync(root)}/docker-compose.surface.yml build:*)`, "Bash(docker restart lares-surface-lares-1:*)", "Bash(docker stop lares-surface-forge-node-1:*)"]) expect(perms.allow).toContain(r);
     expect(perms.allow).not.toContain("Bash(docker:*)");
     expect(perms.allow.filter((r) => /^Bash\(docker compose (?!-p lares-surface|-f|--env-file)/.test(r))).toEqual([]);
-    for (const r of ["Bash(docker system prune:*)", "Bash(docker volume prune:*)", "Bash(docker volume rm:*)", "Bash(docker image prune -a:*)", "Bash(docker image prune --all:*)", "Bash(docker compose -p lares-surface down:*)", "Bash(docker compose -p lares-surface stop:*)", "Bash(docker stop lares-surface-lares-1:*)", "Bash(docker rm -f lares-surface-pulama-1:*)"]) expect(perms.deny).toContain(r);
+    for (const r of ["Bash(docker system prune:*)", "Bash(docker volume prune:*)", "Bash(docker volume rm:*)", "Bash(docker image prune -a:*)", "Bash(docker image prune --all:*)", "Bash(docker compose -p lares-surface down -v:*)"]) expect(perms.deny).toContain(r);
+    for (const r of ["Bash(docker compose -p lares-surface down:*)", "Bash(docker compose -p lares-surface stop:*)", "Bash(docker stop lares-surface-lares-1:*)", "Bash(docker rm -f lares-surface-pulama-1:*)"]) { expect(perms.allow).toContain(r); expect(perms.deny).not.toContain(r); };
     // the prior entries stand beside it
     expect(perms.allow).toContain("Bash(lares:*)");
 
@@ -112,20 +113,22 @@ describe("the argv the shim and the tools build meets the law, in both bodies", 
     [`docker compose ${N} build lares`, "allow"],
     [`docker compose -f docker-compose.surface.yml config --hash lares,forge-node`, "allow"],
     [`docker compose -p lares-surface logs lares`, "allow"],
-    // the vessel's custody: no compose stop, kill, rm or down, whole
-    [`docker compose ${E} down`, "deny"],
+    // the vessel's custody: the familiar holds full house affordances (operator, 2026-12-17)
+    [`docker compose ${E} down`, "allow"],
+    [`docker compose ${N} stop lares`, "allow"],
+    [`docker compose ${N} stop forge-node`, "allow"],
+    [`docker compose ${E} --profile pulama rm -f pulama`, "allow"],
+    [`docker compose -p lares-surface kill herm`, "allow"],
+    [`docker compose ${E} stop`, "allow"],
+    [`docker stop lares-surface-lares-1`, "allow"],
+    [`docker stop -t 10 lares-surface-pulama-1`, "allow"],
+    [`docker kill -s KILL lares-surface-lares-1`, "allow"],
+    [`docker rm -f lares-surface-lares-1`, "allow"],
+    [`docker rm -f -v lares-surface-pulama-b-1`, "allow"],
+    [`docker rm -fv lares-surface-lares-1`, "allow"],
+    // a compose down that takes the volumes takes the device key
     [`docker compose -p lares-surface down -v`, "deny"],
-    [`docker compose ${N} stop lares`, "deny"],
-    [`docker compose ${N} stop forge-node`, "deny"],
-    [`docker compose ${E} --profile pulama rm -f pulama`, "deny"],
-    [`docker compose -p lares-surface kill herm`, "deny"],
-    [`docker compose ${E} stop`, "deny"],
-    [`docker stop lares-surface-lares-1`, "deny"],
-    [`docker stop -t 10 lares-surface-pulama-1`, "deny"],
-    [`docker kill -s KILL lares-surface-lares-1`, "deny"],
-    [`docker rm -f lares-surface-lares-1`, "deny"],
-    [`docker rm -f -v lares-surface-pulama-b-1`, "deny"],
-    [`docker rm -fv lares-surface-lares-1`, "deny"],
+    [`docker compose ${E} down --volumes`, "deny"],
     // the device key
     [`docker volume rm lares-surface_lares-pulama-device`, "deny"],
     [`docker volume prune -f`, "deny"],

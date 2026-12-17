@@ -17,15 +17,15 @@
  *          (the operator ruled cache-only prunes after each kukulu, and VHD space crashed the host twice); `docker restart` of a house
  *          container; `docker stop` and `rm` of a stateless container (forge, herm, terminator, resolver, records, issuer,
  *          zone-owner, offline), which holds no shore and restands from the image.
- *   FORBID three kapu:
- *     the vessel's custody  `docker stop|kill|rm` of `lares-surface-lares-1` or a pulama container, and every compose
- *          stop, kill, rm or down, whole with no carve-out. A raw stop ahead of `lares rite kukulu` locks the rite: the rite
- *          must BEGIN on an open vessel (lar:///ha.ka.ba/memory/claude/feedback/never-stop-before-kukulu), and a kill skips
- *          the graceful shore flush. The vessel stops through `lares down` or the rite; a stateless stop rides `docker stop
- *          <container>`.
+ *          The vessel's custody containers (`lares-surface-lares-1` and the pulama keepers) take `docker stop|kill|rm`, and
+ *          the house project takes compose stop, kill, rm and down: the operator ruled 2026-12-17 that the familiar holds full
+ *          house affordances over a stalled vessel. A raw stop still locks a rite that follows it (the rite begins on an open
+ *          vessel, lar:///ha.ka.ba/memory/claude/feedback/never-stop-before-kukulu), so a hand that stops the vessel raises it
+ *          back through `lares rite hoala` before `lares rite kukulu`.
+ *   FORBID two kapu:
  *     the device key  `docker volume rm`, `docker volume prune`, `docker system prune`: the named volume `lares-pulama-device`
- *          holds the hoala lei device key, and losing it re-founds the house. A bare `system prune` also reaches stopped house
- *          containers and overlaps the targeted prunes.
+ *          holds the hoala lei device key, and losing it re-founds the house. A compose down that names `-v` or `--volumes`
+ *          takes it the same way. A bare `system prune` also reaches stopped house containers and overlaps the targeted prunes.
  *     the rollback image  `docker image prune -a` and `--all`: they take the prior revision image that
  *          `lares rite kukulu rollback=<rev>` raises.
  *
@@ -57,7 +57,7 @@ const FLAGS: Record<string, string[][]> = {
 };
 const PRUNE_ALL = [["-a"], ["--all"], ["-af"], ["-fa"], ["-f", "-a"], ["-f", "--all"], ["--force", "-a"], ["--force", "--all"]];
 
-const KAPU_VESSEL = "Never stop the vessel or the pulama ahead of `lares rite kukulu`: the rite begins on an open vessel (a stop first locks the custody cycle), and a kill skips the shore flush. Stop through `lares down` or the rite.";
+const VESSEL_HAND = "The operator ruled 2026-12-17: the familiar holds full house affordances over a stalled vessel. A stop locks the custody cycle, so the vessel restands through `lares rite hoala` before `lares rite kukulu`.";
 const KAPU_KEY = "The named volume lares-pulama-device holds the hoala lei device key; losing it re-founds the house.";
 const KAPU_ROLLBACK = "A prune of every image takes the prior revision image that `lares rite kukulu rollback=<rev>` raises.";
 
@@ -80,9 +80,9 @@ export function dockerLaw(where: Where): Rule[] {
   add("allow", [["docker", "builder", "prune"], ["docker", "image", "prune"]], "Cache-only prunes after each kukulu keep the VHD from filling.");
   add("allow", [...withFlags("stop", STATELESS), ...withFlags("rm", STATELESS)], "A stateless service holds no shore and restands from the image.");
   add("forbidden", [["docker", "volume", ["rm", "prune"]], ["docker", "system", "prune"]], KAPU_KEY);
-  add("forbidden", [...compose(["down"])], `${KAPU_VESSEL} ${KAPU_KEY}`);
-  add("forbidden", [...compose(["stop", "kill", "rm"])], KAPU_VESSEL);
-  add("forbidden", [...withFlags("stop", VESSEL), ...withFlags("kill", VESSEL), ...withFlags("rm", VESSEL)], KAPU_VESSEL);
+  add("allow", [...compose(["stop", "kill", "rm", "down"])], VESSEL_HAND);
+  add("allow", [...withFlags("stop", VESSEL), ...withFlags("kill", VESSEL), ...withFlags("rm", VESSEL)], VESSEL_HAND);
+  add("forbidden", [...compose(["down"]).flatMap((argv) => [[...argv, "-v"], [...argv, "--volumes"]])], KAPU_KEY);
   add("forbidden", PRUNE_ALL.map((f) => ["docker", "image", "prune", ...f]), KAPU_ROLLBACK);
   return rules;
 }
