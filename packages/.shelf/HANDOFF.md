@@ -122,10 +122,10 @@ repo-in-island.test.ts writable-binding selector comment added; 197/197 tests)
 are treated as landed unless tests prove drift.
 
 Next work, in order:
-1. Path M(b): author `move-button` device tiddler in genesis that fires a real
+1. Noi (b): author `move-button` device tiddler in genesis that fires a real
    `reaction:listenable` edge with `payload.verb = "MOVE"`. Prove it drives
    placeVerb without a fixture — first real in-corpus kumu device.
-2. Path M(c): stdio bridge for CLI/daemon local intent path.
+2. Noi (c): stdio bridge for CLI/daemon local intent path.
 3. Path K / F-arc: IslandAdaptor.saveTiddler debounce + projection auto-truncate.
 4. Path R: ReactionEngine completion — onChangeset wiring, changed-URI derivation,
    NodeVmManager integration tests through mount→event→forward→unmount cycle.
@@ -461,13 +461,13 @@ Rating vs alternatives: Plan C (17/20) > Plan B URI-encodes-verb (11/20) > Plan 
 **`kumu-device.ts` header rewritten:** DEB editor wire → papalohe pranala edge framing;
 `ReactionEngine` reference removed (ReactionEngine class deleted in yin-collapse sprint).
 
-**`open-node-vessel.ts` — Path M.1 node wire:**
+**`open-node-vessel.ts` — noi node wire:**
 - `eventBus.subscribe("worker.event")` consumer wired *after* `await adminVm.workerEa`.
 - `payload["verb"]` present → `adminVm.placeVerb({ verb, args, requestedBy })`.
 - `payload["verb"]` absent → observation-only (signal drops cleanly, no error).
 - Promise-pipelining law enforced: fire-and-forget, no ACK expected.
 
-**`open-browser-vessel.ts` — Path M.1 browser wire:**
+**`open-browser-vessel.ts` — noi browser wire:**
 - `onWorkerEvent` stub replaced with real routing: `payload["verb"]` → `admin.placeVerb()`.
 - Guard: `if (!verb || !admin) return` — admin-not-yet-live path clean.
 
@@ -1514,7 +1514,7 @@ These two arcs together complete the isomorphic vessel law across all vessel typ
 - **Every first-class record id uses `lar:`.** Hostful ids name live session artifacts; hostless ids name stored artifacts.
 - **`lar:///ha.ka.ba/*` names stable l-space.** `lar:///haWord.kaWord.baWord/*` names unstable l-space.
 
-## Path M / Lares Local Intent Bridge
+## Noi / Lares Local Intent Bridge
 
 - Shared aim: CLI, browser UX, and any future operator surface all author the same durable command records through the operator peer.
 - Default local CLI/daemon bridge: `stdio`.

@@ -1,11 +1,11 @@
 /**
  * papalohe-cross: THE CROSSING'S PURE SHAPES, read by kilo's `wire` pass (`wire-pass.ts`), the papalohe wire's leg between wikis
  * (lar:///ha.ka.ba/lares/api/pono/papalohe#/delivery, lar:///ha.ka.ba/lares/api/pono/reaction-graph#/yin-collapse-target
- * "Cross-island boundary (Path M)").
+ * "Cross-island boundary (noi)").
  *
  * THE TRIAD CARRIES THE CROSSING (lar:///ha.ka.ba/memory/rulings/addressing-reads-as-one #triad), granted in every wiki. Papalohe
  * names an island target (`to=lar://<island>/<path>`); Kilo's `wire` pass hears the Nalu wave of the source, lands ONE msg HERE
- * under the target's local address carrying `place` (the island word), and in the same pass fires the one Path M verb: a
+ * under the target's local address carrying `place` (the island word), and in the same pass fires the one noi verb: a
  * `tm-verse-event` carrying `tiddler-put` (`recipe` the space the island book reads for that word, `title` the msg's own, `fields`
  * the msg's fields and `from-space`, this wiki's own word), which the island kernel posts as `IslandMsg_Event`, the vessel places
  * on its `VerbDispatcher`, and the far space hears as its own wave.

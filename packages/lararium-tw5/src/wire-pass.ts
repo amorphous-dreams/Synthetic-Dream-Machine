@@ -10,7 +10,7 @@
  * no pointer naming it. The kilo pointer names a space's sprite passes alone. No wire stands dark.
  *
  * THE CROSSING RIDES THIS PASS: a wire whose target names an island lands its msg HERE carrying `place`, and the same pass fires
- * the one Path M verb through its `cross` port and lays `fired`. The far space's own pass hears the arrival and answers home with
+ * the one noi verb through its `cross` port and lays `fired`. The far space's own pass hears the arrival and answers home with
  * a receipt (`<msg>/crossed`); this pass hears the receipt and lays `crossed` on its own msg: the receipt reads arrival, never the
  * fire (`papalohe-cross.ts`).
  */
@@ -106,7 +106,7 @@ export interface WireCross { readonly spaceOf: SpaceOf; readonly here?: () => st
 /**
  * Deliver the wires of one changed uri: one msg under each target, only where it lacks. A target on another island lands its msg
  * HERE, under the target's local address, carrying `place` (the island word), and, where the `cross` port stands, the same pass
- * fires ONE Path M verb carrying that msg to the space the island book reads for the word and lays `fired` (the head carried) on
+ * fires ONE noi verb carrying that msg to the space the island book reads for the word and lays `fired` (the head carried) on
  * it; a word the book binds no space to lays `unreached` aloud and fires nothing. No pass writes past its own wiki: the far space
  * hears the put as its own wave, and its answer home lays `crossed`. Answers the titles it wrote.
  */
