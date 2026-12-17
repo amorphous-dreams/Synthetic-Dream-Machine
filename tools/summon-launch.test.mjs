@@ -10,7 +10,7 @@ import { join } from "node:path";
 import { createHash } from "node:crypto";
 import assert from "node:assert/strict";
 import { EventEmitter } from "node:events";
-import { EWER_SETTINGS, LANAI_CODEX_RULES, LAUNCH_CAPS, LaunchRefused, WAKE_LINE, bothHands, claudeProjectEnv, codexPreflight, launchPlan, run, wakeLineOfStream, wakeOfLine } from "./summon-launch.mjs";
+import { CODEX_DOOR_ENV, CODEX_WAKE_SCRIPT, EWER_SETTINGS, codexWakeHookWhy, LANAI_CODEX_RULES, LAUNCH_CAPS, LaunchRefused, WAKE_LINE, bothHands, claudeProjectEnv, codexPreflight, launch, launchPlan, run, wakeLineOfStream, wakeOfLine } from "./summon-launch.mjs";
 import * as core from "../packages/lararium-mesh/dist/spirit-summons.js";
 import { streamRefOf } from "../packages/lararium-mesh/dist/shrine-pin.js";
 import { bindCall } from "../packages/lararium-tw5/dist/modules/call.js";
@@ -252,7 +252,7 @@ test("the refusals carry no copula", () => {
 test("codex-cli: a Codex seat wakes from the same one line, unwalled and answering no approval ask, the line last", () => {
   const plan = launchPlan({ cap: "codex-cli", prompt: LINE, model: "gpt-6.1-terra" });
   assert.equal(plan.bin, "codex");
-  assert.deepEqual(plan.argv.slice(3, -1), ["-m", "gpt-6.1-terra", "-c", 'approval_policy="never"', "--skip-git-repo-check", "-s", "danger-full-access", "-c", "project_doc_max_bytes=65536", "--disable", "mcp_lazy_stdio_startup", "-c", 'mcp_servers.lares.command="lares"', "-c", 'mcp_servers.lares.args=["mcp","aho"]', "-c", 'mcp_servers.lares.default_tools_approval_mode="approve"']);
+  assert.deepEqual(plan.argv.slice(3, -1), ["-m", "gpt-6.1-terra", "-c", 'approval_policy="never"', "--skip-git-repo-check", "-s", "danger-full-access", "-c", "project_doc_max_bytes=65536", "--disable", "mcp_lazy_stdio_startup", "-c", 'mcp_servers.lares.command="lares"', "-c", 'mcp_servers.lares.args=["mcp","aho"]', "-c", 'mcp_servers.lares.env_vars=["LAR_ROOT","LARES_SUMMONED","LARES_COMPOSE_FILE","COMPOSE_PROJECT_NAME"]', "-c", 'mcp_servers.lares.default_tools_approval_mode="approve"']);
   assert.match(plan.argv.at(-1), /lares spirit om cold-reader/);
   assert.deepEqual(launchPlan({ cap: "codex-cli", prompt: LINE }).argv.slice(0, 2), ["exec", "-c"]);
 });
@@ -464,6 +464,18 @@ test("every forge body holds the lares server: Claude by --mcp-config beside its
   assert.ok(codex.includes('mcp_servers.lares.command="lares"') && codex.includes("mcp_lazy_stdio_startup"));
 });
 
+test("a Codex body's lares server takes the house's names from the body's env, by name and never by value (codex.reads.its-stream)", () => {
+  for (const doorsOnly of [false, true]) {
+    const argv = launchPlan({ cap: "codex-cli", prompt: LINE, doorsOnly }).argv;
+    const confs = argv.flatMap((a, i) => (argv[i - 1] === "-c" ? [a] : []));
+    const forwarded = confs.find((c) => c.startsWith("mcp_servers.lares.env_vars="));
+    assert.ok(forwarded, `${doorsOnly ? "a lanai" : "a forge"} Codex seat forwards env by name: Codex hands a stdio server no env it does not name`);
+    assert.deepEqual(JSON.parse(forwarded.slice("mcp_servers.lares.env_vars=".length)), CODEX_DOOR_ENV);
+    assert.ok(CODEX_DOOR_ENV.includes("LAR_ROOT") && CODEX_DOOR_ENV.includes("LARES_SUMMONED"), "the house root and the summoned mark reach the seat");
+    assert.ok(!confs.some((c) => /^mcp_servers\.lares\.env[.=]/.test(c)), "no value rides the argv");
+  }
+});
+
 // ---- both hands (lar:///ha.ka.ba/memory/rulings/every-agent-holds-both-hands): every launch shape, read from the table itself ----
 test("every launch shape holds both of Iris's hands: the CLI reachable and the lares seat named, started with the body", () => {
   const shapes = [
@@ -480,6 +492,8 @@ test("every launch shape holds both of Iris's hands: the CLI reachable and the l
 test("the both-hands reader sees a missing hand: a shell turned off, a lazy seat, a tool list without the shell", () => {
   assert.equal(bothHands("codex-cli", ["exec", "-c", "features.shell_tool=false", "-c", 'mcp_servers.lares.command="lares"', "-c", 'mcp_servers.lares.args=["mcp","aho"]', "--disable", "mcp_lazy_stdio_startup"]).cli, false);
   assert.equal(bothHands("codex-cli", ["exec", "-c", 'mcp_servers.lares.command="lares"', "-c", 'mcp_servers.lares.args=["mcp","aho"]']).eager, false);
+  // A Codex seat that forwards no house root lists no tool (codex.reads.its-stream): the reader names it no seat.
+  assert.equal(bothHands("codex-cli", ["exec", "-c", 'mcp_servers.lares.command="lares"', "-c", 'mcp_servers.lares.args=["mcp","aho"]', "--disable", "mcp_lazy_stdio_startup"]).seat, false);
   assert.deepEqual(bothHands("claude-cli", ["-p", "x", "--mcp-config", JSON.stringify(LARES_ONLY), "--tools", "WebSearch,WebFetch", "--allowedTools", "mcp__lares", "--permission-mode", "dontAsk"]), { cli: false, seat: true, eager: true });
   assert.equal(bothHands("claude-cli", ["-p", "x", "--permission-mode", "bypassPermissions"]).seat, false);
   assert.equal(bothHands("copilot-cli", ["-p", "x", "--additional-mcp-config", JSON.stringify(LARES_ONLY), "--available-tools", "lares", "--allow-tool", "lares"]).cli, false);
@@ -489,4 +503,29 @@ test("the lanai's Codex rule lets `lares` run unasked and names no other command
   assert.match(LANAI_CODEX_RULES, /pattern = \["lares"\]/);
   assert.match(LANAI_CODEX_RULES, /decision = "allow"/);
   assert.equal((LANAI_CODEX_RULES.match(/prefix_rule\(/g) ?? []).length, 1);
+});
+
+// ---- codex.reads.its-stream: a forge Codex body needs the wake hook its bound home seats; a stale seat refuses by name ----
+const HOME_TOML = (script) => `model = "x"\n\n[mcp_servers.lares]\ncommand = "lares"\n\n[[hooks.SessionStart]]\n\n[[hooks.SessionStart.hooks]]\ntype = "command"\ncommand = "H=\\"/c/packages/lares-cli/.claude-plugin/hooks/${script}\\"; [ -f \\"$H\\" ] || exit 0; exec node \\"$H\\""\ntimeout = 14\n\n[[hooks.SessionEnd]]\n\n[[hooks.SessionEnd.hooks]]\ntype = "command"\ncommand = "node /c/hooks/${CODEX_WAKE_SCRIPT}"\n`;
+
+test("the wake-hook read: a home whose SessionStart names the one om script stands; the burned twin, none, or no file reads why", () => {
+  assert.equal(codexWakeHookWhy(HOME_TOML("lares-om-hook.mjs")), null);
+  assert.match(codexWakeHookWhy(HOME_TOML("lares-codex-om-hook.mjs")), /names lares-codex-om-hook\.mjs, never lares-om-hook\.mjs/);
+  assert.equal(codexWakeHookWhy('model = "x"\n'), "its SessionStart seats no hook");
+  assert.match(codexWakeHookWhy(null), /no Codex config\.toml/);
+  // A SessionEnd hook naming the script never counts as the wake.
+  assert.equal(codexWakeHookWhy(HOME_TOML("lares-hum-hook.mjs")).includes("never lares-om-hook.mjs"), true);
+});
+
+test("a forge Codex launch over a stale wake hook refuses before anything starts; a lanai launch reads its own room's hook", async () => {
+  const pool = () => [JSON.stringify({ type: "event_msg", payload: { type: "token_count", rate_limits: { primary: { used_percent: 5, window_minutes: 300 }, secondary: { used_percent: 5, window_minutes: 10080 } } } })];
+  const readers = (script) => ({ modelsCache: () => "{}", rolloutLines: pool, config: () => HOME_TOML(script) });
+  assert.throws(() => codexPreflight(null, readers("lares-codex-om-hook.mjs")), (e) => e.code === "codex-wake-hook-unseated" && /lares home tend item=codex\.om-hook/.test(e.message));
+  assert.doesNotThrow(() => codexPreflight(null, readers("lares-om-hook.mjs")));
+  let spawned = 0;
+  const spawn = () => { spawned++; const c = new EventEmitter(); c.pid = 1; c.unref = () => {}; setImmediate(() => c.emit("spawn")); return c; };
+  await assert.rejects(launch(launchPlan({ cap: "codex-cli", prompt: LINE }), { cwd: "/" }, { codexReaders: readers("lares-codex-om-hook.mjs"), spawn, holdsDir: () => true }), (e) => e.code === "codex-wake-hook-unseated");
+  assert.equal(spawned, 0, "nothing started");
+  await launch(launchPlan({ cap: "codex-cli", prompt: LINE, doorsOnly: true }), { cwd: "/" }, { codexReaders: readers("lares-codex-om-hook.mjs"), spawn, holdsDir: () => true });
+  assert.equal(spawned, 1, "a lanai room's own home seats its hook: the forge home's is never read for it");
 });
