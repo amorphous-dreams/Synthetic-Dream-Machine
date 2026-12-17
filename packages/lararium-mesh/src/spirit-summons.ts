@@ -21,7 +21,7 @@
  * The shrine's naming and the one wake line stand in `shrine-pin.ts`, re-exported here.
  */
 import { sha256HexSync } from "./crypto.js";
-import { LOCAL_ISLANDS, SPIRIT_BEARING, recordRefOf, shrineRefOf, spaceOfIsland, streamAddress, streamAddressOf, streamAt, summonCall, wakeLineOf, type ShrinePin, type StreamParts } from "./shrine-pin.js";
+import { SPIRIT_BEARING, recordRefOf, shrineRefOf, spaceOfIsland, streamAddress, streamAddressOf, streamAt, summonCall, wakeLineOf, type ShrinePin, type StreamParts } from "./shrine-pin.js";
 import { MEMORY_PREFIX, PET_NAME, SpiritRefusal, shq } from "./spirit-shrine.js";
 import { ACT_SLUG, INTENT_SLOT, KULANA_SLOT, SPIRIT_PREFIX, actSlugOf, streamsFilterAt } from "./spirit-stack.js";
 export * from "./shrine-pin.js";
@@ -195,12 +195,9 @@ export const launchStream = (launch: Pick<SummonLaunch, "pet" | "bearing">): str
 /**
  * WHERE A SUMMONED STREAM BREATHES (lar:///ha.ka.ba/memory/rulings/who-at-island): a body's work breathes in the forge, so the
  * stream a summons lands breathes on the FORGE ISLAND, the space the forge keeper hears. The shrine's root (`#/intent`, `#/kulana`)
- * stays on its own island; the stream's address crosses absolute (`lar://forge/…`, the carriage act). THE REALM LEADS
- * (realm.holds.many-wikis; fold.finds.its-shrine): a reader takes the authority word as a realm first, through that realm's own
- * index of wikis (`realm-title.ts`, `summoned-stream.ts`, spirit-summon `spaceOrRefuse`), and binds it as an island over its book
- * (`spaceOfIsland`) only where no realm answers. `forge` rides as a vessel-local label where no ring stands, and as the face's
- * PersonaGroup island over the forge space where one does. OWED: this constant and the summons' `FORGE_RECIPE` still derive the
- * forge wiki off the island book at import; folding them into the realm index waits on a reader that holds the house root there.
+ * stays on its own island; the stream's address crosses absolute (`lar://forge/…`, the carriage act). Every reader takes the
+ * authority word through the one island book, whose labels rest as records (`ISLAND_LABELS_FILTER`): the space's word reads as
+ * its recipe name, so `forge` names the forge wiki.
  */
 export const SUMMONS_ISLAND = "forge" as const;
 /** The place a summons asks: the forge's own hands (the porch's lanai answers kilo's placed acts). */
@@ -240,12 +237,13 @@ export const breathOf = (fields: Readonly<Record<string, string | undefined>>): 
  * seed's read, the shrine's slots and streams, and the close and the hum it owes. `fields` holds the stream tiddler's fields, or
  * null where none reads.
  */
-export function streamWakeLines(stream: StreamParts, face: number | null, fields: Readonly<Record<string, string>> | null, island: string | null = null, book: IslandBook = LOCAL_ISLANDS): string {
+export function streamWakeLines(stream: StreamParts, face: number | null, fields: Readonly<Record<string, string>> | null, island: string | null = null, book: IslandBook | null = null): string {
   const faceArg = face === null ? "" : ` face=${face}`;
   const shrine = stream.shrine;
   const slot = (name: string): string => `lares get title=${shq(shrine)} recipe=default${faceArg} slot='${name}' aperture=arc`;
   const streams = `lares get filter=${shq(streamsFilterAt(shrine))} recipe=default${faceArg}`;
-  const recipe = spaceOfIsland(island, "default", book);
+  // The book this reader holds names the island's space; where none rides here, the word names its recipe (the space's word).
+  const recipe = book === null ? island : spaceOfIsland(island, "default", book);
   // AN ADDRESS RIDES BACK WHOLE (realm.holds.many-wikis): where the stream breathes at a realm or island apart, the orders hand its
   // address to the door, which resolves it through the realm's own wikis (never the realm's name taken as a recipe), else the island's space.
   const readStream = island === null ? `lares get title=${shq(stream.title)} recipe=default${faceArg}`

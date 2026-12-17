@@ -170,8 +170,9 @@ describe("one wake line: the core writes it and the host launch tool takes it", 
     for (const bad of ["forge:" + OWN, "lar://forge/ha.ka.ba/memory/wake/x", "lar://Forge/ha.ka.ba/shrine/spirit/cold-reader/x", ""]) expect(S.streamRefOf(bad), bad).toBeNull();
     expect(S.streamAddressOf(OWN, null)).toBe(OWN);
     expect(S.streamAddressOf(OWN, "forge")).toBe(FORGE_OWN);
-    // A reader binds an island to the space it runs (vessel-local petnames today); an island it binds none for reads out of reach.
-    expect([S.spaceOfIsland("forge"), S.spaceOfIsland(null), S.spaceOfIsland("elyncia")]).toEqual(["forge", "default", null]);
+    // A reader binds an island to the space it runs through the book its label records hold; an island it binds none for reads out of reach.
+    const book = S.islandBookOfRecords([{ title: S.islandLabelTitle("forge", "forge") }]);
+    expect([S.spaceOfIsland("forge", "default", book), S.spaceOfIsland(null, "default", book), S.spaceOfIsland("elyncia", "default", book)]).toEqual(["forge", "default", null]);
     expect("recipeOfRealm" in S).toBe(false);
     // THE CARRIAGE ACT absolutizes here to there; a reader strips only its own island.
     expect(S.carriedAddress(OWN, "forge")).toBe(FORGE_OWN);

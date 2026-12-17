@@ -619,3 +619,28 @@ export function islandEventAsk(listenable: string, payload: Record<string, unkno
   const origin: "channel" | "surface" | "content" = payload["origin"] === "channel" || payload["origin"] === "surface" ? payload["origin"] : "content";
   return { verb: payload["verb"], args: verbArgsFromPayload(payload), requestedBy: typeof payload["requestedBy"] === "string" ? payload["requestedBy"] : listenable, listenable, ...(typeof payload["fromUri"] === "string" ? { fromUri: payload["fromUri"] } : {}), origin };
 }
+
+/** The listenables Path M's crossing fires under (`@lararium/tw5` papalohe-cross.ts): the msg's crossing, and its arrival's answer home. */
+export const PATH_M_LISTENABLES: ReadonlySet<string> = new Set(["papalohe-cross", "papalohe-arrived"]);
+/** The msg fields a crossing or its answer carries; any other field names no crossing. */
+const PATH_M_FIELDS: ReadonlySet<string> = new Set(["msg-from", "msg-to", "listenable", "subscribable", "caused-by", "from-space", "crossed"]);
+
+/**
+ * THE CROSSING PRESENTS AS THE HOUSE THAT CARRIES IT (Path M, lar:///ha.ka.ba/lares/api/pono/reaction-graph#/yin-collapse-target).
+ * A pool island's kilo `wire` pass fires one `tiddler-put` per crossing, and the island event carries no presenter: read bare, its
+ * listenable stood as the presenter, which no verifier answers, so the far record never landed and nothing said so. The vessel
+ * that hosts the island carries the crossing under its worn face: this reads the ask as Path M's ONE shape (its listenable, the
+ * verb `tiddler-put`, a `recipe`, a papalohe msg title, and the msg fields alone) and answers it presented by `presenter`; any
+ * other ask answers null, and rides as before.
+ */
+export function pathMAsk(ask: ReturnType<typeof islandEventAsk>, presenter: string): NonNullable<ReturnType<typeof islandEventAsk>> | null {
+  if (ask === null || !PATH_M_LISTENABLES.has(ask.listenable) || ask.verb !== "tiddler-put" || ask.origin !== "content" || presenter === "") return null;
+  const args = ask.args as Record<string, unknown>;
+  const { recipe, title, fields } = args;
+  if (Object.keys(args).some((k) => k !== "recipe" && k !== "title" && k !== "fields")) return null;
+  if (typeof recipe !== "string" || recipe === "" || typeof title !== "string" || !title.startsWith("lar:///") || !title.includes("/msg/")) return null;
+  if (fields === null || typeof fields !== "object" || Array.isArray(fields)) return null;
+  const named = Object.entries(fields as Record<string, unknown>);
+  if (named.length === 0 || named.some(([k, v]) => !PATH_M_FIELDS.has(k) || typeof v !== "string")) return null;
+  return { ...ask, requestedBy: presenter };
+}

@@ -1,0 +1,8 @@
+title: lar:///ha.ka.ba/lararium/islands/worn/default
+type: text/vnd.tiddlywiki
+owner: worn
+slug: default
+petname: default
+space: default
+
+The island book's label for the worn face's memory-stage wiki: `lar://default/…` names it, read at read time as whichever face the house wears (the `default` recipe follows the worn face). A label rests as a record in every wiki (lar:///ha.ka.ba/lares/api/pono/papalohe#/delivery); a record authored under `lar:///ha.ka.ba/lararium/islands/<owner>/<slug>` adds a space or overrides this one, and reads reachable at once.
