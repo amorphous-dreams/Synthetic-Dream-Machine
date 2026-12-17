@@ -173,7 +173,7 @@ Vessel receives `IslandMsg_Event` → routes to `VerbDispatcher` via `placeVerb(
 Outcome tiddler written to shared admin CRDT. CRDT convergence = distributed promise.
 Promise-pipelining law: islands fire without waiting for vessel ACK.
 
-''What rides it.'' Two verb legs fire on this path: the router's `lares-dispatch` summon (a DOM click's verb record), and kilo's `wire` pass crossing (the triad, granted in every wiki: `wire-pass.ts` over `papalohe-cross.ts`'s pure shapes): a wire whose `to` names another space (`lar://<word>/<path>`) lands its msg in the source wiki carrying `place`, and the same pass fires one `tm-verse-event` carrying `tiddler-put` (`recipe` the space the island book's records read for that word), which the vessel places presented by its worn face (`pathMAsk`), so the msg lands whole in the far wiki; the far wiki's own pass answers home on the same path, laying `crossed` on the origin's msg, so the receipt reads arrival ([[papalohe#/delivery|lar:///ha.ka.ba/lares/api/pono/papalohe#/delivery]]). The summon leg still rides inside the router; its split into a hand beside `kairos-bridge` stays owed ([[kilo#/open|lar:///ha.ka.ba/lares/docs/pono/spirit-circle/kilo#/open]]).
+''What rides it.'' Two verb legs fire on this path: the router's `lares-dispatch` summon (a DOM click's verb record), and kilo's `wire` pass crossing (the triad, granted in every wiki: `wire-pass.ts` over `papalohe-cross.ts`'s pure shapes): a wire whose `to` names another space (`lar://<word>/<path>`) lands its msg in the source wiki carrying `place`, and the same pass fires one `tm-verse-event` carrying `tiddler-put` (`recipe` the space the island book's records read for that word), which the vessel places presented by its worn face on its own channel (`pathMAsk`), so the msg lands whole in the far wiki; the far wiki's own pass answers home on the same path, landing a receipt (`<msg>/crossed`) from which the origin's own pass lays `crossed` on its msg, so the receipt reads arrival ([[papalohe#/delivery|lar:///ha.ka.ba/lares/api/pono/papalohe#/delivery]]). The summon leg still rides inside the router; its split into a hand beside `kairos-bridge` stays owed ([[kilo#/open|lar:///ha.ka.ba/lares/docs/pono/spirit-circle/kilo#/open]]).
 
 !!! `fireSync` — test surface only
 
@@ -210,6 +210,6 @@ The routing table's web: [[reaction-protocol|lar:///ha.ka.ba/lararium/mesh/react
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;PiuYY_KvNu8iVgGaZZYF1lFnJkSbD2GktHSI92n2anQ`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;wkkF6sVm5f0weHryLJQA8OnqnwysUPCpJng3V2DlNDU`>>
 
 <<^ code=`&#x0004;` to=`?`>>
