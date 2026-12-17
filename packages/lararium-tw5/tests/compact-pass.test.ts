@@ -9,13 +9,17 @@
  *   P6  a bag's heaviest document carries its bill
  *   P7  the vessel's book lands one fact per document through its door, latest reading first, and holds what the door refused
  *   P8  kilo wakes the pass only where the pointer names `compact`, on a bill fact moving
+ *   P9  a load that raised the engine past the byte line asks the hand under the operation line; a daemon device slot the bill
+ *       reads sealed asks the hand (it cuts through its naming in the vessel state), where a sealed catalog bag stands refused
  */
 import { describe, expect, it } from "vitest";
 import { LOAD_BILL, loadBillBook, loadBillFact, type BillLand } from "@lararium/mesh/load-bill";
 import {
   COMPACT_FROM, COMPACT_KULANA, COMPACT_LINE_OPS, COMPACT_PASS, COMPACT_PLACE, COMPACT_PROPOSAL, COMPACT_SEALED,
-  compactPass, compactProposalTitle, type CompactWiki,
+  COMPACT_LINE_BYTES, DEVICE_SLOT_PREFIX, compactPass, compactProposalTitle, type CompactWiki,
 } from "../src/compact-pass.js";
+import { wikiSlotUri } from "@lararium/mesh/wiki-recipe";
+import { DAEMON_SLOT_PREFIX } from "@lararium/mesh/device-daemon-docs";
 import { standKilo, type KiloTw5Wiki } from "../src/modules/kilo.js";
 import { KILO_POINTER } from "../src/kilo-place.js";
 
@@ -158,5 +162,23 @@ describe("kilo wakes the compaction pass only where its pointer names it", () =>
     standKilo(unnamed)({ [heavy["title"]!]: { modified: true } });
     expect(unnamed.has(compactProposalTitle(HEAVY))).toBe(false);
     expect(unnamed.has(COMPACT_KULANA)).toBe(false);
+  });
+
+  it("P9 — a load past the byte line asks under the op line; a sealed device slot asks, a sealed catalog bag refuses", () => {
+    const SLOT = wikiSlotUri("daemon", "working");
+    // The live reading: 882,825 ops raised the engine 3,023 MB.
+    const raised = (document: string, bag: string, sealed: boolean): Record<string, string> =>
+      loadBillFact({ documentId: document, ops: 882_825, changes: 5_107, loadMs: 0, engineBytes: 3077 * 1048576, raisedBytes: 3023 * 1048576 }, { bag, sealed });
+    const wiki = mapWiki([raised("aC6pi6TJ1ZNx", SLOT, true), raised("docSealed", SEALED, true)]);
+    expect(882_825 < COMPACT_LINE_OPS && 3023 * 1048576 >= COMPACT_LINE_BYTES).toBe(true);
+    compactPass(wiki);
+    expect(wiki.get(compactProposalTitle(SLOT))).toMatchObject({ breath: "ask", hand: `lares bag compact ${SLOT}`, "raised-bytes": String(3023 * 1048576) });
+    expect(wiki.get(compactProposalTitle(SLOT))!["why"]).toContain("raised the engine 3,023 MB");
+    expect(wiki.get(compactProposalTitle(SEALED))).toMatchObject({ breath: "refused", refused: COMPACT_SEALED });
+    expect(wiki.get(COMPACT_KULANA)!["text"]).toContain("cut it through its naming in the vessel state");
+    expect(DEVICE_SLOT_PREFIX).toBe(DAEMON_SLOT_PREFIX);
+    // Two wikis' slots of one kind stand two proposals.
+    expect(compactProposalTitle(SLOT)).not.toBe(compactProposalTitle(wikiSlotUri("forge", "working")));
+    expect(compactProposalTitle(HEAVY)).toBe(`${COMPACT_PROPOSAL}daemon-heavy`);
   });
 });

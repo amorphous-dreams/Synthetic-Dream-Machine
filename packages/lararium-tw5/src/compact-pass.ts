@@ -7,8 +7,10 @@
  * (`@lararium/mesh/load-bill`); this pass reads every fact, and for each bag over the line writes ONE proposal in the one msg shape
  * (lar:///ha.ka.ba/memory/rulings/one-msg-shape) aimed at the compaction hand. Compacting a live bag's history loses that history,
  * so the pass proposes and a hand answers, bag by bag: the operator grants each with `lares bag compact <bag>` and lays the
- * answer on the proposal, as Vulcan's raise stands answered. A bag that rests sealed cannot ride the compaction road (it mints its
- * document under no session): its proposal stands refused by name (`bag-compact-sealed`) and asks no hand.
+ * answer on the proposal, as Vulcan's raise stands answered. A daemon device slot (`wikis/daemon/<kind>`) cuts through its own
+ * naming in the vessel state, under the face that owns it, so its proposal asks the hand whatever the bill's `sealed` reads. Any
+ * other bag that rests sealed cannot ride the catalog road (it mints its document under no session): its proposal stands
+ * refused by name (`bag-compact-sealed`) and asks no hand.
  *
  * No clock decides: a fact moving wakes the pass. One proposal per bag and bill head (`caused-by` names the document and its ops):
  * the same head never rewrites it, so a hand's answer stands on it; a heavier bill rewrites it whole and asks again. A proposal
@@ -31,6 +33,11 @@ export { LOAD_BILL } from "@lararium/mesh/load-bill";
 /** The compaction road's refusals by name (`compaction-handlers.ts` throws them): the bag rests sealed; no catalog entry names it. */
 export const COMPACT_SEALED = "bag-compact-sealed";
 export const COMPACT_UNCATALOGUED = "bag-compact-uncatalogued";
+/** A device slot's cut refusals: no seated face's vessel state names it here; the repo mints no id named ahead; the live
+ *  document did not open to a cut. */
+export const COMPACT_SLOT_UNNAMED = "bag-compact-slot-unnamed";
+export const COMPACT_MINT_UNNAMED = "bag-compact-mint-unnamed";
+export const COMPACT_CUT_FAILED = "bag-compact-cut-failed";
 /** The pass word a kilo pointer names to wake the compaction pass. */
 export const COMPACT_PASS = "compact";
 /** The sprite whose pass this stands: the herm's, who keeps the house standing. */
@@ -49,6 +56,18 @@ export const COMPACT_PLACE = "host-seat";
  * (~124 bytes per operation), and the pass asks the hand.
  */
 export const COMPACT_LINE_OPS = 1_000_000;
+/**
+ * THE SAME LINE IN ENGINE BYTES: a load that raised the engine's high water this far asks the hand whatever its operation
+ * count reads, since an operation's cost varies with what its history held (a document of 882,825 operations raised an engine
+ * by 3,023 MB).
+ */
+export const COMPACT_LINE_BYTES = COMPACT_LINE_OPS * 124;
+
+/** The daemon wiki's device slot bags share this prefix (`@lararium/mesh/device-daemon-docs` `DAEMON_SLOT_PREFIX`, which a
+ *  witness holds equal). Spelled here, since this pass rides in kilo's plugin and the mesh module reaches the engine. */
+export const DEVICE_SLOT_PREFIX = "lar:///ha.ka.ba/wikis/daemon/";
+/** Does `bag` name one of the daemon wiki's device slots, whose names rest in the vessel state? Pure. */
+export const isDeviceSlotBag = (bag: string): boolean => bag.startsWith(DEVICE_SLOT_PREFIX) && bag.length > DEVICE_SLOT_PREFIX.length;
 
 type Fields = Readonly<Record<string, string>>;
 
@@ -62,12 +81,17 @@ export interface CompactWiki {
 /** Whether the wiki's own kilo pointer wakes the compaction pass. */
 export const compactWakes = (wiki: Pick<CompactWiki, "get">): boolean => passesOf(wiki.get(KILO_POINTER)).has(COMPACT_PASS);
 
-/** A bag's key under the pass's root: its last path segment, the bag id's own name (`lar:///ha.ka.ba/bags/<name>`). Pure. */
-export const bagKeyOf = (bag: string): string => bag.slice(bag.lastIndexOf("/") + 1).replace(/[^A-Za-z0-9._-]/g, "_");
+/** A bag's key under the pass's root: a bag id's own name (`lar:///ha.ka.ba/bags/<name>`), and any other bag's path past the
+ *  root with its segments joined by dots, so two wikis' slots of one kind (`wikis/<slug>/working`) never share a key. Pure. */
+export const bagKeyOf = (bag: string): string => {
+  const BAGS = "lar:///ha.ka.ba/bags/", ROOT = "lar:///ha.ka.ba/";
+  const path = bag.startsWith(BAGS) ? bag.slice(BAGS.length) : bag.startsWith(ROOT) ? bag.slice(ROOT.length) : bag.slice(bag.lastIndexOf("/") + 1);
+  return path.split("/").filter(Boolean).join(".").replace(/[^A-Za-z0-9._-]/g, "_");
+};
 export const compactProposalTitle = (bag: string): string => `${COMPACT_PROPOSAL}${bagKeyOf(bag)}`;
 
 /** One bag's standing as the bill reads it: its heaviest document, and whether it rests sealed. */
-export interface BagBill { readonly bag: string; readonly document: string; readonly ops: number; readonly changes: number; readonly sealed: boolean }
+export interface BagBill { readonly bag: string; readonly document: string; readonly ops: number; readonly changes: number; readonly sealed: boolean; readonly raised: number }
 
 const count = (v: string | undefined): number => { const n = Number(v ?? ""); return Number.isFinite(n) && n >= 0 ? Math.floor(n) : 0; };
 
@@ -82,7 +106,7 @@ export function billOf(wiki: Pick<CompactWiki, "get" | "titles">): { bags: BagBi
     if (bag === "") { unplaced.push({ document, ops }); continue; }
     const was = byBag.get(bag);
     const sealed = f["sealed"] === "yes" || (was?.sealed ?? false);
-    if (!was || ops > was.ops) byBag.set(bag, { bag, document, ops, changes: count(f["changes"]), sealed });
+    if (!was || ops > was.ops) byBag.set(bag, { bag, document, ops, changes: count(f["changes"]), sealed, raised: count(f["raised-bytes"]) });
     else if (sealed !== was.sealed) byBag.set(bag, { ...was, sealed });
   }
   const bags = [...byBag.values()].sort((a, b) => b.ops - a.ops || (a.bag < b.bag ? -1 : 1));
@@ -90,18 +114,27 @@ export function billOf(wiki: Pick<CompactWiki, "get" | "titles">): { bags: BagBi
   return { bags, unplaced };
 }
 
+/** Does one bag's bill stand over the line, in operations or in the engine bytes its load raised? Pure. */
+export const overLine = (bill: Pick<BagBill, "ops" | "raised">, line = COMPACT_LINE_OPS): boolean => bill.ops >= line || bill.raised >= line * 124;
+
+/** Whether the bag's proposal refuses by name: a sealed bag the catalog road carries. A device slot cuts through its naming. Pure. */
+export const refusesSealed = (bill: Pick<BagBill, "bag" | "sealed">): boolean => bill.sealed && !isDeviceSlotBag(bill.bag);
+
 /** The proposal one bag over the line writes. Pure. */
 export function compactProposalOf(bill: BagBill, line = COMPACT_LINE_OPS): Record<string, string> {
   const head = `${bill.document}@${bill.ops}`;
-  const why = `${bill.bag} loads ${bill.ops.toLocaleString("en-US")} ops over ${bill.changes.toLocaleString("en-US")} changes, past the line of ${line.toLocaleString("en-US")}`;
+  const mb = (b: number): string => Math.round(b / 1048576).toLocaleString("en-US");
+  const why = `${bill.bag} loads ${bill.ops.toLocaleString("en-US")} ops over ${bill.changes.toLocaleString("en-US")} changes`
+    + (bill.ops >= line ? `, past the line of ${line.toLocaleString("en-US")}` : `, and its load raised the engine ${mb(bill.raised)} MB, past the line of ${mb(line * 124)} MB`);
   return {
     title: compactProposalTitle(bill.bag),
     "msg-to": bill.bag, "msg-from": COMPACT_FROM, "caused-by": head,
     listenable: "load-bill", subscribable: "compact", place: COMPACT_PLACE,
-    ...(bill.sealed
+    ...(refusesSealed(bill)
       ? { breath: "refused", refused: COMPACT_SEALED, why: `${why}; it rests sealed, and the compaction road mints its document under no session` }
       : { breath: "ask", asked: head, hand: `lares bag compact ${bill.bag}`, why }),
     bag: bill.bag, document: bill.document, ops: String(bill.ops), changes: String(bill.changes), line: String(line),
+    ...(bill.raised > 0 ? { "raised-bytes": String(bill.raised) } : {}),
   };
 }
 
@@ -111,9 +144,9 @@ export function compactKulanaOf(bags: readonly BagBill[], unplaced: readonly { d
   const lines = [
     "!! Where the compaction pass stands",
     "",
-    `* ''Line:'' ${n(line)} ops one load carries (\`COMPACT_LINE_OPS\`); past it a load lifts an engine ~${n(Math.round(line * 124 / 1048576))} MB.`,
+    `* ''Line:'' ${n(line)} ops one load carries (\`COMPACT_LINE_OPS\`), or ~${n(Math.round(line * 124 / 1048576))} MB one load raised the engine (\`COMPACT_LINE_BYTES\`).`,
     `* ''Bill:'' ${n(bags.length)} bag${bags.length === 1 ? "" : "s"} and ${n(unplaced.length)} document${unplaced.length === 1 ? "" : "s"} no bag names, as the vessel's boot meter laid them.`,
-    ...bags.map((b) => `* \`${b.bag}\`: ${n(b.ops)} ops over ${n(b.changes)} changes (${b.document.slice(0, 12)}…) — ${b.ops < line ? "under the line" : b.sealed ? `refused \`${COMPACT_SEALED}\`: it rests sealed` : "asks the hand to compact it"}`),
+    ...bags.map((b) => `* \`${b.bag}\`: ${n(b.ops)} ops over ${n(b.changes)} changes (${b.document.slice(0, 12)}…)${b.raised > 0 ? `, raised the engine ${n(Math.round(b.raised / 1048576))} MB` : ""} — ${!overLine(b, line) ? "under the line" : refusesSealed(b) ? `refused \`${COMPACT_SEALED}\`: it rests sealed` : isDeviceSlotBag(b.bag) ? "asks the hand to cut it through its naming in the vessel state" : "asks the hand to compact it"}`),
     ...unplaced.map((d) => `* ${d.document.slice(0, 12)}…: ${n(d.ops)} ops, no bag names it — no proposal`),
   ];
   return lines.join("\n");
@@ -140,7 +173,7 @@ export function compactPass(wiki: CompactWiki, line = COMPACT_LINE_OPS): Compact
   const proposals: Record<string, string>[] = [], wrote: string[] = [], removed: string[] = [];
   const standing = new Set<string>();
   for (const bill of bags) {
-    if (bill.ops < line) continue;
+    if (!overLine(bill, line)) continue;
     const want = compactProposalOf(bill, line);
     standing.add(want["title"]!);
     proposals.push(want);

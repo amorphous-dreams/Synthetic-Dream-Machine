@@ -251,7 +251,7 @@ export { makeAddBagReactor, makeRemoveBagReactor } from "./wiki-compose-handlers
 export type {
   WikiMintHandlerOptions, WikiRetireOptions, WikiShellPorts, WikiShellCounts, RetiredShellCarry, PruneStaleOptions, WikiComposeOptions, DraftHandlerOptions,
 } from "./wiki-handler-options.js";
-export { makeCompactBagReactor, makeRotateRecipeReactor } from "./compaction-handlers.js";
+export { makeCompactBagReactor, makeRotateRecipeReactor, type CompactSlotPort, type CompactSlot } from "./compaction-handlers.js";
 export { makeRestampBagTierReactor } from "./bag-tier-restamp.js";
 export type { RestampBagTierOptions } from "./bag-tier-restamp.js";
 export type { EpochHandlerOptions, RotateRecipeOptions } from "./compaction-handlers.js";
