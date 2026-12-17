@@ -20,7 +20,7 @@ import { armGradeHand } from "../src/meme-grade.js";
 import { placeMeme, wikiMemeSink, memeAlertTitle } from "../src/place-meme.js";
 import type { TiddlerFields } from "../src/deserializer.js";
 import { msgWireOf, shrineMsgTitle, shrineOf } from "../src/msg-wire.js";
-import { STREAM_STAGE } from "../src/stream-entries.js";
+import { STREAM_STAGE } from "../src/msg-log.js";
 
 type Changes = Record<string, { modified?: boolean; deleted?: boolean }>;
 

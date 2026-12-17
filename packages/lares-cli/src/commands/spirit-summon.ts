@@ -28,7 +28,7 @@ import {
 } from "@lararium/mesh/spirit-summons";
 import { SHRINE_KIND_FIELDS, SPIRIT_PREFIX, findWorkAct, streamAhsFilterOf, streamWordsOf, streamsFilterAt, streamsViewText, workSlotActs } from "@lararium/mesh/spirit-stack";
 import { AH_LANDED, ahPutOf } from "./spirit/slots.js";
-import { NOTE_MAX, readStream } from "@lararium/tw5/stream-entries";
+import { NOTE_MAX, readStream } from "@lararium/tw5/breath-grammar";
 import { WIRES_FIELD, wiresField, wiresOf } from "@lararium/tw5/kilo-pour";
 import { summonedStream, summonedStreamRef } from "../summoned-stream.js";
 import { islandBookAtDoor } from "../island-book-door.js";

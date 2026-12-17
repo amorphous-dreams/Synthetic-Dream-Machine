@@ -15,7 +15,7 @@ import { LINEAGE_FIELDS, SPIRIT_RECIPE, SpiritRefusal, carryParents, distillHold
 
 
 
-import { ASH_READY, STREAM_STAGE } from "@lararium/tw5/stream-entries";
+import { ASH_READY, STREAM_STAGE } from "@lararium/tw5/msg-log";
 
 import { entryClassOf } from "@lararium/tw5/memory-close-fold";
 import { COMPACTION_DISPLAY } from "../../spirit-words.js";

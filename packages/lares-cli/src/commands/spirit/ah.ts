@@ -15,7 +15,8 @@ import { INSTANCE_ID, DISTILL_SLOT, SLOT_DIGEST, SPIRIT_RECIPE, SpiritRefusal, r
 
 import { STACK_SLOT, STREAMS_SLOT, capLine } from "@lararium/mesh/spirit-stack";
 
-import { STREAM_STAGE, noteFault, streamRootOf } from "@lararium/tw5/stream-entries";
+import { STREAM_STAGE, streamRootOf } from "@lararium/tw5/msg-log";
+import { noteFault } from "@lararium/tw5/breath-grammar";
 import { freshOf, heardEntryOf, sessionWriterOf, type HeardEntry } from "@lararium/tw5/stream-hearing";
 import { type FoldWrite } from "@lararium/tw5/memory-close-fold";
 

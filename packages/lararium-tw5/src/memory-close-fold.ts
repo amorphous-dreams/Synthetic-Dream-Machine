@@ -22,7 +22,7 @@
  */
 import { STAGE_ROOT } from "@lararium/mesh/stage-roots";
 import { laneHeadsNamed, laneLanded } from "./living-lanes.js";
-import { ASH_READY } from "./stream-entries.js";
+import { ASH_READY } from "./msg-log.js";
 import { entryIdOf, isFinding } from "./stream-hearing.js";
 
 const ROOT = STAGE_ROOT;

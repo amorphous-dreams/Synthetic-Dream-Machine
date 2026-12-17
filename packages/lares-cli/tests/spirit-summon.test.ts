@@ -26,7 +26,7 @@ vi.mock("../src/verb-call.js", async () => {
   // carrier's head mark founds a family whose root reads its fields off the carrier's own meta, a field beside it refuses, the
   // same carrier put twice answers `noop`, and the meme lens answers the carrier with its canonical hash.
   const { rootMetaFields } = await import("@lararium/tw5/root-meta");
-  const { entryOf, headsOf, streamRootOf } = await import("@lararium/tw5/stream-entries");
+  const { entryOf, headsOf, streamRootOf } = await import("@lararium/tw5/msg-log");
   const { stringifyList } = await import("@lararium/mesh/field-form");
   const { createHash } = await import("node:crypto");
   const canonical = (text: string): string => `sha256:${createHash("sha256").update(text).digest("hex")}`;

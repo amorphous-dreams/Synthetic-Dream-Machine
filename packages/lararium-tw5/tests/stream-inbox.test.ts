@@ -9,7 +9,7 @@
 import { describe, test, expect, beforeAll } from "vitest";
 import { bootTestWiki, wikiSkip, skipNote } from "./test-wiki.js";
 import type { TW5Engine } from "../src/tw5-vm.js";
-import { STREAM_STAGE } from "../src/stream-entries.js";
+import { STREAM_STAGE } from "../src/msg-log.js";
 
 const INBOX = "lar:///ha.ka.ba/lararium/tw5/stream/inbox";
 const ASK = `${STREAM_STAGE}braid-2-0d0d0d0d-which-road`;

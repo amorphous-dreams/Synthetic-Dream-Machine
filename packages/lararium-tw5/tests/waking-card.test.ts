@@ -15,7 +15,7 @@ import { stampCarrier } from "@lararium/memetic-frame";
 import { WAKING_CARD_URI, WEAVE_OPEN, UNFOLD_RANKS, wakingCardCall } from "@lararium/mesh/spirit-unfold";
 import { memeticWikitextDeserializer } from "../src/deserializer.js";
 import { normalizeMemeSource } from "../src/meme-normalize.js";
-import { STREAM_STAGE } from "../src/stream-entries.js";
+import { STREAM_STAGE } from "../src/msg-log.js";
 import { SEAT_STAGE } from "../src/stream-hearing.js";
 import { TW5Engine } from "../src/tw5-vm.js";
 import { bootTestWiki, GLOBAL_IMPORT, REPO, wikiSkip, skipNote } from "./test-wiki.js";

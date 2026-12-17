@@ -1,5 +1,8 @@
 /**
- * stream-entries — ONE ENTITY, MANY STREAMS, ONE LOG GRAPH (carrier lar:///engine.msg.lands).
+ * msg-log — THE MSG DOOR'S LOG GRAPH (carrier lar:///engine.msg.lands): ONE ENTITY, MANY WRITERS, ONE LOG. `lares msg` lands
+ * each entry here, and kilo's wire pass delivers it as the one msg shape at the addressee's shrine (`msg-wire.ts`). A stream's
+ * own breaths no longer land here: each lands as its own entry `<stream>/ah/<h8>` under the shrine (ah.lands.as-its-own-entry).
+ * The grammar every breath keeps reads in `breath-grammar`.
  *
  * A stream holds one Spirit's log, named by its pet alone (`lares-alpha`): every stream of a Spirit writes the Spirit's one
  * stream and acts as the Spirit, and what tells two writers apart rides each entry's `bearing` field (the ha.ka.ba bearing the
@@ -26,57 +29,10 @@
  */
 import { parseTitleList } from "@lararium/mesh/field-form";
 import { stageTitleOf } from "@lararium/mesh/stage-roots";
-import { refSplit } from "@lararium/mesh/spirit-summons";
-import { qualifiedLarOf } from "@lararium/mesh/realm-prefix";
+import { isRepoAddress, pointerOf, readStream, type Pointer } from "./breath-grammar.js";
 
 /** Where every stream's records stand: the stream class of the memory stage. */
 export const STREAM_STAGE = stageTitleOf("stream/");
-
-/** The longest note an entry carries, in characters: one line, the role law. */
-export const NOTE_MAX = 300;
-
-/** One segment of a name: lowercase letters and digits, hyphen-joined (the stage path segment). */
-const SEGMENT = "[a-z0-9]+(?:-[a-z0-9]+)*";
-const PET_NAME = new RegExp(`^${SEGMENT}$`);
-/** A bearing: a three-term `ha.ka.ba` root, bare or under a `lar:` URI (local or session form), a path and a slot past it optional. */
-const BEARING = new RegExp(`^(?:lar://[^/\\s]*/)?${SEGMENT}\\.${SEGMENT}\\.${SEGMENT}(?:/[^\\s#]*)?(?:#\\S*)?$`);
-/** A repository's branch, named industry-style (a Go module@version): `<host>/<owner>/<repo>@<branch>`, the branch a wave lands
- *  on. The host carries a dot and may carry a port; the path carries two segments or more (a group's subgroup); the branch may
- *  carry slashes (`spirit/x`). */
-const REPO_BRANCH = /^[a-z0-9-]+(?:\.[a-z0-9-]+)+(?::[0-9]+)?(?:\/[A-Za-z0-9._-]+){2,}@[A-Za-z0-9._-]+(?:\/[A-Za-z0-9._-]+)*$/;
-
-/** A stream's name read: the pet it names. Null where the name breaks the pet-name grammar (a `#` among it: `#` carries the slot). */
-export function readStream(raw: string): { readonly pet: string } | null {
-  const word = raw.trim();
-  return PET_NAME.test(word) ? { pet: word } : null;
-}
-
-/** True where a name reads a bare pet: the Spirit, and the one stream every stream of it writes. */
-export const isPetName = (raw: string): boolean => PET_NAME.test(raw.trim());
-
-/** True where a `to` names a repository's branch (`github.com/<owner>/<repo>@develop`): no stream writes as it (talos-gates). */
-export const isRepoAddress = (raw: string): boolean => REPO_BRANCH.test(raw);
-
-/** A handle petname as a `<who>@<slug>` word speaks it (who-at-island); a session form's `alias:grant` reads as none. */
-const HANDLE_WORD = /^[a-z][a-z0-9-]{0,62}$/;
-
-/**
- * True where a `to` names a PLACE by its `lar:` address (msg.names.another-island): a hostless `lar:///<root>/…` (here), an
- * island's space `lar://<slug>/<root>/…` or `lar://<who>@<slug>/…`, or a realm-prefixed crossing `<realm>:lar://<slug>/…`, its
- * path opening on a three-term bearing root, read through the one parser (`@lararium/mesh` `readQualifiedLar`). A speaker's
- * session form (`lar://alias:grant@host/…`) names a turn's speaker, never a place, and reads as none. Kilo's `wire` pass reads the
- * space through the island book when the entry lands; this reads the grammar alone.
- */
-export function isPlaceAddress(raw: string): boolean {
-  const lar = qualifiedLarOf(raw.trim());
-  return lar !== null && (lar.who === null || HANDLE_WORD.test(lar.who)) && (lar.slug !== null || lar.owner === null);
-}
-
-/** True where a `to` names a Spirit (`lares-alpha`), a place by its `lar:` address, or a repository's branch. */
-export const isAddress = (raw: string): boolean => PET_NAME.test(raw) || isPlaceAddress(raw) || isRepoAddress(raw);
-
-/** True where a word reads a bearing: a three-term `ha.ka.ba` root, bare or under a `lar:` URI (`spirit.names.drop-the-hash`). */
-export const isBearing = (raw: string): boolean => BEARING.test(raw.trim());
 
 /** A stream's root record title: `lar:///ha.ka.ba/memory/stream/<pet>`. */
 export function streamRootOf(stream: string): string {
@@ -85,27 +41,8 @@ export function streamRootOf(stream: string): string {
   return `${STREAM_STAGE}${read.pet}`;
 }
 
-/** An entry's slug: lowercase words, hyphen-joined, the first few of the source (a given slug, or the note), never empty. */
-export function slugOf(source: string): string {
-  const words = source.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim().split(" ").filter(Boolean).slice(0, 6);
-  let slug = "";
-  for (const word of words) {
-    const next = slug === "" ? word : `${slug}-${word}`;
-    if (next.length > 48) break;
-    slug = next;
-  }
-  return slug === "" ? "msg" : slug;
-}
-
 /** An entry's title: the stream root, its birth hash's first eight hex, its slug. */
 export const entryTitleOf = (stream: string, h8: string, slug: string): string => `${streamRootOf(stream)}-${h8}-${slug}`;
-
-/** The fault a note carries, or null where it lands: one line, `NOTE_MAX` characters or fewer, never blank. */
-export function noteFault(note: string): "note-needed" | "note-one-line" | "note-too-long" | null {
-  if (note.trim() === "") return "note-needed";
-  if (/[\r\n]/.test(note)) return "note-one-line";
-  return [...note].length > NOTE_MAX ? "note-too-long" : null;
-}
 
 /** One entry as the log graph reads it. */
 export interface StreamEntry {
@@ -223,18 +160,6 @@ export interface StreamClue {
   readonly entry: StreamEntry;
   readonly about: string;
   readonly ward: string;
-}
-
-/** A pointer read: the title it names and the hash it pins, null where the word names no hash. */
-export interface Pointer {
-  readonly title: string;
-  readonly hash: string | null;
-}
-
-/** `<title>@<hash>` split on the last `@` whose tail holds no `/` (a session form's authority keeps its own `@`); a bare title pins nothing. */
-export function pointerOf(raw: string): Pointer {
-  const { head, hash } = refSplit(raw);
-  return { title: head, hash };
 }
 
 /** A clue read off one record's fields, or null where the record stands as no entry or carries no `drift-ward` and `about`. */

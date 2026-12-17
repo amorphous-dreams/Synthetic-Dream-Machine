@@ -8,7 +8,7 @@
 import { describe, test, expect, beforeAll } from "vitest";
 import { bootTestWiki, wikiSkip, skipNote } from "./test-wiki.js";
 import type { TW5Engine } from "../src/tw5-vm.js";
-import { STREAM_STAGE, chainOf } from "../src/stream-entries.js";
+import { STREAM_STAGE, chainOf } from "../src/msg-log.js";
 
 const ROOT = `${STREAM_STAGE}skein-1`;
 const A = `${STREAM_STAGE}skein-1-0a0a0a0a-first`;

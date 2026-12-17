@@ -15,7 +15,7 @@ import { CAS_ROUNDS, INSTANCE_ID, PET_NAME, PET_NAME_LAW, RESIDUE_CAP_CHARS, SPI
 import { unreadWitness, witnessLine, witnessOf, witnessTally, type Witnessed } from "@lararium/mesh/spirit-witness";
 import { ACT_SLUG, KULANA_SLOT, LANDED_HEAD, SHRINE_KIND_FIELDS, STACK_SLOT, actSlugOf, shrineKindOf, streamWordsOf, streamsFilterOf, streamsSlotOf, streamsViewText, landWorkAct, profilesOf, spiritOf, stackLine, stackOf, workSlotActs } from "@lararium/mesh/spirit-stack";
 import { unfoldRank } from "@lararium/mesh/spirit-unfold";
-import { ASH_READY, STREAM_STAGE, entryOf, settledOf, type StreamEntry } from "@lararium/tw5/stream-entries";
+import { ASH_READY, STREAM_STAGE, entryOf, settledOf, type StreamEntry } from "@lararium/tw5/msg-log";
 
 import { ASK, laneFold, type FoldWorld } from "@lararium/tw5/memory-close-fold";
 import { HUM_ENDS, humEndOf, humReturns } from "../../hum-end.js";
