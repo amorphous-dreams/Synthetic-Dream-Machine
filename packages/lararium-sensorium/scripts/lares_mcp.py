@@ -209,7 +209,7 @@ HEARTH_ROSTER_VERB = "hearth-roster"
 # THE DISK SHORE (lar:///carriage.disk.reads, lar:///carriage.disk.flushes) — `shore` reads what pends for a hand at the disk
 # shore (each pending removal: a file that vanished where its base stands), both islands as one shore, every page of each,
 # through the same two lines `lares shore` rides: `wiki-act` carrying the `shore` verb into the active wiki's island, and the
-# `shore` verb into the daemon island. `face` names a lit sibling's shore, which its own projector holds in the daemon island.
+# `shore` verb into the daemon island. `target` reads a lit sibling's shore, which its own projector holds in the daemon island.
 # `shore_flush` asks the vessel's whole-island flush (the custody door's `shore-flush` frame, the one `lares shore flush`
 # sends): every island that mounts a disk shore writes what it holds to its mirrors. A file a hand moved never waits here: the
 # projector's capture door lands its words or stands them as parallel drafts. The answers (`restore`, `remove`) stay a
@@ -1635,17 +1635,19 @@ def build_mcp(coordinator: LaresCoordinator):
 
     # ── THE DISK SHORE — what pends for a hand, and the vessel's whole-island flush ──
 
-    def shore(face: "int | None" = None, bag: "str | None" = None) -> dict:
+    def shore(target: "int | None" = None, bag: "str | None" = None) -> dict:
         # THE SEAT'S OWN ACT FOR lar:///carriage.disk.reads: the vessel binds its args against the carrier and answers handler/seat;
         # this function keeps behaviour alone, and the carrier holds its words.
+        # THE WORN FACE REACHES (rulings/the-worn-face-is-the-default-reach): `target` READS a lit sibling's shore; the vessel's
+        # shore verb names that projector `face` on its own wire.
         args: dict = {"op": "list"}
-        if face is not None:
-            if not isinstance(face, int) or isinstance(face, bool) or face < 0:
-                raise SeatArgumentRefused("face-malformed: shore: `face` names a handle index (a whole number from 0), as `shore(face=2)`")
-            args["face"] = face
+        if target is not None:
+            if not isinstance(target, int) or isinstance(target, bool) or target < 0:
+                raise SeatArgumentRefused("target-malformed: shore: `target` names a lit face by handle index (a whole number from 0), as `shore(target=2)`")
+            args["face"] = target
         if bag is not None:
             args["bag"] = bag
-        islands = ("daemon",) if face is not None else SHORE_ISLANDS
+        islands = ("daemon",) if target is not None else SHORE_ISLANDS
         pending: list = []
         def unpaged(island, why):
             return uds.LaresVerbError(f"shore-list-unpaged: the {island} island: {why}")
@@ -1685,7 +1687,7 @@ def build_mcp(coordinator: LaresCoordinator):
                 raise unpaged(island, f"the shore counted {count} pending and its pages named {len(got_p)}")
             pending.extend(got_p)
         return {"pending": pending, "pendingCount": len(pending),
-                **({"face": face} if face is not None else {})}
+                **({"face": target} if target is not None else {})}
 
     def shore_flush() -> dict:
         # THE SEAT'S OWN ACT FOR lar:///carriage.disk.flushes: the vessel binds its args against the carrier and answers handler/seat;

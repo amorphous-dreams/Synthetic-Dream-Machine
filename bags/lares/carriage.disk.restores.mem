@@ -18,7 +18,7 @@ uri-path  = "carriage.disk.restores"
 
 A PENDING REMOVAL names a file that vanished from the path its base names; nothing writes it back and nothing tombstones its records. `restore <uri>…` writes the file back from the records. Name one or more carriers, or `all=true count=<n>` for every pending entry of the named bag; an answer over more than one carrier names the count that stands pending (read it from `lares shore`), and a count that moved takes nothing.
 
-A terminal asks `Proceed? [y/N]`; a JSON call off a terminal needs `yes=true`, and `yes=true` approves nothing by itself. `face=N` answers a lit sibling's pending entry without wearing it.
+A terminal asks `Proceed? [y/N]`; a JSON call off a terminal needs `yes=true`, and `yes=true` approves nothing by itself. The answer acts on the worn face's shore; `lares wear N` turns the face first.
 
 <<~/ahu>>
 
@@ -35,14 +35,13 @@ A terminal asks `Proceed? [y/N]`; a JSON call off a terminal needs `yes=true`, a
 
 <<~ ahu slot=`#/takes`>>
 
-!! takes ~ uri · all · count · bag · face · yes
+!! takes ~ uri · all · count · bag · yes
 
 ```memetic-wikitext
 <<has entity=`arg` name=`uri` params=`takes/lar-address seat/1 as/<uri>… ~ one or more carriers a pending removal names`>>
 <<has entity=`arg` name=`all` params=`kind/switch ~ every pending entry of the named bag; rides count=`>>
 <<has entity=`arg` name=`count` params=`takes/number ~ the count that stands pending, read from lares shore; an answer over more than one carrier names it`>>
 <<has entity=`arg` name=`bag` params=`takes/bag-uri ~ narrow to one bag`>>
-<<has entity=`arg` name=`face` params=`takes/handle-index ~ a lit sibling's shore, by handle index`>>
 <<has entity=`arg` name=`yes` params=`kind/switch ~ name the intent for a call off a terminal; approves nothing by itself`>>
 ```
 
@@ -107,6 +106,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;4TQhWiNqmESU2adht-jXOXw3V92hOzbhxje6pJkbB1s`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;9vPLMhkJugc9KXqvjs6xHR0hb2k87U0otillSzGeAjY`>>
 
 <<^ code=`&#x0004;` to=`?`>>

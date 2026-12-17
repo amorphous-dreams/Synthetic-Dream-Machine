@@ -1,7 +1,7 @@
 /**
  * lares shore — a person's answers at the disk shore.
  *
- *   lares shore [list] [face=N]                         what pends for a hand (a lit sibling's shore by its face)
+ *   lares shore [list] [target=N]                       what pends for a hand (a lit sibling's shore by its face)
  *   lares shore restore (<uri>… | all=true count=<n>) [bag=<bagUri>] [yes=true]
  *   lares shore remove  (<uri>… | all=true count=<n>) [bag=<bagUri>] [yes=true]
  *   lares shore flush
@@ -37,9 +37,11 @@
  * wrote, what it could not and why (`askShoreFlush`). It takes nothing and asks no confirmation. Exit: 0 every island wrote what
  * it owed · 4 a carrier stayed unwritten · 3 an island, or the vessel, could not answer.
  *
- * `face=N` names a LIT SIBLING's shore: every lit face projects under its own root through its own projector in the daemon
- * island, so `list`, `restore` and `remove` read and answer that face's pending removals without wearing it. A face that
- * stands no projection refuses `face-unprojected`. `settle` and `flush` read no face, so each refuses `face=` as usage.
+ * THE WORN FACE REACHES (lar:///ha.ka.ba/memory/rulings/the-worn-face-is-the-default-reach): `restore`, `remove` and
+ * `settle` answer the worn face's shore, and `lares wear N` turns the face first. `list target=N` READS a lit sibling's shore:
+ * every lit face projects under its own root through its own projector in the daemon island, so the list reads that face's
+ * pending removals without wearing it. A face that stands no projection refuses `face-unprojected`; every other act refuses
+ * `target=` as usage.
  */
 
 import { createInterface } from "readline/promises";
@@ -57,8 +59,6 @@ import { otakiageLine, pendingReceipts, retirementLine, withRetiredBy, type Reti
 /** The acts this door carries. */
 export const SHORE_ACTS = ["list", "restore", "remove", "settle", "flush", "log"] as const;
 export type ShoreAct = (typeof SHORE_ACTS)[number];
-/** The acts a lit sibling's shore answers by its face (`face=N`); the rest read the worn face, or no face at all. */
-const FACE_ACTS: ReadonlySet<ShoreAct> = new Set(["list", "restore", "remove"]);
 
 /** A refusal ends with the door's lines, drawn from the carriers (`lares help shore` prints the same). */
 function printUsage(): void {
@@ -68,13 +68,14 @@ function printUsage(): void {
 /** The args one act sends, or the usage fault that stops it. */
 export function shoreArgs(act: ShoreAct, args: ParsedArgs): { readonly args: Record<string, unknown> } | { readonly usage: string } {
   const bag = args.options["bag"];
-  const faceText = args.options["face"];
-  if (faceText !== undefined) {
-    if (!/^(?:0|[1-9][0-9]*)$/.test(faceText)) return { usage: `face= names a handle index (a whole number from 0); "${faceText}" names none` };
-    if (!FACE_ACTS.has(act) && act !== "settle") return { usage: `${act} takes no face=: only ${[...FACE_ACTS].join(", ")} reach a lit sibling's shore` };
+  const target = args.options["target"];
+  if (target !== undefined) {
+    if (act !== "list") return { usage: `${act} takes no target=: it answers the worn face's shore (\`lares wear N\` turns the face), and \`list target=N\` reads a lit sibling's` };
+    if (!/^h?(?:0|[1-9][0-9]*)$/.test(target)) return { usage: `target= names a lit face by handle index (2, or h2); "${target}" names none` };
   }
-  const withBag = { ...(bag ? { bag } : {}), ...(faceText !== undefined ? { face: Number(faceText) } : {}) };
-  if (act === "list") return { args: { op: "list", ...withBag } };
+  const withBag = bag ? { bag } : {};
+  // The vessel's shore verb keeps `face` on its wire: the projector a list reads.
+  if (act === "list") return { args: { op: "list", ...withBag, ...(target !== undefined ? { face: Number(target.replace(/^h/, "")) } : {}) } };
   if (act === "flush") return { args: { op: "flush" } };
   if (act === "log") return { args: { op: "log" } };
   if (act === "settle") {

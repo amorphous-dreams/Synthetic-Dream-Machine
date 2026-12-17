@@ -488,7 +488,7 @@ export async function answerShoreSeats(seats: ShoreSeats, args: Readonly<Record<
   const noShore = { ok: false, refusal: "no-disk-shore", why: "the daemon island mounts no disk projection" };
   if (args["face"] !== undefined) {
     const face = args["face"];
-    if (typeof face !== "number" || !Number.isSafeInteger(face) || face < 0) return { ok: false, op, refusal: "face-malformed", why: "`face` names a handle index (a whole number from 0): `lares shore face=2`" };
+    if (typeof face !== "number" || !Number.isSafeInteger(face) || face < 0) return { ok: false, op, refusal: "face-malformed", why: "`face` names a handle index (a whole number from 0): `lares shore list target=2`" };
     const { face: _face, ...rest } = args;
     const projector = face === seats.worn ? seats.own : seats.lit(face);
     if (projector === null) {

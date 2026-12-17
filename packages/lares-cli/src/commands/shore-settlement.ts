@@ -32,7 +32,7 @@ export function settlementPreview(entries: readonly Record<string, unknown>[], u
 export async function cmdShoreSettlement(args: ParsedArgs): Promise<number> {
   try {
     const did = await vesselDid();
-    const scope = JSON.stringify([did, args.options["face"] ?? "worn", args.options["bag"] ?? "all"]);
+    const scope = JSON.stringify([did, "worn", args.options["bag"] ?? "all"]);
     const h8 = sha256HexBytesSync(new TextEncoder().encode(scope)).slice(0, 8);
     const title = stageTitleOf(`state/shore-settlement/${h8}`);
     const call = async (name: string, a: Record<string, unknown>) => {
@@ -47,7 +47,7 @@ export async function cmdShoreSettlement(args: ParsedArgs): Promise<number> {
     const last = state.runs.at(-1);
     const prior = last?.entries.some(r => r.status !== "applied") ? last : null;
     const unobserved = prior ? prior.testimony === "unobserved" : args.options["settle"] === "unobserved";
-    const selected = { op: "list", ...(args.options["bag"] ? { bag: args.options["bag"] } : {}), ...(args.options["face"] !== undefined ? { face: Number(args.options["face"]) } : {}) };
+    const selected = { op: "list", ...(args.options["bag"] ? { bag: args.options["bag"] } : {}) };
     const listed = await readShoreList(a => askShore(a, did), selected);
     if (!listed.ok) throw new Error(`${listed.refusal}: ${listed.why}`);
     const preview = settlementPreview(listed.pending, unobserved);
@@ -92,7 +92,6 @@ export async function cmdShoreSettlement(args: ParsedArgs): Promise<number> {
         if (entry["island"] !== "wiki" && entry["island"] !== "daemon") return { status: "refused", reason: "journal-island-unread" };
         const answer = await askIsland(entry["island"] as ShoreIsland, {
           op: "settle-removal", bag: entry["bagId"], entry, unobserved,
-          ...(args.options["face"] !== undefined ? { face: Number(args.options["face"]) } : {}),
         }, did);
         return answer.ok ? { status: "applied" } : { status: "refused", reason: `${answer.refusal}: ${answer.why}` };
       },

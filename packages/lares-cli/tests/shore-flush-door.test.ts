@@ -9,8 +9,9 @@
  *   D3  the exit reads the reading: 0 every island wrote, 4 a carrier stayed unwritten, 3 an island could not answer or no
  *       vessel answered; none of them reads as usage (2).
  *   D4  the one frame rides the custody door, and no reach caveat rides the reading: no island stands outside it.
- *   D5  `face=N` names a lit sibling's shore: list and the answers carry the face, and the act reaches the daemon island
- *       alone (where every lit face's projector stands); a flush takes no face.
+ *   D5  `list target=N` reads a lit sibling's shore: the list and its answers carry the face on the wire, and the act reaches
+ *       the daemon island alone (where every lit face's projector stands); every other act answers the worn face's shore
+ *       and takes no target (rulings/the-worn-face-is-the-default-reach).
  */
 import { describe, expect, test } from "vitest";
 import { VERB_RESULT_KEY } from "@lararium/mesh/verb-tiddler";
@@ -18,7 +19,7 @@ import { askShore, askShoreFlush, shoreFlushExit } from "../src/shore-core.js";
 import { shoreArgs, SHORE_ACTS } from "../src/commands/shore.js";
 import type { CustodyDoorAnswer } from "../src/custody-door.js";
 import type { SubmitResult } from "../src/verb-result.js";
-import type { ParsedArgs } from "../src/parse-args.js";
+import { parseArgs, type ParsedArgs } from "../src/parse-args.js";
 
 const flushed = (island: string, written: string[], unwritten: Array<{ uri: string; state: string; why: string }> = []): Record<string, unknown> => ({
   island, answered: true,
@@ -74,12 +75,15 @@ describe("lares shore flush", () => {
     expect(Object.keys(reading).sort()).toEqual(["islands", "whole"]);
   });
 
-  test("RED D5 — `face=N` selects a sibling's shore; a flush takes no face", async () => {
-    expect(shoreArgs("list", parsed(["list"], { face: "2" }))).toEqual({ args: { op: "list", face: 2 } });
-    expect(shoreArgs("restore", parsed(["restore", "lar:///a/x"], { face: "1" }))).toEqual({ args: { op: "restore", uris: ["lar:///a/x"], face: 1 } });
-    expect(shoreArgs("list", parsed(["list"], { face: "h2" }))).toMatchObject({ usage: expect.stringMatching(/face= names a handle index/) });
-    expect(shoreArgs("flush", parsed(["flush"], { face: "2" }))).toMatchObject({ usage: expect.stringMatching(/flush takes no face=/) });
-    expect(shoreArgs("settle", parsed(["settle"], { bag: "b", face: "2" }))).toEqual({ args: { op: "settle", bag: "b", face: 2 } });
+  test("RED D5 — `list target=N` reads a sibling's shore; every act answers the worn face's and takes no target", async () => {
+    expect(shoreArgs("list", parsed(["list"], { target: "2" }))).toEqual({ args: { op: "list", face: 2 } });
+    expect(shoreArgs("list", parsed(["list"], { target: "h2" }))).toEqual({ args: { op: "list", face: 2 } });
+    expect(shoreArgs("list", parsed(["list"], { target: "two" }))).toMatchObject({ usage: expect.stringMatching(/target= names a lit face/) });
+    expect(shoreArgs("restore", parsed(["restore", "lar:///a/x"], { target: "1" }))).toMatchObject({ usage: expect.stringMatching(/restore takes no target=.*lares wear N/) });
+    expect(shoreArgs("restore", parsed(["restore", "lar:///a/x"]))).toEqual({ args: { op: "restore", uris: ["lar:///a/x"] } });
+    expect(shoreArgs("flush", parsed(["flush"], { target: "2" }))).toMatchObject({ usage: expect.stringMatching(/flush takes no target=/) });
+    expect(shoreArgs("settle", parsed(["settle"], { bag: "b" }))).toEqual({ args: { op: "settle", bag: "b" } });
+    expect(() => parseArgs(["shore", "list", "face=2"])).toThrow(/face-refused/);
     // The face's list reaches the daemon island alone, and each entry names its island.
     const asked: string[] = [];
     const run = async (name: string, args: Record<string, unknown>): Promise<SubmitResult> => {
