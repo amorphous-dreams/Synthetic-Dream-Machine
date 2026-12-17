@@ -16,7 +16,7 @@ import { radiusLock } from "../src/reality-tunnel/lock.js";
 import { briefLine, cmdTunnelDoor, externalLines, indexReader, itemsFor, liftedLines } from "../src/commands/tunnel-door.js";
 import { parseArgs } from "../src/parse-args.js";
 import {
-  claudeHook, codexHookHash, headLine, headPointer, jsonFloor, tomlHookForeign, jsonForeign, jsonIncludes, jsonListForeign, namesSeed, seedless, tomlHook, tomlHookTrust,
+  claudeHook, codexHookCommand, codexHookHash, headLine, headPointer, jsonFloor, tomlHookForeign, jsonForeign, jsonIncludes, jsonListForeign, namesSeed, seedless, tomlHook, tomlHookTrust,
 } from "../src/reality-tunnel/kinds.js";
 import { CARRIER, declared, homeItems, repoItems } from "../src/reality-tunnel/catalog.js";
 import { finalHash, judgeLoads, verifyLoads } from "../src/reality-tunnel/verify.js";
@@ -544,6 +544,42 @@ describe("the home radius", () => {
     expect((await tend(items(), l)).wrote).toEqual([]);
   });
 
+  it("codex.hum-*: a Codex body's exit and compaction seat the summoned hum scripts Claude's repo items name, `--summoned` riding the trusted command; a second tend writes nothing", async () => {
+    const d = declared(REPO);
+    const all = [...d.home, ...d.repo];
+    const twin = (id: string) => all.find((s) => s.id === id)!;
+    for (const [codex, claude] of [["codex.hum-exit", "claude.hum-exit"], ["codex.hum-compaction", "claude.hum-compaction"]] as const) {
+      expect(String(twin(codex)["script"]).endsWith(`/${String(twin(claude)["script"])}`), codex).toBe(true);
+      expect(twin(codex)["event"], codex).toBe(twin(claude)["event"]);
+      expect(String(twin(claude)["command"])).toMatch(/ --summoned$/);
+    }
+    const root = clone();
+    const h = homes();
+    const l = ledger();
+    const items = () => homeItems({ repo: root, homes: h, mcp: MCP, claudeCli: false }).filter((i) => /^codex\.hum-/.test(i.id));
+    expect(items()).toHaveLength(2);
+    expect(read(items(), l).map((x) => x.state), "an unseated hum reads as drift the tend cures").toEqual(["drift", "drift"]);
+    await tend(items(), l);
+    const parsed = (await import("smol-toml")).parse(readFileSync(join(h.native, ".codex/config.toml"), "utf8")) as { hooks: Record<string, unknown> & { state: Record<string, { trusted_hash: string }> } };
+    for (const [event, key, script] of [["SessionEnd", "session_end", "lares-hum-hook.mjs"], ["PostCompact", "post_compact", "lares-postcompact-hook.mjs"]] as const) {
+      const hook = (parsed.hooks[event] as Array<{ hooks: Array<{ command: string; timeout: number }> }>)[0]!.hooks[0]!;
+      expect(hook.command).toContain(`/packages/lares-cli/.claude-plugin/hooks/${script}`);
+      expect(hook.command).toMatch(/exec node "\$H" --summoned$/);
+      expect(hook.timeout).toBe(10);
+      const hash = codexHookHash(event, hook.command, 10);
+      expect(parsed.hooks.state[`${join(h.native, ".codex/config.toml")}:${key}:0:0`]!.trusted_hash).toBe(hash);
+      expect(parsed.hooks.state[`/home/forge/.codex/config.toml:${key}:0:0`]!.trusted_hash).toBe(hash);
+    }
+    expect(read(items(), l).map((x) => x.state)).toEqual(["aligned", "aligned"]);
+    expect((await tend(items(), l)).wrote).toEqual([]);
+  });
+
+  it("toml-hook args ride as plain words: a shell character refuses by name", () => {
+    expect(codexHookCommand("/r/h.mjs", "../h.mjs", ["--summoned"])).toMatch(/exec node "\$H" --summoned$/);
+    expect(codexHookCommand("/r/h.mjs", "../h.mjs")).toMatch(/exec node "\$H"$/);
+    expect(() => codexHookCommand("/r/h.mjs", "../h.mjs", ["--x; rm -rf /"])).toThrow(/shell character/);
+  });
+
   it("copilot hooks: one wake and the hearing seat in Copilot's hook file, each command naming its event since Copilot hands none", async () => {
     const root = clone();
     const h = homes();
@@ -910,8 +946,9 @@ describe("the home radius", () => {
     await tend(homeItems({ repo: root, homes: h, mcp: MCP, claudeCli: false }), l);
     // Every hand takes the same hospitality: Copilot's hook file holds the declared wake and hearing alone.
     expect(Object.keys(JSON.parse(readFileSync(join(h.native, ".copilot/hooks/lares.json"), "utf8")).hooks).sort()).toEqual(["postToolUse", "sessionStart", "userPromptSubmitted"]);
-    // Codex takes the declared wake (codex.om-hook), the hearing (codex.hear-*) and their trust records; no other hook appears.
-    expect(readFileSync(join(h.native, ".codex/config.toml"), "utf8")).not.toMatch(/hooks\.(?!PreToolUse|SessionStart|PostToolUse|UserPromptSubmit|Stop|state\.)/);
+    // Codex takes the declared wake (codex.om-hook), the hearing (codex.hear-*), the hum (codex.hum-*) and their trust records; no
+    // other hook appears.
+    expect(readFileSync(join(h.native, ".codex/config.toml"), "utf8")).not.toMatch(/hooks\.(?!PreToolUse|SessionStart|PostToolUse|UserPromptSubmit|Stop|SessionEnd|PostCompact|state\.)/);
   });
 
   it("Codex: a block that shares an undeclared house hook with another command reads foreign, never stripped", () => {

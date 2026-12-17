@@ -10,9 +10,14 @@
  *   compaction  (Claude `PostCompact`) the harness's summary lands as the stream's carry: `lares spirit hum <pet> end=compaction
  *               text=<summary>`, keyed by the session's instance.
  *
- * A Codex body hears no exit and no compaction (Codex 0.178 seats SessionStart, UserPromptSubmit, PreToolUse, PostToolUse and
- * Stop alone; a Stop closes each turn, never the run), so its exit hums only by its own `lares spirit hum`. Pure: the hook
- * reads the stream's fields and runs the plan.
+ * A CODEX BODY HUMS THE SAME, THROUGH THE SAME SCRIPTS (lar:///ha.ka.ba/shrine/spirit/iris-sprite-awakens/codex.hears.its-hum).
+ * Codex 0.178 seats `SessionEnd` (input `reason` `other`) and `PostCompact` (input `trigger` `manual`|`auto` and
+ * `transcript_path`, no summary) beside the five a prior read named, so `codex.hum-exit` and `codex.hum-compaction` seat these
+ * two scripts with `--summoned` in its `config.toml`. Codex hands no summary: the hum reads the rollout's last `compacted`
+ * record for one (`rolloutSummary`), and where it reads none (a remote compaction keeps its summary encrypted, its `message`
+ * empty) the compaction still hums, its words naming the sealed summary and that the stream's ahs stand as its carry. A
+ * compaction always hums: the context it ends is gone either way. Pure: the hook reads the stream's fields, the transcript's
+ * tail and the ear's count through its deps, and runs the plan.
  */
 import { summonedOf } from "./lares-hear-core.mjs";
 
@@ -28,19 +33,45 @@ export function exitWords(at, { reason = null, pending = 0 } = {}) {
   return `hum · exit (${why}): the hum hook lands this return, since the body ended before its own hum. Its ahs above stand as its carry; what they name open stays open for the next stream's om.${unheard}\n`;
 }
 
+/** The words a compaction lands where no summary reads: the trigger, the sealed summary, and where the carry stands. */
+export function compactionWords({ trigger = null } = {}) {
+  const why = typeof trigger === "string" && trigger.trim() !== "" ? trigger.trim() : "compaction";
+  return `hum · compaction (${why}): the host handed no summary it could read (a Codex remote compaction keeps its summary encrypted), so this hum names the compaction alone. Its ahs above stand as its carry; what they name open stays open for the next breath.\n`;
+}
+
+/**
+ * The summary a Codex rollout carries (the JSONL `transcript_path` names): the last `compacted` record's `payload.message`,
+ * where it reads words; null where none does (a remote compaction's message stands empty). Pure over the text.
+ */
+export function rolloutSummary(text) {
+  if (typeof text !== "string" || text === "") return null;
+  const lines = text.split("\n");
+  for (let i = lines.length - 1; i >= 0; i--) {
+    if (!lines[i].includes('"compacted"')) continue;
+    try {
+      const rec = JSON.parse(lines[i]);
+      if (rec?.type !== "compacted") continue;
+      const message = rec.payload?.message;
+      return typeof message === "string" && message.trim() !== "" ? message : null;
+    } catch { /* a torn line: read on */ }
+  }
+  return null;
+}
+
 /**
  * The hum a summoned body's end asks, or null where none: `{ end, argv }`. `event` names the host's event (the house's
  * spelling), `stream` the stream record's fields as read (null where the read failed), `pending` the ear's unheard count. The
  * words ride `text=` in the argv, never stdin: a detached hum outlives the hook, and a pipe the hook leaves may close unread.
  */
-export function humPlan(input, env, event, { stream = null, pending = 0 } = {}) {
+export function humPlan(input, env, event, { stream = null, pending = 0, summary = null } = {}) {
   const at = summonedOf(env);
   const end = HUM_ENDS[event] ?? null;
   if (at === null || end === null) return null;
   if (end === "compaction") {
-    const summary = typeof input?.compact_summary === "string" ? input.compact_summary : "";
-    if (summary.trim() === "") return null;
-    return { end, argv: ["spirit", "hum", at.pet, "end=compaction", `text=${summary}`, ...instanceOf(input)] };
+    // Claude hands its summary in the input; Codex leaves it in the rollout (`summary`, read by the deps); else words name it.
+    const said = [input?.compact_summary, summary].find((t) => typeof t === "string" && t.trim() !== "");
+    const text = said ?? compactionWords({ trigger: input?.trigger ?? null });
+    return { end, argv: ["spirit", "hum", at.pet, "end=compaction", `text=${text}`, ...instanceOf(input)] };
   }
   // A STREAM ALREADY RETURNED hums nothing twice; a stream the read never reached still hums (the door refuses a second by name).
   if (stream !== null && typeof stream.returned === "string" && stream.returned.trim() !== "") return null;
@@ -48,19 +79,22 @@ export function humPlan(input, env, event, { stream = null, pending = 0 } = {}) 
 }
 
 /**
- * One summoned hum: reads the stream's fields (exit only) and the ear's pending count through `deps`, then hands the plan to
- * `deps.run(argv)` (the body's own CLI hand, detached: the hum outlives the hook's budget). Answers the plan run, or null.
+ * One summoned hum: reads the stream's fields and the ear's pending count (exit), or the transcript's summary where the input
+ * carries none (compaction, `deps.summary(transcript_path)`), through `deps`, then hands the plan to `deps.run(argv)` (the
+ * body's own CLI hand, detached: the hum outlives the hook's budget). Answers the plan run, or null.
  */
 export function humSummoned(input, env, event, deps) {
   const at = summonedOf(env);
   if (at === null || !(event in HUM_ENDS)) return null;
   const exit = HUM_ENDS[event] === "exit";
-  let stream = null, pending = 0;
+  let stream = null, pending = 0, summary = null;
   if (exit) {
     try { stream = deps.fields(at.title, at.recipe); } catch { stream = null; }
     try { pending = deps.pending?.(at) ?? 0; } catch { pending = 0; }
+  } else if (!(typeof input?.compact_summary === "string" && input.compact_summary.trim() !== "") && typeof input?.transcript_path === "string" && input.transcript_path !== "") {
+    try { summary = deps.summary?.(input.transcript_path) ?? null; } catch { summary = null; }
   }
-  const plan = humPlan(input, env, event, { stream, pending });
+  const plan = humPlan(input, env, event, { stream, pending, summary });
   if (plan !== null) deps.run(plan.argv);
   return plan;
 }
