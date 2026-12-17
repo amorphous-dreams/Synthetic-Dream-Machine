@@ -10,7 +10,7 @@ import { describe, test, expect, beforeAll } from "vitest";
 import { stampCarrier } from "@lararium/memetic-frame";
 import { CARRIER_TYPE } from "@lararium/mesh/carrier-type";
 import { SHRINE_SLOTS, shrineSlotBody, shrineSource } from "@lararium/mesh/spirit-shrine";
-import { UNFOLD_OPEN, UNFOLD_RANKS, cardRenderCommand, faceBound, narrowerRank, recordCommand, shellWord, slotCommand, unfoldCall, unfoldRank, wholeCommand } from "@lararium/mesh/spirit-unfold";
+import { UNFOLD_OPEN, UNFOLD_RANKS, cardRenderCommand, narrowerRank, recordCommand, shellWord, slotCommand, unfoldCall, unfoldRank, wholeCommand } from "@lararium/mesh/spirit-unfold";
 import { commandLine, foldCarrier } from "../src/carrier-fold.js";
 import { memeticWikitextDeserializer } from "../src/deserializer.js";
 import { normalizeMemeSource } from "../src/meme-normalize.js";
@@ -58,7 +58,7 @@ describe.skipIf(wikiSkip)(`a spirit folds as a carrier by aperture${skipNote}`, 
   }, 60_000);
   /** The render `wiki-render` gives a span: the global import, then the span, as plain text. */
   const r = (span: string): string => e.wiki.renderText("text/plain", "text/vnd.tiddlywiki", GLOBAL_IMPORT + span);
-  const unfold = (pet: string, aperture: string, face?: string): string => r(unfoldCall(pet, aperture, face)!);
+  const unfold = (pet: string, aperture: string): string => r(unfoldCall(pet, aperture)!);
 
   test("CONTROL — the seeded shrine recomposes to the carrier the door landed", () => {
     expect(e.wiki.filterTiddlers(`[[${SHRINE}]meme-project[mem]]`)).toEqual([CARRIER]);
@@ -124,10 +124,11 @@ describe.skipIf(wikiSkip)(`a spirit folds as a carrier by aperture${skipNote}`, 
     expect(commandsIn(text)).toEqual([]);
   });
 
-  test("a face named on the call rides every command", () => {
-    const text = unfold("verb-wright", "pulse", "1");
-    expect(commandsIn(text)).toEqual(SLOTS.map((slot) => slotCommand(SHRINE, slot, "1")));
-    expect(text).toContain(commandLine(wholeCommand(SHRINE, "1")));
+  test("no command a fold hands back names a face: each reads the worn face's wiki when it runs", () => {
+    const text = unfold("verb-wright", "pulse");
+    expect(commandsIn(text)).toEqual(SLOTS.map((slot) => slotCommand(SHRINE, slot)));
+    expect(text).toContain(commandLine(wholeCommand(SHRINE)));
+    expect(text).not.toContain("face=");
   });
 
   test("RED: a shrine whose pet a lone card still names folds the shrine alone: no spirit-card/ or mask-card/ seat rides its lead", () => {
@@ -145,10 +146,10 @@ describe.skipIf(wikiSkip)(`a spirit folds as a carrier by aperture${skipNote}`, 
   });
 
   test("meme-fold folds any carrier by the slots its operand opens, and any plain record as a carrier", () => {
-    const [folded] = e.wiki.filterTiddlers(`[[${SHRINE}]meme-fold[#/kulana #/streams],[1]]`);
+    const [folded] = e.wiki.filterTiddlers(`[[${SHRINE}]meme-fold[#/kulana #/streams]]`);
     canonical(folded!);
     expect(folded).toContain(carrierSlotText(CARRIER, "#/kulana")!);
-    expect(commandsIn(folded!)).toEqual(SLOTS.filter((slot) => !["#/kulana", "#/streams"].includes(slot)).map((slot) => slotCommand(SHRINE, slot, "1")));
+    expect(commandsIn(folded!)).toEqual(SLOTS.filter((slot) => !["#/kulana", "#/streams"].includes(slot)).map((slot) => slotCommand(SHRINE, slot)));
     expect(commandsIn(e.wiki.filterTiddlers(`[[${SHRINE}]meme-fold[*]]`)[0]!)).toEqual([]);
     expect(commandsIn(e.wiki.filterTiddlers(`[[${SHRINE}#/kulana]meme-fold[]]`)[0]!)).toEqual(SLOTS.map((slot) => slotCommand(SHRINE, slot)));
 
@@ -158,7 +159,7 @@ describe.skipIf(wikiSkip)(`a spirit folds as a carrier by aperture${skipNote}`, 
     const [message] = e.wiki.filterTiddlers(`[[${HANDBACK}]meme-fold[],[1]]`);
     canonical(message!);
     expect(message).toMatch(/^instance\s+= "s-1"$/m);
-    expect(message).toContain(`<<~ has name=\`${HANDBACK}\` params=\`bytes/${new TextEncoder().encode(report).length} ~ the return of instance s-1\`>>\n\n\`${recordCommand(HANDBACK, "1")}\``);
+    expect(message).toContain(`<<~ has name=\`${HANDBACK}\` params=\`bytes/${new TextEncoder().encode(report).length} ~ the return of instance s-1\`>>\n\n\`${recordCommand(HANDBACK)}\``);
     expect(message).not.toContain("line 7 of a long report");
     expect(e.wiki.filterTiddlers("[[lar:///nobody.stands.here]meme-fold[]]")).toEqual([]);
   });
@@ -190,8 +191,8 @@ describe("the fold's pure core", () => {
 
   test("the call a door sends names the rank and the face, and a malformed word answers none", () => {
     expect(unfoldCall("verb-wright", "10/measure")).toBe('<<spirit-unfold pet:"verb-wright" aperture:"measure">>');
-    expect(unfoldCall("verb-wright", "pulse", "1")).toBe('<<spirit-unfold pet:"verb-wright" aperture:"pulse" face:"1">>');
-    expect([unfoldCall("Bad Name", "beat"), unfoldCall("verb-wright", "wide"), unfoldCall("verb-wright", "beat", "a b")]).toEqual([null, null, null]);
+    expect(unfoldCall("verb-wright", "pulse")).toBe('<<spirit-unfold pet:"verb-wright" aperture:"pulse">>');
+    expect([unfoldCall("Bad Name", "beat"), unfoldCall("verb-wright", "wide")]).toEqual([null, null]);
   });
 
   test("every printed command quotes a word a shell would split or expand", () => {
@@ -200,9 +201,9 @@ describe("the fold's pure core", () => {
     const wild = "A title; rm -rf $HOME `id` it's";
     const quoted = `'A title; rm -rf $HOME \`id\` it'\\''s'`;
     expect(shellWord(wild)).toBe(quoted);
-    expect([recordCommand(wild), wholeCommand(wild, "1"), slotCommand(wild, "#/x"), cardRenderCommand(wild)]).toEqual([
+    expect([recordCommand(wild), wholeCommand(wild), slotCommand(wild, "#/x"), cardRenderCommand(wild)]).toEqual([
       `lares get title=${quoted} recipe=default`,
-      `lares get title=${quoted} recipe=default face=1 aperture=arc`,
+      `lares get title=${quoted} recipe=default aperture=arc`,
       `lares get title=${quoted} recipe=default slot='#/x' aperture=arc`,
       `lares wiki render ${quoted} recipe=default form=text`,
     ]);
@@ -216,15 +217,5 @@ describe("the fold's pure core", () => {
     expect(folded).toContain("`unfold #/streams`");
     expect(foldCarrier(CARRIER, { open: () => true, buttons: () => [] })).toBe(CARRIER);
     expect(foldCarrier("plain words", { open: () => false, buttons: () => [] })).toBe("plain words");
-  });
-});
-
-describe("faceBound: a wake's handed commands keep naming the face that answered (plan/companion-context S3)", () => {
-  test("the face joins each spirit command after its pet (--face), each call's recipe=default naming none (face=N) and each door's --recipe default; a bound command stays as it stands", () => {
-    const text = "Return: lares spirit hum lares-alpha instance=s-1\n"
-      + `${slotCommand("lar:///x", "#/kulana", "1")} · lares get title=lar:///y recipe=default aperture=arc · lares wiki render lar:///z recipe=default form=text · \`lares spirit hum lares-alpha\`, lares spirit om lares-alpha face=1`;
-    expect(faceBound(text, 1)).toBe("Return: lares spirit hum lares-alpha face=1 instance=s-1\n"
-      + `${slotCommand("lar:///x", "#/kulana", "1")} · lares get title=lar:///y recipe=default face=1 aperture=arc · lares wiki render lar:///z recipe=default face=1 form=text · \`lares spirit hum lares-alpha face=1\`, lares spirit om lares-alpha face=1`);
-    expect(faceBound(text, null)).toBe(text);
   });
 });

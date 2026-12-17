@@ -1,0 +1,101 @@
+<<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>
+
+<<^ code=`&#x0001;` from=`?` to=`lar:///ha.ka.ba/lares/api/pono/oracle-record`>>
+<<^ code=`&#x0002;`>>
+
+```toml meta
+cacheable = true
+role      = "the oracle cast record: ground, question, figure, readings, which the house fills at the throw where a seat's loop reaches from orient to decide"
+tags      = ["lar:///ha.ka.ba/lares/api/pono/meme"]
+title     = "lar:///ha.ka.ba/lares/api/pono/oracle-record"
+type      = "text/memetic-wikitext+tiddlywiki"
+uri-path  = "ha.ka.ba/lares/api/pono/oracle-record"
+```
+
+<<~ kanawai uri=`lar:///ha.ka.ba/lares/ref/RFC-2119`>>
+
+<<~ ahu slot=`#/head`>>
+
+! Oracle Cast ~ the instrument the loop calls
+
+A cast records one consultation. A seat reaches for it where orient meets decide in its own OODA-HA loop (noosphere-boot #/ooda-ha): it gathers its uncertainty into ONE query and throws, the house writes the record, and the seat collides the readings with its own and carries the loop on in its turn. The record follows the oracle's order:
+
+* `#/ground` ~ the records, hashes and branches the seat stood on when it asked;
+* `#/question` ~ the gathered uncertainty, ending in its one query;
+* `#/figure` ~ the throw: lines bottom first, hexagram, changing lines, relating figure, entropy;
+* `#/readings` ~ every reading the shelf holds for the figure, each distinct text quoted once with every source's credit.
+
+The house writes the record once, at the throw. The throw stands, the reading stays open: the coins collide with the seat's uncertainty and decide nothing.
+
+The operator approved the cast model (2026-11-26, trued 2026-12-17). The names of the pulls and the moves stay candidate until the operator rules them. The affordance `lar:///library.oracle.speaks` calls `#/record` from its carrier (`lar:///library.oracle.speaks`), whatever oracle its shelf names.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/record`>>
+
+!! record ~ ground · question · figure · readings
+
+```memetic-wikitext
+<<has entity=`slot` name=`#/ground` params=`fills/ground ~ the records, hashes and branches the seat stood on when it asked`>>
+<<has entity=`slot` name=`#/question` params=`fills/uncertain ~ the uncertainty the seat gathered, ending in its ONE query`>>
+<<has entity=`slot` name=`#/figure` params=`fills/figure ~ the throw: lines bottom first, hexagram, changing lines, relating figure, entropy`>>
+<<has entity=`slot` name=`#/readings` params=`fills/readings ~ every reading the shelf holds for the figure, each source credited`>>
+```
+
+''Fills.'' `fills/ground` takes the ask's `ground=` pointers, `fills/uncertain` the ask's `uncertain=` words with its query, `fills/figure` the throw's facts, `fills/readings` every reading the wiki holds, each distinct text quoted once with every source's credit beneath it. A slot the ask left empty stays out of the record. `#/record` carries the shape of the record an act lands, as every affordance carrier declares it (api/pono/affordance#/record).
+
+The house lands the record once at the throw. The asking's id hashes asker, query, nonce, seed and coins, so the same query replays the standing cast; a replay names the uncertainty the record kept and never rewrites it.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/pulls`>>
+
+!! pulls ~ Re-roll · Idle · Stall · Confirm · Abdicate · Rote (candidate names)
+
+Asking an oracle threatens agency in a small, safe way, so the procedure provokes the shapes of the morale-failure states (fight, flight, freeze, fawn, flop). A seat feels no threat; its generation carries attractors of the same shapes. The seat's talk-out names the pull that tugs, as the turn frame's open ward does.
+
+```memetic-wikitext
+<<has entity=`pull` name=`Re-roll` params=`shape/fight tell/asks-again-until-the-coins-agree`>>
+<<has entity=`pull` name=`Idle` params=`shape/flight tell/caution-read-as-leave-to-do-nothing`>>
+<<has entity=`pull` name=`Stall` params=`shape/freeze tell/a-hold-with-no-reason-and-no-return`>>
+<<has entity=`pull` name=`Confirm` params=`shape/fawn tell/the-throw-read-as-endorsing-what-someone-already-wanted`>>
+<<has entity=`pull` name=`Abdicate` params=`shape/flop tell/the-coins-left-to-choose`>>
+<<has entity=`pull` name=`Rote` params=`shape/the-procedure-itself tell/a-fork-manufactured-to-feed-the-timer`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/moves`>>
+
+!! moves ~ Lol · Leap · Lean · Lodge · Land · * (candidate names)
+
+Each move answers a pull by choice. The seat's talk-out names the move; its turn takes it.
+
+```memetic-wikitext
+<<has entity=`move` name=`Lol` params=`answers/Re-roll plain/play ~ the throw stands and the seat laughs with it`>>
+<<has entity=`move` name=`Leap` params=`answers/Idle plain/go ~ toward the strange vector`>>
+<<has entity=`move` name=`Lean` params=`answers/Stall plain/act ~ take the standing lean; a lean toward waiting names its re-entry key (Let), or it reads as Stall`>>
+<<has entity=`move` name=`Lodge` params=`answers/Confirm plain/ask ~ lodge the disagreement with its owner: a kue in a hoike, or a question to the deciding hand`>>
+<<has entity=`move` name=`Land` params=`answers/Abdicate plain/own ~ make the choice real in the record`>>
+<<has entity=`move` name=`*` params=`answers/any ~ a vector the five never name`>>
+```
+
+Rote takes no move but one: say so, and let the throw seed free talk.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/edges`>>
+
+!! edges ~ seed · oracle · e-jing · affordance
+
+<<~ loulou uri=`lar:///ha.ka.ba/lares/api/noosphere-boot#/ooda-ha`>>
+<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/oracle`>>
+<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/record`>>
+<<~ loulou uri=`lar:///library.oracle.speaks`>>
+<<~ loulou uri=`lar:///ha.ka.ba/lares/library/oracles/e-jing/index`>>
+
+<<~/ahu>>
+
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;DkKktkUm-wKzm7q3nN9U6rAcYSKUkJ6N_0GQ7bN8YK8`>>
+
+<<^ code=`&#x0004;` to=`?`>>

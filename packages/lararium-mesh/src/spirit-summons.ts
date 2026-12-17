@@ -205,7 +205,7 @@ export const SUMMONS_PLACE = "forge-node" as const;
 /** The stream's address as the launch carries it. */
 export const launchStreamAddress = (launch: Pick<SummonLaunch, "pet" | "bearing">): string => streamAddressOf(launchStream(launch), SUMMONS_ISLAND);
 /** The one line a launch cap carries for this launch, spoken from the stream's address (the act rides the stream, never the line). */
-export const wakeLine = (launch: SummonLaunch): string => wakeLineOf({ to: launch.pet, stream: launchStreamAddress(launch), face: launch.face });
+export const wakeLine = (launch: SummonLaunch): string => wakeLineOf({ to: launch.pet, stream: launchStreamAddress(launch) });
 
 /**
  * THE MSG FIELDS A SUMMONS LANDS ON ITS STREAM (lar:///ha.ka.ba/memory/rulings/one-msg-shape): `msg-to` the stream's own address

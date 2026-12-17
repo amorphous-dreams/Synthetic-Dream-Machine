@@ -12,7 +12,7 @@ import { door, faceAnswered, openOwed, closeOwed } from "./door.js";
 import { INSTANCE_ID, LINEAGE_FIELDS, PRECOMPACT_CARD_CHARS, SLUG_CHARS, SPIRIT_RECIPE, SPIRIT_SOURCES, SpiritRefusal, TRUE_UP_EVERY, OM_CAP_CHARS, advisoryLine, attentionLines, attentionTitles, carryFilter, carryTiddlers, digestOf, namesTitleIn, omText, rawSlug, shq, slotDigest, starterText, testimonyLines, titleSlug, cardField, type SpiritCarry, type SpiritRecord, type SpiritTiddler, type SpiritSource } from "@lararium/mesh/spirit-shrine";
 
 import { INTENT_SLOT, KULANA_SLOT, STACK_SLOT, profilesOf, spiritOf, stackBody, stackLine, stackOf } from "@lararium/mesh/spirit-stack";
-import { WAKING_CARD_URI, faceBound, type WakingSeat, type WakingStream } from "@lararium/mesh/spirit-unfold";
+import { WAKING_CARD_URI, type WakingSeat, type WakingStream } from "@lararium/mesh/spirit-unfold";
 
 
 
@@ -127,10 +127,9 @@ async function om(args: ParsedArgs, ctx: C): Promise<number> {
   const instance = named ?? summoned?.tag.instance ?? null;
   const title = typeof args.options["title"] === "string" ? args.options["title"] : null;
   const seated = await resolveRecord(args, "om", given, true);
-  // THE WAKE BINDS TO THE FACE THAT ANSWERED IT: the fold and every command om hands back name it (`face=N`), so after the
-  // operator turns the mount this instance's next call still lands under the face it woke under (plan/companion-context #/4).
-  const bind = (text: string): string => faceBound(text, faceAnswered());
-  const bound: FoldAsk = { ...ask, face: ask.face ?? (faceAnswered() === null ? null : String(faceAnswered())) };
+  // THE WORN FACE REACHES BY DEFAULT (rulings/the-worn-face-is-the-default-reach): every command om hands back names no face, so
+  // each call lands in the wiki of whichever face the house wears when it runs; `lares wear` alone turns the reach.
+  const bound: FoldAsk = ask;
   const faced = faceAnswered() === null ? {} : { face: faceAnswered() };
   // The session's own counter decides held (`held=true`); no record orders instances.
   const held = args.flags["held"] === true ? "held" : instance === null ? null : "fresh";
@@ -145,10 +144,10 @@ async function om(args: ParsedArgs, ctx: C): Promise<number> {
     if (foundedNow) await foundedRecord(args, ctx, "om", pet);
     // THE SAME CARD A SEATED PET READS: the template renders for a pet with no record too, its empty states naming each next move;
     // only a wiki holding no template reads the weave alone.
-    const startCard = source === "precompact" ? null : await cardOfWake(args, pet, pet, cardRank, bound.face, null, summoned?.stream ?? null, seat);
-    const weave: Weave | null = startCard !== null ? { rank: startCard.weave, text: startCard.text, folded: true } : source === "precompact" ? null : await weaveOf(args, bound.rank, bound.face);
+    const startCard = source === "precompact" ? null : await cardOfWake(args, pet, pet, cardRank, null, summoned?.stream ?? null, seat);
+    const weave: Weave | null = startCard !== null ? { rank: startCard.weave, text: startCard.text, folded: true } : source === "precompact" ? null : await weaveOf(args, bound.rank);
     const foundedLine = foundedNow ? `Lares spirit om · ${pet}: this wake founded the starter shrine at ${spiritOf(pet)}; its slots hold their prompts, and \`lares spirit ah ${pet} slot=<slot> text=<words>\` answers each.` : null;
-    const text = source === "precompact" ? "" : bind([summoned !== null && startCard === null ? streamFallback(summoned.stream) : null, turn.line, weave!.text, foundedLine, starterText(pet)].flatMap((l) => (l === null ? [] : [l])).join("\n\n"));
+    const text = source === "precompact" ? "" : ([summoned !== null && startCard === null ? streamFallback(summoned.stream) : null, turn.line, weave!.text, foundedLine, starterText(pet)].flatMap((l) => (l === null ? [] : [l])).join("\n\n"));
     emit(args, { ok: true, data: { pet, starter: true, ...(foundedNow ? { founded: true } : {}), ...(weave === null ? {} : weaveData(weave)), ...(startCard === null ? {} : { card: { uri: WAKING_CARD_URI, aperture: cardRank } }), ...(turn.starter !== null ? { offer: true } : {}), source, every: TRUE_UP_EVERY, chars: text.length, text }, human: () => console.log(text) });
     return 0;
   }
@@ -163,7 +162,7 @@ async function om(args: ParsedArgs, ctx: C): Promise<number> {
   const stack = stackOf(rec.fields);
   const data = { pet, uri: rec.uri, kind: rec.kind, profiles: profilesOf(stack), stack: stack.map((h) => ({ cap: h.cap, value: h.value, tagged: h.tagged })), base: rec.base, spiritId: key, every: rec.every, budgets: rec.budgets, source, ...faced, ...(turn.to !== null ? { turnedFrom: given } : {}), ...(owedStamps.length > 0 ? { owed: owedStamps } : {}) };
   if (source === "resume") {
-    const text = bind(`Lares spirit om · ${pet}: this instance resumes; the card reads ${digestOf(rec.base).slice(7, 19)} now, and an earlier wake may read stale: lares spirit om ${pet}`);
+    const text = (`Lares spirit om · ${pet}: this instance resumes; the card reads ${digestOf(rec.base).slice(7, 19)} now, and an earlier wake may read stale: lares spirit om ${pet}`);
     emit(args, { ok: true, data: { ...data, chars: text.length, text }, human: () => console.log(text) });
     return 0;
   }
@@ -188,7 +187,6 @@ async function om(args: ParsedArgs, ctx: C): Promise<number> {
       ? `You wake as a fork: another instance may still wear ${pet}, and both write the one card: additions merge, and a whole-slot clash lands both versions for hum to settle.`
       : null,
   ].flatMap((l) => (l === null ? [] : [l])).join("\n") || null;
-  const worn = faceAnswered() === null ? null : `worn: h${faceAnswered()} · every command below names face=${faceAnswered()}, so a turn of the mount leaves this instance under the face it woke under`;
   const open = await readSlot(args, "om", rec, KULANA_SLOT);
   const attention = await attentionUnfold(args, rec);
   // Each slot's digest, the view this instance woke on: a whole-slot write names its slot's as base=, so a sibling's write since reads.
@@ -210,19 +208,18 @@ async function om(args: ParsedArgs, ctx: C): Promise<number> {
   if (clues !== null) testimony.push(clues);
   // THE WAKE READS THE SHRINE AS A FOLDED CARRIER, whole under the cap: the testimony and the doors ride past its release, so the
   // whole text parses as one canonical carrier. A hand naming its aperture reads past the cap.
-  // The face each handed command carries rides inside the room the cap leaves.
   // The weave folds at the rank the wake asked, and its bytes come out of the room the card's fold may take.
   // THE CARD FIRST: where the canon template stands, one render carries the weave, identity, acts, comms, landing, floor, grant
   // and close, so the line-by-line reads below stay unread.
   // The familiar's course: the grounds its #/intent names, each read whole in the card at arc.
   const course = seat === "familiar" ? attentionTitles((await readSlot(args, "om", rec, INTENT_SLOT))?.body ?? "") : null;
-  const card = await cardOfWake(args, pet, stream, cardRank, bound.face, holderEntries(stack), summoned?.stream ?? null, seat, course);
+  const card = await cardOfWake(args, pet, stream, cardRank, holderEntries(stack), summoned?.stream ?? null, seat, course);
   // EVERY CARD LEADS: an arm's carries the stream's orders, its words and the breath it owes; the familiar's carries its seat, its
   // shrine whole and its course. It rides first, inside every hook's cut, ahead of the folded carrier.
-  const leadText = [worn, card?.text ?? (summoned === null ? null : streamFallback(summoned.stream)), lead].filter((l): l is string => l !== null).join("\n\n") || null;
+  const leadText = [card?.text ?? (summoned === null ? null : streamFallback(summoned.stream)), lead].filter((l): l is string => l !== null).join("\n\n") || null;
   // The card speaks the cap and stack holders itself (its holders procedure); a wake with no card carries the stack as the has line.
   if (card === null) testimony.splice(stackAt, 0, `The stack (${STACK_SLOT}: \`lares spirit hum ${pet} fold='${STACK_SLOT}'\` lists it cap by cap): ${stackLine(pet, rec.fields)}`);
-  const woven: Weave = card !== null ? { rank: card.weave, text: "", folded: true } : await weaveOf(args, bound.rank, bound.face);
+  const woven: Weave = card !== null ? { rank: card.weave, text: "", folded: true } : await weaveOf(args, bound.rank);
   // The work's open acts ride beneath the weave: the weave tells how streams move, the work names what they carry.
   const work = card !== null ? null : await workOfWake(args, pet, bound.rank);
   // And the stream's unread partner beats, its comms via TiddlyWiki: what the cloth said since the Spirit last heard.
@@ -237,7 +234,7 @@ async function om(args: ParsedArgs, ctx: C): Promise<number> {
   // A familiar's card carries its shrine whole at its own rank, so the carrier's narrower fold never narrows the span it speaks at.
   const seatedCard = seat === "familiar" && card !== null;
   const span = spanOf(args, seatedCard ? cardRank : spanRendered(bound.rank, fold.carrier !== null ? fold.rank : null, woven.rank))!;
-  const wakeText = `${bind(fold.carrier !== null
+  const wakeText = `${(fold.carrier !== null
     ? foldedWake(pet, { ...fold, carrier: fold.carrier }, { lead: leadText, testimony, attention, weave: weave.text }, ask.named ? null : OM_CAP_CHARS)
     : omText(rec, { open: open?.text ?? null, testimony: [...testimony, unfoldedLine(fold, rec.uri), weave.text], attention, lead: leadText }))}`;
   // THE WEAVE SHOWS THE SIBLING AHS: the msgs pending and the newest ahs under the shrine (the waking stream's own left out) ride beside the wake.

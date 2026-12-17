@@ -505,12 +505,12 @@ export function tidFields(text) {
 }
 /**
  * A STREAM ASKING A BODY (the summons IS the stream): a stream tiddler breathing `ask` whose msg fields name `subscribable: om`
- * and the place its keeper stands at. The prompt speaks FROM THE STREAM (its title, the realm the keeper hears, its `face`). Pure.
+ * and the place its keeper stands at. The prompt speaks FROM THE STREAM (its title and the realm the keeper hears). Pure.
  */
 export function streamAskOf(fields, place = FORGE_PLACE, realm = FORGE_REALM) {
   if (typeof fields?.title !== "string" || fields.title === "" || fields.breath !== "ask" || fields.subscribable !== "om") return null;
   if ((fields.place || "herm-lanai") !== place) return null;
-  const prompt = wakeLineOfStream(fields.title, fields, realm);
+  const prompt = wakeLineOfStream(fields.title, realm);
   return { title: fields.title, asked: fields.asked || "", kind: "launch", prompt, line: wakeOfLine(prompt) };
 }
 // A crest's open-ask read stands in Vulcan's pass (packages/lararium-tw5/src/vulcan-pass.ts); a stream's stands here: the keeper

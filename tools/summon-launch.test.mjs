@@ -63,8 +63,10 @@ test("each cap hands the stream it serves and refuses a pin, a grant, an address
     assert.throws(() => launchPlan({ cap, prompt: `lares spirit om cold-reader stream=${SHRINE}/reader.cold.reads` }), /launch-prompt-malformed/, "a stream of another pet's shrine");
   }
   // An #/intent stream wakes the same way; its file and branch word reads `intent`.
-  const intent = launchPlan({ cap: "claude-cli", prompt: `lares spirit om cold-reader stream=${OWN}#/intent face=2` });
-  assert.deepEqual([intent.stream, intent.bearing, intent.face, intent.address], [`${OWN}#/intent`, "intent", "2", "cold-reader/#/intent"]);
+  const intent = launchPlan({ cap: "claude-cli", prompt: `lares spirit om cold-reader stream=${OWN}#/intent` });
+  assert.deepEqual([intent.stream, intent.bearing, intent.address], [`${OWN}#/intent`, "intent", "cold-reader/#/intent"]);
+  // The line names no face: the body reaches the face the house wears, so a face on the line reads malformed.
+  assert.throws(() => launchPlan({ cap: "claude-cli", prompt: `lares spirit om cold-reader stream=${OWN}#/intent face=2` }), /launch-prompt-malformed/);
 });
 
 /** A spawn that records its call and stands (or fails) on the next tick. */
@@ -96,10 +98,10 @@ test("claude-cli starts `claude -p <the one line> --model <slug>`, detached, and
   assert.deepEqual(out, { ok: true, cap: "claude-cli", pid: 4242, argv: ["claude", ...calls[0].argv] });
 });
 
-test("a summons naming no model passes no --model; a face rides the line", () => {
-  const argv = launchPlan({ cap: "claude-cli", prompt: `${LINE} face=1` }).argv;
+test("a summons naming no model passes no --model; the line rides as written", () => {
+  const argv = launchPlan({ cap: "claude-cli", prompt: LINE }).argv;
   assert.ok(!argv.includes("--model"));
-  assert.equal(argv[argv.indexOf("-p") + 1], `${LINE} face=1`);
+  assert.equal(argv[argv.indexOf("-p") + 1], LINE);
 });
 
 test("a claude body launches with every tool admitted: one permission mode, no tool list (hospitality, never fetters)", () => {
@@ -133,21 +135,20 @@ test("the wake line welds to the mesh core: one pattern, imported from the built
 
 test("the line from the stream welds to the mesh core: the tool and the core speak one line from the same stream tiddler", () => {
   const cases = [
-    [STREAM, {}, null], [STREAM, { face: "1" }, null], [STREAM, {}, "forge"], [`${OWN}#/intent`, { face: "0" }, null],
-    [`${OWN}/deeper/reader.cold.reads`, {}, "forge"], ["lar:///ha.ka.ba/memory/wake/0123456789abcdef", {}, null], [STREAM, { face: "-1" }, "forge"], ["", {}, null],
+    [STREAM, null], [STREAM, "forge"], [`${OWN}#/intent`, null],
+    [`${OWN}/deeper/reader.cold.reads`, "forge"], ["lar:///ha.ka.ba/memory/wake/0123456789abcdef", null], ["", null],
   ];
-  for (const [title, fields, realm] of cases) assert.equal(wakeLineOfStream(title, fields, realm), core.wakeLineOfStream(title, fields, realm), JSON.stringify([title, fields, realm]));
-  assert.equal(wakeLineOfStream(STREAM, { face: "1" }), `${LINE} face=1`);
-  assert.equal(wakeLineOfStream(STREAM, {}, "forge"), `lares spirit om cold-reader stream=lar://forge/ha.ka.ba/shrine/spirit/cold-reader/reader.cold.reads`, "a stream resting in another realm crosses absolute");
-  assert.equal(wakeLineOfStream("lar:///ha.ka.ba/memory/wake/0123456789abcdef", {}), null, "a wake record speaks no line");
+  for (const [title, realm] of cases) assert.equal(wakeLineOfStream(title, realm), core.wakeLineOfStream(title, realm), JSON.stringify([title, realm]));
+  assert.equal(wakeLineOfStream(STREAM, "forge"), `lares spirit om cold-reader stream=lar://forge/ha.ka.ba/shrine/spirit/cold-reader/reader.cold.reads`, "a stream resting in another realm crosses absolute");
+  assert.equal(wakeLineOfStream("lar:///ha.ka.ba/memory/wake/0123456789abcdef"), null, "a wake record speaks no line");
   // The core's own summons speaks the same line through launchPlan: the stream rests in the forge, so its address leads with it.
   const pin = core.shrinePinOf(`${OWN}@${HASH}`);
   const launch = core.launchOf(core.streamTagOf("cold-reader", "reader.cold.reads"), pin, {}, "hand", 1);
-  assert.equal(core.wakeLine(launch), `lares spirit om cold-reader stream=lar://forge/ha.ka.ba/shrine/spirit/cold-reader/reader.cold.reads face=1`);
-  assert.equal(wakeLineOfStream(core.launchStream(launch), core.summonsFields(launch), core.SUMMONS_ISLAND), core.wakeLine(launch));
+  assert.equal(core.wakeLine(launch), `lares spirit om cold-reader stream=lar://forge/ha.ka.ba/shrine/spirit/cold-reader/reader.cold.reads`);
+  assert.equal(wakeLineOfStream(core.launchStream(launch), core.SUMMONS_ISLAND), core.wakeLine(launch));
   const plan = launchPlan({ cap: "claude-cli", prompt: core.wakeLine(launch) });
   assert.deepEqual([plan.stream, plan.pet, plan.bearing], ["lar://forge/ha.ka.ba/shrine/spirit/cold-reader/reader.cold.reads", "cold-reader", "reader.cold.reads"]);
-  assert.deepEqual(wakeOfLine(core.wakeLine(launch)), { pet: "cold-reader", stream: "lar://forge/ha.ka.ba/shrine/spirit/cold-reader/reader.cold.reads", title: STREAM, realm: "forge", shrine: OWN, name: "reader.cold.reads", word: "reader.cold.reads", face: "1" });
+  assert.deepEqual(wakeOfLine(core.wakeLine(launch)), { pet: "cold-reader", stream: "lar://forge/ha.ka.ba/shrine/spirit/cold-reader/reader.cold.reads", title: STREAM, realm: "forge", shrine: OWN, name: "reader.cold.reads", word: "reader.cold.reads" });
 });
 
 /** One slot of a checkout carrier, read off its bag the way the vessel binds a CLI line against it. */
@@ -176,7 +177,7 @@ test("the launcher's own line runs as written through the om verb on either hand
   const reader = omReader();
   const pin = core.shrinePinOf(`${OWN}@${HASH}`);
   const launch = core.launchOf(core.streamTagOf("cold-reader", "reader.cold.reads"), pin, {}, "hand", 1);
-  for (const line of [wakeLineOfStream(STREAM, { face: "1" }, "forge"), wakeLineOfStream(`${OWN}#/intent`, {}), core.wakeLine(launch)]) {
+  for (const line of [wakeLineOfStream(STREAM, "forge"), wakeLineOfStream(`${OWN}#/intent`), core.wakeLine(launch)]) {
     assert.ok(line !== null && launchPlan({ cap: "codex-cli", prompt: line }), line);
     const params = paramsOfLine(line);
     const bound = bindCall(reader, OM_CARRIER, OM_CARRIER, "om", params, "cli");

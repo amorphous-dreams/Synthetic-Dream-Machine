@@ -1,10 +1,10 @@
 /**
- * `lares oracle cast recipe=<slug> [by=<kind>] [uncertain=<words>] [observe=<pointers>] [asking=<the fork>] [coins=<six values>]`
+ * `lares oracle cast recipe=<slug> [by=<kind>] [uncertain=<words>] [ground=<pointers>] [asking=<the fork>] [coins=<six values>]`
  * — the CLI skin of the `oracle-cast` verb (`lar:///library.oracle.speaks`): one consult of the oracle whose corpus rests on
- * the library shelf `by=` names (`library/oracles/<kind>/`, default `e-jing`), landed by the vessel once as an OODA-HA meme
+ * the library shelf `by=` names (`library/oracles/<kind>/`, default `e-jing`), landed by the vessel once as a record
  * under `casts/`. The shelf's index declares its method (e-jing and doa: `three-coins`, the I Ching by three coins a line);
- * the door keeps the spelling `oracle cast` as its skin. `observe=` names the arm's context pointers and `uncertain=` the gathered
- * uncertainty; they fill the meme's first slots, and the slots the seat owes print with the append line that fills them.
+ * the door keeps the spelling `oracle cast` as its skin. `ground=` names the arm's context pointers and `uncertain=` the gathered
+ * uncertainty; they fill the record's first slots, and the throw with its readings fills the last.
  *
  * A CAST STANDS AS AN ACT. The vessel casts and lands the record once; reading it again never casts again. With no
  * `coins=` the vessel draws the coins through the platform's entropy door (`crypto.getRandomValues`); `coins=` hands
@@ -53,14 +53,14 @@ export function oraclePlan(args: ParsedArgs, at: string, mint: () => string = mi
   const fresh = args.flags["fresh"] === true;
   const coins = wordOf(args.options["coins"]);
   const uncertain = wordOf(args.options["uncertain"]);
-  const observe = wordOf(args.options["observe"]);
+  const ground = wordOf(args.options["ground"]);
   const by = wordOf(args.options["by"]);
   if (seed !== null && fresh) throw new DoorUsage("seed= and fresh=true name two hands for one throw; pass one (`seed=<words>` throws the same coins for the same words, `fresh=true` throws new ones)");
   if (seed !== null && coins !== null) throw new DoorUsage("seed= draws the coins and coins= names them; pass one");
   if (by !== null && by !== DEFAULT_ORACLE_KIND) out["by"] = by;
   if (asking !== null) out["asking"] = asking;
   if (uncertain !== null) out["uncertain"] = uncertain;
-  if (observe !== null) out["observe"] = observe.split(/\s+/u).filter((p) => p !== "");
+  if (ground !== null) out["ground"] = ground.split(/\s+/u).filter((p) => p !== "");
   if (seed !== null) out["seed"] = seed;
   if (fresh || (asking === null && seed === null)) out["nonce"] = mint();
   if (fresh) out["fresh"] = true;
@@ -189,12 +189,8 @@ async function oracleCast(args: ParsedArgs): Promise<number> {
         console.log("replayed: this asking already holds its throw; the same words answer it again (a person's fresh=true throws anew)");
         if (typeof answer["uncertain"] === "string" && answer["uncertain"] !== "") console.log(`kept: the uncertainty of the first throw: ${answer["uncertain"]}`);
       }
-      for (const s of (answer["slots"] as Array<{ slot: string; phase: string; owed: boolean }> | undefined) ?? []) {
-        if (s.owed) console.log(`owed: ${s.phase} ${s.slot}`);
-      }
-      const next = answer["next"] as { read?: string; append?: string } | undefined;
+      const next = answer["next"] as { read?: string } | undefined;
       if (next?.read) console.log(`read: ${next.read}`);
-      if (next?.append) console.log(`append: ${next.append}`);
       if (typeof answer["asOf"] === "string") console.log(`readings as of: ${answer["asOf"]}`);
       if (answer["offline"] === true) console.log("offline: this cast remains in this reply; no record was saved");
     },

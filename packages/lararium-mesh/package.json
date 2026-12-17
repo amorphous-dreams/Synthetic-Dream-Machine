@@ -32,9 +32,9 @@
       "import": "./dist/oracle-cast.js",
       "types": "./dist/oracle-cast.d.ts"
     },
-    "./oracle-loop": {
-      "import": "./dist/oracle-loop.js",
-      "types": "./dist/oracle-loop.d.ts"
+    "./oracle-record": {
+      "import": "./dist/oracle-record.js",
+      "types": "./dist/oracle-record.d.ts"
     },
     "./spirit-shrine": {
       "import": "./dist/spirit-shrine.js",

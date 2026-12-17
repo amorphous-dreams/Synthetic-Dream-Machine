@@ -41,7 +41,7 @@ describe.skipIf(wikiSkip)(`a waking stream arrives whole${skipNote}`, () => {
       anon("00000002", { stream: "partner", seat: "codex", note: "a partner beat with no writer", prev: `${STREAM_STAGE}${PET}-00000001-beat` }),
     ] });
   }, 60_000);
-  const render = (pet: string, aperture: Parameters<typeof wakingCardCall>[1], read?: WakingRead): string => e.wiki.renderText("text/plain", "text/vnd.tiddlywiki", GLOBAL_IMPORT + wakingCardCall(pet, aperture, null, null, read)!);
+  const render = (pet: string, aperture: Parameters<typeof wakingCardCall>[1], read?: WakingRead): string => e.wiki.renderText("text/plain", "text/vnd.tiddlywiki", GLOBAL_IMPORT + wakingCardCall(pet, aperture, null, read)!);
   const READ: WakingRead = { acts: "(1) read lar:///engine.record.reads, then land it\n(2) true the card", scan: "read lar:///engine.record.reads, then land it\ntrue the card" };
 
   test("RED: the open acts om read inline in the card, each as its own line", () => {

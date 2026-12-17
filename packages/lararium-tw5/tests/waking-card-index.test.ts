@@ -96,8 +96,9 @@ describe.skipIf(wikiSkip)(`the waking card reads a shrine index${skipNote}`, () 
     expect(card).toContain("Streams: none breathes here.\nMsgs pending: none.\nNotes and other: notes/only");
   });
 
-  test("a face rides every read the index hands", () => {
-    const card = e.wiki.renderText("text/plain", "text/vnd.tiddlywiki", GLOBAL_IMPORT + wakingCardCall(PET, "measure", null, "1")!);
-    expect(card).toContain(`Notes and other: notes/2026-12-17 lares get title='${SHRINE}/notes/2026-12-17' recipe=default face=1`);
+  test("every read the index hands reaches the worn face, naming none", () => {
+    const card = e.wiki.renderText("text/plain", "text/vnd.tiddlywiki", GLOBAL_IMPORT + wakingCardCall(PET, "measure")!);
+    expect(card).toContain(`Notes and other: notes/2026-12-17 lares get title='${SHRINE}/notes/2026-12-17' recipe=default`);
+    expect(card).not.toContain("face=");
   });
 });

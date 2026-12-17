@@ -38,9 +38,7 @@ The `new=true` mode lands a whole shrine from one source. Words pass the strict 
 
 <<~ ahu slot=`#/takes`>>
 
-!! takes ~ face · pet · slot · file · text · add · base · instance · new · span
-
-<<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/face`>>
+!! takes ~ pet · slot · file · text · add · base · instance · new · span
 
 ```memetic-wikitext
 <<has entity=`arg` name=`pet` params=`takes/pet-name needs/required seat/1 as/<pet> ~ the spirit's pet name`>>
@@ -122,6 +120,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;N1vskxfLrNq9Z2_Ny0cXTJFw0g6NLaX_5YziUC5LqFE`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;bOnxGhwPCo_2kYnLTDkret4jTyFqNvWrpzDwKq5wVCo`>>
 
 <<^ code=`&#x0004;` to=`?`>>
