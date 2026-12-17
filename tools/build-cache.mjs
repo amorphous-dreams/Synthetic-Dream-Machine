@@ -18,10 +18,14 @@
  * entry for every later bench (2026-12-14: a mesh entry served a cap-burned dist to sources still carrying the caps). The
  * files its build rewrote replay by copy, so the tracked tree carries them as a build would have left them. A MISS removes
  * `dist/` BEFORE the build runs, so its own rewrite lands on fresh files.
+ *
+ * THE KEEP. Each write trims its package's entries to the newest `KEEP` (lar:///ha.ka.ba/kina/forge-build-cache-never-evicts:
+ * 83 tw5 entries once held 2.0 GB). An entry's mtime orders them, never a deadline: the write sets it, a hit renews it, and the
+ * entry a write just made always stays. A temp entry another build still writes stays out of the count.
  */
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, statSync, utimesSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { surfaceValue } from "./host-house.mjs";
@@ -104,6 +108,25 @@ export function movedFiles(repo, dir) {
 
 const entryOf = (root, dir, key) => join(root, dir, key);
 
+/** The entries each package keeps: enough for the benches standing at once on nearby heads, few enough to stay small. */
+export const KEEP = 4;
+
+/** Trim one package's entry dir to its newest `keep` entries by mtime, `fresh` (the entry just written) always among them; returns the names removed. */
+export function trim(dir, keep = KEEP, fresh = null) {
+  let aged;
+  try {
+    aged = readdirSync(dir, { withFileTypes: true }).filter((e) => e.isDirectory() && !e.name.includes(".tmp-")).map((e) => {
+      try { return [e.name, statSync(join(dir, e.name)).mtimeMs]; } catch { return null; }
+    }).filter(Boolean);
+  } catch { return []; }
+  aged.sort((a, b) => (a[0] === fresh ? -1 : b[0] === fresh ? 1 : b[1] - a[1] || (a[0] < b[0] ? 1 : -1)));
+  const gone = aged.slice(keep).map(([name]) => name);
+  for (const name of gone) rmSync(join(dir, name), { recursive: true, force: true });
+  return gone;
+}
+/** A hit renews its entry's place in the keep order; an entry another trim just took reads as no renewal. */
+const renew = (entry) => { try { const now = new Date(); utimesSync(entry, now, now); } catch { /* gone: the restore already read it */ } };
+
 /** Seat a hit: `dist/` copied (an inode the bench owns alone), the rewritten files replayed. */
 export function restore(repo, dir, entry) {
   const dist = join(repo, "packages", dir, "dist");
@@ -140,6 +163,7 @@ export function buildAll({ repo, packages, root, exec, say = console.log, keys =
     const entry = root ? entryOf(root, p.dir, keys[p.dir]) : null;
     if (entry && existsSync(join(entry, "files.json"))) {
       restore(repo, p.dir, entry);
+      renew(entry);
       say(`build-cache: ${p.name} HIT ${keys[p.dir].slice(0, 12)} (sources did not move; build skipped)`);
       did.push({ dir: p.dir, hit: true, code: 0 });
       continue;
@@ -149,7 +173,11 @@ export function buildAll({ repo, packages, root, exec, say = console.log, keys =
     const code = exec(p);
     did.push({ dir: p.dir, hit: false, code });
     if (code !== 0) return { code, did };
-    if (entry) { try { save(repo, p.dir, entry, movedFiles(repo, p.dir)); } catch (err) { say(`build-cache: ${p.name} not saved (${err.message})`); } }
+    if (entry) {
+      try { save(repo, p.dir, entry, movedFiles(repo, p.dir)); } catch (err) { say(`build-cache: ${p.name} not saved (${err.message})`); }
+      const gone = trim(join(root, p.dir), KEEP, keys[p.dir]);
+      if (gone.length) say(`build-cache: ${p.name} trimmed ${gone.length} older entr${gone.length === 1 ? "y" : "ies"} (keeps ${KEEP})`);
+    }
   }
   return { code: 0, did };
 }
@@ -169,6 +197,7 @@ export function vendor({ repo, root, exec, say = console.log }) {
     rmSync(join(tw5, "tw5-core"), { recursive: true, force: true });
     cpSync(join(entry, "tw5-core"), join(tw5, "tw5-core"), { recursive: true });
     for (const f of files) cpSync(join(entry, f), join(tw5, f));
+    renew(entry);
     say(`build-cache: tw5 vendor HIT ${key.slice(0, 12)} (the submodule did not move; render skipped)`);
     return 0;
   }
@@ -185,6 +214,8 @@ export function vendor({ repo, root, exec, say = console.log }) {
       rmSync(entry, { recursive: true, force: true });
       renameSync(tmp, entry);
     } catch (err) { say(`build-cache: tw5 vendor not saved (${err.message})`); }
+    const gone = trim(join(root, "tw5-vendor"), KEEP, key);
+    if (gone.length) say(`build-cache: tw5 vendor trimmed ${gone.length} older entr${gone.length === 1 ? "y" : "ies"} (keeps ${KEEP})`);
   }
   return code;
 }

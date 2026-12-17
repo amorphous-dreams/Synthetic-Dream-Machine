@@ -1,10 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { spawnSync } from "node:child_process";
-import { buildAll, cacheRoot, keysOf, vendor, workspacePackages } from "./build-cache.mjs";
+import { KEEP, buildAll, cacheRoot, keysOf, trim, vendor, workspacePackages } from "./build-cache.mjs";
 
 /** A throwaway git repo of three packages: core <- mid <- top, each building `dist/out.js` from `src/a.ts`. */
 function fixture() {
@@ -137,4 +137,40 @@ test("the web build's Pronaos receipt, written outside the package, replays on a
   rmSync(join(f.repo, ".pronaos-build"), { recursive: true, force: true });
   buildAll({ repo: f.repo, packages, root: f.root, exec: () => { throw new Error("built on a hit"); }, say: () => {} });
   assert.equal(readFileSync(join(f.repo, ".pronaos-build/pronaos-artifact.json"), "utf8"), "{}");
+});
+
+// THE CACHE SHEDS ITS WEIGHT (lar:///ha.ka.ba/kina/forge-build-cache-never-evicts): 83 tw5 entries, 2.0 GB, one per source hash.
+test("each write trims its package to the newest KEEP entries, and the entry it just wrote always stays", () => {
+  const f = fixture();
+  const packages = workspacePackages(f.repo);
+  for (let i = 0; i < KEEP + 3; i++) {
+    writeFileSync(join(f.repo, "packages/core/src/a.ts"), `export const core = ${i};`);
+    buildAll({ repo: f.repo, packages, root: f.root, exec: f.exec, say: () => {} });
+  }
+  const keys = keysOf(f.repo, packages);
+  for (const dir of ["core", "mid", "top"]) {
+    const entries = readdirSync(join(f.root, dir));
+    assert.equal(entries.length, KEEP, dir);
+    assert.ok(entries.includes(keys[dir]), `${dir} keeps the entry it just wrote`);
+  }
+});
+
+test("trim keeps the fresh entry and the newest by the write's own order; an in-flight temp entry stays out of the count", () => {
+  const root = mkdtempSync(join(tmpdir(), "trim-"));
+  const names = ["a", "b", "c", "d", "e", "f"];
+  names.forEach((n, i) => { mkdirSync(join(root, n)); utimesSync(join(root, n), 1000 + i, 1000 + i); });
+  mkdirSync(join(root, "z.tmp-42"));
+  utimesSync(join(root, "z.tmp-42"), 1, 1);
+  const gone = trim(root, 3, "a");
+  assert.deepEqual(gone.sort(), ["b", "c", "d"]);
+  assert.deepEqual(readdirSync(root).sort(), ["a", "e", "f", "z.tmp-42"]);
+});
+
+test("the vendor write trims its entries too", () => {
+  const f = fixture();
+  mkdirSync(join(f.repo, "packages/lararium-tw5/src"), { recursive: true });
+  const exec = () => { mkdirSync(join(f.repo, "packages/lararium-tw5/tw5-core"), { recursive: true }); writeFileSync(join(f.repo, "packages/lararium-tw5/tw5-core/c.js"), "core"); writeFileSync(join(f.repo, "packages/lararium-tw5/src/generated-tw5-version.ts"), "v"); return 0; };
+  for (let i = 0; i < KEEP + 2; i++) { mkdirSync(join(f.root, "tw5-vendor", `old-${i}`), { recursive: true }); utimesSync(join(f.root, "tw5-vendor", `old-${i}`), 1000 + i, 1000 + i); }
+  vendor({ repo: f.repo, root: f.root, exec, say: () => {} });
+  assert.equal(readdirSync(join(f.root, "tw5-vendor")).length, KEEP);
 });
