@@ -14,7 +14,7 @@
 import { mkdirSync, readFileSync, existsSync, copyFileSync, readdirSync, renameSync, statSync, unlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { casReferences, type GenesisCasManifest, type CasReferenceEntry } from "@lararium/mesh/cas";
-import { FLOOR_INDEX_MIME, floorIndexEnvelopeCids } from "@lararium/mesh/floor-manifest";
+import { FLOOR_INDEX_FORMAT, FLOOR_INDEX_MIME, floorIndexEnvelopeCids, readFloorIndex, readFloorManifest } from "@lararium/mesh/floor-manifest";
 import { graceForTier, tiersByGraceDescending, pinnedCids, type PinCap } from "@lararium/mesh/cas-caps";
 import { realmPace } from "@lararium/mesh/ahi-ka";
 import { sha256HexBytesSync } from "@lararium/mesh/crypto";
@@ -367,6 +367,70 @@ export function casSweep(opts: CasSweepOptions): CasSweepResult {
     swept.push(cid);
   }
   return { swept, kept, protected: protectedCids, pinned };
+}
+
+// ── Superseded floor indexes leave (lar:///floor.indexes.leave-when-superseded) ─────────────────────
+//
+// Each checkout cut stages a manifest and one record index per house-canon bag. No record references an index, so only the
+// protect set held them, and that set lives one vessel life; past it the age sweep alone could take them, and the age sweep
+// counts realm rolls, so a house outside every realm keeps every index every cut wrote (206 of them, 530 MB, on the live
+// house of 2026-12-17). A floor index derives wholly from the checkout's bags at a sha: a superseded one carries nothing the
+// checkout cannot cut again. So the floor's OWN causal event (a cut or an accept that moved the floor) collects them: every
+// blob whose bytes read as a verified floor index leaves unless a held floor names it, the protect set holds it, or a
+// standing pin holds it. Manifests and envelopes stay (small, and the reference count and the age sweep speak for envelopes).
+
+export interface FloorIndexCollectOptions {
+  readonly casDir:      string;
+  /** The manifest CIDs every held floor names (`floorsHeldOf`, the house pointer, the genesis floor): their indexes stay. */
+  readonly floors:      Iterable<string>;
+  /** Genesis and this life's staged floor members (the sweep's protect set): every cid here stays. */
+  readonly protect:     ReadonlySet<string>;
+  readonly pins?:       readonly PinCap[];
+  /** This vessel's current life: a `held=true` pin holds only while its stamped life equals it (`pinnedCids`). */
+  readonly currentLife: string;
+  readonly dryRun?:     boolean;
+}
+
+export interface FloorIndexCollectResult {
+  /** The indexes that left (or, dry, would leave). */
+  readonly collected: string[];
+  /** The indexes that stay: named by a held floor, protected or pinned. */
+  readonly kept:      string[];
+  /** Why the collect withheld itself (a held floor whose manifest will not read); absent where it ran. */
+  readonly withheld?: string;
+}
+
+/** The floor-index bytes' canonical head: `canonText` sorts `format` before `records`, so every index opens with it. */
+const FLOOR_INDEX_HEAD = Buffer.from(`{"format":${JSON.stringify(FLOOR_INDEX_FORMAT)},"records":`, "utf8");
+
+const opensAsFloorIndex = (path: string): boolean => {
+  let bytes: Buffer;
+  try { bytes = readFileSync(path); } catch { return false; }
+  return bytes.length >= FLOOR_INDEX_HEAD.length && bytes.subarray(0, FLOOR_INDEX_HEAD.length).equals(FLOOR_INDEX_HEAD);
+};
+
+/** Remove every floor index no held floor names, keeping the protect set and every standing pin. Fails toward keeping. */
+export function collectSupersededFloorIndexes(opts: FloorIndexCollectOptions): FloorIndexCollectResult {
+  const keep = new Set<string>([...opts.protect, ...pinnedCids(opts.pins ?? [], opts.currentLife)]);
+  for (const manifest of opts.floors) {
+    keep.add(manifest);
+    const bytes = readVerifiedCasBlobFromFs(manifest, opts.casDir);
+    const opened = bytes ? readFloorManifest(bytes) : null;
+    // A held floor whose records this CAS cannot name leaves the keep set unknowable: the collect withholds itself whole.
+    if (!opened || "refusal" in opened) return { collected: [], kept: [], withheld: `held floor ${manifest} reads no manifest in ${opts.casDir}` };
+    for (const index of Object.values(opened.manifest.records)) keep.add(index);
+  }
+  const collected: string[] = [], kept: string[] = [];
+  for (const { cid } of listCasBlobs(opts.casDir)) {
+    const path = join(opts.casDir, cid);
+    if (!opensAsFloorIndex(path)) continue;
+    if (keep.has(cid)) { kept.push(cid); continue; }
+    // Only bytes that verify as an index under their own CID leave; anything else that merely opens alike stays.
+    if ("refusal" in readFloorIndex(new Uint8Array(readFileSync(path)), cid)) continue;
+    if (!opts.dryRun) unlinkSync(path);
+    collected.push(cid);
+  }
+  return { collected, kept };
 }
 
 // ── The PIN sidecar — the pins a vessel holds beside its cleartext CAS ─────────────────────────────

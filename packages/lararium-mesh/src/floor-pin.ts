@@ -988,6 +988,28 @@ export function floorMountOf(islandDoc: LarDoc | null | undefined, slug: string)
   return typeof cid === "string" && HEX64.test(cid) ? cid : null;
 }
 
+/**
+ * EVERY FLOOR THIS PLACE STILL HOLDS (lar:///floor.indexes.leave-when-superseded): each recipe's mount entry in the floor
+ * document, and each accept's manifest, its local base and the prior it keeps for a red revert (prior manifest and base). The
+ * collect of superseded record indexes keeps whatever these floors name; a floor no entry and no accept names reads superseded.
+ */
+export function floorsHeldOf(islandDoc: LarDoc | null | undefined, stateDoc: LarDoc | null | undefined): string[] {
+  const held = new Set<string>();
+  for (const [title, entry] of Object.entries(islandDoc?.tiddlers ?? {})) {
+    if (!title.startsWith(FLOOR_MOUNT_PREFIX)) continue;
+    const cid = plainRecordOrNull(entry)?.tiddler["cid"];
+    if (typeof cid === "string" && HEX64.test(cid)) held.add(cid);
+  }
+  for (const pin of floorPinsOf(stateDoc)) {
+    held.add(pin.manifest);
+    if (pin.local) {
+      held.add(pin.local.base);
+      if (pin.local.prior) { held.add(pin.local.prior.manifest); if (pin.local.prior.base) held.add(pin.local.prior.base); }
+    }
+  }
+  return [...held].sort();
+}
+
 /** The floor document as the vessel writes it: the handle every island's own Repo syncs under `islandUrl`. */
 export interface FloorMountDoc {
   doc(): LarDoc | undefined;
