@@ -137,7 +137,7 @@ async function run(shim, argv, { env = {}, envFile, envAt = "hearth", tty, check
       `case " $* " in *"image inspect --format {{.Id}}|"*) [ -n "\${FAKE_NO_OUTGOING:-}" ] && exit 1; printf '%s|%s\\n' "\${FAKE_IMAGE_ID:-sha256:feedface}" "\${FAKE_OUTGOING_REV:-}"; exit 0;; esac\n` +
       `case " $* " in *"image inspect --format {{.Created}} {{.Id}} "*) printf '%s\\n' "\${FAKE_TAG_INFO:-}" | awk -v t="\${last#*:}" '$1==t{print $2" "$3}'; exit 0;; esac\n` +
       `case " $* " in *" image ls --format {{.Tag}} "*) printf '%s\\n' "\${FAKE_IMAGE_TAGS:-}"; exit 0;; esac\n` +
-      // After a down marks the run, the containers run FAKE_RUNNING_IMAGES_AFTER_DOWN where a test names it (a raise frees the old images).
+      // After a down marks the run, the containers run FAKE_RUNNING_IMAGES_AFTER_DOWN where a test names it (a raise frees the images the leaving vessel held).
       `case " $* " in *" ps -q --filter ancestor="*) id=\${last#ancestor=}; ri=\${FAKE_RUNNING_IMAGES:-}; if [ -e "$CALL_LOG.down" ] && [ -n "\${FAKE_RUNNING_IMAGES_AFTER_DOWN+x}" ]; then ri=\${FAKE_RUNNING_IMAGES_AFTER_DOWN}; fi; case " $ri " in *" $id "*) printf 'c1\\n';; esac; exit 0;; esac\n` +
       // THE PŪLAMA'S CODE CLOSURE: the image's label, and the label the running pūlama's container carries.
       `case " $* " in *"lares.pulama.closure"*) case " $* " in *"image inspect"*) printf '%s\\n' "\${FAKE_IMAGE_CLOSURE:-}";; *) if [ -n "\${FAKE_PULAMA_B_ID:-}" ] && [ "$last" = "\${FAKE_PULAMA_B_ID}" ]; then printf '%s\\n' "\${FAKE_IMAGE_CLOSURE:-}"; else printf '%s\\n' "\${FAKE_PULAMA_CLOSURE:-}"; fi;; esac; exit 0;; esac\n` +
