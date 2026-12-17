@@ -499,6 +499,16 @@ const readPriorImage = (): Promise<PriorImage | null> => new Promise((resolve) =
   });
 });
 
+/**
+ * Whether an image stands on this host by its digest, read as the shim and the running container read it (`{{.Id}}`): true where
+ * the inspect names that digest, false where the daemon answers "No such image", null where the read fails any other way.
+ */
+export const readImageStands = (digest: string): Promise<boolean | null> => new Promise((resolve) => {
+  execFile("docker", ["image", "inspect", "--format", "{{.Id}}", digest], { encoding: "utf8" }, (err, stdout, stderr) => {
+    if (!err) return resolve(stdout.trim() === digest);
+    resolve(/no such image/i.test(String(stderr)) ? false : null);
+  });
+});
 
 /** THE PERMANENT MARK's file: `$LARES_HOUSE/config/kukulu-permanent.json` (the house config bind, /lar/config in the vessel); null where no house names one. */
 export function permanentMarkPath(env: Readonly<Record<string, string | undefined>> = process.env): string | null {
@@ -605,6 +615,7 @@ function hostPorts(shim: string, say: (line: string) => void): RitePorts {
       return read.ok ? standingOf(read.output, branch) : read;
     },
     ranImage: () => shimRead(shim, ["vessel-image"]),
+    imageStands: readImageStands,
     // The vessel's breath remains diagnostic; custody completion supplies readiness.
     breath: async () => { const read = await cliVerb(["vessel", "breath"]); return read.ok ? breathOf(read.output) : null; },
     // A separately owned process supplies no portable exit notification. The existing cancel/retry act resumes this held board claim.

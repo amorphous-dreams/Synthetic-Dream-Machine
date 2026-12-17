@@ -1150,6 +1150,35 @@ describe("kukulu-survives-a-ctrl-c", () => {
     expect(refused.calls.some((c) => c.startsWith("rite-begin") || c.startsWith("raise"))).toBe(false);
   });
 
+  // A HALF BOUND TO AN IMAGE THAT STANDS NOWHERE (raise-binds-a-vanished-image, live at 65a95e659ec8): two raises of one revision each
+  // built it, the second build took the tag, and the digest the first rite's halves bound left the host. No vessel can run it.
+  it("RED (raise-binds-a-vanished-image): a half at THIS head bound to a digest no image here carries, beside a vessel running another, reads never started: the fresh begin supersedes it and the run raises and lands; CONTROL: an image that still stands, or a read that fails, refuses as before", async () => {
+    const GONE = "sha256:" + "e9".repeat(32), RAN = "sha256:" + "59".repeat(32);
+    const f = standingFakes(read(BEGUN(HEAD, GONE)));
+    let raised = false;
+    const raise = f.ports.raise;
+    f.ports.raise = async (rev, keeper) => { raised = true; return raise(rev, keeper); };
+    f.ports.ranImage = async () => (raised ? IMAGE : RAN);
+    const asked: string[] = [];
+    f.ports.imageStands = async (digest) => { asked.push(digest); return false; };
+    const out = await riteKukulu(f.ports, {});
+    expect(asked).toEqual([GONE]);
+    expect(f.calls).toContain(`rite-begin ${JSON.stringify({ rite: "kukulu", branch: "main", head: HEAD, image: IMAGE, supersedes: TESSERA })}`);
+    expect(out).toMatchObject({ code: 0, data: { begun: true, landed: true, par: true, superseded: [{ face: "h0", tessera: TESSERA }] } });
+    // An older head's half over a vanished digest, with no mark and no label to read, supersedes the same way.
+    const older = standingFakes(read(BEGUN(OLD, GONE)));
+    older.ports.ranImage = async () => RAN;
+    older.ports.imageStands = async () => false;
+    expect(await riteKukulu(older.ports, {})).toMatchObject({ code: 0, data: { superseded: [{ face: "h0", tessera: TESSERA }] } });
+    for (const stands of [true, null]) {
+      const c = standingFakes(read(BEGUN(HEAD, GONE)));
+      c.ports.ranImage = async () => RAN;
+      c.ports.imageStands = async () => stands;
+      expect(await riteKukulu(c.ports, {}), String(stands)).toMatchObject({ code: 1, data: { refusal: "kukulu-begun-unmatched" } });
+      expect(c.calls.some((x) => x.startsWith("rite-begin") || x.startsWith("raise"))).toBe(false);
+    }
+  });
+
   it("CONTROL (kukulu-supersedes-a-stale-begin): a begin whose landing started by the tag's label alone (the revision it began at, no running digest read) still refuses `kukulu-begun-stale` with the hand's lines; so does a begin whose evidence reads nowhere (no prior read, no image read), and a half no lit face lands", async () => {
     const rev = standingFakes(read(BEGUN(OLD, D2)));
     rev.ports.prior = async () => ({ revision: OLD, tag: "t" });

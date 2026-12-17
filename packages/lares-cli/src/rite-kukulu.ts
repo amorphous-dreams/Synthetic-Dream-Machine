@@ -40,6 +40,8 @@
  *                   SUPERSEDED: the fresh begin names those tesserae and the vessel sets each down as its face, no hand;
  *                   one at another head over the very image the standing vessel RUNS (a raise that stood and never reached
  *                   step 8) LANDS here first, at the head and image it names, with its permanent mark, and the run goes on;
+ *                   one at ANY head bound to a digest no image on this host carries (a second build of the revision took
+ *                   the tag) reads as never started, and the fresh begin SUPERSEDES it too;
  *                   any other at another head refuses `kukulu-begun-stale` with the one line that clears it. A vessel down at the start (a Ctrl+C at the
  *                   light) shows its halves to the vessel the raise stands, and the rite lands them there
  *   6. rite-offer   IN THE STANDING VESSEL, over the image the host made: one vouch per face, rested for the next vessel to
@@ -231,6 +233,11 @@ export interface RitePorts {
   keepOwed?(): Promise<number>;
   /** The image the raised vessel runs, by digest, as the vessel's container reports it (null where none reads); absent, the rite lands over the digest it staged. */
   ranImage?(): Promise<string | null>;
+  /**
+   * Whether an image stands on this host by its digest (`docker image inspect <digest>`): false where none answers, null where the
+   * read fails. A begun half bound to a digest no image here carries names a landing no vessel can ever run. Absent, no half reads so.
+   */
+  imageStands?(digest: string): Promise<boolean | null>;
   /** Where a spent kūkulu lei is offered its refill inline (and an absent one its first stringing); absent, the rite refuses as it did. */
   refill?: RefillPort;
   /**
@@ -775,17 +782,34 @@ async function raiseHouse(ports: RitePorts, opts: { readonly branch?: string; re
    * face lands it. `stood`: the standing vessel RUNS the image the half bound, by the running container's own digest alone (never a
    * label), so the raise it began stood and only its landing lacks: it lands at the head and image it names. `unstarted`: its
    * landing never started, so this run's begin supersedes it under the same lei (the vessel sets each down as its own face).
+   *
+   * A HALF BOUND TO AN IMAGE THAT STANDS NOWHERE (raise-binds-a-vanished-image, live at 65a95e659ec8): a second build of the same
+   * revision took the tag, and the digest the half bound left the host with it. No vessel can ever run that image, so its landing
+   * never started, at this head or another: the vessel runs another image, and the host's own inspect answers none for the digest.
+   * Such a half reads `unstarted` whatever its head, and this run's begin supersedes it.
    */
+  const vanished = async (p: PendingBegin): Promise<boolean> => {
+    const bound = p.image !== undefined && p.image !== "" ? p.image : null;
+    if (bound === null || !ports.imageStands) return false;
+    if (standingRan === undefined) standingRan = ports.ranImage ? await ports.ranImage().catch(() => null) : null;
+    if (standingRan === null || standingRan === "" || standingRan === bound) return false;
+    return (await ports.imageStands(bound).catch(() => null)) === false;
+  };
   const settleable = async (read: Extract<StandingAnswer, { ok: true }>, j: { refusal: string; stale: readonly PendingBegin[] }): Promise<{ stood: StandingBegin[]; unstarted: FacedHalf[] } | null> => {
-    if (j.refusal !== BEGUN_STALE || read.pending === undefined || j.stale.length !== read.pending.length || j.stale.length === 0) return null;
+    if ((j.refusal !== BEGUN_STALE && j.refusal !== BEGUN_UNMATCHED) || read.pending === undefined || j.stale.length !== read.pending.length || j.stale.length === 0) return null;
     const landable = new Map(read.begins.map((b) => [b.tessera, b]));
     const stood: StandingBegin[] = [], unstarted: FacedHalf[] = [];
     for (const p of j.stale) {
       const b = landable.get(p.tessera);
-      if (p.head === head || b === undefined) return null;
+      if (b === undefined) return null;
+      if (p.head === head) {
+        if (await vanished(p)) unstarted.push({ ...p, face: p.face ?? b.face });
+        else return null;
+        continue;
+      }
       const started = await landingStarted(p);
       if (p.image !== undefined && p.image !== "" && standingRan === p.image) stood.push({ ...b, head: p.head, image: p.image });
-      else if (started === false) unstarted.push({ ...p, face: p.face ?? b.face });
+      else if (started === false || await vanished(p)) unstarted.push({ ...p, face: p.face ?? b.face });
       else return null;
     }
     return { stood, unstarted };
