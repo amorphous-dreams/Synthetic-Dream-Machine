@@ -67,9 +67,17 @@ export function talosWikiOf(wiki: TalosTw5Wiki): TalosWiki {
   };
 }
 
+/**
+ * The build word a body's end lays (tools/forge-launch.mjs `benchReadies`, talos.carries.the-whole-landing): the arm ran the tests it
+ * wrote or touched and hummed, and THE LANDING builds, bakes and reads parity, CI judging the pushed trunk after
+ * (lar:///ha.ka.ba/memory/rulings/land-early-ci-delivers). Such a fact names no step it never ran, so its tests read owed, not red.
+ */
+export const LANDING_BUILDS = "landing";
+
 /** Why a run fact reads unready; empty where it reads ready. */
 export function unreadyWhy(fact: Fields | undefined): string {
   if (!fact) return "no run";
+  if (fact["build"] === LANDING_BUILDS) return fact["tree"] && fact["tree"] === fact["staged"] ? "" : "tree moved";
   if (fact["build"] !== "0") return `build ${fact["build"] ?? "unrun"}`;
   if (!fact["tree"] || fact["tree"] !== fact["staged"]) return "tree moved";
   const tests = fact["tests"];

@@ -5,7 +5,7 @@ import { mkdtemp, mkdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-import { land, gatesOf, petOf, streamOf, verdictLine, talosWalk, forgeHands, HOST_SEAT, ciGateOf, seatAskOf, seatLands, SEAT_ACT, SEAT_CURE } from "./talos-land.mjs";
+import { land, gatesOf, petOf, streamOf, verdictLine, talosWalk, forgeHands, HOST_SEAT, ciGateOf, seatAskOf, seatLands, SEAT_ACT, SEAT_CURE, CI_AFTER, mergeMessage, bakeLanding, BAKE_MESSAGE, rewakeFieldsOf, benchReadies, endFactOf } from "./talos-land.mjs";
 import { askOf } from "./forge-launch.mjs";
 import { TRUNK_FACT } from "../packages/lararium-tw5/src/vulcan-pass.ts";
 
@@ -37,9 +37,14 @@ async function world() {
 
 function hands(w, { red = null, ci = null } = {}) {
   const real = forgeHands({ mirror: w.mirror, benches: w.benches, provision: async () => {}, refresh: async () => w.fetch(), claim: () => {}, release: () => {} });
-  const puts = [], appends = [], ran = [];
+  const puts = [], appends = [], ran = [], baked = [], rewoke = [];
   return {
-    ...real, puts, appends, ran, folded: [], ci,
+    ...real, puts, appends, ran, baked, rewoke, folded: [], ci,
+    // The real bake runs pnpm and the parity witness in the bench; a test landing records it.
+    bake: async (bench) => { baked.push(bench); },
+    rewake: async (stream, sha, why) => { rewoke.push({ stream, sha, why }); },
+    // A sweep paces its CI reads four minutes apart; a test reads its planted states with no pause.
+    pause: async () => {},
     // The real fold hands write the house; a test landing folds into its own record.
     folds: { read: async () => null, kulana: async () => {}, burn: async () => {}, twin: async () => false, mark: async () => {} },
     put: async (title, fields) => { puts.push({ title, fields }); },
@@ -82,7 +87,8 @@ test("a green head lands on the trunk, and the verdict lands on the record and i
     const h = hands(w);
     const v = await land(ask(`bench/uluwehi/fold.sends.a-double@${sha}`), h);
     assert.equal(v.outcome, "landed");
-    assert.equal(g(w.origin, "log", "-1", "--format=%s", "develop"), "fold", "the arm's commit stands on the trunk");
+    assert.equal(g(w.origin, "log", "-1", "--format=%s", "develop"), mergeMessage("bench/uluwehi/fold.sends.a-double"), "the head merges, as the familiar's hand merged each bench");
+    assert.equal(g(w.origin, "rev-parse", "develop^2"), sha, "the arm's own head stands as the merge's second parent");
     assert.deepEqual(h.puts[0].fields, { breath: "landed", landed: v.landed });
     // THE TRUNK MOVED (vulcan #/raise): the landing lays Vulcan's trunk fact at the landed head, so kilo's pass proposes the raise.
     assert.deepEqual(h.puts.find((p) => p.title === TRUNK_FACT)?.fields, { head: v.landed, branch: "develop", place: "forge-node" });
@@ -172,7 +178,7 @@ test("a crest of two heads picks both in order and lands them as one push, a ver
     const h = hands(w);
     const v = await land(ask(`bench/ahi/a.lands.first@${a}`, `bench/kai/b.lands.second@${b}`), h);
     assert.equal(v.outcome, "landed");
-    assert.deepEqual(g(w.origin, "log", "-2", "--format=%s", "develop").split("\n"), ["second", "first"]);
+    assert.deepEqual(g(w.origin, "log", "--first-parent", "-2", "--format=%s", "develop").split("\n"), [mergeMessage("bench/kai/b.lands.second"), mergeMessage("bench/ahi/a.lands.first")]);
     assert.deepEqual(h.puts.filter((p) => p.title !== TRUNK_FACT).map((p) => p.fields), [{ breath: "landed", landed: v.landed }], "one answer, on the crest's own record");
     assert.deepEqual(h.puts.filter((p) => p.title === TRUNK_FACT).map((p) => p.fields.head), [v.landed], "one trunk fact, at the one push's head");
     assert.deepEqual(h.appends.map((x) => x.title), ["lar:///ha.ka.ba/shrine/spirit/ahi/a.lands.first", "lar:///ha.ka.ba/shrine/spirit/kai/b.lands.second"]);
@@ -190,6 +196,28 @@ test("a crest whose second head conflicts names that head red, so the gates boun
     assert.equal(v.outcome, "refused");
     assert.equal(h.puts[0].fields.red, "bench/kai/b.clash");
     assert.equal(h.appends.length, 0);
+  } finally { await rm(w.root, { recursive: true, force: true }); }
+});
+
+test("a sweep reads again while CI's run still runs, paced apart, then answers; it never waits in the landing queue", async () => {
+  const w = await world();
+  try {
+    const trunk = g(w.origin, "rev-parse", "develop");
+    const sweep = { title: "lar:///ha.ka.ba/shrine/sprite/talos/crest-feedfacefeedface", asked: "x", kind: "land", ask: { heads: [{ branch: "develop", sha: trunk }], target: "develop", repo: null, sweep: true } };
+    const states = ["unread", "unread", "green"], paused = [];
+    const h = { ...hands(w, { ci: async () => ({ state: states.shift(), why: "run 3" }) }), pause: async (ms) => { paused.push(ms); } };
+    assert.equal((await land(sweep, h)).outcome, "landed");
+    assert.deepEqual(paused, [240000, 240000], "reads stand four minutes apart (the house poll law)");
+    const still = { ...hands(w, { ci: async () => ({ state: "unread", why: "run 3 in_progress" }) }), pause: async () => {} };
+    assert.equal((await land(sweep, still)).outcome, "held", "a run that outlasts the bound holds for the seat by name");
+    let release; const gate = new Promise((r) => { release = r; });
+    const order = [];
+    const walk = talosWalk(async (open) => { order.push(open.ask?.sweep ? "sweep" : "land"); if (!open.ask?.sweep) await gate; });
+    const landing = walk({ ask: {} });
+    await walk({ ask: { sweep: true } });
+    await new Promise((r) => setImmediate(r));
+    assert.deepEqual([...order].sort(), ["land", "sweep"], "the sweep ran to its end while a landing still waited on its gate");
+    release(); await landing;
   } finally { await rm(w.root, { recursive: true, force: true }); }
 });
 
@@ -343,38 +371,113 @@ test("the CI gate reads each pushed head: all green lands, a red head refuses by
   assert.equal(held.gate, "ci-verdict c@abcdef0123456789 d@abcdef0123456789");
 });
 
-test("a crest whose heads CI reads green lands with no local suite, the tools/ host gate included", async () => {
+test("a catfood crest lands on the merge, the build and the bake, with no local suite, the tools/ host gate included", async () => {
   const w = await world();
   try {
     const a = await w.arm("bench/ahi/a.ci", { "packages/alpha/src/a.ts": "export const a = 7;\n", "tools/x.mjs": "1\n" }, "ci green");
     const h = hands(w, { ci: ciOf({}) });
     const v = await land(ask(`bench/ahi/a.ci@${a}`), h);
     assert.equal(v.outcome, "landed");
-    assert.equal(g(w.origin, "log", "-1", "--format=%s", "develop"), "ci green");
+    assert.equal(g(w.origin, "rev-parse", "develop^2"), a);
     assert.deepEqual(h.ran, [], "CI's sharded verdict stands in for the local suites and the witnesses");
-    assert.match(h.appends[0].text, /landed .* \(gates: the build, the CI verdict on each pushed head\)\./);
+    assert.equal(h.baked.length, 1, "the landing bakes genesis and reads its parity, its own duty");
+    assert.match(h.appends[0].text, new RegExp(`landed .* \\(gates: the build, ${CI_AFTER}\\)\\.`));
   } finally { await rm(w.root, { recursive: true, force: true }); }
 });
 
-test("a head CI reads red refuses by name; a head CI has not read holds the crest and lands the host seat's hand act", async () => {
+test("CI never reads ahead of the push (land early, CI delivers): a head CI reads red or unread still lands; a red bake refuses", async () => {
   const w = await world();
   try {
-    const before = g(w.origin, "rev-parse", "develop");
     const a = await w.arm("bench/ahi/a.red", { "packages/alpha/src/a.ts": "export const a = 8;\n" });
-    const b = await w.arm("bench/kai/b.wait", { "packages/beta/src/b.ts": "export const b = 8;\n" });
-    const red = hands(w, { ci: ciOf({ "bench/ahi/a.red": "red", "bench/kai/b.wait": "unread" }) });
-    const v = await land(ask(`bench/ahi/a.red@${a}`, `bench/kai/b.wait@${b}`), red);
-    assert.equal(v.outcome, "refused");
-    assert.equal(red.puts[0].fields.red, "bench/ahi/a.red");
-    const wait = hands(w, { ci: ciOf({ "bench/kai/b.wait": "unread" }) });
-    const held = await land(ask(`bench/kai/b.wait@${b}`), wait);
-    assert.equal(held.outcome, "held");
-    assert.equal(g(w.origin, "rev-parse", "develop"), before, "nothing lands on an unread head");
-    assert.deepEqual(wait.puts.map((p) => p.title), ["lar:///ha.ka.ba/shrine/sprite/talos/crest-0123456789abcdef", SEAT_ACT]);
-    assert.deepEqual(wait.puts[0].fields.gate, `ci-verdict bench/kai/b.wait@${b}`);
-    assert.equal(wait.puts[1].fields.cure, SEAT_CURE);
-    assert.equal(wait.puts[1].fields.crest, "lar:///ha.ka.ba/shrine/sprite/talos/crest-0123456789abcdef");
-    assert.equal(wait.puts[1].fields.state, "asked");
+    const asked = [];
+    const h = hands(w, { ci: async (branch) => { asked.push(branch); return { state: "red", why: "run 1 failed" }; } });
+    const v = await land(ask(`bench/ahi/a.red@${a}`), h);
+    assert.equal(v.outcome, "landed");
+    assert.deepEqual(asked, [], "the crest reads no CI; the whole-tier sweep reads the pushed trunk after");
+    const before = g(w.origin, "rev-parse", "develop");
+    const b = await w.arm("bench/kai/b.bake", { "packages/beta/src/b.ts": "export const b = 8;\n" });
+    const red = { ...hands(w, { ci: async () => ({ state: "green", why: "" }) }), bake: async () => { throw Object.assign(new Error("parity"), { stderr: "genesis-parity-witness: DRIFT" }); } };
+    const refused = await land(ask(`bench/kai/b.bake@${b}`), red);
+    assert.equal(refused.outcome, "refused");
+    assert.match(refused.why, /genesis bake or its parity reads red: .*DRIFT/);
+    assert.equal(g(w.origin, "rev-parse", "develop"), before, "a red bake pushes nothing");
+  } finally { await rm(w.root, { recursive: true, force: true }); }
+});
+
+test("a merge that conflicts only in genesis takes the trunk's side and lands, the bake re-cutting it; elsewhere it re-wakes the arm's stream", async () => {
+  const w = await world();
+  try {
+    g(w.work, "checkout", "develop");
+    await mkdir(join(w.work, "genesis/cas"), { recursive: true });
+    await writeFile(join(w.work, "genesis/seed.json"), "{\"v\":0}\n");
+    g(w.work, "add", "-A"); g(w.work, "commit", "-m", "genesis"); g(w.work, "push", "origin", "develop");
+    const a = await w.arm("bench/ahi/a.bakes", { "genesis/seed.json": "{\"v\":\"arm\"}\n", "genesis/cas/arm": "arm\n", "packages/alpha/src/a.ts": "export const a = 11;\n" });
+    g(w.work, "checkout", "develop"); await writeFile(join(w.work, "genesis/seed.json"), "{\"v\":\"trunk\"}\n"); g(w.work, "commit", "-am", "trunk bakes"); g(w.work, "push", "origin", "develop");
+    const h = hands(w, { ci: async () => ({ state: "green", why: "" }) });
+    const v = await land(ask(`bench/ahi/a.bakes@${a}`), h);
+    assert.equal(v.outcome, "landed", v.why);
+    assert.equal(g(w.origin, "show", "develop:genesis/seed.json"), "{\"v\":\"trunk\"}", "genesis takes the trunk's side");
+    assert.throws(() => g(w.origin, "cat-file", "-e", "develop:genesis/cas/arm"), "the arm's genesis leaves whole, no stray blob");
+    assert.equal(g(w.origin, "show", "develop:packages/alpha/src/a.ts"), "export const a = 11;", "the arm's work lands");
+    assert.equal(h.baked.length, 1);
+    assert.deepEqual(h.rewoke, []);
+
+    g(w.work, "fetch", "origin"); g(w.work, "checkout", "-B", "develop", "origin/develop");
+    const b = await w.arm("bench/kai/b.clash", { README: "arm\n" });
+    g(w.work, "checkout", "develop"); await writeFile(join(w.work, "README"), "trunk\n"); g(w.work, "commit", "-am", "trunk moves"); g(w.work, "push", "origin", "develop");
+    const c = hands(w, { ci: async () => ({ state: "green", why: "" }) });
+    const r = await land(ask(`bench/kai/b.clash@${b}`), c);
+    assert.equal(r.outcome, "refused");
+    assert.deepEqual(c.rewoke.map((x) => [x.stream, x.sha]), [["lar:///ha.ka.ba/shrine/spirit/kai/b.clash", b]], "the stream that made the conflict wakes");
+    assert.match(c.rewoke[0].why, /conflicts in README/);
+  } finally { await rm(w.root, { recursive: true, force: true }); }
+});
+
+test("a re-wake asks a resting stream once per head, never a breathing one", () => {
+  const at = new Date("2026-12-17T09:00:00Z");
+  assert.deepEqual(rewakeFieldsOf({ breath: "hum", subscribable: "om" }, "abc", at), { breath: "ask", asked: at.toISOString(), rewoke: "abc" });
+  assert.equal(rewakeFieldsOf({ breath: "hum", subscribable: "om", rewoke: "abc" }, "abc", at), null, "once per head");
+  assert.equal(rewakeFieldsOf({ breath: "om", subscribable: "om" }, "abc", at), null, "a body still breathes on it");
+  assert.equal(rewakeFieldsOf({ breath: "hum" }, "abc", at), null, "a stream whose summons burned asks no body");
+  assert.equal(rewakeFieldsOf(null, "abc", at), null);
+});
+
+test("the bake commits what the build and bake wrote, nothing where they stood still, then reads parity", async () => {
+  const w = await world();
+  try {
+    g(w.work, "checkout", "develop");
+    const ran = [];
+    const git = async (args) => g(w.work, ...args.slice(2));
+    const still = await bakeLanding(w.work, { git, run: async (cmd, args) => { ran.push([cmd, ...args].join(" ")); } });
+    assert.equal(still.moved, false);
+    assert.deepEqual(ran, ["pnpm --filter @lararium/node build:genesis", "bash tools/genesis-parity-witness.sh"]);
+    const moved = await bakeLanding(w.work, { git, run: async (cmd) => { if (cmd === "pnpm") { await mkdir(join(w.work, "genesis"), { recursive: true }); await writeFile(join(w.work, "genesis/seed.json"), "{}\n"); await writeFile(join(w.work, "README"), "rebuilt\n"); } } });
+    assert.equal(moved.moved, true);
+    assert.equal(g(w.work, "log", "-1", "--format=%s"), BAKE_MESSAGE);
+    assert.deepEqual(g(w.work, "show", "--name-only", "--format=", "HEAD").split("\n").sort(), ["README", "genesis/seed.json"]);
+  } finally { await rm(w.root, { recursive: true, force: true }); }
+});
+
+test("a body's end pushes what its bench holds and readies a head the trunk lacks; a head the trunk holds readies nothing", async () => {
+  const w = await world();
+  try {
+    const branch = "bench/ahi/ah.lands.everywhere";
+    g(w.work, "checkout", "-B", branch, "origin/develop");
+    await writeFile(join(w.work, "packages/alpha/src/a.ts"), "export const a = 12;\n");
+    g(w.work, "commit", "-am", "never pushed");
+    const head = g(w.work, "rev-parse", "HEAD");
+    const readied = [];
+    const git = async (args) => g(w.work, ...args.slice(2));
+    const r = await benchReadies({ bench: w.work, branch }, { git, ready: async (pet, fact) => { readied.push([pet, fact]); } });
+    assert.equal(r.readied, true, r.why);
+    assert.equal(g(w.origin, "rev-parse", branch), head, "no commit sits private on the bench through its reap");
+    const tree = g(w.work, "rev-parse", "HEAD^{tree}");
+    assert.deepEqual(readied, [["ahi", endFactOf({ rev: head, tree, branch, touches: ["packages/alpha/src/a.ts"] })]]);
+    assert.deepEqual(readied[0][1], { rev: head, tree, staged: tree, build: "landing", tests: "", branch, touches: "packages/alpha/src/a.ts" });
+    g(w.work, "checkout", "develop"); g(w.work, "merge", "--ff-only", head); g(w.work, "push", "origin", "develop"); g(w.work, "checkout", branch);
+    const again = await benchReadies({ bench: w.work, branch }, { git, ready: async () => { throw new Error("no ready owed"); } });
+    assert.deepEqual([again.pushed, again.readied], [true, false]);
+    assert.match((await benchReadies({ bench: w.work, branch: "develop" }, { git, ready: async () => {} })).why, /names no arm's bench/);
   } finally { await rm(w.root, { recursive: true, force: true }); }
 });
 

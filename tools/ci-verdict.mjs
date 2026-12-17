@@ -55,6 +55,7 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { DRIVERS } from "./held-out-cells.mjs";
+import { ghStands, restSh } from "./gh-rest.mjs";
 
 /** A run that reached its own end: it measured something. A cancelled or skipped run measured nothing whole. */
 const WHOLE = new Set(["success", "failure", "timed_out", "startup_failure", "action_required"]);
@@ -383,7 +384,9 @@ export function heldOutMeasures(branch, patterns) {
 }
 
 /** The door: returns the exit code. `sh`, `log` and `err` inject, so a test plants a recorded reading. */
-export async function main(argv, { sh = defaultSh, log = console.log, err = console.error, heldOutPatterns = heldOutBranchPatterns() } = {}) {
+// A floor with no `gh` (the forge image) reads the same three calls over GitHub's REST door (tools/gh-rest.mjs).
+const doorSh = () => (ghStands() ? defaultSh : restSh(defaultSh));
+export async function main(argv, { sh = doorSh(), log = console.log, err = console.error, heldOutPatterns = heldOutBranchPatterns() } = {}) {
   const arg = (name, fallback) => { const i = argv.indexOf(`--${name}`); return i >= 0 && argv[i + 1] ? argv[i + 1] : fallback; };
   const opt = { workflow: arg("workflow", "CI"), heldOut: arg("held-out", "held-out.yml"), limit: arg("limit", "30") };
   let r, branch;

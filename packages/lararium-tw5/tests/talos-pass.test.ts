@@ -5,7 +5,7 @@ import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
 import { HERM_WIKI_SLUG, wikiBagUri } from "@lararium/mesh/wiki-recipe";
 import { type Repo as RepoType } from "@lararium/mesh/automerge";
 import { type LarTiddlerRecord } from "@lararium/mesh/tiddler-store";
-import { CREST, CREST_TAG, HEARD, HOST_SEAT, LAND_HAND, RAISE_ACT, TALOS_FROM, TALOS_PASS, containedIn, crestAnswerOf, crestDoors, crestMsgOf, gateDoors, sweepMsgOf, touchesOf, writeVerdict, talosWakes, talosWikiOf, RUN, benchBranchOf, talosFeed, talosPass, unreadyWhy, type TalosTw5Wiki, type TalosWiki } from "../src/talos-pass.js";
+import { CREST, CREST_TAG, HEARD, HOST_SEAT, LAND_HAND, RAISE_ACT, TALOS_FROM, TALOS_PASS, containedIn, crestAnswerOf, crestDoors, crestMsgOf, gateDoors, sweepMsgOf, touchesOf, writeVerdict, talosWakes, talosWikiOf, RUN, benchBranchOf, talosFeed, talosPass, unreadyWhy, LANDING_BUILDS, type TalosTw5Wiki, type TalosWiki } from "../src/talos-pass.js";
 import { askOf as openAskOf, CREST as SHORE_CREST, CREST_TAG as SHORE_CREST_TAG } from "../src/vulcan-pass.js";
 import { GitNalu } from "../src/talos-gates.js";
 import { hearRuns, hearRunsWhileNamed, landWaves, talosGates, RUN_ASK, type RunWiki, type WaveChannel } from "../src/wave-shore.js";
@@ -28,6 +28,14 @@ describe("ready reads over the run fact", () => {
     expect(unreadyWhy({ ...green, tests: "0:a.test.ts 10:b.test.ts" })).toBe("test 10:b.test.ts");
     const { tests: _, ...unnamed } = green;
     expect(unreadyWhy(unnamed)).toBe("tests unnamed");
+  });
+
+  it("reads a body's end fact ready where the landing builds: its tests ride to CI, only a moved tree reads no", () => {
+    const { tests: _, ...ended } = { ...green, build: LANDING_BUILDS };
+    expect(unreadyWhy(ended)).toBe("");
+    expect(unreadyWhy({ ...ended, tests: "" })).toBe("");
+    expect(unreadyWhy({ ...ended, staged: "t2" })).toBe("tree moved");
+    expect(unreadyWhy({ ...ended, tree: "" , staged: "" })).toBe("tree moved");
   });
 
   it("keeps one heard record per bench, writes nothing for a still pass, and reads no where the run left", () => {
