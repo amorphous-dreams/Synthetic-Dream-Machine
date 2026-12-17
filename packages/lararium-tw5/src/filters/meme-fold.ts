@@ -7,8 +7,8 @@ module-type: filteroperator
  * meme-fold — ANY RECORD AS A FOLDED CARRIER, from inside a filter: the carrier's own grammar as the file rests on disk, each
  * fold standing as its `has` line and the one command that fetches what it folds.
  *
- *   [[<uri>]meme-fold[<open slots>],[<face>]]       any meme root or plain record
- *   [[<pet>]spirit-fold[<rank>],[<face>]]           a tasked spirit, the open slots named by an aperture rank
+ *   [[<uri>]meme-fold[<open slots>]]       any meme root or plain record
+ *   [[<pet>]spirit-fold[<rank>]]           a tasked spirit, the open slots named by an aperture rank
  *
  * `meme-fold` reads the record out of the wiki that holds it. A meme root recomposes through the house's own recompose and
  * folds every slot the first operand leaves out (slot names, space-joined; `*` unfolds every slot; empty folds them all); the
@@ -21,7 +21,7 @@ module-type: filteroperator
  * address holds a field-shaped record instead, it answers that record as a carrier, its render command beneath the
  * transclusion. The one address answers a pet alone: no lone card beside it (`spirit-card/`, `mask-card/`) folds.
  *
- * The second operand names the face the commands carry (`face=<n>`); empty, they name none. A title no record answers yields
+ * Every command a fold hands back names no face: it reads the worn face's wiki when it runs. A title no record answers yields
  * nothing; a `spirit-fold` operand naming no rank THROWS (an operator answering empty for a typo would read as no record).
  *
  * The laws ride shared: the commands and the rank's open slots from `@lararium/mesh/spirit-unfold`, the fold from
@@ -30,7 +30,7 @@ module-type: filteroperator
 import type { TW5FilterOperator, TW5FilterSource, TW5Wiki } from "../types/tiddlywiki.js";
 import { CARRIER_TYPE, isCarrierType } from "@lararium/mesh/carrier-type";
 import {
-  FOLD_OPERATOR, UNFOLD_RANKS, cardRenderCommand, isFaceWord, isPetName, recordCommand, slotCommand, spiritShrinesOf, unfoldRank, unfoldsSlot,
+  FOLD_OPERATOR, UNFOLD_RANKS, cardRenderCommand, isPetName, recordCommand, slotCommand, spiritShrinesOf, unfoldRank, unfoldsSlot,
   wholeCommand,
 } from "@lararium/mesh/spirit-unfold";
 import { commandLine, foldCarrier } from "../carrier-fold.js";
@@ -41,7 +41,6 @@ import { sealedOf } from "@lararium/mesh/spirit-stack";
 type Reader = (title: string) => TiddlerFields | undefined;
 interface FoldAsk {
   readonly open: (slot: string) => boolean;
-  readonly face: string | null;
   /** Lines the caller seats in the lead (a carrier) or beneath the text (a plain record). */
   readonly more?: readonly string[];
 }
@@ -61,10 +60,10 @@ function foldMeme(reader: Reader, uri: string, ask: FoldAsk): string | null {
   return foldCarrier(whole, {
     open: ask.open,
     sealed: (slot) => seals.has(slot),
-    buttons: (slot) => [commandLine(slotCommand(uri, slot.slot, ask.face))],
+    buttons: (slot) => [commandLine(slotCommand(uri, slot.slot))],
     lead: (slots) => [
       hasLine(uri, [param("slots", slots.length), param("folded", slots.filter((s) => !ask.open(s.slot)).length)], word(root, "role") ?? word(root, "description")),
-      commandLine(wholeCommand(uri, ask.face)),
+      commandLine(wholeCommand(uri)),
       ...(ask.more ?? []),
     ],
   });
@@ -77,7 +76,7 @@ function foldPlain(reader: Reader, uri: string, ask: FoldAsk): string | null {
   const text = String(fields["text"] ?? "").trim();
   const kept = byteLength(text) <= FOLD_WHOLE_BYTES
     ? (text === "" ? [] : [text])
-    : [hasLine(uri, [param("bytes", byteLength(text))], word(fields, "description") ?? firstLine(text)), commandLine(recordCommand(uri, ask.face))];
+    : [hasLine(uri, [param("bytes", byteLength(text))], word(fields, "description") ?? firstLine(text)), commandLine(recordCommand(uri))];
   const body = [...kept, ...(ask.more ?? [])].join("\n\n");
   return expandMemeRefs((title) => (title === uri ? { ...fields, type: CARRIER_TYPE, text: body } : reader(title)), uri);
 }
@@ -93,14 +92,10 @@ const readerOf = (wiki: TW5Wiki): Reader => (title) => {
   const seals = [...sealedOf(fields)].filter((k) => !k.startsWith("#/") && k !== "title" && k !== "sealed" && fields[k] !== undefined);
   return seals.length === 0 ? fields : { ...fields, ...Object.fromEntries(seals.map((k) => [k, "sealed"])) };
 };
-const faceOf = (operator: TW5FilterOperator): string | null => {
-  const named = ((operator.operands[1] as unknown as string) || "").trim();
-  return named !== "" && isFaceWord(named) ? named : null;
-};
 
 export function memeFold(source: TW5FilterSource, operator: TW5FilterOperator, options: { wiki: TW5Wiki }): string[] {
   const named = (operator.operand || "").split(/\s+/).filter((slot) => slot !== "");
-  const ask: FoldAsk = { open: (slot) => named.includes("*") || named.includes(slot), face: faceOf(operator) };
+  const ask: FoldAsk = { open: (slot) => named.includes("*") || named.includes(slot) };
   const reader = readerOf(options.wiki);
   const results: string[] = [];
   source((_tiddler, title: string) => {
@@ -114,7 +109,6 @@ export function memeFold(source: TW5FilterSource, operator: TW5FilterOperator, o
 export function spiritFold(source: TW5FilterSource, operator: TW5FilterOperator, options: { wiki: TW5Wiki }): string[] {
   const rank = unfoldRank(operator.operand || "measure");
   if (rank === null) throw new Error(`${FOLD_OPERATOR}: "${operator.operand}" names no aperture; operands: ${UNFOLD_RANKS.join(" · ")}`);
-  const face = faceOf(operator);
   const reader = readerOf(options.wiki);
   const results: string[] = [];
   source((_tiddler, pet: string) => {
@@ -125,8 +119,8 @@ export function spiritFold(source: TW5FilterSource, operator: TW5FilterOperator,
       // The one address answers as a shrine (a carrier) or, holding fields alone, as a field-shaped record and its render command.
       const fields = reader(uri);
       folded = fields !== undefined && !isCarrierType(fields.type)
-        ? foldPlain(reader, uri, { open, face, more: [commandLine(cardRenderCommand(uri, face))] })
-        : foldMeme(reader, uri, { open, face });
+        ? foldPlain(reader, uri, { open, more: [commandLine(cardRenderCommand(uri))] })
+        : foldMeme(reader, uri, { open });
       if (folded !== null) break;
     }
     if (folded !== null) results.push(folded);

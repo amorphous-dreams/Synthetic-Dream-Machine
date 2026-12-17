@@ -29,8 +29,6 @@ import { SPIRIT_PREFIX } from "./spirit-stack.js";
 export const SPIRIT_SHRINE_PREFIXES = [SPIRIT_PREFIX] as const;
 /** A pet name: lower-case letters, digits and hyphens (the spirit door's own shape). */
 const PET = /^[a-z0-9][a-z0-9-]{0,62}$/;
-/** A face a command names: `0`, `1`, … or a face handle (`h1`). */
-const FACE = /^[a-z0-9][a-z0-9-]{0,31}$/;
 
 /** The macro and the spirit's filter operator the lares-lararium skin registers (the general `meme-fold` operator rides the same module). */
 export const UNFOLD_MACRO = "spirit-unfold";
@@ -54,7 +52,6 @@ export function narrowerRank(rank: UnfoldRank): UnfoldRank | null {
 /** The shrines a pet name may stand under. */
 export const spiritShrinesOf = (pet: string): string[] => SPIRIT_SHRINE_PREFIXES.map((prefix) => `${prefix}${pet}`);
 export const isPetName = (pet: string): boolean => PET.test(pet);
-export const isFaceWord = (face: string): boolean => FACE.test(face);
 
 /** The rank a level on the 0..20 aperture scale falls in. */
 const rankOfLevel = (n: number): UnfoldRank => (n <= 4 ? "pulse" : n <= 8 ? "beat" : n <= 12 ? "measure" : n <= 16 ? "arc" : "theme");
@@ -84,37 +81,22 @@ export function unfoldRank(aperture: string | null | undefined): UnfoldRank | nu
  */
 export const shellWord = (word: string): string => (/^[A-Za-z0-9_./:@%+=,-]+$/.test(word) ? word : `'${word.replace(/'/g, `'\\''`)}'`);
 
-/** The call's own face param: `face=N` rides a call as any other param. */
-const faceParam = (face: string | null | undefined): string => (face && FACE.test(face) ? ` face=${face}` : "");
-/** The command that reads one slot of a carrier whole. */
-export const slotCommand = (uri: string, slot: string, face?: string | null): string => `lares get title=${shellWord(uri)} recipe=default${faceParam(face)} slot=${shellWord(slot)} aperture=arc`;
+/** The command that reads one slot of a carrier whole, in the worn face's wiki. */
+export const slotCommand = (uri: string, slot: string): string => `lares get title=${shellWord(uri)} recipe=default slot=${shellWord(slot)} aperture=arc`;
 /** The command that reads a whole carrier. */
-export const wholeCommand = (uri: string, face?: string | null): string => `lares get title=${shellWord(uri)} recipe=default${faceParam(face)} aperture=arc`;
+export const wholeCommand = (uri: string): string => `lares get title=${shellWord(uri)} recipe=default aperture=arc`;
 /** The command that reads one plain record. */
-export const recordCommand = (uri: string, face?: string | null): string => `lares get title=${shellWord(uri)} recipe=default${faceParam(face)}`;
+export const recordCommand = (uri: string): string => `lares get title=${shellWord(uri)} recipe=default`;
 /** The command that renders a card through the template its text transcludes. */
-export const cardRenderCommand = (card: string, face?: string | null): string => `lares wiki render ${shellWord(card)} recipe=default${faceParam(face)} form=text`;
-
-/**
- * THE INSTANCE KEEPS NAMING ITS OWN FACE (plan/companion-context #/4): every command a wake hands back binds to the face that
- * answered it, so a turn of the mount leaves the instance's next call home. `face=<N>` joins each `lares spirit <verb> <pet>`
- * after its pet (hum excepted: the hum lands on the stream the forge watches, whatever face the mount wears) and each `recipe=default` that names no face yet; a null face leaves the text as it stands.
- */
-export function faceBound(text: string, face: number | null): string {
-  if (face === null) return text;
-  const param = ` face=${face}`;
-  return text
-    .replace(/(\blares spirit (?:om|ah|hooili|residue|otakiage) [a-z0-9][a-z0-9-]{0,62})(?![a-z0-9-])(?! face=)/g, `$1${param}`)
-    .replace(/(\brecipe=default)(?![\w-])(?! face=)/g, `$1${param}`);
-}
+export const cardRenderCommand = (card: string): string => `lares wiki render ${shellWord(card)} recipe=default form=text`;
 
 // ── THE CALL ───────────────────────────────────────────────────────────────────────────────────────────────────────
 
-/** The one macro call a door sends the wiki's render verb. Null where the pet name, the aperture or the face reads malformed. */
-export function unfoldCall(pet: string, aperture: string, face?: string | null): string | null {
+/** The one macro call a door sends the wiki's render verb. Null where the pet name or the aperture reads malformed. */
+export function unfoldCall(pet: string, aperture: string): string | null {
   const rank = unfoldRank(aperture);
-  if (rank === null || !PET.test(pet) || (face != null && face !== "" && !FACE.test(face))) return null;
-  return `<<${UNFOLD_MACRO} pet:"${pet}" aperture:"${rank}"${face ? ` face:"${face}"` : ""}>>`;
+  if (rank === null || !PET.test(pet)) return null;
+  return `<<${UNFOLD_MACRO} pet:"${pet}" aperture:"${rank}">>`;
 }
 
 // ── THE WEAVE: the canon meme every wake tells ───────────────────────────────────────────────────────────────────
@@ -128,11 +110,10 @@ export const WEAVE_OPEN: Readonly<Record<UnfoldRank, readonly string[]>> = Objec
 });
 /**
  * The one render a wake sends for the weave at its rank: the skin's general `meme-fold` operator folds the canon meme, each slot
- * the rank leaves out standing as its `has` line and the command that reads it. The face rides as the fold's second operand.
+ * the rank leaves out standing as its `has` line and the command that reads it.
  */
-export function weaveCall(rank: UnfoldRank, face?: string | null): string {
-  const named = face != null && FACE.test(face) ? face : "";
-  return `<$text text={{{ [[${WEAVE_URI}]meme-fold[${WEAVE_OPEN[rank].join(" ")}],[${named}]] }}}/>`;
+export function weaveCall(rank: UnfoldRank): string {
+  return `<$text text={{{ [[${WEAVE_URI}]meme-fold[${WEAVE_OPEN[rank].join(" ")}]] }}}/>`;
 }
 
 // ── THE WAKING CARD: the canon template a wake renders ─────────────────────────────────────────────────────────────
@@ -141,19 +122,16 @@ export function weaveCall(rank: UnfoldRank, face?: string | null): string {
 export const WAKING_CARD_URI = "lar:///ha.ka.ba/lares/templates/waking-card";
 /**
  * The one render a wake sends for its card: an inline transclusion of the template, so each line the card composes rides out as
- * its own line. The stream names the Spirit's pet, by the pet-name grammar; the face rides into the weave's fold.
- * Null where the pet, the stream or the face reads malformed.
+ * its own line. The stream names the Spirit's pet, by the pet-name grammar. Null where the pet or the stream reads malformed.
  */
-export function wakingCardCall(pet: string, rank: UnfoldRank, stream?: string | null, face?: string | null, read?: WakingRead): string | null {
+export function wakingCardCall(pet: string, rank: UnfoldRank, stream?: string | null, read?: WakingRead): string | null {
   if (!PET.test(pet)) return null;
   const named = stream == null || stream === "" ? "" : stream;
   if (named !== "" && !PET.test(named)) return null;
-  const faced = face == null ? "" : face;
-  if (faced !== "" && !FACE.test(faced)) return null;
   const wake = read?.stream ?? null;
   const own = wake === null ? "" : `${field("at", wake.at)}${field("act", wake.act)}${field("note", wake.note)}${field("about", wake.about)}${field("model", wake.model)}${attr("words", wake.words)}`;
   const extra = `${attr("acts", read?.acts)}${attr("scan", read?.scan)}${attr("holders", read?.holders)}${read?.weave != null && read.weave !== rank ? ` weave="${read.weave}"` : ""}${read?.seat === "familiar" ? ` seat="familiar"` : ""}${attr("course", read?.course?.join("\n"))}${own}`;
-  return `<$transclude $tiddler="${WAKING_CARD_URI}" $mode="inline" pet="${pet}" aperture="${rank}" stream="${named}" face="${faced}"${extra}/>`;
+  return `<$transclude $tiddler="${WAKING_CARD_URI}" $mode="inline" pet="${pet}" aperture="${rank}" stream="${named}"${extra}/>`;
 }
 
 /** What om read beside the template and hands it: the open acts as lines, their whole text for the affordance reader, and the rank its weave folds at. */
@@ -180,14 +158,12 @@ const refusal = (line: string): string => `<$text text="""${line}"""/>`;
 
 /**
  * The wikitext the macro hands the engine: one text node whose value the skin's fold filter answers, so the carrier rides out
- * byte for byte and never wikifies. A malformed pet name, aperture or face renders one line naming the shape it reads; with no
+ * byte for byte and never wikifies. A malformed pet name or aperture renders one line naming the shape it reads; with no
  * aperture the macro reads measure, the grain a wake reads.
  */
-export function unfoldWikitext(pet: string, aperture: string | null | undefined, face?: string | null): string {
+export function unfoldWikitext(pet: string, aperture: string | null | undefined): string {
   if (!PET.test(pet)) return refusal(`${UNFOLD_MACRO}: the pet name reads malformed (lower-case letters, digits and hyphens)`);
   const rank = unfoldRank(aperture === undefined || aperture === null || aperture.trim() === "" ? "measure" : aperture);
   if (rank === null) return refusal(`${UNFOLD_MACRO}: the aperture names one of ${UNFOLD_RANKS.join(" · ")}, a level 0..20, or the pair (10/measure)`);
-  const named = face === undefined || face === null ? "" : face.trim();
-  if (named !== "" && !FACE.test(named)) return refusal(`${UNFOLD_MACRO}: the face reads malformed (a face number or handle)`);
-  return `<$text text={{{ [[${pet}]${FOLD_OPERATOR}[${rank}],[${named}]] }}}/>`;
+  return `<$text text={{{ [[${pet}]${FOLD_OPERATOR}[${rank}]] }}}/>`;
 }

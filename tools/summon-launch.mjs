@@ -9,7 +9,7 @@
  *
  * THE CAP CARRIES ONE LINE AND A MODEL, NOTHING ELSE (wake.burns.into-the-stream). The keeper builds the line FROM THE STREAM
  * TIDDLER the summons landed (`wakeLineOfStream`: its title, the realm it rests in, its `face`), and it reads
- *   lares spirit om <pet> stream=lar://[<realm>]/ha.ka.ba/shrine/spirit/<pet>/<stream> [face=<N>]
+ *   lares spirit om <pet> stream=lar://[<realm>]/ha.ka.ba/shrine/spirit/<pet>/<stream>
  * and any other prompt refuses (`launch-prompt-malformed`), so no brief rides the harness: the seed rides the system prompt (Codex
  * `instructions=`), the line rides the prompt alone, and its om renders the one waking card (lar:///ha.ka.ba/lares/templates/waking-card)
  * every seat reads: the stream's orders, its words and the breath it owes, read LIVE from the house; no pin, no grant rides the line. `WAKE_LINE` carries the same
@@ -44,8 +44,8 @@ import { fileURLToPath } from "node:url";
 
 // The bench's AGENTS.override.md links the boot seed (about 42 KB); Codex's default project-doc budget (32 KB) cut its tail for every body (forge-bodies-finish, 2026-12-03).
 const CODEX_DOC_BYTES = 65536;
-/** The one line a launch carries (the mesh core's `wakeLineOf` writes it). Groups: 1 pet, 2 the stream address, 3 its realm, 4 its shrine's pet, 5 face. */
-export const WAKE_LINE = /^lares spirit om ([a-z0-9][a-z0-9-]{0,62}) stream=(lar:\/\/(?:([a-z][a-z0-9-]{0,62}))?\/ha\.ka\.ba\/shrine\/spirit\/([a-z0-9][a-z0-9-]{0,62})(?:#\/intent|(?:\/[a-z0-9][a-z0-9._-]*)+))(?: face=(0|[1-9][0-9]{0,5}))?$/;
+/** The one line a launch carries (the mesh core's `wakeLineOf` writes it). Groups: 1 pet, 2 the stream address, 3 its realm, 4 its shrine's pet. */
+export const WAKE_LINE = /^lares spirit om ([a-z0-9][a-z0-9-]{0,62}) stream=(lar:\/\/(?:([a-z][a-z0-9-]{0,62}))?\/ha\.ka\.ba\/shrine\/spirit\/([a-z0-9][a-z0-9-]{0,62})(?:#\/intent|(?:\/[a-z0-9][a-z0-9._-]*)+))$/;
 const SHRINE_ROOT = "lar:///ha.ka.ba/shrine/spirit/";
 /**
  * THE STREAM A BODY SERVES, as the launch hands it (`LARES_SUMMONED=<pet>@<stream address>`, wake.burns.into-the-stream): the
@@ -82,22 +82,21 @@ export async function twinBurns(title, realm, { read, remove }) {
 }
 /**
  * THE LINE FROM THE STREAM TIDDLER (the summons IS the stream): its title names the pet and the stream, the realm it rests in
- * rides the address, its `face` the face; null where the title names no stream. The mesh core's `wakeLineOfStream` holds the same law.
+ * rides the address; null where the title names no stream. The mesh core's `wakeLineOfStream` holds the same law.
  */
-export function wakeLineOfStream(title, fields, realm = null) {
+export function wakeLineOfStream(title, realm = null) {
   if (typeof title !== "string" || !title.startsWith(SHRINE_ROOT)) return null;
-  const face = /^(0|[1-9][0-9]{0,5})$/.test(String(fields?.face ?? "")) ? ` face=${fields.face}` : "";
   const pet = title.slice(SHRINE_ROOT.length).split(/[/#]/)[0];
-  const line = `lares spirit om ${pet} stream=${streamAddressOf(title, realm)}${face}`;
+  const line = `lares spirit om ${pet} stream=${streamAddressOf(title, realm)}`;
   const m = WAKE_LINE.exec(line);
   return m !== null && m[1] === m[4] ? line : null;
 }
-/** A line read apart: the pet, the stream address, its realm, its shrine, the stream's name, one file-and-branch word for it, and the face. */
+/** A line read apart: the pet, the stream address, its realm, its shrine, the stream's name, and one file-and-branch word for it. */
 export function wakeOfLine(prompt) {
   const m = WAKE_LINE.exec(String(prompt ?? ""));
   if (m === null || m[1] !== m[4]) return null;
   const shrine = `${SHRINE_ROOT}${m[4]}`, title = `lar:///${m[2].replace(/^lar:\/\/[a-z0-9-]*\//, "")}`, name = title.slice(shrine.length).replace(/^\//, "");
-  return { pet: m[1], stream: m[2], title, realm: m[3] ?? null, shrine, name, word: name.replace(/^#\//, "").replaceAll("/", "-"), face: m[5] ?? null };
+  return { pet: m[1], stream: m[2], title, realm: m[3] ?? null, shrine, name, word: name.replace(/^#\//, "").replaceAll("/", "-") };
 }
 /** A model's slug: it leads with a letter or digit, so it never reads as a flag. */
 export const MODEL_SLUG = /^[A-Za-z0-9][A-Za-z0-9._:[\]-]{0,63}$/;
@@ -300,7 +299,7 @@ export function launchPlan({ cap, prompt, model = null, doorsOnly = false, breat
   const argv = doorsOnly ? DOORS_ONLY[cap](cap === "copilot-cli" ? `${seed}\n\n${prompt}` : prompt, model) : held.argv(prompt, model);
   argv.unshift(...(cap === "claude-cli" ? ["--append-system-prompt", seed] : []));
   if (cap === "codex-cli") argv.splice(1, 0, "-c", `instructions=${JSON.stringify(seed)}`);
-  return { cap, bin: held.bin, argv, model, breath, doorsOnly, pet: line.pet, stream: line.stream, shrine: line.shrine, bearing: line.word, face: line.face, address: `${line.pet}/${line.name}` };
+  return { cap, bin: held.bin, argv, model, breath, doorsOnly, pet: line.pet, stream: line.stream, shrine: line.shrine, bearing: line.word, address: `${line.pet}/${line.name}` };
 }
 
 /** The floor a Codex window keeps: a window at or under it refuses the launch (`codex-pool-floor`); the used ceiling only warns in the summary. */

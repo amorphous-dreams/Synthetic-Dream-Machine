@@ -38,9 +38,7 @@ o-takiage stands apart from the breath: hum marks, o-takiage burns, each run ins
 
 <<~ ahu slot=`#/takes`>>
 
-!! takes ~ face · pet · scope · since · pool · day · dry
-
-<<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/face`>>
+!! takes ~ pet · scope · since · pool · day · dry
 
 ```memetic-wikitext
 <<has entity=`arg` name=`pet` params=`takes/pet-name seat/1 as/<pet> ~ the spirit's pet name, whose residue burns by hand; absent beside scope=`>>
@@ -118,6 +116,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;rhZfyAO7RuBPiQfQGd9lHvYS2Efn_WGkEiQAO5p-Hng`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;JURfBSLEcMdcNoZBJ6dYxzl44lg1TIAA8velvvk8ZSE`>>
 
 <<^ code=`&#x0004;` to=`?`>>

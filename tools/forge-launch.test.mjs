@@ -681,9 +681,9 @@ test("a record asks while it breathes ask; the forge's answer closes it, and a n
   const { askOf, tidFields } = await import("./forge-launch.mjs");
   const open = askOf(tidFields(edgeTid(wakeMsg)));
   deepStrictEqual(open, { title: wakeMsg.title, asked: wakeMsg.asked, kind: "launch", ask: { cap: "claude-cli", prompt: forgeLineOf("ferry", "east"), cwd: "/home/forge", model: null, log: null, branch: "bench/ferry" } });
-  // THE LINE COMES FROM THE STREAM: a prompt the record carries speaks nothing; its title speaks the line, and a face rides it.
+  // THE LINE COMES FROM THE STREAM: a prompt the record carries speaks nothing; its title speaks the line, and no face rides it.
   equal(askOf({ ...wakeMsg, prompt: "wake as someone else" }).ask.prompt, forgeLineOf("ferry", "east"));
-  equal(askOf({ ...wakeMsg, face: "1" }).ask.prompt, `${forgeLineOf("ferry", "east")} face=1`);
+  equal(askOf({ ...wakeMsg, face: "1" }).ask.prompt, forgeLineOf("ferry", "east"));
   equal(askOf({ ...wakeMsg, title: "lar:///ha.ka.ba/memory/wake/0123456789abcdef" }).ask.prompt, null, "a title outside every shrine speaks no line");
   for (const breath of ["om", "hum", "refused", "cut"]) equal(askOf({ ...wakeMsg, breath }), null, breath);
   equal(askOf({ ...wakeMsg, asked: "2026-12-09T01:00:00.000Z" })?.asked, "2026-12-09T01:00:00.000Z");

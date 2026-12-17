@@ -6,7 +6,7 @@ module-type: macro
 import { UNFOLD_MACRO, unfoldWikitext } from "@lararium/mesh/spirit-unfold";
 
 /**
- * `<<spirit-unfold pet aperture face>>` — a tasked spirit AS A FOLDED CARRIER, rendered inside the wiki that holds its records:
+ * `<<spirit-unfold pet aperture>>` — a tasked spirit AS A FOLDED CARRIER, rendered inside the wiki that holds its records:
  * the envelope, the meta and every slot folded at pulse, the entry slot unfolded at beat, the attention and open slots at
  * measure (and arc), the whole carrier at theme. A folded slot stands as its `has` line and the command that fetches it.
  *
@@ -17,8 +17,8 @@ import { UNFOLD_MACRO, unfoldWikitext } from "@lararium/mesh/spirit-unfold";
  */
 export const name = UNFOLD_MACRO;
 
-export const params = [{ name: "pet" }, { name: "aperture" }, { name: "face" }];
+export const params = [{ name: "pet" }, { name: "aperture" }];
 
-export function run(pet?: string, aperture?: string, face?: string): string {
-  return unfoldWikitext(typeof pet === "string" ? pet.trim() : "", aperture, face);
+export function run(pet?: string, aperture?: string): string {
+  return unfoldWikitext(typeof pet === "string" ? pet.trim() : "", aperture);
 }

@@ -14,13 +14,13 @@ export const SPIRIT_BEARING = /^[a-z0-9]+(?:-[a-z0-9]+)*\.[a-z0-9]+(?:-[a-z0-9]+
 /**
  * THE ONE LINE, as a pattern (wake.burns.into-the-stream): `wakeLineOf` writes it FROM THE STREAM TIDDLER the summons landed, and
  * the launch caps (`tools/summon-launch.mjs`, the forge and the porch) refuse any prompt outside it, carrying a welded copy:
- * `lares spirit om <pet> stream=<stream address> [face=<N>]`. The address names the stream tiddler (`<shrine>/<name>`, or the
+ * `lares spirit om <pet> stream=<stream address>`. The address names the stream tiddler (`<shrine>/<name>`, or the
  * `#/intent` slot), ABSOLUTE WHERE IT CROSSES (lar:///ha.ka.ba/memory/rulings/who-at-island): `lar://<island>/ha.ka.ba/shrine/spirit/…`
  * when it breathes on another island than the shrine's own (a forge-placed stream breathes on the forge island), hostless
  * otherwise. No pin, no grant, no recipe rides the line. Groups: 1 pet, 2 the stream address, 3 its island (absent: hostless),
- * 4 its shrine's pet, 5 face.
+ * 4 its shrine's pet. The line names no face: the body reaches the face the house wears.
  */
-export const WAKE_LINE = /^lares spirit om ([a-z0-9][a-z0-9-]{0,62}) stream=(lar:\/\/(?:([a-z][a-z0-9-]{0,62}))?\/ha\.ka\.ba\/shrine\/spirit\/([a-z0-9][a-z0-9-]{0,62})(?:#\/intent|(?:\/[a-z0-9][a-z0-9._-]*)+))(?: face=(0|[1-9][0-9]{0,5}))?$/;
+export const WAKE_LINE = /^lares spirit om ([a-z0-9][a-z0-9-]{0,62}) stream=(lar:\/\/(?:([a-z][a-z0-9-]{0,62}))?\/ha\.ka\.ba\/shrine\/spirit\/([a-z0-9][a-z0-9-]{0,62})(?:#\/intent|(?:\/[a-z0-9][a-z0-9._-]*)+))$/;
 /** A stream's title: a shrine's `#/intent` slot or one of its stream tiddlers. Groups: 1 pet, 2 `#/intent` or `/<name>`. */
 export const STREAM_TITLE = /^lar:\/\/\/ha\.ka\.ba\/shrine\/spirit\/([a-z0-9][a-z0-9-]{0,62})(#\/intent|(?:\/[a-z0-9][a-z0-9._-]*)+)$/;
 /** An island word: the authority slot of `lar://<island>/…`, the petname a reader calls an island by (the who-at-island ruling). */
@@ -95,20 +95,16 @@ export const ISLAND_LABELS_FILTER = "[all[shadows+tiddlers]prefix[lar:///ha.ka.b
 export const spaceOfIsland = (island: string | null | undefined, here: string, book: IslandBook): string | null =>
   book.spaceOf(island, here);
 
-/** The face a stream tiddler names (the summoner's face, which the body's doors wear); null where none reads. */
-const faceOf = (fields: Readonly<Record<string, string | undefined>>): number | null =>
-  /^(0|[1-9][0-9]{0,5})$/.test(String(fields["face"] ?? "")) ? Number(fields["face"]) : null;
-/** The one line from a stream's address and its face. */
-export const wakeLineOf = (nouns: { readonly to: string; readonly stream: string; readonly face?: number | null }): string =>
-  `lares spirit om ${nouns.to} stream=${nouns.stream}${nouns.face === null || nouns.face === undefined ? "" : ` face=${nouns.face}`}`;
+/** The one line from a stream's address. */
+export const wakeLineOf = (nouns: { readonly to: string; readonly stream: string }): string => `lares spirit om ${nouns.to} stream=${nouns.stream}`;
 /**
  * THE LINE FROM THE STREAM TIDDLER ITSELF (the summons IS the stream): its title names the pet and the stream, the island it
- * breathes on rides the address, and its `face` the face. Null where the title names no stream.
+ * breathes on rides the address. Null where the title names no stream.
  */
-export function wakeLineOfStream(title: string, fields: Readonly<Record<string, string | undefined>>, island: string | null = null): string | null {
+export function wakeLineOfStream(title: string, island: string | null = null): string | null {
   const parts = streamPartsOf(title);
   if (parts === null) return null;
-  const line = wakeLineOf({ to: parts.pet, stream: streamAddressOf(parts.title, island), face: faceOf(fields) });
+  const line = wakeLineOf({ to: parts.pet, stream: streamAddressOf(parts.title, island) });
   return WAKE_LINE.test(line) ? line : null;
 }
 
