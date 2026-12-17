@@ -1,12 +1,9 @@
 /**
  * oracle-cast — the three-coin cast's own laws: the coins draw through the entropy door alone, an operator's typed
- * throw stands as its own source, the King Wen numbers read true against the house's imported readings, and the core
- * reads no clock (the caller names the time).
+ * throw stands as its own source, the King Wen numbers map one figure each and back, and the core reads no clock (the
+ * caller names the time). The readings rest in the library realm, outside every tracked tree, so no law here reads them.
  */
 import { describe, test, expect } from "vitest";
-import { readFileSync, readdirSync } from "node:fs";
-import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
 import {
   CAST_METHOD, CAST_TITLE_PREFIX, OPERATOR_COINS, ORACLE_THROW_STANDS, askingCastTitle, askingId, castFields, castFromCoins,
   castFromLines, castReadingTitles, castText, castThreeCoins, castTitle, figureOf, hexagramOf, normalizeAsking, parseCoins, readingTitle,
@@ -134,34 +131,6 @@ describe("oracle-cast — King Wen numbering, 1 to 64", () => {
     expect(hexagramOf("111111").glyph).toBe("䷀");
     expect(hexagramOf("000000").glyph).toBe("䷁");
     expect(hexagramOf("100010")).toMatchObject({ number: 3, lower: "zhen", upper: "kan" });
-  });
-
-  test("the King Wen figures agree with the house's imported readings in one spelling, and name where a page draws another", () => {
-    const here = dirname(fileURLToPath(import.meta.url));
-    const shelf = join(here, "../../../bags/lares/ha.ka.ba/lares/library/oracles");
-    let read = 0;
-    const slips: string[] = [];
-    const spelled = /^"[01]( [01]){5}"$/;
-    for (const source of ["doa", "e-jing"]) {
-      // ONE FORM: a figure rides as six bits joined by spaces, always quoted (`lines = "1 1 0 0 1 1"`), the spelling a cast keeps
-      // in its own `lines`. A bare digit run (`111111`) reads as a TOML integer, so the meta writer left it bare beside the quoted
-      // `"000001"`; the spaced form reads as a string to every reader and holds one spelling through every write-back.
-      for (const file of readdirSync(join(shelf, source)).filter((f) => /^hexagram-\d\d\.mem$/.test(f))) {
-        const text = readFileSync(join(shelf, source, file), "utf8");
-        const n = Number(/^hexagram\s*=\s*"?(\d+)"?/m.exec(text)?.[1]);
-        const raw = /^lines\s*=\s*(.*)$/m.exec(text)?.[1]?.trim() ?? "";
-        expect(raw, `${source}/${file} lines`).toMatch(spelled);
-        expect(raw.replace(/[" ]/g, ""), `${source}/${file}`).toBe(figureOf(n));
-        const pageRaw = /^page-lines\s*=\s*(.*)$/m.exec(text)?.[1]?.trim();
-        if (pageRaw !== undefined) {
-          expect(pageRaw, `${source}/${file} page-lines`).toMatch(spelled);
-          slips.push(`${source}:${n}->${hexagramOf(pageRaw.replace(/[" ]/g, "")).number}`);
-        }
-        read += 1;
-      }
-    }
-    expect(read).toBe(128);
-    expect(slips.sort()).toEqual(["doa:23->29", "doa:36->35", "doa:37->36", "e-jing:23->29", "e-jing:36->35", "e-jing:37->36"]);
   });
 });
 

@@ -108,18 +108,19 @@ describe("genesis floor carrier cut", () => {
     expect(slugs).toEqual(expect.arrayContaining(["elyncia", "lararium", "lares", "sdm"]));
   });
 
-  test("RED: every oracle shelf rests in a bag the floor keys, so a consult reaches it with no pack (the crossroads board keys none)", async () => {
-    const { genesisFloorSlugs } = await import("../src/genesis-floor.js");
+  test("RED: every oracle shelf rests in the library realm, read through the library wiki: no checkout bag carries an oracle shelf or a shelf's index carrier", async () => {
     const { readdirSync, existsSync } = await import("node:fs");
-    const slugs = genesisFloorSlugs(REPO);
-    const shelves: string[] = [];
+    const carried: string[] = [];
     for (const slug of readdirSync(join(REPO, "bags"))) {
-      const oracles = join(REPO, "bags", slug, "ha.ka.ba/lares/library/oracles");
-      if (!existsSync(oracles)) continue;
-      for (const kind of readdirSync(oracles)) if (existsSync(join(oracles, kind, "index.mem"))) shelves.push(`${slug}:${kind}`);
+      const library = join(REPO, "bags", slug, "ha.ka.ba/lares/library");
+      if (!existsSync(library)) continue;
+      // The shelves' carriers: the oracle shelves (`oracles/<kind>/…`) and each kind's index (`<kind>.mem` at the library's top);
+      // a docs folder beneath the same prefix carries no shelf and stays.
+      for (const entry of readdirSync(library, { withFileTypes: true })) {
+        if (entry.isDirectory() ? entry.name === "oracles" : entry.name.endsWith(".mem")) carried.push(`${slug}:${entry.name}`);
+      }
     }
-    expect(shelves.sort()).toEqual(["lares:doa", "lares:e-jing"]);
-    for (const shelf of shelves) expect(slugs, shelf).toContain(shelf.split(":")[0]);
+    expect(carried).toEqual([]);
   });
 
   test("refuses a title carried by both bags while the two-bag control cuts", () => {

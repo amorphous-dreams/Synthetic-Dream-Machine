@@ -20,6 +20,8 @@ from pathlib import Path
 from typing import Callable
 from urllib.parse import quote
 
+import house_root
+
 
 DB_NAME = "book-trial-v1.sqlite3"
 PARSER_VERSION = "book-lines-v1"
@@ -28,9 +30,10 @@ MAX_LINE_BYTES = 4096
 _BOOK_OPEN = re.compile(rb"^\s*<<~\s*ahu\s+#source-text\b")
 _AHU_OPEN = re.compile(rb"^\s*<<~\s*ahu\b")
 _AHU_CLOSE = re.compile(rb"^\s*<<~/ahu\b")
-_REPO_ROOT = Path(__file__).resolve().parents[3]
-_CATALOG_PATHS: dict[str, Path] = {
-    "library:kumulipo": _REPO_ROOT / "bags/lares/ha.ka.ba/lares/library/kumulipo.mem",
+# Each collection's index carrier rests in the library realm's bag folder (`<root>/realms/library/bags/library/…`); the
+# path resolves at the read, since the house root names itself through LAR_ROOT alone.
+_CATALOG_PATHS: dict[str, Path | Callable[[], Path]] = {
+    "library:kumulipo": lambda: Path(house_root.library_root()) / "bags/library/ha.ka.ba/lares/library/kumulipo.mem",
 }
 
 
@@ -243,11 +246,12 @@ def _stable_descriptor(descriptor: dict) -> dict:
 
 
 def _verify_catalog_anchor(descriptor: dict) -> None:
-    """Compare the declared witness to a tracked collection index, not itself."""
+    """Compare the declared witness to the library realm's collection index, not itself."""
     collection = descriptor["collection"]
-    catalog = _CATALOG_PATHS.get(collection)
-    if catalog is None:
+    named = _CATALOG_PATHS.get(collection)
+    if named is None:
         raise ValueError("book collection has no trusted catalog anchor")
+    catalog = named() if callable(named) else named
     locator = descriptor["witness"]["locator"]
     prefix = collection + "/"
     if not locator.startswith(prefix):
