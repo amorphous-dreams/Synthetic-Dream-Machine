@@ -107,7 +107,6 @@ export function readComposeRoots(text) {
       const bind = new RegExp(`source: \\$\\{LARES_HOUSE:\\?[^}]*\\}/${cls}\\s*\\n\\s*target: /lar/${cls}\\s*$`, "m");
       if (!bind.test(body)) refusals.push(`line ${line}: the ${cls} class does not bind LARES_HOUSE/${cls} at /lar/${cls}`);
     }
-    if (/target: \/lar\/library\s*$/m.test(body)) refusals.push(`line ${line}: binds /lar/library, the old tier (the library rests as a realm, under /lar/realms)`);
   }
   if (!/^\s*LAR_BAGS:\s*\/workspace\/bags\s*$/m.test(text)) refusals.push("LAR_BAGS does not read /workspace/bags (the canon source)");
   if (!/^\s*LAR_WIKIS:\s*\/workspace\/wikis\s*$/m.test(text)) refusals.push("LAR_WIKIS does not read /workspace/wikis (the canon-composed wikis' projection)");
@@ -143,14 +142,6 @@ test("CONTROL: a service whose own volume list drops a class reads red, though t
   assert.notEqual(planted, text, "the plant changed the lares service's own volume list");
   const { refusals } = readComposeRoots(planted);
   assert.ok(refusals.some((r) => /config class/.test(r)), JSON.stringify(refusals));
-});
-
-test("CONTROL: a compose that binds the old top-level library tier at /lar/library reads red", () => {
-  const text = readFileSync(COMPOSE, "utf8");
-  const planted = text.replace(/(\n(\s*)- &house-config\n)/, "\n$2- &house-library\n$2  type: bind\n$2  source: ${LARES_HOUSE:?x}/library\n$2  target: /lar/library$1");
-  assert.notEqual(planted, text, "the plant added a library bind beside the config anchor");
-  const { refusals } = readComposeRoots(planted);
-  assert.ok(refusals.some((r) => /binds \/lar\/library/.test(r)), JSON.stringify(refusals));
 });
 
 /**

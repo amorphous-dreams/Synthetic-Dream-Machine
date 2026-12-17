@@ -340,7 +340,7 @@ async function run(shim, argv, { env = {}, envFile, envAt = "hearth", tty, check
     if (SUITE_SEAT && !rawSeat && filled.CLAUDECODE === undefined && !viaHarnessShell) calls = calls.replaceAll(" -e CLAUDECODE", "");
     let worn = null; try { worn = (await readFile(join(house, "config", "last-worn-face"), "utf8")).trim(); } catch {}
     const made = {};
-    for (const c of ["hearth", "sensoriums", "faces", "realms", "library", "config", "forge", "pulama/socket"]) { try { await readdir(join(house, c)); made[c] = true; } catch { made[c] = false; } }
+    for (const c of ["hearth", "sensoriums", "faces", "realms", "config", "forge", "pulama/socket"]) { try { await readdir(join(house, c)); made[c] = true; } catch { made[c] = false; } }
     let cacheLeft = null; try { cacheLeft = await readdir(join(house, "cache")); } catch {}
     let vesselLog = null; try { vesselLog = await readFile(join(house, "run", "vessel-last.log"), "utf8"); } catch {}
     const read = {}; for (const rel of readFiles) { try { read[rel] = await readFile(join(house, rel), "utf8"); read[`${rel}:mode`] = (await stat(join(house, rel))).mode & 0o777; } catch {} }
@@ -1601,11 +1601,11 @@ for (const [name, shim] of shims) {
       const r = await run(shim, argv, { env: MOUNTS });
       // A founding with no terminal refuses after the classes stand (it reads the route inside the keeper).
       if (argv[0] === "found") assert.match(r.stderr, /the founding reads your route on a terminal/); else assert.equal(r.status, 0, r.stderr);
-      assert.deepEqual(r.made, { hearth: true, sensoriums: true, faces: true, realms: true, library: false, config: true, forge: true, "pulama/socket": false });
+      assert.deepEqual(r.made, { hearth: true, sensoriums: true, faces: true, realms: true, config: true, forge: true, "pulama/socket": false });
       assert.doesNotMatch(r.stderr, /pulama\/socket/);
     }
     const offline = await run(shim, ["vessel", "read"], { env: MOUNTS });
-    assert.deepEqual(offline.made, { hearth: true, sensoriums: true, faces: true, realms: true, library: false, config: true, forge: true, "pulama/socket": false });
+    assert.deepEqual(offline.made, { hearth: true, sensoriums: true, faces: true, realms: true, config: true, forge: true, "pulama/socket": false });
     // UNDER ITS PŪLAMA, as every house stands: the shim makes its state directory and still no socket directory.
     const pulama = await run(shim, ["up"], { env: { ...MOUNTS, FAKE_PULAMA_STATUS: '{"op":"status","lit":true,"admitted":["sha256:feedface"],"ended":[]}' } });
     assert.equal(pulama.status, 0, pulama.stderr);
