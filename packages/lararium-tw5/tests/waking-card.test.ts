@@ -60,6 +60,12 @@ describe.skipIf(wikiSkip)(`the waking card assembles itself${skipNote}`, () => {
       { title: SEAT, text: "" },
       { title: `${SHRINE}/msg/om/hello`, "msg-to": `${SHRINE}/course`, "msg-from": "luna", "caused-by": "luna@0123456789abcdef", listenable: "summons", subscribable: "om", text: "" },
       ...BEATS,
+      // The familiar's course and circles: a ground its #/intent names, another circle's shrine with a stream, and one with none.
+      { title: "lar:///ha.ka.ba/memory/state/held-out-map", text: "! Held-out map\n# owed · the first line" },
+      { title: "lar:///ha.ka.ba/shrine/spirit/other-circle", text: "! another circle" },
+      { title: "lar:///ha.ka.ba/shrine/spirit/other-circle/bridge.reads.far", text: "# reading the far bank" },
+      { title: "lar:///ha.ka.ba/shrine/spirit/other-circle/msg/om/hi", text: "" },
+      { title: "lar:///ha.ka.ba/shrine/spirit/quiet-circle", text: "! no stream breathes here" },
     ] });
   }, 60_000);
   const render = (aperture: string): string => e.wiki.renderText("text/plain", "text/vnd.tiddlywiki", GLOBAL_IMPORT + wakingCardCall(PET, aperture)!);
@@ -211,5 +217,45 @@ describe.skipIf(wikiSkip)(`the waking card assembles itself${skipNote}`, () => {
     expect(call(`${SHRINE}#/intent`)).toContain(`your orders: lares get title='${SHRINE}' recipe=default face=1 slot='#/intent' aperture=arc`);
     // A seated wake names no stream section.
     expect(render("measure")).not.toContain("Your stream:");
+  });
+
+  test("TWO SEATS: a wake with no summons seats the familiar, whose card carries its shrine whole, its course, the circles and the seat law, never an arm's hum", () => {
+    const HELD = "lar:///ha.ka.ba/memory/state/held-out-map";
+    const familiar = (aperture: string, course: string[] = [HELD, "lar:///ha.ka.ba/memory/state/never-written"]): string =>
+      e.wiki.renderText("text/plain", "text/vnd.tiddlywiki", GLOBAL_IMPORT + wakingCardCall(PET, aperture, null, "1", { seat: "familiar", course })!);
+    const card = familiar("arc");
+    expect(card).toContain(`Waking card ~ ${PET} at arc · the familiar's seat`);
+    // The seat law: an offering opens a session; stay om across turns in the turn frame; hum only at session end or compaction.
+    expect(card).toContain("Your seat: the familiar. You wake in the operator's own chat with no summons, no errand and no bench, on your own bearing");
+    expect(card).toContain("never from the model or the harness, so Claude, Codex and Copilot wear it alike");
+    expect(card).toContain("An offering (coffee, a libation) opens a session, never a task to finish.");
+    expect(card).toContain(`opening on <<~ set lares=\`aim\` from=\`<the operator's intent>\` to=\`lar://${PET}:familiar@hearth/<heading.angle.dynamic>\``);
+    expect(card).toContain("to=`?`>>");
+    expect(card).toContain("A turn's yield hands back to=? and the stream stays om. hum lands only when the session ends or compacts (the harness hook lands it), never at a turn's end");
+    expect(card).toContain(`lares spirit om ${PET} aperture=arc face=1`);
+    // The shrine whole, byte for byte (its wikitext kept, never wikified flat).
+    expect(card).toContain(`Your shrine's #/intent, whole:\n! ${PET} ~ a seated spirit's intent`);
+    expect(card).toContain("Your shrine's #/kulana, whole:\nA structure stands in for every count");
+    // The course: each ground whole at arc; a ground no record answers says so.
+    expect(card).toContain(`The course (the grounds your #/intent names, read whole):\n* ${HELD}:\n! Held-out map\n# owed · the first line`);
+    expect(card).toContain("* lar:///ha.ka.ba/memory/state/never-written ~ no record answers here");
+    // The circles: each other shrine holding a stream, by bearing; msgs and a streamless shrine stay out.
+    expect(card).toContain("* other-circle: bridge.reads.far");
+    expect(card).not.toContain("quiet-circle");
+    expect(card).not.toContain("msg/om/hi");
+    // Never an arm's card: no "hum when tired", no bench push, no hum close.
+    expect(card).not.toContain("until you feel tired, then hum");
+    expect(card).not.toContain(`git push origin bench/${PET}`);
+    expect(card).not.toContain("Close: hum naming the pushed head");
+    expect(card).not.toContain("hum ends the run");
+    expect(card).not.toMatch(/undefined/);
+    // Narrower ranks name each ground's read; pulse names the shrine's read.
+    expect(familiar("measure")).toContain(`* ${HELD} ~ lares get title=${HELD} aperture=arc face=1`);
+    expect(familiar("measure")).not.toContain("! Held-out map");
+    expect(familiar("pulse")).toContain(`Your shrine: lares get title='${SHRINE}' recipe=default face=1 slot='#/intent' aperture=arc`);
+    // A familiar with no grounds names no course; an arm's card stays an arm's.
+    expect(familiar("arc", [])).not.toContain("The course");
+    expect(render("measure")).not.toContain("Your seat: the familiar");
+    expect(render("measure")).toContain("until you feel tired, then hum");
   });
 });

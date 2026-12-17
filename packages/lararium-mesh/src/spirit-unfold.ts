@@ -152,12 +152,17 @@ export function wakingCardCall(pet: string, rank: UnfoldRank, stream?: string | 
   if (faced !== "" && !FACE.test(faced)) return null;
   const wake = read?.stream ?? null;
   const own = wake === null ? "" : `${field("at", wake.at)}${field("act", wake.act)}${field("note", wake.note)}${field("about", wake.about)}${field("model", wake.model)}${attr("words", wake.words)}`;
-  const extra = `${attr("acts", read?.acts)}${attr("scan", read?.scan)}${attr("holders", read?.holders)}${read?.weave != null && read.weave !== rank ? ` weave="${read.weave}"` : ""}${own}`;
+  const extra = `${attr("acts", read?.acts)}${attr("scan", read?.scan)}${attr("holders", read?.holders)}${read?.weave != null && read.weave !== rank ? ` weave="${read.weave}"` : ""}${read?.seat === "familiar" ? ` seat="familiar"` : ""}${attr("course", read?.course?.join("\n"))}${own}`;
   return `<$transclude $tiddler="${WAKING_CARD_URI}" $mode="inline" pet="${pet}" aperture="${rank}" stream="${named}" face="${faced}"${extra}/>`;
 }
 
 /** What om read beside the template and hands it: the open acts as lines, their whole text for the affordance reader, and the rank its weave folds at. */
-export interface WakingRead { readonly acts?: string | null; readonly scan?: string | null; readonly holders?: string | null; readonly weave?: UnfoldRank | null; readonly stream?: WakingStream | null }
+/**
+ * THE SEAT READS FROM THE WAKE, never from the model or the harness: a summoned stream (an errand, a bench) sits as an ARM; a pet
+ * woken in the operator's own chat with no summons sits as THE FAMILIAR, its card carrying the shrine, the course and the seat law.
+ */
+export type WakingSeat = "arm" | "familiar";
+export interface WakingRead { readonly acts?: string | null; readonly scan?: string | null; readonly holders?: string | null; readonly weave?: UnfoldRank | null; readonly stream?: WakingStream | null; readonly seat?: WakingSeat; readonly course?: readonly string[] | null }
 /**
  * A summoned stream as its card reads it (the template's `your-stream` integrity): its address as it rests, the act and errand its
  * fields name, the model, and its own words. Each blank field renders no line.

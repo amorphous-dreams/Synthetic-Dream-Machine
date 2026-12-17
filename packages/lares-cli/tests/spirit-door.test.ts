@@ -1287,19 +1287,21 @@ describe("om and hum answer the spirit as a folded carrier the wiki renders", ()
     expect(data(r)).toMatchObject({ heard: { stream: "lares-alpha", unread: 1 } });
   });
 
-  test("RED: om renders the waking card where canon holds it, and drops the weave, acts and comms reads it covers", async () => {
+  test("RED: om renders the waking card where canon holds it, and drops the weave, acts and comms reads it covers; a wake with no summons seats the familiar at arc", async () => {
     stage({ carrier: "<<c>>", weave: "<<w>>", wakingCard: "! Waking card ~ lares-alpha at measure\n\n\n\nYou stream as lares-alpha:writer   \n\n\n\nClose answers all" });
     const r = await run(argv(["om", "lares-alpha"], { face: "1" }));
     expect(r.exit).toBe(0);
     const cards = h.calls.filter((c) => c.verb === "wiki-render" && String(c.args["text"]).includes(WAKING_CARD_URI));
-    expect(cards.map((c) => c.args["text"])).toEqual([wakingCardCall("lares-alpha", "measure", null, "1")]);
+    expect(cards.map((c) => c.args["text"])).toEqual([wakingCardCall("lares-alpha", "arc", null, "1", { seat: "familiar", course: [] })]);
     expect(h.calls.filter((c) => String(c.args["text"] ?? "").includes(WEAVE_URI))).toEqual([]);
     expect(h.calls.filter((c) => c.verb === "wiki-filter" && String(c.args["filter"]).includes("lares.heard"))).toEqual([]);
     const text = String(data(r)["text"]);
     expect(text).toContain("! Waking card ~ lares-alpha at measure\n\nYou stream as lares-alpha:writer\n\nClose answers all");
     expect(text).not.toContain("<<w>>");
     expect(text.indexOf("Waking card")).toBeLessThan(text.indexOf("True a slot:"));
-    expect(data(r)).toMatchObject({ card: { uri: WAKING_CARD_URI, aperture: "measure" }, weave: { folded: true } });
+    // The familiar's card leads, ahead of the folded carrier, so its seat and shrine ride inside every hook's cut.
+    expect(text.indexOf("Waking card")).toBeLessThan(text.indexOf("<<c>>"));
+    expect(data(r)).toMatchObject({ card: { uri: WAKING_CARD_URI, aperture: "arc" }, weave: { folded: true }, span: "arc" });
     expect(data(r)["seat"]).toBeUndefined();
   });
 
@@ -1323,7 +1325,7 @@ describe("om and hum answer the spirit as a folded carrier the wiki renders", ()
     const r = await run(argv(["om", "lares-alpha"]));
     expect(r.exit).toBe(0);
     const cards = h.calls.filter((c) => c.verb === "wiki-render" && String(c.args["text"]).includes(WAKING_CARD_URI));
-    expect(cards.map((c) => c.args["text"])).toEqual([wakingCardCall("lares-alpha", "measure", null, null, { acts: "(1) read lar:///engine.record.reads\n(2) true the card", scan: "read lar:///engine.record.reads\ntrue the card" })]);
+    expect(cards.map((c) => c.args["text"])).toEqual([wakingCardCall("lares-alpha", "arc", null, null, { acts: "(1) read lar:///engine.record.reads\n(2) true the card", scan: "read lar:///engine.record.reads\ntrue the card", seat: "familiar", course: [] })]);
     expect(String(cards[0]!.args["text"])).toContain('acts="""(1) read lar:///engine.record.reads\n(2) true the card\n"""');
   });
 
@@ -1344,7 +1346,7 @@ describe("om and hum answer the spirit as a folded carrier the wiki renders", ()
     expect(r.exit).toBe(0);
     const cards = h.calls.filter((c) => c.verb === "wiki-render" && String(c.args["text"]).includes(WAKING_CARD_URI)).map((c) => String(c.args["text"]));
     expect(renders).toBe(cards.length);
-    expect(cards).toEqual([wakingCardCall("lares-alpha", "measure", null, null, { acts: "(1) keep this act", scan: "keep this act" })]);
+    expect(cards).toEqual([wakingCardCall("lares-alpha", "arc", null, null, { acts: "(1) keep this act", scan: "keep this act", seat: "familiar", course: [] })]);
     expect(String(data(r)["text"])).toContain(big(20_000));
   });
 
@@ -1358,10 +1360,14 @@ describe("om and hum answer the spirit as a folded carrier the wiki renders", ()
   });
 
   test("RED: the span echo names the grain the wake rendered: the shrine folded to pulse under the cap reads pulse, never the rank asked", async () => {
-    stage({ carrier: (rank) => (rank === "pulse" ? "<<c at pulse>>" : "x".repeat(20_000)), weave: "<<w>>", wakingCard: "! Waking card ~ lares-alpha at measure" });
+    stage({ carrier: (rank) => (rank === "pulse" ? "<<c at pulse>>" : "x".repeat(20_000)), weave: "<<w>>" });
     const r = await run(argv(["om", "lares-alpha"]));
     expect(data(r)).toMatchObject({ aperture: "pulse", span: "pulse" });
     expect(String(data(r)["text"]).split("\n").at(-1)).toBe("span: pulse");
+    // The familiar's card carries the shrine whole at arc, so the carrier's pulse fold never narrows the span it speaks at.
+    stage({ carrier: (rank) => (rank === "pulse" ? "<<c at pulse>>" : "x".repeat(20_000)), weave: "<<w>>", wakingCard: "! Waking card ~ lares-alpha at arc" });
+    const seated = await run(argv(["om", "lares-alpha"]));
+    expect(data(seated)).toMatchObject({ aperture: "pulse", span: "arc", card: { aperture: "arc" } });
   });
 
   test("RED: a pet with no record reads the same card as a seated pet, rendered after the starter shrine stands", async () => {
@@ -1373,7 +1379,7 @@ describe("om and hum answer the spirit as a folded carrier the wiki renders", ()
     expect(text).toContain("its next move: lares spirit found work=lares-alpha");
     expect(text).not.toContain("<<the weave at measure>>");
     expect(text.indexOf("Waking card")).toBeLessThan(text.indexOf("no record answers this pet name yet"));
-    expect(data(r)).toMatchObject({ card: { uri: WAKING_CARD_URI, aperture: "measure" } });
+    expect(data(r)).toMatchObject({ card: { uri: WAKING_CARD_URI, aperture: "arc" } });
     expect(h.calls.filter((c) => String(c.args["text"] ?? "").includes(WEAVE_URI))).toEqual([]);
   });
 
