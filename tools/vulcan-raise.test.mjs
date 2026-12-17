@@ -3,7 +3,7 @@
 // `lares rite kukulu` once per head, never while a rite runs, never while a body breathes where the forge image moves.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { landArgs, owedOf, raiseAnswer, raiseGate, raiseKeeper, raiseMoved, riteOf, RAISE_DIR } from './vulcan-raise.mjs';
+import { keptRun, landArgs, owedOf, raiseAnswer, raiseRunDir, stoppingLines, unranOf, raiseGate, raiseKeeper, raiseMoved, riteOf, RAISE_DIR } from './vulcan-raise.mjs';
 import { raiseWakes } from './porch-keeper.mjs';
 import { HOUSE_FACT, RAISE, TRUNK_FACT, memoryWiki, raiseProposalOf, vulcanPass } from '../packages/lararium-tw5/src/vulcan-pass.ts';
 
@@ -125,8 +125,8 @@ function landingHouse({ kukulu, lands }) {
   return { ...h, calls, worn: () => worn };
 }
 
-test('RED: a rite stopped at phase 8 (rite-land-differs) with halves owed: the hand lands each by its words and answers raised', async () => {
-  const h = landingHouse({ kukulu: { ok: false, why: 'kūkulu: step-in · phase 8-rite-land', data: { begun: true, landed: false, refusal: 'rite-land-differs', owed: OWED } }, lands: () => ({ ok: true, par: true }) });
+test('RED: a rite stopped at phase 8 (rite-land-differs) with halves owed over the image the vessel runs: the hand lands each by its words and answers raised', async () => {
+  const h = landingHouse({ kukulu: { ok: false, why: 'kūkulu: step-in · phase 8-rite-land', data: { begun: true, landed: false, refusal: 'rite-land-differs', ran: IMG, owed: OWED } }, lands: () => ({ ok: true, par: true }) });
   const r = await h.keeper.reconcile();
   assert.equal(r.outcome, 'raised', 'the faces landed, so the raise reads whole');
   assert.deepEqual(h.calls, [`rite land tessera=${T0} head=${HEAD} image=${IMG} face=0`, `rite land tessera=${T1} head=${HEAD} image=${IMG} face=1`]);
@@ -155,4 +155,54 @@ test('CONTROL: a rite that names nothing owed lands nothing; its own answer stan
   const h = landingHouse({ kukulu: { ok: false, why: 'the fast-forward refused', data: { begun: false } }, lands: () => assert.fail('nothing owed lands') });
   await h.keeper.reconcile();
   assert.equal(h.wiki.get(RAISE).answer, 'refused the fast-forward refused');
+});
+
+// THE RITE STAYS WHOLE (vulcan.keeps.the-rite-whole).
+const RAN = `sha256:${'e'.repeat(64)}`;
+test('RED: a begun half that binds an image no vessel ran lands nowhere: the hand answers refused naming both digests and runs no second rite', async () => {
+  const h = landingHouse({ kukulu: { ok: false, why: 'kūkulu: step-in · phase 8-rite-land', data: { begun: true, landed: false, refusal: 'rite-land-differs', ran: RAN, owed: OWED } }, lands: () => assert.fail('no half lands over an image no vessel ran') });
+  const r = await h.keeper.reconcile();
+  assert.equal(r.outcome, 'refused');
+  assert.deepEqual(h.calls, []);
+  assert.match(h.wiki.get(RAISE).answer, new RegExp(`^refused the begun half h0 \\(tessera 000000000000\\) binds ${IMG}, an image no vessel ran \\(the vessel runs ${RAN}\\)`));
+  assert.match(h.wiki.get(RAISE).answer, /begins no other rite for this head/);
+  await h.keeper.reconcile();
+  assert.equal(h.state.rites, 1, 'once per head: the hand never begins another rite for it');
+  // A differs stop that names no image it ran reads unknown, and an unknown never licenses a landing.
+  assert.match(unranOf({ refusal: 'rite-land-differs', owed: OWED }).why, /the vessel runs an image the rite never named/);
+  // CONTROL: halves over the image the vessel runs, or a stop that is not differs, read none unran.
+  assert.equal(unranOf({ refusal: 'rite-land-differs', ran: IMG, owed: OWED }), null);
+  assert.equal(unranOf({ awaits: 'unlock', owed: OWED }), null);
+});
+
+test('RED: the stopping lines are the shim\'s and the rite\'s own last words, never the JSON answer', () => {
+  const text = 'building...\nlares-container: rebuild: the down path (keep, census)\nlares-container: down refuses: the census could not answer, so what the vessel holds reads unknown\nkūkulu: the shim\'s restand answered 2; the lines above name where it stopped\n{"ok":false,"data":{}}\n';
+  assert.deepEqual(stoppingLines(text, 2), ['lares-container: down refuses: the census could not answer, so what the vessel holds reads unknown', "kūkulu: the shim's restand answered 2; the lines above name where it stopped"]);
+  assert.deepEqual(stoppingLines('a\nb\n{"ok":true}\n', 4), ['a', 'b'], 'where neither spoke, the last plain lines');
+  assert.equal(raiseRunDir('/h'), '/h/run/porch');
+  assert.equal(raiseRunDir(''), null);
+});
+
+test('RED: the hand keeps the rite\'s whole output in a file under its run dir, and its refused answer names the file and the stopping lines', async () => {
+  const { mkdtemp, readFile, readdir } = await import('node:fs/promises');
+  const { tmpdir } = await import('node:os');
+  const { join } = await import('node:path');
+  const dir = await mkdtemp(join(tmpdir(), 'vulcan-kept-'));
+  const script = "for (let i = 0; i < 40; i++) process.stderr.write('lares-container: chatter ' + i + '\\n'); process.stderr.write('lares-container: rebuild stops before anything moves: the cause\\n'); process.stderr.write('kūkulu: the shim\\'s restand answered 2\\n'); process.stdout.write(JSON.stringify({ ok: false, data: { begun: true, stopped: 'raise' } }) + '\\n'); process.exit(1);";
+  const r = await keptRun([process.execPath, ['-e', script]], { runDir: join(dir, 'run', 'porch'), name: 'kukulu-1a2b3c4d5e', dataOf: (t) => JSON.parse(t.trim().split('\n').at(-1)).data });
+  assert.equal(r.ok, false);
+  assert.deepEqual(r.data, { begun: true, stopped: 'raise' });
+  assert.match(r.log, /run\/porch\/kukulu-1a2b3c4d5e-.*\.log$/);
+  const whole = await readFile(r.log, 'utf8');
+  assert.match(whole, /chatter 0\n[\s\S]*chatter 39\n[\s\S]*the cause\n[\s\S]*\[exit 1\]/, 'every line rests, never a tail');
+  assert.deepEqual(r.stops.slice(-2), ['lares-container: rebuild stops before anything moves: the cause', "kūkulu: the shim's restand answered 2"]);
+  const answer = raiseAnswer({ head: HEAD, ran: r, house: OLD });
+  assert.match(answer.why, /its stopping lines: .*rebuild stops before anything moves: the cause \| kūkulu: the shim's restand answered 2/);
+  assert.equal(answer.log, r.log);
+  assert.match(answer.why, new RegExp(`the whole output rests at ${r.log.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`));
+  // CONTROL: no run dir names no file, and the stopping lines still ride.
+  const bare = await keptRun([process.execPath, ['-e', "process.stderr.write('lares-container: x\\n'); process.exit(2)"]], {});
+  assert.equal(bare.log, null);
+  assert.equal(bare.why, 'lares-container: x');
+  assert.equal((await readdir(join(dir, 'run', 'porch'))).length, 1);
 });

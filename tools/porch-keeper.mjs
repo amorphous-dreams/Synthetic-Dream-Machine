@@ -177,7 +177,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     let held = claim.ok;
     if (!held) { console.error(`porch: porch-keeper-stands: keeper ${claim.held.pid} holds this house's porch (${join(porchRun(house), PORCH_OWNER)}); one keeper per house, and the next raise replaces it`); process.exitCode = 2; }
     const keeper = porchKeeper({ shore, house, island });
-    const raise = raiseKeeper(hostHands({ checkout: keeperCheckout() }));
+    const raise = raiseKeeper(hostHands({ checkout: keeperCheckout(), runDir: porchRun(house) }));
     const raiseOnce = () => void raise.reconcile().catch(error => console.error(`vulcan-raise: the reconcile broke (${error.message}); the next wake reads again`));
     if (held) try { watch(shore, { recursive: true }, (_event, filename) => { const moved = String(filename ?? ''); if (wakesMoved(moved)) void keeper.reconcile(); if (raiseWakes(moved)) raiseOnce(); }); }
     catch (error) { held = false; console.error(`porch: the shore ${shore} took no watch (${error.message}); stand it once the forge wiki projects there`); process.exitCode = 2; }

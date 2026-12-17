@@ -653,6 +653,18 @@ describe("the vessel that stands locked lands later", () => {
     expect(unadmitted.said.join("\n")).toMatch(/lares rite hoala[\s\S]*lares rite land/);
   });
 
+  it("RED vulcan.keeps.the-rite-whole: the raise carries the digest the begun halves bind, so the shim stands that image or stops before anything moves; CONTROL: a stage that read no digest names none", async () => {
+    const f = fakes();
+    const digests: Array<string | undefined> = [];
+    f.ports.raise = async (_rev, _keeper, digest) => { digests.push(digest); return 0; };
+    await riteKukulu(f.ports, {});
+    expect(digests).toEqual([IMAGE]);
+    const none = fakes({ reading: { image: "" } });
+    const nd: Array<string | undefined> = [];
+    none.ports.raise = async (_rev, _keeper, digest) => { nd.push(digest); return 0; };
+    await riteKukulu(none.ports, {});
+    expect(nd.every((d) => d === undefined)).toBe(true);
+  });
   it("RED F4: after a tag move the locked vessel's owed landing names the begun half's head and image, never the image that runs (which refuses `rite-land-differs`), and says the tag moved", async () => {
     const f = fakes({ land: { ok: false, code: "vessel-locked", message: "this vessel's key rests unopened" } });
     f.ports.ranImage = async () => "sha256:" + "d2".repeat(32);
@@ -801,6 +813,10 @@ describe("kukulu-offer-reaches-the-new-vessel (the host's step)", () => {
     // vulcan.lands.its-faces (live at 417f2af7004c, a seat with no terminal): the owed landing names the BEGUN half's head and image,
     // never the image that runs, in the answer and in a line, so the raise hand lands it by the rite's own words.
     expect(out.data["owed"]).toEqual([{ face: "h0", tessera: TESSERA, head: HEAD, image: IMAGE, ordinal: 0 }]);
+    // vulcan.keeps.the-rite-whole: the half binds an image no vessel ran, so the answer names the image that runs (`ran`) and a
+    // line says it by name; the raise hand reads `ran` and lands nothing over the begun image.
+    expect(out.data["ran"]).toBe(D2);
+    expect(moved.said.join("\n")).toMatch(new RegExp(`h0 binds ${IMAGE}, an image no vessel ran \\(the vessel runs ${D2}\\)`));
     expect(moved.said.join("\n")).toMatch(new RegExp(`a hand lands each by their words: lares rite land tessera=${TESSERA} head=${HEAD} image=${IMAGE} face=0`));
     const stopped = fakes({ raise: 9 });
     stopped.ports.prior = async () => PRIOR;
