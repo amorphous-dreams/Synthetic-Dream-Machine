@@ -1293,6 +1293,20 @@ describe("om and hum answer the spirit as a folded carrier the wiki renders", ()
     expect(data(r)["seat"]).toBeUndefined();
   });
 
+  test("ONE CARD: a summoned stream's om leads with the card (its stream's fields handed in), carries it once, and the weave rides no second copy", async () => {
+    const STREAM = `${URI}/card.reads.whole`;
+    stage({ carrier: "<<c>>", weave: "<<w>>", wakingCard: "! Waking card ~ lares-alpha at measure\n\nYour stream: here\n\nClose answers all", residue: { [STREAM]: { text: "carry the card" } } });
+    const r = await run(argv(["om", "lares-alpha"], { face: "1", stream: STREAM }));
+    expect(r.exit, JSON.stringify(r.printed).slice(0, 400)).toBe(0);
+    const cards = h.calls.filter((c) => c.verb === "wiki-render" && String(c.args["text"]).includes(WAKING_CARD_URI));
+    expect(cards).toHaveLength(1);
+    expect(String(cards[0]!.args["text"])).toContain(`at="""${STREAM}"""`);
+    const text = String(data(r)["text"]);
+    expect(text.split("! Waking card").length - 1).toBe(1);
+    expect(text.indexOf("Your stream: here")).toBeLessThan(text.indexOf("True a slot:"));
+    expect(text.indexOf("Your stream: here")).toBeLessThan(text.indexOf("<<c>>"));
+  });
+
   test("RED: om hands the card the acts in the shrine's streams, and the card lands them inline (goalpost 3, gap 1)", async () => {
     const WORK = `${URI}/course`;
     stage({ carrier: "<<c>>", weave: "<<w>>", wakingCard: "! Waking card ~ lares-alpha at measure", residue: { [WORK]: { text: "Acts: (1) read lar:///engine.record.reads; (2) true the card." } } });

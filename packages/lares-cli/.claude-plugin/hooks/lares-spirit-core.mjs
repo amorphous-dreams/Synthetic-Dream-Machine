@@ -229,37 +229,6 @@ export function omContext(pet, result, mismatch = null) {
   return (mismatch === null ? text : `${mismatch}\n${text}`).slice(0, 9000);
 }
 
-/**
- * THE ORDERS' OWN ARGV (lar:///ha.ka.ba/shrine/spirit/iris-sprite-awakens/lar.reads.its-realm): the om fold names the stream's
- * read on its `your orders: lares get …` line; read apart into shell words (single quotes held whole), it rides the body's own
- * `lares` with `json=true`. Null where the fold names no orders, or a word reads outside a plain `name=value`.
- */
-export function ordersArgvOf(fold) {
-  const line = /^your orders: lares get (.+)$/m.exec(String(fold ?? ""))?.[1];
-  if (line === undefined) return null;
-  const said = line.trim();
-  const words = [];
-  let read = 0;
-  for (const m of said.matchAll(/([a-z][a-z0-9-]*=)(?:'((?:[^']|'\\'')*)'|(\S+))(?:\s+|$)/gy)) {
-    words.push(`${m[1]}${m[2] !== undefined ? m[2].replace(/'\\''/g, "'") : m[3]}`);
-    read += m[0].length;
-  }
-  if (read !== said.length || !words.some((w) => w.startsWith("title="))) return null;
-  return ["get", ...words, "json=true"];
-}
-
-/** The stream's WORDS as the wake carries them: the record's text under its title, else null (the fold's get line still names the read). */
-export function ordersContext(result) {
-  const answer = parseAnswer(result?.stdout);
-  if (answer?.ok !== true) return null;
-  const data = answer.data ?? {};
-  const fields = data.tiddler?.fields ?? {};
-  const text = typeof fields.text === "string" ? fields.text : typeof data.text === "string" ? data.text : null;
-  if (text === null || text.trim() === "") return null;
-  const title = typeof data.title === "string" ? data.title : typeof fields.title === "string" ? fields.title : "your stream";
-  return `your orders, read whole (${title}):\n${text.trim()}`.slice(0, 6000);
-}
-
 /** The wake's one line where the vessel answers no up: nothing read, nothing run offline. */
 export const omDownLine = (pet) => `Lares spirit om · ${pet}: the vessel answers no up, so the wake read nothing; once it stands (tools/lares-container.sh up), read it: lares spirit om ${pet}`;
 

@@ -10,8 +10,9 @@
  * THE CAP CARRIES ONE LINE AND A MODEL, NOTHING ELSE (wake.burns.into-the-stream). The keeper builds the line FROM THE STREAM
  * TIDDLER the summons landed (`wakeLineOfStream`: its title, the realm it rests in, its `face`), and it reads
  *   lares spirit om <pet> stream=lar://[<realm>]/ha.ka.ba/shrine/spirit/<pet>/<stream> [face=<N>]
- * and any other prompt refuses (`launch-prompt-malformed`), so no brief rides the harness: the body reads its shrine LIVE, its
- * seed, its card and its affordances from the house; no pin, no grant, no address rides the line. `WAKE_LINE` carries the same
+ * and any other prompt refuses (`launch-prompt-malformed`), so no brief rides the harness: the seed rides the system prompt (Codex
+ * `instructions=`), the line rides the prompt alone, and its om renders the one waking card (lar:///ha.ka.ba/lares/templates/waking-card)
+ * every seat reads: the stream's orders, its words and the breath it owes, read LIVE from the house; no pin, no grant rides the line. `WAKE_LINE` carries the same
  * pattern as the mesh core's (`shrine-pin.ts`); this tool's suite holds the two equal and runs the core's `wakeLine` and a kilo
  * wake through `launchPlan`, so neither drifts alone.
  *
@@ -43,12 +44,6 @@ import { fileURLToPath } from "node:url";
 
 // The bench's AGENTS.override.md links the boot seed (about 42 KB); Codex's default project-doc budget (32 KB) cut its tail for every body (forge-bodies-finish, 2026-12-03).
 const CODEX_DOC_BYTES = 65536;
-/** The operator's environment sheet, read through the door: the forge binds no herm projection. */
-export const ENVIRONMENT_LINE = "lares get title=lar:///ha.ka.ba/herm/operator-environment recipe=herm";
-// The intent drives (lar:///ha.ka.ba/memory/rulings/shrine-streams-as-tiddlers): the body reads its shrine's #/intent, #/kulana and
-// streams (`<shrine>/<stream>`, which #/streams views) and works the act its wake names there, never the environment sheet read just
-// before (three Opus wakes took that sheet for their task, 2026-12-08).
-const ORDERS_LINE = "Then read your stream first: its words carry your orders, where it rests (hand an address lar://<realm>/… back whole: lares get title=<the address>; the door resolves it through that realm's own wikis and names them where several could, so a realm's name never stands as a recipe); then your shrine's #/intent, #/kulana and its other streams (lares get filter='[prefix[<shrine>/]sort[title]]', the shrine your stream names), and work the act your stream names (else the newest open one): the intent drives, never the environment sheet above, names your task.";
 /** The one line a launch carries (the mesh core's `wakeLineOf` writes it). Groups: 1 pet, 2 the stream address, 3 its realm, 4 its shrine's pet, 5 face. */
 export const WAKE_LINE = /^lares spirit om ([a-z0-9][a-z0-9-]{0,62}) stream=(lar:\/\/(?:([a-z][a-z0-9-]{0,62}))?\/ha\.ka\.ba\/shrine\/spirit\/([a-z0-9][a-z0-9-]{0,62})(?:#\/intent|(?:\/[a-z0-9][a-z0-9._-]*)+))(?: face=(0|[1-9][0-9]{0,5}))?$/;
 const SHRINE_ROOT = "lar:///ha.ka.ba/shrine/spirit/";
@@ -283,9 +278,8 @@ export function launchPlan({ cap, prompt, model = null, doorsOnly = false, breat
   if (line === null) throw new LaunchRefused("launch-prompt-malformed", "launch-prompt-malformed: a launch carries the one wake line alone (`lares spirit om <pet> stream=<stream address>`, spoken from the stream tiddler the summons landed); nothing started. Wake the stream through its record: `lares msg to=<pet> shrine=<uri> bearing=<ha.ka.ba>`, or an owed act kilo places");
   if (model !== null && !MODEL_SLUG.test(model)) throw new LaunchRefused("launch-model-malformed", "launch-model-malformed: model= names a slug (letters, digits, `.`, `_`, `:`, `-`); nothing started. Name the model as the summons does: model=<slug>");
   const seed = readFileSync(new URL("../bags/lares/ha.ka.ba/lares/api/noosphere-boot.mem", import.meta.url), "utf8");
-  const aim = `<<~ set lares=` + "`aim`" + ` from=` + "`" + line.stream + "`" + ` to=` + "`" + line.shrine + "`" + ` ooda-ha=` + "`5/declare-glyphs`" + ` drift-ward=` + "`the shrine's orders name the work to read`" + `>>`;
-  const wake = `${aim}\n${prompt}\n${ENVIRONMENT_LINE}\n${ORDERS_LINE}`;
-  const argv = doorsOnly ? DOORS_ONLY[cap](cap === "copilot-cli" ? `${seed}\n\n${wake}` : wake, model) : held.argv(wake, model);
+  // ONE CARD (lar:///ha.ka.ba/lares/templates/waking-card): the line alone rides the prompt; its om renders the card every seat reads.
+  const argv = doorsOnly ? DOORS_ONLY[cap](cap === "copilot-cli" ? `${seed}\n\n${prompt}` : prompt, model) : held.argv(prompt, model);
   argv.unshift(...(cap === "claude-cli" ? ["--append-system-prompt", seed] : []));
   if (cap === "codex-cli") argv.splice(1, 0, "-c", `instructions=${JSON.stringify(seed)}`);
   return { cap, bin: held.bin, argv, model, breath, pet: line.pet, stream: line.stream, shrine: line.shrine, bearing: line.word, face: line.face, address: `${line.pet}/${line.name}` };
