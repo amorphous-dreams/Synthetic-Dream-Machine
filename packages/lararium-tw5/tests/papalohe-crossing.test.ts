@@ -1,6 +1,6 @@
 // vm-grammar-boundary: exempt — a parser test: it proves the edge parser reads a space-named end as its own address, so it drives parseMemeEdges directly.
 /**
- * papalohe crossing — a wire whose target rests on another island reaches it through the triad on Path M: papalohe names the
+ * papalohe crossing — a wire whose target rests on another island reaches it through the triad as a noi ask: papalohe names the
  * island, kilo's `wire` pass (granted in every wiki, no pointer naming it) hears the source's wave and fires the one verb, the far
  * space hears its own wave (rulings/addressing-reads-as-one #triad).
  *
@@ -71,9 +71,9 @@ function stand(store: Store, here: string, opts: { triad?: boolean; cross?: bool
   return f;
 }
 
-/** Path M's far end, as the island kernel and the vessel carry it: the verse event rides the flat wire (`verb-args` one JSON
+/** Noi's far end, as the island kernel and the vessel carry it: the verse event rides the flat wire (`verb-args` one JSON
  *  string), `islandEventAsk` reads the dispatcher's ask back, and `tiddler-put` patches the fields in the wiki its recipe names. */
-function pathM(event: Record<string, unknown>, wikis: Record<string, { store: Store; change: (c: Record<string, unknown>) => void }>): { verb: string; args: Record<string, unknown> } {
+function noiCarries(event: Record<string, unknown>, wikis: Record<string, { store: Store; change: (c: Record<string, unknown>) => void }>): { verb: string; args: Record<string, unknown> } {
   const payload = { uri: event["uri"], origin: event["origin"], verb: event["verb"], fromUri: event["fromUri"], [LARES_VERB_ARGS_WIRE_FIELD]: JSON.stringify(event["args"]) };
   const ask = islandEventAsk(String(event["listenable"]), payload as Record<string, unknown>)!;
   const { recipe, title, fields } = ask.args as { recipe: string; title: string; fields: Record<string, string> };
@@ -139,12 +139,12 @@ describe("papalohe crossing: the triad in every wiki, the book as records, the r
 
     const crossings = f.fired.filter((e) => e["listenable"] === CROSS_LISTENABLE);
     expect(crossings).toHaveLength(1);
-    expect(pathM(crossings[0]!, wikis)).toEqual({ verb: "tiddler-put", args: { recipe: "default", title: MSG, fields: { ...carried, "from-space": "forge" } } });
+    expect(noiCarries(crossings[0]!, wikis)).toEqual({ verb: "tiddler-put", args: { recipe: "default", title: MSG, fields: { ...carried, "from-space": "forge" } } });
     expect(home.get(MSG), "ARRIVED: no `place` rides, and the far wiki answered home").toEqual({ title: MSG, ...carried, "from-space": "forge", answered: head });
 
     const answers = h.fired.filter((e) => e["listenable"] === ARRIVAL_LISTENABLE);
     expect(answers).toHaveLength(1);
-    pathM(answers[0]!, wikis);
+    noiCarries(answers[0]!, wikis);
     expect(forge.get(MSG)?.["crossed"], "the receipt reads the far record standing").toBe(head);
     expect(f.fired.filter((e) => e["listenable"] === CROSS_LISTENABLE), "the answer home crosses nothing again").toHaveLength(1);
     expect(h.fired.filter((e) => e["listenable"] === ARRIVAL_LISTENABLE), "one answer per head").toHaveLength(1);
@@ -154,8 +154,8 @@ describe("papalohe crossing: the triad in every wiki, the book as records, the r
     f.change({ [STREAM]: { modified: true } });
     const next = f.fired.filter((e) => e["listenable"] === CROSS_LISTENABLE);
     expect(next).toHaveLength(2);
-    pathM(next[1]!, wikis);
-    pathM(h.fired.filter((e) => e["listenable"] === ARRIVAL_LISTENABLE)[1]!, wikis);
+    noiCarries(next[1]!, wikis);
+    noiCarries(h.fired.filter((e) => e["listenable"] === ARRIVAL_LISTENABLE)[1]!, wikis);
     expect(forge.get(MSG)?.["crossed"]).toBe(sourceHead({ title: STREAM, breath: "om" }));
   });
 
@@ -170,11 +170,11 @@ describe("papalohe crossing: the triad in every wiki, the book as records, the r
     forge.set(STREAM, { title: STREAM, breath: "hum" });
     f.change({ [STREAM]: { modified: true } });
     const head = sourceHead({ title: STREAM, breath: "hum" });
-    pathM(f.fired.filter((e) => e["listenable"] === CROSS_LISTENABLE)[0]!, wikis);
+    noiCarries(f.fired.filter((e) => e["listenable"] === CROSS_LISTENABLE)[0]!, wikis);
     const answer = h.fired.filter((e) => e["listenable"] === ARRIVAL_LISTENABLE)[0]!;
     expect((answer["args"] as { title: string }).title, "the answer lands beside the msg, never on it").toBe(receiptTitleOf(MSG));
     const before = { ...forge.get(MSG)! };
-    pathM(answer, wikis);
+    noiCarries(answer, wikis);
     expect(forge.get(receiptTitleOf(MSG)), "the receipt: one field, one creator").toEqual({ title: receiptTitleOf(MSG), crossed: head });
     expect(forge.get(MSG), "the origin's own pass laid `crossed` over its msg whole").toEqual({ ...before, crossed: head });
     expect(msgOfReceipt(receiptTitleOf(MSG))).toBe(MSG);
@@ -315,9 +315,9 @@ describe("a hand's msg names another island (msg.names.another-island): the one-
     expect(forge.get(at)).toEqual({ title: at, ...carried, place: "default", fired: ENTRY });
     const crossings = f.fired.filter((e) => e["listenable"] === CROSS_LISTENABLE);
     expect(crossings).toHaveLength(1);
-    pathM(crossings[0]!, wikis);
+    noiCarries(crossings[0]!, wikis);
     expect(home.get(at), "ARRIVED in the far shrine with its note and about whole").toEqual({ title: at, ...carried, "from-space": "forge", answered: ENTRY });
-    pathM(h.fired.filter((e) => e["listenable"] === ARRIVAL_LISTENABLE)[0]!, wikis);
+    noiCarries(h.fired.filter((e) => e["listenable"] === ARRIVAL_LISTENABLE)[0]!, wikis);
     expect(forge.get(at)?.["crossed"], "READS CROSSED").toBe(ENTRY);
     // the same entry rewritten crosses nothing again: one msg per (msg-from, caused-by, msg-to)
     f.wiki.addTiddler({ ...one, note: "a word for the far shrine (trued)" });

@@ -208,7 +208,7 @@ Key fix: `Automerge.from()` ignores `time` option internally — replaced with `
 > **ROADMAP note (2026-05-27):** The six addendum sprints below are design-layer work that predates the pono ROADMAP trim.
 > Their intent maps to active ROADMAP paths as follows:
 > - Addendum Sprint 1 (Operator Peer Contract) → **ROADMAP Path P** (shared operator-vessel contract)
-> - Addendum Sprint 2 (Ceremony Contract Unification) → **ROADMAP Path M** (local intent bridge)
+> - Addendum Sprint 2 (Ceremony Contract Unification) → **ROADMAP noi** (local intent bridge)
 > - Addendum Sprint 3 (Capability Gate at the Peer) → **ROADMAP Path L** (admin-doc ingress trust gate)
 > - Addendum Sprint 4 (Shared VM Pool Runtime) → **ROADMAP Priority 1 — S9** (lararium-browser S4 real boot)
 > - Addendum Sprint 5 (Edge Adaptors) → **ROADMAP Path K** (TW5 routing, debounce, projection hygiene)
