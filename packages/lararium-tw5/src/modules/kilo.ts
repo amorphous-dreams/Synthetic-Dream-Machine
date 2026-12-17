@@ -47,6 +47,10 @@ module-type: startup
  *   pulama (`../pulama-pass.ts`): a lei board (`$:/state/lares/pulama/board/h<face>`, the vessel's lei act landing it), a lei view
  *       or the pointer moving runs `pulamaPass`; the herm wiki's pointer names it. Each live lei's view stands; each whose lei left
  *       the board burns.
+ *   compact (`../compact-pass.ts`, lar:///ha.ka.ba/shrine/sprite/agathodaemon #/kulana): a load-bill fact
+ *       (`$:/state/lares/agathodaemon/load/…`, the vessel's boot meter landing it), a compaction proposal or the pointer moving runs
+ *       `compactPass`; the herm wiki's pointer names it. Each bag past the compaction line stands ONE proposal aimed at the
+ *       compaction hand (a sealed bag's stands refused by name), and the pass writes its own kulana from the bill it read.
  */
 import { DIALS_ROOT } from "../flowstate-dials.js";
 import { proposePass, waveOutOfBand, HELD_OUT_MAP, LANE_HEAD, PROPOSAL, SEAT, STREAM, WAVE, type KiloWiki } from "../kilo.js";
@@ -60,6 +64,7 @@ import { KILO_WIRE_SEAT, SPACE_WORD, TRIAD_GRANT } from "../triad-grant-cap.js";
 import { withMsgWires } from "../msg-wire.js";
 import { gradePass, composedRootOf, GRADE_PASS } from "../grade-pass.js";
 import { pulamaPass, PULAMA_BOARD, PULAMA_LEI, PULAMA_PASS } from "../pulama-pass.js";
+import { compactPass, COMPACT_PASS, COMPACT_PROPOSAL, LOAD_BILL } from "../compact-pass.js";
 import * as gates from "../talos-gates.js";
 import { vulcanPass, BENCH_FACT, DISK, HOUSE_FACT, PROPOSAL as VULCAN_PROPOSAL, RAISE, STREAMS as VULCAN_STREAMS, TRUNK_FACT, VULCAN_PASS } from "../vulcan-pass.js";
 import type { LaresTw5Extension } from "../types/lares-globals.js";
@@ -142,6 +147,7 @@ export function standKilo(wiki: KiloTw5Wiki, grants: KiloGrants = {}): KiloStand
     const forging = passes.has(VULCAN_PASS) && (pointer || titles.some((t) => t.startsWith(BENCH_FACT) || t.startsWith(VULCAN_PROPOSAL) || t.startsWith(DISK) || t.startsWith(VULCAN_STREAMS)
       || t === TRUNK_FACT || t === HOUSE_FACT || t === RAISE));
     const lending = passes.has(PULAMA_PASS) && (pointer || titles.some((t) => t.startsWith(PULAMA_BOARD) || t.startsWith(PULAMA_LEI)));
+    const compacting = passes.has(COMPACT_PASS) && (pointer || titles.some((t) => t.startsWith(LOAD_BILL) || t.startsWith(COMPACT_PROPOSAL)));
     // The aftermath pass reads the lanes the change moved; a hand's counter asks the whole walk.
     const walking = passes.has(AFTERMATH_PASS) && (pointer || titles.includes(TRIGGER_STATE));
     const lanes = passes.has(AFTERMATH_PASS) && !walking ? titles.map(laneOfChange).filter((l): l is string => l !== null) : [];
@@ -151,7 +157,7 @@ export function standKilo(wiki: KiloTw5Wiki, grants: KiloGrants = {}): KiloStand
     const graph = triad ? withMsgWires(grants.wires?.(), raw.fields) : undefined;
     const sources = graph ? titles.filter((t) => t.startsWith("lar:")) : [];
     const slots = passes.has(GRADE_PASS) ? titles.filter((t) => composedRootOf(t) !== null) : [];
-    if (!placing && owed.length === 0 && !proposing && !hearing && !forging && !lending && !walking && lanes.length === 0 && !judging
+    if (!placing && owed.length === 0 && !proposing && !hearing && !forging && !lending && !compacting && !walking && lanes.length === 0 && !judging
       && sources.length === 0 && slots.length === 0) return;
     busy = true;
     try {
@@ -161,6 +167,7 @@ export function standKilo(wiki: KiloTw5Wiki, grants: KiloGrants = {}): KiloStand
       if (hearing) talosPass(view);
       if (forging) vulcanPass(view);
       if (lending) pulamaPass(view);
+      if (compacting) compactPass(view);
       if (walking || lanes.length > 0) triggerPass(view, walking ? undefined : lanes);
       if (judging) floorHear(view, titles);
       if (graph && sources.length > 0) wirePass(raw, graph, sources, grants.cross);

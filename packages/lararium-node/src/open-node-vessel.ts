@@ -195,6 +195,8 @@ import { seatRepoWear } from "@lararium/mesh/repo-wear";
 import { SessionTable, sessionBinding } from "@lararium/mesh/session-contract";
 import { protectedDocGuard } from "@lararium/mesh/protected-doc-guard";
 import { islandPeersOf, wikiIslandPeersOf, watchDocumentLoads } from "@lararium/mesh/island-repo-door";
+import { loadBillBook, type BillPlace } from "@lararium/mesh/load-bill";
+import { isBagId } from "@lararium/mesh/lar-uris";
 import { peerArrivals } from "@lararium/mesh/peer-arrivals";
 import { admitGatePinDigest } from "@lararium/mesh/admit-gate-pin";
 import { ownEntry, plainField } from "@lararium/mesh/stored-value";
@@ -1941,10 +1943,24 @@ async function prepareNodeBootOn(
   // this Repo makes inside it names that call's documents, so the door owes the call's own writes alone (sealed-store#/owed).
   seatNodeCallScope();
   watchCallTouches(repo as never);
+  // THE LOAD BILL (`@lararium/mesh/load-bill`): each heavy load lands one fact in the herm's state plane, naming the bag that
+  // carries the document and whether it rests sealed, where kilo's `compact` pass reads it. The herm door binds in `wireVerbs`.
+  const billPlace = async (documentId: string): Promise<BillPlace> => {
+    const sealedBag = sealedMap.bagOf(documentId);
+    if (sealedBag !== null) return { bag: sealedBag.bagId, sealed: true };
+    for (const [title, record] of Object.entries(sealedCells.catalog()?.tiddlers ?? {})) {
+      if (isBagId(title) && documentIdOfUrl(tiddlerText(record)) === documentId) return { bag: title, sealed: await sealedRest.restsSealed(documentId) };
+    }
+    return { bag: null, sealed: null };
+  };
+  const loadBill = loadBillBook({ place: billPlace, log: (line) => console.warn(line) });
   // THE BOOT METER (`watchDocumentLoads`): a load pays for its document's whole history at its peak, and the heaviest load sets
   // the engine's size, so each heavy load or high-water raise names its document, its operations and the engine beside it.
-  watchDocumentLoads(repo, (r) => console.warn(`[lararium] heavy load ${r.documentId.slice(0, 12)}…: ${r.ops.toLocaleString("en-US")} ops over ${r.changes.toLocaleString("en-US")} changes in ${r.loadMs}ms`
-    + (r.engineBytes === null ? "" : `; the engine reads ${Math.round(r.engineBytes / 1048576)}MB, +${Math.round((r.raisedBytes ?? 0) / 1048576)}MB past its high water`)));
+  watchDocumentLoads(repo, (r) => {
+    console.warn(`[lararium] heavy load ${r.documentId.slice(0, 12)}…: ${r.ops.toLocaleString("en-US")} ops over ${r.changes.toLocaleString("en-US")} changes in ${r.loadMs}ms`
+      + (r.engineBytes === null ? "" : `; the engine reads ${Math.round(r.engineBytes / 1048576)}MB, +${Math.round((r.raisedBytes ?? 0) / 1048576)}MB past its high water`));
+    loadBill.hear(r);
+  });
   // A SEALED BAG MOUNTS NO WRITABLE FALLBACK (`seatSealedRest`): every `waitHandle` over this Repo (the social planes, the
   // wiki layers, the corpora) holds a sealed document read-only over its own id until its keyed load opens it. A load refused
   // on integrity evidence moves the bytes aside through the probe's own quarantine, held across boots.
@@ -5283,6 +5299,13 @@ async function prepareNodeBootOn(
       return moves;
     };
     houseFloorEntries = publishHouseFloor;
+    // THE LOAD BILL LANDS IN THE HERM through the door the lei board rides, once the pools stand armed (progress, never a
+    // clock): every fact the boot meter holds, then each new one.
+    void poolsArmedNow.then(() => loadBill.bind(async (v) => {
+      const activation = await wikiActivation.ensureActive(HERM_WIKI_SLUG);
+      if (!activation.ok) throw new Error(`${activation.cause}: ${activation.detail}`);
+      return vmManager.placeWikiVerb(HERM_WIKI_SLUG, v);
+    }));
     const doors = storeDoorReactors({
       storageDir, sealHome, repo, catalogUrl: assembly.catalogHandle.url,
       casDir: cidDir, restartWiki: reloadWikiAfterVerb,
