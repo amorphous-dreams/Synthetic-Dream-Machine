@@ -67,6 +67,7 @@ The forge-master makes: benches, mirrors, worktrees, disk. What the spirits make
 * a rite already runs on the host: `held <why>`, the proposal keeps breathing `ask` and the next wake reads again;
 * the forge image moves (its closure at the head against the `lares.forge.closure` label the running forge carries), or reads unknown, while a body breathes in the forge or the bodies read unknown: `held <why>`;
 * otherwise `lares rite kukulu` runs ONCE for the head (never a docker stop first), marked `raising <head>` before it starts; it answers `raised <rev>` (the revision the house then stands on) or `refused <why>`, breathing `answered`. A `raising` mark whose rite ended short of the head answers `refused`, never a second rite.
+* ''The faces land'' (vulcan.lands.its-faces): a rite that stood the vessel and stopped at its landing (phase 8) names each begun half it left unlanded in its answer (`owed`: tessera, the begun half's head and image, its face). The hand lands each by those words (`lares rite land tessera=… head=… image=… face=…`), wears once where the fresh vessel answers `vessel-locked`, and answers `raised <rev>` only where every landing reads par; any other answers `refused`, naming the landing. The hand lands nothing the rite did not name, and never begins or abandons.
 
 ''Live witness.'' After a landing, the trunk fact moves, the proposal stands asking, and the porch keeper's raise hand answers `raised <rev>` on it, with no hand typing kūkulu; a forge whose image holds still stands through the raise.
 
@@ -94,6 +95,6 @@ The forge-master makes: benches, mirrors, worktrees, disk. What the spirits make
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;xyHK5woc4Gh7VbGRxl0SO_4Qlrav3tJLZqsbOXFUV6Y`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;2SgEtJSH-33dokzMOg7N7esTTUIR91-zaY4Jpx-yKd4`>>
 
 <<^ code=`&#x0004;` to=`?`>>

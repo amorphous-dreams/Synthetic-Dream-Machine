@@ -658,6 +658,13 @@ async function raiseHouse(ports: RitePorts, opts: { readonly branch?: string; re
   /** The owed landing, by hand: it names the head and image each begun half names (a landing that names others refuses). */
   const landCallOf = (faces: readonly StandingBegin[]): string =>
     faces.map((f) => `lares rite land tessera=${f.tessera} head=${f.head}${f.image === undefined || f.image === "" ? "" : ` image=${f.image}`}${f.ordinal === undefined ? "" : ` face=${f.ordinal}`}`).join("; ");
+  /**
+   * THE OWED LANDING IN THE RITE'S OWN WORDS (vulcan.lands.its-faces): every phase-8 answer that leaves a begun half unlanded names
+   * each half as its landing names it (the begun half's head and image, its face), so a hand outside the rite (the raise hand at the
+   * host seat) lands exactly what the rite names and nothing it guessed.
+   */
+  const owedOf = (faces: readonly StandingBegin[]): { owed: Array<Record<string, unknown>> } =>
+    ({ owed: faces.map((f) => ({ face: f.face, tessera: f.tessera, head: f.head, ...(f.image === undefined || f.image === "" ? {} : { image: f.image }), ...(f.ordinal === undefined ? {} : { ordinal: f.ordinal }) })) });
   /** The debt this run reads: what it resumes, or the refusal that names what it cannot (and the one line that clears it). */
   const judge = (read: Extract<StandingAnswer, { ok: true }>, image: string = r.image): { resume: readonly StandingBegin[]; offerMatches: boolean } | { refusal: string; stale: readonly PendingBegin[]; line: string } => {
     const pending = read.pending;
@@ -764,7 +771,7 @@ async function raiseHouse(ports: RitePorts, opts: { readonly branch?: string; re
   const landAll = async (faces: readonly StandingBegin[], data: Record<string, unknown>): Promise<{ code: number; data: Record<string, unknown> }> => {
     if (ranUnread) {
       ports.say(`kūkulu: the image the raised vessel runs reads nowhere, so no landing names it: \`${HAND_ACT}\` lands the halves once it reads, and spends no lei`);
-      return { code: 1, data: { ...data, begun: true, landed: false, refusal: "kukulu-ran-image-unread" } };
+      return { code: 1, data: { ...data, begun: true, landed: false, refusal: "kukulu-ran-image-unread", ...owedOf(faces) } };
     }
     let par = true;
     const differs: string[] = [];
@@ -778,10 +785,10 @@ async function raiseHouse(ports: RitePorts, opts: { readonly branch?: string; re
         const road = standingRoad(landed.code, r.admitted === false);
         const open = r.admitted === false ? road : "Open it with `lares wear`";
         ports.say(`kūkulu: the new vessel stands locked, so the host halves wait. ${open}, then land the rite: ${landCallOf(faces)}`);
-        return { code: 0, data: { ...data, begun: true, landed: false, awaits: "unlock" } };
+        return { code: 0, data: { ...data, begun: true, landed: false, awaits: "unlock", ...owedOf(faces) } };
       }
       ports.say(`kūkulu: the landing of ${f.face} refused: ${landed.message}`);
-      return { code: 1, data: { ...data, begun: true, landed: false, refusal: landed.code } };
+      return { code: 1, data: { ...data, begun: true, landed: false, refusal: landed.code, ...owedOf(faces) } };
     }
     if (differs.length > 0) {
       // NO RECORD COMES OUT FALSE: no host half rests over an image the vessel never ran, so the rite reads landed:false, red, with
@@ -789,7 +796,8 @@ async function raiseHouse(ports: RitePorts, opts: { readonly branch?: string; re
       ports.say(`kūkulu: the vessel runs another head or image (${landImage === "" ? "no digest" : landImage}) than the rite began at, so no host half rests for ${differs.join(", ")}; conferre reads the begun half red (landed-absent)`);
       const wayBack = prior === null ? undefined : wayBackCommand(prior);
       if (wayBack !== undefined) ports.say(`kūkulu: to raise the replaced image ${prior!.tag} again, run: ${wayBack}`);
-      return { code: 1, data: { ...data, begun: true, landed: false, par: false, refusal: "rite-land-differs", ...(wayBack === undefined ? {} : { wayBack }) } };
+      ports.say(`kūkulu: the begun halves name what lands; a hand lands each by their words: ${landCallOf(faces.filter((f) => differs.includes(f.face)))}`);
+      return { code: 1, data: { ...data, begun: true, landed: false, par: false, refusal: "rite-land-differs", ...owedOf(faces.filter((f) => differs.includes(f.face))), ...(wayBack === undefined ? {} : { wayBack }) } };
     }
     ports.say(par ? "kūkulu: landed; conferre reads every face's tessera par" : "kūkulu: landed at another head or image than the rite began at; conferre reads a tessera red");
     // THE PERMANENT MARK AT PAR: the landing stands permanent, so the next run's supersede reads it before any label or digest.
