@@ -12,7 +12,7 @@ import { parse as parseToml } from "smol-toml";
 import type { External, Item, Radius } from "./engine.js";
 import {
   claudeHook, claudeStatusLine, claudeStatusLineTaking, copilotHook, headLine, headPointer, jsonFloor, jsonForeign, jsonHooksOwned, jsonIncludes, jsonIncludesTaking, jsonListForeign, jsonSet, owned, seedless, statusLineForeign, strays,
-  codexHookCommand, tomlHook, tomlHookForeign, tomlHookTrust, tomlHooksOwned, tomlMcpServer, tomlShapeForeign, tomlTableForeign, tomlTableKey, tomlTableUnset, tomlTopFloor,
+  codexHookArgs, codexHookCommand, tomlHook, tomlHookForeign, tomlHookTrust, tomlHooksOwned, tomlMcpServer, tomlShapeForeign, tomlTableForeign, tomlTableKey, tomlTableUnset, tomlTopFloor,
 } from "./kinds.js";
 import { homesOf, type Homes } from "./homes.js";
 import { CODEX_MARKER, claudeDockerRules, codexDockerRules } from "./docker-law.js";
@@ -366,7 +366,9 @@ function homeItem(
       // another tree); `trust` seats Codex's own trust record for the command at every path the file answers at (`binds`).
       const bin = d.home.find((h) => h.kind === "bin-link");
       const fromBin = `${relative(dirname(bin ? str(bin, "target") : "packages/lares-cli/bin/lares.mjs"), d.hooks)}/${name}`.replace(/\\/g, "/");
-      const command = s["portable"] === true ? codexHookCommand(script, fromBin) : script;
+      // `args` ride after the script (`--summoned`: the hum scripts' summoned road, never a familiar's).
+      const args = Array.isArray(s["args"]) ? (s["args"] as unknown[]).filter((a): a is string => typeof a === "string") : [];
+      const command = s["portable"] === true ? codexHookCommand(script, fromBin, args) : `${script}${codexHookArgs(args)}`;
       const hook = tomlHook(event, name, command, timeout);
       const binds = Array.isArray(s["binds"]) ? (s["binds"] as unknown[]).filter((b): b is string => typeof b === "string" && b.startsWith("/")) : [];
       const trust = s["trust"] === true ? tomlHookTrust(event, name, command, timeout, [path, ...binds.map((b) => join(b, s.file))]) : null;

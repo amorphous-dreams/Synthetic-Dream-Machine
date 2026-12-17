@@ -27,6 +27,10 @@ import { mkDaemonResidencyOp, mkDaemonWikiAlert } from "@lararium/mesh/island-pr
 import { wikiBagUri } from "@lararium/mesh/wiki-recipe";
 import { recipeUri } from "@lararium/mesh/lar-uris";
 import { bagStackFromRec } from "@lararium/mesh/bag-stack-from-rec";
+import { catalogEntryHalf, isVeilBagEntry } from "@lararium/mesh/catalog-view";
+import { VerbRefusal } from "@lararium/mesh/verb-refusal";
+import { COMPACT_SEALED, COMPACT_UNCATALOGUED } from "./compact-pass.js";
+import type { StoredLarRecord } from "@lararium/mesh/stored-value";
 import type { VerbReactor } from "./verb-dispatcher.js";
 import type { CatalogAccessor } from "./catalog-accessor.js";
 import type { ResidencyOpPost } from "./worker-data-verbs.js";
@@ -46,7 +50,8 @@ export interface EpochHandlerOptions {
  * `lares bag compact <bag-url>` — snapshot-restart a single bag.
  *
  * Steps (pono web3 — daemon holds ACCESS, never reaches into a mounted wiki):
- *   1. Resolve old Automerge URL via the catalog accessor (access≠load).
+ *   1. Resolve old Automerge URL via the catalog accessor (access≠load); refuse a bag no entry names
+ *      (`bag-compact-uncatalogued`) and a bag that rests sealed (`bag-compact-sealed`, `compactRestsSealed`).
  *   2. Open old doc; read all tiddlers (including tombstones).
  *   3. Mint new LarDoc with the materialized tiddler set.
  *   4. Update the catalog oracle tiddler's text to the new doc URL.
@@ -59,6 +64,17 @@ export interface EpochHandlerOptions {
  *
  * Returns { bagUrl, oldDocUrl, newDocUrl, tiddlerCount, tombstoneCount }.
  */
+export { COMPACT_SEALED, COMPACT_UNCATALOGUED };
+
+/**
+ * Whether a bag's catalog entry names a SEALED rest: an entry on a face's half (every wiki content store rests sealed under its
+ * face) or a veil entry (filed under the floor's rest key). Pure.
+ */
+export function compactRestsSealed(bagUrl: string, entry: StoredLarRecord | null): boolean {
+  if (entry !== null && isVeilBagEntry(bagUrl, entry)) return true;
+  return catalogEntryHalf(bagUrl, entry) === "face";
+}
+
 /** The `bag-compact` reactor — the verb an operator types, and the `authority` a compacted record
  *  carries. The module carries the mechanism's own word too: a filename holding the RESERVED word would
  *  make every grep for the fencing epoch land on a history cut. */
@@ -71,7 +87,14 @@ export function makeCompactBagReactor(opts: EpochHandlerOptions): VerbReactor {
     // registry entry, read via the accessor (access≠load), not the composite.
     const oldDocUrl = await opts.catalog.urlOf(bagUrl);
     if (!oldDocUrl) {
-      throw new Error(`bag has no catalog entry: ${bagUrl}`);
+      throw new VerbRefusal(COMPACT_UNCATALOGUED, `${COMPACT_UNCATALOGUED}: no catalog entry names a document for ${bagUrl} (a face's working or draft slot resolves through its slot binding, never the catalog), so this road cannot repoint it. Nothing moved.`);
+    }
+    // A SEALED BAG REFUSES BY NAME. The sealed rest signs each save under the session that booked the document's change; this
+    // road mints its document under no session, so the minted document's saves would wait in memory alone (`save-unbooked`)
+    // while the oracle already points at it, and a stop would drop the bag's whole state.
+    const entry = await opts.catalog.recordOf(bagUrl);
+    if (compactRestsSealed(bagUrl, entry ? storedRecord(entry) as unknown as StoredLarRecord : null)) {
+      throw new VerbRefusal(COMPACT_SEALED, `${COMPACT_SEALED}: ${bagUrl} rests sealed, and this road mints its document under no session, so the sealed rest could not seal a save of it. Nothing moved.`);
     }
 
     // Open the doc under compaction; enumerate every tiddler, tombstones included.

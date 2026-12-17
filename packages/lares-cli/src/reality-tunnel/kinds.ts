@@ -540,5 +540,11 @@ export const tomlHookTrust = (event: string, base: string, command: string, time
  * same script beside the `lares` on PATH (a forge body binds the host's `~/.codex`, and the host's clone path stands absent
  * there), else nothing. Codex runs a command hook through the shell.
  */
-export const codexHookCommand = (script: string, fromBin: string): string =>
-  `H=${JSON.stringify(script)}; [ -f "$H" ] || H="$(dirname "$(readlink -f "$(command -v lares)")")/${fromBin}"; [ -f "$H" ] || exit 0; exec node "$H"`;
+export const codexHookCommand = (script: string, fromBin: string, args: readonly string[] = []): string =>
+  `H=${JSON.stringify(script)}; [ -f "$H" ] || H="$(dirname "$(readlink -f "$(command -v lares)")")/${fromBin}"; [ -f "$H" ] || exit 0; exec node "$H"${codexHookArgs(args)}`;
+
+/** A toml-hook's `args`, each a plain word (`--summoned`), never a shell metacharacter: the command runs through the shell. */
+export const codexHookArgs = (args: readonly string[]): string => {
+  for (const a of args) if (!/^[A-Za-z0-9_=.,:@\/-]+$/.test(a)) throw new Error(`toml-hook arg "${a}" carries a shell character; an arg rides as a plain word`);
+  return args.map((a) => ` ${a}`).join("");
+};

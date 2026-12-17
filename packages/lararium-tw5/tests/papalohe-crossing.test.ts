@@ -15,9 +15,8 @@ import { islandEventAsk, LARES_VERB_ARGS_WIRE_FIELD } from "@lararium/mesh/lar-u
 import { islandLabelTitle } from "@lararium/mesh/spirit-summons";
 import { getReactionGraph, papaloheMsgTitle, sourceHead, startup as routerStartup } from "../src/modules/reaction-router.js";
 import { islandBookOfWiki, standKilo, type KiloTw5Wiki } from "../src/modules/kilo.js";
-import { crossingOf, type WireGraph } from "../src/wire-pass.js";
+import { crossingOf, deliverWires, landReceipts, type WireGraph } from "../src/wire-pass.js";
 import { arrivalAnswer, crossingAsk, msgOfReceipt, receiptTitleOf, unreachedMark, ARRIVAL_LISTENABLE, CROSS_LISTENABLE, type SpaceOf } from "../src/papalohe-cross.js";
-import { landReceipts } from "../src/wire-pass.js";
 import { parseMemeEdges } from "../src/meme-ast/index.js";
 
 const STREAM = "lar:///ha.ka.ba/shrine/spirit/iris-sprite-awakens/papalohe.flows.live";
@@ -253,6 +252,30 @@ describe("papalohe crossing: the triad in every wiki, the book as records, the r
     const msg = papaloheMsgTitle({ fromUri: A, toUri: B, listenable: "Lit", subscribable: "Ring" });
     expect(store.get(msg)?.["place"]).toBeUndefined();
     expect(f.fired.filter((e) => e["listenable"] === CROSS_LISTENABLE || e["listenable"] === ARRIVAL_LISTENABLE)).toEqual([]);
+  });
+
+  test("A ONE-SHOT'S CARRY CROSSES WHOLE: a msg's note and about ride the verb to the far wiki; place and receipts stay home", () => {
+    const entry = "lar:///ha.ka.ba/memory/stream/iris-sprite-awakens-1a2b3c-heard";
+    const store: Store = new Map([[entry, { title: entry, stream: "iris-sprite-awakens", to: "vulcan", note: "heard: the card names the ewer", about: "lar:///ha.ka.ba/lares/templates/waking-card" }]]);
+    const wiki = { fields: (t: string) => store.get(t), put: (f: Record<string, unknown>) => void store.set(f["title"] as string, { ...f }) };
+    const once = { fromUri: STREAM, toUri: SHRINE_FAR, listenable: "msg", subscribable: "hear", once: entry,
+      carry: { note: "heard: the card names the ewer", about: "lar:///ha.ka.ba/lares/templates/waking-card" } };
+    const graph = { bindingsFrom: (u: string) => (u === entry ? [once] : []) };
+    const fired: Array<{ args: { fields: Record<string, string> } }> = [];
+    const [title] = deliverWires(wiki, graph, entry, { spaceOf: (i) => (i === "default" ? "default" : null), here: () => "forge", fire: (_t, e) => void fired.push(e as never) });
+    expect(store.get(title!)).toMatchObject({ place: "default", note: once.carry.note, about: once.carry.about, fired: entry });
+    expect(fired).toHaveLength(1);
+    expect(fired[0]!.args.fields).toEqual({ "msg-from": STREAM, "msg-to": SHRINE, listenable: "msg", subscribable: "hear", "caused-by": entry,
+      note: once.carry.note, about: once.carry.about, "from-space": "forge" });
+  });
+
+  test("the crossing carries every carried field and leaves home what stays home", () => {
+    const book: SpaceOf = (i) => (i === "default" ? i : null);
+    const msg = { title: "lar:///x/msg/hear/1", place: "default", "caused-by": "h", "msg-to": "lar:///x", note: "n", about: "a", text: "t", created: "c", modified: "m", answered: "x", "from-space": "spoofed" };
+    const ask = crossingAsk("lar:///x/msg/hear/1", msg, book, "forge");
+    expect(ask).toMatchObject({ args: { fields: { note: "n", about: "a", "from-space": "forge" } } });
+    const fields = (ask as { args: { fields: Record<string, string> } }).args.fields;
+    for (const k of ["title", "place", "text", "created", "modified", "answered"]) expect(fields, k).not.toHaveProperty(k);
   });
 
   test("the crossing and the arrival ask only of a papalohe msg, once per head", () => {
