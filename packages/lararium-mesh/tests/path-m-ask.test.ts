@@ -31,6 +31,22 @@ describe("pathMAsk: the crossing presents as the house that carries it", () => {
     expect(pathMAsk(event("papalohe-cross", crossing), "")).toBeNull();
     expect(pathMAsk(null, WORN)).toBeNull();
   });
+  test("RED at 0f50f6881: a one-shot msg's carry (note, about) crosses, so its crossing reads Path M's shape (noi.asks.from-the-daemon)", () => {
+    // `lares msg … to=lar://forge/… note=…` in default fired, and the daemon's out-path dropped the ask silently: `note` stood past the shape.
+    const carried = { ...crossing, recipe: "forge", fields: { ...crossing.fields, "from-space": "default", note: "develop reads green", about: "lar:///ha.ka.ba/memory/x", topic: "noi" } };
+    expect(pathMAsk(event("papalohe-cross", carried), WORN)).toMatchObject({ requestedBy: WORN, origin: "channel", args: carried });
+  });
+  test("the carry never makes the far record act: tags, type, list, a draft's fields, the receipts and an unplain name ride no crossing", () => {
+    for (const k of ["tags", "type", "list", "draft-of", "text", "place", "fired", "answered", "created", "bag", "draft.of", "$:/x", "Note", "caption x"]) {
+      expect(pathMAsk(event("papalohe-cross", { ...crossing, fields: { ...crossing.fields, [k]: "v" } }), WORN), k).toBeNull();
+    }
+    expect(pathMAsk(event("papalohe-cross", { ...crossing, fields: { ...crossing.fields, note: 3 } }), WORN)).toBeNull();
+  });
+  test("an answer home carries its receipt's `crossed` alone", () => {
+    const answer = { recipe: "forge", title: `${MSG}/crossed`, fields: { crossed: "0b77c4c4b253d1" } };
+    expect(pathMAsk(event("papalohe-arrived", answer), WORN)).toMatchObject({ origin: "channel" });
+    expect(pathMAsk(event("papalohe-arrived", { ...answer, fields: { crossed: "0b77c4c4b253d1", note: "x" } }), WORN)).toBeNull();
+  });
 });
 
 describe("islandEventPlaced: every vessel places an island event through one reading (island.book.wires-what-stands)", () => {
