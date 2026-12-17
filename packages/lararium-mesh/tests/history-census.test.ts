@@ -118,7 +118,7 @@ describe("the history census bills each record for the history a load pays", () 
   });
 
   test("H5 — the actors rank by the load their writes cost", () => {
-    let doc = A.from<LarDoc>(emptyLarDoc(), { actor: "aa".repeat(16) });
+    let doc = A.from(emptyLarDoc() as unknown as Record<string, unknown>, { actor: "aa".repeat(16) });
     let other = A.clone(doc, { actor: "bb".repeat(16) });
     doc = A.change(doc, (d) => { (d.tiddlers as Record<string, unknown>)["light"] = { tiddler: { title: "light", text: new A.ImmutableString("x") } }; });
     let body = "";
