@@ -6,14 +6,26 @@
  * instance keys its own lineage. The door guards it (strict, uncut) and lands it with its lineage; hooks never write the card's
  * slots: the carry's own lineage holds the path. A landing that never ran (or that the door refused) marks the session's counter
  * unfiled, and the next stop names the hand landing.
+ * A SUMMONED BODY (`--summoned` as the first argument, never a pet name, the seat a checkout's repo item names: `claude.hum-compaction`) lands the
+ * summary as its own stream's carry through its own CLI hand (`lares-hum-core.mjs`); the plugin's seat keeps the familiar's road.
  * Any fault exits 0 (lar:///ha.ka.ba/memory/rulings/the-breath-om-ah-hum).
  */
 import { readFileSync } from "node:fs";
+import { summonedHumDeps } from "./lares-hum-run.mjs";
+import { humSummoned } from "./lares-hum-core.mjs";
 import {
   LANDING_BUDGET_MS, hookInput, houseSession, parseAnswer, petOf, readState, sessionCounter, sessionPet, settle, shimRun,
   spiritArgv, updateState, vesselUp,
 } from "./lares-spirit-core.mjs";
 
+if (process.argv[2] === "--summoned") {
+  try {
+    let raw = "";
+    try { raw = readFileSync(0, "utf8"); } catch { /* An empty input lands nothing. */ }
+    humSummoned(hookInput(raw), process.env, "PostCompact", summonedHumDeps("hum-compaction"));
+  } catch { /* the summary stays in the transcript */ }
+  process.exit(0);
+}
 try {
   let raw = "";
   try { raw = readFileSync(0, "utf8"); } catch { /* An empty input lands nothing. */ }

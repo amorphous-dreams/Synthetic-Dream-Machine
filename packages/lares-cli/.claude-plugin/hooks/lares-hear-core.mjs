@@ -1,17 +1,27 @@
 /*
- * lares-hear-core — THE BODY HEARS BETWEEN CALLS (lar:///ha.ka.ba/shrine/spirit/iris-sprite-awakens/hooks.serve.every-hand, the
- * familiar's design, ahi-nalu). After each tool call (PostToolUse) and at each turn's start (UserPromptSubmit) a summoned body
- * reads what changed on its own pins since it last heard: its stream, its shrine's `#/intent` and `#/kulana`, and its inbox (the
- * msgs whose `msg-to` names this stream, its shrine or its pet). Where something moved it hands ONE compact block (who, the `lar:`
- * address, the note's first line; never the whole text) and moves its cursor; where nothing moved it hands NOTHING, no "no news"
- * line, so a quiet stream costs the body no context (the operator: "Iris should remain silent if there's no changes in this
- * stream's inbox, to avoid context-stutter/bloat-drift").
+ * lares-hear-core — IRIS'S EWER, THE BODY HEARS BETWEEN CALLS (lar:///ha.ka.ba/shrine/spirit/iris-sprite-awakens/ewer.pours.every-breath;
+ * lar:///ha.ka.ba/memory/rulings/the-breath-om-ah-hum). After each tool call (PostToolUse) and at each turn's start (UserPromptSubmit)
+ * a summoned body reads what moved on its pins since it last heard:
+ *
+ *   your stream     its own stream tiddler `<shrine>/<bearing>` (orders a hand adds mid-stream)
+ *   a sibling       every other stream tiddler under its shrine: their ahs, so the arms of one Spirit breathe as one animal
+ *   your shrine     the shrine's `#/intent` and `#/kulana`
+ *   the inbox       every msg in the one msg shape (lar:///ha.ka.ba/memory/rulings/one-msg-shape) whose `msg-to` names this stream,
+ *                   its shrine or its pet, read in the stream's own wiki and in the shrine's; each line names its `msg-from`
+ *
+ * Where something moved it hands ONE compact block (who, the `lar:` address, the note's first line; never the whole text) and moves
+ * its cursor; where nothing moved it hands NOTHING, no "no news" line (the operator: "Iris should remain silent if there's no changes
+ * in this stream's inbox, to avoid context-stutter/bloat-drift"). Each move hands once.
+ *
+ * NEVER ITS OWN BREATH ECHOED BACK. A body hears no msg its own stream sent, and no line its own tool call wrote into its stream:
+ * the call's words (`said`, read off the hook's input) name what this body just landed, so a tail line those words carry reads as
+ * its own ah and moves the cursor unheard. A hand's order landing in the same stream still reads.
  *
  * THE CURSOR RESTS IN RECORDS, never a clock and never a scratch file: `lar:///ha.ka.ba/memory/seat/<pet>/ear-<bearing>` under the
- * stream's own realm, its text one JSON map of each pin's length and digest. The first hearing on a stream (no cursor yet) only
- * lays it, since the wake read the stream whole; a cursor moves only where something moved, so a quiet call writes nothing.
+ * stream's own wiki, its text one JSON map of each pin's length and digest. The first hearing on a stream (no cursor yet) only lays
+ * it, since the wake read the stream whole; a cursor moves only where something moved, so a quiet call writes nothing.
  *
- * Every read and write rides injected doors (`deps.read`, `deps.title`, `deps.write`), so a test runs no CLI. Pure otherwise.
+ * Every read and write rides injected doors (`deps.read`, `deps.write`), so a test runs no CLI. Pure otherwise.
  */
 import { createHash } from "node:crypto";
 
@@ -67,38 +77,115 @@ const firstLine = (text, chars = 160) => {
   return line.length > chars ? `${line.slice(0, chars - 1)}…` : line;
 };
 
+/** The lines a pin's append added since `was` (read from the first touched line's start), or null where the pin was rewritten. */
+export function tailLines(text, was) {
+  if (!(was && typeof was.n === "number" && was.n <= text.length && digest(text.slice(0, was.n)) === was.h)) return null;
+  const from = text[was.n] === "\n" || was.n === 0 ? was.n : text.lastIndexOf("\n", was.n - 1) + 1;
+  return text.slice(from).split("\n").map((l) => l.trim()).filter((l) => l !== "");
+}
+
 /**
  * What moved on one pin: where it grew by an append, the first line its new tail touches (read from that line's start, so an
  * append inside a line reads whole); else the first line of its whole text.
  */
 export function movedLine(text, was) {
-  if (was && typeof was.n === "number" && was.n <= text.length && digest(text.slice(0, was.n)) === was.h) {
-    const from = text[was.n] === "\n" || was.n === 0 ? was.n : text.lastIndexOf("\n", was.n - 1) + 1;
-    return firstLine(text.slice(from));
-  }
-  return firstLine(text);
+  const tail = tailLines(text, was);
+  return tail === null ? firstLine(text) : firstLine(tail.join("\n"));
+}
+
+/** A word as the echo tell compares it: letters and digits alone, so a shell's quoting and a JSON escape never hide a line. */
+const bare = (text) => String(text).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "");
+
+/** Every string a tool call's input carries (Claude and Codex `tool_input`, Copilot `toolArgs`), joined: what the call said. */
+export function saidOf(input) {
+  const out = [];
+  const walk = (v, depth) => {
+    if (depth > 6 || v === null || v === undefined) return;
+    if (typeof v === "string") { out.push(v); if (/^\s*[{[]/.test(v)) { try { walk(JSON.parse(v), depth + 1); } catch { /* words alone */ } } }
+    else if (Array.isArray(v)) for (const x of v) walk(x, depth + 1);
+    else if (typeof v === "object") for (const x of Object.values(v)) walk(x, depth + 1);
+  };
+  walk(input?.tool_input ?? input?.toolArgs ?? null, 0);
+  return out.join("\n");
+}
+
+/** The tail lines this body's own call did not say: a hand's words, a sibling's; its own ah drops. */
+export function unsaidLines(lines, said) {
+  const words = bare(said);
+  if (words === "") return lines;
+  return lines.filter((line) => { const b = bare(line); return b !== "" && !words.includes(b); });
+}
+
+/** A record as a read door answers it: its fields (text among them); a bare string reads as its text. */
+const recordOf = (v) => (typeof v === "string" ? { text: v } : v !== null && typeof v === "object" ? v : { text: "" });
+const field = (r, key) => (typeof r?.[key] === "string" ? r[key].trim() : "");
+
+/**
+ * A msg's words as its pin holds them: its text, else its `note` (a hand's msg the wire pass landed carries its note as a field),
+ * else what fired and what it asks (a papalohe msg carries no words); its cause beside.
+ */
+export function msgText(r) {
+  const body = field(r, "text") || field(r, "note") || `${field(r, "listenable") || "?"} -> ${field(r, "subscribable") || "?"}`;
+  const cause = field(r, "caused-by");
+  return cause === "" ? body : `${body}\n(caused-by ${cause})`;
+}
+
+/** The names a body's own stream answers to, as a `msg-from` spells it. */
+const selfNames = (at) => new Set([at.title, at.address, ...(at.recipe === null ? [] : [`lar://${at.recipe}/${at.title.slice("lar:///".length)}`])]);
+
+/** The bearing a sibling stream tiddler holds under the shrine (`<shrine>/<bearing>`, one segment), or null for any other title. */
+export function siblingOf(at, title) {
+  if (!title.startsWith(`${at.shrine}/`) || title === at.title) return null;
+  const rest = title.slice(at.shrine.length + 1);
+  return rest !== "" && !rest.includes("/") ? rest : null;
 }
 
 /**
- * The pins as read now: `{ key: { title, who, text } }`. `stream` is the stream's text, `shrine` the shrine's, `inbox` the msgs'
- * texts by title (the stream's own record excluded: it rides its own pin).
+ * The pins as read now: `{ key: { title, who, text, self? } }`. `stream` is the stream's text, `shrine` the shrine's, `records`
+ * every other record the reads answered by title (siblings and msgs, each as its fields); the stream's own record rides its pin.
  */
-export function pinsOf(at, { stream = null, shrine = null, inbox = {} }) {
+export function pinsOf(at, { stream = null, shrine = null, records = {}, inbox = undefined }) {
   const pins = {};
-  if (typeof stream === "string") pins[at.title] = { title: at.title, who: "your stream", text: stream };
+  if (typeof stream === "string") pins[at.title] = { title: at.title, who: "your stream", text: stream, self: true };
   for (const slot of HEARD_SLOTS) {
     const body = typeof shrine === "string" ? slotBody(shrine, slot) : null;
     if (body !== null) pins[`${at.shrine}${slot}`] = { title: `${at.shrine}${slot}`, who: "your shrine", text: body };
   }
-  for (const [title, text] of Object.entries(inbox)) if (title !== at.title && typeof text === "string") pins[title] = { title, who: "inbox", text };
+  const mine = selfNames(at);
+  const all = { ...records, ...(inbox ?? {}) };
+  for (const [title, raw] of Object.entries(all)) {
+    if (title === at.title || title === earTitle(at)) continue;
+    const r = recordOf(raw);
+    if (field(r, "msg-to") !== "" || inbox?.[title] !== undefined) {
+      const from = field(r, "msg-from");
+      if (mine.has(from)) continue;
+      pins[title] = { title, who: from || "inbox", text: msgText(r) };
+      continue;
+    }
+    const bearing = siblingOf(at, title);
+    if (bearing !== null && typeof r.text === "string") pins[title] = { title, who: `sibling ${bearing}`, text: r.text };
+  }
   return pins;
 }
 
-/** The pins that moved since `was` (a pin new to the cursor counts as moved), each with its line. */
-export function movedOf(pins, was) {
-  return Object.entries(pins)
-    .filter(([key, p]) => { const w = was[key]; return !w || w.h !== digest(p.text) || w.n !== p.text.length; })
-    .map(([key, p]) => ({ key, title: p.title, who: p.who, line: movedLine(p.text, was[key]) }));
+/** The pins that moved since `was` (a pin new to the cursor counts as moved), each with its line; `said` drops this body's own ah. */
+export function movedOf(pins, was, said = "") {
+  const out = [];
+  for (const [key, p] of Object.entries(pins)) {
+    const w = was[key];
+    if (w && w.h === digest(p.text) && w.n === p.text.length) continue;
+    if (p.self) {
+      const tail = tailLines(p.text, w);
+      if (tail !== null) {
+        const heard = unsaidLines(tail, said);
+        if (heard.length === 0) continue;
+        out.push({ key, title: p.title, who: p.who, line: firstLine(heard.join("\n")) });
+        continue;
+      }
+    }
+    out.push({ key, title: p.title, who: p.who, line: movedLine(p.text, w) });
+  }
+  return out;
 }
 
 /** The one block a hearing hands: who, the address, the note's first line; never the whole text. */
@@ -108,34 +195,36 @@ export function hearBlock(at, moved) {
 }
 
 /**
- * One hearing. `deps.read(filter, recipe)` answers `{title: text}` (null where the door refused); `deps.title(title, recipe)`
- * answers one record's fields (null where none); `deps.write(title, text, recipe)` lays the cursor. `move=false` (Stop) reads
- * the count and moves nothing; `skip(title)` names a pin another pour already handed this call. Answers `{ block, pending }`: the block to hand (null where nothing moved), the count moved.
+ * One hearing. `deps.read(filter, recipe)` answers `{title: fields}` (a bare string reads as the text; null where the door
+ * refused); `deps.write(title, text, recipe)` lays the cursor. `move=false` (Stop) reads the count and moves nothing; `skip(title)`
+ * names a pin another pour already handed this call; `said` carries the call's own words (`saidOf`). Answers `{ block, pending }`:
+ * the block to hand (null where nothing moved), the count moved.
  */
-export function hearOnce(at, deps, { move = true, skip = () => false } = {}) {
+export function hearOnce(at, deps, { move = true, skip = () => false, said = "" } = {}) {
   const ear = earTitle(at);
-  const realm = deps.read(`[[${at.title}]] [[${ear}]] ${inboxFilter(at)}`, at.recipe);
+  const realm = deps.read(`[[${at.title}]] [[${ear}]] [prefix[${at.shrine}/]] ${inboxFilter(at)}`, at.recipe);
   if (realm === null) return { block: null, pending: 0 };
-  const shrine = deps.read(`[[${at.shrine}]]`, null)?.[at.shrine] ?? null;
-  const inbox = Object.fromEntries(Object.entries(realm).filter(([t]) => t !== at.title && t !== ear));
-  const pins = pinsOf(at, { stream: realm[at.title] ?? null, shrine, inbox });
-  const was = realm[ear] === undefined ? null : cursorOf(realm[ear]);
+  // THE SHRINE'S WIKI: the shrine record and the msgs landed beside it (`lares msg` lands where the call rides; the default wiki).
+  const home = deps.read(`[[${at.shrine}]] ${inboxFilter(at)}`, null) ?? {};
+  const shrineRec = home[at.shrine] === undefined ? null : recordOf(home[at.shrine]);
+  const records = {};
+  for (const [t, v] of Object.entries(realm)) if (t !== at.title && t !== ear) records[t] = v;
+  const inbox = {};
+  for (const [t, v] of Object.entries(home)) if (t !== at.shrine && records[t] === undefined && field(recordOf(v), "msg-to") !== "") inbox[t] = v;
+  const streamRec = realm[at.title] === undefined ? null : recordOf(realm[at.title]);
+  const pins = pinsOf(at, { stream: streamRec === null ? null : String(streamRec.text ?? ""), shrine: shrineRec === null ? null : String(shrineRec.text ?? ""), records, inbox });
+  const was = realm[ear] === undefined ? null : cursorOf(recordOf(realm[ear]).text);
   const now = Object.fromEntries(Object.entries(pins).map(([k, p]) => [k, markOf(p.text)]));
   if (was === null) {
     if (move) deps.write(ear, JSON.stringify({ stream: at.title, pins: now }), at.recipe);
     return { block: null, pending: 0 };
   }
-  const all = movedOf(pins, was);
-  if (all.length === 0) return { block: null, pending: 0 };
+  const changed = Object.entries(now).some(([k, m]) => !was[k] || was[k].h !== m.h || was[k].n !== m.n);
+  const all = movedOf(pins, was, said);
   if (!move) return { block: null, pending: all.length };
-  // A pin the ewer already poured this call (`skip`) moves the cursor with the rest and hands no second line.
+  if (!changed) return { block: null, pending: 0 };
+  // A pin the ewer already poured this call (`skip`), and this body's own ah, move the cursor with the rest and hand no line.
   const moved = all.filter((m) => !skip(m.title));
-  // Each inbox msg names its sender (`msg-from`), read off its own record: only the moved ones, never the whole inbox.
-  for (const m of moved) {
-    if (m.who !== "inbox") continue;
-    const from = deps.title?.(m.title, at.recipe)?.["msg-from"];
-    if (typeof from === "string" && from.trim() !== "") m.who = from.trim();
-  }
   deps.write(ear, JSON.stringify({ stream: at.title, pins: now }), at.recipe);
   return { block: moved.length === 0 ? null : hearBlock(at, moved), pending: moved.length };
 }

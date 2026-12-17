@@ -39,7 +39,8 @@ module-type: startup
  *       in the same pass: the msg lands here carrying `place`, the pass fires the one Path M verb (`tm-verse-event`, `tiddler-put`
  *       into the space this wiki's island book records read for the word) and lays `fired`; the far space's own pass hears the
  *       arrival and answers home, laying `crossed`; `unreached` lays where the book binds no space. The seat `$tw.lares.kiloWire`
- *       delivers every standing wire at once (the grant's lending asks it).
+ *       delivers every standing wire at once (the grant's lending asks it). A hand's `lares msg` entry addressed to a pet rides
+ *       the same pass as a one-shot wire (`../msg-wire.ts`), landing the one msg shape at its shrine.
  *   grade (`../grade-pass.ts`): a slot child (`<root>#/<slot>`) moving lays ONE grade msg under its composed root (`listenable`
  *       `composed-root-moved`, `subscribable` `grade`, `caused-by` the root's composed head), only where it lacks; the grading
  *       hand (`modules/meme-grade-hand`) awaits the grader and raises the one Alert rail. No pass awaits.
@@ -56,6 +57,7 @@ import { floorHear, floorHears, FLOOR_PASS } from "../floor-ledger.js";
 import { wirePass, type WireCross, type WireGraph } from "../wire-pass.js";
 import { islandBookOfRecords, ISLAND_LABELS_FILTER } from "@lararium/mesh/spirit-summons";
 import { KILO_WIRE_SEAT, SPACE_WORD, TRIAD_GRANT } from "../triad-grant-cap.js";
+import { withMsgWires } from "../msg-wire.js";
 import { gradePass, composedRootOf, GRADE_PASS } from "../grade-pass.js";
 import { pulamaPass, PULAMA_BOARD, PULAMA_LEI, PULAMA_PASS } from "../pulama-pass.js";
 import * as gates from "../talos-gates.js";
@@ -144,8 +146,9 @@ export function standKilo(wiki: KiloTw5Wiki, grants: KiloGrants = {}): KiloStand
     const walking = passes.has(AFTERMATH_PASS) && (pointer || titles.includes(TRIGGER_STATE));
     const lanes = passes.has(AFTERMATH_PASS) && !walking ? titles.map(laneOfChange).filter((l): l is string => l !== null) : [];
     const judging = passes.has(FLOOR_PASS) && floorHears(titles) && grants.floorJudge?.() === true;
-    // The wire pass reads the moved `lar:` uris alone, off the router's source index; the grade pass the moved slot children.
-    const graph = triad ? grants.wires?.() : undefined;
+    // The wire pass reads the moved `lar:` uris alone, off the router's source index and the one-shot wire a moved msg entry
+    // carries (`msg-wire.ts`: a hand's `lares msg` rides the one road); the grade pass the moved slot children.
+    const graph = triad ? withMsgWires(grants.wires?.(), raw.fields) : undefined;
     const sources = graph ? titles.filter((t) => t.startsWith("lar:")) : [];
     const slots = passes.has(GRADE_PASS) ? titles.filter((t) => composedRootOf(t) !== null) : [];
     if (!placing && owed.length === 0 && !proposing && !hearing && !forging && !lending && !walking && lanes.length === 0 && !judging
