@@ -23,8 +23,6 @@
 import { existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { splitCall, type CallLine } from "./parse-args.js";
-// The door shelf, never `./face-labels.js`: that door writes through the store, and the store loads the whole engine.
-import { labelledRelations, readFaceLabel } from "@lararium/node/door";
 /** The owner sub-roots the mirrors project into (`bag-paths.ts` `FACES_PROJECTION_DIR`, `REALMS_PROJECTION_DIR`), named here so this door
  *  loads no engine module. */
 const FACES_PROJECTION_DIR = "faces", REALMS_PROJECTION_DIR = "realms";
@@ -32,7 +30,7 @@ const FACES_PROJECTION_DIR = "faces", REALMS_PROJECTION_DIR = "realms";
 /** The answer of a house that stands down. */
 export type HouseDownAnswer =
   | { readonly kind: "path"; readonly title: string; readonly path: string }
-  /** More than one holding holds the title and no face rule decides: every path, each labeled by its holding. */
+  /** More than one holding holds the title: every path, each labeled by its holding. */
   | { readonly kind: "paths"; readonly title: string; readonly holdings: readonly { readonly holding: string; readonly path: string }[] }
   | { readonly kind: "await"; readonly read: string; readonly command: string; readonly why: string };
 
@@ -53,8 +51,8 @@ function readsWhole(raw: string | undefined): boolean {
   return head === "arc" || head === "theme";
 }
 
-/** The params a plain file can answer: a title, an optional recipe/bag/face/form/json word, a whole-range aperture. */
-const FILE_PARAMS: ReadonlySet<string> = new Set(["title", "recipe", "bag", "face", "form", "json", "aperture"]);
+/** The params a plain file can answer: a title, an optional recipe/bag/form/json word, a whole-range aperture. */
+const FILE_PARAMS: ReadonlySet<string> = new Set(["title", "recipe", "bag", "form", "json", "aperture"]);
 
 /** One word as a shell quotes it where the word holds a space or a quote. */
 const shellWord = (word: string): string => (/[\s'"`$\\]/.test(word) ? `'${word.replace(/'/g, "'\\''")}'` : word);
@@ -105,30 +103,12 @@ export function projectionHoldings(house: string, title: string, canonBags: stri
   return out;
 }
 
-/** The pet name of face `N` as the house's face labels name it, or null where none labels it. */
-function facePetname(house: string, index: string): string | null {
-  try {
-    for (const relation of labelledRelations(house)) {
-      const label = readFaceLabel(relation, house);
-      if (label !== null && String(label.handleIndex) === index && label.petname) return label.petname;
-    }
-  } catch { /* an unreadable label names no face */ }
-  return null;
-}
-
 /**
- * THE HOLDING THE LIVE READ WOULD PLACE: the named face's own (`face=N` or a pet name) first; where none names one, or the face
- * holds none, a single holding answers, and several answer together (every path labeled), never one guessed.
+ * THE HOLDINGS A STOOD-DOWN HOUSE NAMES: a single holding answers, and several answer together (every path labeled), never
+ * one guessed. A house standing down wears no face, so no face rule narrows them (rulings/the-worn-face-is-the-default-reach).
  */
-export function projectionFileFor(house: string, title: string, canonBags: string | null, face: string | null = null): Holding[] {
-  const held = projectionHoldings(house, title, canonBags);
-  if (face !== null && face !== "") {
-    const pet = /^[0-9]+$/.test(face) ? facePetname(house, face) : face;
-    const own = pet === null ? [] : held.filter((h) => h.holding.split("/")[0] === FACES_PROJECTION_DIR && h.holding.split("/")[1] === pet);
-    if (own.length === 1) return own;
-    if (own.length > 1) return own;
-  }
-  return held;
+export function projectionFileFor(house: string, title: string, canonBags: string | null): Holding[] {
+  return projectionHoldings(house, title, canonBags);
 }
 
 /**
@@ -151,7 +131,7 @@ export function houseDownGet(argv: readonly string[], house: string | null, cano
   if (house === null || house.trim() === "") {
     return { kind: "await", read: asked, command, why: "no house root is named (the host names it as LARES_HOUSE, the vessel as LAR_ROOT), so no projection reads, and the house stands down; cure: name the house root, or run the command once the house stands" };
   }
-  const held = projectionFileFor(house, title, canonBags, line.params["face"] ?? null);
+  const held = projectionFileFor(house, title, canonBags);
   if (held.length === 0) {
     return { kind: "await", read: asked, command, why: `no projection under ${join(house, FACES_PROJECTION_DIR)} or ${join(house, REALMS_PROJECTION_DIR)} holds ${title}, and the house stands down` };
   }

@@ -4,7 +4,7 @@
  *
  */
 import { describe, test, expect, vi, afterEach } from "vitest";
-import { parseArgs, splitCall, ArgsError, GLOBAL_PARAMS, PARAM_TOKEN } from "../src/parse-args.js";
+import { parseArgs, splitCall, ArgsError, GLOBAL_PARAMS, PARAM_TOKEN, FACE_DOORS } from "../src/parse-args.js";
 import { dispatch, COMMANDS } from "../src/bin/lares.js";
 import { seatLineBinder } from "../src/line-bind.js";
 
@@ -69,6 +69,28 @@ describe("parseArgs: every dash spelling refuses, one generic refusal", () => {
   });
 });
 
+describe("parseArgs: face= rides `lares wear` alone (rulings/the-worn-face-is-the-default-reach)", () => {
+  test("★ a call verb naming face= refuses by name, naming `lares wear N` as the road ★", () => {
+    for (const line of [["put", "title=x", "text=y", "face=7"], ["get", "title=x", "face=1"], ["delete", "title=x", "face=0"], ["rename", "from=a", "to=b", "face=2"], ["lar:///engine.record.reads", "face=1"]]) {
+      expect(() => parseArgs(line), line.join(" ")).toThrow(ArgsError);
+      expect(() => parseArgs(line), line.join(" ")).toThrow(/face-refused: .*lares wear N/);
+    }
+  });
+  test("★ a door verb naming face= refuses by name, its value never read ★", () => {
+    for (const line of [["wiki", "list", "face=1"], ["recall", "q", "face=1"], ["watch", "filter=x", "face=1"], ["wiki", "status", "face="]]) {
+      expect(() => parseArgs(line), line.join(" ")).toThrow(/face-refused: lares \S+ takes no face=/);
+    }
+  });
+  test("`lares wear` keeps its face", () => {
+    expect(parseArgs(["wear", "face=2"]).options).toEqual({ face: "2" });
+    expect(FACE_DOORS.has("wear")).toBe(true);
+  });
+  test("CONTROL: a face word past `--` rides whole, and a param named otherwise passes", () => {
+    expect(parseArgs(["put", "title=x", "--", "face=7"]).positional).toEqual(["title=x", "face=7"]);
+    expect(parseArgs(["get", "title=face=7"]).positional).toEqual(["title=face=7"]);
+  });
+});
+
 describe("splitCall: the call shape's one token rule", () => {
   test("★ a leading run of words names the verb; every name=value token names a param ★", () => {
     expect(splitCall(["get", "title=lar:///ha.ka.ba/x", "aperture=measure"])).toEqual({ words: ["get"], params: { title: "lar:///ha.ka.ba/x", aperture: "measure" } });
@@ -127,6 +149,11 @@ describe("dispatch: a param the carrier takes nowhere refuses by name, before th
     const { err } = quiet();
     expect(await dispatch(["vessel", "stand", "--foreground"])).toBe(2);
     expect(err.mock.calls.map((c) => String(c[0])).join("\n")).toContain("lares: dash-flag-refused: dash flags refused; params ride as name=value (lares help vessel)");
+  });
+  test("★ `lares put … face=7` exits 2 from dispatch with the wear road, never landing as the worn face ★", async () => {
+    const { err } = quiet();
+    expect(await dispatch(["put", "title=x", "text=y", "face=7"])).toBe(2);
+    expect(err.mock.calls.map((c) => String(c[0])).join("\n")).toContain("lares wear N");
   });
   test("mempalace hands an unwrapped verb to the vendored parser untouched: its line asks no binder", async () => {
     quiet();

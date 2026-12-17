@@ -2,7 +2,7 @@
  * share-cmd — `lares bag share` / `lares wiki share`: one entry per slug over face pet-names, written through to
  * config/share.tid, set in the control document and landed by the operator's hand; `--list` reads the one resolver.
  *
- *   SH1 — an entry writes to the file (hN and --face resolve to pet-names), then share-set and share-apply ride in that order
+ *   SH1 — an entry writes to the file (hN resolves to pet-names), then share-set and share-apply ride in that order
  *   SH2 — no vessel standing: the file alone takes the entry, and the line says the next boot reconciles it
  *   SH3 — `--list` prints each entry's resolved readers and writers, and names a pet-name no face carries
  *   SH3b — `--list json=true` prints each entry as written (`*`, an unheld pet-name, workspace, owner, note kept) beside the resolver
@@ -80,7 +80,7 @@ describe("the share door keeps the file with the door", () => {
 describe("the share door", () => {
   test("SH1 — an entry writes through, then share-set and share-apply ride", async () => {
     const f = fake();
-    expect(await cmdShare("bag", f.doors)(args(["notes"], { read: "h1", write: "joshua-fontany", face: "2", note: "for the walk" }))).toBe(0);
+    expect(await cmdShare("bag", f.doors)(args(["notes"], { read: "h1 h2", write: "joshua-fontany", note: "for the walk" }))).toBe(0);
     const [entry] = parseShareFile(f.file()!);
     expect(entry).toEqual({ slug: "notes", kind: "bag", read: "joshua-fontany-engineer [[the referee]]", write: "joshua-fontany", note: "for the walk" });
     expect(f.verbs.map((v) => v.name)).toEqual(["share-set", "share-apply"]);
@@ -299,9 +299,9 @@ describe("the share door", () => {
     expect(f.out.join("\n")).not.toMatch(/reads for the referee \(h2\), writes/);
   });
 
-  test("SH13 (red) — the echo prints the resolved entry: a name given twice (by pet-name and by --face) reads once", async () => {
+  test("SH13 (red) — the echo prints the resolved entry: a name given twice (by pet-name and by hN) reads once", async () => {
     const f = fake();
-    expect(await cmdShare("wiki", f.doors)(args(["elyncia-referee"], { read: "joshua-fontany", face: "0" }))).toBe(0);
+    expect(await cmdShare("wiki", f.doors)(args(["elyncia-referee"], { read: "joshua-fontany h0" }))).toBe(0);
     expect(parseShareFile(f.file()!)[0]).toMatchObject({ read: "joshua-fontany" });
     expect(f.out[0]).toMatch(/reads for joshua-fontany \(h0\), writes for \(none named\)/);
     expect(f.out[0]).not.toMatch(/joshua-fontany.*joshua-fontany/);

@@ -197,9 +197,8 @@ describe("the call door plans one call: {verb, params, surface: cli}", () => {
     expect((await callPlan(parseArgs(["msg", "note=built"]), NO_SOURCES)).plan).toEqual(call("msg", { note: "built" }));
   });
 
-  test("the call rides the worn face: `face=` crosses as a plain param, for the vessel's binder to refuse as one no carrier takes", async () => {
-    const planned = await callPlan(parseArgs(["get", "title=T", "face=1"]), NO_SOURCES);
-    expect(planned).toEqual({ plan: call("get", { title: "T", face: "1" }) });
+  test("the call rides the worn face: `face=` refuses by name at the binder, naming `lares wear N`, and nothing rides the wire", async () => {
+    expect(() => parseArgs(["get", "title=T", "face=1"])).toThrow(/face-refused: lares get takes no face=.*lares wear N/);
   });
 
   test("a word after a param refuses as usage before anything rides the wire; so does a line naming no verb", async () => {
@@ -311,8 +310,8 @@ describe("the call door plans one call: {verb, params, surface: cli}", () => {
       const entry = COMMANDS.find((c) => c.name === name)!;
       expect(entry.handler, name).toBe(cmdCall);
       // A call head keeps its params as written: this side folds none, so none refuses here; the carrier's #/takes binds them.
-      const parsed = parseArgs([name, "title=T", "face=1"]);
-      expect(parsed.positional, name).toEqual(["title=T", "face=1"]);
+      const parsed = parseArgs([name, "title=T", "note=1"]);
+      expect(parsed.positional, name).toEqual(["title=T", "note=1"]);
       expect(parsed.options, name).toEqual({});
     }
   });

@@ -362,7 +362,7 @@ Each step names the call, the answer expected, and a mark: ''day one'' (reachabl
 # ''A restart'' (day one): `tools/lares-container.sh down`, then `up` (the passphrase at the terminal), then step 7 again answers the same memes and hashes.
 # ''A re-wear'' (day one): `lares wear 1`, `wiki_filter(…)` answers the engineer's own daemon wiki and none of the steward's memes (reach law); `lares wear 0` and the memes answer again.
 # ''The works wiki'' (day one for the mint, at the operator's terminal; after `L17-2a` for its filter): `tools/lares-container.sh wiki init works` wearing the steward, since the seat's `wiki` tool carries `switch`, `hold`, `release` and `active` and mints nothing; then `wiki(verb="hold", slug="works")` or `lares wiki hold works`, and the first bridge card put into the steward's daemon wiki at `lar:///ha.ka.ba/works/lane/…`.
-# ''The house wiki'' (after `C2` and `L17-2a`): `lares wiki init house`, `lares wiki share house write='joshua-fontany-engineer joshua-fontany-referee' face=0` (the names ride as a title list, `share-cmd.ts:30-39`), the house-law memes re-put there, and the engineer's `wiki_filter(…, recipe="house")` answers them.
+# ''The house wiki'' (after `C2` and `L17-2a`): `lares wiki init house`, `lares wiki share house write='joshua-fontany-engineer joshua-fontany-referee' read=h0` (the names ride as a title list, `share-cmd.ts:30-39`), the house-law memes re-put there, and the engineer's `wiki_filter(…, recipe="house")` answers them.
 
 !!! The new session's first turn, in order
 
@@ -390,6 +390,6 @@ Each step names the call, the answer expected, and a mark: ''day one'' (reachabl
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;ul74UKMnkjJyVGCQSUcnaTvdCCjC7JdmPMLiQYK98kw`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;pQCLFBjRBlWWYZoiOWr0uHEu0w2dw0ujOeUVseqlZlY`>>
 
 <<^ code=`&#x0004;` to=`?`>>

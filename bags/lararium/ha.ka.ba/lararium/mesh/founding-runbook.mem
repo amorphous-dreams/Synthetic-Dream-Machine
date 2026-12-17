@@ -440,7 +440,7 @@ lares vessel floor status                                                 # the 
 
 ```sh
 lares wiki init notes
-lares wiki share notes write=joshua-fontany-engineer read=joshua-fontany-referee face=0
+lares wiki share notes write=joshua-fontany-engineer read='joshua-fontany-referee h0'
 lares wiki share notes list=true
 ```
 
@@ -568,6 +568,6 @@ A seat in a Nexus records a Kahu relation, held by a seat key apart from the per
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;aZMOI1hjppcmT5iD-Y9IBjrMbOtXy6Arik5jugrE4Ak`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;Q457u-KA1Fh1aKXtbBBC6tU_bmBl1_5WQNzfbRcXhv8`>>
 
 <<^ code=`&#x0004;` to=`?`>>
