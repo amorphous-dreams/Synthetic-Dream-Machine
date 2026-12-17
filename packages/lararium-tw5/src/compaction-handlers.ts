@@ -117,7 +117,7 @@ export function makeCompactBagReactor(opts: EpochHandlerOptions): VerbReactor {
     // registry entry, read via the accessor (access≠load), not the composite.
     const oldDocUrl = await opts.catalog.urlOf(bagUrl);
     if (!oldDocUrl) {
-      throw new VerbRefusal(COMPACT_UNCATALOGUED, `${COMPACT_UNCATALOGUED}: no catalog entry names a document for ${bagUrl} (a face's working or draft slot resolves through its slot binding, never the catalog), so this road cannot repoint it. Nothing moved.`);
+      throw new VerbRefusal(COMPACT_UNCATALOGUED, `${COMPACT_UNCATALOGUED}: no catalog entry names a document for ${bagUrl} (the working or draft slot of a face resolves through its slot binding, never the catalog), so this road cannot repoint it. Nothing moved.`);
     }
     // A SEALED BAG REFUSES BY NAME. The sealed rest signs each save under the session that booked the document's change; this
     // road mints its document under no session, so the minted document's saves would wait in memory alone (`save-unbooked`)
@@ -230,7 +230,7 @@ async function compactDeviceSlot(opts: EpochHandlerOptions, bagUrl: string) {
   }
   opts.post(mkDaemonWikiAlert({
     wikiSlug: slot.wikiSlug,
-    message:  `Slot "${bagUrl}" was compacted (${oldDocUrl} -> ${newDocUrl}) — reboot "${slot.wikiSlug}" to load the cut.`,
+    message:  `Slot "${bagUrl}" compacted (${oldDocUrl} -> ${newDocUrl}) — reboot "${slot.wikiSlug}" to load the cut.`,
     cause: "bag-compact",
   }));
   return {
