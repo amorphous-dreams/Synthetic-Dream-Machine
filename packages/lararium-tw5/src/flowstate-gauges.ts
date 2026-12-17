@@ -13,7 +13,7 @@ export const GAUGE_PREFIX = `${FLOOR_ROOT}/gauge/`;
 /** What the herm reads of one arm in one cycle. */
 export interface ArmReading { readonly burn: number; readonly commits: number; readonly returns: number; readonly stalls: number }
 
-/** An arm's gauge title: the holder rides percent-encoded, since `#` would read as a fragment. */
+/** An arm's gauge title: the holder rides percent-encoded, so an address holder (`<pet>:<grant>/<bearing>`) stays one path segment. */
 export const gaugeTitle = (arm: string): string => `${GAUGE_PREFIX}${encodeURIComponent(arm)}`;
 
 /** One arm's entry for one cycle; `pace` is the settled pace dial or null. */

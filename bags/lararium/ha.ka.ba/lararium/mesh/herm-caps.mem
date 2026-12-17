@@ -45,7 +45,7 @@ The silence witness reads the herm's public listener lit and unlit as one compar
 
 !! The finding ~ the clear wiki already rests on every herm
 
-The herm already rests, by CID, every byte a clear wiki needs: the bulb (the genesis seed and the engine and skin blobs it names), one history-free snapshot per house-canon bag (the floor manifest), and the release that names them (the porch). Measured in code (research/herm-caps-wave S0, floor-scout#1):
+The herm already rests, by CID, every byte a clear wiki needs: the bulb (the genesis seed and the engine and skin blobs it names), one history-free snapshot per house-canon bag (the floor manifest), and the release that names them (the porch). Measured in code (research/herm-caps-wave S0, floor-scout):
 
 * `expandRecipe` ends every recipe on the oracle bag (`packages/lararium-mesh/src/wiki-recipe.ts`), so every wiki the house opens stands on the floor.
 * Each floor snapshot holds TiddlyWiki fields in a one-change document, and `floorReadFace` already lays it as the read-only oracle layer.
@@ -169,6 +169,6 @@ Open, the operator's own:
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;4uTdjSW_nqBeHdIjlMt2rMFosvIYdMJkyc2dUrd78yI`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;6SMcJF5r-CUPLRYZy7LtloRmQRbyVnqbaZ46J7BQ_28`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -38,7 +38,7 @@ export interface LedgerWiki {
   titles(prefix: string): string[];
 }
 
-/** A holder's `last/` title: the holder rides percent-encoded, since `#` would read as a fragment. */
+/** A holder's `last/` title: the holder rides percent-encoded, so an address holder (`<pet>:<grant>/<bearing>`) stays one path segment. */
 export const lastTitle = (holder: string): string => `${LAST_PREFIX}${encodeURIComponent(holder)}`;
 
 const list = (raw: string | undefined): string[] => (raw ?? "").split(/\s+/).filter(Boolean);

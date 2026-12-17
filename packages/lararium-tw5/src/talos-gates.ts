@@ -19,7 +19,7 @@ import { overlapRounds, pathsOverlap } from "@lararium/mesh/wave-crest";
 export interface GitInboxEntry {
   /** the entry's own title; verdicts name it in `re`. */
   readonly title: string;
-  /** the head's owner (the entry's stream instance); verdicts address it in `to`. */
+  /** the head's owner (the pet whose stream the entry rides); verdicts address it in `to`. */
   readonly owner: string;
   /** `<branch>@<sha>` — the head's branch and the ref it asks to land. */
   readonly about: string;
