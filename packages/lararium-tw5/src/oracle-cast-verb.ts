@@ -3,23 +3,23 @@
  * whose corpus rests on a library shelf, written as one tiddler.
  *
  *   args { recipe | bag, at: string, by?: string, caster?: string, asking?: string, uncertain?: string,
- *          observe?: string[] | string, nonce?: string, fresh?: true, seed?: string, coins?: number[] | string }
+ *          ground?: string[] | string, nonce?: string, fresh?: true, seed?: string, coins?: number[] | string }
  *   → { band, intent, replayed, decision, created, title, bag, hash, by, method, cast, text, readings, asOf, uncertain,
- *       observe, slots, next, note }
+ *       ground, slots, next, note }
  *
  * THE KIND RIDES AS DATA. `by` names a shelf (`library/oracles/<kind>/`, default `e-jing`), and the shelf's index record
  * declares its `method`; the verb runs the methods it knows (`RUN_METHODS`: `three-coins`), and a kind no shelf declares,
  * or a method the verb runs not yet, refuses by name (`oracle-shelf-unknown`, `oracle-method-unrun`) with the shelves that
  * stand. A new oracle joins as a shelf, never a new address or a new verb.
  *
- * THE CAST LANDS AS A RECORD OF THE ASK AND THE THROW (`api/pono/oracle-loop`). The verb reads the slots from the carrier that
+ * THE CAST LANDS AS A RECORD OF THE ASK AND THE THROW (`api/pono/oracle-record`). The verb reads the slots from the carrier that
  * answers `lar:///library.oracle.speaks` over the caller's stack: its `#/record` calls the procedure's own `#/record` (or carries
  * entries inline), whose entries name each slot, its order and what the house fills there. THE STACK FIRST,
  * THE PACK THE FLOOR: the target's own stack answers (a carrier a working layer seats above canon, at the seat or the bare
  * root, shapes the act in canon's place), then the affordance pack this binary baked from the canon tree (the carrier's
  * resolved `record` entries), so a house that holds no carrier still casts; the cast lands in the target as before, and its
  * answer names the carrier slot that shaped it (`carrier`, and the has line's `carrier/<title> bag/<bag> base/<hash>`).
- * The ask's `observe` pointers and `uncertain`
+ * The ask's `ground` pointers and `uncertain`
  * words fill the first slots, the throw and every reading (each source credited) fill the next; a slot the ask left empty
  * stays out. The carrier lands once through the tiddler door's put (`create`), which splits a family's text into its slots.
  * No slot name lives in this file; where the stack and the pack both answer no record entries, the cast refuses `oracle-record-unread`. A replay answers the uncertainty and
@@ -63,7 +63,7 @@ import {
 import { PLATFORM_ENTROPY, seededEntropy } from "@lararium/mesh/entropy-door";
 import {
   RECORD_SLOT, ORACLE_AFFORDANCE, ORACLE_CARRIER, castMemeBody, castMeta, fillRecord, kaheaTarget, recordOfRungs, type CarrierReceipt, type CastReading, type RecordRead, type RecordRung,
-} from "@lararium/mesh/oracle-loop";
+} from "@lararium/mesh/oracle-record";
 import { frameCarrier } from "@lararium/memetic-frame";
 import { makeTiddlerGetReactor, makeTiddlerPutReactor, type TiddlerVerbOptions } from "./tiddler-verbs.js";
 import type { VerbContext, VerbReactor } from "./verb-dispatcher.js";
@@ -238,7 +238,7 @@ export function makeOracleCastReactor(opts: TiddlerVerbOptions, consult: OracleC
     const coins = coinsOf(args["coins"]);
     const asking = wordArg(args["asking"]);
     const uncertainAsked = wordArg(args["uncertain"]);
-    const observeAsked = pointersArg(args["observe"]);
+    const groundAsked = pointersArg(args["ground"]);
     const seed = wordArg(args["seed"]);
     const fresh = args["fresh"] === true;
     let nonce = wordArg(args["nonce"]);
@@ -275,10 +275,10 @@ export function makeOracleCastReactor(opts: TiddlerVerbOptions, consult: OracleC
     const title = askingCastTitle(intent);
 
     // WHAT THE RECORD KEPT: a replay answers the uncertainty and the pointers of the first throw, never the replay's own words.
-    let kept: { uncertain: string; observe: string[] } = { uncertain: "", observe: [] };
+    let kept: { uncertain: string; ground: string[] } = { uncertain: "", ground: [] };
     const readStanding = async (): Promise<OracleCast | null> => {
       const held = (await get({ ...container, title }, ctx))["tiddler"] as { fields: Record<string, string> } | null;
-      if (held) kept = { uncertain: String(held.fields["uncertain"] ?? "").trim(), observe: pointersArg(held.fields["observe"]) };
+      if (held) kept = { uncertain: String(held.fields["uncertain"] ?? "").trim(), ground: pointersArg(held.fields["ground"]) };
       return held ? standingCast(held.fields) : null;
     };
 
@@ -307,8 +307,8 @@ export function makeOracleCastReactor(opts: TiddlerVerbOptions, consult: OracleC
       const drawn = coins ? castFromCoins(coins, { caster, at })
         : castThreeCoins(seed !== "" ? seededEntropy(seed) : PLATFORM_ENTROPY, { caster, at });
       readings = await readingsOf(drawn);
-      const filled = fillRecord(slots, { observe: observeAsked, uncertain: uncertainAsked, asking, cast: drawn, readings: readings as unknown as CastReading[] });
-      const meta = { ...castMeta(drawn, { title, intent, ...(asking !== "" ? { asking } : {}), ...(uncertainAsked !== "" ? { uncertain: uncertainAsked } : {}), observe: observeAsked }), by: shelf.kind };
+      const filled = fillRecord(slots, { ground: groundAsked, uncertain: uncertainAsked, asking, cast: drawn, readings: readings as unknown as CastReading[] });
+      const meta = { ...castMeta(drawn, { title, intent, ...(asking !== "" ? { asking } : {}), ...(uncertainAsked !== "" ? { uncertain: uncertainAsked } : {}), ground: groundAsked }), by: shelf.kind };
       const text = frameCarrier({ head: { uri: title }, body: castMemeBody({ title, meta, cast: drawn, slots: filled }) });
       // ALL TIDDLERS: the carrier lands through the one tiddler door, whose put splits a family's text into its slots.
       const placed = await put({ ...container, title, text, create: true }, ctx) as Record<string, unknown>;
@@ -319,7 +319,7 @@ export function makeOracleCastReactor(opts: TiddlerVerbOptions, consult: OracleC
       const created = decision === "put" && placed["created"] === true;
       receipt = { decision, created, ...(placed["bag"] !== undefined ? { bag: placed["bag"] } : {}), ...(placed["hash"] !== undefined ? { hash: placed["hash"] } : {}) };
       if (created) {
-        kept = { uncertain: uncertainAsked, observe: observeAsked };
+        kept = { uncertain: uncertainAsked, ground: groundAsked };
         landed = filled.map(({ slot }) => ({ slot }));
         cast = drawn;
       } else {
@@ -345,7 +345,7 @@ export function makeOracleCastReactor(opts: TiddlerVerbOptions, consult: OracleC
       by: shelf.kind, method: shelf.method,
       cast: { ...castRecord(cast), title }, text: castText(cast), readings,
       asOf: sha256HexBytesSync(canonicalJsonBytes(readings)).slice(0, 16),
-      uncertain: kept.uncertain, observe: kept.observe,
+      uncertain: kept.uncertain, ground: kept.ground,
       ...(landed.length > 0 ? { slots: landed } : {}),
       next: { read: `lares get title=${title} ${where} aperture=arc` },
       note: ORACLE_THROW_STANDS,

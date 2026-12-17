@@ -1,9 +1,9 @@
 /**
- * oracle-loop — the cast as the record of one consultation (ground, question, figure, readings), its slots read from the caller's stack, the baked pack the floor.
+ * oracle-record — the cast as the record of one consultation (ground, question, figure, readings), its slots read from the caller's stack, the baked pack the floor.
  *
  * THE PROCEDURE LIVES IN THE CARRIER, never here. The affordance carrier (`lar:///library.oracle.speaks`,
  * tagged with its address `lar:///library.oracle.speaks`) calls the slot of the law that owns the procedure from its own
- * `#/record` (`<<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/oracle-loop#/record`>>`), and that slot's `has` lines name each
+ * `#/record` (`<<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/oracle-record#/record`>>`), and that slot's `has` lines name each
  * slot in order and what the house fills there (`fills/`); the seat's talk-out runs in its own turn. This module reads those lines and fills what the ask and the throw carry; it names no slot of its own.
  *
  * THE STACK FIRST, THE PACK THE FLOOR (`recordOfRungs`). The carrier that answers the address over the caller's view (a working
@@ -16,7 +16,7 @@
  *
  * Platform-blind and pure: no clock, no door, no frame (the verb frames the body it gets back).
  *
- * Meme: lar:///ha.ka.ba/lares/api/pono/oracle-loop
+ * Meme: lar:///ha.ka.ba/lares/api/pono/oracle-record
  */
 
 import { CARRIER_TYPE } from "./carrier-type.js";
@@ -66,7 +66,7 @@ export function kaheaTarget(text: string): { readonly uri: string; readonly slot
 /** One slot, as its canon line names it. */
 export interface RecordSlot {
   readonly name: string;
-  /** What the house fills there from the ask or the throw (`observe` · `uncertain` · `throw`), or null. */
+  /** What the house fills there from the ask or the throw (`ground` · `uncertain` · `throw`), or null. */
   readonly fills: string | null;
 }
 
@@ -185,7 +185,7 @@ export function throwText(cast: OracleCast): string {
 
 /** What the ask carried and the house measured, the fills a loop's lines draw on. */
 export interface CastFill {
-  readonly observe: readonly string[];
+  readonly ground: readonly string[];
   readonly uncertain: string;
   readonly asking: string;
   readonly cast: OracleCast;
@@ -202,7 +202,7 @@ export interface FilledSlot {
 export function fillRecord(slots: readonly RecordSlot[], fill: CastFill): FilledSlot[] {
   return slots.map((s) => {
     const parts: string[] = [];
-    if (s.fills === "observe" && fill.observe.length > 0) parts.push(fill.observe.map((p) => `* ${p}`).join("\n"));
+    if (s.fills === "ground" && fill.ground.length > 0) parts.push(fill.ground.map((p) => `* ${p}`).join("\n"));
     if (s.fills === "uncertain") {
       if (fill.uncertain.trim() !== "") parts.push(fill.uncertain.trim());
       if (fill.asking.trim() !== "") parts.push(`''query:'' ${fill.asking.trim()}`);
@@ -217,10 +217,10 @@ export function fillRecord(slots: readonly RecordSlot[], fill: CastFill): Filled
 const tomlString = (value: string): string => JSON.stringify(value);
 
 /** The root meta a cast meme carries: the cast's facts as flat fields, the ask's words kept, the address tagged. */
-export function castMeta(cast: OracleCast, asked: { readonly title: string; readonly intent: string; readonly asking?: string; readonly uncertain?: string; readonly observe?: readonly string[] }): Record<string, string> {
+export function castMeta(cast: OracleCast, asked: { readonly title: string; readonly intent: string; readonly asking?: string; readonly uncertain?: string; readonly ground?: readonly string[] }): Record<string, string> {
   const { text: _text, type: _type, tags: _tags, ...fields } = castFields(cast, { title: asked.title, intent: asked.intent, ...(asked.asking ? { asking: asked.asking } : {}) });
   if (asked.uncertain && asked.uncertain.trim() !== "") fields["uncertain"] = asked.uncertain.trim();
-  if (asked.observe && asked.observe.length > 0) fields["observe"] = asked.observe.join(" ");
+  if (asked.ground && asked.ground.length > 0) fields["ground"] = asked.ground.join(" ");
   return fields;
 }
 
@@ -232,7 +232,7 @@ export const CAST_MEME_TAGS = ["oracle/cast", ORACLE_AFFORDANCE] as const;
  * filled slot in the order canon wrote them. The verb frames it.
  */
 export function castMemeBody(input: { readonly title: string; readonly meta: Readonly<Record<string, string>>; readonly cast: OracleCast; readonly slots: readonly FilledSlot[] }): string {
-  if (!input.title.startsWith("lar:///")) throw new RangeError(`oracle loop: a cast meme's title names a lar:/// address; got "${input.title}"`);
+  if (!input.title.startsWith("lar:///")) throw new RangeError(`oracle record: a cast meme's title names a lar:/// address; got "${input.title}"`);
   const meta: Record<string, string> = { ...input.meta, title: input.title, type: CARRIER_TYPE, "uri-path": input.title.slice("lar:///".length) };
   const lines = Object.keys(meta).sort().map((k) => `${k} = ${tomlString(meta[k]!)}`);
   lines.push(`tags = [${CAST_MEME_TAGS.map(tomlString).join(", ")}]`);

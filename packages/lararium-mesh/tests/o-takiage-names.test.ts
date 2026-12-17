@@ -63,8 +63,8 @@ const FILES: Record<string, string> = {
   "packages/lararium-tw5/tests/oracle-shelf-reaches-the-cast.test.ts": DIVINATION,
   "packages/lares-cli/src/commands/oracle-cmd.ts": DIVINATION,
   "packages/lares-cli/tests/oracle-cmd.test.ts": DIVINATION,
-  "packages/lararium-mesh/src/oracle-loop.ts": DIVINATION,
-  "packages/lararium-mesh/tests/oracle-loop.test.ts": DIVINATION,
+  "packages/lararium-mesh/src/oracle-record.ts": DIVINATION,
+  "packages/lararium-mesh/tests/oracle-record.test.ts": DIVINATION,
 };
 
 function walk(dir: string, out: string[] = []): string[] {

@@ -1,15 +1,15 @@
 <<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>
 
-<<^ code=`&#x0001;` from=`?` to=`lar:///ha.ka.ba/lares/api/pono/oracle-loop`>>
+<<^ code=`&#x0001;` from=`?` to=`lar:///ha.ka.ba/lares/api/pono/oracle-record`>>
 <<^ code=`&#x0002;`>>
 
 ```toml meta
 cacheable = true
 role      = "the oracle cast record: ground, question, figure, readings, which the house fills at the throw where a seat's loop reaches from orient to decide"
 tags      = ["lar:///ha.ka.ba/lares/api/pono/meme"]
-title     = "lar:///ha.ka.ba/lares/api/pono/oracle-loop"
+title     = "lar:///ha.ka.ba/lares/api/pono/oracle-record"
 type      = "text/memetic-wikitext+tiddlywiki"
-uri-path  = "ha.ka.ba/lares/api/pono/oracle-loop"
+uri-path  = "ha.ka.ba/lares/api/pono/oracle-record"
 ```
 
 <<~ kanawai uri=`lar:///ha.ka.ba/lares/ref/RFC-2119`>>
@@ -36,13 +36,13 @@ The operator approved the cast model (2026-11-26, trued 2026-12-17). The names o
 !! record ~ ground · question · figure · readings
 
 ```memetic-wikitext
-<<has entity=`slot` name=`#/ground` params=`fills/observe ~ the records, hashes and branches the seat stood on when it asked`>>
+<<has entity=`slot` name=`#/ground` params=`fills/ground ~ the records, hashes and branches the seat stood on when it asked`>>
 <<has entity=`slot` name=`#/question` params=`fills/uncertain ~ the uncertainty the seat gathered, ending in its ONE query`>>
 <<has entity=`slot` name=`#/figure` params=`fills/figure ~ the throw: lines bottom first, hexagram, changing lines, relating figure, entropy`>>
 <<has entity=`slot` name=`#/readings` params=`fills/readings ~ every reading the shelf holds for the figure, each source credited`>>
 ```
 
-''Fills.'' `fills/observe` takes the ask's `observe=` pointers, `fills/uncertain` the ask's `uncertain=` words with its query, `fills/figure` the throw's facts, `fills/readings` every reading the wiki holds, each distinct text quoted once with every source's credit beneath it. A slot the ask left empty stays out of the record. `#/record` carries the shape of the record an act lands, as every affordance carrier declares it (api/pono/affordance#/record).
+''Fills.'' `fills/ground` takes the ask's `ground=` pointers, `fills/uncertain` the ask's `uncertain=` words with its query, `fills/figure` the throw's facts, `fills/readings` every reading the wiki holds, each distinct text quoted once with every source's credit beneath it. A slot the ask left empty stays out of the record. `#/record` carries the shape of the record an act lands, as every affordance carrier declares it (api/pono/affordance#/record).
 
 The house lands the record once at the throw. The asking's id hashes asker, query, nonce, seed and coins, so the same query replays the standing cast; a replay names the uncertainty the record kept and never rewrites it.
 
@@ -96,6 +96,6 @@ Rote takes no move but one: say so, and let the throw seed free talk.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;BbpZDAsPZrNhHd1Hg0oZdOSS5NA2rRFfCEZ-DV7eGUE`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;DkKktkUm-wKzm7q3nN9U6rAcYSKUkJ6N_0GQ7bN8YK8`>>
 
 <<^ code=`&#x0004;` to=`?`>>

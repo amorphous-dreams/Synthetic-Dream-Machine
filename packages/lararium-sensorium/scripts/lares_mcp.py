@@ -1452,7 +1452,7 @@ def build_mcp(coordinator: LaresCoordinator):
 
     def oracle_cast(recipe: "str | None" = None, bag: "str | None" = None, coins: "list | None" = None,
                     caster: "str | None" = None, asking: "str | None" = None, uncertain: "str | None" = None,
-                    observe: "list | str | None" = None, by: "str | None" = None) -> dict:
+                    ground: "list | str | None" = None, by: "str | None" = None) -> dict:
         # THE SEAT'S OWN ACT FOR lar:///library.oracle.speaks: the vessel binds its args against the carrier and answers handler/seat;
         # this function keeps behaviour alone, and the carrier holds its words.
         import datetime
@@ -1474,13 +1474,13 @@ def build_mcp(coordinator: LaresCoordinator):
             args["asking"] = asking.strip()
         if isinstance(uncertain, str) and uncertain.strip():
             args["uncertain"] = uncertain.strip()
-        if observe is not None:
-            pointers = observe.split() if isinstance(observe, str) else observe
+        if ground is not None:
+            pointers = ground.split() if isinstance(ground, str) else ground
             if not isinstance(pointers, list) or not all(isinstance(x, str) for x in pointers):
-                raise SeatArgumentRefused("oracle_cast: `observe` names context pointers, a list of strings or one line")
+                raise SeatArgumentRefused("oracle_cast: `ground` names context pointers, a list of strings or one line")
             pointers = [x.strip() for x in pointers if x.strip()]
             if pointers:
-                args["observe"] = pointers
+                args["ground"] = pointers
         now = datetime.datetime.now(datetime.timezone.utc)
         args["at"] = now.isoformat(timespec="milliseconds").replace("+00:00", "Z")
         return _meme_wire("oracle-cast", args)

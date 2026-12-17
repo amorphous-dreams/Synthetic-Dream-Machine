@@ -1,7 +1,7 @@
 /**
- * oracle-cast-verb — the `oracle-cast` verb every vessel answers: a cast stands as an ACT that lands once as an OODA-HA meme
+ * oracle-cast-verb — the `oracle-cast` verb every vessel answers: a cast stands as an ACT that lands once as the record of one consultation
  * under `casts/`, through the meme door's own gate, its slots read from canon (the carrier's `#/record` calls
- * api/pono/oracle-loop#/record; the rig stands both slots from the canon files themselves), and answers the cast with the
+ * api/pono/oracle-record#/record; the rig stands both slots from the canon files themselves), and answers the cast with the
  * readings the wiki holds for it. The coins draw through the platform's entropy door, or a person types six. The caller
  * names the time; the verb reads no clock. The record's shape reads from the carrier the target's stack seats (a bare-root
  * carrier above the seat answers in canon's place), then the baked pack as the floor, and the answer names the carrier slot
@@ -14,7 +14,7 @@ import { bagUri } from "@lararium/mesh/lar-uris";
 import { isVerbRefusal } from "@lararium/mesh/verb-refusal";
 import { type Verb } from "@lararium/mesh/verb-tiddler";
 import { ORACLE_THROW_STANDS, askingCastTitle, askingId, readingTitle } from "@lararium/mesh/oracle-cast";
-import { RECORD_SLOT, ORACLE_AFFORDANCE, ORACLE_CARRIER, kaheaTarget, recordSlots, parseHasLines } from "@lararium/mesh/oracle-loop";
+import { RECORD_SLOT, ORACLE_AFFORDANCE, ORACLE_CARRIER, kaheaTarget, recordSlots, parseHasLines } from "@lararium/mesh/oracle-record";
 import { MemoryTiddlerStore } from "../src/memory-store.js";
 import { bookedAsker, makeOracleCastReactor, type PackedConsult } from "../src/oracle-cast-verb.js";
 import type { VerbContext } from "../src/verb-dispatcher.js";
@@ -37,7 +37,7 @@ function canonSlot(rel: string, slot: string): string {
 }
 const CARRIER_RECORD = canonSlot("afford/library.oracle.speaks.mem", RECORD_SLOT);
 const LOOP_CALL = kaheaTarget(CARRIER_RECORD)!;
-const RECORD_ENTRIES = canonSlot("api/pono/oracle-loop.mem", RECORD_SLOT);
+const RECORD_ENTRIES = canonSlot("api/pono/oracle-record.mem", RECORD_SLOT);
 const SLOT_NAMES = recordSlots(parseHasLines(RECORD_ENTRIES)).map((s) => s.name);
 /** The record entries as the bake resolves them into the pack: the law slot's `has` lines. */
 const PACKED_RECORD = RECORD_ENTRIES.split("\n").map((l) => l.trim()).filter((l) => l.startsWith("<<has "));
@@ -241,7 +241,7 @@ describe.skipIf(wikiSkip)(`oracle-cast — a cast writes its result as a tiddler
     const r = await rig();
     const out = await r.cast({
       recipe: "default", caster: "operator", coins: "889688", asking: "which lane first?", at: AT,
-      uncertain: "two leans, neither grounded", observe: ["lar:///ha.ka.ba/memory/plan/x", "spirit/lane"],
+      uncertain: "two leans, neither grounded", ground: ["lar:///ha.ka.ba/memory/plan/x", "spirit/lane"],
     }, r.ctx);
     expect(out).toMatchObject({ band: "answered", created: true, replayed: false, uncertain: "two leans, neither grounded" });
     const title = String(out["title"]);
@@ -261,15 +261,15 @@ describe.skipIf(wikiSkip)(`oracle-cast — a cast writes its result as a tiddler
 
   test("RED: a replay names the uncertainty the record kept, and the replay's own words never rewrite it", async () => {
     const r = await rig();
-    const first = await r.cast({ recipe: "default", caster: "operator", asking: "which lane first?", uncertain: "the first words", observe: "a b", at: AT }, r.ctx);
+    const first = await r.cast({ recipe: "default", caster: "operator", asking: "which lane first?", uncertain: "the first words", ground: "a b", at: AT }, r.ctx);
     const again = await r.cast({ recipe: "default", caster: "operator", asking: "which lane first?", uncertain: "other words", at: AT }, r.ctx);
-    expect(again).toMatchObject({ replayed: true, title: first["title"], uncertain: "the first words", observe: ["a", "b"] });
+    expect(again).toMatchObject({ replayed: true, title: first["title"], uncertain: "the first words", ground: ["a", "b"] });
     expect(String(r.engine.wiki.getTiddler(`${String(first["title"])}${SLOT_NAMES[1]}`)?.fields["text"])).not.toContain("other words");
   }, 60_000);
 
   test("RED: a target wiki with no record entries still casts: the shape reads from the baked pack, and the cast lands in the target", async () => {
     const r = await rig({ canon: false, packed: seated({ record: PACKED_RECORD }) });
-    const out = await r.cast({ recipe: "default", caster: "operator", coins: "889688", asking: "which lane first?", uncertain: "two leans", observe: ["lar:///x/y"], at: AT }, r.ctx);
+    const out = await r.cast({ recipe: "default", caster: "operator", coins: "889688", asking: "which lane first?", uncertain: "two leans", ground: ["lar:///x/y"], at: AT }, r.ctx);
     expect(out).toMatchObject({ band: "answered", created: true, by: "e-jing", method: "three-coins" });
     expect((out["slots"] as Array<{ slot: string }>).map((s) => s.slot)).toEqual(SLOT_NAMES);
     expect(String(r.engine.wiki.getTiddler(`${String(out["title"])}${SLOT_NAMES[1]}`)?.fields["text"])).toContain("two leans");
@@ -314,7 +314,7 @@ describe.skipIf(wikiSkip)(`oracle-cast — a cast writes its result as a tiddler
       { title: ORACLE_AFFORDANCE, text: "", "$origin-bag": DAEMON },
       { title: `${ORACLE_AFFORDANCE}${RECORD_SLOT}`, text: `${RECORD_ENTRIES}\n${witness}`, "$origin-bag": DAEMON },
     ] });
-    const out = await r.cast({ recipe: "default", caster: "operator", coins: "889688", asking: "which lane first?", observe: ["lar:///x/y"], at: AT }, r.ctx);
+    const out = await r.cast({ recipe: "default", caster: "operator", coins: "889688", asking: "which lane first?", ground: ["lar:///x/y"], at: AT }, r.ctx);
     expect((out["slots"] as Array<{ slot: string }>).map((s) => s.slot)).toEqual([...SLOT_NAMES, "#/witness"]);
     expect(String(r.engine.wiki.getTiddler(`${String(out["title"])}#/witness`)?.fields["text"])).toContain("which lane first?");
     expect(out["carrier"]).toMatchObject({ carrier: `${ORACLE_AFFORDANCE}${RECORD_SLOT}`, bag: DAEMON });

@@ -2,7 +2,7 @@
  * oracle-shelf-reaches-the-cast — the witness for lar:///library.oracle.speaks after the baked pack burned (b6f60f652): the
  * consult reads its shelf from the wiki's stack alone, so a shelf the checkout carries casts only where its carriers rest in a
  * bag every stack composes (`bags/lares`, the system canon on every floor). The rig stands each shelf from the checkout's own
- * files and hands the verb no pack, as the vessel's daemon does: one cast per shelf kind lands its OODA-HA meme, and that
+ * files and hands the verb no pack, as the vessel's daemon does: one cast per shelf kind lands its record, and that
  * record's readings slot transcludes the shelf's hexagram reading, which renders to the shelf's own words.
  */
 import { readdirSync, readFileSync } from "node:fs";
@@ -11,7 +11,7 @@ import { CompositeStore } from "@lararium/mesh/composite-store";
 import { bagUri } from "@lararium/mesh/lar-uris";
 import { type Verb } from "@lararium/mesh/verb-tiddler";
 import { readingTitle } from "@lararium/mesh/oracle-cast";
-import { RECORD_SLOT, ORACLE_CARRIER, kaheaTarget, recordSlots, parseHasLines } from "@lararium/mesh/oracle-loop";
+import { RECORD_SLOT, ORACLE_CARRIER, kaheaTarget, recordSlots, parseHasLines } from "@lararium/mesh/oracle-record";
 import { memeticWikitextDeserializer } from "../src/deserializer.js";
 import { MemoryTiddlerStore } from "../src/memory-store.js";
 import { makeOracleCastReactor } from "../src/oracle-cast-verb.js";

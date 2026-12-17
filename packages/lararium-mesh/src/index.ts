@@ -141,7 +141,7 @@ export * from "./aperture-selector.js";
 export * from "./entropy-door.js";
 export * from "./ddate.js";
 export * from "./oracle-cast.js";
-export * from "./oracle-loop.js";
+export * from "./oracle-record.js";
 export * from "./door-band.js";
 export * from "./epoch-lease.js";
 export { VESSEL_LOCKED, PLACE_FACELESS, VesselUnavailable, vesselLockedRefusal, placeFacelessRefusal, vesselStandingOf, answerStore, isAnswerTitle, AnswerTitleForeign, ANSWER_STORE_RING, answerRingOf, makeAnswerRing, ANSWER_RING_COUNT, ANSWER_RING_BYTES, type AnswerRing, type VesselRefusal } from "./answer-home.js";
