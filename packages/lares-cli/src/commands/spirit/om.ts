@@ -14,7 +14,6 @@ import { INSTANCE_ID, LINEAGE_FIELDS, PRECOMPACT_CARD_CHARS, SLUG_CHARS, SPIRIT_
 import { INTENT_SLOT, KULANA_SLOT, STACK_SLOT, profilesOf, spiritOf, stackBody, stackLine, stackOf } from "@lararium/mesh/spirit-stack";
 import { WAKING_CARD_URI, faceBound, type WakingSeat, type WakingStream } from "@lararium/mesh/spirit-unfold";
 
-import { type HeardEntry } from "@lararium/tw5/stream-hearing";
 
 
 
@@ -34,7 +33,7 @@ type Source = SpiritSource;
 type Record_ = SpiritRecord;
 type Carry = SpiritCarry;
 type Entry = SpiritTiddler;
-type Hearing = { readonly stream: string; readonly fresh: readonly HeardEntry[]; readonly inbox: ReadonlyArray<{ readonly title: string; readonly from: string; readonly note: string }>; readonly lines: readonly string[] };
+type Hearing = { readonly stream: string; readonly fresh: readonly unknown[]; readonly inbox: ReadonlyArray<{ readonly title: string; readonly from: string; readonly note: string }>; readonly lines: readonly string[] };
 /** Where no canon card renders, a summoned wake still names its stream and the read that answers it. */
 const streamFallback = (stream: WakingStream): string => `your stream: ${stream.at} (no waking card rendered; read it whole: lares get title=${shq(stream.at)})`;
 
@@ -45,7 +44,7 @@ export function omOf<C extends { hand: () => HandReading; now: () => Date }>(dep
   foundedRecord: (args: ParsedArgs, ctx: C, label: string, pet: string) => Promise<Record_>;
   summonCtx: (args: ParsedArgs, ctx: C) => SummonCtx;
   openCluesLine: (args: ParsedArgs, stream: string) => Promise<string | null>;
-  weaveHears: (args: ParsedArgs, pet: string, instance: string | null) => Promise<Hearing | null>;
+  weaveHears: (args: ParsedArgs, pet: string, own: string | null) => Promise<Hearing | null>;
 } & Pick<ReturnType<typeof slots>, "readSlot" | "keyOf">) {
 const { fieldsOf, petOf, resolveRecord, foundedRecord, summonCtx, openCluesLine, weaveHears, readSlot, keyOf } = deps;
 /** Every carry under a spirit's keys with its lineage, newest first (one filter read); the carry named reads the instance's own last one where an instance asks, and its words where asked. */
@@ -241,8 +240,8 @@ async function om(args: ParsedArgs, ctx: C): Promise<number> {
   const wakeText = `${bind(fold.carrier !== null
     ? foldedWake(pet, { ...fold, carrier: fold.carrier }, { lead: leadText, testimony, attention, weave: weave.text }, ask.named ? null : OM_CAP_CHARS)
     : omText(rec, { open: open?.text ?? null, testimony: [...testimony, unfoldedLine(fold, rec.uri), weave.text], attention, lead: leadText }))}`;
-  // THE WEAVE SHOWS THE SIBLING BEATS: the msgs pending and the newest sibling beats ride beside the wake.
-  const hears = await weaveHears(args, pet, instance);
+  // THE WEAVE SHOWS THE SIBLING AHS: the msgs pending and the newest ahs under the shrine (the waking stream's own left out) ride beside the wake.
+  const hears = await weaveHears(args, pet, summoned === null ? null : summoned.stream.at);
   // The span line closes the wake, after the weave's hearing.
   const text = `${hears === null ? wakeText : `${wakeText}\n\n${hears.lines.join("\n")}`}\nspan: ${span}`;
   emit(args, {

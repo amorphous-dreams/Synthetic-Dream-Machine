@@ -16,6 +16,7 @@ import { pourBeforeCall } from "../src/outbox-live.js";
 import { answerFrame, runDoorTool, type DoorCall } from "../src/mcp-door.js";
 import { queueCall } from "../src/commands/call.js";
 import { queueSpiritLine } from "../src/commands/spirit.js";
+import { stdinWords, useStdin } from "../src/commands/spirit/words.js";
 import { exitFor } from "../src/render.js";
 import type { ParsedArgs } from "../src/parse-args.js";
 
@@ -185,8 +186,12 @@ describe("the CLI hand: a write that finds no door rests in the outbox and exits
   });
 
   it("a hum's line rests whole with the report it read on stdin; the CLI and MCP hands share the one outbox", async () => {
-    const argv = ["spirit", "hum", "iris-sprite-awakens", "bearing=iris.keeps.an-outbox", "file=-"];
-    const exit = await queueSpiritLine(parsed("spirit", ["hum", "iris-sprite-awakens"]), argv, async () => "the report", "no lares daemon");
+    // The hum read its words off stdin (the one road a breath's words ride) before the door answered nothing; the line keeps them.
+    const argv = ["spirit", "hum", "iris-sprite-awakens", "bearing=iris.keeps.an-outbox"];
+    useStdin(async () => "the report");
+    expect(await stdinWords()).toBe("the report");
+    const exit = await queueSpiritLine(parsed("spirit", ["hum", "iris-sprite-awakens"]), argv, stdinWords, "no lares daemon");
+    useStdin(null);
     expect(exit).toBe(6);
     await runDoorTool(silent.call, "put", { title: "Room 5", text: "x" }, process.env);
     const kinds = listOutbox().map((e) => e.intent.kind).sort();

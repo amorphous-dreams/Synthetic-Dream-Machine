@@ -22,9 +22,10 @@
  * under its lock (lar:///ha.ka.ba/memory/rulings/the-breath-om-ah-hum). Any fault exits 0.
  */
 import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { contextAnswer, hostOf, sessionOf } from "./lares-host-core.mjs";
 import {
-  OM_BUDGET_MS, digestsOf, holdsPet, hookInput, houseSession, omContext, omDownLine, omOwedLine, omSourceOf, parseAnswer, petOf,
+  OM_BUDGET_MS, omSeatOf, digestsOf, holdsPet, hookInput, houseSession, omContext, omDownLine, omOwedLine, omSourceOf, parseAnswer, petOf,
   readState, sessionCounter, settle, shimRun, spiritArgv, summonedWake, updateState, vesselReading, titleCarriesSlot, wakePet,
 } from "./lares-spirit-core.mjs";
 import { spawnRead } from "./lares-wake-core.mjs";
@@ -51,9 +52,15 @@ try { raw = readFileSync(0, "utf8"); } catch { /* An empty input reads as a star
 const input = hookInput(raw);
 const host = hostOf(input);
 const say = (context) => process.stdout.write(`${contextAnswer(host, "SessionStart", context)}\n`);
+const projectSettings = (() => {
+  const dir = process.env.CLAUDE_PROJECT_DIR;
+  if (typeof dir !== "string" || dir === "") return null;
+  try { return readFileSync(join(dir, ".claude", "settings.json"), "utf8"); } catch { return null; }
+})();
+const seat = omSeatOf({ argv: process.argv, env: process.env, host, projectSettings });
 const wake = summonedWake(process.env);
-if (wake !== null) say(await summonedFold(wake, input));
-else try {
+if (seat === "summoned" && wake !== null) say(await summonedFold(wake, input));
+else if (seat === "familiar") try {
   const title = typeof input.session_title === "string" && input.session_title.trim() !== "" ? input.session_title : null;
   const path = sessionCounter(input);
   const source = omSourceOf(input.source);

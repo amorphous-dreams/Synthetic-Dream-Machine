@@ -89,8 +89,8 @@ host = "copilot"
 kind = "seedless"
 file = ".github/copilot-instructions.md"
 lead = "- A tasked spirit "
-line = "- A tasked spirit hums its return with `lares spirit hum <pet> file=-` (the report on stdin; `bearing=<ha.ka.ba>` names one stream)."
-render = "## Copilot Adapter Surface\n\n- Keep this file thin.\n- CLAUDE.md's import seats the boot seed for Copilot, so this file stays seedless.\n- A tasked spirit hums its return with `lares spirit hum <pet> file=-` (the report on stdin; `bearing=<ha.ka.ba>` names one stream).\n"
+line = "- A tasked spirit hums its return with `lares spirit hum <pet> bearing=<ha.ka.ba>` (the report on stdin, piped or in a heredoc)."
+render = "## Copilot Adapter Surface\n\n- Keep this file thin.\n- CLAUDE.md's import seats the boot seed for Copilot, so this file stays seedless.\n- A tasked spirit hums its return with `lares spirit hum <pet> bearing=<ha.ka.ba>` (the report on stdin, piped or in a heredoc).\n"
 what = "Copilot's repository instructions carry no seed, and keep the one line that names the return door a spirit hands back through"
 
 [[repo]]
@@ -122,6 +122,17 @@ script = "git-guard.mjs"
 command = 'node "$CLAUDE_PROJECT_DIR/tools/git-guard.mjs"'
 timeout = 10
 what = "each Bash call in a session this checkout hosts (the operator's, a summoned body's under any permission mode) hands to the tree's own git guard: no call reaches `git stash` (one stash stack serves every worktree), a push that forces or a push that deletes a remote branch (another lane builds on and reads both)"
+
+[[repo]]
+id = "claude.om-summoned"
+host = "claude"
+kind = "claude-hook"
+file = ".claude/settings.json"
+event = "SessionStart"
+script = "lares-om-hook.mjs"
+command = 'node "$CLAUDE_PROJECT_DIR/packages/lares-cli/.claude-plugin/hooks/lares-om-hook.mjs" --summoned'
+timeout = 14
+what = "a summoned body this checkout hosts wakes its stream before its first turn (`lares spirit om <pet> stream=<address>`, read off `LARES_SUMMONED`), its card handed back as the session's context: the same script `claude.om-hook` names, seated `--summoned` so it wakes no familiar. A forge body's `~/.claude` binds the host's, whose om command names the host's clone, absent in the forge (live 2026-12-17: a body woke with no card, never read its ah line, and landed its hum by `lares put append=<a path>`); this seat reaches it through `$CLAUDE_PROJECT_DIR`. Where the home seat stands too, it yields to this one, so the body reads one card"
 
 [[repo]]
 id = "claude.hear-tool"
@@ -165,7 +176,7 @@ event = "SessionEnd"
 script = "lares-hum-hook.mjs"
 command = 'node "$CLAUDE_PROJECT_DIR/packages/lares-cli/.claude-plugin/hooks/lares-hum-hook.mjs" --summoned'
 timeout = 10
-what = "a summoned body's exit hums: where its stream holds no `returned`, the hook lands the return through the body's own CLI hand, detached (`lares spirit hum <pet> bearing=<bearing> text=<words>`, the hum door keying a return on its bearing), its words naming the end and what moved unheard; a body that hummed itself hums nothing twice (`lares-hum-hook.mjs --summoned`; a familiar's seat keeps its own road)"
+what = "a summoned body's exit hums: where its stream holds no `returned`, the hook lands the return through the body's own CLI hand, detached (`lares spirit hum <pet> bearing=<bearing>`, its words on stdin, the hum door keying a return on its bearing), its words naming the end and what moved unheard; a body that hummed itself hums nothing twice (`lares-hum-hook.mjs --summoned`; a familiar's seat keeps its own road)"
 
 [[repo]]
 id = "claude.hum-compaction"
@@ -176,7 +187,7 @@ event = "PostCompact"
 script = "lares-postcompact-hook.mjs"
 command = 'node "$CLAUDE_PROJECT_DIR/packages/lares-cli/.claude-plugin/hooks/lares-postcompact-hook.mjs" --summoned'
 timeout = 10
-what = "a summoned body's compaction hums: the harness's summary lands as its stream's carry (`lares spirit hum <pet> end=compaction text=<summary>`, keyed by the session), started detached (`lares-postcompact-hook.mjs --summoned`)"
+what = "a summoned body's compaction hums: the harness's summary lands as its stream's carry (`lares spirit hum <pet> end=compaction`, the summary on stdin, keyed by the session), started detached (`lares-postcompact-hook.mjs --summoned`)"
 
 [[repo]]
 id = "claude.scout-explore"
@@ -445,7 +456,7 @@ timeout = 23
 familiar = "optional"
 async = true
 status = "the return hums"
-what = "each spirit's hand-back inside the checkout or a bound workspace hums its return (`lares spirit hum <pet> file=-`): the report lands as residue under its pet name, and the pet's wake edge, where one stands, names it"
+what = "each spirit's hand-back inside the checkout or a bound workspace hums its return (`lares spirit hum <pet> key=<session:agent>`, the report on stdin): the report lands as residue under its pet name, and the pet's wake edge, where one stands, names it"
 
 [[home]]
 id = "claude.git-guard-hook"
@@ -643,7 +654,7 @@ host = "codex"
 kind = "seedless"
 file = ".codex/AGENTS.md"
 lead = "Inside a Lares house ("
-line = "Inside a Lares house (a checkout whose `AGENTS.override.md` seats the boot seed), a tasked spirit hums its return with `lares spirit hum <pet> file=-` (the report on stdin; `bearing=<ha.ka.ba>` names one stream)."
+line = "Inside a Lares house (a checkout whose `AGENTS.override.md` seats the boot seed), a tasked spirit hums its return with `lares spirit hum <pet> bearing=<ha.ka.ba>` (the report on stdin, piped or in a heredoc)."
 what = "Codex's home carries no seed: inside the clone the repo seats it, and a home seed would load twice. It keeps the one line that names the return door, since inside the clone Codex reads the seed alone and no hook returns for it"
 
 [[home]]
@@ -753,7 +764,7 @@ what = "`lares` answers on the operator's path"
 
 !! The return door ~ every fire hums by one line
 
-A fire that wakes into the house ends through `lares spirit hum <pet> file=-`: the report rides stdin, lands as residue under the pet's own name once per key, and the pet's wake edge (on its stream's bearing, `bearing=`), where one stands, names the record after it stands. Each host reaches that line by the path it reads:
+A fire that wakes into the house ends through `lares spirit hum <pet> bearing=<ha.ka.ba>`: the report rides stdin, lands as residue under the pet's own name once per key, and the pet's wake edge (on its stream's bearing, `bearing=`), where one stands, names the record after it stands. Each host reaches that line by the path it reads:
 
 * ''Claude'' ~ the `claude.handback-hook` item runs the line for each sub-agent's hand-back, the returner read off the report's filing line (`<pet> (Lares Spirit)`) by the hooks' one table.
 * ''Copilot'' ~ `.github/copilot-instructions.md` keeps the line (`copilot.github-seedless`), beside the seed CLAUDE.md's import seats.
@@ -802,6 +813,6 @@ A fire that wakes into the house ends through `lares spirit hum <pet> file=-`: t
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;HAou5ALvOyCdRNZEQmpmt2fyhYZOAti0VHBu1GDhhG4`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;b7EwMzxhVf2uOptnt7IzOtLcn92P35P0F3PpQmmHvdc`>>
 
 <<^ code=`&#x0004;` to=`?`>>

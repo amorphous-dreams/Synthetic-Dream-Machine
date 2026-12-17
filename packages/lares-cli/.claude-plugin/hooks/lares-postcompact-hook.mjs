@@ -2,7 +2,7 @@
 /*
  * PostCompact lands the carry (async: the harness waits on nothing, so this hook bounds itself). The harness hands it
  * `compact_summary`; inside the house, for the pet this session wears, and only where the vessel answers up, the hook pipes
- * the summary whole on stdin to `lares spirit hum <pet> end=compaction file=-` (a compaction hums), bearing the instance; its
+ * the summary whole on stdin to `lares spirit hum <pet> end=compaction` (a compaction hums; stdin, the one road a breath's words ride), bearing the instance; its
  * instance keys its own lineage. The door guards it (strict, uncut) and lands it with its lineage; hooks never write the card's
  * slots: the carry's own lineage holds the path. A landing that never ran (or that the door refused) marks the session's counter
  * unfiled, and the next stop names the hand landing.
@@ -39,14 +39,14 @@ try {
   const summary = typeof input.compact_summary === "string" ? input.compact_summary : "";
   if (pet !== null && summary.trim() !== "" && houseSession(input, import.meta.url)) {
     const run = shimRun(import.meta.url);
-    const byHand = `land it by hand: lares spirit hum ${pet} end=compaction file=<summary path>`;
+    const byHand = `land it by hand: lares spirit hum ${pet} end=compaction < <summary path>`;
     let unfiled;
     if (!(await vesselUp(run))) unfiled = `the vessel answered no up, so nothing landed; ${byHand}`;
     else {
       const bearing = [
         ...(typeof input.session_id === "string" && /^[A-Za-z0-9_-]{1,128}$/.test(input.session_id) ? [`instance=${input.session_id}`] : []),
       ];
-      const answer = parseAnswer((await settle(run(spiritArgv("hum", pet, "end=compaction", "file=-", ...bearing), summary), LANDING_BUDGET_MS))?.stdout);
+      const answer = parseAnswer((await settle(run(spiritArgv("hum", pet, "end=compaction", ...bearing), summary), LANDING_BUDGET_MS))?.stdout);
       unfiled = answer?.ok !== true ? String(answer?.error?.message ?? `the door answered nothing; ${byHand}`) : null;
     }
     if (unfiled !== null && path !== null) updateState(path, (cur) => ({ ...cur, unfiled }));

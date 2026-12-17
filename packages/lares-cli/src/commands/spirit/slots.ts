@@ -23,6 +23,18 @@ export function summonedStreamOf(pet: string, env: Readonly<Record<string, strin
   return { title: ref.title, recipe: ref.recipe, address: ref.address };
 }
 
+/**
+ * WHERE AN AH LANDS (ah.lands.everywhere): the stream a summons started this process under, where its mark names this pet and a
+ * stream; else the shrine root's own ah group (`<shrine>/ah/<h8>`), the familiar's breath beside its streams. Every ah lands as its
+ * own tiddler under the shrine, a bare one included; no ah rides the msg log. Pure over the env.
+ */
+export function ahHomeOf(pet: string, env: Readonly<Record<string, string | undefined>>): { readonly title: string; readonly recipe: string; readonly address: string; readonly root: boolean } {
+  const ref = summonedStream(env) === pet ? summonedStreamRef(env) : null;
+  if (ref !== null && ref.name !== "#/intent") return { title: ref.title, recipe: ref.recipe, address: ref.address, root: false };
+  const shrine = spiritOf(pet);
+  return { title: shrine, recipe: RECIPE, address: shrine, root: true };
+}
+
 /** What one breath lands: its writer, the breath it answers (`ah`, or `hum` for the stream's last entry), its birth instant. */
 export interface AhBirth { readonly writer: string; readonly breath: EntryBreath; readonly now: Date }
 

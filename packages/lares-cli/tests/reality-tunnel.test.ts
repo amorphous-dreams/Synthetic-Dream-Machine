@@ -127,7 +127,7 @@ describe("the memory pointer heads its files", () => {
 });
 
 describe("a seedless file keeps the one line its entry names", () => {
-  const LINE = "- hand back with `lares spirit hum <pet> file=-`";
+  const LINE = "- hand back with `lares spirit hum <pet> bearing=<ha.ka.ba>`";
   const LEAD = "- hand back with ";
   it("an absent file takes the render, or the line alone where the entry renders none", () => {
     expect(seedless("## Surface\n\n" + LINE + "\n", LINE, LEAD)(null)).toBe("## Surface\n\n" + LINE + "\n");
@@ -154,7 +154,7 @@ describe("a seedless file keeps the one line its entry names", () => {
 
 describe("every fire reads the one return door (lar:///ha.ka.ba/lares/cli/reality-tunnel#/the-return-door)", () => {
   const entry = (id: string) => [...declared(REPO).repo, ...declared(REPO).home].find((s) => s.id === id)!;
-  const DOOR = "lares spirit hum <pet> file=-";
+  const DOOR = "lares spirit hum <pet> bearing=<ha.ka.ba>";
 
   it("the carrier names the return line where Copilot and Codex read, and the hook that runs it for Claude", async () => {
     // The hooks ship as plain .mjs a harness runs unbuilt; the weld loads the module itself.
@@ -165,7 +165,9 @@ describe("every fire reads the one return door (lar:///ha.ka.ba/lares/cli/realit
     for (const id of ["copilot.github-seedless", "codex.home-seedless"]) expect(String(entry(id)["line"])).toContain(DOOR);
     expect(String(entry("copilot.github-seedless")["render"]).split("\n")).toContain(entry("copilot.github-seedless")["line"]);
     expect(entry("claude.handback-hook")).toMatchObject({ event: "PostToolUse", matcher: "SubagentHandback" });
-    expect(String(entry("claude.handback-hook").what)).toContain("lares spirit hum <pet> file=-");
+    expect(String(entry("claude.handback-hook").what)).toContain("lares spirit hum <pet> key=<session:agent>");
+    // ONE ROAD (ah.lands.everywhere): no carrier teaches a breath's words in a param.
+    for (const id of ["copilot.github-seedless", "codex.home-seedless", "claude.handback-hook", "claude.hum-exit", "claude.hum-compaction"]) expect(JSON.stringify(entry(id)), id).not.toMatch(/spirit hum [^`]*(?:file|text|record)=/);
     // AGENTS.md stays seedless and thin: Copilot's own file carries the line, and Codex never reads AGENTS.md inside the clone.
     expect(entry("agents.seedless")["line"]).toBeUndefined();
   });
@@ -519,7 +521,11 @@ describe("the home radius", () => {
     const scriptsOf = (host: string, name: string) => all.filter((s) => s.host === host && String(s["script"] ?? "").endsWith(name)).map((s) => s.id);
     expect(all.filter((s) => /codex-om-hook/.test(String(s["script"] ?? "")))).toEqual([]);
     expect(existsSync(join(REPO, "packages/lares-cli/.claude-plugin/hooks/lares-codex-om-hook.mjs"))).toBe(false);
-    for (const host of ["claude", "codex", "copilot"]) expect(scriptsOf(host, "lares-om-hook.mjs").length, host).toBe(1);
+    for (const host of ["codex", "copilot"]) expect(scriptsOf(host, "lares-om-hook.mjs").length, host).toBe(1);
+    // Claude keeps the one script in two seats (ah.lands.everywhere): the home's familiar wake, and the checkout's `--summoned`
+    // wake a forge body reaches through $CLAUDE_PROJECT_DIR (its bound home names the host's clone, absent in the forge).
+    expect(scriptsOf("claude", "lares-om-hook.mjs").sort()).toEqual(["claude.om-hook", "claude.om-summoned"]);
+    expect(String(all.find((s) => s.id === "claude.om-summoned")!["command"])).toMatch(/\$CLAUDE_PROJECT_DIR\/packages\/lares-cli\/\.claude-plugin\/hooks\/lares-om-hook\.mjs" --summoned$/);
     expect(scriptsOf("claude", "lares-hear-hook.mjs").sort()).toEqual(["claude.hear-prompt", "claude.hear-stop", "claude.hear-tool"]);
     expect(scriptsOf("codex", "lares-hear-hook.mjs").sort()).toEqual(["codex.hear-prompt", "codex.hear-stop", "codex.hear-tool"]);
     expect(scriptsOf("copilot", "lares-hear-hook.mjs").sort()).toEqual(["copilot.hear-prompt", "copilot.hear-tool"]);

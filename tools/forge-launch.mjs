@@ -626,7 +626,14 @@ export async function logTail(path, bytes = LOG_TAIL_BYTES) {
  * appends them TO THE STREAM (never a return record) and joins the summoner's stream. A stream already naming its `returned` owes
  * nothing. Null where nothing was owed or the line reads no stream.
  */
-export async function handBack(open, code, signal, { read = shoreRecords, hum = (args) => exec("lares", ["spirit", "hum", ...args]), tail = logTail } = {}) {
+/** One hum through the body's door: its params in the argv, its words on stdin (the one road a breath's words ride). */
+async function humThrough(args, words) {
+  const running = exec("lares", ["spirit", "hum", ...args]);
+  running.child.stdin?.end(words);
+  return await running;
+}
+
+export async function handBack(open, code, signal, { read = shoreRecords, hum = humThrough, tail = logTail } = {}) {
   const line = wakeOfLine(open.ask?.prompt);
   if (line === null) return null;
   const { pet, face } = line;
@@ -636,7 +643,7 @@ export async function handBack(open, code, signal, { read = shoreRecords, hum = 
   // The reap deletes the bench and its log, so the log's last words ride in the hand-back itself.
   const words = log === null ? "" : await tail(log).catch(() => "");
   const report = `the body ended without its own hum (exit code=${code ?? "none"} signal=${signal ?? "none"}); the forge hands this back for it.${log ? ` Its log: ${log}` : ""}${words === "" ? "" : `; the log's last words: ${words}`}`;
-  await hum([pet, `stream=${line.stream}`, `text=${report}`, ...(face === null ? [] : [`face=${face}`])]);
+  await hum([pet, `stream=${line.stream}`, ...(face === null ? [] : [`face=${face}`])], report);
   return { pet, stream: line.stream };
 }
 

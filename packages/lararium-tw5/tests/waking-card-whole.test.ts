@@ -76,7 +76,7 @@ describe.skipIf(wikiSkip)(`a waking stream arrives whole${skipNote}`, () => {
     expect(card).toContain(`No stream stands in ${BARE}'s shrine yet: an owed act rides # owed · <words> in its #/intent, and kilo places it.`);
     expect(card).toContain("The stack it holds:\n* nothing set yet");
     expect(card).toContain(`Your circle: ${BARE} holds one circle`);
-    expect(card).toContain(`lares spirit hum ${BARE} bearing=<bearing> file=-`);
+    expect(card).toContain(`lares spirit hum ${BARE} bearing=<bearing> <<'EOF'`);
   });
 
   test("RED: a narrower weave folds the weave's slots alone and keeps the acts and the holders whole", () => {
