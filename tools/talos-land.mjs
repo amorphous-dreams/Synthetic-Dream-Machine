@@ -346,6 +346,7 @@ export async function land(open, hands) {
  */
 export const SWEEP_READS = 8;
 export const SWEEP_PAUSE_MS = 4 * 60 * 1000;
+// clockless: P — the pause spaces two CI reads; the counted reads (SWEEP_READS) and the verdict, never the clock, end the wait.
 export async function sweepLand(open, { put, refresh, git, mirror, ci = null, pause = (ms) => new Promise((r) => setTimeout(r, ms)) }) {
   const head = open.ask?.heads?.[0];
   const answer = async (verdict) => {
