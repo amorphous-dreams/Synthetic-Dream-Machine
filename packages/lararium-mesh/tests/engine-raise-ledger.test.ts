@@ -8,10 +8,12 @@
  *   E4  a meter line lands beside the acts, in one order
  *   E5  a watched engine names each call that grew it and its caller; growth that stood before a call reads as before it; the
  *       document's answers stay the same, and the unwatch restores the methods
+ *   E6  the step log speaks once per stride, naming each road and its share
+ *   E7  many calls under the floor still land as steps, and the steps sum to the climb
  */
 import { afterEach, describe, expect, test } from "vitest";
 import * as A from "@automerge/automerge";
-import { makeEngineRaiseLedger, markEngineAct, markRepoStorageActs, seatEngineRaiseLedger, engineRaiseLedger, watchEngineSteps } from "../src/engine-raise-ledger.js";
+import { engineStepLog, makeEngineRaiseLedger, markEngineAct, markRepoStorageActs, seatEngineRaiseLedger, engineRaiseLedger, watchEngineSteps } from "../src/engine-raise-ledger.js";
 import { withLoaded } from "../src/automerge-loaded.js";
 
 afterEach(() => seatEngineRaiseLedger(null));
@@ -101,5 +103,32 @@ describe("the engine raise ledger", () => {
     bytes = 9000;
     A.getHeads(doc);
     expect(ledger.read().steps).toHaveLength(2);
+  });
+
+  test("E6 — the step log speaks once per stride, each road with its share; a throwing hearer breaks nothing", () => {
+    const MB = 1048576, lines: string[] = [];
+    const log = engineStepLog((l) => lines.push(l), 64 * MB);
+    const ledger = makeEngineRaiseLedger({ engineBytes: () => 0, onStep: (s) => { log(s); throw new Error("deaf"); } });
+    ledger.noteStep("save", 10 * MB, MB, 20 * MB, ["a.ts:1"]);
+    ledger.noteStep("save", 10 * MB, MB, 30 * MB, ["a.ts:1"]);
+    expect(lines).toEqual([]);
+    ledger.noteStep("applyChanges", 50 * MB, 50 * MB, 80 * MB, ["b.ts:2"]);
+    expect(lines).toEqual(["engine climbed +70MB to 80MB: +50MB in 1 by applyChanges < b.ts:2; +20MB in 2 by save < a.ts:1"]);
+    ledger.noteStep("save", 10 * MB, MB, 90 * MB, ["a.ts:1"]);
+    expect(lines).toHaveLength(1);
+    expect(ledger.read().steps).toHaveLength(4);
+  });
+
+  test("E7 — a climb of calls each under the floor still lands, and the steps sum to it", () => {
+    let bytes = 0;
+    const ledger = makeEngineRaiseLedger({ engineBytes: () => bytes });
+    seatEngineRaiseLedger(ledger);
+    const doc = A.from({ a: 1 });
+    const unwatch = watchEngineSteps(doc, { engineBytes: () => bytes, floorBytes: 100 });
+    try { for (let i = 0; i < 40; i++) { bytes += 30; A.getHeads(doc); } } finally { unwatch(); }
+    const steps = ledger.read().steps;
+    expect(steps.length).toBe(10);
+    expect(steps.reduce((n, s) => n + s.raisedBytes, 0)).toBe(1200);
+    expect(steps[0]!.ownBytes).toBeLessThanOrEqual(30);
   });
 });

@@ -42,14 +42,18 @@ export type EngineAct =
    *  change of it decodes, at each read of the rest */
   | "shore-check";
 
-/** One engine call that grew the memory (`watchEngineSteps`), or work the watch wraps no method of, found grown at the next call. */
+/** One climb of the memory past the floor (`watchEngineSteps`), named by the call it crossed in, or by the next call where work
+ *  the watch wraps no method of grew it. */
 export interface EngineStepRaise {
   readonly seq: number;
   /** ms since the ledger was seated */
   readonly at: number;
   /** the engine method; `before <method>` names growth that stood already as that method began */
   readonly call: string;
+  /** every byte grown since the step before it, so the steps sum to the climb whatever size each call's share takes */
   readonly raisedBytes: number;
+  /** the share this call itself grew; the rest grew in smaller calls before it */
+  readonly ownBytes: number;
   readonly engineBytes: number;
   /** the callers, nearest first */
   readonly stack: readonly string[];
@@ -100,7 +104,7 @@ export interface EngineRaiseReading {
   readonly nowBytes: number | null;
   readonly entries: readonly EngineRaiseEntry[];
   readonly meter: readonly EngineMeterHeard[];
-  /** the engine calls that grew the memory past `ENGINE_STEP_FLOOR_BYTES`, oldest first (`watchEngineSteps`) */
+  /** the climbs past `ENGINE_STEP_FLOOR_BYTES`, each by the call it crossed in, oldest first (`watchEngineSteps`) */
   readonly steps: readonly EngineStepRaise[];
   /** every act's raise, by kind, since seating (entries past capacity still count) */
   readonly byAct: Readonly<Record<string, EngineRaiseTotals>>;
@@ -113,21 +117,26 @@ export interface EngineRaiseReading {
 export interface EngineRaiseLedger {
   begin(act: EngineAct, documentId: string | null): (failed?: boolean) => void;
   hearMeter(reading: { readonly documentId: string; readonly ops: number; readonly changes: number; readonly engineBytes: number | null; readonly raisedBytes: number | null }): void;
-  /** Note one engine call that grew the memory; past `ENGINE_STEP_CAPACITY` a note is dropped, so the first climbs stay. */
-  noteStep(call: string, raisedBytes: number, engineBytes: number, stack: readonly string[]): void;
+  /** Note one climb; past `ENGINE_STEP_CAPACITY` a note is dropped, so the first climbs stay. */
+  noteStep(call: string, raisedBytes: number, ownBytes: number, engineBytes: number, stack: readonly string[]): void;
   read(): EngineRaiseReading;
 }
 
 export const ENGINE_RAISE_CAPACITY = 2048;
-/** A grown call earns a note from this many bytes. */
+/** The memory earns a step each time it has grown this many bytes since the last one. */
 export const ENGINE_STEP_FLOOR_BYTES = 8 * 1024 * 1024;
-export const ENGINE_STEP_CAPACITY = 256;
+/** One wasm32 memory holds 4 GiB, so a climb to its ceiling at the floor's stride fits whole. */
+export const ENGINE_STEP_CAPACITY = 512;
 
 const LEDGER = Symbol.for("lararium.engine-raise-ledger");
 const clock = (): number => (typeof performance !== "undefined" ? performance.now() : Date.now());
 
 /** Make a ledger over `engineBytes` (the isolate's published reader by default). Unseated: `seatEngineRaiseLedger` seats it. */
-export function makeEngineRaiseLedger(opts: { engineBytes?: () => number | null; capacity?: number } = {}): EngineRaiseLedger {
+export function makeEngineRaiseLedger(opts: {
+  engineBytes?: () => number | null; capacity?: number;
+  /** hears each step the ledger kept: an isolate no door reads (the daemon island) logs its steps through it */
+  onStep?: (step: EngineStepRaise) => void;
+} = {}): EngineRaiseLedger {
   const engine = opts.engineBytes ?? engineBytesNow;
   const capacity = opts.capacity ?? ENGINE_RAISE_CAPACITY;
   const t0 = clock();
@@ -175,8 +184,11 @@ export function makeEngineRaiseLedger(opts: { engineBytes?: () => number | null;
         push(meter, { seq: ++seq, at: Math.round(clock() - t0), documentId: r.documentId, ops: r.ops, changes: r.changes, engineBytes: r.engineBytes, meterRaisedBytes: r.raisedBytes });
       } catch { /* a display never breaks the meter */ }
     },
-    noteStep(call, raisedBytes, bytes, stack) {
-      if (steps.length < ENGINE_STEP_CAPACITY) steps.push({ seq: ++seq, at: Math.round(clock() - t0), call, raisedBytes, engineBytes: bytes, stack: [...stack] });
+    noteStep(call, raisedBytes, ownBytes, bytes, stack) {
+      if (steps.length >= ENGINE_STEP_CAPACITY) return;
+      const step: EngineStepRaise = { seq: ++seq, at: Math.round(clock() - t0), call, raisedBytes, ownBytes, engineBytes: bytes, stack: [...stack] };
+      steps.push(step);
+      try { opts.onStep?.(step); } catch { /* a display never breaks the call */ }
     },
     read() {
       return {
@@ -245,9 +257,10 @@ function callersOf(stack: string | undefined): string[] {
 /**
  * WHICH CALL GREW THE ENGINE. The acts above name only what a seam wraps, and a raise between them reads as a gap with no name.
  * This wraps every method of the engine's document handle (`doc`: any document of this isolate's engine names the class), reads
- * the memory's size before and after, and notes each call that grew it past `floorBytes`, with its callers. Growth that stood
- * already as a call began (a load, which no handle carries) notes as `before <method>`: the next call over the loaded document
- * runs inside the same caller, so its stack names it. A size read costs one property read. Display only: it changes no
+ * the memory's size before and after, and notes a step with its callers each time the memory stands `floorBytes` past the last
+ * step: a climb of many small calls lands sampled at that stride, never unseen. Growth that stood already as a call began (a
+ * load, which no handle carries) notes as `before <method>`: the next call over the loaded document runs inside the same
+ * caller, so its stack names it. A size read costs one property read. Display only: it changes no
  * argument, answer or throw. Answers the unwatch; a second watch of one class answers a no-op.
  */
 export function watchEngineSteps(doc: unknown, opts: { engineBytes?: () => number | null; floorBytes?: number } = {}): () => void {
@@ -257,12 +270,16 @@ export function watchEngineSteps(doc: unknown, opts: { engineBytes?: () => numbe
   const proto = handle === undefined ? null : Object.getPrototypeOf(handle) as Record<PropertyKey, unknown>;
   if (proto === null || Object.prototype.hasOwnProperty.call(proto, WATCHED)) return () => {};
   const held: Array<[string, (...args: unknown[]) => unknown]> = [];
-  let last = engine();
+  // The engine as the last step stood, and as the last call ended. A meter arming late seats both at its first answer.
+  let noted = engine(), last = noted;
   const note = (call: string, from: number | null, to: number | null): void => {
-    if (from === null || to === null || to - from < floor) return;
+    if (noted === null) noted = to;
+    if (from === null || to === null || noted === null || to - noted < floor) return;
+    const raised = to - noted;
+    noted = to;
     // The engine's own frames stand nearest, so a stack of the default ten lines may end before the house's caller.
     const limit = Error.stackTraceLimit;
-    try { Error.stackTraceLimit = 40; engineRaiseLedger()?.noteStep(call, to - from, to, callersOf(new Error().stack)); }
+    try { Error.stackTraceLimit = 40; engineRaiseLedger()?.noteStep(call, raised, to - from, to, callersOf(new Error().stack)); }
     catch { /* a display never breaks the call */ } finally { Error.stackTraceLimit = limit; }
   };
   for (const name of Object.getOwnPropertyNames(proto)) {
@@ -286,3 +303,36 @@ export function watchEngineSteps(doc: unknown, opts: { engineBytes?: () => numbe
   return () => { for (const [name, original] of held) proto[name] = original; delete proto[WATCHED]; };
 }
 const WATCHED = Symbol.for("lararium.engine-steps-watched");
+
+/** The step log speaks once for each this many bytes climbed; the ledger keeps every step. */
+export const ENGINE_STEP_LOG_STRIDE_BYTES = 64 * 1024 * 1024;
+
+/** A hearer that gathers steps and logs one line per `strideBytes` climbed: the engine's size, then each road's share, largest
+ *  first, a road read as its call and nearest callers. */
+export function engineStepLog(log: (line: string) => void, strideBytes = ENGINE_STEP_LOG_STRIDE_BYTES): (step: EngineStepRaise) => void {
+  const mb = (n: number): string => `${Math.round(n / 1048576)}MB`;
+  const roads = new Map<string, { steps: number; bytes: number }>();
+  let climbed = 0;
+  return (step) => {
+    const road = `${step.call} < ${step.stack.slice(0, 5).join(" < ") || "no house frame"}`;
+    const held = roads.get(road) ?? { steps: 0, bytes: 0 };
+    roads.set(road, { steps: held.steps + 1, bytes: held.bytes + step.raisedBytes });
+    climbed += step.raisedBytes;
+    if (climbed < strideBytes) return;
+    const line = `engine climbed +${mb(climbed)} to ${mb(step.engineBytes)}: `
+      + [...roads].sort((a, b) => b[1].bytes - a[1].bytes).map(([name, r]) => `+${mb(r.bytes)} in ${r.steps} by ${name}`).join("; ");
+    roads.clear();
+    climbed = 0;
+    log(line);
+  };
+}
+
+/**
+ * SEAT AN ISOLATE'S LEDGER AND WATCH ITS ENGINE (`doc`: any document of that engine, read for its class alone), logging the
+ * climb (`engineStepLog`): a worker isolate no door reads still names the calls that grew it, and a boot log keeps the names
+ * past the process. A ledger already seated keeps its seat.
+ */
+export function seatEngineStepWatch(doc: unknown, log: (line: string) => void): void {
+  if (engineRaiseLedger() === null) seatEngineRaiseLedger(makeEngineRaiseLedger({ onStep: engineStepLog(log) }));
+  watchEngineSteps(doc);
+}

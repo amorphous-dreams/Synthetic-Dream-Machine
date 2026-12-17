@@ -14,6 +14,7 @@ import { parseAutomergeUrl, type AutomergeUrl, type Chunk, type Repo, type Stora
 import type { LarDoc } from "./base-doc.js";
 import { tiddlerText } from "./base-doc.js";
 import { PERSONA_ACT_DOMAIN } from "./domains.js";
+import { markEngineActSync } from "./engine-raise-ledger.js";
 import { makeHandLineage, type HandLineage } from "./hand-lineage.js";
 import { verifyingKeyFromDid, type LarDid } from "./lar-did.js";
 import { foldPersonaContests, type PersonaKelEvent } from "./persona-kel.js";
@@ -194,7 +195,7 @@ export async function readRestingDoc(
       for (const c of ordered) { bytes.set(c.data!, at); at += c.data!.length; }
       // EVERY CHUNK DECODES WHOLE: the engine's strict load refuses a chunk that ends short (`not enough data`), where an
       // incremental load keeps the prefix it could parse and drops a truncated trailing chunk silently.
-      const doc = A.load<LarDoc>(bytes);
+      const doc = markEngineActSync("side-load", null, () => A.load<LarDoc>(bytes));
       // A CHANGE WHOSE PARENT NEVER READ QUEUES, IT DOES NOT APPLY: the engine keeps the heads it could reach and holds the rest
       // aside, so a snapshot beside a later incremental whose parent chunk is missing would read as the snapshot alone. Any
       // dependency left unresolved refuses the whole plane, never a stale prefix standing in for it.
