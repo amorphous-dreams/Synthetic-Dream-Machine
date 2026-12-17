@@ -9,9 +9,9 @@
  *
  * The authority word names a SPACE, a wiki its recipe defines, the recipe's name serving as its word (`lar://forge/…` the forge
  * wiki, `lar://default/…` the worn face's memory-stage wiki; the operator, 2026-12-16), and never a realm: realms keep custody on
- * bags and leave the address (lar:///ha.ka.ba/memory/rulings/who-at-island). The word reads through the vessel's island book, the
- * ONE resolver every authority reader shares (`@lararium/mesh` `spaceOfIsland`: the summons' stream address and kilo's `wire` pass
- * crossing read the same book). A `recipe=` naming another space refuses by name (the call named two wikis); a word the book binds
+ * bags and leave the address (lar:///ha.ka.ba/memory/rulings/who-at-island). The word reads through the island book, the ONE
+ * resolver every authority reader shares, whose labels rest as records in each wiki (`island-book-door.ts` reads the worn face's
+ * daemon wiki's through the door; kilo's `wire` pass reads its own wiki's in the VM). A `recipe=` naming another space refuses by name (the call named two wikis); a word the book binds
  * no space to refuses as out of reach. A hostless title, a session-form authority (`alias:grant@host`) or any word that
  * names no island passes untouched.
  *
@@ -19,7 +19,7 @@
  * through the one parser (`@lararium/mesh` `readQualifiedLar`) and asks the book for `<owner>:<slug>`, the word kilo's `wire` pass
  * lays in `place` for the same end. A word the ruling never stands (`lar` as owner, a stacked prefix, a dotted slug) refuses by name.
  */
-import { ISLAND_WORD, LOCAL_ISLANDS, type IslandBook } from "@lararium/mesh/spirit-summons";
+import { ISLAND_WORD, type IslandBook } from "@lararium/mesh/spirit-summons";
 import { readQualifiedLar } from "@lararium/mesh/realm-prefix";
 
 /** The params a call sends once an absolute title reads hostless, or the refusal that names why it cannot. */
@@ -48,7 +48,7 @@ export function realmTitleOf(title: unknown): { readonly island: string; readonl
 const blank = (v: unknown): boolean => v === undefined || v === null || v === "";
 
 /** Fold an absolute `title` into the hostless title and the space the island book binds its word to; every other call passes as given. */
-export function realmTitleParams(params: Readonly<Record<string, unknown>>, book: IslandBook = LOCAL_ISLANDS): RealmTitleRead {
+export function realmTitleParams(params: Readonly<Record<string, unknown>>, book: IslandBook): RealmTitleRead {
   const read = realmTitleOf(params["title"]);
   if (read === null) return { params: { ...params } };
   if ("never" in read) return { refusal: `address-never-stands: title=${String(params["title"])} reads ${read.never} (lar:///ha.ka.ba/memory/rulings/realm-prefixes-the-crossing); write <realm>:lar://<slug>/<path>` };
@@ -63,4 +63,9 @@ export function realmTitleParams(params: Readonly<Record<string, unknown>>, book
     return { refusal: `island-recipe-crossed: title=${said} names the ${read.island} island (its space recipe=${space}), and the call named recipe=${String(named)}; drop recipe=, or read title=${read.title} recipe=${String(named)}` };
   }
   return { params: { ...params, title: read.title, recipe: space } };
+}
+
+/** The same fold, reading the book only where the title names an island: a hostless call asks the door for nothing. */
+export async function realmTitleRead(params: Readonly<Record<string, unknown>>, book: () => Promise<IslandBook>): Promise<RealmTitleRead> {
+  return realmTitleOf(params["title"]) === null ? { params: { ...params } } : realmTitleParams(params, await book());
 }

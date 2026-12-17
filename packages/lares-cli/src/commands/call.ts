@@ -29,7 +29,9 @@ import { isApertureFault, isMuFault, reachesWhole, readAperture, readCarrierShap
 import { mediaTypeFromExt, ridesAsPointer } from "@lararium/mesh/content-handle";
 import { niUriSha256FromHex } from "@lararium/mesh/crypto";
 import { summonedStream } from "../summoned-stream.js";
-import { realmTitleParams } from "../realm-title.js";
+import { realmTitleRead } from "../realm-title.js";
+import { islandBookAtDoor } from "../island-book-door.js";
+import type { IslandBook } from "@lararium/mesh/spirit-summons";
 import { answerHouseDown } from "../house-down-get.js";
 import { DaemonUnreachable } from "../verb-call.js";
 import { ArgsError, CALL_VERBS, splitCall, type CallLine, type ParsedArgs } from "../parse-args.js";
@@ -56,6 +58,8 @@ export interface CallSources {
   readonly summoned?: () => string | null;
   /** The work read's ports (`get work=`); absent: the live host ports. A test seats its own. */
   readonly work?: WorkPorts;
+  /** The island book an absolute title reads through (its label records, through the door); absent: the live door's. */
+  readonly book?: () => Promise<IslandBook>;
 }
 
 const LIVE_SOURCES: CallSources = {
@@ -153,8 +157,8 @@ export async function callPlan(args: ParsedArgs, sources: CallSources = LIVE_SOU
   const beat = MSG_HEADS.has(verb) && pet !== null && pet !== "" ? beatOf(pet, given) : {};
   const named = { ...given, ...(summoned === null ? {} : { stream: summoned }), ...beat };
   // AN ABSOLUTE TITLE READS IN ITS ISLAND'S SPACE (realm-title.ts): `lar://<island>/<path>` reads as `lar:///<path>` under the
-  // recipe the island book binds the word to (crossing.reads.one-book: the book alone, never a realm).
-  const realm = realmTitleParams(named);
+  // recipe the island book binds the word to (the book alone, its labels read as records through the door, never a realm).
+  const realm = await realmTitleRead(named, sources.book ?? (() => islandBookAtDoor()));
   if (realm.refusal !== undefined) throw new DoorUsage(realm.refusal);
   const crossed = await crossHost(realm.params as Record<string, string>, sources);
   return { plan: { verb: "call", args: { verb, params: crossed, surface: "cli" } }, face: face ?? null };

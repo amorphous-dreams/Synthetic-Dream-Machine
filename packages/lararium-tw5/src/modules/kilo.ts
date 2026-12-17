@@ -5,11 +5,12 @@ module-type: startup
 \*/
 /**
  * kilo: TW5 startup module, the watcher every wiki carries (lar:///ha.ka.ba/lares/docs/pono/spirit-circle/kilo). Every wiki loads
- * it; it wakes only where the wiki's own pointer (`lar:///ha.ka.ba/lararium/kau/kilo`, a kau of the kilo kumu) stands, and it
- * hears the wiki's change event over the changed titles alone: no background filter, no clock.
+ * it; its sprite passes wake where the wiki's own pointer (`lar:///ha.ka.ba/lararium/kau/kilo`, a kau of the kilo kumu) names
+ * them, its `wire` pass wherever the triad grant stands, and it hears the wiki's change event over the changed titles alone: no
+ * background filter, no clock.
  *
- * Four duties, each a pure pass behind ports, each run only where the pointer's `passes` names it (placement and proposals
- * where it names none):
+ * Each sprite duty runs as a pure pass behind ports, only where the pointer's `passes` names it (placement and proposals where it
+ * names none); the `wire` pass alone runs by the vessel's triad grant:
  *   placement (`../kilo-place.ts`): a shrine's `#/intent` slot or one of its streams `<shrine>/<stream>` moving (where an owed
  *       intent stands, a `# owed · …` act), a place record or the pointer moving runs `placePass`, which writes `place=` (the herm
  *       lanai by default) and the msg fields onto the owed stream itself, or leaves the owed intent visibly unmatched in the
@@ -30,13 +31,15 @@ module-type: startup
  *   floor (`../floor-ledger.ts`): a floor ledger record (`lar:///ha.ka.ba/herm/floor/…`) or the readmit counter moving runs
  *       `floorHear`, only where the pointer names `floor` AND the island holds the vessel's judge grant (`$tw.lares.floorJudge`,
  *       `../floor-judge-cap.ts`): every island mounting herm reads one pointer, so the grant picks the one judge.
- *   wire (`../wire-pass.ts`): a `lar:` record moving runs `wirePass` over the moved uris alone: each papalohe wire whose source end
- *       names one lands ONE msg under its target (`<toUri>/msg/<subscribable>/<slug>`), only where it lacks. The pass reads the
- *       reaction router's graph through the router's seat (`$tw.lares.reactionGraph`); the router keeps the graph and its
- *       observation event and stands the witness (`WIRE_DARK`, aloud while a wire stands and the pointer omits `wire`). A target
- *       naming an island CROSSES in the same pass (no crossing hand; rulings/addressing-reads-as-one #triad): the msg lands here
- *       carrying `place`, the pass fires the one Path M verb (`tm-verse-event`, `tiddler-put` into the space the one island book
- *       reads for the word, `spaceOfIsland`) and lays `crossed`, or `unreached` where the book binds no space.
+ *   wire (`../wire-pass.ts`): THE TRIAD'S LEG, A GRANT AND NEVER A POINTER WORD (rulings/addressing-reads-as-one #triad). It runs
+ *       wherever the island holds the vessel's triad grant (`$tw.lares.triad`, `../triad-grant-cap.ts`), every wiki the vessel
+ *       boots, with no pointer naming it. A `lar:` record moving runs `wirePass` over the moved uris alone: each papalohe wire whose
+ *       source end names one lands ONE msg under its target (`<toUri>/msg/<subscribable>/<slug>`), only where it lacks. The pass
+ *       reads the reaction router's graph through the router's seat (`$tw.lares.reactionGraph`). A target naming an island CROSSES
+ *       in the same pass: the msg lands here carrying `place`, the pass fires the one Path M verb (`tm-verse-event`, `tiddler-put`
+ *       into the space this wiki's island book records read for the word) and lays `fired`; the far space's own pass hears the
+ *       arrival and answers home, laying `crossed`; `unreached` lays where the book binds no space. The seat `$tw.lares.kiloWire`
+ *       delivers every standing wire at once (the grant's lending asks it).
  *   grade (`../grade-pass.ts`): a slot child (`<root>#/<slot>`) moving lays ONE grade msg under its composed root (`listenable`
  *       `composed-root-moved`, `subscribable` `grade`, `caused-by` the root's composed head), only where it lacks; the grading
  *       hand (`modules/meme-grade-hand`) awaits the grader and raises the one Alert rail. No pass awaits.
@@ -50,8 +53,9 @@ import { passesOf, placePass, sourceOf, KILO_POINTER, PLACE } from "../kilo-plac
 import { talosPass, HEARD, RUN, TALOS_PASS } from "../talos-pass.js";
 import { laneOfChange, triggerPass, AFTERMATH_PASS, TRIGGER_STATE } from "../memory-aftermath-pass.js";
 import { floorHear, floorHears, FLOOR_PASS } from "../floor-ledger.js";
-import { wirePass, WIRE_PASS, type WireCross, type WireGraph } from "../wire-pass.js";
-import { spaceOfIsland } from "@lararium/mesh/spirit-summons";
+import { wirePass, type WireCross, type WireGraph } from "../wire-pass.js";
+import { islandBookOfRecords, ISLAND_LABELS_FILTER } from "@lararium/mesh/spirit-summons";
+import { KILO_WIRE_SEAT, SPACE_WORD, TRIAD_GRANT } from "../triad-grant-cap.js";
 import { gradePass, composedRootOf, GRADE_PASS } from "../grade-pass.js";
 import { pulamaPass, PULAMA_BOARD, PULAMA_LEI, PULAMA_PASS } from "../pulama-pass.js";
 import * as gates from "../talos-gates.js";
@@ -99,13 +103,22 @@ export function kiloWikiOf(wiki: KiloTw5Wiki): KiloWiki {
 
 /**
  * The grants and seats an island lends kilo, read at every change: `floorJudge` picks the one island that judges the floor;
- * `wires` answers the reaction router's graph (its seat `$tw.lares.reactionGraph`), which the `wire` pass reads; `cross` the
- * crossing port the `wire` pass fires Path M through (the island book's read and the wiki's `dispatchEvent`).
+ * `triad` the vessel's triad grant, under which the `wire` pass runs; `wires` answers the reaction router's graph (its seat
+ * `$tw.lares.reactionGraph`), which the `wire` pass reads; `cross` the crossing port the `wire` pass fires Path M through (the
+ * island book its own records hold, its own space word and the wiki's `dispatchEvent`).
  */
-export interface KiloGrants { readonly floorJudge?: () => boolean; readonly wires?: () => WireGraph | undefined; readonly cross?: WireCross }
+export interface KiloGrants { readonly floorJudge?: () => boolean; readonly triad?: () => boolean; readonly wires?: () => WireGraph | undefined; readonly cross?: WireCross }
+
+/** The island book this wiki's own label records hold, read at the moment of a crossing (a record added reads at once). */
+export function islandBookOfWiki(wiki: Pick<KiloTw5Wiki, "getTiddler" | "filterTiddlers">) {
+  return islandBookOfRecords(wiki.filterTiddlers(ISLAND_LABELS_FILTER).map((t) => wiki.getTiddler(t)?.fields ?? {}));
+}
+
+/** The answer `standKilo` gives: the change hearer, and `deliverAll`, which runs the `wire` pass over every standing wire. */
+export interface KiloStanding { (changes: Record<string, unknown>): void; deliverAll(): void }
 
 /** Stand kilo on one wiki: it hears every change and wakes only while the wiki's own pointer stands. Answers the hearer. */
-export function standKilo(wiki: KiloTw5Wiki, grants: KiloGrants = {}): (changes: Record<string, unknown>) => void {
+export function standKilo(wiki: KiloTw5Wiki, grants: KiloGrants = {}): KiloStanding {
   const view = kiloWikiOf(wiki);
   // The wire pass reads raw fields, so a source's head reads the same as every peer's (a tag list, a date, unflattened).
   const raw = { fields: (t: string) => wiki.getTiddler(t)?.fields, put: (f: Record<string, unknown>) => { wiki.addTiddler({ ...f }); } };
@@ -114,7 +127,8 @@ export function standKilo(wiki: KiloTw5Wiki, grants: KiloGrants = {}): (changes:
     // The passes' own writes raise changes of their own; the next tick hears them and answers standing.
     if (busy) return;
     const passes = passesOf(view.get(KILO_POINTER));
-    if (passes.size === 0) return;
+    const triad = grants.triad?.() === true;
+    if (passes.size === 0 && !triad) return;
     const titles = Object.keys(changes);
     const pointer = titles.includes(KILO_POINTER);
     const placing = passes.has("placement") && titles.some((t) => t === KILO_POINTER || t.startsWith(PLACE));
@@ -131,7 +145,7 @@ export function standKilo(wiki: KiloTw5Wiki, grants: KiloGrants = {}): (changes:
     const lanes = passes.has(AFTERMATH_PASS) && !walking ? titles.map(laneOfChange).filter((l): l is string => l !== null) : [];
     const judging = passes.has(FLOOR_PASS) && floorHears(titles) && grants.floorJudge?.() === true;
     // The wire pass reads the moved `lar:` uris alone, off the router's source index; the grade pass the moved slot children.
-    const graph = passes.has(WIRE_PASS) ? grants.wires?.() : undefined;
+    const graph = triad ? grants.wires?.() : undefined;
     const sources = graph ? titles.filter((t) => t.startsWith("lar:")) : [];
     const slots = passes.has(GRADE_PASS) ? titles.filter((t) => composedRootOf(t) !== null) : [];
     if (!placing && owed.length === 0 && !proposing && !hearing && !forging && !lending && !walking && lanes.length === 0 && !judging
@@ -151,7 +165,13 @@ export function standKilo(wiki: KiloTw5Wiki, grants: KiloGrants = {}): (changes:
     } finally { busy = false; }
   };
   wiki.addEventListener("change", hear);
-  return hear;
+  const deliverAll = (): void => {
+    const graph = grants.triad?.() === true ? grants.wires?.() : undefined;
+    if (!graph || busy) return;
+    busy = true;
+    try { wirePass(raw, graph, [...new Set(graph.bindings.map((b) => b.fromUri))], grants.cross); } finally { busy = false; }
+  };
+  return Object.assign(hear, { deliverAll });
 }
 
 export const name = "lararium-kilo";
@@ -162,9 +182,16 @@ export function startup(): void {
   if ($tw) ($tw.lares ??= {})["talos"] = gates;
   const tw = $tw;
   const wiki = tw?.wiki as unknown as (KiloTw5Wiki & { dispatchEvent?(type: string, event: unknown): void }) | undefined;
-  if (wiki) standKilo(wiki, {
+  if (!wiki) return;
+  const standing = standKilo(wiki, {
     floorJudge: () => tw!.lares?.floorJudge === true,
+    triad: () => tw!.lares?.[TRIAD_GRANT] === true,
     wires: () => tw!.lares?.["reactionGraph"] as WireGraph | undefined,
-    ...(typeof wiki.dispatchEvent === "function" ? { cross: { spaceOf: (island: string) => spaceOfIsland(island), fire: (type, event) => wiki.dispatchEvent!(type, event) } satisfies WireCross } : {}),
+    ...(typeof wiki.dispatchEvent === "function" ? { cross: {
+      spaceOf: (island: string) => islandBookOfWiki(wiki).spaceOf(island),
+      here: () => { const w = tw!.lares?.[SPACE_WORD]; return typeof w === "string" ? w : null; },
+      fire: (type, event) => wiki.dispatchEvent!(type, event),
+    } satisfies WireCross } : {}),
   });
+  ($tw!.lares ??= {})[KILO_WIRE_SEAT] = standing.deliverAll;
 }

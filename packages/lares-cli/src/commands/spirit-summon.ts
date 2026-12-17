@@ -22,13 +22,14 @@
 import { PET_NAME_LAW, SpiritRefusal, fieldsAndHashOf, shq, tiddlersOf, titlesOf } from "@lararium/mesh/spirit-shrine";
 import {
   FORGE_CRAFT, LAUNCH_KEYS, SPIRIT_BEARING, SUMMONS_ISLAND, breathOf, canonicalHex, launchDoorsOnly, launchKind, launchHolds, launchModel, launchOf, launchStream,
-  LOCAL_ISLANDS, launchStreamAddress, paramOf, shrineRefOf, spaceOfIsland, streamAddressOf, streamInstanceOf, streamRefOf, streamTagOf, streamWakeLines, summonCall,
+  launchStreamAddress, paramOf, shrineRefOf, spaceOfIsland, streamAddressOf, streamInstanceOf, streamRefOf, streamTagOf, streamWakeLines, summonCall,
   summonsFields, wakeLine, type IslandBook, type ShrinePin, type StreamRef, type StreamTag, type SummonLaunch,
 } from "@lararium/mesh/spirit-summons";
 import { SPIRIT_PREFIX, findWorkAct, streamsFilterAt, streamsViewText, workSlotActs } from "@lararium/mesh/spirit-stack";
 import { NOTE_MAX, readStream } from "@lararium/tw5/stream-entries";
 import { WIRES_FIELD, wiresField, wiresOf } from "@lararium/tw5/kilo-pour";
 import { summonedStream, summonedStreamRef } from "../summoned-stream.js";
+import { islandBookAtDoor } from "../island-book-door.js";
 import { emit } from "../render.js";
 import { DoorUsage, wordOf, type DoorAnswer } from "./door-call.js";
 import type { ParsedArgs } from "../parse-args.js";
@@ -78,15 +79,15 @@ export const FORGE_HOME = "/home/forge";
 // `ask` alone, once per `asked` moment; an asker re-arms a refused or hummed stream by landing `ask` again at a new moment, never by
 // a clock that expires it.
 
-/** The forge wiki's recipe: the space this vessel runs for the island a summoned stream breathes on (a vessel-local petname today). */
-export const FORGE_RECIPE = spaceOfIsland(SUMMONS_ISLAND)!;
+/** The forge wiki's recipe: the space's word names its recipe, so the island a summoned stream breathes on names it. */
+export const FORGE_RECIPE: string = SUMMONS_ISLAND;
 /**
- * The space a stream's island reads under on this vessel, or the refusal naming it out of reach. THE ISLAND BOOK ALONE
- * (crossing.reads.one-book; who-at-island: realms keep custody and leave the address): the word reads through the vessel's island
- * book, the one resolver the CLI's absolute titles and the papalohe crossing share; a word it binds no space to refuses
- * `island-out-of-reach`.
+ * The space a stream's island reads under, or the refusal naming it out of reach. THE ISLAND BOOK ALONE (who-at-island: realms
+ * keep custody and leave the address): the word reads through the island book whose labels rest as records (`island-book-door.ts`
+ * reads them through the door), the one resolver the CLI's absolute titles and the papalohe crossing share; a word it binds no
+ * space to refuses `island-out-of-reach`.
  */
-export function spaceOrRefuse(island: string | null, address: string, book: IslandBook = LOCAL_ISLANDS): string {
+export function spaceOrRefuse(island: string | null, address: string, book: IslandBook): string {
   const space = spaceOfIsland(island, "default", book);
   if (space === null) throw new SpiritRefusal("island-out-of-reach", `island-out-of-reach: ${address} names the island ${island}, and no space on this vessel answers that petname or key; nothing read. Name a stream here (lar:///…) or on an island this vessel reaches (${book.petnames().join(", ")}).`, 4);
   return space;
@@ -444,7 +445,7 @@ export async function summonInstance(args: ParsedArgs, ctx: SummonCtx): Promise<
 export async function returnStreamOf(ctx: Pick<SummonCtx, "door">, ask: EdgeAsk, env: Readonly<Record<string, string | undefined>> = process.env): Promise<(StreamRef & { readonly recipe: string }) | null> {
   const named = ask.stream === null ? null : streamRefOf(ask.stream);
   if (ask.stream !== null && (named === null || named.pet !== ask.pet)) throw new DoorUsage(`stream= names a stream of ${ask.pet}'s own shrine, absolute where it crosses: lar://[<island>]/ha.ka.ba/shrine/spirit/${ask.pet}/<stream> (got "${ask.stream}")`);
-  if (named !== null) return { ...named, recipe: spaceOrRefuse(named.island, named.address) };
+  if (named !== null) return { ...named, recipe: spaceOrRefuse(named.island, named.address, await islandBookAtDoor()) };
   const own = summonedStreamRef(env);
   if (own !== null && own.pet === ask.pet && (ask.bearing === null || own.name === ask.bearing)) return own;
   if (ask.bearing === null) return null;
@@ -543,9 +544,11 @@ async function streamWake(ctx: Pick<SummonCtx, "door" | "face">, pet: string, wo
   if (stream === null || stream.pet !== pet) throw new DoorUsage(`stream= names a stream of ${pet}'s own shrine, its #/intent slot or a stream tiddler, absolute where it crosses: \`lares spirit om ${pet} stream=lar://[<island>]/ha.ka.ba/shrine/spirit/${pet}/<stream>\` (got "${word}")`);
   const live = await shrineHashAt(ctx, "om", stream.shrine);
   if (live === null) throw new SpiritRefusal("shrine-unknown", `shrine-unknown: no whole carrier answers ${stream.shrine} under the face that answered; nothing woke. Read it: \`lares get title=${shq(stream.shrine)} aperture=measure\``, 4);
-  const read = stream.name === "#/intent" ? null : (await fieldsAt(ctx, "om", stream.title, spaceOrRefuse(stream.island, stream.address))).fields;
+  const book = await islandBookAtDoor();
+  const space = spaceOrRefuse(stream.island, stream.address, book);
+  const read = stream.name === "#/intent" ? null : (await fieldsAt(ctx, "om", stream.title, space)).fields;
   const tag: StreamTag = { pet, bearing: stream.name, instance: streamInstanceOf(pet, stream.title) };
   const body = summonedStreamRef(env)?.title === stream.title;
-  if (read !== null && Object.keys(read).length > 0) await layWires(ctx, stream, spaceOrRefuse(stream.island, stream.address), body);
-  return { tag, shrine: { uri: stream.shrine, hash: live, pet }, launch: null, lead: streamWakeLines(stream, ctx.face(), read, stream.island) };
+  if (read !== null && Object.keys(read).length > 0) await layWires(ctx, stream, space, body);
+  return { tag, shrine: { uri: stream.shrine, hash: live, pet }, launch: null, lead: streamWakeLines(stream, ctx.face(), read, stream.island, book) };
 }
