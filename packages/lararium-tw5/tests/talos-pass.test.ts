@@ -5,7 +5,7 @@ import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
 import { HERM_WIKI_SLUG, wikiBagUri } from "@lararium/mesh/wiki-recipe";
 import { type Repo as RepoType } from "@lararium/mesh/automerge";
 import { type LarTiddlerRecord } from "@lararium/mesh/tiddler-store";
-import { CREST, CREST_TAG, HEARD, HOST_SEAT, LAND_HAND, RAISE_ACT, TALOS_FROM, TALOS_PASS, containedIn, crestAnswerOf, crestDoors, crestMsgOf, gateDoors, sweepMsgOf, touchesOf, writeVerdict, talosWakes, talosWikiOf, RUN, benchBranchOf, talosFeed, talosPass, unreadyWhy, LANDING_BUILDS, type TalosTw5Wiki, type TalosWiki } from "../src/talos-pass.js";
+import { CREST, CREST_TAG, HEARD, HOST_SEAT, LAND_HAND, RAISE_ACT, TALOS_FROM, TALOS_PASS, containedIn, crestAnswerOf, crestDoors, crestMsgOf, gateDoors, sweepMsgOf, touchesOf, writeVerdict, talosWakes, talosWikiOf, RUN, benchBranchOf, runKeyOf, talosFeed, talosPass, unreadyWhy, LANDING_BUILDS, type TalosTw5Wiki, type TalosWiki } from "../src/talos-pass.js";
 import { askOf as openAskOf, CREST as SHORE_CREST, CREST_TAG as SHORE_CREST_TAG } from "../src/vulcan-pass.js";
 import { GitNalu } from "../src/talos-gates.js";
 import { hearRuns, hearRunsWhileNamed, landWaves, talosGates, RUN_ASK, type RunWiki, type WaveChannel } from "../src/wave-shore.js";
@@ -39,7 +39,7 @@ describe("ready reads over the run fact", () => {
   });
 
   it("keeps one heard record per bench, writes nothing for a still pass, and reads no where the run left", () => {
-    const held = new Map<string, Record<string, string>>([[`${RUN}ahi`, { title: `${RUN}ahi`, ...green }]]);
+    const held = new Map<string, Record<string, string>>([[`${RUN}ahi/ahi.crosses.east`, { title: `${RUN}ahi/ahi.crosses.east`, ...green }]]);
     let writes = 0;
     const wiki: TalosWiki = {
       get: (t) => held.get(t),
@@ -50,10 +50,32 @@ describe("ready reads over the run fact", () => {
     talosPass(wiki);
     talosPass(wiki);
     expect(writes).toBe(1);
-    expect(held.get(`${HEARD}ahi`)).toMatchObject({ ready: "yes", tree: "t1" });
-    held.delete(`${RUN}ahi`);
+    expect(held.get(`${HEARD}ahi/ahi.crosses.east`)).toMatchObject({ ready: "yes", tree: "t1" });
+    held.delete(`${RUN}ahi/ahi.crosses.east`);
     talosPass(wiki);
-    expect(held.get(`${HEARD}ahi`)).toMatchObject({ ready: "no", why: "no run", rev: "r1", tree: "t1" });
+    expect(held.get(`${HEARD}ahi/ahi.crosses.east`)).toMatchObject({ ready: "no", why: "no run", rev: "r1", tree: "t1" });
+  });
+
+  it("keys each run fact on its bench, so two benches of one pet that end close each keep their head (talos.hands.back-whole)", () => {
+    expect(runKeyOf("bench/ahi/ahi.crosses.east")).toBe("ahi/ahi.crosses.east");
+    expect(runKeyOf("develop")).toBeNull();
+    expect(runKeyOf("bench/ahi")).toBeNull();
+    const east = { ...green, rev: "r1", branch: "bench/ahi/ahi.crosses.east" };
+    const west = { ...green, rev: "r2", tree: "t2", staged: "t2", branch: "bench/ahi/ahi.crosses.west" };
+    const held = new Map<string, Record<string, string>>();
+    for (const fact of [east, west]) { const title = `${RUN}${runKeyOf(fact.branch)}`; held.set(title, { title, ...fact }); }
+    const wiki: TalosWiki = {
+      get: (t) => held.get(t),
+      put: (f) => { held.set(f["title"]!, { ...f }); },
+      remove: (t) => { held.delete(t); },
+      titles: (p) => [...held.keys()].filter((t) => t.startsWith(p)).sort(),
+    };
+    talosPass(wiki);
+    expect(held.get(`${HEARD}ahi/ahi.crosses.east`)).toMatchObject({ ready: "yes", rev: "r1", branch: east.branch });
+    expect(held.get(`${HEARD}ahi/ahi.crosses.west`)).toMatchObject({ ready: "yes", rev: "r2", branch: west.branch });
+    const ingested: string[] = [];
+    talosFeed(wiki, { ingest: (offers) => { for (const o of offers) ingested.push(`${o.owner} ${o.about}`); }, withdraw: () => {} });
+    expect(ingested.sort()).toEqual(["ahi bench/ahi/ahi.crosses.east@r1", "ahi bench/ahi/ahi.crosses.west@r2"]);
   });
 
   it("RED held, never red: a gate the floor could not run (held:<step>) leaves the head ready, and the heard record names the hold and its seat", () => {
@@ -61,10 +83,10 @@ describe("ready reads over the run fact", () => {
     expect(unreadyWhy(fact)).toBe("");
     // CONTROL: a red beside a hold still reads red.
     expect(unreadyWhy({ ...fact, tests: `${fact.tests} 1:swift-lares-cli` })).toBe("test 1:swift-lares-cli");
-    const recs = new Map<string, Record<string, string>>([[`${RUN}ahi`, { title: `${RUN}ahi`, ...fact }]]);
+    const recs = new Map<string, Record<string, string>>([[`${RUN}ahi/ahi.crosses.east`, { title: `${RUN}ahi/ahi.crosses.east`, ...fact }]]);
     const wiki: TalosWiki = { get: (t) => recs.get(t), put: (f) => { recs.set(f["title"]!, { ...f }); }, remove: (t) => { recs.delete(t); }, titles: (p) => [...recs.keys()].filter((t) => t.startsWith(p)) };
     talosPass(wiki);
-    expect(recs.get(`${HEARD}ahi`)).toMatchObject({ ready: "yes", held: "ss mempalace", seat: HOST_SEAT });
+    expect(recs.get(`${HEARD}ahi/ahi.crosses.east`)).toMatchObject({ ready: "yes", held: "ss mempalace", seat: HOST_SEAT });
   });
 });
 
@@ -78,25 +100,25 @@ describe("the talos pass reads the arm's bench branch", () => {
   });
 
   it("queues the head on bench/<pet>/<bearing>, withdraws that ref on a no, and queues nothing for a fact naming no branch", () => {
-    const held = new Map<string, Record<string, string>>([[`${HEARD}ahi`, { title: `${HEARD}ahi`, ready: "yes", rev: "r1", branch: "bench/ahi/ahi.crosses.east" }], [`${HEARD}kai`, { title: `${HEARD}kai`, ready: "yes", rev: "r2", branch: "" }]]);
+    const held = new Map<string, Record<string, string>>([[`${HEARD}ahi/ahi.crosses.east`, { title: `${HEARD}ahi/ahi.crosses.east`, ready: "yes", rev: "r1", branch: "bench/ahi/ahi.crosses.east" }], [`${HEARD}kai/kai.adrift`, { title: `${HEARD}kai/kai.adrift`, ready: "yes", rev: "r2", branch: "" }]]);
     const wiki: TalosWiki = { get: (t) => held.get(t), put: () => {}, remove: () => {}, titles: (p) => [...held.keys()].filter((t) => t.startsWith(p)) };
     const ingested: string[] = [], withdrawn: string[] = [];
     const gates = { ingest: (entries: readonly { about: string }[]) => { for (const e of entries) ingested.push(e.about); }, withdraw: (b: string) => { withdrawn.push(b); } };
     talosFeed(wiki, gates);
     expect(ingested).toEqual(["bench/ahi/ahi.crosses.east@r1"]);
-    held.set(`${HEARD}ahi`, { ...held.get(`${HEARD}ahi`)!, ready: "no" });
+    held.set(`${HEARD}ahi/ahi.crosses.east`, { ...held.get(`${HEARD}ahi/ahi.crosses.east`)!, ready: "no" });
     talosFeed(wiki, gates);
     expect(withdrawn).toEqual(["bench/ahi/ahi.crosses.east"]);
   });
 
   it("keeps the branch the run named on the heard record, through a run that left", () => {
-    const held = new Map<string, Record<string, string>>([[`${RUN}ahi`, { title: `${RUN}ahi`, ...green }]]);
+    const held = new Map<string, Record<string, string>>([[`${RUN}ahi/ahi.crosses.east`, { title: `${RUN}ahi/ahi.crosses.east`, ...green }]]);
     const wiki: TalosWiki = { get: (t) => held.get(t), put: (f) => { held.set(f["title"]!, { ...f }); }, remove: (t) => { held.delete(t); }, titles: (p) => [...held.keys()].filter((t) => t.startsWith(p)) };
     talosPass(wiki);
-    expect(held.get(`${HEARD}ahi`)).toMatchObject({ ready: "yes", branch: "bench/ahi/ahi.crosses.east" });
-    held.delete(`${RUN}ahi`);
+    expect(held.get(`${HEARD}ahi/ahi.crosses.east`)).toMatchObject({ ready: "yes", branch: "bench/ahi/ahi.crosses.east" });
+    held.delete(`${RUN}ahi/ahi.crosses.east`);
     talosPass(wiki);
-    expect(held.get(`${HEARD}ahi`)).toMatchObject({ ready: "no", branch: "bench/ahi/ahi.crosses.east" });
+    expect(held.get(`${HEARD}ahi/ahi.crosses.east`)).toMatchObject({ ready: "no", branch: "bench/ahi/ahi.crosses.east" });
   });
 });
 
@@ -186,7 +208,7 @@ describe("the crest road: the talos pass writes each ready crest as one msg, and
     const crests = crestDoors(wiki);
     const verdicts: string[] = [];
     const gates = new GitNalu({ repo: "r", branch: "develop", doors: { offer: (v) => crests.offer(v), raise: async () => {}, verdict: (v) => { verdicts.push(v.kind); } }, yieldPort: () => new Promise((r) => setTimeout(r, 0)) });
-    held.set(`${RUN}ahi`, { title: `${RUN}ahi`, ...green, rev: "abc1234def" });
+    held.set(`${RUN}ahi/ahi.crosses.east`, { title: `${RUN}ahi/ahi.crosses.east`, ...green, rev: "abc1234def" });
     talosPass(wiki);
     talosFeed(wiki, gates);
     await settle(() => wiki.titles(CREST).length > 0);
@@ -212,7 +234,7 @@ describe("the crest road: the talos pass writes each ready crest as one msg, and
     const crests = crestDoors(wiki);
     const verdicts: Array<{ kind: string; note: string }> = [];
     const gates = new GitNalu({ repo: "r", branch: "develop", doors: { offer: (v) => crests.offer(v), raise: async () => {}, verdict: (v) => { verdicts.push({ kind: v.kind, note: v.note }); } }, yieldPort: () => new Promise((r) => setTimeout(r, 0)) });
-    held.set(`${RUN}ahi`, { title: `${RUN}ahi`, ...green, rev: "abc1234def" });
+    held.set(`${RUN}ahi/ahi.crosses.east`, { title: `${RUN}ahi/ahi.crosses.east`, ...green, rev: "abc1234def" });
     talosPass(wiki); talosFeed(wiki, gates);
     await settle(() => wiki.titles(CREST).length > 0);
     const [crest] = wiki.titles(CREST);
@@ -267,7 +289,7 @@ describe("the crest road: the talos pass writes each ready crest as one msg, and
     };
     let channel: WaveChannel | null = null;
     const leave = hearRunsWhileNamed(wiki, () => (channel = { onmessage: null, postMessage: () => {}, close: () => {} }), FORGE_SLUG);
-    channel!.onmessage!({ data: { run: `${RUN}ahi`, fields: { ...green, rev: "abc1234def" } } });
+    channel!.onmessage!({ data: { run: `${RUN}ahi/ahi.crosses.east`, fields: { ...green, rev: "abc1234def" } } });
     const view = talosWikiOf(wiki as unknown as TalosTw5Wiki);
     await settle(() => view.titles(CREST).length > 0);
     const [title] = view.titles(CREST);
@@ -300,11 +322,11 @@ describe("a heard yes never outlives its evidence", () => {
 
   it("reads no at mount, before any herm answers, and asks once", () => {
     const forge = side();
-    forge.held.set(`${RUN}ahi`, { title: `${RUN}ahi`, ...green });
-    forge.held.set(`${HEARD}ahi`, { title: `${HEARD}ahi`, ready: "yes", why: "", rev: "r1", tree: "t1" });
+    forge.held.set(`${RUN}ahi/ahi.crosses.east`, { title: `${RUN}ahi/ahi.crosses.east`, ...green });
+    forge.held.set(`${HEARD}ahi/ahi.crosses.east`, { title: `${HEARD}ahi/ahi.crosses.east`, ready: "yes", why: "", rev: "r1", tree: "t1" });
     const ear = channel();
     hearRuns(forge.wiki, ear, talosGates(FORGE_SLUG));
-    expect(forge.held.get(`${HEARD}ahi`)).toMatchObject({ ready: "no", why: "no run", rev: "r1", tree: "t1" });
+    expect(forge.held.get(`${HEARD}ahi/ahi.crosses.east`)).toMatchObject({ ready: "no", why: "no run", rev: "r1", tree: "t1" });
     expect(ear.sent).toEqual([RUN_ASK]);
   });
 
@@ -313,7 +335,7 @@ describe("a heard yes never outlives its evidence", () => {
     const gates = new GitNalu({ repo: "r", branch: "develop", doors, yieldPort: async () => {} });
     const ear = channel();
     hearRuns(side().wiki, ear, gates);
-    const run = (fields: Record<string, string>) => ear.onmessage!({ data: { run: `${RUN}ahi`, fields } });
+    const run = (fields: Record<string, string>) => ear.onmessage!({ data: { run: `${RUN}ahi/ahi.crosses.east`, fields } });
     run(green);
     run({ ...green, tests: "0:c.test.ts" });
     expect(gates.stats()).toMatchObject({ queued: 1, live: 1 });
@@ -327,12 +349,12 @@ describe("a heard yes never outlives its evidence", () => {
     const forge = side();
     const ear = channel();
     hearRuns(forge.wiki, ear, talosGates(FORGE_SLUG));
-    ear.onmessage!({ data: { run: `${RUN}ahi`, fields: green } });
-    expect(forge.held.has(`${RUN}ahi`)).toBe(true);
+    ear.onmessage!({ data: { run: `${RUN}ahi/ahi.crosses.east`, fields: green } });
+    expect(forge.held.has(`${RUN}ahi/ahi.crosses.east`)).toBe(true);
     const herm = channel();
     landWaves(side().wiki, herm);
     for (const data of herm.sent) ear.onmessage!({ data });
-    expect(forge.held.has(`${RUN}ahi`)).toBe(false);
+    expect(forge.held.has(`${RUN}ahi/ahi.crosses.east`)).toBe(false);
   });
 });
 
@@ -359,8 +381,8 @@ describe.skipIf(wikiSkip)(`a run put in the herm reaches Talos in the forge wiki
     const engines = wikiEngines((slug, need) => composeWikiEngineSource(d, slug, need)); downs.push(() => engines.dropAll());
     const opts = { composite: null as never, tw5: null as never, wikis: engines };
     const ctx = (): VerbContext => ({ daemon: {} as never, invocation: { requestId: `r-${Math.random()}` } as VerbContext["invocation"], cap: async () => ({ ok: true }) });
-    const put = (fields: Record<string, string>) => makeTiddlerPutReactor(opts)({ recipe: HERM_WIKI_SLUG, title: `${RUN}ahi`, fields }, ctx());
-    const heard = () => makeTiddlerGetReactor(opts)({ recipe: FORGE_SLUG, title: `${HEARD}ahi`, aperture: "arc" }, ctx());
+    const put = (fields: Record<string, string>) => makeTiddlerPutReactor(opts)({ recipe: HERM_WIKI_SLUG, title: `${RUN}ahi/ahi.crosses.east`, fields }, ctx());
+    const heard = () => makeTiddlerGetReactor(opts)({ recipe: FORGE_SLUG, title: `${HEARD}ahi/ahi.crosses.east`, aperture: "arc" }, ctx());
     const settle = () => new Promise((resolve) => setTimeout(resolve, 300));
 
     await put(green);           // the herm holds the run before the forge opens
@@ -368,7 +390,7 @@ describe.skipIf(wikiSkip)(`a run put in the herm reaches Talos in the forge wiki
     await makeTiddlerPutReactor(opts)({ recipe: FORGE_SLUG, title: KILO_POINTER, fields: { passes: "placement talos" } }, ctx());
     await heard().catch(() => {});
     await settle();
-    expect(await makeTiddlerGetReactor(opts)({ recipe: FORGE_SLUG, title: `${RUN}ahi`, aperture: "arc" }, ctx())).toMatchObject({ tiddler: { fields: green } });
+    expect(await makeTiddlerGetReactor(opts)({ recipe: FORGE_SLUG, title: `${RUN}ahi/ahi.crosses.east`, aperture: "arc" }, ctx())).toMatchObject({ tiddler: { fields: green } });
     expect(await heard()).toMatchObject({ tiddler: { fields: { ready: "yes", tree: "t1" } } });
 
     await put({ ...green, staged: "t2" });
@@ -398,8 +420,8 @@ describe("the gates' own doors over the forge wiki: contained, touches, the verd
     expect(containedIn(wiki, "0badbad")).toBeUndefined();
     expect(containedIn(wiki, "5eed5eed")).toBeUndefined();
     expect(containedIn(wiki, "abc")).toBeUndefined();
-    held.set(`${HEARD}ahi`, { title: `${HEARD}ahi`, branch: "bench/ahi/a.b.c", rev: "abc1234", touches: "tools/a.mjs README" });
-    held.set(`${HEARD}kai`, { title: `${HEARD}kai`, branch: "bench/kai/d.e.f", rev: "def5678", touches: "" });
+    held.set(`${HEARD}ahi/a.b.c`, { title: `${HEARD}ahi/a.b.c`, branch: "bench/ahi/a.b.c", rev: "abc1234", touches: "tools/a.mjs README" });
+    held.set(`${HEARD}kai/d.e.f`, { title: `${HEARD}kai/d.e.f`, branch: "bench/kai/d.e.f", rev: "def5678", touches: "" });
     expect(touchesOf(wiki, "abc1234", "bench/ahi/a.b.c")).toEqual(["tools/a.mjs", "README"]);
     expect(touchesOf(wiki, "abc9999", "bench/ahi/a.b.c"), "another rev names no paths").toBeUndefined();
     expect(touchesOf(wiki, "def5678", "bench/kai/d.e.f"), "a run naming no path reads unread, so the head rides disjoint").toBeUndefined();
@@ -407,9 +429,9 @@ describe("the gates' own doors over the forge wiki: contained, touches, the verd
 
   it("the heard record carries the run fact's touches", () => {
     const { held, wiki } = mapWiki();
-    held.set(`${RUN}ahi`, { title: `${RUN}ahi`, ...green, touches: "packages/x/a.ts" });
+    held.set(`${RUN}ahi/ahi.crosses.east`, { title: `${RUN}ahi/ahi.crosses.east`, ...green, touches: "packages/x/a.ts" });
     talosPass(wiki);
-    expect(held.get(`${HEARD}ahi`)!["touches"]).toBe("packages/x/a.ts");
+    expect(held.get(`${HEARD}ahi/ahi.crosses.east`)!["touches"]).toBe("packages/x/a.ts");
   });
 
   it("the verdict door writes a contained landing and a bounce into the arm's own stream, and nothing for verdicts the hand speaks", () => {
@@ -445,9 +467,9 @@ describe("the gates' own doors over the forge wiki: contained, touches, the verd
     const crests = crestDoors(wiki);
     const doors = gateDoors(wiki);
     const gates = new GitNalu({ repo: "r", branch: "develop", doors: { ...doors, offer: (v) => crests.offer(v) }, yieldPort: tick });
-    held.set(`${HEARD}ahi`, { title: `${HEARD}ahi`, branch: "bench/ahi/a.b.c", rev: "abc1234", touches: "tools/shared.mjs" });
-    held.set(`${HEARD}kai`, { title: `${HEARD}kai`, branch: "bench/kai/d.e.f", rev: "def5678", touches: "tools/shared.mjs packages/x/b.ts" });
-    held.set(`${HEARD}lei`, { title: `${HEARD}lei`, branch: "bench/lei/g.h.i", rev: "0123abc", touches: "README" });
+    held.set(`${HEARD}ahi/a.b.c`, { title: `${HEARD}ahi/a.b.c`, branch: "bench/ahi/a.b.c", rev: "abc1234", touches: "tools/shared.mjs" });
+    held.set(`${HEARD}kai/d.e.f`, { title: `${HEARD}kai/d.e.f`, branch: "bench/kai/d.e.f", rev: "def5678", touches: "tools/shared.mjs packages/x/b.ts" });
+    held.set(`${HEARD}lei/g.h.i`, { title: `${HEARD}lei/g.h.i`, branch: "bench/lei/g.h.i", rev: "0123abc", touches: "README" });
     gates.ingest([{ title: "e1", owner: "ahi", about: "bench/ahi/a.b.c@abc1234" }, { title: "e2", owner: "kai", about: "bench/kai/d.e.f@def5678" }, { title: "e3", owner: "lei", about: "bench/lei/g.h.i@0123abc" }]);
     await settle(() => wiki.titles(CREST).length > 0);
     const first = wiki.titles(CREST);
