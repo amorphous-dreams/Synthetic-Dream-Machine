@@ -16,6 +16,8 @@
  *   stats                         — pinned / wela / anu residency snapshot
  *   register-cold <url>           — mark URL as known-but-not-loaded (the oracle entry alone)
  *   compact <url>                 — DXOS-style snapshot-restart; bounds history
+ *   census <url> [top=<n>|all] [json=true]
+ *                                 — which records hold the bag's history, ranked by the load bytes a boot pays for them
  *   cas [all=true] [fetch=<cid>] [pin=<cid>] [release=<cid>] [sweep=true [dry-run=true]]
  *                                 — the cid/ CAS tier: blobs · referenced · unreferenced · bytes; fetch · pin · release · sweep
  *   show                          — every bag: declared tier + home, and whether it sits where it belongs
@@ -129,11 +131,74 @@ export async function cmdBagCompact(args: ParsedArgs, answers: CompactAnswerDoor
   return 0;
 }
 
+/** One title's line in the census answer (the shape `bag-census` returns, `@lararium/tw5` `BagCensusAnswer`). */
+export interface CensusRow {
+  readonly title: string; readonly changes: number; readonly ops: number; readonly textVersions: number;
+  readonly scalarChars: number; readonly textChars: number; readonly loadBytes: number; readonly bodyChars?: number;
+  readonly lastActor: string; readonly lastTime: number; readonly lastWriter: Readonly<Record<string, string>>;
+}
+
+const mb = (bytes: number): string => `${(bytes / 1_048_576).toFixed(1)}MB`;
+
+/**
+ * THE CENSUS AS LINES, heaviest first: the totals, then one line per title (load, versions, history characters, changes, ops,
+ * the body's present length, the last actor and writer), then the actors. Pure.
+ */
+export function censusLines(answer: Record<string, unknown>): string[] {
+  const rows = (answer["ranked"] as CensusRow[] | undefined) ?? [];
+  const actors = (answer["actors"] as Array<{ actor: string; changes: number; ops: number; loadBytes: number }> | undefined) ?? [];
+  const num = (k: string): number => (typeof answer[k] === "number" ? (answer[k] as number) : 0);
+  const out = [
+    `bag census: ${String(answer["bagUrl"] ?? "")}`,
+    `  doc:      ${String(answer["docUrl"] ?? "")}`,
+    `  totals:   ${num("titles")} titles · ${num("changes")} changes · ${num("ops")} ops · scalar ${num("scalarChars")} chars · text ${num("textChars")} chars · load ~${mb(num("loadBytes"))}`,
+    `  rank  load      versions  history-chars  changes  ops  body  last-actor  last-writer  title`,
+  ];
+  rows.forEach((r, i) => {
+    const writer = Object.entries(r.lastWriter ?? {}).map(([k, v]) => `${k}=${v}`).join(",") || "-";
+    const when = r.lastTime > 0 ? new Date(r.lastTime * 1000).toISOString().slice(0, 16) : "-";
+    out.push(`  ${String(i + 1).padStart(4)}  ${mb(r.loadBytes).padStart(8)}  ${String(r.textVersions).padStart(8)}  ${String(r.scalarChars + r.textChars).padStart(13)}  ${String(r.changes).padStart(7)}  ${String(r.ops).padStart(3)}  ${String(r.bodyChars ?? "-").padStart(4)}  ${r.lastActor.slice(0, 8)}@${when}  ${writer}  ${r.title}`);
+  });
+  if (actors.length > 0) {
+    out.push(`  actors:`);
+    for (const a of actors) out.push(`    ${a.actor.slice(0, 16)}  ${mb(a.loadBytes).padStart(8)}  ${a.changes} changes  ${a.ops} ops`);
+  }
+  return out;
+}
+
+/** `lares bag census <bag-url> [top=<n>|all] [json=true]` — read-only: which records hold the bag's history, by load. */
+export async function cmdBagCensus(args: ParsedArgs, run: typeof runVerb = runVerb, did: () => Promise<string> = vesselDid): Promise<number> {
+  const bagUrl = args.positional[0];
+  if (!bagUrl) {
+    console.error("usage: lares bag census <bag-url> [top=<n>|all] [json=true]");
+    return 2;
+  }
+  const top = args.options["top"];
+  let r;
+  try {
+    r = await run("bag-census", { bagUrl, ...(typeof top === "string" ? { top } : {}) }, await did());
+  } catch (err) {
+    const f = verbFailure(err);
+    console.error(`lares bag: ${f.message}`);
+    if (f.hint !== undefined) console.error(`  ${f.hint}`);
+    return exitFor(f.code);
+  }
+  if (r.status === "error") {
+    console.error(`bag census failed: ${r.errorMessage ?? "unknown"}`);
+    return 4;
+  }
+  const result = summaryOutput(r) ?? {};
+  if (args.options["json"] === "true") console.log(JSON.stringify(result, null, 2));
+  else for (const line of censusLines(result)) console.log(line);
+  return 0;
+}
+
 type BagSubcommand = (args: ParsedArgs) => Promise<number>;
 
 const SUBCOMMANDS: Readonly<Record<string, { handler: BagSubcommand }>> = {
   "register-cold": { handler: cmdRegisterCold },
   "compact":       { handler: (a) => cmdBagCompact(a) },
+  "census":        { handler: (a) => cmdBagCensus(a) },
   "cas":           { handler: async (a) => cmdCas(a) },
   // ── The LIFECYCLE half. Everything above answers a RUNTIME question (is this doc in RAM); these answer
   // what a bag IS, who may read it, where it belongs, and how to move it — the questions a bag could not

@@ -504,6 +504,10 @@
       "import": "./dist/device-seat.js",
       "types": "./dist/device-seat.d.ts"
     },
+    "./history-census": {
+      "import": "./dist/history-census.js",
+      "types": "./dist/history-census.d.ts"
+    },
     "./doc-census": {
       "import": "./dist/doc-census.js",
       "types": "./dist/doc-census.d.ts"

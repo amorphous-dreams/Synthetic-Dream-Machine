@@ -252,6 +252,7 @@ export type {
   WikiMintHandlerOptions, WikiRetireOptions, WikiShellPorts, WikiShellCounts, RetiredShellCarry, PruneStaleOptions, WikiComposeOptions, DraftHandlerOptions,
 } from "./wiki-handler-options.js";
 export { makeCompactBagReactor, makeRotateRecipeReactor, type CompactSlotPort, type CompactSlot } from "./compaction-handlers.js";
+export { makeBagCensusReactor, censusDocUrl, censusTop, CENSUS_TOP, CENSUS_UNRESOLVED, CENSUS_UNOPENED, type BagCensusAnswer, type BagCensusOptions } from "./bag-census-handler.js";
 export { makeRestampBagTierReactor } from "./bag-tier-restamp.js";
 export type { RestampBagTierOptions } from "./bag-tier-restamp.js";
 export type { EpochHandlerOptions, RotateRecipeOptions } from "./compaction-handlers.js";
