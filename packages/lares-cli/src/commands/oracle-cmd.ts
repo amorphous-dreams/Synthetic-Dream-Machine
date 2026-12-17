@@ -72,8 +72,8 @@ export function oraclePlan(args: ParsedArgs, at: string, mint: () => string = mi
   return { verb: "oracle-cast", args: out };
 }
 
-/** The checkout's library shelves: `bags/crossroads/.../library/oracles/<kind>/index.mem`, the corpus a sleeping vessel reads. */
-const SHELVES = join(repoRoot, "bags/crossroads/ha.ka.ba/lares/library/oracles");
+/** The checkout's library shelves: `bags/lares/.../library/oracles/<kind>/index.mem` (system canon, on every floor), the corpus a sleeping vessel reads. */
+const SHELVES = join(repoRoot, "bags/lares/ha.ka.ba/lares/library/oracles");
 
 /** Each shelf the checkout holds, with the method its index's meta declares (empty where it declares none). */
 function checkoutShelves(): Record<string, string> {
