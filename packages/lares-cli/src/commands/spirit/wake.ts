@@ -1,6 +1,6 @@
 /** DAM: imports wiki door reads, wake laws and spirit render helpers; holds no state. */
 import { SPIRIT_RECIPE, redactedText, shq, tiddlersOf } from "@lararium/mesh/spirit-shrine";
-import { streamsFilterOf, streamsViewText, type SpiritHold } from "@lararium/mesh/spirit-stack";
+import { SHRINE_KIND_FIELDS, streamWordsOf, streamsFilterOf, streamsViewText, type SpiritHold } from "@lararium/mesh/spirit-stack";
 import { FOLD_OPERATOR, UNFOLD_RANKS, WEAVE_URI, narrowerRank, unfoldCall, unfoldRank, wakingCardCall, weaveCall, type UnfoldRank, type WakingRead, type WakingStream } from "@lararium/mesh/spirit-unfold";
 import { DoorUsage, tryDoor, wordOf } from "../door-call.js";
 import { actsOf, heardFilter, heardLine, openActLines, openActsLine, streamsOf, streamsReadOf, type WorkAct } from "../../wake-reads.js";
@@ -129,9 +129,10 @@ export async function cardOfWake(args: ParsedArgs, pet: string, stream: string, 
  */
 export async function streamsTextOf(args: ParsedArgs, pet: string): Promise<string | null> {
   try {
-    const answer = await tryDoor(args, { verb: "wiki-filter", args: { recipe: RECIPE, filter: streamsFilterOf(pet), fields: ["title", "text"] } });
+    const answer = await tryDoor(args, { verb: "wiki-filter", args: { recipe: RECIPE, filter: streamsFilterOf(pet), fields: [...SHRINE_KIND_FIELDS] } });
     if (!answer.ok) return null;
-    const streams = tiddlersOf(answer.output).map((t) => ({ title: t.title, text: String(t.fields["text"] ?? "") }));
+    // Each stream's words: its head's brief, then its entries in the order they breathed (`<stream>/ah/<h8>`); a msg holds none.
+    const streams = streamWordsOf(tiddlersOf(answer.output));
     return streams.length === 0 ? null : streamsViewText(streams);
   } catch {
     return null;

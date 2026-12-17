@@ -71,10 +71,20 @@ export const STREAM_CROSSING_FILTER = "[all[current]get[msg-to]prefix[lar://]!pr
  * holds here ride below), every other stream by its name.
  */
 export const streamsViewBodyAt = (shrine: string): string =>
-  `<$list filter="${streamsFilterAt(shrine)}">\n\n` +
+  `<$let hostre="^lar://[a-z0-9-]*/">\n` +
+  `<$set name="msgs" filter="${shrineMsgsFilterAt(shrine)}">\n\n` +
+  `<$list filter="[prefix[${shrine}/]!has[bearing]] -[enlist<msgs>] +[sort[title]]">\n\n` +
   `<$list filter="${STREAM_CROSSING_FILTER}" variable="crossed" emptyMessage="""!!! <$text text={{{ [all[current]removeprefix[${shrine}/]] }}}/>""">\n\n` +
   `!!! <$text text=<<crossed>>/>\n\n''out of reach'': this stream breathes on another island; read it there.\n\n</$list>\n\n` +
-  `<$transclude mode="block"/>\n\n</$list>`;
+  `<$transclude mode="block"/>\n\n` +
+  `<$list filter="[all[current]addsuffix[${AH_SEGMENT}]]" variable="ahs"><$list filter="[prefix<ahs>has[bearing]sort[created]]">\n\n<$transclude mode="block"/>\n\n</$list></$list>\n\n` +
+  `</$list>\n\n</$set>\n</$let>`;
+/**
+ * The msgs a shrine holds, as a wikitext filter (`hostre` bound to `^lar://[a-z0-9-]*\/` by the caller): the one msg shape and
+ * no breath, aimed at another title than its own. The same law `shrineKindOf` reads.
+ */
+export const shrineMsgsFilterAt = (shrine: string): string =>
+  `[prefix[${shrine}/]has[msg-to]!has[breath]!has[bearing]] :filter[get[msg-to]search-replace::regexp<hostre>,[lar:///]!match<currentTiddler>]`;
 /** The streams slot's body for a pet's shrine. */
 export const streamsViewBody = (pet: string): string => streamsViewBodyAt(spiritOf(pet));
 /** One stream as the view reads it: its title and its plain words. */
@@ -82,6 +92,80 @@ export interface StreamWords { readonly title: string; readonly text: string }
 /** The view's words, each stream after the last (by title): what an act reader reads over. */
 export const streamsViewText = (streams: readonly StreamWords[]): string =>
   [...streams].sort((a, b) => (a.title < b.title ? -1 : a.title > b.title ? 1 : 0)).map((s) => s.text.replace(/\s+$/, "")).filter((t) => t !== "").join("\n\n");
+
+/**
+ * EACH AH LANDS AS ITS OWN ENTRY (ah.lands.as-its-own-entry; operator, 2026-12-17): a breath's words land once at
+ * `<shrine>/<bearing>/ah/<h8>` and never move again, so a stream costs its words in history and never a whole body per breath.
+ * The stream's own tiddler keeps its head (the brief as its text; breath, asked, cap, place as fields) and stops growing. `h8`
+ * reads the first eight hex of the SHA-256 over the entry's birth fields (its stream, writer, breath, birth instant and words),
+ * minted once and never recomputed. Its fields: `writer`, `bearing` (the stream it breathes in), `breath` (`ah`, or `hum` for
+ * the stream's last entry), `created` (its birth instant, TW5's own date form, so `sort[created]` reads the order).
+ */
+export const AH_SEGMENT = "/ah/";
+/** The breaths an entry lands under: each ah, and the hum that ends the stream. */
+export const ENTRY_BREATHS = ["ah", "hum"] as const;
+export type EntryBreath = (typeof ENTRY_BREATHS)[number];
+/** Where a stream's entries stand: `<stream>/ah/`. */
+export const ahPrefixOf = (stream: string): string => `${stream}${AH_SEGMENT}`;
+/** One entry's title. */
+export const ahTitleOf = (stream: string, h8: string): string => `${ahPrefixOf(stream)}${h8}`;
+/** The filter a stream's entries read as, in the order they breathed: the stream's view, its card and its ewer read this group. */
+export const streamAhsFilterOf = (stream: string): string => `[prefix[${ahPrefixOf(stream)}]sort[created]]`;
+/** A stream's bearing: the one title segment its tiddler holds past its shrine. */
+export const bearingOfStream = (stream: string): string => stream.slice(stream.lastIndexOf("/") + 1);
+/** The birth fields an entry's h8 reads, in one canonical line. */
+export const ahBirthLine = (birth: { readonly stream: string; readonly writer: string; readonly breath: EntryBreath; readonly created: string; readonly words: string }): string =>
+  JSON.stringify([birth.stream, birth.writer, birth.breath, birth.created, birth.words]);
+
+/**
+ * THE SHRINE'S KINDS READ FROM FIELDS (the shrine index; operator, 2026-12-17), never from a title past the shrine prefix:
+ *
+ *   ah      holds its parent `bearing`: one breath of a stream
+ *   msg     the one msg shape (`msg-to`) and no breath, aimed at another title than its own (rulings/one-msg-shape)
+ *   stream  holds a `breath`, or a `msg-to` naming its own title on another island (the home twin of a crossed stream)
+ *   other   a note, a plain research page, anything else a shrine holds
+ *
+ * A stream kilo or a summons laid carries the msg fields too: its breath keeps it a stream.
+ */
+export type ShrineKind = "ah" | "msg" | "stream" | "other";
+/** The fields the kinds read, beside the title and words a view reads. */
+export const SHRINE_KIND_FIELDS = ["title", "text", "created", "breath", "bearing", "msg-to"] as const;
+/** An address with its island's host dropped: `lar://forge/x` and `lar:///x` read as one title. */
+const hostless = (address: string): string => address.replace(/^lar:\/\/[a-z0-9-]*\//, "lar:///");
+const fieldWord = (fields: Readonly<Record<string, unknown>>, key: string): string => (typeof fields[key] === "string" ? (fields[key] as string).trim() : "");
+/** One shrine child's kind, read off its fields. */
+export function shrineKindOf(title: string, fields: Readonly<Record<string, unknown>>): ShrineKind {
+  if (fieldWord(fields, "bearing") !== "") return "ah";
+  const to = fieldWord(fields, "msg-to");
+  if (fieldWord(fields, "breath") !== "") return "stream";
+  if (to !== "") return hostless(to) === title ? "stream" : "msg";
+  return "other";
+}
+
+/** One shrine child as a filter answered it: its title and the fields it read. */
+export interface ShrineChild { readonly title: string; readonly fields: Readonly<Record<string, unknown>> }
+/** A TW5 `created` word for ordering: the field as it rests, blank where absent. */
+const createdOf = (child: ShrineChild): string => fieldWord(child.fields, "created");
+/** A stream's entries among a shrine's children, in the order they breathed (birth instant, then title). */
+export function ahsOf(stream: string, children: readonly ShrineChild[]): ShrineChild[] {
+  const prefix = ahPrefixOf(stream);
+  return children
+    .filter((c) => c.title.startsWith(prefix) && shrineKindOf(c.title, c.fields) === "ah")
+    .sort((a, b) => (createdOf(a) === createdOf(b) ? (a.title < b.title ? -1 : 1) : createdOf(a) < createdOf(b) ? -1 : 1));
+}
+/**
+ * EVERY CHILD THAT HOLDS WORDS, ITS ENTRIES COMPOSED IN: each shrine child that stands as no entry and no msg, its text the head's
+ * words, then each entry's words in the order they breathed. What the act readers, the ewer and the view read as one stream's words.
+ */
+export function streamWordsOf(children: readonly ShrineChild[]): StreamWords[] {
+  return children
+    .filter((c) => { const kind = shrineKindOf(c.title, c.fields); return kind === "stream" || kind === "other"; })
+    .map((head) => ({
+      title: head.title,
+      text: [fieldWord(head.fields, "text") === "" ? "" : String(head.fields["text"]).replace(/\s+$/, ""), ...ahsOf(head.title, children).map((a) => String(a.fields["text"] ?? "").replace(/\s+$/, ""))]
+        .filter((t) => t !== "").join("\n"),
+    }));
+}
 
 /**
  * THE WAKE NAMES ITS ACT (the-wake.names.its-act): each `# ` line in a shrine's streams is one act, headed by its bold words

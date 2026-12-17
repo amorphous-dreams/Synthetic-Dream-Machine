@@ -167,6 +167,26 @@ test("EWER: a sibling stream's ah under the same shrine reads once, named by its
   assert.deepEqual(hearOnce(at, i.doors), { block: null, pending: 0 }, "delivered once");
 });
 
+test("EWER: each ah lands as its own entry (ah.lands.as-its-own-entry): a sibling's three entries read once, in birth order, and its own entry never echoes", () => {
+  const i = island({ stream: "orders\n" });
+  i.records.forge[SIBLING] = { text: "orders for the card\n", fields: { breath: "om" } };
+  hearOnce(at, i.doors);
+  const entry = (stream, h8, created, text) => { i.records.forge[`${stream}/ah/${h8}`] = { text, fields: { bearing: stream.split("/").pop(), breath: "ah", created } }; };
+  // The h8 names no order; `created` does.
+  entry(SIBLING, "ffffffff", "20261217050000000", "ah · first breath");
+  entry(SIBLING, "00000000", "20261217050000001", "ah · second breath");
+  entry(SIBLING, "77777777", "20261217050000002", "ah · third breath");
+  const { block, pending } = hearOnce(at, i.doors);
+  assert.equal(pending, 1, "the sibling's stream moved once; no entry reads as a sibling of its own");
+  assert.match(block, /· sibling wake\.reads\.one-card · .* · ah · first breath$/);
+  assert.deepEqual(hearOnce(at, i.doors), { block: null, pending: 0 }, "delivered once");
+  // Its own entry, carried by the call's words, reads unheard; a hand's entry in its own stream still reads.
+  entry(STREAM, "11111111", "20261217050000003", "ah · my own landing");
+  assert.deepEqual(hearOnce(at, i.doors, { said: "lares spirit ah iris-sprite-awakens add='ah · my own landing'" }), { block: null, pending: 0 });
+  entry(STREAM, "22222222", "20261217050000004", "[from ahi-nalu] hum by dawn");
+  assert.match(hearOnce(at, i.doors).block, /· your stream · .* · \[from ahi-nalu\] hum by dawn$/);
+});
+
 test("EWER: its own ah never echoes back (the call's words carry it); a hand's order landing in the same stream still reads", () => {
   const i = island({ stream: "orders\n" });
   hearOnce(at, i.doors);
