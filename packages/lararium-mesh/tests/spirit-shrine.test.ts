@@ -10,6 +10,7 @@ import { describe, expect, test } from "vitest";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import * as S from "../src/spirit-shrine.js";
+import { streamsViewBody } from "../src/spirit-stack.js";
 
 const GOLDEN = JSON.parse(readFileSync(new URL("./fixtures/spirit-shrine-golden.json", import.meta.url), "utf8")) as Record<string, unknown>;
 
@@ -124,7 +125,8 @@ describe("the instance names a spirit's model stream (ruling 2026-11-25-body-bec
     for (const burned of ["#/entry", "#/work-drives", "#/open", "#/attention", "#/grant", "#/orders", "#/carry-shape", "#/instances", "#/bodies"]) expect(founded).not.toContain(burned);
     expect(S.DISTILL_SLOT).toBe("#/kulana");
     const starter = S.starterText("ferry");
-    expect(starter).toContain("<<~ ahu slot=`#/streams`>>\n\n<$list filter=\"[prefix[lar:///ha.ka.ba/shrine/spirit/ferry/]sort[title]]\">");
+    expect(starter).toContain("<<~ ahu slot=`#/streams`>>\n\n" + streamsViewBody("ferry") + "\n\n<<~/ahu>>");
+    expect(streamsViewBody("ferry")).toContain("<$list filter=\"[prefix[lar:///ha.ka.ba/shrine/spirit/ferry/]!has[bearing]] -[enlist<msgs>] +[sort[title]]\">");
     expect(starter).not.toContain("work-drives");
     expect(C["instancesLine"]).toBeUndefined();
     expect(C["INSTANCES_SLOT"]).toBeUndefined();
