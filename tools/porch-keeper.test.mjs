@@ -144,3 +144,36 @@ test('the keeper calls the release bin where the stand named one, else the host 
   assert.deepEqual(laresCall({ LARES_BIN: '/r/lares.mjs' }), [process.execPath, ['/r/lares.mjs']]);
   assert.deepEqual(laresCall({}), ['lares', []]);
 });
+
+// THE RAISE NEVER ENDS THE KEEPER THAT RUNS IT (raise-leaves-halves-begun): the raise's tail stands the porch from inside the rite the
+// keeper's own raise hand runs, so a SIGTERM there ends the hand before the rite lands its halves.
+import { standOwed, restandOwed, PORCH_RAISING } from './porch-keeper.mjs';
+test('RED: a stand called from inside the standing keeper\'s own raise stops nothing and leaves the stand owed; the keeper runs it once its raise has answered', async () => {
+  const house = await mkdtemp(join(tmpdir(), 'porch-owed-'));
+  try {
+    const probe = pid => pid === 101;
+    claimPorch(house, { pid: 101, start: '7', host: 'h', probe });
+    const ports = { house, keeper: '/k/porch-keeper.mjs', host: 'h', paceMs: 1, probe, kill: () => assert.fail('the keeper that runs the raise never stops under it'), start: () => assert.fail('no second keeper starts') };
+    const r = await standPorch({ ...ports, env: { [PORCH_RAISING]: '101' } });
+    assert.deepEqual([r.deferred, r.pid], [true, 101]);
+    assert.equal(standOwed(house), true);
+    const started = [];
+    assert.equal(restandOwed(house, { keeper: '/k/porch-keeper.mjs', env: { PATH: '/bin', [PORCH_RAISING]: '101' }, start: (cmd, argv, opts) => { started.push({ argv, opts }); return { unref() {} }; } }), true);
+    assert.deepEqual(started[0].argv, ['/k/porch-keeper.mjs', 'stand']);
+    assert.equal(started[0].opts.detached, true);
+    assert.equal(started[0].opts.env.LAR_ROOT, house);
+    assert.equal(started[0].opts.env[PORCH_RAISING], undefined, 'the owed stand runs outside the raise, so it stops the keeper');
+    assert.equal(standOwed(house), false);
+    assert.equal(restandOwed(house, { start: () => assert.fail('nothing owed starts nothing') }), false);
+  } finally { await rm(house, { recursive: true, force: true }); }
+});
+test('CONTROL: a raise another keeper or a hand runs still replaces the standing keeper, and the word never rides into the new one', async () => {
+  const house = await mkdtemp(join(tmpdir(), 'porch-other-'));
+  try {
+    const alive = new Set([101]), probe = pid => alive.has(pid), started = [];
+    claimPorch(house, { pid: 101, start: '7', host: 'h', probe });
+    const r = await standPorch({ house, keeper: '/k', host: 'h', paceMs: 1, probe, env: { [PORCH_RAISING]: '99' }, kill: pid => alive.delete(pid), start: (_c, _a, opts) => { started.push(opts); return { pid: 303 }; } });
+    assert.equal(r.replaced, 101);
+    assert.equal(started[0].env[PORCH_RAISING], undefined);
+  } finally { await rm(house, { recursive: true, force: true }); }
+});
