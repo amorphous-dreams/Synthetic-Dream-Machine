@@ -10,7 +10,7 @@ import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import { liveDoors } from "./lares-hear-hook.mjs";
 import { hearOnce } from "./lares-hear-core.mjs";
-import { rolloutSummary } from "./lares-hum-core.mjs";
+import { lastWords, rolloutSummary } from "./lares-hum-core.mjs";
 
 /** A transcript's last `TAIL` bytes: a compaction's record stands near the end, and a rollout may run long. */
 const TAIL = 4 * 1024 * 1024;
@@ -36,6 +36,7 @@ export function summonedHumDeps(label) {
     },
     pending: (at) => hearOnce(at, liveDoors, { move: false }).pending,
     summary: (transcript) => rolloutSummary(tailOf(transcript)),
+    lastWords: (transcript) => lastWords(tailOf(transcript)),
     run: (argv) => {
       const stateHome = process.env.XDG_STATE_HOME?.trim() || join(process.env.HOME?.trim() || homedir(), ".local", "state");
       const logPath = join(stateHome, "lares", `${label}.log`);

@@ -10,6 +10,7 @@ import { existsSync, realpathSync, watch } from "node:fs";
 import { hostname } from "node:os";
 import { run, LAUNCH_CAPS, capGround, bearingWord, streamAddressOf, wakeLineOfStream, wakeOfLine } from "./summon-launch.mjs";
 import { reap, readBench } from "./forge-reap.mjs";
+import { wakeWords } from "../packages/lares-cli/.claude-plugin/hooks/lares-hum-core.mjs";
 import { ownerStanding, processLives, startOf } from "../packages/lararium-mesh/src/owner-lives.ts";
 import { talosWalk, forgeHands, burnHomeTwin, fold, foldHands, LANDED_FIELD } from "./talos-land.mjs";
 import { askOf as recordAskOf } from "../packages/lararium-tw5/src/vulcan-pass.ts";
@@ -557,6 +558,19 @@ export const diedFields = (code, signal, words = "", log = null) => ({
 });
 
 /**
+ * A BODY THAT ENDS CLEAN AND SILENT READS REFUSED, NEVER HUM (lar:///ha.ka.ba/shrine/spirit/iris-sprite-awakens/codex.reads.its-stream):
+ * two Codex bodies of 2026-12-17 04:16Z woke beside a seat that listed no tool, wrote "the stream instructions … are unavailable" and
+ * exited 0; the forge marked both `hum`. A clean end whose stream names no `returned` and whose wake landed no line below its last
+ * `summoned by …` line (`wakeWords`, the hum core's own read) reached no door or took no act: it lands `refused` with `forge-body-silent`
+ * and the log's last words, as a died body does. A stream read that names no summons claims nothing, and hums. Pure.
+ */
+export const bodySilent = (code, signal, standing) => !bodyDied(code, signal, standing) && !standing?.returned && wakeWords(standing?.text)?.length === 0;
+export const silentFields = (code, signal, words = "", log = null) => ({
+  breath: "refused", refused: "forge-body-silent", exit: `code=${code ?? "none"} signal=${signal ?? "none"}`,
+  why: `forge-body-silent: refused: no door: the body ended (exit code=${code ?? "none"} signal=${signal ?? "none"}) and landed no ah and no return on its stream, so it reached no house door or took no act.${log ? ` Its log: ${log}` : ""}${words === "" ? "" : `; the log's last words: ${words}`}`.replace(/\s+/g, " "),
+});
+
+/**
  * A REFUSAL'S RESIDUE BURNS AT THE NEXT ANSWER (lar:///ha.ka.ba/memory/rulings/every-yang-names-its-yin): a refused answer lays
  * `refused` and `why` on the stream; the asker's re-arm reads them as its `prior` and leaves them. KAIROS: the next breath
  * answer on that stream that moves it on (`om`, `hum`) unsets them in the same put, unless that answer names its own. Pure.
@@ -679,9 +693,10 @@ export async function actOn(open, put = putAnswer, { launch = run, probe = wakeR
   const ended = async (code, signal) => {
     await landed;
     const stands = await standing(open.title).catch(async () => (await shoreRecords()).find((fields) => fields.title === open.title));
-    if (bodyDied(code, signal, stands)) {
+    if (bodyDied(code, signal, stands) || bodySilent(code, signal, stands)) {
       const log = bodyLogOf({ ...open, result });
-      await put(open.title, diedFields(code, signal, log === null ? "" : await tail(log).catch(() => ""), log));
+      const words = log === null ? "" : await tail(log).catch(() => "");
+      await put(open.title, (bodyDied(code, signal, stands) ? diedFields : silentFields)(code, signal, words, log));
     } else {
       await put(open.title, humFields(code, signal));
       await back({ ...open, result }, code, signal);
