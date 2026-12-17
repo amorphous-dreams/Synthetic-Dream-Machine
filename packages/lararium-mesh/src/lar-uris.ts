@@ -630,8 +630,14 @@ const PATH_M_FIELDS: ReadonlySet<string> = new Set(["msg-from", "msg-to", "liste
  * A pool island's kilo `wire` pass fires one `tiddler-put` per crossing, and the island event carries no presenter: read bare, its
  * listenable stood as the presenter, which no verifier answers, so the far record never landed and nothing said so. The vessel
  * that hosts the island carries the crossing under its worn face: this reads the ask as Path M's ONE shape (its listenable, the
- * verb `tiddler-put`, a `recipe`, a papalohe msg title, and the msg fields alone) and answers it presented by `presenter`; any
- * other ask answers null, and rides as before.
+ * verb `tiddler-put`, a `recipe`, a papalohe msg title, and the msg fields alone) and answers it presented by `presenter`, ON THE
+ * VESSEL'S OWN CHANNEL (`origin: "channel"`); any other ask answers null, and rides as before.
+ *
+ * THE CHANNEL, NOT THE CONTENT. The daemon's content fence lets the mounted face wear a verb only off the vessel's own channel or
+ * a person's surface act: a `content` ask naming the worn face reads as an unsigned synced claim and refuses
+ * `content-mounted-only`, into the answer store alone (noi.lands.the-far-record traced it on a real vessel: `fired` stood, the
+ * far record never did). The vessel reads the crossing's narrow shape here, so the place it makes is its own act; the island's
+ * fire stays a content event, and no other content ask gains the channel.
  */
 export function pathMAsk(ask: ReturnType<typeof islandEventAsk>, presenter: string): NonNullable<ReturnType<typeof islandEventAsk>> | null {
   if (ask === null || !PATH_M_LISTENABLES.has(ask.listenable) || ask.verb !== "tiddler-put" || ask.origin !== "content" || presenter === "") return null;
@@ -642,7 +648,7 @@ export function pathMAsk(ask: ReturnType<typeof islandEventAsk>, presenter: stri
   if (fields === null || typeof fields !== "object" || Array.isArray(fields)) return null;
   const named = Object.entries(fields as Record<string, unknown>);
   if (named.length === 0 || named.some(([k, v]) => !PATH_M_FIELDS.has(k) || typeof v !== "string")) return null;
-  return { ...ask, requestedBy: presenter };
+  return { ...ask, requestedBy: presenter, origin: "channel" };
 }
 
 /**

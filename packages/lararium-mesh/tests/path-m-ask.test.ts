@@ -17,9 +17,10 @@ describe("pathMAsk: the crossing presents as the house that carries it", () => {
   test("RED WITHOUT: bare, the crossing presents as its listenable, a word no verifier answers", () => {
     expect(event("papalohe-cross", crossing)?.requestedBy).toBe("papalohe-cross");
   });
-  test("the crossing and its arrival's answer home present as the worn face", () => {
-    expect(pathMAsk(event("papalohe-cross", crossing), WORN)).toMatchObject({ verb: "tiddler-put", requestedBy: WORN, origin: "content", args: crossing });
-    expect(pathMAsk(event("papalohe-arrived", { recipe: "forge", title: MSG, fields: { crossed: "0b77c4c4b253d1" } }), WORN)?.requestedBy).toBe(WORN);
+  test("the crossing and its arrival's answer home present as the worn face, on the vessel's own channel", () => {
+    // A content-origin ask naming the worn face refuses `content-mounted-only` at the daemon's fence (noi.lands.the-far-record).
+    expect(pathMAsk(event("papalohe-cross", crossing), WORN)).toMatchObject({ verb: "tiddler-put", requestedBy: WORN, origin: "channel", args: crossing });
+    expect(pathMAsk(event("papalohe-arrived", { recipe: "forge", title: MSG, fields: { crossed: "0b77c4c4b253d1" } }), WORN)).toMatchObject({ requestedBy: WORN, origin: "channel" });
   });
   test("any other shape rides as before: another listenable or verb, a non-msg title, a field past the msg's, no worn face", () => {
     expect(pathMAsk(event("Lit", crossing), WORN)).toBeNull();

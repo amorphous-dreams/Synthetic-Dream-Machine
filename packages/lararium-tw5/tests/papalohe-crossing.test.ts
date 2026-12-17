@@ -16,7 +16,8 @@ import { islandLabelTitle } from "@lararium/mesh/spirit-summons";
 import { getReactionGraph, papaloheMsgTitle, sourceHead, startup as routerStartup } from "../src/modules/reaction-router.js";
 import { islandBookOfWiki, standKilo, type KiloTw5Wiki } from "../src/modules/kilo.js";
 import { crossingOf, type WireGraph } from "../src/wire-pass.js";
-import { arrivalAnswer, crossingAsk, unreachedMark, ARRIVAL_LISTENABLE, CROSS_LISTENABLE, type SpaceOf } from "../src/papalohe-cross.js";
+import { arrivalAnswer, crossingAsk, msgOfReceipt, receiptTitleOf, unreachedMark, ARRIVAL_LISTENABLE, CROSS_LISTENABLE, type SpaceOf } from "../src/papalohe-cross.js";
+import { landReceipts } from "../src/wire-pass.js";
 import { parseMemeEdges } from "../src/meme-ast/index.js";
 
 const STREAM = "lar:///ha.ka.ba/shrine/spirit/iris-sprite-awakens/papalohe.flows.live";
@@ -155,6 +156,41 @@ describe("papalohe crossing: the triad in every wiki, the book as records, the r
     pathM(next[1]!, wikis);
     pathM(h.fired.filter((e) => e["listenable"] === ARRIVAL_LISTENABLE)[1]!, wikis);
     expect(forge.get(MSG)?.["crossed"]).toBe(sourceHead({ title: STREAM, breath: "om" }));
+  });
+
+  test("THE RECEIPT CROSSES AS ITS OWN RECORD: the answer home never writes the msg's title, and the origin lays `crossed` in its own engine", () => {
+    // noi.lands.the-far-record: live, the answer's put ran against a replica the origin's msg had not reached, CREATED the msg's
+    // title as `{title, crossed}` beside the origin's own creation, and one object won whole (`fired` or `crossed` lost).
+    const forge: Store = new Map([...SHIPPED(), [CARRIER, { title: CARRIER, text: WIRE }], [STREAM, { title: STREAM, breath: "om" }]]);
+    const home: Store = new Map([...SHIPPED(), [SHRINE, { title: SHRINE }]]);
+    const h = stand(home, "default");
+    const f = stand(forge, "forge");
+    const wikis = { forge: { store: forge, change: f.change }, default: { store: home, change: h.change } };
+    forge.set(STREAM, { title: STREAM, breath: "hum" });
+    f.change({ [STREAM]: { modified: true } });
+    const head = sourceHead({ title: STREAM, breath: "hum" });
+    pathM(f.fired.filter((e) => e["listenable"] === CROSS_LISTENABLE)[0]!, wikis);
+    const answer = h.fired.filter((e) => e["listenable"] === ARRIVAL_LISTENABLE)[0]!;
+    expect((answer["args"] as { title: string }).title, "the answer lands beside the msg, never on it").toBe(receiptTitleOf(MSG));
+    const before = { ...forge.get(MSG)! };
+    pathM(answer, wikis);
+    expect(forge.get(receiptTitleOf(MSG)), "the receipt: one field, one creator").toEqual({ title: receiptTitleOf(MSG), crossed: head });
+    expect(forge.get(MSG), "the origin's own pass laid `crossed` over its msg whole").toEqual({ ...before, crossed: head });
+    expect(msgOfReceipt(receiptTitleOf(MSG))).toBe(MSG);
+    expect(msgOfReceipt(MSG), "a msg names no receipt").toBeNull();
+    expect(arrivalAnswer(receiptTitleOf(MSG), { "from-space": "default", "caused-by": head }, () => "default"), "a receipt never answers").toBeNull();
+  });
+
+  test("a receipt lays only the head the msg fired, once; a receipt with no msg standing lays nothing", () => {
+    const store = new Map<string, Record<string, unknown>>([[MSG, { title: MSG, fired: "h2" }], [receiptTitleOf(MSG), { title: receiptTitleOf(MSG), crossed: "h1" }]]);
+    const wiki = { fields: (t: string) => store.get(t), put: (f: Record<string, unknown>) => { store.set(String(f["title"]), f); } };
+    expect(landReceipts(wiki, [receiptTitleOf(MSG)]), "an older head's receipt lays nothing").toEqual([]);
+    store.set(receiptTitleOf(MSG), { title: receiptTitleOf(MSG), crossed: "h2" });
+    expect(landReceipts(wiki, [receiptTitleOf(MSG)])).toEqual([MSG]);
+    expect(store.get(MSG)).toEqual({ title: MSG, fired: "h2", crossed: "h2" });
+    expect(landReceipts(wiki, [MSG, receiptTitleOf(MSG)]), "once").toEqual([]);
+    store.delete(MSG);
+    expect(landReceipts(wiki, [receiptTitleOf(MSG)]), "no msg, nothing laid").toEqual([]);
   });
 
   test("A FIRE WITH NO ARRIVAL READS AS SUCH: the msg names `fired` and never `crossed`", () => {
