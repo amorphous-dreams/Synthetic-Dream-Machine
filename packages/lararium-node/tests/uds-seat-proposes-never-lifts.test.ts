@@ -175,14 +175,13 @@ test("RED: a seat session's hand store lei entries refuse `lei-needs-hand` and r
   }
 });
 
-test("RED: a seat session's rite abandon refuses `hand-act-only` and runs nothing (setting a begun half down stays the hand's act); CONTROL: the seat still lands a rite, and the cli hand runs the abandon", async () => {
+test("RED (the-lei-sets-down-a-begun-half): a seat session's rite abandon passes the socket and reaches the vessel, as its landing does (the lei, read in the vessel, decides it); CONTROL: the cli hand runs it the same way", async () => {
   const v = await stand();
   const seat = await v.open("hint-a", "seat");
   const tessera = { tessera: "c".repeat(64) };
   expect(await v.peer.ask({ op: "session:act", ...seat, requestId: "seat-rite-abandon", act: "rite-abandon", args: tessera }))
-    .toMatchObject({ kind: "session:refused", refusal: "hand-act-only" });
-  expect(v.ran).toEqual([]);
-  expect(STORE_DOOR_HAND_CODES.get("rite-abandon")).toBe("hand-act-only");
+    .toMatchObject({ kind: "session:act-result", answer: { verb: "rite-abandon", ran: true } });
+  expect(STORE_DOOR_HAND_CODES.has("rite-abandon")).toBe(false);
   expect(await v.peer.ask({ op: "session:act", ...seat, requestId: "seat-rite-land", act: "rite-land", args: { ...tessera, head: "a".repeat(40) } }))
     .toMatchObject({ kind: "session:act-result", answer: { verb: "rite-land", ran: true } });
   const w = await stand();

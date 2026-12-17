@@ -328,13 +328,11 @@ export const SENSE_HAND_DOOR_CODES: ReadonlyMap<string, string> = new Map(Object
 export const DISK_WRITE_HAND_CODES: ReadonlyMap<string, string> = handCodesOf("render-output");
 
 /**
- * The rite entry a person's hand alone runs: `rite-abandon` sets a begun half down (a kāpae over it), so the socket refuses a seat's
- * ask `hand-act-only`, the code every hand act answers an AI seat with (`hand-refusal`). The spending entries stay open to a seat.
+ * The socket's one hand-only table: every code a seat session refuses, promote, lei, floor, wiki, sense and disk writes together.
+ * No rite entry rides it: the lei carries the grant, so a seat holding the line begins, lands and sets down a begun half
+ * (`rite-abandon` refuses in the vessel only where no lei stands, rulings/the-lei-sets-down-a-begun-half).
  */
-export const RITE_HAND_CODES: ReadonlyMap<string, string> = new Map([["rite-abandon", "hand-act-only"]]);
-
-/** The socket's one hand-only table: every code a seat session refuses, promote, lei, floor, wiki, sense, disk writes and the rite's abandon together. */
-export const STORE_DOOR_HAND_CODES: ReadonlyMap<string, string> = new Map([...PROMOTE_HAND_CODES, ...HAND_STORE_HAND_CODES, ...FLOOR_HAND_CODES, ...WIKI_HAND_CODES, ...SENSE_HAND_DOOR_CODES, ...DISK_WRITE_HAND_CODES, ...RITE_HAND_CODES]);
+export const STORE_DOOR_HAND_CODES: ReadonlyMap<string, string> = new Map([...PROMOTE_HAND_CODES, ...HAND_STORE_HAND_CODES, ...FLOOR_HAND_CODES, ...WIKI_HAND_CODES, ...SENSE_HAND_DOOR_CODES, ...DISK_WRITE_HAND_CODES]);
 /** The acts a seat session refuses at the socket: the kahua operator entries (`beyond-profile`) and every entry of the code table. */
 export const STORE_DOOR_HAND_ONLY_ACTS: ReadonlySet<string> = new Set([...KAHUA_OPERATOR_VERBS, ...STORE_DOOR_HAND_CODES.keys()]);
 

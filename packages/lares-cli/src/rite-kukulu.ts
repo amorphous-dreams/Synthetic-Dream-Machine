@@ -666,7 +666,7 @@ async function raiseHouse(ports: RitePorts, opts: { readonly branch?: string; re
   const owedOf = (faces: readonly StandingBegin[]): { owed: Array<Record<string, unknown>> } =>
     ({ owed: faces.map((f) => ({ face: f.face, tessera: f.tessera, head: f.head, ...(f.image === undefined || f.image === "" ? {} : { image: f.image }), ...(f.ordinal === undefined ? {} : { ordinal: f.ordinal }) })) });
   /** The debt this run reads: what it resumes, or the refusal that names what it cannot (and the one line that clears it). */
-  const judge = (read: Extract<StandingAnswer, { ok: true }>, image: string = r.image): { resume: readonly StandingBegin[]; offerMatches: boolean } | { refusal: string; stale: readonly PendingBegin[]; line: string } => {
+  const judge = (read: Extract<StandingAnswer, { ok: true }>, image: string = r.image): { resume: readonly StandingBegin[]; offerMatches: boolean } | { refusal: string; stale: readonly PendingBegin[]; line: string; setDown: Array<Record<string, unknown>> } => {
     const pending = read.pending;
     const landable = new Map(read.begins.map((b) => [b.tessera, b]));
     const why = (p: PendingBegin): string | null =>
@@ -684,15 +684,16 @@ async function raiseHouse(ports: RitePorts, opts: { readonly branch?: string; re
     const heads = [...new Set(off.map(({ p }) => p.head))];
     const allStale = off.every(({ p }) => p.head !== head);
     const halves = off.map(({ p, w }) => `${p.face ?? p.group} tessera ${p.tessera} (begun at ${p.head.slice(0, 12)}${p.image === undefined ? "" : ` over ${p.image}`}: ${w})`).join(", ");
-    // THE CLEARING LINE: each half a lit face holds, set down by the hand's abandon (a kāpae over it: it spends nothing, records
-    // no par over an image the vessel never ran, and conferre reads it abandoned); a half no lit face holds waits for its face.
+    // THE CLEARING LINE: each half a lit face holds, set down by the abandon under the line's lei (a kāpae over it: it spends
+    // nothing, records no par over an image the vessel never ran, and conferre reads it abandoned); any seat holding the lei runs
+    // it, the raise hand included. A half no lit face holds waits for its face.
     const abandonLine = (p: PendingBegin): string => {
       const ordinal = landable.get(p.tessera)?.ordinal ?? opts.face;
       return `lares rite land abandon=true tessera=${p.tessera}${ordinal === undefined ? "" : ` face=${ordinal}`}`;
     };
     const held = off.filter(({ p }) => landable.has(p.tessera)), waiting = off.filter(({ p }) => !landable.has(p.tessera));
     const clear = [
-      ...(held.length > 0 ? [`set each down by hand (it spends nothing and records no par; conferre reads it abandoned): ${held.map(({ p }) => abandonLine(p)).join("; ")}`] : []),
+      ...(held.length > 0 ? [`set each down under the lei (it spends nothing and records no par; conferre reads it abandoned): ${held.map(({ p }) => abandonLine(p)).join("; ")}`] : []),
       ...(waiting.length > 0 ? [`${waiting.map(({ p }) => `${p.face ?? p.group} tessera ${p.tessera}`).join(", ")} waits for its face to stand again`] : []),
     ].join("; ");
     // ONE OTHER HEAD for EVERY pending half, each landable there: the rite rolled back to it lands them at their own head instead.
@@ -701,6 +702,12 @@ async function raiseHouse(ports: RitePorts, opts: { readonly branch?: string; re
       refusal: allStale ? BEGUN_STALE : BEGUN_UNMATCHED,
       stale: off.map(({ p }) => p),
       line: `a kūkulu begun and never landed stands on ${branch}, and this run cannot resume it: ${halves}; it never stacks a second begin. clear it with: ${clear}${back}`,
+      // THE SET-DOWN IN THE RITE'S OWN WORDS (rite.abandons.by-the-lei): each half a lit face holds, as its abandon names it (and
+      // its landing would: head, image, face), so a hand outside the rite sets down exactly what the rite names.
+      setDown: held.map(({ p }) => {
+        const ordinal = landable.get(p.tessera)?.ordinal ?? opts.face;
+        return { face: p.face ?? landable.get(p.tessera)?.face ?? p.group, tessera: p.tessera, head: p.head, ...(p.image === undefined || p.image === "" ? {} : { image: p.image }), ...(ordinal === undefined ? {} : { ordinal }) };
+      }),
     };
   };
   /**
@@ -753,9 +760,9 @@ async function raiseHouse(ports: RitePorts, opts: { readonly branch?: string; re
     }
     return out;
   };
-  const refuseDebt = (j: { refusal: string; stale: readonly PendingBegin[]; line: string }, extra: Record<string, unknown> = {}) => {
+  const refuseDebt = (j: { refusal: string; stale: readonly PendingBegin[]; line: string; setDown: Array<Record<string, unknown>> }, extra: Record<string, unknown> = {}) => {
     ports.say(`kūkulu: ${j.line}; nothing spent, nothing moved`);
-    return { code: 1, data: { ...base, ...extra, begun: false, stopped: j.refusal === BEGUN_STALE ? "begun-stale" : "begun-unmatched", refusal: j.refusal, stale: j.stale.map((p) => ({ face: p.face ?? p.group, tessera: p.tessera, head: p.head })) } };
+    return { code: 1, data: { ...base, ...extra, begun: false, stopped: j.refusal === BEGUN_STALE ? "begun-stale" : "begun-unmatched", refusal: j.refusal, stale: j.stale.map((p) => ({ face: p.face ?? p.group, tessera: p.tessera, head: p.head })), setDown: j.setDown } };
   };
   /** After a clean raise and landing, the keep the down left owed runs (the raise deferred it to here). */
   const kept = async <T extends { code: number; data: Record<string, unknown> }>(out: T): Promise<T> => {
@@ -829,7 +836,7 @@ async function raiseHouse(ports: RitePorts, opts: { readonly branch?: string; re
     const j = judge(read, landImage);
     if ("refusal" in j) {
       ports.say(`kūkulu: ${j.line}`);
-      return { code: 1, data: { ...data, refusal: j.refusal, stale: j.stale.map((p) => ({ face: p.face ?? p.group, tessera: p.tessera, head: p.head })) } };
+      return { code: 1, data: { ...data, refusal: j.refusal, stale: j.stale.map((p) => ({ face: p.face ?? p.group, tessera: p.tessera, head: p.head })), setDown: j.setDown } };
     }
     if (j.resume.length === 0) return kept({ code: 0, data });
     ports.say(resumeLine(j.resume));
