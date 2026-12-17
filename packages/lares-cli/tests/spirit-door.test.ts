@@ -625,11 +625,6 @@ describe("the compaction verb and residue land after the strict secret-shape gua
 describe("hum: a stream's return, the one door every fire runs", () => {
   const BACK = `${MEMORY_PREFIX}residue/om-wright-report`;
   const STREAM = "lar://forge/ha.ka.ba/shrine/spirit/om-wright/om.wright.second";
-  /** A record standing at `BACK` under a live hash, over the stage's own answers. */
-  function standingRecord(hash = "sha256-back") {
-    const base = h.answer;
-    h.answer = (verb, args) => (verb === "tiddler-get" && args["title"] === BACK ? { tiddler: { fields: { title: BACK, text: "a report" }, hash } } : base(verb, args));
-  }
   const edgeSeam = () => {
     const asks: Array<Record<string, unknown>> = [];
     const edge = async (ask: Record<string, unknown>) => {
