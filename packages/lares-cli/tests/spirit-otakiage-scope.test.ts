@@ -22,6 +22,8 @@ const h = vi.hoisted(() => ({
   /** Replay the retired splicing delete door (entries it moved still stand live). */
   splice: false,
   calls: [] as Array<{ verb: string; args: Record<string, unknown> }>,
+  /** The face the island answers each call from (the worn face); null answers none. */
+  worn: null as number | null,
 }));
 
 /** The vessel's door over a map: the filters this rite reads, the get, the put and the base-checked delete. */
@@ -91,7 +93,7 @@ vi.mock("../src/verb-call.js", () => ({
     h.calls.push({ verb, args });
     const output = answer(verb, args);
     if (typeof output["refuse"] === "string") return { status: "error", requestId: "r", errorMessage: output["refuse"] };
-    return { status: "done", requestId: "r", results: { summary: { ok: true, output } } };
+    return { status: "done", requestId: "r", results: { summary: { ok: true, output: h.worn === null ? output : { ...output, face: h.worn } } } };
   },
   runVerbAsFace: async (verb: string, args: Record<string, unknown>) => {
     h.calls.push({ verb, args });
@@ -128,7 +130,7 @@ const error = (r: { printed: Record<string, unknown> }) => r.printed["error"] as
 const put = (title: string, f: Fields) => h.store.set(title, { title, ...f });
 let pool = "";
 beforeEach(() => {
-  h.store.clear(); h.retain.clear(); h.refuse.clear(); h.splice = false; h.calls.length = 0;
+  h.store.clear(); h.retain.clear(); h.refuse.clear(); h.splice = false; h.calls.length = 0; h.worn = null;
   pool = mkdtempSync(join(tmpdir(), "otakiage-pool-"));
   const git = (...a: string[]) => execFileSync("git", ["-C", pool, ...a], { stdio: "ignore" });
   git("init", "-q"); git("config", "user.email", "t@t"); git("config", "user.name", "t"); git("config", "commit.gpgsign", "false"); git("commit", "-q", "--allow-empty", "-m", "root");
@@ -278,7 +280,9 @@ describe("o-takiage burns by a named scope", () => {
     delete process.env["LARES_ASH_POOL"];
     try {
       const asked: Array<number | null> = [];
-      const r = await run(argv({ scope: "lane:ferry", day: "2026-12-03", face: "1" }), { facePool: async (face) => { asked.push(face); return pool; } });
+      // THE WORN FACE REACHES (rulings/the-worn-face-is-the-default-reach): the line names no face; the island answers from h1.
+      h.worn = 1;
+      const r = await run(argv({ scope: "lane:ferry", day: "2026-12-03" }), { facePool: async (face) => { asked.push(face); return pool; } });
       expect(r.exit, JSON.stringify(r.printed)).toBe(0);
       expect(asked).toEqual([1]);
       const slug = String(data(r)["slug"]);
