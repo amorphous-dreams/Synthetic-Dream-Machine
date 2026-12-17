@@ -62,6 +62,25 @@ test("pours a sibling's lines as a pulse drop and a kulana move as a beat", () =
   assert.match(hookAnswer(text), /"hookEventName":"PostToolUse"/);
 });
 
+test("a sibling's three ahs land as three entries, and the ewer pours each once (ah.lands.as-its-own-entry)", () => {
+  const { st, deps } = island();
+  pourOnce({ env, session: "s" }, deps);
+  const ah = (h8, created, text) => { st.streams[`${SIB}/ah/${h8}`] = { bearing: "island.names.the-space", breath: "ah", writer: "iris-sprite-awakens", created, text }; };
+  // The h8 names no order: `created` does, so the second entry's title sorts first.
+  ah("ffffffff", "20261217050000000", "first breath");
+  const one = pourOnce({ env, session: "s" }, deps);
+  assert.match(one, /from\/island\.names\.the-space/);
+  assert.match(one, /moved\/1/);
+  ah("00000000", "20261217050000001", "second breath");
+  ah("77777777", "20261217050000002", "third breath");
+  const two = pourOnce({ env, session: "s" }, deps);
+  assert.match(two, /moved\/2/);
+  // Each entry poured once: the next quiet call pours nothing, and no entry pours as a sibling of its own.
+  assert.equal(pourOnce({ env, session: "s" }, deps), null);
+  assert.equal(st.cursor[SIB], "sib-1\nfirst breath\nsecond breath\nthird breath");
+  assert.equal(Object.keys(st.cursor).some((k) => k.includes("/ah/")), false);
+});
+
 test("a stream with no wires laid (no om, or the hum unlaid them) pours nothing", () => {
   const { st, deps } = island();
   st.streams[STREAM].wires = "";

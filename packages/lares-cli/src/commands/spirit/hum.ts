@@ -13,9 +13,9 @@ import { residueWords } from "./words.js";
 
 import { CAS_ROUNDS, INSTANCE_ID, PET_NAME, PET_NAME_LAW, RESIDUE_CAP_CHARS, SPIRIT_RECIPE, SpiritRefusal, advisoryLine, carryFields, carryDepth, carryParent, fieldsAndHashOf, compactionTitle, isCarry, measure, residueFilter, residueOf, tiddlersOf, shq, slotDigest, slotMissing, spiritHash, titlesOf, type SpiritRecord } from "@lararium/mesh/spirit-shrine";
 import { unreadWitness, witnessLine, witnessOf, witnessTally, type Witnessed } from "@lararium/mesh/spirit-witness";
-import { ACT_SLUG, KULANA_SLOT, LANDED_HEAD, STACK_SLOT, actSlugOf, streamsFilterOf, streamsSlotOf, streamsViewText, landWorkAct, profilesOf, spiritOf, stackLine, stackOf, workSlotActs } from "@lararium/mesh/spirit-stack";
+import { ACT_SLUG, KULANA_SLOT, LANDED_HEAD, SHRINE_KIND_FIELDS, STACK_SLOT, actSlugOf, shrineKindOf, streamWordsOf, streamsFilterOf, streamsSlotOf, streamsViewText, landWorkAct, profilesOf, spiritOf, stackLine, stackOf, workSlotActs } from "@lararium/mesh/spirit-stack";
 import { unfoldRank } from "@lararium/mesh/spirit-unfold";
-import { ASH_READY, STREAM_STAGE, entryOf, settledOf, type StreamEntry } from "@lararium/tw5/stream-entries";
+import { ASH_READY, STREAM_STAGE, entryOf, settledOf, type StreamEntry } from "@lararium/tw5/msg-log";
 
 import { ASK, laneFold, type FoldWorld } from "@lararium/tw5/memory-close-fold";
 import { HUM_ENDS, humEndOf, humReturns } from "../../hum-end.js";
@@ -350,12 +350,14 @@ async function markActLanded(args: ParsedArgs, shrinePet: string, act: string | 
   const none = (why: string) => ({ marked: false, act: word, head, slot: view, why });
   if (word === "" || !ACT_SLUG.test(word)) return none(`no act named: the summons carried no act= and the line names none, so the hum marks nothing; name it: \`lares spirit hum ${shrinePet} act=<heading-slug> landed=${head} record=<uri>\``);
   for (let round = 0; round < CAS_ROUNDS; round++) {
-    // EACH STREAM READS AS ITS OWN TIDDLER and writes back under the hash its read named; the first stream an open act answers takes the mark.
-    const streams = tiddlersOf(await door(args, "hum", "wiki-filter", { recipe: RECIPE, filter: streamsFilterOf(shrinePet), fields: ["title", "text"] }));
+    // EACH STREAM READS AS ITS OWN TIDDLER and writes back under the hash its read named; the first stream an open act answers takes
+    // the mark. Only a head's own words take it: an entry (`<stream>/ah/<h8>`) lands once and never moves, and a msg holds no act.
+    const children = tiddlersOf(await door(args, "hum", "wiki-filter", { recipe: RECIPE, filter: streamsFilterOf(shrinePet), fields: [...SHRINE_KIND_FIELDS] }));
+    const streams = children.filter((c) => ["stream", "other"].includes(shrineKindOf(c.title, c.fields)));
     if (streams.length === 0) return none(`no stream stands under ${spiritOf(shrinePet)}/`);
     const hit = streams.map((s) => ({ title: s.title, text: String(s.fields["text"] ?? "") })).map((s) => ({ ...s, next: landWorkAct(s.text, word, head) })).find((s) => s.next !== null);
     if (hit === undefined) {
-      const standing = workSlotActs(streamsViewText(streams.map((s) => ({ title: s.title, text: String(s.fields["text"] ?? "") })))).find((x) => x.slug === word);
+      const standing = workSlotActs(streamsViewText(streamWordsOf(children))).find((x) => x.slug === word);
       return none(standing?.landed ? `the act "${standing.heading}" already reads landed` : `no open act in ${view} answers "${word}"`);
     }
     const got = fieldsAndHashOf(await door(args, "hum", "tiddler-get", { recipe: RECIPE, title: hit.title }));

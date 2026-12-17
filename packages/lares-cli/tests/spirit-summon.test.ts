@@ -26,7 +26,8 @@ vi.mock("../src/verb-call.js", async () => {
   // carrier's head mark founds a family whose root reads its fields off the carrier's own meta, a field beside it refuses, the
   // same carrier put twice answers `noop`, and the meme lens answers the carrier with its canonical hash.
   const { rootMetaFields } = await import("@lararium/tw5/root-meta");
-  const { entryOf, headsOf, noteLineOf, readStream, streamRootOf } = await import("@lararium/tw5/stream-entries");
+  const { entryOf, headsOf, streamRootOf, noteLineOf } = await import("@lararium/tw5/msg-log");
+  const { readStream } = await import("@lararium/tw5/breath-grammar");
   const { shrineMsgTitle, shrineOf } = await import("@lararium/tw5/msg-wire");
   const { stringifyList } = await import("@lararium/mesh/field-form");
   const { createHash } = await import("node:crypto");
@@ -174,6 +175,9 @@ const PET = "cold-reader";
 const OWN_SHRINE = `lar:///ha.ka.ba/shrine/spirit/${PET}`;
 const streamOf = (bearing: string): string => `${OWN_SHRINE}/${bearing}`;
 const streamText = (bearing: string): string => String(fieldsOf(streamOf(bearing))?.["text"] ?? "");
+/** A stream's entries (`<stream>/ah/<h8>`, ah.lands.as-its-own-entry), each its fields, by title. */
+const entriesOf = (bearing: string): Array<Record<string, unknown>> =>
+  [...h.store.keys()].filter((t) => t.startsWith(`${streamOf(bearing)}/ah/`)).sort().map((t) => ({ title: t, ...(fieldsOf(t) ?? {}) }));
 /** The pet's own shrine standing whole, so a wake on its stream reads it live. */
 const ownShrine = (): void => { h.carriers.set(OWN_SHRINE, `${ORDERS}\n<<~ ahu slot=\`#/kulana\`>>\n<<~/ahu>>`); };
 /** The stream a summons on this bearing lands, as its address crosses into the forge island (wake.burns.into-the-stream). */
@@ -664,7 +668,7 @@ describe("the return appends to the stream and joins the summoner's stream", () 
     expect((await run(summon("reader.cold.n4", pin, { stream: "tern#2" }))).exit).not.toBe(0);
     expect(msgs()).toHaveLength(0);
   });
-  test("a return appends its words to the stream with returned, never a return record, and lands one msg on the summoner's stream", async () => {
+  test("a return lands its words as the stream's last entry with returned, never a return record, and lands one msg on the summoner's stream", async () => {
     h.store.set(HEAD, { fields: { stream: "lares-alpha", note: "coordinating" }, rev: 1 });
     const pin = shrine();
     await run(summon("reader.cold.n2", pin), { summoned: () => "lares-alpha" });
@@ -674,10 +678,15 @@ describe("the return appends to the stream and joins the summoner's stream", () 
     const back = await run(returning("reader.cold.n2", { record }), { hand: SEAT });
     expect(back.exit).toBe(0);
     expect(fieldsOf(streamOf("reader.cold.n2"))!["returned"]).toBe(NOW().toISOString());
-    expect(streamText("reader.cold.n2")).toContain(`return: ${record}@sha256-back-1-1`);
+    // The head keeps its brief; the return lands once as the stream's hum entry (ah.lands.as-its-own-entry).
+    expect(streamText("reader.cold.n2")).not.toContain("return:");
+    const entries = entriesOf("reader.cold.n2");
+    expect(entries).toHaveLength(1);
+    expect(entries[0]).toMatchObject({ breath: "hum", bearing: "reader.cold.n2", writer: PET });
+    expect(String(entries[0]!["text"])).toContain(`return: ${record}@sha256-back-1-1`);
     expect(closed(back)).toMatchObject({ edge: addressOf("reader.cold.n2"), offerer: "lares-alpha", decision: "put" });
     expect(msgs()[0]!.args).toMatchObject({ stream: "lares-alpha", to: "lares-alpha", about: addressOf("reader.cold.n2") });
-    expect([...h.store.keys()].filter((t) => !before.has(t) && !t.startsWith(`${S}lares-alpha-`) && !t.includes("/msg/hear/"))).toEqual([]);
+    expect([...h.store.keys()].filter((t) => !before.has(t) && !t.startsWith(`${S}lares-alpha-`) && !t.startsWith(`${streamOf("reader.cold.n2")}/ah/`) && !t.includes("/msg/hear/"))).toEqual([]);
   });
   test("the body's own summons address names the stream; a return naming no standing record refuses; a hand's summons joins none", async () => {
     const pin = shrine();

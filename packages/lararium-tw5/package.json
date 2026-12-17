@@ -20,9 +20,13 @@
       "import": "./dist/meme-normalize.js",
       "types": "./dist/meme-normalize.d.ts"
     },
-    "./stream-entries": {
-      "import": "./dist/stream-entries.js",
-      "types": "./dist/stream-entries.d.ts"
+    "./msg-log": {
+      "import": "./dist/msg-log.js",
+      "types": "./dist/msg-log.d.ts"
+    },
+    "./breath-grammar": {
+      "import": "./dist/breath-grammar.js",
+      "types": "./dist/breath-grammar.d.ts"
     },
     "./stream-hearing": {
       "import": "./dist/stream-hearing.js",

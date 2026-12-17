@@ -20,6 +20,7 @@
  * subscribable. A stream whose `wires` reads blank or absent pours nothing: no breath laid them, or the hum unlaid them.
  */
 import { parseTitleList, stringifyList } from "@lararium/mesh/field-form";
+import { streamWordsOf } from "@lararium/mesh/spirit-stack";
 import { apertureWords, APERTURE_BANDS, type ApertureRank } from "./modules/aperture.js";
 
 /** Who answers a pour: kilo's pour pass (the msg shape's `msg-from`, where a reader names it). */
@@ -60,6 +61,17 @@ export const wiresField = (wires: readonly Wire[]): string => stringifyList(wire
 export function wiresOn(stream: string, fields: Fields | undefined): Wire[] {
   const listed = parseTitleList(fields?.[WIRES_FIELD] ?? "") ?? [];
   return listed.map((from) => ({ from, to: stream, listenable: from.includes("#/") ? "slot" : "lines", subscribable: POUR }));
+}
+
+/**
+ * A STREAM'S WORDS AS THE EWER HEARS THEM (ah.lands.as-its-own-entry): its head's brief, then each entry `<stream>/ah/<h8>` in
+ * the order it breathed, read off the records a shrine read answered (`{title: fields}`). An entry lands once, so a new breath
+ * reads as a tail its stream's words gained, and the pass pours it once. Null where the stream stands absent. Pure.
+ */
+export function streamTextOf(stream: string, records: Readonly<Record<string, Readonly<Record<string, unknown>>>>): string | null {
+  if (records[stream] === undefined) return null;
+  const children = Object.entries(records).map(([title, fields]) => ({ title, fields }));
+  return streamWordsOf(children).find((w) => w.title === stream)?.text ?? "";
 }
 
 /** One pin the ewer heard: its text when it last read and now (`before` absent where the pin stood absent). */

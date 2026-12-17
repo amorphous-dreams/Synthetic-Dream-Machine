@@ -28,7 +28,7 @@ module-type: filteroperator
  * as the graph, so a narrowed input (`[prefix[…]lares.heads[]]`) still reads every `prev` and `re` that names a candidate. At
  * the tiddler door the wiki holds the caller's view alone, so an entry behind another face's wall names nothing and counts for
  * nothing. `!` answers the input the operator would drop. No clock and no `modified` sort decides an answer
- * (`stream-entries`, the leaf the msg door reads too).
+ * (`msg-log`, the leaf the msg door reads too).
  *
  * ORDINARY MODULES: a layer re-seats either operator by seating a module tiddler at this title, as it re-seats any module
  * (comms-ux-enacts fork 16, mutability at the root).
@@ -36,7 +36,7 @@ module-type: filteroperator
  * Meme: lar:///engine.msg.lands
  */
 import type { TW5FilterOperator, TW5FilterSource, TW5Wiki } from "../types/tiddlywiki.js";
-import { CLUE_STATES, chainOf, clueOf, cluesOf, entryOf, headsOf, inboxOf, type ClueState, type StreamClue, type StreamEntry } from "../stream-entries.js";
+import { CLUE_STATES, chainOf, clueOf, cluesOf, entryOf, headsOf, inboxOf, type ClueState, type StreamClue, type StreamEntry } from "../msg-log.js";
 import { parseTitleList } from "@lararium/mesh/field-form";
 import { livingLanesOf } from "../living-lanes.js";
 import { pointerStands, type PinWiki } from "../pointer-stands.js";

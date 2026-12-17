@@ -119,6 +119,14 @@ describe("placePass: lays only what lacks on the owed stream, acts nowhere", () 
     expect(h.store.get(`${SHRINE}/read-the-far-bank`)!["text"]).toMatch(/^ferry owes the act in lar:\/\/\/ha\.ka\.ba\/shrine\/spirit\/ferry#\/intent, .*act=read-the-far-bank/);
     expect(h.store.get(title)).toEqual({ title, text: line });
   });
+  test("an owed act landed in an entry (`<stream>/ah/<h8>`) lays the msg on the stream it breathes in; the entry stays as it landed", () => {
+    const line = owed("cap=claude-cli"), entry = `${STREAM}/ah/0123abcd`;
+    const landed = { title: entry, bearing: "bridge.reads.far-bank", breath: "ah", writer: "ferry", created: "20261217050000000", text: line };
+    const h = house([stream([]), landed]);
+    expect(placePass(h.wiki).woke).toEqual([STREAM]);
+    expect(h.store.get(STREAM)).toMatchObject({ "msg-to": STREAM, "caused-by": `${entry}@${actOf(line, entry).key}`, breath: "ask", act: "read-the-far-bank" });
+    expect(h.store.get(entry)).toEqual(landed);
+  });
   test("a stream's own fields stand: the pass lays only the msg keys it lacks", () => {
     const line = owed("place=forge-node");
     const h = house([{ ...stream([line]), cap: "codex-cli", tags: "kept" }]);

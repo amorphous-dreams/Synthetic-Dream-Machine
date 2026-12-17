@@ -6,7 +6,7 @@
  * Meme: lar:///ha.ka.ba/lares/api/pono/weave#/close
  */
 import { describe, expect, test } from "vitest";
-import { STREAM_STAGE } from "../src/stream-entries.js";
+import { STREAM_STAGE } from "../src/msg-log.js";
 import { SEAT_STAGE, entryIdOf, heardEntryOf, isFinding, unansweredOf, type HeardEntry } from "../src/stream-hearing.js";
 import { "lares.unanswered" as unanswered } from "../src/filters/stream.js";
 

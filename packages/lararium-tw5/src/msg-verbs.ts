@@ -25,7 +25,7 @@
  * carrying `place` and crosses it to the space the island book binds that word to, the road a standing wire crosses by; the answer
  * names `place` beside `delivers` (msg.names.another-island). A msg never folds into an ah.
  *
- * THE LOG GRAPH (`stream-entries`). The stream's root stands at `lar:///ha.ka.ba/memory/stream/<pet>` and names its
+ * THE LOG GRAPH (`msg-log`). The stream's root stands at `lar:///ha.ka.ba/memory/stream/<pet>` and names its
  * seat, face and model; the first msg founds it. A summons's first entry carries its `launch` (the shrine pin and each launch
  * param, `LAUNCH_FIELDS` in `@lararium/mesh/spirit-summons`) as the entry's own fields, so the launch lands before any process starts.
  * Each entry lands at `<root>-<h8>-<slug>`, `h8` the first eight hex of
@@ -34,7 +34,7 @@
  * entry of the stream refuses `prev-unknown`.
  *
  * SEEN, WITHOUT FLAGS OR CLOCKS. The inbox (`mu=?0`) reads the entries addressed to the stream (its Spirit) that no entry of
- * the stream names directly in `re`, over the reader's view alone. Beside it stand the OPEN CLUES (`stream-entries`' `cluesOf`):
+ * the stream names directly in `re`, over the reader's view alone. Beside it stand the OPEN CLUES (`msg-log`' `cluesOf`):
  * the entries carrying `drift-ward` and `about` that no entry names in `re`, their pin still standing (`pointer-stands`), the
  * ones the stream wrote, or, where the call names `about`, the ones pointing at that title from any stream. A retract (`mu=00`) removes the caller's own entry, the
  * stream's one head where no `title` names it, while the view shows no record naming it in `re` (`msg-answered`) and no entry
@@ -60,7 +60,8 @@ import { CallRefusal, cureCall, type CallSeat } from "./modules/call.js";
 import { dryDepthOf, muWordsOf } from "./modules/mu.js";
 import { APERTURE_RANKS, isApertureFault, readAperture } from "./modules/aperture.js";
 import { hasLine, param } from "./has-line.js";
-import { NOTE_MAX, noteLineOf, clueOf, chainOf, cluesOf, entryOf, entryTitleOf, headsOf, inboxOf, isAddress, isBearing, noteFault, readStream, reOf, slugOf, streamRootOf, type StreamClue, type StreamEntry } from "./stream-entries.js";
+import { clueOf, chainOf, cluesOf, entryOf, entryTitleOf, headsOf, inboxOf, noteLineOf, reOf, streamRootOf, type StreamClue, type StreamEntry } from "./msg-log.js";
+import { NOTE_MAX, isAddress, isBearing, noteFault, readStream, slugOf } from "./breath-grammar.js";
 import { pointerStands, type PinWiki } from "./pointer-stands.js";
 import { HEARD_FIELD, seatNamed } from "./stream-hearing.js";
 import { msgLandingOf, msgTargetOf, shrineMsgTitle, shrineOf as shrineOfPet } from "./msg-wire.js";

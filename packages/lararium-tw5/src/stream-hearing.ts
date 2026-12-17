@@ -24,7 +24,8 @@ import { parseTitleList } from "@lararium/mesh/field-form";
 import { stageTitleOf } from "@lararium/mesh/stage-roots";
 import { GateMeter, breathingGate, type GateMeasure } from "@lararium/mesh/nalu";
 import { takeCrest } from "@lararium/mesh/wave-crest";
-import { chainOf, readStream } from "./stream-entries.js";
+import { chainOf } from "./msg-log.js";
+import { readStream } from "./breath-grammar.js";
 
 /** Where each Spirit's heard cursor rests (`seat/<pet>/<pet>`): the memory stage's seat class. */
 export const SEAT_STAGE = stageTitleOf("seat/");

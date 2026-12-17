@@ -145,6 +145,20 @@ export function siblingOf(at, title) {
 }
 
 /**
+ * A STREAM'S WORDS, ITS ENTRIES COMPOSED IN (ah.lands.as-its-own-entry; the one law `streamWordsOf` holds in @lararium/mesh
+ * spirit-stack): the head's brief, then each entry `<stream>/ah/<h8>` (one holding its `bearing`) in the order it breathed, so a
+ * new breath reads as an appended tail. `records` maps titles to fields.
+ */
+export function composedText(title, head, records) {
+  const prefix = `${title}/ah/`;
+  const ahs = Object.entries(records)
+    .filter(([t, v]) => t.startsWith(prefix) && field(recordOf(v), "bearing") !== "")
+    .map(([t, v]) => ({ t, created: field(recordOf(v), "created"), text: String(recordOf(v).text ?? "").replace(/\s+$/, "") }))
+    .sort((a, b) => (a.created === b.created ? (a.t < b.t ? -1 : 1) : a.created < b.created ? -1 : 1));
+  return [String(head ?? "").replace(/\s+$/, ""), ...ahs.map((a) => a.text)].filter((t) => t !== "").join("\n");
+}
+
+/**
  * The pins as read now: `{ key: { title, who, text, self? } }`. `stream` is the stream's text, `shrine` the shrine's, `records`
  * every other record the reads answered by title (siblings and msgs, each as its fields); the stream's own record rides its pin.
  */
@@ -168,7 +182,7 @@ export function pinsOf(at, { stream = null, shrine = null, records = {}, inbox =
       continue;
     }
     const bearing = siblingOf(at, title);
-    if (bearing !== null && typeof r.text === "string") pins[title] = { title, who: `sibling ${bearing}`, text: r.text };
+    if (bearing !== null && typeof r.text === "string") pins[title] = { title, who: `sibling ${bearing}`, text: composedText(title, r.text, all) };
   }
   return pins;
 }
@@ -234,7 +248,7 @@ export function hearOnce(at, deps, { move = true, skip = () => false, said = "" 
   // A MSG POURS WHOLE: the entries the msgs name as their cause, read in the wiki the msg door lands them in.
   const named = causesOf({ ...records, ...inbox });
   const causes = named.length === 0 ? {} : (deps.read(named.map((t) => `[[${t}]]`).join(" "), null) ?? {});
-  const pins = pinsOf(at, { stream: streamRec === null ? null : String(streamRec.text ?? ""), shrine: shrineRec === null ? null : String(shrineRec.text ?? ""), records, inbox, causes });
+  const pins = pinsOf(at, { stream: streamRec === null ? null : composedText(at.title, streamRec.text, records), shrine: shrineRec === null ? null : String(shrineRec.text ?? ""), records, inbox, causes });
   const was = realm[ear] === undefined ? null : cursorOf(recordOf(realm[ear]).text);
   const now = Object.fromEntries(Object.entries(pins).map(([k, p]) => [k, markOf(p.text)]));
   if (was === null) {
