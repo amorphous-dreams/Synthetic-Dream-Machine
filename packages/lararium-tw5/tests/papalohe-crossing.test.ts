@@ -80,6 +80,38 @@ describe("papalohe crossing", () => {
     expect(crossingOf("lar://mara:operator@crossroads/operator.weighs.deps"), "a session form crosses nothing").toBeNull();
   });
 
+  test("a realm prefix rides beside the authority: the wiki's own realm strips, any other owner stays in place", () => {
+    expect(crossingOf(`forge:${SHRINE_REALM}`, "forge"), "the reader's own realm strips").toEqual({ place: "default", local: SHRINE });
+    expect(crossingOf(`kahu:${SHRINE_REALM}`, "forge"), "another realm keeps its prefix for the book").toEqual({ place: "kahu:default", local: SHRINE });
+    expect(crossingOf(`https:${SHRINE_REALM}`), "a shore owner keeps its prefix").toEqual({ place: "https:default", local: SHRINE });
+    expect(crossingOf("lar://default.kahu/ha.ka.ba/x"), "a dotted slug never stands").toBeNull();
+    expect(crossingOf(`kahu:forge:${SHRINE_REALM}`), "a stacked prefix never stands").toBeNull();
+    expect(crossingOf(`lar:${SHRINE_REALM}`), "lar never names an owner").toBeNull();
+  });
+
+  test("a wire leaving its realm reads the source record's namespace: its own realm crosses, another lays unreached aloud", () => {
+    const run = (to: string) => {
+      const wire = `<<~ papalohe from=\`${STREAM}\` to=\`${to}\` listenable=\`moved\` subscribable=\`fold\`>>`;
+      const forge = new Map<string, Record<string, unknown>>([
+        [KILO_POINTER, { title: KILO_POINTER, kumu: "kilo", passes: "wire" }],
+        [CARRIER, { title: CARRIER, text: wire }],
+        [STREAM, { title: STREAM, breath: "om", namespace: "forge" }],
+      ]);
+      const { wiki, fired, change } = fakeWiki(forge);
+      stand(wiki, (island) => LOCAL_ISLANDS.spaceOf(island));
+      forge.set(STREAM, { title: STREAM, breath: "hum", namespace: "forge" });
+      change({ [STREAM]: { modified: true } });
+      const msg = papaloheMsgTitle({ fromUri: STREAM, toUri: SHRINE, listenable: "moved", subscribable: "fold" });
+      return { msg: forge.get(msg)!, crossings: fired.filter((e) => e["listenable"] === CROSS_LISTENABLE), head: sourceHead({ title: STREAM, breath: "hum", namespace: "forge" }) };
+    };
+    const own = run(`forge:${SHRINE_REALM}`);
+    expect(own.msg).toMatchObject({ place: "default", "msg-to": SHRINE, crossed: own.head });
+    expect(own.crossings).toHaveLength(1);
+    const far = run(`kahu:${SHRINE_REALM}`);
+    expect(far.msg).toMatchObject({ place: "kahu:default", unreached: unreachedMark("kahu:default", far.head) });
+    expect(far.crossings).toEqual([]);
+  });
+
   test("the stream's write lands one msg carrying place; the same pass carries it whole to the far wiki once per head", () => {
     const forge = new Map<string, Record<string, unknown>>([
       [KILO_POINTER, { title: KILO_POINTER, kumu: "kilo", passes: "placement talos vulcan wire" }],

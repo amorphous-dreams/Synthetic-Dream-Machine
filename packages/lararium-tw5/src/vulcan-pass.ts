@@ -27,6 +27,18 @@
  *       `bytes`, `of` (what the hand read), `readable`, `why`, `place`. YIN: overwritten in place at each read; the pass clears a
  *       gauge whose kind left `DISK_KINDS`.
  *
+ *   `$:/state/lares/vulcan/trunk` the landed trunk as a hand read it: `head` (the sha the trunk names), `branch` (`develop`),
+ *       `place`. The landing lays it (tools/talos-land.mjs, on a landed verdict) and the raise hand lays it from the remote it
+ *       reads. YIN: overwritten in place at each read.
+ *   `$:/state/lares/vulcan/house` the revision the house stands on as the raise hand read it (the vessel image's revision
+ *       label): `revision`, `place`. YIN: overwritten in place at each read.
+ *   `lar:///ha.ka.ba/shrine/sprite/vulcan/raise` THE RAISE PROPOSAL (lar:///ha.ka.ba/shrine/sprite/vulcan #/raise), a stream of
+ *       Vulcan's shrine on the forge's shore: where the trunk names a head the house does not stand on, the pass writes ONE msg
+ *       in the one shape, `caused-by` the landed head, `msg-to` the house, `place` the raise hand's seat (`host-seat`),
+ *       `listenable` `trunk-landed`, `subscribable` `raise`, breathing `ask` with `asked` the head. One proposal per head: a new
+ *       head rewrites it whole; the same head never rewrites it, so the hand's answer (`answer`: `raised <rev>` · `refused <why>`
+ *       · `held <why>`) stands on it. No clock decides; the trunk fact moving wakes the pass. YIN: the next head overwrites it.
+ *
  * The open-ask read the forge keeper runs (`askOf`) stands here too: which records ask the forge, and what each asks.
  */
 
@@ -55,6 +67,16 @@ export const WAKE_TAG = "wake";
 export const CREST_TAG = "crest";
 
 export type Fields = Readonly<Record<string, string>>;
+
+/** The landed trunk as a hand read it, and the revision the house stands on (both host facts a hand lays). */
+export const TRUNK_FACT = `${VULCAN_STATE}trunk`;
+export const HOUSE_FACT = `${VULCAN_STATE}house`;
+/** The one raise proposal: a stream of Vulcan's shrine, so it rests on the forge's shore where the raise hand hears it. */
+export const RAISE = `${VULCAN_SHRINE}/raise`;
+/** Where the raise hand stands: outside the vessel it raises. */
+export const RAISE_PLACE = "host-seat";
+/** What the proposal asks the house: the hand answers it. */
+export const RAISE_TO = "lar:///ha.ka.ba/lararium/house";
 
 /** The reads and writes the pass takes; a Map in a test or a hand, a TW5 wiki behind a kilo module once the pointer wires it. */
 export interface VulcanWiki {
@@ -235,6 +257,48 @@ export function duOf(text: string): number | null {
   return m ? Number(m[1]) : null;
 }
 
+// ── THE RAISE: a landed head the house does not stand on asks one raise ──
+
+/** Two revisions name one commit: the shorter a prefix (seven hex at least) of the longer. Pure. */
+export function sameRevision(a: string | undefined, b: string | undefined): boolean {
+  const x = (a ?? "").trim().toLowerCase(), y = (b ?? "").trim().toLowerCase();
+  if (!/^[0-9a-f]{7,40}$/.test(x) || !/^[0-9a-f]{7,40}$/.test(y)) return false;
+  return x.length <= y.length ? y.startsWith(x) : x.startsWith(y);
+}
+
+/**
+ * The raise proposal the trunk and house facts ask, or null where they ask none: no trunk head read, no house revision read (an
+ * unread house never licenses a raise), or the house already stands on the head. Pure.
+ */
+export function raiseProposalOf(trunk: Fields | undefined, house: Fields | undefined): Record<string, string> | null {
+  const head = (trunk?.["head"] ?? "").trim(), revision = (house?.["revision"] ?? "").trim();
+  if (!/^[0-9a-f]{7,40}$/i.test(head) || revision === "") return null;
+  if (sameRevision(head, revision)) return null;
+  return {
+    title: RAISE, "msg-to": RAISE_TO, "msg-from": VULCAN_FROM, "caused-by": head,
+    listenable: "trunk-landed", subscribable: "raise", place: RAISE_PLACE,
+    breath: "ask", asked: head, branch: trunk?.["branch"] ?? "develop", revision,
+    why: `the trunk landed ${head.slice(0, 10)} and the house stands on ${revision.slice(0, 10)}`,
+  };
+}
+
+/** The raise the hand answers, or null: a proposal breathing `ask` at its place, naming its head. Pure. */
+export function raiseAskOf(fields: Fields | null | undefined): { title: string; head: string; asked: string } | null {
+  if (!fields || fields["title"] !== RAISE || fields["breath"] !== "ask" || fields["subscribable"] !== "raise" || fields["place"] !== RAISE_PLACE) return null;
+  const head = (fields["caused-by"] ?? "").trim();
+  return /^[0-9a-f]{7,40}$/i.test(head) ? { title: RAISE, head, asked: fields["asked"] ?? head } : null;
+}
+
+/** Write the one raise proposal where the facts ask one and none stands for that head. Answers whether it wrote. */
+export function raisePass(wiki: Pick<VulcanWiki, "get" | "put">): Record<string, string> | null {
+  const want = raiseProposalOf(wiki.get(TRUNK_FACT), wiki.get(HOUSE_FACT));
+  if (want === null) return null;
+  const was = wiki.get(RAISE);
+  if (was !== undefined && sameRevision(was["caused-by"], want["caused-by"])) return null;
+  wiki.put(want);
+  return want;
+}
+
 export interface VulcanAnswer {
   /** Every bench's proposal as it stands after the pass, in bench order. */
   readonly proposals: Record<string, string>[];
@@ -244,6 +308,8 @@ export interface VulcanAnswer {
   readonly removed: string[];
   /** The asks the forge's records hold open. */
   readonly asks: OpenAsk[];
+  /** The raise proposal this pass wrote, or null where none was owed or one stood for the head. */
+  readonly raise: Record<string, string> | null;
 }
 
 /**
@@ -268,7 +334,9 @@ export function vulcanPass(wiki: VulcanWiki): VulcanAnswer {
   const kinds = new Set<string>(DISK_KINDS.map(diskTitle));
   for (const title of wiki.titles(DISK)) if (!kinds.has(title)) { wiki.remove(title); removed.push(title); }
   const asks = openAsksOf([...wiki.titles(WAKE), ...wiki.titles(CREST)].map((t) => wiki.get(t)).filter((f): f is Fields => f !== undefined));
-  return { proposals, wrote, removed, asks };
+  const raise = raisePass(wiki);
+  if (raise !== null) wrote.push(RAISE);
+  return { proposals, wrote, removed, asks, raise };
 }
 
 // ── THE OPEN ASK: which records ask the forge, and what each asks ──
