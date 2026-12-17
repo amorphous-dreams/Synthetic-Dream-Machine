@@ -1,5 +1,5 @@
 /**
- * browser-verb-breathing.test.ts — Path M.3 browser transport, pono rewrite.
+ * browser-verb-breathing.test.ts — the noi browser transport.
  *
  * "A system is what it does." Browser parallel to node/m3-breathing.test.ts, but
  * scoped to the platform-honest part the browser uniquely owns: the worker↔pool

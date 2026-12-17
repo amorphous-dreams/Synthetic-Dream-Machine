@@ -111,8 +111,8 @@ import {
   DAEMON_BAG_ID,
   BAG_IDS,
   islandEventPlaced,
-  pathMAsk,
-  PATH_M_LISTENABLES,
+  noiAsk,
+  NOI_LISTENABLES,
 } from "@lararium/mesh/lar-uris";
 import { recipeHostFacets, slugFromUri, wikiBagUri, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { registerCrossroadsPointer } from "@lararium/mesh/who-face";
@@ -4734,19 +4734,19 @@ async function prepareNodeBootOn(
       }),
     }));
     daemonVm = daemonHolder.vm;
-    // PATH M LEAVES THE DAEMON ISLAND TOO: the daemon wiki's own kilo `wire` pass fires its crossings and its arrivals' answers home
+    // NOI LEAVES THE DAEMON ISLAND TOO: the daemon wiki's own kilo `wire` pass fires its crossings and its arrivals' answers home
     // (`papalohe-arrived`, the far record standing here) as verse events, which reach this vessel on the daemon's verb OUT-path,
-    // never on `worker.event`. Unwired, each dropped silently: the far record landed and no `crossed` ever reached home
-    // (noi.lands.the-far-record). Path M's one shape places as the worn face on the vessel's own channel (`pathMAsk`), the same
-    // place a pool island's crossing takes; every other daemon verse event drops as before (this vessel projects no daemon surface
+    // never on `worker.event`. Unwired, each would drop silently: the far record lands and no `crossed` reaches home
+    // (noi.lands.the-far-record). Noi's one shape places as the worn face on the vessel's own channel (`noiAsk`), the same
+    // place a pool island's crossing takes; every other daemon verse event drops (this vessel projects no daemon surface
     // whose gestures would place verbs). The holder replays this registration on every re-opened island.
     daemonVm.onVerbEvent((e) => {
       if (e.listenable === undefined) return;
-      const ask = pathMAsk({ verb: e.verb, args: e.args, requestedBy: e.listenable, listenable: e.listenable, ...(e.fromUri !== undefined ? { fromUri: e.fromUri } : {}), origin: e.origin }, activeAtom ? `0x${activeAtom.key}` : "");
+      const ask = noiAsk({ verb: e.verb, args: e.args, requestedBy: e.listenable, listenable: e.listenable, ...(e.fromUri !== undefined ? { fromUri: e.fromUri } : {}), origin: e.origin }, activeAtom ? `0x${activeAtom.key}` : "");
       // A CROSSING THAT MISSES THE SHAPE SAYS SO (noi.asks.from-the-daemon): a one-shot's carry once stood past it, and the ask
       // dropped with no line anywhere while the origin read `fired`.
-      if (!ask) { if (PATH_M_LISTENABLES.has(e.listenable)) console.warn(`[daemon] a ${e.listenable} ask from the daemon island reads no Path M shape and drops: ${String(e.args["title"] ?? e.fromUri ?? "")} fields ${Object.keys((e.args["fields"] as Record<string, unknown> | undefined) ?? {}).join(",")}`); return; }
-      try { daemonVm.placeVerb(ask); } catch (err) { if (!(err instanceof DaemonRestarting)) throw err; console.log("[daemon] a Path M answer dropped: the island restarts"); }
+      if (!ask) { if (NOI_LISTENABLES.has(e.listenable)) console.warn(`[daemon] a ${e.listenable} ask from the daemon island reads no noi shape and drops: ${String(e.args["title"] ?? e.fromUri ?? "")} fields ${Object.keys((e.args["fields"] as Record<string, unknown> | undefined) ?? {}).join(",")}`); return; }
+      try { daemonVm.placeVerb(ask); } catch (err) { if (!(err instanceof DaemonRestarting)) throw err; console.log("[daemon] a noi answer dropped: the island restarts"); }
     });
     // PAR SETTLES A PERSON'S STAGED FLOOR: the daemon island stood, so its plugin reading settles the staged floor at its Nexus.
     await (async () => {
@@ -5627,8 +5627,8 @@ async function prepareNodeBootOn(
     eventBus.subscribe<{ wikiId: string; listenable: string; payload: Record<string, string | number | boolean> }>(
       "worker.event",
       ({ listenable, payload }) => {
-        // PATH M PRESENTS AS THE WORN FACE: a crossing's one `tiddler-put` from a pool island's kilo pass carries the house that
-        // hosts it (`pathMAsk`); every other event rides as the island named it.
+        // NOI PRESENTS AS THE WORN FACE: a crossing's one `tiddler-put` from a pool island's kilo pass carries the house that
+        // hosts it (`noiAsk`); every other event rides as the island named it.
         const ask = islandEventPlaced(listenable, payload, activeAtom?.key ?? null);
         if (ask) {
           try { daemonVm.placeVerb(ask); } catch (err) { if (!(err instanceof DaemonRestarting)) throw err; console.log("[daemon] a worker event dropped: the island restarts"); }

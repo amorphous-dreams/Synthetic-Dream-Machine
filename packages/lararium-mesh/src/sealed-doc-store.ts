@@ -24,7 +24,9 @@
  *
  * THE FRESH BASE. A from-now admission opens a span on a document of present values alone. `cutFreshBase` founds
  * one from the live document, so its opened document holds its own founding change and no other, and
- * `readsAsFreshBase` refuses a base that holds more. `freshBasePort` hands the holder that cut.
+ * `readsAsFreshBase` refuses a base that holds more. `freshBasePort` hands the holder that cut. `cutCompactBase` founds the same
+ * one-change document for a compaction cut, every record carried through the one stored shape (`storedRecord`), so each body
+ * rests as a scalar: the cut loads at scalar cost, with no text history at all.
  *
  * UNKNOWN MEANS HOLD (the clear-name roster). A peer can push a document no local caller asked for and no map names yet (a
  * sibling's slot ahead of its announcement). Where the vessel hands its roster of documents named clear (`namesClear`), a
@@ -66,6 +68,8 @@ import { bearsSealedMark, namesSealedPointer, readSealedAddress, SEALED_VALUE_PO
 import { openPublished, sealPublished, type PublishedLookup } from "./published-bag-key.js";
 import { openHeld, sealHeld, type HeldRestKey } from "./held-rest-key.js";
 import type { DocumentValue, FreshBase, HolderRefusal, OpenedValue, SealedValues } from "./content-key-holder.js";
+import { plainEntries, type StoredTiddlers } from "./stored-value.js";
+import { storedRecord } from "./stored-record.js";
 
 export const SEALED_DOCUMENT_REFUSALS = [
   "session-absent",          // no session stands behind the read
@@ -1201,6 +1205,35 @@ export function cutFreshBase(live: Uint8Array): FreshBase | null {
     try {
       const frontier = [...A.getHeads(fresh)].sort();
       return { plaintext: A.save(fresh), ref: hex(sha256(utf8Bytes(["lares-fresh-base", ...frontier].join("\u0000")))), frontier };
+    } finally { A.free(fresh); }
+  } catch { return null; }
+}
+
+/**
+ * THE COMPACTION CUT: found a new document from the live one's present records, one founding change and no earlier
+ * operation, each record (tombstones included: a deletion that unshadows a lower bag stands as state) carried through
+ * `storedRecord`, so every body rests as a scalar and the cut's load pays no text history. The document's other keys carry
+ * as they stand. Null where the live bytes do not open as a document.
+ */
+export function cutCompactBase(live: Uint8Array): (FreshBase & { readonly records: number; readonly tombstones: number }) | null {
+  try {
+    const { rest, entries } = withLoaded(live, (doc) => {
+      const { tiddlers, ...others } = A.toJS(doc) as { tiddlers?: StoredTiddlers } & Record<string, unknown>;
+      return { rest: others, entries: plainEntries(tiddlers) };
+    });
+    let tombstones = 0;
+    const tiddlers: Record<string, unknown> = {};
+    for (const [title, record] of entries) {
+      tiddlers[title] = storedRecord(record);
+      if (record.meta?.deleted) tombstones++;
+    }
+    const fresh = A.from({ ...rest, tiddlers } as Record<string, unknown>);
+    try {
+      const frontier = [...A.getHeads(fresh)].sort();
+      return {
+        plaintext: A.save(fresh), ref: hex(sha256(utf8Bytes(["lares-compact-base", ...frontier].join("\u0000")))), frontier,
+        records: entries.length - tombstones, tombstones,
+      };
     } finally { A.free(fresh); }
   } catch { return null; }
 }

@@ -18,7 +18,8 @@
  * the Epoch or the deletion gets lost on restart.
  */
 
-import type { Repo, AutomergeUrl } from "@lararium/mesh/automerge";
+import { automergeSave, type Repo, type AutomergeUrl } from "@lararium/mesh/automerge";
+import { cutCompactBase } from "@lararium/mesh/sealed-doc-store";
 import { plainEntries, plainRecordOrNull, ownEntry } from "@lararium/mesh/stored-value";
 import { storedRecord } from "@lararium/mesh/stored-record";
 import { type LarDoc, emptyLarDoc } from "@lararium/mesh/base-doc";
@@ -29,7 +30,7 @@ import { recipeUri } from "@lararium/mesh/lar-uris";
 import { bagStackFromRec } from "@lararium/mesh/bag-stack-from-rec";
 import { catalogEntryHalf, isVeilBagEntry } from "@lararium/mesh/catalog-view";
 import { VerbRefusal } from "@lararium/mesh/verb-refusal";
-import { COMPACT_SEALED, COMPACT_UNCATALOGUED } from "./compact-pass.js";
+import { isDeviceSlotBag, COMPACT_CUT_FAILED, COMPACT_MINT_UNNAMED, COMPACT_SEALED, COMPACT_SLOT_UNNAMED, COMPACT_UNCATALOGUED } from "./compact-pass.js";
 import type { StoredLarRecord } from "@lararium/mesh/stored-value";
 import type { VerbReactor } from "./verb-dispatcher.js";
 import type { CatalogAccessor } from "./catalog-accessor.js";
@@ -44,7 +45,34 @@ export interface EpochHandlerOptions {
   /** Poster for worker→main commands — residency-op (register-cold) + wiki-alert
    *  (reboot-pending notice to affected live islands). */
   readonly post:    ResidencyOpPost;
+  /** The daemon wiki's device slots (`wikis/daemon/<kind>`): their names rest in the vessel state, never the catalog. Absent:
+   *  a device slot refuses `bag-compact-slot-unnamed`. */
+  readonly slots?: CompactSlotPort;
 }
+
+/**
+ * A DEVICE SLOT'S NAME RESTS IN THE VESSEL STATE (`daemon-slot/<kind>/<group>`, the secret home), written by the island under
+ * the face that owns the slot. The port hands one slot's naming: what the state names now, the vessel's map hearing a new
+ * document before its first byte, and the state naming it.
+ */
+export interface CompactSlotPort {
+  /** The slot `bagUrl` names for the worn face, or null where this island cannot name it (no face seated, no vessel state). */
+  slotOf(bagUrl: string): CompactSlot | null;
+}
+export interface CompactSlot {
+  /** The wiki whose layer this slot carries: it hears the reboot alert. */
+  readonly wikiSlug: string;
+  /** The url the vessel state names for the slot now, or null. */
+  named(): Promise<string | null>;
+  /** A fresh document id, minted ahead of any byte. */
+  mintId(): string;
+  /** The vessel's map hears `documentId` as this slot's document, before its first byte rests. */
+  announce(documentId: string): void;
+  /** The vessel state names `url` as the slot's document; `prev` rides as the document it cut from. */
+  rename(url: string, prev: string): Promise<void>;
+}
+
+export { isDeviceSlotBag };
 
 /**
  * `lares bag compact <bag-url>` — snapshot-restart a single bag.
@@ -82,6 +110,8 @@ export function makeCompactBagReactor(opts: EpochHandlerOptions): VerbReactor {
   return async (args) => {
     const bagUrl = stringArg(args, "bagUrl");
     if (!bagUrl) throw new Error("args.bagUrl is required");
+    // A DEVICE SLOT CUTS THROUGH ITS OWN NAMING: the vessel state names its document, under the face that owns it.
+    if (isDeviceSlotBag(bagUrl)) return compactDeviceSlot(opts, bagUrl);
 
     // Find the oracle for the bag — the bag→doc-URL mapping is a catalog
     // registry entry, read via the accessor (access≠load), not the composite.
@@ -156,6 +186,62 @@ export function makeCompactBagReactor(opts: EpochHandlerOptions): VerbReactor {
       tombstoneCount,
       note: "old doc retained in repo; floor change syncs to islands (reconcile on next boot / F-arc live-watch); prune via OS-level means or future GC",
     };
+  };
+}
+
+/**
+ * THE DEVICE SLOT'S CUT, named before its first byte (the slot resolver's own mint law): read the slot's live document, cut a
+ * one-change base from its present records (`cutCompactBase`: every body a scalar, tombstones kept), mint the cut's id, let the
+ * vessel's map hear it, name it in the vessel state under the face that owns the slot, and only then import its bytes. Every
+ * refusal lands before anything moves; an import that fails names the slot's earlier document again. The earlier document stays
+ * in the repo, and the daemon wiki hears that its mount holds the earlier document until it reboots: a write that lands between
+ * the cut and that reboot lands on the earlier document alone, so the cut runs where no hand writes and the reboot follows.
+ */
+async function compactDeviceSlot(opts: EpochHandlerOptions, bagUrl: string) {
+  const slot = opts.slots?.slotOf(bagUrl) ?? null;
+  if (slot === null) {
+    throw new VerbRefusal(COMPACT_SLOT_UNNAMED, `${COMPACT_SLOT_UNNAMED}: ${bagUrl} names a device slot, whose document the vessel state names under the face that owns it, and this island holds no seated face's vessel state to rename it through. Nothing moved.`);
+  }
+  if (typeof (opts.repo as { import?: unknown }).import !== "function") {
+    throw new VerbRefusal(COMPACT_MINT_UNNAMED, `${COMPACT_MINT_UNNAMED}: this repo mints no document under an id named ahead, so the cut would rest before the vessel state names it. Nothing moved.`);
+  }
+  const oldDocUrl = await slot.named();
+  if (!oldDocUrl) {
+    throw new VerbRefusal(COMPACT_SLOT_UNNAMED, `${COMPACT_SLOT_UNNAMED}: the vessel state names no document for ${bagUrl}. Nothing moved.`);
+  }
+  const oldHandle = await opts.repo.find<LarDoc>(oldDocUrl as AutomergeUrl);
+  await oldHandle.whenReady();
+  const live = oldHandle.doc();
+  const cut = live ? cutCompactBase(automergeSave(live)) : null;
+  if (cut === null) {
+    throw new VerbRefusal(COMPACT_CUT_FAILED, `${COMPACT_CUT_FAILED}: ${bagUrl}'s document (${oldDocUrl}) did not open to a cut. Nothing moved.`);
+  }
+  const documentId = slot.mintId();
+  const newDocUrl = `automerge:${documentId}`;
+  slot.announce(documentId);
+  await slot.rename(newDocUrl, oldDocUrl);
+  try {
+    const handle = (opts.repo as unknown as { import(bytes: Uint8Array, o: { docId: string }): { whenReady?(): Promise<void> } }).import(cut.plaintext, { docId: documentId });
+    await handle.whenReady?.();
+    await (opts.repo as unknown as { flush?(ids?: string[]): Promise<void> }).flush?.([documentId]);
+  } catch (e) {
+    await slot.rename(oldDocUrl, newDocUrl).catch(() => undefined);
+    throw e;
+  }
+  opts.post(mkDaemonWikiAlert({
+    wikiSlug: slot.wikiSlug,
+    message:  `Slot "${bagUrl}" was compacted (${oldDocUrl} -> ${newDocUrl}) — reboot "${slot.wikiSlug}" to load the cut.`,
+    cause: "bag-compact",
+  }));
+  return {
+    bagUrl,
+    oldDocUrl,
+    newDocUrl,
+    alertedWikis: [slot.wikiSlug],
+    tiddlerCount: cut.records,
+    tombstoneCount: cut.tombstones,
+    road: "device-slot",
+    note: "the vessel state names the cut; the earlier document stays in the repo; the daemon wiki loads the cut at its next boot, and a write that lands before that boot lands on the earlier document alone: reboot before any hand writes",
   };
 }
 

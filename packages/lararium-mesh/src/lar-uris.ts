@@ -620,28 +620,28 @@ export function islandEventAsk(listenable: string, payload: Record<string, unkno
   return { verb: payload["verb"], args: verbArgsFromPayload(payload), requestedBy: typeof payload["requestedBy"] === "string" ? payload["requestedBy"] : listenable, listenable, ...(typeof payload["fromUri"] === "string" ? { fromUri: payload["fromUri"] } : {}), origin };
 }
 
-/** The listenables Path M's crossing fires under (`@lararium/tw5` papalohe-cross.ts): the msg's crossing, and its arrival's answer home. */
-export const PATH_M_LISTENABLES: ReadonlySet<string> = new Set(["papalohe-cross", "papalohe-arrived"]);
+/** The listenables the noi crossing fires under (`@lararium/tw5` papalohe-cross.ts): the msg's crossing, and its arrival's answer home. */
+export const NOI_LISTENABLES: ReadonlySet<string> = new Set(["papalohe-cross", "papalohe-arrived"]);
 /** The msg fields a crossing carries by its shape (`@lararium/tw5` papalohe-cross.ts `CARRIED`, and the origin's `from-space`). */
-const PATH_M_FIELDS: ReadonlySet<string> = new Set(["msg-from", "msg-to", "listenable", "subscribable", "caused-by", "from-space"]);
+const NOI_FIELDS: ReadonlySet<string> = new Set(["msg-from", "msg-to", "listenable", "subscribable", "caused-by", "from-space"]);
 /**
  * THE CARRY CROSSES WHOLE (codex.hears.its-hum): a crossing carries its wire's `carry` beside the shape (a one-shot msg's `note` and
  * `about`, a standing wire's own fields), so the shape reads any plain field name a msg may carry. These name no carry: the fields
  * papalohe-cross.ts keeps home (the title and text, `place`, the pass's receipts, the clock stamps, `bag`), and the fields that
  * would make a msg record act in the far wiki (`tags`, `type`, `list`, a draft's). A plain name reads lowercase, hyphen-joined.
  */
-const PATH_M_NO_CARRY: ReadonlySet<string> = new Set(["title", "text", "place", "fired", "crossed", "unreached", "answered", "unanswered", "created", "modified", "revision", "bag", "tags", "type", "list", "draft-of", "draft-title"]);
+const NOI_NO_CARRY: ReadonlySet<string> = new Set(["title", "text", "place", "fired", "crossed", "unreached", "answered", "unanswered", "created", "modified", "revision", "bag", "tags", "type", "list", "draft-of", "draft-title"]);
 const PLAIN_FIELD = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/;
 /** A crossing's field: the shape's own, or a plain carry. An answer home carries `crossed` alone (its receipt). */
-const crossingField = (k: string): boolean => PATH_M_FIELDS.has(k) || (PLAIN_FIELD.test(k) && !PATH_M_NO_CARRY.has(k));
+const crossingField = (k: string): boolean => NOI_FIELDS.has(k) || (PLAIN_FIELD.test(k) && !NOI_NO_CARRY.has(k));
 
 /**
- * THE CROSSING PRESENTS AS THE HOUSE THAT CARRIES IT (Path M, lar:///ha.ka.ba/lares/api/pono/reaction-graph#/yin-collapse-target).
+ * THE CROSSING PRESENTS AS THE HOUSE THAT CARRIES IT (noi, lar:///ha.ka.ba/lares/api/pono/reaction-graph#/yin-collapse-target).
  * A pool island's kilo `wire` pass fires one `tiddler-put` per crossing, and the island event carries no presenter: read bare, its
  * listenable stood as the presenter, which no verifier answers, so the far record never landed and nothing said so. The vessel
- * that hosts the island carries the crossing under its worn face: this reads the ask as Path M's ONE shape (its listenable, the
+ * that hosts the island carries the crossing under its worn face: this reads the ask as noi's ONE shape (its listenable, the
  * verb `tiddler-put`, a `recipe`, a papalohe msg title, and the msg fields alone) and answers it presented by `presenter`, ON THE
- * VESSEL'S OWN CHANNEL (`origin: "channel"`); any other ask answers null, and rides as before.
+ * VESSEL'S OWN CHANNEL (`origin: "channel"`); any other ask answers null, and rides as the island named it.
  *
  * THE CHANNEL, NOT THE CONTENT. The daemon's content fence lets the mounted face wear a verb only off the vessel's own channel or
  * a person's surface act: a `content` ask naming the worn face reads as an unsigned synced claim and refuses
@@ -649,8 +649,8 @@ const crossingField = (k: string): boolean => PATH_M_FIELDS.has(k) || (PLAIN_FIE
  * far record never did). The vessel reads the crossing's narrow shape here, so the place it makes is its own act; the island's
  * fire stays a content event, and no other content ask gains the channel.
  */
-export function pathMAsk(ask: ReturnType<typeof islandEventAsk>, presenter: string): NonNullable<ReturnType<typeof islandEventAsk>> | null {
-  if (ask === null || !PATH_M_LISTENABLES.has(ask.listenable) || ask.verb !== "tiddler-put" || ask.origin !== "content" || presenter === "") return null;
+export function noiAsk(ask: ReturnType<typeof islandEventAsk>, presenter: string): NonNullable<ReturnType<typeof islandEventAsk>> | null {
+  if (ask === null || !NOI_LISTENABLES.has(ask.listenable) || ask.verb !== "tiddler-put" || ask.origin !== "content" || presenter === "") return null;
   const args = ask.args as Record<string, unknown>;
   const { recipe, title, fields } = args;
   if (Object.keys(args).some((k) => k !== "recipe" && k !== "title" && k !== "fields")) return null;
@@ -663,12 +663,12 @@ export function pathMAsk(ask: ReturnType<typeof islandEventAsk>, presenter: stri
 }
 
 /**
- * THE ONE READING EVERY VESSEL GIVES A POOL ISLAND'S EVENT: the ask `islandEventAsk` reads, with Path M's crossing presented as the
- * worn face (`0x<atom key>`, `pathMAsk`). The node vessel and the browser vessel both place what this answers, so a crossing a
+ * THE ONE READING EVERY VESSEL GIVES A POOL ISLAND'S EVENT: the ask `islandEventAsk` reads, with the noi crossing presented as the
+ * worn face (`0x<atom key>`, `noiAsk`). The node vessel and the browser vessel both place what this answers, so a crossing a
  * browser-booted island fires lands at the far space as it does from a node, and reads `crossed` there, never `fired` alone.
  * A vessel that wears no face (`wornAtomKey` null) places the ask as the island named it.
  */
 export function islandEventPlaced(listenable: string, payload: Record<string, unknown>, wornAtomKey: string | null | undefined): ReturnType<typeof islandEventAsk> {
   const read = islandEventAsk(listenable, payload as Parameters<typeof islandEventAsk>[1]);
-  return pathMAsk(read, wornAtomKey ? `0x${wornAtomKey.replace(/^0x/, "")}` : "") ?? read;
+  return noiAsk(read, wornAtomKey ? `0x${wornAtomKey.replace(/^0x/, "")}` : "") ?? read;
 }

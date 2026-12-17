@@ -33,7 +33,8 @@ import {
   cmdBagList, cmdBagShow, cmdBagDeclare, cmdBagHome, cmdBagRepo, bagLifecycle,
 } from "./bag-declare-cmd.js";
 import { cmdCas } from "./cas.js";
-import { summaryOutput } from "../verb-result.js";
+import { readVerbOutcome, summaryOutput } from "../verb-result.js";
+import { compactProposalTitle } from "@lararium/tw5/compact-pass";
 import { runVerb, verbFailure } from "../verb-call.js";
 import { exitFor } from "../render.js";
 import { cmdShare } from "./share-cmd.js";
@@ -46,7 +47,48 @@ import type { ParsedArgs } from "../parse-args.js";
  *  house is RESERVED for the monotone fencing frontier a grant binds to. A compaction CUTS history and
  *  fences nobody, so it carries the qualifier and leaves the bare word to the fence
  *  (lar:///ha.ka.ba/lararium/mesh/epoch-binding-surfaces#/the-five). */
-export async function cmdBagCompact(args: ParsedArgs): Promise<number> {
+/**
+ * THE HAND ANSWERS THE PROPOSAL IT GRANTED. Agathodaemon's compaction pass stands one proposal per bag over the line
+ * (`lar:///ha.ka.ba/shrine/sprite/agathodaemon/compact/<bag key>`, the herm's), and the operator's `lares bag compact <bag>`
+ * grants it. The cut that lands lays `answer: compacted <new doc>` on the standing proposal; a cut the vessel refused by name
+ * lays `answer: refused <name>`. A bag no proposal stands for answers nothing there: the hand never founds a proposal.
+ */
+export interface CompactAnswerDoor {
+  /** Does a proposal stand at `title`? */
+  standing(title: string): Promise<boolean>;
+  /** Lay `answer` on it, every other field as it stood. */
+  lay(title: string, answer: string): Promise<void>;
+}
+
+/** The answer one compaction outcome lays: the cut's new document, or the refusal's own name. Pure. */
+export function compactAnswerOf(outcome: { readonly newDocUrl: string } | { readonly error: string }): string {
+  if ("newDocUrl" in outcome) return `compacted ${outcome.newDocUrl}`;
+  const name = /^\s*([a-z][a-z0-9-]*):/.exec(outcome.error)?.[1];
+  return `refused ${name ?? "compact-failed"}`;
+}
+
+/** Lay the outcome on the bag's standing proposal; answers the line it printed, or null where no proposal stands. */
+export async function layCompactAnswer(door: CompactAnswerDoor, bagUrl: string, outcome: Parameters<typeof compactAnswerOf>[0]): Promise<string | null> {
+  const title = compactProposalTitle(bagUrl);
+  if (!(await door.standing(title).catch(() => false))) return null;
+  const answer = compactAnswerOf(outcome);
+  try {
+    await door.lay(title, answer);
+    return `  answered: ${title} — ${answer}`;
+  } catch (e) {
+    return `  unanswered: ${title} — lay it by hand: lares put title=${title} recipe=herm fields='${JSON.stringify({ answer })}' (${e instanceof Error ? e.message : String(e)})`;
+  }
+}
+
+const LIVE_ANSWER_DOOR: CompactAnswerDoor = {
+  standing: async (title) => readVerbOutcome(await runVerb("tiddler-get", { recipe: "herm", title }, await vesselDid())).ok,
+  lay: async (title, answer) => {
+    const out = readVerbOutcome(await runVerb("tiddler-put", { recipe: "herm", title, fields: { answer } }, await vesselDid()));
+    if (!out.ok) throw new Error(out.error ?? "the door refused and named no reason");
+  },
+};
+
+export async function cmdBagCompact(args: ParsedArgs, answers: CompactAnswerDoor = LIVE_ANSWER_DOOR): Promise<number> {
   const bagUrl = args.positional[0];
   if (!bagUrl) {
     console.error("usage: lares bag compact <bag-url>");
@@ -67,6 +109,8 @@ export async function cmdBagCompact(args: ParsedArgs): Promise<number> {
   }
   if (r.status === "error") {
     console.error(`bag compact failed: ${r.errorMessage ?? "unknown"}`);
+    const line = await layCompactAnswer(answers, bagUrl, { error: r.errorMessage ?? "" });
+    if (line !== null) console.error(line);
     return 4;
   }
   const result = summaryOutput(r) ?? {};
@@ -77,6 +121,10 @@ export async function cmdBagCompact(args: ParsedArgs): Promise<number> {
   console.log(`  tiddlers: ${result["tiddlerCount"]}  tombstones: ${result["tombstoneCount"]}`);
   console.log(`  layer:    ${result["layerSwapped"] ? "swapped in composite" : "not mounted"}`);
   if (result["note"]) console.log(`  note:     ${result["note"]}`);
+  if (typeof result["newDocUrl"] === "string") {
+    const line = await layCompactAnswer(answers, bagUrl, { newDocUrl: result["newDocUrl"] });
+    if (line !== null) console.log(line);
+  }
   console.log("");
   return 0;
 }
@@ -85,7 +133,7 @@ type BagSubcommand = (args: ParsedArgs) => Promise<number>;
 
 const SUBCOMMANDS: Readonly<Record<string, { handler: BagSubcommand }>> = {
   "register-cold": { handler: cmdRegisterCold },
-  "compact":       { handler: cmdBagCompact },
+  "compact":       { handler: (a) => cmdBagCompact(a) },
   "cas":           { handler: async (a) => cmdCas(a) },
   // ── The LIFECYCLE half. Everything above answers a RUNTIME question (is this doc in RAM); these answer
   // what a bag IS, who may read it, where it belongs, and how to move it — the questions a bag could not

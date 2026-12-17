@@ -1,10 +1,10 @@
 /**
- * noi-lands-the-far-record — PATH M ON A REAL VESSEL: a papalohe wire in one pool wiki lands its msg in the daemon wiki, and the
+ * noi-lands-the-far-record — NOI ON A REAL VESSEL: a papalohe wire in one pool wiki lands its msg in the daemon wiki, and the
  * daemon wiki's answer home lays `crossed`, end to end (lar:///ha.ka.ba/memory/rulings/addressing-reads-as-one #Noi asks).
  *
  * The in-process crossing (`@lararium/tw5` papalohe-crossing) stands both wikis on fakes and carries the verse event by hand. Live,
  * the road runs: the `forge` island's kilo `wire` pass fires `tm-verse-event` -> the island kernel posts `IslandMsg_Event` across
- * the worker boundary -> the vessel's pool hands it to `worker.event` -> `islandEventAsk` / `pathMAsk` -> the daemon VM's
+ * the worker boundary -> the vessel's pool hands it to `worker.event` -> `islandEventAsk` / `noiAsk` -> the daemon VM's
  * `placeVerb` -> the island's `VerbDispatcher` runs `tiddler-put` on `default` -> the daemon wiki hears the arrived msg as its own
  * wave and its own `wire` pass answers home -> the same road back lays `crossed` on the origin's msg. This witness boots a real
  * founded, lit vessel with both islands and reads every link's result, never a stand-in.
@@ -16,7 +16,7 @@
  *   N2  RED: the road back. A one-shot `msg` written in `default` to a forge place (`to=lar://forge/…`, its `note` carried) lands
  *       its msg in `forge`, forge's answer lays the receipt in `default`, and default's msg reads `crossed`. Red at 0f50f6881: the
  *       daemon island fired (default read `fired`) and its out-path dropped the ask silently, since the carried `note` stood past
- *       `pathMAsk`'s shape (noi.asks.from-the-daemon), the live `lares msg` the familiar sent.
+ *       `noiAsk`'s shape (noi.asks.from-the-daemon), the live `lares msg` the familiar sent.
  */
 import { afterEach, describe, expect, test } from "vitest";
 import { EventEmitter } from "node:events";
@@ -138,7 +138,7 @@ async function until<T>(read: () => Promise<T>, pred: (v: T) => boolean, ms: num
   return last;
 }
 
-describe("noi lands the far record: Path M on a real vessel", () => {
+describe("noi lands the far record: the ask on a real vessel", () => {
   test("N1 RED: a wire in forge lands its msg in default, and default's answer lays crossed home", async () => {
     const at = await stageFounded();
     const first = await composeLit(at, "lares");
