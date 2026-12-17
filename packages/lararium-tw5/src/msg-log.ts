@@ -1,7 +1,7 @@
 /**
  * msg-log — THE MSG DOOR'S LOG GRAPH (carrier lar:///engine.msg.lands): ONE ENTITY, MANY WRITERS, ONE LOG. `lares msg` lands
  * each entry here, and kilo's wire pass delivers it as the one msg shape at the addressee's shrine (`msg-wire.ts`). A stream's
- * own breaths no longer land here: each lands as its own entry `<stream>/ah/<h8>` under the shrine (ah.lands.as-its-own-entry).
+ * own breaths land elsewhere: each lands as its own entry `<stream>/ah/<h8>` under the shrine.
  * The grammar every breath keeps reads in `breath-grammar`.
  *
  * A stream holds one Spirit's log, named by its pet alone (`lares-alpha`): every stream of a Spirit writes the Spirit's one
