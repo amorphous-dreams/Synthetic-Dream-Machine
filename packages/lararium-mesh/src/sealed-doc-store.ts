@@ -70,6 +70,7 @@ import { openHeld, sealHeld, type HeldRestKey } from "./held-rest-key.js";
 import type { DocumentValue, FreshBase, HolderRefusal, OpenedValue, SealedValues } from "./content-key-holder.js";
 import { plainEntries, type StoredTiddlers } from "./stored-value.js";
 import { storedRecord } from "./stored-record.js";
+import type { LarDoc } from "./base-doc.js";
 
 export const SEALED_DOCUMENT_REFUSALS = [
   "session-absent",          // no session stands behind the read
@@ -1218,11 +1219,11 @@ export function cutFreshBase(live: Uint8Array): FreshBase | null {
 export function cutCompactBase(live: Uint8Array): (FreshBase & { readonly records: number; readonly tombstones: number }) | null {
   try {
     const { rest, entries } = withLoaded(live, (doc) => {
-      const { tiddlers, ...others } = A.toJS(doc) as { tiddlers?: StoredTiddlers } & Record<string, unknown>;
+      const { tiddlers, ...others } = A.toJS(doc) as Partial<LarDoc> & Record<string, unknown>;
       return { rest: others, entries: plainEntries(tiddlers) };
     });
     let tombstones = 0;
-    const tiddlers: Record<string, unknown> = {};
+    const tiddlers: StoredTiddlers = {};
     for (const [title, record] of entries) {
       tiddlers[title] = storedRecord(record);
       if (record.meta?.deleted) tombstones++;
