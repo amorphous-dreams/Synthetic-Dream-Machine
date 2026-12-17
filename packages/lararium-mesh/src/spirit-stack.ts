@@ -111,6 +111,11 @@ export const ahPrefixOf = (stream: string): string => `${stream}${AH_SEGMENT}`;
 export const ahTitleOf = (stream: string, h8: string): string => `${ahPrefixOf(stream)}${h8}`;
 /** The filter a stream's entries read as, in the order they breathed: the stream's view, its card and its ewer read this group. */
 export const streamAhsFilterOf = (stream: string): string => `[prefix[${ahPrefixOf(stream)}]sort[created]]`;
+/** The stream an entry breathes in (`<stream>/ah/<h8>` -> `<stream>`); null where the title names no entry. */
+export function entryStreamOf(title: string): string | null {
+  const at = title.lastIndexOf(AH_SEGMENT);
+  return at > 0 && !title.slice(at + AH_SEGMENT.length).includes("/") && title.length > at + AH_SEGMENT.length ? title.slice(0, at) : null;
+}
 /** A stream's bearing: the one title segment its tiddler holds past its shrine. */
 export const bearingOfStream = (stream: string): string => stream.slice(stream.lastIndexOf("/") + 1);
 /** The birth fields an entry's h8 reads, in one canonical line. */

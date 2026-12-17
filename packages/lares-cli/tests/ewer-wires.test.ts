@@ -23,7 +23,11 @@ function island(): { ctx: SummonCtx; records: Map<string, Record<string, string>
       const r = records.get(title);
       return r === undefined ? {} : { tiddler: { fields: r, hash: `sha256-${JSON.stringify(r).length}` } };
     }
-    if (verb === "wiki-filter") return { titles: [...records.keys()].filter((t) => t.startsWith(`${SHRINE}/`)).sort() };
+    // The door's own answer shape: `entries` where the call names `fields`, else `titles`.
+    if (verb === "wiki-filter") {
+      const titles = [...records.keys()].filter((t) => t.startsWith(`${SHRINE}/`)).sort();
+      return a["fields"] === undefined ? { titles } : { entries: titles.map((t) => ({ title: t, fields: records.get(t) })) };
+    }
     if (verb === "tiddler-put") {
       puts.push(title);
       records.set(title, { ...(records.get(title) ?? { title }), ...(a["fields"] as Record<string, string>) });

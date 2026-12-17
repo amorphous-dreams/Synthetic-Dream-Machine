@@ -37,7 +37,7 @@
  *   `lar:///ha.ka.ba/lararium/kilo/crowding` stands, aloud, while more owed intents stay open than the bound.
  */
 import { sha256HexSync } from "@lararium/mesh/crypto";
-import { ACT_CLOSED, INTENT_SLOT, SPIRIT_PREFIX, actHeadingOf, actSlugOf, workSlotActs } from "@lararium/mesh/spirit-stack";
+import { ACT_CLOSED, INTENT_SLOT, SPIRIT_PREFIX, actHeadingOf, actSlugOf, entryStreamOf, workSlotActs } from "@lararium/mesh/spirit-stack";
 
 /** Every shrine's root; an owed intent stands under one. */
 export const SHRINE = SPIRIT_PREFIX;
@@ -191,8 +191,12 @@ export function placeOwed(owed: Fields, places: ReadonlyMap<string, Fields>): Pl
 export const wakeTextOf = (act: OwedAct): string =>
   `${act.pet} owes the act in ${act.source}, "${act.heading}" (act=${act.slug}): ${act.words}`;
 
-/** The stream an owed act wakes: the stream it stands in, or, for an act in `#/intent`, the stream its slug names. */
-export const owedStreamOf = (act: OwedAct): string => (act.stream === INTENT_SLOT ? `${act.shrine}/${act.slug}` : act.source);
+/**
+ * The stream an owed act wakes: the stream it stands in, or, for an act in `#/intent`, the stream its slug names. An act landed
+ * in an entry (`<stream>/ah/<h8>`, ah.lands.as-its-own-entry) wakes the stream that entry breathes in: an entry lands once and
+ * never takes the msg fields itself.
+ */
+export const owedStreamOf = (act: OwedAct): string => (act.stream === INTENT_SLOT ? `${act.shrine}/${act.slug}` : entryStreamOf(act.source) ?? act.source);
 
 /** The msg fields a placed owed act lands on its stream: the one msg shape, the act, what the place declares the keeper reads. */
 export function wakeFieldsOf(act: OwedAct, placed: string, place: Fields): Record<string, string> {
@@ -260,7 +264,8 @@ export function placePass(wiki: PlaceWiki, heard?: readonly string[]): PlaceAnsw
   // THE ISLAND FIRST: a source whose msg-to names another island stays whole, a crossing left for the carrier between islands.
   const crossing: string[] = [];
   const mine = (source: string): boolean => {
-    const here = msgHere(wiki.get(source)?.["msg-to"], own);
+    // An entry reads its island off the stream it breathes in.
+    const here = msgHere(wiki.get(entryStreamOf(source) ?? source)?.["msg-to"], own);
     if (!here && !crossing.includes(source)) crossing.push(source);
     return here;
   };
