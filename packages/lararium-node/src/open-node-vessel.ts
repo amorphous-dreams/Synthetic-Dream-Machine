@@ -4743,8 +4743,8 @@ async function prepareNodeBootOn(
     daemonVm.onVerbEvent((e) => {
       if (e.listenable === undefined) return;
       const ask = noiAsk({ verb: e.verb, args: e.args, requestedBy: e.listenable, listenable: e.listenable, ...(e.fromUri !== undefined ? { fromUri: e.fromUri } : {}), origin: e.origin }, activeAtom ? `0x${activeAtom.key}` : "");
-      // A CROSSING THAT MISSES THE SHAPE SAYS SO (noi.asks.from-the-daemon): a one-shot's carry once stood past it, and the ask
-      // dropped with no line anywhere while the origin read `fired`.
+      // A CROSSING THAT MISSES THE SHAPE SAYS SO: an ask reading no noi shape logs its drop, so an origin never reads `fired`
+      // over a drop no line names.
       if (!ask) { if (NOI_LISTENABLES.has(e.listenable)) console.warn(`[daemon] a ${e.listenable} ask from the daemon island reads no noi shape and drops: ${String(e.args["title"] ?? e.fromUri ?? "")} fields ${Object.keys((e.args["fields"] as Record<string, unknown> | undefined) ?? {}).join(",")}`); return; }
       try { daemonVm.placeVerb(ask); } catch (err) { if (!(err instanceof DaemonRestarting)) throw err; console.log("[daemon] a noi answer dropped: the island restarts"); }
     });
