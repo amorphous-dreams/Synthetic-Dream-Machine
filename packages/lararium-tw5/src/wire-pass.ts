@@ -10,10 +10,11 @@
  * no pointer naming it. The kilo pointer names a space's sprite passes alone. No wire stands dark.
  *
  * THE CROSSING RIDES THIS PASS: a wire whose target names an island lands its msg HERE carrying `place`, and the same pass fires
- * the one Path M verb through its `cross` port and lays `fired`. The far space's own pass hears the arrival and answers home,
- * laying `crossed` on this msg: the receipt reads arrival, never the fire (`papalohe-cross.ts`).
+ * the one Path M verb through its `cross` port and lays `fired`. The far space's own pass hears the arrival and answers home with
+ * a receipt (`<msg>/crossed`); this pass hears the receipt and lays `crossed` on its own msg: the receipt reads arrival, never the
+ * fire (`papalohe-cross.ts`).
  */
-import { arrivalAnswer, crossingAsk, VERSE_EVENT, type CrossingEvent, type SpaceOf } from "./papalohe-cross.js";
+import { arrivalAnswer, crossingAsk, msgOfReceipt, receiptTitleOf, VERSE_EVENT, type CrossingEvent, type SpaceOf } from "./papalohe-cross.js";
 import { qualifiedLarOf, realmOfRecord } from "@lararium/mesh/realm-prefix";
 
 /** The segment that seats a wire's msgs under its target instance's address. */
@@ -143,11 +144,32 @@ export function answerArrivals(wiki: WireWiki, uris: readonly string[], cross?: 
   return written;
 }
 
-/** The pass: deliver the wires of each changed `lar:` uri, and answer each arrived msg home. The msg carries no `verb` and no
- *  text, so it declares no wire and delivers nothing of its own. Answers the titles it wrote. */
+/**
+ * Lay each receipt on its msg, in this wiki's own engine: a changed receipt (`<msg>/crossed`) or a changed msg whose receipt
+ * stands, where the receipt's `crossed` names the head the msg `fired` and the msg does not yet read it. The receipt crossed as its
+ * own record, so no far write ever touches the msg (`papalohe-cross.ts` "why the receipt crosses as its own record"). Answers the
+ * titles it wrote.
+ */
+export function landReceipts(wiki: WireWiki, uris: readonly string[]): string[] {
+  const written: string[] = [];
+  for (const msgTitle of new Set(uris.map((u) => msgOfReceipt(u) ?? u))) {
+    if (!msgTitle.includes(PAPALOHE_MSG_SEGMENT)) continue;
+    const crossed = wiki.fields(receiptTitleOf(msgTitle))?.["crossed"];
+    const msg = wiki.fields(msgTitle);
+    if (typeof crossed !== "string" || crossed === "" || !msg || msg["fired"] !== crossed || msg["crossed"] === crossed) continue;
+    wiki.put({ ...msg, crossed });
+    written.push(msgTitle);
+  }
+  return written;
+}
+
+/** The pass: deliver the wires of each changed `lar:` uri, answer each arrived msg home, and lay each receipt on its msg. The msg
+ *  carries no `verb` and no text, so it declares no wire and delivers nothing of its own. Answers the titles it wrote. */
 export function wirePass(wiki: WireWiki, graph: Pick<WireGraph, "bindingsFrom">, uris: readonly string[], cross?: WireCross): string[] {
   const written: string[] = [];
   for (const uri of uris) if (uri.startsWith("lar:")) written.push(...deliverWires(wiki, graph, uri, cross));
-  written.push(...answerArrivals(wiki, uris.filter((u) => u.startsWith("lar:")), cross));
+  const lar = uris.filter((u) => u.startsWith("lar:"));
+  written.push(...answerArrivals(wiki, lar, cross));
+  written.push(...landReceipts(wiki, lar));
   return written;
 }

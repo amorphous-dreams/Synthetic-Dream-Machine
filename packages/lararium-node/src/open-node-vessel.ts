@@ -4713,6 +4713,18 @@ async function prepareNodeBootOn(
       }),
     }));
     daemonVm = daemonHolder.vm;
+    // PATH M LEAVES THE DAEMON ISLAND TOO: the daemon wiki's own kilo `wire` pass fires its crossings and its arrivals' answers home
+    // (`papalohe-arrived`, the far record standing here) as verse events, which reach this vessel on the daemon's verb OUT-path,
+    // never on `worker.event`. Unwired, each dropped silently: the far record landed and no `crossed` ever reached home
+    // (noi.lands.the-far-record). Path M's one shape places as the worn face on the vessel's own channel (`pathMAsk`), the same
+    // place a pool island's crossing takes; every other daemon verse event drops as before (this vessel projects no daemon surface
+    // whose gestures would place verbs). The holder replays this registration on every re-opened island.
+    daemonVm.onVerbEvent((e) => {
+      if (e.listenable === undefined) return;
+      const ask = pathMAsk({ verb: e.verb, args: e.args, requestedBy: e.listenable, listenable: e.listenable, ...(e.fromUri !== undefined ? { fromUri: e.fromUri } : {}), origin: e.origin }, activeAtom ? `0x${activeAtom.key}` : "");
+      if (!ask) return;
+      try { daemonVm.placeVerb(ask); } catch (err) { if (!(err instanceof DaemonRestarting)) throw err; console.log("[daemon] a Path M answer dropped: the island restarts"); }
+    });
     // PAR SETTLES A PERSON'S STAGED FLOOR: the daemon island stood, so its plugin reading settles the staged floor at its Nexus.
     await (async () => {
       const nexus = pickedNexus(floorPickOf("daemon"));
