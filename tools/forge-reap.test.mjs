@@ -298,3 +298,67 @@ test('the disk hand reads each kind alone and lays one whole gauge per kind', as
   assert.ok(put.every(([t, f]) => t.endsWith(`/disk/${f.kind}`) && !('title' in f) && 'why' in f && 'bytes' in f));
   assert.match(said.join('\n'), /build-cache · gauge unlaid \(door shut\)/);
 });
+
+// THE FORGE SHEDS ITS WEIGHT (lar:///ha.ka.ba/kina/forge-benches-never-reap): 29 merged, idle benches sat kept "body lives" because
+// each one's stream hummed (its body ended) yet carried no `returned`, and the pass read every stream without `returned` as open.
+test('a stream that hums ends its hold: a merged idle bench reaps, a bench dirty outside generated paths keeps and names itself', async () => {
+  const list = 'worktree /b/merged\0HEAD h1\0branch refs/heads/bench/p/p.lands.home\0\0worktree /b/worked\0HEAD h2\0branch refs/heads/bench/p/p.keeps.work\0\0';
+  const removed = [], lines = [];
+  const git = (args, where) => {
+    if (args[1] === 'list') return list;
+    if (args[0] === 'status') return where === '/b/worked' ? ' M tools/forge-reap.mjs\0' : ' M genesis/seed.json\0';
+    if (args[1] === 'remove') removed.push(args[3]);
+    return '';
+  };
+  const edges = () => [
+    { title: 'lar:///ha.ka.ba/shrine/spirit/p/p.lands.home', dir: '/b/merged', breath: 'hum', returned: undefined },
+    { title: 'lar:///ha.ka.ba/shrine/spirit/p/p.keeps.work', dir: '/b/worked', breath: 'cut', returned: undefined },
+  ];
+  await reap({ house: local(), cwd: '/e', sources: [{ repo: '/m', roots: ['/b'] }], git, bench: () => ({ live: false, closed: true }), edges, crest: () => [], out: x => lines.push(x) });
+  assert.deepEqual(removed, ['/b/merged']);
+  assert.match(lines.join('\n'), /\/b\/merged · reaped · /);
+  assert.match(lines.join('\n'), /\/b\/worked · kept · uncommitted work/);
+});
+
+test('an orphan bench dir (no .git, only body logs, no live body) leaves; a live one, a worktree and a dot dir stay', async () => {
+  const { mkdtempSync, mkdirSync, writeFileSync, existsSync } = await import('node:fs');
+  const { tmpdir } = await import('node:os');
+  const { join } = await import('node:path');
+  const root = mkdtempSync(join(tmpdir(), 'forge-orphans-'));
+  const dir = (name, files) => { for (const [rel, body] of Object.entries(files)) { mkdirSync(join(root, name, rel, '..'), { recursive: true }); writeFileSync(join(root, name, rel), body); } return join(root, name); };
+  const orphan = dir('bench-a-orphan', { '.lares/body-x.log': '== body start x pid=1\n== body exit x code=0 signal=none\n' });
+  const breathing = dir('bench-b-breathing', { '.lares/body-y.log': 'live' });
+  const tree = dir('bench-c-tree', { '.git': 'gitdir: /m/worktrees/c' });
+  const cache = dir('.build-cache', { 'tw5/k/files.json': '[]' });
+  const lines = [];
+  const git = (args) => (args[1] === 'list' ? '' : '');
+  await reap({ house: local(), cwd: '/e', sources: [{ repo: '/m.git', roots: [root], orphans: true }], git, bench: (b) => ({ live: b === breathing, closed: b !== breathing }), edges: () => [], out: x => lines.push(x) });
+  assert.equal(existsSync(orphan), false);
+  assert.equal(existsSync(breathing), true);
+  assert.equal(existsSync(tree), true);
+  assert.equal(existsSync(cache), true);
+  assert.match(lines.join('\n'), new RegExp(`${orphan} · removed · orphan`));
+  assert.match(lines.join('\n'), new RegExp(`${breathing} · kept · orphan dir, body lives`));
+});
+
+test('the reap entry runs through a linked tools dir (the forge runs /app/tools, a link into the checkout) and speaks', async () => {
+  const { mkdtempSync, symlinkSync } = await import('node:fs');
+  const { tmpdir } = await import('node:os');
+  const { join, dirname } = await import('node:path');
+  const { fileURLToPath } = await import('node:url');
+  const { spawnSync } = await import('node:child_process');
+  const app = mkdtempSync(join(tmpdir(), 'forge-app-'));
+  symlinkSync(dirname(fileURLToPath(import.meta.url)), join(app, 'tools'));
+  const r = spawnSync(process.execPath, [join(app, 'tools', 'forge-reap.mjs'), '--help'], { encoding: 'utf8' });
+  assert.match(r.stdout, /reap closed forge and scratch benches/);
+});
+
+test('forge sources sweep orphans; the scratch source never does', async () => {
+  const { mkdtempSync, mkdirSync } = await import('node:fs');
+  const { tmpdir } = await import('node:os');
+  const { join } = await import('node:path');
+  const house = mkdtempSync(join(tmpdir(), 'forge-house-'));
+  mkdirSync(join(house, 'realms', 'forge', 'repos', 'r.git'), { recursive: true });
+  const sources = defaultSources({ cwd: '/repo', env: { LARES_HOUSE: house }, home: '/home/x' });
+  assert.deepEqual(sources, [{ repo: join(house, 'realms', 'forge', 'repos', 'r.git'), roots: [join(house, 'forge', 'benches')], orphans: true }, { repo: '/repo', roots: ['/home/x/.lares-scratch'] }]);
+});

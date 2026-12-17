@@ -136,16 +136,24 @@ export function decide({ dirty, live, held = false, closed, landed, readable = t
   return ["reap", closed ? "body closed and head landed" : "no body, head landed"];
 }
 
-/** One wake as the reaper reads it: the bench it names and whether it came back. */
-export interface WakeHold { readonly title: string; readonly bench: string; readonly returned: string }
-export const wakeHoldOf = (fields: Fields): WakeHold => ({ title: fields["title"] ?? "", bench: fields["bench"] ?? "", returned: fields["returned"] ?? "" });
+/** One wake as the reaper reads it: the bench it names, whether it came back, and the breath it last drew. */
+export interface WakeHold { readonly title: string; readonly bench: string; readonly returned: string; readonly breath: string }
+export const wakeHoldOf = (fields: Fields): WakeHold => ({ title: fields["title"] ?? "", bench: fields["bench"] ?? "", returned: fields["returned"] ?? "", breath: fields["breath"] ?? "" });
 
-/** A wake still out (not returned) holds the bench it names, a bench beneath it, or the bench it stands beneath. Pure. */
+/**
+ * The breaths that end a stream's body: `hum` (the body rested) and `cut` (its crest landed). A body that ends clean and hums
+ * without handing words back (`returned`) still ended, so its wake releases the bench (lar:///ha.ka.ba/kina/forge-benches-never-reap:
+ * 29 landed benches sat kept "body lives" behind hummed streams that carried no `returned`).
+ */
+export const ENDED_BREATHS: ReadonlySet<string> = new Set(["hum", "cut"]);
+/** A wake that came back or whose body's breath ended. Pure. */
+export const wakeEnded = (wake: WakeHold): boolean => wake.returned !== "" || ENDED_BREATHS.has(wake.breath);
+/** A wake still out (not ended) holds the bench it names, a bench beneath it, or the bench it stands beneath. Pure. */
 export const wakeHolds = (wake: WakeHold, bench: string): boolean =>
-  wake.returned === "" && wake.bench !== "" && (samePath(wake.bench, bench) || inside(bench, wake.bench) || inside(wake.bench, bench));
-/** A returned wake names its bench's body closed. Pure. */
+  !wakeEnded(wake) && wake.bench !== "" && (samePath(wake.bench, bench) || inside(bench, wake.bench) || inside(wake.bench, bench));
+/** An ended wake names its bench's body closed. Pure. */
 export const wakeHanded = (wake: WakeHold, bench: string): boolean =>
-  wake.returned !== "" && wake.bench !== "" && (samePath(wake.bench, bench) || inside(bench, wake.bench));
+  wakeEnded(wake) && wake.bench !== "" && (samePath(wake.bench, bench) || inside(bench, wake.bench));
 
 const yes = (v: string | undefined): boolean => v === "yes" || v === "true";
 
@@ -155,7 +163,7 @@ export function benchDecision(fact: Fields, wakes: readonly WakeHold[]): { decis
   if (bench === "") return { decision: ["kept", "the fact names no bench"], open: false };
   if (fact["readable"] === "no") return { decision: ["kept", (fact["why"] ?? "").trim() || "record or tree unreadable"], open: false };
   // An open wake that names no bench could hold any bench: never guess it away.
-  const unplaced = wakes.find((w) => w.returned === "" && w.bench === "");
+  const unplaced = wakes.find((w) => !wakeEnded(w) && w.bench === "");
   if (unplaced) return { decision: ["kept", `open wake has no bench: ${unplaced.title}`], open: true };
   const open = wakes.some((w) => wakeHolds(w, bench));
   const handed = wakes.some((w) => wakeHanded(w, bench));
@@ -170,10 +178,10 @@ export function benchDecision(fact: Fields, wakes: readonly WakeHold[]): { decis
 export function proposalOf(fact: Fields, wakes: readonly WakeHold[]): Record<string, string> {
   const bench = fact["bench"] ?? "";
   const { decision, open } = benchDecision(fact, wakes);
-  const held = wakes.filter((w) => (w.bench !== "" && (wakeHolds(w, bench) || wakeHanded(w, bench))) || (w.returned === "" && w.bench === ""));
+  const held = wakes.filter((w) => (w.bench !== "" && (wakeHolds(w, bench) || wakeHanded(w, bench))) || (!wakeEnded(w) && w.bench === ""));
   const reads = [
     ...["bench", "repo", "head", "branch", "readable", "why", "dirty", "held", "body", "exit", "landed"].map((k) => `${k}=${fact[k] ?? ""}`),
-    ...held.map((w) => `wake=${w.title}|${w.bench}|${w.returned}`).sort(),
+    ...held.map((w) => `wake=${w.title}|${w.bench}|${w.returned}|${w.breath}`).sort(),
   ].join("\n");
   return {
     title: proposalTitle(bench),

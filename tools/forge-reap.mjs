@@ -2,7 +2,7 @@
 // Reap registered forge and scratch worktrees only after their recorded work closes.
 import { spawnSync } from 'node:child_process';
 import { homedir } from 'node:os';
-import { readdirSync } from 'node:fs';
+import { existsSync, readdirSync, realpathSync, rmSync } from 'node:fs';
 import { resolve, relative, isAbsolute } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { stopIfIdle } from './forge-lifecycle.mjs';
@@ -106,7 +106,8 @@ export function defaultSources({ cwd = process.cwd(), env = process.env, home = 
   const inForge = (env.LARES_FORGE_HOME ?? '').trim() !== '';
   const repos = inForge ? '/lar/realms/forge/repos' : house ? resolve(house, 'realms', 'forge', 'repos') : null;
   const benches = inForge ? '/forge/benches' : house ? resolve(house, 'forge', 'benches') : null;
-  if (repos && benches) for (const mirror of mirrorsIn(repos)) sources.push({ repo: mirror, roots: [benches] });
+  // A forge source sweeps its orphan dirs too (`orphans`); the scratch root holds the operator's own dirs, so it never does.
+  if (repos && benches) for (const mirror of mirrorsIn(repos)) sources.push({ repo: mirror, roots: [benches], orphans: true });
   sources.push({ repo: cwd, roots: [resolve(home, '.lares-scratch')] });
   return sources;
 }
@@ -221,8 +222,39 @@ export async function reap({ cwd = process.cwd(), sources = defaultSources({ cwd
     } catch (e) { result[0] = 'kept'; result[1] = e.message.replace(/\s+/g, ' '); }
     out(`${tree.worktree} · ${result[0]} · ${result[1]}`);
   }
+  await sweepOrphans({ sources, listed, bench, held, lock, out });
   if (edgeError) out(`wake records unread (${edgeError.replace(/\s+/g, ' ')}); body logs decided alone`);
   return count;
+}
+/**
+ * THE ORPHAN DIR LEAVES (lar:///ha.ka.ba/kina/forge-benches-never-reap): a bench dir under a forge root that holds no `.git` names
+ * no worktree of any mirror, so no worktree list ever reaps it; where no body breathes in it and no cut of this forge claims it,
+ * it leaves whole. The mirror's lock covers each removal, and the `.git` read runs again under it, since a cut makes its dir
+ * (mkdtemp) and adds the worktree under that same lock. Dot dirs (the build cache) stay. Each dir speaks one line.
+ */
+export async function sweepOrphans({ sources, listed, bench = readBench, held = () => false, lock = (_repo, work) => work(), out = console.log }) {
+  const swept = new Set();
+  for (const { repo, roots, orphans } of sources) {
+    if (!orphans || !listed.has(repo)) continue;
+    for (const root of roots) {
+      if (swept.has(resolve(root))) continue;
+      swept.add(resolve(root));
+      let names;
+      try { names = readdirSync(root, { withFileTypes: true }).filter(e => e.isDirectory() && !e.name.startsWith('.')).map(e => e.name).sort(); }
+      catch { continue; }
+      for (const name of names) {
+        const dir = resolve(root, name);
+        if (existsSync(resolve(dir, '.git'))) continue;
+        try {
+          const body = bench(dir);
+          if (body.live) { out(`${dir} · kept · orphan dir, body lives`); continue; }
+          if (held(dir, body)) { out(`${dir} · kept · orphan dir, cut by this forge, body not yet logged`); continue; }
+          const gone = await lock(repo, async () => { if (existsSync(resolve(dir, '.git'))) return false; rmSync(dir, { recursive: true, force: true }); return true; });
+          if (gone) out(`${dir} · removed · orphan: no worktree, no live body`);
+        } catch (e) { out(`${dir} · kept · orphan dir unremoved (${e.message.replace(/\s+/g, ' ')})`); }
+      }
+    }
+  }
 }
 // After the reap, a forge with no open edge rests: the decision lives in stopIfIdle, the doors stand host-side.
 export async function reapThenRest({ forge, doors, ...rest } = {}) {
@@ -230,7 +262,9 @@ export async function reapThenRest({ forge, doors, ...rest } = {}) {
   const rested = doors ? await stopIfIdle(forge, doors) : { decision: 'no doors' };
   return { count, rested };
 }
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+// The forge runs this entry through /app/tools, a link into the checkout bind: argv names the link and import.meta.url the file it
+// reaches, so the entry compares real paths (a plain compare once read false there, and the reap exited silent).
+if (process.argv[1] !== undefined && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
   // The entry hands the sweep to forge-launch (its mirror lock, its held claims). No top-level await: forge-launch imports this
   // module, so the entry waits until this module has finished evaluating, or the two would wait on each other.
   if (process.argv.slice(2).includes('--help')) console.log('Run node tools/forge-reap.mjs from the repository to reap closed forge and scratch benches.');

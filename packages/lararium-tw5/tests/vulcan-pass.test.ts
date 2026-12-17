@@ -38,6 +38,15 @@ describe("the decision a bench's recorded state makes", () => {
     expect(benchDecision(fact("/b/x"), [hold("w", "/b/xy")]).open).toBe(false);
   });
 
+  test("a wake whose body hummed or whose crest cut ends its hold, though it carries no returned (forge-benches-never-reap)", () => {
+    for (const breath of ["hum", "cut"]) {
+      const ended = wakeHoldOf({ title: `${STREAMS}w`, subscribable: "om", breath, bench: "/b/x" });
+      expect(benchDecision(fact("/b/x", { body: "none" }), [ended])).toEqual({ decision: ["reap", "body closed and head landed"], open: false });
+      expect(benchDecision(fact("/b/y"), [{ ...ended, bench: "" }]).decision[0]).toBe("reap");
+    }
+    expect(benchDecision(fact("/b/x", { body: "none" }), [wakeHoldOf({ title: `${STREAMS}w`, subscribable: "om", breath: "ah", bench: "/b/x" })]).decision).toEqual(["kept", "body lives"]);
+  });
+
   test("an open wake naming no bench could hold any bench: never guessed away", () => {
     expect(benchDecision(fact("/b/x"), [hold("lost", "")]).decision).toEqual(["kept", `open wake has no bench: ${STREAMS}lost`]);
     expect(benchDecision(fact("/b/x"), [hold("back", "", "2026-12-15")]).decision[0]).toBe("reap");
