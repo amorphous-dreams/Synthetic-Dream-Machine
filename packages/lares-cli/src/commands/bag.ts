@@ -197,7 +197,7 @@ export async function cmdBagCensus(args: ParsedArgs, run: typeof runVerb = runVe
 }
 
 /** One road's reading in the `bag-load-measure` answer (`@lararium/node` `RoadReading`). */
-interface RoadRow {
+interface RoadReading {
   readonly road: string; readonly ok: boolean; readonly raisedBytes?: number; readonly saveRaisedBytes?: number; readonly compressedBytes?: number;
   readonly ms?: number; readonly saveMs?: number; readonly maxRssBytes?: number; readonly calls?: number; readonly ops?: number; readonly changes?: number; readonly fell?: string;
 }
@@ -219,7 +219,7 @@ export function loadMeasureLines(answer: Record<string, unknown>): string[] {
     out.push(`    rest:   ${mb(Number(d["bytes"] ?? 0))} · ${sh["snapshots"]} snapshot key(s) ${mb(Number(sh["snapshotBytes"] ?? 0))} · ${sh["incrementals"]} incremental key(s) ${mb(Number(sh["incrementalBytes"] ?? 0))}`);
     out.push(`    chunks: document ${chunks["document"] ?? 0} (${mb(cb["document"] ?? 0)}) · change ${chunks["change"] ?? 0} (${mb(cb["change"] ?? 0)}) · compressed-change ${chunks["compressed-change"] ?? 0} (${mb(cb["compressed-change"] ?? 0)})${(chunks["unknown"] ?? 0) > 0 ? ` · unframed ${chunks["unknown"]}` : ""} · largest ${mb(Number(sh["largestChunkBytes"] ?? 0))}`);
     out.push(`    road         raise       time      calls  peak-rss   ops / changes`);
-    for (const r of (d["roads"] as RoadRow[] | undefined) ?? []) {
+    for (const r of (d["roads"] as RoadReading[] | undefined) ?? []) {
       if (!r.ok) { out.push(`    ${r.road.padEnd(10)}  fell: ${r.fell ?? "?"}`); continue; }
       const extra = r.road === "fold" ? `  · save +${mb(r.saveRaisedBytes ?? 0)} in ${r.saveMs ?? 0}ms → ${mb(r.compressedBytes ?? 0)} compressed` : "";
       out.push(`    ${r.road.padEnd(10)} ${mb(r.raisedBytes ?? 0).padStart(9)} ${`${((r.ms ?? 0) / 1000).toFixed(1)}s`.padStart(8)} ${String(r.calls ?? 0).padStart(9)} ${mb(r.maxRssBytes ?? 0).padStart(9)}   ${r.ops ?? 0} / ${r.changes ?? 0}${extra}`);

@@ -60,7 +60,7 @@ export async function freshRite(head: string, d: FreshDeps): Promise<FreshAnswer
   const digest = await d.digest().catch(() => null);
   if (digest === null) return null;
   if (d.stampOf(d.running) === digest) return null;
-  d.say(`kūkulu: the code this rite runs (${d.running}) was built from other source than ${short(head)} holds, so the host CLI builds from the head (\`pnpm run build:host\`) and the rite runs again from it`);
+  d.say(`kūkulu: the code this rite runs (${d.running}) came from other source than ${short(head)} holds, so the host CLI builds from the head (\`pnpm run build:host\`) and the rite runs again from it`);
   const code = await d.build().catch(() => 1);
   if (code !== 0) return { act: "stop", line: `the host CLI built from ${short(head)} failed (exit ${code}; above), so the rite stops before anything spends or moves: the rite never raises ${short(head)} on the code of an older release` };
   // THE TREE STAMPED FOR THE HEAD: the release just cut (the hand's and the operator's `lares`), else the checkout's own build (a

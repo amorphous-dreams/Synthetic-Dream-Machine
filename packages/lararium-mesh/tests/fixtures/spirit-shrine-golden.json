@@ -98,8 +98,8 @@
  ],
  "conflictStanza": "!! conflict · #/kulana: two instances wrote this slot whole at once; settle it by writing the slot whole under its digest\n\n''c#3 wrote:''\n\nthree\n\n''a#1 wrote:''\n\none\n\n''b wrote:''\n\ntwo\n\n!! end conflict",
  "starterText": {
-  "sha256": "376bcf6e0950209e450834c580a7b7e6a62f7969a435406b770ec7d60da4c1bb",
-  "length": 1090
+  "sha256": "2c54edc3290d4c75c26aeb8a5995b8e931966134961cd6776123a8bcf4471d57",
+  "length": 1539
  },
  "shrineSlots": [
   [
