@@ -20,6 +20,8 @@
  * lays in `place` for the same end. A word the ruling never stands (`lar` as owner, a stacked prefix, a dotted slug) refuses by name.
  */
 import { ISLAND_WORD, type IslandBook } from "@lararium/mesh/spirit-summons";
+/** A handle petname as a `<who>@<slug>` word speaks it (who-at-island): one lowercase word, no colon (a session form's `alias:grant` reads as none). */
+const HANDLE_WORD = /^[a-z][a-z0-9-]{0,62}$/;
 import { readQualifiedLar } from "@lararium/mesh/realm-prefix";
 
 /** The params a call sends once an absolute title reads hostless, or the refusal that names why it cannot. */
@@ -41,8 +43,12 @@ export function realmTitleOf(title: unknown): { readonly island: string; readonl
   const read = readQualifiedLar(title);
   if (!read.ok) return read.refusal in NEVER_STANDS ? { never: `${read.refusal} (${NEVER_STANDS[read.refusal]})` } : null;
   const { owner, who, slug, path, fragment } = read.lar;
-  if (slug === null || who !== null || (owner === null && !ISLAND_WORD.test(slug))) return null;
-  return { island: owner === null ? slug : `${owner}:${slug}`, title: `lar:///${path}${fragment === null ? "" : `#${fragment}`}` };
+  // A speaker's session form (`lar://alias:grant@host/…`) names a turn's speaker, never an island: it reads as none.
+  if (slug === null || (who !== null && !HANDLE_WORD.test(who)) || (owner === null && who === null && !ISLAND_WORD.test(slug))) return null;
+  // `<who>@<slug>` (who-at-island): the space as the handle the reader's handle book binds `who` to names it; the book's handle
+  // labels answer the word.
+  const word = `${who === null ? "" : `${who}@`}${slug}`;
+  return { island: owner === null ? word : `${owner}:${word}`, title: `lar:///${path}${fragment === null ? "" : `#${fragment}`}` };
 }
 
 const blank = (v: unknown): boolean => v === undefined || v === null || v === "";

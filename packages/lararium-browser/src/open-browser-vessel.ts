@@ -55,7 +55,7 @@ import type { DocHandle, AutomergeUrl, PeerId } from "@automerge/automerge-repo"
 import { emptyLarDoc, ENGINE_CORE_ID, tiddlerText, type LarDoc } from "@lararium/mesh/base-doc";
 import { storedLarRecord } from "@lararium/mesh/stored-record";
 import { cosignPortWitness, WARD_WITNESS_CLOSED } from "@lararium/mesh/ward-cosign-gate";
-import { CATALOG_DOC_URI, DAEMON_BAG_ID, BAG_IDS, islandEventAsk } from "@lararium/mesh/lar-uris";
+import { CATALOG_DOC_URI, DAEMON_BAG_ID, BAG_IDS, islandEventPlaced } from "@lararium/mesh/lar-uris";
 import { handActOf } from "@lararium/mesh/hand-refusal";
 import { resolveRecipePluginCids } from "@lararium/mesh/surface-recipe-door";
 import { offeringAnnouncesFromDoc } from "@lararium/mesh/offering-announce";
@@ -2895,7 +2895,9 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
             wikiSense.acceptFrame(_id, msg.payload);
             return;
           }
-          const ask = islandEventAsk(msg.listenable, msg.payload);
+          // PATH M PRESENTS AS THE WORN FACE here too (`islandEventPlaced`, the node vessel's one reading): a crossing a
+          // browser-booted island fires lands at the far space and reads `crossed`, never `fired` alone.
+          const ask = islandEventPlaced(msg.listenable, msg.payload, bootedAtomKey);
           if (ask) {
             try { daemon.placeVerb(ask); } catch (err) { if (!(err instanceof DaemonRestarting)) throw err; console.log("[daemon] a worker event dropped: the island restarts"); }
           }

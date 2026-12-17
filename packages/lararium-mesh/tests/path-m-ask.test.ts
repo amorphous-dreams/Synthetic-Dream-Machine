@@ -5,7 +5,7 @@
  * reads null and rides as before.
  */
 import { describe, expect, test } from "vitest";
-import { islandEventAsk, pathMAsk, LARES_VERB_ARGS_WIRE_FIELD } from "../src/lar-uris.js";
+import { islandEventAsk, islandEventPlaced, pathMAsk, LARES_VERB_ARGS_WIRE_FIELD } from "../src/lar-uris.js";
 
 const WORN = `0x${"ab".repeat(32)}`;
 const MSG = "lar:///ha.ka.ba/shrine/spirit/iris-sprite-awakens/msg/fold/19858073a87123";
@@ -29,5 +29,29 @@ describe("pathMAsk: the crossing presents as the house that carries it", () => {
     expect(pathMAsk(event("papalohe-cross", { ...crossing, bag: "lar:///ha.ka.ba/bags/floor" }), WORN)).toBeNull();
     expect(pathMAsk(event("papalohe-cross", crossing), "")).toBeNull();
     expect(pathMAsk(null, WORN)).toBeNull();
+  });
+});
+
+describe("islandEventPlaced: every vessel places an island event through one reading (island.book.wires-what-stands)", () => {
+  const payload = (listenable: string, args: Record<string, unknown>) =>
+    [listenable, { uri: MSG, origin: "content", verb: "tiddler-put", fromUri: MSG, [LARES_VERB_ARGS_WIRE_FIELD]: JSON.stringify(args) }] as const;
+  test("RED WITHOUT: the browser vessel placed `islandEventAsk` bare, so a browser-booted crossing presented as its listenable", () => {
+    expect(islandEventAsk(...payload("papalohe-cross", crossing))?.requestedBy).toBe("papalohe-cross");
+  });
+  test("a crossing presents as the worn face's atom, bare or 0x-spelt; a vessel wearing no face places it as the island named it", () => {
+    const bare = "ab".repeat(32);
+    expect(islandEventPlaced(...payload("papalohe-cross", crossing), bare)?.requestedBy).toBe(WORN);
+    expect(islandEventPlaced(...payload("papalohe-cross", crossing), WORN)?.requestedBy).toBe(WORN);
+    expect(islandEventPlaced(...payload("papalohe-cross", crossing), null)?.requestedBy).toBe("papalohe-cross");
+    expect(islandEventPlaced(...payload("Lit", crossing), bare)?.requestedBy).toBe("Lit");
+  });
+  test("both vessels place through it: the browser and the node read the one helper, never `islandEventAsk` bare", async () => {
+    const { readFileSync } = await import("node:fs");
+    const browser = readFileSync(new URL("../../lararium-browser/src/open-browser-vessel.ts", import.meta.url), "utf8");
+    const node = readFileSync(new URL("../../lararium-node/src/open-node-vessel.ts", import.meta.url), "utf8");
+    for (const src of [browser, node]) {
+      expect(src).toMatch(/islandEventPlaced\(/);
+      expect(src).not.toMatch(/islandEventAsk\(/);
+    }
   });
 });
