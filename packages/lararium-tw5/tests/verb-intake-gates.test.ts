@@ -22,7 +22,7 @@ function gate(): { wait: Promise<void>; open: () => void } {
 function stand(registry: VerbTable, answers: CompositeStore = memoryAnswerStore()) {
   const dispatcher = new VerbDispatcher({ daemon: new CompositeStore(), answers, registry });
   dispatcher.start();
-  const place = (verb: string, requestId: string, args: Record<string, unknown> = {}, more: { effectKey?: string; requestedBy?: string } = {}) =>
+  const place = (verb: string, requestId: string, args: Record<string, unknown> = {}, more: { effectKey?: string; requestedBy?: string; listenable?: string } = {}) =>
     dispatcher.placeVerb({ verb, args, requestedBy: "did:key:test", requestId, ...more });
   return { dispatcher, answers, place };
 }
@@ -57,6 +57,69 @@ describe("the order law", () => {
     await settle();
     expect(started).toEqual(["a", "b"]);
     hold.open();
+  });
+});
+
+describe("noi's crossings of one title land in the order they fired", () => {
+  const MSG = "lar:///ha.ka.ba/shrine/spirit/x/msg/fold/1";
+  /** A put whose first run (head `h1`) waits past its start, as a cold capability check does, then lands whole. */
+  function landing() {
+    const cold = gate();
+    const started: string[] = [];
+    const stands = new Map<string, string>();
+    const registry = new VerbTable();
+    registry.register("tiddler-put", async (args, ctx) => {
+      started.push(ctx.invocation.requestId);
+      const { recipe, title, fields } = args as { recipe: string; title: string; fields: Record<string, string> };
+      if (fields["caused-by"] === "h1") await cold.wait;
+      if (fields["caused-by"] === "fails") throw new Error("cap-denied: the crossing refused");
+      stands.set(`${recipe} ${title}`, fields["caused-by"]!);
+      return {};
+    });
+    return { registry, cold, started, stands };
+  }
+  const cross = (head: string, title = MSG, recipe = "default") => ({ recipe, title, fields: { "caused-by": head } });
+  const noi = { listenable: "papalohe-cross" };
+
+  test("RED WITHOUT: a slow older head never lands over the newer one", async () => {
+    const { registry, cold, stands } = landing();
+    const { place } = stand(registry);
+    place("tiddler-put", "older", cross("h1"), noi);
+    place("tiddler-put", "newer", cross("h2"), noi);
+    await settle();
+    cold.open();
+    await settle();
+    expect(stands.get(`default ${MSG}`)).toBe("h2");
+  });
+
+  test("another title, another space and a put that rides no crossing wait on none of it", async () => {
+    const { registry, cold, started } = landing();
+    const { place } = stand(registry);
+    place("tiddler-put", "older", cross("h1"), noi);
+    place("tiddler-put", "newer", cross("h2"), noi);
+    place("tiddler-put", "other-title", cross("h2", `${MSG}2`), noi);
+    place("tiddler-put", "other-space", cross("h2", MSG, "forge"), noi);
+    place("tiddler-put", "plain", cross("h2"));
+    await settle();
+    expect(started.sort()).toEqual(["older", "other-space", "other-title", "plain"]);
+    cold.open();
+    await settle();
+    expect(started).toContain("newer");
+  });
+
+  test("a crossing that fails, or that its caller withdraws, frees the next", async () => {
+    const { registry, cold, started, stands } = landing();
+    const { place, dispatcher } = stand(registry);
+    place("tiddler-put", "older", cross("h1"), noi);
+    place("tiddler-put", "fails", cross("fails"), noi);
+    place("tiddler-put", "gone", cross("h3"), noi);
+    place("tiddler-put", "last", cross("h4"), noi);
+    await settle();
+    dispatcher.withdraw("gone");
+    cold.open();
+    await settle();
+    expect(started).toEqual(["older", "fails", "last"]);
+    expect(stands.get(`default ${MSG}`)).toBe("h4");
   });
 });
 
