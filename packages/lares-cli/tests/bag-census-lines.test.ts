@@ -49,7 +49,7 @@ describe("lares bag census prints the ranking", () => {
     expect(asked).toEqual([["bag-census", { bagUrl: ANSWER.bagUrl, top: "all" }]]);
     expect(out.some((l) => l.includes("shrine/spirit/x/stream"))).toBe(true);
     out.length = 0;
-    await cmdBagCensus({ command: "bag", positional: [ANSWER.bagUrl], options: { json: "true" }, flags: new Set() } as never, run, DID);
+    await cmdBagCensus({ command: "bag", positional: [ANSWER.bagUrl], options: {}, flags: { json: true } } as never, run, DID);
     expect(JSON.parse(out.join("\n")).ranked).toHaveLength(2);
   });
 

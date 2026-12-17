@@ -197,7 +197,7 @@ import { seatRepoWear } from "@lararium/mesh/repo-wear";
 import { SessionTable, sessionBinding } from "@lararium/mesh/session-contract";
 import { protectedDocGuard } from "@lararium/mesh/protected-doc-guard";
 import { islandPeersOf, wikiIslandPeersOf, watchDocumentLoads } from "@lararium/mesh/island-repo-door";
-import { engineRaiseLedger, makeEngineRaiseLedger, markRepoStorageActs, seatEngineRaiseLedger } from "@lararium/mesh/engine-raise-ledger";
+import { engineRaiseLedger, makeEngineRaiseLedger, markRepoStorageActs, seatEngineRaiseLedger, watchEngineSteps } from "@lararium/mesh/engine-raise-ledger";
 import { loadRoadsOf, measureLoadRoads, LOAD_BUNDLE, type RestPart } from "./load-measure.js";
 import { loadBillBook, type BillPlace } from "@lararium/mesh/load-bill";
 import { isBagId } from "@lararium/mesh/lar-uris";
@@ -1963,6 +1963,10 @@ async function prepareNodeBootOn(
   // reads), act by act, and `bag-load-measure` reads it. One per isolate: a ledger already seated keeps its seat.
   if (engineRaiseLedger() === null) seatEngineRaiseLedger(makeEngineRaiseLedger());
   markRepoStorageActs(repo);
+  // Between the acts, each engine call that grows the memory names itself and its callers (`watchEngineSteps`).
+  const stepProbe = A.init<unknown>();
+  watchEngineSteps(stepProbe);
+  A.free(stepProbe);
   const loadBill = loadBillBook({ place: billPlace, log: (line) => console.warn(line) });
   // THE BOOT METER (`watchDocumentLoads`): a load pays for its document's whole history at its peak, and the heaviest load sets
   // the engine's size, so each heavy load or high-water raise names its document, its operations and the engine beside it.

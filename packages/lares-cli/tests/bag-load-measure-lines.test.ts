@@ -65,7 +65,7 @@ describe("lares bag load-measure prints the roads and the ledger", () => {
     expect(await cmdBagLoadMeasure({ command: "bag", positional: [ANSWER.bagUrl], options: { roads: "one-call,fold", bundle: "32" }, flags: new Set() } as never, run, DID)).toBe(0);
     expect(asked).toEqual([["bag-load-measure", { bagUrl: ANSWER.bagUrl, roads: "one-call,fold", bundle: "32" }]]);
     out.length = 0;
-    await cmdBagLoadMeasure({ command: "bag", positional: [ANSWER.bagUrl], options: { json: "true" }, flags: new Set() } as never, run, DID);
+    await cmdBagLoadMeasure({ command: "bag", positional: [ANSWER.bagUrl], options: {}, flags: { json: true } } as never, run, DID);
     expect(JSON.parse(out.join("\n")).docs).toHaveLength(1);
     expect(await cmdBagLoadMeasure({ command: "bag", positional: [], options: {}, flags: new Set() } as never)).toBe(2);
     expect(await cmdBagLoadMeasure({ command: "bag", positional: ["x"], options: {}, flags: new Set() } as never, (async () => result(undefined, "error")) as never, DID)).toBe(4);

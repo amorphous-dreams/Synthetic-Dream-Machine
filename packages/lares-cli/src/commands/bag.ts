@@ -41,7 +41,7 @@ import { cmdCas } from "./cas.js";
 import { readVerbOutcome, summaryOutput } from "../verb-result.js";
 import { compactProposalTitle } from "@lararium/tw5/compact-pass";
 import { runVerb, verbFailure } from "../verb-call.js";
-import { exitFor } from "../render.js";
+import { exitFor, wantsJson } from "../render.js";
 import { cmdShare } from "./share-cmd.js";
 import { helpLines } from "../command-help.js";
 import type { ParsedArgs } from "../parse-args.js";
@@ -191,7 +191,7 @@ export async function cmdBagCensus(args: ParsedArgs, run: typeof runVerb = runVe
     return 4;
   }
   const result = summaryOutput(r) ?? {};
-  if (args.options["json"] === "true") console.log(JSON.stringify(result, null, 2));
+  if (wantsJson(args)) console.log(JSON.stringify(result, null, 2));
   else for (const line of censusLines(result)) console.log(line);
   return 0;
 }
@@ -233,6 +233,9 @@ export function loadMeasureLines(answer: Record<string, unknown>): string[] {
     out.push(`    ${act.padEnd(12)} ${String(t.acts).padStart(6)} act(s)  raised ${mb(t.raisedBytes).padStart(9)}  largest ${mb(t.maxRaisedBytes)}`);
   }
   out.push(`    ${"between".padEnd(12)} ${"".padStart(6)}         raised ${mb(Number(l["gapBytes"] ?? 0)).padStart(9)}  (no seam names it: sync, renders, unwrapped engine work)`);
+  for (const st of (l["steps"] as Array<Record<string, unknown>> | undefined) ?? []) {
+    out.push(`    step @${(Number(st["at"] ?? 0) / 1000).toFixed(1)}s ${String(st["call"])} +${mb(Number(st["raisedBytes"] ?? 0))} -> ${mb(Number(st["engineBytes"] ?? 0))}  ${((st["stack"] as string[] | undefined) ?? []).slice(0, 3).join(" < ")}`);
+  }
   const entries = (l["entries"] as Array<Record<string, unknown>> | undefined) ?? [];
   for (const m of (l["meter"] as Array<Record<string, unknown>> | undefined) ?? []) {
     const before = entries.filter((e) => Number(e["seq"]) < Number(m["seq"]));
@@ -266,7 +269,7 @@ export async function cmdBagLoadMeasure(args: ParsedArgs, run: typeof runVerb = 
     return 4;
   }
   const result = summaryOutput(r) ?? {};
-  if (args.options["json"] === "true") console.log(JSON.stringify(result, null, 2));
+  if (wantsJson(args)) console.log(JSON.stringify(result, null, 2));
   else for (const line of loadMeasureLines(result)) console.log(line);
   return 0;
 }

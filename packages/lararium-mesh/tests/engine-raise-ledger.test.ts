@@ -6,10 +6,12 @@
  *   E3  the seams mark into the seated ledger: `withLoaded` as a side load, a Repo's storage `loadDoc`/`saveDoc` as load and
  *       save; with no ledger seated each passes straight through
  *   E4  a meter line lands beside the acts, in one order
+ *   E5  a watched engine names each call that grew it and its caller; growth that stood before a call reads as before it; the
+ *       document's answers stay the same, and the unwatch restores the methods
  */
 import { afterEach, describe, expect, test } from "vitest";
 import * as A from "@automerge/automerge";
-import { makeEngineRaiseLedger, markEngineAct, markRepoStorageActs, seatEngineRaiseLedger, engineRaiseLedger } from "../src/engine-raise-ledger.js";
+import { makeEngineRaiseLedger, markEngineAct, markRepoStorageActs, seatEngineRaiseLedger, engineRaiseLedger, watchEngineSteps } from "../src/engine-raise-ledger.js";
 import { withLoaded } from "../src/automerge-loaded.js";
 
 afterEach(() => seatEngineRaiseLedger(null));
@@ -74,5 +76,30 @@ describe("the engine raise ledger", () => {
     const r = ledger.read();
     expect(r.meter[0]!.seq).toBeGreaterThan(r.entries[0]!.seq);
     expect(r.meter[0]!.meterRaisedBytes).toBe(5);
+  });
+
+  test("E5 — the call that grew the engine names itself and its caller", () => {
+    let bytes = 0, grow = 0;
+    const ledger = makeEngineRaiseLedger({ engineBytes: () => bytes });
+    seatEngineRaiseLedger(ledger);
+    let doc = A.from<{ a: number }>({ a: 1 });
+    const unwatch = watchEngineSteps(doc, { engineBytes: () => { const now = bytes; bytes += grow; grow = 0; return now; }, floorBytes: 100 });
+    try {
+      grow = 500;                                  // the first read answers 0; every read after it, 500
+      function houseCaller(): void { doc = A.change(doc, (d) => { d.a = 2; }); }
+      houseCaller();
+      bytes = 2000;                                // work no method carries
+      expect(A.getHeads(doc)).toHaveLength(1);
+      const steps = ledger.read().steps;
+      expect(steps[0]!.raisedBytes).toBe(500);
+      expect(steps[0]!.stack.join(" ")).toContain("houseCaller");
+      expect(steps[1]!).toMatchObject({ raisedBytes: 1500, engineBytes: 2000 });
+      expect(steps[1]!.call).toMatch(/^before /);
+      expect(doc.a).toBe(2);
+      watchEngineSteps(doc)();                     // a second watch stands nothing and unwatches nothing
+    } finally { unwatch(); }
+    bytes = 9000;
+    A.getHeads(doc);
+    expect(ledger.read().steps).toHaveLength(2);
   });
 });
