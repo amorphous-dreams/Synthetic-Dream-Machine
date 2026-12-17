@@ -15,6 +15,8 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, statSync
 import { join } from "node:path";
 import { targetInstance, awaitRendezvous, vesselStorageDir, openStaged, foundStagedHearth, stageDir, type CliResult, type LarInstance } from "../harness/instance.js";
 import { invokeLocal } from "../../packages/lares-cli/src/local-connector.js";
+import { runVerbAsFace } from "../../packages/lares-cli/src/verb-call.js";
+import { readVerbOutcome } from "../../packages/lares-cli/src/verb-result.js";
 import { faceLabelsDir } from "../../packages/lararium-node/src/face-labels.js";
 
 const URI = "lar:///ha.ka.ba/t/session/absent";
@@ -51,7 +53,9 @@ describe("e2e/session-wears-the-lit-face", () => {
  * working layer never opening under a worn face).
  *
  * Two faces stand lit on one vessel: persona zero (worn: the default reach) and a second face of the same operator.
- * Each act names its face by `face=N` (`--face N` on the `wiki` and `intent` verbs), rides a session of that face, and lands in that face's own layer:
+ * A one-shot CLI line reaches the worn face alone and `face=` rides `lares wear` alone (rulings/the-worn-face-is-the-default-reach),
+ * so each act of a face the house does not wear rides a live session of that face (`asFace`: session-contract, a live session
+ * acts as its own face) and lands in that face's own layer; the worn face's acts ride the plain CLI line:
  *
  *   W1  a meme put (the lane) as face 1 lands in face 1's working layer; face 1 reads it back; the worn face reads absent
  *   W2  a record put (the sibling's own TW5 engine) as face 1 lands there; face 1 reads it back; the worn face reads absent
@@ -133,12 +137,34 @@ describe("e2e/two-face-walk: a lit sibling writes into its own layers while anot
   }, 240_000);
   afterAll(async () => { await restand?.stopDaemonOnly(); await walk?.stop(); });
 
+  /**
+   * ONE ACT ON A FACE'S OWN SESSION: the words a CLI line would carry (`put title=… bag=…`, `wiki status recipe=…`), sent as
+   * the call door's plan over a session of face `face`, and read back in the CLI's json shape. A `file=` crosses as its text,
+   * and a get that answers no record reads `not-found`, as the CLI's get door words it.
+   */
+  const asFace = async (instance: LarInstance, face: number, words: readonly string[]): Promise<CliResult> => {
+    const wiki = words[0] === "wiki";
+    const head = wiki ? `wiki-${words[1]}` : words[0]!;
+    const params: Record<string, string> = {};
+    for (const word of words.slice(wiki ? 2 : 1)) { const at = word.indexOf("="); params[word.slice(0, at)] = word.slice(at + 1); }
+    delete params["json"];
+    if (params["file"] !== undefined) { params["text"] = readFileSync(params["file"], "utf8"); delete params["file"]; }
+    const [verb, args] = wiki ? [head, params] : ["call", { verb: head, params, surface: "cli" }];
+    const outcome = readVerbOutcome(await runVerbAsFace(verb, args, face, { dataDir: vesselStorageDir(instance) }));
+    const named = outcome.ok ? null : /^([a-z][a-z0-9]*(?:-[a-z0-9]+)+):/.exec(outcome.error ?? "")?.[1] ?? null;
+    const missed = outcome.ok && head === "get" && outcome.output["tiddler"] == null && outcome.output["meme"] === undefined && !Array.isArray(outcome.output["titles"]) && !Array.isArray(outcome.output["roots"]);
+    const json: Record<string, unknown> = outcome.ok && !missed
+      ? { ok: true, data: outcome.output }
+      : { ok: false, data: outcome.output, error: { code: missed ? "not-found" : named === "face-not-open" || named === "face-closing" ? named : "verb-error", message: outcome.error ?? `no tiddler at ${params["title"]}`, ...(named === null ? {} : { hint: `refusal: ${named}` }) } };
+    const text = JSON.stringify(json);
+    return { code: json["ok"] === true ? 0 : 4, stdout: text, stderr: "", json };
+  };
   const data = (r: CliResult): Record<string, unknown> => (r.json?.["data"] ?? {}) as Record<string, unknown>;
   const errCode = (r: CliResult): unknown => (r.json?.["error"] as { code?: unknown } | undefined)?.code;
   const out = (r: CliResult): string => `${r.stdout}\n${r.stderr}`;
 
   test("W0: the sibling's engine composes over its own daemon wiki: its daemon canon opens for reading (promotion-only) and its working layer takes a write", async () => {
-    const s = await walk.cli(["wiki", "status", "recipe=default", "face=1", "json=true"]);
+    const s = await asFace(walk, 1, ["wiki", "status", "recipe=default", "json=true"]);
     expect(s.code, out(s)).toBe(0);
     const status = data(s) as { working: string | null; layers: Array<{ bag: string; read?: boolean; write: boolean; mounted?: string; working?: boolean }> };
     expect(status["face" as never], "the answer names the sibling").toBe(1);
@@ -151,10 +177,10 @@ describe("e2e/two-face-walk: a lit sibling writes into its own layers while anot
   test("W1: a meme put as face 1 lands in face 1's working layer, face 1 reads it back, the worn face reads absent", async () => {
     const file = join(scratch, "sibling-lane.mem");
     writeFileSync(file, memeText(MEME, "Sibling"));
-    const put = await walk.cli(["put", `title=${MEME}`, `bag=${siblingBag}`, `file=${file}`, "face=1", "because=sibling-lane", "json=true"]);
+    const put = await asFace(walk, 1, ["put", `title=${MEME}`, `bag=${siblingBag}`, `file=${file}`, "because=sibling-lane", "json=true"]);
     expect(put.code, out(put)).toBe(0);
     expect(data(put)["face"], "the answer names the face it landed in").toBe(1);
-    const back = await walk.cli(["get", `title=${MEME}`, `bag=${siblingBag}`, "face=1", "meme=true", "mu=!0", "json=true"]);
+    const back = await asFace(walk, 1, ["get", `title=${MEME}`, `bag=${siblingBag}`, "meme=true", "mu=!0", "json=true"]);
     expect(back.code, out(back)).toBe(0);
     expect(out(back)).toContain("Sibling stands in its own layer");
     const worn = await walk.cli(["get", `title=${MEME}`, "recipe=default", "meme=true", "mu=!0", "json=true"]);
@@ -195,11 +221,11 @@ describe("e2e/two-face-walk: a lit sibling writes into its own layers while anot
   }, 120_000);
 
   test("W2: a record put as face 1 (its engine) lands in face 1's layer, face 1 reads it back, the worn face reads absent", async () => {
-    const put = await walk.cli(["put", `title=${TID}`, "recipe=default", "text=sibling engine word", "create=true", "face=1", "json=true"]);
+    const put = await asFace(walk, 1, ["put", `title=${TID}`, "recipe=default", "text=sibling engine word", "create=true", "json=true"]);
     expect(put.code, out(put)).toBe(0);
     expect(data(put)["decision"]).toBe("put");
     expect(data(put)["face"]).toBe(1);
-    const back = await walk.cli(["get", `title=${TID}`, "recipe=default", "face=1", "json=true"]);
+    const back = await asFace(walk, 1, ["get", `title=${TID}`, "recipe=default", "json=true"]);
     expect(back.code, out(back)).toBe(0);
     expect(JSON.stringify(back.json)).toContain("sibling engine word");
     const worn = await walk.cli(["get", `title=${TID}`, "recipe=default", "json=true"]);
@@ -216,12 +242,12 @@ describe("e2e/two-face-walk: a lit sibling writes into its own layers while anot
     const back = await walk.cli(["get", `title=${WORN_MEME}`, "recipe=default", "meme=true", "mu=!0", "json=true"]);
     expect(back.code, out(back)).toBe(0);
     expect(out(back)).toContain("Worn stands in its own layer");
-    const sibling = await walk.cli(["get", `title=${WORN_MEME}`, "recipe=default", "face=1", "meme=true", "mu=!0", "json=true"]);
+    const sibling = await asFace(walk, 1, ["get", `title=${WORN_MEME}`, "recipe=default", "meme=true", "mu=!0", "json=true"]);
     expect(out(sibling), "the sibling never sees the worn face's working layer").not.toContain("Worn stands in its own layer");
     expect(sibling.code, out(sibling)).not.toBe(0);
     const tid = await walk.cli(["put", "title=$:/walk/worn-engine", "recipe=default", "text=worn engine word", "create=true", "json=true"]);
     expect(tid.code, out(tid)).toBe(0);
-    const seen = await walk.cli(["get", "title=$:/walk/worn-engine", "recipe=default", "face=1", "json=true"]);
+    const seen = await asFace(walk, 1, ["get", "title=$:/walk/worn-engine", "recipe=default", "json=true"]);
     expect(seen.code, out(seen)).not.toBe(0);
   }, 180_000);
 
@@ -238,10 +264,10 @@ describe("e2e/two-face-walk: a lit sibling writes into its own layers while anot
   test("W4 CONTROL: a face that stands shut refuses `face-not-open` on a meme put and a record put, and nothing writes", async () => {
     const file = join(scratch, "shut-lane.mem");
     writeFileSync(file, memeText("lar:///ha.ka.ba/memory/walk/shut-lane", "Shut"));
-    const meme = await walk.cli(["put", "title=lar:///ha.ka.ba/memory/walk/shut-lane", "recipe=default", `file=${file}`, "face=7", "json=true"]);
+    const meme = await asFace(walk, 7, ["put", "title=lar:///ha.ka.ba/memory/walk/shut-lane", "recipe=default", `file=${file}`, "json=true"]);
     expect(meme.code).not.toBe(0);
     expect(errCode(meme), out(meme)).toBe("face-not-open");
-    const tid = await walk.cli(["put", "title=$:/walk/shut-engine", "recipe=default", "text=x", "create=true", "face=7", "json=true"]);
+    const tid = await asFace(walk, 7, ["put", "title=$:/walk/shut-engine", "recipe=default", "text=x", "create=true", "json=true"]);
     expect(tid.code).not.toBe(0);
     expect(errCode(tid), out(tid)).toBe("face-not-open");
   }, 120_000);
@@ -260,7 +286,7 @@ describe("e2e/two-face-walk: a lit sibling writes into its own layers while anot
     expect(filter.code, out(filter)).toBe(0);
     expect(data(filter)).toMatchObject({ titles: [TID], face: 1, worn: 0 });
     // A sibling's own session visits the worn face the same way (Sol H1): the worn face's working record answers, named both ways.
-    const back = await walk.cli(["get", "title=$:/walk/worn-engine", "recipe=default", "face=1", "target=0", "json=true"]);
+    const back = await asFace(walk, 1, ["get", "title=$:/walk/worn-engine", "recipe=default", "target=0", "json=true"]);
     expect(back.code, out(back)).toBe(0);
     expect(JSON.stringify(back.json)).toContain("worn engine word");
     expect(data(back)).toMatchObject({ face: 0, worn: 1, visit: true });
@@ -274,10 +300,10 @@ describe("e2e/two-face-walk: a lit sibling writes into its own layers while anot
     const PERSONAL = "lar:///ha.ka.ba/wikis/daemon/personal";
     const file = join(scratch, "sibling-private.mem");
     writeFileSync(file, memeText(PRIVATE, "Private"));
-    const put = await walk.cli(["put", `title=${PRIVATE}`, `bag=${PERSONAL}`, `file=${file}`, "face=1", "because=sibling-lane", "json=true"]);
+    const put = await asFace(walk, 1, ["put", `title=${PRIVATE}`, `bag=${PERSONAL}`, `file=${file}`, "because=sibling-lane", "json=true"]);
     expect(put.code, out(put)).toBe(0);
     expect(data(put)["face"]).toBe(1);
-    const own = await walk.cli(["get", `title=${PRIVATE}`, `bag=${PERSONAL}`, "face=1", "meme=true", "mu=!0", "json=true"]);
+    const own = await asFace(walk, 1, ["get", `title=${PRIVATE}`, `bag=${PERSONAL}`, "meme=true", "mu=!0", "json=true"]);
     expect(own.code, `face 1 reads its own personal layer: ${out(own)}`).toBe(0);
     expect(out(own)).toContain("Private stands in its own layer");
     const visit = await walk.cli(["get", `title=${PRIVATE}`, "recipe=default", "target=1", "meme=true", "mu=!0", "json=true"]);
@@ -299,7 +325,7 @@ describe("e2e/two-face-walk: a lit sibling writes into its own layers while anot
     expect(wornPut.code, out(wornPut)).toBe(0);
     const wornOwn = await walk.cli(["get", `title=${WORN_PRIVATE}`, `bag=${PERSONAL}`, "meme=true", "mu=!0", "json=true"]);
     expect(out(wornOwn), "the worn face reads its own personal layer").toContain("WornPrivate stands in its own layer");
-    const siblingVisit = await walk.cli(["get", `title=${WORN_PRIVATE}`, "recipe=default", "face=1", "target=0", "meme=true", "mu=!0", "json=true"]);
+    const siblingVisit = await asFace(walk, 1, ["get", `title=${WORN_PRIVATE}`, "recipe=default", "target=0", "meme=true", "mu=!0", "json=true"]);
     expect(out(siblingVisit), "face 1's visit never reads the worn face's personal layer").not.toContain("WornPrivate stands in its own layer");
     expect(siblingVisit.code, out(siblingVisit)).not.toBe(0);
   }, 180_000);
@@ -311,9 +337,10 @@ describe("e2e/two-face-walk: a lit sibling writes into its own layers while anot
     const write = await walk.cli(["put", "title=$:/walk/visitor-write", "recipe=default", "text=visitor word", "create=true", "target=1", "json=true"]);
     expect(write.code).not.toBe(0);
     expect(out(write)).toContain("cross-face-write-refused");
-    for (const face of [[], ["face=1"]]) {
-      const seen = await walk.cli(["get", "title=$:/walk/visitor-write", "recipe=default", ...face, "json=true"]);
-      expect(errCode(seen), `nothing landed (${face.join(" ") || "worn"}): ${out(seen)}`).toBe("not-found");
+    for (const face of [null, 1]) {
+      const words = ["get", "title=$:/walk/visitor-write", "recipe=default", "json=true"];
+      const seen = face === null ? await walk.cli(words) : await asFace(walk, face, words);
+      expect(errCode(seen), `nothing landed (${face === null ? "worn" : `h${face}`}): ${out(seen)}`).toBe("not-found");
     }
   }, 180_000);
 
@@ -356,7 +383,7 @@ describe("e2e/two-face-walk: a lit sibling writes into its own layers while anot
     expect(locked, JSON.stringify(locked)).toMatchObject({ locked: true, face: 1 });
     const file = join(scratch, "closed-lane.mem");
     writeFileSync(file, memeText("lar:///ha.ka.ba/memory/walk/closed-lane", "Closed"));
-    const shut = await walk.cli(["put", "title=lar:///ha.ka.ba/memory/walk/closed-lane", `bag=${siblingBag}`, `file=${file}`, "face=1", "because=sibling-lane", "json=true"]);
+    const shut = await asFace(walk, 1, ["put", "title=lar:///ha.ka.ba/memory/walk/closed-lane", `bag=${siblingBag}`, `file=${file}`, "because=sibling-lane", "json=true"]);
     expect(shut.code, out(shut)).not.toBe(0);
     expect(["face-not-open", "face-closing"], out(shut)).toContain(errCode(shut));
     const wornFile = join(scratch, "worn-after-close.mem");
@@ -367,7 +394,7 @@ describe("e2e/two-face-walk: a lit sibling writes into its own layers while anot
     await door.unlockTestCustody(walk.root, "unlock", 0);
     let relit: CliResult | null = null;
     for (let look = 0; look < 60; look++) {
-      relit = await walk.cli(["get", `title=${MEME}`, `bag=${siblingBag}`, "face=1", "meme=true", "mu=!0", "json=true"]);
+      relit = await asFace(walk, 1, ["get", `title=${MEME}`, `bag=${siblingBag}`, "meme=true", "mu=!0", "json=true"]);
       if (relit.code === 0) break;
       await new Promise((r) => setTimeout(r, 1000));
     }
@@ -396,7 +423,7 @@ describe("e2e/two-face-walk: a lit sibling writes into its own layers while anot
     const SIB_MEME = "lar:///ha.ka.ba/memory/walk/sibling-before-stop";
     const sibFile = join(scratch, "sibling-before-stop.mem");
     writeFileSync(sibFile, memeText(SIB_MEME, "Before-stop"));
-    const sibPut = await walk.cli(["put", `title=${SIB_MEME}`, `bag=${faceZeroBag}`, `file=${sibFile}`, "face=0", "because=sibling-lane", "json=true"]);
+    const sibPut = await asFace(walk, 0, ["put", `title=${SIB_MEME}`, `bag=${faceZeroBag}`, `file=${sibFile}`, "because=sibling-lane", "json=true"]);
     expect(sibPut.code, out(sibPut)).toBe(0);
     // Before the stop the sibling's save rests sealed: the census names no save held in memory. A sibling's push this island
     // never asked for may wait for a name (`save-unnamed`); it reads under `unasked`, never as an item, since the pushing
@@ -423,7 +450,7 @@ describe("e2e/two-face-walk: a lit sibling writes into its own layers while anot
     // THE SIBLING'S WRITE SURVIVED THE STOP: face 0, lit again beside face 1, reads it back from its own layer.
     let back: CliResult | null = null;
     for (let look = 0; look < 30; look++) {
-      back = await restand.cli(["get", `title=${SIB_MEME}`, `bag=${faceZeroBag}`, "face=0", "meme=true", "mu=!0", "json=true"]);
+      back = await asFace(restand, 0, ["get", `title=${SIB_MEME}`, `bag=${faceZeroBag}`, "meme=true", "mu=!0", "json=true"]);
       if (back.code === 0 && out(back).includes("Before-stop stands in its own layer")) break;
       await new Promise((r) => setTimeout(r, 1000));
     }
