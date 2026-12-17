@@ -26,10 +26,15 @@
  *
  * THE CEILING LINES. Each isolate's meter checks on an unref'd tick and logs one line the first time its engine crosses each
  * named fraction of the ceiling (`ENGINE_METER_MARKS`), naming the size and the heap beside it. It decides nothing.
+ *
+ * THE LOAD BILL. An armed meter publishes its isolate's engine-memory reader (`publishEngineBytes`, mesh), so the island's
+ * seed line and the vessel's document-load watch (`watchDocumentLoads`) name how far each load raised the engine's memory:
+ * a load pays for its document's whole history at its peak, and the heaviest load sets the engine's size.
  */
 
 import { readFileSync } from "node:fs";
 import type { Worker } from "node:worker_threads";
+import { publishEngineBytes } from "@lararium/mesh/island-repo-door";
 
 /** wasm32's ceiling for one linear memory: 65,536 pages of 64 KiB. */
 export const ENGINE_WASM_CEILING_BYTES = 4 * 1024 ** 3;
@@ -339,12 +344,13 @@ export function createEngineMeter(opts: EngineMeterOptions): EngineMeter {
     check,
     arm: () => {
       if (stop === null) {
+        publishEngineBytes(() => { const held = memories(); return held.length === 0 ? null : held.reduce((sum, m) => sum + m.buffer.byteLength, 0); });
         check();
         stop = tick(() => { try { check(); } catch { /* a meter's fault never reaches the vessel */ } });
       }
       return meter;
     },
-    dispose: () => { stop?.(); stop = null; },
+    dispose: () => { if (stop !== null) publishEngineBytes(null); stop?.(); stop = null; },
   };
   return meter;
 }

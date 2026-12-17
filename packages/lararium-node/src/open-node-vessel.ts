@@ -194,7 +194,7 @@ import { wireIdentityOf, seatDialLeg } from "@lararium/mesh/wire-identity-door";
 import { seatRepoWear } from "@lararium/mesh/repo-wear";
 import { SessionTable, sessionBinding } from "@lararium/mesh/session-contract";
 import { protectedDocGuard } from "@lararium/mesh/protected-doc-guard";
-import { islandPeersOf, wikiIslandPeersOf } from "@lararium/mesh/island-repo-door";
+import { islandPeersOf, wikiIslandPeersOf, watchDocumentLoads } from "@lararium/mesh/island-repo-door";
 import { peerArrivals } from "@lararium/mesh/peer-arrivals";
 import { admitGatePinDigest } from "@lararium/mesh/admit-gate-pin";
 import { ownEntry, plainField } from "@lararium/mesh/stored-value";
@@ -1941,6 +1941,10 @@ async function prepareNodeBootOn(
   // this Repo makes inside it names that call's documents, so the door owes the call's own writes alone (sealed-store#/owed).
   seatNodeCallScope();
   watchCallTouches(repo as never);
+  // THE BOOT METER (`watchDocumentLoads`): a load pays for its document's whole history at its peak, and the heaviest load sets
+  // the engine's size, so each heavy load or high-water raise names its document, its operations and the engine beside it.
+  watchDocumentLoads(repo, (r) => console.warn(`[lararium] heavy load ${r.documentId.slice(0, 12)}…: ${r.ops.toLocaleString("en-US")} ops over ${r.changes.toLocaleString("en-US")} changes in ${r.loadMs}ms`
+    + (r.engineBytes === null ? "" : `; the engine reads ${Math.round(r.engineBytes / 1048576)}MB, +${Math.round((r.raisedBytes ?? 0) / 1048576)}MB past its high water`)));
   // A SEALED BAG MOUNTS NO WRITABLE FALLBACK (`seatSealedRest`): every `waitHandle` over this Repo (the social planes, the
   // wiki layers, the corpora) holds a sealed document read-only over its own id until its keyed load opens it. A load refused
   // on integrity evidence moves the bytes aside through the probe's own quarantine, held across boots.
