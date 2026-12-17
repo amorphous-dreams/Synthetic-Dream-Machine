@@ -46,7 +46,7 @@ describe.skipIf(wikiSkip)(`the waking card reads a shrine index${skipNote}`, () 
       { title: `${LONE}/notes/only`, text: "a lone note" },
     ] });
   }, 60_000);
-  const render = (aperture: string): string => e.wiki.renderText("text/plain", "text/vnd.tiddlywiki", GLOBAL_IMPORT + wakingCardCall(PET, aperture)!);
+  const render = (aperture: Parameters<typeof wakingCardCall>[1]): string => e.wiki.renderText("text/plain", "text/vnd.tiddlywiki", GLOBAL_IMPORT + wakingCardCall(PET, aperture)!);
 
   const esc = (t: string): string => t.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&");
 
