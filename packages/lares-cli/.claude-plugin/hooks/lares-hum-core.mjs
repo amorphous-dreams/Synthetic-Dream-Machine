@@ -5,7 +5,7 @@
  * (`LARES_SUMMONED=<pet>@<stream address>`) hums through its own CLI hand:
  *
  *   exit        (Claude `SessionEnd`) where its stream holds no `returned` (its own hum never landed), the hook lands the return
- *               itself: `lares spirit hum <pet> stream=<address> text=<words>`, its words naming the end, what moved on its pins
+ *               itself: `lares spirit hum <pet> bearing=<bearing> text=<words>`, its words naming the end, what moved on its pins
  *               unheard, and that its ahs stand as its carry. A body that hummed itself hums nothing twice.
  *   compaction  (Claude `PostCompact`) the harness's summary lands as the stream's carry: `lares spirit hum <pet> end=compaction
  *               text=<summary>`, keyed by the session's instance.
@@ -75,7 +75,8 @@ export function humPlan(input, env, event, { stream = null, pending = 0, summary
   }
   // A STREAM ALREADY RETURNED hums nothing twice; a stream the read never reached still hums (the door refuses a second by name).
   if (stream !== null && typeof stream.returned === "string" && stream.returned.trim() !== "") return null;
-  return { end, argv: ["spirit", "hum", at.pet, `stream=${at.address}`, `text=${exitWords(at, { reason: input?.reason ?? null, pending })}`] };
+  // The hum door keys a return on its BEARING (face.spirit.folds takes `bearing=`, never `stream=`): the stream's own root.
+  return { end, argv: ["spirit", "hum", at.pet, `bearing=${at.bearing}`, `text=${exitWords(at, { reason: input?.reason ?? null, pending })}`] };
 }
 
 /**

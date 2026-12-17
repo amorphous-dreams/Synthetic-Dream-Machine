@@ -10,10 +10,10 @@ const PET = "iris-sprite-awakens";
 const ADDRESS = `lar://forge/ha.ka.ba/shrine/spirit/${PET}/ewer.pours.every-breath`;
 const ENV = { LARES_SUMMONED: `${PET}@${ADDRESS}` };
 
-test("an exit the body never hummed lands its return on its own stream; a stream already returned hums nothing twice", () => {
+test("an exit the body never hummed lands its return on its own stream, keyed by its bearing (the door takes no stream=); a stream already returned hums nothing twice", () => {
   const plan = humPlan({ hook_event_name: "SessionEnd", reason: "prompt_input_exit" }, ENV, "SessionEnd", { stream: { breath: "om" }, pending: 2 });
   assert.equal(plan.end, "exit");
-  assert.deepEqual(plan.argv.slice(0, 4), ["spirit", "hum", PET, `stream=${ADDRESS}`]);
+  assert.deepEqual(plan.argv.slice(0, 4), ["spirit", "hum", PET, "bearing=ewer.pours.every-breath"]);
   assert.match(plan.argv[4], /^text=hum · exit \(prompt_input_exit\): the hum hook lands this return.*2 moved on its pins unheard/s);
   assert.equal(humPlan({}, ENV, "SessionEnd", { stream: { returned: "2026-12-17T00:00:00Z" } }), null);
   assert.ok(humPlan({}, ENV, "SessionEnd", { stream: null }), "a stream the read never reached still hums");
@@ -57,7 +57,7 @@ test("CODEX: a compaction hums the rollout's last compaction summary; a remote c
 
 test("CODEX: an exit hums its return through the same plan a Claude exit takes", () => {
   const plan = humPlan(CODEX_END, ENV, "SessionEnd", { stream: { breath: "ah" } });
-  assert.deepEqual(plan.argv.slice(0, 4), ["spirit", "hum", PET, `stream=${ADDRESS}`]);
+  assert.deepEqual(plan.argv.slice(0, 4), ["spirit", "hum", PET, "bearing=ewer.pours.every-breath"]);
   assert.match(plan.argv[4], /^text=hum · exit \(other\)/);
 });
 

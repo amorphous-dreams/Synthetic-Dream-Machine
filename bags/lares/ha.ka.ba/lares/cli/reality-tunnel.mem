@@ -165,7 +165,7 @@ event = "SessionEnd"
 script = "lares-hum-hook.mjs"
 command = 'node "$CLAUDE_PROJECT_DIR/packages/lares-cli/.claude-plugin/hooks/lares-hum-hook.mjs" --summoned'
 timeout = 10
-what = "a summoned body's exit hums: where its stream holds no `returned`, the hook lands the return through the body's own CLI hand, detached (`lares spirit hum <pet> stream=<address> text=<words>`), its words naming the end and what moved unheard; a body that hummed itself hums nothing twice (`lares-hum-hook.mjs --summoned`; a familiar's seat keeps its own road)"
+what = "a summoned body's exit hums: where its stream holds no `returned`, the hook lands the return through the body's own CLI hand, detached (`lares spirit hum <pet> bearing=<bearing> text=<words>`, the hum door keying a return on its bearing), its words naming the end and what moved unheard; a body that hummed itself hums nothing twice (`lares-hum-hook.mjs --summoned`; a familiar's seat keeps its own road)"
 
 [[repo]]
 id = "claude.hum-compaction"
@@ -778,6 +778,6 @@ A fire that wakes into the house ends through `lares spirit hum <pet> file=-`: t
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;mBh-pL1lnhknjlzonqO6aW9SWC91Wl5vR77ujM2CWUQ`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;bwi2RO5shppRwqK5zeHdofxfPMTzzAmiROVptZjp9pQ`>>
 
 <<^ code=`&#x0004;` to=`?`>>
