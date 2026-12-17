@@ -315,9 +315,9 @@ describe("a hand's msg names another island (msg.names.another-island): the one-
     expect(forge.get(at)).toEqual({ title: at, ...carried, place: "default", fired: ENTRY });
     const crossings = f.fired.filter((e) => e["listenable"] === CROSS_LISTENABLE);
     expect(crossings).toHaveLength(1);
-    pathM(crossings[0]!, wikis);
+    noiCarries(crossings[0]!, wikis);
     expect(home.get(at), "ARRIVED in the far shrine with its note and about whole").toEqual({ title: at, ...carried, "from-space": "forge", answered: ENTRY });
-    pathM(h.fired.filter((e) => e["listenable"] === ARRIVAL_LISTENABLE)[0]!, wikis);
+    noiCarries(h.fired.filter((e) => e["listenable"] === ARRIVAL_LISTENABLE)[0]!, wikis);
     expect(forge.get(at)?.["crossed"], "READS CROSSED").toBe(ENTRY);
     // the same entry rewritten crosses nothing again: one msg per (msg-from, caused-by, msg-to)
     f.wiki.addTiddler({ ...one, note: "a word for the far shrine (trued)" });
