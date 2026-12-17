@@ -56,7 +56,7 @@ describe("house-root (the one named house root)", () => {
     expect(larSensoriumsHome()).toBe(join("/house", "sensoriums"));
     expect(larCheckpointsHome()).toBe(join("/house", "hearth", "checkpoints"));
     expect(larStagingHome()).toBe(join("/house", "hearth", "staging"));
-    expect(larLibraryRoot()).toBe(join("/house", "library"));
+    expect(larLibraryRoot()).toBe(join("/house", "realms", "library"));   // the library rests as a realm
     expect(larFacesHome()).toBe(join("/house", "faces"));
     expect(larRealmsHome()).toBe(join("/house", "realms"));
     expect(larConfigHome()).toBe(join("/house", "config"));
