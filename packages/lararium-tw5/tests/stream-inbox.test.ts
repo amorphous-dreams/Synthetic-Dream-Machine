@@ -12,12 +12,12 @@ import type { TW5Engine } from "../src/tw5-vm.js";
 import { STREAM_STAGE } from "../src/msg-log.js";
 
 const INBOX = "lar:///ha.ka.ba/lararium/tw5/stream/inbox";
-const ASK = `${STREAM_STAGE}braid-2-0d0d0d0d-which-road`;
+const ASK = `${STREAM_STAGE}braid-0d0d0d0d-which-road`;
 const FIXTURE: Array<Record<string, string>> = [
-  { title: "$:/config/lares/stream/reader", text: "skein#1" },
-  { title: `${STREAM_STAGE}skein-1`, stream: "skein#1" },
-  { title: ASK, stream: "braid#2", note: "which road holds?", to: "skein#1" },
-  { title: `${STREAM_STAGE}braid-2-0e0e0e0e-elsewhere`, stream: "braid#2", note: "a note to no one" },
+  { title: "$:/config/lares/stream/reader", text: "skein" },
+  { title: `${STREAM_STAGE}skein`, stream: "skein" },
+  { title: ASK, stream: "braid", note: "which road holds?", to: "skein" },
+  { title: `${STREAM_STAGE}braid-0e0e0e0e-elsewhere`, stream: "braid", note: "a note to no one" },
 ];
 
 type Face = (word: string, params?: Record<string, unknown>) => Promise<Record<string, unknown>>;
@@ -25,7 +25,7 @@ type Face = (word: string, params?: Record<string, unknown>) => Promise<Record<s
 describe.skipIf(wikiSkip)(`the glass inbox fires msg and reads the reply as seen${skipNote}`, () => {
   let e: TW5Engine;
   beforeAll(async () => { e = await bootTestWiki({ tiddlers: FIXTURE }); }, 60_000);
-  const inbox = (): string[] => e.wiki.filterTiddlers("[lares.inbox[skein#1]]");
+  const inbox = (): string[] => e.wiki.filterTiddlers("[lares.inbox[skein]]");
 
   /** Render the inbox into the fake document and hand back each send button's click, keyed by its draft. */
   const sends = (): Map<string, () => void> => {
@@ -59,7 +59,7 @@ describe.skipIf(wikiSkip)(`the glass inbox fires msg and reads the reply as seen
     const real = lares.call;
     lares.call = async (word, params = {}) => {
       asked.push({ word, params });
-      e.wiki.addTiddler({ title: `${STREAM_STAGE}skein-1-0f0f0f0f-the-north-road`, stream: String(params["stream"]), note: String(params["note"]), re: `[[${String(params["re"])}]]` });
+      e.wiki.addTiddler({ title: `${STREAM_STAGE}skein-0f0f0f0f-the-north-road`, stream: String(params["stream"]), note: String(params["note"]), re: `[[${String(params["re"])}]]` });
       return { band: "answered", human: "landed" };
     };
     try {
@@ -68,7 +68,7 @@ describe.skipIf(wikiSkip)(`the glass inbox fires msg and reads the reply as seen
       click!();
       await new Promise((resolve) => setTimeout(resolve, 0));
     } finally { lares.call = real; }
-    expect(asked).toEqual([{ word: "msg", params: { stream: "skein#1", note: "the north road holds", re: ASK } }]);
+    expect(asked).toEqual([{ word: "msg", params: { stream: "skein", note: "the north road holds", re: ASK } }]);
     expect(e.wiki.getTiddler(draft)).toBeUndefined();   // the draft rides state and leaves on send
     expect(inbox()).toEqual([]);
   });

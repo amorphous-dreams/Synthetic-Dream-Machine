@@ -1,5 +1,5 @@
 // bench-run — the forwarding shim: its words reach `lares floor run` as written, its exit codes stand. The fold it held
-// (admission, meter, stop, bench) moved with its tests to floor-core and floor-gate. RED-FIRST: floor-warden#2, floor-in-the-wiki#3.
+// (admission, meter, stop, bench) moved with its tests to floor-core and floor-gate. RED-FIRST: floor-warden, floor-in-the-wiki.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
@@ -35,15 +35,15 @@ function fakeLares(d) {
   return bin;
 }
 
-// THE SHIM (floor-in-the-wiki#3): bench-run forwards to `lares floor run` for one landing, its CLI surface and exit codes kept.
+// THE SHIM (floor-in-the-wiki): bench-run forwards to `lares floor run` for one landing, its CLI surface and exit codes kept.
 test('RED: the shim forwards its words to `lares floor run`: holder, ref and a named budget before the bare --, the command as written', () => {
   const { d, env } = scratchEnv();
   const log = join(d, 'argv');
   const e = { ...env, LARES_BIN: fakeLares(d), FAKE_LOG: log };
-  const r = spawnSync(process.execPath, [TOOL, '--holder', 'lares-alpha#00001', '--ref', 'spirit/x', '--budget-gb', '3', '--', 'bash', '-c', 'echo inside; exit 0'], { encoding: 'utf8', env: e });
+  const r = spawnSync(process.execPath, [TOOL, '--holder', 'lares-alpha', '--ref', 'spirit/x', '--budget-gb', '3', '--', 'bash', '-c', 'echo inside; exit 0'], { encoding: 'utf8', env: e });
   assert.equal(r.status, 0, r.stderr);
   assert.match(r.stdout, /inside/);
-  assert.deepEqual(readFileSync(log, 'utf8').split('\n'), ['floor', 'run', 'holder=lares-alpha#00001', 'ref=spirit/x', 'budget=3', '--', 'bash', '-c', 'echo inside; exit 0']);
+  assert.deepEqual(readFileSync(log, 'utf8').split('\n'), ['floor', 'run', 'holder=lares-alpha', 'ref=spirit/x', 'budget=3', '--', 'bash', '-c', 'echo inside; exit 0']);
   spawnSync(process.execPath, [TOOL, '--', 'true'], { env: e });
   assert.deepEqual(readFileSync(log, 'utf8').split('\n').slice(0, 3), ['floor', 'run', `holder=${userInfo().username}`], 'an unnamed budget leaves the floor config to decide');
   assert.ok(!readFileSync(log, 'utf8').includes('budget='));

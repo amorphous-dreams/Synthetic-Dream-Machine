@@ -2,7 +2,7 @@
  * floor-ledger — the floor's ledger moves in the wiki (lar:///ha.ka.ba/memory/work/floor-in-the-wiki #/design §2, §4,
  * §5): an ask judged into a hold, a crowded ask waiting with its reason, a nested ask inside its ancestor's hold, a finished
  * run folded into `last/<holder>`, a gone gate swept, a hold leaving waking the waiters oldest first; and the startup module's
- * hearer runs one pass per change and stands only on the node island. RED-FIRST: written by floor-in-the-wiki#2.
+ * hearer runs one pass per change and stands only on the node island. RED-FIRST: written by floor-in-the-wiki.
  */
 import { describe, expect, test } from "vitest";
 import { ASK_PREFIX, FLOOR_CONFIG, HOLD_PREFIX, READMIT_STATE, floorPass, lastTitle, passAsk, readmit, type Fields, type LedgerWiki } from "../src/floor-ledger.js";
@@ -74,15 +74,15 @@ describe("the ledger's moves", () => {
 
   test("a finished run folds into last/<holder> and leaves no hold or ask; a hold leaving wakes the waiters oldest first", () => {
     const w = mapWiki();
-    w.put(ask("1-1", { holder: "lares-alpha#00001", "c-free": String(42 * G) })); passAsk(w, `${ASK_PREFIX}1-1`);
+    w.put(ask("1-1", { holder: "lares-alpha", "c-free": String(42 * G) })); passAsk(w, `${ASK_PREFIX}1-1`);
     w.put(ask("3-3", { "c-free": String(42 * G) })); passAsk(w, `${ASK_PREFIX}3-3`);
     w.put(ask("2-2", { "c-free": String(42 * G) })); passAsk(w, `${ASK_PREFIX}2-2`);
     w.put({ ...w.get(`${ASK_PREFIX}1-1`)!, done: "1", code: "0", verdict: "GREEN", "wrote-bytes": "10", "c-drop-bytes": "20" });
     floorPass(w, [`${ASK_PREFIX}1-1`]);
     expect(w.get(`${HOLD_PREFIX}1-1`)).toBeUndefined();
     expect(w.get(`${ASK_PREFIX}1-1`)).toBeUndefined();
-    expect(w.get(lastTitle("lares-alpha#00001"))).toMatchObject({ verdict: "GREEN", code: "0", "c-drop-bytes": "20", command: "pnpm build" });
-    expect(lastTitle("lares-alpha#00001")).toMatch(/last\/lares-alpha%2300001$/);
+    expect(w.get(lastTitle("lares-alpha"))).toMatchObject({ verdict: "GREEN", code: "0", "c-drop-bytes": "20", command: "pnpm build" });
+    expect(lastTitle("lares-alpha")).toMatch(/last\/lares-alpha$/);
     expect(w.get(`${ASK_PREFIX}3-3`)?.["readmit"]).toBe("1");
     expect(w.get(`${ASK_PREFIX}2-2`)?.["readmit"]).toBe("1");
     expect(readmit(w)).toEqual([`${ASK_PREFIX}3-3`, `${ASK_PREFIX}2-2`]);

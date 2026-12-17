@@ -150,7 +150,7 @@ describe("hum's fold: the settled entries (landing 17)", () => {
     expect(settledOf([asked, next, answer], [asked, next, answer], "skein")).toEqual([]);
     const read = entry("r", "skein", { prev: "n", re: ["q"] });
     expect(settledOf([asked, next, answer, read], [asked, next, answer, read], "skein")).toEqual(["a", "n"]);
-    // A msg to tern#1 that tern never named in re stays unsettled, though its own stream moved past it.
+    // A msg to tern that tern never named in re stays unsettled, though its own stream moved past it.
     const sent = entry("t", "skein", { prev: "r", to: "tern" });
     const after = entry("u", "skein", { prev: "t" });
     const all = [asked, next, answer, read, sent, after];

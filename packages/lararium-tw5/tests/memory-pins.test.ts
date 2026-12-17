@@ -3,7 +3,7 @@
  * set-aside's kairos gate item 2): live roots, their transitive reach and family slots, the briefs' and the host scan's outside
  * pointers stay pinned; a landed lane, an orphan and a stream's earlier entries do not; every gap names its cure; a missing or
  * faulted profile, an unknown kind or owner, a hold, an undeclared or unknown frontier, a pin and an
- * unresolved citation each retain a candidate. RED-FIRST: written before the fold, by memory-stage#6.
+ * unresolved citation each retain a candidate. RED-FIRST: written before the fold, by memory-stage.
  *
  * Meme: lar:///ha.ka.ba/lares/docs/pono/working-memory-stage
  */
@@ -26,9 +26,9 @@ const STAGE: Array<Record<string, string>> = [
   { title: `${M}misc/briefed`, text: "named by a brief" },
   { title: `${M}misc/orphan`, text: "nothing live names me" },
   { title: `${M}misc/from-memory`, text: "a ~/.claude memory file names me" },
-  { title: `${M}stream/skein-1`, stream: "skein#1", text: "" },
-  { title: `${M}stream/skein-1-aaaaaaaa-first`, stream: "skein#1", note: "first", text: "" },
-  { title: `${M}stream/skein-1-bbbbbbbb-second`, stream: "skein#1", note: "second", prev: `${M}stream/skein-1-aaaaaaaa-first`, text: "" },
+  { title: `${M}stream/skein`, stream: "skein", text: "" },
+  { title: `${M}stream/skein-aaaaaaaa-first`, stream: "skein", note: "first", text: "" },
+  { title: `${M}stream/skein-bbbbbbbb-second`, stream: "skein", note: "second", prev: `${M}stream/skein-aaaaaaaa-first`, text: "" },
 ];
 
 describe("the pointer rule and the scan record", () => {
@@ -85,10 +85,10 @@ describe.skipIf(wikiSkip)(`the inventory and the verdict in a booted house wiki$
 
   test("RED 3: live roots, their reach and family slots stay pinned; a landed lane, an orphan and a stream's earlier entry do not", () => {
     const all = pins();
-    for (const title of [`${M}state/course`, `${M}stream/skein-1`, `${M}forge/lane-a`, `${M}forge/lane-a#/plan`, `${M}misc/reached`, `${M}reference/x`, `${M}reference/x#/slot`, `${M}forge/lane-b`, `${M}stream/skein-1-bbbbbbbb-second`]) {
+    for (const title of [`${M}state/course`, `${M}stream/skein`, `${M}forge/lane-a`, `${M}forge/lane-a#/plan`, `${M}misc/reached`, `${M}reference/x`, `${M}reference/x#/slot`, `${M}forge/lane-b`, `${M}stream/skein-bbbbbbbb-second`]) {
       expect(all).toContain(title);
     }
-    for (const title of [`${M}forge/lane-done`, `${M}misc/orphan`, `${M}stream/skein-1-aaaaaaaa-first`, `${M}misc/from-memory`]) expect(all).not.toContain(title);
+    for (const title of [`${M}forge/lane-done`, `${M}misc/orphan`, `${M}stream/skein-aaaaaaaa-first`, `${M}misc/from-memory`]) expect(all).not.toContain(title);
     const reasons = pins("reasons");
     expect(reasons).toContain(`${M}misc/reached · reach:${M}forge/lane-a`);
     expect(reasons).toContain(`${M}forge/lane-a#/plan · family:${M}forge/lane-a`);
@@ -119,7 +119,7 @@ describe.skipIf(wikiSkip)(`the inventory and the verdict in a booted house wiki$
     expect(realm).toContain(`${M}state/course`);
     expect(realm).toContain(`${M}misc/reached`);
     expect(realm).not.toContain(`${M}forge/lane-b`.replace("lane-b", "lane-done"));
-    expect(realm).not.toContain(`${M}stream/skein-1-bbbbbbbb-second`);
+    expect(realm).not.toContain(`${M}stream/skein-bbbbbbbb-second`);
   });
 
   test("RED 7: every term retains: the shipped profile's undeclared frontier, a pin, an unknown kind or owner", () => {

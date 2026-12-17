@@ -203,19 +203,19 @@ describe("a dark run", () => {
     const said: string[] = [];
     const { house } = fakeHouse(false);
     const { lock, events } = fakeLock();
-    const code = await floorRun(floorLineOf(["run", "bash", "-c", "exit 3"], { holder: "lares-alpha#00001" }, "u"), { house, facts: facts({ 30: [1, "s30"] }, 30), lock, houseRoot: root, ...quiet, say: (s) => said.push(s) });
+    const code = await floorRun(floorLineOf(["run", "bash", "-c", "exit 3"], { holder: "lares-alpha" }, "u"), { house, facts: facts({ 30: [1, "s30"] }, 30), lock, houseRoot: root, ...quiet, say: (s) => said.push(s) });
     expect(code).toBe(3);
     expect(events).toEqual(["took", "released"]);
-    const file = projectionFileOf(root, lastTitleOf("lares-alpha#00001"));
-    expect(file).toMatch(/\/realms\/herm\/wikis\/herm\/ha\.ka\.ba\/herm\/floor\/last\/lares-alpha%2300001\.tid$/);
+    const file = projectionFileOf(root, lastTitleOf("lares-alpha"));
+    expect(file).toMatch(/\/realms\/herm\/wikis\/herm\/ha\.ka\.ba\/herm\/floor\/last\/lares-alpha\.tid$/);
     expect(readFileSync(file, "utf8")).toMatch(/verdict: RED[\s\S]*band: dark/);
     const gauge = readFileSync(projectionFileOf(root, gaugeTitleOf("30-s30")), "utf8");
-    expect(gauge).toMatch(/holder: lares-alpha#00001/);
+    expect(gauge).toMatch(/holder: lares-alpha/);
     expect(gauge).toMatch(/wrote-bytes: \d*/);
     expect(said.at(-1)).toMatch(/\[dark\]/);
   });
 
-  // vulcan-benches#10: since the bind cut the forge holds no hearth and no herm realm, only its own (`realms/forge`), so a dark
+  // vulcan-benches: since the bind cut the forge holds no hearth and no herm realm, only its own (`realms/forge`), so a dark
   // run there wrote into a projection it never held (EACCES) and read green while writing nothing.
   test("a hearthless root (the forge) lands its dark record and gauge in the forge realm it holds, never the herm's", async () => {
     const root = mkdtempSync(join(tmpdir(), "floor-forge-"));
@@ -241,7 +241,7 @@ describe("a dark run", () => {
   });
 });
 
-describe("a run inside a held run (floor-in-the-wiki#3)", () => {
+describe("a run inside a held run (floor-in-the-wiki)", () => {
   test("insideKeyOf counts the marker only where it names a live ancestor with the same start tick", () => {
     const f = facts({ 30: [20, "s30"], 20: [10, "s20"], 10: [1, "s10"] }, 30);
     expect(insideKeyOf({ [FLOOR_KEY_ENV]: "10-s10" }, f)).toBe("10-s10");

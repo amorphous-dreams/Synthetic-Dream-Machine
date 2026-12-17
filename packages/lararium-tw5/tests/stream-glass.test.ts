@@ -10,19 +10,19 @@ import { bootTestWiki, wikiSkip, skipNote } from "./test-wiki.js";
 import type { TW5Engine } from "../src/tw5-vm.js";
 import { STREAM_STAGE, chainOf } from "../src/msg-log.js";
 
-const ROOT = `${STREAM_STAGE}skein-1`;
-const A = `${STREAM_STAGE}skein-1-0a0a0a0a-first`;
-const B = `${STREAM_STAGE}skein-1-0b0b0b0b-second`;
-const C = `${STREAM_STAGE}skein-1-0c0c0c0c-forked`;
-const OTHER = `${STREAM_STAGE}braid-2-0d0d0d0d-elsewhere`;
+const ROOT = `${STREAM_STAGE}skein`;
+const A = `${STREAM_STAGE}skein-0a0a0a0a-first`;
+const B = `${STREAM_STAGE}skein-0b0b0b0b-second`;
+const C = `${STREAM_STAGE}skein-0c0c0c0c-forked`;
+const OTHER = `${STREAM_STAGE}braid-0d0d0d0d-elsewhere`;
 
 /** A forked stream (b and c both name a as prev), its `modified` shuffled against the edges, and a second stream. */
 const FIXTURE: Array<Record<string, string>> = [
-  { title: ROOT, stream: "skein#1", seat: "claude-code" },
-  { title: A, stream: "skein#1", note: "the first entry", modified: "20261128120000000", text: "Ink-Clerk (Lorekeeper): a span stays inline" },
-  { title: B, stream: "skein#1", note: "the second entry", prev: A, re: OTHER, about: "lar:///ha.ka.ba/memory/state/course", aperture: "6/beat", "drift-ward": "a clue", modified: "20261128100000000" },
-  { title: C, stream: "skein#1", note: "the forked entry", prev: A, modified: "20261128110000000" },
-  { title: OTHER, stream: "braid#2", note: "an entry elsewhere", to: "skein#1" },
+  { title: ROOT, stream: "skein", seat: "claude-code" },
+  { title: A, stream: "skein", note: "the first entry", modified: "20261128120000000", text: "Ink-Clerk (Lorekeeper): a span stays inline" },
+  { title: B, stream: "skein", note: "the second entry", prev: A, re: OTHER, about: "lar:///ha.ka.ba/memory/state/course", aperture: "6/beat", "drift-ward": "a clue", modified: "20261128100000000" },
+  { title: C, stream: "skein", note: "the forked entry", prev: A, modified: "20261128110000000" },
+  { title: OTHER, stream: "braid", note: "an entry elsewhere", to: "skein" },
 ];
 
 describe("chainOf walks a head back along prev", () => {
@@ -45,8 +45,8 @@ describe.skipIf(wikiSkip)(`the frontier and the stream render in the house engin
     for (const note of ["the second entry", "the forked entry", "an entry elsewhere"]) expect(html).toContain(note);
     expect(html).not.toContain("the first entry");   // a has a successor: no head
     expect(html).toContain("lar-stream-head fork");
-    expect(html).toContain("skein#1");
-    expect(html).toContain("braid#2");
+    expect(html).toContain("skein");
+    expect(html).toContain("braid");
   });
 
   test("RED: the stream view orders by prev, never by modified, and shows note, about, re, panel and text", () => {

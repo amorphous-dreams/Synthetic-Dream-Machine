@@ -118,7 +118,7 @@ describe("the house's function text, with no wiki booted", () => {
     expect(registeredHouseOperatorsOf(wiki)).toEqual(["lares.heads", "lares.inbox"]);
     expect(registeredHouseOperatorsOf({})).toEqual([]);
     const known = houseNamesOf(CARRIER_TEXT, registeredHouseOperatorsOf(wiki));
-    for (const ok of ["[lares.heads[]]", "[lares.inbox[skein#1]]"]) expect(() => refuseUnknownHouseOperators(ok, known)).not.toThrow();
+    for (const ok of ["[lares.heads[]]", "[lares.inbox[skein]]"]) expect(() => refuseUnknownHouseOperators(ok, known)).not.toThrow();
     expect(houseNamesOf(CARRIER_TEXT)).not.toContain("lares.heads");
   });
 });

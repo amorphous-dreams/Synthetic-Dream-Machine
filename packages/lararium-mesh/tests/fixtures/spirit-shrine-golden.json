@@ -87,7 +87,7 @@
   null,
   [
    {
-    "who": "a#1",
+    "who": "a",
     "words": "one"
    },
    {
@@ -96,7 +96,7 @@
    }
   ]
  ],
- "conflictStanza": "!! conflict · #/kulana: two instances wrote this slot whole at once; settle it by writing the slot whole under its digest\n\n''c#3 wrote:''\n\nthree\n\n''a#1 wrote:''\n\none\n\n''b wrote:''\n\ntwo\n\n!! end conflict",
+ "conflictStanza": "!! conflict · #/kulana: two instances wrote this slot whole at once; settle it by writing the slot whole under its digest\n\n''c wrote:''\n\nthree\n\n''a wrote:''\n\none\n\n''b wrote:''\n\ntwo\n\n!! end conflict",
  "starterText": {
   "sha256": "2c54edc3290d4c75c26aeb8a5995b8e931966134961cd6776123a8bcf4471d57",
   "length": 1539
