@@ -54,6 +54,13 @@ export const msgOfReceipt = (title: string): string | null =>
  * crosses nothing onward (a carried `place` read there would cross the msg again, into the very wiki that holds it).
  */
 const CARRIED = ["msg-from", "msg-to", "listenable", "subscribable", "caused-by"] as const;
+/**
+ * THE CARRY CROSSES WHOLE (iris-sprite-awakens, codex.hears.its-hum): a wire's `carry` (a one-shot msg's `note` and `about`, any
+ * standing wire's own fields) rides the msg beside the shape, so every other string field the msg holds crosses with it. These
+ * stay home: the title and text (the verb names the title; a msg carries no text), `place`, the pass's receipts, the clock
+ * stamps, and `from-space`, which only this wiki's own word sets.
+ */
+const STAYS_HOME: ReadonlySet<string> = new Set(["title", "text", "place", "fired", "crossed", "unreached", "answered", "unanswered", "created", "modified", "revision", "bag", "from-space"]);
 
 /** The verse event one crossing fires: the verb leg's shape, as the reaction router's `lares-dispatch` summon fires it. */
 export interface CrossingEvent {
@@ -85,6 +92,7 @@ export function crossingAsk(title: string, fields: Readonly<Record<string, unkno
   if (!space) return { unreached: unreachedMark(place, head) };
   const carried: Record<string, string> = {};
   for (const k of CARRIED) if (typeof fields[k] === "string" && fields[k] !== "") carried[k] = fields[k] as string;
+  for (const [k, v] of Object.entries(fields)) if (!(k in carried) && !STAYS_HOME.has(k) && typeof v === "string" && v !== "") carried[k] = v;
   if (here) carried[FROM_SPACE] = here;
   return { uri: title, listenable: CROSS_LISTENABLE, verb: CROSS_VERB, fromUri: title, origin: "content", args: { recipe: space, title, fields: carried } };
 }
