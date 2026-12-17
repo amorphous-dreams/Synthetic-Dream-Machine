@@ -71,13 +71,11 @@ describe("lares wiki list", () => {
     expect(payload.data).toEqual(ANSWER);
   });
 
-  test("EACH HAT REACHED BY NAME: `--face 1` lists through a session of face h1 (never the one-shot) and names the face; a shut face refuses `face-not-open`", async () => {
+  test("THE WORN FACE REACHES: the list rides the worn face's one-shot, never a session a face param names", async () => {
     const c = capture();
-    expect(await cmdWikiList(parseArgs(["wiki", "face=1", "json=true"]))).toBe(0);
-    expect(asFace).toEqual([{ name: "list-wikis", face: 1 }]);
-    expect(JSON.parse(c.out().trim().split("\n").pop()!)).toMatchObject({ ok: true, data: { ...ANSWER, face: 1 } });
-    expect(await cmdWikiList(parseArgs(["wiki", "face=3", "json=true"]))).not.toBe(0);
-    expect(JSON.parse(c.out().trim().split("\n").pop()!)).toMatchObject({ ok: false, error: { code: "face-not-open" } });
+    expect(await cmdWikiList(parseArgs(["wiki", "json=true"]))).toBe(0);
+    expect(asFace).toEqual([]);
+    expect(JSON.parse(c.out().trim().split("\n").pop()!)).toEqual({ ok: true, requestId: expect.any(String), data: ANSWER });
   });
 
   test("CONTROL: an entry with composition `own` and defaultDiffers false does not read as differing", async () => {

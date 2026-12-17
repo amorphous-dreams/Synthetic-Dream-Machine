@@ -17,9 +17,9 @@
 
 import { openLocalSession } from "../session-connector.js";
 import { readVerbOutcome, type SubmitResult } from "../verb-result.js";
-import { actingFace, faceOption, FaceOptionMalformed } from "../face-option.js";
+import { wornFace } from "../face-option.js";
 import { emit, exitFor } from "../render.js";
-import { DoorUsage, type DoorPlan } from "./door-call.js";
+import type { DoorPlan } from "./door-call.js";
 import type { ParsedArgs } from "../parse-args.js";
 
 /** One held call's ask: the `call` verb's args; the call holds until the watch answers or the socket goes. */
@@ -53,13 +53,11 @@ function renderWatch(out: Record<string, unknown>, band: WatchBand): void {
 }
 
 /**
- * The asker a line rides: ONE session of the face it names, else of the face the vessel resolves (the worn face). A watch names
+ * The asker a line rides: ONE session of the worn face (the default reach; `recipe` reaches another wiki). A watch names
  * the face its session door verified as the one that bound it, so a line never rides a one-shot call (the vessel refuses one `watch-faceless`).
  */
-export async function watchAsker(args: ParsedArgs): Promise<{ readonly ask: WatchAsk; readonly close: () => Promise<void> }> {
-  let face: number;
-  try { face = faceOption(args).face ?? await actingFace(args); }
-  catch (error) { if (error instanceof FaceOptionMalformed) throw new DoorUsage(error.message); throw error; }
+export async function watchAsker(): Promise<{ readonly ask: WatchAsk; readonly close: () => Promise<void> }> {
+  const face = await wornFace();
   const session = await openLocalSession({ faceRef: `h${face}`, hand: "cli" });
   return {
     ask: async (callArgs) => {
@@ -109,7 +107,7 @@ export async function watchLine(args: ParsedArgs, plan: DoorPlan, asker: { reado
 
 /** `lares watch …`: the plan's call held in a loop until the watch ends or the caller stops it. */
 export async function cmdWatchLine(args: ParsedArgs, plan: DoorPlan): Promise<number> {
-  const asker = await watchAsker(args);
+  const asker = await watchAsker();
   try { return await watchLine(args, plan, asker); }
   finally { await asker.close(); }
 }

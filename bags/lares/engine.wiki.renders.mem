@@ -24,7 +24,7 @@ The address stands ''candidate'' until the operator reads the landing's list. Th
 
 <<~ ahu slot=`#/takes`>>
 
-!! takes ~ title · text · recipe · form · type · after · max-bytes · target · output · bag · face · filename · template · variables · overwrite
+!! takes ~ title · text · recipe · form · type · after · max-bytes · target · output · bag · filename · template · variables · overwrite
 
 ```memetic-wikitext
 <<has entity=`arg` name=`title` params=`takes/word seat/1 as/<title> ~ the tiddler to render; with output=workspace, the source filter`>>
@@ -37,7 +37,6 @@ The address stands ''candidate'' until the operator reads the landing's list. Th
 <<has entity=`arg` name=`target` params=`takes/word ~ another lit face to visit (h1, or a pet name)`>>
 <<has entity=`arg` name=`output` params=`takes/word ~ workspace: land the render under rendered/ in the wiki's bound workspace; the seat refuses it (the terminal holds the workspace grant)`>>
 <<has entity=`arg` name=`bag` params=`takes/slug skins/cli ~ one bag, read alone`>>
-<<has entity=`arg` name=`face` params=`takes/handle skins/cli ~ the lit face this call wears, by handle or pet name`>>
 <<has entity=`arg` name=`filename` params=`takes/filter skins/cli ~ (output workspace) the filter that names each written file`>>
 <<has entity=`arg` name=`template` params=`takes/title skins/cli ~ (output workspace) the template each title renders through`>>
 <<has entity=`arg` name=`variables` params=`takes/json skins/cli ~ (output workspace) the variables the template reads`>>
@@ -93,6 +92,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;4VFFELK9J7AjI43Vv93S0Sjzu5fl3REZo_ldAuINNbY`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;1ACOLZ0C0YBuazT9kE2RHwMom_sbQouK3J4HjS115Vc`>>
 
 <<^ code=`&#x0004;` to=`?`>>

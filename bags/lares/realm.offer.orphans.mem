@@ -16,7 +16,7 @@ uri-path  = "realm.offer.orphans"
 
 ! realm.offer.orphans ~ the hand keeps or drops what lost its source
 
-Every wiki wears promotion capability; its edge holds (face, wiki, digest). The AI prepares and flags; the hand commits and raises. The wiki rides `wiki=` (absent: the herm wiki), the face `face=N`, and every answer prints as JSON.
+Every wiki wears promotion capability; its edge holds (face, wiki, digest). The AI prepares and flags; the hand commits and raises. The wiki rides `wiki=` (absent: the herm wiki) under the worn face, and every answer prints as JSON.
 
 `trust orphan <digest> keep=true|drop=true` decides a promoted item whose source went away: `keep=true` keeps it standing, `drop=true` drops it. Name one, never both or neither. A person runs it at a real terminal.
 
@@ -35,12 +35,11 @@ Every wiki wears promotion capability; its edge holds (face, wiki, digest). The 
 
 <<~ ahu slot=`#/takes`>>
 
-!! takes ~ digest · wiki · face · keep · drop
+!! takes ~ digest · wiki · keep · drop
 
 ```memetic-wikitext
 <<has entity=`arg` name=`digest` params=`takes/hex64 needs/required seat/1 as/<digest> ~ the promotion's digest, 64 lowercase hex`>>
 <<has entity=`arg` name=`wiki` params=`takes/wiki-name ~ the wiki the promotion belongs to; absent, the herm wiki`>>
-<<has entity=`arg` name=`face` params=`takes/handle-index ~ which face's promotion plane this call reads or acts on, by persona index (a whole number from 0)`>>
 <<has entity=`arg` name=`keep` params=`kind/switch ~ keep the orphan standing`>>
 <<has entity=`arg` name=`drop` params=`kind/switch ~ drop the orphan`>>
 ```
@@ -106,6 +105,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;A1vdhZmodS1QlDsTQi-_zYG0NKMGBXRKszbyKaWHVtI`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;5yfdwvJtXzyc2EKNvjpebob9_pmV3yrok9nnsoC2ymc`>>
 
 <<^ code=`&#x0004;` to=`?`>>

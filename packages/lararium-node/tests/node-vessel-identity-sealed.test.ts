@@ -47,7 +47,7 @@ import {
   generateOrLoadVesselIdentity, VesselKeyMintRefused, VesselInceptionRefused,
   loadVesselIdentity, loadVesselVerifyingKey, vesselPlaceSignerDoor, vesselFloorKeyDoor,
 } from "../src/node-vessel-identity.js";
-import { FaceNotNamed, resolveFace } from "../src/face-selector.js";
+import { resolveFace } from "../src/face-selector.js";
 import { CustodyLocked, CustodyRecordUnavailable, WardNeedsFreshUnlock, makeCustodyHolder } from "../src/custody-holder.js";
 import { seatCustody, withWardKeyCustody } from "../src/custody-seat.js";
 import { rotateCustody } from "../src/custody-session.js";
@@ -292,7 +292,7 @@ describe("sealed vessel identity family", () => {
     setMountedFace(5);
     expect(await mounted()).toBe(5);
     expect(sovereignStands()).toBe(true);
-    await expect(resolveFace()).rejects.toBeInstanceOf(FaceNotNamed);   // a command never reads the mount
+    expect(await resolveFace()).toBe(5);   // the worn face sets a command's default reach
     // NO FACE NAMED: the composition names its own daemon mount, the lowest face standing open, and two open faces never
     // trap it at the floor.
     setMountedFace(undefined);

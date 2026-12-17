@@ -63,7 +63,7 @@ describe("an absolute title reads in the space its island word binds, through th
   });
 
   test("the word names a space by its recipe name: the forge's, and `default` the worn face's wiki", async () => {
-    expect(await sent(["get", `title=${FORGE}`, "face=1"])).toEqual({ title: HOSTLESS, recipe: "forge" });
+    expect(await sent(["get", `title=${FORGE}`])).toEqual({ title: HOSTLESS, recipe: "forge" });
     expect(await sent(["put", `title=${FORGE}`, "append=a line"])).toEqual({ title: HOSTLESS, recipe: "forge", append: "a line" });
     expect(await sent(["get", `title=${HOME}`])).toEqual({ title: HOSTLESS, recipe: "default" });
   });

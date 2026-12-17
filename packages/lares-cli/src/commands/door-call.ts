@@ -7,8 +7,7 @@
  */
 
 import { vesselDid } from "../env.js";
-import { runVerb, runVerbAsFace, verbFailure } from "../verb-call.js";
-import { faceOption, FaceOptionMalformed } from "../face-option.js";
+import { runVerb, verbFailure } from "../verb-call.js";
 import { readVerbOutcome } from "../verb-result.js";
 import { emit, exitFor } from "../render.js";
 import type { ParsedArgs } from "../parse-args.js";
@@ -49,16 +48,12 @@ export type DoorAnswer =
  * RUN ONE PLANNED CALL AND HAND BACK ITS ANSWER, printing nothing: a caller holding another way to read (a fold falling back to
  * the unfolded text) reads the refusal and goes on. `runDoor` prints the refusal and names the exit.
  */
-export async function tryDoor(args: ParsedArgs, plan: DoorPlan): Promise<DoorAnswer> {
-  // EACH HAT REACHED BY NAME: `face=N` rides a session of face N (the island answers the mount's engine alone for now, so a
-  // lit sibling refuses by name there); with none, the one-shot acts for the worn face.
-  let face: { face?: number };
-  try { face = faceOption(args); }
-  catch (error) { if (error instanceof FaceOptionMalformed) throw new DoorUsage(error.message); throw error; }
-  const result = face.face === undefined ? await runVerb(plan.verb, plan.args, await vesselDid()) : await runVerbAsFace(plan.verb, plan.args, face.face);
+export async function tryDoor(_args: ParsedArgs, plan: DoorPlan): Promise<DoorAnswer> {
+  // THE WORN FACE REACHES (rulings/the-worn-face-is-the-default-reach): the one-shot acts for the face the house wears, and the
+  // plan's own `recipe`, `realm` or `target` reach any other wiki or face.
+  const result = await runVerb(plan.verb, plan.args, await vesselDid());
   const outcome = readVerbOutcome(result);
-  // The island names the face it answered from (a visit names the face it read): its word stands over the session's face.
-  const output = face.face === undefined ? outcome.output : { face: face.face, ...outcome.output };
+  const output = outcome.output;
   if (outcome.ok) return { ok: true, requestId: result.requestId, output };
   const message = outcome.error ?? "the verb refused";
   return { ok: false, requestId: result.requestId, message, named: /^([a-z][a-z0-9]*(?:-[a-z0-9]+)+):/.exec(message)?.[1] ?? null,

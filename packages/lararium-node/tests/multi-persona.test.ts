@@ -128,15 +128,15 @@ describe("multi-persona-per-vessel (#63)", () => {
     expect(await listPersonaRoots()).toEqual([0, 1]);
   });
 
-  test("NAME a mask — with two faces open a command names its face, and the mount moves no command", async () => {
+  test("NAME a mask — with two faces open a named face wins, and the worn face sets the default reach", async () => {
     await generateOrLoadPersonaGroupRoot(0);
     await generateOrLoadPersonaGroupRoot(1);
 
-    await expect(resolveFace()).rejects.toBeInstanceOf(FaceNotNamed);   // two open, none named — no inference
+    await expect(resolveFace()).rejects.toBeInstanceOf(FaceNotNamed);   // two open, none worn, none named — no inference
     expect(await resolveFace(1)).toBe(1);   // the mask the command names
     expect(await resolveFace(0)).toBe(0);   // and the other — the house beneath unchanged
-    setMountedFace(1);                      // the composition's mount is not a command's choice
-    await expect(resolveFace()).rejects.toBeInstanceOf(FaceNotNamed);
+    setMountedFace(1);                      // the wear moves the default reach (rulings/the-worn-face-is-the-default-reach)
+    try { expect(await resolveFace()).toBe(1); } finally { setMountedFace(undefined); }
   });
 
   test("THE SEAT ACTS AS THE WORN FACE — several open and none named resolve to the mounted face; a named face answers only while open", async () => {

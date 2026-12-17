@@ -24,7 +24,7 @@ The address stands ''candidate'' until the operator reads the landing's list. Th
 
 <<~ ahu slot=`#/takes`>>
 
-!! takes ~ title · text · recipe · aperture · type · max-bytes · target · face
+!! takes ~ title · text · recipe · aperture · type · max-bytes · target
 
 ```memetic-wikitext
 <<has entity=`arg` name=`title` params=`takes/word seat/1 as/<title> ~ the tiddler to parse`>>
@@ -34,7 +34,6 @@ The address stands ''candidate'' until the operator reads the landing's list. Th
 <<has entity=`arg` name=`type` params=`takes/word ~ a span's content type (a title parses as its own type)`>>
 <<has entity=`arg` name=`max-bytes` params=`takes/count ~ the byte cap on the answer`>>
 <<has entity=`arg` name=`target` params=`takes/word ~ another lit face to visit (h1, or a pet name)`>>
-<<has entity=`arg` name=`face` params=`takes/handle skins/cli ~ the lit face this call wears, by handle or pet name`>>
 ```
 
 <<~/ahu>>
@@ -91,6 +90,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;Lb0AF0f6y7aXip7ZEOUJxIvQc4YAX3mygnQ3Mu9ecUo`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;jfQ_4e1Ark9bexDH8yWfeA8CkMuwF2b2ZP8XE7wEPYE`>>
 
 <<^ code=`&#x0004;` to=`?`>>

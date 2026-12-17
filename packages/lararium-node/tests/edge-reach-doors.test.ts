@@ -266,7 +266,7 @@ describe("two faces open and none named: no door picks a face", () => {
     const edge = (args: Record<string, unknown>) => storeDoorDirect("nexus-roll-anchor-edge", { ...roll, ...args }, { sealHome: larSealHome() });
     const refused = await edge({});
     expect(refused).toMatchObject({ refusal: "nexus-roll-anchor-edge-refused" });
-    expect(String(refused["refused"])).toMatch(/name the face/);
+    expect(String(refused["refused"])).toMatch(/wears none of them: wear one/);
     expect((await edgeBoard()).anchors).toEqual([]);                        // no edge anchor landed
     // CONTROL: named, the named face's realm anchor lands.
     const landed = await edge({ face: 0 });
