@@ -136,42 +136,37 @@ def predictions_stand(m: dict) -> bool:
 _LIBRARY_PREFIX = "library:"
 
 
-def _library_home() -> str:
-    """The ACQUIRED tier's home — `LAR_LIBRARY`, else `<root>/library`.
+def _shelves_home() -> str:
+    """The acquired shelves' home — `<root>/realms/library/shelves`, the library realm's own shelves.
 
-    It mirrors the TS resolver exactly (packages/lararium-node/src/library-store.ts, `larLibraryHome`), so a
-    `library:<collection>` reference resolves to the SAME directory whichever tongue reads it; a second
-    spelling would point a flow at a shelf the CLI never fills. The tier stands beside the hearth, never
-    inside it: an acquired body has no author in any tracked tree, so nothing re-makes it, and no
-    re-founding reaches `<root>/library`."""
-    override = os.environ.get("LAR_LIBRARY")
-    if override:
-        return override
+    It mirrors the TS resolver exactly (packages/lararium-node/src/library-store.ts, `libraryShelvesHome`), so a
+    `library:<kind>` reference resolves to the SAME directory whichever tongue reads it; a second spelling would
+    point a flow at a shelf the CLI never fills. No env override stands in for it: the house root alone sites it."""
     # ONE RESOLVER, IMPORTED. A second derivation of the shelf's home drifts the first time the layout moves,
     # and a copy fails by ANSWERING: an empty directory reads as a shelf that holds nothing.
     import sys
     sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
     import house_root
-    return house_root.library_root()
+    return os.path.join(house_root.library_root(), "shelves")
 
 
 def resolve_source_root(src: str) -> str:
     """Resolve one `flow.sources` entry to a directory.
 
-    THREE FORMS, and the first is the one that travels. `library:<collection>` NAMES an acquired collection
+    THREE FORMS, and the first is the one that travels. `library:<kind>` NAMES an acquired shelf
     and each vessel resolves it locally — the same law the repo registry and the `lar:` URI already run, so a
     manifest pours identically on a machine whose shelf sits somewhere else. An absolute path rides through
     for a one-off. A relative path resolves against the repo root, for sources that genuinely live in the
     tracked tree.
 
-    A collection name carrying a separator would walk out of the tier into anything the vessel can read, so
+    A kind carrying a separator would walk out of the shelves into anything the vessel can read, so
     the reference refuses rather than trusting whoever wrote the manifest."""
     if src.startswith(_LIBRARY_PREFIX):
         name = src[len(_LIBRARY_PREFIX):].strip().lower()
         if not re.fullmatch(r"[a-z0-9][a-z0-9._-]*", name):
-            raise SystemExit(f"bed_manifest: REFUSED — {src!r} names no valid collection "
+            raise SystemExit(f"bed_manifest: REFUSED — {src!r} names no valid shelf kind "
                              f"(one path segment, no separators)")
-        return os.path.join(_library_home(), name)
+        return os.path.join(_shelves_home(), name)
     return src if os.path.isabs(src) else os.path.join(_REPO_ROOT, src)
 
 

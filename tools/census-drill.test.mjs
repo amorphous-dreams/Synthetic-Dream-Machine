@@ -6,8 +6,8 @@
 //       floor pin) never decide the verdict; a new-base reading takes the new house's own founding entries out of `extra`.
 //   P2  TWO REAL HOUSES: found a scratch house, write memory into its steward's daemon wiki (a free-titled record among it),
 //       found a second face after the stand, share one wiki with a page and one with none, take its census into a file and
-//       take it down (the rite's order: the two houses never stand at once), copy its `faces/`, `realms/`, `config/` and
-//       `library/` into a brand-new scratch root (founding runbook 11a), found there under the same pet-names, and the witness
+//       take it down (the rite's order: the two houses never stand at once), copy its `faces/`, `realms/` (the library realm
+//       among them) and `config/` into a brand-new scratch root (founding runbook 11a), found there under the same pet-names, and the witness
 //       reads par of the snapshot against the new house's real read doors. Then on the new house delete one meme, change another and drop one share: the witness reads red,
 //       exits non-zero, and names all three and nothing else (the meme rests in the working layer alone, so its delete leaves
 //       plainly and raises no kāpae shadow).
@@ -394,7 +394,7 @@ test("P2 two real houses: copy the owner trees into a fresh root, found, par; th
 
     // ── the brand-new house: the kept root's owner trees and config copied in, the same pet-names, its own keys ─────
     const fresh = await standHouse("new", "steward", (root) => {
-      for (const dir of ["faces", "realms", "config", "library"]) if (existsSync(join(old.root, dir))) cpSync(join(old.root, dir), join(root, dir), { recursive: true });
+      for (const dir of ["faces", "realms", "config"]) if (existsSync(join(old.root, dir))) cpSync(join(old.root, dir), join(root, dir), { recursive: true });
       // THE IDENTITY-BOUND CONFIG leaves before the founding (founding runbook #/fresh-state); the share file and the consent stay.
       for (const rel of ["last-worn-face", "kukulu-permanent.json", "face-labels", "kahua-index.toml"]) rmSync(join(root, "config", rel), { recursive: true, force: true });
       for (const f of existsSync(join(root, "config")) ? readdirSync(join(root, "config")) : []) if (f.startsWith("standing-report.")) rmSync(join(root, "config", f), { force: true });

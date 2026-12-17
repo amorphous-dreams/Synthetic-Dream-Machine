@@ -1,311 +1,283 @@
 /**
- * library-store — the node-fs shore for the ACQUIRED tier: take a body in, keep it readable, verify it back.
+ * library-store — the node-fs shore for the ACQUIRED shelves: take a body in, keep it readable, verify it back,
+ * and answer a reference by the file's pet-name or by its cid.
  *
- * The pure half (the layout law, the reference grammar, the index) lives in `@lararium/mesh`'s library-tier.
- * This is the disk: where the tier stands, how a body enters it, and what a verify actually reads.
+ * The pure half (the layout law, the reference grammar, the index table) lives in `@lararium/mesh`'s
+ * library-tier. This is the disk: where the shelves stand, how a body enters one, and what a verify reads.
  *
- * ── IT BELONGS TO THE HOUSE, AND THAT IS THE WHOLE POINT ─────────────────────────────────────────
- * A shelf is the LARARIUM's, never any Lar's — a family's books outlast whoever reads them. So it homes in
- * `<root>/library`, and everything else follows: the runtime CAS under `<root>/hearth/vessel` is licensed for the wipe by
- * one premise, that its blobs rebuild from the bags carriers on each seed, and that premise holds for
- * DERIVED blobs while failing completely for acquired ones — a book regenerates from nothing. Standing in
- * its own house rather than one directory aside from a house every rite pares is what makes that structural.
+ * ── THE LIBRARY RESTS AS A REALM ─────────────────────────────────────────────────────────────────
+ * `library` names one realm by its pet name: `<root>/realms/library/`, a git pool the house's own keep road
+ * commits and pushes (lar:///ha.ka.ba/memory/rulings/library-rests-as-a-realm). Bodies rest on
+ * `shelves/<kind>/<name>` as ordinary files; each kind's index carrier rests in the realm's bag folder
+ * (`bags/library/ha.ka.ba/lares/library/<kind>.mem`), which the bag-leaf pour brings into the canon bag
+ * `lar:///ha.ka.ba/bags/library`. No env override re-sites it: the house root alone names where it stands.
  *
  * ── ACQUIRING MOVES, IT DOES NOT COPY (by default) ───────────────────────────────────────────────
- * The point of the act is to get a body OUT of a tracked tree. A copy leaves the original exactly where it
+ * The point of the act is to get a body OUT of a tracked SDM tree. A copy leaves the original exactly where it
  * does the harm, so `acquire` MOVES and says so; `keep=true` exists for a source the operator does not own.
  *
  * ── VERIFY READS BYTES, NEVER RECORDS ────────────────────────────────────────────────────────────
- * A verify that trusted a sidecar would certify its own bookkeeping. This re-digests the body and checks
- * it against the DIRECTORY name — the one value nothing but a re-write can move — so a tampered record
- * reads as a mismatch rather than as agreement.
- *
- * ── NO SIDECAR: EVERY ENTRY'S RECORD LIVES IN THE COLLECTION'S OWN INDEX ─────────────────────────
- * Each entry's record rides as its own `#/<cid>` ahu slot INSIDE the collection's index carrier
- * (`<collection>/index.mem`), typed as a JSON tiddler (`type = "application/json"`, body = the
- * entry's JSON record) — the same shape `deserializer.ts`'s `splitRecursive` gives any child
- * slot that declares its own `type` (precedent: `child-declared-type.test.ts`). `acquireIntoLibrary`
- * reads the current index back through `carrier-render.ts`'s `metaFieldsFromBody` (the SAME fence
- * reader the root carrier meta already goes through here — `deserializeCarrier` itself stays an
- * internal tw5 module with no package subpath, by the same design note `carrier-canonical.ts` carries:
- * exporting it would widen that package's public surface for one caller), upserts this entry, and
- * renders the whole index again through `canonicalizeCarrierText` — the one door that decides a
- * carrier's bytes. The index travels as a single coherent carrier.
+ * A verify re-digests each body and checks it against its index line's anchor: the one record a body cannot
+ * re-write by being re-written. A body standing on a shelf with no index line cannot describe itself, and
+ * reads as a failure too.
  *
  * Meme: lar:///ha.ka.ba/lararium/mesh/content-resolution
  */
 
-import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
-import { parseLibraryRef, metaMatchesDir, libraryRef, type LibraryEntryMeta } from "@lararium/mesh/library-tier";
+import {
+  LIBRARY_INDEX_PREFIX, isShelfKind, isShelfName, libraryIndexTitle, libraryRef, parseLibraryRef, parseShelfTable, renderShelfTable,
+  type LibraryEntryMeta,
+} from "@lararium/mesh/library-tier";
 import { mediaTypeFromExt } from "@lararium/mesh/content-handle";
 import { niUriSha256FromHex, sha256HexBytesSync } from "@lararium/mesh/crypto";
-import { kv, metaFieldsFromBody, renderCarrier } from "./carrier-render.js";
+import { kv, renderCarrier } from "./carrier-render.js";
 import { larLibraryRoot } from "./vessel-paths.js";
 import { atomicWriteFileSync } from "./fs-atomic.js";
-import { metaFenceAt } from "@lararium/tw5/root-meta";
+
+/** A library act the shelf refuses by name: an unsafe kind or name, a body that disagrees with its index line. */
+export class LibraryRefusal extends Error {
+  override readonly name = "LibraryRefusal";
+}
+
+/** `<realm>/shelves` — every kind's shelf of bodies. */
+export function libraryShelvesHome(): string {
+  return join(larLibraryRoot(), "shelves");
+}
+
+/** `<realm>/bags/library` — the realm's bag folder, poured into the canon bag `lar:///ha.ka.ba/bags/library`. */
+export function libraryBagHome(): string {
+  return join(larLibraryRoot(), "bags", "library");
+}
+
+function assertKind(kind: string): string {
+  if (!isShelfKind(kind)) throw new LibraryRefusal(`"${kind}" names no shelf kind (one lowercase segment, no separators)`);
+  return kind;
+}
+
+/** Where one kind's bodies stand. */
+export function libraryShelfDir(kind: string): string {
+  return join(libraryShelvesHome(), assertKind(kind));
+}
+
+/** Where every kind's index carrier stands: the realm's bag folder at the index titles' own path. */
+export function libraryIndexHome(): string {
+  return join(libraryBagHome(), ...LIBRARY_INDEX_PREFIX.slice("lar:///".length).split("/").filter(Boolean));
+}
+
+/** Where one kind's index carrier stands. */
+export function libraryIndexPath(kind: string): string {
+  return join(libraryIndexHome(), `${assertKind(kind)}.mem`);
+}
+
+/** What a body path read: the body, and the index line it answers to. */
+export interface LibraryBodyRead {
+  readonly path: string;
+  readonly meta: LibraryEntryMeta;
+}
 
 /**
- * The acquired tier's home — `<root>/library`, beside (never inside) the hearth. `LAR_LIBRARY` overrides it.
+ * Resolve a `library:` reference. `library:<kind>` answers its shelf directory; `library:<kind>/<name>` and
+ * `library:<kind>/<cid>` answer one body's path, found through the kind's index and re-digested against its
+ * index line before the answer goes out. Null when the value names no library reference at all.
  *
- * BOTH ISOLATION ARMS MATTER. A rehearsal that set only `LAR_LIBRARY` and a rehearsal that set only
- * `LAR_ROOT` stand equally isolated; a comment naming one would send a reader to reach the operator's
- * real shelf while believing otherwise.
- *
- * IT STANDS OUTSIDE THE HEARTH. The library holds originals the house acquired, which no render or
- * re-founding re-makes, so it sits at the root's first level where a re-founding never reaches, and its
- * bytes never depend on the vessel's runtime records.
- *
- * The env override exists because a shelf grows without bound and an operator may want it on another
- * disk — the one resource here likely to outgrow its default.
- */
-export function larLibraryHome(): string {
-  return process.env["LAR_LIBRARY"] ?? larLibraryRoot();
-}
-
-/** Where one collection's bodies stand. Resolution of a `library:<name>` reference, and the only mapping. */
-export function libraryCollectionDir(collection: string): string {
-  return join(larLibraryHome(), collection);
-}
-
-/** Where one collection's own index carrier stands — the shelf's single source of entry records. */
-export function libraryIndexPath(collection: string): string {
-  return join(libraryCollectionDir(collection), "index.mem");
-}
-
-/**
- * Resolve a `library:<collection>` reference to a directory, or null when the value names something else.
- * A caller that resolves nothing MUST NOT fall back to a path of its own — that fallback is how a corpus
- * ends up somewhere nobody chose.
+ * A body reference the index names nothing for, or whose bytes disagree with their line, REFUSES: a caller that
+ * resolves nothing MUST NOT fall back to a path of its own — that fallback is how a corpus ends up somewhere
+ * nobody chose.
  */
 export function resolveLibraryRef(ref: string): string | null {
-  const collection = parseLibraryRef(ref);
-  return collection === null ? null : libraryCollectionDir(collection);
+  const parsed = parseLibraryRef(ref);
+  if (parsed === null) return null;
+  if (!("name" in parsed) && !("cid" in parsed)) return libraryShelfDir(parsed.kind);
+  return readLibraryBody(ref).path;
+}
+
+/** Find and re-check one body by its pet-name or cid reference. */
+export function readLibraryBody(ref: string): LibraryBodyRead {
+  const parsed = parseLibraryRef(ref);
+  if (parsed === null || (!("name" in parsed) && !("cid" in parsed))) throw new LibraryRefusal(`${ref} names no body (library:<kind>/<name> or library:<kind>/<cid>)`);
+  const entries = listShelf(parsed.kind);
+  const meta = "name" in parsed ? entries.find((e) => e.name === parsed.name) : entries.find((e) => e.cid === parsed.cid);
+  if (!meta) throw new LibraryRefusal(`${ref}: the ${parsed.kind} index names no such body`);
+  const path = join(libraryShelfDir(parsed.kind), meta.name);
+  if (!existsSync(path)) throw new LibraryRefusal(`${ref}: the index names ${meta.name}, and no body stands on the shelf`);
+  const actual = sha256HexBytesSync(readFileSync(path));
+  if (actual !== meta.cid) throw new LibraryRefusal(`${ref}: the body's bytes digest ${actual}; its index line claims ${meta.cid}`);
+  return { path, meta };
 }
 
 /** What an acquire did. `moved` names whether the source left its old home — the reason to run this at all. */
 export interface AcquireOutcome {
   readonly meta:  LibraryEntryMeta;
-  readonly dir:   string;
   readonly path:  string;
-  /** True when the body already stood in the tier — a re-acquire is a no-op the caller should see, not a write. */
+  /** True when the same bytes already stood under this name — a re-acquire the caller should see, not a write. */
   readonly held:  boolean;
   readonly moved: boolean;
 }
 
 export interface AcquireOptions {
-  readonly collection: string;
-  readonly origin?:    string | undefined;
-  readonly licence?:   string | undefined;
-  readonly note?:      string | undefined;
+  readonly kind:     string;
+  readonly origin?:  string | undefined;
+  readonly licence?: string | undefined;
   /** Leave the source where it stands. Default MOVES, because moving is the point. */
-  readonly keep?:      boolean;
+  readonly keep?:    boolean;
 }
 
 /**
- * Take one body into the tier: digest it, site it under `<collection>/<cid>/<name>`, and upsert its
- * record into the collection's own index carrier.
+ * Take one body onto its kind's shelf at `shelves/<kind>/<name>` and upsert its line in the kind's index.
  *
- * IDEMPOTENT BY CONTENT. Acquiring the same bytes twice lands the same directory and rewrites nothing — the
- * content address decides identity, so a repeated run costs a digest and no disk. A body whose bytes already
- * stand there still has its SOURCE removed under a move, because the source's continued existence is the
- * condition being cured.
+ * IDEMPOTENT BY CONTENT. The same bytes under the same name land nothing new. A DIFFERENT body under a name the
+ * shelf already holds refuses: a pet-name answers one body, and a silent overwrite would leave every reference to
+ * it reading other bytes.
  */
 export function acquireIntoLibrary(sourcePath: string, opts: AcquireOptions): AcquireOutcome {
+  const kind  = assertKind(opts.kind);
+  const name  = basename(sourcePath);
+  if (!isShelfName(name)) throw new LibraryRefusal(`"${name}" reads as no shelf name (one path segment, no leading dot)`);
   const bytes = readFileSync(sourcePath);
   const cid   = sha256HexBytesSync(bytes);
-  const name  = basename(sourcePath);
   const ext   = name.includes(".") ? name.slice(name.lastIndexOf(".")) : "";
-  const dir   = join(libraryCollectionDir(opts.collection), cid);
-  const path  = join(dir, name);
+  const path  = join(libraryShelfDir(kind), name);
 
+  const standing = existsSync(path) ? sha256HexBytesSync(readFileSync(path)) : null;
+  if (standing !== null && standing !== cid) {
+    throw new LibraryRefusal(`library:${kind}/${name} already holds other bytes (${standing}); acquire this body under its own name`);
+  }
+  const prior = listShelf(kind).find((e) => e.name === name);
+  const origin  = opts.origin  ?? prior?.origin;
+  const licence = opts.licence ?? prior?.licence;
   const meta: LibraryEntryMeta = {
-    cid, name, collection: opts.collection, size: bytes.byteLength,
+    cid, name, kind, size: bytes.byteLength,
     mediaType: mediaTypeFromExt(ext),
     integrity: niUriSha256FromHex(cid),
-    ...(opts.origin  ? { origin:  opts.origin  } : {}),
-    ...(opts.licence ? { licence: opts.licence } : {}),
-    ...(opts.note    ? { note:    opts.note    } : {}),
+    ...(origin  ? { origin }  : {}),
+    ...(licence ? { licence } : {}),
   };
 
-  const held = existsSync(path);
+  const held = standing === cid;
   if (!held) {
-    mkdirSync(dir, { recursive: true });
+    mkdirSync(dirname(path), { recursive: true });
     copyFileSync(sourcePath, path);
   }
-  const entries = new Map(readLibraryIndexEntries(opts.collection));
-  entries.set(cid, meta);
-  writeLibraryIndexEntries(opts.collection, entries);
+  const entries = new Map(listShelf(kind).map((e) => [e.name, e]));
+  entries.set(name, meta);
+  writeIndexCarrier(kind, [...entries.values()], libraryIndexPath(kind));
 
-  // The MOVE completes after the body stands safely in the tier — never before, so a failure mid-act leaves
+  // The MOVE completes after the body stands safely on the shelf — never before, so a failure mid-act leaves
   // the operator with the original rather than with neither.
   const moved = opts.keep !== true;
   if (moved) rmSync(sourcePath, { force: true });
-  return { meta, dir, path, held, moved };
+  return { meta, path, held, moved };
 }
 
-/** Read one body's record out of its collection's index, or null when the index carries none / a torn one. */
-export function readLibraryMeta(entryDir: string): LibraryEntryMeta | null {
-  const cid        = basename(entryDir);
-  const collection = basename(dirname(entryDir));
-  return readLibraryIndexEntries(collection).get(cid) ?? null;
-}
-
-/** One top-level `#/<cid>` ahu entry block, open tag through its own close — never nested (the index
- *  mints every entry flat, one slot per body). */
-const AHU_ENTRY_RE = /<<~\s*ahu\s+slot=`#\/([0-9a-f]{64})`\s*>>([\s\S]*?)<<~\/ahu\s*>>/g;
-
-/**
- * Read a collection's index carrier back into entries, keyed by the SLOT ADDRESS (never by whatever cid
- * the entry's own JSON claims) — through `metaFieldsFromBody`, the SAME fence reader the root carrier
- * meta is already read through in this module, never a second hand-rolled JSON-slot grammar. (tw5's
- * own `deserializeCarrier` stays internal to `@lararium/tw5` with no package subpath — the same
- * "widens the public surface for one caller" reason `carrier-canonical.ts` already declines to export
- * it for.)
- *
- * A slot that fails to parse as JSON, or does not carry `type: application/json`, or holds neither a
- * `cid` nor a `name` string, reads ABSENT: it cannot describe itself.
- */
-function readLibraryIndexEntries(collection: string): ReadonlyMap<string, LibraryEntryMeta> {
-  const path = libraryIndexPath(collection);
-  const out  = new Map<string, LibraryEntryMeta>();
-  if (!existsSync(path)) return out;
-  const text = readFileSync(path, "utf8");
-  for (const m of text.matchAll(AHU_ENTRY_RE)) {
-    const cid      = m[1]!;
-    const slotBody = m[2]!;
-    const fields   = metaFieldsFromBody(slotBody);
-    if (fields["type"] !== "application/json") continue;
-    const fence    = metaFenceAt(slotBody);
-    // `bodyEnd` is the body's own close (the `\n` before the closer); the closer itself is `\n````,
-    // four bytes, and the JSON starts past it.
-    const jsonText = fence ? slotBody.slice(fence.bodyEnd + "\n```".length) : slotBody;
-    try {
-      const parsed = JSON.parse(jsonText.trim()) as LibraryEntryMeta;
-      if (typeof parsed?.cid === "string" && typeof parsed?.name === "string") out.set(cid, parsed);
-    } catch { /* unreadable entry — reads absent */ }
+/** Every kind the realm holds — a shelf directory or an index carrier names it — ascending. */
+export function listShelves(): string[] {
+  const kinds = new Set<string>();
+  const shelves = libraryShelvesHome();
+  if (existsSync(shelves)) {
+    for (const n of readdirSync(shelves)) if (isShelfKind(n) && statSync(join(shelves, n)).isDirectory()) kinds.add(n);
   }
-  return out;
+  const indexDir = libraryIndexHome();
+  if (existsSync(indexDir)) {
+    for (const n of readdirSync(indexDir)) {
+      const kind = n.endsWith(".mem") ? n.slice(0, -".mem".length) : "";
+      if (isShelfKind(kind) && statSync(join(indexDir, n)).isFile()) kinds.add(kind);
+    }
+  }
+  return [...kinds].sort();
 }
 
-/** Render + write a collection's index carrier from its full entry set — the one write path. */
-function writeLibraryIndexEntries(collection: string, entries: ReadonlyMap<string, LibraryEntryMeta>): void {
-  const path = libraryIndexPath(collection);
-  mkdirSync(dirname(path), { recursive: true });
-  atomicWriteFileSync(path, renderLibraryIndex(collection, [...entries.values()]));
-}
-
-/** Every collection standing in the tier, ascending. */
-export function listCollections(): string[] {
-  const home = larLibraryHome();
-  if (!existsSync(home)) return [];
-  return readdirSync(home).filter((n) => statSync(join(home, n)).isDirectory()).sort();
-}
-
-/** Every body in one collection, ascending by name. An index with no readable slot for it reads absent. */
-export function listCollection(collection: string): LibraryEntryMeta[] {
-  return [...readLibraryIndexEntries(collection).values()].sort((a, b) => a.name.localeCompare(b.name));
+/** Every body one kind's index names, ascending by name. An absent index reads an empty shelf. */
+export function listShelf(kind: string): LibraryEntryMeta[] {
+  const path = libraryIndexPath(kind);
+  if (!existsSync(path)) return [];
+  return parseShelfTable(readFileSync(path, "utf8")).map((r) => {
+    const ext = r.name.includes(".") ? r.name.slice(r.name.lastIndexOf(".")) : "";
+    return {
+      cid: r.cid, name: r.name, kind, size: r.size, mediaType: mediaTypeFromExt(ext), integrity: r.integrity,
+      ...(r.origin ? { origin: r.origin } : {}), ...(r.licence ? { licence: r.licence } : {}),
+    };
+  }).sort((a, b) => a.name.localeCompare(b.name));
 }
 
 /** What a verify found about one body. */
 export interface LibraryVerdict {
-  readonly collection: string;
-  readonly cid:        string;
-  readonly name:       string;
-  readonly ok:         boolean;
+  readonly kind: string;
+  readonly name: string;
+  readonly cid:  string;
+  readonly ok:   boolean;
   /** Absent when it verified; otherwise what disagreed. */
-  readonly why?:       string;
+  readonly why?: string;
 }
 
 /**
- * Re-digest every body in a collection and check it against its own DIRECTORY name — and check every
- * directory standing in the tier has an index entry at all.
- *
- * It reads the bytes rather than the index's own `cid` field on purpose: checking a record's `cid`
- * against the directory it stands in would compare two records and certify neither. The digest is the
- * only reading nothing but a re-write can move.
+ * Re-digest every body one kind's index names against its line's anchor and byte count — and flag every file on
+ * the shelf no line describes.
  */
-export function verifyCollection(collection: string): LibraryVerdict[] {
-  const dir     = libraryCollectionDir(collection);
-  const entries = readLibraryIndexEntries(collection);
+export function verifyShelf(kind: string): LibraryVerdict[] {
+  const dir     = libraryShelfDir(kind);
+  const entries = listShelf(kind);
   const out: LibraryVerdict[] = [];
-  for (const [slotCid, meta] of entries) {
-    if (!metaMatchesDir(meta, slotCid)) { out.push({ collection, cid: slotCid, name: meta.name, ok: false, why: `index claims ${meta.cid} under slot #/${slotCid}` }); continue; }
-    const body = join(dir, slotCid, meta.name);
-    if (!existsSync(body)) { out.push({ collection, cid: slotCid, name: meta.name, ok: false, why: "the index names a body that does not stand" }); continue; }
-    const actual = sha256HexBytesSync(readFileSync(body));
-    out.push(actual === slotCid.toLowerCase()
-      ? { collection, cid: slotCid, name: meta.name, ok: true }
-      : { collection, cid: slotCid, name: meta.name, ok: false, why: `bytes digest ${actual} — the index claims ${slotCid}` });
+  for (const meta of entries) {
+    const v = { kind, name: meta.name, cid: meta.cid };
+    const body = join(dir, meta.name);
+    if (!existsSync(body)) { out.push({ ...v, ok: false, why: "the index names a body that does not stand on the shelf" }); continue; }
+    const bytes  = readFileSync(body);
+    const actual = sha256HexBytesSync(bytes);
+    if (actual !== meta.cid) out.push({ ...v, ok: false, why: `bytes digest ${actual} — the index claims ${meta.cid}` });
+    else if (bytes.byteLength !== meta.size) out.push({ ...v, ok: false, why: `${bytes.byteLength} bytes — the index claims ${meta.size}` });
+    else out.push({ ...v, ok: true });
   }
-  // A directory standing in the tier with no index entry describing it cannot be audited alone.
   if (existsSync(dir)) {
-    for (const cidDir of readdirSync(dir).sort()) {
-      if (cidDir === "index.mem" || entries.has(cidDir)) continue;
-      if (!statSync(join(dir, cidDir)).isDirectory()) continue;
-      out.push({ collection, cid: cidDir, name: "(no index entry)", ok: false, why: "no index entry describes this body — the body cannot describe itself" });
+    const named = new Set(entries.map((e) => e.name));
+    for (const n of readdirSync(dir).sort()) {
+      if (named.has(n) || !statSync(join(dir, n)).isFile()) continue;
+      out.push({ kind, name: n, cid: "", ok: false, why: "no index line describes this body — the body cannot describe itself" });
     }
   }
   return out;
 }
 
 /**
- * Render a library collection's INDEX — the tracked, human-readable carrier that says what a
- * collection holds and how to verify it, with no path riding in it anywhere — through tw5's own
- * canonical render (`carrier-render.ts`).
- *
- * EACH ENTRY IS ITS OWN SLOT, never a markdown table entry: a `#/<cid>` ahu block TYPED AS A JSON
- * TIDDLER (`type = "application/json"` in the slot's own leading `toml meta` fence, body = the JSON
- * record for that entry), so `<index-uri>#/<cid>` addresses one entry directly, a reader (or
- * `lares meme`) walks the collection the same way it walks any other carrier's children, and
- * `deserializeCarrier` hands back that entry as an ordinary tiddler record whose `type` reads
- * `application/json` and whose `text` parses back to these same fields — the precedent
- * `deserializer.ts`'s `splitRecursive` already gives any child slot that declares its own `type`
- * (`child-declared-type.test.ts`). A cid is lowercase hex, which the ahu slot grammar (`[\w-]+`)
- * admits whole.
+ * Render a kind's INDEX carrier — the human-readable table that says what the shelf holds and how to verify it,
+ * with no path riding in it — through tw5's own canonical render (`carrier-render.ts`).
  */
-function renderLibraryIndex(collection: string, entries: readonly LibraryEntryMeta[]): string {
-  const items = [...entries].sort((a, b) => a.name.localeCompare(b.name));
-  const total = items.reduce((n, e) => n + e.size, 0);
-  const uri = `lar:///ha.ka.ba/library/${collection}`;
-  const entryBlock = (e: LibraryEntryMeta): string => [
-    `<<~ ahu slot=\`#/${e.cid}\`>>`,
-    "",
-    "```toml meta",
-    kv("type", "application/json"),
-    "```",
-    "",
-    JSON.stringify(e, null, 2),
-    "",
-    "<<~/ahu>>",
-  ].join("\n");
+function renderLibraryIndex(kind: string, entries: readonly LibraryEntryMeta[]): string {
+  const total = entries.reduce((n, e) => n + e.size, 0);
   const body = [
     "```toml meta",
-    kv("collection", collection),
-    kv("entries", String(items.length)),
     kv("bytes", String(total)),
+    kv("entries", String(entries.length)),
+    kv("kind", kind),
     "```",
     "",
-    `! Library — ${collection}`,
+    `! Library — ${kind}`,
     "",
-    "The ACQUIRED bodies this collection holds. ''The bytes rest outside every tracked tree'' —",
-    "in the vessel's own library tier — so a shelf may grow without a repository growing with it.",
-    "''This index travels instead'': a reader learns what the shelf holds, and how to verify it,",
-    "without holding it.",
+    "The ACQUIRED bodies this shelf holds. ''The bytes rest on the library realm's shelf'' —",
+    `\`shelves/${kind}/<name>\`, never in a tracked SDM tree — ''and this index travels with them'': a reader`,
+    "learns what the shelf holds, and how to verify it, without holding it.",
     "",
-    "Each entry below is its own slot, addressable as `<index-uri>#/<cid>`, carrying the RFC-6920",
-    "anchor a stranger checks with no tooling of ours.",
+    "Each line carries the RFC-6920 anchor a stranger checks with no tooling of ours.",
     "",
-    items.map(entryBlock).join("\n\n"),
+    renderShelfTable(entries),
     "",
-    `Reference this collection as \`${libraryRef(collection)}\` — a name that travels, never a path.`,
+    `Reference this shelf as \`${libraryRef(kind)}\`, one body as \`${libraryRef(kind, "<name>")}\` or by its cid — a name that travels, never a path.`,
   ].join("\n");
-  return renderCarrier(uri, body);
+  return renderCarrier(libraryIndexTitle(kind), body);
 }
 
-/** Render a collection's tracked index to a path. The bodies stay out of the repo; this goes in. */
-export function writeLibraryIndex(collection: string, indexPath: string): string {
-  mkdirSync(join(indexPath, ".."), { recursive: true });
-  writeFileSync(indexPath, renderLibraryIndex(collection, listCollection(collection)), "utf8");
-  return indexPath;
+function writeIndexCarrier(kind: string, entries: readonly LibraryEntryMeta[], path: string): void {
+  mkdirSync(dirname(path), { recursive: true });
+  atomicWriteFileSync(path, renderLibraryIndex(kind, entries));
+}
+
+/**
+ * Re-render a kind's index carrier through the canonical door, from its own lines — in place in the realm's bag
+ * folder, or to `out` when the operator names another path. Answers the path written.
+ */
+export function writeLibraryIndex(kind: string, out?: string): string {
+  const path = out ?? libraryIndexPath(kind);
+  writeIndexCarrier(kind, listShelf(kind), path);
+  return path;
 }

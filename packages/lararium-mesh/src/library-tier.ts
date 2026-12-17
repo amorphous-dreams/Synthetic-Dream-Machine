@@ -1,86 +1,115 @@
 /**
- * library-tier — the ACQUIRED tier: bodies a human did not author, kept readable, verifiable, and out of
- * every tracked tree.
+ * library-tier — the ACQUIRED shelves: bodies a human did not author, kept readable, verifiable, and out of
+ * every tracked SDM tree. The library names ONE REALM by its pet name (`<root>/realms/library/`), a git pool the
+ * house's own keep road backs up (lar:///ha.ka.ba/memory/rulings/library-rests-as-a-realm).
  *
  * WHY IT STANDS APART FROM `cas`. The runtime CAS holds DERIVED blobs — engine builds, plugin bundles —
- * which regenerate from the plain-data genesis seed, so `reset` pares them freely and its own comment licenses the
- * pare on exactly that premise. An ACQUIRED body regenerates from nothing. Housing the two together would
- * put a corpus nobody can rebuild inside a directory documented as safe to destroy. Two names, two
- * durabilities, and the difference visible in the path — the same cut the Nexus seal took when it left the
- * bags tree, for the same reason.
- *
- * ── WHY NOT THE SEED SURFACE ─────────────────────────────────────────────────────────────────────
- * `bags/` carries what an operator AUTHORS: it round-trips because a human edits it, and the projection law
- * tests that with a parse∘render fixed point. An acquired book has no fixed point and no author here — it
- * sits in `bags/` by accident of arrival. Left there it enters git history, and a shelf that grows with
- * every book grows the history with it. So the bytes leave, and the bag keeps the HANDLE.
+ * which regenerate from the plain-data genesis seed, so `reset` pares them freely. An ACQUIRED body
+ * regenerates from nothing, so it rests in a realm pool the house commits and pushes, never in a directory
+ * documented as safe to destroy.
  *
  * ── THE LAYOUT, AND WHAT EACH LEVEL BUYS ─────────────────────────────────────────────────────────
- *     <library>/<collection>/<cid>/<the real filename>
- *     <library>/<collection>/index.mem
+ *     <realm>/shelves/<kind>/<name>                                   a BODY, an ordinary tracked file
+ *     <realm>/bags/library/ha.ka.ba/lares/library/<kind>.mem          the kind's INDEX carrier
  *
- *   · COLLECTION on top so a reference names a WALKABLE root — a pour points at `library:mark-twain` and
- *     `os.walk` finds the books, with no tooling consulted and no symlink to break on a foreign platform.
- *   · CID beneath it so identity stays content-addressed: the directory name IS the digest, so integrity
- *     audits with `sha256sum` and no tooling.
- *   · THE REAL FILENAME inside, so the store reads as a library rather than as a heap of hex. `cat` works,
- *     `grep` works, and a human browsing it recognises what they are looking at.
- *   · index.mem beside the collection (never per-entry), so every body self-describes — origin, licence,
- *     media-type, anchor — as one typed-JSON ahu slot per entry in a single tracked-shape carrier a reader
- *     (or `lares meme`) walks like any other memetic-wikitext carrier's children. A blob that needs an
- *     index to say what it is cannot be audited alone, and audit alone is the point — the index just
- *     stopped being one torn file per body and became one carrier per shelf.
- *
- * ONE HONEST COST: a body in two collections stores twice. Dedup would want hardlinks, and hardlinks break
- * across filesystems and read poorly on Windows. Paying bytes to keep the layout portable and link-free
- * reads as the better trade at this scale; a `by-cid` index can reclaim it later without moving anything.
+ *   · KIND on top so a reference names a WALKABLE root — a pour points at `library:mark-twain` and `os.walk`
+ *     finds the books, with no tooling consulted.
+ *   · THE FILE'S OWN NAME beneath it, never a hash-named directory: the realm pool's git content-addresses and
+ *     dedupes each body already, and a human browsing the shelf reads what it holds. `cat` and `grep` work.
+ *   · THE CID IN THE INDEX. The house cid (sha256 over the raw bytes, RFC-6920) and git's blob oid (a header
+ *     hashed with the bytes) stay two identities, never fused: only the index line joins cid → (kind, name).
+ *   · THE INDEX AS A CARRIER in the realm's bag folder, so the bag-leaf pour brings it into the canon bag
+ *     `lar:///ha.ka.ba/bags/library` beside the oracle readings: one table per kind — name · bytes ·
+ *     `ni:///sha-256` anchor · origin · licence — which a stranger audits with `sha256sum` alone.
  *
  * ── A REFERENCE NAMES, IT NEVER PATHS ────────────────────────────────────────────────────────────
- * `library:<collection>` travels; a directory does not. Same law the repo registry runs and the `lar:` URI
- * before it — the artifact names WHAT, each vessel resolves WHERE. A bed manifest carrying an absolute path
- * would pour on one machine and refuse on every other.
+ * `library:<kind>` names the shelf, `library:<kind>/<name>` one body by its file pet-name, and
+ * `library:<kind>/<cid>` the same body by its content address (64 hex). A reference travels; a directory does
+ * not — the artifact names WHAT, each vessel resolves WHERE. Every segment reads as ONE path segment, so a
+ * manifest can never walk a reference out of its shelf.
  *
  * Meme: lar:///ha.ka.ba/lararium/mesh/content-resolution
  */
 
+import { base64UrlDecode, hex } from "./crypto.js";
+
 export const LIBRARY_REF_PREFIX = "library:" as const;
 
-/** A collection name reads as one path segment — no separators, no traversal, no surprises. */
-const COLLECTION_RE = /^[a-z0-9][a-z0-9._-]*$/;
+/** The title prefix every kind's index carrier rides under: `lar:///ha.ka.ba/lares/library/<kind>`. */
+export const LIBRARY_INDEX_PREFIX = "lar:///ha.ka.ba/lares/library/" as const;
+
+/** A kind reads as one lowercase path segment — no separators, no traversal, no surprises. */
+const KIND_RE = /^[a-z0-9][a-z0-9._-]*$/;
+
+/** A content address: lowercase hex sha256. */
+const CID_RE = /^[0-9a-f]{64}$/;
 
 /** Does a value name a library reference? A narrowing guard so a stray string never widens into a root. */
 export function isLibraryRef(value: unknown): value is string {
   return typeof value === "string" && value.startsWith(LIBRARY_REF_PREFIX);
 }
 
+/** Does a kind read as one safe lowercase segment? */
+export function isShelfKind(kind: string): boolean {
+  return KIND_RE.test(kind);
+}
+
 /**
- * Read the collection out of a `library:<collection>` reference, or null when the value names something
- * else — or names a collection that could escape its own tier. A reference carrying a separator would let a
- * manifest walk out of the library and into any directory the vessel can read, so the shape refuses it here
- * rather than trusting whoever wrote the manifest.
+ * Does a file pet-name read as ONE path segment a shelf may hold? Real filenames carry spaces and parentheses
+ * ("The Fly by Mark Twain.txt"), so the law refuses only what could escape or hide: a separator, a control
+ * character, `.`/`..`, a leading dot, or surrounding whitespace.
  */
-export function parseLibraryRef(value: unknown): string | null {
+export function isShelfName(name: string): boolean {
+  if (name === "" || name !== name.trim()) return false;
+  if (name.startsWith(".")) return false;
+  // eslint-disable-next-line no-control-regex
+  return !/[/\\\x00-\x1f\x7f]/.test(name);
+}
+
+/** What a `library:` reference names: a shelf, one body by name, or one body by cid. */
+export type LibraryRef =
+  | { readonly kind: string }
+  | { readonly kind: string; readonly name: string }
+  | { readonly kind: string; readonly cid: string };
+
+/**
+ * Read a `library:<kind>[/<name>|/<cid>]` reference, or null when the value names something else — or names a
+ * segment that could escape its shelf. A 64-hex second segment reads as a cid; anything else as a file
+ * pet-name. The kind reads lowercased; the name keeps its own case, as the file does.
+ */
+export function parseLibraryRef(value: unknown): LibraryRef | null {
   if (!isLibraryRef(value)) return null;
-  const name = value.slice(LIBRARY_REF_PREFIX.length).trim().toLowerCase();
-  return COLLECTION_RE.test(name) ? name : null;
+  const rest  = value.slice(LIBRARY_REF_PREFIX.length).trim();
+  const slash = rest.indexOf("/");
+  const kind  = (slash < 0 ? rest : rest.slice(0, slash)).toLowerCase();
+  if (!KIND_RE.test(kind)) return null;
+  if (slash < 0) return { kind };
+  const second = rest.slice(slash + 1);
+  if (CID_RE.test(second.toLowerCase())) return { kind, cid: second.toLowerCase() };
+  return isShelfName(second) ? { kind, name: second } : null;
 }
 
-/** Format a collection as the reference a manifest carries. */
-export function libraryRef(collection: string): string {
-  return `${LIBRARY_REF_PREFIX}${collection}`;
+/** Format a reference: the shelf, or one body on it by name. */
+export function libraryRef(kind: string, name?: string): string {
+  return name === undefined ? `${LIBRARY_REF_PREFIX}${kind}` : `${LIBRARY_REF_PREFIX}${kind}/${name}`;
 }
 
-/** What one acquired body declares about itself, beside its bytes. */
+/** The title of a kind's index carrier. */
+export function libraryIndexTitle(kind: string): string {
+  return `${LIBRARY_INDEX_PREFIX}${kind}`;
+}
+
+/** What one acquired body declares about itself, beside its bytes: one line of its kind's index. */
 export interface LibraryEntryMeta {
-  /** The content address — hex sha256. The directory holding this file carries the same value as its name. */
+  /** The content address — hex sha256 over the raw bytes. Never git's blob oid. */
   readonly cid:       string;
-  /** The body's own filename, as a human reads it. */
+  /** The body's own filename, as a human reads it: its pet-name on the shelf. */
   readonly name:      string;
-  /** The collection it was acquired into. */
-  readonly collection: string;
+  /** The shelf it rests on. */
+  readonly kind:      string;
   /** Byte length — cheap to check, and the first thing a mismatch shows. */
   readonly size:      number;
-  /** The media dialect, so a reader renders it natively rather than guessing off an extension. */
+  /** The media dialect, read off the name's extension. */
   readonly mediaType: string;
   /** RFC-6920 `ni:///sha-256;…` — the FOREIGN-legible anchor a stranger verifies without our tooling. */
   readonly integrity: string;
@@ -88,15 +117,74 @@ export interface LibraryEntryMeta {
   readonly origin?:   string;
   /** The terms the body travels under. Absent is a question, never a permission. */
   readonly licence?:  string;
-  /** A human note — why this body sits in this collection. */
-  readonly note?:     string;
 }
 
-/** A body reads INTACT when its recorded digest matches what its own directory claims. */
-export function metaMatchesDir(meta: LibraryEntryMeta, dirName: string): boolean {
-  return meta.cid.toLowerCase() === dirName.toLowerCase();
+/** The hex cid an RFC-6920 `ni:///sha-256;…` anchor carries, or null when it carries none. */
+export function cidFromAnchor(anchor: string): string | null {
+  const m = /^ni:\/\/\/sha-256;([A-Za-z0-9_-]{43})$/.exec(anchor.trim());
+  if (!m) return null;
+  const bytes = base64UrlDecode(m[1]!);
+  return bytes.length === 32 ? hex(bytes) : null;
 }
 
-// Rendering the collection INDEX carrier — routed through tw5's own canonical render — lives in
-// `@lararium/node`'s `library-store.ts` (via `carrier-render.ts`), beside the fs shore that writes
-// it. Mesh holds no frame grammar, so the renderer sits where it can import `@lararium/tw5`.
+/** What a cell renders when nobody recorded the value: said out loud, never left blank. */
+const UNRECORDED = "//(unrecorded)//";
+
+/** A table cell holds no `|`; it rides as its entity and reads back whole. */
+const cell    = (s: string): string => s.replaceAll("|", "&#124;");
+const uncell  = (s: string): string => s.replaceAll("&#124;", "|");
+const columns = ["Name", "Bytes", "Anchor", "Origin", "Licence"] as const;
+
+/**
+ * Render a kind's index table — the body of its carrier, one line per body, ascending by name. Pure: the caller
+ * wraps it in the carrier frame.
+ */
+export function renderShelfTable(entries: readonly LibraryEntryMeta[]): string {
+  const rows = [...entries].sort((a, b) => a.name.localeCompare(b.name)).map((e) =>
+    `| ${cell(e.name)} | ${e.size} | \`${e.integrity}\` | ${e.origin ? cell(e.origin) : UNRECORDED} | ${e.licence ? cell(e.licence) : UNRECORDED} |`);
+  return [`| ${columns.join(" | ")} |`, `|${columns.map(() => "---").join("|")}|`, ...rows].join("\n");
+}
+
+/** One index line as the table carries it, before the shelf's media law reads it. */
+export interface ShelfIndexRow {
+  readonly name:     string;
+  readonly size:     number;
+  readonly cid:      string;
+  readonly integrity: string;
+  readonly origin?:  string;
+  readonly licence?: string;
+}
+
+/**
+ * Read a kind's index table back into rows. Columns read BY HEADER, so a table carrying no Licence column reads
+ * every licence absent. A line whose anchor carries no sha-256 digest, or whose name or bytes do not read, reads
+ * absent: it cannot describe its body.
+ */
+export function parseShelfTable(text: string): ShelfIndexRow[] {
+  const lines = text.split("\n").map((l) => l.trim()).filter((l) => l.startsWith("|") && l.endsWith("|"));
+  const split = (l: string): string[] => l.slice(1, -1).split("|").map((c) => c.trim());
+  const headerAt = lines.findIndex((l) => split(l)[0] === "Name");
+  if (headerAt < 0) return [];
+  const header = split(lines[headerAt]!);
+  const at = (k: (typeof columns)[number]): number => header.indexOf(k);
+  const out: ShelfIndexRow[] = [];
+  for (const line of lines.slice(headerAt + 1)) {
+    const cells = split(line);
+    if (cells.every((c) => /^-+$/.test(c))) continue;
+    const name      = uncell(cells[at("Name")] ?? "");
+    const size      = Number(cells[at("Bytes")] ?? "");
+    const integrity = (cells[at("Anchor")] ?? "").replace(/^`|`$/g, "");
+    const cid       = cidFromAnchor(integrity);
+    if (!isShelfName(name) || !Number.isInteger(size) || size < 0 || cid === null) continue;
+    const opt = (k: "Origin" | "Licence"): string | undefined => {
+      const v = at(k) < 0 ? undefined : cells[at(k)];
+      return v === undefined || v === "" || v === UNRECORDED ? undefined : uncell(v);
+    };
+    const origin = opt("Origin"), licence = opt("Licence");
+    out.push({ name, size, cid, integrity, ...(origin ? { origin } : {}), ...(licence ? { licence } : {}) });
+  }
+  return out;
+}
+
+// Rendering the index CARRIER frame — routed through tw5's own canonical render — lives in `@lararium/node`'s
+// `library-store.ts` (via `carrier-render.ts`), beside the fs shore that writes it. Mesh holds no frame grammar.

@@ -276,7 +276,7 @@ function pathPositions(args: ParsedArgs): { paths: number[]; atFiles: number[] }
 /** One host directory the container house binds, and where the vessel reads it. */
 export interface Mount { readonly host: string; readonly container: string }
 
-const HOUSE_CLASSES = ["hearth", "sensoriums", "faces", "realms", "library", "config"] as const;
+const HOUSE_CLASSES = ["hearth", "sensoriums", "faces", "realms", "config"] as const;
 /**
  * Spellings already inside the vessel: they pass unchanged. Only the two roots the house binds (`/lar/**`, `/workspace/**`);
  * the image's own tree (`/app`) holds nothing an operator's argument should name, so a host path there reads as a host path.

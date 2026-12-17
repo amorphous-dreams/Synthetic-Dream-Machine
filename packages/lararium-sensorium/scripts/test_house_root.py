@@ -40,7 +40,7 @@ def test_every_entry_stands_one_level_below_the_root(monkeypatch):
         "larProjectionCheckpointDir": j("/house", "hearth", "checkpoints", "projection"),
         "larHarvestCheckpointDir": j("/house", "hearth", "checkpoints", "harvest"),
         "larHarvestStagingDir": j("/house", "hearth", "staging", "harvest"),
-        "larLibraryRoot": j("/house", "library"),
+        "larLibraryRoot": j("/house", "realms", "library"),
         "larFacesHome": j("/house", "faces"),
         "larRealmsHome": j("/house", "realms"),
         "larCliHome": j("/house", "cli"),

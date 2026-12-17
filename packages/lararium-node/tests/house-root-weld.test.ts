@@ -17,12 +17,12 @@ import {
 } from "../src/vessel-paths.js";
 import { laresConfigPath } from "../src/lares-config.js";
 import { repoRegistryPath, bagHomeRoots } from "../src/bag-declare.js";
-import { larLibraryHome } from "../src/library-store.js";
+import { libraryShelvesHome } from "../src/library-store.js";
 
 const PYTHONPATH = resolve(process.cwd(), "../lararium-sensorium/scripts");
 const PYTHON = process.env["LARES_PYTHON"] || "python3";
 
-const saved = { LAR_ROOT: process.env["LAR_ROOT"], LAR_LIBRARY: process.env["LAR_LIBRARY"] };
+const saved = { LAR_ROOT: process.env["LAR_ROOT"] };
 afterEach(() => {
   for (const [k, v] of Object.entries(saved)) {
     if (v === undefined) delete process.env[k];
@@ -105,7 +105,6 @@ describe("the house table, welded", () => {
 
   test("the table lays every class one level below the root, and nothing that outlives a re-founding inside the hearth", () => {
     process.env["LAR_ROOT"] = "/scratch/house";
-    delete process.env["LAR_LIBRARY"];
     const r = "/scratch/house";
     expect(tsTable()).toEqual({
       larHouseRoot: r,
@@ -119,7 +118,7 @@ describe("the house table, welded", () => {
       larProjectionCheckpointDir: join(r, "hearth", "checkpoints", "projection"),
       larHarvestCheckpointDir: join(r, "hearth", "checkpoints", "harvest"),
       larHarvestStagingDir: join(r, "hearth", "staging", "harvest"),
-      larLibraryRoot: join(r, "library"),
+      larLibraryRoot: join(r, "realms", "library"),
       larFacesHome: join(r, "faces"),
       larRealmsHome: join(r, "realms"),
       larCliHome: join(r, "cli"),
@@ -139,6 +138,6 @@ describe("the house table, welded", () => {
     expect(laresConfigPath()).toBe(join(r, "config", "config.json"));
     expect(repoRegistryPath()).toBe(join(r, "config", "repos.json"));
     expect(bagHomeRoots().hearth).toBe(join(r, "bags"));
-    expect(larLibraryHome()).toBe(join(r, "library"));
+    expect(libraryShelvesHome()).toBe(join(r, "realms", "library", "shelves"));
   });
 });

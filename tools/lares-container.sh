@@ -6,7 +6,7 @@
 #   lares-container.sh down [compose-down args]  stop it and remove its container (the house stays in LARES_HOUSE),
 #                                                after a census of what a stop would drop (below)
 #   lares-container.sh reset                     clear a stopped vessel's hearth (LARES_HOUSE/hearth alone) after
-#                                                terminal confirmation; sensoriums, projections, library and config stay
+#                                                terminal confirmation; sensoriums, faces, realms and config stay
 #   lares-container.sh found [found params]      the founding act, under a TTY (it gathers the human route ONCE: a passphrase
 #                                                and/or a paper pin, a passphrase alone under the pūlama, and `hearth=true`
 #                                                prints the seed card and reads it back; with no TTY the CLI refuses
@@ -119,10 +119,10 @@
 # lines, as compose reads them). LARES_WORKSPACE names the workspace the house lays canon from and projects into, a
 # projection target the operator names; for the Kahu cabal it names the repo checkout, the working surface
 # (founding-runbook#/prepare). Neither standing refuses by name, and so does a LARES_HOUSE that reads relative.
-# LARES_HOUSE names the ONE host house root: its hearth, sensoriums, projections, library and config bind under /lar,
-# and this shim makes those five directories as the operator before any container stands. THE ENV FILE RESTS OUTSIDE EVERY
+# LARES_HOUSE names the ONE host house root: its hearth, sensoriums, faces, realms (the library realm among them), config and
+# forge bind under /lar, and this shim makes those directories as the operator before any container stands. THE ENV FILE RESTS OUTSIDE EVERY
 # BIND, at `~/.lares/lares-surface.env`, the same file the MCP seat's resolver reads to know the hearth stands in this
-# container; an env file inside one of the five binds refuses by name. The checkout carries no operator config, so no
+# container; an env file inside one of those binds refuses by name. The checkout carries no operator config, so no
 # file beside the compose file is read.
 # DAM: holds the host entry and dispatch; sources concern shards beside this file.
 set -eu
@@ -153,7 +153,7 @@ value_of() { # $1 = name
 }
 HOUSE=$(value_of LARES_HOUSE)
 case "$HOUSE" in /*) ;; *) die "LARES_HOUSE ($HOUSE) reads relative — name the host house root by an absolute path" ;; esac
-HOUSE_CLASSES="hearth sensoriums faces realms library config forge"
+HOUSE_CLASSES="hearth sensoriums faces realms config forge"
 # THE PŪLAMA (road L47e): the house always stands under its pūlama, the custody holder in its own container beside the vessel,
 # lit by the operator's own route (the founding, else `lares pulama light` on a terminal), and outlives every vessel restart. Its private state rests under
 # LARES_HOUSE/hearth/pulama on the host, so it keeps the operator's ownership and a founding's reset clears it with the hearth. Its socket
@@ -1939,7 +1939,7 @@ case "$verb" in
     if running_vessel; then die "reset refuses while the lares vessel stands; run tools/lares-container.sh down first"; fi
     [ -n "$HAVE_TTY" ] || die "reset needs a terminal; nothing removed"
     # Compose accepts plain KEY=VALUE lines; reset accepts literal paths alone and resolves symlinks before clearing.
-    # IT CLEARS THE HEARTH ALONE: sensoriums, projections, library, config, the env file and the image stay.
+    # IT CLEARS THE HEARTH ALONE: sensoriums, faces, realms, config, the env file and the image stay.
     house=$HOUSE
     workspace=$(value_of LARES_WORKSPACE)
     case "$house" in /*) ;; *) die "reset refuses an empty or non-absolute LARES_HOUSE" ;; esac
@@ -1957,7 +1957,7 @@ case "$verb" in
     # Any running container that binds the hearth holds the store: a founding run, a harness, a hand-started one.
     holders=$(docker ps -q --filter "volume=$hearth") || die "cannot read running containers (docker ps failed); nothing removed"
     [ -z "$holders" ] || die "reset refuses while a running container binds $hearth: $holders"
-    printf 'LARES_HOUSE: %s\nReset removes every entry inside %s (the pūlama'"'"'s hearth/pulama with it); the hearth directory itself, sensoriums, faces, realms, library, config, the env file and the image stay.\nThe faces and realms stay, and with them the private memory of every face in cleartext (%s/faces/<pet>/wikis/*, bags/*, and each realm under %s/realms/<pet>/): a re-founding never clears them, and the next founding and each persona new under the same pet-name ingest them again, idempotently. Each face and realm tree pushes to its own origin at the keep (lares rite keep), and a clone of each carries that memory to another machine.\nType re-found to proceed: ' "$house" "$hearth" "$house" "$house"
+    printf 'LARES_HOUSE: %s\nReset removes every entry inside %s (the pūlama'"'"'s hearth/pulama with it); the hearth directory itself, sensoriums, faces, realms, config, the env file and the image stay.\nThe faces and realms stay, and with them the private memory of every face in cleartext (%s/faces/<pet>/wikis/*, bags/*, and each realm under %s/realms/<pet>/): a re-founding never clears them, and the next founding and each persona new under the same pet-name ingest them again, idempotently. Each face and realm tree pushes to its own origin at the keep (lares rite keep), and a clone of each carries that memory to another machine.\nType re-found to proceed: ' "$house" "$hearth" "$house" "$house"
     IFS= read -r answer || die "reset confirmation not read; nothing removed"
     [ "$answer" = re-found ] || die "reset confirmation did not match; nothing removed"
     failed=""
@@ -1969,7 +1969,7 @@ case "$verb" in
       fi
     done
     [ -z "$failed" ] || exit 1
-    printf '%s\n' 'lares-container: hearth cleared; sensoriums, faces, realms, library and config stand; the hearth can be founded again.' ;;
+    printf '%s\n' 'lares-container: hearth cleared; sensoriums, faces, realms and config stand; the hearth can be founded again.' ;;
   logs)  compose logs "$@" lares ;;
   build)
     at=HEAD

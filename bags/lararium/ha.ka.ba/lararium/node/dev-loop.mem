@@ -71,9 +71,8 @@ default. Each level beneath the root carries one meaning, sorted by what a re-fo
 |! class |! holds |! survives a re-founding |
 | `<root>/hearth` | `vessel/` storage · key · social bootstrap · `identity/` keypair · `nexus/` seal · `checkpoints/` projection + harvest watermarks · `staging/` harvest copies · `pulama/` the keeper's records and image | no — a re-founding clears this directory alone |
 | `<root>/sensoriums` | memory · mesh · memetic-wikitext: captured conversation memory, never projected | yes — capture the machine took once and cannot take again |
-| `<root>/library` | the acquired library | yes — originals nothing re-makes |
 | `<root>/faces` | each face's owner root by pet name: `wikis/`, `bags/`, `personal/`, `recovery/`, `temp/` | yes — the founding ingests it again |
-| `<root>/realms` | each realm's owner root by pet name: `wikis/<slug>/`, `bags/<slug>/`, `repos/<r>.git` (the forge's mirrors under `realms/forge/repos`) | yes — the founding ingests its wikis again |
+| `<root>/realms` | each realm's owner root by pet name: `wikis/<slug>/`, `bags/<slug>/`, `repos/<r>.git` (the forge's mirrors under `realms/forge/repos`); the library realm (`realms/library/`) keeps the acquired shelves, `shelves/<kind>/<name>` | yes — the founding ingests its wikis again; the library's bodies ride its own pool, which nothing re-makes |
 | `<root>/config` | `config.json` · `meta.json` · `repos.json` · `face-labels/` · `realm-labels/` (the founding writes each label fresh) | yes |
 | `<root>/cache` | scratch sensoriums | sweepable |
 | `<root>/run` | spool · sockets · the hook-pause lever | transient |
@@ -123,6 +122,6 @@ would put the house inside the checkout.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;OJdFvLkpO0Ks6RDHzcNU6hLebIk4upSBxrJPfXQIKeg`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;gMlAgQau81tK-xerZL-q8epMb3fblG0sGP2Si3p_lBA`>>
 
 <<^ code=`&#x0004;` to=`?`>>

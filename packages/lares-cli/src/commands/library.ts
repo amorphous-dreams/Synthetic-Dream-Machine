@@ -1,38 +1,34 @@
 /**
- * `lares library {list | show | acquire | verify | index | path}` — the ACQUIRED shelf.
+ * `lares library {list | show | acquire | verify | index | path}` — the ACQUIRED shelves of the library realm.
  *
- * Bodies a human did not author — books, corpora, anything poured over rather than edited — live here
- * instead of in a bag. `bags/` carries what an operator AUTHORS and round-trips; an acquired book has no
- * author here and no parse∘render fixed point, so it sits on the seed surface by accident of arrival. Left
- * there it enters git history, and a shelf that grows with every book grows the history with it.
+ * Bodies a human did not author — books, corpora, a captured page — rest on the library realm's shelves instead
+ * of in a tracked SDM tree. `bags/` carries what an operator AUTHORS and round-trips; an acquired book has no
+ * author here and no parse∘render fixed point, so it rests where the realm pool's git keeps it and the house's
+ * keep road backs it up (lar:///ha.ka.ba/memory/rulings/library-rests-as-a-realm).
  *
- * The tier stands at `<root>/library` (or `LAR_LIBRARY`) — the acquired library home. Runtime vessel
- * documents and acquired bodies have different owners; the separate homes keep acquired bytes independent
- * of runtime vessel records.
+ *     <root>/realms/library/shelves/<kind>/<name>                              a body, under its own name
+ *     <root>/realms/library/bags/library/ha.ka.ba/lares/library/<kind>.mem     the kind's index carrier
  *
- *     <library>/<collection>/<cid>/<the real filename>
- *     <library>/<collection>/index.mem         (each entry's record rides its own `#/<cid>` ahu slot)
+ * Readable (a real filename, `cat`-able), auditable (the index line carries the RFC-6920 anchor, origin and
+ * licence), and fetched by the file's pet-name or by its cid.
  *
- * Readable (a real filename, `cat`-able), auditable (the directory name IS the digest; the index carries
- * origin and licence), and out of every tracked tree.
+ *   list                          the shelves, and what each holds
+ *   show <kind>                   one shelf's bodies, with anchors
+ *   acquire <file> to=<kind>      take a body in (MOVES by default — moving is the point; keep=true copies)
+ *   verify [<kind>]               re-digest the BYTES against each index line
+ *   index <kind> [out=<p>]        re-render the kind's index carrier (in the realm, or to a path)
+ *   path <kind>[/<name>|/<cid>]   resolve `library:<…>` for a caller that needs a path
  *
- *   list                          the collections, and what each holds
- *   show <collection>             one collection's bodies, with anchors
- *   acquire <file> to=<coll>    take a body in (MOVES by default — moving is the point; keep=true copies)
- *   verify [<collection>]         re-digest the BYTES against each directory name
- *   index <collection> out=<p>  write the tracked index — the part that travels
- *   path <collection>             resolve `library:<collection>` for a caller that needs the directory
- *
- * A reference NAMES, it never paths: `library:mark-twain` travels, a directory does not.
+ * A reference NAMES, it never paths: `library:kumulipo/kumulipo-beckwith.mem` travels, a directory does not.
  *
  * Meme: lar:///ha.ka.ba/lararium/mesh/content-resolution
  */
 
 import {
-  larLibraryHome, libraryCollectionDir, acquireIntoLibrary,
-  listCollections, listCollection, verifyCollection, writeLibraryIndex,
+  larLibraryRoot, libraryShelfDir, acquireIntoLibrary, resolveLibraryRef,
+  listShelves, listShelf, verifyShelf, writeLibraryIndex,
 } from "@lararium/node";
-import { libraryRef } from "@lararium/mesh/library-tier";
+import { LIBRARY_REF_PREFIX, libraryRef } from "@lararium/mesh/library-tier";
 import { existsSync } from "node:fs";
 import { emit, exitFor, refuseUsage } from "../render.js";
 import { helpLines } from "../command-help.js";
@@ -69,42 +65,44 @@ export async function cmdLibrary(args: ParsedArgs): Promise<number> {
   }
 }
 
-function collectionArg(args: ParsedArgs, verb: string): string {
+function kindArg(args: ParsedArgs, verb: string): string {
   const raw = (args.positional[1] ?? "").trim().toLowerCase();
-  if (!raw) throw new LibraryUsageError(`\`library ${verb}\` wants a collection name`);
+  if (!raw) throw new LibraryUsageError(`\`library ${verb}\` wants a shelf kind`);
   return raw;
 }
 
 function libraryList(args: ParsedArgs): number {
-  const entries = listCollections().map((c) => {
-    const entries = listCollection(c);
-    return { collection: c, entries: entries.length, bytes: entries.reduce((n, e) => n + e.size, 0), ref: libraryRef(c) };
+  const home = larLibraryRoot();
+  const shelves = listShelves().map((kind) => {
+    const entries = listShelf(kind);
+    return { kind, entries: entries.length, bytes: entries.reduce((n, e) => n + e.size, 0), ref: libraryRef(kind) };
   });
   emit(args, {
-    ok: true, data: { home: larLibraryHome(), collections: entries },
+    ok: true, data: { home, shelves },
     human: () => {
-      if (entries.length === 0) { console.log(`the shelf stands empty (${larLibraryHome()})`); return; }
-      console.log(`library at ${larLibraryHome()}:`);
-      for (const r of entries) console.log(`  ${r.ref.padEnd(28)} ${String(r.entries).padStart(4)} bodies  ${(r.bytes / 1024 / 1024).toFixed(1)} MiB`);
+      if (shelves.length === 0) { console.log(`the library realm holds no shelf (${home})`); return; }
+      console.log(`library realm at ${home}:`);
+      for (const r of shelves) console.log(`  ${r.ref.padEnd(28)} ${String(r.entries).padStart(4)} bodies  ${(r.bytes / 1024 / 1024).toFixed(1)} MiB`);
     },
   });
   return 0;
 }
 
 function libraryShow(args: ParsedArgs): number {
-  const collection = collectionArg(args, "show");
-  const entries = listCollection(collection);
-  if (entries.length === 0 && !existsSync(libraryCollectionDir(collection))) {
-    throw new LibraryUsageError(`no collection "${collection}" on this shelf`);
+  const kind = kindArg(args, "show");
+  const entries = listShelf(kind);
+  if (entries.length === 0 && !existsSync(libraryShelfDir(kind))) {
+    throw new LibraryUsageError(`no shelf "${kind}" in the library realm`);
   }
   emit(args, {
-    ok: true, data: { collection, ref: libraryRef(collection), dir: libraryCollectionDir(collection), entries },
+    ok: true, data: { kind, ref: libraryRef(kind), dir: libraryShelfDir(kind), entries },
     human: () => {
-      console.log(`${libraryRef(collection)}  →  ${libraryCollectionDir(collection)}`);
+      console.log(`${libraryRef(kind)}  →  ${libraryShelfDir(kind)}`);
       for (const e of entries) {
         console.log(`  ${e.name}`);
         console.log(`    ${(e.size / 1024).toFixed(0)} KiB · ${e.mediaType} · ${e.integrity}`);
         console.log(`    origin: ${e.origin ?? "(unrecorded — a survey should say so out loud)"}`);
+        if (e.licence) console.log(`    licence: ${e.licence}`);
       }
     },
   });
@@ -115,21 +113,21 @@ function libraryAcquire(args: ParsedArgs): number {
   const file = args.positional[1];
   const to   = (args.options["to"] ?? "").trim().toLowerCase();
   if (!file) throw new LibraryUsageError("acquire wants a file");
-  if (!to)   throw new LibraryUsageError("acquire wants a destination: to=<collection>");
+  if (!to)   throw new LibraryUsageError("acquire wants a shelf: to=<kind>");
   if (!existsSync(file)) throw new LibraryUsageError(`no such file: ${file}`);
 
+  const licence = args.options["licence"] ?? args.options["license"];
   const out = acquireIntoLibrary(file, {
-    collection: to,
-    ...(args.options["origin"]  ? { origin:  args.options["origin"]  } : {}),
-    ...(args.options["licence"] ?? args.options["license"] ? { licence: (args.options["licence"] ?? args.options["license"])! } : {}),
-    ...(args.options["note"]    ? { note:    args.options["note"]    } : {}),
+    kind: to,
+    ...(args.options["origin"] ? { origin: args.options["origin"] } : {}),
+    ...(licence ? { licence } : {}),
     ...(args.flags["keep"] === true ? { keep: true } : {}),
   });
   emit(args, {
-    ok: true, data: { ...out },
+    ok: true, data: { ...out, ref: libraryRef(to, out.meta.name) },
     human: () => {
-      console.log(`${out.held ? "HELD (same bytes already on the shelf)" : "ACQUIRED"} → ${libraryRef(to)}`);
-      console.log(`  ${out.meta.name}  ${(out.meta.size / 1024).toFixed(0)} KiB`);
+      console.log(`${out.held ? "HELD (the same bytes already rest under this name)" : "ACQUIRED"} → ${libraryRef(to, out.meta.name)}`);
+      console.log(`  ${(out.meta.size / 1024).toFixed(0)} KiB · cid ${out.meta.cid}`);
       console.log(`  anchor: ${out.meta.integrity}`);
       console.log(`  path:   ${out.path}`);
       console.log(out.moved ? `  the source left its old home — which is the point.` : `  keep=true: the source stands where it was.`);
@@ -140,40 +138,38 @@ function libraryAcquire(args: ParsedArgs): number {
 
 function libraryVerify(args: ParsedArgs): number {
   const only = (args.positional[1] ?? "").trim().toLowerCase();
-  const targets = only ? [only] : listCollections();
-  const verdicts = targets.flatMap((c) => verifyCollection(c));
+  const targets = only ? [only] : listShelves();
+  const verdicts = targets.flatMap((k) => verifyShelf(k));
   const bad = verdicts.filter((v) => !v.ok);
   emit(args, {
     ok: bad.length === 0,
     ...(bad.length > 0 ? { error: { code: "error", message: `${bad.length} bodies failed to verify` } } : {}),
     data: { checked: verdicts.length, failed: bad.length, verdicts },
     human: () => {
-      console.log(`verified ${verdicts.length} bodies across ${targets.length} collection${targets.length === 1 ? "" : "s"}`);
-      for (const v of bad) console.log(`  ✗ ${v.collection}/${v.name}: ${v.why}`);
-      if (bad.length === 0) console.log("  every body's bytes digest to the directory that holds them.");
+      console.log(`verified ${verdicts.length} bodies across ${targets.length} shel${targets.length === 1 ? "f" : "ves"}`);
+      for (const v of bad) console.log(`  ✗ ${libraryRef(v.kind, v.name)}: ${v.why}`);
+      if (bad.length === 0) console.log("  every body's bytes digest to the anchor its index line carries.");
     },
   });
   return bad.length === 0 ? 0 : exitFor("error");
 }
 
 function libraryIndex(args: ParsedArgs): number {
-  const collection = collectionArg(args, "index");
-  const out = args.options["out"];
-  if (!out) throw new LibraryUsageError("index wants a destination: out=<path>");
-  const path = writeLibraryIndex(collection, out);
+  const kind = kindArg(args, "index");
+  const path = writeLibraryIndex(kind, args.options["out"]);
   emit(args, {
-    ok: true, data: { collection, path, entries: listCollection(collection).length },
-    human: () => {
-      console.log(`wrote the ${collection} index → ${path}`);
-      console.log("  the bodies stay off every tracked tree; this index is the part that travels.");
-    },
+    ok: true, data: { kind, path, entries: listShelf(kind).length },
+    human: () => console.log(`wrote the ${kind} index → ${path}`),
   });
   return 0;
 }
 
 function libraryPath(args: ParsedArgs): number {
-  const collection = collectionArg(args, "path");
-  const dir = libraryCollectionDir(collection);
-  emit(args, { ok: true, data: { ref: libraryRef(collection), dir }, human: () => console.log(dir) });
+  const raw = (args.positional[1] ?? "").trim();
+  if (!raw) throw new LibraryUsageError("`library path` wants <kind>, <kind>/<name> or <kind>/<cid>");
+  const ref = raw.startsWith(LIBRARY_REF_PREFIX) ? raw : `${LIBRARY_REF_PREFIX}${raw}`;
+  const path = resolveLibraryRef(ref);
+  if (path === null) throw new LibraryUsageError(`${ref} names no shelf or body a shelf may hold`);
+  emit(args, { ok: true, data: { ref, path }, human: () => console.log(path) });
   return 0;
 }

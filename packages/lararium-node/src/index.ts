@@ -34,13 +34,13 @@ export {
 } from "./bag-declare.js";
 export type { BagSighting, BagMoveOutcome } from "./bag-declare.js";
 
-// The ACQUIRED tier — bodies a human did not author, sited readable + verifiable in the SHRINE
-// (`<root>/library`), a house no wipe names, so a shelf may grow without a repository growing with it.
+// The ACQUIRED shelves — bodies a human did not author, resting readable + verifiable in the library REALM
+// (`<root>/realms/library/shelves/<kind>/<name>`), fetched by file pet-name or by cid through each kind's index.
 export {
-  larLibraryHome, libraryCollectionDir, resolveLibraryRef, acquireIntoLibrary,
-  readLibraryMeta, listCollections, listCollection, verifyCollection, writeLibraryIndex,
+  LibraryRefusal, libraryShelvesHome, libraryBagHome, libraryShelfDir, libraryIndexHome, libraryIndexPath,
+  resolveLibraryRef, readLibraryBody, acquireIntoLibrary, listShelves, listShelf, verifyShelf, writeLibraryIndex,
 } from "./library-store.js";
-export type { AcquireOutcome, AcquireOptions, LibraryVerdict } from "./library-store.js";
+export type { AcquireOutcome, AcquireOptions, LibraryBodyRead, LibraryVerdict } from "./library-store.js";
 
 // The per-daemon resource-override reader + the composable daemon resource caps (`<root>/config/config.json`
 // sites bags/genesis/cas away from the repo-relative default; genesis artifacts stay checked-in by default).

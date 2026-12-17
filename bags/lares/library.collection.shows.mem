@@ -5,7 +5,7 @@
 
 ```toml meta
 cacheable = true
-role      = "show one collection's bodies with their anchors and origins"
+role      = "show one shelf's bodies with their anchors and origins"
 tags      = ["lar:///ha.ka.ba/lares/api", "candidate"]
 title     = "lar:///library.collection.shows"
 type      = "text/memetic-wikitext+tiddlywiki"
@@ -14,28 +14,28 @@ uri-path  = "library.collection.shows"
 
 <<~ ahu slot=`#/head`>>
 
-! library.collection.shows ~ one collection, body by body
+! library.collection.shows ~ one shelf, body by body
 
-`lares library show <collection>` names each body of one collection: its real filename, size, media type, integrity anchor and recorded origin (an unrecorded origin says so out loud). The collection name reads lowercased; a name the shelf holds no directory for refuses.
+`lares library show <kind>` names each body of one shelf in the library realm: its real filename, size, media type, integrity anchor, recorded origin (an unrecorded origin says so out loud) and licence. The kind reads lowercased; a kind the realm holds no shelf for refuses.
 
 <<~/ahu>>
 
 <<~ ahu slot=`#/shows`>>
 
-!! shows ~ one-collection
+!! shows ~ one-shelf
 
 ```memetic-wikitext
-<<has entity=`example` name=`one-collection` params=`collection/mark-twain ~ the bodies of one collection`>>
+<<has entity=`example` name=`one-shelf` params=`kind/mark-twain ~ the bodies of one shelf`>>
 ```
 
 <<~/ahu>>
 
 <<~ ahu slot=`#/takes`>>
 
-!! takes ~ collection
+!! takes ~ kind
 
 ```memetic-wikitext
-<<has entity=`arg` name=`collection` params=`takes/name needs/required seat/1 as/<collection> ~ the collection, lowercased`>>
+<<has entity=`arg` name=`kind` params=`takes/name needs/required seat/1 as/<kind> ~ the shelf kind, lowercased`>>
 ```
 
 <<~/ahu>>
@@ -57,7 +57,7 @@ Testimony: the door checks; this slot grants nothing.
 !! refuses ~ usage
 
 ```memetic-wikitext
-<<has entity=`refusal` name=`usage` params=`cure/[[library.shelf.lists]] ~ no collection named, or none of that name on this shelf; list the shelf`>>
+<<has entity=`refusal` name=`usage` params=`cure/[[library.shelf.lists]] ~ no kind named, or no shelf of that kind in the realm; list the shelves`>>
 ```
 
 <<~/ahu>>
@@ -67,7 +67,7 @@ Testimony: the door checks; this slot grants nothing.
 !! answers ~ shown
 
 ```memetic-wikitext
-<<has entity=`band` name=`shown` params=`exit/0 fields/[[collection ref dir entries]] ~ the collection's bodies and the directory that holds them`>>
+<<has entity=`band` name=`shown` params=`exit/0 fields/[[kind ref dir entries]] ~ the shelf's bodies and the directory that holds them`>>
 ```
 
 <<~/ahu>>
@@ -97,6 +97,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;2o7IYZ-KHtYZJDeNoS4vg6uy5gINGX_NwIDcEDntFXU`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;iC1HjqrCnQ3XA0KocS8FfRqTf8kCVOp1Zm0PTcj4hl0`>>
 
 <<^ code=`&#x0004;` to=`?`>>

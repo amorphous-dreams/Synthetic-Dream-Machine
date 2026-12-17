@@ -94,8 +94,8 @@ bags/lares/ha.ka.ba/lares/
   spirit/               seat spirits' shrines: Iris-Sprite (Messenger), the machina's voice
   cli/                  the command surface
   ref/                  outside standards the law cites (the RFCs)
-  library/              shelf indexes; the acquired bodies rest outside every
-                        tracked tree, in the vessel's own library tier
+  library/              oracle shelves and shelf indexes; the acquired bodies rest
+                        on the library realm's shelves (realms/library/shelves/)
 ```
 
 ''The `api`/`docs` split carries weight beyond tidiness.'' A carrier under `api/` states law and travels
@@ -139,6 +139,6 @@ file, a browser agent takes the carrier pasted in.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;th96R1PBs9CGp510yV5YZX70WT1fBN80Ljs-zOYGFWg`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;HuVnYpkmtCPN8gRqwqqfqC04Ea5N8N9p21Dfej7GvfQ`>>
 
 <<^ code=`&#x0004;` to=`?`>>

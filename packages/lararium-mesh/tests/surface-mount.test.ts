@@ -41,7 +41,7 @@ import {
 import type { VesselIslandHost, VesselWorkerHandle } from "../src/vessel-host.js";
 import { SURFACE_KEY_PREFIX, SurfaceMountError, VesselIslandPoolCore, islandKey, type IslandKeyParts } from "../src/vessel-island-pool-core.js";
 import { replicaHeads } from "../src/island-repo.js";
-import { LARES_BAG, FLOOR_BAG, recipeRecordFields, wikiBagUri, wikiSlotUri, type WikiRecipe } from "../src/wiki-recipe.js";
+import { LARES_BAG, FLOOR_BAG, LIBRARY_BAG, recipeRecordFields, wikiBagUri, wikiSlotUri, type WikiRecipe } from "../src/wiki-recipe.js";
 import type { CapabilityProfile } from "../src/session-contract.js";
 
 const until = async (cond: () => boolean, ms = 3000): Promise<boolean> => {
@@ -175,9 +175,11 @@ describe("one function resolves a session's effective recipe at surface mount", 
       { slot: wikiBagUri(SLUG),              layer: "canon",    document: v.canon.url },
       { slot: SHARED_BAG,                    layer: "library",  document: v.shared.url },
       { slot: LARES_BAG,                     layer: "library",  document: v.lares.url },
+      // The library rung: named, read-only, and unresolved where the vessel holds no library document.
+      { slot: LIBRARY_BAG,                  layer: "library", document: null },
       { slot: FLOOR_BAG,                    layer: "floor",   document: v.floor.url },
     ]);
-    expect(recipe).toMatchObject({ wikiId: WIKI, wikiSlug: SLUG, facePlaneId: v.faces.player.plane.url, profile: "face", coreHash: CORE_CID, pluginCids: [GRAMMAR_CID], floorCids: [], unresolved: [] });
+    expect(recipe).toMatchObject({ wikiId: WIKI, wikiSlug: SLUG, facePlaneId: v.faces.player.plane.url, profile: "face", coreHash: CORE_CID, pluginCids: [GRAMMAR_CID], floorCids: [], unresolved: [LIBRARY_BAG] });
     expect(recipe.revision).toMatch(/^[0-9a-f]{64}$/);
     // The same inputs resolve the same revision; the resolver holds no state between two calls.
     expect((await resolved(inputOf(v, "player"))).revision).toBe(recipe.revision);
@@ -261,7 +263,7 @@ describe("one function resolves a session's effective recipe at surface mount", 
     // The grant gets asked about every bag the recipe lays, the wiki's own canon among them, and about no slot of the face's own.
     const asked: string[] = [];
     await resolved(inputOf(v, "referee", { mayRead: (bag) => { asked.push(bag); return true; } }));
-    expect(asked.sort()).toEqual([REFEREE_BAG, SHARED_BAG, wikiBagUri(SLUG)].sort());
+    expect(asked.sort()).toEqual([REFEREE_BAG, SHARED_BAG, wikiBagUri(SLUG), LIBRARY_BAG].sort());
     // Self-blinding: a player composes a players-only recipe over bags her face may read, and it mounts.
     v.writeRecipe("catalog", { wikiSlug: SLUG, libraryBags: [SHARED_BAG] });
     const player = await resolved(inputOf(v, "player"));
@@ -323,11 +325,11 @@ describe("one function resolves a session's effective recipe at surface mount", 
     const v = vessel();
     v.writeRecipe("catalog", { wikiSlug: SLUG, libraryBags: [LATER_BAG] });
     const before = await resolved(inputOf(v, "player"));
-    expect(before.unresolved).toEqual([LATER_BAG]);
+    expect(before.unresolved).toEqual([LATER_BAG, LIBRARY_BAG]);
     expect(before.slots.find((s) => s.slot === LATER_BAG)).toEqual({ slot: LATER_BAG, layer: "library", document: null });
     v.point(v.catalog, LATER_BAG, v.later.url);
     const after = await resolved(inputOf(v, "player"));
-    expect(after.unresolved).toEqual([]);
+    expect(after.unresolved).toEqual([LIBRARY_BAG]);
     expect(after.revision).not.toBe(before.revision);
     // The same NAME pointed at another document reads as another recipe: the revision names what a mount lays.
     v.point(v.catalog, LATER_BAG, v.referee.url);

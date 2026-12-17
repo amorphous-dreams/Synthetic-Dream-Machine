@@ -110,8 +110,8 @@ describe("writeBagManifest/readBagManifest — through carrier-render, not a bes
 
 describe("the library index — one slot per entry, through the same canonical door", () => {
   const entries: LibraryEntryMeta[] = [
-    { cid: "a".repeat(64), name: "book.txt", collection: "shelf", size: 42, mediaType: "text/plain", integrity: "ni:///sha-256;abc" },
-    { cid: "b".repeat(64), name: "other.pdf", collection: "shelf", size: 7, mediaType: "application/pdf", integrity: "ni:///sha-256;def", origin: "https://example.com/other.pdf" },
+    { cid: "a".repeat(64), name: "book.txt", kind: "shelf", size: 42, mediaType: "text/plain", integrity: "ni:///sha-256;abc" },
+    { cid: "b".repeat(64), name: "other.pdf", kind: "shelf", size: 7, mediaType: "application/pdf", integrity: "ni:///sha-256;def", origin: "https://example.com/other.pdf" },
   ];
 
   test("★ carries the real frame and verifies clean ★", () => {

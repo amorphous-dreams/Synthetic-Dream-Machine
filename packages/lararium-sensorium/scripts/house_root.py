@@ -12,8 +12,8 @@ both tables and asserting them equal. Move one and move the other in the same br
     <root>/hearth/checkpoints                watermarks (projection, harvest)
     <root>/hearth/staging                    normalized copies a harvest stages
     <root>/sensoriums/<name>                 memory · mesh · memetic-wikitext (outside the hearth)
-    <root>/library                           the acquired library (outside the hearth)
     <root>/faces/<pet> · <root>/realms/<pet> owner sub-roots the plaintext mirrors project into
+    <root>/realms/library                    the library realm: the acquired shelves (shelves/<kind>/<name>)
     <root>/cli · <root>/lock                 host CLI releases, host and forge locks
     <root>/workspaces/<name>                 operator-configured directories a private shared wiki's mirror rests in
     <root>/config · <root>/cache · <root>/run
@@ -97,11 +97,6 @@ def harvest_staging_dir() -> str:
     return os.path.join(staging_home(), "harvest")
 
 
-def library_root() -> str:
-    """`<root>/library` — the acquired library, outside the hearth. Mirrors TS `larLibraryRoot()`."""
-    return os.path.join(house_root(), "library")
-
-
 def faces_home() -> str:
     """`<root>/faces` — each face's owner sub-root by pet name. Mirrors TS `larFacesHome()`."""
     return os.path.join(house_root(), "faces")
@@ -110,6 +105,11 @@ def faces_home() -> str:
 def realms_home() -> str:
     """`<root>/realms` — each realm's owner sub-root by pet name. Mirrors TS `larRealmsHome()`."""
     return os.path.join(house_root(), "realms")
+
+
+def library_root() -> str:
+    """`<root>/realms/library` — the library realm by its pet name, the acquired shelves. Mirrors TS `larLibraryRoot()`."""
+    return os.path.join(realms_home(), "library")
 
 
 
