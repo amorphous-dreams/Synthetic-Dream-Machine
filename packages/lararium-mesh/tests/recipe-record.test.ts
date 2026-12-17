@@ -8,7 +8,7 @@
 import { describe, test, expect } from "vitest";
 import {
   expandRecipe, recipeFromRecord, recipeRecordFields, wikiBagUri, wikiSlotUri,
-  FLOOR_BAG, LARARIUM_BAG, LARES_BAG, bagUri, designatedBagOf, bagStackFromRec,
+  FLOOR_BAG, LIBRARY_BAG, LARARIUM_BAG, LARES_BAG, bagUri, designatedBagOf, bagStackFromRec,
 } from "../src/index.js";
 import { buildGenesisSeed } from "../src/genesis-doc.js";
 import { houseCanonBagsSeated } from "../src/kahu-canon-reach.js";
@@ -65,7 +65,7 @@ describe("★ the recipe record ↔ the mount struct ★", () => {
       expect(recipeFromRecord(rec!, slug).libraryBags ?? []).toEqual(libs);
     }
     expect(expandRecipe({ wikiSlug: "lares", libraryBags: [LARARIUM_BAG] })).toEqual(
-      [wikiSlotUri("lares", "temp"), wikiSlotUri("lares", "draft"), wikiSlotUri("lares", "personal"), wikiSlotUri("lares", "working"), wikiBagUri("lares"), LARARIUM_BAG, FLOOR_BAG],
+      [wikiSlotUri("lares", "temp"), wikiSlotUri("lares", "draft"), wikiSlotUri("lares", "personal"), wikiSlotUri("lares", "working"), wikiBagUri("lares"), LARARIUM_BAG, LIBRARY_BAG, FLOOR_BAG],
     );
   });
 });

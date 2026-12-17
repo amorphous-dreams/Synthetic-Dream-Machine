@@ -245,6 +245,9 @@ export const CROSSROADS_DOC_URI = bagUri("crossroads");
 // The face's kahua bag — the fleet stage a signed lift writes and no hand edits in place; a recipe library bag the
 // face's own plane serves, mounted read-only (kahua-memory-stage#/the-recipe).
 export const KAHUA_DOC_URI = bagUri("kahua");
+// The library realm's canon bag — the acquired shelves' index carriers and the oracle readings, poured from the realm's
+// `bags/library/` folder; every face's recipe mounts it read-only between the floor and every canon (library-rests-as-a-realm).
+export const LIBRARY_DOC_URI = bagUri("library");
 // Every house plugin id opens on this prefix: the genesis seed tags a blob under it `plugin-descriptor`.
 export const HOUSE_PLUGINS_PREFIX = stableLarUri("lararium/plugins/");
 // The memetic-wikitext engine plugin — a named blob CARRIED IN the oracle island's blobs. Its
