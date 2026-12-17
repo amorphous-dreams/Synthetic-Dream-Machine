@@ -22,7 +22,14 @@ import { makeCompactBagReactor, COMPACT_SEALED, COMPACT_UNCATALOGUED } from "../
 import type { CatalogAccessor } from "../src/catalog-accessor.js";
 
 const meshRequire = createRequire(import.meta.resolve("@lararium/mesh"));
-const A = meshRequire("@automerge/automerge") as typeof import("@automerge/automerge");
+// The engine reaches through the mesh's own dependency, so its shape rides here narrow: only the calls this test makes.
+const A = meshRequire("@automerge/automerge") as {
+  ImmutableString: new (value: string) => unknown;
+  splice(doc: never, path: (string | number)[], index: number, del: number, insert: string): void;
+  save(doc: unknown): Uint8Array;
+  load(bytes: Uint8Array): unknown;
+  stats(doc: unknown): { numOps: number };
+};
 const Repo = meshRequire("@automerge/automerge-repo").Repo as new (options: { network: unknown[] }) => RepoType;
 const BAG = "lar:///ha.ka.ba/bags/probe-compact";
 
