@@ -109,6 +109,11 @@ import { declarePersonaHandle, standForKahuSeat } from "@lararium/mesh/persona-d
 import { sealLineageHead } from "@lararium/mesh/nexus-seal-seed";
 import { seatScratchCustody, type ScratchCustody } from "./support/scratch-custody.js";
 import { sealRite, type SealRite } from "./seal-rite-fixture.js";
+import { setMountedFace } from "@lararium/node";
+
+// The house wears face 0, as `lares wear 0` leaves it: every seal step acts as the worn face (rulings/the-worn-face-is-the-default-reach).
+beforeEach(() => { setMountedFace(0); });
+afterEach(() => { setMountedFace(undefined); });
 
 // The room each test and hook takes, stated where the file loads: a founding derives a key and every seat seals a
 // entry, so a case here runs for seconds. A timeout stated inside a hook reaches no case the runner already collected.
@@ -173,7 +178,7 @@ describe("lares nexus seal rotate — the anchor lands before the head, or nothi
     await seatedGenesis();
     const genesis = sealLineageHead(readNexusDoc(larSealHome()))!;
 
-    const r = await rite.rotate({ face: "0" });
+    const r = await rite.rotate();
     expect(r.code).toBe(0);
     expect(anchorStep.charterDepthAtAnchor).toEqual([1]);          // the anchor step ran against the closing head
     const head = sealLineageHead(readNexusDoc(larSealHome()))!;
@@ -191,7 +196,7 @@ describe("lares nexus seal rotate — the anchor lands before the head, or nothi
     const before = readFileSync(path);
 
     anchorStep.fault = () => new NexusContractError("refusing to write: the roll anchor does not count under the new roster (fail-closed).");
-    const r = await rite.rotate({ face: "0" });
+    const r = await rite.rotate();
     expect(r.code).not.toBe(0);
     expect(anchorStep.charterDepthAtAnchor).toEqual([1]);          // the step was reached …
     expect(readFileSync(path).equals(before)).toBe(true);           // … and the charter never moved
@@ -199,7 +204,7 @@ describe("lares nexus seal rotate — the anchor lands before the head, or nothi
 
     // THE SAME ROLL RUN AGAIN LANDS: the refusal left nothing behind that a second run trips on.
     anchorStep.fault = null;
-    const again = await rite.rotate({ face: "0" });
+    const again = await rite.rotate();
     expect(again.code).toBe(0);
     expect(readNexusDoc(larSealHome())!.sealLineage!.length).toBe(2);
   });
@@ -210,7 +215,7 @@ describe("lares nexus seal rotate — the anchor lands before the head, or nothi
     const before = readFileSync(path);
 
     anchorStep.fault = () => new Error("the board store faulted");
-    const r = await rite.rotate({ face: "0" });
+    const r = await rite.rotate();
     expect(r.code).not.toBe(0);
     expect(readFileSync(path).equals(before)).toBe(true);
   });
@@ -220,18 +225,18 @@ describe("lares nexus seal rotate — the anchor lands before the head, or nothi
     const path = nexusCharterDocPath(larSealHome());
 
     // CONTROL: the single-vault rotate anchors inside itself, so a second rotate over that head opens.
-    expect((await rite.rotate({ face: "0" })).code).toBe(0);
+    expect((await rite.rotate()).code).toBe(0);
     expect(readNexusDoc(larSealHome())!.sealLineage!.length).toBe(2);
-    expect((await rite.rotate({ face: "0" })).code).toBe(0);
+    expect((await rite.rotate()).code).toBe(0);
     expect(readNexusDoc(larSealHome())!.sealLineage!.length).toBe(3);
 
     // RED: a head whose roll landed no anchor (the step answered, nothing reached the board) blocks the next roll.
     anchorStep.skipLanding = true;
-    expect((await rite.rotate({ face: "0" })).code).toBe(0);
+    expect((await rite.rotate()).code).toBe(0);
     anchorStep.skipLanding = false;
     const depth = readNexusDoc(larSealHome())!.sealLineage!.length;
     const before = readFileSync(path);
-    const r = await rite.rotate({ face: "0" });
+    const r = await rite.rotate();
     expect(r.code).not.toBe(0);
     expect(JSON.stringify(r.out)).toMatch(/prior-roll-unanchored/);
     expect(readFileSync(path).equals(before)).toBe(true);
@@ -251,27 +256,27 @@ describe("lares nexus seal rotate — the anchor lands before the head, or nothi
     expect(readNexusDoc(larSealHome())!.sealLineage!.length).toBe(2);
     expect(faceless.entries).not.toContain("nexus-roll-anchor-edge");           // no face entry ran without a face
   });
-  test("RED — a named face whose session cannot open refuses the whole roll by the vessel's name before any card reads, and nothing is written", async () => {
+  test("RED — the worn face whose session cannot open refuses the whole roll by the vessel's name before any card reads, and nothing is written", async () => {
     await seatedGenesis();
     const path = nexusCharterDocPath(larSealHome());
     const before = readFileSync(path);
-    locking.atPreflight = 3;
-    const r = await rite.rotate({ face: "3" });
+    locking.atPreflight = 0;
+    const r = await rite.rotate();
     expect(r.code).not.toBe(0);
     expect((r.out["error"] as { code: string }).code).toBe("face-locked");
     expect(anchorStep.charterDepthAtAnchor).toEqual([]);                    // no anchor step ran
     expect(readFileSync(path).equals(before)).toBe(true);                    // the charter never moved
     // CONTROL: the same roll with an open face proves its session and lands.
     locking.atPreflight = null;
-    const again = await rite.rotate({ face: "0" });
+    const again = await rite.rotate();
     expect(again.code, JSON.stringify(again.out)).toBe(0);
-    expect(locking.proved).toEqual([3, 0]);
+    expect(locking.proved).toEqual([0, 0]);                                  // the worn face tried, then proved
   });
 
   test("RED — a face that locks after the preflight costs the edge anchors alone: the charter lands, the closing keys retire, and the edge reads owed by name", async () => {
     await seatedGenesis();
     locking.atEdge = true;
-    const r = await rite.rotate({ face: "0" });
+    const r = await rite.rotate();
     expect(r.code, JSON.stringify(r.out)).toBe(0);
     const data = r.out["data"] as { rollAnchor: unknown; edgeAnchor: unknown; chainDepth: number; retiredSeatKeys: number };
     expect(data.rollAnchor).not.toBeNull();
@@ -284,7 +289,7 @@ describe("lares nexus seal rotate — the anchor lands before the head, or nothi
   test("RED — a retire that throws after the charter moved still runs the edge step and the emit, and names the fault: the roll stands", async () => {
     await seatedGenesis();
     retiring.faultNext = true;
-    const r = await rite.rotate({ face: "0" });
+    const r = await rite.rotate();
     expect(retiring.faultNext, "the retire step ran and faulted").toBe(false);
     expect(r.code, JSON.stringify(r.out)).toBe(0);
     const data = r.out["data"] as { edgeAnchor: { outcome: string }; chainDepth: number; retiredSeatKeys: number; retireFault: string | null };
@@ -295,7 +300,7 @@ describe("lares nexus seal rotate — the anchor lands before the head, or nothi
     expect(data.retireFault, "the fault reads by name").toBe("retire-faulted");
     expect(JSON.stringify(r.out).includes("/secret/entries"), "the fault's text names no path").toBe(false);
     // CONTROL: the next roll's retire runs clean and reports no fault.
-    const again = await rite.rotate({ face: "0" });
+    const again = await rite.rotate();
     expect(again.code, JSON.stringify(again.out)).toBe(0);
     expect((again.out["data"] as { retireFault: string | null }).retireFault).toBeNull();
   });

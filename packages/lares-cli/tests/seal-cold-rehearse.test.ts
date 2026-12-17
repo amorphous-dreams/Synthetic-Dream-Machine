@@ -39,6 +39,11 @@ import { seatedKahuKeys } from "@lararium/mesh/nexus-seal-seed";
 import { standForKahuSeat } from "@lararium/mesh/persona-declare";
 import { seatScratchCustody, type ScratchCustody } from "./support/scratch-custody.js";
 import { sealRite, type SealRite } from "./seal-rite-fixture.js";
+import { setMountedFace } from "@lararium/node";
+
+// The house wears face 0, as `lares wear 0` leaves it: every seal step acts as the worn face (rulings/the-worn-face-is-the-default-reach).
+beforeEach(() => { setMountedFace(0); });
+afterEach(() => { setMountedFace(undefined); });
 
 // A founding derives a key and every seat seals an entry, so a case here runs for seconds. No assertion reads a clock.
 vi.setConfig({ testTimeout: 60_000, hookTimeout: 60_000 });
@@ -143,7 +148,7 @@ describe("lares nexus seal cold rehearse", () => {
   test("R3 — RED: a spent card answers no rolled head; the rolled head's cards do", async () => {
     await stand();
     const genesis = cards(await rite.seat());
-    const rolled = await rite.rotate({ face: "0" });
+    const rolled = await rite.rotate();
     expect(rolled.code).toBe(0);
     const spent = await run(rehearse({ "cold-key": genesis[0]! }));
     expect(spent.out.error.code).toBe("cold-card-answers-no-digest");

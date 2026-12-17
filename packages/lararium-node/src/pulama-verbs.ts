@@ -17,7 +17,7 @@
  *            of `{ "faces": [ … ] }` (one terms object per face, `lares lei terms kui all=true`) read the route ONCE and sign one
  *            record per face, each by that face's own root, stopping at the first face that refuses; the answer lists each
  *            face's (`faces`)
- *   publish  `publish '<terms>'`: the terms `lares nexus publish plugins source=<dir> face=N terms=true` prints (`face` and the
+ *   publish  `publish '<terms>'`: the terms `lares nexus publish plugins source=<dir> terms=true` prints for the worn face (`face` and the
  *            closed `offering` descriptor: offeror, pluginsCid, blobs). The descriptor's shape reads first (`offeringTermsOf`, the
  *            door's own check), then the door (an unlit pūlama asks no route), then the route on a real terminal, naming the face,
  *            the region and the blob count; the face root signs that one offering at the door, and the answer carries it for the

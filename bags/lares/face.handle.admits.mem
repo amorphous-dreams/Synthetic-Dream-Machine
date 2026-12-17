@@ -33,11 +33,10 @@ uri-path  = "face.handle.admits"
 
 <<~ ahu slot=`#/takes`>>
 
-!! takes ~ carriage · face
+!! takes ~ carriage
 
 ```memetic-wikitext
 <<has entity=`arg` name=`carriage` params=`takes/carriage needs/required seat/1 as/<carriage> ~ #card=<base64url>, @file, or - for stdin`>>
-<<has entity=`arg` name=`face` params=`takes/index ~ the face whose handle-book and circles act; absent, the one face standing open`>>
 ```
 
 <<~/ahu>>
@@ -100,6 +99,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;SJ27nbrSysgqycFoVwHcJI4db1z9DGJs_Q3iVBMbFb4`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;B5NtNMthQ3xc9dqQIwOVDtt1vd4KMrhveryuRx6tsT8`>>
 
 <<^ code=`&#x0004;` to=`?`>>

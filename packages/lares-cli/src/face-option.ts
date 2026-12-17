@@ -22,11 +22,11 @@ export function faceOption(args: ParsedArgs): { face?: number } {
   return { face: Number(raw) };
 }
 
-/** The face this command acts as: the one `face=` names, else the one the vessel resolves (the one face standing open). */
-export async function actingFace(args: ParsedArgs): Promise<number> {
-  // The custody door loads only where a face resolves: a call naming its face never boots it.
+/** The face this command acts as: the one face standing open, else the face the house wears (`lares wear N` turns it). */
+export async function actingFace(): Promise<number> {
+  // The custody door loads only where a face resolves.
   const { sealedAct } = await import("./sealed-act-door.js");
-  return (await sealedAct<{ face: number }>("face.resolve", faceOption(args))).face;
+  return (await sealedAct<{ face: number }>("face.resolve", {})).face;
 }
 
 /** The face the house wears: the default reach every command but `lares wear` acts as (rulings/the-worn-face-is-the-default-reach). */

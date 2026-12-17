@@ -33,14 +33,13 @@ uri-path  = "realm.cabal.joins"
 
 <<~ ahu slot=`#/takes`>>
 
-!! takes ~ realm · applicant · bundle · cap · face
+!! takes ~ realm · applicant · bundle · cap
 
 ```memetic-wikitext
 <<has entity=`arg` name=`realm` params=`takes/doc-id needs/required ~ the cabal-realm doc id, 64 hex`>>
 <<has entity=`arg` name=`applicant` params=`takes/nym ~ the applicant's key; absent, the acting face's`>>
 <<has entity=`arg` name=`bundle` params=`takes/json ~ a vouch bundle, a JSON file or inline JSON`>>
 <<has entity=`arg` name=`cap` params=`takes/integer ~ the per-voucher out-degree ceiling`>>
-<<has entity=`arg` name=`face` params=`takes/index ~ the acting face, by persona index; absent, the one face standing open`>>
 ```
 
 <<~/ahu>>
@@ -107,6 +106,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;ziwOLV4VIrTLS2_f-0Mv-NnKeppkixjjUV5FOC1ypkk`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;NvV3yDx79myNfGzlzuwfs-JNf5FbgMwhkf1xsZvf66o`>>
 
 <<^ code=`&#x0004;` to=`?`>>

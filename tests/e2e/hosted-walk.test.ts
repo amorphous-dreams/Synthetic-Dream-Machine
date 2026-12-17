@@ -81,7 +81,7 @@ async function standWalker(tag: string, name: string, invite: string): Promise<L
   const root = mkdtempSync(join(stageDir(), `lares-staged-${tag}-`));
   const first = await openStaged({ tag, root, found: async (cli, r) => { await foundStagedHearth(cli, r, name); } });
   // A walker walks as the face it names (the refusal for several faces open and none named is pinned in walk-doors).
-  const take = await first.cli(["walk", "take", invite, "face=0", "json=true"]);
+  const take = await first.cli(["walk", "take", invite, "json=true"]);
   if (take.code !== 0) { await first.stop(); throw new Error(`${tag}: walk take failed (${take.code})\n${said(take).slice(-800)}`); }
   await first.stopDaemonOnly();
   return openStaged({ tag: `${tag}-walking`, root, port: first.port, found: async () => {} });
@@ -105,7 +105,7 @@ describe.skipIf(gaps.length > 0)("★ the walker route ships SHUT by name beside
   });
 
   test("① A's roll and invite still run inside A's standing vessel — hosting is not the shut route", async () => {
-    const roll = await A!.cli(["host", "roll", "face=0", "json=true"]);
+    const roll = await A!.cli(["host", "roll", "json=true"]);
     expect(roll.code, said(roll)).toBe(0);
     expect(dataOf(roll)["via"]).toBe("daemon");
     nexusA = String(dataOf(roll)["nexusAid"]);

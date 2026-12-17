@@ -37,7 +37,7 @@ beforeAll(async () => {
     afterA: async (standingA) => {
       const source = standingA.cli;
       await growStagedQuorum(source, standingA.root, ["Kahu Alpha", "Kahu Beta", "Kahu Gamma"]);
-      const pub = await source(["nexus", "publish", "plugins", `source=${HIGHLIGHT_SOURCE}`, "apply=true", "face=0", "json=true"]);
+      const pub = await source(["nexus", "publish", "plugins", `source=${HIGHLIGHT_SOURCE}`, "apply=true", "json=true"]);
       const d = pub.json?.["data"] as { offeringCid?: string; boardUrl?: string; blobCount?: number } | undefined;
       offeringCid = d?.offeringCid ?? "";
       boardUrl = d?.boardUrl ?? "";

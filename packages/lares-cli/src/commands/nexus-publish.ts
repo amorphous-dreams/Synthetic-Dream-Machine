@@ -40,7 +40,7 @@ import type { ParsedArgs } from "../parse-args.js";
 export const PUBLISHABLE = ["plugins"] as const;
 
 const PUBLISH_USAGE: readonly string[] = [
-  "usage: lares nexus publish plugins source=<dir> [face=N] [apply=true | terms=true | land='<pūlama answer>']",
+  "usage: lares nexus publish plugins source=<dir> [apply=true | terms=true | land='<pūlama answer>']",
   "",
   "  THE OFFERING DOOR — what THIS operator publishes for others to take. Held apart from",
   "  `nexus kahuli`, which overturns what the MESH must agree on (engine).",
@@ -57,7 +57,7 @@ const PUBLISH_USAGE: readonly string[] = [
 ];
 
 /** One pūlama `publish` answer's signed offering and the face it signed for; a refusal or another act lands nothing. */
-export function publishLanding(raw: string, named: number | undefined): { readonly offering: Record<string, unknown>; readonly face: number } | { readonly usage: string } {
+export function publishLanding(raw: string): { readonly offering: Record<string, unknown>; readonly face: number } | { readonly usage: string } {
   let read: unknown;
   try { read = JSON.parse(raw); } catch { return { usage: "land='s answer reads as no JSON" }; }
   if (typeof read !== "object" || read === null || Array.isArray(read)) return { usage: "land='s answer reads as no object" };
@@ -66,7 +66,6 @@ export function publishLanding(raw: string, named: number | undefined): { readon
   if (r["reading"] !== "signed") return { usage: `the pūlama signed nothing (${String(r["reading"])}), so nothing lands` };
   const face = r["face"], offering = r["offering"];
   if (typeof face !== "number" || !Number.isSafeInteger(face) || face < 0 || typeof offering !== "object" || offering === null || Array.isArray(offering)) return { usage: "the pūlama's answer names no face and no signed offering" };
-  if (named !== undefined && named !== face) return { usage: `the pūlama signed for h${face}, and the line names h${named}` };
   return { offering: offering as Record<string, unknown>, face };
 }
 
@@ -82,9 +81,6 @@ async function publishPlugins(args: ParsedArgs): Promise<number> {
   const source = args.options["source"];
   if (!source) return refuseUsage(args, "nexus publish", PUBLISH_USAGE, "publishing plugins needs source=<dir>");
 
-  const rawFace = args.options["face"];
-  const named = typeof rawFace === "string" ? (/^(?:0|[1-9][0-9]*)$/.test(rawFace.trim()) ? Number(rawFace.trim()) : NaN) : undefined;
-  if (named !== undefined && !Number.isSafeInteger(named)) return refuseUsage(args, "nexus publish", PUBLISH_USAGE, "face= takes a whole count from 0");
   const land = args.options["land"];
   const modes = [args.flags["apply"] === true, args.flags["terms"] === true, typeof land === "string"].filter(Boolean).length;
   if (modes > 1) return refuseUsage(args, "nexus publish", PUBLISH_USAGE, "name one of apply=true, terms=true or land=");
@@ -93,7 +89,7 @@ async function publishPlugins(args: ParsedArgs): Promise<number> {
   if (args.flags["terms"] === true) {
     const line: ParsedArgs = { ...args, flags: { ...args.flags, json: args.flags["json"] === true } };
     try {
-      const terms = (await storeVerb("nexus-publish", { source, terms: true, ...(named !== undefined ? { handleIndex: named } : {}) }, NexusPublishError)).output as unknown as NexusPublishTerms;
+      const terms = (await storeVerb("nexus-publish", { source, terms: true }, NexusPublishError)).output as unknown as NexusPublishTerms;
       const out = { face: terms.face, offering: terms.offering };
       emit(line, { ok: true, data: out, human: () => console.log(JSON.stringify(out)) });
       return 0;
@@ -107,7 +103,7 @@ async function publishPlugins(args: ParsedArgs): Promise<number> {
 
   let landing: { readonly offering: Record<string, unknown>; readonly face: number } | null = null;
   if (typeof land === "string") {
-    const read = publishLanding(land, named);
+    const read = publishLanding(land);
     if ("usage" in read) return refuseUsage(args, "nexus publish", PUBLISH_USAGE, read.usage);
     landing = read;
   }
@@ -116,7 +112,7 @@ async function publishPlugins(args: ParsedArgs): Promise<number> {
     try {
       const entryArgs = landing !== null
         ? { source, handleIndex: landing.face, signed: landing.offering }
-        : { source, ...(named !== undefined ? { handleIndex: named } : {}) };
+        : { source };
       const result = (await storeVerb("nexus-publish", entryArgs, NexusPublishError)).output as unknown as NexusPublishPluginsResult;
       emit(args, {
         ok: true,

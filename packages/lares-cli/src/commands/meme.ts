@@ -11,7 +11,7 @@
  *   project <file.mem> to=md [dialect=CommonMark|GFM|kramdown-rfc2629]   — RFC 7764 variant; CommonMark default
  *   project <file.mem> to=md [tongue=<bcp47>]   — weave sigil head names through their tongue's primary mirror; canonical default
  *   project to=md check=<file.md | dir>   — prove currency by re-projection alone; writes nothing
- *   promote <docs/…/x.mem> [face=N] [dest-bag=<lar:uri>] [--corpus <glob>]
+ *   promote <docs/…/x.mem> [dest-bag=<lar:uri>] [--corpus <glob>]
  *   offer <lar:uri ...> bag=<slug>              — offer working records toward a house-canon bag (offering#/the-canon-offer)
  *   offer show [bag=<slug>] [all=true]             — the Nexus's offer table, each record's freshness ("canon is fresher" warns)
  *   offer show <cid>                              — one offer's field diff against canon now
@@ -90,7 +90,7 @@ import { projectSubmission, PROFILES, profileOf, recordedTargetOf, resolveWeaveT
 import { homedInTheKahuWorkingLayer, readCarrierShape, readCarrierEdges, readCarrierLifecycle, checkCarrierLifecycle, memeticVerdict } from "@lararium/tw5";
 import { verifyBcc, classifyPostEot, stampCarrier } from "@lararium/memetic-frame";
 import { newChangeId } from "@lararium/mesh/residency-actions";
-import { faceSigningSeat, listFaceOrdinals, runPromoteCheckBytes } from "@lararium/node";
+import { faceSigningSeat, runPromoteCheckBytes } from "@lararium/node";
 import { vesselDid, larSealHome } from "../env.js";
 import { containerArgs } from "../container-target.js";
 import { runVerb, verbFailure } from "../verb-call.js";
@@ -869,7 +869,7 @@ function projectMdCheck(args: ParsedArgs): number {
  */
 async function memePromote(args: ParsedArgs): Promise<number> {
   const file = args.positional[1];
-  if (!file) throw new UsageError("lares meme promote <…/x.mem> [face=N] [approval=<approval.json>] [from-bag=<b>] [dest-bag=<b>] — name the carrier to cross");
+  if (!file) throw new UsageError("lares meme promote <…/x.mem> [approval=<approval.json>] [from-bag=<b>] [dest-bag=<b>] — name the carrier to cross");
   const root = process.cwd();
   const destBag = typeof args.options["dest-bag"] === "string" ? args.options["dest-bag"].trim() : undefined;
   const fromBag = typeof args.options["from-bag"] === "string" ? args.options["from-bag"].trim() : undefined;
@@ -884,13 +884,8 @@ async function memePromote(args: ParsedArgs): Promise<number> {
     return exitFor("verb-error");
   }
 
-  const rawFace = args.options["face"];
-  if (args.flags["face"] !== undefined || (rawFace !== undefined && (typeof rawFace !== "string" || !/^(?:0|[1-9][0-9]*)$/.test(rawFace)))) {
-    throw new UsageError("face-malformed: face=N names a whole handle index");
-  }
-  if (typeof rawFace === "string" && !Number.isSafeInteger(Number(rawFace))) throw new UsageError("face-malformed: face=N names a safe handle index");
-  if (rawFace === undefined && listFaceOrdinals().length > 1) throw new UsageError("face-not-named: this vessel holds several faces; name the signing face with face=N");
-  const atom = await faceSigningSeat(typeof rawFace === "string" ? Number(rawFace) : undefined);
+  // THE WORN FACE SIGNS (rulings/the-worn-face-is-the-default-reach): the one face standing open, else the worn one; `lares wear N` turns it.
+  const atom = await faceSigningSeat();
   const seedKey = atom.key;
   const did = `0x${atom.key}`;
   // The record's title, read once for the CAP REHEARSAL — the crossing re-reads the carrier for itself, and

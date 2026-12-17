@@ -148,7 +148,7 @@ async function handleVerifyAttestation(args: ParsedArgs): Promise<number> {
     chain = card.chain as HandleKelEvent[];
     chainSource = "card";
   } else {
-    const face = await bookFace(await actingFace(args));
+    const face = await bookFace(await actingFace());
     const book = await loadHandleBook(face);
     const record = book.get(statement.prefix);
     if (!record) {

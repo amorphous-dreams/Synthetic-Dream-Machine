@@ -11,6 +11,11 @@ import { join } from "node:path";
 
 const vessel = vi.hoisted(() => ({ lockedAtPreflight: false, lockedAtStanding: false, entries: [] as string[] }));
 
+// The worn face (h2 here) answers the face read, as a standing vessel resolves it (rulings/the-worn-face-is-the-default-reach).
+vi.mock("../src/sealed-act-door.js", () => ({
+  sealedAct: async (act: string) => { if (act !== "face.resolve") throw new Error(`unexpected sealed act ${act}`); return { face: 2 }; },
+}));
+
 vi.mock("../src/store-door.js", async (importOriginal) => {
   const real = await importOriginal<typeof import("../src/store-door.js")>();
   return {
@@ -46,10 +51,10 @@ describe("seal anchor --from a carriage partial", () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
   });
   afterEach(() => { vi.restoreAllMocks(); rmSync(dir, { recursive: true, force: true }); });
-  const run = () => cmdSealAnchor(parseArgs(["nexus", "seal", "anchor", `from=${from}`, "face=2", "json=true"]));
+  const run = () => cmdSealAnchor(parseArgs(["nexus", "seal", "anchor", `from=${from}`, "json=true"]));
   const answer = () => JSON.parse(out.join("").trim()) as Record<string, unknown>;
 
-  it("RED: a named face whose session cannot open refuses by the vessel's name, and the carriage never lands", async () => {
+  it("RED: the worn face whose session cannot open refuses by the vessel's name, and the carriage never lands", async () => {
     vessel.lockedAtPreflight = true;
     expect(await run()).not.toBe(0);
     expect(answer()).toMatchObject({ ok: false, error: { code: "face-locked" } });

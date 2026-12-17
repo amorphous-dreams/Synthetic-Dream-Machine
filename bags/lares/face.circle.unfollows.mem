@@ -32,12 +32,11 @@ uri-path  = "face.circle.unfollows"
 
 <<~ ahu slot=`#/takes`>>
 
-!! takes ~ nym · to · face
+!! takes ~ nym · to
 
 ```memetic-wikitext
 <<has entity=`arg` name=`nym` params=`takes/nym needs/required seat/1 as/<nym> ~ the nym's verifying key, hex`>>
 <<has entity=`arg` name=`to` params=`takes/circle default/following ~ the circle; following, the primary system circle, stands by default`>>
-<<has entity=`arg` name=`face` params=`takes/index ~ the face whose handle-book and circles act; absent, the one face standing open`>>
 ```
 
 <<~/ahu>>
@@ -100,6 +99,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;1HmmhXFY6D7yRrstz_N5jEinbIvocVdYRpoF-xYYwDE`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;CJi_YfJXRM6lEo-RhpkiVgBf0PpMcvprbzcoZF48Lr4`>>
 
 <<^ code=`&#x0004;` to=`?`>>

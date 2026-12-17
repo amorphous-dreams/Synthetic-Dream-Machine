@@ -97,7 +97,7 @@ async function circleAdd(args: ParsedArgs): Promise<number> {
   const card     = cardPath ? readCardFile(cardPath) : undefined;
 
   const circles = makeDaemonCircleStore(await vesselDid());
-  const face    = await bookFace(await actingFace(args));
+  const face    = await bookFace(await actingFace());
   const book    = await loadHandleBook(face);
   const by      = await faceRootKey(face);
 
@@ -158,7 +158,7 @@ async function circleCard(args: ParsedArgs): Promise<number> {
   const card = parseHandleCardCarriage(readCarriageArg(raw));
   if (!card) throw new UsageError("no self-certifying HandleCard in the carriage — the card did not arrive (re-carry a `#card=<base64url>` token).");
 
-  const face    = await bookFace(await actingFace(args));
+  const face    = await bookFace(await actingFace());
   const book    = await loadHandleBook(face);
   const verdict = await book.ingest(card, undefined, await faceRootKey(face));
   if (!verdict.ok) throw new UsageError(`handle-card refused (${verdict.reject}) — the book holds this nym to its own lineage (anti-rollback / anti-fork).`);
@@ -195,7 +195,7 @@ async function circleRemove(args: ParsedArgs): Promise<number> {
 
 async function circleList(args: ParsedArgs): Promise<number> {
   const circles = makeDaemonCircleStore(await vesselDid());
-  const face    = await bookFace(await actingFace(args));
+  const face    = await bookFace(await actingFace());
   const book    = await loadHandleBook(face);
   const to      = typeof args.options["to"] === "string" ? args.options["to"].trim() : "";
   const circleIds = to.length > 0 ? [to] : [...await circles.circles()];

@@ -15,6 +15,11 @@ import { renameOwnPersona } from "@lararium/mesh/persona-petname";
 import { standForKahuSeat } from "@lararium/mesh/persona-declare";
 import { seatScratchCustody, type ScratchCustody } from "./support/scratch-custody.js";
 import { sealRite, type SealRite } from "./seal-rite-fixture.js";
+import { setMountedFace } from "@lararium/node";
+
+// The house wears face 0, as `lares wear 0` leaves it: every seal step acts as the worn face (rulings/the-worn-face-is-the-default-reach).
+beforeEach(() => { setMountedFace(0); });
+afterEach(() => { setMountedFace(undefined); });
 
 /** A genesis over the vault's own seat keys, each seat signing its inception by hand, outside the door: the head
  *  a test plants to read a refusal the rite names. */
@@ -69,7 +74,7 @@ describe("seal rotate refusal codes", () => {
     const unarmed = await incepted(seated, 2);
     writeNexusDoc(larSealHome(), { ...doc, sealEpochCid: unarmed.epochCid, sealLineage: [unarmed] });
     const unarmedBefore = readFileSync(path);
-    const refusedUnarmed = await rite.rotate({ face: "0" }) as { code: number; out: Record<string, any> };
+    const refusedUnarmed = await rite.rotate() as { code: number; out: Record<string, any> };
     expect(refusedUnarmed.code).not.toBe(0); expect(refusedUnarmed.out.error.code).toBe("rotation-unarmed"); expect(readFileSync(path).equals(unarmedBefore)).toBe(true);
     // The card's rehearsal reads the same head and refuses under the same name, before any card reads.
     const rehearsedUnarmed = await run(args(["seal", "cold", "rehearse"]));
@@ -79,11 +84,11 @@ describe("seal rotate refusal codes", () => {
     const stranger = await incepted(seated, 2, { digests: ["a1".repeat(32), "b2".repeat(32), "c3".repeat(32)], threshold: 2 });
     writeNexusDoc(larSealHome(), { ...doc, sealEpochCid: stranger.epochCid, sealLineage: [stranger] });
     const strangerBefore = readFileSync(path);
-    const refusedStranger = await rite.rotate({ face: "0" }) as { code: number; out: Record<string, any> };
+    const refusedStranger = await rite.rotate() as { code: number; out: Record<string, any> };
     expect(refusedStranger.code).not.toBe(0); expect(refusedStranger.out.error.message).toMatch(/a card answers no digest the standing head committed/); expect(readFileSync(path).equals(strangerBefore)).toBe(true);
 
     // CONTROL: the head the rite armed rolls.
     writeNexusDoc(larSealHome(), doc);
-    expect((await rite.rotate({ face: "0" }) as { code: number; out: Record<string, any> }).code).toBe(0);
+    expect((await rite.rotate() as { code: number; out: Record<string, any> }).code).toBe(0);
   });
 });

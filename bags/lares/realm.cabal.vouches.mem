@@ -32,13 +32,12 @@ uri-path  = "realm.cabal.vouches"
 
 <<~ ahu slot=`#/takes`>>
 
-!! takes ~ joiner · realm · nexus · face
+!! takes ~ joiner · realm · nexus
 
 ```memetic-wikitext
 <<has entity=`arg` name=`joiner` params=`takes/nym needs/required seat/1 as/<joiner-nym> ~ the joiner's key, as lares cabal face prints it`>>
 <<has entity=`arg` name=`realm` params=`takes/doc-id needs/required ~ the cabal-realm doc id, 64 hex`>>
 <<has entity=`arg` name=`nexus` params=`takes/aid ~ the Nexus at this vessel's first act in the realm; the ledger keeps it after`>>
-<<has entity=`arg` name=`face` params=`takes/index ~ the acting face, by persona index; absent, the one face standing open`>>
 ```
 
 <<~/ahu>>
@@ -102,6 +101,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;tDyfQwIXiVdOLrHc7LvByUvxhSm4EgGqnPQwAmofou4`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;20JLW8wY488ZpQOVq4gH8EOGpb3-PvZ15fCxBzSHE9o`>>
 
 <<^ code=`&#x0004;` to=`?`>>

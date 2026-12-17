@@ -119,7 +119,7 @@ describe("lares nexus publish — the operator's own collection, apart from the 
     out.length = 0; logs.length = 0;
 
     // Off a TTY the terms line prints as the one JSON line the pūlama takes, never the envelope.
-    expect(await cmdNexus(args(["publish", "plugins"], { terms: true }, { source, face: "0" }))).toBe(0);
+    expect(await cmdNexus(args(["publish", "plugins"], { terms: true }, { source }))).toBe(0);
     write.mockRestore();
     expect(logs).toHaveLength(1);
     const terms = JSON.parse(logs[0]!) as { face: number; offering: Parameters<typeof signPluginOffering>[0] };
@@ -210,16 +210,14 @@ describe("lares nexus publish — the operator's own collection, apart from the 
 
 describe("lares nexus publish under a pūlama — the terms line and the land of the hand's signature", () => {
   const offering = { kind: "k", offeror: "a".repeat(64), pluginsCid: "c", blobs: [], sig: "s" };
-  test("RED: `--land` takes the pūlama's signed publish answer and its face; a refusal, another act, or a face the line names otherwise lands nothing; CONTROL: the signed answer reads", () => {
-    expect(publishLanding(JSON.stringify({ op: "publish", reading: "signed", face: 1, offering }), undefined)).toEqual({ offering, face: 1 });
-    expect(publishLanding(JSON.stringify({ op: "publish", reading: "signed", face: 1, offering }), 1)).toEqual({ offering, face: 1 });
-    for (const [raw, named, said] of [
-      [JSON.stringify({ op: "publish", reading: "signed", face: 1, offering }), 0, /signed for h1/],
-      [JSON.stringify({ op: "publish", reading: "ward-no-slot-opens", face: 1 }), undefined, /signed nothing/],
-      [JSON.stringify({ op: "lei", reading: "signed", face: 1, record: {} }), undefined, /publish answer/],
-      [JSON.stringify({ op: "publish", reading: "signed", face: 1 }), undefined, /no signed offering/],
-      ["not json", undefined, /no JSON/],
-    ] as const) expect((publishLanding(raw, named) as { usage: string }).usage, raw).toMatch(said);
+  test("RED: `--land` takes the pūlama's signed publish answer and the face it signed for; a refusal or another act lands nothing; CONTROL: the signed answer reads", () => {
+    expect(publishLanding(JSON.stringify({ op: "publish", reading: "signed", face: 1, offering }))).toEqual({ offering, face: 1 });
+    for (const [raw, said] of [
+      [JSON.stringify({ op: "publish", reading: "ward-no-slot-opens", face: 1 }), /signed nothing/],
+      [JSON.stringify({ op: "lei", reading: "signed", face: 1, record: {} }), /publish answer/],
+      [JSON.stringify({ op: "publish", reading: "signed", face: 1 }), /no signed offering/],
+      ["not json", /no JSON/],
+    ] as const) expect((publishLanding(raw) as { usage: string }).usage, raw).toMatch(said);
   });
 
   test("RED: `--apply`, `--terms` and `--land` name one mode, and a malformed land refuses through usage before any entry runs", async () => {
