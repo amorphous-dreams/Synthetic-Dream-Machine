@@ -6,7 +6,7 @@
  *
  * THE FAMILIES A CREST'S ARMS LAY, AND THE KAIROS THAT BURNS EACH (every match keys on the landed head's `<branch>@<sha>`, so a
  * newer push on the same branch keeps its own records):
- *   run fact     `$:/state/lares/ready/<pet>` in the herm's temp layer, copied into the forge by kilo's talos pass. KAIROS: its rev
+ *   run fact     `$:/state/lares/ready/<pet>/<bearing>` in the herm's temp layer, copied into the forge by kilo's talos pass. KAIROS: its rev
  *                lands. The forge drops its copy, and the burn crosses to the herm as a cause (`{ burn, rev }` on the run
  *                channel): the herm drops its own fact while that fact still names the landed rev (landWaves).
  *   heard mark   `$:/state/lares/talos/heard/<pet>` in the forge's state. KAIROS: its rev lands.
@@ -29,7 +29,7 @@
  * burn on the crest record (`would-burn`). The operator flips the line after one dry list reads true; no agent flips it.
  */
 
-import { CREST, HEARD, RUN, TALOS_SHRINE } from "./talos-pass.js";
+import { CREST, HEARD, RUN, TALOS_SHRINE, runKeyOf } from "./talos-pass.js";
 import { BENCH_FACT, PROPOSAL } from "./vulcan-pass.js";
 
 type Fields = Readonly<Record<string, string>>;
@@ -136,7 +136,9 @@ export function burnPlanOf(wiki: BurnWiki, crestTitle: string): BurnPlan {
     if (!named) continue;
     const { pet, stream } = named;
     // the run fact and its heard mark, while each still names the landed rev
-    const run = `${RUN}${pet}`, heard = `${HEARD}${pet}`;
+    const key = runKeyOf(branch);
+    if (key === null) continue;
+    const run = `${RUN}${key}`, heard = `${HEARD}${key}`;
     const fact = wiki.get(run);
     if (fact && fact["branch"] === branch && sameSha(fact["rev"], sha)) remove.push(run);
     // the herm holds the cause and guards the rev itself, so it hears the burn even where the forge's copy moved on

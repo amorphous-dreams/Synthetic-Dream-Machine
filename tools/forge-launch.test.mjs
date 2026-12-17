@@ -811,44 +811,27 @@ test("an act answers on the record's own breath, and the child's end hums after 
   let exited;
   const launch = async (_args, deps) => { exited = deps.exited; deps.out(JSON.stringify({ ok: true, pid: 7 })); };
   const open = { title: "lar:///ha.ka.ba/shrine/spirit/ferry/ferry.crosses.2", asked: "m", kind: "launch", ask: { cap: "claude-cli", prompt: forgeLineOf("ferry", 2), cwd: "/home/forge", model: null, log: null, branch: null } };
-  await actOn(open, async (title, fields) => { puts.push([title, fields]); }, { launch, probe: async () => ({ ok: true }), standing: async () => ({}), back: async () => null });
+  await actOn(open, async (title, fields) => { puts.push([title, fields]); }, { launch, probe: async () => ({ ok: true }), standing: async () => ({}) });
   exited(0, null);
   for (let i = 0; i < 4; i++) await new Promise((r) => setImmediate(r));
   deepStrictEqual(puts.map(([, f]) => f.breath), ["om", "hum"]);
   equal(puts[1][1].exit, "code=0 signal=none");
 });
 
-test("a body that ends without its own hum has its words handed back into its stream through the one hum door, and one that already returned owes nothing", async () => {
-  const { handBack, actOn } = await import("./forge-launch.mjs");
+test("a body that ends clean without its own hum: the forge marks the end and hums nothing for it, its words reach the house through its own hum alone", async () => {
+  const { actOn } = await import("./forge-launch.mjs");
   const title = "lar:///ha.ka.ba/shrine/spirit/ferry/ferry.crosses.2";
-  const address = "lar://forge/ha.ka.ba/shrine/spirit/ferry/ferry.crosses.2";
-  const open = { title, asked: "m", kind: "launch", ask: { cap: "claude-cli", prompt: forgeLineOf("ferry", 2), cwd: "/home/forge", model: null, log: null, branch: null } };
-  const hums = [];
-  const hum = async (args, words) => { hums.push([...args, words]); };
-  // Owed: the stream names no `returned`.
-  deepStrictEqual(await handBack(open, 0, null, { read: async () => [{ title, breath: "hum" }], hum }), { pet: "ferry", stream: address });
-  equal(hums.length, 1);
-  deepStrictEqual(hums[0].slice(0, 2), ["ferry", `stream=${address}`], "the words land in the stream itself, never a return record");
-  ok(!hums[0].slice(0, -1).some((a) => /^(?:text|file|record)=/.test(a)), "the words ride stdin, never a param");
-  ok(hums[0].at(-1).startsWith("the body ended without its own hum (exit code=0 signal=none)"), hums[0].at(-1));
-  // The log's last words ride in the return, since the reap deletes the log.
-  const withLog = { ...open, ask: { ...open.ask, log: "/forge/benches/b/.lares/body-ferry.log" } };
-  await handBack(withLog, 1, null, { read: async () => [{ title, breath: "hum" }], hum, tail: async (p) => { equal(p, "/forge/benches/b/.lares/body-ferry.log"); return "boom: no door"; } });
-  ok(hums.at(-1).at(-1).includes("the log's last words: boom: no door"), hums.at(-1).at(-1));
-  hums.pop();
-  // Not owed: the body's own hum already named its return.
-  equal(await handBack(open, 0, null, { read: async () => [{ title, breath: "hum", returned: "2026-12-16T00:00:00.000Z" }], hum }), null);
-  equal(hums.length, 1, "a returned stream lands no second return");
-  // A prompt outside the wake line reads no stream to hand back for.
-  equal(await handBack({ ...open, ask: { ...open.ask, prompt: "hello" } }, 0, null, { read: async () => [], hum }), null);
-  // Wired into the child's end: the hum breath lands first, then the hand-back.
+  const open = { title, asked: "m", kind: "launch", ask: { cap: "claude-cli", prompt: forgeLineOf("ferry", 2), cwd: "/home/forge", model: null, log: "/forge/benches/b/.lares/body-ferry.log", branch: null } };
   const order = [];
   let exited;
   const launch = async (_args, deps) => { exited = deps.exited; deps.out(JSON.stringify({ ok: true, pid: 7 })); };
-  await actOn(open, async (_t, fields) => { order.push(fields.breath); }, { launch, probe: async () => ({ ok: true }), standing: async () => ({ title, breath: "om" }), back: async (o, code) => { order.push(`back:${o.title === title}:${code}`); } });
+  const done = new Promise((resolve) => {
+    void actOn(open, async (_t, fields) => { order.push(fields.breath); }, { launch, probe: async () => ({ ok: true }), standing: async () => ({ title, breath: "om" }), rests: async () => { order.push("rest"); resolve(); } });
+  });
+  await new Promise((r) => setImmediate(r));
   exited(0, null);
-  for (let i = 0; i < 4; i++) await new Promise((r) => setImmediate(r));
-  deepStrictEqual(order, ["om", "hum", `back:true:0`]);
+  await done;
+  deepStrictEqual(order, ["om", "hum", "rest"], "the end lands one field put and rests; no hum rides for the body");
 });
 
 test("a shore of many asks dials the ground once: concurrent readiness shares one probe in flight, and the next pass probes anew", async () => {
@@ -917,7 +900,7 @@ test("the forge passes the stream's address to the launch cap, absolute where it
   let passed;
   await actOn({ title, kind: "launch", ask }, async () => {}, {
     launch: async (args, deps) => { passed = args; deps.out(JSON.stringify({ ok: true })); },
-    probe: async () => ({ ok: true }), back: async () => {},
+    probe: async () => ({ ok: true }),
   });
   ok(passed.includes(`breath=lar://forge/${title.slice("lar:///".length)}`), passed.join(" "));
 });
@@ -976,7 +959,7 @@ test("a body that ends failing and never returned lands refused with its why; a 
   const { bodyDied, diedFields, residueUnset } = await import("./forge-launch.mjs");
   equal(bodyDied(1, null, {}), true);
   equal(bodyDied(null, "SIGKILL", undefined), true);
-  equal(bodyDied(1, null, { returned: "2026-12-16T00:00:00.000Z" }), false, "a body that handed its words back ended as itself");
+  equal(bodyDied(1, null, { returned: "2026-12-16T00:00:00.000Z" }), false, "a body that hummed its words ended as itself");
   equal(bodyDied(0, null, {}), false);
   const fields = diedFields(1, null, "Not logged in", "/b/.lares/body.log");
   deepStrictEqual({ breath: fields.breath, refused: fields.refused, exit: fields.exit }, { breath: "refused", refused: "forge-body-died", exit: "code=1 signal=none" });
@@ -996,20 +979,19 @@ test("a body that ends clean with no ah and no return on its stream lands refuse
   const fields = silentFields(0, null, "no door answered", "/b/.lares/body.log");
   deepStrictEqual({ breath: fields.breath, refused: fields.refused, exit: fields.exit }, { breath: "refused", refused: "forge-body-silent", exit: "code=0 signal=none" });
   ok(fields.why.includes("refused: no door") && fields.why.includes("the log's last words: no door answered"), fields.why);
-  // Through actOn: a clean exit over a silent stream lands refused, hands back no hum.
+  // Through actOn: a clean exit over a silent stream lands refused.
   const title = "lar:///ha.ka.ba/shrine/spirit/ferry/ferry.crosses.2";
-  let exited; const puts = []; let backs = 0;
+  let exited; const puts = [];
   const launch = async (_args, deps) => { exited = deps.exited; deps.out(JSON.stringify({ ok: true, pid: 7 })); };
   const open = { title, asked: "m", kind: "launch", ask: { cap: "codex-cli", prompt: forgeLineOf("ferry", 2), cwd: "/home/forge", model: null, log: null, branch: null } };
   const done = new Promise((resolve) => {
-    void actOn(open, async (_t, f) => { puts.push(f); }, { launch, probe: async () => ({ ok: true }), standing: async () => ({ title, breath: "om", text: brief }), back: async () => { backs++; }, rests: async () => { resolve(); } });
+    void actOn(open, async (_t, f) => { puts.push(f); }, { launch, probe: async () => ({ ok: true }), standing: async () => ({ title, breath: "om", text: brief }), rests: async () => { resolve(); } });
   });
   await new Promise((r) => setTimeout(r, 10));
   exited(0, null);
   await done;
   deepStrictEqual(puts.map((f) => f.breath), ["om", "refused"]);
   equal(puts[1].refused, "forge-body-silent");
-  equal(backs, 0, "a silent end hands back no hum");
 });
 
 test("a fake cap that exits 1 at once lands refused with its why on its own stream, through the real launch", async (t) => {
@@ -1026,16 +1008,14 @@ test("a fake cap that exits 1 at once lands refused with its why on its own stre
   const log = join(root, "body.log");
   const open = { title, asked: "m", kind: "launch", ask: { cap: "claude-cli", prompt: forgeLineOf("ferry", 2), cwd: root, model: null, log, branch: null } };
   const puts = [];
-  let backs = 0;
   const done = new Promise((resolve) => {
-    void actOn(open, async (_t, fields) => { puts.push(fields); if (fields.breath !== "om") resolve(); }, { probe: async () => ({ ok: true }), standing: async () => ({ title, breath: "om" }), back: async () => { backs++; } });
+    void actOn(open, async (_t, fields) => { puts.push(fields); if (fields.breath !== "om") resolve(); }, { probe: async () => ({ ok: true }), standing: async () => ({ title, breath: "om" }) });
   });
   await done;
   deepStrictEqual(puts.map((f) => f.breath), ["om", "refused"]);
   equal(puts[1].refused, "forge-body-died");
   equal(puts[1].exit, "code=1 signal=none");
   ok(puts[1].why.includes("Not logged in"), puts[1].why);
-  equal(backs, 0, "a refused end hands back no hum");
 });
 
 // ── agathodaemon.folds.at-landing: the forge's answer to a body's end is the stream's rest, its residue's kairos ─────────────────
@@ -1067,12 +1047,12 @@ test("the child's end fires the rest after its answer lands, whether it hummed o
     let rested;
     const done = new Promise((resolve) => { rested = resolve; });
     await actOn(open, async (_t, fields) => { order.push(fields.breath); }, {
-      launch, probe: async () => ({ ok: true }), standing: async () => ({ title, breath: "om", landed: "abc1234" }), back: async () => { order.push("back"); }, tail: async () => "",
+      launch, probe: async () => ({ ok: true }), standing: async () => ({ title, breath: "om", landed: "abc1234" }), tail: async () => "",
       rests: async (t, stands) => { order.push(`rest:${t === title}:${stands.landed}`); rested(); },
     });
     exited(code, null);
     await done;
-    deepStrictEqual(order, code === 0 ? ["om", "hum", "back", "rest:true:abc1234"] : ["om", "refused", "rest:true:abc1234"]);
+    deepStrictEqual(order, code === 0 ? ["om", "hum", "rest:true:abc1234"] : ["om", "refused", "rest:true:abc1234"]);
   }
 });
 

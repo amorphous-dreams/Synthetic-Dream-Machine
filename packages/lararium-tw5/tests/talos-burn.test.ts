@@ -23,8 +23,8 @@ const STREAM = "lar:///ha.ka.ba/shrine/spirit/ari/tide.turns.home";
 const crest = (over: F = {}): F => ({ title: `${CREST}k1`, tags: "crest", breath: "landed", landed: "f00dfeed00", "caused-by": `${BRANCH}@${SHA}`, ...over });
 const world = (over: { crest?: F; stream?: F; kulana?: string } = {}): F[] => [
   over.crest ?? crest(),
-  { title: `${RUN}ari`, rev: SHA, branch: BRANCH, build: "0" },
-  { title: `${HEARD}ari`, rev: SHA, branch: BRANCH, ready: "yes" },
+  { title: `${RUN}ari/tide.turns.home`, rev: SHA, branch: BRANCH, build: "0" },
+  { title: `${HEARD}ari/tide.turns.home`, rev: SHA, branch: BRANCH, ready: "yes" },
   { title: `${BENCH_FACT}b1`, bench: "/forge/benches/b1", branch: BRANCH, head: SHA, landed: "no" },
   { title: `${PROPOSAL}b1`, "msg-to": "/forge/benches/b1", subscribable: "keep" },
   { title: `${BENCH_FACT}b2`, bench: "/forge/benches/b2", branch: "bench/other/x", head: SHA },
@@ -55,11 +55,11 @@ describe("a crest lands: the forge exhales", () => {
     const before = new Map(w.store);
     expect(crestLands(w, [`${CREST}k1`])).toEqual([`${CREST}k1`]);
     const list = w.get(`${CREST}k1`)![WOULD_BURN]!;
-    for (const t of [`${RUN}ari`, `${HEARD}ari`, `${BENCH_FACT}b1`, `${PROPOSAL}b1`, `${CREST}k1`]) expect(list).toContain(`burn ${t}`);
+    for (const t of [`${RUN}ari/tide.turns.home`, `${HEARD}ari/tide.turns.home`, `${BENCH_FACT}b1`, `${PROPOSAL}b1`, `${CREST}k1`]) expect(list).toContain(`burn ${t}`);
     expect(list).not.toContain(`${BENCH_FACT}b2`);
     expect(list).toContain(`strip ${STREAM} (bench msg-to pid)`);
     expect(list).toContain(`lift 1 gem line to ${GEMS}ari`);
-    expect(list).toContain(`herm burns ${RUN}ari@${SHA}`);
+    expect(list).toContain(`herm burns ${RUN}ari/tide.turns.home@${SHA}`);
     for (const [t, f] of before) if (t !== `${CREST}k1`) expect(w.get(t)).toEqual(f);
     // converges: the same list writes nothing again
     const again = w.get(`${CREST}k1`);
@@ -71,23 +71,23 @@ describe("a crest lands: the forge exhales", () => {
     const w = memory(world({ kulana: "!! Where Talos stands\nburn: live\n" }));
     const sent: RunBurn[] = [];
     crestLands(w, [`${CREST}k1`], (c) => sent.push(c));
-    for (const t of [`${RUN}ari`, `${HEARD}ari`, `${BENCH_FACT}b1`, `${PROPOSAL}b1`, `${CREST}k1`]) expect(w.get(t)).toBeUndefined();
+    for (const t of [`${RUN}ari/tide.turns.home`, `${HEARD}ari/tide.turns.home`, `${BENCH_FACT}b1`, `${PROPOSAL}b1`, `${CREST}k1`]) expect(w.get(t)).toBeUndefined();
     expect(w.get(`${BENCH_FACT}b2`)).toBeDefined();
     expect(w.get(STREAM)).toEqual({ title: STREAM, breath: "hum", shrine: "lar:///ha.ka.ba/shrine/spirit/ari", text: "the work\n* gem: the shore keeps one bench per arm\nmore words" });
     expect(w.get(`${GEMS}ari`)!["text"]).toBe("* tide.turns.home · the shore keeps one bench per arm");
-    expect(sent).toEqual([{ burn: `${RUN}ari`, rev: SHA }]);
+    expect(sent).toEqual([{ burn: `${RUN}ari/tide.turns.home`, rev: SHA }]);
   });
 
   it("keeps a newer push's records and a breathing body's summons", () => {
     const newer = "1111111222222233333334444444555555566666";
     const w = memory(world({ kulana: "burn: live", stream: { title: STREAM, breath: "om", pid: "7", text: "gem: still lifts" } }));
-    w.put({ title: `${RUN}ari`, rev: newer, branch: BRANCH, build: "0" });
-    w.put({ title: `${HEARD}ari`, rev: newer, branch: BRANCH, ready: "yes" });
+    w.put({ title: `${RUN}ari/tide.turns.home`, rev: newer, branch: BRANCH, build: "0" });
+    w.put({ title: `${HEARD}ari/tide.turns.home`, rev: newer, branch: BRANCH, ready: "yes" });
     const plan = burnPlanOf(w, `${CREST}k1`);
     expect(plan.breathing).toEqual([STREAM]);
     crestLands(w, [`${CREST}k1`]);
-    expect(w.get(`${RUN}ari`)!["rev"]).toBe(newer);
-    expect(w.get(`${HEARD}ari`)!["rev"]).toBe(newer);
+    expect(w.get(`${RUN}ari/tide.turns.home`)!["rev"]).toBe(newer);
+    expect(w.get(`${HEARD}ari/tide.turns.home`)!["rev"]).toBe(newer);
     expect(w.get(STREAM)!["pid"]).toBe("7");
     expect(w.get(`${GEMS}ari`)!["text"]).toBe("* tide.turns.home · still lifts");
   });
@@ -126,7 +126,7 @@ describe("a crest lands: the forge exhales", () => {
 
   it("fires on nothing that has not landed", () => {
     const w = memory(world({ crest: crest({ breath: "ask" }) }));
-    expect(crestLands(w, [`${CREST}k1`, `${RUN}ari`])).toEqual([]);
+    expect(crestLands(w, [`${CREST}k1`, `${RUN}ari/tide.turns.home`])).toEqual([]);
     expect(w.get(`${CREST}k1`)![WOULD_BURN]).toBeUndefined();
   });
 });
@@ -154,15 +154,15 @@ function channel(): WaveChannel & { sent: unknown[] } {
 
 describe("the herm hears the burn", () => {
   it("drops a run fact naming the landed rev, and keeps one naming another", () => {
-    const herm = tw([{ title: `${RUN}ari`, rev: SHA, branch: BRANCH }, { title: `${RUN}bo`, rev: "9999999aaaa", branch: "bench/bo/x" }]);
+    const herm = tw([{ title: `${RUN}ari/tide.turns.home`, rev: SHA, branch: BRANCH }, { title: `${RUN}bo/x`, rev: "9999999aaaa", branch: "bench/bo/x" }]);
     const ch = channel();
     const leave = landWaves(herm.wiki, ch);
-    ch.onmessage!({ data: { burn: `${RUN}ari`, rev: SHA.slice(0, 10) } });
-    ch.onmessage!({ data: { burn: `${RUN}bo`, rev: SHA } });
+    ch.onmessage!({ data: { burn: `${RUN}ari/tide.turns.home`, rev: SHA.slice(0, 10) } });
+    ch.onmessage!({ data: { burn: `${RUN}bo/x`, rev: SHA } });
     ch.onmessage!({ data: { burn: "$:/elsewhere", rev: SHA } });
-    expect(herm.held.has(`${RUN}ari`)).toBe(false);
-    expect(herm.held.has(`${RUN}bo`)).toBe(true);
-    expect(ch.sent).toContainEqual({ run: `${RUN}ari` });
+    expect(herm.held.has(`${RUN}ari/tide.turns.home`)).toBe(false);
+    expect(herm.held.has(`${RUN}bo/x`)).toBe(true);
+    expect(ch.sent).toContainEqual({ run: `${RUN}ari/tide.turns.home` });
     leave();
   });
 
@@ -173,8 +173,8 @@ describe("the herm hears the burn", () => {
     const deaf = hearRuns(forge.wiki, ch, gates, { hear: () => {} });
     forge.wiki.addTiddler({ ...crest() });
     expect(forge.held.has(`${CREST}k1`)).toBe(false);
-    expect(forge.held.has(`${HEARD}ari`)).toBe(false);
-    expect(ch.sent).toContainEqual({ burn: `${RUN}ari`, rev: SHA });
+    expect(forge.held.has(`${HEARD}ari/tide.turns.home`)).toBe(false);
+    expect(ch.sent).toContainEqual({ burn: `${RUN}ari/tide.turns.home`, rev: SHA });
     deaf();
   });
 });

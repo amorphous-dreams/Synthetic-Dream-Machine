@@ -440,9 +440,10 @@ export function runFact(r, { rev, tree, staged, branch, touches = [] }) {
   return { rev, tree, staged, build, tests: r.steps.filter((s) => s.name !== "build").map((s) => `${s.code}:${s.name}`).join(" "), ...(branch ? { branch } : {}), ...(touches.length ? { touches: touches.join(" ") } : {}), ...holds };
 }
 
-/** A bench on `bench/<pet>/<bearing>` puts its one run fact in the herm; a put that fails says so and never moves the gate's exit. */
-function putRun(pet, fact) {
-  const put = spawnSync(process.execPath, [laresBin(), "put", `title=$:/state/lares/ready/${pet}`, "recipe=herm", `fields=${JSON.stringify(fact)}`], { cwd: ROOT, stdio: "inherit", timeout: 120_000 });
+/** A bench on `bench/<pet>/<bearing>` puts its one run fact in the herm, keyed `<pet>/<bearing>` (talos-pass.ts `runKeyOf`), so two
+ *  benches of one pet each keep their own; a put that fails says so and never moves the gate's exit. */
+function putRun(pet, bearing, fact) {
+  const put = spawnSync(process.execPath, [laresBin(), "put", `title=$:/state/lares/ready/${pet}/${bearing}`, "recipe=herm", `fields=${JSON.stringify(fact)}`], { cwd: ROOT, stdio: "inherit", timeout: 120_000 });
   if (put.status !== 0) console.error(`bench-gate: the run fact for ${pet} did not land in the herm`);
 }
 
@@ -543,10 +544,10 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   enterFloor("bench-gate.mjs", args);
   const head = git(["rev-parse", "--short", "HEAD"]).stdout.trim();
   const branch = git(["branch", "--show-current"]).stdout.trim();
-  const pet = /^bench\/([^/]+)\/[^/]+$/.exec(branch)?.[1];
+  const [, pet, bearing] = /^bench\/([^/]+)\/([^/]+)$/.exec(branch) ?? [];
   const staged = () => git(["write-tree"]).stdout.trim();
   const rev = git(["rev-parse", "HEAD"]).stdout.trim(), tree = git(["diff", "--quiet"]).status === 0 ? staged() : "";
   const r = runGate(steps, (s) => (s.check === "owes" ? checkOwes(owed) : s.check ? checkDevelop(base) : exec(s)), console.log, { head, base: git(["rev-parse", "--short", base]).stdout.trim(), owes: owed.digest.slice(0, 16), wrote: wroteOf });
-  if (pet) putRun(pet, runFact(r, { rev, tree, staged: staged(), branch, touches: changed.status === 0 ? changed.stdout.split("\n").filter(Boolean) : [] }));
+  if (pet) putRun(pet, bearing, runFact(r, { rev, tree, staged: staged(), branch, touches: changed.status === 0 ? changed.stdout.split("\n").filter(Boolean) : [] }));
   process.exit(r.code);
 }

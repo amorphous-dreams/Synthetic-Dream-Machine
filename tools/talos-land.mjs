@@ -441,7 +441,7 @@ export function foldHands() {
 export const endFactOf = ({ rev, tree, branch, touches }) => ({ rev, tree, staged: tree, build: "landing", tests: "", branch, ...(touches.length ? { touches: touches.join(" ") } : {}) });
 
 /**
- * Push the bench's head to its own branch, then ready it where the trunk lacks it. The ports: `git(args)`, `ready(pet, fact)`.
+ * Push the bench's head to its own branch, then ready it where the trunk lacks it. The ports: `git(args)`, `ready(branch, fact)`.
  * Answers what moved: `{ pushed, readied, why }`. A bench whose branch names no pet, or whose push the origin refuses, readies
  * nothing and says why; uncommitted work stays on the bench (the reap keeps a dirty bench).
  */
@@ -456,11 +456,11 @@ export async function benchReadies({ bench, branch }, { git, ready }) {
   catch { /* the trunk lacks the head: ready it */ }
   const tree = (await git(["-C", bench, "rev-parse", "HEAD^{tree}"])).trim();
   const touches = (await git(["-C", bench, "diff", "--name-only", `origin/${TRUNK}...HEAD`])).split("\n").filter(Boolean);
-  await ready(pet, endFactOf({ rev: head, tree, branch, touches }));
+  await ready(branch, endFactOf({ rev: head, tree, branch, touches }));
   return { pushed: true, readied: true, why: `${branch}@${head.slice(0, 10)} readied for Talos` };
 }
-/** The herm's run-fact door, as tools/bench-gate.mjs `putRun` writes it. */
-export const readyInHerm = (pet, fact) => exec("lares", ["put", `title=$:/state/lares/ready/${pet}`, "recipe=herm", `fields=${JSON.stringify(fact)}`]);
+/** The herm's run-fact door, as tools/bench-gate.mjs `putRun` writes it: one fact per bench, keyed `<pet>/<bearing>` (talos-pass.ts `runKeyOf`). */
+export const readyInHerm = (branch, fact) => exec("lares", ["put", `title=$:/state/lares/ready/${String(branch).slice("bench/".length)}`, "recipe=herm", `fields=${JSON.stringify(fact)}`]);
 
 // ── THE HOST SEAT LANDS A HELD CREST BY MSG (the-forge #/seams 5) ──────────────────────────────────────────────────────────────
 // A held crest waits on the seat its record names. The familiar's host seat runs `node tools/talos-land.mjs --seat`: it reads every

@@ -1,6 +1,6 @@
 /**
  * talos-pass: TALOS HEARS EACH BENCH'S RUN (lar:///ha.ka.ba/forge/talos-sprite), one of kilo's ports
- * (lar:///ha.ka.ba/memory/rulings/talos-ears-folds-into-kilo). The host hand lands ONE run fact per bench, replaced whole;
+ * (lar:///ha.ka.ba/memory/rulings/talos-ears-folds-into-kilo). The host hand lands ONE run fact per bench (keyed `<pet>/<bearing>`), replaced whole;
  * ready reads over that fact and nothing writes it. A pass keeps one heard record per bench in the wiki whose kilo pointer
  * names the `talos` pass (the forge wiki's), writes nothing where nothing moved, and acts nowhere: each ready crest goes out as
  * one msg record to the land hand (the crest road, below), a stream in Talos's own shrine, and the hand's answer on that record
@@ -11,10 +11,22 @@ import { sha256HexSync } from "@lararium/mesh/crypto";
 import { KILO_POINTER, passesOf } from "./kilo-place.js";
 import type { BenchAnswer, BenchVotum, GitNalu, GitNaluDoors, GitVerdict } from "./talos-gates.js";
 
-/** The run fact's title root, in the herm: `<root><pet>`. */
+/** The run fact's title root, in the herm: `<root><pet>/<bearing>`, one per bench. */
 export const RUN = "$:/state/lares/ready/";
-/** What Talos heard, in the forge wiki: `<root><pet>`. */
+/** What Talos heard, in the forge wiki: `<root><pet>/<bearing>`, one per bench as its run fact. */
 export const HEARD = "$:/state/lares/talos/heard/";
+
+/**
+ * ONE FACT PER BENCH (talos.hands.back-whole): a run fact keys on the bench its branch names (`bench/<pet>/<bearing>` ->
+ * `<pet>/<bearing>`), so two benches of one pet that end close each keep their head; neither drops the other's. Null where the
+ * branch names no bench. tools/bench-gate.mjs `putRun` and tools/talos-land.mjs `readyInHerm` write the same key. Pure.
+ */
+export function runKeyOf(branch: string | undefined): string | null {
+  const m = /^bench\/([a-z0-9][a-z0-9-]{0,79})\/([a-zA-Z0-9][a-zA-Z0-9._-]{0,159})$/.exec(String(branch ?? ""));
+  return m ? `${m[1]}/${m[2]}` : null;
+}
+/** The pet a run key names: its first segment. Pure. */
+export const petOfRunKey = (key: string): string => key.split("/")[0]!;
 /** The pass word a kilo pointer names to wake Talos. */
 export const TALOS_PASS = "talos";
 
@@ -92,7 +104,7 @@ export function unreadyWhy(fact: Fields | undefined): string {
  */
 export function talosFeed(wiki: TalosWiki, gates: Pick<GitNalu, "ingest" | "withdraw">): void {
   for (const title of wiki.titles(HEARD)) {
-    const pet = title.slice(HEARD.length);
+    const pet = petOfRunKey(title.slice(HEARD.length));
     const heard = wiki.get(title);
     const branch = benchBranchOf(pet, heard?.["branch"]);
     if (branch === null) continue;
@@ -102,10 +114,10 @@ export function talosFeed(wiki: TalosWiki, gates: Pick<GitNalu, "ingest" | "with
 }
 
 export function talosPass(wiki: TalosWiki): void {
-  const pets = new Set([...wiki.titles(RUN).map((t) => t.slice(RUN.length)), ...wiki.titles(HEARD).map((t) => t.slice(HEARD.length))]);
-  for (const pet of pets) {
-    const fact = wiki.get(`${RUN}${pet}`);
-    const title = `${HEARD}${pet}`;
+  const keys = new Set([...wiki.titles(RUN).map((t) => t.slice(RUN.length)), ...wiki.titles(HEARD).map((t) => t.slice(HEARD.length))]);
+  for (const key of keys) {
+    const fact = wiki.get(`${RUN}${key}`);
+    const title = `${HEARD}${key}`;
     const was = wiki.get(title);
     const why = unreadyWhy(fact);
     // a missing result keeps the rev and tree last judged, and reads no

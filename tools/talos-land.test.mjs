@@ -468,11 +468,11 @@ test("a body's end pushes what its bench holds and readies a head the trunk lack
     const head = g(w.work, "rev-parse", "HEAD");
     const readied = [];
     const git = async (args) => g(w.work, ...args.slice(2));
-    const r = await benchReadies({ bench: w.work, branch }, { git, ready: async (pet, fact) => { readied.push([pet, fact]); } });
+    const r = await benchReadies({ bench: w.work, branch }, { git, ready: async (bench, fact) => { readied.push([bench, fact]); } });
     assert.equal(r.readied, true, r.why);
     assert.equal(g(w.origin, "rev-parse", branch), head, "no commit sits private on the bench through its reap");
     const tree = g(w.work, "rev-parse", "HEAD^{tree}");
-    assert.deepEqual(readied, [["ahi", endFactOf({ rev: head, tree, branch, touches: ["packages/alpha/src/a.ts"] })]]);
+    assert.deepEqual(readied, [[branch, endFactOf({ rev: head, tree, branch, touches: ["packages/alpha/src/a.ts"] })]]);
     assert.deepEqual(readied[0][1], { rev: head, tree, staged: tree, build: "landing", tests: "", branch, touches: "packages/alpha/src/a.ts" });
     g(w.work, "checkout", "develop"); g(w.work, "merge", "--ff-only", head); g(w.work, "push", "origin", "develop"); g(w.work, "checkout", branch);
     const again = await benchReadies({ bench: w.work, branch }, { git, ready: async () => { throw new Error("no ready owed"); } });
