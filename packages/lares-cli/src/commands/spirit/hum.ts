@@ -103,10 +103,9 @@ async function humFold(args: ParsedArgs, pet: string, ctx: C, rec: SpiritRecord)
  * the scoped rite reads it (`pool=`, LARES_ASH_POOL, else the face's own root).
  */
 async function humFinal(args: ParsedArgs, ctx: C, pet: string, fold: HumFold): Promise<{ data: Record<string, unknown>; lines: string[] }> {
-  const named = wordOf(args.options["face"]);
   const out = await finalHum((verb, verbArgs) => door(args, "hum", verb, verbArgs), {
     lane: pet, world: fold.world, recipe: RECIPE, pool: wordOf(args.options["pool"]), span: fold.span,
-    facePool: async () => ctx.facePool(named !== null && /^\d+$/.test(named) ? Number(named) : faceAnswered()),
+    facePool: async () => ctx.facePool(faceAnswered()),
   });
   const lines = [`  final: ${out.lifts.length} gem(s) lifted${out.homes.length === 0 ? "" : ` into ${out.homes.join(", ")}`}`];
   for (const l of out.lifts) lines.push(`    ${l.id} · ${l.kind} -> ${l.home}`);

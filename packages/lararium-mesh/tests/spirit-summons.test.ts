@@ -140,15 +140,16 @@ describe("one wake line: the core writes it and the host launch tool takes it", 
     await import(/* @vite-ignore */ pathToFileURL(TOOL).href);
   const OWN = "lar:///ha.ka.ba/shrine/spirit/cold-reader/reader.cold.reads";
   const FORGE_OWN = "lar://forge/ha.ka.ba/shrine/spirit/cold-reader/reader.cold.reads";
-  test("the pattern matches every line wakeLine writes, with and without a face: the pet and its own stream's address, the island leading it", () => {
+  test("the pattern matches every line wakeLine writes, whatever face the summoner wore: the pet and its own stream's address, the island leading it", () => {
     for (const l of [launch(), launch({}, null), launch({ kind: "thought" })]) {
       const hit = S.WAKE_LINE.exec(S.wakeLine(l))!;
       expect(hit, S.wakeLine(l)).not.toBeNull();
       expect([hit[1], hit[3], hit[4]]).toEqual([l.pet, "forge", l.pet]);
       expect(hit[2]).toBe(FORGE_OWN);
-      expect(S.wakeLineOfStream(S.launchStream(l), S.summonsFields(l), S.SUMMONS_ISLAND)).toBe(S.wakeLine(l));
+      expect(S.wakeLineOfStream(S.launchStream(l), S.SUMMONS_ISLAND)).toBe(S.wakeLine(l));
     }
-    expect(S.wakeLine(launch())).toBe(`lares spirit om cold-reader stream=${FORGE_OWN} face=1`);
+    expect(S.wakeLine(launch())).toBe(`lares spirit om cold-reader stream=${FORGE_OWN}`);
+    expect(S.WAKE_LINE.test(`lares spirit om cold-reader stream=${OWN} face=1`)).toBe(false);
     expect(S.WAKE_LINE.test(`lares spirit om cold-reader stream=${OWN}`)).toBe(true);
     expect(S.WAKE_LINE.test(`${S.wakeLine(launch())}\nand a brief`)).toBe(false);
     expect(S.WAKE_LINE.test(`wake as cold-reader (cold-reader:writer/reader.cold.reads): lares spirit om cold-reader shrine=${S.pinLine(PIN)} bearing=reader.cold.reads face=1`)).toBe(false);
@@ -177,9 +178,9 @@ describe("one wake line: the core writes it and the host launch tool takes it", 
     expect(S.hereAddressOf(OWN, "forge")).toBe(OWN);
     expect(S.hereAddressOf(FORGE_OWN, null)).toBeNull();
     expect(S.hereAddressOf(FORGE_OWN, "herm")).toBeNull();
-    expect(S.wakeLineOfStream(OWN, {})).toBe(`lares spirit om cold-reader stream=${OWN}`);
-    expect(S.wakeLineOfStream("lar:///ha.ka.ba/shrine/spirit/cold-reader#/intent", { face: "2" })).toBe("lares spirit om cold-reader stream=lar:///ha.ka.ba/shrine/spirit/cold-reader#/intent face=2");
-    expect(S.wakeLineOfStream("lar:///ha.ka.ba/memory/wake/0123456789abcdef", {})).toBeNull();
+    expect(S.wakeLineOfStream(OWN)).toBe(`lares spirit om cold-reader stream=${OWN}`);
+    expect(S.wakeLineOfStream("lar:///ha.ka.ba/shrine/spirit/cold-reader#/intent")).toBe("lares spirit om cold-reader stream=lar:///ha.ka.ba/shrine/spirit/cold-reader#/intent");
+    expect(S.wakeLineOfStream("lar:///ha.ka.ba/memory/wake/0123456789abcdef")).toBeNull();
   });
   test("the host tool carries the same wake pattern, and its launchPlan takes the line the core writes", async () => {
     const t = await tool();
@@ -187,7 +188,7 @@ describe("one wake line: the core writes it and the host launch tool takes it", 
     const l = launch();
     const plan = t.launchPlan({ cap: S.DEFAULT_LAUNCH_CAP, prompt: S.wakeLine(l), model: S.launchModel(l) });
     expect(plan).toMatchObject({ pet: l.pet, bearing: l.bearing, shrine: "lar:///ha.ka.ba/shrine/spirit/cold-reader" });
-    expect(plan.argv[plan.argv.indexOf("-p") + 1]).toContain(`lares spirit om ${l.pet} stream=${FORGE_OWN} face=1`);
+    expect(plan.argv[plan.argv.indexOf("-p") + 1]).toContain(`lares spirit om ${l.pet} stream=${FORGE_OWN}`);
   });
   test("a wake on a stream hands its address as it rests (absolute where it crosses), and its act and errand off the stream's own fields", () => {
     const crossed = S.streamWaking(S.streamPartsOf(OWN)!, { act: "read-the-far-bank", "errand-note": "carry it" }, "forge");
@@ -224,7 +225,7 @@ describe("the summons door trues: the pin's hash forms and the errand a summons 
 });
 
 describe("the wake names its act (the-wake.names.its-act)", () => {
-  test("act rides the launch as a slug (a heading names the same act), and the one wake line carries it after the face", () => {
+  test("act rides the launch as a slug (a heading names the same act), and the one wake line speaks the stream alone", () => {
     const byHeading = launch({ act: "The wake names its act." });
     expect(S.paramOf(byHeading, "act")).toBe("the-wake-names-its-act");
     expect(S.launchHashOf(byHeading)).toBe(S.launchHashOf(launch({ act: "the-wake-names-its-act" })));

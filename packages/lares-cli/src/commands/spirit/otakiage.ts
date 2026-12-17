@@ -93,10 +93,9 @@ async function otakiage(args: ParsedArgs, ctx: C): Promise<number> {
   let burned: string[] = [];
   let ledger: string | null = null;
   if (burnable.length > 0) {
-    const named = wordOf(args.options["face"]);
-    const out = await otakiageScoped((verb, verbArgs) => door(args, "otakiage", verb, verbArgs), {
+      const out = await otakiageScoped((verb, verbArgs) => door(args, "otakiage", verb, verbArgs), {
       scope: `pet:${pet}`, since: null, pool: wordOf(args.options["pool"]), day, dry: false, recipe: RECIPE, titles: burnable,
-      facePool: async () => ctx.facePool(named !== null && /^\d+$/.test(named) ? Number(named) : faceAnswered()),
+      facePool: async () => ctx.facePool(faceAnswered()),
     });
     burned = out.burned; ledger = out.ash === null ? null : `ash ${out.slug} at ${out.ash.slice(0, 12)}; restore one: ${out.restore}`;
     for (const h of out.held) held.push(h);
@@ -117,9 +116,8 @@ async function otakiage(args: ParsedArgs, ctx: C): Promise<number> {
 
 /** `otakiage scope=…` — the rite by a named scope (`./spirit-otakiage.ts`): the wave runs it after a crest naps, or a hand does. */
 async function otakiageByScope(args: ParsedArgs, ctx: C, scope: string): Promise<number> {
-  // THE POOL DERIVES FROM THE FACE unless named: the face `face=` names, else the face the burn's doors answered under.
-  const named = wordOf(args.options["face"]);
-  const facePool = async (): Promise<string> => ctx.facePool(named !== null && /^\d+$/.test(named) ? Number(named) : faceAnswered());
+  // THE POOL DERIVES FROM THE WORN FACE: the face the burn's doors answered under.
+  const facePool = async (): Promise<string> => ctx.facePool(faceAnswered());
   if (scope === "landed") return await shedByLanded(args, ctx, facePool);
   const out = await otakiageScoped((verb, verbArgs) => door(args, "otakiage", verb, verbArgs), {
     scope, since: wordOf(args.options["since"]), pool: wordOf(args.options["pool"]), day: wordOf(args.options["day"]), dry: switchOf(args, "dry"), recipe: RECIPE, facePool,

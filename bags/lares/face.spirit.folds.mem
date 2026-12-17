@@ -48,9 +48,7 @@ A bare `hum <pet>` does the whole rest, with no flag to pick a fold: it folds th
 
 <<~ ahu slot=`#/takes`>>
 
-!! takes ~ face · pet · end · file · text · record · bearing · key · witness · transcripts · aperture · fold · line · expect · instance
-
-<<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/face`>>
+!! takes ~ pet · end · file · text · record · bearing · key · witness · transcripts · aperture · fold · line · expect · instance
 
 ```memetic-wikitext
 <<has entity=`arg` name=`pet` params=`takes/pet-name seat/1 as/<pet> ~ the spirit's pet name; a summoned stream may leave it to LARES_SUMMONED`>>
@@ -142,6 +140,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;SIq2NMeOL2NJcH0N3b-3FJIEHx6bWM1VhIRrrLuMjp4`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;dM1__prp9MZ6AYTa2LdPmXyMXqnTkzC31Nbefm5xaA8`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -14,15 +14,13 @@ const FOLD_MODULE = "lar:///ha.ka.ba/lararium/tw5/filters/meme-fold";
 /** The most a fold's render answers in one call (the tiddler door's own ceiling). */
 const FOLD_RENDER_BYTES = 262_144;
 
-/** What a fold asks: the rank `aperture=` names (a rank, a level 0..20, or the gauge's pair), else the verb's own, and the face its commands carry. */
-export interface FoldAsk { readonly rank: UnfoldRank; readonly named: boolean; readonly face: string | null }
+/** What a fold asks: the rank `aperture=` names (a rank, a level 0..20, or the gauge's pair), else the verb's own. */
+export interface FoldAsk { readonly rank: UnfoldRank; readonly named: boolean }
 export function foldAsk(args: ParsedArgs, fallback: UnfoldRank): FoldAsk {
   const word = wordOf(args.options["aperture"]);
   const rank = word === null ? fallback : unfoldRank(word);
   if (rank === null) throw new DoorUsage(`aperture= names one of ${UNFOLD_RANKS.join(" · ")}, a level 0..20, or the pair (10/measure); got "${word}"`);
-  const face = wordOf(args.options["face"]);
-  if (unfoldCall("pet", rank, face) === null) throw new DoorUsage(`face= names a face number or handle; got "${face}"`);
-  return { rank, named: word !== null, face };
+  return { rank, named: word !== null };
 }
 
 /**
@@ -58,7 +56,7 @@ interface Fold { readonly asked: UnfoldRank; readonly rank: UnfoldRank; readonly
 export async function foldSpirit(args: ParsedArgs, pet: string, ask: FoldAsk, room: number | null): Promise<Fold> {
   let rank = ask.rank;
   for (;;) {
-    const answer = await tryDoor(args, { verb: "wiki-render", args: { recipe: RECIPE, text: unfoldCall(pet, rank, ask.face)!, form: "text", maxBytes: FOLD_RENDER_BYTES } });
+    const answer = await tryDoor(args, { verb: "wiki-render", args: { recipe: RECIPE, text: unfoldCall(pet, rank)!, form: "text", maxBytes: FOLD_RENDER_BYTES } });
     if (!answer.ok) return { asked: ask.rank, rank, carrier: null, unfolded: { refused: answer.message } };
     const out = answer.output;
     const carrier = typeof out["text"] === "string" ? out["text"].replace(/\s+$/, "") : "";
@@ -92,8 +90,8 @@ export interface Weave { readonly rank: UnfoldRank; readonly text: string; reado
  * through the skin's general `meme-fold`. Like the spirit's fold, it never fails a wake: a wiki holding no weave, or a render
  * door that refuses, answers one line naming the read that shows it.
  */
-export async function weaveOf(args: ParsedArgs, rank: UnfoldRank, face: string | null): Promise<Weave> {
-  const answer = await tryDoor(args, { verb: "wiki-render", args: { recipe: RECIPE, text: weaveCall(rank, face), form: "text", maxBytes: FOLD_RENDER_BYTES } });
+export async function weaveOf(args: ParsedArgs, rank: UnfoldRank): Promise<Weave> {
+  const answer = await tryDoor(args, { verb: "wiki-render", args: { recipe: RECIPE, text: weaveCall(rank), form: "text", maxBytes: FOLD_RENDER_BYTES } });
   const text = answer.ok && typeof answer.output["text"] === "string" && answer.output["truncated"] !== true ? answer.output["text"].replace(/\s+$/, "") : "";
   if (text !== "") return { rank, text, folded: true };
   const why = answer.ok ? "the weave answered nothing in this wiki" : `the render door refused the weave (${redactedText(answer.message).replace(/\s+/g, " ").slice(0, 160)})`;
@@ -108,11 +106,11 @@ export const weaveData = (w: Weave): Record<string, unknown> => ({ weave: { uri:
  * integrities line by line instead; the card never fails a wake. The seat names whose card renders: an arm's (a summoned stream)
  * or the familiar's (no summons), whose course reads the grounds its #/intent names.
  */
-export async function cardOfWake(args: ParsedArgs, pet: string, stream: string, rank: UnfoldRank, face: string | null, holders: string | null = null, wake: WakingStream | null = null, seat: WakingSeat = "arm", course: readonly string[] | null = null): Promise<{ readonly text: string; readonly weave: UnfoldRank } | null> {
+export async function cardOfWake(args: ParsedArgs, pet: string, stream: string, rank: UnfoldRank, holders: string | null = null, wake: WakingStream | null = null, seat: WakingSeat = "arm", course: readonly string[] | null = null): Promise<{ readonly text: string; readonly weave: UnfoldRank } | null> {
   // The work slot's acts ride in whole: om reads them off the shrine (one shape reader) and hands the template their lines.
   const acts = openActLines((await workActsOf(args, pet)), rank);
   const read: WakingRead = { acts: acts?.lines ?? null, scan: acts?.scan ?? null, holders, stream: wake, seat, course };
-  const call = wakingCardCall(pet, rank, stream === pet ? null : stream, face, read);
+  const call = wakingCardCall(pet, rank, stream === pet ? null : stream, read);
   if (call === null) return null;
   try {
     const answer = await tryDoor(args, { verb: "wiki-render", args: { recipe: RECIPE, text: call, form: "text", maxBytes: FOLD_RENDER_BYTES } });
